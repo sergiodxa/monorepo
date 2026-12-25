@@ -210,6 +210,8 @@ export class Player {
 	readonly skill: Skill;
 	/** Whether they leave every blow to their allies, and only call them. */
 	isCaller = false;
+	/** Whether they only cast, keeping away while the mana comes back, and never strike. */
+	isCaster = false;
 	protected tick = 0;
 	#isResting = false;
 	#random: SeededRandom;
@@ -314,6 +316,7 @@ export class Player {
 		let magic = this.#summon(target) ?? (this.#isProxy ? null : this.#conjure(target, distance));
 		if (magic !== null) return magic;
 		if (this.isCaller || this.#isProxy) return this.#stayBehind(target, distance);
+		if (this.isCaster) return distance < CALLS.keeps ? { move: this.#wayOut(target) } : {};
 		let { reserve } = this.skill;
 		let full = game.effects.stamina;
 		if (hero.stamina < reserve) this.#isResting = true;
@@ -430,8 +433,10 @@ export class Player {
 		});
 		if (known.length === 0 || this.#isBout || this.#isMissionOf("ogun")) return null;
 		if (BRAWLERS.has(progress.god) && distance < BRAWLS) return null;
-		let isMage = MAGES.has(progress.god);
-		let isSeen = isInSight(room, hero, target);
+		let isMage = this.isCaster || MAGES.has(progress.god);
+		let isSeen = this.isCaster
+			? this.#hasShot(target) && (!this.#isInDoorway || distance < 40)
+			: isInSight(room, hero, target);
 		let ready = known
 			.filter(({ affordable, cooling }) => affordable && cooling === 0)
 			.filter(({ known: { spell } }) => calledBy(spell) === null)
@@ -448,10 +453,12 @@ export class Player {
 			let isDown = this.tick % 8 < 4;
 			return { aim, spells: known.map(({ slot }) => isDown && slot === best.slot) };
 		}
-		if (!isMage || this.time > this.#distant) return null;
+		if (!isMage || (!this.isCaster && this.time > this.#distant)) return null;
 		let hasMana = known.some(({ affordable }) => affordable);
 		if (!hasMana && !this.#isOrdeal) return null;
-		if (distance < 80) return { move: this.#wayOut(target), run: hero.stamina > 50 };
+		if (distance < 80 && (isSeen || !this.isCaster)) {
+			return { move: this.#wayOut(target), run: hero.stamina > 50 };
+		}
 		let asked = known.filter(({ known: { spell } }) => this.#isAsked(spell));
 		let useful = asked.length > 0 ? asked : known;
 		let near = Math.max(...useful.map(({ known: { spell } }) => castReach(spell) * 0.8));

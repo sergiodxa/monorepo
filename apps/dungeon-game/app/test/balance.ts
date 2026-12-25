@@ -26,7 +26,7 @@ import * as NOISE from "../services/game/weapons/noise";
 import * as WORLD from "../services/game/world/balance";
 
 import type { SkillName } from "./player";
-import type { FloorRecord, Person, TripRecord } from "./traveler";
+import type { FloorRecord, Holding, Person, TripRecord } from "./traveler";
 
 /** One person and the seeds they play. */
 interface Batch {
@@ -556,16 +556,47 @@ async function reportStarts({
 /** The spells that call skeletons. */
 const BONES = ["skeleton-warrior", "skeleton-guard", "skeleton-mage"] as const;
 
+/** The attack spells a mage goes down with: the cheapest ones, the strongest ones, and some of each. */
+const ATTACKS = {
+	small: ["fireball", "shard", "spark"],
+	big: ["fireball", "ice-prison", "meteor"],
+	mixed: ["fireball", "shard", "meteor"],
+} as const satisfies Record<string, SpellId[]>;
+
+/** Somebody of the report of allies, who holds a long sword and a shield unless told otherwise. */
+interface Company {
+	name: string;
+	ids: SpellId[];
+	isCaller?: boolean;
+	isCaster?: boolean;
+	weapon?: WeaponKind;
+	other?: Holding;
+}
+
 /** Who goes down in the report of allies: the first one with a sword alone, and the rest against them. */
-const COMPANIES: ReadonlyArray<{ name: string; ids: SpellId[]; isCaller?: boolean }> = [
+const COMPANIES: ReadonlyArray<Company> = [
 	{ name: "sword", ids: [] },
-	{ name: "sword + three spells", ids: ["fireball", "ice-prison", "meteor"] },
+	{ name: "sword + three spells", ids: [...ATTACKS.big] },
+	{ name: "sword + three small", ids: [...ATTACKS.small] },
+	{ name: "only big spells", ids: [...ATTACKS.big], isCaster: true },
+	{ name: "the same, a staff", ids: [...ATTACKS.big], isCaster: true, weapon: "staff" },
+	{ name: "only mixed spells", ids: [...ATTACKS.mixed], isCaster: true },
+	{ name: "the same, a staff", ids: [...ATTACKS.mixed], isCaster: true, weapon: "staff" },
+	{ name: "only small spells", ids: [...ATTACKS.small], isCaster: true },
+	{ name: "the same, a staff", ids: [...ATTACKS.small], isCaster: true, weapon: "staff" },
 	{ name: "sword + warrior", ids: ["skeleton-warrior"] },
 	{ name: "sword + skeletons", ids: [...BONES] },
 	{ name: "sword + golem", ids: ["golem"] },
 	{ name: "calls warrior", ids: ["skeleton-warrior"], isCaller: true },
 	{ name: "calls guard and mage", ids: ["skeleton-guard", "skeleton-mage"], isCaller: true },
 	{ name: "calls skeletons", ids: [...BONES], isCaller: true },
+	{
+		name: "the same, a skull",
+		ids: [...BONES],
+		isCaller: true,
+		weapon: "scepter",
+		other: "skull",
+	},
 	{ name: "calls golem", ids: ["golem"], isCaller: true },
 	{
 		name: "calls golem and two",
@@ -586,20 +617,24 @@ async function reportAllies({ changes, jobs, learns, seeds, stage }: Options): P
 	for (let { level, levels, score } of STAGES.filter(
 		(one) => stage === undefined || one.level === stage,
 	)) {
-		let groups = COMPANIES.map(({ ids, isCaller = false }) => ({
-			person: {
-				skill: "average",
-				god: "tyr",
-				weapon: "long-sword",
-				isCaller,
-				spells: { ids, level },
-			} as const,
-			trips: 1,
-			score,
-			levels,
-			changes,
-			learns,
-		}));
+		let groups = COMPANIES.map(
+			({ ids, isCaller = false, isCaster = false, other, weapon = "long-sword" }) => ({
+				person: {
+					skill: "average",
+					god: "tyr",
+					weapon,
+					...(other === undefined ? {} : { other }),
+					isCaller,
+					isCaster,
+					spells: { ids, level },
+				} as const,
+				trips: 1,
+				score,
+				levels,
+				changes,
+				learns,
+			}),
+		);
 		let all = await playAll(groups, seeds, jobs);
 		say(
 			`\n== average, level ${levels + 1}, every attribute at ${score}, spells at level ${level}, ${seeds} runs of each`,

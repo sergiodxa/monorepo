@@ -108,6 +108,8 @@ export interface Person {
 	/** The spells they know from the first day, all of a level, and whether calling allies is all they do. */
 	spells?: { ids: SpellId[]; level: number };
 	isCaller?: boolean;
+	/** Whether they only cast, and never strike. */
+	isCaster?: boolean;
 	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
 	gems?: "wear" | "sell" | "ignore";
 }
@@ -275,6 +277,7 @@ export class Traveler extends Player {
 		let { progress } = this.game;
 		progress.gear = { ...progress.gear, ...firstHands(person) };
 		this.isCaller = person.isCaller === true;
+		this.isCaster = person.isCaster === true;
 		for (let id of person.spells?.ids ?? []) {
 			learnSpell(progress.magic, id);
 			knownSpell(progress.magic, id)!.level = person.spells!.level;
