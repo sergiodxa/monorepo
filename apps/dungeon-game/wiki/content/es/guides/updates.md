@@ -7,6 +7,19 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 24 de diciembre de 2026, cerca de medianoche
+
+**Nuevo**
+
+- El enemigo que te vence pasa a ser uno de tus [[Rivales]]. Se queda en ese piso con un nombre propio, con más fuerza y con la mejor pieza de equipo de tu bolsa. Vencelo y recuperás todo. Si volvés a perder, se hace más fuerte y se lleva otra cosa.
+- Dejá un piso sin monstruos y la mazmorra responde: todo tiembla y un [[enemies/guardian|guardián]] de piedra y cristal aparece en otra sala. El mapa lo marca. Podés dejarlo en paz, pero siempre da una buena pieza de equipo, una gema y un cristal grande.
+- Desde el piso {{fight.RISEN.from}}, algunos de los cuerpos que revisás se levantan y te atacan. Si los vencés, dejan lo mismo que habrías encontrado al revisarlos: mirá [[Tumbas y caídos]].
+- Los [[Campeones]] tienen rasgos que cambian cómo pelean. Se les ven en el cuerpo antes de que te acerques.
+- Hay cinco [[Errantes]] más, ocho en total.
+- Llegaron siete aventureros más. Los encontrás en las calles, en [[El Gremio]], en las ciudades y en las zonas seguras: mirá [[La gente del pueblo]].
+- Cada aventurero tiene su propia historia, y te la cuenta de a poco. Y un día, puede que alguien no vuelva.
+- Una pared de [[La iglesia]] recuerda a cada personaje de {{name story.hardcore.hardcore}} que murió en este navegador, también después de borrar su partida.
+
 ## 24 de diciembre de 2026, antes de medianoche
 
 **Nuevo**

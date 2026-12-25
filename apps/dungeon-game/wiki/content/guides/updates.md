@@ -7,6 +7,19 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 24 December 2026, close to midnight
+
+**New**
+
+- The enemy that beats you becomes one of your [[Rivals]]. It stays on that floor with a name of its own, stronger, and with the best piece of equipment in your bag. Beat it to get everything back. If you lose to it again, it grows and takes something else.
+- Leave a floor without monsters and the dungeon answers: everything shakes and a [[enemies/guardian|guardian]] of stone and crystal appears in another room. The map marks it. You can leave it alone, but it always gives a good piece of equipment, a gem and a large crystal.
+- From floor {{fight.RISEN.from}} on, some of the bodies you search get up and attack. Beat them and they leave what searching them would have given: see [[Graves and the fallen]].
+- [[Champions]] have traits that change how they fight. You can see them on their body before you go near.
+- There are five more [[Wanderers]], eight in all.
+- Seven more adventurers have come to town. You find them in the streets, at [[The Guild]], in the cities and in the safe zones: see [[People of the town]].
+- Every adventurer has a story of their own, which they tell you little by little. And one day, one of them may not come back.
+- A wall of [[The church]] remembers every hardcore character who died in this browser, also after you delete their game.
+
 ## 24 December 2026, before midnight
 
 **New**
