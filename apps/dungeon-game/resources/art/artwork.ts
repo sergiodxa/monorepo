@@ -10,12 +10,14 @@ import { Canvas } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 
 import type { HomeStage } from "~/app/services/game/economy/state";
+import type { CandidateId } from "~/app/services/game/guildmates/stories";
 import type { Look } from "~/app/services/game/look";
 import type { GodId, Room, Vector } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { SCREEN } from "~/app/services/game/floor";
+import { CANDIDATES } from "~/app/services/game/guildmates/stories";
 import { stageOf } from "~/app/services/game/homes";
 
 import type { FoeCoat } from "./foe";
@@ -26,6 +28,7 @@ import type { RoomId } from "./interior/rooms";
 import type { Trade } from "./interior/tiles";
 import type { Drawing } from "./item";
 import type { Place } from "./layout";
+import type { LostPose } from "./lost";
 import type { PersonId, PersonPictures } from "./people";
 import type { RoomPicture } from "./room";
 import type { Palette, Picture } from "./sprite";
@@ -57,6 +60,7 @@ import { layChurch, layInterior } from "./interior/layout";
 import { furnishRoom, statueAt } from "./interior/rooms";
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
+import { LOST_DRAWINGS } from "./lost";
 import { GREAT_STATUES } from "./nave/statues";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
@@ -198,6 +202,8 @@ export interface Artwork {
 	chests: Readonly<Record<keyof typeof CHESTS, Picture>>;
 	/** What shines on something worth stopping for. */
 	glints: Picture[];
+	/** The adventurers of the Guild who may not come back, hurt or gone. */
+	lost: Readonly<Record<CandidateId, Readonly<Record<LostPose, Picture>>>>;
 	/** The fallen adventurers, each before and after being searched. */
 	fallen: ReadonlyArray<Readonly<Record<"untouched" | "searched", Picture>>>;
 	/** An item on the floor by a name of its own, or null for the instant it takes to draw the first. */
@@ -256,8 +262,10 @@ function renderEach(drawings: ReadonlyArray<Drawing>): Promise<Picture[]> {
 }
 
 /** Renders the light of a fight and what lies on the floor to be taken. */
-async function renderFinds(): Promise<Pick<Artwork, "strikes" | "chests" | "glints" | "fallen">> {
-	let [trail, stars, ring, flash, glints, chests, fallen] = await Promise.all([
+async function renderFinds(): Promise<
+	Pick<Artwork, "strikes" | "chests" | "glints" | "fallen" | "lost">
+> {
+	let [trail, stars, ring, flash, glints, chests, fallen, lost] = await Promise.all([
 		renderEach(ARROW_TRAIL),
 		renderEach(STUN_STARS),
 		renderEach(SLAM_RING),
@@ -265,8 +273,15 @@ async function renderFinds(): Promise<Pick<Artwork, "strikes" | "chests" | "glin
 		renderEach(GLINTS),
 		renderAll(CHESTS),
 		Promise.all(FALLEN.map((victim) => renderAll(victim))),
+		Promise.all(CANDIDATES.map(async (who) => [who, await renderAll(LOST_DRAWINGS[who])] as const)),
 	]);
-	return { strikes: { trail, stars, ring, flash }, glints, chests, fallen };
+	return {
+		strikes: { trail, stars, ring, flash },
+		glints,
+		chests,
+		fallen,
+		lost: Object.fromEntries(lost) as Artwork["lost"],
+	};
 }
 
 /** Renders the lights. */

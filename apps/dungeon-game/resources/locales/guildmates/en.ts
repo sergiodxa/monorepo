@@ -6,11 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import lost, { without } from "./lost/en";
 import stories from "./stories/en";
 
 export default {
 	/** The story of each one, chapter by chapter. */
 	stories,
+	without,
+	lost,
 	people: {
 		"adventurer-4": {
 			name: "Mirta",

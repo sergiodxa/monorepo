@@ -17,6 +17,7 @@ import type { TownLightKind } from "~/resources/art/town/lights";
 import { statueSpot } from "~/app/services/game/church";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
+import { lostIn } from "~/app/services/game/guildmates/lost";
 import { stageOf } from "~/app/services/game/homes";
 import { darknessAt } from "~/app/services/game/time";
 import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
@@ -303,6 +304,13 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		let at = { x: origin.x + x, y: origin.y + y - 10 };
 		drawLight(night, lights.fire, at, LANTERN);
 		let strength = 0.7 + 0.1 * Math.sin(time * 7 + x);
+		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
+	}
+	let lost = lostIn(game, room);
+	if (lost?.kind === "lost") {
+		let at = { x: origin.x + lost.x, y: origin.y + lost.y - 6 };
+		drawLight(night, lights.fire, at, LANTERN);
+		let strength = 0.55 + 0.25 * Math.sin(time * 2.2);
 		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
 	}
 	for (let { burning, x, y } of room.foes) {

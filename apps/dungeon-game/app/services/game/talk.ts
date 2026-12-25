@@ -7,6 +7,7 @@
  */
 
 import type { Game } from "./engine";
+import type { Fate } from "./guildmates/lost";
 import type { Person, PersonId, Progress, Speech } from "./types";
 import type { FragmentId } from "./world/types";
 
@@ -16,6 +17,7 @@ import { directionTo, facingOf } from "./combat";
 import { newsFrom } from "./economy/adventurers";
 import { ADVENTURERS } from "./economy/state";
 import { isGuildmate } from "./guildmates/cast";
+import { absentNews, fateOf, hearWord, wordFrom } from "./guildmates/lost";
 import { CHAPTERS, hearChapter, nextChapter } from "./guildmates/stories";
 import { awayToday, calendarOf } from "./guildmates/whereabouts";
 import { hear, nextLegend } from "./world/story";
@@ -44,8 +46,15 @@ function hasNews({ progress, seed }: Game, id: PersonId): boolean {
 function storyOf(game: Game, { id }: Person): NonNullable<Speech["story"]> | null {
 	let { building, progress } = game;
 	if (!isGuildmate(id) || building === "church") return null;
-	let chapter = hasNews(game, id) ? null : nextChapter(progress, id);
-	return chapter === null ? null : { chapter, part: 0 };
+	if (hasNews(game, id)) return null;
+	let telling = nextChapter(progress, id, { fate: fateOf(progress), seed: game.seed });
+	return telling === null ? null : { ...telling, part: 0 };
+}
+
+/** What an adventurer says about whoever did not come back, before their own story and after a warning. */
+function wordOf(game: Game, { id }: Person): Fate | null {
+	if (!isGuildmate(id) || game.building === "church" || hasNews(game, id)) return null;
+	return wordFrom(game.progress, id);
 }
 
 /** Keeps a chapter as heard once its last line is being said. */
@@ -60,7 +69,7 @@ function keepStory(
 
 /**
  * Starts a talk: both look at each other, and the person says a legend, what they
- * bring back, their story or their next line.
+ * bring back, a word about whoever is lost, their story or their next line.
  */
 export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let { hero, progress } = game;
@@ -72,7 +81,8 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let line = times % PEOPLE.lines;
 	let legend = nextLegend(progress.world, progress.deepest);
 	let friend = ADVENTURERS.find((id) => id === person.id);
-	let returned = friend === undefined ? null : returnLost(progress, friend);
+	let returned = friend === undefined ? null : returnLost(progress, friend, absentNews(progress));
+	let word = wordOf(game, person);
 	let story = storyOf(game, person);
 	if (legend !== null && TELLERS[legend] === person.id) {
 		progress.world = hear(progress.world, legend);
@@ -80,6 +90,9 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	} else if (returned) {
 		game.speech = { person: person.id, line, returned };
 		game.emit("returned", person, { item: returned.item });
+	} else if (word !== null && isGuildmate(person.id)) {
+		game.speech = { person: person.id, line, word };
+		hearWord(progress, person.id, word);
 	} else if (story !== null) {
 		game.speech = { person: person.id, line, story };
 		keepStory(progress, person.id, story);

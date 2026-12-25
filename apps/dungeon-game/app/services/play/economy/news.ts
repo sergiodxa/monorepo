@@ -63,6 +63,8 @@ export function noticeText(t: I18n["t"], news: DayNews): string {
 			return t("economy.notices.ready", { name: t(`economy.keepers.${news.artisan}.name`) });
 		case "letter":
 			return t("economy.notices.letter", { name: t(`people.${news.letter.from}.name`) });
+		case "missing":
+			return t("guildmates.lost.notices.missing", { name: t(`people.${news.who}.name`) });
 	}
 }
 

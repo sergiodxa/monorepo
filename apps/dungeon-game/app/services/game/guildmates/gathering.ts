@@ -19,6 +19,7 @@ import { standingOn } from "../movement";
 import type { GuildmateId } from "./cast";
 import type { Place } from "./whereabouts";
 
+import { isGuildmate } from "./cast";
 import { calendarOf, whereabouts } from "./whereabouts";
 
 /** How many rows up from its base a stall or a counter hides somebody, and the roof of a house of a city. */
@@ -111,5 +112,5 @@ export function strollersOn(
 	game: Pick<Game, "progress" | "seed">,
 ): Person[] {
 	let places: ReadonlyMap<string, Place> = whereabouts(calendarOf(game.seed, game.progress));
-	return people.filter(({ id }) => (places.get(id)?.kind ?? "street") === "street");
+	return people.filter(({ id }) => !isGuildmate(id) || places.get(id)?.kind === "street");
 }

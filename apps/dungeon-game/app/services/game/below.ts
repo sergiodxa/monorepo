@@ -28,6 +28,7 @@ import { isBurdened } from "./gear";
 import { gemsIn } from "./gems";
 import { meetAtCamp } from "./glow";
 import { guildmatesHere } from "./guildmates/gathering";
+import { bringHome, giveLostPotion, lostIn } from "./guildmates/lost";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { giveItem, leaveGems, leaveItem } from "./pack";
@@ -71,10 +72,13 @@ export function conditionsOf({ hero, progress, room }: Game): Conditions {
 }
 
 /** The people and places of the world that can be used here, besides the fixtures of the room. */
-export function servicesOf({ place, progress, room }: Game): ReadonlyArray<WorldFixture> {
+export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
+	let { place, progress, room } = game;
 	let { world } = room;
 	if (world !== undefined) {
 		let isWaiting = world.guardian !== null && room.foes.length === 0;
+		let lost = lostIn(game, room);
+		if (lost !== null) return [...world.fixtures, lost];
 		return isWaiting
 			? [...world.fixtures, { kind: "guardian", ...world.guardian! }]
 			: world.fixtures;
@@ -207,6 +211,19 @@ export function useService(game: Game, fixture: WorldFixture): void {
 		case "fallen":
 			search(game, fixture);
 			break;
+		case "lost":
+			if (fixture.who === undefined) break;
+			game.encounter = {
+				kind: "lost",
+				who: fixture.who,
+				hasPotion: progress.belt.potions > 0,
+			};
+			break;
+		case "remains":
+			if (fixture.who === undefined) break;
+			bringHome(game);
+			game.encounter = { kind: "remains", who: fixture.who };
+			break;
 		case "guardian": {
 			if (place === "floor") {
 				game.encounter = meetAtDoor(progress.world);
@@ -265,6 +282,10 @@ export function openCounter(game: Game): void {
 export function answer(game: Game, by: EncounterAnswer): void {
 	let before = game.encounter;
 	if (before === null) return;
+	if (before.kind === "lost" && by === "accept") {
+		if (giveLostPotion(game)) game.encounter = { kind: "thanks", who: before.who };
+		return;
+	}
 	let { hero, progress } = game;
 	let { account, consequence, encounter, world } = answerEncounter(before, by, partyOf(game));
 	Object.assign(progress, account, { world });

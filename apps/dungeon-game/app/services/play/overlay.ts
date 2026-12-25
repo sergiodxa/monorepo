@@ -66,6 +66,7 @@ export function isSameSpeech(one: Speech | null, other: Speech | null): boolean 
 	return (
 		one?.person === other?.person &&
 		one?.line === other?.line &&
+		one?.word === other?.word &&
 		one?.story?.chapter === other?.story?.chapter &&
 		one?.story?.part === other?.story?.part
 	);

@@ -18,6 +18,7 @@ import type { WorldPicture } from "~/resources/art/strata/pictures";
 import { isShut, TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isBeaten } from "~/app/services/game/foes/state";
+import { lostIn } from "~/app/services/game/guildmates/lost";
 import { whoFell } from "~/app/services/game/risen";
 import { SLITS as SLIT_TIMES } from "~/app/services/game/world/balance";
 import { destinationsFrom, hasCarrier } from "~/app/services/game/world/memory";
@@ -40,7 +41,7 @@ import type { Brush, Scene, Standing } from "./scene";
 import { aftermathOf } from "./aftermath";
 import { castShadow } from "./brush";
 import { isLying } from "./creatures";
-import { drawFallen } from "./loot";
+import { drawFallen, drawLying } from "./loot";
 
 /** How many moments of the water go by in a second. */
 const FLOW = 3;
@@ -248,10 +249,15 @@ function isUp(scene: Scene, room: Room): boolean {
 	return [...room.foes, ...falling].some((foe) => foe.risen !== undefined && !isLying(foe));
 }
 
-/** The ones who fell in the room, the altar of its church, and each of its marks that stands. */
+/** The ones who fell in the room or wait hurt in it, the altar of its church, and each of its marks that stands. */
 export function marksOf(brush: Brush, scene: Scene, room: Room): Standing[] {
 	let { artwork, game } = scene;
-	return (room.world?.fixtures ?? []).flatMap(({ god, kind, used, x, y }): Standing[] => {
+	let fixtures = [...(room.world?.fixtures ?? []), ...[lostIn(game, room) ?? []].flat()];
+	return fixtures.flatMap(({ god, kind, used, who, x, y }): Standing[] => {
+		if ((kind === "lost" || kind === "remains") && who !== undefined) {
+			let draw = () => drawLying(brush, artwork.lost[who][kind], { x, y });
+			return [{ y: y - TILE / 2, draw }];
+		}
 		if (kind === "fallen") {
 			if (isUp(scene, room)) return [];
 			let who = { index: whoFell(game.floor, room.id), isSearched: used === true };

@@ -41,6 +41,7 @@ import { fundsOf, keep } from "~/app/services/game/economy/state";
 import { wandererTold } from "~/app/services/game/economy/weekly";
 import { speciesOn } from "~/app/services/game/foes/parties";
 import { GEAR_KINDS, MATERIALS } from "~/app/services/game/gear";
+import { absentNews } from "~/app/services/game/guildmates/lost";
 import { isDurable } from "~/app/services/game/items";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "~/app/services/game/jobs";
 import {
@@ -396,7 +397,7 @@ function urgentOffers(customer: Customer): Deal[] {
 		}),
 	);
 	let speciesAt = (floor: number) => speciesOn(stratumOf(seed, floor, progress.world), floor);
-	let favor = favorToday({ seed, speciesAt }, progress);
+	let favor = favorToday({ seed, speciesAt }, progress, absentNews(progress));
 	if (favor === null || progress.jobs.closed.includes(favor.job.id)) return contained;
 	let from = t(`people.${favor.from}.name`);
 	let name = t("economy.guild.favor", { from, name: jobName(t, favor.job.goal) });

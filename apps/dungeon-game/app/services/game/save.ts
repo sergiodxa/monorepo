@@ -21,7 +21,7 @@ import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
 import { GROWTH } from "./growth/schema";
 import { GUILDMATES } from "./guildmates/cast";
-import { newGuildmates } from "./guildmates/stories";
+import { CANDIDATES, newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
 import { createGems, createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
@@ -177,9 +177,29 @@ export const LOOK = s.object({
 	paint: s.nullable(s.enum_(DYES)),
 });
 
+/** The adventurer who did not come back. */
+const LOST_GUILDMATE = s.object({
+	who: s.enum_(CANDIDATES),
+	floor: s.number(),
+	room: s.number(),
+	x: s.number(),
+	y: s.number(),
+	until: s.number(),
+	end: s.nullable(s.enum_(["saved", "gone"] as const)),
+	ended: s.number(),
+	told: s.nullable(
+		s.object({
+			fate: s.enum_(["missing", "saved", "gone"] as const),
+			by: s.array(s.object({ who: s.enum_(GUILDMATES), day: s.number() })),
+		}),
+	),
+});
+
 /** What the character has lived with the other adventurers of the Guild. */
 const GUILDMATES_SCHEMA = s.object({
 	stories: s.array(s.object({ who: s.enum_(GUILDMATES), chapters: s.number(), day: s.number() })),
+	mornings: s.defaulted(s.number(), 0),
+	lost: s.defaulted(s.nullable(LOST_GUILDMATE), null),
 });
 
 /** Everything a playthrough keeps between visits. */

@@ -15,6 +15,7 @@ import { passDay } from "./economy/day";
 import { blessingEffects, restBonus } from "./economy/home";
 import { keep } from "./economy/state";
 import { payRescue } from "./economy/travel";
+import { absentNews, passLostMorning } from "./guildmates/lost";
 import { findItem, takeItem } from "./inventory";
 import { speciesIn } from "./stirring";
 import { followWanderer } from "./wandering";
@@ -39,6 +40,7 @@ export function passMorning(game: Game): void {
 		isAnywhere: anyFloor,
 		isInTown: place !== "floor",
 		job: progress.jobs.taken,
+		absent: absentNews(progress),
 		owns: (id) => findItem(progress, id) !== null,
 	});
 	keep(progress, account);
@@ -48,6 +50,7 @@ export function passMorning(game: Game): void {
 	}
 	followWanderer(game);
 	followGuardian(game);
+	passLostMorning(game);
 }
 
 /** Pays the Guild for a rescue from the floor the character fell on. */

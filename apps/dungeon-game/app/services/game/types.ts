@@ -13,6 +13,7 @@ import type { FoeMind } from "./foes/mind";
 import type { Move } from "./foes/moves";
 import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
+import type { Fate } from "./guildmates/lost";
 import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
@@ -447,7 +448,9 @@ export interface Speech {
 	/** The lost piece they bring back, in place of the line, and whether it waits for room in the bag. */
 	returned?: { item: Equipment; isWaiting: boolean };
 	/** The chapter of their story they are telling and the line of it, in place of the line; both count from 0. */
-	story?: { chapter: number; part: number };
+	story?: { chapter: number; part: number; isWithout?: boolean };
+	/** What they say about whoever did not come back, in place of the line. */
+	word?: Fate;
 }
 
 /** The sides a room can open on. */

@@ -54,6 +54,8 @@ export default {
 		barricade: "Leer la barricada",
 		"abyss-door": "Tocar la puerta",
 		guardian: "Hablar con Noa",
+		lost: "Acercarte",
+		remains: "Mirar de cerca",
 	},
 	notices: {
 		shut: "Las puertas se cerraron.",

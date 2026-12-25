@@ -22,6 +22,7 @@ import { hasSafeZone, isCity } from "../world/strata";
 import type { GuildmateId } from "./cast";
 
 import { GUILDMATES } from "./cast";
+import { absentToday } from "./lost";
 
 /** The place somebody spends a day in. */
 export type Place =
@@ -36,6 +37,8 @@ export interface Calendar {
 	day: number;
 	/** The deepest floor the character had reached when the day began. */
 	reach: number;
+	/** Whoever is nowhere to be met, and leaves everybody else where they were. */
+	absent?: GuildmateId | null;
 }
 
 /** How drawn somebody is to each place, against the others. */
@@ -77,7 +80,16 @@ function floorsNear(reach: number): number[] {
 }
 
 /** The adventurers praying in the church on a day, each before their own god: none, one or two. */
-export function whoPrays(seed: number, day: number): GuildmateId[] {
+export function whoPrays(
+	seed: number,
+	day: number,
+	absent: GuildmateId | null = null,
+): GuildmateId[] {
+	return prayersOf(seed, day).filter((id) => id !== absent);
+}
+
+/** Whoever would pray on a day with everybody around. */
+function prayersOf(seed: number, day: number): GuildmateId[] {
 	let random = createRandom(seed).derive(`prayers-${day}`);
 	let { another, someone } = GUILDMATES_AT.church;
 	if (!random.bool(someone)) return [];
@@ -96,28 +108,40 @@ function choose(
 	return roll < street + guild ? "guild" : "below";
 }
 
+/** Whether somebody is one of the three who bring the news. */
+function isNewsBearer(id: GuildmateId | null): boolean {
+	return ADVENTURERS.some((one) => one === id);
+}
+
 /**
  * Where everyone is today. A place that is full sends whoever comes next to the streets, and of the three
- * who bring the news one at most is below, so the town never goes without them.
+ * who bring the news one at most is below or absent, so the town never goes without them. Whoever is
+ * absent has no place at all.
  */
-export function whereabouts({ day, reach, seed }: Calendar): ReadonlyMap<GuildmateId, Place> {
+export function whereabouts({
+	absent = null,
+	day,
+	reach,
+	seed,
+}: Calendar): ReadonlyMap<GuildmateId, Place> {
 	let random = createRandom(seed).derive(`whereabouts-${day}`);
 	let praying = whoPrays(seed, day);
 	let places = new Map<GuildmateId, Place>();
 	let floors = floorsNear(reach);
-	let taken = { guild: 0, below: 0, news: 0 };
+	let taken = { guild: 0, below: 0, news: Number(isNewsBearer(absent)) };
 	let crowd = new Map<number, number>();
 	for (let id of random.shuffle(GUILDMATES)) {
 		let habits = HABITS[id];
 		let place = choose(random, habits);
 		let floor = random.pick(floors);
+		if (id === absent) continue;
 		places.set(id, { kind: "street" });
 		if (praying.includes(id)) places.set(id, { kind: "church" });
 		else if (place === "guild" && taken.guild < GUILDMATES_AT.guild) {
 			taken.guild++;
 			places.set(id, { kind: "guild" });
 		} else if (place === "below" && taken.below < GUILDMATES_AT.below) {
-			let isNews = ADVENTURERS.some((one) => one === id);
+			let isNews = isNewsBearer(id);
 			let here = crowd.get(floor) ?? 0;
 			if (floor === habits.avoids || here >= roomOn(floor) || (isNews && taken.news > 0)) continue;
 			taken.below++;
@@ -132,13 +156,14 @@ export function whereabouts({ day, reach, seed }: Calendar): ReadonlyMap<Guildma
 /** The calendar of a playthrough today. */
 export function calendarOf(
 	seed: number,
-	{ day, deepest, jobs }: Pick<Progress, "day" | "deepest" | "jobs">,
+	progress: Pick<Progress, "day" | "deepest" | "guildmates" | "jobs">,
 ): Calendar {
-	return { seed, day, reach: jobs.depth ?? deepest };
+	let { day, deepest, jobs } = progress;
+	return { seed, day, reach: jobs.depth ?? deepest, absent: absentToday(progress) };
 }
 
 /** Whoever brings news and is out of the town today, whose part another one of them takes meanwhile. */
 export function awayToday(calendar: Calendar): AdventurerId[] {
 	let places = whereabouts(calendar);
-	return ADVENTURERS.filter((id) => places.get(id)?.kind === "below");
+	return ADVENTURERS.filter((id) => (places.get(id)?.kind ?? "below") === "below");
 }

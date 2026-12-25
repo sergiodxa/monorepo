@@ -18,6 +18,7 @@ import type { Play } from "./play";
 import type { Counter, Deal } from "./trade-offers";
 
 import { keepOffer, startOffers } from "./focus";
+import { guildWord } from "./story-words";
 import { countersOf, greetingOf, refusalOf } from "./trade-offers";
 
 /** What is on the counter now. */
@@ -78,9 +79,16 @@ export class Bargain {
 			section,
 			color: playthrough.look.paint,
 			pictures: playthrough.pictures,
-			says: () => greetingOf(this.#play.t, building, section, priceRate),
+			says: () => this.#greet(building, section, priceRate),
 			asked: null,
 		};
+	}
+
+	/** What a keeper says first; the one of the Guild asks for whoever did not come back before anything else. */
+	#greet(building: TradeId, section: string, priceRate: number): string {
+		let { engine, t } = this.#play;
+		let asks = building === "guild" ? guildWord(t, engine) : null;
+		return asks ?? greetingOf(t, building, section, priceRate);
 	}
 
 	/** Leaves the counter, and lets the game go on. */
@@ -117,7 +125,7 @@ export class Bargain {
 		let { building } = this.trade;
 		let { engine, input, sounds } = this.#play;
 		this.trade.section = section;
-		this.trade.says = () => greetingOf(this.#play.t, building, section, engine.priceRate);
+		this.trade.says = () => this.#greet(building, section, engine.priceRate);
 		sounds.play("cursor", 0.3);
 		await this.#play.update();
 		let isOnParts = document.activeElement?.closest("[data-tabs]") !== null;

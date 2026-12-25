@@ -8,6 +8,7 @@
 
 import type { Fixture, Item, Vector } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
+import type { Picture } from "~/resources/art/sprite";
 
 import { isEquipment, isStack } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
@@ -63,7 +64,15 @@ export function drawFallen(
 	who: { index: number; isSearched: boolean },
 ): void {
 	let victim = fallen[who.index % fallen.length]!;
-	let picture = who.isSearched ? victim.searched : victim.untouched;
+	drawLying({ context }, who.isSearched ? victim.searched : victim.untouched, { x, y });
+}
+
+/** Draws somebody lying on the floor by the middle of their foot. */
+export function drawLying(
+	{ context }: Pick<Brush, "context">,
+	picture: Picture,
+	{ x, y }: Vector,
+): void {
 	let { height, width } = sizeOf(picture);
 	place(context, picture, snap(x - width / 2), snap(y - height + 2));
 }

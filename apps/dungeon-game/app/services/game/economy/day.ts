@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CandidateId } from "../guildmates/stories";
+
 import type { Payday, PaymentNews } from "./bank";
 import type { Dungeon } from "./outbreaks";
-import type { Account, ArtisanId, Letter } from "./state";
+import type { Account, AdventurerId, ArtisanId, Letter } from "./state";
 
 import { sendLetters } from "./adventurers";
 import { collectPayments } from "./bank";
@@ -19,10 +21,16 @@ import { ARTISANS, withEconomy } from "./state";
 export type DayNews =
 	| PaymentNews
 	| { kind: "ready"; artisan: ArtisanId }
-	| { kind: "letter"; letter: Letter };
+	| { kind: "letter"; letter: Letter }
+	/** Somebody of the Guild went down and did not come back. */
+	| { kind: "missing"; who: CandidateId };
 
 /** What a new day needs to know besides the playthrough. */
-export type Morning = Payday & Dungeon;
+export type Morning = Payday &
+	Dungeon & {
+		/** Whoever brings news and is missing, for whom another one writes. */
+		absent?: ReadonlyArray<AdventurerId>;
+	};
 
 /** Passes a day for the whole economy, once `account.day` is the new one. */
 export function passDay<A extends Account>(
@@ -34,7 +42,7 @@ export function passDay<A extends Account>(
 		(artisan) => paid.account.economy.artisans[artisan].order?.ready === account.day,
 	);
 	let { begun, stirrings } = stirToday(paid.account, morning);
-	let sent = sendLetters(withEconomy(paid.account, { stirrings }), begun);
+	let sent = sendLetters(withEconomy(paid.account, { stirrings }), begun, morning.absent);
 	return {
 		account: sent.account,
 		news: [

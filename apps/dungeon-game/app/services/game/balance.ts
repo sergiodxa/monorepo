@@ -767,6 +767,23 @@ export const GUILDMATES_AT = {
 	apart: 40,
 } as const;
 
+/**
+ * The adventurer who does not come back: the deepest floor reached before it happens, with the chapters of
+ * their story heard or the mornings passed that bring it, how many floors above the deepest one it may be,
+ * the days they hold on, the days after those until everyone gives them up, the floors the Guild asks
+ * about, and the reputation for bringing them home.
+ */
+export const LOST = {
+	from: 6,
+	chapters: 2,
+	mornings: 12,
+	above: 2,
+	days: 8,
+	mourned: 10,
+	asked: 3,
+	reputation: 8,
+} as const;
+
 /** The days an adventurer of the Guild lets pass between two chapters of their story. */
 export const STORIES = { rest: 2 } as const;
 

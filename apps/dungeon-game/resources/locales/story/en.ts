@@ -54,6 +54,8 @@ export default {
 		barricade: "Read what the barricade says",
 		"abyss-door": "Touch the door",
 		guardian: "Talk to Noa",
+		lost: "Go to them",
+		remains: "Look closer",
 	},
 	notices: {
 		shut: "The doors closed behind you.",

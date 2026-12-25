@@ -39,6 +39,7 @@ import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
 import { gateAt } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
 import { guildmatesHere, strollersOn } from "./guildmates/gathering";
+import { absentToday } from "./guildmates/lost";
 import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
@@ -412,7 +413,7 @@ export class Ways {
 		this.#leaveTown();
 		if (building === "church") {
 			this.#leaveDungeon(createChurch());
-			game.people = createWorshippers(game.seed, game.progress.day);
+			game.people = createWorshippers(game.seed, game.progress.day, absentToday(game.progress));
 		} else if (building === "bank" || building === "workshop") {
 			this.#leaveDungeon(createVisitRoom(building));
 		} else {

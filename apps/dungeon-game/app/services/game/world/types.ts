@@ -10,6 +10,7 @@
 import type { SeededRandom } from "@sdxc/random";
 
 import type { GuardSpecies } from "../foes/bosses";
+import type { CandidateId } from "../guildmates/stories";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
 /** The strata of floors 1 to 75, each with one rule of its own. */
@@ -96,7 +97,12 @@ export interface WorldFixture extends Vector {
 		/** The door of the Abyss while it is shut. */
 		| "abyss-door"
 		/** The one who went before, before the fight and once back in the town. */
-		| "guardian";
+		| "guardian"
+		/** An adventurer of the Guild who did not come back: hurt and waiting, or what is left of them. */
+		| "lost"
+		| "remains";
+	/** Which adventurer of the Guild it is, for one who did not come back. */
+	who?: CandidateId;
 	/** The god of a shrine. */
 	god?: GodId;
 	/** The fragment of the story it holds. */

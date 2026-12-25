@@ -7,9 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRandom } from "@sdxc/random";
+
 import type { Progress } from "../types";
 
-import { STORIES } from "../balance";
+import { LOST, STORIES } from "../balance";
 
 import type { GuildmateId } from "./cast";
 
@@ -21,6 +23,8 @@ export interface Chapter {
 	after: number;
 	/** How many lines it has. */
 	lines: 2 | 3;
+	/** Somebody it speaks of: it waits while they are missing, and has other words once they are gone. */
+	about?: GuildmateId;
 }
 
 /** What the character has heard from one adventurer. */
@@ -32,9 +36,44 @@ export interface HeardStory {
 	day: number;
 }
 
+/** The adventurers whose story allows that they do not come back. */
+export const CANDIDATES = [
+	"adventurer-1",
+	"adventurer-5",
+	"adventurer-7",
+	"adventurer-9",
+] as const satisfies ReadonlyArray<GuildmateId>;
+
+/** One of them. */
+export type CandidateId = (typeof CANDIDATES)[number];
+
+/** Whoever went down and did not come back. */
+export interface LostGuildmate {
+	who: CandidateId;
+	floor: number;
+	room: number;
+	x: number;
+	y: number;
+	/** The first day that is too late. */
+	until: number;
+	/** How it ended, once the character found them, and the day. */
+	end: "saved" | "gone" | null;
+	ended: number;
+	/** Who has already spoken of it as it stands, and the day each did. */
+	told: { fate: "missing" | "saved" | "gone"; by: { who: GuildmateId; day: number }[] } | null;
+}
+
 /** What the character has lived with the adventurers of the Guild. */
 export interface GuildmatesProgress {
 	stories: HeardStory[];
+	/** Mornings since they are around, counted as far as the one somebody may go down on. */
+	mornings: number;
+	lost: LostGuildmate | null;
+}
+
+/** The one of a playthrough who will not come back, by its seed alone. */
+export function chosenBy(seed: number): CandidateId {
+	return createRandom(seed).derive("who-is-lost").pick(CANDIDATES);
 }
 
 /** The chapters of each story, in the order they are told. */
@@ -53,14 +92,14 @@ export const CHAPTERS: Readonly<Record<GuildmateId, ReadonlyArray<Chapter>>> = {
 	],
 	"adventurer-3": [
 		{ from: 6, after: 4, lines: 2 },
-		{ from: 12, after: 9, lines: 2 },
-		{ from: 22, after: 16, lines: 2 },
-		{ from: 35, after: 24, lines: 2 },
+		{ from: 12, after: 9, lines: 2, about: "adventurer-9" },
+		{ from: 22, after: 16, lines: 2, about: "adventurer-9" },
+		{ from: 35, after: 24, lines: 2, about: "adventurer-9" },
 	],
 	"adventurer-4": [
 		{ from: 3, after: 2, lines: 2 },
 		{ from: 10, after: 7, lines: 2 },
-		{ from: 20, after: 15, lines: 2 },
+		{ from: 20, after: 15, lines: 2, about: "adventurer-9" },
 		{ from: 40, after: 28, lines: 3 },
 	],
 	"adventurer-5": [
@@ -103,7 +142,7 @@ export const CHAPTERS: Readonly<Record<GuildmateId, ReadonlyArray<Chapter>>> = {
 
 /** What a new playthrough has lived with them: nothing yet. */
 export function newGuildmates(): GuildmatesProgress {
-	return { stories: [] };
+	return { stories: [], mornings: 0, lost: null };
 }
 
 /** How many chapters of somebody's story the character has heard. */
@@ -111,17 +150,30 @@ export function chaptersHeard({ stories }: GuildmatesProgress, who: GuildmateId)
 	return stories.find((one) => one.who === who)?.chapters ?? 0;
 }
 
-/** The chapter somebody has to tell now, counted from 0, or null for whoever has nothing new today. */
+/** A chapter somebody tells, and whether it is told without whoever it speaks of. */
+export interface Telling {
+	chapter: number;
+	isWithout?: true;
+}
+
+/**
+ * The chapter somebody has to tell now, counted from 0, or null for whoever has nothing new today. The one
+ * who will not come back keeps the last chapters for after it.
+ */
 export function nextChapter(
 	{ day, deepest, guildmates }: Pick<Progress, "day" | "deepest" | "guildmates">,
 	who: GuildmateId,
-): number | null {
+	{ fate, seed }: { fate: "missing" | "saved" | "gone" | null; seed: number },
+): Telling | null {
 	let heard = guildmates.stories.find((one) => one.who === who);
 	let index = heard?.chapters ?? 0;
 	let chapter = CHAPTERS[who][index];
 	if (chapter === undefined || deepest < chapter.from || day < chapter.after) return null;
 	if (heard !== undefined && day - heard.day < STORIES.rest) return null;
-	return index;
+	if (index >= LOST.chapters && fate === null && chosenBy(seed) === who) return null;
+	let isAbout = chapter.about !== undefined && chapter.about === guildmates.lost?.who;
+	if (isAbout && fate === "missing") return null;
+	return isAbout && fate === "gone" ? { chapter: index, isWithout: true } : { chapter: index };
 }
 
 /** Keeps that a chapter was heard to its end; hearing it again changes nothing. */

@@ -24,6 +24,7 @@ import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
 import { promptText } from "./prompts";
 import { nemesisText, rivalText } from "./rivals";
+import { trackText } from "./story-words";
 import { worldNotice } from "./world-words";
 
 /** The texts about a piece of gear that is about to break, and about one that broke. */
@@ -210,7 +211,11 @@ export class Notices {
 			return () => {
 				let mission = missionHere(t, progress, floor);
 				let place = ofWorld === null ? t(key, { floor }) : ofWorld(t);
-				return mission === null ? place : `${closed(place)} ${mission}`;
+				let track = trackText(t, engine);
+				return [place, mission, track]
+					.flatMap((text) => text ?? [])
+					.map((text, at, all) => (at < all.length - 1 ? closed(text) : text))
+					.join(" ");
 			};
 		}
 		if (ofWorld !== null) return () => ofWorld(t);

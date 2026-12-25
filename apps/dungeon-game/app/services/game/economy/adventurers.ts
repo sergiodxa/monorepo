@@ -56,11 +56,12 @@ export function hear(economy: EconomyProgress, id: string): EconomyProgress {
 export function sendLetters<A extends Account>(
 	account: A,
 	begun: ReadonlyArray<Stirring>,
+	absent: ReadonlyArray<AdventurerId> = [],
 ): { account: A; letters: Letter[] } {
 	if (!isTrusted(account)) return { account, letters: [] };
 	let letters = begun.map(({ floor, id, kind, species }): Letter => ({
 		id: `letter-${id}`,
-		from: whoKnows(floor),
+		from: whoKnows(floor, absent),
 		day: account.day,
 		about: kind,
 		floor,
@@ -100,6 +101,7 @@ export interface Favor {
 export function favorToday(
 	{ seed, speciesAt }: Pick<Dungeon, "seed" | "speciesAt">,
 	account: Account,
+	absent: ReadonlyArray<AdventurerId> = [],
 ): Favor | null {
 	let { day, deepest } = account;
 	let random = createRandom(seed).derive(`favor-${day}`);
@@ -115,5 +117,6 @@ export function favorToday(
 		pay: expeditions(FAVOR.pay, floor),
 		due: day + FAVOR.days,
 	};
-	return { from: random.pick(ADVENTURERS), job };
+	let from = random.pick(ADVENTURERS);
+	return { from: absent.includes(from) ? inTurn(ADVENTURERS.indexOf(from), absent) : from, job };
 }

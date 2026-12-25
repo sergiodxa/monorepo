@@ -123,10 +123,19 @@ function rescue(progress: Progress, friend: AdventurerId): void {
 
 /**
  * The lost piece an adventurer gives back to someone the town thinks well of, for free and once for each
- * bag; it goes in the bag, or waits with them until it has room. Null when they have nothing to give.
+ * bag; it goes in the bag, or waits with them until it has room. What somebody who is absent had kept,
+ * the others hand over. Null when they have nothing to give.
  */
-export function returnLost(progress: Progress, friend: AdventurerId): Speech["returned"] | null {
-	let keptBy = () => progress.market.lost.find((one) => one.friend === friend && one.kept !== null);
+export function returnLost(
+	progress: Progress,
+	friend: AdventurerId,
+	absent: ReadonlyArray<AdventurerId> = [],
+): Speech["returned"] | null {
+	let keepers = [friend, ...absent];
+	let keptBy = () =>
+		progress.market.lost.find(
+			(one) => one.kept !== null && one.friend !== null && keepers.includes(one.friend),
+		);
 	if (keptBy() === undefined && hasStanding(progress, "good")) rescue(progress, friend);
 	let bag = keptBy();
 	if (bag === undefined || bag.kept === null) return null;

@@ -12,10 +12,10 @@ import { describe, expect, test } from "vitest";
 import en from "~/resources/locales/guildmates/stories/en";
 import es from "~/resources/locales/guildmates/stories/es";
 
-import type { Speech } from "../types";
+import type { Progress, Speech } from "../types";
 
 import { readyProgress } from "../../../test/game";
-import { STORIES } from "../balance";
+import { LOST, STORIES } from "../balance";
 import { Game, NO_CONTROLS } from "../engine";
 import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
@@ -23,7 +23,7 @@ import { readSave, SAVE_VERSION } from "../save";
 import type { GuildmateId } from "./cast";
 
 import { GUILDMATES } from "./cast";
-import { CHAPTERS, chaptersHeard } from "./stories";
+import { CHAPTERS, chaptersHeard, chosenBy, newGuildmates } from "./stories";
 
 /** The character in the streets beside somebody, after some days and with a deepest floor reached. */
 function beside(who: GuildmateId, { day, deepest }: { day: number; deepest: number }): Game {
@@ -116,7 +116,7 @@ describe("a story", () => {
 		expect(talk(game)?.story).toEqual({ chapter: 0, part: 0 });
 	});
 
-	test("ends, and never starts over", () => {
+	test("ends and never starts over, and the one who will be lost keeps the last chapters", () => {
 		for (let who of GUILDMATES) {
 			let game = beside(who, { day: 40, deepest: 75 });
 			game.progress.economy.stirrings = [];
@@ -126,8 +126,10 @@ describe("a story", () => {
 				if (speech?.story?.part === 0) told++;
 				if (speech === null) game.progress.day += STORIES.rest;
 			}
-			expect(told, who).toBe(CHAPTERS[who].length);
-			expect(chaptersHeard(game.progress.guildmates, who)).toBe(CHAPTERS[who].length);
+			let isChosen = chosenBy(game.seed) === who;
+			let expected = isChosen ? LOST.chapters : CHAPTERS[who].length;
+			expect(told, who).toBe(expected);
+			expect(chaptersHeard(game.progress.guildmates, who)).toBe(expected);
 		}
 	});
 });
@@ -156,11 +158,15 @@ describe("the save", () => {
 		let { guildmates: _, ...old } = readyProgress();
 		let read = await readSave(JSON.stringify({ ...save, progress: old }));
 
-		expect(isSuccess(read) && read.data.progress.guildmates).toEqual({ stories: [] });
+		expect(isSuccess(read) && read.data.progress.guildmates).toEqual(newGuildmates());
 	});
 
 	test("keeps what was heard", async () => {
-		let guildmates = { stories: [{ who: "adventurer-9" as const, chapters: 2, day: 11 }] };
+		let guildmates: Progress["guildmates"] = {
+			stories: [{ who: "adventurer-9", chapters: 2, day: 11 }],
+			mornings: 9,
+			lost: null,
+		};
 		let progress = { ...readyProgress(), guildmates };
 		let read = await readSave(JSON.stringify({ ...save, progress }));
 

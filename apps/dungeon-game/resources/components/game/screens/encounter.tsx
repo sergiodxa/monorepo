@@ -15,6 +15,7 @@ import { ENCOUNTER_ID, isChoice, visitText } from "~/app/services/play/encounter
 import { itemName } from "~/app/services/play/items";
 
 import { Conversation } from "../conversation";
+import { LostMenu } from "../lost-menu";
 import { OfferingMenu } from "../offering-menu";
 import { Reader } from "../reader";
 import { TripsMenu } from "../trips-menu";
@@ -96,6 +97,31 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						isRefused={isRefused}
 					/>
 				);
+			case "lost":
+				return (
+					<LostMenu
+						id={id}
+						t={t}
+						who={current.who}
+						floor={engine.floor}
+						hasPotion={current.hasPotion}
+					/>
+				);
+			case "thanks":
+			case "remains": {
+				let { kind, who } = current;
+				let name = t(`people.${who}.name`);
+				return (
+					<Reader
+						id={id}
+						from={name}
+						note={t(`guildmates.lost.notes.${kind}`, { name })}
+						close={close}
+					>
+						{t(`guildmates.lost.${kind}.${who}`)}
+					</Reader>
+				);
+			}
 			case "offering":
 				return (
 					<OfferingMenu
