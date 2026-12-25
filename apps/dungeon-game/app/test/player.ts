@@ -22,6 +22,7 @@ import type {
 	WeaponKind,
 } from "../services/game/types";
 
+import { calledBy } from "../services/game/allies/balance";
 import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
@@ -189,6 +190,9 @@ interface Answer {
 	at: number;
 }
 
+/** The life under which somebody calls an ally again, and how near a foe is too near for a caller. */
+const CALLS = { again: 0.2, keeps: 85, wakes: 18 } as const;
+
 /** Holds the buttons of one game. */
 export class Player {
 	/** Seconds played. */
@@ -196,6 +200,8 @@ export class Player {
 	/** Hears everything that happens, as it does. */
 	onEvent: (event: GameEvent) => void = () => {};
 	readonly skill: Skill;
+	/** Whether they leave every blow to their allies, and only call them. */
+	isCaller = false;
 	protected tick = 0;
 	#isResting = false;
 	#random: SeededRandom;
@@ -282,8 +288,9 @@ export class Player {
 		if (hero.wounds > 0 && hero.potions > 0 && distance > 90 && danger === undefined) {
 			return { item: this.tick % 6 === 0 };
 		}
-		let magic = this.#conjure(target, distance);
+		let magic = this.#summon(target) ?? this.#conjure(target, distance);
 		if (magic !== null) return magic;
+		if (this.isCaller) return this.#stayBehind(target, distance);
 		let { reserve } = this.skill;
 		let full = game.effects.stamina;
 		if (hero.stamina < reserve) this.#isResting = true;
@@ -345,6 +352,34 @@ export class Player {
 		return this.#avoid(danger, this.#answerTo(danger.source)!);
 	}
 
+	/** Calls the most advanced ally that is missing or about to fall, or null when none is or none can come. */
+	#summon(target: Foe): Partial<Controls> | null {
+		let { allies, hero, magic } = this.game;
+		if (magic.chant !== null || this.#isBout) return null;
+		let slots = magic.progress.slots.map((_, slot) => magic.status(slot));
+		let ready = slots.flatMap((status, slot) => {
+			let kind = status === null ? null : calledBy(status.known.spell);
+			if (status === null || kind === null || !status.affordable || status.cooling > 0) return [];
+			let life = allies.find((ally) => ally.kind === kind)?.life ?? 0;
+			return life > CALLS.again ? [] : [{ slot, rank: rankOf(status.known.spell) }];
+		});
+		let [best] = ready.sort((a, b) => b.rank - a.rank);
+		if (best === undefined) return null;
+		let isDown = this.tick % 8 < 4;
+		let aim = directionTo(hero, target);
+		return { aim, spells: slots.map((_, slot) => isDown && slot === best.slot) };
+	}
+
+	/** Keeps away from the foes that fight, and goes near one that has noticed nobody so the fight begins. */
+	#stayBehind(target: Foe, distance: number): Partial<Controls> {
+		let { allies, hero } = this.game;
+		if (this.foes().some(isAwake)) {
+			let isChased = distance < CALLS.keeps;
+			return isChased ? { move: this.#wayOut(target), run: hero.stamina > 50 } : {};
+		}
+		return allies.length > 0 && distance > CALLS.wakes ? { move: this.#way(target) } : {};
+	}
+
 	/**
 	 * Casts the most advanced spell that is ready and reaches a foe, holding its button through a chant.
 	 * Followers of a god of magic keep their distance while mana is left; null leaves the turn to the weapon.
@@ -367,6 +402,7 @@ export class Player {
 		let isSeen = isInSight(room, hero, target);
 		let ready = known
 			.filter(({ affordable, cooling }) => affordable && cooling === 0)
+			.filter(({ known: { spell } }) => calledBy(spell) === null)
 			.filter(({ known: { spell } }) => distance < castReach(spell) * 0.85)
 			.filter(({ known: { spell } }) => !this.#isCluster || this.#isWhole(spell))
 			.sort(

@@ -9,6 +9,7 @@
 
 import type { CommissionRequest } from "../services/game/economy/state";
 import type { MissionStatus } from "../services/game/growth/missions";
+import type { SpellId } from "../services/game/magic/spells";
 import type { Attributes } from "../services/game/progress";
 import type { Usable } from "../services/game/reach";
 import type { Trade } from "../services/game/trade";
@@ -69,6 +70,7 @@ import {
 	WEAPON_MATERIALS,
 } from "../services/game/items";
 import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
+import { knownSpell, learnSpell } from "../services/game/magic/progress";
 import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "../services/game/market";
 import { pricesOf } from "../services/game/prices";
 import {
@@ -102,6 +104,9 @@ export interface Person {
 	other?: Holding | null;
 	/** Whether the weapon goes in the left hand, and the rest in the right one. */
 	isSwapped?: boolean;
+	/** The spells they know from the first day, all of a level, and whether calling allies is all they do. */
+	spells?: { ids: SpellId[]; level: number };
+	isCaller?: boolean;
 	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
 	gems?: "wear" | "sell" | "ignore";
 }
@@ -268,6 +273,11 @@ export class Traveler extends Player {
 		this.#choose(person.god);
 		let { progress } = this.game;
 		progress.gear = { ...progress.gear, ...firstHands(person) };
+		this.isCaller = person.isCaller === true;
+		for (let id of person.spells?.ids ?? []) {
+			learnSpell(progress.magic, id);
+			knownSpell(progress.magic, id)!.level = person.spells!.level;
+		}
 		this.#register();
 	}
 
@@ -619,6 +629,9 @@ export class Traveler extends Player {
 		return gateAt(floor + 1, progress.growth, progress.deepest) !== null;
 	}
 
+	/** What they went to pick up once: loot beside a passage would send them round the floor for ever. */
+	readonly #tried = new WeakSet<object>();
+
 	/** The condition of the weapons and the armor as the trip began. */
 	#worst = { weapon: 1, body: 1 };
 
@@ -749,7 +762,7 @@ export class Traveler extends Player {
 			this.#isLost = true;
 			return false;
 		}
-		let seen = new Set<object>();
+		let seen = this.#tried;
 		for (;;) {
 			let isLoot = ({ kind }: Fixture) => kind === "loot" || kind === "bag";
 			let next = [...game.room.crystals, ...game.room.fixtures.filter(isLoot)].find(

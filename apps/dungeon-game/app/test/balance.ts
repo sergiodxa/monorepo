@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -12,8 +12,10 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import type { SpellId } from "../services/game/magic/spells";
 import type { GodId, WeaponKind } from "../services/game/types";
 
+import * as ALLIES from "../services/game/allies/balance";
 import * as BALANCE from "../services/game/balance";
 import * as ECONOMY from "../services/game/economy/balance";
 import { tripEarnings } from "../services/game/economy/expedition";
@@ -33,6 +35,8 @@ interface Batch {
 	trips: number;
 	/** The score of every attribute, for a trial with equal characters; missing in a playthrough. */
 	score?: number;
+	/** How many levels an equal character has behind, each with a layer of attributes like a player's. */
+	levels?: number;
 	/** Numbers of the balance files to replace, by their path. */
 	changes: string[];
 	/** Multiplies the experience of every deed. */
@@ -46,6 +50,9 @@ type Played = TripRecord[][];
 
 /** The people who play. */
 const PEOPLE: ReadonlyArray<SkillName> = ["careful", "average", "clumsy"];
+
+/** What a level leaves behind in each attribute for a character of a trial past the first one. */
+const LAYER_SCORE = 250;
 
 /** The gods. */
 const GODS: ReadonlyArray<GodId> = Object.keys(GIFTS) as GodId[];
@@ -105,6 +112,7 @@ const FILES: Readonly<Record<string, object>> = {
 	economy: ECONOMY,
 	growth: GROWTH,
 	magic: MAGIC,
+	allies: ALLIES,
 	noise: NOISE,
 	world: WORLD,
 };
@@ -130,6 +138,7 @@ function change(changes: ReadonlyArray<string>): void {
 async function play({
 	changes,
 	learns,
+	levels = 0,
 	person,
 	score,
 	seeds,
@@ -147,6 +156,9 @@ async function play({
 		if (until !== undefined) return [traveler.trip({ seconds: Infinity, floor: until })];
 		if (score !== undefined) {
 			for (let name of Object.keys(attributes)) attributes[name as keyof typeof attributes] = score;
+			let layer = { ...attributes };
+			for (let name of Object.keys(layer)) layer[name as keyof typeof layer] = LAYER_SCORE;
+			for (let index = 0; index < levels; index++) game.progress.growth.layers.push({ ...layer });
 			return [traveler.trip(TRIAL)];
 		}
 		let played: TripRecord[] = [];
@@ -355,6 +367,8 @@ interface Options {
 	/** The people and the gods that play, of the ones each report asks for. */
 	people: ReadonlyArray<SkillName>;
 	gods: ReadonlyArray<GodId>;
+	/** The level of the spells of the one stage to play in the report of allies; every stage without it. */
+	stage: number | undefined;
 }
 
 /** Whole playthroughs of each person with the long sword. */
@@ -538,6 +552,75 @@ async function reportStarts({
 	sayStuck(all.flat());
 }
 
+/** The spells that call skeletons. */
+const BONES = ["skeleton-warrior", "skeleton-guard", "skeleton-mage"] as const;
+
+/** Who goes down in the report of allies: the first one with a sword alone, and the rest against them. */
+const COMPANIES: ReadonlyArray<{ name: string; ids: SpellId[]; isCaller?: boolean }> = [
+	{ name: "sword", ids: [] },
+	{ name: "sword + three spells", ids: ["fireball", "ice-prison", "meteor"] },
+	{ name: "sword + warrior", ids: ["skeleton-warrior"] },
+	{ name: "sword + skeletons", ids: [...BONES] },
+	{ name: "sword + golem", ids: ["golem"] },
+	{ name: "calls warrior", ids: ["skeleton-warrior"], isCaller: true },
+	{ name: "calls guard and mage", ids: ["skeleton-guard", "skeleton-mage"], isCaller: true },
+	{ name: "calls skeletons", ids: [...BONES], isCaller: true },
+	{ name: "calls golem", ids: ["golem"], isCaller: true },
+	{
+		name: "calls golem and two",
+		ids: ["golem", "skeleton-guard", "skeleton-mage"],
+		isCaller: true,
+	},
+];
+
+/** How far people get with allies, fighting beside them or only calling them, at each point of a playthrough. */
+async function reportAllies({ changes, jobs, learns, seeds, stage }: Options): Promise<void> {
+	let stages = [
+		{ score: 0, level: 1, levels: 0 },
+		{ score: 120, level: 10, levels: 1 },
+		{ score: 300, level: 35, levels: 2 },
+	];
+	for (let { level, levels, score } of stages.filter(
+		(one) => stage === undefined || one.level === stage,
+	)) {
+		let groups = COMPANIES.map(({ ids, isCaller = false }) => ({
+			person: {
+				skill: "average",
+				god: "tyr",
+				weapon: "long-sword",
+				isCaller,
+				spells: { ids, level },
+			} as const,
+			trips: 1,
+			score,
+			levels,
+			changes,
+			learns,
+		}));
+		let all = await playAll(groups, seeds, jobs);
+		say(
+			`\n== average, level ${levels + 1}, every attribute at ${score}, spells at level ${level}, ${seeds} runs of each`,
+		);
+		table(
+			["who", "floor", "worst tenth", "wounds a floor", "seconds a floor"],
+			all.map((played, index) => {
+				let runs = played.flat();
+				let floors = runs.flatMap((run) => run.floors);
+				let whole = floors.filter(({ falls }) => falls === 0);
+				let deepest = runs.map((run) => run.deepest).sort((a, b) => a - b);
+				return [
+					COMPANIES[index]!.name,
+					mean(deepest).toFixed(1),
+					deepest[Math.floor(deepest.length / 10)] ?? 0,
+					mean(floors.map(({ wounds }) => wounds)).toFixed(2),
+					mean(whole.map(({ seconds }) => seconds)).toFixed(0),
+				];
+			}),
+		);
+		sayStuck(all.flat());
+	}
+}
+
 /** The reports, by the word that asks for each. */
 const REPORTS = {
 	trips: reportTrips,
@@ -545,6 +628,7 @@ const REPORTS = {
 	hands: reportHands,
 	gods: reportGods,
 	starts: reportStarts,
+	allies: reportAllies,
 } as const;
 
 /** Reads everything written to this process. */
@@ -565,6 +649,7 @@ async function main(): Promise<void> {
 			learns: { type: "string", default: "1" },
 			weapon: { type: "string" },
 			only: { type: "string" },
+			stage: { type: "string" },
 			gems: { type: "string", default: "wear" },
 			set: { type: "string", multiple: true, default: [] },
 		},
@@ -587,6 +672,7 @@ async function main(): Promise<void> {
 		jobs: Number(values.jobs),
 		changes: values.set,
 		learns: Number(values.learns),
+		stage: values.stage === undefined ? undefined : Number(values.stage),
 		weapon,
 		gems,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
