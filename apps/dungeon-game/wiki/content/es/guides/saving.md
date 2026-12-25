@@ -47,7 +47,7 @@ En el navegador con el que jugás, en ese dispositivo. No hay una cuenta, así q
 
 - Otro navegador u otro dispositivo no tienen tus partidas.
 - Una ventana privada las olvida cuando la cerrás.
-- **Borrar los datos del navegador**, o los de este sitio, las elimina para siempre, junto con tus opciones y las tumbas de tus personajes.
+- **Borrar los datos del navegador**, o los de este sitio, las elimina para siempre, junto con tus opciones, las tumbas de tus personajes y el memorial de [[La iglesia]].
 - En un iPhone, el juego de la pantalla de inicio y el de Safari guardan cada uno sus partidas.
 
 ## Sin conexión

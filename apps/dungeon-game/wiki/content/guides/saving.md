@@ -47,7 +47,7 @@ In the browser you play with, on that device. There is no account, so:
 
 - Another browser or another device does not have your games.
 - A private window forgets them when you close it.
-- **Clearing the data of the browser**, or of this site, deletes them for good, together with your options and the graves of your characters.
+- **Clearing the data of the browser**, or of this site, deletes them for good, together with your options, the graves of your characters and the memorial of [[The church]].
 - On an iPhone, the game on the home screen and the one in Safari keep their own games.
 
 ## Without a connection

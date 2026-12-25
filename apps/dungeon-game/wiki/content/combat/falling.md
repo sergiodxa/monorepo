@@ -28,4 +28,4 @@ The map marks it. Each day others take some of what is in it: the crystals first
 
 ## Only one life
 
-When you start a game you can choose to have only one life. Then falling ends it for good. The next character in the same dungeon can find your grave, with one of your pieces in it.
+When you start a game you can choose to have only one life. Then falling ends it for good. The next character in the same dungeon can find your grave, with one of your pieces in it, and the memorial of [[The church]] remembers you in every game of that browser.

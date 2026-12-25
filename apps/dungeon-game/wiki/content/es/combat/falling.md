@@ -28,4 +28,4 @@ El mapa la marca. Cada día otros se llevan parte de lo que tiene: primero los c
 
 ## Una sola vida
 
-Cuando empezás una partida podés elegir tener una sola vida. En ese caso, caer la termina para siempre. El próximo personaje en la misma mazmorra puede encontrar tu tumba, con una de tus piezas adentro.
+Cuando empezás una partida podés elegir tener una sola vida. En ese caso, caer la termina para siempre. El próximo personaje en la misma mazmorra puede encontrar tu tumba, con una de tus piezas adentro, y el memorial de [[La iglesia]] te recuerda en todas las partidas de ese navegador.

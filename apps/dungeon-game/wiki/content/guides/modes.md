@@ -33,6 +33,8 @@ What you do changes what you find, so two people with the same number share the 
 
 A character with one life who falls leaves a grave there, with the rarest thing they wore. If you play the same dungeon again on the same browser, with any mode, you can find it and take the piece, once. Each dungeon keeps only the last grave. See [[Graves and the fallen]].
 
+All of them, the ones without a grave too, are remembered on the memorial of [[The church]].
+
 ## Starting over
 
 There is room for three games, so you can play one in each way. When all three are taken, a new one replaces the game you choose, only when the new character begins, so until then you can go back. See [[Saving and versions]].

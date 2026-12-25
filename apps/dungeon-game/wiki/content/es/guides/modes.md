@@ -33,6 +33,8 @@ Lo que hacés cambia lo que encontrás, así que dos personas con el mismo núme
 
 Un personaje con una sola vida que se cae deja ahí una tumba, con lo más raro que llevaba puesto. Si volvés a jugar en la misma mazmorra y en el mismo navegador, en cualquier modo, la podés encontrar y llevarte la pieza, una vez. Cada mazmorra guarda solo la última tumba. Mirá [[Tumbas y caídos]].
 
+A todos, también a los que ya no tienen tumba, los recuerda el memorial de [[La iglesia]].
+
 ## Empezar de nuevo
 
 Hay lugar para tres partidas, así que podés jugar una de cada forma. Cuando los tres lugares están ocupados, una nueva reemplaza la que elijas recién cuando empieza el nuevo personaje, así que hasta ese momento podés volver atrás. Mirá [[Guardado y versiones]].

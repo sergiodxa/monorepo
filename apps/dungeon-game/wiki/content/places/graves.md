@@ -34,4 +34,6 @@ To find it, start another game in the same dungeon:
 
 The new character may have one life or not. Each dungeon keeps only its last grave, and the browser is what remembers it, so a friend who plays with your number gets the same dungeon without your grave.
 
+A new grave replaces the one before it, but not the memory of who was in it: the memorial of [[The church]] keeps everybody.
+
 If you play with one life, wear the piece you would like to leave behind.

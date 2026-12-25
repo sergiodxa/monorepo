@@ -34,4 +34,6 @@ Para encontrarla, empezá otra partida en la misma mazmorra:
 
 El personaje nuevo puede tener una sola vida o no. Cada mazmorra guarda solo su última tumba, y quien se acuerda es el navegador, así que alguien que juegue con tu número va a tener la misma mazmorra sin tu tumba.
 
+Una tumba nueva reemplaza a la anterior, pero no el recuerdo de quien estaba ahí: el memorial de [[La iglesia]] los guarda a todos.
+
 Si jugás con una sola vida, llevá puesta la pieza que te gustaría dejar.

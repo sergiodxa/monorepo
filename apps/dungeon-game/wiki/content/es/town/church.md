@@ -3,6 +3,7 @@ title: La iglesia
 aliases:
   - Iglesia
   - Altar
+  - Memorial
 icon: /images/items/kagutsuchi.png
 ---
 
@@ -18,6 +19,14 @@ El altar del fondo no tiene estatua. Una vez que te anotaste en [[El Gremio]], p
 - Tus monedas, tus ahorros en el banco y los cristales que no vendiste no alcanzan para comprar una.
 
 Podés volver cada vez que estés en esa situación: no hay límite por día.
+
+## El memorial
+
+La placa oscura en la pared del fondo, a la izquierda de ese altar, recuerda a cada personaje con **una sola vida** que cayó en este navegador. Parate delante y apretá el botón para leerla.
+
+Están en orden, desde el último que cayó. De cada uno se ve su aspecto y lo que llevaba, su dios y su nivel, el piso más profundo al que llegó, dónde cayó y ante qué, cuántos días vivió y el número de su mazmorra.
+
+No es de ninguna partida. Lo podés leer desde todas las tuyas, y borrar o reemplazar una no saca a nadie. Los personajes que cayeron antes de que existiera están si el navegador todavía tenía su [[Tumbas y caídos|tumba]], solo con lo que la tumba sabe.
 
 ## Qué más hay en las iglesias
 
