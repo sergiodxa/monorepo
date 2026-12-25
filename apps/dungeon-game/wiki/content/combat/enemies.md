@@ -22,6 +22,7 @@ These are the numbers of a plain one on the first floor. Deeper ones hit harder 
 - Every attack has a **warning**: a tremble, a raised arm, a drawn bow. That is your moment to roll or block.
 - After it comes a **pause**. That is your moment to hit.
 - Enemies have [[Stamina]] as well. When they run out, they stop to breathe.
+- Each one is weak to one type of damage: see [[Weaknesses]].
 
 ## Who to beat first
 

@@ -10,7 +10,10 @@ import { markdownTable } from "@sdxc/wiki";
 
 import type { Knobs } from "~/app/services/game/growth/effects";
 import type { SkillId } from "~/app/services/game/growth/skills";
+import type { FoeSpecies } from "~/app/services/game/types";
+import type { StratumId } from "~/app/services/game/world/types";
 
+import { DAMAGE_TYPES, damageOfSpell, WEAPON_DAMAGE } from "~/app/services/game/damage";
 import { BLESSINGS } from "~/app/services/game/economy/state";
 import { hasBar } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
@@ -22,13 +25,13 @@ import { SKILL_IDS, SKILLS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
 import { statsAt, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES } from "~/app/services/game/progress";
-import { SPECIES } from "~/app/services/game/types";
+import { SPECIES, WEAPON_KINDS } from "~/app/services/game/types";
 import { HITS, NOISE } from "~/app/services/game/weapons/noise";
 import { STRATA } from "~/app/services/game/world/types";
 
 import type { Writing } from "./words";
 
-import { stratumOf } from "./enemies";
+import { natureOf, stratumOf } from "./enemies";
 import {
 	bagsTable,
 	crystalsTable,
@@ -47,7 +50,7 @@ import {
 	standingsTable,
 	weaponsTable,
 } from "./gear-tables";
-import { linkTo, written } from "./words";
+import { capitalized, linkTo, written } from "./words";
 
 /** What a skill about certain blows multiplies their power by, which its entry in the engine leaves out. */
 const BLOW_SKILLS: Readonly<Partial<Record<SkillId, number>>> = {
@@ -162,17 +165,51 @@ function noiseTable({ language, words }: Writing): string {
 	return markdownTable([columns.action, columns.heardFrom, columns.inHeavy], [...moving, ...hits]);
 }
 
-/** Every enemy beside the others, on the first floor and without the one whose name is a spoiler. */
-function enemiesTable({ language, words }: Writing): string {
-	let { columns, roles } = words.wiki;
-	let { strata } = words.game.story;
+/** Every enemy by its stratum and then those without one, but for the one whose name is a spoiler. */
+function listed(): { species: FoeSpecies; stratum: StratumId | null }[] {
 	let known = SPECIES.map((species) => ({ species, stratum: stratumOf(species) }));
 	let settled = known.filter(({ species }) => !isLone(species));
 	let byStratum = STRATA.flatMap((stratum) => settled.filter((one) => one.stratum === stratum));
-	let rows = [...byStratum, ...known.filter(({ species }) => isLone(species))];
+	return [...byStratum, ...known.filter(({ species }) => isLone(species))];
+}
+
+/** What every enemy is weak to, resists and is immune to, as its own page says. */
+function weaknessesTable({ words }: Writing): string {
+	let { columns, rows } = words.wiki;
+	return markdownTable(
+		[columns.enemy, rows.weak, rows.resists, rows.immune],
+		listed().map(({ species }) => {
+			let { immune, resists, weak } = natureOf(species, words);
+			return [linkTo(words, species), capitalized(weak), resists, immune === "" ? "—" : immune];
+		}),
+	);
+}
+
+/** Every type of damage, with the weapons or the spells that do it. */
+function damageTable({ words }: Writing): string {
+	let { columns } = words.wiki;
+	let { items, magic, weaknesses } = words.game;
+	return markdownTable(
+		[columns.damage, columns.madeBy],
+		DAMAGE_TYPES.flatMap((type) => {
+			let weapons = WEAPON_KINDS.filter((kind) => WEAPON_DAMAGE[kind] === type);
+			let spells = SPELLS.filter((spell) => damageOfSpell(spell) === type);
+			let links = [
+				...weapons.map((kind) => `[[${capitalized(items.kinds[kind])}]]`),
+				...spells.map((spell) => `[[${magic.spells[spell].name}]]`),
+			];
+			return links.length === 0 ? [] : [[capitalized(weaknesses.types[type]), links.join(", ")]];
+		}),
+	);
+}
+
+/** Every enemy beside the others, on the first floor. */
+function enemiesTable({ language, words }: Writing): string {
+	let { columns, roles } = words.wiki;
+	let { strata } = words.game.story;
 	return markdownTable(
 		[columns.enemy, columns.stratum, columns.role, columns.life, columns.power, columns.stops],
-		rows.map(({ species, stratum }) => {
+		listed().map(({ species, stratum }) => {
 			let foe = createFoe(1, species, { x: 0, y: 0 }, { floor: 1 });
 			let numbers = [foe.life, powerOf(foe), foe.armor.protection * toughnessOf(foe)];
 			return [
@@ -193,6 +230,7 @@ export const TABLES: Readonly<Record<string, (writing: Writing) => string>> = {
 	bags: bagsTable,
 	blessings: blessingsTable,
 	crystals: crystalsTable,
+	damage: damageTable,
 	enemies: enemiesTable,
 	focuses: focusesTable,
 	grimoires: grimoiresTable,
@@ -211,5 +249,6 @@ export const TABLES: Readonly<Record<string, (writing: Writing) => string>> = {
 	skills: skillsTable,
 	spells: spellsTable,
 	standings: standingsTable,
+	weaknesses: weaknessesTable,
 	weapons: weaponsTable,
 };

@@ -11,7 +11,7 @@ You can wear one ring or one amulet. It does not protect you by itself: what mat
 
 - It never wears out and never breaks, so a good one lasts the whole game.
 - It always has at least one property.
-- What it gives goes with every hit you land, whatever weapon you hold.
+- What it gives goes with every attack, with a weapon or a spell.
 
 ## Where to get one
 

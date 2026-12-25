@@ -11,7 +11,7 @@ Podés llevar un anillo o un amuleto. No te protege por sí solo: lo que importa
 
 - No se gasta ni se rompe, así que uno bueno te dura toda la partida.
 - Siempre tiene al menos una propiedad.
-- Lo que da va con cada golpe que acertás, lleves el arma que lleves.
+- Lo que da va con cada ataque, con un arma o con un hechizo.
 
 ## Dónde conseguirlo
 

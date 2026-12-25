@@ -22,6 +22,7 @@ Son los números de uno común en el primer piso. Los de más abajo pegan más f
 - Cada ataque tiene un **aviso**: un temblor, un brazo en alto, un arco tensado. Ese es tu momento de rodar o bloquear.
 - Después viene una **pausa**. Ese es tu momento de pegar.
 - Los enemigos también tienen [[Aguante|aguante]]. Cuando se les termina, paran a respirar.
+- Cada uno es débil a un tipo de daño: mirá [[Debilidades]].
 
 ## A quién vencer primero
 

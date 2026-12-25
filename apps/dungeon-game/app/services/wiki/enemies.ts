@@ -8,12 +8,15 @@
 
 import type { Infobox, InfoboxGroup, InfoboxImage, InfoboxRow, Page } from "@sdxc/wiki";
 
+import type { DamageType } from "~/app/services/game/damage";
 import type { Move } from "~/app/services/game/foes/moves";
 import type { Phase } from "~/app/services/game/foes/species";
 import type { Foe, FoeSpecies } from "~/app/services/game/types";
+import type { Shown, Verdict } from "~/app/services/game/weaknesses";
 import type { StratumId } from "~/app/services/game/world/types";
 import type { Language } from "~/app/services/play/language";
 
+import { WEAKNESS } from "~/app/services/game/balance";
 import { phasesOf, styleOf } from "~/app/services/game/foes/adventurer";
 import { BOSS_OF, hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
@@ -24,6 +27,7 @@ import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { spoilsOf } from "~/app/services/game/loot";
 import { newProgress } from "~/app/services/game/start";
 import { GODS, SPECIES } from "~/app/services/game/types";
+import { NATURES, shownOn, tierOf } from "~/app/services/game/weaknesses";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { hasBoss } from "~/app/services/game/world/strata";
 import { LANGUAGES } from "~/app/services/play/language";
@@ -151,6 +155,45 @@ function resistanceOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	if (hasShield && turn !== undefined) rows.push(row(words, "turnShielded", turn.shielded));
 	if (turn !== undefined) rows.push(row(words, "turn", turn.bare));
 	return { title: `${words.wiki.groups.resistance} ${floorOf(species)}`, rows };
+}
+
+/** The types of damage of a part of what an enemy is, each after the first one with the floor it shows on. */
+function revealedOf(
+	species: FoeSpecies,
+	words: Words,
+	pick: (shown: Shown) => ReadonlyArray<DamageType>,
+): string {
+	let known = new Map<DamageType, number>();
+	for (let floor of [1, ...WEAKNESS.reveals]) {
+		for (let type of pick(shownOn(species, tierOf({ species }), floor))) {
+			if (!known.has(type)) known.set(type, floor);
+		}
+	}
+	let { types } = words.game.weaknesses;
+	return [...known]
+		.map(([type, floor]) =>
+			floor === 1 ? types[type] : `${types[type]} (${words.wiki.since} ${floor})`,
+		)
+		.join(", ");
+}
+
+/** What an enemy is weak to, resists and is immune to, in words. What it has none of is empty. */
+export function natureOf(species: FoeSpecies, words: Words): Record<Verdict, string> {
+	return {
+		weak: words.game.weaknesses.types[NATURES[species].weak],
+		resists: revealedOf(species, words, ({ resists }) => resists),
+		immune: revealedOf(species, words, ({ immune }) => (immune === null ? [] : [immune])),
+	};
+}
+
+/** How each type of damage does against an enemy. */
+function damageOf(species: FoeSpecies, words: Words): InfoboxGroup {
+	let nature = natureOf(species, words);
+	let ids = ["weak", "resists", "immune"] as const;
+	return {
+		title: words.wiki.groups.damage,
+		rows: ids.filter((id) => nature[id] !== "").map((id) => row(words, id, nature[id])),
+	};
 }
 
 /** How an enemy moves and from how far it sees. */
@@ -293,6 +336,7 @@ export function infoboxOf(species: FoeSpecies, language: Language): Infobox {
 		groups: [
 			identityOf(species, words),
 			resistanceOf(species, words),
+			damageOf(species, words),
 			movementOf(species, words),
 			...attacksOf(species, words),
 			...strengthOf(species, words),

@@ -15,6 +15,7 @@ import { describe, expect, test } from "vitest";
 import type { FoeSpecies } from "~/app/services/game/types";
 import type { Language } from "~/app/services/play/language";
 
+import { WEAKNESS } from "~/app/services/game/balance";
 import { phasesOf } from "~/app/services/game/foes/adventurer";
 import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
@@ -23,6 +24,7 @@ import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { WANDERERS } from "~/app/services/game/foes/wanderers";
 import { GODS, SPECIES } from "~/app/services/game/types";
+import { NATURES } from "~/app/services/game/weaknesses";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
@@ -108,6 +110,17 @@ describe.each(SPECIES)("the numbers of %s", (species) => {
 		expect(valueOf(page, "power")).toBe(rounded(powerOf(foe)));
 		expect(valueOf(page, "protection")).toBe(rounded(foe.armor.protection * toughnessOf(foe)));
 		expect(valueOf(page, "shield") !== undefined).toBe(stats.shield !== undefined);
+	});
+
+	test("say what it is weak to, resists and is immune to, with the floor each shows on", () => {
+		let { types } = WORDS.en.game.weaknesses;
+		let { immune, resists, weak } = NATURES[species];
+		expect(valueOf(page, "weak")).toBe(types[weak]);
+		for (let type of resists) expect(valueOf(page, "resists")).toContain(types[type]);
+		let isHidden = immune === undefined;
+		expect(valueOf(page, "immune")).toBe(
+			isHidden ? undefined : `${types[immune!]} (from floor ${WEAKNESS.reveals[0]})`,
+		);
 	});
 
 	test("grow with its strength and with depth as in the engine", () => {

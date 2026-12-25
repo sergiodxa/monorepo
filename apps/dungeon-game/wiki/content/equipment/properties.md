@@ -11,12 +11,14 @@ A property is something extra that a piece does. The [[Rarity]] decides how many
 
 The amounts are the usual ones on the first floor. Each piece is a little above or below, and deeper pieces have more.
 
-## How they work together
+## What each piece gives them to
 
-- On a **weapon**, a property goes with the hits of that weapon.
-- On **armor**, a **shield**, a **ring** or an **amulet**, it goes with every hit you land, whatever you hold.
-- The same property on two pieces adds up, so three pieces with a little poison are as good as one with a lot.
-- Spells do not carry them.
+- On a **[[Staff]]**, a **[[Scepter]]** or a **[[Mage's objects|mage's object]]**, it goes with every spell, once for each enemy a cast reaches. Pieces for one hand give {{percent fight.FOCUS.effects}} of it, so a scepter and an object together are worth a staff. A staff and a scepter also give all of it to their own hits.
+- On any **other weapon**, it goes only with the hits of that weapon.
+- On **[[Armor|armor]]** or a **[[Shield|shield]]**, it answers whoever strikes you from up close, even if you block. Poison stays on the enemy, and stamina comes back to you. Those who shoot from far away get no answer, and neither do traps. Pushes and stuns do not move bosses, wanderers, the guardian or [[Rivals]].
+- On a **ring** or an **amulet**, it goes with every attack, with a weapon or a spell.
+
+The sheet of each item in your bag says which one applies. The same property on two pieces that go together adds up.
 
 ## Getting the ones you want
 

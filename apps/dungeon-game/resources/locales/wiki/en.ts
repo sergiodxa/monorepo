@@ -33,7 +33,10 @@ export default {
 	/** What a table says of the life of a boss, which has no wounds to count. */
 	bar: "A bar",
 	/** The titles of the groups of rows. */
+	/** What goes before the floor something begins on. */
+	since: "from floor",
 	groups: {
+		damage: "Types of damage",
 		resistance: "Resistance, on floor",
 		movement: "Movement",
 		strong: "Strong version, on floor 1",
@@ -42,6 +45,9 @@ export default {
 		fury: "From half of its life on, at times, once it is back",
 	},
 	rows: {
+		weak: "Weak to",
+		resists: "Resists",
+		immune: "Immune to",
 		style: "Fights with",
 		role: "Role",
 		stratum: "Found in",
@@ -210,6 +216,8 @@ export default {
 	fists: "Fists",
 	/** The heads of the tables. */
 	columns: {
+		damage: "Type",
+		madeBy: "Done by",
 		enemy: "Enemy",
 		stratum: "Stratum",
 		role: "Way to fight",

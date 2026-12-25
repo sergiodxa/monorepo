@@ -35,7 +35,9 @@ export default {
 	/** What a table says of the life of a boss, which has no wounds to count. */
 	bar: "Una barra",
 	/** The titles of the groups of rows. */
+	since: "desde el piso",
 	groups: {
+		damage: "Tipos de daño",
 		resistance: "Resistencia, en el piso",
 		movement: "Movimiento",
 		strong: "Versión fuerte, en el piso 1",
@@ -44,6 +46,9 @@ export default {
 		fury: "Desde la mitad de su vida, a veces, cuando ya volvió",
 	},
 	rows: {
+		weak: "Débil a",
+		resists: "Resiste",
+		immune: "Inmune a",
 		style: "Pelea con",
 		role: "Rol",
 		stratum: "Dónde está",
@@ -211,6 +216,8 @@ export default {
 	yes: "Sí",
 	fists: "Puños",
 	columns: {
+		damage: "Tipo",
+		madeBy: "Con qué se hace",
 		enemy: "Enemigo",
 		stratum: "Estrato",
 		role: "Manera de pelear",

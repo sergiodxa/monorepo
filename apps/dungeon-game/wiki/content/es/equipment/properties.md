@@ -11,12 +11,14 @@ Una propiedad es algo más que hace una pieza. La [[Rareza|rareza]] decide cuán
 
 Las cantidades son las normales en el primer piso. Cada pieza está un poco por encima o por debajo, y las más profundas tienen más.
 
-## Cómo funcionan juntas
+## A qué se las da cada pieza
 
-- En un **arma**, una propiedad va con los golpes de esa arma.
-- En una **armadura**, un **escudo**, un **anillo** o un **amuleto**, va con cada golpe que acertás, lleves lo que lleves en la mano.
-- La misma propiedad en dos piezas se suma, así que tres piezas con un poco de veneno valen tanto como una con mucho.
-- Los hechizos no las llevan.
+- En un **[[Báculo|báculo]]**, un **[[Cetro|cetro]]** o un **[[Objetos de mago|objeto de mago]]**, va con cada hechizo, una vez por cada enemigo que alcanza. Las piezas de una mano dan el {{percent fight.FOCUS.effects}}, así que un cetro y un objeto juntos valen lo mismo que un báculo. El báculo y el cetro también se la dan entera a sus propios golpes.
+- En **cualquier otra arma**, va solo con los golpes de esa arma.
+- En una **[[Armadura|armadura]]** o un **[[Escudo|escudo]]**, le responde a quien te pega de cerca, aunque bloquees. El veneno le queda al enemigo, y la energía te vuelve a vos. A los que tiran de lejos no les responde, y a las trampas tampoco. Los empujones y los aturdimientos no mueven a los jefes, los errantes, el guardián ni los [[Rivales]].
+- En un **anillo** o un **amuleto**, va con cada ataque, con un arma o con un hechizo.
+
+La ficha de cada objeto de tu bolsa dice cuál le toca. La misma propiedad en dos piezas que van juntas se suma.
 
 ## Cómo conseguir las que querés
 
