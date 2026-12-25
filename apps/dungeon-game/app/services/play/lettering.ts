@@ -32,7 +32,6 @@ export function write(
 			}
 		}
 		left += (glyph?.rows[0]!.length ?? 3) + 1;
-		left += (glyph?.rows[0]!.length ?? 3) + 1;
 	}
 }
 
