@@ -19,6 +19,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Seven more adventurers have come to town. You find them in the streets, at [[The Guild]], in the cities and in the safe zones: see [[People of the town]].
 - Every adventurer has a story of their own, which they tell you little by little. And one day, one of them may not come back.
 - A wall of [[The church]] remembers every hardcore character who died in this browser, also after you delete their game.
+- There are many more ways to look when you create a character: 14 more hairstyles, 14 more hair colors, 11 more skin tones and 3 more eye colors. For the first time you also choose a face, facial hair, and glasses, a scar or other details: see [[Your character]].
+- The screen where you create a character has four parts, turns the character so you see every side, and can draw a look at random.
+- The characters you already have look the same as before.
 
 ## 24 December 2026, before midnight
 

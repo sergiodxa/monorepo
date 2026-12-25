@@ -19,6 +19,9 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Llegaron siete aventureros más. Los encontrás en las calles, en [[El Gremio]], en las ciudades y en las zonas seguras: mirá [[La gente del pueblo]].
 - Cada aventurero tiene su propia historia, y te la cuenta de a poco. Y un día, puede que alguien no vuelva.
 - Una pared de [[La iglesia]] recuerda a cada personaje de {{name story.hardcore.hardcore}} que murió en este navegador, también después de borrar su partida.
+- Hay muchas más opciones de aspecto al crear un personaje: 14 peinados, 14 colores de pelo, 11 tonos de piel y 3 colores de ojos nuevos. Y por primera vez elegís la cara, la barba, y anteojos, una cicatriz u otros detalles: mirá [[Tu personaje]].
+- La pantalla para crear un personaje tiene cuatro partes, lo gira para que lo veas de todos lados y puede armar un aspecto al azar.
+- Los personajes que ya tenés se ven igual que antes.
 
 ## 24 de diciembre de 2026, antes de medianoche
 
