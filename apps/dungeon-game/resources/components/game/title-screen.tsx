@@ -486,7 +486,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 							mix={css({
 								position: "absolute",
 								insetInlineStart: px(28),
-								insetBlockStart: px(133),
+								insetBlockEnd: px(13),
 								inlineSize: px(116),
 							})}
 						>

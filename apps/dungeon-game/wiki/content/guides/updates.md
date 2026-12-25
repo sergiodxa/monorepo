@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 25 December 2026
+
+**Fixed**
+
+- When there is an update, the menu of the title screen grows upwards, so every choice is in sight on a computer. Before, the last one was left below the edge.
+
 ## 24 December 2026, close to midnight
 
 **New**
