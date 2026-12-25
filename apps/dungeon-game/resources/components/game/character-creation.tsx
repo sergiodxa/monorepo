@@ -23,6 +23,7 @@ import type { LookPart } from "./look-editor";
 import { GameDialog } from "./game-dialog";
 import { LOOK_PARTS, LookEditor } from "./look-editor";
 import { Choice, Menu } from "./menu";
+import { More } from "./more";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 import { Tabs } from "./tabs";
@@ -44,9 +45,9 @@ namespace CharacterCreation {
 /** Where each thing goes: the character on the left, with what changes all of it at once underneath. */
 const PARTS = '"title title" "note note" "figure tabs" "figure lists" "chance leave"';
 
-/** The same on a phone held sideways, where the names of the parts go up beside the title. */
+/** The same on a phone held sideways, with everything that is pressed once in a row along the bottom. */
 const SIDEWAYS_PARTS =
-	'"title tabs tabs" "figure lists lists" "chance lists lists" "note note leave"';
+	'"title tabs tabs" "figure lists lists" "note lists lists" "chance chance leave"';
 
 /** The same on a phone held upright, with the way out beside the character and the choices below. */
 const NARROW_PARTS =
@@ -56,11 +57,17 @@ const NARROW_PARTS =
 const LISTS = { wide: 138, narrow: 245, sideways: 162 } as const;
 
 /** What the window has besides them on a phone. A shorter one leaves them only the room that is left. */
-const AROUND = { narrow: 226, sideways: 70 } as const;
+const AROUND = {
+	narrow: px(226),
+	sideways: `${px(17)} - 2 * max(var(--finger, 0px), ${px(14)})`,
+} as const;
+
+/** How tall a color is on a phone held sideways, which fits every part of the look in a short page. */
+const SHORT_SWATCH = "min(var(--swatch, 0px), 32px)";
 
 /** The height of the choices on a phone held one way or the other. */
 function listsOn(phone: keyof typeof AROUND): string {
-	return `min(${px(LISTS[phone])}, 100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND[phone])})`;
+	return `min(${px(LISTS[phone])}, 100dvh - ${SAFE.top} - ${SAFE.bottom} - ${AROUND[phone]})`;
 }
 
 /** Shows the choices. The page listens to its bubbling `change` and `click` events. */
@@ -96,7 +103,7 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 								[SIDEWAYS]: {
 									gridTemplateAreas: SIDEWAYS_PARTS,
 									gridTemplateColumns: `${px(118)} minmax(0, 1fr) auto`,
-									gridTemplateRows: "auto 1fr auto auto",
+									gridTemplateRows: "auto minmax(0, 1fr) auto auto",
 									inlineSize: atMost(480),
 									marginBlock: px(-4),
 								},
@@ -113,7 +120,7 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 								gridArea: "note",
 								margin: `0 0 ${px(4)}`,
 								color: INK.quiet,
-								[SIDEWAYS]: { alignSelf: "center", margin: "0" },
+								[SIDEWAYS]: { margin: `${px(3)} 0 0` },
 							})}
 						>
 							{t("create.note")}
@@ -133,15 +140,34 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 								minBlockSize: px(LISTS.wide),
 								paddingBlockStart: px(3),
 								[NARROW]: { minBlockSize: listsOn("narrow") },
-								[SIDEWAYS]: { minBlockSize: listsOn("sideways") },
+								[SIDEWAYS]: {
+									blockSize: listsOn("sideways"),
+									minBlockSize: "0",
+									overflow: "hidden auto",
+									"--swatch-tall": SHORT_SWATCH,
+								},
 							})}
 						>
 							<LookEditor look={look} part={part} t={t} />
+							<More />
 						</div>
-						<div mix={css({ gridArea: "figure", display: "grid", alignSelf: "stretch" })}>
+						<div
+							mix={css({
+								gridArea: "figure",
+								display: "grid",
+								alignSelf: "stretch",
+								[SIDEWAYS]: { blockSize: "0", minBlockSize: "100%" },
+							})}
+						>
 							<Turntable pictures={wardrobe.armored} facing={facing} t={t} />
 						</div>
-						<div data-grid mix={css({ gridArea: "chance" })}>
+						<div
+							data-grid
+							mix={css({
+								gridArea: "chance",
+								[SIDEWAYS]: { justifySelf: "start", "--columns": "auto auto" },
+							})}
+						>
 							<Menu>
 								<Choice intent="shuffle">{t("create.random")}</Choice>
 								<Choice intent="restore" isIdle={!hasPast}>

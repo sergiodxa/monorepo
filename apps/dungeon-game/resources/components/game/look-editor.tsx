@@ -92,7 +92,7 @@ function Choice(handle: Handle<Choice.Props>) {
 							mix={css({
 								position: "relative",
 								alignContent: "center",
-								minBlockSize: "var(--swatch, 0px)",
+								minBlockSize: "var(--swatch-tall, var(--swatch, 0px))",
 								background: INK.well,
 								cursor: "pointer",
 								outline: `${px(1)} solid ${INK.seam}`,
@@ -143,7 +143,7 @@ function Swatch(handle: Handle<Swatch.Props>) {
 				mix={css({
 					display: "flex",
 					justifyContent: "end",
-					blockSize: `max(${px(8)}, var(--swatch, 0px))`,
+					blockSize: `max(${px(8)}, var(--swatch-tall, var(--swatch, 0px)))`,
 				})}
 			>
 				{detail === undefined ? null : (
