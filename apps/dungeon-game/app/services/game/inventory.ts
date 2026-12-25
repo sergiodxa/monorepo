@@ -145,6 +145,12 @@ export function displacedBy(gear: Gear, item: Equipment, slot: Slot): Slot[] {
 	return slots.filter((one) => gear[one] !== null);
 }
 
+/** The gear with an item in a slot, without what has to come off for it. */
+export function gearWith(gear: Gear, item: Equipment, slot: Slot): Gear {
+	let emptied = Object.fromEntries(displacedBy(gear, item, slot).map((one) => [one, null]));
+	return { ...gear, ...emptied, [slot]: item };
+}
+
 /** How a piece is put on or taken off. */
 export interface WearOptions {
 	/** Whether no foe is awake, as `Game.isCalm` tells; armor waits for it, and weapons do not. */
@@ -187,8 +193,7 @@ export function equip(
 	if (off.length > roomIn(progress, store) + 1) return failure(new ItemError("full"));
 	takeItem(progress, store, id);
 	let removed = off.map((one) => progress.gear[one]!);
-	let emptied = Object.fromEntries(off.map((one) => [one, null]));
-	progress.gear = { ...progress.gear, ...emptied, [into]: item };
+	progress.gear = gearWith(progress.gear, item, into);
 	progress[store].items.push(...removed);
 	return success(item);
 }

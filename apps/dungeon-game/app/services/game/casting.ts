@@ -11,22 +11,11 @@ import type { Game } from "./engine";
 import type { Edge } from "./gods";
 import type { GrowthEffects } from "./growth/effects";
 import type { StrikeMark } from "./growth/types";
-import type { Focus } from "./items";
 import type { Blow, SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Strike } from "./strikes";
-import type {
-	Controls,
-	Foe,
-	Gear,
-	Hand,
-	Hero,
-	Progress,
-	Property,
-	Vector,
-	WeaponItem,
-} from "./types";
+import type { Controls, Foe, Gear, Hand, Hero, Progress, Property, Vector } from "./types";
 
 import { callAlly } from "./allies/company";
 import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
@@ -37,16 +26,16 @@ import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { reflects, throwBack } from "./foes/traits";
 import {
 	amountOf,
+	channelOf,
 	heldFocus,
 	joinEffects,
 	propertiesOnAll,
 	propertiesOnSpell,
-	weaponsOf,
+	rodOf,
 } from "./gear";
 import { edgeOf, frostOf, jumpsOf, sproutOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
-import { focusOf } from "./items";
 import { knownSpell, magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
 import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
@@ -79,32 +68,6 @@ export function magicOf(
 	};
 }
 
-/**
- * What the hands do for spells together: the strongest thing that strikes, since a second scepter adds
- * nothing, and the object beside it.
- */
-function channelOf(gear: Gear): Focus {
-	let rod = focusOf(rodOf(gear)) ?? NO_FOCUS;
-	let object = focusOf(heldFocus(gear)) ?? NO_FOCUS;
-	return {
-		power: rod.power + object.power,
-		mana: rod.mana + object.mana,
-		recovery: rod.recovery + object.recovery,
-		darkness: rod.darkness + object.darkness,
-		allies: rod.allies + object.allies,
-	};
-}
-
-/** The strongest thing held that strikes and channels spells, or null. */
-function rodOf(gear: Gear): WeaponItem | null {
-	let strongest: WeaponItem | null = null;
-	for (let item of weaponsOf(gear)) {
-		let { power } = focusOf(item) ?? NO_FOCUS;
-		if (power > (focusOf(strongest)?.power ?? 0)) strongest = item;
-	}
-	return strongest;
-}
-
 /** What the hands and the ring or the amulet add to a spell, once for each foe a cast reaches. */
 function propertiesOf(gear: Gear): Property[] {
 	return [
@@ -113,9 +76,6 @@ function propertiesOf(gear: Gear): Property[] {
 		...propertiesOnAll(gear),
 	];
 }
-
-/** Hands with nothing made for spells. */
-const NO_FOCUS: Readonly<Focus> = { power: 0, mana: 0, recovery: 0, darkness: 0, allies: 0 };
 
 /** Lands a spell on a foe. Lightning also reaches everyone in the same water. */
 function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => void): boolean {

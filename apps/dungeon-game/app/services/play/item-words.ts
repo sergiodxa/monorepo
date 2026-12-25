@@ -9,10 +9,11 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { Focus, StatId } from "~/app/services/game/items";
-import type { Equipment, Gear, Hand, Item, Progress } from "~/app/services/game/types";
+import type { Equipment, Gear, Hand, Item, Progress, Slot } from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
 
-import { isHeavy, ruleOf, twoHanderOf } from "~/app/services/game/gear";
+import { channelOf, isHeavy, ruleOf, twoHanderOf } from "~/app/services/game/gear";
+import { gearWith } from "~/app/services/game/inventory";
 import {
 	compareItems,
 	isDurable,
@@ -66,6 +67,11 @@ export interface ItemSheet extends Changes {
 /** What a hand holds, which for a weapon for both hands is the same in the two. */
 export function holdingOf(gear: Gear, hand: Hand): Equipment | null {
 	return twoHanderOf(gear) ?? gear[hand];
+}
+
+/** What is in a slot, with the weapon for both hands in either of them. */
+function holdingIn(gear: Gear, slot: Slot): Equipment | null {
+	return slot === "right" || slot === "left" ? holdingOf(gear, slot) : gear[slot];
 }
 
 /** What changes with an item in the place of another of its type, by whether it is for the better. */
@@ -129,11 +135,44 @@ export function effectsText(t: I18n["t"], item: Item): string[] {
 	];
 }
 
-/** What changes with an item in the place of another. Two of different types have nothing to compare. */
-function changesText(t: I18n["t"], rival: Equipment, item: Equipment, most = Infinity): Changes {
-	if (rival.type !== item.type) return { better: "", worse: "" };
-	let { better, worse } = changesOf(rival, item);
-	if (better.length + worse.length === 0) return { better: t("belongings.same"), worse: "" };
+/** What the hands do for spells together, by the stat that tells each part. */
+const SPELL_STATS = {
+	spells: "power",
+	recovery: "recovery",
+	darkness: "darkness",
+	allies: "allies",
+} as const satisfies Partial<Record<StatId, keyof Focus>>;
+
+/**
+ * What changes with an item in a slot. Spells count for both hands together, so putting away what is made
+ * for them is told whatever takes its place; the rest compares only two pieces of the same type.
+ */
+function changesIn(gear: Gear, item: Equipment, slot: Slot): { better: StatId[]; worse: StatId[] } {
+	let held = holdingIn(gear, slot);
+	let { better, worse } =
+		held !== null && held.type === item.type ? changesOf(held, item) : { better: [], worse: [] };
+	let [before, after] = [channelOf(gear), channelOf(gearWith(gear, item, slot))];
+	let ids = Object.keys(SPELL_STATS) as (keyof typeof SPELL_STATS)[];
+	let isOwn = (stat: StatId) => !Object.hasOwn(SPELL_STATS, stat);
+	let gains = ids.filter((id) => after[SPELL_STATS[id]] > before[SPELL_STATS[id]]);
+	let losses = ids.filter((id) => after[SPELL_STATS[id]] < before[SPELL_STATS[id]]);
+	return {
+		better: [...gains, ...better.filter(isOwn)],
+		worse: [...losses, ...worse.filter(isOwn)],
+	};
+}
+
+/** The same in words, with the most that fit of each way. Two equal pieces say that nothing changes. */
+function changesText(
+	t: I18n["t"],
+	{ gear, item, slot }: { gear: Gear; item: Equipment; slot: Slot },
+	most = Infinity,
+): Changes {
+	let { better, worse } = changesIn(gear, item, slot);
+	if (better.length + worse.length === 0) {
+		let isSame = holdingIn(gear, slot)?.type === item.type;
+		return { better: isSame ? t("belongings.same") : "", worse: "" };
+	}
 	let list = (stats: StatId[], way: "more" | "less") =>
 		stats
 			.slice(0, most)
@@ -149,10 +188,15 @@ function changesText(t: I18n["t"], rival: Equipment, item: Equipment, most = Inf
 function handChanges(t: I18n["t"], gear: Gear, item: Equipment): HandChanges[] {
 	return HAND_ORDER.map((hand) => {
 		let held = holdingOf(gear, hand);
-		if (held === null) return { hand, holds: null, brief: "", better: "", worse: "" };
-		let { better, worse } = changesText(t, held, item, BRIEF);
+		let change = { gear, item, slot: hand };
+		let { better, worse } = changesText(t, change, BRIEF);
 		let brief = [better, worse].filter((line) => line !== "").join(" ");
-		return { hand, holds: itemName(t, held), brief, ...changesText(t, held, item) };
+		return {
+			hand,
+			holds: held === null ? null : itemName(t, held),
+			brief,
+			...changesText(t, change),
+		};
 	});
 }
 
@@ -173,16 +217,17 @@ function comparison(
 	}
 	if (needsHand(item)) return { ...none, hands: handChanges(t, gear, item) };
 	let slot = slotsOf(item)[0];
-	let rival = slot === undefined ? null : gear[slot];
-	if (rival === null) {
-		return { ...none, better: isTwoHanded(item) ? "" : t("belongings.first") };
+	if (slot === undefined) return none;
+	if (gear[slot] === null && !isTwoHanded(item)) {
+		return { ...none, better: t("belongings.first") };
 	}
-	return { ...none, ...changesText(t, rival, item) };
+	return { ...none, ...changesText(t, { gear, item, slot }) };
 }
 
 /** What an item changes in a hand, in one line that starts with the name of the hand. */
 export function handLine(t: I18n["t"], { brief, hand, holds }: HandChanges): string {
-	let text = holds === null ? t("belongings.hands.free") : brief || `${holds}.`;
+	let free = `${t("belongings.hands.free")} ${brief}`.trim();
+	let text = holds === null ? free : brief || `${holds}.`;
 	return `${t(`belongings.slots.${hand}`)}: ${text}`;
 }
 

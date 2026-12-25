@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Focus } from "./items";
 import type { Effects } from "./progress";
 import type {
 	ArmorItem,
@@ -34,6 +35,7 @@ import type { HitEffects } from "./weapons/effects";
 import { BELT, BLADE, FISTS, FOCUS, HEAVY_FROM, WEAPONS, WEIGHT, WORN_FROM } from "./balance";
 import {
 	armorOf,
+	focusOf,
 	HANDS,
 	isForSpells,
 	isTwoHanded,
@@ -92,6 +94,35 @@ export function heldFocus(gear: Gear): FocusItem | null {
 	let held = HANDS.map((hand) => gear[hand]).find((item) => item?.type === "focus");
 	return held?.type === "focus" ? held : null;
 }
+
+/**
+ * What the hands do for spells together: the strongest thing that strikes, since a second scepter adds
+ * nothing, and the object beside it.
+ */
+export function channelOf(gear: Gear): Focus {
+	let rod = focusOf(rodOf(gear)) ?? NO_FOCUS;
+	let object = focusOf(heldFocus(gear)) ?? NO_FOCUS;
+	return {
+		power: rod.power + object.power,
+		mana: rod.mana + object.mana,
+		recovery: rod.recovery + object.recovery,
+		darkness: rod.darkness + object.darkness,
+		allies: rod.allies + object.allies,
+	};
+}
+
+/** The strongest thing held that strikes and channels spells, or null. */
+export function rodOf(gear: Gear): WeaponItem | null {
+	let strongest: WeaponItem | null = null;
+	for (let item of weaponsOf(gear)) {
+		let { power } = focusOf(item) ?? NO_FOCUS;
+		if (power > (focusOf(strongest)?.power ?? 0)) strongest = item;
+	}
+	return strongest;
+}
+
+/** Hands with nothing made for spells. */
+const NO_FOCUS: Readonly<Focus> = { power: 0, mana: 0, recovery: 0, darkness: 0, allies: 0 };
 
 /** The slots of armor, in the order it is worn from top to bottom. */
 const ARMOR_SLOTS = ["head", "body", "feet"] as const satisfies ReadonlyArray<ArmorSlot>;
