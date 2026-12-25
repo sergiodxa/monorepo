@@ -12,12 +12,14 @@ import type {
 	ArmorSlot,
 	Belt,
 	EffectId,
+	Equipment,
 	FocusItem,
 	FocusKind,
 	Gear,
 	GearKind,
 	GearMaterials,
 	Hand,
+	HeldItem,
 	Item,
 	Material,
 	Property,
@@ -29,8 +31,16 @@ import type {
 } from "./types";
 import type { HitEffects } from "./weapons/effects";
 
-import { BELT, BLADE, FISTS, HEAVY_FROM, WEAPONS, WEIGHT, WORN_FROM } from "./balance";
-import { armorOf, HANDS, isTwoHanded, powerOf, protectionOfItem, shieldOf } from "./items";
+import { BELT, BLADE, FISTS, FOCUS, HEAVY_FROM, WEAPONS, WEIGHT, WORN_FROM } from "./balance";
+import {
+	armorOf,
+	HANDS,
+	isForSpells,
+	isTwoHanded,
+	powerOf,
+	protectionOfItem,
+	shieldOf,
+} from "./items";
 import { SLOTS } from "./types";
 
 /** The pieces the smith makes to order, in the order the menus show them. */
@@ -203,12 +213,40 @@ export function hasUnique(gear: Gear, unique: UniqueId): boolean {
 	return SLOTS.some((slot) => gear[slot]?.unique === unique);
 }
 
-/** The properties that go with every hit, whichever hand lands it: those of all but the weapons. */
-export function propertiesWorn(gear: Gear): Property[] {
-	let pieces = SLOTS.map((slot) => gear[slot]);
-	return pieces.flatMap((piece) =>
-		piece === null || piece.type === "weapon" ? [] : piece.properties,
-	);
+/** What the effects of a piece go with. */
+export type EffectRule = "spells" | "own" | "answers" | "all";
+
+/**
+ * What the effects of a piece go with: every spell for what is made for them, its own hits for any other
+ * weapon, every attack for a ring or an amulet, and whoever strikes from up close for armor and shields.
+ */
+export function ruleOf(item: Equipment): EffectRule {
+	if (isForSpells(item)) return "spells";
+	if (item.type === "weapon") return "own";
+	return item.type === "accessory" ? "all" : "answers";
+}
+
+/** The properties that go with every attack, whatever makes it: those of the ring or the amulet. */
+export function propertiesOnAll({ accessory }: Gear): ReadonlyArray<Property> {
+	return accessory?.properties ?? [];
+}
+
+/** The properties that answer whoever strikes the character from up close: those of armor and shields. */
+export function propertiesOnAnswer(gear: Gear): Property[] {
+	return SLOTS.flatMap((slot) => {
+		let piece = gear[slot];
+		return piece !== null && ruleOf(piece) === "answers" ? piece.properties : [];
+	});
+}
+
+/**
+ * What a piece adds to a spell. One for a single hand gives a part of each effect, so two of them
+ * together are worth a staff.
+ */
+export function propertiesOnSpell(item: HeldItem | null): Property[] {
+	if (item === null || !isForSpells(item)) return [];
+	let share = isTwoHanded(item) ? 1 : FOCUS.effects;
+	return item.properties.map(({ amount, effect }) => ({ effect, amount: amount * share }));
 }
 
 /** How much of an effect some properties give together. */

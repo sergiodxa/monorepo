@@ -359,6 +359,7 @@ export class Magic {
 			power: statsAt(spell, level).power * this.#stats.power * dark * (weave?.power ?? 1),
 			effects: effectsAt(spell, level),
 			reached: new Set(),
+			given: new Set(),
 			number: this.#casts,
 			...(weave === null ? {} : { isWoven: true }),
 		};

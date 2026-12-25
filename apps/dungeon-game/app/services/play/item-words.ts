@@ -12,7 +12,7 @@ import type { Focus, StatId } from "~/app/services/game/items";
 import type { Equipment, Gear, Hand, Item, Progress } from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
 
-import { isHeavy, twoHanderOf } from "~/app/services/game/gear";
+import { isHeavy, ruleOf, twoHanderOf } from "~/app/services/game/gear";
 import {
 	compareItems,
 	isDurable,
@@ -109,10 +109,24 @@ function focusFacts(t: I18n["t"], { allies, darkness, mana, power, recovery }: F
 	return facts;
 }
 
-/** The names of what an item adds to a hit, or nothing. */
+/** The names of the effects of an item after what they go with, or nothing. */
 function propertiesOf(t: I18n["t"], item: Item): string {
 	if (!isEquipment(item) || item.properties.length === 0) return "";
-	return `${item.properties.map(({ effect }) => t(`items.effects.${effect}`)).join(", ")}.`;
+	let effects = item.properties.map(({ effect }) => t(`items.effects.${effect}`)).join(", ");
+	return t(`items.rules.${ruleOf(item)}`, { effects });
+}
+
+/** What the effects of an item go with and what each does, a sentence each. Empty for one without any. */
+export function effectsText(t: I18n["t"], item: Item): string[] {
+	if (!isEquipment(item) || item.properties.length === 0) return [];
+	let rule = ruleOf(item);
+	let isHalf = rule === "spells" && !isTwoHanded(item);
+	return [
+		t(`items.goes.${isHalf ? "half" : rule}`),
+		...item.properties.map(
+			({ effect }) => `${t(`items.effects.${effect}`)}: ${t(`items.about.${effect}`)}`,
+		),
+	];
 }
 
 /** What changes with an item in the place of another. Two of different types have nothing to compare. */

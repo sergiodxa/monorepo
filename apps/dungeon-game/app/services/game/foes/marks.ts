@@ -155,6 +155,7 @@ export function strike(
 	quench(game, foe, result);
 	if (result === "parried" && dive !== undefined) emerge(game, foe, dive);
 	let near = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y) < WITHIN_REACH;
+	if (result !== "dodged" && near) game.answerBlow(foe, direction);
 	if (result !== "parried" || !near) return true;
 	foe.action = { kind: "stagger", time: 0, length: 0, push: { x: 0, y: 0 } };
 	mindOf(foe).doing = foe.action;

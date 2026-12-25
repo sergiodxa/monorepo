@@ -78,9 +78,24 @@ export default {
 		stamina: "Energía",
 		mana: "Maná",
 	},
+	/** What the effects of a piece go with, before their names. */
+	rules: {
+		spells: "En cada hechizo: {$effects}.",
+		own: "En sus propios golpes: {$effects}.",
+		answers: "A quien te pega de cerca: {$effects}.",
+		all: "En cada ataque: {$effects}.",
+	},
+	/** The same in a whole sentence, for the sheet of the item. */
+	goes: {
+		spells: "Sus efectos van con cada hechizo, una vez por cada enemigo que alcanza.",
+		half: "Sus efectos van con cada hechizo a la mitad de su fuerza, una vez por cada enemigo que alcanza.",
+		own: "Sus efectos van solo con sus propios golpes.",
+		answers: "Sus efectos le responden a quien te pega de cerca.",
+		all: "Sus efectos van con cada ataque, con un arma o con un hechizo.",
+	},
 	about: {
 		burn: "Prende fuego a los enemigos.",
-		explode: "Cada golpe alcanza también a los de al lado.",
+		explode: "Alcanza también a los de al lado.",
 		poison: "Envenena a los enemigos.",
 		slow: "Hace más lentos a los enemigos.",
 		stun: "Deja quietos a los enemigos por un momento.",
@@ -90,8 +105,8 @@ export default {
 		multiply: "Dispara una flecha más.",
 		chase: "Las flechas doblan hacia los enemigos.",
 		area: "Deja algo en el piso.",
-		stamina: "Cada golpe te da energía.",
-		mana: "Cada golpe te da maná.",
+		stamina: "Te da energía.",
+		mana: "Te da maná.",
 	},
 	uniques: {
 		gram: "Gram",

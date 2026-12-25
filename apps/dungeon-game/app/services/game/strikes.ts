@@ -69,7 +69,8 @@ import {
 	hasUnique,
 	isWorn,
 	joinEffects,
-	propertiesWorn,
+	propertiesOnAll,
+	propertiesOnAnswer,
 	twoHanderOf,
 } from "./gear";
 import {
@@ -96,7 +97,7 @@ import { meetRival } from "./rivals/rivals";
 import { earnTrophy, trophyEdge } from "./trophies";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
 import { isFinisher } from "./weapons/chain";
-import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
+import { effectsOfHit, leave, push as shove, stepAilments, stun } from "./weapons/effects";
 import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
 import { hitDummy } from "./yard";
 
@@ -220,7 +221,7 @@ export function strikeHero(game: Game, hit: Hit): Landed {
 
 /**
  * Lands a hit of the character's on a foe, which extends the combo, teaches what its weapon trains and
- * wears it. What is worn adds its properties to those the hit already carries.
+ * wears it. The ring or the amulet adds its properties to those the hit already carries.
  */
 export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (foe.isDummy === true) {
@@ -249,7 +250,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	for (let name of ATTRIBUTES) game.train(name, (shares[name] ?? 0) * (foe.strong ? 6 : 4), foe);
 
 	let blade = bladeOf(weapon);
-	let worn = propertiesWorn(gear);
+	let worn = propertiesOnAll(gear);
 	let isAmbush = !isAwake(foe);
 	let ambush = isAmbush ? ambushOf(progress) : PLAIN_HIT;
 	let bite = blade.bite + ambush.bite + edge.bite + (weapon?.unique === "gram" ? UNIQUE.gram : 0);
@@ -290,7 +291,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let properties = [...worn, ...(weapon?.properties ?? [])];
 	let returns = amountOf(properties, "stamina");
 	if (weapon?.unique === "fenrir" && foe.life <= 0) returns += UNIQUE.fenrir;
-	hero.stamina = Math.min(game.effects.stamina, hero.stamina + returns + breath);
+	breathe(game, returns + breath);
 	enchant(game, foe, { power, properties });
 	game.magic.restore((focusOf(weapon)?.mana ?? 0) + (focusOf(heldFocus(gear))?.mana ?? 0));
 	let blast = amountOf(properties, "explode");
@@ -314,8 +315,13 @@ export function showEdge(game: Game, foe: Foe, { isChilled, isSwift }: Edge): vo
 	if (isChilled) game.emit("chilled", foe);
 }
 
+/** Gives stamina back to the character, up to all they can have. */
+export function breathe({ effects, hero }: Game, stamina: number): void {
+	hero.stamina = Math.min(effects.stamina, hero.stamina + stamina);
+}
+
 /** Hits every other foe around one with a share of what it took, away from it. */
-function explode(game: Game, from: Foe, hit: Pick<Hit, "damage" | "power">): void {
+export function explode(game: Game, from: Foe, hit: Pick<Hit, "damage" | "power">): void {
 	for (let foe of game.room.foes) {
 		if (foe === from || Math.hypot(foe.x - from.x, foe.y - from.y) > BLAST) continue;
 		hurt(game, foe, { ...hit, direction: directionTo(from, foe) }, 0);
@@ -339,6 +345,26 @@ export function returnHit(game: Game, foe: Foe, direction: Vector): void {
 		marks: ["returned"],
 	});
 	foe.turning = 0;
+}
+
+/**
+ * Answers a foe that has just struck from up close with what the armor and the shield have among their
+ * effects. It takes no life by itself, and only common foes lose their footing to it.
+ * @param direction - The way the blow came.
+ */
+export function answerBlow(game: Game, foe: Foe, direction: Vector): void {
+	let properties = propertiesOnAnswer(game.progress.gear);
+	if (properties.length === 0 || isBeaten(foe)) return;
+	let effects = effectsOfHit({}, properties);
+	leave(foe, effects);
+	breathe(game, amountOf(properties, "stamina"));
+	game.magic.restore(amountOf(properties, "mana"));
+	let { push = 0, stun: seconds = 0 } = effects;
+	let isGreat = isLone(foe.species) || isBoss(foe.species) || foe.rival !== undefined;
+	if (isGreat || isSteady(foe) || push + seconds === 0) return;
+	if (push > 0) shove(foe, { x: -direction.x, y: -direction.y }, push * PUSH);
+	if (seconds > 0) stun(foe, seconds);
+	if (foe.action.kind === "stagger") steadyAfter(foe, foe.action.length);
 }
 
 /** Runs what a foe's hit left on the character: fire wears the armor, and poison takes stamina. */
@@ -435,7 +461,11 @@ export function hurt(
 	let surprise = !isAwake(foe);
 	let isUp = !ignoresShield && isGuarding(foe);
 	let guard = isUp ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
-	let push = way ?? { x: hit.direction.x * pushed, y: hit.direction.y * pushed };
+	let further = 1 + (hit.effects?.push ?? 0);
+	let push =
+		way === undefined
+			? { x: hit.direction.x * pushed, y: hit.direction.y * pushed }
+			: { x: way.x * further, y: way.y * further };
 	let outcome = resolveHit(
 		{ dodging: isDodging(foe), guard, stamina: foe.stamina, cost: 1, armor: foe.armor },
 		{ ...hit, surprise },

@@ -8,15 +8,13 @@
 
 import type { Handle } from "remix/component";
 
-import type { Item } from "~/app/services/game/types";
 import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { gemsIn } from "~/app/services/game/gems";
-import { isEquipment } from "~/app/services/game/items";
 import { settleFocus } from "~/app/services/play/focus";
 import { improvementNote } from "~/app/services/play/gem-words";
-import { sheetOf } from "~/app/services/play/item-words";
+import { effectsText, sheetOf } from "~/app/services/play/item-words";
 import { itemName } from "~/app/services/play/items";
 import { PAUSE_ID } from "~/app/services/play/screen";
 
@@ -38,14 +36,6 @@ const GEM_ID = "inventory-gems";
 
 /** The question before spending the gems. */
 const SPEND_ID = "inventory-spend";
-
-/** What each property of an item does, in a sentence. */
-function aboutOf({ t }: Play, item: Item | null): string[] {
-	if (item === null || !isEquipment(item)) return [];
-	return item.properties.map(
-		({ effect }) => `${t(`items.effects.${effect}`)}: ${t(`items.about.${effect}`)}`,
-	);
-}
 
 /** Shows the inventory while it is open, with what it opens over it. */
 export function InventoryView(handle: Handle<ScreenProps>) {
@@ -73,7 +63,7 @@ export function InventoryView(handle: Handle<ScreenProps>) {
 					id={ITEM_ID}
 					t={t}
 					sheet={chosen === null ? null : sheetOf(t, progress.gear, chosen)}
-					about={aboutOf(play, chosen)}
+					about={chosen === null ? [] : effectsText(t, chosen)}
 					options={told}
 					device={overlay.shown.device}
 				/>

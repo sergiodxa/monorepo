@@ -105,7 +105,16 @@ import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progr
 import { fixtureNear, hasGuard, isService, listenerNear } from "./reach";
 import { moveReputation } from "./reputation";
 import { createHero, newProgress, NO_CONTROLS } from "./start";
-import { ailHero, alert, returnHit, stepSign, strikeFoe, strikeHero, suffer } from "./strikes";
+import {
+	ailHero,
+	alert,
+	answerBlow,
+	returnHit,
+	stepSign,
+	strikeFoe,
+	strikeHero,
+	suffer,
+} from "./strikes";
 import { endFarTalk, goOnTalking, speakTo } from "./talk";
 import { passTime } from "./time";
 import { takeAlms } from "./trade";
@@ -521,6 +530,11 @@ export class Game {
 	/** Gives a foe its own attack back. */
 	returnHit(foe: Foe, direction: Vector): void {
 		returnHit(this, foe, direction);
+	}
+
+	/** Answers a foe that struck from up close with what the armor and the shield have. */
+	answerBlow(foe: Foe, direction: Vector): void {
+		answerBlow(this, foe, direction);
 	}
 
 	/** Lands a trap of the dungeon on a foe. */

@@ -54,6 +54,8 @@ export interface Blow {
 	cast?: number;
 	/** Whether a weapon left it there, and no spell was cast. */
 	isGear?: boolean;
+	/** The foes the effects of the gear already went to in this cast; missing for what a weapon left. */
+	given?: Set<number>;
 	/** Whether Hecate made its spell stronger, for being another one than the last. */
 	isWoven?: boolean;
 }
@@ -108,6 +110,8 @@ export interface Cast {
 	effects: ReadonlySet<SpellEffect>;
 	/** The foes it has already reached. */
 	reached: Set<number>;
+	/** The foes that already got what the gear adds, which goes once to each. */
+	given?: Set<number>;
 	/** Counts the casts of a playthrough; an echo shares the number of its spell. */
 	number?: number;
 	/** Whether a weapon left it, which trains no spell. */
@@ -266,6 +270,7 @@ export class SpellField {
 			push: { x: away.x * force, y: away.y * force },
 			...(isGear ? { isGear } : {}),
 			...(cast.isWoven === true ? { isWoven: true } : {}),
+			...(cast.given === undefined ? {} : { given: cast.given }),
 			...(cast.number === undefined ? {} : { cast: cast.number }),
 		});
 	}

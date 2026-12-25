@@ -16,7 +16,7 @@ import type { Blow, SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Strike } from "./strikes";
-import type { Controls, Foe, Gear, Hand, Progress, Property, Vector } from "./types";
+import type { Controls, Foe, Gear, Hand, Progress, Property, Vector, WeaponItem } from "./types";
 
 import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
@@ -24,15 +24,23 @@ import { damageOfSpell } from "./damage";
 import { isClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { reflects, throwBack } from "./foes/traits";
-import { amountOf, heldFocus, joinEffects, weaponsOf } from "./gear";
+import {
+	amountOf,
+	heldFocus,
+	joinEffects,
+	propertiesOnAll,
+	propertiesOnSpell,
+	weaponsOf,
+} from "./gear";
 import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
 import { focusOf } from "./items";
 import { magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
-import { hurt, showEdge, wearDown } from "./strikes";
+import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
 import { trophyEdge } from "./trophies";
+import { effectsOfHit } from "./weapons/effects";
 import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
 
@@ -65,10 +73,7 @@ export function magicOf(
  * nothing, and the object beside it.
  */
 function channelOf(gear: Gear): Focus {
-	let [first = NO_FOCUS, second = NO_FOCUS] = weaponsOf(gear).map(
-		(item) => focusOf(item) ?? NO_FOCUS,
-	);
-	let rod = second.power > first.power ? second : first;
+	let rod = focusOf(rodOf(gear)) ?? NO_FOCUS;
 	let object = focusOf(heldFocus(gear)) ?? NO_FOCUS;
 	return {
 		power: rod.power + object.power,
@@ -77,6 +82,25 @@ function channelOf(gear: Gear): Focus {
 		darkness: rod.darkness + object.darkness,
 		allies: rod.allies + object.allies,
 	};
+}
+
+/** The strongest thing held that strikes and channels spells, or null. */
+function rodOf(gear: Gear): WeaponItem | null {
+	let strongest: WeaponItem | null = null;
+	for (let item of weaponsOf(gear)) {
+		let { power } = focusOf(item) ?? NO_FOCUS;
+		if (power > (focusOf(strongest)?.power ?? 0)) strongest = item;
+	}
+	return strongest;
+}
+
+/** What the hands and the ring or the amulet add to a spell, once for each foe a cast reaches. */
+function propertiesOf(gear: Gear): Property[] {
+	return [
+		...propertiesOnSpell(rodOf(gear)),
+		...propertiesOnSpell(heldFocus(gear)),
+		...propertiesOnAll(gear),
+	];
 }
 
 /** Hands with nothing made for spells. */
@@ -128,19 +152,46 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	}
 	let others = element === "lightning" ? shockedWith(game.room, foe, game.room.foes) : [];
 	let from = { x: foe.x, y: foe.y };
-	let landed = hurt(game, foe, landing, stagger, { ...about, push });
+	let land = landingWith(game, blow.given, stagger);
+	let landed = land(foe, landing, { ...about, push });
 	if (!landed) return false;
 	if (!isHolding) showEdge(game, foe, edge);
-	for (let other of others) hurt(game, other, landing, stagger, about);
+	for (let other of others) land(other, landing, about);
 	if (element === "lightning" && !isGear && !JUMPERS.has(spell)) {
-		leap(
-			game,
-			{ from, hit: landing, stagger, struck: [foe, ...others] },
-			{ ...about, spell },
-			note,
-		);
+		leap(game, { from, hit: landing, land, struck: [foe, ...others] }, { ...about, spell }, note);
 	}
 	return true;
+}
+
+/** Lands a part of a spell on a foe, and answers whether it got past its shield. */
+type Landing = (foe: Foe, hit: Hit, about: Strike) => boolean;
+
+/**
+ * Lands the hits of a cast, each with what the gear adds the first time it gets to its foe. What a
+ * weapon left on the floor has nobody to give to, so it lands as it is.
+ */
+function landingWith(game: Game, given: Set<number> | undefined, stagger: number): Landing {
+	let properties = given === undefined ? [] : propertiesOf(game.progress.gear);
+	let added = effectsOfHit({}, properties);
+	return (foe, hit, about) => {
+		let isFirst = properties.length > 0 && given?.has(foe.id) === false;
+		if (!isFirst) return hurt(game, foe, hit, stagger, about);
+		let landed = hurt(
+			game,
+			foe,
+			{ ...hit, effects: joinEffects(hit.effects, added) },
+			stagger,
+			about,
+		);
+		if (!landed) return false;
+		given?.add(foe.id);
+		breathe(game, amountOf(properties, "stamina"));
+		enchant(game, foe, { power: hit.power, properties });
+		let blast = amountOf(properties, "explode");
+		if (blast > 0)
+			explode(game, foe, { damage: hit.damage, power: hit.power * Math.min(1, blast) });
+		return true;
+	};
 }
 
 /** What lands without the favor of any god. */
@@ -152,7 +203,7 @@ const JUMPERS: ReadonlySet<SpellId> = new Set<SpellId>(["chain-lightning", "stor
 /** Illapa's blessing: lightning jumps from the foe it strikes to the nearest ones, one after another. */
 function leap(
 	game: Game,
-	{ from: first, hit, stagger, struck }: { from: Vector; hit: Hit; stagger: number; struck: Foe[] },
+	{ from: first, hit, land, struck }: { from: Vector; hit: Hit; land: Landing; struck: Foe[] },
 	{ spell, ...about }: Strike & { bite: number; spell: SpellId },
 	note: (event: SpellEvent) => void,
 ): void {
@@ -168,17 +219,10 @@ function leap(
 		struck.push(next);
 		let to = { x: next.x, y: next.y };
 		note({ kind: "bolt", spell, ...from, to });
-		hurt(
-			game,
+		land(
 			next,
 			{ ...hit, power: hit.power * kept, direction: directionTo(from, to) },
-			stagger,
-			{
-				...about,
-				spell,
-				bite: about.bite * kept,
-				marks: ["jump"],
-			},
+			{ ...about, spell, bite: about.bite * kept, marks: ["jump"] },
 		);
 		from = to;
 	}

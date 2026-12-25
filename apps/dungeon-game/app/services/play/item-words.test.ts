@@ -57,7 +57,7 @@ test("weight, hands and properties are told, and never a number", () => {
 
 	expect(sheetOf(t, gear, plainArmor("plate", "steel", "body")).facts).toBe("Heavy.");
 	expect(noteOf(t, sheetOf(t, gear, { ...rare, properties: [...rare.properties] }))).toMatch(
-		/^Rare\. Takes both hands\. Fire\./,
+		/^Rare\. Takes both hands\. On its own hits: Fire\./,
 	);
 	expect(noteOf(t, sheetOf(t, gear, rare as never))).not.toMatch(/\d/);
 	expect(sheetOf(t, gear, createPart("wing", 4)).rarity).toBeNull();

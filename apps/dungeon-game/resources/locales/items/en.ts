@@ -77,9 +77,24 @@ export default {
 		stamina: "Stamina",
 		mana: "Mana",
 	},
+	/** What the effects of a piece go with, before their names. */
+	rules: {
+		spells: "On every spell: {$effects}.",
+		own: "On its own hits: {$effects}.",
+		answers: "On whoever hits you up close: {$effects}.",
+		all: "On every attack: {$effects}.",
+	},
+	/** The same in a whole sentence, for the sheet of the item. */
+	goes: {
+		spells: "Its effects go with every spell, once for each foe a cast reaches.",
+		half: "Its effects go with every spell at half strength, once for each foe a cast reaches.",
+		own: "Its effects go only with its own hits.",
+		answers: "Its effects answer whoever hits you from up close.",
+		all: "Its effects go with every attack, with a weapon or a spell.",
+	},
 	about: {
 		burn: "Sets foes on fire.",
-		explode: "Each hit also reaches those around.",
+		explode: "Also reaches those around.",
 		poison: "Poisons foes.",
 		slow: "Makes foes slower.",
 		stun: "Leaves foes unable to move for a moment.",
@@ -89,8 +104,8 @@ export default {
 		multiply: "Shoots one more arrow.",
 		chase: "Arrows turn towards foes.",
 		area: "Leaves something behind on the floor.",
-		stamina: "Each hit gives you stamina.",
-		mana: "Each hit gives you mana.",
+		stamina: "Gives you stamina.",
+		mana: "Gives you mana.",
 	},
 	uniques: {
 		gram: "Gram",
