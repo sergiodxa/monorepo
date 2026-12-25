@@ -25,7 +25,7 @@ If the day ends while you fight it, the fight goes on, and beating it still coun
 
 ## What it leaves
 
-Always a new piece of equipment, rare or better, and a crystal of the largest kind. See [[Rarity]] and [[Crystals]].
+Always a new piece of equipment, rare or better, a gem, and a crystal of the largest kind. See [[Rarity]], [[Gems]] and [[Crystals]].
 
 ## Who tells you
 

@@ -11,14 +11,14 @@ import { createRandom } from "@sdxc/random";
 import type { Game } from "./engine";
 import type { Foe, Progress, Room } from "./types";
 
-import { DROPS } from "./balance";
+import { DROPS, GEMS } from "./balance";
 import { defeatWanderer, wandererOn } from "./economy/weekly";
 import { isAwake } from "./foes";
 import { createFoe } from "./foes/create";
 import { isWanderer } from "./foes/wanderers";
 import { missionRooms } from "./growing";
 import { findEquipment } from "./loot";
-import { leaveItem } from "./pack";
+import { leaveGems, leaveItem } from "./pack";
 import { findSpot, hasSpots, isFight, maskOf, SAFE_GROUND } from "./world/groups";
 
 /** The rooms whose foes belong to them, which a wanderer leaves alone. */
@@ -84,11 +84,12 @@ export function followWanderer(game: Game): void {
 	if (due !== null && !rooms.some(isHeld)) placeWanderer(seed, progress, { floor, rooms }, current);
 }
 
-/** Notes the fall of a wanderer, which always leaves a good piece, even after its day. */
+/** Notes the fall of a wanderer, which always leaves a good piece and a gem, even after its day. */
 export function noteWanderer(game: Game, foe: Foe): void {
 	if (!isWanderer(foe.species)) return;
 	let { floor, progress, seed } = game;
 	progress.economy = defeatWanderer(progress.economy, foe.species);
 	let { least, luck } = DROPS.wanderer;
 	leaveItem(game, findEquipment(seed, progress, { level: floor, luck, least, isNew: true }), foe);
+	leaveGems(game, GEMS.from.wanderer, foe);
 }

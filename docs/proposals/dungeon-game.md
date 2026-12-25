@@ -709,7 +709,7 @@ champions from floor 5.
   whoever has a good reputation.
 - Each has a design and a way of fighting of its own, with a warning before every attack. It has no life
   bar, which belongs to bosses.
-- Beating it always leaves a good piece of equipment and a large crystal.
+- Beating it always leaves a good piece of equipment, a gem and a large crystal.
 
 **Proposed**
 
@@ -770,8 +770,8 @@ champions from floor 5.
 - What a step offers comes from the seed and the piece, so loading a save shows the same two.
 - On an epic, legendary or mythic piece one gem only changes its floor, and none is spent on a piece
   already there.
-- A boss leaves 3 gems the first time it falls and 1 after that, a champion leaves 1, and 8% of the
-  chests have one. Common foes leave none.
+- A boss leaves 3 gems the first time it falls and 1 after that, a champion and a wanderer leave 1, and 8%
+  of the chests have one. Common foes leave none.
 - Nobody buys gems, and an improved piece sells for what it was before its first one, so gems are for
   wearing and never for trade.
 - Bruno explains them the first time the player brings one to the smithy.

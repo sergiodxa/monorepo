@@ -631,13 +631,13 @@ export const DROPS = {
 /**
  * The gems of the dungeon: how many each rarity takes to reach and how many bring a piece that gains no
  * rarity up to the deepest floor, the properties offered at each step, and what leaves them: a boss the
- * first time it falls and every time after, a champion, and the chance that a chest has one.
+ * first time it falls and every time after, a champion, a wanderer, and the chance that a chest has one.
  */
 export const GEMS = {
 	cost: { uncommon: 1, rare: 2, epic: 4 },
 	update: 1,
 	choices: 2,
-	from: { firstBoss: 3, boss: 1, champion: 1, chest: 0.08 },
+	from: { firstBoss: 3, boss: 1, champion: 1, wanderer: 1, chest: 0.08 },
 } as const;
 
 /** What the pieces with a name do in a fight. */

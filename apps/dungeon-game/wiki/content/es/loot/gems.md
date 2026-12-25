@@ -14,6 +14,7 @@ No tienen nada que ver con los [[Cristales]] que dejan los enemigos: esos son az
 
 - **Un jefe** deja {{fight.GEMS.from.firstBoss}} la primera vez que lo vencés, y {{fight.GEMS.from.boss}} cada vez después.
 - **Los campeones** dejan {{fight.GEMS.from.champion}}.
+- **Los [[Errantes|errantes]]** dejan {{fight.GEMS.from.wanderer}}.
 - **Los [[Cofres|cofres]]** tienen una el {{percent fight.GEMS.from.chest}} de las veces, además de lo de siempre.
 
 Los enemigos comunes no dejan nunca. Todas van en un solo lugar de tu [[Bolsas|bolsa]], y las perdés con el resto si te [[Caer|caés]]. En [[Casa|tu casa]] las podés guardar en el cofre.

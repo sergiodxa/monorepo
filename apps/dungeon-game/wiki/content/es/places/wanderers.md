@@ -25,7 +25,7 @@ Si el día termina mientras peleás con él, la pelea sigue, y vencerlo vale igu
 
 ## Qué deja
 
-Siempre una pieza de equipo nueva, rara o mejor, y un cristal del tipo más grande. Mirá [[Rareza]] y [[Cristales]].
+Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo más grande. Mirá [[Rareza]], [[Gemas]] y [[Cristales]].
 
 ## Quién te avisa
 

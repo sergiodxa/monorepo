@@ -14,6 +14,7 @@ They are nothing like the [[Crystals]] enemies leave: those are blue and for sel
 
 - **A boss** leaves {{fight.GEMS.from.firstBoss}} the first time you beat it, and {{fight.GEMS.from.boss}} each time after that.
 - **Champions** leave {{fight.GEMS.from.champion}}.
+- **[[Wanderers]]** leave {{fight.GEMS.from.wanderer}}.
 - **[[Chests]]** have one {{percent fight.GEMS.from.chest}} of the time, besides what they always hold.
 
 Common enemies never leave one. They all go in one place of your [[Bags|bag]], and you lose them with the rest if you [[Falling|fall]]. At [[Home|home]] you can keep them in the chest.

@@ -16,12 +16,13 @@ import type { Stirring } from "./economy/state";
 import type { WandererSpecies } from "./foes/wanderers";
 import type { FoeSpecies } from "./types";
 
-import { BRACED, DAY } from "./balance";
+import { BRACED, DAY, GEMS } from "./balance";
 import { newEconomy } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { isAwake } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { isWanderer, WANDERERS } from "./foes/wanderers";
+import { createGems } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { readSave, SAVE_VERSION } from "./save";
 
@@ -162,22 +163,29 @@ describe("the change of day", () => {
 });
 
 describe("beating one", () => {
-	test.each(WANDERERS)("%s always leaves a new, rare piece and the largest crystal", (species) => {
-		for (let seed = 1; seed <= 12; seed++) {
-			let game = goDownOn(7, [weekOf(species)], seed);
-			face(game, { awake: true });
-			let before = new Set(game.room.fixtures);
-			beat(game);
+	test.each(WANDERERS)(
+		"%s always leaves a new, rare piece, a gem and the largest crystal",
+		(species) => {
+			for (let seed = 1; seed <= 12; seed++) {
+				let game = goDownOn(7, [weekOf(species)], seed);
+				face(game, { awake: true });
+				let before = new Set(game.room.fixtures);
+				beat(game);
 
-			expect(game.room.crystals.some(({ size }) => size === 3)).toBe(true);
-			let left = game.room.fixtures
-				.filter((one) => !before.has(one) && one.kind === "loot")
-				.flatMap(({ item }) => (item && "rarity" in item ? [item.rarity] : []));
-			expect(left.length).toBeGreaterThan(0);
-			expect(left.some((rarity) => rarity !== "common" && rarity !== "uncommon")).toBe(true);
-			expect(game.progress.economy.stirrings).toEqual([]);
-		}
-	});
+				expect(game.room.crystals.some(({ size }) => size === 3)).toBe(true);
+				let items = game.room.fixtures
+					.filter((one) => !before.has(one) && one.kind === "loot")
+					.flatMap(({ item }) => item ?? []);
+				let left = items.flatMap((item) => ("rarity" in item ? [item.rarity] : []));
+				expect(items.filter(({ type }) => type === "gem")).toEqual([
+					createGems(GEMS.from.wanderer),
+				]);
+				expect(left.length).toBeGreaterThan(0);
+				expect(left.some((rarity) => rarity !== "common" && rarity !== "uncommon")).toBe(true);
+				expect(game.progress.economy.stirrings).toEqual([]);
+			}
+		},
+	);
 
 	test("takes it off the floor for the rest of the day", () => {
 		let game = goDownOn(7);
