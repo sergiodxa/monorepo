@@ -811,7 +811,8 @@ champions from floor 5.
 - There are three at most. When a fourth appears, the oldest one goes away and leaves what it held where
   it was.
 - The town talks about them, and the journal keeps a list with their floor and what they hold.
-- Bosses, wanderers, guardians and traps make no rival, and neither does a hardcore death.
+- Bosses, wanderers, guardians, bodies that got up and traps make no rival, and neither does a hardcore death.
+- A rival counts among the monsters of its floor, which stays quiet until the rival falls too.
 
 ## Loot and equipment
 

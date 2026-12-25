@@ -113,6 +113,15 @@ test("a guardian is told in front of what its last foe left, and never as somebo
 	);
 });
 
+test("a rival that was the last foe of a floor is told before the guardian that answers", () => {
+	let holds = { crystals: 0, count: 0, items: [makeTrophy(3, "nail", 14)] };
+	let rival = { floor: 1, name: "Osk", rank: 1, species: "skeleton", holds } as const;
+	notices.react([event("rival-beaten", { rival }), event("answered")]);
+	let text = notices.current!.text();
+	expect(text).toContain("Osk");
+	expect(text).toMatch(/Un monstruo poderoso apareció en el piso\.$/);
+});
+
 test("a trophy keeps its words in front of what is picked up right after it", () => {
 	let item = makeTrophy(3, "nail", 14);
 	notices.react([event("trophy", { item })]);
