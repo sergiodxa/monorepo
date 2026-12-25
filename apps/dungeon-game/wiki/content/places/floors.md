@@ -34,6 +34,18 @@ The order of the strata is different in every game. [[The Guild]] tells you whic
 
 The walls of a floor never move, and the [[Controls|map]] remembers every room you have walked, on this trip or on another. On the small map, an arrow up marks the stairs you came down by, and an arrow down the ones that go further.
 
+## Clearing a floor
+
+If you beat every enemy of a floor, in all of its rooms, the dungeon answers: everything shakes, and a [[enemies/guardian|powerful monster]] appears in another room. The [[Controls|map]] marks which one.
+
+- Everything counts: champions, nests, [[Wanderers]], and any [[Graves and the fallen|body that got up]]. One that is still lying down does not.
+- You choose whether to fight it. It is asleep, and it keeps away from the stairs down whenever it can.
+- It stays until you beat it, you leave the dungeon or the day ends. If the day ends while you fight it, the fight goes on.
+- Each floor answers once a day.
+- Cities, the floors of the bosses and floor {{world.DEPTHS.last}} never answer.
+
+An [[Outbreaks|outbreak]] and the jobs of [[The Guild]] end with the last enemy of the floor, whether you fight the guardian or not.
+
 ## Going deeper
 
 Each floor changes a little of everything:

@@ -14,7 +14,7 @@ Un piso entero se llena de un solo tipo de enemigo, en grupos más grandes que l
 
 - Dura al menos {{economy.STIRRINGS.least}} días, y después puede terminar cualquier mañana.
 - [[El Gremio]] publica un trabajo en su contra: vencer {{economy.CONTAINMENT.count}} o más en {{economy.CONTAINMENT.days}} días. Si lo aceptás, el brote te espera hasta el último día.
-- Si limpiás todo el piso, se termina. Eso incluye a su campeón, si tiene.
+- Si limpiás todo el piso, se termina. Eso incluye a su campeón, si tiene. El [[enemies/guardian|guardián]] que viene después no lo empieza de nuevo.
 - Empieza uno el {{percent economy.STIRRINGS.outbreak.begins}} de los días, y nunca hay más de {{economy.STIRRINGS.atOnce}} a la vez.
 - Los campeones y las salas tranquilas siguen como estaban.
 

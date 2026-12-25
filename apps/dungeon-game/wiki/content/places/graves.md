@@ -10,13 +10,23 @@ Not everybody comes back, and what they were carrying is still there.
 
 ## Adventurers who fell
 
-They are in the quiet rooms, where nothing attacks you: see [[Rooms and traps]]. There are none on the first floor, and usually a couple on each floor from the second one down, always in the same rooms.
+They are in the quiet rooms, where no enemy is waiting: see [[Rooms and traps]]. There are none on the first floor, and usually a couple on each floor from the second one down, always in the same rooms.
 
 - Stand beside one and press the button to search. You always find a piece of equipment, made for that floor and as worn as anything you find below.
 - You can search each one once a day. Tomorrow there will be another piece.
 - Its rarity is plain luck, without the help that a [[items/chests|chest]] or a champion gives.
 
-Since the rooms do not move, a round of the quiet rooms you know is the safest way to get equipment.
+Since the rooms do not move, a round of the quiet rooms you know is a good way to get equipment.
+
+### The ones who get up
+
+From floor {{fight.RISEN.from}} on, about {{percent fight.RISEN.chance}} of the bodies get up when you search them.
+
+- It takes them {{fight.RISEN.rise}} second to stand. Use it to step back or raise your shield.
+- They fight with the weapon you were about to take, or with a short sword if it was something else. Watch what they hold: a bow shoots, and a hammer hits hard and slowly.
+- Beat one and it leaves what it was carrying, once. If you go away, it waits for you.
+- Which ones get up changes each day, and it is the same if you leave and come back.
+- A grave is only a grave: nobody gets up from it.
 
 Do not mistake them for the [[enemies/fallen|ones who still walk]] in [[The frozen underworld]]. Those do attack.
 

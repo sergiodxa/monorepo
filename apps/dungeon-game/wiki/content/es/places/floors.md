@@ -34,6 +34,18 @@ El orden de los estratos es distinto en cada partida. [[El Gremio]] te dice cuá
 
 Las paredes de un piso no cambian nunca, y el [[Controles|mapa]] recuerda todas las salas que caminaste, en este viaje o en otro. En el mapa chico, una flecha hacia arriba marca la escalera por la que llegaste, y una hacia abajo la que sigue bajando.
 
+## Limpiar un piso
+
+Si vencés a todos los enemigos de un piso, en todas sus salas, la mazmorra responde: todo tiembla, y un [[enemies/guardian|monstruo poderoso]] aparece en otra sala. El [[Controles|mapa]] marca en cuál.
+
+- Cuenta todo: los campeones, los nidos, los [[Errantes|errantes]] y cualquier [[Tumbas y caídos|cuerpo que se haya levantado]]. Uno que sigue en el piso no cuenta.
+- Vos elegís si pelear. Está durmiendo, y siempre que puede se queda lejos de la escalera para bajar.
+- Se queda hasta que lo vencés, salís de la mazmorra o termina el día. Si el día termina en plena pelea, la pelea sigue.
+- Cada piso responde una vez por día.
+- Las ciudades, los pisos de los jefes y el piso {{world.DEPTHS.last}} no responden nunca.
+
+Los [[Brotes|brotes]] y los trabajos de [[El Gremio]] terminan con el último enemigo del piso, pelees o no con el guardián.
+
 ## Bajar más
 
 Cada piso cambia un poco de todo:

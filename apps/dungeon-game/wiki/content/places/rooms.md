@@ -24,7 +24,7 @@ Traps hurt enemies too, all but the ones that fly over the spikes. Make them fol
 
 ## Quiet rooms
 
-From floor {{world.ROOMS.quiet.from}}, about one in every {{world.ROOMS.quiet.every}} rooms. Nobody is there, except someone who did not make it back. Search them: they always have a piece of equipment. See [[Graves and the fallen]].
+From floor {{world.ROOMS.quiet.from}}, about one in every {{world.ROOMS.quiet.every}} rooms. Nobody is there, except someone who did not make it back. Search them: they always have a piece of equipment. From floor {{fight.RISEN.from}} on, some of them get up when you do. See [[Graves and the fallen]].
 
 ## Nests
 

@@ -24,7 +24,7 @@ Las trampas también lastiman a los enemigos, menos a los que pasan volando sobr
 
 ## Salas tranquilas
 
-Desde el piso {{world.ROOMS.quiet.from}}, más o menos una de cada {{world.ROOMS.quiet.every}} salas. No hay nadie, salvo alguien que no llegó a volver. Fijate qué llevaba: siempre hay una pieza de equipo. Mirá [[Tumbas y caídos]].
+Desde el piso {{world.ROOMS.quiet.from}}, más o menos una de cada {{world.ROOMS.quiet.every}} salas. No hay nadie, salvo alguien que no llegó a volver. Fijate qué llevaba: siempre hay una pieza de equipo. Desde el piso {{fight.RISEN.from}}, algunos se levantan cuando lo hacés. Mirá [[Tumbas y caídos]].
 
 ## Nidos
 

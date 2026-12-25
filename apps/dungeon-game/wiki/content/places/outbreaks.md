@@ -14,7 +14,7 @@ A whole floor fills with a single kind of enemy, in larger groups than usual, up
 
 - It lasts at least {{economy.STIRRINGS.least}} days, and then it can end any morning.
 - [[The Guild]] posts a job against it: beat {{economy.CONTAINMENT.count}} or more within {{economy.CONTAINMENT.days}} days. If you take it, the outbreak waits for you until the last day.
-- If you clear the whole floor, it is over. That includes its champion, if it has one.
+- If you clear the whole floor, it is over. That includes its champion, if it has one. The [[enemies/guardian|guardian]] that comes after does not start it again.
 - One begins {{percent economy.STIRRINGS.outbreak.begins}} of the days, and there are never more than {{economy.STIRRINGS.atOnce}} at once.
 - Champions and quiet rooms stay as they are.
 
