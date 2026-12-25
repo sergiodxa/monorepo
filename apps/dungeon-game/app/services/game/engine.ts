@@ -106,7 +106,7 @@ import { fixtureNear, hasGuard, isService, listenerNear } from "./reach";
 import { moveReputation } from "./reputation";
 import { createHero, newProgress, NO_CONTROLS } from "./start";
 import { ailHero, alert, returnHit, stepSign, strikeFoe, strikeHero, suffer } from "./strikes";
-import { endFarTalk, hush, speakTo } from "./talk";
+import { endFarTalk, goOnTalking, speakTo } from "./talk";
 import { passTime } from "./time";
 import { takeAlms } from "./trade";
 import { isInterior, Ways } from "./ways";
@@ -778,10 +778,10 @@ export class Game {
 		this.#ways.settle();
 	}
 
-	/** Ends the talk, or starts one with whoever is near. Answers whether there was anyone. */
+	/** Goes on with the talk or ends it, or starts one with whoever is near. Answers whether there was anyone. */
 	#talk(): boolean {
 		if (this.speech !== null) {
-			hush(this);
+			goOnTalking(this);
 			return true;
 		}
 		let person = this.listener();

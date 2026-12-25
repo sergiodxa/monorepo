@@ -16,6 +16,7 @@ import { newEconomy } from "./economy/state";
 import { HOME_DOOR } from "./floor";
 import { guardOf, protectionOf, startingBelt, startingGear } from "./gear";
 import { newGrowth } from "./growth/layers";
+import { newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
 import { noJobs } from "./jobs";
 import { noMagic } from "./magic/progress";
@@ -116,5 +117,6 @@ export function newProgress({
 		growth: newGrowth(),
 		cheats: noCheats(),
 		knowsGems: false,
+		guildmates: newGuildmates(),
 	};
 }

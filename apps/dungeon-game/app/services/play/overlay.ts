@@ -61,9 +61,14 @@ export interface Moment {
 	covered: boolean;
 }
 
-/** Whether two moments have the same person saying the same line, or nobody talking in both. */
+/** Whether two moments have the same person saying the same thing, or nobody talking in both. */
 export function isSameSpeech(one: Speech | null, other: Speech | null): boolean {
-	return one?.person === other?.person && one?.line === other?.line;
+	return (
+		one?.person === other?.person &&
+		one?.line === other?.line &&
+		one?.story?.chapter === other?.story?.chapter &&
+		one?.story?.part === other?.story?.part
+	);
 }
 
 /** Whether two moments look the same. */

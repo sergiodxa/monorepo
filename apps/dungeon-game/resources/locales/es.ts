@@ -25,6 +25,7 @@ export default {
 	magic,
 	gems,
 	rivals,
+	guildmates: { stories: guildmates.stories },
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
 	story,
 	world,

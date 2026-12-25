@@ -767,6 +767,9 @@ export const GUILDMATES_AT = {
 	apart: 40,
 } as const;
 
+/** The days an adventurer of the Guild lets pass between two chapters of their story. */
+export const STORIES = { rest: 2 } as const;
+
 /**
  * The time of day, in hours: the minutes of play a full day lasts, when a new day begins, when the
  * character wakes up, the hour of a new playthrough, and when light comes and goes in

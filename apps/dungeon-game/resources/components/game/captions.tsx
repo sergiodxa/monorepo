@@ -22,6 +22,7 @@ import { spellTaught } from "~/app/services/play/lessons";
 import { spellName } from "~/app/services/play/magic-texts";
 import { THUMBS } from "~/app/services/play/overlay";
 import { SAFE } from "~/app/services/play/page";
+import { storyText } from "~/app/services/play/story-words";
 import { legendOf } from "~/app/services/play/world-words";
 
 import type { Action } from "./hint";
@@ -102,9 +103,9 @@ namespace Captions {
 	}
 }
 
-/** What somebody says instead of their own line: a legend, news of a floor, or what they pray for. */
+/** What somebody says instead of their own line: a legend, their story, news of a floor, or what they pray for. */
 function newsOf({ engine, t, tidings }: Play, speech: Speech): string | null {
-	let news = legendOf(t, speech) ?? tidings.lineFor(speech);
+	let news = legendOf(t, speech) ?? storyText(t, speech) ?? tidings.lineFor(speech);
 	return news ?? (engine.building === "church" ? prayingText(t, speech) : null);
 }
 

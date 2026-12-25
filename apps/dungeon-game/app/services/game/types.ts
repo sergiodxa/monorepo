@@ -13,6 +13,7 @@ import type { FoeMind } from "./foes/mind";
 import type { Move } from "./foes/moves";
 import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
+import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
 import type { MagicProgress } from "./magic/progress";
@@ -445,6 +446,8 @@ export interface Speech {
 	fragment?: FragmentId;
 	/** The lost piece they bring back, in place of the line, and whether it waits for room in the bag. */
 	returned?: { item: Equipment; isWaiting: boolean };
+	/** The chapter of their story they are telling and the line of it, in place of the line; both count from 0. */
+	story?: { chapter: number; part: number };
 }
 
 /** The sides a room can open on. */
@@ -822,6 +825,8 @@ export interface Progress {
 	cheats: CheatProgress;
 	/** Whether the smith already told the character what the gems are for. */
 	knowsGems: boolean;
+	/** What the character has lived with the other adventurers of the Guild. */
+	guildmates: GuildmatesProgress;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */

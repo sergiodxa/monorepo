@@ -20,6 +20,8 @@ import { CHEATS_SCHEMA, noCheats } from "./cheats/state";
 import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
 import { GROWTH } from "./growth/schema";
+import { GUILDMATES } from "./guildmates/cast";
+import { newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
 import { createGems, createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
@@ -175,6 +177,11 @@ export const LOOK = s.object({
 	paint: s.nullable(s.enum_(DYES)),
 });
 
+/** What the character has lived with the other adventurers of the Guild. */
+const GUILDMATES_SCHEMA = s.object({
+	stories: s.array(s.object({ who: s.enum_(GUILDMATES), chapters: s.number(), day: s.number() })),
+});
+
 /** Everything a playthrough keeps between visits. */
 const SAVE = s.object({
 	version: s.literal(SAVE_VERSION),
@@ -227,6 +234,7 @@ const SAVE = s.object({
 		growth: GROWTH,
 		cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
 		knowsGems: s.defaulted(s.boolean(), false),
+		guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
 	}),
 });
 

@@ -6,7 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import stories from "./stories/es";
+
 export default {
+	/** The story of each one, chapter by chapter. */
+	stories,
 	people: {
 		"adventurer-4": {
 			name: "Mirta",

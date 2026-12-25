@@ -1,0 +1,226 @@
+/**
+ * The stories of the adventurers of the Guild in English, chapter by chapter and line by line, in the
+ * order each one tells them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+export default {
+	"adventurer-1": {
+		"chapter-1": {
+			first:
+				"You went past floor three? Good, good. I was about to. Then I had a thing with my knee.",
+			second: "Don't tell Ingrid it was the knee. I said it was a dragon.",
+		},
+		"chapter-2": {
+			first:
+				"Floor three. That's it. That's as far as I've ever been. The rest I tell so nobody asks.",
+			second:
+				"There was a door, and something breathing behind it. I turned around and started inventing.",
+			third: "One day I'm going to open it. Don't clap yet. I'll tell you when.",
+		},
+		"chapter-3": {
+			first: "Ingrid drew me a map. One floor, no more. On top she wrote: just this one, and back.",
+			second:
+				"I've folded and unfolded it so many times that where the stairs were there's a hole.",
+		},
+		"chapter-4": {
+			first: "I went to floor nine.",
+			second: "No, listen. Nine. There and back, on my own two feet. Ingrid signed the map.",
+			third: "It's strange. For once I have the real story, and it's much shorter.",
+		},
+	},
+	"adventurer-2": {
+		"chapter-1": {
+			first:
+				"I bought an old map of floor twelve. It's wrong. Or whoever drew it was thinking of lunch.",
+			second: "In one corner there's a bowl of soup. With a scale. I've never seen soup to scale.",
+		},
+		"chapter-2": {
+			first: "That map again. The notes are good: where to run, where to breathe. It's signed N.",
+			second: "I've started drawing soup on mine. It turns out it helps, when your hands shake.",
+		},
+		"chapter-3": {
+			first:
+				"In the city below they told me about it. Noa drew the jokes in the corners that are safe.",
+			second: "I went over all my maps looking for jokes. Not one. I'm working on it.",
+		},
+		"chapter-4": {
+			first: "The last maps by Noa have no jokes. And the arrows don't point to the stairs down.",
+			second:
+				"They point up. I always draw the way I'd run. Noa was drawing it for everybody else.",
+		},
+	},
+	"adventurer-3": {
+		"chapter-1": {
+			first: "The eye? Floor eleven. I looked where I shouldn't have, and Inti pulled me out.",
+			second: "One eye for one life. It was cheap. I said thank you years late.",
+		},
+		"chapter-2": {
+			first:
+				"Inti and I went down together for eleven years. Then one day I came up, and that was all.",
+			second:
+				"Amaru is Inti's family. I promised there would always be somebody home. I burn the soup.",
+		},
+		"chapter-3": {
+			first: "Amaru wants to go past floor five. I said no before the question was over.",
+			second:
+				"Inti used to say I guard doors that nobody is trying to break. I'm thinking about it.",
+		},
+		"chapter-4": {
+			first:
+				"We went down together. Amaru in front. I kept my eye on the stairs and my mouth shut.",
+			second:
+				"By the fire Amaru said I walk slowly. Inti said the same, by that same fire. I laughed.",
+		},
+	},
+	"adventurer-4": {
+		"chapter-1": {
+			first: "I'm going to open a school. First class: how to come home.",
+			second: "Second class: the first one again. You'd be amazed how many people miss it.",
+		},
+		"chapter-2": {
+			first:
+				"The Guild asked me for a name for the school. I wrote: School. They say it lacks spark.",
+			second:
+				"I've got a yard and eleven wooden swords. All that's missing is a roof, and students.",
+		},
+		"chapter-3": {
+			first: "I have my first student! Amaru. Broke four wooden swords and thanked each of them.",
+			second: "Thirty years of keeping a straight face, and I had to go and look at a wall.",
+		},
+		"chapter-4": {
+			first: "The school is open. Six students, and a roof that is mostly a sheet.",
+			second:
+				"I asked them what to do about something too big for them. All six wrote your name down.",
+			third: "I marked it wrong. The answer is to run. Then I kept the six papers.",
+		},
+	},
+	"adventurer-5": {
+		"chapter-1": {
+			first: "You're thin. Down there everything wants to eat you, and you haven't even had lunch.",
+			second: "I cook because I'm no good at shouting. Nobody shouts with their mouth full.",
+		},
+		"chapter-2": {
+			first:
+				"I want a stall in the city on floor fifteen. Four stools and a pot. That's the whole plan.",
+			second: "I already have the pot.",
+		},
+		"chapter-3": {
+			first: "They gave me a corner down there! Between a lamp and a wall. I measured it twice.",
+			second: "Three stools fit. The fourth I'll hold on my lap until somebody needs it.",
+		},
+		"chapter-4": {
+			first:
+				"Somebody tasted my soup down there and went quiet. They said Noa made it just like that.",
+			second:
+				"Noa always came back for seconds, they told me. I leave a bowl out now. Just in case.",
+		},
+	},
+	"adventurer-6": {
+		"chapter-1": {
+			first:
+				"See this letter? It's older than my bag. It came with the job, and nobody can deliver it.",
+			second: "I never open them. It's my only rule. That, and never betting against a pigeon.",
+		},
+		"chapter-2": {
+			first: "The envelope says: for Noa, wherever you are. That's not an address. That's a dare.",
+			second: "I ask at every door below. First they laugh. Then they offer me a chair.",
+		},
+		"chapter-3": {
+			first:
+				"In a city below they knew the handwriting! It's from a friend of Noa's. An old friend.",
+			second: "I asked if they wanted it back. They said no. They said: run faster.",
+		},
+		"chapter-4": {
+			first: "I know where the letter goes now. All the way down. I don't get that far. You might.",
+			second:
+				"It stays with me: it has to be handed over by a courier. But if you see Noa first...",
+			third: "Say there's mail. I've bet everything I have on you, so no pressure. Well, some.",
+		},
+	},
+	"adventurer-7": {
+		"chapter-1": {
+			first: "One has a twin. We boxed together. One still says we, now and then, by accident.",
+			second: "Forgive me. You only said good morning.",
+		},
+		"chapter-2": {
+			first:
+				"One's twin lives in the city on floor fifteen. One has excellent reasons not to go there.",
+			second: "One wrote them all down, to be sure. There was one. It was one's own fault.",
+		},
+		"chapter-3": {
+			first: "One wrote an apology. Eleven pages. Lía weighed it and charged me for a parcel.",
+			second: "Now it says: I was wrong. Tadeo. It took much longer than the eleven pages.",
+		},
+		"chapter-4": {
+			first: "My twin answered! A box of gloves. Four of them, and all for the left hand.",
+			second:
+				"It means: come and get the others. I'm practicing how to knock. I keep breaking doors.",
+		},
+	},
+	"adventurer-8": {
+		"chapter-1": {
+			first: "My teacher went down. Didn't come up. I look.",
+			second: "Cold floors first. My teacher liked the cold. Good taste.",
+		},
+		"chapter-2": {
+			first: "Found a mark on a wall. Three lines. My teacher's.",
+			second: "Old. But it points down. That's the good direction.",
+		},
+		"chapter-3": {
+			first: "Found the axe. Only the axe. It was clean. Somebody put it there with care.",
+			second: "I sat down for a while. It was cold. It was nice.",
+		},
+		"chapter-4": {
+			first: "I don't look any more. I go down anyway.",
+			second: "The axe is heavier than mine. I carry both. Now you know why there are two.",
+			third: "That was a lot of talking. Bye.",
+		},
+	},
+	"adventurer-9": {
+		"chapter-1": {
+			first:
+				"Inti's my family. Is, or was. Nobody knows which one to say, so they give me biscuits.",
+			second: "Fermín tells me stories about Inti! But they always end right before the good part.",
+		},
+		"chapter-2": {
+			first:
+				"I've got a secret plan. It's floor eleven. That's the whole plan. It's also the secret.",
+			second: "Don't tell Fermín! There's a face Fermín makes. I can't fight that face.",
+		},
+		"chapter-3": {
+			first: "Fermín told me the long story. All of it. We both cried and the soup burned.",
+			second:
+				"Inti wasn't scared on floor eleven. Fermín was, and went back to look anyway. Three times!",
+		},
+		"chapter-4": {
+			first: "Look! Inti's lamp! Fermín had it all this time. Polished and everything!",
+			second: "I gave it a name. It's a secret. All right: it's Lamp.",
+		},
+	},
+	"adventurer-10": {
+		"chapter-1": {
+			first:
+				"I'm writing a book about crystals. Chapter one: they shine. Chapter two: why. I'm stuck.",
+			second: "When you pick one up, is it warm? Everyone says yes. Nobody had written it down.",
+		},
+		"chapter-2": {
+			first: "I timed the veins in the walls. They all light up at once, evenly, like a clock.",
+			second:
+				"Footnote: or like somebody asleep. I prefer the clock. I sleep better with the clock.",
+		},
+		"chapter-3": {
+			first: "We always say: strong monster, large crystal. What if it's the other way around?",
+			second:
+				"Then the crystal comes first, and it isn't a stone, it's a... no. I won't write that.",
+		},
+		"chapter-4": {
+			first: "I wrote the word. Heart. Then I crossed it out. Then I wrote it again, smaller.",
+			second:
+				"So many hearts, and all of them in one place. One wonders what they are looking after.",
+			third: "Footnote: this is only a suspicion. Even so, I've started to walk on tiptoe.",
+		},
+	},
+};

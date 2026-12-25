@@ -7,13 +7,17 @@
  */
 
 import type { Game } from "./engine";
-import type { Person, PersonId } from "./types";
+import type { Person, PersonId, Progress, Speech } from "./types";
 import type { FragmentId } from "./world/types";
 
 import { returnLost } from "./bags";
 import { PEOPLE } from "./balance";
 import { directionTo, facingOf } from "./combat";
+import { newsFrom } from "./economy/adventurers";
 import { ADVENTURERS } from "./economy/state";
+import { isGuildmate } from "./guildmates/cast";
+import { CHAPTERS, hearChapter, nextChapter } from "./guildmates/stories";
+import { awayToday, calendarOf } from "./guildmates/whereabouts";
 import { hear, nextLegend } from "./world/story";
 
 /** Who tells each legend of the one who went before. */
@@ -26,8 +30,38 @@ const TELLERS: Readonly<Partial<Record<FragmentId, PersonId>>> = {
 /** What each person has said so far, which picks their next line. */
 export type Spoken = Map<PersonId, number>;
 
-/** Starts a talk: both look at each other, and the person says a legend, what they
- * bring back or their next line. */
+/** Whether an adventurer has a warning the character has not heard, which goes before their own story. */
+function hasNews({ progress, seed }: Game, id: PersonId): boolean {
+	let friend = ADVENTURERS.find((one) => one === id);
+	if (friend === undefined) return false;
+	let [first] = newsFrom(progress.economy, friend, awayToday(calendarOf(seed, progress)));
+	return first?.isKnown === false;
+}
+
+/**
+ * The chapter somebody begins now, or null. Nobody tells stories in the church, nor before a warning.
+ */
+function storyOf(game: Game, { id }: Person): NonNullable<Speech["story"]> | null {
+	let { building, progress } = game;
+	if (!isGuildmate(id) || building === "church") return null;
+	let chapter = hasNews(game, id) ? null : nextChapter(progress, id);
+	return chapter === null ? null : { chapter, part: 0 };
+}
+
+/** Keeps a chapter as heard once its last line is being said. */
+function keepStory(
+	progress: Progress,
+	id: PersonId,
+	{ chapter, part }: NonNullable<Speech["story"]>,
+): void {
+	if (!isGuildmate(id) || part + 1 < CHAPTERS[id][chapter]!.lines) return;
+	progress.guildmates = hearChapter(progress.guildmates, id, { chapter, day: progress.day });
+}
+
+/**
+ * Starts a talk: both look at each other, and the person says a legend, what they
+ * bring back, their story or their next line.
+ */
 export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let { hero, progress } = game;
 	person.talking = true;
@@ -39,17 +73,39 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let legend = nextLegend(progress.world, progress.deepest);
 	let friend = ADVENTURERS.find((id) => id === person.id);
 	let returned = friend === undefined ? null : returnLost(progress, friend);
+	let story = storyOf(game, person);
 	if (legend !== null && TELLERS[legend] === person.id) {
 		progress.world = hear(progress.world, legend);
 		game.speech = { person: person.id, line, fragment: legend };
 	} else if (returned) {
 		game.speech = { person: person.id, line, returned };
 		game.emit("returned", person, { item: returned.item });
+	} else if (story !== null) {
+		game.speech = { person: person.id, line, story };
+		keepStory(progress, person.id, story);
 	} else {
 		spoken.set(person.id, times + 1);
 		game.speech = { person: person.id, line };
 	}
 	game.emit("talked", person);
+}
+
+/**
+ * Answers the button while somebody talks: whoever is in the middle of a chapter says its next line, and
+ * anyone else is done.
+ */
+export function goOnTalking(game: Game): void {
+	let { progress, speech } = game;
+	let speaker = game.people.find((person) => person.talking);
+	let story = speech?.story;
+	if (speech === null || speaker === undefined || story === undefined || !isGuildmate(speaker.id)) {
+		return hush(game);
+	}
+	if (story.part + 1 >= CHAPTERS[speaker.id][story.chapter]!.lines) return hush(game);
+	let next = { ...story, part: story.part + 1 };
+	game.speech = { ...speech, story: next };
+	keepStory(progress, speaker.id, next);
+	game.emit("talked", speaker);
 }
 
 /** Ends what someone was saying, and lets them go on with their day. */
