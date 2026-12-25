@@ -19,19 +19,44 @@ Sus precios, y lo que tienen para vos, siguen a tu [[Reputación|reputación]].
 
 ## Otros aventureros
 
-También bajan, y entre los tres conocen todos los pisos. Preguntales antes de cada viaje: si en un piso suyo hay un [[Brotes|brote]] o un enemigo raro, te lo cuentan, y el enemigo raro del que ya te hablaron te espera.
+Diez personas del Gremio también bajan. Cada día se reparten: en la calle, en [[El Gremio]], en [[La iglesia]], o abajo, en las [[Lugares seguros|zonas seguras y ciudades]] cerca del piso más profundo al que llegaste. Quien hoy está abajo, mañana puede estar en el pueblo.
+
+Cada una tiene una historia, que cuenta de a poco a medida que pasan los días y bajás más. Algunas hablan de las otras, así que preguntá por ahí.
+
+### Quienes traen las noticias
+
+Entre los tres conocen todos los pisos. Preguntales antes de cada viaje: si en un piso suyo hay un [[Brotes|brote]] o un enemigo raro, te lo cuentan, y el enemigo raro del que ya te hablaron te espera.
 
 - [[people/ragnar|Ragnar]] sigue a [[Týr]].
 - [[people/ingrid|Ingrid]] sigue a [[Neith]].
 - [[people/fermin|Fermín]] sigue a [[Kagutsuchi]].
-
-Algunos días, uno o dos están rezando en [[La iglesia]] y no en la calle.
 
 Con buen nombre, además:
 
 - **Te escriben** cuando empieza algo abajo. Las cartas te esperan en tu [[Casa|casa]].
 - **Te piden un favor** algunos días. Está en el tablero del Gremio, dura {{economy.FAVOR.days}} días y paga más o menos el {{percent economy.FAVOR.pay}} de lo que gana un viaje normal a tu piso más profundo. Mirá [[town/jobs|Trabajos y favores]].
 - **Te devuelven algo que perdiste.** Si en el pueblo están en venta piezas de tu bolsa perdida, el primero de los tres con quien hables te trae la mejor, gratis y una vez por cada bolsa. Si tenés la bolsa llena, te la guarda hasta que hagas lugar.
+
+### El resto del Gremio
+
+- [[people/mirta|Mirta]] sigue a [[Atenea]] y quiere abrir una escuela.
+- [[people/bosco|Bosco]] sigue a [[Thor]] y cocina.
+- [[people/lia|Lía]] sigue a [[Hermes]] y lleva el correo.
+- [[people/tadeo|Tadeo]] sigue a [[Pólux]] y pide disculpas.
+- [[people/sunna|Sunna]] sigue a [[Skadi]] y busca a alguien.
+- [[people/amaru|Amaru]] sigue a [[Illapa]] y recién empieza.
+- [[people/casilda|Casilda]] sigue a [[Hécate]] y escribe un libro.
+
+### Cuando alguien no vuelve
+
+Un día, alguien de los diez baja y no vuelve. Quién es depende de la mazmorra, y pasa una sola vez, después de que llegaste al piso {{fight.LOST.from}}. El aviso de la mañana dice quién es.
+
+- Preguntale a [[people/evaristo|Evaristo]], que sabe más o menos en qué pisos buscar, y hablá con todo el mundo: la persona más cercana sabe el piso exacto.
+- Llevá una [[Pociones|poción]] en el cinturón, una más de las que necesitás.
+- Está en una sala tranquila. Cuando llegás al piso correcto, notás las huellas.
+- Aguanta {{fight.LOST.days}} días, así que hay tiempo para un viaje o dos, pero no para olvidarse.
+
+Mientras tanto, las noticias, las cartas y los favores siguen con quienes quedan.
 
 ## Vecinos
 

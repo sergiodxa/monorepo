@@ -33,7 +33,7 @@ Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what 
 
 Buying and mending cost {{gain fight.PRICES_BELOW}} more than in town. Selling pays the same, so a full bag can be emptied here. The stall buys the [[Crystals]] you carry too, for {{percent fight.CRYSTALS_BELOW}} of what [[The Guild]] pays.
 
-Who they are is in [[people/merchants-below|Who works below]].
+Who they are is in [[people/merchants-below|Who works below]]. Some days you also meet other adventurers resting here, in the zones near the deepest floor you have reached: see [[People of the town]].
 
 ## Cities
 

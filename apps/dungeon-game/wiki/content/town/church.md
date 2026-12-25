@@ -30,7 +30,7 @@ It does not belong to any game. You can read it from all of your games, and dele
 
 ## What else there is in churches
 
-On some days you will find other adventurers praying to their own god.
+On some days you will find one or two of the [[People of the town|other adventurers]] praying to their own god.
 
 You do not come here to write down what you learned: that happens at the statue you have at [[Home]].
 

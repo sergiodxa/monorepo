@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-adventurer-2.png, alt: Ingrid, caption: Ingrid }
   groups:
     - rows:
-        - { label: "Where", value: "Right of the way down" }
+        - { label: "Where", value: "Right of the way down, at [[The Guild]] or below" }
         - { label: "God", value: "[[Neith]]" }
         - { label: "Knows floors", value: "2, 5, 8…" }
 ---
@@ -30,6 +30,10 @@ Once your [[Reputation]] is good:
 - Ingrid writes to you when something begins on those floors. The letters are at [[Home]].
 - Some days there is a favor from Ingrid on the board of the Guild: see [[town/jobs|Jobs and favors]].
 - If something from a bag you lost is for sale in town, Ingrid may have bought it for you, and tells you to draw a map next time.
+
+## Other days
+
+Ingrid is not always in the street: some days are for the Guild or for a safe zone. There is also a story to tell, a little at a time: when there is something new, it comes right after the news from below.
 
 ## In the church
 

@@ -28,6 +28,8 @@ Desde el piso {{fight.RISEN.from}}, más o menos el {{percent fight.RISEN.chance
 - Cada día se levantan otros, y son los mismos si salís y volvés.
 - De una tumba no se levanta nadie.
 
+Si falta alguien de los aventureros que conocés, está en una sala como estas, al lado de una lámpara: mirá [[La gente del pueblo]].
+
 No los confundas con [[enemies/fallen|los que todavía caminan]] en [[El inframundo helado]]. Esos sí atacan.
 
 ## Tumbas

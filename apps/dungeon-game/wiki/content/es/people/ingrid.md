@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-adventurer-2.png, alt: Ingrid, caption: Ingrid }
   groups:
     - rows:
-        - { label: "Dónde", value: "A la derecha de la bajada" }
+        - { label: "Dónde", value: "A la derecha de la bajada, en [[El Gremio]] o abajo" }
         - { label: "Dios", value: "[[Neith]]" }
         - { label: "Conoce los pisos", value: "2, 5, 8…" }
 ---
@@ -30,6 +30,10 @@ Cuando tu [[Reputación|reputación]] es buena:
 - Ingrid te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
 - Algunos días hay un favor de Ingrid en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
 - Si algo de una bolsa que perdiste está en venta en el pueblo, puede que Ingrid ya lo haya pagado por vos, y te diga que la próxima hagas un mapa.
+
+## Otros días
+
+Ingrid no siempre está en la calle: algunos días pasa por el Gremio o por una zona segura. También tiene una historia para contar, de a poco: cuando hay algo nuevo, viene justo después de las noticias de abajo.
 
 ## En la iglesia
 

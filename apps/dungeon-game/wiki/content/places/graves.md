@@ -28,6 +28,8 @@ From floor {{fight.RISEN.from}} on, about {{percent fight.RISEN.chance}} of the 
 - Which ones get up changes each day, and it is the same if you leave and come back.
 - A grave is only a grave: nobody gets up from it.
 
+If one of the adventurers you know is missing, they are in a room like these, beside a lamp: see [[People of the town]].
+
 Do not mistake them for the [[enemies/fallen|ones who still walk]] in [[The frozen underworld]]. Those do attack.
 
 ## Graves

@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-adventurer-1.png, alt: Ragnar, caption: Ragnar }
   groups:
     - rows:
-        - { label: "Dónde", value: "A la izquierda de la bajada" }
+        - { label: "Dónde", value: "A la izquierda de la bajada, o en [[El Gremio]]" }
         - { label: "Dios", value: "[[Týr]]" }
         - { label: "Conoce los pisos", value: "1, 4, 7…" }
 ---
@@ -30,6 +30,10 @@ Cuando tu [[Reputación|reputación]] es buena:
 - Ragnar te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
 - Algunos días hay un favor de Ragnar en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
 - Si algo de una bolsa que perdiste está en venta en el pueblo, Ragnar te lo puede devolver sin pedirte nada.
+
+## Otros días
+
+Ragnar no siempre está en la calle: algunos días pasa por el Gremio. También tiene una historia para contar, de a poco: cuando hay algo nuevo, viene justo después de las noticias de abajo.
 
 ## En la iglesia
 

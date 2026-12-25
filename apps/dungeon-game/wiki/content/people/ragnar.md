@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-adventurer-1.png, alt: Ragnar, caption: Ragnar }
   groups:
     - rows:
-        - { label: "Where", value: "Left of the way down" }
+        - { label: "Where", value: "Left of the way down, or at [[The Guild]]" }
         - { label: "God", value: "[[Týr]]" }
         - { label: "Knows floors", value: "1, 4, 7…" }
 ---
@@ -30,6 +30,10 @@ Once your [[Reputation]] is good:
 - Ragnar writes to you when something begins on those floors. The letters are at [[Home]].
 - Some days there is a favor from Ragnar on the board of the Guild: see [[town/jobs|Jobs and favors]].
 - If something from a bag you lost is for sale in town, Ragnar may give it back to you and ask for nothing.
+
+## Other days
+
+Ragnar is not always in the street: some days are for the Guild. There is also a story to tell, a little at a time: when there is something new, it comes right after the news from below.
 
 ## In the church
 

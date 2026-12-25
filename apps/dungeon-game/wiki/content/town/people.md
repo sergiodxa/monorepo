@@ -19,19 +19,44 @@ Their prices, and what they keep for you, follow your [[Reputation]].
 
 ## Other adventurers
 
-They go down too, and between the three they know every floor. Ask before each trip: if there is an [[Outbreaks|outbreak]] or a rare enemy on a floor of theirs, they tell you, and a rare enemy you have heard about waits for you.
+Ten people of the Guild go down too. Each day they spread out: in the street, at [[The Guild]], in [[The church]], or below, in the [[Safe places|safe zones and cities]] near the deepest floor you have reached. Whoever is below today may be in the town tomorrow.
+
+Every one of them has a story, told a little at a time as days go by and you go deeper. Some are about each other, so ask around.
+
+### Who brings the news
+
+Between these three they know every floor. Ask before each trip: if there is an [[Outbreaks|outbreak]] or a rare enemy on a floor of theirs, they tell you, and a rare enemy you have heard about waits for you.
 
 - [[people/ragnar|Ragnar]] follows [[Týr]].
 - [[people/ingrid|Ingrid]] follows [[Neith]].
 - [[people/fermin|Fermín]] follows [[Kagutsuchi]].
-
-On some days one or two of them are praying in [[The church]] instead of in the street.
 
 With a good name they also:
 
 - **Write to you** when something begins below. The letters wait at [[Home]].
 - **Ask for a favor** on some days. You find it on the board of the Guild, it lasts {{economy.FAVOR.days}} days and pays about {{percent economy.FAVOR.pay}} of what a normal trip to your deepest floor earns. See [[town/jobs|Jobs and favors]].
 - **Give back something you lost.** If pieces from your lost bag are for sale in town, the first of the three you talk to brings you the best one, for free and once for each bag. If your bag is full, they keep it until you make room.
+
+### The rest of the Guild
+
+- [[people/mirta|Mirta]] follows [[Athena]] and wants to open a school.
+- [[people/bosco|Bosco]] follows [[Thor]] and cooks.
+- [[people/lia|Lía]] follows [[Hermes]] and carries the mail.
+- [[people/tadeo|Tadeo]] follows [[Pollux]] and is very sorry.
+- [[people/sunna|Sunna]] follows [[Skadi]] and is looking for somebody.
+- [[people/amaru|Amaru]] follows [[Illapa]] and is only starting.
+- [[people/casilda|Casilda]] follows [[Hecate]] and is writing a book.
+
+### When somebody does not come back
+
+One day one of them goes down and does not come back. Who it is depends on the dungeon, and it happens only once, after you have reached floor {{fight.LOST.from}}. The notice of the morning says who.
+
+- Ask [[people/evaristo|Evaristo]], who knows more or less which floors to look on, and talk to everybody: whoever is closest to them knows the exact one.
+- Take a [[Potions|potion]] on your belt, one more than you need.
+- They are in a quiet room. When you reach the right floor, you notice tracks.
+- They hold on for {{fight.LOST.days}} days, so there is time for a trip or two, but not to forget about it.
+
+The news, the letters and the favors go on in the meantime with whoever is left.
 
 ## Neighbors
 

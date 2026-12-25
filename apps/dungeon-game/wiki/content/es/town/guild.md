@@ -26,6 +26,10 @@ Cada día hay tres trabajos nuevos en el tablón, y el primero siempre es fácil
 
 Solo podés tener uno por vez y se entrega acá o en el Gremio de una [[Ciudades|ciudad]], así que tomá uno antes de cada viaje. Cómo funciona cada tipo, y qué cuesta no llegar, está en [[Trabajos y favores]].
 
+## Quiénes están
+
+Otros aventureros pasan acá algunos de sus días, hasta cuatro a la vez, y van cambiando. Parate al lado de alguien para hablar. Evaristo también sabe quién firmó la vuelta, y quién no: mirá [[La gente del pueblo]].
+
 ## En las ciudades
 
 Cada [[Ciudades|ciudad]] de abajo tiene un mostrador del Gremio con el mismo tablón, el mismo precio para los cristales y las mismas bolsas. Los cristales que vendés ahí suman a tu trabajo, así que podés terminarlo, cobrarlo y tomar otro sin subir.

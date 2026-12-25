@@ -30,7 +30,7 @@ No es de ninguna partida. Lo podés leer desde todas las tuyas, y borrar o reemp
 
 ## Qué más hay en las iglesias
 
-Algunos días vas a encontrar a otros aventureros rezándole a su dios.
+Algunos días vas a encontrar a uno o dos de los [[La gente del pueblo|otros aventureros]] rezándole a su dios.
 
 Acá no venís a escribir lo que aprendiste: eso pasa en la estatua que tenés en tu [[Casa|casa]].
 

@@ -33,7 +33,7 @@ Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que 
 
 Comprar y reparar cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Por lo que vendés te pagan lo mismo, así que acá podés vaciar una bolsa llena. El puesto también compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga [[El Gremio]].
 
-Quiénes son está en [[people/merchants-below|Quienes trabajan abajo]].
+Quiénes son está en [[people/merchants-below|Quienes trabajan abajo]]. Algunos días también te cruzás con otros aventureros descansando, en las zonas cerca del piso más profundo al que llegaste: mirá [[La gente del pueblo]].
 
 ## Ciudades
 

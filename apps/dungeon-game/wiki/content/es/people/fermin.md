@@ -6,7 +6,10 @@ infobox:
     - { src: /images/items/person-adventurer-3.png, alt: Fermín, caption: Fermín }
   groups:
     - rows:
-        - { label: "Dónde", value: "Frente a [[El Gremio]], junto a los puestos" }
+        - {
+            label: "Dónde",
+            value: "Frente a [[El Gremio]], junto a los puestos, en [[El Gremio]] o abajo",
+          }
         - { label: "Dios", value: "[[Kagutsuchi]]" }
         - { label: "Conoce los pisos", value: "3, 6, 9…" }
 ---
@@ -30,6 +33,10 @@ Cuando tu [[Reputación|reputación]] es buena:
 - Fermín te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
 - Algunos días hay un favor de Fermín en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
 - Si algo de una bolsa que perdiste está en venta en el pueblo, Fermín te lo puede devolver: perder la bolsa ya salió bastante caro.
+
+## Otros días
+
+Fermín no siempre está en la calle: algunos días pasa por el Gremio o por una zona segura. También tiene una historia para contar, de a poco: cuando hay algo nuevo, viene justo después de las noticias de abajo.
 
 ## En la iglesia
 

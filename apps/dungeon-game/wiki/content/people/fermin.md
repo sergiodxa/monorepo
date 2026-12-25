@@ -6,7 +6,10 @@ infobox:
     - { src: /images/items/person-adventurer-3.png, alt: Fermín, caption: Fermín }
   groups:
     - rows:
-        - { label: "Where", value: "In front of [[The Guild]], by the market stalls" }
+        - {
+            label: "Where",
+            value: "In front of [[The Guild]], by the market stalls, at [[The Guild]] or below",
+          }
         - { label: "God", value: "[[Kagutsuchi]]" }
         - { label: "Knows floors", value: "3, 6, 9…" }
 ---
@@ -30,6 +33,10 @@ Once your [[Reputation]] is good:
 - Fermín writes to you when something begins on those floors. The letters are at [[Home]].
 - Some days there is a favor from Fermín on the board of the Guild: see [[town/jobs|Jobs and favors]].
 - If something from a bag you lost is for sale in town, Fermín may give it back: losing the bag was dear enough.
+
+## Other days
+
+Fermín is not always in the street: some days are for the Guild or for a safe zone. There is also a story to tell, a little at a time: when there is something new, it comes right after the news from below.
 
 ## In the church
 

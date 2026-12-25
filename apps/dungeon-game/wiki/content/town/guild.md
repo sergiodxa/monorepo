@@ -26,6 +26,10 @@ Every day the board has three new jobs, and the first is always an easy one. The
 
 You can have only one at a time and you hand it in here or in the Guild of a [[Cities|city]], so take one before every trip. How each kind works, and what it costs to miss one, is in [[Jobs and favors]].
 
+## Who is there
+
+Other adventurers spend some of their days here, up to four at a time, and never the same ones for long. Stop beside one to talk. The keeper also knows who has signed the way back, and who has not: see [[People of the town]].
+
 ## In the cities
 
 Every [[Cities|city]] below has a counter of the Guild with the same board, the same price for crystals and the same bags. The crystals you sell there count for your job, so you can finish it, be paid and take another without climbing.

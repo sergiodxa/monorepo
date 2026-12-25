@@ -1,0 +1,31 @@
+---
+title: Tadeo
+icon: /images/items/person-adventurer-7.png
+infobox:
+  images:
+    - { src: /images/items/person-adventurer-7.png, alt: Tadeo, caption: Tadeo }
+  groups:
+    - rows:
+        - { label: "Dónde", value: "En la calle o en [[El Gremio]]" }
+        - { label: "Dios", value: "[[Pólux]]" }
+---
+
+Tadeo pelea con los puños, lleva una faja roja y un bigote muy cuidado, y pide disculpas antes, durante y después.
+
+> {{name people.adventurer-7.first}}
+>
+> {{name people.adventurer-7.second}}
+
+Es un buen consejo para los [[weapons/fists|puños]] y para el [[weapons/cestus|cesto]]: pegan rápido, y solo desde muy cerca.
+
+## Una historia
+
+Hay una ciudad de abajo donde nunca vas a cruzarte con Tadeo. El motivo tarda en salir, con mucha educación.
+
+Lo que Tadeo tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
+
+## En la iglesia
+
+Algunos días Tadeo está en [[La iglesia]], frente a [[Pólux]], para pedir algo que le da un poco de vergüenza.
+
+> {{name growth.praying.adventurer-7.second}}
