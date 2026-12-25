@@ -90,8 +90,8 @@ const OF_STRATUM = {
 		count: 7,
 		apart: 36,
 		lasts: 2.6,
-		power: 1.1,
-		effects: { slow: 2 },
+		power: 0.7,
+		effects: { slow: 1 },
 	},
 	/** A current runs through the water around it and stays there, so whoever is close has to leave. */
 	ruins: {
@@ -104,7 +104,7 @@ const OF_STRATUM = {
 		count: 10,
 		apart: 30,
 		lasts: 1.6,
-		power: 1.1,
+		power: 0.7,
 		effects: { slow: 1 },
 	},
 	/** The floor opens in a line toward them, and goes on burning. */
