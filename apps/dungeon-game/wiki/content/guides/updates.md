@@ -13,6 +13,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The game opens and plays without a connection, once you have opened it with one: see [[Saving and versions]].
 - When the last hit of a weapon ends, the weapon flashes. Cast a spell or press for a heavy hit during the flash and you skip the pause: see [[Combos]].
+- A small golden glow joins you at the first camp and gathers the crystals and items that fall while you fight: see [[The glow]]. If you had already been to floor {{fight.GLOW.joins}}, it joins you on your next trip.
 
 **Changed**
 
@@ -23,7 +24,6 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - There is a weapon for mages: the [[Staff]]. It hits with less strength than the others, but it makes all your [[Casting spells|spells]] stronger and gives you mana with each hit.
-- A small golden glow joins you at the first camp and gathers the crystals and items that fall while you fight: see [[The glow]]. If you had already been to floor {{fight.GLOW.joins}}, it joins you on your next trip.
 - A new game tells you what to do on [[Your first day]], and a golden arrow shows you where to go.
 - Every place in town has its name over the door, and the Guild gives you the key to [[Home|your home]].
 - You can keep three games at once, each with its own character, dungeon and cheats. The one you had is game 1: see [[Saving and versions]].

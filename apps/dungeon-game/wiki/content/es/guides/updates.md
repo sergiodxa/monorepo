@@ -13,6 +13,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - El juego se abre y se juega sin conexión, después de abrirlo una vez con conexión: mirá [[Guardado y versiones]].
 - Cuando termina el último golpe de un arma, el arma destella. Si lanzás un hechizo o pegás fuerte durante el destello, te salteás la pausa: mirá [[Combos]].
+- Una lucecita dorada se te une en el primer campamento y junta los cristales y las cosas que caen mientras peleás: mirá [[La lucecita]]. Si ya habías llegado al piso {{fight.GLOW.joins}}, se te une en tu próximo viaje.
 
 **Cambios**
 
@@ -23,7 +24,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Hay un arma para magos: el [[Báculo]]. Pega con menos fuerza que las demás, pero hace más fuertes todos tus [[Lanzar hechizos|hechizos]] y te da maná con cada golpe.
-- Una lucecita dorada se te une en el primer campamento y junta los cristales y las cosas que caen mientras peleás: mirá [[La lucecita]]. Si ya habías llegado al piso {{fight.GLOW.joins}}, se te une en tu próximo viaje.
 - Una partida nueva te dice qué hacer en [[Tu primer día]], y una flecha dorada te muestra a dónde ir.
 - Cada lugar del pueblo tiene su nombre arriba de la puerta, y el Gremio te da la llave de [[Casa|tu casa]].
 - Podés tener tres partidas a la vez, cada una con su personaje, su mazmorra y sus trucos. La que ya tenías es la partida 1: mirá [[Guardado y versiones]].
