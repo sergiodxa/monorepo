@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Look } from "~/app/services/game/look";
+import type { Likeness } from "~/app/services/game/look";
 
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 
@@ -23,7 +23,7 @@ import { drawBow } from "../biped";
 import { ball, choose, Figure, flat, limb, pixels, reach, rod } from "../figure";
 import { drawSip } from "../human";
 
-const LOOK: Look = {
+const LOOK: Likeness = {
 	...DEFAULT_LOOK,
 	hair: "long",
 	hairColor: "blond",

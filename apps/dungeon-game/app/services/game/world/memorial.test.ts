@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import { growthAt, readyProgress, startGame } from "../../../test/game";
 import { WOUNDS } from "../balance";
 import { trapBlow } from "../last-blow";
-import { DEFAULT_LOOK } from "../look";
+import { DEFAULT_LOOK, PLAIN } from "../look";
 
 import type { Departed } from "./memorial";
 import type { Grave } from "./types";
@@ -62,6 +62,20 @@ describe("an entry", () => {
 	test("comes back as it was written", async () => {
 		let departed = somebody("a");
 		expect(await readMemorial(engrave(null, departed, []), [])).toEqual([departed]);
+	});
+
+	test("from before faces could be chosen comes back with the face they had", async () => {
+		let look = {
+			hair: "long",
+			hairColor: "red",
+			skin: "dark",
+			eyes: "green",
+			cloth: "red",
+			paint: null,
+		};
+		let stored = JSON.stringify({ entries: [{ ...somebody("a"), look }] });
+
+		expect((await readMemorial(stored, []))[0]?.look).toEqual({ ...look, ...PLAIN });
 	});
 
 	test("is written once for each playthrough, two of them on one seed included", async () => {

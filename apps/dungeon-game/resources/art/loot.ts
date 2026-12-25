@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Look } from "~/app/services/game/look";
+import type { Likeness } from "~/app/services/game/look";
 
 import type { Outfit } from "./hero";
 import type { Drawing } from "./item";
@@ -161,7 +161,7 @@ export const GLINTS: ReadonlyArray<Drawing> = [
 ].map((grid) => ({ detail: 2, grid, palette: { w: "#ffffff", x: "#a8e8ff" } }));
 
 /** The looks of the adventurers a floor can hold. */
-export const VICTIMS: ReadonlyArray<{ look: Look; outfit: Outfit }> = [
+export const VICTIMS: ReadonlyArray<{ look: Likeness; outfit: Outfit }> = [
 	{
 		look: {
 			hair: "cropped",

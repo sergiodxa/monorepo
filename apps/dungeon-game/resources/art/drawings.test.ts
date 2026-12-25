@@ -8,9 +8,21 @@
 
 import { describe, expect, test } from "vitest";
 
-import { DEFAULT_LOOK, DYES, HAIRSTYLES } from "~/app/services/game/look";
+import type { Likeness } from "~/app/services/game/look";
 
-import type { Material } from "./hero";
+import {
+	BEARDS,
+	DEFAULT_LOOK,
+	DYES,
+	EYES,
+	FACES,
+	HAIR_COLORS,
+	HAIRSTYLES,
+	MARKS,
+	SKINS,
+} from "~/app/services/game/look";
+
+import type { Material, Outfit } from "./hero";
 import type { Grid, Palette } from "./sprite";
 
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
@@ -41,6 +53,19 @@ function expectWhole(grid: Grid, palette: Palette, size?: { width: number; heigh
 	expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
 }
 
+/** Checks a character in every pose. */
+function expectWholeHero(
+	look: Likeness,
+	outfit: Outfit = { head: null, body: "leather", feet: null },
+): void {
+	let palette = heroPalette(look, outfit);
+	for (let frame of Object.values(heroFrames(look, outfit)).flatMap((views) =>
+		Object.values(views).flat(),
+	)) {
+		expectWhole(frame, palette, { width: 16, height: 24 });
+	}
+}
+
 const MATERIALS: (Material | null)[] = [null, "leather", "iron", "steel", "orichalcum"];
 
 describe("the character", () => {
@@ -65,6 +90,42 @@ describe("the character", () => {
 			for (let frame of Object.values(views).flat()) {
 				expectWhole(frame, palette, { width: 16, height: 24 });
 			}
+		}
+	});
+
+	test.each(FACES)("the %s face is whole with every beard and everything it can carry", (face) => {
+		let extras = { earrings: true, pointedEars: true, streak: true };
+		for (let beard of BEARDS) {
+			for (let mark of MARKS) {
+				expectWholeHero({ ...DEFAULT_LOOK, ...extras, hair: "cropped", face, beard, mark });
+			}
+		}
+	});
+
+	test.each(HAIRSTYLES)("%s hair is whole with a long beard, glasses and a streak", (hair) => {
+		let look = {
+			...DEFAULT_LOOK,
+			hair,
+			beard: "long-beard",
+			mark: "glasses",
+			streak: true,
+		} as const;
+		for (let material of MATERIALS) {
+			expectWholeHero(look, { head: material, body: material, feet: material });
+		}
+	});
+
+	test("every skin, hair and eye color has a color of its own", () => {
+		let bare: Outfit = { head: null, body: null, feet: null };
+		let ofSkin = SKINS.map((skin) => heroPalette({ ...DEFAULT_LOOK, skin }, bare)["s"]);
+		let ofHair = HAIR_COLORS.map(
+			(hairColor) => heroPalette({ ...DEFAULT_LOOK, hairColor }, bare)["h"],
+		);
+		let ofEyes = EYES.map((eyes) => heroPalette({ ...DEFAULT_LOOK, eyes }, bare)["e"]);
+
+		for (let colors of [ofSkin, ofHair, ofEyes]) {
+			expect(new Set(colors).size).toBe(colors.length);
+			expect(colors.every((color) => /^#[0-9a-f]{6}$/.test(color ?? ""))).toBe(true);
 		}
 	});
 

@@ -1,21 +1,27 @@
 /**
- * The character's drawings: small grids of palette keys for the body, five hairstyles and what they
- * wear, put together in layers so any combination works, and the colors each choice paints them with.
+ * The character's drawings: small grids of palette keys for the body, the first hairstyles and what
+ * they wear, put together in layers so any combination works, and the colors each choice paints them with.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Dye, EyeColor, HairColor, Hairstyle, Look, Skin } from "~/app/services/game/look";
+import type { Dye, EyeColor, HairColor, Hairstyle, Likeness, Skin } from "~/app/services/game/look";
 
+import type { Style } from "./hairstyles";
 import type { Grid, Palette } from "./sprite";
 import type { WornTrophy } from "./trophies";
 
+import { beardBelow, faceOf, featureColors } from "./features";
+import { NEWER_STYLES } from "./hairstyles";
 import { flip, ink } from "./sprite";
 import { HORNS, IVORY, MANTLE, TROPHY_TONES } from "./trophies";
 
 /** The sides a figure is drawn from; the left one is the right one mirrored. */
 export type View = "down" | "side" | "up";
+
+/** Some rows of a drawing, and the first row they cover. */
+export type Layer = readonly [row: number, grid: Grid];
 
 /** One drawing for each side. */
 type Views = Readonly<Record<View, Grid>>;
@@ -191,14 +197,8 @@ const CURLY_TOP: Grid = [
 	"ohllhhhhhhHhhhho",
 ];
 
-/** A hairstyle: the head from each side, and the hair that hangs over the back. */
-interface Style {
-	head: Views;
-	/** The row it starts at and what hangs, drawn over the body. */
-	hang?: Partial<Record<View, readonly [row: number, grid: Grid]>>;
-}
-
 const STYLES: Readonly<Record<Hairstyle, Style>> = {
+	...NEWER_STYLES,
 	tousled: { head: { down: FRONT_HEAD, side: SIDE_HEAD, up: BACK_HEAD } },
 	cropped: {
 		head: {
@@ -369,7 +369,7 @@ const STYLES: Readonly<Record<Hairstyle, Style>> = {
 };
 
 /** A band of metal or leather with a forehead plate, which leaves the hairstyle in sight. */
-const HEADBAND: Readonly<Record<View, readonly [row: number, grid: Grid]>> = {
+const HEADBAND: Readonly<Record<View, Layer>> = {
 	down: [
 		5,
 		[
@@ -749,7 +749,7 @@ const RISING: Views = {
 };
 
 /** The arm of an uppercut and the row its fist is on. */
-const UPPERCUT: Readonly<Record<View, readonly [row: number, grid: Grid]>> = {
+const UPPERCUT: Readonly<Record<View, Layer>> = {
 	down: [11, [".oo.............", "osso............", "oSSo............", "oTTo............"]],
 	side: [11, [".............oo.", "............osso", "............oSSo", "............oTTo"]],
 	up: [11, [".............oo.", "............osso", "............oSSo", "............oTTo"]],
@@ -768,18 +768,43 @@ type Tones = readonly [light: string, middle: string, dark: string];
 
 const HAIR_TONES: Readonly<Record<HairColor, Tones>> = {
 	black: ["#786878", "#403440", "#2c2430"],
+	"dark-brown": ["#a06848", "#603828", "#3c2420"],
+	chestnut: ["#e08858", "#883c28", "#582020"],
 	brown: ["#f0a860", "#a85028", "#6c2c20"],
-	blond: ["#fff0a0", "#e8b040", "#a86c28"],
+	"light-brown": ["#f0c890", "#b88050", "#7c5030"],
 	red: ["#ffb070", "#e06028", "#983020"],
+	copper: ["#ffc080", "#d88038", "#944820"],
+	blond: ["#fff0a0", "#e8b040", "#a86c28"],
+	ash: ["#f8f0d0", "#c8b488", "#8c7858"],
+	platinum: ["#ffffff", "#f0e4c0", "#b8a480"],
+	salt: ["#c8c8d0", "#74747f", "#484854"],
 	gray: ["#f8f8f8", "#b8bcc8", "#787c90"],
+	white: ["#ffffff", "#e4e8f0", "#a0a8c0"],
+	crimson: ["#ff8080", "#c02038", "#741830"],
+	pink: ["#ffd0e0", "#f078a8", "#a84078"],
+	violet: ["#d8a8ff", "#8848c8", "#502880"],
+	blue: ["#90c0ff", "#3868d8", "#243c88"],
+	teal: ["#a0fff0", "#28b0a8", "#186870"],
+	green: ["#c0f080", "#50a040", "#286038"],
 };
 
 export const SKIN_TONES: Readonly<Record<Skin, readonly [light: string, dark: string]>> = {
 	pale: ["#ffe8d8", "#e0a898"],
+	rosy: ["#f8d0c0", "#d08c84"],
+	ivory: ["#fcdcac", "#d8a064"],
 	light: ["#f8c898", "#d08858"],
+	peach: ["#eca888", "#bc6c58"],
+	golden: ["#ecb468", "#b87c34"],
 	tan: ["#e0a870", "#a87040"],
+	olive: ["#c8a468", "#8c7040"],
+	copper: ["#cc8458", "#904c34"],
+	bronze: ["#b98a48", "#80592a"],
 	brown: ["#b07848", "#784828"],
+	umber: ["#98705c", "#684840"],
+	mahogany: ["#94543c", "#603028"],
 	dark: ["#805038", "#503028"],
+	cocoa: ["#74544e", "#543c3a"],
+	ebony: ["#643c2c", "#442820"],
 };
 
 const EYE_TONES: Readonly<Record<EyeColor, string>> = {
@@ -789,6 +814,9 @@ const EYE_TONES: Readonly<Record<EyeColor, string>> = {
 	blue: "#3868b8",
 	gray: "#687888",
 	black: "#18141c",
+	amber: "#e09820",
+	violet: "#9050d0",
+	crimson: "#d02838",
 };
 
 /** A dye: its cloth, and for a pair of colors the light and dark of the details and the buckle. */
@@ -913,35 +941,38 @@ export type FightPose = "heave" | "thrust" | "draw" | "jab";
 /** Every frame of the poses of a fight, by pose and view. */
 export type FightFrames = Readonly<Record<FightPose, Readonly<Record<View, string[][]>>>>;
 
+/** What the shadow of a band falls on where a haircut leaves no hair under it: skin, or hair cut to it. */
+const BAND_SHADOWS: Readonly<Partial<Record<Hairstyle, string>>> = {
+	bald: "S",
+	buzz: "S",
+	mohawk: "D",
+};
+
 /** Puts a character together from its parts. */
 interface Builder {
 	head: (view: View) => Grid;
 	/** Draws a body with the head some rows down, and what passes before the face. */
-	build: (
-		view: View,
-		body: Grid,
-		dip: number,
-		before?: readonly [row: number, grid: Grid],
-	) => string[];
+	build: (view: View, body: Grid, dip: number, before?: Layer) => string[];
 }
 
 /** Prepares the parts that stay the same in every pose of a character. */
-function builderOf(look: Look, outfit: Outfit): Builder {
+function builderOf(look: Likeness, outfit: Outfit): Builder {
 	let style = STYLES[look.hair];
 	let plates = outfit.body === null || outfit.body === "leather" ? null : PLATES[outfit.body];
 
 	function head(view: View): Grid {
-		if (outfit.head === null) return style.head[view];
-		let band = outfit.head === "asterion" ? HORNS : HEADBAND;
-		return ink(style.head[view], ...band[view]);
+		let bare = faceOf(look, style.head[view], view);
+		if (outfit.head === null) return bare;
+		let [from, band] = (outfit.head === "asterion" ? HORNS : HEADBAND)[view];
+		let shadow = BAND_SHADOWS[look.hair] ?? "H";
+		return ink(
+			bare,
+			from,
+			band.map((row) => row.replaceAll("H", shadow)),
+		);
 	}
 
-	function build(
-		view: View,
-		body: Grid,
-		dip: number,
-		before?: readonly [row: number, grid: Grid],
-	): string[] {
+	function build(view: View, body: Grid, dip: number, before?: Layer): string[] {
 		let bare = body.map((row, y) => markHands(row, y === 0));
 		let grid = [...Array.from({ length: TORSO.from }, () => EMPTY_ROW), ...bare].map((row, y) => {
 			if (y < TORSO.from || y > TORSO.to) return row;
@@ -959,6 +990,9 @@ function builderOf(look: Look, outfit: Outfit): Builder {
 		if (outfit.feet !== null && outfit.feet !== "leather") {
 			grid = grid.map((row, y) => (y < FEET_FROM ? row : row.replaceAll("ok", "oj")));
 		}
+		let below = beardBelow(look, view);
+		if (below !== undefined)
+			grid = cover(grid, below[1], below[0] + dip, (key) => !"fF".includes(key));
 		let hang = style.hang?.[view];
 		if (hang !== undefined) grid = ink(grid, hang[0] + dip, hang[1]);
 		if (before === undefined) return grid;
@@ -973,7 +1007,7 @@ function builderOf(look: Look, outfit: Outfit): Builder {
 }
 
 /** Draws the poses of the weapons other than the long sword. */
-export function fightFrames(look: Look, outfit: Outfit): FightFrames {
+export function fightFrames(look: Likeness, outfit: Outfit): FightFrames {
 	let { build } = builderOf(look, outfit);
 
 	function each(frames: (view: View) => string[][]): Readonly<Record<View, string[][]>> {
@@ -1013,7 +1047,7 @@ export function fightFrames(look: Look, outfit: Outfit): FightFrames {
 }
 
 /** Draws the poses every character has from its look and what it wears. */
-export function heroFrames(look: Look, outfit: Outfit): HeroFrames {
+export function heroFrames(look: Likeness, outfit: Outfit): HeroFrames {
 	let { build, head } = builderOf(look, outfit);
 
 	function walk(view: View, idle: Grid, first: Grid, second: Grid): string[][] {
@@ -1062,7 +1096,7 @@ function tonesOf(worn: Material | WornTrophy, materials = MATERIALS) {
 }
 
 /** The colors of a character. Armor covers the details of the clothes, except the belt. */
-export function heroPalette(look: Look, outfit: Outfit): Palette {
+export function heroPalette(look: Likeness, outfit: Outfit): Palette {
 	let [hairLight, hair, hairDark] = HAIR_TONES[look.hairColor];
 	let [skin, skinDark] = SKIN_TONES[look.skin];
 	let { detail, tones } = DYE_TONES[look.cloth];
@@ -1074,6 +1108,7 @@ export function heroPalette(look: Look, outfit: Outfit): Palette {
 	let trim = outfit.body === null ? detail : undefined;
 	return {
 		...IVORY,
+		...featureColors([skin, skinDark], [hair, hairDark]),
 		o: "#28222c",
 		w: "#f8f8f8",
 		l: hairLight,

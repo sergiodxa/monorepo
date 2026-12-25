@@ -11,13 +11,14 @@ import { expect, test } from "vitest";
 import { readyProgress } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
+import type { Look } from "./look";
 import type { Save } from "./save";
 
 import { newEconomy } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
 import { createGems, createPart } from "./items";
-import { DEFAULT_LOOK } from "./look";
+import { DEFAULT_LOOK, PLAIN } from "./look";
 import { noMagic } from "./magic/progress";
 import { standingOf } from "./reputation";
 import { readSave, SAVE_VERSION } from "./save";
@@ -56,6 +57,36 @@ test("a save from before the church keeps everything, with no god, no job and a 
 	expect(kept).toEqual(old);
 	expect({ god, jobs }).toEqual({ god: null, jobs: { taken: null, closed: [] } });
 	expect(standingOf(reputation)).toBe("neutral");
+});
+
+test("a character from before faces could be chosen keeps the face they had", async () => {
+	let look = {
+		hair: "curly",
+		hairColor: "gray",
+		skin: "tan",
+		eyes: "hazel",
+		cloth: "sky",
+		paint: null,
+	};
+	let read = await readSave(JSON.stringify({ ...SAVE, look }));
+
+	expect(isSuccess(read) && read.data.look).toEqual({ ...look, ...PLAIN });
+});
+
+test("keeps everything chosen about a face", async () => {
+	let look: Look = {
+		...DEFAULT_LOOK,
+		hair: "locs",
+		face: "fierce",
+		beard: "long-beard",
+		mark: "glasses",
+		earrings: true,
+		pointedEars: true,
+		streak: true,
+	};
+	let read = await readSave(JSON.stringify({ ...SAVE, look }));
+
+	expect(isSuccess(read) && read.data.look).toEqual(look);
 });
 
 test("keeps the god, the reputation and a job half done", async () => {

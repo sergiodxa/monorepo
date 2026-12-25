@@ -12,11 +12,13 @@ import { describe, expect, test } from "vitest";
 import type { Look } from "~/app/services/game/look";
 import type { HeroPictures } from "~/resources/art/artwork";
 
+import { PLAIN } from "~/app/services/game/look";
 import { translatorFor } from "~/app/services/play/language";
 
 import { CharacterCreation } from "./character-creation";
 
 const LOOK: Look = {
+	...PLAIN,
 	hair: "long",
 	hairColor: "red",
 	skin: "light",

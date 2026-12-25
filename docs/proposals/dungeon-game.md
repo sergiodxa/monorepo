@@ -50,8 +50,9 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 - Art is drawn with `@sdxc/raster` and sound is made with `@sdxc/synth`, both from code.
 - Colors are parameters, so a variant is the same drawing generated with another palette.
 - The visual reference is _A Link to the Past_: compact figures with a big head on a short body.
-- The player customizes their character: skin, eyes, hair color and hairstyle, always in realistic
-  colors. Hair is black, brown, blond, red or gray.
+- The player customizes their character: hairstyle, face, skin, eyes, facial hair, one thing on the face,
+  earrings, pointed ears and a white streak. Any of them goes with any other, and none is tied to a
+  gender. Hair and eyes also come in colors nobody is born with.
 - These choices, and the first clothes, are made only when creating the character. Afterwards the
   look stays fixed.
 - The character's room is small and furnished, so it reads as a home.
@@ -75,7 +76,7 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 - Characters are drawn facing down, up and to one side, and mirrored for the other. Each weapon is
   its own sprite, held in the hand.
 - A character is built from layers in this order: long hair, legs and boots, body, head with its
-  hairstyle, headpiece. Each layer has its own palette, so any combination works without drawing it
+  hairstyle, the face and what goes on it, headpiece. Each layer has its own palette, so any combination works without drawing it
   separately.
 - Headpieces are open metal or leather bands with a forehead plate, so the hairstyle stays visible.
 - Attacking, blocking and dodging have their own body poses, and a dodge is a roll.

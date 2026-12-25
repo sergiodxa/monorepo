@@ -25,7 +25,7 @@ import { CANDIDATES, newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
 import { createGems, createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
-import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "./look";
+import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { SPELLS } from "./magic/spells";
 import { newMarket } from "./market";
@@ -175,6 +175,12 @@ export const LOOK = s.object({
 	eyes: s.enum_(EYES),
 	cloth: s.enum_(DYES),
 	paint: s.nullable(s.enum_(DYES)),
+	face: s.defaulted(s.enum_(FACES), PLAIN.face),
+	beard: s.defaulted(s.enum_(BEARDS), PLAIN.beard),
+	mark: s.defaulted(s.enum_(MARKS), PLAIN.mark),
+	earrings: s.defaulted(s.boolean(), PLAIN.earrings),
+	pointedEars: s.defaulted(s.boolean(), PLAIN.pointedEars),
+	streak: s.defaulted(s.boolean(), PLAIN.streak),
 });
 
 /** The adventurer who did not come back. */

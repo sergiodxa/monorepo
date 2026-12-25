@@ -8,7 +8,7 @@
 
 import { unwrap } from "@sdxc/result";
 
-import type { Look } from "~/app/services/game/look";
+import type { Likeness } from "~/app/services/game/look";
 import type { Keeper, PersonId as Townsperson } from "~/app/services/game/types";
 
 import type { Outfit, View } from "./hero";
@@ -44,7 +44,7 @@ type Pieces = Readonly<Partial<Record<View, ReadonlyArray<Piece>>>>;
 
 /** How a person is put together. */
 interface Costume {
-	look: Look;
+	look: Likeness;
 	outfit?: Outfit;
 	pieces?: ReadonlyArray<Pieces>;
 	/** Colors of the pieces, and the ones that replace the character's. */
