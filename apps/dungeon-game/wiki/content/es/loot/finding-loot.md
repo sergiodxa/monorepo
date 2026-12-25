@@ -5,7 +5,7 @@ aliases:
 icon: /images/items/open-chest.png
 ---
 
-Todo lo que encontrás va a tu [[Bolsas|bolsa]] y corre peligro hasta que salgas de la mazmorra.
+Todo lo que encontrás va a tu [[Bolsas|bolsa]] y corre peligro hasta que salgas de la mazmorra. Desde el piso {{fight.GLOW.joins}}, [[La lucecita]] lo junta por vos.
 
 ## De dónde sale
 

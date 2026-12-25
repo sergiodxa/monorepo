@@ -19,6 +19,8 @@ At the entrance of every {{fight.CAMP_EVERY}} floors, unless a city is there. No
 
 If you are whole, leave it for the way back.
 
+Out of the fire of the first camp comes [[The glow]], which gathers your loot.
+
 ## Safe zones
 
 Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what you need to go on without going home:

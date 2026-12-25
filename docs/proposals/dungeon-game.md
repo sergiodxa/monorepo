@@ -26,7 +26,8 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 
 **Agreed**
 
-- Real-time hack and slash, played alone, without a companion.
+- Real-time hack and slash, played alone, without a companion. The small glow that joins the character
+  below only gathers what falls: it never fights, blocks or warns, and foes ignore it.
 - Zelda-style controls: move, one button per hand, and other buttons for spells. The whole game
   is playable without a mouse, and with a PlayStation-style gamepad.
 - Top-down pixel art in an anime style, with A Link to the Past as the reference.
@@ -767,6 +768,32 @@ champions from floor 5.
 
 - Opening the inventory pauses the game.
 
+### The glow that gathers
+
+**Agreed**
+
+- A small golden glow circles the character below. When crystals or items fall it shoots out to them,
+  also in the middle of a fight, takes them leaving a trail, and comes back, so the player keeps
+  attacking. If the character leaves the room first, it takes what is left and catches up.
+- It only gathers. Walking over something still picks it up.
+- With no room in the bag it goes to the item, blinks red and comes back without it, and the player is
+  told once in each room. Full slots and a full pouch are told apart, because they are solved
+  differently, and it goes back for whatever fits once there is room.
+
+**Proposed**
+
+- It comes out of the fire of the first camp, on floor 3, with a window that explains it. A playthrough
+  already past that floor has it from the start of its next trip.
+- It works in the whole dungeon, cities and quiet rooms included, and stays out of the town.
+- What takes a decision stays with the character: opening a chest, taking back a lost bag, the item of a
+  grave and what a god wants stolen. The glow brings what comes out of a chest once it is open.
+- What the character leaves on the floor on purpose stays there, also after saving and going on.
+- With the glow, a crystal beside the stairs no longer stops the character from taking them, because
+  the glow brings it along.
+- After a fall it takes nothing more, and what is on the floor stays there.
+- It is drawn over the dark without lighting the room, and under every warning of an attack. With less
+  motion it rests beside the character, leaves no trail and turns red without blinking.
+
 ## The city
 
 ### The town
@@ -1063,16 +1090,16 @@ The mode is chosen when a playthrough starts.
 
 The game teaches by doing, with short prompts and no separate tutorial.
 
-| Minute | What happens                                                 | What it teaches               |
-| ------ | ------------------------------------------------------------ | ----------------------------- |
-| 0      | The player walks among the church's statues and prays to one | Moving, choosing a god        |
-| 3      | The Guild registers the character                            | Jobs                          |
-| 5      | Floor 1: a few enemies in each room                          | Attack, dodge, block, stamina |
-| 12     | Floors 2 and 3, with the first chest and the first camp      | Loot, wounds, resting         |
-| 20     | The bag and the wounds suggest going back                    | Deciding when to return       |
-| 22     | Crystals are sold and the job is paid                        | Money, reputation             |
-| 25     | In the borrowed room, the statue applies the experience      | Attributes and their letters  |
-| 28     | Going down again, clearly stronger, with a shortcut to open  | The loop of the whole game    |
+| Minute | What happens                                                 | What it teaches                 |
+| ------ | ------------------------------------------------------------ | ------------------------------- |
+| 0      | The player walks among the church's statues and prays to one | Moving, choosing a god          |
+| 3      | The Guild registers the character                            | Jobs                            |
+| 5      | Floor 1: a few enemies in each room                          | Attack, dodge, block, stamina   |
+| 12     | Floors 2 and 3, with the first chest and the first camp      | Loot, wounds, resting, the glow |
+| 20     | The bag and the wounds suggest going back                    | Deciding when to return         |
+| 22     | Crystals are sold and the job is paid                        | Money, reputation               |
+| 25     | In the borrowed room, the statue applies the experience      | Attributes and their letters    |
+| 28     | Going down again, clearly stronger, with a shortcut to open  | The loop of the whole game      |
 
 - The Guild lends the first room. The character starts with leather armor, gets the first weapon
   from their god, and the basic bag and two potions from the Guild.

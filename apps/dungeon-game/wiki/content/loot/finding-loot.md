@@ -5,7 +5,7 @@ aliases:
 icon: /images/items/open-chest.png
 ---
 
-Everything you find goes in your [[Bags|bag]] and stays at risk until you walk out of the dungeon.
+Everything you find goes in your [[Bags|bag]] and stays at risk until you walk out of the dungeon. From floor {{fight.GLOW.joins}} on, [[The glow]] gathers it for you.
 
 ## Where it comes from
 

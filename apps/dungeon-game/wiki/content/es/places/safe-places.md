@@ -19,6 +19,8 @@ En la entrada de cada {{fight.CAMP_EVERY}} pisos, si ahí no hay una ciudad. No 
 
 Si no tenés heridas, dejalo para la vuelta.
 
+Del fuego del primer campamento sale [[La lucecita]], que junta tu botín.
+
 ## Zonas seguras
 
 Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que necesitás para seguir sin volver a casa:
