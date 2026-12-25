@@ -14,8 +14,11 @@ import type { GodId, Room, Side } from "../types";
 
 import { landingBy, planHeist, vaultOf } from "../../../test/heist";
 import { createFloor, isSolid, speciesAt } from "../floor";
+import { speciesOn } from "../foes/parties";
+import { SPECIES } from "../foes/species";
 import { noAttributes } from "../progress";
 import { GODS } from "../types";
+import { stratumOf } from "../world/strata";
 
 import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
 
@@ -413,6 +416,22 @@ describe("the group of Illapa", () => {
 });
 
 describe("the group of Ogún", () => {
+	test("comes up to the character at any depth, so one swing can reach three", () => {
+		for (let floor = 3; floor <= 90; floor++) {
+			let plan = planMission(
+				{ state: "taken", tries: 0, god: "ogun", floor },
+				{
+					rooms: createFloor(5, { floor }),
+					seed: 5,
+					species: speciesOn(stratumOf(5, floor), floor),
+				},
+			)!;
+			for (let { species } of plan.stages[0]!.foes) {
+				expect(SPECIES[species].keeps, `${species} of floor ${floor}`).toBeUndefined();
+			}
+		}
+	});
+
 	/** One of the group falls to a swing. */
 	function cut(swing: number): Happening {
 		return { ...felled(), swing } as Happening;
@@ -471,7 +490,11 @@ describe("the undead of Amaterasu", () => {
 		for (let floor = 3; floor <= 73; floor++) {
 			let plan = planMission(
 				{ state: "taken", tries: 0, god: "amaterasu", floor },
-				{ rooms: createFloor(5, { floor }), seed: 5, species: speciesAt(floor) },
+				{
+					rooms: createFloor(5, { floor }),
+					seed: 5,
+					species: speciesOn(stratumOf(5, floor), floor),
+				},
 			)!;
 			let dead = new Set(["skeleton", "archer", "drowned", "smith-shade", "fallen", "wight"]);
 			for (let { species } of plan.stages[0]!.foes) expect(dead).toContain(species);

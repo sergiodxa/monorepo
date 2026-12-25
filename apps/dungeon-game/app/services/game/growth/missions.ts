@@ -230,14 +230,15 @@ const UPRIGHT = [
 
 /**
  * The species that make a good duel or a good hunt, from every stratum. They are plain names, matched
- * against the ones that live on the floor, so a mission works with whoever is there.
+ * against the ones that live on the floor, so a mission works with whoever is there. The ones a single
+ * swing has to reach all walk up to the character.
  */
 const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
 	giant: ["golem", "treant", "wight", "crab", "guard", "drowned", "skeleton"],
 	theft: [...UPRIGHT],
 	cluster: [...UPRIGHT],
 	crossroads: [...UPRIGHT],
-	reaping: [...UPRIGHT],
+	reaping: ["skeleton", "goblin", "drowned", "imp", "ice-wolf", "wolf", "treant", "spider"],
 	breeze: [...UPRIGHT],
 	field: [...UPRIGHT],
 	proxy: [...UPRIGHT],
