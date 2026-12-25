@@ -306,6 +306,7 @@ export interface Fixture extends Vector {
 		| "counter"
 		| "altar"
 		| "high-altar"
+		| "memorial"
 		| "chest"
 		| "loot";
 	/** The god an altar of the church is for. */

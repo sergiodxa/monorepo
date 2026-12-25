@@ -148,6 +148,11 @@ export class Screens {
 		this.#of(dialog)?.offer?.(this.#play, id);
 	}
 
+	/** Tells a screen that the pointer moved to one of its buttons. */
+	point(button: HTMLButtonElement): void {
+		this.#of(button.closest("dialog"))?.point?.(this.#play, button);
+	}
+
 	/** Passes on a change of a field to the screen it is on. */
 	change(field: HTMLInputElement): void {
 		this.#of(field.closest("dialog"))?.change?.(this.#play, field);

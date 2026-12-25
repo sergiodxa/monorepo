@@ -93,6 +93,33 @@ export default {
 			"Somebody with only one life fell here, on day {$day}. You feel you know the way they walked.",
 		graveItem: "What they left: {$item}. You take it, and say thank you.",
 	},
+	/** The memorial on the wall of the church, with everyone who had only one life and lost it. */
+	memorial: {
+		title: "The memorial",
+		empty:
+			"Nobody yet. Whoever falls with only one life is remembered here, even after their game is gone.",
+		floor: "Floor {$floor}",
+		reached: "Deepest floor",
+		fell: "Fell on floor",
+		god: "God",
+		lived: "Days lived",
+		blow: "Fell to",
+		dungeon: "Dungeon",
+		grave: "A grave",
+		old: "The memorial was not here yet. This is all their grave remembers.",
+		back: "Step back",
+		foe: {
+			plain: "{$one}",
+			strong: "strong {$one}",
+			rare: "{$one} of another color",
+			"strong-rare": "strong {$one} of another color",
+			champion: "{$one}, champion of its room",
+		},
+		traps: {
+			spikes: "spikes from the floor",
+			arrows: "an arrow from the wall",
+		},
+	},
 	/** The story, fragment by fragment, by who tells it or where it is found. */
 	fragments: {
 		"legend-1": {

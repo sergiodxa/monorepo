@@ -63,6 +63,8 @@ export interface Screen {
 	offer?(play: Play, id: string): void;
 	/** Takes the offer under the pointer with the button of a hand, which holds it there at once. */
 	hold?(play: Play, id: string, hand: Hand): void;
+	/** Answers the pointer moving to one of its buttons. */
+	point?(play: Play, button: HTMLButtonElement): void;
 	/** Answers a change of one of its fields. */
 	change?(play: Play, field: HTMLInputElement): void;
 	/** Whether there is nothing behind it to go back to. */

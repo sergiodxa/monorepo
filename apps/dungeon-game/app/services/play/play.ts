@@ -39,6 +39,7 @@ import { Improving } from "./improving";
 import { Input } from "./input";
 import { listen } from "./listeners";
 import { MagicSigns } from "./magic-hud";
+import { Memorial } from "./memorial";
 import { calmAfter, moodOf } from "./music-mood";
 import { MusicPlayer } from "./music-player";
 import { Notices } from "./notices";
@@ -105,6 +106,7 @@ export class Play {
 	readonly improving = new Improving(this);
 	readonly stash = new Stash(this);
 	readonly run = new Run(this);
+	readonly memorial = new Memorial(this);
 	readonly saving = new Saving(this);
 	readonly encounters = new Encounters(this);
 	readonly visit = new Visit(this);

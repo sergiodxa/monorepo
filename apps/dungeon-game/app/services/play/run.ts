@@ -12,11 +12,13 @@ import type { Game } from "~/app/services/game/engine";
 import type { WorldProgress } from "~/app/services/game/world/types";
 
 import { endRun } from "~/app/services/game/world/cemetery";
+import { departedFrom } from "~/app/services/game/world/memorial";
 import { newWorld } from "~/app/services/game/world/memory";
 
 import type { Play } from "./play";
 
 import { keepGraveyard, remainsOf, visitGraveyard } from "./graveyard";
+import { keepOnMemorial } from "./memorial";
 
 /** The dialog that chooses how a new playthrough is lived. */
 export const RUN_ID = "run-setup";
@@ -172,7 +174,7 @@ export class Run {
 	}
 
 	/**
-	 * Ends the only life of the character. The grave is written before the save is erased, so closing
+	 * Ends the only life of the character. The grave and the memorial are written before the save is erased, so closing
 	 * the page in between still leaves a playthrough that never opens again.
 	 */
 	async end(): Promise<void> {
@@ -183,8 +185,11 @@ export class Run {
 		progress.world = { ...world, over: true };
 		this.last = seed;
 		this.ending = { seed, floor, day: progress.day, hasGrave: false };
-		let ended = endRun(world, await visitGraveyard(), remainsOf(engine));
+		let departed = departedFrom(engine, playthrough.look);
+		let cemetery = await visitGraveyard();
+		let ended = endRun(world, cemetery, remainsOf(engine));
 		this.ending = { ...this.ending, hasGrave: keepGraveyard(ended.cemetery) };
+		keepOnMemorial(departed, cemetery.graves);
 		playthrough.erase();
 		void this.#play.update();
 	}

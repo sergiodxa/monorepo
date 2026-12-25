@@ -12,13 +12,17 @@ import type { Game } from "~/app/services/game/engine";
 import type { Gear } from "~/app/services/game/types";
 import type { WorldProgress } from "~/app/services/game/world/types";
 
+import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { emptyCemetery, endRun } from "~/app/services/game/world/cemetery";
 import { newWorld } from "~/app/services/game/world/memory";
+import { growthAt } from "~/app/test/game";
 
 import type { Play } from "./play";
 
 import { isAlive, keepGraveyard, keepsakeOf, remainsOf, visitGraveyard } from "./graveyard";
+import { visitMemorial } from "./memorial";
 import { pickRun, readNumber, Run } from "./run";
+import { eraseSlot, SLOTS } from "./slots";
 
 /** A browser that remembers while the test lasts. */
 function memory(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
@@ -63,10 +67,18 @@ function pageOf(world: WorldProgress) {
 		room,
 		rooms: [{}, {}, room],
 		hero: { x: 120, y: 90, action: { kind: "fallen", time: 0 } },
-		progress: { world, day: 12, god: "tyr", gear: gearWith({ left: piece("made-1", "rare") }) },
+		lastBlow: { by: "trap", trap: "arrows" },
+		progress: {
+			world,
+			day: 12,
+			god: "tyr",
+			deepest: 11,
+			growth: growthAt(7),
+			gear: gearWith({ left: piece("made-1", "rare") }),
+		},
 	} as unknown as Game;
 	let erase = vi.fn();
-	let play = { engine, playthrough: { erase, hasSave: true }, update: vi.fn() };
+	let play = { engine, playthrough: { erase, hasSave: true, look: DEFAULT_LOOK }, update: vi.fn() };
 	return { engine, erase, play: play as unknown as Play };
 }
 
@@ -180,6 +192,53 @@ describe("the end of an only life", () => {
 		await new Run(play).end();
 
 		expect(erase).not.toHaveBeenCalled();
+	});
+});
+
+describe("the memorial", () => {
+	/** Ends an only life, by the name of its playthrough. */
+	async function fall(run: string): Promise<void> {
+		await new Run(pageOf(newWorld({ seed: 77, run, hardcore: true })).play).end();
+	}
+
+	test("remembers every death, two in the same dungeon included, from the last one", async () => {
+		await fall("first");
+		await fall("second");
+
+		let names = await visitMemorial();
+		expect(names.map(({ run }) => run)).toEqual(["second", "first"]);
+		expect(names[0]).toMatchObject({
+			seed: 77,
+			floor: 9,
+			deepest: 11,
+			day: 12,
+			god: "tyr",
+			level: 7,
+			look: DEFAULT_LOOK,
+			gear: { left: { id: "made-1" } },
+			blow: { by: "trap", trap: "arrows" },
+		});
+		expect((await visitGraveyard()).graves).toHaveLength(1);
+	});
+
+	test("still has whoever lies in a grave from before it, once another one takes its place", async () => {
+		let { engine } = pageOf(newWorld({ seed: 77, run: "old", hardcore: true }));
+		keepGraveyard(endRun(engine.progress.world, emptyCemetery(), remainsOf(engine)).cemetery);
+		expect(await visitMemorial()).toMatchObject([{ run: "old", floor: 9, day: 12, look: null }]);
+
+		await fall("new");
+		expect((await visitMemorial()).map(({ run }) => run)).toEqual(["new", "old"]);
+	});
+
+	test("writes nobody who is rescued", async () => {
+		await new Run(pageOf(newWorld({ seed: 77, run: "normal" })).play).end();
+		expect(await visitMemorial()).toEqual([]);
+	});
+
+	test("stays when every game of the browser is erased", async () => {
+		await fall("first");
+		for (let slot of SLOTS) eraseSlot(slot);
+		expect(await visitMemorial()).toHaveLength(1);
 	});
 });
 

@@ -332,7 +332,7 @@ function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPictur
 /**
  * Draws furniture, stairs, fires, and the statue of the god of an altar or, at home, of the one the
  * character chose. The stairs of the dungeon have the stone of their stratum. The doors of the town and
- * the way to the dungeon are part of their buildings, and the last stairs are behind the great door.
+ * the way to the dungeon are part of their buildings, the memorial of its wall, and the last stairs are behind the great door.
  */
 function drawFixture(
 	brush: Brush,
@@ -344,7 +344,8 @@ function drawFixture(
 	let ways = world?.stratum.ways;
 	let stage = stageOf(game.room);
 	let { kind } = fixture;
-	if (kind === "door" || kind === "dungeon" || kind === "counter" || kind === "high-altar") return;
+	if (kind === "door" || kind === "dungeon" || kind === "counter") return;
+	if (kind === "high-altar" || kind === "memorial") return;
 	if (kind === "bed" && stageOf(game.room) !== "room") return;
 	if (kind === "chest" && game.place === "home") return;
 	if (kind === "bag" || kind === "chest" || kind === "loot") {

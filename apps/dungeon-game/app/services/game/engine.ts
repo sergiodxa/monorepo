@@ -156,6 +156,8 @@ export class Game {
 	carried = 0;
 	/** How many crystals those are, which is what fills the pouch of the bag. */
 	shards = 0;
+	/** Whether the player is reading the memorial of the church, which holds the game still. */
+	isRemembering = false;
 	/** Who or what wounded the character last on this page, or null before any wound. */
 	lastBlow: LastBlow | null = null;
 	/** Where the right stick points, and for a moment after it is let go. */
@@ -269,6 +271,7 @@ export class Game {
 		let { choosing, gate, gift, prayer, reading, storing, trading, visiting, welcome } = this;
 		return (
 			storing ||
+			this.isRemembering ||
 			this.isTaught ||
 			[choosing, gate, gift, prayer, reading, trading, visiting, welcome].some(
 				(open) => open !== null,
@@ -628,6 +631,11 @@ export class Game {
 		this.choosing = null;
 	}
 
+	/** Steps back from the memorial, and lets the game go on. */
+	closeMemorial(): void {
+		this.isRemembering = false;
+	}
+
 	/** Chooses the belt's other item. */
 	#swap(): void {
 		let { belt } = this.progress;
@@ -740,6 +748,9 @@ export class Game {
 				break;
 			case "high-altar":
 				this.emit(takeAlms(this.progress) ? "alms" : "beheld", fixture);
+				break;
+			case "memorial":
+				this.isRemembering = true;
 				break;
 			case "passage":
 				this.#ways.cross();

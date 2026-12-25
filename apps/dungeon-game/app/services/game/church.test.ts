@@ -1,6 +1,6 @@
 /**
  * Checks the nave of the church: a place for each god that never changes, one altar at a time within
- * reach, a clear aisle about as long as it was asked for, and the altar of nobody at its end.
+ * reach, a clear aisle about as long as it was asked for, the altar of nobody at its end, and the memorial.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,10 +13,10 @@ import { readyProgress } from "../../test/game";
 import type { GodId } from "./types";
 
 import { ALMS, CRYSTAL_PRICE, FIXED_STEP } from "./balance";
-import { CHURCH_DOOR, createChurch, DAIS, FAR_ALTAR, PAIRS, statueSpot } from "./church";
+import { CHURCH_DOOR, createChurch, DAIS, FAR_ALTAR, MEMORIAL, PAIRS, statueSpot } from "./church";
 import { Game, NO_CONTROLS } from "./engine";
 import { isSolid, ROOM, TILE } from "./floor";
-import { fixtureNear } from "./reach";
+import { fixtureNear, REACH } from "./reach";
 import { itemPrice } from "./trade";
 import { GODS } from "./types";
 
@@ -146,6 +146,33 @@ describe("the altar at the far end", () => {
 		expect(game.takeEvents().map(({ kind }) => kind)).toContain("beheld");
 		expect(game).toMatchObject({ choosing: null, prayer: null, isPaused: false });
 		expect(game.progress.god).toBe(god);
+	});
+});
+
+describe("the memorial", () => {
+	let at = { x: (MEMORIAL.column + MEMORIAL.columns / 2) * TILE, y: 4 * TILE + 10 };
+
+	test.each([null, "tyr"] as const)(
+		"holds the game while it is read, with %s as the god",
+		(god) => {
+			let game = inside(god);
+			Object.assign(game.hero, at);
+			expect(isSolid(game.room, at.x, at.y)).toBe(false);
+			expect(fixtureNear(game)?.kind).toBe("memorial");
+			use(game);
+			expect(game).toMatchObject({ isRemembering: true, isPaused: true });
+
+			game.closeMemorial();
+			expect(game.isPaused).toBe(false);
+			use(game);
+			expect(game.isRemembering).toBe(true);
+		},
+	);
+
+	test("is out of reach of every altar, and every altar of it", () => {
+		let game = inside();
+		for (let altar of [...altars(), ...game.room.fixtures.filter(({ kind }) => kind === "door")])
+			expect(Math.hypot(altar.x - at.x, altar.y - at.y)).toBeGreaterThan(REACH.altar);
 	});
 });
 

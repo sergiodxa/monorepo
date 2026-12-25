@@ -14,6 +14,7 @@ import {
 	createChurch,
 	DAIS,
 	FAR_ALTAR,
+	MEMORIAL,
 	PAIRS,
 	statueSpot,
 	WINGS,
@@ -27,7 +28,7 @@ import { DETAIL } from "../sprite";
 
 import type { Trade } from "./tiles";
 
-import { FAR_CANDLES, OFFERINGS } from "./church";
+import { FAR_CANDLES, MEMORIAL_CANDLES, MEMORIAL_LEDGE, OFFERINGS } from "./church";
 import { INTERIOR_TILES } from "./tiles";
 
 /** A piece by its name and its upper left corner, in tiles; pieces on a wall can sit between two. */
@@ -215,8 +216,8 @@ export function layInterior(trade: Trade): Interior {
 	};
 }
 
-/** The columns of the windows of the church, on both sides of the bay at its far end. */
-const CHURCH_WINDOWS = [3.5, 6.5, 18.5, 21.5];
+/** The columns of the windows of the church, on both sides of the bay at its far end and of the memorial. */
+const CHURCH_WINDOWS = [2.5, 7.5, 17.5, 22.5];
 
 /** The parts of a window's glass and of the rose's, from their upper left corner, in units. */
 const PANES = {
@@ -265,7 +266,7 @@ function layAisle(): Placement[] {
 
 /**
  * Lays out the church: the step of each statue and the columns between them along both sides, the carpet
- * from the door, and the altar of no god under the rose window.
+ * from the door, the altar of no god under the rose window, and the memorial on the wall beside it.
  */
 export function layChurch(): Interior {
 	let altars = createChurch().fixtures.filter(({ kind }) => kind === "altar");
@@ -285,6 +286,7 @@ export function layChurch(): Interior {
 		flat: [
 			...CHURCH_WINDOWS.flatMap((column) => placePiece("glass", column, 2)),
 			...placePiece("bay", from, 0.5),
+			...placePiece("memorial", MEMORIAL.column, MEMORIAL.row),
 			...layAisle(),
 			...places.flatMap(({ column, row }) => placePiece("great-dais", column, row - 1)),
 		],
@@ -314,6 +316,11 @@ export function layChurch(): Interior {
 					[12.5, 5],
 				].map(([x, y]) => ({ x: column * TILE + x!, y: 3 * TILE + y!, foot: 5 * TILE })),
 			),
+			...MEMORIAL_CANDLES.map(([x, height]) => ({
+				x: MEMORIAL.column * TILE + x / DETAIL + 0.75,
+				y: MEMORIAL.row * TILE + (MEMORIAL_LEDGE - height) / DETAIL - 0.5,
+				foot: (MEMORIAL.row + 2) * TILE,
+			})),
 			...FAR_CANDLES.map(([x, height]) => ({
 				x: from * TILE + x / DETAIL + 0.75,
 				y: table.top + (24 - height) / DETAIL - 0.5,

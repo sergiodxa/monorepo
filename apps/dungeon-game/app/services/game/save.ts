@@ -114,7 +114,7 @@ const ITEM = s.variant("type", {
 const HELD = s.variant("type", { shield: SHIELD, weapon: WEAPON });
 
 /** What the character wears, one item in each slot. */
-const GEAR = s.object({
+export const GEAR = s.object({
 	right: s.nullable(HELD),
 	left: s.nullable(HELD),
 	head: s.nullable(ARMOR),
@@ -164,18 +164,21 @@ const JOBS = s.object({
 	depth: s.optional(s.number()),
 });
 
+/** How the character looks. */
+export const LOOK = s.object({
+	hair: s.enum_(HAIRSTYLES),
+	hairColor: s.enum_(HAIR_COLORS),
+	skin: s.enum_(SKINS),
+	eyes: s.enum_(EYES),
+	cloth: s.enum_(DYES),
+	paint: s.nullable(s.enum_(DYES)),
+});
+
 /** Everything a playthrough keeps between visits. */
 const SAVE = s.object({
 	version: s.literal(SAVE_VERSION),
 	seed: s.number(),
-	look: s.object({
-		hair: s.enum_(HAIRSTYLES),
-		hairColor: s.enum_(HAIR_COLORS),
-		skin: s.enum_(SKINS),
-		eyes: s.enum_(EYES),
-		cloth: s.enum_(DYES),
-		paint: s.nullable(s.enum_(DYES)),
-	}),
+	look: LOOK,
 	progress: s.object({
 		god: s.defaulted(s.nullable(s.enum_(GODS)), null),
 		registered: s.defaulted(s.boolean(), true),

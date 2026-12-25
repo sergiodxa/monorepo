@@ -101,6 +101,7 @@ export default {
 		statueNone: "Pray",
 		altar: "Kneel before {$god}",
 		"high-altar": "Look at the altar",
+		memorial: "Read the memorial",
 		alms: "Take the potions",
 		"stairs-down": "Go down to the dungeon",
 		"stairs-up": "Leave the dungeon",

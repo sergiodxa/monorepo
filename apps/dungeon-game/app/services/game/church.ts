@@ -42,6 +42,11 @@ export const WINGS: Readonly<Record<Wing, { column: number; dais: number }>> = {
 export const FAR_ALTAR = { from: 11, to: 14, row: 5, stands: [9, 16] } as const;
 
 /**
+ * The tiles of the wall where the names of the dead are carved, at the far end between two windows.
+ */
+export const MEMORIAL = { column: 4, columns: 3, row: 2 } as const;
+
+/**
  * The gods of each wing from the door to the far end. A god never changes place, so whoever plays again
  * finds theirs where it was.
  */
@@ -125,6 +130,11 @@ export function createChurch(): Room {
 		fixtures: [
 			...GODS.map(createAltar),
 			{ kind: "high-altar", x: CHURCH_DOOR.x, y: (FAR_ALTAR.row + 1) * TILE },
+			{
+				kind: "memorial",
+				x: (MEMORIAL.column + MEMORIAL.columns / 2) * TILE,
+				y: FLOOR.from * TILE,
+			},
 			{ kind: "door", building: "church", ...CHURCH_DOOR },
 		],
 		crystals: [],

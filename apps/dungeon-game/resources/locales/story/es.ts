@@ -94,6 +94,33 @@ export default {
 			"Acá cayó, el día {$day}, alguien que tenía una sola vida. Sentís que conocés su manera de caminar.",
 		graveItem: "Dejó {$item}. Te lo llevás, y das las gracias.",
 	},
+	/** The memorial on the wall of the church, with everyone who had only one life and lost it. */
+	memorial: {
+		title: "El memorial",
+		empty:
+			"Todavía nadie. Acá se recuerda a quien cae con una sola vida, aunque su partida ya no esté.",
+		floor: "Piso {$floor}",
+		reached: "Piso máximo",
+		fell: "Cayó en el piso",
+		god: "Dios",
+		lived: "Días de vida",
+		blow: "Cayó ante",
+		dungeon: "Dungeon",
+		grave: "Una tumba",
+		old: "El memorial todavía no estaba. Es todo lo que recuerda su tumba.",
+		back: "Alejarte",
+		foe: {
+			plain: "{$one}",
+			strong: "{$one} fuerte",
+			rare: "{$one} de otro color",
+			"strong-rare": "{$one} fuerte de otro color",
+			champion: "{$one}, al mando de su sala",
+		},
+		traps: {
+			spikes: "pinchos del piso",
+			arrows: "una flecha de la pared",
+		},
+	},
 	/** The story, fragment by fragment, by who tells it or where it is found. */
 	fragments: {
 		"legend-1": {
