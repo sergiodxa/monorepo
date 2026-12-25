@@ -66,16 +66,31 @@ describe("the places of the gods", () => {
 });
 
 describe("the aisle", () => {
-	test("takes from six to eight seconds on foot, with nothing in the way", () => {
-		let game = inside();
-		let seconds = 0;
-		while (game.hero.y > (FAR_ALTAR.row + 2) * TILE && seconds < 20) {
-			game.step({ ...NO_CONTROLS, move: { x: 0, y: -1 } });
-			seconds += FIXED_STEP;
-		}
+	test.each([
+		["running", true, 6, 8],
+		["on foot", false, 9, 11],
+	] as const)(
+		"takes a few seconds %s, with nothing in the way and no stamina spent",
+		(_, run, least, most) => {
+			let game = inside();
+			let { stamina } = game.hero;
+			let seconds = 0;
+			while (game.hero.y > (FAR_ALTAR.row + 2) * TILE && seconds < 20) {
+				game.step({ ...NO_CONTROLS, move: { x: 0, y: -1 }, run });
+				seconds += FIXED_STEP;
+			}
 
-		expect(seconds).toBeGreaterThan(6);
-		expect(seconds).toBeLessThan(8);
+			expect(seconds).toBeGreaterThan(least);
+			expect(seconds).toBeLessThan(most);
+			expect(game.hero.stamina).toBe(stamina);
+		},
+	);
+
+	test("brings the ten gods who were here first closer to the door than anybody else", () => {
+		for (let god of GODS.slice(0, 10)) {
+			let altar = altars().find((one) => one.god === god)!;
+			expect(altar.y, god).toBeGreaterThanOrEqual((PAIRS[4]! + 1) * TILE);
+		}
 	});
 
 	test("is wider than a screen, and much longer", () => {

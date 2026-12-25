@@ -11,8 +11,8 @@ import type { Fixture, GodId, Room, Vector } from "./types";
 import { GODS } from "./types";
 import { TILE } from "./world/geometry";
 
-/** The size of the nave in tiles: about seven seconds on foot from end to end, and wider than a room. */
-const SIZE = { columns: 26, rows: 40 } as const;
+/** The size of the nave in tiles: some seven seconds running from end to end, and wider than a room. */
+const SIZE = { columns: 26, rows: 58 } as const;
 
 /** The rows of floor, from under the far wall to before the door, and its columns between the side walls. */
 const FLOOR = { from: 4, to: SIZE.rows - 3, left: 2, right: SIZE.columns - 3 } as const;
@@ -21,10 +21,10 @@ const FLOOR = { from: 4, to: SIZE.rows - 3, left: 2, right: SIZE.columns - 3 } a
 export type Wing = "left" | "right";
 
 /** The row each pair of statues stands on, from the door to the far end. */
-export const PAIRS: ReadonlyArray<number> = [33, 27, 21, 15, 9];
+export const PAIRS: ReadonlyArray<number> = [51, 45, 39, 33, 27, 21, 15, 9];
 
 /** The row of each pair of columns, halfway between two pairs of statues. */
-export const COLUMN_ROWS: ReadonlyArray<number> = [36, 30, 24, 18, 12];
+export const COLUMN_ROWS: ReadonlyArray<number> = [54, 48, 42, 36, 30, 24, 18, 12];
 
 /** The tiles of the step under a statue, whose last row is the one of its pair. */
 export const DAIS = { columns: 4, rows: 2 } as const;
