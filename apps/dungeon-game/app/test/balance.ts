@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -94,6 +94,7 @@ const PAIRS: ReadonlyArray<Hands> = [
 
 /** What somebody holds, from the right hand to the left. */
 function nameOf({ isSwapped, other = "shield", weapon }: Hands): string {
+	if (weapon !== undefined && BALANCE.WEAPONS[weapon].hands === 2) return weapon;
 	let beside = other ?? "nothing";
 	return (isSwapped ? [beside, weapon] : [weapon, beside]).join(" + ");
 }
@@ -573,14 +574,16 @@ const COMPANIES: ReadonlyArray<{ name: string; ids: SpellId[]; isCaller?: boolea
 	},
 ];
 
+/** The points of a playthrough where equal characters are compared, by the level of their spells. */
+const STAGES: ReadonlyArray<{ score: number; level: number; levels: number }> = [
+	{ score: 0, level: 1, levels: 0 },
+	{ score: 120, level: 10, levels: 1 },
+	{ score: 300, level: 35, levels: 2 },
+];
+
 /** How far people get with allies, fighting beside them or only calling them, at each point of a playthrough. */
 async function reportAllies({ changes, jobs, learns, seeds, stage }: Options): Promise<void> {
-	let stages = [
-		{ score: 0, level: 1, levels: 0 },
-		{ score: 120, level: 10, levels: 1 },
-		{ score: 300, level: 35, levels: 2 },
-	];
-	for (let { level, levels, score } of stages.filter(
+	for (let { level, levels, score } of STAGES.filter(
 		(one) => stage === undefined || one.level === stage,
 	)) {
 		let groups = COMPANIES.map(({ ids, isCaller = false }) => ({
@@ -621,6 +624,112 @@ async function reportAllies({ changes, jobs, learns, seeds, stage }: Options): P
 	}
 }
 
+/** Who goes in the report of mages: a fighter first, then followers of Hecate with fire and lightning. */
+const CASTERS: ReadonlyArray<Hands & { god: GodId }> = [
+	{ god: "tyr", weapon: "long-sword" },
+	{ god: "hecate", weapon: "long-sword" },
+	{ god: "hecate", weapon: "staff" },
+	{ god: "hecate", weapon: "scepter", other: "book" },
+	{ god: "hecate", weapon: "scepter" },
+];
+
+/** The deepest floor each playthrough has reached by a trip, one that ended early counting its last. */
+function depthBy(played: Played, trip: number): number[] {
+	return played.map((trips) => Math.max(...trips.slice(0, trip).map(({ deepest }) => deepest)));
+}
+
+/** The average of some numbers with its standard error. */
+function withError(values: ReadonlyArray<number>): string {
+	let average = mean(values);
+	let spread = mean(values.map((value) => (value - average) ** 2));
+	return `${average.toFixed(1)} ± ${Math.sqrt(spread / Math.max(1, values.length)).toFixed(1)}`;
+}
+
+/** The spells of the mages of a trial: the two Hecate gives and one that takes a chant. */
+const CASTS: SpellId[] = ["fireball", "spark", "meteor"];
+
+/** Mages who differ only in what they hold, down until they fall, at one point of a playthrough. */
+async function reportRods({ changes, jobs, learns, seeds, stage }: Options): Promise<void> {
+	let { level, levels, score } = STAGES.find((one) => one.level === stage) ?? STAGES[0]!;
+	let groups = CASTERS.map((hands) => ({
+		person: {
+			skill: "average",
+			...hands,
+			...(hands.god === "hecate" && { spells: { ids: CASTS, level } }),
+		} as const,
+		trips: 1,
+		score,
+		levels,
+		changes,
+		learns,
+	}));
+	let all = await playAll(groups, seeds, jobs);
+	say(`\n== average, level ${levels + 1}, attributes at ${score}, spells at level ${level}`);
+	table(
+		["who", "floor", "wounds a floor", "seconds a floor"],
+		all.map((played, index) => {
+			let { god, ...hands } = CASTERS[index]!;
+			let runs = played.flat();
+			let floors = runs.flatMap((run) => run.floors);
+			let whole = floors.filter(({ falls }) => falls === 0);
+			return [
+				`${god}, ${nameOf(hands)}`,
+				withError(runs.map(({ deepest }) => deepest)),
+				mean(floors.map(({ wounds }) => wounds)).toFixed(2),
+				mean(whole.map(({ seconds }) => seconds)).toFixed(0),
+			];
+		}),
+	);
+	sayStuck(all.flat());
+}
+
+/**
+ * Whole playthroughs of mages with each thing made for spells, against the long sword; with a stage, one
+ * descent of equal characters at that point instead.
+ */
+async function reportMages(options: Options): Promise<void> {
+	if (options.stage !== undefined) return reportRods(options);
+	let { changes, jobs, learns, people, seeds, trips } = options;
+	for (let skill of people) {
+		let groups = CASTERS.map((hands) => ({
+			person: { skill, ...hands } as const,
+			trips,
+			changes,
+			learns,
+		}));
+		let all = await playAll(groups, seeds, jobs);
+		say(
+			`\n== ${skill}, ${seeds} playthroughs of ${trips} trips with each, and the error of the floors`,
+		);
+		let marks = [5, 10, 15].filter((trip) => trip <= trips);
+		table(
+			[
+				"who",
+				...marks.map((trip) => `floor by ${trip}`),
+				"falls",
+				"wounds a floor",
+				"seconds a floor",
+				"a trip earns",
+			],
+			all.map((played, index) => {
+				let { god, ...hands } = CASTERS[index]!;
+				let runs = played.flat();
+				let floors = runs.flatMap((run) => run.floors);
+				let whole = floors.filter(({ falls }) => falls === 0);
+				return [
+					`${god}, ${nameOf(hands)}`,
+					...marks.map((trip) => withError(depthBy(played, trip))),
+					`${Math.round(100 * mean(runs.map(({ fell }) => (fell ? 1 : 0))))}%`,
+					mean(floors.map(({ wounds }) => wounds)).toFixed(2),
+					mean(whole.map(({ seconds }) => seconds)).toFixed(0),
+					Math.round(mean(runs.map(earned))),
+				];
+			}),
+		);
+		sayStuck(all.flat());
+	}
+}
+
 /** The reports, by the word that asks for each. */
 const REPORTS = {
 	trips: reportTrips,
@@ -629,6 +738,7 @@ const REPORTS = {
 	gods: reportGods,
 	starts: reportStarts,
 	allies: reportAllies,
+	mages: reportMages,
 } as const;
 
 /** Reads everything written to this process. */
