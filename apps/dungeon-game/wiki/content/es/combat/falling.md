@@ -11,7 +11,7 @@ La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te llev
 ## Qué perdés
 
 - Toda la experiencia que no habías escrito en tu estatua.
-- Tu bolsa, con sus cosas, cristales y monedas. Queda donde caíste.
+- Tu bolsa, con sus cosas, cristales y monedas. Queda donde caíste, pero el enemigo que te venció puede quedarse con la mejor pieza de equipo que tenga, o con parte de sus cristales: mirá [[Rivales]].
 - Monedas por el rescate. Cuanto más abajo caíste, más cuesta: mirá [[Precios por piso]]. Sale de tus ahorros, y lo que falte queda como una deuda que el Gremio cobra de tus cristales.
 
 Lo que llevás puesto, y lo que dejaste en tu cofre o en [[El banco]], sigue siendo tuyo.
@@ -19,6 +19,10 @@ Lo que llevás puesto, y lo que dejaste en tu cofre o en [[El banco]], sigue sie
 ## Volver por tu bolsa
 
 El mapa la marca. Cada día otros se llevan parte de lo que tiene: primero los cristales, después las monedas y después las cosas, de a una. En el primer piso queda el {{percent fight.BAG_LOSS.kept}} después de un día, y las bolsas más profundas duran más. Algunas de las piezas que se llevan terminan a la venta en el pueblo, donde las podés comprar de nuevo. Si una la encuentra un aventurero que te aprecia, te la devuelve gratis, una vez por cada bolsa.
+
+## Volver por lo que tiene un rival
+
+El enemigo que te venció te espera cerca de tu bolsa, con más fuerza y con un nombre. Si lo vencés, recuperás lo que se llevó. No hay apuro y nadie más puede llevárselo, así que andá cuando te sientas en condiciones: mirá [[Rivales]].
 
 ## Antes de bajar
 

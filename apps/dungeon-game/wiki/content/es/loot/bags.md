@@ -15,4 +15,4 @@ Tu bolsa guarda lo que encontrás: las cosas por un lado y los cristales por otr
 - [[La lucecita]] te trae lo que cae. Cuando algo no entra, parpadea en rojo.
 - Cuando está llena podés tirar algo, o dejarlo en el piso de la mazmorra mientras estés ahí.
 
-Si te [[Caer|caés]], todo lo que tiene queda donde caíste, y también las monedas que llevabas. La bolsa con la que te despertás es tan grande como la anterior.
+Si te [[Caer|caés]], todo lo que tiene queda donde caíste, y también las monedas que llevabas, menos lo que se lleva el enemigo que te venció: mirá [[Rivales]]. La bolsa con la que te despertás es tan grande como la anterior.

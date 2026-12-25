@@ -11,7 +11,7 @@ Your third [[Wounds|wound]] ends the trip. Somebody from [[The Guild]] carries y
 ## What you lose
 
 - All the experience you had not written down at your statue.
-- Your bag, with its items, crystals and coins. It stays where you fell.
+- Your bag, with its items, crystals and coins. It stays where you fell, but the enemy that beat you may keep the best piece of equipment in it, or part of its crystals: see [[Rivals]].
 - Coins for the rescue. The deeper you fell, the more it costs: see [[Prices by floor]]. It comes out of your savings, and what is missing becomes a debt that the Guild takes from your crystals.
 
 What you wear, and what you left in your chest or in [[The bank]], stays with you.
@@ -19,6 +19,10 @@ What you wear, and what you left in your chest or in [[The bank]], stays with yo
 ## Going back for your bag
 
 The map marks it. Each day others take some of what is in it: the crystals first, then the coins, then the items, one by one. On the first floor {{percent fight.BAG_LOSS.kept}} is left after a day, and deeper bags last longer. Some of the pieces they take end up on sale in town, where you can buy them back. If an adventurer who thinks well of you finds one, they return it for free, once for each bag.
+
+## Going back for what a rival has
+
+The enemy that beat you waits near your bag, stronger, with a name. Beat it and you get back what it took. It is in no hurry and nobody else can take it, so go when you are ready: see [[Rivals]].
 
 ## Before you go down
 
