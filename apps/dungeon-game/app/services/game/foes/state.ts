@@ -10,12 +10,14 @@ import type { Game } from "../engine";
 import type { Foe, FoeSpecies, HeroAction, Vector } from "../types";
 
 import { BOSS_BAR } from "../balance";
+import { SWAY } from "../magic/balance";
 
 import type { Move } from "./moves";
 import type { Manner, Phase, Species } from "./species";
 
 import { phasesOf } from "./adventurer";
 import { hasBar, isBoss } from "./bosses";
+import { isLone } from "./guardian";
 import { mindOf } from "./mind";
 import { SPECIES } from "./species";
 
@@ -53,6 +55,19 @@ export function isHiding(foe: Foe): boolean {
 /** Whether a foe is out of sight: waiting, up on the ceiling, under water or lost in the dark. */
 export function isUnseen(foe: Foe): boolean {
 	return foe.mind?.hidden === true;
+}
+
+/** Whether a foe cannot see the character, for being inside a mist or just out of one. */
+export function isLost(foe: Foe): boolean {
+	return (foe.mind?.lost ?? 0) > 0;
+}
+
+/** The share of a push of the wind a foe gives in to, from 0 for one fixed to the floor to 1. */
+export function swayOf({ isGiant, species, strong }: Foe): number {
+	if (SPECIES[species].speed === 0) return 0;
+	if (isBoss(species) || isLone(species)) return SWAY.lone;
+	if (isGiant === true) return SWAY.giant;
+	return strong ? SWAY.strong : SWAY.common;
 }
 
 /** Whether a foe gave up, so no hit counts on it any more. */

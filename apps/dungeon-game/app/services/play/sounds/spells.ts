@@ -1,6 +1,7 @@
 /**
  * The spells, each when it leaves the hand, on its way and where it lands. Fire is breath, ice is
- * glass, and lightning is a wire about to break; the rank only makes them larger and longer.
+ * glass, lightning is a wire about to break, wind is air alone, earth is weight, light is a bell and
+ * darkness is a voice that falls; the rank only makes them larger and longer.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -291,6 +292,321 @@ export const spells = {
 		],
 		effects: [{ type: "reverb", size: 0.9, mix: 0.35 }],
 		loudness: -7.5,
+	}),
+	"gust-cast": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.16, gain: 0.9, cutoff: 1100 + v * 90, opens: 2400 }),
+			rush(0.05, { attack: 0.03, decay: 0.12, gain: 0.4, cutoff: 3200, opens: -1400 }),
+		],
+		loudness: -13,
+	}),
+	"gust-flight": (v: number): Recipe => ({
+		blips: [
+			rush(0, {
+				attack: 0.1,
+				decay: 0.35,
+				gain: 0.6,
+				cutoff: 1500 + v * 90,
+				opens: 700,
+				resonance: 0.6,
+			}),
+		],
+		loudness: -20,
+	}),
+	"gust-impact": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.06, 0.8, 2600, 1800),
+			rush(0.02, { attack: 0.01, decay: 0.22, gain: 0.7, cutoff: 1800 + v * 90, opens: -1200 }),
+			{ instrument: thump(0.1, 0.5, 10), pitch: 47 + v },
+		],
+		loudness: -11.5,
+	}),
+	"whirlwind-cast": (v: number): Recipe => ({
+		blips: [0, 0.14, 0.28].map((at, index) =>
+			rush(at, {
+				attack: 0.12,
+				decay: 0.24,
+				gain: 0.6 + index * 0.12,
+				cutoff: 600 + index * 260 + v * 60,
+				opens: 1500,
+				resonance: 0.7,
+			}),
+		),
+		loudness: -11.5,
+	}),
+	"whirlwind-flight": (v: number): Recipe => ({
+		blips: [0, 0.7, 1.4].map((at) =>
+			rush(at, {
+				attack: 0.35,
+				decay: 0.5,
+				gain: 0.7,
+				cutoff: 620 + v * 60,
+				opens: 900,
+				resonance: 0.8,
+			}),
+		),
+		loudness: -18.5,
+	}),
+	"whirlwind-impact": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.3, gain: 0.9, cutoff: 1400 + v * 80, opens: -900 }),
+			{ instrument: thump(0.12, 0.4, 9), pitch: 45 + v },
+		],
+		loudness: -13,
+	}),
+	"hurricane-cast": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.5, decay: 0.6, gain: 0.9, cutoff: 350, opens: 2800, resonance: 0.7 }),
+			{
+				instrument: growl({ attack: 0.4, decay: 0.5, gain: 0.4, from: -7, time: 0.5 }),
+				pitch: 34 + v,
+			},
+			{
+				instrument: cry({ attack: 0.5, decay: 0.4, gain: 0.2, from: -9, time: 0.6 }),
+				pitch: 69 + v,
+			},
+			burst(0.55, 0.5, 0.8, 700, 2600),
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.3 }],
+		loudness: -9.5,
+	}),
+	"hurricane-flight": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.55, 1.1, 1.65].map((at, index) =>
+				rush(at, {
+					attack: 0.28,
+					decay: 0.4,
+					gain: 0.8,
+					cutoff: 420 + (index % 2) * 240 + v * 50,
+					opens: 1100,
+					resonance: 0.8,
+				}),
+			),
+			{ instrument: growl({ attack: 0.5, decay: 1.2, gain: 0.25, cutoff: 220 }), pitch: 33 + v },
+		],
+		loudness: -16.5,
+	}),
+	"hurricane-impact": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.3, 0.9, 900, 2600),
+			rush(0, { attack: 0.02, decay: 0.4, gain: 0.8, cutoff: 1700, opens: -1300 }),
+			{ instrument: thump(0.3, 0.8, 15), pitch: 36 + v },
+		],
+		loudness: -10,
+	}),
+	"rock-cast": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.14, 0.8, 9), pitch: 40 + v },
+			rush(0.02, { attack: 0.04, decay: 0.16, gain: 0.5, cutoff: 420 + v * 40, opens: 700 }),
+			...crackle(0.04, 4, 0.18, 0.25, 900, v),
+		],
+		loudness: -12,
+	}),
+	"rock-flight": (v: number): Recipe => ({
+		blips: [0, 0.16, 0.32].map((at, index) => ({
+			instrument: thump(0.07, 0.4 - index * 0.06, 4),
+			pitch: 43 + v + index,
+			at,
+		})),
+		loudness: -20,
+	}),
+	"rock-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.26, 1, 18), pitch: 33 + v },
+			burst(0, 0.12, 0.8, 700, 1600),
+			...crackle(0.05, 8, 0.4, 0.45, 1100, v),
+		],
+		loudness: -9.5,
+	}),
+	"spikes-cast": (v: number): Recipe => ({
+		blips: [
+			{ instrument: growl({ attack: 0.06, decay: 0.3, gain: 0.5, cutoff: 260 }), pitch: 32 + v },
+			...crackle(0, 9, 0.4, 0.35, 800, v),
+		],
+		loudness: -11.5,
+	}),
+	"spikes-flight": (v: number): Recipe => ({
+		blips: crackle(0, 8, 0.4, 0.4, 700, v),
+		loudness: -19,
+	}),
+	"spikes-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.12, 0.8, 14), pitch: 38 + v },
+			burst(0, 0.05, 0.6, 1800, 1400),
+			{ instrument: clang(0.08, 0.16), pitch: 64 + v },
+			...crackle(0.06, 4, 0.2, 0.3, 1000, v),
+		],
+		loudness: -11.5,
+	}),
+	"ray-of-light-cast": (v: number): Recipe => ({
+		blips: [
+			...chime([81 + v, 88 + v], 0.03, 0.2, 0.45),
+			{
+				instrument: cry({ attack: 0.002, decay: 0.16, gain: 0.3, from: 12, time: 0.08 }),
+				pitch: 76 + v,
+			},
+		],
+		loudness: -14,
+	}),
+	"ray-of-light-flight": (v: number): Recipe => ({
+		blips: [
+			{ instrument: cry({ attack: 0.04, decay: 0.3, gain: 0.2, cutoff: 3600 }), pitch: 93 + v },
+			{ instrument: cry({ attack: 0.04, decay: 0.3, gain: 0.12, cutoff: 3600 }), pitch: 100 + v },
+		],
+		loudness: -21,
+	}),
+	"ray-of-light-impact": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.03, 0.5, 5200, 1800),
+			...chime([88 + v, 95 + v, 100 + v], 0.03, 0.24, 0.35),
+			{ instrument: thump(0.07, 0.35, 10), pitch: 54 + v },
+		],
+		loudness: -12,
+	}),
+	"sanctuary-cast": (v: number): Recipe => ({
+		blips: [
+			...chime(
+				[64, 71, 76, 83].map((pitch) => pitch + v),
+				0.1,
+				0.8,
+				0.3,
+			),
+			rush(0, { attack: 0.3, decay: 0.3, gain: 0.3, cutoff: 1800, opens: 2600 }),
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -11.5,
+	}),
+	"sanctuary-flight": (v: number): Recipe => ({
+		blips: [64, 71, 76].map((pitch, index) => ({
+			instrument: cry({ attack: 0.6, decay: 1, gain: 0.22, cutoff: 1400 }),
+			pitch: pitch + v,
+			at: index * 0.25,
+		})),
+		effects: [{ type: "reverb", size: 0.8, mix: 0.4 }],
+		loudness: -20,
+	}),
+	"sanctuary-impact": (v: number): Recipe => ({
+		blips: chime([83 + v, 90 + v], 0.05, 0.3, 0.4),
+		loudness: -14,
+	}),
+	"healing-cast": (v: number): Recipe => ({
+		blips: [
+			...chime(
+				[60, 64, 67, 72, 76, 79, 84].map((pitch) => pitch + v),
+				0.07,
+				1,
+				0.3,
+			),
+			rush(0, { attack: 0.05, decay: 0.7, gain: 0.5, cutoff: 1500, opens: 3400 }),
+		],
+		effects: [{ type: "reverb", size: 0.95, mix: 0.45 }],
+		loudness: -9.5,
+	}),
+	"healing-flight": (v: number): Recipe => ({
+		blips: chime([72 + v, 79 + v, 84 + v], 0.2, 0.6, 0.25),
+		effects: [{ type: "reverb", size: 0.8, mix: 0.4 }],
+		loudness: -19,
+	}),
+	"healing-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.4, 0.8, 12), pitch: 41 + v },
+			burst(0, 0.35, 0.6, 2400, 3200),
+			...chime([76 + v, 83 + v, 88 + v], 0.05, 0.9, 0.35),
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -9,
+	}),
+	"venom-dart-cast": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.01, decay: 0.09, gain: 0.7, cutoff: 2400 + v * 100, opens: -1200 }),
+			{
+				instrument: cry({ attack: 0.004, decay: 0.12, gain: 0.35, from: 7, time: 0.08 }),
+				pitch: 58 + v,
+			},
+		],
+		loudness: -14,
+	}),
+	"venom-dart-flight": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.08, decay: 0.28, gain: 0.4, cutoff: 1300 + v * 60, resonance: 0.7 }),
+			{ instrument: growl({ attack: 0.08, decay: 0.3, gain: 0.2, cutoff: 500 }), pitch: 45 + v },
+		],
+		loudness: -21,
+	}),
+	"venom-dart-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.08, 0.6, 9), pitch: 50 + v },
+			...[0.03, 0.09, 0.17].map((at, index) => ({
+				instrument: cry({ attack: 0.004, decay: 0.07, gain: 0.35, from: -9, time: 0.05 }),
+				pitch: 62 + v + index * 4,
+				at,
+			})),
+			burst(0, 0.08, 0.4, 1500, 1200),
+		],
+		loudness: -12.5,
+	}),
+	"mist-cast": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.25, decay: 0.6, gain: 0.8, cutoff: 500 + v * 40, opens: 700 }),
+			{
+				instrument: cry({ attack: 0.2, decay: 0.5, gain: 0.25, from: 6, time: 0.5, cutoff: 800 }),
+				pitch: 50 + v,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.35 }],
+		loudness: -12.5,
+	}),
+	"mist-flight": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.7, decay: 1, gain: 0.6, cutoff: 420 + v * 40, opens: 260 }),
+			...[0.3, 0.9, 1.5].map((at, index) => ({
+				instrument: cry({ attack: 0.01, decay: 0.09, gain: 0.2, from: -7, time: 0.07 }),
+				pitch: 57 + v + ((index * 5) % 7),
+				at,
+			})),
+		],
+		loudness: -20,
+	}),
+	"mist-impact": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.03, decay: 0.3, gain: 0.7, cutoff: 900 + v * 60, opens: -500 }),
+			{ instrument: thump(0.1, 0.4, 7), pitch: 45 + v },
+		],
+		loudness: -14,
+	}),
+	"eclipse-cast": (v: number): Recipe => ({
+		blips: [
+			...[57, 53, 50, 45].map((pitch, index) => ({
+				instrument: cry({ attack: 0.06, decay: 0.7, gain: 0.35, cutoff: 1100 - index * 180 }),
+				pitch: pitch + v,
+				at: index * 0.16,
+			})),
+			{ instrument: growl({ attack: 0.4, decay: 0.9, gain: 0.5, cutoff: 240 }), pitch: 29 + v },
+			rush(0, { attack: 0.6, decay: 0.5, gain: 0.5, cutoff: 1800, opens: -1400 }),
+		],
+		effects: [{ type: "reverb", size: 0.95, mix: 0.45 }],
+		loudness: -9.5,
+	}),
+	"eclipse-flight": (v: number): Recipe => ({
+		blips: [
+			{ instrument: growl({ attack: 0.8, decay: 1.1, gain: 0.5, cutoff: 200 }), pitch: 29 + v },
+			{ instrument: cry({ attack: 0.7, decay: 1, gain: 0.18, cutoff: 700 }), pitch: 45 + v },
+			{ instrument: cry({ attack: 0.7, decay: 1, gain: 0.14, cutoff: 700 }), pitch: 51 + v },
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -18,
+	}),
+	"eclipse-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.7, 1, 22), pitch: 27 + v },
+			burst(0, 0.5, 0.8, 420, 1800),
+			{
+				instrument: cry({ attack: 0.01, decay: 0.7, gain: 0.4, from: 12, time: 0.5 }),
+				pitch: 45 + v,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -8,
 	}),
 	/** A chant that climbs until it is said; the longest one takes 1.6 seconds, and so does this. */
 	chant: (v: number): Recipe => ({

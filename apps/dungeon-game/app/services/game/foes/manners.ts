@@ -44,6 +44,9 @@ const IMPATIENCE = 1.5;
 /** How long one that is alone runs away before it calls the others. */
 const FLIGHT = 1.4;
 
+/** How a foe walks without seeing: a share of its speed, turning by some radians every so many seconds. */
+const GROPING = { speed: 0.35, turns: 0.6, each: 2.3 } as const;
+
 /** How far off its row or column a foe that only runs along them can be. */
 const ALIGNED = 9;
 
@@ -272,6 +275,17 @@ export function hunt(game: Game, foe: Foe, look: Look, looks: boolean): void {
 		}
 	}
 	MANNERS[mannerOf(foe)](game, foe, look);
+}
+
+/** Feels its way around without seeing the character, a few steps to each side, and never attacks. */
+export function grope(
+	game: Game,
+	foe: Foe,
+	{ seconds, time }: Pick<Look, "seconds" | "time">,
+): void {
+	let angle = foe.id * GROPING.each + Math.floor(time / GROPING.turns) * GROPING.each;
+	let way = { x: Math.cos(angle), y: Math.sin(angle) };
+	walk(game, foe, way, speedOf(foe) * GROPING.speed, seconds);
 }
 
 /** Goes on backing away while it recovers, for a shooter that never stands still. */

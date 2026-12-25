@@ -73,6 +73,8 @@ export interface FoeMind {
 	calls: number;
 	/** Seconds left stronger and faster, after a caller's song. */
 	roused: number;
+	/** Seconds left without seeing the character, for one inside a mist. */
+	lost: number;
 	/** Seconds spent running away. */
 	fleeing: number;
 	/** Seconds until something other than a wound can stun it again. */
@@ -119,6 +121,7 @@ export function createMind(
 		attacks: 0,
 		calls: 0,
 		roused: 0,
+		lost: 0,
 		fleeing: 0,
 		steady: 0,
 		way: 1,

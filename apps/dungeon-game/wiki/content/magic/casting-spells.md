@@ -15,6 +15,18 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 
 </sortable>
 
+## Branches
+
+- **Fire** burns and explodes: [[Fireball]], [[Wall of Flames]] and [[Meteor]].
+- **Ice** slows and holds: [[Shard]], [[Blizzard]] and [[Ice Prison]].
+- **Lightning** is quick and stuns: [[Spark]], [[Chain Lightning]] and [[Storm]].
+- **Wind** moves enemies: [[Gust]], [[Whirlwind]] and [[Hurricane]].
+- **Earth** hits hard from close: [[Rock]] and [[Spikes]].
+- **Light** looks after you: [[Ray of Light]], [[Sanctuary]] and [[Healing]].
+- **Darkness** poisons and weakens: [[Venom Dart]], [[Mist]] and [[Eclipse]].
+
+You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
+
 ## Mana
 
 You start with {{magic.MANA.full}} points. They return at {{magic.MANA.perSecond}} a second, starting {{magic.MANA.delay}} second after the last spell. The magic attribute gives you more mana and brings it back faster. A night in bed and a camp fill the bar.

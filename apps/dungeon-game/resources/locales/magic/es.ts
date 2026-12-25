@@ -1,5 +1,5 @@
 /**
- * The texts of magic in Rioplatense Spanish: the nine spells with the effect each one gains, the
+ * The texts of magic in Rioplatense Spanish: the spells with the effect each one gains, the
  * menu that shows them and what a grimoire says.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -26,6 +26,14 @@ export default {
 	grimoire: "Grimorio",
 	empty: "Libre",
 	training: "Un hechizo sube de nivel a medida que les pega a tus enemigos.",
+	/** What the keeper of the shop says of the grimoire of the next day. */
+	tomorrow:
+		"No le cuentes a nadie, pero mañana me llega un grimorio: {$spell}. Leí la tapa. ¡Solo la tapa!",
+	/** Whether Healing can still treat a wound on the floor the character is on. */
+	mends: {
+		ready: "En este piso todavía puede tratar una herida.",
+		used: "En este piso ya trató una herida.",
+	},
 	toRead: "Leelo para aprender el hechizo.",
 	level: "Nivel {$level}",
 	next: "En el nivel {$level}: {$effect}",
@@ -122,6 +130,106 @@ export default {
 				push: "Empuja.",
 				area: "Deja el piso cargado.",
 				multiply: "Caen el doble de rayos.",
+			},
+		},
+		gust: {
+			name: "Ráfaga",
+			about: "Una hoja de viento que corta y empuja.",
+			effects: {
+				push: "Empuja más fuerte.",
+				pierce: "Atraviesa a los enemigos.",
+			},
+		},
+		whirlwind: {
+			name: "Torbellino",
+			about: "Un torbellino que arrastra a su centro a los enemigos que tiene cerca.",
+			effects: {
+				slow: "Hace más lentos a los enemigos.",
+				reach: "Cubre más lugar.",
+				chase: "Sigue al enemigo más cercano.",
+			},
+		},
+		hurricane: {
+			name: "Huracán",
+			about: "Gira alrededor tuyo y se mueve con vos: le pega a quien se acerca y lo empuja.",
+			effects: {
+				push: "Empuja más fuerte.",
+				stun: "Aturde la primera vez que toca a cada enemigo.",
+				mana: "Cada golpe te da maná.",
+				multiply: "Salen dos más chicos que persiguen enemigos.",
+			},
+		},
+		rock: {
+			name: "Roca",
+			about: "Una piedra pesada, lenta y fuerte.",
+			effects: {
+				stun: "Aturde por un momento.",
+				explode: "Estalla en astillas al pegar.",
+			},
+		},
+		spikes: {
+			name: "Púas",
+			about: "Una línea de piedra que sale del piso hacia adelante.",
+			effects: {
+				slow: "Hace más lentos a los enemigos.",
+				reach: "La línea es más larga.",
+				push: "Empuja a los enemigos.",
+			},
+		},
+		"ray-of-light": {
+			name: "Rayo de luz",
+			about: "Un rayo rápido que llega muy lejos.",
+			effects: {
+				stun: "Encandila por un momento.",
+				bounce: "Rebota hacia otro enemigo o contra una pared.",
+			},
+		},
+		sanctuary: {
+			name: "Santuario",
+			about:
+				"Un círculo de luz que lastima a los enemigos y te devuelve aguante mientras estás adentro.",
+			effects: {
+				stamina: "Te da más aguante.",
+				reach: "Cubre más lugar.",
+				mana: "También te da maná.",
+			},
+		},
+		healing: {
+			name: "Curación",
+			about:
+				"Un estallido de luz que lastima a los enemigos cercanos y te trata una herida, una vez en cada piso de un viaje.",
+			effects: {
+				stun: "Encandila.",
+				reach: "Llega más lejos.",
+				stamina: "Te devuelve aguante.",
+				multiply: "Trata dos heridas.",
+			},
+		},
+		"venom-dart": {
+			name: "Dardo venenoso",
+			about: "Un dardo que envenena a quien le pega.",
+			effects: {
+				slow: "Hace más lentos a los enemigos.",
+				multiply: "Salen tres dardos a la vez.",
+			},
+		},
+		mist: {
+			name: "Niebla",
+			about: "Una nube que envenena, donde los enemigos te pierden de vista.",
+			effects: {
+				slow: "Hace más lentos a los enemigos.",
+				reach: "Cubre más lugar.",
+				chase: "Sigue al enemigo más cercano.",
+			},
+		},
+		eclipse: {
+			name: "Eclipse",
+			about: "La sala se oscurece por un rato: los enemigos reciben daño y pegan menos fuerte.",
+			effects: {
+				slow: "Hace más lentos a los enemigos.",
+				poison: "Envenena.",
+				stamina: "Cada golpe te devuelve aguante.",
+				explode: "La oscuridad estalla al terminar.",
 			},
 		},
 	},

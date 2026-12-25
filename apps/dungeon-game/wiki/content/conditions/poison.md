@@ -18,6 +18,7 @@ It goes past armor and takes {{weapons.AILMENTS.poison.life}} of a wound each se
 
 ## How to poison
 
-With a piece of equipment that has the poison property. See [[Properties]].
+- With [[Venom Dart]] and [[Mist]] from their first level, and with [[Eclipse]] once it reaches level 10.
+- With a piece of equipment that has the poison property. See [[Properties]].
 
 It lasts {{weapons.AILMENTS.most}} seconds at most, and leaving the dungeon cures you.

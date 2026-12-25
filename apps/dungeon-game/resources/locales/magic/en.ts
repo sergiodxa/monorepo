@@ -1,5 +1,5 @@
 /**
- * The texts of magic in English: the nine spells with the effect each one gains, the menu that shows
+ * The texts of magic in English: the spells with the effect each one gains, the menu that shows
  * them and what a grimoire says.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -22,6 +22,14 @@ export default {
 	grimoire: "Grimoire",
 	empty: "Free",
 	training: "A spell gains levels as it hits your foes.",
+	/** What the keeper of the shop says of the grimoire of the next day. */
+	tomorrow:
+		"Don't tell anyone, but tomorrow I'm getting a grimoire: {$spell}. I read the cover. Only the cover!",
+	/** Whether Healing can still treat a wound on the floor the character is on. */
+	mends: {
+		ready: "It can still treat a wound on this floor.",
+		used: "It has already treated a wound on this floor.",
+	},
 	toRead: "Read it to learn the spell.",
 	level: "Level {$level}",
 	next: "At level {$level}: {$effect}",
@@ -121,6 +129,106 @@ export default {
 				push: "It pushes.",
 				area: "It leaves the floor charged.",
 				multiply: "Twice as much lightning falls.",
+			},
+		},
+		gust: {
+			name: "Gust",
+			about: "A blade of wind that cuts and pushes.",
+			effects: {
+				push: "It pushes harder.",
+				pierce: "It goes through foes.",
+			},
+		},
+		whirlwind: {
+			name: "Whirlwind",
+			about: "A whirlwind that drags the foes around it to its center.",
+			effects: {
+				slow: "It slows.",
+				reach: "It covers more ground.",
+				chase: "It follows the nearest foe.",
+			},
+		},
+		hurricane: {
+			name: "Hurricane",
+			about: "It turns around you and moves with you, and hits and pushes whoever comes close.",
+			effects: {
+				push: "It pushes harder.",
+				stun: "It stuns whoever it touches first.",
+				mana: "Each hit gives you mana.",
+				multiply: "Two smaller ones leave it to chase foes.",
+			},
+		},
+		rock: {
+			name: "Rock",
+			about: "A heavy stone, slow and strong.",
+			effects: {
+				stun: "It stuns for a moment.",
+				explode: "It bursts into splinters when it lands.",
+			},
+		},
+		spikes: {
+			name: "Spikes",
+			about: "A line of stone that rises from the floor ahead.",
+			effects: {
+				slow: "It slows.",
+				reach: "The line is longer.",
+				push: "It pushes foes back.",
+			},
+		},
+		"ray-of-light": {
+			name: "Ray of Light",
+			about: "A quick ray that flies very far.",
+			effects: {
+				stun: "It dazzles for a moment.",
+				bounce: "It bounces to another foe, or off a wall.",
+			},
+		},
+		sanctuary: {
+			name: "Sanctuary",
+			about:
+				"A lit circle that hurts foes and gives stamina to whoever casts it, while they stand inside.",
+			effects: {
+				stamina: "It gives more stamina.",
+				reach: "It covers more ground.",
+				mana: "It gives mana too.",
+			},
+		},
+		healing: {
+			name: "Healing",
+			about:
+				"A burst of light that hurts the foes around you and treats a wound, once on each floor of a trip.",
+			effects: {
+				stun: "It dazzles.",
+				reach: "It reaches further.",
+				stamina: "It gives you stamina.",
+				multiply: "It treats two wounds.",
+			},
+		},
+		"venom-dart": {
+			name: "Venom Dart",
+			about: "A dart that poisons whoever it hits.",
+			effects: {
+				slow: "It slows.",
+				multiply: "Three darts leave at once.",
+			},
+		},
+		mist: {
+			name: "Mist",
+			about: "A cloud that poisons, where foes lose sight of you.",
+			effects: {
+				slow: "It slows.",
+				reach: "It covers more ground.",
+				chase: "It follows the nearest foe.",
+			},
+		},
+		eclipse: {
+			name: "Eclipse",
+			about: "The room goes dark for a while: foes take damage and hit less hard.",
+			effects: {
+				slow: "It slows.",
+				poison: "It poisons.",
+				stamina: "Each hit gives you stamina.",
+				explode: "The dark bursts when it ends.",
 			},
 		},
 	},

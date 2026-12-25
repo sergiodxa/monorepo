@@ -90,6 +90,7 @@ import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
+import { ECLIPSE } from "./magic/balance";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
@@ -130,12 +131,19 @@ export function alert(game: Game, surprised: Foe | null = null): void {
 	}
 }
 
+/** What an eclipse leaves of the power of a foe's hit; a trap hits as hard in the dark. */
+function dimOf({ magic }: Game, { by }: Hit): number {
+	if (by?.by !== "foe" || !magic.field.isDark) return 1;
+	return isBoss(by.species) ? ECLIPSE.dims.boss : ECLIPSE.dims.common;
+}
+
 /**
  * Lands an attack on the character and answers what became of it, or `missed` while they are
  * still safe from the last one.
  */
-export function strikeHero(game: Game, hit: Hit): Landed {
+export function strikeHero(game: Game, landed: Hit): Landed {
 	let { hero } = game;
+	let hit = { ...landed, power: landed.power * dimOf(game, landed) };
 	if (hero.safe > 0 || hero.action.kind === "fallen") return "missed";
 	let dodging = hero.action.kind === "dodge";
 	let { effects } = game;

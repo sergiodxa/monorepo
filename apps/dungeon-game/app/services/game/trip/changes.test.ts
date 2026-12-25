@@ -20,6 +20,7 @@ import { mindOf } from "../foes/mind";
 import { plainArmor } from "../gear";
 import { tell } from "../growing";
 import { DEFAULT_LOOK } from "../look";
+import { learnSpell, noMagic } from "../magic/progress";
 import { readSave, SAVE_VERSION } from "../save";
 import { isOutbreakHere } from "../stirring";
 import { newWorld } from "../world/memory";
@@ -94,6 +95,32 @@ describe("a trip that goes on", () => {
 		expect(next.magic.mana).toBe(12);
 		expect(next.trip).toEqual(game.trip);
 		expect(next.takeEvents().map(({ kind }) => kind)).toEqual(["arrived"]);
+	});
+
+	test("remembers the floors where Healing treated a wound, and loading gives none back", async () => {
+		let magic = noMagic();
+		learnSpell(magic, "healing");
+		let game = goTo(3, { magic });
+		for (let room of game.rooms) room.foes = [];
+		/** Casts it with two wounds and answers the ones left. */
+		let heal = (one: Game) => {
+			one.hero.wounds = 2;
+			one.magic.rest({ ...one.magicStats, mana: 400 });
+			for (let step = 0; step < 100; step++) one.step({ ...NO_CONTROLS, spells: [true] });
+			one.step(NO_CONTROLS);
+			return one.hero.wounds;
+		};
+		expect(heal(game)).toBe(1);
+
+		let next = await open(write(game));
+		expect(next.trip.healed).toEqual([3]);
+		expect(heal(next)).toBe(2);
+	});
+
+	test("one written before any spell treated wounds has every floor still to use", async () => {
+		let old = write(goTo(3)).replaceAll(',"healed":[]', "");
+		expect(old).not.toContain("healed");
+		expect((await open(old)).trip.healed).toEqual([]);
 	});
 
 	test.each([1, 3, 5, 9, 15, 16, 31, 45, 50, 75])("floor %i is as it was left", async (floor) => {

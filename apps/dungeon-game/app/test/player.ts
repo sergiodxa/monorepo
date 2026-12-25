@@ -35,7 +35,7 @@ import {
 	isTired,
 } from "../services/game/foes/state";
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
-import { SPELL_NUMBERS } from "../services/game/magic/balance";
+import { HEALING, HURRICANE, SANCTUARY, SPELL_NUMBERS } from "../services/game/magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
 import { guardHand, heldIn } from "../services/game/weapons/hands";
@@ -161,6 +161,20 @@ const CHARGES_OTHERS = 0.15;
 /** How advanced a spell is, from 0. */
 function rankOf(spell: SpellId): number {
 	return SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
+}
+
+/** How close a foe has to be for a spell around the character to be worth it; the other two take the room. */
+const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
+	storm: Infinity,
+	hurricane: HURRICANE.radius,
+	sanctuary: SANCTUARY.radius,
+	healing: HEALING.radius,
+	eclipse: Infinity,
+};
+
+/** From how far a spell is worth casting. */
+function castReach(spell: SpellId): number {
+	return AROUND[spell] ?? SPELL_NUMBERS[spell].range;
 }
 
 /** How far the first hit of a weapon reaches. */
@@ -353,7 +367,7 @@ export class Player {
 		let isSeen = isInSight(room, hero, target);
 		let ready = known
 			.filter(({ affordable, cooling }) => affordable && cooling === 0)
-			.filter(({ known: { spell } }) => distance < SPELL_NUMBERS[spell].range * 0.85)
+			.filter(({ known: { spell } }) => distance < castReach(spell) * 0.85)
 			.filter(({ known: { spell } }) => !this.#isCluster || this.#isWhole(spell))
 			.sort(
 				(a, b) =>
@@ -372,7 +386,7 @@ export class Player {
 		if (distance < 80) return { move: this.#wayOut(target), run: hero.stamina > 50 };
 		let asked = known.filter(({ known: { spell } }) => this.#isAsked(spell));
 		let useful = asked.length > 0 ? asked : known;
-		let near = Math.max(...useful.map(({ known: { spell } }) => SPELL_NUMBERS[spell].range * 0.8));
+		let near = Math.max(...useful.map(({ known: { spell } }) => castReach(spell) * 0.8));
 		return !hasMana || (isSeen && distance < near) ? {} : { move: this.#way(target) };
 	}
 

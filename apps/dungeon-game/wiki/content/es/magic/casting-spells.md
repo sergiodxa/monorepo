@@ -15,6 +15,18 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 
 </sortable>
 
+## Ramas
+
+- El **fuego** quema y explota: [[Bola de fuego]], [[Muro de llamas]] y [[Meteoro]].
+- El **hielo** frena y retiene: [[Esquirla]], [[Ventisca]] y [[Prisión de hielo]].
+- El **rayo** es rápido y aturde: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
+- El **viento** mueve a los enemigos: [[Ráfaga]], [[Torbellino]] y [[Huracán]].
+- La **tierra** pega fuerte de cerca: [[Roca]] y [[Púas]].
+- La **luz** te cuida: [[Rayo de luz]], [[Santuario]] y [[Curación]].
+- La **oscuridad** envenena y debilita: [[Dardo venenoso]], [[Niebla]] y [[Eclipse]].
+
+Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
+
 ## Maná
 
 Empezás con {{magic.MANA.full}} puntos. Vuelven a {{magic.MANA.perSecond}} por segundo, desde {{magic.MANA.delay}} segundo después del último hechizo. El atributo magia te da más maná y hace que vuelva más rápido. Una noche en la cama y un campamento llenan la barra.

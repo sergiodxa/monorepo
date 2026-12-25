@@ -228,6 +228,24 @@ function leap(
 	}
 }
 
+/** Whether a spell can treat a wound here: once on each floor of a trip, however often it is visited. */
+export function canMend({ floor, place, trip }: Pick<Game, "floor" | "place" | "trip">): boolean {
+	return place === "floor" && !trip.healed.includes(floor);
+}
+
+/**
+ * Treats some wounds of the character and answers how many. The floor remembers it only when there was
+ * one to treat, and the trip keeps it through a save.
+ */
+function mend(game: Game, most: number): number {
+	let { floor, hero, trip } = game;
+	let treated = Math.min(most, hero.wounds);
+	if (treated === 0 || !canMend(game)) return 0;
+	hero.wounds -= treated;
+	game.trip = { ...trip, healed: [...trip.healed, floor] };
+	return treated;
+}
+
 /** What the spells of a game see and touch. It follows the character from room to room. */
 export function createSpellWorld(
 	game: Game,
@@ -242,6 +260,10 @@ export function createSpellWorld(
 		},
 		random,
 		strike: (foe, blow) => strike(game, foe, blow, note),
+		refresh(stamina) {
+			game.hero.stamina = Math.min(game.effects.stamina, game.hero.stamina + stamina);
+		},
+		mend: (most) => mend(game, most),
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);

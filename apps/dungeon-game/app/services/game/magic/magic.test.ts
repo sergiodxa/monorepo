@@ -72,6 +72,7 @@ class Arena implements SpellWorld {
 	events: SpellEvent[] = [];
 	blows: { foe: number; blow: Blow; time: number }[] = [];
 	earned = 0;
+	stamina = 0;
 	time = 0;
 	#god: GodId | null;
 
@@ -106,6 +107,15 @@ class Arena implements SpellWorld {
 	/** Always the lowest, so any chance of an echo is met. */
 	random(): number {
 		return 0;
+	}
+
+	refresh(stamina: number): void {
+		this.stamina += stamina;
+	}
+
+	/** Treats as many wounds as asked, as if the character had them all. */
+	mend(most: number): number {
+		return most;
 	}
 
 	learn(amount: number): void {
@@ -405,9 +415,18 @@ describe("aiming", () => {
 		let { falls, zones } = arena.magic.field;
 
 		expect(arena.magic.direction).toEqual(direction);
-		let landed = [...falls, ...zones.filter(({ kind }) => kind === "blizzard")];
+		let landed = [
+			...falls,
+			...zones.filter(({ kind }) => !["wall", "eclipse", "gale"].includes(kind)),
+		];
 		let places = landed.map(({ x, y }) => [x, y]);
-		if (circles.length > 0) expect(places).toEqual(circles.map(({ x, y }) => [x, y]));
+		if (spell === "healing") {
+			expect(arena.events.at(-1)).toMatchObject({ kind: "mended", ...arena.hero });
+			expect(arena.events).toContainEqual({ kind: "explosion", spell, ...circles[0] });
+		} else if (circles.length > 0) {
+			expect(places).toEqual(circles.map(({ x, y }) => [x, y]).slice(0, places.length));
+			expect(places).not.toEqual([]);
+		}
 		if (wall !== null) expect(zones[0]).toMatchObject(wall);
 	});
 
@@ -640,6 +659,13 @@ describe("a trained basic spell beside a new advanced one", () => {
 		["shard", "ice-prison"],
 		["spark", "chain-lightning"],
 		["spark", "storm"],
+		["gust", "whirlwind"],
+		["gust", "hurricane"],
+		["rock", "spikes"],
+		["ray-of-light", "sanctuary"],
+		["ray-of-light", "healing"],
+		["venom-dart", "mist"],
+		["venom-dart", "eclipse"],
 	] as const satisfies [SpellId, SpellId][];
 
 	/** Casts as often as it can for some seconds, and answers the life taken from everyone. */
@@ -698,7 +724,10 @@ describe("a trained basic spell beside a new advanced one", () => {
 		},
 	);
 
-	test.each(PAIRS)("a trained %s does less to a group than a trained %s", (basic, advanced) => {
+	/** Healing is worth the wound it treats, so it hurts a group less than the rest of its rank. */
+	const FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing");
+
+	test.each(FIGHTERS)("a trained %s does less to a group than a trained %s", (basic, advanced) => {
 		let simple = harvest(basic, lastLevelOf(basic), group(6), 20);
 
 		expect(harvest(advanced, lastLevelOf(advanced), group(6), 20)).toBeGreaterThan(simple);

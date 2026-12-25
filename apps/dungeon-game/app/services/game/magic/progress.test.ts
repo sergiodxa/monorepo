@@ -157,7 +157,7 @@ describe("training", () => {
 	);
 
 	test.each(SPELLS)("%s gains each effect at its level", (spell) => {
-		expect(effectsAt(spell, 1).size).toBe(0);
+		expect([...effectsAt(spell, 1)]).toEqual(SPELLBOOK[spell].innate ?? []);
 		for (let { effect, level } of SPELLBOOK[spell].improvements) {
 			expect(effectsAt(spell, level - 1).has(effect)).toBe(false);
 			expect(effectsAt(spell, level).has(effect)).toBe(true);

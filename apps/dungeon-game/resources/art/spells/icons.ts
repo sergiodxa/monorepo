@@ -11,7 +11,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Drawing } from "../item";
 import type { Grid } from "../sprite";
 
-import { FIRE, ICE, LIGHTNING } from "./effect";
+import { DARKNESS, EARTH, FIRE, ICE, LIGHT, LIGHTNING, WIND } from "./effect";
 
 const FIREBALL: Grid = [
 	"................",
@@ -184,6 +184,215 @@ const STORM: Grid = [
 	"......oo........",
 ];
 
+const GUST: Grid = [
+	"................",
+	"......ooooo.....",
+	"....oowwwwjoo...",
+	"...ojiiiwwwwjo..",
+	"....ooooojwwwjo.",
+	".........oojwwjo",
+	".oooooooo..ojwwo",
+	"owwwwwwwwo..owwo",
+	".oooooooo..ojwwo",
+	".........oojwwjo",
+	"....ooooojwwwjo.",
+	"...ojiiiwwwwjo..",
+	"....oowwwwjoo...",
+	"......ooooo.....",
+	"................",
+	"................",
+];
+
+const WHIRLWIND: Grid = [
+	"..oooooooooooo..",
+	".owwwwwwiiiijjo.",
+	"oiijjjjjjjjjjJJo",
+	".oojwwwwwiijJoo.",
+	"...oooooooooo...",
+	"..owwwwiiijjJo..",
+	"...ojjjjjjJoo...",
+	"....oooooooo....",
+	"...owwwiijJo....",
+	"....ojjjJoo.....",
+	".....oooooo.....",
+	".....owwijo.....",
+	"......oooo......",
+	"......owjo......",
+	".......oo.......",
+	"................",
+];
+
+const HURRICANE: Grid = [
+	".....ooooooo....",
+	"...oowwwwwiioo..",
+	"..owwiiijjjjijo.",
+	".owijjooooojjjjo",
+	".oijoo.....oojJo",
+	"owjo..ooooo..oJo",
+	"oijo.owwiijo.oJo",
+	"oijo.ow..oJo.oJo",
+	"oijo.oo..oJo.oJo",
+	"oijo.oo.ooJo.oJo",
+	"ojjoo.oooJo.ojJo",
+	".ojjjo.ooo..oJo.",
+	".oojjJoo..ooJo..",
+	"..oojJJJooJJo...",
+	"...ooojJJJJoo...",
+	".....oooooo.....",
+];
+
+const ROCK: Grid = [
+	"................",
+	".....ooooo......",
+	"....oweeeroo....",
+	"...owweeerrRo...",
+	"..oweeeeorrRRo..",
+	".oweeeeorrrrRRo.",
+	".oweeerorrrrRRo.",
+	"oweeerrrorrRRRKo",
+	"oeeerrrrrorRRRKo",
+	"oeerrrrrorRRRKKo",
+	"oerrroorrRRRRKKo",
+	".orrrrrorRRRKKo.",
+	".oorRRRRRRRKKKo.",
+	"...oooRRRKKooo..",
+	"......ooooo.....",
+	"................",
+];
+
+const SPIKES: Grid = [
+	".......o........",
+	".......oo.......",
+	"......oeo.......",
+	"......oeRo......",
+	"..o...oeRo...o..",
+	"..oo..oerRo..oo.",
+	".oeo.oeerRo.oeRo",
+	".oeRooeerRooeRRo",
+	".oeRooeerRRoeRRo",
+	"oeerRoeerrRoerRo",
+	"oeerRoeerrRoerRo",
+	"oeerReeerrReerRo",
+	"oeerRRerrRRerRRo",
+	".oooooooooooooo.",
+	"..oo..ooo..ooo..",
+	"................",
+];
+
+const RAY: Grid = [
+	".............ooo",
+	"............owwo",
+	"...........owwo.",
+	"......oo..owwo..",
+	"......oYoowwo...",
+	".......oywwoo...",
+	".....ooywwwyYo..",
+	"......owwwyoo...",
+	".....owwwyYo....",
+	"....owwooYo.....",
+	"...owwo..oo.....",
+	"..owwo..........",
+	".oywo...........",
+	"oyyo............",
+	"oYo.............",
+	".o..............",
+];
+
+const SANCTUARY: Grid = [
+	".......oo.......",
+	".......yY.......",
+	"..oo.......oo...",
+	"..oyo.oooo.oYo..",
+	"...o.oyyyyo.o...",
+	"....oyywwyYo....",
+	".o.oyywwwwyYo.o.",
+	"oyoyywwwwwwyYoyo",
+	"oYoyywwwwwwyYoYo",
+	".o.oyywwwwyYo.o.",
+	"....oyywwyYo....",
+	"ooo..oyyYYo..ooo",
+	"oyyooooooooooyYo",
+	".ooyyyyyyyyyYoo.",
+	"...oooooooooo...",
+	"................",
+];
+
+const HEALING: Grid = [
+	".....oooooo.....",
+	".....oywwyo.....",
+	".....oywwyo.....",
+	".....oywwYo.....",
+	".....oywwYo.....",
+	"ooooooywwYoooooo",
+	"oyyyyyywwyyyyyYo",
+	"owwwwwwwwwwwwwYo",
+	"owwwwwwwwwwwwwYo",
+	"oYYYYYywwyYYYYao",
+	"ooooooywwYoooooo",
+	".....oywwYo.....",
+	".....oywwYo.....",
+	".....oywwYo.....",
+	".....oYYYao.....",
+	".....oooooo.....",
+];
+
+const DART: Grid = [
+	".............ooo",
+	"...........oonno",
+	"..........onnnNo",
+	".........onnnNo.",
+	".........onnNNo.",
+	"........opoNNo..",
+	".......opVoo....",
+	"......opVo......",
+	".....opVo.......",
+	"..ooopVo........",
+	".oPPoVo.........",
+	"oPPPVo..........",
+	"oPPPPo..oo......",
+	".ooPPo.onno.....",
+	"...oPo.onNo.....",
+	"....o...oo......",
+];
+
+const MIST: Grid = [
+	"................",
+	".....oooo.......",
+	"...oowwppoo.....",
+	"..owppppPPPoo...",
+	".oppPPPPPPPPPo..",
+	".ooooooooooooo..",
+	"...ooooooooooooo",
+	"..oppppppPPPPPVo",
+	".oppPPPPnPPPVVVo",
+	"..ooooooooooooo.",
+	"ooooooooooooo...",
+	"oppppPPPPPPVVo..",
+	"oPPnPPPPPVVVVo..",
+	".oooooooooooo...",
+	"....onoo..on....",
+	".....o.....o....",
+];
+
+const ECLIPSE: Grid = [
+	".......o........",
+	"......opo.......",
+	".oo...opo...oo..",
+	".opo.ooooo.opo..",
+	"..oooPPPPPooo...",
+	"...oPKKKKKPpo...",
+	"..oPKKKKKKKppo..",
+	"ooPKKKKKKKKKpwoo",
+	"ppPKKKKKKKKKpwwp",
+	"ooPKKKKKKKKKpwoo",
+	"..oPKKKKKKKpwo..",
+	"...oPpKKKppwo...",
+	"..ooopwwwwooo...",
+	".opo.ooooo.opo..",
+	".oo...opo...oo..",
+	".......o........",
+];
+
 /** The icon of each spell. Like the other icons, each pixel is a unit of the game. */
 export const SPELL_ICONS: Readonly<Record<SpellId, Drawing>> = {
 	fireball: { grid: FIREBALL, palette: FIRE },
@@ -195,4 +404,15 @@ export const SPELL_ICONS: Readonly<Record<SpellId, Drawing>> = {
 	spark: { grid: SPARK, palette: LIGHTNING },
 	"chain-lightning": { grid: CHAIN, palette: LIGHTNING },
 	storm: { grid: STORM, palette: LIGHTNING },
+	gust: { grid: GUST, palette: WIND },
+	whirlwind: { grid: WHIRLWIND, palette: WIND },
+	hurricane: { grid: HURRICANE, palette: WIND },
+	rock: { grid: ROCK, palette: EARTH },
+	spikes: { grid: SPIKES, palette: EARTH },
+	"ray-of-light": { grid: RAY, palette: LIGHT },
+	sanctuary: { grid: SANCTUARY, palette: LIGHT },
+	healing: { grid: HEALING, palette: LIGHT },
+	"venom-dart": { grid: DART, palette: DARKNESS },
+	mist: { grid: MIST, palette: DARKNESS },
+	eclipse: { grid: ECLIPSE, palette: DARKNESS },
 };

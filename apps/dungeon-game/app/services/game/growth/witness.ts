@@ -30,7 +30,7 @@ import { secretsOf, uniqueOf } from "./uniques";
 
 /** The trip that starts when the character goes down from the town. */
 export function newTrip(): Trip {
-	return { floor: 1, fight: null, attempt: null, isFlameSpent: false };
+	return { floor: 1, fight: null, attempt: null, isFlameSpent: false, healed: [] };
 }
 
 /** The growth, the trip and the god of the character something happens to. */

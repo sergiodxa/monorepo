@@ -10,9 +10,13 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 
 import type { Animation } from "./effect";
 
+import { eclipse, mist, venomDart } from "./darkness";
+import { rock, spikes } from "./earth";
 import { fireball, meteor, wallOfFlames } from "./fire";
 import { blizzard, icePrison, shard } from "./ice";
+import { healing, rayOfLight, sanctuary } from "./light";
 import { chainLightning, spark, storm } from "./lightning";
+import { gust, hurricane, whirlwind } from "./wind";
 
 /** Every animation of each spell. */
 export const SPELL_ANIMATIONS = {
@@ -25,4 +29,15 @@ export const SPELL_ANIMATIONS = {
 	spark,
 	"chain-lightning": chainLightning,
 	storm,
+	gust,
+	whirlwind,
+	hurricane,
+	rock,
+	spikes,
+	"ray-of-light": rayOfLight,
+	sanctuary,
+	healing,
+	"venom-dart": venomDart,
+	mist,
+	eclipse,
 } as const satisfies Readonly<Record<SpellId, Readonly<Record<string, Animation>>>>;

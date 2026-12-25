@@ -15,7 +15,7 @@ import { directionTo, facingOf, FACINGS } from "./combat";
 import { isClear, isInSight, isWall, SCREEN } from "./floor";
 import { styleOf } from "./foes/adventurer";
 import { hasBar, isBoss } from "./foes/bosses";
-import { backAway, hunt } from "./foes/manners";
+import { backAway, grope, hunt } from "./foes/manners";
 import { stepMarks } from "./foes/marks";
 import { mindOf } from "./foes/mind";
 import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
@@ -23,6 +23,7 @@ import { stepRites } from "./foes/rites";
 import {
 	hasShield,
 	isCrowded,
+	isLost,
 	isTired,
 	movesOf,
 	openingOf,
@@ -80,6 +81,7 @@ const PLATES = { loss: 0.45, mends: 0.05 } as const;
 function notices(game: Game, foe: Foe): boolean {
 	let { hero, room } = game;
 	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
+	if (isLost(foe)) return false;
 	if (distance < noiseOf(game)) return true;
 	if (isSentry(game, foe)) return isInView(game, foe);
 	if (distance > statsOf(foe.species).sight) return false;
@@ -135,7 +137,7 @@ function face(foe: Foe, toHero: ReturnType<typeof directionTo>, seconds: number)
 function lurk(game: Game, foe: Foe): void {
 	let { hero, room } = game;
 	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
-	if (distance > AMBUSH || !isClear(room, foe, hero) || isCrowded(game, foe)) return;
+	if (isLost(foe) || distance > AMBUSH || !isClear(room, foe, hero) || isCrowded(game, foe)) return;
 	mindOf(foe).hidden = false;
 	foe.facing = facingOf(directionTo(foe, hero));
 	begin(game, foe, movesOf(game, foe)[0]!);
@@ -227,6 +229,7 @@ function brace(foe: Foe): void {
 function fade(foe: Foe, seconds: number): void {
 	let mind = mindOf(foe);
 	mind.roused = Math.max(0, mind.roused - seconds);
+	mind.lost = Math.max(0, mind.lost - seconds);
 	for (let [move, left] of mind.cooldowns) mind.cooldowns.set(move, Math.max(0, left - seconds));
 	if (foe.action.kind !== "stagger") return;
 	mind.guarding = false;
@@ -245,6 +248,10 @@ function stepAction(game: Game, foe: Foe, seconds: number): void {
 		case "hunt": {
 			if (mindOf(foe).hidden) {
 				lurk(game, foe);
+				break;
+			}
+			if (isLost(foe) && !isBoss(foe.species)) {
+				grope(game, foe, { time: action.time, seconds });
 				break;
 			}
 			let { hero } = game;

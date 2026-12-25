@@ -18,6 +18,7 @@ Pasa la armadura y saca {{weapons.AILMENTS.poison.life}} de una herida por segun
 
 ## Cómo envenenar
 
-Con una pieza de equipo que tenga la propiedad veneno. Mirá [[Propiedades]].
+- Con [[Dardo venenoso]] y [[Niebla]] desde su primer nivel, y con [[Eclipse]] desde el nivel 10.
+- Con una pieza de equipo que tenga la propiedad veneno. Mirá [[Propiedades]].
 
 Dura {{weapons.AILMENTS.most}} segundos como mucho, y salir de la mazmorra te cura.

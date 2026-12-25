@@ -10,9 +10,17 @@ import type { SpellFall, SpellZone } from "~/app/services/game/magic/field";
 import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { Arrow, ArrowLook, Vector } from "~/app/services/game/types";
 
-import { SCREEN } from "~/app/services/game/floor";
+import { SCREEN, sizeOf, TILE } from "~/app/services/game/floor";
 import { twoHanderOf } from "~/app/services/game/gear";
-import { BLIZZARD, PRISON } from "~/app/services/game/magic/balance";
+import {
+	BLIZZARD,
+	GALE,
+	HURRICANE,
+	MIST,
+	PRISON,
+	SANCTUARY,
+	WHIRLWIND,
+} from "~/app/services/game/magic/balance";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { lightningBetween } from "~/resources/art/spells/lightning";
 import { snap } from "~/resources/art/sprite";
@@ -54,6 +62,57 @@ const GROUNDS = {
 	ice: { name: "ice-prison/area", radius: 30 },
 	charge: { name: "storm/area", radius: 14 },
 } as const;
+
+/** How a round place is drawn: at each size it can have, and whether it lies on the floor or stands on it. */
+interface Area {
+	name: string;
+	radius: number;
+	/** Its drawing once it reaches further, for the ones that grow. */
+	wide?: { name: string; radius: number };
+	isFlat?: boolean;
+}
+
+/** The places a spell keeps around, by their kind. */
+const AREAS: Readonly<
+	Record<Exclude<SpellZone["kind"], keyof typeof GROUNDS | "wall" | "eclipse">, Area>
+> = {
+	blizzard: {
+		name: "blizzard/area",
+		radius: BLIZZARD.radius,
+		wide: { name: "blizzard/wide", radius: BLIZZARD.wider },
+	},
+	whirlwind: {
+		name: "whirlwind/area",
+		radius: WHIRLWIND.radius,
+		wide: { name: "whirlwind/wide", radius: WHIRLWIND.wider },
+	},
+	hurricane: { name: "hurricane/area", radius: HURRICANE.radius },
+	gale: { name: "hurricane/gale", radius: GALE.radius },
+	sanctuary: {
+		name: "sanctuary/area",
+		radius: SANCTUARY.radius,
+		wide: { name: "sanctuary/wide", radius: SANCTUARY.wider },
+		isFlat: true,
+	},
+	mist: {
+		name: "mist/area",
+		radius: MIST.radius,
+		wide: { name: "mist/wide", radius: MIST.wider },
+	},
+};
+
+/** The bursts that take their turn among what stands, by whether they lie on the floor, so nobody is lost behind them. */
+const RISING: Readonly<Record<string, "floor" | "standing">> = {
+	"spikes/impact": "standing",
+	"healing/impact": "floor",
+	"healing/explosion": "floor",
+};
+
+/** The dark an eclipse leaves over a room, how far its sun is up the room from where it was cast, and its light. */
+const GLOOM = { color: "#1a0833", strength: 0.4, high: 104, light: 1.3 } as const;
+
+/** How much further the light of a branch reaches than the others'. */
+const REACHES: Readonly<Partial<Record<SpellElement, number>>> = { light: 1.6 };
 
 /** What gives light, which the dark opens for. */
 export interface SpellLight extends Vector {
@@ -122,7 +181,7 @@ function drawMagic(brush: Brush, scene: Scene): void {
 	let { context } = brush;
 	let { bursts, lines } = aftermathOf(scene);
 	for (let { name, since, size, x, y } of bursts) {
-		if (!name.startsWith("blow/"))
+		if (!name.startsWith("blow/") && RISING[name] === undefined)
 			drawEffectAt(brush, name, { x, y }, { time: time - since, size });
 	}
 	for (let { from, since, to } of lines) {
@@ -134,12 +193,35 @@ function drawMagic(brush: Brush, scene: Scene): void {
 		}
 		context.globalAlpha = 1;
 	}
+	drawEclipse(brush, scene);
 	if (game.magic.field.storms.length === 0) return;
 	for (let cloud = 0; cloud < 3; cloud++) {
 		let drift = Math.sin(time * 0.6 + cloud * 2) * 8;
 		let at = { x: (SCREEN.width * (cloud + 0.5)) / 3 + drift, y: 26 + (cloud % 2) * 6 };
 		drawEffectAt(brush, "storm/clouds", at, { time: time + cloud * 0.4 });
 	}
+}
+
+/** Where the sun of an eclipse is: up the room from the place it was cast at, on its wall at most. */
+function sunOf({ x, y }: SpellZone): Vector {
+	return { x, y: Math.max(TILE * 1.5, y - GLOOM.high) };
+}
+
+/** How dark an eclipse is now, from 0 to 1: it falls at its beginning and lifts at its end. */
+function shadeOf(zone: SpellZone): number {
+	return (playOf(zone).opacity ?? 1) * Math.min(1, zone.time / FADES);
+}
+
+/** Draws the gloom of an eclipse over the room. */
+function drawEclipse(brush: Brush, { game }: Scene): void {
+	let zone = game.magic.field.zones.find(({ kind }) => kind === "eclipse");
+	if (zone === undefined) return;
+	let { context } = brush;
+	let { columns, rows } = sizeOf(game.room);
+	context.globalAlpha = shadeOf(zone) * GLOOM.strength;
+	context.fillStyle = GLOOM.color;
+	context.fillRect(0, 0, columns * TILE, rows * TILE);
+	context.globalAlpha = 1;
 }
 
 /** How a zone looks now: it grows at its beginning and fades at its end. */
@@ -170,14 +252,18 @@ function flamesOf(brush: Brush, zone: SpellZone): Standing[] {
 function zoneOf(brush: Brush, zone: SpellZone): Standing[] {
 	let { kind, radius, x, y } = zone;
 	if (kind === "wall") return flamesOf(brush, zone);
+	if (kind === "eclipse") {
+		let sun = { time: zone.time, opacity: shadeOf(zone) };
+		return [{ y: FLOOR, draw: () => void drawEffectAt(brush, "eclipse/sun", sunOf(zone), sun) }];
+	}
 	let play = playOf(zone);
-	if (kind === "blizzard") {
-		let isWide = radius > (BLIZZARD.radius + BLIZZARD.wider) / 2;
-		let name = `blizzard/${isWide ? "wide" : "area"}`;
-		let size = radius / (isWide ? BLIZZARD.wider : BLIZZARD.radius);
-		return [
-			{ y: y + radius, draw: () => void drawEffectAt(brush, name, { x, y }, { ...play, size }) },
-		];
+	if (kind !== "fire" && kind !== "ice" && kind !== "charge") {
+		let { isFlat = false, wide, ...area } = AREAS[kind];
+		let grown = wide ?? area;
+		let look = radius > (area.radius + grown.radius) / 2 ? grown : area;
+		let size = radius / look.radius;
+		let draw = () => void drawEffectAt(brush, look.name, { x, y }, { ...play, size });
+		return [{ y: isFlat ? FLOOR : y + radius, draw }];
 	}
 	let ground = GROUNDS[kind];
 	let size = radius / ground.radius;
@@ -204,6 +290,9 @@ function fallOf(brush: Brush, { kind, length, radius, time, x, y }: SpellFall): 
 		let size = Math.max(1, radius / PRISON.radius);
 		return [{ y: y + 2, draw: () => void drawEffectAt(brush, name, at, { ...play, size }) }];
 	}
+	if (kind === "spike") {
+		return [{ y: FLOOR, draw: () => void drawEffectAt(brush, "spikes/sign", at, { time }) }];
+	}
 	let left = SKY.height * (1 - Math.min(1, time / length));
 	let rock = { x: x + left * SKY.lean, y: y - left };
 	return [
@@ -213,11 +302,18 @@ function fallOf(brush: Brush, { kind, length, radius, time, x, y }: SpellFall): 
 }
 
 /** What the character's magic puts in the room, each part at its turn, with the circle of a chant. */
-export function spellsOf(brush: Brush, { game, time }: Scene): Standing[] {
+export function spellsOf(brush: Brush, scene: Scene): Standing[] {
+	let { game, time } = scene;
 	let { chant, field } = game.magic;
 	let standing = [
 		...field.zones.flatMap((zone) => zoneOf(brush, zone)),
 		...field.falls.flatMap((fall) => fallOf(brush, fall)),
+		...aftermathOf(scene).bursts.flatMap(({ name, since, size, x, y }): Standing[] => {
+			let place = RISING[name];
+			if (place === undefined) return [];
+			let draw = () => void drawEffectAt(brush, name, { x, y }, { time: time - since, size });
+			return [{ y: place === "floor" ? FLOOR : y, draw }];
+		}),
 	];
 	if (chant === null) return standing;
 	let circle = `chant/${SPELLBOOK[chant.spell].element}`;
@@ -250,7 +346,9 @@ export function lightsOf(scene: Scene): SpellLight[] {
 	for (let { name, x, y } of bursts) {
 		let [spell = ""] = name.split("/");
 		let known = Object.entries(SPELLBOOK).find(([id]) => id === spell);
-		if (known !== undefined) lights.push({ glow: known[1].element, x, y, size: 0.8 });
+		if (known === undefined || name === "healing/mended") continue;
+		let { element, rank } = known[1];
+		lights.push({ glow: element, x, y, size: rank === "superior" ? 1 : 0.8 });
 	}
 	for (let { to } of lines) lights.push({ glow: "lightning", x: to.x, y: to.y - 10, size: 0.8 });
 	let { chant, field } = game.magic;
@@ -266,7 +364,16 @@ export function lightsOf(scene: Scene): SpellLight[] {
 	for (let { cast, x, y } of field.bolts) {
 		lights.push({ glow: SPELLBOOK[cast.spell].element, x, y, size: 0.6 });
 	}
-	for (let { cast, half, length, radius, time, x, y } of field.zones) {
+	for (let zone of field.zones) {
+		let { cast, half, length, radius, time, x, y } = zone;
+		if (zone.kind === "eclipse") {
+			lights.push({
+				glow: "darkness",
+				...sunOf(zone),
+				size: GLOOM.light * shadeOf(zone),
+			});
+			continue;
+		}
 		let left = Math.min(1, (length - time) / FADES);
 		let size = (0.4 + radius / 60) * Math.max(0, left);
 		let ends = half.x === 0 && half.y === 0 ? [0] : [-0.8, 0, 0.8];
@@ -279,5 +386,5 @@ export function lightsOf(scene: Scene): SpellLight[] {
 		let left = kind === "meteor" ? SKY.height * (1 - share) : 0;
 		lights.push({ glow, x: x + left * SKY.lean, y: y - left, size: kind === "bolt" ? 0.3 : 0.7 });
 	}
-	return lights;
+	return lights.map((light) => ({ ...light, size: light.size * (REACHES[light.glow] ?? 1) }));
 }

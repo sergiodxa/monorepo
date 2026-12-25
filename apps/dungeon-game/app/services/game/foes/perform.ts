@@ -23,7 +23,7 @@ import { emerge, isBlocked } from "./emerge";
 import { flies } from "./flight";
 import { aimSlam, leaveTrail, markDive, markSlam, strike } from "./marks";
 import { mindOf } from "./mind";
-import { companyOf, hasShield, isStronger, isSurrounding, moveOf, powerOf } from "./state";
+import { companyOf, hasShield, isLost, isStronger, isSurrounding, moveOf, powerOf } from "./state";
 
 /** The share of the signal a foe goes on aiming for; after it, the attack goes where it looks. */
 const AIMS = 0.6;
@@ -124,10 +124,13 @@ function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 	game.emit("shot", foe);
 }
 
-/** Follows the character with the aim for the first part of the signal, then attacks where it aimed. */
+/**
+ * Follows the character with the aim for the first part of the signal, then attacks where it aimed. One
+ * that has lost sight of them attacks where it saw them last.
+ */
 export function stepWindup(game: Game, foe: Foe, action: FoeAction & { kind: "windup" }): void {
 	let move = moveOf(game, foe, action.move);
-	if (action.time < move.windup * AIMS) {
+	if (action.time < move.windup * AIMS && !isLost(foe)) {
 		let aim = directionTo(foe, game.hero);
 		if (canAim(foe, aim)) {
 			action.aim = move.kind === "run" && move.straight === true ? straighten(aim) : aim;

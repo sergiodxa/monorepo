@@ -115,6 +115,8 @@ export interface Trip {
 	attempt: Attempt | null;
 	/** Whether Last Flame already saved the character on this trip. */
 	isFlameSpent: boolean;
+	/** The floors where the light of Healing already treated a wound. */
+	healed: ReadonlyArray<number>;
 }
 
 /** What a hit was made with. `fire` is what burns afterwards, and `returned` a foe's own attack. */

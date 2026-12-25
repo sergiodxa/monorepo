@@ -9,8 +9,10 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Mark } from "~/app/services/game/foes/mind";
 import type { SpellEvent } from "~/app/services/game/magic/field";
+import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Foe, Room, Vector } from "~/app/services/game/types";
 
+import { HEALING } from "~/app/services/game/magic/balance";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 import { EFFECTS } from "~/resources/art/studio/effects";
 
@@ -77,6 +79,12 @@ export function noteSpells(game: Game, events: ReadonlyArray<SpellEvent>): void 
 	memoryOf(game).told.push(...events);
 }
 
+/** The radius from which the burst of a spell has a larger drawing. */
+const WIDE: Readonly<Partial<Record<SpellId, number>>> = {
+	"ice-prison": 20,
+	healing: (HEALING.radius + HEALING.wider) / 2,
+};
+
 /** The effect that plays for something magic told, if it has one. */
 function burstOf({ kind, radius, spell, x, y }: SpellEvent, since: number): Burst | null {
 	let play = (part: string): Burst | null => {
@@ -84,10 +92,11 @@ function burstOf({ kind, radius, spell, x, y }: SpellEvent, since: number): Burs
 		return EFFECTS.has(name) ? { name, x, y, since, size: 1 } : null;
 	};
 	if (kind === "impact") return play("impact");
+	if (kind === "mended") return play("mended");
 	if (kind === "frozen") return { name: "shard/impact", x, y, since, size: 1.4 };
 	if (kind !== "explosion") return null;
-	if (spell === "fireball") return play("explosion");
-	let isWide = spell === "ice-prison" && (radius ?? 0) > 20;
+	if (spell === "fireball" || spell === "rock") return play("explosion");
+	let isWide = (radius ?? 0) > (WIDE[spell] ?? Infinity);
 	return isWide ? play("explosion") : play("impact");
 }
 
@@ -96,6 +105,12 @@ function show(memory: Memory, time: number): void {
 	for (let event of memory.told) {
 		if (event.kind === "explosion" && event.spell === "storm") {
 			memory.bursts.push({ name: "storm/flight", x: event.x, y: event.y, since: time, size: 1 });
+		}
+		if (event.kind === "explosion" && event.spell === "eclipse") {
+			for (let { x, y } of memory.foes) {
+				memory.bursts.push({ name: "eclipse/impact", x, y, since: time, size: 1 });
+			}
+			continue;
 		}
 		let burst = burstOf(event, time);
 		if (burst !== null) memory.bursts.push(burst);

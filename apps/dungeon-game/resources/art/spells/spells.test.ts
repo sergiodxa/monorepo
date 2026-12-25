@@ -8,7 +8,21 @@
 
 import { describe, expect, test } from "vitest";
 
-import { BLIZZARD, EXPLOSION, METEOR, PRISON, STORM } from "~/app/services/game/magic/balance";
+import {
+	BLIZZARD,
+	EXPLOSION,
+	GALE,
+	HEALING,
+	HURRICANE,
+	METEOR,
+	MIST,
+	PRISON,
+	SANCTUARY,
+	SPIKES,
+	SPLINTERS,
+	STORM,
+	WHIRLWIND,
+} from "~/app/services/game/magic/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
 
 import type { Drawing } from "../item";
@@ -87,6 +101,18 @@ describe("what hurts is as wide as it looks", () => {
 		["a puddle of venom", PATCHES.venom, BLOW_RADIUS],
 		["a web on the floor", PATCHES.web, BLOW_RADIUS],
 		["a bolt of the storm", SPELL_ANIMATIONS.storm.impact, STORM.radius],
+		["a whirlwind", SPELL_ANIMATIONS.whirlwind.area, WHIRLWIND.radius],
+		["a wider whirlwind", SPELL_ANIMATIONS.whirlwind.wide, WHIRLWIND.wider],
+		["a hurricane", SPELL_ANIMATIONS.hurricane.area, HURRICANE.radius],
+		["a gale", SPELL_ANIMATIONS.hurricane.gale, GALE.radius],
+		["the splinters of a rock", SPELL_ANIMATIONS.rock.explosion, SPLINTERS.radius],
+		["a spike", SPELL_ANIMATIONS.spikes.impact, SPIKES.radius],
+		["a sanctuary", SPELL_ANIMATIONS.sanctuary.area, SANCTUARY.radius],
+		["a wider sanctuary", SPELL_ANIMATIONS.sanctuary.wide, SANCTUARY.wider],
+		["the light that heals", SPELL_ANIMATIONS.healing.impact, HEALING.radius],
+		["the light that heals further", SPELL_ANIMATIONS.healing.explosion, HEALING.wider],
+		["a mist", SPELL_ANIMATIONS.mist.area, MIST.radius],
+		["a wider mist", SPELL_ANIMATIONS.mist.wide, MIST.wider],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

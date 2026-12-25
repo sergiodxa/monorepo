@@ -17,7 +17,7 @@ import type { DiveMove, RunMove, SlamMove } from "./moves";
 
 import { emerge } from "./emerge";
 import { mindOf } from "./mind";
-import { isStronger, powerOf } from "./state";
+import { isLost, isStronger, powerOf } from "./state";
 import { quench } from "./traits";
 
 /** The share of its warning a mark follows the character for; the rest is the time to step out. */
@@ -175,7 +175,7 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 	for (let mark of mind.marks) {
 		let before = mark.time;
 		mark.time += seconds;
-		if (mark.follows && mark.time < mark.lands * FOLLOWS) {
+		if (mark.follows && !isLost(foe) && mark.time < mark.lands * FOLLOWS) {
 			mark.x = hero.x;
 			mark.y = hero.y;
 		}

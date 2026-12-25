@@ -123,7 +123,10 @@ export class Magic {
 		this.progress = progress;
 		this.#stats = stats;
 		this.mana = stats.mana;
-		this.field = new SpellField({ reached: (world, cast) => this.#reached(world, cast) });
+		this.field = new SpellField({
+			reached: (world, cast) => this.#reached(world, cast),
+			restored: (mana) => this.restore(mana),
+		});
 	}
 
 	/**

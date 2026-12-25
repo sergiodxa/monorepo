@@ -118,6 +118,7 @@ function spellSound({ kind, spell }: SpellEvent): Sound | null {
 	if (kind === "no-mana") return ["no-mana", 0.5];
 	if (kind === "impact" || kind === "bolt") return [`${spell}-impact`, 0.5];
 	if (kind === "explosion" || kind === "frozen") return [`${spell}-impact`, 0.7];
+	if (kind === "mended") return ["ready", 0.6];
 	return kind === "improved" ? ["ready", 0.7] : null;
 }
 

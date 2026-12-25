@@ -9,11 +9,11 @@
 import type { Foe, Room, Vector } from "../types";
 
 import type { Target } from "./aim";
-import type { Cast, SpellField, SpellWorld } from "./field";
+import type { Cast, SpellField, SpellWorld, SpellZone } from "./field";
 import type { SpellEffect, SpellId } from "./spells";
 
 import { pointAhead } from "./aim";
-import { BOLTS, SPELL_NUMBERS } from "./balance";
+import { BOLTS, BOUNCE, SPELL_NUMBERS } from "./balance";
 
 /** How far above the character's feet a spell leaves. */
 const HAND = 4;
@@ -83,6 +83,23 @@ export function landingOf({ hero, room, target }: Aimed, ahead: number): Vector 
 	return pointAhead(room, hero, target.direction, ahead);
 }
 
+/** Leaves a round place that hits whoever is inside with all the power of the cast, unless it says other. */
+export function openZone(
+	{ cast, field }: Pick<Release, "cast" | "field">,
+	zone: Pick<SpellZone, "every" | "kind" | "length" | "radius" | "x" | "y"> & Partial<SpellZone>,
+): void {
+	field.zones.push({
+		cast,
+		half: { x: 0, y: 0 },
+		time: 0,
+		power: cast.power,
+		bite: SPELL_NUMBERS[cast.spell].bite,
+		chase: 0,
+		next: new Map(),
+		...zone,
+	});
+}
+
 /** Throws one bolt, or a fan of them that hits each foe once. */
 export function throwBolts(release: Release, spell: keyof typeof BOLTS): void {
 	let { cast, field, target, world } = release;
@@ -99,6 +116,7 @@ export function throwBolts(release: Release, spell: keyof typeof BOLTS): void {
 			radius,
 			left: SPELL_NUMBERS[spell].range,
 			struck,
+			bounces: cast.effects.has("bounce") ? BOUNCE.times : 0,
 		});
 	}
 }

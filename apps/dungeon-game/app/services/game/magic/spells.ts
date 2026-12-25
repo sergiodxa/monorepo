@@ -1,5 +1,5 @@
 /**
- * The nine spells: the element and the rank of each, the effect it gains at each fixed level, and what
+ * Every spell: the element and the rank of each, the effect it gains at each fixed level, and what
  * its damage, mana and cooldown are at any level in between.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -23,6 +23,17 @@ export const SPELLS = [
 	"spark",
 	"chain-lightning",
 	"storm",
+	"gust",
+	"whirlwind",
+	"hurricane",
+	"rock",
+	"spikes",
+	"ray-of-light",
+	"sanctuary",
+	"healing",
+	"venom-dart",
+	"mist",
+	"eclipse",
 ] as const;
 
 /** One of the spells. */
@@ -65,6 +76,8 @@ export interface Improvement {
 export interface Spell {
 	element: SpellElement;
 	rank: SpellRank;
+	/** The effects it has from the first level, which no improvement tells about. */
+	innate?: ReadonlyArray<SpellEffect>;
 	/** Its improvements, from the first level to the last. */
 	improvements: ReadonlyArray<Improvement>;
 }
@@ -152,6 +165,106 @@ export const SPELLBOOK: Readonly<Record<SpellId, Spell>> = {
 			{ level: 35, effect: "multiply" },
 		],
 	},
+	gust: {
+		element: "wind",
+		rank: "basic",
+		improvements: [
+			{ level: 5, effect: "push" },
+			{ level: 10, effect: "pierce" },
+		],
+	},
+	whirlwind: {
+		element: "wind",
+		rank: "advanced",
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "chase" },
+		],
+	},
+	hurricane: {
+		element: "wind",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "push" },
+			{ level: 10, effect: "stun" },
+			{ level: 20, effect: "mana" },
+			{ level: 35, effect: "multiply" },
+		],
+	},
+	rock: {
+		element: "earth",
+		rank: "basic",
+		improvements: [
+			{ level: 5, effect: "stun" },
+			{ level: 10, effect: "explode" },
+		],
+	},
+	spikes: {
+		element: "earth",
+		rank: "advanced",
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "push" },
+		],
+	},
+	"ray-of-light": {
+		element: "light",
+		rank: "basic",
+		improvements: [
+			{ level: 5, effect: "stun" },
+			{ level: 10, effect: "bounce" },
+		],
+	},
+	sanctuary: {
+		element: "light",
+		rank: "advanced",
+		improvements: [
+			{ level: 5, effect: "stamina" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "mana" },
+		],
+	},
+	healing: {
+		element: "light",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "stun" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "stamina" },
+			{ level: 35, effect: "multiply" },
+		],
+	},
+	"venom-dart": {
+		element: "darkness",
+		rank: "basic",
+		innate: ["poison"],
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "multiply" },
+		],
+	},
+	mist: {
+		element: "darkness",
+		rank: "advanced",
+		innate: ["poison"],
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "chase" },
+		],
+	},
+	eclipse: {
+		element: "darkness",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "poison" },
+			{ level: 20, effect: "stamina" },
+			{ level: 35, effect: "explode" },
+		],
+	},
 };
 
 /** The level of a spell's last effect; past it only the damage grows. */
@@ -161,8 +274,9 @@ export function lastLevelOf(spell: SpellId): number {
 
 /** The effects a spell has at a level. */
 export function effectsAt(spell: SpellId, level: number): ReadonlySet<SpellEffect> {
-	let { improvements } = SPELLBOOK[spell];
-	return new Set(improvements.filter((one) => one.level <= level).map(({ effect }) => effect));
+	let { improvements, innate = [] } = SPELLBOOK[spell];
+	let gained = improvements.filter((one) => one.level <= level).map(({ effect }) => effect);
+	return new Set([...innate, ...gained]);
 }
 
 /** The next effect a spell will gain, or null once it has them all. */

@@ -18,7 +18,11 @@ import type { SpellId } from "./spells";
 import { pointAhead } from "./aim";
 import { BLIZZARD, CHAIN, METEOR, PRISON, SPELL_NUMBERS, STORM, WALL } from "./balance";
 import { aimedOf, landingOf, throwBolts, turned } from "./craft";
+import { CLOUD, DARK_SUN, DART } from "./darkness";
+import { LINE_OF_SPIKES, ROCK } from "./earth";
 import { nearestTo } from "./field";
+import { HEALING_LIGHT, LIT_CIRCLE, RAY } from "./light";
+import { GUST, STORM_OF_WIND, WHIRL } from "./wind";
 
 /** Where a wall rises: across the way the character aims, on the foe aimed at or close to them. */
 function wallOf(aimed: Aimed): NonNullable<Landing["wall"]> {
@@ -174,6 +178,17 @@ const CRAFTS: Readonly<Record<SpellId, Craft>> = {
 			field.storms.push({ cast, time: 0, next: STORM.every / 2, turns: new Map() });
 		},
 	},
+	gust: GUST,
+	whirlwind: WHIRL,
+	hurricane: STORM_OF_WIND,
+	rock: ROCK,
+	spikes: LINE_OF_SPIKES,
+	"ray-of-light": RAY,
+	sanctuary: LIT_CIRCLE,
+	healing: HEALING_LIGHT,
+	"venom-dart": DART,
+	mist: CLOUD,
+	eclipse: DARK_SUN,
 };
 
 /** Where a spell would go if it left now, exactly as {@link releaseSpell} sends it. */

@@ -3,7 +3,7 @@ title: Rooms and traps
 aliases:
   - Rooms
   - Traps
-  - Spikes
+  - Floor spikes
   - Arrow slits
   - Nest
 icon: /images/items/open-chest.png
