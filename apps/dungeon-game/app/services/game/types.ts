@@ -11,6 +11,7 @@ import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
 import type { Burst, Trait } from "./foes/traits";
+import type { Move } from "./foes/moves";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
@@ -255,6 +256,10 @@ export interface Foe extends Vector {
 	isDummy?: boolean;
 	/** What it has on top of its species, as a champion does; missing for a plain one. */
 	traits?: ReadonlyArray<Trait>;
+	/** The attacks it has in the place of those of its species. */
+	moves?: ReadonlyArray<Move>;
+	/** What a body that got up has on it, which it leaves when it falls, and which of the fallen it was. */
+	risen?: { item: Item; who: number };
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
 	mind?: FoeMind;
 }
@@ -872,6 +877,7 @@ export interface GameEvent extends Vector {
 		| "spores"
 		| "sheltered"
 		| "searched"
+		| "risen"
 		| "blessed"
 		| "unblessed"
 		| "refused"

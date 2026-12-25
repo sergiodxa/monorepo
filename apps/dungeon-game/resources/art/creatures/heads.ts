@@ -30,6 +30,7 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	turret: 37,
 	"ice-wolf": 25,
 	fallen: 32,
+	risen: 25,
 	wisp: 36,
 	"frost-archer": 28,
 	wight: 32,

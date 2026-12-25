@@ -157,6 +157,22 @@ test.each(WEAPONS)("the one who went before fights with a %s", (weapon) => {
 	}
 });
 
+describe.each([0, 1, 2])("the adventurer number %i, up again,", (phase) => {
+	test.each([...WEAPONS, "short-sword", "heavy-sword", "staff"] as const)(
+		"fights with a %s",
+		(weapon) => {
+			let { risen } = CREATURES;
+			for (let isBare of [true, false]) {
+				let frames = framesOf(risen, { phase, weapon, isBare });
+				expect(cutFrames(frames)).toEqual([]);
+				let keys = new Set([...frames.values()].flat().join(""));
+				keys.delete(".");
+				expect([...keys].filter((key) => risen.palettes.common[key] === undefined)).toEqual([]);
+			}
+		},
+	);
+});
+
 test("a creature without a pose does the nearest thing it can", () => {
 	expect(poseFor(CREATURES.wolf, "roll")).toBe("walk");
 	expect(poseFor(CREATURES.fallen, "roll")).toBe("roll");

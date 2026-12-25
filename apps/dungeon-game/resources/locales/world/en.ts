@@ -9,6 +9,7 @@
 export default {
 	notices: {
 		guarded: "It fills the way down. The stairs are behind it.",
+		risen: "The body gets up, and it still has its hands on what it was carrying.",
 	},
 	/** What a champion has on top of its species, over its head when it notices the character. */
 	traits: {

@@ -20,6 +20,7 @@ import { mindOf } from "../foes/mind";
 import { fullLifeOf } from "../foes/state";
 import { placeMission } from "../growing";
 import { fits } from "../movement";
+import { wakeWith, whoFell } from "../risen";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
 import { placeWanderer } from "../wandering";
 
@@ -52,7 +53,7 @@ function nameOf({ id, isMission = false, rare, species, strong }: Foe): string {
 
 /** A foe as a save keeps it, whole again whatever it has been through. */
 function describeFoe(foe: Foe): SavedFoe {
-	let { id, isGiant, isMission, might, rare, species, strong, traits, x, y } = foe;
+	let { id, isGiant, isMission, might, rare, risen, species, strong, traits, x, y } = foe;
 	return {
 		id,
 		species,
@@ -67,6 +68,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(isGiant === true ? { isGiant } : {}),
 		...(foe.shield === null ? { isBare: true } : {}),
 		...(traits === undefined ? {} : { traits: [...traits] }),
+		...(risen === undefined ? {} : { risen: risen.item }),
 	};
 }
 
@@ -74,7 +76,10 @@ function describeFoe(foe: Foe): SavedFoe {
  * The foe a save kept. A boss with a life bar comes back as the floor has it, with the life, the armor and
  * the second half it has now, since a save from before the bars counts its life in wounds.
  */
-function raiseFoe(saved: SavedFoe, floor: number, fresh: ReadonlyArray<Foe>): Foe {
+function raiseFoe(
+	saved: SavedFoe,
+	{ floor, fresh, room }: { floor: number; fresh: ReadonlyArray<Foe>; room: number },
+): Foe {
 	let { id, isBare, isGiant, isMission, life, might, protection, rare, species, strong } = saved;
 	let isFurious = fresh.some((foe) => foe.species === species && mindOf(foe).second === 2);
 	let foe = createFoe(id, species, saved, {
@@ -92,7 +97,7 @@ function raiseFoe(saved: SavedFoe, floor: number, fresh: ReadonlyArray<Foe>): Fo
 	if (isMission === true) foe.isMission = true;
 	if (isGiant === true) foe.isGiant = true;
 	if (isBare === true) foe.shield = null;
-	return foe;
+	return saved.risen === undefined ? foe : wakeWith(foe, saved.risen, whoFell(floor, room));
 }
 
 /**
@@ -151,7 +156,8 @@ function change(room: Room, changes: RoomChanges, floor: number): void {
 		isVisited,
 		loot = [],
 	} = changes;
-	room.foes = foes?.map((foe) => raiseFoe(foe, floor, room.foes)) ?? room.foes;
+	room.foes =
+		foes?.map((foe) => raiseFoe(foe, { floor, fresh: room.foes, room: room.id })) ?? room.foes;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
 	room.visited = isVisited === true;
 	room.crystals = crystals.map((crystal) => ({ ...crystal, time: LAIN }));

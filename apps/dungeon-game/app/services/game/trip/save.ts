@@ -32,6 +32,8 @@ export interface SavedFoe extends Vector {
 	isBare?: boolean | undefined;
 	/** What a champion has on top of its species; missing for a plain foe. */
 	traits?: Trait[] | undefined;
+	/** What a body that got up still has on it. */
+	risen?: Item | undefined;
 }
 
 /** What a room differs in from the same one of a new floor. A missing field is as a new one has it. */
@@ -94,7 +96,7 @@ const WHOLE = AMOUNT.refine(Number.isInteger, "Always whole");
 /** A flag that is only written when it is needed. */
 const FLAG = s.optional(s.boolean());
 
-const FOE = s.object({
+const FOE = {
 	id: WHOLE,
 	species: s.enum_(SPECIES),
 	x: s.number(),
@@ -108,7 +110,7 @@ const FOE = s.object({
 	isGiant: FLAG,
 	isBare: FLAG,
 	traits: s.optional(s.array(s.enum_(TRAITS))),
-});
+};
 
 const CRYSTAL = s.object({
 	x: s.number(),
@@ -146,7 +148,7 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		id: WHOLE,
 		isVisited: FLAG,
 		gone: s.optional(s.array(s.number())),
-		foes: s.optional(s.array(FOE)),
+		foes: s.optional(s.array(s.object({ ...FOE, risen: s.optional(item) }))),
 		crystals: s.optional(s.array(CRYSTAL)),
 		loot: s.optional(s.array(loot)),
 		isBurnt: FLAG,

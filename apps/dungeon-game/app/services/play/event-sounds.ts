@@ -88,6 +88,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	guarded: ["locked-door", 0.6],
 	sheltered: ["rest-camp", 0.6],
 	searched: ["equip", 0.5],
+	risen: ["wight-signal", 0.7],
 	blessed: ["prayer", 0.7],
 	warded: ["block", 0.35],
 	thundered: ["spark-impact", 0.6],

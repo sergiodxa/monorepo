@@ -21,6 +21,7 @@ import { isBoss } from "~/app/services/game/foes/bosses";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
 import { hasTrait } from "~/app/services/game/foes/traits";
+import { weaponOf } from "~/app/services/game/risen";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
@@ -72,6 +73,10 @@ export function toned(picture: Picture, tone: Tone | null): Picture {
 
 /** What to ask the studio for to draw a foe as it is now. */
 function lookOf(foe: Foe, god: string | null, isGiant: boolean): CreatureLook {
+	if (foe.risen !== undefined) {
+		let condition = { phase: foe.risen.who, isBare: !hasShield(foe), weapon: weaponOf(foe) };
+		return { isGiant, id: "risen", coat: "common", condition };
+	}
 	return {
 		isGiant,
 		id: foe.species as CreatureId,

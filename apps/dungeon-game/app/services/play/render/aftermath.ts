@@ -16,8 +16,11 @@ import { EFFECTS } from "~/resources/art/studio/effects";
 
 import type { Scene } from "./scene";
 
-/** The seconds a body stays on the floor, the last ones while it fades. */
-export const BODY = { stays: 1.1, fades: 0.4 } as const;
+/**
+ * The seconds a body stays on the floor, the last ones while it fades, and the ones a body that had got up
+ * takes to fall, since the room draws it lying from then on.
+ */
+export const BODY = { stays: 1.1, fades: 0.4, falls: 0.35 } as const;
 
 /** The seconds a line of lightning lasts. */
 export const LINE_TIME = 0.15;
@@ -142,7 +145,9 @@ export function aftermathOf({ game, time }: Pick<Scene, "game" | "time">): After
 		memory.bursts.push({ name: `blow/${kind}`, x, y, since: time, size: radius / BLOW_RADIUS });
 	}
 	show(memory, time);
-	memory.bodies = memory.bodies.filter(({ since }) => time - since < BODY.stays);
+	memory.bodies = memory.bodies.filter(
+		({ foe, since }) => time - since < (foe.risen === undefined ? BODY.stays : BODY.falls),
+	);
 	memory.bursts = memory.bursts.filter((burst) => isPlaying(burst, time));
 	memory.lines = memory.lines.filter(({ since }) => time - since < LINE_TIME);
 	return memory;

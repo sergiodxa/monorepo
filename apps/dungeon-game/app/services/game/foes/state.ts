@@ -60,10 +60,14 @@ export function isBeaten(foe: Foe): boolean {
 	return foe.mind?.beaten === true;
 }
 
-/** Whether hits pass by a foe: it is rolling, under water, up on the ceiling or lost in the dark. */
+/**
+ * Whether hits pass by a foe: it is rolling, getting up from the floor, under water, up on the ceiling or
+ * lost in the dark.
+ */
 export function isDodging(foe: Foe): boolean {
 	let { action, mind } = foe;
-	return action.kind === "act" && (action.move === "roll" || mind?.hidden === true);
+	if (action.kind !== "act") return false;
+	return action.move === "roll" || action.move === "rise" || mind?.hidden === true;
 }
 
 /** Whether a foe still has a shield, a bark or a plate, which slows its turns. */
@@ -174,12 +178,12 @@ function currentPhase(foe: Foe, god: string | null = null): Phase | null {
 
 /** The attacks a foe has now. */
 export function movesOf(game: Game, foe: Foe): ReadonlyArray<Move> {
-	return currentPhase(foe, game.progress.god)?.moves ?? SPECIES[foe.species].moves;
+	return foe.moves ?? currentPhase(foe, game.progress.god)?.moves ?? SPECIES[foe.species].moves;
 }
 
 /** The attacks a foe has in its phase, whichever god the character chose. */
 function everyMove(foe: Foe): ReadonlyArray<Move> {
-	return currentPhase(foe)?.moves ?? SPECIES[foe.species].moves;
+	return foe.moves ?? currentPhase(foe)?.moves ?? SPECIES[foe.species].moves;
 }
 
 /** An attack by its name; one from an earlier phase answers the first of this one. */

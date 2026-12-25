@@ -299,7 +299,7 @@ export function bring(
 	}
 }
 
-/** Advances what a foe does standing: a blow, a burst of shots, a dive, a call, a roll or a drink. */
+/** Advances what a foe does standing: a blow, a burst of shots, a dive, a call, a roll, a drink or a body getting up. */
 export function stepAct(
 	game: Game,
 	foe: Foe,
@@ -308,6 +308,10 @@ export function stepAct(
 ): void {
 	let mind = mindOf(foe);
 	let isOver = action.time >= action.length;
+	if (action.move === "rise") {
+		if (isOver) foe.action = { kind: "hunt", time: 0 };
+		return;
+	}
 	if (action.move === "roll") {
 		walk(game, foe, action.aim, ADVENTURER.roll.speed, seconds);
 		if (isOver) foe.action = { kind: "hunt", time: 0 };

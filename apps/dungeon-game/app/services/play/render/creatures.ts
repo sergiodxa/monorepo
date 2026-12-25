@@ -67,6 +67,20 @@ function actingPose(move: string): CreaturePose {
 	return move === "roar" ? "signal" : "attack";
 }
 
+/** The shares of its rise that a body still lies there for, and that it is on its knees until. */
+const RISE = { lies: 0.35, kneels: 0.75 } as const;
+
+/** Whether a body has begun to get up but still lies as it did, drawn by the room and not as a foe. */
+export function isLying({ action }: Pick<Foe, "action">): boolean {
+	if (action.kind !== "act" || action.move !== "rise") return false;
+	return action.time < action.length * RISE.lies;
+}
+
+/** How a body gets up: on its knees first, and then on its feet with its head down. */
+function risingPosture({ length, time }: Foe["action"] & { kind: "act" }): Posture {
+	return { pose: time < length * RISE.kneels ? "yield" : "tired", frame: 0 };
+}
+
 /** The pose of a foe now. */
 export function postureOf(foe: Foe, time: number): Posture {
 	let { action, mind } = foe;
@@ -76,6 +90,7 @@ export function postureOf(foe: Foe, time: number): Posture {
 		return { pose: "signal", frame: share < 0.25 ? 0 : 1 };
 	}
 	if (action.kind === "charge") return played("attack", action.time);
+	if (action.kind === "act" && action.move === "rise") return risingPosture(action);
 	if (action.kind === "act") return played(actingPose(action.move), action.time);
 	if (action.kind === "stagger") return { pose: "stagger", frame: 0 };
 	if (action.kind === "yield") return played("yield", action.time);
@@ -101,7 +116,7 @@ export function scaleOf(foe: Foe): number {
 /** Draws a creature with its shadow, trembling while it prepares an attack. */
 export function drawCreature(brush: Brush, { game, time }: Scene, foe: Foe): void {
 	let { action, mind, species, x, y } = foe;
-	if (!isCreature(species)) return;
+	if (!isCreature(species) || isLying(foe)) return;
 	if (mind?.hidden === true) {
 		let hint = iife(() => {
 			if (action.kind !== "idle" && action.kind !== "hunt") return null;

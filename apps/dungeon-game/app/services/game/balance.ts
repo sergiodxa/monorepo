@@ -660,6 +660,12 @@ export const DROPS = {
 } as const;
 
 /**
+ * The bodies that get up when they are searched: the first floor with any, the chance of each one, and
+ * the seconds it takes to stand, when no hit reaches it.
+ */
+export const RISEN = { from: 4, chance: 1 / 3, rise: 1 } as const;
+
+/**
  * The gems of the dungeon: how many each rarity takes to reach and how many bring a piece that gains no
  * rarity up to the deepest floor, the properties offered at each step, and what leaves them: a boss the
  * first time it falls and every time after, a champion, a wanderer, and the chance that a chest has one.

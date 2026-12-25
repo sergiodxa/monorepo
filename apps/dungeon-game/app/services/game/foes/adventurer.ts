@@ -120,6 +120,43 @@ const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> =
 	],
 };
 
+/** What only a body that got up fights with: the weapons no god gives the one who went before. */
+const FOUND_MOVES = {
+	"short-sword": chain(
+		3,
+		{ reach: 27, arc: 1.05, windup: 0.42, quick: 0.28, cost: 11, step: 120 },
+		{ power: 1.35, arc: 1.4, windup: 0.4 },
+	),
+	"heavy-sword": chain(
+		2,
+		{ reach: 38, arc: 1.5, windup: 0.6, quick: 0.48, cost: 20, step: 90 },
+		{ power: 1.6, arc: 2, windup: 0.6 },
+	),
+	staff: [
+		{
+			id: "bolt",
+			kind: "shoot",
+			shot: "bolt",
+			windup: 0.7,
+			rest: 0.9,
+			cost: 28,
+			power: 0.9,
+			range: { from: 34, to: 220 },
+			speed: 165,
+		},
+		...chain(
+			1,
+			{ reach: 32, arc: 1.1, windup: 0.55, quick: 0.4, cost: 16, step: 60 },
+			{ power: 0.8, arc: 1.1, windup: 0.55 },
+		),
+	],
+} as const satisfies Partial<Record<WeaponKind, ReadonlyArray<Move>>>;
+
+/** The attacks of somebody who fights with a weapon. */
+export function movesWith(weapon: WeaponKind): ReadonlyArray<Move> {
+	return { ...WEAPON_MOVES, ...FOUND_MOVES }[weapon] ?? SWORD_CHAIN;
+}
+
 /** The numbers every spell shares. */
 const SPELL = { windup: 0.7, rest: 0.7, cost: 16, range: { from: 40, to: 260 } } as const;
 

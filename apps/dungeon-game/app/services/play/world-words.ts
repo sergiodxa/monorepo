@@ -88,7 +88,8 @@ export function worldNotice(
 			if (engine.room.world?.kind === "threshold") return null;
 			return (t) => t("story.notices.boss");
 		case "guarded":
-			return (t) => t("world.notices.guarded");
+		case "risen":
+			return (t) => t(`world.notices.${kind}`);
 		case "boss-gone":
 			return (t) => t("story.notices.bossGone");
 		case "spores":

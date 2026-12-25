@@ -254,7 +254,7 @@ function drawPalm(figure: Figure, [x, y]: Point, shines: boolean): void {
 }
 
 /** Draws whatever weapon the hand holds; its edge shines in the last phase. */
-function drawWeapon(figure: Figure, hand: Point, angle: number, moment: Moment): void {
+export function drawWeapon(figure: Figure, hand: Point, angle: number, moment: Moment): void {
 	let { phase, thrust, weapon } = moment;
 	let shines = phase === 2;
 	if (weapon === "spear") drawSpear(figure, hand, angle, shines);
@@ -377,7 +377,7 @@ function drawShield(figure: Figure, [x, y]: Point, view: Moment["view"]): void {
 }
 
 /** An arm in the sleeve of the robe from the shoulder to a hand of its own, for the poses the character lacks. */
-function drawArm(figure: Figure, from: Point, to: Point, phase: number): void {
+export function drawArm(figure: Figure, from: Point, to: Point, phase: number): void {
 	figure.draw(
 		limb([from, to], 1.6, 1.4, phase === 2 ? "aA" : "vV"),
 		ball(to[0], to[1], 1.7, 1.7, "sS"),
@@ -394,7 +394,7 @@ function bodyOf({ frame, phase, pose, view }: Moment): { grid: Grid; dip: number
 }
 
 /** Where the sword hand is in a moment, and the angle of the blade. */
-function gripOf(
+export function gripOf(
 	{ frame, isTired, pose, view, weapon }: Moment,
 	dip: number,
 ): { hand: Point; angle: number } {

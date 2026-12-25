@@ -87,6 +87,7 @@ import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
+import { layDown } from "./risen";
 import { earnTrophy, trophyEdge } from "./trophies";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
@@ -549,6 +550,15 @@ function tellFall(game: Game, foe: Foe, harm: Harm, { cast, isUnseen = false }: 
 	if (game.room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
 }
 
+/** Leaves the crystal of a foe where it stood, with whatever else its species gives. */
+function leaveSpoils(game: Game, foe: Foe): void {
+	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
+	let worth = isWanderer(foe.species) ? Infinity : (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep;
+	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
+	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
+	for (let item of spoilsOf(game.seed, game.progress, foe, game.floor)) leaveItem(game, item, foe);
+}
+
 /** Takes a foe out of the room, with its crystal, and whatever else it leaves, where it stood. */
 function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	let wasBeaten = isBeaten(foe);
@@ -559,11 +569,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	}
 	game.room.foes = game.room.foes.filter((other) => other !== foe);
 	leaveBurst(game, foe);
-	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
-	let worth = isWanderer(foe.species) ? Infinity : (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep;
-	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
-	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
-	for (let item of spoilsOf(game.seed, game.progress, foe, game.floor)) leaveItem(game, item, foe);
+	if (!layDown(game, foe)) leaveSpoils(game, foe);
 	game.emit("fell", foe, { species: foe.species });
 	game.note({ kind: "hunt", species: foe.species });
 	tellFall(game, foe, harm, how);

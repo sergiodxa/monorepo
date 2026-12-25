@@ -57,7 +57,7 @@ export function hasGuard({ foes }: Room): boolean {
 	return foes.some((foe) => isBoss(foe.species) && !isBeaten(foe));
 }
 
-/** Whether there is nothing to do with a fixture: a fire gone out, an open chest, or loot to walk over. */
+/** Whether there is nothing to do with a fixture: a fire gone out, an open chest, a body on its feet, or loot to walk over. */
 function isIdle(game: Game, one: Usable): boolean {
 	switch (one.kind) {
 		case "embers":
@@ -66,7 +66,7 @@ function isIdle(game: Game, one: Usable): boolean {
 		case "chest":
 			return one.isOpen === true;
 		case "fallen":
-			return one.used === true;
+			return one.used === true || game.room.foes.some(({ risen }) => risen !== undefined);
 		case "stairs-down":
 			return hasGuard(game.room);
 		default:

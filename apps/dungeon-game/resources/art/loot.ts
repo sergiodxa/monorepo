@@ -161,7 +161,7 @@ export const GLINTS: ReadonlyArray<Drawing> = [
 ].map((grid) => ({ detail: 2, grid, palette: { w: "#ffffff", x: "#a8e8ff" } }));
 
 /** The looks of the adventurers a floor can hold. */
-const VICTIMS: ReadonlyArray<{ look: Look; outfit: Outfit }> = [
+export const VICTIMS: ReadonlyArray<{ look: Look; outfit: Outfit }> = [
 	{
 		look: {
 			hair: "cropped",
@@ -198,7 +198,7 @@ const VICTIMS: ReadonlyArray<{ look: Look; outfit: Outfit }> = [
 ];
 
 /** Turns a color toward the gray of the floor. */
-function fade(color: string, share: number): string {
+export function fade(color: string, share: number): string {
 	let [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as [
 		number,
 		number,

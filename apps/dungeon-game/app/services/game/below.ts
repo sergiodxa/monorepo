@@ -17,7 +17,7 @@ import { sicken } from "./ailing";
 import { DROPS, FIXED_STEP, GEMS, HURT } from "./balance";
 import { register } from "./beginning";
 import { isShut } from "./floor";
-import { furnishFloor, keyOf } from "./floors";
+import { furnishFloor } from "./floors";
 import { isBeaten } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
@@ -29,6 +29,7 @@ import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { giveItem, leaveGems, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
+import { empty, isRestless, rise } from "./risen";
 import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
 import { noteWanderer } from "./wandering";
@@ -207,12 +208,15 @@ export function useService(game: Game, fixture: WorldFixture): void {
 	}
 }
 
-/** Searches somebody who fell here, once a day. */
+/** Searches somebody who fell here, once a day. Some get up instead, and keep what they had until they fall again. */
 function search(game: Game, fixture: WorldFixture): void {
 	let { current, floor, hero, progress, seed } = game;
-	fixture.used = true;
-	progress.opened.push(keyOf(floor, current));
 	let item = findEquipment(seed, progress, { level: floor });
+	if (isRestless(seed, { day: progress.day, floor, room: current })) {
+		rise(game, fixture, item);
+		return;
+	}
+	empty(game, fixture);
 	leaveItem(game, item, hero);
 	game.emit("searched", fixture, { item });
 }

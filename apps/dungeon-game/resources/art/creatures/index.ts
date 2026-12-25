@@ -16,6 +16,7 @@ import { hunter, spider, sprite, treant, wasp } from "./forest";
 import { golem, imp, salamander, smithShade, turret } from "./forge";
 import { fallen, frostArcher, wight, wisp } from "./frozen";
 import { goblin, goblinArcher } from "./goblins";
+import { risen } from "./risen";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
 import { bellringer, lanternMoth, quarryRam } from "./wanderers";
 import { dialTortoise, geodeMole, prismHeron } from "./wanderers-beasts";
@@ -43,6 +44,7 @@ export const CREATURES = {
 	turret,
 	"ice-wolf": iceWolf,
 	fallen,
+	risen,
 	wisp,
 	"frost-archer": frostArcher,
 	wight,
