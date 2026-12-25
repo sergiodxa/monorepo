@@ -21,6 +21,7 @@ import { FIXED_STEP, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { isClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
+import { reflects, throwBack } from "./foes/traits";
 import { amountOf, joinEffects } from "./gear";
 import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
@@ -55,6 +56,10 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 		return true;
 	}
 	let { cast, hit, push, spell, stagger } = blow;
+	if (reflects(foe, hit.direction)) {
+		throwBack(game, foe);
+		return false;
+	}
 	let { element } = SPELLBOOK[spell];
 	let isGear = blow.isGear === true;
 	let skill = isGear

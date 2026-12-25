@@ -10,6 +10,8 @@ import type { Foe, FoeSpecies, Vector } from "../types";
 
 import { FOE_SHIELD, STRONG } from "../balance";
 
+import type { Trait } from "./traits";
+
 import { hasBar, isBoss } from "./bosses";
 import { mightAt, protectionAt, toughnessAt } from "./depth";
 import { createMind } from "./mind";
@@ -24,6 +26,8 @@ export interface FoeOptions {
 	floor?: number;
 	/** Whether a boss changes at half of its life to the way of fighting it keeps for later meetings. */
 	isFurious?: boolean;
+	/** What it has on top of its species; each one shows on its body. */
+	traits?: ReadonlyArray<Trait>;
 }
 
 /** The first species, whose armor wears by the plain power of each hit. */
@@ -40,7 +44,7 @@ export function createFoe(
 	id: number,
 	species: FoeSpecies,
 	at: Vector,
-	{ strong = false, rare = false, floor = 1, isFurious = false }: FoeOptions = {},
+	{ strong = false, rare = false, floor = 1, isFurious = false, traits = [] }: FoeOptions = {},
 ): Foe {
 	let stats = SPECIES[species];
 	let deeper = floor - 1;
@@ -77,6 +81,7 @@ export function createFoe(
 		walked: 0,
 	};
 	foe.mind = createMind(foe, { hidden: stats.hides === true, toughness: toughnessAt(floor) });
+	if (traits.length > 0) foe.traits = traits;
 	if (isFurious) foe.mind.second = 2;
 	if (species === "fallen") foe.mind.potions = 1;
 	return foe;

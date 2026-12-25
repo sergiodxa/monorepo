@@ -270,6 +270,31 @@ describe("a trip that cannot be", () => {
 		expect(next.hero.action.kind).toBe("free");
 	});
 
+	test("a champion keeps its traits, and one saved before they existed has none", async () => {
+		let game = goTo(33);
+		let room = game.rooms.find(({ world }) => world?.kind === "champion")!;
+		let [champion] = room.foes;
+		expect(champion?.traits).toHaveLength(2);
+		champion!.traits = ["burst", "call"];
+		room.foes = [champion!, createFoe(90, "skeleton", { x: 160, y: 120 })];
+		let foesIn = (one: Game) => one.rooms[room.id]!.foes;
+
+		let after = await open(write(game));
+		expect(foesIn(after).map(({ traits }) => traits)).toEqual([["burst", "call"], undefined]);
+		expect(mindOf(foesIn(after)[0]!).whole).toBe(champion!.life);
+
+		let before = await open(
+			write(game, (trip) => {
+				for (let { foes = [] } of trip.floors.flatMap(({ rooms }) => rooms)) {
+					for (let foe of foes) delete foe.traits;
+				}
+				return trip;
+			}),
+		);
+		expect(foesIn(before)).toHaveLength(2);
+		expect(foesIn(before).some(({ traits }) => traits !== undefined)).toBe(false);
+	});
+
 	test("a save from before trips were kept wakes at home", async () => {
 		let next = await open(write(goTo(1), () => undefined));
 

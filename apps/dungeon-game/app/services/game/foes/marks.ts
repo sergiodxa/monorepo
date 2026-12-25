@@ -18,6 +18,7 @@ import type { DiveMove, RunMove, SlamMove } from "./moves";
 import { emerge } from "./emerge";
 import { mindOf } from "./mind";
 import { isStronger, powerOf } from "./state";
+import { quench } from "./traits";
 
 /** The share of its warning a mark follows the character for; the rest is the time to step out. */
 const FOLLOWS = 0.55;
@@ -121,6 +122,14 @@ export function leaveTrail(foe: Foe, trail: NonNullable<RunMove["trail"]>, move:
 	);
 }
 
+/** Leaves something on the floor under a foe, with a share of its power and a warning before it hurts. */
+export function markPath(
+	foe: Foe,
+	{ power, ...mark }: Pick<Mark, "kind" | "radius" | "lands" | "lasts" | "power" | "effects">,
+): void {
+	mindOf(foe).marks.push(createMark(foe, foe, { ...mark, power: powerOf(foe) * power }));
+}
+
 /**
  * Lands a hit on the character, and gives it back when they block it just in time from close by. The one
  * who lands from a `dive` comes out of it to take the hit, however far it dived from.
@@ -143,6 +152,7 @@ export function strike(
 		...(effects === null ? {} : { effects }),
 	});
 	if (result === "missed") return false;
+	quench(game, foe, result);
 	if (result === "parried" && dive !== undefined) emerge(game, foe, dive);
 	let near = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y) < WITHIN_REACH;
 	if (result !== "parried" || !near) return true;

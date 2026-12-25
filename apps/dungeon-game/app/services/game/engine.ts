@@ -80,6 +80,7 @@ import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
 import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
+import { stepBursts } from "./foes/traits";
 import { weigh } from "./gear";
 import { improve } from "./gems";
 import { stepGlow } from "./glow";
@@ -470,6 +471,7 @@ export class Game {
 			for (let foe of this.room.foes) stepFoe(this, foe, FIXED_STEP);
 			for (let foe of this.room.foes) suffer(this, foe);
 			stepArrows(this, FIXED_STEP);
+			stepBursts(this, FIXED_STEP);
 			stepPlace(this);
 			stepMission(this);
 		}

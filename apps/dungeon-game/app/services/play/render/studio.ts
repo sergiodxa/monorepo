@@ -20,6 +20,7 @@ import { styleOf } from "~/app/services/game/foes/adventurer";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
+import { hasTrait } from "~/app/services/game/foes/traits";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
@@ -102,6 +103,7 @@ function foesIn({ foes }: Room, god: string | null): Order[] {
 		.map((foe) => orderOf(lookOf(foe, god, false)));
 	let later = foes.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
 	let called = foes.flatMap((foe) => {
+		if (hasTrait(foe, "call")) return [foe.species];
 		let { moves, phases = [] } = statsOf(foe.species);
 		let all = [...moves, ...phases.flatMap((phase) => phase.moves)];
 		return all.flatMap((move) => (move.kind === "call" ? (move.brings ?? []) : []));

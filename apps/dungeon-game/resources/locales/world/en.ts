@@ -10,6 +10,17 @@ export default {
 	notices: {
 		guarded: "It fills the way down. The stairs are behind it.",
 	},
+	/** What a champion has on top of its species, over its head when it notices the character. */
+	traits: {
+		burst: "Burst",
+		ward: "Ward",
+		embers: "Embers",
+		call: "Call",
+		frenzy: "Frenzy",
+		thirst: "Thirst",
+		mirror: "Mirror",
+		shadow: "Shadow",
+	},
 	run: {
 		title: "How do you want to play?",
 		life: "If you fall",

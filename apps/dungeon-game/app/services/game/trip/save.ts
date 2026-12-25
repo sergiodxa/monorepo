@@ -8,10 +8,12 @@
 
 import * as s from "remix/data-schema";
 
+import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
 import type { Facing, FoeSpecies, Item, Vector } from "../types";
 
 import { CRYSTAL_VALUES } from "../balance";
+import { TRAITS } from "../foes/traits";
 import { SPELLS } from "../magic/spells";
 import { SPECIES } from "../types";
 
@@ -28,6 +30,8 @@ export interface SavedFoe extends Vector {
 	isGiant?: boolean | undefined;
 	/** Whether it carries no shield, for a species that has one. */
 	isBare?: boolean | undefined;
+	/** What a champion has on top of its species; missing for a plain foe. */
+	traits?: Trait[] | undefined;
 }
 
 /** What a room differs in from the same one of a new floor. A missing field is as a new one has it. */
@@ -103,6 +107,7 @@ const FOE = s.object({
 	isMission: FLAG,
 	isGiant: FLAG,
 	isBare: FLAG,
+	traits: s.optional(s.array(s.enum_(TRAITS))),
 });
 
 const CRYSTAL = s.object({

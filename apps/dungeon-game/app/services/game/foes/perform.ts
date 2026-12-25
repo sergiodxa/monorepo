@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "../engine";
-import type { Foe, FoeAction, Vector } from "../types";
+import type { Foe, FoeAction, FoeSpecies, Vector } from "../types";
 
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { TILE } from "../floor";
@@ -246,7 +246,7 @@ function sweep(
 }
 
 /** Free places around a foe for the ones it calls, away from the character. */
-function placesAround(game: Game, foe: Foe): Vector[] {
+export function placesAround(game: Game, foe: Foe): Vector[] {
 	let { hero } = game;
 	let places = [24, 36].flatMap((distance) =>
 		Array.from({ length: 8 }, (_, index) => {
@@ -271,13 +271,25 @@ function call(game: Game, foe: Foe, move: CallMove): void {
 	}
 	if (move.brings === undefined || mind.calls >= (move.most ?? 1)) return;
 	mind.calls++;
-	let { room } = game;
 	let places = placesAround(game, foe);
+	let vacancies = Math.max(0, (move.crowd ?? Infinity) - game.room.foes.length);
+	bring(
+		game,
+		move.brings
+			.slice(0, vacancies)
+			.map((species, index) => ({ at: places[index] ?? foe, species })),
+	);
+}
+
+/** Puts others in the room, awake and about to attack, who call nobody themselves. */
+export function bring(
+	game: Game,
+	others: ReadonlyArray<{ species: FoeSpecies; at: Vector }>,
+): void {
+	let { room } = game;
 	let id = Math.max(0, ...room.foes.map((other) => other.id));
-	let vacancies = Math.max(0, (move.crowd ?? Infinity) - room.foes.length);
-	for (let [index, species] of move.brings.slice(0, vacancies).entries()) {
-		let place = places[index] ?? foe;
-		let called = createFoe(id + index + 1, species, place, { floor: Math.max(1, game.floor) });
+	for (let [index, { at, species }] of others.entries()) {
+		let called = createFoe(id + index + 1, species, at, { floor: Math.max(1, game.floor) });
 		let calledMind = mindOf(called);
 		calledMind.hidden = false;
 		calledMind.calls = Infinity;

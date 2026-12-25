@@ -8,10 +8,13 @@
 
 import type { SeededRandom } from "@sdxc/random";
 
+import type { Trait } from "../foes/traits";
 import type { Foe, FoeSpecies, Vector } from "../types";
 
-import { DEPTH } from "../balance";
+import { DEPTH, TRAITS } from "../balance";
 import { createFoe } from "../foes/create";
+import { mindOf } from "../foes/mind";
+import { pickTraits, traitsOn } from "../foes/traits";
 
 import type { Cast, Party, RoomKind, RoomWorld, Stratum } from "./types";
 
@@ -125,6 +128,8 @@ interface Filling {
 	random: SeededRandom;
 	tiles: ReadonlyArray<string>;
 	world: RoomWorld;
+	/** The number of the room, which tells the champions of a floor apart. */
+	id: number;
 	/** Spots that stay free. */
 	taken: ReadonlyArray<Vector>;
 }
@@ -153,10 +158,10 @@ function gather({ cast, depth, floor, random, stratum, world }: Filling): FoeSpe
 
 /**
  * The foes of a room on the day the stream was opened for. A leader waits by the stairs unless a boss
- * does, a champion takes one more wound than any strong foe, and some hide in the undergrowth.
+ * does, a champion that protects others has company, and some hide in the undergrowth.
  */
 export function fill(filling: Filling): Foe[] {
-	let { cast, depth, floor, random, taken, tiles, world } = filling;
+	let { cast, depth, floor, random, stratum, taken, tiles, world } = filling;
 	if (!isFight(world.kind)) return [];
 	let { harshness, kind } = world;
 	let free = maskOf(tiles, world.ground, SAFE_GROUND);
@@ -170,16 +175,36 @@ export function fill(filling: Filling): Foe[] {
 		return hasSpots(home) ? home : free;
 	}
 	let isLed = kind === "champion" || kind === "stairs" || (kind === "boss" && world.boss === null);
-	return gather(filling).map((name, index) => {
+	let foes = gather(filling).map((name, index) => {
 		let hides = hasSpots(bushes) && random.bool(RULES.ambush.least + RULES.ambush.more * harshness);
 		let spot = findSpot(hides ? bushes : homeOf(name), used, random);
 		used.push(spot);
 		let chance = 0.1 + floor * DEPTH.strong;
 		let strong = isLed ? index === 0 : depth >= 2 && random.bool(chance);
 		let foe = createFoe(index + 1, name, spot, { floor, strong, rare: random.bool(0.06) });
-		if (kind === "champion") foe.life++;
 		return foe;
 	});
+	let [champion] = foes;
+	if (kind !== "champion" || champion === undefined) return foes;
+	/** A stream of its own, so the rest of the floor stays as it is whatever its champion has. */
+	let own = random.derive(`champion-${filling.id}`);
+	crown(champion, pickTraits(own, champion.species, traitsOn(floor)));
+	if (champion.traits?.includes("ward") !== true) return foes;
+	let others = cast.partiesOf(stratum, floor).flatMap(({ species }) => species);
+	for (let index = 0; index < TRAITS.ward.company; index++) {
+		let name = own.pick(others);
+		let spot = findSpot(homeOf(name), used, own);
+		used.push(spot);
+		foes.push(createFoe(foes.length + 1, name, spot, { floor }));
+	}
+	return foes;
+}
+
+/** Makes a champion of a foe: more wounds than any strong one, enough for its traits to be seen at work. */
+export function crown(foe: Foe, traits: ReadonlyArray<Trait>): void {
+	foe.life += traits.length > 0 ? TRAITS.wounds.traits : TRAITS.wounds.plain;
+	mindOf(foe).whole = foe.life;
+	if (traits.length > 0) foe.traits = traits;
 }
 
 /**

@@ -158,6 +158,14 @@ export const BLOWS = {
 			);
 		}
 	}),
+	/** The light inside a fallen champion, let out at once with the pieces of its body. */
+	burst: animate(BLOW, FIRE, (effect, frame) => {
+		let share = frame / (BLOW.frames - 1);
+		effect.mark(ring(BLOW_RADIUS * (0.6 + share * 0.4), 4 - share * 3, share < 0.5 ? "f" : "r", 1));
+		if (frame < 2) effect.mark(ball(0, 0, 13 - frame * 5, 11 - frame * 4, "w"));
+		if (frame < 3) effect.mark(...rays(12, 8 + frame * 4, 17 + frame, 1.6 - frame * 0.4, "f"));
+		if (frame > 0) effect.draw(...debris(12, share, frame < 3 ? "wfr" : "rR"));
+	}),
 	venom: animate(BLOW, VENOM, (effect, frame) => {
 		let share = frame / (BLOW.frames - 1);
 		effect.mark(patch(BLOW_RADIUS * (0.5 + share * 0.45), "d", "Q"));

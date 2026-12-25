@@ -14,6 +14,8 @@ import { describe, expect, test } from "vitest";
 
 import type { Side, Vector } from "../types";
 
+import { TRAITS } from "../balance";
+
 import type { MaybeWorld } from "./geometry";
 import type { Cast, RoomKind, WorldProgress, WorldRoom } from "./types";
 
@@ -380,7 +382,11 @@ describe("rooms", () => {
 		).toBe(true);
 		expect(
 			all("champion").every(
-				({ foes }) => foes.length === 1 && foes[0]!.strong && foes[0]!.life === 3,
+				({ foes: [leader, ...others] }) =>
+					leader!.strong &&
+					leader!.life === 5 &&
+					leader!.traits !== undefined &&
+					others.length === (leader!.traits.includes("ward") ? TRAITS.ward.company : 0),
 			),
 		).toBe(true);
 		expect(all("nest").every((room) => room.foes.length >= 6 && isShut(room))).toBe(true);
@@ -402,6 +408,20 @@ describe("rooms", () => {
 			"stairs",
 			"threshold",
 		]);
+	});
+
+	test("a champion has one trait from the fifth floor and two from the thirtieth, by the day", () => {
+		let traitsOf = (day: number, floor: number) =>
+			SEEDS.map((seed) => {
+				let rooms = createFloor(seed, { day, floor, world: fresh(seed) }) as WorldRoom[];
+				return rooms.find(({ world }) => world.kind === "champion")?.foes[0]?.traits;
+			}).filter((traits) => traits !== undefined);
+
+		expect(traitsOf(1, 7).length).toBeGreaterThan(0);
+		expect(traitsOf(1, 7).every(({ length }) => length === 1)).toBe(true);
+		expect(traitsOf(1, 33).every(({ length }) => length === 2)).toBe(true);
+		expect(traitsOf(1, 33)).toEqual(traitsOf(1, 33));
+		expect(traitsOf(1, 33)).not.toEqual(traitsOf(2, 33));
 	});
 
 	test("the first floor has only fights, for whoever is learning", () => {
@@ -457,7 +477,7 @@ describe("a cast with more to say", () => {
 
 	test("it fills nests, champions and the company of a boss, who is left to its post", () => {
 		expect(speciesIn("nest")).toEqual(["bat,bat,bat,bat,bat,bat"]);
-		expect(speciesIn("champion")).toEqual(["guard"]);
+		expect(speciesIn("champion").sort()).toEqual(["guard", "guard,skeleton,skeleton"]);
 		expect(speciesIn("boss")).toEqual(["archer,archer"]);
 	});
 

@@ -19,6 +19,7 @@ import { backAway, hunt } from "./foes/manners";
 import { stepMarks } from "./foes/marks";
 import { mindOf } from "./foes/mind";
 import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
+import { stepRites } from "./foes/rites";
 import {
 	hasShield,
 	isCrowded,
@@ -28,6 +29,7 @@ import {
 	statsOf,
 	turningPointOf,
 } from "./foes/state";
+import { hasteOf, quench } from "./foes/traits";
 import { isSentry } from "./growing";
 import { THEFT } from "./growth/balance";
 import { move } from "./movement";
@@ -289,7 +291,7 @@ function equip({ progress }: Game, foe: Foe): void {
 
 /** Advances one foe by a step, of which a slowed one lives through a part. */
 export function stepFoe(game: Game, foe: Foe, step: number): void {
-	let seconds = step * paceOf(foe);
+	let seconds = step * paceOf(foe) * hasteOf(foe);
 	let isGreat = isBoss(foe.species);
 	if (foe.species === "forerunner") equip(game, foe);
 	if (isGreat) withstand(game, foe, seconds);
@@ -299,6 +301,7 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 	let isBusy = action.kind === "windup" || action.kind === "charge" || action.kind === "act";
 	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
 	stepAction(game, foe, seconds);
+	stepRites(game, foe, seconds);
 	if (foe.action.kind !== "yield") separate(game, foe);
 	if (isGreat && foe.action.kind !== "yield") standClear(game, foe, seconds);
 	stepMarks(game, foe, seconds);
@@ -365,6 +368,12 @@ export function stepArrows(game: Game, seconds: number): void {
 		let { by, effects = {}, power, strong = false } = arrow;
 		let hit = { power, direction, effects, strong, ...(by === undefined ? {} : { by }) };
 		let result = game.strikeHero(hit);
+		let shooter = by?.by === "foe" ? by.id : null;
+		quench(
+			game,
+			game.room.foes.find(({ id }) => id === shooter),
+			result,
+		);
 		if (result === "missed" || result === "dodged") return true;
 		if (result !== "parried") return false;
 		arrow.velocity = { x: -arrow.velocity.x * 1.4, y: -arrow.velocity.y * 1.4 };

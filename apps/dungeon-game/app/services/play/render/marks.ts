@@ -33,6 +33,7 @@ const PAINTS: Readonly<Record<MarkKind, string>> = {
 	venom: "#a8e848",
 	web: "#e8ecff",
 	ice: "#80dcff",
+	burst: "#ff7a3c",
 };
 
 /** What stays burning, frozen or sticky, by the kind that left it, and the radius it is drawn for. */
@@ -46,7 +47,9 @@ const LEFT: Readonly<Partial<Record<MarkKind, { name: string; radius: number }>>
 
 /** Every mark of the room that can already be seen. */
 function marksIn({ game }: Pick<Scene, "game">): Mark[] {
-	return game.room.foes.flatMap(({ mind }) => (mind?.marks ?? []).filter(({ time }) => time >= 0));
+	let { bursts = [], foes } = game.room;
+	let marks = [...foes.flatMap(({ mind }) => mind?.marks ?? []), ...bursts];
+	return marks.filter(({ time }) => time >= 0);
 }
 
 /** Fills a circle row by row, so its edge keeps the size of the pixels around it. */

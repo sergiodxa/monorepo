@@ -10,6 +10,7 @@ import type { CheatProgress } from "./cheats/state";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
+import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
@@ -247,6 +248,8 @@ export interface Foe extends Vector {
 	isGiant?: boolean;
 	/** Whether it is the dummy of the yard, which is hit without being hurt. */
 	isDummy?: boolean;
+	/** What it has on top of its species, as a champion does; missing for a plain one. */
+	traits?: ReadonlyArray<Trait>;
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
 	mind?: FoeMind;
 }
@@ -440,6 +443,8 @@ export interface Room {
 	foes: Foe[];
 	fixtures: Fixture[];
 	crystals: Crystal[];
+	/** What a fallen foe left about to burst. */
+	bursts?: Burst[];
 	visited: boolean;
 	/** Whether an earlier trip walked it, so the map shows it from the start. */
 	known?: boolean;

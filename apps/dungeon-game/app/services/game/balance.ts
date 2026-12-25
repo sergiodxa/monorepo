@@ -595,6 +595,37 @@ export const FOE_STAMINA = { perSecond: 18, ready: 62 } as const;
 /** Seconds the sign over a foe that has just noticed the character lasts. */
 export const NOTICE_TIME = 0.9;
 
+/**
+ * What the traits of the champions do, in seconds, pixels, and shares of a wound, of a blow of theirs or
+ * of a whole life.
+ */
+export const TRAITS = {
+	/** The floors a champion has one trait from, and two. */
+	from: [5, 30],
+	/** The wounds a champion takes besides those of a strong foe: with no traits, and with some. */
+	wounds: { plain: 1, traits: 3 },
+	/** Seconds after being thrown off balance when another hit wounds it without stopping it. */
+	steady: 1.6,
+	/** Seconds the names of its traits stay over a foe that has just noticed the character. */
+	named: 2.4,
+	/** The stamina a foe needs to begin what a trait has it do standing still. */
+	breath: 35,
+	/** The burst of one that fell: the seconds of warning, how far it reaches and how hard it hits. */
+	burst: { delay: 1.1, radius: 40, power: 1.2 },
+	/** How far a foe protects the others, the share of a hit they take meanwhile, and how many come with it. */
+	ward: { radius: 60, share: 0.35, company: 2 },
+	/** The flames it leaves behind, one every few pixels walked. */
+	embers: { apart: 14, radius: 9, lands: 0.5, lasts: 2.2, power: 0.5, effects: { burn: 1.2 } },
+	/** The share of life it calls below, how long that takes, whom it brings and the most in the room. */
+	call: { below: 0.5, time: 1.1, brings: 2, crowd: 4 },
+	/** How much faster it acts with no life left; each wound gives its share. */
+	frenzy: 0.5,
+	/** How straight at its front a shot has to come to be thrown back, as a cosine, and how it goes. */
+	mirror: { front: 0.5, speed: 125, power: 0.7 },
+	/** The step to the character's back: from how near and far, how often, its warning, and the pause after it. */
+	shadow: { near: 30, far: 170, every: 6, time: 0.8, behind: 26, rest: 0.4 },
+} as const;
+
 /** What a crystal is worth to the Guild, from the smallest to the largest. */
 export const CRYSTAL_VALUES = [1, 3, 8, 20] as const;
 

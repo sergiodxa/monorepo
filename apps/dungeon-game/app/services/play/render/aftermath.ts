@@ -125,7 +125,10 @@ export function aftermathOf({ game, time }: Pick<Scene, "game" | "time">): After
 		if (!room.foes.includes(foe) && foe.life <= 0) memory.bodies.push({ foe, since: time });
 	}
 	memory.foes = [...room.foes];
-	let marks = new Set(room.foes.flatMap(({ mind }) => mind?.marks ?? []));
+	let marks = new Set([
+		...room.foes.flatMap(({ mind }) => mind?.marks ?? []),
+		...(room.bursts ?? []),
+	]);
 	for (let mark of new Set([...memory.marks, ...marks])) {
 		let isNew = mark.time < mark.lands || memory.marks.has(mark);
 		if (!isNew) continue;

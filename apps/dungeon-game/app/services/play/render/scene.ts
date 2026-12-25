@@ -16,6 +16,7 @@ import type { BossNames } from "../boss-bar";
 import type { Effects } from "../effects";
 import type { MagicSigns } from "../magic-hud";
 import type { Tricks } from "../options";
+import type { TraitNames } from "../trait-names";
 
 /** What a frame is drawn from. */
 export interface Scene {
@@ -29,6 +30,8 @@ export interface Scene {
 	names: Readonly<Record<string, string>>;
 	/** The name over the life of each boss, in the player's language. */
 	bosses: BossNames;
+	/** The name of each trait of a champion, in the player's language. */
+	traits: TraitNames;
 	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
 	isTouch: boolean;
 	/** The cheats of the look, or null while nobody found them on this device. */

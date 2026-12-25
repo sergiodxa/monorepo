@@ -12,7 +12,7 @@ import type { Foe, Vector } from "~/app/services/game/types";
 import type { Artwork, FoePictures } from "~/resources/art/artwork";
 import type { Picture } from "~/resources/art/sprite";
 
-import { NOTICE_TIME } from "~/app/services/game/balance";
+import { NOTICE_TIME, TRAITS } from "~/app/services/game/balance";
 import { FACINGS } from "~/app/services/game/combat";
 import { isGuarding, isTired, signalOf } from "~/app/services/game/foes";
 import { isBoss } from "~/app/services/game/foes/bosses";
@@ -37,6 +37,7 @@ import { drawBody as drawFallen, drawCreature, scaleOf } from "./creatures";
 import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
+import { drawTraitNames, drawTraits } from "./traits";
 
 /** The row where the head of a skeleton ends. */
 const NECK = 13;
@@ -258,16 +259,19 @@ function drawBoneShield(
  */
 export function drawNotices(
 	brush: Brush,
-	{ artwork, game }: Scene,
+	scene: Scene,
 	origin: Vector,
 	panels: ReadonlyArray<Area>,
 ): void {
+	let { artwork, game } = scene;
 	let { context } = brush;
 	let { height, visible } = brush.size;
 	let screen = { left: 0, top: 0, right: visible, bottom: height };
 	let { NOTICE: body, NOTICE_TAIL: tail } = artwork.items;
-	for (let { foe, tail: middle, x, y } of placeBubbles(game.room.foes, origin, screen, panels)) {
-		let share = Math.min(1, (NOTICE_TIME - foe.noticed) / POP.time);
+	for (let bubble of placeBubbles(game.room.foes, origin, screen, panels)) {
+		let { foe, tail: middle, x, y } = bubble;
+		let shown = foe.traits === undefined ? NOTICE_TIME : TRAITS.named;
+		let share = Math.min(1, (shown - foe.noticed) / POP.time);
 		let top = snap(y - Math.sin(share * Math.PI) * POP.height);
 		context.globalCompositeOperation = "lighter";
 		context.globalAlpha = 0.7;
@@ -276,6 +280,7 @@ export function drawNotices(
 		context.globalAlpha = 1;
 		place(context, body, x, top);
 		place(context, tail, middle - 2, top + BUBBLE.height - 1);
+		drawTraitNames(brush, scene, bubble);
 	}
 }
 
@@ -374,6 +379,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 		if (foe.mind?.hidden === true) continue;
 		let tall = signHeight(foe, brush.isGiant);
 		let top = snap(foe.y - tall);
+		drawTraits(brush, scene, foe, tall - SIGNS.over);
 		let x = snap(foe.x);
 		if (foe.action.kind === "windup") {
 			let late = (signalOf(foe) ?? 0) > 0.6;

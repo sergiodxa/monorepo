@@ -52,7 +52,7 @@ function nameOf({ id, isMission = false, rare, species, strong }: Foe): string {
 
 /** A foe as a save keeps it, whole again whatever it has been through. */
 function describeFoe(foe: Foe): SavedFoe {
-	let { id, isGiant, isMission, might, rare, species, strong, x, y } = foe;
+	let { id, isGiant, isMission, might, rare, species, strong, traits, x, y } = foe;
 	return {
 		id,
 		species,
@@ -66,6 +66,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(isMission === true ? { isMission } : {}),
 		...(isGiant === true ? { isGiant } : {}),
 		...(foe.shield === null ? { isBare: true } : {}),
+		...(traits === undefined ? {} : { traits: [...traits] }),
 	};
 }
 
@@ -76,12 +77,18 @@ function describeFoe(foe: Foe): SavedFoe {
 function raiseFoe(saved: SavedFoe, floor: number, fresh: ReadonlyArray<Foe>): Foe {
 	let { id, isBare, isGiant, isMission, life, might, protection, rare, species, strong } = saved;
 	let isFurious = fresh.some((foe) => foe.species === species && mindOf(foe).second === 2);
-	let foe = createFoe(id, species, saved, { floor, rare, strong, isFurious });
+	let foe = createFoe(id, species, saved, {
+		floor,
+		rare,
+		strong,
+		isFurious,
+		traits: saved.traits ?? [],
+	});
 	if (hasBar(species))
 		return Object.assign(foe, { might, ...(isBare === true ? { shield: null } : {}) });
 	Object.assign(foe, { life, might });
 	foe.armor.protection = protection;
-	Object.assign(mindOf(foe), { life, protection });
+	Object.assign(mindOf(foe), { life, protection, whole: life });
 	if (isMission === true) foe.isMission = true;
 	if (isGiant === true) foe.isGiant = true;
 	if (isBare === true) foe.shield = null;

@@ -558,7 +558,17 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 		if (room.world.boss !== null) taken.push(room.world.boss);
 		let { depth, tiles, world: own } = room;
 		if (!isFight(own.kind)) continue;
-		room.foes = fill({ cast, depth, floor, stratum, random: foes, taken, tiles, world: own });
+		room.foes = fill({
+			cast,
+			depth,
+			floor,
+			id: room.id,
+			stratum,
+			random: foes,
+			taken,
+			tiles,
+			world: own,
+		});
 	}
 	return rooms;
 }

@@ -32,6 +32,7 @@ import {
 	SCORCH,
 	SHIELD_BEARER,
 	STAMINA,
+	TRAITS,
 	UNIQUE,
 	WEAPONS,
 	WEAR,
@@ -54,6 +55,7 @@ import {
 	toughnessOf,
 } from "./foes";
 import { isBoss } from "./foes/bosses";
+import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
 import { isWanderer } from "./foes/wanderers";
 import {
 	amountOf,
@@ -416,6 +418,7 @@ export function hurt(
 	let hit = { ...landed, power: landed.power / toughnessOf(foe) };
 	let stagger = open + (hit.effects?.stun ?? 0);
 	let isBraced = isWanderer(foe.species) && !isOpen(foe);
+	let kept = (isBraced ? BRACED : 1) * (isWarded(game, foe) ? TRAITS.ward.share : 1);
 	let pushed = hit.power * PUSH * (1 + (hit.effects?.push ?? 0));
 	let surprise = !isAwake(foe);
 	let isUp = !ignoresShield && isGuarding(foe);
@@ -457,9 +460,9 @@ export function hurt(
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
-	else foe.life = Math.max(0, foe.life - biteOf(foe, isBraced ? bite * BRACED : bite, hit.power));
+	else foe.life = Math.max(0, foe.life - biteOf(foe, bite * kept, hit.power));
 	game.emit(
-		outcome.result === "stopped" || isBraced ? "stopped" : "hit",
+		outcome.result === "stopped" || kept < 1 ? "stopped" : "hit",
 		foe,
 		isCritical ? { isCritical } : {},
 	);
@@ -470,7 +473,10 @@ export function hurt(
 		let steady = stagger < 1 && (isFirm || (attacking && outcome.result === "stopped"));
 		let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
 		let length = Math.max(open, stagger, outcome.broken ? SHIELD_BEARER.broken : 0);
-		if (!steady) foe.action = { kind: "stagger", time: 0, length, push };
+		if (!steady && (stagger >= 1 || !isSteady(foe))) {
+			foe.action = { kind: "stagger", time: 0, length, push };
+			steadyAfter(foe, length);
+		}
 		return true;
 	}
 	fell(game, foe, harm, {
@@ -484,7 +490,7 @@ export function hurt(
 /** Shows that a foe has noticed the character, which is heard once for each room that wakes. */
 function notice(game: Game, foe: Foe): void {
 	foe.surprised = false;
-	foe.noticed = NOTICE_TIME;
+	foe.noticed = foe.traits === undefined ? NOTICE_TIME : TRAITS.named;
 	if (WOKEN.has(game.room)) return;
 	WOKEN.add(game.room);
 	game.emit("noticed", foe, { species: foe.species });
@@ -552,6 +558,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 		return;
 	}
 	game.room.foes = game.room.foes.filter((other) => other !== foe);
+	leaveBurst(game, foe);
 	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
 	let worth = isWanderer(foe.species) ? Infinity : (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep;
 	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);

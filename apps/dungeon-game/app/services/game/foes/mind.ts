@@ -19,7 +19,8 @@ export type MarkKind =
 	| "venom"
 	| "web"
 	| "ice"
-	| "bite";
+	| "bite"
+	| "burst";
 
 /** A place an attack is about to land on, or that goes on hurting after it has. */
 export interface Mark extends Vector {
@@ -37,6 +38,16 @@ export interface Mark extends Vector {
 	tied: boolean;
 	/** Whether it moves with the character until the last part of the signal. */
 	follows: boolean;
+}
+
+/** Something a trait makes a foe do standing still, and the places it will come out at. */
+export interface Rite {
+	kind: "call" | "shadow";
+	spots: ReadonlyArray<Vector>;
+	time: number;
+	lasts: number;
+	/** The action it stands still with; any other means that the rite was broken. */
+	doing: FoeAction;
 }
 
 /** What a foe remembers between steps. */
@@ -83,6 +94,11 @@ export interface FoeMind {
 	doing: FoeAction | null;
 	/** Whether it has given up. */
 	beaten: boolean;
+	/** What a trait has it doing right now, whether it has already called others, the seconds until its next step through the shadows, and how far it had walked at its last flame. */
+	rite: Rite | null;
+	hasCalled: boolean;
+	lurks: number;
+	trailed: number;
 }
 
 /** A mind with nothing in it yet. */
@@ -114,6 +130,10 @@ export function createMind(
 		life: foe.life,
 		doing: null,
 		beaten: false,
+		rite: null,
+		hasCalled: false,
+		lurks: 0,
+		trailed: 0,
 	};
 }
 

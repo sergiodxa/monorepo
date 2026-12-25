@@ -13,6 +13,7 @@ import type { Arrow, Controls, Foe, Hand, Property, Vector } from "../types";
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { dummyAt, isInSight, isWall, sizeOf, TILE } from "../floor";
 import { isBeaten, isHiding } from "../foes/state";
+import { reflects, throwBack } from "../foes/traits";
 import { aimAt } from "../magic/aim";
 
 import type { drawn, Draw } from "./moves";
@@ -172,6 +173,10 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 	for (let foe of game.room.foes) {
 		if (shot.struck.has(foe.id)) continue;
 		if (Math.hypot(foe.x - arrow.x, foe.y - SHOT.height - arrow.y) >= SHOT.touch) continue;
+		if (reflects(foe, direction)) {
+			throwBack(game, foe, arrow);
+			return true;
+		}
 		shot.struck.add(foe.id);
 		let { effects, hand, held = 0, isFull = false } = shot;
 		game.strikeFoe(foe, {

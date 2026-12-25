@@ -12,6 +12,7 @@ import type { SeededRandom } from "@sdxc/random";
 import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../services/game/engine";
+import type { Mark } from "../services/game/foes/mind";
 import type { Controls, Foe, Vector } from "../services/game/types";
 
 import { FIXED_STEP } from "../services/game/balance";
@@ -86,7 +87,8 @@ export class ScriptedPlayer {
 		while (this.time < seconds) {
 			this.step();
 			if (this.game.hero.action.kind === "fallen") return false;
-			if (this.game.room.foes.every(isBeaten)) return true;
+			let { bursts = [], foes } = this.game.room;
+			if (foes.every(isBeaten) && bursts.length === 0) return true;
 		}
 		return false;
 	}
@@ -177,15 +179,9 @@ export class ScriptedPlayer {
 			if (!isAwake(foe)) continue;
 			let danger = this.#dangerOf(foe);
 			if (danger !== null) dangers.push(danger);
-			for (let mark of mindOf(foe).marks) {
-				let distance = Math.hypot(mark.x - hero.x, mark.y - hero.y);
-				if (mark.time < 0 || distance > mark.radius + 6) continue;
-				let left = Math.max(0, mark.lands - mark.time);
-				let way = distance < 3 ? aside(hero, FACINGS[hero.facing]) : directionTo(mark, hero);
-				if (mark.follows && mark.time < mark.lands * 0.55) continue;
-				dangers.push({ source: mark, left, way });
-			}
+			dangers.push(...mindOf(foe).marks.flatMap((mark) => this.#dangerUnder(mark)));
 		}
+		dangers.push(...(room.bursts ?? []).flatMap((burst) => this.#dangerUnder(burst)));
 		for (let arrow of arrows) {
 			if (arrow.returned) continue;
 			let speed = Math.hypot(arrow.velocity.x, arrow.velocity.y);
@@ -199,6 +195,17 @@ export class ScriptedPlayer {
 			dangers.push({ source: arrow, left: Math.max(0, along - 9) / speed, way: out });
 		}
 		return dangers;
+	}
+
+	/** The danger of a mark on the floor, when the character stands in it and it no longer follows them. */
+	#dangerUnder(mark: Mark): Danger[] {
+		let { hero } = this.game;
+		let distance = Math.hypot(mark.x - hero.x, mark.y - hero.y);
+		if (mark.time < 0 || distance > mark.radius + 6) return [];
+		if (mark.follows && mark.time < mark.lands * 0.55) return [];
+		let left = Math.max(0, mark.lands - mark.time);
+		let way = distance < 3 ? aside(hero, FACINGS[hero.facing]) : directionTo(mark, hero);
+		return [{ source: mark, left, way }];
 	}
 
 	/** The attack of a foe that will reach the character, or null when there is none. */
