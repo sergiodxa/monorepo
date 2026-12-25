@@ -9,6 +9,8 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { canMend } from "~/app/services/game/casting";
+
 import { SpellsMenu } from "../spells-menu";
 
 /** The dialog of the spells, which the pause opens. */
@@ -19,7 +21,15 @@ export function SpellsView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
 		let { engine, overlay, t } = play;
-		return <SpellsMenu id={id} t={t} device={overlay.shown.device} magic={engine.progress.magic} />;
+		return (
+			<SpellsMenu
+				id={id}
+				t={t}
+				device={overlay.shown.device}
+				magic={engine.progress.magic}
+				mends={engine.place === "floor" ? canMend(engine) : null}
+			/>
+		);
 	};
 }
 

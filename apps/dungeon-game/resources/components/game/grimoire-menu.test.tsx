@@ -14,6 +14,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 
 import { learnSpell, noMagic } from "~/app/services/game/magic/progress";
 import { translatorFor } from "~/app/services/play/language";
+import EN from "~/resources/locales/magic/en";
 
 import { GrimoireMenu } from "./grimoire-menu";
 import { SpellsMenu } from "./spells-menu";
@@ -83,4 +84,24 @@ test("the pause lists each spell beside the button that casts it", async () => {
 test("the seconds of a cooldown are written as each language writes them", () => {
 	expect(translatorFor("en")("magic.cooldown", { seconds: 1.3 })).toBe("Wait 1.3 s");
 	expect(translatorFor("es")("magic.cooldown", { seconds: 1.3 })).toBe("Espera 1,3 s");
+});
+
+test("the pause says whether Healing can still treat a wound on this floor, and only in the dungeon", async () => {
+	let noteOf = async (mends: boolean | null) =>
+		renderToString(
+			<SpellsMenu
+				id="spells"
+				t={translatorFor("en")}
+				device="keyboard"
+				magic={knowing("healing", "sanctuary")}
+				mends={mends}
+			/>,
+		);
+	let [ready, used] = [EN.mends.ready, EN.mends.used];
+
+	expect(await noteOf(true)).toContain(ready);
+	expect(await noteOf(false)).toContain(used);
+	let town = await noteOf(null);
+	expect(town).not.toContain(ready);
+	expect(town).not.toContain(used);
 });
