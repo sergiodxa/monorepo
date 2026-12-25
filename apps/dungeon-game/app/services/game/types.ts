@@ -526,6 +526,8 @@ interface Made {
 	unique: UniqueId | null;
 	/** Whether it was given for free, so nobody buys it. */
 	isGift?: boolean;
+	/** What it was before its first gem, which is all anybody pays for; missing until then. */
+	before?: { rarity: Rarity; level: number };
 }
 
 /** What wears down with use. */
@@ -583,6 +585,16 @@ export interface PartItem {
 	count: number;
 }
 
+/** Gems of the dungeon, which improve equipment and are always one stack. */
+export interface GemItem {
+	type: "gem";
+	id: "gem";
+	count: number;
+}
+
+/** Equal things kept together in one slot, however many there are. */
+export type StackItem = GemItem | PartItem;
+
 /** Equipment that wears down and can be mended. */
 export type Durable = WeaponItem | ShieldItem | ArmorItem;
 
@@ -590,7 +602,7 @@ export type Durable = WeaponItem | ShieldItem | ArmorItem;
 export type Equipment = Durable | AccessoryItem;
 
 /** Anything the bag and the chest can hold, told apart by `type`. */
-export type Item = Equipment | GrimoireItem | PartItem;
+export type Item = Equipment | GemItem | GrimoireItem | PartItem;
 
 /** What the character wears; null for an empty slot. */
 export interface Gear {
@@ -765,6 +777,8 @@ export interface Progress {
 	growth: GrowthProgress;
 	/** The cheats in use, and whether any ever was. */
 	cheats: CheatProgress;
+	/** Whether the smith already told the character what the gems are for. */
+	knowsGems: boolean;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */

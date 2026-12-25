@@ -17,6 +17,7 @@ import {
 	compareItems,
 	isDurable,
 	isEquipment,
+	isStack,
 	focusOf,
 	isTwoHanded,
 	needsHand,
@@ -78,6 +79,7 @@ export function changesOf(from: Item, to: Item): { better: StatId[]; worse: Stat
 /** Whether armor is light or heavy, whether a weapon takes both hands, what a unique piece does and if it was a gift. */
 function factsOf(t: I18n["t"], item: Item): string {
 	if (item.type === "part") return t("belongings.part");
+	if (item.type === "gem") return t("gems.about");
 	if (item.type === "grimoire") {
 		return `${t(`magic.spells.${item.spell}.about`)} ${t("magic.toRead")}`;
 	}
@@ -193,19 +195,26 @@ export interface Dealer {
 	pays: "sell" | "bank";
 }
 
-/** What an item costs and what is paid for it in a place, or null for a part, which nobody sells. */
+/** What an item costs and what is paid for it in a place, or null for a part or a gem, which have none. */
 export function priceWords(
 	t: I18n["t"],
 	progress: Progress,
 	item: Item,
 	{ pays, rate }: Dealer,
 ): PriceWords | null {
-	if (item.type === "part") return null;
+	if (isStack(item)) return null;
 	let prices = pricesOf(progress, item, { rate });
 	return {
 		both: t("belongings.prices.both", { buy: prices.buy, sell: prices[pays] }),
-		wear: wearText(t, progress, item, pays),
+		wear: `${wearText(t, progress, item, pays)} ${gemText(t, progress, item, pays)}`.trim(),
 	};
+}
+
+/** Why a piece improved with gems sells for what it did before, where that is less than its rarity says. */
+function gemText(t: I18n["t"], progress: Progress, item: Item, pays: Dealer["pays"]): string {
+	if (!isEquipment(item) || item.before === undefined) return "";
+	let untouched = pricesOf(progress, { ...item, before: undefined })[pays];
+	return untouched > pricesOf(progress, item)[pays] ? t("gems.price") : "";
 }
 
 /** Why an item sells for less than a new one: its wear now, or the one a mend still shows. */

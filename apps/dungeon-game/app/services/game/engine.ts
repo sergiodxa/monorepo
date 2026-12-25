@@ -16,6 +16,7 @@ import type { Errand, Gift, Goal, Welcome } from "./beginning";
 import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
 import type { BankId } from "./economy/state";
+import type { GemError } from "./gems";
 import type { Glow } from "./glow";
 import type { GrowthEffects, Moment } from "./growth/effects";
 import type { Track } from "./growth/missions";
@@ -36,6 +37,8 @@ import type {
 	Arrow,
 	BuildingId,
 	Controls,
+	EffectId,
+	Equipment,
 	Fixture,
 	Foe,
 	GameEvent,
@@ -77,6 +80,7 @@ import { rest } from "./economy/home";
 import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { weigh } from "./gear";
+import { improve } from "./gems";
 import { stepGlow } from "./glow";
 import { favored } from "./gods";
 import { nearHero, prizeOn, rollThrough, stepMission, tracksOn } from "./growing";
@@ -183,6 +187,8 @@ export class Game {
 	glow: Glow | null = null;
 	/** Whether the glow has just joined the character, and the player has yet to read about it. */
 	isMeeting = false;
+	/** Whether the smith is telling what the gems are for; the game waits until {@link closeTeaching}. */
+	isTaught = false;
 	/** What the growth remembers of this trip. */
 	trip: Trip = newTrip();
 	/** What the character stopped for in the world below; the game waits for {@link answerEncounter}. */
@@ -260,6 +266,7 @@ export class Game {
 		let { choosing, gate, gift, prayer, reading, storing, trading, visiting, welcome } = this;
 		return (
 			storing ||
+			this.isTaught ||
 			[choosing, gate, gift, prayer, reading, trading, visiting, welcome].some(
 				(open) => open !== null,
 			)
@@ -581,6 +588,12 @@ export class Game {
 		this.isMeeting = false;
 	}
 
+	/** Ends what the smith had to tell about the gems, and goes on to the trade. */
+	closeTeaching(): void {
+		this.isTaught = false;
+		this.trading = "smith";
+	}
+
 	/** Closes the chest at home, and lets the game go on. */
 	closeChest(): void {
 		this.storing = false;
@@ -659,6 +672,14 @@ export class Game {
 			this.refused = left;
 		}
 		return dropped;
+	}
+
+	/**
+	 * Spends gems on a piece worn or in the bag, which waits for no foe to be awake. The pick is one of the
+	 * properties `improvementOf` offers, or null when only the floor of the piece changes.
+	 */
+	improve(id: string, pick: EffectId | null): Result<Equipment, GemError> {
+		return improve(this.seed, this.progress, id, { isCalm: this.isCalm, pick });
 	}
 
 	/** Uses what is nearby, answering whether there was anything. */

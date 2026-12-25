@@ -35,6 +35,7 @@ import { Entrance } from "./entrance";
 import { frontMenu, MenuPad } from "./focus";
 import { switchFullScreen } from "./full-screen";
 import { Games } from "./games";
+import { Improving } from "./improving";
 import { Input } from "./input";
 import { listen } from "./listeners";
 import { MagicSigns } from "./magic-hud";
@@ -101,6 +102,7 @@ export class Play {
 	readonly games = new Games(this);
 	readonly bargain = new Bargain(this);
 	readonly belongings = new Belongings(this);
+	readonly improving = new Improving(this);
 	readonly stash = new Stash(this);
 	readonly run = new Run(this);
 	readonly saving = new Saving(this);

@@ -42,7 +42,7 @@ import { fundsOf, keep } from "./economy/state";
 import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, twoHanderOf } from "./gear";
 import { effectsOf } from "./growth/effects";
 import { displacedBy, findItem } from "./inventory";
-import { HANDS, isDurable, listPrice, mendPrice, mendTo } from "./items";
+import { HANDS, isDurable, listPrice, mendPrice, mendTo, salePrice } from "./items";
 import { isWanted, stateOf } from "./prices";
 import { hasStanding, surchargeOf } from "./reputation";
 import { SLOTS } from "./types";
@@ -186,7 +186,7 @@ function handedIn({ gear }: Progress, kind: GearKind, hand?: Hand): Durable[] {
 export function tradeInValue(progress: Progress, kind: GearKind, hand?: Hand): number {
 	return handedIn(progress, kind, hand).reduce(
 		(sum, piece) =>
-			isWanted(piece) ? sum + Math.floor(listPrice(piece) * USED.value * stateOf(piece)) : sum,
+			isWanted(piece) ? sum + Math.floor(salePrice(piece) * USED.value * stateOf(piece)) : sum,
 		0,
 	);
 }

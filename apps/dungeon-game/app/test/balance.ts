@@ -64,7 +64,7 @@ const WEAPONS: ReadonlyArray<WeaponKind> = [
 ];
 
 /** What somebody holds, whoever they are. */
-type Hands = Omit<Person, "god" | "skill">;
+type Hands = Omit<Person, "gems" | "god" | "skill">;
 
 /** What the two hands hold in the report of hands, the starting gear first. */
 const PAIRS: ReadonlyArray<Hands> = [
@@ -261,12 +261,13 @@ async function sayTrips(played: Played): Promise<void> {
 			`${Math.round((100 * upkeep) / Math.max(1, income))}%`,
 			Math.round(middle(trips.map(({ coins }) => coins))),
 			await lettersOf(trips),
+			mean(trips.map(({ gems }) => gems)).toFixed(2),
 			Math.round(mean(trips.map(({ reputation }) => reputation))),
 			mean(trips.map(({ level }) => level)).toFixed(1),
 		]);
 	}
 	table(
-		"trip min floor falls wounds earns expected crystals jobs finds upkeep coins SEDAM fame level".split(
+		"trip min floor falls wounds earns expected crystals jobs finds upkeep coins SEDAM gems fame level".split(
 			" ",
 		),
 		rows,
@@ -343,6 +344,8 @@ interface Options {
 	learns: number;
 	/** The weapon of the playthroughs; the report of gods gives each god's own without one. */
 	weapon: WeaponKind | undefined;
+	/** What everybody does with the gems, in the report of trips. */
+	gems: NonNullable<Person["gems"]>;
 	/** The people and the gods that play, of the ones each report asks for. */
 	people: ReadonlyArray<SkillName>;
 	gods: ReadonlyArray<GodId>;
@@ -357,9 +360,10 @@ async function reportTrips({
 	seeds,
 	trips,
 	weapon = "long-sword",
+	gems,
 }: Options): Promise<void> {
 	let groups = people.map((skill) => ({
-		person: { skill, weapon, god: "tyr" } as const,
+		person: { skill, weapon, god: "tyr", gems } as const,
 		trips,
 		changes,
 		learns,
@@ -555,6 +559,7 @@ async function main(): Promise<void> {
 			learns: { type: "string", default: "1" },
 			weapon: { type: "string" },
 			only: { type: "string" },
+			gems: { type: "string", default: "wear" },
 			set: { type: "string", multiple: true, default: [] },
 		},
 	});
@@ -567,6 +572,8 @@ async function main(): Promise<void> {
 	let weapon = WEAPONS.find((one) => one === values.weapon);
 	if (values.weapon !== undefined && weapon === undefined)
 		throw new TypeError(`There is no weapon called ${values.weapon}`);
+	let gems = (["wear", "sell", "ignore"] as const).find((one) => one === values.gems);
+	if (gems === undefined) throw new TypeError(`Nobody does ${values.gems} with gems`);
 	change(values.set);
 	await REPORTS[report as keyof typeof REPORTS]({
 		seeds: Number(values.seeds),
@@ -575,6 +582,7 @@ async function main(): Promise<void> {
 		changes: values.set,
 		learns: Number(values.learns),
 		weapon,
+		gems,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
 		gods: GODS.filter((one) => values.only === undefined || one === values.only),
 	});

@@ -31,6 +31,7 @@ import { CREATION_SCREEN } from "./screens/creation";
 import { ENCOUNTER_SCREEN } from "./screens/encounter";
 import { GAMES_SCREEN } from "./screens/games";
 import { GATE_SCREEN } from "./screens/gate";
+import { GEMS_SCREEN } from "./screens/gems";
 import { GIFT_SCREEN } from "./screens/gift";
 import { GOD_SCREEN } from "./screens/god";
 import { GRIMOIRE_SCREEN } from "./screens/grimoire";
@@ -75,6 +76,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	GIFT_SCREEN,
 	WELCOME_SCREEN,
 	MEETING_SCREEN,
+	GEMS_SCREEN,
 	STATUE_SCREEN,
 	MISSION_SCREEN,
 	RISE_SCREEN,

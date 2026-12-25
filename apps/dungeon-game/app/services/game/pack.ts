@@ -12,10 +12,12 @@ import type { Crystal, DroppedBag, Fixture, Item, Room, Vector } from "./types";
 
 import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
+import { TILE } from "./floor";
 import { keyOf } from "./floors";
 import { tell } from "./growing";
 import { hasRoomFor, putItem } from "./inventory";
-import { openChest } from "./loot";
+import { createGems } from "./items";
+import { hasGem, openChest } from "./loot";
 import { REACH } from "./reach";
 
 /** Seconds a crystal lies on the floor before it can be picked up, so it is seen falling. */
@@ -26,6 +28,16 @@ export function leaveItem(game: Game, item: Item, { x, y }: Vector): Loot {
 	let loot: Loot = { kind: "loot", x, y, item };
 	game.room.fixtures.push(loot);
 	return loot;
+}
+
+/** How far from the spot gems land, so what falls with them does not cover them, in pixels. */
+const GEM_ASIDE = 9;
+
+/** Leaves some gems on the floor beside a spot, on the side of the middle of the room; none for zero. */
+export function leaveGems(game: Game, count: number, { x, y }: Vector): void {
+	if (count <= 0) return;
+	let middle = (game.room.tiles[0]!.length * TILE) / 2;
+	leaveItem(game, createGems(count), { x: x + (x < middle ? GEM_ASIDE : -GEM_ASIDE), y });
 }
 
 /** Gives the character an item: in the bag, or at their feet when it does not fit. */
@@ -141,10 +153,12 @@ export function collect(game: Game): void {
 export function unlock(game: Game, chest: Fixture): void {
 	let { floor, progress } = game;
 	let { coins, item } = openChest(game.seed, progress, floor);
+	let gems = hasGem(game.seed, progress) ? 1 : 0;
 	chest.isOpen = true;
 	progress.opened.push(keyOf(floor, game.current));
 	progress.coins += coins;
 	leaveItem(game, item, game.hero);
+	leaveGems(game, gems, game.hero);
 	game.emit("unlocked", chest);
 }
 

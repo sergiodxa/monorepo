@@ -113,5 +113,6 @@ export function newProgress({
 		magic: noMagic(),
 		growth: newGrowth(),
 		cheats: noCheats(),
+		knowsGems: false,
 	};
 }

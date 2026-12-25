@@ -19,6 +19,7 @@ The rarity of a piece says how many [[Properties]] it has and how much it is wor
 - Go deeper. Each floor makes the rarer ones a little more likely.
 - Beat enemies of another color, strong ones, champions and bosses.
 - Open chests.
+- Improve the ones you have with [[Gems]], up to epic.
 
 Legendary and mythic pieces have a name and a power of their own, and appear from floor {{fight.LOOT.named}}: see [[Named pieces]].
 

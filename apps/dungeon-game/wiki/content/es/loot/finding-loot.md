@@ -14,7 +14,7 @@ Todo lo que encontrás va a tu [[Bolsas|bolsa]] y corre peligro hasta que salgas
 - **Lo que usa para pelear** también puede caer, pero casi nunca: el {{percent fight.DROPS.arms}} de las veces.
 - **Los [[Cofres|cofres]]** tienen algunas monedas y partes o, cada tanto, una pieza de equipo. Se llenan de nuevo cada día.
 - **Quienes no llegaron a volver** siempre tienen una pieza: mirá las salas tranquilas en [[Salas y trampas]].
-- **Los campeones y los jefes** siempre dejan una pieza.
+- **Los campeones y los jefes** siempre dejan una pieza, y una gema que mejora las que tenés. Mirá [[Gemas]].
 
 ## A quiénes vale la pena perseguir
 

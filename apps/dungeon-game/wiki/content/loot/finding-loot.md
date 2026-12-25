@@ -14,7 +14,7 @@ Everything you find goes in your [[Bags|bag]] and stays at risk until you walk o
 - **What it fights with** can fall too, but almost never: {{percent fight.DROPS.arms}} of the time.
 - **[[Chests]]** hold some coins with parts or, now and then, a piece of equipment. They fill up again every day.
 - **Those who did not make it back** always have a piece on them: see the quiet rooms of [[Rooms and traps]].
-- **Champions and bosses** always leave a piece.
+- **Champions and bosses** always leave a piece, and a gem that improves the ones you have. See [[Gems]].
 
 ## The ones worth chasing
 

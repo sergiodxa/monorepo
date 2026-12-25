@@ -11,12 +11,12 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { Bag, Chest, Equipment, Gear, Hand, Item, PartItem, Progress, Slot } from "./types";
+import type { Bag, Chest, Equipment, Gear, Hand, Item, Progress, Slot, StackItem } from "./types";
 
 import { BAGS, WEAPONS } from "./balance";
 import { chestSlots } from "./economy/home";
 import { otherHand } from "./gear";
-import { createPart, isEquipment, isTwoHanded, needsHand, slotsOf } from "./items";
+import { isEquipment, isStack, isTwoHanded, needsHand, slotsOf } from "./items";
 import { SLOTS } from "./types";
 
 /**
@@ -78,17 +78,17 @@ export function findItem(progress: Progress, id: string): { item: Item; place: P
 	return null;
 }
 
-/** Whether an item fits in the bag or the chest: a free slot, or a stack of the same part. */
+/** Whether an item fits in the bag or the chest: a free slot, or a stack of the same. */
 export function hasRoomFor(progress: Progress, store: Store, item: Item): boolean {
-	let isStacked = item.type === "part" && progress[store].items.some(({ id }) => id === item.id);
+	let isStacked = isStack(item) && progress[store].items.some(({ id }) => id === item.id);
 	return isStacked || roomIn(progress, store) > 0;
 }
 
-/** Puts an item in the bag or the chest, and answers whether it fit. Equal parts always fit together. */
+/** Puts an item in the bag or the chest, and answers whether it fit. Equal parts always fit together, and so do gems. */
 export function putItem(progress: Progress, store: Store, item: Item): boolean {
 	let { items } = progress[store];
-	if (item.type === "part") {
-		let stack = items.find((one): one is PartItem => one.id === item.id);
+	if (isStack(item)) {
+		let stack = items.find((one): one is StackItem => one.id === item.id);
 		if (stack !== undefined) {
 			stack.count += item.count;
 			return true;
@@ -100,7 +100,7 @@ export function putItem(progress: Progress, store: Store, item: Item): boolean {
 }
 
 /**
- * Takes an item out of the bag or the chest, or some of a stack of parts, all of it unless told.
+ * Takes an item out of the bag or the chest, or some of a stack, all of it unless told.
  * Answers null for one that is not there.
  */
 export function takeItem(
@@ -112,9 +112,9 @@ export function takeItem(
 	let { items } = progress[store];
 	let item = items.find((one) => one.id === id);
 	if (item === undefined || count <= 0) return null;
-	if (item.type === "part" && count < item.count) {
+	if (isStack(item) && count < item.count) {
 		item.count -= count;
-		return createPart(item.part, count);
+		return { ...item, count };
 	}
 	progress[store].items = items.filter((one) => one !== item);
 	return item;
@@ -216,7 +216,7 @@ export function unequip(
 	return success(item);
 }
 
-/** Moves an item, or some of a stack of parts, between the bag and the chest. */
+/** Moves an item, or some of a stack, between the bag and the chest. */
 export function moveItem(
 	progress: Progress,
 	id: string,
@@ -226,7 +226,7 @@ export function moveItem(
 	let from: Store = to === "bag" ? "chest" : "bag";
 	let item = progress[from].items.find((one) => one.id === id);
 	if (item === undefined || count <= 0) return failure(new ItemError("missing"));
-	let stacks = item.type === "part" && progress[to].items.some((one) => one.id === id);
+	let stacks = isStack(item) && progress[to].items.some((one) => one.id === id);
 	if (!stacks && roomIn(progress, to) === 0) return failure(new ItemError("full"));
 	let moved = takeItem(progress, from, id, count)!;
 	putItem(progress, to, moved);
@@ -234,7 +234,7 @@ export function moveItem(
 }
 
 /**
- * Lets go of an item in the bag, or of some of a stack of parts, for good. `Game.dropItem` leaves it on
+ * Lets go of an item in the bag, or of some of a stack, for good. `Game.dropItem` leaves it on
  * the floor of the dungeon instead.
  */
 export function discardItem(

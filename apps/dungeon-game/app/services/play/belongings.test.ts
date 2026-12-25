@@ -12,7 +12,8 @@ import { describe, expect, test, vi } from "vitest";
 import type { Item, Progress } from "~/app/services/game/types";
 
 import { plainArmor, plainShield, plainWeapon } from "~/app/services/game/gear";
-import { createPart } from "~/app/services/game/items";
+import { gemsIn } from "~/app/services/game/gems";
+import { createGems, createPart } from "~/app/services/game/items";
 import { startGame } from "~/app/test/game";
 
 import type { Play } from "./play";
@@ -22,6 +23,7 @@ import { translatorFor } from "./language";
 vi.doMock("./focus", () => ({ pointAt: () => {} }));
 
 const { Belongings } = await import("./belongings");
+const { Improving } = await import("./improving");
 const { Stash } = await import("./stash");
 
 /** A page with only what these two need, and a character with some things in the bag. */
@@ -168,5 +170,76 @@ describe("the chest", () => {
 		expect(progress.bag.items).toHaveLength(12);
 		expect(stash.says()).not.toBe("");
 		expect(saved).not.toHaveBeenCalled();
+	});
+});
+
+describe("the gems", () => {
+	/** A page with a knife in the bag and some gems, on a trip down to floor 6. */
+	function benchWith(gems: number, isCalm = true) {
+		let knife = plainWeapon("knife", "iron", "dagger");
+		let start = startGame(7);
+		start.progress.bag.items = [knife, ...(gems > 0 ? [createGems(gems)] : [])];
+		start.progress.deepest = 6;
+		let saved = vi.fn<() => void>();
+		let page = {
+			engine: start,
+			playthrough: { save: saved },
+			sounds: { play: () => {} },
+			t: translatorFor("en"),
+			update: () => Promise.resolve(),
+		} as unknown as Play;
+		Object.defineProperty(start, "isCalm", { value: isCalm });
+		let belongings = new Belongings(page);
+		Object.assign(page, { belongings });
+		belongings.choose("knife");
+		return { belongings, improving: new Improving(page), progress: start.progress, saved };
+	}
+
+	test("come up for a piece only with one in the bag, and say what is missing", () => {
+		let intents = ({ belongings }: ReturnType<typeof benchWith>) =>
+			belongings.options.actions.map(({ intent }) => intent);
+
+		expect(intents(benchWith(0))).toEqual(["drop"]);
+		expect(benchWith(0).belongings.options.notes).toEqual([]);
+		expect(intents(benchWith(1))).toEqual(["improve", "drop"]);
+
+		let busy = benchWith(1, false);
+		expect(intents(busy)).toEqual(["drop"]);
+		expect(busy.belongings.options.notes.join(" ")).toContain("not with a foe awake");
+	});
+
+	test("are spent only once a property is picked, and the piece says what it became", () => {
+		let { belongings, improving, progress, saved } = benchWith(2);
+		expect(improving.start()).toBe(true);
+		improving.spend();
+		expect([gemsIn(progress), improving.says]).toEqual([2, ""]);
+		expect(saved).not.toHaveBeenCalled();
+
+		improving.consider(1);
+		let { pick } = improving;
+		improving.spend();
+		expect(belongings.chosen).toMatchObject({ rarity: "uncommon", level: 6, properties: [pick] });
+		expect(gemsIn(progress)).toBe(1);
+		expect(improving.says).toBe("Done: it is now Uncommon, made for floor 6.");
+		expect(saved).toHaveBeenCalledOnce();
+		expect(belongings.options.notes.join(" ")).toContain("takes 2 gems. You have 1.");
+	});
+
+	test("ask with no property to pick when only the floor of a piece changes", () => {
+		let { belongings, improving, progress } = benchWith(2);
+		Object.assign(belongings.chosen!, { rarity: "epic" });
+		expect(improving.start()).toBe(false);
+		improving.spend();
+		expect(improving.says).toBe("Done: it is now as if made for floor 6.");
+		expect(gemsIn(progress)).toBe(1);
+		expect(belongings.options.notes.join(" ")).toContain("until you go deeper");
+	});
+
+	test("go one by one or all at once, like any stack", () => {
+		let { belongings } = benchWith(3);
+		belongings.choose("gem");
+		expect(belongings.options.actions.map(({ intent }) => intent)).toEqual(["drop-one", "drop"]);
+		belongings.drop(true);
+		expect(belongings.discarded).toMatchObject({ type: "gem", count: 1 });
 	});
 });

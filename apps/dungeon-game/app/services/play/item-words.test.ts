@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Item } from "~/app/services/game/types";
 
 import { plainArmor, plainWeapon, startingGear } from "~/app/services/game/gear";
-import { createPart } from "~/app/services/game/items";
+import { createGems, createPart } from "~/app/services/game/items";
 import { readyProgress } from "~/app/test/game";
 
 import { changesOf, noteOf, priceWords, sheetOf } from "./item-words";
@@ -87,4 +87,16 @@ describe("both prices of an item", () => {
 test("a gift says that nobody buys it", () => {
 	let gift = { ...plainArmor("cap", "iron", "head"), isGift: true };
 	expect(noteOf(t, sheetOf(t, startingGear(), gift))).toMatch(/gift/);
+});
+
+test("a piece improved with gems says why it sells for what it did", () => {
+	let progress = readyProgress();
+	let plain = plainWeapon("blade", "steel", "long-sword");
+	let before = { rarity: plain.rarity, level: plain.level };
+	let better: Item = { ...plain, rarity: "epic", level: 9, before };
+
+	expect(priceWords(t, progress, plain, { pays: "sell" })!.wear).toBe("");
+	expect(priceWords(t, progress, better, { pays: "sell" })!.wear).toContain("before the gems");
+	expect(priceWords(t, progress, createGems(2), { pays: "sell" })).toBeNull();
+	expect(sheetOf(t, progress.gear, createGems(2))).toMatchObject({ name: "2 gems", rarity: null });
 });

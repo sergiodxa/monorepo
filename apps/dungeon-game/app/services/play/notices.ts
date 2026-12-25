@@ -11,7 +11,7 @@ import type { I18n } from "@sdxc/i18n";
 import type { DayNews } from "~/app/services/game/economy/day";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
-import type { GameEvent, GearKind, Item } from "~/app/services/game/types";
+import type { GameEvent, GearKind, Item, Progress } from "~/app/services/game/types";
 
 import { ALMS } from "~/app/services/game/balance";
 import { isEquipment } from "~/app/services/game/items";
@@ -43,15 +43,21 @@ const READS = 16;
 /** How long a notice keeps the place of the prompt from another one, in seconds. */
 const NOTICE_LEAST = 1.5;
 
-/** What was picked up, each thing with its rank. */
-function lootText(t: I18n["t"], items: ReadonlyArray<Item>): string {
+/** What was picked up, each thing with its rank, and what a gem is for until the smith explains it. */
+function lootText(
+	t: I18n["t"],
+	items: ReadonlyArray<Item>,
+	{ knowsGems }: Pick<Progress, "knowsGems">,
+): string {
 	let list = items.map((item) => {
 		let name = itemName(t, item);
 		if (!isEquipment(item)) return name;
 		let rarity = t(`items.rarities.${item.rarity}`);
 		return t("belongings.notices.found", { item: name, rarity });
 	});
-	return t("belongings.notices.looted", { list: list.join(", ") });
+	let looted = t("belongings.notices.looted", { list: list.join(", ") });
+	let isNews = !knowsGems && items.some(({ type }) => type === "gem");
+	return isNews ? `${looted} ${t("gems.first")}` : looted;
 }
 
 /** A text that ends as a sentence, so another can follow it. */
@@ -158,7 +164,8 @@ export class Notices {
 		let told: Record<"main" | "job", () => string> = { main: () => "", job: () => "" };
 		let mornings = morningsOf(events, this.#play.engine.place === "home");
 		let found = events.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []));
-		if (found.length > 0) told.main = () => lootText(this.#play.t, found);
+		if (found.length > 0)
+			told.main = () => lootText(this.#play.t, found, this.#play.engine.progress);
 		for (let event of events) {
 			let text = this.#textOf(event);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;

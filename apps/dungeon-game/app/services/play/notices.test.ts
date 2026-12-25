@@ -11,6 +11,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { GameEvent } from "~/app/services/game/types";
 
 import { Game } from "~/app/services/game/engine";
+import { createGems } from "~/app/services/game/items";
 import { readyProgress } from "~/app/test/game";
 
 import type { Play } from "./play";
@@ -87,4 +88,15 @@ test("the far altar says who its potions are for, and how many it gave", () => {
 
 	notices.react([event("alms")]);
 	expect(notices.current!.text()).toContain("2 pociones");
+});
+
+test("a gem picked up says what it is for, until the smith has explained them", () => {
+	notices.react([event("looted", { item: createGems() })]);
+	expect(notices.current!.text()).toBe(
+		"Encontraste: Gema. Para usarla, elegí una pieza en tu inventario. Bruno sabe más de esto.",
+	);
+
+	engine.progress.knowsGems = true;
+	notices.react([event("looted", { item: createGems(3) })]);
+	expect(notices.current!.text()).toBe("Encontraste: 3 gemas.");
 });

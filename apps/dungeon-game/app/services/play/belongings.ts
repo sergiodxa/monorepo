@@ -13,12 +13,13 @@ import type { Hand, Item, Progress, Slot } from "~/app/services/game/types";
 
 import { otherHand } from "~/app/services/game/gear";
 import { canEquip, equip, findItem, swapHands, unequip } from "~/app/services/game/inventory";
-import { isTwoHanded, needsHand, slotsOf } from "~/app/services/game/items";
+import { isStack, isTwoHanded, needsHand, slotsOf } from "~/app/services/game/items";
 
 import type { HandChoice } from "./hand-choice";
 import type { Play } from "./play";
 
 import { pointAt } from "./focus";
+import { improveOption } from "./gem-words";
 import { handChoices, handOf } from "./hand-choice";
 import { holdingOf } from "./item-words";
 import { itemName } from "./items";
@@ -66,7 +67,7 @@ export class Belongings {
 	/** What the question before throwing something away is about: the item, or one of a stack. */
 	get discarded(): Item | null {
 		let { chosen } = this;
-		return chosen?.type === "part" && this.#isOne ? { ...chosen, count: 1 } : chosen;
+		return chosen !== null && isStack(chosen) && this.#isOne ? { ...chosen, count: 1 } : chosen;
 	}
 
 	/** What can be done with the item chosen. What cannot is told with its reason instead. */
@@ -78,11 +79,13 @@ export class Belongings {
 		let notes: string[] = [];
 		if (found === null) return { hands: [], actions, notes };
 		let { item, place } = found;
+		let gems = improveOption(t, engine, item);
+		notes.push(...gems.notes);
 		if ("slot" in place) {
 			let reason = canTakeOff(progress, place.slot, isCalm);
 			if (reason === null) actions.push({ intent: "take-off", text: t("belongings.takeOff") });
 			else notes.push(t(`belongings.reasons.${reason}`));
-			return { hands: this.#otherHand(item), actions, notes };
+			return { hands: this.#otherHand(item), actions: [...actions, ...gems.actions], notes };
 		}
 		if (item.type === "grimoire") actions.push({ intent: "read", text: t("belongings.read") });
 		let hands = handChoices(t, progress, item);
@@ -92,7 +95,7 @@ export class Belongings {
 			else notes.push(t(`belongings.reasons.${reason}`));
 		}
 		notes.push(...this.#handNotes(item));
-		return { hands, actions: [...actions, ...this.#dropActions(item)], notes };
+		return { hands, actions: [...actions, ...gems.actions, ...this.#dropActions(item)], notes };
 	}
 
 	/** Opens the inventory with nothing chosen. */
@@ -212,7 +215,7 @@ export class Belongings {
 	#dropActions(item: Item): ItemAction[] {
 		let { engine, t } = this.#play;
 		let verb = engine.place === "floor" ? ("drop" as const) : ("discard" as const);
-		if (item.type !== "part" || item.count === 1) {
+		if (!isStack(item) || item.count === 1) {
 			return [{ intent: "drop", text: t(`belongings.${verb}`) }];
 		}
 		return [

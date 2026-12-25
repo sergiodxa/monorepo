@@ -16,7 +16,7 @@ import type { Save } from "./save";
 import { newEconomy } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
-import { createPart } from "./items";
+import { createGems, createPart } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { noMagic } from "./magic/progress";
 import { standingOf } from "./reputation";
@@ -218,4 +218,18 @@ test("keeps what a friend has for the character, what a piece was mended from an
 	let read = await readSave(JSON.stringify({ ...SAVE, progress: { ...SAVE.progress, market } }));
 
 	expect(isSuccess(read) && read.data.progress.market).toEqual(market);
+});
+
+test("a save from before the gems has none and has not heard of them, and one with them keeps them", async () => {
+	let { knowsGems: _, ...old } = SAVE.progress;
+	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));
+	if (!isSuccess(read)) throw read.error;
+	expect(read.data.progress).toEqual(SAVE.progress);
+
+	let before = { rarity: "common", level: 0 } as const;
+	let blade = { ...plainWeapon("blade", "iron", "dagger"), rarity: "rare" as const, before };
+	let bag = { ...SAVE.progress.bag, items: [blade, createGems(4)] };
+	let progress = { ...SAVE.progress, bag, knowsGems: true };
+	let again = await readSave(JSON.stringify({ ...SAVE, progress }));
+	expect(isSuccess(again) && again.data.progress).toEqual(progress);
 });

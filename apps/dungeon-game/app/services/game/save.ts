@@ -21,7 +21,7 @@ import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
 import { GROWTH } from "./growth/schema";
 import { newBag, newChest } from "./inventory";
-import { createPart, materialsOf } from "./items";
+import { createGems, createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
 import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "./look";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
@@ -50,6 +50,7 @@ const MADE = {
 	properties: s.array(s.object({ effect: s.enum_(EFFECTS), amount: s.number() })),
 	unique: s.nullable(s.enum_(UNIQUES)),
 	isGift: s.optional(s.boolean()),
+	before: s.optional(s.object({ rarity: s.enum_(RARITIES), level: s.number() })),
 };
 
 /** What equipment that wears down has besides. */
@@ -82,6 +83,10 @@ const PART = s
 	.object({ type: s.literal("part"), part: s.enum_(PARTS), count: s.number() })
 	.transform(({ count, part }) => createPart(part, count));
 
+const GEM = s
+	.object({ type: s.literal("gem"), count: s.number() })
+	.transform(({ count }) => createGems(count));
+
 /** The equipment, told apart by its type. */
 export const EQUIPMENT = s.variant("type", {
 	weapon: WEAPON,
@@ -97,6 +102,7 @@ const ITEM = s.variant("type", {
 	armor: ARMOR,
 	accessory: ACCESSORY,
 	part: PART,
+	gem: GEM,
 	grimoire: s.object({
 		type: s.literal("grimoire"),
 		id: s.string(),
@@ -215,6 +221,7 @@ const SAVE = s.object({
 		magic: s.defaulted(MAGIC_SCHEMA, noMagic),
 		growth: GROWTH,
 		cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
+		knowsGems: s.defaulted(s.boolean(), false),
 	}),
 });
 

@@ -26,7 +26,7 @@ import type {
 	WeaponKind,
 } from "./types";
 
-import { DROPS, EFFECT_AMOUNTS, FOUND, LEVEL_POWER, LOOT, RARITY } from "./balance";
+import { DROPS, EFFECT_AMOUNTS, FOUND, GEMS, LEVEL_POWER, LOOT, RARITY } from "./balance";
 import {
 	ARMOR_MATERIALS,
 	createPart,
@@ -152,11 +152,30 @@ function rollProperties(
 	let left = [...effectsFor(shape)];
 	return Array.from({ length: Math.min(count, left.length) }, () => {
 		let [effect] = left.splice(random.int(0, left.length - 1), 1) as [EffectId];
-		let isWhole = effect === "bounce" || effect === "multiply";
-		let grown = 1 + (making.level - 1) * LEVEL_POWER;
-		let amount = EFFECT_AMOUNTS[effect] * (isWhole ? 1 : (grown * random.int(80, 120)) / 100);
-		return { effect, amount: Math.round(amount * 100) / 100 };
+		return propertyAt(effect, making.level, isCounted(effect) ? 1 : rollLuck(random));
 	});
+}
+
+/** Whether an effect counts whole things, so it is the same for every floor. */
+function isCounted(effect: EffectId): boolean {
+	return effect === "bounce" || effect === "multiply";
+}
+
+/** How much of a property luck gives, around what its floor does. */
+export function rollLuck(random: SeededRandom): number {
+	return random.int(80, 120) / 100;
+}
+
+/** A property as a piece made for a floor has it, with its share of luck. */
+export function propertyAt(effect: EffectId, level: number, luck: number): Property {
+	let grown = isCounted(effect) ? 1 : (1 + (level - 1) * LEVEL_POWER) * luck;
+	return { effect, amount: Math.round(EFFECT_AMOUNTS[effect] * grown * 100) / 100 };
+}
+
+/** A property of a piece made for one floor, as it would be made for another with the same luck. */
+export function movedTo({ amount, effect }: Property, from: number, to: number): Property {
+	let grown = isCounted(effect) ? 1 : (1 + (to - 1) * LEVEL_POWER) / (1 + (from - 1) * LEVEL_POWER);
+	return { effect, amount: Math.round(amount * grown * 100) / 100 };
 }
 
 /** A name of a rarity, among the ones of a kind when it is given, or null when none has it. */
@@ -302,4 +321,9 @@ export function openChest(
 	}
 	let making = { level: floor, luck: DROPS.luck.chest };
 	return { item: makeEquipment(random, `found-${number}`, making), coins: found };
+}
+
+/** Whether the chest just opened also has a gem, from luck of its own, so the rest of it is the same. */
+export function hasGem(seed: number, { made }: Pick<Progress, "made">): boolean {
+	return createRandom(seed).derive(`gem-chest-${made}`).bool(GEMS.from.chest);
 }

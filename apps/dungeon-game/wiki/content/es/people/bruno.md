@@ -23,6 +23,7 @@ Bruno trabaja el metal del pueblo, y con mirar tu armadura ya sabe cómo te fue.
 - **Compra** los que no quieras.
 - **Pinta** tu armadura: mirá [[items/paint|Pintura]].
 - **Regala** una espada, una armadura o un escudo usados a quien no tiene.
+- **Explica** las [[Gemas]], la primera vez que llevás una.
 
 Si perdiste una bolsa, mirá el mostrador: algo de lo que había adentro puede estar en venta ahí.
 

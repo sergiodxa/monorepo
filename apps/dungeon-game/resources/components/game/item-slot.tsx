@@ -16,7 +16,7 @@ import type { Gear, Item } from "~/app/services/game/types";
 import type { ItemSheet } from "~/app/services/play/item-words";
 
 import { isWorn } from "~/app/services/game/gear";
-import { isEquipment } from "~/app/services/game/items";
+import { isEquipment, isStack } from "~/app/services/game/items";
 import { OFFER_INTENT } from "~/app/services/play/focus";
 import { handLine, noteOf, sheetOf } from "~/app/services/play/item-words";
 import { iconFor } from "~/app/services/play/items";
@@ -181,7 +181,7 @@ export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 				<span mix={css({ gridArea: "1 / 1", padding: px(FRAME.inset) })}>
 					<PixelIcon grid={icon.grid} palette={icon.palette} />
 				</span>
-				{item.type !== "part" || item.count < 2 ? null : (
+				{!isStack(item) || item.count < 2 ? null : (
 					<span mix={css({ gridArea: "1 / 1", placeSelf: "end", paddingInlineEnd: px(2) })}>
 						{item.count}
 					</span>

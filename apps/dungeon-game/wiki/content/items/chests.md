@@ -12,6 +12,7 @@ Some rooms of the dungeon have a chest. Anybody can open it, and nothing nasty j
 - Always some coins: {{fight.DROPS.chest.coins.from}} to {{fight.DROPS.chest.coins.to}} on the first floor, and more on each floor below.
 - {{fight.DROPS.chest.parts.from}} to {{fight.DROPS.chest.parts.to}} [[Monster parts|parts]] of one kind.
 - Or, {{percent fight.DROPS.chest.equipment}} of the time, a piece of equipment made for that floor in place of the parts. It is a little more likely to be [[Rarity|rare]] than one an enemy leaves.
+- {{percent fight.GEMS.from.chest}} of the time, a [[Gems|gem]] besides the rest.
 
 The coins go in your bag with the rest, so you lose them too if you [[Falling|fall]]. What does not fit stays on the floor until you leave.
 

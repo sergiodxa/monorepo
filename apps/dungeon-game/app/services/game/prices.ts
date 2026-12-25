@@ -10,7 +10,7 @@ import type { Item, Progress } from "./types";
 
 import { LEAST_PRICE, SHOP_PAYS, SURCHARGE } from "./balance";
 import { BANK_PAYS } from "./economy/balance";
-import { isDurable, isEquipment, listPrice } from "./items";
+import { isDurable, isEquipment, listPrice, salePrice } from "./items";
 import { standingOf } from "./reputation";
 
 /** The prices of an item for a character, in coins. */
@@ -33,9 +33,12 @@ export function worthOf(item: Item): number {
 	return listPrice(item) * stateOf(item) * SURCHARGE.excellent;
 }
 
-/** Whether somebody buys an item. A gift stays with whoever received it, so it never becomes coins. */
+/**
+ * Whether somebody buys an item. A gift stays with whoever received it, and nobody in the town wants a piece
+ * of the dungeon that is still awake, so neither ever becomes coins.
+ */
 export function isWanted(item: Item): boolean {
-	return !isEquipment(item) || item.isGift !== true;
+	return isEquipment(item) ? item.isGift !== true : item.type !== "gem";
 }
 
 /**
@@ -50,7 +53,8 @@ function inState(item: Item, least: number, priceAt: (state: number) => number):
 }
 
 /**
- * Both prices of an item, or of some of a stack of parts. What is paid is always under what is charged.
+ * Both prices of an item, or of some of a stack of parts. What is paid is always under what is charged,
+ * and goes by what the piece was before any gem.
  *
  * @param rate - What the place charges for each coin of the town; what it pays stays the same.
  */
@@ -61,7 +65,7 @@ export function pricesOf(
 ): Prices {
 	let some = item.type === "part" ? { ...item, count: Math.min(count, item.count) } : item;
 	let list = listPrice(some);
-	let real = list * SURCHARGE.excellent;
+	let real = salePrice(some) * SURCHARGE.excellent;
 	let standing = standingOf(reputation);
 	let pays = SHOP_PAYS[standing];
 	let charges = SURCHARGE[standing] * rate;

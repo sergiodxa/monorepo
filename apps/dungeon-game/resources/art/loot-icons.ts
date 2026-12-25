@@ -513,6 +513,37 @@ export function wearIcon(slot: ArmorSlot, material: Material, paint: Dye | null 
 	};
 }
 
+/** A bit of the dungeon's wall with its vein still awake: a wide cut stone held in dark rock. */
+const GEM: Drawing = {
+	grid: [
+		"................",
+		"................",
+		".....oooooo.....",
+		"...oogggggGoo...",
+		"..ogGooooooGGo..",
+		".ogGowwxxxyoGGo.",
+		".oGowwxxxxyyoGo.",
+		"ogGowwwxxyyyoGGo",
+		"oGowxxxxxyyyzoGo",
+		"oGGoyxxxyyyzoGGo",
+		".oGGoyyxyyzoGGo.",
+		".ooGGoyyyzoGGoo.",
+		"...oGGoyzoGGo...",
+		"....ooGooGoo....",
+		"......oooo......",
+		"................",
+	],
+	palette: {
+		o: EDGE,
+		g: "#8a7a94",
+		G: "#544660",
+		w: "#fff0fa",
+		x: "#ff80c8",
+		y: "#d83c98",
+		z: "#8a1c68",
+	},
+};
+
 const GOLD: Palette = { o: EDGE, b: "#fff0a0", a: "#f0b838", A: "#a86820" };
 
 /** The icon of everything that has a single look. */
@@ -537,6 +568,7 @@ export const LOOT_ICONS = {
 	"bag-master": bag("master"),
 	coin: ICONS.coin,
 	crystal: ICONS.crystal,
+	gem: GEM,
 	potion: ICONS.potion,
 	stone: ICONS.stone,
 } as const satisfies Record<string, Drawing>;

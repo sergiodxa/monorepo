@@ -11,12 +11,14 @@ import type {
 	ArmorSlot,
 	Durable,
 	Equipment,
+	GemItem,
 	Hand,
 	Item,
 	Material,
 	PartItem,
 	PartKind,
 	Slot,
+	StackItem,
 	UniqueId,
 	WeaponKind,
 } from "./types";
@@ -99,7 +101,12 @@ export function materialsOf(item: Equipment): ReadonlyArray<Material> {
 
 /** Whether something is worn, and not only carried. */
 export function isEquipment(item: Item): item is Equipment {
-	return item.type !== "part" && item.type !== "grimoire";
+	return item.type !== "part" && item.type !== "grimoire" && item.type !== "gem";
+}
+
+/** Whether equal ones are kept together in one slot, with their count. */
+export function isStack(item: Item): item is StackItem {
+	return item.type === "part" || item.type === "gem";
 }
 
 /** Whether something wears down with use. */
@@ -131,6 +138,7 @@ export function slotsOf(item: Item): ReadonlyArray<Slot> {
 			return [item.slot];
 		case "accessory":
 			return ["accessory"];
+		case "gem":
 		case "part":
 		case "grimoire":
 			return [];
@@ -140,6 +148,11 @@ export function slotsOf(item: Item): ReadonlyArray<Slot> {
 /** Equal parts of a monster, together. */
 export function createPart(part: PartKind, count = 1): PartItem {
 	return { type: "part", id: `part-${part}`, part, count };
+}
+
+/** Gems, together. */
+export function createGems(count = 1): GemItem {
+	return { type: "gem", id: "gem", count };
 }
 
 /** What the floor an item is made for and the wear of a mythic one multiply its strength by. */
@@ -203,12 +216,24 @@ function levelPrice({ level }: Equipment): number {
 	return 1 + (Math.max(1, level) - 1) * PRICE_SHARE.level;
 }
 
-/** The coins an item costs new in a town that sees the character as neutral; a stack costs all its parts. */
+/**
+ * The coins an item costs new in a town that sees the character as neutral; a stack costs all its parts, and
+ * gems have no price.
+ */
 export function listPrice(item: Item): number {
+	if (item.type === "gem") return 0;
 	if (item.type === "part") return PART_PRICES[item.part] * item.count;
 	if (item.type === "grimoire") return GRIMOIRES.prices[SPELLBOOK[item.spell].rank];
 	let base = item.type === "accessory" ? ACCESSORY_PRICE : basePrices(item).buy;
 	return Math.round(base * RARITY[item.rarity].price * levelPrice(item));
+}
+
+/**
+ * The price a sale goes by: the one of the item as it was before its first gem, since buyers pay for the
+ * work of a smith. Gems are for wearing, and improving a piece to sell it brings nothing.
+ */
+export function salePrice(item: Item): number {
+	return isEquipment(item) ? listPrice({ ...item, ...item.before }) : listPrice(item);
 }
 
 /** The coins to mend an item from broken to whole, in a town that sees the character as neutral. */
@@ -268,6 +293,7 @@ export function statsOf(item: Item): Partial<Record<StatId, number>> {
 			};
 		case "accessory":
 			return { properties: item.properties.length };
+		case "gem":
 		case "part":
 		case "grimoire":
 			return {};

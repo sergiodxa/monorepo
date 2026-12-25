@@ -14,7 +14,7 @@ import type { EncounterAnswer, Party } from "./world/encounter";
 import type { WorldFixture } from "./world/types";
 
 import { sicken } from "./ailing";
-import { DROPS, FIXED_STEP, HURT } from "./balance";
+import { DROPS, FIXED_STEP, GEMS, HURT } from "./balance";
 import { register } from "./beginning";
 import { isShut } from "./floor";
 import { furnishFloor, keyOf } from "./floors";
@@ -23,10 +23,11 @@ import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
 import { flies } from "./foes/flight";
 import { isBurdened } from "./gear";
+import { gemsIn } from "./gems";
 import { meetAtCamp } from "./glow";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
-import { giveItem, leaveItem } from "./pack";
+import { giveItem, leaveGems, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
 import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
@@ -135,13 +136,16 @@ export function noteFall(game: Game, foe: Foe): void {
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	if (isBoss(foe.species)) {
-		let luck = isFirstDefeat(progress.world, floor) ? firstBoss : boss;
+		let isFirst = isFirstDefeat(progress.world, floor);
+		let luck = isFirst ? firstBoss : boss;
 		progress.world = noteBoss(progress.world, floor, progress.day);
 		if (room.world !== undefined) room.world.boss = null;
 		leaveItem(game, findEquipment(seed, progress, { level: floor, luck, isNew: true }), foe);
+		leaveGems(game, isFirst ? GEMS.from.firstBoss : GEMS.from.boss, foe);
 		game.emit("boss-gone", foe);
 	} else if (room.world?.kind === "champion" && room.foes.length === 0) {
 		leaveItem(game, findEquipment(seed, progress, { level: floor, luck: champion }), foe);
+		leaveGems(game, GEMS.from.champion, foe);
 	}
 	if (room.world?.shut === true && !isShut(room)) game.emit("unshut", foe);
 }
@@ -215,7 +219,7 @@ function search(game: Game, fixture: WorldFixture): void {
 
 /**
  * Opens a counter of the town. The Guild registers a new character before anything else, and later tells
- * what it knows to whoever has earned its trust.
+ * what it knows to whoever has earned its trust. The smith explains the first gem before trading.
  */
 export function openCounter(game: Game): void {
 	let { building, progress } = game;
@@ -227,6 +231,11 @@ export function openCounter(game: Game): void {
 	if (building === "guild" && !progress.registered) {
 		game.welcome = register(progress, game.seed);
 		game.emit("registered", game.hero);
+		return;
+	}
+	if (building === "smith" && !progress.knowsGems && gemsIn(progress) > 0) {
+		progress.knowsGems = true;
+		game.isTaught = true;
 		return;
 	}
 	let truth = building === "guild" ? nextTruth(progress.world, progress) : null;

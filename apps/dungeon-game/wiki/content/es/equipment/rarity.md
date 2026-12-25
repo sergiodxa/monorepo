@@ -19,6 +19,7 @@ La rareza de una pieza dice cuántas [[Propiedades]] tiene y cuánto vale. No ca
 - Bajá más. Cada piso hace un poco más probables las más raras.
 - Vencé enemigos de otro color, enemigos fuertes, campeones y jefes.
 - Abrí cofres.
+- Mejorá las que tenés con [[Gemas]], hasta épico.
 
 Las piezas legendarias y míticas tienen un nombre y un poder propio, y aparecen desde el piso {{fight.LOOT.named}}: mirá [[Piezas con nombre]].
 

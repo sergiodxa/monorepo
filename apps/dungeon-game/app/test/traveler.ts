@@ -44,6 +44,7 @@ import { Game, newProgress } from "../services/game/engine";
 import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
 import { MATERIALS, otherHand, plainShield, plainWeapon, weaponsOf } from "../services/game/gear";
+import { gemsIn, improvementOf } from "../services/game/gems";
 import { GIFTS } from "../services/game/gifts";
 import { levelOf } from "../services/game/growth/layers";
 import { missionStatus } from "../services/game/growth/missions";
@@ -53,13 +54,14 @@ import {
 	HANDS,
 	isDurable,
 	isEquipment,
+	listPrice,
 	needsHand,
 	powerOf,
 	protectionOfItem,
 	WEAPON_MATERIALS,
 } from "../services/game/items";
 import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
-import { buyBag, buyOffer, nextBag, sellItem, stockToday } from "../services/game/market";
+import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "../services/game/market";
 import { pricesOf } from "../services/game/prices";
 import {
 	buyGear,
@@ -88,6 +90,8 @@ export interface Person {
 	other?: WeaponKind | "shield" | null;
 	/** Whether the weapon goes in the left hand, and the rest in the right one. */
 	isSwapped?: boolean;
+	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
+	gems?: "wear" | "sell" | "ignore";
 }
 
 /** What a piece of a hand is, as a plan names it. */
@@ -135,6 +139,8 @@ export interface Ledger {
 	gear: number;
 	bags: number;
 	rides: number;
+	/** The gems picked up, which are not coins. */
+	gems: number;
 }
 
 /** One trip, from the door of the home until the character is ready for the next. */
@@ -212,6 +218,7 @@ function noCoins(): Ledger {
 		gear: 0,
 		bags: 0,
 		rides: 0,
+		gems: 0,
 	};
 }
 
@@ -324,7 +331,8 @@ export class Traveler extends Player {
 		if (kind === "wounded") record.wounds++;
 		if (kind === "fallen") record.falls++;
 		if (kind === "looted" && item !== undefined) {
-			record.finds += pricesOf(this.game.progress, item).sell;
+			if (item.type === "gem") this.#ledger.gems += item.count;
+			else record.finds += pricesOf(this.game.progress, item).sell;
 		}
 		if (kind === "crystal") {
 			let size = this.#sizes.get(`${x}/${y}`) ?? 0;
@@ -903,6 +911,7 @@ export class Traveler extends Player {
 	/** Does business at a counter. */
 	#at(building: TradeId, deal: () => void): boolean {
 		if (!this.#goTo(building) || !this.#use(this.#find("counter")!)) return false;
+		if (this.game.isTaught) this.game.closeTeaching();
 		if (this.game.trading !== building) return this.#fail(`nobody at the ${building}`);
 		deal();
 		this.game.closeTrade();
@@ -993,10 +1002,37 @@ export class Traveler extends Player {
 		return best?.request ?? null;
 	}
 
+	/** Spends every gem it can on a piece, always with the first property offered. */
+	#improve(item: Item): boolean {
+		let { game } = this;
+		let step = improvementOf(game.seed, game.progress, item);
+		if (step === null || step.cost > gemsIn(game.progress)) return false;
+		return game.improve(item.id, step.choices[0]?.effect ?? null).status === "success";
+	}
+
+	/** Spends the gems as this player does: on the weapon and then on the armor, or on what will bring the most coins. */
+	#spendGems(): void {
+		let { gems = "wear" } = this.person;
+		let { progress } = this.game;
+		if (gems === "ignore") return;
+		if (gems === "wear") {
+			for (let slot of [this.#own, "body", otherHand(this.#own)] as const) {
+				let worn = progress.gear[slot];
+				while (worn !== null && this.#improve(worn));
+			}
+			return;
+		}
+		let [best] = progress.bag.items
+			.filter((item) => trades("smith", item) && this.#slotFor(item) !== this.#own)
+			.sort((a, b) => listPrice(b) - listPrice(a));
+		while (best !== undefined && this.#improve(best));
+	}
+
 	/** Sells what it does not use, mends what it wears and buys the next better piece it can afford. */
 	#dealWithSmith(): void {
 		let { progress, seed } = this.game;
 		this.#dress();
+		this.#spendGems();
 		this.#sellAll("smith");
 		takeUsed(progress, "sword", this.#own);
 		takeUsed(progress, "armor");

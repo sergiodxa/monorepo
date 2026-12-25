@@ -740,6 +740,9 @@ champions from floor 5.
 - Equipment is generated, with ranks from common to mythic.
 - Every use wears equipment down, slowly. Worn-out equipment breaks and is lost, except mythic
   items, which never break.
+- **Gems** raise the rarity of a piece the player already owns, up to epic and never to legendary or
+  mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart
+  from the crystals monsters leave, and improving a piece never fails.
 
 **Proposed**
 
@@ -760,6 +763,18 @@ champions from floor 5.
 | Mythic    | 5 and an effect that changes play | Dungeon, extremely rare  |
 
 - Legendary and mythic items appear from floor 6 on.
+- A step up with gems takes 1 to uncommon, 2 to rare and 4 to epic. Each one shows two properties and
+  the player picks one. A rarity that needs more to reach its minimum gets the missing one by itself,
+  told before picking: only the step from rare with two properties to epic does. An epic made with
+  gems has four, so the best found and commissioned ones keep an edge.
+- What a step offers comes from the seed and the piece, so loading a save shows the same two.
+- On an epic, legendary or mythic piece one gem only changes its floor, and none is spent on a piece
+  already there.
+- A boss leaves 3 gems the first time it falls and 1 after that, a champion leaves 1, and 8% of the
+  chests have one. Common foes leave none.
+- Nobody buys gems, and an improved piece sells for what it was before its first one, so gems are for
+  wearing and never for trade.
+- Bruno explains them the first time the player brings one to the smithy.
 - Legendary and mythic items, and bosses, draw on mythology: Mjölnir, Gungnir, Fenrir.
 
 ## Carrying things
@@ -780,7 +795,7 @@ champions from floor 5.
 **Proposed**
 
 - What is inside the bag weighs nothing and only takes up slots. Weight matters for what is worn.
-- Equal monster parts stack in one slot, and each piece of equipment takes its own.
+- Equal monster parts and gems stack in one slot, and each piece of equipment takes its own.
 - Crystals have their own pouch in the bag, counted by the hundred. Small and large ones take the
   same room, so a full pouch is worth more on deeper floors.
 - A dropped bag loses its crystals first and its items after, until nothing is left. Fewer

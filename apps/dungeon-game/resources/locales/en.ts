@@ -9,6 +9,7 @@
 import belongings from "./belongings/en";
 import cheats from "./cheats/en";
 import economy from "./economy/en";
+import gems from "./gems/en";
 import growth from "./growth/en";
 import items from "./items/en";
 import magic from "./magic/en";
@@ -21,6 +22,7 @@ export default {
 	economy,
 	items,
 	magic,
+	gems,
 	growth,
 	story,
 	world,

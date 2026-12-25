@@ -44,11 +44,12 @@ export function pieceName(t: I18n["t"], piece: Shape, material: Material | null)
 	return t("items.made", { kind, material: t(`items.materials.${material}`) });
 }
 
-/** The name of an item: its own when it has one, and how many there are of a stack of parts. */
+/** The name of an item: its own when it has one, and how many there are of a stack. */
 export function itemName(t: I18n["t"], item: Item): string {
 	if (item.type === "part") {
 		return t("items.stack", { name: t(`items.parts.${item.part}`), count: item.count });
 	}
+	if (item.type === "gem") return t("gems.name", { count: item.count });
 	if (item.type === "grimoire") return t("items.grimoire", { spell: spellName(t, item.spell) });
 	if (item.unique !== null) return t(`items.uniques.${item.unique}`);
 	return pieceName(t, item, item.type === "accessory" ? null : item.material);
@@ -85,6 +86,7 @@ export function iconFor(item: Item, paint: Dye | null = null): Drawing {
 		return wearIcon("body", item.material === "wood" ? "leather" : item.material, paint);
 	}
 	if (item.type === "part") return LOOT_ICONS[item.part];
+	if (item.type === "gem") return LOOT_ICONS.gem;
 	if (item.type === "grimoire") return LOOT_ICONS[`grimoire-${SPELLBOOK[item.spell].element}`];
 	return drawingFor(item, item.type === "accessory" ? null : item.material);
 }

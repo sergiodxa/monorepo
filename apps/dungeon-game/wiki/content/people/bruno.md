@@ -23,6 +23,7 @@ Bruno works the metal of the town, and can tell how your trip went by looking at
 - **Buys** the ones you do not want.
 - **Paints** your armor: see [[items/paint|Paint]].
 - **Gives** a used sword, armor or shield to whoever has none, for free.
+- **Explains** the [[Gems]], the first time you bring one.
 
 If you lost a bag, look at the counter: something that was in it can be for sale there.
 
