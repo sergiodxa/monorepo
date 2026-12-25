@@ -57,7 +57,6 @@ import {
 import { isBoss } from "./foes/bosses";
 import { isLone } from "./foes/guardian";
 import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
-import { isWanderer } from "./foes/wanderers";
 import {
 	amountOf,
 	armorShares,
@@ -89,6 +88,7 @@ import { spoilsOf } from "./loot";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
+import { meetRival } from "./rivals/rivals";
 import { earnTrophy, trophyEdge } from "./trophies";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
@@ -471,7 +471,7 @@ export function hurt(
 	alert(game, foe);
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";
-		let isFirm = isLone(foe.species) && !outcome.broken;
+		let isFirm = (isLone(foe.species) || foe.rival !== undefined) && !outcome.broken;
 		let steady = stagger < 1 && (isFirm || (attacking && outcome.result === "stopped"));
 		let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
 		let length = Math.max(open, stagger, outcome.broken ? SHIELD_BEARER.broken : 0);
@@ -493,6 +493,7 @@ export function hurt(
 function notice(game: Game, foe: Foe): void {
 	foe.surprised = false;
 	foe.noticed = foe.traits === undefined ? NOTICE_TIME : TRAITS.named;
+	meetRival(game, foe);
 	if (WOKEN.has(game.room)) return;
 	WOKEN.add(game.room);
 	game.emit("noticed", foe, { species: foe.species });
@@ -554,7 +555,9 @@ function tellFall(game: Game, foe: Foe, harm: Harm, { cast, isUnseen = false }: 
 /** Leaves the crystal of a foe where it stood, with whatever else its species gives. */
 function leaveSpoils(game: Game, foe: Foe): void {
 	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
-	let worth = isLone(foe.species) ? Infinity : (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep;
+	let worth = isLone(foe.species)
+		? Infinity
+		: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (foe.rival === undefined ? 0 : 1) + deep;
 	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
 	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
 	for (let item of spoilsOf(game.seed, game.progress, foe, game.floor)) leaveItem(game, item, foe);

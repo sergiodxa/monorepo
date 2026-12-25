@@ -22,6 +22,7 @@ import { fullLifeOf } from "../foes/state";
 import { placeMission } from "../growing";
 import { fits } from "../movement";
 import { wakeWith, whoFell } from "../risen";
+import { placeRivals, raiseRival } from "../rivals/rivals";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
 import { placeWanderer } from "../wandering";
 
@@ -43,18 +44,20 @@ function newFloor(
 ): Room[] {
 	let rooms = furnishFloor(seed, { ...progress, day }, floor);
 	placeMission(seed, progress, { floor, rooms }, memory.attempt?.escapes);
+	placeRivals(seed, progress, { floor, rooms });
 	placeWanderer(seed, { ...progress, day }, { floor, rooms });
 	return rooms;
 }
 
 /** What tells a foe from the others of its room, on the same floor. */
-function nameOf({ id, isMission = false, rare, species, strong }: Foe): string {
-	return [id, species, strong, rare, isMission].join(" ");
+function nameOf({ id, isMission = false, rare, rival, species, strong }: Foe): string {
+	return [id, species, strong, rare, isMission, rival].join(" ");
 }
 
 /** A foe as a save keeps it, whole again whatever it has been through. */
 function describeFoe(foe: Foe): SavedFoe {
-	let { id, isGiant, isMission, might, rare, risen, species, stratum, strong, traits, x, y } = foe;
+	let { id, isGiant, isMission, might, rare, risen, rival, species, stratum, strong, traits } = foe;
+	let { x, y } = foe;
 	return {
 		id,
 		species,
@@ -71,6 +74,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(traits === undefined ? {} : { traits: [...traits] }),
 		...(risen === undefined ? {} : { risen: risen.item }),
 		...(stratum === undefined ? {} : { stratum }),
+		...(rival === undefined ? {} : { rival }),
 	};
 }
 
@@ -147,8 +151,21 @@ function describeRoom(room: Room, fresh: Room): RoomChanges | null {
 	return Object.keys(changes).length === 0 ? null : { id: room.id, ...changes };
 }
 
+/** The foes a save kept, with each rival as strong as the playthrough says; one it does not know is gone. */
+function raiseAll(
+	saved: ReadonlyArray<SavedFoe>,
+	{ rivals }: Progress,
+	at: { floor: number; fresh: ReadonlyArray<Foe>; room: number },
+): Foe[] {
+	return saved.flatMap((foe) => {
+		if (foe.rival === undefined) return [raiseFoe(foe, at)];
+		let rival = rivals.waiting.find(({ id }) => id === foe.rival);
+		return rival === undefined ? [] : [raiseRival(rival, foe.id, foe)];
+	});
+}
+
 /** Leaves a room of a new floor as the trip did. */
-function change(room: Room, changes: RoomChanges, floor: number): void {
+function change(room: Room, changes: RoomChanges, floor: number, progress: Progress): void {
 	let {
 		crystals = [],
 		foes,
@@ -159,8 +176,10 @@ function change(room: Room, changes: RoomChanges, floor: number): void {
 		isVisited,
 		loot = [],
 	} = changes;
-	room.foes =
-		foes?.map((foe) => raiseFoe(foe, { floor, fresh: room.foes, room: room.id })) ?? room.foes;
+	if (foes !== undefined)
+		room.foes = raiseAll(foes, progress, { floor, fresh: room.foes, room: room.id });
+	if (room.world !== undefined && room.foes.some(({ rival }) => rival !== undefined))
+		room.world.shut = false;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
 	room.visited = isVisited === true;
 	room.crystals = crystals.map((crystal) => ({ ...crystal, time: LAIN }));
@@ -237,7 +256,7 @@ function build(
 		if (saved.isQuiet === true) leaveQuiet(rooms);
 		for (let changes of saved.rooms) {
 			if (!isPossible(rooms[changes.id], changes)) return null;
-			change(rooms[changes.id]!, changes, floor);
+			change(rooms[changes.id]!, changes, floor, progress);
 		}
 		walked.set(floor, { day, rooms });
 	}

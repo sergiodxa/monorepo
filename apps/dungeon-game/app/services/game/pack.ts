@@ -19,6 +19,7 @@ import { hasRoomFor, putItem } from "./inventory";
 import { createGems } from "./items";
 import { hasGem, openChest } from "./loot";
 import { REACH } from "./reach";
+import { rememberFoe } from "./rivals/rivals";
 
 /** Seconds a crystal lies on the floor before it can be picked up, so it is seen falling. */
 const SETTLES = 0.3;
@@ -51,7 +52,7 @@ export function giveItem(game: Game, item: Item): void {
 	refuse(game, left);
 }
 
-/** Leaves everything the bag holds where the character fell: crystals, coins and items. */
+/** Leaves everything the bag holds where the character fell, less what the foe that beat them takes. */
 export function fall(game: Game): void {
 	let { carried: crystals, current: room, floor, hero, progress, shards } = game;
 	hero.action = { kind: "fallen", time: 0 };
@@ -59,6 +60,7 @@ export function fall(game: Game): void {
 	let count = Math.max(shards, Math.min(crystals, 1));
 	let { coins } = progress;
 	let bag = { floor, room, x, y, crystals, count, coins, items: progress.bag.items };
+	game.nemesis = rememberFoe(game, bag);
 	if (!isEmpty(bag)) progress.bags.push(bag);
 	progress.coins = 0;
 	progress.bag = { ...progress.bag, items: [] };
@@ -162,10 +164,20 @@ export function unlock(game: Game, chest: Fixture): void {
 	game.emit("unlocked", chest);
 }
 
-/**
- * Takes back what fits of a bag left on an earlier trip: its coins always, crystals up to the pouch
- * and items up to the free slots. What does not fit stays in it.
- */
+/** Moves what fits of a lost bag to the character's: its coins always, crystals up to the pouch and items up to the free slots. */
+export function takeBack(game: Game, bag: DroppedBag): void {
+	let { progress } = game;
+	let taken = splitCrystals(bag, Math.max(0, pouchLeft(game)));
+	game.carried += taken.crystals;
+	game.shards += taken.count;
+	bag.crystals -= taken.crystals;
+	bag.count -= taken.count;
+	progress.coins += bag.coins;
+	bag.coins = 0;
+	bag.items = bag.items.filter((item) => !putItem(progress, "bag", item));
+}
+
+/** Takes back what fits of a bag left on an earlier trip. What does not fit stays in it. */
 export function recoverBag(game: Game, fixture: Fixture): void {
 	let { progress } = game;
 	let isHere = (bag: DroppedBag) =>
@@ -174,14 +186,7 @@ export function recoverBag(game: Game, fixture: Fixture): void {
 		bag.x === fixture.x &&
 		bag.y === fixture.y;
 	for (let bag of progress.bags.filter(isHere)) {
-		let taken = splitCrystals(bag, Math.max(0, pouchLeft(game)));
-		game.carried += taken.crystals;
-		game.shards += taken.count;
-		bag.crystals -= taken.crystals;
-		bag.count -= taken.count;
-		progress.coins += bag.coins;
-		bag.coins = 0;
-		bag.items = bag.items.filter((item) => !putItem(progress, "bag", item));
+		takeBack(game, bag);
 	}
 	progress.bags = progress.bags.filter((bag) => !isEmpty(bag));
 	game.emit("bag", fixture);

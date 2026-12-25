@@ -32,6 +32,7 @@ import { standingOn } from "./movement";
 import { giveItem, leaveGems, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
 import { empty, isRestless, rise } from "./risen";
+import { noteRival } from "./rivals/rivals";
 import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
 import { noteWanderer } from "./wandering";
@@ -137,6 +138,7 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteStirring(game, foe);
 	noteWanderer(game, foe);
 	noteGuardian(game, foe);
+	noteRival(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	if (isBoss(foe.species)) {

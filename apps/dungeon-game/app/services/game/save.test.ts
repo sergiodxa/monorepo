@@ -233,3 +233,28 @@ test("a save from before the gems has none and has not heard of them, and one wi
 	let again = await readSave(JSON.stringify({ ...SAVE, progress }));
 	expect(isSuccess(again) && again.data.progress).toEqual(progress);
 });
+
+test("a save from before the rivals has none, and one with them keeps who they are and what they hold", async () => {
+	let { rivals: _, ...old } = SAVE.progress;
+	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));
+	if (!isSuccess(read)) throw read.error;
+	expect(read.data.progress.rivals).toEqual({ made: 0, waiting: [] });
+
+	let rival = {
+		id: "rival-4",
+		name: "Morgrat",
+		species: "skeleton" as const,
+		floor: 6,
+		room: 3,
+		x: 90,
+		y: 120,
+		rank: 2 as const,
+		holds: { crystals: 30, count: 4, items: [plainShield("mine", "iron")] },
+	};
+	let progress = { ...SAVE.progress, rivals: { made: 4, waiting: [rival] } };
+	let again = await readSave(JSON.stringify({ ...SAVE, progress }));
+	expect(isSuccess(again) && again.data.progress.rivals).toEqual({
+		made: 4,
+		waiting: [{ ...rival, traits: [] }],
+	});
+});

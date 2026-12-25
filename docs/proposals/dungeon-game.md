@@ -801,11 +801,13 @@ champions from floor 5.
 **Proposed**
 
 - It takes the best piece of equipment out of the lost bag, or some of its crystals when there is none. Other
-  adventurers cannot take what it holds.
+  adventurers cannot take what it holds. When the bag has neither, nobody stays.
 - It waits near where the character fell and comes back on every trip until it is beaten, with its name
-  over it and what it took in sight.
+  over it and what it took in sight. It takes the place of the common foes of one room, never one of a
+  champion, a boss or a mission, and it does not count for ending an outbreak.
 - Beating it gives back what it took, with a gem and a larger crystal. Losing to it again makes it stronger,
-  up to three times, and it takes something else.
+  up to the third rank, and it takes something else. At the third it takes nothing more, so nobody loses
+  piece after piece.
 - There are three at most. When a fourth appears, the oldest one goes away and leaves what it held where
   it was.
 - The town talks about them, and the journal keeps a list with their floor and what they hold.

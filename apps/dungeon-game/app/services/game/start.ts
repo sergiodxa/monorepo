@@ -21,6 +21,7 @@ import { noJobs } from "./jobs";
 import { noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { noAttributes } from "./progress";
+import { noRivals } from "./rivals/state";
 import { newWorld } from "./world/memory";
 
 /** Buttons nobody is holding. */
@@ -102,6 +103,7 @@ export function newProgress({
 		bag: newBag(),
 		chest: newChest(),
 		bags: [],
+		rivals: noRivals(),
 		market: newMarket(),
 		opened: [],
 		made: 0,

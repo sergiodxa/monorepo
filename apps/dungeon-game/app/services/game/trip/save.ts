@@ -38,6 +38,8 @@ export interface SavedFoe extends Vector {
 	risen?: Item | undefined;
 	/** The stratum a guardian is made of. */
 	stratum?: StratumId | undefined;
+	/** The rival it is, which is the one that says how strong it is. */
+	rival?: string | undefined;
 }
 
 /** What a room differs in from the same one of a new floor. A missing field is as a new one has it. */
@@ -115,6 +117,7 @@ const FOE = {
 	isBare: FLAG,
 	traits: s.optional(s.array(s.enum_(TRAITS))),
 	stratum: s.optional(s.enum_(STRATA)),
+	rival: s.optional(s.string()),
 };
 
 const CRYSTAL = s.object({

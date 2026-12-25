@@ -1,0 +1,231 @@
+/**
+ * The rivals in the running game: a foe that beats the character keeps part of the lost bag and waits on
+ * its floor, stronger, until it is beaten and gives it back. What one holds moves between the bag, the
+ * list of rivals and the character, and is never in two of them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { createRandom } from "@sdxc/random";
+
+import type { Game } from "../engine";
+import type { DroppedBag, Foe, Progress, Room, Vector } from "../types";
+
+import { isEmpty, splitCrystals } from "../bags";
+import { createFoe } from "../foes/create";
+import { mindOf } from "../foes/mind";
+import { habitatOf } from "../foes/parties";
+import { SPECIES } from "../foes/species";
+import { missionRooms } from "../growing";
+import { isEquipment } from "../items";
+import { leaveGems, takeBack } from "../pack";
+import { worthOf } from "../prices";
+import { ROOM, TILE } from "../world/geometry";
+import { hasSpots, isFight, maskOf, SAFE_GROUND } from "../world/groups";
+
+import type { Holding, Rank, Rival, RivalNews } from "./state";
+
+import { RIVALS } from "./balance";
+import { nameFor } from "./names";
+import { canBeRival, nothing } from "./state";
+
+/** The rooms whose foes belong to them, which a rival leaves alone. */
+const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss"]);
+
+/** How far a rival waits from anything else in its room, in pixels. */
+const APART = 28;
+
+/** The rivals that have already met the character on this trip. */
+const MET = new WeakSet<Foe>();
+
+/** The rival a foe is, or null for any other foe. */
+export function rivalOf({ rivals }: Pick<Progress, "rivals">, foe: Foe): Rival | null {
+	return rivals.waiting.find(({ id }) => id === foe.rival) ?? null;
+}
+
+/** What the page tells of a rival. */
+function newsOf({ floor, name, rank, species }: Rival, holds: Holding): RivalNews {
+	return { floor, name, rank, species, holds };
+}
+
+/** Takes the best piece of equipment out of a bag, or some of its crystals when it has none. */
+function takeFrom(bag: DroppedBag): Holding {
+	let [best] = bag.items.filter(isEquipment).sort((one, other) => worthOf(other) - worthOf(one));
+	if (best !== undefined) {
+		bag.items = bag.items.filter((item) => item !== best);
+		return { ...nothing(), items: [best] };
+	}
+	if (bag.crystals <= 0) return nothing();
+	let { count, crystals } = splitCrystals(bag, Math.ceil(bag.count * RIVALS.takes));
+	bag.crystals -= crystals;
+	bag.count -= count;
+	return { ...nothing(), count, crystals };
+}
+
+/** The oldest rival goes away when there are too many, and what it held stays where the character fell. */
+function makeRoom({ bags, rivals }: Progress): Rival | null {
+	if (rivals.waiting.length < RIVALS.most) return null;
+	let gone = rivals.waiting.shift()!;
+	let { floor, holds, room, x, y } = gone;
+	bags.push({ floor, room, x, y, coins: 0, ...holds });
+	return gone;
+}
+
+/**
+ * Has the foe that has just beaten the character take its share out of the bag they left, and answers what
+ * became of it. A rival grows by a rank and takes something else, until its hands are full at the last one.
+ * Null when nobody stays: the character had a single life, nothing worth taking, or a foe that never does, as a body
+ * that got up.
+ */
+export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
+	let { lastBlow: blow, progress, room, seed } = game;
+	if (blow?.by !== "foe" || progress.world.hardcore || !canBeRival(blow.species)) return null;
+	let foe = room.foes.find(({ id, species }) => id === blow.id && species === blow.species);
+	if (foe === undefined || foe.risen !== undefined) return null;
+	let known = rivalOf(progress, foe);
+	if (known !== null) {
+		if (known.rank === RIVALS.ranks.length) return newsOf(known, nothing());
+		known.rank = (known.rank + 1) as Rank;
+		let taken = takeFrom(bag);
+		let { count, crystals, items } = known.holds;
+		known.holds = {
+			count: count + taken.count,
+			crystals: crystals + taken.crystals,
+			items: [...items, ...taken.items],
+		};
+		return newsOf(known, taken);
+	}
+	let holds = takeFrom(bag);
+	if (holds.count === 0 && holds.items.length === 0) return null;
+	let gone = makeRoom(progress);
+	let { rivals } = progress;
+	let number = ++rivals.made;
+	let taken = rivals.waiting.map(({ name }) => name);
+	let rival: Rival = {
+		id: `rival-${number}`,
+		name: nameFor(createRandom(seed).derive(`rival-${number}`), foe.species, taken),
+		species: foe.species,
+		floor: bag.floor,
+		room: bag.room,
+		x: bag.x,
+		y: bag.y,
+		rank: 1,
+		traits: [],
+		holds,
+	};
+	rivals.waiting.push(rival);
+	return { ...newsOf(rival, holds), ...(gone === null ? {} : { gone }) };
+}
+
+/** A rival as a foe of its floor: a strong one of its species, with what its rank adds. It never hides. */
+export function raiseRival(
+	{ floor, id: rival, rank, species }: Rival,
+	id: number,
+	at: Vector,
+): Foe {
+	let foe = createFoe(id, species, at, { floor, strong: true });
+	let { life: lives, might, protection } = RIVALS.ranks[rank - 1]!;
+	let life = SPECIES[species].keeps === undefined ? lives.near : lives.far;
+	foe.life = life;
+	foe.might *= might;
+	foe.armor.protection *= protection;
+	foe.rival = rival;
+	Object.assign(mindOf(foe), { life, whole: life, hidden: false });
+	mindOf(foe).protection = foe.armor.protection;
+	return foe;
+}
+
+/**
+ * The room a rival waits in: the one where the character fell, or the closest by its doors that is a common
+ * fight, belongs to nobody else and lets the character go down without facing it.
+ */
+function roomFor(
+	rooms: ReadonlyArray<Room>,
+	from: number,
+	taken: ReadonlySet<number>,
+): Room | undefined {
+	let reached = new Set([Math.min(from, rooms.length - 1)]);
+	for (let id of reached) for (let next of Object.values(rooms[id]!.doors)) reached.add(next);
+	let fights = [...reached].flatMap((id) => {
+		let room = rooms[id]!;
+		let isFree = id !== 0 && !taken.has(id) && !KEPT.has(room.world?.kind);
+		return isFree && (room.world === undefined || isFight(room.world.kind)) ? [room] : [];
+	});
+	let isAside = ({ fixtures }: Room) => fixtures.every(({ kind }) => kind !== "stairs-down");
+	return fights.find(isAside) ?? fights[0];
+}
+
+/** The free spot of a room closest to where the character fell, away from the doors and from anyone else. */
+function spotFor(room: Room, { species, x, y }: Rival): Vector {
+	let ground = room.world?.ground ?? room.tiles.map((row) => ".".repeat(row.length));
+	let home = maskOf(room.tiles, ground, habitatOf(species));
+	let free = hasSpots(home) ? home : maskOf(room.tiles, ground, SAFE_GROUND);
+	let others = [...room.foes, ...room.fixtures.filter(({ kind }) => kind !== "bag")];
+	let spots = free.flatMap((row, line) =>
+		Array.from(row).flatMap((tile, column) => {
+			let isInside = column > 2 && column < ROOM.columns - 3 && line > 3 && line < ROOM.rows - 2;
+			if (tile !== "." || !isInside) return [];
+			return [{ x: column * TILE + 8, y: line * TILE + 12 }];
+		}),
+	);
+	let apart = spots.filter((spot) =>
+		others.every((other) => Math.hypot(other.x - spot.x, other.y - spot.y) >= APART),
+	);
+	let far = (spot: Vector) => Math.hypot(spot.x - x, spot.y - y);
+	let [closest] = (apart.length > 0 ? apart : spots).sort((one, other) => far(one) - far(other));
+	return closest ?? { x, y };
+}
+
+/**
+ * Puts the rivals of a floor on it, each in the place of the common foes of one room, whose doors stay open
+ * so the character can always leave. A rare foe keeps its place beside it, since somebody may be after it,
+ * and the rooms of the god's mission and of champions and bosses stay theirs.
+ */
+export function placeRivals(
+	seed: number,
+	progress: Progress,
+	{ floor, rooms }: { floor: number; rooms: Room[] },
+): void {
+	let here = progress.rivals.waiting.filter((rival) => rival.floor === floor);
+	if (here.length === 0) return;
+	let taken = new Set(missionRooms(seed, progress, { floor, rooms }));
+	for (let rival of here) {
+		let room = roomFor(rooms, rival.room, taken);
+		if (room === undefined) continue;
+		taken.add(room.id);
+		room.foes = room.foes.filter(({ rare }) => rare);
+		if (room.world !== undefined) room.world.shut = false;
+		let id = room.foes.reduce((most, foe) => Math.max(most, foe.id), 0) + 1;
+		room.foes.push(raiseRival(rival, id, spotFor(room, rival)));
+	}
+}
+
+/** Has a rival that recognizes the character stand before them for a moment, once for each trip. */
+export function meetRival(game: Game, foe: Foe): void {
+	let rival = rivalOf(game.progress, foe);
+	if (rival === null || MET.has(foe)) return;
+	MET.add(foe);
+	if (foe.action.kind === "hunt") foe.action = { kind: "rest", time: 0, length: RIVALS.meets };
+	game.emit("rival-met", foe, { rival: newsOf(rival, rival.holds) });
+}
+
+/**
+ * Notes the fall of a rival, which gives back all it took and leaves a gem. What does not fit in the bag
+ * waits in one at the character's feet, where it can always be reached.
+ */
+export function noteRival(game: Game, foe: Foe): void {
+	let { current, floor, hero, progress } = game;
+	let rival = rivalOf(progress, foe);
+	if (rival === null) return;
+	progress.rivals.waiting = progress.rivals.waiting.filter((one) => one !== rival);
+	let back = { floor, room: current, x: hero.x, y: hero.y, coins: 0, ...rival.holds };
+	let news = newsOf(rival, { ...rival.holds });
+	takeBack(game, back);
+	if (!isEmpty(back)) {
+		progress.bags.push(back);
+		game.room.fixtures.push({ kind: "bag", x: back.x, y: back.y });
+	}
+	leaveGems(game, RIVALS.gems, foe);
+	game.emit("rival-beaten", foe, { rival: news });
+}

@@ -31,6 +31,7 @@ import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attribute } from "./progress";
 import type { Usable } from "./reach";
+import type { RivalNews } from "./rivals/state";
 import type { Landed } from "./strikes";
 import type { Spoken } from "./talk";
 import type { SavedTrip } from "./trip/save";
@@ -161,6 +162,8 @@ export class Game {
 	isRemembering = false;
 	/** Who or what wounded the character last on this page, or null before any wound. */
 	lastBlow: LastBlow | null = null;
+	/** The rival the last fall left below, or null when nobody stayed; the rescue tells it. */
+	nemesis: RivalNews | null = null;
 	/** Where the right stick points, and for a moment after it is let go. */
 	readonly aim = new Aim();
 	/** Whether the character is running, which foes hear from further away. */
@@ -652,7 +655,9 @@ export class Game {
 		let bill = payForRescue(this);
 		this.#sleep();
 		this.#ways.goHome("bed");
-		this.emit("rescued", this.hero, { bill });
+		let { nemesis } = this;
+		this.nemesis = null;
+		this.emit("rescued", this.hero, { bill, ...(nemesis === null ? {} : { rival: nemesis }) });
 	}
 
 	/** Notes a deed on the job taken from the Guild, and tells when that finishes it. */

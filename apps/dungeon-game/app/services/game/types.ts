@@ -18,6 +18,7 @@ import type { LastBlow } from "./last-blow";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
+import type { RivalLog, RivalNews } from "./rivals/state";
 import type { HitEffects } from "./weapons/effects";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
@@ -263,6 +264,8 @@ export interface Foe extends Vector {
 	stratum?: StratumId;
 	/** What a body that got up has on it, which it leaves when it falls, and which of the fallen it was. */
 	risen?: { item: Item; who: number };
+	/** The rival it is, by its id; missing for any other foe. */
+	rival?: string;
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
 	mind?: FoeMind;
 }
@@ -787,6 +790,8 @@ export interface Progress {
 	chest: Chest;
 	/** The bags left in the dungeon. */
 	bags: DroppedBag[];
+	/** The foes that beat the character, with what each took from those bags. */
+	rivals: RivalLog;
 	market: Market;
 	/** The chests opened today, as `floor/room`, and the floors a guardian came to, as `floor/guardian`. */
 	opened: string[];
@@ -903,7 +908,9 @@ export interface GameEvent extends Vector {
 		| "chilled"
 		| "stolen"
 		| "registered"
-		| "joined";
+		| "joined"
+		| "rival-met"
+		| "rival-beaten";
 	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
 	/** Whether a skill made a hit a critical one. */
@@ -912,6 +919,8 @@ export interface GameEvent extends Vector {
 	morning?: DayNews;
 	/** What the Guild charged for a rescue, and what is still owed for it, for `rescued`. */
 	bill?: { coins: number; owed: number };
+	/** The rival an event is about: one met or beaten, or the one a fall left below, for `rescued`. */
+	rival?: RivalNews;
 	/** What the player should hear about their growth, for `growth`. */
 	news?: GrowthNews;
 	/** The species of a foe that falls, notices the character or yields. */

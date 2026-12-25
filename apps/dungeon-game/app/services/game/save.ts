@@ -27,6 +27,7 @@ import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "./look";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { SPELLS } from "./magic/spells";
 import { newMarket } from "./market";
+import { rivalsSchema } from "./rivals/state";
 import { tripSchema } from "./trip/save";
 import { BAG_SIZES, EFFECTS, GODS, PARTS, RARITIES, SPECIES, UNIQUES, WEAPON_KINDS } from "./types";
 import { worldSchema } from "./world/save";
@@ -206,6 +207,7 @@ const SAVE = s.object({
 				items: s.defaulted(s.array(ITEM), () => []),
 			}),
 		),
+		rivals: rivalsSchema(ITEM),
 		market: s.defaulted(
 			s.object({
 				bought: s.array(s.string()),

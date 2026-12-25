@@ -41,6 +41,7 @@ import { newTrip } from "./growth/witness";
 import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
+import { placeRivals } from "./rivals/rivals";
 import { createHero, HOME_SPOT } from "./start";
 import { hush } from "./talk";
 import { createTown } from "./town";
@@ -201,6 +202,7 @@ export class Ways {
 		if (known !== undefined) return known.rooms;
 		let rooms = furnishFloor(game.seed, game.progress, floor);
 		placeMission(game.seed, game.progress, { floor, rooms });
+		placeRivals(game.seed, game.progress, { floor, rooms });
 		placeWanderer(game.seed, game.progress, { floor, rooms });
 		this.#floors.set(floor, { day: game.progress.day, rooms });
 		return rooms;

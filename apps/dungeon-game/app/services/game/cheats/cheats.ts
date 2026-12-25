@@ -191,10 +191,10 @@ export function stepCheats(game: Game): void {
 	for (let { foes } of game.rooms) for (let foe of foes) makeRare(foe, game.floor);
 }
 
-/** Turns a foe into the rare one of its species; a boss, a wanderer or a guardian is one of a kind already. */
+/** Turns a foe into the rare one of its species; a boss, a guardian or a rival is one of a kind already. */
 function makeRare(foe: Foe, floor: number): void {
 	if (foe.rare || foe.isDummy === true || isBoss(foe.species)) return;
-	if (isLone(foe.species)) return;
+	if (isLone(foe.species) || foe.rival !== undefined) return;
 	foe.rare = true;
 	let { shieldWear } = createFoe(foe.id, foe.species, foe, {
 		floor,

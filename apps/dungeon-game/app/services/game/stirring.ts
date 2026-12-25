@@ -103,7 +103,7 @@ export function stir(
 	}
 }
 
-/** Notes the fall of a foe: a rare one that was reported, or the last one of an outbreak's floor. */
+/** Notes the fall of a foe: a rare one that was reported, or the last one of an outbreak's floor, where a rival does not count. */
 export function noteStirring(game: Game, foe: Foe): void {
 	let { floor, progress, rooms } = game;
 	if (foe.rare && foe.isMission !== true) {
@@ -111,7 +111,7 @@ export function noteStirring(game: Game, foe: Foe): void {
 	}
 	let outbreak = outbreakOn(progress.economy, floor);
 	if (outbreak === null || FILLED.get(rooms) !== outbreak.id) return;
-	if (rooms.some(({ foes }) => foes.length > 0)) return;
+	if (rooms.some(({ foes }) => foes.some((one) => one.rival === undefined))) return;
 	progress.economy = containOutbreak(progress.economy, floor);
 	game.emit("contained", foe);
 }
