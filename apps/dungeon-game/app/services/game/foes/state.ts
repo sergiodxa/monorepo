@@ -150,16 +150,20 @@ function drainOf(foe: Foe, bite: number, power: number | null): number {
 }
 
 /**
- * The life a hit takes from a foe, by the wounds it is worth and its power; without a power it is an
- * ailment. A boss with a bar loses power and never goes past half at once, the last one loses a wound at
- * most, and neither loses anything while it changes from one phase to the next.
+ * The life a hit takes from a foe, by the wounds it is worth, its power and what its type multiplies them
+ * by; without a power it is an ailment. A boss with a bar loses power, which has the type counted already,
+ * and the last one loses a wound at most. Neither loses anything between two phases.
  */
-export function biteOf(foe: Foe, bite: number, power: number | null = null): number {
+export function biteOf(
+	foe: Foe,
+	bite: number,
+	{ factor = 1, power = null }: { factor?: number; power?: number | null } = {},
+): number {
 	if (isBeaten(foe)) return 0;
-	if (!isBoss(foe.species)) return bite;
+	if (!isBoss(foe.species)) return bite * factor;
 	if (foe.mind?.turning === true) return 0;
-	if (hasBar(foe.species)) return drainOf(foe, bite, power);
-	return bite < 0.5 ? bite / 5 : Math.min(1, bite);
+	if (hasBar(foe.species)) return drainOf(foe, power === null ? bite * factor : bite, power);
+	return Math.min(1, (bite < 0.5 ? bite / 5 : bite) * factor);
 }
 
 /** The phases of the last fight, by the god the character chose; made once for each. */

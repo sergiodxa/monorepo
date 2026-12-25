@@ -23,6 +23,7 @@ import { noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { noAttributes } from "./progress";
 import { noRivals } from "./rivals/state";
+import { noFindings } from "./weaknesses";
 import { newWorld } from "./world/memory";
 
 /** Buttons nobody is holding. */
@@ -117,6 +118,7 @@ export function newProgress({
 		growth: newGrowth(),
 		cheats: noCheats(),
 		knowsGems: false,
+		findings: noFindings(),
 		guildmates: newGuildmates(),
 	};
 }

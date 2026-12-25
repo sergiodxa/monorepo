@@ -271,6 +271,18 @@ test("a save from before the gems has none and has not heard of them, and one wi
 	expect(isSuccess(again) && again.data.progress).toEqual(progress);
 });
 
+test("a save from before the weaknesses has found out nothing, and one with findings keeps them", async () => {
+	let { findings: _, ...old } = SAVE.progress;
+	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));
+	if (!isSuccess(read)) throw read.error;
+	expect(read.data.progress.findings).toEqual([]);
+
+	let findings = [{ species: "talos" as const, damage: "blunt" as const, times: 2 }];
+	let progress = { ...SAVE.progress, findings };
+	let again = await readSave(JSON.stringify({ ...SAVE, progress }));
+	expect(isSuccess(again) && again.data.progress).toEqual(progress);
+});
+
 test("a save from before the rivals has none, and one with them keeps who they are and what they hold", async () => {
 	let { rivals: _, ...old } = SAVE.progress;
 	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));

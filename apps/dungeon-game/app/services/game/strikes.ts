@@ -7,12 +7,14 @@
  */
 
 import type { Hit, Outcome } from "./combat";
+import type { DamageType } from "./damage";
 import type { Game } from "./engine";
 import type { Edge } from "./gods";
 import type { Harm, StrikeMark } from "./growth/types";
 import type { SpellId } from "./magic/spells";
 import type { Blow } from "./trophies";
 import type { Foe, HeroAction, Protection, Room, Slot, Vector } from "./types";
+import type { Verdict } from "./weaknesses";
 
 import { ail, sicken } from "./ailing";
 import {
@@ -92,6 +94,7 @@ import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
 import { earnTrophy, trophyEdge } from "./trophies";
+import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
 import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
@@ -421,7 +424,10 @@ export function hurt(
 		spell,
 	}: Strike = {},
 ): boolean {
-	let hit = { ...landed, power: landed.power / toughnessOf(foe) };
+	let verdict = verdictOf(foe, landed.damage, game.floor);
+	let factor = factorOf(verdict, game.floor);
+	let power = landed.power / toughnessOf(foe);
+	let hit = { ...landed, power: power * againstArmor(verdict) };
 	let stagger = open + (hit.effects?.stun ?? 0);
 	let isBraced = isLone(foe.species) && !isOpen(foe);
 	let kept = (isBraced ? BRACED : 1) * (isWarded(game, foe) ? TRAITS.ward.share : 1);
@@ -437,6 +443,13 @@ export function hurt(
 	if (outcome.result === "dodged") {
 		game.emit("dodge", foe);
 		return false;
+	}
+	if (verdict !== null && landed.damage !== undefined) {
+		say(game, foe, verdict, landed.damage);
+		if (verdict === "immune") {
+			alert(game, foe);
+			return false;
+		}
 	}
 	if (outcome.result === "blocked" || outcome.broken) {
 		foe.shield = Math.max(0, (foe.shield ?? 0) - hit.power * foe.shieldWear);
@@ -466,7 +479,8 @@ export function hurt(
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
-	else foe.life = Math.max(0, foe.life - biteOf(foe, bite * kept, hit.power));
+	else
+		foe.life = Math.max(0, foe.life - biteOf(foe, bite * kept, { factor, power: power * factor }));
 	game.emit(
 		outcome.result === "stopped" || kept < 1 ? "stopped" : "hit",
 		foe,
@@ -493,6 +507,15 @@ export function hurt(
 	return true;
 }
 
+/** What each verdict tells the page, which gives it a color and a sound of its own. */
+const VERDICT_EVENTS = { weak: "weak", resists: "resisted", immune: "immune" } as const;
+
+/** Tells how a hit did against what the foe is, and keeps it for the journal. */
+function say(game: Game, foe: Foe, verdict: Verdict, damage: DamageType): void {
+	let isSaid = findOut(game.progress.findings, foe.species, damage);
+	game.emit(VERDICT_EVENTS[verdict], foe, { isSaid, species: foe.species });
+}
+
 /** Shows that a foe has noticed the character, which is heard once for each room that wakes. */
 function notice(game: Game, foe: Foe): void {
 	foe.surprised = false;
@@ -512,15 +535,20 @@ export function stepSign(game: Game, foe: Foe): void {
 
 /**
  * Runs what ails a foe a little more. Fire wears its armor, takes its life and earns magic each
- * second; poison and slowness run out. One left without life falls.
+ * second; poison and slowness run out. An immune foe sheds its own, and one left without life falls.
  */
 export function suffer(game: Game, foe: Foe): void {
+	let fire = factorOf(verdictOf(foe, "fire", game.floor), game.floor);
+	let venom = factorOf(verdictOf(foe, "darkness", game.floor), game.floor);
+	if (fire === 0) foe.burning = 0;
+	if (venom === 0) foe.poisoned = 0;
+	if (verdictOf(foe, "ice", game.floor) === "immune") foe.slowed = 0;
 	if (foe.burning > 0) {
 		let { armor, life } = burnOf(game.progress);
 		let before = foe.burning;
 		foe.burning = Math.max(0, before - FIXED_STEP);
-		foe.armor.condition = Math.max(0, foe.armor.condition - armor * FIXED_STEP);
-		foe.life = Math.max(0, foe.life - biteOf(foe, life * FIXED_STEP));
+		foe.armor.condition = Math.max(0, foe.armor.condition - armor * fire * FIXED_STEP);
+		foe.life = Math.max(0, foe.life - biteOf(foe, life * FIXED_STEP, { factor: fire }));
 		if (Math.ceil(foe.burning) < Math.ceil(before)) {
 			game.train("magic", KAGUTSUCHI.earns, foe);
 			let isMission = foe.isMission === true;
@@ -529,7 +557,7 @@ export function suffer(game: Game, foe: Foe): void {
 	}
 	let life = foe.life;
 	stepAilments(foe, FIXED_STEP);
-	foe.life = Math.max(0, life - biteOf(foe, life - foe.life));
+	foe.life = Math.max(0, life - biteOf(foe, life - foe.life, { factor: venom }));
 	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned");
 }
 

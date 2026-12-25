@@ -21,6 +21,7 @@ import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
 import type { RivalLog, RivalNews } from "./rivals/state";
+import type { Finding } from "./weaknesses";
 import type { HitEffects } from "./weapons/effects";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
@@ -844,6 +845,8 @@ export interface Progress {
 	cheats: CheatProgress;
 	/** Whether the smith already told the character what the gems are for. */
 	knowsGems: boolean;
+	/** What the player found out about the weaknesses of each species, by hitting them. */
+	findings: Finding[];
 	/** What the character has lived with the other adventurers of the Guild. */
 	guildmates: GuildmatesProgress;
 }
@@ -860,6 +863,9 @@ export interface GameEvent extends Vector {
 		| "dodge"
 		| "hit"
 		| "stopped"
+		| "weak"
+		| "resisted"
+		| "immune"
 		| "blocked"
 		| "parried"
 		| "broken"
@@ -954,6 +960,8 @@ export interface GameEvent extends Vector {
 	rival?: RivalNews;
 	/** What the player should hear about their growth, for `growth`. */
 	news?: GrowthNews;
+	/** Whether a hit that did better or worse than usual still has to say it with a word. */
+	isSaid?: boolean;
 	/** The species of a foe that falls, notices the character or yields. */
 	species?: FoeSpecies;
 	/** The item an event is about: one that breaks, is picked up or returned, or finds no room in the bag. */

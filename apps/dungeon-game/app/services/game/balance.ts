@@ -618,6 +618,19 @@ export const FOE_ARMOR_LOSS = 0.15;
 export const STRONG = { power: 1.6, protection: 1.7, wounds: 2 } as const;
 
 /**
+ * What a type of damage does to who is weak to it or resists it. `weak` multiplies the power of a hit and
+ * the life it takes. `resistance` is the share of the life taken away up to a floor, which grows until
+ * another; against an armor it stays at `least`.
+ * `reveals` are the floors where foes show more, and `said` the hits that say it with a word.
+ */
+export const WEAKNESS = {
+	weak: 1.5,
+	resistance: { least: 0.25, most: 0.75, from: 15, until: 75 },
+	reveals: [16, 46],
+	said: 3,
+} as const;
+
+/**
  * The life bar of the bosses. `life` is the power of the hits past its armor that empty it on the first
  * floor, and grows with depth as the armor does. The rest are shares of the whole bar: where it roars and
  * fights another way, the most one hit takes, and what fire and poison take for each wound they would

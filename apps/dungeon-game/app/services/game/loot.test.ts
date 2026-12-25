@@ -575,7 +575,8 @@ test("an attack given back is as strong as the weapon, and never weaker than the
 	let taken = (right: Progress["gear"]["right"]) => {
 		let progress = readyProgress();
 		progress.gear.right = right;
-		let foe = { ...dummy(9), armor: { protection: 99, condition: 1 } };
+		let armor = { protection: 99, condition: 1 };
+		let foe: Foe = { ...dummy(9), species: "wolf", armor };
 		below(progress, [foe]).returnHit(foe, { x: 0, y: 1 });
 		return 1 - foe.armor.condition;
 	};

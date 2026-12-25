@@ -42,6 +42,7 @@ import {
 	UNIQUES,
 	WEAPON_KINDS,
 } from "./types";
+import { FINDINGS_SCHEMA, noFindings } from "./weaknesses";
 import { worldSchema } from "./world/save";
 
 /** The version of the saved shape; one from another version is not read. */
@@ -276,6 +277,7 @@ const SAVE = s.object({
 		growth: GROWTH,
 		cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
 		knowsGems: s.defaulted(s.boolean(), false),
+		findings: s.defaulted(FINDINGS_SCHEMA, noFindings),
 		guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
 	}),
 });
