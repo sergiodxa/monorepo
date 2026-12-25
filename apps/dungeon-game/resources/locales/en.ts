@@ -361,6 +361,15 @@ export default {
 		confirm: "Buy it",
 		cancel: "Better not",
 	},
+	/** The moment the glow that gathers loot joins the character. */
+	glow: {
+		title: "A small golden glow",
+		joins: "It comes up to you, circles you once and stays.",
+		gathers:
+			"It gathers the crystals and items that fall, so you can keep fighting. That is all it does.",
+		full: "If something does not fit in your bag, it blinks red and leaves it there.",
+		go: "Go on together",
+	},
 	/** How a playthrough begins: the church, and then the Guild. */
 	beginning: {
 		barred: "The door stays shut until you choose a god.",

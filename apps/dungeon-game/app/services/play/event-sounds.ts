@@ -96,6 +96,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	chilled: ["shard-impact", 0.5],
 	stolen: ["chest", 0.7],
 	refused: ["refuse", 0.5],
+	joined: ["prayer", 0.5],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */

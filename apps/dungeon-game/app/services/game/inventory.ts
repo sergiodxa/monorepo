@@ -78,6 +78,12 @@ export function findItem(progress: Progress, id: string): { item: Item; place: P
 	return null;
 }
 
+/** Whether an item fits in the bag or the chest: a free slot, or a stack of the same part. */
+export function hasRoomFor(progress: Progress, store: Store, item: Item): boolean {
+	let isStacked = item.type === "part" && progress[store].items.some(({ id }) => id === item.id);
+	return isStacked || roomIn(progress, store) > 0;
+}
+
 /** Puts an item in the bag or the chest, and answers whether it fit. Equal parts always fit together. */
 export function putItem(progress: Progress, store: Store, item: Item): boolean {
 	let { items } = progress[store];

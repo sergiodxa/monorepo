@@ -366,6 +366,15 @@ export default {
 		confirm: "Comprar",
 		cancel: "Mejor no",
 	},
+	/** The moment the glow that gathers loot joins the character. */
+	glow: {
+		title: "Una lucecita dorada",
+		joins: "Se te acerca, da una vuelta alrededor tuyo y se queda.",
+		gathers:
+			"Junta los cristales y las cosas que caen, así podés seguir peleando. No hace nada más.",
+		full: "Si algo no entra en tu bolsa, parpadea en rojo y lo deja ahí.",
+		go: "Seguir juntos",
+	},
 	/** How a playthrough begins: the church, and then the Guild. */
 	beginning: {
 		barred: "La puerta no se abre hasta que elijas un dios.",

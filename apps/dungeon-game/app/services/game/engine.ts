@@ -16,6 +16,7 @@ import type { Errand, Gift, Goal, Welcome } from "./beginning";
 import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
 import type { BankId } from "./economy/state";
+import type { Glow } from "./glow";
 import type { GrowthEffects, Moment } from "./growth/effects";
 import type { Track } from "./growth/missions";
 import type { Gate, Prayer } from "./growth/prayer";
@@ -76,6 +77,7 @@ import { rest } from "./economy/home";
 import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { weigh } from "./gear";
+import { stepGlow } from "./glow";
 import { favored } from "./gods";
 import { nearHero, prizeOn, rollThrough, stepMission, tracksOn } from "./growing";
 import { CALM, effectsOf } from "./growth/effects";
@@ -177,6 +179,10 @@ export class Game {
 	gift: Gift | null = null;
 	/** What the Guild has just given a new character; the game waits until {@link closeWelcome}. */
 	welcome: Welcome | null = null;
+	/** The glow that gathers loot, on a trip of a character it has joined; null anywhere else. */
+	glow: Glow | null = null;
+	/** Whether the glow has just joined the character, and the player has yet to read about it. */
+	isMeeting = false;
 	/** What the growth remembers of this trip. */
 	trip: Trip = newTrip();
 	/** What the character stopped for in the world below; the game waits for {@link answerEncounter}. */
@@ -456,6 +462,7 @@ export class Game {
 		}
 		if (this.hero.action.kind === "fallen") return;
 		collect(this);
+		stepGlow(this);
 		if (!this.#walkOut(controls.move)) this.#ways.leaveRoom();
 	}
 
@@ -569,6 +576,11 @@ export class Game {
 		this.welcome = null;
 	}
 
+	/** Notes that the player has read about the glow that joined the character. */
+	closeMeeting(): void {
+		this.isMeeting = false;
+	}
+
 	/** Closes the chest at home, and lets the game go on. */
 	closeChest(): void {
 		this.storing = false;
@@ -642,7 +654,9 @@ export class Game {
 	dropItem(id: string, count = Infinity): Result<Item, ItemError> {
 		let dropped = discardItem(this.progress, id, count);
 		if (dropped.status === "success" && this.place === "floor") {
-			this.refused = leaveItem(this, dropped.data, this.hero);
+			let left = leaveItem(this, dropped.data, this.hero);
+			left.isLeft = true;
+			this.refused = left;
 		}
 		return dropped;
 	}

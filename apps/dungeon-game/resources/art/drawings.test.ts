@@ -22,6 +22,7 @@ import {
 	GUARD_FRAMES,
 	SKELETON_FRAMES,
 } from "./foe";
+import { GLOW_GRID, GLOW_ICON, GLOW_PALETTES } from "./glow";
 import { GOD_STATUES, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
@@ -181,6 +182,12 @@ test("every item is whole", () => {
 	let { furnish: _, ...furniture } = home;
 	let drawings = [...CRYSTALS, ...Object.values(single), ...Object.values(furniture)];
 	for (let { grid, palette } of drawings) expectWhole(grid, palette);
+});
+
+test("the glow is whole at work, over something that does not fit and in the menus", () => {
+	for (let palette of Object.values(GLOW_PALETTES))
+		expectWhole(GLOW_GRID, palette, { width: 13, height: 13 });
+	expectWhole(GLOW_ICON.grid, GLOW_ICON.palette, { width: 16, height: 16 });
 });
 
 test("layers keep what is under their dots, and mirroring turns a row around", () => {

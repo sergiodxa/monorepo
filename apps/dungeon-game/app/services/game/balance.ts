@@ -793,3 +793,19 @@ export const ILLAPA = { jumps: 2, reach: 62, kept: 0.5 } as const;
  * its mana it saves, and the seconds the page shows it for.
  */
 export const HECATE = { power: 0.35, saves: 0.15, shows: 0.7 } as const;
+
+/**
+ * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns
+ * it makes around them each second and how far, the seconds it waits to see something fall and blinks red
+ * over what does not fit, how far behind it comes into a room, and the distance that puts what fits first.
+ */
+export const GLOW = {
+	joins: CAMP_EVERY,
+	speed: 440,
+	turns: 0.45,
+	orbit: { x: 16, y: 7 },
+	pause: 0.12,
+	refuses: 0.7,
+	behind: 40,
+	last: 10_000,
+} as const;

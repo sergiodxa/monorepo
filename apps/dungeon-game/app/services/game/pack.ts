@@ -7,13 +7,14 @@
  */
 
 import type { Game } from "./engine";
-import type { DroppedBag, Fixture, Item, Vector } from "./types";
+import type { Pocket } from "./glow";
+import type { Crystal, DroppedBag, Fixture, Item, Room, Vector } from "./types";
 
 import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
 import { keyOf } from "./floors";
 import { tell } from "./growing";
-import { putItem } from "./inventory";
+import { hasRoomFor, putItem } from "./inventory";
 import { openChest } from "./loot";
 import { REACH } from "./reach";
 
@@ -21,8 +22,8 @@ import { REACH } from "./reach";
 const SETTLES = 0.3;
 
 /** Leaves an item on the floor, for the character to pick up by walking over it. */
-export function leaveItem(game: Game, item: Item, { x, y }: Vector): Fixture {
-	let loot: Fixture = { kind: "loot", x, y, item };
+export function leaveItem(game: Game, item: Item, { x, y }: Vector): Loot {
+	let loot: Loot = { kind: "loot", x, y, item };
 	game.room.fixtures.push(loot);
 	return loot;
 }
@@ -33,8 +34,9 @@ export function giveItem(game: Game, item: Item): void {
 		game.emit("looted", game.hero, { item });
 		return;
 	}
-	game.refused = leaveItem(game, item, game.hero);
-	game.emit("full", game.hero, { item });
+	let left = leaveItem(game, item, game.hero);
+	game.refused = left;
+	refuse(game, left);
 }
 
 /** Leaves everything the bag holds where the character fell: crystals, coins and items. */
@@ -62,40 +64,76 @@ function pouchLeft({ progress, shards }: Game): number {
 	return BAGS[progress.bag.size].crystals - shards;
 }
 
-/** Says once that something does not fit, until the character walks away from it. */
-function refuse(game: Game, at: Vector, item?: Item): void {
-	if (game.refused !== null) return;
-	game.refused = at;
-	game.emit("full", at, item === undefined ? {} : { item });
+/** An item that lies on the floor. */
+export type Loot = Fixture & { item: Item };
+
+/** Something on the floor to pick up. */
+export type Lying = Crystal | Loot;
+
+/** Whether something on the floor is an item, which goes in the slots of the bag. */
+export function isItem(lying: Lying): lying is Loot {
+	return "item" in lying;
+}
+
+/** Whether a fixture of a room is an item to pick up. */
+function isLoot(fixture: Fixture): fixture is Loot {
+	return fixture.kind === "loot" && fixture.item !== undefined;
+}
+
+/** The part of the bag something goes in. */
+export function pocketOf(lying: Lying): Pocket {
+	return isItem(lying) ? "bag" : "pouch";
+}
+
+/** Everything in a room to pick up, without what the character left there on purpose. */
+export function lyingIn({ crystals, fixtures }: Room): Lying[] {
+	return [...crystals, ...fixtures.filter(isLoot).filter(({ isLeft }) => isLeft !== true)];
+}
+
+/** Whether something has finished falling, and can be picked up. */
+export function hasSettled(lying: Lying): boolean {
+	return !("time" in lying) || lying.time >= SETTLES;
+}
+
+/** Whether there is room for something in the part of the bag it goes in. */
+export function fitsInBag(game: Game, lying: Lying): boolean {
+	return isItem(lying) ? hasRoomFor(game.progress, "bag", lying.item) : pouchLeft(game) > 0;
+}
+
+/** Moves something from the floor of the room to the bag, and answers whether it fit. */
+export function gather(game: Game, lying: Lying, { isSilent = false } = {}): boolean {
+	let { room } = game;
+	if (!fitsInBag(game, lying)) return false;
+	if (isItem(lying)) {
+		putItem(game.progress, "bag", lying.item);
+		room.fixtures = room.fixtures.filter((other) => other !== lying);
+		if (!isSilent) game.emit("looted", lying, { item: lying.item });
+		return true;
+	}
+	game.carried += CRYSTAL_VALUES[lying.size]!;
+	game.shards++;
+	room.crystals = room.crystals.filter((other) => other !== lying);
+	if (!isSilent) game.emit("crystal", lying);
+	return true;
+}
+
+/** Tells the player that something does not fit, which the glow then has no need to tell in this room. */
+export function refuse(game: Game, lying: Lying): void {
+	game.glow?.told[pocketOf(lying)].add(game.room);
+	game.emit("full", lying, isItem(lying) ? { item: lying.item } : {});
 }
 
 /** Picks up the crystals and the items the character walks over, while there is room for them. */
 export function collect(game: Game): void {
-	let { hero, progress, room } = game;
+	let { hero, room } = game;
 	let isNear = (at: Vector) => Math.hypot(at.x - hero.x, at.y - hero.y) <= REACH.crystal;
 	if (game.refused !== null && !isNear(game.refused)) game.refused = null;
-	room.crystals = room.crystals.filter((crystal) => {
-		crystal.time += FIXED_STEP;
-		if (crystal.time < SETTLES || !isNear(crystal)) return true;
-		if (pouchLeft(game) <= 0) {
-			refuse(game, crystal);
-			return true;
-		}
-		game.carried += CRYSTAL_VALUES[crystal.size]!;
-		game.shards++;
-		game.emit("crystal", crystal);
-		return false;
-	});
-	for (let loot of room.fixtures) {
-		let { item } = loot;
-		if (loot.kind !== "loot" || item === undefined || !isNear(loot)) continue;
-		if (game.refused === loot) continue;
-		if (!putItem(progress, "bag", item)) {
-			refuse(game, loot, item);
-			continue;
-		}
-		room.fixtures = room.fixtures.filter((other) => other !== loot);
-		game.emit("looted", loot, { item });
+	for (let crystal of room.crystals) crystal.time += FIXED_STEP;
+	for (let lying of [...room.crystals, ...room.fixtures.filter(isLoot)]) {
+		if (!hasSettled(lying) || !isNear(lying) || game.refused === lying) continue;
+		if (gather(game, lying) || game.refused !== null) continue;
+		game.refused = lying;
+		refuse(game, lying);
 	}
 }
 

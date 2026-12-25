@@ -13,6 +13,7 @@ import { SPELLS } from "~/app/services/game/magic/spells";
 import { GODS, WEAPON_KINDS } from "~/app/services/game/types";
 import { drawPortrait } from "~/resources/art/creatures/portraits";
 import { fistIcon } from "~/resources/art/gear";
+import { GLOW_ICON } from "~/resources/art/glow";
 import { GOD_STATUES } from "~/resources/art/gods";
 import { BAG, BED, CAMPFIRE_1, PASSAGE } from "~/resources/art/item";
 import { CHESTS } from "~/resources/art/loot";
@@ -39,6 +40,7 @@ const DRAWINGS: ReadonlyMap<string, Drawing> = new Map<string, Drawing>([
 	["lost-bag", BAG],
 	["campfire", CAMPFIRE_1],
 	["passage", PASSAGE],
+	["glow", GLOW_ICON],
 	["open-chest", CHESTS.open],
 	["chest", CHESTS.closed],
 	...PERSON_IDS.map(

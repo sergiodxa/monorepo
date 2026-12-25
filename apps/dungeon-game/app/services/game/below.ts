@@ -23,6 +23,7 @@ import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
 import { flies } from "./foes/flight";
 import { isBurdened } from "./gear";
+import { meetAtCamp } from "./glow";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { giveItem, leaveItem } from "./pack";
@@ -81,6 +82,7 @@ export function servicesOf({ place, progress, room }: Game): ReadonlyArray<World
 export function enterRoom(game: Game): void {
 	if (isShut(game.room)) game.emit("shut", game.hero);
 	if (hasGuard(game.room)) game.emit("boss", game.hero);
+	meetAtCamp(game);
 }
 
 /** Runs the rules and the traps of the room for a step of the fight. */

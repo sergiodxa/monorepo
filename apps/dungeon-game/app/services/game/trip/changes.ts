@@ -106,8 +106,10 @@ function stateOf(room: Room, kind: "chest" | "fallen"): boolean | null {
 /** What a room differs in from the same one of a new floor, or null when it is just like it. */
 function describeRoom(room: Room, fresh: Room): RoomChanges | null {
 	let crystals = room.crystals.map(({ size, x, y }) => ({ size, x, y }));
-	let loot = room.fixtures.flatMap(({ item, kind, x, y }) =>
-		kind === "loot" && item !== undefined ? [{ x, y, item }] : [],
+	let loot = room.fixtures.flatMap(({ isLeft, item, kind, x, y }) =>
+		kind === "loot" && item !== undefined
+			? [{ x, y, item, ...(isLeft === true ? { isLeft } : {}) }]
+			: [],
 	);
 	let [isOpen, isSearched] = [stateOf(room, "chest"), stateOf(room, "fallen")];
 	let changes: Omit<RoomChanges, "id"> = {
@@ -145,7 +147,9 @@ function change(room: Room, changes: RoomChanges, floor: number): void {
 	for (let fixture of room.world?.fixtures ?? []) {
 		if (fixture.kind === "fallen") fixture.used = isSearched ?? fixture.used === true;
 	}
-	room.fixtures.push(...loot.map((lying) => ({ kind: "loot" as const, ...lying })));
+	for (let { isLeft, item, x, y } of loot) {
+		room.fixtures.push({ kind: "loot", x, y, item, ...(isLeft === true ? { isLeft } : {}) });
+	}
 }
 
 /** Whether a point is inside a room, over whatever ground. */

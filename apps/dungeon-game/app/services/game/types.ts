@@ -304,6 +304,8 @@ export interface Fixture extends Vector {
 	faces?: "left" | "right";
 	/** What lies on the floor, for `loot`; the character picks it up by walking over it. */
 	item?: Item;
+	/** Whether the character left an item there on purpose, so the glow does not bring it back. */
+	isLeft?: boolean;
 	/** Whether a chest was already opened. */
 	isOpen?: boolean;
 	/** The building a door or a counter belongs to; a door seen from inside leads to the street. */
@@ -752,6 +754,8 @@ export interface Progress {
 	world: WorldProgress;
 	/** The money, the home and the news of the town. */
 	economy: EconomyProgress;
+	/** Whether the glow that gathers loot goes down with the character. */
+	hasGlow: boolean;
 	/** The spells known, by the button that casts each. */
 	magic: MagicProgress;
 	/** The levels already finished, their skills, and the god's mission; `attributes` is the layer in progress. */
@@ -847,7 +851,8 @@ export interface GameEvent extends Vector {
 		| "flowed"
 		| "chilled"
 		| "stolen"
-		| "registered";
+		| "registered"
+		| "joined";
 	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
 	/** Whether a skill made a hit a critical one. */

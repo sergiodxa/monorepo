@@ -14,7 +14,7 @@ import type { SavedTrip } from "./trip/save";
 import type { BuildingId, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
 
 import { cure } from "./ailing";
-import { FIXED_STEP } from "./balance";
+import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
 import { restedFor } from "./days";
 import { endTrip } from "./economy/home";
@@ -33,6 +33,7 @@ import {
 } from "./floor";
 import { furnishFloor, openPassage } from "./floors";
 import { isAwake } from "./foes";
+import { createGlow, followHero, meetGlow, sweepRoom } from "./glow";
 import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
 import { gateAt } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
@@ -114,6 +115,7 @@ export class Ways {
 		let next = room.doors[side];
 		if (next === undefined || isShut(room)) return;
 
+		sweepRoom(game);
 		tellFlight(game);
 		game.travel = { from: game.current, side, time: 0 };
 		game.current = next;
@@ -124,14 +126,15 @@ export class Ways {
 			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(game.room).columns * TILE - 14;
 		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
 		game.room.visited = true;
+		followHero(game, step);
 		game.emit("travelled", hero);
 		enterRoom(game);
 	}
 
 	/**
-	 * The way out the character has just walked into, or null without one to take. Foes awake and
-	 * a crystal beside it close it, and one reached during a fight waits to be stepped on again, so
-	 * nobody is taken away from what the foes drop.
+	 * The way out the character has just walked into, or null without one to take. Foes awake close it, and
+	 * one reached during a fight waits to be stepped on again. So does one with a crystal beside it, unless
+	 * the glow is there to take it: nobody is taken away from what the foes drop.
 	 */
 	steppedOn(move: Vector): Fixture | null {
 		let game = this.#game;
@@ -153,10 +156,8 @@ export class Ways {
 			return null;
 		}
 		if (hero.action.kind !== "free" || game.room.foes.some(isAwake)) return null;
-		if (game.room.crystals.some(({ x, y }) => Math.hypot(x - way.x, y - way.y) < REACH.fixture)) {
-			return null;
-		}
-		return way;
+		let isBeside = ({ x, y }: Vector) => Math.hypot(x - way.x, y - way.y) < REACH.fixture;
+		return game.glow === null && game.room.crystals.some(isBeside) ? null : way;
 	}
 
 	/** Has the character stand still after using something, so the way under their feet waits for a new step. */
@@ -233,6 +234,7 @@ export class Ways {
 		hero.stamina = Math.min(stamina, game.effects.stamina);
 		game.magic.mana = trip.mana;
 		game.magic.fit(game.magicStats);
+		if (progress.hasGlow) game.glow = createGlow(hero);
 		game.refused =
 			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
 		this.settle();
@@ -253,6 +255,8 @@ export class Ways {
 		let game = this.#game;
 		let { progress } = game;
 		let isLeaving = game.floor === 0;
+		let isLate = isLeaving && progress.deepest >= GLOW.joins;
+		sweepRoom(game);
 		let mana = game.magicStats.mana;
 		if (isLeaving) game.trip = newTrip();
 		else tellFlight(game);
@@ -267,6 +271,7 @@ export class Ways {
 		let { room, ...spot } = arrivalOn(game.rooms, at === "entrance" ? "above" : "below");
 		this.#stand(room, spot);
 		game.emit("arrived", game.hero);
+		if (isLate) meetGlow(game, game.hero);
 		game.note({ kind: "depth", floor });
 	}
 
@@ -274,6 +279,7 @@ export class Ways {
 	#setOut(mana: number): void {
 		let game = this.#game;
 		this.elapsed = 0;
+		if (game.progress.hasGlow) game.glow = createGlow(game.hero);
 		game.hero.stamina = game.effects.stamina;
 		game.magic.mana *= game.magicStats.mana / mana;
 	}
@@ -297,6 +303,7 @@ export class Ways {
 		game.arrows = [];
 		game.magic.leave();
 		Object.assign(game.hero, { x, y, facing: "down" });
+		followHero(game);
 		game.emit("travelled", game.hero);
 		enterRoom(game);
 	}
@@ -305,6 +312,7 @@ export class Ways {
 	cross(): void {
 		let game = this.#game;
 		let { floor, progress, rooms } = game;
+		sweepRoom(game);
 		if (game.current === 0) {
 			this.#stand(endOf(rooms), BESIDE.left);
 			skipCrossing(game);
@@ -324,6 +332,7 @@ export class Ways {
 	#leaveDungeon(room: Room): void {
 		let game = this.#game;
 		if (game.floor > 0 && game.hero.action.kind !== "fallen") {
+			sweepRoom(game);
 			tellFlight(game);
 			tell(game, { kind: "left" });
 		}
@@ -346,6 +355,7 @@ export class Ways {
 		game.carried = 0;
 		game.shards = 0;
 		game.refused = null;
+		game.glow = null;
 		if (carried > 0) game.note({ kind: "crystals", count: carried });
 	}
 

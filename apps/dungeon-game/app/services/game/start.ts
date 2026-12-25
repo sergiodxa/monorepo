@@ -109,6 +109,7 @@ export function newProgress({
 		passages: [],
 		world,
 		economy: newEconomy(),
+		hasGlow: false,
 		magic: noMagic(),
 		growth: newGrowth(),
 		cheats: noCheats(),

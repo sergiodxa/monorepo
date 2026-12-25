@@ -211,6 +211,7 @@ const SAVE = s.object({
 		passages: s.defaulted(s.array(s.number()), () => []),
 		world: worldSchema(EQUIPMENT),
 		economy: s.defaulted(ECONOMY, newEconomy),
+		hasGlow: s.defaulted(s.boolean(), false),
 		magic: s.defaulted(MAGIC_SCHEMA, noMagic),
 		growth: GROWTH,
 		cheats: s.defaulted(CHEATS_SCHEMA, noCheats),

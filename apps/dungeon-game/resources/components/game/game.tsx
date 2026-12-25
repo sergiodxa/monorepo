@@ -40,6 +40,7 @@ import { JOURNAL_SCREEN } from "./screens/journal";
 import { LETTERS_SCREEN } from "./screens/letters";
 import { LEVEL_SCREEN } from "./screens/level";
 import { MAP_SCREEN } from "./screens/map";
+import { MEETING_SCREEN } from "./screens/meeting";
 import { MISSION_SCREEN } from "./screens/mission";
 import { OPTIONS_SCREEN } from "./screens/options";
 import { PAUSE_SCREEN } from "./screens/pause";
@@ -73,6 +74,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	GOD_SCREEN,
 	GIFT_SCREEN,
 	WELCOME_SCREEN,
+	MEETING_SCREEN,
 	STATUE_SCREEN,
 	MISSION_SCREEN,
 	RISE_SCREEN,

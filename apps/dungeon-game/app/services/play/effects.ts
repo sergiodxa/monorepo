@@ -116,6 +116,10 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		bits: { count: 24, paints: [...SPARK, LIGHTS.hermes[1]], speed: 70, weight: -60 },
 		ring: "#ffd35a",
 	},
+	joined: {
+		bits: { count: 18, paints: [...SPARK, "#ffc648"], speed: 60, weight: -60 },
+		ring: "#ffd35a",
+	},
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 

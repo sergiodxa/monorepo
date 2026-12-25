@@ -39,8 +39,8 @@ export interface RoomChanges {
 	/** Every foe left, when some of them are not the ones of a new floor. */
 	foes?: SavedFoe[] | undefined;
 	crystals?: (Vector & { size: number })[] | undefined;
-	/** The items on the floor. */
-	loot?: (Vector & { item: Item })[] | undefined;
+	/** The items on the floor, and whether the character left each one there on purpose. */
+	loot?: (Vector & { item: Item; isLeft?: boolean | undefined })[] | undefined;
 	/** Whether its campfire was already used. */
 	isBurnt?: boolean | undefined;
 	/** Whether its chest is open, and whoever fell there searched. */
@@ -136,7 +136,7 @@ const MEMORY = s.object({
 
 /** A trip in a save, with items in the shape the rest of the save gives them. */
 export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, SavedTrip> {
-	let loot = s.object({ x: s.number(), y: s.number(), item });
+	let loot = s.object({ x: s.number(), y: s.number(), item, isLeft: FLAG });
 	let room = s.object({
 		id: WHOLE,
 		isVisited: FLAG,
