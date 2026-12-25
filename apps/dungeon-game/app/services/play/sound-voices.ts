@@ -25,7 +25,12 @@ type Voice =
 	| "imp"
 	| "wisp"
 	| "wight"
-	| "bell";
+	| "bell"
+	| "geode"
+	| "prism"
+	| "dial"
+	| "marble"
+	| "crook";
 
 /** The bosses that roar; whoever went before is a person, and sounds like their weapon. */
 type Roarer = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir";
@@ -59,6 +64,11 @@ const VOICES: Readonly<Partial<Record<FoeSpecies, Voice>>> = {
 	bellringer: "bell",
 	"lantern-moth": "wisp",
 	"quarry-ram": "golem",
+	"geode-mole": "geode",
+	"prism-heron": "prism",
+	"dial-tortoise": "dial",
+	"marble-dancer": "marble",
+	"hollow-shepherd": "crook",
 	minotaur: "golem",
 	arachne: "spider",
 	hydra: "eel",

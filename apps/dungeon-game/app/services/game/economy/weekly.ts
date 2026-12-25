@@ -11,16 +11,22 @@ import { createRandom } from "@sdxc/random";
 
 import type { WandererSpecies } from "../foes/wanderers";
 
-import { isWanderer, WANDERERS } from "../foes/wanderers";
+import { isWanderer, WANDERER_GROUPS } from "../foes/wanderers";
 import { hasBoss, isCity, isThreshold } from "../world/strata";
 
 import type { Account, EconomyProgress, Stirring } from "./state";
 
 import { WANDERING } from "./balance";
 
-/** The wanderer of a week, counted from 1: each playthrough has its own order, which starts over at its end. */
+/**
+ * The wanderer of a week, counted from 1: each playthrough has its own order, which starts over at its end.
+ * Those who joined the game later come after the others, so the first turns are the ones it always had.
+ */
 export function wandererOfWeek(seed: number, week: number): WandererSpecies {
-	let turns = createRandom(seed).derive("wanderers").shuffle(WANDERERS);
+	let turns = WANDERER_GROUPS.flatMap((group, index): WandererSpecies[] => {
+		let label = index === 0 ? "wanderers" : `wanderers-${index + 1}`;
+		return createRandom(seed).derive(label).shuffle<WandererSpecies>(group);
+	});
 	return turns[(week - 1) % turns.length]!;
 }
 

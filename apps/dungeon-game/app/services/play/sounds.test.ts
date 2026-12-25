@@ -56,6 +56,12 @@ const FOES = [
 	"imp",
 	"wisp",
 	"wight",
+	"bell",
+	"geode",
+	"prism",
+	"dial",
+	"marble",
+	"crook",
 ] as const;
 
 /** The bosses. */

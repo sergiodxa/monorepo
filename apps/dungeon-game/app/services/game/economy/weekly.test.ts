@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { WANDERERS } from "../foes/wanderers";
+import { WANDERER_GROUPS, WANDERERS } from "../foes/wanderers";
 import { hasBoss, isCity, isThreshold } from "../world/strata";
 
 import type { Account, Stirring } from "./state";
@@ -58,15 +58,36 @@ function wakeOn(day: number, change: Parameters<typeof accountWith>[0] = {}): Ac
 describe("the turns", () => {
 	test("go through every wanderer before one comes back", () => {
 		for (let seed = 1; seed <= 20; seed++) {
-			let weeks = Array.from({ length: 6 }, (_, index) => wandererOfWeek(seed, index + 1));
+			let weeks = Array.from({ length: WANDERERS.length * 2 }, (_, index) =>
+				wandererOfWeek(seed, index + 1),
+			);
 			expect(new Set(weeks.slice(0, WANDERERS.length))).toEqual(new Set(WANDERERS));
 			expect(weeks.slice(WANDERERS.length)).toEqual(weeks.slice(0, WANDERERS.length));
 		}
 	});
 
 	test("have an order of each playthrough", () => {
-		let orders = Array.from({ length: 30 }, (_, seed) => wandererOfWeek(seed, 1));
-		expect(new Set(orders)).toEqual(new Set(WANDERERS));
+		let first = Array.from({ length: 30 }, (_, seed) => wandererOfWeek(seed, 1));
+		let fourth = Array.from({ length: 60 }, (_, seed) => wandererOfWeek(seed, 4));
+		expect(new Set(first)).toEqual(new Set(WANDERER_GROUPS[0]));
+		expect(new Set(fourth)).toEqual(new Set(WANDERER_GROUPS[1]));
+	});
+
+	/** The first three turns of some playthroughs, as they were when there were only three wanderers. */
+	const BEFORE = {
+		1: ["lantern-moth", "quarry-ram", "bellringer"],
+		5: ["lantern-moth", "bellringer", "quarry-ram"],
+		42: ["lantern-moth", "bellringer", "quarry-ram"],
+		777: ["bellringer", "lantern-moth", "quarry-ram"],
+		123456: ["bellringer", "quarry-ram", "lantern-moth"],
+	};
+
+	test("of a playthrough from before the last five stay as they were, and the new ones follow", () => {
+		for (let [seed, turns] of Object.entries(BEFORE)) {
+			let weeks = Array.from({ length: 8 }, (_, index) => wandererOfWeek(Number(seed), index + 1));
+			expect(weeks.slice(0, 3)).toEqual(turns);
+			expect(new Set(weeks.slice(3))).toEqual(new Set(WANDERER_GROUPS[1]));
+		}
 	});
 });
 

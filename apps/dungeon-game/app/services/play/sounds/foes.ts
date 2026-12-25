@@ -308,6 +308,112 @@ export const foes = {
 		effects: [{ type: "reverb", size: 0.8, mix: 0.3 }],
 		loudness: -11,
 	}),
+	"geode-signal": (v: number): Recipe => ({
+		blips: [
+			...crackle(0, 12, 0.55, 0.7, 900 + v * 60, v),
+			rush(0.05, { attack: 0.35, decay: 0.12, gain: 0.6, cutoff: 260, opens: 300 }),
+			...chime([79 + v, 86 + v], 0.2, 0.18, 0.2),
+		],
+		loudness: -13,
+	}),
+	"geode-attack": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.32, 1, 14), pitch: 31 + v },
+			burst(0, 0.22, 0.8, 500, 900),
+			...crackle(0.06, 8, 0.4, 0.5, 2400, v),
+			...chime([91 + v, 86 + v, 82 + v], 0.05, 0.2, 0.18),
+		],
+		loudness: -10.5,
+	}),
+	"prism-signal": (v: number): Recipe => ({
+		blips: chime([74 + v, 78 + v, 81 + v, 85 + v, 90 + v], 0.09, 0.24, 0.35),
+		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
+		loudness: -14,
+	}),
+	"prism-attack": (v: number): Recipe => ({
+		blips: [
+			{ instrument: { ...bell(0.22, 0.6), sweep: { from: 14, time: 0.08 } }, pitch: 85 + v },
+			{ instrument: { ...bell(0.2, 0.4), sweep: { from: 10, time: 0.08 } }, pitch: 78 + v },
+			rush(0, { attack: 0.01, decay: 0.12, gain: 0.4, cutoff: 5200, opens: 1500 }),
+		],
+		loudness: -12.5,
+	}),
+	"dial-signal": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.2, 0.4, 0.6].map((at, index) => ({
+				instrument: clang(0.05, 0.35 + index * 0.08),
+				pitch: (index % 2 === 0 ? 76 : 71) + v,
+				at,
+			})),
+			burst(0, 0.5, 0.4, 200),
+		],
+		loudness: -13.5,
+	}),
+	"dial-attack": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.4, 1, 8), pitch: 34 + v },
+			{ instrument: bell(0.7, 0.5), pitch: 50 + v },
+			burst(0.02, 0.25, 0.6, 700),
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.25 }],
+		loudness: -11,
+	}),
+	"marble-signal": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.03, 0.7, 2600),
+			burst(0.16, 0.03, 0.8, 3000),
+			{ instrument: bell(0.4, 0.35), pitch: 69 + v, at: 0.16 },
+			{ instrument: bell(0.4, 0.25), pitch: 76 + v, at: 0.16 },
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
+		loudness: -14,
+	}),
+	"marble-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.04, decay: 0.16, gain: 0.9, cutoff: 2400 + v * 150, opens: 3000 }),
+			{ instrument: clang(0.18, 0.25), pitch: 81 + v, at: 0.08 },
+			burst(0.12, 0.05, 0.7, 1800),
+		],
+		loudness: -11.5,
+	}),
+	"crook-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({
+					attack: 0.06,
+					decay: 0.22,
+					gain: 0.5,
+					from: -7,
+					time: 0.12,
+					cutoff: 2200,
+				}),
+				pitch: 81 + v,
+			},
+			{
+				instrument: cry({
+					attack: 0.03,
+					decay: 0.24,
+					gain: 0.5,
+					from: 5,
+					time: 0.12,
+					cutoff: 2200,
+				}),
+				pitch: 86 + v,
+				at: 0.26,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.35 }],
+		loudness: -14,
+	}),
+	"crook-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.05, decay: 0.3, gain: 0.7, cutoff: 900 + v * 80, resonance: 0.75 }),
+			{ instrument: { ...bell(0.3, 0.45), sweep: { from: -9, time: 0.1 } }, pitch: 73 + v },
+			{ instrument: thump(0.16, 0.7, 9), pitch: 43 + v, at: 0.05 },
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
+		loudness: -12,
+	}),
 };
 
 /** The recipes of the bosses, each given the number of its variant to shift by. */

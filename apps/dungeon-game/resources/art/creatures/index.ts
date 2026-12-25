@@ -18,6 +18,8 @@ import { fallen, frostArcher, wight, wisp } from "./frozen";
 import { goblin, goblinArcher } from "./goblins";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
 import { bellringer, lanternMoth, quarryRam } from "./wanderers";
+import { dialTortoise, geodeMole, prismHeron } from "./wanderers-beasts";
+import { hollowShepherd, marbleDancer } from "./wanderers-figures";
 
 /** The drawing of each creature. */
 export const CREATURES = {
@@ -47,6 +49,11 @@ export const CREATURES = {
 	bellringer,
 	"lantern-moth": lanternMoth,
 	"quarry-ram": quarryRam,
+	"geode-mole": geodeMole,
+	"prism-heron": prismHeron,
+	"dial-tortoise": dialTortoise,
+	"marble-dancer": marbleDancer,
+	"hollow-shepherd": hollowShepherd,
 	minotaur,
 	arachne,
 	hydra,
