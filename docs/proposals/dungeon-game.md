@@ -569,6 +569,12 @@ A hit resolves in order:
   casting it again calls a new one in place of the one before. They follow the character from room to
   room and from floor to floor, leave with them, and are gone when a trip ends. What they beat counts as beaten by the
   character. Foes attack them too. They never block the character's way, and nothing the character does hurts them.
+  - They fight foes that have already noticed somebody and leave the sleeping ones alone, signal before each
+    strike, and are safe from ailments and traps.
+  - They get stronger with the level of the spell, with the skull, and with part of the character's magic: they strike
+    again and again for the mana of one cast.
+  - A character who fights beside three skeletons gets about as far as one with three spells at first, and further with
+    much magic. One who only calls gets further than both, and slower.
 
 - The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
   and 5,000 for a superior one from floor 12 on. The floor is the deepest one reached.
