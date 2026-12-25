@@ -159,6 +159,21 @@ export const golem: CreatureDrawing = {
 	),
 };
 
+/** The golem a spell calls: the same body in pale stone, moved by the green light of necromancy. */
+export const stoneGolem: CreatureDrawing = {
+	...golem,
+	palettes: coatsOf({
+		w: "#f0fff8",
+		y: "#a8ffe0",
+		r: "#40d0a8",
+		R: "#1c6c68",
+		a: "#e0c898",
+		b: "#a07c54",
+		c: "#5c4434",
+		x: "#7dffe0",
+	}),
+};
+
 /** The salamander: a low, long body with fire along its back and at the end of its tail. */
 function drawSalamander(moment: Moment): Figure {
 	let { frame, isHurt, sink, step, thrust, view } = moment;
