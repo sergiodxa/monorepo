@@ -1,0 +1,50 @@
+/**
+ * Creating a character keeps every look the player had: a random one can be undone step by step, and
+ * turning the character changes nothing else.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { expect, test } from "vitest";
+
+import { DEFAULT_LOOK } from "~/app/services/game/look";
+
+import type { Play } from "./play";
+
+import { Dresser } from "./dresser";
+import { Entrance } from "./entrance";
+
+/** An entrance with a character ready to be created, in a page that shows nothing. */
+async function creating(): Promise<Entrance> {
+	let play = { dresser: new Dresser(), update: () => Promise.resolve() } as unknown as Play;
+	let entrance = new Entrance(play);
+	expect(await entrance.prepare()).toBe(true);
+	return entrance;
+}
+
+test("goes back from the random looks to the one the player had made", async () => {
+	let entrance = await creating();
+	let made = { ...DEFAULT_LOOK, beard: "goatee" } as const;
+	await entrance.change(made);
+	await entrance.shuffle();
+	let first = entrance.draft?.look;
+	await entrance.shuffle();
+	expect(entrance.draft?.past).toEqual([made, first]);
+
+	await entrance.restore();
+	expect(entrance.draft?.look).toEqual(first);
+	await entrance.restore();
+	await entrance.restore();
+
+	expect(entrance.draft).toMatchObject({ look: made, past: [] });
+});
+
+test("keeps the side the player turned the character to while the look changes", async () => {
+	let entrance = await creating();
+	expect(entrance.draft?.facing).toBeNull();
+	entrance.turn("up");
+	await entrance.change({ ...DEFAULT_LOOK, hair: "braids" });
+
+	expect(entrance.draft).toMatchObject({ facing: "up", look: { hair: "braids" } });
+});

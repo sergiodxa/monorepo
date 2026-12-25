@@ -10,6 +10,7 @@ import type { Handle } from "remix/component";
 
 import { css, ref } from "remix/component";
 
+import type { Facing } from "~/app/services/game/types";
 import type { Portrait } from "~/app/services/play/render/arms";
 import type { HeroPictures } from "~/resources/art/artwork";
 
@@ -43,6 +44,8 @@ namespace Figure {
 		 */
 		scale: number;
 		turns?: boolean;
+		/** The side it keeps showing, which stops it from turning. */
+		facing?: Facing;
 	}
 }
 
@@ -68,20 +71,21 @@ export function Figure(handle: Handle<Figure.Props>) {
 	function paint(): void {
 		let context = canvas?.getContext("2d");
 		if (context === undefined || context === null) return;
-		let { held, pictures } = handle.props;
+		let { facing = TURNS[turn]!.facing, held, pictures } = handle.props;
 		context.setTransform(1, 0, 0, 1, 0, 0);
 		context.clearRect(0, 0, STAND.width, STAND.height);
 		drawStone(context);
 		context.imageSmoothingEnabled = false;
 		context.setTransform(DETAIL, 0, 0, DETAIL, 0, 0);
 		let feet = { x: STAND.width / 2 / DETAIL, y: STAND.feet / DETAIL };
-		drawPortrait(context, { pictures, held, facing: TURNS[turn]!.facing }, feet);
+		drawPortrait(context, { pictures, held, facing }, feet);
 	}
 
 	/** Waits for this view's time and shows the next one, while the character is on the page. */
 	function spin(): void {
 		clearTimeout(timer);
-		if (handle.props.turns !== true || handle.signal.aborted) return;
+		let { facing, turns } = handle.props;
+		if (turns !== true || facing !== undefined || handle.signal.aborted) return;
 		timer = setTimeout(() => {
 			turn = (turn + 1) % TURNS.length;
 			paint();

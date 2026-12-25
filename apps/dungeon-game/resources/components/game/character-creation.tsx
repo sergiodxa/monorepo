@@ -1,6 +1,7 @@
 /**
- * The screen a new playthrough opens with, the only place where the character's looks are chosen. Going
- * back leaves everything as it was, and once the player begins the look belongs to the playthrough.
+ * The screen a new playthrough opens with, the only place where the character's looks are chosen: the
+ * character on one side, and beside it one part of the choices at a time. Going back leaves everything
+ * as it was, and once the player begins the look belongs to the playthrough.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,19 +10,23 @@
 import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
-import { css } from "remix/component";
+import { css, on } from "remix/component";
 
 import type { Look } from "~/app/services/game/look";
+import type { Facing } from "~/app/services/game/types";
 import type { Wardrobe } from "~/resources/art/artwork";
 
-import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
+import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
 
-import { Figure } from "./figure";
+import type { LookPart } from "./look-editor";
+
 import { GameDialog } from "./game-dialog";
-import { LookEditor } from "./look-editor";
+import { LOOK_PARTS, LookEditor } from "./look-editor";
 import { Choice, Menu } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
+import { Tabs } from "./tabs";
+import { Turntable } from "./turntable";
 
 namespace CharacterCreation {
 	export interface Props {
@@ -29,119 +34,129 @@ namespace CharacterCreation {
 		t: I18n["t"];
 		look: Look;
 		wardrobe: Wardrobe;
+		/** The side the player turned the character to, or null while it turns on its own. */
+		facing: Facing | null;
+		/** Whether there is a look to go back to from a random one. */
+		hasPast: boolean;
 	}
 }
 
-/** The character's place on a phone, which cuts the empty rows over the hair and under the stone. */
-const PLACE = { width: 80, height: 96, under: 6 } as const;
+/** Where each thing goes: the character on the left, with what changes all of it at once underneath. */
+const PARTS = '"title title" "note note" "figure tabs" "figure lists" "chance leave"';
 
-/** The parts on a phone held sideways, with the choices along the character and the way out under it. */
-const SIDEWAYS_PARTS = '"title title note" "figure lists lists" "leave lists lists"';
+/** The same on a phone held sideways, where the names of the parts go up beside the title. */
+const SIDEWAYS_PARTS =
+	'"title tabs tabs" "figure lists lists" "chance lists lists" "note note leave"';
 
-/** The parts on a phone held upright, with what the screen says and the way out beside the character. */
-const NARROW_PARTS = '"figure title" "figure note" "figure leave" "lists lists"';
+/** The same on a phone held upright, with the way out beside the character and the choices below. */
+const NARROW_PARTS =
+	'"figure title" "figure note" "figure chance" "figure leave" "tabs tabs" "lists lists"';
+
+/** How tall the choices are, by the tallest part, so the window stays still from one part to another. */
+const LISTS = { wide: 138, narrow: 245, sideways: 162 } as const;
+
+/** What the window has besides them on a phone. A shorter one leaves them only the room that is left. */
+const AROUND = { narrow: 226, sideways: 70 } as const;
+
+/** The height of the choices on a phone held one way or the other. */
+function listsOn(phone: keyof typeof AROUND): string {
+	return `min(${px(LISTS[phone])}, 100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND[phone])})`;
+}
 
 /** Shows the choices. The page listens to its bubbling `change` and `click` events. */
 export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
+	let part: LookPart = "hair";
+
+	/** Opens another part. */
+	function open(event: Event): void {
+		if (!(event.target instanceof HTMLInputElement) || event.target.name !== "section") return;
+		let { value } = event.target;
+		part = LOOK_PARTS.find((one) => one === value) ?? part;
+		void handle.update();
+	}
+
 	return () => {
-		let { id, look, t, wardrobe } = handle.props;
+		let { facing, hasPast, id, look, t, wardrobe } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`} covers>
 				<Panel>
 					<div
-						mix={css({
-							inlineSize: atMost(290),
-							[NARROW]: {
+						mix={[
+							css({
 								display: "grid",
-								gridTemplateAreas: NARROW_PARTS,
-								gridTemplateColumns: "auto 1fr",
-								gridTemplateRows: "auto 1fr auto auto",
-								columnGap: px(8),
-							},
-							[SIDEWAYS]: {
-								display: "grid",
-								gridTemplateAreas: SIDEWAYS_PARTS,
-								gridTemplateColumns: `${px(PLACE.width)} auto 1fr`,
-								gridTemplateRows: "auto 1fr auto",
-								columnGap: px(8),
-								inlineSize: atMost(428),
-								marginBlock: px(-4),
-							},
-						})}
+								gridTemplateAreas: PARTS,
+								gridTemplateColumns: `${px(98)} minmax(0, 1fr)`,
+								gridTemplateRows: "auto auto auto 1fr auto",
+								columnGap: px(6),
+								inlineSize: atMost(290),
+								[NARROW]: {
+									gridTemplateAreas: NARROW_PARTS,
+									gridTemplateRows: "auto 1fr auto auto auto auto",
+								},
+								[SIDEWAYS]: {
+									gridTemplateAreas: SIDEWAYS_PARTS,
+									gridTemplateColumns: `${px(118)} minmax(0, 1fr) auto`,
+									gridTemplateRows: "auto 1fr auto auto",
+									inlineSize: atMost(480),
+									marginBlock: px(-4),
+								},
+							}),
+							on<HTMLDivElement, "change">("change", open),
+						]}
 					>
-						<div mix={css({ gridArea: "title" })}>
+						<div mix={css({ gridArea: "title", [SIDEWAYS]: { alignSelf: "center" } })}>
 							<Heading id={`${id}-title`}>{t("create.title")}</Heading>
 						</div>
-						<p id={`${id}-note`} mix={css({ gridArea: "note", margin: "0", color: INK.quiet })}>
-							{t("create.note")}
-						</p>
-						<div
+						<p
+							id={`${id}-note`}
 							mix={css({
-								display: "flex",
-								alignItems: "start",
-								gap: px(6),
-								marginBlockStart: px(6),
-								[NARROW]: { display: "contents" },
-								[SIDEWAYS]: { display: "contents" },
+								gridArea: "note",
+								margin: `0 0 ${px(4)}`,
+								color: INK.quiet,
+								[SIDEWAYS]: { alignSelf: "center", margin: "0" },
 							})}
 						>
-							<div
-								mix={css({
-									gridArea: "figure",
-									position: "sticky",
-									insetBlockStart: px(8),
-									display: "grid",
-									alignContent: "end",
-									justifyContent: "center",
-									inlineSize: px(98),
-									overflow: "hidden",
-									background: INK.well,
-									boxShadow: `inset ${px(1)} ${px(1)} 0 ${INK.seam}, inset ${px(-1)} ${px(-1)} 0 ${INK.row}`,
-									[NARROW]: {
-										position: "static",
-										inlineSize: px(PLACE.width),
-										blockSize: px(PLACE.height),
-										marginBlockEnd: px(3),
-										"--figure-scale": "2",
-										"& > canvas": { marginBlockEnd: px(-PLACE.under) },
-									},
-									[SIDEWAYS]: {
-										position: "static",
-										alignSelf: "start",
-										marginBlockStart: px(3),
-										inlineSize: px(PLACE.width),
-										blockSize: px(PLACE.height),
-										"--figure-scale": "2",
-										"& > canvas": { marginBlockEnd: px(-PLACE.under) },
-									},
-								})}
-							>
-								<Figure pictures={wardrobe.armored} scale={3} turns />
-							</div>
-							<div
-								mix={css({
-									inlineSize: px(186),
-									[NARROW]: { display: "contents" },
-									[SIDEWAYS]: { display: "contents" },
-								})}
-							>
-								<div mix={css({ gridArea: "lists", minInlineSize: "0" })}>
-									<LookEditor look={look} t={t} />
-								</div>
-								<div
-									mix={css({
-										gridArea: "leave",
-										marginBlockStart: px(3),
-										[NARROW]: { marginInlineStart: px(-4), "--columns": "auto auto" },
-										[SIDEWAYS]: { marginBlockStart: "0" },
-									})}
-								>
-									<Menu>
-										<Choice intent="begin">{t("create.begin")}</Choice>
-										<Choice intent="back">{t("title.cancel")}</Choice>
-									</Menu>
-								</div>
-							</div>
+							{t("create.note")}
+						</p>
+						<div mix={css({ gridArea: "tabs", [NARROW]: { marginBlockStart: px(4) } })}>
+							<Tabs
+								autofocus
+								label={t("create.parts")}
+								value={part}
+								sections={LOOK_PARTS.map((one) => ({ id: one, name: t(`look.parts.${one}`) }))}
+							/>
+						</div>
+						<div
+							mix={css({
+								gridArea: "lists",
+								minInlineSize: "0",
+								minBlockSize: px(LISTS.wide),
+								paddingBlockStart: px(3),
+								[NARROW]: { minBlockSize: listsOn("narrow") },
+								[SIDEWAYS]: { minBlockSize: listsOn("sideways") },
+							})}
+						>
+							<LookEditor look={look} part={part} t={t} />
+						</div>
+						<div mix={css({ gridArea: "figure", display: "grid", alignSelf: "stretch" })}>
+							<Turntable pictures={wardrobe.armored} facing={facing} t={t} />
+						</div>
+						<div data-grid mix={css({ gridArea: "chance" })}>
+							<Menu>
+								<Choice intent="shuffle">{t("create.random")}</Choice>
+								<Choice intent="restore" isIdle={!hasPast}>
+									{t("create.previous")}
+								</Choice>
+							</Menu>
+						</div>
+						<div
+							data-grid
+							mix={css({ gridArea: "leave", [SIDEWAYS]: { "--columns": "auto auto" } })}
+						>
+							<Menu>
+								<Choice intent="begin">{t("create.begin")}</Choice>
+								<Choice intent="back">{t("title.cancel")}</Choice>
+							</Menu>
 						</div>
 					</div>
 				</Panel>

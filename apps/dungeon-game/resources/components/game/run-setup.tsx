@@ -16,6 +16,7 @@ import type { RunChoice } from "~/app/services/play/run";
 import { atMost, NARROW } from "~/app/services/play/page";
 import { NUMBER_LENGTH } from "~/app/services/play/run";
 
+import { Check } from "./check";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer, POINTER_WIDTH } from "./menu";
 import { Heading, INK, Panel } from "./panel";
@@ -167,39 +168,9 @@ export function RunSetup(handle: Handle<RunSetup.Props>) {
 								{t(isHardcore ? "story.hardcore.hardcoreNote" : "story.hardcore.normalNote")}
 							</p>
 							{isHardcore ? (
-								<label
-									mix={css({
-										display: "flex",
-										alignItems: "center",
-										minBlockSize: "var(--finger, 0px)",
-										padding: `${px(1)} ${px(4)}`,
-										color: INK.quiet,
-										cursor: "pointer",
-										"&:focus-within": { color: "#ffffff", background: INK.row },
-										"&:focus-within [data-pointer]": { visibility: "visible" },
-										"&:has(:checked) [data-mark]": { background: INK.gold },
-									})}
-								>
-									<Pointer />
-									<input
-										type="checkbox"
-										name="skip"
-										checked={skips}
-										mix={css({ position: "absolute", opacity: "0" })}
-									/>
-									<span
-										data-mark
-										aria-hidden="true"
-										mix={css({
-											inlineSize: px(5),
-											blockSize: px(5),
-											marginInlineEnd: px(6),
-											background: INK.well,
-											outline: `${px(1)} solid ${INK.quiet}`,
-										})}
-									/>
+								<Check name="skip" isOn={skips}>
 									{t("story.hardcore.skip")}
-								</label>
+								</Check>
 							) : null}
 							<Options
 								name="dungeon"

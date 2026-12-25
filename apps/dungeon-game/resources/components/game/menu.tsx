@@ -84,6 +84,8 @@ namespace Choice {
 		/** The dialog the browser closes. */
 		closes?: string;
 		autofocus?: boolean;
+		/** Whether pressing it does nothing for now. The pointer still stops at it. */
+		isIdle?: boolean;
 		children: RemixNode;
 	}
 }
@@ -91,7 +93,7 @@ namespace Choice {
 /** One line of a menu. */
 export function Choice(handle: Handle<Choice.Props>) {
 	return () => {
-		let { autofocus = false, children, closes, intent, opens } = handle.props;
+		let { autofocus = false, children, closes, intent, isIdle = false, opens } = handle.props;
 		let target = opens ?? closes;
 		let action =
 			target === undefined
@@ -105,6 +107,7 @@ export function Choice(handle: Handle<Choice.Props>) {
 				type="button"
 				{...action}
 				autofocus={autofocus}
+				aria-disabled={isIdle ? "true" : undefined}
 				mix={css({
 					display: "flex",
 					alignItems: "center",
@@ -118,6 +121,7 @@ export function Choice(handle: Handle<Choice.Props>) {
 					whiteSpace: "nowrap",
 					textAlign: "start",
 					cursor: "pointer",
+					"&[aria-disabled]": { color: INK.faint, cursor: "default" },
 					"&:focus": { outline: "none", color: "#ffffff", background: INK.row },
 					"&:focus > [data-pointer]": { visibility: "visible" },
 				})}

@@ -1,6 +1,7 @@
 /**
- * The choices of a new character, one line for each, with everything there is to pick in sight. They
- * are native radio buttons, so the keyboard, a gamepad and a screen reader all work the same way.
+ * The choices of a new character, one part of them at a time and everything there is to pick of it in
+ * sight. They are native radio buttons and checkboxes, so the keyboard, a gamepad and a screen reader
+ * all work the same way.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,13 +12,24 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css, ref } from "remix/component";
 
-import type { Dye, Hairstyle, Look } from "~/app/services/game/look";
+import type { Dye, Look } from "~/app/services/game/look";
 import type { Outfit } from "~/resources/art/hero";
 
-import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "~/app/services/game/look";
+import {
+	BEARDS,
+	DYES,
+	EYES,
+	FACES,
+	HAIR_COLORS,
+	HAIRSTYLES,
+	MARKS,
+	showsStreak,
+	SKINS,
+} from "~/app/services/game/look";
 import { NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { DYE_TONES, heroFrames, heroPalette, SWATCHES } from "~/resources/art/hero";
 
+import { Check } from "./check";
 import { Pointer, POINTER_WIDTH } from "./menu";
 import { INK } from "./panel";
 import { px } from "./pixel-icon";
@@ -35,24 +47,16 @@ namespace Choice {
 		label: string;
 		options: Option[];
 		value: string;
-		/** Whether the screen opens with the focus here, on the value picked. */
-		autofocus?: boolean;
-		/** Whether its name goes beside the list on a phone held sideways. */
-		isBeside?: boolean;
 	}
 }
-
-/** How wide the names are beside their lists, with the pointer. */
-const BESIDE = 86;
 
 /** One list of choices. Its change event bubbles with the field's name and the value picked. */
 function Choice(handle: Handle<Choice.Props>) {
 	return () => {
-		let { autofocus = false, isBeside = false, label, name, options, value } = handle.props;
+		let { label, name, options, value } = handle.props;
 		return (
 			<fieldset
 				aria-label={label}
-				data-beside={isBeside ? "" : undefined}
 				mix={css({
 					minInlineSize: "0",
 					margin: "0",
@@ -62,38 +66,13 @@ function Choice(handle: Handle<Choice.Props>) {
 					"&:focus-within": { color: "#ffffff", background: INK.row },
 					"&:focus-within [data-pointer]": { visibility: "visible" },
 					[NARROW]: { paddingBlockEnd: px(1) },
-					[SIDEWAYS]: { "&[data-beside]": { display: "flex", paddingBlock: px(1) } },
+					[SIDEWAYS]: { paddingBlock: `0 ${px(1)}` },
 				})}
 			>
-				<div
-					aria-hidden="true"
-					mix={css({
-						display: "flex",
-						[SIDEWAYS]: {
-							"[data-beside] > &": {
-								flex: "none",
-								flexWrap: "wrap",
-								alignContent: "center",
-								inlineSize: px(BESIDE),
-								"& > [data-pointer]": { blockSize: "0" },
-							},
-						},
-					})}
-				>
+				<div aria-hidden="true" mix={css({ display: "flex" })}>
 					<Pointer />
 					<span mix={css({ flex: "1" })}>{label}</span>
-					<span
-						mix={css({
-							color: INK.gold,
-							[SIDEWAYS]: {
-								"[data-beside] &": {
-									boxSizing: "border-box",
-									inlineSize: "100%",
-									paddingInlineStart: px(POINTER_WIDTH),
-								},
-							},
-						})}
-					>
+					<span mix={css({ color: INK.gold })}>
 						{options.find((option) => option.value === value)?.name}
 					</span>
 				</div>
@@ -103,8 +82,7 @@ function Choice(handle: Handle<Choice.Props>) {
 						flexWrap: "wrap",
 						gap: px(2),
 						marginBlockStart: px(1),
-						marginInlineStart: px(POINTER_WIDTH),
-						[SIDEWAYS]: { "[data-beside] > &": { flex: "1", alignSelf: "center", margin: "0" } },
+						marginInlineStart: `var(--indent, ${px(POINTER_WIDTH)})`,
 					})}
 				>
 					{options.map((option) => (
@@ -126,7 +104,6 @@ function Choice(handle: Handle<Choice.Props>) {
 								name={name}
 								value={option.value}
 								checked={option.value === value}
-								autofocus={autofocus && option.value === value}
 								aria-label={option.name}
 								mix={css({
 									position: "absolute",
@@ -210,33 +187,47 @@ const OUTFIT: Outfit = { head: null, body: "leather", feet: "leather" };
 /** The size of the drawing of a head, in the pixels of the finest art. */
 const HEAD = { width: 32, height: 26 } as const;
 
+/**
+ * How wide it is in a menu, in steps of the 16 pixels of a figure so each one is whole: as much as fits
+ * six on a phone held upright and two rows of them on one held sideways, both enough for a finger.
+ */
+const HEAD_WIDTH = {
+	wide: `round(down, ${px(24)}, 16px)`,
+	narrow: `round(${px(32)}, 16px)`,
+	sideways: "48px",
+} as const;
+
+/** The first row drawn of a head whose beard matters more than the top of its hair. */
+const LOW = 3;
+
 namespace Head {
 	export interface Props {
-		hair: Hairstyle;
 		look: Look;
+		/** Whether it shows the chin and what hangs from it, instead of the top of the hair. */
+		isLow?: boolean;
 	}
 }
 
-/** The character's head with a hairstyle, in the colors picked so far. */
+/** The head of a character, in the colors picked so far. */
 function Head(handle: Handle<Head.Props>) {
 	let canvas: HTMLCanvasElement | null = null;
 
-	/** Draws it from the same grid the game walks around with, from its first row with hair. */
+	/** Draws it from the same grid the game walks around with. */
 	function paint(): void {
 		let context = canvas?.getContext("2d");
 		if (context === undefined || context === null) return;
-		let look = { ...handle.props.look, hair: handle.props.hair };
+		let { isLow = false, look } = handle.props;
 		let grid = heroFrames(look, OUTFIT).walk.down[0]!;
 		let palette = heroPalette(look, OUTFIT);
 		let size = HEAD.width / grid[0]!.length;
-		let first = grid.findIndex((row) => /[^.]/.test(row));
+		let first = isLow ? LOW : grid.findIndex((row) => /[^.]/.test(row));
 		context.clearRect(0, 0, HEAD.width, HEAD.height);
 		for (let [y, row] of grid.slice(first).entries()) {
 			for (let [x, key] of Array.from(row).entries()) {
 				let color = palette[key];
 				if (color === undefined) continue;
 				context.fillStyle = color;
-				context.fillRect(x * size, y * size + 1, size, size);
+				context.fillRect(x * size, y * size, size, size);
 			}
 		}
 	}
@@ -248,9 +239,15 @@ function Head(handle: Handle<Head.Props>) {
 				width={HEAD.width}
 				height={HEAD.height}
 				aria-hidden="true"
-				style={{ inlineSize: px(HEAD.width), blockSize: px(HEAD.height) }}
 				mix={[
-					css({ display: "block", imageRendering: "pixelated" }),
+					css({
+						display: "block",
+						inlineSize: HEAD_WIDTH.wide,
+						aspectRatio: `${HEAD.width} / ${HEAD.height}`,
+						imageRendering: "pixelated",
+						[NARROW]: { inlineSize: HEAD_WIDTH.narrow },
+						[SIDEWAYS]: { inlineSize: HEAD_WIDTH.sideways },
+					}),
 					ref((node: HTMLCanvasElement) => {
 						canvas = node;
 						paint();
@@ -262,60 +259,83 @@ function Head(handle: Handle<Head.Props>) {
 }
 
 /**
- * The look with one field changed, from the name and value of the radio button picked. The first
- * armor comes painted in the color of the clothes it covers.
+ * The look with one field changed, from the name and value of the control. The first armor comes painted
+ * in the color of the clothes it covers.
  */
-export function pickLook(look: Look, name: string, value: string): Look {
+export function pickLook(look: Look, name: string, value: string | boolean): Look {
 	if (!(name in look)) return look;
 	let next = { ...look, [name]: value };
 	return name === "cloth" ? { ...next, paint: next.cloth } : next;
 }
 
 /** The swatch of a dye: its cloth, and its detail when it is a pair. */
-function dyeSwatch(dye: Dye): RemixNode {
+function dyeSwatch(dye: Dye, width = 8): RemixNode {
 	let { detail, tones } = DYE_TONES[dye];
-	return <Swatch color={tones[1]} detail={detail?.[0]} width={8} />;
+	return <Swatch color={tones[1]} detail={detail?.[0]} width={width} />;
 }
 
-namespace LookEditor {
+/** The parts the choices are divided in. Each one fits the smallest screen without scrolling. */
+export const LOOK_PARTS = ["hair", "face", "details", "cloth"] as const;
+
+/** One of those parts. */
+export type LookPart = (typeof LOOK_PARTS)[number];
+
+namespace Part {
 	export interface Props {
 		look: Look;
 		t: I18n["t"];
 	}
 }
 
-/** Shows every choice. */
-export function LookEditor(handle: Handle<LookEditor.Props>) {
+/** The haircut and its color. */
+function HairPart(handle: Handle<Part.Props>) {
 	return () => {
 		let { look, t } = handle.props;
 		return (
-			<div mix={css({ display: "grid" })}>
+			<>
 				<Choice
 					name="hair"
-					isBeside
-					autofocus
 					label={t("look.hair")}
 					value={look.hair}
 					options={HAIRSTYLES.map((hair) => ({
 						value: hair,
 						name: t(`look.hairstyles.${hair}`),
-						drawing: <Head hair={hair} look={look} />,
+						drawing: <Head look={{ ...look, hair }} />,
 					}))}
 				/>
 				<Choice
 					name="hairColor"
-					isBeside
 					label={t("look.hairColor")}
 					value={look.hairColor}
 					options={HAIR_COLORS.map((color) => ({
 						value: color,
 						name: t(`look.hairColors.${color}`),
-						drawing: <Swatch color={SWATCHES.hairColor(color)} width={18} />,
+						drawing: <Swatch color={SWATCHES.hairColor(color)} width={14} />,
+					}))}
+				/>
+			</>
+		);
+	};
+}
+
+/** The face, its skin and its eyes. */
+function FacePart(handle: Handle<Part.Props>) {
+	return () => {
+		let { look, t } = handle.props;
+		return (
+			<>
+				<Choice
+					name="face"
+					label={t("look.face")}
+					value={look.face}
+					options={FACES.map((face) => ({
+						value: face,
+						name: t(`look.faces.${face}`),
+						drawing: <Head look={{ ...look, face }} isLow />,
 					}))}
 				/>
 				<Choice
 					name="skin"
-					isBeside
 					label={t("look.skin")}
 					value={look.skin}
 					options={SKINS.map((skin) => ({
@@ -326,26 +346,97 @@ export function LookEditor(handle: Handle<LookEditor.Props>) {
 				/>
 				<Choice
 					name="eyes"
-					isBeside
 					label={t("look.eyes")}
 					value={look.eyes}
 					options={EYES.map((eyes) => ({
 						value: eyes,
 						name: t(`look.eyeColors.${eyes}`),
-						drawing: <Swatch color={SWATCHES.eyes(eyes)} width={18} />,
+						drawing: <Swatch color={SWATCHES.eyes(eyes)} width={16} />,
+					}))}
+				/>
+			</>
+		);
+	};
+}
+
+/** What goes on the face and on the ears, any of it with any other. */
+function DetailsPart(handle: Handle<Part.Props>) {
+	return () => {
+		let { look, t } = handle.props;
+		let hasStreak = showsStreak(look);
+		return (
+			<>
+				<Choice
+					name="beard"
+					label={t("look.beard")}
+					value={look.beard}
+					options={BEARDS.map((beard) => ({
+						value: beard,
+						name: t(`look.beards.${beard}`),
+						drawing: <Head look={{ ...look, beard }} isLow />,
 					}))}
 				/>
 				<Choice
-					name="cloth"
-					isBeside
-					label={t("look.cloth")}
-					value={look.cloth}
-					options={DYES.map((dye) => ({
-						value: dye,
-						name: t(`look.dyes.${dye}`),
-						drawing: dyeSwatch(dye),
+					name="mark"
+					label={t("look.mark")}
+					value={look.mark}
+					options={MARKS.map((mark) => ({
+						value: mark,
+						name: t(`look.marks.${mark}`),
+						drawing: <Head look={{ ...look, mark }} isLow />,
 					}))}
 				/>
+				<div mix={css({ [SIDEWAYS]: { display: "flex", flexWrap: "wrap" } })}>
+					<Check name="earrings" isOn={look.earrings}>
+						{t("look.earrings")}
+					</Check>
+					<Check name="pointedEars" isOn={look.pointedEars}>
+						{t("look.pointedEars")}
+					</Check>
+					<Check name="streak" isOn={look.streak && hasStreak} isIdle={!hasStreak}>
+						{t(hasStreak ? "look.streak" : "look.noStreak")}
+					</Check>
+				</div>
+			</>
+		);
+	};
+}
+
+/** The colors of the clothes. */
+function ClothPart(handle: Handle<Part.Props>) {
+	return () => {
+		let { look, t } = handle.props;
+		return (
+			<Choice
+				name="cloth"
+				label={t("look.cloth")}
+				value={look.cloth}
+				options={DYES.map((dye) => ({
+					value: dye,
+					name: t(`look.dyes.${dye}`),
+					drawing: dyeSwatch(dye, 26),
+				}))}
+			/>
+		);
+	};
+}
+
+const PARTS = { hair: HairPart, face: FacePart, details: DetailsPart, cloth: ClothPart } as const;
+
+namespace LookEditor {
+	export interface Props extends Part.Props {
+		part: LookPart;
+	}
+}
+
+/** Shows the choices of one part. */
+export function LookEditor(handle: Handle<LookEditor.Props>) {
+	return () => {
+		let { look, part, t } = handle.props;
+		let Open = PARTS[part];
+		return (
+			<div mix={css({ display: "grid", gap: px(2), "--indent": "0" })}>
+				<Open key={part} look={look} t={t} />
 			</div>
 		);
 	};

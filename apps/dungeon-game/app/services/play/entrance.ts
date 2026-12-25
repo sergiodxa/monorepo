@@ -9,6 +9,7 @@
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { Look } from "~/app/services/game/look";
+import type { Facing } from "~/app/services/game/types";
 import type { Wardrobe } from "~/resources/art/artwork";
 
 import { Game } from "~/app/services/game/engine";
@@ -21,16 +22,27 @@ import type { Slot } from "./slots";
 
 import { GAMES_ID } from "./games";
 import { LESSONS } from "./lessons";
+import { randomLook } from "./random-look";
 import { ARRIVAL_ID, TITLE_ID } from "./screen";
 import { lastSlot, rememberSlot } from "./slots";
 
 /** The dialog that creates a character. */
 export const CREATION_ID = "character-creation";
 
+/** A character being created. */
+interface Draft {
+	look: Look;
+	wardrobe: Wardrobe;
+	/** The side the player turned them to, or null while they turn on their own. */
+	facing: Facing | null;
+	/** The looks that random ones took the place of, the last one at the end. */
+	past: ReadonlyArray<Look>;
+}
+
 /** The entrance of one page. */
 export class Entrance {
 	/** The character being created, apart from the saved one until the player begins. */
-	draft: { look: Look; wardrobe: Wardrobe } | null = null;
+	draft: Draft | null = null;
 	#play: Play;
 
 	/** Leads to the game of a page. */
@@ -72,7 +84,7 @@ export class Entrance {
 		if (this.draft !== null) return false;
 		let dressed = await wrap(() => createWardrobe(DEFAULT_LOOK));
 		if (isFailure(dressed) || this.draft !== null) return false;
-		this.draft = { look: DEFAULT_LOOK, wardrobe: dressed.data };
+		this.draft = { look: DEFAULT_LOOK, wardrobe: dressed.data, facing: null, past: [] };
 		await this.#play.update();
 		return true;
 	}
@@ -83,7 +95,30 @@ export class Entrance {
 		this.draft = { ...this.draft, look };
 		let wardrobe = await this.#play.dresser.dress(() => createWardrobe(look));
 		if (wardrobe === null || this.draft === null) return;
-		this.draft = { look, wardrobe };
+		this.draft = { ...this.draft, look, wardrobe };
+		void this.#play.update();
+	}
+
+	/** Gives them a look drawn at random, keeping the one they had to go back to it. */
+	async shuffle(): Promise<void> {
+		if (this.draft === null) return;
+		let { look, past } = this.draft;
+		this.draft = { ...this.draft, past: [...past, look] };
+		await this.change(randomLook());
+	}
+
+	/** Goes back to the look they had before the last random one, if there was any. */
+	async restore(): Promise<void> {
+		let look = this.draft?.past.at(-1);
+		if (this.draft === null || look === undefined) return;
+		this.draft = { ...this.draft, past: this.draft.past.slice(0, -1) };
+		await this.change(look);
+	}
+
+	/** Turns them to a side, where they stay. */
+	turn(facing: Facing): void {
+		if (this.draft === null) return;
+		this.draft = { ...this.draft, facing };
 		void this.#play.update();
 	}
 
