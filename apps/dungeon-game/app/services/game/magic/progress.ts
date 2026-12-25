@@ -129,6 +129,10 @@ export interface MagicStats {
 	chant: number;
 	/** The chance that a spell is cast twice, from 0 to 1. */
 	echo: number;
+	/** Multiplies the power of the spells of darkness and necromancy on top of {@link power}. */
+	darkness: number;
+	/** Multiplies the life and the power of the allies a spell summons. */
+	allies: { life: number; power: number };
 	/** What a spell different from the last one is worth, for whoever has the favor of Hecate. */
 	weave?: Weave | null;
 }
@@ -156,5 +160,7 @@ export function magicStatsOf(points: number, skills: MagicSkills = UNSKILLED): M
 		power: powerFrom(points) * skills.spellPower,
 		chant: skills.chant,
 		echo: skills.echo,
+		darkness: 1,
+		allies: { life: 1, power: 1 },
 	};
 }

@@ -11,11 +11,11 @@ import type { Dye } from "~/app/services/game/look";
 import type { Material } from "./hero";
 import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
-import type { Metal, WeaponKind } from "./weapons";
+import type { FocusKind, Metal, WeaponKind } from "./weapons";
 
 import { armorIcon, ICONS } from "./gear";
 import { DYE_TONES, HEADBANDS, MATERIALS } from "./hero";
-import { FOCUS_COLORS, METAL_COLORS } from "./weapons";
+import { FOCUS_COLORS, METAL_COLORS, objectColors } from "./weapons";
 
 /** The width and height of an icon, in pixels. */
 export const ICON_SIZE = 16;
@@ -123,6 +123,19 @@ const STAFF: Grid = slant((along, aside) => {
 	if (along < 14) return grip(off, aside <= 0);
 	if (along < 17) return off <= 3 ? "g" : null;
 	if (away > 4.4 && away < 7 && along < 27) return aside <= 0 ? "k" : "K";
+	return null;
+});
+
+/** A crystal in a crown of metal, over a shaft for one hand. */
+const SCEPTER: Grid = slant((along, aside) => {
+	let off = Math.abs(aside);
+	let away = Math.hypot(along - 21, aside);
+	if (along < 5) return null;
+	if (away <= 3) return crystal(aside);
+	if (along < 7) return off <= 2 ? "g" : null;
+	if (along < 14) return grip(off, along % 4 < 2);
+	if (along < 17) return off <= 3 ? "g" : null;
+	if (away > 4.4 && away < 6.4 && along < 23) return aside <= 0 ? "g" : "G";
 	return null;
 });
 
@@ -270,6 +283,59 @@ const BOOK: Grid = [
 	"................",
 ];
 
+/** The stone on the cover of a mage's book, where a grimoire has the sign of its element. */
+const STONE: Grid = ["...x...", "..xxy..", ".xxyyz.", "xxyyyzz", ".yyyzz.", "..yzz..", "...z..."];
+
+const ORB: Grid = trace((x, y) => {
+	let away = Math.hypot(x - 7.5, y - 6.5);
+	if (away <= 5) {
+		if (Math.hypot(x - 5.5, y - 4.5) < 1) return "w";
+		let lean = x + y - 14;
+		if (lean < -2) return "x";
+		return lean > 3 ? "z" : "y";
+	}
+	let off = Math.abs(x - 7.5);
+	if (y === 12) return off < 4 ? "g" : null;
+	if (y === 13) return off < 3 ? "G" : null;
+	if (y === 14) return off < 5 ? "g" : null;
+	return y > 8 && y < 12 && off > 4 && off < 6 && away < 6.4 ? "G" : null;
+});
+
+const SKULL: Grid = outline([
+	"................",
+	"....wwwwwwww....",
+	"...wwwwwwwwwd...",
+	"..wwwwwwwwwwdd..",
+	"..gggggrrgggGG..",
+	"..wwwwwwwwwwdd..",
+	"..wwoooowoooowd.",
+	"..wwoxyowoxyodd.",
+	"..wwoyzowoyzodd.",
+	"...wwoowwwoowd..",
+	"....wwwoowwdd...",
+	"....wwwwwwwdd...",
+	"....wowwowwod...",
+	"....wowwowwod...",
+	".....dddddd.....",
+	"................",
+]);
+
+/** The icon of an object for spells in a metal. */
+export function focusIcon(kind: FocusKind, metal: Metal): Drawing {
+	let grid = { book: stamped(STONE), orb: ORB, skull: SKULL }[kind];
+	let shine: Palette = kind === "orb" ? { w: "#ffffff" } : {};
+	return { grid, palette: { ...objectColors(metal), o: EDGE, ...shine } };
+}
+
+/** The cover of a book with a sign in its middle. */
+function stamped(sign: Grid): string[] {
+	return trace((x, y) => {
+		let mark = sign[y - 4]?.[x - 5] ?? ".";
+		let key = mark === "." ? BOOK[y]![x]! : mark;
+		return key === "." ? null : key;
+	});
+}
+
 /** The elements a grimoire can hold. */
 export type Element = "fire" | "ice" | "lightning";
 
@@ -288,13 +354,8 @@ const BOOK_COLORS: Readonly<Record<Element, Palette>> = {
 
 /** The icon of a grimoire. */
 function grimoire(element: Element): Drawing {
-	let sign = SIGNS[element];
 	return {
-		grid: trace((x, y) => {
-			let mark = sign[y - 4]?.[x - 5] ?? ".";
-			let key = mark === "." ? BOOK[y]![x]! : mark;
-			return key === "." ? null : key;
-		}),
+		grid: stamped(SIGNS[element]),
 		palette: { o: EDGE, g: "#f0c048", w: "#f8f0dc", d: "#c8b898", ...BOOK_COLORS[element] },
 	};
 }
@@ -482,6 +543,7 @@ const WEAPON_GRIDS: Readonly<Record<Exclude<WeaponKind, "long-sword">, Grid>> = 
 	bow: BOW,
 	cestus: CESTUS,
 	staff: STAFF,
+	scepter: SCEPTER,
 };
 
 /** The icon of a weapon in a metal. */
@@ -489,7 +551,7 @@ export function weaponIcon(kind: WeaponKind, metal: Metal): Drawing {
 	if (kind === "long-sword") return ICONS[`sword-${metal}`];
 	let palette = metalColors(metal);
 	if (kind === "spear" || kind === "bow") palette = { ...palette, k: "#c08850", K: "#805030" };
-	if (kind === "staff") {
+	if (kind === "staff" || kind === "scepter") {
 		palette = { ...palette, k: "#c08850", K: "#805030", ...FOCUS_COLORS[metal] };
 	}
 	return {

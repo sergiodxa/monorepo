@@ -53,7 +53,9 @@ export function isAlive(world: WorldProgress | undefined): boolean {
 /** The one thing worn that stays in the grave: the rarest, and the weapon first among equals. */
 export function keepsakeOf(gear: Gear): Equipment | null {
 	let { accessory, body, feet, head } = gear;
-	let shields = [gear.right, gear.left].filter((piece) => piece?.type === "shield");
+	let shields = [gear.right, gear.left].filter(
+		(piece) => piece !== null && piece.type !== "weapon",
+	);
 	let worn = [...weaponsOf(gear), ...shields, body, accessory, head, feet].filter(
 		(piece) => piece !== null,
 	);

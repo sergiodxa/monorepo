@@ -14,6 +14,7 @@ import type {
 	EffectId,
 	FirstSpecies,
 	FoeSpecies,
+	FocusKind,
 	Material,
 	PartKind,
 	Rarity,
@@ -305,12 +306,53 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		arrow: null,
 		guards: 0,
 	},
+	scepter: {
+		hands: 1,
+		isShort: false,
+		chain: [
+			{ time: 0.24, power: 0.5, reach: 28, arc: 1.1 },
+			{ time: 0.24, power: 0.5, reach: 28, arc: 1.1 },
+			{ time: 0.36, power: 0.95, reach: 30, arc: 1.4, effects: { push: 0.5 } },
+		],
+		stamina: 10,
+		attributes: { magic: 1 },
+		wear: 0.8,
+		price: 0.6,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
 };
 
-/** What a whole staff does for spells: the share of power it adds by its material, and the mana of a hit. */
+/** What a thing made for spells gives: shares of the power its material is worth, and the mana of a hit. */
+interface FocusShares {
+	power: number;
+	mana: number;
+	recovery?: number;
+	darkness?: number;
+	allies?: number;
+}
+
+/**
+ * What the staff, the scepter and the objects of a mage do for spells. `power` is what a material is worth,
+ * as a share added to every spell, and each kind gives its part of it: a scepter and a book add up to a staff.
+ * `effects` is how much of its properties a piece for one hand has, `price` what an object costs against the
+ * long sword, and `wear` the condition a cast takes from it.
+ */
 export const FOCUS = {
 	power: { wood: 0.2, leather: 0.2, iron: 0.2, steel: 0.35, orichalcum: 0.5 },
-	mana: 1.5,
+	kinds: {
+		staff: { power: 1, mana: 1.5 },
+		scepter: { power: 0.5, mana: 0.75 },
+		book: { power: 0.5, mana: 0.75 },
+		orb: { power: 0.25, mana: 0.75, recovery: 1.25 },
+		skull: { power: 0.25, mana: 0, darkness: 0.6, allies: 1 },
+	} satisfies Record<string, FocusShares> as Readonly<
+		Record<"staff" | "scepter" | FocusKind, FocusShares>
+	>,
+	effects: 0.5,
+	price: 0.6,
+	wear: 0.003,
 } as const;
 
 /**
@@ -393,7 +435,7 @@ export const EFFECT_AMOUNTS: Readonly<Record<EffectId, number>> = {
  * on each floor below.
  */
 export const LOOT = {
-	types: { weapon: 45, shield: 15, armor: 30, accessory: 10 },
+	types: { weapon: 45, shield: 15, armor: 30, accessory: 10, focus: 8 },
 	luckier: 0.02,
 	named: 6,
 	materials: {

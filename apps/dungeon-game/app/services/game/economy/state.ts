@@ -12,7 +12,7 @@ import type { Result } from "@sdxc/result";
 import { failure, success } from "@sdxc/result";
 import * as s from "remix/data-schema";
 
-import { EFFECTS, SPECIES, WEAPON_KINDS } from "../types";
+import { EFFECTS, FOCUS_KINDS, SPECIES, WEAPON_KINDS } from "../types";
 
 /** The homes, from the room the Guild lends to the best. */
 export const HOME_STAGES = ["room", "cottage", "house", "large-house", "mansion"] as const;
@@ -54,6 +54,7 @@ const MATERIAL = s.enum_(["wood", "leather", "iron", "steel", "orichalcum"] as c
 const PIECE = s.variant("type", {
 	weapon: s.object({ type: s.literal("weapon"), weapon: s.enum_(WEAPON_KINDS) }),
 	shield: s.object({ type: s.literal("shield") }),
+	focus: s.object({ type: s.literal("focus"), focus: s.enum_(FOCUS_KINDS) }),
 	armor: s.object({
 		type: s.literal("armor"),
 		slot: s.enum_(["head", "body", "feet"] as const),

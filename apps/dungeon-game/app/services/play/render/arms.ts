@@ -10,7 +10,7 @@ import type { Facing, Gear, Hero, Vector } from "~/app/services/game/types";
 import type { Arms, HeroPictures } from "~/resources/art/artwork";
 import type { Held, Stance } from "~/resources/art/wield";
 
-import { guardOf, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
+import { guardOf, heldFocus, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
 import { place, snap } from "~/resources/art/sprite";
 import { PULLS } from "~/resources/art/weapons";
 
@@ -51,6 +51,7 @@ export function drawArms(
 		let material = shield.material === "leather" ? "wood" : shield.material;
 		hold(brush, arms.shields[material], { x: hero.x + at.x, y: hero.y + at.y, from: [5, 9] });
 	}
+	drawObject(brush, { arms, gear, hero, stance }, isFront);
 	for (let held of stance.held.filter((one) => one.isFront === isFront)) {
 		let grip = { x: hero.x + held.x, y: hero.y + held.y, turn: held.turn };
 		hold(brush, pictureOf(arms, gear, held, stance), { ...grip, from: held.from });
@@ -59,6 +60,20 @@ export function drawArms(
 		let from = [4.5 + PULLS[stance.pull], 2.5] as const;
 		hold(brush, arms.arrows[metalOf(bow)], { ...grip, from });
 	}
+}
+
+/** Draws the object for spells where a shield would be, a little closer to the hand that holds it. */
+function drawObject(
+	brush: Pick<Brush, "context">,
+	{ arms, gear, hero, stance }: Arming,
+	isFront: boolean,
+): void {
+	let item = heldFocus(gear);
+	if (item === null) return;
+	let at = shieldPlace(hero, stance, gear.left === item ? "left" : "right");
+	if (at === null || at.isFront !== isFront) return;
+	let picture = arms.focuses[item.focus][metalOf(item)];
+	hold(brush, picture, { x: hero.x + at.x, y: hero.y + at.y - 1, from: [picture.width / 2, 8] });
 }
 
 /** What a portrait shows. */

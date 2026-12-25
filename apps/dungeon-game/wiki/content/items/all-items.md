@@ -10,18 +10,20 @@ Everything you can own, by kind, with what it is for.
 
 ## What you hold
 
-| Item            | What it is for                                            |
-| --------------- | --------------------------------------------------------- |
-| [[Dagger]]      | Quick hits from very close, and one more for each opening |
-| [[Short sword]] | A light weapon that goes well in a pair                   |
-| [[Long sword]]  | A bit of everything, with a hand free for a shield        |
-| [[Heavy sword]] | Both hands, to reach everyone in front of you             |
-| [[Hammer]]      | Slow and hard, and it stuns                               |
-| [[Spear]]       | Hitting from further away                                 |
-| [[Bow]]         | Hitting before they arrive                                |
-| [[Staff]]       | Makes your spells stronger, and its hits give you mana    |
-| [[Cestus]]      | Hits without a pause, from as close as it gets            |
-| [[Shield]]      | Stopping what comes from the front                        |
+| Item               | What it is for                                            |
+| ------------------ | --------------------------------------------------------- |
+| [[Dagger]]         | Quick hits from very close, and one more for each opening |
+| [[Short sword]]    | A light weapon that goes well in a pair                   |
+| [[Long sword]]     | A bit of everything, with a hand free for a shield        |
+| [[Heavy sword]]    | Both hands, to reach everyone in front of you             |
+| [[Hammer]]         | Slow and hard, and it stuns                               |
+| [[Spear]]          | Hitting from further away                                 |
+| [[Bow]]            | Hitting before they arrive                                |
+| [[Staff]]          | Makes your spells stronger, and its hits give you mana    |
+| [[Scepter]]        | Half a staff in one hand, with the other one free         |
+| [[Mage's objects]] | Beside a scepter: a book, an orb or a skull               |
+| [[Cestus]]         | Hits without a pause, from as close as it gets            |
+| [[Shield]]         | Stopping what comes from the front                        |
 
 How they compare is in [[Choosing a weapon]].
 

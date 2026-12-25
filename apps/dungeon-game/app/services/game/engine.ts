@@ -826,9 +826,9 @@ export class Game {
 	#rest(fire: Fixture): void {
 		let { hero } = this;
 		let { body, feet, head, left, right } = this.progress.gear;
-		let shields = [right, left].filter((piece) => piece?.type === "shield");
+		let held = [right, left].filter((piece) => piece?.type !== "weapon");
 		hero.wounds = Math.max(0, hero.wounds - CAMP.wounds - this.effects.camp);
-		for (let piece of [head, body, feet, ...shields]) {
+		for (let piece of [head, body, feet, ...held]) {
 			if (piece !== null) mendTo(piece, piece.condition + CAMP.mended);
 		}
 		hero.stamina = this.effects.stamina;

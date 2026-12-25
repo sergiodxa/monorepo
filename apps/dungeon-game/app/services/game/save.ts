@@ -31,7 +31,17 @@ import { SPELLS } from "./magic/spells";
 import { newMarket } from "./market";
 import { rivalsSchema } from "./rivals/state";
 import { tripSchema } from "./trip/save";
-import { BAG_SIZES, EFFECTS, GODS, PARTS, RARITIES, SPECIES, UNIQUES, WEAPON_KINDS } from "./types";
+import {
+	BAG_SIZES,
+	EFFECTS,
+	FOCUS_KINDS,
+	GODS,
+	PARTS,
+	RARITIES,
+	SPECIES,
+	UNIQUES,
+	WEAPON_KINDS,
+} from "./types";
 import { worldSchema } from "./world/save";
 
 /** The version of the saved shape; one from another version is not read. */
@@ -72,6 +82,10 @@ const SHIELD = s
 	.object({ ...WORN, type: s.literal("shield") })
 	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
 
+const FOCUS = s
+	.object({ ...WORN, type: s.literal("focus"), focus: s.enum_(FOCUS_KINDS) })
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+
 const ARMOR = s
 	.object({ ...WORN, type: s.literal("armor"), slot: s.enum_(["head", "body", "feet"] as const) })
 	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
@@ -96,6 +110,7 @@ export const EQUIPMENT = s.variant("type", {
 	shield: SHIELD,
 	armor: ARMOR,
 	accessory: ACCESSORY,
+	focus: FOCUS,
 });
 
 /** Anything the bag and the chest can hold. */
@@ -104,6 +119,7 @@ const ITEM = s.variant("type", {
 	shield: SHIELD,
 	armor: ARMOR,
 	accessory: ACCESSORY,
+	focus: FOCUS,
 	part: PART,
 	gem: GEM,
 	grimoire: s.object({
@@ -114,7 +130,7 @@ const ITEM = s.variant("type", {
 });
 
 /** What either hand can hold. */
-const HELD = s.variant("type", { shield: SHIELD, weapon: WEAPON });
+const HELD = s.variant("type", { focus: FOCUS, shield: SHIELD, weapon: WEAPON });
 
 /** What the character wears, one item in each slot. */
 export const GEAR = s.object({

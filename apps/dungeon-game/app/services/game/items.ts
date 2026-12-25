@@ -56,7 +56,11 @@ export const WEAPON_MATERIALS: Readonly<Record<WeaponKind, ReadonlyArray<Materia
 	bow: ["wood", "steel", "orichalcum"],
 	cestus: ["leather", "steel", "orichalcum"],
 	staff: ["wood", "steel", "orichalcum"],
+	scepter: ["wood", "steel", "orichalcum"],
 };
+
+/** The materials the objects made for spells are made of, the same as a staff's. */
+export const FOCUS_MATERIALS = WEAPON_MATERIALS.staff;
 
 /** The materials shields are made of. */
 export const SHIELD_MATERIALS = ["wood", ...METALS] as const;
@@ -107,6 +111,8 @@ export function materialsOf(item: Equipment): ReadonlyArray<Material> {
 			return WEAPON_MATERIALS[item.weapon];
 		case "shield":
 			return SHIELD_MATERIALS;
+		case "focus":
+			return FOCUS_MATERIALS;
 		case "armor":
 			return ARMOR_MATERIALS;
 		case "accessory":
@@ -147,6 +153,7 @@ export function slotsOf(item: Item): ReadonlyArray<Slot> {
 	switch (item.type) {
 		case "weapon":
 			return isTwoHanded(item) ? ["right"] : HANDS;
+		case "focus":
 		case "shield":
 			return HANDS;
 		case "armor":
@@ -182,13 +189,48 @@ export function powerOf(item: Item): number {
 	return item.type === "weapon" ? BLADE[item.material].power * strengthOf(item) : 0;
 }
 
+/** What an item in the hands does for spells. Everything but the mana is a share added to what there was. */
+export interface Focus {
+	/** The power of every spell. */
+	power: number;
+	/** The mana each hit of what the character holds gives back. */
+	mana: number;
+	/** How fast mana returns. */
+	recovery: number;
+	/** The power of the spells of darkness. */
+	darkness: number;
+	/** The life and the power of summoned allies. */
+	allies: number;
+}
+
 /**
- * What an item in the hands does for spells: the share of power it adds to every one, more the deeper the
- * floor it is made for, and the mana each of its hits gives back. Null for anything but a staff.
+ * What an item in the hands does for spells, more the deeper the floor it is made for. Null for anything
+ * but a staff, a scepter or an object of a mage.
  */
-export function focusOf(item: Item | null): { power: number; mana: number } | null {
-	if (item?.type !== "weapon" || item.weapon !== "staff") return null;
-	return { power: FOCUS.power[item.material] * strengthOf(item), mana: FOCUS.mana };
+export function focusOf(item: Item | null): Focus | null {
+	let kind = focusKindOf(item);
+	if (kind === null || item === null || !("material" in item)) return null;
+	let gift = FOCUS.power[item.material] * strengthOf(item);
+	let { allies = 0, darkness = 0, mana, power, recovery = 0 } = FOCUS.kinds[kind];
+	return {
+		power: gift * power,
+		mana,
+		recovery: gift * recovery,
+		darkness: gift * darkness,
+		allies: gift * allies,
+	};
+}
+
+/** Which of the things made for spells an item is, or null for the rest. */
+function focusKindOf(item: Item | null): keyof typeof FOCUS.kinds | null {
+	if (item?.type === "focus") return item.focus;
+	if (item?.type !== "weapon") return null;
+	return item.weapon === "staff" || item.weapon === "scepter" ? item.weapon : null;
+}
+
+/** Whether what an item has among its effects goes with every spell, as it does for whatever is made for them. */
+export function isForSpells(item: Item | null): boolean {
+	return focusKindOf(item) !== null;
 }
 
 /** The strongest hit a piece of armor stops when whole; anything else stops nothing by itself. */
@@ -216,12 +258,15 @@ export function skillWith(weapon: WeaponKind, attributes: Attributes): number {
 
 /** The prices of an item whole, common and made for floor 1; a bow of wood costs what iron does. */
 function basePrices(item: Durable): { buy: number; mend: number } {
-	let kind = ({ weapon: "sword", shield: "shield", armor: "armor" } as const)[item.type];
+	let kind = ({ weapon: "sword", focus: "sword", shield: "shield", armor: "armor" } as const)[
+		item.type
+	];
 	let prices: Readonly<Partial<Record<Material, { buy: number; mend: number }>>> =
 		GEAR_PRICES[kind];
 	let { buy, mend } = prices[item.material] ?? GEAR_PRICES.sword.iron;
 	let share = 1;
 	if (item.type === "weapon") share = WEAPONS[item.weapon].price;
+	if (item.type === "focus") share = FOCUS.price;
 	if (item.type === "armor") share = PRICE_SHARE[item.slot];
 	return { buy: buy * share, mend: mend * share };
 }
@@ -270,6 +315,9 @@ export type StatId =
 	| "reach"
 	| "hits"
 	| "spells"
+	| "recovery"
+	| "darkness"
+	| "allies"
 	| "stamina"
 	| "protection"
 	| "sturdiness"
@@ -299,6 +347,17 @@ export function statsOf(item: Item): Partial<Record<StatId, number>> {
 		case "shield": {
 			let { cost, wear } = shieldOf(item.material);
 			return { stamina: cost, sturdiness: 1 / wear, properties: item.properties.length };
+		}
+		case "focus": {
+			let { allies, darkness, power, recovery } = focusOf(item)!;
+			return {
+				spells: power,
+				recovery,
+				darkness,
+				allies,
+				sturdiness: 1 / BLADE[item.material].wear,
+				properties: item.properties.length,
+			};
 		}
 		case "armor":
 			return {

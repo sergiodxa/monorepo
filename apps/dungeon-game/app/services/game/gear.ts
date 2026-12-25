@@ -12,6 +12,8 @@ import type {
 	ArmorSlot,
 	Belt,
 	EffectId,
+	FocusItem,
+	FocusKind,
 	Gear,
 	GearKind,
 	GearMaterials,
@@ -75,6 +77,12 @@ export function shieldHand(gear: Gear): Hand | null {
 	return HANDS.find((hand) => gear[hand]?.type === "shield") ?? null;
 }
 
+/** The object for spells held in either hand, or null. */
+export function heldFocus(gear: Gear): FocusItem | null {
+	let held = HANDS.map((hand) => gear[hand]).find((item) => item?.type === "focus");
+	return held?.type === "focus" ? held : null;
+}
+
 /** The slots of armor, in the order it is worn from top to bottom. */
 const ARMOR_SLOTS = ["head", "body", "feet"] as const satisfies ReadonlyArray<ArmorSlot>;
 
@@ -86,6 +94,11 @@ export function plainWeapon(id: string, material: Material, weapon: WeaponKind):
 /** A plain shield, as the smith makes it. */
 export function plainShield(id: string, material: Material): ShieldItem {
 	return { ...plain(id, material), type: "shield" };
+}
+
+/** A plain object for spells, as the smith makes it. */
+export function plainFocus(id: string, material: Material, focus: FocusKind): FocusItem {
+	return { ...plain(id, material), type: "focus", focus };
 }
 
 /** A plain piece of armor, as the smith makes it. */

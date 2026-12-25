@@ -75,6 +75,7 @@ export const GRIPS: Readonly<Record<Exclude<WeaponKind, "cestus">, readonly [num
 	spear: [2.5, 19],
 	bow: [12.5, 8.5],
 	staff: [4.5, 15],
+	scepter: [3.5, 8.5],
 };
 
 /** Where to hold the spear to strike with it, further back so it reaches further. */
@@ -91,6 +92,7 @@ const BLADES: ReadonlySet<WeaponKind> = new Set<WeaponKind>([
 	"dagger",
 	"short-sword",
 	"long-sword",
+	"scepter",
 ]);
 
 /** The weapons carried over the shoulder. */

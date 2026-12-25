@@ -25,7 +25,7 @@ Every weapon is good, and each one asks you to fight in its own way. The numbers
 - **Against groups:** a [[Heavy sword]], whose arc reaches everyone in front of you.
 - **Against armor:** a [[Hammer]] for its stuns, or a [[Dagger]], whose last hit ignores half the armor.
 - **To stay safe:** a [[Spear]] or a [[Bow]].
-- **To cast [[Casting spells|spells]]:** a [[Staff]], which makes all of them stronger.
+- **To cast [[Casting spells|spells]]:** a [[Staff]], which makes all of them stronger, or a [[Scepter]] with one of the [[Mage's objects]] or a shield beside it.
 - **To never stop hitting:** two short weapons, or a [[Cestus]].
 
 What a weapon is made of matters as much as its kind: see [[Materials]]. If your last weapon breaks you still have your [[Fists]].

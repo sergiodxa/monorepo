@@ -28,6 +28,7 @@ export const WEAPON_KINDS = [
 	"bow",
 	"cestus",
 	"staff",
+	"scepter",
 ] as const;
 
 /** One of the kinds of weapon. */
@@ -178,6 +179,22 @@ const STAFF: Grid = [
 	"....o....",
 ];
 
+/** A short rod with the same crystal, set in a crown of metal instead of a fork of wood. */
+const SCEPTER: Grid = [
+	"...o...",
+	"..oxo..",
+	".oxyzo.",
+	"oGxyzGo",
+	"ogoyogo",
+	".oggGo.",
+	"..ogo..",
+	"..oko..",
+	"..oko..",
+	"..oKo..",
+	"..oGo..",
+	"...o...",
+];
+
 /** The crystal of a staff in each metal: its light, its color and its shade. */
 export const FOCUS_COLORS: Readonly<Record<Metal, Palette>> = {
 	iron: { x: "#f0d8ff", y: "#b078f0", z: "#7040b8" },
@@ -185,11 +202,11 @@ export const FOCUS_COLORS: Readonly<Record<Metal, Palette>> = {
 	orichalcum: { x: "#fff0d8", y: "#ff7860", z: "#c02850" },
 };
 
-/** The staff in every metal: the wood is the same, and the crystal and its rings change. */
-function staffs(): Readonly<Record<Metal, Drawing>> {
-	let plain = inMetals(STAFF, { k: "#a06c40", K: "#6c4428" });
+/** What channels spells in every metal: the wood is the same, and the crystal and its rings change. */
+function channels(grid: Grid): Readonly<Record<Metal, Drawing>> {
+	let plain = inMetals(grid, { k: "#a06c40", K: "#6c4428" });
 	let lit = (metal: Metal): Drawing => ({
-		grid: STAFF,
+		grid,
 		palette: { ...plain[metal].palette, ...FOCUS_COLORS[metal] },
 	});
 	return { iron: lit("iron"), steel: lit("steel"), orichalcum: lit("orichalcum") };
@@ -214,9 +231,81 @@ export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing
 	},
 	"heavy-sword": inMetals(HEAVY_SWORD),
 	hammer: inMetals(HAMMER),
-	staff: staffs(),
+	staff: channels(STAFF),
+	scepter: channels(SCEPTER),
 	spear: inMetals(SPEAR, { k: "#b07840", K: "#784828" }),
 };
+
+/** An object for spells, which goes in the hand beside a scepter. */
+export type FocusKind = "book" | "orb" | "skull";
+
+/** The covers of a book in each metal, light and dark: brown leather, blue cloth and red cloth. */
+export const COVERS: Readonly<Record<Metal, Palette>> = {
+	iron: { c: "#b87848", C: "#885030", D: "#583020" },
+	steel: { c: "#6890e0", C: "#3858a8", D: "#243870" },
+	orichalcum: { c: "#e05868", C: "#a02848", D: "#681838" },
+};
+
+/** The colors of bone and paper, which are the same in every metal. */
+export const PALE: Palette = { w: "#f8f0dc", d: "#c8b898" };
+
+/** The objects as a hand holds them, small enough to leave the body in sight. */
+const HELD_OBJECTS: Readonly<Record<FocusKind, Grid>> = {
+	book: [
+		".ooooooo.",
+		"ocCCCCCdo",
+		"ogCCxCgwo",
+		"ocCxyzCdo",
+		"ocCxyzCwo",
+		"ogCCzCgdo",
+		"oDDDDDDwo",
+		".ooooooo.",
+	],
+	orb: [
+		"..ooo..",
+		".oxxyo.",
+		"oxxyyzo",
+		"oxyyyzo",
+		"oyyyzzo",
+		".oyzzo.",
+		".ogogo.",
+		".ogGGo.",
+		"..ooo..",
+	],
+	skull: [
+		".ooooo.",
+		"owwwwdo",
+		"ogrggGo",
+		"owowodo",
+		"owywydo",
+		"owwowdo",
+		".owwdo.",
+		".odwdo.",
+		"..ooo..",
+	],
+};
+
+/** Every object for spells in each metal, with the crystal's light of that metal in it. */
+export const FOCUSES: Readonly<Record<FocusKind, Readonly<Record<Metal, Drawing>>>> = {
+	book: objects("book"),
+	orb: objects("orb"),
+	skull: objects("skull"),
+};
+
+/** The colors of an object for spells: its metal, its crystal, its covers and its bone. */
+export function objectColors(metal: Metal): Palette {
+	return { ...METAL_COLORS[metal], ...COVERS[metal], ...FOCUS_COLORS[metal], ...PALE };
+}
+
+/** An object in every metal. */
+function objects(kind: FocusKind): Readonly<Record<Metal, Drawing>> {
+	let grid = HELD_OBJECTS[kind];
+	return {
+		iron: { grid, palette: objectColors("iron") },
+		steel: { grid, palette: objectColors("steel") },
+		orichalcum: { grid, palette: objectColors("orichalcum") },
+	};
+}
 
 /** A closed hand, drawn over the handle it holds with the character's colors. */
 export const FIST: Grid = [".oo.", "ofFo", "ofFo", ".oo."];

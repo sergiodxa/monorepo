@@ -105,6 +105,7 @@ export const PIECE_PARTS = {
 	shield: "hide",
 	armor: "hide",
 	accessory: "wing",
+	focus: "bone",
 } as const satisfies Record<string, PartKind>;
 
 /** The part that gives a piece each effect. */

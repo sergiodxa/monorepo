@@ -120,6 +120,26 @@ const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> =
 	],
 };
 
+/** What a body with a staff or a scepter does: a bolt from afar, and a blow with the wood up close. */
+const WITH_STAFF: ReadonlyArray<Move> = [
+	{
+		id: "bolt",
+		kind: "shoot",
+		shot: "bolt",
+		windup: 0.7,
+		rest: 0.9,
+		cost: 28,
+		power: 0.9,
+		range: { from: 34, to: 220 },
+		speed: 165,
+	},
+	...chain(
+		1,
+		{ reach: 32, arc: 1.1, windup: 0.55, quick: 0.4, cost: 16, step: 60 },
+		{ power: 0.8, arc: 1.1, windup: 0.55 },
+	),
+];
+
 /** What only a body that got up fights with: the weapons no god gives the one who went before. */
 const FOUND_MOVES = {
 	"short-sword": chain(
@@ -132,24 +152,8 @@ const FOUND_MOVES = {
 		{ reach: 38, arc: 1.5, windup: 0.6, quick: 0.48, cost: 20, step: 90 },
 		{ power: 1.6, arc: 2, windup: 0.6 },
 	),
-	staff: [
-		{
-			id: "bolt",
-			kind: "shoot",
-			shot: "bolt",
-			windup: 0.7,
-			rest: 0.9,
-			cost: 28,
-			power: 0.9,
-			range: { from: 34, to: 220 },
-			speed: 165,
-		},
-		...chain(
-			1,
-			{ reach: 32, arc: 1.1, windup: 0.55, quick: 0.4, cost: 16, step: 60 },
-			{ power: 0.8, arc: 1.1, windup: 0.55 },
-		),
-	],
+	staff: WITH_STAFF,
+	scepter: WITH_STAFF,
 } as const satisfies Partial<Record<WeaponKind, ReadonlyArray<Move>>>;
 
 /** The attacks of somebody who fights with a weapon. */

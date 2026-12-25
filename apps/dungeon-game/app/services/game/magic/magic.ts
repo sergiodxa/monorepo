@@ -11,6 +11,7 @@ import type { Weave } from "../gods";
 import type { GodId, Vector } from "../types";
 
 import { HECATE } from "../balance";
+import { damageOfSpell } from "../damage";
 
 import type { PointerInput, Pointing } from "./aim";
 import type { Cast, SpellWorld } from "./field";
@@ -352,9 +353,10 @@ export class Magic {
 		let { range } = SPELL_NUMBERS[spell];
 		let target = aimAt({ room, from: hero, foes: room.foes }, { ...pointing, range });
 		this.direction = target.direction;
+		let dark = damageOfSpell(spell) === "darkness" ? this.#stats.darkness : 1;
 		let cast: Cast = {
 			spell,
-			power: statsAt(spell, level).power * this.#stats.power * (weave?.power ?? 1),
+			power: statsAt(spell, level).power * this.#stats.power * dark * (weave?.power ?? 1),
 			effects: effectsAt(spell, level),
 			reached: new Set(),
 			number: this.#casts,

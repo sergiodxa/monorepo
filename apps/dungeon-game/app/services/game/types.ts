@@ -524,6 +524,7 @@ export const WEAPON_KINDS = [
 	"bow",
 	"cestus",
 	"staff",
+	"scepter",
 ] as const;
 
 /** A kind of weapon. */
@@ -597,6 +598,21 @@ export interface ShieldItem extends Worn {
 	type: "shield";
 }
 
+/** What a mage holds beside a scepter, which strikes nobody and works on every spell. */
+export const FOCUS_KINDS = ["book", "orb", "skull"] as const;
+
+/** One of the objects made for spells. */
+export type FocusKind = (typeof FOCUS_KINDS)[number];
+
+/** An object made for spells, for either hand; only one is held, and never beside a shield. */
+export interface FocusItem extends Worn {
+	type: "focus";
+	focus: FocusKind;
+}
+
+/** What one hand can hold. */
+export type HeldItem = FocusItem | ShieldItem | WeaponItem;
+
 /** A piece of armor, for the slot it is made for. */
 export interface ArmorItem extends Worn {
 	type: "armor";
@@ -643,7 +659,7 @@ export interface GemItem {
 export type StackItem = GemItem | PartItem;
 
 /** Equipment that wears down and can be mended. */
-export type Durable = WeaponItem | ShieldItem | ArmorItem;
+export type Durable = HeldItem | ArmorItem;
 
 /** Anything a slot can hold. */
 export type Equipment = Durable | AccessoryItem;
@@ -653,10 +669,10 @@ export type Item = Equipment | GemItem | GrimoireItem | PartItem;
 
 /** What the character wears; null for an empty slot. */
 export interface Gear {
-	/** A weapon or a shield. A weapon for both hands is always kept here. */
-	right: WeaponItem | ShieldItem | null;
-	/** A weapon or a shield; null beside a weapon for both hands. */
-	left: WeaponItem | ShieldItem | null;
+	/** A weapon for both hands is always kept here. */
+	right: HeldItem | null;
+	/** Null beside a weapon for both hands. */
+	left: HeldItem | null;
 	head: ArmorItem | null;
 	body: ArmorItem | null;
 	feet: ArmorItem | null;

@@ -57,9 +57,17 @@ function spellButton({ ready, ring, spell }: SpellView, isHeld: boolean): Drawin
 function handIcon(hand: HandView, skin: TouchView["skin"]): Drawing {
 	if (hand.type === "fist") return fistIcon(skin);
 	if (hand.type === "shield") return drawingFor({ type: "shield" }, hand.material);
+	if (hand.type === "focus") {
+		return drawingFor({ type: "focus", focus: hand.focus }, hand.material);
+	}
 	let { material, weapon } = hand;
 	let icon = drawingFor({ type: "weapon", weapon }, material);
 	return heldIcon(icon, weapon === "long-sword");
+}
+
+/** How the button of a hand is: off with an object for spells, which works without pressing anything. */
+function stateOf(hand: HandView, state: TouchState): TouchState {
+	return hand.type === "focus" ? "off" : state;
 }
 
 /** How a button is drawn. What cannot be used now is there, but off. */
@@ -72,12 +80,17 @@ function drawButton(name: TouchControl, view: TouchView, isHeld: boolean): Drawi
 		case "attack": {
 			let { charge, right, skin } = view;
 			if (right === null) return touchButton({ size, state: "off", icon: TOUCH_ICONS.attack });
-			return touchButton({ size, state, charge, icon: handIcon(right, skin) });
+			return touchButton({
+				size,
+				state: stateOf(right, state),
+				charge,
+				icon: handIcon(right, skin),
+			});
 		}
 		case "block": {
 			let { left, skin } = view;
 			if (left === null) return touchButton({ size, state: "off", icon: TOUCH_ICONS.block });
-			return touchButton({ size, state, icon: handIcon(left, skin) });
+			return touchButton({ size, state: stateOf(left, state), icon: handIcon(left, skin) });
 		}
 		case "dodge":
 			return touchButton({ size, state, icon: TOUCH_ICONS[view.use] });

@@ -39,7 +39,7 @@ export type Parts = Partial<Record<PartKind, number>>;
 
 /** The artisan who makes a kind of piece. */
 export function artisanFor(piece: Shape): ArtisanId {
-	if (piece.type === "weapon") return "smith";
+	if (piece.type === "weapon" || piece.type === "focus") return "smith";
 	return piece.type === "accessory" ? "jeweler" : "armorer";
 }
 

@@ -17,6 +17,7 @@ import {
 	CRYSTAL_PRICE,
 	CRYSTAL_VALUES,
 	EFFECT_AMOUNTS,
+	FOCUS,
 	GEAR_PRICES,
 	GRIMOIRES,
 	LOOT,
@@ -36,6 +37,7 @@ import { rescueFee, transportPrice, tripHomePrice } from "~/app/services/game/ec
 import { createFoe } from "~/app/services/game/foes/create";
 import {
 	ARMOR_MATERIALS,
+	FOCUS_MATERIALS,
 	isTrophy,
 	SHIELD_MATERIALS,
 	UNIQUE_PIECES,
@@ -48,6 +50,7 @@ import { itemPrice } from "~/app/services/game/trade";
 import {
 	BAG_SIZES,
 	EFFECTS,
+	FOCUS_KINDS,
 	PARTS,
 	RARITIES,
 	SPECIES,
@@ -86,6 +89,36 @@ export function weaponsTable({ language, words }: Writing): string {
 			return [
 				`[[${capitalized(words.game.items.kinds[kind])}]]`,
 				...numbers.map((number) => written(number, language)),
+			];
+		}),
+	);
+}
+
+/**
+ * What each thing made for spells does for them, the first of its floor in every material: its shares go
+ * from the material that gives the least to the one that gives the most.
+ */
+export function focusesTable({ language, words }: Writing): string {
+	let { columns, focuses } = words.wiki;
+	let { kinds } = words.game.items;
+	let shares = (part: number | undefined) =>
+		part === undefined
+			? "—"
+			: FOCUS_MATERIALS.map(
+					(material) => `${written(FOCUS.power[material] * part * 100, language)}%`,
+				).join(" · ");
+	return markdownTable(
+		[columns.piece, columns.power, columns.manaBack, columns.also],
+		(["staff", "scepter", ...FOCUS_KINDS] as const).map((kind) => {
+			let { allies, darkness, mana, power, recovery } = FOCUS.kinds[kind];
+			let extra = Object.entries({ allies, darkness, recovery })
+				.filter(([, part]) => part !== undefined)
+				.map(([name, part]) => `${focuses[name as keyof typeof focuses]}: ${shares(part)}`);
+			return [
+				capitalized(kinds[kind]),
+				shares(power),
+				mana === 0 ? "—" : written(mana, language),
+				extra.join("; ") || "—",
 			];
 		}),
 	);

@@ -273,6 +273,7 @@ export default {
 		element: "Elemento",
 		mana: "Maná",
 		wait: "Espera (s)",
+		manaBack: "Maná con cada golpe",
 		attribute: "Atributo",
 		gives: "Qué da",
 		growsWith: "Crece cuando",
@@ -295,6 +296,11 @@ export default {
 		all: "Todo",
 		weapons: "Armas",
 		bows: "Arcos",
+	},
+	focuses: {
+		recovery: "el maná vuelve más rápido",
+		darkness: "oscuridad más fuerte",
+		allies: "aliados con más vida y potencia",
 	},
 	crystals: ["Chico", "Mediano", "Grande", "Enorme"],
 	deeds: {

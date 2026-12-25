@@ -120,16 +120,20 @@ export function takeItem(
 	return item;
 }
 
-/** Whether two pieces can be held at once: a shield and a weapon, or two weapons with a short one. */
+/**
+ * Whether two pieces can be held at once: a weapon with a shield or an object for spells, or two weapons with a
+ * short one. One hand always strikes.
+ */
 function fitsBeside(item: Equipment, other: Equipment): boolean {
 	if (isTwoHanded(item) || isTwoHanded(other)) return false;
-	if (item.type !== "weapon" || other.type !== "weapon") return item.type !== other.type;
+	if (item.type !== "weapon" && other.type !== "weapon") return false;
+	if (item.type !== "weapon" || other.type !== "weapon") return true;
 	return WEAPONS[item.weapon].isShort || WEAPONS[other.weapon].isShort;
 }
 
 /**
  * What has to come off for an item to go in a slot: what is there, what its hands need free, and what
- * the other hand cannot keep beside it: a second shield, or a long weapon beside another long one.
+ * the other hand cannot keep beside it: a second shield or object, or a long weapon beside another long one.
  */
 export function displacedBy(gear: Gear, item: Equipment, slot: Slot): Slot[] {
 	let other = isHand(slot) ? otherHand(slot) : null;

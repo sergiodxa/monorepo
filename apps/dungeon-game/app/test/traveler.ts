@@ -20,12 +20,12 @@ import type {
 	Item,
 	Gear,
 	Hand,
-	ShieldItem,
+	HeldItem,
 	Side,
 	Slot,
 	TradeId,
 	Vector,
-	WeaponItem,
+	FocusKind,
 	WeaponKind,
 } from "../services/game/types";
 
@@ -43,7 +43,14 @@ import { keep } from "../services/game/economy/state";
 import { Game, newProgress } from "../services/game/engine";
 import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
-import { MATERIALS, otherHand, plainShield, plainWeapon, weaponsOf } from "../services/game/gear";
+import {
+	MATERIALS,
+	otherHand,
+	plainFocus,
+	plainShield,
+	plainWeapon,
+	weaponsOf,
+} from "../services/game/gear";
 import { gemsIn, improvementOf } from "../services/game/gems";
 import { GIFTS } from "../services/game/gifts";
 import { levelOf } from "../services/game/growth/layers";
@@ -57,6 +64,7 @@ import {
 	listPrice,
 	needsHand,
 	powerOf,
+	focusOf,
 	protectionOfItem,
 	WEAPON_MATERIALS,
 } from "../services/game/items";
@@ -73,12 +81,16 @@ import {
 	sellCrystals,
 	takeUsed,
 } from "../services/game/trade";
+import { FOCUS_KINDS } from "../services/game/types";
 
 import type { SkillName } from "./player";
 
 import { paceOf, planHeist } from "./heist";
 import { carefulWay } from "./paths";
 import { Player } from "./player";
+
+/** What a hand can hold, as a plan names it. */
+export type Holding = WeaponKind | FocusKind | "shield";
 
 /** Who plays, with what and for whom. */
 export interface Person {
@@ -87,7 +99,7 @@ export interface Person {
 	weapon?: WeaponKind;
 	god: GodId;
 	/** What goes in the other hand, a shield unless told another; null, or a two-handed weapon, for nothing. */
-	other?: WeaponKind | "shield" | null;
+	other?: Holding | null;
 	/** Whether the weapon goes in the left hand, and the rest in the right one. */
 	isSwapped?: boolean;
 	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
@@ -95,8 +107,20 @@ export interface Person {
 }
 
 /** What a piece of a hand is, as a plan names it. */
-function kindOf(piece: ShieldItem | WeaponItem): WeaponKind | "shield" {
+function kindOf(piece: HeldItem): Holding {
+	if (piece.type === "focus") return piece.focus;
 	return piece.type === "weapon" ? piece.weapon : "shield";
+}
+
+/** Whether a plan for a hand is an object for spells. */
+function isFocus(kind: Holding): kind is FocusKind {
+	return FOCUS_KINDS.includes(kind as FocusKind);
+}
+
+/** A plain piece of the first material for a hand. */
+function firstOf(id: string, kind: Holding): HeldItem {
+	if (kind === "shield") return plainShield(id, "wood");
+	return isFocus(kind) ? plainFocus(id, "wood", kind) : plainWeapon(id, materialOf(kind), kind);
 }
 
 /** What a player holds the first day, whole and of the first material. */
@@ -106,10 +130,7 @@ function firstHands({ god, isSwapped, other = "shield", weapon }: Person): Pick<
 	let own = plainWeapon("first", materialOf(weapon), weapon);
 	if (WEAPONS[weapon].hands === 2) return { right: own, left: null };
 	if (other === null) return isSwapped ? { right: null, left: own } : { right: own, left: null };
-	let beside =
-		other === "shield"
-			? plainShield("beside", "wood")
-			: plainWeapon("beside", materialOf(other), other);
+	let beside = firstOf("beside", other);
 	return isSwapped ? { right: beside, left: own } : { right: own, left: beside };
 }
 
@@ -847,7 +868,7 @@ export class Traveler extends Player {
 	}
 
 	/** What the player means to hold in each hand. */
-	get #plan(): Record<Hand, WeaponKind | "shield" | null> {
+	get #plan(): Record<Hand, Holding | null> {
 		let { god, isSwapped, other = "shield", weapon } = this.person;
 		if (weapon === undefined) {
 			let { left, right } = GIFTS[god];
@@ -864,8 +885,8 @@ export class Traveler extends Player {
 
 	/** Where the player would wear an item, or null for one that only makes coins. */
 	#slotFor(item: Item): Slot | null {
-		if (item.type === "weapon" || item.type === "shield") {
-			let kind = item.type === "weapon" ? item.weapon : "shield";
+		if (item.type === "weapon" || item.type === "shield" || item.type === "focus") {
+			let kind = kindOf(item);
 			let hands = HANDS.filter((hand) => this.#plan[hand] === kind);
 			let { gear } = this.game.progress;
 			return hands.sort((a, b) => this.#worth(gear[a]) - this.#worth(gear[b]))[0] ?? null;
@@ -886,6 +907,7 @@ export class Traveler extends Player {
 			);
 		}
 		if (item.type === "armor") return protectionOfItem(item) * properties;
+		if (item.type === "focus") return (focusOf(item)?.power ?? 0) * 5 * properties;
 		return (1 + MATERIALS.shield.indexOf(item.material as "wood")) * properties;
 	}
 
@@ -979,7 +1001,7 @@ export class Traveler extends Player {
 		let mastery = masteryOf(progress.economy, "smith");
 		let wishes = HANDS.flatMap((hand) => {
 			let weapon = this.#plan[hand];
-			if (weapon === null || weapon === "shield") return [];
+			if (weapon === null || weapon === "shield" || isFocus(weapon)) return [];
 			let worn = this.#worth(progress.gear[hand]);
 			return WEAPON_MATERIALS[weapon]
 				.filter((material) => material !== RARE_METAL.material || mastery >= RARE_METAL.mastery)

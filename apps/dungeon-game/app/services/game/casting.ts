@@ -11,44 +11,76 @@ import type { Game } from "./engine";
 import type { Edge } from "./gods";
 import type { GrowthEffects } from "./growth/effects";
 import type { StrikeMark } from "./growth/types";
+import type { Focus } from "./items";
 import type { Blow, SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Strike } from "./strikes";
-import type { Controls, Foe, Progress, Property, Vector } from "./types";
+import type { Controls, Foe, Gear, Hand, Progress, Property, Vector } from "./types";
 
-import { FIXED_STEP, ILLAPA } from "./balance";
+import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { damageOfSpell } from "./damage";
 import { isClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { reflects, throwBack } from "./foes/traits";
-import { amountOf, joinEffects } from "./gear";
+import { amountOf, heldFocus, joinEffects, weaponsOf } from "./gear";
 import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
 import { focusOf } from "./items";
 import { magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
-import { hurt, showEdge } from "./strikes";
+import { hurt, showEdge, wearDown } from "./strikes";
 import { trophyEdge } from "./trophies";
 import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
 
 /**
- * What the character's magic is capable of: its power comes from every point ever earned and from a staff
- * in the hands, and its mana from the points that count for mastery, like the rest of what a level is worth.
+ * What the character's magic is capable of: its power comes from every point ever earned and from what
+ * the hands hold for it, and its mana from the points that count for mastery, like the rest of what a level is worth.
  */
 export function magicOf(
 	progress: Pick<Progress, "attributes" | "gear" | "god" | "growth" | "world">,
 	effects: GrowthEffects,
 ): MagicStats {
 	let { attributes, gear, growth } = progress;
-	let focus = 1 + (focusOf(gear.right)?.power ?? 0);
+	let focus = channelOf(gear);
 	let { chant, echo, power } = magicStatsOf(worthOf(growth, attributes).magic, effects);
 	let { mana, recovery } = magicStatsOf(masteryOf(growth, attributes).magic, effects);
-	return { chant, echo, mana, power: power * focus, recovery, weave: weaveOf(progress) };
+	return {
+		chant,
+		echo,
+		mana,
+		power: power * (1 + focus.power),
+		recovery: recovery * (1 + focus.recovery),
+		darkness: 1 + focus.darkness,
+		allies: { life: 1 + focus.allies, power: 1 + focus.allies },
+		weave: weaveOf(progress),
+	};
 }
+
+/**
+ * What the hands do for spells together: the strongest thing that strikes, since a second scepter adds
+ * nothing, and the object beside it.
+ */
+function channelOf(gear: Gear): Focus {
+	let [first = NO_FOCUS, second = NO_FOCUS] = weaponsOf(gear).map(
+		(item) => focusOf(item) ?? NO_FOCUS,
+	);
+	let rod = second.power > first.power ? second : first;
+	let object = focusOf(heldFocus(gear)) ?? NO_FOCUS;
+	return {
+		power: rod.power + object.power,
+		mana: rod.mana + object.mana,
+		recovery: rod.recovery + object.recovery,
+		darkness: rod.darkness + object.darkness,
+		allies: rod.allies + object.allies,
+	};
+}
+
+/** Hands with nothing made for spells. */
+const NO_FOCUS: Readonly<Focus> = { power: 0, mana: 0, recovery: 0, darkness: 0, allies: 0 };
 
 /** Lands a spell on a foe. Lightning also reaches everyone in the same water. */
 function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => void): boolean {
@@ -170,6 +202,12 @@ export function createSpellWorld(
 		emit(event) {
 			note(event);
 			if (event.kind !== "cast" || game.practice !== null) return;
+			let object = heldFocus(game.progress.gear);
+			if (object !== null) {
+				let hand: Hand = game.progress.gear.left === object ? "left" : "right";
+				let worn = FOCUS.wear * BLADE[object.material].wear * game.effects.weaponWear;
+				wearDown(game, hand, worn);
+			}
 			tell(game, { kind: "cast", isBasic: SPELLBOOK[event.spell].rank === "basic" });
 		},
 	};

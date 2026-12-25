@@ -24,9 +24,14 @@ import {
 import { COMMISSION, SKILL } from "~/app/services/game/economy/balance";
 import { ARTISANS, keep } from "~/app/services/game/economy/state";
 import { putItem, takeItem } from "~/app/services/game/inventory";
-import { ARMOR_MATERIALS, SHIELD_MATERIALS, WEAPON_MATERIALS } from "~/app/services/game/items";
+import {
+	ARMOR_MATERIALS,
+	FOCUS_MATERIALS,
+	SHIELD_MATERIALS,
+	WEAPON_MATERIALS,
+} from "~/app/services/game/items";
 import { effectsFor } from "~/app/services/game/loot";
-import { PARTS, WEAPON_KINDS } from "~/app/services/game/types";
+import { FOCUS_KINDS, PARTS, WEAPON_KINDS } from "~/app/services/game/types";
 
 import { drawingFor, kindOf, pieceName } from "../items";
 
@@ -42,6 +47,7 @@ const PIECES: Readonly<Record<ArtisanId, ReadonlyArray<Shape>>> = {
 			type: "weapon",
 			weapon,
 		})),
+		...FOCUS_KINDS.map((focus): Shape => ({ type: "focus", focus })),
 	],
 	armorer: [
 		{ type: "armor", slot: "body" },
@@ -66,6 +72,8 @@ function materialsFor(piece: Shape): ReadonlyArray<Material> {
 	switch (piece.type) {
 		case "weapon":
 			return WEAPON_MATERIALS[piece.weapon];
+		case "focus":
+			return FOCUS_MATERIALS;
 		case "shield":
 			return SHIELD_MATERIALS;
 		case "armor":

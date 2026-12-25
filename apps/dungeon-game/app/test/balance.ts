@@ -61,6 +61,7 @@ const WEAPONS: ReadonlyArray<WeaponKind> = [
 	"bow",
 	"cestus",
 	"staff",
+	"scepter",
 ];
 
 /** What somebody holds, whoever they are. */
@@ -77,6 +78,11 @@ const PAIRS: ReadonlyArray<Hands> = [
 	{ weapon: "dagger" },
 	{ weapon: "dagger", other: null },
 	{ weapon: "dagger", other: "dagger" },
+	{ weapon: "staff" },
+	{ weapon: "scepter" },
+	{ weapon: "scepter", other: "book" },
+	{ weapon: "scepter", other: "orb" },
+	{ weapon: "scepter", other: "skull" },
 ];
 
 /** What somebody holds, from the right hand to the left. */

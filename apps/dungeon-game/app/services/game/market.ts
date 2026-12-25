@@ -45,7 +45,7 @@ export function trades(building: TradeId, item: Item): boolean {
 /** How often each type is on show in each shop: what is worn in a fight, and what is not. */
 const SHELVES = {
 	smith: { ...LOOT.types, accessory: 0 },
-	shop: { weapon: 0, shield: 0, armor: 0, accessory: 1 },
+	shop: { weapon: 0, shield: 0, armor: 0, accessory: 1, focus: 0 },
 } as const;
 
 /**

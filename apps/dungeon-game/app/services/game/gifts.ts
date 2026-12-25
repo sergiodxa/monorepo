@@ -7,20 +7,20 @@
  */
 
 import type { SpellId } from "./magic/spells";
-import type { GodId, ShieldItem, WeaponItem } from "./types";
+import type { GodId, HeldItem } from "./types";
 
 import { plainShield, plainWeapon } from "./gear";
 
 /** The gift of a god. A weapon for both hands goes in the right one and leaves the left empty. */
 export interface GodGift {
-	right: WeaponItem | ShieldItem | null;
-	left: WeaponItem | ShieldItem | null;
+	right: HeldItem | null;
+	left: HeldItem | null;
 	/** The first spells of the playthrough, in the order of the slots; none from a god who teaches none. */
 	spells: ReadonlyArray<SpellId>;
 }
 
 /** A piece given for free, which nobody buys, so choosing a god is never worth coins. */
-function gift<Piece extends ShieldItem | WeaponItem>(piece: Piece): Piece {
+function gift<Piece extends HeldItem>(piece: Piece): Piece {
 	return { ...piece, isGift: true };
 }
 

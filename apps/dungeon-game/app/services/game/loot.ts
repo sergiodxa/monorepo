@@ -14,6 +14,7 @@ import type {
 	ArmorSlot,
 	EffectId,
 	Equipment,
+	FocusKind,
 	Foe,
 	FoeSpecies,
 	Item,
@@ -30,16 +31,18 @@ import { DROPS, EFFECT_AMOUNTS, FOUND, GEMS, LEVEL_POWER, LOOT, RARITY } from ".
 import {
 	ARMOR_MATERIALS,
 	createPart,
+	FOCUS_MATERIALS,
 	SHIELD_MATERIALS,
 	UNIQUE_PIECES,
 	WEAPON_MATERIALS,
 } from "./items";
-import { PARTS, RARITIES, UNIQUES, WEAPON_KINDS } from "./types";
+import { FOCUS_KINDS, PARTS, RARITIES, UNIQUES, WEAPON_KINDS } from "./types";
 
 /** The kind of equipment to make. */
 export type Shape =
 	| { type: "weapon"; weapon: WeaponKind }
 	| { type: "shield" }
+	| { type: "focus"; focus: FocusKind }
 	| { type: "armor"; slot: ArmorSlot }
 	| { type: "accessory"; shape: "ring" | "amulet" };
 
@@ -79,6 +82,7 @@ const GUARDS = ["burn", "poison", "slow", "stun", "push", "stamina", "mana"] as 
 /** The effects a piece can have. */
 export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
 	if (shape.type === "accessory") return GUARDS;
+	if (shape.type === "focus") return STRIKES;
 	if (shape.type !== "weapon") return GUARDS;
 	return shape.weapon === "bow" ? [...STRIKES, "bounce", "multiply", "chase"] : STRIKES;
 }
@@ -105,6 +109,8 @@ export function rollShape(
 			return { type, weapon: random.pick(WEAPON_KINDS) };
 		case "shield":
 			return { type };
+		case "focus":
+			return { type, focus: random.pick(FOCUS_KINDS) };
 		case "armor":
 			return { type, slot: random.pick(["head", "body", "feet"] as const) };
 		case "accessory":
@@ -223,12 +229,16 @@ function finish(
 		return { ...made, type: "weapon", weapon: shape.weapon, material, condition };
 	}
 	if (shape.type === "shield") return { ...made, type: "shield", material, condition };
+	if (shape.type === "focus") {
+		return { ...made, type: "focus", focus: shape.focus, material, condition };
+	}
 	return { ...made, type: "armor", slot: shape.slot, material, condition };
 }
 
 /** The materials a kind of piece is made of. */
 function materialsFor(shape: Exclude<Shape, { type: "accessory" }>): ReadonlyArray<Material> {
 	if (shape.type === "weapon") return WEAPON_MATERIALS[shape.weapon];
+	if (shape.type === "focus") return FOCUS_MATERIALS;
 	return shape.type === "shield" ? SHIELD_MATERIALS : ARMOR_MATERIALS;
 }
 
@@ -276,18 +286,24 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: Shape[] }>> 
 	eel: { part: "hide" },
 	drowned: { part: "bone", arms: [{ type: "weapon", weapon: "spear" }] },
 	crab: { part: "hide" },
-	siren: { part: "ear" },
+	siren: { part: "ear", arms: [{ type: "weapon", weapon: "scepter" }] },
 	jelly: { part: "hide" },
 	golem: { part: "bone" },
 	salamander: { part: "hide" },
-	imp: { part: "ear" },
+	imp: { part: "ear", arms: [{ type: "focus", focus: "book" }] },
 	"smith-shade": { part: "bone", arms: [{ type: "weapon", weapon: "hammer" }] },
 	turret: { part: "bone" },
 	"ice-wolf": { part: "fang" },
 	fallen: { part: "bone", arms: [{ type: "weapon", weapon: "long-sword" }, { type: "shield" }] },
-	wisp: { part: "wing" },
+	wisp: { part: "wing", arms: [{ type: "focus", focus: "orb" }] },
 	"frost-archer": { part: "bone", arms: [{ type: "weapon", weapon: "bow" }] },
-	wight: { part: "bone", arms: [{ type: "weapon", weapon: "heavy-sword" }] },
+	wight: {
+		part: "bone",
+		arms: [
+			{ type: "weapon", weapon: "heavy-sword" },
+			{ type: "focus", focus: "skull" },
+		],
+	},
 	bellringer: { part: "bone" },
 	"lantern-moth": { part: "wing" },
 	"quarry-ram": { part: "hide" },

@@ -13,6 +13,7 @@ import type {
 	Fixture,
 	Gear,
 	Hand,
+	FocusItem,
 	ShieldItem,
 	WeaponItem,
 } from "~/app/services/game/types";
@@ -55,16 +56,18 @@ const USES: Readonly<Record<Fixture["kind"], Use>> = {
 	loot: "use",
 };
 
-/** What a hand holds: a weapon, a shield, or nothing but its fist. */
+/** What a hand holds: a weapon, a shield, an object for spells, or nothing but its fist. */
 export type HandView =
 	| Pick<WeaponItem, "type" | "weapon" | "material">
 	| Pick<ShieldItem, "type" | "material">
+	| Pick<FocusItem, "type" | "focus" | "material">
 	| { type: "fist" };
 
 /** What the button of a hand shows; a weapon for two hands is in both. */
 function handOf(gear: Gear, hand: Hand): HandView | null {
 	let own = gear[hand];
 	if (own?.type === "shield") return { type: "shield", material: own.material };
+	if (own?.type === "focus") return { type: "focus", focus: own.focus, material: own.material };
 	let held = heldIn(gear, hand);
 	let item = held === null && guardHand(gear) === hand ? twoHanderOf(gear) : held?.item;
 	if (item) return { type: "weapon", weapon: item.weapon, material: item.material };

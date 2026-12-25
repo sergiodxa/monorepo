@@ -8,7 +8,7 @@
 
 import type { I18n } from "@sdxc/i18n";
 
-import type { StatId } from "~/app/services/game/items";
+import type { Focus, StatId } from "~/app/services/game/items";
 import type { Equipment, Gear, Hand, Item, Progress } from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
 
@@ -87,14 +87,26 @@ function factsOf(t: I18n["t"], item: Item): string {
 	if (item.type === "armor") {
 		facts.push(t(isHeavy(item.material) ? "belongings.heavy" : "belongings.light"));
 	}
+	if (item.type === "focus") facts.push(t("belongings.beside"));
 	if (isTwoHanded(item)) facts.push(t("belongings.twoHands"));
 	let focus = focusOf(item);
 	if (focus !== null) {
-		facts.push(t("belongings.focus", { share: `${Math.round(focus.power * 100)}%` }));
+		facts.push(...focusFacts(t, focus));
 	}
 	if (item.unique !== null) facts.push(t(`belongings.uniques.${item.unique}`));
 	if (!isWanted(item)) facts.push(t("belongings.gift"));
 	return facts.join(" ");
+}
+
+/** What something made for spells gives, a line for each thing it does. */
+function focusFacts(t: I18n["t"], { allies, darkness, mana, power, recovery }: Focus): string[] {
+	let share = (part: number) => ({ share: `${Math.round(part * 100)}%` });
+	let facts = [t("belongings.focus", share(power))];
+	if (mana > 0) facts.push(t("belongings.focusMana"));
+	if (recovery > 0) facts.push(t("belongings.focusRecovery", share(recovery)));
+	if (darkness > 0) facts.push(t("belongings.focusDarkness", share(darkness)));
+	if (allies > 0) facts.push(t("belongings.focusAllies", share(allies)));
+	return facts;
 }
 
 /** The names of what an item adds to a hit, or nothing. */

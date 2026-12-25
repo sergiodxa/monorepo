@@ -18,7 +18,15 @@ import type { Item, Progress } from "./types";
 
 import { BAGS } from "./balance";
 import { chestSlots } from "./economy/home";
-import { isBurdened, otherHand, plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
+import {
+	isBurdened,
+	otherHand,
+	plainArmor,
+	plainFocus,
+	plainShield,
+	plainWeapon,
+	protectionOf,
+} from "./gear";
 import {
 	canEquip,
 	discardItem,
@@ -52,7 +60,7 @@ function inBag({ bag }: Progress): string[] {
 }
 
 /** The weapons for one hand. */
-const ONE_HANDED = ["long-sword", "short-sword", "dagger", "spear"] as const;
+const ONE_HANDED = ["long-sword", "short-sword", "dagger", "spear", "scepter"] as const;
 
 describe("wearing", () => {
 	test("puts a piece in its slot and what was there in its place", () => {
@@ -164,6 +172,32 @@ describe("wearing", () => {
 		expect(refusal(progress, swapHands)).toBe("slot");
 		progress.gear.right = null;
 		expect(refusal(progress, swapHands)).toBe("missing");
+	});
+
+	test("an object for spells goes beside any weapon for one hand, in the place of a shield", () => {
+		for (let kind of ONE_HANDED) {
+			let skull = plainFocus("skull", "wood", "skull");
+			let progress = carrying(plainShield("shield", "iron"), skull);
+			progress.gear = { ...progress.gear, right: plainWeapon("own", "iron", kind), left: null };
+			equip(progress, "shield", { hand: "left" });
+			equip(progress, "skull", { hand: "left" });
+			expect([progress.gear.right?.id, progress.gear.left?.id]).toEqual(["own", "skull"]);
+			expect(inBag(progress)).toEqual(["shield"]);
+		}
+	});
+
+	test("an object for spells puts a weapon for two hands, another object and a shield away", () => {
+		for (let other of [
+			plainWeapon("other", "wood", "staff"),
+			plainFocus("other", "wood", "book"),
+			plainShield("other", "iron"),
+		]) {
+			let progress = carrying(plainFocus("orb", "wood", "orb"));
+			progress.gear = { ...progress.gear, right: other, left: null };
+			equip(progress, "orb", { hand: "left" });
+			expect([progress.gear.right, progress.gear.left?.id]).toEqual([null, "orb"]);
+			expect(inBag(progress)).toEqual(["other"]);
+		}
 	});
 
 	test("something for either hand puts a weapon for both away", () => {

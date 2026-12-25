@@ -16,7 +16,7 @@ import type { Save } from "./save";
 
 import { newEconomy } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
-import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
+import { plainArmor, plainFocus, plainShield, plainWeapon, protectionOf } from "./gear";
 import { createGems, createPart } from "./items";
 import { DEFAULT_LOOK, PLAIN } from "./look";
 import { noMagic } from "./magic/progress";
@@ -216,8 +216,14 @@ test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag
 	let progress = readyProgress();
 	progress.gear = { ...progress.gear, left: plainWeapon("a", "steel", "dagger") };
 	progress.gear.accessory = { ...ring, properties: [...ring.properties] };
-	progress.bag = { size: "fine", items: [plainWeapon("b", "wood", "bow"), createPart("wing", 4)] };
-	progress.chest = { items: [plainShield("c", "orichalcum")], coins: 50 };
+	progress.bag = {
+		size: "fine",
+		items: [plainWeapon("b", "wood", "scepter"), createPart("wing", 4)],
+	};
+	progress.chest = {
+		items: [plainShield("c", "orichalcum"), plainFocus("e", "steel", "skull")],
+		coins: 50,
+	};
 	progress.bags = [
 		{ ...SAVE.progress.bags[0]!, coins: 9, items: [plainArmor("d", "iron", "head")] },
 	];

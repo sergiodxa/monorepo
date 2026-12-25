@@ -16,7 +16,7 @@ import type en from "~/resources/locales/en";
 
 import { isEquipment } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
-import { LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
+import { focusIcon, LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
 import { TROPHY_ICONS } from "~/resources/art/trophies";
 
 import { spellName } from "./magic-texts";
@@ -29,6 +29,8 @@ export function kindOf(piece: Shape): PieceKind {
 	switch (piece.type) {
 		case "weapon":
 			return piece.weapon;
+		case "focus":
+			return piece.focus;
 		case "shield":
 			return "shield";
 		case "armor":
@@ -70,6 +72,8 @@ export function drawingFor(piece: Shape, material: Material | null): Drawing {
 	switch (piece.type) {
 		case "weapon":
 			return weaponIcon(piece.weapon, stuff === "wood" || stuff === "leather" ? "iron" : stuff);
+		case "focus":
+			return focusIcon(piece.focus, stuff === "wood" || stuff === "leather" ? "iron" : stuff);
 		case "shield": {
 			if (stuff === "wood" || stuff === "leather") return LOOT_ICONS["shield-wood"];
 			return LOOT_ICONS[`shield-${stuff}`];

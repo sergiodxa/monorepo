@@ -10,18 +10,20 @@ Todo lo que podés tener, por tipo, y para qué sirve.
 
 ## Lo que va en las manos
 
-| Objeto           | Para qué sirve                                                |
-| ---------------- | ------------------------------------------------------------- |
-| [[Daga]]         | Golpes rápidos desde muy cerca, y uno más en cada oportunidad |
-| [[Espada corta]] | Un arma liviana que va bien de a dos                          |
-| [[Espada larga]] | Un poco de todo, con una mano libre para un escudo            |
-| [[Mandoble]]     | Las dos manos, para alcanzar a todos los que tenés adelante   |
-| [[Martillo]]     | Lento y fuerte, y aturde                                      |
-| [[Lanza]]        | Pegar desde más lejos                                         |
-| [[Arco]]         | Pegar antes de que lleguen                                    |
-| [[Báculo]]       | Hace más fuertes tus hechizos, y sus golpes te dan maná       |
-| [[Cesto]]        | Golpes sin pausa, desde lo más cerca que se puede             |
-| [[Escudo]]       | Frenar lo que viene de frente                                 |
+| Objeto              | Para qué sirve                                                |
+| ------------------- | ------------------------------------------------------------- |
+| [[Daga]]            | Golpes rápidos desde muy cerca, y uno más en cada oportunidad |
+| [[Espada corta]]    | Un arma liviana que va bien de a dos                          |
+| [[Espada larga]]    | Un poco de todo, con una mano libre para un escudo            |
+| [[Mandoble]]        | Las dos manos, para alcanzar a todos los que tenés adelante   |
+| [[Martillo]]        | Lento y fuerte, y aturde                                      |
+| [[Lanza]]           | Pegar desde más lejos                                         |
+| [[Arco]]            | Pegar antes de que lleguen                                    |
+| [[Báculo]]          | Hace más fuertes tus hechizos, y sus golpes te dan maná       |
+| [[Cetro]]           | Medio báculo en una mano, con la otra libre                   |
+| [[Objetos de mago]] | Al lado de un cetro: un libro, un orbe o una calavera         |
+| [[Cesto]]           | Golpes sin pausa, desde lo más cerca que se puede             |
+| [[Escudo]]          | Frenar lo que viene de frente                                 |
 
 Cómo se comparan está en [[Elegir un arma]].
 

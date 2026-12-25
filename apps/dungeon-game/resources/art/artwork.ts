@@ -37,7 +37,7 @@ import type { WorldPicture, WorldRoomPicture } from "./strata/pictures";
 import type { TownLightKind } from "./town/lights";
 import type { TownPicture } from "./town/pictures";
 import type { HeldTrophy } from "./trophies";
-import type { HeldWeapon, Metal, Pull } from "./weapons";
+import type { FocusKind, HeldWeapon, Metal, Pull } from "./weapons";
 
 import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
@@ -73,7 +73,7 @@ import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./til
 import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
 import { HELD_TROPHIES } from "./trophies";
-import { ARROWS, BOWS, FIST, WEAPONS } from "./weapons";
+import { ARROWS, BOWS, FIST, FOCUSES, WEAPONS } from "./weapons";
 
 /** Every frame of a character, ready to draw. */
 export interface HeroPictures extends Readonly<
@@ -172,6 +172,7 @@ export interface Arms {
 	bows: Readonly<Record<Metal, Readonly<Record<Pull, Picture>>>>;
 	arrows: Readonly<Record<Metal, Picture>>;
 	shields: Readonly<Record<ShieldMaterial, Picture>>;
+	focuses: Readonly<Record<FocusKind, Readonly<Record<Metal, Picture>>>>;
 	trophies: Readonly<Record<HeldTrophy, Picture>>;
 }
 
@@ -252,6 +253,11 @@ async function renderArms(): Promise<Arms> {
 		bows: Object.fromEntries(await Promise.all(bows)) as Arms["bows"],
 		arrows: await renderAll(ARROWS),
 		shields: await renderAll(SHIELDS),
+		focuses: {
+			book: await renderAll(FOCUSES.book),
+			orb: await renderAll(FOCUSES.orb),
+			skull: await renderAll(FOCUSES.skull),
+		},
 		trophies: await renderAll(HELD_TROPHIES),
 	};
 }

@@ -272,6 +272,7 @@ export default {
 		element: "Element",
 		mana: "Mana",
 		wait: "Wait (s)",
+		manaBack: "Mana with each hit",
 		attribute: "Attribute",
 		gives: "What it gives",
 		growsWith: "Grows when you",
@@ -296,6 +297,12 @@ export default {
 		all: "Everything",
 		weapons: "Weapons",
 		bows: "Bows",
+	},
+	/** What an object of a mage gives besides power. */
+	focuses: {
+		recovery: "mana returns faster",
+		darkness: "stronger darkness",
+		allies: "allies with more life and power",
 	},
 	/** The sizes of crystal, from the smallest. */
 	crystals: ["Small", "Medium", "Large", "Huge"],

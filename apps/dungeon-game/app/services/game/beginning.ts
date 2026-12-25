@@ -7,7 +7,7 @@
  */
 
 import type { SpellId } from "./magic/spells";
-import type { GodId, Job, Progress, ShieldItem, WeaponItem } from "./types";
+import type { GodId, Job, Progress, HeldItem } from "./types";
 
 import { BELT } from "./balance";
 import { GIFTS } from "./gifts";
@@ -44,7 +44,7 @@ export function goalOf(
 
 /** One piece of a gift, and where the character finds it. */
 export interface GivenPiece {
-	item: WeaponItem | ShieldItem;
+	item: HeldItem;
 	place: "worn" | "bag" | "chest";
 }
 

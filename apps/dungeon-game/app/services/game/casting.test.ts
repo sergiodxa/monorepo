@@ -14,11 +14,11 @@ import { goDown, readyProgress, startGame } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { SpellId } from "./magic/spells";
-import type { EffectId, FoeSpecies, GodId, Progress } from "./types";
+import type { EffectId, FoeSpecies, Gear, GodId, Material, Progress } from "./types";
 
-import { GRIMOIRES } from "./balance";
+import { FOCUS, GRIMOIRES } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
-import { plainWeapon } from "./gear";
+import { plainFocus, plainWeapon } from "./gear";
 import { DEFAULT_LOOK } from "./look";
 import { SPELL_NUMBERS, TAP } from "./magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "./magic/spells";
@@ -324,6 +324,75 @@ test("a real save from before magic opens, and can learn", async () => {
 	game.read("book");
 
 	expect(game.learn()).toBe("learned");
+});
+
+describe("a scepter", () => {
+	/** What the magic is capable of with something in the hands. */
+	let statsWith = (hands: Partial<Gear>) => {
+		let game = mage("fireball", []);
+		Object.assign(game.progress.gear, { right: null, left: null }, hands);
+		return game.magicStats;
+	};
+	let rod = (material: Material = "wood") => plainWeapon("rod", material, "scepter");
+
+	test.each(["wood", "steel", "orichalcum"] as const)(
+		"and a book of %s are worth the staff of their material, rarity and floor",
+		(material) => {
+			let floor = { level: 20, rarity: "epic" } as const;
+			let staff = statsWith({ right: { ...plainWeapon("staff", material, "staff"), ...floor } });
+			let pair = statsWith({
+				right: { ...rod(material), ...floor },
+				left: { ...plainFocus("book", material, "book"), ...floor },
+			});
+			expect(pair.power).toBeCloseTo(staff.power, 9);
+			expect({ ...pair, power: 0 }).toEqual({ ...staff, power: 0 });
+			expect(FOCUS.kinds.scepter.mana + FOCUS.kinds.book.mana).toBe(FOCUS.kinds.staff.mana);
+		},
+	);
+
+	test("gives as much from either hand, and a second one adds nothing", () => {
+		let one = statsWith({ right: rod() });
+		expect(statsWith({ left: rod() })).toEqual(one);
+		expect(statsWith({ right: rod(), left: { ...rod(), id: "other" } })).toEqual(one);
+	});
+
+	test("with an orb brings mana back faster, with less power than with a book", () => {
+		let book = statsWith({ right: rod(), left: plainFocus("o", "wood", "book") });
+		let orb = statsWith({ right: rod(), left: plainFocus("o", "wood", "orb") });
+		expect(orb.recovery).toBeGreaterThan(book.recovery);
+		expect(orb.power).toBeLessThan(book.power);
+	});
+
+	test("with a skull makes darkness and allies stronger, and only those", () => {
+		let bare = statsWith({});
+		let skull = statsWith({ right: rod(), left: plainFocus("o", "wood", "skull") });
+		let book = statsWith({ right: rod(), left: plainFocus("o", "wood", "book") });
+		expect(bare).toMatchObject({ darkness: 1, allies: { life: 1, power: 1 } });
+		expect(skull.power).toBeLessThan(book.power);
+		expect(skull.power * skull.darkness).toBeGreaterThan(book.power * book.darkness);
+		expect(skull.allies.life).toBeGreaterThan(1);
+		expect(skull.allies.power).toBeGreaterThan(1);
+	});
+
+	test("the object beside it wears with each spell, and breaks at the end", () => {
+		let game = mage("fireball", []);
+		let book = plainFocus("book", "wood", "book");
+		Object.assign(game.progress.gear, { right: rod(), left: book });
+		tap(game, 0.5);
+		expect(book.condition).toBeCloseTo(1 - FOCUS.wear, 9);
+		book.condition = FOCUS.wear / 2;
+		game.magic.restore(Infinity);
+		run(game, 5);
+		tap(game, 0.5);
+		expect(game.progress.gear.left).toBeNull();
+	});
+
+	test("the button of the hand with an object strikes nobody and raises nothing", () => {
+		let game = mage("fireball");
+		Object.assign(game.progress.gear, { right: rod(), left: plainFocus("o", "wood", "orb") });
+		run(game, 0.2, { controls: { left: true } });
+		expect([game.hero.action.kind, game.hero.guard]).toEqual(["free", null]);
+	});
 });
 
 describe("a staff", () => {
