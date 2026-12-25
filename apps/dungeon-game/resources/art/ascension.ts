@@ -37,6 +37,7 @@ export const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> 
 	skadi: ["#ffffff", "#b4ecff", "#5c88b4"],
 	illapa: ["#ffffe0", "#ffee58", "#8c5cb8"],
 	hecate: ["#fff0ff", "#d88cf0", "#5c2c88"],
+	ogun: ["#f0fff0", "#7cd87c", "#2c6c48"],
 };
 
 /** The night the scene comes out of. */

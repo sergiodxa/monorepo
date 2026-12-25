@@ -105,6 +105,8 @@ export interface Attempt {
 	spells?: ReadonlyArray<SpellId>;
 	/** Whether part of the group that has to fall at once already did, and by which cast. */
 	cast?: number;
+	/** The last swing that felled one of the group, and how many it did. */
+	swing?: { number: number; felled: number };
 }
 
 /** What the growth remembers of a trip, from the dungeon's entrance to the way out. */
@@ -127,8 +129,8 @@ export type Harm = "melee" | "bow" | "spell" | "fire" | "returned" | "ally";
 
 /**
  * What a hit was besides, which the feats of the gods look for: `combo` is the one that completes a long
- * one, `woven` the spell that was not the same as the one before, `charged` a charged attack or an arrow
- * drawn all the way, and `returned` a foe's own attack given back.
+ * one, `woven` the spell that was not the same as the one before, `reaped` a swing that has reached more than
+ * one foe, `charged` a charged attack or an arrow drawn all the way, and `returned` a foe's own attack given back.
  */
 export type StrikeMark =
 	| "heavy"
@@ -137,6 +139,7 @@ export type StrikeMark =
 	| "combo"
 	| "jump"
 	| "woven"
+	| "reaped"
 	| "charged"
 	| "returned";
 
@@ -179,6 +182,8 @@ export type Happening =
 			isSlowed?: boolean;
 			/** The cast it fell by, when a spell did it. */
 			cast?: number;
+			/** The swing it fell to, when a weapon in the hand did it. */
+			swing?: number;
 			/** The wounds the character had. */
 			wounds: number;
 	  }

@@ -15,6 +15,7 @@ import {
 	carveBase,
 	HECATE_CROWN,
 	engrave,
+	FACE,
 	limb,
 	robe,
 	SIZE,
@@ -23,6 +24,7 @@ import {
 } from "./carving";
 import { burn } from "./fire";
 import { band, grain, Sketch } from "./sketch";
+import { carveOgun } from "./statues/ogun";
 
 /** Tyr: broad and bearded in his cloak, his sword raised, and his other arm ending at the wrist. */
 function carveTyr(): Sketch {
@@ -249,9 +251,6 @@ function carveKagutsuchi(): Sketch {
 		"..yyyyy...",
 	]);
 }
-
-/** A face seen from the front, with its hair or helmet left to whoever carves it. */
-const FACE: Grid = ["bccbbbaa", "coobbooa", "bbbcbbaa", ".bbDDaA.", "..baaA.."];
 
 /** Athena: straight in a long robe, with her crested helmet pushed back, her round shield at her side and her spear. */
 function carveAthena(): Sketch {
@@ -888,6 +887,7 @@ export const GOD_STATUES: Readonly<Record<GodId, Drawing>> = {
 	skadi: { detail: 2, grid: carveSkadi().grid(), palette: STATUE_COLORS },
 	illapa: { detail: 2, grid: carveIllapa().grid(), palette: STATUE_COLORS },
 	hecate: { detail: 2, grid: carveHecate().grid(), palette: STATUE_COLORS },
+	ogun: { detail: 2, grid: carveOgun().grid(), palette: STATUE_COLORS },
 };
 
 /** What stands on the pedestal at home until a god is chosen. */

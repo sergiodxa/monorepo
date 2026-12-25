@@ -19,6 +19,7 @@ import {
 	ILLAPA,
 	KAGUTSUCHI,
 	NEITH,
+	OGUN,
 	PARRY,
 	POLLUX,
 	SKADI,
@@ -43,10 +44,11 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	skadi: "agility",
 	illapa: "magic",
 	hecate: "magic",
+	ogun: "strength",
 };
 
 /** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
-export const HARD_STARTS = ["neith", "thor"] as const satisfies ReadonlyArray<GodId>;
+export const HARD_STARTS = ["neith", "thor", "ogun"] as const satisfies ReadonlyArray<GodId>;
 
 /** The god again when their start is a hard one, which is the name of the text that tells why; null otherwise. */
 export function hardStartOf(god: GodId): (typeof HARD_STARTS)[number] | null {
@@ -180,4 +182,17 @@ export function weaveOf({ god, world }: Pick<Progress, "god" | "world">): Weave 
 	let favor = favorOf(world, god, "hecate");
 	if (favor === 0) return null;
 	return { power: 1 + HECATE.power * favor, mana: Math.max(0.1, 1 - HECATE.saves * favor) };
+}
+
+/** What the foes that one swing reaches add to each of its hits. */
+export interface Reaping {
+	power: number;
+	bite: number;
+}
+
+/** What a swing that has reached some foes gains with the favor of Ogún, or null when it gains nothing. */
+export function reapingOf({ god, world }: Progress, reached: number): Reaping | null {
+	let others = Math.min(OGUN.most, reached - 1) * favorOf(world, god, "ogun");
+	if (others <= 0) return null;
+	return { power: 1 + OGUN.power * others, bite: OGUN.bite * others };
 }

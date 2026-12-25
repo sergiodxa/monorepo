@@ -64,4 +64,9 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		left: null,
 		spells: ["fireball", "spark"],
 	},
+	ogun: {
+		right: gift(plainWeapon("gift-right", "iron", "heavy-sword")),
+		left: null,
+		spells: [],
+	},
 };

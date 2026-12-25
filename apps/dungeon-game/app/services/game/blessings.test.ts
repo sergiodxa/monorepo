@@ -1,6 +1,5 @@
 /**
- * The blessings of Athena, Thor, Hermes, Pollux, Skadi, Illapa and Hecate played through a fight, each beside the
- * same moment without a god, so what is measured is only what the god adds.
+ * The blessings of most of the gods played through a fight, each beside the same moment without a god, so what is measured is only what the god adds.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -262,5 +261,43 @@ describe("Hecate", () => {
 		let { game } = castAll("hecate", [2]);
 
 		expect([0, 1, 2].map((slot) => game.magic.status(slot)!.isWoven)).toEqual([true, true, false]);
+	});
+});
+
+describe("Ogún", () => {
+	/** One swing of the heavy sword through some foes in front: the life each lost, and what happened. */
+	function sweep(god: GodId | null, count: number) {
+		let game = createFight(
+			Array.from({ length: count }, () => "skeleton" as const),
+			{ awake: true, god },
+		);
+		game.progress.gear.left = null;
+		game.progress.gear.right = plainWeapon("heavy", "iron", "heavy-sword");
+		Object.assign(game.hero, { x: 160, y: 143, facing: "up" });
+		for (let [index, foe] of game.room.foes.entries()) {
+			Object.assign(foe, { x: 146 + index * 14, y: 122, life: 50 });
+			foe.armor.condition = 0;
+			foe.action = { kind: "rest", time: 0, length: 60 };
+		}
+		let happened = run(game, 0.05, { controls: { right: true } });
+		happened.push(...run(game, 1));
+		let taken = game.room.foes.map(({ life }) => 50 - life);
+		return { happened, learned: game.progress.pending.strength, taken };
+	}
+
+	test("each foe past the first makes the swing take more life from all of them", () => {
+		let [plain, blessed] = [sweep("tyr", 3), sweep("ogun", 3)];
+		expect(plain.taken.every((life) => life > 0)).toBe(true);
+		for (let [index, life] of blessed.taken.entries()) {
+			expect(life).toBeGreaterThan(plain.taken[index]!);
+		}
+		expect(blessed.happened).toContain("reaped");
+		expect(plain.happened).not.toContain("reaped");
+	});
+
+	test("a swing that reaches one foe is as it was", () => {
+		let [plain, blessed] = [sweep("tyr", 1), sweep("ogun", 1)];
+		expect(blessed.taken).toEqual(plain.taken);
+		expect(blessed.happened).not.toContain("reaped");
 	});
 });

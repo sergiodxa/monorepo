@@ -60,6 +60,9 @@ const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 		}
 		wound(game, foe);
 	},
+	ogun: (game, foe) => {
+		hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, { harm: "melee", swing: 1 });
+	},
 };
 
 /** Takes a foe down with a spell, the same one for all of them. */

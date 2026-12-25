@@ -44,6 +44,7 @@ export const FEATS = {
 	skadi: 12,
 	illapa: 12,
 	hecate: 15,
+	ogun: 15,
 } as const;
 
 /** The first and the last floors of a stratum a mission can be on, counted from its first floor. */
@@ -87,6 +88,19 @@ export const CLUSTER = { foes: 3, space: 24, might: 1, protection: 0, life: 0.1 
 
 /** The group that Hecate asks to be hit by several different spells, and how many of them. */
 export const CROSSROADS = { foes: 3, spells: 3, might: 1, protection: 0.9, life: 1.4 } as const;
+
+/**
+ * The group that Ogún asks to reap: how many wait together, how many of them one swing has to fell, how close
+ * they stand, and the little life each has.
+ */
+export const REAPING = {
+	foes: 5,
+	once: 3,
+	space: 24,
+	might: 0.6,
+	protection: 0,
+	life: 0.1,
+} as const;
 
 /** How many foes near the character count as being surrounded, and how near. */
 export const SURROUNDED = { foes: 3, reach: 64 } as const;

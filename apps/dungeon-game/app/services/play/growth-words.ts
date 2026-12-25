@@ -51,6 +51,7 @@ const LOSSES = {
 	skadi: ["fallen", "caught", "left"],
 	illapa: ["fallen", "apart", "fled", "left"],
 	hecate: ["fallen", "alike", "fled", "left"],
+	ogun: ["fallen", "apart", "fled", "left"],
 } as const satisfies Record<GodId, ReadonlyArray<MissionLoss>>;
 
 /** The key of the words of every god for every way to lose their mission. */

@@ -56,6 +56,10 @@ export interface Hit {
 	held?: number;
 	/** Whether it is an arrow whose string was drawn all the way. */
 	isFull?: boolean;
+	/** The foes the same swing has reached, with this one; missing for what is not a swing. */
+	reached?: number;
+	/** The number of its swing, the same for every foe that one swing reaches. */
+	swing?: number;
 }
 
 /** Something raised against a hit: a shield, a short weapon meeting it, or a pair of cestus. */

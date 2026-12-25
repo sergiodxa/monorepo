@@ -19,7 +19,7 @@ import { GODS } from "../types";
 
 import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
 
-import { BOUT, CLUSTER, CROSSROADS, FEATS, ORDEAL, PREY, SIEGE, THEFT } from "./balance";
+import { BOUT, CLUSTER, CROSSROADS, FEATS, ORDEAL, PREY, REAPING, SIEGE, THEFT } from "./balance";
 import { newGrowth } from "./layers";
 import { missionFloor, missionStatus, planMission, takeMission } from "./missions";
 import { newTrip, witness } from "./witness";
@@ -121,6 +121,7 @@ const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
 	skadi: [],
 	illapa: [CLUSTER.foes],
 	hecate: [CROSSROADS.foes],
+	ogun: [REAPING.foes],
 };
 
 describe("the plan", () => {
@@ -389,6 +390,30 @@ describe("the group of Illapa", () => {
 	test("can be tried again and again while nobody has fallen", () => {
 		let cast: Happening = { kind: "cast", isBasic: true };
 		expect(lossOf("illapa", FIGHT, cast, cast)).toBeNull();
+	});
+});
+
+describe("the group of Ogún", () => {
+	/** One of the group falls to a swing. */
+	function cut(swing: number): Happening {
+		return { ...felled(), swing } as Happening;
+	}
+
+	test("is won by the swing that fells three, whoever is left", () => {
+		let all = Array.from({ length: REAPING.once }, () => cut(7));
+		expect(tell("ogun", accepted("ogun"), FIGHT, ...all).growth.mission.state).toBe("won");
+	});
+
+	test("still can be won after some fall apart, while enough are left", () => {
+		let one = cut(1);
+		expect(lossOf("ogun", FIGHT, one, cut(2))).toBeNull();
+		let all = [one, felled(), cut(3), cut(3), cut(3)];
+		expect(tell("ogun", accepted("ogun"), FIGHT, ...all).growth.mission.state).toBe("won");
+	});
+
+	test("is lost once no swing can fell three", () => {
+		expect(lossOf("ogun", FIGHT, cut(1), cut(2), cut(3), cut(4))).toBe("apart");
+		expect(lossOf("ogun", FIGHT, cut(1), cut(1), felled())).toBe("apart");
 	});
 });
 

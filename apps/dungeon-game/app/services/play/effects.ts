@@ -141,6 +141,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: LIGHTS.pollux[1],
 	},
 	chilled: { bits: { count: 10, paints: FAVORS.skadi, speed: 120 } },
+	reaped: { bits: { count: 9, paints: FAVORS.ogun, speed: 150 } },
 	stolen: {
 		bits: { count: 24, paints: [...SPARK, LIGHTS.hermes[1]], speed: 70, weight: -60 },
 		ring: "#ffd35a",

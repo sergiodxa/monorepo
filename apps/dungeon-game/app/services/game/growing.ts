@@ -110,7 +110,7 @@ function followMission(game: Game, news: GrowthNews): void {
 	if (news.kind !== "mission-lost" && news.kind !== "mission-won") return;
 	TRACKS.delete(rooms);
 	PRIZES.delete(rooms);
-	if (news.god === "hermes" || news.god === "illapa") settleFoes(rooms);
+	if (["hermes", "illapa", "ogun"].includes(news.god)) settleFoes(rooms);
 	if (news.kind === "mission-lost" && news.reason === "escaped") removePrey(rooms);
 	for (let { foes } of rooms) for (let foe of foes) foe.isMission = false;
 }

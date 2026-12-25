@@ -23,7 +23,7 @@ import type {
 	Trip,
 } from "./types";
 
-import { CROSSROADS, FEATS, PREY, SIEGE, SURROUNDED } from "./balance";
+import { CROSSROADS, FEATS, PREY, REAPING, SIEGE, SURROUNDED } from "./balance";
 import { experienceShare, firstFloorOf, levelOf } from "./layers";
 import { MISSION_FOES, MISSIONS } from "./missions";
 import { secretsOf, uniqueOf } from "./uniques";
@@ -86,6 +86,7 @@ const MARKED: Readonly<Partial<Record<StrikeMark, GodId>>> = {
 	combo: "pollux",
 	jump: "illapa",
 	woven: "hecate",
+	reaped: "ogun",
 };
 
 /** The gods whose feat something is. */
@@ -190,6 +191,15 @@ function isApart(happening: Happening, cast: number | undefined): boolean {
 	return happening.kind === "struck" && happening.isMission && happening.with !== "spell";
 }
 
+/** The swing that felled the last of a group, with how many of them it did, after one more falls. */
+function swingAfter(
+	before: Attempt["swing"],
+	{ swing }: Extract<Happening, { kind: "felled" }>,
+): NonNullable<Attempt["swing"]> {
+	if (swing === undefined) return { number: -1, felled: 0 };
+	return { number: swing, felled: before?.number === swing ? before.felled + 1 : 1 };
+}
+
 /** The reason something loses a mission already begun, or null when it goes on. */
 function lossIn(happening: Happening, god: GodId, { cast, escapes }: Attempt): MissionLoss | null {
 	if (isEscape(happening, god)) return escapes + 1 >= PREY.dens ? "escaped" : null;
@@ -266,6 +276,10 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening, known: numbe
 		let isLast = happening.kind === "felled" && happening.isMission && attempt.left === 1;
 		if (isLast && missing > 0) reason ??= "alike";
 	}
+	if (MISSIONS[god] === "reaping" && happening.kind === "felled" && happening.isMission) {
+		let { felled } = swingAfter(attempt.swing, happening);
+		if (felled + attempt.left - 1 < REAPING.once) reason ??= "apart";
+	}
 	if (reason !== null) {
 		news.push({ kind: "mission-lost", god, reason });
 		return {
@@ -283,6 +297,10 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening, known: numbe
 		if (happening.cast !== undefined) attempt.cast = happening.cast;
 		let waves = MISSIONS[god] === "siege" ? wavesAfter(attempt.left) : null;
 		if (waves !== null) news.push({ kind: "wave-fell", left: waves });
+	}
+	if (MISSIONS[god] === "reaping" && happening.kind === "felled" && happening.isMission) {
+		let swing = swingAfter(attempt.swing, happening);
+		attempt = { ...attempt, swing, left: swing.felled >= REAPING.once ? 0 : attempt.left };
 	}
 	if (happening.kind === "achieved") attempt = { ...attempt, left: 0 };
 	if (attempt.left > 0) return { growth, trip: { ...trip, attempt }, news };

@@ -764,6 +764,7 @@ export const GODS = [
 	"skadi",
 	"illapa",
 	"hecate",
+	"ogun",
 ] as const;
 
 /** One of the gods. */
@@ -944,6 +945,7 @@ export interface GameEvent extends Vector {
 		| "swift"
 		| "flowed"
 		| "chilled"
+		| "reaped"
 		| "stolen"
 		| "registered"
 		| "joined"

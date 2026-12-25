@@ -428,6 +428,7 @@ export default {
 			skadi: "{$count} enemies beaten while slowed",
 			illapa: "{$count} enemies hit by a jump of lightning",
 			hecate: "{$count} hits with a spell different from the last",
+			ogun: "{$count} hits of a swing that reached more than one foe",
 		},
 	},
 	/** The page of the Abyss. */

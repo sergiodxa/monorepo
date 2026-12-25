@@ -30,6 +30,7 @@ export default {
 		skadi: "{$attribute}: cae la última nieve antes de otra letra.",
 		illapa: "{$attribute}: ya se ve el relámpago. Falta el trueno.",
 		hecate: "{$attribute}: la otra letra está a la vuelta de la esquina.",
+		ogun: "{$attribute}: el hierro ya está rojo. Unos golpes más y toma forma.",
 	},
 	gate: {
 		title: "El Gremio no te deja seguir",
@@ -48,6 +49,7 @@ export default {
 		skadi: "Vencer enemigos frenados por el hielo: {$done} de {$count}",
 		illapa: "Alcanzar enemigos con un rayo que salta: {$done} de {$count}",
 		hecate: "Acertar un hechizo distinto del anterior: {$done} de {$count}",
+		ogun: "Alcanzar a varios enemigos con un mismo golpe: {$done} de {$count}",
 		godless: "Elegir un dios en la iglesia",
 		taken: "Te espera en el piso {$floor}",
 		ready: "Rezá en tu estatua: tu dios quiere pedirte algo",
@@ -64,6 +66,7 @@ export default {
 		skadi: "Skadi vio la escarcha que dejaste.",
 		illapa: "Illapa vio saltar tu rayo.",
 		hecate: "Hécate te vio cambiar de camino.",
+		ogun: "Ogún vio cómo te abrís paso.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{Cayó la oleada. Viene la última.}}\n* {{Cayó la oleada. Ya viene la siguiente.}}",
@@ -260,6 +263,26 @@ export default {
 				left: "Los dejaste en el cruce. Hécate: «Siguen ahí. Yo también».",
 			},
 		},
+		ogun: {
+			title: "Abrir camino",
+			offer:
+				"En el piso {$floor} hay cinco en el medio del camino, uno pegado al otro. Un camino se abre con un buen golpe. ¿Lo abrís?",
+			rules:
+				"Derribá a tres enemigos del grupo con un mismo golpe. Tienen poca vida. Si quedan menos de tres, perdés.",
+			later: "El hierro no se trabaja en frío. Volvé cuando sea el momento.",
+			accepted: "Piso {$floor}. Dejá que se junten. Después, un golpe, bien ancho.",
+			here: "Los cinco que cierran el camino están en este piso.",
+			began: "Ahí están. Esperá a que se junten.",
+			won: "El camino está abierto. Rezá en tu casa: Ogún tiene hierro nuevo para vos.",
+			now: "Derribá a tres de un golpe. Quedan: {$left}",
+			lost: {
+				fallen:
+					"Caíste en el camino. Ogún: «El hierro también se cae al piso. Se levanta, y se sigue».",
+				apart: "Quedan muy pocos. Ogún: «De a uno no se abre un camino. Otra vez».",
+				fled: "Dejaste el camino cerrado. Ogún: «Sigue ahí, y yo también. Volvé».",
+				left: "Dejaste el camino cerrado. Ogún: «Sigue ahí, y yo también. Volvé».",
+			},
+		},
 	},
 	praying: {
 		"adventurer-1": {
@@ -287,6 +310,7 @@ export default {
 		skadi: "Pasó un invierno entero. ¿Empezamos otro?",
 		illapa: "Ya llovió todo lo que tenía que llover. ¿Juntamos otra tormenta?",
 		hecate: "Volviste al cruce. Desde acá se puede salir otra vez. ¿Vamos?",
+		ogun: "Este filo ya está. Tengo un hierro más duro en el fuego. ¿Empezamos?",
 		note: "Tus atributos empiezan otra vez desde I y valen el doble. Lo que tenés ahora se queda con vos, pero deja de crecer.",
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
@@ -429,6 +453,19 @@ export default {
 			stronger: "Fuiste por el camino que nadie elige.",
 			fought: "Un paso cada noche. Así se conoce un camino.",
 		},
+		ogun: {
+			magic: "Trabajaste con otra clase de fuego. Fuego es, igual.",
+			melee: "Golpe tras golpe, en el mismo lugar. Así se hace.",
+			bow: "Una flecha es un poco de hierro que va lejos. Vale.",
+			hurt: "Te dejaron marcas. El buen hierro tiene marcas.",
+			surrounded: "Te cerraron el camino, y lo abriste.",
+			dodged: "Dejaste pasar el golpe. Quien trabaja también sabe cuándo correrse.",
+			guarded: "Lo frenaste con hierro. Para eso está.",
+			unseen: "Sin ruido. La mejor herramienta no hace ninguno.",
+			deep: "Abriste el camino un poco más abajo.",
+			stronger: "Elegiste el hierro más duro. Es el que dura.",
+			fought: "Trabajaste todos los días. No hay nada que valore más.",
+		},
 		secret: {
 			tyr: "Hiciste algo que nadie te pidió, y que nadie más hizo. Esto es solo tuyo.",
 			neith: "Había un hilo escondido en vos. Lo encontraste por tu cuenta.",
@@ -440,6 +477,7 @@ export default {
 			skadi: "No conozco ese sendero. Lo abriste vos. Es tuyo.",
 			illapa: "Ese rayo no salió de mi honda. Es tuyo.",
 			hecate: "Esta puerta no tenía llave. La abriste igual. Es tuya.",
+			ogun: "Conozco todos los golpes que se dan con hierro. Este no. Es tuyo.",
 		},
 	},
 	hints: {
@@ -515,6 +553,13 @@ export default {
 			"void-step": "Hay una puerta en el medio del golpe. Pocos la encuentran.",
 			echo: "Dije una palabra en el cruce y volvió por otro camino.",
 			met: "Los perros ladraron. No le ladran a cualquiera.",
+		},
+		ogun: {
+			"last-flame": "La brasa que parece apagada es la que vuelve a prender la fragua.",
+			oath: "Conozco a alguien que nunca dejó un trabajo por la mitad.",
+			"void-step": "Un martillo grande como una casa, y nunca encontró el hierro.",
+			echo: "Con la primera herramienta, la más simple, alguien tiró abajo una montaña.",
+			met: "Tenés un filo nuevo. Lo noté antes que vos.",
 		},
 	},
 	saved: "La última llama no se apaga. Seguís de pie.",

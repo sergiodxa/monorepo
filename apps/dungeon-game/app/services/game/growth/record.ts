@@ -38,6 +38,7 @@ export function emptyRecord(): LevelRecord {
 			skadi: 0,
 			illapa: 0,
 			hecate: 0,
+			ogun: 0,
 		},
 		fights: 0,
 		fled: 0,

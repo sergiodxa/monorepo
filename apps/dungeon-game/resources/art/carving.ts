@@ -144,3 +144,6 @@ export const HECATE_CROWN: Grid = [
 	".oyzzzyyyyyyyyyYYo..",
 	"..ooooooooooooooo...",
 ];
+
+/** A face seen from the front, with its hair or helmet left to whoever carves it. */
+export const FACE: Grid = ["bccbbbaa", "coobbooa", "bbbcbbaa", ".bbDDaA.", "..baaA.."];

@@ -30,6 +30,7 @@ import {
 	MISSION_SCORE,
 	ORDEAL,
 	PREY,
+	REAPING,
 	SIEGE,
 	THEFT,
 } from "./balance";
@@ -63,6 +64,7 @@ export const MISSIONS = {
 	skadi: "crossing",
 	illapa: "cluster",
 	hecate: "crossroads",
+	ogun: "reaping",
 } as const satisfies Record<GodId, string>;
 
 /** A kind of mission. */
@@ -80,6 +82,7 @@ export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	crossing: 1,
 	cluster: CLUSTER.foes,
 	crossroads: CROSSROADS.foes,
+	reaping: REAPING.foes,
 };
 
 /** Where the character stands with their god's mission, for the statue and the menus. */
@@ -148,7 +151,7 @@ export interface MissionFoe extends Vector {
 	isRare: boolean;
 	/** Whether it is drawn far larger than any other. */
 	isGiant?: boolean;
-	/** Whether it carries no shield, for a group that one bolt has to fell. */
+	/** Whether it carries no shield, for a group that has to fall at once. */
 	isBare?: boolean;
 	/** What multiplies the power, the protection and the life the floor gives it. */
 	might: number;
@@ -204,6 +207,7 @@ const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
 	theft: [...UPRIGHT],
 	cluster: [...UPRIGHT],
 	crossroads: [...UPRIGHT],
+	reaping: [...UPRIGHT],
 	champion: ["guard", "treant", "drowned", "golem", "wight", "skeleton"],
 	prey: ["ice-wolf", "wolf", "spider", "crab", "salamander", "bat", "skeleton"],
 };
@@ -306,6 +310,7 @@ const STATS: Readonly<
 	bout: BOUT,
 	cluster: CLUSTER,
 	crossroads: CROSSROADS,
+	reaping: REAPING,
 };
 
 /** The missions whose first foe is a strong one. */
@@ -316,6 +321,12 @@ const STRONG_FIRST: ReadonlySet<MissionKind> = new Set<MissionKind>([
 	"giant",
 	"bout",
 ]);
+
+/** The groups that wait close together and without shields, by the space between two of them, in pixels. */
+const CROWDED: Readonly<Partial<Record<MissionKind, number>>> = {
+	cluster: CLUSTER.space,
+	reaping: REAPING.space,
+};
 
 /** The foes of a mission at some places of a room. */
 function foesAt(
@@ -330,7 +341,7 @@ function foesAt(
 		isStrong: index === 0 && STRONG_FIRST.has(kind),
 		isRare: kind === "prey",
 		...(kind === "giant" ? { isGiant: true } : {}),
-		...(kind === "cluster" ? { isBare: true } : {}),
+		...(kind in CROWDED ? { isBare: true } : {}),
 		might,
 		protection,
 		life,
@@ -388,7 +399,7 @@ export function planMission(
 	let places = hidingPlaces(rooms, random).slice(0, kind === "prey" ? PREY.dens : 1);
 	if (kind === "siege") return { kind, floor, stages: wavesIn(places[0]!, species) };
 	if (kind === "theft") return { kind, floor, stages: [guardedIn(places[0]!, species)] };
-	let apart = kind === "cluster" ? CLUSTER.space : GRID.space;
+	let apart = CROWDED[kind] ?? GRID.space;
 	let from = 0;
 	let stages = places.map((room): MissionStage => {
 		let tracks = kind === "prey" ? tracksBetween(rooms, from, room.id) : [];

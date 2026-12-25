@@ -1,5 +1,5 @@
 /**
- * The ten great statues of the church, each one turned to the aisle from the side where it stands and lit
+ * The great statues of the church, each one turned to the aisle from the side where it stands and lit
  * from the same side as all the others.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -17,6 +17,7 @@ import { carveHermes } from "./hermes";
 import { carveIllapa } from "./illapa";
 import { carveKagutsuchi } from "./kagutsuchi";
 import { carveNeith } from "./neith";
+import { carveOgun } from "./ogun";
 import { carvePollux } from "./pollux";
 import { carveSkadi } from "./skadi";
 import { carveThor } from "./thor";
@@ -34,4 +35,5 @@ export const GREAT_STATUES: Readonly<Record<GodId, Drawing>> = {
 	skadi: carveSkadi(new Figure("left")).drawing(),
 	illapa: carveIllapa(new Figure("left")).drawing(),
 	hecate: carveHecate(new Figure("left")).drawing(),
+	ogun: carveOgun(new Figure("right")).drawing(),
 };

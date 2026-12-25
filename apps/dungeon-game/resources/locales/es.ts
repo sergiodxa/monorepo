@@ -439,6 +439,10 @@ export default {
 				gives: "Tres caminos, y ninguno es el correcto. Por eso te doy los tres.",
 				sends: "En la próxima esquina está el Gremio. Registrate. Las otras esquinas son mías.",
 			},
+			ogun: {
+				gives: "Hierro. Lo forjé para los brazos que vas a tener.",
+				sends: "Andá al Gremio y registrate. El camino ya te lo abrí.",
+			},
 		},
 		gift: {
 			title: "El regalo de {$god}",
@@ -495,6 +499,7 @@ export default {
 		hard: {
 			neith: "Un comienzo difícil: peleás de lejos y sin escudo.",
 			thor: "Un comienzo difícil: pegás fuerte pero lento y sin escudo.",
+			ogun: "Un comienzo difícil: les pegás a muchos a la vez, pero lento y sin escudo.",
 		},
 		tyr: {
 			name: "Týr",
@@ -552,6 +557,12 @@ export default {
 			who: "La diosa de la magia y de los cruces de caminos. Tiene tres caras y las llaves de todo.",
 			blessing:
 				"Empezás con un báculo y dos hechizos. Un hechizo distinto del anterior pega más fuerte y cuesta menos maná.",
+		},
+		ogun: {
+			name: "Ogún",
+			who: "El dios del hierro, de la fragua y de quienes trabajan con las manos. Abre los caminos.",
+			blessing:
+				"Empezás con una espada pesada. Cada enemigo después del primero que alcanza un mismo golpe lo hace más fuerte.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

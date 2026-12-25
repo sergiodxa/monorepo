@@ -416,6 +416,7 @@ export default {
 			skadi: "{$count} enemigos vencidos mientras están lentos",
 			illapa: "{$count} enemigos alcanzados por un salto del rayo",
 			hecate: "{$count} golpes con un hechizo distinto del anterior",
+			ogun: "{$count} golpes que alcanzaron a más de un enemigo",
 		},
 	},
 	abyss: {

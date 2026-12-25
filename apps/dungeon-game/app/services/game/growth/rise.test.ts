@@ -104,6 +104,7 @@ describe("the record", () => {
 				skadi: 0,
 				illapa: 0,
 				hecate: 0,
+				ogun: 0,
 			},
 			fights: 1,
 			fled: 1,

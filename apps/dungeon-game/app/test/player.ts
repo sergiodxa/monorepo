@@ -36,6 +36,7 @@ import {
 	isTired,
 } from "../services/game/foes/state";
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
+import { REAPING } from "../services/game/growth/balance";
 import { HEALING, HURRICANE, SANCTUARY, SPELL_NUMBERS } from "../services/game/magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
@@ -301,6 +302,7 @@ export class Player {
 			return distance < 70 ? { move: directionTo(target, hero) } : {};
 		}
 		if (isArcher) return this.#shoot(target, distance);
+		if (this.#isMissionOf("ogun") && this.time < this.#distant) return this.#gather(target);
 		if (game.progress.god === "neith" && !isAwake(target) && this.time < this.#patience) {
 			return this.#stalk(target, distance);
 		}
@@ -396,7 +398,7 @@ export class Player {
 			let status = magic.status(slot);
 			return status === null ? [] : [{ slot, ...status }];
 		});
-		if (known.length === 0 || this.#isBout) return null;
+		if (known.length === 0 || this.#isBout || this.#isMissionOf("ogun")) return null;
 		if (BRAWLERS.has(progress.god) && distance < BRAWLS) return null;
 		let isMage = MAGES.has(progress.god);
 		let isSeen = isInSight(room, hero, target);
@@ -465,9 +467,19 @@ export class Player {
 			if (hero.guard === null && facingOf(from) !== hero.facing) return { move: from };
 			return { [guard]: left <= at + this.#lag };
 		}
-		if (left > at + this.#lag) return { move: way };
+		let move = this.#staying(way);
+		if (left > at + this.#lag) return { move };
 		if (hero.stamina < cost && from !== null && guard !== null) return { [guard]: true };
-		return { move: way, dodge: this.tick % 2 === 0 };
+		return { move, dodge: this.tick % 2 === 0 };
+	}
+
+	/** A way out of an attack that keeps to the room while the foes of a mission are in it. */
+	#staying(way: Vector): Vector {
+		let { hero, room } = this.game;
+		if (!this.#isInDoorway || !this.foes().some((foe) => foe.isMission === true)) return way;
+		let { columns, rows } = sizeOf(room);
+		let inside = directionTo(hero, { x: (columns * TILE) / 2, y: (rows * TILE) / 2 });
+		return way.x * inside.x + way.y * inside.y > 0 ? way : inside;
 	}
 
 	/**
@@ -503,6 +515,28 @@ export class Player {
 			return this.#strike(target, distance);
 		}
 		return { move: directionTo(hero, target), [own]: true };
+	}
+
+	/** Walks into a group until enough of it is in front, close together, and swings through it. */
+	#gather(target: Foe): Partial<Controls> {
+		let { hero, progress } = this.game;
+		let own = this.#own;
+		let { weapon } = heldIn(progress.gear, own)!;
+		if (weapon === "bow") return {};
+		let { arc, reach } = MOVES[weapon].chain[0]!;
+		let to = directionTo(hero, target);
+		let inside = this.foes().filter((foe) => {
+			let way = directionTo(hero, foe);
+			let isAhead = way.x * to.x + way.y * to.y > Math.cos(arc / 2);
+			return isAhead && Math.hypot(foe.x - hero.x, foe.y - hero.y) < reach + 6;
+		});
+		if (inside.length >= REAPING.once) return { move: to, [own]: this.tick % 4 === 0 };
+		let foes = this.foes();
+		let sum = foes.reduce((all, { x, y }) => ({ x: all.x + x, y: all.y + y }), { x: 0, y: 0 });
+		let middle = { x: sum.x / foes.length, y: sum.y / foes.length };
+		let isInside = Math.hypot(middle.x - hero.x, middle.y - hero.y) < reach;
+		if (isInside) return { move: directionTo(target, middle) };
+		return { move: carefulWay(this.game.room, hero, middle) };
 	}
 
 	/** Walks up to a foe, around its shield when it has one, and strikes it with either hand. */

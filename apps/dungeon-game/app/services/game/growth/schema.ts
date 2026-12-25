@@ -52,6 +52,7 @@ const RECORD = s.object({
 		skadi: LATER_FEAT,
 		illapa: LATER_FEAT,
 		hecate: LATER_FEAT,
+		ogun: LATER_FEAT,
 	}),
 	fights: s.number(),
 	fled: s.number(),

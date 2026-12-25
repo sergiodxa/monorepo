@@ -184,6 +184,8 @@ export class Game {
 	readonly aim = new Aim();
 	/** Whether the character is running, which foes hear from further away. */
 	running = false;
+	/** How many swings the character has made, which gives each its number. */
+	swings = 0;
 	/** Everyone who is around: in the streets, the church, the Guild, or a place below without foes. */
 	people: Person[] = [];
 	/** What someone is saying to the character, or null when nobody is. */

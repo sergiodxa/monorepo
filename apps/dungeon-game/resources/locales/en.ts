@@ -437,6 +437,10 @@ export default {
 				gives: "Three roads, and none of them is the right one. So I give you all three.",
 				sends: "At the next corner is the Guild. Register. The other corners are mine.",
 			},
+			ogun: {
+				gives: "Iron. I forged it for the arms you are going to have.",
+				sends: "Go to the Guild and register. I already cleared the road.",
+			},
 		},
 		gift: {
 			title: "The gift of {$god}",
@@ -494,6 +498,7 @@ export default {
 		hard: {
 			neith: "A hard start: you fight from afar, with no shield.",
 			thor: "A hard start: you hit hard but slowly, with no shield.",
+			ogun: "A hard start: you hit many at once, but slowly and with no shield.",
 		},
 		tyr: {
 			name: "Týr",
@@ -550,6 +555,12 @@ export default {
 			who: "The goddess of magic and of crossroads. She has three faces and the keys to everything.",
 			blessing:
 				"You start with a staff and two spells. A spell different from the last one hits harder and costs less mana.",
+		},
+		ogun: {
+			name: "Ogún",
+			who: "The god of iron, of the forge and of those who work with their hands. He opens the roads.",
+			blessing:
+				"You start with a heavy sword. Each foe past the first that one swing reaches makes that swing stronger.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

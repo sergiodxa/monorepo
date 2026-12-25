@@ -138,6 +138,7 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 		return;
 	}
 	hero.action = action;
+	game.swings++;
 	hero.aim = null;
 	if (blow !== null) aimThrust(game, blow);
 	hero.chain = advance(hero.chain, kept, weapon);
@@ -179,11 +180,20 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 		)
 		.map((foe) => ({ foe, distance: Math.hypot(foe.x - hero.x, foe.y - hero.y) }))
 		.sort((a, b) => a.distance - b.distance);
-	for (let { foe } of touched.slice(0, left)) {
-		struck.add(foe.id);
+	let reached = touched.slice(0, left);
+	for (let { foe } of reached) struck.add(foe.id);
+	let swept = { reached: struck.size, swing: game.swings };
+	for (let { foe } of reached) {
 		let power = powerWith(game, hand, blow.power);
 		let held = action.kind === "spin" ? hero.held : 0;
-		game.strikeFoe(foe, { power, direction: directionTo(hero, foe), hand, effects, held });
+		game.strikeFoe(foe, {
+			power,
+			direction: directionTo(hero, foe),
+			hand,
+			effects,
+			held,
+			...swept,
+		});
 	}
 }
 
@@ -346,6 +356,7 @@ function unleash(game: Game, hand: Hand, weapon: Exclude<Fighting, "bow">): bool
 	let { charged } = MOVES[weapon];
 	if (!spend(game, charged.cost)) return false;
 	hero.action = { kind: "spin", time: 0, struck: new Set(), hand, weapon };
+	game.swings++;
 	aimThrust(game, charged);
 	game.emit("spin", hero);
 	return true;

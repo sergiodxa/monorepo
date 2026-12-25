@@ -35,6 +35,7 @@ export default {
 		skadi: "{$attribute}: the last snow before another letter.",
 		illapa: "{$attribute}: the flash is here. Only the thunder is missing.",
 		hecate: "{$attribute}: the next letter is just around the corner.",
+		ogun: "{$attribute}: the iron is red. A few more blows and it takes shape.",
 	},
 	/** The way down when the level does not reach further. */
 	gate: {
@@ -55,6 +56,7 @@ export default {
 		skadi: "Beat foes slowed by ice: {$done} of {$count}",
 		illapa: "Reach foes with lightning that jumps: {$done} of {$count}",
 		hecate: "Hit with a spell different from the last one: {$done} of {$count}",
+		ogun: "Reach several foes with the same swing: {$done} of {$count}",
 		godless: "Choose a god in the church",
 		taken: "It waits on floor {$floor}",
 		ready: "Pray at your statue: your god wants to ask you something",
@@ -72,6 +74,7 @@ export default {
 		skadi: "Skadi saw the frost you left.",
 		illapa: "Illapa saw your lightning jump.",
 		hecate: "Hecate saw you change roads.",
+		ogun: "Ogún saw how you clear the way.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{The wave is beaten. Here comes the last one.}}\n* {{The wave is beaten. Here comes the next one.}}",
@@ -266,6 +269,26 @@ export default {
 				left: "You left them at the crossroads. Hecate: “They are still there. So am I.”",
 			},
 		},
+		ogun: {
+			title: "Clear the way",
+			offer:
+				"On floor {$floor} there are five in the middle of the road, one against the other. A road is opened with one good swing. Will you open it?",
+			rules:
+				"Fell three foes of the group with the same swing. They have little life. If fewer than three are left, you lose.",
+			later: "Iron is not worked cold. Come back when you are ready.",
+			accepted: "Floor {$floor}. Let them come together. Then, one swing, a wide one.",
+			here: "The five who block the road are on this floor.",
+			began: "There they are. Wait for them to be close together.",
+			won: "The road is open. Pray at home: Ogún has new iron for you.",
+			now: "Fell three with one swing. Left: {$left}",
+			lost: {
+				fallen:
+					"You fell on the road. Ogún: “Iron falls to the ground too. It is picked up, and it goes on.”",
+				apart: "Too few are left. Ogún: “One at a time is not how a road is opened. Again.”",
+				fled: "You left the road closed. Ogún: “It is still there, and so am I. Come back.”",
+				left: "You left the road closed. Ogún: “It is still there, and so am I. Come back.”",
+			},
+		},
 	},
 	/** The new level, asked at the statue. */
 	praying: {
@@ -297,6 +320,7 @@ export default {
 		skadi: "A whole winter has passed. Shall we begin another?",
 		illapa: "All the rain there was has fallen. Shall we gather another storm?",
 		hecate: "You are back at the crossroads. One can always set out again from here. Shall we?",
+		ogun: "This edge is done. I have a harder iron in the fire. Shall we start?",
 		note: "Your attributes start again from I and are worth twice as much. What you have now stays with you, but it stops growing.",
 		confirm: "Go up a level",
 		later: "Keep growing here",
@@ -440,6 +464,19 @@ export default {
 			stronger: "You took the road that nobody chooses.",
 			fought: "One step each night. That is how a road is learned.",
 		},
+		ogun: {
+			magic: "You worked with fire of another kind. Fire all the same.",
+			melee: "Blow after blow, on the same spot. That is how it is done.",
+			bow: "An arrow is a little iron that goes far. It counts.",
+			hurt: "They marked you. Good iron has marks.",
+			surrounded: "They closed the road, and you opened it.",
+			dodged: "You let the blow go by. Whoever works also knows when to step aside.",
+			guarded: "You stopped it with iron. That is what it is for.",
+			unseen: "Without a sound. The best tool does not make any.",
+			deep: "You opened the road a little further down.",
+			stronger: "You picked the hardest iron. It is the one that lasts.",
+			fought: "You worked every day. There is nothing I value more.",
+		},
 		secret: {
 			tyr: "You did something nobody asked of you, and nobody else has done. This is only yours.",
 			neith: "There was a hidden thread in you. You found it on your own.",
@@ -451,6 +488,7 @@ export default {
 			skadi: "I do not know that trail. You made it. It is yours.",
 			illapa: "That bolt did not leave my sling. It is yours.",
 			hecate: "This door had no key. You opened it anyway. It is yours.",
+			ogun: "I know every blow there is in iron. Not this one. It is yours.",
 		},
 	},
 	/** What the god hints at, some mornings, about each unique skill. */
@@ -528,6 +566,13 @@ export default {
 			"void-step": "There is a door in the middle of the blow. Few find it.",
 			echo: "I said a word at the crossroads, and it came back by another road.",
 			met: "The dogs barked. They do not bark at just anyone.",
+		},
+		ogun: {
+			"last-flame": "The coal that looks dead is the one that lights the forge again.",
+			oath: "I know someone who has never left a job half done.",
+			"void-step": "A hammer the size of a house, and it never found the iron.",
+			echo: "With the first tool, the simplest one, somebody brought down a mountain.",
+			met: "You have a new edge. I noticed it before you did.",
 		},
 	},
 	/** Shown when Last Flame saves the character. */

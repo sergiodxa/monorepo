@@ -61,6 +61,7 @@ const PLACES: Readonly<Record<GodId, readonly [wing: Wing, pair: number]>> = {
 	skadi: ["right", 2],
 	illapa: ["right", 3],
 	hecate: ["right", 4],
+	ogun: ["left", 7],
 };
 
 /** How far the foot of a statue is from where its altar is used, at the edge of the aisle, in units. */

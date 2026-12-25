@@ -90,6 +90,11 @@ const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> =
 		{ reach: 36, arc: 1.3, windup: 0.54, quick: 0.42, cost: 20, step: 110 },
 		{ power: 1.5, arc: Math.PI, windup: 0.56 },
 	),
+	"heavy-sword": chain(
+		2,
+		{ reach: 38, arc: 1.5, windup: 0.6, quick: 0.48, cost: 20, step: 90 },
+		{ power: 1.6, arc: 2, windup: 0.6 },
+	),
 	bow: [
 		{
 			id: "arrow",
@@ -140,17 +145,12 @@ const WITH_STAFF: ReadonlyArray<Move> = [
 	),
 ];
 
-/** What only a body that got up fights with: the weapons no god gives the one who went before. */
+/** What only a body that got up fights with: the weapons the one who went before never masters. */
 const FOUND_MOVES = {
 	"short-sword": chain(
 		3,
 		{ reach: 27, arc: 1.05, windup: 0.42, quick: 0.28, cost: 11, step: 120 },
 		{ power: 1.35, arc: 1.4, windup: 0.4 },
-	),
-	"heavy-sword": chain(
-		2,
-		{ reach: 38, arc: 1.5, windup: 0.6, quick: 0.48, cost: 20, step: 90 },
-		{ power: 1.6, arc: 2, windup: 0.6 },
 	),
 	staff: WITH_STAFF,
 	scepter: WITH_STAFF,
@@ -275,6 +275,7 @@ const STYLES: Readonly<Record<string, Style>> = {
 	skadi: { weapon: "long-sword", elements: ["ice"], shield: false },
 	illapa: { weapon: "long-sword", elements: ["lightning"], shield: false },
 	hecate: { weapon: "fists", elements: ["lightning", "ice", "fire"], shield: false },
+	ogun: { weapon: "heavy-sword", elements: ["fire"], shield: false },
 };
 
 /** The gods of magic, whose followers cast from the beginning of the fight. */

@@ -1,0 +1,23 @@
+The god of iron, of the forge and of those who open roads. He is for those who want to meet a whole group at once.
+
+His is a hard start: a heavy sword is slow, it takes both hands, and you have no shield.
+
+## His gift
+
+A [[Heavy sword]].
+
+## His blessing
+
+When one swing reaches several enemies, each one past the first gives it {{percent fight.OGUN.power}} more power and lets it take more life from all of them. Up to {{fight.OGUN.most}} count. A swing like that also teaches you extra strength.
+
+## How to play with him
+
+- Do not run from a group: walk back until they are together in front of you, and then swing.
+- A corridor or a door brings them into one place by itself.
+- Hold the attack and release it to strike all around you. It is the answer when they have closed the circle.
+- Against a single enemy the blessing gives nothing. Hit in the pause after their attack, one swing at a time.
+- [[Rolling]] is your defense, so always keep enough [[Stamina]] for one roll.
+
+## His feat
+
+{{growth.FEATS.ogun}} hits of a swing that reached more than one enemy. Then he asks you to fell {{growth.REAPING.once}} enemies of a group with the same swing.

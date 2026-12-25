@@ -976,6 +976,12 @@ export const ILLAPA = { jumps: 2, reach: 62, kept: 0.5 } as const;
 export const HECATE = { power: 0.35, saves: 0.15, shows: 0.7 } as const;
 
 /**
+ * Ogún's blessing on a swing that reaches several foes: the power and the life that each foe past the first
+ * adds to every hit of it, how many of them count, and the strength each hit earns.
+ */
+export const OGUN = { power: 0.3, bite: 0.25, most: 3, earns: 6 } as const;
+
+/**
  * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns
  * it makes around them each second and how far, the seconds it waits to see something fall and blinks red
  * over what does not fit, how far behind it comes into a room, and the distance that puts what fits first.
