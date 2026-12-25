@@ -18,6 +18,8 @@ A new character has {{fight.STAMINA.full}} points. They start coming back {{figh
 
 Every weapon has its own cost: see [[Choosing a weapon]]. A [[Well-timed block]] costs nothing.
 
+Running is free where nobody fights: in the [[The town|town]], inside its buildings, and in the cities and the safe zones of the dungeon.
+
 ## When it runs out
 
 - You cannot hit or roll, and your [[Combos|combo]] is lost.

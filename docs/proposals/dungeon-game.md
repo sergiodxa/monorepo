@@ -163,7 +163,8 @@ Rules for every device:
 **Proposed**
 
 - Running, striking, dodging and blocking spend stamina. It recovers quickly while doing none of
-  them.
+  them. Running is free where nobody fights: the town, its buildings, the camps, the safe zones and
+  the cities below.
 
 A hit resolves in order:
 

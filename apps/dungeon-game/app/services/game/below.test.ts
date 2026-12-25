@@ -98,6 +98,22 @@ describe("floors", () => {
 		expect(one.rooms.every(({ world }) => world !== undefined)).toBe(true);
 	});
 
+	test.each([
+		["safe", true],
+		["camp", true],
+		["city", true],
+		["combat", false],
+	] as const)("running in a room of the kind %s costs nothing: %s", (kind, isFree) => {
+		let game = goTo(12);
+		goToEnd(game);
+		shape(game, { kind, rules: [], ground: covered(".") });
+		game.room.foes = [];
+		game.hero.stamina = game.effects.stamina;
+		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.3);
+		expect(game.running).toBe(true);
+		expect(game.hero.stamina === game.effects.stamina).toBe(isFree);
+	});
+
 	test("a city is arrived at by its near stairs, remembered, and left by the far ones", () => {
 		let game = goTo(15);
 		expect(game.progress.world.cities).toEqual([15]);

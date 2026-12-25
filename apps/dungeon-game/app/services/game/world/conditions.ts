@@ -37,9 +37,14 @@ export const PLAIN: Readonly<Conditions> = {
 	poison: 0,
 };
 
-/** Whether a rule applies in a room; the ones where nobody fights are at peace. */
+/** Whether a room of the dungeon is at peace: a safe zone, a camp or a city, where nobody fights. */
+export function isPeaceful({ kind }: Pick<RoomWorld, "kind">): boolean {
+	return kind === "safe" || kind === "camp" || kind === "city";
+}
+
+/** Whether a rule applies in a room; the ones at peace are free of them. */
 function applies(world: RoomWorld, rule: StratumId): boolean {
-	return !["safe", "camp", "city"].includes(world.kind) && world.rules.includes(rule);
+	return !isPeaceful(world) && world.rules.includes(rule);
 }
 
 /** What covers the floor under a point; nothing past the edge of the room. */

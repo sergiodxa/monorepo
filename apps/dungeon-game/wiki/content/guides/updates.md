@@ -9,6 +9,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 ## 25 December 2026
 
+**Changed**
+
+- Running no longer spends [[Stamina]] in the [[The town|town]], inside its buildings, or in the cities and the safe zones. In the rest of the dungeon it costs the same as before.
+
 **Fixed**
 
 - When there is an update, the menu of the title screen grows upwards, so every choice is in sight on a computer. Before, the last one was left below the edge.

@@ -112,6 +112,7 @@ import { takeAlms } from "./trade";
 import { isInterior, Ways } from "./ways";
 import { AILMENTS } from "./weapons/effects";
 import { skillOf, strongestOf } from "./weapons/hands";
+import { isPeaceful } from "./world/conditions";
 import { settleWorld } from "./world/memory";
 import { stepPractice, watchYard } from "./yard";
 
@@ -334,6 +335,12 @@ export class Game {
 	 */
 	get weaponsAway(): boolean {
 		return this.place !== "floor" && this.practice === null;
+	}
+
+	/** Whether running costs nothing here: wherever nobody fights, above ground or below. */
+	get runsFreely(): boolean {
+		let { world } = this.room;
+		return this.weaponsAway || (world !== undefined && isPeaceful(world));
 	}
 
 	/** Which bank attends here: the fees and the interest of a loan change with it. */

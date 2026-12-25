@@ -20,6 +20,8 @@ Un personaje nuevo tiene {{fight.STAMINA.full}} puntos. Empiezan a volver {{figh
 
 Cada arma tiene su propio costo: mirá [[Elegir un arma]]. Un [[Bloqueo a tiempo]] no cuesta nada.
 
+Correr es gratis donde nadie pelea: en el [[El pueblo|pueblo]], dentro de sus edificios, y en las ciudades y las zonas seguras de la mazmorra.
+
 ## Cuando se te acaba
 
 - No podés pegar ni rodar, y perdés el [[Combos|combo]].

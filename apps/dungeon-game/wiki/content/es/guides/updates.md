@@ -9,6 +9,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 ## 25 de diciembre de 2026
 
+**Cambios**
+
+- Correr ya no gasta [[Aguante|aguante]] en el [[El pueblo|pueblo]], dentro de sus edificios ni en las ciudades y las zonas seguras. En el resto de la mazmorra cuesta lo mismo que antes.
+
 **Arreglado**
 
 - Cuando hay una actualización, el menú de la pantalla de título crece hacia arriba y se ven todas las opciones en la computadora. Antes, la última quedaba por debajo del borde.

@@ -214,7 +214,7 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 		controls.run &&
 		isFree(hero) &&
 		hero.guard === null &&
-		hero.stamina > 0 &&
+		(hero.stamina > 0 || game.runsFreely) &&
 		limit === null;
 	let base = speedDuring(game, running);
 	let speed = (limit === null ? base : Math.min(base, limit)) * game.effects.speed;
@@ -225,7 +225,7 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	if (game.magic.chant !== null && stick !== null) hero.facing = facingOf(stick);
 	else if (turns && hero.moving) hero.facing = facingOf(controls.move);
 	if (!hero.moving) return;
-	if (running) {
+	if (running && !game.runsFreely) {
 		let { cost, runCost } = game.effects;
 		hero.stamina = Math.max(0, hero.stamina - STAMINA_COST.run * cost * runCost * seconds);
 		hero.breath = STAMINA.delay;

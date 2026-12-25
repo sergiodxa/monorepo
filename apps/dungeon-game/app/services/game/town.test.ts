@@ -727,6 +727,19 @@ describe("the streets", () => {
 		expect(press(game)).toContain("dodge");
 	});
 
+	test("running costs no stamina, which returns meanwhile even from an empty bar", () => {
+		let game = goOut();
+		game.people = [];
+		Object.assign(game.hero, standingOn(30, 20), { stamina: 0, breath: 0 });
+		hold(game, { move: { x: -1, y: 0 }, run: true }, 0.5);
+		expect(game.running).toBe(true);
+		expect(game.hero.stamina).toBeGreaterThan(0);
+
+		game.hero.stamina = game.effects.stamina;
+		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.5);
+		expect(game.hero.stamina).toBe(game.effects.stamina);
+	});
+
 	test("the edge of the town stops the character on every side", () => {
 		for (let step of Object.values(STEPS)) {
 			let game = goOut();
