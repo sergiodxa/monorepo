@@ -188,6 +188,30 @@ export const ALLY_ARMS: Readonly<Record<"blade" | "shield" | "staff", Drawing>> 
 	},
 };
 
+/** The color that tells each ally's orders apart, pale enough to read over any floor and in the dark. */
+export const ALLY_LIGHTS: Readonly<Record<BoneAlly | "golem", string>> = {
+	warrior: "#c0ffe8",
+	guard: "#a8d0ff",
+	mage: "#f0b8ff",
+	golem: "#ffd890",
+};
+
+/** The arrow over the icon of a spell whose button sends its ally instead of calling it. */
+export const SEND_BADGE: Drawing = {
+	palette: { o: "#0a0818", y: "#ffdf6a", w: "#fffbe0" },
+	grid: [
+		"....ooo...",
+		"....oyoo..",
+		"ooooowyoo.",
+		"owwwwwwyoo",
+		"owwwwwwwyo",
+		"owyyyyyyoo",
+		"oooooyyoo.",
+		"....oyoo..",
+		"....ooo...",
+	],
+};
+
 /** The face of each ally for the status, eight pixels wide. */
 export const ALLY_FACES: Readonly<Record<BoneAlly | "golem", Drawing>> = {
 	warrior: {

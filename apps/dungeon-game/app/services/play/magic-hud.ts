@@ -6,13 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "~/app/services/game/allies/balance";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic, SlotStatus } from "~/app/services/game/magic/magic";
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Palette } from "~/resources/art/sprite";
 
-import { ALLY_FACES } from "~/resources/art/allies";
+import { ALLY_FACES, ALLY_LIGHTS, SEND_BADGE } from "~/resources/art/allies";
 import { SPELL_ICONS } from "~/resources/art/spells/icons";
 import { enlarge, snap } from "~/resources/art/sprite";
 
@@ -84,6 +85,21 @@ function shakeOf({ early }: MagicSigns, spell: SpellId): number {
 /** The edge of a slot being recited, of one that Hecate would make stronger, and of any other. */
 const EDGES = { chanting: "#ffe48a", woven: "#d88cf0", plain: "#1a1624" } as const;
 
+/** Draws the slot of a spell whose button sends an ally: whole, edged in its color and with an arrow over it. */
+function drawSender(
+	context: CanvasRenderingContext2D,
+	{ ally, spell, x, y }: { ally: AllyKind; spell: SpellId; x: number; y: number },
+): void {
+	let { size } = SLOT;
+	let { grid, palette } = SPELL_ICONS[spell];
+	context.fillStyle = ALLY_LIGHTS[ally];
+	context.fillRect(x, y, size, size);
+	context.fillStyle = "#2a2540";
+	context.fillRect(x + 1, y + 1, size - 2, size - 2);
+	paint(context, grid, palette, x + 2, y + 2);
+	paint(context, SEND_BADGE.grid, SEND_BADGE.palette, x + size - 5, y + size - 4.5);
+}
+
 /** Draws a slot. Its wait is a shade that goes away from the top, and a chant lights its edge. */
 function drawSlot(
 	context: CanvasRenderingContext2D,
@@ -104,6 +120,17 @@ function drawSlot(
 	context.fillRect(x + 1, y + size - 1 - shade, size - 2, shade);
 }
 
+/** What the line of magic shows besides the magic itself. */
+export interface MagicBar {
+	/** The mana of a full bar. */
+	full: number;
+	hasSlots: boolean;
+	/** The ally the button of each slot sends now, or null while it casts. */
+	sends: ReadonlyArray<AllyKind | null>;
+	signs: MagicSigns;
+	y: number;
+}
+
 /**
  * Draws the mana and the slots, without the slots where the buttons on the screen already show the
  * spells. A free slot leaves its place empty.
@@ -111,7 +138,7 @@ function drawSlot(
 export function drawMagic(
 	context: CanvasRenderingContext2D,
 	magic: Magic,
-	{ full, hasSlots, signs, y }: { full: number; hasSlots: boolean; signs: MagicSigns; y: number },
+	{ full, hasSlots, sends, signs, y }: MagicBar,
 ): void {
 	if (!hasSpells(magic.progress)) return;
 	drawBar(
@@ -125,6 +152,11 @@ export function drawMagic(
 		let status = magic.status(slot);
 		let left = BAR.x + BAR.width + SLOT.gap + slot * SLOT.step;
 		if (status === null) continue;
+		let ally = sends[slot] ?? null;
+		if (ally !== null) {
+			drawSender(context, { ally, spell: status.known.spell, x: left, y: y - SLOT.above });
+			continue;
+		}
 		drawSlot(context, status, {
 			isChanting: magic.chant?.slot === slot,
 			x: left + shakeOf(signs, status.known.spell),

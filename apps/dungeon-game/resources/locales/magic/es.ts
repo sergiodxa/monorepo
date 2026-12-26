@@ -11,6 +11,12 @@ export default {
 	lessons: {
 		cast: "Lanzar {$spell}",
 		chant: "Recitá {$spell}: sale al terminar",
+		send: {
+			warrior: "Mandá a tu guerrero contra un enemigo",
+			guard: "Mandá a tu guardia contra un enemigo",
+			mage: "Mandá a tu mago contra un enemigo",
+			golem: "Mandá a tu gólem contra un enemigo",
+		},
 		hold: "Mantené para apuntar, soltá para lanzar",
 		drag: "Arrastrá desde el botón para apuntar",
 		aim: "Apuntar mientras caminás",

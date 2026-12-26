@@ -65,6 +65,7 @@ import type { WorldFixture } from "./world/types";
 import type { Practice } from "./yard";
 
 import { stepAllies } from "./allies/allies";
+import { allyToSend } from "./allies/orders";
 import { robBags } from "./bags";
 import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
 import { errandOf, giveGift, goalOf } from "./beginning";
@@ -465,7 +466,10 @@ export class Game {
 			left: controls.left && !this.#held.left,
 			dodge: controls.dodge && !this.#held.dodge,
 			item: controls.item && !this.#held.item,
-			spell: controls.spells?.findIndex((held, slot) => held && !this.#held.spells?.[slot]) ?? -1,
+			spell:
+				controls.spells?.findIndex(
+					(held, slot) => held && !this.#held.spells?.[slot] && allyToSend(this, slot) === null,
+				) ?? -1,
 		};
 		let swaps = controls.swap === true && this.#held.swap !== true;
 		this.#held = controls;

@@ -104,7 +104,13 @@ export function bringAllies(game: Game): void {
 	game.darts = [];
 	for (let [index, ally] of company.entries()) {
 		Object.assign(ally, placeBeside(game, game.hero, index));
-		Object.assign(ally, { action: { kind: "free", time: 0 }, target: null, stuck: 0, safe: 0 });
+		Object.assign(ally, {
+			action: { kind: "free", time: 0 },
+			target: null,
+			order: null,
+			stuck: 0,
+			safe: 0,
+		});
 		ally.given.clear();
 		ally.facing = game.hero.facing;
 		game.allies.push(ally);

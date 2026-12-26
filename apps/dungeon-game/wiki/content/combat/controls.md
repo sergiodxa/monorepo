@@ -25,6 +25,8 @@ Each hand has its own button, and what the button does depends on what that hand
 
 A tap of a spell's button casts it straight ahead. Hold it to aim, and the spell leaves when you let go. A dotted line shows where it goes. Rolling, or a wound, cancels it and spends no mana. A drawn [[Bow]] aims the same way.
 
+The button of a spell that called one of your [[Allies]] sends it to attack while there is an enemy.
+
 ## Your two hands
 
 - A one-handed weapon strikes with the button of its hand. With a weapon in each hand, each button strikes with its own.

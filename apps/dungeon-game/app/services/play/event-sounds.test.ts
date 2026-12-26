@@ -213,7 +213,7 @@ const EMPTY: RoomWorld = {
 
 test.each(ALLY_KINDS)("the %s sounds like the spell that called it", (ally) => {
 	let game = gameBelow();
-	for (let kind of ["ally-ready", "ally-swing", "ally-cast", "ally-dart"] as const) {
+	for (let kind of ["ally-sent", "ally-ready", "ally-swing", "ally-cast", "ally-dart"] as const) {
 		let name = nameOf({ kind, ally, x: 100, y: 100 }, game);
 		expect(name).toContain(ALLIES[ally].spell);
 		expect(ALL).toContain(name);

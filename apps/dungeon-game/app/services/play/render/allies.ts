@@ -38,6 +38,9 @@ const TALL: Readonly<Record<Ally["kind"], number>> = {
 /** The seconds a hit leaves an ally in white. */
 const FLASH = 0.09;
 
+/** The hop an ally answers an order with: its seconds, and its height in units. */
+const HOP = { time: 0.28, high: 5 } as const;
+
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
 const BAR = { width: 14, height: 3, full: "#58e8c0", low: "#f0b050", edge: "#0e2228" } as const;
 
@@ -102,10 +105,11 @@ function drawSkeleton(brush: Brush, scene: Scene, ally: Ally & { kind: BoneAlly 
 	if (!isBack) carried();
 }
 
-/** Where an ally is drawn: it trembles while it prepares a strike, as a foe does. */
-function placeOf({ action, x, y }: Ally, time: number): Vector {
+/** Where an ally is drawn: it trembles while it prepares a strike, and hops as it takes an order. */
+function placeOf({ action, sinceSent, x, y }: Ally, time: number): Vector {
 	let tremble = action.kind === "windup" ? snap(Math.sin(time * 70) * 0.5) : 0;
-	return { x: snap(x) + tremble, y: snap(y) };
+	let hop = sinceSent < HOP.time ? Math.sin((sinceSent / HOP.time) * Math.PI) * HOP.high : 0;
+	return { x: snap(x) + tremble, y: snap(y - hop) };
 }
 
 /** The pose of the golem now, and its frame. */

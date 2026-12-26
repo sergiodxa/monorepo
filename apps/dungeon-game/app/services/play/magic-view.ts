@@ -6,10 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "~/app/services/game/allies/balance";
+import type { Game } from "~/app/services/game/engine";
 import type { Magic } from "~/app/services/game/magic/magic";
 import type { MagicProgress } from "~/app/services/game/magic/progress";
 import type { SpellId } from "~/app/services/game/magic/spells";
 
+import { allyToSend } from "~/app/services/game/allies/orders";
 import { CHARGE_STEPS } from "~/resources/art/touch";
 
 /** A spell as its button shows it. */
@@ -19,6 +22,8 @@ export interface SpellView {
 	ready: boolean;
 	/** How much of its chant or of its wait has passed, from 0 to 1 by steps; null outside of both. */
 	ring: number | null;
+	/** Whether its button sends the ally it called, which needs neither mana nor a wait. */
+	sends: boolean;
 }
 
 /** Whether any spell is known, which brings the mana and the slots to the screen. */
@@ -32,17 +37,26 @@ function ringOf({ chant }: Magic, slot: number, cooling: number): number | null 
 	return cooling === 0 ? null : 1 - cooling;
 }
 
+/** The ally the button of each slot would send now, with null for the ones that cast. */
+export function sendsOf(game: Game): (AllyKind | null)[] {
+	return game.magic.progress.slots.map((_, slot) => allyToSend(game, slot)?.kind ?? null);
+}
+
 /** The spell of each slot as its button shows it, with null for the free ones. */
-export function spellsOf(magic: Magic): (SpellView | null)[] {
+export function spellsOf(game: Game): (SpellView | null)[] {
+	let { magic } = game;
+	let sent = sendsOf(game);
 	return magic.progress.slots.map((_, slot) => {
 		let status = magic.status(slot);
 		if (status === null) return null;
 		let { affordable, cooling, known } = status;
+		if (sent[slot] !== null) return { spell: known.spell, ready: true, ring: null, sends: true };
 		let ring = ringOf(magic, slot, cooling);
 		return {
 			spell: known.spell,
 			ready: affordable && cooling === 0,
 			ring: ring === null ? null : Math.floor(ring * CHARGE_STEPS) / CHARGE_STEPS,
+			sends: false,
 		};
 	});
 }

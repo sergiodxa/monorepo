@@ -7,19 +7,21 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "~/app/services/game/allies/balance";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic } from "~/app/services/game/magic/magic";
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { GameEvent, Progress } from "~/app/services/game/types";
 
+import { ALLIES } from "~/app/services/game/allies/balance";
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
 
 import type { Device } from "./input";
 
-import { hasSpells } from "./magic-view";
+import { hasSpells, sendsOf } from "./magic-view";
 
 /** Every lesson, with the ones that matter most at a given moment first. */
 export const LESSONS = [
@@ -31,6 +33,7 @@ export const LESSONS = [
 	"dodge",
 	"chant",
 	"cast",
+	"send",
 	"hold",
 	"aim",
 	"read",
@@ -64,6 +67,14 @@ export function spellTaught({ progress }: Magic, lesson: "cast" | "chant"): Taug
 	return null;
 }
 
+/** The first place whose button sends an ally now, to teach with. */
+export function allyTaught(game: Game): (TaughtSpell & { ally: AllyKind }) | null {
+	for (let [slot, ally] of sendsOf(game).entries()) {
+		if (ally !== null) return { slot, ally, spell: ALLIES[ally].spell };
+	}
+	return null;
+}
+
 /** Whether the character holds a bow, which aims as the spells do. */
 export function hasBow({ gear }: Progress): boolean {
 	return heldIn(gear, "right")?.weapon === "bow";
@@ -91,6 +102,8 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 			return !weaponsAway && spellTaught(magic, lesson) !== null;
 		case "cast":
 			return !weaponsAway && spellTaught(magic, lesson) !== null;
+		case "send":
+			return !weaponsAway && allyTaught(game) !== null;
 		case "hold":
 			return !weaponsAway && (hasSpells(magic.progress) || hasBow(progress));
 		case "aim":
@@ -141,6 +154,7 @@ export class Teacher {
 		if (guard !== null) this.#learn("block");
 		if (action.kind === "drink") this.#learn("item");
 		if (events.some(({ kind }) => kind === "swapped")) this.#learn("swap");
+		if (events.some(({ kind }) => kind === "ally-sent")) this.#learn("send");
 		for (let { kind, spell } of spells) {
 			if (kind === "cast") this.#learn(SPELLBOOK[spell].rank === "superior" ? "chant" : "cast");
 		}

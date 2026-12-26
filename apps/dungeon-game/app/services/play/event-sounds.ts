@@ -155,6 +155,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"harvested",
 	"reaped",
 	"chilled",
+	"ally-sent",
 	"ally-ready",
 	"ally-swing",
 	"ally-cast",
@@ -264,10 +265,11 @@ function lifeSound({ kind, species }: GameEvent): Sound | undefined {
 	return roar === null ? EVENT_SOUNDS[kind] : [roar, 0.8];
 }
 
-/** The sound of what an ally does: a rattle before it strikes, and its own strike. */
+/** The sound of what an ally does: a rattle before it strikes, a louder one as it takes an order, and its own strike. */
 function allySound({ ally, kind }: GameEvent): Sound | undefined {
 	if (ally === undefined) return undefined;
 	let { spell } = ALLIES[ally];
+	if (kind === "ally-sent") return [`${spell}-flight`, 0.6];
 	if (kind === "ally-ready") return [`${spell}-flight`, 0.3];
 	return [`${spell}-impact`, kind === "ally-dart" ? 0.35 : 0.45];
 }
@@ -284,6 +286,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 			return event.ally === undefined ? hitOf(game) : ["hit", 0.35];
 		case "dummy":
 			return hitOf(game);
+		case "ally-sent":
 		case "ally-ready":
 		case "ally-swing":
 		case "ally-cast":

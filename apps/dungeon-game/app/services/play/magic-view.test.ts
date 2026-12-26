@@ -8,39 +8,58 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { Game } from "~/app/services/game/engine";
+
+import { createAlly } from "~/app/services/game/allies/state";
 import { Magic } from "~/app/services/game/magic/magic";
 import { learnSpell, magicStatsOf, noMagic } from "~/app/services/game/magic/progress";
 import { SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
+import { createFight } from "~/app/test/foes";
+import { startGame } from "~/app/test/game";
 
 import { translatorFor } from "./language";
 import { MagicSigns } from "./magic-hud";
 import { effectText, improvedText, nextText, spellName } from "./magic-texts";
-import { hasSpells, spellsOf } from "./magic-view";
+import { hasSpells, sendsOf, spellsOf } from "./magic-view";
 
-/** The magic of somebody who knows some spells. */
-function magicWith(...spells: Parameters<typeof learnSpell>[1][]): Magic {
+/** A game of somebody who knows some spells. */
+function gameWith(...spells: Parameters<typeof learnSpell>[1][]): Game {
 	let progress = noMagic();
 	for (let spell of spells) learnSpell(progress, spell);
-	return new Magic(progress, magicStatsOf(0));
+	let game = startGame(7);
+	Object.assign(game, { magic: new Magic(progress, magicStatsOf(0)) });
+	return game;
 }
 
 test("nobody without a spell has anything to show", () => {
 	expect(hasSpells(noMagic())).toBe(false);
-	expect(spellsOf(magicWith())).toEqual([null, null, null]);
-	expect(hasSpells(magicWith("spark").progress)).toBe(true);
+	expect(spellsOf(gameWith())).toEqual([null, null, null]);
+	expect(hasSpells(gameWith("spark").magic.progress)).toBe(true);
 });
 
 test("a spell is ready with mana for it, and off without", () => {
-	let magic = magicWith("fireball");
-	expect(spellsOf(magic)[0]).toEqual({ spell: "fireball", ready: true, ring: null });
-	magic.mana = 0;
-	expect(spellsOf(magic)[0]).toMatchObject({ ready: false, ring: null });
+	let game = gameWith("fireball");
+	expect(spellsOf(game)[0]).toEqual({ spell: "fireball", ready: true, ring: null, sends: false });
+	game.magic.mana = 0;
+	expect(spellsOf(game)[0]).toMatchObject({ ready: false, ring: null });
 });
 
 test("the ring follows a chant by steps", () => {
-	let magic = magicWith("spark", "meteor");
-	magic.chant = { slot: 1, spell: "meteor", time: 0.51, length: 1 };
-	expect(spellsOf(magic).map((one) => one?.ring)).toEqual([null, 0.5, undefined]);
+	let game = gameWith("spark", "meteor");
+	game.magic.chant = { slot: 1, spell: "meteor", time: 0.51, length: 1 };
+	expect(spellsOf(game).map((one) => one?.ring)).toEqual([null, 0.5, undefined]);
+});
+
+test("the button of an ally that stands sends it while there is a foe, with or without mana", () => {
+	let game = createFight([{ species: "skeleton", at: { x: 160, y: 100 } }]);
+	learnSpell(game.progress.magic, "golem");
+	expect(spellsOf(game)[0]).toMatchObject({ sends: false });
+	game.allies.push(createAlly("golem", { x: 175, y: 160 }));
+	game.magic.mana = 0;
+	expect(spellsOf(game)[0]).toEqual({ spell: "golem", ready: true, ring: null, sends: true });
+	expect(sendsOf(game)).toEqual(["golem", null, null]);
+	game.room.foes = [];
+	expect(spellsOf(game)[0]).toMatchObject({ ready: false, sends: false });
 });
 
 test("a refused spell shows it for a moment", () => {

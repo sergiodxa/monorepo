@@ -18,7 +18,7 @@ import type { Play } from "~/app/services/play/play";
 import { weaponIn } from "~/app/services/game/gear";
 import { guardHand } from "~/app/services/game/weapons/hands";
 import { prayingText } from "~/app/services/play/growth-words";
-import { spellTaught } from "~/app/services/play/lessons";
+import { allyTaught, spellTaught } from "~/app/services/play/lessons";
 import { spellName } from "~/app/services/play/magic-texts";
 import { THUMBS } from "~/app/services/play/overlay";
 import { SAFE } from "~/app/services/play/page";
@@ -42,12 +42,12 @@ const LESSON_ACTIONS = {
 	aim: "aim",
 	read: "pause",
 } as const satisfies Record<
-	Exclude<Lesson, "cast" | "chant" | "hold" | "attack" | "block">,
+	Exclude<Lesson, "cast" | "chant" | "send" | "hold" | "attack" | "block">,
 	Action
 >;
 
 /** The control a lesson shows, which for a weapon and for a guard is the hand that has it now. */
-function actionOf(lesson: Exclude<Lesson, "cast" | "chant" | "hold">, gear: Gear): Action {
+function actionOf(lesson: Exclude<Lesson, "cast" | "chant" | "send" | "hold">, gear: Gear): Action {
 	if (lesson === "block") return HAND_ACTIONS[guardHand(gear) ?? "left"];
 	if (lesson !== "attack") return LESSON_ACTIONS[lesson];
 	let isOnlyLeft = weaponIn(gear, "right") === null && weaponIn(gear, "left") !== null;
@@ -74,6 +74,16 @@ function LessonHint(handle: Handle<LessonHint.Props>) {
 			return (
 				<Hint action={SPELL_ACTIONS[slot]!} device={device} stick="" spell={spell}>
 					{t(`magic.lessons.${lesson}`, { spell: spellName(t, spell) })}
+				</Hint>
+			);
+		}
+		if (lesson === "send") {
+			let taught = allyTaught(engine);
+			if (taught === null) return null;
+			let { ally, slot, spell } = taught;
+			return (
+				<Hint action={SPELL_ACTIONS[slot]!} device={device} stick="" spell={spell}>
+					{t(`magic.lessons.send.${ally}`)}
 				</Hint>
 			);
 		}

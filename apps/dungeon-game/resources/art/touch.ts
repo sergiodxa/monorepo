@@ -447,23 +447,40 @@ export interface TouchButton {
 	size: TouchSize;
 	state?: TouchState;
 	icon?: Drawing;
+	/** What goes over the lower right of the icon, for a button that does something else now. */
+	badge?: Drawing;
 	/** How charged the attack is, from 0 to 1, or null while it is not charging. */
 	charge?: number | null;
 }
 
 /** Draws a button with its icon in the middle, which sinks a pixel under the finger. */
-export function touchButton({ charge = null, icon, size, state = "rest" }: TouchButton): Drawing {
+export function touchButton({
+	badge,
+	charge = null,
+	icon,
+	size,
+	state = "rest",
+}: TouchButton): Drawing {
 	let wide = TOUCH_SIZES[size];
 	let palette = { ...FACES[state], c: CHARGE.filling, C: CHARGE.ready, t: CHARGE.track };
 	let layers = icon === undefined ? [] : [state === "off" ? fade(icon) : icon];
-	return compose(
-		{ grid: face(wide, charge), palette },
-		layers.map((drawing) => ({
-			drawing,
-			x: Math.floor((wide - drawing.grid[0]!.length) / 2),
-			y: Math.floor((wide - drawing.grid.length) / 2) + (state === "pressed" ? 1 : 0),
-		})),
-	);
+	let sunk = state === "pressed" ? 1 : 0;
+	let middle = layers.map((drawing) => ({
+		drawing,
+		x: Math.floor((wide - drawing.grid[0]!.length) / 2),
+		y: Math.floor((wide - drawing.grid.length) / 2) + sunk,
+	}));
+	let corner =
+		badge === undefined
+			? []
+			: [
+					{
+						drawing: badge,
+						x: wide - badge.grid[0]!.length - 3,
+						y: wide - badge.grid.length - 4 + sunk,
+					},
+				];
+	return compose({ grid: face(wide, charge), palette }, [...middle, ...corner]);
 }
 
 /** Draws the button of what the belt has chosen, with the plate its number is written on. */

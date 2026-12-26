@@ -117,7 +117,7 @@ export function viewOf(game: Game, { skin }: Look): TouchView {
 		item: belt.selected,
 		count: belt.selected === "potion" ? belt.potions : belt.stones,
 		charge: charged === null ? null : Math.floor(charged * CHARGE_STEPS) / CHARGE_STEPS,
-		spells: spellsOf(game.magic),
+		spells: spellsOf(game),
 	};
 }
 

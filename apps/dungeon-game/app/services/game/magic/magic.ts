@@ -11,6 +11,7 @@ import type { Weave } from "../gods";
 import type { GodId, Vector } from "../types";
 
 import { calledBy } from "../allies/balance";
+import { Orders } from "../allies/orders";
 import { HECATE } from "../balance";
 import { damageOfSpell } from "../damage";
 
@@ -97,6 +98,8 @@ export class Magic {
 	direction: Vector = { x: 0, y: 1 };
 	/** What the spells already cast are doing. */
 	readonly field: SpellField;
+	/** The orders to the allies, which the same buttons give while there is somebody to send. */
+	readonly orders = new Orders();
 	/** The spells known; the same object the playthrough saves. */
 	readonly progress: MagicProgress;
 	/** Seconds the page still shows that Hecate helped a spell. */
@@ -190,6 +193,7 @@ export class Magic {
 		this.chant = null;
 		this.aimed = null;
 		this.#waiting = null;
+		this.orders.drop();
 	}
 
 	/** Leaves behind the chant and the spells of a room; mana and cooldowns stay as they are. */

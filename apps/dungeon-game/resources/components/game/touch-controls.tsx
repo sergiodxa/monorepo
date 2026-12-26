@@ -20,6 +20,7 @@ import type { TouchState } from "~/resources/art/touch";
 import { drawingFor } from "~/app/services/play/items";
 import { SAFE } from "~/app/services/play/page";
 import { CONTROL_SIZES, SPELL_CONTROLS, EDGE, layTouch } from "~/app/services/play/touch";
+import { SEND_BADGE } from "~/resources/art/allies";
 import { fistIcon } from "~/resources/art/gear";
 import { EM } from "~/resources/art/pixel-font";
 import { SPELL_ICONS } from "~/resources/art/spells/icons";
@@ -46,11 +47,17 @@ const STICKS = [false, true].map((running) => ({
 	knob: stickKnob(running),
 }));
 
-/** Draws the button of a spell, whose ring follows its chant or its wait. */
-function spellButton({ ready, ring, spell }: SpellView, isHeld: boolean): Drawing {
+/** Draws the button of a spell, whose ring follows its chant or its wait. An arrow tells it sends an ally. */
+function spellButton({ ready, ring, sends, spell }: SpellView, isHeld: boolean): Drawing {
 	let state: TouchState = ready ? "rest" : "off";
 	if (isHeld && ready) state = "pressed";
-	return touchButton({ size: "medium", state, charge: ring, icon: SPELL_ICONS[spell] });
+	return touchButton({
+		size: "medium",
+		state,
+		charge: ring,
+		icon: SPELL_ICONS[spell],
+		...(sends ? { badge: SEND_BADGE } : {}),
+	});
 }
 
 /** The drawing of what a hand holds. */

@@ -18,7 +18,7 @@ import { move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
 import { isInSight, isWall } from "../world/geometry";
 
-import type { Ally, AllyAction, Dart } from "./state";
+import type { Ally, AllyAction, AllyOrder, Dart } from "./state";
 
 import {
 	ALLIES,
@@ -29,6 +29,7 @@ import {
 	COMPANY,
 	DARTS,
 	LEASH,
+	ORDERS,
 	STARTS,
 } from "./balance";
 import { placeBeside } from "./company";
@@ -62,11 +63,15 @@ function distanceOf(one: Vector, other: Vector): number {
 
 /**
  * Whether an ally can hurt a foe: in the open and still fighting. One that has noticed nobody is safe only
- * where the character has to go unnoticed.
+ * where the character has to go unnoticed, unless they sent the ally at it.
  */
-function isFair({ progress, room }: Game, foe: Foe): boolean {
+function isFair({ progress, room }: Game, { order }: Ally, foe: Foe): boolean {
 	if (isBeaten(foe) || isUnseen(foe) || foe.isDummy === true) return false;
-	return isAwake(foe) || (foe.action.kind === "idle" && !isKeptQuiet(progress.god, room));
+	return (
+		isAwake(foe) ||
+		foe === order?.foe ||
+		(foe.action.kind === "idle" && !isKeptQuiet(progress.god, room))
+	);
 }
 
 /**
@@ -79,14 +84,29 @@ function isWithinReach({ hero, room }: Game, ally: Ally, foe: Foe): boolean {
 	return far <= STARTS.near && (isInSight(room, hero, foe) || isInSight(room, ally, foe));
 }
 
-/** The foe an ally goes for: the nearest to it that is not too far from the character. */
+/** Whether a foe is near enough to the spot an ally was sent to for it to fight it there. */
+function isAroundSpot({ room }: Game, ally: Ally, spot: Vector, foe: Foe): boolean {
+	if (distanceOf(spot, foe) > ORDERS.around) return false;
+	return isInSight(room, spot, foe) || isInSight(room, ally, foe);
+}
+
+/**
+ * The foe an ally goes for: the one it was sent at, the nearest around the spot it was sent to, or the
+ * nearest to it that is not too far from the character.
+ */
 function chooseTarget(game: Game, ally: Ally): Foe | null {
 	let { room } = game;
+	let { order } = ally;
+	let sent = order?.foe ?? null;
+	if (sent !== null && isFair(game, ally, sent) && !isLeftToHero(game, sent)) return sent;
+	let spot = order !== null && sent === null ? order.spot : null;
 	let best: Foe | null = null;
 	let least = Infinity;
 	for (let foe of room.foes) {
-		if (!isFair(game, foe) || isLeftToHero(game, foe)) continue;
-		if (!isWithinReach(game, ally, foe)) continue;
+		if (!isFair(game, ally, foe) || isLeftToHero(game, foe)) continue;
+		let isNear =
+			spot === null ? isWithinReach(game, ally, foe) : isAroundSpot(game, ally, spot, foe);
+		if (!isNear) continue;
 		let far = distanceOf(ally, foe) + (isInSight(room, ally, foe) ? 0 : AROUND);
 		if (foe === ally.target) far *= STAYS_ON;
 		if (far >= least) continue;
@@ -123,6 +143,30 @@ function follow(game: Game, ally: Ally, seconds: number): void {
 	let isCloser = distanceOf(ally, hero) < distance - speed * seconds * 0.2;
 	ally.stuck = isCloser || distance < LEASH.far ? 0 : ally.stuck + seconds;
 	if (distance > CATCHES_UP.far || ally.stuck > CATCHES_UP.stuck) catchUp(game, ally);
+}
+
+/**
+ * Goes to the spot an ally was sent to and waits there. After a while with nobody to fight, or without
+ * getting any closer, the order ends and it goes back to the character.
+ */
+function goTo(game: Game, ally: Ally, order: AllyOrder, seconds: number): void {
+	let distance = distanceOf(ally, order.spot);
+	let isThere = distance <= ORDERS.arrives;
+	if (!isThere) {
+		let way = wayTo(game.room, ally, order.spot);
+		let { speed } = ALLIES[ally.kind];
+		walk(game, ally, way, speed, seconds);
+		ally.facing = facingOf(way);
+		isThere = distanceOf(ally, order.spot) > distance - speed * seconds * 0.2;
+	}
+	if (isThere) order.idle += seconds;
+	if (order.idle >= ORDERS.waits) ally.order = null;
+}
+
+/** Ends the order of an ally once the foe it was sent at has fallen, given up or gone. */
+function heed({ room }: Game, ally: Ally): void {
+	let foe = ally.order?.foe ?? null;
+	if (foe !== null && (isBeaten(foe) || !room.foes.includes(foe))) ally.order = null;
 }
 
 /** Steps out of the character's way, to the side they are not walking to. */
@@ -228,7 +272,7 @@ function land(game: Game, ally: Ally, aim: Vector): void {
 		let toFoe = directionTo(ally, foe);
 		let isAhead = distance < 10 || toFoe.x * aim.x + toFoe.y * aim.y >= Math.cos(arc);
 		let isReached = isGround ? distance <= ALLY_EFFECTS.ground : distance <= reach + 4 && isAhead;
-		if (isReached && isFair(game, foe))
+		if (isReached && isFair(game, ally, foe))
 			landed = hitFoe(game, ally, foe, { direction: toFoe }) || landed;
 	}
 	if (landed && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
@@ -241,7 +285,11 @@ function land(game: Game, ally: Ally, aim: Vector): void {
  */
 function live(game: Game, ally: Ally, seconds: number): void {
 	ally.target = chooseTarget(game, ally);
-	if (ally.target !== null) fight(game, ally, ally.target, seconds);
+	let { order } = ally;
+	if (ally.target !== null) {
+		if (order !== null) order.idle = 0;
+		fight(game, ally, ally.target, seconds);
+	} else if (order !== null && order.foe === null) goTo(game, ally, order, seconds);
 	else {
 		follow(game, ally, seconds);
 		stepAside(game, ally, seconds);
@@ -317,7 +365,9 @@ function fly(game: Game, dart: Dart, seconds: number): boolean {
 	let direction = directionTo({ x: 0, y: 0 }, velocity);
 	let struck = game.room.foes.find(
 		(foe) =>
-			isFair(game, foe) && !isDodging(foe) && Math.hypot(foe.x - x, foe.y - 4 - y) < DARTS.radius,
+			isFair(game, owner, foe) &&
+			!isDodging(foe) &&
+			Math.hypot(foe.x - x, foe.y - 4 - y) < DARTS.radius,
 	);
 	if (struck === undefined && dart.left > 0 && !isWall(game.room, x, y)) return true;
 	if (struck !== undefined) {
@@ -362,6 +412,8 @@ export function stepAllies(game: Game, seconds: number): void {
 		ally.safe = Math.max(0, ally.safe - seconds);
 		ally.stuns = Math.max(0, ally.stuns - seconds);
 		ally.sinceHit += seconds;
+		ally.sinceSent += seconds;
+		heed(game, ally);
 		ally.action.time += seconds;
 		stepAction(game, ally, seconds);
 		let isOnItsWay = ally.action.kind === "free" && ally.target !== null;

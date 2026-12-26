@@ -53,5 +53,5 @@ A bigger bar of mana changes no price: it only lets you cast more.
 - Spells do not cost [[Stamina]], so cast while the bar fills up again.
 - They aim at the enemy in front of you. The right stick points them somewhere else.
 - Superior spells are for the start of a fight, before anyone has seen you.
-- Some spells call [[Allies]], who fight on their own.
+- Some spells call [[Allies]], who fight on their own. While one stands and there is an enemy, the button of its spell sends it to attack, for no mana.
 - To learn a spell you need its book: see [[Grimoires]].

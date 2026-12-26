@@ -576,6 +576,16 @@ A hit resolves in order:
     of the character and in sight of them or of the ally. Hidden foes stay unknown to them, and in the missions of Neith
     and Hermes they wait until the character is noticed. They signal before each strike, and are safe from ailments and
     traps.
+  - The character can send them. While an ally stands and there is a foe to send it at, the button of its spell gives
+    an order instead of casting: a tap for the foe ahead or the nearest one, and holding to aim at another or at a
+    spot up to 120 pixels away. An order costs no mana, starts no wait, needs no chant and leaves the character free
+    to walk, guard or strike; it is no blow of theirs, so the count below goes on. The ally stays on that foe anywhere in the
+    room, whether it has noticed anybody or not, until it falls, another order comes or they leave the room. At a
+    spot it fights whoever is within 90 pixels, and comes back after 4 seconds with nobody to fight.
+  - An arrow over the spell's icon tells when its button sends. A foe to send an ally at is one that is awake, or one
+    in sight of the character or of the ally; the foes a mission leaves to the character do not count. With none, the
+    button casts. It also casts when the ally has less than 35% of its life and the spell is ready, so a hurt ally can be
+    renewed in the middle of a fight.
   - They get stronger with the level of the spell and with the skull, and very little with the character's magic: they
     strike again and again for the mana of one cast.
   - They need the character to fight too. Once a foe is awake, after 5 seconds with no blow or spell of the

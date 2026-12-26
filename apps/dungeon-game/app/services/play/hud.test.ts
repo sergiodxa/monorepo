@@ -48,7 +48,7 @@ function manaEnd(full: number): number {
 		progress: { slots: ["frost"] },
 		mana: full,
 	} as unknown as Magic;
-	let options = { full, hasSlots: false, signs: new MagicSigns(), y: 0 };
+	let options = { full, hasSlots: false, sends: [], signs: new MagicSigns(), y: 0 };
 	return Math.max(...boxesOf((context) => drawMagic(context, magic, options)).map((b) => b.right));
 }
 

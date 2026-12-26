@@ -53,5 +53,5 @@ Una barra de maná más grande no cambia ningún precio: solo te deja lanzar má
 - Los hechizos no gastan [[Aguante|aguante]], así que lanzalos mientras la barra se llena otra vez.
 - Apuntan al enemigo que tenés adelante. Con el stick derecho los mandás a otro lado.
 - Los superiores son para empezar una pelea, antes de que alguien te vea.
-- Algunos hechizos llaman [[Aliados]], que pelean por su cuenta.
+- Algunos hechizos llaman [[Aliados]], que pelean por su cuenta. Mientras uno está en pie y hay un enemigo, el botón de su hechizo lo manda a atacar, sin gastar maná.
 - Para aprender un hechizo necesitás su libro: mirá [[Grimorios]].

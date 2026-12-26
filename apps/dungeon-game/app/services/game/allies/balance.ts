@@ -131,6 +131,20 @@ export const LEASH = { fights: 300, runs: 2, far: 60 } as const;
 /** How near the character a foe that has noticed nobody has to be for an ally to start the fight. */
 export const STARTS = { near: 150 } as const;
 
+/**
+ * The orders to an ally: how far ahead of the character a spot can be, how near one it arrives and fights,
+ * the seconds it waits there with nobody to fight, and what a foe out of sight counts as further. Under
+ * `renews` of its life, a spell that is ready calls it again instead of sending it.
+ */
+export const ORDERS = {
+	far: 120,
+	arrives: 10,
+	around: 90,
+	waits: 4,
+	unseen: 1000,
+	renews: 0.35,
+} as const;
+
 /** How near the character an ally waits, and how near them it steps aside. */
 export const COMPANY = { near: 30, aside: 15, apart: 17, beside: 24 } as const;
 

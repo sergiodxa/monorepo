@@ -16,11 +16,22 @@ It cannot see an enemy that hides, and it waits for you to begin while the prey 
 
 Your own attacks and spells never hurt your allies, and they never block your way.
 
+## Sending them
+
+While an ally stands and there is an enemy to fight, the button of its spell sends it instead of casting. An arrow over the spell tells you so.
+
+- **Tap** it to send the ally at the enemy ahead of you, or at the nearest one.
+- **Hold** it to aim, and let go to send the ally at the enemy under the line. With nobody there, it goes to that spot, fights whoever is near, and comes back after {{allies.ORDERS.waits}} seconds with nobody to fight.
+
+Sending costs no mana and has no wait, and you can keep walking, guarding or attacking meanwhile. A ring in the ally's color shows where it is going. The ally stays on that enemy anywhere in the room, even one that has not noticed you, until it falls, you send the ally somewhere else or you leave the room.
+
+When the ally has about a third of its life left and its spell is ready, the button calls a new one instead.
+
 ## How they fall
 
 Enemies attack your allies as well as you. They go for whoever is closest, and turn first to the guard and the golem. Bosses pay them less attention. An ally shows a small bar of life for a while after each hit, and its face is beside your mana.
 
-- Casting the spell again calls a new ally with its whole life. The one before goes away.
+- Casting the spell again calls a new ally with its whole life. The one before goes away. During a fight you can do it once the ally is about to fall, and at any time with no enemy around.
 - Life does not come back by itself.
 - Allies need you in the fight. After {{allies.ALONE.grace}} seconds without a blow or a spell of yours reaching an enemy, they start to wear down, and {{allies.ALONE.lasts}} seconds later they are gone. Any hit of yours starts the count again. The mission of [[Hades]] leaves them whole.
 - An ally goes with you through doors and down the stairs, and waits for you in a saved trip.
@@ -39,5 +50,6 @@ The trophy of a boss still asks for a last blow of your own.
 - To catch somebody by surprise yourself, strike from far away or before your allies get there: a group that wakes up wakes up together.
 - Call them before opening the door to a hard room, and let the mana come back.
 - Strike now and then, even from far away, so they stay whole.
+- Send the guard or the golem at the strongest enemy, and take care of the rest yourself.
 - Let them open the fight. An enemy busy with an ally shows you its back.
 - With only one spell to choose, take the guard if you fight up close and the warrior if you stay away.

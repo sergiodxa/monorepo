@@ -985,6 +985,7 @@ export interface GameEvent extends Vector {
 		| "ally-rose"
 		| "ally-left"
 		| "ally-back"
+		| "ally-sent"
 		| "ally-ready"
 		| "ally-swing"
 		| "ally-cast"

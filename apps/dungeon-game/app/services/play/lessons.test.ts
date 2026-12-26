@@ -10,12 +10,14 @@ import { describe, expect, test } from "vitest";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
 
+import { createAlly } from "~/app/services/game/allies/state";
 import { Game, NO_CONTROLS } from "~/app/services/game/engine";
+import { createFoe } from "~/app/services/game/foes/create";
 import { learnSpell } from "~/app/services/game/magic/progress";
 import { weapon } from "~/app/test/arena";
 import { startGame } from "~/app/test/game";
 
-import { LESSONS, spellTaught, Teacher } from "./lessons";
+import { allyTaught, LESSONS, spellTaught, Teacher } from "./lessons";
 
 /** A playthrough on the first floor of the dungeon, with the belt as given. */
 function below(belt: Partial<Game["progress"]["belt"]> = {}): Game {
@@ -184,6 +186,19 @@ describe("with spells", () => {
 		game.step({ ...NO_CONTROLS, spells: [true], move: { x: 1, y: 0 } });
 
 		expect(teacher.watch(game, [])).toBe(true);
+		expect(teacher.next(game)).toBeNull();
+	});
+
+	test("teaches to send an ally only while there is one to send, until it is sent", () => {
+		let { game, teacher } = caster("golem");
+		teacher = new Teacher(LESSONS.filter((lesson) => lesson !== "send"));
+		expect(teacher.next(game)).toBeNull();
+		game.room.foes = [createFoe(1, "skeleton", { x: game.hero.x, y: game.hero.y - 40 })];
+		game.room.foes[0]!.action = { kind: "hunt", time: 0 };
+		game.allies.push(createAlly("golem", game.hero));
+		expect(teacher.next(game)).toBe("send");
+		expect(allyTaught(game)).toEqual({ slot: 0, ally: "golem", spell: "golem" });
+		teacher.watch(game, [{ kind: "ally-sent", ally: "golem", x: 0, y: 0 }]);
 		expect(teacher.next(game)).toBeNull();
 	});
 

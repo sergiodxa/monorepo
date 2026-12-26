@@ -7,12 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AimedOrder } from "~/app/services/game/allies/orders";
 import type { AimedSpell } from "~/app/services/game/magic/magic";
 import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { Foe, Vector } from "~/app/services/game/types";
 
+import { isUnseen } from "~/app/services/game/foes/state";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { aimedShot } from "~/app/services/game/weapons/bow";
+import { ALLY_LIGHTS } from "~/resources/art/allies";
 import { sizeOf, snap } from "~/resources/art/sprite";
 
 import { grownBy } from "../foe-size";
@@ -43,6 +46,9 @@ const EDGE_STEP = 6;
 
 /** Half the width and the height of the corners around a common foe, and how long each arm is. */
 const CORNERS = { half: 10, height: 22, arm: 4 } as const;
+
+/** The ring where an ally was sent, in units: its size on a common foe, and how much wider the next is. */
+const RINGS = { radius: 13, apart: 4, flat: 0.5 } as const;
 
 /** Draws some dots, first what is behind all of them, so close ones never cover each other. */
 function drawDots({ context }: Brush, dots: ReadonlyArray<Vector>, light: string): void {
@@ -79,12 +85,15 @@ function lineOf(from: Vector, way: Vector, foe: Foe | undefined, time: number): 
 	];
 }
 
-/** The dots of the edge of a circle, which turn slowly. */
-function rimOf({ radius, x, y }: Vector & { radius: number }, time: number): Vector[] {
+/** The dots of the edge of a circle, which turn slowly. `flat` lays it on the floor, as the share of its height. */
+function rimOf(
+	{ flat = 1, radius, x, y }: Vector & { radius: number; flat?: number },
+	time: number,
+): Vector[] {
 	let count = Math.max(8, Math.round((radius * Math.PI * 2) / EDGE_STEP));
 	return Array.from({ length: count }, (_, dot) => {
 		let angle = (dot / count) * Math.PI * 2 + time * 0.4;
-		return { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius };
+		return { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius * flat };
 	});
 }
 
@@ -142,11 +151,42 @@ function isInLight({ artwork, game }: Scene, { x, y }: Foe): boolean {
 	return Math.hypot(x - game.hero.x, y - game.hero.y) <= reach;
 }
 
+/** Draws where an ally would go if its button were let go now. */
+function drawAimedOrder(brush: Brush, scene: Scene, order: AimedOrder): void {
+	let { game, time } = scene;
+	let light = ALLY_LIGHTS[order.ally];
+	let foe = order.foe !== null && isInLight(scene, order.foe) ? order.foe : undefined;
+	drawDots(brush, lineOf(game.hero, order.direction, foe, time), light);
+	if (foe !== undefined) markFoe(brush, foe, light, time);
+	else if (order.foe === null) {
+		drawDots(brush, rimOf({ ...order.spot, radius: RINGS.radius, flat: RINGS.flat }, time), light);
+	}
+}
+
+/**
+ * Draws a ring in the color of each ally sent, around the feet of its foe or over its spot, over the dark.
+ * Those with the same order get one inside of another.
+ */
+export function drawOrders(brush: Brush, { game, time }: Scene): void {
+	for (let [index, { kind, order }] of game.allies.entries()) {
+		if (order === null) continue;
+		let { foe } = order;
+		if (foe !== null && isUnseen(foe)) continue;
+		let size = foe === null ? 1 : grownBy(foe);
+		let radius = RINGS.radius * size + index * RINGS.apart;
+		let light = ALLY_LIGHTS[kind];
+		let at = foe ?? order.spot;
+		drawDots(brush, rimOf({ x: at.x, y: at.y, radius, flat: RINGS.flat }, time), light);
+		if (foe === null) drawDots(brush, [order.spot], light);
+	}
+}
+
 /** Draws where the spell in hand or the arrow on the string would go, over the dark. */
 export function drawAimed(brush: Brush, scene: Scene): void {
 	let { game, time } = scene;
 	let { hero, magic } = game;
 	let { aimed } = magic;
+	if (magic.orders.aimed !== null) drawAimedOrder(brush, scene, magic.orders.aimed);
 	if (aimed !== null) {
 		let { circles, direction, distance, spell, wall } = aimed;
 		let foes = aimed.foes.filter((foe) => isInLight(scene, foe));

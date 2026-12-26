@@ -11,6 +11,12 @@ export default {
 	lessons: {
 		cast: "Cast {$spell}",
 		chant: "Chant {$spell}: it leaves at the end",
+		send: {
+			warrior: "Send your warrior at a foe",
+			guard: "Send your guard at a foe",
+			mage: "Send your mage at a foe",
+			golem: "Send your golem at a foe",
+		},
 		hold: "Hold to aim, let go to cast",
 		drag: "Drag from the button to aim",
 		aim: "Aim while you walk",

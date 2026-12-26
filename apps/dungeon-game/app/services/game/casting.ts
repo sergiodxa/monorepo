@@ -282,14 +282,18 @@ export function stepMagic(
 	let { aim, hero, magic, magicStats, progress } = game;
 	let isMoving = move.x !== 0 || move.y !== 0;
 	let before = magic.direction;
+	let pointing = {
+		cancel,
+		move,
+		stick: aim.stick,
+		front: isMoving ? move : FACINGS[hero.facing],
+	};
+	let casting = magic.orders.step(game, { ...pointing, spells }, FIXED_STEP);
 	magic.step(
 		world,
 		{
-			spells,
-			cancel,
-			move,
-			stick: aim.stick,
-			front: isMoving ? move : FACINGS[hero.facing],
+			...pointing,
+			spells: casting,
 			free: hero.action.kind === "free" && hero.guard === null,
 		},
 		{ god: progress.god, stats: magicStats, seconds: FIXED_STEP },

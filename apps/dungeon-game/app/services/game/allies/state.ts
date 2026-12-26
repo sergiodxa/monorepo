@@ -27,6 +27,14 @@ export type AllyAction =
 	| { kind: "rest"; time: number }
 	| { kind: "stagger"; time: number; push: Vector };
 
+/** Where the character sent an ally: at a foe until it falls, or to a spot for a while. */
+export interface AllyOrder {
+	foe: Foe | null;
+	spot: Vector;
+	/** Seconds it has been with nobody to fight, there or without getting closer to the spot. */
+	idle: number;
+}
+
 /** Somebody a spell called to fight beside the character. Its place is where its feet are. */
 export interface Ally extends Vector {
 	kind: AllyKind;
@@ -48,6 +56,10 @@ export interface Ally extends Vector {
 	stuck: number;
 	/** The foe it fights. */
 	target: Foe | null;
+	/** Where the character sent it, or null while it chooses by itself. */
+	order: AllyOrder | null;
+	/** Seconds since the last order, for its answer to show. */
+	sinceSent: number;
 	/** The foes it has already hit, each of which practised its spell once. */
 	readonly met: WeakSet<Foe>;
 	/** The foes of this room its hits have given the effects of the character's gear to, by id. */
@@ -87,6 +99,8 @@ export function createAlly(
 		stuns: 0,
 		stuck: 0,
 		target: null,
+		order: null,
+		sinceSent: Infinity,
 		met: new WeakSet(),
 		given: new Set(),
 	};

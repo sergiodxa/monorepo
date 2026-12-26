@@ -21,11 +21,12 @@ import { bossBarArea, drawBossBar } from "../boss-bar";
 import { drawHud } from "../hud";
 import { layHud, panelsOf } from "../hud-layout";
 import { drawCompany, drawMagic } from "../magic-hud";
+import { sendsOf } from "../magic-view";
 import { follow, middleOf } from "../view";
 
 import type { Brush, Scene } from "./scene";
 
-import { drawAimed } from "./aim";
+import { drawAimed, drawOrders } from "./aim";
 import { alliesOf, drawAllySigns, drawDarts } from "./allies";
 import {
 	drawField,
@@ -179,7 +180,8 @@ export class Renderer {
 		drawHud(context, game, effects, { crystal: artwork.crystals[0]!, layout, time });
 		if (!game.weaponsAway) {
 			let full = game.magicStats.mana;
-			drawMagic(context, game.magic, { full, hasSlots: !isTouch, signs, y: layout.mana });
+			let sends = isTouch ? [] : sendsOf(game);
+			drawMagic(context, game.magic, { full, hasSlots: !isTouch, sends, signs, y: layout.mana });
 		}
 		let slots = isTouch ? 0 : game.magic.progress.slots.length;
 		drawCompany(context, game, { slots, y: layout.mana });
@@ -207,6 +209,7 @@ export class Renderer {
 		drawSights(brush, scene);
 		drawPrizeGlint(brush, scene);
 		drawAllySigns(brush, scene);
+		drawOrders(brush, scene);
 		drawField(brush, scene);
 		drawFoeSigns(brush, scene);
 		drawPrimed(brush, scene);
