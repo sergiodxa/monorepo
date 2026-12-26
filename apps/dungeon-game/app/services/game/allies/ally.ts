@@ -52,6 +52,16 @@ export interface ChillNumbers {
 	slows: number;
 }
 
+/** The leaps of an ally from one foe to the next after a blow. */
+export interface LeapNumbers {
+	/** How many follow each blow, and how many once its spell has it bounce. */
+	count: number;
+	more: number;
+	/** How far the next foe can be, and how far from it the ally lands. */
+	reach: number;
+	lands: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -90,4 +100,6 @@ export interface AllyData {
 	trail?: TrailNumbers;
 	/** The cold around it, for one made of ice. */
 	chill?: ChillNumbers;
+	/** How it goes from foe to foe, for one made of lightning. */
+	leaps?: LeapNumbers;
 }

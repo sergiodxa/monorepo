@@ -70,12 +70,32 @@ const STORM: Grid = [
 	"......oo........",
 ];
 
+const THUNDER_ELEMENTAL: Grid = [
+	"..o....oo....o..",
+	".oyo..oyo...oyo.",
+	"..oyo.oyyo.oyo..",
+	"...oyooyyooyo...",
+	"....oyyyyyyo....",
+	"....oywwwwyo....",
+	"oo..oyowwoyo..oo",
+	"oyo.oyywwyYo.oyo",
+	".oyoooyyyYoooyo.",
+	"..oyyooyyoooyo..",
+	"...ooovyyvvoo...",
+	"......ovyyo.....",
+	"......oyyo......",
+	".....oyyo.......",
+	"......oyo.......",
+	".......oo.......",
+];
+
 /** The look of lightning. */
 export const LIGHTNING_LOOK: BranchLook<"lightning"> = {
 	icons: {
 		spark: { grid: SPARK, palette: LIGHTNING },
 		"chain-lightning": { grid: CHAIN, palette: LIGHTNING },
 		storm: { grid: STORM, palette: LIGHTNING },
+		"thunder-elemental": { grid: THUNDER_ELEMENTAL, palette: LIGHTNING },
 	},
 	circle: { palette: LIGHTNING, floor: "D", line: "v", light: "y", corners: 8, skip: 2 },
 	glow: COLD,

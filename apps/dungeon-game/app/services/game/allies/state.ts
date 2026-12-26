@@ -75,6 +75,8 @@ export interface Ally extends Vector {
 	readonly given: Set<number>;
 	/** The embers it has left in this room, from the oldest. */
 	embers: Ember[];
+	/** The foes it has gone for since its last signal, each once. */
+	leapt: Foe[];
 }
 
 /** Something an ally shot, on its way: a dart of the mage or an arrow. */
@@ -118,6 +120,7 @@ export function createAlly(
 		met: new WeakSet(),
 		given: new Set(),
 		embers: [],
+		leapt: [],
 	};
 }
 

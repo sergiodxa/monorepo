@@ -33,6 +33,18 @@ export default {
 				multiply: "Caen el doble de rayos.",
 			},
 		},
+		"thunder-elemental": {
+			name: "Elemental de trueno",
+			about: "Llama a un ser de trueno, muy rápido y frágil, que salta de un enemigo a otro.",
+			effects: {
+				stun: "Sus golpes aturden cada tanto.",
+				bounce: "Salta a más enemigos.",
+				endure: "Aguanta más golpes.",
+				area: "Cada golpe alcanza a todos los que tiene alrededor.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"thunder-elemental": "Mandá a tu ser de trueno contra un enemigo",
+	},
 };

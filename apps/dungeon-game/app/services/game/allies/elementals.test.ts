@@ -120,3 +120,40 @@ describe("the being of ice", () => {
 		expect(game.hero.slowed).toBe(0);
 	});
 });
+
+describe("the being of thunder", () => {
+	const LEAPS = ALLIES["thunder-elemental"].leaps!;
+
+	/** How many leaps follow its first blow in a crowd that never falls, and the foes it hits. */
+	function crowd(level: number): { leaps: number; struck: number } {
+		let foes = [60, 90, 120, 150, 180, 210].map((x) => {
+			return { species: "skeleton", at: { x, y: 112 } } as const;
+		});
+		let game = createFight(foes, { awake: true });
+		for (let foe of game.room.foes) {
+			Object.assign(foe, { life: 1e6 });
+			foe.action = { kind: "stagger", time: 0, length: 1000, push: { x: 0, y: 0 } };
+		}
+		let ally = join(game, "thunder-elemental", { x: 40, y: 112 }, level);
+		let told = run(game, 3, { until: () => ally.action.kind === "rest" });
+		return { leaps: told.filter((kind) => kind === "ally-leap").length, struck: ally.leapt.length };
+	}
+
+	test("goes from one foe to the next with a single signal, and hits each once", () => {
+		expect(crowd(1)).toEqual({ leaps: LEAPS.count, struck: LEAPS.count + 1 });
+	});
+
+	test("reaches more of them from level 10 of its spell", () => {
+		expect(crowd(9).leaps).toBe(LEAPS.count);
+		expect(crowd(10).leaps).toBe(LEAPS.more);
+	});
+
+	test("strikes once and rests when there is only one foe", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 120 } }], { awake: true });
+		firstFoe(game).life = 1e6;
+		let ally = join(game, "thunder-elemental", { x: 160, y: 140 });
+		let told = run(game, 3, { until: () => ally.action.kind === "rest" });
+		expect(told.filter((kind) => kind === "ally-swing")).toHaveLength(1);
+		expect(told).not.toContain("ally-leap");
+	});
+});

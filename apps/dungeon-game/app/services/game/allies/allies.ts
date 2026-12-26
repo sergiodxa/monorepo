@@ -14,11 +14,11 @@ import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
 import { isKeptQuiet, isLeftToAllies, isLeftToHero } from "../growth/missions";
 import { knownSpell } from "../magic/progress";
-import { move, wayTo } from "../movement";
+import { isBlocked, move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
 import { isInSight, isWall } from "../world/geometry";
 
-import type { ShotNumbers } from "./ally";
+import type { LeapNumbers, ShotNumbers } from "./ally";
 import type { Ally, AllyAction, AllyOrder, Dart } from "./state";
 
 import {
@@ -327,6 +327,51 @@ function live(game: Game, ally: Ally, seconds: number): void {
 	}
 }
 
+/** Where an ally that leaps at a foe lands: on its own side of it, and right by it. */
+function landingBy(ally: Ally, foe: Foe, lands: number): Vector {
+	let aim = directionTo(ally, foe);
+	return { x: foe.x - aim.x * lands, y: foe.y - aim.y * lands };
+}
+
+/**
+ * The nearest foe an ally can leap to: one it has not gone for since its last signal, with room beside it.
+ */
+function nextToLeap(game: Game, ally: Ally, { lands, reach }: LeapNumbers): Foe | null {
+	let near = game.room.foes.filter(
+		(foe) =>
+			!ally.leapt.includes(foe) &&
+			isAwake(foe) &&
+			isFair(game, ally, foe) &&
+			!isDodging(foe) &&
+			!isLeftToHero(game, foe) &&
+			distanceOf(ally, foe) <= reach &&
+			isInSight(game.room, ally, foe) &&
+			!isBlocked(game, landingBy(ally, foe, lands)),
+	);
+	return near.sort((one, other) => distanceOf(ally, one) - distanceOf(ally, other))[0] ?? null;
+}
+
+/**
+ * Leaps beside the next foe and strikes it at once, for an ally that goes from one to another: a single
+ * signal is enough for all of them, and nothing reaches it on the way. Answers whether it did.
+ */
+function leapOn(game: Game, ally: Ally): boolean {
+	let { leaps } = ALLIES[ally.kind];
+	if (leaps === undefined) return false;
+	if (ally.leapt.length > (hasEffect(ally, "bounce") ? leaps.more : leaps.count)) return false;
+	let foe = nextToLeap(game, ally, leaps);
+	if (foe === null) return false;
+	let aim = directionTo(ally, foe);
+	let spot = landingBy(ally, foe, leaps.lands);
+	game.emit("ally-leap", ally, { ally: ally.kind, to: spot });
+	Object.assign(ally, spot, { target: foe, facing: facingOf(aim) });
+	ally.leapt.push(foe);
+	ally.safe = Math.max(ally.safe, ALLIES[ally.kind].strike);
+	turnTo(ally, { kind: "strike", time: 0, aim });
+	land(game, ally, aim);
+	return true;
+}
+
 /** Runs what an ally is doing for a step. */
 function stepAction(game: Game, ally: Ally, seconds: number): void {
 	let { action } = ally;
@@ -349,11 +394,13 @@ function stepAction(game: Game, ally: Ally, seconds: number): void {
 			}
 			if (action.time < windup) return;
 			turnTo(ally, { kind: "strike", time: 0, aim: action.aim });
+			ally.leapt = target === null ? [] : [target];
 			land(game, ally, action.aim);
 			return;
 		}
 		case "strike":
-			if (action.time >= strike) turnTo(ally, { kind: "rest", time: 0 });
+			if (action.time < strike || leapOn(game, ally)) return;
+			turnTo(ally, { kind: "rest", time: 0 });
 			return;
 		case "rest":
 			giveGround(game, ally, seconds);

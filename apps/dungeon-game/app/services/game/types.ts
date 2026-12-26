@@ -1065,11 +1065,14 @@ export interface GameEvent extends Vector {
 		| "ally-dart"
 		| "ally-hit"
 		| "ally-slam"
+		| "ally-leap"
 		| "ally-fell";
 	/** Which ally it is about. */
 	ally?: AllyKind;
 	/** How far what bursts or lands reaches. */
 	radius?: number;
+	/** Where an ally that leaps lands. */
+	to?: Vector;
 	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
 	/** Whether a skill made a hit a critical one. */

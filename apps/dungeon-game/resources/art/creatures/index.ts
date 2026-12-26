@@ -14,6 +14,7 @@ import { minotaur, talos } from "./bosses/giants";
 import { arachne, hydra } from "./bosses/monsters";
 import { fireElemental } from "./elementals/fire";
 import { iceElemental } from "./elementals/ice";
+import { thunderElemental } from "./elementals/thunder";
 import { hunter, spider, sprite, treant, wasp } from "./forest";
 import { golem, imp, salamander, smithShade, stoneGolem, turret } from "./forge";
 import { fallen, frostArcher, wight, wisp } from "./frozen";
@@ -44,6 +45,7 @@ export const CREATURES = {
 	"stone-golem": stoneGolem,
 	"fire-elemental": fireElemental,
 	"ice-elemental": iceElemental,
+	"thunder-elemental": thunderElemental,
 	salamander,
 	imp,
 	"smith-shade": smithShade,

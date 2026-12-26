@@ -65,6 +65,23 @@ export const LIGHTNING = branch({
 			},
 			stun: 1,
 		},
+		"thunder-elemental": {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "stun" },
+				{ level: 10, effect: "bounce" },
+				{ level: 20, effect: "endure" },
+				{ level: 35, effect: "area" },
+			],
+			numbers: {
+				power: { from: 1.5, to: 1.7 },
+				mana: { from: 40, to: 44 },
+				cooldown: { from: 38, to: 32 },
+				chant: 1.5,
+				bite: 0.9,
+				range: 80,
+			},
+		},
 	},
 	zones: ["charge"],
 	falls: ["bolt"],

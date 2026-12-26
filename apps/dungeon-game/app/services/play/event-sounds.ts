@@ -161,6 +161,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"ally-dart",
 	"ally-hit",
 	"ally-slam",
+	"ally-leap",
 	"ally-fell",
 ]);
 
@@ -269,7 +270,7 @@ function allySound({ ally, kind }: GameEvent): Sound | undefined {
 	if (ally === undefined) return undefined;
 	let { spell } = ALLIES[ally];
 	if (kind === "ally-sent") return [`${spell}-flight`, 0.6];
-	if (kind === "ally-ready") return [`${spell}-flight`, 0.3];
+	if (kind === "ally-ready" || kind === "ally-leap") return [`${spell}-flight`, 0.3];
 	if (kind === "ally-slam") return [`${spell}-impact`, 0.6];
 	return [`${spell}-impact`, kind === "ally-dart" ? 0.35 : 0.45];
 }
@@ -292,6 +293,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "ally-cast":
 		case "ally-dart":
 		case "ally-slam":
+		case "ally-leap":
 			return allySound(event);
 		case "spin":
 			return spinOf(game);

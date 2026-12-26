@@ -1,6 +1,6 @@
 /**
  * The spells of lightning: a spark that flies, the line that jumps from one foe to the next, and the
- * clouds of the storm with their bolts and the charge they leave.
+ * clouds of the storm with their bolts and the charge they leave, and the being that comes down with them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -206,9 +206,40 @@ const chainLightning = { impact: crackle(15, 5, 20) };
 /** The storm: its clouds, the place a bolt will land on, the bolt, its burst and the charge it leaves. */
 const storm = { clouds, sign, flight: strike, impact: crackle(14, 4, 20), area: ground };
 
+/** Bolts fall one after another on the same place until somebody stands in it. */
+const descends = animate(
+	{ width: 56, height: 104, anchor: [28, 90], frames: 9, rate: 14, loops: false },
+	LIGHTNING,
+	(effect, frame) => {
+		let share = frame / 8;
+		effect.mark(patch(6 + 8 * Math.min(1, share * 2), "D", "d"));
+		effect.mark(ring(8 + share * 16, 1.6 - share, share > 0.6 ? "v" : "y", 0.5, 7, share));
+		if (frame < 7 && frame % 2 === 0) {
+			let from: Point = [(scatter(frame, 3) - 0.5) * 34, -86];
+			drawBolt(effect, jagged(from, [0, 0], 7, 6, 60 + frame), 1.5);
+			effect.draw(...rays(7, 0, 11, 1.6, "y", frame / 9), ball(0, 0, 5, 3.4, "y"));
+			effect.mark(ball(0, 0, 3.4, 2.2, "w"));
+		}
+		for (let index = 0; index < 5; index++) {
+			let [x, y] = around(index / 5 + share * 0.4, 12, 0.5);
+			let joints = jagged([x, y], [x * 0.8, y - 16 * (1 - share)], 3, 3, frame * 2 + index);
+			effect.mark(limb(joints, 0.6, 0.3, share > 0.7 ? "v" : "y"));
+		}
+	},
+);
+
+/** The being of thunder: bolts bring it, it crackles where it leaps from, and it goes out in sparks. */
+const thunderElemental = {
+	rise: descends,
+	impact: crackle(12, 4, 22),
+	slam: crackle(28, 5, 20),
+	falls: crackle(18, 6, 16),
+};
+
 /** What every spell of lightning shows. */
 export const LIGHTNING_ANIMATIONS = {
 	spark,
 	"chain-lightning": chainLightning,
 	storm,
+	"thunder-elemental": thunderElemental,
 } as const;

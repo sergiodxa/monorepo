@@ -14,7 +14,7 @@ import { isClear } from "../../../floor";
 import { isUnseen } from "../../../foes/state";
 import { nearestTo, pointAhead } from "../../aim";
 import { LEFTOVER } from "../../balance";
-import { throwBolts } from "../../craft";
+import { calling, throwBolts } from "../../craft";
 
 import { CHAIN, CHARGE_LEFT, STORM } from "./balance";
 
@@ -59,6 +59,7 @@ export const LIGHTNING: Crafts<"lightning"> = {
 				field.storms.push({ cast, time: 0, next: STORM.every / 2, turns: new Map() });
 			},
 		},
+		"thunder-elemental": calling("thunder-elemental"),
 	},
 	zones: { charge: {} },
 	falls: { bolt: { leaves: { kind: "charge", ...LEFTOVER, ...CHARGE_LEFT } } },

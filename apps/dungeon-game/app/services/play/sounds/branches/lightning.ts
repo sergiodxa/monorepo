@@ -81,4 +81,28 @@ export const lightning = {
 		effects: [{ type: "reverb", size: 0.9, mix: 0.35 }],
 		loudness: -7.5,
 	}),
+	"thunder-elemental-cast": (v: number): Recipe => ({
+		blips: [
+			...zap(0, 52 + v, 0.2, 0.6),
+			...zap(0.4, 55 + v, 0.2, 0.7),
+			...zap(0.75, 59 + v, 0.2, 0.8),
+			...zap(1, 47 + v, 0.35, 1),
+			{ instrument: thump(0.6, 0.9, 22), pitch: 32 + v, at: 1 },
+			burst(1.05, 0.8, 0.7, 320, 1500),
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.35 }],
+		loudness: -9.5,
+	}),
+	"thunder-elemental-flight": (v: number): Recipe => ({
+		blips: [0, 0.05, 0.12, 0.17].map((at, index) => ({
+			instrument: buzz({ attack: 0.002, decay: 0.05, gain: 0.45, cutoff: 2800 }),
+			pitch: 66 + v + index * 4,
+			at,
+		})),
+		loudness: -17,
+	}),
+	"thunder-elemental-impact": (v: number): Recipe => ({
+		blips: [...zap(0, 60 + v, 0.14, 0.8), { instrument: thump(0.2, 0.6, 14), pitch: 40 + v }],
+		loudness: -11,
+	}),
 } as const;

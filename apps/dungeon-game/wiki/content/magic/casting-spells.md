@@ -19,7 +19,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 
 - **Fire** burns and explodes: [[Fireball]], [[Wall of Flames]], [[Meteor]] and the [[Fire Elemental]], which fights beside you.
 - **Ice** slows and holds: [[Shard]], [[Blizzard]], [[Ice Prison]] and the [[Ice Elemental]], which fights beside you.
-- **Lightning** is quick and stuns: [[Spark]], [[Chain Lightning]] and [[Storm]].
+- **Lightning** is quick and stuns: [[Spark]], [[Chain Lightning]], [[Storm]] and the [[Thunder Elemental]], which fights beside you.
 - **Wind** moves enemies: [[Gust]], [[Whirlwind]] and [[Hurricane]].
 - **Earth** hits hard from close: [[Rock]], [[Spikes]], [[Earthquake]] and the [[Golem (spell)]], which fights beside you.
 - **Light** looks after you: [[Ray of Light]], [[Sanctuary]] and [[Healing]].

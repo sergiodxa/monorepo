@@ -33,6 +33,18 @@ export default {
 				multiply: "Twice as much lightning falls.",
 			},
 		},
+		"thunder-elemental": {
+			name: "Thunder Elemental",
+			about: "Calls a being of thunder, very fast and frail, that leaps from foe to foe.",
+			effects: {
+				stun: "Its blows stun now and then.",
+				bounce: "It leaps to more foes.",
+				endure: "It takes more hits.",
+				area: "Each blow hits everyone around it.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"thunder-elemental": "Send your being of thunder at a foe",
+	},
 };

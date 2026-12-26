@@ -93,6 +93,7 @@ function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burs
 	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
 	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
 	if (kind === "ally-fell" || kind === "ally-left") return play("falls");
+	if (kind === "ally-leap") return play("impact");
 	if (kind === "ally-dart") return play(radius > 0 ? "explosion" : "impact");
 	if (kind !== "ally-slam") return null;
 	return play(radius === ground ? "slam" : "explosion");
@@ -129,6 +130,9 @@ function show(memory: Memory, time: number): void {
 	for (let event of memory.acts) {
 		let burst = actOf(event, time);
 		if (burst !== null) memory.bursts.push(burst);
+		let { kind, to, x, y } = event;
+		if (kind === "ally-leap" && to !== undefined)
+			memory.lines.push({ from: { x, y }, to, since: time });
 	}
 	memory.acts = [];
 }
