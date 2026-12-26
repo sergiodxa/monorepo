@@ -16,11 +16,17 @@ La rareza de una pieza dice cuántas [[Propiedades]] tiene y cuánto vale. No ca
 
 ## Cómo encontrar mejores
 
-- Bajá más. Cada piso hace un poco más probables las más raras.
+- Bajá más. Cada piso hace más probables las más raras: mirá la tabla de abajo.
 - Vencé enemigos de otro color, enemigos fuertes, campeones y jefes.
 - Abrí cofres.
 - Mejorá las que tenés con [[Gemas]], hasta épico.
 
 Las piezas legendarias y míticas tienen un nombre y un poder propio, y aparecen desde el piso {{fight.LOOT.named}}: mirá [[Piezas con nombre]].
+
+## Cada cuánto aparece cada una
+
+{{table rarities-by-floor}}
+
+Las piezas comunes se vuelven más escasas desde el piso {{fight.LOOT.fades.common.from}}, y no encontrás ninguna desde el piso {{fight.LOOT.fades.common.to}}. A las poco comunes les pasa lo mismo desde el piso {{fight.LOOT.fades.uncommon.from}}. Las raras y las épicas ocupan su lugar. Los cofres, los campeones y los jefes dan más suerte que la tabla.
 
 Una pieza rara es más cara de reparar, así que vendé las que no uses.

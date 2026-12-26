@@ -11,7 +11,7 @@ Some rooms of the dungeon have a chest. Anybody can open it, and nothing nasty j
 
 - Always some coins: {{fight.DROPS.chest.coins.from}} to {{fight.DROPS.chest.coins.to}} on the first floor, and more on each floor below.
 - {{fight.DROPS.chest.parts.from}} to {{fight.DROPS.chest.parts.to}} [[Monster parts|parts]] of one kind.
-- Or, {{percent fight.DROPS.chest.equipment}} of the time, a piece of equipment made for that floor in place of the parts. It is a little more likely to be [[Rarity|rare]] than one an enemy leaves.
+- Or, {{percent fight.DROPS.chest.equipment}} of the time, a piece of equipment made for that floor in place of the parts. It is a little more likely to be [[Rarity|rare]] than one an enemy leaves, and the deeper the floor, the better its [[Materials|material]].
 - {{percent fight.GEMS.from.chest}} of the time, a [[Gems|gem]] besides the rest.
 - {{percent fight.GRIMOIRES.chest}} of the time, a [[Grimoires|grimoire]] with a spell you do not know, besides the rest. It is {{percent fight.GRIMOIRES.follower.chest}} or more if your god is one of magic: see [[Grimoires]].
 

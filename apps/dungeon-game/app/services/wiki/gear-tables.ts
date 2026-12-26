@@ -42,7 +42,7 @@ import {
 	SHIELD_MATERIALS,
 	UNIQUE_PIECES,
 } from "~/app/services/game/items";
-import { effectsFor, spoilsOf } from "~/app/services/game/loot";
+import { effectsFor, materialWeights, rarityWeights, spoilsOf } from "~/app/services/game/loot";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
 import { newProgress } from "~/app/services/game/start";
@@ -192,6 +192,51 @@ export function raritiesTable({ language, words }: Writing): string {
 			];
 		}),
 	);
+}
+
+/** The floors the tables of what is found show, from the first one to well below the last boss. */
+const SAMPLED = [1, 15, 30, 45, 60, 80, 100] as const;
+
+/** A share in whole parts of a hundred, with a dash for none and a mark for one that would round to none. */
+function shareOf(weight: number, all: number): string {
+	if (weight === 0) return "—";
+	let share = Math.round((100 * weight) / all);
+	return share === 0 ? "< 1%" : `${share}%`;
+}
+
+/** How often each option is found on some floors, a row for each floor. */
+function sharesByFloor(
+	{ language, words }: Writing,
+	heads: string[],
+	weightsOn: (floor: number) => ReadonlyArray<readonly [string, number]>,
+): string {
+	return markdownTable(
+		[words.wiki.columns.floor, ...heads],
+		SAMPLED.map((floor) => {
+			let weights = weightsOn(floor);
+			let all = weights.reduce((sum, [, weight]) => sum + weight, 0);
+			return [written(floor, language), ...weights.map(([, weight]) => shareOf(weight, all))];
+		}),
+	);
+}
+
+/** How often armor of each material is found on some floors; a shield of wood is as common as armor of leather. */
+export function materialsByFloorTable(writing: Writing): string {
+	let { stuffs } = writing.words.game.items;
+	let heads = ARMOR_MATERIALS.map((material) =>
+		material === "leather" ? `${stuffs.leather} / ${stuffs.wood}` : stuffs[material],
+	);
+	return sharesByFloor(writing, heads, (floor) => materialWeights(ARMOR_MATERIALS, floor));
+}
+
+/** How often a piece of each rarity is found on some floors, without the luck of a chest or a boss. */
+export function raritiesByFloorTable(writing: Writing): string {
+	let { rarities } = writing.words.game.items;
+	let heads = RARITIES.map((rarity) => rarities[rarity]);
+	return sharesByFloor(writing, heads, (level) => {
+		let weights = new Map(rarityWeights({ level }));
+		return RARITIES.map((rarity) => [rarity, weights.get(rarity) ?? 0]);
+	});
 }
 
 /** How much of an effect a property has on the first floor, in the unit a player reads. */

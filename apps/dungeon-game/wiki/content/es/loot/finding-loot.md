@@ -25,6 +25,7 @@ Todo lo que encontrás va a tu [[Bolsas|bolsa]] y corre peligro hasta que salgas
 
 ## Consejos
 
+- Cuanto más bajás, mejor es lo que encontrás: mirá [[Materiales]] y [[Rareza]].
 - El equipo que encontrás está usado: viene con entre {{percent fight.FOUND.from}} y {{percent fight.FOUND.to}} de su estado. El de un jefe es nuevo.
 - Volvé cuando la bolsa esté por la mitad. Lo que perdés al [[Caer|caer]] siempre es más que lo que entra en la otra mitad.
 - Lo que no podés cargar se queda en el piso hasta que te vayas.

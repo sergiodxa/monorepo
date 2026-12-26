@@ -16,11 +16,17 @@ The rarity of a piece says how many [[Properties]] it has and how much it is wor
 
 ## How to find better ones
 
-- Go deeper. Each floor makes the rarer ones a little more likely.
+- Go deeper. Each floor makes the rarer ones more likely: see the table below.
 - Beat enemies of another color, strong ones, champions and bosses.
 - Open chests.
 - Improve the ones you have with [[Gems]], up to epic.
 
 Legendary and mythic pieces have a name and a power of their own, and appear from floor {{fight.LOOT.named}}: see [[Named pieces]].
+
+## How often you find each one
+
+{{table rarities-by-floor}}
+
+Common pieces become rarer from floor {{fight.LOOT.fades.common.from}}, and you find none from floor {{fight.LOOT.fades.common.to}}. Uncommon ones do the same from floor {{fight.LOOT.fades.uncommon.from}}. Rare and epic pieces take their place. Chests, champions and bosses are luckier than the table.
 
 A rare piece costs more to mend, so sell the ones you do not use.

@@ -26,4 +26,14 @@ What a piece is made of decides how hard it hits, how much it stops and how long
 
 A piece is made for a floor, and each floor adds {{percent fight.LEVEL_POWER}} to what it does. A good iron sword from floor 20 is better than it looks.
 
-Steel appears from floor {{fight.LOOT.materials.steel.from}} and orichalcum from floor {{fight.LOOT.materials.orichalcum.from}}, and both become more common as you go down. The [[Workshop]] can also make them.
+The best materials take the place of the others as you go down. This is how often each one is found, for armor and shields:
+
+{{table materials-by-floor}}
+
+- **Steel** appears from floor {{fight.LOOT.materials.steel.from}} and **orichalcum** from floor {{fight.LOOT.materials.orichalcum.from}}.
+- **Leather and wood** become rarer from floor {{fight.LOOT.materials.leather.fades.from}}, and nothing is made of them from floor {{fight.LOOT.materials.leather.fades.to}}. If you want light armor down there, look for orichalcum.
+- **Iron** becomes rarer from floor {{fight.LOOT.materials.iron.fades.from}}, and is gone from floor {{fight.LOOT.materials.iron.fades.to}}.
+
+Bows, the cestus, [[Staff|staffs]], [[Scepter|scepters]] and [[Mage's objects]] are never of iron, so steel and orichalcum are more common among them. The smithy shows new pieces every day, made for your deepest floor by the same rule.
+
+You can still buy the first materials in town. The [[Workshop]] can also make them.

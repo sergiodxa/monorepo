@@ -25,6 +25,7 @@ Everything you find goes in your [[Bags|bag]] and stays at risk until you walk o
 
 ## Tips
 
+- The deeper you go, the better what you find: see [[Materials]] and [[Rarity]].
 - Found equipment is worn: it comes with {{percent fight.FOUND.from}} to {{percent fight.FOUND.to}} of its condition. A boss leaves its piece new.
 - Go home when the bag is half full. What you lose by [[Falling|falling]] is always more than what fits in the other half.
 - Something you cannot carry stays on the floor until you leave.
