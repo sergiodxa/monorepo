@@ -241,7 +241,8 @@ A hit resolves in order:
   Skeleton Warrior. Hecate teaches Fireball and Spark, and leaves the third slot for a spell found or bought.
 - A playthrough begun with fewer gods keeps the ones its floor cities and its people had. The church of
   the city holds every altar in all of them.
-- The gods of the game are sixteen, eight on each side of the church, so their number is always even:
+- The gods of the game are sixteen, eight on each side of the church, so their number is always even. The nave grows
+  with them, and four more are [proposed with their branches](#the-branches-to-come):
 
 | God        | Mythology | Style            | Affinity  | Blessing                                                                               | Level-up mission                              |
 | ---------- | --------- | ---------------- | --------- | -------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -406,7 +407,8 @@ The feats of each god:
 | Staff       | Two   | Makes every spell stronger, and gives mana  | Magic                  |
 | Scepter     | One   | Half of what a staff gives to spells        | Magic                  |
 
-- The hand beside a scepter can hold a shield or an object made for spells. None of the three strikes:
+- The hand beside a scepter can hold a shield or an object made for spells. None of them strikes. Three more wait for
+  [their branches](#the-branches-to-come):
 
 | Object | What it gives                                                                     |
 | ------ | --------------------------------------------------------------------------------- |
@@ -549,41 +551,50 @@ The feats of each god:
 - Each spell improves with use, automatically, following a fixed list of improvements by level.
 - Improvements add effects drawn from one shared list, which equipment uses too.
 - A well-trained basic spell should still leave the player considering a more advanced one.
+- Spells have four ranks: basic, advanced, superior and ancestral. Each branch has one ancestral spell, which
+  takes the place of another among the three. Ancestral spells need a chant, improve at levels 5, 10, 20 and 35,
+  and their grimoires are sold and found from floor 25 on, rarer in chests than superior ones.
+- The golem is ancestral, and whoever already knew it or held its grimoire keeps it, with its level and its
+  practice, above floor 25 too.
+- One elemental comes with the character at a time, whichever its branch: calling another replaces it. It can
+  stand beside skeletons and animals, which keep one for each spell.
+- The magic grows to twelve branches and forty-eight spells, as [told below](#the-branches-to-come).
 
 **Proposed**
 
-- There are twenty-four spells, three in each of eight branches. A character still holds three:
+- There are twenty-five spells in eight branches. Only the earth branch has its ancestral one so far:
 
-| Element    | Basic            | Advanced        | Superior      |
-| ---------- | ---------------- | --------------- | ------------- |
-| Fire       | Fireball         | Wall of Flames  | Meteor        |
-| Ice        | Shard            | Blizzard        | Ice Prison    |
-| Lightning  | Spark            | Chain Lightning | Storm         |
-| Wind       | Gust             | Whirlwind       | Hurricane     |
-| Earth      | Rock             | Spikes          | Golem         |
-| Light      | Ray of Light     | Sanctuary       | Healing       |
-| Darkness   | Venom Dart       | Mist            | Eclipse       |
-| Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage |
+| Element    | Basic            | Advanced        | Superior      | Ancestral |
+| ---------- | ---------------- | --------------- | ------------- | --------- |
+| Fire       | Fireball         | Wall of Flames  | Meteor        |           |
+| Ice        | Shard            | Blizzard        | Ice Prison    |           |
+| Lightning  | Spark            | Chain Lightning | Storm         |           |
+| Wind       | Gust             | Whirlwind       | Hurricane     |           |
+| Earth      | Rock             | Spikes          | Earthquake    | Golem     |
+| Light      | Ray of Light     | Sanctuary       | Healing       |           |
+| Darkness   | Venom Dart       | Mist            | Eclipse       |           |
+| Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage |           |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
-| Spell            | At level 1                                                                  | Then                                                     |
-| ---------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Gust             | A blade of wind that cuts and pushes                                        | Pushes harder; pierces                                   |
-| Whirlwind        | Drags the foes around it to its center                                      | Slows; grows; follows a foe                              |
-| Hurricane        | Turns around the character and moves with them, hitting and pushing         | Pushes harder; stuns; gives mana back; two more leave it |
-| Rock             | A heavy stone                                                               | Stuns; bursts into splinters                             |
-| Spikes           | A line of stone rises ahead                                                 | Slows; longer; pushes                                    |
-| Golem            | Calls a golem: slow, tough, and foes turn to it                             | Pushes; stuns; strikes the ground; bursts when it falls  |
-| Ray of Light     | A quick ray                                                                 | Dazzles, which stuns; bounces                            |
-| Sanctuary        | A lit circle that hurts foes and gives stamina back to whoever stands in it | More stamina; grows; gives mana back                     |
-| Healing          | A burst of light that hurts foes around, and treats one wound               | Dazzles; grows; gives stamina back; treats two wounds    |
-| Venom Dart       | A dart that poisons                                                         | Slows; three darts                                       |
-| Mist             | A cloud that poisons, where foes lose sight of the character                | Slows; grows; follows a foe                              |
-| Eclipse          | The room goes dark: foes take damage and hit less hard                      | Slows; poisons; gives stamina back; bursts at its end    |
-| Skeleton Warrior | Calls a skeleton with a sword and a shield, and foes turn to it a little    | Lasts longer; gives hits back                            |
-| Skeleton Archer  | Calls a skeleton that shoots arrows from far away and steps back from foes  | Goes through a foe; two arrows; stuns                    |
-| Skeleton Mage    | Calls a skeleton that casts darkness from a distance                        | Poisons; two darts; explodes; follows its target         |
+| Spell            | At level 1                                                                                            | Then                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Gust             | A blade of wind that cuts and pushes                                                                  | Pushes harder; pierces                                   |
+| Whirlwind        | Drags the foes around it to its center                                                                | Slows; grows; follows a foe                              |
+| Hurricane        | Turns around the character and moves with them, hitting and pushing                                   | Pushes harder; stuns; gives mana back; two more leave it |
+| Rock             | A heavy stone                                                                                         | Stuns; bursts into splinters                             |
+| Spikes           | A line of stone rises ahead                                                                           | Slows; longer; pushes                                    |
+| Earthquake       | The ground shakes around the character for three seconds, hurting and staggering whoever stands on it | Slows; grows; stuns; leaves cracks                       |
+| Golem            | Calls a golem: slow, tough, and foes turn to it                                                       | Pushes; stuns; strikes the ground; bursts when it falls  |
+| Ray of Light     | A quick ray                                                                                           | Dazzles, which stuns; bounces                            |
+| Sanctuary        | A lit circle that hurts foes and gives stamina back to whoever stands in it                           | More stamina; grows; gives mana back                     |
+| Healing          | A burst of light that hurts foes around, and treats one wound                                         | Dazzles; grows; gives stamina back; treats two wounds    |
+| Venom Dart       | A dart that poisons                                                                                   | Slows; three darts                                       |
+| Mist             | A cloud that poisons, where foes lose sight of the character                                          | Slows; grows; follows a foe                              |
+| Eclipse          | The room goes dark: foes take damage and hit less hard                                                | Slows; poisons; gives stamina back; bursts at its end    |
+| Skeleton Warrior | Calls a skeleton with a sword and a shield, and foes turn to it a little                              | Lasts longer; gives hits back                            |
+| Skeleton Archer  | Calls a skeleton that shoots arrows from far away and steps back from foes                            | Goes through a foe; two arrows; stuns                    |
+| Skeleton Mage    | Calls a skeleton that casts darkness from a distance                                                  | Poisons; two darts; explodes; follows its target         |
 
 - **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
   Past that it still hurts whoever is around.
@@ -627,12 +638,13 @@ The feats of each god:
     less far than one who fights with a staff and three small spells.
 
 - The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
-  and 5,000 for a superior one from floor 12 on. The floor is the deepest one reached.
-  The branches take turns, so each one has its day in every rank within eight days, and every other day
+  5,000 for a superior one from floor 12 on and 15,000 for an ancestral one from floor 25 on. The floor is the
+  deepest one reached. The branches that have a spell of a rank take turns, so each one has its day in every
+  rank within eight days, and every other day
   Nina tells which book arrives the next morning. 5% of the chests also hold a grimoire, of any branch.
 - Whoever worships a god of magic, one whose gift has a spell, learns more from chests, so a mage does not
   depend on coins. 20% of them hold a grimoire, and after four without one the next has it. Half of the
-  books are of the branches of the god's gift, each of those once, and the rest of any. From floors 5 and 12 on the
+  books are of the branches of the god's gift, each of those once, and the rest of any. From floors 5, 12 and 25 on the
   chance is 60% until a chest gives the first book of the rank that floor opens, and that book is of it.
   Most followers bring home the first of each rank within two trips. The altar tells it before the choice.
   Selling every spare book is worth about a twentieth of what a trip earns.
@@ -652,6 +664,85 @@ The feats of each god:
 - No price, cooldown or damage depends on the size of the mana bar, so a bigger bar is pure gain.
 - Shared effects: burn, explode, poison; slow, stun, push; pierce, bounce, multiply, chase; leave
   an area on the floor; recover stamina, recover mana.
+
+### The branches to come
+
+**Agreed**
+
+None of this is built yet, except the golem. Every new ally follows the rules of the ones there are: it grows with the
+level of its spell and the character's magic, answers hits with the effects of the armor, and takes orders.
+
+- The ancestral spells of the branches there are:
+
+| Branch     | Spell             | How it fights                                                                                     |
+| ---------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| Fire       | Fire Elemental    | In the front line, leaves embers where it steps and bursts when it falls                          |
+| Ice        | Ice Elemental     | Slow, and slows every foe near it                                                                 |
+| Lightning  | Thunder Elemental | Very fast, leaps from foe to foe, with little life                                                |
+| Wind       | Air Elemental     | Pushes and gathers foes, and turns arrows aside                                                   |
+| Earth      | Golem             | The wall                                                                                          |
+| Light      | Light Elemental   | Hardly attacks: lights the room, by the rules of the dark, dazzles and gives stamina back         |
+| Darkness   | Shadow            | Foes never notice it: it appears behind one, strikes and hides                                    |
+| Necromancy | Raise the Fallen  | The last foe beaten rises and fights for the character, never a boss nor its traits as a champion |
+
+- The seven that count as elementals are fire, ice, thunder, air, light, the golem and the shadow.
+- Four new branches, each with a god who teaches it:
+
+| Branch   | God        | Basic          | Advanced        | Superior       | Ancestral     |
+| -------- | ---------- | -------------- | --------------- | -------------- | ------------- |
+| Nature   | Cernunnos  | Wolf           | Hawk            | Bear           | White Stag    |
+| Runes    | Odin       | Blast Rune     | Binding Rune    | Runic Circle   | Rune Guardian |
+| Illusion | Loki       | Decoy          | Invisibility    | Confusion      | Double        |
+| Forge    | Hephaestus | Enchanted Edge | Floating Shield | Rain of Swords | Living Armor  |
+
+- **Nature** is played with a pack, and its damage is physical, so it works where the elements do not. The wolf
+  is fast, cuts, and chases whoever flees or stays far. The hawk pierces from the air, is hard to hit and shows
+  hidden foes. The bear has much life, a heavy blunt paw, and draws the foes. The white stag strengthens the
+  other animals near it and gives mana back, and hardly attacks.
+- **Runes** have to serve with a foe already close, with no time to prepare a room. They are thrown at the floor, as
+  far as wanted, also under a foe, where they go off after half a second. With nobody there they wait for a
+  step. From level 10 of a rune spell, a dodge leaves a small one behind. Up to three wait at once. The blast rune
+  is blunt, the binding rune holds whoever steps on it, the runic circle hurts and pushes out whoever enters
+  it around the character, and the rune guardian is an ally of stone that stays put and pierces from afar.
+- **Illusion** deceives more than it hits, for going down without fighting. The decoy stands and draws the foes, whose blows
+  for it can reach each other. Invisibility makes them lose the character for some seconds, and the first
+  hit ends it and is stronger. Confusion makes the foes of an area fight each other, and a boss only hesitate. The double
+  looks like the character, hair and clothes included, and fights with the same weapon.
+- **Forge** is magic for whoever fights with weapons. The enchanted edge hits harder and ignores part of the
+  armor for some seconds. The floating shield turns around the character and stops some hits. The rain of swords falls on
+  an area with the kind of damage of the weapon held. The living armor fights beside the character, and
+  later stops hits for them.
+
+**Proposed**
+
+None of this is built, except the three objects, which stay out of the game until their branch arrives, and the
+room for the four gods in the church.
+
+- The four gods are of magic, so chests help their followers with grimoires:
+
+| God        | Mythology | Gift                | Teaches        | Affinity  | Blessing                                                                   | Level-up mission                                    |
+| ---------- | --------- | ------------------- | -------------- | --------- | -------------------------------------------------------------------------- | --------------------------------------------------- |
+| Cernunnos  | Celtic    | Scepter and horn    | Wolf           | Endurance | A foe an animal is fighting takes more damage from the character           | Beat a group without losing an animal               |
+| Odin       | Norse     | Spear and runestone | Blast Rune     | Magic     | A foe that a rune reached takes more from the next hit                     | Beat three foes with runes                          |
+| Loki       | Norse     | Dagger and mask     | Decoy          | Agility   | A hit on a foe busy with somebody else is stronger                         | Reach the stairs with foes left behind and no wound |
+| Hephaestus | Greek     | Hammer              | Enchanted Edge | Strength  | An enchanted weapon does not wear, and mends a little with each foe beaten | Beat a strong armored foe with an enchanted weapon  |
+
+- No new weapon is needed. Three of the branches have an object for the other hand, which gives little to the
+  spells of any other. The forge has none, since it works on the weapon:
+
+| Object    | Branch   | What it gives                                                   |
+| --------- | -------- | --------------------------------------------------------------- |
+| Horn      | Nature   | Stronger animals. The skull keeps darkness and every other ally |
+| Runestone | Runes    | Stronger runes, and one more that can wait                      |
+| Mask      | Illusion | Stronger illusions that last longer                             |
+
+- Each object has a mythic piece and two legendary ones, not built yet:
+
+| Object    | Mythic             | Legendary                              |
+| --------- | ------------------ | -------------------------------------- |
+| Horn      | Gjallarhorn        | Horn of Amalthea; Olifant              |
+| Runestone | Runes of Sigrdrífa | Rök Stone; Jelling Stone               |
+| Mask      | Mask of Dionysus   | Mask of Agamemnon; Mask of Tutankhamun |
 
 ### What equipment adds to spells
 
