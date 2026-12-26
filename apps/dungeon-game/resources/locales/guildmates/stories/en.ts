@@ -411,4 +411,25 @@ export default {
 			third: "I carved 'I arrived' underneath. With the mistake. On purpose, for once.",
 		},
 	},
+	"adventurer-19": {
+		"chapter-1": {
+			first: "I left a decoy on floor three, for practice. When I came back, it was taking a bow.",
+			second: "I didn't teach it that. I don't bow that well.",
+		},
+		"chapter-2": {
+			first: "It's still there, and it's performing. The skeletons were sitting down. In rows.",
+			second:
+				"I stood at the back. It did my monologue. It got a silence I've never got in my life.",
+		},
+		"chapter-3": {
+			first: "I went on stage with it. One of us would say a line, and the other would finish it.",
+			second: "At the end somebody clapped. Bones make a very good sound for that.",
+		},
+		"chapter-4": {
+			first: "Today there was nobody there. Only my mask, on the floor, facing the seats.",
+			second:
+				"A decoy lasts some seconds. That one lasted a whole season. I looked at the seats for a while.",
+			third: "This is the mask. It wasn't my grandfather's. Now you know, and nobody else does.",
+		},
+	},
 };

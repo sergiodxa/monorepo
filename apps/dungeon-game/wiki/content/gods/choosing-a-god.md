@@ -33,6 +33,7 @@ Your game begins in [[The church]], where every god has an altar. You choose one
 | [[Ogún]]       | want to meet a whole group with one swing          | [[Heavy sword]]                         |
 | [[Cernunnos]]  | want an animal at their side and to strike with it | [[Scepter]], horn and [[Wolf]]          |
 | [[Odin]]       | set a trap first and strike after                  | [[Spear]], runestone and [[Blast Rune]] |
+| [[Loki]]       | trick a foe and strike it while it looks away      | [[Dagger]], mask and [[Decoy]]          |
 
 ## What each one makes grow
 

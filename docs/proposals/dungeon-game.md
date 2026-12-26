@@ -237,6 +237,7 @@ A hit resolves in order:
 | Ogún       | Heavy sword |           |
 | Cernunnos  | Scepter     | Horn      |
 | Odin       | Spear       | Runestone |
+| Loki       | Dagger      | Mask      |
 
 - Kagutsuchi, Skadi and Illapa teach the basic spell of their element from the start: Fireball, Shard
   and Spark. Shu teaches Gust, Pachamama Rock, Amaterasu Ray of Light, Morrigan Venom Dart and Hades the
@@ -246,26 +247,27 @@ A hit resolves in order:
 - The altars stand in pairs, one on each side of the church, and the nave grows with them. The gods of the
   game, the last four of them for [the newest branches](#the-newest-branches):
 
-| God        | Mythology | Style            | Affinity  | Blessing                                                                                   | Level-up mission                              |
-| ---------- | --------- | ---------------- | --------- | ------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| Týr        | Norse     | Sword and shield | Strength  | A well-timed block returns more damage                                                     | Duel a champion                               |
-| Neith      | Egyptian  | Bow              | Dexterity | Hits on a foe that has not noticed the character are stronger, and grow with dexterity     | Track a unique prey, which can get away twice |
-| Kagutsuchi | Japanese  | Fire magic       | Magic     | Charged attacks set foes on fire, and fire spreads between foes                            | Beat a group using only magic                 |
-| Athena     | Greek     | Spear and shield | Endurance | Armor stops more while the character stands still, and so does the shield                  | Survive three waves of foes                   |
-| Thor       | Norse     | Hammers          | Strength  | The heavy hits of a weapon stun                                                            | Bring down a giant                            |
-| Hermes     | Greek     | Daggers          | Agility   | A dodge makes the next hit stronger                                                        | Steal something with no guard noticing        |
-| Pollux     | Greek     | Fists            | Endurance | From the third hit on, a combo gives stamina back                                          | Win a fight with nothing but fists            |
-| Skadi      | Norse     | Ice magic        | Agility   | Slowed foes take more damage, and stay slowed for longer                                   | Cross a floor without being hit               |
-| Illapa     | Inca      | Lightning magic  | Magic     | Lightning jumps between foes                                                               | Beat a group with a single spell              |
-| Hecate     | Greek     | Staff and spells | Magic     | A spell different from the last one cast is stronger and costs less mana                   | Beat a group with three different spells      |
-| Shu        | Egyptian  | Wind magic       | Agility   | A foe pushed against a wall or a pillar is stunned                                         | Beat a group without being touched            |
-| Pachamama  | Inca      | Earth magic      | Endurance | Blocking a hit makes the next earth spell stronger                                         | Defend a place without leaving it             |
-| Amaterasu  | Japanese  | Light magic      | Magic     | Beating a foe with light gives back stamina and mana                                       | Clear a room of undead                        |
-| Morrigan   | Celtic    | Dark magic       | Dexterity | Poisoned foes take more damage                                                             | Beat a champion that is poisoned              |
-| Hades      | Greek     | Summoning        | Magic     | Each foe that falls near the character's summoned allies heals them                        | Beat a group without striking a single blow   |
-| Ogún       | Yoruba    | Heavy sword      | Strength  | Each foe past the first that one swing reaches makes it stronger                           | Beat three foes with one swing                |
-| Cernunnos  | Celtic    | Nature magic     | Endurance | A foe that one of the character's animals is fighting takes more damage from the character | Beat a group without losing an animal         |
-| Odin       | Norse     | Rune magic       | Magic     | A foe that a rune has reached takes more damage from the next hit that is not one          | Beat three foes with runes                    |
+| God        | Mythology | Style            | Affinity  | Blessing                                                                                               | Level-up mission                                             |
+| ---------- | --------- | ---------------- | --------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Týr        | Norse     | Sword and shield | Strength  | A well-timed block returns more damage                                                                 | Duel a champion                                              |
+| Neith      | Egyptian  | Bow              | Dexterity | Hits on a foe that has not noticed the character are stronger, and grow with dexterity                 | Track a unique prey, which can get away twice                |
+| Kagutsuchi | Japanese  | Fire magic       | Magic     | Charged attacks set foes on fire, and fire spreads between foes                                        | Beat a group using only magic                                |
+| Athena     | Greek     | Spear and shield | Endurance | Armor stops more while the character stands still, and so does the shield                              | Survive three waves of foes                                  |
+| Thor       | Norse     | Hammers          | Strength  | The heavy hits of a weapon stun                                                                        | Bring down a giant                                           |
+| Hermes     | Greek     | Daggers          | Agility   | A dodge makes the next hit stronger                                                                    | Steal something with no guard noticing                       |
+| Pollux     | Greek     | Fists            | Endurance | From the third hit on, a combo gives stamina back                                                      | Win a fight with nothing but fists                           |
+| Skadi      | Norse     | Ice magic        | Agility   | Slowed foes take more damage, and stay slowed for longer                                               | Cross a floor without being hit                              |
+| Illapa     | Inca      | Lightning magic  | Magic     | Lightning jumps between foes                                                                           | Beat a group with a single spell                             |
+| Hecate     | Greek     | Staff and spells | Magic     | A spell different from the last one cast is stronger and costs less mana                               | Beat a group with three different spells                     |
+| Shu        | Egyptian  | Wind magic       | Agility   | A foe pushed against a wall or a pillar is stunned                                                     | Beat a group without being touched                           |
+| Pachamama  | Inca      | Earth magic      | Endurance | Blocking a hit makes the next earth spell stronger                                                     | Defend a place without leaving it                            |
+| Amaterasu  | Japanese  | Light magic      | Magic     | Beating a foe with light gives back stamina and mana                                                   | Clear a room of undead                                       |
+| Morrigan   | Celtic    | Dark magic       | Dexterity | Poisoned foes take more damage                                                                         | Beat a champion that is poisoned                             |
+| Hades      | Greek     | Summoning        | Magic     | Each foe that falls near the character's summoned allies heals them                                    | Beat a group without striking a single blow                  |
+| Ogún       | Yoruba    | Heavy sword      | Strength  | Each foe past the first that one swing reaches makes it stronger                                       | Beat three foes with one swing                               |
+| Cernunnos  | Celtic    | Nature magic     | Endurance | A foe that one of the character's animals is fighting takes more damage from the character             | Beat a group without losing an animal                        |
+| Odin       | Norse     | Rune magic       | Magic     | A foe that a rune has reached takes more damage from the next hit that is not one                      | Beat three foes with runes                                   |
+| Loki       | Norse     | Illusion magic   | Agility   | A foe that is busy with somebody else, or has lost sight of the character, takes more damage from them | Cross a floor leaving three awake foes behind, with no wound |
 
 ## Character progress
 
@@ -320,26 +322,27 @@ A hit resolves in order:
 
 The feats of each god:
 
-| God        | On the first level                                          | Later                                                                                                                            |
-| ---------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Týr        | 8 attacks parried, or dodged with a two-handed weapon       | 80 foes beaten that had seen the character; 25 strong foes or bosses beaten; 30 attacks taken without a wound                    |
-| Neith      | 8 hits on foes that have not noticed                        | 5 foes beaten before they notice; 25 charged attacks or full draws; 30 rooms cleared with nothing past the guard                 |
-| Kagutsuchi | 12 foes beaten with fire, spells or allies                  | 12 foes beaten while on fire; 6 seconds of fire on foes; 3 charged attacks or full draws                                         |
-| Athena     | 12 attacks held off while standing firm                     | 16 attacks taken without a wound; 12 foes beaten while standing still; 20 rooms cleared with nothing past the guard              |
-| Thor       | 25 heavy hits                                               | 20 foes beaten by a heavy hit; 12 strong foes or bosses beaten; 4 hits with 3 or more foes around                                |
-| Hermes     | 6 hits right after a dodge                                  | 8 attacks rolled through; 45 rooms cleared with nothing past the guard; 10 hits on foes that have not noticed                    |
-| Pollux     | 12 combos of 5 hits                                         | 20 foes beaten from the third hit of a combo on; 10 attacks rolled through; 30 strong foes or bosses beaten                      |
-| Skadi      | 12 foes beaten while slowed                                 | 12 hits on foes already slowed; 3 foes beaten before they notice; 10 rooms cleared with nothing past the guard                   |
-| Illapa     | 12 jumps of lightning                                       | 10 foes beaten with lightning spells; 5 hits with 3 or more foes around; 5 charged attacks or full draws                         |
-| Hecate     | 15 hits of a spell different from the last one              | 8 foes beaten by a spell different from the last one; 12 foes beaten with fire, spells or allies; 8 strong foes or bosses beaten |
-| Shu        | 8 foes pushed against something solid                       | 8 hits on foes that have not noticed; 5 attacks rolled through; 30 rooms cleared with nothing past the guard                     |
-| Pachamama  | 10 hits of an earth spell cast after a block                | 35 attacks taken without a wound; 30 foes beaten while standing still; 35 foes beaten with earth spells                          |
-| Amaterasu  | 10 foes beaten with light                                   | 40 hits with light; 30 foes beaten without a wound on the character; 10 strong foes or bosses beaten                             |
-| Morrigan   | 12 foes beaten while poisoned                               | 15 hits on foes already poisoned; 6 strong foes or bosses beaten; 3 hits with 3 or more foes around                              |
-| Hades      | 12 foes beaten by the allies                                | 25 hits of the allies; 40 foes that fall near an ally; 45 foes beaten without a wound on the character                           |
-| Ogún       | 15 hits of a swing that reached several                     | 10 foes beaten by a swing that reached several; 7 hits with 3 or more foes around; 45 rooms cleared                              |
-| Cernunnos  | 15 hits on a foe one of the character's animals is fighting | 10 foes beaten while an animal is fighting them; 25 hits of the allies; 45 rooms cleared                                         |
-| Odin       | 15 hits of a rune                                           | 10 foes beaten by a rune; 12 hits with anything else on a foe marked by a rune; 10 strong foes or bosses beaten                  |
+| God        | On the first level                                                                   | Later                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Týr        | 8 attacks parried, or dodged with a two-handed weapon                                | 80 foes beaten that had seen the character; 25 strong foes or bosses beaten; 30 attacks taken without a wound                    |
+| Neith      | 8 hits on foes that have not noticed                                                 | 5 foes beaten before they notice; 25 charged attacks or full draws; 30 rooms cleared with nothing past the guard                 |
+| Kagutsuchi | 12 foes beaten with fire, spells or allies                                           | 12 foes beaten while on fire; 6 seconds of fire on foes; 3 charged attacks or full draws                                         |
+| Athena     | 12 attacks held off while standing firm                                              | 16 attacks taken without a wound; 12 foes beaten while standing still; 20 rooms cleared with nothing past the guard              |
+| Thor       | 25 heavy hits                                                                        | 20 foes beaten by a heavy hit; 12 strong foes or bosses beaten; 4 hits with 3 or more foes around                                |
+| Hermes     | 6 hits right after a dodge                                                           | 8 attacks rolled through; 45 rooms cleared with nothing past the guard; 10 hits on foes that have not noticed                    |
+| Pollux     | 12 combos of 5 hits                                                                  | 20 foes beaten from the third hit of a combo on; 10 attacks rolled through; 30 strong foes or bosses beaten                      |
+| Skadi      | 12 foes beaten while slowed                                                          | 12 hits on foes already slowed; 3 foes beaten before they notice; 10 rooms cleared with nothing past the guard                   |
+| Illapa     | 12 jumps of lightning                                                                | 10 foes beaten with lightning spells; 5 hits with 3 or more foes around; 5 charged attacks or full draws                         |
+| Hecate     | 15 hits of a spell different from the last one                                       | 8 foes beaten by a spell different from the last one; 12 foes beaten with fire, spells or allies; 8 strong foes or bosses beaten |
+| Shu        | 8 foes pushed against something solid                                                | 8 hits on foes that have not noticed; 5 attacks rolled through; 30 rooms cleared with nothing past the guard                     |
+| Pachamama  | 10 hits of an earth spell cast after a block                                         | 35 attacks taken without a wound; 30 foes beaten while standing still; 35 foes beaten with earth spells                          |
+| Amaterasu  | 10 foes beaten with light                                                            | 40 hits with light; 30 foes beaten without a wound on the character; 10 strong foes or bosses beaten                             |
+| Morrigan   | 12 foes beaten while poisoned                                                        | 15 hits on foes already poisoned; 6 strong foes or bosses beaten; 3 hits with 3 or more foes around                              |
+| Hades      | 12 foes beaten by the allies                                                         | 25 hits of the allies; 40 foes that fall near an ally; 45 foes beaten without a wound on the character                           |
+| Ogún       | 15 hits of a swing that reached several                                              | 10 foes beaten by a swing that reached several; 7 hits with 3 or more foes around; 45 rooms cleared                              |
+| Cernunnos  | 15 hits on a foe one of the character's animals is fighting                          | 10 foes beaten while an animal is fighting them; 25 hits of the allies; 45 rooms cleared                                         |
+| Odin       | 15 hits of a rune                                                                    | 10 foes beaten by a rune; 12 hits with anything else on a foe marked by a rune; 10 strong foes or bosses beaten                  |
+| Loki       | 12 hits on a foe that is busy with somebody else, or has lost sight of the character | 8 foes beaten that way; 8 hits on foes that have not noticed; 8 attacks rolled through                                           |
 
 ### Skills
 

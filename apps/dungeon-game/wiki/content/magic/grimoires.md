@@ -27,4 +27,4 @@ The gods who give you a spell also put more books in your way: {{percent fight.G
 
 To learn a fourth you have to forget one. It is lost with all its practice, and if you learn it again it starts from level 1. Think before you replace a spell with many levels: an old basic spell can be worth more than a new superior one.
 
-Some gods give you your first spells, with no book: [[Kagutsuchi]] gives [[Fireball]], [[Skadi]] gives [[Shard]], [[Illapa]] gives [[Spark]], [[Hecate]] gives Fireball and Spark, [[Shu]] gives [[Gust]], [[Pachamama]] gives [[Rock]], [[Amaterasu]] gives [[Ray of Light]], [[Morrigan]] gives [[Venom Dart]], [[Hades]] gives [[Skeleton Warrior]], [[Cernunnos]] gives [[Wolf]], and [[Odin]] gives [[Blast Rune]].
+Some gods give you your first spells, with no book: [[Kagutsuchi]] gives [[Fireball]], [[Skadi]] gives [[Shard]], [[Illapa]] gives [[Spark]], [[Hecate]] gives Fireball and Spark, [[Shu]] gives [[Gust]], [[Pachamama]] gives [[Rock]], [[Amaterasu]] gives [[Ray of Light]], [[Morrigan]] gives [[Venom Dart]], [[Hades]] gives [[Skeleton Warrior]], [[Cernunnos]] gives [[Wolf]], [[Odin]] gives [[Blast Rune]], and [[Loki]] gives [[Decoy]].

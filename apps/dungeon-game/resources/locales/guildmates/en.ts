@@ -126,6 +126,15 @@ export default {
 				"Put the rune under them, not in front of them. Then hit them while they are still reading.",
 			third: "My spelling is bad, but it's in stone, so now it's the right spelling.",
 		},
+		"adventurer-19": {
+			name: "Lope",
+			first:
+				"I'm an actor. Down there I play the part of somebody who isn't there. I get wonderful reviews.",
+			second:
+				"Leave your copy where they can see it, and walk around. Nobody looks at the wings during a show.",
+			third:
+				"This mask? It was my grandfather's. No. I bought it. No. Let's say it was my grandfather's.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -196,6 +205,11 @@ export default {
 		"adventurer-18": {
 			first: "Odin corrects my runes. He could have said so before I finished the stone.",
 			second: "I asked him for wisdom. He asked me which eye. I said I'd think about it.",
+		},
+		"adventurer-19": {
+			first:
+				"Loki says I was wonderful last night. I didn't perform last night. I think he means it, though.",
+			second: "I confessed a lie to him. He asked me to tell it again, slower.",
 		},
 	},
 };

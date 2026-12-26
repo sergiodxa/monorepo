@@ -1146,6 +1146,83 @@ const MALLET_IN_HAND: Pieces = {
 	up: [{ row: 13, column: 13, grid: MALLET }],
 };
 
+/** A ruff of white pleats around the neck. */
+const RUFF: Pieces = {
+	down: [{ row: 13, grid: ["..owfwfwfwfwfo..", "..ofwfwfwfwfwo..", "...oooooooooo..."] }],
+	side: [{ row: 13, grid: ["...owfwfwfwo....", "...ofwfwfwfo....", "....ooooooo....."] }],
+	up: [{ row: 13, grid: ["..owfwfwfwfwfo..", "..ofwfwfwfwfwo..", "...oooooooooo..."] }],
+};
+
+/** A golden mask on a stick, half of it laughing. */
+const STAGE_MASK: Grid = [
+	".ooooooo.",
+	"oiiiiiiIo",
+	"oioiiioIo",
+	"oiooioiIo",
+	"oiiiiiiIo",
+	"oioiiioIo",
+	"oiioooIIo",
+	".oiiiIIo.",
+	"..ooooo..",
+	"...oko...",
+	"...oko...",
+	"...oko...",
+	"...oko...",
+	"....o....",
+];
+
+/** The mask, held up beside the face it is about to cover. */
+const MASK_IN_HAND: Pieces = {
+	down: [{ row: 6, column: 13, grid: STAGE_MASK }],
+	side: [{ row: 6, column: 13, grid: STAGE_MASK }],
+	up: [{ row: 6, column: -6, grid: flip(STAGE_MASK) }],
+};
+
+/** A short cape, as worn on a stage. */
+const CAPE: Pieces = {
+	down: [
+		{
+			row: 15,
+			grid: [
+				".otto......otto.",
+				"otto........otto",
+				"oTo..........oTo",
+				"oTo..........oTo",
+				"oTo..........oTo",
+				".o............o.",
+			],
+		},
+	],
+	side: [
+		{
+			row: 15,
+			grid: [
+				"...otttto.......",
+				"..otttTto.......",
+				".ottttTo........",
+				".otttTo.........",
+				"otttTTo.........",
+				"oTTTTo..........",
+				".oooo...........",
+			],
+		},
+	],
+	up: [
+		{
+			row: 15,
+			grid: [
+				"...otttttttto...",
+				"..ottttttttTTo..",
+				"..ottTttttTtTo..",
+				".otttTttttTttTo.",
+				".otttTttttTttTo.",
+				".oTTTTTTTTTTTTo.",
+				"..oooooooooooo..",
+			],
+		},
+	],
+};
+
 /** The clothes of somebody without armor. */
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
@@ -1483,6 +1560,18 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		},
 		pieces: [BEARD, MILESTONE_ON_BACK, MALLET_IN_HAND],
 		colors: { n: "#d0d4dc", m: "#a0a8b4", M: "#687080", v: "#3888c8", z: "#c89058", Z: "#885830" },
+	},
+	"adventurer-19": {
+		look: {
+			hair: "swept",
+			hairColor: "black",
+			skin: "tan",
+			eyes: "green",
+			cloth: "purple",
+			paint: null,
+		},
+		pieces: [CAPE, RUFF, MASK_IN_HAND],
+		colors: { t: "#288858", T: "#185840", w: "#ffffff", f: "#c0c8dc", i: "#f8d060", I: "#c08828" },
 	},
 	"keeper-guild": {
 		look: {

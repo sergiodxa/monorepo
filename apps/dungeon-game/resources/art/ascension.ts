@@ -45,6 +45,7 @@ export const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> 
 	ogun: ["#f0fff0", "#7cd87c", "#2c6c48"],
 	cernunnos: ["#f8ffd8", "#b8d050", "#5c5a24"],
 	odin: ["#f0fcff", "#58a8e8", "#283c78"],
+	loki: ["#fcfff0", "#58d078", "#6c2c78"],
 };
 
 /** The night the scene comes out of. */

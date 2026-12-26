@@ -43,6 +43,7 @@ export default {
 		ogun: "{$attribute}: the iron is red. A few more blows and it takes shape.",
 		cernunnos: "{$attribute}: the fruit is ripe. One more day, and the letter falls by itself.",
 		odin: "{$attribute}: the next letter is carved. I am still blowing off the dust.",
+		loki: "{$attribute}: nothing new here. I'm lying. The letter is about to change.",
 	},
 	/** The way down when the level does not reach further. */
 	gate: {
@@ -106,9 +107,11 @@ export default {
 			felling: "Beat foes with a swing that reaches several",
 			cornered: "Beat foes that one of your animals is fighting",
 			written: "Beat foes with your runes",
+			fooled: "Beat foes that are busy with somebody else, or have lost sight of you",
 			hunted: "Hit foes that one of your animals is fighting",
 			carved: "Reach foes with your runes",
 			read: "Hit a foe that one of your runes has marked, with anything else",
+			tricked: "Hit foes that are busy with somebody else, or have lost sight of you",
 			cleared: "Leave rooms without foes",
 		},
 		asks: {
@@ -220,6 +223,12 @@ export default {
 				read: "I leave you a mark. You read it aloud, with whatever you have in your hand.",
 				strong: "I gave an eye for what I know. Go and look at what is worth looking at.",
 			},
+			loki: {
+				tricked: "Have them look over there. Over there! And you, over here.",
+				fooled: "Let them fall arguing with somebody who isn't even there.",
+				unseen: "The best entrance is the one nobody noticed.",
+				dodged: "Let them hit the place where you were. It's a good place. You left it.",
+			},
 		},
 		/** When any but the first feat of the god is done. */
 		done: {
@@ -241,6 +250,7 @@ export default {
 			ogun: "The iron rang. Ogún has what he asked for.",
 			cernunnos: "Something howled, far away and in good spirits. Cernunnos has what he asked for.",
 			odin: "Two ravens landed on your roof, and told him. Odin has what he asked for.",
+			loki: "Loki says he didn't notice. He's been laughing for an hour.",
 		},
 	},
 	/** When the first feat of the god is done. */
@@ -263,6 +273,7 @@ export default {
 		ogun: "Ogún saw how you clear the way.",
 		cernunnos: "Cernunnos has seen you hunt with the pack.",
 		odin: "Odin has read what you wrote. With his good eye.",
+		loki: "Loki saw you fool somebody. He wiped away a tear.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{The wave is beaten. Here comes the last one.}}\n* {{The wave is beaten. Here comes the next one.}}",
@@ -620,6 +631,27 @@ export default {
 				left: "You left the page half written. Odin: “My ravens found it. They have terrible manners about it.”",
 			},
 		},
+		loki: {
+			title: "You never saw me",
+			offer:
+				"Floor {$floor}. You go in, they see you, you leave. No wounds, and at least three left behind with that face. You know which face. Shall we?",
+			rules:
+				"Go from the way in to the stairs down. Leave at least three awake foes behind you, in rooms you walk out of, and take no wound. Blocking, dodging and armor are fine.",
+			later: "Of course. I'd never insist. I insist.",
+			accepted: "Floor {$floor}. Smile as you leave.",
+			here: "This is the floor you have to leave with everyone looking the other way.",
+			began: "It has begun. Let them see you, and then leave them there.",
+			closer:
+				".input {$left :number}\n.match $left\n0 {{That is plenty of angry faces. To the stairs!}}\n1 {{Left behind. One more will do.}}\n* {{Left behind. {$left} more will do.}}",
+			won: "They are still looking for you. Pray at home: Loki wants to hear it again.",
+			now: ".input {$left :number}\n.match $left\n0 {{Reach the stairs down without a wound}}\n1 {{Leave one more foe behind, without a wound}}\n* {{Leave {$left} more foes behind, without a wound}}",
+			lost: {
+				fallen: "You fell. Loki: “Very convincing! No, really. Get up. Oh.”",
+				caught:
+					"They wounded you. Loki: “They were not supposed to know which one was you. Again!”",
+				left: "You left before the joke was over. Loki: “I was just about to laugh.”",
+			},
+		},
 	},
 	/** The new level, asked at the statue. */
 	praying: {
@@ -660,6 +692,7 @@ export default {
 		cernunnos:
 			"The antlers have fallen. It does not hurt: larger ones come. Shall we begin another year?",
 		odin: "You know what this level had to teach. The next one costs more, and is worth more. Do you pay?",
+		loki: "You've finished this level. I haven't touched anything. Well, I've touched one thing. Shall we go up?",
 		note: "Your attributes start again from I and are worth twice as much. What you have now stays with you, but it stops growing.",
 		confirm: "Go up a level",
 		later: "Keep growing here",
@@ -907,6 +940,19 @@ export default {
 			stronger: "You chose the ones worth a song. I have a hall for songs like that.",
 			fought: "Every day one more question. That is how one ends up knowing.",
 		},
+		loki: {
+			magic: "So many spells, and half of them weren't even true. Those were the good ones.",
+			melee: "You solved it by hitting. How honest. I'm a little worried.",
+			bow: "From far away, and with that innocent face. Bravo.",
+			hurt: "They wounded you, and you laughed. You laughed, didn't you? Tell everyone you laughed.",
+			surrounded: "A full house! And not one of them had paid.",
+			dodged: "They struck so much air that Shu sent me a complaint.",
+			guarded: "You took it from the front, like a wall. I'd have been a door.",
+			unseen: "Who? You? I didn't see anyone. Neither did they.",
+			deep: "How far down you went! And I told everybody you were at home.",
+			stronger: "You picked the largest ones. They have more room for doubt.",
+			fought: "Every day, without missing one. It's the oldest trick there is, and it works.",
+		},
 		secret: {
 			tyr: "You did something nobody asked of you, and nobody else has done. This is only yours.",
 			neith: "There was a hidden thread in you. You found it on your own.",
@@ -926,6 +972,7 @@ export default {
 			ogun: "I know every blow there is in iron. Not this one. It is yours.",
 			cernunnos: "There is no animal like this one. It was born in you, so it is yours.",
 			odin: "I know every rune there is. This one I did not. What do you want for it?",
+			loki: "I didn't give you that. I'd tell you if I had. No, I wouldn't. But I didn't.",
 		},
 	},
 	/** What the god hints at, some mornings, about each unique skill. */
@@ -1060,6 +1107,14 @@ export default {
 				"A giant asked who had beaten it. “Nobody”, it said. It had not even brushed them.",
 			echo: "The first rune one learns looks like a scratch. With it alone, something enormous fell.",
 			met: "Thought came back today with news of you. Memory says it was about time.",
+		},
+		loki: {
+			"last-flame": "I've died so many times that I know: the last bow is the best one.",
+			oath: "Someone never slipped out of a fight. Not one! I had to sit down when I heard.",
+			"void-step":
+				"A giant spent the night fighting somebody. In the morning it asked who had been there.",
+			echo: "The same joke, again and again, until something enormous fell over. From laughing, I say.",
+			met: "There's a surprise in you, and it isn't mine. How annoying. How wonderful.",
 		},
 	},
 	/** Shown when Last Flame saves the character. */

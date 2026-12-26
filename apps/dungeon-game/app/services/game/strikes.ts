@@ -29,6 +29,7 @@ import {
 	FOE_ARMOR_LOSS,
 	HURT,
 	KAGUTSUCHI,
+	LOKI,
 	LARGER_CRYSTALS_FROM,
 	NEITH,
 	MORRIGAN,
@@ -389,7 +390,7 @@ function isHeavyBlow(action: HeroAction): boolean {
 export function showEdge(
 	game: Game,
 	foe: Foe,
-	{ isChilled, isDoomed, isHunted, isRuned, isSwift }: Edge,
+	{ isChilled, isDoomed, isHunted, isRuned, isSwift, isTricked }: Edge,
 ): void {
 	if (isSwift) {
 		game.hero.primed = 0;
@@ -401,6 +402,10 @@ export function showEdge(
 		game.emit("doomed", foe);
 	}
 	if (isRuned) readMark(game, foe);
+	if (isTricked) {
+		game.train("agility", LOKI.earns, foe);
+		game.emit("tricked", foe);
+	}
 	if (!isHunted) return;
 	game.train("endurance", CERNUNNOS.earns, foe);
 	game.emit("hunted", foe);

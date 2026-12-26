@@ -38,6 +38,7 @@ export default {
 		ogun: "{$attribute}: el hierro ya está rojo. Unos golpes más y toma forma.",
 		cernunnos: "{$attribute}: la fruta está madura. Un día más, y la letra cae sola.",
 		odin: "{$attribute}: la próxima letra ya está tallada. Le estoy soplando el polvo.",
+		loki: "{$attribute}: por acá, ninguna novedad. Mentira. La letra está por cambiar.",
 	},
 	gate: {
 		title: "El Gremio no te deja seguir",
@@ -97,9 +98,11 @@ export default {
 			felling: "Vencer enemigos con un golpe que alcance a varios",
 			cornered: "Vencer enemigos que están peleando con un animal tuyo",
 			written: "Vencer enemigos con tus runas",
+			fooled: "Vencer enemigos que están ocupados con alguien más, o que te perdieron de vista",
 			hunted: "Golpear enemigos que están peleando con un animal tuyo",
 			carved: "Alcanzar enemigos con tus runas",
 			read: "Golpear con otra cosa a un enemigo marcado por una runa tuya",
+			tricked: "Golpear enemigos que están ocupados con alguien más, o que te perdieron de vista",
 			cleared: "Dejar salas sin enemigos",
 		},
 		asks: {
@@ -211,6 +214,12 @@ export default {
 				read: "Yo te dejo la marca. Vos la leés en voz alta, con lo que tengas en la mano.",
 				strong: "Di un ojo por lo que sé. Andá a mirar lo que vale la pena mirar.",
 			},
+			loki: {
+				tricked: "Que miren para allá. ¡Para allá! Y vos, por acá.",
+				fooled: "Que caigan discutiendo con alguien que ni siquiera está.",
+				unseen: "La mejor entrada es la que nadie notó.",
+				dodged: "Que le peguen al lugar donde estabas. Es un buen lugar. Te fuiste.",
+			},
 		},
 		done: {
 			tyr: "Hiciste lo que te pidió. Týr no lo olvida.",
@@ -231,6 +240,7 @@ export default {
 			ogun: "Sonó el hierro. Ogún ya tiene lo que pidió.",
 			cernunnos: "Algo aulló, lejos y de buen humor. Cernunnos ya tiene lo que pidió.",
 			odin: "Dos cuervos se posaron en tu techo, y le contaron. Odín ya tiene lo que pidió.",
+			loki: "Loki dice que ni se enteró. Hace una hora que se ríe.",
 		},
 	},
 	feat: {
@@ -252,6 +262,7 @@ export default {
 		ogun: "Ogún vio cómo te abrís paso.",
 		cernunnos: "Cernunnos te vio cazar con la manada.",
 		odin: "Odín leyó lo que escribiste. Con el ojo bueno.",
+		loki: "Loki te vio engañar a alguien. Se secó una lágrima.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{Cayó la oleada. Viene la última.}}\n* {{Cayó la oleada. Ya viene la siguiente.}}",
@@ -611,6 +622,26 @@ export default {
 				left: "Dejaste la página a medio escribir. Odín: «La encontraron mis cuervos. Con esas cosas no tienen modales».",
 			},
 		},
+		loki: {
+			title: "Acá no pasó nadie",
+			offer:
+				"Piso {$floor}. Entrás, te ven, te vas. Sin heridas, y con tres por lo menos que se queden atrás con esa cara. Ya sabés qué cara. ¿Vamos?",
+			rules:
+				"Andá de la entrada a la escalera que baja. Dejá atrás por lo menos a tres enemigos despiertos, en salas de las que te vas, y no recibas ninguna herida. Bloquear, esquivar y que te frene la armadura valen.",
+			later: "Por supuesto. Yo nunca insistiría. Insisto.",
+			accepted: "Piso {$floor}. Sonreí al salir.",
+			here: "Este es el piso del que hay que irse mientras todos miran para otro lado.",
+			began: "Empezó. Que te vean, y después dejalos ahí.",
+			closer:
+				".input {$left :number}\n.match $left\n0 {{Ya hay bastantes caras de enojo. ¡A la escalera!}}\n1 {{Quedó atrás. Con uno más alcanza.}}\n* {{Quedó atrás. Con {$left} más alcanza.}}",
+			won: "Todavía te están buscando. Rezá en tu casa: Loki quiere que se lo cuentes otra vez.",
+			now: ".input {$left :number}\n.match $left\n0 {{Llegá a la escalera que baja sin heridas}}\n1 {{Dejá atrás un enemigo más, sin heridas}}\n* {{Dejá atrás {$left} enemigos más, sin heridas}}",
+			lost: {
+				fallen: "Caíste. Loki: «¡Muy convincente! No, en serio. Levantate. Uy».",
+				caught: "Te hirieron. Loki: «No tenían que saber quién eras vos y quién no. ¡Otra vez!».",
+				left: "Te fuiste antes de que terminara el chiste. Loki: «Justo estaba por reírme».",
+			},
+		},
 	},
 	praying: {
 		"adventurer-1": {
@@ -646,6 +677,7 @@ export default {
 		ogun: "Este filo ya está. Tengo un hierro más duro en el fuego. ¿Empezamos?",
 		cernunnos: "Se me cayeron los cuernos. No duele: salen otros más grandes. ¿Empezamos otro año?",
 		odin: "Ya sabés lo que este nivel tenía para enseñar. El próximo cuesta más, y vale más. ¿Lo pagás?",
+		loki: "Terminaste este nivel. Yo no toqué nada. Bueno, toqué una cosa. ¿Subimos?",
 		note: "Tus atributos empiezan otra vez desde I y valen el doble. Lo que tenés ahora se queda con vos, pero deja de crecer.",
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
@@ -892,6 +924,19 @@ export default {
 			stronger: "Elegiste a los que merecen una canción. Tengo un salón para canciones así.",
 			fought: "Cada día una pregunta más. Así se termina sabiendo.",
 		},
+		loki: {
+			magic: "Tantos hechizos, y la mitad ni siquiera eran de verdad. Esos eran los buenos.",
+			melee: "Lo resolviste a los golpes. Qué franqueza. Me preocupa un poco.",
+			bow: "Desde lejos, y con esa cara de inocencia. Bravo.",
+			hurt: "Te hirieron, y te reíste. Te reíste, ¿no? Contales a todos que te reíste.",
+			surrounded: "¡Sala llena! Y no había pagado nadie.",
+			dodged: "Le pegaron tanto al aire que Shu me mandó una queja.",
+			guarded: "Lo recibiste de frente, como una pared. Yo hubiera sido una puerta.",
+			unseen: "¿Quién? ¿Vos? Yo no vi a nadie. Ellos tampoco.",
+			deep: "¡Hasta dónde bajaste! Y yo diciéndoles a todos que estabas en tu casa.",
+			stronger: "Elegiste a los más grandes. Les cabe más duda.",
+			fought: "Todos los días, sin faltar uno. Es el truco más viejo que hay, y funciona.",
+		},
 		secret: {
 			tyr: "Hiciste algo que nadie te pidió, y que nadie más hizo. Esto es solo tuyo.",
 			neith: "Había un hilo escondido en vos. Lo encontraste por tu cuenta.",
@@ -911,6 +956,7 @@ export default {
 			ogun: "Conozco todos los golpes que se dan con hierro. Este no. Es tuyo.",
 			cernunnos: "No hay ningún animal como este. Nació en vos, así que es tuyo.",
 			odin: "Conozco todas las runas que hay. Esta no. ¿Cuánto querés por ella?",
+			loki: "Eso no te lo di yo. Si fuera mío, te lo diría. No, no te lo diría. Pero no es mío.",
 		},
 	},
 	hints: {
@@ -1044,6 +1090,14 @@ export default {
 				"A un gigante le preguntaron quién lo había vencido. «Nadie», dijo. No lo había ni rozado.",
 			echo: "La primera runa que se aprende parece un rayón. Con esa sola cayó algo enorme.",
 			met: "Pensamiento volvió hoy con noticias tuyas. Memoria dice que ya era hora.",
+		},
+		loki: {
+			"last-flame": "Me morí tantas veces que ya sé: la última reverencia es la que mejor sale.",
+			oath: "Hay alguien que nunca se escapó de una pelea. ¡De ninguna! Me tuve que sentar.",
+			"void-step":
+				"Un gigante se pasó la noche peleando con alguien. A la mañana preguntó quién había venido.",
+			echo: "El mismo chiste, una y otra vez, hasta que algo enorme se cayó. De la risa, digo yo.",
+			met: "Hay una sorpresa en vos, y no es mía. Qué fastidio. Qué maravilla.",
 		},
 	},
 	saved: "La última llama no se apaga. Seguís de pie.",

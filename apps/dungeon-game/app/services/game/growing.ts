@@ -23,7 +23,7 @@ import { speciesOn } from "./foes/parties";
 import { fullLifeOf, isStronger } from "./foes/state";
 import { FIELD, PREY, SURROUNDED, THEFT } from "./growth/balance";
 import { strikeOf } from "./growth/effects";
-import { planMission, spotsAwayFrom } from "./growth/missions";
+import { isCrossing, planMission, spotsAwayFrom } from "./growth/missions";
 import { witness } from "./growth/witness";
 import { alert } from "./strikes";
 import { stun } from "./weapons/effects";
@@ -189,7 +189,7 @@ export function placeMission(
 	let stage = stages[escapes % Math.max(1, stages.length)];
 	if (stage !== undefined) place(at.rooms, stage, at.floor);
 	let { mission } = progress.growth;
-	if (mission.state !== "taken" || mission.god !== "skadi" || mission.floor !== at.floor) return;
+	if (mission.state !== "taken" || !isCrossing(mission.god) || mission.floor !== at.floor) return;
 	for (let { world } of at.rooms) if (world !== undefined) world.shut = false;
 }
 
@@ -298,11 +298,25 @@ function stepField(game: Game): void {
 /** The room the character was in a step before, on each floor somebody has to cross. */
 const CROSSED = new WeakMap<Room[], number>();
 
+/** The foes already left behind on each floor where Loki counts them. */
+const SLIPPED = new WeakMap<Room[], Set<Foe>>();
+
+/** Counts the foes awake in the room the character has just gone out of, each of them once. */
+function countSlipped({ progress, rooms, trip }: Game): number {
+	if (progress.god !== "loki" || trip.attempt === null) return 0;
+	let room = rooms[CROSSED.get(rooms) ?? 0]!;
+	let known = SLIPPED.get(rooms) ?? new Set();
+	SLIPPED.set(rooms, known);
+	let left = room.foes.filter((foe) => isAwake(foe) && !isBeaten(foe) && !known.has(foe));
+	for (let foe of left) known.add(foe);
+	return left.length;
+}
+
 /** Forgets the crossing of a floor, for whoever goes from one of its stairs to the other by the passage. */
 export function skipCrossing(game: Game): void {
 	CROSSED.set(game.rooms, game.current);
 	let { mission } = game.progress.growth;
-	if (mission.state !== "taken" || mission.god !== "skadi") return;
+	if (mission.state !== "taken" || !isCrossing(mission.god)) return;
 	if (game.trip.attempt !== null) game.trip = { ...game.trip, attempt: null };
 }
 
@@ -310,8 +324,13 @@ export function skipCrossing(game: Game): void {
 function stepCrossing(game: Game): void {
 	let { current, hero, room, rooms, trip } = game;
 	let before = CROSSED.get(rooms) ?? current;
+	if (before === 0 && current !== 0 && trip.attempt === null) {
+		SLIPPED.delete(rooms);
+		tell(game, { kind: "ventured" });
+	}
+	let foes = before === current || (trip.attempt?.left ?? 1) === 0 ? 0 : countSlipped(game);
 	CROSSED.set(rooms, current);
-	if (before === 0 && current !== 0 && trip.attempt === null) tell(game, { kind: "ventured" });
+	if (foes > 0) tell(game, { kind: "slipped", foes });
 	if (game.trip.attempt === null) return;
 	let isThere = room.fixtures.some(
 		({ kind, x, y }) => kind === "stairs-down" && Math.hypot(x - hero.x, y - hero.y) < ARRIVES,
@@ -329,7 +348,7 @@ export function stepMission(game: Game): void {
 	);
 	if (isFound && trip.attempt === null) tell(game, { kind: "tracked" });
 	if (mission.god === "hermes") stepTheft(game);
-	if (mission.god === "skadi") stepCrossing(game);
+	if (isCrossing(mission.god)) stepCrossing(game);
 	if (mission.god === "pachamama") stepField(game);
 	if (mission.god !== "neith") return;
 	let prey = room.foes.find((foe) => foe.isMission === true && isAwake(foe));

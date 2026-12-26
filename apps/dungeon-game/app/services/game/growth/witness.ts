@@ -129,6 +129,7 @@ function follow(fight: FightLog | null, happening: Happening): FightLog | null {
 		case "fled":
 		case "tracked":
 		case "ventured":
+		case "slipped":
 		case "achieved":
 		case "slammed":
 		case "strayed":
@@ -206,6 +207,7 @@ function lossIn(
 		case "fight":
 			return kind === "theft" && happening.isMission ? "seen" : null;
 		case "attacked": {
+			if (kind === "escapade") return happening.result === "wounded" ? "caught" : null;
 			let isReached = happening.result === "wounded" || happening.result === "stopped";
 			return (kind === "crossing" || kind === "breeze") && isReached ? "caught" : null;
 		}
@@ -322,8 +324,14 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening, known: numbe
 		let swing = swingAfter(attempt.swing, happening);
 		attempt = { ...attempt, swing, left: swing.felled >= REAPING.once ? 0 : attempt.left };
 	}
-	if (happening.kind === "achieved") attempt = { ...attempt, left: 0 };
-	if (attempt.left > 0) return { growth, trip: { ...trip, attempt }, news };
+	if (happening.kind === "slipped") {
+		attempt = { ...attempt, left: Math.max(0, attempt.left - happening.foes) };
+		news.push({ kind: "closer", god: "loki", left: attempt.left });
+	}
+	let isThere = happening.kind === "achieved";
+	if (isThere && MISSIONS[god] !== "escapade") attempt = { ...attempt, left: 0 };
+	let isEnded = MISSIONS[god] === "escapade" ? isThere && attempt.left === 0 : attempt.left === 0;
+	if (!isEnded) return { growth, trip: { ...trip, attempt }, news };
 	news.push({ kind: "mission-won", god });
 	return {
 		growth: { ...growth, mission: { state: "won", tries, god } },

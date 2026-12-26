@@ -54,6 +54,8 @@ export type Deed = (typeof DEEDS)[number];
  * - `heavy`, `charged`, `swift`, `combo`, `jump`, `woven`, `reaped`, `sprouted`: a hit with that mark.
  * - `crowd`: a hit with several foes around.
  * - `chilled`, `venomed`: a hit on a foe already slowed, or already poisoned.
+ * - `tricked`: a hit on a foe that is busy with somebody else, or has lost sight of the character.
+ * - `fooled`: a foe beaten that way.
  * - `carved`: a hit of a rune.
  * - `written`: a foe beaten by a rune.
  * - `read`: a hit with anything else on a foe marked by a rune.
@@ -90,6 +92,7 @@ export const FEAT_NAMES = [
 	"felling",
 	"cornered",
 	"written",
+	"fooled",
 	"unseen",
 	"heavy",
 	"charged",
@@ -105,6 +108,7 @@ export const FEAT_NAMES = [
 	"hunted",
 	"carved",
 	"read",
+	"tricked",
 	"shone",
 	"flames",
 	"joined",
@@ -260,6 +264,8 @@ export type Happening =
 			isHunted?: boolean;
 			/** Whether it had the mark of a rune, which a rune itself never reads. */
 			isRuned?: boolean;
+			/** Whether it was busy with somebody else, or had lost sight of the character. */
+			isTricked?: boolean;
 			/** Whether it did damage of light. */
 			isLit?: boolean;
 	  }
@@ -304,6 +310,8 @@ export type Happening =
 			/** Whether an animal of the character's was fighting it, and whether any was still in the room. */
 			isHunted?: boolean;
 			isEscorted?: boolean;
+			/** Whether it was busy with somebody else, or had lost sight of the character. */
+			isTricked?: boolean;
 	  }
 	/** No foe of the room is left. */
 	| { kind: "cleared" }
@@ -321,6 +329,8 @@ export type Happening =
 	| { kind: "strayed" }
 	/** The character came into the room of what has to be stolen or onto the ground to defend, or left the way in to cross the floor. */
 	| { kind: "ventured" }
+	/** The character went out of a room with foes awake in it, which had not been left behind before. */
+	| { kind: "slipped"; foes: number }
 	/** The character took what had to be stolen, or reached the way down untouched. */
 	| { kind: "achieved" }
 	/** The character fell. */
@@ -356,7 +366,7 @@ export type GrowthNews =
 	/** A wave fell, and the next one is coming, with this many after it. */
 	| { kind: "wave-fell"; left: number }
 	/** One more foe of the group fell as the god asked, with this many still to come. */
-	| { kind: "closer"; god: "odin"; left: number }
+	| { kind: "closer"; god: "odin" | "loki"; left: number }
 	/** One more spell reached the group that has to meet several, with this many still to come. */
 	| { kind: "spell-met"; left: number }
 	/** A secret condition was met; the page only hints that something changed. */

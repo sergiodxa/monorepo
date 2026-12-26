@@ -21,6 +21,7 @@ import {
 	ILLAPA,
 	KAGUTSUCHI,
 	AMATERASU,
+	LOKI,
 	MORRIGAN,
 	NEITH,
 	ODIN,
@@ -59,6 +60,7 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	ogun: "strength",
 	cernunnos: "endurance",
 	odin: "magic",
+	loki: "agility",
 };
 
 /** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
@@ -154,6 +156,7 @@ export interface Edge {
 	isDoomed: boolean;
 	isHunted: boolean;
 	isRuned: boolean;
+	isTricked: boolean;
 }
 
 /** What goes on around a foe, which some gods look at. */
@@ -162,6 +165,8 @@ export interface Plight {
 	isHunted: boolean;
 	/** Whether it has the mark of a rune that nobody has read yet. */
 	isRuned: boolean;
+	/** Whether it is busy with somebody else, or has lost sight of the character. */
+	isTricked: boolean;
 }
 
 /** What the gods add to a hit of any kind, by the last roll of the character, and what the foe is going through. */
@@ -169,19 +174,21 @@ export function edgeOf(
 	{ god, world }: Progress,
 	{ primed = 0 }: Pick<Hero, "primed">,
 	{ poisoned, slowed }: Pick<Foe, "poisoned" | "slowed">,
-	{ isHunted, isRuned }: Plight,
+	{ isHunted, isRuned, isTricked }: Plight,
 ): Edge {
 	let swift = primed > 0 ? favorOf(world, god, "hermes") : 0;
 	let cold = slowed > 0 ? favorOf(world, god, "skadi") : 0;
 	let venom = poisoned > 0 ? favorOf(world, god, "morrigan") : 0;
 	let pack = isHunted ? favorOf(world, god, "cernunnos") : 0;
 	let mark = isRuned ? favorOf(world, god, "odin") : 0;
+	let trick = isTricked ? favorOf(world, god, "loki") : 0;
 	let shares = [
 		[HERMES, swift],
 		[SKADI, cold],
 		[MORRIGAN, venom],
 		[CERNUNNOS, pack],
 		[ODIN, mark],
+		[LOKI, trick],
 	] as const;
 	return {
 		power: shares.reduce((all, [{ power }, favor]) => all * (1 + power * favor), 1),
@@ -191,6 +198,7 @@ export function edgeOf(
 		isDoomed: venom > 0,
 		isHunted: pack > 0,
 		isRuned: mark > 0,
+		isTricked: trick > 0,
 	};
 }
 

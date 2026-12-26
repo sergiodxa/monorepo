@@ -60,7 +60,7 @@ import { gemsIn, improvementOf } from "../services/game/gems";
 import { GIFTS } from "../services/game/gifts";
 import { FIELD } from "../services/game/growth/balance";
 import { levelOf } from "../services/game/growth/layers";
-import { missionStatus } from "../services/game/growth/missions";
+import { isCrossing, missionStatus } from "../services/game/growth/missions";
 import { gateAt } from "../services/game/growth/prayer";
 import { equip, putItem, roomIn, takeItem } from "../services/game/inventory";
 import {
@@ -777,7 +777,7 @@ export class Traveler extends Player {
 	/** Whether the mission is to go straight from one end of this floor to the other. */
 	get #isCrossing(): boolean {
 		let { mission } = this.game.progress.growth;
-		return this.#isHunting && mission.state === "taken" && mission.god === "skadi";
+		return this.#isHunting && mission.state === "taken" && isCrossing(mission.god);
 	}
 
 	/** Whether nobody on this floor is worth a fight: for a mission, or for whoever slips past them all. */

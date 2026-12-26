@@ -60,6 +60,7 @@ const RECORD = s.object({
 		ogun: LATER_FEAT,
 		cernunnos: LATER_FEAT,
 		odin: LATER_FEAT,
+		loki: LATER_FEAT,
 	}),
 	fights: s.number(),
 	fled: s.number(),

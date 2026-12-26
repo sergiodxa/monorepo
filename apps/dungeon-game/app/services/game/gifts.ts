@@ -105,4 +105,9 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		left: gift(plainFocus("gift-left", "iron", "runestone")),
 		spells: ["blast-rune"],
 	},
+	loki: {
+		right: gift(plainWeapon("gift-right", "iron", "dagger")),
+		left: gift(plainFocus("gift-left", "iron", "mask")),
+		spells: ["decoy"],
+	},
 };

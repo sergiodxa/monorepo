@@ -54,6 +54,7 @@ Con buen nombre, además:
 - [[people/dayo|Dayo]] sigue a [[Ogún]] y despeja el camino para el resto.
 - [[people/olwen|Olwen]] sigue a [[Cernunnos]] y cuida un rebaño.
 - [[people/einar|Einar]] sigue a [[Odín]] y talla los mojones.
+- [[people/lope|Lope]] sigue a [[Loki]] y hace teatro.
 
 Una partida sigue con la gente con la que empezó, una persona por cada dios que había entonces.
 

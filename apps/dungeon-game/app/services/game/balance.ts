@@ -1160,6 +1160,12 @@ export const CERNUNNOS = { power: 0.15, bite: 0.1, earns: 2 } as const;
 export const ODIN = { time: 4, power: 0.6, bite: 0.5, earns: 5 } as const;
 
 /**
+ * Loki's blessing: what a hit gains on a foe that is busy with somebody else or has lost sight of the
+ * character, and the agility that earns.
+ */
+export const LOKI = { power: 0.45, bite: 0.35, earns: 5 } as const;
+
+/**
  * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns
  * it makes around them each second and how far, the seconds it waits to see something fall and blinks red
  * over what does not fit, how far behind it comes into a room, and the distance that puts what fits first.

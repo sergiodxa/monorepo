@@ -478,6 +478,11 @@ export default {
 				sends:
 					"Andá al Gremio y escribí tu nombre. Despacio. Los nombres son las runas más viejas.",
 			},
+			loki: {
+				gives:
+					"Una daga, que es de verdad, y una máscara, que es más de verdad. El tercer regalo está atrás tuyo. ¿No? Lástima.",
+				sends: "Andá al Gremio y registrate. Con tu nombre, aunque sea por esta vez.",
+			},
 		},
 		gift: {
 			title: "El regalo de {$god}",
@@ -637,6 +642,12 @@ export default {
 			who: "El dios de las runas y de quienes quieren saber. Dio un ojo por un trago de sabiduría, y dice que le salió barato.",
 			blessing:
 				"Empezás con Runa explosiva. Un enemigo al que alcanzó una runa tuya recibe más daño de tu próximo golpe.",
+		},
+		loki: {
+			name: "Loki",
+			who: "El dios de los engaños, y de quienes prefieren que no los encuentren. Jura que todo lo que cuentan de él es mentira.",
+			blessing:
+				"Empezás con Señuelo. Tus golpes son más fuertes contra un enemigo que está ocupado con alguien más, o que te perdió de vista.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

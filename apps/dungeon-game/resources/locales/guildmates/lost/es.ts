@@ -162,6 +162,8 @@ export default {
 				"Esta noche conté en el Gremio. Falta {$name}. Llevá una poción, y andá ahora.",
 			"adventurer-18":
 				"Tallé el piso de {$name} en la piedra de la escalera. Leelo, agarrá una poción y corré.",
+			"adventurer-19":
+				"{$name} no volvió, y esta vez no actúa nadie. Llevá una poción. Por favor, apurate.",
 		},
 		saved: {
 			"adventurer-1":
@@ -192,6 +194,7 @@ export default {
 				"¡{$name} volvió! Conté dos veces, y me dio lo mismo. Ya podés dormir. Yo también.",
 			"adventurer-18":
 				"¡{$name} volvió! Tuve que tallar otra piedra. Nunca me dio tanto gusto arruinar una.",
+			"adventurer-19": "¡{$name} volvió a casa! Lloré. De verdad. A propósito no me sale nunca.",
 		},
 		gone: {
 			"adventurer-1": "De {$name} cuento solamente las historias verdaderas. Alcanzan.",
@@ -221,6 +224,7 @@ export default {
 			"adventurer-17": "A {$name} lo sigo contando. Ya sé que la cuenta está mal. La prefiero así.",
 			"adventurer-18":
 				"Tallé el nombre de {$name} sin ninguna falta. Se lo hice revisar a tres personas.",
+			"adventurer-19": "Iba a decir algo ingenioso sobre {$name}. No tengo nada. Es la verdad.",
 		},
 	},
 };

@@ -123,6 +123,14 @@ export default {
 			second: "La runa va debajo de ellos, no adelante. Y pegales mientras todavía están leyendo.",
 			third: "Tengo mala ortografía, pero va en piedra, así que ahora es la correcta.",
 		},
+		"adventurer-19": {
+			name: "Lope",
+			first:
+				"Hago teatro. Allá abajo hago de alguien que no está. Tengo unas críticas maravillosas.",
+			second:
+				"Dejá tu copia donde la vean, y dá la vuelta. En plena función nadie mira entre bambalinas.",
+			third: "¿Esta máscara? Era de mi abuelo. No. La compré. No. Digamos que era de mi abuelo.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -191,6 +199,11 @@ export default {
 		"adventurer-18": {
 			first: "Odín me corrige las runas. Podría avisarme antes de que termine la piedra.",
 			second: "Le pedí sabiduría. Me preguntó cuál ojo. Le dije que lo iba a pensar.",
+		},
+		"adventurer-19": {
+			first:
+				"Loki dice que anoche estuve genial. Anoche no hubo función. Igual, creo que lo dice de verdad.",
+			second: "Le confesé una mentira. Me pidió que se la contara otra vez, más despacio.",
 		},
 	},
 };

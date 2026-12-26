@@ -247,6 +247,7 @@ const NO_EDGE: Readonly<Edge> = {
 	isDoomed: false,
 	isHunted: false,
 	isRuned: false,
+	isTricked: false,
 };
 
 /** The lightning that already reaches many foes by itself, which Illapa leaves as it is. */

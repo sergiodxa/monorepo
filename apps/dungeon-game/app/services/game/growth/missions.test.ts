@@ -28,6 +28,7 @@ import {
 	BREEZE,
 	CLUSTER,
 	CROSSROADS,
+	ESCAPADE,
 	FIELD,
 	ORDEAL,
 	PACK,
@@ -150,6 +151,7 @@ const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
 	ogun: [REAPING.foes],
 	cernunnos: [PACK.foes],
 	odin: [SCRIPT.foes],
+	loki: [],
 };
 
 describe("the plan", () => {
@@ -611,6 +613,40 @@ describe("the group of Odin", () => {
 		let spark: Happening = { ...one, with: "spell", spell: "spark" };
 		let guardian: Happening = { ...one, with: "ally", spell: "rune-guardian" };
 		expect(lossOf("odin", FIGHT, spark, guardian, falls(false))).toBe("apart");
+	});
+});
+
+describe("the way down of Loki", () => {
+	const START: Happening = { kind: "ventured" };
+	const THERE: Happening = { kind: "achieved" };
+
+	test("is won at the stairs with enough foes left behind, in one room or in several", () => {
+		let slips: Happening[] = [
+			{ kind: "slipped", foes: 2 },
+			{ kind: "slipped", foes: 1 },
+		];
+		let end = tell("loki", accepted("loki"), START, ...slips, THERE);
+		expect(end.growth.mission.state).toBe("won");
+		expect(end.news).toContainEqual({ kind: "closer", god: "loki", left: 1 });
+		let crowd: Happening = { kind: "slipped", foes: 9 };
+		expect(tell("loki", accepted("loki"), START, crowd, THERE).growth.mission.state).toBe("won");
+	});
+
+	test("goes on at the stairs with too few, and before them with enough", () => {
+		let few = tell("loki", accepted("loki"), START, { kind: "slipped", foes: 1 }, THERE);
+		expect(few.growth.mission.state).toBe("taken");
+		expect(few.trip.attempt?.left).toBe(ESCAPADE.foes - 1);
+		let enough = tell("loki", accepted("loki"), START, { kind: "slipped", foes: 3 });
+		expect(enough.growth.mission.state).toBe("taken");
+		expect(enough.trip.attempt?.left).toBe(0);
+	});
+
+	test("only a wound loses it", () => {
+		expect(lossOf("loki", START, { kind: "attacked", result: "wounded" })).toBe("caught");
+		for (let result of ["stopped", "blocked", "dodged"] as const) {
+			expect(lossOf("loki", START, { kind: "attacked", result })).toBeNull();
+		}
+		expect(lossOf("loki", START, { kind: "fled", isMission: false })).toBeNull();
 	});
 });
 

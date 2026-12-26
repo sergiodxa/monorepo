@@ -411,4 +411,26 @@ export default {
 			third: "Abajo tallé «llegué». Con la falta. A propósito, por una vez.",
 		},
 	},
+	"adventurer-19": {
+		"chapter-1": {
+			first:
+				"Dejé un señuelo en el piso tres, para practicar. Cuando volví, estaba saludando al público.",
+			second: "Eso no se lo enseñé yo. A mí no me sale tan bien.",
+		},
+		"chapter-2": {
+			first: "Sigue ahí, y está actuando. Los esqueletos se habían sentado. En filas.",
+			second:
+				"Me quedé en el fondo. Hizo mi monólogo. Le hicieron un silencio que a mí no me hicieron en la vida.",
+		},
+		"chapter-3": {
+			first: "Me subí a actuar con mi señuelo. Uno decía una línea, y el otro la terminaba.",
+			second: "Al final alguien aplaudió. Los huesos suenan muy bien para eso.",
+		},
+		"chapter-4": {
+			first: "Hoy no había nadie. Solo mi máscara, en el piso, mirando a las butacas.",
+			second:
+				"Un señuelo dura unos segundos. Ese duró una temporada entera. Me quedé mirando las butacas un rato.",
+			third: "La máscara es esta. No era de mi abuelo. Ahora lo sabés vos, y nadie más.",
+		},
+	},
 };

@@ -46,7 +46,7 @@ A todos los demás los encontrás en [[La gente del pueblo]].
 - **Objetos:** [[Todos los objetos]], [[Poción]], [[Piedra de retorno]], [[Pintura]].
 - **Magia:** [[Lanzar hechizos]], [[Grimorios]], [[Aliados]].
 - **Tu personaje:** [[Tu personaje|Crearlo]], [[Atributos]], [[Niveles]], [[Habilidades]].
-- **Los dioses:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]], [[Hécate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odín]].
+- **Los dioses:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]], [[Hécate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odín]], [[Loki]].
 - **Abajo:** [[Lugares seguros]], [[Ciudades de la mazmorra]], [[Quienes trabajan abajo]], [[Tumbas y caídos]], [[Brotes]], [[Viajar]].
 - **Historia:** [[La historia]], [[Fragmentos]], [[Qué es la mazmorra]], [[Lo que sabe el Gremio]], [[El final]]. Lo que conviene descubrir jugando está tapado.
 - **El pueblo:** [[El Gremio]], [[Trabajos y favores]], [[La herrería de Bruno]], [[La tienda de Nina]], [[El taller]], [[El banco]], [[La iglesia]], [[Casa]], [[La gente del pueblo]], [[Reputación]], [[El tiempo]], [[Precios por piso]].

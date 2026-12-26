@@ -15,8 +15,9 @@ import type { SpellId } from "./magic/spells";
 import type { Foe, GameEvent, GodId } from "./types";
 
 import { createAlly } from "./allies/state";
-import { AMATERASU, CERNUNNOS, HADES, HURT, MORRIGAN, ODIN, PACHAMAMA, SHU } from "./balance";
+import { AMATERASU, CERNUNNOS, HADES, HURT, LOKI, MORRIGAN, ODIN, PACHAMAMA, SHU } from "./balance";
 import { inscribe, runedFor } from "./favors";
+import { mindOf } from "./foes/mind";
 import { hurt, strikeFoe, strikeHero } from "./strikes";
 
 /** An attack a shield stops. */
@@ -248,5 +249,53 @@ describe("Odin", () => {
 		let marked = caster("blast-rune", "odin");
 		inscribe(marked.game, marked.foe);
 		expect(taken(marked)).toBeCloseTo(taken(caster("blast-rune", "tyr")), 5);
+	});
+});
+
+describe("Loki", () => {
+	/** The ways a foe can have its mind on anybody but the character, or not. */
+	const WAYS = {
+		watching: () => undefined,
+		decoyed: (game: Game, foe: Foe) => {
+			let decoy = createAlly("decoy", { x: foe.x + 30, y: foe.y }, { life: 5 });
+			game.allies.push(decoy);
+			mindOf(foe).quarry = decoy;
+		},
+		lost: (_: Game, foe: Foe) => {
+			mindOf(foe).lost = 3;
+		},
+		confused: (_: Game, foe: Foe) => {
+			mindOf(foe).confused = {
+				left: 3,
+				at: null,
+				blows: { power: 1, bite: 1, spell: "confusion" },
+				dizzy: 0,
+			};
+		},
+	} as const;
+
+	/** The life a hit takes from a foe in one of those ways, and what it set off. */
+	function hit(god: GodId, way: keyof typeof WAYS, isAwake = true) {
+		let { foe, game } = caster("decoy", god);
+		if (!isAwake) foe.action = { kind: "idle", time: 0 };
+		WAYS[way](game, foe);
+		strikeFoe(game, foe, { power: 1, direction: { x: 0, y: -1 } });
+		return {
+			happened: game.takeEvents().map((event) => event.kind),
+			learned: game.progress.pending.agility,
+			life: 50 - foe.life,
+		};
+	}
+
+	test.each(["decoyed", "lost", "confused"] as const)("a foe that is %s loses more life", (way) => {
+		let blessed = hit("loki", way);
+		expect(blessed.life - hit("tyr", way).life).toBeGreaterThanOrEqual(LOKI.bite * 0.9);
+		expect(blessed.happened).toContain("tricked");
+		expect(blessed.learned).toBeGreaterThan(hit("tyr", way).learned);
+	});
+
+	test("one that watches the character, or has noticed nobody, loses what it always did", () => {
+		expect(hit("loki", "watching").life).toBeCloseTo(hit("tyr", "watching").life, 5);
+		expect(hit("loki", "lost", false).life).toBeCloseTo(hit("tyr", "lost", false).life, 5);
 	});
 });

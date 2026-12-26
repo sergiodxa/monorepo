@@ -73,6 +73,7 @@ function struckIn(happening: Extract<Happening, { kind: "struck" }>): FeatName[]
 			chilled: own && isSlowed === true,
 			venomed: own && isPoisoned === true,
 			hunted: own && happening.isHunted === true,
+			tricked: own && happening.isTricked === true,
 			carved: isRune(happening),
 			read: own && happening.isRuned === true && !isRune(happening),
 			shone: own && happening.isLit === true,
@@ -107,6 +108,7 @@ function felledIn(happening: Extract<Happening, { kind: "felled" }>): FeatName[]
 		felling: marks.includes("reaped"),
 		cornered: isOwn(happening) && happening.isHunted === true,
 		written: isRune(happening),
+		fooled: isOwn(happening) && happening.isTricked === true,
 	});
 }
 

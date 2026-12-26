@@ -18,9 +18,11 @@ import type { Foe, GodId, Side } from "./types";
 import { createAlly } from "./allies/state";
 import { FIXED_STEP } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
+import { createFoe } from "./foes/create";
 import { fieldOn } from "./growing";
 import { MISSION_SCORE } from "./growth/balance";
 import { amountOf, featsOf } from "./growth/feats";
+import { isCrossing } from "./growth/missions";
 import { gateAt } from "./growth/prayer";
 import { hurt } from "./strikes";
 import { GODS } from "./types";
@@ -94,7 +96,28 @@ const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 		let rune = { harm: "spell", spell: "blast-rune" } as const;
 		hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, rune);
 	},
+	loki: (game, foe) => {
+		let end = game.rooms.find(({ fixtures }) => fixtures.some(isWayDown))!;
+		let middle = game.rooms.find(({ id }) => id !== 0 && id !== end.id)!;
+		middle.foes = [1, 2, 3].map((id) => {
+			let one = createFoe(id, "skeleton", { x: 80 + id * 20, y: 80 });
+			one.action = { kind: "rest", time: 0, length: 60 };
+			return one;
+		});
+		for (let room of [middle, end]) {
+			game.current = room.id;
+			Object.assign(game.hero, { x: 40, y: 150 });
+			if (room === end) room.foes = [];
+			game.step(NO_CONTROLS);
+		}
+		BLOWS.skadi(game, foe);
+	},
 };
+
+/** Whether a fixture is the stairs to the next floor. */
+function isWayDown({ kind }: { kind: string }): boolean {
+	return kind === "stairs-down";
+}
 
 /** Takes a foe down with a spell, the same one for all of them. */
 function burn(game: Game, foe: Foe): void {
@@ -156,9 +179,10 @@ function begin(game: Game, god: GodId): void {
 		Object.assign(game.hero, landingBy(game.room, Object.keys(game.room.doors)[0] as Side));
 	}
 	if (god === "pachamama") BLOWS.pachamama(game, game.room.foes[0]!);
-	if (god === "hermes" || god === "skadi") {
-		if (god === "skadi") game.current = game.room.doors[Object.keys(game.room.doors)[0] as "up"]!;
-		game.room.foes = god === "skadi" ? [] : game.room.foes;
+	let isAcross = isCrossing(god);
+	if (god === "hermes" || isAcross) {
+		if (isAcross) game.current = game.room.doors[Object.keys(game.room.doors)[0] as "up"]!;
+		game.room.foes = isAcross ? [] : game.room.foes;
 		game.step(NO_CONTROLS);
 	} else game.alert();
 }
@@ -210,7 +234,7 @@ describe.each(GODS)("the mission of %s", (god) => {
 		expect(newsOf(game)).toContain("mission-lost");
 		expect(pray(game)).toContain("offer");
 		expect(game.progress.growth.mission.state).toBe("taken");
-		expect(findMission(game).length > 0).toBe(!["skadi", "pachamama"].includes(god));
+		expect(findMission(game).length > 0).toBe(!isCrossing(god) && god !== "pachamama");
 	});
 });
 

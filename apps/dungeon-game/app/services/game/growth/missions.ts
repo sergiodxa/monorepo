@@ -26,6 +26,7 @@ import {
 	CHAMPION,
 	CLUSTER,
 	CROSSROADS,
+	ESCAPADE,
 	FIELD,
 	GIANT,
 	MISSION_FLOORS,
@@ -80,6 +81,7 @@ export const MISSIONS = {
 	ogun: "reaping",
 	cernunnos: "pack",
 	odin: "script",
+	loki: "escapade",
 } as const satisfies Record<GodId, string>;
 
 /** The missions only the character's own hands and spells can win, which an ally would spoil by helping. */
@@ -116,6 +118,22 @@ export function isLeftToAllies(god: GodId | null, foe: { isMission?: boolean }):
 /** A kind of mission. */
 export type MissionKind = (typeof MISSIONS)[GodId];
 
+/** The missions that go from one end of their floor to the other, and so wait in no room of it. */
+const CROSSINGS = ["crossing", "escapade"] as const satisfies ReadonlyArray<MissionKind>;
+
+/** A kind of mission that waits in some room. */
+type StagedKind = Exclude<MissionKind, (typeof CROSSINGS)[number]>;
+
+/** Whether a kind of mission is to go from the way in to the stairs down. */
+function isAcross(kind: MissionKind): kind is (typeof CROSSINGS)[number] {
+	return CROSSINGS.some((one) => one === kind);
+}
+
+/** Whether a god's mission is to go from the way in to the stairs down, with every door open. */
+export function isCrossing(god: GodId): boolean {
+	return isAcross(MISSIONS[god]);
+}
+
 /** How many foes have to fall to win each kind; 1 for the ones won some other way. */
 export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	champion: 1,
@@ -136,6 +154,7 @@ export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	reaping: REAPING.foes,
 	pack: PACK.foes,
 	script: SCRIPT.foes,
+	escapade: ESCAPADE.foes,
 };
 
 /** Where the character stands with their god's mission, for the statue and the menus. */
@@ -385,10 +404,7 @@ export function tracksBetween(rooms: ReadonlyArray<Room>, from: number, to: numb
 
 /** What the foes of each mission multiply. */
 const STATS: Readonly<
-	Record<
-		Exclude<MissionKind, "crossing">,
-		{ readonly life: number; readonly might: number; readonly protection: number }
-	>
+	Record<StagedKind, { readonly life: number; readonly might: number; readonly protection: number }>
 > = {
 	champion: CHAMPION,
 	prey: PREY,
@@ -427,7 +443,7 @@ const CROWDED: Readonly<Partial<Record<MissionKind, number>>> = {
 
 /** The foes of a mission at some places of a room. */
 function foesAt(
-	kind: Exclude<MissionKind, "crossing">,
+	kind: StagedKind,
 	spots: ReadonlyArray<Vector>,
 	species: ReadonlyArray<FoeSpecies>,
 ): MissionFoe[] {
@@ -509,7 +525,7 @@ export function planMission(
 	let { floor, god, tries } = mission;
 	let kind = MISSIONS[god];
 	let random = createRandom(seed).derive(`mission-${floor}-${tries}`);
-	if (kind === "crossing") return { kind, floor, stages: [] };
+	if (isAcross(kind)) return { kind, floor, stages: [] };
 	let places = hidingPlaces(rooms, random).slice(0, kind === "prey" ? PREY.dens : 1);
 	if (kind === "siege") return { kind, floor, stages: wavesIn(kind, places[0]!, species) };
 	if (kind === "field") return { kind, floor, stages: fieldIn(places[0]!, species) };

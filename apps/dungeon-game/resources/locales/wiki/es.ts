@@ -436,6 +436,7 @@ export default {
 			ogun: "{$count} golpes que alcanzaron a más de un enemigo",
 			cernunnos: "{$count} golpes a un enemigo que está peleando con uno de tus animales",
 			odin: "{$count} golpes con tus runas",
+			loki: "{$count} golpes a un enemigo que está ocupado con alguien más, o que te perdió de vista",
 		},
 	},
 	abyss: {

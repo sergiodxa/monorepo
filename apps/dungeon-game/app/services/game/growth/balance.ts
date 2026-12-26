@@ -58,6 +58,7 @@ export const FEATS = {
 	ogun: { reaped: 15, felling: 10, crowd: 7, cleared: 45 },
 	cernunnos: { hunted: 15, cornered: 10, joined: 25, cleared: 45 },
 	odin: { carved: 15, written: 10, read: 12, strong: 10 },
+	loki: { tricked: 12, fooled: 8, unseen: 8, dodged: 8 },
 } as const satisfies Readonly<Record<GodId, Readonly<Partial<Record<FeatName, number>>>>>;
 
 /** The hits of a combo from which a foe that falls counts as beaten in the middle of one. */
@@ -148,6 +149,9 @@ export const PACK = { foes: 4, might: 1.3, protection: 1, life: 1.6 } as const;
 
 /** The group that Odin asks to write about, and how many of them have to fall to a rune. */
 export const SCRIPT = { foes: 5, runes: 3, might: 0.7, protection: 0.7, life: 0.7 } as const;
+
+/** How many foes awake Loki wants left behind on the way down. */
+export const ESCAPADE = { foes: 3 } as const;
 
 /** How many foes near the character count as being surrounded, and how near. */
 export const SURROUNDED = { foes: 3, reach: 64 } as const;

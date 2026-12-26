@@ -18,6 +18,7 @@ import type { Controls, Foe, GodId } from "./types";
 import { createAlly } from "./allies/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { inscribe } from "./favors";
+import { mindOf } from "./foes/mind";
 import { plainWeapon } from "./gear";
 import { MISSION_SCORE } from "./growth/balance";
 import { amountOf, featAsked } from "./growth/feats";
@@ -145,6 +146,17 @@ describe("a hit counts", () => {
 			run(game, 0.05, { controls: SWING });
 			run(game, 0.15);
 			expect(count(game, "thor") > 0, `${others} others`).toBe(times > 0);
+		}
+	});
+
+	test("on a foe awake that has lost sight of the character, for Loki", () => {
+		for (let feat of ["tricked", "fooled"] as const) {
+			for (let lost of [0, 5]) {
+				let { foe, game } = asked("loki", feat);
+				mindOf(foe).lost = lost;
+				tap(game, SWING);
+				expect(count(game, "loki"), `${feat}, lost for ${lost}`).toBe(lost > 0 ? 1 : 0);
+			}
 		}
 	});
 

@@ -69,6 +69,7 @@ describe("the places of the gods", () => {
 			"amaterasu",
 			"ogun",
 			"cernunnos",
+			"loki",
 		]);
 		expect(wingOf("left")).toEqual([
 			"hermes",

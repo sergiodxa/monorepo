@@ -65,6 +65,7 @@ const LOSSES = {
 	ogun: ["fallen", "apart", "fled", "left"],
 	cernunnos: ["fallen", "mourned", "alone", "fled", "left"],
 	odin: ["fallen", "apart", "fled", "left"],
+	loki: ["fallen", "caught", "left"],
 } as const satisfies Record<GodId, ReadonlyArray<MissionLoss>>;
 
 /** The key of the words of every god for every way to lose their mission. */

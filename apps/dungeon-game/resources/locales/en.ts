@@ -473,6 +473,11 @@ export default {
 					"A spear and a stone with a word on it. What the word says, the next one to step on it will know.",
 				sends: "Go to the Guild and write your name. Slowly. Names are the oldest runes.",
 			},
+			loki: {
+				gives:
+					"A dagger, which is real, and a mask, which is more real. The third gift is behind you. No? Pity.",
+				sends: "Go to the Guild and register. With your own name, just this once.",
+			},
 		},
 		gift: {
 			title: "The gift of {$god}",
@@ -631,6 +636,12 @@ export default {
 			who: "The god of runes and of those who want to know. He gave an eye for a drink of wisdom, and says it was cheap.",
 			blessing:
 				"You start with Blast Rune. A foe that one of your runes has reached takes more damage from your next hit.",
+		},
+		loki: {
+			name: "Loki",
+			who: "The god of tricks, and of those who would rather not be found. He swears that everything told about him is a lie.",
+			blessing:
+				"You start with Decoy. Your hits are stronger on a foe that is busy with somebody else, or that has lost sight of you.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

@@ -449,6 +449,7 @@ export default {
 			ogun: "{$count} hits of a swing that reached more than one foe",
 			cernunnos: "{$count} hits on a foe that one of your animals is fighting",
 			odin: "{$count} hits with your runes",
+			loki: "{$count} hits on a foe that is busy with somebody else, or has lost sight of you",
 		},
 	},
 	/** The page of the Abyss. */

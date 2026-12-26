@@ -11,8 +11,10 @@ import type { Game } from "./engine";
 import type { Plight } from "./gods";
 import type { Foe } from "./types";
 
+import { isAlly, quarryOf } from "./allies/state";
 import { AMATERASU, HADES, ODIN, PACHAMAMA, SHU } from "./balance";
 import { mindOf } from "./foes/mind";
+import { isAwake } from "./foes/state";
 import { isSteady, steadyAfter } from "./foes/traits";
 import { dawnOf, harvestOf, markOf, rootOf, slamOf } from "./gods";
 import { tell } from "./growing";
@@ -21,6 +23,13 @@ import { SPELLBOOK } from "./magic/spells";
 /** Whether an ally is one of the animals that nature calls. */
 export function isAnimal({ form }: Pick<Ally, "form">): boolean {
 	return SPELLBOOK[form.spell].element === "nature";
+}
+
+/** Whether a foe that is up and about has its mind on an ally, on another foe or on nobody, and so off the character. */
+function isTricked(game: Pick<Game, "allies" | "hero">, foe: Foe): boolean {
+	if (!isAwake(foe)) return false;
+	let { confused, lost } = mindOf(foe);
+	return confused !== null || lost > 0 || isAlly(quarryOf(game, foe));
 }
 
 /** The name a foe remembers by the mark a rune left on it. */
@@ -47,10 +56,11 @@ export function readMark(game: Game, foe: Foe): void {
 }
 
 /** What a foe is going through right now, as far as the gods look at it. */
-export function plightOf({ allies }: Pick<Game, "allies">, foe: Foe): Plight {
+export function plightOf(game: Pick<Game, "allies" | "hero">, foe: Foe): Plight {
 	return {
-		isHunted: allies.some((ally) => ally.target === foe && isAnimal(ally)),
+		isHunted: game.allies.some((ally) => ally.target === foe && isAnimal(ally)),
 		isRuned: runedFor(foe) > 0,
+		isTricked: isTricked(game, foe),
 	};
 }
 
