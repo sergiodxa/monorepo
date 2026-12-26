@@ -565,6 +565,10 @@ async function reportStarts({
 /** The spells that call skeletons. */
 const BONES = ["skeleton-warrior", "skeleton-archer", "skeleton-mage"] as const;
 
+/** The spells that call animals: the three a character finds first, and the ones to go with the stag. */
+const PACK = ["wolf", "hawk", "bear"] as const;
+const HERD = ["hawk", "bear", "white-stag"] as const;
+
 /** The attack spells a mage goes down with: the cheapest ones, the strongest ones, and some of each. */
 const ATTACKS = {
 	small: ["fireball", "shard", "spark"],
@@ -606,6 +610,18 @@ const COMPANIES: ReadonlyArray<Company> = [
 		weapon: "scepter",
 		other: "skull",
 	},
+	{ name: "sword + wolf", ids: ["wolf"] },
+	{ name: "sword + animals", ids: [...PACK] },
+	{ name: "calls wolf", ids: ["wolf"], isCaller: true },
+	{ name: "calls animals", ids: [...PACK], isCaller: true },
+	{
+		name: "the same, a horn",
+		ids: [...PACK],
+		isCaller: true,
+		weapon: "scepter",
+		other: "horn",
+	},
+	{ name: "calls stag and two", ids: [...HERD], isCaller: true },
 	{ name: "calls golem", ids: ["golem"], isCaller: true },
 	{ name: "calls fire elemental", ids: ["fire-elemental"], isCaller: true },
 	{ name: "calls ice elemental", ids: ["ice-elemental"], isCaller: true },
@@ -739,9 +755,9 @@ const TRIERS: Partial<
 	osiris: { isCaller: true, spells: [...BONES] },
 	yaga: { isCaller: true, spells: [...BONES] },
 	orpheus: { isCaller: true, spells: [...BONES] },
-	amalthea: { isCaller: true, spells: [...BONES] },
-	olifant: { isCaller: true, spells: [...BONES] },
-	gjallarhorn: { isCaller: true, spells: [...BONES] },
+	amalthea: { isCaller: true, spells: [...PACK] },
+	olifant: { isCaller: true, spells: [...PACK] },
+	gjallarhorn: { isCaller: true, spells: [...PACK] },
 	sigrdrifa: { isMixed: true, spells: CASTS },
 	rok: { isMixed: true, spells: CASTS },
 	jelling: { isMixed: true, spells: CASTS },
