@@ -36,14 +36,14 @@ const BEAT = 0.5;
 const EAR = { moment: 0.1, low: 80, high: 1500, more: 0.6 } as const;
 
 /** Every recipe, by name. */
-const recipes = { ...everyday, ...weapons, ...spells, ...foes, ...bosses, ...world };
+const RECIPES = { ...everyday, ...weapons, ...spells, ...foes, ...bosses, ...world };
 
 /** The name of a sound. */
-export type SoundName = keyof typeof recipes;
+export type SoundName = keyof typeof RECIPES;
 
 /** The sound with a name that comes from outside, or null when the game has none called that. */
 export function soundNamed(name: unknown): SoundName | null {
-	return namesOf(recipes).find((known) => known === name) ?? null;
+	return namesOf(RECIPES).find((known) => known === name) ?? null;
 }
 
 /** The names of some recipes, in the order they are written. */
@@ -107,7 +107,7 @@ function perform({ blips, effects = [] }: Recipe, variant: number): Float32Array
 
 /** Renders one variant of a sound, at its level, with its peaks rounded off and its end in silence. */
 export function renderSound(name: SoundName, variant: number): Float32Array {
-	let recipe: Recipe = recipes[name](variant);
+	let recipe: Recipe = RECIPES[name](variant);
 	let samples = perform(recipe, variant);
 	let gain = recipe.loudness === undefined ? 1 : 10 ** (recipe.loudness / 20) / loudnessOf(samples);
 	let fade = ENDING.fade * SAMPLE_RATE;

@@ -222,7 +222,7 @@ describe("limits that combine", () => {
 
 describe("beside middleware that reads the body", () => {
 	/** The headers of an HTML form post. */
-	const FORM = { "content-type": "application/x-www-form-urlencoded" };
+	let FORM = { "content-type": "application/x-www-form-urlencoded" };
 
 	/** A router whose `/echo` answers the `name` field `formData()` parsed. */
 	function form(suppressErrors: boolean) {

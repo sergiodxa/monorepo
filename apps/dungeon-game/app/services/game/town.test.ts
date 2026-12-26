@@ -599,8 +599,8 @@ describe("doors", () => {
 });
 
 describe("walking into a door", () => {
-	const DOWN = { x: 0, y: 1 };
-	const UP = { x: 0, y: -1 };
+	let DOWN = { x: 0, y: 1 };
+	let UP = { x: 0, y: -1 };
 
 	test("takes it once, from either side, and holding on never comes back", () => {
 		let game = new Game(3, readyProgress());
@@ -658,7 +658,7 @@ test("a door is heard once the character is on its other side", () => {
 
 describe("at home", () => {
 	/** Every button that fights or uses the belt, held together. */
-	const ARMED = { right: true, left: true, item: true } as const;
+	let ARMED = { right: true, left: true, item: true } as const;
 
 	test("the weapon, the shield and the belt stay away, and the character walks, runs and rolls", () => {
 		let game = new Game(3, readyProgress());

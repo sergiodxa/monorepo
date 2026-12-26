@@ -26,7 +26,7 @@ import emails from "~/app/emails";
 import { DocsContactSchema, sameSitePath } from "~/app/http/validators/docs-contact";
 import { NOINDEX } from "~/app/initializers/seo";
 import { buildGuidesNav } from "~/app/services/navigation";
-import { absoluteUrl, CONTACT_INBOX } from "~/config/constants";
+import { absoluteUrl, CONTACT_INBOX, DISCORD_URL } from "~/config/constants";
 import DocsLayout from "~/resources/layouts/docs";
 import DocumentLayout from "~/resources/layouts/document";
 import routes from "~/routes/web";
@@ -113,6 +113,14 @@ async function renderContactPage(view: ContactView, init?: ResponseInit) {
 							: "Still stuck after reading the guides? Ask here and the reply goes to your inbox."}
 					</DocsPageHeader.Description>
 				</DocsPageHeader>
+
+				<p mix={[m("1.5rem", 0, 0, 0), text("base")]}>
+					Join the{" "}
+					<a href={DISCORD_URL} mix={[fg("brand"), weight("medium")]}>
+						Discord community
+					</a>
+					.
+				</p>
 
 				{sent ? (
 					<p mix={[m("2rem", 0, 0, 0), text("base")]}>

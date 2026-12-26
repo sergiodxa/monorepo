@@ -38,6 +38,12 @@ const LOADS = new Set([
 	"ExportAllDeclaration",
 ]);
 
+/**
+ * Source that names none of the replaced libraries cannot import one. Skipping the parse
+ * keeps the monorepo scan inside the check's time limit.
+ */
+const REPLACED_LIBRARY = /zod|react|preact|tailwindcss|remix\/html-template/;
+
 /** Every import, re-export or dynamic `import()` of a replaced library, tests included. */
 export const STACK_IMPORTS_RULE: SourceRule = {
 	name: "stack-imports",
@@ -53,6 +59,7 @@ export const stackImportsCheck = sourceCheck(STACK_IMPORTS_RULE);
 
 /** Each place `source` loads a replaced library, with the library to use instead. */
 export function findStackImports(file: string, source: string): SourceFinding[] {
+	if (!REPLACED_LIBRARY.test(source)) return [];
 	let parsed = parseModule(file, source);
 	if (parsed === null) return [];
 	let findings: SourceFinding[] = [];

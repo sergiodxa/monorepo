@@ -399,7 +399,7 @@ describe("the group of Hecate", () => {
 	}
 
 	/** Everyone in the group falls, by any means. */
-	const FALLS = Array.from({ length: CROSSROADS.foes }, () => felled());
+	let FALLS = Array.from({ length: CROSSROADS.foes }, () => felled());
 
 	/** What comes of the mission for someone who knows some spells. */
 	function endOf(known: number, ...happenings: Happening[]) {
