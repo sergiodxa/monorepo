@@ -28,6 +28,7 @@ import { AIR_ELEMENTAL_DRAWING } from "./air-elemental";
 import { ARCHER_DRAWING } from "./archer";
 import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
 import { GOLEM_DRAWING } from "./golem";
+import { HAWK_DRAWING } from "./hawk";
 import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
 import { MAGE_DRAWING } from "./mage";
@@ -51,6 +52,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	shadow: SHADOW_DRAWING,
 	raised: RAISED_DRAWING,
 	wolf: WOLF_DRAWING,
+	hawk: HAWK_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
@@ -59,16 +61,20 @@ const BAR = { width: 14, height: 3, full: "#58e8c0", low: "#f0b050", edge: "#0e2
 /** How much of an ally out of sight shows, which is enough for whoever called it to follow it. */
 const VEILED = 0.38;
 
+/** How high over its place an ally that comes from the air appears, in units. */
+const FALLS = 90;
+
 /** Draws an ally, or the part of it that is already out of the ground. */
 function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
 	let { context } = brush;
 	let { action, kind, x, y } = ally;
-	let { draw, shadow, tall } = ALLY_DRAWINGS[kind];
+	let { comesFrom = "ground", draw, shadow, tall } = ALLY_DRAWINGS[kind];
 	let share = action.kind === "rise" ? Math.min(1, action.time / ALLY_TIMES.rise) : 1;
 	if (!isVeiled(ally)) castShadow(brush, x, y, shadow * share);
 	context.save();
 	if (isVeiled(ally)) context.globalAlpha = VEILED;
-	if (share < 1) {
+	if (share < 1 && comesFrom === "air") context.translate(0, -snap((1 - share) ** 2 * FALLS));
+	else if (share < 1) {
 		context.beginPath();
 		context.rect(snap(x) - 40, snap(y) - 60, 80, 61);
 		context.clip();
@@ -134,7 +140,10 @@ export function drawDarts(brush: Brush, scene: Scene): void {
 
 /** The light of each ally, of each dart and of what they leave burning, which keeps them in sight in the dark. */
 export function alliesLights({ allies, darts }: Scene["game"]): SpellLight[] {
-	let eyes = allies.map(({ kind, x, y }) => ({ ...ALLY_DRAWINGS[kind].light, x, y: y - 12 }));
+	let eyes = allies.map(({ kind, x, y }) => {
+		let { glow, high = 12, size } = ALLY_DRAWINGS[kind].light;
+		return { glow, size, x, y: y - high };
+	});
 	let thrown = darts.flatMap(({ owner, x, y }) => {
 		let { shot } = ALLY_DRAWINGS[owner.kind];
 		return shot === undefined ? [] : [{ ...shot.light, x, y }];

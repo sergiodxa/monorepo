@@ -141,5 +141,8 @@ export function leaving(size: number): Animation {
 /** The spell of the wolf. */
 const wolf = { rise: coming(20), falls: leaving(18) } as const;
 
+/** The spell of the hawk. */
+const hawk = { rise: coming(17), falls: leaving(15) } as const;
+
 /** What every spell of nature shows. */
-export const NATURE_ANIMATIONS = { wolf } as const;
+export const NATURE_ANIMATIONS = { wolf, hawk } as const;

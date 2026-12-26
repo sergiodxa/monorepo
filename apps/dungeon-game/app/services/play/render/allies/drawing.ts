@@ -25,8 +25,10 @@ export interface AllyDrawing {
 	tall: number;
 	/** The size of its shadow, as a share of a person's. */
 	shadow: number;
-	/** The light of its eyes, which keeps it in sight in the dark. */
-	light: Glow;
+	/** The light of its eyes, which keeps it in sight in the dark, and how high it is when not at a person's. */
+	light: Glow & { high?: number };
+	/** Whether it comes down from the air as it rises, for one that flies; the others come out of the ground. */
+	comesFrom?: "air" | "ground";
 	/** Draws it whole by its feet; the room hides what has not risen yet. */
 	draw: (brush: Brush, scene: Scene, ally: Ally) => void;
 	/** What it shoots, turned to where it flies, for one that attacks from far away. */

@@ -17,8 +17,18 @@ export default {
 				multiply: "Leaps twice in a row.",
 			},
 		},
+		hawk: {
+			name: "Hawk",
+			about: "Calls a hawk that dives from the air and finds the foes that hide.",
+			effects: {
+				pierce: "Its dive goes through every foe on its way.",
+				stun: "Stuns now and then.",
+				multiply: "Dives twice in a row.",
+			},
+		},
 	},
 	send: {
 		wolf: "Send your wolf at a foe",
+		hawk: "Send your hawk at a foe",
 	},
 };

@@ -12,7 +12,7 @@ import { fenrir } from "./bosses/fenrir";
 import { forerunner } from "./bosses/forerunner";
 import { minotaur, talos } from "./bosses/giants";
 import { arachne, hydra } from "./bosses/monsters";
-import { groveWolf } from "./companions";
+import { groveHawk, groveWolf } from "./companions";
 import { airElemental } from "./elementals/air";
 import { fireElemental } from "./elementals/fire";
 import { iceElemental } from "./elementals/ice";
@@ -72,6 +72,7 @@ export const CREATURES = {
 	"marble-dancer": marbleDancer,
 	"hollow-shepherd": hollowShepherd,
 	"grove-wolf": groveWolf,
+	"grove-hawk": groveHawk,
 	guardian,
 	minotaur,
 	arachne,

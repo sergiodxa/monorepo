@@ -13,6 +13,7 @@ import { calling } from "../../craft";
 export const NATURE: Crafts<"nature"> = {
 	spells: {
 		wolf: calling("wolf"),
+		hawk: calling("hawk"),
 	},
 	zones: {},
 	falls: {},

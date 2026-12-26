@@ -27,6 +27,22 @@ export const NATURE = branch({
 				range: 80,
 			},
 		},
+		hawk: {
+			rank: "advanced",
+			improvements: [
+				{ level: 5, effect: "pierce" },
+				{ level: 10, effect: "stun" },
+				{ level: 20, effect: "multiply" },
+			],
+			numbers: {
+				power: { from: 1, to: 1.15 },
+				mana: { from: 26, to: 28.5 },
+				cooldown: { from: 28, to: 25 },
+				chant: 0,
+				bite: 0.9,
+				range: 80,
+			},
+		},
 	},
 	zones: [],
 	falls: [],

@@ -43,10 +43,30 @@ const WOLF: Grid = [
 	"....oooooooo....",
 ];
 
+const HAWK: Grid = [
+	".....ooooo......",
+	"...oocccccoo....",
+	"..occcbbbbcco...",
+	".occbbbbbbbbco..",
+	".ocbbbffffbbbo..",
+	"ocbbbfkeefbbyoo.",
+	"ocbbfffeeffyyyyo",
+	"ocbbffffffyyoyyo",
+	"occbbfffffoooyyo",
+	".occbbffffo..oyo",
+	".ojccbbfffo...o.",
+	"ojJjccfcffjo....",
+	".ojJjjjjjjJjo...",
+	"..oojJjyyjJjo...",
+	"....oojjjJoo....",
+	"......oooo......",
+];
+
 /** The look of nature. */
 export const NATURE_LOOK: BranchLook<"nature"> = {
 	icons: {
 		wolf: { grid: WOLF, palette: COATS },
+		hawk: { grid: HAWK, palette: { ...COATS, b: "#a05c38", c: "#6c3828", y: "#ffc648" } },
 	},
 	circle: { palette: NATURE, floor: "D", line: "J", light: "i", corners: 8, skip: 3 },
 	glow: wide("#a0e048", 0.8),

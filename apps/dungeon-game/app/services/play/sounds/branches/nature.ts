@@ -70,4 +70,38 @@ export const nature = {
 		],
 		loudness: -14,
 	}),
+	"hawk-cast": (v: number): Recipe => ({
+		blips: [
+			...calls([76 + v, 81 + v, 78 + v]),
+			...after(0.45, [
+				{
+					instrument: cry({ attack: 0.02, decay: 0.55, gain: 0.34, from: 6, time: 0.4 }),
+					pitch: 88 + v,
+				},
+				{
+					instrument: cry({ attack: 0.02, decay: 0.5, gain: 0.14, from: 6, time: 0.4 }),
+					pitch: 95 + v,
+				},
+			]),
+		],
+		effects: [{ type: "reverb", size: 0.75, mix: 0.3 }],
+		loudness: -13,
+	}),
+	"hawk-flight": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.01, decay: 0.3, gain: 0.4, from: 5, time: 0.2 }),
+				pitch: 90 + v,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.2 }],
+		loudness: -19,
+	}),
+	"hawk-impact": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.2, gain: 0.8, cutoff: 3400 + v * 120, opens: -2200 }),
+			rush(0.4, { attack: 0.004, decay: 0.08, gain: 0.5, cutoff: 1400, opens: 800 }),
+		],
+		loudness: -15,
+	}),
 } as const;
