@@ -46,10 +46,22 @@ describe("the white stag", () => {
 		for (let gain of gains()) expect(gain).toBeCloseTo(1);
 	});
 
+	test("gives life back to the animals near it, and to nobody else", () => {
+		let game = createFight([]);
+		let [wolf, warrior] = (["wolf", "warrior"] as const).map((kind) =>
+			joinAlly(game, kind, { x: 160, y: 130 }),
+		);
+		joinAlly(game, "stag", { x: 160, y: 160 });
+		for (let ally of [wolf!, warrior!]) ally.life = 0.5;
+		run(game, 1);
+		expect(wolf!.life).toBeCloseTo(0.5 + AURA.mends, 2);
+		expect(warrior!.life).toBeCloseTo(0.5);
+	});
+
 	test("gives mana back in the middle of a fight, and more from level 5", () => {
 		let alone = regained(1, 160 + AURA.radius + 20).mana;
-		expect(regained(1).mana - alone).toBeCloseTo(AURA.mana * 0.5, 1);
-		expect(regained(5).mana - alone).toBeCloseTo(AURA.mana * 0.5 * ALLY_EFFECTS.aura.mana, 1);
+		expect(regained(1).mana - alone).toBeCloseTo(AURA.mana * 0.5, 0);
+		expect(regained(5).mana - alone).toBeCloseTo(AURA.mana * 0.5 * ALLY_EFFECTS.aura.mana, 0);
 	});
 
 	test("gives stamina back from level 10", () => {

@@ -19,7 +19,7 @@ import type { Ally } from "./state";
 
 import { ALLY_EFFECTS } from "./balance";
 import { ALLIES } from "./kinds/index";
-import { hasEffect } from "./state";
+import { auraOn, hasEffect } from "./state";
 
 /** Whether two points are within a distance. */
 function isWithin(one: Vector, other: Vector, far: number): boolean {
@@ -39,12 +39,16 @@ function find(game: Game, ally: Ally, far: number): void {
 	}
 }
 
-/** Gives the character what an aura returns, and slows the awake foes inside it once its spell does. */
+/** Gives the character and the others of the branch what an aura returns, and slows the awake foes inside it once its spell does. */
 function radiate(game: Game, ally: Ally, aura: AuraNumbers, seconds: number): void {
 	let { mana, slow: lasts, stamina } = ALLY_EFFECTS.aura;
 	if (isWithin(ally, game.hero, aura.radius)) {
 		game.magic.restore(aura.mana * (hasEffect(ally, "mana") ? mana : 1) * seconds);
 		if (hasEffect(ally, "stamina")) breathe(game, stamina * seconds);
+	}
+	for (let other of game.allies) {
+		if (auraOn(game, other).includes(ally))
+			other.life = Math.min(1, other.life + aura.mends * seconds);
 	}
 	if (!hasEffect(ally, "slow")) return;
 	for (let foe of game.room.foes) {

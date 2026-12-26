@@ -161,6 +161,8 @@ export interface AuraNumbers {
 	radius: number;
 	power: number;
 	mana: number;
+	/** The share of its life that each of the others gets back in a second. */
+	mends: number;
 	/** How near a foe has to be to be slowed, once its spell slows. */
 	slows: number;
 }

@@ -19,7 +19,7 @@ export const NATURE = branch({
 				{ level: 10, effect: "multiply" },
 			],
 			numbers: {
-				power: { from: 1.05, to: 1.2 },
+				power: { from: 1.1, to: 1.35 },
 				mana: { from: 18, to: 20 },
 				cooldown: { from: 15, to: 13 },
 				chant: 0,
@@ -35,7 +35,7 @@ export const NATURE = branch({
 				{ level: 20, effect: "multiply" },
 			],
 			numbers: {
-				power: { from: 1, to: 1.15 },
+				power: { from: 1.15, to: 1.4 },
 				mana: { from: 26, to: 28.5 },
 				cooldown: { from: 28, to: 25 },
 				chant: 0,
@@ -52,7 +52,7 @@ export const NATURE = branch({
 				{ level: 35, effect: "area" },
 			],
 			numbers: {
-				power: { from: 1.7, to: 2 },
+				power: { from: 1.9, to: 2.4 },
 				mana: { from: 38, to: 42 },
 				cooldown: { from: 34, to: 30 },
 				chant: 1.3,
@@ -69,7 +69,7 @@ export const NATURE = branch({
 				{ level: 35, effect: "slow" },
 			],
 			numbers: {
-				power: { from: 0.9, to: 1.1 },
+				power: { from: 1.4, to: 1.7 },
 				mana: { from: 40, to: 44 },
 				cooldown: { from: 42, to: 36 },
 				chant: 1.5,

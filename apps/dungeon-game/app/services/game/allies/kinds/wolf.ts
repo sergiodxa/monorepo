@@ -13,7 +13,7 @@ export const WOLF: AllyData = {
 	damage: "slash",
 	isElemental: false,
 	speed: 98,
-	life: { from: 2, to: 2.2 },
+	life: { from: 2.3, to: 2.6 },
 	guards: { front: 1, rest: 1 },
 	isFirm: false,
 	draws: 1.1,

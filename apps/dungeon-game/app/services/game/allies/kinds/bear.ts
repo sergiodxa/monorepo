@@ -13,7 +13,7 @@ export const BEAR: AllyData = {
 	damage: "blunt",
 	isElemental: false,
 	speed: 56,
-	life: { from: 6.2, to: 6.8 },
+	life: { from: 7.5, to: 8.5 },
 	guards: { front: 1, rest: 1 },
 	isFirm: true,
 	draws: 0.5,

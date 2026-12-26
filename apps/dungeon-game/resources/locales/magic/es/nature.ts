@@ -39,7 +39,7 @@ export default {
 		"white-stag": {
 			name: "Ciervo blanco",
 			about:
-				"Llama a un ciervo blanco que casi no pelea: cerca de él tus otros animales pegan más fuerte, y te devuelve maná.",
+				"Llama a un ciervo blanco que casi no pelea: cerca de él tus otros animales pegan más fuerte y se curan de a poco, y te devuelve maná.",
 			effects: {
 				mana: "Te devuelve más maná.",
 				stamina: "También te devuelve energía.",

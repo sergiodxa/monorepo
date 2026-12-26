@@ -39,7 +39,7 @@ export default {
 		"white-stag": {
 			name: "White Stag",
 			about:
-				"Calls a white stag that seldom fights: your other animals hit harder near it, and it gives you mana back.",
+				"Calls a white stag that seldom fights: near it your other animals hit harder and slowly heal, and it gives you mana back.",
 			effects: {
 				mana: "Gives you more mana back.",
 				stamina: "Gives you stamina back too.",
