@@ -13,10 +13,13 @@ import { directionTo } from "../combat";
 import { isClear, isSolid } from "../floor";
 import { isBeaten, isUnseen } from "../foes/state";
 
-import { AIM_ASSIST, AIM_LINGER, KEYS_LIFT, TAP } from "./balance";
+import { AIM_ASSIST, AIM_GROWS, AIM_LINGER, KEYS_LIFT, TAP } from "./balance";
 
 /** How far the stick has to be pushed to count as aiming. */
 const STICK = 0.35;
+
+/** The cosine of how much a way has to turn for the distance to start over: a quarter of a turn. */
+const TURNS = 0.1;
 
 /** A direction one unit long, or null for one too short to mean anything. */
 function unit({ x, y }: Vector, least = 0): Vector | null {
@@ -31,6 +34,8 @@ export type AimedBy = keyof typeof AIM_ASSIST;
 export interface Pointing {
 	direction: Vector;
 	by: AimedBy;
+	/** How far of all it can reach, from 0 to 1, once the player chose where; it grows as they point. */
+	far?: number;
 }
 
 /** What the player points with in a step. */
@@ -63,6 +68,8 @@ export class Pointer {
 	/** The way before the one of now, and for how long the one of now has been held. */
 	#before: Vector | null = null;
 	#kept = 0;
+	/** Seconds pointed the same way, which send further what lands on the floor. */
+	#pointed = 0;
 
 	/** Starts over, for a button that goes down. */
 	begin(): void {
@@ -72,6 +79,7 @@ export class Pointer {
 		this.#way = null;
 		this.#before = null;
 		this.#kept = 0;
+		this.#pointed = 0;
 	}
 
 	/** Makes letting go before the next step do nothing, for a screen that opens meanwhile. */
@@ -83,6 +91,7 @@ export class Pointer {
 	step({ cancel = false, move, stick }: PointerInput, seconds: number): void {
 		this.#time += seconds;
 		this.isDropped = cancel;
+		this.#pointed = this.#way === null || cancel ? 0 : this.#pointed + seconds;
 		if (cancel || stick !== null) {
 			this.#by = "stick";
 			this.#way = stick;
@@ -116,7 +125,8 @@ export class Pointer {
 	/** Where it points, or the character's front until the player chooses. */
 	pointing(front: Vector): Pointing {
 		if (this.#way === null) return { direction: unit(front) ?? { x: 0, y: 1 }, by: "front" };
-		return { direction: this.#settled ?? this.#way, by: this.#by };
+		let far = Math.min(1, this.#pointed / AIM_GROWS);
+		return { direction: this.#settled ?? this.#way, by: this.#by, far };
 	}
 
 	/** The diagonal whose keys are coming up one after the other, or the way of now. */
@@ -139,6 +149,9 @@ export class Pointer {
 			return;
 		}
 		this.#before = this.#settled;
+		if (this.#before !== null && way.x * this.#before.x + way.y * this.#before.y < TURNS) {
+			this.#pointed = 0;
+		}
 		this.#way = way;
 		this.#kept = 0;
 	}
@@ -173,6 +186,8 @@ export class Aim {
 export interface Target {
 	direction: Vector;
 	foe: Foe | null;
+	/** How far of all it can reach the player chose, from 0 to 1; missing for a tap. */
+	far?: number;
 }
 
 /**
@@ -182,7 +197,7 @@ export interface Target {
  */
 export function aimAt(
 	{ foes, from, room }: { room: Room; from: Vector; foes: ReadonlyArray<Foe> },
-	{ by, direction, range }: Pointing & { range: number },
+	{ by, direction, far, range }: Pointing & { range: number },
 ): Target {
 	let widest = AIM_ASSIST[by];
 	let found: Foe | null = null;
@@ -198,7 +213,11 @@ export function aimAt(
 		if (far >= closest || !isClear(room, from, foe)) continue;
 		[found, closest] = [foe, far];
 	}
-	return { direction: found === null ? direction : directionTo(from, found), foe: found };
+	return {
+		direction: found === null ? direction : directionTo(from, found),
+		foe: found,
+		...(far === undefined ? {} : { far }),
+	};
 }
 
 /** The furthest point in a direction, up to a distance, before something solid. */

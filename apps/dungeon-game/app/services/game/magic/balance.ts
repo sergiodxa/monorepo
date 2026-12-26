@@ -35,6 +35,9 @@ export const SPELL_BUFFER = 0.18;
 /** Seconds a button is held before it aims; one let go sooner is a tap, which leaves straight ahead. */
 export const TAP = 0.15;
 
+/** Seconds pointing the same way that send what lands on the floor as far as it can go. */
+export const AIM_GROWS = 0.9;
+
 /** How long the aim stays after the right stick is let go, so the same thumb can press a button. */
 export const AIM_LINGER = 0.4;
 
