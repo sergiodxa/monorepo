@@ -248,18 +248,21 @@ describe("the gear the character wears", () => {
 		return { ally: join(game, kind, { x: 160, y: 80 + away }), foe: firstFoe(game), game };
 	}
 
-	test.each(["warrior", "golem"] as const)("answers a foe that hits the %s", (kind) => {
-		let { foe, game } = facing(kind, "skeleton");
-		dress(game, { poison: 4, burn: 2 });
-		let { stamina } = game.hero;
-		let condition = game.progress.gear.body!.condition;
-		let pending = { ...game.progress.pending };
-		let ailed = fought(game, 6, () => foe.poisoned > 0 && foe.burning > 0);
-		expect(ailed).toContain(true);
-		expect(game.progress.gear.body!.condition).toBe(condition);
-		expect(game.progress.pending.endurance).toBe(pending.endurance);
-		expect(game.hero).toMatchObject({ stamina, wounds: 0 });
-	});
+	test.each(ALLY_KINDS.filter((kind) => ALLIES[kind].stalks === undefined))(
+		"answers a foe that hits the %s",
+		(kind) => {
+			let { foe, game } = facing(kind, "skeleton");
+			dress(game, { poison: 4, burn: 2 });
+			let { stamina } = game.hero;
+			let condition = game.progress.gear.body!.condition;
+			let pending = { ...game.progress.pending };
+			let ailed = fought(game, 6, () => foe.poisoned > 0 && foe.burning > 0);
+			expect(ailed).toContain(true);
+			expect(game.progress.gear.body!.condition).toBe(condition);
+			expect(game.progress.pending.endurance).toBe(pending.endurance);
+			expect(game.hero).toMatchObject({ stamina, wounds: 0 });
+		},
+	);
 
 	test("gives nothing back to who hits an ally from far away", () => {
 		let { ally, foe, game } = facing("archer", "archer", 90);

@@ -49,6 +49,10 @@ const CLOSES = 0.6;
 /** How far a foe has to get for an ally to drop the blow it prepares, in times its reach. */
 const GIVES_UP = 1.7;
 
+/** How high over its feet an ally shoots, and the room its dart wants on each side, in pixels. */
+const DART_HEIGHT = 4;
+const DART_LANE = 3;
+
 /** What a foe out of sight, behind a pillar or around a corner, counts as further. */
 const AROUND = 60;
 
@@ -96,9 +100,23 @@ function isHolding({ form, order }: Ally): boolean {
 	return order !== null && order.foe === null && form.shot?.holds === true;
 }
 
+/**
+ * Whether an ally sees a foe and, if it shoots, its dart has a clear lane there. A dart flies higher than the
+ * feet of whoever shoots it, and meets the corner of a pillar that a look goes past.
+ */
+function canReach({ room }: Game, ally: Ally, foe: Foe): boolean {
+	if (!isInSight(room, ally, foe)) return false;
+	if (ally.form.shot === undefined) return true;
+	let way = directionTo(ally, foe);
+	return [-DART_LANE, DART_LANE].every((side) => {
+		let edge = ({ x, y }: Vector) => ({ x: x - way.y * side, y: y - DART_HEIGHT + way.x * side });
+		return isInSight(room, edge(ally), edge(foe));
+	});
+}
+
 /** Whether an ally that stays where it rose has a foe at the distance it shoots from, and in sight. */
-function isInShot({ room }: Game, ally: Ally, foe: Foe): boolean {
-	return distanceOf(ally, foe) <= ally.form.reach && isInSight(room, ally, foe);
+function isInShot(game: Game, ally: Ally, foe: Foe): boolean {
+	return distanceOf(ally, foe) <= ally.form.reach && canReach(game, ally, foe);
 }
 
 /** Whether an ally is still on its way to the spot it has to hold, with a way there left. */
@@ -249,7 +267,7 @@ function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 	let { reach, speed } = ally.form;
 	let distance = distanceOf(ally, target);
 	let toFoe = directionTo(ally, target);
-	let isSeen = isInSight(game.room, ally, target);
+	let isSeen = canReach(game, ally, target);
 	let isNear = distance <= (ally.form.shot ? reach : reach - 3);
 	if (isNear && isSeen && !isDodging(target)) {
 		ally.facing = facingOf(toFoe);
@@ -308,7 +326,7 @@ function shoot(game: Game, ally: Ally, { range, speed, spread }: ShotNumbers, ai
 		game.darts.push({
 			owner: ally,
 			x: ally.x,
-			y: ally.y - 4,
+			y: ally.y - DART_HEIGHT,
 			velocity: { x: way.x * speed, y: way.y * speed },
 			left: range,
 			target: ally.target,
