@@ -67,6 +67,23 @@ export const WIND = branch({
 			push: { plain: 240, strong: 380 },
 			returns: HURRICANE.returns,
 		},
+		"air-elemental": {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "push" },
+				{ level: 10, effect: "reach" },
+				{ level: 20, effect: "reflect" },
+				{ level: 35, effect: "area" },
+			],
+			numbers: {
+				power: { from: 1.75, to: 2 },
+				mana: { from: 40, to: 44 },
+				cooldown: { from: 42, to: 36 },
+				chant: 1.5,
+				bite: 1.2,
+				range: 80,
+			},
+		},
 	},
 	zones: ["whirlwind", "hurricane", "gale"],
 	falls: [],

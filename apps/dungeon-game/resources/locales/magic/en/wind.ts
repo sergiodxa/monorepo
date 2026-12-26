@@ -36,6 +36,18 @@ export default {
 				multiply: "Two smaller ones leave it to chase foes.",
 			},
 		},
+		"air-elemental": {
+			name: "Air Elemental",
+			about: "Calls a being of air that gathers foes, pushes them away and turns arrows aside.",
+			effects: {
+				push: "It pushes harder.",
+				reach: "It gathers foes from further away.",
+				reflect: "It sends arrows back at the foes.",
+				area: "Each blow hits everyone around it.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"air-elemental": "Send your being of air at a foe",
+	},
 };

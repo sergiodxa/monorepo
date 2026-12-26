@@ -11,7 +11,7 @@ import type { Ally } from "~/app/services/game/allies/state";
 
 import { ALLY_TIMES } from "~/app/services/game/allies/balance";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
-import { chillOf } from "~/app/services/game/allies/nature";
+import { spreadOf } from "~/app/services/game/allies/nature";
 import { snap } from "~/resources/art/sprite";
 
 import type { SpellLight } from "../magic/drawing";
@@ -23,6 +23,7 @@ import { drawEffectAt } from "../studio";
 
 import type { AllyDrawing } from "./drawing";
 
+import { AIR_ELEMENTAL_DRAWING } from "./air-elemental";
 import { ARCHER_DRAWING } from "./archer";
 import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
 import { GOLEM_DRAWING } from "./golem";
@@ -40,6 +41,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"fire-elemental": FIRE_ELEMENTAL_DRAWING,
 	"ice-elemental": ICE_ELEMENTAL_DRAWING,
 	"thunder-elemental": THUNDER_ELEMENTAL_DRAWING,
+	"air-elemental": AIR_ELEMENTAL_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
@@ -84,13 +86,17 @@ function embersOf(brush: Brush, { kind, embers }: Ally): Standing[] {
 	}));
 }
 
-/** The frost on the floor as far as the cold of an ally reaches, which grows as it rises. */
-function frostOf(brush: Brush, { time }: Scene, ally: Ally): Standing[] {
-	let { chill, spell } = ALLIES[ally.kind];
-	if (chill === undefined) return [];
-	let isRising = ally.action.kind === "rise";
-	let share = isRising ? Math.min(1, ally.action.time / ALLY_TIMES.rise) : 1;
-	let size = (chillOf(ally, chill) / chill.radius) * share;
+/**
+ * What an ally's nature shows on the floor, as far as it reaches: frost all the time, which grows as it
+ * rises, and wind while it gathers foes for a blow.
+ */
+function auraOf(brush: Brush, { time }: Scene, ally: Ally): Standing[] {
+	let { chill, gathers, spell } = ALLIES[ally.kind];
+	let { kind, time: since } = ally.action;
+	let spread = chill ?? (kind === "windup" ? gathers : undefined);
+	if (spread === undefined) return [];
+	let share = kind === "rise" ? Math.min(1, since / ALLY_TIMES.rise) : 1;
+	let size = (spreadOf(ally, spread) / spread.radius) * share;
 	let draw = () => void drawEffectAt(brush, `${spell}/aura`, ally, { time, size });
 	return [{ y: FLOOR, draw }];
 }
@@ -100,7 +106,7 @@ export function alliesOf(brush: Brush, scene: Scene): Standing[] {
 	return scene.game.allies.flatMap((ally) => [
 		{ y: ally.y, draw: () => drawAlly(brush, scene, ally) },
 		...embersOf(brush, ally),
-		...frostOf(brush, scene, ally),
+		...auraOf(brush, scene, ally),
 	]);
 }
 

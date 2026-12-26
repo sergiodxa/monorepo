@@ -12,6 +12,7 @@ import { fenrir } from "./bosses/fenrir";
 import { forerunner } from "./bosses/forerunner";
 import { minotaur, talos } from "./bosses/giants";
 import { arachne, hydra } from "./bosses/monsters";
+import { airElemental } from "./elementals/air";
 import { fireElemental } from "./elementals/fire";
 import { iceElemental } from "./elementals/ice";
 import { thunderElemental } from "./elementals/thunder";
@@ -46,6 +47,7 @@ export const CREATURES = {
 	"fire-elemental": fireElemental,
 	"ice-elemental": iceElemental,
 	"thunder-elemental": thunderElemental,
+	"air-elemental": airElemental,
 	salamander,
 	imp,
 	"smith-shade": smithShade,

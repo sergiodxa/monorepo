@@ -62,6 +62,24 @@ export interface LeapNumbers {
 	lands: number;
 }
 
+/** The wind an ally drags foes to itself with while it signals a blow. */
+export interface GatherNumbers {
+	/** How far it reaches, and how far once its spell has it reach further. */
+	radius: number;
+	wider: number;
+	/** Pixels each second it drags a foe that gives in whole, and how close it leaves them. */
+	pulls: number;
+	eye: number;
+}
+
+/** The wind an ally turns aside with what foes shoot. */
+export interface TurnNumbers {
+	/** How near a shot has to pass. */
+	near: number;
+	/** The share of the ally's power it goes back with, once its spell has it give hits back. */
+	share: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -102,4 +120,9 @@ export interface AllyData {
 	chill?: ChillNumbers;
 	/** How it goes from foe to foe, for one made of lightning. */
 	leaps?: LeapNumbers;
+	/** How much every blow pushes, as the push of a hit counts it, for one made of wind. */
+	shoves?: number;
+	/** How it drags foes together, and what it does with their shots. */
+	gathers?: GatherNumbers;
+	turns?: TurnNumbers;
 }

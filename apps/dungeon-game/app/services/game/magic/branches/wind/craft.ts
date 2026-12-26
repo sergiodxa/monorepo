@@ -14,7 +14,7 @@ import { directionTo } from "../../../combat";
 import { isUnseen, swayOf } from "../../../foes/state";
 import { move } from "../../../movement";
 import { pointAhead } from "../../aim";
-import { aimedOf, landingOf, openZone, throwBolts, turned } from "../../craft";
+import { aimedOf, calling, landingOf, openZone, throwBolts, turned } from "../../craft";
 
 import { GALE, HURRICANE, WHIRLWIND } from "./balance";
 
@@ -99,6 +99,7 @@ export const WIND: Crafts<"wind"> = {
 		gust: { release: (release) => throwBolts(release) },
 		whirlwind: WHIRL,
 		hurricane: STORM_OF_WIND,
+		"air-elemental": calling("air-elemental"),
 	},
 	zones: {
 		whirlwind: { tend: drag },

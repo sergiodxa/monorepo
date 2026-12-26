@@ -9,6 +9,7 @@ import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 
 import type { AllyLook } from "./look";
 
+import { AIR_ELEMENTAL_LOOK } from "./air-elemental";
 import { ARCHER_LOOK } from "./archer";
 import { FIRE_ELEMENTAL_LOOK } from "./fire-elemental";
 import { GOLEM_LOOK } from "./golem";
@@ -26,6 +27,7 @@ export const ALLY_LOOKS = {
 	"fire-elemental": FIRE_ELEMENTAL_LOOK,
 	"ice-elemental": ICE_ELEMENTAL_LOOK,
 	"thunder-elemental": THUNDER_ELEMENTAL_LOOK,
+	"air-elemental": AIR_ELEMENTAL_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

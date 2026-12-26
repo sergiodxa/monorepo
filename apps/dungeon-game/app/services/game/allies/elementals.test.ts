@@ -9,7 +9,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { Game } from "../engine";
-import type { Vector } from "../types";
+import type { Arrow, Vector } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
 import { SPELLBOOK } from "../magic/spells";
@@ -155,5 +155,65 @@ describe("the being of thunder", () => {
 		let told = run(game, 3, { until: () => ally.action.kind === "rest" });
 		expect(told.filter((kind) => kind === "ally-swing")).toHaveLength(1);
 		expect(told).not.toContain("ally-leap");
+	});
+});
+
+describe("the being of air", () => {
+	const AIR = ALLIES["air-elemental"];
+
+	/** A shot of a foe that flies down a column of the room. */
+	function shootDown(game: Game, x: number): Arrow {
+		let arrow: Arrow = { x, y: 60, velocity: { x: 0, y: 120 }, power: 1, returned: false };
+		game.arrows.push(arrow);
+		return arrow;
+	}
+
+	test("drags the foes around it together while it signals a blow", () => {
+		let foes = [
+			{ species: "skeleton", at: { x: 60, y: 112 } },
+			{ species: "skeleton", at: { x: 140, y: 112 } },
+		] as const;
+		let game = createFight(foes, { awake: true });
+		for (let foe of game.room.foes) {
+			foe.life = 1e6;
+			foe.action = { kind: "stagger", time: 0, length: 1000, push: { x: 0, y: 0 } };
+		}
+		let ally = join(game, "air-elemental", { x: 100, y: 112 });
+		ally.action = { kind: "windup", time: 0, aim: { x: 1, y: 0 } };
+		run(game, AIR.windup / 2);
+		let [left, right] = game.room.foes;
+		expect(right!.x - left!.x).toBeLessThan(50);
+	});
+
+	test("turns aside a shot that would have reached whoever stands behind it", () => {
+		let game = createFight([], { at: { x: 160, y: 165 } });
+		hold(join(game, "air-elemental", { x: 160, y: 130 }));
+		let arrow = shootDown(game, 158);
+		let told = run(game, 2);
+		expect(told.filter((kind) => kind === "ally-turned")).toHaveLength(1);
+		expect(told).not.toContain("wounded");
+		expect(game.allies[0]!.life).toBe(1);
+		expect(Math.abs(arrow.velocity.x)).toBeGreaterThan(Math.abs(arrow.velocity.y));
+	});
+
+	test("lets a shot far from it go on", () => {
+		let game = createFight([], { at: { x: 260, y: 165 } });
+		hold(join(game, "air-elemental", { x: 60, y: 130 }));
+		let arrow = shootDown(game, 230);
+		run(game, 0.5);
+		expect(arrow.turned).toBeUndefined();
+	});
+
+	test.each([
+		[19, false],
+		[20, true],
+	])("at level %d of its spell, a shot that goes back at the foes is %s", (level, goesBack) => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 64 } }], { awake: true });
+		let foe = firstFoe(game);
+		foe.action = { kind: "stagger", time: 0, length: 1000, push: { x: 0, y: 0 } };
+		hold(join(game, "air-elemental", { x: 160, y: 140 }, level));
+		shootDown(game, 160).y = 90;
+		let told = run(game, 1.5);
+		expect(told.includes("hit") || told.includes("stopped")).toBe(goesBack);
 	});
 });

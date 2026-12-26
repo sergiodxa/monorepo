@@ -36,6 +36,18 @@ export default {
 				multiply: "Salen dos más chicos que persiguen enemigos.",
 			},
 		},
+		"air-elemental": {
+			name: "Elemental de aire",
+			about: "Llama a un ser de aire que junta a los enemigos, los empuja y desvía las flechas.",
+			effects: {
+				push: "Empuja más fuerte.",
+				reach: "Junta enemigos desde más lejos.",
+				reflect: "Devuelve las flechas a los enemigos.",
+				area: "Cada golpe alcanza a todos los que tiene alrededor.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"air-elemental": "Mandá a tu ser de aire contra un enemigo",
+	},
 };

@@ -7,6 +7,7 @@
  */
 
 import type { AllyKind } from "./allies/kinds/index";
+import type { Ally } from "./allies/state";
 import type { CheatProgress } from "./cheats/state";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
@@ -306,6 +307,8 @@ export interface Arrow extends Vector {
 	power: number;
 	/** Whether a well-timed block sent it back at the foes. */
 	returned: boolean;
+	/** The ally of wind that turned it, and whether it sent it back at the foes. */
+	turned?: { by: Ally; goesBack: boolean };
 	/** What a foe's shot looks like; a missing one is a plain arrow. */
 	look?: ArrowLook;
 	/** Whether it left a slit in a wall, so it hits foes as well. */
@@ -1066,6 +1069,7 @@ export interface GameEvent extends Vector {
 		| "ally-hit"
 		| "ally-slam"
 		| "ally-leap"
+		| "ally-turned"
 		| "ally-fell";
 	/** Which ally it is about. */
 	ally?: AllyKind;

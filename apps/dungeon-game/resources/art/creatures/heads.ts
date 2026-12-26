@@ -28,6 +28,7 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	"fire-elemental": 42,
 	"ice-elemental": 44,
 	"thunder-elemental": 42,
+	"air-elemental": 43,
 	salamander: 25,
 	imp: 25,
 	"smith-shade": 32,

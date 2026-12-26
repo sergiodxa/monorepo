@@ -113,4 +113,29 @@ export const wind = {
 		],
 		loudness: -10,
 	}),
+	"air-elemental-cast": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.5, decay: 0.7, gain: 0.8, cutoff: 500 + v * 60, opens: 2600 }),
+			rush(0.5, { attack: 0.4, decay: 0.6, gain: 0.6, cutoff: 2400, opens: -1500 }),
+			{
+				instrument: cry({ attack: 0.4, decay: 0.6, gain: 0.25, from: -7, time: 0.6 }),
+				pitch: 64 + v,
+			},
+			{ instrument: thump(0.4, 0.7, 12), pitch: 38 + v, at: 1 },
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.35 }],
+		loudness: -10,
+	}),
+	"air-elemental-flight": (v: number): Recipe => ({
+		blips: [rush(0, { attack: 0.22, decay: 0.24, gain: 0.7, cutoff: 700 + v * 70, opens: 2000 })],
+		loudness: -17,
+	}),
+	"air-elemental-impact": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.2, 0.8, 800 + v * 60, 2400),
+			rush(0, { attack: 0.01, decay: 0.35, gain: 0.9, cutoff: 1500, opens: -1000 }),
+			{ instrument: thump(0.25, 0.6, 12), pitch: 39 + v },
+		],
+		loudness: -10.5,
+	}),
 } as const;

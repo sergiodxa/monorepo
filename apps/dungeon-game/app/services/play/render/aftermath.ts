@@ -93,7 +93,7 @@ function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burs
 	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
 	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
 	if (kind === "ally-fell" || kind === "ally-left") return play("falls");
-	if (kind === "ally-leap") return play("impact");
+	if (kind === "ally-leap" || kind === "ally-turned") return play("impact");
 	if (kind === "ally-dart") return play(radius > 0 ? "explosion" : "impact");
 	if (kind !== "ally-slam") return null;
 	return play(radius === ground ? "slam" : "explosion");

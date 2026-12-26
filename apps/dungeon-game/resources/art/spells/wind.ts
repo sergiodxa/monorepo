@@ -1,6 +1,7 @@
 /**
  * The spells of the wind: a blade that flies, the funnel of a whirlwind with what it drags, and the
- * hurricane that turns around the character, open in its middle, with the gales that leave it.
+ * hurricane that turns around the character, open in its middle, with the gales that leave it, and the being that
+ * gathers foes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -209,9 +210,69 @@ const whirlwind = { area: whirl(42), wide: whirl(58) };
 /** The hurricane around the character, and each of the gales that leave it. */
 const hurricane = { area: around46, gale };
 
+/** A funnel comes down to the floor, opens and lets go of whoever it carried. */
+const alights = animate(
+	{ width: 64, height: 76, anchor: [32, 60], frames: 9, rate: 14, loops: false },
+	WIND,
+	(effect, frame) => {
+		let share = frame / 8;
+		let tall = 52 * Math.sin(Math.min(1, 0.25 + share * 0.8) * Math.PI);
+		effect.mark(patch(6 + share * 8, "D", "d"));
+		effect.mark(ring(8 + share * 20, 1.8 - share, share > 0.6 ? "h" : "j", 0.45, 5, share));
+		effect.mark(...carried(26, 9, share * 1.5));
+		if (tall > 7) effect.mark(...funnel(tall, 9 + share * 9, share * 1.5));
+	},
+);
+
+/** The wind a being of air drags foes in with: arms that close on it. */
+const gathering = animate(
+	{ width: 136, height: 136, anchor: [68, 68], frames: 6, rate: 16, loops: true },
+	WIND,
+	(effect, frame) => {
+		let spin = frame / 6;
+		effect.mark(swirl(64, { arms: 5, from: 0.3, spin, twist: 1.3 }));
+		effect.mark(...carried(62, 18, spin));
+	},
+);
+
+/** A gust that opens from the middle to all sides. */
+function gale360(radius: number, frames: number): Animation {
+	let size = radius * 2 + 12;
+	return animate(
+		{ width: size, height: size, anchor: [size / 2, size / 2], frames, rate: 18, loops: false },
+		WIND,
+		(effect, frame) => {
+			let share = (frame + 1) / frames;
+			let far = radius * (0.3 + share * 0.7);
+			effect.mark(ring(far, 5 * (1 - share) + 1, share > 0.7 ? "h" : "i"));
+			for (let index = 0; index < 9; index++) {
+				let turn = index / 9 + share * 0.2;
+				let curl = curve([
+					around(turn - 0.09, far * 0.62),
+					around(turn, far * 0.88),
+					around(turn + 0.08, far * 0.9),
+				]);
+				if (share < 0.7) effect.draw(limb(curl, 2.2 - share, 0.5, "j"));
+				effect.mark(limb(curl, 1.4 - share * 0.8, 0.3, share > 0.7 ? "h" : "w"));
+			}
+			effect.mark(...carried(far, 8, share, 0.6));
+		},
+	);
+}
+
+/** The being of air: it comes down in a funnel, gathers foes, blows them away and scatters. */
+const airElemental = {
+	rise: alights,
+	aura: gathering,
+	impact,
+	slam: gale360(44, 6),
+	falls: gale360(24, 6),
+};
+
 /** What every spell of wind shows. */
 export const WIND_ANIMATIONS = {
 	gust,
 	whirlwind,
 	hurricane,
+	"air-elemental": airElemental,
 } as const;

@@ -569,7 +569,7 @@ The feats of each god:
 | Fire       | Fireball         | Wall of Flames  | Meteor        | Fire Elemental    |
 | Ice        | Shard            | Blizzard        | Ice Prison    | Ice Elemental     |
 | Lightning  | Spark            | Chain Lightning | Storm         | Thunder Elemental |
-| Wind       | Gust             | Whirlwind       | Hurricane     |                   |
+| Wind       | Gust             | Whirlwind       | Hurricane     | Air Elemental     |
 | Earth      | Rock             | Spikes          | Earthquake    | Golem             |
 | Light      | Ray of Light     | Sanctuary       | Healing       |                   |
 | Darkness   | Venom Dart       | Mist            | Eclipse       |                   |
@@ -577,27 +577,28 @@ The feats of each god:
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
-| Spell             | At level 1                                                                                            | Then                                                                            |
-| ----------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Gust              | A blade of wind that cuts and pushes                                                                  | Pushes harder; pierces                                                          |
-| Whirlwind         | Drags the foes around it to its center                                                                | Slows; grows; follows a foe                                                     |
-| Hurricane         | Turns around the character and moves with them, hitting and pushing                                   | Pushes harder; stuns; gives mana back; two more leave it                        |
-| Rock              | A heavy stone                                                                                         | Stuns; bursts into splinters                                                    |
-| Spikes            | A line of stone rises ahead                                                                           | Slows; longer; pushes                                                           |
-| Earthquake        | The ground shakes around the character for three seconds, hurting and staggering whoever stands on it | Slows; grows; stuns; leaves cracks                                              |
-| Golem             | Calls a golem: slow, tough, and foes turn to it                                                       | Pushes; stuns; strikes the ground; bursts when it falls                         |
-| Fire Elemental    | Calls a being of fire that leaves embers where it walks, which burn whoever steps on them             | Its blows burn; tougher; strikes the ground; bursts when it falls               |
-| Ice Elemental     | Calls a slow being of ice whose cold slows every foe near it                                          | Tougher; its cold reaches further; freezes; breaks into splinters when it falls |
-| Thunder Elemental | Calls a being of thunder, very fast and frail, that leaps from foe to foe with one signal             | Stuns now and then; leaps to more; tougher; each blow hits all around it        |
-| Ray of Light      | A quick ray                                                                                           | Dazzles, which stuns; bounces                                                   |
-| Sanctuary         | A lit circle that hurts foes and gives stamina back to whoever stands in it                           | More stamina; grows; gives mana back                                            |
-| Healing           | A burst of light that hurts foes around, and treats one wound                                         | Dazzles; grows; gives stamina back; treats two wounds                           |
-| Venom Dart        | A dart that poisons                                                                                   | Slows; three darts                                                              |
-| Mist              | A cloud that poisons, where foes lose sight of the character                                          | Slows; grows; follows a foe                                                     |
-| Eclipse           | The room goes dark: foes take damage and hit less hard                                                | Slows; poisons; gives stamina back; bursts at its end                           |
-| Skeleton Warrior  | Calls a skeleton with a sword and a shield, and foes turn to it a little                              | Lasts longer; gives hits back                                                   |
-| Skeleton Archer   | Calls a skeleton that shoots arrows from far away and steps back from foes                            | Goes through a foe; two arrows; stuns                                           |
-| Skeleton Mage     | Calls a skeleton that casts darkness from a distance                                                  | Poisons; two darts; explodes; follows its target                                |
+| Spell             | At level 1                                                                                               | Then                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Gust              | A blade of wind that cuts and pushes                                                                     | Pushes harder; pierces                                                              |
+| Whirlwind         | Drags the foes around it to its center                                                                   | Slows; grows; follows a foe                                                         |
+| Hurricane         | Turns around the character and moves with them, hitting and pushing                                      | Pushes harder; stuns; gives mana back; two more leave it                            |
+| Rock              | A heavy stone                                                                                            | Stuns; bursts into splinters                                                        |
+| Spikes            | A line of stone rises ahead                                                                              | Slows; longer; pushes                                                               |
+| Earthquake        | The ground shakes around the character for three seconds, hurting and staggering whoever stands on it    | Slows; grows; stuns; leaves cracks                                                  |
+| Golem             | Calls a golem: slow, tough, and foes turn to it                                                          | Pushes; stuns; strikes the ground; bursts when it falls                             |
+| Fire Elemental    | Calls a being of fire that leaves embers where it walks, which burn whoever steps on them                | Its blows burn; tougher; strikes the ground; bursts when it falls                   |
+| Ice Elemental     | Calls a slow being of ice whose cold slows every foe near it                                             | Tougher; its cold reaches further; freezes; breaks into splinters when it falls     |
+| Thunder Elemental | Calls a being of thunder, very fast and frail, that leaps from foe to foe with one signal                | Stuns now and then; leaps to more; tougher; each blow hits all around it            |
+| Air Elemental     | Calls a being of air that drags foes together before each blow, pushes them, and turns their shots aside | Pushes harder; gathers from further; sends shots back; each blow hits all around it |
+| Ray of Light      | A quick ray                                                                                              | Dazzles, which stuns; bounces                                                       |
+| Sanctuary         | A lit circle that hurts foes and gives stamina back to whoever stands in it                              | More stamina; grows; gives mana back                                                |
+| Healing           | A burst of light that hurts foes around, and treats one wound                                            | Dazzles; grows; gives stamina back; treats two wounds                               |
+| Venom Dart        | A dart that poisons                                                                                      | Slows; three darts                                                                  |
+| Mist              | A cloud that poisons, where foes lose sight of the character                                             | Slows; grows; follows a foe                                                         |
+| Eclipse           | The room goes dark: foes take damage and hit less hard                                                   | Slows; poisons; gives stamina back; bursts at its end                               |
+| Skeleton Warrior  | Calls a skeleton with a sword and a shield, and foes turn to it a little                                 | Lasts longer; gives hits back                                                       |
+| Skeleton Archer   | Calls a skeleton that shoots arrows from far away and steps back from foes                               | Goes through a foe; two arrows; stuns                                               |
+| Skeleton Mage     | Calls a skeleton that casts darkness from a distance                                                     | Poisons; two darts; explodes; follows its target                                    |
 
 - **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
   Past that it still hurts whoever is around.

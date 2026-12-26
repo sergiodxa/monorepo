@@ -70,12 +70,32 @@ const HURRICANE: Grid = [
 	".....oooooo.....",
 ];
 
+const AIR_ELEMENTAL: Grid = [
+	"..oo....oo......",
+	".owwoo.owwo.oo..",
+	"..oowwowiioowwo.",
+	"....owwiiijjwo..",
+	"....owiiijjJo...",
+	"....oioojooJo...",
+	"....oiiojojJo...",
+	".oo..oiijjJo.oo.",
+	"owwoowwiiijJojJo",
+	"owiiiwwiiijJJJJo",
+	".ooiiiiijjJJJoo.",
+	"...oowwwwjJoo...",
+	"....oiijjJJo....",
+	".....owwjJo.....",
+	"......oijo......",
+	".......oo.......",
+];
+
 /** The look of wind. */
 export const WIND_LOOK: BranchLook<"wind"> = {
 	icons: {
 		gust: { grid: GUST, palette: WIND },
 		whirlwind: { grid: WHIRLWIND, palette: WIND },
 		hurricane: { grid: HURRICANE, palette: WIND },
+		"air-elemental": { grid: AIR_ELEMENTAL, palette: WIND },
 	},
 	circle: { palette: WIND, floor: "D", line: "j", light: "w", corners: 5, skip: 1 },
 	glow: wide("#60e0a0", 0.7),

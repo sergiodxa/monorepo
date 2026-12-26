@@ -47,8 +47,9 @@ interface Landing {
  * one, since flames that are always fed would empty its bar with nobody else fighting.
  */
 function effectsOf(ally: Ally, foe: Foe): HitEffects {
+	let push = (ALLIES[ally.kind].shoves ?? 0) + (hasEffect(ally, "push") ? ALLY_EFFECTS.push : 0);
 	return {
-		...(hasEffect(ally, "push") ? { push: ALLY_EFFECTS.push } : {}),
+		...(push > 0 ? { push } : {}),
 		...(hasEffect(ally, "poison") ? { poison: ALLY_EFFECTS.poison } : {}),
 		...(hasEffect(ally, "burn") && !isBoss(foe.species) ? { burn: ALLY_EFFECTS.burn } : {}),
 	};

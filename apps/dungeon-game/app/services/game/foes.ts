@@ -12,6 +12,7 @@ import type { Arrow, Foe, FoeAction, Vector } from "./types";
 
 import { strikeAlly } from "./allies/hits";
 import { chooseQuarry, isAlly, isOpenToHits, quarryOf } from "./allies/state";
+import { flyTurned, turnAside } from "./allies/winds";
 import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
 import { slam } from "./favors";
@@ -383,6 +384,8 @@ export function stepArrows(game: Game, seconds: number): void {
 		arrow.y += arrow.velocity.y * seconds;
 		let outside = arrow.x < 0 || arrow.y < 0 || arrow.x > SCREEN.width || arrow.y > SCREEN.height;
 		if (outside || isWall(game.room, arrow.x, arrow.y)) return false;
+		turnAside(game, arrow);
+		if (arrow.turned !== undefined) return flyTurned(game, arrow);
 
 		let direction = directionTo({ x: 0, y: 0 }, arrow.velocity);
 		if (arrow.returned) {

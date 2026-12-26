@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { AIR_ELEMENTAL } from "~/app/services/game/allies/kinds/air-elemental";
 import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
 import { EXPLOSION } from "~/app/services/game/magic/balance";
 import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
@@ -104,6 +105,12 @@ describe("what hurts is as wide as it looks", () => {
 		["a wider whirlwind", SPELL_ANIMATIONS.whirlwind.wide, WHIRLWIND.wider],
 		["a hurricane", SPELL_ANIMATIONS.hurricane.area, HURRICANE.radius],
 		["a gale", SPELL_ANIMATIONS.hurricane.gale, GALE.radius],
+		[
+			"the wind of an air elemental",
+			SPELL_ANIMATIONS["air-elemental"].aura,
+			AIR_ELEMENTAL.gathers!.radius,
+		],
+		["the blow of an air elemental", SPELL_ANIMATIONS["air-elemental"].slam, AIR_ELEMENTAL.ground!],
 		["the splinters of a rock", SPELL_ANIMATIONS.rock.explosion, SPLINTERS.radius],
 		["a spike", SPELL_ANIMATIONS.spikes.impact, SPIKES.radius],
 		["an earthquake", SPELL_ANIMATIONS.earthquake.area, EARTHQUAKE.radius],
