@@ -15,6 +15,7 @@ import type { Usable } from "../services/game/reach";
 import type { Trade } from "../services/game/trade";
 import type {
 	BuildingId,
+	Controls,
 	Fixture,
 	GameEvent,
 	GodId,
@@ -87,6 +88,7 @@ import {
 	takeUsed,
 } from "../services/game/trade";
 import { FOCUS_KINDS } from "../services/game/types";
+import { isVeiled } from "../services/game/veil";
 
 import type { SkillName } from "./player";
 
@@ -113,6 +115,8 @@ export interface Person {
 	isCaller?: boolean;
 	/** Whether they only cast, and never strike. */
 	isCaster?: boolean;
+	/** Whether they go straight down past everybody, and fight only behind a shut door. */
+	isSneak?: boolean;
 	/** Whether they only learn what they find, and never buy a grimoire. */
 	isThrifty?: boolean;
 	/** A piece they wear from the first day and never change, with its name or, to compare, without it. */
@@ -210,6 +214,8 @@ export interface TripRecord extends Ledger {
 	/** The coins left once everything is paid. */
 	coins: number;
 	attributes: Attributes;
+	/** The experience it gave before the statue, of every attribute together. */
+	practice: number;
 	reputation: number;
 	level: number;
 	/** How far the mission of the level is, once everything is prayed for. */
@@ -291,6 +297,8 @@ export class Traveler extends Player {
 	#opened = 0;
 	#found = new Map<string, FoundBook>();
 	#soldBooks = 0;
+	/** The most experience that has waited for the statue on this trip, since a fall costs some. */
+	#practice = 0;
 	#stuck: string | null = null;
 	#trips = 0;
 	#left = 0;
@@ -327,6 +335,7 @@ export class Traveler extends Player {
 		this.#opened = 0;
 		this.#found.clear();
 		this.#soldBooks = 0;
+		this.#practice = 0;
 		this.#stuck = null;
 		let start = this.time;
 		let fell = false;
@@ -360,6 +369,7 @@ export class Traveler extends Player {
 			floors,
 			coins: progress.coins,
 			attributes: { ...progress.attributes },
+			practice: this.#practice,
 			reputation: progress.reputation,
 			level: levelOf(growth),
 			mission: state,
@@ -430,6 +440,8 @@ export class Traveler extends Player {
 		if (game.place === "floor") {
 			this.#floor.seconds += 1 / 60;
 			if (this.tick % 30 === 0) {
+				let earned = Object.values(game.progress.pending).reduce((sum, one) => sum + one, 0);
+				this.#practice = Math.max(this.#practice, earned);
 				this.#sizes.clear();
 				for (let { size, x, y } of game.room.crystals) this.#sizes.set(`${x}/${y}`, size);
 			}
@@ -469,7 +481,7 @@ export class Traveler extends Player {
 			}
 			let { hero, room } = game;
 			if (
-				!this.#isCrossing &&
+				!this.#isSlipping &&
 				game.place === "floor" &&
 				room.foes.some((foe) => isAwake(foe) && !isBeaten(foe))
 			) {
@@ -479,8 +491,9 @@ export class Traveler extends Player {
 			if (Math.hypot(to.x - hero.x, to.y - hero.y) <= near) return true;
 			if (steps % 5 === 0) way = carefulWay(room, hero, to);
 			let isFar = Math.hypot(to.x - hero.x, to.y - hero.y) > 60;
-			let runs = game.place === "town" || this.#isCrossing;
-			let escape = this.#isCrossing ? this.evade() : null;
+			let runs =
+				game.place === "town" || (this.#isSlipping && !isVeiled(hero) && room.foes.some(isAwake));
+			let escape = this.#isSlipping ? (this.evade() ?? this.#hidden()) : null;
 			this.step(escape ?? { move: way, run: isFar && runs && hero.stamina > 30 });
 		}
 		return this.#fail(`no way to ${Math.round(to.x)},${Math.round(to.y)}`);
@@ -545,8 +558,29 @@ export class Traveler extends Player {
 		let hasLeft = () => game.room !== room || game.place !== place;
 		this.step();
 		if (!this.#walk(way, 2, hasLeft)) return false;
+		if (!hasLeft() && !this.#getAway(way, hasLeft)) return false;
 		if (hasLeft()) return true;
 		return this.#use(way) && (hasLeft() || this.#fail(`the ${kind} led nowhere`));
+	}
+
+	/**
+	 * Has somebody who slips past the foes leave by a way they closed: unseen, stepping on it again, or with a
+	 * fight when that is not to be. Answers false when the fight went wrong.
+	 */
+	#getAway(way: Vector, hasLeft: () => boolean): boolean {
+		let ends = this.time + 4;
+		while (this.#isSlipping && !hasLeft() && this.foes().some(isAwake)) {
+			if (this.isFallen) return false;
+			if (this.time > ends) return this.fight();
+			let { hero } = this.game;
+			let aside = { x: way.x, y: way.y + 30 };
+			let isUnseen = isVeiled(hero);
+			let escape = isUnseen ? null : (this.evade() ?? this.#hidden());
+			if (escape !== null) this.step(escape);
+			else if (!isUnseen) this.step();
+			else if (!this.#walk(aside, 4) || !this.#walk(way, 2, hasLeft)) return false;
+		}
+		return true;
 	}
 
 	/** Whether the character is in the streets. */
@@ -638,7 +672,7 @@ export class Traveler extends Player {
 		if (isShort && this.#find("passage") !== undefined && !hasDown(game.room)) {
 			if (!this.#take("passage") || !this.#clear()) return false;
 		}
-		let isNew = game.floor >= game.progress.deepest && !this.#isCrossing;
+		let isNew = game.floor >= game.progress.deepest && !this.#isSlipping;
 		let wants = isNew ? Math.ceil(game.rooms.length * this.skill.explores) : 0;
 		while (game.rooms.filter(({ visited }) => visited).length < wants) {
 			if (isDone()) return false;
@@ -655,8 +689,9 @@ export class Traveler extends Player {
 			let known = game.rooms.some((room) => room.visited && hasDown(room));
 			if (!this.#cross((room) => (known ? hasDown(room) : !room.visited))) return false;
 		}
-		if (this.#isCrossing && !this.#walk(this.#find("stairs-down")!, 14)) return false;
-		if (!game.progress.passages.includes(game.floor) && this.#find("passage") !== undefined) {
+		if (this.#isSlipping && !this.#walk(this.#find("stairs-down")!, 14)) return false;
+		let isUnopened = !game.progress.passages.includes(game.floor) && !this.#isSlipping;
+		if (isUnopened && this.#find("passage") !== undefined) {
 			if (!this.#take("passage")) return false;
 			if (!isLast && !isDone() && !this.#take("passage")) return false;
 		}
@@ -675,6 +710,16 @@ export class Traveler extends Player {
 	get #isCrossing(): boolean {
 		let { mission } = this.game.progress.growth;
 		return this.#isHunting && mission.state === "taken" && mission.god === "skadi";
+	}
+
+	/** Whether nobody on this floor is worth a fight: for a mission, or for whoever slips past them all. */
+	get #isSlipping(): boolean {
+		return this.#isCrossing || (this.person.isSneak === true && this.game.place === "floor");
+	}
+
+	/** What hides them now, when they go past the foes with it. */
+	#hidden(): Partial<Controls> | null {
+		return this.person.isSneak === true ? this.hide() : null;
 	}
 
 	/** Whether the Guild keeps the next floor shut until the next level. */
@@ -788,7 +833,7 @@ export class Traveler extends Player {
 			if (!this.#walk(door, 3, () => game.room !== room)) return false;
 			for (let i = 0; i < 90 && game.room === room; i++) {
 				let isHeld = isShut(room) && this.foes().length > 0;
-				let isFight = isHeld || (!this.#isCrossing && this.foes().some(isAwake));
+				let isFight = isHeld || (!this.#isSlipping && this.foes().some(isAwake));
 				if (isFight && !this.fight()) return false;
 				this.step({ move: step });
 			}
@@ -809,7 +854,7 @@ export class Traveler extends Player {
 	#clear(): boolean {
 		let { game } = this;
 		let { room } = game;
-		if (this.#isCrossing) return !this.isFallen;
+		if (this.#isSlipping) return this.foes().some(isAwake) ? !this.isFallen : this.#treat();
 		if (game.prize !== null) this.#steal(game.prize);
 		if (game.field !== null && this.foes().length === 0) {
 			this.#walk(game.field, FIELD.radius * 0.4, () => this.foes().length > 0);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages|books|named|ambush|spells]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -584,6 +584,7 @@ interface Company {
 	ids: SpellId[];
 	isCaller?: boolean;
 	isCaster?: boolean;
+	isSneak?: boolean;
 	weapon?: WeaponKind;
 	other?: Holding;
 }
@@ -641,6 +642,36 @@ const COMPANIES: ReadonlyArray<Company> = [
 	},
 ];
 
+/** Who goes down in the report of illusion: each spell beside another one of its rank, and who slips past. */
+const DECEIVERS: ReadonlyArray<Company> = [
+	{ name: "sword", ids: [] },
+	{ name: "sword + shard", ids: ["shard"] },
+	{ name: "sword + warrior", ids: ["skeleton-warrior"] },
+	{ name: "sword + decoy", ids: ["decoy"] },
+	{ name: "sword + blizzard", ids: ["blizzard"] },
+	{ name: "sword + mist", ids: ["mist"] },
+	{ name: "sword + invisibility", ids: ["invisibility"] },
+	{ name: "sword + meteor", ids: ["meteor"] },
+	{ name: "sword + eclipse", ids: ["eclipse"] },
+	{ name: "sword + confusion", ids: ["confusion"] },
+	{ name: "sword + golem", ids: ["golem"] },
+	{ name: "sword + double", ids: ["double"] },
+	{ name: "calls golem", ids: ["golem"], isCaller: true },
+	{ name: "calls double", ids: ["double"], isCaller: true },
+	{ name: "sword + three spells", ids: [...ATTACKS.big] },
+	{ name: "sword + three illusions", ids: ["decoy", "invisibility", "confusion"] },
+	{
+		name: "the same, a mask",
+		ids: ["decoy", "invisibility", "confusion"],
+		weapon: "scepter",
+		other: "mask",
+	},
+	{ name: "slips past", ids: [], isSneak: true },
+	{ name: "slips past, decoy", ids: ["decoy"], isSneak: true },
+	{ name: "slips past, unseen", ids: ["invisibility"], isSneak: true },
+	{ name: "slips past with both", ids: ["decoy", "invisibility", "confusion"], isSneak: true },
+];
+
 /** The points of a playthrough where equal characters are compared, by the level of their spells. */
 const STAGES: ReadonlyArray<{ score: number; level: number; levels: number }> = [
 	{ score: 0, level: 1, levels: 0 },
@@ -649,45 +680,63 @@ const STAGES: ReadonlyArray<{ score: number; level: number; levels: number }> = 
 ];
 
 /** How far people get with allies, fighting beside them or only calling them, at each point of a playthrough. */
-async function reportAllies({ changes, jobs, learns, seeds, stage }: Options): Promise<void> {
+async function reportAllies(options: Options): Promise<void> {
+	await descend(COMPANIES, options);
+}
+
+/** How far illusion takes people, fighting with it or slipping past everybody, and what they earn on the way. */
+async function reportIllusion(options: Options): Promise<void> {
+	await descend(DECEIVERS, options);
+}
+
+/** Takes equal characters down until they fall, and prints how far each got and what a floor gave them. */
+async function descend(
+	companies: ReadonlyArray<Company>,
+	{ changes, jobs, learns, seeds, stage }: Options,
+): Promise<void> {
 	for (let { level, levels, score } of STAGES.filter(
 		(one) => stage === undefined || one.level === stage,
 	)) {
-		let groups = COMPANIES.map(
-			({ ids, isCaller = false, isCaster = false, other, weapon = "long-sword" }) => ({
-				person: {
-					skill: "average",
-					god: "tyr",
-					weapon,
-					...(other === undefined ? {} : { other }),
-					isCaller,
-					isCaster,
-					spells: { ids, level },
-				} as const,
-				trips: 1,
-				score,
-				levels,
-				changes,
-				learns,
-			}),
-		);
+		let groups = companies.map(({ ids, other, weapon = "long-sword", ...ways }) => ({
+			person: {
+				skill: "average",
+				god: "tyr",
+				weapon,
+				...(other === undefined ? {} : { other }),
+				isCaller: ways.isCaller === true,
+				isCaster: ways.isCaster === true,
+				isSneak: ways.isSneak === true,
+				spells: { ids, level },
+			} as const,
+			trips: 1,
+			score,
+			levels,
+			changes,
+			learns,
+		}));
 		let all = await playAll(groups, seeds, jobs);
 		say(
 			`\n== average, level ${levels + 1}, every attribute at ${score}, spells at level ${level}, ${seeds} runs of each`,
 		);
 		table(
-			["who", "floor", "worst tenth", "wounds a floor", "seconds a floor"],
+			"who|floor|worst tenth|wounds a floor|seconds a floor|coins a floor|practice a floor".split(
+				"|",
+			),
 			all.map((played, index) => {
 				let runs = played.flat();
 				let floors = runs.flatMap((run) => run.floors);
 				let whole = floors.filter(({ falls }) => falls === 0);
 				let deepest = runs.map((run) => run.deepest).sort((a, b) => a - b);
 				return [
-					COMPANIES[index]!.name,
+					companies[index]!.name,
 					mean(deepest).toFixed(1),
 					deepest[Math.floor(deepest.length / 10)] ?? 0,
 					mean(floors.map(({ wounds }) => wounds)).toFixed(2),
 					mean(whole.map(({ seconds }) => seconds)).toFixed(0),
+					mean(
+						floors.map(({ crystals, finds }) => crystals * BALANCE.CRYSTAL_PRICE + finds),
+					).toFixed(0),
+					(mean(runs.map(({ practice }) => practice)) / mean(deepest)).toFixed(1),
 				];
 			}),
 		);
@@ -1070,6 +1119,7 @@ const REPORTS = {
 	gods: reportGods,
 	starts: reportStarts,
 	allies: reportAllies,
+	illusion: reportIllusion,
 	mages: reportMages,
 	books: reportBooks,
 	named: reportNamed,

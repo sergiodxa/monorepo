@@ -35,6 +35,7 @@ import {
 	isHiding,
 	isTired,
 } from "../services/game/foes/state";
+import { canStray } from "../services/game/foes/stray";
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
 import { FIELD, REAPING } from "../services/game/growth/balance";
 import { featAsked } from "../services/game/growth/feats";
@@ -43,6 +44,7 @@ import { HEALING, SANCTUARY } from "../services/game/magic/branches/light/balanc
 import { RING } from "../services/game/magic/branches/runes/balance";
 import { HURRICANE } from "../services/game/magic/branches/wind/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
+import { isVeiled } from "../services/game/veil";
 import { SHOT } from "../services/game/weapons/bow";
 import { guardHand, heldIn } from "../services/game/weapons/hands";
 import { BOW, isTwoHanded, MOVES } from "../services/game/weapons/moves";
@@ -191,6 +193,7 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	earthquake: EARTHQUAKE.radius,
 	"runic-circle": RING.radius,
 	eclipse: Infinity,
+	invisibility: 130,
 };
 
 /** From how far a spell is worth casting. */
@@ -212,6 +215,9 @@ interface Answer {
 
 /** The life under which somebody calls an ally again, and how near a foe is too near for a caller. */
 const CALLS = { again: 0.2, keeps: 85, wakes: 18 } as const;
+
+/** How near somebody who slips past the foes lets one come before they hide, in pixels. */
+const HIDES = 110;
 
 /** Holds the buttons of one game. */
 export class Player {
@@ -452,7 +458,7 @@ export class Player {
 			: isInSight(room, hero, target);
 		let ready = known
 			.filter(({ affordable, cooling }) => affordable && cooling === 0)
-			.filter(({ known: { spell } }) => calledBy(spell) === null)
+			.filter(({ known: { spell } }) => calledBy(spell) === null && this.#fools(spell))
 			.filter(({ known: { spell } }) => distance < castReach(spell) * 0.85)
 			.filter(({ known: { spell } }) => !this.#isCluster || this.#isWhole(spell))
 			.sort(
@@ -476,6 +482,34 @@ export class Player {
 		let useful = asked.length > 0 ? asked : known;
 		let near = Math.max(...useful.map(({ known: { spell } }) => castReach(spell) * 0.8));
 		return !hasMana || (isSeen && distance < near) ? {} : { move: this.#way(target) };
+	}
+
+	/** Whether a spell that deceives has somebody to deceive now; every other spell does. */
+	#fools(spell: SpellId): boolean {
+		let awake = this.foes().filter(isAwake);
+		if (spell === "invisibility") return awake.length > 0 && !isVeiled(this.game.hero);
+		if (spell !== "confusion") return true;
+		return awake.filter((foe) => canStray(this.game, foe)).length > 1;
+	}
+
+	/** Leaves a decoy or goes unseen when somebody is near, to walk past them; null when there is no need or no mana. */
+	protected hide(): Partial<Controls> | null {
+		let { allies, hero, magic } = this.game;
+		if (isVeiled(hero) || allies.some(({ kind }) => kind === "decoy")) return null;
+		let near = this.foes().filter(
+			(foe) => isAwake(foe) && Math.hypot(foe.x - hero.x, foe.y - hero.y) < HIDES,
+		);
+		if (near.length === 0) return null;
+		let slots = magic.progress.slots.map((_, slot) => magic.status(slot));
+		let best = slots.findIndex(
+			(status) =>
+				(status?.known.spell === "invisibility" || status?.known.spell === "decoy") &&
+				status.affordable &&
+				status.cooling === 0,
+		);
+		if (best === -1) return null;
+		let aim = directionTo(hero, near[0]!);
+		return { aim, spells: slots.map((_, slot) => slot === best && this.tick % 8 < 4) };
 	}
 
 	/** Whether a foe deserves an expensive spell: whoever only casts keeps those for a group or a tough one. */
