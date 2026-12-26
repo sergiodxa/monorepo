@@ -119,6 +119,17 @@ export const KEEPS_AT = 0.75;
  */
 export const GROWS = 0.1;
 
+/**
+ * What training adds to an ally's life, so a character with the magic and the practice of a floor has allies
+ * that stand about as many blows there as on the first ones. `magic` is a share for the times the power of
+ * their spells has doubled, raised to `bend`, so it is small at first and keeps up with the foes below.
+ * `practice` is what the levels of the ally's spell add with no last one, each a little less past `pace`.
+ */
+export const LASTS = {
+	magic: { share: 0.22, bend: 1.6 },
+	practice: { gain: 0.22, pace: 5 },
+} as const;
+
 /** Seconds an ally takes to rise, is safe after a hit, and staggers when a hit stops it. */
 export const ALLY_TIMES = { rise: 0.7, safe: 0.5, stagger: 0.3, bar: 4 } as const;
 

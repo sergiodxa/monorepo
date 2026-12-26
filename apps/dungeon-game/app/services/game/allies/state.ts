@@ -7,6 +7,7 @@
  */
 
 import type { Game } from "../engine";
+import type { MagicStats } from "../magic/progress";
 import type { SpellEffect } from "../magic/spells";
 import type { Facing, Foe, Hero, Vector } from "../types";
 
@@ -16,7 +17,7 @@ import { effectsAt, lastLevelOf, statsAt } from "../magic/spells";
 
 import type { AllyKind } from "./balance";
 
-import { ALLIES, ALLY_EFFECTS, BOSS_HEEDS, KEEPS_AT, GROWS } from "./balance";
+import { ALLIES, ALLY_EFFECTS, BOSS_HEEDS, GROWS, KEEPS_AT, LASTS } from "./balance";
 
 /** What an ally is doing, for how long, and where a strike goes. */
 export type AllyAction =
@@ -131,13 +132,21 @@ export function powerOfAlly(
 	);
 }
 
+/** What the character's magic and the practice of a spell multiply the life of its ally by; 1 untrained. */
+function trainedLife({ power }: MagicStats, level: number): number {
+	let { magic, practice } = LASTS;
+	let doubled = Math.log2(Math.max(1, power));
+	let practised = Math.log1p((level - 1) / practice.pace);
+	return (1 + magic.share * doubled ** magic.bend) * (1 + practice.gain * practised);
+}
+
 /** The power of the hits that would end an ally with all of its life. */
 export function wholeOfAlly({ magicStats }: Game, ally: Pick<Ally, "kind" | "level">): number {
 	let { life, spell } = ALLIES[ally.kind];
 	let share = Math.min(1, (ally.level - 1) / (lastLevelOf(spell) - 1));
 	let grown = life.from + (life.to - life.from) * share;
 	let endures = hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1;
-	return grown * endures * magicStats.allies.life;
+	return grown * endures * trainedLife(magicStats, ally.level) * magicStats.allies.life;
 }
 
 /** Whether an attack can land on an ally: it stands, and the last one was a moment ago. */

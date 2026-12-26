@@ -39,7 +39,12 @@ Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cer
 
 ## Cómo crecen
 
-Un aliado es tan bueno como el hechizo que lo llama, y tu magia lo hace un poco más fuerte. Lo que vence cuenta como tuyo: la experiencia, el botín, las misiones y el piso despejado. La práctica es para su hechizo y no para tu arma.
+Tus aliados crecen con vos, y no con el piso:
+
+- **La vida** crece con cada nivel del hechizo, sin un último nivel, y con tu magia. Si entrenás las dos cosas mientras bajás, un aliado aguanta en los pisos profundos más o menos los mismos golpes que en los primeros.
+- **El daño** crece con el hechizo y, solo un poco, con tu magia. Abajo, dejá que tus aliados frenen a los enemigos y terminá con ellos vos.
+
+Lo que vence un aliado cuenta como tuyo: la experiencia, el botín, las misiones y el piso despejado. La práctica es para su hechizo y no para tu arma.
 
 Los aliados te dejan a los enemigos de las misiones de Pólux, Illapa y Ogún, porque piden golpes tuyos.
 

@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { FoeSpecies } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
-import { goDown, startGame } from "../../../test/game";
+import { goDown, growthAt, startGame } from "../../../test/game";
 import { FIXED_STEP } from "../balance";
 import { NO_CONTROLS, type Game } from "../engine";
 import { mindOf } from "../foes/mind";
@@ -27,7 +27,17 @@ import { hurt, strikeHero } from "../strikes";
 import type { AllyKind } from "./balance";
 import type { Ally } from "./state";
 
-import { ALLIES, ALLY_KINDS, ALLY_TIMES, ALONE, CATCHES_UP, GROWS, SHOTS, STARTS } from "./balance";
+import {
+	ALLIES,
+	ALLY_KINDS,
+	ALLY_TIMES,
+	ALONE,
+	CATCHES_UP,
+	GROWS,
+	LASTS,
+	SHOTS,
+	STARTS,
+} from "./balance";
 import { bringAllies, callAlly } from "./company";
 import { hitFoe, strikeAlly } from "./hits";
 import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
@@ -117,6 +127,71 @@ describe("calling", () => {
 		game.progress.attributes.magic += 400;
 		expect(powerOfAlly(game, low)).toBeGreaterThan(before);
 		expect(powerOfAlly(game, low)).toBeLessThan(before * 1.5);
+	});
+});
+
+describe("deep floors", () => {
+	/** What a character has trained: their level, the magic of each one of them, and the spell. */
+	interface Training {
+		level: number;
+		magic: number;
+		spell: number;
+	}
+
+	/** A fight with somebody who has trained, beside one ally, and with a foe that never falls. */
+	function trained(kind: AllyKind, floor: number, { level, magic, spell }: Training) {
+		let game = createFight(["skeleton"], { at: { x: 30, y: 180 }, awake: true, floor });
+		game.progress.growth = growthAt(level);
+		for (let layer of game.progress.growth.layers) layer.magic = magic;
+		game.progress.attributes.magic = magic;
+		let foe = firstFoe(game);
+		return { ally: join(game, kind, { x: foe.x, y: foe.y + 30 }, spell), foe, game };
+	}
+
+	/** The blows of a common foe an ally takes until it falls, in a fight that nobody wears down. */
+	function blowsTaken(kind: AllyKind, floor: number, training: Training): number {
+		let { foe, game } = trained(kind, floor, training);
+		let blows = 0;
+		for (let time = 0; time < 240 && game.allies.length > 0; time += FIXED_STEP) {
+			Object.assign(foe, { life: 1e6 });
+			game.leftAlone = 0;
+			game.step(NO_CONTROLS);
+			blows += game.takeEvents().filter(({ kind: what }) => what === "ally-hit").length;
+		}
+		expect(game.allies).toEqual([]);
+		return blows;
+	}
+
+	test.each([
+		["warrior", 3],
+		["archer", 2],
+		["mage", 2],
+		["golem", 6],
+	] as const)("on floor 75, a trained %s takes at least %d common blows", (kind, least) => {
+		let blows = blowsTaken(kind, 75, { level: 5, magic: 300, spell: 30 });
+		expect(blows).toBeGreaterThanOrEqual(least);
+		expect(blows).toBeLessThanOrEqual(blowsTaken(kind, 1, { level: 1, magic: 0, spell: 1 }) * 2);
+	});
+
+	test("the depth by itself makes no ally tougher: one with no training falls to the first blow", () => {
+		expect(blowsTaken("warrior", 75, { level: 1, magic: 0, spell: 1 })).toBe(1);
+	});
+
+	test("its life grows with every level of its spell, past the last effect too", () => {
+		let game = createFight([]);
+		let lives = [20, 21, 40, 80].map((level) =>
+			wholeOfAlly(game, createAlly("warrior", game.hero, { level })),
+		);
+		expect(lives).toEqual([...new Set(lives)].sort((one, other) => one - other));
+	});
+
+	test("an ally keeps the share of its life it had when training makes it tougher", () => {
+		let { ally, game } = trained("golem", 75, { level: 5, magic: 300, spell: 30 });
+		ally.life = 0.4;
+		let before = wholeOfAlly(game, ally);
+		game.progress.growth.layers[0]!.magic += 500;
+		expect(wholeOfAlly(game, ally)).toBeGreaterThan(before);
+		expect(ally.life).toBe(0.4);
 	});
 });
 
@@ -347,7 +422,8 @@ describe("fighting", () => {
 		game.progress.gear.left = plainFocus("skull", "iron", "skull");
 		let further = game.magicStats.power / magic;
 		expect(powerOfAlly(game, ally)).toBeCloseTo(power * further ** GROWS * 1.2);
-		expect(wholeOfAlly(game, ally)).toBeCloseTo(whole * 1.2);
+		let trained = 1 + LASTS.magic.share * Math.log2(further) ** LASTS.magic.bend;
+		expect(wholeOfAlly(game, ally)).toBeCloseTo(whole * 1.2 * trained);
 	});
 
 	test("gives what the character's mage gear does to each foe once", () => {
