@@ -15,12 +15,12 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Progress } from "~/app/services/game/types";
 
 import { levelOf } from "~/app/services/game/growth/layers";
-import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
+import { SPELL_RANKS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { spellName } from "~/app/services/play/magic-texts";
-import { atMost, SIDEWAYS } from "~/app/services/play/page";
+import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 
 import { Step, Steps, Switch } from "./cheat-buttons";
 import { GameDialog } from "./game-dialog";
@@ -239,16 +239,16 @@ namespace SpellsWindow {
 	}
 }
 
-/** The column of a spell by its rank, and how far it moves when its branch is the second one of a row. */
+/** The column of a spell by its rank, with every rank side by side and with two in each row. */
 function placeOf(spell: SpellId) {
-	let { element, rank } = SPELLBOOK[spell];
-	let isSecond = SPELL_ELEMENTS.indexOf(element) % 2 === 1;
-	return { "--rank": SPELL_RANKS.indexOf(rank) + 1, "--side": isSecond ? SPELL_RANKS.length : 0 };
+	let rank = SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
+	return { "--rank": rank + 1, "--half": (rank % 2) + 1 };
 }
 
 /**
  * Picks a spell and its level, and learns it in one of the places. Each branch is a row and each rank a
- * column, with two branches in each row of a phone held sideways, where all of them fit.
+ * column, or two rows of two on a phone held upright. On one held sideways the list scrolls beside the
+ * level and the places, which stay in sight.
  */
 export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 	return () => {
@@ -265,7 +265,7 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 					mix={css({
 						[SIDEWAYS]: {
 							display: "grid",
-							gridTemplateColumns: "minmax(0, 4.4fr) minmax(0, 1fr)",
+							gridTemplateColumns: "minmax(0, 3fr) minmax(0, 1fr)",
 							columnGap: px(8),
 						},
 					})}
@@ -273,9 +273,7 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 					<div
 						mix={css({
 							"--columns": `repeat(${SPELL_RANKS.length}, minmax(0, 1fr))`,
-							[SIDEWAYS]: {
-								"--columns": `repeat(${SPELL_RANKS.length * 2}, minmax(0, 1fr))`,
-							},
+							[NARROW]: { "--columns": "repeat(2, minmax(0, 1fr))" },
 						})}
 					>
 						<Menu>
@@ -285,7 +283,7 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 									mix={css({
 										display: "grid",
 										gridColumn: "var(--rank)",
-										[SIDEWAYS]: { gridColumn: "calc(var(--rank) + var(--side))" },
+										[NARROW]: { gridColumn: "var(--half)" },
 									})}
 									style={placeOf(one)}
 								>
@@ -301,7 +299,11 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 							))}
 						</Menu>
 					</div>
-					<div>
+					<div
+						mix={css({
+							[SIDEWAYS]: { position: "sticky", insetBlockStart: 0, alignSelf: "start" },
+						})}
+					>
 						<Value>{t("cheats.spells.level", { level })}</Value>
 						<Steps>
 							{STEPS.level.map((by) => (
@@ -322,6 +324,7 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 						<div
 							mix={css({
 								"--columns": "repeat(3, minmax(0, 1fr))",
+								[NARROW]: { "--columns": "auto" },
 								[SIDEWAYS]: { "--columns": "auto" },
 							})}
 						>
