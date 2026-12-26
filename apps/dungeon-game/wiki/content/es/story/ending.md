@@ -44,7 +44,7 @@ Noa no muere. Con la tercera herida se rinde:
 - {{name story.scenes.opening.line-2}}
 - **Noa:** {{name story.scenes.opening.line-3}}
 
-Te deja un arma mítica, nueva y hecha para ese piso: [[items/mjolnir|{{name items.uniques.mjolnir}}]] o [[items/gungnir|{{name items.uniques.gungnir}}]]. Cuál de las dos lo decide tu mazmorra y no la suerte, así que es la misma por más intentos que necesites. Detrás de la puerta está la escalera a [[El Abismo]].
+Te deja un arma mítica, nueva y hecha para ese piso, entre las [[Piezas con nombre|que todavía no tenés]]. Si ya las tenés todas, es otra pieza mítica. Detrás de la puerta está la escalera a [[El Abismo]].
 
 ## Qué cambia después
 

@@ -20,6 +20,7 @@ import { tell } from "./growing";
 import { hasRoomFor, putItem } from "./inventory";
 import { createGems } from "./items";
 import { hasGem, openChest } from "./loot";
+import { takenIn } from "./named/having";
 import { REACH } from "./reach";
 import { rememberFoe } from "./rivals/rivals";
 
@@ -161,7 +162,7 @@ export function collect(game: Game): void {
 /** Opens a chest, once a day: its coins go in the bag, and the rest at the character's feet. */
 export function unlock(game: Game, chest: Fixture): void {
 	let { floor, progress } = game;
-	let { coins, item } = openChest(game.seed, progress, floor);
+	let { coins, item } = openChest(game.seed, progress, { level: floor, taken: takenIn(game) });
 	let gems = hasGem(game.seed, progress) ? 1 : 0;
 	let book = grimoireIn(game.seed, progress, floor);
 	noteChest(progress.magic, book);

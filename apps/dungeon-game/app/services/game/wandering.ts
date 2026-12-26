@@ -18,6 +18,7 @@ import { createFoe } from "./foes/create";
 import { isWanderer } from "./foes/wanderers";
 import { missionRooms } from "./growing";
 import { findEquipment } from "./loot";
+import { takenIn } from "./named/having";
 import { leaveGems, leaveItem } from "./pack";
 import { findSpot, hasSpots, isFight, maskOf, SAFE_GROUND } from "./world/groups";
 
@@ -91,6 +92,7 @@ export function noteWanderer(game: Game, foe: Foe): void {
 	let { floor, progress, seed } = game;
 	progress.economy = defeatWanderer(progress.economy, foe.species);
 	let { least, luck } = DROPS.wanderer;
-	leaveItem(game, findEquipment(seed, progress, { level: floor, luck, least, isNew: true }), foe);
+	let making = { level: floor, luck, least, isNew: true, taken: takenIn(game) };
+	leaveItem(game, findEquipment(seed, progress, making), foe);
 	leaveGems(game, GEMS.from.wanderer, foe);
 }

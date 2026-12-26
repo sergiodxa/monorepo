@@ -270,6 +270,11 @@ export class Game {
 		return this.hero.action.kind === "free" && this.encounter === null ? null : "busy";
 	}
 
+	/** Every room where something of the character's may still lie: this one's place and the floors of the trip. */
+	get roomsWalked(): Room[] {
+		return [...new Set([...this.rooms, ...this.#ways.rooms])];
+	}
+
 	/** The trip in progress as a save keeps it, or null outside the dungeon. */
 	describeTrip(): SavedTrip | null {
 		return this.place === "floor" ? this.#ways.describe() : null;

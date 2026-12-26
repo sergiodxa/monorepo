@@ -44,7 +44,7 @@ Noa does not die. With the third wound they give up:
 - {{name story.scenes.opening.line-2}}
 - **Noa:** {{name story.scenes.opening.line-3}}
 
-They leave you a mythic weapon, new and made for that floor: [[items/mjolnir|{{name items.uniques.mjolnir}}]] or [[items/gungnir|{{name items.uniques.gungnir}}]]. Your dungeon decides which, not luck, so it is the same however many tries you need. Behind the door are the stairs to [[The Abyss]].
+They leave you a mythic weapon, new and made for that floor, among the [[Named pieces|ones]] you do not have yet. If you already have them all, it is another mythic piece. Behind the door are the stairs to [[The Abyss]].
 
 ## What changes afterwards
 

@@ -118,7 +118,7 @@ function companyOf(species: FoeSpecies, stratum: StratumId): FoeSpecies[] {
 /** The part of its body an enemy can leave, which a rare one always does; null for one that leaves none. */
 function partOf(species: FoeSpecies, { game }: Words): string | null {
 	let rare = createFoe(1, species, { x: 0, y: 0 }, { rare: true });
-	let part = spoilsOf(1, newProgress(), rare, 1).find((item) => item.type === "part");
+	let part = spoilsOf(1, newProgress(), rare, { level: 1 }).find((item) => item.type === "part");
 	return part === undefined ? null : game.items.parts[part.part];
 }
 

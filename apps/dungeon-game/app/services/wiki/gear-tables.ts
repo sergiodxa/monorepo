@@ -377,7 +377,7 @@ function leftBy(part: PartKind, { words }: Writing): string {
 	return SPECIES.filter((species) => {
 		if (stratumOf(species) === null) return false;
 		let rare = createFoe(1, species, { x: 0, y: 0 }, { rare: true });
-		let items = spoilsOf(1, newProgress(), rare, 1);
+		let items = spoilsOf(1, newProgress(), rare, { level: 1 });
 		return items.some((item) => item.type === "part" && item.part === part);
 	})
 		.map((species) => linkTo(words, species))

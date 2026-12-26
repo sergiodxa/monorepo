@@ -7,13 +7,17 @@ aliases:
 icon: /images/items/grimoire-lightning.png
 ---
 
-Some pieces have a name, and each one has a power that no property gives. They appear from floor {{fight.LOOT.named}}, and very rarely.
+Some pieces have a name, and each one has a power that no property gives. They appear from floor {{fight.LOOT.named}}, and very rarely. Each kind of equipment has one mythic piece and two legendary ones.
+
+## Once each
+
+While you have a piece with a name, the same one does not come out again. It counts wherever it is: on you, in the bag, in the chest at home, on the floor of this trip, or lost and waiting for you to find it or buy it back. A legendary one can come out again after you sell it or it breaks. Once you have every piece luck could give, an epic one takes its place.
 
 ## Legendary
 
 {{table legendary}}
 
-Each one has its page: [[Gram]], [[Fenrir's fang]], [[Svalinn]] and [[Tarnhelm]].
+Each one has a page with its name.
 
 <spoiler title="Mythic pieces">
 
@@ -21,7 +25,9 @@ They never break: a mythic weapon worn to the end still hits with {{percent figh
 
 {{table mythic}}
 
-Each one has its page: [[Mjolnir]], [[Gungnir]], [[Aegis]] and [[Talaria]].
+Nobody can buy one from you: not the smith, the shop or the bank. The smith does not take one for a new piece either, and the bank never takes one back for a loan.
+
+Each one has a page with its name.
 
 </spoiler>
 
@@ -43,4 +49,4 @@ Each one has its page, with the blow it asks for: [[Horns of Asterion]], [[Arach
 
 For the legendary and mythic ones that luck brings, anywhere a piece can appear, but your best chances are a boss you beat for the first time, a champion, and enemies of another color. See [[Finding loot]].
 
-No shop sells them and no artisan makes them. The only one you may see for sale is your own, if it was in a bag you lost.
+No shop sells them and no artisan makes them. The only one you may see for sale is your own, if it was in a bag you lost, and that is true of the mythic ones too.

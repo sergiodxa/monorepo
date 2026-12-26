@@ -95,6 +95,7 @@ import { worthOf } from "./growth/layers";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
 import { ECLIPSE } from "./magic/balance";
+import { takenIn } from "./named/having";
 import {
 	alternates,
 	eased,
@@ -765,7 +766,8 @@ function leaveSpoils(game: Game, foe: Foe): void {
 		: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (foe.rival === undefined ? 0 : 1) + deep;
 	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
 	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
-	for (let item of spoilsOf(game.seed, game.progress, foe, game.floor)) leaveItem(game, item, foe);
+	let making = { level: game.floor, taken: takenIn(game) };
+	for (let item of spoilsOf(game.seed, game.progress, foe, making)) leaveItem(game, item, foe);
 }
 
 /** Takes a foe out of the room, with its crystal, and whatever else it leaves, where it stood. */

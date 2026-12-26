@@ -20,6 +20,7 @@ import { askingOf, choosingOf } from "../growth/prayer";
 import { rise } from "../growth/rise";
 import { findMythic } from "../loot";
 import { swapSpells } from "../magic/progress";
+import { takenIn } from "../named/having";
 import { leaveItem } from "../pack";
 import { ATTRIBUTES, MAX_SCORE } from "../progress";
 import { DEPTHS } from "../world/balance";
@@ -128,7 +129,9 @@ function goTo(game: Game, floor: number): void {
 	if (opens) progress.world = beatGuardian(progress.world, progress.day).world;
 	progress.deepest = Math.max(progress.deepest, floor);
 	game.travelTo(floor);
-	if (opens) leaveItem(game, findMythic(seed, progress, DEPTHS.last), game.hero);
+	if (!opens) return;
+	let making = { level: DEPTHS.last, taken: takenIn(game) };
+	leaveItem(game, findMythic(seed, progress, making), game.hero);
 }
 
 /**

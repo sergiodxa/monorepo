@@ -7,13 +7,17 @@ aliases:
 icon: /images/items/grimoire-lightning.png
 ---
 
-Algunas piezas tienen nombre, y cada una tiene un poder que ninguna propiedad da. Aparecen desde el piso {{fight.LOOT.named}}, y muy de vez en cuando.
+Algunas piezas tienen nombre, y cada una tiene un poder que ninguna propiedad da. Aparecen desde el piso {{fight.LOOT.named}}, y muy de vez en cuando. Cada tipo de equipo tiene una mítica y dos legendarias.
+
+## Una sola vez cada una
+
+Mientras tengas una pieza con nombre, la misma no vuelve a salir. Cuenta esté donde esté: puesta, en la bolsa, en el cofre de tu casa, en el suelo de este viaje, o perdida y esperando que la encuentres o la compres de nuevo. Una legendaria puede volver a salir después de que la vendés o se te rompe. Cuando ya tenés todas las que la suerte te podría dar, en su lugar sale una épica.
 
 ## Legendarias
 
 {{table legendary}}
 
-Cada una tiene su página: [[Gram]], [[Colmillo de Fenrir]], [[Svalinn]] y [[Tarnhelm]].
+Cada una tiene una página con su nombre.
 
 <spoiler title="Piezas míticas">
 
@@ -21,7 +25,9 @@ No se rompen nunca: un arma mítica gastada del todo todavía pega con el {{perc
 
 {{table mythic}}
 
-Cada una tiene su página: [[Mjolnir]], [[Gungnir]], [[Égida]] y [[Talaria]].
+Nadie te las compra: ni la herrería, ni la tienda, ni el banco. La herrería tampoco acepta una a cambio de una pieza nueva, y el banco nunca se lleva una por un préstamo.
+
+Cada una tiene una página con su nombre.
 
 </spoiler>
 
@@ -43,4 +49,4 @@ Cada una tiene su página, con el golpe que pide: [[Cuernos de Asterión]], [[Ma
 
 Las legendarias y las míticas que trae la suerte, en cualquier lugar donde aparezca una pieza, pero tus mejores chances son un jefe que vencés por primera vez, un campeón y los enemigos de otro color. Mirá [[Cómo conseguir botín]].
 
-Ninguna tienda las vende y ningún artesano las hace. La única que podés ver en venta es la tuya, si estaba en una bolsa que perdiste.
+Ninguna tienda las vende y ningún artesano las hace. La única que podés ver en venta es la tuya, si estaba en una bolsa que perdiste, y eso vale también para las míticas.

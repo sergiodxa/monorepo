@@ -46,6 +46,9 @@ export type Shape =
 	| { type: "armor"; slot: ArmorSlot }
 	| { type: "accessory"; shape: "ring" | "amulet" };
 
+/** The names a playthrough has now, each of which comes out once. */
+export type Taken = () => ReadonlySet<UniqueId>;
+
 /** One of the kinds of equipment, each of which has pieces with a name. */
 export type KindOfPiece = WeaponKind | FocusKind | ArmorSlot | "shield" | "ring" | "amulet";
 
@@ -63,6 +66,8 @@ export interface Making {
 	most?: Rarity;
 	/** Whether it is new, or worn by whoever had it before. */
 	isNew?: boolean;
+	/** Tells the names that cannot come out again, asked only when a piece with a name is due. */
+	taken?: Taken;
 }
 
 /** The effects a weapon that strikes can have. */
@@ -235,24 +240,27 @@ export function kindOf(shape: Shape): KindOfPiece {
 	}
 }
 
-/** A name of a rarity that luck can find, among the ones of a kind when it is given, or null when none has it. */
-function rollUnique(
-	random: SeededRandom,
-	rarity: Rarity,
-	shape: Shape | undefined,
-): UniqueId | null {
-	let names = UNIQUES.filter((name) => {
+/** The names of a rarity that luck can still find, among the ones of a kind when it is given. */
+function namesLeft(rarity: Rarity, { shape, taken }: Pick<Making, "shape" | "taken">): UniqueId[] {
+	let had = taken?.();
+	return UNIQUES.filter((name) => {
 		let piece = UNIQUE_PIECES[name];
-		if (piece.rarity !== rarity || piece.isTrophy === true) return false;
+		if (piece.rarity !== rarity || piece.isTrophy === true || had?.has(name) === true) return false;
 		return shape === undefined || kindOf(piece) === kindOf(shape);
 	});
+}
+
+/** A name for a piece of a rarity, or null when it has none or every one is taken. */
+function rollUnique(random: SeededRandom, rarity: Rarity, making: Making): UniqueId | null {
+	if (rarity !== "legendary" && rarity !== "mythic") return null;
+	let names = namesLeft(rarity, making);
 	return names.length === 0 ? null : random.pick(names);
 }
 
 /** Makes a piece of equipment. The same stream of luck always makes the same one. */
 export function makeEquipment(random: SeededRandom, id: string, making: Making): Equipment {
 	let rarity = weighted(random, rarityWeights(making));
-	let unique = rollUnique(random, rarity, making.shape);
+	let unique = rollUnique(random, rarity, making);
 	let isNamed = rarity === "legendary" || rarity === "mythic";
 	if (isNamed && unique === null) rarity = "epic";
 	let shape: Shape = unique === null ? (making.shape ?? rollShape(random)) : UNIQUE_PIECES[unique];
@@ -296,17 +304,24 @@ export function findEquipment(seed: number, progress: Progress, making: Making):
 	return makeEquipment(createRandom(seed).derive(`loot-${number}`), `found-${number}`, making);
 }
 
-/** The mythic weapon of the one who went before, the only one sure to be found: its seed chooses which. */
-export function findMythic(seed: number, progress: Progress, level: number): Equipment {
-	let number = ++progress.made;
+/**
+ * The mythic piece of the one who went before, the only one sure to be found: a weapon the character does not
+ * have, or another mythic piece once they have them all. With nothing left to give, it is an epic one.
+ */
+export function findMythic(
+	seed: number,
+	progress: Progress,
+	{ level, taken }: Pick<Making, "level" | "taken">,
+): Equipment {
+	let id = `found-${++progress.made}`;
 	let random = createRandom(seed).derive("mythic-gift");
-	let weapons = UNIQUES.filter((name) => {
-		let { rarity, type } = UNIQUE_PIECES[name];
-		return rarity === "mythic" && type === "weapon";
-	});
-	let unique = random.pick(weapons);
-	let made = { rarity: "mythic", shape: UNIQUE_PIECES[unique], unique } as const;
-	return finish(random, `found-${number}`, { level, isNew: true }, made);
+	let making = { level, isNew: true };
+	let names = namesLeft("mythic", { taken });
+	let weapons = names.filter((name) => UNIQUE_PIECES[name].type === "weapon");
+	if (names.length === 0)
+		return makeEquipment(random, id, { ...making, least: "epic", most: "epic" });
+	let unique = random.pick(weapons.length > 0 ? weapons : names);
+	return finish(random, id, making, { rarity: "mythic", shape: UNIQUE_PIECES[unique], unique });
 }
 
 /** Makes the trophy of a boss, new. It takes nothing from the luck of what is found later. */
@@ -370,7 +385,12 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: Shape[] }>> 
 };
 
 /** What a foe leaves besides its crystal, which most of them do not. A rare one always leaves its part. */
-export function spoilsOf(seed: number, progress: Progress, foe: Foe, floor: number): Item[] {
+export function spoilsOf(
+	seed: number,
+	progress: Progress,
+	foe: Foe,
+	{ level, taken }: Pick<Making, "level" | "taken">,
+): Item[] {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`spoils-${number}`);
 	let { arms, part } = SPOILS[foe.species];
@@ -380,7 +400,7 @@ export function spoilsOf(seed: number, progress: Progress, foe: Foe, floor: numb
 	let items: Item[] = part !== undefined && hasPart ? [createPart(part)] : [];
 	if (arms === undefined || !hasArms) return items;
 	let luck = (foe.strong ? DROPS.luck.strong : 1) * (foe.rare ? DROPS.luck.rare : 1);
-	let making = { level: floor, luck, shape: random.pick(arms) };
+	let making = { level, luck, shape: random.pick(arms), taken };
 	return [...items, makeEquipment(random, `found-${number}`, making)];
 }
 
@@ -388,16 +408,16 @@ export function spoilsOf(seed: number, progress: Progress, foe: Foe, floor: numb
 export function openChest(
 	seed: number,
 	progress: Progress,
-	floor: number,
+	{ level, taken }: Pick<Making, "level" | "taken">,
 ): { item: Item; coins: number } {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`chest-${number}`);
 	let { coins, equipment, parts } = DROPS.chest;
-	let found = Math.round(random.int(coins.from, coins.to) * (1 + (floor - 1) * coins.floor));
+	let found = Math.round(random.int(coins.from, coins.to) * (1 + (level - 1) * coins.floor));
 	if (!random.bool(equipment)) {
 		return { item: createPart(random.pick(PARTS), random.int(parts.from, parts.to)), coins: found };
 	}
-	let making = { level: floor, luck: DROPS.luck.chest };
+	let making = { level, luck: DROPS.luck.chest, taken };
 	return { item: makeEquipment(random, `found-${number}`, making), coins: found };
 }
 

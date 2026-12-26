@@ -422,7 +422,9 @@ describe("the chests of a follower", () => {
 
 	test("hold the same as anybody's besides the book", () => {
 		let chest = (god: GodId) =>
-			Array.from({ length: 20 }, (_, made) => openChest(3, { ...readyProgress(), god, made }, 8));
+			Array.from({ length: 20 }, (_, made) =>
+				openChest(3, { ...readyProgress(), god, made }, { level: 8 }),
+			);
 
 		expect(chest("hecate")).toEqual(chest("tyr"));
 	});

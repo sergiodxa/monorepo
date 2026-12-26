@@ -212,6 +212,11 @@ export class Ways {
 		return rooms;
 	}
 
+	/** Every room of the floors walked on this trip, as they were left. */
+	get rooms(): Room[] {
+		return [...this.#floors.values()].flatMap(({ rooms }) => rooms);
+	}
+
 	/** The trip in progress as a save keeps it. */
 	describe(): SavedTrip {
 		return describeTrip(this.#game, this.#floors, this.elapsed);
