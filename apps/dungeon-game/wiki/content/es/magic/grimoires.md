@@ -13,6 +13,8 @@ Un grimorio enseña un hechizo. Leelo desde el inventario y el libro se gasta.
 
 El {{percent fight.GRIMOIRES.chest}} de los [[Cofres|cofres]] de la mazmorra también tiene uno. Puede ser de cualquier rama, y los rangos mejores aparecen desde los mismos pisos que en la tienda.
 
+Cuando ya se abrieron todos los rangos, el {{percent fight.GRIMOIRES.shares.basic}} de esos libros son básicos, el {{percent fight.GRIMOIRES.shares.advanced}} avanzados, el {{percent fight.GRIMOIRES.shares.superior}} superiores y el {{percent fight.GRIMOIRES.shares.ancestral}} ancestrales. Hasta entonces, lo que le tocaría a un rango cerrado va al mejor de los abiertos. Bajar más no lo cambia, como sí pasa con los [[Materiales]] y la [[Rareza]]: un hechizo crece con vos, así que un libro básico sirve en cualquier piso.
+
 ## Si tu dios es de la magia
 
 Los dioses que te dan un hechizo también te ponen más libros en el camino: el {{percent fight.GRIMOIRES.follower.chest}} de los cofres tiene uno.

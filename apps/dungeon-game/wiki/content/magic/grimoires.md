@@ -13,6 +13,8 @@ A grimoire teaches one spell. Read it from your inventory and the book is spent.
 
 {{percent fight.GRIMOIRES.chest}} of the [[Chests]] of the dungeon also hold one. It can be of any branch, and the better ranks appear from the same floors as in the shop.
 
+Once every rank is open, {{percent fight.GRIMOIRES.shares.basic}} of those books are basic, {{percent fight.GRIMOIRES.shares.advanced}} advanced, {{percent fight.GRIMOIRES.shares.superior}} superior and {{percent fight.GRIMOIRES.shares.ancestral}} ancestral. Until then, what a closed rank would take goes to the best open one. Going deeper does not change it, as it does with [[Materials]] and [[Rarity]]: a spell grows with you, so a basic book is good on any floor.
+
 ## If your god is one of magic
 
 The gods who give you a spell also put more books in your way: {{percent fight.GRIMOIRES.follower.chest}} of the chests have one.
