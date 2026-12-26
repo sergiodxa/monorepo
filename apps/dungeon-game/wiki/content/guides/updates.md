@@ -16,6 +16,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- If your god gives you a spell, the [[Chests]] now hold many more [[Grimoires|grimoires]] for you, and many of them teach your god's magic. The first advanced one comes soon after floor 5, and the first superior one soon after floor 12.
 - Spells cost more mana as they gain levels, and their power grows faster than their price. A bigger bar of mana no longer makes any spell cost more, and mana comes back a little faster for everyone: see [[Casting spells]].
 - Allies start the fight with the enemies near you, even those that have not noticed you yet.
 

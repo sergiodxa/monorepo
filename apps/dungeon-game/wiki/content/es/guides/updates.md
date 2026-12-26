@@ -16,6 +16,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
+- Si tu dios te da un hechizo, ahora los [[Cofres|cofres]] tienen muchos más [[Grimorios|grimorios]] para vos, y muchos enseñan la magia de tu dios. El primero avanzado aparece poco después del piso 5, y el primero superior, poco después del 12.
 - Los hechizos cuestan más maná a medida que suben de nivel, y su potencia crece más rápido que su precio. Una barra de maná más grande ya no encarece ningún hechizo, y el maná vuelve un poco más rápido para todos: mirá [[Lanzar hechizos]].
 - Los aliados empiezan la pelea con los enemigos que tenés cerca, aunque todavía no te hayan notado.
 
