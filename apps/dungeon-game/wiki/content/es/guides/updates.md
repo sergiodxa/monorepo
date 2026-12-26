@@ -7,6 +7,22 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 25 de diciembre de 2026, cerca de medianoche
+
+**Nuevo**
+
+- Podés mandar a tus [[Aliados|aliados]] a atacar. Mientras un aliado está en pie y hay un enemigo, el botón de su hechizo muestra una flecha: tocalo para mandarlo contra el enemigo que tenés adelante, o mantenelo para apuntar. No gasta maná. Si el aliado está por caer y el hechizo está listo, el botón llama a uno nuevo.
+- Tu dios te pide una hazaña distinta en cada nivel. Cada dios tiene cuatro, y ninguna se repite hasta que pasaron todas. Tu estatua y "Nivel y habilidades" te dicen cuál es y cuánto te falta: mirá [[Niveles]]. Si ya tenés una partida, seguís con la hazaña que estabas haciendo hasta tu próximo nivel.
+
+**Cambios**
+
+- Los hechizos cuestan más maná a medida que suben de nivel, y su potencia crece más rápido que su precio. Una barra de maná más grande ya no encarece ningún hechizo, y el maná vuelve un poco más rápido para todos: mirá [[Lanzar hechizos]].
+- Los aliados empiezan la pelea con los enemigos que tenés cerca, aunque todavía no te hayan notado.
+
+**Arreglado**
+
+- Un tercer aliado ya no queda trabado en la puerta de arriba de una sala.
+
 ## 25 de diciembre de 2026, a la noche
 
 **Nuevo**
@@ -22,7 +38,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Los hechizos básicos de ataque cuestan más maná a medida que crece tu barra. Mezclalos con hechizos más fuertes o con un arma. El menú de hechizos muestra lo que te cuesta cada uno ahora: mirá [[Lanzar hechizos]].
 - Los efectos de un báculo, un cetro o un objeto de mago van con cada hechizo. Los de un anillo o un amuleto van con cada ataque. Los de la armadura y el escudo ahora le responden a quien te pega de cerca, y ya no van con tus golpes. Mirá [[Propiedades]].
 - Los [[Grimorios]] de Nina se turnan por rama, y día por medio te cuenta cuál llega a la mañana siguiente. Algunos [[Cofres]] también tienen uno.
 - Las partidas que ya tenías conservan su dios y su gente.

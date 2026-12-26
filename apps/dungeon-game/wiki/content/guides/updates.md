@@ -7,6 +7,22 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 25 December 2026, close to midnight
+
+**New**
+
+- You can send your [[Allies]] to attack. While an ally stands and there is an enemy, the button of its spell shows an arrow: tap it to send the ally at the enemy ahead, or hold it to aim. It costs no mana. If the ally is about to fall and the spell is ready, the button calls a new one.
+- Your god asks for a different feat on each level. There are four for each god, and all of them come up before one repeats. Your statue and "Level and skills" tell you which one it is and how far along you are: see [[Levels]]. If you already have a game, you keep the feat you were doing until your next level.
+
+**Changed**
+
+- Spells cost more mana as they gain levels, and their power grows faster than their price. A bigger bar of mana no longer makes any spell cost more, and mana comes back a little faster for everyone: see [[Casting spells]].
+- Allies start the fight with the enemies near you, even those that have not noticed you yet.
+
+**Fixed**
+
+- A third ally no longer gets stuck in the door at the top of a room.
+
 ## 25 December 2026, at night
 
 **New**
@@ -22,7 +38,6 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
-- Basic attack spells cost more mana as your bar grows. Mix them with stronger spells or with a weapon. The spells menu shows what each one costs you now: see [[Casting spells]].
 - The effects of a staff, a scepter or a mage's object go with every spell. Those of a ring or an amulet go with every attack. Those of armor and shields now answer whoever strikes you from up close, and no longer go with your hits. See [[Properties]].
 - Nina's [[Grimoires]] take turns by branch, and every other day she tells you which one arrives the next morning. Some [[Chests]] have one too.
 - The games you already have keep their god and their people.
