@@ -20,7 +20,7 @@ import { isLost, swayOf } from "../foes/state";
 import type { SpellId } from "./spells";
 
 import { ECLIPSE, MIST } from "./branches/darkness/balance";
-import { SPIKES } from "./branches/earth/balance";
+import { CRACKS, EARTHQUAKE, SPIKES } from "./branches/earth/balance";
 import { HEALING, SANCTUARY } from "./branches/light/balance";
 import { HURRICANE, WHIRLWIND } from "./branches/wind/balance";
 import { SPELLBOOK } from "./spells";
@@ -273,6 +273,56 @@ describe("Rock and Spikes", () => {
 
 		expect(open.magic.field.falls).toHaveLength(SPIKES.more - 1);
 		expect(walled.magic.field.falls).toHaveLength(1);
+	});
+});
+
+describe("Earthquake", () => {
+	test("hurts and staggers whoever is on it again and again, and stays when the character leaves", () => {
+		let at = [
+			{ x: 160, y: 130 },
+			{ x: 160, y: HERO.y - EARTHQUAKE.radius - 12 },
+		];
+		let game = mage("earthquake", { foes: ["skeleton", "skeleton"], at });
+		lull(game);
+		cast(game, "earthquake");
+		game.step(NO_CONTROLS);
+		let [near, far] = game.room.foes;
+		expect(near!.action).toMatchObject({ kind: "stagger", length: EARTHQUAKE.opens });
+		let once = [near!.life, near!.armor.condition];
+		let [quake] = game.magic.field.zones;
+		game.hero.x = 200;
+		run(game, EARTHQUAKE.every + 0.05);
+
+		expect([near!.life, near!.armor.condition]).not.toEqual(once);
+		expect(isHurt(far!)).toBe(false);
+		expect(quake).toMatchObject({ kind: "quake", x: 160, radius: EARTHQUAKE.radius });
+		run(game, EARTHQUAKE.time);
+		expect(game.magic.field.zones).toEqual([]);
+	});
+
+	test("slows at 5, reaches further at 10 and stuns with its first shake at 20", () => {
+		let at = [{ x: 160, y: HERO.y - EARTHQUAKE.radius - 8 }];
+		let game = mage("earthquake", { level: 20, at });
+		lull(game);
+		cast(game, "earthquake");
+		game.step(NO_CONTROLS);
+
+		expect(isHurt(firstFoe(game))).toBe(true);
+		expect(firstFoe(game).slowed).toBeGreaterThan(0);
+		expect(firstFoe(game).action).toMatchObject({
+			kind: "stagger",
+			length: SPELLBOOK.earthquake.stun!,
+		});
+	});
+
+	test("leaves cracks that hurt for a while at 35", () => {
+		let game = mage("earthquake", { level: 35, foes: [] });
+		cast(game, "earthquake");
+		run(game, EARTHQUAKE.time + 0.05);
+		let kinds = game.magic.field.zones.map(({ kind }) => kind);
+		expect(kinds).toEqual(Array.from({ length: CRACKS.count }, () => "crack"));
+		run(game, CRACKS.time + 0.05);
+		expect(game.magic.field.zones).toEqual([]);
 	});
 });
 

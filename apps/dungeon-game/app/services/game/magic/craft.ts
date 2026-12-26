@@ -78,6 +78,8 @@ export interface ZoneRules {
 	push?: (zone: SpellZone, foe: Vector) => Vector | null;
 	/** Whether its first touch stuns a foe, once its spell stuns. */
 	stuns?: boolean;
+	/** Seconds every one of its hits leaves a foe open, for one that opens them more than a repeated hit. */
+	opens?: number;
 	/** What it does as it ends. */
 	end?: (world: SpellWorld, zone: SpellZone, field: SpellField) => void;
 }

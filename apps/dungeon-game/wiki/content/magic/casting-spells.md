@@ -21,7 +21,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - **Ice** slows and holds: [[Shard]], [[Blizzard]] and [[Ice Prison]].
 - **Lightning** is quick and stuns: [[Spark]], [[Chain Lightning]] and [[Storm]].
 - **Wind** moves enemies: [[Gust]], [[Whirlwind]] and [[Hurricane]].
-- **Earth** hits hard from close: [[Rock]], [[Spikes]] and the [[Golem (spell)]], which fights beside you.
+- **Earth** hits hard from close: [[Rock]], [[Spikes]], [[Earthquake]] and the [[Golem (spell)]], which fights beside you.
 - **Light** looks after you: [[Ray of Light]], [[Sanctuary]] and [[Healing]].
 - **Darkness** poisons and weakens: [[Venom Dart]], [[Mist]] and [[Eclipse]].
 - **Necromancy** calls [[Allies]]: [[Skeleton Warrior]], [[Skeleton Archer]] and [[Skeleton Mage]].

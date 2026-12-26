@@ -20,3 +20,23 @@ export const SPIKES = {
 	rise: 0.12,
 	between: 0.07,
 } as const;
+
+/**
+ * The earthquake: how far around the character the ground shakes before and after it grows, its time, its
+ * rhythm, and the seconds each shake leaves a foe open.
+ */
+export const EARTHQUAKE = { radius: 58, wider: 76, time: 3, every: 0.6, opens: 0.4 } as const;
+
+/**
+ * The cracks an earthquake leaves around its middle: how many, how far out as a share of its radius, their
+ * size, time and rhythm, and their shares of its damage and life.
+ */
+export const CRACKS = {
+	count: 5,
+	out: 0.62,
+	radius: 18,
+	time: 3,
+	every: 0.5,
+	power: 0.35,
+	bite: 0.25,
+} as const;

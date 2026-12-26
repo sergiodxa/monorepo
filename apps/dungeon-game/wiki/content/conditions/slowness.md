@@ -19,7 +19,7 @@ They walk slower, take longer to attack and longer to recover, so every opening 
 ## How to slow
 
 - With ice spells once they reach level 5: [[Shard]], [[Blizzard]] and [[Ice Prison]]. With the blessing of [[Skadi]], from their first level.
-- With [[Whirlwind]], [[Spikes]], [[Venom Dart]], [[Mist]] and [[Eclipse]], also from level 5.
+- With [[Whirlwind]], [[Spikes]], [[Earthquake]], [[Venom Dart]], [[Mist]] and [[Eclipse]], also from level 5.
 - With a piece of equipment that has the slowness property. See [[Properties]].
 
 It lasts {{weapons.AILMENTS.most}} seconds at most.

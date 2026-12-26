@@ -51,6 +51,25 @@ const SPIKES: Grid = [
 	"................",
 ];
 
+const EARTHQUAKE: Grid = [
+	"................",
+	"...oo......oo...",
+	"..oeeo.oo.oeeo..",
+	"..orRooerooreRo.",
+	"...oo.orRo.ooo..",
+	".......oo.......",
+	".oooooo..oooooo.",
+	"oeeeeeoKKoeeeeeo",
+	"oeerrroKKorrrrRo",
+	"orrrroKKorrrrRRo",
+	".ooooooKKoooooo.",
+	"oeeeeroKKKoeerRo",
+	"orrrrrroKKorrRRo",
+	"oRRRRRoKKKoRRRRo",
+	".oooooo.KK.oooo.",
+	"................",
+];
+
 const GOLEM: Grid = [
 	"................",
 	"....oooooooo....",
@@ -75,6 +94,7 @@ export const EARTH_LOOK: BranchLook<"earth"> = {
 	icons: {
 		rock: { grid: ROCK, palette: EARTH },
 		spikes: { grid: SPIKES, palette: EARTH },
+		earthquake: { grid: EARTHQUAKE, palette: EARTH },
 		golem: { grid: GOLEM, palette: EARTH },
 	},
 	circle: { palette: EARTH, floor: "D", line: "r", light: "w", corners: 4, skip: 1 },

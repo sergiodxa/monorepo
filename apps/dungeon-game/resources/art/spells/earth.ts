@@ -6,13 +6,26 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { EARTHQUAKE } from "~/app/services/game/magic/branches/earth/balance";
+
 import type { Point, Shape } from "../creatures/figure";
 
 import { ball, flat, limb } from "../creatures/figure";
 
 import type { Animation, Effect } from "./effect";
 
-import { animate, around, EARTH, patch, puffs, rays, ring, scatter, splinter } from "./effect";
+import {
+	animate,
+	around,
+	EARTH,
+	jagged,
+	patch,
+	puffs,
+	rays,
+	ring,
+	scatter,
+	splinter,
+} from "./effect";
 
 /** A stone with corners, lit from above whichever way it is turned. */
 function stone([x, y]: Point, size: number, turn: number): Shape[] {
@@ -23,8 +36,9 @@ function stone([x, y]: Point, size: number, turn: number): Shape[] {
 	/** The part of the stone on the lit side of a line. */
 	let lit = (from: number, key: string): Shape => {
 		let whole = flat(corners, key);
-		return (across, down) =>
+		let side: Shape = (across, down) =>
 			(across - x) * 0.55 + (down - y) * 0.85 < from * size ? whole(across, down) : null;
+		return Object.assign(side, { box: whole.box });
 	};
 	return [flat(corners, "R"), lit(0.35, "r"), lit(-0.32, "e")];
 }
@@ -207,9 +221,82 @@ const golem = {
 	explosion: stones(48, 26),
 } as const;
 
+/** Stones on the floor that jump with the ground, and the cracks that open and close under them. */
+function shaking(radius: number): Animation {
+	let [width, height] = [Math.ceil(radius * 2 + 10), Math.ceil(radius * 2 + 24)];
+	return animate(
+		{ frames: 6, rate: 12, loops: true, width, height, anchor: [width / 2, height / 2 + 5] },
+		EARTH,
+		(effect, frame) => {
+			let turn = frame / 6;
+			let jolt = frame % 2 === 0 ? 0.8 : -0.8;
+			effect.mark(patch(radius * 0.98, "D", "d"));
+			let open = 0.7 + Math.sin(turn * Math.PI * 2) * 0.3;
+			let cracks = Array.from({ length: 9 }, (_, index) => {
+				let way = (index + scatter(index, 51) * 0.5) / 9;
+				let from = around(way, radius * 0.16);
+				let to = around(way + 0.03, radius * (0.74 + scatter(index, 52) * 0.2));
+				let fork = around(way + 0.045, radius * 0.5);
+				let end = around(way + 0.085, radius * (0.7 + scatter(index, 53) * 0.2));
+				return [
+					limb(jagged(from, to, 5, radius * 0.07, index), 2.2 * open, 0.6, "K"),
+					limb(jagged(fork, end, 3, 3, index + 3), 1.2 * open, 0.4, "K"),
+				];
+			});
+			let loose = Array.from({ length: Math.round(radius / 3) }, (_, index) => {
+				let [x, y] = around(index * 0.382, radius * (0.2 + Math.sqrt(scatter(index, 54)) * 0.74));
+				let beat = (turn + scatter(index, 55)) % 1;
+				let up = Math.sin(beat * Math.PI) * (3 + scatter(index, 56) * 7);
+				return { x, y, up, size: 1.4 + scatter(index, 57) * 2.6, tilt: scatter(index, 58) };
+			});
+			effect.mark(
+				...cracks.flat(),
+				ring(radius * (0.25 + turn * 0.75), 2.2, turn > 0.6 ? "g" : "h", 1, 13, turn * 0.2),
+				...loose.map(({ size, x, y }) => ball(x, y + 1, size * 0.9, size * 0.4, "d")),
+			);
+			effect.draw(
+				...loose.flatMap(({ size, tilt, up, x, y }) =>
+					size > 2.6
+						? stone([x + jolt, y - up], size, tilt)
+						: [ball(x + jolt, y - up, size, size * 0.85, "erR")],
+				),
+			);
+		},
+	);
+}
+
+/** The ground an earthquake leaves open: a crack with dust that climbs out of it. */
+const cracked = animate(
+	{ width: 42, height: 42, anchor: [21, 21], frames: 6, rate: 9, loops: true },
+	EARTH,
+	(effect, frame) => {
+		effect.mark(patch(18, "D", "d"));
+		for (let index = 0; index < 5; index++) {
+			let end = around((index + 0.2) / 5, 13 + scatter(index, 61) * 3);
+			effect.mark(limb(jagged([0, 0], end, 4, 3.4, index), 2.4, 0.6, "K"));
+			let lit = around((index + 0.2) / 5, 6);
+			effect.mark(ball(lit[0], lit[1] + 1.6, 1.4, 0.5, "h"));
+		}
+		for (let index = 0; index < 5; index++) {
+			let climb = (frame / 6 + index * 0.382) % 1;
+			let [x, y] = around(index / 5 + 0.1, 9);
+			effect.mark(ball(x, y - climb * 9, 2.4 * (1 - climb) + 0.6, 2 * (1 - climb) + 0.5, "g"));
+			if (index % 2 === 0) effect.draw(ball(x, y - Math.sin(climb * Math.PI) * 5, 1.2, 1, "er"));
+		}
+	},
+);
+
+/** The earthquake: the ground that shakes at its two sizes, and what it leaves open. */
+const earthquake = {
+	area: shaking(EARTHQUAKE.radius),
+	wide: shaking(EARTHQUAKE.wider),
+	cracks: cracked,
+};
+
 /** What every spell of earth shows. */
 export const EARTH_ANIMATIONS = {
 	rock,
 	spikes,
+	earthquake,
 	golem,
 } as const;

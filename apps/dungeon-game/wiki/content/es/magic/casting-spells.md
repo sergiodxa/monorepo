@@ -21,7 +21,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - El **hielo** frena y retiene: [[Esquirla]], [[Ventisca]] y [[Prisión de hielo]].
 - El **rayo** es rápido y aturde: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
 - El **viento** mueve a los enemigos: [[Ráfaga]], [[Torbellino]] y [[Huracán]].
-- La **tierra** pega fuerte de cerca: [[Roca]], [[Púas]] y el [[Gólem (hechizo)]], que pelea a tu lado.
+- La **tierra** pega fuerte de cerca: [[Roca]], [[Púas]], [[Terremoto]] y el [[Gólem (hechizo)]], que pelea a tu lado.
 - La **luz** te cuida: [[Rayo de luz]], [[Santuario]] y [[Curación]].
 - La **oscuridad** envenena y debilita: [[Dardo venenoso]], [[Niebla]] y [[Eclipse]].
 - La **nigromancia** llama [[Aliados]]: [[Esqueleto guerrero]], [[Esqueleto arquero]] y [[Esqueleto mago]].

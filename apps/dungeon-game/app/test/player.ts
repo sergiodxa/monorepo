@@ -38,6 +38,7 @@ import {
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
 import { FIELD, REAPING } from "../services/game/growth/balance";
 import { featAsked } from "../services/game/growth/feats";
+import { EARTHQUAKE } from "../services/game/magic/branches/earth/balance";
 import { HEALING, SANCTUARY } from "../services/game/magic/branches/light/balance";
 import { HURRICANE } from "../services/game/magic/branches/wind/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
@@ -186,6 +187,7 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	hurricane: HURRICANE.radius,
 	sanctuary: SANCTUARY.radius,
 	healing: HEALING.radius,
+	earthquake: EARTHQUAKE.radius,
 	eclipse: Infinity,
 };
 

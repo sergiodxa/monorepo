@@ -7,7 +7,7 @@
 
 import { branch } from "../../branch";
 
-import { SPLINTERS, SPIKES } from "./balance";
+import { CRACKS, EARTHQUAKE, SPLINTERS, SPIKES } from "./balance";
 
 /** The branch of earth. */
 export const EARTH = branch({
@@ -47,6 +47,24 @@ export const EARTH = branch({
 				range: 100,
 			},
 		},
+		earthquake: {
+			rank: "superior",
+			improvements: [
+				{ level: 5, effect: "slow" },
+				{ level: 10, effect: "reach" },
+				{ level: 20, effect: "stun" },
+				{ level: 35, effect: "area" },
+			],
+			numbers: {
+				power: { from: 3, to: 7.6 },
+				mana: { from: 38, to: 45.5 },
+				cooldown: { from: 17, to: 11 },
+				chant: 1.4,
+				bite: 0.8,
+				range: 0,
+			},
+			stun: 1,
+		},
 		golem: {
 			rank: "ancestral",
 			improvements: [
@@ -65,9 +83,9 @@ export const EARTH = branch({
 			},
 		},
 	},
-	zones: [],
+	zones: ["quake", "crack"],
 	falls: ["spike"],
-	shapes: { SPLINTERS, SPIKES },
+	shapes: { CRACKS, EARTHQUAKE, SPLINTERS, SPIKES },
 	foe: [
 		{
 			kind: "shoot",

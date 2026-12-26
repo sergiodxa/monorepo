@@ -58,6 +58,35 @@ export const earth = {
 		],
 		loudness: -11.5,
 	}),
+	"earthquake-cast": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.2, decay: 0.9, gain: 0.6, from: -5, time: 0.4 }),
+				pitch: 27 + v,
+			},
+			{ instrument: thump(0.5, 1, 20), pitch: 29 + v, at: 0.05 },
+			{ instrument: thump(0.4, 0.8, 16), pitch: 31 + v, at: 0.32 },
+			...crackle(0.05, 12, 1, 0.4, 800, v),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -9,
+	}),
+	"earthquake-flight": (v: number): Recipe => ({
+		blips: [
+			{ instrument: growl({ attack: 0.25, decay: 0.5, gain: 0.4, cutoff: 220 }), pitch: 28 + v },
+			{ instrument: thump(0.2, 0.4, 8), pitch: 33 + v, at: 0.2 },
+			...crackle(0, 8, 0.8, 0.3, 700, v),
+		],
+		loudness: -17,
+	}),
+	"earthquake-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.5, 1, 24), pitch: 28 + v },
+			burst(0, 0.2, 0.8, 400, 1500),
+			...crackle(0.08, 10, 0.6, 0.45, 900, v),
+		],
+		loudness: -8.8,
+	}),
 	"golem-cast": (v: number): Recipe => ({
 		blips: [
 			{

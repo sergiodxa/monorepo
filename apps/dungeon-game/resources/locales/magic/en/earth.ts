@@ -26,6 +26,16 @@ export default {
 				push: "It pushes foes back.",
 			},
 		},
+		earthquake: {
+			name: "Earthquake",
+			about: "The ground around you shakes for a while: it hurts every foe on it and stops them.",
+			effects: {
+				slow: "It slows.",
+				reach: "It covers more ground.",
+				stun: "It stuns whoever it shakes first.",
+				area: "It leaves cracks that hurt.",
+			},
+		},
 		golem: {
 			name: "Golem",
 			about: "Calls a golem of stone: slow and tough, and foes turn to it.",

@@ -26,6 +26,17 @@ export default {
 				push: "Empuja a los enemigos.",
 			},
 		},
+		earthquake: {
+			name: "Terremoto",
+			about:
+				"El piso a tu alrededor tiembla por un rato: daña y frena a cada enemigo que esté encima.",
+			effects: {
+				slow: "Hace más lentos a los enemigos.",
+				reach: "Cubre más terreno.",
+				stun: "Aturde con el primer temblor.",
+				area: "Deja grietas que lastiman.",
+			},
+		},
 		golem: {
 			name: "Gólem",
 			about: "Llama a un gólem de piedra: lento y duro, y los enemigos van hacia él.",

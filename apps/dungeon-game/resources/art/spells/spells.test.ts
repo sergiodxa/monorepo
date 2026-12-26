@@ -10,7 +10,12 @@ import { describe, expect, test } from "vitest";
 
 import { EXPLOSION } from "~/app/services/game/magic/balance";
 import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
-import { SPIKES, SPLINTERS } from "~/app/services/game/magic/branches/earth/balance";
+import {
+	CRACKS,
+	EARTHQUAKE,
+	SPIKES,
+	SPLINTERS,
+} from "~/app/services/game/magic/branches/earth/balance";
 import { METEOR } from "~/app/services/game/magic/branches/fire/balance";
 import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance";
 import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
@@ -100,6 +105,9 @@ describe("what hurts is as wide as it looks", () => {
 		["a gale", SPELL_ANIMATIONS.hurricane.gale, GALE.radius],
 		["the splinters of a rock", SPELL_ANIMATIONS.rock.explosion, SPLINTERS.radius],
 		["a spike", SPELL_ANIMATIONS.spikes.impact, SPIKES.radius],
+		["an earthquake", SPELL_ANIMATIONS.earthquake.area, EARTHQUAKE.radius],
+		["a wider earthquake", SPELL_ANIMATIONS.earthquake.wide, EARTHQUAKE.wider],
+		["the cracks of an earthquake", SPELL_ANIMATIONS.earthquake.cracks, CRACKS.radius],
 		["a sanctuary", SPELL_ANIMATIONS.sanctuary.area, SANCTUARY.radius],
 		["a wider sanctuary", SPELL_ANIMATIONS.sanctuary.wide, SANCTUARY.wider],
 		["the light that heals", SPELL_ANIMATIONS.healing.impact, HEALING.radius],

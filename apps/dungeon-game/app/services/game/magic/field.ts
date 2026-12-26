@@ -259,11 +259,13 @@ export class SpellField {
 		this.storms = [];
 	}
 
-	/** Advances everything by a step. */
+	/** Advances everything by a step, and keeps the places that others leave as they end. */
 	step(world: SpellWorld, seconds: number): void {
 		this.storms = this.storms.filter((storm) => this.#stepStorm(world, storm, seconds));
 		this.bolts = this.bolts.filter((bolt) => this.#stepBolt(world, bolt, seconds));
-		this.zones = this.zones.filter((zone) => this.#stepZone(world, zone, seconds));
+		let zones = [...this.zones];
+		let gone = new Set(zones.filter((zone) => !this.#stepZone(world, zone, seconds)));
+		this.zones = this.zones.filter((zone) => !gone.has(zone));
 		let landing = this.falls.filter((fall) => (fall.time += seconds) >= fall.length);
 		this.falls = this.falls.filter((fall) => fall.time < fall.length);
 		for (let fall of landing) this.#land(world, fall);
@@ -436,12 +438,12 @@ export class SpellField {
 			let isFirst = !zone.next.has(foe.id);
 			zone.next.set(foe.id, zone.time + zone.every);
 			let away = rules.push?.(zone, foe) ?? null;
-			let stuns = isFirst && rules.stuns === true;
+			let stuns = isFirst && rules.stuns === true && zone.cast.effects.has("stun");
 			this.strike(world, zone.cast, foe, {
 				away: away ?? EVERYWHERE,
 				power: zone.power,
 				bite: zone.bite,
-				...(stuns ? {} : { stagger: away === null ? OPENING.repeated : OPENING.plain }),
+				...(stuns ? {} : { stagger: rules.opens ?? OPENING[away === null ? "repeated" : "plain"] }),
 			});
 		}
 		return true;
