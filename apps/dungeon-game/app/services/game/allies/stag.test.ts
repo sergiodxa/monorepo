@@ -17,6 +17,7 @@ import { ALLIES } from "./kinds/index";
 import { powerOfAlly } from "./state";
 
 const AURA = ALLIES.stag.aura!;
+const { mana: MANA } = ALLIES.stag.tends!;
 
 /** The mana and the stamina that a character near a stag gets back in some seconds, right after spending both. */
 function regained(level: number, x = 160): { mana: number; stamina: number } {
@@ -74,8 +75,8 @@ describe("the white stag", () => {
 
 	test("gives mana back in the middle of a fight, and more from level 5", () => {
 		let alone = regained(1, 160 + AURA.radius + 20).mana;
-		expect(regained(1).mana - alone).toBeCloseTo(AURA.mana * 0.5, 0);
-		expect(regained(5).mana - alone).toBeCloseTo(AURA.mana * 0.5 * ALLY_EFFECTS.aura.mana, 0);
+		expect(regained(1).mana - alone).toBeCloseTo(MANA.from * 0.5, 0);
+		expect(regained(5).mana - alone).toBeCloseTo(MANA.to * 0.5, 0);
 	});
 
 	test("gives stamina back from level 10", () => {

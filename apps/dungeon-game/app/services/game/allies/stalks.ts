@@ -19,7 +19,6 @@ import { isInSight } from "../world/geometry";
 import type { StalkNumbers } from "./ally";
 import type { Ally } from "./state";
 
-import { ALLIES } from "./kinds/index";
 import { hasEffect } from "./state";
 
 /** The foes an ally that has learned to goes for before it hides. */
@@ -42,7 +41,7 @@ function backOf(game: Game, foe: Foe, behind: number): Vector | null {
  * around or get away. Answers whether it did.
  */
 export function comeOut(game: Game, ally: Ally, foe: Foe): boolean {
-	let { stalks } = ALLIES[ally.kind];
+	let { stalks } = ally.form;
 	if (stalks === undefined || isDodging(foe)) return false;
 	if (Math.hypot(foe.x - ally.x, foe.y - ally.y) > stalks.within) return false;
 	let spot = backOf(game, foe, stalks.behind);
@@ -58,7 +57,7 @@ export function comeOut(game: Game, ally: Ally, foe: Foe): boolean {
 
 /** Goes on from one foe to the next with a signal of its own. Answers whether there was one. */
 export function goOn(game: Game, ally: Ally): boolean {
-	let { stalks } = ALLIES[ally.kind];
+	let { stalks } = ally.form;
 	if (stalks === undefined || !hasEffect(ally, "multiply") || ally.leapt.length >= FOES)
 		return false;
 	let near = game.room.foes.filter(
@@ -76,6 +75,6 @@ export function goOn(game: Game, ally: Ally): boolean {
 
 /** The share of its power a blow of an ally lands with, which is more on the back of a foe. */
 export function shareOn(ally: Ally, foe: Foe, direction: Vector): number {
-	let stalks: StalkNumbers | undefined = ALLIES[ally.kind].stalks;
+	let stalks: StalkNumbers | undefined = ally.form.stalks;
 	return stalks !== undefined && isBehind(foe, direction) ? stalks.power : 1;
 }

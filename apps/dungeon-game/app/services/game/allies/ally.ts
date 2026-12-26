@@ -119,11 +119,9 @@ export interface FlashNumbers {
 /** What an ally gives back to the character while they stand near it. */
 export interface TendNumbers {
 	radius: number;
-	/** Stamina each second, and how much once its spell has it give more. */
-	stamina: number;
-	more: number;
-	/** Mana each second, once its spell has it give any. */
-	mana: number;
+	/** Stamina and mana each second, and how much once its spell improves each. */
+	stamina: { from: number; to: number };
+	mana: { from: number; to: number };
 }
 
 /** How an ally that no foe notices comes out behind one, strikes it and hides. */
@@ -154,13 +152,12 @@ export interface HuntNumbers {
 }
 
 /**
- * What an ally gives to the others of its branch, and to the character, by being near. Its distances are
- * pixels, `power` multiplies the hits of the others, and `mana` is points each second for the character.
+ * What an ally gives to the others of its branch by being near. Its distances are pixels, and `power`
+ * multiplies the hits of the others.
  */
 export interface AuraNumbers {
 	radius: number;
 	power: number;
-	mana: number;
 	/** The share of its life that each of the others gets back in a second. */
 	mends: number;
 	/** How near a foe has to be to be slowed, once its spell slows. */
@@ -198,7 +195,7 @@ export interface AllyData {
 	strike: number;
 	rest: number;
 	/** How it leaps at its foe, for one that strikes whoever it goes through instead of whoever is ahead. */
-	leap?: PounceNumbers;
+	pounce?: PounceNumbers;
 	/** Which foes it chases before the ones beside the character, for one that hunts. */
 	hunts?: HuntNumbers;
 	/** How far from itself it goes for a foe on its own, for one that would rather not fight. */
@@ -207,7 +204,8 @@ export interface AllyData {
 	flies?: boolean;
 	/** How near a hidden foe has to be for it to find it. */
 	finds?: number;
-	/** What it gives those around it. */
+	/** What it gives the character while they stand near it, and the others of its branch. */
+	tends?: TendNumbers;
 	aura?: AuraNumbers;
 	/** What it shoots, for one that attacks from far away; the others strike whoever is ahead. */
 	shot?: ShotNumbers;
@@ -236,9 +234,8 @@ export interface AllyData {
 	stalks?: StalkNumbers;
 	/** How far from the character a foe can be for it to go for one, for an ally that never leaves them. */
 	stays?: number;
-	/** What it does instead of a blow, and what it gives the character, for one made of light. */
+	/** What it does instead of a blow, for one made of light. */
 	flashes?: FlashNumbers;
-	tends?: TendNumbers;
 	/** The attack of its species this is, and the closest a foe can be for it, for one that was a foe. */
 	move?: string;
 	from?: number;

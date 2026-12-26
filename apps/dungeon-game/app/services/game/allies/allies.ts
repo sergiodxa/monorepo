@@ -34,8 +34,7 @@ import {
 import { chooseForm, goThrough, isLasting } from "./blows";
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
-import { flash, stepNature } from "./nature";
-import { stepPresence } from "./presence";
+import { flash, stepPresence } from "./presence";
 import { comeOut, goOn, shareOn } from "./stalks";
 import { hasEffect } from "./state";
 import { numbersFor } from "./twin";
@@ -334,13 +333,13 @@ function pounceOn(
 	game: Game,
 	ally: Ally,
 	{ aim, isAgain, struck }: AllyAction & { kind: "strike" },
-	{ leap, seconds }: { leap: PounceNumbers; seconds: number },
+	{ pounce, seconds }: { pounce: PounceNumbers; seconds: number },
 ): void {
 	if (struck.size > 0 && !hasEffect(ally, "pierce")) return;
-	walk(game, ally, aim, leap.speed, seconds);
+	walk(game, ally, aim, pounce.speed, seconds);
 	let share = isAgain === true ? ALLY_EFFECTS.again.share : 1;
 	for (let foe of game.room.foes.slice()) {
-		if (struck.has(foe) || distanceOf(ally, foe) > leap.radius) continue;
+		if (struck.has(foe) || distanceOf(ally, foe) > pounce.radius) continue;
 		if (!isFair(game, ally, foe) || isDodging(foe)) continue;
 		struck.add(foe);
 		let landed = hitFoe(game, ally, foe, { direction: aim, share });
@@ -351,10 +350,10 @@ function pounceOn(
 
 /** Ends a strike: one that leaps twice signals the second at once while its foe stands, and any other rests. */
 function settle(game: Game, ally: Ally, { aim, isAgain }: AllyAction & { kind: "strike" }): void {
-	let { leap, windup } = ally.form;
+	let { pounce, windup } = ally.form;
 	let { target } = ally;
 	let isStanding = target !== null && game.room.foes.includes(target) && isFair(game, ally, target);
-	if (leap !== undefined && hasEffect(ally, "multiply") && isAgain !== true && isStanding) {
+	if (pounce !== undefined && hasEffect(ally, "multiply") && isAgain !== true && isStanding) {
 		let time = windup * (1 - ALLY_EFFECTS.again.windup);
 		turnTo(ally, { kind: "windup", time, aim, isAgain: true });
 		return;
@@ -369,7 +368,7 @@ function land(game: Game, ally: Ally, aim: Vector): void {
 		setOut(game, ally);
 		return;
 	}
-	let { leap, shot } = ally.form;
+	let { pounce, shot } = ally.form;
 	if (shot !== undefined) {
 		shoot(game, ally, shot, aim);
 		return;
@@ -380,7 +379,7 @@ function land(game: Game, ally: Ally, aim: Vector): void {
 		return;
 	}
 	game.emit("ally-swing", ally, { ally: ally.kind });
-	if (leap !== undefined) return;
+	if (pounce !== undefined) return;
 	let isGround = ground > 0 && hasEffect(ally, "area");
 	let landed = false;
 	for (let foe of game.room.foes.slice()) {
@@ -468,7 +467,7 @@ function leapOn(game: Game, ally: Ally): boolean {
 /** Runs what an ally is doing for a step. */
 function stepAction(game: Game, ally: Ally, seconds: number): void {
 	let { action } = ally;
-	let { leap, rest, strike, windup } = ally.form;
+	let { pounce, rest, strike, windup } = ally.form;
 	switch (action.kind) {
 		case "rise":
 			if (action.time >= ALLY_TIMES.rise) turnTo(ally, { kind: "free", time: 0 });
@@ -498,7 +497,7 @@ function stepAction(game: Game, ally: Ally, seconds: number): void {
 				let letOut = () => shoot(game, ally, ally.form.shot!, action.aim);
 				if (goThrough(game, ally, going, letOut)) return;
 			} else {
-				if (leap !== undefined) pounceOn(game, ally, action, { leap, seconds });
+				if (pounce !== undefined) pounceOn(game, ally, action, { pounce, seconds });
 				if (action.time < strike || leapOn(game, ally) || goOn(game, ally)) return;
 			}
 			if (ally.action === action) settle(game, ally, action);
@@ -619,7 +618,6 @@ export function stepAllies(game: Game, seconds: number): void {
 		heed(game, ally);
 		ally.action.time += seconds;
 		stepAction(game, ally, seconds);
-		stepNature(game, ally, seconds);
 		stepPresence(game, ally, seconds);
 		if (ally.action.kind !== "rise") ally.left -= seconds;
 		if (ally.left <= 0) wither(game, ally, 1);

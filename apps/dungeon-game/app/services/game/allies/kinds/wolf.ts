@@ -23,6 +23,6 @@ export const WOLF: AllyData = {
 	windup: 0.4,
 	strike: 0.2,
 	rest: 0.85,
-	leap: { speed: 240, radius: 13 },
+	pounce: { speed: 240, radius: 13 },
 	hunts: { from: 80, counts: 0.3 },
 };

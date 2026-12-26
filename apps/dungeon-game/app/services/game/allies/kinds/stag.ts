@@ -25,5 +25,6 @@ export const STAG: AllyData = {
 	strike: 0.2,
 	rest: 1.6,
 	roams: 60,
-	aura: { radius: 180, power: 1.6, mana: 2.5, mends: 0.03, slows: 80 },
+	tends: { radius: 180, stamina: { from: 0, to: 6 }, mana: { from: 2.5, to: 4 } },
+	aura: { radius: 180, power: 1.6, mends: 0.03, slows: 80 },
 };

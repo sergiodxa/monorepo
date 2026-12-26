@@ -26,5 +26,5 @@ export const LIGHT_ELEMENTAL: AllyData = {
 	rest: 3.2,
 	stays: 90,
 	flashes: { radius: 58, wider: 80, blinds: 2.2 },
-	tends: { radius: 90, stamina: 7, more: 14, mana: 1.2 },
+	tends: { radius: 90, stamina: { from: 7, to: 14 }, mana: { from: 0, to: 1.2 } },
 };

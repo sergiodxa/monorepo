@@ -177,7 +177,7 @@ export function powerOfAlly(game: Game, ally: Ally): number {
 export function auraOn({ allies }: Pick<Game, "allies">, ally: Ally): Ally[] {
 	let { element } = SPELLBOOK[ALLIES[ally.kind].spell];
 	return allies.filter((one) => {
-		let { aura, spell } = ALLIES[one.kind];
+		let { aura, spell } = one.form;
 		if (aura === undefined || one === ally || one.action.kind === "rise") return false;
 		let far = Math.hypot(one.x - ally.x, one.y - ally.y);
 		return SPELLBOOK[spell].element === element && far <= aura.radius;
@@ -186,7 +186,7 @@ export function auraOn({ allies }: Pick<Game, "allies">, ally: Ally): Ally[] {
 
 /** What the auras around an ally multiply its hits by. */
 function auraPower(game: Pick<Game, "allies">, ally: Ally): number {
-	return auraOn(game, ally).reduce((all, { kind }) => all * (ALLIES[kind].aura?.power ?? 1), 1);
+	return auraOn(game, ally).reduce((all, { form }) => all * (form.aura?.power ?? 1), 1);
 }
 
 /** What the character's magic, or their weapon, and the practice of a spell multiply the life of its ally by; 1 untrained. */
@@ -215,15 +215,15 @@ export function wholeOfAlly(
 }
 
 /** Whether an ally is out of sight: one that stalks is, except from its signal until just after its blow. */
-export function isInHiding({ action, kind }: Pick<Ally, "action" | "kind">): boolean {
-	let { stalks } = ALLIES[kind];
+export function isInHiding({ action, form }: Pick<Ally, "action" | "form">): boolean {
+	let { stalks } = form;
 	if (stalks === undefined || action.kind === "rise") return false;
 	return action.kind === "free" || (action.kind === "rest" && action.time > stalks.veils);
 }
 
 /** Whether foes know about an ally, and can notice it or go for it. */
-export function isNoticed({ kind }: Pick<Ally, "kind">): boolean {
-	return ALLIES[kind].stalks === undefined;
+export function isNoticed({ form }: Pick<Ally, "form">): boolean {
+	return form.stalks === undefined;
 }
 
 /** Whether an ally is out of reach, under the floor on its way to a foe. */
@@ -232,8 +232,8 @@ export function isAway({ action, form }: Pick<Ally, "action" | "form">): boolean
 }
 
 /** Whether an ally is up in the air, out of reach: one that flies, until it comes down to strike. */
-export function isAloft({ action, kind }: Pick<Ally, "action" | "kind">): boolean {
-	return ALLIES[kind].flies === true && (action.kind === "free" || action.kind === "windup");
+export function isAloft({ action, form }: Pick<Ally, "action" | "form">): boolean {
+	return form.flies === true && (action.kind === "free" || action.kind === "windup");
 }
 
 /** Whether an attack can land on an ally: it stands in sight and within reach, and the last one was a moment ago. */

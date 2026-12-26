@@ -89,10 +89,10 @@ export const ALLY_EFFECTS = {
 	/** What the life of an ally that lasts longer is multiplied by. */
 	endure: 1.25,
 	/**
-	 * What an aura has once its spell improves it: times its mana, stamina each second, the share of a wound
-	 * the others still take, and the seconds a foe stays slowed after leaving it.
+	 * What an aura has once its spell improves it: the share of a wound the others still take, and the seconds
+	 * a foe stays slowed after leaving it.
 	 */
-	aura: { mana: 1.6, stamina: 6, wounds: 0.75, slow: 0.4 },
+	aura: { wounds: 0.75, slow: 0.4 },
 	/** How near the character an ally has to be to take a blow for them, and the seconds until the next one. */
 	cover: { near: 60, every: 20, ahead: 12 },
 	/** What a hit given back has of the ally's own, in power and in wounds, and how near its owner is. */

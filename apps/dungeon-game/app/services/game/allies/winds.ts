@@ -13,7 +13,6 @@ import { directionTo } from "../combat";
 import { isBeaten, isDodging, isUnseen } from "../foes/state";
 
 import { hitFoe } from "./hits";
-import { ALLIES } from "./kinds/index";
 import { hasEffect } from "./state";
 
 /** How far to a side a shot turns, in radians, and how close one that goes back passes to a foe to hit. */
@@ -27,7 +26,7 @@ export function turnAside(game: Game, arrow: Arrow): void {
 	if (arrow.turned !== undefined || arrow.returned) return;
 	let { velocity, x, y } = arrow;
 	let ally = game.allies.find((one) => {
-		let { turns } = ALLIES[one.kind];
+		let { turns } = one.form;
 		let [dx, dy] = [one.x - x, one.y - 4 - y];
 		if (turns === undefined || one.action.kind === "rise") return false;
 		return Math.hypot(dx, dy) <= turns.near && dx * velocity.x + dy * velocity.y > 0;
@@ -60,7 +59,7 @@ export function flyTurned(game: Game, { turned, velocity, x, y }: Arrow): boolea
 	);
 	if (foe === undefined) return true;
 	let { by } = turned;
-	let share = ALLIES[by.kind].turns?.share ?? 0;
+	let share = by.form.turns?.share ?? 0;
 	hitFoe(game, by, foe, { direction: directionTo({ x: 0, y: 0 }, velocity), share });
 	return false;
 }

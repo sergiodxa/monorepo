@@ -11,7 +11,7 @@ import type { Ally } from "~/app/services/game/allies/state";
 
 import { ALLY_TIMES } from "~/app/services/game/allies/balance";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
-import { spreadOf } from "~/app/services/game/allies/nature";
+import { spreadOf } from "~/app/services/game/allies/presence";
 import { isInHiding } from "~/app/services/game/allies/state";
 import { snap } from "~/resources/art/sprite";
 

@@ -24,7 +24,7 @@ export const HAWK: AllyData = {
 	windup: 0.5,
 	strike: 0.24,
 	rest: 0.95,
-	leap: { speed: 235, radius: 13 },
+	pounce: { speed: 235, radius: 13 },
 	flies: true,
 	finds: 110,
 };
