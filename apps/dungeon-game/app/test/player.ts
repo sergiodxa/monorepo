@@ -446,7 +446,7 @@ export class Player {
 				(a, b) =>
 					Number(this.#isAsked(b.known.spell)) - Number(this.#isAsked(a.known.spell)) ||
 					Number(b.isWoven) - Number(a.isWoven) ||
-					rankOf(b.known.spell) - rankOf(a.known.spell),
+					(rankOf(b.known.spell) - rankOf(a.known.spell)) * (this.#isWorthIt(target) ? 1 : -1),
 			);
 		let [best] = ready;
 		if (best !== undefined && isSeen) {
@@ -463,6 +463,14 @@ export class Player {
 		let useful = asked.length > 0 ? asked : known;
 		let near = Math.max(...useful.map(({ known: { spell } }) => castReach(spell) * 0.8));
 		return !hasMana || (isSeen && distance < near) ? {} : { move: this.#way(target) };
+	}
+
+	/** Whether a foe deserves an expensive spell: whoever only casts keeps those for a group or a tough one. */
+	#isWorthIt(target: Foe): boolean {
+		if (!this.isCaster || target.life > 1.2) return true;
+		return this.foes().some(
+			(foe) => foe !== target && Math.hypot(foe.x - target.x, foe.y - target.y) < 45,
+		);
 	}
 
 	/** How it answers an attack, decided the first time it sees it; null for one it misses. */
