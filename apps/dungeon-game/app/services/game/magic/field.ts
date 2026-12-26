@@ -438,6 +438,7 @@ export class SpellField {
 		}
 		if (zone.chase > 0) this.#follow(world, zone, seconds);
 		this.#listener.restored(rules.tend?.(world, zone, seconds) ?? 0);
+		if (rules.isQuiet === true) return true;
 		let { foes } = world.room;
 		for (let foe of foes) {
 			if (distanceTo(zone, foe) > zone.radius) continue;

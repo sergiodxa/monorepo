@@ -80,6 +80,8 @@ export interface ZoneRules {
 	stuns?: boolean;
 	/** Seconds every one of its hits leaves a foe open, for one that opens them more than a repeated hit. */
 	opens?: number;
+	/** Whether it touches nobody while it lasts, for one that only acts through the rest of its rules. */
+	isQuiet?: boolean;
 	/** What it does as it ends. */
 	end?: (world: SpellWorld, zone: SpellZone, field: SpellField) => void;
 }
