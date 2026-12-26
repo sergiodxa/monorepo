@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages|books]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -365,6 +365,8 @@ interface Options {
 	weapon: WeaponKind | undefined;
 	/** What everybody does with the gems, in the report of trips. */
 	gems: NonNullable<Person["gems"]>;
+	/** Whether everybody buys grimoires too, in the report of books. */
+	buys: boolean;
 	/** The people and the gods that play, of the ones each report asks for. */
 	people: ReadonlyArray<SkillName>;
 	gods: ReadonlyArray<GodId>;
@@ -765,6 +767,104 @@ async function reportMages(options: Options): Promise<void> {
 	}
 }
 
+/** The number a part of some stay below, from 0 to 1, or zero without any. */
+function quantile(values: ReadonlyArray<number>, part: number): number {
+	return [...values].sort((a, b) => a - b)[Math.floor(values.length * part)] ?? 0;
+}
+
+/**
+ * How long the followers of each god wait for the first grimoire of a rank once they reach the floor that
+ * opens it: the trips, counting that one, and the floor of the chest. A playthrough that ends first waits.
+ */
+async function firstBooks(played: Played, rank: "advanced" | "superior"): Promise<string[]> {
+	let { SPELLBOOK } = await import("../services/game/magic/spells");
+	let from = BALANCE.GRIMOIRES.from[rank];
+	let isOf = (spell: SpellId) => SPELLBOOK[spell].rank === rank;
+	let reached = 0;
+	let floors: number[] = [];
+	let waits = played.flatMap((trips) => {
+		let start = trips.findIndex(({ deepest }) => deepest >= from);
+		if (start === -1) return [];
+		reached++;
+		let first = trips.findIndex(({ brought }) => brought.some(isOf));
+		let found = trips.flatMap((trip) => trip.found).find(({ spell }) => isOf(spell));
+		if (found !== undefined) floors.push(found.floor);
+		return [first === -1 ? Infinity : first - start + 1];
+	});
+	let within = (count: number) =>
+		`${Math.round((100 * waits.filter((wait) => wait <= count).length) / Math.max(1, reached))}%`;
+	let say = (wait: number) => (wait === Infinity ? "never" : `${wait}`);
+	return [
+		`${Math.round((100 * reached) / played.length)}%`,
+		say(quantile(waits, 0.5)),
+		say(quantile(waits, 0.8)),
+		within(2),
+		within(3),
+		`${middle(floors)}`,
+	];
+}
+
+/** The grimoires the followers of each god find without buying any, and how far they get with them. */
+async function reportBooks({
+	buys,
+	changes,
+	gods,
+	jobs,
+	learns,
+	seeds,
+	trips,
+}: Options): Promise<void> {
+	let groups = gods.map((god) => ({
+		person: { skill: "average", god, isThrifty: !buys } as const,
+		trips,
+		changes,
+		learns,
+	}));
+	let all = await playAll(groups, seeds, jobs);
+	say(`\n== average, ${seeds} playthroughs of ${trips} trips, ${buys ? "" : "never "}buying books`);
+	let marks = [5, 10, trips];
+	table(
+		[
+			"god",
+			"chests a trip",
+			"books a trip",
+			"chests a book",
+			"sold books",
+			"of the coins",
+			...marks.map((trip) => `floor by ${trip}`),
+		],
+		all.map((played, index) => {
+			let runs = played.flat();
+			let [chests, books] = [
+				mean(runs.map(({ opened }) => opened)),
+				mean(runs.map((run) => run.found.length)),
+			];
+			let sold = mean(runs.map(({ soldBooks }) => soldBooks));
+			return [
+				gods[index]!,
+				chests.toFixed(2),
+				books.toFixed(2),
+				(chests / books).toFixed(1),
+				Math.round(sold),
+				`${((100 * sold) / mean(runs.map(earned))).toFixed(1)}%`,
+				...marks.map((trip) => withError(depthBy(played, trip))),
+			];
+		}),
+	);
+	for (let rank of ["advanced", "superior"] as const) {
+		say(
+			`\n   the first ${rank} book, in trips from reaching floor ${BALANCE.GRIMOIRES.from[rank]}`,
+		);
+		table(
+			["god", "reach it", "half by", "80% by", "within 2", "within 3", "floor"],
+			await Promise.all(
+				all.map(async (played, index) => [gods[index]!, ...(await firstBooks(played, rank))]),
+			),
+		);
+	}
+	sayStuck(all.flat());
+}
+
 /** The reports, by the word that asks for each. */
 const REPORTS = {
 	trips: reportTrips,
@@ -774,6 +874,7 @@ const REPORTS = {
 	starts: reportStarts,
 	allies: reportAllies,
 	mages: reportMages,
+	books: reportBooks,
 } as const;
 
 /** Reads everything written to this process. */
@@ -796,6 +897,7 @@ async function main(): Promise<void> {
 			only: { type: "string" },
 			stage: { type: "string" },
 			gems: { type: "string", default: "wear" },
+			buys: { type: "boolean", default: false },
 			set: { type: "string", multiple: true, default: [] },
 		},
 	});
@@ -820,6 +922,7 @@ async function main(): Promise<void> {
 		stage: values.stage === undefined ? undefined : Number(values.stage),
 		weapon,
 		gems,
+		buys: values.buys,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
 		gods: GODS.filter((one) => values.only === undefined || one === values.only),
 	});

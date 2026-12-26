@@ -72,6 +72,7 @@ import {
 } from "../services/game/items";
 import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
 import { knownSpell, learnSpell } from "../services/game/magic/progress";
+import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "../services/game/market";
 import { pricesOf } from "../services/game/prices";
 import {
@@ -110,6 +111,8 @@ export interface Person {
 	isCaller?: boolean;
 	/** Whether they only cast, and never strike. */
 	isCaster?: boolean;
+	/** Whether they only learn what they find, and never buy a grimoire. */
+	isThrifty?: boolean;
 	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
 	gems?: "wear" | "sell" | "ignore";
 }
@@ -172,6 +175,12 @@ export interface Ledger {
 	gems: number;
 }
 
+/** A grimoire a chest gave. */
+export interface FoundBook {
+	spell: SpellId;
+	floor: number;
+}
+
 /** One trip, from the door of the home until the character is ready for the next. */
 export interface TripRecord extends Ledger {
 	trip: number;
@@ -192,6 +201,11 @@ export interface TripRecord extends Ledger {
 	feats: number;
 	/** The spells known. */
 	spells: number;
+	/** The chests opened, the grimoires they gave, the ones brought home, and the coins from the ones sold. */
+	opened: number;
+	found: FoundBook[];
+	brought: SpellId[];
+	soldBooks: number;
 	/** The floors whose boss fell at some time. */
 	bosses: number[];
 	/** The attempts at the mission that ended without winning it, during the level. */
@@ -257,6 +271,9 @@ export class Traveler extends Player {
 	#floors = new Map<number, FloorRecord>();
 	#ledger = noCoins();
 	#broken: string[] = [];
+	#opened = 0;
+	#found = new Map<string, FoundBook>();
+	#soldBooks = 0;
 	#stuck: string | null = null;
 	#trips = 0;
 	#left = 0;
@@ -290,6 +307,9 @@ export class Traveler extends Player {
 		this.#floors.clear();
 		this.#ledger = noCoins();
 		this.#broken = [];
+		this.#opened = 0;
+		this.#found.clear();
+		this.#soldBooks = 0;
 		this.#stuck = null;
 		let start = this.time;
 		let fell = false;
@@ -306,6 +326,9 @@ export class Traveler extends Player {
 		let below = this.time - this.#left;
 		fell = this.isFallen;
 		let floors = [...this.#floors.values()];
+		let brought = this.game.progress.bag.items.flatMap((item) =>
+			item.type === "grimoire" ? [item.spell] : [],
+		);
 		if (this.#stuck === null) this.#settle();
 		let { progress } = this.game;
 		let { growth } = progress;
@@ -325,6 +348,10 @@ export class Traveler extends Player {
 			mission: state,
 			feats,
 			spells: progress.magic.slots.filter((slot) => slot !== null).length,
+			opened: this.#opened,
+			found: [...this.#found.values()],
+			brought,
+			soldBooks: this.#soldBooks,
 			bosses: progress.world.bosses.map(({ floor }) => floor),
 			losses: growth.mission.tries,
 			broken: this.#broken,
@@ -868,6 +895,11 @@ export class Traveler extends Player {
 		let found = progress.coins - before;
 		this.#ledger.chests += found;
 		this.#floor.finds += found;
+		this.#opened++;
+		for (let { item } of this.game.room.fixtures) {
+			if (item?.type !== "grimoire" || this.#found.has(item.id)) continue;
+			this.#found.set(item.id, { spell: item.spell, floor: this.game.floor });
+		}
 		for (let i = 0; i < 10; i++) this.step();
 		return !this.isFallen;
 	}
@@ -1143,6 +1175,7 @@ export class Traveler extends Player {
 	/** Sells the parts, fills the belt, and buys the larger bag once it can. */
 	#dealWithShop(): void {
 		let { progress } = this.game;
+		this.#readFound();
 		this.#sellAll("shop");
 		this.#fillBelt();
 		this.#study();
@@ -1154,10 +1187,22 @@ export class Traveler extends Player {
 		if (bag !== null && progress.coins > 6000) this.#pay("bags", buyBag(progress, bag));
 	}
 
+	/** Reads the grimoires of the bag while a button is free, the most advanced first. */
+	#readFound(): void {
+		let { game } = this;
+		let rankOf = (spell: SpellId) => SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
+		let books = game.progress.bag.items.filter((item) => item.type === "grimoire");
+		for (let { id } of books.sort((a, b) => rankOf(b.spell) - rankOf(a.spell))) {
+			if (game.read(id)) game.learn();
+			game.closeReading();
+		}
+	}
+
 	/** Buys a grimoire for a free button, and reads it at once. */
 	#study(): void {
 		let { game } = this;
 		let { progress, seed } = game;
+		if (this.person.isThrifty === true) return;
 		for (let { item, price } of stockToday(seed, progress, "shop")) {
 			if (item.type !== "grimoire" || progress.coins < price * SAVINGS) continue;
 			if (!progress.magic.slots.includes(null) || roomIn(progress, "bag") === 0) continue;
@@ -1172,7 +1217,9 @@ export class Traveler extends Player {
 		let { progress } = this.game;
 		for (let { id } of progress.bag.items) {
 			let count = id === "part-bone" ? this.#bones - BONES : Infinity;
-			this.#pay("items", sellItem(progress, building, id, count));
+			let sold = sellItem(progress, building, id, count);
+			this.#pay("items", sold);
+			if (sold.status === "success" && id.startsWith("grimoire")) this.#soldBooks += sold.data;
 		}
 	}
 }
