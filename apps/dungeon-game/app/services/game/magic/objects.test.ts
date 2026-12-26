@@ -76,13 +76,21 @@ function found(): Set<FocusKind> {
 	return new Set(shapes.flatMap((shape) => (shape.type === "focus" ? [shape.focus] : [])));
 }
 
+describe("the objects of the game", () => {
+	test("are the three every branch uses, and one for each branch of nature, runes and illusion", () => {
+		for (let { branch, object } of NAMED) if (object !== undefined) branch.object = object;
+		expect(objectsInUse()).toEqual(["book", "orb", "skull", ...BRANCH_OBJECTS]);
+		expect(found()).toEqual(new Set(objectsInUse()));
+	});
+});
+
 describe("an object no branch names", () => {
 	test("is not found, sold or made, and one that a branch names is", () => {
-		expect(objectsInUse()).toEqual(["book", "orb", "skull", "mask"]);
-		expect(found()).toEqual(new Set(["book", "orb", "skull", "mask"]));
+		expect(objectsInUse()).toEqual(["book", "orb", "skull"]);
+		expect(found()).toEqual(new Set(["book", "orb", "skull"]));
 		name("wind", "horn");
-		expect(objectsInUse()).toEqual(["book", "orb", "skull", "horn", "mask"]);
-		expect(found()).toEqual(new Set(["book", "orb", "skull", "horn", "mask"]));
+		expect(objectsInUse()).toEqual(["book", "orb", "skull", "horn"]);
+		expect(found()).toEqual(new Set(["book", "orb", "skull", "horn"]));
 	});
 
 	test("keeps its pieces with a name out of what luck finds until a branch names it", () => {
