@@ -34,11 +34,21 @@ export function worthOf(item: Item): number {
 }
 
 /**
- * Whether somebody buys an item. A gift stays with whoever received it, and nobody in the town wants a piece
- * of the dungeon that is still awake, so neither ever becomes coins.
+ * Whether an item can be on a shelf of the town. A gift stays with whoever received it, and nobody wants a
+ * piece of the dungeon that is still awake.
  */
-export function isWanted(item: Item): boolean {
+export function isTraded(item: Item): boolean {
 	return isEquipment(item) ? item.isGift !== true : item.type !== "gem";
+}
+
+/** Whether an item is beyond what anybody can pay: there is one of each mythic piece, and it stays. */
+export function isPriceless(item: Item): boolean {
+	return isEquipment(item) && item.rarity === "mythic";
+}
+
+/** Whether somebody buys an item from the character, and so whether it can ever become coins. */
+export function isWanted(item: Item): boolean {
+	return isTraded(item) && !isPriceless(item);
 }
 
 /**

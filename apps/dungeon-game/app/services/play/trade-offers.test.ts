@@ -16,6 +16,7 @@ import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createPart } from "~/app/services/game/items";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { startGame } from "~/app/test/game";
+import { pieceNamed } from "~/app/test/named";
 
 import type { Counter, Deal } from "./trade-offers";
 
@@ -136,6 +137,15 @@ describe("what the bag has to sell", () => {
 		expect(find("smith", loaded(), "sell:part-wing")).toBeUndefined();
 		expect(find("shop", loaded(), "sell:part-wing")).toMatchObject({ name: "Wings x3" });
 		expect(find("shop", loaded(), "sell:spare")).toBeUndefined();
+	});
+
+	test("keeps its mythic pieces, and the counter says why", () => {
+		let progress = progressWith({ coins: 0 });
+		progress.bag.items = [pieceNamed("mjolnir", "hammer"), pieceNamed("gram", "sword")];
+		let offer = find("smith", progress, "sell:hammer");
+		expect(offer.price).toBeNull();
+		expect(offer.reason).toMatch(/mythic/i);
+		expect(find("smith", progress, "sell:sword")).toMatchObject({ reason: null });
 	});
 
 	test("asks before a piece is gone for good", () => {

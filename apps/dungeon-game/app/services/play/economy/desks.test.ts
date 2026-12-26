@@ -16,6 +16,7 @@ import { fundsOf } from "~/app/services/game/economy/state";
 import { createPart } from "~/app/services/game/items";
 import { SPECIES } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
+import { pieceNamed } from "~/app/test/named";
 import { undrawn } from "~/resources/art/pixel-font";
 import en from "~/resources/locales/economy/en";
 import es from "~/resources/locales/economy/es";
@@ -144,6 +145,17 @@ describe("the bank", () => {
 		expect(run(offer, progress)).toBeNull();
 		expect(progress.coins).toBe(900 + offer!.price!);
 		expect(progress.bag.items.map(({ id }) => id)).toEqual(["part-hide"]);
+	});
+
+	test("shows a mythic piece without a price, and says why it stays", () => {
+		let progress = busyProgress();
+		progress.bag.items = [pieceNamed("mjolnir")];
+		let offer = bank(progress).find(({ id }) => id === "sell")!.offers[0];
+		expect(offer).toMatchObject({ price: null });
+		expect(offer?.reason).toMatch(/mythic/i);
+		expect(offer?.note).not.toContain("buys anything");
+		expect(run(offer, progress)).not.toBeNull();
+		expect(progress.bag.items).toHaveLength(1);
 	});
 
 	test("lends what is missing for a piece on sale, which goes in the bag with nothing left to pay", () => {

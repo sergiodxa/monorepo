@@ -37,7 +37,7 @@ Cuanto más peligroso es el lugar, más caro es el préstamo. El banquero de una
 
 ## Vender
 
-El banco compra cualquier cosa de tu bolsa por el {{percent economy.BANK_PAYS}} de su precio, menos que las tiendas. No acepta cristales, ni lo que te dieron gratis.
+El banco compra cualquier cosa de tu bolsa por el {{percent economy.BANK_PAYS}} de su precio, menos que las tiendas. No acepta cristales, ni lo que te dieron gratis. Igual que todos, no compra [[Piezas con nombre|piezas míticas]].
 
 ## Préstamos
 
@@ -45,7 +45,7 @@ Podés tener uno para equipo y otro para una [[Casa|casa]]. En el pueblo devolv�
 
 - Cada pago se cobra solo cada {{economy.WEEK}} días, de tus ahorros y tus monedas. Si ese día estás en la mazmorra, solo cuentan tus ahorros.
 - Si no podés pagar, perdés reputación ({{economy.LOAN.missed}}) y [[El Gremio]] se queda con hasta el {{percent economy.GUILD_KEEPS}} de tus cristales hasta que estés al día.
-- Después de {{economy.LOAN.patience}} pagos seguidos sin pagar, el banco se lleva la pieza que compraste. Tu casa no te la saca nunca.
+- Después de {{economy.LOAN.patience}} pagos seguidos sin pagar, el banco se lleva la pieza que compraste, salvo que sea mítica. Tu casa no te la saca nunca.
 
 No podés pedir otro préstamo mientras tengas pagos atrasados.
 

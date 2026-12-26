@@ -15,7 +15,7 @@ import type { DroppedBag, Equipment, Item, LostBag, Progress, Speech } from "./t
 import { BAG_LOSS } from "./balance";
 import { putItem } from "./inventory";
 import { isEquipment } from "./items";
-import { isWanted, worthOf } from "./prices";
+import { isTraded, worthOf } from "./prices";
 import { hasStanding } from "./reputation";
 
 /** Whether nothing is left in a bag, so there is no reason to go back for it. */
@@ -76,7 +76,7 @@ export function robBags(seed: number, progress: Progress): void {
 		let robbed = rob(bag, key);
 		let random = createRandom(`${key}/sold`);
 		let taken = robbed.taken.filter(isEquipment).filter(() => random.bool(BAG_LOSS.sold));
-		let wanted = taken.filter(isWanted);
+		let wanted = taken.filter(isTraded);
 		found.push(...wanted);
 		if (wanted.length > 0)
 			sold.set(

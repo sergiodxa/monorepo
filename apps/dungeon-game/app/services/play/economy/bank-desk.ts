@@ -30,7 +30,7 @@ import { fundsOf } from "~/app/services/game/economy/state";
 import { roomIn, takeItem } from "~/app/services/game/inventory";
 import { isDurable } from "~/app/services/game/items";
 import { buyOffer, stockToday } from "~/app/services/game/market";
-import { isWanted, pricesOf } from "~/app/services/game/prices";
+import { isPriceless, isTraded, pricesOf } from "~/app/services/game/prices";
 
 import { priceWords } from "../item-words";
 import { iconFor, itemName, qualityText } from "../items";
@@ -83,8 +83,9 @@ function savingsOffers(visitor: Visitor): Dealing[] {
 function saleOffer(visitor: Visitor, item: Item): Dealing {
 	let { t } = visitor;
 	let name = itemName(t, item);
-	let price = pricesOf(visitor.patron, item).bank;
+	let price = isPriceless(item) ? null : pricesOf(visitor.patron, item).bank;
 	let prices = priceWords(t, visitor.patron, item, { pays: "bank" });
+	let note = price === null ? "" : t("economy.bank.sellNote");
 	return dealing(
 		visitor,
 		{
@@ -95,7 +96,7 @@ function saleOffer(visitor: Visitor, item: Item): Dealing {
 			earns: true,
 			condition: isDurable(item) ? item.condition : undefined,
 			prices,
-			note: `${qualityText(t, item)} ${t("economy.bank.sellNote")}`.trim(),
+			note: `${qualityText(t, item)} ${note}`.trim(),
 		},
 		{
 			run: (from) => {
@@ -307,7 +308,7 @@ export function bankDesks(visitor: Visitor): Desk[] {
 		{
 			id: "sell",
 			name: t("economy.bank.tabs.sell"),
-			offers: patron.bag.items.filter(isWanted).map((item) => saleOffer(visitor, item)),
+			offers: patron.bag.items.filter(isTraded).map((item) => saleOffer(visitor, item)),
 			empty: t("economy.bank.nothingToSell"),
 		},
 		{

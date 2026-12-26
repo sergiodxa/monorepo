@@ -9,7 +9,7 @@
 
 import type { Item } from "../types";
 
-import { isWanted, pricesOf } from "../prices";
+import { isPriceless, isWanted, pricesOf } from "../prices";
 import { standingOf } from "../reputation";
 
 import type {
@@ -73,8 +73,9 @@ export function withdraw<A extends Account>(
 	return settle({ ...withEconomy(account, { savings }), coins: account.coins + taken }, taken);
 }
 
-/** Pays for an item handed to the bank, which the caller takes away. Fails with `nothing` for a gift. */
+/** Pays for an item handed to the bank, which the caller takes away. Fails with `nothing` for a gift, and `mythic` for what has no price. */
 export function sellToBank<A extends Account>(account: A, item: Item): Outcome<A> {
+	if (isPriceless(item)) return refuse("mythic");
 	if (!isWanted(item)) return refuse("nothing");
 	let paid = pricesOf(account, item).bank;
 	return settle({ ...account, coins: account.coins + paid }, paid);

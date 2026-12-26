@@ -24,7 +24,7 @@ import {
 	needsHand,
 	slotsOf,
 } from "~/app/services/game/items";
-import { isWanted, pricesOf } from "~/app/services/game/prices";
+import { isPriceless, isWanted, pricesOf } from "~/app/services/game/prices";
 
 import { itemName } from "./items";
 
@@ -100,7 +100,8 @@ function factsOf(t: I18n["t"], item: Item): string {
 		facts.push(...focusFacts(t, focus));
 	}
 	if (item.unique !== null) facts.push(t(`belongings.uniques.${item.unique}`));
-	if (!isWanted(item)) facts.push(t("belongings.gift"));
+	if (isPriceless(item)) facts.push(t("belongings.priceless"));
+	else if (!isWanted(item)) facts.push(t("belongings.gift"));
 	return facts.join(" ");
 }
 
@@ -273,7 +274,7 @@ export function priceWords(
 	item: Item,
 	{ pays, rate }: Dealer,
 ): PriceWords | null {
-	if (isStack(item)) return null;
+	if (isStack(item) || isPriceless(item)) return null;
 	let prices = pricesOf(progress, item, { rate });
 	return {
 		both: t("belongings.prices.both", { buy: prices.buy, sell: prices[pays] }),

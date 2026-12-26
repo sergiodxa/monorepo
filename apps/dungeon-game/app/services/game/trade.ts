@@ -43,7 +43,7 @@ import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, twoHanderOf }
 import { effectsOf } from "./growth/effects";
 import { displacedBy, findItem } from "./inventory";
 import { HANDS, isDurable, listPrice, mendPrice, mendTo, salePrice } from "./items";
-import { isWanted, stateOf } from "./prices";
+import { isPriceless, isWanted, stateOf } from "./prices";
 import { hasStanding, surchargeOf } from "./reputation";
 import { SLOTS } from "./types";
 
@@ -57,7 +57,8 @@ export type TradeReason =
 	| "busy"
 	| "unfinished"
 	| "standing"
-	| "hand";
+	| "hand"
+	| "mythic";
 
 /** A trade that did not happen, with the reason the keeper gives. */
 export class TradeError extends Error {
@@ -180,8 +181,7 @@ function handedIn({ gear }: Progress, kind: GearKind, hand?: Hand): Durable[] {
 
 /**
  * What the smith takes off a price for what is handed in, which is less the more it is worn, and nothing
- * for a gift. A piece
- * for a hand needs the hand it goes in; without one nothing is handed in yet.
+ * for a gift. A piece for a hand needs the hand it goes in; without one nothing is handed in yet.
  */
 export function tradeInValue(progress: Progress, kind: GearKind, hand?: Hand): number {
 	return handedIn(progress, kind, hand).reduce(
@@ -247,7 +247,8 @@ function isSame(worn: Durable, kind: GearKind, material: Durable["material"]): b
 /**
  * Buys a whole piece, wears it in the body or the hand chosen, and hands in what comes off. Fails with
  * `hand` when a piece for a hand has none, `owned` when the one worn there is already the same,
- * `standing` when the smith keeps it for someone better seen, and `no-coins`.
+ * `standing` when the smith keeps it for someone better seen, `mythic` when a mythic piece would be handed
+ * in, and `no-coins`.
  */
 export function buyGear<K extends GearKind>(
 	progress: Progress,
@@ -259,6 +260,7 @@ export function buyGear<K extends GearKind>(
 	if (slot === undefined) return failure(new TradeError("hand"));
 	let worn = handedIn(progress, kind, hand);
 	if (worn.some((piece) => isSame(piece, kind, material))) return failure(new TradeError("owned"));
+	if (worn.some(isPriceless)) return failure(new TradeError("mythic"));
 	if (!hasStanding(progress, standingFor(material))) return failure(new TradeError("standing"));
 	let trade = charge(progress, gearPrice(progress, kind, material, hand));
 	if (trade.status === "success") wear(progress, kind, slot, { material, condition: 1 });

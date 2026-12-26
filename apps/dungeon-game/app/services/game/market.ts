@@ -17,7 +17,7 @@ import { grimoiresOn } from "./grimoires";
 import { putItem, roomIn, takeItem } from "./inventory";
 import { isDurable } from "./items";
 import { makeEquipment, rollShape } from "./loot";
-import { isWanted, pricesOf } from "./prices";
+import { isPriceless, isTraded, pricesOf } from "./prices";
 import { standingOf } from "./reputation";
 import { charge, TradeError } from "./trade";
 import { BAG_SIZES } from "./types";
@@ -35,9 +35,9 @@ export function newMarket(): Market {
 	return { bought: [], found: [], lost: [] };
 }
 
-/** Whether a building buys an item: the smith what is worn in a fight, the shop the rest, and nobody a gift. */
+/** Whether an item is of what a building deals in: the smith what is worn in a fight, the shop the rest, and nobody a gift. */
 export function trades(building: TradeId, item: Item): boolean {
-	if (building === "guild" || !isWanted(item)) return false;
+	if (building === "guild" || !isTraded(item)) return false;
 	return isDurable(item) === (building === "smith");
 }
 
@@ -101,7 +101,7 @@ export function buyOffer(
 
 /**
  * Sells an item from the bag, or some of a stack of parts, to a building that trades in it. Fails with
- * `nothing` when it is not in the bag or the building does not want it.
+ * `nothing` when it is not in the bag or the building does not want it, and `mythic` for what has no price.
  */
 export function sellItem(
 	progress: Progress,
@@ -113,6 +113,7 @@ export function sellItem(
 	if (item === undefined || !trades(building, item) || count <= 0) {
 		return failure(new TradeError("nothing"));
 	}
+	if (isPriceless(item)) return failure(new TradeError("mythic"));
 	let paid = pricesOf(progress, item, { count }).sell;
 	takeItem(progress, "bag", id, count);
 	progress.coins += paid;

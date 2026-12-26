@@ -190,7 +190,8 @@ export type EconomyReason =
 	| "skill"
 	| "level"
 	| "material"
-	| "unvisited";
+	| "unvisited"
+	| "mythic";
 
 /** A deal that did not happen, with what stood in the way. */
 export class EconomyError extends Error {

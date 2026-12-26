@@ -37,7 +37,7 @@ The more dangerous the place, the dearer the loan. The banker of a safe zone onl
 
 ## Selling
 
-The bank buys anything in your bag for {{percent economy.BANK_PAYS}} of its price, less than the shops pay. It does not take crystals, or what somebody gave you for free.
+The bank buys anything in your bag for {{percent economy.BANK_PAYS}} of its price, less than the shops pay. It does not take crystals, or what somebody gave you for free. Like everybody else, it does not buy [[Named pieces|mythic pieces]].
 
 ## Loans
 
@@ -45,7 +45,7 @@ You can have one for equipment and one for a [[Home]]. In town you pay back {{ga
 
 - Each payment is taken by itself every {{economy.WEEK}} days, from your savings and your coins. If you are in the dungeon that day, only your savings count.
 - If you cannot pay, you lose reputation ({{economy.LOAN.missed}}) and [[The Guild]] keeps up to {{percent economy.GUILD_KEEPS}} of your crystals until you are even.
-- After {{economy.LOAN.patience}} missed payments in a row, the bank takes the piece you bought. It never takes your home.
+- After {{economy.LOAN.patience}} missed payments in a row, the bank takes the piece you bought, unless it is mythic. It never takes your home.
 
 You cannot ask for another loan while you are behind.
 

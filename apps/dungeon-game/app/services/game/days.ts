@@ -17,6 +17,7 @@ import { keep } from "./economy/state";
 import { payRescue } from "./economy/travel";
 import { absentNews, passLostMorning } from "./guildmates/lost";
 import { findItem, takeItem } from "./inventory";
+import { isPriceless } from "./prices";
 import { speciesIn } from "./stirring";
 import { followWanderer } from "./wandering";
 import { outbreaksUnder } from "./world/story";
@@ -27,6 +28,12 @@ function seize(progress: Progress, id: string): void {
 	if (place === undefined) return;
 	if ("store" in place) takeItem(progress, place.store, id);
 	else progress.gear = { ...progress.gear, [place.slot]: null };
+}
+
+/** Whether the bank can take back a piece: one the character still has, and that has a price. */
+function canSeize(progress: Progress, id: string): boolean {
+	let item = findItem(progress, id)?.item;
+	return item !== undefined && !isPriceless(item);
 }
 
 /** Passes a day for the economy, once the playthrough is in it, and tells what it brought. */
@@ -41,7 +48,7 @@ export function passMorning(game: Game): void {
 		isInTown: place !== "floor",
 		job: progress.jobs.taken,
 		absent: absentNews(progress),
-		owns: (id) => findItem(progress, id) !== null,
+		owns: (id) => canSeize(progress, id),
 	});
 	keep(progress, account);
 	for (let morning of news) {

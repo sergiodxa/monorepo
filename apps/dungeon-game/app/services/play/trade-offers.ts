@@ -52,7 +52,7 @@ import {
 	stockToday,
 	trades,
 } from "~/app/services/game/market";
-import { pricesOf } from "~/app/services/game/prices";
+import { isPriceless, pricesOf } from "~/app/services/game/prices";
 import { standingOf } from "~/app/services/game/reputation";
 import {
 	buyItem,
@@ -589,7 +589,7 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 	let wanted = progress.bag.items.filter((item) => trades(building, item));
 	return wanted.map((item) => {
 		let name = itemName(t, item);
-		let price = pricesOf(progress, item).sell;
+		let price = isPriceless(item) ? null : pricesOf(progress, item).sell;
 		let isPart = item.type === "part";
 		let prices = priceWords(t, progress, item, { rate: priceRate, pays: "sell" });
 		return deal(
@@ -608,7 +608,7 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 					? undefined
 					: {
 							title: t("trade.askSell"),
-							note: `${t("trade.askSellNote", { name, price })} ${priceNote(prices)}`.trim(),
+							note: `${t("trade.askSellNote", { name, price: price ?? 0 })} ${priceNote(prices)}`.trim(),
 							confirm: t("trade.sell"),
 						},
 				sound: "coins",
