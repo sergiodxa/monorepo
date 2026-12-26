@@ -7,6 +7,30 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 26 de diciembre de 2026, más tarde
+
+**Nuevo**
+
+- La magia tiene un rango nuevo, el ancestral. Sus [[Grimorios|grimorios]] cuestan 15.000 monedas y aparecen desde el piso 25, en la tienda y, rara vez, en los cofres.
+- Cuatro ramas nuevas de magia, con cuatro hechizos cada una y un aliado ancestral como el más alto:
+  - La naturaleza llama animales que pelean a tu lado: el [[Lobo]], el [[Halcón]], el [[Oso]] y el [[Ciervo blanco]]. En manada son más fuertes, y el Halcón descubre a los enemigos que se esconden.
+  - Las runas: [[Runa explosiva]], [[Runa de atadura]], [[Círculo rúnico]] y el [[Guardián rúnico]]. Tirá una runa bajo un enemigo que tenés encima y estalla sola, o dejala esperando a que alguno la pise. Cuando un hechizo de runas llega al nivel 10, cada vez que rodás dejás una runa chica atrás.
+  - La ilusión: [[Señuelo]] deja una copia tuya que atrae a los enemigos, [[Invisibilidad]] te esconde hasta tu primer golpe, [[Confusión]] hace que los enemigos peleen entre ellos y [[Doble]] llama a un aliado igual a vos que pelea con tu arma. Mientras sos invisible podés usar la escalera con enemigos despiertos, salvo que la cuide un jefe.
+  - El forjado, para quien pelea con armas: [[Filo encantado]], [[Escudo flotante]], [[Lluvia de espadas]] y la [[Armadura viviente]]. Son tan fuertes como el arma que tenés en las manos, no como tu magia.
+- Siete [[Aliados|aliados]] ancestrales para las ramas que ya conocés. Los elementales de fuego, hielo, trueno, aire y luz pelean a tu lado, uno a la vez. La Sombra se oculta y ataca por la espalda. [[Alzar caído]] trae de vuelta al último enemigo que venciste para que pelee por vos, con sus propios ataques.
+- La tierra tiene un hechizo superior nuevo, [[Terremoto]]: el suelo tiembla a tu alrededor, y lastima y hace tambalear a quien lo pisa.
+- Tres objetos nuevos para llevar al lado de un cetro, con tres piezas con nombre cada uno. El cuerno hace más fuertes a tus animales, la piedra rúnica hace más fuertes tus runas y deja que espere una más, y la máscara hace que tus ilusiones sean más fuertes y duren más. Mirá [[Objetos de mago]].
+- Cuatro dioses nuevos esperan al fondo de [[La iglesia]], y ya son veinte: [[Cernunnos]], el dios del bosque; [[Odín]], el dios de las runas; [[Loki]], el dios de los engaños; y [[Hefesto]], el dios de la fragua. Cada uno tiene su regalo, su bendición y su misión.
+- En las partidas nuevas viven en la ciudad cuatro aventureros más: Olwen, Einar, Lope y Melina. Si ya elegiste un dios, para vos no cambia nada.
+
+**Cambios**
+
+- El gólem ahora es un hechizo ancestral. Si ya lo sabés o tenés su grimorio, lo conservás, con su nivel y su práctica.
+
+**Arreglado**
+
+- Los aliados que disparan ya no se quedan pegándole a la esquina de una columna: se corren hasta tener el tiro libre.
+
 ## 26 de diciembre de 2026
 
 **Nuevo**

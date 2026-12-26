@@ -7,6 +7,30 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 26 December 2026, later in the day
+
+**New**
+
+- Magic has a new rank, ancestral. Its [[Grimoires]] cost 15,000 coins and appear from floor 25 on, in the shop and, rarely, in chests.
+- Four new branches of magic, with four spells each and an ancestral ally at the top:
+  - Nature calls animals that fight beside you: the [[Wolf]], the [[Hawk]], the [[Bear]] and the [[White Stag]]. They are stronger as a pack, and the Hawk finds enemies that hide.
+  - Runes: [[Blast Rune]], [[Binding Rune]], [[Runic Circle]] and the [[Rune Guardian]]. Throw a rune under an enemy that is on top of you and it bursts by itself, or leave it waiting for one to step on it. Once a spell of runes reaches level 10, each roll leaves a small rune behind.
+  - Illusion: [[Decoy]] leaves a copy of you that draws enemies, [[Invisibility]] hides you until your first hit, [[Confusion]] makes enemies fight each other, and [[Double]] calls an ally who looks like you and fights with your weapon. While you are invisible you can take the stairs with enemies awake, unless a boss guards them.
+  - Forging, for those who fight with weapons: [[Enchanted Edge]], [[Floating Shield]], [[Rain of Swords]] and the [[Living Armor]]. They are as strong as the weapon in your hands, not your magic.
+- Seven ancestral [[Allies]] for the branches you already know. Fire, Ice, Thunder, Air and Light Elementals fight beside you, one elemental at a time. The Shadow hides and strikes from behind. [[Raise the Fallen]] brings back the last enemy you beat to fight for you, with its own attacks.
+- Earth has a new superior spell, [[Earthquake]]: the ground shakes around you, and hurts and staggers whoever stands on it.
+- Three new objects to hold beside a scepter, with three named pieces each. The horn makes your animals stronger, the runestone makes your runes stronger and lets one more wait, and the mask makes your illusions stronger and longer. See [[Mage's objects]].
+- Four new gods wait at the far end of [[The church]], which makes twenty: [[Cernunnos]], god of the forest; [[Odin]], god of runes; [[Loki]], god of tricks; and [[Hephaestus]], god of the forge. Each has a gift, a blessing and a mission of their own.
+- In new games, four more adventurers live in the town: Olwen, Einar, Lope and Melina. If you already chose a god, nothing changes for you.
+
+**Changed**
+
+- The golem is now an ancestral spell. If you already know it or hold its grimoire, you keep it, with its level and practice.
+
+**Fixed**
+
+- Allies that shoot no longer keep hitting the corner of a pillar: they step out until they have a clear shot.
+
 ## 26 December 2026
 
 **New**
