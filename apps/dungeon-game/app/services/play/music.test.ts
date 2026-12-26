@@ -69,12 +69,12 @@ const TOGETHER: ReadonlyArray<readonly Theme[]> = [
 ];
 
 /** Every theme once rendered, so the tests that hear the same one share the work. */
-const rendered = new Map<Theme, Float32Array>();
+const RENDERED = new Map<Theme, Float32Array>();
 
 /** The samples of a theme. */
 function samplesOf(theme: Theme): Float32Array {
-	let samples = rendered.get(theme) ?? renderTheme(theme);
-	rendered.set(theme, samples);
+	let samples = RENDERED.get(theme) ?? renderTheme(theme);
+	RENDERED.set(theme, samples);
 	return samples;
 }
 

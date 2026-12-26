@@ -731,7 +731,7 @@ describe("Kagutsuchi's fire", () => {
 });
 
 describe("a trained basic spell beside a new advanced one", () => {
-	const PAIRS = [
+	let PAIRS = [
 		["fireball", "wall-of-flames"],
 		["fireball", "meteor"],
 		["shard", "blizzard"],
