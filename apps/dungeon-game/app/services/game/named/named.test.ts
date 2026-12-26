@@ -659,6 +659,14 @@ describe("the objects of a branch of magic", () => {
 		expect(called(unnamed("gjallarhorn"))).toEqual(["rest", "rest", "idle"]);
 	});
 
+	test("Gjallarhorn sounds as well when the button of a spell calls an animal", () => {
+		let { foe, game } = fight(pieceNamed("gjallarhorn"), { spell: "wolf" });
+		run(game, 0.05, { controls: { spells: [true] } });
+		run(game, 1, { until: () => game.allies.length > 0 });
+		expect(game.allies.map(({ kind }) => kind)).toEqual(["wolf"]);
+		expect(foe.action.kind).toBe("stagger");
+	});
+
 	test("the horn of Amalthea gives life to the allies with each foe a spell takes down", () => {
 		let left = (piece: Equipment, life: number) => {
 			let { foe, game } = fight(piece, { spell: "fireball" });
