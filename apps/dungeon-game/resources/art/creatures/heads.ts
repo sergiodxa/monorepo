@@ -52,6 +52,7 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	"grove-wolf": 24,
 	"grove-hawk": 37,
 	"grove-bear": 32,
+	"grove-stag": 34,
 	guardian: 52,
 	minotaur: 53,
 	arachne: 60,

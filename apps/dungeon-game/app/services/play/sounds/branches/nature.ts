@@ -168,4 +168,30 @@ export const nature = {
 		],
 		loudness: -13,
 	}),
+	"white-stag-cast": (v: number): Recipe => ({
+		blips: [
+			...calls([64 + v, 71 + v, 76 + v, 83 + v]),
+			...chime([88 + v, 92 + v, 95 + v], 0.4, 0.9, 0.18),
+			...after(0.6, [
+				{
+					instrument: cry({ attack: 0.14, decay: 0.8, gain: 0.32, from: -5, time: 0.35 }),
+					pitch: 59 + v,
+				},
+			]),
+		],
+		effects: [{ type: "reverb", size: 0.85, mix: 0.38 }],
+		loudness: -11,
+	}),
+	"white-stag-flight": (v: number): Recipe => ({
+		blips: chime([83 + v, 88 + v], 0, 0.4, 0.3),
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -18,
+	}),
+	"white-stag-impact": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.03, decay: 0.14, gain: 0.7, cutoff: 2000 + v * 90, opens: 1400 }),
+			...chime([76 + v], 0.05, 0.2, 0.2),
+		],
+		loudness: -15,
+	}),
 } as const;

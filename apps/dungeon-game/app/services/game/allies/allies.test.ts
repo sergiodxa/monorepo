@@ -417,7 +417,7 @@ describe("fighting", () => {
 		expect(game.room.foes).toEqual([]);
 	});
 
-	test.each(ALLY_KINDS.filter((kind) => ALLIES[kind].stays === undefined))(
+	test.each(ALLY_KINDS.filter((kind) => (ALLIES[kind].stays ?? ALLIES[kind].roams) === undefined))(
 		"the %s goes for a foe near the character that has noticed nobody",
 		(kind) => {
 			let game = createFight([{ species: "frost-archer", at: { x: 160, y: 66 } }]);

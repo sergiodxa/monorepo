@@ -60,6 +60,23 @@ export const NATURE = branch({
 				range: 80,
 			},
 		},
+		"white-stag": {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "mana" },
+				{ level: 10, effect: "stamina" },
+				{ level: 20, effect: "endure" },
+				{ level: 35, effect: "slow" },
+			],
+			numbers: {
+				power: { from: 0.9, to: 1.1 },
+				mana: { from: 40, to: 44 },
+				cooldown: { from: 42, to: 36 },
+				chant: 1.5,
+				bite: 0.8,
+				range: 80,
+			},
+		},
 	},
 	zones: [],
 	falls: [],

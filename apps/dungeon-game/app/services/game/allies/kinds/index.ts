@@ -20,6 +20,7 @@ import { LIGHT_ELEMENTAL } from "./light-elemental";
 import { MAGE } from "./mage";
 import { RAISED } from "./raised";
 import { SHADOW } from "./shadow";
+import { STAG } from "./stag";
 import { THUNDER_ELEMENTAL } from "./thunder-elemental";
 import { WARRIOR } from "./warrior";
 import { WOLF } from "./wolf";
@@ -40,6 +41,7 @@ export const ALLIES = {
 	wolf: WOLF,
 	hawk: HAWK,
 	bear: BEAR,
+	stag: STAG,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

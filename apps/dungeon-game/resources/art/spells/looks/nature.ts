@@ -81,6 +81,25 @@ const BEAR: Grid = [
 	"......oooo......",
 ];
 
+const STAG: Grid = [
+	".oo.o......o.oo.",
+	".oyoyo....oyoyo.",
+	"..oyyo....oyyo..",
+	"..ooyyo..oyyoo..",
+	"....oyyooyyo....",
+	".ooooowwwwooooo.",
+	".offowwwwwwoffo.",
+	"..oowwwwwwwwoo..",
+	"...owekwwkewo...",
+	"...oiwwwwwwio...",
+	"....oiwwwwio....",
+	".oo.oiwkkwio.oo.",
+	"ojjoojwkkwjoojjo",
+	".ojJjjjjjjjjJjo.",
+	"..oojJjyyjJjoo..",
+	"....oooooooo....",
+];
+
 /** The look of nature. */
 export const NATURE_LOOK: BranchLook<"nature"> = {
 	icons: {
@@ -89,6 +108,10 @@ export const NATURE_LOOK: BranchLook<"nature"> = {
 		bear: {
 			grid: BEAR,
 			palette: { ...COATS, a: "#a8743c", b: "#7c4c2c", c: "#503024", f: "#e8c890" },
+		},
+		"white-stag": {
+			grid: STAG,
+			palette: { ...COATS, w: "#f8fcf4", i: "#c4d8d8", f: "#f0c8c8", y: "#ffd860" },
 		},
 	},
 	circle: { palette: NATURE, floor: "D", line: "J", light: "i", corners: 8, skip: 3 },

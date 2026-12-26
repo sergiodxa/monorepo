@@ -36,10 +36,22 @@ export default {
 				area: "Golpea el suelo y les pega a todos los que tiene alrededor.",
 			},
 		},
+		"white-stag": {
+			name: "Ciervo blanco",
+			about:
+				"Llama a un ciervo blanco que casi no pelea: cerca de él tus otros animales pegan más fuerte, y te devuelve maná.",
+			effects: {
+				mana: "Te devuelve más maná.",
+				stamina: "También te devuelve energía.",
+				endure: "Los animales que tiene cerca reciben heridas más chicas.",
+				slow: "Hace más lentos a los enemigos que se le acercan.",
+			},
+		},
 	},
 	send: {
 		wolf: "Mandá a tu lobo contra un enemigo",
 		hawk: "Mandá a tu halcón contra un enemigo",
 		bear: "Mandá a tu oso contra un enemigo",
+		stag: "Mandá a tu ciervo contra un enemigo",
 	},
 };

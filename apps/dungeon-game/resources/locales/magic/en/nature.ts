@@ -36,10 +36,22 @@ export default {
 				area: "Strikes the ground and hits everyone around it.",
 			},
 		},
+		"white-stag": {
+			name: "White Stag",
+			about:
+				"Calls a white stag that seldom fights: your other animals hit harder near it, and it gives you mana back.",
+			effects: {
+				mana: "Gives you more mana back.",
+				stamina: "Gives you stamina back too.",
+				endure: "The animals near it take smaller wounds.",
+				slow: "Slows the foes that come near it.",
+			},
+		},
 	},
 	send: {
 		wolf: "Send your wolf at a foe",
 		hawk: "Send your hawk at a foe",
 		bear: "Send your bear at a foe",
+		stag: "Send your stag at a foe",
 	},
 };

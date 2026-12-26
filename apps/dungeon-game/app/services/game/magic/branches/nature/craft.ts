@@ -15,6 +15,7 @@ export const NATURE: Crafts<"nature"> = {
 		wolf: calling("wolf"),
 		hawk: calling("hawk"),
 		bear: calling("bear"),
+		"white-stag": calling("stag"),
 	},
 	zones: {},
 	falls: {},
