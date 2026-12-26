@@ -354,6 +354,7 @@ export default {
 			owned: "Es lo que ya llevás puesto.",
 			nothing: "No tenés nada para esto.",
 			hand: "Elegí una mano.",
+			mythic: "Es mítica: hay una sola en el mundo y no hay monedas que la valgan.",
 			busy: "Ya tenés un trabajo.",
 			unfinished: "Todavía no está terminado.",
 			standing: "Solo para quien tiene buen nombre en el pueblo.",

@@ -13,7 +13,7 @@ import type { Edge } from "./gods";
 import type { Harm, StrikeMark } from "./growth/types";
 import type { SpellId } from "./magic/spells";
 import type { Blow } from "./trophies";
-import type { Foe, HeroAction, Protection, Room, Slot, Vector } from "./types";
+import type { Foe, HeroAction, Protection, Room, Slot, Vector, WeaponItem } from "./types";
 import type { Verdict } from "./weaknesses";
 
 import { ail, sicken } from "./ailing";
@@ -38,7 +38,6 @@ import {
 	SHIELD_BEARER,
 	STAMINA,
 	TRAITS,
-	UNIQUE,
 	WEAPONS,
 	WEAR,
 	WOUNDS,
@@ -71,7 +70,6 @@ import {
 	bladeOf,
 	heldFocus,
 	pieceOf,
-	hasUnique,
 	isWorn,
 	joinEffects,
 	propertiesOnAll,
@@ -97,11 +95,23 @@ import { worthOf } from "./growth/layers";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
 import { ECLIPSE } from "./magic/balance";
+import {
+	alternates,
+	eased,
+	followHit,
+	happen,
+	isFirmFooted,
+	isGuarded,
+	namedHit,
+	noteHit,
+	powerOfPiece,
+	stareAt,
+} from "./named/named";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
-import { earnTrophy, trophyEdge } from "./trophies";
+import { earnTrophy } from "./trophies";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, push as shove, stepAilments, stun } from "./weapons/effects";
@@ -193,21 +203,25 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 			game.train("endurance", 9);
 			game.train("dexterity", 4);
 			hero.stamina = Math.min(effects.stamina, hero.stamina + effects.parryStamina);
-			if (hasUnique(game.progress.gear, "aegis")) {
-				for (let foe of game.room.foes) stun(foe, UNIQUE.aegis);
-			}
+			happen(game, "parry");
 			game.emit("parried", hero);
 			return outcome.result;
 		case "blocked":
 			hero.breath = STAMINA.delay;
 			game.train("endurance", 6);
+			happen(game, "block");
 			game.emit("blocked", hero);
 			return outcome.result;
 	}
 
-	sicken(hero, hit.effects ?? {});
-	hero.combo = { hits: 0, time: 0 };
+	sicken(hero, eased(game, hit.effects ?? {}));
 	hero.safe = HURT.safe;
+	if (outcome.result === "stopped" && !outcome.broken && isFirmFooted(game)) {
+		game.train("endurance", 4);
+		game.emit("stopped", hero);
+		return outcome.result;
+	}
+	hero.combo = { hits: 0, time: 0 };
 	hero.guard = null;
 	if (hero.action.kind === "recall") game.emit("interrupted", hero);
 	hero.action = {
@@ -216,10 +230,10 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 		length: (outcome.broken ? HURT.broken : HURT.stagger) * effects.stagger,
 	};
 	if (outcome.broken) game.emit("broken", hero);
-	if (outcome.result === "stopped") {
+	if (outcome.result === "stopped" || isGuarded(game)) {
 		game.train("endurance", 4);
 		game.emit("stopped", hero);
-		return outcome.result;
+		return "stopped";
 	}
 	game.train("endurance", 8);
 	game.lastBlow = hit.by ?? null;
@@ -231,6 +245,7 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 	}
 	game.emit("wounded", hero);
 	if (hero.wounds >= WOUNDS) fall(game);
+	else happen(game, "wound");
 	return outcome.result;
 }
 
@@ -271,10 +286,18 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let { reached = 1 } = hit;
 	let reaping = reapingOf(progress, reached);
 	let bite = blade.bite + ambush.bite + edge.bite + (reaping?.bite ?? 0);
-	if (weapon?.unique === "gram") bite += UNIQUE.gram;
 	let isCharged = hit.isFull === true || (harm === "melee" && action.kind === "spin");
-	let trophy = trophyEdge(game, foe, { direction: hit.direction, isCharged, weapon });
-	let power = hit.power * ambush.power * skill * edge.power * trophy.power * (reaping?.power ?? 1);
+	let damage = WEAPON_DAMAGE[weapon?.weapon ?? "fists"];
+	let named = namedHit(game, foe, {
+		harm,
+		weapon,
+		damage: hit.damage ?? damage,
+		direction: hit.direction,
+		isCharged,
+		isFinisher: isFinal,
+		isOther: alternates(game, hit.hand ?? "right", hit.swing),
+	});
+	let power = hit.power * ambush.power * skill * edge.power * named.power * (reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;
 	let marks = marksOf({
 		heavy: isHeavy,
@@ -285,13 +308,13 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		reaped: reached > 1,
 	});
 	let own = joinEffects(hit.effects, effectsOfHit({}, worn));
-	let effects = joinEffects(own, trophy.effects);
-	let damage = WEAPON_DAMAGE[weapon?.weapon ?? "fists"];
+	let effects = joinEffects(own, named.effects);
 	let landed = hurt(game, foe, { damage, ...hit, power, effects }, Math.max(ambush.stun, thunder), {
-		bite,
+		bite: bite + named.bite,
 		marks,
-		ignoresShield: weapon?.unique === "gungnir",
+		ignoresShield: named.ignoresShield,
 		harm,
+		weapon,
 		isCritical,
 		...(hit.swing === undefined ? {} : { swing: hit.swing }),
 	});
@@ -308,13 +331,12 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (hero.action.kind === "spin") foe.burning = Math.max(foe.burning, flameOf(progress));
 	let properties = [...worn, ...(weapon?.properties ?? [])];
 	let returns = amountOf(properties, "stamina");
-	if (weapon?.unique === "fenrir" && foe.life <= 0) returns += UNIQUE.fenrir;
 	breathe(game, returns + breath);
 	enchant(game, foe, { power, properties });
 	game.magic.restore((focusOf(weapon)?.mana ?? 0) + (focusOf(heldFocus(gear))?.mana ?? 0));
 	let blast = amountOf(properties, "explode");
-	if (weapon?.unique === "mjolnir") blast += UNIQUE.mjolnir;
 	if (blast > 0) explode(game, foe, { damage, power: power * Math.min(1, blast) }, hit);
+	followHit(game, foe, named, { damage, power, about: hit });
 }
 
 /** The marks of a hit out of the ones it may have. */
@@ -459,7 +481,7 @@ export function wearArmor(game: Game, { wear = 1 }: Protection, lost: number): v
 export function wearDown(game: Game, slot: Slot, lost: number): void {
 	let { gear } = game.progress;
 	let item = gear[slot];
-	if (item === null || !isDurable(item) || lost <= 0) return;
+	if (item === null || !isDurable(item) || lost <= 0 || powerOfPiece(item).isUnworn) return;
 	let piece = pieceOf(item);
 	let about = piece === null ? { item } : { item, piece };
 	let condition = Math.max(0, item.condition - lost);
@@ -486,6 +508,8 @@ export interface Strike {
 	harm?: Harm;
 	/** What else it was, for the growth to learn from. */
 	marks?: ReadonlyArray<StrikeMark>;
+	/** The weapon it landed with, when one did. */
+	weapon?: WeaponItem | null;
 	/** The spell it was, when it was one. */
 	spell?: SpellId;
 	/** The cast it came from, which is the same number for everything one spell does. */
@@ -527,6 +551,7 @@ export function hurt(
 		push: way,
 		spell,
 		swing,
+		weapon = null,
 	}: Strike = {},
 ): boolean {
 	if (harm === "melee" || harm === "bow" || harm === "spell") game.leftAlone = 0;
@@ -584,6 +609,7 @@ export function hurt(
 		marks,
 		...(spell === undefined ? {} : { spell }),
 	});
+	noteHit(foe);
 	if (hit.effects !== undefined) leave(foe, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
@@ -613,6 +639,8 @@ export function hurt(
 		swing,
 		isLit: landed.damage === "light",
 		isUnseen: isStealthy,
+		power: landed.power,
+		weapon,
 		blow: { direction: hit.direction, harm, marks },
 		...(spell === undefined ? {} : { spell }),
 	});
@@ -632,6 +660,7 @@ function say(game: Game, foe: Foe, verdict: Verdict, damage: DamageType): void {
 function notice(game: Game, foe: Foe): void {
 	foe.surprised = false;
 	foe.noticed = foe.traits === undefined ? NOTICE_TIME : TRAITS.named;
+	stareAt(game, foe);
 	meetRival(game, foe);
 	if (WOKEN.has(game.room)) return;
 	WOKEN.add(game.room);
@@ -687,6 +716,9 @@ interface Fall {
 	isBurning?: boolean;
 	/** The spell that did it, when one did. */
 	spell?: SpellId;
+	/** The weapon that did it, when one did, and the power of the hit. */
+	weapon?: WeaponItem | null;
+	power?: number;
 }
 
 /** Tells the growth about a foe that has just fallen, and about the last one of the room. */
@@ -713,6 +745,12 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		...(spell === undefined ? {} : { spell }),
 		...(cast === undefined ? {} : { cast }),
 		...(swing === undefined ? {} : { swing }),
+	});
+	happen(game, "kill", {
+		foe,
+		harm: how.blow === undefined ? "fire" : harm,
+		weapon: how.weapon ?? null,
+		power: how.power ?? 0,
 	});
 	if (isLit) dawn(game, foe);
 	harvest(game, foe);
@@ -754,6 +792,7 @@ function creditDodge(game: Game): void {
 	if (action.kind !== "dodge" || action.evaded) return;
 	action.evaded = true;
 	game.hero.evaded = 0;
+	happen(game, "evade");
 	let primed = primeOf(game.progress);
 	if (primed > 0) {
 		game.hero.primed = primed;

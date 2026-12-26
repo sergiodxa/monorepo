@@ -11,6 +11,7 @@ import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { goDown, growthAt, readyProgress } from "../../test/game";
+import { pieceNamed } from "../../test/named";
 
 import type {
 	Controls,
@@ -39,7 +40,6 @@ import {
 	materialsOf,
 	powerOf,
 	SHIELD_MATERIALS,
-	UNIQUE_PIECES,
 	WEAPON_MATERIALS,
 } from "./items";
 import { makeEquipment, materialWeights, rarityWeights } from "./loot";
@@ -71,15 +71,6 @@ function fall(game: Game): void {
 		game.hero.safe = 0;
 		game.strikeHero({ power: 99, direction: { x: 0, y: 1 } });
 	}
-}
-
-/** A piece with a name, as good as new. */
-function named(unique: UniqueId): Item {
-	let piece = UNIQUE_PIECES[unique];
-	let made = { rarity: piece.rarity, unique };
-	if (piece.type === "weapon") return { ...plainWeapon(unique, "iron", piece.weapon), ...made };
-	if (piece.type === "shield") return { ...plainShield(unique, "wood"), ...made };
-	return { ...plainArmor(unique, "leather", piece.slot), ...made };
 }
 
 /** A foe above the character that never acts, with the life it is given and no armor. */
@@ -616,7 +607,7 @@ describe("wear", () => {
 
 	test("a mythic piece never breaks, and is weaker until it is mended", () => {
 		let progress = { ...readyProgress(), coins: 99_999 };
-		let hammer = named("mjolnir");
+		let hammer = pieceNamed("mjolnir");
 		progress.gear = { ...progress.gear, right: hammer as Progress["gear"]["right"], left: null };
 		let whole = powerOf(hammer);
 		progress.gear.right!.condition = 0.0001;
@@ -723,7 +714,7 @@ describe("properties", () => {
 		let progress = readyProgress();
 		progress.gear = {
 			...progress.gear,
-			right: named(unique) as Progress["gear"]["right"],
+			right: pieceNamed(unique) as Progress["gear"]["right"],
 			left: null,
 		};
 		return progress;
@@ -782,14 +773,14 @@ describe("properties", () => {
 
 	test("the Aegis leaves everyone open after a parry, and Svalinn blocks for free", () => {
 		let progress = readyProgress();
-		progress.gear.left = named("aegis") as Progress["gear"]["left"];
+		progress.gear.left = pieceNamed("aegis") as Progress["gear"]["left"];
 		let foes = [dummy(9), dummy(9, { x: 60, y: 90 })];
 		let game = below(progress, foes);
 		hold(game, { left: true }, 0.03);
 		game.strikeHero({ power: 1, direction: { x: 0, y: 1 } });
 		expect(foes.map(({ action }) => action.kind)).toEqual(["stagger", "stagger"]);
 
-		progress.gear.left = named("svalinn") as Progress["gear"]["left"];
+		progress.gear.left = pieceNamed("svalinn") as Progress["gear"]["left"];
 		game = below(progress);
 		hold(game, { left: true }, 0.5);
 		let before = game.hero.stamina;
@@ -799,7 +790,7 @@ describe("properties", () => {
 
 	test("the Talaria roll for free", () => {
 		let progress = readyProgress();
-		progress.gear.feet = named("talaria") as Progress["gear"]["feet"];
+		progress.gear.feet = pieceNamed("talaria") as Progress["gear"]["feet"];
 		let game = below(progress);
 		hold(game, { dodge: true }, 0.1);
 

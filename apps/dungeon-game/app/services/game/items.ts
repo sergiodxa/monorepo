@@ -8,9 +8,11 @@
 
 import type { Attributes } from "./progress";
 import type {
+	AccessoryItem,
 	ArmorSlot,
 	Durable,
 	Equipment,
+	FocusKind,
 	GemItem,
 	Hand,
 	Item,
@@ -76,6 +78,8 @@ export const UNIQUE_PIECES: Readonly<
 			| { type: "weapon"; weapon: WeaponKind }
 			| { type: "shield" }
 			| { type: "armor"; slot: ArmorSlot }
+			| { type: "focus"; focus: FocusKind }
+			| { type: "accessory"; shape: AccessoryItem["shape"] }
 		)
 	>
 > = {
@@ -92,6 +96,55 @@ export const UNIQUE_PIECES: Readonly<
 	lerna: { rarity: "legendary", type: "weapon", weapon: "staff", isTrophy: true },
 	nail: { rarity: "legendary", type: "weapon", weapon: "short-sword", isTrophy: true },
 	gleipnir: { rarity: "legendary", type: "weapon", weapon: "cestus", isTrophy: true },
+	harpe: { rarity: "mythic", type: "weapon", weapon: "dagger" },
+	loki: { rarity: "legendary", type: "weapon", weapon: "dagger" },
+	kusanagi: { rarity: "mythic", type: "weapon", weapon: "short-sword" },
+	damocles: { rarity: "legendary", type: "weapon", weapon: "short-sword" },
+	fragarach: { rarity: "legendary", type: "weapon", weapon: "short-sword" },
+	excalibur: { rarity: "mythic", type: "weapon", weapon: "long-sword" },
+	durandal: { rarity: "legendary", type: "weapon", weapon: "long-sword" },
+	surt: { rarity: "mythic", type: "weapon", weapon: "heavy-sword" },
+	tizona: { rarity: "legendary", type: "weapon", weapon: "heavy-sword" },
+	ascalon: { rarity: "legendary", type: "weapon", weapon: "heavy-sword" },
+	hercules: { rarity: "legendary", type: "weapon", weapon: "hammer" },
+	hephaestus: { rarity: "legendary", type: "weapon", weapon: "hammer" },
+	trident: { rarity: "legendary", type: "weapon", weapon: "spear" },
+	lugh: { rarity: "legendary", type: "weapon", weapon: "spear" },
+	gandiva: { rarity: "mythic", type: "weapon", weapon: "bow" },
+	odysseus: { rarity: "legendary", type: "weapon", weapon: "bow" },
+	artemis: { rarity: "legendary", type: "weapon", weapon: "bow" },
+	briareus: { rarity: "mythic", type: "weapon", weapon: "cestus" },
+	enkidu: { rarity: "legendary", type: "weapon", weapon: "cestus" },
+	bastet: { rarity: "legendary", type: "weapon", weapon: "cestus" },
+	asclepius: { rarity: "mythic", type: "weapon", weapon: "staff" },
+	wukong: { rarity: "legendary", type: "weapon", weapon: "staff" },
+	merlin: { rarity: "legendary", type: "weapon", weapon: "staff" },
+	vajra: { rarity: "mythic", type: "weapon", weapon: "scepter" },
+	osiris: { rarity: "legendary", type: "weapon", weapon: "scepter" },
+	circe: { rarity: "legendary", type: "weapon", weapon: "scepter" },
+	ajax: { rarity: "legendary", type: "shield" },
+	medusa: { rarity: "mythic", type: "armor", slot: "head" },
+	ra: { rarity: "legendary", type: "armor", slot: "head" },
+	achilles: { rarity: "mythic", type: "armor", slot: "body" },
+	nemea: { rarity: "legendary", type: "armor", slot: "body" },
+	fleece: { rarity: "legendary", type: "armor", slot: "body" },
+	leagues: { rarity: "legendary", type: "armor", slot: "feet" },
+	atalanta: { rarity: "legendary", type: "armor", slot: "feet" },
+	thoth: { rarity: "mythic", type: "focus", focus: "book" },
+	dead: { rarity: "legendary", type: "focus", focus: "book" },
+	sibyl: { rarity: "legendary", type: "focus", focus: "book" },
+	philosopher: { rarity: "mythic", type: "focus", focus: "orb" },
+	pearl: { rarity: "legendary", type: "focus", focus: "orb" },
+	eris: { rarity: "legendary", type: "focus", focus: "orb" },
+	mimir: { rarity: "mythic", type: "focus", focus: "skull" },
+	yaga: { rarity: "legendary", type: "focus", focus: "skull" },
+	orpheus: { rarity: "legendary", type: "focus", focus: "skull" },
+	draupnir: { rarity: "mythic", type: "accessory", shape: "ring" },
+	gyges: { rarity: "legendary", type: "accessory", shape: "ring" },
+	nibelung: { rarity: "legendary", type: "accessory", shape: "ring" },
+	horus: { rarity: "mythic", type: "accessory", shape: "amulet" },
+	scarab: { rarity: "legendary", type: "accessory", shape: "amulet" },
+	magatama: { rarity: "legendary", type: "accessory", shape: "amulet" },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */

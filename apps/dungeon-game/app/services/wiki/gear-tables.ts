@@ -42,7 +42,13 @@ import {
 	SHIELD_MATERIALS,
 	UNIQUE_PIECES,
 } from "~/app/services/game/items";
-import { effectsFor, materialWeights, rarityWeights, spoilsOf } from "~/app/services/game/loot";
+import {
+	effectsFor,
+	kindOf,
+	materialWeights,
+	rarityWeights,
+	spoilsOf,
+} from "~/app/services/game/loot";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
 import { newProgress } from "~/app/services/game/start";
@@ -288,21 +294,36 @@ export function propertiesTable(writing: Writing): string {
 	);
 }
 
+/** The kinds of equipment in the order of the tables: weapons first, then what goes beside them and what is worn. */
+const KIND_ORDER = [
+	...WEAPON_KINDS,
+	"shield",
+	...FOCUS_KINDS,
+	"head",
+	"body",
+	"feet",
+	"ring",
+	"amulet",
+] as const;
+
+/** Puts the pieces with a name in the order of their kinds. */
+function byKind(one: UniqueId, other: UniqueId): number {
+	let placeOf = (id: UniqueId) => KIND_ORDER.indexOf(kindOf(UNIQUE_PIECES[id]));
+	return placeOf(one) - placeOf(other);
+}
+
 /** The pieces with a name. The mythic ones and the trophies have tables of their own, which a text can hide. */
 function namedTable(belongs: (id: UniqueId) => boolean, { words }: Writing): string {
 	let { columns } = words.wiki;
 	let { kinds, uniques } = words.game.items;
 	return markdownTable(
 		[columns.name, columns.piece, columns.does],
-		UNIQUES.filter(belongs).map((id) => {
-			let piece = UNIQUE_PIECES[id];
-			let kind = piece.type === "weapon" ? piece.weapon : piece.type;
-			return [
-				uniques[id],
-				capitalized(kinds[kind === "armor" && "slot" in piece ? piece.slot : (kind as "shield")]),
-				words.game.belongings.uniques[id],
-			];
-		}),
+		UNIQUES.filter(belongs)
+			.sort(byKind)
+			.map((id) => {
+				let kind = kindOf(UNIQUE_PIECES[id]);
+				return [uniques[id], capitalized(kinds[kind]), words.game.belongings.uniques[id]];
+			}),
 	);
 }
 

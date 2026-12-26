@@ -15,6 +15,7 @@ import { dummyAt, isInSight, isWall, sizeOf, TILE } from "../floor";
 import { isBeaten, isHiding } from "../foes/state";
 import { reflects, throwBack } from "../foes/traits";
 import { aimAt } from "../magic/aim";
+import { powerOfPiece } from "../named/named";
 
 import type { drawn, Draw } from "./moves";
 
@@ -117,6 +118,16 @@ export function aimedShot(game: Game): Target | null {
 	return targetOf(game, aim.bow.pointing(FACINGS[hero.facing]));
 }
 
+/** The share of the power of a shot each of its arrows has: the first, the ones of its property, and the rest. */
+function shareOf(
+	index: number,
+	own: number,
+	{ power, share }: { power: number; share: number },
+): number {
+	if (index === 0) return 1;
+	return index <= own ? power : share;
+}
+
 /** Lets an arrow go toward where the bow points, with weaker ones beside it from a bow that multiplies. */
 export function loose(game: Game, hand: Hand, draw: Draw, arrow: ReturnType<typeof drawn>): void {
 	let { hero } = game;
@@ -125,19 +136,23 @@ export function loose(game: Game, hand: Hand, draw: Draw, arrow: ReturnType<type
 	game.aim.spend();
 	let properties = propertiesOf(game, hand);
 	let { power, spread } = SPECIAL.multiply;
-	for (let index = 0; index <= amountOf(properties, "multiply"); index++) {
+	let { arrows, pierces = false } = powerOfPiece(heldIn(game.progress.gear, hand)?.item);
+	let own = amountOf(properties, "multiply");
+	hero.shots = (hero.shots ?? 0) + 1;
+	let more = arrows !== undefined && hero.shots % arrows.every === 0 ? arrows.arrows : 0;
+	for (let index = 0; index <= own + more; index++) {
 		let side = Math.ceil(index / 2) * (index % 2 === 0 ? 1 : -1);
 		let way = index === 0 ? aim : turned(aim, side * spread);
 		game.arrows.push({
 			x: hero.x + way.x * 6,
 			y: hero.y - SHOT.height + way.y * 6,
 			velocity: { x: way.x * arrow.speed, y: way.y * arrow.speed },
-			power: arrow.power * (index === 0 ? 1 : power),
+			power: arrow.power * shareOf(index, own, { power, share: arrows?.share ?? 0 }),
 			returned: false,
 			shot: {
 				hand,
 				range: draw.range,
-				through: draw.through,
+				through: pierces ? Infinity : draw.through,
 				struck: new Set(),
 				held: hero.held,
 				isFull: arrow.share >= 1,

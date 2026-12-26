@@ -104,6 +104,7 @@ import { noteDeed, turnBoard } from "./jobs";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, giveFirstSpells, knownSpell, learnSpell } from "./magic/progress";
+import { withNamed } from "./named/named";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { stepPeople } from "./people";
 import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progress";
@@ -353,7 +354,7 @@ export class Game {
 		let worth = worthOf(growth, attributes);
 		let skilled = effects.power / powerFrom(worth.strength);
 		let power = skillOf(strongestOf(gear, worth), worth) * skilled;
-		let whole = weigh({ ...effects, power }, gear);
+		let whole = withNamed(weigh({ ...effects, power }, gear), gear);
 		return this.floor === 0 ? whole : helped(whole, this.progress, this.#ways.elapsed);
 	}
 

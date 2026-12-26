@@ -32,6 +32,7 @@ import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
 import { isBurdened } from "./gear";
 import { HANDS } from "./items";
 import { move } from "./movement";
+import { powerOfPiece } from "./named/named";
 import { aimBow, loose } from "./weapons/bow";
 import { advance, isFinisher, stepFor } from "./weapons/chain";
 import { effectsOfHit } from "./weapons/effects";
@@ -168,8 +169,10 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 	let left = (blow.targets ?? Infinity) - struck.size;
 	if (left <= 0) return;
 	let { facing } = hero;
-	let { arc, lane, reach } = blow;
-	let properties = heldIn(progress.gear, hand)?.item?.properties;
+	let { arc, lane } = blow;
+	let item = heldIn(progress.gear, hand)?.item;
+	let reach = blow.reach * (powerOfPiece(item).reach ?? 1);
+	let properties = item?.properties;
 	let effects = effectsOfHit(blow.effects, properties);
 	let touched = room.foes
 		.filter((foe) => !struck.has(foe.id))
@@ -536,6 +539,7 @@ function recover(game: Game, seconds: number): void {
 	if (hero.evaded !== null) hero.evaded += seconds;
 	if (hero.rolled !== undefined) hero.rolled += seconds;
 	hero.primed = Math.max(0, (hero.primed ?? 0) - seconds);
+	hero.unguarded = Math.max(0, (hero.unguarded ?? 0) - seconds);
 	hero.rooted = Math.max(0, (hero.rooted ?? 0) - seconds);
 	if (hero.link && (hero.link.time -= seconds) <= 0) hero.link = null;
 	if (hero.combo.hits > 0) {

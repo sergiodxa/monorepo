@@ -38,8 +38,8 @@ import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
 import { knownSpell, magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
+import { countCast, followHit, namedHit } from "./named/named";
 import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
-import { trophyEdge } from "./trophies";
 import { effectsOfHit } from "./weapons/effects";
 import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
@@ -102,9 +102,8 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	if (isSprouting) marks.push("sprouted");
 	let sprout = isSprouting ? sproutOf(game.progress) : { power: 1, bite: 0 };
 	let woven = blow.isWoven === true ? (weaveOf(game.progress)?.power ?? 1) : 1;
-	let bite = isHolding ? 0 : blow.bite * woven + edge.bite + sprout.bite;
 	let about = {
-		bite,
+		bite: isHolding ? 0 : blow.bite * woven + edge.bite + sprout.bite,
 		harm: isGear ? ("returned" as const) : ("spell" as const),
 		isCritical: skill.isCritical,
 		marks,
@@ -120,9 +119,17 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 		let slow = Math.max(hit.effects?.slow ?? 0, frostOf(game.progress));
 		if (slow > 0) landing.effects = { ...hit.effects, slow };
 	}
-	if (!isGear) {
-		let { effects } = trophyEdge(game, foe, { ...hit, isSpell: true });
-		landing.effects = joinEffects(landing.effects ?? hit.effects, effects);
+	let named = isGear
+		? null
+		: namedHit(game, foe, {
+				harm: "spell",
+				spell,
+				damage: landing.damage,
+				direction: hit.direction,
+			});
+	if (named !== null) {
+		landing.power *= named.power;
+		landing.effects = joinEffects(landing.effects ?? hit.effects, named.effects);
 	}
 	let others = element === "lightning" ? shockedWith(game.room, foe, game.room.foes) : [];
 	let from = { x: foe.x, y: foe.y };
@@ -132,10 +139,40 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	if (!isHolding) showEdge(game, foe, edge);
 	if (isSprouting) game.emit("sprouted", foe);
 	for (let other of others) land(other, landing, about);
+	if (named !== null && isFirstTouch(blow.given, foe)) {
+		let next = followHit(game, foe, named, { damage: landing.damage, power: landing.power, about });
+		if (next !== null)
+			leapTo(game, { from, power: landing.power * named.leaps, to: next }, { cast, spell }, note);
+	}
 	if (element === "lightning" && !isGear && !JUMPERS.has(spell)) {
 		leap(game, { from, hit: landing, land, struck: [foe, ...others] }, { ...about, spell }, note);
 	}
 	return true;
+}
+
+/** The foes each cast has already given what the pieces with a name do, by the list it keeps of the ones it reached. */
+const TOUCHED = new WeakMap<Set<number>, WeakSet<Foe>>();
+
+/** Whether a cast gets to a foe for the first time, which is the one that counts for what follows a hit. */
+function isFirstTouch(given: Set<number> | undefined, foe: Foe): boolean {
+	if (given === undefined) return false;
+	let touched = TOUCHED.get(given) ?? new WeakSet<Foe>();
+	TOUCHED.set(given, touched);
+	if (touched.has(foe)) return false;
+	touched.add(foe);
+	return true;
+}
+
+/** Sends the share of a spell that leaps from its foe to another one, as lightning. */
+function leapTo(
+	game: Game,
+	{ from, power, to }: { from: Vector; power: number; to: Foe },
+	{ cast, spell }: { cast: number | undefined; spell: SpellId },
+	note: (event: SpellEvent) => void,
+): void {
+	note({ kind: "bolt", spell, ...from, to: { x: to.x, y: to.y } });
+	let hit = { damage: "lightning" as const, direction: directionTo(from, to), power };
+	hurt(game, to, hit, 0, { harm: "spell", spell, ...(cast === undefined ? {} : { cast }) });
 }
 
 /** Lands a part of a spell on a foe, and answers whether it got past its shield. */
@@ -218,7 +255,7 @@ export function canMend({ floor, place, trip }: Pick<Game, "floor" | "place" | "
  * Treats some wounds of the character and answers how many. The floor remembers it only when there was
  * one to treat, and the trip keeps it through a save.
  */
-function mend(game: Game, most: number): number {
+export function mend(game: Game, most: number): number {
 	let { floor, hero, trip } = game;
 	let treated = Math.min(most, hero.wounds);
 	if (treated === 0 || !canMend(game)) return 0;
@@ -261,6 +298,7 @@ export function createSpellWorld(
 		emit(event) {
 			note(event);
 			if (event.kind === "cast") sprout(game.hero, event.spell);
+			if (event.kind === "cast") countCast(game, event);
 			if (event.kind !== "cast" || game.practice !== null) return;
 			let object = heldFocus(game.progress.gear);
 			if (object !== null) {

@@ -26,7 +26,6 @@ import type {
 	Property,
 	Protection,
 	ShieldItem,
-	UniqueId,
 	WeaponItem,
 	WeaponKind,
 } from "./types";
@@ -234,14 +233,9 @@ export function guardOf(gear: Gear): { condition: number; wear?: number; cost?: 
 	let { cost, wear } = shieldOf(shield.material);
 	return {
 		condition: Math.max(least, shield.condition),
-		cost: shield.unique === "svalinn" ? 0 : cost,
+		cost,
 		wear,
 	};
-}
-
-/** Whether a piece with a name is worn. */
-export function hasUnique(gear: Gear, unique: UniqueId): boolean {
-	return SLOTS.some((slot) => gear[slot]?.unique === unique);
 }
 
 /** What the effects of a piece go with. */
@@ -308,10 +302,9 @@ export function bladeOf(weapon: WeaponItem | null): { power: number; wear: numbe
 
 /** The character's effects under the weight of the armor worn, with any others they come with as they were. */
 export function weigh<E extends Effects>(effects: E, gear: Gear): E {
-	let worn = hasUnique(gear, "talaria") ? { ...effects, rollCost: 0 } : effects;
-	if (!isBurdened(gear)) return worn;
+	if (!isBurdened(gear)) return effects;
 	return {
-		...worn,
+		...effects,
 		speed: effects.speed * WEIGHT.speed,
 		cost: effects.cost * WEIGHT.cost,
 		roll: effects.roll * WEIGHT.roll,

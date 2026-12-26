@@ -158,6 +158,13 @@ export interface Hero extends Vector {
 	link?: { hand: Hand; time: number } | null;
 	/** Whether something was pressed since the last hit began, which leaves its finisher without a flash. */
 	rushed?: boolean;
+	/** The hand and the number of the last swing that landed, and whether it followed one of the other hand. */
+	strikes?: { hand: Hand; swing: number; isOther: boolean };
+	/** The spells cast and the arrows let go, which some pieces with a name count. */
+	casts?: number;
+	shots?: number;
+	/** Seconds left until the eye of Horus can stop another wound. */
+	unguarded?: number;
 }
 
 /** Every species, by the stratum it is met in, with the bosses and the one who went before at the end. */
@@ -579,6 +586,55 @@ export const UNIQUES = [
 	"lerna",
 	"nail",
 	"gleipnir",
+	"harpe",
+	"loki",
+	"kusanagi",
+	"damocles",
+	"fragarach",
+	"excalibur",
+	"durandal",
+	"surt",
+	"tizona",
+	"ascalon",
+	"hercules",
+	"hephaestus",
+	"trident",
+	"lugh",
+	"gandiva",
+	"odysseus",
+	"artemis",
+	"briareus",
+	"enkidu",
+	"bastet",
+	"asclepius",
+	"wukong",
+	"merlin",
+	"vajra",
+	"osiris",
+	"circe",
+	"ajax",
+	"medusa",
+	"ra",
+	"achilles",
+	"nemea",
+	"fleece",
+	"leagues",
+	"atalanta",
+	"thoth",
+	"dead",
+	"sibyl",
+	"philosopher",
+	"pearl",
+	"eris",
+	"mimir",
+	"yaga",
+	"orpheus",
+	"draupnir",
+	"gyges",
+	"nibelung",
+	"horus",
+	"scarab",
+	"magatama",
 ] as const;
 
 /** A piece with a name of its own. */

@@ -12,7 +12,7 @@ infobox:
           value: "{{name items.rarities.mythic}}"
           spoiler: true
         - label: Price
-          value: "×{{fight.RARITY.mythic.price}} a common one"
+          value: Nobody can pay for it
           spoiler: true
 ---
 

@@ -46,6 +46,9 @@ export type Shape =
 	| { type: "armor"; slot: ArmorSlot }
 	| { type: "accessory"; shape: "ring" | "amulet" };
 
+/** One of the kinds of equipment, each of which has pieces with a name. */
+export type KindOfPiece = WeaponKind | FocusKind | ArmorSlot | "shield" | "ring" | "amulet";
+
 /** What decides a piece before luck does. */
 export interface Making {
 	/** The floor it is made for. */
@@ -216,6 +219,22 @@ export function movedTo({ amount, effect }: Property, from: number, to: number):
 	return { effect, amount: Math.round(amount * grown * 100) / 100 };
 }
 
+/** What tells a kind of piece from the others of its type. */
+export function kindOf(shape: Shape): KindOfPiece {
+	switch (shape.type) {
+		case "weapon":
+			return shape.weapon;
+		case "shield":
+			return shape.type;
+		case "focus":
+			return shape.focus;
+		case "armor":
+			return shape.slot;
+		case "accessory":
+			return shape.shape;
+	}
+}
+
 /** A name of a rarity that luck can find, among the ones of a kind when it is given, or null when none has it. */
 function rollUnique(
 	random: SeededRandom,
@@ -225,10 +244,7 @@ function rollUnique(
 	let names = UNIQUES.filter((name) => {
 		let piece = UNIQUE_PIECES[name];
 		if (piece.rarity !== rarity || piece.isTrophy === true) return false;
-		if (shape === undefined) return true;
-		if (piece.type !== shape.type) return false;
-		if (piece.type === "weapon") return shape.type === "weapon" && shape.weapon === piece.weapon;
-		return piece.type !== "armor" || (shape.type === "armor" && shape.slot === piece.slot);
+		return shape === undefined || kindOf(piece) === kindOf(shape);
 	});
 	return names.length === 0 ? null : random.pick(names);
 }

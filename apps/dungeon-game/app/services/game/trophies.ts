@@ -1,6 +1,6 @@
 /**
  * The trophies of the bosses: a piece with a name that each leaves once in a playthrough, when the last
- * blow is the one it asks for, what each piece does, and who gives a hint of the blow.
+ * blow is the one it asks for, and who gives a hint of the blow.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,16 +10,14 @@ import type { AdventurerId } from "./economy/state";
 import type { Game } from "./engine";
 import type { GuardSpecies } from "./foes/bosses";
 import type { Harm, StrikeMark } from "./growth/types";
-import type { Foe, UniqueId, Vector, WeaponItem } from "./types";
-import type { HitEffects } from "./weapons/effects";
+import type { Foe, UniqueId, Vector } from "./types";
 import type { WorldProgress } from "./world/types";
 
-import { LAST_BLOW, UNIQUE } from "./balance";
+import { LAST_BLOW } from "./balance";
 import { FACINGS } from "./combat";
 import { isSolid } from "./floor";
 import { BOSS_OF, hasBar } from "./foes/bosses";
 import { whoFollows } from "./foes/fury";
-import { hasUnique } from "./gear";
 import { makeTrophy } from "./loot";
 import { leaveItem } from "./pack";
 import { canReturn } from "./weapons/hands";
@@ -47,12 +45,12 @@ export const TROPHIES: Readonly<Record<GuardSpecies, { blow: BlowKind; piece: Un
 };
 
 /** Whether the character has just finished a roll. */
-function hasRolled({ hero: { rolled = Infinity } }: Pick<Game, "hero">): boolean {
+export function hasRolled({ hero: { rolled = Infinity } }: Pick<Game, "hero">): boolean {
 	return rolled <= LAST_BLOW.rolled;
 }
 
 /** Whether a hit reaches a foe from behind: it travels the way the foe looks. */
-function isBehind({ facing }: Pick<Foe, "facing">, { x, y }: Vector): boolean {
+export function isBehind({ facing }: Pick<Foe, "facing">, { x, y }: Vector): boolean {
 	let front = FACINGS[facing];
 	let length = Math.hypot(x, y) || 1;
 	return (front.x * x + front.y * y) / length >= LAST_BLOW.behind;
@@ -104,32 +102,6 @@ export function earnTrophy(game: Game, foe: Foe, blow: Blow): void {
 
 /** How far below a boss its trophy lies, in pixels, so it shows apart from the reward. */
 const BESIDE = 14;
-
-/** A hit of the character's, before the trophies they use add to it. */
-interface Striking {
-	direction: Vector;
-	isCharged?: boolean;
-	/** Whether it is a spell. */
-	isSpell?: boolean;
-	/** The weapon it lands with. */
-	weapon?: WeaponItem | null;
-}
-
-/** What the trophies in use give a hit: a power to multiply by, and what goes with it. */
-export function trophyEdge(
-	game: Game,
-	foe: Foe,
-	{ direction, isCharged = false, isSpell = false, weapon = null }: Striking,
-): { power: number; effects: HitEffects } {
-	let { gear } = game.progress;
-	let power = 1;
-	let effects: HitEffects = {};
-	if (isCharged && hasUnique(gear, "asterion")) power *= UNIQUE.asterion;
-	if (weapon?.unique === "nail" && isBehind(foe, direction)) power *= UNIQUE.nail;
-	if (hasRolled(game) && hasUnique(gear, "mantle")) effects.slow = UNIQUE.mantle;
-	if (isSpell && hasUnique(gear, "lerna")) effects.poison = UNIQUE.lerna;
-	return { power, effects };
-}
 
 /**
  * The boss whose blow an adventurer hints at, or null with nothing to tell: the deepest of those they

@@ -19,6 +19,8 @@ import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
+import { followHit, happen, namedHit } from "../named/named";
+import { joinEffects } from "../weapons/effects";
 
 import type { Ally } from "./state";
 
@@ -62,7 +64,8 @@ export function hitFoe(
 	if (isLeftToHero(game, foe)) return false;
 	let { damage, spell } = ALLIES[ally.kind];
 	let { bite } = SPELL_NUMBERS[spell];
-	let effects = effectsOf(ally);
+	let named = namedHit(game, foe, { harm: "ally", spell, damage, direction });
+	let effects = joinEffects(effectsOf(ally), named.effects);
 	let hit: Hit = { power: powerOfAlly(game, ally) * share, direction, damage, effects };
 	let landed = landingWith(game, ally.given, stunOf(ally))(foe, hit, {
 		bite: bite * share,
@@ -70,6 +73,7 @@ export function hitFoe(
 		spell,
 	});
 	if (!landed) return false;
+	followHit(game, foe, named, { damage, power: hit.power });
 	game.train("magic", ALLY_EARNS, foe);
 	if (ally.met.has(foe)) return true;
 	ally.met.add(foe);
@@ -103,6 +107,7 @@ export function wither(game: Game, ally: Ally, share: number): void {
 function fall(game: Game, ally: Ally): void {
 	game.allies = game.allies.filter((one) => one !== ally);
 	game.emit("ally-fell", ally, { ally: ally.kind });
+	happen(game, "ally-fell", { at: ally });
 	if (ally.kind !== "golem" || !hasEffect(ally, "explode")) return;
 	let { power: share, radius } = ALLY_EFFECTS.burst;
 	game.emit("ally-slam", ally, { ally: ally.kind, radius });

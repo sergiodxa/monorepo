@@ -9,7 +9,7 @@
 import type { Game } from "../engine";
 import type { HeroAction } from "../types";
 
-import { hasUnique, isBurdened } from "../gear";
+import { isBurdened } from "../gear";
 
 import type { Fighting } from "./moves";
 
@@ -40,13 +40,9 @@ export const HITS: Readonly<Record<Fighting, number>> = {
 	fists: 50,
 };
 
-/** The share of its noise a character in Tarnhelm still makes. */
-const TARNHELM = 0.5;
-
-/** How far away the character is heard right now, after its skills and Tarnhelm, which halves whatever it does. */
+/** How far away the character is heard right now, after its skills and the pieces it wears. */
 export function noiseOf(game: Game): number {
-	let { noise } = game.effects;
-	return loudnessOf(game) * noise * (hasUnique(game.progress.gear, "tarnhelm") ? TARNHELM : 1);
+	return loudnessOf(game) * game.effects.noise;
 }
 
 /**

@@ -31,6 +31,7 @@ import { guildmatesHere } from "./guildmates/gathering";
 import { bringHome, giveLostPotion, lostIn } from "./guildmates/lost";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
+import { eased } from "./named/named";
 import { giveItem, leaveGems, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
 import { empty, isRestless, rise } from "./risen";
@@ -109,7 +110,7 @@ export function stepPlace(game: Game): void {
 	let { poison } = conditionsOf(game);
 	if (poison > 0) {
 		if (hero.poisoned <= 0) game.emit("spores", hero);
-		sicken(hero, { poison }, poisonDrain(room));
+		sicken(hero, eased(game, { poison }), poisonDrain(room));
 	}
 	game.arrows.push(...slitArrows(room, { floor, from, to }));
 	stepSpikes(game, to);

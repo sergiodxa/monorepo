@@ -12,7 +12,7 @@ infobox:
           value: "{{name items.rarities.mythic}}"
           spoiler: true
         - label: Price
-          value: "×{{fight.RARITY.mythic.price}} a common one"
+          value: Nobody can pay for it
           spoiler: true
 ---
 
@@ -28,6 +28,6 @@ Those who fight from a distance and are tired of walking around every guard. [[e
 
 ## Where it comes from
 
-From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. You can also get it for sure: the first time you beat the [[enemies/forerunner|forerunner]], on floor {{world.DEPTHS.last}}, you receive Mjolnir or Gungnir, depending on the dungeon, brand new. See [[Named pieces]].
+From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. You can also get it for sure: the first time you beat the [[enemies/forerunner|forerunner]], on floor {{world.DEPTHS.last}}, you receive a mythic weapon you do not have yet, brand new, and it can be this one. See [[Named pieces]].
 
 </spoiler>

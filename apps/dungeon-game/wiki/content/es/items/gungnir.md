@@ -12,7 +12,7 @@ infobox:
           value: "{{name items.rarities.mythic}}"
           spoiler: true
         - label: Precio
-          value: "×{{fight.RARITY.mythic.price}} lo que una común"
+          value: Nadie la puede pagar
           spoiler: true
 ---
 
@@ -28,6 +28,6 @@ A quien pelea a distancia y se cansó de rodear a cada guardia. Los [[enemies/gu
 
 ## De dónde sale
 
-Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. También hay una manera segura: la primera vez que vencés a [[enemies/forerunner|quien espera]] en el piso {{world.DEPTHS.last}}, recibís Mjolnir o Gungnir, según la mazmorra, sin ningún desgaste. Mirá [[Piezas con nombre]].
+Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. También hay una manera segura: la primera vez que vencés a [[enemies/forerunner|quien espera]] en el piso {{world.DEPTHS.last}}, recibís un arma mítica que todavía no tenés, sin ningún desgaste, y puede ser esta. Mirá [[Piezas con nombre]].
 
 </spoiler>

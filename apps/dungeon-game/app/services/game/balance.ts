@@ -747,7 +747,10 @@ export const GEMS = {
 	from: { firstBoss: 3, boss: 1, champion: 1, wanderer: 1, guardian: 1, chest: 0.08 },
 } as const;
 
-/** What the pieces with a name do in a fight. */
+/**
+ * What the pieces with a name do in a fight. A `power` multiplies a hit, a `bite` is life it takes besides its
+ * own, and a `share` is the part of a hit that goes on to somebody else.
+ */
 export const UNIQUE = {
 	/** The life each hit of Gram takes besides its own. */
 	gram: 1,
@@ -757,6 +760,8 @@ export const UNIQUE = {
 	mjolnir: 0.8,
 	/** Seconds a parry with the Aegis leaves every foe in the room open. */
 	aegis: 1.2,
+	/** The share of its noise a character in Tarnhelm still makes. */
+	tarnhelm: 0.5,
 	/** What the horns of Asterion multiply a charged attack by. */
 	asterion: 1.3,
 	/** Seconds the mantle of Arachne slows whoever is hit right after a roll. */
@@ -765,6 +770,98 @@ export const UNIQUE = {
 	lerna: 3,
 	/** What the nail of Talos multiplies its hits from behind by. */
 	nail: 1.5,
+	/** The life the harpe takes besides its own from whoever has not noticed it, and from whoever is stunned. */
+	harpe: { unaware: 2, open: 1 },
+	/** Seconds the foes around lose sight of the character after a kill, and how far that reaches, in pixels. */
+	loki: { blind: 0.8, radius: 80 },
+	/** The share of a finisher of Kusanagi that reaches everyone around, and how much further it pushes. */
+	kusanagi: { share: 0.7, push: 1 },
+	/** The power of each hit while the character is wounded. */
+	damocles: 1.35,
+	/** The power of a hit that follows one from the other hand. */
+	fragarach: 1.25,
+	/** The power of each hit while the character has no wound, and how far their light reaches. */
+	excalibur: { power: 1.25, light: 1.25 },
+	/** The share of any armor Durandal goes through. */
+	durandal: 0.5,
+	/** Seconds the sword of Surt burns for, and the power of its hits on whoever is on fire already. */
+	surt: { burn: 3, power: 1.2 },
+	/** Seconds the foes around freeze when Tizona takes one down, and how far that reaches, in pixels. */
+	tizona: { stun: 0.9, radius: 80 },
+	/** The power of its hits on strong foes and bosses. */
+	ascalon: 1.3,
+	/** The power of its hits on whoever is stunned. */
+	hercules: 1.4,
+	/** The condition each piece in use recovers with a kill. */
+	hephaestus: 0.01,
+	/** How much further a finisher of the trident pushes, and the seconds it slows for. */
+	trident: { push: 1.2, slow: 3 },
+	/** The power of its hits on a foe about to attack. */
+	lugh: 1.4,
+	/** The shots of Gandiva between the ones with more arrows, how many it adds, and the share of the power each has. */
+	gandiva: { every: 3, arrows: 2, share: 0.5 },
+	/** The power of an arrow of Artemis on a foe nobody has wounded yet. */
+	artemis: 1.6,
+	/** What each hit in a row adds to the power of the next, and the most hits that count. */
+	briareus: { each: 0.03, most: 12 },
+	/** The stamina each finisher gives back. */
+	enkidu: 14,
+	/** The stamina that rolling through an attack gives back. */
+	bastet: 22,
+	/** How far the hits of the staff of Wukong reach, and the power of its earth spells. */
+	wukong: { reach: 1.4, power: 1.25 },
+	/** How long a chant takes with the staff of Merlin. */
+	merlin: 0.55,
+	/** The share of a spell that leaps from its foe to the closest one. */
+	vajra: 0.25,
+	/** The mana each hit of an ally gives. */
+	osiris: 1.5,
+	/** The power of the basic spells. */
+	circe: 1.3,
+	/** How hard a block pushes everyone around, against a plain hit, and how far that reaches, in pixels. */
+	ajax: { push: 1.2, radius: 64 },
+	/** Seconds a foe freezes when it first sees the character. */
+	medusa: 0.4,
+	/** How far the character's light reaches, and the power of their hits of light. */
+	ra: { light: 1.5, power: 1.25 },
+	/** Seconds nothing can hurt the character for after a wound. */
+	achilles: 2,
+	/** How fast mana returns in the golden fleece. */
+	fleece: 1.5,
+	/** How fast the character moves in the seven-league boots. */
+	leagues: 1.08,
+	/** The power of a hit right after rolling through an attack. */
+	atalanta: 1.4,
+	/** The cast in a row that costs no mana. */
+	thoth: 7,
+	/** The share of the last hit that bursts out of whoever a spell takes down. */
+	dead: 0.6,
+	/** The power of a spell on a foe that is weak to it. */
+	sibyl: 1.3,
+	/** The mana each foe a spell takes down gives. */
+	philosopher: 4,
+	/** The power of the spells of ice and wind, and the seconds they slow for. */
+	pearl: { power: 1.25, slow: 2 },
+	/** Seconds a foe hit by a spell loses sight of the character. */
+	eris: 1.5,
+	/** The chance that a spell is cast again by itself, besides any other. */
+	mimir: 0.2,
+	/** Seconds the hits of the allies burn for. */
+	yaga: 2.5,
+	/** Seconds the foes around an ally freeze when it falls, and how far that reaches, in pixels. */
+	orpheus: { stun: 1.5, radius: 90 },
+	/** The hit in a row that bursts, its power, and the share that reaches everyone around. */
+	draupnir: { every: 8, power: 2, share: 0.8 },
+	/** Seconds every foe around loses sight of a character it has just wounded, and how far that reaches, in pixels. */
+	gyges: { blind: 2.5, radius: 130 },
+	/** The power of everything the character does, and what their stamina pays for it. */
+	nibelung: { power: 1.15, cost: 1.2 },
+	/** Seconds the eye of Horus needs before it stops another wound. */
+	horus: 90,
+	/** The share of the time that fire, poison and slowness last on the character. */
+	scarab: 0.4,
+	/** The mana a block and a well-timed one give. */
+	magatama: { block: 4, parry: 10 },
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */
