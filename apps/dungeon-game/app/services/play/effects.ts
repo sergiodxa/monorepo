@@ -153,6 +153,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	doomed: { bits: { count: 7, paints: FAVORS.morrigan, speed: 110 } },
 	harvested: { bits: { count: 10, paints: FAVORS.hades, speed: 70 } },
 	reaped: { bits: { count: 9, paints: FAVORS.ogun, speed: 150 } },
+	hunted: { bits: { count: 8, paints: FAVORS.cernunnos, speed: 120 } },
 	stolen: {
 		bits: { count: 24, paints: [...SPARK, LIGHTS.hermes[1]], speed: 70, weight: -60 },
 		ring: "#ffd35a",

@@ -56,6 +56,7 @@ export const FEATS = {
 	morrigan: { poisoned: 12, venomed: 15, strong: 6, crowd: 3 },
 	hades: { ally: 12, joined: 25, gathered: 40, whole: 45 },
 	ogun: { reaped: 15, felling: 10, crowd: 7, cleared: 45 },
+	cernunnos: { hunted: 15, cornered: 10, joined: 25, cleared: 45 },
 } as const satisfies Readonly<Record<GodId, Readonly<Partial<Record<FeatName, number>>>>>;
 
 /** The hits of a combo from which a foe that falls counts as beaten in the middle of one. */
@@ -140,6 +141,9 @@ export const REAPING = {
 	protection: 0,
 	life: 0.1,
 } as const;
+
+/** The group that Cernunnos asks to hunt without losing an animal. */
+export const PACK = { foes: 4, might: 1.3, protection: 1, life: 1.6 } as const;
 
 /** How many foes near the character count as being surrounded, and how near. */
 export const SURROUNDED = { foes: 3, reach: 64 } as const;

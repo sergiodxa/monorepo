@@ -61,6 +61,7 @@ const LOSSES = {
 	morrigan: ["fallen", "clean", "fled", "left"],
 	hades: ["fallen", "weapon", "fled", "left"],
 	ogun: ["fallen", "apart", "fled", "left"],
+	cernunnos: ["fallen", "mourned", "alone", "fled", "left"],
 } as const satisfies Record<GodId, ReadonlyArray<MissionLoss>>;
 
 /** The key of the words of every god for every way to lose their mission. */

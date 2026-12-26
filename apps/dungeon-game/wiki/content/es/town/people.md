@@ -52,12 +52,13 @@ Con buen nombre, además:
 - [[people/maeve|Maeve]] sigue a [[Morrigan]] y trabaja con un cuervo.
 - [[people/zoilo|Zoilo]] sigue a [[Hades]] y cava tumbas y es buena compañía.
 - [[people/dayo|Dayo]] sigue a [[Ogún]] y despeja el camino para el resto.
+- [[people/olwen|Olwen]] sigue a [[Cernunnos]] y cuida un rebaño.
 
-Una partida empezada cuando había diez dioses sigue con las diez personas que tenía.
+Una partida sigue con la gente con la que empezó, una persona por cada dios que había entonces.
 
 ### Cuando alguien no vuelve
 
-Un día, alguien de los diez baja y no vuelve. Quién es depende de la mazmorra, y pasa una sola vez, después de que llegaste al piso {{fight.LOST.from}}. El aviso de la mañana dice quién es.
+Un día, alguien de este grupo baja y no vuelve. Quién es depende de la mazmorra, y pasa una sola vez, después de que llegaste al piso {{fight.LOST.from}}. El aviso de la mañana dice quién es.
 
 - Preguntale a [[people/evaristo|Evaristo]], que sabe más o menos en qué pisos buscar, y hablá con todo el mundo: la persona más cercana sabe el piso exacto.
 - Llevá una [[Pociones|poción]] en el cinturón, una más de las que necesitás.

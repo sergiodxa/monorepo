@@ -68,6 +68,7 @@ describe("the places of the gods", () => {
 			"shu",
 			"amaterasu",
 			"ogun",
+			"cernunnos",
 		]);
 		expect(wingOf("left")).toEqual([
 			"hermes",
@@ -94,10 +95,11 @@ describe("the places of the gods", () => {
 });
 
 describe("the length of the nave", () => {
-	test("is the one of today for sixteen gods", () => {
-		expect(naveOf(8)).toEqual({ rows: 58, pairs: PAIRS, columns: COLUMN_ROWS });
-		expect(createChurch().tiles).toHaveLength(58);
-		expect(PAIRS).toEqual([51, 45, 39, 33, 27, 21, 15, 9]);
+	test("is the one of today for as many gods as there are", () => {
+		let nave = naveOf(Math.ceil(GODS.length / 2));
+		expect(nave).toMatchObject({ pairs: PAIRS, columns: COLUMN_ROWS });
+		expect(createChurch().tiles).toHaveLength(nave.rows);
+		expect(PAIRS.at(-1)).toBe(9);
 	});
 
 	test("grows at its far end for twenty, and leaves everybody as far from the door as they were", () => {
@@ -112,8 +114,8 @@ describe("the length of the nave", () => {
 
 describe("the aisle", () => {
 	test.each([
-		["running", true, 6, 8],
-		["on foot", false, 9, 11],
+		["running", true, 6, 10],
+		["on foot", false, 9, 13],
 	] as const)(
 		"takes a few seconds %s, with nothing in the way and no stamina spent",
 		(_, run, least, most) => {

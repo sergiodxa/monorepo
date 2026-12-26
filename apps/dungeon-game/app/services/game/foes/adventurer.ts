@@ -206,6 +206,7 @@ const STYLES: Readonly<Record<string, Style>> = {
 	morrigan: { weapon: "dagger", elements: ["darkness"], shield: false },
 	hades: { weapon: "scepter", elements: ["necromancy"], shield: false },
 	ogun: { weapon: "heavy-sword", elements: ["fire"], shield: false },
+	cernunnos: { weapon: "scepter", elements: ["nature"], shield: false },
 };
 
 /** The gods of magic, whose followers cast from the beginning of the fight. */
@@ -216,6 +217,7 @@ const CASTERS: ReadonlySet<string> = new Set([
 	"hecate",
 	"amaterasu",
 	"hades",
+	"cernunnos",
 ]);
 
 /** How the one who went before fights, by the god the character chose. */

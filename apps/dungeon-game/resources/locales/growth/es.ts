@@ -36,6 +36,7 @@ export default {
 		morrigan: "{$attribute}: ya se posó un cuervo en la próxima letra.",
 		hades: "{$attribute}: ya tengo archivada la próxima letra. Falta tu firma.",
 		ogun: "{$attribute}: el hierro ya está rojo. Unos golpes más y toma forma.",
+		cernunnos: "{$attribute}: la fruta está madura. Un día más, y la letra cae sola.",
 	},
 	gate: {
 		title: "El Gremio no te deja seguir",
@@ -93,6 +94,8 @@ export default {
 			gathered: "Que caigan enemigos cerca de tus aliados",
 			reaped: "Alcanzar a varios enemigos con un mismo golpe",
 			felling: "Vencer enemigos con un golpe que alcance a varios",
+			cornered: "Vencer enemigos que están peleando con un animal tuyo",
+			hunted: "Golpear enemigos que están peleando con un animal tuyo",
 			cleared: "Dejar salas sin enemigos",
 		},
 		asks: {
@@ -192,6 +195,12 @@ export default {
 				crowd: "Donde el monte es más espeso, por ahí se empieza.",
 				cleared: "Sala por sala. Así se abre un camino.",
 			},
+			cernunnos: {
+				hunted: "Volvé a cazar con ellos. Pegale al que tienen agarrado.",
+				cornered: "Que ellos le cierren la salida. El último golpe es tuyo.",
+				joined: "Dejalos correr. Lo necesitan más de lo que pensás.",
+				cleared: "El monte está tranquilo cuando ya no queda a quién temerle. Dejalo así.",
+			},
 		},
 		done: {
 			tyr: "Hiciste lo que te pidió. Týr no lo olvida.",
@@ -210,6 +219,7 @@ export default {
 			morrigan: "Un cuervo se fue con la noticia. Morrigan ya lo sabía.",
 			hades: "Hades cerró la página. Las cuentas dan justas.",
 			ogun: "Sonó el hierro. Ogún ya tiene lo que pidió.",
+			cernunnos: "Algo aulló, lejos y de buen humor. Cernunnos ya tiene lo que pidió.",
 		},
 	},
 	feat: {
@@ -229,6 +239,7 @@ export default {
 		morrigan: "Un cuervo le contó a Morrigan de tu veneno.",
 		hades: "Hades oyó a tus aliados hablar bien de vos.",
 		ogun: "Ogún vio cómo te abrís paso.",
+		cernunnos: "Cernunnos te vio cazar con la manada.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{Cayó la oleada. Viene la última.}}\n* {{Cayó la oleada. Ya viene la siguiente.}}",
@@ -542,6 +553,29 @@ export default {
 				left: "Dejaste el camino cerrado. Ogún: «Sigue ahí, y yo también. Volvé».",
 			},
 		},
+		cernunnos: {
+			title: "La manada entera",
+			offer:
+				"En el piso {$floor} hay cuatro que cazan por gusto. Andá con mis animales, y traelos a todos de vuelta. ¿Vas?",
+			rules:
+				"Vencé al grupo con un animal tuyo en la sala cuando caiga el último. Si en el camino cae uno de tus animales, perdés.",
+			later: "El bosque no se va a ningún lado. Yo tampoco, con estos cuernos.",
+			accepted: "Piso {$floor}. Llamalos antes de entrar. Y contalos al salir.",
+			here: "Los cuatro que cazan por gusto están en este piso.",
+			began: "Ahí están. Cuidá a los tuyos.",
+			won: "Volvieron todos, y con hambre. Rezá en tu casa: Cernunnos te espera.",
+			now: "No pierdas ningún animal. Quedan: {$left}",
+			lost: {
+				fallen:
+					"Caíste en la caza. Cernunnos: «La manada se quedó con vos hasta el final. Levantate, que está preocupada».",
+				mourned:
+					"Cayó uno de tus animales. Cernunnos: «Ya está en mi bosque, y está bien. Pero empezamos de nuevo».",
+				alone:
+					"El último cayó sin ningún animal a tu lado. Cernunnos: «Cazás bien por tu cuenta. No te pedí eso».",
+				fled: "Dejaste la caza. Cernunnos: «Salieron atrás tuyo, moviendo la cola. Volvé a entrar con ellos».",
+				left: "Dejaste la caza. Cernunnos: «Salieron atrás tuyo, moviendo la cola. Volvé a entrar con ellos».",
+			},
+		},
 	},
 	praying: {
 		"adventurer-1": {
@@ -575,6 +609,7 @@ export default {
 		morrigan: "Este hilo termina acá. Ya vi el que sigue, y es más largo. ¿Lo agarrás?",
 		hades: "Estas cuentas están cerradas, y no falta nada. ¿Abro otro libro?",
 		ogun: "Este filo ya está. Tengo un hierro más duro en el fuego. ¿Empezamos?",
+		cernunnos: "Se me cayeron los cuernos. No duele: salen otros más grandes. ¿Empezamos otro año?",
 		note: "Tus atributos empiezan otra vez desde I y valen el doble. Lo que tenés ahora se queda con vos, pero deja de crecer.",
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
@@ -795,6 +830,19 @@ export default {
 			stronger: "Elegiste el hierro más duro. Es el que dura.",
 			fought: "Trabajaste todos los días. No hay nada que valore más.",
 		},
+		cernunnos: {
+			magic: "Llamaste, y vinieron. Solo vienen cuando se los llama bien.",
+			melee: "De cerca y con tus propias manos. El tejón lo aprueba.",
+			bow: "Cazás desde la mata, sin un ruido. La lechuza lo aprueba.",
+			hurt: "Te rasgaron el cuero. Vuelve a crecer, y más grueso.",
+			surrounded: "Cerraron el círculo, y resultó que eran ellos los que estaban adentro.",
+			dodged: "Saltaste como un ciervo. Y mirá que de ciervos sé.",
+			guarded: "Aguantaste como el roble: un crujido, y nada más.",
+			unseen: "No se quebró ni una ramita bajo tus pies.",
+			deep: "Bajaste siguiendo las raíces. Casi nadie mira qué sostiene al bosque.",
+			stronger: "Fuiste por el que manda en el rebaño. Así se decide.",
+			fought: "Un árbol crece un poco cada día, y nadie lo ve. Yo te vi.",
+		},
 		secret: {
 			tyr: "Hiciste algo que nadie te pidió, y que nadie más hizo. Esto es solo tuyo.",
 			neith: "Había un hilo escondido en vos. Lo encontraste por tu cuenta.",
@@ -812,6 +860,7 @@ export default {
 			morrigan: "Veo todo lo que va a pasar. Esto no lo había visto. Es tuyo.",
 			hades: "Esto no estaba en ninguno de mis libros. Ya lo anoté a tu nombre.",
 			ogun: "Conozco todos los golpes que se dan con hierro. Este no. Es tuyo.",
+			cernunnos: "No hay ningún animal como este. Nació en vos, así que es tuyo.",
 		},
 	},
 	hints: {
@@ -929,6 +978,14 @@ export default {
 			"void-step": "Un martillo grande como una casa, y nunca encontró el hierro.",
 			echo: "Con la primera herramienta, la más simple, alguien tiró abajo una montaña.",
 			met: "Tenés un filo nuevo. Lo noté antes que vos.",
+		},
+		cernunnos: {
+			"last-flame": "La liebre que ya no tiene fuerzas es la que patea al lobo.",
+			oath: "Conozco un jabalí que nunca se dio vuelta. Lo esquivamos nosotros.",
+			"void-step":
+				"Un oso le tiró zarpazos a un ciervo toda la mañana. Todavía se mira las garras.",
+			echo: "Un pájaro carpintero me volteó el árbol más viejo. Sabe un solo truco.",
+			met: "Los pájaros se callaron cuando entraste. Lo hacen cuando pasa algo nuevo.",
 		},
 	},
 	saved: "La última llama no se apaga. Seguís de pie.",

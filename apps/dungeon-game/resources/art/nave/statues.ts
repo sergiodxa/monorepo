@@ -12,6 +12,7 @@ import type { Drawing } from "../item";
 
 import { carveAmaterasu } from "./amaterasu";
 import { carveAthena } from "./athena";
+import { carveCernunnos } from "./cernunnos";
 import { Figure } from "./figure";
 import { carveHades } from "./hades";
 import { carveHecate } from "./hecate";
@@ -46,4 +47,5 @@ export const GREAT_STATUES: Readonly<Record<GodId, Drawing>> = {
 	morrigan: carveMorrigan(new Figure("left")).drawing(),
 	hades: carveHades(new Figure("left")).drawing(),
 	ogun: carveOgun(new Figure("right")).drawing(),
+	cernunnos: carveCernunnos(new Figure("right")).drawing(),
 };

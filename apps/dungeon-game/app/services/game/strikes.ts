@@ -44,6 +44,7 @@ import {
 	WEAR,
 	WOUNDS,
 	ATHENA,
+	CERNUNNOS,
 	HADES,
 	POLLUX,
 	THOR,
@@ -52,7 +53,7 @@ import { giveUp, noteFall } from "./below";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { WEAPON_DAMAGE } from "./damage";
-import { dawn, harvest, takeRoot } from "./favors";
+import { dawn, harvest, isAnimal, plightOf, takeRoot } from "./favors";
 import {
 	biteOf,
 	endFoe,
@@ -285,7 +286,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	});
 	let isHeavy = harm === "melee" && isHeavyBlow(action);
 	let isFist = harm === "melee" && (weapon === null || weapon.weapon === "cestus");
-	let edge = edgeOf(progress, hero, foe);
+	let edge = edgeOf(progress, hero, foe, plightOf(game, foe));
 	hero.combo.hits++;
 	hero.combo.time = COMBO.window;
 	for (let name of ATTRIBUTES) game.train(name, (shares[name] ?? 0) * (foe.strong ? 6 : 4), foe);
@@ -384,16 +385,24 @@ function isHeavyBlow(action: HeroAction): boolean {
 	return action.isHeavy || isFinisher(action.weapon, action.step);
 }
 
-/** Shows what Hermes and Skadi added to a hit that got through, and spends the strength of the last roll. */
-export function showEdge(game: Game, foe: Foe, { isChilled, isDoomed, isSwift }: Edge): void {
+/** Shows what the gods added to a hit that got through, teaches it, and spends the strength of the last roll. */
+export function showEdge(
+	game: Game,
+	foe: Foe,
+	{ isChilled, isDoomed, isHunted, isSwift }: Edge,
+): void {
 	if (isSwift) {
 		game.hero.primed = 0;
 		game.emit("swift", foe);
 	}
 	if (isChilled) game.emit("chilled", foe);
-	if (!isDoomed) return;
-	game.train("dexterity", MORRIGAN.earns, foe);
-	game.emit("doomed", foe);
+	if (isDoomed) {
+		game.train("dexterity", MORRIGAN.earns, foe);
+		game.emit("doomed", foe);
+	}
+	if (!isHunted) return;
+	game.train("endurance", CERNUNNOS.earns, foe);
+	game.emit("hunted", foe);
 }
 
 /** Gives stamina back to the character, up to all they can have. */
@@ -624,6 +633,7 @@ export function hurt(
 		isSlowed: foe.slowed > 0,
 		isPoisoned: foe.poisoned > 0,
 		isLit: hit.damage === "light",
+		...plightOf(game, foe),
 		marks,
 		...(spell === undefined ? {} : { spell }),
 	});
@@ -757,6 +767,8 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		isBurning,
 		marks: how.blow?.marks ?? [],
 		combo: hero.combo.hits,
+		...plightOf(game, foe),
+		isEscorted: allies.some(isAnimal),
 		isPlanted: (hero.firm ?? 0) >= ATHENA.after,
 		isAccompanied: allies.some(({ x, y }) => Math.hypot(x - foe.x, y - foe.y) <= HADES.reach),
 		wounds: hero.wounds,

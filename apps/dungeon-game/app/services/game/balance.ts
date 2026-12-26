@@ -1148,6 +1148,12 @@ export const HADES = { heals: 0.15, reach: 80, earns: 3 } as const;
 export const OGUN = { power: 0.3, bite: 0.25, most: 3, earns: 6 } as const;
 
 /**
+ * Cernunnos' blessing on a foe that an animal of the character's is fighting: what each hit of the character
+ * gains, and the endurance it earns.
+ */
+export const CERNUNNOS = { power: 0.15, bite: 0.1, earns: 2 } as const;
+
+/**
  * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns
  * it makes around them each second and how far, the seconds it waits to see something fall and blinks red
  * over what does not fit, how far behind it comes into a room, and the distance that puts what fits first.

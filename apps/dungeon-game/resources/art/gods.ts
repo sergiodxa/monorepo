@@ -25,6 +25,7 @@ import {
 import { burn } from "./fire";
 import { band, grain, Sketch } from "./sketch";
 import { carveAmaterasu } from "./statues/amaterasu";
+import { carveCernunnos } from "./statues/cernunnos";
 import { carveHades } from "./statues/hades";
 import { carveMorrigan } from "./statues/morrigan";
 import { carveOgun } from "./statues/ogun";
@@ -898,6 +899,7 @@ export const GOD_STATUES: Readonly<Record<GodId, Drawing>> = {
 	morrigan: { detail: 2, grid: carveMorrigan().grid(), palette: STATUE_COLORS },
 	hades: { detail: 2, grid: carveHades().grid(), palette: STATUE_COLORS },
 	ogun: { detail: 2, grid: carveOgun().grid(), palette: STATUE_COLORS },
+	cernunnos: { detail: 2, grid: carveCernunnos().grid(), palette: STATUE_COLORS },
 };
 
 /** What stands on the pedestal at home until a god is chosen. */

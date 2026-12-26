@@ -41,6 +41,7 @@ export default {
 		morrigan: "{$attribute}: a crow already perched on the next letter.",
 		hades: "{$attribute}: I have the next letter filed and ready. Sign soon.",
 		ogun: "{$attribute}: the iron is red. A few more blows and it takes shape.",
+		cernunnos: "{$attribute}: the fruit is ripe. One more day, and the letter falls by itself.",
 	},
 	/** The way down when the level does not reach further. */
 	gate: {
@@ -102,6 +103,8 @@ export default {
 			gathered: "Have foes fall near your allies",
 			reaped: "Reach several foes with the same swing",
 			felling: "Beat foes with a swing that reaches several",
+			cornered: "Beat foes that one of your animals is fighting",
+			hunted: "Hit foes that one of your animals is fighting",
 			cleared: "Leave rooms without foes",
 		},
 		asks: {
@@ -201,6 +204,12 @@ export default {
 				crowd: "Where the thicket is thickest, that is where you begin.",
 				cleared: "Room by room. That is how a road is opened.",
 			},
+			cernunnos: {
+				hunted: "Go hunting with them again. Strike the one they are holding.",
+				cornered: "Let them close the way out. The last blow is yours.",
+				joined: "Let them run. They need it more than you think.",
+				cleared: "A forest is quiet when nobody is left to fear. Leave it like that.",
+			},
 		},
 		/** When any but the first feat of the god is done. */
 		done: {
@@ -220,6 +229,7 @@ export default {
 			morrigan: "A crow left with the news. Morrigan already knew.",
 			hades: "Hades closed the page. The sums are right.",
 			ogun: "The iron rang. Ogún has what he asked for.",
+			cernunnos: "Something howled, far away and in good spirits. Cernunnos has what he asked for.",
 		},
 	},
 	/** When the first feat of the god is done. */
@@ -240,6 +250,7 @@ export default {
 		morrigan: "A crow told Morrigan about your venom.",
 		hades: "Hades heard your allies speak well of you.",
 		ogun: "Ogún saw how you clear the way.",
+		cernunnos: "Cernunnos has seen you hunt with the pack.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{The wave is beaten. Here comes the last one.}}\n* {{The wave is beaten. Here comes the next one.}}",
@@ -551,6 +562,29 @@ export default {
 				left: "You left the road closed. Ogún: “It is still there, and so am I. Come back.”",
 			},
 		},
+		cernunnos: {
+			title: "The whole pack",
+			offer:
+				"On floor {$floor} there are four who hunt for the pleasure of it. Go with my animals, and bring every one of them back. Will you?",
+			rules:
+				"Beat the group with an animal of yours in the room when the last one falls. If one of your animals falls on the way, you lose.",
+			later: "The forest is not going anywhere. Neither am I, with these antlers.",
+			accepted: "Floor {$floor}. Call them before you go in. And count them as you leave.",
+			here: "The four who hunt for pleasure are on this floor.",
+			began: "There they are. Look after your own.",
+			won: "They all came back, and hungry. Pray at home: Cernunnos is waiting for you.",
+			now: "Do not lose an animal. Left: {$left}",
+			lost: {
+				fallen:
+					"You fell in the hunt. Cernunnos: “The pack stayed by you until the end. Get up, they are worried.”",
+				mourned:
+					"One of your animals fell. Cernunnos: “It is in my forest now, and it is well. But we start again.”",
+				alone:
+					"The last one fell with no animal beside you. Cernunnos: “You hunt well alone. I did not ask for that.”",
+				fled: "You left the hunt. Cernunnos: “They followed you out, wagging. Go back in with them.”",
+				left: "You left the hunt. Cernunnos: “They followed you out, wagging. Go back in with them.”",
+			},
+		},
 	},
 	/** The new level, asked at the statue. */
 	praying: {
@@ -588,6 +622,8 @@ export default {
 		morrigan: "This thread ends here. I have seen the next one, and it is longer. Do you take it?",
 		hades: "These accounts are closed, and nothing is missing. Shall I open another book?",
 		ogun: "This edge is done. I have a harder iron in the fire. Shall we start?",
+		cernunnos:
+			"The antlers have fallen. It does not hurt: larger ones come. Shall we begin another year?",
 		note: "Your attributes start again from I and are worth twice as much. What you have now stays with you, but it stops growing.",
 		confirm: "Go up a level",
 		later: "Keep growing here",
@@ -809,6 +845,19 @@ export default {
 			stronger: "You picked the hardest iron. It is the one that lasts.",
 			fought: "You worked every day. There is nothing I value more.",
 		},
+		cernunnos: {
+			magic: "You called, and they came. One only comes when called well.",
+			melee: "Close, with your own hands. The badger approves.",
+			bow: "You hunt from the bush, without a sound. The owl approves.",
+			hurt: "They tore your hide. It grows back, and thicker.",
+			surrounded: "They closed the circle, and it turned out they were the ones inside.",
+			dodged: "You jumped like a deer. And I know deer.",
+			guarded: "You took it as an oak does, with a creak and nothing more.",
+			unseen: "Not one twig broke under your feet.",
+			deep: "You followed the roots down. Few look at what holds up the forest.",
+			stronger: "You went for the leader of the herd. That is how it is decided.",
+			fought: "A tree grows a little each day, and nobody sees it do so. I saw you.",
+		},
 		secret: {
 			tyr: "You did something nobody asked of you, and nobody else has done. This is only yours.",
 			neith: "There was a hidden thread in you. You found it on your own.",
@@ -826,6 +875,7 @@ export default {
 			morrigan: "I see everything that will happen. I had not seen this. It is yours.",
 			hades: "This was not in any of my books. I have noted it down under your name.",
 			ogun: "I know every blow there is in iron. Not this one. It is yours.",
+			cernunnos: "There is no animal like this one. It was born in you, so it is yours.",
 		},
 	},
 	/** What the god hints at, some mornings, about each unique skill. */
@@ -945,6 +995,13 @@ export default {
 			"void-step": "A hammer the size of a house, and it never found the iron.",
 			echo: "With the first tool, the simplest one, somebody brought down a mountain.",
 			met: "You have a new edge. I noticed it before you did.",
+		},
+		cernunnos: {
+			"last-flame": "The hare with no strength left is the one that kicks the wolf.",
+			oath: "I know a boar that has never turned around. We go around it.",
+			"void-step": "A bear struck at a deer all morning. It is still looking at its paws.",
+			echo: "A woodpecker brought down my oldest tree. It only knows one trick.",
+			met: "The birds went quiet as you came in. They do that when something new walks by.",
 		},
 	},
 	/** Shown when Last Flame saves the character. */

@@ -1071,6 +1071,41 @@ const SASH: Pieces = {
 	up: [{ row: 17, grid: ["....orrrrrro....", "....oRRrrRRo...."] }],
 };
 
+/** A lamb, looking to the left. */
+const LAMB: Grid = [
+	".oo.......",
+	"ovvoooooo.",
+	"ovvcccccco",
+	"ooccccCcCo",
+	".occCcccCo",
+	"..oCCcCCo.",
+	"..ovoovo..",
+];
+
+/** A lamb held in both arms, with its legs hanging. */
+const LAMB_IN_ARMS: Pieces = {
+	down: [{ row: 14, column: 3, grid: LAMB }],
+	side: [{ row: 14, column: 7, grid: flip(LAMB) }],
+};
+
+/** A shepherd's crook, taller than whoever leans on it. */
+const CROOK: Grid = [
+	"..ooo.",
+	".okkko",
+	"okooko",
+	"oko.oo",
+	"oko...",
+	...Array.from({ length: 18 }, () => ".oko.."),
+	".ooo..",
+];
+
+/** The crook, behind the arm that holds the lamb. */
+const CROOK_ON_SHOULDER: Pieces = {
+	down: [{ row: 0, column: 13, behind: true, grid: CROOK }],
+	side: [{ row: 0, column: -2, behind: true, grid: CROOK }],
+	up: [{ row: 0, column: -2, grid: flip(CROOK) }],
+};
+
 /** The clothes of somebody without armor. */
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
@@ -1384,6 +1419,18 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		},
 		pieces: [SASH, HAMMER_IN_HAND],
 		colors: { r: "#48a058", R: "#286838", n: "#d8e0ec", m: "#98a4b8", M: "#5c6880", s: "#905838" },
+	},
+	"adventurer-17": {
+		look: {
+			hair: "curly",
+			hairColor: "gray",
+			skin: "light",
+			eyes: "green",
+			cloth: "brown",
+			paint: null,
+		},
+		pieces: [SCARF, CROOK_ON_SHOULDER, LAMB_IN_ARMS],
+		colors: { t: "#a8b848", T: "#6c7c30", c: "#f8f4e8", C: "#c8c0b0", v: "#4c4048" },
 	},
 	"keeper-guild": {
 		look: {

@@ -364,4 +364,26 @@ export default {
 			third: "Después saqué el martillo. Ahora tiene mi marca, justo debajo de la suya.",
 		},
 	},
+	"adventurer-17": {
+		"chapter-1": {
+			first:
+				"Perdí una oveja allá abajo. Antes de que digas nada: ya sé. Quién lleva una oveja allá abajo.",
+			second: "Me siguió. Me siguen. En eso consiste el trabajo, y también el problema.",
+		},
+		"chapter-2": {
+			first:
+				"Encontré lana en las paredes, a la altura de una oveja. En cinco pisos. Le va mejor que a mí.",
+			second: "Y al lado había huellas de lobo. Atrás, no. Al lado.",
+		},
+		"chapter-3": {
+			first: "Los vi. La oveja adelante, y un lobo gris y viejo después, muy serio.",
+			second: "No la perseguía. La oveja guiaba, y el lobo la seguía. Yo ese paso lo conozco.",
+		},
+		"chapter-4": {
+			first: "Llamé a la oveja y vino. El lobo se sentó, y me miró como se mira a un pariente.",
+			second:
+				"Esa noche dejé la tranquera abierta. A la mañana eran cuarenta y uno, y uno tenía las orejas grises.",
+			third: "Ahora cuento cuarenta y uno. Si me da dos veces lo mismo, me voy a dormir.",
+		},
+	},
 };

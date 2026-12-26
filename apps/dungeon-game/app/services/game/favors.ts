@@ -6,7 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Ally } from "./allies/state";
 import type { Game } from "./engine";
+import type { Plight } from "./gods";
 import type { Foe } from "./types";
 
 import { AMATERASU, HADES, PACHAMAMA, SHU } from "./balance";
@@ -14,6 +16,17 @@ import { mindOf } from "./foes/mind";
 import { isSteady, steadyAfter } from "./foes/traits";
 import { dawnOf, harvestOf, rootOf, slamOf } from "./gods";
 import { tell } from "./growing";
+import { SPELLBOOK } from "./magic/spells";
+
+/** Whether an ally is one of the animals that nature calls. */
+export function isAnimal({ form }: Pick<Ally, "form">): boolean {
+	return SPELLBOOK[form.spell].element === "nature";
+}
+
+/** What a foe is going through right now, as far as the gods look at it. */
+export function plightOf({ allies }: Pick<Game, "allies">, foe: Foe): Plight {
+	return { isHunted: allies.some((ally) => ally.target === foe && isAnimal(ally)) };
+}
 
 /** The name a foe remembers its last slam by, among what it has to wait for. */
 const SLAM = "slam";

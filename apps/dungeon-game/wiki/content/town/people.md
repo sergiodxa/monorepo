@@ -52,8 +52,9 @@ With a good name they also:
 - [[people/maeve|Maeve]] follows [[Morrigan]] and works with a raven.
 - [[people/zoilo|Zoilo]] follows [[Hades]] and digs graves and is good company.
 - [[people/dayo|Dayo]] follows [[Ogún]] and clears the way for the rest.
+- [[people/olwen|Olwen]] follows [[Cernunnos]] and looks after a flock.
 
-A playthrough begun when there were ten gods keeps the ten people it had.
+A playthrough keeps the people it began with, one for each god there was then.
 
 ### When somebody does not come back
 

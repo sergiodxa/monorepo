@@ -364,4 +364,28 @@ export default {
 			third: "Then I took out the hammer. It has my mark now, right under hers.",
 		},
 	},
+	"adventurer-17": {
+		"chapter-1": {
+			first:
+				"I lost a sheep down there. Before you say anything: I know. Who takes a sheep down there.",
+			second: "It followed me. They follow me. That's the whole job, and also the whole problem.",
+		},
+		"chapter-2": {
+			first:
+				"I found wool on the walls, at the height of a sheep. On five floors. It's doing better than I am.",
+			second: "And there were wolf tracks beside it. Not behind it. Beside it.",
+		},
+		"chapter-3": {
+			first: "I saw them. The sheep in front, and an old gray wolf after it, very serious.",
+			second:
+				"It wasn't chasing it. The sheep was leading, and the wolf was following. I know that walk.",
+		},
+		"chapter-4": {
+			first:
+				"I called the sheep and it came. The wolf sat down, and looked at me as you look at a relative.",
+			second:
+				"I left the gate open that night. In the morning there were forty-one, and one of them had gray ears.",
+			third: "I count forty-one now. If I get the same number twice, I go to sleep.",
+		},
+	},
 };

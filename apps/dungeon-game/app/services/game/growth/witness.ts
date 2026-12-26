@@ -132,6 +132,7 @@ function follow(fight: FightLog | null, happening: Happening): FightLog | null {
 		case "achieved":
 		case "slammed":
 		case "strayed":
+		case "mourned":
 			return fight;
 		default:
 			return null;
@@ -182,8 +183,22 @@ function swingAfter(
 	return { number: swing, felled: before?.number === swing ? before.felled + 1 : 1 };
 }
 
+/** Why a foe of the mission fell the wrong way, with how many were left before it; null when it fell well. */
+function spoiledBy(
+	{ isEscorted, isPoisoned }: Extract<Happening, { kind: "felled" }>,
+	kind: MissionKind,
+	left: number,
+): MissionLoss | null {
+	if (kind === "omen" && isPoisoned !== true) return "clean";
+	return kind === "pack" && left === 1 && isEscorted !== true ? "alone" : null;
+}
+
 /** The reason something loses a mission already begun, or null when it goes on. */
-function lossIn(happening: Happening, god: GodId, { cast, escapes }: Attempt): MissionLoss | null {
+function lossIn(
+	happening: Happening,
+	god: GodId,
+	{ cast, escapes, left }: Attempt,
+): MissionLoss | null {
 	if (isEscape(happening, god)) return escapes + 1 >= PREY.dens ? "escaped" : null;
 	let kind: MissionKind = MISSIONS[god];
 	if (kind === "cluster" && isApart(happening, cast)) return "apart";
@@ -195,9 +210,9 @@ function lossIn(happening: Happening, god: GodId, { cast, escapes }: Attempt): M
 			return (kind === "crossing" || kind === "breeze") && isReached ? "caught" : null;
 		}
 		case "felled":
-			return kind === "omen" && happening.isMission && happening.isPoisoned !== true
-				? "clean"
-				: null;
+			return happening.isMission ? spoiledBy(happening, kind, left) : null;
+		case "mourned":
+			return kind === "pack" ? "mourned" : null;
 		case "strayed":
 			return "strayed";
 		case "fallen":

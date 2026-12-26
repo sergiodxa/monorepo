@@ -36,6 +36,7 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
    - [[Morrigan]]: {{growth.FEATS.morrigan.poisoned}} enemies beaten while poisoned.
    - [[Hades]]: {{growth.FEATS.hades.ally}} enemies beaten by your allies.
    - [[Ogún]]: {{growth.FEATS.ogun.reaped}} hits of a swing that reached more than one enemy.
+   - [[Cernunnos]]: {{growth.FEATS.cernunnos.hunted}} hits on a foe that one of your animals is fighting.
 
    On later levels your god asks for another feat, and says so as soon as you go up. None of them comes back until you have done all of theirs. The page of each god lists them.
 
@@ -62,6 +63,7 @@ Only the feat of your current level counts, from the moment you reach that level
 - **Morrigan's** is a champion that has to be poisoned when it falls.
 - **Hades's** is a group of {{growth.PROXY.foes}} that only your allies may hit.
 - **Ogún's** is a group of {{growth.REAPING.foes}}, and {{growth.REAPING.once}} of them have to fall to the same swing.
+- **Cernunnos's** is a group of {{growth.PACK.foes}}. You lose if one of your animals falls on the way, or if none is in the room when the last foe does.
 
 If you lose, nothing is over: the mission waits for you on the same floor for as long as you need.
 

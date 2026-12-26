@@ -95,4 +95,9 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		left: null,
 		spells: [],
 	},
+	cernunnos: {
+		right: gift(plainWeapon("gift-right", "wood", "scepter")),
+		left: gift(plainFocus("gift-left", "wood", "horn")),
+		spells: ["wolf"],
+	},
 };

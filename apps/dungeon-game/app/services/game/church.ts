@@ -35,6 +35,7 @@ const PLACES: Readonly<Record<GodId, readonly [wing: Wing, pair: number]>> = {
 	morrigan: ["right", 6],
 	hades: ["right", 7],
 	ogun: ["left", 7],
+	cernunnos: ["left", 8],
 };
 
 /** The rows from one pair of statues to the next, and the ones the nave needs besides them. */

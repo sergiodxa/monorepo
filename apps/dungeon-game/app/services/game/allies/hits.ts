@@ -13,10 +13,12 @@ import type { HitEffects } from "../weapons/effects";
 
 import { landingWith } from "../casting";
 import { directionTo, FACINGS, facingOf } from "../combat";
+import { isAnimal } from "../favors";
 import { isBoss } from "../foes/bosses";
 import { WITHIN_REACH } from "../foes/marks";
 import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
+import { tell } from "../growing";
 import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE } from "../magic/branches/darkness/balance";
 import { SPELLBOOK } from "../magic/spells";
@@ -121,6 +123,7 @@ function fall(game: Game, ally: Ally): void {
 	game.allies = game.allies.filter((one) => one !== ally);
 	game.emit("ally-fell", ally, { ally: ally.kind });
 	happen(game, "ally-fell", { at: ally });
+	if (isAnimal(ally)) tell(game, { kind: "mourned" });
 	let { burst } = ally.form;
 	if (burst === undefined || !hasEffect(ally, "explode")) return;
 	game.emit("ally-slam", ally, { ally: ally.kind, radius: burst.radius });

@@ -90,6 +90,21 @@ describe("a foe beaten with the sword counts", () => {
 		}
 	});
 
+	test("while an animal is fighting it, and only an animal", () => {
+		for (let [kind, times] of [
+			["wolf", 1],
+			["warrior", 0],
+		] as const) {
+			let { foe, game } = asked("cernunnos", "cornered");
+			let ally = createAlly(kind, { x: foe.x - 20, y: foe.y }, { life: 5 });
+			ally.target = foe;
+			game.allies.push(ally);
+			wound(game, foe);
+			run(game, 0.6);
+			expect(count(game, "cernunnos"), kind).toBe(times);
+		}
+	});
+
 	test("before it notices, for Neith", () => {
 		let { foe, game } = asked("neith", "ambushed");
 		foe.action = { kind: "idle", time: 0 };

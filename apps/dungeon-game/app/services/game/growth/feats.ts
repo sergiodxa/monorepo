@@ -35,7 +35,9 @@ function met(conditions: Readonly<Partial<Record<FeatName, boolean>>>): FeatName
 }
 
 /** Whether a hit is the character's own, and neither what burns afterwards, an ally's nor a foe's. */
-export function isOwn({ with: harm }: Extract<Happening, { kind: "struck" }>): boolean {
+export function isOwn({
+	with: harm,
+}: Pick<Extract<Happening, { kind: "struck" }>, "with">): boolean {
 	return harm === "melee" || harm === "bow" || harm === "spell";
 }
 
@@ -62,6 +64,7 @@ function struckIn(happening: Extract<Happening, { kind: "struck" }>): FeatName[]
 			crowd: own && near >= SURROUNDED.foes,
 			chilled: own && isSlowed === true,
 			venomed: own && isPoisoned === true,
+			hunted: own && happening.isHunted === true,
 			shone: own && happening.isLit === true,
 			flames: harm === "fire",
 			joined: harm === "ally",
@@ -92,6 +95,7 @@ function felledIn(happening: Extract<Happening, { kind: "felled" }>): FeatName[]
 		ally: harm === "ally",
 		gathered: happening.isAccompanied === true,
 		felling: marks.includes("reaped"),
+		cornered: isOwn(happening) && happening.isHunted === true,
 	});
 }
 

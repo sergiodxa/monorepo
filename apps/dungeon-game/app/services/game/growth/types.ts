@@ -49,10 +49,12 @@ export type Deed = (typeof DEEDS)[number];
  * - `overwoven`: a foe beaten by a spell different from the one before.
  * - `ally`: a foe beaten by an ally; `gathered`, one that fell near an ally.
  * - `felling`: a foe beaten by a swing that reached several.
+ * - `cornered`: a foe the character beat while one of their animals was fighting it.
  * - `unseen`: a hit on a foe that had not noticed the character.
  * - `heavy`, `charged`, `swift`, `combo`, `jump`, `woven`, `reaped`, `sprouted`: a hit with that mark.
  * - `crowd`: a hit with several foes around.
  * - `chilled`, `venomed`: a hit on a foe already slowed, or already poisoned.
+ * - `hunted`: a hit on a foe one of the character's animals was fighting.
  * - `shone`: a hit with light, from a spell or a weapon.
  * - `flames`: a second of fire on a foe.
  * - `joined`: a hit of an ally.
@@ -83,6 +85,7 @@ export const FEAT_NAMES = [
 	"ally",
 	"gathered",
 	"felling",
+	"cornered",
 	"unseen",
 	"heavy",
 	"charged",
@@ -95,6 +98,7 @@ export const FEAT_NAMES = [
 	"crowd",
 	"chilled",
 	"venomed",
+	"hunted",
 	"shone",
 	"flames",
 	"joined",
@@ -244,6 +248,8 @@ export type Happening =
 			/** Whether the foe was already slowed or poisoned when it landed. */
 			isSlowed?: boolean;
 			isPoisoned?: boolean;
+			/** Whether an animal of the character's was fighting it. */
+			isHunted?: boolean;
 			/** Whether it did damage of light. */
 			isLit?: boolean;
 	  }
@@ -285,6 +291,9 @@ export type Happening =
 			/** Whether the character had not moved for a moment, and whether an ally was near it. */
 			isPlanted?: boolean;
 			isAccompanied?: boolean;
+			/** Whether an animal of the character's was fighting it, and whether any was still in the room. */
+			isHunted?: boolean;
+			isEscorted?: boolean;
 	  }
 	/** No foe of the room is left. */
 	| { kind: "cleared" }
@@ -296,6 +305,8 @@ export type Happening =
 	| { kind: "tracked" }
 	/** A foe was pushed against something solid. */
 	| { kind: "slammed" }
+	/** An animal of the character's fell. */
+	| { kind: "mourned" }
 	/** The character was away from the ground they defend for too long. */
 	| { kind: "strayed" }
 	/** The character came into the room of what has to be stolen or onto the ground to defend, or left the way in to cross the floor. */
@@ -319,7 +330,9 @@ export type MissionLoss =
 	| "apart"
 	| "alike"
 	| "strayed"
-	| "clean";
+	| "clean"
+	| "mourned"
+	| "alone";
 
 /** What the page tells the player after something happened. */
 export type GrowthNews =

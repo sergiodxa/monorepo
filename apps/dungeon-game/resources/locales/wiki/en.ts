@@ -447,6 +447,7 @@ export default {
 			morrigan: "{$count} foes beaten while poisoned",
 			hades: "{$count} foes beaten by an ally",
 			ogun: "{$count} hits of a swing that reached more than one foe",
+			cernunnos: "{$count} hits on a foe that one of your animals is fighting",
 		},
 	},
 	/** The page of the Abyss. */

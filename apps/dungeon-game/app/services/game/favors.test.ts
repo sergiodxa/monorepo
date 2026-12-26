@@ -15,7 +15,7 @@ import type { SpellId } from "./magic/spells";
 import type { Foe, GameEvent, GodId } from "./types";
 
 import { createAlly } from "./allies/state";
-import { AMATERASU, HADES, HURT, MORRIGAN, PACHAMAMA, SHU } from "./balance";
+import { AMATERASU, CERNUNNOS, HADES, HURT, MORRIGAN, PACHAMAMA, SHU } from "./balance";
 import { hurt, strikeHero } from "./strikes";
 
 /** An attack a shield stops. */
@@ -175,5 +175,34 @@ describe("Hades", () => {
 
 	test("nobody else's god does", () => {
 		expect(harvested("tyr").near.life).toBe(0.5);
+	});
+});
+
+describe("Cernunnos", () => {
+	/** The life one hit takes from a foe that an ally is fighting, and what the hit set off. */
+	function hit(god: GodId, kind: "wolf" | "warrior", isBusy = true) {
+		let { foe, game } = caster("wolf", god);
+		let ally = createAlly(kind, { x: foe.x + 20, y: foe.y }, { life: 5 });
+		ally.target = isBusy ? foe : null;
+		game.allies.push(ally);
+		game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 } });
+		return {
+			happened: game.takeEvents().map((event) => event.kind),
+			learned: game.progress.pending.endurance,
+			life: 50 - foe.life,
+		};
+	}
+
+	test("a foe an animal is fighting loses more life, and it is seen and learned from", () => {
+		let blessed = hit("cernunnos", "wolf");
+		expect(blessed.life - hit("tyr", "wolf").life).toBeGreaterThanOrEqual(CERNUNNOS.bite * 0.9);
+		expect(blessed.happened).toContain("hunted");
+		expect(blessed.learned).toBeGreaterThan(0);
+	});
+
+	test("an animal busy with nobody, or an ally that is no animal, adds nothing", () => {
+		let plain = hit("tyr", "wolf").life;
+		expect(hit("cernunnos", "wolf", false).life).toBeCloseTo(plain, 5);
+		expect(hit("cernunnos", "warrior").life).toBeCloseTo(plain, 5);
 	});
 });

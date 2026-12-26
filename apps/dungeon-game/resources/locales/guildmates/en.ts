@@ -112,6 +112,12 @@ export default {
 				"A heavy sword is slow, so wait until there are three of them. Then it's fast enough.",
 			third: "Your sword, the hinge, the cooking pot: all of it is iron. Wish it a good morning.",
 		},
+		"adventurer-17": {
+			name: "Olwen",
+			first: "This one is called Monday. It got tired on Monday, and I've been carrying it since.",
+			second: "Let the wolf go first and hit whoever it bites. The wolf does the polite part.",
+			third: "I count them every night. If I get the same number twice, I go to sleep.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -173,6 +179,11 @@ export default {
 		"adventurer-16": {
 			first: "Ogún, this is the hammer I told you about. Look how well it came out.",
 			second: "I don't ask him for the road to be easy. I ask him for it to be open.",
+		},
+		"adventurer-17": {
+			first:
+				"Cernunnos asked me how the flock was before asking about me. That's how I know it's really him.",
+			second: "Monday prays too. It mostly chews the candle, but he says it counts.",
 		},
 	},
 };

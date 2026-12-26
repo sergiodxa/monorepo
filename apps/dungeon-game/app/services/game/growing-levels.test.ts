@@ -15,6 +15,7 @@ import { landingBy, paceOf, planHeist } from "../../test/heist";
 import type { GrowthNews } from "./growth/types";
 import type { Foe, GodId, Side } from "./types";
 
+import { createAlly } from "./allies/state";
 import { FIXED_STEP } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
 import { fieldOn } from "./growing";
@@ -82,6 +83,12 @@ const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 	},
 	ogun: (game, foe) => {
 		hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, { harm: "melee", swing: 1 });
+	},
+	cernunnos: (game, foe) => {
+		if (game.allies.length === 0) {
+			game.allies.push(createAlly("wolf", { x: game.hero.x, y: game.hero.y }, { life: 1e6 }));
+		}
+		wound(game, foe);
 	},
 };
 

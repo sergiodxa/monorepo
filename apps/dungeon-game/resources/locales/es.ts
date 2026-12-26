@@ -468,6 +468,10 @@ export default {
 				gives: "Hierro. Lo forjé para los brazos que vas a tener.",
 				sends: "Andá al Gremio y registrate. El camino ya te lo abrí.",
 			},
+			cernunnos: {
+				gives: "Un cuerno, y un cetro de una rama que se cayó sola. Soplá, y fijate quién viene.",
+				sends: "Andá al Gremio y registrate. El lobo puede esperar afuera. Él dice que no.",
+			},
 		},
 		gift: {
 			title: "El regalo de {$god}",
@@ -615,6 +619,12 @@ export default {
 			who: "El dios del hierro, de la fragua y de quienes trabajan con las manos. Abre los caminos.",
 			blessing:
 				"Empezás con una espada pesada. Cada enemigo después del primero que alcanza un mismo golpe lo hace más fuerte.",
+		},
+		cernunnos: {
+			name: "Cernunnos",
+			who: "El dios del bosque y de todo lo que corre en él. Lleva cuernos de ciervo, y habla solo después de escuchar.",
+			blessing:
+				"Empezás con Lobo. Un enemigo que está peleando con uno de tus animales recibe más daño tuyo.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

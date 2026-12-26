@@ -30,6 +30,7 @@ import {
 	CROSSROADS,
 	FIELD,
 	ORDEAL,
+	PACK,
 	PREY,
 	PROXY,
 	REAPING,
@@ -146,6 +147,7 @@ const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
 	morrigan: [1],
 	hades: [PROXY.foes],
 	ogun: [REAPING.foes],
+	cernunnos: [PACK.foes],
 };
 
 describe("the plan", () => {
@@ -554,6 +556,30 @@ describe("the group of Hades", () => {
 			expect(lossOf("hades", FIGHT, struck(by))).toBe("weapon");
 		}
 		expect(lossOf("hades", FIGHT, struck("returned"))).toBeNull();
+	});
+});
+
+describe("the pack of Cernunnos", () => {
+	/** Everyone in the group falls, the last of them with an animal in the room or without one. */
+	function falls(isEscorted: boolean): Happening[] {
+		let one = felled() as Extract<Happening, { kind: "felled" }>;
+		let last: Happening = { ...one, isEscorted };
+		return [...Array.from({ length: PACK.foes - 1 }, () => felled()), last];
+	}
+
+	test("is won with an animal in the room when the last one falls, whoever strikes it", () => {
+		let end = tell("cernunnos", accepted("cernunnos"), FIGHT, ...falls(true));
+		expect(end.growth.mission.state).toBe("won");
+	});
+
+	test("is lost with none there, or once an animal falls on the way", () => {
+		expect(lossOf("cernunnos", FIGHT, ...falls(false))).toBe("alone");
+		expect(lossOf("cernunnos", FIGHT, felled(), { kind: "mourned" })).toBe("mourned");
+	});
+
+	test("an animal that falls before the group wakes up costs nothing", () => {
+		let end = tell("cernunnos", accepted("cernunnos"), { kind: "mourned" });
+		expect(end.growth.mission.state).toBe("taken");
 	});
 });
 

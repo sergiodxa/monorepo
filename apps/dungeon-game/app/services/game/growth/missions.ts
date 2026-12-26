@@ -32,6 +32,7 @@ import {
 	MISSION_SCORE,
 	ORDEAL,
 	OMEN,
+	PACK,
 	PREY,
 	PROXY,
 	REAPING,
@@ -76,6 +77,7 @@ export const MISSIONS = {
 	morrigan: "omen",
 	hades: "proxy",
 	ogun: "reaping",
+	cernunnos: "pack",
 } as const satisfies Record<GodId, string>;
 
 /** The missions only the character's own hands and spells can win, which an ally would spoil by helping. */
@@ -130,6 +132,7 @@ export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	omen: 1,
 	proxy: PROXY.foes,
 	reaping: REAPING.foes,
+	pack: PACK.foes,
 };
 
 /** Where the character stands with their god's mission, for the statue and the menus. */
@@ -265,6 +268,7 @@ const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
 	breeze: [...UPRIGHT],
 	field: [...UPRIGHT],
 	proxy: [...UPRIGHT],
+	pack: [...UPRIGHT],
 	omen: ["guard", "treant", "golem", "crab", "wight", "skeleton"],
 	champion: ["guard", "treant", "drowned", "golem", "wight", "skeleton"],
 	prey: ["ice-wolf", "wolf", "spider", "crab", "salamander", "bat", "skeleton"],
@@ -397,6 +401,7 @@ const STATS: Readonly<
 	omen: OMEN,
 	proxy: PROXY,
 	reaping: REAPING,
+	pack: PACK,
 };
 
 /** The missions whose first foe is a strong one. */

@@ -464,6 +464,10 @@ export default {
 				gives: "Iron. I forged it for the arms you are going to have.",
 				sends: "Go to the Guild and register. I already cleared the road.",
 			},
+			cernunnos: {
+				gives: "A horn and a scepter from a branch that fell by itself. Blow, and see who comes.",
+				sends: "Go to the Guild and register. The wolf can wait outside. It says it will not.",
+			},
 		},
 		gift: {
 			title: "The gift of {$god}",
@@ -610,6 +614,12 @@ export default {
 			who: "The god of iron, of the forge and of those who work with their hands. He opens the roads.",
 			blessing:
 				"You start with a heavy sword. Each foe past the first that one swing reaches makes that swing stronger.",
+		},
+		cernunnos: {
+			name: "Cernunnos",
+			who: "The god of the forest and of everything that runs in it. He wears antlers, and speaks only when he has listened.",
+			blessing:
+				"You start with Wolf. A foe that one of your animals is fighting takes more damage from you.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

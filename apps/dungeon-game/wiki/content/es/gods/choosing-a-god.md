@@ -31,6 +31,7 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 | [[Morrigan]]   | preparan el final de una pelea antes de que empiece | Daga, [[Dardo venenoso]]                    |
 | [[Hades]]      | prefieren no pelear a solas                         | Cetro, una calavera, [[Esqueleto guerrero]] |
 | [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe       | [[Mandoble]]                                |
+| [[Cernunnos]]  | quieren un animal al lado y pegar junto a él        | [[Cetro]], cuerno y [[Lobo]]                |
 
 ## Qué hace crecer cada uno
 

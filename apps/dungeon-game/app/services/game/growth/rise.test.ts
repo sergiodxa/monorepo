@@ -115,6 +115,7 @@ describe("the record", () => {
 				morrigan: 0,
 				hades: 0,
 				ogun: 0,
+				cernunnos: 0,
 			},
 			fights: 1,
 			fled: 1,

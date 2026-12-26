@@ -434,6 +434,7 @@ export default {
 			morrigan: "{$count} enemigos vencidos mientras estaban envenenados",
 			hades: "{$count} enemigos vencidos por un aliado",
 			ogun: "{$count} golpes que alcanzaron a más de un enemigo",
+			cernunnos: "{$count} golpes a un enemigo que está peleando con uno de tus animales",
 		},
 	},
 	abyss: {

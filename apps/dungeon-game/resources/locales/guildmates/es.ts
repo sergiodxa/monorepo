@@ -109,6 +109,13 @@ export default {
 			second: "Una espada pesada es lenta, así que esperá a que sean tres. Ahí ya alcanza.",
 			third: "Tu espada, la bisagra, la olla: todo eso es hierro. Dale los buenos días.",
 		},
+		"adventurer-17": {
+			name: "Olwen",
+			first: "Este se llama Lunes. Se cansó un lunes, y desde entonces lo llevo a upa.",
+			second:
+				"Que el lobo vaya primero, y pegale al que muerde. El lobo se ocupa de las presentaciones.",
+			third: "Los cuento todas las noches. Si me da dos veces lo mismo, me voy a dormir.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -169,6 +176,10 @@ export default {
 		"adventurer-16": {
 			first: "Ogún, este es el martillo del que te hablé. Mirá qué bien salió.",
 			second: "No le pido que el camino sea fácil. Le pido que esté abierto.",
+		},
+		"adventurer-17": {
+			first: "Cernunnos me preguntó por el rebaño antes que por mí. Así sé que es él de verdad.",
+			second: "Lunes también reza. Más que nada mastica la vela, pero él dice que vale.",
 		},
 	},
 };

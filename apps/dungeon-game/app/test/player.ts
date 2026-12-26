@@ -26,6 +26,7 @@ import { calledBy } from "../services/game/allies/kinds/index";
 import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
+import { plightOf } from "../services/game/favors";
 import { isClear, isInSight, isSolid, sizeOf, TILE } from "../services/game/floor";
 import {
 	isAwake,
@@ -231,6 +232,9 @@ const CALLS = { again: 0.2, keeps: 85, wakes: 18 } as const;
 
 /** How near somebody who slips past the foes lets one come before they hide, in pixels. */
 const HIDES = 110;
+
+/** How much nearer a foe their god helps with looks to somebody, in pixels. */
+const HELPED = 40;
 
 /** Holds the buttons of one game. */
 export class Player {
@@ -840,11 +844,14 @@ export class Player {
 		return { x: foe.x - front.y * side * 22, y: foe.y + front.x * side * 22 };
 	}
 
-	/** How much a foe is worth going for: the open and the close first, and those behind a shield last. */
+	/** How much a foe is worth going for: the open, the close and the ones a god helps with first, and those behind a shield last. */
 	#worth(foe: Foe): number {
-		let { hero } = this.game;
+		let { hero, progress } = this.game;
+		let isHelped = progress.god === "cernunnos" && plightOf(this.game, foe).isHunted;
 		let distance = Math.hypot(foe.x - hero.x, foe.y - hero.y);
-		return distance + (isGuarding(foe) ? 50 : 0) - (this.#isOpen(foe) ? 40 : 0);
+		return (
+			distance + (isGuarding(foe) ? 50 : 0) - (this.#isOpen(foe) ? 40 : 0) - (isHelped ? HELPED : 0)
+		);
 	}
 
 	/** Whether a foe cannot answer right now. */

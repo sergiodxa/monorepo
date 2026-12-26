@@ -13,6 +13,7 @@ import type { Foe, GodId, Hero, Progress } from "./types";
 import {
 	AFFINITY,
 	ATHENA,
+	CERNUNNOS,
 	HECATE,
 	HERMES,
 	HADES,
@@ -55,6 +56,7 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	morrigan: "dexterity",
 	hades: "magic",
 	ogun: "strength",
+	cernunnos: "endurance",
 };
 
 /** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
@@ -140,7 +142,7 @@ export function primeOf({ god, world }: Progress): number {
 	return favorOf(world, god, "hermes") > 0 ? HERMES.time : 0;
 }
 
-/** What a hit gains from Hermes, Skadi and Morrigan: a power to multiply by, and life to add. */
+/** What a hit gains from the gods who look at how things are as it lands: a power to multiply by, and life to add. */
 export interface Edge {
 	power: number;
 	bite: number;
@@ -148,23 +150,39 @@ export interface Edge {
 	isSwift: boolean;
 	isChilled: boolean;
 	isDoomed: boolean;
+	isHunted: boolean;
 }
 
-/** What the gods add to a hit of any kind, by the last roll of the character, and the ice and the poison on the foe. */
+/** What goes on around a foe, which some gods look at. */
+export interface Plight {
+	/** Whether an animal of the character's is fighting it. */
+	isHunted: boolean;
+}
+
+/** What the gods add to a hit of any kind, by the last roll of the character, and what the foe is going through. */
 export function edgeOf(
 	{ god, world }: Progress,
 	{ primed = 0 }: Pick<Hero, "primed">,
 	{ poisoned, slowed }: Pick<Foe, "poisoned" | "slowed">,
+	{ isHunted }: Plight,
 ): Edge {
 	let swift = primed > 0 ? favorOf(world, god, "hermes") : 0;
 	let cold = slowed > 0 ? favorOf(world, god, "skadi") : 0;
 	let venom = poisoned > 0 ? favorOf(world, god, "morrigan") : 0;
+	let pack = isHunted ? favorOf(world, god, "cernunnos") : 0;
+	let shares = [
+		[HERMES, swift],
+		[SKADI, cold],
+		[MORRIGAN, venom],
+		[CERNUNNOS, pack],
+	] as const;
 	return {
-		power: (1 + HERMES.power * swift) * (1 + SKADI.power * cold) * (1 + MORRIGAN.power * venom),
-		bite: HERMES.bite * swift + SKADI.bite * cold + MORRIGAN.bite * venom,
+		power: shares.reduce((all, [{ power }, favor]) => all * (1 + power * favor), 1),
+		bite: shares.reduce((all, [{ bite }, favor]) => all + bite * favor, 0),
 		isSwift: swift > 0,
 		isChilled: cold > 0,
 		isDoomed: venom > 0,
+		isHunted: pack > 0,
 	};
 }
 

@@ -58,6 +58,7 @@ const RECORD = s.object({
 		morrigan: LATER_FEAT,
 		hades: LATER_FEAT,
 		ogun: LATER_FEAT,
+		cernunnos: LATER_FEAT,
 	}),
 	fights: s.number(),
 	fled: s.number(),
