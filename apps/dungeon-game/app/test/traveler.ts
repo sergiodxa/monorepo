@@ -128,6 +128,8 @@ export interface Person {
 	piece?: { id: UniqueId; isNamed: boolean };
 	/** Whether they never cast, read or buy a spell. */
 	isMundane?: boolean;
+	/** Whether they give up a basic spell, for a better one of their god's branch. */
+	upgrades?: boolean;
 	/** Whether they keep away while they have mana, or close in; what their god suggests without it. */
 	keepsAway?: boolean;
 	/** Whether they try to surprise whoever has not seen them; what their god suggests without it. */
@@ -1328,9 +1330,27 @@ export class Traveler extends Player {
 		let rankOf = (spell: SpellId) => SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
 		let books = game.progress.bag.items.filter((item) => item.type === "grimoire");
 		for (let { id } of books.sort((a, b) => rankOf(b.spell) - rankOf(a.spell))) {
-			if (game.read(id)) game.learn();
+			if (game.read(id) && game.learn() === "full") this.#upgrade();
 			game.closeReading();
 		}
+	}
+
+	/**
+	 * Gives up the least trained basic spell for the one being read, when it is the first of its rank and of
+	 * the branch their god gives.
+	 */
+	#upgrade(): void {
+		let { magic, god } = this.game.progress;
+		let spell = this.game.reading?.spell;
+		let gift = god === null ? undefined : GIFTS[god].spells[0];
+		if (this.person.upgrades !== true || spell === undefined || gift === undefined) return;
+		let { element, rank } = SPELLBOOK[spell];
+		let slots = magic.slots.flatMap((known, slot) =>
+			known === null ? [] : [{ slot, level: known.level, rank: SPELLBOOK[known.spell].rank }],
+		);
+		if (element !== SPELLBOOK[gift].element || slots.some((one) => one.rank === rank)) return;
+		let basics = slots.filter((one) => one.rank === "basic").sort((a, b) => a.level - b.level);
+		if (basics.length > 0) this.game.forget(basics[0]!.slot);
 	}
 
 	/** Buys a grimoire for a free button, and reads it at once. */
