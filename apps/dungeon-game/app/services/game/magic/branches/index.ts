@@ -10,6 +10,7 @@ import { DARKNESS } from "./darkness/spells";
 import { EARTH } from "./earth/spells";
 import { FIRE } from "./fire/spells";
 import { ICE } from "./ice/spells";
+import { ILLUSION } from "./illusion/spells";
 import { LIGHT } from "./light/spells";
 import { LIGHTNING } from "./lightning/spells";
 import { NATURE } from "./nature/spells";
@@ -29,6 +30,7 @@ export const BRANCHES = {
 	necromancy: NECROMANCY,
 	nature: NATURE,
 	runes: RUNIC,
+	illusion: ILLUSION,
 } as const;
 
 /** The branches by name, each as it was declared. */

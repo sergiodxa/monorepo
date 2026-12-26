@@ -13,6 +13,7 @@ A stunned enemy cannot move, attack or defend itself. It is the best moment to h
 - Lightning spells once they reach level 5: [[Spark]], [[Chain Lightning]] and [[Storm]].
 - [[Rock]], [[Ray of Light]] and [[Healing]] once they reach level 5, [[Hurricane]] once it reaches level 10, and [[Earthquake]] and [[Runic Circle]] once they reach level 20.
 - A [[Skeleton Archer]] once its spell reaches level 20, and a [[Golem (spell)|golem]] of yours at level 10, now and then. So does an [[Ice Elemental]] from level 20, and a [[Thunder Elemental]] from level 5.
+- The hit that ends an [[Invisibility]] at level 10, and a [[Confusion]] at level 20 as it wears off.
 - A [[Hawk]] once its spell reaches level 10, and a [[Bear]] at level 20, now and then.
 - Heavy hits with the blessing of [[Thor]]: {{fight.THOR.stun}} seconds.
 - Breaking a shield: {{fight.SHIELD_BEARER.broken}} seconds.

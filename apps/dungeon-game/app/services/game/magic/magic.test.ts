@@ -63,7 +63,7 @@ interface ArenaOptions {
 }
 
 /** The spells that do their work themselves; the ones that call an ally are tried with a whole game. */
-const THROWN = SPELLS.filter((spell) => calledBy(spell) === null);
+const THROWN = SPELLS.filter((spell) => calledBy(spell) === null && spell !== "invisibility");
 
 /**
  * A character at the bottom of a room with one spell. Foes stand still, and resolve hits by the game's
@@ -135,6 +135,8 @@ class Arena implements SpellWorld {
 	}
 
 	call(): void {}
+
+	veil(): void {}
 
 	learn(amount: number): void {
 		this.earned += amount;

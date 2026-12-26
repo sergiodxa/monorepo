@@ -1,0 +1,101 @@
+/**
+ * Draws an ally that is the character once more: their body, hair, clothes and paint, with the gear they hold
+ * right now, doing what the ally does, in the light of an illusion.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Ally } from "~/app/services/game/allies/state";
+import type { Game } from "~/app/services/game/engine";
+import type { Hero, HeroAction } from "~/app/services/game/types";
+
+import { handOfTwin, weaponOfTwin } from "~/app/services/game/allies/twin";
+import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
+import { BOW } from "~/app/services/game/weapons/moves";
+import { place, snap } from "~/resources/art/sprite";
+
+import type { Ghost } from "../ghost";
+import type { Brush, Scene } from "../scene";
+
+import { drawArms } from "../arms";
+import { isMoving } from "../creatures";
+import { drawGhost } from "../ghost";
+import { drawFigure } from "../hero";
+import { stanceFor } from "../stance";
+
+import type { AllyDrawing } from "./drawing";
+
+import { FLASH, placeOf } from "./drawing";
+
+/** The share of a hit a double holds its weapon back at while it prepares it. */
+const HELD_BACK = 0.12;
+
+/** The action of the character that shows what the ally does with the weapon they hold. */
+function actionOf({ progress: { gear } }: Scene["game"], ally: Ally): HeroAction {
+	let { action, form, sinceHit } = ally;
+	if (sinceHit < FLASH) return { kind: "stagger", time: 0, length: FLASH };
+	if (action.kind !== "windup" && action.kind !== "strike") return { kind: "free" };
+	let weapon = weaponOfTwin(gear);
+	let hand = handOfTwin(gear);
+	let isWaiting = action.kind === "windup";
+	let share = Math.min(1, action.time / (isWaiting ? form.windup : form.strike));
+	if (weapon === "bow" && isWaiting) {
+		let { full } = BOW.chain[0]!.time;
+		return { kind: "charge", time: share * full, hand, weapon, isHeavy: false };
+	}
+	let swing = { kind: "swing", time: 0, step: 0, struck: new Set<number>(), hand, weapon } as const;
+	let whole = timeOf({ ...swing, isHeavy: false });
+	let from = Math.max(HELD_BACK, blowOf({ ...swing, isHeavy: false })?.edge.from ?? 0);
+	let part = isWaiting ? from * share : from + (1 - from) * share;
+	return { ...swing, isHeavy: false, time: whole * part };
+}
+
+/** The character as the ally is now. */
+function standingAs({ game, time }: Scene, ally: Ally): Hero {
+	let { action, facing, walked } = ally;
+	return {
+		...game.hero,
+		...placeOf(ally, time),
+		facing,
+		walked,
+		action: actionOf(game, ally),
+		aim: action.kind === "windup" || action.kind === "strike" ? action.aim : null,
+		chain: { right: 0, left: 0, time: 0 },
+		guard: null,
+		moving: isMoving(ally, time),
+		safe: 0,
+	};
+}
+
+/** Draws the character once more, where an ally stands. */
+function drawTwin(brush: Brush, scene: Scene, ally: Ally, ghost: Ghost): void {
+	let { artwork, time, wardrobe } = scene;
+	let { progress } = scene.game;
+	let hero = standingAs(scene, ally);
+	let posing: Pick<Game, "hero" | "progress" | "weaponsAway"> = {
+		hero,
+		progress,
+		weaponsAway: false,
+	};
+	let stance = stanceFor(posing, time);
+	let arming = { arms: artwork.arms, gear: progress.gear, hero, stance };
+	drawGhost(brush, hero, ghost, (sheet) => {
+		drawArms(sheet, arming, false);
+		drawFigure(sheet, { game: posing, wardrobe }, stance);
+		drawArms(sheet, arming, true);
+		for (let { x, y } of stance.fists) {
+			place(sheet.context, wardrobe.armored.fist, snap(hero.x + x) - 2, snap(hero.y + y) - 2);
+		}
+	});
+}
+
+/** How a room draws the character once more, in a light that says which illusion it is. */
+export function asTwin(ghostAt: (ally: Ally, time: number) => Ghost): AllyDrawing {
+	return {
+		tall: 26,
+		shadow: 1,
+		light: { glow: "illusion", size: 0.3 },
+		draw: (brush, scene, ally) => drawTwin(brush, scene, ally, ghostAt(ally, scene.time)),
+	};
+}

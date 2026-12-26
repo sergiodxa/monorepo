@@ -3,7 +3,7 @@ A [[Staff]] for one hand. It gives your [[Casting spells|spells]] half of what a
 ## What goes beside it
 
 - **A [[Mage's objects|book]]** gives your spells the other half. A scepter and a book are worth exactly the staff of their material.
-- **A [[Mage's objects|book, an orb or a skull]]** strikes nobody: it works on every spell you cast while you hold it.
+- **A [[Mage's objects|book, an orb, a skull or a mask]]** strikes nobody: it works on every spell you cast while you hold it.
 - **A [[Shield]]** keeps you standing while you cast, which a staff never lets you do.
 - **Another short weapon** works too. Two scepters do not add up: only the stronger one counts for your spells.
 

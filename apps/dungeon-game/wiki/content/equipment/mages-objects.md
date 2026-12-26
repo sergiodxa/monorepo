@@ -5,6 +5,7 @@ aliases:
   - Orb
   - Skull
   - Runestone
+  - Mask
   - Mage's object
 icon: /images/items/orb.png
 ---

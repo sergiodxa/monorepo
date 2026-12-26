@@ -284,8 +284,13 @@ describe("allies", () => {
 		expectWhole(look.face.grid, look.face.palette, { width: 8, height: 7 });
 		if (look.walk !== undefined) expect(look.walk.frames).toHaveLength(4);
 		let isStill = FACINGS_DRAWN.every((facing) => look.held?.[facing] !== undefined);
-		let figures = [look.creature !== undefined, look.walk !== undefined, isStill].filter(Boolean);
-		expect(figures).toHaveLength(kind === "raised" ? 0 : 1);
+		let drawn = [
+			look.creature !== undefined,
+			look.walk !== undefined,
+			look.isTwin === true,
+			isStill,
+		];
+		expect(drawn.filter(Boolean)).toHaveLength(kind === "raised" ? 0 : 1);
 		for (let frame of look.walk?.frames ?? []) {
 			expectWhole(frame, look.walk!.palette, { width: 16, height: 24 });
 		}

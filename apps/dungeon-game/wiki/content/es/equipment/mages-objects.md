@@ -5,6 +5,7 @@ aliases:
   - Orbe
   - Calavera
   - Piedra rúnica
+  - Máscara
   - Objeto de mago
 icon: /images/items/orb.png
 ---

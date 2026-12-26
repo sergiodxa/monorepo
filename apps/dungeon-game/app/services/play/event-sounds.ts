@@ -115,6 +115,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	joined: ["prayer", 0.5],
 	"rival-met": ["minotaur-roar", 0.5],
 	"rival-beaten": ["loot-legendary", 0.7],
+	unveiled: ["invisibility-impact", 0.5],
 	"ally-hit": ["wound", 0.3],
 	"ally-fell": ["shatter", 0.45],
 	"ally-back": ["ready", 0.25],

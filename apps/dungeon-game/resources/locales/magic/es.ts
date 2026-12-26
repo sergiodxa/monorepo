@@ -11,6 +11,7 @@ import darkness from "./es/darkness";
 import earth from "./es/earth";
 import fire from "./es/fire";
 import ice from "./es/ice";
+import illusion from "./es/illusion";
 import light from "./es/light";
 import lightning from "./es/lightning";
 import nature from "./es/nature";
@@ -19,7 +20,19 @@ import runes from "./es/runes";
 import wind from "./es/wind";
 
 /** The texts of each branch. */
-const BRANCHES = { fire, ice, lightning, wind, earth, light, darkness, necromancy, nature, runes };
+const BRANCHES = {
+	fire,
+	ice,
+	lightning,
+	wind,
+	earth,
+	light,
+	darkness,
+	necromancy,
+	nature,
+	runes,
+	illusion,
+};
 
 export default {
 	/** The first time each thing matters, beside its button. */

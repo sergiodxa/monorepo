@@ -1,0 +1,21 @@
+/**
+ * The double, drawn as the character with everything they wear: here is only the mask that stands for it in
+ * the status and the color of its orders.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { ILLUSION } from "../spells/illusion";
+
+import type { AllyLook } from "./look";
+
+/** How the double looks. */
+export const DOUBLE_LOOK = {
+	light: "#ff9cd0",
+	face: {
+		palette: ILLUSION,
+		grid: [".oooooo.", "oppppcco", "opoopoco", "oppppcco", "opoooCco", ".oPPCCo.", "..oooo.."],
+	},
+	isTwin: true,
+} as const satisfies AllyLook;

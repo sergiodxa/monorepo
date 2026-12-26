@@ -165,6 +165,10 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		bits: { count: 24, paints: [...SPARK, "#ffc648"], speed: 80, weight: -40 },
 		ring: "#ffd35a",
 	},
+	unveiled: {
+		bits: { count: 14, paints: ["#c8fff4", "#ff9cd0", "#ffffff"], speed: 70, weight: -30 },
+		ring: "#ffb0d8",
+	},
 	"ally-hit": { bits: { count: 7, paints: BONE, speed: 100 } },
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };

@@ -8,8 +8,11 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { AllyData } from "~/app/services/game/allies/ally";
+
 import { AIR_ELEMENTAL } from "~/app/services/game/allies/kinds/air-elemental";
 import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { LIGHT_ELEMENTAL } from "~/app/services/game/allies/kinds/light-elemental";
 import { SENTINEL } from "~/app/services/game/allies/kinds/sentinel";
 import { EXPLOSION } from "~/app/services/game/magic/balance";
@@ -166,6 +169,14 @@ test("every spell has an icon of sixteen by sixteen with a shape of its own", ()
 		return icon.grid.join("\n").replaceAll(/[^.\n]/g, "#");
 	});
 	expect(new Set(shapes).size).toBe(SPELLS.length);
+});
+
+test("every ally that may shoot has something to show where its shot lands", () => {
+	for (let ally of Object.values<AllyData>(ALLIES)) {
+		let { isTwin = false, shot, spell } = ally;
+		if (!isTwin && shot === undefined) continue;
+		expect(SPELL_ANIMATIONS[spell], spell).toHaveProperty("impact");
+	}
 });
 
 describe("a line of lightning", () => {

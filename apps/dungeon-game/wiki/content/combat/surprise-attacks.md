@@ -21,6 +21,7 @@ The moment one notices you, it warns everyone in the room.
 - Come from behind, or from behind a pillar.
 - Take off heavy armor if you like to fight this way. Two heavy pieces more than double the noise of your steps.
 - Open with your strongest hit. A charged attack or a heavy hit is worth more here than anywhere else.
+- [[Invisibility]] hides you from their eyes, not from their ears, and makes the first hit stronger.
 - A [[Bow]] is quiet, so it can start the fight from far away.
 
 [[Neith]] is the goddess of this way of fighting. With her blessing the first hit is at least {{percent fight.NEITH.power.base}} stronger, and grows with your dexterity.

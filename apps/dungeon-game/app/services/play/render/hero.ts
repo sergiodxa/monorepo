@@ -19,11 +19,14 @@ import { place, snap } from "~/resources/art/sprite";
 
 import { drawNumber } from "../hud";
 
+import type { Ghost } from "./ghost";
 import type { Brush, Scene } from "./scene";
+import type { Posing } from "./stance";
 
 import { drawArms } from "./arms";
 import { drawFlash, drawGlint, drawLink, drawRing, drawTrail } from "./blows";
 import { castShadow, drawBody } from "./brush";
+import { drawGhost } from "./ghost";
 import { settle } from "./settle";
 import { stanceFor } from "./stance";
 
@@ -37,8 +40,11 @@ const TUMBLE = 1.25;
 const OVER_GIANT = 7;
 
 /** Draws the body of a character on its feet, tumbling through a roll or lying where it fell. */
-function drawFigure(brush: Brush, scene: Scene, stance: Stance): void {
-	let { game, wardrobe } = scene;
+export function drawFigure(
+	brush: Brush,
+	{ game, wardrobe }: Pick<Scene, "wardrobe"> & { game: Posing },
+	stance: Stance,
+): void {
 	let { hero } = game;
 	let { action } = hero;
 	let { context } = brush;
@@ -73,6 +79,19 @@ function hopOf(game: Game): number {
 	return Math.sin(Math.min(1, action.time / dodgeTime(game)) * Math.PI) * 3;
 }
 
+/** The seconds before an invisibility ends in which the character flickers. */
+const SHOWING = 1.5;
+
+/**
+ * How the character is drawn while no foe sees them, or null: half clear with a bright edge, so whoever plays
+ * never loses them, and flickering as it is about to end.
+ */
+function veilOf({ veil }: Hero, time: number): Ghost | null {
+	if (veil === undefined || veil === null) return null;
+	let isShowing = veil.left < SHOWING && Math.floor(time * 10) % 2 === 0;
+	return { edge: "#c8fff4", wash: "#c8f4ff", strength: 0.35, opacity: isShowing ? 0.9 : 0.55 };
+}
+
 /** Draws the character between the gear behind it and the gear in front, with the light of its blows. */
 export function drawHero(brush: Brush, scene: Scene): void {
 	let { game, time } = scene;
@@ -88,13 +107,18 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	let stance = settle(game, stanceFor(game, time));
 	if (hero.facing === "up" && !stance.isTurning) drawTrail(brush, scene, stance);
 	let arming = { arms: scene.artwork.arms, gear: game.progress.gear, hero, stance };
-	drawArms(brush, arming, false);
-	drawFigure(brush, scene, stance);
-	if (hero.facing !== "up" && !stance.isTurning) drawTrail(brush, scene, stance);
-	drawArms(brush, arming, true);
-	for (let { x, y } of stance.fists) {
-		place(context, scene.wardrobe.armored.fist, snap(hero.x + x) - 2, snap(hero.y + y) - 2);
-	}
+	let draw = (to: Brush) => {
+		drawArms(to, arming, false);
+		drawFigure(to, scene, stance);
+		if (hero.facing !== "up" && !stance.isTurning) drawTrail(to, scene, stance);
+		drawArms(to, arming, true);
+		for (let { x, y } of stance.fists) {
+			place(to.context, scene.wardrobe.armored.fist, snap(hero.x + x) - 2, snap(hero.y + y) - 2);
+		}
+	};
+	let veil = veilOf(hero, time);
+	if (veil === null) draw(brush);
+	else drawGhost(brush, hero, veil, draw);
 	context.restore();
 	drawFlash(brush, scene);
 	drawGlint(brush, scene, stance);

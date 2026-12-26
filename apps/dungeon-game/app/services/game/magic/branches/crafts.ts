@@ -13,6 +13,7 @@ import { DARKNESS } from "./darkness/craft";
 import { EARTH } from "./earth/craft";
 import { FIRE } from "./fire/craft";
 import { ICE } from "./ice/craft";
+import { ILLUSION } from "./illusion/craft";
 import { LIGHT } from "./light/craft";
 import { LIGHTNING } from "./lightning/craft";
 import { NATURE } from "./nature/craft";
@@ -41,6 +42,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	necromancy: NECROMANCY,
 	nature: NATURE,
 	runes: RUNIC_CRAFTS,
+	illusion: ILLUSION,
 };
 
 /** Joins one part of every branch. */

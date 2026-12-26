@@ -18,6 +18,7 @@ import { DARKNESS_DRAWING } from "./darkness";
 import { EARTH_DRAWING } from "./earth";
 import { FIRE_DRAWING } from "./fire";
 import { ICE_DRAWING } from "./ice";
+import { ILLUSION_DRAWING } from "./illusion";
 import { LIGHT_DRAWING } from "./light";
 import { LIGHTNING_DRAWING } from "./lightning";
 import { NATURE_DRAWING } from "./nature";
@@ -37,6 +38,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	necromancy: NECROMANCY_DRAWING,
 	nature: NATURE_DRAWING,
 	runes: RUNE_DRAWING,
+	illusion: ILLUSION_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

@@ -78,11 +78,11 @@ function found(): Set<FocusKind> {
 
 describe("an object no branch names", () => {
 	test("is not found, sold or made, and one that a branch names is", () => {
-		expect(objectsInUse()).toEqual(["book", "orb", "skull"]);
-		expect(found()).toEqual(new Set(["book", "orb", "skull"]));
+		expect(objectsInUse()).toEqual(["book", "orb", "skull", "mask"]);
+		expect(found()).toEqual(new Set(["book", "orb", "skull", "mask"]));
 		name("wind", "horn");
-		expect(objectsInUse()).toEqual(["book", "orb", "skull", "horn"]);
-		expect(found()).toEqual(new Set(["book", "orb", "skull", "horn"]));
+		expect(objectsInUse()).toEqual(["book", "orb", "skull", "horn", "mask"]);
+		expect(found()).toEqual(new Set(["book", "orb", "skull", "horn", "mask"]));
 	});
 
 	test("keeps its pieces with a name out of what luck finds until a branch names it", () => {
