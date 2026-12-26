@@ -20,7 +20,7 @@ Caminan más despacio, tardan más en atacar y más en recuperarse, así que cad
 
 - Con hechizos de hielo desde el nivel 5: [[Esquirla]], [[Ventisca]] y [[Prisión de hielo]]. Con la bendición de [[Skadi]], desde su primer nivel.
 - Con [[Torbellino]], [[Púas]], [[Terremoto]], [[Dardo venenoso]], [[Niebla]] y [[Eclipse]], también desde el nivel 5.
-- Con un [[Elemental de hielo]] cerca de ellos.
+- Con un [[Elemental de hielo]] cerca de ellos, o con las garras de una [[Sombra]] desde el nivel 10.
 - Con una pieza de equipo que tenga la propiedad lentitud. Mirá [[Propiedades]].
 
 Dura {{weapons.AILMENTS.most}} segundos como mucho.

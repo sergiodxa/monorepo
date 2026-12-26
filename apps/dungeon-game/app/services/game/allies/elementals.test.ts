@@ -13,6 +13,7 @@ import type { Arrow, Vector } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
 import { mindOf } from "../foes/mind";
+import { isAwake } from "../foes/state";
 import { SPELLBOOK } from "../magic/spells";
 
 import type { AllyKind } from "./kinds/index";
@@ -21,7 +22,7 @@ import type { Ally } from "./state";
 import { bringAllies } from "./company";
 import { hitFoe } from "./hits";
 import { ALLIES } from "./kinds/index";
-import { createAlly } from "./state";
+import { chooseQuarry, createAlly, isOpenToHits } from "./state";
 
 /** Puts a risen ally in a fight. */
 function join(game: Game, kind: AllyKind, at: Vector, level = 1): Ally {
@@ -286,5 +287,61 @@ describe("the being of light", () => {
 		expect(fifth!.stamina).toBeGreaterThan(first!.stamina + 1);
 		expect(fifth!.mana).toBeCloseTo(alone!.mana);
 		expect(twentieth!.mana).toBeGreaterThan(alone!.mana);
+	});
+});
+
+describe("the shadow", () => {
+	const STALKS = ALLIES.shadow.stalks!;
+
+	/** A fight with foes that stand still, a shadow on the other side of them, and nobody hurt yet. */
+	function ambush(xs: number[], level = 1): { ally: Ally; game: Game } {
+		let foes = xs.map((x) => ({ species: "skeleton", at: { x, y: 112 } }) as const);
+		let game = createFight(foes, { awake: true });
+		for (let foe of game.room.foes) {
+			Object.assign(foe, { life: 1e6, facing: "right" });
+			foe.action = { kind: "stagger", time: 0, length: 1000, push: { x: 0, y: 0 } };
+		}
+		return { ally: join(game, "shadow", { x: 220, y: 150 }, level), game };
+	}
+
+	test("comes out behind a foe and strikes its back", () => {
+		let { ally, game } = ambush([160]);
+		let told = run(game, 0.05);
+		expect(told).toContain("ally-appear");
+		expect(ally.x).toBeLessThan(160);
+		expect(ally.facing).toBe("right");
+		expect(run(game, 1)).toContain("hit");
+	});
+
+	test("no foe notices it or goes for it", () => {
+		let quiet = createFight(["skeleton"], { at: { x: 280, y: 190 } });
+		let idle = firstFoe(quiet);
+		hold(join(quiet, "shadow", { x: idle.x, y: idle.y + 20 }));
+		run(quiet, 1);
+		expect(isAwake(idle)).toBe(false);
+
+		let { ally, game } = ambush([160]);
+		let foe = firstFoe(game);
+		expect(chooseQuarry(game, foe, ally)).toBe(game.hero);
+	});
+
+	test("can be hit while it shows itself, and by nobody once it has hidden", () => {
+		let { ally } = ambush([160]);
+		expect(isOpenToHits(ally)).toBe(false);
+		ally.action = { kind: "windup", time: 0, aim: { x: 1, y: 0 } };
+		expect(isOpenToHits(ally)).toBe(true);
+		ally.action = { kind: "rest", time: STALKS.veils / 2 };
+		expect(isOpenToHits(ally)).toBe(true);
+		ally.action = { kind: "rest", time: STALKS.veils * 2 };
+		expect(isOpenToHits(ally)).toBe(false);
+	});
+
+	test.each([
+		[19, 1],
+		[20, 2],
+	])("at level %d of its spell it strikes %d foes before it hides", (level, count) => {
+		let { ally, game } = ambush([90, 160], level);
+		run(game, 4, { until: () => ally.action.kind === "rest" });
+		expect(ally.leapt).toHaveLength(count);
 	});
 });

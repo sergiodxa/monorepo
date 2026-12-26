@@ -11,7 +11,7 @@ import type { Game } from "./engine";
 import type { Arrow, Foe, FoeAction, Vector } from "./types";
 
 import { strikeAlly } from "./allies/hits";
-import { chooseQuarry, isAlly, isOpenToHits, quarryOf } from "./allies/state";
+import { chooseQuarry, isAlly, isNoticed, isOpenToHits, quarryOf } from "./allies/state";
 import { flyTurned, turnAside } from "./allies/winds";
 import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
@@ -87,7 +87,7 @@ function notices(game: Game, foe: Foe): boolean {
 	if (isLost(foe)) return false;
 	if (Math.hypot(hero.x - foe.x, hero.y - foe.y) < noiseOf(game)) return true;
 	if (isSentry(game, foe)) return isInView(game, foe);
-	return sees(game, foe, hero) || allies.some((ally) => sees(game, foe, ally));
+	return sees(game, foe, hero) || allies.some((ally) => isNoticed(ally) && sees(game, foe, ally));
 }
 
 /** Whether a foe sees somebody: near enough, anywhere but behind it, with nothing between. */

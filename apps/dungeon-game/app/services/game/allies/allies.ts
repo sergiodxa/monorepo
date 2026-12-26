@@ -35,6 +35,7 @@ import { placeBeside } from "./company";
 import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
 import { ALLIES } from "./kinds/index";
 import { flash, stepNature } from "./nature";
+import { comeOut, goOn, shareOn } from "./stalks";
 import { hasEffect } from "./state";
 
 /** What the foe an ally already fights is worth over the rest. */
@@ -215,8 +216,13 @@ function separate(game: Game, ally: Ally): void {
 	}
 }
 
-/** Goes up to a foe, or to where it can shoot it, and begins a strike once it reaches. */
+/**
+ * Goes up to a foe, or to where it can shoot it, and begins a strike once it reaches; one that stalks comes
+ * out behind it instead.
+ */
 function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
+	ally.leapt = [];
+	if (comeOut(game, ally, target)) return;
 	let { reach, speed } = ALLIES[ally.kind];
 	let distance = distanceOf(ally, target);
 	let toFoe = directionTo(ally, target);
@@ -311,7 +317,8 @@ function land(game: Game, ally: Ally, aim: Vector): void {
 		let isAhead = distance < 10 || toFoe.x * aim.x + toFoe.y * aim.y >= Math.cos(arc);
 		let isReached = isGround ? distance <= ground : distance <= reach + 4 && isAhead;
 		if (isReached && isFair(game, ally, foe))
-			landed = hitFoe(game, ally, foe, { direction: toFoe }) || landed;
+			landed =
+				hitFoe(game, ally, foe, { direction: toFoe, share: shareOn(ally, foe, toFoe) }) || landed;
 	}
 	if (landed && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
 	if (isGround) game.emit("ally-slam", ally, { ally: ally.kind, radius: ground });
@@ -401,12 +408,12 @@ function stepAction(game: Game, ally: Ally, seconds: number): void {
 			}
 			if (action.time < windup) return;
 			turnTo(ally, { kind: "strike", time: 0, aim: action.aim });
-			ally.leapt = target === null ? [] : [target];
+			if (target !== null) ally.leapt.push(target);
 			land(game, ally, action.aim);
 			return;
 		}
 		case "strike":
-			if (action.time < strike || leapOn(game, ally)) return;
+			if (action.time < strike || leapOn(game, ally) || goOn(game, ally)) return;
 			turnTo(ally, { kind: "rest", time: 0 });
 			return;
 		case "rest":

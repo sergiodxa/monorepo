@@ -82,6 +82,7 @@ export const ALLY_EFFECTS = {
 	stunEvery: 8,
 	poison: 3,
 	burn: 1.5,
+	slow: 2,
 	/** What the life of an ally that lasts longer is multiplied by. */
 	endure: 1.25,
 	/** What a hit given back has of the ally's own, in power and in wounds, and how near its owner is. */

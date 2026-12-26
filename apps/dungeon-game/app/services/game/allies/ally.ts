@@ -99,6 +99,17 @@ export interface TendNumbers {
 	mana: number;
 }
 
+/** How an ally that no foe notices comes out behind one, strikes it and hides. */
+export interface StalkNumbers {
+	/** How far a foe can be for the ally to come out behind it, and how far from it it does. */
+	within: number;
+	behind: number;
+	/** What the power of a blow that lands from behind is multiplied by. */
+	power: number;
+	/** Seconds after a blow until it hides again. */
+	veils: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -144,6 +155,8 @@ export interface AllyData {
 	/** How it drags foes together, and what it does with their shots. */
 	gathers?: GatherNumbers;
 	turns?: TurnNumbers;
+	/** How it hides and where it strikes from, for one made of shadow. */
+	stalks?: StalkNumbers;
 	/** How far from the character a foe can be for it to go for one, for an ally that never leaves them. */
 	stays?: number;
 	/** What it does instead of a blow, and what it gives the character, for one made of light. */

@@ -68,6 +68,23 @@ export const DARKNESS = branch({
 			poison: 2.5,
 			returns: ECLIPSE.returns,
 		},
+		shadow: {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "poison" },
+				{ level: 10, effect: "slow" },
+				{ level: 20, effect: "multiply" },
+				{ level: 35, effect: "stun" },
+			],
+			numbers: {
+				power: { from: 1.7, to: 1.95 },
+				mana: { from: 40, to: 44 },
+				cooldown: { from: 40, to: 34 },
+				chant: 1.5,
+				bite: 1.2,
+				range: 80,
+			},
+		},
 	},
 	zones: ["mist", "eclipse"],
 	falls: [],

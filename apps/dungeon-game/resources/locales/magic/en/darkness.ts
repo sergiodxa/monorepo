@@ -36,6 +36,18 @@ export default {
 				explode: "The dark bursts when it ends.",
 			},
 		},
+		shadow: {
+			name: "Shadow",
+			about: "Calls a shadow no foe notices. It comes out behind one, strikes it and hides again.",
+			effects: {
+				poison: "Its claws poison.",
+				slow: "Its claws slow.",
+				multiply: "It strikes a second foe before it hides.",
+				stun: "Its claws stun now and then.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		shadow: "Send your shadow at a foe",
+	},
 };

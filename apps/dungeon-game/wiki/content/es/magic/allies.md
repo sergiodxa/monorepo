@@ -9,7 +9,7 @@ icon: /images/items/skeleton-warrior.png
 Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un aliado, así que con tres de ellos andás con una pequeña compañía.
 
 - **Esqueletos**: el [[Esqueleto guerrero]], el [[Esqueleto arquero]] y el [[Esqueleto mago]].
-- **Elementales**: el [[Gólem (hechizo)]], el [[Elemental de fuego]], el [[Elemental de hielo]], el [[Elemental de trueno]], el [[Elemental de aire]] y el [[Elemental de luz]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
+- **Elementales**: el [[Gólem (hechizo)]], el [[Elemental de fuego]], el [[Elemental de hielo]], el [[Elemental de trueno]], el [[Elemental de aire]], el [[Elemental de luz]] y la [[Sombra]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
 
 ## Cómo pelean
 

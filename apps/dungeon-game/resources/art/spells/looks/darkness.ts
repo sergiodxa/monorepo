@@ -70,12 +70,32 @@ const ECLIPSE: Grid = [
 	".......o........",
 ];
 
+const SHADOW: Grid = [
+	"o..............o",
+	"Po............oP",
+	"oPo..........oPo",
+	".oPPooooooooPPo.",
+	"..oPPPVVVVPPPo..",
+	"..oPPVVVVVVVVo..",
+	".oPPVVVVVVVVVKo.",
+	".oPVpwVVVVwpVKo.",
+	".oPVVpwVVwpVVKo.",
+	".oVVVVVVVVVVKKo.",
+	"..oVVVVVVVVKKo..",
+	"..oKVVVVVVKKKo..",
+	"...oKKoKKoKKo...",
+	"...oKo.oKo.oKo..",
+	"....o...oo...o..",
+	"................",
+];
+
 /** The look of darkness. */
 export const DARKNESS_LOOK: BranchLook<"darkness"> = {
 	icons: {
 		"venom-dart": { grid: DART, palette: DARKNESS },
 		mist: { grid: MIST, palette: DARKNESS },
 		eclipse: { grid: ECLIPSE, palette: DARKNESS },
+		shadow: { grid: SHADOW, palette: DARKNESS },
 	},
 	circle: { palette: DARKNESS, floor: "d", line: "P", light: "p", corners: 5, skip: 2 },
 	glow: wide("#a040e0", 0.8),

@@ -104,4 +104,36 @@ export const darkness = {
 		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
 		loudness: -8,
 	}),
+	"shadow-cast": (v: number): Recipe => ({
+		blips: [
+			{ instrument: growl({ attack: 0.5, decay: 0.7, gain: 0.45, cutoff: 260 }), pitch: 33 + v },
+			rush(0, { attack: 0.7, decay: 0.25, gain: 0.6, cutoff: 500, opens: 1500 }),
+			...[52, 51, 46].map((pitch, index) => ({
+				instrument: cry({ attack: 0.1, decay: 0.5, gain: 0.25, from: 5, time: 0.4, cutoff: 900 }),
+				pitch: pitch + v,
+				at: index * 0.3,
+			})),
+			{ instrument: thump(0.4, 0.8, 14), pitch: 31 + v, at: 1 },
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.45 }],
+		loudness: -10,
+	}),
+	"shadow-flight": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.14, decay: 0.12, gain: 0.6, cutoff: 700 + v * 60, opens: 1500 }),
+			{
+				instrument: cry({ attack: 0.05, decay: 0.2, gain: 0.2, from: -8, time: 0.2, cutoff: 900 }),
+				pitch: 52 + v,
+			},
+		],
+		loudness: -18,
+	}),
+	"shadow-impact": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.03, 0.06].map((at) => burst(at, 0.07, 0.7, 2600 + v * 90, 1800)),
+			{ instrument: thump(0.12, 0.6, 9), pitch: 43 + v },
+			{ instrument: growl({ attack: 0.01, decay: 0.18, gain: 0.3, cutoff: 420 }), pitch: 38 + v },
+		],
+		loudness: -11.5,
+	}),
 } as const;

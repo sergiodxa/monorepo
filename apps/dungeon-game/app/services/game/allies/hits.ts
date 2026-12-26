@@ -51,6 +51,7 @@ function effectsOf(ally: Ally, foe: Foe): HitEffects {
 	return {
 		...(push > 0 ? { push } : {}),
 		...(hasEffect(ally, "poison") ? { poison: ALLY_EFFECTS.poison } : {}),
+		...(hasEffect(ally, "slow") ? { slow: ALLY_EFFECTS.slow } : {}),
 		...(hasEffect(ally, "burn") && !isBoss(foe.species) ? { burn: ALLY_EFFECTS.burn } : {}),
 	};
 }

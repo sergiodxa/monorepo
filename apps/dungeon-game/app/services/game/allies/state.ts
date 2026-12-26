@@ -163,9 +163,21 @@ export function wholeOfAlly({ magicStats }: Game, ally: Pick<Ally, "kind" | "lev
 	return grown * endures * trainedLife(magicStats, ally.level) * alliesOf(magicStats, spell).life;
 }
 
-/** Whether an attack can land on an ally: it stands, and the last one was a moment ago. */
+/** Whether an ally is out of sight: one that stalks is, except from its signal until just after its blow. */
+export function isVeiled({ action, kind }: Pick<Ally, "action" | "kind">): boolean {
+	let { stalks } = ALLIES[kind];
+	if (stalks === undefined || action.kind === "rise") return false;
+	return action.kind === "free" || (action.kind === "rest" && action.time > stalks.veils);
+}
+
+/** Whether foes know about an ally, and can notice it or go for it. */
+export function isNoticed({ kind }: Pick<Ally, "kind">): boolean {
+	return ALLIES[kind].stalks === undefined;
+}
+
+/** Whether an attack can land on an ally: it stands in sight, and the last one was a moment ago. */
 export function isOpenToHits(ally: Ally): boolean {
-	return ally.action.kind !== "rise" && ally.safe <= 0;
+	return ally.action.kind !== "rise" && ally.safe <= 0 && !isVeiled(ally);
 }
 
 /** How far a foe counts somebody: their distance, shorter for whoever draws it. */
@@ -181,7 +193,7 @@ export function chooseQuarry({ allies, hero }: Game, foe: Foe, now: Quarry): Qua
 	let best: Quarry = hero;
 	let least = countedFar(foe, hero, false) * (now === hero ? KEEPS_AT : 1);
 	for (let ally of allies) {
-		if (ally.action.kind === "rise") continue;
+		if (ally.action.kind === "rise" || !isNoticed(ally)) continue;
 		let far = countedFar(foe, ally, true) * (now === ally ? KEEPS_AT : 1);
 		if (far >= least) continue;
 		[best, least] = [ally, far];

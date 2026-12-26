@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Shape } from "../creatures/figure";
+import type { Point, Shape } from "../creatures/figure";
 
 import { ball, curve, flat, limb } from "../creatures/figure";
 
@@ -213,9 +213,72 @@ const mist = { area: cloud(40), wide: cloud(54) };
 /** The eclipse: its sun, and the burst it ends with on each foe. */
 const eclipse = { sun, impact: ebb };
 
+/** A pool of darkness opens on the floor and its smoke closes over whoever comes out. */
+function pool(radius: number, frames: number, rate: number): Animation {
+	let size = Math.ceil(radius * 2 + 10);
+	return animate(
+		{
+			width: size,
+			height: size + 14,
+			anchor: [size / 2, size / 2 + 14],
+			frames,
+			rate,
+			loops: false,
+		},
+		DARKNESS,
+		(effect, frame) => {
+			let share = frame / (frames - 1);
+			let open = Math.sin(Math.min(1, share * 0.8 + 0.2) * Math.PI) * radius;
+			effect.mark(
+				ball(0, 0, open, open * 0.45, "V"),
+				ball(0, 0, open * 0.8, open * 0.34, "K"),
+				ring(open + 1, 1, "p", 0.45, 6, share),
+			);
+			for (let index = 0; index < 9; index++) {
+				let [x] = around(index / 9, radius * 0.8);
+				let life = Math.min(1, share * (0.8 + scatter(index, 72) * 0.5));
+				let up = life * (14 + scatter(index, 73) * radius);
+				let wide = Math.max(0.4, radius * 0.13 * (1 - life));
+				let bend: Point = [x * 0.8 + (index % 2 === 0 ? 2 : -2), -up * 0.55];
+				effect.draw(
+					limb(curve([[x, 0], bend, [x * 0.5, -up]]), wide, 0.3, index % 2 === 0 ? "V" : "P"),
+				);
+			}
+		},
+	);
+}
+
+/** Three cuts of a claw across whoever it was for. */
+const claws = animate(
+	{ width: 36, height: 36, anchor: [18, 18], frames: 5, rate: 20, loops: false },
+	DARKNESS,
+	(effect, frame) => {
+		let share = frame / 4;
+		for (let index of [-1, 0, 1]) {
+			let line = curve([
+				[-9 + index * 5, -11],
+				[index * 5 + 1.5, 0],
+				[4 + index * 5, 11],
+			]);
+			let wide = 2.2 * (1 - share) + 0.3;
+			if (frame < 3) effect.draw(limb(line, 0.4, wide, "p"));
+			effect.mark(limb(line, 0.3, wide * 0.5, share > 0.6 ? "g" : "w"));
+		}
+	},
+);
+
+/** The shadow: a pool it comes out of, its claws, and the smoke it ends in. */
+const shadow = {
+	rise: pool(24, 9, 13),
+	appear: pool(12, 6, 16),
+	impact: claws,
+	falls: pool(18, 7, 12),
+};
+
 /** What every spell of darkness shows. */
 export const DARKNESS_ANIMATIONS = {
 	"venom-dart": venomDart,
 	mist,
 	eclipse,
+	shadow,
 } as const;

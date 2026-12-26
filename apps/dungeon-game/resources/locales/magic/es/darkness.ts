@@ -36,6 +36,19 @@ export default {
 				explode: "La oscuridad estalla al terminar.",
 			},
 		},
+		shadow: {
+			name: "Sombra",
+			about:
+				"Llama a una sombra que ningún enemigo nota. Aparece detrás de uno, le pega y se vuelve a esconder.",
+			effects: {
+				poison: "Sus garras envenenan.",
+				slow: "Sus garras frenan.",
+				multiply: "Le pega a un segundo enemigo antes de esconderse.",
+				stun: "Sus garras aturden cada tanto.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		shadow: "Mandá a tu sombra contra un enemigo",
+	},
 };

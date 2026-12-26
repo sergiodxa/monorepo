@@ -12,7 +12,7 @@ import type { Crafts } from "../crafts";
 
 import { mindOf } from "../../../foes/mind";
 import { isUnseen } from "../../../foes/state";
-import { aimedOf, landingOf, openZone, throwBolts } from "../../craft";
+import { aimedOf, calling, landingOf, openZone, throwBolts } from "../../craft";
 
 import { ECLIPSE, MIST } from "./balance";
 
@@ -73,6 +73,7 @@ export const DARKNESS: Crafts<"darkness"> = {
 		"venom-dart": { release: (release) => throwBolts(release) },
 		mist: CLOUD,
 		eclipse: DARK_SUN,
+		shadow: calling("shadow"),
 	},
 	zones: { mist: { tend: blind }, eclipse: { end: burst } },
 	falls: {},

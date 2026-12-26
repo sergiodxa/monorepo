@@ -9,7 +9,7 @@ icon: /images/items/skeleton-warrior.png
 Some spells call somebody who fights beside you. Each spell keeps one ally, so with three of them you go around with a small company.
 
 - **Skeletons**: the [[Skeleton Warrior]], the [[Skeleton Archer]] and the [[Skeleton Mage]].
-- **Elementals**: the [[Golem (spell)]], the [[Fire Elemental]], the [[Ice Elemental]], the [[Thunder Elemental]], the [[Air Elemental]] and the [[Light Elemental]]. Only one of them comes with you at a time: calling another sends the first one away.
+- **Elementals**: the [[Golem (spell)]], the [[Fire Elemental]], the [[Ice Elemental]], the [[Thunder Elemental]], the [[Air Elemental]], the [[Light Elemental]] and the [[Shadow]]. Only one of them comes with you at a time: calling another sends the first one away.
 
 ## How they fight
 

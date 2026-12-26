@@ -12,6 +12,7 @@ import type { Ally } from "~/app/services/game/allies/state";
 import { ALLY_TIMES } from "~/app/services/game/allies/balance";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { spreadOf } from "~/app/services/game/allies/nature";
+import { isVeiled } from "~/app/services/game/allies/state";
 import { snap } from "~/resources/art/sprite";
 
 import type { SpellLight } from "../magic/drawing";
@@ -30,6 +31,7 @@ import { GOLEM_DRAWING } from "./golem";
 import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
 import { MAGE_DRAWING } from "./mage";
+import { SHADOW_DRAWING } from "./shadow";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
 import { WARRIOR_DRAWING } from "./warrior";
 
@@ -44,10 +46,14 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"thunder-elemental": THUNDER_ELEMENTAL_DRAWING,
 	"air-elemental": AIR_ELEMENTAL_DRAWING,
 	"light-elemental": LIGHT_ELEMENTAL_DRAWING,
+	shadow: SHADOW_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
 const BAR = { width: 14, height: 3, full: "#58e8c0", low: "#f0b050", edge: "#0e2228" } as const;
+
+/** How much of an ally out of sight shows, which is enough for whoever called it to follow it. */
+const VEILED = 0.38;
 
 /** Draws an ally, or the part of it that is already out of the ground. */
 function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
@@ -55,8 +61,9 @@ function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
 	let { action, kind, x, y } = ally;
 	let { draw, shadow, tall } = ALLY_DRAWINGS[kind];
 	let share = action.kind === "rise" ? Math.min(1, action.time / ALLY_TIMES.rise) : 1;
-	castShadow(brush, x, y, shadow * share);
+	if (!isVeiled(ally)) castShadow(brush, x, y, shadow * share);
 	context.save();
+	if (isVeiled(ally)) context.globalAlpha = VEILED;
 	if (share < 1) {
 		context.beginPath();
 		context.rect(snap(x) - 40, snap(y) - 60, 80, 61);

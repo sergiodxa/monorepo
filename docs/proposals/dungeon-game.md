@@ -572,7 +572,7 @@ The feats of each god:
 | Wind       | Gust             | Whirlwind       | Hurricane     | Air Elemental     |
 | Earth      | Rock             | Spikes          | Earthquake    | Golem             |
 | Light      | Ray of Light     | Sanctuary       | Healing       | Light Elemental   |
-| Darkness   | Venom Dart       | Mist            | Eclipse       |                   |
+| Darkness   | Venom Dart       | Mist            | Eclipse       | Shadow            |
 | Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage |                   |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
@@ -591,6 +591,7 @@ The feats of each god:
 | Thunder Elemental | Calls a being of thunder, very fast and frail, that leaps from foe to foe with one signal                                                | Stuns now and then; leaps to more; tougher; each blow hits all around it            |
 | Air Elemental     | Calls a being of air that drags foes together before each blow, pushes them, and turns their shots aside                                 | Pushes harder; gathers from further; sends shots back; each blow hits all around it |
 | Light Elemental   | Calls a being of light that stays with the character: it lights the room, its flash leaves foes unable to see, and it gives stamina back | More stamina; its flash reaches further; gives mana; stuns now and then             |
+| Shadow            | Calls a shadow no foe notices, which comes out behind one, strikes its back and hides                                                    | Poisons; slows; strikes a second foe; stuns now and then                            |
 | Ray of Light      | A quick ray                                                                                                                              | Dazzles, which stuns; bounces                                                       |
 | Sanctuary         | A lit circle that hurts foes and gives stamina back to whoever stands in it                                                              | More stamina; grows; gives mana back                                                |
 | Healing           | A burst of light that hurts foes around, and treats one wound                                                                            | Dazzles; grows; gives stamina back; treats two wounds                               |
