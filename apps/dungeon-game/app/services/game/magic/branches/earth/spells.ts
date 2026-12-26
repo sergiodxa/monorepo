@@ -48,7 +48,7 @@ export const EARTH = branch({
 			},
 		},
 		golem: {
-			rank: "superior",
+			rank: "ancestral",
 			improvements: [
 				{ level: 5, effect: "push" },
 				{ level: 10, effect: "stun" },

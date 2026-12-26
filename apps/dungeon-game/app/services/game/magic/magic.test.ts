@@ -316,8 +316,10 @@ describe("a bigger bar", () => {
 describe("chanting", () => {
 	let chanted = SPELLS.filter((spell) => SPELLBOOK[spell].numbers.chant > 0);
 
-	test("only the superior spells need it", () => {
-		expect(chanted).toEqual(SPELLS.filter((spell) => SPELLBOOK[spell].rank === "superior"));
+	test("only the superior and the ancestral spells need it", () => {
+		expect(chanted).toEqual(
+			SPELLS.filter((spell) => ["superior", "ancestral"].includes(SPELLBOOK[spell].rank)),
+		);
 	});
 
 	test.each(chanted)("%s waits whole until its button is let go, which costs mana", (spell) => {

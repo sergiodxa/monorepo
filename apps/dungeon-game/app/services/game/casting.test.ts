@@ -10,7 +10,7 @@ import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { createFight, firstFoe, run } from "../../test/foes";
-import { goDown, readyProgress, startGame } from "../../test/game";
+import { goDown, growthAt, readyProgress, startGame } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { SpellId } from "./magic/spells";
@@ -26,6 +26,7 @@ import { listPrice } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { openChest } from "./loot";
 import { TAP } from "./magic/balance";
+import { learnSpell } from "./magic/progress";
 import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 import { buyOffer, stockToday } from "./market";
 import { readSave, SAVE_VERSION } from "./save";
@@ -54,9 +55,6 @@ function tap(game: Game, seconds: number): void {
 function heard(game: Game): string[] {
 	return game.takeSpellEvents().map(({ kind }) => kind);
 }
-
-/** The ranks some branch has a spell of. */
-const TAUGHT = SPELL_RANKS.filter((rank) => SPELLS.some((spell) => SPELLBOOK[spell].rank === rank));
 
 /** The books the shop has on a day of a playthrough. */
 function booksOf(change: Partial<Progress>) {
@@ -243,6 +241,48 @@ describe("the mana", () => {
 	});
 });
 
+describe("the golem, a superior spell in saves from before ancestral ones", () => {
+	/** Reads back a character who never got to floor 25 and has the golem in every place it can be in. */
+	async function kept(): Promise<Game> {
+		let progress = { ...readyProgress(), deepest: 13 };
+		progress.attributes.magic = 60;
+		progress.magic.slots[1] = { spell: "golem", level: 14, uses: 3 };
+		progress.magic.chests.found = ["golem"];
+		progress.bag.items.push({ type: "grimoire", id: "in-bag", spell: "golem" });
+		progress.chest.items.push({ type: "grimoire", id: "at-home", spell: "golem" });
+		let stored = JSON.stringify({ version: SAVE_VERSION, seed: 3, look: DEFAULT_LOOK, progress });
+		let read = await readSave(stored);
+		if (!isSuccess(read)) throw read.error;
+		return new Game(read.data.seed, read.data.progress);
+	}
+
+	test("stays known, with its level and practice, and so do its grimoires", async () => {
+		let { bag, chest, magic } = (await kept()).progress;
+
+		expect(magic.slots[1]).toEqual({ spell: "golem", level: 14, uses: 3 });
+		expect(magic.chests.found).toEqual(["golem"]);
+		expect(bag.items).toContainEqual({ type: "grimoire", id: "in-bag", spell: "golem" });
+		expect(chest.items).toContainEqual({ type: "grimoire", id: "at-home", spell: "golem" });
+	});
+
+	test("is still called on the first floors", async () => {
+		let game = await kept();
+		goDown(game);
+		let held = { spells: [false, true, false] };
+		run(game, SPELLBOOK.golem.numbers.chant + 0.1, { controls: held });
+		run(game, 0.05);
+
+		expect(game.allies.map(({ kind, level }) => [kind, level])).toEqual([["golem", 14]]);
+	});
+
+	test("is learned from a grimoire that was kept, without reaching floor 25", async () => {
+		let game = await kept();
+		game.progress.magic.slots[1] = null;
+
+		expect(learnSpell(game.progress.magic, "golem")).toBe("learned");
+	});
+});
+
 describe("Kagutsuchi", () => {
 	test("gives Fireball to a playthrough from before magic, once", () => {
 		let progress = { ...readyProgress(), god: "kagutsuchi" as const };
@@ -264,7 +304,7 @@ describe("grimoires", () => {
 			["basic"],
 			["basic", "advanced"],
 			["basic", "advanced", "superior"],
-			TAUGHT,
+			SPELL_RANKS,
 		]);
 	});
 
@@ -293,6 +333,35 @@ describe("grimoires", () => {
 		}
 	});
 
+	test("of a rank only some branches have come back as soon as each of those had its turn", () => {
+		let deepest = GRIMOIRES.from.ancestral;
+		let taught = SPELLS.filter((spell) => SPELLBOOK[spell].rank === "ancestral");
+		for (let first of [0, taught.length, taught.length * 7]) {
+			let turns = taught.flatMap((_, day) => booksOf({ deepest, day: first + day }));
+			let spells = turns.map(({ spell }) => spell).filter((spell) => taught.includes(spell));
+			expect(new Set(spells)).toEqual(new Set(taught));
+		}
+	});
+
+	test("of a rank with nothing left to teach give their place to the rank before it", () => {
+		let progress = { ...readyProgress(), god: "hecate" as const };
+		progress.bag.items = SPELLS.filter((spell) => SPELLBOOK[spell].rank === "ancestral").map(
+			(spell) => ({ type: "grimoire", id: spell, spell }),
+		);
+		let deep = Array.from({ length: 60 }, (_, made) =>
+			grimoireIn(3, { ...progress, made }, GRIMOIRES.from.ancestral),
+		).filter((book) => book !== null);
+
+		expect(deep.length).toBeGreaterThan(20);
+		expect(deep.every(({ spell }) => SPELLBOOK[spell].rank === "superior")).toBe(true);
+		let sold = booksOf({ ...progress, deepest: GRIMOIRES.from.ancestral });
+		expect(sold.map(({ spell }) => SPELLBOOK[spell].rank)).toEqual([
+			"basic",
+			"advanced",
+			"superior",
+		]);
+	});
+
 	test("wait in some chests, of a rank their floor has opened and any branch", () => {
 		let inChests = (floor: number) =>
 			Array.from({ length: 8000 }, (_, made) => grimoireIn(3, { ...readyProgress(), made }, floor));
@@ -302,7 +371,7 @@ describe("grimoires", () => {
 		let found = deep.filter((book) => book !== null);
 
 		expect(ranksOf(inChests(1))).toEqual(new Set(["basic"]));
-		expect(ranksOf(deep)).toEqual(new Set(TAUGHT));
+		expect(ranksOf(deep)).toEqual(new Set(SPELL_RANKS));
 		expect(found.length / deep.length).toBeCloseTo(GRIMOIRES.chest, 1);
 		expect(new Set(found.map(({ spell }) => spell))).toEqual(new Set(SPELLS));
 	});
@@ -353,7 +422,7 @@ describe("the chests of a follower", () => {
 		god: GodId,
 		{ count, floor, seed = 3 }: Record<"count" | "floor", number> & { seed?: number },
 	) {
-		let game = new Game(seed, { ...readyProgress(), god });
+		let game = new Game(seed, { ...readyProgress(), god, growth: growthAt(floor) });
 		goDown(game);
 		if (floor > 1) game.travelTo(floor);
 		let books = Array.from({ length: count }, (): SpellId | null => {
@@ -400,7 +469,7 @@ describe("the chests of a follower", () => {
 		expect(driest(fighter)).toBeGreaterThan(GRIMOIRES.follower.most);
 	});
 
-	test.each(["advanced", "superior"] as const)(
+	test.each(["advanced", "superior", "ancestral"] as const)(
 		"give a first %s book from the floor that opens it, before any other",
 		(rank) => {
 			let from = GRIMOIRES.from[rank];
