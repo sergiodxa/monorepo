@@ -562,7 +562,7 @@ The feats of each god:
 
 **Proposed**
 
-- There are thirty-two spells in eight branches, one of each rank in every branch:
+- There are thirty-six spells in nine branches, one of each rank in every branch:
 
 | Element    | Basic            | Advanced        | Superior      | Ancestral         |
 | ---------- | ---------------- | --------------- | ------------- | ----------------- |
@@ -574,6 +574,7 @@ The feats of each god:
 | Light      | Ray of Light     | Sanctuary       | Healing       | Light Elemental   |
 | Darkness   | Venom Dart       | Mist            | Eclipse       | Shadow            |
 | Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage | Raise the Fallen  |
+| Nature     | Wolf             | Hawk            | Bear          | White Stag        |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -602,6 +603,10 @@ The feats of each god:
 | Skeleton Archer   | Calls a skeleton that shoots arrows from far away and steps back from foes                                                               | Goes through a foe; two arrows; stuns                                               |
 | Skeleton Mage     | Calls a skeleton that casts darkness from a distance                                                                                     | Poisons; two darts; explodes; follows its target                                    |
 | Raise the Fallen  | Raises the last foe beaten in the trip, which fights with the attacks of its species; never a boss, and without a champion's traits      | Lasts longer; poisons; explodes when it falls; stuns now and then                   |
+| Wolf              | Calls a wolf that leaps at foes and hunts the wounded                                                                                    | Slows; leaps twice                                                                  |
+| Hawk              | Calls a hawk that dives from the air, is safe while it flies and finds hidden foes                                                       | Goes through a foe; stuns; dives twice                                              |
+| Bear              | Calls a bear that foes turn to first, which no hit stops                                                                                 | Lasts longer; pushes; stuns; strikes the ground                                     |
+| White Stag        | Calls a stag that seldom fights: other animals hit harder and slowly heal near it, and it gives mana back                                | More mana; stamina; smaller wounds near it; slows foes                              |
 
 - **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
   Past that it still hurts whoever is around.

@@ -8,7 +8,7 @@ aliases:
 icon: /images/items/orb.png
 ---
 
-Un libro, un orbe o una calavera va en la mano que queda libre al lado de un [[Cetro]]. No le pega a nadie ni frena nada: sirve para tus [[Lanzar hechizos|hechizos]] mientras lo tengas en la mano.
+Un libro, un orbe, una calavera o alguno de los otros de abajo va en la mano que queda libre al lado de un [[Cetro]]. No le pega a nadie ni frena nada: sirve para tus [[Lanzar hechizos|hechizos]] mientras lo tengas en la mano.
 
 {{table focuses}}
 
@@ -19,6 +19,8 @@ Los números van de madera a acero y a oricalco, en piezas del primer piso.
 - **El libro** es para la potencia. Con un cetro del mismo material, vale exactamente lo mismo que un [[Báculo]].
 - **El orbe** es para lanzar más seguido. Da menos potencia, y el maná te vuelve más rápido todo el tiempo.
 - **La calavera** es para la oscuridad. Da menos potencia, pero los hechizos de oscuridad y de nigromancia suman más, y los aliados que invocás tienen más vida y pegan más fuerte.
+- **El cuerno** es para la naturaleza. Da menos potencia, y con él tus [[Aliados|animales]] tienen más vida y pegan más fuerte que con una calavera. Los esqueletos y los gólems prefieren la calavera.
+
 {{table branch-objects}}
 
 ## Qué hay que saber

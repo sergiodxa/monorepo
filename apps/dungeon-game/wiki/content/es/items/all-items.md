@@ -21,7 +21,7 @@ Todo lo que podés tener, por tipo, y para qué sirve.
 | [[Arco]]            | Pegar antes de que lleguen                                    |
 | [[Báculo]]          | Hace más fuertes tus hechizos, y sus golpes te dan maná       |
 | [[Cetro]]           | Medio báculo en una mano, con la otra libre                   |
-| [[Objetos de mago]] | Al lado de un cetro: un libro, un orbe o una calavera         |
+| [[Objetos de mago]] | Al lado de un cetro: un libro, un orbe, una calavera…         |
 | [[Cesto]]           | Golpes sin pausa, desde lo más cerca que se puede             |
 | [[Escudo]]          | Frenar lo que viene de frente                                 |
 

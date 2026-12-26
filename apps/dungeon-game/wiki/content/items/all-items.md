@@ -21,7 +21,7 @@ Everything you can own, by kind, with what it is for.
 | [[Bow]]            | Hitting before they arrive                                |
 | [[Staff]]          | Makes your spells stronger, and its hits give you mana    |
 | [[Scepter]]        | Half a staff in one hand, with the other one free         |
-| [[Mage's objects]] | Beside a scepter: a book, an orb or a skull               |
+| [[Mage's objects]] | Beside a scepter: a book, an orb, a skull…                |
 | [[Cestus]]         | Hits without a pause, from as close as it gets            |
 | [[Shield]]         | Stopping what comes from the front                        |
 

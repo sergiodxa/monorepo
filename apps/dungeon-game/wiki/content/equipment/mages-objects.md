@@ -8,7 +8,7 @@ aliases:
 icon: /images/items/orb.png
 ---
 
-A book, an orb or a skull goes in the hand beside a [[Scepter]]. It strikes nobody and stops nothing: it works on your [[Casting spells|spells]] for as long as you hold it.
+A book, an orb, a skull or one of the others below goes in the hand beside a [[Scepter]]. It strikes nobody and stops nothing: it works on your [[Casting spells|spells]] for as long as you hold it.
 
 {{table focuses}}
 
@@ -19,6 +19,8 @@ The numbers go from wood to steel and to orichalcum, for pieces of the first flo
 - **The book** is for power. With a scepter of the same material, it is worth exactly a [[Staff]].
 - **The orb** is for casting more often. It gives less power, and your mana returns faster all the time.
 - **The skull** is for darkness. It gives less power, but the spells of darkness and necromancy get more on top of it, and the allies you summon have more life and hit harder.
+- **The horn** is for nature. It gives less power, and your [[Allies|animals]] have more life and hit harder with it than with a skull. Skeletons and golems prefer the skull.
+
 {{table branch-objects}}
 
 ## What to know

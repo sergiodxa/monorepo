@@ -11,12 +11,20 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 - **Skeletons**: the [[Skeleton Warrior]], the [[Skeleton Archer]] and the [[Skeleton Mage]].
 - **Elementals**: the [[Golem (spell)]], the [[Fire Elemental]], the [[Ice Elemental]], the [[Thunder Elemental]], the [[Air Elemental]], the [[Light Elemental]] and the [[Shadow]]. Only one of them comes with you at a time: calling another sends the first one away.
 - **The raised**: [[Raise the Fallen]] brings back the last enemy you beat, with its own attacks.
+- Necromancy calls the [[Skeleton Warrior]], the [[Skeleton Archer]] and the [[Skeleton Mage]].
+- Nature calls the [[Wolf (spell)]], the [[Hawk]], the [[Bear]] and the [[White Stag]].
+- Earth calls the [[Golem (spell)]].
+
+## Animals or skeletons
+
+Animals are quick and hit up close, with three kinds of damage between them: the wolf cuts, the hawk pierces and the bear crushes. Send each one at whoever is weak to it. Skeletons keep their distance, and the mage among them hurts with darkness.
+Your animals wear a garland of leaves, so you can tell your wolf from the ones that live down there.
 
 ## How they fight
 
 An ally follows you and attacks on its own, with a warning before each hit as enemies have. It goes for any enemy that is fighting, and starts the fight with one that has not noticed you when it is near you and in sight. It leaves whoever goes too far from you and comes back to your side. If it is left behind, it appears beside you.
 
-It cannot see an enemy that hides, and it waits for you to begin while the prey of [[Neith]] or the guards of [[Hermes]] have not noticed you.
+It cannot see an enemy that hides, except for the hawk, which finds them for everyone. It waits for you to begin while the prey of [[Neith]] or the guards of [[Hermes]] have not noticed you.
 
 Your own attacks and spells never hurt your allies, and they never block your way.
 
@@ -33,10 +41,10 @@ When the ally has about a third of its life left and its spell is ready, the but
 
 ## How they fall
 
-Enemies attack your allies as well as you. They go for whoever is closest, and turn first to the golem, and then to the warrior. Bosses pay them less attention. An ally shows a small bar of life for a while after each hit, and its face is beside your mana.
+Enemies attack your allies as well as you. They go for whoever is closest, and turn first to the bear and the golem, and then to the warrior. Bosses pay them less attention. An ally shows a small bar of life for a while after each hit, and its face is beside your mana.
 
 - Casting the spell again calls a new ally with its whole life. The one before goes away. During a fight you can do it once the ally is about to fall, and at any time with no enemy around.
-- Life does not come back by itself.
+- Life does not come back by itself, except for your animals near a [[White Stag]].
 - Allies need you in the fight. After {{allies.ALONE.grace}} seconds without a blow or a spell of yours reaching an enemy, they start to wear down, and {{allies.ALONE.lasts}} seconds later they are gone. Any hit of yours starts the count again. The mission of [[Hades]] leaves them whole.
 - An ally goes with you through doors and down the stairs, and waits for you in a saved trip.
 - It leaves when the trip ends. Allies do not enter the town.
@@ -68,7 +76,7 @@ The trophy of a boss still asks for a last blow of your own.
 - To catch somebody by surprise yourself, strike from far away or before your allies get there: a group that wakes up wakes up together.
 - Call them before opening the door to a hard room, and let the mana come back.
 - Strike now and then, even from far away, so they stay whole.
-- Send the warrior or the golem at the strongest enemy, and take care of the rest yourself.
-- Keep somebody between the enemies and those who fight from far away. The archer and the mage have little life.
+- Send the warrior, the bear or the golem at the strongest enemy, and take care of the rest yourself.
+- Keep somebody between the enemies and those who fight from far away. The archer, the mage and the hawk have little life.
 - Let them open the fight. An enemy busy with an ally shows you its back.
 - With only one spell to choose, take the warrior if you stay away and the archer if you fight up close.

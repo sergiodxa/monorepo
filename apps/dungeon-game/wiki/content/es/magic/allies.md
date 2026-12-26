@@ -11,12 +11,20 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **Esqueletos**: el [[Esqueleto guerrero]], el [[Esqueleto arquero]] y el [[Esqueleto mago]].
 - **Elementales**: el [[Gólem (hechizo)]], el [[Elemental de fuego]], el [[Elemental de hielo]], el [[Elemental de trueno]], el [[Elemental de aire]], el [[Elemental de luz]] y la [[Sombra]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
 - **Los alzados**: [[Alzar caído]] trae de vuelta al último enemigo que venciste, con sus propios ataques.
+- La nigromancia llama al [[Esqueleto guerrero]], al [[Esqueleto arquero]] y al [[Esqueleto mago]].
+- La naturaleza llama al [[Lobo (hechizo)]], al [[Halcón]], al [[Oso]] y al [[Ciervo blanco]].
+- La tierra llama al [[Gólem (hechizo)]].
+
+## Animales o esqueletos
+
+Los animales son rápidos y pegan de cerca, con tres tipos de daño entre todos: el lobo corta, el halcón perfora y el oso aplasta. Mandá a cada uno contra quien sea débil a lo suyo. Los esqueletos guardan distancia, y el mago lastima con oscuridad.
+Tus animales llevan una guirnalda de hojas, así que vas a distinguir a tu lobo de los que viven ahí abajo.
 
 ## Cómo pelean
 
 Un aliado te sigue y ataca por su cuenta, con un aviso antes de cada golpe como los enemigos. Va por cualquier enemigo que esté peleando, y empieza la pelea con uno que todavía no te notó cuando está cerca tuyo y a la vista. Deja a quien se aleja demasiado de vos y vuelve a tu lado. Si queda atrás, aparece junto a vos.
 
-No ve a los enemigos que se esconden, y espera a que empieces vos mientras la presa de [[Neith]] o los guardias de [[Hermes]] no te notaron.
+No ve a los enemigos que se esconden, salvo el halcón, que los descubre para todos. Espera a que empieces vos mientras la presa de [[Neith]] o los guardias de [[Hermes]] no te notaron.
 
 Tus ataques y tus hechizos nunca lastiman a tus aliados, y ellos nunca te cierran el paso.
 
@@ -33,10 +41,10 @@ Cuando al aliado le queda más o menos un tercio de la vida y su hechizo está l
 
 ## Cómo caen
 
-Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cerca, y se vuelven primero hacia el gólem, y después hacia el guerrero. Los jefes les prestan menos atención. Un aliado muestra una pequeña barra de vida por un rato después de cada golpe, y su cara está al lado de tu maná.
+Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cerca, y se vuelven primero hacia el oso y el gólem, y después hacia el guerrero. Los jefes les prestan menos atención. Un aliado muestra una pequeña barra de vida por un rato después de cada golpe, y su cara está al lado de tu maná.
 
 - Si lanzás el hechizo otra vez, llega un aliado nuevo con toda la vida. El anterior se va. Durante una pelea podés hacerlo cuando el aliado está por caer, y en cualquier momento si no hay enemigos.
-- La vida no vuelve sola.
+- La vida no vuelve sola, salvo la de tus animales cerca de un [[Ciervo blanco]].
 - Los aliados te necesitan en la pelea. Si pasan {{allies.ALONE.grace}} segundos sin que un golpe o un hechizo tuyo alcance a un enemigo, empiezan a desgastarse, y {{allies.ALONE.lasts}} segundos después ya no están. Cualquier golpe tuyo vuelve a empezar la cuenta. La misión de [[Hades]] los deja enteros.
 - Un aliado te acompaña por las puertas y las escaleras, y te espera en un viaje guardado.
 - Se va cuando termina el viaje. Los aliados no entran al pueblo.
@@ -68,7 +76,7 @@ El trofeo de un jefe sigue pidiendo un último golpe tuyo.
 - Si querés sorprender a alguien, pegale de lejos o antes de que lleguen tus aliados: un grupo que se despierta, se despierta entero.
 - Llamalos antes de abrir la puerta de una sala difícil, y dejá que vuelva el maná.
 - Pegá de vez en cuando, aunque sea de lejos, para que sigan enteros.
-- Mandá al guerrero o al gólem contra el enemigo más fuerte, y ocupate del resto.
-- Que siempre haya alguien entre los enemigos y quienes pelean de lejos. El arquero y el mago tienen poca vida.
+- Mandá al guerrero, al oso o al gólem contra el enemigo más fuerte, y ocupate del resto.
+- Que siempre haya alguien entre los enemigos y quienes pelean de lejos. El arquero, el mago y el halcón tienen poca vida.
 - Dejá que abran la pelea. Un enemigo ocupado con un aliado te muestra la espalda.
 - Si vas a elegir uno solo de estos hechizos, llevá al guerrero si te quedás lejos y al arquero si peleás de cerca.
