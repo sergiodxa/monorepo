@@ -66,8 +66,8 @@ enabled.
 
 - **Fighting**: eight kinds of weapon with their own chains and charged attacks, combos, a roll,
   shields, stamina, armor that wears down, and three wounds
-- **Magic**: 25 spells in eight branches and four ranks, learned from grimoires, three at a time, each improving with
-  use; four of them call allies that fight beside the character
+- **Magic**: 29 spells in nine branches and four ranks, learned from grimoires, three at a time, each improving with
+  use; five of them call allies that fight beside the character
 - **Weaknesses**: every foe is weak to a type of damage, and resists others deeper down
 - **Gods**: sixteen of them, from Týr to Ogún, each with an affinity, a blessing and a mission to level up
 - **Growth**: five attributes that a prayer at home improves, levels that add a new layer to them, and

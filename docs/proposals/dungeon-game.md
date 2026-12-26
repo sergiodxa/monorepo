@@ -564,19 +564,20 @@ The feats of each god:
 
 - There are thirty-six spells in nine branches, one of each rank in every branch:
 
-| Element    | Basic            | Advanced        | Superior      | Ancestral         |
-| ---------- | ---------------- | --------------- | ------------- | ----------------- |
-| Fire       | Fireball         | Wall of Flames  | Meteor        | Fire Elemental    |
-| Ice        | Shard            | Blizzard        | Ice Prison    | Ice Elemental     |
-| Lightning  | Spark            | Chain Lightning | Storm         | Thunder Elemental |
-| Wind       | Gust             | Whirlwind       | Hurricane     | Air Elemental     |
-| Earth      | Rock             | Spikes          | Earthquake    | Golem             |
-| Light      | Ray of Light     | Sanctuary       | Healing       | Light Elemental   |
-| Darkness   | Venom Dart       | Mist            | Eclipse       | Shadow            |
-| Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage | Raise the Fallen  |
-| Nature     | Wolf             | Hawk            | Bear          | White Stag        |
-| Runes      | Blast Rune       | Binding Rune    | Runic Circle  | Rune Guardian     |
-| Illusion   | Decoy            | Invisibility    | Confusion     | Double            |
+| Element    | Basic            | Advanced        | Superior       | Ancestral         |
+| ---------- | ---------------- | --------------- | -------------- | ----------------- |
+| Fire       | Fireball         | Wall of Flames  | Meteor         | Fire Elemental    |
+| Ice        | Shard            | Blizzard        | Ice Prison     | Ice Elemental     |
+| Lightning  | Spark            | Chain Lightning | Storm          | Thunder Elemental |
+| Wind       | Gust             | Whirlwind       | Hurricane      | Air Elemental     |
+| Earth      | Rock             | Spikes          | Earthquake     | Golem             |
+| Light      | Ray of Light     | Sanctuary       | Healing        | Light Elemental   |
+| Darkness   | Venom Dart       | Mist            | Eclipse        | Shadow            |
+| Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage  | Raise the Fallen  |
+| Nature     | Wolf             | Hawk            | Bear           | White Stag        |
+| Runes      | Blast Rune       | Binding Rune    | Runic Circle   | Rune Guardian     |
+| Illusion   | Decoy            | Invisibility    | Confusion      | Double            |
+| Forge      | Enchanted Edge   | Floating Shield | Rain of Swords | Living Armor      |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -617,6 +618,16 @@ The feats of each god:
 | Invisibility      | Foes lose the character for 7 seconds; the first hit ends it and is stronger                                                             | Bursts; stuns; lasts longer                                                         |
 | Confusion         | The foes of a place fight each other for 6 seconds; a boss hesitates for 1.1                                                             | Lasts longer; grows; leaves them stunned; the place stays                           |
 | Double            | Calls an ally that looks like the character and fights with the weapon they hold                                                         | Takes more; stuns; gives hits back; bursts when it falls                            |
+| Enchanted Edge    | For nine seconds the weapon hits harder, takes a little more life and ignores 30% of the armor                                           | Lasts longer; burns                                                                 |
+| Floating Shield   | A shield turns around the character and stops the next hit that gets past their own guard                                                | Pushes; hits back; two shields                                                      |
+| Rain of Swords    | Seven swords fall over an area with the damage type of the weapon held                                                                   | Wider; stuns; eleven swords; they stay in the floor and cut                         |
+| Living Armor      | Calls an empty armor with a hammer, which foes turn to                                                                                   | Lasts longer; stops hits for the character; stuns; gives hits back                  |
+
+- **The forge** is called Forging in the game, so nothing confuses it with the stratum of the same name or with the
+  smith. Its strength is the weapon in the hands instead of magic: its material, the attribute it trains and the
+  skills behind it. A staff or a scepter lends 60% of its strength, so the branch serves whoever fights. The edge and
+  the shield also live on blows: the edge only works on them, and each one keeps the shield turning a little longer.
+  Neither is saved, so both end when a game is closed.
 
 - **Runes** land under the foe aimed at, or as far as the player points: a tap leaves one 50 pixels ahead, and holding
   a direction takes it from 24 pixels to 140 in 0.9 seconds. Under a foe one goes off after half a second wherever that
@@ -698,7 +709,7 @@ The feats of each god:
 **Agreed**
 
 The ancestral spells of the first eight branches are built; the four new branches are still to come. Every new ally follows the rules of the ones there are: it grows with the
-level of its spell and the character's magic, answers hits with the effects of the armor, and takes orders.
+level of its spell and the character's magic, or their weapon for the living armor, answers hits with the effects of the armor, and takes orders.
 
 - The ancestral spells of the branches there are:
 
