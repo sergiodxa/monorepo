@@ -194,4 +194,12 @@ export const nature = {
 		],
 		loudness: -15,
 	}),
+	"nature-falls": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.05, decay: 0.5, gain: 0.6, cutoff: 3000 - v * 120, opens: -1600 }),
+			...chime([76 + v, 72 + v, 69 + v], 0.12, 0.4, 0.22),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -15,
+	}),
 } as const;

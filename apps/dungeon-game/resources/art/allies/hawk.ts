@@ -7,6 +7,8 @@
 
 import type { AllyLook } from "./look";
 
+import { LEAVES } from "./leaves";
+
 /** How the hawk looks. */
 export const HAWK_LOOK = {
 	light: "#ffe27a",
@@ -23,4 +25,5 @@ export const HAWK_LOOK = {
 		grid: ["..oooo..", ".oaaaao.", "oabaabao", "oxowwoxo", "owwyywwo", ".owyywo.", "gg.oo.gg"],
 	},
 	creature: "grove-hawk",
+	bits: LEAVES,
 } as const satisfies AllyLook;

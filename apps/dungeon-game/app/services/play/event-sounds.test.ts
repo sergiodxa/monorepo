@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Game } from "~/app/services/game/engine";
 import type { Foe, FoeSpecies, GameEvent, Hero, Item } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
@@ -218,4 +219,14 @@ test.each(ALLY_KINDS)("the %s sounds like the spell that called it", (ally) => {
 		expect(name).toContain(ALLIES[ally].spell);
 		expect(ALL).toContain(name);
 	}
+});
+
+test("an animal goes away among leaves, and a skeleton falls apart", () => {
+	let game = gameBelow();
+	let fallen = (ally: AllyKind) => nameOf({ kind: "ally-fell", ally, x: 100, y: 100 }, game);
+	for (let ally of ["wolf", "hawk", "bear", "stag"] as const) {
+		expect(fallen(ally)).toBe("nature-falls");
+		expect(ALL).toContain("nature-falls");
+	}
+	expect(fallen("warrior")).toBe("shatter");
 });

@@ -7,6 +7,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
+import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
@@ -14,6 +15,7 @@ import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { twoHanderOf } from "~/app/services/game/gear";
 import { isEquipment } from "~/app/services/game/items";
+import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { TOWN_GROUND } from "~/app/services/game/town";
 import { hasPair } from "~/app/services/game/weapons/hands";
 import { BOW, MOVES } from "~/app/services/game/weapons/moves";
@@ -277,6 +279,15 @@ function allySound({ ally, kind }: GameEvent): Sound | undefined {
 	return [`${spell}-impact`, kind === "ally-dart" ? 0.35 : 0.45];
 }
 
+/** The sound of the end of an ally: whoever is not of bone or stone has one of their own. */
+const FALLS: Readonly<Partial<Record<SpellElement, Sound>>> = { nature: ["nature-falls", 0.5] };
+
+/** The sound of an ally that falls, by the branch of the spell that called it. */
+function fallOf({ ally, kind }: GameEvent): Sound | undefined {
+	let own = ally === undefined ? undefined : FALLS[SPELLBOOK[ALLIES[ally].spell].element];
+	return own ?? EVENT_SOUNDS[kind];
+}
+
 /** The sound of an event as it is next to it. */
 function soundAt(event: GameEvent, game: Game): Sound | undefined {
 	let { gear } = game.progress;
@@ -299,6 +310,8 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "ally-turned":
 		case "ally-flash":
 			return allySound(event);
+		case "ally-fell":
+			return fallOf(event);
 		case "spin":
 			return spinOf(game);
 		case "parried":

@@ -19,6 +19,8 @@ export interface AllyLook {
 	creature?: CreatureId;
 	/** The four frames of its walk, at 16 by 24 pixels. */
 	walk?: { palette: Palette; frames: ReadonlyArray<Grid> };
+	/** What flies off it at a hit, for one that is not of bone or stone. */
+	bits?: ReadonlyArray<string>;
 	/** What it carries, by name: what it points with looks to the right, and the rest stands. */
 	held?: Readonly<Record<string, Drawing>>;
 }

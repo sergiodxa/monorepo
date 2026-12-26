@@ -7,6 +7,8 @@
 
 import type { AllyLook } from "./look";
 
+import { LEAVES } from "./leaves";
+
 /** How the bear looks. */
 export const BEAR_LOOK = {
 	light: "#ffb86c",
@@ -15,4 +17,5 @@ export const BEAR_LOOK = {
 		grid: ["oo....oo", "oboooobo", "oaaaaaao", "oxaaaaxo", "oawwwwao", ".owoowo.", "gg.oo.gg"],
 	},
 	creature: "grove-bear",
+	bits: LEAVES,
 } as const satisfies AllyLook;

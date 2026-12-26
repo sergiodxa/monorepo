@@ -6,10 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Game } from "~/app/services/game/engine";
 import type { FoeSpecies, GameEvent, GodId } from "~/app/services/game/types";
 import type { Verdict } from "~/app/services/game/weaknesses";
+import type { AllyLook } from "~/resources/art/allies/look";
 
+import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { LIGHTS } from "~/resources/art/ascension";
 
 import { saidBy, VERDICT_COLORS } from "./verdicts";
@@ -166,6 +169,12 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 
+/** What flies off an ally at a hit, when it is not bone. */
+function bitsOf(kind: AllyKind): ReadonlyArray<string> | null {
+	let look: AllyLook = ALLY_LOOKS[kind];
+	return look.bits ?? null;
+}
+
 /** The effects on screen. */
 export class Effects {
 	bits: Bit[] = [];
@@ -199,6 +208,7 @@ export class Effects {
 				this.rings.push({ x: event.x, y, time: 0, paint: burst.ring });
 			}
 			let { count, paints, speed, weight = 260 } = burst.bits ?? { count: 0, paints: [], speed: 0 };
+			let own = event.kind === "ally-hit" && event.ally ? bitsOf(event.ally) : null;
 			for (let index = 0; index < count; index++) {
 				let angle = Math.random() * Math.PI * 2;
 				let pace = speed * (0.3 + Math.random() * 0.7);
@@ -209,7 +219,7 @@ export class Effects {
 					vy: Math.sin(angle) * pace - speed * 0.3,
 					weight,
 					time: 0.25 + Math.random() * 0.3,
-					paint: paints[index % paints.length]!,
+					paint: (own ?? paints)[index % (own ?? paints).length]!,
 				});
 			}
 		}

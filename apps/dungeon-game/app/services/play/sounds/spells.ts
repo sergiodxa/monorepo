@@ -39,6 +39,7 @@ export const spells = {
 	...(Object.assign({}, ...Object.values(BRANCHES)) as Readonly<
 		Record<`${SpellId}-${Moment}`, (variant: number) => Recipe>
 	>),
+	"nature-falls": nature["nature-falls"],
 	chant: (v: number): Recipe => ({
 		blips: [
 			...[50, 53, 57, 60, 62, 65, 69].map((pitch, index) => ({

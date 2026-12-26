@@ -7,6 +7,8 @@
 
 import type { AllyLook } from "./look";
 
+import { LEAVES } from "./leaves";
+
 /** How the white stag looks. */
 export const STAG_LOOK = {
 	light: "#f4fff0",
@@ -15,4 +17,5 @@ export const STAG_LOOK = {
 		grid: ["yo.oo.oy", "oyo..oyo", ".oywwyo.", "owwwwwwo", "oxwwwwxo", ".oiwwio.", "gg.oo.gg"],
 	},
 	creature: "grove-stag",
+	bits: LEAVES,
 } as const satisfies AllyLook;
