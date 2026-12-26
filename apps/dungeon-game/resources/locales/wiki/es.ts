@@ -311,6 +311,15 @@ export default {
 		recovery: "el maná vuelve más rápido",
 		darkness: "oscuridad más fuerte",
 		allies: "aliados con más vida y potencia",
+		horn: "animales con más vida y potencia",
+		runestone: "runas más fuertes, y puede esperar una más",
+		mask: "ilusiones más fuertes y que duran más",
+	},
+	branchObjects: {
+		horn: "**El cuerno** es para la naturaleza. Da menos potencia, pero los animales que llamás tienen más vida y pegan más fuerte. La calavera no hace nada por ellos.",
+		runestone:
+			"**La piedra rúnica** es para las runas. Da menos potencia, pero los hechizos de runas suman más, y puede esperar una runa más a la vez.",
+		mask: "**La máscara** es para la ilusión. Da menos potencia, pero las ilusiones suman más y duran más.",
 	},
 	crystals: ["Chico", "Mediano", "Grande", "Enorme"],
 	deeds: {

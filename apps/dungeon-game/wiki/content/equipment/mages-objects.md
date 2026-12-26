@@ -19,6 +19,7 @@ The numbers go from wood to steel and to orichalcum, for pieces of the first flo
 - **The book** is for power. With a scepter of the same material, it is worth exactly a [[Staff]].
 - **The orb** is for casting more often. It gives less power, and your mana returns faster all the time.
 - **The skull** is for darkness. It gives less power, but the spells of darkness and necromancy get more on top of it, and the allies you summon have more life and hit harder.
+{{table branch-objects}}
 
 ## What to know
 

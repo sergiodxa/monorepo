@@ -13,6 +13,7 @@ import type { Facing, Foe, Hero, Vector } from "../types";
 
 import { isBoss } from "../foes/bosses";
 import { weaveOf } from "../gods";
+import { alliesOf } from "../magic/objects";
 import { effectsAt, lastLevelOf, statsAt } from "../magic/spells";
 
 import type { AllyKind } from "./balance";
@@ -127,7 +128,7 @@ export function powerOfAlly(
 	return (
 		statsAt(ALLIES[kind].spell, level).power *
 		magicStats.power ** GROWS *
-		magicStats.allies.power *
+		alliesOf(magicStats, ALLIES[kind].spell).power *
 		woven
 	);
 }
@@ -146,7 +147,7 @@ export function wholeOfAlly({ magicStats }: Game, ally: Pick<Ally, "kind" | "lev
 	let share = Math.min(1, (ally.level - 1) / (lastLevelOf(spell) - 1));
 	let grown = life.from + (life.to - life.from) * share;
 	let endures = hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1;
-	return grown * endures * trainedLife(magicStats, ally.level) * magicStats.allies.life;
+	return grown * endures * trainedLife(magicStats, ally.level) * alliesOf(magicStats, spell).life;
 }
 
 /** Whether an attack can land on an ally: it stands, and the last one was a moment ago. */

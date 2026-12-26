@@ -676,8 +676,14 @@ export interface ShieldItem extends Worn {
 	type: "shield";
 }
 
+/** The objects made for one branch of magic, which appear in the world once a branch names them. */
+export const BRANCH_OBJECTS = ["horn", "runestone", "mask"] as const;
+
+/** One of the objects made for a branch. */
+export type BranchObject = (typeof BRANCH_OBJECTS)[number];
+
 /** What a mage holds beside a scepter, which strikes nobody and works on every spell. */
-export const FOCUS_KINDS = ["book", "orb", "skull"] as const;
+export const FOCUS_KINDS = ["book", "orb", "skull", ...BRANCH_OBJECTS] as const;
 
 /** One of the objects made for spells. */
 export type FocusKind = (typeof FOCUS_KINDS)[number];

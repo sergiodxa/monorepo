@@ -31,7 +31,8 @@ import {
 	WEAPON_MATERIALS,
 } from "~/app/services/game/items";
 import { effectsFor } from "~/app/services/game/loot";
-import { FOCUS_KINDS, PARTS, WEAPON_KINDS } from "~/app/services/game/types";
+import { objectsInUse } from "~/app/services/game/magic/objects";
+import { PARTS, WEAPON_KINDS } from "~/app/services/game/types";
 
 import { drawingFor, kindOf, pieceName } from "../items";
 
@@ -47,7 +48,7 @@ const PIECES: Readonly<Record<ArtisanId, ReadonlyArray<Shape>>> = {
 			type: "weapon",
 			weapon,
 		})),
-		...FOCUS_KINDS.map((focus): Shape => ({ type: "focus", focus })),
+		...objectsInUse().map((focus): Shape => ({ type: "focus", focus })),
 	],
 	armorer: [
 		{ type: "armor", slot: "body" },

@@ -107,7 +107,10 @@ export function landingOf({ hero, room, target }: Aimed, ahead: number): Vector 
 	return pointAhead(room, hero, target.direction, ahead);
 }
 
-/** Leaves a round place that hits whoever is inside with all the power of the cast, unless it says other. */
+/**
+ * Leaves a round place that hits whoever is inside with all the power of the cast, unless it says other.
+ * Its time grows with the cast's.
+ */
 export function openZone(
 	{ cast, field }: Pick<Release, "cast" | "field">,
 	zone: Pick<SpellZone, "every" | "kind" | "length" | "radius" | "x" | "y"> & Partial<SpellZone>,
@@ -121,6 +124,7 @@ export function openZone(
 		chase: 0,
 		next: new Map(),
 		...zone,
+		length: zone.length * (cast.lasts ?? 1),
 	});
 }
 

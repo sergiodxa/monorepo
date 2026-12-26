@@ -38,6 +38,7 @@ import { createFoe } from "~/app/services/game/foes/create";
 import {
 	ARMOR_MATERIALS,
 	FOCUS_MATERIALS,
+	isBranchObject,
 	isTrophy,
 	SHIELD_MATERIALS,
 	UNIQUE_PIECES,
@@ -49,14 +50,15 @@ import {
 	rarityWeights,
 	spoilsOf,
 } from "~/app/services/game/loot";
+import { objectsInUse } from "~/app/services/game/magic/objects";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
 import { newProgress } from "~/app/services/game/start";
 import { itemPrice } from "~/app/services/game/trade";
 import {
+	FOCUS_KINDS,
 	BAG_SIZES,
 	EFFECTS,
-	FOCUS_KINDS,
 	PARTS,
 	RARITIES,
 	SPECIES,
@@ -115,11 +117,14 @@ export function focusesTable({ language, words }: Writing): string {
 				).join(" · ");
 	return markdownTable(
 		[columns.piece, columns.power, columns.manaBack, columns.also],
-		(["staff", "scepter", ...FOCUS_KINDS] as const).map((kind) => {
-			let { allies, darkness, mana, power, recovery } = FOCUS.kinds[kind];
+		(["staff", "scepter", ...objectsInUse()] as const).map((kind) => {
+			let { allies, darkness, mana, own, power, recovery } = FOCUS.kinds[kind];
 			let extra = Object.entries({ allies, darkness, recovery })
 				.filter(([, part]) => part !== undefined)
 				.map(([name, part]) => `${focuses[name as keyof typeof focuses]}: ${shares(part)}`);
+			if (own !== undefined && isBranchObject(kind)) {
+				extra.push(`${focuses[kind]}: ${shares(Math.max(own.power ?? 0, own.allies ?? 0))}`);
+			}
 			return [
 				capitalized(kinds[kind]),
 				shares(power),
@@ -128,6 +133,14 @@ export function focusesTable({ language, words }: Writing): string {
 			];
 		}),
 	);
+}
+
+/** What each object made for a branch is for, a point for each that some branch uses; empty with none. */
+export function branchObjectsList({ words }: Writing): string {
+	return objectsInUse()
+		.filter(isBranchObject)
+		.map((object) => `- ${words.wiki.branchObjects[object]}`)
+		.join("\n");
 }
 
 /** Every material, by what it makes of a weapon, an armor and a shield. */

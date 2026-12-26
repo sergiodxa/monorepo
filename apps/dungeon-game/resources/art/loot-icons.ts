@@ -324,11 +324,76 @@ const SKULL: Grid = outline([
 	"................",
 ]);
 
+/** The horn of an animal: a wide mouth of metal, a curve that ends in a point, two rings and a crystal. */
+const HORN: Grid = trace((x, y) => {
+	let [across, down] = [x - 8.6, y - 3.4];
+	let turn = Math.atan2(down, -across) / Math.PI;
+	if (turn < -0.08 || turn > 0.98) return null;
+	let away = Math.hypot(across, down) - 6.2;
+	let thick = 2.9 * (1 - turn * 0.86);
+	if (Math.abs(away) > thick) return null;
+	let isShade = away > thick * 0.25;
+	if (turn < 0.06 || Math.abs(turn - 0.42) < 0.035 || Math.abs(turn - 0.68) < 0.04) {
+		return isShade ? "G" : "g";
+	}
+	if (Math.abs(turn - 0.24) < 0.07 && Math.abs(away) < 1) return turn < 0.24 ? "x" : "y";
+	return isShade ? "d" : "w";
+});
+
+/** A standing stone with a rune cut in it that shines like the crystal of its metal. */
+const RUNESTONE: Grid = outline([
+	"................",
+	".....eeeerr.....",
+	"...eeeeeerrrR...",
+	"...eeexerrrrR...",
+	"..eeeexxerrrRR..",
+	"..eeeexexrrrRR..",
+	"..eeeexrexrrRR..",
+	"..eeeexrxrrrRR..",
+	"..eeeexxrrrrRR..",
+	"..eeerxrrrrrRR..",
+	"..eeerxrrrrRRR..",
+	"..eerryrrrrRRR..",
+	"..rrrrzrrrRRRR..",
+	"...rrrrrrRRRR...",
+	"....RRRRRRRR....",
+	"................",
+]);
+
+/** A theater mask of bone with a crooked smile, a band of metal and light behind its eyes. */
+const MASK: Grid = outline([
+	"................",
+	"...gggggggggG...",
+	"..gwwwwxywwwwG..",
+	"..wwwwwyzwwwwd..",
+	"..wwwwwwwwwwwd..",
+	"..woooowwooood..",
+	"..woxxowwoxxod..",
+	"..wwoowwwwoowd..",
+	"..wwwwwwdwwwwd..",
+	"..wwwwwwddwwwd..",
+	"..wwowwwwwwowd..",
+	"...wwoowwoodd...",
+	"....wwoooowd....",
+	".....wwwwdd.....",
+	"......dddd......",
+	"................",
+]);
+
+/** The icon of every object for spells. */
+const OBJECTS: Readonly<Record<FocusKind, Grid>> = {
+	book: stamped(STONE),
+	orb: ORB,
+	skull: SKULL,
+	horn: HORN,
+	runestone: RUNESTONE,
+	mask: MASK,
+};
+
 /** The icon of an object for spells in a metal. */
 export function focusIcon(kind: FocusKind, metal: Metal): Drawing {
-	let grid = { book: stamped(STONE), orb: ORB, skull: SKULL }[kind];
 	let shine: Palette = kind === "orb" ? { w: "#ffffff" } : {};
-	return { grid, palette: { ...objectColors(metal), o: EDGE, ...shine } };
+	return { grid: OBJECTS[kind], palette: { ...objectColors(metal), o: EDGE, ...shine } };
 }
 
 /** The cover of a book with a sign in its middle. */

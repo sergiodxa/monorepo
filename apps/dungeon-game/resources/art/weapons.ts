@@ -237,7 +237,7 @@ export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing
 };
 
 /** An object for spells, which goes in the hand beside a scepter. */
-export type FocusKind = "book" | "orb" | "skull";
+export type FocusKind = "book" | "orb" | "skull" | "horn" | "runestone" | "mask";
 
 /** The covers of a book in each metal, light and dark: brown leather, blue cloth and red cloth. */
 export const COVERS: Readonly<Record<Metal, Palette>> = {
@@ -248,6 +248,9 @@ export const COVERS: Readonly<Record<Metal, Palette>> = {
 
 /** The colors of bone and paper, which are the same in every metal. */
 export const PALE: Palette = { w: "#f8f0dc", d: "#c8b898" };
+
+/** The gray stone of a runestone, which is the same in every metal: its light, its color and its shade. */
+const BOULDER: Palette = { e: "#a8a8b4", r: "#7c7c8c", R: "#545464" };
 
 /** The objects as a hand holds them, small enough to leave the body in sight. */
 const HELD_OBJECTS: Readonly<Record<FocusKind, Grid>> = {
@@ -283,6 +286,40 @@ const HELD_OBJECTS: Readonly<Record<FocusKind, Grid>> = {
 		".odwdo.",
 		"..ooo..",
 	],
+	horn: [
+		".ooo.....",
+		"oGgGo....",
+		"owwdo....",
+		"owwdo..oo",
+		"oxywdoogo",
+		".owwggdgo",
+		"..owgGdo.",
+		"...oooo..",
+	],
+	runestone: [
+		"..oooo.",
+		".oeerro",
+		"oexerRo",
+		"oxexrRo",
+		"oexyrRo",
+		"oeyrxRo",
+		"oerxrRo",
+		"orrzRRo",
+		".oRRRo.",
+		"..ooo..",
+	],
+	mask: [
+		".ooooooo.",
+		"ogwwwwwGo",
+		"owwwwwwdo",
+		"owoowoodo",
+		"owxowxodo",
+		"owwwdwwdo",
+		"ogowwodGo",
+		".owooodo.",
+		"..owwdo..",
+		"...ooo...",
+	],
 };
 
 /** Every object for spells in each metal, with the crystal's light of that metal in it. */
@@ -290,11 +327,14 @@ export const FOCUSES: Readonly<Record<FocusKind, Readonly<Record<Metal, Drawing>
 	book: objects("book"),
 	orb: objects("orb"),
 	skull: objects("skull"),
+	horn: objects("horn"),
+	runestone: objects("runestone"),
+	mask: objects("mask"),
 };
 
-/** The colors of an object for spells: its metal, its crystal, its covers and its bone. */
+/** The colors of an object for spells: its metal, its crystal, its covers, its bone and its stone. */
 export function objectColors(metal: Metal): Palette {
-	return { ...METAL_COLORS[metal], ...COVERS[metal], ...FOCUS_COLORS[metal], ...PALE };
+	return { ...METAL_COLORS[metal], ...COVERS[metal], ...FOCUS_COLORS[metal], ...PALE, ...BOULDER };
 }
 
 /** An object in every metal. */

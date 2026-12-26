@@ -122,6 +122,10 @@ export interface Cast {
 	isGear?: boolean;
 	/** Whether the favor of Hecate is in its power. */
 	isWoven?: boolean;
+	/** Multiplies the time of the places it leaves, for whoever holds the object of its branch. */
+	lasts?: number;
+	/** How many more of what it sets can wait at once, by the same object. */
+	waits?: number;
 	/** The mana or the stamina its hits have already given back. */
 	returned?: number;
 }

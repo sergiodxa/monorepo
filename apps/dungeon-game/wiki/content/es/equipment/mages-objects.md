@@ -19,6 +19,7 @@ Los números van de madera a acero y a oricalco, en piezas del primer piso.
 - **El libro** es para la potencia. Con un cetro del mismo material, vale exactamente lo mismo que un [[Báculo]].
 - **El orbe** es para lanzar más seguido. Da menos potencia, y el maná te vuelve más rápido todo el tiempo.
 - **La calavera** es para la oscuridad. Da menos potencia, pero los hechizos de oscuridad y de nigromancia suman más, y los aliados que invocás tienen más vida y pegan más fuerte.
+{{table branch-objects}}
 
 ## Qué hay que saber
 

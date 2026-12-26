@@ -8,6 +8,7 @@
 
 import type { DamageType } from "../damage";
 import type { ShotMove, SlamMove } from "../foes/moves";
+import type { BranchObject } from "../types";
 
 import type { Improvement, SpellEffect, SpellRank } from "./spells";
 
@@ -86,6 +87,8 @@ export interface Branch {
 	damage: DamageType;
 	/** Whether heavy foes give in less to its pushes. */
 	sways?: boolean;
+	/** The object for the other hand made for it, which is found and sold only while a branch names it. */
+	object?: BranchObject;
 	/** Its spells, from basic to the last rank, which is the order every list keeps. */
 	spells: Readonly<Record<string, SpellData>>;
 	/** The kinds of place its spells keep in a room, and of thing that is about to land. */

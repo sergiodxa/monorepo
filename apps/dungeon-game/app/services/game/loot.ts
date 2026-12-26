@@ -36,7 +36,8 @@ import {
 	UNIQUE_PIECES,
 	WEAPON_MATERIALS,
 } from "./items";
-import { FOCUS_KINDS, PARTS, RARITIES, UNIQUES, WEAPON_KINDS } from "./types";
+import { objectsInUse } from "./magic/objects";
+import { PARTS, RARITIES, UNIQUES, WEAPON_KINDS } from "./types";
 
 /** The kind of equipment to make. */
 export type Shape =
@@ -118,7 +119,7 @@ export function rollShape(
 		case "shield":
 			return { type };
 		case "focus":
-			return { type, focus: random.pick(FOCUS_KINDS) };
+			return { type, focus: random.pick(objectsInUse()) };
 		case "armor":
 			return { type, slot: random.pick(["head", "body", "feet"] as const) };
 		case "accessory":

@@ -331,6 +331,20 @@ interface FocusShares {
 	recovery?: number;
 	darkness?: number;
 	allies?: number;
+	/** What it does only for the branch it is made for. */
+	own?: OwnShares;
+}
+
+/** What an object does for its own branch: shares like the rest, but for the whole number that waits. */
+export interface OwnShares {
+	/** More power for its spells. */
+	power?: number;
+	/** More life and power for whoever they call, in place of what a skull does for the other allies. */
+	allies?: number;
+	/** More time for what they leave. */
+	lasts?: number;
+	/** How many more of what they set can wait at once. */
+	waits?: number;
 }
 
 /**
@@ -347,6 +361,9 @@ export const FOCUS = {
 		book: { power: 0.5, mana: 0.75 },
 		orb: { power: 0.25, mana: 0.75, recovery: 1.25 },
 		skull: { power: 0.25, mana: 0, darkness: 0.6, allies: 1 },
+		horn: { power: 0.25, mana: 0, own: { allies: 1 } },
+		runestone: { power: 0.25, mana: 0, own: { power: 0.6, waits: 1 } },
+		mask: { power: 0.25, mana: 0, own: { power: 0.6, lasts: 0.6 } },
 	} satisfies Record<string, FocusShares> as Readonly<
 		Record<"staff" | "scepter" | FocusKind, FocusShares>
 	>,

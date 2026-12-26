@@ -314,6 +314,16 @@ export default {
 		recovery: "mana returns faster",
 		darkness: "stronger darkness",
 		allies: "allies with more life and power",
+		horn: "animals with more life and power",
+		runestone: "stronger runes, and one more can wait",
+		mask: "illusions that are stronger and last longer",
+	},
+	/** What each object made for one branch of magic is for, on the page of a mage's objects. */
+	branchObjects: {
+		horn: "**The horn** is for nature. It gives less power, but the animals you call have more life and hit harder. The skull does nothing for them.",
+		runestone:
+			"**The runestone** is for runes. It gives less power, but rune spells get more on top of it, and one more rune can wait at once.",
+		mask: "**The mask** is for illusion. It gives less power, but illusions get more on top of it and last longer.",
 	},
 	/** The sizes of crystal, from the smallest. */
 	crystals: ["Small", "Medium", "Large", "Huge"],

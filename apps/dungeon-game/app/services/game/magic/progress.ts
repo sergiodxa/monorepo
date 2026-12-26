@@ -11,6 +11,7 @@ import * as checks from "remix/data-schema/checks";
 
 import type { Weave } from "../gods";
 import type { GrowthEffects } from "../growth/effects";
+import type { OwnGift } from "../items";
 import type { GodId } from "../types";
 
 import { GIFTS } from "../gifts";
@@ -162,6 +163,8 @@ export interface MagicStats {
 	darkness: number;
 	/** Multiplies the life and the power of the allies a spell summons. */
 	allies: { life: number; power: number };
+	/** What the object of a branch in the hands does for the spells of that branch. */
+	own?: OwnGift | null;
 	/** What a spell different from the last one is worth, for whoever has the favor of Hecate. */
 	weave?: Weave | null;
 }

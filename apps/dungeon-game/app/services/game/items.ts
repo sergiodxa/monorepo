@@ -6,10 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { OwnShares } from "./balance";
 import type { Attributes } from "./progress";
 import type {
 	AccessoryItem,
 	ArmorSlot,
+	BranchObject,
 	Durable,
 	Equipment,
 	FocusKind,
@@ -43,6 +45,7 @@ import {
 } from "./balance";
 import { SPELLBOOK } from "./magic/spells";
 import { ATTRIBUTES, powerFrom } from "./progress";
+import { BRANCH_OBJECTS } from "./types";
 
 /** The materials of the blades and heads of most weapons, from the starting one to the best. */
 const METALS = ["iron", "steel", "orichalcum"] as const satisfies ReadonlyArray<Material>;
@@ -254,6 +257,13 @@ export interface Focus {
 	darkness: number;
 	/** The life and the power of summoned allies. */
 	allies: number;
+	/** What the object of a branch does for that branch alone, or null without one. */
+	own: OwnGift | null;
+}
+
+/** What the object of a branch in the hands gives to the spells of that branch. */
+export interface OwnGift extends Required<OwnShares> {
+	object: BranchObject;
 }
 
 /**
@@ -264,14 +274,29 @@ export function focusOf(item: Item | null): Focus | null {
 	let kind = focusKindOf(item);
 	if (kind === null || item === null || !("material" in item)) return null;
 	let gift = FOCUS.power[item.material] * strengthOf(item);
-	let { allies = 0, darkness = 0, mana, power, recovery = 0 } = FOCUS.kinds[kind];
+	let { allies = 0, darkness = 0, mana, own, power, recovery = 0 } = FOCUS.kinds[kind];
 	return {
 		power: gift * power,
 		mana,
 		recovery: gift * recovery,
 		darkness: gift * darkness,
 		allies: gift * allies,
+		own: own === undefined || !isBranchObject(kind) ? null : ownGift(kind, own, gift),
 	};
+}
+
+/** Whether something made for spells is the object of a branch. */
+export function isBranchObject(kind: string): kind is BranchObject {
+	return BRANCH_OBJECTS.some((object) => object === kind);
+}
+
+/** What the object of a branch does, by what its material and its floor are worth. */
+function ownGift(
+	object: BranchObject,
+	{ allies = 0, lasts = 0, power = 0, waits = 0 }: OwnShares,
+	gift: number,
+): OwnGift {
+	return { object, allies: gift * allies, lasts: gift * lasts, power: gift * power, waits };
 }
 
 /** Which of the things made for spells an item is, or null for the rest. */
@@ -371,10 +396,16 @@ export type StatId =
 	| "recovery"
 	| "darkness"
 	| "allies"
+	| BranchObject
 	| "stamina"
 	| "protection"
 	| "sturdiness"
 	| "properties";
+
+/** One number to compare two objects of the same branch by. */
+export function worthOfOwn({ allies, lasts, power }: OwnGift): number {
+	return Math.max(allies, lasts, power);
+}
 
 /** The stats where less is better. */
 const LESS_IS_BETTER: ReadonlySet<StatId> = new Set<StatId>(["stamina"]);
@@ -402,12 +433,13 @@ export function statsOf(item: Item): Partial<Record<StatId, number>> {
 			return { stamina: cost, sturdiness: 1 / wear, properties: item.properties.length };
 		}
 		case "focus": {
-			let { allies, darkness, power, recovery } = focusOf(item)!;
+			let { allies, darkness, own, power, recovery } = focusOf(item)!;
 			return {
 				spells: power,
 				recovery,
 				darkness,
 				allies,
+				...(own === null ? {} : { [own.object]: worthOfOwn(own) }),
 				sturdiness: 1 / BLADE[item.material].wear,
 				properties: item.properties.length,
 			};

@@ -9,7 +9,15 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { Focus, StatId } from "~/app/services/game/items";
-import type { Equipment, Gear, Hand, Item, Progress, Slot } from "~/app/services/game/types";
+import type {
+	BranchObject,
+	Equipment,
+	Gear,
+	Hand,
+	Item,
+	Progress,
+	Slot,
+} from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
 
 import { channelOf, isHeavy, ruleOf, twoHanderOf } from "~/app/services/game/gear";
@@ -23,6 +31,7 @@ import {
 	isTwoHanded,
 	needsHand,
 	slotsOf,
+	worthOfOwn,
 } from "~/app/services/game/items";
 import { isPriceless, isWanted, pricesOf } from "~/app/services/game/prices";
 
@@ -106,13 +115,17 @@ function factsOf(t: I18n["t"], item: Item): string {
 }
 
 /** What something made for spells gives, a line for each thing it does. */
-function focusFacts(t: I18n["t"], { allies, darkness, mana, power, recovery }: Focus): string[] {
+function focusFacts(
+	t: I18n["t"],
+	{ allies, darkness, mana, own, power, recovery }: Focus,
+): string[] {
 	let share = (part: number) => ({ share: `${Math.round(part * 100)}%` });
 	let facts = [t("belongings.focus", share(power))];
 	if (mana > 0) facts.push(t("belongings.focusMana"));
 	if (recovery > 0) facts.push(t("belongings.focusRecovery", share(recovery)));
 	if (darkness > 0) facts.push(t("belongings.focusDarkness", share(darkness)));
 	if (allies > 0) facts.push(t("belongings.focusAllies", share(allies)));
+	if (own !== null) facts.push(t(`belongings.focusOwn.${own.object}`, share(worthOfOwn(own))));
 	return facts;
 }
 
@@ -138,11 +151,19 @@ export function effectsText(t: I18n["t"], item: Item): string[] {
 
 /** What the hands do for spells together, by the stat that tells each part. */
 const SPELL_STATS = {
-	spells: "power",
-	recovery: "recovery",
-	darkness: "darkness",
-	allies: "allies",
-} as const satisfies Partial<Record<StatId, keyof Focus>>;
+	spells: ({ power }) => power,
+	recovery: ({ recovery }) => recovery,
+	darkness: ({ darkness }) => darkness,
+	allies: ({ allies }) => allies,
+	horn: ownShareOf("horn"),
+	runestone: ownShareOf("runestone"),
+	mask: ownShareOf("mask"),
+} as const satisfies Partial<Record<StatId, (focus: Focus) => number>>;
+
+/** Reads what the hands do for the branch of one object, which is nothing while they hold another. */
+function ownShareOf(object: BranchObject): (focus: Focus) => number {
+	return ({ own }) => (own?.object === object ? worthOfOwn(own) : 0);
+}
 
 /**
  * What changes with an item in a slot. Spells count for both hands together, so putting away what is made
@@ -155,8 +176,8 @@ function changesIn(gear: Gear, item: Equipment, slot: Slot): { better: StatId[];
 	let [before, after] = [channelOf(gear), channelOf(gearWith(gear, item, slot))];
 	let ids = Object.keys(SPELL_STATS) as (keyof typeof SPELL_STATS)[];
 	let isOwn = (stat: StatId) => !Object.hasOwn(SPELL_STATS, stat);
-	let gains = ids.filter((id) => after[SPELL_STATS[id]] > before[SPELL_STATS[id]]);
-	let losses = ids.filter((id) => after[SPELL_STATS[id]] < before[SPELL_STATS[id]]);
+	let gains = ids.filter((id) => SPELL_STATS[id](after) > SPELL_STATS[id](before));
+	let losses = ids.filter((id) => SPELL_STATS[id](after) < SPELL_STATS[id](before));
 	return {
 		better: [...gains, ...better.filter(isOwn)],
 		worse: [...losses, ...worse.filter(isOwn)],

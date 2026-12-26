@@ -22,6 +22,7 @@ import { DEFAULT_LOOK, PLAIN } from "./look";
 import { noMagic } from "./magic/progress";
 import { standingOf } from "./reputation";
 import { readSave, SAVE_VERSION } from "./save";
+import { FOCUS_KINDS } from "./types";
 
 const SAVE: Save = {
 	version: SAVE_VERSION,
@@ -221,7 +222,10 @@ test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag
 		items: [plainWeapon("b", "wood", "scepter"), createPart("wing", 4)],
 	};
 	progress.chest = {
-		items: [plainShield("c", "orichalcum"), plainFocus("e", "steel", "skull")],
+		items: [
+			plainShield("c", "orichalcum"),
+			...FOCUS_KINDS.map((kind) => plainFocus(kind, "steel", kind)),
+		],
 		coins: 50,
 	};
 	progress.bags = [

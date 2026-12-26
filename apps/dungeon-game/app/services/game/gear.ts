@@ -107,6 +107,7 @@ export function channelOf(gear: Gear): Focus {
 		recovery: rod.recovery + object.recovery,
 		darkness: rod.darkness + object.darkness,
 		allies: rod.allies + object.allies,
+		own: object.own,
 	};
 }
 
@@ -121,7 +122,14 @@ export function rodOf(gear: Gear): WeaponItem | null {
 }
 
 /** Hands with nothing made for spells. */
-const NO_FOCUS: Readonly<Focus> = { power: 0, mana: 0, recovery: 0, darkness: 0, allies: 0 };
+const NO_FOCUS: Readonly<Focus> = {
+	power: 0,
+	mana: 0,
+	recovery: 0,
+	darkness: 0,
+	allies: 0,
+	own: null,
+};
 
 /** The slots of armor, in the order it is worn from top to bottom. */
 const ARMOR_SLOTS = ["head", "body", "feet"] as const satisfies ReadonlyArray<ArmorSlot>;

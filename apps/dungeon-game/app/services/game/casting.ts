@@ -64,6 +64,7 @@ export function magicOf(
 		recovery: recovery * (1 + focus.recovery),
 		darkness: 1 + focus.darkness,
 		allies: { life: 1 + focus.allies, power: 1 + focus.allies },
+		own: focus.own,
 		weave: weaveOf(progress),
 	};
 }

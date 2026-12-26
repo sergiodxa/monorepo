@@ -266,6 +266,9 @@ async function renderArms(): Promise<Arms> {
 			book: await renderAll(FOCUSES.book),
 			orb: await renderAll(FOCUSES.orb),
 			skull: await renderAll(FOCUSES.skull),
+			horn: await renderAll(FOCUSES.horn),
+			runestone: await renderAll(FOCUSES.runestone),
+			mask: await renderAll(FOCUSES.mask),
 		},
 		trophies: await renderAll(HELD_TROPHIES),
 	};

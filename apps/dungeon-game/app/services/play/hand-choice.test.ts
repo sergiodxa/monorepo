@@ -11,6 +11,7 @@ import { expect, test } from "vitest";
 import type { Item, Progress } from "~/app/services/game/types";
 
 import { plainArmor, plainFocus, plainShield, plainWeapon } from "~/app/services/game/gear";
+import { FOCUS_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 
 import { handChoices, handOf } from "./hand-choice";
@@ -57,7 +58,7 @@ test("putting away an object says that spells get weaker, whatever takes its pla
 	let spare = plainShield("spare", "steel");
 	let knife = plainWeapon("knife", "iron", "dagger");
 	for (let item of [spare, knife]) {
-		for (let object of ["book", "orb", "skull"] as const) {
+		for (let object of FOCUS_KINDS) {
 			let progress = withItem(item);
 			progress.gear.right = plainWeapon("rod", "iron", "scepter");
 			progress.gear.left = plainFocus("object", "wood", object);
