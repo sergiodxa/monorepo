@@ -14,7 +14,7 @@ Every hit does one type of damage, and every enemy is weak to one type. Hit it w
 
 {{table damage}}
 
-Your fists do blunt damage. The type is all that changes: a weapon keeps its power, its reach and its speed.
+Your fists do blunt damage. [[Enchanted Edge]], [[Floating Shield]] and [[Rain of Swords]] do the damage of the weapon you hold. The type is all that changes: a weapon keeps its power, its reach and its speed.
 
 ## What each enemy is weak to
 

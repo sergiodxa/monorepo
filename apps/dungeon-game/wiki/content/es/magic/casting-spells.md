@@ -28,6 +28,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - La **naturaleza** llama animales, más fuertes en manada: [[Lobo (hechizo)|Lobo]], [[Halcón]], [[Oso]] y [[Ciervo blanco]].
 - Las **runas** esperan en el piso y responden a quien tenés encima: [[Runa explosiva]], [[Runa de atadura]], [[Círculo rúnico]] y el [[Guardián rúnico]], que pelea a tu lado.
 - La **ilusión** engaña: [[Señuelo]], [[Invisibilidad]], [[Confusión]] y el [[Doble]], que pelea a tu lado.
+- El **forjado** trabaja con el arma que tenés en las manos: [[Filo encantado]], [[Escudo flotante]], [[Lluvia de espadas]] y la [[Armadura viviente]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 
@@ -51,6 +52,10 @@ Si lanzás uno mientras tu arma destella después del último golpe, una parte d
 Un hechizo gana práctica cada vez que un lanzamiento alcanza a un enemigo, le pase lo que le pase al enemigo. Se vuelve más fuerte y más rápido, y en algunos niveles gana un efecto. Desde el primer efecto también cuesta más maná, pero su potencia crece más rápido que su precio. Después del último efecto la espera queda como está, y la potencia y el precio siguen creciendo, un poco menos cada vez.
 
 Una barra de maná más grande no cambia ningún precio: solo te deja lanzar más.
+
+## Magia para quien pelea
+
+Los hechizos de forjado no crecen con el atributo magia. Son tan fuertes como el arma que tenés en las manos, con todo lo que la hace más fuerte: su [[Materiales|material]], tu fuerza y tus habilidades. Por eso a quien pelea con un arma y nunca entrenó magia le rinden más que a un mago. Su potencia en la tabla es por cuánto multiplican tu arma.
 
 ## Consejos
 

@@ -34,6 +34,7 @@ import { GOLEM_DRAWING } from "./golem";
 import { HAWK_DRAWING } from "./hawk";
 import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
+import { LIVING_ARMOR_DRAWING } from "./living-armor";
 import { MAGE_DRAWING } from "./mage";
 import { RAISED_DRAWING } from "./raised";
 import { SENTINEL_DRAWING } from "./sentinel";
@@ -63,6 +64,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	sentinel: SENTINEL_DRAWING,
 	decoy: DECOY_DRAWING,
 	double: DOUBLE_DRAWING,
+	"living-armor": LIVING_ARMOR_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

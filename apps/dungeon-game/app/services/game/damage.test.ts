@@ -8,7 +8,13 @@
 
 import { describe, expect, test } from "vitest";
 
-import { damageOfSpell, MAGIC_DAMAGE_TYPES, WEAPON_DAMAGE, WEAPON_DAMAGE_TYPES } from "./damage";
+import {
+	damageOfSpell,
+	followsWeapon,
+	MAGIC_DAMAGE_TYPES,
+	WEAPON_DAMAGE,
+	WEAPON_DAMAGE_TYPES,
+} from "./damage";
 import { SPELLBOOK, SPELLS } from "./magic/spells";
 import { WEAPON_KINDS } from "./types";
 
@@ -20,14 +26,19 @@ describe("the types of damage", () => {
 		expect(WEAPON_DAMAGE.fists).toBe("blunt");
 	});
 
-	test("each spell does one of the seven of magic by its branch, and only animals and runes do another", () => {
+	test("each spell of the elements does one of the seven of magic, and only animals and runes do another", () => {
 		let physical = SPELLS.filter((spell) => !MAGIC_DAMAGE_TYPES.includes(damageOfSpell(spell)));
 		let branches = new Set(physical.map((spell) => SPELLBOOK[spell].element));
-		expect([...branches]).toEqual(["nature", "runes"]);
+		expect([...branches]).toEqual(["nature", "runes", "forge"]);
 		expect(damageOfSpell("blast-rune")).toBe("blunt");
 		expect(damageOfSpell("runic-circle")).toBe("blunt");
 		expect(damageOfSpell("meteor")).toBe("fire");
 		expect(damageOfSpell("shard")).toBe("ice");
 		expect(damageOfSpell("storm")).toBe("lightning");
+	});
+
+	test("the spells of the forge do that of the weapon in the hands, but for the armor they call", () => {
+		let following = SPELLS.filter(followsWeapon);
+		expect(following).toEqual(["enchanted-edge", "floating-shield", "sword-rain"]);
 	});
 });

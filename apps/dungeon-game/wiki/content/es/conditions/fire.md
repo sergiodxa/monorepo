@@ -18,6 +18,7 @@ El fuego pasa la armadura y les saca vida de a poco: {{fight.KAGUTSUCHI.life}} d
 
 - Con hechizos de fuego desde el nivel 5: [[Bola de fuego]], [[Muro de llamas]] y [[Meteoro]].
 - Con las brasas de un [[Elemental de fuego]], y con sus golpes desde el nivel 5 de su hechizo.
+- Con los golpes de tu arma mientras la ilumina un [[Filo encantado]] de nivel 10.
 - Con una pieza de equipo que tenga la propiedad fuego. Mirá [[Propiedades]].
 - Con la bendición de [[Kagutsuchi]]: tus ataques cargados queman, y el fuego salta a los enemigos cercanos.
 

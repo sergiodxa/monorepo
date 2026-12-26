@@ -17,6 +17,7 @@ import type { BranchDrawing, Burst, FallDrawing, SpellLight, ZoneDrawing } from 
 import { DARKNESS_DRAWING } from "./darkness";
 import { EARTH_DRAWING } from "./earth";
 import { FIRE_DRAWING } from "./fire";
+import { FORGE_DRAWING } from "./forge";
 import { ICE_DRAWING } from "./ice";
 import { ILLUSION_DRAWING } from "./illusion";
 import { LIGHT_DRAWING } from "./light";
@@ -39,6 +40,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	nature: NATURE_DRAWING,
 	runes: RUNE_DRAWING,
 	illusion: ILLUSION_DRAWING,
+	forge: FORGE_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

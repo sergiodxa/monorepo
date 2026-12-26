@@ -28,6 +28,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - **Nature** calls animals, stronger as a pack: [[Wolf (spell)|Wolf]], [[Hawk]], [[Bear]] and [[White Stag]].
 - **Runes** wait on the floor and answer whoever is on top of you: [[Blast Rune]], [[Binding Rune]], [[Runic Circle]] and the [[Rune Guardian]], which fights beside you.
 - **Illusion** deceives: [[Decoy]], [[Invisibility]], [[Confusion]] and the [[Double]], which fights beside you.
+- **Forging** works with the weapon in your hands: [[Enchanted Edge]], [[Floating Shield]], [[Rain of Swords]] and the [[Living Armor]], which fights beside you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 
@@ -51,6 +52,10 @@ Cast one while your weapon flashes after its last hit and part of the chant is a
 A spell gains practice each time a cast reaches an enemy, whatever happens to the enemy. It gets stronger and quicker, and at some levels it gains an effect. From its first effect on it also costs more mana, but its power grows faster than its price. After its last effect the wait stays as it is, and the power and the price keep growing, a little less each time.
 
 A bigger bar of mana changes no price: it only lets you cast more.
+
+## Magic for fighters
+
+The spells of forging do not grow with the magic attribute. They are as strong as the weapon in your hands, with all that makes it stronger: its [[Materials|material]], your strength and your skills. That is why somebody who fights with a weapon and never trained magic gets more from them than a mage. Their power in the table is what they multiply your weapon by.
 
 ## Tips
 

@@ -12,6 +12,7 @@ import type { SpellId } from "../spells";
 import { DARKNESS } from "./darkness/craft";
 import { EARTH } from "./earth/craft";
 import { FIRE } from "./fire/craft";
+import { FORGE } from "./forge/craft";
 import { ICE } from "./ice/craft";
 import { ILLUSION } from "./illusion/craft";
 import { LIGHT } from "./light/craft";
@@ -43,6 +44,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	nature: NATURE,
 	runes: RUNIC_CRAFTS,
 	illusion: ILLUSION,
+	forge: FORGE,
 };
 
 /** Joins one part of every branch. */

@@ -62,8 +62,13 @@ interface ArenaOptions {
 	pillar?: { column: number; row: number };
 }
 
+/** The spells that stay on the character, which nobody feels until a blow lands. */
+const CARRIED: ReadonlyArray<SpellId> = ["enchanted-edge", "floating-shield"];
+
 /** The spells that do their work themselves; the ones that call an ally are tried with a whole game. */
-const THROWN = SPELLS.filter((spell) => calledBy(spell) === null && spell !== "invisibility");
+const THROWN = SPELLS.filter(
+	(spell) => calledBy(spell) === null && spell !== "invisibility" && !CARRIED.includes(spell),
+);
 
 /**
  * A character at the bottom of a room with one spell. Foes stand still, and resolve hits by the game's

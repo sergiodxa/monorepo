@@ -8,11 +8,13 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { Hero } from "~/app/services/game/types";
+import type { Picture } from "~/resources/art/sprite";
 import type { Stance } from "~/resources/art/wield";
 
 import { POTION, STONE } from "~/app/services/game/balance";
 import { isBurdened } from "~/app/services/game/gear";
 import { dodgeTime } from "~/app/services/game/hero";
+import { isEnchanted } from "~/app/services/game/magic/boons";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { place, snap } from "~/resources/art/sprite";
@@ -29,6 +31,7 @@ import { castShadow, drawBody } from "./brush";
 import { drawGhost } from "./ghost";
 import { settle } from "./settle";
 import { stanceFor } from "./stance";
+import { toned } from "./studio";
 
 /** How far the neck of the character is from the top of its pictures, in units. */
 const NECK = 13;
@@ -106,7 +109,9 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	context.translate(0, -snap(hopOf(game)));
 	let stance = settle(game, stanceFor(game, time));
 	if (hero.facing === "up" && !stance.isTurning) drawTrail(brush, scene, stance);
-	let arming = { arms: scene.artwork.arms, gear: game.progress.gear, hero, stance };
+	let isLit = isEnchanted(hero) && (scene.effects.calm || Math.floor(time * 6) % 3 !== 0);
+	let tone = (picture: Picture) => toned(picture, isLit ? "forged" : null);
+	let arming = { arms: scene.artwork.arms, gear: game.progress.gear, hero, stance, tone };
 	let draw = (to: Brush) => {
 		drawArms(to, arming, false);
 		drawFigure(to, scene, stance);

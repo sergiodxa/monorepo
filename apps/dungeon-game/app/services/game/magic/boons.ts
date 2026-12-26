@@ -44,3 +44,8 @@ export function stepBoons(hero: Carrier, seconds: number): void {
 	for (let boon of hero.boons) boon.left -= seconds;
 	hero.boons = hero.boons.filter(({ left, uses }) => left > 0 && uses > 0);
 }
+
+/** Whether the weapon of the character is enchanted right now. */
+export function isEnchanted(hero: Carrier): boolean {
+	return boonOf(hero, "enchanted-edge") !== null;
+}

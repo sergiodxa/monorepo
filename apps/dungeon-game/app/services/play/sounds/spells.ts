@@ -13,6 +13,7 @@ import type { Recipe } from "./recipe";
 import { darkness } from "./branches/darkness";
 import { earth } from "./branches/earth";
 import { fire } from "./branches/fire";
+import { forge } from "./branches/forge";
 import { ice } from "./branches/ice";
 import { illusion } from "./branches/illusion";
 import { light } from "./branches/light";
@@ -34,7 +35,20 @@ const BRANCHES: {
 			(variant: number) => Recipe
 		>
 	>;
-} = { fire, ice, lightning, wind, earth, light, darkness, necromancy, nature, runes, illusion };
+} = {
+	fire,
+	ice,
+	lightning,
+	wind,
+	earth,
+	light,
+	darkness,
+	necromancy,
+	nature,
+	runes,
+	illusion,
+	forge,
+};
 
 /** The recipes of magic, each given the number of its variant to shift by. */
 export const spells = {

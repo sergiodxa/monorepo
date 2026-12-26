@@ -10,6 +10,7 @@ import { elementsOf, sendsOf, spellsOf } from "./branches";
 import darkness from "./en/darkness";
 import earth from "./en/earth";
 import fire from "./en/fire";
+import forge from "./en/forge";
 import ice from "./en/ice";
 import illusion from "./en/illusion";
 import light from "./en/light";
@@ -32,6 +33,7 @@ const BRANCHES = {
 	nature,
 	runes,
 	illusion,
+	forge,
 };
 
 export default {

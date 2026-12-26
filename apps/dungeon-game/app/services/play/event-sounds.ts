@@ -119,6 +119,8 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"ally-hit": ["wound", 0.3],
 	"ally-fell": ["shatter", 0.45],
 	"ally-back": ["ready", 0.25],
+	deflected: ["floating-shield-impact", 0.6],
+	covered: ["living-armor-impact", 0.45],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */
@@ -168,6 +170,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"ally-turned",
 	"ally-flash",
 	"ally-fell",
+	"covered",
 ]);
 
 /**

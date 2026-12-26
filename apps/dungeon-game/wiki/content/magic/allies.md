@@ -65,6 +65,8 @@ Your allies grow with you, and not with the floor:
 - **Life** grows with every level of the spell, with no last one, and with your magic. Train both as you go down, and an ally takes about as many hits on the deep floors as on the first ones.
 - **Damage** grows with the spell and, only a little, with your magic. Deep down, let your allies hold the enemies and finish them yourself.
 
+The [[Living Armor]] is the exception: instead of your magic, what counts for it is the weapon in your hands.
+
 What an ally beats counts as yours: the experience, the loot, the missions and the cleared floor. The practice goes to its spell and not to your weapon.
 
 Allies leave the enemies of the missions of Pollux, Illapa and Ogún to you, since those ask for hits of your own.

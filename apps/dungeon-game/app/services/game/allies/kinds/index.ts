@@ -19,6 +19,7 @@ import { GOLEM } from "./golem";
 import { HAWK } from "./hawk";
 import { ICE_ELEMENTAL } from "./ice-elemental";
 import { LIGHT_ELEMENTAL } from "./light-elemental";
+import { LIVING_ARMOR } from "./living-armor";
 import { MAGE } from "./mage";
 import { RAISED } from "./raised";
 import { SENTINEL } from "./sentinel";
@@ -48,6 +49,7 @@ export const ALLIES = {
 	sentinel: SENTINEL,
 	decoy: DECOY,
 	double: DOUBLE,
+	"living-armor": LIVING_ARMOR,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

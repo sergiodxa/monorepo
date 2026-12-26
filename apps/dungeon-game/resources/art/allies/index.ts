@@ -19,6 +19,7 @@ import { GOLEM_LOOK } from "./golem";
 import { HAWK_LOOK } from "./hawk";
 import { ICE_ELEMENTAL_LOOK } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_LOOK } from "./light-elemental";
+import { LIVING_ARMOR_LOOK } from "./living-armor";
 import { MAGE_LOOK } from "./mage";
 import { RAISED_LOOK } from "./raised";
 import { SENTINEL_LOOK } from "./sentinel";
@@ -48,6 +49,7 @@ export const ALLY_LOOKS = {
 	sentinel: SENTINEL_LOOK,
 	decoy: DECOY_LOOK,
 	double: DOUBLE_LOOK,
+	"living-armor": LIVING_ARMOR_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

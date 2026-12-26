@@ -97,6 +97,7 @@ import { worthOf } from "./growth/layers";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
 import { ECLIPSE } from "./magic/branches/darkness/balance";
+import { forgedHit, isDeflected, noteForged } from "./magic/branches/forge/fight";
 import { takenIn } from "./named/having";
 import {
 	alternates,
@@ -189,7 +190,7 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 	}
 	hero.stamina = outcome.stamina;
 	let isReached = outcome.result === "stopped" || outcome.result === "wounded";
-	if (isReached && coverHero(game, landed)) {
+	if (isReached && (isDeflected(game, hit) || coverHero(game, landed))) {
 		hero.safe = HURT.safe;
 		return "blocked";
 	}
@@ -295,7 +296,8 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let ambush = isAmbush ? ambushOf(progress) : PLAIN_HIT;
 	let { reached = 1 } = hit;
 	let reaping = reapingOf(progress, reached);
-	let bite = blade.bite + ambush.bite + edge.bite + (reaping?.bite ?? 0);
+	let forged = forgedHit(game);
+	let bite = blade.bite + ambush.bite + edge.bite + forged.bite + (reaping?.bite ?? 0);
 	let isCharged = hit.isFull === true || (harm === "melee" && action.kind === "spin");
 	let damage = WEAPON_DAMAGE[weapon?.weapon ?? "fists"];
 	let named = namedHit(game, foe, {
@@ -308,7 +310,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isOther: alternates(game, hit.hand ?? "right", hit.swing),
 		isCarved: isCarved(game, hit.swing),
 	});
-	let gifts = ambush.power * edge.power * named.power * (reaping?.power ?? 1);
+	let gifts = ambush.power * edge.power * forged.power * named.power * (reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;
 	let unseen = strikeUnseen(game, foe);
 	let open = Math.max(ambush.stun, thunder, unseen?.stun ?? 0);
@@ -321,7 +323,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		reaped: reached > 1,
 	});
 	let carried = joinEffects(hit.effects, effectsOfHit({}, worn));
-	let effects = joinEffects(carried, named.effects);
+	let effects = joinEffects(joinEffects(carried, named.effects), forged.effects);
 	let power = hit.power * skill * gifts + (unseen?.power ?? 0);
 	let landed = hurt(game, foe, { damage, ...hit, power, effects }, open, {
 		bite: bite + named.bite + (unseen?.bite ?? 0),
@@ -334,6 +336,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	});
 	if (held !== null) wearDown(game, held.kept, WEAR.sword * blade.wear * game.effects.weaponWear);
 	if (!landed) return;
+	noteForged(game, foe);
 	showEdge(game, foe, edge);
 	honor(game, foe, { isReaped: reaping !== null, thunder });
 	let breath = breathOf(progress, hero.combo.hits);

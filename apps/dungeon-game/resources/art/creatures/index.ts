@@ -24,6 +24,7 @@ import { golem, imp, salamander, smithShade, stoneGolem, turret } from "./forge"
 import { fallen, frostArcher, wight, wisp } from "./frozen";
 import { goblin, goblinArcher } from "./goblins";
 import { guardian } from "./guardian";
+import { livingArmor } from "./living-armor";
 import { risen } from "./risen";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
 import { bellringer, lanternMoth, quarryRam } from "./wanderers";
@@ -82,4 +83,5 @@ export const CREATURES = {
 	talos,
 	fenrir,
 	forerunner,
+	"living-armor": livingArmor,
 } as const satisfies Record<string, CreatureDrawing>;
