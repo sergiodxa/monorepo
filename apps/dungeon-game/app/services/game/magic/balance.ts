@@ -131,3 +131,6 @@ export const FIRE_SPREAD = { reach: 30, share: 0.7, least: 0.5 } as const;
 
 /** How far ahead an ally rises with nobody in front, how far short of a foe, and the ring that shows it. */
 export const RISING = { ahead: 34, short: 20, radius: 10 } as const;
+
+/** The share of a staff's or a scepter's strength that goes to a spell that works with the weapon in the hands. */
+export const WIELDED = { rod: 0.6 } as const;

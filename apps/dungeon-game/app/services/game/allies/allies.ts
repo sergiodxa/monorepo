@@ -613,6 +613,7 @@ export function stepAllies(game: Game, seconds: number): void {
 		ally.level = Math.max(ally.level, known?.level ?? 1);
 		ally.safe = Math.max(0, ally.safe - seconds);
 		ally.stuns = Math.max(0, ally.stuns - seconds);
+		ally.covers = Math.max(0, ally.covers - seconds);
 		ally.sinceHit += seconds;
 		ally.sinceSent += seconds;
 		heed(game, ally);

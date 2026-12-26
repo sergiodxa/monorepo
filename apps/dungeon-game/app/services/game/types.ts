@@ -19,6 +19,7 @@ import type { Fate } from "./guildmates/lost";
 import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
+import type { Boon } from "./magic/boons";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
@@ -169,6 +170,8 @@ export interface Hero extends Vector {
 	/** Whether a spell has just marked the weapon for its next hit, or the swing that hit is part of. */
 	carved?: boolean | number;
 	shots?: number;
+	/** What spells left on the character for a while, each until its own time or its uses end. */
+	boons?: ReadonlyArray<Boon>;
 	/** Seconds left until the eye of Horus can stop another wound. */
 	unguarded?: number;
 }
@@ -1046,6 +1049,8 @@ export interface GameEvent extends Vector {
 		| "beheld"
 		| "alms"
 		| "warded"
+		| "deflected"
+		| "covered"
 		| "thundered"
 		| "primed"
 		| "swift"

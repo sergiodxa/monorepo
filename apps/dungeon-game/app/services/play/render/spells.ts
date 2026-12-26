@@ -26,7 +26,7 @@ import { alliesLights } from "./allies/index";
 import { castShadow, hold } from "./brush";
 import { BURN } from "./light";
 import { FADES } from "./magic/drawing";
-import { drawOver, FALLS, SHINES, STANDING, ZONES } from "./magic/index";
+import { carriedBy, carriedLights, drawOver, FALLS, SHINES, STANDING, ZONES } from "./magic/index";
 import { FLOOR, shiningMarks } from "./marks";
 import { drawEffectAt } from "./studio";
 
@@ -128,6 +128,7 @@ export function spellsOf(brush: Brush, scene: Scene): Standing[] {
 	let { game, time } = scene;
 	let { chant, field } = game.magic;
 	let standing = [
+		...carriedBy(brush, scene),
 		...field.zones.flatMap((zone) => ZONES[zone.kind].draw(brush, zone)),
 		...field.falls.flatMap((fall) => FALLS[fall.kind].draw(brush, fall)),
 		...aftermathOf(scene).bursts.flatMap(({ name, since, size, x, y }): Standing[] => {
@@ -184,7 +185,7 @@ export function lightsOf(scene: Scene): SpellLight[] {
 			size: 0.4 + (chant.time / chant.length) * 0.3,
 		});
 	}
-	lights.push(...alliesLights(game));
+	lights.push(...alliesLights(game), ...carriedLights(scene));
 	for (let { cast, x, y } of field.bolts) {
 		lights.push({ glow: SPELLBOOK[cast.spell].element, x, y, size: 0.6 });
 	}

@@ -10,9 +10,9 @@ import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
 import type { Vector } from "~/app/services/game/types";
 
-import type { Brush, Scene } from "../scene";
+import type { Brush, Scene, Standing } from "../scene";
 
-import type { BranchDrawing, Burst, FallDrawing, ZoneDrawing } from "./drawing";
+import type { BranchDrawing, Burst, FallDrawing, SpellLight, ZoneDrawing } from "./drawing";
 
 import { DARKNESS_DRAWING } from "./darkness";
 import { EARTH_DRAWING } from "./earth";
@@ -43,7 +43,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 
 /** The same drawings, for whoever asks for the parts every branch may have. */
 const ALL: ReadonlyArray<
-	Pick<BranchDrawing<keyof Branches>, "over" | "shines" | "standing" | "tint">
+	Pick<BranchDrawing<keyof Branches>, "carried" | "over" | "shines" | "standing" | "tint">
 > = Object.values(DRAWINGS);
 
 /** Joins one part of every branch. */
@@ -74,6 +74,16 @@ export const STANDING =
 
 /** The bursts that shine as another branch, or not at all. */
 export const SHINES = joined<Readonly<Record<string, SpellElement | null | undefined>>>("shines");
+
+/** What magic leaves on the character, each part at its turn. */
+export function carriedBy(brush: Brush, scene: Scene): Standing[] {
+	return ALL.flatMap(({ carried }) => carried?.draw(brush, scene) ?? []);
+}
+
+/** The light of what magic leaves on the character. */
+export function carriedLights(scene: Scene): SpellLight[] {
+	return ALL.flatMap(({ carried }) => carried?.lights(scene) ?? []);
+}
 
 /** Draws what magic puts over the whole room: first what darkens it, then what hangs above. */
 export function drawOver(brush: Brush, scene: Scene): void {

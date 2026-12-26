@@ -12,7 +12,7 @@ import type { Foe, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
 import { landingWith } from "../casting";
-import { directionTo, FACINGS } from "../combat";
+import { directionTo, FACINGS, facingOf } from "../combat";
 import { isBoss } from "../foes/bosses";
 import { WITHIN_REACH } from "../foes/marks";
 import { mindOf } from "../foes/mind";
@@ -20,6 +20,7 @@ import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE } from "../magic/branches/darkness/balance";
 import { SPELLBOOK } from "../magic/spells";
+import { isBlocked } from "../movement";
 import { followHit, happen, namedHit } from "../named/named";
 import { joinEffects } from "../weapons/effects";
 
@@ -187,6 +188,33 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 		answerFor(game, from, hit, isFacing && guards.front < guards.rest);
 	}
 	if (ally.life <= 0) fall(game, ally);
+	return true;
+}
+
+/**
+ * Has an ally that has learned to stand between the character and a blow meant for them, and answers whether
+ * one did. It has to be near and free to move, and takes the blow as any other.
+ */
+export function coverHero(game: Game, hit: Hit): boolean {
+	let { ahead, every, near } = ALLY_EFFECTS.cover;
+	let { allies, hero, room } = game;
+	let ally = allies.find(
+		(one) =>
+			hasEffect(one, "cover") &&
+			one.covers <= 0 &&
+			isOpenToHits(one) &&
+			Math.hypot(one.x - hero.x, one.y - hero.y) <= near,
+	);
+	if (ally === undefined) return false;
+	let back = { x: -hit.direction.x, y: -hit.direction.y };
+	let spot = { x: hero.x + back.x * ahead, y: hero.y + back.y * ahead };
+	if (!isBlocked({ room }, spot)) Object.assign(ally, spot);
+	ally.facing = facingOf(back);
+	ally.covers = every;
+	game.emit("covered", ally, { ally: ally.kind });
+	let { by } = hit;
+	let from = by?.by === "foe" ? room.foes.find(({ id }) => id === by.id) : undefined;
+	strikeAlly(game, ally, hit, from ?? null);
 	return true;
 }
 

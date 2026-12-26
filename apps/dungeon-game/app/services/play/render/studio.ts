@@ -45,14 +45,15 @@ import type { Brush } from "./scene";
 export const STUDIO = new Studio();
 
 /** What a figure is colored with: white for a hit, the color of a state, or that of one that rose again. */
-export type Tone = "flash" | "raised" | keyof typeof STATE_TINTS;
+export type Tone = "flash" | "forged" | "raised" | keyof typeof STATE_TINTS;
 
-/** The color each tone lays over a figure, and how strongly. */
-const TINTS = {
+/** The colors a figure or what it holds takes for each tone, and how much of it. */
+const TINTS: Readonly<Record<Tone, { color: string; strength: number }>> = {
 	...STATE_TINTS,
 	raised: RAISED_TINT,
 	flash: { color: "#ffffff", strength: 1 },
-} as const;
+	forged: { color: "#ffa040", strength: 0.62 },
+};
 
 /** The copies of each picture in the tones it has needed. */
 const TONED = new WeakMap<Picture, Map<Tone, Picture>>();

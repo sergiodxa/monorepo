@@ -12,7 +12,7 @@ import type { Edge } from "./gods";
 import type { GrowthEffects } from "./growth/effects";
 import type { StrikeMark } from "./growth/types";
 import type { Blow, SpellEvent, SpellWorld } from "./magic/field";
-import type { MagicStats } from "./magic/progress";
+import type { Arms, MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Strike } from "./strikes";
 import type { Controls, Foe, Gear, Hand, Hero, Progress, Property, Vector } from "./types";
@@ -20,12 +20,13 @@ import type { Controls, Foe, Gear, Hand, Hero, Progress, Property, Vector } from
 import { callAlly } from "./allies/company";
 import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
-import { damageOfSpell } from "./damage";
+import { damageOfSpell, WEAPON_DAMAGE } from "./damage";
 import { isClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { reflects, throwBack } from "./foes/traits";
 import {
 	amountOf,
+	bladeOf,
 	channelOf,
 	heldFocus,
 	joinEffects,
@@ -36,14 +37,34 @@ import {
 import { edgeOf, frostOf, jumpsOf, sproutOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
+import { focusOf } from "./items";
+import { WIELDED } from "./magic/balance";
+import { bestow, stepBoons } from "./magic/boons";
 import { knownSpell, magicStatsOf } from "./magic/progress";
-import { SPELLBOOK } from "./magic/spells";
+import { SPELLBOOK, statsAt } from "./magic/spells";
 import { countCast, followHit, namedHit } from "./named/named";
 import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
 import { strikeUnseen, veilHero } from "./veil";
 import { effectsOfHit } from "./weapons/effects";
+import { strongestOf } from "./weapons/hands";
 import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
+
+/**
+ * How hard the best weapon in the hands hits, trained as it is, and with what. A staff or a scepter is made
+ * to carry magic, so it lends less of itself.
+ */
+function armsOf(
+	{ attributes, gear, growth }: Pick<Progress, "attributes" | "gear" | "growth">,
+	{ power }: GrowthEffects,
+): Arms {
+	let weapon = strongestOf(gear, worthOf(growth, attributes));
+	let share = focusOf(weapon) === null ? 1 : WIELDED.rod;
+	return {
+		power: power * bladeOf(weapon).power * share,
+		damage: WEAPON_DAMAGE[weapon?.weapon ?? "fists"],
+	};
+}
 
 /**
  * What the character's magic is capable of: its power comes from every point ever earned and from what
@@ -65,6 +86,7 @@ export function magicOf(
 		recovery: recovery * (1 + focus.recovery),
 		darkness: 1 + focus.darkness,
 		allies: { life: 1 + focus.allies, power: 1 + focus.allies },
+		arms: armsOf(progress, effects),
 		own: focus.own,
 		weave: weaveOf(progress),
 	};
@@ -300,6 +322,12 @@ export function createSpellWorld(
 			}),
 		canCall: (ally) => ally !== "raised" || game.lastBeaten !== null,
 		veil: (cast) => veilHero(game, cast),
+		bestow({ effects, isWoven = false, length, spell, uses }) {
+			let level = knownSpell(game.progress.magic, spell)?.level ?? 1;
+			let gain = statsAt(spell, level).power - 1;
+			let woven = isWoven ? (weaveOf(game.progress)?.power ?? 1) : 1;
+			bestow(game.hero, { spell, effects, length, uses, power: 1 + gain * woven });
+		},
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);
@@ -324,6 +352,7 @@ export function stepMagic(
 	{ cancel = false, move, spells = [] }: Controls,
 ): void {
 	let { aim, hero, magic, magicStats, progress } = game;
+	stepBoons(hero, FIXED_STEP);
 	let isMoving = move.x !== 0 || move.y !== 0;
 	let before = magic.direction;
 	let pointing = {

@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DamageType } from "../damage";
 import type { FocusKind, UniqueId } from "../types";
 
 import { FOCUS } from "../balance";
@@ -53,12 +54,27 @@ export function ownOf(
 
 /**
  * What multiplies the life and the power of whoever a spell calls. A branch whose object is for its allies, or
- * makes what it leaves last longer, answers to that object alone, and all the others to the skull.
+ * makes what it leaves last longer, answers to that object alone, one whose strength is the weapon's to none,
+ * and all the others to the skull.
  */
 export function alliesOf({ allies, own }: MagicStats, spell: SpellId): MagicStats["allies"] {
-	let { object } = branchOf(spell);
+	let { isWielded = false, object } = branchOf(spell);
+	if (isWielded) return { life: 1, power: 1 };
 	let made = object === undefined ? undefined : FOCUS.kinds[object].own;
 	if (made?.allies === undefined && made?.lasts === undefined) return allies;
 	if (!own || own.object !== object) return { life: 1, power: 1 };
 	return { life: 1 + own.allies + own.lasts, power: 1 + own.allies + own.power };
+}
+
+/**
+ * What the power of a spell is multiplied by before anything else: the magic of whoever casts it, or the
+ * weapon in their hands for a branch that works with it.
+ */
+export function mightOf({ arms, power }: MagicStats, spell: SpellId): number {
+	return branchOf(spell).isWielded === true && arms !== undefined ? arms.power : power;
+}
+
+/** The type of damage a spell takes from the weapon in the hands, or null for one with its own. */
+export function wieldedDamage({ arms }: MagicStats, spell: SpellId): DamageType | null {
+	return branchOf(spell).isWielded === true ? (arms?.damage ?? null) : null;
 }

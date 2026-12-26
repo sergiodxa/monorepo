@@ -24,7 +24,7 @@ import type { SpellId } from "./spells";
 import { aimAt, Pointer } from "./aim";
 import { CASTING, ECHO_DELAY, FIRE_SPREAD, MANA, SPELL_BUFFER, SPELL_EARNS } from "./balance";
 import { SpellField } from "./field";
-import { ownOf } from "./objects";
+import { mightOf, ownOf, wieldedDamage } from "./objects";
 import { knownSpell, practice } from "./progress";
 import { landingsOf, releaseSpell } from "./release";
 import { effectsAt, SPELLBOOK, statsAt } from "./spells";
@@ -366,13 +366,20 @@ export class Magic {
 		this.direction = target.direction;
 		let dark = damageOfSpell(spell) === "darkness" ? this.#stats.darkness : 1;
 		let { lasts, power, waits } = ownOf(this.#stats, spell);
+		let damage = wieldedDamage(this.#stats, spell);
 		let cast: Cast = {
 			spell,
-			power: statsAt(spell, level).power * this.#stats.power * dark * power * (weave?.power ?? 1),
+			power:
+				statsAt(spell, level).power *
+				mightOf(this.#stats, spell) *
+				dark *
+				power *
+				(weave?.power ?? 1),
 			effects: effectsAt(spell, level),
 			reached: new Set(),
 			given: new Set(),
 			number: this.#casts,
+			...(damage === null ? {} : { damage }),
 			...(weave === null ? {} : { isWoven: true }),
 			...(lasts === 1 ? {} : { lasts }),
 			...(waits === 0 ? {} : { waits }),

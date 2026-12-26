@@ -85,6 +85,11 @@ type OfFoe<Move extends { id: string }> = Omit<
 export interface Branch {
 	/** The damage its spells do; an ally one calls does its own. */
 	damage: DamageType;
+	/**
+	 * Whether its spells are as strong as the weapon in the hands and do its type of damage, whatever the
+	 * magic of whoever casts them.
+	 */
+	isWielded?: boolean;
 	/** Whether heavy foes give in less to its pushes. */
 	sways?: boolean;
 	/** The object for the other hand made for it, which is found and sold only while a branch names it. */

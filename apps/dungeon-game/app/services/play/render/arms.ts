@@ -8,6 +8,7 @@
 
 import type { Facing, Gear, Hero, Vector } from "~/app/services/game/types";
 import type { Arms, HeroPictures } from "~/resources/art/artwork";
+import type { Picture } from "~/resources/art/sprite";
 import type { Held, Stance } from "~/resources/art/wield";
 
 import { guardOf, heldFocus, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
@@ -27,6 +28,8 @@ interface Arming {
 	gear: Gear;
 	hero: Pick<Hero, "x" | "y" | "action" | "facing" | "guard" | "shield">;
 	stance: Stance;
+	/** Another look for the weapons, such as the light of an enchanted one. */
+	tone?: (picture: Picture) => Picture;
 }
 
 /** What a hand holds, as it is drawn: the weapon of that hand in its material. */
@@ -41,7 +44,7 @@ function pictureOf(arms: Arms, gear: Gear, held: Held, { pull }: Stance) {
 /** Draws what the hands hold on one side of the body, with the arrow on the string of a drawn bow. */
 export function drawArms(
 	brush: Pick<Brush, "context">,
-	{ arms, gear, hero, stance }: Arming,
+	{ arms, gear, hero, stance, tone = (picture) => picture }: Arming,
 	isFront: boolean,
 ): void {
 	let hand = shieldHand(gear);
@@ -54,7 +57,8 @@ export function drawArms(
 	drawObject(brush, { arms, gear, hero, stance }, isFront);
 	for (let held of stance.held.filter((one) => one.isFront === isFront)) {
 		let grip = { x: hero.x + held.x, y: hero.y + held.y, turn: held.turn };
-		hold(brush, pictureOf(arms, gear, held, stance), { ...grip, from: held.from });
+		let picture = pictureOf(arms, gear, held, stance);
+		hold(brush, picture === null ? null : tone(picture), { ...grip, from: held.from });
 		let bow = twoHanderOf(gear);
 		if (bow?.weapon !== "bow" || stance.pull === "rest") continue;
 		let from = [4.5 + PULLS[stance.pull], 2.5] as const;

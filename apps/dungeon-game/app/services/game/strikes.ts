@@ -18,6 +18,7 @@ import type { Verdict } from "./weaknesses";
 
 import { ail, sicken } from "./ailing";
 import { canRise } from "./allies/forms";
+import { coverHero } from "./allies/hits";
 import { calledBy } from "./allies/kinds/index";
 import {
 	BLAST,
@@ -187,6 +188,11 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 		wearDown(game, guard.kept, (guard.condition - outcome.shield) * effects.armorWear);
 	}
 	hero.stamina = outcome.stamina;
+	let isReached = outcome.result === "stopped" || outcome.result === "wounded";
+	if (isReached && coverHero(game, landed)) {
+		hero.safe = HURT.safe;
+		return "blocked";
+	}
 	wearArmor(game, armor, armor.condition - outcome.armor);
 
 	if (outcome.result !== "dodged") {
@@ -302,7 +308,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isOther: alternates(game, hit.hand ?? "right", hit.swing),
 		isCarved: isCarved(game, hit.swing),
 	});
-	let own = hit.power * ambush.power * skill * edge.power * named.power * (reaping?.power ?? 1);
+	let gifts = ambush.power * edge.power * named.power * (reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;
 	let unseen = strikeUnseen(game, foe);
 	let open = Math.max(ambush.stun, thunder, unseen?.stun ?? 0);
@@ -316,7 +322,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	});
 	let carried = joinEffects(hit.effects, effectsOfHit({}, worn));
 	let effects = joinEffects(carried, named.effects);
-	let power = own + (unseen?.power ?? 0);
+	let power = hit.power * skill * gifts + (unseen?.power ?? 0);
 	let landed = hurt(game, foe, { damage, ...hit, power, effects }, open, {
 		bite: bite + named.bite + (unseen?.bite ?? 0),
 		marks,

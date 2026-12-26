@@ -9,6 +9,7 @@
 
 import type { AllyKind } from "../allies/kinds/index";
 import type { Hit } from "../combat";
+import type { DamageType } from "../damage";
 import type { Foe, Hero, Room, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
@@ -101,6 +102,10 @@ export interface SpellWorld {
 	canCall(ally: AllyKind): boolean;
 	/** Hides the character from the foes, for as long as a cast says. */
 	veil(cast: Cast): void;
+	/** Leaves something with the character for some seconds, or until it has acted as many times as it can. */
+	bestow(
+		boon: Pick<Cast, "effects" | "isWoven" | "spell"> & { length: number; uses: number },
+	): void;
 	/** A number from 0 up to 1, which decides whether a spell echoes. */
 	random(): number;
 	/** Gives stamina back to the character, up to all of it. */
@@ -117,6 +122,8 @@ export interface Cast {
 	spell: SpellId;
 	power: number;
 	effects: ReadonlySet<SpellEffect>;
+	/** The damage it does, for one that takes it from a weapon; the spell's own when missing. */
+	damage?: DamageType;
 	/** The foes it has already reached. */
 	reached: Set<number>;
 	/** The foes that already got what the gear adds, which goes once to each. */
@@ -295,7 +302,12 @@ export class SpellField {
 		}
 		let passed = world.strike(foe, {
 			spell,
-			hit: { power, direction, effects: lastingOf(cast) },
+			hit: {
+				power,
+				direction,
+				effects: lastingOf(cast),
+				...(cast.damage === undefined ? {} : { damage: cast.damage }),
+			},
 			bite,
 			stagger: stagger ?? stun ?? OPENING.plain,
 			push: { x: away.x * force, y: away.y * force },

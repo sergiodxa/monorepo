@@ -9,6 +9,7 @@
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
+import type { DamageType } from "../damage";
 import type { Weave } from "../gods";
 import type { GrowthEffects } from "../growth/effects";
 import type { OwnGift } from "../items";
@@ -147,6 +148,12 @@ export function practice(known: KnownSpell): boolean {
 	return true;
 }
 
+/** The best weapon in the hands: what it multiplies a power by, and its type of damage. */
+export interface Arms {
+	power: number;
+	damage: DamageType;
+}
+
 /** What the character's magic is capable of, with their skills. */
 export interface MagicStats {
 	/** Points in a full bar of mana. */
@@ -159,6 +166,8 @@ export interface MagicStats {
 	chant: number;
 	/** The chance that a spell is cast twice, from 0 to 1. */
 	echo: number;
+	/** How hard the best weapon in the hands hits and with what, which the spells of the weapon take. */
+	arms?: Arms;
 	/** Multiplies the power of the spells of darkness and necromancy on top of {@link power}. */
 	darkness: number;
 	/** Multiplies the life and the power of the allies a spell summons. */

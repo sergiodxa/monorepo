@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Branch } from "./magic/branch";
 import type { SpellId } from "./magic/spells";
 import type { WeaponKind } from "./types";
 
+import { calledBy } from "./allies/kinds/index";
 import { BRANCHES } from "./magic/branches/index";
 import { SPELLBOOK } from "./magic/spells";
 
@@ -49,6 +51,12 @@ export const WEAPON_DAMAGE: Readonly<Record<WeaponKind | "fists", DamageType>> =
 	scepter: "blunt",
 	fists: "blunt",
 };
+
+/** Whether a spell does the damage of the weapon in the hands, whichever it is. */
+export function followsWeapon(spell: SpellId): boolean {
+	let branch: Branch = BRANCHES[SPELLBOOK[spell].element];
+	return branch.isWielded === true && calledBy(spell) === null;
+}
 
 /** The type of damage a spell does: its own, or its branch's; what an ally it calls does is up to the ally. */
 export function damageOfSpell(spell: SpellId): DamageType {

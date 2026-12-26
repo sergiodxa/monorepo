@@ -66,6 +66,11 @@ export interface BranchDrawing<Id extends keyof Branches> {
 	standing?: Readonly<Record<string, "floor" | "standing">>;
 	/** The bursts that shine as another branch, or not at all, by name. */
 	shines?: Readonly<Record<string, SpellElement | null>>;
+	/** What its spells leave on the character, which takes its turn among what stands, and the light of it. */
+	carried?: {
+		draw: (brush: Brush, scene: Scene) => Standing[];
+		lights: (scene: Scene) => SpellLight[];
+	};
 	/** Darkens or colors the whole room, over everything that stands. */
 	tint?: (brush: Brush, scene: Scene) => void;
 	/** Draws what hangs over the whole room, on top of any tint. */

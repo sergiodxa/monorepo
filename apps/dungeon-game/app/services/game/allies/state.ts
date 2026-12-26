@@ -7,13 +7,12 @@
  */
 
 import type { Game } from "../engine";
-import type { MagicStats } from "../magic/progress";
 import type { SpellEffect } from "../magic/spells";
 import type { Facing, Foe, FoeSpecies, Hero, Vector } from "../types";
 
 import { isBoss } from "../foes/bosses";
 import { weaveOf } from "../gods";
-import { alliesOf } from "../magic/objects";
+import { alliesOf, mightOf } from "../magic/objects";
 import { effectsAt, lastLevelOf, SPELLBOOK, statsAt } from "../magic/spells";
 import { isVeiled } from "../veil";
 
@@ -75,6 +74,8 @@ export interface Ally extends Vector {
 	safe: number;
 	sinceHit: number;
 	stuns: number;
+	/** Seconds until it can stand in the way of another blow meant for the character. */
+	covers: number;
 	/** Seconds it has gone after the character without getting closer. */
 	stuck: number;
 	/** The foe it fights. */
@@ -138,6 +139,7 @@ export function createAlly(
 		safe: 0,
 		sinceHit: Infinity,
 		stuns: 0,
+		covers: 0,
 		stuck: 0,
 		target: null,
 		order: null,
@@ -164,7 +166,7 @@ export function powerOfAlly(game: Game, ally: Ally): number {
 	let woven = isWoven ? (weaveOf(progress)?.power ?? 1) : 1;
 	return (
 		statsAt(ALLIES[kind].spell, level).power *
-		magicStats.power ** GROWS *
+		mightOf(magicStats, ALLIES[kind].spell) ** GROWS *
 		alliesOf(magicStats, ALLIES[kind].spell).power *
 		auraPower(game, ally) *
 		woven
@@ -187,8 +189,8 @@ function auraPower(game: Pick<Game, "allies">, ally: Ally): number {
 	return auraOn(game, ally).reduce((all, { kind }) => all * (ALLIES[kind].aura?.power ?? 1), 1);
 }
 
-/** What the character's magic and the practice of a spell multiply the life of its ally by; 1 untrained. */
-function trainedLife({ power }: MagicStats, level: number): number {
+/** What the character's magic, or their weapon, and the practice of a spell multiply the life of its ally by; 1 untrained. */
+function trainedLife(power: number, level: number): number {
 	let { magic, practice } = LASTS;
 	let doubled = Math.log2(Math.max(1, power));
 	let practised = Math.log1p((level - 1) / practice.pace);
@@ -204,7 +206,12 @@ export function wholeOfAlly(
 	let share = Math.min(1, (ally.level - 1) / (lastLevelOf(spell) - 1));
 	let grown = life.from + (life.to - life.from) * share;
 	let endures = hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1;
-	return grown * endures * trainedLife(magicStats, ally.level) * alliesOf(magicStats, spell).life;
+	return (
+		grown *
+		endures *
+		trainedLife(mightOf(magicStats, spell), ally.level) *
+		alliesOf(magicStats, spell).life
+	);
 }
 
 /** Whether an ally is out of sight: one that stalks is, except from its signal until just after its blow. */

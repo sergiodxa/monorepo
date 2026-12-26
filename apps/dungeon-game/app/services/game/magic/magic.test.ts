@@ -75,6 +75,7 @@ function beginner(spell: SpellId, level: number): MagicStats {
 }
 
 class Arena implements SpellWorld {
+	readonly given: Array<Parameters<SpellWorld["bestow"]>[0]> = [];
 	readonly room: Room;
 	readonly hero = { x: 160, y: 150 };
 	readonly magic: Magic;
@@ -137,6 +138,10 @@ class Arena implements SpellWorld {
 	call(): void {}
 
 	veil(): void {}
+
+	bestow(boon: Parameters<SpellWorld["bestow"]>[0]): void {
+		this.given.push(boon);
+	}
 
 	learn(amount: number): void {
 		this.earned += amount;
@@ -463,7 +468,8 @@ describe("aiming", () => {
 			expect(arena.events.at(-1)).toMatchObject({ kind: "mended", ...arena.hero });
 			expect(arena.events).toContainEqual({ kind: "explosion", spell, ...circles[0] });
 		} else if (circles.length > 0) {
-			expect(places).toEqual(circles.map(({ x, y }) => [x, y]).slice(0, places.length));
+			let shown = circles.map(({ x, y }) => [x, y]).slice(0, places.length);
+			expect(places.slice(0, shown.length)).toEqual(shown);
 			expect(places).not.toEqual([]);
 		}
 		if (wall !== null) expect(zones[0]).toMatchObject(wall);
