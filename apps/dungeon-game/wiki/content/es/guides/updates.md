@@ -7,6 +7,22 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 26 de diciembre de 2026
+
+**Nuevo**
+
+- Cada tipo de equipo tiene ahora una pieza mítica y al menos dos legendarias: armas, escudos, armaduras, botas, anillos, amuletos, libros, orbes y calaveras. Son 49 nuevas, cada una con un poder propio, y su página cuenta el mito o la historia de donde viene: mirá [[Piezas con nombre]].
+- [[Hades]] ahora llama a un [[Esqueleto guerrero]] con espada y escudo. El [[Esqueleto arquero]] ocupa el lugar del esqueleto guardián: dispara desde lejos y se aleja de los enemigos. Si ya sabías el guardián o tenés su grimorio, ahora es el arquero, con el mismo nivel y la misma práctica.
+
+**Cambios**
+
+- Tus [[Aliados|aliados]] aguantan mucho más en los pisos profundos. Su vida ahora crece con cada nivel de su hechizo, sin un último nivel, y con tu magia. Si entrenás las dos cosas, abajo aguantan más o menos los mismos golpes que en los primeros pisos.
+- Tu armadura ahora también responde por tus [[Aliados|aliados]]. Si una pieza quema, envenena, frena, empuja o aturde a quien te pega, le hace lo mismo al enemigo que le pega de cerca a un aliado, una vez cada {{allies.ANSWERS.again}} segundos por enemigo. Mirá [[Propiedades]].
+- Cuanto más bajás, mejor es lo que encontrás. El cuero y la madera ya no aparecen desde el piso {{fight.LOOT.materials.leather.fades.to}}, ni el hierro ni las piezas comunes desde el piso {{fight.LOOT.materials.iron.fades.to}}. De ahí en adelante, todo es acero u oricalco: mirá [[Materiales]] y [[Rareza]].
+- Una pieza con nombre sale una sola vez mientras la tengas. Una legendaria puede volver a salir después de que la vendés o se te rompe. Si ya tenés varias copias de una legendaria, podés usarlas o venderlas.
+- Las piezas míticas ya no se pueden vender: hay una sola de cada una.
+- En la puerta del Abismo recibís un arma mítica que todavía no tenés.
+
 ## 25 de diciembre de 2026, cerca de medianoche
 
 **Nuevo**

@@ -7,6 +7,22 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 26 December 2026
+
+**New**
+
+- Every kind of equipment now has a mythic piece and at least two legendary ones: weapons, shields, armor, boots, rings, amulets, books, orbs and skulls. There are 49 new ones, each with a power of its own, and their pages tell the myth or the story they come from: see [[Named pieces]].
+- [[Hades]] now calls a [[Skeleton Warrior]] with a sword and a shield. The [[Skeleton Archer]] takes the place of the skeleton guard: it shoots from far away and steps back from enemies. If you already knew the guard or have its grimoire, it is now the archer, with the same level and practice.
+
+**Changed**
+
+- Your [[Allies]] last much longer on the deep floors. Their life now grows with every level of their spell, with no last level, and with your magic. Train both, and they take about as many hits down there as on the first floors.
+- Your armor now answers for your [[Allies]] too. If a piece burns, poisons, slows, pushes or stuns whoever hits you, it does the same to an enemy up close that hits an ally, once every {{allies.ANSWERS.again}} seconds for each enemy. See [[Properties]].
+- The deeper you go, the better what you find. Leather and wood are gone by floor {{fight.LOOT.materials.leather.fades.to}}, and iron and common pieces by floor {{fight.LOOT.materials.iron.fades.to}}. From there on, everything is steel or orichalcum: see [[Materials]] and [[Rarity]].
+- A piece with a name comes out only once while you have it. A legendary one can come out again after you sell it or it breaks. If you already have several copies of a legendary one, you can keep them or sell them.
+- Mythic pieces can no longer be sold: there is only one of each.
+- At the door of the Abyss you receive a mythic weapon you don't have yet.
+
 ## 25 December 2026, close to midnight
 
 **New**
