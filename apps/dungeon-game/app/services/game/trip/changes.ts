@@ -240,6 +240,7 @@ export function describeTrip(
 		elapsed,
 		memory,
 		floors,
+		...(game.lastBeaten === null ? {} : { lastBeaten: game.lastBeaten }),
 		...(game.allies.length > 0 ? { allies: describeAllies(game) } : {}),
 	};
 }

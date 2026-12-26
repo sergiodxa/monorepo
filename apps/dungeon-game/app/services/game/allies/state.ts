@@ -9,16 +9,18 @@
 import type { Game } from "../engine";
 import type { MagicStats } from "../magic/progress";
 import type { SpellEffect } from "../magic/spells";
-import type { Facing, Foe, Hero, Vector } from "../types";
+import type { Facing, Foe, FoeSpecies, Hero, Vector } from "../types";
 
 import { isBoss } from "../foes/bosses";
 import { weaveOf } from "../gods";
 import { alliesOf } from "../magic/objects";
 import { effectsAt, lastLevelOf, statsAt } from "../magic/spells";
 
+import type { AllyData } from "./ally";
 import type { AllyKind } from "./kinds/index";
 
 import { ALLY_EFFECTS, BOSS_HEEDS, GROWS, KEEPS_AT, LASTS } from "./balance";
+import { numbersOf } from "./forms";
 import { ALLIES } from "./kinds/index";
 
 /** What an ally is doing, for how long, and where a strike goes. */
@@ -47,6 +49,12 @@ export interface Ember extends Vector {
 /** Somebody a spell called to fight beside the character. Its place is where its feet are. */
 export interface Ally extends Vector {
 	kind: AllyKind;
+	/** The species it was, for a foe that rose again, and null for any other. */
+	species: FoeSpecies | null;
+	/** What it fights as, the one it fights as now, and how many attacks it has made. */
+	readonly forms: readonly AllyData[];
+	form: AllyData;
+	turn: number;
 	/** The level of its spell, which goes up with it. */
 	level: number;
 	/** What is left of its life, from 1 to 0. */
@@ -98,10 +106,20 @@ export type Quarry = Hero | Ally;
 export function createAlly(
 	kind: AllyKind,
 	{ x, y }: Vector,
-	{ isWoven = false, level = 1, life = 1 }: Partial<Pick<Ally, "isWoven" | "level" | "life">> = {},
+	{
+		isWoven = false,
+		level = 1,
+		life = 1,
+		species = null,
+	}: Partial<Pick<Ally, "isWoven" | "level" | "life" | "species">> = {},
 ): Ally {
+	let forms = numbersOf(kind, species);
 	return {
 		kind,
+		species,
+		forms,
+		form: forms[0]!,
+		turn: 0,
 		x,
 		y,
 		level,
@@ -155,8 +173,11 @@ function trainedLife({ power }: MagicStats, level: number): number {
 }
 
 /** The power of the hits that would end an ally with all of its life. */
-export function wholeOfAlly({ magicStats }: Game, ally: Pick<Ally, "kind" | "level">): number {
-	let { life, spell } = ALLIES[ally.kind];
+export function wholeOfAlly(
+	{ magicStats }: Game,
+	ally: Pick<Ally, "form" | "kind" | "level">,
+): number {
+	let { life, spell } = ally.form;
 	let share = Math.min(1, (ally.level - 1) / (lastLevelOf(spell) - 1));
 	let grown = life.from + (life.to - life.from) * share;
 	let endures = hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1;
@@ -175,9 +196,14 @@ export function isNoticed({ kind }: Pick<Ally, "kind">): boolean {
 	return ALLIES[kind].stalks === undefined;
 }
 
+/** Whether an ally is out of reach, under the floor on its way to a foe. */
+export function isAway({ action, form }: Pick<Ally, "action" | "form">): boolean {
+	return form.dives !== undefined && action.kind === "strike";
+}
+
 /** Whether an attack can land on an ally: it stands in sight, and the last one was a moment ago. */
 export function isOpenToHits(ally: Ally): boolean {
-	return ally.action.kind !== "rise" && ally.safe <= 0 && !isVeiled(ally);
+	return ally.action.kind !== "rise" && ally.safe <= 0 && !isVeiled(ally) && !isAway(ally);
 }
 
 /** How far a foe counts somebody: their distance, shorter for whoever draws it. */

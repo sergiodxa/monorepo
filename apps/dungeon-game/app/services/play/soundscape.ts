@@ -115,7 +115,7 @@ function spellSound({ kind, spell }: SpellEvent): Sound | null {
 	if (kind === "cast") return [`${spell}-cast`, 0.6];
 	if (kind === "echo") return [`${spell}-cast`, 0.35];
 	if (kind === "cooling") return ["cursor", 0.3];
-	if (kind === "no-mana") return ["no-mana", 0.5];
+	if (kind === "no-mana" || kind === "no-fallen") return ["no-mana", 0.5];
 	if (kind === "impact" || kind === "bolt") return [`${spell}-impact`, 0.5];
 	if (kind === "explosion" || kind === "frozen") return [`${spell}-impact`, 0.7];
 	if (kind === "mended") return ["ready", 0.6];

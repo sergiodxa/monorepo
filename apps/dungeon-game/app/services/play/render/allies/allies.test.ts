@@ -18,7 +18,7 @@ import { ALLY_DRAWINGS } from "./index";
 test.each(ALLY_KINDS)("the %s has everything its spell needs", (kind) => {
 	let { burst, ground, shot, spell } = ALLIES[kind];
 	expect(calledBy(spell)).toBe(kind);
-	expect(ALLY_DRAWINGS[kind].shot === undefined).toBe(shot === undefined);
+	expect(ALLY_DRAWINGS[kind].shot === undefined).toBe(kind !== "raised" && shot === undefined);
 	let learns = SPELLBOOK[spell].improvements.map(({ effect }) => effect);
 	let parts = ["rise", "falls"];
 	if (shot !== undefined) parts.push("impact");

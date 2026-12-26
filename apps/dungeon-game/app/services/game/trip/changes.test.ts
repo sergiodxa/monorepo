@@ -135,6 +135,19 @@ describe("a trip that goes on", () => {
 		expect(older.allies).toEqual([]);
 	});
 
+	test("a raised foe comes back as the foe it was, with whoever could rise next", async () => {
+		let game = goTo(3);
+		game.lastBeaten = "wolf";
+		callAlly(game, "raised", { x: game.hero.x, y: game.hero.y }, { isWoven: false, level: 5 });
+		game.lastBeaten = "spider";
+		let next = await open(write(game));
+		expect(next.allies).toMatchObject([{ kind: "raised", species: "wolf" }]);
+		expect(next.lastBeaten).toBe("spider");
+		let older = await open(write(game, (trip) => ({ ...trip, lastBeaten: undefined })));
+		expect(older.place).toBe("floor");
+		expect(older.lastBeaten).toBeNull();
+	});
+
 	test("a guard of an older save comes back as the archer its spell calls now, in its place", async () => {
 		let game = goTo(3);
 		let { x, y } = game.hero;

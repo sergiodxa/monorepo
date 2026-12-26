@@ -59,6 +59,7 @@ export default {
 	forgetTitle: "Forget {$spell}?",
 	forgetNote: "You will lose everything you trained. Learning it again starts from level 1.",
 	forgetConfirm: "Forget it and learn {$spell}",
+	nobodyToRaise: "Nobody to raise yet: beat a foe first.",
 	improved: "{$spell} is now level {$level}.",
 	improvedEffect: "{$spell} is now level {$level}. {$effect}",
 	elements: elementsOf(BRANCHES),

@@ -10,6 +10,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 
 - **Esqueletos**: el [[Esqueleto guerrero]], el [[Esqueleto arquero]] y el [[Esqueleto mago]].
 - **Elementales**: el [[Gólem (hechizo)]], el [[Elemental de fuego]], el [[Elemental de hielo]], el [[Elemental de trueno]], el [[Elemental de aire]], el [[Elemental de luz]] y la [[Sombra]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
+- **Los alzados**: [[Alzar caído]] trae de vuelta al último enemigo que venciste, con sus propios ataques.
 
 ## Cómo pelean
 

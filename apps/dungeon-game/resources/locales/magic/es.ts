@@ -64,6 +64,7 @@ export default {
 	forgetNote:
 		"Vas a perder todo lo que entrenaste. Si lo aprendés de nuevo, empieza en el nivel 1.",
 	forgetConfirm: "Olvidarlo y aprender {$spell}",
+	nobodyToRaise: "Todavía no hay a quién alzar: vencé antes a un enemigo.",
 	improved: "{$spell} subió al nivel {$level}.",
 	improvedEffect: "{$spell} subió al nivel {$level}. {$effect}",
 	elements: elementsOf(BRANCHES),

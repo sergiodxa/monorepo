@@ -252,6 +252,7 @@ export class Ways {
 		game.magic.fit(game.magicStats);
 		if (progress.hasGlow) game.glow = createGlow(hero);
 		restoreAllies(game, trip.allies ?? []);
+		game.lastBeaten = trip.lastBeaten ?? null;
 		game.refused =
 			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
 		this.settle();

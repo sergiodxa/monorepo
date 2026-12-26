@@ -20,6 +20,7 @@ It goes past armor and takes {{weapons.AILMENTS.poison.life}} of a wound each se
 
 - With [[Venom Dart]] and [[Mist]] from their first level, and with [[Eclipse]] once it reaches level 10.
 - With the darts of a [[Skeleton Mage]] once its spell reaches level 5.
+- With the hits of whoever you [[Raise the Fallen|raise]], once the spell reaches level 10.
 - With the claws of a [[Shadow]] once its spell reaches level 5.
 - With a piece of equipment that has the poison property. See [[Properties]].
 

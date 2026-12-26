@@ -295,6 +295,7 @@ export function createSpellWorld(
 				isWoven,
 				level: knownSpell(game.progress.magic, spell)?.level ?? 1,
 			}),
+		canCall: (ally) => ally !== "raised" || game.lastBeaten !== null,
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);

@@ -31,6 +31,7 @@ import { GOLEM_DRAWING } from "./golem";
 import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
 import { MAGE_DRAWING } from "./mage";
+import { RAISED_DRAWING } from "./raised";
 import { SHADOW_DRAWING } from "./shadow";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
 import { WARRIOR_DRAWING } from "./warrior";
@@ -47,6 +48,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"air-elemental": AIR_ELEMENTAL_DRAWING,
 	"light-elemental": LIGHT_ELEMENTAL_DRAWING,
 	shadow: SHADOW_DRAWING,
+	raised: RAISED_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
@@ -124,7 +126,7 @@ export function drawDarts(brush: Brush, scene: Scene): void {
 	for (let { owner, velocity, x, y } of scene.game.darts) {
 		castShadow(brush, x, y + 6, 0.5);
 		let turn = Math.atan2(velocity.y, velocity.x);
-		ALLY_DRAWINGS[owner.kind].shot?.draw(brush, scene, { x, y, turn });
+		ALLY_DRAWINGS[owner.kind].shot?.draw(brush, scene, { x, y, turn, look: owner.form.shot?.look });
 	}
 }
 

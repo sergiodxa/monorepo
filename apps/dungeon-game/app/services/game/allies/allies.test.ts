@@ -44,6 +44,7 @@ function join(game: Game, kind: AllyKind, at = { x: 160, y: 140 }, level = 1): A
 /** A fight whose character knows one spell in the first slot. */
 function withSpell(kind: AllyKind, level = 1, foes: FoeSpecies[] = []): Game {
 	let game = createFight(foes);
+	game.lastBeaten = "skeleton";
 	learnSpell(game.progress.magic, ALLIES[kind].spell);
 	game.progress.magic.slots[0]!.level = level;
 	game.magic.mana = 1000;

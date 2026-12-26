@@ -89,5 +89,26 @@ export const ALLY_EFFECTS = {
 	reflect: { share: 0.7, near: 46 },
 } as const;
 
+/**
+ * How a species becomes an ally when it rises. `cycle` is the seconds between two attacks that make a hit
+ * worth the power of the spell, `might` and `sturdy` are the power and the wounds with armor of a common foe,
+ * and the ranges keep any species near the rest. `fan` is the share of the extra shots or blows that land.
+ */
+export const RAISES = {
+	cycle: 1.9,
+	might: 1.4,
+	sturdy: 2.2,
+	lives: { from: 0.8, to: 1.35 },
+	shares: { from: 0.25, to: 2 },
+	speeds: { from: 44, to: 88 },
+	/** The share of a hit a shield lets through from the front. */
+	shield: 0.65,
+	fan: 0.3,
+	/** The slowest its shots fly, how near a foe can come, and the furthest it attacks from, in pixels. */
+	flies: 130,
+	keeps: 60,
+	far: 130,
+} as const;
+
 /** The magic a hit of an ally teaches the character. */
 export const ALLY_EARNS = 2.5;

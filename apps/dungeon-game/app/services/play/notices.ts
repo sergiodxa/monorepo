@@ -137,10 +137,12 @@ export class Notices {
 		}
 	}
 
-	/** Tells which spell just improved. */
+	/** Tells which spell just improved, and that one had nobody to raise. */
 	reactToSpells(events: ReadonlyArray<SpellEvent>): void {
 		let improved = events.filter(({ kind }) => kind === "improved").at(-1);
 		if (improved !== undefined) this.say(() => improvedText(this.#play.t, improved));
+		else if (events.some(({ kind }) => kind === "no-fallen"))
+			this.say(() => this.#play.t("magic.nobodyToRaise"));
 	}
 
 	/**

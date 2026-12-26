@@ -277,9 +277,11 @@ test("layers keep what is under their dots, and mirroring turns a row around", (
 });
 
 describe("allies", () => {
-	test.each(Object.entries<AllyLook>(ALLY_LOOKS))("the %s is whole", (_kind, look) => {
+	test.each(Object.entries<AllyLook>(ALLY_LOOKS))("the %s is whole", (kind, look) => {
 		expectWhole(look.face.grid, look.face.palette, { width: 8, height: 7 });
-		expect(look.creature === undefined).toBe(look.walk?.frames.length === 4);
+		let figures = [look.creature, look.walk].filter((figure) => figure !== undefined);
+		expect(figures).toHaveLength(kind === "raised" ? 0 : 1);
+		expect(look.walk?.frames.length ?? 4).toBe(4);
 		for (let frame of look.walk?.frames ?? []) {
 			expectWhole(frame, look.walk!.palette, { width: 16, height: 24 });
 		}

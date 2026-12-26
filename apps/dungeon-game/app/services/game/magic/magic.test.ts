@@ -120,6 +120,11 @@ class Arena implements SpellWorld {
 		return 0;
 	}
 
+	/** Whoever is called can come. */
+	canCall(): boolean {
+		return true;
+	}
+
 	refresh(stamina: number): void {
 		this.stamina += stamina;
 	}

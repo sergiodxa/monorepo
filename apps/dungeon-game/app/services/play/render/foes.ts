@@ -29,6 +29,7 @@ import { BUBBLE, placeBubbles } from "../bubbles";
 import { grownBy } from "../foe-size";
 
 import type { Brush, Scene, Standing } from "./scene";
+import type { Tone } from "./studio";
 
 import { aftermathOf } from "./aftermath";
 import { drawStars, isStunned } from "./blows";
@@ -131,7 +132,7 @@ function drawSuffering(brush: Brush, scene: Scene, foe: Foe): void {
 	};
 	wrap(artwork.flames.behind);
 	if (isCreature(foe.species)) drawCreature(brush, scene, foe);
-	else drawFoe(brush, artwork, foe, time);
+	else drawFoe(brush, scene, foe);
 	drawHoldings(brush, scene, foe);
 	wrap(artwork.flames.before);
 	if (isHidden) return;
@@ -166,12 +167,20 @@ function tintOf({ poisoned, slowed }: Foe): "slowed" | "poisoned" | null {
 	return poisoned > 0 ? "poisoned" : null;
 }
 
-/** Draws a foe with what it carries, trembling while it prepares an attack. */
-function drawFoe(brush: Brush, artwork: Artwork, foe: Foe, time: number): void {
+/**
+ * Draws one of the first foes with what it carries, trembling while it prepares an attack, in the color of
+ * what it suffers unless another one is asked for.
+ */
+export function drawFoe(
+	brush: Brush,
+	{ artwork, time }: Pick<Scene, "artwork" | "time">,
+	foe: Foe,
+	tone: Tone | null = tintOf(foe),
+): void {
 	let { action } = foe;
 	let struck = action.kind === "stagger" && action.time < 0.09;
 	let coat: keyof FoePictures = struck ? "flash" : coatOf(foe);
-	let tint = struck ? null : tintOf(foe);
+	let tint = struck ? null : tone;
 	let tremble = action.kind === "windup" ? snap(Math.sin(time * 70)) : 0;
 	let x = snap(foe.x) + tremble;
 	let y = snap(foe.y);

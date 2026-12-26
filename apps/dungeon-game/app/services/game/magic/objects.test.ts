@@ -126,7 +126,7 @@ describe("the object of a branch", () => {
 	test("the horn is for the allies of its branch, and the skull for all the others", () => {
 		name("earth", "horn");
 		let life = (object: FocusKind, kind: "golem" | "warrior") =>
-			wholeOfAlly(holding(object, "gust"), { kind, level: 1 });
+			wholeOfAlly(holding(object, "gust"), createAlly(kind, { x: 0, y: 0 }));
 		expect(life("horn", "golem")).toBeCloseTo(life("orb", "golem") * 1.35);
 		expect(life("skull", "golem")).toBeCloseTo(life("orb", "golem"));
 		expect(life("skull", "warrior")).toBeCloseTo(life("orb", "warrior") * 1.35);

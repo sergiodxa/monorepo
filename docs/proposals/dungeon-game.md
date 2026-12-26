@@ -562,7 +562,7 @@ The feats of each god:
 
 **Proposed**
 
-- There are twenty-five spells in eight branches. Only the earth branch has its ancestral one so far:
+- There are thirty-two spells in eight branches, one of each rank in every branch:
 
 | Element    | Basic            | Advanced        | Superior      | Ancestral         |
 | ---------- | ---------------- | --------------- | ------------- | ----------------- |
@@ -573,7 +573,7 @@ The feats of each god:
 | Earth      | Rock             | Spikes          | Earthquake    | Golem             |
 | Light      | Ray of Light     | Sanctuary       | Healing       | Light Elemental   |
 | Darkness   | Venom Dart       | Mist            | Eclipse       | Shadow            |
-| Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage |                   |
+| Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage | Raise the Fallen  |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -601,6 +601,7 @@ The feats of each god:
 | Skeleton Warrior  | Calls a skeleton with a sword and a shield, and foes turn to it a little                                                                 | Lasts longer; gives hits back                                                       |
 | Skeleton Archer   | Calls a skeleton that shoots arrows from far away and steps back from foes                                                               | Goes through a foe; two arrows; stuns                                               |
 | Skeleton Mage     | Calls a skeleton that casts darkness from a distance                                                                                     | Poisons; two darts; explodes; follows its target                                    |
+| Raise the Fallen  | Raises the last foe beaten in the trip, which fights with the attacks of its species; never a boss, and without a champion's traits      | Lasts longer; poisons; explodes when it falls; stuns now and then                   |
 
 - **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
   Past that it still hurts whoever is around.
@@ -675,7 +676,7 @@ The feats of each god:
 
 **Agreed**
 
-None of this is built yet, except the golem. Every new ally follows the rules of the ones there are: it grows with the
+The ancestral spells of the first eight branches are built; the four new branches are still to come. Every new ally follows the rules of the ones there are: it grows with the
 level of its spell and the character's magic, answers hits with the effects of the armor, and takes orders.
 
 - The ancestral spells of the branches there are:

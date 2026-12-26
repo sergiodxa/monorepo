@@ -38,10 +38,22 @@ export default {
 				chase: "Sus dardos siguen a su blanco.",
 			},
 		},
+		"raise-fallen": {
+			name: "Alzar caído",
+			about:
+				"Alza al último enemigo que venciste para que pelee por vos con sus propios ataques. Los jefes nunca se levantan.",
+			effects: {
+				endure: "Aguanta más golpes.",
+				poison: "Sus golpes envenenan.",
+				explode: "Explota al caer.",
+				stun: "Sus golpes aturden cada tanto.",
+			},
+		},
 	},
 	send: {
 		warrior: "Mandá a tu guerrero contra un enemigo",
 		archer: "Mandá a tu arquero contra un enemigo",
 		mage: "Mandá a tu mago contra un enemigo",
+		raised: "Mandá a quien alzaste contra un enemigo",
 	},
 };

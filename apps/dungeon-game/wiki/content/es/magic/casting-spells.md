@@ -24,7 +24,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - La **tierra** pega fuerte de cerca: [[Roca]], [[Púas]], [[Terremoto]] y el [[Gólem (hechizo)]], que pelea a tu lado.
 - La **luz** te cuida: [[Rayo de luz]], [[Santuario]], [[Curación]] y el [[Elemental de luz]], que se queda a tu lado.
 - La **oscuridad** envenena y debilita: [[Dardo venenoso]], [[Niebla]], [[Eclipse]] y la [[Sombra]], que pega por la espalda.
-- La **nigromancia** llama [[Aliados]]: [[Esqueleto guerrero]], [[Esqueleto arquero]] y [[Esqueleto mago]].
+- La **nigromancia** llama [[Aliados]]: [[Esqueleto guerrero]], [[Esqueleto arquero]], [[Esqueleto mago]] y [[Alzar caído]], que trae de vuelta al último enemigo que venciste.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 

@@ -116,8 +116,16 @@ export function scaleOf(foe: Foe): number {
 	return isBoss(foe.species) ? 1 : grownBy(foe);
 }
 
-/** Draws a creature with its shadow, trembling while it prepares an attack. */
-export function drawCreature(brush: Brush, { game, time }: Scene, foe: Foe): void {
+/**
+ * Draws a creature with its shadow, trembling while it prepares an attack, in the color of what it suffers
+ * unless another one is asked for.
+ */
+export function drawCreature(
+	brush: Brush,
+	{ game, time }: Scene,
+	foe: Foe,
+	tone: Tone | null = toneOf(foe),
+): void {
 	let { action, mind, species, x, y } = foe;
 	if (!isCreature(species) || isLying(foe)) return;
 	if (mind?.hidden === true) {
@@ -139,7 +147,7 @@ export function drawCreature(brush: Brush, { game, time }: Scene, foe: Foe): voi
 		{
 			...postureOf(foe, time),
 			size,
-			tone: toneOf(foe),
+			tone,
 			god: game.progress.god,
 		},
 	);

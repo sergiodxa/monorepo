@@ -404,6 +404,7 @@ export class Player {
 		let slots = magic.progress.slots.map((_, slot) => magic.status(slot));
 		let ready = slots.flatMap((status, slot) => {
 			let kind = status === null ? null : calledBy(status.known.spell);
+			if (kind === "raised" && this.game.lastBeaten === null) return [];
 			if (status === null || kind === null || !status.affordable || status.cooling > 0) return [];
 			let life = allies.find((ally) => ally.kind === kind)?.life ?? 0;
 			return life > CALLS.again ? [] : [{ slot, rank: rankOf(status.known.spell) }];

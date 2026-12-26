@@ -89,7 +89,7 @@ export function noteAllies(game: Game, events: ReadonlyArray<GameEvent>): void {
 
 /** The effect that plays for something an ally did, if it has one. */
 function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burst | null {
-	let { flashes, ground, spell } = ALLIES[ally!];
+	let { burst, flashes, ground, spell } = ALLIES[ally!];
 	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
 	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
 	if (kind === "ally-fell" || kind === "ally-left") return play("falls");
@@ -98,7 +98,8 @@ function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burs
 	if (kind === "ally-appear") return play("appear");
 	if (kind === "ally-flash") return play("flash", radius / (flashes?.radius ?? radius));
 	if (kind !== "ally-slam") return null;
-	return play(radius === ground ? "slam" : "explosion");
+	if (radius === ground) return play("slam");
+	return play("explosion", burst === undefined ? 1 : radius / burst.radius);
 }
 
 /** The effect that plays for something magic told, if it has one. */

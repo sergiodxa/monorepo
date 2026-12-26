@@ -17,6 +17,7 @@ import type { Foe, HeroAction, Protection, Room, Slot, Vector, WeaponItem } from
 import type { Verdict } from "./weaknesses";
 
 import { ail, sicken } from "./ailing";
+import { canRise } from "./allies/forms";
 import { calledBy } from "./allies/kinds/index";
 import {
 	BLAST,
@@ -784,6 +785,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	leaveBurst(game, foe);
 	if (!layDown(game, foe)) leaveSpoils(game, foe);
 	game.emit("fell", foe, { species: foe.species });
+	if (foe.isDummy !== true && canRise(foe.species)) game.lastBeaten = foe.species;
 	game.note({ kind: "hunt", species: foe.species });
 	tellFall(game, foe, harm, how);
 	noteFall(game, foe);

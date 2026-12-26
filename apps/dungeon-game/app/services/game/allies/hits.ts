@@ -26,7 +26,6 @@ import { joinEffects } from "../weapons/effects";
 import type { Ally } from "./state";
 
 import { ANSWERS, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
-import { ALLIES } from "./kinds/index";
 import { hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
 
 /** How directly a hit has to come at an ally's front for its shield to be in the way, as a cosine. */
@@ -43,16 +42,19 @@ interface Landing {
 }
 
 /**
- * What goes with each hit of an ally on a foe, by the effects its spell has. A boss never catches fire from
+ * What goes with each hit of an ally on a foe, by the effects its spell has and what its own attack leaves. A boss never catches fire from
  * one, since flames that are always fed would empty its bar with nobody else fighting.
  */
 function effectsOf(ally: Ally, foe: Foe): HitEffects {
-	let push = (ALLIES[ally.kind].shoves ?? 0) + (hasEffect(ally, "push") ? ALLY_EFFECTS.push : 0);
+	let { burn: carried, ...own } = ally.form.carries ?? {};
+	let burn = hasEffect(ally, "burn") ? ALLY_EFFECTS.burn : carried;
+	let push = (ally.form.shoves ?? 0) + (hasEffect(ally, "push") ? ALLY_EFFECTS.push : 0);
 	return {
+		...own,
 		...(push > 0 ? { push } : {}),
 		...(hasEffect(ally, "poison") ? { poison: ALLY_EFFECTS.poison } : {}),
 		...(hasEffect(ally, "slow") ? { slow: ALLY_EFFECTS.slow } : {}),
-		...(hasEffect(ally, "burn") && !isBoss(foe.species) ? { burn: ALLY_EFFECTS.burn } : {}),
+		...(burn !== undefined && !isBoss(foe.species) ? { burn } : {}),
 	};
 }
 
@@ -70,14 +72,15 @@ export function hitFoe(
 ): boolean {
 	if (isBeaten(foe) || foe.isDummy === true || isUnseen(foe)) return false;
 	if (isLeftToHero(game, foe)) return false;
-	let { damage, spell } = ALLIES[ally.kind];
+	let { damage, spell } = ally.form;
 	let { bite } = SPELLBOOK[spell].numbers;
 	let named = namedHit(game, foe, { harm: "ally", spell, damage, direction });
 	let effects = joinEffects(effectsOf(ally, foe), named.effects);
-	let power = powerOfAlly(game, ally) * share * named.power;
+	let part = share * (ally.form.share ?? 1);
+	let power = powerOfAlly(game, ally) * part * named.power;
 	let hit: Hit = { power, direction, damage, effects };
 	let landed = landingWith(game, ally.given, stunOf(ally))(foe, hit, {
-		bite: bite * share,
+		bite: bite * part,
 		harm: "ally",
 		spell,
 	});
@@ -117,7 +120,7 @@ function fall(game: Game, ally: Ally): void {
 	game.allies = game.allies.filter((one) => one !== ally);
 	game.emit("ally-fell", ally, { ally: ally.kind });
 	happen(game, "ally-fell", { at: ally });
-	let { burst } = ALLIES[ally.kind];
+	let { burst } = ally.form;
 	if (burst === undefined || !hasEffect(ally, "explode")) return;
 	game.emit("ally-slam", ally, { ally: ally.kind, radius: burst.radius });
 	burstAround(game, ally, { x: ally.x, y: ally.y, ...burst });
@@ -159,7 +162,7 @@ export function stepAnswers({ room }: Game, seconds: number): void {
  */
 export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = null): boolean {
 	if (!isOpenToHits(ally) || !game.allies.includes(ally)) return false;
-	let { guards, isFirm } = ALLIES[ally.kind];
+	let { guards, isFirm } = ally.form;
 	let front = FACINGS[ally.facing];
 	let isFacing = -(front.x * hit.direction.x + front.y * hit.direction.y) > FRONT;
 	let taken = hit.power * dimOf(game, hit, from) * (isFacing ? guards.front : guards.rest);

@@ -70,12 +70,32 @@ const MAGE: Grid = [
 	"oooooooooooooooo",
 ];
 
+const RAISED: Grid = [
+	"................",
+	"....oo.oo.......",
+	"...obbobbo......",
+	"...obbobbooo....",
+	"...obbobbobbo...",
+	"...obbobbobbo...",
+	".ooobBobBobBo...",
+	"obbobbbbbbbBo...",
+	"obBobbbbbbbBo...",
+	".obbbbbbbbbBo...",
+	"..oobbbbbbBo....",
+	"s...obBBBBo...s.",
+	"Ss.sobbbbBo..sS.",
+	"oSoSobBBBBoSoSoo",
+	"oSSSoobbbooSSSSo",
+	"oooooooooooooooo",
+];
+
 /** The look of necromancy. */
 export const NECROMANCY_LOOK: BranchLook<"necromancy"> = {
 	icons: {
 		"skeleton-warrior": { grid: WARRIOR, palette: NECROMANCY },
 		"skeleton-archer": { grid: ARCHER, palette: NECROMANCY },
 		"skeleton-mage": { grid: MAGE, palette: NECROMANCY },
+		"raise-fallen": { grid: RAISED, palette: NECROMANCY },
 	},
 	circle: { palette: NECROMANCY, floor: "D", line: "S", light: "b", corners: 7, skip: 3 },
 	glow: wide("#40e0b0", 0.8),

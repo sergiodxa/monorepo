@@ -178,3 +178,6 @@ export const STATE_TINTS: Readonly<Record<StateMark, { color: string; strength: 
 	slowed: { color: "#70ccf4", strength: 0.27 },
 	stunned: { color: "#fff078", strength: 0.09 },
 };
+
+/** What the colors of a foe turn into for as long as it fights for the character. */
+export const RAISED_TINT = { color: "#38d8b0", strength: 0.3 } as const;

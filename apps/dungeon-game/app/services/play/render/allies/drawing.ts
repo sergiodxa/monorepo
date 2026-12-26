@@ -7,7 +7,7 @@
 
 import type { Ally } from "~/app/services/game/allies/state";
 import type { SpellElement } from "~/app/services/game/magic/spells";
-import type { Vector } from "~/app/services/game/types";
+import type { ArrowLook, Vector } from "~/app/services/game/types";
 
 import { snap } from "~/resources/art/sprite";
 
@@ -32,7 +32,11 @@ export interface AllyDrawing {
 	/** What it shoots, turned to where it flies, for one that attacks from far away. */
 	shot?: {
 		light: Glow;
-		draw: (brush: Brush, scene: Scene, at: Vector & { turn: number }) => void;
+		draw: (
+			brush: Brush,
+			scene: Scene,
+			at: Vector & { turn: number; look?: ArrowLook | undefined },
+		) => void;
 	};
 }
 

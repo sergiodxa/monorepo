@@ -20,6 +20,7 @@ Pasa la armadura y saca {{weapons.AILMENTS.poison.life}} de una herida por segun
 
 - Con [[Dardo venenoso]] y [[Niebla]] desde su primer nivel, y con [[Eclipse]] desde el nivel 10.
 - Con los dardos de un [[Esqueleto mago]] desde el nivel 5 de su hechizo.
+- Con los golpes de quien hayas [[Alzar caído|alzado]], desde el nivel 10 del hechizo.
 - Con las garras de una [[Sombra]] desde el nivel 5 de su hechizo.
 - Con una pieza de equipo que tenga la propiedad veneno. Mirá [[Propiedades]].
 

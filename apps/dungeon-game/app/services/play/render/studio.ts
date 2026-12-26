@@ -32,7 +32,7 @@ import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { coatOf } from "~/resources/art/foe";
-import { STATE_TINTS } from "~/resources/art/spells/marks";
+import { RAISED_TINT, STATE_TINTS } from "~/resources/art/spells/marks";
 import { DETAIL, snap } from "~/resources/art/sprite";
 import { EFFECTS, effectsOf, FOE_EFFECTS } from "~/resources/art/studio/effects";
 import { orderOf } from "~/resources/art/studio/orders";
@@ -44,8 +44,15 @@ import type { Brush } from "./scene";
 /** The sheets of the page, shared by every playthrough. */
 export const STUDIO = new Studio();
 
-/** What a figure is colored with for a moment: white for a hit, or the color of a state. */
-export type Tone = "flash" | keyof typeof STATE_TINTS;
+/** What a figure is colored with: white for a hit, the color of a state, or that of one that rose again. */
+export type Tone = "flash" | "raised" | keyof typeof STATE_TINTS;
+
+/** The color each tone lays over a figure, and how strongly. */
+const TINTS = {
+	...STATE_TINTS,
+	raised: RAISED_TINT,
+	flash: { color: "#ffffff", strength: 1 },
+} as const;
 
 /** The copies of each picture in the tones it has needed. */
 const TONED = new WeakMap<Picture, Map<Tone, Picture>>();
@@ -68,8 +75,7 @@ export function toned(picture: Picture, tone: Tone | null): Picture {
 	let context = copy.getContext("2d")!;
 	context.drawImage(picture, 0, 0);
 	context.globalCompositeOperation = "source-atop";
-	let { color, strength } =
-		tone === "flash" ? { color: "#ffffff", strength: 1 } : STATE_TINTS[tone];
+	let { color, strength } = TINTS[tone];
 	context.globalAlpha = strength;
 	context.fillStyle = color;
 	context.fillRect(0, 0, copy.width, copy.height);

@@ -8,6 +8,8 @@
 
 import type { DamageType } from "../damage";
 import type { SpellId } from "../magic/spells";
+import type { ArrowLook } from "../types";
+import type { HitEffects } from "../weapons/effects";
 
 /** An explosion of an ally: how far it reaches, and the share of the ally's power it has. */
 export interface BurstNumbers {
@@ -31,6 +33,31 @@ export interface ShotNumbers {
 	turns?: number;
 	/** The explosion where it lands, once its spell has it explode. */
 	burst?: BurstNumbers;
+	/** What it looks like, for one that shoots as the foe it was. */
+	look?: ArrowLook;
+	/** How many leave at once, how many times, and the seconds between two of those; a missing one is 1. */
+	count?: number;
+	times?: number;
+	gap?: number;
+}
+
+/** A run of an ally through whoever is ahead: its speed, and how close it passes to hit. */
+export interface RunNumbers {
+	speed: number;
+	touch: number;
+}
+
+/** Blows of an ally that land on places of the floor, one after another. */
+export interface SlamNumbers {
+	/** Where the first lands: on the ally, or on its foe. */
+	at: "self" | "hero";
+	radius: number;
+	/** How many land, the seconds between two and how far apart they are. */
+	count: number;
+	gap: number;
+	apart: number;
+	/** How the rest are placed: a line ahead, a ring around the ally, or on its foe again. */
+	shape: "line" | "ring" | "chase";
 }
 
 /** The embers an ally leaves where it walks. */
@@ -162,4 +189,14 @@ export interface AllyData {
 	/** What it does instead of a blow, and what it gives the character, for one made of light. */
 	flashes?: FlashNumbers;
 	tends?: TendNumbers;
+	/** The attack of its species this is, and the closest a foe can be for it, for one that was a foe. */
+	move?: string;
+	from?: number;
+	/** The share of the power of its spell each hit has, and what a hit leaves besides. */
+	share?: number;
+	carries?: HitEffects;
+	/** What it does for a while instead of a blow: it runs, strikes the floor, or dives and comes up under a foe. */
+	runs?: RunNumbers;
+	slams?: SlamNumbers;
+	dives?: { radius: number };
 }

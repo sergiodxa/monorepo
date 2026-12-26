@@ -46,6 +46,7 @@ import type {
 	Equipment,
 	Fixture,
 	Foe,
+	FoeSpecies,
 	GameEvent,
 	GodId,
 	Hero,
@@ -173,6 +174,8 @@ export class Game {
 	allies: Ally[] = [];
 	/** What the allies threw. */
 	darts: Dart[] = [];
+	/** The last foe beaten in this trip that a spell can raise, or null before there is one. */
+	lastBeaten: FoeSpecies | null = null;
 	/** Seconds the allies have fought since the character's own last blow or spell reached a foe. */
 	leftAlone = 0;
 	progress: Progress;

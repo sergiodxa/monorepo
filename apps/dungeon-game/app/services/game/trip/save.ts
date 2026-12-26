@@ -96,6 +96,8 @@ export interface SavedTrip extends Vector {
 	floors: SavedFloor[];
 	/** Who fights beside the character; missing when nobody does, and in a save from before the allies. */
 	allies?: SavedAlly[] | undefined;
+	/** The last foe beaten that a spell can raise; missing when there is none, and in an older save. */
+	lastBeaten?: FoeSpecies | undefined;
 }
 
 /** A number that counts something, from 0 up. */
@@ -141,6 +143,7 @@ const ALLY = s.object({
 	x: s.number(),
 	y: s.number(),
 	isWoven: FLAG,
+	species: s.optional(s.enum_(SPECIES)),
 });
 
 const MEMORY = s.object({
@@ -200,5 +203,6 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		memory: MEMORY,
 		floors: s.array(s.object({ floor: WHOLE, day: WHOLE, isQuiet: FLAG, rooms: s.array(room) })),
 		allies: s.optional(s.array(ALLY)),
+		lastBeaten: s.optional(s.enum_(SPECIES)),
 	});
 }

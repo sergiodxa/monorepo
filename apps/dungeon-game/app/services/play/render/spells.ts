@@ -44,7 +44,12 @@ const SHOT_LOOKS: Readonly<Record<Exclude<ArrowLook, "arrow">, { name: string; s
 };
 
 /** Draws what a foe shot, or answers false for a plain arrow and for one still being painted. */
-function drawShot(brush: Brush, { look, x, y }: Arrow, turn: number, time: number): boolean {
+export function drawShot(
+	brush: Brush,
+	{ look, x, y }: Pick<Arrow, "look" | "x" | "y">,
+	turn: number,
+	time: number,
+): boolean {
 	if (look === undefined || look === "arrow") return false;
 	let { name, size } = SHOT_LOOKS[look];
 	return drawEffectAt(brush, name, { x, y: y - 4 }, { time, turn, size });

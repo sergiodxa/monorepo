@@ -15,6 +15,7 @@ export const NECROMANCY: Crafts<"necromancy"> = {
 		"skeleton-warrior": calling("warrior"),
 		"skeleton-archer": calling("archer"),
 		"skeleton-mage": calling("mage"),
+		"raise-fallen": calling("raised"),
 	},
 	zones: {},
 	falls: {},

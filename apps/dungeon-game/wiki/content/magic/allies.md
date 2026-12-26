@@ -10,6 +10,7 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 
 - **Skeletons**: the [[Skeleton Warrior]], the [[Skeleton Archer]] and the [[Skeleton Mage]].
 - **Elementals**: the [[Golem (spell)]], the [[Fire Elemental]], the [[Ice Elemental]], the [[Thunder Elemental]], the [[Air Elemental]], the [[Light Elemental]] and the [[Shadow]]. Only one of them comes with you at a time: calling another sends the first one away.
+- **The raised**: [[Raise the Fallen]] brings back the last enemy you beat, with its own attacks.
 
 ## How they fight
 

@@ -37,10 +37,22 @@ export default {
 				chase: "Its darts follow their target.",
 			},
 		},
+		"raise-fallen": {
+			name: "Raise the Fallen",
+			about:
+				"Raises the last foe you beat to fight for you, with its own attacks. Bosses never rise.",
+			effects: {
+				endure: "Takes more hits.",
+				poison: "Its hits poison.",
+				explode: "Explodes when it falls.",
+				stun: "Its hits stun now and then.",
+			},
+		},
 	},
 	send: {
 		warrior: "Send your warrior at a foe",
 		archer: "Send your archer at a foe",
 		mage: "Send your mage at a foe",
+		raised: "Send who you raised at a foe",
 	},
 };

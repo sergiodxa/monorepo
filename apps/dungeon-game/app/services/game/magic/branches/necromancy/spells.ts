@@ -59,6 +59,23 @@ export const NECROMANCY = branch({
 				range: 80,
 			},
 		},
+		"raise-fallen": {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "endure" },
+				{ level: 10, effect: "poison" },
+				{ level: 20, effect: "explode" },
+				{ level: 35, effect: "stun" },
+			],
+			numbers: {
+				power: { from: 2, to: 2.3 },
+				mana: { from: 40, to: 44 },
+				cooldown: { from: 40, to: 36 },
+				chant: 1.5,
+				bite: 1,
+				range: 80,
+			},
+		},
 	},
 	zones: [],
 	falls: [],

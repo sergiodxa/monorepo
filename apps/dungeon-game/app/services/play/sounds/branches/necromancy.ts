@@ -90,4 +90,38 @@ export const necromancy = {
 		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
 		loudness: -12.5,
 	}),
+	"raise-fallen-cast": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.4, 0.8, 16), pitch: 36 + v },
+			rush(0, { attack: 0.7, decay: 0.3, gain: 0.45, cutoff: 300, opens: 1500, resonance: 0.5 }),
+			{
+				instrument: cry({ attack: 0.5, decay: 0.9, gain: 0.4, cutoff: 800, from: -9, time: 0.7 }),
+				pitch: 45 + v,
+			},
+			...rattle(0.5, 5, v + 1),
+			{ instrument: thump(0.3, 0.9, 14), pitch: 34 + v, at: 0.75 },
+			...after(0.85, chime([57 + v, 60 + v, 63 + v], 0.14, 0.9, 0.24)),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.45 }],
+		loudness: -9.5,
+	}),
+	"raise-fallen-flight": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.16, decay: 0.22, gain: 0.4, cutoff: 700, from: -4, time: 0.2 }),
+				pitch: 47 + v,
+			},
+			rush(0, { attack: 0.14, decay: 0.14, gain: 0.25, cutoff: 500 + v * 40, opens: 700 }),
+		],
+		loudness: -18,
+	}),
+	"raise-fallen-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.18, 0.8, 12), pitch: 42 + v },
+			rush(0, { attack: 0.01, decay: 0.2, gain: 0.6, cutoff: 900 + v * 80, opens: 1200 }),
+			{ instrument: cry({ attack: 0.01, decay: 0.2, gain: 0.25, cutoff: 900 }), pitch: 52 + v },
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.2 }],
+		loudness: -13,
+	}),
 } as const;

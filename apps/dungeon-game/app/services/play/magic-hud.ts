@@ -38,7 +38,7 @@ const MANA_PAINT = { full: ["#90c8ff", "#4070d8"], short: ["#ff9080", "#c84838"]
 export class MagicSigns {
 	/** Time left with the mana in red. */
 	short = 0;
-	/** The spell that was pressed too soon, and the time left of its slot shaking. */
+	/** The spell that was pressed too soon or with nobody to raise, and the time left of its slot shaking. */
 	early: { spell: SpellId; time: number } | null = null;
 	/** How far the last chant got before it was cut, and the time its bar stays. */
 	cut: { share: number; time: number } | null = null;
@@ -49,7 +49,7 @@ export class MagicSigns {
 			if (kind === "chanting") this.cut = null;
 			if (kind === "cancelled") this.cut = { share, time: CUT };
 			if (kind === "no-mana") this.short = REFUSAL;
-			if (kind === "cooling") this.early = { spell, time: REFUSAL };
+			if (kind === "cooling" || kind === "no-fallen") this.early = { spell, time: REFUSAL };
 		}
 	}
 

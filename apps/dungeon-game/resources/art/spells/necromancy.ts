@@ -134,6 +134,70 @@ function bursting(radius: number, frames: number): Animation {
 	);
 }
 
+/** Pale fire that licks up around the feet of a foe that rose again, in a loop. */
+const SOUL: Animation = animate(
+	{ frames: 6, rate: 10, loops: true, width: 44, height: 40, anchor: [22, 32] },
+	NECROMANCY,
+	(effect, frame) => {
+		let share = frame / 6;
+		effect.mark(ring(12, 1.4, "S", 0.45, 9, share / 9));
+		for (let tongue = 0; tongue < 6; tongue++) {
+			let [x, y] = around(tongue / 6 + 0.04, 12, 0.45);
+			let tall = 3 + Math.sin((share + scatter(tongue, 3)) * Math.PI * 2) * 1.8;
+			effect.mark(...flame([x, y], tall, scatter(tongue, frame) * 2 - 1, PALE));
+		}
+		for (let spark = 0; spark < 3; spark++) {
+			let up = (share + spark / 3) % 1;
+			let x = (scatter(spark, 5) - 0.5) * 22;
+			effect.mark(ball(x, -4 - up * 22, 1, 1, up > 0.6 ? "g" : "s"));
+		}
+	},
+);
+
+/** The pale fire that leaves a raised foe as it falls: it climbs in a column, thins out and is gone. */
+const LEAVING: Animation = animate(
+	{ frames: 9, rate: 13, loops: false, width: 48, height: 64, anchor: [24, 52] },
+	NECROMANCY,
+	(effect, frame) => {
+		let share = frame / 8;
+		let wide = 9 * (1 - share * 0.7);
+		effect.mark(ring(8 + share * 10, 1.6, share > 0.6 ? "g" : "s", 0.45, share > 0.4 ? 9 : 0));
+		for (let tongue = 0; tongue < 6; tongue++) {
+			let x = (scatter(tongue, 1) - 0.5) * 2 * wide;
+			let y = -6 - share * (18 + scatter(tongue, 2) * 16);
+			let tall = 9 * (1 - share) + 1.5;
+			effect.mark(...flame([x, y], tall, scatter(tongue, frame) * 2 - 1, PALE));
+		}
+		for (let ash = 0; ash < 8; ash++) {
+			if (share > 0.7 && ash % 2 === frame % 2) continue;
+			let x = (scatter(ash, 4) - 0.5) * 34 * Math.min(1, share * 1.6);
+			let y = -14 * (1 - Math.min(1, share * 1.8)) * scatter(ash, 6) + scatter(ash, 7) * 4;
+			effect.mark(ball(x, y, 1.3, 1, ash % 2 === 0 ? "K" : "S"));
+		}
+	},
+);
+
+/** Pale fire that bursts out of the ground around a point, as wide as the place it hurts. */
+function erupting(radius: number): Animation {
+	let size = Math.ceil(radius * 2.3 + 12);
+	return animate(
+		{ frames: 7, rate: 15, loops: false, width: size, height: size, anchor: [size / 2, size / 2] },
+		NECROMANCY,
+		(effect, frame) => {
+			let share = (frame + 1) / 7;
+			let wide = radius * Math.min(1, 0.4 + share * 0.75);
+			effect.mark(ring(wide, 2, share > 0.7 ? "g" : "h", 1, share > 0.5 ? 11 : 0, share * 0.2));
+			if (share > 0.85) return;
+			for (let tongue = 0; tongue < 9; tongue++) {
+				let [x, y] = around(tongue / 9 + share * 0.1, wide * 0.7, 1);
+				let tall = radius * 0.28 * (1 - share * 0.8) + 1.5;
+				effect.mark(...flame([x, y], tall, scatter(tongue, frame) * 2 - 1, PALE));
+			}
+			if (frame < 2) effect.mark(...rays(7, 2, wide, 1.6, "w", 0.2));
+		},
+	);
+}
+
 /** The spell of the warrior. */
 const skeletonWarrior = { rise: rising(20), falls: BONES } as const;
 
@@ -149,9 +213,19 @@ const skeletonMage = {
 	explosion: bursting(26, 7),
 } as const;
 
+/** The spell that raises a foe. */
+const raiseFallen = {
+	rise: rising(26),
+	falls: LEAVING,
+	aura: SOUL,
+	impact: LANDING,
+	explosion: erupting(40),
+} as const;
+
 /** What every spell of necromancy shows. */
 export const NECROMANCY_ANIMATIONS = {
 	"skeleton-warrior": skeletonWarrior,
 	"skeleton-archer": skeletonArcher,
 	"skeleton-mage": skeletonMage,
+	"raise-fallen": raiseFallen,
 } as const;

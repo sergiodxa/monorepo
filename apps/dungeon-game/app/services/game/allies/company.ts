@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "../engine";
-import type { Vector } from "../types";
+import type { FoeSpecies, Vector } from "../types";
 
 import { isBlocked } from "../movement";
 import { happen } from "../named/named";
@@ -27,6 +27,8 @@ export interface SavedAlly extends Vector {
 	/** What is left of its life, from 1 to 0. */
 	life: number;
 	isWoven?: boolean | undefined;
+	/** The species it was, for a foe that rose again. */
+	species?: FoeSpecies | undefined;
 }
 
 /** How far around the character to look for a free place, in pixels, from the nearest. */
@@ -79,7 +81,8 @@ export function callAlly(
 	}
 	dismiss(game, kind);
 	let spot = isBlocked(game, at) ? placeBeside(game, game.hero) : at;
-	let ally = createAlly(kind, spot, of);
+	let species = kind === "raised" ? game.lastBeaten : null;
+	let ally = createAlly(kind, spot, { ...of, species });
 	game.allies = [...game.allies, ally];
 	game.emit("ally-rose", ally, { ally: kind });
 	happen(game, "ally-called", { at: ally });
@@ -92,8 +95,9 @@ function dismiss(game: Game, kind: AllyKind): void {
 	for (let ally of gone) game.emit("ally-left", ally, { ally: ally.kind });
 }
 
-/** Lets every ally go, as when the trip ends or the character falls. */
+/** Lets every ally go and forgets who could rise, as when the trip ends or the character falls. */
 export function dismissAll(game: Game): void {
+	game.lastBeaten = null;
 	game.allies = [];
 	game.darts = [];
 }
@@ -122,22 +126,23 @@ export function bringAllies(game: Game): void {
 
 /** What a save keeps of the allies. */
 export function describeAllies({ allies }: Pick<Game, "allies">): SavedAlly[] {
-	return allies.map(({ isWoven, kind, level, life, x, y }) => ({
+	return allies.map(({ isWoven, kind, level, life, species, x, y }) => ({
 		kind,
 		level,
 		life,
 		x,
 		y,
 		...(isWoven ? { isWoven } : {}),
+		...(species === null ? {} : { species }),
 	}));
 }
 
 /** Brings back the allies of a save, one of each kind and a single elemental, beside the character when their place is not free. */
 export function restoreAllies(game: Game, saved: ReadonlyArray<SavedAlly>): void {
-	for (let { isWoven = false, kind, level, life, x, y } of saved) {
+	for (let { isWoven = false, kind, level, life, species = null, x, y } of saved) {
 		if (life <= 0 || game.allies.some((ally) => takesPlaceOf(kind, ally.kind))) continue;
 		let spot = isBlocked(game, { x, y }) ? placeBeside(game, game.hero) : { x, y };
-		let ally = createAlly(kind, spot, { isWoven, level, life: Math.min(1, life) });
+		let ally = createAlly(kind, spot, { isWoven, level, life: Math.min(1, life), species });
 		ally.action = { kind: "free", time: 0 };
 		game.allies.push(ally);
 	}

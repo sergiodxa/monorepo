@@ -273,6 +273,11 @@ export class Magic {
 			world.emit({ kind: "no-mana", spell, x: world.hero.x, y: world.hero.y });
 			return;
 		}
+		let ally = calledBy(spell);
+		if (ally !== null && !world.canCall(ally)) {
+			world.emit({ kind: "no-fallen", spell, x: world.hero.x, y: world.hero.y });
+			return;
+		}
 		let pointer = new Pointer();
 		pointer.step(input, 0);
 		this.#inHand = { slot, spell, pointer, isHeld: true };
