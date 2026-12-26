@@ -134,7 +134,7 @@ describe("sortable", () => {
 });
 
 describe("map", () => {
-	const MAP = [
+	let MAP = [
 		`<map src="${PICTURE}" alt="The caves" markers={[`,
 		'{ page: "Bat", x: 0, y: 0 },',
 		'{ page: "The ghost of the north tower", x: 100, y: 100 }]} />',
@@ -149,6 +149,8 @@ describe("map", () => {
 
 		for (let marker of root.querySelectorAll<HTMLElement>("[data-wiki-marker]")) {
 			let name = marker.querySelector<HTMLElement>("[data-name]")!;
+			await page.elementLocator(document.body).unhover();
+			marker.blur();
 			expect(name.checkVisibility()).toBe(false);
 			root.defaultView!.focus();
 			await userEvent.keyboard("{Tab}");

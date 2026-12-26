@@ -286,7 +286,7 @@ describe("sortable", () => {
 });
 
 describe("map", () => {
-	const MAP = [
+	let MAP = [
 		'<map src="/caves.png" alt="The caves" markers={[',
 		'{ page: "Bat", x: 10, y: 20 },',
 		'{ page: "Reaper", x: 30, y: 30 },',
