@@ -9,10 +9,13 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import type { Ally } from "../allies/state";
 import type { Progress, Room } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
+import { BEFORE_ANCESTRAL } from "../../../test/old-save";
 import { callAlly } from "../allies/company";
+import { ALLIES, ALLY_KINDS } from "../allies/kinds/index";
 import { Game, NO_CONTROLS } from "../engine";
 import { createFoe } from "../floor";
 import { barOf, isAwake } from "../foes";
@@ -22,6 +25,7 @@ import { plainArmor } from "../gear";
 import { tell } from "../growing";
 import { DEFAULT_LOOK } from "../look";
 import { learnSpell, noMagic } from "../magic/progress";
+import { SPELLS } from "../magic/spells";
 import { readSave, SAVE_VERSION } from "../save";
 import { isOutbreakHere } from "../stirring";
 import { newWorld } from "../world/memory";
@@ -96,6 +100,44 @@ describe("a trip that goes on", () => {
 		expect(next.magic.mana).toBe(12);
 		expect(next.trip).toEqual(game.trip);
 		expect(next.takeEvents().map(({ kind }) => kind)).toEqual(["arrived"]);
+	});
+
+	test("keeps every spell and every ally that stays, whatever their branches", async () => {
+		for (let first = 0; first < SPELLS.length; first += 3) {
+			let known = SPELLS.slice(first, first + 3);
+			let magic = { ...noMagic(), slots: known.map((spell) => ({ spell, level: 21, uses: 4 })) };
+			let game = goTo(27, { magic, deepest: 30 });
+			game.lastBeaten = "wolf";
+			for (let kind of ALLY_KINDS.filter((one) => known.includes(ALLIES[one].spell)))
+				callAlly(game, kind, game.hero, { isWoven: false, level: 21 });
+			let next = await open(write(game));
+
+			expect(next.progress.magic.slots).toEqual(magic.slots);
+			let staying = game.allies.filter(({ left }) => left === Infinity);
+			let told = ({ kind, level, life, species }: Ally) => ({ kind, level, life, species });
+			expect(next.allies.map(told)).toEqual(staying.map(told));
+			for (let step = 0; step < 60; step++) next.step(NO_CONTROLS);
+			expect(next.allies).toHaveLength(staying.length);
+		}
+	});
+
+	test("opens a trip of the game from before the ancestral spells, with its allies and its golem", async () => {
+		let next = await open(BEFORE_ANCESTRAL);
+		expect(next).toMatchObject({ place: "floor", floor: 27, lastBeaten: null });
+		expect(next.allies).toMatchObject([
+			{ kind: "warrior", level: 12, species: null },
+			{ kind: "golem", level: 13, species: null },
+			{ kind: "archer", level: 14, species: null },
+		]);
+		expect(next.progress.magic.slots).toEqual([
+			{ spell: "skeleton-warrior", level: 12, uses: 3 },
+			{ spell: "golem", level: 13, uses: 3 },
+			{ spell: "skeleton-archer", level: 14, uses: 3 },
+		]);
+		expect(next.progress.bag.items).toMatchObject([{ type: "grimoire", spell: "golem" }]);
+		for (let step = 0; step < 300; step++) next.step(NO_CONTROLS);
+		expect(next.allies).toHaveLength(3);
+		expect((await open(write(next))).allies).toHaveLength(3);
 	});
 
 	test("remembers the floors where Healing treated a wound, and loading gives none back", async () => {

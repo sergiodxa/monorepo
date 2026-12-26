@@ -9,13 +9,14 @@
 import { describe, expect, test } from "vitest";
 
 import type { AllyKind } from "../allies/kinds/index";
-import type { SpellId } from "../magic/spells";
+import type { SpellEffect, SpellId } from "../magic/spells";
 import type { Controls, Equipment, Foe, FoeSpecies, Hand, UniqueId, Vector } from "../types";
 
 import { createFight, run } from "../../../test/foes";
 import { pieceNamed, unnamed, wearing } from "../../../test/named";
 import { callAlly } from "../allies/company";
 import { hitFoe, strikeAlly } from "../allies/hits";
+import { ALLY_KINDS } from "../allies/kinds/index";
 import { createAlly } from "../allies/state";
 import { UNIQUE } from "../balance";
 import { Game } from "../engine";
@@ -23,6 +24,7 @@ import { mindOf } from "../foes/mind";
 import { isAwake, isLost, turningPointOf } from "../foes/state";
 import { plainWeapon } from "../gear";
 import { UNIQUE_PIECES } from "../items";
+import { bestow } from "../magic/boons";
 import { SPELLBOOK } from "../magic/spells";
 import { UNIQUES } from "../types";
 import { noiseOf } from "../weapons/noise";
@@ -689,6 +691,28 @@ describe("the objects of a branch of magic", () => {
 		expect(gain("olifant", blow(0))).toBeCloseTo(1);
 	});
 
+	test("the three horns work with the allies of every branch", () => {
+		for (let kind of ALLY_KINDS) {
+			let { foe, game } = fight(pieceNamed("gjallarhorn"));
+			game.lastBeaten = "wolf";
+			callAlly(game, kind, { x: 160, y: 118 }, { isWoven: false, level: 1 });
+			expect(foe.action.kind, kind).toBe("stagger");
+
+			let kill = fight(pieceNamed("amalthea"), { spell: "fireball" });
+			let hurt = createAlly(kind, { x: 60, y: 200 }, { level: 1, life: 0.5, species: "wolf" });
+			hurt.action = { kind: "free", time: 0 };
+			kill.game.allies.push(hurt);
+			fell(kill.game, kill.foe, cast);
+			expect(hurt.life, kind).toBeGreaterThanOrEqual(0.5 + UNIQUE.amalthea - 1e-6);
+
+			let blow = (game: Game, boss: Foe) => {
+				game.hero.wounds = 1;
+				hitFoe(game, ally(game, kind), boss, { direction: { x: 0, y: -1 } });
+			};
+			expect(gain("olifant", blow), kind).toBeCloseTo(UNIQUE.olifant);
+		}
+	});
+
 	test("the runes of Sigrdrífa are for the first hit after a spell, on everyone it reaches", () => {
 		let hits = (count: number) => (game: Game, boss: Foe) => {
 			cast(game);
@@ -743,6 +767,38 @@ describe("the objects of a branch of magic", () => {
 		expect(gain("jelling", last(throws, hit), setting)).toBeCloseTo(UNIQUE.jelling);
 		expect(gain("jelling", last(hit, hit), setting)).toBeCloseTo(1);
 		expect(gain("jelling", last(throws, throws), setting)).toBeCloseTo(1);
+	});
+
+	test("the stone of Jelling joins a rune and an enchanted weapon, and each keeps its own strength", () => {
+		let enchant = ({ hero }: Game) =>
+			bestow(hero, {
+				spell: "enchanted-edge",
+				effects: new Set<SpellEffect>(),
+				length: 30,
+				uses: Infinity,
+				power: 1.5,
+			});
+		/** What the last of two hits takes, with the weapon enchanted between them or not. */
+		let last = (isRuneLast: boolean, isLit: boolean) => (game: Game, boss: Foe) => {
+			let acts = [(one: Game) => cast(one, 1.5), (one: Game) => tap(one, "right", 1.5)];
+			let [first, second] = isRuneLast ? acts.reverse() : acts;
+			first!(game);
+			if (isLit) enchant(game);
+			let before = boss.life;
+			second!(game);
+			expect(boss.life).toBeLessThan(before);
+			boss.life = turningPointOf(boss) - 0.01 - (before - boss.life);
+		};
+		let setting = { spell: "blast-rune" } as const;
+		for (let isRuneLast of [false, true]) {
+			expect(gain("jelling", last(isRuneLast, true), setting)).toBeCloseTo(UNIQUE.jelling);
+		}
+		let jelling = pieceNamed("jelling");
+		let lit = (isRuneLast: boolean) =>
+			lost(jelling, last(isRuneLast, true), setting) /
+			lost(jelling, last(isRuneLast, false), setting);
+		expect(lit(false)).toBeGreaterThan(1.3);
+		expect(lit(true)).toBeCloseTo(1);
 	});
 
 	test("the mask of Dionysus hides who rolls through an attack, and lifts their next spells", () => {
