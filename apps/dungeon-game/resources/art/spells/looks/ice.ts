@@ -70,12 +70,32 @@ const PRISON: Grid = [
 	".....oooooo.....",
 ];
 
+const ICE_ELEMENTAL: Grid = [
+	"..o..o.oo.o..o..",
+	".owo.oowwoo.owo.",
+	".owjoowwjJoowjo.",
+	"..owjowwjJowjo..",
+	"..oowwwwjJJJoo..",
+	"...owooiiooJo...",
+	"...oiooiiooJo...",
+	".oooiiiijjJJooo.",
+	"owwoowiijJooiJJo",
+	"owijowwijJJoijJo",
+	"oijoiiwijJJJoiJo",
+	"oijooiiwJJJoojJo",
+	"owo..oiijJJo.oJo",
+	"oo...oijojJo..oo",
+	"....oijo.ojJo...",
+	"....oooo.oooo...",
+];
+
 /** The look of ice. */
 export const ICE_LOOK: BranchLook<"ice"> = {
 	icons: {
 		shard: { grid: SHARD, palette: ICE },
 		blizzard: { grid: BLIZZARD, palette: ICE },
 		"ice-prison": { grid: PRISON, palette: ICE },
+		"ice-elemental": { grid: ICE_ELEMENTAL, palette: ICE },
 	},
 	circle: { palette: ICE, floor: "D", line: "j", light: "w", corners: 6, skip: 2 },
 	glow: COLD,

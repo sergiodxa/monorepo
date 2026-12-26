@@ -33,6 +33,18 @@ export default {
 				multiply: "Encierra hasta tres grupos de enemigos.",
 			},
 		},
+		"ice-elemental": {
+			name: "Elemental de hielo",
+			about: "Llama a un ser de hielo, lento, que frena a todos los enemigos que tiene cerca.",
+			effects: {
+				endure: "Aguanta más golpes.",
+				reach: "Su frío llega más lejos.",
+				stun: "Sus golpes congelan cada tanto.",
+				explode: "Al caer, estalla en esquirlas.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"ice-elemental": "Mandá a tu ser de hielo contra un enemigo",
+	},
 };

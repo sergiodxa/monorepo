@@ -33,6 +33,18 @@ export default {
 				multiply: "It holds up to three groups of foes.",
 			},
 		},
+		"ice-elemental": {
+			name: "Ice Elemental",
+			about: "Calls a slow being of ice that slows every foe near it.",
+			effects: {
+				endure: "It takes more hits.",
+				reach: "Its cold reaches further.",
+				stun: "Its blows freeze now and then.",
+				explode: "It breaks into splinters when it falls.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"ice-elemental": "Send your being of ice at a foe",
+	},
 };

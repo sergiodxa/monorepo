@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
 import { EXPLOSION } from "~/app/services/game/magic/balance";
 import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
 import {
@@ -112,6 +113,11 @@ describe("what hurts is as wide as it looks", () => {
 		["a wider sanctuary", SPELL_ANIMATIONS.sanctuary.wide, SANCTUARY.wider],
 		["the light that heals", SPELL_ANIMATIONS.healing.impact, HEALING.radius],
 		["the light that heals further", SPELL_ANIMATIONS.healing.explosion, HEALING.wider],
+		[
+			"the cold of an ice elemental",
+			SPELL_ANIMATIONS["ice-elemental"].aura,
+			ICE_ELEMENTAL.chill!.radius,
+		],
 		["a mist", SPELL_ANIMATIONS.mist.area, MIST.radius],
 		["a wider mist", SPELL_ANIMATIONS.mist.wide, MIST.wider],
 	])("%s", (_name, animation, radius) => {

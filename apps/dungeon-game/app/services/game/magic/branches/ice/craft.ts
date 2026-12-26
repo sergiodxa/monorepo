@@ -11,7 +11,7 @@ import type { Crafts } from "../crafts";
 
 import { nearestTo } from "../../aim";
 import { LEFTOVER } from "../../balance";
-import { aimedOf, landingOf, throwBolts } from "../../craft";
+import { aimedOf, calling, landingOf, throwBolts } from "../../craft";
 import { SPELLBOOK } from "../../spells";
 
 import { BLIZZARD, PRISON } from "./balance";
@@ -82,6 +82,7 @@ export const ICE: Crafts<"ice"> = {
 		shard: { release: (release) => throwBolts(release) },
 		blizzard: { shapes: (aimed) => ({ circles: [blizzardOf(aimed)] }), release: startBlizzard },
 		"ice-prison": { shapes: (aimed) => ({ circles: prisonsOf(aimed) }), release: closePrisons },
+		"ice-elemental": calling("ice-elemental"),
 	},
 	zones: { blizzard: {}, ice: {} },
 	falls: { prison: { leaves: { kind: "ice", ...LEFTOVER } } },

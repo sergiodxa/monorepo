@@ -43,6 +43,15 @@ export interface TrailNumbers {
 	burns: number;
 }
 
+/** The cold an ally spreads around itself. */
+export interface ChillNumbers {
+	/** How far it reaches, and how far once its spell has it reach further. */
+	radius: number;
+	wider: number;
+	/** Seconds a foe stays slowed after it gets out. */
+	slows: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -79,4 +88,6 @@ export interface AllyData {
 	burst?: BurstNumbers;
 	/** The embers it leaves where it walks, for one made of fire. */
 	trail?: TrailNumbers;
+	/** The cold around it, for one made of ice. */
+	chill?: ChillNumbers;
 }

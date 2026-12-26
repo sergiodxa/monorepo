@@ -1,6 +1,7 @@
 /**
  * The spells of ice: a splinter that flies, a storm of snow in a circle, and the crystals that close on
- * somebody and break, with the frozen floor they leave.
+ * somebody and break, with the frozen floor they leave,
+ * and the being that spreads the cold around itself.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -358,9 +359,60 @@ const icePrison = {
 	area: ground,
 };
 
+/** Crystals come out of the floor in a circle and close on whoever rises between them. */
+const freezes = animate(
+	{ width: 68, height: 70, anchor: [34, 52], frames: 9, rate: 12, loops: false },
+	ICE,
+	(effect, frame) => {
+		let share = frame / 8;
+		let tall = Math.sin(Math.min(1, share * 1.1) * Math.PI);
+		effect.mark(patch(6 + 10 * Math.min(1, share * 2.4), share > 0.8 ? "D" : "g", "h"));
+		if (tall < 0.08) return;
+		for (let index = 0; index < 8; index++) {
+			let [x, y] = around(index / 8 + 0.06, 22, 0.5);
+			effect.draw(...crystal([x, y], 3.2, (9 + scatter(index, 3) * 8) * tall, x * 0.16));
+		}
+		effect.draw(...crystal([0, 3], 7, 36 * tall, 0));
+		for (let index = 0; index < 6; index++)
+			effect.mark(...flake([scatter(index, 21) * 50 - 25, -scatter(index, 22) * 40 * share], 1.6));
+	},
+);
+
+/** The cold on the floor around the being of ice: frost, its edge, and the snow that turns over it. */
+const frost = animate(
+	{ width: 112, height: 112, anchor: [56, 56], frames: 6, rate: 6, loops: true },
+	ICE,
+	(effect, frame) => {
+		effect.mark(patch(52, "D", "D"));
+		effect.mark(ring(50, 1, "h", 1, 12, frame / 72));
+		for (let index = 0; index < 16; index++) {
+			let turn = index / 16 + scatter(index, 40) * 0.05 + frame / 96;
+			let far = 16 + scatter(index, 41) * 30;
+			let beat = (frame + index) % 6;
+			effect.mark(...flake(around(turn, far), beat < 3 ? 0.9 + beat * 0.4 : 0.5));
+		}
+		for (let index = 0; index < 12; index++) {
+			let turn = index / 12 + 0.03;
+			effect.mark(
+				...splinter(around(turn, 47), turn + 0.5, 4 + scatter(index, 42) * 3, 1, "h", "g"),
+			);
+		}
+	},
+);
+
+/** The being of ice: it rises between crystals, chills the floor around it and breaks. */
+const iceElemental = {
+	rise: freezes,
+	aura: frost,
+	impact: shatter(16, 5, 18),
+	falls: shatter(24, 6, 14),
+	explosion: shatter(50, 7, 14),
+};
+
 /** What every spell of ice shows. */
 export const ICE_ANIMATIONS = {
 	shard,
 	blizzard,
 	"ice-prison": icePrison,
+	"ice-elemental": iceElemental,
 } as const;

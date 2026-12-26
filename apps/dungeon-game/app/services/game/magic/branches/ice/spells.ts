@@ -62,6 +62,23 @@ export const ICE = branch({
 				range: 130,
 			},
 		},
+		"ice-elemental": {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "endure" },
+				{ level: 10, effect: "reach" },
+				{ level: 20, effect: "stun" },
+				{ level: 35, effect: "explode" },
+			],
+			numbers: {
+				power: { from: 1.7, to: 1.95 },
+				mana: { from: 40, to: 44 },
+				cooldown: { from: 42, to: 36 },
+				chant: 1.5,
+				bite: 1.4,
+				range: 80,
+			},
+		},
 	},
 	zones: ["blizzard", "ice"],
 	falls: ["prison"],

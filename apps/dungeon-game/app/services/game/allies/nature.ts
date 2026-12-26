@@ -1,6 +1,6 @@
 /**
  * What the beings of an element do all the time by their own nature, besides their blows: the embers fire
- * leaves behind. None of it needs a signal, since foes only have to step away from it.
+ * leaves behind and the cold around ice. None of it needs a signal, since foes only have to step away from it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,12 +12,13 @@ import type { Foe, Vector } from "../types";
 import { isBoss } from "../foes/bosses";
 import { isAwake, isBeaten, isUnseen } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
-import { burn } from "../weapons/effects";
+import { burn, slow } from "../weapons/effects";
 
-import type { TrailNumbers } from "./ally";
+import type { ChillNumbers, TrailNumbers } from "./ally";
 import type { Ally } from "./state";
 
 import { ALLIES } from "./kinds/index";
+import { hasEffect } from "./state";
 
 /** The foes that fight within a distance of a point, for what reaches them with no blow. */
 function foesAround(game: Game, { x, y }: Vector, radius: number): Foe[] {
@@ -52,9 +53,19 @@ function smoulder(
 	}
 }
 
+/** How far the cold of an ally reaches, by what its spell has learned. */
+export function chillOf(
+	ally: Pick<Ally, "kind" | "level">,
+	{ radius, wider }: ChillNumbers,
+): number {
+	return hasEffect(ally, "reach") ? wider : radius;
+}
+
 /** Runs the nature of an ally for a step, once it has risen. */
 export function stepNature(game: Game, ally: Ally, seconds: number): void {
 	if (ally.action.kind === "rise") return;
-	let { trail } = ALLIES[ally.kind];
+	let { chill, trail } = ALLIES[ally.kind];
 	if (trail !== undefined) smoulder(game, ally, trail, seconds);
+	if (chill === undefined) return;
+	for (let foe of foesAround(game, ally, chillOf(ally, chill))) slow(foe, chill.slows);
 }

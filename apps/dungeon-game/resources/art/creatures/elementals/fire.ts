@@ -14,6 +14,8 @@ import { ball, curve, Figure, limb, pixels } from "../figure";
 import { drawFlame } from "../forge";
 import { drawEyes } from "../human";
 
+import { handOf } from "./gesture";
+
 /** A tongue that rises from a foot and bends at its tip. */
 function tongue([x, y]: Point, tall: number, wide: number, bend: number, tones: string): Shape {
 	return limb(
@@ -26,16 +28,6 @@ function tongue([x, y]: Point, tall: number, wide: number, bend: number, tones: 
 		0.4,
 		tones,
 	);
-}
-
-/** Where the fist that strikes is, from its shoulder, by how far the blow is. */
-function fistOf({ step, thrust, view }: Moment, side: number): Point {
-	let isStriking = view === "side" ? side > 0 : side === (view === "up" ? 1 : -1);
-	if (isStriking && thrust < 0) return [side * (view === "side" ? -5 : 5), -11 * -thrust];
-	if (isStriking && thrust > 0) {
-		return view === "side" ? [13, 2] : [side * -2, view === "up" ? -8 : 10];
-	}
-	return [view === "side" ? side * 4 + step * 2 : side * 5, 7 - step * side];
 }
 
 /** What is left when it goes out: coals and a last flame. */
@@ -85,7 +77,7 @@ function drawBlaze(moment: Moment): Figure {
 
 	let arm = (side: number): void => {
 		let from: Point = [chest[0] + (isSide ? side * 1.5 : side * 9), chest[1] - 5];
-		let [dx, dy] = fistOf(moment, side);
+		let [dx, dy] = handOf(moment, side);
 		let to: Point = [from[0] + dx, from[1] + dy];
 		figure.draw(limb([from, to], 3, 2.4, "rRR"));
 		drawFlame(figure, [to[0], to[1] + 1], thrust === 0 ? 3 : 3.8, drift * 0.4 + sway * 0.4);

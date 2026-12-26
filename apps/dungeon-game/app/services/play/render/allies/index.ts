@@ -11,6 +11,7 @@ import type { Ally } from "~/app/services/game/allies/state";
 
 import { ALLY_TIMES } from "~/app/services/game/allies/balance";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
+import { chillOf } from "~/app/services/game/allies/nature";
 import { snap } from "~/resources/art/sprite";
 
 import type { SpellLight } from "../magic/drawing";
@@ -25,6 +26,7 @@ import type { AllyDrawing } from "./drawing";
 import { ARCHER_DRAWING } from "./archer";
 import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
 import { GOLEM_DRAWING } from "./golem";
+import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
 import { MAGE_DRAWING } from "./mage";
 import { WARRIOR_DRAWING } from "./warrior";
 
@@ -35,6 +37,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	mage: MAGE_DRAWING,
 	golem: GOLEM_DRAWING,
 	"fire-elemental": FIRE_ELEMENTAL_DRAWING,
+	"ice-elemental": ICE_ELEMENTAL_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
@@ -79,11 +82,23 @@ function embersOf(brush: Brush, { kind, embers }: Ally): Standing[] {
 	}));
 }
 
+/** The frost on the floor as far as the cold of an ally reaches, which grows as it rises. */
+function frostOf(brush: Brush, { time }: Scene, ally: Ally): Standing[] {
+	let { chill, spell } = ALLIES[ally.kind];
+	if (chill === undefined) return [];
+	let isRising = ally.action.kind === "rise";
+	let share = isRising ? Math.min(1, ally.action.time / ALLY_TIMES.rise) : 1;
+	let size = (chillOf(ally, chill) / chill.radius) * share;
+	let draw = () => void drawEffectAt(brush, `${spell}/aura`, ally, { time, size });
+	return [{ y: FLOOR, draw }];
+}
+
 /** The allies of the character and what they leave on the floor, each to draw at its turn. */
 export function alliesOf(brush: Brush, scene: Scene): Standing[] {
 	return scene.game.allies.flatMap((ally) => [
 		{ y: ally.y, draw: () => drawAlly(brush, scene, ally) },
 		...embersOf(brush, ally),
+		...frostOf(brush, scene, ally),
 	]);
 }
 

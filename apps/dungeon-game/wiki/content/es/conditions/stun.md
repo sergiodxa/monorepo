@@ -12,7 +12,7 @@ Un enemigo aturdido no se mueve, no ataca y no se defiende. Es el mejor momento 
 - Con un [[Martillo]], que aturde con cada golpe.
 - Con hechizos de rayo desde el nivel 5: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
 - Con [[Roca]], [[Rayo de luz]] y [[Curación]] desde el nivel 5, con [[Huracán]] desde el nivel 10, y con [[Terremoto]] desde el nivel 20.
-- Con un [[Esqueleto arquero]] desde el nivel 20 de su hechizo, y con un [[Gólem (hechizo)|gólem]] tuyo desde el nivel 10, cada tanto.
+- Con un [[Esqueleto arquero]] desde el nivel 20 de su hechizo, y con un [[Gólem (hechizo)|gólem]] tuyo desde el nivel 10, cada tanto. También con un [[Elemental de hielo]] desde el nivel 20.
 - Con golpes pesados y la bendición de [[Thor]]: {{fight.THOR.stun}} segundos.
 - Rompiendo un escudo: {{fight.SHIELD_BEARER.broken}} segundos.
 - Dejando que un enemigo que embiste se dé contra una pared. Su página dice cuánto se queda ahí.

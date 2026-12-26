@@ -89,3 +89,34 @@ describe("the being of fire", () => {
 		expect(boss.burning).toBe(0);
 	});
 });
+
+describe("the being of ice", () => {
+	const CHILL = ALLIES["ice-elemental"].chill!;
+
+	/** Whether a foe this far from it ends up slowed. */
+	function isSlowedAt(far: number, level = 1): boolean {
+		let game = createFight([{ species: "skeleton", at: { x: 60, y: 120 } }], { awake: true });
+		let foe = firstFoe(game);
+		foe.life = 1e6;
+		hold(join(game, "ice-elemental", { x: foe.x + far, y: foe.y }, level));
+		run(game, 0.05);
+		return foe.slowed > 0;
+	}
+
+	test("slows every foe near it with no blow, and those further go on as they were", () => {
+		expect(isSlowedAt(CHILL.radius - 6)).toBe(true);
+		expect(isSlowedAt(CHILL.wider - 6)).toBe(false);
+	});
+
+	test("its cold reaches further from level 10 of its spell", () => {
+		expect(isSlowedAt(CHILL.wider - 6, 9)).toBe(false);
+		expect(isSlowedAt(CHILL.wider - 6, 10)).toBe(true);
+	});
+
+	test("the character keeps their pace beside it", () => {
+		let game = createFight([]);
+		hold(join(game, "ice-elemental", { x: game.hero.x + 20, y: game.hero.y }));
+		run(game, 0.2);
+		expect(game.hero.slowed).toBe(0);
+	});
+});

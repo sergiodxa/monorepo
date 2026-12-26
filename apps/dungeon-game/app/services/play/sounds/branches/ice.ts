@@ -111,4 +111,30 @@ export const ice = {
 		effects: [{ type: "reverb", size: 0.8, mix: 0.35 }],
 		loudness: -8,
 	}),
+	"ice-elemental-cast": (v: number): Recipe => ({
+		blips: [
+			...crackle(0, 12, 1.4, 0.35, 5600, v),
+			rush(0, { attack: 0.5, decay: 0.6, gain: 0.5, cutoff: 3000 + v * 120, opens: -1800 }),
+			...chime([62 + v, 69 + v, 74 + v, 81 + v], 0.2, 0.7, 0.28),
+			{ instrument: thump(0.5, 0.8, 12), pitch: 33 + v, at: 1 },
+			{ instrument: clang(0.7, 0.3), pitch: 76 + v, at: 1 },
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -9.5,
+	}),
+	"ice-elemental-flight": (v: number): Recipe => ({
+		blips: [
+			...crackle(0, 7, 0.7, 0.35, 4600, v),
+			{ instrument: clang(0.25, 0.25), pitch: 69 + v, at: 0.1 },
+		],
+		loudness: -17,
+	}),
+	"ice-elemental-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.4, 0.9, 16), pitch: 32 + v },
+			{ instrument: clang(0.4, 0.4), pitch: 72 + v },
+			...crackle(0.04, 7, 0.6, 0.35, 5000, v),
+		],
+		loudness: -10,
+	}),
 } as const;
