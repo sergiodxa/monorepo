@@ -158,7 +158,7 @@ async function play({
 		let traveler = new Traveler(person, seed * 7919);
 		let { game } = traveler;
 		let train = game.train.bind(game);
-		game.train = (attribute, amount) => train(attribute, amount * learns);
+		game.train = (attribute, amount, foe) => train(attribute, amount * learns, foe);
 		let { attributes } = traveler.game.progress;
 		if (until !== undefined) return [traveler.trip({ seconds: Infinity, floor: until })];
 		if (score !== undefined) {
