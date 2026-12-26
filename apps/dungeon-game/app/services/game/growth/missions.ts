@@ -91,6 +91,19 @@ export function isLeftToHero(
 	);
 }
 
+/** The missions the character has to reach somebody unnoticed in, which an ally would spoil by starting a fight. */
+const QUIET: ReadonlySet<string> = new Set(["prey", "theft"]);
+
+/** Whether a room holds those the character has to reach unnoticed, so the allies wait for the fight to start. */
+export function isKeptQuiet(
+	god: GodId | null,
+	{ foes }: { foes: ReadonlyArray<{ isMission?: boolean }> },
+): boolean {
+	return (
+		god !== null && QUIET.has(MISSIONS[god]) && foes.some(({ isMission }) => isMission === true)
+	);
+}
+
 /** Whether a foe is one the allies have to beat with no help from the character. */
 export function isLeftToAllies(god: GodId | null, foe: { isMission?: boolean }): boolean {
 	return foe.isMission === true && god !== null && MISSIONS[god] === "proxy";

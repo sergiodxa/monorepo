@@ -10,7 +10,9 @@ Four spells call somebody who fights beside you: the [[Skeleton Warrior]], the [
 
 ## How they fight
 
-An ally follows you, chooses an enemy that has already noticed the fight and attacks on its own, with a warning before each hit as enemies have. It leaves whoever goes too far from you and comes back to your side. If it is left behind, it appears beside you.
+An ally follows you and attacks on its own, with a warning before each hit as enemies have. It goes for any enemy that is fighting, and starts the fight with one that has not noticed you when it is near you and in sight. It leaves whoever goes too far from you and comes back to your side. If it is left behind, it appears beside you.
+
+It cannot see an enemy that hides, and it waits for you to begin while the prey of [[Neith]] or the guards of [[Hermes]] have not noticed you.
 
 Your own attacks and spells never hurt your allies, and they never block your way.
 
@@ -34,6 +36,7 @@ The trophy of a boss still asks for a last blow of your own.
 
 ## Tips
 
+- To catch somebody by surprise yourself, strike from far away or before your allies get there: a group that wakes up wakes up together.
 - Call them before opening the door to a hard room, and let the mana come back.
 - Strike now and then, even from far away, so they stay whole.
 - Let them open the fight. An enemy busy with an ally shows you its back.

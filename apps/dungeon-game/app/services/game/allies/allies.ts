@@ -1,6 +1,6 @@
 /**
- * How allies live, step by step: they follow the character, go for the foes that are awake, signal each
- * strike before it lands and rest after it. They step aside for the character and never stand in a doorway.
+ * How allies live, step by step: they follow the character, go for the foes near them, signal each strike
+ * before it lands and rest after it. They step aside for the character and never stand in a doorway.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,7 +12,7 @@ import type { Foe, Vector } from "../types";
 import { directionTo, facingOf } from "../combat";
 import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
-import { isLeftToAllies, isLeftToHero } from "../growth/missions";
+import { isKeptQuiet, isLeftToAllies, isLeftToHero } from "../growth/missions";
 import { knownSpell } from "../magic/progress";
 import { move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
@@ -29,6 +29,7 @@ import {
 	COMPANY,
 	DARTS,
 	LEASH,
+	STARTS,
 } from "./balance";
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, wither } from "./hits";
@@ -59,19 +60,33 @@ function distanceOf(one: Vector, other: Vector): number {
 	return Math.hypot(one.x - other.x, one.y - other.y);
 }
 
-/** Whether an ally can fight a foe: awake and in the open. Those who have noticed nobody are left alone. */
-function isFair(foe: Foe): boolean {
-	return isAwake(foe) && !isBeaten(foe) && !isUnseen(foe) && foe.isDummy !== true;
+/**
+ * Whether an ally can hurt a foe: in the open and still fighting. One that has noticed nobody is safe only
+ * where the character has to go unnoticed.
+ */
+function isFair({ progress, room }: Game, foe: Foe): boolean {
+	if (isBeaten(foe) || isUnseen(foe) || foe.isDummy === true) return false;
+	return isAwake(foe) || (foe.action.kind === "idle" && !isKeptQuiet(progress.god, room));
+}
+
+/**
+ * Whether an ally goes for a foe: anywhere around the character once it is awake, and only near them and in
+ * sight while it has noticed nobody, so allies never run ahead and wake a room.
+ */
+function isWithinReach({ hero, room }: Game, ally: Ally, foe: Foe): boolean {
+	let far = distanceOf(hero, foe);
+	if (isAwake(foe)) return far <= LEASH.fights;
+	return far <= STARTS.near && (isInSight(room, hero, foe) || isInSight(room, ally, foe));
 }
 
 /** The foe an ally goes for: the nearest to it that is not too far from the character. */
 function chooseTarget(game: Game, ally: Ally): Foe | null {
-	let { hero, room } = game;
+	let { room } = game;
 	let best: Foe | null = null;
 	let least = Infinity;
 	for (let foe of room.foes) {
-		if (!isFair(foe) || isLeftToHero(game, foe)) continue;
-		if (distanceOf(hero, foe) > LEASH.fights) continue;
+		if (!isFair(game, foe) || isLeftToHero(game, foe)) continue;
+		if (!isWithinReach(game, ally, foe)) continue;
 		let far = distanceOf(ally, foe) + (isInSight(room, ally, foe) ? 0 : AROUND);
 		if (foe === ally.target) far *= STAYS_ON;
 		if (far >= least) continue;
@@ -213,7 +228,8 @@ function land(game: Game, ally: Ally, aim: Vector): void {
 		let toFoe = directionTo(ally, foe);
 		let isAhead = distance < 10 || toFoe.x * aim.x + toFoe.y * aim.y >= Math.cos(arc);
 		let isReached = isGround ? distance <= ALLY_EFFECTS.ground : distance <= reach + 4 && isAhead;
-		if (isReached && isFair(foe)) landed = hitFoe(game, ally, foe, { direction: toFoe }) || landed;
+		if (isReached && isFair(game, foe))
+			landed = hitFoe(game, ally, foe, { direction: toFoe }) || landed;
 	}
 	if (landed && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
 	if (isGround) game.emit("ally-slam", ally, { ally: ally.kind, radius: ALLY_EFFECTS.ground });
@@ -300,7 +316,8 @@ function fly(game: Game, dart: Dart, seconds: number): boolean {
 	let { owner, velocity, x, y } = dart;
 	let direction = directionTo({ x: 0, y: 0 }, velocity);
 	let struck = game.room.foes.find(
-		(foe) => isFair(foe) && !isDodging(foe) && Math.hypot(foe.x - x, foe.y - 4 - y) < DARTS.radius,
+		(foe) =>
+			isFair(game, foe) && !isDodging(foe) && Math.hypot(foe.x - x, foe.y - 4 - y) < DARTS.radius,
 	);
 	if (struck === undefined && dart.left > 0 && !isWall(game.room, x, y)) return true;
 	if (struck !== undefined) {
@@ -323,11 +340,12 @@ function fly(game: Game, dart: Dart, seconds: number): boolean {
 
 /**
  * Wears the allies down while they fight for a character who strikes nobody, so calling them is no way to
- * win on its own. A mission that asks for exactly that leaves them whole.
+ * win on its own. The count waits until somebody has noticed the fight. A mission that asks for exactly that
+ * leaves them whole.
  */
 function wear(game: Game, seconds: number): void {
 	let { allies, progress } = game;
-	let fighters = allies.filter(({ target }) => target !== null);
+	let fighters = allies.filter(({ target }) => target !== null && isAwake(target));
 	if (fighters.length === 0) return;
 	if (fighters.some(({ target }) => isLeftToAllies(progress.god, target!))) return;
 	game.leftAlone += seconds;

@@ -485,7 +485,7 @@ export interface Strike {
 /**
  * Resolves a hit on a foe, and removes it when it runs out of wounds. One its armor stops leaves an
  * attack on its way untouched, one that breaks a shield is spent on it, and one during an opening never
- * shortens it. A wanderer braces itself until it rests.
+ * shortens it. A wanderer braces itself until it rests. Only the character's own hits count as unseen ones.
  * @returns whether it got past the shield.
  */
 export function hurt(
@@ -515,6 +515,7 @@ export function hurt(
 	let kept = (isBraced ? BRACED : 1) * (isWarded(game, foe) ? TRAITS.ward.share : 1);
 	let pushed = hit.power * PUSH * (1 + (hit.effects?.push ?? 0));
 	let surprise = !isAwake(foe);
+	let isStealthy = surprise && harm !== "ally";
 	let isUp = !ignoresShield && isGuarding(foe);
 	let guard = isUp ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
 	let further = 1 + (hit.effects?.push ?? 0);
@@ -557,7 +558,7 @@ export function hurt(
 		with: harm,
 		near: nearHero(game) + (surprise ? 1 : 0),
 		isMission: foe.isMission === true,
-		isUnseen: surprise,
+		isUnseen: isStealthy,
 		marks,
 		...(spell === undefined ? {} : { spell }),
 	});
@@ -589,7 +590,7 @@ export function hurt(
 		cast,
 		swing,
 		isLit: landed.damage === "light",
-		isUnseen: surprise,
+		isUnseen: isStealthy,
 		blow: { direction: hit.direction, harm, marks },
 	});
 	return true;

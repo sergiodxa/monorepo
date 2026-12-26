@@ -10,7 +10,9 @@ Cuatro hechizos llaman a alguien que pelea a tu lado: el [[Esqueleto guerrero]],
 
 ## Cómo pelean
 
-Un aliado te sigue, elige a un enemigo que ya se dio cuenta de la pelea y ataca por su cuenta, con un aviso antes de cada golpe como los enemigos. Deja a quien se aleja demasiado de vos y vuelve a tu lado. Si queda atrás, aparece junto a vos.
+Un aliado te sigue y ataca por su cuenta, con un aviso antes de cada golpe como los enemigos. Va por cualquier enemigo que esté peleando, y empieza la pelea con uno que todavía no te notó cuando está cerca tuyo y a la vista. Deja a quien se aleja demasiado de vos y vuelve a tu lado. Si queda atrás, aparece junto a vos.
+
+No ve a los enemigos que se esconden, y espera a que empieces vos mientras la presa de [[Neit]] o los guardias de [[Hermes]] no te notaron.
 
 Tus ataques y tus hechizos nunca lastiman a tus aliados, y ellos nunca te cierran el paso.
 
@@ -34,6 +36,7 @@ El trofeo de un jefe sigue pidiendo un último golpe tuyo.
 
 ## Consejos
 
+- Si querés sorprender a alguien, pegale de lejos o antes de que lleguen tus aliados: un grupo que se despierta, se despierta entero.
 - Llamalos antes de abrir la puerta de una sala difícil, y dejá que vuelva el maná.
 - Pegá de vez en cuando, aunque sea de lejos, para que sigan enteros.
 - Dejá que abran la pelea. Un enemigo ocupado con un aliado te muestra la espalda.

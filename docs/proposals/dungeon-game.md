@@ -572,13 +572,15 @@ A hit resolves in order:
   casting it again calls a new one in place of the one before. They follow the character from room to
   room and from floor to floor, leave with them, and are gone when a trip ends. What they beat counts as beaten by the
   character. Foes attack them too. They never block the character's way, and nothing the character does hurts them.
-  - They fight foes that have already noticed somebody and leave the sleeping ones alone, signal before each
-    strike, and are safe from ailments and traps.
+  - They fight any foe that is awake, and start the fight with one that has noticed nobody when it is within 150 pixels
+    of the character and in sight of them or of the ally. Hidden foes stay unknown to them, and in the missions of Neith
+    and Hermes they wait until the character is noticed. They signal before each strike, and are safe from ailments and
+    traps.
   - They get stronger with the level of the spell and with the skull, and very little with the character's magic: they
     strike again and again for the mana of one cast.
-  - They need the character to fight too. After 5 seconds of fighting with no blow or spell of the character's own that
-    reaches a foe, they wear down and are gone in 10 more. The mission of Hades, which forbids those blows, leaves them
-    whole.
+  - They need the character to fight too. Once a foe is awake, after 5 seconds with no blow or spell of the
+    character's own that reaches one, they wear down and are gone in 10 more. The mission of Hades, which forbids those
+    blows, leaves them whole.
   - A character who fights beside three skeletons gets about as far as one with a basic and two superior spells, and
     somewhat further with much magic. One who only calls gets about as far as one who only casts those spells.
 

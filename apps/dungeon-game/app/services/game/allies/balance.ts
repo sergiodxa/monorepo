@@ -128,6 +128,9 @@ export const ALONE = { grace: 5, lasts: 10 } as const;
 /** How far from the character an ally fights, and the speed it goes after them at, as a share of its own. */
 export const LEASH = { fights: 300, runs: 2, far: 60 } as const;
 
+/** How near the character a foe that has noticed nobody has to be for an ally to start the fight. */
+export const STARTS = { near: 150 } as const;
+
 /** How near the character an ally waits, and how near them it steps aside. */
 export const COMPANY = { near: 30, aside: 15, apart: 17, beside: 24 } as const;
 

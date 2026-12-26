@@ -16,17 +16,19 @@ import { FIXED_STEP } from "../balance";
 import { NO_CONTROLS, type Game } from "../engine";
 import { mindOf } from "../foes/mind";
 import { SPECIES } from "../foes/species";
+import { isAwake } from "../foes/state";
 import { plainFocus } from "../gear";
 import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
 import { knownSpell, learnSpell } from "../magic/progress";
 import { SPELLBOOK } from "../magic/spells";
+import { isBlocked } from "../movement";
 import { hurt, strikeHero } from "../strikes";
 
 import type { AllyKind } from "./balance";
 import type { Ally } from "./state";
 
-import { ALLIES, ALLY_KINDS, ALLY_TIMES, ALONE, CATCHES_UP, GROWS } from "./balance";
-import { callAlly } from "./company";
+import { ALLIES, ALLY_KINDS, ALLY_TIMES, ALONE, CATCHES_UP, GROWS, STARTS } from "./balance";
+import { bringAllies, callAlly } from "./company";
 import { hitFoe, strikeAlly } from "./hits";
 import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
 
@@ -193,14 +195,96 @@ describe("fighting", () => {
 		expect(game.room.foes).toEqual([]);
 	});
 
-	test("it leaves alone a foe that has noticed nobody", () => {
-		let game = createFight([{ species: "skeleton", at: { x: 40, y: 60 } }], {
-			at: { x: 280, y: 170 },
+	test.each(ALLY_KINDS)(
+		"the %s goes for a foe near the character that has noticed nobody",
+		(kind) => {
+			let game = createFight([{ species: "frost-archer", at: { x: 160, y: 66 } }]);
+			let foe = firstFoe(game);
+			foe.facing = "up";
+			join(game, kind, { x: 160, y: 150 });
+			run(game, 0.1);
+			expect(isAwake(foe)).toBe(false);
+			expect(game.allies[0]!.target).toBe(foe);
+			let kinds = run(game, 6, { until: () => isAwake(foe) });
+			expect(kinds).toContain(kind === "mage" ? "ally-cast" : "ally-swing");
+			expect(isAwake(foe)).toBe(true);
+		},
+	);
+
+	test("it leaves one that has noticed nobody alone while it is far from the character", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 60, y: 66 } }], {
+			at: { x: 60 + STARTS.near + 20, y: 66 },
 		});
-		firstFoe(game).facing = "up";
-		join(game, "warrior", { x: 270, y: 170 });
+		firstFoe(game).facing = "left";
+		join(game, "warrior", { x: 60 + STARTS.near, y: 66 });
 		run(game, 0.5);
 		expect(game.allies[0]!.target).toBeNull();
+	});
+
+	test("it goes around a pillar for a foe the character sees and it does not", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 120, y: 66 } }], {
+			at: { x: 60, y: 150 },
+		});
+		firstFoe(game).facing = "up";
+		let ally = join(game, "warrior", { x: 120, y: 150 });
+		run(game, 0.1);
+		expect(ally.target).toBe(firstFoe(game));
+		run(game, 6, { until: () => game.room.foes.length === 0 });
+		expect(game.room.foes).toEqual([]);
+	});
+
+	test("it knows nothing of a foe that hides", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 80 } }]);
+		mindOf(firstFoe(game)).hidden = true;
+		join(game, "warrior");
+		run(game, 0.5);
+		expect(game.allies[0]!.target).toBeNull();
+	});
+
+	test.each([
+		["neith", false],
+		["hermes", false],
+		["tyr", true],
+	] as const)("with the mission of %s, it starts the fight: %s", (god, isStarted) => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 80 } }], { god });
+		let foe = firstFoe(game);
+		Object.assign(foe, { facing: "up", isMission: true });
+		join(game, "warrior", { x: 160, y: 150 });
+		run(game, 0.2);
+		expect(game.allies[0]!.target !== null).toBe(isStarted);
+		game.alert();
+		run(game, 0.2);
+		expect(game.allies[0]!.target).toBe(foe);
+	});
+
+	test("its blow on a foe that has noticed nobody is no deed of the character's stealth", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 80 } }], { god: "neith" });
+		let foe = firstFoe(game);
+		foe.life = 0.01;
+		let ally = join(game, "warrior", { x: 160, y: 100 });
+		hitFoe(game, ally, foe, { direction: { x: 0, y: -1 } });
+		expect(game.room.foes).toEqual([]);
+		let { deeds, feats } = game.progress.growth.record;
+		expect(deeds).toMatchObject({ fought: 1, unseen: 0 });
+		expect(feats.neith).toBe(0);
+	});
+
+	test("three allies come in by the door at the top and all of them fight", () => {
+		let game = createFight([{ species: "minotaur", at: { x: 200, y: 160 } }], {
+			at: { x: 160, y: 18 },
+			awake: true,
+		});
+		for (let row of [0, 1, 2]) game.room.tiles[row] = "#########..#########";
+		for (let kind of ["warrior", "guard", "mage"] as const) join(game, kind, { x: 160, y: 18 });
+		bringAllies(game);
+		let places = game.allies.map(({ x, y }) => ({ x, y }));
+		expect(places.filter((place) => isBlocked(game, place))).toEqual([]);
+		run(game, 0.5);
+		for (let [index, ally] of game.allies.entries()) {
+			let place = places[index]!;
+			let isBusy = ally.action.kind !== "free";
+			expect(isBusy || Math.hypot(ally.x - place.x, ally.y - place.y) > 10).toBe(true);
+		}
 	});
 
 	test("what it beats counts for the character, with experience for magic and its spell practised", () => {
@@ -365,6 +449,16 @@ describe("fighting", () => {
 			expect(guard.life).toBe(1);
 		},
 	);
+
+	test("the count waits until a foe has noticed the fight", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 60 } }]);
+		firstFoe(game).facing = "up";
+		join(game, "golem", { x: 160, y: 150 });
+		run(game, 0.5);
+		expect(game.allies[0]!.target).toBe(firstFoe(game));
+		expect(isAwake(firstFoe(game))).toBe(false);
+		expect(game.leftAlone).toBe(0);
+	});
 
 	test("it stays whole with nobody to fight", () => {
 		let game = createFight([]);

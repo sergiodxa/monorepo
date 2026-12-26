@@ -30,17 +30,35 @@ export interface SavedAlly extends Vector {
 /** How far around the character to look for a free place, in pixels, from the nearest. */
 const RINGS = [COMPANY.beside, 36, 50, 12] as const;
 
-/** A free place beside a point that nobody else took, reached from it without crossing a wall. */
-export function placeBeside(game: Game, at: Vector, first = 0): Vector {
+/** The nearest place around a point where an ally can stand and that a straight line reaches, if any. */
+function spotAround(
+	game: Game,
+	at: Vector,
+	{ first, isShared }: { first: number; isShared: boolean },
+): Vector | null {
 	for (let ring of RINGS) {
 		for (let step = 0; step < 8; step++) {
 			let angle = Math.PI / 2 + ((first * 3 + step) * Math.PI) / 4;
 			let spot = { x: at.x + Math.cos(angle) * ring, y: at.y + Math.sin(angle) * ring };
 			let isTaken = game.allies.some((ally) => Math.hypot(ally.x - spot.x, ally.y - spot.y) < 14);
-			if (!isTaken && !isBlocked(game, spot) && isClear(game.room, at, spot)) return spot;
+			if ((isShared || !isTaken) && !isBlocked(game, spot) && isClear(game.room, at, spot)) {
+				return spot;
+			}
 		}
 	}
-	return { x: at.x, y: at.y };
+	return null;
+}
+
+/**
+ * A free place beside a point, reached from it without crossing a wall. A doorway has room for two in front
+ * of it, so whoever comes after them stands beside those, always inside the room.
+ */
+export function placeBeside(game: Game, at: Vector, first = 0): Vector {
+	let free = spotAround(game, at, { first, isShared: false });
+	if (free !== null) return free;
+	let inside = spotAround(game, at, { first, isShared: true });
+	if (inside === null) return { x: at.x, y: at.y };
+	return spotAround(game, inside, { first, isShared: false }) ?? inside;
 }
 
 /**
