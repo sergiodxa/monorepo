@@ -21,6 +21,14 @@ Tus golpes pesados dejan al enemigo con un [[Aturdimiento|aturdimiento]] de {{fi
 - Tu defensa es [[Rodar|rodar]], así que guardá siempre [[Aguante|aguante]] para una vez.
 - Sirve cualquier arma: el último golpe de una [[Espada larga]] y su ataque cargado son pesados.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.thor}} golpes pesados. Después te pide que voltees a un gigante.
+{{growth.FEATS.thor.heavy}} golpes pesados. Después te pide que voltees a un gigante.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-thor}}
+
+</spoiler>

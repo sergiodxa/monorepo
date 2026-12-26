@@ -29,6 +29,7 @@ import { CHEST_SCREEN } from "./screens/chest";
 import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
 import { ENCOUNTER_SCREEN } from "./screens/encounter";
+import { FEAT_SCREEN } from "./screens/feat";
 import { GAMES_SCREEN } from "./screens/games";
 import { GATE_SCREEN } from "./screens/gate";
 import { GEMS_SCREEN } from "./screens/gems";
@@ -81,6 +82,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	GEMS_SCREEN,
 	STATUE_SCREEN,
 	MISSION_SCREEN,
+	FEAT_SCREEN,
 	RISE_SCREEN,
 	LEVEL_SCREEN,
 	SKILL_SCREEN,

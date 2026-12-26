@@ -18,6 +18,14 @@ Un enemigo empujado contra una pared o un pilar queda aturdido por {{fight.SHU.s
 - Los enemigos débiles al viento pierden más con Ráfaga: mirá [[Debilidades]].
 - Quedate de espaldas a la sala abierta, con los enemigos entre vos y la pared.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.shu}} enemigos empujados contra algo sólido. Después te pide que venzas a un grupo de {{growth.BREEZE.foes}} sin que ningún golpe te toque. Bloquear y rodar valen.
+{{growth.FEATS.shu.slammed}} enemigos empujados contra algo sólido. Después te pide que venzas a un grupo de {{growth.BREEZE.foes}} sin que ningún golpe te toque. Bloquear y rodar valen.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-shu}}
+
+</spoiler>

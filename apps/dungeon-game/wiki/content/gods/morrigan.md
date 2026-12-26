@@ -18,6 +18,14 @@ Every hit on a poisoned enemy has {{percent fight.MORRIGAN.power}} more power an
 - Enemies immune to darkness cannot be poisoned. Learn who they are in [[Weaknesses]].
 - [[Rolling]] is your defense, so keep [[Stamina]] for one roll.
 
-## Her feat
+## Her feats
 
-{{growth.FEATS.morrigan}} enemies beaten while they are poisoned. Then she asks you to beat a champion that has to be poisoned when it falls. The poison itself can be what beats it.
+{{growth.FEATS.morrigan.poisoned}} enemies beaten while they are poisoned. Then she asks you to beat a champion that has to be poisoned when it falls. The poison itself can be what beats it.
+
+That is what she asks for on your first level. On each level after it she asks for another, and none comes back until you have done them all.
+
+<spoiler title="What she asks for later">
+
+{{table feats-morrigan}}
+
+</spoiler>

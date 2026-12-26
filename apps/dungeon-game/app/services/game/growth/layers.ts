@@ -24,6 +24,7 @@ export function newGrowth(): GrowthProgress {
 		record: emptyRecord(),
 		secrets: [],
 		mission: { state: "open", tries: 0 },
+		asked: [],
 	};
 }
 

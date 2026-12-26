@@ -11,11 +11,13 @@ import type { RemixNode } from "remix/component";
 import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
+import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { written } from "~/app/services/game/growth/layers";
 import { noAttributes } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
 import { LANGUAGES, translatorFor } from "~/app/services/play/language";
 
+import { FeatWindow } from "./feat";
 import { GateWindow } from "./gate";
 import { LevelScreen } from "./level";
 import { MissionWindow } from "./mission";
@@ -41,6 +43,18 @@ async function read(window: RemixNode): Promise<{ words: string; buttons: string
 
 describe.each(LANGUAGES)("in %s", (language) => {
 	let translate = translatorFor(language);
+
+	test.each(GODS)("%s asks for each feat in their own words and in plain ones", async (god) => {
+		for (let feat of featsOf(god)) {
+			let asking = { step: "feat", god, feat, needed: amountOf(god, feat) } as const;
+			let { buttons, words } = await read(<FeatWindow id="w" t={translate} asking={asking} />);
+			expect(words).toContain(translate(`gods.${god}.name`));
+			expect(words).toContain(translate(`growth.feats.needs.${feat}`));
+			expect(words).toMatch(new RegExp(`: 0 \\S+ ${amountOf(god, feat)} `));
+			expect(words).not.toMatch(/growth\.|\{\$/);
+			expect(buttons).toEqual([">back"]);
+		}
+	});
 
 	test.each(GODS)(
 		"%s offers the mission and the new level with the pointer on staying",
@@ -69,6 +83,15 @@ describe("the statue", () => {
 		expect(words).toContain("Agility: one more fight and I will write another letter.");
 		expect(words).not.toMatch(/\d/);
 		expect(buttons).toEqual([">back"]);
+	});
+
+	test("tells what the god still asks to see, when there is something", async () => {
+		let need = "Land heavy hits: 3 of 25";
+		let { words } = await read(
+			<StatueWindow id="w" t={t} god="thor" prayer={prayer} need={need} />,
+		);
+
+		expect(words).toContain(need);
 	});
 
 	test("gives the hint of the day in place of the letter that is close", async () => {

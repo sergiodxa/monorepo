@@ -16,6 +16,14 @@ Una [[Espada corta]], un [[Escudo]] y el hechizo [[Bola de fuego]].
 - No esperes a tener el maná lleno: lanzá, pegá mientras vuelve y lanzá otra vez.
 - Una armadura liviana te ayuda a entrar y salir, porque el fuego trabaja solo.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.kagutsuchi}} enemigos vencidos con fuego o hechizos. Después te pide que venzas a un grupo solo con magia, así que entrená al menos dos hechizos antes de ir.
+{{growth.FEATS.kagutsuchi.magic}} enemigos vencidos con fuego o hechizos. Después te pide que venzas a un grupo solo con magia, así que entrená al menos dos hechizos antes de ir.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-kagutsuchi}}
+
+</spoiler>

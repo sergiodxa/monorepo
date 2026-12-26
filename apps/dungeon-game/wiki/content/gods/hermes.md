@@ -15,6 +15,14 @@ Two [[Dagger|daggers]], one in each hand.
 - Give that hit to the most dangerous enemy, since only the first one is stronger.
 - Wear light armor, which leaves you more [[Stamina]] to roll.
 
-## His feat
+## His feats
 
-{{growth.FEATS.hermes}} hits made stronger by a roll. Then he asks you to take a small chest from under the eyes of {{growth.THEFT.guards}} guards: see [[Surprise attacks]].
+{{growth.FEATS.hermes.swift}} hits made stronger by a roll. Then he asks you to take a small chest from under the eyes of {{growth.THEFT.guards}} guards: see [[Surprise attacks]].
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-hermes}}
+
+</spoiler>

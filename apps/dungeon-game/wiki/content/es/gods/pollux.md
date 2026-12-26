@@ -15,6 +15,14 @@ Desde el golpe {{fight.POLLUX.from}} de un [[Combos|combo]], cada golpe te devue
 - Pasá de un enemigo a otro sin pausa, porque el combo te sigue a vos y no a ellos.
 - No gastes todo. La bendición solo te devuelve algo si el golpe llega.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.pollux}} combos de {{fight.COMBO.limit}} golpes. Después te pide que venzas a {{growth.BOUT.foes}} enemigos con los [[Puños]] o con un cesto, y nada más.
+{{growth.FEATS.pollux.combo}} combos de {{fight.COMBO.limit}} golpes. Después te pide que venzas a {{growth.BOUT.foes}} enemigos con los [[Puños]] o con un cesto, y nada más.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-pollux}}
+
+</spoiler>

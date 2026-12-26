@@ -18,6 +18,14 @@ Cuando un golpe alcanza a varios enemigos, cada uno después del primero le da {
 - Contra un solo enemigo la bendición no da nada. Pegá en la pausa después de su ataque, de a un golpe.
 - [[Rodar|Rodar]] es tu defensa, así que guardá siempre [[Aguante|aguante]] para una vez.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.ogun}} golpes que alcancen a más de un enemigo. Después te pide que derribes a {{growth.REAPING.once}} enemigos de un grupo con un mismo golpe.
+{{growth.FEATS.ogun.reaped}} golpes que alcancen a más de un enemigo. Después te pide que derribes a {{growth.REAPING.once}} enemigos de un grupo con un mismo golpe.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-ogun}}
+
+</spoiler>

@@ -10,7 +10,7 @@ Your game begins in [[The church]], where every god has an altar. You choose one
 - Your first weapon, or your first spells.
 - A blessing that changes how you fight.
 - One attribute that grows {{gain fight.AFFINITY}} faster each time you pray.
-- A feat and a mission of their own to go up a [[Levels|level]].
+- Feats of their own, a different one on each [[Levels|level]], and a mission to go up.
 
 | God            | For those who                               | You start with                         |
 | -------------- | ------------------------------------------- | -------------------------------------- |

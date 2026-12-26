@@ -18,7 +18,7 @@ import type { Fighting } from "~/app/services/game/weapons/moves";
 import { AFFINITY, BLADE, FISTS, GRIMOIRES, WEAPONS, WEAR } from "~/app/services/game/balance";
 import { plainWeapon } from "~/app/services/game/gear";
 import { GOD_ATTRIBUTES } from "~/app/services/game/gods";
-import { FEATS } from "~/app/services/game/growth/balance";
+import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { GUILDMATES, WORSHIPS } from "~/app/services/game/guildmates/cast";
 import { listPrice, WEAPON_MATERIALS } from "~/app/services/game/items";
 import { SPELL_NUMBERS } from "~/app/services/game/magic/balance";
@@ -262,7 +262,11 @@ function godEntry(id: GodId, { language, words }: Writing): Entry {
 				rows: [
 					{ id: "attribute", label: god.attribute, value: attribute },
 					{ id: "more", label: god.more, value: `+${written((AFFINITY - 1) * 100, language)}%` },
-					{ id: "feat", label: god.feat, value: god.feats[id].replace("{$count}", `${FEATS[id]}`) },
+					{
+						id: "feat",
+						label: god.feat,
+						value: god.feats[id].replace("{$count}", `${amountOf(id, featsOf(id)[0]!)}`),
+					},
 					...faithful,
 				],
 			},

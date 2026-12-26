@@ -28,7 +28,6 @@ import {
 	BREEZE,
 	CLUSTER,
 	CROSSROADS,
-	FEATS,
 	FIELD,
 	ORDEAL,
 	PREY,
@@ -38,6 +37,7 @@ import {
 	THEFT,
 	VIGIL,
 } from "./balance";
+import { amountOf, featsOf } from "./feats";
 import { newGrowth } from "./layers";
 import { missionFloor, missionStatus, planMission, takeMission } from "./missions";
 import { newTrip, witness } from "./witness";
@@ -48,7 +48,7 @@ const TRAINED = { ...noAttributes(), agility: 500 };
 /** The growth of someone who has done the feat of a god. */
 function ready(god: GodId): GrowthProgress {
 	let growth = newGrowth();
-	growth.record.feats[god] = FEATS[god];
+	growth.record.feats[god] = amountOf(god, featsOf(god)[0]!);
 	return growth;
 }
 
@@ -100,8 +100,9 @@ describe("the offer", () => {
 		expect(missionStatus(growth, TRAINED, god)).toEqual({
 			state: "locked",
 			hasScore: true,
-			feats: FEATS[god] - 1,
-			needed: FEATS[god],
+			feat: featsOf(god)[0],
+			feats: amountOf(god, featsOf(god)[0]!) - 1,
+			needed: amountOf(god, featsOf(god)[0]!),
 		});
 	});
 

@@ -200,6 +200,8 @@ describe("coins, attributes and level", () => {
 		let game = play();
 		game.cheat({ kind: "level" });
 		expect(levelOf(game.progress.growth)).toBe(2);
+		expect(game.prayer?.step).toBe("feat");
+		game.answerPrayer(true);
 		expect(game.prayer?.step).toBe("choose");
 		game.answerPrayer(true, 1);
 		expect(game.prayer).toBeNull();

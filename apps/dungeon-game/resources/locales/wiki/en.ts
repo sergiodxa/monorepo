@@ -217,6 +217,8 @@ export default {
 	fists: "Fists",
 	/** The heads of the tables. */
 	columns: {
+		feat: "Feat",
+		times: "Times",
 		damage: "Type",
 		madeBy: "Done by",
 		enemy: "Enemy",
@@ -417,7 +419,7 @@ export default {
 		attribute: "Grows faster",
 		more: "Extra experience in it",
 		worshipper: "Worshipped by",
-		feat: "To earn the mission",
+		feat: "First feat",
 		feats: {
 			tyr: "{$count} well-timed blocks, or rolls at the last moment with a two-handed weapon",
 			neith: "{$count} hits on enemies that have not seen you",

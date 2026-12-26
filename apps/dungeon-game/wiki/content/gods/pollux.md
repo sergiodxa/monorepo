@@ -15,6 +15,14 @@ From hit {{fight.POLLUX.from}} of a [[Combos|combo]] on, every hit gives you bac
 - Go from one enemy to another without a pause, since the combo follows you and not them.
 - Do not spend everything. The blessing pays you back only if the hit lands.
 
-## His feat
+## His feats
 
-{{growth.FEATS.pollux}} combos of {{fight.COMBO.limit}} hits. Then he asks you to beat {{growth.BOUT.foes}} enemies with your [[Fists]] or a cestus, and nothing else.
+{{growth.FEATS.pollux.combo}} combos of {{fight.COMBO.limit}} hits. Then he asks you to beat {{growth.BOUT.foes}} enemies with your [[Fists]] or a cestus, and nothing else.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-pollux}}
+
+</spoiler>

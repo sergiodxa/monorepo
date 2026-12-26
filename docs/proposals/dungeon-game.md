@@ -304,16 +304,35 @@ A hit resolves in order:
 - Each layer is worth twice the previous one, and leveling up grants a fixed bonus so a higher
   level almost always wins.
 - The mission unlocks with one attribute at D (500) and a feat of the god, done several times
-  in the level. It can be postponed, and tried again after losing it. The feats are 8 well-timed
-  blocks, or attacks dodged with a two-handed weapon, for Týr, 8 hits on foes that have not noticed
-  for Neith, 12 foes beaten with fire or spells for Kagutsuchi, 12 attacks held off while standing
-  firm for Athena, 25 heavy hits for Thor, 6 hits right after a dodge for Hermes, 12 hits of a long
-  combo for Pollux, 12 slowed foes beaten for Skadi, 12 jumps of lightning for Illapa, 15 hits
-  of a spell different from the last one for Hecate, 8 foes pushed against something solid for Shu,
-  10 hits of an earth spell cast after a block for Pachamama, 10 foes beaten with light for
-  Amaterasu, 12 foes beaten while poisoned for Morrigan, 12 foes beaten by the allies for Hades, and
-  15 hits of a swing that reached more than one foe for Ogún.
+  in the level. It can be postponed, and tried again after losing it.
+- Each god has four feats. The first level asks for the one that god is known by. Each new level asks
+  for another, chosen by the seed: all of them come up before one repeats, and never the same twice in a
+  row. The god says which one as the level opens, and the statue and the growth menu keep telling it with
+  how far along it is.
+- Only the feat asked for counts, from the moment it is asked. Every feat can be done with whatever the
+  first one of that god needs, so no equipment closes the way, and each takes about as long as that one.
 - Each level learns more slowly than the one before.
+
+The feats of each god:
+
+| God        | On the first level                                    | Later                                                                                                                            |
+| ---------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Týr        | 8 attacks parried, or dodged with a two-handed weapon | 80 foes beaten that had seen the character; 25 strong foes or bosses beaten; 30 attacks taken without a wound                    |
+| Neith      | 8 hits on foes that have not noticed                  | 5 foes beaten before they notice; 25 charged attacks or full draws; 30 rooms cleared with nothing past the guard                 |
+| Kagutsuchi | 12 foes beaten with fire, spells or allies            | 12 foes beaten while on fire; 6 seconds of fire on foes; 3 charged attacks or full draws                                         |
+| Athena     | 12 attacks held off while standing firm               | 16 attacks taken without a wound; 12 foes beaten while standing still; 20 rooms cleared with nothing past the guard              |
+| Thor       | 25 heavy hits                                         | 20 foes beaten by a heavy hit; 12 strong foes or bosses beaten; 4 hits with 3 or more foes around                                |
+| Hermes     | 6 hits right after a dodge                            | 8 attacks rolled through; 45 rooms cleared with nothing past the guard; 10 hits on foes that have not noticed                    |
+| Pollux     | 12 combos of 5 hits                                   | 20 foes beaten from the third hit of a combo on; 10 attacks rolled through; 30 strong foes or bosses beaten                      |
+| Skadi      | 12 foes beaten while slowed                           | 12 hits on foes already slowed; 3 foes beaten before they notice; 10 rooms cleared with nothing past the guard                   |
+| Illapa     | 12 jumps of lightning                                 | 10 foes beaten with lightning spells; 5 hits with 3 or more foes around; 5 charged attacks or full draws                         |
+| Hecate     | 15 hits of a spell different from the last one        | 8 foes beaten by a spell different from the last one; 12 foes beaten with fire, spells or allies; 8 strong foes or bosses beaten |
+| Shu        | 8 foes pushed against something solid                 | 8 hits on foes that have not noticed; 5 attacks rolled through; 30 rooms cleared with nothing past the guard                     |
+| Pachamama  | 10 hits of an earth spell cast after a block          | 35 attacks taken without a wound; 30 foes beaten while standing still; 35 foes beaten with earth spells                          |
+| Amaterasu  | 10 foes beaten with light                             | 40 hits with light; 30 foes beaten without a wound on the character; 10 strong foes or bosses beaten                             |
+| Morrigan   | 12 foes beaten while poisoned                         | 15 hits on foes already poisoned; 6 strong foes or bosses beaten; 3 hits with 3 or more foes around                              |
+| Hades      | 12 foes beaten by the allies                          | 25 hits of the allies; 40 foes that fall near an ally; 45 foes beaten without a wound on the character                           |
+| Ogún       | 15 hits of a swing that reached several               | 10 foes beaten by a swing that reached several; 7 hits with 3 or more foes around; 45 rooms cleared                              |
 
 ### Skills
 

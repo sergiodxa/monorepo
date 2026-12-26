@@ -16,7 +16,7 @@ import type { CodePress } from "./cheat-code";
 import type { Play } from "./play";
 
 import { CheatCode } from "./cheat-code";
-import { PAUSE_ID, SKILL_ID } from "./screen";
+import { FEAT_ID, PAUSE_ID, SKILL_ID } from "./screen";
 
 /** The menu of the cheats. */
 export const CHEATS_ID = "cheats-menu";
@@ -130,7 +130,8 @@ export class CheatDesk {
 		if (cheat.kind === "floor" || cheat.kind === "god") {
 			for (let id of [...Object.values(CHEAT_WINDOWS), CHEATS_ID, PAUSE_ID]) screens.close(id);
 		}
-		if (cheat.kind === "level" && engine.prayer !== null) void screens.open(SKILL_ID);
-		else void this.#play.update();
+		if (cheat.kind === "level" && engine.prayer !== null) {
+			void screens.open(engine.prayer.step === "feat" ? FEAT_ID : SKILL_ID);
+		} else void this.#play.update();
 	}
 }

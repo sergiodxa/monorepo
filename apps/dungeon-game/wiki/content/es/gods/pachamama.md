@@ -16,6 +16,14 @@ Después de bloquear un golpe tenés {{fight.PACHAMAMA.time}} segundos para lanz
 - Cuidá tu [[Aguante|aguante]]: cada bloqueo gasta un poco.
 - El cetro crece con tu magia. Pegá con él solo mientras vuelve tu maná.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.pachamama}} golpes con un hechizo de tierra lanzado después de un bloqueo. Después te pide que defiendas un círculo de tierra contra tres oleadas. Empiezan cuando lo pisás, y perdés si te quedás afuera más de {{growth.FIELD.outside}} segundos.
+{{growth.FEATS.pachamama.sprouted}} golpes con un hechizo de tierra lanzado después de un bloqueo. Después te pide que defiendas un círculo de tierra contra tres oleadas. Empiezan cuando lo pisás, y perdés si te quedás afuera más de {{growth.FIELD.outside}} segundos.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-pachamama}}
+
+</spoiler>

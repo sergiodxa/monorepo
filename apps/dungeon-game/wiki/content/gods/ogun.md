@@ -18,6 +18,14 @@ When one swing reaches several enemies, each one past the first gives it {{perce
 - Against a single enemy the blessing gives nothing. Hit in the pause after their attack, one swing at a time.
 - [[Rolling]] is your defense, so always keep enough [[Stamina]] for one roll.
 
-## His feat
+## His feats
 
-{{growth.FEATS.ogun}} hits of a swing that reached more than one enemy. Then he asks you to fell {{growth.REAPING.once}} enemies of a group with the same swing.
+{{growth.FEATS.ogun.reaped}} hits of a swing that reached more than one enemy. Then he asks you to fell {{growth.REAPING.once}} enemies of a group with the same swing.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-ogun}}
+
+</spoiler>

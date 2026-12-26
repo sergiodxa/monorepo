@@ -19,7 +19,7 @@ import { isEquipment, isTrophy } from "~/app/services/game/items";
 import type { Play } from "./play";
 
 import { noticeText, rescueText } from "./economy/news";
-import { missionHere, newsText } from "./growth-words";
+import { featLeft, missionHere, newsText } from "./growth-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
 import { promptText } from "./prompts";
@@ -252,9 +252,15 @@ export class Notices {
 				return () => t("notices.slept", { day });
 			}
 			case "unmoved": {
-				let { god } = engine.progress;
+				let { progress } = engine;
+				let { god } = progress;
 				if (god === null) return () => t("notices.godless");
-				return () => t("notices.unmoved", { god: t(`gods.${god}.name`) });
+				return () => {
+					let need = featLeft(t, progress);
+					let name = t(`gods.${god}.name`);
+					if (need === null) return t("notices.unmoved", { god: name });
+					return t("growth.feats.reminder", { god: name, need });
+				};
 			}
 			case "chosen": {
 				let { god } = engine.progress;

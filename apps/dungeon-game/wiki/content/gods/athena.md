@@ -18,6 +18,14 @@ Stay {{fight.ATHENA.after}} seconds without walking or rolling, and until you mo
 - You can hit and block without losing the blessing. Only walking and rolling end it.
 - Step away from what the shield cannot stop, like fire on the floor, and plant yourself again.
 
-## Her feat
+## Her feats
 
-{{growth.FEATS.athena}} attacks met while you hold your ground, without a wound. Then she asks you to hold a room against three waves.
+{{growth.FEATS.athena.firm}} attacks met while you hold your ground, without a wound. Then she asks you to hold a room against three waves.
+
+That is what she asks for on your first level. On each level after it she asks for another, and none comes back until you have done them all.
+
+<spoiler title="What she asks for later">
+
+{{table feats-athena}}
+
+</spoiler>

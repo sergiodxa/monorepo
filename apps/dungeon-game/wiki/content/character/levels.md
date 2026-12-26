@@ -19,25 +19,30 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
 ## How to go up
 
 1. Take **one attribute to D**, {{growth.MISSION_SCORE}} points.
-2. Do **the feat of your god** a few times:
-   - [[Týr]]: {{growth.FEATS.tyr}} well-timed blocks, or rolls at the last moment with a two-handed weapon.
-   - [[Neith]]: {{growth.FEATS.neith}} hits on enemies that have not seen you.
-   - [[Kagutsuchi]]: {{growth.FEATS.kagutsuchi}} enemies beaten with fire or spells.
-   - [[Athena]]: {{growth.FEATS.athena}} attacks met while you hold your ground, without a wound.
-   - [[Thor]]: {{growth.FEATS.thor}} heavy hits.
-   - [[Hermes]]: {{growth.FEATS.hermes}} hits right after rolling through an attack.
-   - [[Pollux]]: {{growth.FEATS.pollux}} combos of {{fight.COMBO.limit}} hits.
-   - [[Skadi]]: {{growth.FEATS.skadi}} enemies beaten while slowed.
-   - [[Illapa]]: {{growth.FEATS.illapa}} enemies hit by a jump of your lightning.
-   - [[Hecate]]: {{growth.FEATS.hecate}} hits with a spell different from the one before.
-   - [[Shu]]: {{growth.FEATS.shu}} enemies pushed against a wall or a pillar.
-   - [[Pachamama]]: {{growth.FEATS.pachamama}} hits with an earth spell cast after a block.
-   - [[Amaterasu]]: {{growth.FEATS.amaterasu}} enemies beaten with light.
-   - [[Morrigan]]: {{growth.FEATS.morrigan}} enemies beaten while poisoned.
-   - [[Hades]]: {{growth.FEATS.hades}} enemies beaten by your allies.
-   - [[Ogún]]: {{growth.FEATS.ogun}} hits of a swing that reached more than one enemy.
+2. Do **the feat your god asks for** a few times. On the first level it is always this one:
+   - [[Týr]]: {{growth.FEATS.tyr.parried}} well-timed blocks, or rolls at the last moment with a two-handed weapon.
+   - [[Neith]]: {{growth.FEATS.neith.unseen}} hits on enemies that have not seen you.
+   - [[Kagutsuchi]]: {{growth.FEATS.kagutsuchi.magic}} enemies beaten with fire or spells.
+   - [[Athena]]: {{growth.FEATS.athena.firm}} attacks met while you hold your ground, without a wound.
+   - [[Thor]]: {{growth.FEATS.thor.heavy}} heavy hits.
+   - [[Hermes]]: {{growth.FEATS.hermes.swift}} hits right after rolling through an attack.
+   - [[Pollux]]: {{growth.FEATS.pollux.combo}} combos of {{fight.COMBO.limit}} hits.
+   - [[Skadi]]: {{growth.FEATS.skadi.slowed}} enemies beaten while slowed.
+   - [[Illapa]]: {{growth.FEATS.illapa.jump}} enemies hit by a jump of your lightning.
+   - [[Hecate]]: {{growth.FEATS.hecate.woven}} hits with a spell different from the one before.
+   - [[Shu]]: {{growth.FEATS.shu.slammed}} enemies pushed against a wall or a pillar.
+   - [[Pachamama]]: {{growth.FEATS.pachamama.sprouted}} hits with an earth spell cast after a block.
+   - [[Amaterasu]]: {{growth.FEATS.amaterasu.lit}} enemies beaten with light.
+   - [[Morrigan]]: {{growth.FEATS.morrigan.poisoned}} enemies beaten while poisoned.
+   - [[Hades]]: {{growth.FEATS.hades.ally}} enemies beaten by your allies.
+   - [[Ogún]]: {{growth.FEATS.ogun.reaped}} hits of a swing that reached more than one enemy.
+
+   On later levels your god asks for another feat, and says so as soon as you go up. None of them comes back until you have done all of theirs. The page of each god lists them.
+
 3. Pray at the statue at [[Home]]. Your god offers you **a mission**.
 4. Win it, come back and pray again. You choose when to go up.
+
+Only the feat of your current level counts, from the moment you reach that level. To read which one it is and how far along you are, pray at your statue or open **Level and skills** in the pause menu.
 
 ## The missions
 

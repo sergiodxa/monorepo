@@ -11,6 +11,7 @@ import { markdownTable } from "@sdxc/wiki";
 import type { Knobs } from "~/app/services/game/growth/effects";
 import type { SkillId } from "~/app/services/game/growth/skills";
 import type { FoeSpecies } from "~/app/services/game/types";
+import type { GodId } from "~/app/services/game/types";
 import type { StratumId } from "~/app/services/game/world/types";
 
 import { DAMAGE_TYPES, damageOfSpell, WEAPON_DAMAGE } from "~/app/services/game/damage";
@@ -21,10 +22,12 @@ import { isLone } from "~/app/services/game/foes/guardian";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { BLOWS } from "~/app/services/game/growth/balance";
+import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { SKILL_IDS, SKILLS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
 import { statsAt, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES } from "~/app/services/game/progress";
+import { GODS } from "~/app/services/game/types";
 import { SPECIES, WEAPON_KINDS } from "~/app/services/game/types";
 import { HITS, NOISE } from "~/app/services/game/weapons/noise";
 import { STRATA } from "~/app/services/game/world/types";
@@ -95,6 +98,18 @@ function skillsTable(writing: Writing): string {
 			changeOf(id, writing),
 			deeds[SKILLS[id].deed],
 		]),
+	);
+}
+
+/** What a god asks for on the levels after the first one, with how many times each. */
+function featsTable(god: GodId, { words }: Writing): string {
+	let { columns } = words.wiki;
+	let { needs } = words.game.growth.feats;
+	return markdownTable(
+		[columns.feat, columns.times],
+		featsOf(god)
+			.slice(1)
+			.map((feat) => [needs[feat], `${amountOf(god, feat)}`]),
 	);
 }
 
@@ -232,6 +247,9 @@ export const TABLES: Readonly<Record<string, (writing: Writing) => string>> = {
 	crystals: crystalsTable,
 	damage: damageTable,
 	enemies: enemiesTable,
+	...Object.fromEntries(
+		GODS.map((god) => [`feats-${god}`, (writing: Writing) => featsTable(god, writing)]),
+	),
 	focuses: focusesTable,
 	grimoires: grimoiresTable,
 	homes: homesTable,

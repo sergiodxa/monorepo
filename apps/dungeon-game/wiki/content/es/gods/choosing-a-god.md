@@ -10,7 +10,7 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 - Tu primera arma, o tus primeros hechizos.
 - Una bendición que cambia tu manera de pelear.
 - Un atributo que crece {{gain fight.AFFINITY}} más rápido cada vez que rezás.
-- Una hazaña y una misión propias para subir de [[Niveles|nivel]].
+- Hazañas propias, una distinta en cada [[Niveles|nivel]], y una misión para subir.
 
 | Dios           | Para quienes                                        | Empezás con                                 |
 | -------------- | --------------------------------------------------- | ------------------------------------------- |

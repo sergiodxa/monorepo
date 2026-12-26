@@ -16,6 +16,14 @@ Cada enemigo que cae por la luz te devuelve {{fight.AMATERASU.stamina}} de [[Agu
 - Los muertos que caminan le temen a la luz: mirá [[Debilidades]].
 - Con el escudo en alto podés esperar tu maná sin perder tu lugar.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.amaterasu}} enemigos vencidos con luz. Después te pide que le des descanso a una sala con {{growth.VIGIL.foes}} muertos que caminan.
+{{growth.FEATS.amaterasu.lit}} enemigos vencidos con luz. Después te pide que le des descanso a una sala con {{growth.VIGIL.foes}} muertos que caminan.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-amaterasu}}
+
+</spoiler>

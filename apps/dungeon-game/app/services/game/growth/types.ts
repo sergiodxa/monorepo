@@ -30,6 +30,82 @@ export const DEEDS = [
 /** One of the things that earn a skill. */
 export type Deed = (typeof DEEDS)[number];
 
+/**
+ * Everything a god can ask to see before the mission, counted each time it is done:
+ * - `parried`: an attack given back, or dodged with a weapon for both hands.
+ * - `dodged`: an attack rolled through.
+ * - `borne`: an attack that got to the character and did not wound them.
+ * - `firm`: the same, with the blessing of whoever holds their ground.
+ * - `faced`: a foe beaten after it had noticed the character.
+ * - `ambushed`: a foe beaten before it did.
+ * - `strong`: a strong foe or a boss beaten.
+ * - `whole`: a foe beaten while the character had no wound.
+ * - `planted`: a foe beaten while standing still.
+ * - `crushed`: a foe beaten by a heavy hit.
+ * - `flowing`: a foe beaten in the middle of a combo.
+ * - `magic`: a foe beaten by a spell, by fire or by an ally.
+ * - `burning`, `slowed`, `poisoned`: a foe beaten while it was like that.
+ * - `lit`, `lightning`, `earth`: a foe beaten by light, or by a spell of that element.
+ * - `overwoven`: a foe beaten by a spell different from the one before.
+ * - `ally`: a foe beaten by an ally; `gathered`, one that fell near an ally.
+ * - `felling`: a foe beaten by a swing that reached several.
+ * - `unseen`: a hit on a foe that had not noticed the character.
+ * - `heavy`, `charged`, `swift`, `combo`, `jump`, `woven`, `reaped`, `sprouted`: a hit with that mark.
+ * - `crowd`: a hit with several foes around.
+ * - `chilled`, `venomed`: a hit on a foe already slowed, or already poisoned.
+ * - `shone`: a hit with light, from a spell or a weapon.
+ * - `flames`: a second of fire on a foe.
+ * - `joined`: a hit of an ally.
+ * - `slammed`: a foe pushed against something solid.
+ * - `untouched`: a room left without foes before any attack got past the character's guard.
+ * - `cleared`: a room left without foes.
+ */
+export const FEAT_NAMES = [
+	"parried",
+	"dodged",
+	"borne",
+	"firm",
+	"faced",
+	"ambushed",
+	"strong",
+	"whole",
+	"planted",
+	"crushed",
+	"flowing",
+	"magic",
+	"burning",
+	"slowed",
+	"poisoned",
+	"lit",
+	"lightning",
+	"earth",
+	"overwoven",
+	"ally",
+	"gathered",
+	"felling",
+	"unseen",
+	"heavy",
+	"charged",
+	"swift",
+	"combo",
+	"jump",
+	"woven",
+	"reaped",
+	"sprouted",
+	"crowd",
+	"chilled",
+	"venomed",
+	"shone",
+	"flames",
+	"joined",
+	"slammed",
+	"untouched",
+	"cleared",
+] as const;
+
+/** One of the things a god can ask to see. */
+export type FeatName = (typeof FEAT_NAMES)[number];
+
 /** The skills with a secret condition. A character has at most one. */
 export const UNIQUE_SKILLS = ["last-flame", "oath", "void-step", "echo"] as const;
 
@@ -49,7 +125,7 @@ export interface EarnedSkill {
 export interface LevelRecord {
 	/** How much of each deed; `deep` is the floors reached inside the level's own stratum. */
 	deeds: Record<Deed, number>;
-	/** Times the feat each god looks for was done. */
+	/** Times the feat each god asks for on this level was done, while the character followed them. */
 	feats: Record<GodId, number>;
 	/** Fights begun, and fights left with a foe still awake. */
 	fights: number;
@@ -78,6 +154,11 @@ export interface GrowthProgress {
 	/** The secret conditions met during this level. */
 	secrets: UniqueSkill[];
 	mission: MissionState;
+	/**
+	 * The feats the god asked for after the first one, in order, with the one of this level last. Empty while
+	 * the god still asks for the first one of theirs.
+	 */
+	asked: FeatName[];
 }
 
 /** The skills a new level offers, for the player to keep one. */
@@ -160,6 +241,11 @@ export type Happening =
 			marks?: ReadonlyArray<StrikeMark>;
 			/** The spell it was, when it was one. */
 			spell?: SpellId;
+			/** Whether the foe was already slowed or poisoned when it landed. */
+			isSlowed?: boolean;
+			isPoisoned?: boolean;
+			/** Whether it did damage of light. */
+			isLit?: boolean;
 	  }
 	/** A spell was cast. */
 	| { kind: "cast"; isBasic: boolean }
@@ -190,6 +276,15 @@ export type Happening =
 			swing?: number;
 			/** The wounds the character had. */
 			wounds: number;
+			isBurning?: boolean;
+			/** What the hit that beat it was besides, and the spell it was. */
+			marks?: ReadonlyArray<StrikeMark>;
+			spell?: SpellId;
+			/** The hits of the combo by then. */
+			combo?: number;
+			/** Whether the character had not moved for a moment, and whether an ally was near it. */
+			isPlanted?: boolean;
+			isAccompanied?: boolean;
 	  }
 	/** No foe of the room is left. */
 	| { kind: "cleared" }
@@ -229,7 +324,7 @@ export type MissionLoss =
 /** What the page tells the player after something happened. */
 export type GrowthNews =
 	/** The god has a mission to offer as far as the feat goes. */
-	| { kind: "feat"; god: GodId }
+	| { kind: "feat"; god: GodId; feat: FeatName }
 	| { kind: "mission-began"; god: GodId }
 	| { kind: "mission-won"; god: GodId }
 	| { kind: "mission-lost"; god: GodId; reason: MissionLoss }

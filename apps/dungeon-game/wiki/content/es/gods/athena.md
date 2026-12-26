@@ -18,6 +18,14 @@ Quedate {{fight.ATHENA.after}} segundos sin caminar ni rodar, y hasta que te mue
 - Podés pegar y bloquear sin perder la bendición. Solo la cortan caminar y rodar.
 - Salí de lo que el escudo no frena, como el fuego en el piso, y volvé a plantarte.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.athena}} ataques recibidos sin moverte de tu lugar y sin que te hieran. Después te pide que sostengas una sala contra tres oleadas.
+{{growth.FEATS.athena.firm}} ataques recibidos sin moverte de tu lugar y sin que te hieran. Después te pide que sostengas una sala contra tres oleadas.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-athena}}
+
+</spoiler>

@@ -18,6 +18,14 @@ Cada golpe a un enemigo envenenado tiene {{percent fight.MORRIGAN.power}} más d
 - A los enemigos inmunes a la oscuridad no se los puede envenenar. Aprendé quiénes son en [[Debilidades]].
 - [[Rodar|Rodar]] es tu defensa, así que guardá [[Aguante|aguante]] para una vez.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.morrigan}} enemigos vencidos mientras están envenenados. Después te pide que venzas a un campeón que tiene que estar envenenado cuando cae. El propio veneno puede ser el que lo venza.
+{{growth.FEATS.morrigan.poisoned}} enemigos vencidos mientras están envenenados. Después te pide que venzas a un campeón que tiene que estar envenenado cuando cae. El propio veneno puede ser el que lo venza.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-morrigan}}
+
+</spoiler>

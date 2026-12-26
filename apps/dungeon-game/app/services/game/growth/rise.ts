@@ -17,6 +17,7 @@ import { noAttributes } from "../progress";
 import type { GrowthProgress } from "./types";
 
 import { optionsOf } from "./choices";
+import { nextFeat } from "./feats";
 import { levelOf, newGrowth } from "./layers";
 import { GrowthError } from "./missions";
 
@@ -36,13 +37,16 @@ export function rise(
 	{ attributes, seed }: { attributes: Attributes; seed: number },
 ): Result<Rise, GrowthError> {
 	if (growth.mission.state !== "won") return failure(new GrowthError("not-won"));
-	let choice = { level: levelOf(growth) + 1, options: optionsOf(growth, seed) };
+	let { god } = growth.mission;
+	let level = levelOf(growth) + 1;
+	let choice = { level, options: optionsOf(growth, seed) };
 	return success({
 		growth: {
 			...newGrowth(),
 			layers: [...growth.layers, { ...attributes }],
 			skills: growth.skills,
 			choices: [...growth.choices, choice],
+			asked: [...growth.asked, nextFeat(growth, { god, level, seed })],
 		},
 		attributes: noAttributes(),
 	});

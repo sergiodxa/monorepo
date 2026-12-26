@@ -16,6 +16,14 @@ Every enemy that falls to light gives you back {{fight.AMATERASU.stamina}} [[Sta
 - The undead fear light: see [[Weaknesses]].
 - With the shield raised you can wait for your mana without giving up your place.
 
-## Her feat
+## Her feats
 
-{{growth.FEATS.amaterasu}} enemies beaten with light. Then she asks you to give rest to a room of {{growth.VIGIL.foes}} undead.
+{{growth.FEATS.amaterasu.lit}} enemies beaten with light. Then she asks you to give rest to a room of {{growth.VIGIL.foes}} undead.
+
+That is what she asks for on your first level. On each level after it she asks for another, and none comes back until you have done them all.
+
+<spoiler title="What she asks for later">
+
+{{table feats-amaterasu}}
+
+</spoiler>

@@ -16,6 +16,14 @@ After you block a hit, you have {{fight.PACHAMAMA.time}} seconds to cast an eart
 - Watch your [[Stamina]]: every block spends some.
 - The scepter grows with your magic. Hit with it only while your mana comes back.
 
-## Her feat
+## Her feats
 
-{{growth.FEATS.pachamama}} hits with an earth spell cast after a block. Then she asks you to defend a circle of ground against three waves. The waves begin when you step on it, and you lose if you stay out of it for more than {{growth.FIELD.outside}} seconds.
+{{growth.FEATS.pachamama.sprouted}} hits with an earth spell cast after a block. Then she asks you to defend a circle of ground against three waves. The waves begin when you step on it, and you lose if you stay out of it for more than {{growth.FIELD.outside}} seconds.
+
+That is what she asks for on your first level. On each level after it she asks for another, and none comes back until you have done them all.
+
+<spoiler title="What she asks for later">
+
+{{table feats-pachamama}}
+
+</spoiler>

@@ -12,7 +12,7 @@ import { GODS } from "../types";
 
 import { growthOfOldSave } from "./layers";
 import { SKILL_IDS } from "./skills";
-import { DEEDS, UNIQUE_SKILLS } from "./types";
+import { DEEDS, FEAT_NAMES, UNIQUE_SKILLS } from "./types";
 
 /** The feat of a god who came after the first playthroughs, which have none of it. */
 const LATER_FEAT = s.defaulted(s.number(), 0);
@@ -95,6 +95,7 @@ export const GROWTH = s.defaulted(
 		record: RECORD,
 		secrets: s.array(s.enum_(UNIQUE_SKILLS)),
 		mission: MISSION,
+		asked: s.defaulted(s.array(s.enum_(FEAT_NAMES)), () => []),
 	}),
 	growthOfOldSave,
 );

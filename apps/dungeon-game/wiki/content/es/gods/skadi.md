@@ -16,6 +16,14 @@ Una [[Daga]] y el hechizo [[Esquirla]].
 - Rinde más contra enemigos rápidos, como el [[Lobo]]. En [[El inframundo helado]] no cuentes solo con el hielo.
 - Guardá maná para otra Esquirla, así frenás al siguiente apenas cae el primero.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.skadi}} enemigos vencidos mientras están lentos. Después te pide que cruces un piso, de una escalera a la otra, sin que ningún golpe te alcance.
+{{growth.FEATS.skadi.slowed}} enemigos vencidos mientras están lentos. Después te pide que cruces un piso, de una escalera a la otra, sin que ningún golpe te alcance.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-skadi}}
+
+</spoiler>

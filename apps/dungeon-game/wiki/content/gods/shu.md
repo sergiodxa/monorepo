@@ -18,6 +18,14 @@ An enemy pushed against a wall or a pillar is stunned for {{fight.SHU.stun}} sec
 - Enemies weak to wind lose more to Gust: see [[Weaknesses]].
 - Keep your back to the open room, and them between you and the wall.
 
-## His feat
+## His feats
 
-{{growth.FEATS.shu}} enemies pushed against something solid. Then he asks you to beat a group of {{growth.BREEZE.foes}} without a single blow touching you. Blocking and rolling are fine.
+{{growth.FEATS.shu.slammed}} enemies pushed against something solid. Then he asks you to beat a group of {{growth.BREEZE.foes}} without a single blow touching you. Blocking and rolling are fine.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-shu}}
+
+</spoiler>

@@ -15,6 +15,7 @@ import type { Prayer } from "~/app/services/game/growth/prayer";
 import type { GodId } from "~/app/services/game/types";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { featLeft } from "~/app/services/play/growth-words";
 import { atMost } from "~/app/services/play/page";
 import { answerGod, prayerAt } from "~/app/services/play/worship";
 
@@ -38,6 +39,8 @@ namespace StatueWindow {
 		/** Null for a character without a god, whose stone nobody has carved yet. */
 		god: GodId | null;
 		prayer: Extract<Prayer, { step: "written" }>;
+		/** What the god still asks to see on this level, or null when it is done. */
+		need?: string | null;
 	}
 }
 
@@ -54,7 +57,7 @@ function wordsOf({ god, prayer, t }: StatueWindow.Props): string | null {
 /** Shows what was written, one attribute after another. */
 export function StatueWindow(handle: Handle<StatueWindow.Props>) {
 	return () => {
-		let { god, id, prayer, t } = handle.props;
+		let { god, id, need = null, prayer, t } = handle.props;
 		let words = wordsOf(handle.props);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
@@ -97,6 +100,9 @@ export function StatueWindow(handle: Handle<StatueWindow.Props>) {
 								{words === null ? null : (
 									<p mix={css({ margin: `${px(6)} 0 0`, color: INK.gold })}>{words}</p>
 								)}
+								{need === null ? null : (
+									<p mix={css({ margin: `${px(6)} 0 0`, color: INK.quiet })}>{need}</p>
+								)}
 							</div>
 							<div mix={css({ marginBlockStart: px(6) })}>
 								<Menu>
@@ -119,7 +125,16 @@ export function StatueView(handle: Handle<ScreenProps>) {
 		let { id, play } = handle.props;
 		let prayer = prayerAt(play, "written");
 		if (prayer === null) return null;
-		return <StatueWindow id={id} t={play.t} god={play.engine.progress.god} prayer={prayer} />;
+		let { progress } = play.engine;
+		return (
+			<StatueWindow
+				id={id}
+				t={play.t}
+				god={progress.god}
+				prayer={prayer}
+				need={featLeft(play.t, progress)}
+			/>
+		);
 	};
 }
 

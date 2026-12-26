@@ -217,6 +217,8 @@ export default {
 	yes: "Sí",
 	fists: "Puños",
 	columns: {
+		feat: "Hazaña",
+		times: "Veces",
 		damage: "Tipo",
 		madeBy: "Con qué se hace",
 		enemy: "Enemigo",
@@ -405,7 +407,7 @@ export default {
 		attribute: "Crece más rápido",
 		more: "Experiencia extra en eso",
 		worshipper: "Le reza",
-		feat: "Para ganarte la misión",
+		feat: "Primera hazaña",
 		feats: {
 			tyr: "{$count} bloqueos a tiempo, o rodar en el último momento con un arma de dos manos",
 			neith: "{$count} golpes a enemigos que no te vieron",

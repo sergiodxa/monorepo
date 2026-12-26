@@ -15,6 +15,14 @@ Un [[Bloqueo a tiempo]] devuelve {{facts.tyrReturns}} veces la potencia del ataq
 - No ataques primero. Acercate, dejá que empiecen y contestá.
 - Los jefes son donde más rinde: cada uno de sus ataques grandes es una oportunidad para vos.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.tyr}} bloqueos a tiempo en el nivel. Con un arma de dos manos, que no puede bloquear a tiempo, valen las veces que rodás en el último momento. Cuentan contra cualquier enemigo, así que hacelos en pisos fáciles si los profundos te ponen nervioso. Después te pide un duelo.
+{{growth.FEATS.tyr.parried}} bloqueos a tiempo en el nivel. Con un arma de dos manos, que no puede bloquear a tiempo, valen las veces que rodás en el último momento. Cuentan contra cualquier enemigo, así que hacelos en pisos fáciles si los profundos te ponen nervioso. Después te pide un duelo.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-tyr}}
+
+</spoiler>

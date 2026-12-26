@@ -25,6 +25,14 @@ All of it grows with your dexterity.
 - With a group, choose the most dangerous one for the first hit. The rest will wake up.
 - Without surprise you have no blessing, so carry something for the fight that follows.
 
-## Her feat
+## Her feats
 
-{{growth.FEATS.neith}} hits on enemies that have not seen you. Then she asks you to follow a prey through its tracks.
+{{growth.FEATS.neith.unseen}} hits on enemies that have not seen you. Then she asks you to follow a prey through its tracks.
+
+That is what she asks for on your first level. On each level after it she asks for another, and none comes back until you have done them all.
+
+<spoiler title="What she asks for later">
+
+{{table feats-neith}}
+
+</spoiler>

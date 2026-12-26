@@ -19,25 +19,30 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
 ## Cómo subir
 
 1. Llevá **un atributo a D**, {{growth.MISSION_SCORE}} puntos.
-2. Hacé algunas veces **la hazaña de tu dios**:
-   - [[Týr]]: {{growth.FEATS.tyr}} bloqueos a tiempo, o rodar en el último momento con un arma de dos manos.
-   - [[Neith]]: {{growth.FEATS.neith}} golpes a enemigos que no te vieron.
-   - [[Kagutsuchi]]: {{growth.FEATS.kagutsuchi}} enemigos vencidos con fuego o hechizos.
-   - [[Atenea]]: {{growth.FEATS.athena}} ataques recibidos sin moverte de tu lugar y sin que te hieran.
-   - [[Thor]]: {{growth.FEATS.thor}} golpes pesados.
-   - [[Hermes]]: {{growth.FEATS.hermes}} golpes justo después de rodar a través de un ataque.
-   - [[Pólux]]: {{growth.FEATS.pollux}} combos de {{fight.COMBO.limit}} golpes.
-   - [[Skadi]]: {{growth.FEATS.skadi}} enemigos vencidos mientras están lentos.
-   - [[Illapa]]: {{growth.FEATS.illapa}} enemigos alcanzados por un salto de tu rayo.
-   - [[Hécate]]: {{growth.FEATS.hecate}} golpes con un hechizo distinto del anterior.
-   - [[Shu]]: {{growth.FEATS.shu}} enemigos empujados contra una pared o un pilar.
-   - [[Pachamama]]: {{growth.FEATS.pachamama}} golpes con un hechizo de tierra lanzado después de un bloqueo.
-   - [[Amaterasu]]: {{growth.FEATS.amaterasu}} enemigos vencidos con luz.
-   - [[Morrigan]]: {{growth.FEATS.morrigan}} enemigos vencidos mientras están envenenados.
-   - [[Hades]]: {{growth.FEATS.hades}} enemigos vencidos por tus aliados.
-   - [[Ogún]]: {{growth.FEATS.ogun}} golpes que alcancen a más de un enemigo.
+2. Hacé algunas veces **la hazaña que te pide tu dios**. En el primer nivel siempre es esta:
+   - [[Týr]]: {{growth.FEATS.tyr.parried}} bloqueos a tiempo, o rodar en el último momento con un arma de dos manos.
+   - [[Neith]]: {{growth.FEATS.neith.unseen}} golpes a enemigos que no te vieron.
+   - [[Kagutsuchi]]: {{growth.FEATS.kagutsuchi.magic}} enemigos vencidos con fuego o hechizos.
+   - [[Atenea]]: {{growth.FEATS.athena.firm}} ataques recibidos sin moverte de tu lugar y sin que te hieran.
+   - [[Thor]]: {{growth.FEATS.thor.heavy}} golpes pesados.
+   - [[Hermes]]: {{growth.FEATS.hermes.swift}} golpes justo después de rodar a través de un ataque.
+   - [[Pólux]]: {{growth.FEATS.pollux.combo}} combos de {{fight.COMBO.limit}} golpes.
+   - [[Skadi]]: {{growth.FEATS.skadi.slowed}} enemigos vencidos mientras están lentos.
+   - [[Illapa]]: {{growth.FEATS.illapa.jump}} enemigos alcanzados por un salto de tu rayo.
+   - [[Hécate]]: {{growth.FEATS.hecate.woven}} golpes con un hechizo distinto del anterior.
+   - [[Shu]]: {{growth.FEATS.shu.slammed}} enemigos empujados contra una pared o un pilar.
+   - [[Pachamama]]: {{growth.FEATS.pachamama.sprouted}} golpes con un hechizo de tierra lanzado después de un bloqueo.
+   - [[Amaterasu]]: {{growth.FEATS.amaterasu.lit}} enemigos vencidos con luz.
+   - [[Morrigan]]: {{growth.FEATS.morrigan.poisoned}} enemigos vencidos mientras están envenenados.
+   - [[Hades]]: {{growth.FEATS.hades.ally}} enemigos vencidos por tus aliados.
+   - [[Ogún]]: {{growth.FEATS.ogun.reaped}} golpes que alcancen a más de un enemigo.
+
+   En los niveles siguientes tu dios te pide otra hazaña, y te la dice apenas subís. Ninguna vuelve hasta que hiciste todas las suyas. La página de cada dios tiene la lista.
+
 3. Rezá en la estatua de tu [[Casa|casa]]. Tu dios te ofrece **una misión**.
 4. Cumplila, volvé y rezá otra vez. Vos elegís cuándo subir.
+
+Solo cuenta la hazaña del nivel en el que estás, desde que llegás a ese nivel. Para leer cuál es y cuánto te falta, rezá en tu estatua o abrí **Nivel y habilidades** en el menú de pausa.
 
 ## Las misiones
 

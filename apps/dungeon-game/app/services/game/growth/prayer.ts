@@ -12,10 +12,11 @@ import type { Attributes } from "../progress";
 import type { GodId } from "../types";
 
 import type { Written } from "./layers";
-import type { GrowthProgress, SkillChoice, UniqueSkill } from "./types";
+import type { FeatName, GrowthProgress, SkillChoice, UniqueSkill } from "./types";
 
 import { FLOORS_PER_LEVEL, LEVEL_REPUTATION } from "./balance";
 import { choiceOf, learnSkill } from "./choices";
+import { amountOf, featAsked } from "./feats";
 import { deepestAllowed, levelOf, written } from "./layers";
 import { missionFloor, missionStatus, takeMission } from "./missions";
 import { rise } from "./rise";
@@ -35,6 +36,8 @@ export type Prayer =
 	| { step: "ask"; god: GodId }
 	/** The new level, and whether every skill was already learned. */
 	| { step: "risen"; god: GodId; level: number; isLast: boolean }
+	/** The feat the god asks for on the new level, and how many times. */
+	| { step: "feat"; god: GodId; feat: FeatName; needed: number }
 	/** Which skill of a level to keep. A character who used a cheat may have no god yet. */
 	| { step: "choose"; god: GodId | null; choice: SkillChoice };
 
@@ -72,6 +75,13 @@ export function choosingOf({ god, growth }: Believer, seed: number): Prayer | nu
 	return choice === null ? null : { step: "choose", god, choice };
 }
 
+/** What the god of a new level asks for, or null without a god. */
+export function askingOf({ god, growth }: Pick<Believer, "god" | "growth">): Prayer | null {
+	if (god === null) return null;
+	let feat = featAsked(growth, god);
+	return { step: "feat", god, feat, needed: amountOf(god, feat) };
+}
+
 /** What follows once a step is read: the skills still to choose, and then what the god asks. */
 function nextOf(believer: Believer, seed: number): Prayer | null {
 	return choosingOf(believer, seed) ?? askOf(believer);
@@ -101,7 +111,8 @@ export function answerPrayer(
 ): Answered {
 	let { attributes, growth } = believer;
 	let same = { growth, attributes, reputation: 0 };
-	if (prayer.step === "written" || prayer.step === "risen") {
+	if (prayer.step === "risen") return { ...same, prayer: askingOf(believer) };
+	if (prayer.step === "written" || prayer.step === "feat") {
 		return { ...same, prayer: nextOf(believer, seed) };
 	}
 	if (prayer.step === "choose") {

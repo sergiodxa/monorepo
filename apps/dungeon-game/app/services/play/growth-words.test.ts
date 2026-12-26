@@ -10,12 +10,21 @@ import { describe, expect, test } from "vitest";
 
 import type { GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
 
+import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { newTrip } from "~/app/services/game/growth/witness";
 import { GUILDMATES } from "~/app/services/game/guildmates/cast";
 import { GODS } from "~/app/services/game/types";
 import { readyProgress } from "~/app/test/game";
 
-import { missionHere, missionNow, newsText, prayingText } from "./growth-words";
+import {
+	askText,
+	featLeft,
+	missionHere,
+	missionNow,
+	needsOf,
+	newsText,
+	prayingText,
+} from "./growth-words";
 import { LANGUAGES, translatorFor } from "./language";
 
 const LOSSES: ReadonlyArray<MissionLoss> = [
@@ -34,12 +43,32 @@ describe.each(LANGUAGES)("the news in %s", (language) => {
 
 	test.each(GODS)("of %s all have words", (god) => {
 		let news: GrowthNews[] = [
-			{ kind: "feat", god },
+			...featsOf(god).map((feat) => ({ kind: "feat", god, feat }) as const),
 			{ kind: "mission-began", god },
 			{ kind: "mission-won", god },
 			...LOSSES.map((reason) => ({ kind: "mission-lost", god, reason }) as const),
 		];
 		for (let one of news) expect(newsText(t, one)).not.toMatch(/^growth\.|^$/);
+	});
+
+	test.each(GODS)("of the feats of %s say each one, and how far along it is", (god) => {
+		let progress = { ...readyProgress(), god };
+		let said = featsOf(god).map((feat) => {
+			let needed = amountOf(god, feat);
+			progress.growth.asked = [feat];
+			progress.growth.record.feats[god] = 2;
+			let now = featLeft(t, progress)!;
+			expect(needsOf(t, progress).map(({ text }) => text)).toContain(now);
+			expect(now).toMatch(new RegExp(`: 2 \\S+ ${needed}$`));
+			progress.growth.record.feats[god] = needed;
+			expect(featLeft(t, progress)).toBeNull();
+			let asks = askText(t, god, feat);
+			expect(asks.length).toBeLessThanOrEqual(90);
+			return `${now} ${asks}`;
+		});
+
+		expect(said.join(" ")).not.toMatch(/growth\.|\{\$/);
+		expect(new Set(said).size).toBe(said.length);
 	});
 
 	test("tell a prey with one hiding place left from one with more", () => {

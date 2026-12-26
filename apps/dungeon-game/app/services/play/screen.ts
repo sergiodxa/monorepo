@@ -23,6 +23,9 @@ export const PAUSE_ID = "pause-menu";
 /** The window that tells a new character what their first day is made of. */
 export const ARRIVAL_ID = "arrival-window";
 
+/** The feat a god asks for on a new level, which a cheat opens by itself. */
+export const FEAT_ID = "feat-window";
+
 /** The choice of the skill of a new level, which a cheat also opens. */
 export const SKILL_ID = "skill-window";
 

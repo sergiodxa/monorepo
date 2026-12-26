@@ -43,6 +43,7 @@ import {
 	WEAR,
 	WOUNDS,
 	ATHENA,
+	HADES,
 	POLLUX,
 	THOR,
 } from "./balance";
@@ -559,6 +560,9 @@ export function hurt(
 		near: nearHero(game) + (surprise ? 1 : 0),
 		isMission: foe.isMission === true,
 		isUnseen: isStealthy,
+		isSlowed: foe.slowed > 0,
+		isPoisoned: foe.poisoned > 0,
+		isLit: hit.damage === "light",
 		marks,
 		...(spell === undefined ? {} : { spell }),
 	});
@@ -592,6 +596,7 @@ export function hurt(
 		isLit: landed.damage === "light",
 		isUnseen: isStealthy,
 		blow: { direction: hit.direction, harm, marks },
+		...(spell === undefined ? {} : { spell }),
 	});
 	return true;
 }
@@ -646,9 +651,10 @@ export function suffer(game: Game, foe: Foe): void {
 	}
 	let { life } = foe;
 	let isPoisoned = foe.poisoned > 0;
+	let isBurning = foe.burning > 0;
 	stepAilments(foe, FIXED_STEP);
 	foe.life = Math.max(0, life - biteOf(foe, life - foe.life, { factor: venom }));
-	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned", { isPoisoned });
+	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned", { isBurning, isPoisoned });
 }
 
 /** How a foe fell: before it noticed, by which cast or which swing, and to which hit, when one did it. */
@@ -657,15 +663,19 @@ interface Fall {
 	isUnseen?: boolean;
 	cast?: number | undefined;
 	swing?: number | undefined;
-	/** Whether light did it, and whether it was poisoned by then. */
+	/** Whether light did it, and whether it was poisoned or on fire by then. */
 	isLit?: boolean;
 	isPoisoned?: boolean;
+	isBurning?: boolean;
+	/** The spell that did it, when one did. */
+	spell?: SpellId;
 }
 
 /** Tells the growth about a foe that has just fallen, and about the last one of the room. */
 function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 	let { cast, isLit = false, isUnseen = false, swing } = how;
-	let { isPoisoned = foe.poisoned > 0 } = how;
+	let { isBurning = foe.burning > 0, isPoisoned = foe.poisoned > 0, spell } = how;
+	let { allies, hero } = game;
 	tell(game, {
 		kind: "felled",
 		with: harm,
@@ -676,7 +686,13 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		isSlowed: foe.slowed > 0,
 		isPoisoned,
 		isLit,
-		wounds: game.hero.wounds,
+		isBurning,
+		marks: how.blow?.marks ?? [],
+		combo: hero.combo.hits,
+		isPlanted: (hero.firm ?? 0) >= ATHENA.after,
+		isAccompanied: allies.some(({ x, y }) => Math.hypot(x - foe.x, y - foe.y) <= HADES.reach),
+		wounds: hero.wounds,
+		...(spell === undefined ? {} : { spell }),
 		...(cast === undefined ? {} : { cast }),
 		...(swing === undefined ? {} : { swing }),
 	});

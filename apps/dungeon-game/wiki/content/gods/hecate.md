@@ -16,6 +16,14 @@ A spell different from the last one you cast has {{percent fight.HECATE.power}} 
 - Learn to cast between their attacks. With no shield, [[Rolling]] is what keeps you standing.
 - When you change a spell for a new one, keep three you can cast often. One with a long wait breaks the round.
 
-## Her feat
+## Her feats
 
-{{growth.FEATS.hecate}} hits with a spell different from the one before. Then she asks you to beat a group after reaching it with {{growth.CROSSROADS.spells}} different spells.
+{{growth.FEATS.hecate.woven}} hits with a spell different from the one before. Then she asks you to beat a group after reaching it with {{growth.CROSSROADS.spells}} different spells.
+
+That is what she asks for on your first level. On each level after it she asks for another, and none comes back until you have done them all.
+
+<spoiler title="What she asks for later">
+
+{{table feats-hecate}}
+
+</spoiler>

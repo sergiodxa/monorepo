@@ -16,6 +16,14 @@ Un hechizo distinto del último que lanzaste tiene {{percent fight.HECATE.power}
 - Aprendé a lanzar entre un ataque y otro. Sin escudo, [[Rodar|rodar]] es lo que te mantiene en pie.
 - Cuando cambies un hechizo por otro, quedate con tres que puedas lanzar seguido. Uno con una espera larga corta la ronda.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.hecate}} golpes con un hechizo distinto del anterior. Después te pide que venzas a un grupo tras alcanzarlo con {{growth.CROSSROADS.spells}} hechizos distintos.
+{{growth.FEATS.hecate.woven}} golpes con un hechizo distinto del anterior. Después te pide que venzas a un grupo tras alcanzarlo con {{growth.CROSSROADS.spells}} hechizos distintos.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-hecate}}
+
+</spoiler>

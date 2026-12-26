@@ -16,6 +16,14 @@ A [[Short sword]], a [[Shield]] and the [[Fireball]] spell.
 - Do not wait for your mana to fill up: cast, hit while it returns, and cast again.
 - Light armor helps you get in and out, since the fire works on its own.
 
-## His feat
+## His feats
 
-{{growth.FEATS.kagutsuchi}} enemies beaten with fire or spells. Then he asks you to beat a group with magic alone, so train at least two spells before you go.
+{{growth.FEATS.kagutsuchi.magic}} enemies beaten with fire or spells. Then he asks you to beat a group with magic alone, so train at least two spells before you go.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-kagutsuchi}}
+
+</spoiler>

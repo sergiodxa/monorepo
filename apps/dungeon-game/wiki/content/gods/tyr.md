@@ -15,6 +15,14 @@ A [[Well-timed block]] returns {{facts.tyrReturns}} times the power of the attac
 - Do not attack first. Get close, let them start, and answer.
 - Bosses are where this god shines: each of their big attacks is an opening for you.
 
-## His feat
+## His feats
 
-{{growth.FEATS.tyr}} well-timed blocks in the level. With a two-handed weapon, which cannot block in time, rolls at the last moment count instead. Any enemy will do, so do them on easy floors if the deep ones make you nervous. Then he asks for a duel.
+{{growth.FEATS.tyr.parried}} well-timed blocks in the level. With a two-handed weapon, which cannot block in time, rolls at the last moment count instead. Any enemy will do, so do them on easy floors if the deep ones make you nervous. Then he asks for a duel.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-tyr}}
+
+</spoiler>

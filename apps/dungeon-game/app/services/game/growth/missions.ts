@@ -18,7 +18,7 @@ import type { FoeSpecies, GodId, Room, Side, Vector } from "../types";
 import { ATTRIBUTES } from "../progress";
 import { isSolid } from "../world/geometry";
 
-import type { GrowthProgress, MissionState, Trip } from "./types";
+import type { FeatName, GrowthProgress, MissionState, Trip } from "./types";
 
 import {
 	BOUT,
@@ -27,7 +27,6 @@ import {
 	CLUSTER,
 	CROSSROADS,
 	FIELD,
-	FEATS,
 	GIANT,
 	MISSION_FLOORS,
 	MISSION_SCORE,
@@ -40,6 +39,7 @@ import {
 	THEFT,
 	VIGIL,
 } from "./balance";
+import { amountOf, featAsked } from "./feats";
 import { firstFloorOf, levelOf } from "./layers";
 
 /** Why something about a level could not be done. */
@@ -138,7 +138,9 @@ export interface MissionStatus {
 	state: "godless" | "locked" | "offered" | "taken" | "won";
 	/** Whether one attribute of the current layer reached a D. */
 	hasScore: boolean;
-	/** The times the god's feat was done, up to the ones it takes. */
+	/** The feat the god asks for on this level, or null without a god. */
+	feat: FeatName | null;
+	/** The times it was done, up to the ones it takes. */
 	feats: number;
 	needed: number;
 }
@@ -150,14 +152,16 @@ export function missionStatus(
 	god: GodId | null,
 ): MissionStatus {
 	let hasScore = ATTRIBUTES.some((name) => attributes[name] >= MISSION_SCORE);
-	if (god === null) return { state: "godless", hasScore, feats: 0, needed: 0 };
-	let needed = FEATS[god];
+	if (god === null) return { state: "godless", hasScore, feat: null, feats: 0, needed: 0 };
+	let feat = featAsked(growth, god);
+	let needed = amountOf(god, feat);
 	let feats = Math.min(needed, growth.record.feats[god]);
 	let offer = hasScore && feats >= needed ? ("offered" as const) : ("locked" as const);
 	let { state } = growth.mission;
 	return {
 		state: state === "open" ? offer : state,
 		hasScore,
+		feat,
 		feats,
 		needed,
 	};

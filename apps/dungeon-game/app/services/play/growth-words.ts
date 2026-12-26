@@ -9,10 +9,12 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
-import type { GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
+import type { FeatName, GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
 import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 import type { GodId, Progress, Speech } from "~/app/services/game/types";
 
+import { FEATS } from "~/app/services/game/growth/balance";
+import { featAsked } from "~/app/services/game/growth/feats";
 import { missionStatus } from "~/app/services/game/growth/missions";
 
 import type { SoundName } from "./sounds";
@@ -21,7 +23,9 @@ import type { SoundName } from "./sounds";
 export function newsText(t: I18n["t"], news: GrowthNews): string | null {
 	switch (news.kind) {
 		case "feat":
-			return t(`growth.feat.${news.god}`);
+			return featAsked({ asked: [] }, news.god) === news.feat
+				? t(`growth.feat.${news.god}`)
+				: t(`growth.feats.done.${news.god}`);
 		case "mission-began":
 			return t(`growth.mission.${news.god}.began`);
 		case "mission-won":
@@ -116,11 +120,40 @@ export interface Need {
 	isDone: boolean;
 }
 
+/** The key of what every god says as they ask for each of their feats. */
+type AskKey = {
+	[God in GodId]: `growth.feats.asks.${God}.${keyof (typeof FEATS)[God] & string}`;
+}[GodId];
+
+/** What a god says as they ask for a feat. */
+export function askText(t: I18n["t"], god: GodId, feat: FeatName): string {
+	return t(`growth.feats.asks.${god}.${feat}` as AskKey);
+}
+
+/** The feat the god asks for on this level with how far along it is, or null once they need no more of it. */
+export function featLeft(
+	t: I18n["t"],
+	{ attributes, god, growth }: Pick<Progress, "attributes" | "god" | "growth">,
+): string | null {
+	let { feat, feats, needed } = missionStatus(growth, attributes, god);
+	if (feat === null || growth.mission.state !== "open" || feats >= needed) return null;
+	return featText(t, feat, { count: needed, done: feats });
+}
+
+/** A feat with how far along it is. */
+export function featText(
+	t: I18n["t"],
+	feat: FeatName,
+	{ count, done }: { count: number; done: number },
+): string {
+	return t("growth.needs.feat", { count, done, feat: t(`growth.feats.needs.${feat}`) });
+}
+
 /** What the mission needs now, in the order to do it. */
 export function needsOf(t: I18n["t"], { attributes, god, growth }: Progress): Need[] {
-	let { feats, hasScore, needed, state } = missionStatus(growth, attributes, god);
+	let { feat, feats, hasScore, needed, state } = missionStatus(growth, attributes, god);
 	let { mission } = growth;
-	if (god === null) return [{ text: t("growth.needs.godless"), isDone: false }];
+	if (feat === null) return [{ text: t("growth.needs.godless"), isDone: false }];
 	if (state === "won") return [{ text: t("growth.needs.won"), isDone: false }];
 	if (mission.state === "taken") {
 		return [{ text: t("growth.needs.taken", { floor: mission.floor }), isDone: false }];
@@ -129,6 +162,6 @@ export function needsOf(t: I18n["t"], { attributes, god, growth }: Progress): Ne
 	let count = { done: feats, count: needed };
 	return [
 		{ text: t("growth.needs.score"), isDone: hasScore },
-		{ text: t(`growth.needs.${god}`, count), isDone: feats >= needed },
+		{ text: featText(t, feat, count), isDone: feats >= needed },
 	];
 }

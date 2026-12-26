@@ -15,14 +15,15 @@ import { GODS } from "../types";
 import type { Believer, Prayer } from "./prayer";
 import type { MissionState } from "./types";
 
-import { FEATS, LEVEL_REPUTATION, MISSION_SCORE } from "./balance";
+import { LEVEL_REPUTATION, MISSION_SCORE } from "./balance";
+import { amountOf, featAsked, featsOf } from "./feats";
 import { newGrowth } from "./layers";
 import { answerPrayer, beginPrayer, gateAt } from "./prayer";
 
 /** A character ready for their god's mission, on a day without hints. */
 function ready(god: GodId, mission?: MissionState): Believer {
 	let growth = newGrowth();
-	growth.record.feats[god] = FEATS[god];
+	growth.record.feats[god] = amountOf(god, featsOf(god)[0]!);
 	growth.record.deeds.fought = 40;
 	if (mission !== undefined) growth.mission = mission;
 	let attributes = { ...noAttributes(), strength: MISSION_SCORE };
@@ -72,7 +73,12 @@ describe.each(GODS)("a prayer to %s", (god) => {
 		expect(risen.reputation).toBe(LEVEL_REPUTATION);
 		expect(risen.attributes).toEqual(noAttributes());
 
-		let choose = answer(risen.prayer, true, risen.believer);
+		let asked = answer(risen.prayer, true, risen.believer);
+		let feat = featAsked(risen.growth, god);
+		expect(asked.prayer).toEqual({ step: "feat", god, feat, needed: amountOf(god, feat) });
+		expect(feat).not.toBe(featsOf(god)[0]);
+
+		let choose = answer(asked.prayer, true, risen.believer);
 		expect(choose.prayer).toMatchObject({ step: "choose", god, choice: { level: 2 } });
 		expect(choose.growth).toBe(risen.growth);
 

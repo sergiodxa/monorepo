@@ -16,7 +16,7 @@ import type { Foe, GodId } from "../types";
 import { isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
 import { isLone } from "../foes/guardian";
-import { choosingOf } from "../growth/prayer";
+import { askingOf, choosingOf } from "../growth/prayer";
 import { rise } from "../growth/rise";
 import { findMythic } from "../loot";
 import { swapSpells } from "../magic/progress";
@@ -88,7 +88,7 @@ function apply(game: Game, cheat: Cheat): void {
 			break;
 		case "level":
 			withoutMission(game, () => levelUp(game));
-			game.prayer = choosingOf(progress, game.seed);
+			game.prayer = askingOf(progress) ?? choosingOf(progress, game.seed);
 			game.hero.stamina = game.effects.stamina;
 			break;
 		case "god":

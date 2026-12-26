@@ -15,6 +15,14 @@ Dos [[Daga|dagas]], una en cada mano.
 - Dale ese golpe al enemigo más peligroso, porque solo el primero es más fuerte.
 - Usá armadura liviana, que te deja más [[Aguante|aguante]] para rodar.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.hermes}} golpes más fuertes gracias a haber rodado. Después te pide que te lleves un cofrecito delante de {{growth.THEFT.guards}} guardias: mirá [[Ataques por sorpresa]].
+{{growth.FEATS.hermes.swift}} golpes más fuertes gracias a haber rodado. Después te pide que te lleves un cofrecito delante de {{growth.THEFT.guards}} guardias: mirá [[Ataques por sorpresa]].
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-hermes}}
+
+</spoiler>

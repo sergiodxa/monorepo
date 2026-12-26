@@ -20,7 +20,8 @@ import type { FoeSpecies, GodId, Progress } from "./types";
 import { EXPERIENCE, WOUNDS } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
 import { plainWeapon } from "./gear";
-import { FEATS, MISSION_SCORE, PREY } from "./growth/balance";
+import { MISSION_SCORE, PREY } from "./growth/balance";
+import { amountOf, featsOf } from "./growth/feats";
 import { newGrowth } from "./growth/layers";
 import { DEFAULT_LOOK } from "./look";
 import { readSave, SAVE_VERSION } from "./save";
@@ -30,7 +31,7 @@ import { beltRoom } from "./trade";
 function believer(god: GodId, deepest = 4): Progress {
 	let progress = { ...readyProgress(), god, deepest, day: 1 };
 	progress.attributes.strength = MISSION_SCORE;
-	progress.growth.record.feats[god] = FEATS[god];
+	progress.growth.record.feats[god] = amountOf(god, featsOf(god)[0]!);
 	return progress;
 }
 
@@ -76,7 +77,7 @@ describe("the feat of Týr", () => {
 		["cestus", 1],
 		["long-sword", 0],
 	] as const)("a blow dodged with a %s in hand adds %d", (weapon, count) => {
-		let game = createFight(["skeleton"], { awake: true });
+		let game = createFight(["skeleton"], { awake: true, god: "tyr" });
 		if (weapon !== "long-sword") {
 			game.progress.gear.left = null;
 			game.progress.gear.right = plainWeapon("held", "steel", weapon);

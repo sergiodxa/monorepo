@@ -15,6 +15,14 @@ Your lightning jumps from the enemy it strikes to up to {{fight.ILLAPA.jumps}} m
 - Spark is short, so hit with the sword and cast between one hit and the next.
 - Against a single enemy you have no blessing. Trust your sword there.
 
-## His feat
+## His feats
 
-{{growth.FEATS.illapa}} enemies hit by a jump. Then he asks you to beat {{growth.CLUSTER.foes}} enemies with one single spell.
+{{growth.FEATS.illapa.jump}} enemies hit by a jump. Then he asks you to beat {{growth.CLUSTER.foes}} enemies with one single spell.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-illapa}}
+
+</spoiler>

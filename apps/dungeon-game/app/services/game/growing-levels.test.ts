@@ -18,7 +18,8 @@ import type { Foe, GodId, Side } from "./types";
 import { FIXED_STEP } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
 import { fieldOn } from "./growing";
-import { FEATS, MISSION_SCORE } from "./growth/balance";
+import { MISSION_SCORE } from "./growth/balance";
+import { amountOf, featsOf } from "./growth/feats";
 import { gateAt } from "./growth/prayer";
 import { hurt } from "./strikes";
 import { GODS } from "./types";
@@ -112,7 +113,7 @@ function believer(god: GodId, seed: number): Game {
 	let progress = { ...readyProgress(), god, day: 1, deepest: FLOOR, visited: [1, FLOOR] };
 	progress.attributes.strength = MISSION_SCORE - 1;
 	progress.pending.strength = 30;
-	progress.growth.record.feats[god] = FEATS[god];
+	progress.growth.record.feats[god] = amountOf(god, featsOf(god)[0]!);
 	progress.growth.record.deeds.melee = 100;
 	return new Game(seed, progress);
 }
@@ -175,7 +176,7 @@ describe.each(GODS)("the mission of %s", (god) => {
 		expect(newsOf(game)).toEqual(expect.arrayContaining(["mission-began", "mission-won"]));
 
 		walkHome(game);
-		expect(pray(game)).toEqual(expect.arrayContaining(["ask", "risen", "choose"]));
+		expect(pray(game)).toEqual(expect.arrayContaining(["ask", "risen", "feat", "choose"]));
 
 		let { attributes, growth } = game.progress;
 		expect(growth.layers).toHaveLength(1);

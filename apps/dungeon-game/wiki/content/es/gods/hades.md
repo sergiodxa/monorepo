@@ -16,6 +16,14 @@ Cuando un enemigo cae cerca de tus [[Aliados|aliados]], cada uno recupera {{perc
 - Vencé primero al más débil, así la curación empieza antes.
 - No tenés escudo. Cuando vengan por vos, alejate y dejá que tu aliado los alcance.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.hades}} enemigos vencidos por tus aliados. Después te pide que caiga un grupo de {{growth.PROXY.foes}} sin que les des un solo golpe, ni con un arma ni con un hechizo. Llamar aliados vale.
+{{growth.FEATS.hades.ally}} enemigos vencidos por tus aliados. Después te pide que caiga un grupo de {{growth.PROXY.foes}} sin que les des un solo golpe, ni con un arma ni con un hechizo. Llamar aliados vale.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-hades}}
+
+</spoiler>

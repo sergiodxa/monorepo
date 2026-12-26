@@ -20,6 +20,7 @@ import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
 
 import { FEATS, MISSION_SCORE, OATH_FIGHTS, TRIP } from "./balance";
 import { choiceOf, learnSkill, optionsOf } from "./choices";
+import { nextFeat } from "./feats";
 import { growthOfOldSave, learned, levelOf, newGrowth } from "./layers";
 import { rise } from "./rise";
 import { GROWTH } from "./schema";
@@ -63,22 +64,26 @@ function won(growth: GrowthProgress): GrowthProgress {
 
 describe("the record", () => {
 	test("counts each thing the character does", () => {
-		let { growth } = tell(newGrowth(), [
-			{ kind: "arrived", floor: 4 },
-			{ kind: "arrived", floor: 3 },
-			FIGHT,
-			{ kind: "struck", with: "melee", near: 3, isMission: false },
-			{ kind: "struck", with: "bow", near: 1, isMission: false, isUnseen: true },
-			{ kind: "struck", with: "fire", near: 5, isMission: false },
-			{ kind: "cast", isBasic: true },
-			{ kind: "attacked", result: "wounded" },
-			{ kind: "attacked", result: "dodged" },
-			{ kind: "attacked", result: "parried" },
-			{ kind: "attacked", result: "blocked" },
-			felled({ isStrong: true, isUnseen: true }),
-			felled({ with: "fire" }),
-			{ kind: "fled", isMission: false },
-		]);
+		let { growth } = tell(
+			newGrowth(),
+			[
+				{ kind: "arrived", floor: 4 },
+				{ kind: "arrived", floor: 3 },
+				FIGHT,
+				{ kind: "struck", with: "melee", near: 3, isMission: false },
+				{ kind: "struck", with: "bow", near: 1, isMission: false, isUnseen: true },
+				{ kind: "struck", with: "fire", near: 5, isMission: false },
+				{ kind: "cast", isBasic: true },
+				{ kind: "attacked", result: "wounded" },
+				{ kind: "attacked", result: "dodged" },
+				{ kind: "attacked", result: "parried" },
+				{ kind: "attacked", result: "blocked" },
+				felled({ isStrong: true, isUnseen: true }),
+				felled({ with: "fire" }),
+				{ kind: "fled", isMission: false },
+			],
+			"tyr",
+		);
 		expect(growth.record).toEqual({
 			deeds: {
 				magic: 1,
@@ -95,8 +100,8 @@ describe("the record", () => {
 			},
 			feats: {
 				tyr: 1,
-				neith: 1,
-				kagutsuchi: 1,
+				neith: 0,
+				kagutsuchi: 0,
 				athena: 0,
 				thor: 0,
 				hermes: 0,
@@ -125,13 +130,11 @@ describe("the record", () => {
 			isMission: false,
 			isUnseen: true,
 		};
-		let { growth } = tell(newGrowth(), [
-			surprise,
-			felled(),
-			surprise,
-			felled({ isUnseen: true }),
-			{ ...surprise, isUnseen: false },
-		]);
+		let { growth } = tell(
+			newGrowth(),
+			[surprise, felled(), surprise, felled({ isUnseen: true }), { ...surprise, isUnseen: false }],
+			"neith",
+		);
 		expect(growth.record.feats.neith).toBe(2);
 		expect(growth.record.deeds.unseen).toBe(1);
 	});
@@ -149,22 +152,24 @@ describe("the record", () => {
 	});
 
 	test("tells once when the god's feat is done", () => {
-		let parries = Array.from({ length: FEATS.tyr + 3 }, (): Happening => ({
+		let parries = Array.from({ length: FEATS.tyr.parried + 3 }, (): Happening => ({
 			kind: "attacked",
 			result: "parried",
 		}));
-		expect(tell(newGrowth(), parries, "tyr").news).toEqual([{ kind: "feat", god: "tyr" }]);
+		expect(tell(newGrowth(), parries, "tyr").news).toEqual([
+			{ kind: "feat", god: "tyr", feat: "parried" },
+		]);
 		expect(tell(newGrowth(), parries, "neith").news).toEqual([]);
 	});
 
 	test("adds dodges with a two-handed weapon to the parries a playthrough already had", () => {
 		let growth = newGrowth();
-		growth.record.feats.tyr = FEATS.tyr - 2;
+		growth.record.feats.tyr = FEATS.tyr.parried - 2;
 		let parry: Happening = { kind: "attacked", result: "parried" };
 		let dodge: Happening = { kind: "attacked", result: "dodged", isTwoHanded: true };
 		let after = tell(growth, [parry, dodge], "tyr");
-		expect(after.growth.record.feats.tyr).toBe(FEATS.tyr);
-		expect(after.news).toEqual([{ kind: "feat", god: "tyr" }]);
+		expect(after.growth.record.feats.tyr).toBe(FEATS.tyr.parried);
+		expect(after.news).toEqual([{ kind: "feat", god: "tyr", feat: "parried" }]);
 	});
 });
 
@@ -233,6 +238,7 @@ describe("a new level", () => {
 			...newGrowth(),
 			layers: [attributes],
 			choices: [{ level: 2, options: optionsOf(trained, 1) }],
+			asked: [nextFeat(trained, { god: "tyr", level: 2, seed: 1 })],
 		});
 	});
 

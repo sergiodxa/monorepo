@@ -19,11 +19,11 @@ import type {
 	Happening,
 	LevelRecord,
 	MissionLoss,
-	StrikeMark,
 	Trip,
 } from "./types";
 
-import { CROSSROADS, FEATS, PREY, REAPING, SURROUNDED } from "./balance";
+import { CROSSROADS, PREY, REAPING, SURROUNDED } from "./balance";
+import { amountOf, featAsked, featsIn, isOwn } from "./feats";
 import { experienceShare, firstFloorOf, levelOf } from "./layers";
 import { MISSION_FOES, MISSIONS, WAVES } from "./missions";
 import { secretsOf, uniqueOf } from "./uniques";
@@ -60,8 +60,7 @@ function deedsIn(happening: Happening): Deed[] {
 		case "struck": {
 			let deeds: Deed[] = [];
 			if (happening.with === "melee" || happening.with === "bow") deeds.push(happening.with);
-			let isOwn = !["fire", "returned", "ally"].includes(happening.with);
-			if (isOwn && happening.near >= SURROUNDED.foes) deeds.push("surrounded");
+			if (isOwn(happening) && happening.near >= SURROUNDED.foes) deeds.push("surrounded");
 			return deeds;
 		}
 		case "attacked":
@@ -79,47 +78,19 @@ function deedsIn(happening: Happening): Deed[] {
 	}
 }
 
-/** The god who looks for each mark of a hit; a blow of the fists alone is nobody's feat. */
-const MARKED: Readonly<Partial<Record<StrikeMark, GodId>>> = {
-	heavy: "thor",
-	swift: "hermes",
-	combo: "pollux",
-	jump: "illapa",
-	woven: "hecate",
-	reaped: "ogun",
-	sprouted: "pachamama",
-};
-
-/** The gods whose feat something is. */
-function featsIn(happening: Happening): GodId[] {
-	if (happening.kind === "attacked") {
-		let isAnswered =
-			happening.result === "parried" ||
-			(happening.result === "dodged" && happening.isTwoHanded === true);
-		let gods: GodId[] = isAnswered ? ["tyr"] : [];
-		let isHeld = happening.isFirm === true && happening.result !== "wounded";
-		return isHeld ? [...gods, "athena"] : gods;
-	}
-	if (happening.kind === "struck") {
-		let gods = (happening.marks ?? []).flatMap((mark) => MARKED[mark] ?? []);
-		return happening.isUnseen === true ? ["neith", ...gods] : gods;
-	}
-	if (happening.kind === "slammed") return ["shu"];
-	if (happening.kind !== "felled") return [];
-	let gods: GodId[] = happening.isSlowed === true ? ["skadi"] : [];
-	let isMagic = ["spell", "fire", "ally"].includes(happening.with);
-	if (happening.isPoisoned === true) gods.push("morrigan");
-	if (happening.isLit === true) gods.push("amaterasu");
-	if (happening.with === "ally") gods.push("hades");
-	return isMagic ? ["kagutsuchi", ...gods] : gods;
+/** Where the character is, and whether what happened is what their god asks for. */
+interface Asking {
+	level: number;
+	floor: number;
+	god: GodId | null;
+	isFeat: boolean;
 }
 
 /** The record after something the character did; foes far below their level leave it as it was. */
 function note(
 	record: LevelRecord,
 	happening: Happening,
-	level: number,
-	floor: number,
+	{ floor, god, isFeat, level }: Asking,
 ): LevelRecord {
 	if (happening.kind === "fled") return { ...record, fled: record.fled + 1 };
 	if (happening.kind === "arrived") {
@@ -132,7 +103,7 @@ function note(
 	let next = { ...record, deeds: { ...record.deeds }, feats: { ...record.feats } };
 	if (happening.kind === "fight") next.fights++;
 	for (let deed of deedsIn(happening)) next.deeds[deed]++;
-	for (let god of featsIn(happening)) next.feats[god]++;
+	if (god !== null && isFeat) next.feats[god]++;
 	return next;
 }
 
@@ -338,8 +309,10 @@ export function witness(
 ): Aftermath {
 	let level = levelOf(growth);
 	let news: GrowthNews[] = [];
-	let record = note(growth.record, happening, level, trip.floor);
-	let hadFeat = god !== null && growth.record.feats[god] >= FEATS[god];
+	let feat = god === null ? null : featAsked(growth, god);
+	let isAsked = feat !== null && featsIn(happening, trip.fight).includes(feat);
+	let at = { floor: trip.floor, god, level, isFeat: isAsked };
+	let record = note(growth.record, happening, at);
 	let { secrets } = growth;
 	if (happening.kind === "felled" && happening.isBoss && uniqueOf(growth) === null) {
 		let met = secretsOf(trip.fight ?? QUIET, happening).filter((one) => !secrets.includes(one));
@@ -349,8 +322,10 @@ export function witness(
 		}
 	}
 	let isOpen = growth.mission.state === "open";
-	if (god !== null && isOpen && !hadFeat && record.feats[god] >= FEATS[god]) {
-		news.push({ kind: "feat", god });
+	if (god !== null && feat !== null && isOpen) {
+		let needed = amountOf(god, feat);
+		let isDone = growth.record.feats[god] < needed && record.feats[god] >= needed;
+		if (isDone) news.push({ kind: "feat", god, feat });
 	}
 	let after = carryOn({ growth: { ...growth, record, secrets }, trip, news }, happening, known);
 	let floor = happening.kind === "arrived" ? happening.floor : trip.floor;

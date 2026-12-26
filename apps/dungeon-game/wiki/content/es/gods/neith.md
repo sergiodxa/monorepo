@@ -25,6 +25,14 @@ Todo eso crece con tu destreza.
 - Contra un grupo, elegí al más peligroso para el primer golpe. Los demás se van a despertar.
 - Sin sorpresa no hay bendición, así que llevá algo para la pelea que sigue.
 
-## Su hazaña
+## Sus hazañas
 
-{{growth.FEATS.neith}} golpes a enemigos que no te vieron. Después te pide que sigas a una presa por sus huellas.
+{{growth.FEATS.neith.unseen}} golpes a enemigos que no te vieron. Después te pide que sigas a una presa por sus huellas.
+
+Eso es lo que te pide en tu primer nivel. En cada nivel siguiente te pide otra, y ninguna vuelve hasta que las hiciste todas.
+
+<spoiler title="Lo que te pide más adelante">
+
+{{table feats-neith}}
+
+</spoiler>

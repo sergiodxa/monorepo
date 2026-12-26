@@ -16,6 +16,14 @@ When an enemy falls near your [[Allies|allies]], each of them gets back {{percen
 - Beat the weakest first, so the healing starts sooner.
 - You have no shield. When they come for you, walk away and let your ally reach them.
 
-## His feat
+## His feats
 
-{{growth.FEATS.hades}} enemies beaten by your allies. Then he asks for a group of {{growth.PROXY.foes}} beaten without you landing a single blow, with a weapon or with a spell. Calling allies is fine.
+{{growth.FEATS.hades.ally}} enemies beaten by your allies. Then he asks for a group of {{growth.PROXY.foes}} beaten without you landing a single blow, with a weapon or with a spell. Calling allies is fine.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-hades}}
+
+</spoiler>

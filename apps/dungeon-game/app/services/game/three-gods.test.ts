@@ -10,6 +10,8 @@ import { isSuccess } from "@sdxc/result";
 import { expect, test } from "vitest";
 
 import { Game, newProgress } from "./engine";
+import { FEATS } from "./growth/balance";
+import { missionStatus } from "./growth/missions";
 import { readSave } from "./save";
 import { GODS } from "./types";
 import { createCity } from "./world/places";
@@ -52,6 +54,16 @@ test("the character keeps their god and what they did for each, with nothing don
 	expect(progress.growth.record.feats).toEqual({
 		...Object.fromEntries(GODS.map((god) => [god, 0])),
 		neith: 3,
+	});
+});
+
+test("the god goes on asking for the same feat, with what was done of it", async () => {
+	let { attributes, growth } = (await open()).progress;
+	expect(growth.asked).toEqual([]);
+	expect(missionStatus(growth, attributes, "neith")).toMatchObject({
+		feat: "unseen",
+		feats: 3,
+		needed: FEATS.neith.unseen,
 	});
 });
 

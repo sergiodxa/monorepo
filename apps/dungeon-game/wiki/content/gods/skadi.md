@@ -16,6 +16,14 @@ A [[Dagger]] and the [[Shard]] spell.
 - It is best against fast enemies, like the [[Wolf]]. In [[The frozen underworld]], do not count on ice alone.
 - Keep mana for one more Shard, so you can slow the next one as soon as the first falls.
 
-## Her feat
+## Her feats
 
-{{growth.FEATS.skadi}} enemies beaten while they are slowed. Then she asks you to cross a floor, from one stair to the other, without a single blow reaching you.
+{{growth.FEATS.skadi.slowed}} enemies beaten while they are slowed. Then she asks you to cross a floor, from one stair to the other, without a single blow reaching you.
+
+That is what she asks for on your first level. On each level after it she asks for another, and none comes back until you have done them all.
+
+<spoiler title="What she asks for later">
+
+{{table feats-skadi}}
+
+</spoiler>

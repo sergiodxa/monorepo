@@ -7,6 +7,9 @@
  */
 
 import type { Attributes } from "../progress";
+import type { GodId } from "../types";
+
+import type { FeatName } from "./types";
 
 /** The floors of a stratum, which is what each level opens. */
 export const FLOORS_PER_LEVEL = 15;
@@ -32,25 +35,31 @@ export const CLOSE = 80;
 /** The score one attribute needs for the god's mission: a D. */
 export const MISSION_SCORE = 500;
 
-/** How many times a feat has to be done during a level before the god offers the mission. */
+/**
+ * The feats of each god, with how many times each has to be done during a level before the god offers the
+ * mission. The first of each god is the one the first level asks for.
+ */
 export const FEATS = {
-	tyr: 8,
-	neith: 8,
-	kagutsuchi: 12,
-	athena: 12,
-	thor: 25,
-	hermes: 6,
-	pollux: 12,
-	skadi: 12,
-	illapa: 12,
-	hecate: 15,
-	shu: 8,
-	pachamama: 10,
-	amaterasu: 10,
-	morrigan: 12,
-	hades: 12,
-	ogun: 15,
-} as const;
+	tyr: { parried: 8, faced: 80, strong: 25, borne: 30 },
+	neith: { unseen: 8, ambushed: 5, charged: 25, untouched: 30 },
+	kagutsuchi: { magic: 12, burning: 12, flames: 6, charged: 3 },
+	athena: { firm: 12, borne: 16, planted: 12, untouched: 20 },
+	thor: { heavy: 25, crushed: 20, strong: 12, crowd: 4 },
+	hermes: { swift: 6, dodged: 8, untouched: 45, unseen: 10 },
+	pollux: { combo: 12, flowing: 20, dodged: 10, strong: 30 },
+	skadi: { slowed: 12, chilled: 12, ambushed: 3, untouched: 10 },
+	illapa: { jump: 12, lightning: 10, crowd: 5, charged: 5 },
+	hecate: { woven: 15, overwoven: 8, magic: 12, strong: 8 },
+	shu: { slammed: 8, unseen: 8, dodged: 5, untouched: 30 },
+	pachamama: { sprouted: 10, borne: 35, planted: 30, earth: 35 },
+	amaterasu: { lit: 10, shone: 40, whole: 30, strong: 10 },
+	morrigan: { poisoned: 12, venomed: 15, strong: 6, crowd: 3 },
+	hades: { ally: 12, joined: 25, gathered: 40, whole: 45 },
+	ogun: { reaped: 15, felling: 10, crowd: 7, cleared: 45 },
+} as const satisfies Readonly<Record<GodId, Readonly<Partial<Record<FeatName, number>>>>>;
+
+/** The hits of a combo from which a foe that falls counts as beaten in the middle of one. */
+export const FLOWING = 3;
 
 /** The first and the last floors of a stratum a mission can be on, counted from its first floor. */
 export const MISSION_FLOORS = { from: 2, to: 12 } as const;

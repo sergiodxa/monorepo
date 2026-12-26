@@ -21,6 +21,14 @@ Your heavy hits leave the enemy with a [[Stun]] of {{fight.THOR.stun}} seconds, 
 - [[Rolling]] is your defense, so always keep enough [[Stamina]] for one roll.
 - Any weapon works: a [[Long sword]] is heavy on its last hit and when you charge it.
 
-## His feat
+## His feats
 
-{{growth.FEATS.thor}} heavy hits. Then he asks you to knock down a giant.
+{{growth.FEATS.thor.heavy}} heavy hits. Then he asks you to knock down a giant.
+
+That is what he asks for on your first level. On each level after it he asks for another, and none comes back until you have done them all.
+
+<spoiler title="What he asks for later">
+
+{{table feats-thor}}
+
+</spoiler>

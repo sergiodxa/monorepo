@@ -12,6 +12,8 @@ import { expect, test } from "vitest";
 import type { Place } from "./guildmates/whereabouts";
 
 import { Game } from "./engine";
+import { FEATS } from "./growth/balance";
+import { missionStatus } from "./growth/missions";
 import { calendarOf, whereabouts } from "./guildmates/whereabouts";
 import { readSave } from "./save";
 import { GODS } from "./types";
@@ -100,6 +102,16 @@ test("its people are where they were each day", async () => {
 	for (let [day, places] of PLACES) {
 		expect(told(whereabouts(calendarOf(seed, { ...progress, day }))), `day ${day}`).toBe(places);
 	}
+});
+
+test("the god goes on asking for the same feat, with what was done of it", async () => {
+	let { attributes, growth } = (await open()).progress;
+	expect(growth.asked).toEqual([]);
+	expect(missionStatus(growth, attributes, "skadi")).toMatchObject({
+		feat: "slowed",
+		feats: 5,
+		needed: FEATS.skadi.slowed,
+	});
 });
 
 test("it says the same once stored again", async () => {
