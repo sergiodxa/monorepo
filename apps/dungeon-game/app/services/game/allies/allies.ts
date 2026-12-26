@@ -38,6 +38,7 @@ import { flash, stepNature } from "./nature";
 import { stepPresence } from "./presence";
 import { comeOut, goOn, shareOn } from "./stalks";
 import { hasEffect } from "./state";
+import { numbersFor } from "./twin";
 
 /** What the foe an ally already fights is worth over the rest. */
 const STAYS_ON = 0.7;
@@ -400,8 +401,9 @@ function land(game: Game, ally: Ally, aim: Vector): void {
  * through its friends, so whoever stands between them never holds it back.
  */
 function live(game: Game, ally: Ally, seconds: number): void {
-	let { order } = ally;
-	let isRooted = ally.form.isRooted === true;
+	let { form, order } = ally;
+	if (form.isStill === true) return;
+	let isRooted = form.isRooted === true;
 	if (isRooted && order !== null) riseAt(game, ally, order);
 	if (ally.action.kind === "rise") return;
 	ally.target = isBound(ally) ? null : chooseTarget(game, ally);
@@ -606,6 +608,7 @@ export function stepAllies(game: Game, seconds: number): void {
 	wear(game, seconds);
 	stepAnswers(game, seconds);
 	for (let ally of game.allies) {
+		if (ally.form.isTwin === true) ally.form = numbersFor(game.progress.gear, ally.kind);
 		let known = knownSpell(game.progress.magic, ally.form.spell);
 		ally.level = Math.max(ally.level, known?.level ?? 1);
 		ally.safe = Math.max(0, ally.safe - seconds);
@@ -617,8 +620,11 @@ export function stepAllies(game: Game, seconds: number): void {
 		stepAction(game, ally, seconds);
 		stepNature(game, ally, seconds);
 		stepPresence(game, ally, seconds);
+		if (ally.action.kind !== "rise") ally.left -= seconds;
+		if (ally.left <= 0) wither(game, ally, 1);
 		let isOnItsWay = ally.action.kind === "free" && ally.target !== null;
-		let isStanding = ally.action.kind === "rise" || ally.form.isRooted === true;
+		let { isRooted, isStill } = ally.form;
+		let isStanding = ally.action.kind === "rise" || isRooted === true || isStill === true;
 		if (!isStanding && !isOnItsWay) separate(game, ally);
 	}
 	game.darts = game.darts.filter((dart) => fly(game, dart, seconds));

@@ -40,6 +40,7 @@ import { knownSpell, magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
 import { countCast, followHit, namedHit } from "./named/named";
 import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
+import { strikeUnseen, veilHero } from "./veil";
 import { effectsOfHit } from "./weapons/effects";
 import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
@@ -96,6 +97,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 		: skilledBlow(game, foe, { with: "spell", isFinisher: false });
 	let edge = isGear ? NO_EDGE : edgeOf(game.progress, game.hero, foe);
 	let isHolding = blow.bite === 0;
+	let unseen = isGear || isHolding ? null : strikeUnseen(game, foe, cast);
 	let marks: StrikeMark[] = [];
 	if (edge.isSwift) marks.push("swift");
 	if (blow.isWoven === true) marks.push("woven");
@@ -104,7 +106,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let sprout = isSprouting ? sproutOf(game.progress) : { power: 1, bite: 0 };
 	let woven = blow.isWoven === true ? (weaveOf(game.progress)?.power ?? 1) : 1;
 	let about = {
-		bite: isHolding ? 0 : blow.bite * woven + edge.bite + sprout.bite,
+		bite: isHolding ? 0 : blow.bite * woven + edge.bite + sprout.bite + (unseen?.bite ?? 0),
 		harm: isGear ? ("returned" as const) : ("spell" as const),
 		isCritical: skill.isCritical,
 		marks,
@@ -114,7 +116,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let landing: Hit = {
 		damage: damageOfSpell(spell),
 		...hit,
-		power: hit.power * skill.power * edge.power * sprout.power,
+		power: hit.power * skill.power * edge.power * sprout.power + (unseen?.power ?? 0),
 	};
 	if (element === "ice" && !isGear) {
 		let slow = Math.max(hit.effects?.slow ?? 0, frostOf(game.progress));
@@ -134,9 +136,10 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	}
 	let others = element === "lightning" ? shockedWith(game.room, foe, game.room.foes) : [];
 	let from = { x: foe.x, y: foe.y };
-	let land = landingWith(game, blow.given, stagger);
+	let land = landingWith(game, blow.given, Math.max(stagger, unseen?.stun ?? 0));
 	let landed = land(foe, landing, { ...about, push });
 	if (!landed) return false;
+	if (unseen?.bursts === true) explode(game, foe, { power: unseen.power }, about);
 	if (!isHolding) showEdge(game, foe, edge);
 	if (isSprouting) game.emit("sprouted", foe);
 	for (let other of others) land(other, landing, about);
@@ -296,6 +299,7 @@ export function createSpellWorld(
 				level: knownSpell(game.progress.magic, spell)?.level ?? 1,
 			}),
 		canCall: (ally) => ally !== "raised" || game.lastBeaten !== null,
+		veil: (cast) => veilHero(game, cast),
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);

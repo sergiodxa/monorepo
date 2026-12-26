@@ -9,7 +9,7 @@
 
 import type { AllyKind } from "../allies/kinds/index";
 import type { Hit } from "../combat";
-import type { Foe, Room, Vector } from "../types";
+import type { Foe, Hero, Room, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
 import { directionTo } from "../combat";
@@ -92,13 +92,15 @@ export interface SpellEvent extends Vector {
 export interface SpellWorld {
 	/** The room and the foes in it. A foe that falls leaves by giving `room.foes` a new list. */
 	room: Room;
-	hero: Readonly<Vector>;
+	hero: Readonly<Vector & Pick<Hero, "veil">>;
 	/** Resolves a hit on a foe, and answers whether it got past its shield. */
 	strike(foe: Foe, blow: Blow): boolean;
 	/** Has an ally rise at a place, by the cast that called it. */
 	call(ally: AllyKind, at: Vector, cast: Cast): void;
 	/** Whether there is somebody for an ally of a kind to be: a foe to raise, or true for any other. */
 	canCall(ally: AllyKind): boolean;
+	/** Hides the character from the foes, for as long as a cast says. */
+	veil(cast: Cast): void;
 	/** A number from 0 up to 1, which decides whether a spell echoes. */
 	random(): number;
 	/** Gives stamina back to the character, up to all of it. */

@@ -52,12 +52,13 @@ export function ownOf(
 }
 
 /**
- * What multiplies the life and the power of whoever a spell calls. A branch whose object is for its allies
- * answers to that object alone, and all the others to the skull.
+ * What multiplies the life and the power of whoever a spell calls. A branch whose object is for its allies, or
+ * makes what it leaves last longer, answers to that object alone, and all the others to the skull.
  */
 export function alliesOf({ allies, own }: MagicStats, spell: SpellId): MagicStats["allies"] {
 	let { object } = branchOf(spell);
-	if (object === undefined || FOCUS.kinds[object].own?.allies === undefined) return allies;
-	let share = own?.object === object ? 1 + own.allies : 1;
-	return { life: share, power: share };
+	let made = object === undefined ? undefined : FOCUS.kinds[object].own;
+	if (made?.allies === undefined && made?.lasts === undefined) return allies;
+	if (!own || own.object !== object) return { life: 1, power: 1 };
+	return { life: 1 + own.allies + own.lasts, power: 1 + own.allies + own.power };
 }

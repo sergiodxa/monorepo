@@ -120,3 +120,27 @@ export const RAISES = {
 
 /** The magic a hit of an ally teaches the character. */
 export const ALLY_EARNS = 2.5;
+
+/**
+ * How the double makes a weapon of the character its own: the seconds of its signal and its pause, which grow
+ * with those of the weapon's first hit, and the `cycle` in which a hit is worth all of its spell. `covered` is
+ * what a shield leaves of a hit from the front, and `arc` the least a blow of it covers, in radians.
+ */
+export const TWIN = {
+	windup: { least: 0.3, each: 0.45 },
+	rest: { least: 0.6, each: 1.5 },
+	cycle: 1.6,
+	covered: 0.65,
+	arc: 0.6,
+	fists: { time: 0.2, reach: 20, arc: 0.9 },
+	bow: {
+		reach: 160,
+		arc: 0,
+		presses: 0,
+		windup: 0.55,
+		strike: 0.15,
+		rest: 0.7,
+		share: 0.7,
+		shot: { speed: 270, radius: 8, range: 230, spread: 0.1, keeps: 84, holds: true },
+	},
+} as const;

@@ -11,7 +11,7 @@ import type { Ally } from "./allies/state";
 import type { CheatProgress } from "./cheats/state";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
-import type { FoeMind } from "./foes/mind";
+import type { FoeMind, Stray } from "./foes/mind";
 import type { Move } from "./foes/moves";
 import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
@@ -23,6 +23,7 @@ import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
 import type { RivalLog, RivalNews } from "./rivals/state";
+import type { Veil } from "./veil";
 import type { Finding } from "./weaknesses";
 import type { HitEffects } from "./weapons/effects";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
@@ -163,6 +164,8 @@ export interface Hero extends Vector {
 	strikes?: { hand: Hand; swing: number; isOther: boolean };
 	/** The spells cast and the arrows let go, which some pieces with a name count. */
 	casts?: number;
+	/** What hides the character from the foes, or null once it ends; missing before the first. */
+	veil?: Veil | null;
 	/** Whether a spell has just marked the weapon for its next hit, or the swing that hit is part of. */
 	carved?: boolean | number;
 	shots?: number;
@@ -317,6 +320,8 @@ export interface Arrow extends Vector {
 	strong?: boolean;
 	/** Who shot it, or the trap it left. */
 	by?: LastBlow;
+	/** What it does to another foe, when whoever shot it was deceived. */
+	stray?: Stray;
 	/** What a foe's shot leaves on the character. */
 	effects?: HitEffects;
 	/** What the character's own arrows have besides; missing on a foe's. */
@@ -1061,6 +1066,7 @@ export interface GameEvent extends Vector {
 		| "ally-rose"
 		| "ally-left"
 		| "ally-back"
+		| "unveiled"
 		| "ally-sent"
 		| "ally-ready"
 		| "ally-swing"

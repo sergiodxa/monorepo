@@ -60,14 +60,15 @@ function canGoFor(game: Game, ally: Ally, foe: Foe): boolean {
 
 /**
  * The ally the button of a slot would send now, or null while it casts. One about to fall is called again
- * instead when its spell is ready, so a hurt ally can be renewed in the middle of a fight.
+ * instead when its spell is ready, so a hurt ally can be renewed in the middle of a fight, and one that only
+ * stands where it rose always is.
  */
 export function allyToSend(game: Game, slot: number): Ally | null {
 	if (game.allies.length === 0) return null;
 	let status = game.magic.status(slot);
 	let kind = status === null ? null : calledBy(status.known.spell);
 	let ally = game.allies.find((one) => one.kind === kind);
-	if (status === null || ally === undefined) return null;
+	if (status === null || ally === undefined || ally.form.isStill === true) return null;
 	if (ally.life < ORDERS.renews && status.affordable && status.cooling === 0) return null;
 	return game.room.foes.some((foe) => canGoFor(game, ally, foe)) ? ally : null;
 }

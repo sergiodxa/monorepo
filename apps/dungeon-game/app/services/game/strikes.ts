@@ -115,6 +115,7 @@ import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
 import { earnTrophy } from "./trophies";
+import { strikeUnseen } from "./veil";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, push as shove, stepAilments, stun } from "./weapons/effects";
@@ -301,8 +302,10 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isOther: alternates(game, hit.hand ?? "right", hit.swing),
 		isCarved: isCarved(game, hit.swing),
 	});
-	let power = hit.power * ambush.power * skill * edge.power * named.power * (reaping?.power ?? 1);
+	let own = hit.power * ambush.power * skill * edge.power * named.power * (reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;
+	let unseen = strikeUnseen(game, foe);
+	let open = Math.max(ambush.stun, thunder, unseen?.stun ?? 0);
 	let marks = marksOf({
 		heavy: isHeavy,
 		charged: isCharged,
@@ -311,10 +314,11 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		combo: hero.combo.hits === COMBO.limit,
 		reaped: reached > 1,
 	});
-	let own = joinEffects(hit.effects, effectsOfHit({}, worn));
-	let effects = joinEffects(own, named.effects);
-	let landed = hurt(game, foe, { damage, ...hit, power, effects }, Math.max(ambush.stun, thunder), {
-		bite: bite + named.bite,
+	let carried = joinEffects(hit.effects, effectsOfHit({}, worn));
+	let effects = joinEffects(carried, named.effects);
+	let power = own + (unseen?.power ?? 0);
+	let landed = hurt(game, foe, { damage, ...hit, power, effects }, open, {
+		bite: bite + named.bite + (unseen?.bite ?? 0),
 		marks,
 		ignoresShield: named.ignoresShield,
 		harm,
@@ -340,6 +344,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	game.magic.restore((focusOf(weapon)?.mana ?? 0) + (focusOf(heldFocus(gear))?.mana ?? 0));
 	let blast = amountOf(properties, "explode");
 	if (blast > 0) explode(game, foe, { damage, power: power * Math.min(1, blast) }, hit);
+	if (unseen?.bursts === true) explode(game, foe, { power: unseen.power }, hit);
 	followHit(game, foe, named, { damage, power, about: hit });
 }
 

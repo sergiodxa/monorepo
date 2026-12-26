@@ -125,6 +125,7 @@ import {
 import { endFarTalk, goOnTalking, speakTo } from "./talk";
 import { passTime } from "./time";
 import { takeAlms } from "./trade";
+import { stepVeil } from "./veil";
 import { isInterior, Ways } from "./ways";
 import { AILMENTS } from "./weapons/effects";
 import { skillOf, strongestOf } from "./weapons/hands";
@@ -516,6 +517,7 @@ export class Game {
 		stepHero(this, controls, presses, FIXED_STEP);
 		rollThrough(this);
 		stepMagic(this, this.#spells, controls);
+		stepVeil(this, FIXED_STEP);
 		if (this.hero.action.kind !== "fallen") {
 			stepAllies(this, FIXED_STEP);
 			for (let foe of this.room.foes) stepSign(this, foe);

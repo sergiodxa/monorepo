@@ -49,6 +49,7 @@ import { createHero, HOME_SPOT } from "./start";
 import { hush } from "./talk";
 import { createTown } from "./town";
 import { describeTrip, rebuildFloors } from "./trip/changes";
+import { isVeiled } from "./veil";
 import { followWanderer, placeWanderer } from "./wandering";
 import { comeHome, chartRooms, visitCity } from "./world/memory";
 import { isCity } from "./world/strata";
@@ -141,9 +142,9 @@ export class Ways {
 	}
 
 	/**
-	 * The way out the character has just walked into, or null without one to take. Foes awake close it, and
-	 * one reached during a fight waits to be stepped on again. So does one with a crystal beside it, unless
-	 * the glow is there to take it: nobody is taken away from what the foes drop.
+	 * The way out the character has just walked into, or null without one to take. Foes awake close it, save the
+	 * stairs to one they do not see; reached during a fight, or with a crystal beside it and no glow to take
+	 * it, it waits to be stepped on again.
 	 */
 	steppedOn(move: Vector): Fixture | null {
 		let game = this.#game;
@@ -164,7 +165,8 @@ export class Ways {
 			game.emit("guarded", way);
 			return null;
 		}
-		if (hero.action.kind !== "free" || game.room.foes.some(isAwake)) return null;
+		let isOpen = isVeiled(hero) && (way.kind === "stairs-down" || way.kind === "stairs-up");
+		if (hero.action.kind !== "free" || (!isOpen && game.room.foes.some(isAwake))) return null;
 		let isBeside = ({ x, y }: Vector) => Math.hypot(x - way.x, y - way.y) < REACH.fixture;
 		return game.glow === null && game.room.crystals.some(isBeside) ? null : way;
 	}

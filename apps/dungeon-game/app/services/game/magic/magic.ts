@@ -205,7 +205,7 @@ export class Magic {
 	): void {
 		this.#stats = stats;
 		for (let spell of this.#owed.splice(0)) this.#train(world, spell);
-		this.#recover(seconds);
+		this.#recover(world, seconds);
 		if (this.#echo !== null && (this.#echo.time -= seconds) <= 0) {
 			let { known, pointing, weave } = this.#echo;
 			this.#echo = null;
@@ -223,9 +223,13 @@ export class Magic {
 		if (god === "kagutsuchi") spreadFire(world);
 	}
 
-	/** Counts down what fades with time, and recovers mana after a pause without casting. */
-	#recover(seconds: number): void {
-		for (let cooldown of this.#cooldowns.values()) {
+	/**
+	 * Counts down what fades with time, and recovers mana after a pause without casting. A spell that hides
+	 * the character rests from the moment they are seen again.
+	 */
+	#recover({ hero }: SpellWorld, seconds: number): void {
+		for (let [spell, cooldown] of this.#cooldowns) {
+			if (hero.veil?.spell === spell) continue;
 			cooldown.left = Math.max(0, cooldown.left - seconds);
 		}
 		this.#casting = Math.max(0, this.#casting - seconds);

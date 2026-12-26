@@ -15,6 +15,7 @@ import { isBoss } from "../foes/bosses";
 import { weaveOf } from "../gods";
 import { alliesOf } from "../magic/objects";
 import { effectsAt, lastLevelOf, SPELLBOOK, statsAt } from "../magic/spells";
+import { isVeiled } from "../veil";
 
 import type { AllyData } from "./ally";
 import type { AllyKind } from "./kinds/index";
@@ -51,7 +52,10 @@ export interface Ally extends Vector {
 	kind: AllyKind;
 	/** The species it was, for a foe that rose again, and null for any other. */
 	species: FoeSpecies | null;
-	/** What it fights as, the one it fights as now, and how many attacks it has made. */
+	/**
+	 * What it fights as, the one it fights as now, which for a double follows the weapon the character holds,
+	 * and how many attacks it has made.
+	 */
 	readonly forms: readonly AllyData[];
 	form: AllyData;
 	turn: number;
@@ -59,6 +63,8 @@ export interface Ally extends Vector {
 	level: number;
 	/** What is left of its life, from 1 to 0. */
 	life: number;
+	/** Seconds left before it is gone; infinite for one that stays until it falls. */
+	left: number;
 	/** Whether the favor of Hecate was in the spell that called it. */
 	isWoven: boolean;
 	facing: Facing;
@@ -99,8 +105,8 @@ export interface Dart extends Vector {
 	through: number;
 }
 
-/** Whoever a foe can go for. */
-export type Quarry = Hero | Ally;
+/** Whoever a foe can go for; another foe, only for a confused one. */
+export type Quarry = Hero | Ally | Foe;
 
 /** An ally as it is called: still rising, whole, with nobody to fight yet. */
 export function createAlly(
@@ -120,6 +126,7 @@ export function createAlly(
 		forms,
 		form: forms[0]!,
 		turn: 0,
+		left: Infinity,
 		x,
 		y,
 		level,
@@ -201,7 +208,7 @@ export function wholeOfAlly(
 }
 
 /** Whether an ally is out of sight: one that stalks is, except from its signal until just after its blow. */
-export function isVeiled({ action, kind }: Pick<Ally, "action" | "kind">): boolean {
+export function isInHiding({ action, kind }: Pick<Ally, "action" | "kind">): boolean {
 	let { stalks } = ALLIES[kind];
 	if (stalks === undefined || action.kind === "rise") return false;
 	return action.kind === "free" || (action.kind === "rest" && action.time > stalks.veils);
@@ -225,21 +232,25 @@ export function isAloft({ action, kind }: Pick<Ally, "action" | "kind">): boolea
 /** Whether an attack can land on an ally: it stands in sight and within reach, and the last one was a moment ago. */
 export function isOpenToHits(ally: Ally): boolean {
 	if (ally.action.kind === "rise" || ally.safe > 0) return false;
-	return !isVeiled(ally) && !isAway(ally) && !isAloft(ally);
+	return !isInHiding(ally) && !isAway(ally) && !isAloft(ally);
 }
 
 /** How far a foe counts somebody: their distance, shorter for whoever draws it. */
 function countedFar(foe: Foe, one: Quarry, isAlly: boolean): number {
 	let distance = Math.hypot(one.x - foe.x, one.y - foe.y);
 	if (!isAlly) return distance;
-	let { draws } = ALLIES[(one as Ally).kind];
+	let { draws } = (one as Ally).form;
 	return distance * (isBoss(foe.species) ? 1 + (draws - 1) * BOSS_HEEDS : draws);
 }
 
-/** Whom a foe goes for from now on: the nearest, with the ones who draw it counted as nearer. */
+/**
+ * Whom a foe goes for from now on: the nearest, with the ones who draw it counted as nearer. A character
+ * nobody sees counts as further than any of their allies.
+ */
 export function chooseQuarry({ allies, hero }: Game, foe: Foe, now: Quarry): Quarry {
 	let best: Quarry = hero;
-	let least = countedFar(foe, hero, false) * (now === hero ? KEEPS_AT : 1);
+	let near = countedFar(foe, hero, false) * (now === hero ? KEEPS_AT : 1);
+	let least = isVeiled(hero) ? Infinity : near;
 	for (let ally of allies) {
 		if (ally.action.kind === "rise" || !isNoticed(ally)) continue;
 		let far = countedFar(foe, ally, true) * (now === ally ? KEEPS_AT : 1);
@@ -249,8 +260,10 @@ export function chooseQuarry({ allies, hero }: Game, foe: Foe, now: Quarry): Qua
 	return best;
 }
 
-/** Whom a foe is after: the one it chose while they stand, and the character otherwise. */
+/** Whom a foe is after: another foe while it is confused, the ally it chose while they stand, or the character. */
 export function quarryOf({ allies, hero }: Pick<Game, "allies" | "hero">, foe: Foe): Quarry {
+	let rival = foe.mind?.confused?.at ?? null;
+	if (rival !== null) return rival;
 	let chosen = foe.mind?.quarry ?? null;
 	return chosen !== null && allies.includes(chosen) ? chosen : hero;
 }

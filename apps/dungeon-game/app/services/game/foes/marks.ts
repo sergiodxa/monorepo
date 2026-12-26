@@ -20,6 +20,7 @@ import type { DiveMove, RunMove, SlamMove } from "./moves";
 import { emerge } from "./emerge";
 import { mindOf } from "./mind";
 import { isLost, isStronger, powerOf } from "./state";
+import { strayBlow } from "./stray";
 import { quench } from "./traits";
 
 /** The share of its warning a mark follows the character for; the rest is the time to step out. */
@@ -186,6 +187,10 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 		let isLanding = before < mark.lands;
 		if (isLanding) game.emit("slam", mark);
 		if (!isLanding && mark.lasts === 0) continue;
+		strayBlow(game, foe, mark, {
+			covers: (one) => Math.hypot(one.x - mark.x, one.y - mark.y) <= mark.radius,
+			way: (one) => directionTo(mark, one),
+		});
 		sweepAllies(
 			game,
 			(ally) => Math.hypot(ally.x - mark.x, ally.y - mark.y) <= mark.radius,

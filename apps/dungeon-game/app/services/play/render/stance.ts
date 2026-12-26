@@ -31,6 +31,9 @@ const AROUND = 6;
 /** The weapons whose last hit is a thrust, as is their charged attack. */
 const THRUSTERS: ReadonlySet<Fighting> = new Set<Fighting>(["dagger", "short-sword"]);
 
+/** Whoever is drawn as the character: what they do, with what gear, and whether it is put away. */
+export type Posing = Pick<Game, "hero" | "progress" | "weaponsAway">;
+
 /** An action that strikes, or prepares to. */
 export type Strike = HeroAction & { kind: "swing" | "charge" | "spin" };
 
@@ -141,7 +144,7 @@ function spinning(hero: Hero, action: HeroAction & { kind: "spin" }, ago: number
 }
 
 /** The character in the middle of an attack. */
-function striking(game: Game, action: Strike, time: number, ago: number): Stance {
+function striking(game: Posing, action: Strike, time: number, ago: number): Stance {
 	let { hero } = game;
 	if (action.kind === "spin" && action.weapon === "long-sword") return spinning(hero, action, ago);
 	let act = actOf(action);
@@ -189,7 +192,7 @@ export function restOf(gear: Gear, facing: Facing): Stance {
  * The character at this moment, or some seconds earlier in the attack it is in the middle of, which is
  * where the light behind a blade comes from. Weapons stay away wherever the game keeps them away.
  */
-export function stanceFor(game: Game, time: number, ago = 0): Stance {
+export function stanceFor(game: Posing, time: number, ago = 0): Stance {
 	let { hero, progress, weaponsAway } = game;
 	let { action, facing } = hero;
 	let { gear } = progress;

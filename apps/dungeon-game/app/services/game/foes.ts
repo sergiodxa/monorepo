@@ -34,10 +34,13 @@ import {
 	statsOf,
 	turningPointOf,
 } from "./foes/state";
+import { canStray, comeRound, land, pickRival } from "./foes/stray";
 import { hasteOf, quench } from "./foes/traits";
 import { isSentry } from "./growing";
 import { THEFT } from "./growth/balance";
+import { VEIL } from "./magic/branches/illusion/balance";
 import { move } from "./movement";
+import { isVeiled } from "./veil";
 import { flyShot } from "./weapons/bow";
 import { paceOf } from "./weapons/effects";
 import { noiseOf } from "./weapons/noise";
@@ -80,14 +83,16 @@ const PLATES = { loss: 0.45, mends: 0.05 } as const;
 
 /**
  * Whether an idle foe notices the character or an ally of theirs. Only the character is heard, further
- * when they make more noise, and only they are looked for by whoever guards a prize.
+ * when they make more noise, and only they are looked for by whoever guards a prize. One nobody sees is still
+ * heard.
  */
 function notices(game: Game, foe: Foe): boolean {
 	let { allies, hero } = game;
 	if (isLost(foe)) return false;
 	if (Math.hypot(hero.x - foe.x, hero.y - foe.y) < noiseOf(game)) return true;
 	if (isSentry(game, foe)) return isInView(game, foe);
-	return sees(game, foe, hero) || allies.some((ally) => isNoticed(ally) && sees(game, foe, ally));
+	if (!isVeiled(hero) && sees(game, foe, hero)) return true;
+	return allies.some((ally) => isNoticed(ally) && sees(game, foe, ally));
 }
 
 /** Whether a foe sees somebody: near enough, anywhere but behind it, with nothing between. */
@@ -98,12 +103,13 @@ function sees({ room }: Game, foe: Foe, one: Vector): boolean {
 	return way.x * front.x + way.y * front.y > -0.3 && isInSight(room, foe, one);
 }
 
-/** Whether the character is in the light a sentry throws ahead, with nothing between. */
+/** Whether the character is in the light a sentry throws ahead, with nothing between; one nobody sees, only from closer. */
 function isInView({ hero, room }: Game, foe: Foe): boolean {
 	let toHero = directionTo(foe, hero);
 	let front = FACINGS[foe.facing];
 	let isAhead = toHero.x * front.x + toHero.y * front.y > THEFT.front;
-	let isNear = Math.hypot(hero.x - foe.x, hero.y - foe.y) < THEFT.sight;
+	let isNear =
+		Math.hypot(hero.x - foe.x, hero.y - foe.y) < THEFT.sight * (isVeiled(hero) ? VEIL.sentry : 1);
 	return isAhead && isNear && isInSight(room, foe, hero);
 }
 
@@ -240,6 +246,7 @@ function fade(foe: Foe, seconds: number): void {
 	let mind = mindOf(foe);
 	mind.roused = Math.max(0, mind.roused - seconds);
 	mind.lost = Math.max(0, mind.lost - seconds);
+	comeRound(foe, seconds);
 	for (let [move, left] of mind.cooldowns) mind.cooldowns.set(move, Math.max(0, left - seconds));
 	if (foe.action.kind !== "stagger") return;
 	mind.guarding = false;
@@ -307,9 +314,16 @@ function equip({ progress }: Game, foe: Foe): void {
 	mindOf(foe).protection *= LIGHTER;
 }
 
-/** Chooses whom a foe goes for, between its attacks: one that has begun ends on whom it was for. */
+/**
+ * Chooses whom a foe goes for, between its attacks: one that has begun ends on whom it was for. A decoy
+ * practises its spell with each one it draws.
+ */
 function pickQuarry(game: Game, foe: Foe): void {
 	let mind = mindOf(foe);
+	if (mind.confused !== null) {
+		pickRival(game, foe);
+		return;
+	}
 	if (game.allies.length === 0) {
 		mind.quarry = null;
 		return;
@@ -317,6 +331,19 @@ function pickQuarry(game: Game, foe: Foe): void {
 	if (foe.action.kind !== "hunt" && foe.action.kind !== "rest") return;
 	let quarry = chooseQuarry(game, foe, quarryOf(game, foe));
 	mind.quarry = isAlly(quarry) ? quarry : null;
+	if (!isAlly(quarry) || quarry.form.isStill !== true || quarry.met.has(foe)) return;
+	quarry.met.add(foe);
+	game.magic.practise(quarry.form.spell);
+}
+
+/**
+ * Has a foe that goes for a character nobody sees lose them, as inside a mist. One that has noticed nobody
+ * goes on listening.
+ */
+function loseSight({ hero }: Game, foe: Foe): void {
+	let mind = mindOf(foe);
+	if (!isVeiled(hero) || mind.quarry !== null || mind.confused !== null) return;
+	if (foe.action.kind !== "idle" || mind.hidden) mind.lost = Math.max(mind.lost, VEIL.loses);
 }
 
 /** Advances one foe by a step, of which a slowed one lives through a part. */
@@ -331,6 +358,7 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 	let isBusy = action.kind === "windup" || action.kind === "charge" || action.kind === "act";
 	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
 	pickQuarry(game, foe);
+	loseSight(game, foe);
 	stepAction(game, foe, seconds);
 	stepRites(game, foe, seconds);
 	if (foe.action.kind !== "yield") separate(game, foe);
@@ -373,6 +401,21 @@ function landOnAlly(game: Game, { by, power, x, y }: Arrow, direction: Vector): 
 	);
 }
 
+/** Lands an arrow shot by a deceived foe on another one it touches, answering whether there was one to stop it. */
+function landAstray(game: Game, arrow: Arrow, direction: Vector): boolean {
+	let { by, stray, x, y } = arrow;
+	if (stray === undefined) return false;
+	let foe = game.room.foes.find(
+		(one) =>
+			(by?.by !== "foe" || by.id !== one.id) &&
+			canStray(game, one) &&
+			Math.hypot(one.x - x, one.y - 4 - y) < SPACE.arrow,
+	);
+	if (foe === undefined) return false;
+	land(game, foe, stray, direction);
+	return true;
+}
+
 /**
  * Moves the arrows, and lands them on the character, on an ally, on a foe when returned, or on a wall. Once the
  * character falls the fight is over, and none is left in the air.
@@ -407,6 +450,7 @@ export function stepArrows(game: Game, seconds: number): void {
 			}
 		}
 
+		if (landAstray(game, arrow, direction)) return false;
 		if (arrow.trap !== true && landOnAlly(game, arrow, direction)) return false;
 		let { hero } = game;
 		if (Math.hypot(hero.x - arrow.x, hero.y - 4 - arrow.y) >= SPACE.arrow) return true;

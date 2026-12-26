@@ -62,6 +62,11 @@ export function isLost(foe: Foe): boolean {
 	return (foe.mind?.lost ?? 0) > 0;
 }
 
+/** Whether a foe takes the others for the character, so it fights them. */
+export function isConfused(foe: Foe): boolean {
+	return (foe.mind?.confused ?? null) !== null;
+}
+
 /** The share of a push of the wind a foe gives in to, from 0 for one fixed to the floor to 1. */
 export function swayOf({ isGiant, species, strong }: Foe): number {
 	if (SPECIES[species].speed === 0) return 0;
@@ -245,22 +250,24 @@ export function isThreatened(game: Game, at: Vector): boolean {
 	return THREATS.has(hero.action.kind) && Math.hypot(hero.x - at.x, hero.y - at.y) < 48;
 }
 
-/** The seconds since each of the others began to prepare an attack, calls aside. */
+/** The seconds since each of the others began to prepare an attack on the character, calls aside. */
 function attackersBeside(game: Game, foe: Foe): number[] {
 	return game.room.foes.flatMap((other) => {
-		if (other === foe || other.action.kind !== "windup") return [];
+		if (other === foe || other.action.kind !== "windup" || isConfused(other)) return [];
 		return moveOf(game, other, other.action.move).kind === "call" ? [] : [other.action.time];
 	});
 }
 
-/** Whether as many others as the character can answer are already about to attack. */
+/** Whether as many others as the character can answer are already about to attack; a confused foe never waits. */
 export function isSurrounding(game: Game, foe: Foe): boolean {
+	if (isConfused(foe)) return false;
 	let hasBoss = game.room.foes.some(({ species }) => isBoss(species));
 	return attackersBeside(game, foe).length >= (hasBoss ? AT_ONCE.beside : AT_ONCE.foes);
 }
 
 /** Whether a foe has to hold its attack: too many are coming, or another one has only just begun. */
 export function isCrowded(game: Game, foe: Foe): boolean {
-	let isSudden = attackersBeside(game, foe).some((time) => time < AT_ONCE.apart);
+	let isSudden =
+		!isConfused(foe) && attackersBeside(game, foe).some((time) => time < AT_ONCE.apart);
 	return isSudden || isSurrounding(game, foe);
 }

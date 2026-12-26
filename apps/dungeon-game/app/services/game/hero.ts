@@ -458,7 +458,7 @@ function useBelt(game: Game): void {
 }
 
 /** Seconds a dodge lasts: a roll in light armor, or a short step in heavy armor. */
-export function dodgeTime({ progress }: Game): number {
+export function dodgeTime({ progress }: Pick<Game, "progress">): number {
 	return DODGE.time * (isBurdened(progress.gear) ? SHORT_STEP : 1);
 }
 

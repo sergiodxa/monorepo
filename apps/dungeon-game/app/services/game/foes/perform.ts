@@ -27,12 +27,16 @@ import { flies } from "./flight";
 import { aimSlam, leaveTrail, markDive, markSlam, strike } from "./marks";
 import { mindOf } from "./mind";
 import { companyOf, hasShield, isLost, isStronger, isSurrounding, moveOf, powerOf } from "./state";
+import { strayBlow, strayOf } from "./stray";
 
 /** The share of the signal a foe goes on aiming for; after it, the attack goes where it looks. */
 const AIMS = 0.6;
 
 /** How close a run has to pass to hit the character, unless it says otherwise. */
 const TOUCH = 12;
+
+/** How close a run has to pass to another foe to hit it: no two of them ever stand closer than this. */
+const REACHES = 18;
 
 /** The part of a blow when the blade is passing. */
 const EDGE = { from: 0.2, to: 0.85 } as const;
@@ -109,6 +113,7 @@ function finish(game: Game, foe: Foe, move: Move, length = move.rest): void {
 /** Sends the shots of an attack, spread around where it aims. */
 function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 	let count = move.count ?? 1;
+	let stray = strayOf(game, foe);
 	for (let index = 0; index < count; index++) {
 		let turn = (index - (count - 1) / 2) * (move.spread ?? 0);
 		let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
@@ -122,6 +127,7 @@ function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 			strong: isStronger(foe),
 			by: blowOf(game.room, foe),
 			...(move.shot === "arrow" ? {} : { look: move.shot }),
+			...(stray === null ? {} : { stray }),
 			...(move.effects === undefined ? {} : { effects: move.effects }),
 		});
 	}
@@ -214,6 +220,10 @@ export function stepRun(
 	if (move.trail !== undefined) leaveTrail(foe, move.trail, move);
 	let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
 	let touch = move.touch ?? TOUCH;
+	strayBlow(game, foe, action, {
+		covers: (one) => Math.hypot(one.x - foe.x, one.y - foe.y) < Math.max(touch, REACHES),
+		way: () => action.aim,
+	});
 	sweepAllies(
 		game,
 		(ally) => Math.hypot(ally.x - foe.x, ally.y - foe.y) < touch,
@@ -268,6 +278,7 @@ function sweep(
 	if (share < EDGE.from || share > EDGE.to) return;
 	let isCovered = (one: Vector) => isInArc(foe, one, { aim, arc: move.arc, reach: move.reach });
 	let power = powerOf(foe, move);
+	strayBlow(game, foe, action, { covers: isCovered, way: (one) => directionTo(foe, one) });
 	sweepAllies(game, isCovered, (ally) => ({ power, direction: directionTo(foe, ally) }), foe);
 	if (mind.struck > 0 || foe.action !== action || !isCovered(hero)) return;
 	let hit = { power, direction: directionTo(foe, hero), effects: move.effects ?? null };

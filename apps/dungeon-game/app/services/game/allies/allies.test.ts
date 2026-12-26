@@ -407,8 +407,13 @@ function strikeOf(kind: AllyKind): GameEvent["kind"] {
 	return shot === undefined ? "ally-swing" : "ally-cast";
 }
 
+/** The allies that fight, which are all but the ones that only stand for the foes to strike. */
+const FIGHTERS = ALLY_KINDS.filter(
+	(kind) => createAlly(kind, { x: 0, y: 0 }).form.isStill !== true,
+);
+
 describe("fighting", () => {
-	test.each(ALLY_KINDS)("the %s signals before it strikes, and beats a skeleton", (kind) => {
+	test.each(FIGHTERS)("the %s signals before it strikes, and beats a skeleton", (kind) => {
 		let game = createFight([{ species: "skeleton", at: { x: 160, y: 90 } }], { awake: true });
 		join(game, kind);
 		let kinds = run(game, 40, { until: () => game.room.foes.length === 0 });
@@ -417,7 +422,7 @@ describe("fighting", () => {
 		expect(game.room.foes).toEqual([]);
 	});
 
-	test.each(ALLY_KINDS.filter((kind) => (ALLIES[kind].stays ?? ALLIES[kind].roams) === undefined))(
+	test.each(FIGHTERS.filter((kind) => (ALLIES[kind].stays ?? ALLIES[kind].roams) === undefined))(
 		"the %s goes for a foe near the character that has noticed nobody",
 		(kind) => {
 			let game = createFight([{ species: "frost-archer", at: { x: 160, y: 66 } }]);

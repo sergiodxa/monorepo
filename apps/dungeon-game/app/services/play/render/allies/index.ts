@@ -12,7 +12,7 @@ import type { Ally } from "~/app/services/game/allies/state";
 import { ALLY_TIMES } from "~/app/services/game/allies/balance";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { spreadOf } from "~/app/services/game/allies/nature";
-import { isVeiled } from "~/app/services/game/allies/state";
+import { isInHiding } from "~/app/services/game/allies/state";
 import { snap } from "~/resources/art/sprite";
 
 import type { SpellLight } from "../magic/drawing";
@@ -76,9 +76,9 @@ function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
 	let { action, kind, x, y } = ally;
 	let { comesFrom = "ground", draw, shadow, tall } = ALLY_DRAWINGS[kind];
 	let share = action.kind === "rise" ? Math.min(1, action.time / ALLY_TIMES.rise) : 1;
-	if (!isVeiled(ally)) castShadow(brush, x, y, shadow * share);
+	if (!isInHiding(ally)) castShadow(brush, x, y, shadow * share);
 	context.save();
-	if (isVeiled(ally)) context.globalAlpha = VEILED;
+	if (isInHiding(ally)) context.globalAlpha = VEILED;
 	if (share < 1 && comesFrom === "air") context.translate(0, -snap((1 - share) ** 2 * FALLS));
 	else if (share < 1) {
 		context.beginPath();

@@ -7,6 +7,7 @@
  */
 
 import type { Ally } from "../allies/state";
+import type { SpellId } from "../magic/spells";
 import type { Foe, FoeAction, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
@@ -49,6 +50,13 @@ export interface Rite {
 	lasts: number;
 	/** The action it stands still with; any other means that the rite was broken. */
 	doing: FoeAction;
+}
+
+/** What the blow of a deceived foe does to another one it lands on, by the spell that deceived it. */
+export interface Stray {
+	power: number;
+	bite: number;
+	spell: SpellId;
 }
 
 /** What a foe remembers between steps. */
@@ -104,6 +112,11 @@ export interface FoeMind {
 	trailed: number;
 	/** The ally it goes for, or null for the character. */
 	quarry: Ally | null;
+	/** Its confusion: the seconds left, the foe it goes for, what its blows do to the others,
+	 * and the seconds it is left stunned as it ends. */
+	confused: { left: number; at: Foe | null; blows: Stray; dizzy: number } | null;
+	/** Seconds until a great foe can hesitate again. */
+	firm: number;
 	/** Seconds until the character's gear answers its blows on allies again, and until that can stun it. */
 	answered: { any: number; stun: number };
 }
@@ -143,6 +156,8 @@ export function createMind(
 		lurks: 0,
 		trailed: 0,
 		quarry: null,
+		confused: null,
+		firm: 0,
 		answered: { any: 0, stun: 0 },
 	};
 }

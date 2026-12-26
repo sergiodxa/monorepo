@@ -213,6 +213,12 @@ export interface AllyData {
 	shot?: ShotNumbers;
 	/** How far its blow reaches all around it, once its spell has it cover an area. */
 	ground?: number;
+	/** Seconds it stands before it is gone; one without them stays until it falls. */
+	lasts?: number;
+	/** Whether it only stands where it rose for foes to go for: it takes no orders and stays behind. */
+	isStill?: boolean;
+	/** Whether it is the character once more, with the weapon they hold in place of these numbers. */
+	isTwin?: boolean;
 	/** What it does as it falls, once its spell has it explode. */
 	burst?: BurstNumbers;
 	/** The embers it leaves where it walks, for one made of fire. */

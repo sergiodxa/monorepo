@@ -9,6 +9,7 @@
 import type { Game } from "../engine";
 import type { FoeSpecies, Vector } from "../types";
 
+import { ownOf } from "../magic/objects";
 import { isBlocked } from "../movement";
 import { happen } from "../named/named";
 import { isClear } from "../world/geometry";
@@ -16,9 +17,9 @@ import { isClear } from "../world/geometry";
 import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
-import { COMPANY } from "./balance";
+import { ALLY_EFFECTS, COMPANY } from "./balance";
 import { takesPlaceOf } from "./kinds/index";
-import { createAlly } from "./state";
+import { createAlly, hasEffect } from "./state";
 
 /** The allies as a save keeps them, each standing where it was. */
 export interface SavedAlly extends Vector {
@@ -83,9 +84,18 @@ export function callAlly(
 	let spot = isBlocked(game, at) ? placeBeside(game, game.hero) : at;
 	let species = kind === "raised" ? game.lastBeaten : null;
 	let ally = createAlly(kind, spot, { ...of, species });
+	ally.left = timeOf(game, ally);
 	game.allies = [...game.allies, ally];
 	game.emit("ally-rose", ally, { ally: kind });
 	happen(game, "ally-called", { at: ally });
+}
+
+/** Seconds a new ally stands: more once its spell endures, and with the object of its branch in the hands. */
+function timeOf({ magicStats }: Game, ally: Ally): number {
+	let { lasts = Infinity, spell } = ally.form;
+	return (
+		lasts * (hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1) * ownOf(magicStats, spell).lasts
+	);
 }
 
 /** Lets whoever an ally takes the place of go. */
@@ -102,9 +112,12 @@ export function dismissAll(game: Game): void {
 	game.darts = [];
 }
 
-/** Has the allies come out beside the character in the room they have just gone into, ready to fight. */
+/**
+ * Has the allies come out beside the character in the room they have just gone into, ready to fight. One
+ * that only stands where it rose stays behind.
+ */
 export function bringAllies(game: Game): void {
-	let company = game.allies;
+	let company = game.allies.filter(({ form }) => form.isStill !== true);
 	game.leftAlone = 0;
 	game.allies = [];
 	game.darts = [];
@@ -124,9 +137,10 @@ export function bringAllies(game: Game): void {
 	}
 }
 
-/** What a save keeps of the allies. */
+/** What a save keeps of the allies: the ones that stay until they fall. */
 export function describeAllies({ allies }: Pick<Game, "allies">): SavedAlly[] {
-	return allies.map(({ isWoven, kind, level, life, species, x, y }) => ({
+	let lasting = allies.filter(({ left }) => left === Infinity);
+	return lasting.map(({ isWoven, kind, level, life, species, x, y }) => ({
 		kind,
 		level,
 		life,
