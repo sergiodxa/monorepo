@@ -26,7 +26,7 @@ import { calledBy } from "../services/game/allies/kinds/index";
 import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
-import { isClear, isInSight, sizeOf, TILE } from "../services/game/floor";
+import { isClear, isInSight, isSolid, sizeOf, TILE } from "../services/game/floor";
 import {
 	isAwake,
 	isBeaten,
@@ -54,7 +54,7 @@ import { HITS } from "../services/game/weapons/noise";
 import type { Danger } from "./dangers";
 
 import { dangersOf } from "./dangers";
-import { carefulWay } from "./paths";
+import { carefulWay, isNasty } from "./paths";
 
 /** How well a person plays. */
 export interface Skill {
@@ -180,6 +180,10 @@ const CHARGES_OTHERS = 0.15;
 /** Seconds an arrow is held past a full draw by somebody whose god asks for whole ones. */
 const FIRMLY = 0.05;
 
+/** How far ahead somebody looks where they step, in pixels, and the turns they try to keep off spikes, in radians. */
+const AHEAD = [8, 16] as const;
+const TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2] as const;
+
 /** How advanced a spell is, from 0. */
 function rankOf(spell: SpellId): number {
 	return SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
@@ -293,9 +297,30 @@ export class Player {
 			waiting.push(now);
 			let late = waiting.shift()!;
 			let isAnswer = late.dodge === true || late.left === true || late.right === true;
-			this.step(isAnswer ? late : { ...late, move: now.move ?? NO_CONTROLS.move });
+			this.step(isAnswer ? late : { ...late, move: this.#footing(now) });
 		}
 		return !this.isFallen && this.time < ends;
+	}
+
+	/**
+	 * Where the feet go: the way they chose, or the closest one to it that stays off spikes and spores, which
+	 * anyone sees while backing away. Whoever strikes keeps facing the foe.
+	 */
+	#footing({ left, move = NO_CONTROLS.move, right }: Partial<Controls>): Vector {
+		let { hero, room } = this.game;
+		let isStill = move.x === 0 && move.y === 0;
+		if (isStill || left === true || right === true || isNasty(room, hero)) return move;
+		let turned = TURNS.map((angle) => ({
+			x: move.x * Math.cos(angle) - move.y * Math.sin(angle),
+			y: move.x * Math.sin(angle) + move.y * Math.cos(angle),
+		}));
+		let safe = turned.find((way, index) =>
+			AHEAD.every((far) => {
+				let [x, y] = [hero.x + way.x * far, hero.y + way.y * far];
+				return !isNasty(room, { x, y }) && (index === 0 || !isSolid(room, x, y));
+			}),
+		);
+		return safe ?? NO_CONTROLS.move;
 	}
 
 	/** Keeps someone who defends a place inside of it, whatever else they are doing. */
