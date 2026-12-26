@@ -741,7 +741,7 @@ level of its spell and the character's magic, answers hits with the effects of t
   - An invisible character is still heard, so running gives them away, and a foe in the middle of an attack ends it
     where they were. The awake foes of a room, which close its stairs to anybody else, leave them open to one they do not
     see. A boss still guards its own, and shut doors and passages still take a fight.
-  - Slipping past everybody gives about a fifth of the coins of a floor and a third of its experience, both from the rooms
+  - Slipping past everybody gives about a quarter of the coins of a floor and a third of its experience, both from the rooms
     that shut, which is what keeps it from being the best way to play: it is for leaving, for crossing a floor already known, and for a mission.
   - What a deceived foe beats counts as the character's. A great foe hesitates once every 12 seconds at most.
   - The double and the decoy have a pink edge and wash, and the invisible character a pale one, seen through.
