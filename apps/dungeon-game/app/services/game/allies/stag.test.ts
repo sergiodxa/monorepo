@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import { createFight, firstFoe, run } from "../../../test/foes";
 import { joinAlly, keepStill } from "../../../test/pack";
 
-import { ALLY_EFFECTS } from "./balance";
+import { ALLY_EFFECTS, ALONE } from "./balance";
 import { strikeAlly } from "./hits";
 import { ALLIES } from "./kinds/index";
 import { powerOfAlly } from "./state";
@@ -56,6 +56,20 @@ describe("the white stag", () => {
 		run(game, 1);
 		expect(wolf!.life).toBeCloseTo(0.5 + AURA.mends, 2);
 		expect(warrior!.life).toBeCloseTo(0.5);
+	});
+
+	test("heals nobody once the character leaves the fight to them", () => {
+		let lasted = (hasStag: boolean) => {
+			let game = createFight([{ species: "skeleton", at: { x: 160, y: 90 } }], { awake: true });
+			keepStill(game);
+			joinAlly(game, "wolf", { x: 160, y: 120 });
+			if (hasStag) joinAlly(game, "stag", { x: 160, y: 150 });
+			game.leftAlone = ALONE.grace;
+			run(game, 30, { until: () => game.allies.every(({ kind }) => kind !== "wolf") });
+			return game.leftAlone;
+		};
+		expect(lasted(true)).toBeCloseTo(lasted(false), 1);
+		expect(lasted(true)).toBeLessThan(ALONE.grace + ALONE.lasts + 1);
 	});
 
 	test("gives mana back in the middle of a fight, and more from level 5", () => {
