@@ -22,11 +22,11 @@ export const FORGE = branch({
 				{ level: 10, effect: "burn" },
 			],
 			numbers: {
-				power: { from: 1.25, to: 1.5 },
+				power: { from: 1.4, to: 1.8 },
 				mana: { from: 10, to: 11 },
 				cooldown: { from: 15, to: 14 },
 				chant: 0,
-				bite: 0.1,
+				bite: 0.5,
 				range: 0,
 			},
 		},
