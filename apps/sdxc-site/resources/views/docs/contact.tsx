@@ -18,7 +18,7 @@ import { text, weight } from "@sdxc/u/typography";
 import { Button, FieldError, Label, TextArea, TextField } from "@sdxc/ui";
 import { DocsPageHeader } from "@sdxc/ui/docs";
 
-import { CONTACT_INBOX } from "~/config/constants";
+import { CONTACT_INBOX, DISCORD_URL } from "~/config/constants";
 import routes from "~/routes/web";
 
 /** The fields a reader may get wrong, each with the message it shows. */
@@ -74,6 +74,14 @@ export default function ContactView(handle: Handle<ContactView.Props>) {
 							: "Still stuck after reading the guides? Ask here and the reply goes to your inbox."}
 					</DocsPageHeader.Description>
 				</DocsPageHeader>
+
+				<p mix={[m("1.5rem", 0, 0, 0), text("base")]}>
+					Join the{" "}
+					<a href={DISCORD_URL} mix={[fg("brand"), weight("medium")]}>
+						Discord community
+					</a>
+					.
+				</p>
 
 				{sent ? (
 					<p mix={[m("2rem", 0, 0, 0), text("base")]}>

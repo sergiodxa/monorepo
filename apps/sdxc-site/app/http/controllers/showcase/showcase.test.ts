@@ -213,7 +213,9 @@ describe("GET /showcase/:slug/demo", () => {
 		let response = await fetchApp(path);
 
 		expect(response.status).toBe(200);
-		expect(await response.text()).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+		let body = await response.text();
+		expect(body).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+		expect(body).not.toContain("discord.gg/P4j4kzpfE4");
 	});
 
 	test("serves a docs page's Markdown twin and keeps an app's .md path a screen", async () => {

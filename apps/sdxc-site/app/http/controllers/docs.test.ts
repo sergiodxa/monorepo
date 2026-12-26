@@ -85,6 +85,13 @@ describe("GET /docs", () => {
 		}
 	});
 
+	test("links the Discord community from the docs footer", async () => {
+		let body = await (await fetchApp("/docs")).text();
+
+		expect(body).toContain('href="https://discord.gg/P4j4kzpfE4"');
+		expect(body).toContain(">Community<");
+	});
+
 	test("lists the package reference with its count, and the changelog", async () => {
 		let body = await (await fetchApp("/docs")).text();
 
