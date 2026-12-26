@@ -12,7 +12,7 @@ Cuatro hechizos llaman a alguien que pelea a tu lado: el [[Esqueleto guerrero]],
 
 Un aliado te sigue y ataca por su cuenta, con un aviso antes de cada golpe como los enemigos. Va por cualquier enemigo que esté peleando, y empieza la pelea con uno que todavía no te notó cuando está cerca tuyo y a la vista. Deja a quien se aleja demasiado de vos y vuelve a tu lado. Si queda atrás, aparece junto a vos.
 
-No ve a los enemigos que se esconden, y espera a que empieces vos mientras la presa de [[Neit]] o los guardias de [[Hermes]] no te notaron.
+No ve a los enemigos que se esconden, y espera a que empieces vos mientras la presa de [[Neith]] o los guardias de [[Hermes]] no te notaron.
 
 Tus ataques y tus hechizos nunca lastiman a tus aliados, y ellos nunca te cierran el paso.
 
