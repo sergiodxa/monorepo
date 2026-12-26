@@ -22,6 +22,12 @@ const GROWTH = 8;
 const MAX_SLOWDOWN = 3;
 
 /**
+ * How many paired readings a shape gets. The quietest pair is the one another
+ * file's work stretched least; a quadratic shape misses every pair.
+ */
+const ROUNDS = 5;
+
+/**
  * How many more times a shape is measured after a slow reading. Other test files
  * share the machine, so one reading can land on their work; a quadratic shape
  * misses on every reading, by about {@link GROWTH} times the limit.
@@ -101,35 +107,48 @@ const SHAPES: Shape[] = [
 ];
 
 /**
- * The fastest of a few parses, which is the run a stray collection or scheduler pause
- * touched least.
+ * Milliseconds one parse took. The case stops when the parser rejects the
+ * document, so every recorded timing comes from an accepted parse.
  *
  * @param source - The document to parse
- * @returns Milliseconds the quickest parse took
+ * @returns Milliseconds the parse took
  */
-function fastestParse(source: string): number {
-	let fastest = Number.POSITIVE_INFINITY;
-	for (let attempt = 0; attempt < 5; attempt++) {
-		let started = performance.now();
-		let result = Markdown.parse(source);
-		let elapsed = performance.now() - started;
-		expect(isFailure(result)).toBe(false);
-		fastest = Math.min(fastest, elapsed);
+function parseMs(source: string): number {
+	let started = performance.now();
+	let result = Markdown.parse(source);
+	let elapsed = performance.now() - started;
+	expect(isFailure(result)).toBe(false);
+	return elapsed;
+}
+
+/**
+ * How much faster than its source the larger parse grew, from the quietest of
+ * {@link ROUNDS} pairs. Another file sharing the runner can stretch one pair past
+ * {@link MAX_SLOWDOWN}; a quadratic shape stays over it on every pair.
+ *
+ * @param smaller - The document at the shape's base size
+ * @param larger - The same shape repeated {@link GROWTH} times
+ * @returns The smallest slowdown any pair measured
+ */
+function quietestSlowdown(smaller: string, larger: string): number {
+	let growth = larger.length / smaller.length;
+	parseMs(smaller);
+	parseMs(larger);
+	let quietest = Number.POSITIVE_INFINITY;
+	for (let round = 0; round < ROUNDS; round++) {
+		let small = parseMs(smaller);
+		let large = parseMs(larger);
+		quietest = Math.min(quietest, large / Math.max(small, 0.05) / growth);
 	}
-	return fastest;
+	return quietest;
 }
 
 describe("pathological inputs scale linearly", () => {
 	test.each(SHAPES)("$name", { timeout: 30_000, retry: RETRIES }, ({ build, n }) => {
 		let smaller = build(n);
 		let larger = build(n * GROWTH);
-		fastestParse(smaller);
-		let small = fastestParse(smaller);
-		let large = fastestParse(larger);
-		let slowdown = large / Math.max(small, 0.05) / (larger.length / smaller.length);
+		let slowdown = quietestSlowdown(smaller, larger);
 
-		expect(slowdown, `${small.toFixed(2)}ms grew to ${large.toFixed(2)}ms`).toBeLessThan(
-			MAX_SLOWDOWN,
-		);
+		expect(slowdown, `slowdown ${slowdown.toFixed(3)}`).toBeLessThan(MAX_SLOWDOWN);
 	});
 });
