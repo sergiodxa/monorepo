@@ -9,6 +9,7 @@
 import type { Ally } from "~/app/services/game/allies/state";
 import type { Vector } from "~/app/services/game/types";
 import type { BoneAlly } from "~/resources/art/allies";
+import type { Artwork } from "~/resources/art/artwork";
 import type { CreaturePose } from "~/resources/art/creatures/creature";
 
 import { ALLIES, ALLY_TIMES } from "~/app/services/game/allies/balance";
@@ -16,6 +17,7 @@ import { FACINGS } from "~/app/services/game/combat";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { snap } from "~/resources/art/sprite";
+import { PULLS, STRING_AT } from "~/resources/art/weapons";
 
 import type { Brush, Scene, Standing } from "./scene";
 import type { SpellLight } from "./spells";
@@ -24,13 +26,16 @@ import { castShadow, drawBody, hold, stride } from "./brush";
 import { isMoving } from "./creatures";
 import { drawEffectAt, drawLookAt, toned } from "./studio";
 
+/** The pictures of what the skeletons hold. */
+type Arms = Artwork["allyArms"];
+
 /** The row where the skull of a skeleton ends. */
 const NECK = 13;
 
 /** How high the top of each is over its feet, in units. */
 const TALL: Readonly<Record<Ally["kind"], number>> = {
-	warrior: 24,
-	guard: 25,
+	warrior: 25,
+	archer: 25,
 	mage: 25,
 	golem: 34,
 };
@@ -45,7 +50,7 @@ const HOP = { time: 0.28, high: 5 } as const;
 const BAR = { width: 14, height: 3, full: "#58e8c0", low: "#f0b050", edge: "#0e2228" } as const;
 
 /** The light its eyes give, as a share of the light of a fire. */
-const GLEAM = { skeleton: 0.26, golem: 0.34, dart: 0.5 } as const;
+const GLEAM = { skeleton: 0.26, golem: 0.34, dart: 0.5, arrow: 0.3 } as const;
 
 /** Whether an ally is one of the skeletons. */
 function isBone(kind: Ally["kind"]): kind is BoneAlly {
@@ -66,6 +71,26 @@ function bladeOf({ action, facing }: Ally): { turn: number; out: number } {
 	return { turn: aim + side * (1.3 - share * 2.5), out: 8 };
 }
 
+/** Where the bow points while there is nothing to shoot, by the side the archer looks at. */
+const LOWERED: Readonly<Record<Ally["facing"], number>> = {
+	right: 0.45,
+	left: 2.7,
+	down: 0.9,
+	up: -0.6,
+};
+
+/** Draws the bow of the archer, with an arrow on its string from the start of the signal to the shot. */
+function drawBow(brush: Brush, arms: Arms, { action, facing }: Ally, { x, y }: Vector): void {
+	let isDrawing = action.kind === "windup";
+	let turn = "aim" in action ? Math.atan2(action.aim.y, action.aim.x) : LOWERED[facing];
+	let grip = { x: x + Math.cos(turn) * 6, y: y - 6 + Math.sin(turn) * 5, turn };
+	let isFull = isDrawing && action.time > ALLIES.archer.windup * 0.45;
+	let pull = isFull ? ("full" as const) : ("half" as const);
+	let picture = isFull ? arms.bowFull : arms.bowHalf;
+	hold(brush, isDrawing ? picture : arms.bow, { ...grip, from: [STRING_AT + 5.5, 8.5] });
+	if (isDrawing) hold(brush, arms.arrow, { ...grip, from: [4.5 + PULLS[pull], 2.5] });
+}
+
 /** Draws what a skeleton holds in its hand. */
 function drawArm(brush: Brush, { artwork, time }: Scene, ally: Ally, { x, y }: Vector): void {
 	let { action, facing, kind } = ally;
@@ -79,12 +104,16 @@ function drawArm(brush: Brush, { artwork, time }: Scene, ally: Ally, { x, y }: V
 		drawEffectAt(brush, "skeleton-mage/flight", { x: at.x, y: at.y - 16 }, { time, size });
 		return;
 	}
+	if (kind === "archer") {
+		drawBow(brush, artwork.allyArms, ally, { x, y });
+		return;
+	}
 	let { out, turn } = bladeOf(ally);
 	let grip = { x: x + Math.cos(turn) * 2 + 5 * side, y: y - 8 + Math.sin(turn) * (out - 5), turn };
 	hold(brush, artwork.allyArms.blade, { ...grip, from: [2, 2.5] });
 }
 
-/** Draws the shield of the guard on the side it looks at. */
+/** Draws the shield of the warrior on the side it looks at. */
 function drawShield(brush: Brush, { artwork }: Scene, { facing }: Ally, { x, y }: Vector): void {
 	let across = { down: -4, up: 4, left: -7, right: 7 }[facing];
 	hold(brush, artwork.allyArms.shield, { x: x + across, y: y - 2, from: [5, 12] });
@@ -98,7 +127,7 @@ function drawSkeleton(brush: Brush, scene: Scene, ally: Ally & { kind: BoneAlly 
 	let isBack = facing === "up";
 	let carried = () => {
 		drawArm(brush, scene, ally, at);
-		if (kind === "guard") drawShield(brush, scene, ally, at);
+		if (kind === "warrior") drawShield(brush, scene, ally, at);
 	};
 	if (isBack) carried();
 	drawBody(brush, toned(picture, sinceHit < FLASH ? "flash" : null), at.x, at.y, 1, NECK);
@@ -159,11 +188,15 @@ export function alliesOf(brush: Brush, scene: Scene): Standing[] {
 	return scene.game.allies.map((ally) => ({ y: ally.y, draw: () => drawAlly(brush, scene, ally) }));
 }
 
-/** Draws what the mage threw, with its shadow under it. */
-export function drawDarts(brush: Brush, { game, time }: Scene): void {
-	for (let { velocity, x, y } of game.darts) {
+/** Draws what the allies shot, with its shadow under it. */
+export function drawDarts(brush: Brush, { artwork, game, time }: Scene): void {
+	for (let { owner, velocity, x, y } of game.darts) {
 		castShadow(brush, x, y + 6, 0.5);
 		let turn = Math.atan2(velocity.y, velocity.x);
+		if (owner.kind === "archer") {
+			hold(brush, artwork.allyArms.arrow, { x, y: y - 4, turn, from: [9, 2.5] });
+			continue;
+		}
 		drawEffectAt(brush, "skeleton-mage/flight", { x, y }, { time, turn });
 	}
 }
@@ -176,7 +209,11 @@ export function alliesLights({ allies, darts }: Scene["game"]): SpellLight[] {
 		y: y - 12,
 		size: isBone(kind) ? GLEAM.skeleton : GLEAM.golem,
 	}));
-	let thrown = darts.map(({ x, y }) => ({ glow: "darkness" as const, x, y, size: GLEAM.dart }));
+	let thrown = darts.map(({ owner, x, y }) =>
+		owner.kind === "archer"
+			? { glow: "necromancy" as const, x, y, size: GLEAM.arrow }
+			: { glow: "darkness" as const, x, y, size: GLEAM.dart },
+	);
 	return [...eyes, ...thrown];
 }
 

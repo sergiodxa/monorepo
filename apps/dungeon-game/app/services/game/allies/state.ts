@@ -66,13 +66,16 @@ export interface Ally extends Vector {
 	readonly given: Set<number>;
 }
 
-/** Something a mage threw, on its way. */
+/** Something an ally shot, on its way: a dart of the mage or an arrow. */
 export interface Dart extends Vector {
 	owner: Ally;
 	velocity: Vector;
 	/** The distance it can still fly. */
 	left: number;
 	target: Foe | null;
+	/** The foes it has gone through, and how many more it can. */
+	readonly passed: Set<Foe>;
+	through: number;
 }
 
 /** Whoever a foe can go for. */

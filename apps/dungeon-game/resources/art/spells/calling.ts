@@ -115,6 +115,17 @@ const FLIGHT: Animation = animate(
 	},
 );
 
+/** An arrow that lands: a spark of pale fire that opens and splinters that fly back from it. */
+const LANDING: Animation = animate(
+	{ frames: 4, rate: 16, loops: false, width: 22, height: 20, anchor: [11, 10] },
+	NECROMANCY,
+	(effect, frame) => {
+		let share = (frame + 1) / 4;
+		if (frame < 2) effect.mark(ball(0, 0, 3.2 - frame, 3.2 - frame, frame === 0 ? "w" : "h"));
+		effect.mark(...rays(5, 2 + share * 4, 4 + share * 5, 1.1, share > 0.6 ? "g" : "s", 0.2));
+	},
+);
+
 /** Darkness that opens where a dart lands, as wide as the place it hurts. */
 function bursting(radius: number, frames: number): Animation {
 	let size = Math.ceil(radius * 2.3 + 8);
@@ -183,8 +194,8 @@ const EARTH_RISES: Animation = animate(
 /** The spell of the warrior. */
 export const skeletonWarrior = { rise: rising(20), falls: BONES } as const;
 
-/** The spell of the guard. */
-export const skeletonGuard = { rise: rising(20), falls: BONES } as const;
+/** The spell of the archer. */
+export const skeletonArcher = { rise: rising(20), falls: BONES, impact: LANDING } as const;
 
 /** The spell of the mage. */
 export const skeletonMage = {

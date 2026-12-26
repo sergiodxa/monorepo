@@ -1,6 +1,7 @@
 /**
  * Whoever a spell calls, drawn as the skeletons they are but dressed in the pale green of necromancy,
- * so nobody takes one for a foe: a scarf for the warrior, a tabard for the guard and a hood for the mage.
+ * so nobody takes one for a foe: a plume and a tabard for the warrior, who carries a sword and a shield, a
+ * hat with a feather for the archer and a hood for the mage.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,9 +11,10 @@ import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
 
 import { flip } from "./sprite";
+import { ARROWS, BOWS } from "./weapons";
 
 /** The allies that are skeletons. */
-export type BoneAlly = "warrior" | "guard" | "mage";
+export type BoneAlly = "warrior" | "archer" | "mage";
 
 /** Bone, the cloth over it, and the light of what moves them. */
 export const ALLY_PALETTE: Palette = {
@@ -28,7 +30,7 @@ export const ALLY_PALETTE: Palette = {
 	h: "#6a4a3a",
 };
 
-/** The skull of the warrior and the guard. */
+/** The skull of the warrior and the archer. */
 const SKULL: Grid = [
 	"...oobbbbbboo...",
 	"..obbbbbbbbbBo..",
@@ -44,19 +46,6 @@ const SKULL: Grid = [
 ];
 
 const WARRIOR: Grid = [
-	"................",
-	".....oooooo.....",
-	...SKULL,
-	"....ottttttTo...",
-	"...ottttttTToo..",
-	"..obooottoooBo..",
-	"..obobttbbBoBo..",
-	"..obooottoooBo..",
-	"...ottttttTo....",
-	"...otttttTTo....",
-];
-
-const GUARD: Grid = [
 	"......ottTo.....",
 	".....ottttTo....",
 	...SKULL,
@@ -67,6 +56,24 @@ const GUARD: Grid = [
 	"..obottttTToBo..",
 	"...oottttTToo...",
 	"....ottttTTo....",
+];
+
+/** A skull under a hat with a feather, and the arrows on its back. */
+const ARCHER: Grid = [
+	"...........ooo..",
+	".....oooooowwmo.",
+	"...oottttTowmo..",
+	"..ottttttTTmoo..",
+	".otttttttTTTTo..",
+	"oooooooooooooooo",
+	...SKULL.slice(4),
+	"wowottttthTTo...",
+	"mommottthtTToo..",
+	"ohhobothhoooBo..",
+	"ohhobohbbbBoBo..",
+	"ohhoohtoooooBo..",
+	".oo.ohttttTo....",
+	"....otttttTTo...",
 ];
 
 const MAGE: Grid = [
@@ -131,12 +138,34 @@ function gliding(robe: Grid): Grid[] {
 /** The walk of each. */
 export const ALLY_FRAMES: Readonly<Record<BoneAlly, ReadonlyArray<Grid>>> = {
 	warrior: walking(WARRIOR),
-	guard: walking(GUARD),
+	archer: walking(ARCHER),
 	mage: gliding(MAGE),
 };
 
-/** What they hold: the sword of the warrior and the guard lies to the right, and the rest stands. */
-export const ALLY_ARMS: Readonly<Record<"blade" | "shield" | "staff", Drawing>> = {
+/** The bow of the archer: bone for the wood, with tips and grip of the cloth it wears. */
+const BONE_BOW: Palette = {
+	o: "#0e2228",
+	g: "#2fae96",
+	G: "#1c6c68",
+	b: "#f0ecd0",
+	a: "#f0ecd0",
+	k: "#d8d0b0",
+	K: "#b0a888",
+	w: "#7dffe0",
+};
+
+/** What the hands of a skeleton can hold. */
+type AllyArm = "blade" | "shield" | "staff" | "bow" | "bowHalf" | "bowFull" | "arrow";
+
+/** What they hold: the sword, the bow and its arrow point to the right, and the rest stands. */
+export const ALLY_ARMS: Readonly<Record<AllyArm, Drawing>> = {
+	bow: { grid: BOWS.iron.rest.grid, palette: BONE_BOW },
+	bowHalf: { grid: BOWS.iron.half.grid, palette: BONE_BOW },
+	bowFull: { grid: BOWS.iron.full.grid, palette: BONE_BOW },
+	arrow: {
+		grid: ARROWS.iron.grid,
+		palette: { o: "#0e2228", w: "#7dffe0", k: "#d8d0b0", a: "#a8dcd8", A: "#5c9ca4", b: "#d0fff0" },
+	},
 	blade: {
 		palette: ALLY_PALETTE,
 		grid: [
@@ -191,7 +220,7 @@ export const ALLY_ARMS: Readonly<Record<"blade" | "shield" | "staff", Drawing>> 
 /** The color that tells each ally's orders apart, pale enough to read over any floor and in the dark. */
 export const ALLY_LIGHTS: Readonly<Record<BoneAlly | "golem", string>> = {
 	warrior: "#c0ffe8",
-	guard: "#a8d0ff",
+	archer: "#d8f078",
 	mage: "#f0b8ff",
 	golem: "#ffd890",
 };
@@ -216,11 +245,11 @@ export const SEND_BADGE: Drawing = {
 export const ALLY_FACES: Readonly<Record<BoneAlly | "golem", Drawing>> = {
 	warrior: {
 		palette: ALLY_PALETTE,
-		grid: [".oooooo.", "obbbbbBo", "obbbbbBo", "oeobbeoo", "obbbbbBo", ".obobBo.", "ottttTTo"],
+		grid: ["..ottTo.", ".oooooo.", "obbbbbBo", "oeobbeoo", "obbbbbBo", ".obobBo.", "..oooo.."],
 	},
-	guard: {
+	archer: {
 		palette: ALLY_PALETTE,
-		grid: ["oooooooo", "obttttBo", "obtwwTBo", "obtwwTBo", "obttTTBo", ".obTTBo.", "..oooo.."],
+		grid: [".....oo.", "..oooewo", ".otttTo.", "oooooooo", "oeobbeoo", ".obobBo.", "..oooo.."],
 	},
 	mage: {
 		palette: ALLY_PALETTE,

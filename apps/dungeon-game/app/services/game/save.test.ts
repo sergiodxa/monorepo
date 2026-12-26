@@ -307,3 +307,39 @@ test("a save from before the rivals has none, and one with them keeps who they a
 		waiting: [{ ...rival, traits: [] }],
 	});
 });
+
+test("whoever knew the skeleton guard gets the archer with all its practice, and so does every book of it", async () => {
+	let book = (id: string) => ({ type: "grimoire" as const, id, spell: "skeleton-guard" });
+	let progress = {
+		...SAVE.progress,
+		god: "hades",
+		magic: {
+			slots: [
+				{ spell: "skeleton-warrior", level: 12, uses: 3 },
+				{ spell: "skeleton-guard", level: 9, uses: 5 },
+				null,
+			],
+			gifted: true,
+			chests: { dry: 2, found: ["skeleton-guard", "mist"] },
+		},
+		bag: { ...SAVE.progress.bag, items: [book("bag-book")] },
+		chest: { items: [book("chest-book")], coins: 0 },
+		bags: [{ ...SAVE.progress.bags[0], items: [book("lost-book")] }],
+	};
+
+	let read = await readSave(JSON.stringify({ ...SAVE, progress }));
+	if (isFailure(read)) throw read.error;
+	let { bag, bags, chest, magic } = read.data.progress;
+	expect(magic).toEqual({
+		slots: [
+			{ spell: "skeleton-warrior", level: 12, uses: 3 },
+			{ spell: "skeleton-archer", level: 9, uses: 5 },
+			null,
+		],
+		gifted: true,
+		chests: { dry: 2, found: ["skeleton-archer", "mist"] },
+	});
+	for (let items of [bag.items, chest.items, bags[0]!.items]) {
+		expect(items).toMatchObject([{ type: "grimoire", spell: "skeleton-archer" }]);
+	}
+});

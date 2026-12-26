@@ -269,8 +269,8 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 		bite: 1,
 		range: 80,
 	},
-	"skeleton-guard": {
-		power: { from: 0.75, to: 0.9 },
+	"skeleton-archer": {
+		power: { from: 0.52, to: 0.58 },
 		mana: { from: 26, to: 28.5 },
 		cooldown: { from: 30, to: 26 },
 		chant: 0,

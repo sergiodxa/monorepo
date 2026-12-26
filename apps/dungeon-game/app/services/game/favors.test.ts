@@ -159,7 +159,7 @@ describe("Hades", () => {
 	function harvested(god: GodId) {
 		let { foe, game } = caster("skeleton-warrior", god, 0.1);
 		let near = createAlly("warrior", { x: foe.x + 30, y: foe.y }, { life: 0.5 });
-		let far = createAlly("guard", { x: foe.x + HADES.reach + 40, y: foe.y }, { life: 0.5 });
+		let far = createAlly("archer", { x: foe.x + HADES.reach + 40, y: foe.y }, { life: 0.5 });
 		game.allies.push(near, far);
 		hurt(game, foe, { power: 5, direction: { x: 0, y: -1 } }, HURT.foe, { harm: "melee" });
 		return { far, game, near };

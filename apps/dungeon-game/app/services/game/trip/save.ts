@@ -8,6 +8,7 @@
 
 import * as s from "remix/data-schema";
 
+import type { AllyKind } from "../allies/balance";
 import type { SavedAlly } from "../allies/company";
 import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
@@ -17,7 +18,7 @@ import type { StratumId } from "../world/types";
 import { ALLY_KINDS } from "../allies/balance";
 import { CRYSTAL_VALUES } from "../balance";
 import { TRAITS } from "../foes/traits";
-import { SPELLS } from "../magic/spells";
+import { SAVED_SPELL } from "../magic/progress";
 import { SPECIES } from "../types";
 import { STRATA } from "../world/types";
 
@@ -130,8 +131,11 @@ const CRYSTAL = s.object({
 	size: WHOLE.refine((size) => size < CRYSTAL_VALUES.length, "Not the size of a crystal"),
 });
 
+/** Which ally one is; a guard of an older save comes back as the archer its spell calls now. */
+const KIND = s.union([s.enum_(ALLY_KINDS), s.literal("guard").transform((): AllyKind => "archer")]);
+
 const ALLY = s.object({
-	kind: s.enum_(ALLY_KINDS),
+	kind: KIND,
 	level: WHOLE.refine((level) => level >= 1, "Levels begin at 1"),
 	life: AMOUNT.refine((life) => life <= 1, "A share of its life"),
 	x: s.number(),
@@ -149,7 +153,7 @@ const MEMORY = s.object({
 			.object({
 				left: WHOLE,
 				escapes: WHOLE,
-				spells: s.optional(s.array(s.enum_(SPELLS))),
+				spells: s.optional(s.array(SAVED_SPELL)),
 				cast: s.optional(s.number()),
 			})
 			.transform(({ cast, escapes, left, spells }) => ({

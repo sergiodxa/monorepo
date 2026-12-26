@@ -26,8 +26,7 @@ import { newBag, newChest } from "./inventory";
 import { createGems, createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
 import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
-import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
-import { SPELLS } from "./magic/spells";
+import { MAGIC_SCHEMA, noMagic, SAVED_SPELL } from "./magic/progress";
 import { newMarket } from "./market";
 import { rivalsSchema } from "./rivals/state";
 import { tripSchema } from "./trip/save";
@@ -126,7 +125,7 @@ const ITEM = s.variant("type", {
 	grimoire: s.object({
 		type: s.literal("grimoire"),
 		id: s.string(),
-		spell: s.enum_(SPELLS),
+		spell: SAVED_SPELL,
 	}),
 });
 

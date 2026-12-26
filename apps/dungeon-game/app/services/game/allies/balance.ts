@@ -10,7 +10,7 @@ import type { DamageType } from "../damage";
 import type { SpellId } from "../magic/spells";
 
 /** The allies, each called by its own spell. */
-export const ALLY_KINDS = ["warrior", "guard", "mage", "golem"] as const;
+export const ALLY_KINDS = ["warrior", "archer", "mage", "golem"] as const;
 
 /** One of the allies. */
 export type AllyKind = (typeof ALLY_KINDS)[number];
@@ -23,9 +23,12 @@ export interface AllyNumbers {
 	speed: number;
 	/** The power of the hits that end it at level 1 of its spell, and at the level of its last effect. */
 	life: { from: number; to: number };
-	/** The share of a hit that reaches it from the front, and from anywhere else. */
+	/**
+	 * The share of a hit that reaches it from the front, and from anywhere else. Under 1 at the front is a
+	 * shield, and a hit on it leaves what the ally is doing as it was.
+	 */
 	guards: { front: number; rest: number };
-	/** Whether a hit leaves what it is doing as it was. */
+	/** Whether a hit from any side leaves what it is doing as it was. */
 	isFirm: boolean;
 	/** What foes multiply their distance to it by when they choose whom to attack: under 1 calls them. */
 	draws: number;
@@ -45,32 +48,32 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 	warrior: {
 		spell: "skeleton-warrior",
 		damage: "slash",
-		speed: 66,
-		life: { from: 3.2, to: 3.5 },
-		guards: { front: 1, rest: 1 },
+		speed: 62,
+		life: { from: 2.4, to: 2.6 },
+		guards: { front: 0.7, rest: 1 },
 		isFirm: false,
-		draws: 1.25,
+		draws: 0.9,
 		reach: 24,
 		arc: 1,
 		presses: 45,
 		windup: 0.45,
 		strike: 0.2,
-		rest: 0.8,
+		rest: 1.05,
 	},
-	guard: {
-		spell: "skeleton-guard",
-		damage: "slash",
-		speed: 54,
-		life: { from: 4.2, to: 4.6 },
-		guards: { front: 0.4, rest: 1 },
-		isFirm: true,
-		draws: 0.6,
-		reach: 23,
-		arc: 0.9,
-		presses: 40,
-		windup: 0.6,
-		strike: 0.2,
-		rest: 1.2,
+	archer: {
+		spell: "skeleton-archer",
+		damage: "pierce",
+		speed: 60,
+		life: { from: 2, to: 2.2 },
+		guards: { front: 1, rest: 1 },
+		isFirm: false,
+		draws: 1.5,
+		reach: 160,
+		arc: 0,
+		presses: 0,
+		windup: 0.5,
+		strike: 0.15,
+		rest: 0.6,
 	},
 	mage: {
 		spell: "skeleton-mage",
@@ -133,7 +136,8 @@ export const STARTS = { near: 150 } as const;
 
 /**
  * The orders to an ally: how far ahead of the character a spot can be, how near one it arrives and fights,
- * the seconds it waits there with nobody to fight, and what a foe out of sight counts as further. Under
+ * the seconds it waits there with nobody to fight, the ones without getting closer before an archer shoots
+ * from where it is, and what a foe out of sight counts as further. Under
  * `renews` of its life, a spell that is ready calls it again instead of sending it.
  */
 export const ORDERS = {
@@ -141,6 +145,7 @@ export const ORDERS = {
 	arrives: 10,
 	around: 90,
 	waits: 4,
+	blocked: 0.3,
 	unseen: 1000,
 	renews: 0.35,
 } as const;
@@ -151,30 +156,41 @@ export const COMPANY = { near: 30, aside: 15, apart: 17, beside: 24 } as const;
 /** When an ally left behind appears beside the character: how far it is, or how long it has been stuck. */
 export const CATCHES_UP = { far: 230, stuck: 2.5 } as const;
 
-/** The darts of the mage: their speed, how close they pass to hit, how far they fly, and how they turn. */
-export const DARTS = {
-	speed: 150,
-	radius: 9,
-	range: 190,
-	spread: 0.26,
-	explodes: 26,
-	share: 0.6,
-	/** Radians each second a dart that follows its target turns. */
-	turns: 3.2,
-	/** The closest to a foe a mage likes to be. */
-	keeps: 64,
-} as const;
+/** What an ally that attacks from far away shoots, and how it stands. */
+export interface ShotNumbers {
+	/** Pixels each second it flies, how close it passes to a foe to hit, and how far it goes. */
+	speed: number;
+	radius: number;
+	range: number;
+	/** The angle between two that leave at once, in radians. */
+	spread: number;
+	/** The closest to a foe the ally likes to be. */
+	keeps: number;
+	/** Whether it stays on the spot it was sent to and shoots from there. */
+	holds: boolean;
+}
+
+/** The shots of each ally that has any. */
+export const SHOTS: Readonly<Partial<Record<AllyKind, ShotNumbers>>> = {
+	archer: { speed: 270, radius: 8, range: 230, spread: 0.1, keeps: 84, holds: true },
+	mage: { speed: 150, radius: 9, range: 190, spread: 0.26, keeps: 64, holds: false },
+};
+
+/** How far a dart of the mage explodes, the share it does there, and the radians each second one turns. */
+export const DARTS = { explodes: 26, share: 0.6, turns: 3.2 } as const;
 
 /** What the effects of the four spells are worth on an ally's hit, and on the ally. */
 export const ALLY_EFFECTS = {
 	push: 1.6,
+	/** The foes an arrow goes through before the one that stops it. */
+	through: 1,
 	/** Seconds a hit that stuns leaves a foe open, and how long the same ally waits to stun again. */
 	stun: 0.7,
 	stunEvery: 8,
 	poison: 3,
-	/** What the guard's life is multiplied by. */
+	/** What the life of an ally that lasts longer is multiplied by. */
 	endure: 1.25,
-	/** What a hit given back has of the guard's own, in power and in wounds, and how near its owner is. */
+	/** What a hit given back has of the ally's own, in power and in wounds, and how near its owner is. */
 	reflect: { share: 0.7, near: 46 },
 	/** How far the golem's blow on the ground reaches, all around it. */
 	ground: 40,

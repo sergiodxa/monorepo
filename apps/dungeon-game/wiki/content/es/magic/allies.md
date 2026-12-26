@@ -6,7 +6,7 @@ aliases:
 icon: /images/items/skeleton-warrior.png
 ---
 
-Cuatro hechizos llaman a alguien que pelea a tu lado: el [[Esqueleto guerrero]], el [[Esqueleto guardián]], el [[Esqueleto mago]] y el [[Gólem (hechizo)]]. Cada hechizo mantiene un aliado, así que con tres de ellos andás con una pequeña compañía.
+Cuatro hechizos llaman a alguien que pelea a tu lado: el [[Esqueleto guerrero]], el [[Esqueleto arquero]], el [[Esqueleto mago]] y el [[Gólem (hechizo)]]. Cada hechizo mantiene un aliado, así que con tres de ellos andás con una pequeña compañía.
 
 ## Cómo pelean
 
@@ -21,7 +21,7 @@ Tus ataques y tus hechizos nunca lastiman a tus aliados, y ellos nunca te cierra
 Mientras un aliado está en pie y hay un enemigo con quien pelear, el botón de su hechizo lo manda en lugar de lanzar. Una flecha sobre el hechizo te lo avisa.
 
 - **Tocalo** para mandar al aliado contra el enemigo que tenés adelante, o contra el más cercano.
-- **Mantenelo** para apuntar, y soltalo para mandarlo contra el enemigo que está en la línea. Si no hay nadie, va a ese lugar, pelea con quien tenga cerca y vuelve después de {{allies.ORDERS.waits}} segundos sin nadie con quien pelear.
+- **Mantenelo** para apuntar, y soltalo para mandarlo contra el enemigo que está en la línea. Si no hay nadie, va a ese lugar, pelea con quien tenga cerca y vuelve después de {{allies.ORDERS.waits}} segundos sin nadie con quien pelear. El arquero se queda en ese lugar y desde ahí le tira a quien vea.
 
 Mandarlo no gasta maná ni tiene espera, y mientras tanto podés seguir caminando, cubriéndote o atacando. Un anillo del color del aliado muestra adónde va. El aliado sigue con ese enemigo en cualquier parte de la sala, aunque todavía no te haya notado, hasta que cae, lo mandás a otro lado o salís de la sala.
 
@@ -29,7 +29,7 @@ Cuando al aliado le queda más o menos un tercio de la vida y su hechizo está l
 
 ## Cómo caen
 
-Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cerca, y se vuelven primero hacia el guardián y el gólem. Los jefes les prestan menos atención. Un aliado muestra una pequeña barra de vida por un rato después de cada golpe, y su cara está al lado de tu maná.
+Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cerca, y se vuelven primero hacia el gólem, y después hacia el guerrero. Los jefes les prestan menos atención. Un aliado muestra una pequeña barra de vida por un rato después de cada golpe, y su cara está al lado de tu maná.
 
 - Si lanzás el hechizo otra vez, llega un aliado nuevo con toda la vida. El anterior se va. Durante una pelea podés hacerlo cuando el aliado está por caer, y en cualquier momento si no hay enemigos.
 - La vida no vuelve sola.
@@ -50,6 +50,7 @@ El trofeo de un jefe sigue pidiendo un último golpe tuyo.
 - Si querés sorprender a alguien, pegale de lejos o antes de que lleguen tus aliados: un grupo que se despierta, se despierta entero.
 - Llamalos antes de abrir la puerta de una sala difícil, y dejá que vuelva el maná.
 - Pegá de vez en cuando, aunque sea de lejos, para que sigan enteros.
-- Mandá al guardián o al gólem contra el enemigo más fuerte, y ocupate del resto.
+- Mandá al guerrero o al gólem contra el enemigo más fuerte, y ocupate del resto.
+- Que siempre haya alguien entre los enemigos y quienes pelean de lejos. El arquero y el mago tienen poca vida.
 - Dejá que abran la pelea. Un enemigo ocupado con un aliado te muestra la espalda.
-- Si vas a elegir uno solo de estos hechizos, llevá al guardián si peleás de cerca y al guerrero si te quedás lejos.
+- Si vas a elegir uno solo de estos hechizos, llevá al guerrero si te quedás lejos y al arquero si peleás de cerca.

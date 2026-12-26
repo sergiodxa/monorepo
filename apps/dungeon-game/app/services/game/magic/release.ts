@@ -212,7 +212,7 @@ const CRAFTS: Readonly<Record<SpellId, Craft>> = {
 	eclipse: DARK_SUN,
 	golem: calling("golem"),
 	"skeleton-warrior": calling("warrior"),
-	"skeleton-guard": calling("guard"),
+	"skeleton-archer": calling("archer"),
 	"skeleton-mage": calling("mage"),
 };
 

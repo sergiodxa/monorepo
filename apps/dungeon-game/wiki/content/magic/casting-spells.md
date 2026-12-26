@@ -24,7 +24,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - **Earth** hits hard from close: [[Rock]], [[Spikes]] and the [[Golem (spell)]], which fights beside you.
 - **Light** looks after you: [[Ray of Light]], [[Sanctuary]] and [[Healing]].
 - **Darkness** poisons and weakens: [[Venom Dart]], [[Mist]] and [[Eclipse]].
-- **Necromancy** calls [[Allies]]: [[Skeleton Warrior]], [[Skeleton Guard]] and [[Skeleton Mage]].
+- **Necromancy** calls [[Allies]]: [[Skeleton Warrior]], [[Skeleton Archer]] and [[Skeleton Mage]].
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 

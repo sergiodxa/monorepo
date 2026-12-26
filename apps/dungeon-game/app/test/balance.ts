@@ -556,7 +556,7 @@ async function reportStarts({
 }
 
 /** The spells that call skeletons. */
-const BONES = ["skeleton-warrior", "skeleton-guard", "skeleton-mage"] as const;
+const BONES = ["skeleton-warrior", "skeleton-archer", "skeleton-mage"] as const;
 
 /** The attack spells a mage goes down with: the cheapest ones, the strongest ones, and some of each. */
 const ATTACKS = {
@@ -590,7 +590,7 @@ const COMPANIES: ReadonlyArray<Company> = [
 	{ name: "sword + skeletons", ids: [...BONES] },
 	{ name: "sword + golem", ids: ["golem"] },
 	{ name: "calls warrior", ids: ["skeleton-warrior"], isCaller: true },
-	{ name: "calls guard and mage", ids: ["skeleton-guard", "skeleton-mage"], isCaller: true },
+	{ name: "calls archer and mage", ids: ["skeleton-archer", "skeleton-mage"], isCaller: true },
 	{ name: "calls skeletons", ids: [...BONES], isCaller: true },
 	{
 		name: "the same, a skull",
@@ -602,7 +602,7 @@ const COMPANIES: ReadonlyArray<Company> = [
 	{ name: "calls golem", ids: ["golem"], isCaller: true },
 	{
 		name: "calls golem and two",
-		ids: ["golem", "skeleton-guard", "skeleton-mage"],
+		ids: ["golem", "skeleton-archer", "skeleton-mage"],
 		isCaller: true,
 	},
 ];

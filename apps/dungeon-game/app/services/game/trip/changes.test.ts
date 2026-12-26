@@ -126,13 +126,37 @@ describe("a trip that goes on", () => {
 
 	test("the allies come back as they were, and a save from before them has none", async () => {
 		let game = goTo(3);
-		callAlly(game, "guard", { x: game.hero.x, y: game.hero.y }, { isWoven: true, level: 7 });
+		callAlly(game, "archer", { x: game.hero.x, y: game.hero.y }, { isWoven: true, level: 7 });
 		game.allies[0]!.life = 0.4;
 		let next = await open(write(game));
-		expect(next.allies).toMatchObject([{ kind: "guard", level: 7, life: 0.4, isWoven: true }]);
+		expect(next.allies).toMatchObject([{ kind: "archer", level: 7, life: 0.4, isWoven: true }]);
 		let older = await open(write(game, (trip) => ({ ...trip, allies: undefined })));
 		expect(older.place).toBe("floor");
 		expect(older.allies).toEqual([]);
+	});
+
+	test("a guard of an older save comes back as the archer its spell calls now, in its place", async () => {
+		let game = goTo(3);
+		let { x, y } = game.hero;
+		callAlly(game, "archer", { x, y }, { isWoven: true, level: 7 });
+		game.allies[0]!.life = 0.4;
+		game.trip = { ...game.trip, attempt: { left: 2, escapes: 0, spells: ["skeleton-archer"] } };
+		let book = { type: "grimoire" as const, id: "book", spell: "skeleton-archer" as const };
+		game.room.fixtures.push({ kind: "loot", x: 90, y: 100, item: book });
+		let older = write(game)
+			.replace('"kind":"archer"', '"kind":"guard"')
+			.replaceAll("skeleton-archer", "skeleton-guard");
+		expect(older).toContain('"kind":"guard"');
+		expect(older.split("skeleton-guard")).toHaveLength(3);
+		let next = await open(older);
+		let [{ x: left, y: top }] = [game.allies[0]!];
+		expect(next.allies).toMatchObject([
+			{ kind: "archer", level: 7, life: 0.4, isWoven: true, x: left, y: top },
+		]);
+		expect(next.trip.attempt?.spells).toEqual(["skeleton-archer"]);
+		expect(next.room.fixtures).toContainEqual(
+			expect.objectContaining({ kind: "loot", item: { ...book, spell: "skeleton-archer" } }),
+		);
 	});
 
 	test.each([1, 3, 5, 9, 15, 16, 31, 45, 50, 75])("floor %i is as it was left", async (floor) => {

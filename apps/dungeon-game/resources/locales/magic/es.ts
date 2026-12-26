@@ -13,7 +13,7 @@ export default {
 		chant: "Recitá {$spell}: sale al terminar",
 		send: {
 			warrior: "Mandá a tu guerrero contra un enemigo",
-			guard: "Mandá a tu guardia contra un enemigo",
+			archer: "Mandá a tu arquero contra un enemigo",
 			mage: "Mandá a tu mago contra un enemigo",
 			golem: "Mandá a tu gólem contra un enemigo",
 		},
@@ -250,16 +250,21 @@ export default {
 		},
 		"skeleton-warrior": {
 			name: "Esqueleto guerrero",
-			about: "Llama a un esqueleto con espada que pelea por vos.",
-			effects: { push: "Sus cortes empujan.", pierce: "Sus cortes pasan los escudos." },
-		},
-		"skeleton-guard": {
-			name: "Esqueleto guardián",
-			about: "Llama a un esqueleto con escudo, y los enemigos van hacia él.",
+			about:
+				"Llama a un esqueleto con espada y escudo. Su escudo frena parte de lo que viene de frente.",
 			effects: {
-				stun: "Sus golpes aturden cada tanto.",
-				endure: "Aguanta muchos más golpes.",
+				endure: "Aguanta más golpes.",
 				reflect: "Devuelve parte de lo que frena su escudo.",
+			},
+		},
+		"skeleton-archer": {
+			name: "Esqueleto arquero",
+			about:
+				"Llama a un esqueleto con arco que tira desde muy lejos y retrocede ante los enemigos.",
+			effects: {
+				pierce: "Sus flechas atraviesan a un enemigo y le pegan al de atrás.",
+				multiply: "Tira dos flechas a la vez.",
+				stun: "Sus flechas aturden cada tanto.",
 			},
 		},
 		"skeleton-mage": {

@@ -36,7 +36,7 @@ export const SPELLS = [
 	"mist",
 	"eclipse",
 	"skeleton-warrior",
-	"skeleton-guard",
+	"skeleton-archer",
 	"skeleton-mage",
 ] as const;
 
@@ -283,17 +283,17 @@ export const SPELLBOOK: Readonly<Record<SpellId, Spell>> = {
 		element: "necromancy",
 		rank: "basic",
 		improvements: [
-			{ level: 5, effect: "push" },
-			{ level: 10, effect: "pierce" },
+			{ level: 5, effect: "endure" },
+			{ level: 10, effect: "reflect" },
 		],
 	},
-	"skeleton-guard": {
+	"skeleton-archer": {
 		element: "necromancy",
 		rank: "advanced",
 		improvements: [
-			{ level: 5, effect: "stun" },
-			{ level: 10, effect: "endure" },
-			{ level: 20, effect: "reflect" },
+			{ level: 5, effect: "pierce" },
+			{ level: 10, effect: "multiply" },
+			{ level: 20, effect: "stun" },
 		],
 	},
 	"skeleton-mage": {

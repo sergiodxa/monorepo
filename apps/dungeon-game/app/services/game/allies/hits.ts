@@ -65,7 +65,6 @@ export function hitFoe(
 	let landed = landingWith(game, ally.given, stunOf(ally))(foe, hit, {
 		bite: bite * share,
 		harm: "ally",
-		ignoresShield: ally.kind === "warrior" && hasEffect(ally, "pierce"),
 		spell,
 	});
 	if (!landed) return false;
@@ -117,7 +116,7 @@ function dimOf({ magic }: Game, { by }: Hit, from: Foe | null): number {
 
 /**
  * Lands an attack on an ally, and answers whether it did. One that comes at the front of a shield takes a
- * share, and a guard that has learned to gives part of a close one back to `from`.
+ * share, and one that has learned to gives part of a close one back to `from`.
  */
 export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = null): boolean {
 	if (!isOpenToHits(ally) || !game.allies.includes(ally)) return false;
@@ -129,7 +128,7 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 	ally.safe = ALLY_TIMES.safe;
 	ally.sinceHit = 0;
 	game.emit("ally-hit", ally, { ally: ally.kind });
-	if (!isFirm) {
+	if (!isFirm && !(isFacing && guards.front < 1)) {
 		let push = { x: hit.direction.x * 60, y: hit.direction.y * 60 };
 		ally.action = { kind: "stagger", time: 0, push };
 	}

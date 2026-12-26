@@ -45,10 +45,19 @@ export interface MagicProgress {
 	};
 }
 
+/**
+ * A spell as a save names it. One written when the second skeleton was a guard reads it as the archer that
+ * took its place, so whoever knew the spell, or had its book, keeps it with all its practice.
+ */
+export const SAVED_SPELL = s.union([
+	s.enum_(SPELLS),
+	s.literal("skeleton-guard").transform((): SpellId => "skeleton-archer"),
+]);
+
 /** A slot as the save keeps it. */
 const SLOT = s.nullable(
 	s.object({
-		spell: s.enum_(SPELLS),
+		spell: SAVED_SPELL,
 		level: s.number().pipe(checks.min(1)),
 		uses: s.number().pipe(checks.min(0)),
 	}),
@@ -64,7 +73,7 @@ export const MAGIC_SCHEMA = s.object({
 	slots: s.array(SLOT).refine((slots) => slots.length === SLOTS, "One place for each button"),
 	gifted: s.boolean(),
 	chests: s.defaulted(
-		s.object({ dry: s.number().pipe(checks.min(0)), found: s.array(s.enum_(SPELLS)) }),
+		s.object({ dry: s.number().pipe(checks.min(0)), found: s.array(SAVED_SPELL) }),
 		noChests,
 	),
 });

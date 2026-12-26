@@ -41,6 +41,16 @@ describe("the wiki", () => {
 		expect(body).toContain("noindex");
 	});
 
+	test.each(["/wiki", "/wiki/es"])(
+		"leads from the old address of the archer's page, under %s, to the new one",
+		async (base) => {
+			let { response } = await get(`${base}/magic/skeleton-guard`);
+
+			expect(response.status).toBe(308);
+			expect(response.headers.get("location")).toBe(`${base}/magic/skeleton-archer`);
+		},
+	);
+
 	test("allows its script without a nonce, so its pages can be shared", async () => {
 		let { body, response } = await get("/wiki/enemies/skeleton");
 

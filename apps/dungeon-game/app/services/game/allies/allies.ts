@@ -18,6 +18,7 @@ import { move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
 import { isInSight, isWall } from "../world/geometry";
 
+import type { ShotNumbers } from "./balance";
 import type { Ally, AllyAction, AllyOrder, Dart } from "./state";
 
 import {
@@ -30,6 +31,7 @@ import {
 	DARTS,
 	LEASH,
 	ORDERS,
+	SHOTS,
 	STARTS,
 } from "./balance";
 import { placeBeside } from "./company";
@@ -84,8 +86,26 @@ function isWithinReach({ hero, room }: Game, ally: Ally, foe: Foe): boolean {
 	return far <= STARTS.near && (isInSight(room, hero, foe) || isInSight(room, ally, foe));
 }
 
-/** Whether a foe is near enough to the spot an ally was sent to for it to fight it there. */
+/** Whether an ally has to stay on the spot it was sent to. */
+function isHolding({ kind, order }: Ally): boolean {
+	return order !== null && order.foe === null && SHOTS[kind]?.holds === true;
+}
+
+/** Whether an ally is still on its way to the spot it has to hold, with a way there left. */
+function isBound(ally: Ally): boolean {
+	let { order } = ally;
+	if (order === null || !isHolding(ally)) return false;
+	return order.idle < ORDERS.blocked && distanceOf(ally, order.spot) > ORDERS.arrives;
+}
+
+/**
+ * Whether a foe is near enough to the spot an ally was sent to for it to fight it there; for one that holds
+ * the spot, whether it can shoot it from where it is.
+ */
 function isAroundSpot({ room }: Game, ally: Ally, spot: Vector, foe: Foe): boolean {
+	if (isHolding(ally)) {
+		return distanceOf(ally, foe) <= ALLIES[ally.kind].reach && isInSight(room, ally, foe);
+	}
 	if (distanceOf(spot, foe) > ORDERS.around) return false;
 	return isInSight(room, spot, foe) || isInSight(room, ally, foe);
 }
@@ -193,14 +213,13 @@ function separate(game: Game, ally: Ally): void {
 	}
 }
 
-/** Goes up to a foe, or keeps a mage at its distance, and begins a strike once it reaches. */
+/** Goes up to a foe, or to where it can shoot it, and begins a strike once it reaches. */
 function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 	let { reach, speed } = ALLIES[ally.kind];
 	let distance = distanceOf(ally, target);
 	let toFoe = directionTo(ally, target);
-	let isMage = ally.kind === "mage";
 	let isSeen = isInSight(game.room, ally, target);
-	let isNear = distance <= (isMage ? reach : reach - 3);
+	let isNear = distance <= (ally.kind in SHOTS ? reach : reach - 3);
 	if (isNear && isSeen && !isDodging(target)) {
 		ally.facing = facingOf(toFoe);
 		turnTo(ally, { kind: "windup", time: 0, aim: toFoe });
@@ -213,12 +232,22 @@ function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 	ally.facing = facingOf(way);
 }
 
-/** Steps back from a foe that came too close, for a mage between two darts. */
+/** The nearest foe that fights and is closer to an ally than it likes, or null. */
+function nearestThreat({ room }: Game, ally: Ally, keeps: number): Foe | null {
+	let near = room.foes.filter(
+		(foe) => isAwake(foe) && !isBeaten(foe) && !isUnseen(foe) && distanceOf(ally, foe) <= keeps,
+	);
+	return near.sort((one, other) => distanceOf(ally, one) - distanceOf(ally, other))[0] ?? null;
+}
+
+/** Steps back between two shots from a foe that came too close, unless the ally has a spot to hold. */
 function giveGround(game: Game, ally: Ally, seconds: number): void {
-	let { target } = ally;
-	if (ally.kind !== "mage" || target === null || distanceOf(ally, target) > DARTS.keeps) return;
-	let away = directionTo(target, ally);
-	let { speed } = ALLIES.mage;
+	let shot = SHOTS[ally.kind];
+	if (shot === undefined || isHolding(ally)) return;
+	let threat = nearestThreat(game, ally, shot.keeps);
+	if (threat === null) return;
+	let away = directionTo(threat, ally);
+	let { speed } = ALLIES[ally.kind];
 	if (walk(game, ally, away, speed, seconds)) {
 		walk(game, ally, { x: -away.y, y: away.x }, speed, seconds);
 	}
@@ -238,29 +267,32 @@ function press(game: Game, ally: Ally, target: Foe, seconds: number): Vector {
 	return aim;
 }
 
-/** Throws the darts of a mage, two at once when its spell has learned to. */
-function throwDarts(game: Game, ally: Ally, aim: Vector): void {
+/** Shoots what an ally throws, two at once when its spell has learned to. */
+function shoot(game: Game, ally: Ally, { range, speed, spread }: ShotNumbers, aim: Vector): void {
 	let count = hasEffect(ally, "multiply") ? 2 : 1;
 	for (let index = 0; index < count; index++) {
-		let turn = (index - (count - 1) / 2) * DARTS.spread;
+		let turn = (index - (count - 1) / 2) * spread;
 		let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 		let way = { x: aim.x * cos - aim.y * sin, y: aim.x * sin + aim.y * cos };
 		game.darts.push({
 			owner: ally,
 			x: ally.x,
 			y: ally.y - 4,
-			velocity: { x: way.x * DARTS.speed, y: way.y * DARTS.speed },
-			left: DARTS.range,
+			velocity: { x: way.x * speed, y: way.y * speed },
+			left: range,
 			target: ally.target,
+			passed: new Set(),
+			through: hasEffect(ally, "pierce") ? ALLY_EFFECTS.through : 0,
 		});
 	}
 	game.emit("ally-cast", ally, { ally: ally.kind });
 }
 
-/** Lands the strike of an ally: a mage's darts leave, and a blade or a fist hits whoever is ahead. */
+/** Lands the strike of an ally: what it shoots leaves, and a blade or a fist hits whoever is ahead. */
 function land(game: Game, ally: Ally, aim: Vector): void {
-	if (ally.kind === "mage") {
-		throwDarts(game, ally, aim);
+	let shot = SHOTS[ally.kind];
+	if (shot !== undefined) {
+		shoot(game, ally, shot, aim);
 		return;
 	}
 	let { arc, reach } = ALLIES[ally.kind];
@@ -284,8 +316,8 @@ function land(game: Game, ally: Ally, aim: Vector): void {
  * through its friends, so whoever stands between them never holds it back.
  */
 function live(game: Game, ally: Ally, seconds: number): void {
-	ally.target = chooseTarget(game, ally);
 	let { order } = ally;
+	ally.target = isBound(ally) ? null : chooseTarget(game, ally);
 	if (ally.target !== null) {
 		if (order !== null) order.idle = 0;
 		fight(game, ally, ally.target, seconds);
@@ -351,31 +383,53 @@ function steer(game: Game, { owner, target, velocity, x, y }: Dart, seconds: num
 	off = Math.atan2(Math.sin(off), Math.cos(off));
 	let most = DARTS.turns * seconds;
 	let angle = now + Math.max(-most, Math.min(most, off));
-	velocity.x = Math.cos(angle) * DARTS.speed;
-	velocity.y = Math.sin(angle) * DARTS.speed;
+	let speed = Math.hypot(velocity.x, velocity.y);
+	velocity.x = Math.cos(angle) * speed;
+	velocity.y = Math.sin(angle) * speed;
 }
 
-/** Flies a dart for a step, and answers whether it is still in the air. */
-function fly(game: Game, dart: Dart, seconds: number): boolean {
-	steer(game, dart, seconds);
-	dart.x += dart.velocity.x * seconds;
-	dart.y += dart.velocity.y * seconds;
-	dart.left -= DARTS.speed * seconds;
-	let { owner, velocity, x, y } = dart;
-	let direction = directionTo({ x: 0, y: 0 }, velocity);
-	let struck = game.room.foes.find(
+/** The foe a shot touches where it is, leaving out those it already went through. */
+function touchedBy(game: Game, { owner, passed, x, y }: Dart): Foe | undefined {
+	let radius = SHOTS[owner.kind]?.radius ?? 0;
+	return game.room.foes.find(
 		(foe) =>
+			!passed.has(foe) &&
 			isFair(game, owner, foe) &&
 			!isDodging(foe) &&
-			Math.hypot(foe.x - x, foe.y - 4 - y) < DARTS.radius,
+			Math.hypot(foe.x - x, foe.y - 4 - y) < radius,
 	);
-	if (struck === undefined && dart.left > 0 && !isWall(game.room, x, y)) return true;
-	if (struck !== undefined) {
-		if (reflects(struck, direction)) game.emit("blocked", struck);
-		else hitFoe(game, owner, struck, { direction });
+}
+
+/** Lands a shot on a foe, and answers whether it got into it; a stun counts for the next ones. */
+function pin(game: Game, { owner, velocity }: Dart, foe: Foe): boolean {
+	let direction = directionTo({ x: 0, y: 0 }, velocity);
+	if (reflects(foe, direction)) {
+		game.emit("blocked", foe);
+		return false;
 	}
+	let landed = hitFoe(game, owner, foe, { direction });
+	if (landed && owner.stuns <= 0) owner.stuns = ALLY_EFFECTS.stunEvery;
+	return landed;
+}
+
+/** Flies a shot for a step, through the foes it can, and answers whether it is still in the air. */
+function fly(game: Game, dart: Dart, seconds: number): boolean {
+	steer(game, dart, seconds);
+	let { owner, velocity } = dart;
+	dart.x += velocity.x * seconds;
+	dart.y += velocity.y * seconds;
+	dart.left -= Math.hypot(velocity.x, velocity.y) * seconds;
+	let { x, y } = dart;
+	let struck = touchedBy(game, dart);
+	if (struck === undefined && dart.left > 0 && !isWall(game.room, x, y)) return true;
+	let landed = struck !== undefined && pin(game, dart, struck);
 	let radius = hasEffect(owner, "explode") ? DARTS.explodes : 0;
 	game.emit("ally-dart", dart, { ally: owner.kind, radius });
+	if (landed && dart.through > 0) {
+		dart.through--;
+		dart.passed.add(struck!);
+		return true;
+	}
 	if (radius > 0) {
 		burstAround(game, owner, {
 			x,

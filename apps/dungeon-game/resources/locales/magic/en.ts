@@ -13,7 +13,7 @@ export default {
 		chant: "Chant {$spell}: it leaves at the end",
 		send: {
 			warrior: "Send your warrior at a foe",
-			guard: "Send your guard at a foe",
+			archer: "Send your archer at a foe",
 			mage: "Send your mage at a foe",
 			golem: "Send your golem at a foe",
 		},
@@ -249,16 +249,20 @@ export default {
 		},
 		"skeleton-warrior": {
 			name: "Skeleton Warrior",
-			about: "Calls a skeleton with a sword that fights for you.",
-			effects: { push: "Its cuts push.", pierce: "Its cuts get past shields." },
-		},
-		"skeleton-guard": {
-			name: "Skeleton Guard",
-			about: "Calls a skeleton with a shield, and foes turn to it.",
+			about:
+				"Calls a skeleton with a sword and a shield. Its shield stops part of what comes from the front.",
 			effects: {
-				stun: "Its blows stun now and then.",
-				endure: "Takes many more hits.",
+				endure: "Takes more hits.",
 				reflect: "Gives back part of what its shield stops.",
+			},
+		},
+		"skeleton-archer": {
+			name: "Skeleton Archer",
+			about: "Calls a skeleton with a bow that shoots from far away and steps back from foes.",
+			effects: {
+				pierce: "Its arrows go through a foe and reach the one behind.",
+				multiply: "Shoots two arrows at once.",
+				stun: "Its arrows stun now and then.",
 			},
 		},
 		"skeleton-mage": {

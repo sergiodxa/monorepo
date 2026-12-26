@@ -649,7 +649,8 @@ export const spells = {
 		blips: [
 			...rattle(0, 6, v),
 			{ instrument: cry({ attack: 0.1, decay: 0.4, gain: 0.3, cutoff: 900 }), pitch: 57 + v },
-			...after(0.4, chime([64 + v, 67 + v], 0.1, 0.4, 0.22)),
+			{ instrument: clang(0.3, 0.3), pitch: 57 + v, at: 0.4 },
+			...after(0.45, chime([64 + v, 67 + v], 0.1, 0.4, 0.22)),
 		],
 		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
 		loudness: -12,
@@ -662,22 +663,39 @@ export const spells = {
 		],
 		loudness: -14,
 	}),
-	"skeleton-guard-cast": (v: number): Recipe => ({
+	"skeleton-archer-cast": (v: number): Recipe => ({
 		blips: [
-			...rattle(0, 7, v - 4),
-			{ instrument: clang(0.4, 0.4), pitch: 57 + v, at: 0.45 },
-			...after(0.5, chime([60 + v, 64 + v], 0.1, 0.5, 0.22)),
+			...rattle(0, 6, v + 4),
+			{
+				instrument: cry({ attack: 0.2, decay: 0.14, gain: 0.3, from: -7, time: 0.2 }),
+				pitch: 57 + v,
+			},
+			{ instrument: thump(0.12, 0.6, 9), pitch: 55 + v, at: 0.45 },
+			...after(0.5, chime([67 + v, 71 + v], 0.1, 0.4, 0.22)),
 		],
 		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
-		loudness: -11.5,
+		loudness: -12,
 	}),
-	"skeleton-guard-flight": (v: number): Recipe => ({ blips: rattle(0, 4, v - 5), loudness: -19 }),
-	"skeleton-guard-impact": (v: number): Recipe => ({
+	"skeleton-archer-flight": (v: number): Recipe => ({
 		blips: [
-			rush(0, { attack: 0.03, decay: 0.14, gain: 0.7, cutoff: 1200 + v * 100, opens: 1500 }),
-			{ instrument: thump(0.14, 0.6, 12), pitch: 43 + v, at: 0.06 },
+			...rattle(0, 2, v + 4),
+			{
+				instrument: cry({ attack: 0.3, decay: 0.12, gain: 0.35, from: -7, time: 0.3 }),
+				pitch: 55 + v,
+			},
 		],
-		loudness: -13,
+		loudness: -19,
+	}),
+	"skeleton-archer-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.1, 0.7, 10), pitch: 54 + v },
+			{
+				instrument: cry({ attack: 0.001, decay: 0.14, gain: 0.35, from: 3, time: 0.03 }),
+				pitch: 64 + v,
+			},
+			rush(0.02, { attack: 0.01, decay: 0.1, gain: 0.4, cutoff: 3200 + v * 200, opens: 1400 }),
+		],
+		loudness: -15,
 	}),
 	"skeleton-mage-cast": (v: number): Recipe => ({
 		blips: [
