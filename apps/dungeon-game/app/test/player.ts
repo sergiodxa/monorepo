@@ -37,6 +37,7 @@ import {
 } from "../services/game/foes/state";
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
 import { FIELD, REAPING } from "../services/game/growth/balance";
+import { featAsked } from "../services/game/growth/feats";
 import { HEALING, HURRICANE, SANCTUARY, SPELL_NUMBERS } from "../services/game/magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
@@ -164,8 +165,14 @@ const BACK = -0.4;
 /** The share of the openings used for a charged attack, for the followers of whoever rewards it. */
 const CHARGES: Readonly<Partial<Record<GodId, number>>> = { kagutsuchi: 0.6, thor: 0.6 };
 
+/** The share of anybody whose god asks for charged attacks on this level. */
+const CHARGES_ASKED = 0.6;
+
 /** The share of anyone else's. */
 const CHARGES_OTHERS = 0.15;
+
+/** Seconds an arrow is held past a full draw by somebody whose god asks for whole ones. */
+const FIRMLY = 0.05;
 
 /** How advanced a spell is, from 0. */
 function rankOf(spell: SpellId): number {
@@ -591,6 +598,19 @@ export class Player {
 		return { move: carefulWay(this.game.room, hero, middle) };
 	}
 
+	/** Whether the god asks for charged attacks on this level. */
+	get #isAskedToCharge(): boolean {
+		let { god, growth } = this.game.progress;
+		return god !== null && featAsked(growth, god) === "charged";
+	}
+
+	/** The share of the openings used for a charged attack. */
+	get #chargeShare(): number {
+		if (this.#isAskedToCharge) return CHARGES_ASKED;
+		let { god } = this.game.progress;
+		return (god === null ? null : CHARGES[god]) ?? CHARGES_OTHERS;
+	}
+
 	/** Walks up to a foe, around its shield when it has one, and strikes it with either hand. */
 	#strike(target: Foe, distance: number): Partial<Controls> {
 		let { hero, progress, room } = this.game;
@@ -620,9 +640,7 @@ export class Player {
 		if (distance > reach || !isSeen) {
 			if (distance < 100 && this.time > this.#thinks && hero.stamina > 60) {
 				this.#thinks = this.time + 2;
-				let { god } = progress;
-				let likes = (god === null ? null : CHARGES[god]) ?? CHARGES_OTHERS;
-				if (this.#random.bool(likes)) this.#charging = own;
+				if (this.#random.bool(this.#chargeShare)) this.#charging = own;
 			}
 			let runs = isAwake(target) && distance > 90 && hero.stamina > 80;
 			return { move: this.#way(target), run: runs };
@@ -649,7 +667,8 @@ export class Player {
 		let isSeen = this.#hasShot(target);
 		if (hero.action.kind === "charge") {
 			let { full } = (BOW.chain[chain.right] ?? BOW.chain[0]!).time;
-			let isEnough = hero.action.time >= (distance < 45 ? full * 0.4 : full);
+			let whole = this.#isAskedToCharge ? full + FIRMLY : full;
+			let isEnough = hero.action.time >= (distance < 45 ? full * 0.4 : whole);
 			if (!isSeen) return { aim, move: this.#way(target), right: true };
 			return { aim, right: !isEnough };
 		}
@@ -658,7 +677,7 @@ export class Player {
 		if (distance < 50 && !this.#isOpen(target)) {
 			return { move: this.#wayOut(target), run: hero.stamina > 50 };
 		}
-		return { aim, right: this.tick % 6 < 3 };
+		return { aim, right: this.#isAskedToCharge || this.tick % 6 < 3 };
 	}
 
 	/** Whether an arrow has room to reach a foe, at the height it flies and past the edges of a pillar. */
