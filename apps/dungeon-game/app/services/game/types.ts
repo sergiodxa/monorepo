@@ -162,6 +162,8 @@ export interface Hero extends Vector {
 	strikes?: { hand: Hand; swing: number; isOther: boolean };
 	/** The spells cast and the arrows let go, which some pieces with a name count. */
 	casts?: number;
+	/** Whether a spell has just marked the weapon for its next hit, or the swing that hit is part of. */
+	carved?: boolean | number;
 	shots?: number;
 	/** Seconds left until the eye of Horus can stop another wound. */
 	unguarded?: number;
@@ -635,6 +637,15 @@ export const UNIQUES = [
 	"horus",
 	"scarab",
 	"magatama",
+	"gjallarhorn",
+	"amalthea",
+	"olifant",
+	"sigrdrifa",
+	"rok",
+	"jelling",
+	"dionysus",
+	"agamemnon",
+	"tutankhamun",
 ] as const;
 
 /** A piece with a name of its own. */

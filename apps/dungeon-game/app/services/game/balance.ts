@@ -880,6 +880,24 @@ export const UNIQUE = {
 	scarab: 0.4,
 	/** The mana a block and a well-timed one give. */
 	magatama: { block: 4, parry: 10 },
+	/** Seconds every foe of the room that has noticed the character freezes when they call an ally. */
+	gjallarhorn: 1,
+	/** The share of its life each ally recovers with a foe that spells or allies take down. */
+	amalthea: 0.15,
+	/** The power of the hits of the allies while the character is wounded. */
+	olifant: 1.35,
+	/** The power of the first hit of a weapon after a spell, and the mana it gives back. */
+	sigrdrifa: { power: 1.8, mana: 3 },
+	/** What each hit in a row adds to the power of a spell, and the most hits that count. */
+	rok: { each: 0.03, most: 10 },
+	/** The power of a hit on a foe whose last one was of the other kind, a spell or a weapon. */
+	jelling: 1.2,
+	/** Seconds the foes around lose sight of whoever rolls through an attack, how far that reaches, and the power of their spells right after. */
+	dionysus: { blind: 2, radius: 130, power: 1.3 },
+	/** The power of a spell on a foe that does not see the character. */
+	agamemnon: 1.5,
+	/** Seconds the foes around freeze when they wound the character, and how far that reaches, in pixels. */
+	tutankhamun: { stun: 1.5, radius: 90 },
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

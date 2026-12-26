@@ -13,6 +13,8 @@ import { parsePage } from "@sdxc/wiki";
 
 import type { Language } from "~/app/services/play/language";
 
+import { namesInUse } from "~/app/services/game/magic/objects";
+import { UNIQUES } from "~/app/services/game/types";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
@@ -51,11 +53,22 @@ function articlePage(family: FamilyId, slug: string, language: Language): Page {
 	};
 }
 
+/**
+ * Whether an article is about a piece with a name that nobody can find yet, because no branch of magic uses
+ * its object. Its text waits, and the page appears with the branch.
+ */
+export function isWaiting({ language, title }: Pick<Page, "language" | "title">): boolean {
+	let { uniques } = WORDS[language as Language].game.items;
+	let name = UNIQUES.find((unique) => uniques[unique] === title);
+	return name !== undefined && !namesInUse().includes(name);
+}
+
 /** Every article in every language of the game. */
 export function articlePages(): Page[] {
-	return (Object.keys(FAMILIES) as FamilyId[]).flatMap((family) =>
+	let all = (Object.keys(FAMILIES) as FamilyId[]).flatMap((family) =>
 		slugsOf(family).flatMap((slug) =>
 			LANGUAGES.map((language) => articlePage(family, slug, language)),
 		),
 	);
+	return all.filter((page) => !isWaiting(page));
 }

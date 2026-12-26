@@ -16,7 +16,7 @@ import { createFight, firstFoe, run } from "../../../test/foes";
 import { createAlly, powerOfAlly, wholeOfAlly } from "../allies/state";
 import { NO_CONTROLS } from "../engine";
 import { plainFocus } from "../gear";
-import { rollShape } from "../loot";
+import { makeEquipment, rollShape } from "../loot";
 import { BRANCH_OBJECTS } from "../types";
 
 import type { Branch } from "./branch";
@@ -24,7 +24,7 @@ import type { SpellElement, SpellId } from "./spells";
 
 import { BRANCHES } from "./branches/index";
 import { SANCTUARY } from "./branches/light/balance";
-import { objectsInUse } from "./objects";
+import { namesInUse, objectsInUse } from "./objects";
 import { SPELLBOOK } from "./spells";
 
 /** Has a branch of today name an object. */
@@ -73,6 +73,25 @@ describe("an object no branch names", () => {
 		name("wind", "horn");
 		expect(objectsInUse()).toEqual(["book", "orb", "skull", "horn"]);
 		expect(found()).toEqual(new Set(["book", "orb", "skull", "horn"]));
+	});
+
+	test("keeps its pieces with a name out of what luck finds until a branch names it", () => {
+		let pieces = ["gjallarhorn", "amalthea", "olifant"] as const;
+		let named = (shape: FocusKind) => {
+			let making = { level: 80, luck: 1e6, shape: { type: "focus", focus: shape } } as const;
+			let made = Array.from({ length: 60 }, (_, seed) => {
+				return makeEquipment(createRandom(seed), `found-${seed}`, making).unique;
+			});
+			return new Set(made.filter((unique) => unique !== null));
+		};
+		expect(namesInUse().filter((name) => pieces.some((one) => one === name))).toEqual([]);
+		expect(named("horn").size).toBe(0);
+		expect(named("skull").size).toBeGreaterThan(0);
+		name("wind", "horn");
+		expect(namesInUse()).toEqual(expect.arrayContaining([...pieces]));
+		expect(namesInUse()).not.toContain("rok");
+		expect(pieces).toEqual(expect.arrayContaining([...named("horn")]));
+		expect(named("horn").size).toBeGreaterThan(0);
 	});
 
 	test("gives every spell a little power and nothing else", () => {

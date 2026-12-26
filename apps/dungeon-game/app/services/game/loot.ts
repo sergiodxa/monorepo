@@ -36,8 +36,8 @@ import {
 	UNIQUE_PIECES,
 	WEAPON_MATERIALS,
 } from "./items";
-import { objectsInUse } from "./magic/objects";
-import { PARTS, RARITIES, UNIQUES, WEAPON_KINDS } from "./types";
+import { namesInUse, objectsInUse } from "./magic/objects";
+import { PARTS, RARITIES, WEAPON_KINDS } from "./types";
 
 /** The kind of equipment to make. */
 export type Shape =
@@ -244,7 +244,7 @@ export function kindOf(shape: Shape): KindOfPiece {
 /** The names of a rarity that luck can still find, among the ones of a kind when it is given. */
 function namesLeft(rarity: Rarity, { shape, taken }: Pick<Making, "shape" | "taken">): UniqueId[] {
 	let had = taken?.();
-	return UNIQUES.filter((name) => {
+	return namesInUse().filter((name) => {
 		let piece = UNIQUE_PIECES[name];
 		if (piece.rarity !== rarity || piece.isTrophy === true || had?.has(name) === true) return false;
 		return shape === undefined || kindOf(piece) === kindOf(shape);

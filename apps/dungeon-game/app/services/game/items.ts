@@ -148,6 +148,15 @@ export const UNIQUE_PIECES: Readonly<
 	horus: { rarity: "mythic", type: "accessory", shape: "amulet" },
 	scarab: { rarity: "legendary", type: "accessory", shape: "amulet" },
 	magatama: { rarity: "legendary", type: "accessory", shape: "amulet" },
+	gjallarhorn: { rarity: "mythic", type: "focus", focus: "horn" },
+	amalthea: { rarity: "legendary", type: "focus", focus: "horn" },
+	olifant: { rarity: "legendary", type: "focus", focus: "horn" },
+	sigrdrifa: { rarity: "mythic", type: "focus", focus: "runestone" },
+	rok: { rarity: "legendary", type: "focus", focus: "runestone" },
+	jelling: { rarity: "legendary", type: "focus", focus: "runestone" },
+	dionysus: { rarity: "mythic", type: "focus", focus: "mask" },
+	agamemnon: { rarity: "legendary", type: "focus", focus: "mask" },
+	tutankhamun: { rarity: "legendary", type: "focus", focus: "mask" },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */

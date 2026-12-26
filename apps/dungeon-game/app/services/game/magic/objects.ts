@@ -6,11 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FocusKind } from "../types";
+import type { FocusKind, UniqueId } from "../types";
 
 import { FOCUS } from "../balance";
-import { isBranchObject } from "../items";
-import { FOCUS_KINDS } from "../types";
+import { isBranchObject, UNIQUE_PIECES } from "../items";
+import { FOCUS_KINDS, UNIQUES } from "../types";
 
 import type { Branch } from "./branch";
 import type { MagicStats } from "./progress";
@@ -28,6 +28,15 @@ function branchOf(spell: SpellId): Branch {
 export function objectsInUse(): FocusKind[] {
 	let named = Object.values<Branch>(BRANCHES).map(({ object }) => object);
 	return FOCUS_KINDS.filter((kind) => !isBranchObject(kind) || named.includes(kind));
+}
+
+/** The pieces with a name there are: all of them but those whose object no branch names yet. */
+export function namesInUse(): UniqueId[] {
+	let objects = objectsInUse();
+	return UNIQUES.filter((name) => {
+		let piece = UNIQUE_PIECES[name];
+		return piece.type !== "focus" || objects.includes(piece.focus);
+	});
 }
 
 /**

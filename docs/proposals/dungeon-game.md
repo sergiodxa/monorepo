@@ -736,13 +736,26 @@ room for the four gods in the church.
 | Runestone | Runes    | Stronger runes, and one more that can wait                      |
 | Mask      | Illusion | Stronger illusions that last longer                             |
 
-- Each object has a mythic piece and two legendary ones, not built yet:
+- Each object has a mythic piece and two legendary ones. They are built, and wait with their wiki pages until a
+  branch names the object:
 
 | Object    | Mythic             | Legendary                              |
 | --------- | ------------------ | -------------------------------------- |
 | Horn      | Gjallarhorn        | Horn of Amalthea; Olifant              |
 | Runestone | Runes of Sigrdrífa | Rök Stone; Jelling Stone               |
 | Mask      | Mask of Dionysus   | Mask of Agamemnon; Mask of Tutankhamun |
+
+| Piece               | What it does                                                                   |
+| ------------------- | ------------------------------------------------------------------------------ |
+| Gjallarhorn         | Calling an ally freezes every foe that has noticed the character               |
+| Horn of Amalthea    | A foe that spells or allies bring down gives every ally some life              |
+| Olifant             | Allies hit harder while the character has a wound                              |
+| Runes of Sigrdrífa  | The first hit of a weapon after a spell is much stronger and gives mana        |
+| Rök Stone           | Spells hit harder with each hit in a row                                       |
+| Jelling Stone       | A spell and a weapon that take turns on a foe hit harder                       |
+| Mask of Dionysus    | Rolling through an attack hides the character and makes the next spells harder |
+| Mask of Agamemnon   | Spells hit harder on whoever does not see the character                        |
+| Mask of Tutankhamun | A wound freezes the foes around                                                |
 
 ### What equipment adds to spells
 
@@ -1094,7 +1107,7 @@ champions from floor 5.
   mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart
   from the crystals monsters leave, and improving a piece never fails.
 - Each of the 19 kinds of equipment (10 weapons, the shield, 3 pieces of armor, 3 objects for spells, the
-  ring and the amulet) has one mythic piece and two or three legendary ones, each with a power of its own.
+  ring and the amulet), and of the 3 objects made for a branch of magic, has one mythic piece and two or three legendary ones, each with a power of its own.
 - Each one comes out once in a playthrough: while the character has it, luck never makes another.
 - Mythic pieces cannot be sold. No shop, bank or trade-in takes one, and the counter says why.
 - A legendary piece can come out again once it was sold or broke for good.
@@ -1148,7 +1161,7 @@ champions from floor 5.
 - A named piece is an object a myth, a legend, a saga or history tells of, of the same kind when there is
   one, or something tied to a figure of a myth. Its power comes from that story, and its wiki page tells it.
   Objects that are sacred to a living religion are left out, and an invented name is the last resort.
-- Luck finds 19 mythic pieces and 38 legendary ones. The trophies of the five bosses are the third legendary
+- Luck finds 19 mythic pieces and 38 legendary ones, and one and two more with each object of a branch. The trophies of the five bosses are the third legendary
   piece of their kind. A power changes how somebody fights before it raises a number, and a mythic one does
   more than the legendary ones of its kind without winning alone. The numbers are `UNIQUE` in `balance.ts`,
   and what each piece does is data in `named/powers.ts`.

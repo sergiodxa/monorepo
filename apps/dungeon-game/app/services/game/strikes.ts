@@ -105,6 +105,7 @@ import {
 	isGuarded,
 	namedHit,
 	noteHit,
+	isCarved,
 	powerOfPiece,
 	stareAt,
 } from "./named/named";
@@ -297,6 +298,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isCharged,
 		isFinisher: isFinal,
 		isOther: alternates(game, hit.hand ?? "right", hit.swing),
+		isCarved: isCarved(game, hit.swing),
 	});
 	let power = hit.power * ambush.power * skill * edge.power * named.power * (reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;
@@ -610,7 +612,7 @@ export function hurt(
 		marks,
 		...(spell === undefined ? {} : { spell }),
 	});
-	noteHit(foe);
+	noteHit(foe, harm);
 	if (hit.effects !== undefined) leave(foe, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")

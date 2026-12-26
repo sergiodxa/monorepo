@@ -13,11 +13,13 @@ import { describe, expect, test } from "vitest";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { SKILL_IDS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
+import { namesInUse } from "~/app/services/game/magic/objects";
 import { SPELLS } from "~/app/services/game/magic/spells";
-import { GODS, WEAPON_KINDS } from "~/app/services/game/types";
+import { GODS, UNIQUES, WEAPON_KINDS } from "~/app/services/game/types";
 import { RULES } from "~/app/services/game/world/balance";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
+import { whenObjectsAreUsed } from "~/app/test/objects";
 
 import { CATALOG } from "./catalog";
 import { ITEM_PICTURES } from "./item-pictures";
@@ -26,6 +28,9 @@ import { fileOf, textOf, writtenFiles } from "./texts";
 import { WORDS } from "./words";
 
 const PAGES = wikiPages();
+
+/** The wiki once some branch of magic uses each object, with the pieces that wait for one. */
+const COMPLETE = whenObjectsAreUsed(wikiPages);
 
 /** Where the pages of the categories are, whose texts are in the locales. */
 const MADE = "-/category/";
@@ -51,8 +56,13 @@ function pageAt(slug: string, language: string): Page {
 	return PAGES.find((page) => page.slug === slug && page.language === language)!;
 }
 
-describe.each(LANGUAGES)("the wiki in %s", (language) => {
-	let pages = PAGES.filter((page) => page.language === language);
+describe.each(
+	LANGUAGES.flatMap((language) => [
+		{ language, name: "today", all: PAGES },
+		{ language, name: "with every object in use", all: COMPLETE },
+	]),
+)("the wiki in $language, $name", ({ all, language }) => {
+	let pages = all.filter((page) => page.language === language);
 	/** The pages a link finds by their names; one of a category is found by its address alone. */
 	let named = pages.filter(({ slug }) => !slug.startsWith(MADE));
 
@@ -114,7 +124,9 @@ test("every weapon, spell and god of the game has a page", () => {
 });
 
 test("everybody with a name and every named piece of the game has a page", () => {
-	let titles = new Set(PAGES.filter(({ language }) => language === "es").map(({ title }) => title));
+	let titles = new Set(
+		COMPLETE.filter(({ language }) => language === "es").map(({ title }) => title),
+	);
 	let { economy, items, people, story, trade } = WORDS.es.game;
 	let keepers = [...Object.values(trade.keepers), ...Object.values(economy.keepers)];
 	let names = [...Object.values(people), ...keepers].map(({ name }) => name);
@@ -141,12 +153,23 @@ test.each(LANGUAGES)("every skill is in the lists of the wiki in %s", (language)
 });
 
 test("every file is the text of a page", () => {
-	let asked = new Set(PAGES.map(({ language, slug }) => fileOf(slug, language as "en")));
+	let asked = new Set(COMPLETE.map(({ language, slug }) => fileOf(slug, language as "en")));
 	expect(writtenFiles().filter((file) => !asked.has(file))).toEqual([]);
 });
 
+test("the pieces of an object no branch uses have no page and are in no list until one does", () => {
+	let { uniques } = WORDS.en.game.items;
+	let waiting = UNIQUES.filter((unique) => !namesInUse().includes(unique));
+	for (let unique of waiting) {
+		let about = (pages: Page[]) => pages.filter(({ title }) => title === uniques[unique]).length;
+		expect([about(PAGES), about(COMPLETE)], unique).toEqual([0, expect.any(Number)]);
+		expect(about(COMPLETE), unique).toBeGreaterThan(0);
+		expect(JSON.stringify(PAGES), unique).not.toContain(uniques[unique]);
+	}
+});
+
 test("every picture of an item can be drawn", () => {
-	for (let { body, icon, infobox, slug } of PAGES) {
+	for (let { body, icon, infobox, slug } of COMPLETE) {
 		let said = JSON.stringify([body, icon, infobox]);
 		for (let [, item] of said.matchAll(/\/images\/items\/([\w-]+)\.png/g)) {
 			expect(ITEM_PICTURES, slug).toContain(item);

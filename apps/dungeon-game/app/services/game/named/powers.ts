@@ -38,6 +38,12 @@ export type Condition =
 	| "stronger"
 	| "untouched"
 	| "weak"
+	/** It cannot see the character: it has not noticed them, or has lost sight of them. */
+	| "fooled"
+	/** The last hit it took was of the other kind: a spell before a weapon, or a weapon before a spell. */
+	| "joined"
+	/** It is the first of a weapon since the last spell. */
+	| "carved"
 	/** The hit is one of the basic spells. */
 	| "basic";
 
@@ -84,6 +90,8 @@ export interface Around {
 	push?: number;
 	/** Whether bosses and the rest of the great ones feel it too. */
 	isForAll?: boolean;
+	/** Whether whoever has not noticed the character stays as they are. */
+	isForAwake?: boolean;
 }
 
 /** What follows from something that happened. */
@@ -96,13 +104,15 @@ export interface Answer {
 	heals?: boolean;
 	/** The condition every piece in use recovers. */
 	mends?: number;
+	/** The share of its life every ally recovers. */
+	feeds?: number;
 	around?: Around;
 	/** The share of the last hit that bursts out of who fell to it. */
 	burst?: { share: number; damage: DamageType };
 }
 
 /** The moments a piece can answer. A kill counts when it was made with what the piece goes with. */
-export type Moment = "kill" | "parry" | "block" | "evade" | "wound" | "ally-fell";
+export type Moment = "kill" | "parry" | "block" | "evade" | "wound" | "ally-called" | "ally-fell";
 
 /** Everything a piece with a name does. */
 export interface NamedPower {
@@ -132,6 +142,7 @@ export interface NamedPower {
 
 const { ajax, eryx, draupnir, excalibur, gyges, harpe, muramasa } = UNIQUE;
 const { carnwennan, magatama, andvari, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
+const { dionysus, sigrdrifa } = UNIQUE;
 
 /** What every piece with a name does. Gleipnir's is how it is held, so the hands know it. */
 export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
@@ -232,4 +243,27 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	horus: { guards: UNIQUE.horus },
 	scarab: { ailing: UNIQUE.scarab },
 	magatama: { on: { block: { mana: magatama.block }, parry: { mana: magatama.parry } } },
+	gjallarhorn: {
+		on: {
+			"ally-called": {
+				around: {
+					radius: Infinity,
+					stun: UNIQUE.gjallarhorn,
+					isForAll: true,
+					isForAwake: true,
+				},
+			},
+		},
+	},
+	amalthea: { on: { kill: { feeds: UNIQUE.amalthea } } },
+	olifant: { edges: [{ scope: "allies", when: ["hurt"], power: UNIQUE.olifant }] },
+	sigrdrifa: { edges: [{ scope: "weapons", when: ["carved"], ...sigrdrifa }] },
+	rok: { edges: [{ rising: UNIQUE.rok }] },
+	jelling: { edges: [{ scope: "all", when: ["joined"], power: UNIQUE.jelling }] },
+	dionysus: {
+		on: { evade: { around: { blind: dionysus.blind, radius: dionysus.radius } } },
+		edges: [{ when: ["evaded"], power: dionysus.power }],
+	},
+	agamemnon: { edges: [{ when: ["fooled"], power: UNIQUE.agamemnon }] },
+	tutankhamun: { on: { wound: { around: UNIQUE.tutankhamun } } },
 };

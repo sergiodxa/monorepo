@@ -140,6 +140,7 @@ const MARKED: Readonly<Record<string, readonly [base: string, mark: keyof typeof
 	ú: ["u", "acute"],
 	ý: ["y", "acute"],
 	ü: ["u", "dieresis"],
+	ö: ["o", "dieresis"],
 	ñ: ["n", "tilde"],
 };
 

@@ -24,15 +24,15 @@ import { createFoe } from "../foes/create";
 import { isEquipment, isTrophy, UNIQUE_PIECES } from "../items";
 import { DEFAULT_LOOK } from "../look";
 import { findMythic, makeEquipment } from "../loot";
+import { namesInUse } from "../magic/objects";
 import { buyOffer, sellItem, stockToday } from "../market";
 import { readSave, SAVE_VERSION } from "../save";
 import { buyGear, tradeInValue } from "../trade";
-import { UNIQUES } from "../types";
 
 import { namesHad } from "./having";
 
 /** The names luck can find. */
-const FINDABLE = UNIQUES.filter((unique) => !isTrophy({ unique }));
+const FINDABLE = namesInUse().filter((unique) => !isTrophy({ unique }));
 
 /** A playthrough with some pieces in the chest at home, which has room for all. */
 function keeping(names: ReadonlyArray<UniqueId>): Progress {

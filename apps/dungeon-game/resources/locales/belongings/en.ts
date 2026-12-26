@@ -145,6 +145,17 @@ export default {
 			"Stops a wound that would have reached you. It needs a minute and a half to do it again.",
 		scarab: "Fire, poison and slowness last less than half as long on you.",
 		magatama: "Blocking gives you mana, and more if you do it just in time.",
+		gjallarhorn: "When you call an ally, it sounds, and every foe that has seen you freezes.",
+		amalthea: "Each foe your spells or your allies bring down gives your allies some life back.",
+		olifant: "While you are wounded, your allies hit harder.",
+		sigrdrifa: "After a spell, the next hit of your weapon is much stronger and gives you mana.",
+		rok: "Your spells hit harder with each hit in a row of your weapon.",
+		jelling:
+			"A spell hits harder on whoever your weapon hit last, and your weapon on whoever a spell did.",
+		dionysus:
+			"Roll through an attack, and the foes around lose sight of you. Your spells hit harder right after.",
+		agamemnon: "Your spells hit harder on whoever does not see you.",
+		tutankhamun: "When you are wounded, the foes around you freeze.",
 	},
 	part: "Monster parts. Sold in the shop, and used in commissions.",
 	equip: "Equip",

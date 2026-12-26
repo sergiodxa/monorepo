@@ -68,14 +68,15 @@ export function hitFoe(
 	let { bite } = SPELLBOOK[spell].numbers;
 	let named = namedHit(game, foe, { harm: "ally", spell, damage, direction });
 	let effects = joinEffects(effectsOf(ally), named.effects);
-	let hit: Hit = { power: powerOfAlly(game, ally) * share, direction, damage, effects };
+	let power = powerOfAlly(game, ally) * share * named.power;
+	let hit: Hit = { power, direction, damage, effects };
 	let landed = landingWith(game, ally.given, stunOf(ally))(foe, hit, {
 		bite: bite * share,
 		harm: "ally",
 		spell,
 	});
 	if (!landed) return false;
-	followHit(game, foe, named, { damage, power: hit.power });
+	followHit(game, foe, named, { damage, power });
 	game.train("magic", ALLY_EARNS, foe);
 	if (ally.met.has(foe)) return true;
 	ally.met.add(foe);

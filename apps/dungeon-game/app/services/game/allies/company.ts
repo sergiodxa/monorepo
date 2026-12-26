@@ -10,6 +10,7 @@ import type { Game } from "../engine";
 import type { Vector } from "../types";
 
 import { isBlocked } from "../movement";
+import { happen } from "../named/named";
 import { isClear } from "../world/geometry";
 
 import type { AllyKind } from "./kinds/index";
@@ -81,6 +82,7 @@ export function callAlly(
 	let ally = createAlly(kind, spot, of);
 	game.allies = [...game.allies, ally];
 	game.emit("ally-rose", ally, { ally: kind });
+	happen(game, "ally-called", { at: ally });
 }
 
 /** Lets whoever an ally takes the place of go. */

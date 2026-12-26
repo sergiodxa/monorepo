@@ -20,7 +20,7 @@ import { directionTo } from "../combat";
 import { isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
-import { isAwake, isBeaten, isStronger } from "../foes/state";
+import { isAwake, isBeaten, isLost, isStronger } from "../foes/state";
 import { isSteady, steadyAfter } from "../foes/traits";
 import { joinEffects } from "../gear";
 import { weaveOf } from "../gods";
@@ -83,6 +83,8 @@ export interface NamedStrike {
 	isCharged?: boolean;
 	isFinisher?: boolean;
 	isOther?: boolean;
+	/** Whether it is part of the first swing or shot since the last spell. */
+	isCarved?: boolean;
 }
 
 /** Everything the pieces in use give one hit. */
@@ -176,6 +178,12 @@ function meets(game: Game, foe: Foe, strike: NamedStrike, condition: Condition):
 			return !STRUCK.has(foe);
 		case "weak":
 			return verdictOf(foe, strike.damage, game.floor) === "weak";
+		case "fooled":
+			return !isAwake(foe) || isLost(foe);
+		case "joined":
+			return STRUCK.get(foe) === (strike.harm === "spell" ? "weapon" : "spell");
+		case "carved":
+			return strike.isCarved === true;
 		case "basic":
 			return strike.spell !== undefined && SPELLBOOK[strike.spell].rank === "basic";
 	}
@@ -215,12 +223,14 @@ function addEdge(sum: NamedHit, edge: NamedEdge, hits: number): void {
 /** Seconds after rolling through an attack during which a hit still answers it. */
 const EVADED = 1.5;
 
-/** The foes a hit has already got to. */
-const STRUCK = new WeakSet<Foe>();
+/** The foes a hit has already got to, with what the last one was made with. */
+const STRUCK = new WeakMap<Foe, "other" | "spell" | "weapon">();
 
 /** Notes that a hit got past the shield of a foe, so the next one is no longer the first. */
-export function noteHit(foe: Foe): void {
-	STRUCK.add(foe);
+export function noteHit(foe: Foe, harm: Harm): void {
+	let isWeapon = harm === "melee" || harm === "bow";
+	let other = harm === "spell" ? ("spell" as const) : ("other" as const);
+	STRUCK.set(foe, isWeapon ? "weapon" : other);
 }
 
 /** Has a foe lose sight of the character for some seconds. */
@@ -276,10 +286,15 @@ function closestTo({ room }: Game, from: Foe): Foe | null {
 }
 
 /** Reaches the foes around a point with what a piece does to them. */
-function reachAround(game: Game, at: Vector, { isForAll = false, radius, ...does }: Around): void {
+function reachAround(
+	game: Game,
+	at: Vector,
+	{ isForAll = false, isForAwake = false, radius, ...does }: Around,
+): void {
 	let { blind = 0, push = 0, stun: seconds = 0 } = does;
 	for (let foe of game.room.foes) {
 		if (isBeaten(foe) || Math.hypot(foe.x - at.x, foe.y - at.y) > radius) continue;
+		if (isForAwake && !isAwake(foe)) continue;
 		if (isForAll) {
 			stun(foe, seconds);
 			continue;
@@ -326,11 +341,21 @@ export function happen(game: Game, moment: Moment, about: Happening = {}): void 
 /** Does what a piece answers to a moment. */
 function give(game: Game, answer: Answer, { at, foe, power = 0 }: Happening): void {
 	let { hero } = game;
-	let { around, burst, heals = false, mana = 0, mends = 0, safe = 0, stamina = 0 } = answer;
+	let {
+		around,
+		burst,
+		feeds = 0,
+		heals = false,
+		mana = 0,
+		mends = 0,
+		safe = 0,
+		stamina = 0,
+	} = answer;
 	breathe(game, stamina);
 	game.magic.restore(mana);
 	hero.safe = Math.max(hero.safe, safe);
 	if (heals && mend(game, 1) > 0) game.emit("drank", hero);
+	for (let ally of game.allies) ally.life = Math.min(1, ally.life + feeds);
 	if (mends > 0) mendGear(game.progress.gear, mends);
 	if (around !== undefined) reachAround(game, at ?? hero, around);
 	if (burst !== undefined && foe !== undefined && power > 0) {
@@ -374,12 +399,13 @@ export function stareAt(game: Game, foe: Foe): void {
 	if (seconds > 0 && !isGreat(foe)) stun(foe, seconds);
 }
 
-/** Counts a spell cast, and gives its mana back when it is the one that costs none. */
+/** Counts a spell cast, which marks the weapon for its next hit, and gives its mana back when it is the one that costs none. */
 export function countCast(
 	game: Game,
 	{ isWoven = false, spell }: { isWoven?: boolean | undefined; spell: SpellId },
 ): void {
 	let { hero, magic, progress } = game;
+	hero.carved = true;
 	let every = inUse(progress.gear).find(({ power }) => power.freeCast !== undefined)?.power
 		.freeCast;
 	if (every === undefined) return;
@@ -398,4 +424,13 @@ export function alternates({ hero }: Game, hand: Hand, swing: number | undefined
 	let isOther = before !== undefined && hero.combo.hits > 1 && before.hand !== hand;
 	hero.strikes = { hand, swing, isOther };
 	return isOther;
+}
+
+/** Whether a hit of a weapon is part of the first swing or shot since the last spell, whoever it reaches. */
+export function isCarved({ hero }: Game, swing: number | undefined): boolean {
+	if (hero.carved === true) {
+		hero.carved = swing ?? false;
+		return true;
+	}
+	return swing !== undefined && hero.carved === swing;
 }

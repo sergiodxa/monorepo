@@ -50,7 +50,7 @@ import {
 	rarityWeights,
 	spoilsOf,
 } from "~/app/services/game/loot";
-import { objectsInUse } from "~/app/services/game/magic/objects";
+import { namesInUse, objectsInUse } from "~/app/services/game/magic/objects";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
 import { newProgress } from "~/app/services/game/start";
@@ -62,7 +62,6 @@ import {
 	PARTS,
 	RARITIES,
 	SPECIES,
-	UNIQUES,
 	WEAPON_KINDS,
 } from "~/app/services/game/types";
 import { effectsOfHit } from "~/app/services/game/weapons/effects";
@@ -331,7 +330,8 @@ function namedTable(belongs: (id: UniqueId) => boolean, { words }: Writing): str
 	let { kinds, uniques } = words.game.items;
 	return markdownTable(
 		[columns.name, columns.piece, columns.does],
-		UNIQUES.filter(belongs)
+		namesInUse()
+			.filter(belongs)
 			.sort(byKind)
 			.map((id) => {
 				let kind = kindOf(UNIQUE_PIECES[id]);

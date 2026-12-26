@@ -14,7 +14,8 @@ import type { Controls, Equipment, Foe, FoeSpecies, Hand, UniqueId, Vector } fro
 
 import { createFight, run } from "../../../test/foes";
 import { pieceNamed, unnamed, wearing } from "../../../test/named";
-import { strikeAlly } from "../allies/hits";
+import { callAlly } from "../allies/company";
+import { hitFoe, strikeAlly } from "../allies/hits";
 import { createAlly } from "../allies/state";
 import { UNIQUE } from "../balance";
 import { Game } from "../engine";
@@ -155,7 +156,7 @@ test("each kind of equipment has one mythic piece and two legendary ones that lu
 		counts[rarity]++;
 		kinds.set(kind, counts);
 	}
-	expect(kinds.size).toBe(19);
+	expect(kinds.size).toBe(22);
 	for (let [kind, counts] of kinds) expect(counts, kind).toEqual({ legendary: 2, mythic: 1 });
 });
 
@@ -638,5 +639,130 @@ describe("on an ally", () => {
 		strikeAlly(game, one, { power: 1e6, direction: { x: 0, y: 1 } });
 		run(game, 0.05);
 		expect(foe.action.kind).toBe("stagger");
+	});
+});
+
+describe("the objects of a branch of magic", () => {
+	test("Gjallarhorn freezes everyone who has noticed the character as an ally is called", () => {
+		let called = (piece: Equipment) => {
+			let { foe, game, rest } = fight(piece, {
+				others: [
+					{ x: 60, y: 60 },
+					{ x: 260, y: 60 },
+				],
+			});
+			rest[1]!.action = { kind: "idle", time: 0 };
+			callAlly(game, "warrior", { x: 160, y: 118 }, { isWoven: false, level: 1 });
+			return [foe, ...rest].map(({ action }) => action.kind);
+		};
+		expect(called(pieceNamed("gjallarhorn"))).toEqual(["stagger", "stagger", "idle"]);
+		expect(called(unnamed("gjallarhorn"))).toEqual(["rest", "rest", "idle"]);
+	});
+
+	test("the horn of Amalthea gives life to the allies with each foe a spell takes down", () => {
+		let left = (piece: Equipment, life: number) => {
+			let { foe, game } = fight(piece, { spell: "fireball" });
+			let one = createAlly("mage", { x: 60, y: 200 }, { level: 1, life });
+			game.allies.push(one);
+			fell(game, foe, cast);
+			return one.life;
+		};
+		expect(left(pieceNamed("amalthea"), 0.5)).toBeCloseTo(0.5 + UNIQUE.amalthea);
+		expect(left(pieceNamed("amalthea"), 0.95)).toBe(1);
+		expect(left(unnamed("amalthea"), 0.5)).toBeCloseTo(0.5);
+	});
+
+	test("Olifant makes the allies hit harder while the character has a wound", () => {
+		let blow = (wounds: number) => (game: Game, boss: Foe) => {
+			game.hero.wounds = wounds;
+			hitFoe(game, ally(game), boss, { direction: { x: 0, y: -1 } });
+		};
+		expect(gain("olifant", blow(1))).toBeCloseTo(UNIQUE.olifant);
+		expect(gain("olifant", blow(0))).toBeCloseTo(1);
+	});
+
+	test("the runes of Sigrdrífa are for the first hit after a spell, on everyone it reaches", () => {
+		let hits = (count: number) => (game: Game, boss: Foe) => {
+			cast(game);
+			let before = boss.life;
+			let last = before;
+			for (let one = 0; one < count; one++) {
+				last = boss.life;
+				tap(game, "right", 0.6);
+			}
+			boss.life = turningPointOf(boss) - 0.01 - (last - boss.life);
+		};
+		let setting = { spell: "fireball" } as const;
+		expect(gain("sigrdrifa", hits(1), setting)).toBeCloseTo(UNIQUE.sigrdrifa.power);
+		expect(gain("sigrdrifa", hits(2), setting)).toBeCloseTo(1);
+
+		let given = (piece: Equipment) => {
+			let { game } = fight(piece, { others: [{ x: 168, y: 107 }], spell: "fireball" });
+			cast(game);
+			game.magic.mana = 0;
+			tap(game, "right", 0.2);
+			return game.magic.mana;
+		};
+		let mana = given(pieceNamed("sigrdrifa")) - given(unnamed("sigrdrifa"));
+		expect(mana).toBeCloseTo(UNIQUE.sigrdrifa.mana * 2);
+	});
+
+	test("the stone of Rök makes a spell stronger with each hit in a row", () => {
+		let after = (hits: number) => (game: Game) => {
+			game.hero.combo = { hits, time: 9 };
+			cast(game);
+		};
+		let { each, most } = UNIQUE.rok;
+		let setting = { spell: "fireball" } as const;
+		expect(gain("rok", after(0), setting)).toBeCloseTo(1);
+		expect(gain("rok", after(4), setting)).toBeCloseTo(1 + each * 4);
+		expect(gain("rok", after(50), setting)).toBeCloseTo(1 + each * most);
+	});
+
+	test("the stone of Jelling joins the weapon and the spells", () => {
+		let last = (first: (game: Game) => void, second: (game: Game) => void) => {
+			return (game: Game, boss: Foe) => {
+				first(game);
+				let before = boss.life;
+				second(game);
+				boss.life = turningPointOf(boss) - 0.01 - (before - boss.life);
+			};
+		};
+		let hit = (game: Game) => tap(game, "right", 1.5);
+		let throws = (game: Game) => cast(game, 1.5);
+		let setting = { spell: "fireball" } as const;
+		expect(gain("jelling", last(hit, throws), setting)).toBeCloseTo(UNIQUE.jelling);
+		expect(gain("jelling", last(throws, hit), setting)).toBeCloseTo(UNIQUE.jelling);
+		expect(gain("jelling", last(hit, hit), setting)).toBeCloseTo(1);
+		expect(gain("jelling", last(throws, throws), setting)).toBeCloseTo(1);
+	});
+
+	test("the mask of Dionysus hides who rolls through an attack, and lifts their next spells", () => {
+		let { foe, game } = fight(pieceNamed("dionysus"));
+		evade(game);
+		expect(isLost(foe)).toBe(true);
+		let setting = { spell: "fireball" } as const;
+		let rolled = (one: Game) => {
+			evade(one);
+			cast(one);
+		};
+		expect(gain("dionysus", rolled, setting)).toBeCloseTo(UNIQUE.dionysus.power);
+		expect(gain("dionysus", (one) => cast(one), setting)).toBeCloseTo(1);
+	});
+
+	test("the mask of Agamemnon is for whoever does not see the character", () => {
+		let hidden = (game: Game, boss: Foe) => {
+			mindOf(boss).lost = 9;
+			cast(game);
+		};
+		let setting = { spell: "fireball" } as const;
+		expect(gain("agamemnon", hidden, setting)).toBeCloseTo(UNIQUE.agamemnon);
+		expect(gain("agamemnon", (game) => cast(game), setting)).toBeCloseTo(1);
+	});
+
+	test("the mask of Tutankhamun freezes the foes around whoever is wounded", () => {
+		let { foe, game, rest } = fight(pieceNamed("tutankhamun"), { others: [{ x: 40, y: 40 }] });
+		wounded(game);
+		expect([foe, ...rest].map(({ action }) => action.kind)).toEqual(["stagger", "rest"]);
 	});
 });

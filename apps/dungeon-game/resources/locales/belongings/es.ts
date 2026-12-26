@@ -146,6 +146,20 @@ export default {
 			"Frena una herida que te iba a llegar. Necesita un minuto y medio para volver a hacerlo.",
 		scarab: "El fuego, el veneno y la lentitud te duran menos de la mitad.",
 		magatama: "Bloquear te da maná, y más si lo hacés justo a tiempo.",
+		gjallarhorn:
+			"Cuando llamás a un aliado, suena, y todos los enemigos que ya te vieron se paralizan.",
+		amalthea:
+			"Cada enemigo que cae por tus hechizos o tus aliados les devuelve algo de vida a tus aliados.",
+		olifant: "Mientras tenés una herida, tus aliados pegan más fuerte.",
+		sigrdrifa:
+			"Después de un hechizo, el próximo golpe de tu arma es mucho más fuerte y te da maná.",
+		rok: "Tus hechizos pegan más fuerte con cada golpe seguido de tu arma.",
+		jelling:
+			"Un hechizo pega más fuerte a quien tu arma golpeó último, y tu arma a quien golpeó un hechizo.",
+		dionysus:
+			"Si rodás a través de un ataque, los enemigos que te rodean te pierden de vista. Justo después, tus hechizos pegan más fuerte.",
+		agamemnon: "Tus hechizos pegan más fuerte a quien no te ve.",
+		tutankhamun: "Cuando te hieren, los enemigos que te rodean se paralizan.",
 	},
 	part: "Partes de monstruo. Se venden en la tienda y se usan en encargos.",
 	equip: "Equipar",

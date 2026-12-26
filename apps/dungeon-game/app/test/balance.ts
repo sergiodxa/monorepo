@@ -696,7 +696,8 @@ const CASTS: SpellId[] = ["fireball", "spark", "meteor"];
 function trierOf(id: UniqueId, level: number): Person {
 	let piece = UNIQUE_PIECES[id];
 	let isMade = piece.type === "focus" || (piece.type === "weapon" && isRod(piece.weapon));
-	let { hands = {}, isCaller = false, spells = isMade ? CASTS : [] } = TRIERS[id] ?? {};
+	let { hands = {}, isCaller = false, isMixed = false, spells } = TRIERS[id] ?? {};
+	spells ??= isMade ? CASTS : [];
 	let beside: WeaponKind = isMade ? "scepter" : "long-sword";
 	let weapon = piece.type === "weapon" ? piece.weapon : beside;
 	let other: Holding = piece.type === "focus" ? piece.focus : "shield";
@@ -707,7 +708,7 @@ function trierOf(id: UniqueId, level: number): Person {
 		other,
 		...hands,
 		isCaller,
-		isCaster: isMade && !isCaller,
+		isCaster: isMade && !isCaller && !isMixed,
 		spells: { ids: spells, level },
 	};
 }
@@ -719,7 +720,10 @@ function isRod(weapon: WeaponKind): boolean {
 
 /** What the pieces made for something in particular need to show it. */
 const TRIERS: Partial<
-	Record<UniqueId, { hands?: Partial<Hands>; isCaller?: boolean; spells?: SpellId[] }>
+	Record<
+		UniqueId,
+		{ hands?: Partial<Hands>; isCaller?: boolean; isMixed?: boolean; spells?: SpellId[] }
+	>
 > = {
 	fragarach: { hands: { other: "short-sword" } },
 	wukong: { spells: ["rock", "spikes", "fireball"] },
@@ -728,6 +732,12 @@ const TRIERS: Partial<
 	osiris: { isCaller: true, spells: [...BONES] },
 	yaga: { isCaller: true, spells: [...BONES] },
 	orpheus: { isCaller: true, spells: [...BONES] },
+	amalthea: { isCaller: true, spells: [...BONES] },
+	olifant: { isCaller: true, spells: [...BONES] },
+	gjallarhorn: { isCaller: true, spells: [...BONES] },
+	sigrdrifa: { isMixed: true, spells: CASTS },
+	rok: { isMixed: true, spells: CASTS },
+	jelling: { isMixed: true, spells: CASTS },
 	fleece: { spells: CASTS },
 	magatama: { spells: CASTS },
 	ra: { spells: ["ray-of-light"] },
