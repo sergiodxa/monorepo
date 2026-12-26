@@ -48,6 +48,9 @@ export const NPM_ORG_URL = "https://www.npmjs.com/org/sdxc";
 /** Where a reader funds the author's work on these packages. */
 export const SPONSOR_URL = "https://github.com/sponsors/sergiodxa";
 
+/** Where a reader joins the Discord community around these packages. */
+export const DISCORD_URL = "https://discord.gg/P4j4kzpfE4";
+
 /** What the collection is, for a page that states nothing of its own. */
 export const SITE_DESCRIPTION =
 	"Small TypeScript packages built on web standards. Take one, or take the set.";

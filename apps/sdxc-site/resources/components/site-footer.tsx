@@ -1,7 +1,7 @@
 /**
- * The bar every page ends on: the collection's name and what it is, the places a reader
- * reaches once (the argument for the packages, the applications built on them, the
- * policies, the source), and a bottom row with the licence and where to follow the work.
+ * The bar every landing page ends on: the collection's name and what it is, the places a
+ * reader reaches once (including the Discord community), and a bottom row with the licence
+ * and where to follow the work.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,7 +19,13 @@ import { leading, text, tracking, weight } from "@sdxc/u/typography";
 import { SiteFooter as UiSiteFooter } from "@sdxc/ui/landing";
 
 import { pkgHref } from "~/app/services/package-sites";
-import { AUTHOR_URL, AUTHOR_X_URL, NPM_ORG_URL, REPOSITORY_URL } from "~/config/constants";
+import {
+	AUTHOR_URL,
+	AUTHOR_X_URL,
+	DISCORD_URL,
+	NPM_ORG_URL,
+	REPOSITORY_URL,
+} from "~/config/constants";
 import OwnerCard from "~/resources/components/owner-card";
 import routes from "~/routes/web";
 
@@ -86,6 +92,9 @@ export default function SiteFooter(_handle: Handle) {
 					<a href={REPOSITORY_URL} aria-label="GitHub" title="GitHub">
 						<GitHubMark />
 					</a>
+					<a href={DISCORD_URL} aria-label="Discord" title="Discord">
+						<DiscordMark />
+					</a>
 					<a href={AUTHOR_X_URL} rel="me" aria-label="X" title="X">
 						<XMark />
 					</a>
@@ -138,6 +147,7 @@ function footerColumns() {
 			title: "Elsewhere",
 			links: [
 				{ label: "Source on GitHub", href: REPOSITORY_URL },
+				{ label: "Discord community", href: DISCORD_URL },
 				{ label: "Packages on npm", href: NPM_ORG_URL },
 				{ label: "The author's blog", href: AUTHOR_URL },
 				{ label: "Sponsor the work", href: routes.sponsors.href() },
@@ -151,6 +161,15 @@ function GitHubMark(_handle: Handle) {
 	return () => (
 		<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 			<path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.3v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3" />
+		</svg>
+	);
+}
+
+/** Discord's mark, drawn for the same reason as {@link GitHubMark}. */
+function DiscordMark(_handle: Handle) {
+	return () => (
+		<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+			<path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09A.09.09 0 0 0 9 4c-1.5.27-2.93.72-4.27 1.33-.01.01-.02.01-.03.02C2.05 9.37.96 13.22 1.5 17.02c0 .02.01.03.03.04A16.16 16.16 0 0 0 6.46 19.6a.08.08 0 0 0 .08-.03c.38-.52.72-1.08 1.01-1.66a.08.08 0 0 0-.04-.11 10.4 10.4 0 0 1-1.54-.74.08.08 0 0 1 0-.13c.1-.08.21-.16.31-.23a.07.07 0 0 1 .08 0 11.64 11.64 0 0 0 9.3 0 .08.08 0 0 1 .08 0c.1.08.2.16.31.23a.08.08 0 0 1 0 .13 10.3 10.3 0 0 1-1.54.73.08.08 0 0 0-.04.11c.3.58.63 1.14 1.01 1.66a.08.08 0 0 0 .08.03 16.12 16.12 0 0 0 4.94-2.54.08.08 0 0 0 .03-.04c.64-4.38-.54-8.19-2.26-11.67a.08.08 0 0 0-.03-.03ZM8.52 14.91c-.99 0-1.8-.9-1.8-2 0-1.11.8-2.01 1.8-2.01s1.81.91 1.8 2.01c0 1.1-.8 2-1.8 2Zm6.97 0c-.99 0-1.8-.9-1.8-2 0-1.11.8-2.01 1.8-2.01s1.81.91 1.8 2.01c0 1.1-.8 2-1.8 2Z" />
 		</svg>
 	);
 }

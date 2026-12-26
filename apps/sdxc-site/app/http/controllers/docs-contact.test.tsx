@@ -51,6 +51,8 @@ describe("GET /docs/contact", () => {
 		expect(body).toContain(`name="${honeypot.tokenField}"`);
 		expect(body).toContain('value="/pkg/kit/guides/deploy"');
 		expect(body).toContain('content="noindex, follow"');
+		expect(body).toContain('href="https://discord.gg/P4j4kzpfE4"');
+		expect(body).toContain("Discord community");
 	});
 
 	test("is answered by the contact route, not read as a guide's slug", async () => {
