@@ -1002,6 +1002,11 @@ champions from floor 5.
 - **Gems** raise the rarity of a piece the player already owns, up to epic and never to legendary or
   mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart
   from the crystals monsters leave, and improving a piece never fails.
+- Each of the 19 kinds of equipment (10 weapons, the shield, 3 pieces of armor, 3 objects for spells, the
+  ring and the amulet) has one mythic piece and two or three legendary ones, each with a power of its own.
+- Each one comes out once in a playthrough: while the character has it, luck never makes another.
+- Mythic pieces cannot be sold. No shop, bank or trade-in takes one, and the counter says why.
+- A legendary piece can come out again once it was sold or broke for good.
 
 **Proposed**
 
@@ -1049,6 +1054,17 @@ champions from floor 5.
   wearing and never for trade.
 - Bruno explains them the first time the player brings one to the smithy.
 - Legendary and mythic items, and bosses, draw on mythology: Mjölnir, Gungnir, Fenrir.
+- Luck finds 19 mythic pieces and 38 legendary ones. The trophies of the five bosses are the third legendary
+  piece of their kind. A power changes how somebody fights before it raises a number, and a mythic one does
+  more than the legendary ones of its kind without winning alone. The numbers are `UNIQUE` in `balance.ts`,
+  and what each piece does is data in `named/powers.ts`.
+- What the character has is worked out from where pieces can be: worn, in the bag, in the chest, on the floor
+  of the trip, in a lost bag, for sale after somebody found it, kept by a friend, a rival or a grave.
+  One that is gone for good can come out again, a mythic one too, since losing it for ever would be too harsh.
+- A mythic piece lost in a fall can be on sale after somebody finds it, so it can be bought back.
+- When every piece a find could be is taken, it is an epic one.
+- The bank never takes back a mythic piece for a loan, so the loan stays until it is paid.
+- Copies from saves before this rule stay, and every copy of a legendary piece can be sold.
 
 ## Carrying things
 
@@ -1422,8 +1438,9 @@ The mode is chosen when a playthrough starts.
   safe and to disturb the dungeon as little as possible, and it tells the player what it knows once
   they have earned that trust.
 - Opening the door has a visible effect: outbreaks become more frequent and reach any floor.
-- Their name is Noa. When beaten they yield instead of dying, hand over their mythic weapon and return
-  to the city, where they can be visited.
+- Their name is Noa. When beaten they yield instead of dying, hand over a mythic weapon the
+  character does not have, or another mythic piece once they have them all, and return to the city,
+  where they can be visited.
 
 ## The first half hour
 
