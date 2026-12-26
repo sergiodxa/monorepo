@@ -19,6 +19,8 @@ export type AllyKind = (typeof ALLY_KINDS)[number];
 export interface AllyNumbers {
 	spell: SpellId;
 	damage: DamageType;
+	/** Whether it is a being of its element: only one of all of them comes with the character. */
+	isElemental: boolean;
 	/** Pixels each second between attacks. */
 	speed: number;
 	/** The power of the hits that end it at level 1 of its spell, and at the level of its last effect. */
@@ -48,6 +50,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 	warrior: {
 		spell: "skeleton-warrior",
 		damage: "slash",
+		isElemental: false,
 		speed: 62,
 		life: { from: 2.4, to: 2.6 },
 		guards: { front: 0.7, rest: 1 },
@@ -63,6 +66,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 	archer: {
 		spell: "skeleton-archer",
 		damage: "pierce",
+		isElemental: false,
 		speed: 60,
 		life: { from: 2, to: 2.2 },
 		guards: { front: 1, rest: 1 },
@@ -78,6 +82,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 	mage: {
 		spell: "skeleton-mage",
 		damage: "darkness",
+		isElemental: false,
 		speed: 56,
 		life: { from: 2.3, to: 2.5 },
 		guards: { front: 1, rest: 1 },
@@ -93,6 +98,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 	golem: {
 		spell: "golem",
 		damage: "blunt",
+		isElemental: true,
 		speed: 44,
 		life: { from: 10, to: 11 },
 		guards: { front: 0.8, rest: 0.8 },
@@ -221,4 +227,9 @@ export const ALLY_EARNS = 2.5;
 /** The ally a spell calls, or null for a spell that calls nobody. */
 export function calledBy(spell: SpellId): AllyKind | null {
 	return ALLY_KINDS.find((kind) => ALLIES[kind].spell === spell) ?? null;
+}
+
+/** Whether calling an ally sends another one away: the same one, or any elemental for an elemental. */
+export function takesPlaceOf(kind: AllyKind, other: AllyKind): boolean {
+	return kind === other || (ALLIES[kind].isElemental && ALLIES[other].isElemental);
 }

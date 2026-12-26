@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import type { EffectId, FoeSpecies } from "../types";
 
@@ -39,7 +39,7 @@ import {
 	SHOTS,
 	STARTS,
 } from "./balance";
-import { bringAllies, callAlly } from "./company";
+import { bringAllies, callAlly, restoreAllies } from "./company";
 import { hitFoe, strikeAlly } from "./hits";
 import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
 
@@ -97,9 +97,38 @@ describe("calling", () => {
 
 	test("a warrior, an archer, a mage and a golem can be there at once", () => {
 		let game = createFight([]);
-		for (let kind of ALLY_KINDS)
+		for (let kind of ["warrior", "archer", "mage", "golem"] as const)
 			callAlly(game, kind, { x: 160, y: 100 }, { isWoven: false, level: 1 });
 		expect(game.allies).toHaveLength(4);
+	});
+
+	describe("one elemental at a time", () => {
+		let { isElemental } = ALLIES.mage;
+
+		beforeAll(() => void Object.assign(ALLIES.mage, { isElemental: true }));
+
+		afterAll(() => void Object.assign(ALLIES.mage, { isElemental }));
+
+		test("an elemental takes the place of another one, and leaves everybody else", () => {
+			let game = withSpell("mage");
+			join(game, "golem");
+			join(game, "warrior");
+			game.takeEvents();
+			cast(game);
+
+			expect(game.allies.map(({ kind }) => kind)).toEqual(["warrior", "mage"]);
+			let left = game.takeEvents().filter(({ kind }) => kind === "ally-left");
+			expect(left).toMatchObject([{ ally: "golem" }]);
+		});
+
+		test("a save with two of them keeps the first", () => {
+			let game = createFight([]);
+			let saved = (["golem", "archer", "mage"] as const).map((kind) => {
+				return { kind, level: 3, life: 1, x: 160, y: 120 };
+			});
+			restoreAllies(game, saved);
+			expect(game.allies.map(({ kind }) => kind)).toEqual(["golem", "archer"]);
+		});
 	});
 
 	test("the aim shows the place where it rises", () => {

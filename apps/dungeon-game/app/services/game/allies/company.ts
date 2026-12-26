@@ -15,7 +15,7 @@ import { isClear } from "../world/geometry";
 import type { AllyKind } from "./balance";
 import type { Ally } from "./state";
 
-import { COMPANY } from "./balance";
+import { COMPANY, takesPlaceOf } from "./balance";
 import { createAlly } from "./state";
 
 /** The allies as a save keeps them, each standing where it was. */
@@ -62,8 +62,8 @@ export function placeBeside(game: Game, at: Vector, first = 0): Vector {
 }
 
 /**
- * Calls an ally at a point, in place of the one its spell had called before. Where nobody fights with
- * their weapons, as in the yard, it rises and goes at once.
+ * Calls an ally at a point, in place of the one its spell had called before, or of the elemental that was
+ * here when it is one. Where nobody fights with their weapons, as in the yard, it rises and goes at once.
  */
 export function callAlly(
 	game: Game,
@@ -82,12 +82,11 @@ export function callAlly(
 	game.emit("ally-rose", ally, { ally: kind });
 }
 
-/** Lets one ally go, when it is here. */
+/** Lets whoever an ally takes the place of go. */
 function dismiss(game: Game, kind: AllyKind): void {
-	let before = game.allies.find((ally) => ally.kind === kind);
-	if (before === undefined) return;
-	game.allies = game.allies.filter((ally) => ally !== before);
-	game.emit("ally-left", before, { ally: kind });
+	let gone = game.allies.filter((ally) => takesPlaceOf(kind, ally.kind));
+	game.allies = game.allies.filter((ally) => !gone.includes(ally));
+	for (let ally of gone) game.emit("ally-left", ally, { ally: ally.kind });
 }
 
 /** Lets every ally go, as when the trip ends or the character falls. */
@@ -129,10 +128,10 @@ export function describeAllies({ allies }: Pick<Game, "allies">): SavedAlly[] {
 	}));
 }
 
-/** Brings back the allies of a save, one of each kind, beside the character when their place is not free. */
+/** Brings back the allies of a save, one of each kind and a single elemental, beside the character when their place is not free. */
 export function restoreAllies(game: Game, saved: ReadonlyArray<SavedAlly>): void {
 	for (let { isWoven = false, kind, level, life, x, y } of saved) {
-		if (life <= 0 || game.allies.some((ally) => ally.kind === kind)) continue;
+		if (life <= 0 || game.allies.some((ally) => takesPlaceOf(kind, ally.kind))) continue;
 		let spot = isBlocked(game, { x, y }) ? placeBeside(game, game.hero) : { x, y };
 		let ally = createAlly(kind, spot, { isWoven, level, life: Math.min(1, life) });
 		ally.action = { kind: "free", time: 0 };
