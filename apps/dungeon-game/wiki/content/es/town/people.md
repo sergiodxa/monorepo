@@ -19,7 +19,7 @@ Sus precios, y lo que tienen para vos, siguen a tu [[Reputación|reputación]].
 
 ## Otros aventureros
 
-Dieciséis personas del Gremio también bajan, una por cada dios. Cada día se reparten: en la calle, en [[El Gremio]], en [[La iglesia]], o abajo, en las [[Lugares seguros|zonas seguras y ciudades]] cerca del piso más profundo al que llegaste. Quien hoy está abajo, mañana puede estar en el pueblo.
+No sos la única persona que baja: el Gremio tiene {{facts.gods}} más, una por cada dios. Cada día se reparten: en la calle, en [[El Gremio]], en [[La iglesia]], o abajo, en las [[Lugares seguros|zonas seguras y ciudades]] cerca del piso más profundo al que llegaste. Quien hoy está abajo, mañana puede estar en el pueblo.
 
 Cada una tiene una historia, que cuenta de a poco a medida que pasan los días y bajás más. Algunas hablan de las otras, así que preguntá por ahí.
 

@@ -13,7 +13,17 @@ import { readyProgress } from "../../test/game";
 import type { GodId } from "./types";
 
 import { ALMS, CRYSTAL_PRICE, FIXED_STEP } from "./balance";
-import { CHURCH_DOOR, createChurch, DAIS, FAR_ALTAR, MEMORIAL, PAIRS, statueSpot } from "./church";
+import {
+	CHURCH_DOOR,
+	COLUMN_ROWS,
+	createChurch,
+	DAIS,
+	FAR_ALTAR,
+	MEMORIAL,
+	naveOf,
+	PAIRS,
+	statueSpot,
+} from "./church";
 import { Game, NO_CONTROLS } from "./engine";
 import { isSolid, ROOM, TILE } from "./floor";
 import { fixtureNear, REACH } from "./reach";
@@ -80,6 +90,23 @@ describe("the places of the gods", () => {
 			expect(Math.sign(CHURCH_DOOR.x - statue.x)).toBe(altar.faces === "right" ? 1 : -1);
 			expect(isSolid(room, statue.x, statue.y - 8), altar.god).toBe(true);
 		}
+	});
+});
+
+describe("the length of the nave", () => {
+	test("is the one of today for sixteen gods", () => {
+		expect(naveOf(8)).toEqual({ rows: 58, pairs: PAIRS, columns: COLUMN_ROWS });
+		expect(createChurch().tiles).toHaveLength(58);
+		expect(PAIRS).toEqual([51, 45, 39, 33, 27, 21, 15, 9]);
+	});
+
+	test("grows at its far end for twenty, and leaves everybody as far from the door as they were", () => {
+		let [now, next] = [naveOf(8), naveOf(10)];
+		let fromDoor = ({ pairs, rows }: typeof now) => pairs.map((row) => rows - row);
+		expect(fromDoor(next).slice(0, 8)).toEqual(fromDoor(now));
+		expect(next.pairs).toHaveLength(10);
+		expect(next.pairs.at(-1)).toBe(now.pairs.at(-1));
+		expect(next.pairs.at(-1)! - DAIS.rows).toBeGreaterThan(FAR_ALTAR.row);
 	});
 });
 

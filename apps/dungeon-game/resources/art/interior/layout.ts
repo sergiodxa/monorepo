@@ -272,12 +272,12 @@ export function layChurch(): Interior {
 	let altars = createChurch().fixtures.filter(({ kind }) => kind === "altar");
 	let wings = Object.values(WINGS);
 	let places = wings.flatMap(({ dais }) =>
-		PAIRS.map((row) => {
+		PAIRS.flatMap((row) => {
 			let isHere = (one: Fixture) => one.y === (row + 1) * TILE && statueSpot(one).x > dais * TILE;
 			let god = altars.find(
 				(one) => isHere(one) && statueSpot(one).x < (dais + DAIS.columns) * TILE,
 			)?.god;
-			return { column: dais, row, god };
+			return god === undefined ? [] : [{ column: dais, row, god }];
 		}),
 	);
 	let { from, row: far, stands } = FAR_ALTAR;

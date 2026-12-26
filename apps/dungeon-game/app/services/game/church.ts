@@ -11,20 +11,65 @@ import type { Fixture, GodId, Room, Vector } from "./types";
 import { GODS } from "./types";
 import { TILE } from "./world/geometry";
 
+/** The side of the nave a statue stands on. */
+export type Wing = "left" | "right";
+
+/**
+ * The gods of each wing from the door to the far end. A god never changes place, so whoever plays again
+ * finds theirs where it was, and the next ones stand further in: the nave is as long as its last pair asks.
+ */
+const PLACES: Readonly<Record<GodId, readonly [wing: Wing, pair: number]>> = {
+	tyr: ["left", 0],
+	neith: ["left", 1],
+	kagutsuchi: ["left", 2],
+	athena: ["left", 3],
+	thor: ["left", 4],
+	hermes: ["right", 0],
+	pollux: ["right", 1],
+	skadi: ["right", 2],
+	illapa: ["right", 3],
+	hecate: ["right", 4],
+	shu: ["left", 5],
+	pachamama: ["right", 5],
+	amaterasu: ["left", 6],
+	morrigan: ["right", 6],
+	hades: ["right", 7],
+	ogun: ["left", 7],
+};
+
+/** The rows from one pair of statues to the next, and the ones the nave needs besides them. */
+const ROWS = { apart: 6, besides: 10 } as const;
+
+/** What the length of the nave decides, in tiles. */
+export interface Nave {
+	rows: number;
+	/** The row each pair of statues stands on, from the door to the far end. */
+	pairs: ReadonlyArray<number>;
+	/** The row of each pair of columns, halfway between two pairs of statues. */
+	columns: ReadonlyArray<number>;
+}
+
+/** The nave with room for some pairs of statues, always the same around each one and at both ends. */
+export function naveOf(count: number): Nave {
+	let rows = ROWS.besides + ROWS.apart * count;
+	let every = (first: number) =>
+		Array.from({ length: count }, (_, pair) => first - pair * ROWS.apart);
+	return { rows, pairs: every(rows - 7), columns: every(rows - 4) };
+}
+
+const NAVE = naveOf(1 + Math.max(...Object.values(PLACES).map(([, pair]) => pair)));
+
 /** The size of the nave in tiles: some seven seconds running from end to end, and wider than a room. */
-const SIZE = { columns: 26, rows: 58 } as const;
+const SIZE = { columns: 26, rows: NAVE.rows } as const;
 
 /** The rows of floor, from under the far wall to before the door, and its columns between the side walls. */
 const FLOOR = { from: 4, to: SIZE.rows - 3, left: 2, right: SIZE.columns - 3 } as const;
 
-/** The side of the nave a statue stands on. */
-export type Wing = "left" | "right";
-
 /** The row each pair of statues stands on, from the door to the far end. */
-export const PAIRS: ReadonlyArray<number> = [51, 45, 39, 33, 27, 21, 15, 9];
+export const PAIRS = NAVE.pairs;
 
 /** The row of each pair of columns, halfway between two pairs of statues. */
-export const COLUMN_ROWS: ReadonlyArray<number> = [54, 48, 42, 36, 30, 24, 18, 12];
+export const COLUMN_ROWS = NAVE.columns;
 
 /** The tiles of the step under a statue, whose last row is the one of its pair. */
 export const DAIS = { columns: 4, rows: 2 } as const;
@@ -45,29 +90,6 @@ export const FAR_ALTAR = { from: 11, to: 14, row: 5, stands: [9, 16] } as const;
  * The tiles of the wall where the names of the dead are carved, at the far end between two windows.
  */
 export const MEMORIAL = { column: 4, columns: 3, row: 2 } as const;
-
-/**
- * The gods of each wing from the door to the far end. A god never changes place, so whoever plays again
- * finds theirs where it was.
- */
-const PLACES: Readonly<Record<GodId, readonly [wing: Wing, pair: number]>> = {
-	tyr: ["left", 0],
-	neith: ["left", 1],
-	kagutsuchi: ["left", 2],
-	athena: ["left", 3],
-	thor: ["left", 4],
-	hermes: ["right", 0],
-	pollux: ["right", 1],
-	skadi: ["right", 2],
-	illapa: ["right", 3],
-	hecate: ["right", 4],
-	shu: ["left", 5],
-	pachamama: ["right", 5],
-	amaterasu: ["left", 6],
-	morrigan: ["right", 6],
-	hades: ["right", 7],
-	ogun: ["left", 7],
-};
 
 /** How far the foot of a statue is from where its altar is used, at the edge of the aisle, in units. */
 const SET_BACK = 28;
@@ -107,12 +129,13 @@ function layTiles(): string[] {
 			isFloor && column >= FLOOR.left && column <= FLOOR.right ? "." : "#",
 		);
 	});
-	for (let { column, dais } of Object.values(WINGS)) {
-		for (let row of PAIRS) {
-			for (let back = 0; back < DAIS.rows; back++) {
-				rows[row - back]!.fill("x", dais, dais + DAIS.columns);
-			}
+	for (let [wing, pair] of Object.values(PLACES)) {
+		let { dais } = WINGS[wing];
+		for (let back = 0; back < DAIS.rows; back++) {
+			rows[PAIRS[pair]! - back]!.fill("x", dais, dais + DAIS.columns);
 		}
+	}
+	for (let { column } of Object.values(WINGS)) {
 		for (let row of COLUMN_ROWS) rows[row]![column] = "x";
 	}
 	let { from, row, stands, to } = FAR_ALTAR;

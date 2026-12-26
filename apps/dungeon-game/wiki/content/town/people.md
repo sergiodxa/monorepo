@@ -19,7 +19,7 @@ Their prices, and what they keep for you, follow your [[Reputation]].
 
 ## Other adventurers
 
-Sixteen people of the Guild go down too, one for each god. Each day they spread out: in the street, at [[The Guild]], in [[The church]], or below, in the [[Safe places|safe zones and cities]] near the deepest floor you have reached. Whoever is below today may be in the town tomorrow.
+You are not the only one who goes down: the Guild has {{facts.gods}} more people, one for each god. Each day they spread out: in the street, at [[The Guild]], in [[The church]], or below, in the [[Safe places|safe zones and cities]] near the deepest floor you have reached. Whoever is below today may be in the town tomorrow.
 
 Every one of them has a story, told a little at a time as days go by and you go deeper. Some are about each other, so ask around.
 
