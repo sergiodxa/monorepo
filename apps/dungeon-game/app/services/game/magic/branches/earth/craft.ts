@@ -1,20 +1,18 @@
 /**
- * The spells of the earth: a heavy stone that flies, and a line of spikes that rises along the way the
- * character looks and stops where the floor does.
+ * What the earth does: a heavy stone that flies, a line of spikes that rises along the way the character
+ * looks and stops where the floor does, and a giant who fights beside them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isSolid } from "../floor";
+import type { Aimed, Circle, Craft } from "../../craft";
+import type { Crafts } from "../crafts";
 
-import type { Aimed, Circle, Craft } from "./craft";
+import { isSolid } from "../../../floor";
+import { aimedOf, calling, throwBolts } from "../../craft";
 
 import { SPIKES } from "./balance";
-import { aimedOf, throwBolts } from "./craft";
-
-/** A heavy stone. */
-export const ROCK: Craft = { release: (release) => throwBolts(release, "rock") };
 
 /** The spikes of a line, from the closest to the furthest. The first thing in the way ends it. */
 function spikesOf({ effects, hero, room, target }: Aimed): Circle[] {
@@ -30,7 +28,7 @@ function spikesOf({ effects, hero, room, target }: Aimed): Circle[] {
 }
 
 /** A line of stone, which hits each foe once. */
-export const LINE_OF_SPIKES: Craft = {
+const LINE_OF_SPIKES: Craft = {
 	shapes: (aimed) => ({ circles: spikesOf(aimed) }),
 	release: (release) => {
 		let { cast, field, target } = release;
@@ -41,4 +39,15 @@ export const LINE_OF_SPIKES: Craft = {
 			field.falls.push({ kind: "spike", cast, ...circle, time: 0, length, struck, way });
 		}
 	},
+};
+
+/** What the branch of earth does. */
+export const EARTH: Crafts<"earth"> = {
+	spells: {
+		rock: { release: (release) => throwBolts(release) },
+		spikes: LINE_OF_SPIKES,
+		golem: calling("golem"),
+	},
+	zones: {},
+	falls: { spike: {} },
 };

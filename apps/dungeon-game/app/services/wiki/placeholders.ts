@@ -15,6 +15,7 @@ import * as fight from "~/app/services/game/balance";
 import * as economy from "~/app/services/game/economy/balance";
 import * as growth from "~/app/services/game/growth/balance";
 import * as magic from "~/app/services/game/magic/balance";
+import { SHAPES } from "~/app/services/game/magic/branches/index";
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { AILMENTS } from "~/app/services/game/weapons/effects";
 import { HEAVY } from "~/app/services/game/weapons/moves";
@@ -30,7 +31,7 @@ const NUMBERS = {
 	fight,
 	economy,
 	growth,
-	magic,
+	magic: { ...magic, ...SHAPES },
 	allies,
 	rivals: RIVALS,
 	world,

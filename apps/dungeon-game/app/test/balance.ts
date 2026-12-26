@@ -23,6 +23,8 @@ import { GIFTS } from "../services/game/gifts";
 import * as GROWTH from "../services/game/growth/balance";
 import { UNIQUE_PIECES } from "../services/game/items";
 import * as MAGIC from "../services/game/magic/balance";
+import { SHAPES } from "../services/game/magic/branches/index";
+import { SPELLBOOK } from "../services/game/magic/spells";
 import { UNIQUES } from "../services/game/types";
 import * as NOISE from "../services/game/weapons/noise";
 import * as WORLD from "../services/game/world/balance";
@@ -114,7 +116,7 @@ const FILES: Readonly<Record<string, object>> = {
 	main: BALANCE,
 	economy: ECONOMY,
 	growth: GROWTH,
-	magic: MAGIC,
+	magic: { ...MAGIC, ...SHAPES, SPELLBOOK },
 	allies: ALLIES,
 	noise: NOISE,
 	world: WORLD,
@@ -857,7 +859,6 @@ function quantile(values: ReadonlyArray<number>, part: number): number {
  * opens it: the trips, counting that one, and the floor of the chest. A playthrough that ends first waits.
  */
 async function firstBooks(played: Played, rank: "advanced" | "superior"): Promise<string[]> {
-	let { SPELLBOOK } = await import("../services/game/magic/spells");
 	let from = BALANCE.GRIMOIRES.from[rank];
 	let isOf = (spell: SpellId) => SPELLBOOK[spell].rank === rank;
 	let reached = 0;

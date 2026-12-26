@@ -18,7 +18,8 @@ import { WITHIN_REACH } from "../foes/marks";
 import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
-import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
+import { ECLIPSE } from "../magic/branches/darkness/balance";
+import { SPELLBOOK } from "../magic/spells";
 import { followHit, happen, namedHit } from "../named/named";
 import { joinEffects } from "../weapons/effects";
 
@@ -63,7 +64,7 @@ export function hitFoe(
 	if (isBeaten(foe) || foe.isDummy === true || isUnseen(foe)) return false;
 	if (isLeftToHero(game, foe)) return false;
 	let { damage, spell } = ALLIES[ally.kind];
-	let { bite } = SPELL_NUMBERS[spell];
+	let { bite } = SPELLBOOK[spell].numbers;
 	let named = namedHit(game, foe, { harm: "ally", spell, damage, direction });
 	let effects = joinEffects(effectsOf(ally), named.effects);
 	let hit: Hit = { power: powerOfAlly(game, ally) * share, direction, damage, effects };

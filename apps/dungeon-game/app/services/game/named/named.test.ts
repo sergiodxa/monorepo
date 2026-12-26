@@ -22,7 +22,7 @@ import { mindOf } from "../foes/mind";
 import { isAwake, isLost, turningPointOf } from "../foes/state";
 import { plainWeapon } from "../gear";
 import { UNIQUE_PIECES } from "../items";
-import { SPELL_NUMBERS } from "../magic/balance";
+import { SPELLBOOK } from "../magic/spells";
 import { UNIQUES } from "../types";
 import { noiseOf } from "../weapons/noise";
 
@@ -74,7 +74,7 @@ function tap(game: Game, hand: Hand = "right", seconds = 0.4): void {
 function cast(game: Game, seconds = 0.6): void {
 	game.magic.mana = 40;
 	let [slot] = game.progress.magic.slots;
-	run(game, SPELL_NUMBERS[slot!.spell].chant + 0.05, { controls: { spells: [true] } });
+	run(game, SPELLBOOK[slot!.spell].numbers.chant + 0.05, { controls: { spells: [true] } });
 	run(game, seconds);
 }
 

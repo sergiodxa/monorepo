@@ -1,6 +1,6 @@
 /**
- * The spells: the element and the rank of each, the effect it gains at each fixed level, and what
- * its damage, mana and cooldown are at any level in between.
+ * The spells of every branch put together, the effect each has gained at a level, and what its damage,
+ * mana and cooldown are at any level in between.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,55 +8,27 @@
 
 import type { EffectId } from "../types";
 
-import type { Growth } from "./balance";
+import type { Growth, SpellData } from "./branch";
+import type { Branches } from "./branches/index";
 
-import { PAST_LAST, SPELL_NUMBERS } from "./balance";
-
-/** The spells, by element and from basic to superior. */
-export const SPELLS = [
-	"fireball",
-	"wall-of-flames",
-	"meteor",
-	"shard",
-	"blizzard",
-	"ice-prison",
-	"spark",
-	"chain-lightning",
-	"storm",
-	"gust",
-	"whirlwind",
-	"hurricane",
-	"rock",
-	"spikes",
-	"golem",
-	"ray-of-light",
-	"sanctuary",
-	"healing",
-	"venom-dart",
-	"mist",
-	"eclipse",
-	"skeleton-warrior",
-	"skeleton-archer",
-	"skeleton-mage",
-] as const;
-
-/** One of the spells. */
-export type SpellId = (typeof SPELLS)[number];
+import { PAST_LAST } from "./balance";
+import { BRANCHES } from "./branches/index";
 
 /** The branches of magic, in the order the menus and the wiki show them. */
-export const SPELL_ELEMENTS = [
-	"fire",
-	"ice",
-	"lightning",
-	"wind",
-	"earth",
-	"light",
-	"darkness",
-	"necromancy",
-] as const;
+export const SPELL_ELEMENTS = Object.keys(BRANCHES) as ReadonlyArray<SpellElement>;
 
 /** What a spell is made of, which is the branch it belongs to. */
-export type SpellElement = (typeof SPELL_ELEMENTS)[number];
+export type SpellElement = keyof Branches;
+
+/** One of the spells. */
+export type SpellId = {
+	[Element in SpellElement]: keyof Branches[Element]["spells"];
+}[SpellElement];
+
+/** The spells, by branch and from basic to the last rank. */
+export const SPELLS = Object.values(BRANCHES).flatMap(({ spells }) =>
+	Object.keys(spells),
+) as unknown as readonly [SpellId, ...SpellId[]];
 
 /** How advanced a spell can be, from the first to the last a character learns. */
 export const SPELL_RANKS = ["basic", "advanced", "superior"] as const;
@@ -77,236 +49,19 @@ export interface Improvement {
 }
 
 /** What a spell is, whoever casts it. */
-export interface Spell {
+export interface Spell extends SpellData {
 	element: SpellElement;
-	rank: SpellRank;
-	/** The effects it has from the first level, which no improvement tells about. */
-	innate?: ReadonlyArray<SpellEffect>;
-	/** Its improvements, from the first level to the last. */
-	improvements: ReadonlyArray<Improvement>;
 }
 
 /** Every spell with its improvements. What each does at level 1 is the spell itself. */
-export const SPELLBOOK: Readonly<Record<SpellId, Spell>> = {
-	fireball: {
-		element: "fire",
-		rank: "basic",
-		improvements: [
-			{ level: 5, effect: "burn" },
-			{ level: 10, effect: "explode" },
-		],
-	},
-	"wall-of-flames": {
-		element: "fire",
-		rank: "advanced",
-		improvements: [
-			{ level: 5, effect: "burn" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "push" },
-		],
-	},
-	meteor: {
-		element: "fire",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "burn" },
-			{ level: 10, effect: "stun" },
-			{ level: 20, effect: "area" },
-			{ level: 35, effect: "multiply" },
-		],
-	},
-	shard: {
-		element: "ice",
-		rank: "basic",
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "pierce" },
-		],
-	},
-	blizzard: {
-		element: "ice",
-		rank: "advanced",
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "chase" },
-		],
-	},
-	"ice-prison": {
-		element: "ice",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "explode" },
-			{ level: 20, effect: "area" },
-			{ level: 35, effect: "multiply" },
-		],
-	},
-	spark: {
-		element: "lightning",
-		rank: "basic",
-		improvements: [
-			{ level: 5, effect: "stun" },
-			{ level: 10, effect: "multiply" },
-		],
-	},
-	"chain-lightning": {
-		element: "lightning",
-		rank: "advanced",
-		improvements: [
-			{ level: 5, effect: "stun" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "mana" },
-		],
-	},
-	storm: {
-		element: "lightning",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "stun" },
-			{ level: 10, effect: "push" },
-			{ level: 20, effect: "area" },
-			{ level: 35, effect: "multiply" },
-		],
-	},
-	gust: {
-		element: "wind",
-		rank: "basic",
-		improvements: [
-			{ level: 5, effect: "push" },
-			{ level: 10, effect: "pierce" },
-		],
-	},
-	whirlwind: {
-		element: "wind",
-		rank: "advanced",
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "chase" },
-		],
-	},
-	hurricane: {
-		element: "wind",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "push" },
-			{ level: 10, effect: "stun" },
-			{ level: 20, effect: "mana" },
-			{ level: 35, effect: "multiply" },
-		],
-	},
-	rock: {
-		element: "earth",
-		rank: "basic",
-		improvements: [
-			{ level: 5, effect: "stun" },
-			{ level: 10, effect: "explode" },
-		],
-	},
-	spikes: {
-		element: "earth",
-		rank: "advanced",
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "push" },
-		],
-	},
-	golem: {
-		element: "earth",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "push" },
-			{ level: 10, effect: "stun" },
-			{ level: 20, effect: "area" },
-			{ level: 35, effect: "explode" },
-		],
-	},
-	"ray-of-light": {
-		element: "light",
-		rank: "basic",
-		improvements: [
-			{ level: 5, effect: "stun" },
-			{ level: 10, effect: "bounce" },
-		],
-	},
-	sanctuary: {
-		element: "light",
-		rank: "advanced",
-		improvements: [
-			{ level: 5, effect: "stamina" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "mana" },
-		],
-	},
-	healing: {
-		element: "light",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "stun" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "stamina" },
-			{ level: 35, effect: "multiply" },
-		],
-	},
-	"venom-dart": {
-		element: "darkness",
-		rank: "basic",
-		innate: ["poison"],
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "multiply" },
-		],
-	},
-	mist: {
-		element: "darkness",
-		rank: "advanced",
-		innate: ["poison"],
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "reach" },
-			{ level: 20, effect: "chase" },
-		],
-	},
-	eclipse: {
-		element: "darkness",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "slow" },
-			{ level: 10, effect: "poison" },
-			{ level: 20, effect: "stamina" },
-			{ level: 35, effect: "explode" },
-		],
-	},
-	"skeleton-warrior": {
-		element: "necromancy",
-		rank: "basic",
-		improvements: [
-			{ level: 5, effect: "endure" },
-			{ level: 10, effect: "reflect" },
-		],
-	},
-	"skeleton-archer": {
-		element: "necromancy",
-		rank: "advanced",
-		improvements: [
-			{ level: 5, effect: "pierce" },
-			{ level: 10, effect: "multiply" },
-			{ level: 20, effect: "stun" },
-		],
-	},
-	"skeleton-mage": {
-		element: "necromancy",
-		rank: "superior",
-		improvements: [
-			{ level: 5, effect: "poison" },
-			{ level: 10, effect: "multiply" },
-			{ level: 20, effect: "explode" },
-			{ level: 35, effect: "chase" },
-		],
-	},
-};
+export const SPELLBOOK = Object.fromEntries(
+	SPELL_ELEMENTS.flatMap((element) =>
+		Object.entries<SpellData>(BRANCHES[element].spells).map(([id, spell]) => [
+			id,
+			{ element, ...spell },
+		]),
+	),
+) as Readonly<Record<SpellId, Spell>>;
 
 /** The level of a spell's last effect; past it only the damage grows. */
 export function lastLevelOf(spell: SpellId): number {
@@ -338,7 +93,7 @@ export interface SpellStats {
  * power and the price grow by less with each level. The price always rises slower than the power.
  */
 export function statsAt(spell: SpellId, level: number): SpellStats {
-	let { cooldown, mana, power } = SPELL_NUMBERS[spell];
+	let { cooldown, mana, power } = SPELLBOOK[spell].numbers;
 	let last = lastLevelOf(spell);
 	/** Where a number is on its way from a level to the last effect. */
 	function grown({ from, to }: Growth, first = 1): number {

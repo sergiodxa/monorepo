@@ -15,7 +15,7 @@ import type { Controls, Gear, WeaponKind } from "../types";
 import { arena, dummy, hold, press, sturdy, weapon } from "../../../test/arena";
 import { FIXED_STEP, LINK } from "../balance";
 import { plainShield } from "../gear";
-import { SPELL_NUMBERS } from "../magic/balance";
+import { SPELLBOOK } from "../magic/spells";
 
 import { BOW, MOVES } from "./moves";
 
@@ -255,7 +255,7 @@ describe("a spell", () => {
 		expect(game.hero.action.kind).toBe("free");
 		hold(game, {}, FIXED_STEP);
 		expect(heard(game)).toEqual(["cast"]);
-		expect(game.magic.mana).toBeCloseTo(mana - SPELL_NUMBERS.fireball.mana.from);
+		expect(game.magic.mana).toBeCloseTo(mana - SPELLBOOK.fireball.numbers.mana.from);
 	});
 
 	test("with a chant begins part of the way through it", () => {

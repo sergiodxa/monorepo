@@ -18,7 +18,7 @@ import { mindOf } from "../foes/mind";
 import { SPECIES } from "../foes/species";
 import { isAwake } from "../foes/state";
 import { plainFocus } from "../gear";
-import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
+import { ECLIPSE } from "../magic/branches/darkness/balance";
 import { knownSpell, learnSpell } from "../magic/progress";
 import { SPELLBOOK } from "../magic/spells";
 import { isBlocked } from "../movement";
@@ -63,7 +63,7 @@ function withSpell(kind: AllyKind, level = 1, foes: FoeSpecies[] = []): Game {
 /** Holds the button of the first spell through its chant, and lets go. */
 function cast(game: Game): void {
 	let [slot] = game.progress.magic.slots;
-	let time = SPELL_NUMBERS[slot!.spell].chant + 0.05;
+	let time = SPELLBOOK[slot!.spell].numbers.chant + 0.05;
 	run(game, time, { controls: { spells: [true, false, false] } });
 	run(game, 0.05);
 }
@@ -89,7 +89,7 @@ describe("calling", () => {
 		cast(game);
 		let [, first] = game.allies;
 		first!.life = 0.2;
-		run(game, SPELL_NUMBERS["skeleton-warrior"].cooldown.from + 1);
+		run(game, SPELLBOOK["skeleton-warrior"].numbers.cooldown.from + 1);
 		cast(game);
 		expect(game.allies.map(({ kind }) => kind).sort()).toEqual(["archer", "warrior"]);
 		expect(game.allies.find(({ kind }) => kind === "warrior")!.life).toBe(1);

@@ -25,7 +25,7 @@ import { grimoireIn } from "./grimoires";
 import { listPrice } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { openChest } from "./loot";
-import { SPELL_NUMBERS, TAP } from "./magic/balance";
+import { TAP } from "./magic/balance";
 import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 import { buyOffer, stockToday } from "./market";
 import { readSave, SAVE_VERSION } from "./save";
@@ -98,7 +98,7 @@ describe("a spell", () => {
 
 	test("with a chant leaves at its end, even when its button is let go early", () => {
 		let game = mage("meteor", []);
-		tap(game, SPELL_NUMBERS.meteor.chant + 0.1);
+		tap(game, SPELLBOOK.meteor.numbers.chant + 0.1);
 
 		expect(heard(game)).toEqual(["chanting", "cast"]);
 	});

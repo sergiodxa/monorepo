@@ -7,10 +7,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Branch } from "../magic/branch";
 import type { SpellElement } from "../magic/spells";
 import type { WeaponKind } from "../types";
 
-import type { Move, SlamMove, ShotMove } from "./moves";
+import { BRANCHES } from "../magic/branches/index";
+
+import type { Move } from "./moves";
 import type { Phase, Species } from "./species";
 
 /** The hits of a weapon's chain, the first one with the clearest signal. */
@@ -158,202 +161,8 @@ export function movesWith(weapon: WeaponKind): ReadonlyArray<Move> {
 	return WEAPON_MOVES[weapon] ?? SWORD_CHAIN;
 }
 
-/** The numbers every spell shares. */
+/** The numbers the spells of every branch share; a basic one is known before an advanced one. */
 const SPELL = { windup: 0.7, rest: 0.7, cost: 16, range: { from: 40, to: 260 } } as const;
-
-/** A basic spell and an advanced one of each element, the second learned for the later phases. */
-const SPELLS: Readonly<Record<SpellElement, readonly [ShotMove, SlamMove]>> = {
-	fire: [
-		{
-			...SPELL,
-			id: "spell-1",
-			kind: "shoot",
-			shot: "fire",
-			speed: 165,
-			cooldown: 2.5,
-			effects: { burn: 2 },
-		},
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "fire",
-			at: "self",
-			shape: "line",
-			windup: 0.95,
-			radius: 15,
-			count: 6,
-			gap: 0.09,
-			apart: 27,
-			lasts: 1.4,
-			cooldown: 6,
-			effects: { burn: 2 },
-		},
-	],
-	ice: [
-		{
-			...SPELL,
-			id: "spell-1",
-			kind: "shoot",
-			shot: "ice",
-			speed: 185,
-			count: 3,
-			spread: 0.36,
-			cooldown: 2.5,
-			effects: { slow: 2 },
-		},
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "ice",
-			at: "hero",
-			shape: "ring",
-			windup: 0.95,
-			radius: 17,
-			count: 6,
-			gap: 0,
-			apart: 38,
-			cooldown: 6,
-			effects: { slow: 2.5 },
-		},
-	],
-	lightning: [
-		{ ...SPELL, id: "spell-1", kind: "shoot", shot: "bolt", speed: 230, cooldown: 2.5 },
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "shock",
-			at: "hero",
-			shape: "chase",
-			windup: 0.85,
-			radius: 17,
-			count: 4,
-			gap: 0.45,
-			cooldown: 6,
-		},
-	],
-	wind: [
-		{
-			...SPELL,
-			id: "spell-1",
-			kind: "shoot",
-			shot: "wind",
-			speed: 210,
-			count: 2,
-			spread: 0.4,
-			cooldown: 2.5,
-		},
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "slam",
-			at: "hero",
-			shape: "chase",
-			windup: 0.85,
-			radius: 22,
-			count: 3,
-			gap: 0.55,
-			cooldown: 6,
-		},
-	],
-	earth: [
-		{
-			...SPELL,
-			id: "spell-1",
-			kind: "shoot",
-			shot: "stone",
-			speed: 150,
-			power: 1.2,
-			cooldown: 2.5,
-		},
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "rubble",
-			at: "self",
-			shape: "line",
-			windup: 0.95,
-			radius: 17,
-			count: 5,
-			gap: 0.12,
-			apart: 30,
-			cooldown: 6,
-		},
-	],
-	light: [
-		{
-			...SPELL,
-			id: "spell-1",
-			kind: "shoot",
-			shot: "ray",
-			speed: 280,
-			windup: 0.85,
-			cooldown: 2.8,
-		},
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "burst",
-			at: "self",
-			shape: "ring",
-			windup: 0.95,
-			radius: 19,
-			count: 8,
-			gap: 0,
-			apart: 44,
-			cooldown: 6,
-		},
-	],
-	darkness: [
-		{
-			...SPELL,
-			id: "spell-1",
-			kind: "shoot",
-			shot: "dart",
-			speed: 200,
-			count: 3,
-			spread: 0.24,
-			power: 0.8,
-			cooldown: 2.5,
-		},
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "venom",
-			at: "hero",
-			shape: "ring",
-			windup: 0.95,
-			radius: 16,
-			count: 5,
-			gap: 0,
-			apart: 34,
-			lasts: 2,
-			cooldown: 6,
-		},
-	],
-	necromancy: [
-		{ ...SPELL, id: "spell-1", kind: "shoot", shot: "dart", speed: 170, power: 1.1, cooldown: 2.2 },
-		{
-			...SPELL,
-			id: "spell-2",
-			kind: "slam",
-			mark: "bite",
-			at: "hero",
-			shape: "chase",
-			windup: 0.9,
-			radius: 15,
-			count: 6,
-			gap: 0.35,
-			cooldown: 6,
-		},
-	],
-};
 
 /** The turn that ends the patience of a character who stays too close, learned for the last phase. */
 const WHIRL: Move = {
@@ -374,7 +183,7 @@ const WHIRL: Move = {
 interface Style {
 	weapon: WeaponKind | "fists";
 	/** The elements they cast, the first one with its advanced spell before the others. */
-	elements: ReadonlyArray<keyof typeof SPELLS>;
+	elements: ReadonlyArray<SpellElement>;
 	/** Whether they carry a shield, which the ones who hold a weapon in both hands do not. */
 	shield: boolean;
 }
@@ -421,10 +230,11 @@ export function styleOf(god: string | null): Style {
 export function phasesOf(god: string | null): ReadonlyArray<Phase> {
 	let { elements, weapon } = styleOf(god);
 	let hits = WEAPON_MOVES[weapon] ?? SWORD_CHAIN;
-	let known = [0, 1].flatMap((rank) =>
+	let known = ([0, 1] as const).flatMap((rank) =>
 		elements.map((element, index): Move => {
-			let spell = SPELLS[element][rank]!;
-			return index === 0 ? spell : { ...spell, id: `${spell.id}-${element}` };
+			let { foe }: Branch = BRANCHES[element];
+			let id = `spell-${rank + 1}`;
+			return { ...SPELL, ...foe[rank], id: index === 0 ? id : `${id}-${element}` };
 		}),
 	);
 	let ahead = CASTERS.has(god ?? "") ? 1 : 0;

@@ -1,19 +1,22 @@
 /**
- * The spells of the wind, which move foes besides hurting them: a blade that pushes, a whirlwind that
+ * What the wind does, which moves foes besides hurting them: a blade that pushes, a whirlwind that
  * drags them together, and a hurricane that keeps them away from the character.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Aimed, Circle, Craft, Release } from "./craft";
+import type { Aimed, Circle, Craft, Release, ZoneRules } from "../../craft";
+import type { SpellWorld, SpellZone } from "../../field";
+import type { Crafts } from "../crafts";
 
-import { pointAhead } from "./aim";
+import { directionTo } from "../../../combat";
+import { isUnseen, swayOf } from "../../../foes/state";
+import { move } from "../../../movement";
+import { pointAhead } from "../../aim";
+import { aimedOf, landingOf, openZone, throwBolts, turned } from "../../craft";
+
 import { GALE, HURRICANE, WHIRLWIND } from "./balance";
-import { aimedOf, landingOf, openZone, throwBolts, turned } from "./craft";
-
-/** A blade of wind. */
-export const GUST: Craft = { release: (release) => throwBolts(release, "gust") };
 
 /** What a whirlwind covers as it starts. */
 function whirlwindOf(aimed: Aimed): Circle {
@@ -22,7 +25,7 @@ function whirlwindOf(aimed: Aimed): Circle {
 }
 
 /** A whirlwind on the foe aimed at, or ahead. */
-export const WHIRL: Craft = {
+const WHIRL: Craft = {
 	shapes: (aimed) => ({ circles: [whirlwindOf(aimed)] }),
 	release: (release) =>
 		openZone(release, {
@@ -66,11 +69,46 @@ function raise(release: Release): void {
 }
 
 /** A hurricane around the character. */
-export const STORM_OF_WIND: Craft = {
+const STORM_OF_WIND: Craft = {
 	shapes: (aimed) => ({
 		circles: [{ x: aimed.hero.x, y: aimed.hero.y, radius: HURRICANE.radius }, ...galesOf(aimed)],
 		foes: [],
 		reach: 0,
 	}),
 	release: raise,
+};
+
+/** Drags the foes inside to the middle, as far as the floor lets them and their weight gives in. */
+function drag({ room }: SpellWorld, zone: SpellZone, seconds: number): void {
+	for (let foe of room.foes) {
+		let distance = Math.hypot(foe.x - zone.x, foe.y - zone.y);
+		let left = distance - WHIRLWIND.eye;
+		if (distance > zone.radius || left <= 0 || isUnseen(foe)) continue;
+		let far = Math.min(left, WHIRLWIND.drags * swayOf(foe) * seconds);
+		let way = directionTo(foe, zone);
+		move(room, foe, { x: way.x * far, y: way.y * far }, { foe: true });
+	}
+}
+
+/** Wind that pushes whoever it touches away from its middle. */
+const blowsAway: ZoneRules = { push: directionTo };
+
+/** What the branch of wind does. */
+export const WIND: Crafts<"wind"> = {
+	spells: {
+		gust: { release: (release) => throwBolts(release) },
+		whirlwind: WHIRL,
+		hurricane: STORM_OF_WIND,
+	},
+	zones: {
+		whirlwind: { tend: drag },
+		hurricane: {
+			...blowsAway,
+			stuns: true,
+			/** Goes with the character. */
+			tend: ({ hero }, zone) => void Object.assign(zone, { x: hero.x, y: hero.y }),
+		},
+		gale: blowsAway,
+	},
+	falls: {},
 };

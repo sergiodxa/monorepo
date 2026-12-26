@@ -1,18 +1,18 @@
 /**
- * The spells of light, which look after the character while they hurt foes: a quick ray, a circle that
- * gives stamina back, and a burst that treats a wound.
+ * What light does, which looks after the character while it hurts foes: a quick ray, a circle that gives
+ * stamina back, and a burst that treats a wound.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Aimed, Circle, Craft, Release } from "./craft";
+import type { Aimed, Circle, Craft, Release } from "../../craft";
+import type { SpellWorld, SpellZone } from "../../field";
+import type { Crafts } from "../crafts";
+
+import { aimedOf, openZone, throwBolts } from "../../craft";
 
 import { HEALING, SANCTUARY } from "./balance";
-import { aimedOf, openZone, throwBolts } from "./craft";
-
-/** A ray of light. */
-export const RAY: Craft = { release: (release) => throwBolts(release, "ray-of-light") };
 
 /** A circle around the character, larger once the spell reaches further. */
 function around(
@@ -23,7 +23,7 @@ function around(
 }
 
 /** A lit circle at the feet of the character. */
-export const LIT_CIRCLE: Craft = {
+const LIT_CIRCLE: Craft = {
 	shapes: (aimed) => ({ circles: [around(aimed, SANCTUARY)], foes: [], reach: 0 }),
 	release: (release) =>
 		openZone(release, {
@@ -46,7 +46,27 @@ function heal(release: Release): void {
 }
 
 /** A burst of light around the character. */
-export const HEALING_LIGHT: Craft = {
+const HEALING_LIGHT: Craft = {
 	shapes: (aimed) => ({ circles: [around(aimed, HEALING)], foes: [], reach: 0 }),
 	release: heal,
+};
+
+/** Gives stamina to the character inside, and answers the mana it gives them too. */
+function shelter(world: SpellWorld, { cast, radius, x, y }: SpellZone, seconds: number): number {
+	let { hero } = world;
+	if (Math.hypot(hero.x - x, hero.y - y) > radius) return 0;
+	let stamina = cast.effects.has("stamina") ? SANCTUARY.more : SANCTUARY.stamina;
+	world.refresh(stamina * seconds);
+	return cast.effects.has("mana") ? SANCTUARY.mana * seconds : 0;
+}
+
+/** What the branch of light does. */
+export const LIGHT: Crafts<"light"> = {
+	spells: {
+		"ray-of-light": { release: (release) => throwBolts(release) },
+		sanctuary: LIT_CIRCLE,
+		healing: HEALING_LIGHT,
+	},
+	zones: { sanctuary: { tend: shelter } },
+	falls: {},
 };

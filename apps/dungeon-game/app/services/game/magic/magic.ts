@@ -22,15 +22,7 @@ import type { KnownSpell, MagicProgress, MagicStats } from "./progress";
 import type { SpellId } from "./spells";
 
 import { aimAt, Pointer } from "./aim";
-import {
-	CASTING,
-	ECHO_DELAY,
-	FIRE_SPREAD,
-	MANA,
-	SPELL_BUFFER,
-	SPELL_EARNS,
-	SPELL_NUMBERS,
-} from "./balance";
+import { CASTING, ECHO_DELAY, FIRE_SPREAD, MANA, SPELL_BUFFER, SPELL_EARNS } from "./balance";
 import { SpellField } from "./field";
 import { knownSpell, practice } from "./progress";
 import { landingsOf, releaseSpell } from "./release";
@@ -283,7 +275,7 @@ export class Magic {
 		let pointer = new Pointer();
 		pointer.step(input, 0);
 		this.#inHand = { slot, spell, pointer, isHeld: true };
-		let length = SPELL_NUMBERS[spell].chant * this.#stats.chant;
+		let length = SPELLBOOK[spell].numbers.chant * this.#stats.chant;
 		if (length === 0) return;
 		this.chant = { slot, spell, time: length * this.#lead, length };
 		world.emit({ kind: "chanting", spell, x: world.hero.x, y: world.hero.y });
@@ -325,7 +317,7 @@ export class Magic {
 
 	/** Where a spell would land if it left now. */
 	#aim({ hero, room }: SpellWorld, { level, spell }: KnownSpell, pointing: Pointing): AimedSpell {
-		let { range } = SPELL_NUMBERS[spell];
+		let { range } = SPELLBOOK[spell].numbers;
 		let target = aimAt({ room, from: hero, foes: room.foes }, { ...pointing, range });
 		let landing = landingsOf({ room, hero, target, spell, effects: effectsAt(spell, level) });
 		return { spell, isChosen: pointing.by !== "front", ...landing };
@@ -359,7 +351,7 @@ export class Magic {
 		pointing: Pointing,
 	): void {
 		let { hero, room } = world;
-		let { range } = SPELL_NUMBERS[spell];
+		let { range } = SPELLBOOK[spell].numbers;
 		let target = aimAt({ room, from: hero, foes: room.foes }, { ...pointing, range });
 		this.direction = target.direction;
 		let dark = damageOfSpell(spell) === "darkness" ? this.#stats.darkness : 1;

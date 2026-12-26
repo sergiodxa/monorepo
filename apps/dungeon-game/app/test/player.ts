@@ -38,7 +38,8 @@ import {
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
 import { FIELD, REAPING } from "../services/game/growth/balance";
 import { featAsked } from "../services/game/growth/feats";
-import { HEALING, HURRICANE, SANCTUARY, SPELL_NUMBERS } from "../services/game/magic/balance";
+import { HEALING, SANCTUARY } from "../services/game/magic/branches/light/balance";
+import { HURRICANE } from "../services/game/magic/branches/wind/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
 import { guardHand, heldIn } from "../services/game/weapons/hands";
@@ -190,7 +191,7 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 
 /** From how far a spell is worth casting. */
 function castReach(spell: SpellId): number {
-	return AROUND[spell] ?? SPELL_NUMBERS[spell].range;
+	return AROUND[spell] ?? SPELLBOOK[spell].numbers.range;
 }
 
 /** How far the first hit of a weapon reaches. */

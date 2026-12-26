@@ -12,15 +12,10 @@ import type { Arrow, ArrowLook, Vector } from "~/app/services/game/types";
 
 import { SCREEN, sizeOf, TILE } from "~/app/services/game/floor";
 import { twoHanderOf } from "~/app/services/game/gear";
-import {
-	BLIZZARD,
-	GALE,
-	HURRICANE,
-	MIST,
-	PRISON,
-	SANCTUARY,
-	WHIRLWIND,
-} from "~/app/services/game/magic/balance";
+import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
+import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance";
+import { SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
+import { GALE, HURRICANE, WHIRLWIND } from "~/app/services/game/magic/branches/wind/balance";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { lightningBetween } from "~/resources/art/spells/lightning";
 import { snap } from "~/resources/art/sprite";

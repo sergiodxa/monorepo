@@ -6,14 +6,18 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "../allies/balance";
 import type { Foe, Room, Vector } from "../types";
+
+import { isBlocked } from "../movement";
 
 import type { Target } from "./aim";
 import type { Cast, SpellField, SpellWorld, SpellZone } from "./field";
 import type { SpellEffect, SpellId } from "./spells";
 
 import { pointAhead } from "./aim";
-import { BOLTS, BOUNCE, SPELL_NUMBERS } from "./balance";
+import { BOUNCE, RISING } from "./balance";
+import { SPELLBOOK } from "./spells";
 
 /** How far above the character's feet a spell leaves. */
 const HAND = 4;
@@ -66,6 +70,24 @@ export interface Craft {
 	release: (release: Release, restore: (mana: number) => void) => void;
 }
 
+/** What a kind of place does besides hitting whoever is inside. */
+export interface ZoneRules {
+	/** What it does all the time; answers the mana it gives back, when it gives any. */
+	tend?: (world: SpellWorld, zone: SpellZone, seconds: number) => number | void;
+	/** The way it pushes a foe, or null to leave it where it is. */
+	push?: (zone: SpellZone, foe: Vector) => Vector | null;
+	/** Whether its first touch stuns a foe, once its spell stuns. */
+	stuns?: boolean;
+	/** What it does as it ends. */
+	end?: (world: SpellWorld, zone: SpellZone, field: SpellField) => void;
+}
+
+/** What a kind of thing about to land does after its blow. */
+export interface FallRules {
+	/** The place it leaves on the floor once its spell has an area, with shares of its power and its bite. */
+	leaves?: Pick<SpellZone, "bite" | "every" | "kind" | "power" | "radius"> & { time: number };
+}
+
 /** Turns a direction by an angle. */
 export function turned({ x, y }: Vector, angle: number): Vector {
 	let [cos, sin] = [Math.cos(angle), Math.sin(angle)];
@@ -93,7 +115,7 @@ export function openZone(
 		half: { x: 0, y: 0 },
 		time: 0,
 		power: cast.power,
-		bite: SPELL_NUMBERS[cast.spell].bite,
+		bite: SPELLBOOK[cast.spell].numbers.bite,
 		chase: 0,
 		next: new Map(),
 		...zone,
@@ -101,9 +123,10 @@ export function openZone(
 }
 
 /** Throws one bolt, or a fan of them that hits each foe once. */
-export function throwBolts(release: Release, spell: keyof typeof BOLTS): void {
+export function throwBolts(release: Release): void {
 	let { cast, field, target, world } = release;
-	let { count, radius, speed, spread } = BOLTS[spell];
+	let { bolt, numbers } = SPELLBOOK[cast.spell];
+	let { count, radius, speed, spread } = bolt!;
 	let struck = new Set<number>();
 	let bolts = cast.effects.has("multiply") ? count : 1;
 	for (let index = 0; index < bolts; index++) {
@@ -114,9 +137,28 @@ export function throwBolts(release: Release, spell: keyof typeof BOLTS): void {
 			y: world.hero.y - HAND,
 			velocity: { x: way.x * speed, y: way.y * speed },
 			radius,
-			left: SPELL_NUMBERS[spell].range,
+			left: numbers.range,
 			struck,
 			bounces: cast.effects.has("bounce") ? BOUNCE.times : 0,
 		});
 	}
+}
+
+/** Where an ally rises: short of the foe aimed at, or a few steps ahead, on ground somebody can stand on. */
+function risingOf({ hero, room, target: { direction, foe } }: Aimed): Circle {
+	let { ahead, radius, short } = RISING;
+	let most = foe === null ? ahead : Math.hypot(foe.x - hero.x, foe.y - hero.y) - short;
+	for (let far = Math.max(short, most); far > 0; far -= 6) {
+		let spot = pointAhead(room, hero, direction, far);
+		if (!isBlocked({ room }, spot)) return { ...spot, radius };
+	}
+	return { x: hero.x, y: hero.y, radius };
+}
+
+/** A spell that calls an ally, which rises where the aim shows. */
+export function calling(ally: AllyKind): Craft {
+	return {
+		shapes: (aimed) => ({ circles: [risingOf(aimed)], foes: [] }),
+		release: (release) => release.world.call(ally, risingOf(aimedOf(release)), release.cast),
+	};
 }

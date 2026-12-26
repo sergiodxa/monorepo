@@ -13,7 +13,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Foe, GameEvent, Room, Vector } from "~/app/services/game/types";
 
 import { ALLIES, ALLY_EFFECTS } from "~/app/services/game/allies/balance";
-import { HEALING } from "~/app/services/game/magic/balance";
+import { HEALING } from "~/app/services/game/magic/branches/light/balance";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 import { EFFECTS } from "~/resources/art/studio/effects";
 

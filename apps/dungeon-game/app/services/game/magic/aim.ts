@@ -211,3 +211,12 @@ export function pointAhead(room: Room, from: Vector, direction: Vector, distance
 	}
 	return point;
 }
+
+/** The foes from the nearest to a point to the furthest. */
+export function nearestTo(point: Vector, foes: ReadonlyArray<Foe>): Foe[] {
+	/** How far a foe is from the point. */
+	function distance({ x, y }: Foe): number {
+		return Math.hypot(x - point.x, y - point.y);
+	}
+	return Array.from(foes).sort((one, other) => distance(one) - distance(other));
+}

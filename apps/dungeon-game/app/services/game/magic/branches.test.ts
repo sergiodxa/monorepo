@@ -19,20 +19,11 @@ import { isLost, swayOf } from "../foes/state";
 
 import type { SpellId } from "./spells";
 
-import {
-	BOLTS,
-	ECLIPSE,
-	HEALING,
-	HURRICANE,
-	MIST,
-	POISONED,
-	RETURNS,
-	SANCTUARY,
-	SPELL_NUMBERS,
-	SPIKES,
-	STUN,
-	WHIRLWIND,
-} from "./balance";
+import { ECLIPSE, MIST } from "./branches/darkness/balance";
+import { SPIKES } from "./branches/earth/balance";
+import { HEALING, SANCTUARY } from "./branches/light/balance";
+import { HURRICANE, WHIRLWIND } from "./branches/wind/balance";
+import { SPELLBOOK } from "./spells";
 
 /** Where the character of these tests stands, looking up. */
 const HERO: Vector = { x: 160, y: 165 };
@@ -78,7 +69,7 @@ function lull(game: Game): void {
 
 /** Says the chant to its end and lets the spell go. */
 function cast(game: Game, spell: SpellId): void {
-	run(game, SPELL_NUMBERS[spell].chant + 0.05, { controls: { spells: [true] } });
+	run(game, SPELLBOOK[spell].numbers.chant + 0.05, { controls: { spells: [true] } });
 	game.step(NO_CONTROLS);
 }
 
@@ -215,14 +206,14 @@ describe("Hurricane", () => {
 		cast(game, "hurricane");
 		run(game, 0.05);
 		let { action } = firstFoe(game);
-		expect(action).toMatchObject({ kind: "stagger", length: STUN.hurricane });
+		expect(action).toMatchObject({ kind: "stagger", length: SPELLBOOK.hurricane.stun! });
 
 		let [cast20] = game.magic.field.zones.map((zone) => zone.cast);
 		for (let time = 0; time < 5; time += 0.5) {
 			for (let [index, foe] of game.room.foes.entries()) Object.assign(foe, at[index]);
 			run(game, 0.5);
 		}
-		expect(cast20!.returned).toBeCloseTo(RETURNS.hurricane.most);
+		expect(cast20!.returned).toBeCloseTo(HURRICANE.returns.most);
 	});
 
 	test("lets two gales out at 35, which go after foes on their own", () => {
@@ -247,9 +238,9 @@ describe("Rock and Spikes", () => {
 		let game = mage("rock", { foes: ["skeleton", "skeleton"], level: 10, at });
 		lull(game);
 		cast(game, "rock");
-		run(game, (165 - 110) / BOLTS.rock.speed);
+		run(game, (165 - 110) / SPELLBOOK.rock.bolt!.speed);
 
-		expect(firstFoe(game).action).toMatchObject({ kind: "stagger", length: STUN.rock });
+		expect(firstFoe(game).action).toMatchObject({ kind: "stagger", length: SPELLBOOK.rock.stun! });
 		expect(isHurt(game.room.foes[1]!)).toBe(true);
 	});
 
@@ -387,12 +378,15 @@ describe("Healing", () => {
 		let game = mage("healing", { level: 35, at: [{ x: 160, y: 165 - HEALING.radius - 8 }] });
 		lull(game);
 		game.hero.wounds = 2;
-		run(game, SPELL_NUMBERS.healing.chant + 0.05, { controls: { spells: [true] } });
+		run(game, SPELLBOOK.healing.numbers.chant + 0.05, { controls: { spells: [true] } });
 		Object.assign(game.hero, { stamina: 0, breath: 9 });
 		game.step(NO_CONTROLS);
 
 		expect(game.hero).toMatchObject({ wounds: 0, stamina: HEALING.stamina });
-		expect(firstFoe(game).action).toMatchObject({ kind: "stagger", length: STUN.healing });
+		expect(firstFoe(game).action).toMatchObject({
+			kind: "stagger",
+			length: SPELLBOOK.healing.stun!,
+		});
 	});
 });
 
@@ -409,7 +403,7 @@ describe("Venom Dart", () => {
 		});
 
 		expect(first!.map(({ poisoned }) => poisoned > 0)).toEqual([false, true, false]);
-		expect(first![1]!.poisoned).toBeLessThanOrEqual(POISONED["venom-dart"]!);
+		expect(first![1]!.poisoned).toBeLessThanOrEqual(SPELLBOOK["venom-dart"].poison!);
 		expect(first![1]!.slowed).toBe(0);
 		expect(last!.every(({ poisoned, slowed }) => poisoned > 0 && slowed > 0)).toBe(true);
 	});
@@ -505,7 +499,7 @@ describe("Eclipse", () => {
 		let foe = firstFoe(game);
 		expect(foe.slowed).toBeGreaterThan(0);
 		expect(foe.poisoned).toBeGreaterThan(0);
-		expect(game.hero.stamina).toBeCloseTo(RETURNS.eclipse.each);
+		expect(game.hero.stamina).toBeCloseTo(ECLIPSE.returns.each);
 		game.takeSpellEvents();
 		run(game, ECLIPSE.time - 1);
 

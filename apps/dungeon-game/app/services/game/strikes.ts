@@ -94,7 +94,7 @@ import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
-import { ECLIPSE } from "./magic/balance";
+import { ECLIPSE } from "./magic/branches/darkness/balance";
 import { takenIn } from "./named/having";
 import {
 	alternates,

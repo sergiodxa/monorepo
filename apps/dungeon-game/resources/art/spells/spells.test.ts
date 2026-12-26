@@ -8,21 +8,14 @@
 
 import { describe, expect, test } from "vitest";
 
-import {
-	BLIZZARD,
-	EXPLOSION,
-	GALE,
-	HEALING,
-	HURRICANE,
-	METEOR,
-	MIST,
-	PRISON,
-	SANCTUARY,
-	SPIKES,
-	SPLINTERS,
-	STORM,
-	WHIRLWIND,
-} from "~/app/services/game/magic/balance";
+import { EXPLOSION } from "~/app/services/game/magic/balance";
+import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
+import { SPIKES, SPLINTERS } from "~/app/services/game/magic/branches/earth/balance";
+import { METEOR } from "~/app/services/game/magic/branches/fire/balance";
+import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance";
+import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
+import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
+import { GALE, HURRICANE, WHIRLWIND } from "~/app/services/game/magic/branches/wind/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
 
 import type { Drawing } from "../item";

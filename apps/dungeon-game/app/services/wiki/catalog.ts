@@ -21,7 +21,6 @@ import { GOD_ATTRIBUTES } from "~/app/services/game/gods";
 import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { GUILDMATES, WORSHIPS } from "~/app/services/game/guildmates/cast";
 import { listPrice, WEAPON_MATERIALS } from "~/app/services/game/items";
-import { SPELL_NUMBERS } from "~/app/services/game/magic/balance";
 import { usesFor } from "~/app/services/game/magic/progress";
 import { SPELLBOOK, SPELLS, statsAt } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES } from "~/app/services/game/progress";
@@ -206,7 +205,7 @@ function spellEntry(id: SpellId, { language, words }: Writing): Entry {
 	let { columns, spell } = words.wiki;
 	let { elements, ranks, spells } = words.game.magic;
 	let { element, improvements, rank } = SPELLBOOK[id];
-	let { chant, range } = SPELL_NUMBERS[id];
+	let { chant, range } = SPELLBOOK[id].numbers;
 	let effects = spells[id].effects as Readonly<Partial<Record<string, string>>>;
 	let title = spellTitleOf(words, id);
 	let levels = [{ level: 1, gains: spell.start }].concat(

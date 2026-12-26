@@ -16,29 +16,16 @@ import { directionTo } from "../combat";
 import { dummyAt, isClear, isSolid, sizeOf, TILE } from "../floor";
 import { isUnseen, swayOf } from "../foes/state";
 
+import type { Branch } from "./branch";
+import type { FallKind, ZoneKind } from "./branches/index";
 import type { SpellEffect, SpellId } from "./spells";
 
-import {
-	BOUNCE,
-	BURN,
-	CHARGE_LEFT,
-	ECLIPSE,
-	EXPLOSION,
-	GEAR_ZONE,
-	LEFTOVER,
-	OPENING,
-	OWN_PUSH,
-	POISONED,
-	RETURNS,
-	SLOWED,
-	SPELL_NUMBERS,
-	SPELL_PUSH,
-	SPLINTERS,
-	STORM,
-	STUN,
-} from "./balance";
+import { nearestTo } from "./aim";
+import { BOUNCE, BURN, EXPLOSION, GEAR_ZONE, OPENING, SLOWED, SPELL_PUSH } from "./balance";
+import { FALLS, ZONES } from "./branches/crafts";
+import { BRANCHES } from "./branches/index";
+import { STORM } from "./branches/lightning/balance";
 import { SPELLBOOK } from "./spells";
-import { tend } from "./zones";
 
 /** The size of a foe for a spell, and how high above its feet bolts fly. */
 const FOE = { radius: 7, height: 4 } as const;
@@ -154,18 +141,7 @@ export interface SpellBolt extends Vector {
 
 /** A place that hurts whoever is inside, again and again. */
 export interface SpellZone extends Vector {
-	kind:
-		| "wall"
-		| "blizzard"
-		| "fire"
-		| "ice"
-		| "charge"
-		| "whirlwind"
-		| "hurricane"
-		| "gale"
-		| "sanctuary"
-		| "mist"
-		| "eclipse";
+	kind: ZoneKind;
 	cast: Cast;
 	/** From its middle to one of its ends; zero for a round one. */
 	half: Vector;
@@ -184,7 +160,7 @@ export interface SpellZone extends Vector {
 
 /** Something that lands on a point after a moment; the page shows where from the start. */
 export interface SpellFall extends Vector {
-	kind: "meteor" | "prison" | "bolt" | "spike";
+	kind: FallKind;
 	cast: Cast;
 	time: number;
 	length: number;
@@ -244,39 +220,22 @@ function distanceTo(zone: SpellZone, { x, y }: Vector): number {
 	return Math.hypot(x - zone.x - half.x * share, y - zone.y - half.y * share);
 }
 
-/** The kinds of zone made of wind that push whoever they touch away from their middle. */
-const BLOWS: ReadonlySet<SpellZone["kind"]> = new Set<SpellZone["kind"]>(["hurricane", "gale"]);
-
-/** The way a zone pushes a foe, or null for one that leaves it where it is. */
-function pushOf(zone: SpellZone, foe: Vector): Vector | null {
-	if (BLOWS.has(zone.kind)) return directionTo(zone, foe);
-	return zone.kind === "wall" && zone.cast.effects.has("push") ? awayFrom(zone, foe) : null;
-}
-
 /** What stays on a foe after a cast touches it. */
 function lastingOf({ effects, spell }: Cast): HitEffects {
 	let lasting: HitEffects = {};
 	if (effects.has("burn")) lasting.burn = BURN;
 	if (effects.has("slow")) lasting.slow = SLOWED;
-	let poison = effects.has("poison") ? POISONED[spell] : undefined;
+	let poison = effects.has("poison") ? SPELLBOOK[spell].poison : undefined;
 	if (poison !== undefined) lasting.poison = poison;
 	return lasting;
 }
 
 /** The speed a cast pushes a foe at; the wind moves the heavy ones less. */
 function forceOf({ effects, spell }: Cast, foe: Foe): number {
-	let force = (OWN_PUSH[spell] ?? SPELL_PUSH)[effects.has("push") ? "strong" : "plain"];
-	return SPELLBOOK[spell].element === "wind" ? force * swayOf(foe) : force;
-}
-
-/** The way a wall pushes a foe: straight back to its side, or away from the character from its middle. */
-function awayFrom(zone: SpellZone, foe: Vector): Vector {
-	let { half } = zone;
-	if (half.x === 0 && half.y === 0) return directionTo(zone, foe);
-	let length = Math.hypot(half.x, half.y);
-	let normal = { x: half.y / length, y: -half.x / length };
-	let side = (foe.x - zone.x) * normal.x + (foe.y - zone.y) * normal.y < -1 ? -1 : 1;
-	return { x: normal.x * side, y: normal.y * side };
+	let { element, push = SPELL_PUSH } = SPELLBOOK[spell];
+	let force = push[effects.has("push") ? "strong" : "plain"];
+	let { sways = false }: Branch = BRANCHES[element];
+	return sways ? force * swayOf(foe) : force;
 }
 
 /** Everything the spells already cast are doing in the room. */
@@ -315,9 +274,9 @@ export class SpellField {
 		if (!world.room.foes.includes(foe)) return false;
 		let { effects, spell } = cast;
 		let { direction = EVERYWHERE, away = direction, power = cast.power } = blowing;
-		let { bite = SPELL_NUMBERS[spell].bite, stagger } = blowing;
+		let { bite = SPELLBOOK[spell].numbers.bite, stagger } = blowing;
 		let force = forceOf(cast, foe);
-		let stun = effects.has("stun") ? STUN[spell] : undefined;
+		let stun = effects.has("stun") ? SPELLBOOK[spell].stun : undefined;
 		let isGear = cast.isGear === true;
 		if (!isGear && foe.isDummy !== true && !cast.reached.has(foe.id)) {
 			cast.reached.add(foe.id);
@@ -346,8 +305,9 @@ export class SpellField {
 	/** Gives back what a hit of some spells returns, up to the most of each cast. */
 	#giveBack(world: SpellWorld, cast: Cast): void {
 		let { effects, returned = 0, spell } = cast;
-		if (spell !== "hurricane" && spell !== "eclipse") return;
-		let { each, gives, most } = RETURNS[spell];
+		let { returns } = SPELLBOOK[spell];
+		if (returns === undefined) return;
+		let { each, gives, most } = returns;
 		if (!effects.has(gives)) return;
 		let amount = Math.min(each, most - returned);
 		cast.returned = returned + amount;
@@ -453,7 +413,7 @@ export class SpellField {
 			world.emit({ kind: "impact", spell, x, y });
 			return;
 		}
-		let { bite, radius, share } = spell === "rock" ? SPLINTERS : EXPLOSION;
+		let { bite, radius, share } = SPELLBOOK[spell].explosion ?? EXPLOSION;
 		world.emit({ kind: "explosion", spell, x, y, radius });
 		let at = { x, y: y + FOE.height };
 		this.burst(world, cast, at, { power: cast.power * share, radius, struck, bite });
@@ -461,21 +421,22 @@ export class SpellField {
 
 	/** Hits whoever is inside a zone, each foe at its own rhythm, and moves the zones that follow. */
 	#stepZone(world: SpellWorld, zone: SpellZone, seconds: number): boolean {
+		let rules = ZONES[zone.kind];
 		zone.time += seconds;
 		if (zone.time >= zone.length) {
-			this.#end(world, zone);
+			rules.end?.(world, zone, this);
 			return false;
 		}
 		if (zone.chase > 0) this.#follow(world, zone, seconds);
-		this.#listener.restored(tend(world, zone, seconds));
+		this.#listener.restored(rules.tend?.(world, zone, seconds) ?? 0);
 		let { foes } = world.room;
 		for (let foe of foes) {
 			if (distanceTo(zone, foe) > zone.radius) continue;
 			if (zone.time < (zone.next.get(foe.id) ?? 0)) continue;
 			let isFirst = !zone.next.has(foe.id);
 			zone.next.set(foe.id, zone.time + zone.every);
-			let away = pushOf(zone, foe);
-			let stuns = isFirst && zone.kind === "hurricane";
+			let away = rules.push?.(zone, foe) ?? null;
+			let stuns = isFirst && rules.stuns === true;
 			this.strike(world, zone.cast, foe, {
 				away: away ?? EVERYWHERE,
 				power: zone.power,
@@ -484,15 +445,6 @@ export class SpellField {
 			});
 		}
 		return true;
-	}
-
-	/** Lets the last strength of an eclipse out over the whole room, when it has it. */
-	#end(world: SpellWorld, { cast, kind, power, radius }: SpellZone): void {
-		if (kind !== "eclipse" || !cast.effects.has("explode")) return;
-		let { x, y } = world.hero;
-		world.emit({ kind: "explosion", spell: cast.spell, x, y });
-		let { burst } = ECLIPSE;
-		this.burst(world, cast, { x, y }, { radius, power: power * burst.power, bite: burst.bite });
 	}
 
 	/** Moves a zone toward the foe nearest to its middle, over walls and pillars. */
@@ -519,10 +471,10 @@ export class SpellField {
 			...(way === undefined ? {} : { away: way }),
 		});
 		for (let { id } of inside) struck?.add(id);
-		if (kind === "spike" || !cast.effects.has("area")) return;
-		let left = kind === "bolt" ? { ...LEFTOVER, ...CHARGE_LEFT } : LEFTOVER;
+		let { leaves: left } = FALLS[kind];
+		if (left === undefined || !cast.effects.has("area")) return;
 		this.zones.push({
-			kind: ({ meteor: "fire", prison: "ice", bolt: "charge" } as const)[kind],
+			kind: left.kind,
 			cast,
 			x,
 			y,
@@ -589,13 +541,4 @@ function leapOn(room: Room, bolt: SpellBolt): boolean {
 	bolt.velocity = { x: way.x * speed, y: way.y * speed };
 	bolt.left = Math.max(bolt.left, BOUNCE.reach);
 	return true;
-}
-
-/** The foes from the nearest to a point to the furthest. */
-export function nearestTo(point: Vector, foes: ReadonlyArray<Foe>): Foe[] {
-	/** How far a foe is from the point. */
-	function distance({ x, y }: Foe): number {
-		return Math.hypot(x - point.x, y - point.y);
-	}
-	return Array.from(foes).sort((one, other) => distance(one) - distance(other));
 }

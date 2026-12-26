@@ -21,7 +21,9 @@ import type { MagicStats } from "./progress";
 import type { SpellId } from "./spells";
 
 import { Aim } from "./aim";
-import { BURN, CHAIN, MANA, SLOWED, SPELL_NUMBERS, SPELL_PUSH, STUN, WALL } from "./balance";
+import { BURN, MANA, SLOWED, SPELL_PUSH } from "./balance";
+import { WALL } from "./branches/fire/balance";
+import { CHAIN } from "./branches/lightning/balance";
 import { Magic } from "./magic";
 import { learnSpell, magicStatsOf, noMagic } from "./progress";
 import { lastLevelOf, SPELLBOOK, SPELLS, statsAt } from "./spells";
@@ -168,7 +170,7 @@ class Arena implements SpellWorld {
 	/** Holds the button through the chant, or taps it, and lets go. */
 	cast(input: Partial<MagicInput> = {}): void {
 		let [slot] = this.magic.progress.slots;
-		this.run(SPELL_NUMBERS[slot!.spell].chant + FIXED_STEP * 2, {
+		this.run(SPELLBOOK[slot!.spell].numbers.chant + FIXED_STEP * 2, {
 			spells: [true, false, false],
 			...input,
 		});
@@ -287,7 +289,7 @@ describe("skills", () => {
 
 	test("a shorter chant leaves sooner", () => {
 		let arena = new Arena("storm", { stats: { ...magicStatsOf(0), chant: 0.5 } });
-		arena.run(SPELL_NUMBERS.storm.chant * 0.6, { spells: [true, false, false] });
+		arena.run(SPELLBOOK.storm.numbers.chant * 0.6, { spells: [true, false, false] });
 		arena.run(FIXED_STEP);
 
 		expect(arena.kinds).toContain("cast");
@@ -312,7 +314,7 @@ describe("a bigger bar", () => {
 });
 
 describe("chanting", () => {
-	let chanted = SPELLS.filter((spell) => SPELL_NUMBERS[spell].chant > 0);
+	let chanted = SPELLS.filter((spell) => SPELLBOOK[spell].numbers.chant > 0);
 
 	test("only the superior spells need it", () => {
 		expect(chanted).toEqual(SPELLS.filter((spell) => SPELLBOOK[spell].rank === "superior"));
@@ -320,12 +322,12 @@ describe("chanting", () => {
 
 	test.each(chanted)("%s waits whole until its button is let go, which costs mana", (spell) => {
 		let arena = new Arena(spell);
-		arena.run(SPELL_NUMBERS[spell].chant * 0.8, { spells: [true, false, false] });
+		arena.run(SPELLBOOK[spell].numbers.chant * 0.8, { spells: [true, false, false] });
 
 		expect(arena.kinds).toEqual(["chanting"]);
 		expect(arena.magic.chant).toMatchObject({ slot: 0, spell });
 		expect(arena.magic.mana).toBe(MANA.full);
-		arena.run(SPELL_NUMBERS[spell].chant * 0.6, { spells: [true, false, false] });
+		arena.run(SPELLBOOK[spell].numbers.chant * 0.6, { spells: [true, false, false] });
 		expect(arena.kinds).toEqual(["chanting"]);
 		arena.run(FIXED_STEP);
 		expect(arena.kinds).toContain("cast");
@@ -436,7 +438,7 @@ describe("aiming", () => {
 	test.each(THROWN)("%s lands where the aim showed", (spell) => {
 		let foes = [dummy(1, 200, 110), dummy(2, 215, 120)];
 		let arena = new Arena(spell, { foes, level: lastLevelOf(spell) });
-		let { chant } = SPELL_NUMBERS[spell];
+		let { chant } = SPELLBOOK[spell].numbers;
 		arena.run(chant + 0.3, { spells: [true, false, false], move: { x: 1, y: -1 } });
 		let { circles, direction, wall } = arena.magic.aimed!;
 		arena.run(FIXED_STEP);
@@ -522,7 +524,7 @@ describe("fire", () => {
 		expect(last.kinds.filter((kind) => kind === "explosion")).toHaveLength(3);
 		expect(last.blows[0]!.blow).toMatchObject({
 			hit: { effects: { burn: BURN } },
-			stagger: STUN.meteor,
+			stagger: SPELLBOOK.meteor.stun!,
 		});
 		expect(last.blows.length).toBeGreaterThan(8);
 	});
@@ -589,7 +591,7 @@ describe("lightning", () => {
 		expect(first.struck).toEqual([1]);
 		expect(last.struck.sort((one, other) => one - other)).toEqual([1, 2, 3]);
 		expect(last.blows).toHaveLength(3);
-		expect(last.blows[0]!.blow.stagger).toBe(STUN.spark);
+		expect(last.blows[0]!.blow.stagger).toBe(SPELLBOOK.spark.stun!);
 	});
 
 	test("Chain Lightning jumps between foes, and in the end reaches more, stuns and returns mana", () => {
@@ -603,7 +605,7 @@ describe("lightning", () => {
 		let powers = first.blows.map(({ blow }) => blow.hit.power);
 		expect(powers).toEqual(powers.sort((one, other) => other - one));
 		expect(last.struck).toHaveLength(CHAIN.more);
-		expect(last.blows[0]!.blow.stagger).toBe(STUN["chain-lightning"]);
+		expect(last.blows[0]!.blow.stagger).toBe(SPELLBOOK["chain-lightning"].stun!);
 		let { mana } = statsAt("chain-lightning", 20);
 		expect(last.magic.mana).toBeCloseTo(MANA.full - mana + CHAIN.more * CHAIN.restores);
 	});
@@ -622,7 +624,7 @@ describe("lightning", () => {
 		expect(first.blows).toHaveLength(10);
 		expect(bolts(last)).toBe(20);
 		expect(last.blows.length).toBeGreaterThan(20);
-		expect(last.blows[0]!.blow.stagger).toBe(STUN.storm);
+		expect(last.blows[0]!.blow.stagger).toBe(SPELLBOOK.storm.stun!);
 		expect(Math.hypot(...Object.values(last.blows[0]!.blow.push))).toBeCloseTo(SPELL_PUSH.strong);
 	});
 });
