@@ -1,5 +1,5 @@
 ---
-title: Skull of Orpheus
+title: Head of Orpheus
 icon: /images/items/skull.png
 infobox:
   images:

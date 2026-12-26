@@ -1,26 +1,26 @@
 ---
-title: Sandals of Atalanta
-icon: /images/items/boots.png
+title: Crook of Osiris
+icon: /images/items/scepter.png
 infobox:
   images:
-    - src: /images/items/boots.png
+    - src: /images/items/scepter.png
   groups:
     - rows:
         - label: Kind
-          value: "{{upper items.kinds.feet}}"
+          value: "{{upper items.kinds.scepter}}"
         - label: Rarity
           value: "{{name items.rarities.legendary}}"
         - label: Price
           value: "×{{fight.RARITY.legendary.price}} a common one"
 ---
 
-This legendary piece is a pair of [[Boots|boots]]. After rolling through an attack, you hit much harder for a moment.
+This legendary piece is a scepter. Each hit of your allies gives you mana.
 
-For a second and a half, your hits and spells are {{fight.UNIQUE.atalanta}} times as strong.
+Each hit gives you {{fight.UNIQUE.osiris}} points of [[Mana|mana]], whichever ally lands it.
 
 ## Who it suits
 
-Those who roll into the attack and come out hitting.
+Those who call [[Allies|allies]] and cast from behind them.
 
 ## Where it comes from
 

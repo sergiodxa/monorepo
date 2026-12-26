@@ -1,5 +1,5 @@
 ---
-title: Puños de Enkidu
+title: Garra de Grendel
 icon: /images/items/cestus.png
 infobox:
   images:
@@ -16,7 +16,7 @@ infobox:
 
 Esta pieza legendaria es un cesto. El último golpe de cada cadena te da aguante.
 
-El último golpe de cada cadena te da {{fight.UNIQUE.enkidu}} puntos de [[Aguante|aguante]] cuando llega.
+El último golpe de cada cadena te da {{fight.UNIQUE.grendel}} puntos de [[Aguante|aguante]] cuando llega.
 
 ## A quién le sirve
 

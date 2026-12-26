@@ -1,5 +1,5 @@
 ---
-title: Vajra
+title: Ayamur
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -22,7 +22,7 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 Es un cetro. Un hechizo que le da el primer golpe a un enemigo salta a otro, como un rayo.
 
-El enemigo más cercano a quien golpeás recibe el {{percent fight.UNIQUE.vajra}} del hechizo, como rayo. Pasa una vez con cada enemigo, con el golpe que lo encuentra entero.
+El enemigo más cercano a quien golpeás recibe el {{percent fight.UNIQUE.ayamur}} del hechizo, como rayo. Pasa una vez con cada enemigo, con el golpe que lo encuentra entero.
 
 ## A quién le sirve
 

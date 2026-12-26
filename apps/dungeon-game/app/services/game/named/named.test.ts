@@ -176,9 +176,9 @@ describe("on a hit", () => {
 		expect(bite("harpe", () => {})).toBeCloseTo(bite(null, () => {}));
 	});
 
-	test("the last hit of a chain of Kusanagi reaches who the blade does not", () => {
+	test("the last hit of a chain of the sword of Muramasa reaches who the blade does not", () => {
 		let after = (hits: number) => {
-			let { game, rest } = fight(pieceNamed("kusanagi"), { others: [{ x: 178, y: 90 }] });
+			let { game, rest } = fight(pieceNamed("muramasa"), { others: [{ x: 178, y: 90 }] });
 			for (let one = 0; one < hits; one++) tap(game, "right", 0.25);
 			return 500 - rest[0]!.life;
 		};
@@ -307,38 +307,38 @@ describe("on a hit", () => {
 		expect(shots[0]! / shots[1]!).toBeCloseTo(UNIQUE.artemis);
 	});
 
-	test("Gandiva looses two more arrows with one of every few shots, and the bow of Odysseus goes through everyone", () => {
+	test("the bow of Hou Yi looses two more arrows with one of every few shots, and the bow of Odysseus goes through everyone", () => {
 		let shoot = (piece: Equipment, before = 1) => {
 			let { game } = fight(piece);
 			game.room.foes = [];
-			game.hero.shots = UNIQUE.gandiva.every - before;
+			game.hero.shots = UNIQUE.houyi.every - before;
 			run(game, 0.9, { controls: { right: true } });
 			run(game, 0.3, { until: () => game.arrows.length > 0 });
 			return game.arrows;
 		};
-		expect(shoot(unnamed("gandiva"))).toHaveLength(1);
-		expect(shoot(pieceNamed("gandiva"))).toHaveLength(1 + UNIQUE.gandiva.arrows);
-		expect(shoot(pieceNamed("gandiva"), 2)).toHaveLength(1);
+		expect(shoot(unnamed("houyi"))).toHaveLength(1);
+		expect(shoot(pieceNamed("houyi"))).toHaveLength(1 + UNIQUE.houyi.arrows);
+		expect(shoot(pieceNamed("houyi"), 2)).toHaveLength(1);
 		expect(shoot(pieceNamed("odysseus"))[0]!.shot!.through).toBe(Infinity);
 	});
 
-	test("each hit in a row of Briareus is stronger, up to a limit", () => {
+	test("each hit in a row of the cestus of Eryx is stronger, up to a limit", () => {
 		let after = (hits: number) => (game: Game, boss: Foe) => {
 			game.hero.combo = { hits, time: 9 };
 			game.strikeFoe(boss, { power: 5, direction: { x: 0, y: -1 }, hand: "right" });
 		};
-		let { each, most } = UNIQUE.briareus;
-		expect(gain("briareus", after(3))).toBeGreaterThan(1 + each * 2);
-		expect(gain("briareus", after(40))).toBeCloseTo(1 + each * most);
+		let { each, most } = UNIQUE.eryx;
+		expect(gain("eryx", after(3))).toBeGreaterThan(1 + each * 2);
+		expect(gain("eryx", after(40))).toBeCloseTo(1 + each * most);
 	});
 
-	test("the last hit of a chain of Enkidu gives stamina", () => {
+	test("the last hit of a chain of the claw of Grendel gives stamina", () => {
 		let left = (piece: Equipment) => {
 			let { game } = fight(piece);
 			for (let one = 0; one < 6; one++) tap(game, "right", 0.15);
 			return game.hero.stamina;
 		};
-		expect(left(pieceNamed("enkidu"))).toBeGreaterThan(left(unnamed("enkidu")));
+		expect(left(pieceNamed("grendel"))).toBeGreaterThan(left(unnamed("grendel")));
 	});
 
 	test("the staff of Wukong reaches a foe another one does not", () => {
@@ -362,29 +362,27 @@ describe("on a hit", () => {
 		expect(gain("draupnir", after(every))).toBeCloseTo(1);
 	});
 
-	test("the sandals of Atalanta make hits harder after rolling through an attack", () => {
+	test("the sandals of Theseus make hits harder after rolling through an attack", () => {
 		let answer = (game: Game) => {
 			evade(game);
 			tap(game);
 		};
-		expect(gain("atalanta", answer)).toBeCloseTo(UNIQUE.atalanta);
-		expect(gain("atalanta", (game) => tap(game))).toBeCloseTo(1);
+		expect(gain("theseus", answer)).toBeCloseTo(UNIQUE.theseus);
+		expect(gain("theseus", (game) => tap(game))).toBeCloseTo(1);
 	});
 
-	test("the ring of the Nibelung makes hits harder and their stamina dearer", () => {
-		expect(gain("nibelung", (game) => tap(game))).toBeCloseTo(UNIQUE.nibelung.power);
+	test("the ring of Andvari makes hits harder and their stamina dearer", () => {
+		expect(gain("andvari", (game) => tap(game))).toBeCloseTo(UNIQUE.andvari.power);
 		let cost = (piece: Equipment) => new Game(1, fight(piece).game.progress).effects.cost;
-		expect(cost(pieceNamed("nibelung"))).toBeCloseTo(
-			cost(unnamed("nibelung")) * UNIQUE.nibelung.cost,
-		);
+		expect(cost(pieceNamed("andvari"))).toBeCloseTo(cost(unnamed("andvari")) * UNIQUE.andvari.cost);
 	});
 });
 
 describe("on a kill", () => {
 	let aside = [{ x: 200, y: 107 }];
 
-	test("the dagger of Loki has the others lose sight of the character", () => {
-		let { foe, game, rest } = fight(pieceNamed("loki"), { others: aside });
+	test("Carnwennan has the others lose sight of the character", () => {
+		let { foe, game, rest } = fight(pieceNamed("carnwennan"), { others: aside });
 		fell(game, foe);
 		expect(isLost(rest[0]!)).toBe(true);
 	});
@@ -460,14 +458,16 @@ describe("on the defense", () => {
 		expect(gained("early")).toBeCloseTo(UNIQUE.magatama.parry);
 	});
 
-	test("the claws of Bastet give stamina back when rolling through an attack", () => {
+	test("the gloves of Melankomas give stamina back when rolling through an attack", () => {
 		let left = (piece: Equipment) => {
 			let { game } = fight(piece);
 			run(game, 0.05, { controls: { dodge: true, move: { x: 1, y: 0 } } });
 			game.strikeHero({ power: 5, direction: { x: 0, y: 1 } });
 			return game.hero.stamina;
 		};
-		expect(left(pieceNamed("bastet")) - left(unnamed("bastet"))).toBeCloseTo(UNIQUE.bastet);
+		expect(left(pieceNamed("melankomas")) - left(unnamed("melankomas"))).toBeCloseTo(
+			UNIQUE.melankomas,
+		);
 	});
 
 	test("the armor of Achilles gives stamina and seconds without harm after a wound", () => {
@@ -520,13 +520,13 @@ describe("on the defense", () => {
 		expect(ailed(pieceNamed("scarab"))).toBeCloseTo(ailed(unnamed("scarab")) * UNIQUE.scarab);
 	});
 
-	test("the crown of Medusa freezes whoever sees the character for the first time", () => {
-		let { foe, game } = fight(pieceNamed("medusa"));
+	test("the helm of Fafnir freezes whoever sees the character for the first time", () => {
+		let { foe, game } = fight(pieceNamed("fafnir"));
 		foe.action = { kind: "idle", time: 0 };
 		game.alert(foe);
 		run(game, 0.05);
 		expect(foe.action.kind).toBe("stagger");
-		run(game, UNIQUE.medusa + 0.2);
+		run(game, UNIQUE.fafnir + 0.2);
 		expect(isAwake(foe)).toBe(true);
 		expect(foe.action.kind).not.toBe("stagger");
 	});
@@ -541,7 +541,7 @@ describe("on what the character is", () => {
 		expect(share("fleece", ({ magicStats }) => magicStats.recovery)).toBeCloseTo(UNIQUE.fleece);
 		expect(share("leagues", ({ effects }) => effects.speed)).toBeCloseTo(UNIQUE.leagues);
 		expect(share("leagues", ({ effects }) => effects.runCost)).toBe(0);
-		expect(share("merlin", ({ magicStats }) => magicStats.chant)).toBeCloseTo(UNIQUE.merlin);
+		expect(share("gridr", ({ magicStats }) => magicStats.chant)).toBeCloseTo(UNIQUE.gridr);
 		expect(share("talaria", ({ effects }) => effects.rollCost)).toBe(0);
 		expect(share("svalinn", ({ effects }) => effects.guardCost)).toBe(0);
 		expect(of(pieceNamed("mimir")).magicStats.echo).toBeCloseTo(UNIQUE.mimir);
@@ -580,7 +580,7 @@ describe("on a spell", () => {
 		expect(hit("skeleton", "sibyl")).toBeCloseTo(hit("skeleton", null));
 	});
 
-	test("the vajra leaps to another foe from one nobody has hit yet", () => {
+	test("Ayamur leaps to another foe from one nobody has hit yet", () => {
 		let taken = (piece: Equipment, isHit = false) => {
 			let { foe, game, rest } = fight(piece, {
 				others: [{ x: 205, y: 107 }],
@@ -590,9 +590,9 @@ describe("on a spell", () => {
 			cast(game);
 			return 500 - rest[0]!.life;
 		};
-		expect(taken(unnamed("vajra"))).toBe(0);
-		expect(taken(pieceNamed("vajra"))).toBeGreaterThan(0);
-		expect(taken(pieceNamed("vajra"), true)).toBe(0);
+		expect(taken(unnamed("ayamur"))).toBe(0);
+		expect(taken(pieceNamed("ayamur"))).toBeGreaterThan(0);
+		expect(taken(pieceNamed("ayamur"), true)).toBe(0);
 	});
 
 	test("the book of Thoth gives back the mana of one in every few spells", () => {
@@ -610,7 +610,7 @@ describe("on a spell", () => {
 });
 
 describe("on an ally", () => {
-	test("their hits give mana with the scepter of Osiris, and burn with the skull of Baba Yaga", () => {
+	test("their hits give mana with the crook of Osiris, and burn with the skull of Baba Yaga", () => {
 		let { game } = fight(pieceNamed("osiris"));
 		ally(game);
 		game.magic.mana = 0;
@@ -632,7 +632,7 @@ describe("on an ally", () => {
 		expect(late.foe.burning).toBe(0);
 	});
 
-	test("one that falls freezes the foes around it with the skull of Orpheus", () => {
+	test("one that falls freezes the foes around it with the head of Orpheus", () => {
 		let { foe, game } = fight(pieceNamed("orpheus"));
 		let one = ally(game);
 		strikeAlly(game, one, { power: 1e6, direction: { x: 0, y: 1 } });

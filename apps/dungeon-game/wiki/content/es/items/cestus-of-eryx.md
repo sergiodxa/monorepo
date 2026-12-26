@@ -1,5 +1,5 @@
 ---
-title: Puños de Briareo
+title: Cestos de Érix
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -22,7 +22,7 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 Es un cesto. Cada golpe seguido es más fuerte que el anterior.
 
-Cada golpe seguido suma un {{percent fight.UNIQUE.briareus.each}}, hasta {{fight.UNIQUE.briareus.most}} golpes. Cuando se corta el [[Combos|combo]], empieza de nuevo.
+Cada golpe seguido suma un {{percent fight.UNIQUE.eryx.each}}, hasta {{fight.UNIQUE.eryx.most}} golpes. Cuando se corta el [[Combos|combo]], empieza de nuevo.
 
 ## A quién le sirve
 

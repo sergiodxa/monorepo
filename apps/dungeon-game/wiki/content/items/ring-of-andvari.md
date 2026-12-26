@@ -1,5 +1,5 @@
 ---
-title: Ring of the Nibelung
+title: Ring of Andvari
 icon: /images/items/ring.png
 infobox:
   images:
@@ -16,7 +16,7 @@ infobox:
 
 This legendary piece is a [[Ring|ring]]. Everything you do hits harder, but tires you more.
 
-Your hits and spells are {{fight.UNIQUE.nibelung.power}} times as strong, and everything that costs [[Stamina|stamina]] costs {{fight.UNIQUE.nibelung.cost}} times as much.
+Your hits and spells are {{fight.UNIQUE.andvari.power}} times as strong, and everything that costs [[Stamina|stamina]] costs {{fight.UNIQUE.andvari.cost}} times as much.
 
 ## Who it suits
 

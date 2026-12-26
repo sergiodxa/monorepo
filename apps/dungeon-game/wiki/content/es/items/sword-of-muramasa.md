@@ -1,5 +1,5 @@
 ---
-title: Kusanagi
+title: Espada de Muramasa
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -22,7 +22,7 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 Es una espada corta. El último golpe de cada cadena levanta un viento que golpea a todos alrededor.
 
-El viento lleva el {{percent fight.UNIQUE.kusanagi.share}} del último golpe a todos los que están cerca de quien golpeaste, y los empuja.
+El viento lleva el {{percent fight.UNIQUE.muramasa.share}} del último golpe a todos los que están cerca de quien golpeaste, y los empuja.
 
 ## A quién le sirve
 

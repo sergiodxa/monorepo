@@ -1,5 +1,5 @@
 ---
-title: Sandalias de Atalanta
+title: Sandalias de Teseo
 icon: /images/items/boots.png
 infobox:
   images:
@@ -16,7 +16,7 @@ infobox:
 
 Esta pieza legendaria es un par de [[Botas|botas]]. Después de rodar a través de un ataque, pegás mucho más fuerte por un momento.
 
-Por un segundo y medio, tus golpes y tus hechizos son {{fight.UNIQUE.atalanta}} veces más fuertes.
+Por un segundo y medio, tus golpes y tus hechizos son {{fight.UNIQUE.theseus}} veces más fuertes.
 
 ## A quién le sirve
 

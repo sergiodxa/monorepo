@@ -1,26 +1,26 @@
 ---
-title: Báculo de Merlín
-icon: /images/items/staff.png
+title: Cabeza de Orfeo
+icon: /images/items/skull.png
 infobox:
   images:
-    - src: /images/items/staff.png
+    - src: /images/items/skull.png
   groups:
     - rows:
         - label: Qué es
-          value: "{{upper items.kinds.staff}}"
+          value: "{{upper items.kinds.skull}}"
         - label: Rareza
           value: "{{name items.rarities.legendary}}"
         - label: Precio
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es un báculo. Recitás los hechizos grandes en la mitad del tiempo.
+Esta pieza legendaria es una [[Calavera|calavera]]. Cuando cae un aliado tuyo, su canto paraliza a los enemigos que lo rodean.
 
-Recitar te lleva el {{percent fight.UNIQUE.merlin}} del tiempo. Los hechizos que no se recitan no cambian.
+Se quedan quietos {{fight.UNIQUE.orpheus.stun}} segundos. Los jefes y los enemigos más grandes no lo escuchan.
 
 ## A quién le sirve
 
-A quien le gustan los hechizos grandes y siempre lo interrumpen.
+A quien llama [[Aliados|aliados]] y los manda adelante: hasta perder uno te da tiempo.
 
 ## De dónde sale
 

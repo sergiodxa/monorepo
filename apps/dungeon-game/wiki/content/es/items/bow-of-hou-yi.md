@@ -1,5 +1,5 @@
 ---
-title: Gandiva
+title: Arco de Hou Yi
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -22,7 +22,7 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 Es un arco. Uno de cada tres disparos suelta dos flechas más.
 
-Es el disparo número {{fight.UNIQUE.gandiva.every}}, y después la cuenta empieza de nuevo. Cada flecha de más lleva el {{percent fight.UNIQUE.gandiva.share}} de la potencia de la primera, y salen abiertas como un abanico.
+Es el disparo número {{fight.UNIQUE.houyi.every}}, y después la cuenta empieza de nuevo. Cada flecha de más lleva el {{percent fight.UNIQUE.houyi.share}} de la potencia de la primera, y salen abiertas como un abanico.
 
 ## A quién le sirve
 

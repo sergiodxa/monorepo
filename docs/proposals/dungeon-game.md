@@ -1054,6 +1054,9 @@ champions from floor 5.
   wearing and never for trade.
 - Bruno explains them the first time the player brings one to the smithy.
 - Legendary and mythic items, and bosses, draw on mythology: Mjölnir, Gungnir, Fenrir.
+- A named piece is an object a myth, a legend, a saga or history tells of, of the same kind when there is
+  one, or something tied to a figure of a myth. Its power comes from that story, and its wiki page tells it.
+  Objects that are sacred to a living religion are left out, and an invented name is the last resort.
 - Luck finds 19 mythic pieces and 38 legendary ones. The trophies of the five bosses are the third legendary
   piece of their kind. A power changes how somebody fights before it raises a number, and a mythic one does
   more than the legendary ones of its kind without winning alone. The numbers are `UNIQUE` in `balance.ts`,

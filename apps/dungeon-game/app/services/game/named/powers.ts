@@ -130,8 +130,8 @@ export interface NamedPower {
 	freeCast?: number;
 }
 
-const { ajax, briareus, draupnir, excalibur, gyges, harpe, kusanagi } = UNIQUE;
-const { loki, magatama, nibelung, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
+const { ajax, eryx, draupnir, excalibur, gyges, harpe, muramasa } = UNIQUE;
+const { carnwennan, magatama, andvari, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
 
 /** What every piece with a name does. Gleipnir's is how it is held, so the hands know it. */
 export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
@@ -154,13 +154,13 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 			{ when: ["open"], bite: harpe.open },
 		],
 	},
-	loki: { on: { kill: { around: loki } } },
-	kusanagi: {
+	carnwennan: { on: { kill: { around: carnwennan } } },
+	muramasa: {
 		edges: [
 			{
 				when: ["finisher"],
-				blast: { share: kusanagi.share, damage: "wind" },
-				effects: { push: kusanagi.push },
+				blast: { share: muramasa.share, damage: "wind" },
+				effects: { push: muramasa.push },
 			},
 		],
 	},
@@ -183,26 +183,26 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	hephaestus: { on: { kill: { mends: UNIQUE.hephaestus } } },
 	trident: { edges: [{ when: ["finisher"], effects: trident }] },
 	lugh: { edges: [{ when: ["attacking"], power: UNIQUE.lugh }] },
-	gandiva: { arrows: UNIQUE.gandiva },
+	houyi: { arrows: UNIQUE.houyi },
 	odysseus: { pierces: true },
 	artemis: { edges: [{ when: ["untouched"], power: UNIQUE.artemis }] },
-	briareus: { edges: [{ rising: briareus }] },
-	enkidu: { edges: [{ when: ["finisher"], stamina: UNIQUE.enkidu }] },
-	bastet: { on: { evade: { stamina: UNIQUE.bastet } } },
+	eryx: { edges: [{ rising: eryx }] },
+	grendel: { edges: [{ when: ["finisher"], stamina: UNIQUE.grendel }] },
+	melankomas: { on: { evade: { stamina: UNIQUE.melankomas } } },
 	asclepius: { on: { kill: { heals: true } } },
 	wukong: { reach: wukong.reach, edges: [{ damage: ["earth"], power: wukong.power }] },
-	merlin: { effects: { chant: UNIQUE.merlin } },
-	vajra: { edges: [{ when: ["untouched"], leaps: UNIQUE.vajra }] },
+	gridr: { effects: { chant: UNIQUE.gridr } },
+	ayamur: { edges: [{ when: ["untouched"], leaps: UNIQUE.ayamur }] },
 	osiris: { edges: [{ scope: "allies", mana: UNIQUE.osiris }] },
 	circe: { edges: [{ when: ["basic"], power: UNIQUE.circe }] },
 	ajax: { on: { block: { around: ajax }, parry: { around: ajax } } },
-	medusa: { stares: UNIQUE.medusa },
+	fafnir: { stares: UNIQUE.fafnir },
 	ra: { effects: { light: ra.light }, edges: [{ damage: ["light"], power: ra.power }] },
 	achilles: { on: { wound: { safe: UNIQUE.achilles, stamina: Infinity } } },
 	nemea: { isSteady: true },
 	fleece: { effects: { manaRecovery: UNIQUE.fleece } },
 	leagues: { effects: { runCost: 0, speed: UNIQUE.leagues } },
-	atalanta: { edges: [{ when: ["evaded"], power: UNIQUE.atalanta }] },
+	theseus: { edges: [{ when: ["evaded"], power: UNIQUE.theseus }] },
 	thoth: { freeCast: UNIQUE.thoth },
 	dead: { on: { kill: { burst: { share: UNIQUE.dead, damage: "darkness" } } } },
 	sibyl: { edges: [{ when: ["weak"], power: UNIQUE.sibyl }] },
@@ -225,9 +225,9 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 		],
 	},
 	gyges: { on: { wound: { around: gyges } } },
-	nibelung: {
-		effects: { cost: nibelung.cost },
-		edges: [{ power: nibelung.power }],
+	andvari: {
+		effects: { cost: andvari.cost },
+		edges: [{ power: andvari.power }],
 	},
 	horus: { guards: UNIQUE.horus },
 	scarab: { ailing: UNIQUE.scarab },

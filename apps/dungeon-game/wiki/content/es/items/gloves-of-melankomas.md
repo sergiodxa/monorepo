@@ -1,26 +1,26 @@
 ---
-title: Calavera de Orfeo
-icon: /images/items/skull.png
+title: Guantes de Melancomas
+icon: /images/items/cestus.png
 infobox:
   images:
-    - src: /images/items/skull.png
+    - src: /images/items/cestus.png
   groups:
     - rows:
         - label: Qué es
-          value: "{{upper items.kinds.skull}}"
+          value: "{{upper items.kinds.cestus}}"
         - label: Rareza
           value: "{{name items.rarities.legendary}}"
         - label: Precio
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es una [[Calavera|calavera]]. Cuando cae un aliado tuyo, su canto paraliza a los enemigos que lo rodean.
+Esta pieza legendaria es un cesto. Rodar a través de un ataque te devuelve el aguante.
 
-Se quedan quietos {{fight.UNIQUE.orpheus.stun}} segundos. Los jefes y los enemigos más grandes no lo escuchan.
+Cada ataque que atravesás rodando te da {{fight.UNIQUE.melankomas}} puntos de [[Aguante|aguante]].
 
 ## A quién le sirve
 
-A quien llama [[Aliados|aliados]] y los manda adelante: hasta perder uno te da tiempo.
+A quien espera hasta el último momento para rodar. Si lo hacés bien, no te quedás nunca sin aguante.
 
 ## De dónde sale
 

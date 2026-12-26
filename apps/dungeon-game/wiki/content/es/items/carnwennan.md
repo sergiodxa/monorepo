@@ -1,5 +1,5 @@
 ---
-title: Daga de Loki
+title: Carnwennan
 icon: /images/items/dagger.png
 infobox:
   images:
@@ -16,7 +16,7 @@ infobox:
 
 Esta pieza legendaria es una daga. Con cada enemigo que derriba, los que están cerca te pierden de vista.
 
-Todos los que están a unos pasos te pierden por un momento ({{fight.UNIQUE.loki.blind}} segundos). Los jefes y los enemigos más grandes no se dejan engañar.
+Todos los que están a unos pasos te pierden por un momento ({{fight.UNIQUE.carnwennan.blind}} segundos). Los jefes y los enemigos más grandes no se dejan engañar.
 
 ## A quién le sirve
 

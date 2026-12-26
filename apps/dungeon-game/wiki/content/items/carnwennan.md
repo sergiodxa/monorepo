@@ -1,5 +1,5 @@
 ---
-title: Loki's dagger
+title: Carnwennan
 icon: /images/items/dagger.png
 infobox:
   images:
@@ -16,7 +16,7 @@ infobox:
 
 This legendary piece is a dagger. Each foe it brings down makes those nearby lose sight of you.
 
-Everyone within a few steps loses you for a moment ({{fight.UNIQUE.loki.blind}} seconds). Bosses and the strongest enemies are not fooled.
+Everyone within a few steps loses you for a moment ({{fight.UNIQUE.carnwennan.blind}} seconds). Bosses and the strongest enemies are not fooled.
 
 ## Who it suits
 

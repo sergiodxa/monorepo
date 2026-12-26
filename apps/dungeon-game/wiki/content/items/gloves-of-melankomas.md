@@ -1,5 +1,5 @@
 ---
-title: Fists of Enkidu
+title: Gloves of Melankomas
 icon: /images/items/cestus.png
 infobox:
   images:
@@ -14,13 +14,13 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} a common one"
 ---
 
-This legendary piece is a cestus. The last hit of each chain gives you stamina.
+This legendary piece is a cestus. Rolling through an attack gives you your stamina back.
 
-The last hit of each chain gives you {{fight.UNIQUE.enkidu}} points of [[Stamina|stamina]] when it lands.
+Each attack you roll through gives you {{fight.UNIQUE.melankomas}} points of [[Stamina|stamina]].
 
 ## Who it suits
 
-Those who stay close and finish every chain.
+Those who wait for the last moment to roll. Do it well and you never run out.
 
 ## Where it comes from
 

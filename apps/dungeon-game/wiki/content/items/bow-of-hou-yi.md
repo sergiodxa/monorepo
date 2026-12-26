@@ -1,5 +1,5 @@
 ---
-title: Gandiva
+title: Bow of Hou Yi
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -22,7 +22,7 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 It is a bow. One in every three shots looses two more arrows.
 
-It is the shot number {{fight.UNIQUE.gandiva.every}}, and then the count begins again. Each extra arrow carries {{percent fight.UNIQUE.gandiva.share}} of the power of the first one, and they open like a fan.
+It is the shot number {{fight.UNIQUE.houyi.every}}, and then the count begins again. Each extra arrow carries {{percent fight.UNIQUE.houyi.share}} of the power of the first one, and they open like a fan.
 
 ## Who it suits
 

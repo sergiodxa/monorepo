@@ -1,5 +1,5 @@
 ---
-title: Fists of Briareus
+title: Cestus of Eryx
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -22,7 +22,7 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 It is a cestus. Each hit in a row is stronger than the last.
 
-Each hit in a row adds {{percent fight.UNIQUE.briareus.each}}, up to {{fight.UNIQUE.briareus.most}} hits. When the [[Combos|combo]] ends, it starts again.
+Each hit in a row adds {{percent fight.UNIQUE.eryx.each}}, up to {{fight.UNIQUE.eryx.most}} hits. When the [[Combos|combo]] ends, it starts again.
 
 ## Who it suits
 

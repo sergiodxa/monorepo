@@ -1,26 +1,26 @@
 ---
-title: Scepter of Osiris
-icon: /images/items/scepter.png
+title: Sandals of Theseus
+icon: /images/items/boots.png
 infobox:
   images:
-    - src: /images/items/scepter.png
+    - src: /images/items/boots.png
   groups:
     - rows:
         - label: Kind
-          value: "{{upper items.kinds.scepter}}"
+          value: "{{upper items.kinds.feet}}"
         - label: Rarity
           value: "{{name items.rarities.legendary}}"
         - label: Price
           value: "×{{fight.RARITY.legendary.price}} a common one"
 ---
 
-This legendary piece is a scepter. Each hit of your allies gives you mana.
+This legendary piece is a pair of [[Boots|boots]]. After rolling through an attack, you hit much harder for a moment.
 
-Each hit gives you {{fight.UNIQUE.osiris}} points of [[Mana|mana]], whichever ally lands it.
+For a second and a half, your hits and spells are {{fight.UNIQUE.theseus}} times as strong.
 
 ## Who it suits
 
-Those who call [[Allies|allies]] and cast from behind them.
+Those who roll into the attack and come out hitting.
 
 ## Where it comes from
 

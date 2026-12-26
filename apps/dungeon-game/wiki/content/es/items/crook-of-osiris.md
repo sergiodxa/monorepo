@@ -1,5 +1,5 @@
 ---
-title: Cetro de Osiris
+title: Cayado de Osiris
 icon: /images/items/scepter.png
 infobox:
   images:

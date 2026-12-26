@@ -1,5 +1,5 @@
 ---
-title: Vajra
+title: Ayamur
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -22,7 +22,7 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 It is a scepter. A spell that is the first to hit a foe leaps to another one, as lightning.
 
-The closest enemy to whoever you hit takes {{percent fight.UNIQUE.vajra}} of the spell, as lightning. It happens once with each enemy, with the hit that finds it unhurt.
+The closest enemy to whoever you hit takes {{percent fight.UNIQUE.ayamur}} of the spell, as lightning. It happens once with each enemy, with the hit that finds it unhurt.
 
 ## Who it suits
 

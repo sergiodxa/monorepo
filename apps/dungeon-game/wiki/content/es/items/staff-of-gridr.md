@@ -1,26 +1,26 @@
 ---
-title: Garras de Bastet
-icon: /images/items/cestus.png
+title: Vara de Gridr
+icon: /images/items/staff.png
 infobox:
   images:
-    - src: /images/items/cestus.png
+    - src: /images/items/staff.png
   groups:
     - rows:
         - label: Qué es
-          value: "{{upper items.kinds.cestus}}"
+          value: "{{upper items.kinds.staff}}"
         - label: Rareza
           value: "{{name items.rarities.legendary}}"
         - label: Precio
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es un cesto. Rodar a través de un ataque te devuelve el aguante.
+Esta pieza legendaria es un báculo. Recitás los hechizos grandes en la mitad del tiempo.
 
-Cada ataque que atravesás rodando te da {{fight.UNIQUE.bastet}} puntos de [[Aguante|aguante]].
+Recitar te lleva el {{percent fight.UNIQUE.gridr}} del tiempo. Los hechizos que no se recitan no cambian.
 
 ## A quién le sirve
 
-A quien espera hasta el último momento para rodar. Si lo hacés bien, no te quedás nunca sin aguante.
+A quien le gustan los hechizos grandes y siempre lo interrumpen.
 
 ## De dónde sale
 

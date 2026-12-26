@@ -1,5 +1,5 @@
 ---
-title: Claws of Bastet
+title: Claw of Grendel
 icon: /images/items/cestus.png
 infobox:
   images:
@@ -14,13 +14,13 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} a common one"
 ---
 
-This legendary piece is a cestus. Rolling through an attack gives you your stamina back.
+This legendary piece is a cestus. The last hit of each chain gives you stamina.
 
-Each attack you roll through gives you {{fight.UNIQUE.bastet}} points of [[Stamina|stamina]].
+The last hit of each chain gives you {{fight.UNIQUE.grendel}} points of [[Stamina|stamina]] when it lands.
 
 ## Who it suits
 
-Those who wait for the last moment to roll. Do it well and you never run out.
+Those who stay close and finish every chain.
 
 ## Where it comes from
 

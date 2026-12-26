@@ -773,9 +773,9 @@ export const UNIQUE = {
 	/** The life the harpe takes besides its own from whoever has not noticed it, and from whoever is stunned. */
 	harpe: { unaware: 2, open: 1 },
 	/** Seconds the foes around lose sight of the character after a kill, and how far that reaches, in pixels. */
-	loki: { blind: 0.8, radius: 80 },
-	/** The share of a finisher of Kusanagi that reaches everyone around, and how much further it pushes. */
-	kusanagi: { share: 0.7, push: 1 },
+	carnwennan: { blind: 0.8, radius: 80 },
+	/** The share of a finisher of the sword of Muramasa that reaches everyone around, and how much further it pushes. */
+	muramasa: { share: 0.7, push: 1 },
 	/** The power of each hit while the character is wounded. */
 	damocles: 1.35,
 	/** The power of a hit that follows one from the other hand. */
@@ -798,22 +798,22 @@ export const UNIQUE = {
 	trident: { push: 1.2, slow: 3 },
 	/** The power of its hits on a foe about to attack. */
 	lugh: 1.4,
-	/** The shots of Gandiva between the ones with more arrows, how many it adds, and the share of the power each has. */
-	gandiva: { every: 3, arrows: 2, share: 0.5 },
+	/** The shots of the bow of Hou Yi between the ones with more arrows, how many it adds, and the share of the power each has. */
+	houyi: { every: 3, arrows: 2, share: 0.5 },
 	/** The power of an arrow of Artemis on a foe nobody has wounded yet. */
 	artemis: 1.6,
 	/** What each hit in a row adds to the power of the next, and the most hits that count. */
-	briareus: { each: 0.03, most: 12 },
+	eryx: { each: 0.03, most: 12 },
 	/** The stamina each finisher gives back. */
-	enkidu: 14,
+	grendel: 14,
 	/** The stamina that rolling through an attack gives back. */
-	bastet: 22,
+	melankomas: 22,
 	/** How far the hits of the staff of Wukong reach, and the power of its earth spells. */
 	wukong: { reach: 1.4, power: 1.25 },
-	/** How long a chant takes with the staff of Merlin. */
-	merlin: 0.55,
+	/** How long a chant takes with the staff of Gridr. */
+	gridr: 0.55,
 	/** The share of a spell that leaps from its foe to the closest one. */
-	vajra: 0.1,
+	ayamur: 0.1,
 	/** The mana each hit of an ally gives. */
 	osiris: 1.5,
 	/** The power of the basic spells. */
@@ -821,7 +821,7 @@ export const UNIQUE = {
 	/** How hard a block pushes everyone around, against a plain hit, and how far that reaches, in pixels. */
 	ajax: { push: 1.2, radius: 64 },
 	/** Seconds a foe freezes when it first sees the character. */
-	medusa: 0.4,
+	fafnir: 0.4,
 	/** How far the character's light reaches, and the power of their hits of light. */
 	ra: { light: 1.5, power: 1.25 },
 	/** Seconds nothing can hurt the character for after a wound. */
@@ -831,7 +831,7 @@ export const UNIQUE = {
 	/** How fast the character moves in the seven-league boots. */
 	leagues: 1.08,
 	/** The power of a hit right after rolling through an attack. */
-	atalanta: 1.4,
+	theseus: 1.4,
 	/** The cast in a row that costs no mana. */
 	thoth: 7,
 	/** The share of the last hit that bursts out of whoever a spell takes down. */
@@ -855,7 +855,7 @@ export const UNIQUE = {
 	/** Seconds every foe around loses sight of a character it has just wounded, and how far that reaches, in pixels. */
 	gyges: { blind: 2.5, radius: 130 },
 	/** The power of everything the character does, and what their stamina pays for it. */
-	nibelung: { power: 1.15, cost: 1.2 },
+	andvari: { power: 1.15, cost: 1.2 },
 	/** Seconds the eye of Horus needs before it stops another wound. */
 	horus: 90,
 	/** The share of the time that fire, poison and slowness last on the character. */

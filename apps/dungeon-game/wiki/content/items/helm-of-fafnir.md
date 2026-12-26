@@ -1,5 +1,5 @@
 ---
-title: Crown of Medusa
+title: Helm of Fafnir
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -20,9 +20,9 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 <spoiler title="What it is and what it does">
 
-It is a [[Headband|headband]]. Whoever sees you for the first time is turned to stone for a moment.
+It is a [[Headband|headband]]. Whoever sees you for the first time is frozen with fear for a moment.
 
-They stay still for {{fight.UNIQUE.medusa}} seconds. Bosses and the strongest enemies look at you without fear.
+They stay still for {{fight.UNIQUE.fafnir}} seconds. Bosses and the strongest enemies look at you without fear.
 
 ## Who it suits
 

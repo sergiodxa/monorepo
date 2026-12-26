@@ -1,5 +1,5 @@
 ---
-title: Staff of Merlin
+title: Staff of Gridr
 icon: /images/items/staff.png
 infobox:
   images:
@@ -16,7 +16,7 @@ infobox:
 
 This legendary piece is a staff. You chant the big spells in half the time.
 
-A chant takes {{percent fight.UNIQUE.merlin}} of its time. Spells without a chant do not change.
+A chant takes {{percent fight.UNIQUE.gridr}} of its time. Spells without a chant do not change.
 
 ## Who it suits
 

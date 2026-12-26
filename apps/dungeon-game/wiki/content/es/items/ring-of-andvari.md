@@ -1,5 +1,5 @@
 ---
-title: Anillo de los nibelungos
+title: Anillo de Andvari
 icon: /images/items/ring.png
 infobox:
   images:
@@ -16,7 +16,7 @@ infobox:
 
 Esta pieza legendaria es un [[Anillo|anillo]]. Todo lo que hacés pega más fuerte, pero te cansa más.
 
-Tus golpes y tus hechizos son {{fight.UNIQUE.nibelung.power}} veces más fuertes, y todo lo que cuesta [[Aguante|aguante]] te cuesta {{fight.UNIQUE.nibelung.cost}} veces más.
+Tus golpes y tus hechizos son {{fight.UNIQUE.andvari.power}} veces más fuertes, y todo lo que cuesta [[Aguante|aguante]] te cuesta {{fight.UNIQUE.andvari.cost}} veces más.
 
 ## A quién le sirve
 

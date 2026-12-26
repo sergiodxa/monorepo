@@ -1,5 +1,5 @@
 ---
-title: Corona de Medusa
+title: Yelmo de Fafnir
 icon: /images/items/grimoire-lightning.png
 spoiler: true
 infobox:
@@ -20,9 +20,9 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 <spoiler title="Qué es y qué hace">
 
-Es una [[Vincha|vincha]]. Quien te ve por primera vez queda de piedra por un momento.
+Es una [[Vincha|vincha]]. Quien te ve por primera vez queda paralizado de miedo por un momento.
 
-Se quedan quietos {{fight.UNIQUE.medusa}} segundos. Los jefes y los enemigos más grandes te miran sin miedo.
+Se quedan quietos {{fight.UNIQUE.fafnir}} segundos. Los jefes y los enemigos más grandes te miran sin miedo.
 
 ## A quién le sirve
 
