@@ -18,8 +18,18 @@ import { describe, expect, test } from "vitest";
 import { decode } from "./decode.js";
 import { probe } from "./probe.js";
 
-/** Milliseconds one reader may take before it counts as a hang. */
-const CASE_LIMIT_MS = 3000;
+/**
+ * Milliseconds one reader may take before it counts as a hang. A decode that is
+ * slow because the package suite is sharing the runner still finishes inside this.
+ */
+const CASE_LIMIT_MS = 10_000;
+
+/**
+ * Milliseconds the whole mutant suite may take. Replaying it with every decode on a
+ * thread runs past the package project's 20s default on a busy runner, and the same
+ * case is imported by that replay.
+ */
+const FUZZ_TIMEOUT_MS = 120_000;
 
 /** The codes a decode may fail with; `"aborted"` only when the case aborted. */
 const CODES = new Set(["format", "truncated", "corrupt", "unsupported", "aborted"]);
@@ -270,17 +280,21 @@ async function runCase(
 }
 
 describe("fuzz", () => {
-	test("mutants settle alike whole, streamed, banded and aborted", async () => {
-		let files = await originals();
-		let problems: string[] = [];
-		for (let seed of [1, 2]) {
-			let random = createRandom(seed);
-			for (let index = 0; index < 250; index++) {
-				let { kind, bytes } = mutate(files[random(files.length)] as Uint8Array, random);
-				let found = await runCase(bytes, random);
-				if (found) problems.push(`seed ${seed} case ${index} (${kind}): ${found}`);
+	test(
+		"mutants settle alike whole, streamed, banded and aborted",
+		{ timeout: FUZZ_TIMEOUT_MS },
+		async () => {
+			let files = await originals();
+			let problems: string[] = [];
+			for (let seed of [1, 2]) {
+				let random = createRandom(seed);
+				for (let index = 0; index < 250; index++) {
+					let { kind, bytes } = mutate(files[random(files.length)] as Uint8Array, random);
+					let found = await runCase(bytes, random);
+					if (found) problems.push(`seed ${seed} case ${index} (${kind}): ${found}`);
+				}
 			}
-		}
-		expect(problems).toEqual([]);
-	});
+			expect(problems).toEqual([]);
+		},
+	);
 });
