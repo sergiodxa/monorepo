@@ -216,6 +216,9 @@ interface Answer {
 	at: number;
 }
 
+/** The spells that stay on the character, which are worth nothing before a fight and would wake whoever sleeps. */
+const CARRIED: ReadonlySet<SpellId> = new Set<SpellId>(["enchanted-edge", "floating-shield"]);
+
 /** How far every foe has to be for somebody who fights to chant, and how near an ally one is busy with it. */
 const CHANTS = { away: 85, held: 45 } as const;
 
@@ -465,7 +468,7 @@ export class Player {
 		let ready = known
 			.filter(({ affordable, cooling }) => affordable && cooling === 0)
 			.filter(({ known: { spell } }) => calledBy(spell) === null && this.#fools(spell))
-			.filter(({ known: { spell } }) => boonOf(hero, spell) === null)
+			.filter(({ known: { spell } }) => this.#isWanted(spell, target))
 			.filter(({ known: { spell } }) => distance < castReach(spell) * 0.85)
 			.filter(({ known: { spell } }) => !this.#isCluster || this.#isWhole(spell))
 			.filter(({ known: { spell } }) => isMage || this.#hasTime(spell))
@@ -518,6 +521,12 @@ export class Player {
 		if (best === -1) return null;
 		let aim = directionTo(hero, near[0]!);
 		return { aim, spells: slots.map((_, slot) => slot === best && this.tick % 8 < 4) };
+	}
+
+	/** Whether a spell that stays on the character is missing, with the fight begun; any other always is. */
+	#isWanted(spell: SpellId, target: Foe): boolean {
+		if (!CARRIED.has(spell)) return true;
+		return isAwake(target) && boonOf(this.game.hero, spell) === null;
 	}
 
 	/**
