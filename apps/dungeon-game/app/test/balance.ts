@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages|books|named]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages|books|named|ambush|spells]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -377,6 +377,8 @@ interface Options {
 	gods: ReadonlyArray<GodId>;
 	/** The level of the spells of the one stage to play in the report of allies; every stage without it. */
 	stage: number | undefined;
+	/** The ranks of the report of spells, every one unless told which. */
+	ranks: ReadonlyArray<keyof typeof RANK_STAGES>;
 	/** The pieces with a name to try, every one unless told which. */
 	pieces: ReadonlyArray<UniqueId>;
 }
@@ -630,6 +632,8 @@ const COMPANIES: ReadonlyArray<Company> = [
 	{ name: "calls light elemental", ids: ["light-elemental"], isCaller: true },
 	{ name: "calls shadow", ids: ["shadow"], isCaller: true },
 	{ name: "raises the fallen", ids: ["raise-fallen"], isCaller: true },
+	{ name: "sword + guardian", ids: ["rune-guardian"] },
+	{ name: "calls guardian", ids: ["rune-guardian"], isCaller: true },
 	{
 		name: "calls golem and two",
 		ids: ["golem", "skeleton-archer", "skeleton-mage"],
@@ -980,6 +984,84 @@ async function reportBooks({
 	sayStuck(all.flat());
 }
 
+/**
+ * Fights that begin with a foe within 40 pixels, with each spell alone and then with one of each rank of a
+ * branch: who wins them, and the wounds of the first moments and of the whole fight.
+ */
+async function reportAmbush({ seeds }: Options): Promise<void> {
+	let { ambush, CAUGHT, MOMENTS, strikesOf } = await import("./ambush");
+	let ranks = Object.keys(MOMENTS) as (keyof typeof MOMENTS)[];
+	let singles = ranks.map((rank) => ({
+		title: `${rank} spells`,
+		moment: MOMENTS[rank],
+		groups: strikesOf(rank).map((spell) => [spell]),
+	}));
+	let strikes = ranks.flatMap(strikesOf);
+	let whole = [...new Set(strikes.map((spell) => SPELLBOOK[spell].element))]
+		.map((element) => strikes.filter((spell) => SPELLBOOK[spell].element === element))
+		.filter((spells) => spells.length >= ranks.length);
+	let sets = { title: "a branch at once", moment: MOMENTS.superior, groups: whole };
+	for (let who of ["fighter", "caster"] as const) {
+		for (let { groups, moment, title } of [...singles, sets]) {
+			say(`\n== ${who}, ${title}, floor ${moment.floor}, level ${moment.level}, ${seeds} fights`);
+			let rows = [[], ...groups].map((spells: SpellId[]) => {
+				let fights = Array.from({ length: seeds }, (_, seed) => ambush(spells, moment, who, seed));
+				return [
+					spells.join(" + ") || "none",
+					withError(fights.map(({ won }) => (won ? 100 : 0))),
+					withError(fights.map(({ caught }) => caught * 100)),
+					withError(fights.map(({ wounds }) => wounds * 100)),
+					mean(fights.filter(({ won }) => won).map(({ seconds }) => seconds)).toFixed(1),
+				];
+			});
+			let head = ["spells", "won %", `wounds in ${CAUGHT} s, x100`, "wounds, x100", "seconds"];
+			table(head, rows);
+		}
+	}
+}
+
+/** The point of a playthrough where the spells of each rank are compared, by the level they have there. */
+const RANK_STAGES = { basic: 10, advanced: 10, superior: 35 } as const;
+
+/** How deep each spell that hurts takes people who know no other, with a sword and only casting. */
+async function reportSpells({ changes, jobs, learns, seeds, ranks }: Options): Promise<void> {
+	let { strikesOf } = await import("./ambush");
+	for (let rank of ranks) {
+		let { level, levels, score } = STAGES.find((one) => one.level === RANK_STAGES[rank])!;
+		let rows = strikesOf(rank);
+		let groups = rows.flatMap((id) =>
+			[false, true].map((isCaster) => ({
+				person: {
+					skill: "average" as const,
+					god: "tyr" as const,
+					weapon: isCaster ? ("staff" as const) : ("long-sword" as const),
+					isCaster,
+					spells: { ids: [id], level },
+				} satisfies Person,
+				trips: 1,
+				score,
+				levels,
+				changes,
+				learns,
+			})),
+		);
+		let all = await playAll(groups, seeds, jobs);
+		say(
+			`\n== average, ${rank} spells at level ${level}, every attribute at ${score}, ${seeds} runs`,
+		);
+		table(
+			["spell", "sword and spell", "only the spell"],
+			rows.map((id, index) => [
+				id,
+				...[all[index * 2]!, all[index * 2 + 1]!].map((played) =>
+					withError(played.flat().map(({ deepest }) => deepest)),
+				),
+			]),
+		);
+		sayStuck(all.flat());
+	}
+}
+
 /** The reports, by the word that asks for each. */
 const REPORTS = {
 	trips: reportTrips,
@@ -991,6 +1073,8 @@ const REPORTS = {
 	mages: reportMages,
 	books: reportBooks,
 	named: reportNamed,
+	ambush: reportAmbush,
+	spells: reportSpells,
 } as const;
 
 /** Reads everything written to this process. */
@@ -1041,6 +1125,9 @@ async function main(): Promise<void> {
 		buys: values.buys,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
 		gods: GODS.filter((one) => values.only === undefined || one === values.only),
+		ranks: (["basic", "advanced", "superior"] as const).filter(
+			(one) => values.only === undefined || one === values.only,
+		),
 		pieces: UNIQUES.filter((one) => values.only?.split(",").includes(one) ?? true),
 	});
 }

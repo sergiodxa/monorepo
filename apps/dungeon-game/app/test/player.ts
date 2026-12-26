@@ -40,6 +40,7 @@ import { FIELD, REAPING } from "../services/game/growth/balance";
 import { featAsked } from "../services/game/growth/feats";
 import { EARTHQUAKE } from "../services/game/magic/branches/earth/balance";
 import { HEALING, SANCTUARY } from "../services/game/magic/branches/light/balance";
+import { RING } from "../services/game/magic/branches/runes/balance";
 import { HURRICANE } from "../services/game/magic/branches/wind/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
@@ -188,6 +189,7 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	sanctuary: SANCTUARY.radius,
 	healing: HEALING.radius,
 	earthquake: EARTHQUAKE.radius,
+	"runic-circle": RING.radius,
 	eclipse: Infinity,
 };
 
