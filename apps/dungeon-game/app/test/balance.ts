@@ -9,6 +9,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -379,6 +380,8 @@ interface Options {
 	gods: ReadonlyArray<GodId>;
 	/** The people of the reports about gods, whose gods \`people\` cannot name. */
 	skills: ReadonlyArray<SkillName>;
+	/** Where the report of lives writes every trip, before the name of who plays; nowhere without it. */
+	save: string | undefined;
 	/** The level of the spells of the one stage to play in the report of allies; every stage without it. */
 	stage: number | undefined;
 	/** The ranks of the report of spells, every one unless told which. */
@@ -614,12 +617,56 @@ function sayDemands(rows: ReadonlyArray<Row>, all: ReadonlyArray<Played>): void 
 	);
 }
 
+/** The trips a curve is drawn at. */
+const CURVE = [1, 3, 5, 8, 12, 16, 20, 25] as const;
+
+/**
+ * Prints how deep each god's followers have been by each trip against the god in the middle at that trip,
+ * from when they stay level with it, and how many times they had fallen by then.
+ */
+function sayCurves(rows: ReadonlyArray<Row>, all: ReadonlyArray<Played>, trips: number): void {
+	let count = Array.from({ length: trips }, (_, index) => index + 1);
+	let depths = all.map((played) => count.map((trip) => mean(depthBy(played, trip))));
+	let middles = count.map((_, index) => middle(depths.map((depth) => depth[index]!)));
+	let marks = CURVE.filter((trip) => trip <= trips);
+	say("\n   the deepest floor by each trip, against the god in the middle");
+	table(
+		["who", ...marks.map((trip) => `by ${trip}`), "level from trip", "falls by then", "falls by 5"],
+		all.map((played, index) => {
+			let depth = depths[index]!;
+			let behind = count.filter((trip) => depth[trip - 1]! < middles[trip - 1]!);
+			let from = (behind.at(-1) ?? 0) + 1;
+			let fallsBy = (trip: number) => {
+				return mean(played.map((one) => one.slice(0, trip).filter(({ fell }) => fell).length));
+			};
+			return [
+				rows[index]!.name,
+				...marks.map((trip) => {
+					let share = Math.round((100 * depth[trip - 1]!) / middles[trip - 1]! - 100);
+					return `${share > 0 ? "+" : ""}${share}%`;
+				}),
+				from > trips ? "never" : from,
+				from > trips ? "-" : fallsBy(from).toFixed(1),
+				fallsBy(5).toFixed(1),
+			];
+		}),
+	);
+	say(
+		`   the middle: ${marks.map((trip) => `${middles[trip - 1]!.toFixed(1)} by ${trip}`).join(", ")}`,
+	);
+}
+
 /** Whole lives with the gift of each god, for each person, and how long what their god asks for takes. */
 async function reportLives(options: Options): Promise<void> {
 	for (let skill of options.skills) {
 		say(`\n== ${skill}, ${options.seeds} playthroughs of ${options.trips} trips with each god`);
 		let rows = options.gods.map((god) => ({ name: god, person: { skill, god } }));
-		sayDemands(rows, await sayLives(rows, options));
+		let all = await sayLives(rows, options);
+		sayCurves(rows, all, options.trips);
+		sayDemands(rows, all);
+		if (options.save !== undefined) {
+			await writeFile(`${options.save}-${skill}.json`, JSON.stringify(all));
+		}
 	}
 }
 
@@ -1487,6 +1534,7 @@ async function main(): Promise<void> {
 			gems: { type: "string", default: "wear" },
 			buys: { type: "boolean", default: false },
 			finds: { type: "boolean", default: false },
+			save: { type: "string" },
 			set: { type: "string", multiple: true, default: [] },
 		},
 	});
@@ -1513,6 +1561,7 @@ async function main(): Promise<void> {
 		gems,
 		buys: values.buys,
 		finds: values.finds,
+		save: values.save,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
 		gods: GODS.filter((one) => values.only === undefined || values.only.split(",").includes(one)),
 		skills: PEOPLE.filter((one) => one === (values.skill ?? "average") || values.skill === "all"),
