@@ -8,12 +8,15 @@
 
 import { markdownTable } from "@sdxc/wiki";
 
+import type { DamageType } from "~/app/services/game/damage";
 import type { Knobs } from "~/app/services/game/growth/effects";
 import type { SkillId } from "~/app/services/game/growth/skills";
+import type { SpellId } from "~/app/services/game/magic/spells";
 import type { FoeSpecies } from "~/app/services/game/types";
 import type { GodId } from "~/app/services/game/types";
 import type { StratumId } from "~/app/services/game/world/types";
 
+import { ALLIES } from "~/app/services/game/allies/balance";
 import { DAMAGE_TYPES, damageOfSpell, WEAPON_DAMAGE } from "~/app/services/game/damage";
 import { BLESSINGS } from "~/app/services/game/economy/state";
 import { hasBar } from "~/app/services/game/foes/bosses";
@@ -200,6 +203,12 @@ function weaknessesTable({ words }: Writing): string {
 	);
 }
 
+/** The type of damage a spell ends up doing: an ally strikes with its own, whatever its branch. */
+function damageDoneBy(spell: SpellId): DamageType {
+	let ally = Object.values(ALLIES).find((one) => one.spell === spell);
+	return ally?.damage ?? damageOfSpell(spell);
+}
+
 /** Every type of damage, with the weapons or the spells that do it. */
 function damageTable({ words }: Writing): string {
 	let { columns } = words.wiki;
@@ -208,7 +217,7 @@ function damageTable({ words }: Writing): string {
 		[columns.damage, columns.madeBy],
 		DAMAGE_TYPES.flatMap((type) => {
 			let weapons = WEAPON_KINDS.filter((kind) => WEAPON_DAMAGE[kind] === type);
-			let spells = SPELLS.filter((spell) => damageOfSpell(spell) === type);
+			let spells = SPELLS.filter((spell) => damageDoneBy(spell) === type);
 			let links = [
 				...weapons.map((kind) => `[[${capitalized(items.kinds[kind])}]]`),
 				...spells.map((spell) => `[[${magic.spells[spell].name}]]`),

@@ -10,6 +10,7 @@ import type { InfoboxRow, Page } from "@sdxc/wiki";
 
 import { describe, expect, test } from "vitest";
 
+import { ALLIES } from "~/app/services/game/allies/balance";
 import { SKILL_IDS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
 import { SPELLS } from "~/app/services/game/magic/spells";
@@ -82,6 +83,17 @@ describe.each(LANGUAGES)("the wiki in %s", (language) => {
 		let names = named.flatMap(({ aliases, title }) => [title, ...aliases]);
 		let repeated = names.filter((name, index) => names.indexOf(name) !== index);
 		expect(repeated).toEqual([]);
+	});
+
+	test("tells the damage of each ally's own blows, whatever its branch", () => {
+		let rows = pages.flatMap(({ body }) => body.split("\n")).filter((row) => row.startsWith("|"));
+		let { types } = WORDS[language].game.weaknesses;
+		let { spells } = WORDS[language].game.magic;
+		for (let { damage, spell } of Object.values(ALLIES)) {
+			let named = types[damage].toLowerCase();
+			let row = rows.find((one) => one.toLowerCase().startsWith(`| ${named} `));
+			expect(row, spell).toContain(`[[${spells[spell].name}]]`);
+		}
 	});
 
 	test("describes every category its pages are in", () => {
