@@ -134,7 +134,7 @@ Rules for every device:
 - Any weapon for one hand, and any shield, can go in either hand, and works the same in both.
 - A two-handed weapon uses both buttons: R1 for quick hits and L1 for heavy ones.
 - Cross interacts only next to something usable and with no enemy nearby. Otherwise it dodges.
-- Walking into an open door, the stairs or a passage takes it, with no button, once no enemy is awake.
+- Walking into an open door, the stairs or a passage takes it, with no button, once no enemy is awake. An invisible character may take the stairs anyway.
 - Holding up a shield keeps the character facing the same way while moving, so they can back away
   from an enemy without turning.
 - While a spell or a bow is held, the left stick or the arrows aim and the character stands still. The
@@ -407,8 +407,8 @@ The feats of each god:
 | Staff       | Two   | Makes every spell stronger, and gives mana  | Magic                  |
 | Scepter     | One   | Half of what a staff gives to spells        | Magic                  |
 
-- The hand beside a scepter can hold a shield or an object made for spells. None of them strikes. Three more wait for
-  [their branches](#the-branches-to-come):
+- The hand beside a scepter can hold a shield or an object made for spells. None of them strikes. The mask, for
+  the illusions, is told [below](#the-branches-to-come) with two more that wait for their branches:
 
 | Object | What it gives                                                                     |
 | ------ | --------------------------------------------------------------------------------- |
@@ -576,6 +576,7 @@ The feats of each god:
 | Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage | Raise the Fallen  |
 | Nature     | Wolf             | Hawk            | Bear          | White Stag        |
 | Runes      | Blast Rune       | Binding Rune    | Runic Circle  | Rune Guardian     |
+| Illusion   | Decoy            | Invisibility    | Confusion     | Double            |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -612,6 +613,10 @@ The feats of each god:
 | Binding Rune      | A rune on the floor that hurts and holds for 2 seconds                                                                                   | Slows; reaches further; its chains burst                                            |
 | Runic Circle      | A ring around the character that hurts and throws out whoever is in it, for seven seconds                                                | Slows; grows; stuns; bursts at its end                                              |
 | Rune Guardian     | A stone that stays put and shoots whoever comes near                                                                                     | Goes through a foe; takes more hits; two shots; explodes                            |
+| Decoy             | Leaves a copy of the character that stands for 8 seconds and draws the foes; blows for it reach others                                   | Lasts longer; bursts when it is gone                                                |
+| Invisibility      | Foes lose the character for 7 seconds; the first hit ends it and is stronger                                                             | Bursts; stuns; lasts longer                                                         |
+| Confusion         | The foes of a place fight each other for 6 seconds; a boss hesitates for 1.1                                                             | Lasts longer; grows; leaves them stunned; the place stays                           |
+| Double            | Calls an ally that looks like the character and fights with the weapon they hold                                                         | Takes more; stuns; gives hits back; bursts when it falls                            |
 
 - **Runes** land under the foe aimed at, or as far as the player points: a tap leaves one 50 pixels ahead, and holding
   a direction takes it from 24 pixels to 140 in 0.9 seconds. Under a foe one goes off after half a second wherever that
@@ -731,6 +736,15 @@ level of its spell and the character's magic, answers hits with the effects of t
   for it can reach each other. Invisibility makes them lose the character for some seconds, and the first
   hit ends it and is stronger. Confusion makes the foes of an area fight each other, and a boss only hesitate. The double
   looks like the character, hair and clothes included, and fights with the same weapon.
+  - Invisibility cools down from the moment the character is seen again, so it always leaves a gap. After the hit that
+    ends it the common foes take 2.5 seconds to find them; a boss finds them at once.
+  - An invisible character is still heard, so running gives them away, and a foe in the middle of an attack ends it
+    where they were. The awake foes of a room, which close its stairs to anybody else, leave them open to one they do not
+    see. A boss still guards its own, and shut doors and passages still take a fight.
+  - Slipping past everybody gives about a fifth of the coins of a floor and a third of its experience, both from the rooms
+    that shut, which is what keeps it from being the best way to play: it is for leaving, for crossing a floor already known, and for a mission.
+  - What a deceived foe beats counts as the character's. A great foe hesitates once every 12 seconds at most.
+  - The double and the decoy have a pink edge and wash, and the invisible character a pale one, seen through.
 - **Forge** is magic for whoever fights with weapons. The enchanted edge hits harder and ignores part of the
   armor for some seconds. The floating shield turns around the character and stops some hits. The rain of swords falls on
   an area with the kind of damage of the weapon held. The living armor fights beside the character, and
@@ -1184,7 +1198,7 @@ champions from floor 5.
 - A named piece is an object a myth, a legend, a saga or history tells of, of the same kind when there is
   one, or something tied to a figure of a myth. Its power comes from that story, and its wiki page tells it.
   Objects that are sacred to a living religion are left out, and an invented name is the last resort.
-- Luck finds 19 mythic pieces and 38 legendary ones, and one and two more with each object of a branch. The trophies of the five bosses are the third legendary
+- Luck finds 20 mythic pieces and 40 legendary ones, those of the mask among them, and one and two more with each object of a branch to come. The trophies of the five bosses are the third legendary
   piece of their kind. A power changes how somebody fights before it raises a number, and a mythic one does
   more than the legendary ones of its kind without winning alone. The numbers are `UNIQUE` in `balance.ts`,
   and what each piece does is data in `named/powers.ts`.
