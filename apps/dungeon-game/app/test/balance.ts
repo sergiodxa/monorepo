@@ -1111,6 +1111,72 @@ async function reportSpells({ changes, jobs, learns, seeds, ranks }: Options): P
 	}
 }
 
+/** Whoever fights with each weapon in the report of the forge, and the mage they are compared with. */
+const SMITHS: ReadonlyArray<Hands & { name: string; own: SpellId[] }> = [
+	{ name: "sword", weapon: "long-sword", own: [] },
+	{ name: "hammer", weapon: "hammer", own: [] },
+	{ name: "spear", weapon: "spear", own: [] },
+	{ name: "dagger", weapon: "dagger", own: [] },
+	{ name: "cestus", weapon: "cestus", own: [] },
+	{ name: "bow", weapon: "bow", own: [] },
+	{ name: "mage", weapon: "staff", isCaster: true, own: ["fireball", "shard"] },
+];
+
+/** What each of them adds to what they know, the first with nothing more. */
+const FORGED: Readonly<Record<string, SpellId[]>> = {
+	without: [],
+	edge: ["enchanted-edge"],
+	shield: ["floating-shield"],
+	rain: ["sword-rain"],
+	armor: ["living-armor"],
+};
+
+/** The sets of a whole playthrough, where a slot has room for what goes well together. */
+const FORGED_SETS: Readonly<Record<string, SpellId[]>> = {
+	without: [],
+	"edge and shield": ["enchanted-edge", "floating-shield"],
+	"edge, rain, armor": ["enchanted-edge", "sword-rain", "living-armor"],
+	"edge, shield, armor": ["enchanted-edge", "floating-shield", "living-armor"],
+};
+
+/**
+ * How deep each weapon goes with no magic and with each spell of the forge, and a mage who adds the same
+ * ones to their own; with a stage, one descent of equal characters at that point instead of whole playthroughs.
+ */
+async function reportForge(options: Options): Promise<void> {
+	let { changes, jobs, learns, seeds, stage, trips, weapon } = options;
+	let at = STAGES.find((one) => one.level === stage);
+	let who = SMITHS.filter((one) => weapon === undefined || one.weapon === weapon);
+	let sets = Object.entries(at === undefined ? FORGED_SETS : FORGED);
+	let groups = who.flatMap(({ name: _name, own, ...hands }) =>
+		sets.map(([, more]) => ({
+			person: {
+				skill: "average",
+				god: "tyr",
+				...hands,
+				isThrifty: true,
+				spells: { ids: [...more, ...own].slice(0, 3), level: at?.level ?? 1 },
+			} as const,
+			trips: at === undefined ? trips : 1,
+			...(at === undefined ? {} : { score: at.score, levels: at.levels }),
+			changes,
+			learns,
+		})),
+	);
+	let all = await playAll(groups, seeds, jobs);
+	for (let trip of at === undefined ? [12, trips].filter((one) => one <= trips) : [1]) {
+		say(`\n== average, the forge by trip ${trip}, stage ${at?.level ?? "none"}, ${seeds} of each`);
+		table(
+			["who", ...sets.map(([label]) => label)],
+			who.map(({ name }, row) => [
+				name,
+				...sets.map((_, column) => withError(depthBy(all[row * sets.length + column]!, trip))),
+			]),
+		);
+	}
+	sayStuck(all.flat());
+}
+
 /** The reports, by the word that asks for each. */
 const REPORTS = {
 	trips: reportTrips,
@@ -1125,6 +1191,7 @@ const REPORTS = {
 	named: reportNamed,
 	ambush: reportAmbush,
 	spells: reportSpells,
+	forge: reportForge,
 } as const;
 
 /** Reads everything written to this process. */

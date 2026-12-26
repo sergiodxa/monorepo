@@ -39,6 +39,7 @@ import { canStray } from "../services/game/foes/stray";
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
 import { FIELD, REAPING } from "../services/game/growth/balance";
 import { featAsked } from "../services/game/growth/feats";
+import { boonOf } from "../services/game/magic/boons";
 import { EARTHQUAKE } from "../services/game/magic/branches/earth/balance";
 import { HEALING, SANCTUARY } from "../services/game/magic/branches/light/balance";
 import { RING } from "../services/game/magic/branches/runes/balance";
@@ -194,6 +195,8 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	"runic-circle": RING.radius,
 	eclipse: Infinity,
 	invisibility: 130,
+	"enchanted-edge": 60,
+	"floating-shield": 110,
 };
 
 /** From how far a spell is worth casting. */
@@ -212,6 +215,9 @@ interface Answer {
 	/** Seconds left at which they do it. */
 	at: number;
 }
+
+/** How far every foe has to be for somebody who fights to chant, and how near an ally one is busy with it. */
+const CHANTS = { away: 85, held: 45 } as const;
 
 /** The life under which somebody calls an ally again, and how near a foe is too near for a caller. */
 const CALLS = { again: 0.2, keeps: 85, wakes: 18 } as const;
@@ -459,8 +465,10 @@ export class Player {
 		let ready = known
 			.filter(({ affordable, cooling }) => affordable && cooling === 0)
 			.filter(({ known: { spell } }) => calledBy(spell) === null && this.#fools(spell))
+			.filter(({ known: { spell } }) => boonOf(hero, spell) === null)
 			.filter(({ known: { spell } }) => distance < castReach(spell) * 0.85)
 			.filter(({ known: { spell } }) => !this.#isCluster || this.#isWhole(spell))
+			.filter(({ known: { spell } }) => isMage || this.#hasTime(spell))
 			.sort(
 				(a, b) =>
 					Number(this.#isAsked(b.known.spell)) - Number(this.#isAsked(a.known.spell)) ||
@@ -510,6 +518,24 @@ export class Player {
 		if (best === -1) return null;
 		let aim = directionTo(hero, near[0]!);
 		return { aim, spells: slots.map((_, slot) => slot === best && this.tick % 8 < 4) };
+	}
+
+	/**
+	 * Whether somebody who fights has the time to say the chant of a spell: every foe that has noticed them is
+	 * too far to reach them before it ends, or busy with an ally.
+	 */
+	#hasTime(spell: SpellId): boolean {
+		let { chant } = SPELLBOOK[spell].numbers;
+		let { allies, hero } = this.game;
+		if (chant === 0) return true;
+		return this.foes()
+			.filter(isAwake)
+			.every((foe) => {
+				let isHeld = allies.some(
+					(ally) => Math.hypot(foe.x - ally.x, foe.y - ally.y) < CHANTS.held,
+				);
+				return isHeld || Math.hypot(foe.x - hero.x, foe.y - hero.y) > CHANTS.away;
+			});
 	}
 
 	/** Whether a foe deserves an expensive spell: whoever only casts keeps those for a group or a tough one. */
