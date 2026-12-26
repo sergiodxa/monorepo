@@ -44,7 +44,7 @@ Everybody else is in [[People of the town]].
 - **Equipment:** [[Armor]], [[Shield]], [[Rings and amulets]], [[Materials]], [[Rarity]], [[Properties]], [[Wear and repairs]], [[Named pieces]].
 - **Loot:** [[Finding loot]], [[Crystals]], [[Monster parts]], [[Bags]], [[Chests]].
 - **Items:** [[All items]], [[Potion]], [[Return stone]], [[Paint]].
-- **Magic:** [[Casting spells]], [[Grimoires]].
+- **Magic:** [[Casting spells]], [[Grimoires]], [[Allies]].
 - **Your character:** [[Your character|Creating it]], [[Attributes]], [[Levels]], [[Skills]].
 - **The gods:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]], [[Hecate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]].
 - **Below:** [[Safe places]], [[Cities of the dungeon]], [[Who works below]], [[Graves and the fallen]], [[Outbreaks]], [[Travelling]].

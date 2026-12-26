@@ -44,7 +44,7 @@ A todos los demás los encontrás en [[La gente del pueblo]].
 - **Equipo:** [[Armadura]], [[Escudo]], [[Anillos y amuletos]], [[Materiales]], [[Rareza]], [[Propiedades]], [[Desgaste y reparaciones]], [[Piezas con nombre]].
 - **Botín:** [[Cómo conseguir botín]], [[Cristales]], [[Partes de monstruo]], [[Bolsas]], [[Cofres]].
 - **Objetos:** [[Todos los objetos]], [[Poción]], [[Piedra de retorno]], [[Pintura]].
-- **Magia:** [[Lanzar hechizos]], [[Grimorios]].
+- **Magia:** [[Lanzar hechizos]], [[Grimorios]], [[Aliados]].
 - **Tu personaje:** [[Tu personaje|Crearlo]], [[Atributos]], [[Niveles]], [[Habilidades]].
 - **Los dioses:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]], [[Hécate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]].
 - **Abajo:** [[Lugares seguros]], [[Ciudades de la mazmorra]], [[Quienes trabajan abajo]], [[Tumbas y caídos]], [[Brotes]], [[Viajar]].
