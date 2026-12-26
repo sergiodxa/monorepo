@@ -25,7 +25,10 @@ ones say how the game does it today, which playtesting may still change.
   in each of `resources/art/spells/` (its animations), `resources/art/spells/looks/` (icons, circle, lights and
   the cover of its grimoires), `app/services/play/render/magic/`, `app/services/play/sounds/branches/` and
   `resources/locales/magic/{en,es}/`. A line in the list beside each one adds it to the game, always at the
-  end, since the order is the one players see; the types fail until every list has it.
+  end, since the order is the one players see; the types fail until every list has it. A branch with an object
+  of its own for the other hand names it as `object`, which puts it in the loot, the shops and the wiki.
+- A god goes at the end of `GODS`, and their follower at the end of `GUILDMATES`; the types fail until every list
+  has both. The church gets longer by itself with the last pair in `PLACES`.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules
