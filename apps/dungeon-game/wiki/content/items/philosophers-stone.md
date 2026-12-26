@@ -20,7 +20,7 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 <spoiler title="What it is and what it does">
 
-It is an [[Orb|orb]]. Each foe your spells bring down gives you a lot of mana.
+It is an [[Orb|orb]]. Each foe your spells bring down gives you mana.
 
 Each one gives you {{fight.UNIQUE.philosopher}} points of [[Mana|mana]]. The kills of your allies count too.
 

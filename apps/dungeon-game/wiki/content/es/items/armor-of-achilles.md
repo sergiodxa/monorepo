@@ -20,7 +20,7 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 <spoiler title="Qué es y qué hace">
 
-Es una [[Armadura|armadura]] para el cuerpo. Después de una herida recuperás toda la energía y nada te lastima por dos segundos.
+Es una [[Armadura|armadura]] para el cuerpo. Después de una herida recuperás todo el aguante y nada te lastima por dos segundos.
 
 Funciona con todas las heridas menos con la última.
 

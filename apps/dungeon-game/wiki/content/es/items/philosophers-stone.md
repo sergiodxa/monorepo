@@ -20,7 +20,7 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 <spoiler title="Qué es y qué hace">
 
-Es un [[Orbe|orbe]]. Cada enemigo que cae por tus hechizos te da mucho maná.
+Es un [[Orbe|orbe]]. Cada enemigo que cae por tus hechizos te da maná.
 
 Cada uno te da {{fight.UNIQUE.philosopher}} puntos de [[Maná|maná]]. También cuentan los que derriban tus aliados.
 

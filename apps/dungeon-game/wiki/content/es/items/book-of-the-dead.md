@@ -14,7 +14,7 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es un [[Libro|libro]] para una mano. Quien cae por tus hechizos estalla en oscuridad.
+Esta pieza legendaria es un [[Libro|libro]] para una mano. Quien cae por un golpe de tus hechizos estalla en oscuridad.
 
 El {{percent fight.UNIQUE.dead}} del último golpe alcanza a todos los que están alrededor, como oscuridad.
 

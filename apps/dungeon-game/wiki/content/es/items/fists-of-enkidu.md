@@ -14,7 +14,7 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es un cesto. El último golpe de cada cadena te da energía.
+Esta pieza legendaria es un cesto. El último golpe de cada cadena te da aguante.
 
 El último golpe de cada cadena te da {{fight.UNIQUE.enkidu}} puntos de [[Aguante|aguante]] cuando llega.
 

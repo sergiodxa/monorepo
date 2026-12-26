@@ -121,7 +121,7 @@ export default {
 		thoth: "Uno de cada siete hechizos no te cuesta maná.",
 		dead: "Quien cae por un golpe de tus hechizos estalla en oscuridad.",
 		sibyl: "Tus hechizos pegan mucho más fuerte donde el enemigo es débil.",
-		philosopher: "Cada enemigo que cae por tus hechizos te da mucho maná.",
+		philosopher: "Cada enemigo que cae por tus hechizos te da maná.",
 		pearl: "Tus hechizos de hielo y de viento son más fuertes y frenan.",
 		eris: "Quien recibe tus hechizos te pierde de vista por un momento.",
 		mimir: "Uno de cada cinco hechizos se lanza otra vez solo.",

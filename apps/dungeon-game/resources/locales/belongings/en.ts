@@ -121,7 +121,7 @@ export default {
 		thoth: "One in every seven spells costs you no mana.",
 		dead: "Whoever falls to a hit of your spells bursts into darkness.",
 		sibyl: "Your spells hit much harder where a foe is weak.",
-		philosopher: "Each foe your spells bring down gives you a lot of mana.",
+		philosopher: "Each foe your spells bring down gives you mana.",
 		pearl: "Your spells of ice and wind are stronger, and they slow.",
 		eris: "Whoever your spells hit loses sight of you for a moment.",
 		mimir: "One in every five spells is cast again by itself.",

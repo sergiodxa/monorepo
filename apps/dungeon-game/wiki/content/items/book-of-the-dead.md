@@ -14,7 +14,7 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} a common one"
 ---
 
-This legendary piece is a [[Book|book]] for one hand. Whoever your spells bring down bursts into darkness.
+This legendary piece is a [[Book|book]] for one hand. Whoever falls to a hit of your spells bursts into darkness.
 
 {{percent fight.UNIQUE.dead}} of the last hit reaches everyone around, as darkness.
 

@@ -14,7 +14,7 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es un cesto. Rodar a través de un ataque te devuelve la energía.
+Esta pieza legendaria es un cesto. Rodar a través de un ataque te devuelve el aguante.
 
 Cada ataque que atravesás rodando te da {{fight.UNIQUE.bastet}} puntos de [[Aguante|aguante]].
 
