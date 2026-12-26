@@ -77,7 +77,7 @@ export const FORGE = branch({
 				mana: { from: 40, to: 44 },
 				cooldown: { from: 42, to: 36 },
 				chant: 1.5,
-				bite: 1.2,
+				bite: 0.9,
 				range: 80,
 			},
 		},

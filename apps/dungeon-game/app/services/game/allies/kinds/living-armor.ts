@@ -14,7 +14,7 @@ export const LIVING_ARMOR: AllyData = {
 	damage: "blunt",
 	isElemental: false,
 	speed: 54,
-	life: { from: 8, to: 9 },
+	life: { from: 6, to: 7 },
 	guards: { front: 0.7, rest: 0.9 },
 	isFirm: true,
 	draws: 0.7,

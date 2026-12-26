@@ -94,7 +94,7 @@ export const ALLY_EFFECTS = {
 	 */
 	aura: { mana: 1.6, stamina: 6, wounds: 0.75, slow: 0.4 },
 	/** How near the character an ally has to be to take a blow for them, and the seconds until the next one. */
-	cover: { near: 60, every: 14, ahead: 12 },
+	cover: { near: 60, every: 20, ahead: 12 },
 	/** What a hit given back has of the ally's own, in power and in wounds, and how near its owner is. */
 	reflect: { share: 0.7, near: 46 },
 } as const;
