@@ -24,6 +24,10 @@ It is an [[Orb|orb]]. Each foe your spells bring down gives you mana.
 
 Each one gives you {{fight.UNIQUE.philosopher}} points of [[Mana|mana]]. The kills of your allies count too.
 
+## Its story
+
+For centuries the alchemists looked for this stone, which turned lead into gold. Nobody showed that they had found it.
+
 ## Who it suits
 
 Mages who clean whole rooms: the more there are, the longer you last.

@@ -18,6 +18,10 @@ This legendary piece is a [[Book|book]] for one hand. Your spells hit much harde
 
 Where the enemy is weak, your spells are {{fight.UNIQUE.sibyl}} times as strong, on top of what the weakness gives.
 
+## Its story
+
+A prophetess, the Sibyl, sold these books to the last king of Rome. The Romans opened them when things went very badly, to know what to do.
+
 ## Who it suits
 
 Those who carry spells of several branches and choose the right one for each enemy.

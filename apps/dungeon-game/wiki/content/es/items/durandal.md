@@ -18,6 +18,10 @@ Esta pieza legendaria es una espada larga. No se gasta nunca y atraviesa la mita
 
 Atraviesa el {{percent fight.UNIQUE.durandal}} de la armadura de un enemigo y está siempre como nueva.
 
+## Su historia
+
+Durandarte es la espada de Roldán, un caballero de Carlomagno. Antes de morir quiso romperla contra una roca, y lo que se rompió fue la roca.
+
 ## A quién le sirve
 
 A quien baja por mucho tiempo sin pasar por la herrería, y a quien ya se cansó de las armaduras pesadas.

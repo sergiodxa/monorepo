@@ -18,6 +18,10 @@ Fenrir's fang is a legendary [[Dagger]] that feeds on what it brings down: each 
 
 It has to be the dagger that lands the last hit. A spell, an arrow or the weapon in your other hand gives nothing back.
 
+## Its story
+
+Fenrir is the great wolf of the Norse myths. The gods could only tie him down with a trick, and it cost Tyr the hand he had put between those teeth.
+
 ## Who it suits
 
 Those who fight many enemies one after another, such as in the nests of [[Rooms and traps]]. With the fang you can spend everything on one enemy and start fresh with the next. Alone against a boss it is just a very good dagger.

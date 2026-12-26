@@ -18,6 +18,10 @@ This legendary piece is a spear. The last hit of each chain is a wave: it pushes
 
 The wave slows for {{fight.UNIQUE.trident.slow}} seconds and pushes much further than a plain hit.
 
+## Its story
+
+The Cyclopes made this trident for Poseidon, the Greek god of the sea. He struck a rock with it, and salt water came out.
+
 ## Who it suits
 
 Those who want nobody close. Push, step back, and start another chain.

@@ -24,6 +24,10 @@ It is a cestus. Each hit in a row is stronger than the last.
 
 Each hit in a row adds {{percent fight.UNIQUE.eryx.each}}, up to {{fight.UNIQUE.eryx.most}} hits. When the [[Combos|combo]] ends, it starts again.
 
+## Its story
+
+Eryx was a king of Sicily who boxed against Hercules. The Aeneid tells that years later his gloves were still so heavy that the champion facing them did not dare to fight.
+
 ## Who it suits
 
 Those who never stop hitting, from one enemy to the next.

@@ -24,6 +24,10 @@ It is a [[Book|book]] for one hand. One in every seven spells costs you no mana.
 
 It counts every spell you cast, big or small, and gives back the mana of each number {{fight.UNIQUE.thoth}}.
 
+## Its story
+
+An Egyptian tale says the god Thoth wrote this book himself. Whoever read it understood the animals and could see the gods, and paid dearly for it.
+
 ## Who it suits
 
 Those who count: six small spells, and then the most expensive one you know.

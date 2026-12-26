@@ -18,6 +18,10 @@ This legendary piece is a [[Ring|ring]]. Everything you do hits harder, but tire
 
 Your hits and spells are {{fight.UNIQUE.andvari.power}} times as strong, and everything that costs [[Stamina|stamina]] costs {{fight.UNIQUE.andvari.cost}} times as much.
 
+## Its story
+
+Loki took this ring from the dwarf Andvari, who cursed it: it would bring ruin to everyone who had it.
+
 ## Who it suits
 
 Mages, who hardly use stamina, and those who hit few times and hard.

@@ -18,6 +18,10 @@ Esta pieza legendaria es un par de [[Botas|botas]]. Correr nunca te cansa y te m
 
 Te movés {{fight.UNIQUE.leagues}} veces más rápido, caminando o corriendo.
 
+## Su historia
+
+Las botas de siete leguas aparecen en muchos cuentos de hadas de Europa. Cada paso con ellas cubre siete leguas, más de treinta kilómetros.
+
 ## A quién le sirve
 
 A quien pelea manteniendo la distancia, y a quien prefiere irse.

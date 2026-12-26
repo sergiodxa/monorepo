@@ -18,6 +18,10 @@ This legendary piece is a staff. Its hits reach much further, and your earth spe
 
 Its own hits reach {{fight.UNIQUE.wukong.reach}} times as far, and earth spells are {{fight.UNIQUE.wukong.power}} times as strong.
 
+## Its story
+
+Sun Wukong, the Monkey King of a Chinese novel of four hundred years ago, took this staff from a dragon. It shrinks to a needle and grows as much as he asks.
+
 ## Who it suits
 
 Mages who hit too, above all with rock.

@@ -24,6 +24,10 @@ Es una [[Calavera|calavera]]. Uno de cada cinco hechizos se lanza otra vez solo.
 
 Es un {{percent fight.UNIQUE.mimir}} con cada hechizo, sin pagar de nuevo. Los que llaman aliados nunca se repiten.
 
+## Su historia
+
+Mimir era el más sabio de los mitos nórdicos. Cuando le cortaron la cabeza, Odín se la guardó, y siguió dándole consejos.
+
 ## A quién le sirve
 
 A quien lanza seguido, o lanza los más caros.

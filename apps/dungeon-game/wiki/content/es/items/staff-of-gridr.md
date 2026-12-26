@@ -18,6 +18,10 @@ Esta pieza legendaria es un báculo. Recitás los hechizos grandes en la mitad d
 
 Recitar te lleva el {{percent fight.UNIQUE.gridr}} del tiempo. Los hechizos que no se recitan no cambian.
 
+## Su historia
+
+Gridr es una giganta de los mitos nórdicos. Le prestó su vara a Thor, que se apoyó en ella para cruzar un río que no paraba de crecer.
+
 ## A quién le sirve
 
 A quien le gustan los hechizos grandes y siempre lo interrumpen.

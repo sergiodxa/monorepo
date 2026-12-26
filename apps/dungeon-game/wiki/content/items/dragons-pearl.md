@@ -18,6 +18,10 @@ This legendary piece is an [[Orb|orb]]. Your spells of ice and wind are stronger
 
 Those spells are {{fight.UNIQUE.pearl.power}} times as strong, and slow for {{fight.UNIQUE.pearl.slow}} seconds.
 
+## Its story
+
+Chinese dragons are drawn chasing a pearl in flames, or holding it under the chin. Some say their power is in it.
+
 ## Who it suits
 
 Those who learn ice or wind.

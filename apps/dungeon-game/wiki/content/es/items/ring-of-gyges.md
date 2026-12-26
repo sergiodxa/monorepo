@@ -18,6 +18,10 @@ Esta pieza legendaria es un [[Anillo|anillo]]. Cuando te hieren, los enemigos qu
 
 Te pierden por {{fight.UNIQUE.gyges.blind}} segundos. Los jefes y los enemigos más grandes te ven siempre.
 
+## Su historia
+
+Platón cuenta que un pastor llamado Giges encontró un anillo que lo hacía invisible, y pregunta quién seguiría portándose bien con él puesto.
+
 ## A quién le sirve
 
 A quien necesita una segunda oportunidad, y a quien le gusta volver por la espalda.

@@ -18,6 +18,10 @@ This legendary piece is a heavy sword. Each foe it brings down leaves those near
 
 Everyone within a few steps freezes for {{fight.UNIQUE.tizona.stun}} seconds. Bosses and the strongest enemies are not impressed.
 
+## Its story
+
+Tizona is one of the swords of the Cid. In the poem about him, enemies who do not deserve it are afraid just to see it.
+
 ## Who it suits
 
 Those who fight crowds with a slow sword: each kill gives you the time for the next swing.

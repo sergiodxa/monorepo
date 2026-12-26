@@ -18,6 +18,10 @@ This legendary piece is a [[Headband|headband]]. Your light reaches much further
 
 Your light reaches {{fight.UNIQUE.ra.light}} times as far, and hits and spells of light are {{fight.UNIQUE.ra.power}} times as strong.
 
+## Its story
+
+Ra is the Egyptian god of the sun. He wears the disk of the sun on his head, with a cobra around it.
+
 ## Who it suits
 
 Those who cast spells of light, and those who want to know what is coming.

@@ -18,6 +18,10 @@ This legendary piece is a cestus. The last hit of each chain gives you stamina.
 
 The last hit of each chain gives you {{fight.UNIQUE.grendel}} points of [[Stamina|stamina]] when it lands.
 
+## Its story
+
+Grendel is the monster that came at night to eat the warriors of a king. Beowulf fought him without weapons, tore off his arm and left it in the hall for all to see.
+
 ## Who it suits
 
 Those who stay close and finish every chain.

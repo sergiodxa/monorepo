@@ -18,6 +18,10 @@ Svalinn es un [[Escudo|escudo]] legendario que no te cansa nunca: los golpes que
 
 Con cualquier otro escudo, un golpe que no podés pagar te rompe la guardia. Con este no pasa, ni siquiera contra un jefe.
 
+## Su historia
+
+En los poemas nórdicos, Svalinn es el escudo que está delante del sol para que su calor no queme la tierra.
+
 ## A quién le sirve
 
 A quien se planta en su lugar, como los que siguen a [[Atenea]]. Podés esperar detrás todo lo que quieras y guardar el aguante para tus golpes. Igual vale la pena buscar el [[Bloqueo a tiempo]], porque aturde.

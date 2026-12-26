@@ -24,6 +24,10 @@ Una de las [[Piezas con nombre|piezas con nombre]], y el trofeo de uno de los je
 
 El manto de Aracne es una armadura de cuerpo tejida por [[Aracne]]. A quien le pegás justo después de [[Rodar|rodar]] se le enredan los hilos, y queda con [[Lentitud]] por {{fight.UNIQUE.mantle}} segundos. El golpe tiene que llegar en menos de {{fight.LAST_BLOW.rolled}} segundo desde que terminás de rodar.
 
+## Su historia
+
+Aracne tejía tan bien que desafió a Atenea. La diosa la convirtió en araña, y nunca dejó de tejer.
+
 ## A quién le sirve
 
 A quien pelea entrando y saliendo con cada rodada, sobre todo con dagas. Los hechizos y las flechas también lo llevan.

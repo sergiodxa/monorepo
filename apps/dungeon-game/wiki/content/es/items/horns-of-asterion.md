@@ -24,6 +24,10 @@ Una de las [[Piezas con nombre|piezas con nombre]], y el trofeo de uno de los je
 
 Los cuernos de Asterión son una vincha con los cuernos del [[Minotauro]]. Hacen {{fight.UNIQUE.asterion}} veces más fuerte cada ataque cargado, con cualquier arma, y también la flecha de un arco tensado del todo.
 
+## Su historia
+
+Asterión es el nombre propio del Minotauro. Minotauro solo quiere decir el toro de Minos, el rey de Creta.
+
 ## A quién le sirve
 
 A quien espera el momento justo. Un ataque cargado después de aturdir ya saca mucho, y con los cuernos saca más.

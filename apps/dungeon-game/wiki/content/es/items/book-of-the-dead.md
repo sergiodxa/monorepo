@@ -18,6 +18,10 @@ Esta pieza legendaria es un [[Libro|libro]] para una mano. Quien cae por un golp
 
 El {{percent fight.UNIQUE.dead}} del último golpe alcanza a todos los que están alrededor, como oscuridad.
 
+## Su historia
+
+Los egipcios enterraban a sus muertos con estos hechizos, para que encontraran el camino en el más allá.
+
 ## A quién le sirve
 
 A quien hace magia contra grupos: el primero que cae ablanda al resto.

@@ -24,6 +24,10 @@ It is a heavy sword. The last hit of each chain starts a fire, and every hit is 
 
 The fire lasts {{fight.UNIQUE.surt.burn}} seconds. While it burns, each hit is {{fight.UNIQUE.surt.power}} times as hard, whoever lit it.
 
+## Its story
+
+Surt is the giant who guards the land of fire in the Norse myths. At the end of the world he comes with a shining sword and burns the earth.
+
 ## Who it suits
 
 Those who hit slowly and hard. A spell of fire before the first swing makes that one stronger too.

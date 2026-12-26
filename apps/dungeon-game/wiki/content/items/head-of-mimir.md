@@ -24,6 +24,10 @@ It is a [[Skull|skull]]. One in every five spells is cast again by itself.
 
 It is {{percent fight.UNIQUE.mimir}} for each spell, without paying again. Those that call allies never repeat.
 
+## Its story
+
+Mimir was the wisest of all in the Norse myths. When they cut off his head, Odin kept it, and it went on giving him advice.
+
 ## Who it suits
 
 Those who cast often, or cast the most expensive ones.

@@ -24,6 +24,10 @@ Talaria are boots that make every roll free: [[Rolling]] costs no [[Stamina]] at
 
 You can cross a whole room rolling and still have a full bar to hit with. It works in heavy armor too, though the roll is as short as heavy armor makes it.
 
+## Its story
+
+Talaria is the Roman name for the winged sandals of Hermes, the messenger of the Greek gods.
+
 ## Who it suits
 
 Anyone who dodges instead of blocking, and above all the followers of [[Hermes]]. They also shine wherever stamina is scarce: the heat of [[The forge of the deep]], the cold of [[The frozen underworld]] or a bad [[Poison|poison]].

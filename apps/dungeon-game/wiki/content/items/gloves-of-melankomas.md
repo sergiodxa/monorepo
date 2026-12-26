@@ -18,6 +18,10 @@ This legendary piece is a cestus. Rolling through an attack gives you your stami
 
 Each attack you roll through gives you {{fight.UNIQUE.melankomas}} points of [[Stamina|stamina]].
 
+## Its story
+
+Melankomas was a Greek boxer who, they say, never lost, never hit anyone and was never hit: he moved until the other one got tired.
+
 ## Who it suits
 
 Those who wait for the last moment to roll. Do it well and you never run out.

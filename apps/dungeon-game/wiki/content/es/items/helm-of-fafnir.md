@@ -24,6 +24,10 @@ Es una [[Vincha|vincha]]. Quien te ve por primera vez queda paralizado de miedo 
 
 Se quedan quietos {{fight.UNIQUE.fafnir}} segundos. Los jefes y los enemigos más grandes te miran sin miedo.
 
+## Su historia
+
+Fafnir se convirtió en dragón para cuidar su tesoro. Entre lo que guardaba había un yelmo al que le temían todos los seres vivos.
+
 ## A quién le sirve
 
 A cualquiera: cada pelea empieza con un golpe gratis. Funciona una vez con cada enemigo.

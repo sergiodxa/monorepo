@@ -24,6 +24,10 @@ Es un arco. Uno de cada tres disparos suelta dos flechas más.
 
 Es el disparo número {{fight.UNIQUE.houyi.every}}, y después la cuenta empieza de nuevo. Cada flecha de más lleva el {{percent fight.UNIQUE.houyi.share}} de la potencia de la primera, y salen abiertas como un abanico.
 
+## Su historia
+
+Una vez salieron diez soles juntos sobre China y quemaron los campos. El arquero Hou Yi bajó nueve a flechazos, y dejó el que tenemos.
+
 ## A quién le sirve
 
 A quien tira con arco y le gustan las salas llenas. De cerca, las tres le pueden pegar al mismo enemigo.

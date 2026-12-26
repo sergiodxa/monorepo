@@ -18,6 +18,10 @@ This legendary piece is body [[Armor|armor]]. What your armor stops doesn't shak
 
 A hit your armor stops no longer cuts your swing, your charge or your chant, and you keep your [[Combos|combo]].
 
+## Its story
+
+No weapon could cut the hide of the lion of Nemea. Hercules strangled it, skinned it with its own claws and wore it ever after.
+
 ## Who it suits
 
 Those who wear good armor and trade hits. It does nothing against what gets through.

@@ -24,6 +24,10 @@ One of the [[Named pieces|named pieces]], and the trophy of one of the bosses th
 
 The horns of Asterion are a band with the horns of the [[Minotaur]] on it. They make every charged attack {{fight.UNIQUE.asterion}} times as strong, with any weapon, and an arrow from a bow drawn all the way counts as one.
 
+## Its story
+
+Asterion is the Minotaur's own name. Minotaur only means the bull of Minos, the king of Crete.
+
 ## Who it suits
 
 Anyone who waits for the opening. A charged attack after a stun or beside a wall already takes a lot, and with the horns it takes more.

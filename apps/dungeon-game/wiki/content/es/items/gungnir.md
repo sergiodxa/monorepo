@@ -22,6 +22,10 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que no tiene ni
 
 Gungnir es una [[Lanza|lanza]] que ningún [[Escudo|escudo]] frena. Sus golpes atraviesan los escudos de tus enemigos como si no estuvieran, también de frente.
 
+## Su historia
+
+Gungnir es la lanza de Odín, hecha por enanos. La primera guerra de los dioses nórdicos empezó cuando Odín tiró una lanza por encima del otro bando.
+
 ## A quién le sirve
 
 A quien pelea a distancia y se cansó de rodear a cada guardia. Los [[enemies/guard|guardias]] y [[enemies/talos|Talos]] pierden lo que los hace difíciles. Su armadura sigue contando, así que fijate en el material de la lanza y en tu [[Combos|combo]].

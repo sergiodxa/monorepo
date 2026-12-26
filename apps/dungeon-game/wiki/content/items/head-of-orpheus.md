@@ -18,6 +18,10 @@ This legendary piece is a [[Skull|skull]]. When an ally of yours falls, its song
 
 They stay still for {{fight.UNIQUE.orpheus.stun}} seconds. Bosses and the strongest enemies do not listen.
 
+## Its story
+
+Orpheus sang better than anyone in Greece. After he was killed, his head floated down a river, still singing.
+
 ## Who it suits
 
 Those who call [[Allies|allies]] and send them ahead: even losing one buys you time.

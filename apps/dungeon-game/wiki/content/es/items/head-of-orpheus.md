@@ -18,6 +18,10 @@ Esta pieza legendaria es una [[Calavera|calavera]]. Cuando cae un aliado tuyo, s
 
 Se quedan quietos {{fight.UNIQUE.orpheus.stun}} segundos. Los jefes y los enemigos más grandes no lo escuchan.
 
+## Su historia
+
+Orfeo cantaba mejor que nadie en Grecia. Después de que lo mataron, su cabeza bajó flotando por un río, y seguía cantando.
+
 ## A quién le sirve
 
 A quien llama [[Aliados|aliados]] y los manda adelante: hasta perder uno te da tiempo.

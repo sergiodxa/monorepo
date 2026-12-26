@@ -24,6 +24,10 @@ Es un [[Anillo|anillo]]. Cada octavo golpe seguido con un arma pega el doble y e
 
 El golpe número {{fight.UNIQUE.draupnir.every}} de un [[Combos|combo]] pega {{fight.UNIQUE.draupnir.power}} veces más fuerte, y el {{percent fight.UNIQUE.draupnir.share}} alcanza a todos los que están alrededor. Después la cuenta sigue.
 
+## Su historia
+
+Draupnir es el anillo de oro de Odín. Cada nueve noches gotean de él otros ocho anillos, igual de pesados.
+
 ## A quién le sirve
 
 A quien mantiene un combo, sobre todo con armas rápidas.

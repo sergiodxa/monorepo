@@ -22,6 +22,10 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 Gungnir is a [[Spear]] no [[Shield|shield]] stops. Its hits go through the shields of your enemies as if they were not there, from the front too.
 
+## Its story
+
+Gungnir is the spear of Odin, made by dwarves. The first war of the Norse gods began when Odin threw a spear over the other side.
+
 ## Who it suits
 
 Those who fight from a distance and are tired of walking around every guard. [[enemies/guard|Guards]] and [[enemies/talos|Talos]] lose what makes them hard. Their armor still counts, so mind its material and your [[Combos|combo]].

@@ -24,6 +24,10 @@ Es un [[Orbe|orbe]]. Cada enemigo que cae por tus hechizos te da maná.
 
 Cada uno te da {{fight.UNIQUE.philosopher}} puntos de [[Maná|maná]]. También cuentan los que derriban tus aliados.
 
+## Su historia
+
+Durante siglos los alquimistas buscaron esta piedra, que convertía el plomo en oro. Nadie demostró haberla encontrado.
+
 ## A quién le sirve
 
 A quien limpia salas enteras con magia: cuantos más son, más durás.

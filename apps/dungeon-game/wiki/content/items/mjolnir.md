@@ -22,6 +22,10 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 Mjolnir is a [[Hammer]] whose hits explode: {{percent fight.UNIQUE.mjolnir}} of the power of each one also reaches every enemy close to the one you hit. If it has the explosion [[Properties|property]] too, each makes an explosion of its own.
 
+## Its story
+
+Mjolnir is the hammer of Thor, the Norse god of thunder. Dwarves forged it, and its handle came out too short.
+
 ## Who it suits
 
 Those who like to have everybody around them. A hammer is slow and usually leaves you open to the second enemy, and with Mjolnir that second enemy gets hit as well. The heavier the hit, the more reaches the others.

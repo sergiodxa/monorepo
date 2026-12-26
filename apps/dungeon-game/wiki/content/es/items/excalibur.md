@@ -24,6 +24,10 @@ Es una espada larga. Mientras no tenés heridas, pega más fuerte. Además te al
 
 Sin heridas, cada golpe suyo pega {{fight.UNIQUE.excalibur.power}} veces más fuerte. Tu luz llega {{fight.UNIQUE.excalibur.light}} veces más lejos, con heridas o sin ellas.
 
+## Su historia
+
+Excalibur es la espada del rey Arturo. Los relatos viejos dicen que brillaba como treinta antorchas, y que quien llevaba su vaina no perdía sangre.
+
 ## A quién le sirve
 
 A quien juega con cuidado y bloquea o rueda más de lo que pega. La primera herida le saca la fuerza hasta que te cures.

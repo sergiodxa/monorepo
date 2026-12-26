@@ -18,6 +18,10 @@ Tarnhelm es una vincha legendaria que apaga tu ruido: los enemigos oyen todo lo 
 
 Funciona con todos tus ruidos: caminar, correr, rodar y pegar. Las distancias normales están en [[Ataques por sorpresa]].
 
+## Su historia
+
+El Tarnhelm viene de las óperas que Richard Wagner escribió sobre el anillo de los nibelungos: un yelmo que esconde a quien lo lleva o le cambia la forma.
+
 ## A quién le sirve
 
 - A quien sigue a [[Neith]] o a [[Hermes]] y quiere que el primer golpe caiga sobre alguien que todavía no se dio cuenta.

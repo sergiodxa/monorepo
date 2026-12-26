@@ -18,6 +18,10 @@ This legendary piece is a [[Skull|skull]]. The first hit each foe takes sets it 
 
 The fire lasts {{fight.UNIQUE.yaga}} second. If you hit first, there is no fire.
 
+## Its story
+
+In a Russian tale, Baba Yaga gives a girl a skull with burning eyes to light her way home. There, its look burns those who treated her badly.
+
 ## Who it suits
 
 Those who call [[Allies|allies]] and let them do the work.

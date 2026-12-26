@@ -18,6 +18,10 @@ This legendary piece is a pair of [[Boots|boots]]. Running never tires you, and 
 
 You move {{fight.UNIQUE.leagues}} times as fast, walking or running.
 
+## Its story
+
+Seven-league boots appear in many fairy tales of Europe. Each step in them covers seven leagues, more than thirty kilometers.
+
 ## Who it suits
 
 Those who fight by keeping their distance, and those who would rather leave.

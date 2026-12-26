@@ -18,6 +18,10 @@ Esta pieza legendaria es un [[Escudo|escudo]]. Bloquear un golpe empuja a todos 
 
 Funciona con cada bloqueo, sea a tiempo o no, y también alcanza a los que tenés atrás.
 
+## Su historia
+
+Áyax defendió los barcos griegos en Troya detrás de un escudo enorme, hecho con siete cueros y una capa de bronce.
+
 ## A quién le sirve
 
 A quien se planta en el medio de una sala.

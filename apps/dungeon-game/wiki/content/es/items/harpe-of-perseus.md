@@ -24,6 +24,10 @@ Es una daga. Hiere mucho más hondo a quien no te vio o está aturdido.
 
 Un golpe a un enemigo que no te vio saca {{fight.UNIQUE.harpe.unaware}} de vida más, y uno a un enemigo aturdido {{fight.UNIQUE.harpe.open}} más.
 
+## Su historia
+
+La harpe es la hoja curva que un dios le dio a Perseo. Con ella le cortó la cabeza a Medusa mientras dormía.
+
 ## A quién le sirve
 
 A quien entra sin hacer ruido: mirá [[Ataques por sorpresa|ataques por sorpresa]]. También le rinde a quien sabe aturdir, con un [[Bloqueo a tiempo|bloqueo a tiempo]] por ejemplo.

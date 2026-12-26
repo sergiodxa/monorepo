@@ -24,6 +24,10 @@ Es un cetro. Un hechizo que le da el primer golpe a un enemigo salta a otro, com
 
 El enemigo más cercano a quien golpeás recibe el {{percent fight.UNIQUE.ayamur}} del hechizo, como rayo. Pasa una vez con cada enemigo, con el golpe que lo encuentra entero.
 
+## Su historia
+
+Ayamur es una de las dos mazas que un dios herrero hizo para Baal, el señor de las tormentas en la antigua Siria. Con ella derribó al mar.
+
 ## A quién le sirve
 
 A quien hace magia contra grupos. Contra un solo enemigo no hace nada más.

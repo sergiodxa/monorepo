@@ -18,6 +18,10 @@ Esta pieza legendaria es una [[Vincha|vincha]]. Tu luz llega mucho más lejos y 
 
 Tu luz llega {{fight.UNIQUE.ra.light}} veces más lejos, y los golpes y los hechizos de luz son {{fight.UNIQUE.ra.power}} veces más fuertes.
 
+## Su historia
+
+Ra es el dios egipcio del sol. Lleva en la cabeza el disco del sol, con una cobra alrededor.
+
 ## A quién le sirve
 
 A quien usa hechizos de luz, y a quien quiere saber qué se le viene.

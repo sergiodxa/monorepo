@@ -18,6 +18,10 @@ Esta pieza legendaria es un báculo. Sus golpes llegan mucho más lejos y tus he
 
 Sus propios golpes llegan {{fight.UNIQUE.wukong.reach}} veces más lejos, y los hechizos de tierra son {{fight.UNIQUE.wukong.power}} veces más fuertes.
 
+## Su historia
+
+Sun Wukong, el Rey Mono de una novela china de hace cuatrocientos años, le sacó este bastón a un dragón. Se achica hasta ser una aguja y crece todo lo que él le pida.
+
 ## A quién le sirve
 
 A quien hace magia y también pega, sobre todo con roca.

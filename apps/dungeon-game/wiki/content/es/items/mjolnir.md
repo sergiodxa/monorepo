@@ -22,6 +22,10 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que no tiene ni
 
 Mjolnir es un [[Martillo|martillo]] cuyos golpes explotan: el {{percent fight.UNIQUE.mjolnir}} de la potencia de cada uno alcanza también a todos los enemigos que estén cerca del que golpeaste. Si además tiene la [[Propiedades|propiedad]] de explosión, cada una hace su propia explosión.
 
+## Su historia
+
+Mjolnir es el martillo de Thor, el dios nórdico del trueno. Lo forjaron unos enanos, y el mango les salió demasiado corto.
+
 ## A quién le sirve
 
 A quien le gusta tener a todos alrededor. Un martillo es lento y suele dejarte a merced del segundo enemigo, y con Mjolnir ese segundo enemigo también recibe el golpe. Cuanto más fuerte es el golpe, más les llega a los demás.

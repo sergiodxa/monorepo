@@ -24,6 +24,10 @@ Es una espada corta. El último golpe de cada cadena levanta un viento que golpe
 
 El viento lleva el {{percent fight.UNIQUE.muramasa.share}} del último golpe a todos los que están cerca de quien golpeaste, y los empuja.
 
+## Su historia
+
+Muramasa fue un herrero japonés que existió de verdad. La leyenda dice que puso una espada suya en un arroyo, y que cortaba las hojas, los peces y hasta el aire.
+
 ## A quién le sirve
 
 A quien termina sus cadenas. Dos o tres enemigos delante tuyo pasan a ser un solo blanco.

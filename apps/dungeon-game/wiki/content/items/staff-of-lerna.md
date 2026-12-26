@@ -24,6 +24,10 @@ One of the [[Named pieces|named pieces]], and the trophy of one of the bosses th
 
 The staff of Lerna is a [[Staff|staff]] with three heads of the [[Hydra]]. Every spell you cast with it in your hands leaves [[Poison]] for {{fight.UNIQUE.lerna}} seconds, besides what the spell already does.
 
+## Its story
+
+Lerna is the lake where the Hydra lived. Its blood was so poisonous that Hercules dipped his arrows in it.
+
 ## Who it suits
 
 Mages who hit many at once: a spell that reaches a whole room poisons a whole room. The hits of the staff itself do not poison.

@@ -18,6 +18,10 @@ This legendary piece is a pair of [[Boots|boots]]. After rolling through an atta
 
 For a second and a half, your hits and spells are {{fight.UNIQUE.theseus}} times as strong.
 
+## Its story
+
+The father of Theseus left a sword and a pair of sandals under a huge rock. Theseus lifted it, put them on and took the most dangerous road to Athens.
+
 ## Who it suits
 
 Those who roll into the attack and come out hitting.

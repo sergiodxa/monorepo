@@ -18,6 +18,10 @@ Gram es una [[Espada larga|espada larga]] legendaria que hiere más que cualquie
 
 Una espada de hierro saca {{fight.BLADE.iron.bite}} herida con cada golpe y una de oricalco saca {{fight.BLADE.orichalcum.bite}}. Gram le suma la suya a eso, así que una Gram de oricalco es la espada más mortal que hay.
 
+## Su historia
+
+Gram es la espada con la que Sigurd mató al dragón Fafnir. En las sagas nórdicas se había roto antes, y la forjaron de nuevo para él.
+
 ## A quién le sirve
 
 A quien pelea con espada y escudo. Su poder no le hace nada a un golpe que la [[Armadura|armadura]] frena, así que rinde más contra enemigos con mucha vida y poca armadura, y contra un jefe con la guardia baja. Un jefe no tiene heridas que contar: contra él, cada herida después de la primera hace el golpe un {{percent fight.BOSS_BAR.finer}} más fuerte. Contra una armadura gruesa, primero aturdí y después pegá.

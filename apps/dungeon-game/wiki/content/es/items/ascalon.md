@@ -18,6 +18,10 @@ Esta pieza legendaria es una espada pesada. Pega más fuerte a los jefes y a los
 
 Contra los jefes y los enemigos fuertes cada golpe suyo pega {{fight.UNIQUE.ascalon}} veces más fuerte. Contra el resto es una muy buena espada.
 
+## Su historia
+
+Ascalón es el nombre que los viejos romances le dan al arma con la que San Jorge mató al dragón. Para algunos es una lanza, y para otros una espada.
+
 ## A quién le sirve
 
 A quien baja a buscar a los jefes.

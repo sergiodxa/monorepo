@@ -18,6 +18,10 @@ This legendary piece is a heavy sword. Hits harder against bosses and strong foe
 
 Against bosses and strong enemies each of its hits is {{fight.UNIQUE.ascalon}} times as hard. Against the rest it is a very good sword.
 
+## Its story
+
+Ascalon is the name old romances give to the weapon Saint George killed the dragon with. Some make it a lance, and others a sword.
+
 ## Who it suits
 
 Those who go down for the bosses.

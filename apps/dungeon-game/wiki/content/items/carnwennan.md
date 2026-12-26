@@ -18,6 +18,10 @@ This legendary piece is a dagger. Each foe it brings down makes those nearby los
 
 Everyone within a few steps loses you for a moment ({{fight.UNIQUE.carnwennan.blind}} seconds). Bosses and the strongest enemies are not fooled.
 
+## Its story
+
+Carnwennan is the dagger of King Arthur in the Welsh tales. He killed a witch in her cave with it, and later tellings say it wraps whoever carries it in shadow.
+
 ## Who it suits
 
 Those who go for one enemy at a time in a full room. Each kill gives you the time to get out, or to choose the next one.

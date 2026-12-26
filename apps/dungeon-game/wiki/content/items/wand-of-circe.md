@@ -18,6 +18,10 @@ This legendary piece is a scepter. Your basic spells are much stronger.
 
 Basic spells are {{fight.UNIQUE.circe}} times as strong. The advanced and the superior ones do not change.
 
+## Its story
+
+Circe is the witch who turned the sailors of Odysseus into pigs, with a potion and a touch of her wand.
+
 ## Who it suits
 
 Those who cast small spells all the time instead of waiting for a big one.

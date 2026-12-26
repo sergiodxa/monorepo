@@ -24,6 +24,10 @@ It is a scepter. A spell that is the first to hit a foe leaps to another one, as
 
 The closest enemy to whoever you hit takes {{percent fight.UNIQUE.ayamur}} of the spell, as lightning. It happens once with each enemy, with the hit that finds it unhurt.
 
+## Its story
+
+Ayamur is one of the two clubs a smith god made for Baal, the lord of storms in ancient Syria. With it he struck down the sea.
+
 ## Who it suits
 
 Those who cast against groups. Against a single enemy it does nothing more.

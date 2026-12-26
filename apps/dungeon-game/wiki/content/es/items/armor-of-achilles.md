@@ -24,6 +24,10 @@ Es una [[Armadura|armadura]] para el cuerpo. Después de una herida recuperás t
 
 Funciona con todas las heridas menos con la última.
 
+## Su historia
+
+Cuando Aquiles perdió su armadura en Troya, su madre le pidió otra al dios Hefesto, que la forjó en una noche.
+
 ## A quién le sirve
 
 A quien contesta una herida yendo para adelante. Esos {{fight.UNIQUE.achilles}} segundos son el mejor momento de la pelea.

@@ -18,6 +18,10 @@ Esta pieza legendaria es una lanza. El último golpe de cada cadena es una ola: 
 
 La ola frena por {{fight.UNIQUE.trident.slow}} segundos y empuja mucho más lejos que un golpe común.
 
+## Su historia
+
+Los cíclopes le hicieron este tridente a Poseidón, el dios griego del mar. Con él golpeó una roca, y salió agua salada.
+
 ## A quién le sirve
 
 A quien no quiere a nadie cerca. Empujá, da un paso atrás y empezá otra cadena.

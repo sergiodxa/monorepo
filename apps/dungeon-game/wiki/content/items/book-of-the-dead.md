@@ -18,6 +18,10 @@ This legendary piece is a [[Book|book]] for one hand. Whoever falls to a hit of 
 
 {{percent fight.UNIQUE.dead}} of the last hit reaches everyone around, as darkness.
 
+## Its story
+
+The Egyptians buried their dead with these spells, so that they would find their way through the underworld.
+
 ## Who it suits
 
 Those who cast against groups: the first one to fall softens the rest.

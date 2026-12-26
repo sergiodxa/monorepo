@@ -24,6 +24,10 @@ It is a dagger. Wounds far deeper whoever hasn't noticed you, or is stunned.
 
 A hit on an enemy that hasn't noticed you takes {{fight.UNIQUE.harpe.unaware}} more life, and one on a stunned enemy {{fight.UNIQUE.harpe.open}} more.
 
+## Its story
+
+The harpe is the curved blade a god gave to Perseus. With it he cut off the head of Medusa while she slept.
+
 ## Who it suits
 
 Those who come in quietly: see [[Surprise attacks|surprise attacks]]. It is also good for anyone who can stun, with a [[Well-timed block|well-timed block]] or a kick from an ally.

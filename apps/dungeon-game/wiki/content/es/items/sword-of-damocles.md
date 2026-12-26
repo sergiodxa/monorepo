@@ -18,6 +18,10 @@ Esta pieza legendaria es una espada corta. Pega mucho más fuerte mientras está
 
 Con una herida o más, cada golpe suyo pega {{fight.UNIQUE.damocles}} veces más fuerte. Si te curás, vuelve a lo normal.
 
+## Su historia
+
+Damocles envidiaba a su rey, que lo sentó un día en el trono, debajo de una espada que colgaba de un solo pelo de caballo.
+
 ## A quién le sirve
 
 A quien no le molesta vivir al límite. Guardá las [[Poción|pociones]] para la última herida.

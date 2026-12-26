@@ -18,6 +18,10 @@ Esta pieza legendaria es un cesto. El último golpe de cada cadena te da aguante
 
 El último golpe de cada cadena te da {{fight.UNIQUE.grendel}} puntos de [[Aguante|aguante]] cuando llega.
 
+## Su historia
+
+Grendel es el monstruo que iba de noche a comerse a los guerreros de un rey. Beowulf lo peleó sin armas, le arrancó el brazo y lo dejó en la sala a la vista de todos.
+
 ## A quién le sirve
 
 A quien se queda cerca y termina cada cadena.

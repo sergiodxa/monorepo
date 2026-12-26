@@ -18,6 +18,10 @@ Esta pieza legendaria es un martillo. Pega mucho más fuerte a los enemigos atur
 
 Cada golpe suyo a un enemigo aturdido pega {{fight.UNIQUE.hercules}} veces más fuerte.
 
+## Su historia
+
+Hércules llevaba una clava de madera de olivo. Con ella aturdió al león de Nemea, al que ningún filo le cortaba la piel.
+
 ## A quién le sirve
 
 A quien primero abre al enemigo: con un [[Bloqueo a tiempo|bloqueo a tiempo]], o con el mismo martillo, que aturde más que cualquier otra arma.

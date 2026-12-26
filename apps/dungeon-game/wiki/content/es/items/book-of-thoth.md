@@ -24,6 +24,10 @@ Es un [[Libro|libro]] para una mano. Uno de cada siete hechizos no te cuesta man
 
 Cuenta todos los hechizos que lanzás, grandes o chicos, y te devuelve el maná de uno de cada {{fight.UNIQUE.thoth}}.
 
+## Su historia
+
+Un cuento egipcio dice que este libro lo escribió el propio dios Thot. Quien lo leía entendía a los animales y podía ver a los dioses, y lo pagaba caro.
+
 ## A quién le sirve
 
 A quien lleva la cuenta: seis hechizos chicos y después el más caro que sepas.

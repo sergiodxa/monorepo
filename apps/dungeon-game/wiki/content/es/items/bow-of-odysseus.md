@@ -18,6 +18,10 @@ Esta pieza legendaria es un arco. Sus flechas atraviesan a todos los enemigos qu
 
 Una flecha solo se detiene en una pared.
 
+## Su historia
+
+Solo Odiseo podía tensar su arco. Cuando volvió a su casa, hizo pasar con él una flecha por doce hachas en fila.
+
 ## A quién le sirve
 
 A quien tira con arco y sabe poner a los enemigos en fila: corré a lo largo de una pared y date vuelta.

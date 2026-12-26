@@ -18,6 +18,10 @@ El Colmillo de Fenrir es una [[Daga|daga]] legendaria que se alimenta de lo que 
 
 El último golpe lo tiene que dar la daga. Un hechizo, una flecha o el arma de tu otra mano no te devuelven nada.
 
+## Su historia
+
+Fenrir es el gran lobo de los mitos nórdicos. Los dioses solo pudieron atarlo con un engaño, y a Tyr le costó la mano que había puesto entre esos dientes.
+
 ## A quién le sirve
 
 A quien pelea contra muchos enemigos seguidos, como en los nidos de [[Salas y trampas]]. Con el colmillo podés gastar todo en un enemigo y empezar de nuevo con el siguiente. Contra un jefe solo, es nada más que una muy buena daga.

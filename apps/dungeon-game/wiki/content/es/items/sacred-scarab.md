@@ -18,6 +18,10 @@ Esta pieza legendaria es un [[Amuleto|amuleto]]. El fuego, el veneno y la lentit
 
 Te duran el {{percent fight.UNIQUE.scarab}} del tiempo, vengan de un golpe o del suelo.
 
+## Su historia
+
+Los egipcios llevaban escarabajos de piedra para la suerte, y ponían uno sobre el corazón de sus muertos para que los cuidara.
+
 ## A quién le sirve
 
 A quien cruza los lugares donde todo quema o envenena.

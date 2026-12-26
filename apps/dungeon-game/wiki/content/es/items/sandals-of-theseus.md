@@ -18,6 +18,10 @@ Esta pieza legendaria es un par de [[Botas|botas]]. Después de rodar a través 
 
 Por un segundo y medio, tus golpes y tus hechizos son {{fight.UNIQUE.theseus}} veces más fuertes.
 
+## Su historia
+
+El padre de Teseo dejó una espada y un par de sandalias debajo de una roca enorme. Teseo la levantó, se las puso y tomó el camino más peligroso a Atenas.
+
 ## A quién le sirve
 
 A quien rueda hacia el ataque y sale pegando.

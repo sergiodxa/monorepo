@@ -18,6 +18,10 @@ Esta pieza legendaria es una [[Calavera|calavera]]. El primer golpe que recibe u
 
 El fuego dura {{fight.UNIQUE.yaga}} segundo. Si pegás primero vos, no hay fuego.
 
+## Su historia
+
+En un cuento ruso, Baba Yaga le da a una chica una calavera con ojos de fuego para que alumbre el camino a su casa. Ahí, su mirada quema a quienes la trataban mal.
+
 ## A quién le sirve
 
 A quien llama [[Aliados|aliados]] y los deja hacer el trabajo.

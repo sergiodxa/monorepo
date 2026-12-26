@@ -18,6 +18,10 @@ Esta pieza legendaria es una lanza. Pega mucho más fuerte a un enemigo que est�
 
 Entre el aviso de un ataque y el ataque, sus golpes pegan {{fight.UNIQUE.lugh}} veces más fuerte.
 
+## Su historia
+
+La lanza de Lug es uno de los tesoros que los dioses llevaron a Irlanda. Nadie podía ganarle una batalla a quien la tenía.
+
 ## A quién le sirve
 
 A quien ya sabe cómo ataca cada enemigo. Una lanza llega primero, así que podés pegar y salir a tiempo.

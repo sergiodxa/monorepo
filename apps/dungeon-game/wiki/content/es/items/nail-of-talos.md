@@ -24,6 +24,10 @@ Una de las [[Piezas con nombre|piezas con nombre]], y el trofeo de uno de los je
 
 El clavo de Talos es una [[Espada corta|espada corta]] que cerraba la única vena de [[Talos]]. Por la espalda pega {{fight.UNIQUE.nail}} veces más fuerte.
 
+## Su historia
+
+Talos era un hombre de bronce que cuidaba Creta. Tenía una sola vena, cerrada en el tobillo con un clavo, y murió cuando Medea se lo sacó.
+
 ## A quién le sirve
 
 A quien le da la vuelta al enemigo en lugar de quedarse adelante. Es corta, así que también va bien de a dos.

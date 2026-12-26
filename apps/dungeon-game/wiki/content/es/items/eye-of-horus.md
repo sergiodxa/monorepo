@@ -24,6 +24,10 @@ Es un [[Amuleto|amuleto]]. Frena una herida que te iba a llegar. Necesita un min
 
 El golpe te empuja igual. Tienen que pasar {{fight.UNIQUE.horus}} segundos entre uno y otro.
 
+## Su historia
+
+Los egipcios usaban este ojo como amuleto, vivos o muertos, porque curaba y alejaba el daño.
+
 ## A quién le sirve
 
 A cualquiera. Conviene acordarse de cuánto hace que funcionó.

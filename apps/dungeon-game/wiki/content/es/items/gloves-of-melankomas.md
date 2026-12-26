@@ -18,6 +18,10 @@ Esta pieza legendaria es un cesto. Rodar a través de un ataque te devuelve el a
 
 Cada ataque que atravesás rodando te da {{fight.UNIQUE.melankomas}} puntos de [[Aguante|aguante]].
 
+## Su historia
+
+Melancomas fue un boxeador griego que, según cuentan, nunca perdió, nunca le pegó a nadie y nunca recibió un golpe: se movía hasta que el otro se cansaba.
+
 ## A quién le sirve
 
 A quien espera hasta el último momento para rodar. Si lo hacés bien, no te quedás nunca sin aguante.

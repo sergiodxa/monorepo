@@ -18,6 +18,10 @@ Tarnhelm is a legendary headband that hushes you: enemies hear everything you do
 
 It works on all your noise: walking, running, rolling and hitting. The usual distances are in [[Surprise attacks]].
 
+## Its story
+
+The Tarnhelm comes from the operas Richard Wagner wrote about the ring of the Nibelungs: a helmet that hides whoever wears it or changes their shape.
+
 ## Who it suits
 
 - Those who follow [[Neith]] or [[Hermes]] and want the first hit to land on someone who has not seen them.

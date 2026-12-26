@@ -18,6 +18,10 @@ Esta pieza legendaria es un [[Anillo|anillo]]. Todo lo que hacés pega más fuer
 
 Tus golpes y tus hechizos son {{fight.UNIQUE.andvari.power}} veces más fuertes, y todo lo que cuesta [[Aguante|aguante]] te cuesta {{fight.UNIQUE.andvari.cost}} veces más.
 
+## Su historia
+
+Loki le sacó este anillo al enano Andvari, que lo maldijo: iba a traerle la ruina a todo el que lo tuviera.
+
 ## A quién le sirve
 
 A quien hace magia, que casi no usa aguante, y a quien pega pocas veces y fuerte.

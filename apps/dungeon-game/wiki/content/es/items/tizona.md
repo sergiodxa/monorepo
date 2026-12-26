@@ -18,6 +18,10 @@ Esta pieza legendaria es una espada pesada. Cada enemigo que derriba deja a los 
 
 Todos los que están a unos pasos se quedan quietos {{fight.UNIQUE.tizona.stun}} segundos. A los jefes y a los enemigos más grandes no los impresiona.
 
+## Su historia
+
+Tizona es una de las espadas del Cid. En el poema que cuenta su vida, los enemigos indignos se asustan con solo verla.
+
 ## A quién le sirve
 
 A quien pelea contra muchos con una espada lenta: cada muerte te da el tiempo del próximo golpe.

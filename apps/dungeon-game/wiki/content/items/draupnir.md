@@ -24,6 +24,10 @@ It is a [[Ring|ring]]. Every eighth hit in a row with a weapon is twice as stron
 
 The hit number {{fight.UNIQUE.draupnir.every}} of a [[Combos|combo]] is {{fight.UNIQUE.draupnir.power}} times as hard, and {{percent fight.UNIQUE.draupnir.share}} of it reaches everyone around. Then the count goes on.
 
+## Its story
+
+Draupnir is the gold ring of Odin. Every ninth night, eight more rings just as heavy drip from it.
+
 ## Who it suits
 
 Those who keep a combo going, above all with quick weapons.

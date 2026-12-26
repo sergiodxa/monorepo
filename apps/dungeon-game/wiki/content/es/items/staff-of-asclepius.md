@@ -24,6 +24,10 @@ Es un báculo. En cada piso, el primer enemigo que derriban tus hechizos te cura
 
 Funciona una vez en cada piso de un viaje, como los hechizos de curación, y cuenta como uno de ellos.
 
+## Su historia
+
+Asclepio es el dios griego de la medicina. Su vara con una serpiente enroscada sigue siendo hoy el símbolo de quienes curan.
+
 ## A quién le sirve
 
 A quien hace magia de cualquier rama. Podés bajar sin saber ningún hechizo de curación.

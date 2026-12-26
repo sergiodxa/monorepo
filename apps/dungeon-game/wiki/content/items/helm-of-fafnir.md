@@ -24,6 +24,10 @@ It is a [[Headband|headband]]. Whoever sees you for the first time is frozen wit
 
 They stay still for {{fight.UNIQUE.fafnir}} seconds. Bosses and the strongest enemies look at you without fear.
 
+## Its story
+
+Fafnir turned into a dragon to guard his treasure. In it was a helm that every living thing was afraid of.
+
 ## Who it suits
 
 Everyone: each fight begins with a free hit. It works once with each enemy.

@@ -18,6 +18,10 @@ This legendary piece is an [[Orb|orb]]. Whoever your spells hit loses sight of y
 
 It lasts {{fight.UNIQUE.eris}} seconds after each cast. Bosses and the strongest enemies do not fall for it.
 
+## Its story
+
+Nobody invited Eris, the Greek goddess of strife, to a wedding. She threw in a golden apple for the most beautiful, and the fight over it ended in the war of Troy.
+
 ## Who it suits
 
 Mages with little armor: cast, move, cast again.

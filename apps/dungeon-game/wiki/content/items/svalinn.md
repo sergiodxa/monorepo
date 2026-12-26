@@ -18,6 +18,10 @@ Svalinn is a legendary [[Shield]] that never tires you: the hits it stops cost n
 
 With any other shield, a hit you cannot pay for breaks your guard. With this one that never happens, not even against a boss.
 
+## Its story
+
+In the Norse poems, Svalinn is the shield that stands in front of the sun, so that its heat does not burn the earth.
+
 ## Who it suits
 
 Those who stand their ground, like the followers of [[Athena]]. You can wait behind it for as long as you want and keep all your stamina for your own hits. A [[Well-timed block]] is still worth trying, because it stuns.

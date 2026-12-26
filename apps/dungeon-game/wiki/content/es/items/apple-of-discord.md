@@ -18,6 +18,10 @@ Esta pieza legendaria es un [[Orbe|orbe]]. Quien recibe tus hechizos te pierde d
 
 Dura {{fight.UNIQUE.eris}} segundos después de cada hechizo. Los jefes y los enemigos más grandes no se la creen.
 
+## Su historia
+
+A Eris, la diosa griega de la discordia, no la invitaron a una boda. Tiró una manzana de oro para la más hermosa, y la pelea por ella terminó en la guerra de Troya.
+
 ## A quién le sirve
 
 A quien hace magia con poca armadura: lanzá, movete y volvé a lanzar.

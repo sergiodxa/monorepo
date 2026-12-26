@@ -18,6 +18,10 @@ This legendary piece is a [[Shield|shield]]. Blocking a hit pushes back everyone
 
 It works with every block, in time or not, and it reaches those at your back too.
 
+## Its story
+
+Ajax defended the Greek ships at Troy behind a huge shield, made of seven hides and a layer of bronze.
+
 ## Who it suits
 
 Those who hold their ground in the middle of a room.

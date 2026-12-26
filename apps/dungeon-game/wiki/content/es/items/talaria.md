@@ -24,6 +24,10 @@ Talaria es un par de botas que te regala cada esquive: [[Rodar|rodar]] no cuesta
 
 Podés cruzar una sala entera rodando y seguir con la barra llena para pegar. También funciona con armadura pesada, aunque ahí rodás igual de corto que siempre.
 
+## Su historia
+
+Talaria es el nombre romano de las sandalias con alas de Hermes, el mensajero de los dioses griegos.
+
 ## A quién le sirve
 
 A quien esquiva en lugar de bloquear, y sobre todo a los que siguen a [[Hermes]]. También se luce donde falta el aguante: el calor de [[La forja de lo profundo]], el frío de [[El inframundo helado]] o un buen [[Veneno|veneno]].

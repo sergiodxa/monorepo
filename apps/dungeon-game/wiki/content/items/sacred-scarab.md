@@ -18,6 +18,10 @@ This legendary piece is an [[Amulet|amulet]]. Fire, poison and slowness last les
 
 They last {{percent fight.UNIQUE.scarab}} of their time on you, whether they come from a hit or from the ground.
 
+## Its story
+
+The Egyptians wore beetles of stone for luck, and put one over the heart of their dead to look after them.
+
 ## Who it suits
 
 Those who go through the places where everything burns or poisons.

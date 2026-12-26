@@ -24,6 +24,10 @@ Una de las [[Piezas con nombre|piezas con nombre]], y el trofeo de uno de los je
 
 El báculo de Lerna es un [[Báculo|báculo]] con tres cabezas de la [[Hidra]]. Cada hechizo que lanzás con él en las manos deja [[Veneno]] por {{fight.UNIQUE.lerna}} segundos, además de lo que el hechizo ya hace.
 
+## Su historia
+
+Lerna es el lago donde vivía la Hidra. Su sangre era tan venenosa que Hércules mojó sus flechas en ella.
+
 ## A quién le sirve
 
 A los magos que le pegan a muchos a la vez: un hechizo que alcanza a toda la sala envenena a toda la sala. Los golpes del báculo no envenenan.

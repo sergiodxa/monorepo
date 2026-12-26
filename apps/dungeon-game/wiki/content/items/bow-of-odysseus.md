@@ -18,6 +18,10 @@ This legendary piece is a bow. Its arrows go through every foe in their way.
 
 An arrow only stops at a wall.
 
+## Its story
+
+Only Odysseus could string his bow. When he came home, he shot an arrow through twelve axes in a row with it.
+
 ## Who it suits
 
 Archers who line up their enemies: run along a wall and turn around.

@@ -18,6 +18,10 @@ This legendary piece is a long sword. Never wears down, and goes through half of
 
 It goes through {{percent fight.UNIQUE.durandal}} of the armor of an enemy, and it is always as good as new.
 
+## Its story
+
+Durandal is the sword of Roland, a knight of Charlemagne. Before he died he tried to break it against a rock, and the rock broke instead.
+
 ## Who it suits
 
 Those who go down for a long time without passing by the smith, and whoever has had enough of heavy armor.

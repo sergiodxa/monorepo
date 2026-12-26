@@ -18,6 +18,10 @@ This legendary piece is a short sword. Hits harder right after a hit from your o
 
 A hit that follows one from the other hand is {{fight.UNIQUE.fragarach}} times as hard. The other hand gains nothing.
 
+## Its story
+
+Fragarach, "the Answerer", is the sword of Manannan, the Irish god of the sea. No armor could stop it.
+
 ## Who it suits
 
 Those who fight with a weapon in each hand and take turns with them.

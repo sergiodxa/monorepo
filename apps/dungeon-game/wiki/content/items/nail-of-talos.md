@@ -24,6 +24,10 @@ One of the [[Named pieces|named pieces]], and the trophy of one of the bosses th
 
 The nail of Talos is a [[Short sword]] that was the nail that closed the only vein of [[Talos]]. From behind it hits {{fight.UNIQUE.nail}} times as hard.
 
+## Its story
+
+Talos was a man of bronze who guarded Crete. He had a single vein, closed at the ankle with a nail, and he died when Medea pulled it out.
+
 ## Who it suits
 
 Anyone who circles an enemy instead of standing in front of it. It is short, so it also goes well in a pair.

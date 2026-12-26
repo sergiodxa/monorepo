@@ -18,6 +18,10 @@ This legendary piece is a hammer. Hits stunned foes much harder.
 
 Each of its hits on a stunned enemy is {{fight.UNIQUE.hercules}} times as hard.
 
+## Its story
+
+Hercules carried a club of olive wood. With it he stunned the lion of Nemea, whose hide no blade could cut.
+
 ## Who it suits
 
 Those who open the enemy first: with a [[Well-timed block|well-timed block]], or with the hammer itself, which stuns for longer than anything else.

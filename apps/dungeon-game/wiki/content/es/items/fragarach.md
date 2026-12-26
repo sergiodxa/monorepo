@@ -18,6 +18,10 @@ Esta pieza legendaria es una espada corta. Pega más fuerte justo después de un
 
 Un golpe que sigue a uno de la otra mano pega {{fight.UNIQUE.fragarach}} veces más fuerte. La otra mano no gana nada.
 
+## Su historia
+
+Fragarach, "la que responde", es la espada de Manannan, el dios irlandés del mar. Ninguna armadura la podía frenar.
+
 ## A quién le sirve
 
 A quien pelea con un arma en cada mano y las va alternando.

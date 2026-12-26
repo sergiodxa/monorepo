@@ -24,6 +24,10 @@ Es una espada pesada. El último golpe de cada cadena prende fuego, y todos pega
 
 El fuego dura {{fight.UNIQUE.surt.burn}} segundos. Mientras arde, cada golpe pega {{fight.UNIQUE.surt.power}} veces más fuerte, lo haya prendido quien lo haya prendido.
 
+## Su historia
+
+Surt es el gigante que cuida la tierra del fuego en los mitos nórdicos. En el fin del mundo llega con una espada brillante y quema la tierra.
+
 ## A quién le sirve
 
 A quien pega lento y fuerte. Un hechizo de fuego antes del primer golpe lo hace más fuerte también a él.

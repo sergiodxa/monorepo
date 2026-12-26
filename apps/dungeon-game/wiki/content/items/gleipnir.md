@@ -24,6 +24,10 @@ One of the [[Named pieces|named pieces]], and the trophy of one of the bosses th
 
 Gleipnir is a [[Cestus|cestus]] made with the ribbon that held [[Fenrir]]. Its guard stops a hit of any strength, and in its first moment it gives the hit back, as a [[Shield|shield]] does. In exchange, the button that raises it no longer throws the heavy punches.
 
+## Its story
+
+Gleipnir is the ribbon the dwarves made to tie the wolf Fenrir. It was as thin as silk, and no chain was stronger.
+
 ## Who it suits
 
 Anyone who likes the fast fists but misses a shield.

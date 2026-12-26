@@ -24,6 +24,10 @@ It is an [[Amulet|amulet]]. Stops a wound that would have reached you. It needs 
 
 The hit still pushes you. You need {{fight.UNIQUE.horus}} seconds between one and the next.
 
+## Its story
+
+The Egyptians wore this eye as an amulet, alive or dead, because it healed and kept harm away.
+
 ## Who it suits
 
 Everyone. It is best to know how long ago it last worked.

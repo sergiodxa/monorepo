@@ -18,6 +18,10 @@ Esta pieza legendaria es un martillo. Cada enemigo que derriba repara un poco to
 
 Todo lo que llevás puesto y en las manos recupera un {{percent fight.UNIQUE.hephaestus}} de su estado con cada muerte.
 
+## Su historia
+
+Hefesto es el herrero de los dioses griegos. De su fragua salió la armadura de Aquiles, entre muchas otras cosas.
+
 ## A quién le sirve
 
 A quien hace viajes largos. Casi paga su propio desgaste y el de tu armadura: mirá [[Desgaste y reparaciones|desgaste y reparaciones]].

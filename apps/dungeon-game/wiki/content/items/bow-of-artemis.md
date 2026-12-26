@@ -18,6 +18,10 @@ This legendary piece is a bow. The first arrow to reach each foe hits much harde
 
 The first arrow that hits an enemy is {{fight.UNIQUE.artemis}} times as hard. The ones after it are plain.
 
+## Its story
+
+Artemis is the Greek goddess of the hunt. The old poems have her crossing the mountains with a golden bow, happy to be after her prey.
+
 ## Who it suits
 
 Those who shoot from the dark, and finish many small enemies with a single arrow.

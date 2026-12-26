@@ -18,6 +18,10 @@ This legendary piece is body [[Armor|armor]]. Your mana returns much faster.
 
 It returns {{fight.UNIQUE.fleece}} times as fast.
 
+## Its story
+
+It is the skin of a flying ram with golden wool. Jason and the Argonauts crossed the sea to get it.
+
 ## Who it suits
 
 Mages, and anyone who mixes a couple of spells with a sword.

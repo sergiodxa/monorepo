@@ -18,6 +18,10 @@ Esta pieza legendaria es una [[Armadura|armadura]] para el cuerpo. Lo que frena 
 
 Un golpe que tu armadura frena ya no te corta el golpe, la carga ni el recitado, y no perdés el [[Combos|combo]].
 
+## Su historia
+
+Ningún arma podía cortar la piel del león de Nemea. Hércules lo ahogó, le sacó la piel con sus propias garras y la usó desde entonces.
+
 ## A quién le sirve
 
 A quien lleva buena armadura y cambia golpe por golpe. No hace nada contra lo que la atraviesa.

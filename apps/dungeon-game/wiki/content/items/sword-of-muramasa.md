@@ -24,6 +24,10 @@ It is a short sword. The last hit of each chain raises a wind that strikes every
 
 The wind carries {{percent fight.UNIQUE.muramasa.share}} of the last hit to everyone close to whoever you struck, and pushes them all.
 
+## Its story
+
+Muramasa was a real Japanese smith. The legend says he held a sword of his in a stream, and it cut the leaves, the fish and even the air.
+
 ## Who it suits
 
 Those who finish their chains. Two or three enemies in front of you become one target.

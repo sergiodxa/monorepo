@@ -24,6 +24,10 @@ It is body [[Armor|armor]]. After a wound you get all your stamina back, and not
 
 It works with every wound but the last one.
 
+## Its story
+
+When Achilles lost his armor at Troy, his mother asked the god Hephaestus for another, and he forged it in one night.
+
 ## Who it suits
 
 Those who answer a wound by going forward. Those {{fight.UNIQUE.achilles}} seconds are the best moment of the fight.

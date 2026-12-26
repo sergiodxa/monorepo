@@ -18,6 +18,10 @@ Esta pieza legendaria es un arco. La primera flecha que le llega a cada enemigo 
 
 La primera flecha que le pega a un enemigo es {{fight.UNIQUE.artemis}} veces más fuerte. Las que siguen son comunes.
 
+## Su historia
+
+Artemisa es la diosa griega de la caza. Los poemas viejos la muestran por las montañas con un arco de oro, feliz de ir detrás de su presa.
+
 ## A quién le sirve
 
 A quien dispara desde la oscuridad y termina a muchos enemigos chicos de una sola flecha.

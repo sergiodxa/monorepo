@@ -18,6 +18,10 @@ This legendary piece is a short sword. Hits much harder while you are wounded.
 
 With one wound or more, each of its hits is {{fight.UNIQUE.damocles}} times as hard. Treat them and it goes back to normal.
 
+## Its story
+
+Damocles envied his king, who sat him on the throne for a day, under a sword hanging from a single horsehair.
+
 ## Who it suits
 
 Those who don't mind living on the edge. Keep your [[Potion|potions]] for the last wound.

@@ -18,6 +18,10 @@ Esta pieza legendaria es un cetro. Tus hechizos básicos son mucho más fuertes.
 
 Los hechizos básicos son {{fight.UNIQUE.circe}} veces más fuertes. Los avanzados y los superiores no cambian.
 
+## Su historia
+
+Circe es la hechicera que convirtió en cerdos a los marineros de Odiseo, con una poción y un toque de su varita.
+
 ## A quién le sirve
 
 A quien lanza hechizos chicos todo el tiempo en lugar de esperar uno grande.

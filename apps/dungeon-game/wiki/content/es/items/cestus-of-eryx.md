@@ -24,6 +24,10 @@ Es un cesto. Cada golpe seguido es más fuerte que el anterior.
 
 Cada golpe seguido suma un {{percent fight.UNIQUE.eryx.each}}, hasta {{fight.UNIQUE.eryx.most}} golpes. Cuando se corta el [[Combos|combo]], empieza de nuevo.
 
+## Su historia
+
+Érix fue un rey de Sicilia que boxeó contra Hércules. La Eneida cuenta que años después sus guantes seguían siendo tan pesados que el campeón que los vio no se animó a pelear.
+
 ## A quién le sirve
 
 A quien nunca deja de pegar, de un enemigo al siguiente.

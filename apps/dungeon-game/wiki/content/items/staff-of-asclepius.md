@@ -24,6 +24,10 @@ It is a staff. On each floor, the first foe your spells bring down treats a woun
 
 It works once on each floor of a trip, like the healing spells, and counts as one of them.
 
+## Its story
+
+Asclepius is the Greek god of medicine. His staff with a snake around it is still the sign of doctors today.
+
 ## Who it suits
 
 Mages of any branch. You can go down without knowing a healing spell.

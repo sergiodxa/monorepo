@@ -24,6 +24,10 @@ It is a long sword. While you have no wounds it hits harder. It also lights your
 
 Without a wound, each of its hits is {{fight.UNIQUE.excalibur.power}} times as hard. The light around you reaches {{fight.UNIQUE.excalibur.light}} times as far, wounded or not.
 
+## Its story
+
+Excalibur is the sword of King Arthur. The old tales say it shone like thirty torches, and that whoever wore its scabbard never lost blood.
+
 ## Who it suits
 
 Careful people, who block and roll more than they hit. The first wound takes its strength away until you treat it.

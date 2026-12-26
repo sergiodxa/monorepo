@@ -24,6 +24,10 @@ Una de las [[Piezas con nombre|piezas con nombre]], y el trofeo de uno de los je
 
 Gleipnir es un [[Cesto|cesto]] hecho con la cinta que ataba a [[Fenrir]]. Su guardia frena un golpe de cualquier fuerza, y en su primer momento lo devuelve, como un [[Escudo|escudo]]. A cambio, el botón que la levanta ya no da los golpes fuertes.
 
+## Su historia
+
+Gleipnir es la cinta que hicieron los enanos para atar al lobo Fenrir. Era fina como la seda, y ninguna cadena era más fuerte.
+
 ## A quién le sirve
 
 A quien le gustan los puños rápidos pero extraña el escudo.
