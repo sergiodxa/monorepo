@@ -14,7 +14,7 @@ export const THUNDER_ELEMENTAL: AllyData = {
 	damage: "lightning",
 	isElemental: true,
 	speed: 118,
-	life: { from: 4.5, to: 5 },
+	life: { from: 6.5, to: 7.5 },
 	guards: { front: 1, rest: 1 },
 	isFirm: false,
 	draws: 1.1,
