@@ -432,4 +432,28 @@ export default {
 			third: "This is the mask. It wasn't my grandfather's. Now you know, and nobody else does.",
 		},
 	},
+	"adventurer-20": {
+		"chapter-1": {
+			first: "The bird went into the dungeon by itself. I built it to sing. I never told it where.",
+			second: "I'm not worried. I've only gone to the stairs eleven times today.",
+		},
+		"chapter-2": {
+			first: "I hear it down there, on the hour. It's singing a tune I didn't put in it.",
+			second:
+				"There's a second bird. The second one answers, half a note lower. Somebody down there makes birds.",
+		},
+		"chapter-3": {
+			first:
+				"I found a workshop with the lamp still warm. Little brass wings on the bench, all of them left ones.",
+			second:
+				"I only had right ones left over. I put them down beside the others. It seemed polite.",
+		},
+		"chapter-4": {
+			first:
+				"This morning there was a box on the stairs. Inside, a bird with my wings and theirs. It flies straight.",
+			second: "No note. Only one gear, very well made, and no signature. The good ones never sign.",
+			third:
+				"Now mine sings on the hour. The other one answers from below. They're both a little slow. I'm leaving them like that.",
+		},
+	},
 };

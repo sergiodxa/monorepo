@@ -16,6 +16,7 @@ import { carveCernunnos } from "./cernunnos";
 import { Figure } from "./figure";
 import { carveHades } from "./hades";
 import { carveHecate } from "./hecate";
+import { carveHephaestus } from "./hephaestus";
 import { carveHermes } from "./hermes";
 import { carveIllapa } from "./illapa";
 import { carveKagutsuchi } from "./kagutsuchi";
@@ -52,4 +53,5 @@ export const GREAT_STATUES: Readonly<Record<GodId, Drawing>> = {
 	cernunnos: carveCernunnos(new Figure("right")).drawing(),
 	odin: carveOdin(new Figure("left")).drawing(),
 	loki: carveLoki(new Figure("right")).drawing(),
+	hephaestus: carveHephaestus(new Figure("left")).drawing(),
 };

@@ -34,6 +34,7 @@ Your game begins in [[The church]], where every god has an altar. You choose one
 | [[Cernunnos]]  | want an animal at their side and to strike with it | [[Scepter]], horn and [[Wolf]]          |
 | [[Odin]]       | set a trap first and strike after                  | [[Spear]], runestone and [[Blast Rune]] |
 | [[Loki]]       | trick a foe and strike it while it looks away      | [[Dagger]], mask and [[Decoy]]          |
+| [[Hephaestus]] | keep one good weapon and make it better            | [[Hammer]], [[Enchanted Edge]]          |
 
 ## What each one makes grow
 
@@ -42,7 +43,7 @@ Your game begins in [[The church]], where every god has an altar. You choose one
 ## If you cannot decide
 
 - **For a first game:** Týr or Athena. A shield forgives a lot while you learn.
-- **For later:** Neith, Thor and Ogún. The game warns you at their altars that they are a hard start, since none of them gives you a shield.
+- **For later:** Neith, Thor, Ogún and Hephaestus. The game warns you at their altars that they are a hard start, since none of them gives you a shield.
 
 None of them closes anything. Whoever follows Týr can learn magic, and whoever follows Hecate can carry a hammer.
 

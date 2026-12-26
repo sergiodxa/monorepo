@@ -73,6 +73,7 @@ const HABITS: Readonly<Record<GuildmateId, Habits>> = {
 	"adventurer-17": { street: 4, guild: 2, below: 3 },
 	"adventurer-18": { street: 3, guild: 2, below: 4 },
 	"adventurer-19": { street: 5, guild: 3, below: 3 },
+	"adventurer-20": { street: 3, guild: 4, below: 3 },
 };
 
 /** How many people a floor without foes has room for, besides whoever works there. */

@@ -55,6 +55,7 @@ Con buen nombre, además:
 - [[people/olwen|Olwen]] sigue a [[Cernunnos]] y cuida un rebaño.
 - [[people/einar|Einar]] sigue a [[Odín]] y talla los mojones.
 - [[people/lope|Lope]] sigue a [[Loki]] y hace teatro.
+- [[people/melina|Melina]] sigue a [[Hefesto]] y hace cosas con engranajes.
 
 Una partida sigue con la gente con la que empezó, una persona por cada dios que había entonces.
 

@@ -483,6 +483,11 @@ export default {
 					"Una daga, que es de verdad, y una máscara, que es más de verdad. El tercer regalo está atrás tuyo. ¿No? Lástima.",
 				sends: "Andá al Gremio y registrate. Con tu nombre, aunque sea por esta vez.",
 			},
+			hephaestus: {
+				gives:
+					"Un martillo. El mango es de fresno, la cabeza es mía. Si se rompe, traémelo. No se va a romper.",
+				sends: "Registrate en el Gremio. Y al entrar mirá la bisagra de la puerta. Así se hace.",
+			},
 		},
 		gift: {
 			title: "El regalo de {$god}",
@@ -540,6 +545,7 @@ export default {
 			neith: "Un comienzo difícil: peleás de lejos y sin escudo.",
 			thor: "Un comienzo difícil: pegás fuerte pero lento y sin escudo.",
 			ogun: "Un comienzo difícil: les pegás a muchos a la vez, pero lento y sin escudo.",
+			hephaestus: "Un comienzo difícil: pegás fuerte pero lento y sin escudo.",
 		},
 		tyr: {
 			name: "Týr",
@@ -648,6 +654,12 @@ export default {
 			who: "El dios de los engaños, y de quienes prefieren que no los encuentren. Jura que todo lo que cuentan de él es mentira.",
 			blessing:
 				"Empezás con Señuelo. Tus golpes son más fuertes contra un enemigo que está ocupado con alguien más, o que te perdió de vista.",
+		},
+		hephaestus: {
+			name: "Hefesto",
+			who: "El dios de la fragua y de las cosas bien hechas. Renguea, rezonga, y nunca firmó un mal trabajo.",
+			blessing:
+				"Empezás con Filo encantado. Mientras tu arma está encantada no se gasta, y cada enemigo que vencés la repara un poco.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

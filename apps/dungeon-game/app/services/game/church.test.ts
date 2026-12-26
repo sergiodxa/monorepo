@@ -81,6 +81,7 @@ describe("the places of the gods", () => {
 			"morrigan",
 			"hades",
 			"odin",
+			"hephaestus",
 		]);
 		expect(altars()).toHaveLength(GODS.length);
 	});

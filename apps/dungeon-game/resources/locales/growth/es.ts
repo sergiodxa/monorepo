@@ -39,6 +39,7 @@ export default {
 		cernunnos: "{$attribute}: la fruta está madura. Un día más, y la letra cae sola.",
 		odin: "{$attribute}: la próxima letra ya está tallada. Le estoy soplando el polvo.",
 		loki: "{$attribute}: por acá, ninguna novedad. Mentira. La letra está por cambiar.",
+		hephaestus: "{$attribute}: le falta una pasada de lima. Y es otra letra.",
 	},
 	gate: {
 		title: "El Gremio no te deja seguir",
@@ -99,10 +100,12 @@ export default {
 			cornered: "Vencer enemigos que están peleando con un animal tuyo",
 			written: "Vencer enemigos con tus runas",
 			fooled: "Vencer enemigos que están ocupados con alguien más, o que te perdieron de vista",
+			tempered: "Vencer enemigos con un arma encantada",
 			hunted: "Golpear enemigos que están peleando con un animal tuyo",
 			carved: "Alcanzar enemigos con tus runas",
 			read: "Golpear con otra cosa a un enemigo marcado por una runa tuya",
 			tricked: "Golpear enemigos que están ocupados con alguien más, o que te perdieron de vista",
+			enchanted: "Golpear enemigos con un arma encantada",
 			cleared: "Dejar salas sin enemigos",
 		},
 		asks: {
@@ -220,6 +223,12 @@ export default {
 				unseen: "La mejor entrada es la que nadie notó.",
 				dodged: "Que le peguen al lugar donde estabas. Es un buen lugar. Te fuiste.",
 			},
+			hephaestus: {
+				enchanted: "Otra vez, con el filo encendido. Quiero ver si aguanta.",
+				tempered: "Una herramienta está terminada cuando terminó el trabajo. Terminalo con ella.",
+				heavy: "No lo acaricies. Para eso está el martillo.",
+				strong: "La manteca la corta cualquiera. Probalo en algo duro.",
+			},
 		},
 		done: {
 			tyr: "Hiciste lo que te pidió. Týr no lo olvida.",
@@ -241,6 +250,7 @@ export default {
 			cernunnos: "Algo aulló, lejos y de buen humor. Cernunnos ya tiene lo que pidió.",
 			odin: "Dos cuervos se posaron en tu techo, y le contaron. Odín ya tiene lo que pidió.",
 			loki: "Loki dice que ni se enteró. Hace una hora que se ríe.",
+			hephaestus: "Hefesto gruñó. Para él, eso es un discurso.",
 		},
 	},
 	feat: {
@@ -263,6 +273,7 @@ export default {
 		cernunnos: "Cernunnos te vio cazar con la manada.",
 		odin: "Odín leyó lo que escribiste. Con el ojo bueno.",
 		loki: "Loki te vio engañar a alguien. Se secó una lágrima.",
+		hephaestus: "Hefesto vio el filo de tu trabajo.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{Cayó la oleada. Viene la última.}}\n* {{Cayó la oleada. Ya viene la siguiente.}}",
@@ -642,6 +653,26 @@ export default {
 				left: "Te fuiste antes de que terminara el chiste. Loki: «Justo estaba por reírme».",
 			},
 		},
+		hephaestus: {
+			title: "La prueba",
+			offer:
+				"En el piso {$floor} hay uno con la armadura más gruesa que vi en años. No la hice yo, y se nota. ¿Probás tu filo con él?",
+			rules:
+				"Vencé al de la armadura pesada. Tu arma tiene que estar encantada en el momento en que cae. Si cae con el arma fría, perdés.",
+			later: "Bueno. Igual tenía una bisagra para terminar.",
+			accepted: "Piso {$floor}. Encendé el filo, y que no se apague. Eso es todo.",
+			here: "El de la armadura pesada está en este piso.",
+			began: "Ahí está. Mirá esas costuras. Una vergüenza. Encendé el filo.",
+			won: "Aguanta. Rezá en tu casa: Hefesto quiere mirar ese filo.",
+			now: "Vencelo con el arma encantada",
+			lost: {
+				fallen:
+					"Caíste contra la armadura. Hefesto: «A mí me tiraron de una montaña. Uno se levanta, rengueando. Dale».",
+				cold: "Cayó con el arma fría. Hefesto: «Entonces no probamos nada. Otra vez».",
+				fled: "Dejaste el trabajo a la mitad. Hefesto: «El fuego sigue prendido. Volvé cuando quieras».",
+				left: "Dejaste el trabajo a la mitad. Hefesto: «El fuego sigue prendido. Volvé cuando quieras».",
+			},
+		},
 	},
 	praying: {
 		"adventurer-1": {
@@ -678,6 +709,8 @@ export default {
 		cernunnos: "Se me cayeron los cuernos. No duele: salen otros más grandes. ¿Empezamos otro año?",
 		odin: "Ya sabés lo que este nivel tenía para enseñar. El próximo cuesta más, y vale más. ¿Lo pagás?",
 		loki: "Terminaste este nivel. Yo no toqué nada. Bueno, toqué una cosa. ¿Subimos?",
+		hephaestus:
+			"Esta pieza está terminada, y no le encuentro ninguna falla. La busqué. ¿Empezamos una más grande?",
 		note: "Tus atributos empiezan otra vez desde I y valen el doble. Lo que tenés ahora se queda con vos, pero deja de crecer.",
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
@@ -937,6 +970,19 @@ export default {
 			stronger: "Elegiste a los más grandes. Les cabe más duda.",
 			fought: "Todos los días, sin faltar uno. Es el truco más viejo que hay, y funciona.",
 		},
+		hephaestus: {
+			magic: "Pusiste la magia a trabajar. Para eso está, no para lucirse.",
+			melee: "Golpe, golpe, golpe. Así suena mi taller en sus mejores días.",
+			bow: "Un mecanismo limpio, el arco. Tiene una sola parte móvil, y sos vos.",
+			hurt: "Te abollaron. Las abolladuras salen. Te muestro cómo.",
+			surrounded: "Demasiada gente alrededor del banco, y vos seguiste trabajando.",
+			dodged: "Con esta pierna yo no podría. Me gustó mirarlo.",
+			guarded: "Lo frenaste bien. El escudo sonó como tiene que sonar.",
+			unseen: "Ni ruido ni chispas. No sé cómo se puede trabajar así.",
+			deep: "Estás más cerca de donde está el buen metal.",
+			stronger: "Elegiste la pieza difícil. Las fáciles no enseñan nada.",
+			fought: "Todos los días en el banco. El resto es charla.",
+		},
 		secret: {
 			tyr: "Hiciste algo que nadie te pidió, y que nadie más hizo. Esto es solo tuyo.",
 			neith: "Había un hilo escondido en vos. Lo encontraste por tu cuenta.",
@@ -957,6 +1003,7 @@ export default {
 			cernunnos: "No hay ningún animal como este. Nació en vos, así que es tuyo.",
 			odin: "Conozco todas las runas que hay. Esta no. ¿Cuánto querés por ella?",
 			loki: "Eso no te lo di yo. Si fuera mío, te lo diría. No, no te lo diría. Pero no es mío.",
+			hephaestus: "Esto no lo hice yo. Y no le encuentro la vuelta. Es tuyo, y está bien hecho.",
 		},
 	},
 	hints: {
@@ -1098,6 +1145,14 @@ export default {
 				"Un gigante se pasó la noche peleando con alguien. A la mañana preguntó quién había venido.",
 			echo: "El mismo chiste, una y otra vez, hasta que algo enorme se cayó. De la risa, digo yo.",
 			met: "Hay una sorpresa en vos, y no es mía. Qué fastidio. Qué maravilla.",
+		},
+		hephaestus: {
+			"last-flame": "El alambre más fino es el que más aguanta, justo antes de cortarse.",
+			oath: "Conozco a alguien que nunca dejó una pieza por la mitad. Yo me casé con lo contrario.",
+			"void-step":
+				"Una vez hice un gigante. Lo venció alguien a quien nunca tocó. Lo desarmé para mirar.",
+			echo: "Con el primer martillo que tuve, el chiquito, hice un trono. Con ese solo.",
+			met: "Hay un ruido nuevo en vos. Como de buena bisagra. Cuando tenga la certeza, te digo.",
 		},
 	},
 	saved: "La última llama no se apaga. Seguís de pie.",

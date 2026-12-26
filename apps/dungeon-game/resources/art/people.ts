@@ -1223,6 +1223,44 @@ const CAPE: Pieces = {
 	],
 };
 
+/** Round goggles pushed up on the forehead. */
+const GOGGLES: Pieces = {
+	down: [
+		{
+			row: 4,
+			bobs: true,
+			grid: ["...oooo..oooo...", ".oogiIgoogiIgoo.", ".okgIigkkgIigko.", "...oooo..oooo..."],
+		},
+	],
+	side: [
+		{
+			row: 4,
+			bobs: true,
+			grid: ["..........oooo..", ".ooooooooogiIgo.", ".okkkkkkkkgIigo.", "..........oooo.."],
+		},
+	],
+	up: [{ row: 5, bobs: true, grid: [".oooooooooooooo.", ".okkkkkkkkkkkko."] }],
+};
+
+/** A bird of brass with its key in the back, looking to the left. */
+const BRASS_BIRD: Grid = [
+	"..ooo....",
+	".ojjJo...",
+	"xojjJo.o.",
+	".ojjjJoxo",
+	".ojJjjJo.",
+	"..ojjJJJo",
+	"...ooJoJo",
+	"....x.x.o",
+];
+
+/** The brass bird, on a shoulder. */
+const CLOCKWORK_BIRD: Pieces = {
+	down: [{ row: 6, column: 13, grid: flip(BRASS_BIRD) }],
+	side: [{ row: 6, column: -3, grid: flip(BRASS_BIRD) }],
+	up: [{ row: 6, column: -6, grid: BRASS_BIRD }],
+};
+
 /** The clothes of somebody without armor. */
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
@@ -1572,6 +1610,27 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		},
 		pieces: [CAPE, RUFF, MASK_IN_HAND],
 		colors: { t: "#288858", T: "#185840", w: "#ffffff", f: "#c0c8dc", i: "#f8d060", I: "#c08828" },
+	},
+	"adventurer-20": {
+		look: {
+			hair: "bun",
+			hairColor: "red",
+			skin: "bronze",
+			eyes: "hazel",
+			cloth: "sky",
+			paint: null,
+		},
+		pieces: [LEATHER_APRON, GOGGLES, CLOCKWORK_BIRD],
+		colors: {
+			c: "#a86c38",
+			C: "#6c4020",
+			g: "#d8a848",
+			i: "#c8f0f8",
+			I: "#68a8c8",
+			j: "#f0c058",
+			J: "#b07828",
+			x: "#e8e0c8",
+		},
 	},
 	"keeper-guild": {
 		look: {

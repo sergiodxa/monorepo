@@ -44,6 +44,7 @@ export default {
 		cernunnos: "{$attribute}: the fruit is ripe. One more day, and the letter falls by itself.",
 		odin: "{$attribute}: the next letter is carved. I am still blowing off the dust.",
 		loki: "{$attribute}: nothing new here. I'm lying. The letter is about to change.",
+		hephaestus: "{$attribute}: it needs one more pass with the file. Then it's a letter.",
 	},
 	/** The way down when the level does not reach further. */
 	gate: {
@@ -108,10 +109,12 @@ export default {
 			cornered: "Beat foes that one of your animals is fighting",
 			written: "Beat foes with your runes",
 			fooled: "Beat foes that are busy with somebody else, or have lost sight of you",
+			tempered: "Beat foes with an enchanted weapon",
 			hunted: "Hit foes that one of your animals is fighting",
 			carved: "Reach foes with your runes",
 			read: "Hit a foe that one of your runes has marked, with anything else",
 			tricked: "Hit foes that are busy with somebody else, or have lost sight of you",
+			enchanted: "Hit foes with an enchanted weapon",
 			cleared: "Leave rooms without foes",
 		},
 		asks: {
@@ -229,6 +232,12 @@ export default {
 				unseen: "The best entrance is the one nobody noticed.",
 				dodged: "Let them hit the place where you were. It's a good place. You left it.",
 			},
+			hephaestus: {
+				enchanted: "Again, with the edge lit. I want to see whether it holds.",
+				tempered: "A tool is finished when the job is. Finish the job with it.",
+				heavy: "Do not caress it. That is what the hammer is for.",
+				strong: "Anything cuts butter. Try it on something hard.",
+			},
 		},
 		/** When any but the first feat of the god is done. */
 		done: {
@@ -251,6 +260,7 @@ export default {
 			cernunnos: "Something howled, far away and in good spirits. Cernunnos has what he asked for.",
 			odin: "Two ravens landed on your roof, and told him. Odin has what he asked for.",
 			loki: "Loki says he didn't notice. He's been laughing for an hour.",
+			hephaestus: "Hephaestus grunted. For him that is a speech.",
 		},
 	},
 	/** When the first feat of the god is done. */
@@ -274,6 +284,7 @@ export default {
 		cernunnos: "Cernunnos has seen you hunt with the pack.",
 		odin: "Odin has read what you wrote. With his good eye.",
 		loki: "Loki saw you fool somebody. He wiped away a tear.",
+		hephaestus: "Hephaestus has seen the edge of your work.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{The wave is beaten. Here comes the last one.}}\n* {{The wave is beaten. Here comes the next one.}}",
@@ -652,6 +663,26 @@ export default {
 				left: "You left before the joke was over. Loki: “I was just about to laugh.”",
 			},
 		},
+		hephaestus: {
+			title: "The proof",
+			offer:
+				"On floor {$floor} there is one wearing the thickest armor I've seen in years. It isn't mine, and it shows. Will you try your edge on it?",
+			rules:
+				"Beat the one in heavy armor. Your weapon has to be enchanted at the moment it falls. If it falls to a cold weapon, you lose.",
+			later: "Fine. I had a hinge to finish anyway.",
+			accepted: "Floor {$floor}. Light the edge, and keep it lit. That's all.",
+			here: "The one in heavy armor is on this floor.",
+			began: "There it is. Look at those seams. Shameful. Light the edge.",
+			won: "It holds. Pray at home: Hephaestus wants to look at the edge.",
+			now: "Beat it while your weapon is enchanted",
+			lost: {
+				fallen:
+					"You fell against the armor. Hephaestus: “I've been thrown off a mountain. One gets up, limping. Come on.”",
+				cold: "It fell to a cold weapon. Hephaestus: “Then we have proved nothing. Again.”",
+				fled: "You left the job half done. Hephaestus: “The fire is still lit. Come back when you like.”",
+				left: "You left the job half done. Hephaestus: “The fire is still lit. Come back when you like.”",
+			},
+		},
 	},
 	/** The new level, asked at the statue. */
 	praying: {
@@ -693,6 +724,8 @@ export default {
 			"The antlers have fallen. It does not hurt: larger ones come. Shall we begin another year?",
 		odin: "You know what this level had to teach. The next one costs more, and is worth more. Do you pay?",
 		loki: "You've finished this level. I haven't touched anything. Well, I've touched one thing. Shall we go up?",
+		hephaestus:
+			"This piece is finished, and I find no fault in it. I looked. Shall we begin a bigger one?",
 		note: "Your attributes start again from I and are worth twice as much. What you have now stays with you, but it stops growing.",
 		confirm: "Go up a level",
 		later: "Keep growing here",
@@ -953,6 +986,19 @@ export default {
 			stronger: "You picked the largest ones. They have more room for doubt.",
 			fought: "Every day, without missing one. It's the oldest trick there is, and it works.",
 		},
+		hephaestus: {
+			magic: "You put magic to work. That's what it's for, not for show.",
+			melee: "Blow, blow, blow. My workshop sounds like that at its best.",
+			bow: "A clean mechanism, the bow. One moving part, and it's you.",
+			hurt: "They dented you. Dents come out. I'll show you how.",
+			surrounded: "Too many people around the bench, and you went on working.",
+			dodged: "With my leg I could never do that. I enjoyed watching.",
+			guarded: "You stopped it well. The shield rang true.",
+			unseen: "No noise and no sparks. I don't know how anyone works like that.",
+			deep: "You are closer to where the good metal is.",
+			stronger: "You chose the hard piece. The easy ones teach nothing.",
+			fought: "Every day at the bench. The rest is talk.",
+		},
 		secret: {
 			tyr: "You did something nobody asked of you, and nobody else has done. This is only yours.",
 			neith: "There was a hidden thread in you. You found it on your own.",
@@ -973,6 +1019,8 @@ export default {
 			cernunnos: "There is no animal like this one. It was born in you, so it is yours.",
 			odin: "I know every rune there is. This one I did not. What do you want for it?",
 			loki: "I didn't give you that. I'd tell you if I had. No, I wouldn't. But I didn't.",
+			hephaestus:
+				"I didn't make this. And I can't find how it was made. It's yours, and it's good.",
 		},
 	},
 	/** What the god hints at, some mornings, about each unique skill. */
@@ -1115,6 +1163,14 @@ export default {
 				"A giant spent the night fighting somebody. In the morning it asked who had been there.",
 			echo: "The same joke, again and again, until something enormous fell over. From laughing, I say.",
 			met: "There's a surprise in you, and it isn't mine. How annoying. How wonderful.",
+		},
+		hephaestus: {
+			"last-flame": "The thinnest wire holds the longest, just before it breaks.",
+			oath: "I know someone who never left a piece half made. I married the opposite.",
+			"void-step":
+				"I built a giant once. It was beaten by somebody it never touched. I took it apart to look.",
+			echo: "With the first hammer I ever had, the small one, I made a throne. Only with that one.",
+			met: "There's a new sound in you. Like a good hinge. I'll tell you when I'm sure.",
 		},
 	},
 	/** Shown when Last Flame saves the character. */

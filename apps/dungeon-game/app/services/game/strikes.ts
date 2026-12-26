@@ -54,7 +54,7 @@ import { giveUp, noteFall } from "./below";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { WEAPON_DAMAGE } from "./damage";
-import { dawn, harvest, isAnimal, plightOf, readMark, takeRoot } from "./favors";
+import { dawn, harvest, isAnimal, plightOf, readMark, takeRoot, temper } from "./favors";
 import {
 	biteOf,
 	endFoe,
@@ -86,6 +86,7 @@ import {
 	burnOf,
 	edgeOf,
 	flameOf,
+	forgeOf,
 	parryOf,
 	PLAIN_HIT,
 	primeOf,
@@ -98,6 +99,7 @@ import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
+import { isEnchanted } from "./magic/boons";
 import { ECLIPSE } from "./magic/branches/darkness/balance";
 import { forgedHit, isDeflected, noteForged } from "./magic/branches/forge/fight";
 import { takenIn } from "./named/having";
@@ -336,7 +338,10 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isCritical,
 		...(hit.swing === undefined ? {} : { swing: hit.swing }),
 	});
-	if (held !== null) wearDown(game, held.kept, WEAR.sword * blade.wear * game.effects.weaponWear);
+	if (held !== null) {
+		let kept = forgeOf(progress, isEnchanted(hero)).wear;
+		wearDown(game, held.kept, WEAR.sword * blade.wear * game.effects.weaponWear * kept);
+	}
 	if (!landed) return;
 	noteForged(game, foe);
 	showEdge(game, foe, edge);
@@ -640,6 +645,7 @@ export function hurt(
 		isPoisoned: foe.poisoned > 0,
 		isLit: hit.damage === "light",
 		...plightOf(game, foe),
+		isEnchanted: isEnchanted(game.hero),
 		marks,
 		...(spell === undefined ? {} : { spell }),
 	});
@@ -775,6 +781,7 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		combo: hero.combo.hits,
 		...plightOf(game, foe),
 		isEscorted: allies.some(isAnimal),
+		isEnchanted: isEnchanted(hero),
 		isPlanted: (hero.firm ?? 0) >= ATHENA.after,
 		isAccompanied: allies.some(({ x, y }) => Math.hypot(x - foe.x, y - foe.y) <= HADES.reach),
 		wounds: hero.wounds,
@@ -790,6 +797,7 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 	});
 	if (isLit) dawn(game, foe);
 	harvest(game, foe);
+	temper(game);
 	if (game.room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
 }
 

@@ -12,7 +12,7 @@ import type { GodId } from "../types";
 
 import { SPELLBOOK } from "../magic/spells";
 
-import type { FeatName, FightLog, GrowthProgress, Happening, StrikeMark } from "./types";
+import type { FeatName, FightLog, GrowthProgress, Happening, Harm, StrikeMark } from "./types";
 
 import { FEATS, FLOWING, SURROUNDED } from "./balance";
 import { FEAT_NAMES } from "./types";
@@ -39,6 +39,11 @@ export function isOwn({
 	with: harm,
 }: Pick<Extract<Happening, { kind: "struck" }>, "with">): boolean {
 	return harm === "melee" || harm === "bow" || harm === "spell";
+}
+
+/** Whether a hit was made with the weapon in the hands. */
+function isOfWeapon(harm: Harm): boolean {
+	return harm === "melee" || harm === "bow";
 }
 
 /** Whether something was done by a rune of the character's, one that a roll left included. */
@@ -74,6 +79,7 @@ function struckIn(happening: Extract<Happening, { kind: "struck" }>): FeatName[]
 			venomed: own && isPoisoned === true,
 			hunted: own && happening.isHunted === true,
 			tricked: own && happening.isTricked === true,
+			enchanted: isOfWeapon(harm) && happening.isEnchanted === true,
 			carved: isRune(happening),
 			read: own && happening.isRuned === true && !isRune(happening),
 			shone: own && happening.isLit === true,
@@ -108,6 +114,7 @@ function felledIn(happening: Extract<Happening, { kind: "felled" }>): FeatName[]
 		felling: marks.includes("reaped"),
 		cornered: isOwn(happening) && happening.isHunted === true,
 		written: isRune(happening),
+		tempered: isOfWeapon(harm) && happening.isEnchanted === true,
 		fooled: isOwn(happening) && happening.isTricked === true,
 	});
 }

@@ -34,6 +34,7 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 | [[Cernunnos]]  | quieren un animal al lado y pegar junto a él                 | [[Cetro]], cuerno y [[Lobo]]                  |
 | [[Odín]]       | arman la trampa primero y pegan después                      | [[Lanza]], piedra rúnica y [[Runa explosiva]] |
 | [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | [[Daga]], máscara y [[Señuelo]]               |
+| [[Hefesto]]    | cuidan una sola arma buena y la mejoran                      | [[Martillo]], [[Filo encantado]]              |
 
 ## Qué hace crecer cada uno
 
@@ -42,7 +43,7 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 ## Si no te decidís
 
 - **Para la primera partida:** Týr o Atenea. Un escudo perdona mucho mientras aprendés.
-- **Para más adelante:** Neith, Thor y Ogún. En sus altares el juego te avisa que son un comienzo difícil, porque ninguno te da un escudo.
+- **Para más adelante:** Neith, Thor, Ogún y Hefesto. En sus altares el juego te avisa que son un comienzo difícil, porque ninguno te da un escudo.
 
 Ninguno te cierra nada. Quien sigue a Týr puede aprender magia, y quien sigue a Hécate puede llevar un martillo.
 

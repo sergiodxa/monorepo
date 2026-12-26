@@ -433,4 +433,27 @@ export default {
 			third: "La máscara es esta. No era de mi abuelo. Ahora lo sabés vos, y nadie más.",
 		},
 	},
+	"adventurer-20": {
+		"chapter-1": {
+			first: "El pájaro se metió solo en el dungeon. Lo hice para cantar. Nunca le dije dónde.",
+			second: "No me preocupa. Hoy fui a la escalera nada más que once veces.",
+		},
+		"chapter-2": {
+			first: "Lo escucho allá abajo, a cada hora. Canta una melodía que no le puse yo.",
+			second:
+				"Hay otro pájaro. El otro le contesta, medio tono más abajo. Alguien ahí abajo hace pájaros.",
+		},
+		"chapter-3": {
+			first:
+				"Encontré un taller con la lámpara todavía tibia. En el banco había alitas de bronce, todas izquierdas.",
+			second: "A mí me habían sobrado las derechas. Las dejé al lado. Me pareció lo correcto.",
+		},
+		"chapter-4": {
+			first:
+				"Esta mañana había una caja en la escalera. Adentro, un pájaro con mis alas y las otras. Vuela derecho.",
+			second: "Sin nota. Un engranaje nomás, muy bien hecho, y sin firma. Los buenos nunca firman.",
+			third:
+				"Ahora el mío canta a cada hora, y el otro le contesta desde abajo. Los dos atrasan un poco. Los voy a dejar así.",
+		},
+	},
 };

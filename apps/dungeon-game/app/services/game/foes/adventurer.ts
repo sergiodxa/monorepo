@@ -209,6 +209,7 @@ const STYLES: Readonly<Record<string, Style>> = {
 	cernunnos: { weapon: "scepter", elements: ["nature"], shield: false },
 	odin: { weapon: "spear", elements: ["runes"], shield: false },
 	loki: { weapon: "dagger", elements: ["illusion"], shield: false },
+	hephaestus: { weapon: "hammer", elements: ["forge"], shield: false },
 };
 
 /** The gods of magic, whose followers cast from the beginning of the fight. */

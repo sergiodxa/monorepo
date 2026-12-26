@@ -25,6 +25,7 @@ Pelea con el estilo de tu propio dios, así que la pelea es distinta para cada p
 - **Cernunnos:** cetro y naturaleza, sin escudo.
 - **Odín:** lanza y runas, sin escudo.
 - **Loki:** daga e ilusión, sin escudo.
+- **Hefesto:** martillo y forja, sin escudo.
 
 Sin escudo, su armadura es un poco más liviana.
 

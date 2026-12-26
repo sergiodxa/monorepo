@@ -192,6 +192,12 @@ export const CHAPTERS: Readonly<Record<GuildmateId, ReadonlyArray<Chapter>>> = {
 		{ from: 27, after: 19, lines: 2 },
 		{ from: 45, after: 30, lines: 3 },
 	],
+	"adventurer-20": [
+		{ from: 4, after: 3, lines: 2 },
+		{ from: 12, after: 9, lines: 2 },
+		{ from: 28, after: 20, lines: 2 },
+		{ from: 46, after: 30, lines: 3 },
+	],
 };
 
 /** What a new playthrough has lived with them: nothing yet. */

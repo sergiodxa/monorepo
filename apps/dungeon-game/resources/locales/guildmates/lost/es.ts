@@ -164,6 +164,8 @@ export default {
 				"Tallé el piso de {$name} en la piedra de la escalera. Leelo, agarrá una poción y corré.",
 			"adventurer-19":
 				"{$name} no volvió, y esta vez no actúa nadie. Llevá una poción. Por favor, apurate.",
+			"adventurer-20":
+				"La lámpara de {$name} la hice yo. Anda una semana, y después se para. Llevá una poción. Dale.",
 		},
 		saved: {
 			"adventurer-1":
@@ -195,6 +197,8 @@ export default {
 			"adventurer-18":
 				"¡{$name} volvió! Tuve que tallar otra piedra. Nunca me dio tanto gusto arruinar una.",
 			"adventurer-19": "¡{$name} volvió a casa! Lloré. De verdad. A propósito no me sale nunca.",
+			"adventurer-20":
+				"¡{$name} volvió! Revisé cada tornillo. Están todos. Quiero decir, {$name} está bien.",
 		},
 		gone: {
 			"adventurer-1": "De {$name} cuento solamente las historias verdaderas. Alcanzan.",
@@ -225,6 +229,8 @@ export default {
 			"adventurer-18":
 				"Tallé el nombre de {$name} sin ninguna falta. Se lo hice revisar a tres personas.",
 			"adventurer-19": "Iba a decir algo ingenioso sobre {$name}. No tengo nada. Es la verdad.",
+			"adventurer-20":
+				"Hice un pájaro para {$name}. No canta. Probé, y le volví a sacar la canción.",
 		},
 	},
 };

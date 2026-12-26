@@ -54,6 +54,8 @@ export type Deed = (typeof DEEDS)[number];
  * - `heavy`, `charged`, `swift`, `combo`, `jump`, `woven`, `reaped`, `sprouted`: a hit with that mark.
  * - `crowd`: a hit with several foes around.
  * - `chilled`, `venomed`: a hit on a foe already slowed, or already poisoned.
+ * - `enchanted`: a hit of an enchanted weapon.
+ * - `tempered`: a foe beaten by one.
  * - `tricked`: a hit on a foe that is busy with somebody else, or has lost sight of the character.
  * - `fooled`: a foe beaten that way.
  * - `carved`: a hit of a rune.
@@ -93,6 +95,7 @@ export const FEAT_NAMES = [
 	"cornered",
 	"written",
 	"fooled",
+	"tempered",
 	"unseen",
 	"heavy",
 	"charged",
@@ -109,6 +112,7 @@ export const FEAT_NAMES = [
 	"carved",
 	"read",
 	"tricked",
+	"enchanted",
 	"shone",
 	"flames",
 	"joined",
@@ -266,6 +270,8 @@ export type Happening =
 			isRuned?: boolean;
 			/** Whether it was busy with somebody else, or had lost sight of the character. */
 			isTricked?: boolean;
+			/** Whether the weapon of the character was enchanted. */
+			isEnchanted?: boolean;
 			/** Whether it did damage of light. */
 			isLit?: boolean;
 	  }
@@ -312,6 +318,8 @@ export type Happening =
 			isEscorted?: boolean;
 			/** Whether it was busy with somebody else, or had lost sight of the character. */
 			isTricked?: boolean;
+			/** Whether the weapon of the character was enchanted. */
+			isEnchanted?: boolean;
 	  }
 	/** No foe of the room is left. */
 	| { kind: "cleared" }
@@ -352,7 +360,8 @@ export type MissionLoss =
 	| "strayed"
 	| "clean"
 	| "mourned"
-	| "alone";
+	| "alone"
+	| "cold";
 
 /** What the page tells the player after something happened. */
 export type GrowthNews =

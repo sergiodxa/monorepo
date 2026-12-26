@@ -437,6 +437,7 @@ export default {
 			cernunnos: "{$count} golpes a un enemigo que está peleando con uno de tus animales",
 			odin: "{$count} golpes con tus runas",
 			loki: "{$count} golpes a un enemigo que está ocupado con alguien más, o que te perdió de vista",
+			hephaestus: "{$count} golpes con un arma encantada",
 		},
 	},
 	abyss: {

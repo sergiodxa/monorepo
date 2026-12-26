@@ -131,6 +131,13 @@ export default {
 				"Dejá tu copia donde la vean, y dá la vuelta. En plena función nadie mira entre bambalinas.",
 			third: "¿Esta máscara? Era de mi abuelo. No. La compré. No. Digamos que era de mi abuelo.",
 		},
+		"adventurer-20": {
+			name: "Melina",
+			first: "Es un pájaro. Es de bronce. Canta a cada hora, o cuando tiene ganas. Estoy en eso.",
+			second:
+				"Encendé el filo cuando se te vienen encima, no antes. Y apurate: no se queda encendido mientras lo mirás.",
+			third: "Si chilla, quiere aceite. Si no chilla, quiere atención. La gente también.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -204,6 +211,11 @@ export default {
 			first:
 				"Loki dice que anoche estuve genial. Anoche no hubo función. Igual, creo que lo dice de verdad.",
 			second: "Le confesé una mentira. Me pidió que se la contara otra vez, más despacio.",
+		},
+		"adventurer-20": {
+			first: "Hefesto no contesta rezos. Contesta preguntas, si son de engranajes.",
+			second:
+				"Le mostré el pájaro. Lo dio vuelta, lo miró un rato, y le ajustó un tornillo. Casi lloro.",
 		},
 	},
 };

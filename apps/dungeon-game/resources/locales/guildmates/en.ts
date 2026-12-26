@@ -135,6 +135,14 @@ export default {
 			third:
 				"This mask? It was my grandfather's. No. I bought it. No. Let's say it was my grandfather's.",
 		},
+		"adventurer-20": {
+			name: "Melina",
+			first:
+				"It's a bird. It's brass. It sings every hour, or when it feels like it. I'm working on that.",
+			second:
+				"Light the edge as they come, not before. Then hurry: it won't stay lit while you admire it.",
+			third: "If it squeaks, it wants oil. If it doesn't squeak, it wants attention. People too.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -210,6 +218,11 @@ export default {
 			first:
 				"Loki says I was wonderful last night. I didn't perform last night. I think he means it, though.",
 			second: "I confessed a lie to him. He asked me to tell it again, slower.",
+		},
+		"adventurer-20": {
+			first: "Hephaestus doesn't answer prayers. He answers questions, if they're about gears.",
+			second:
+				"I showed him the bird. He turned it over, looked for a while, and tightened one screw. I nearly cried.",
 		},
 	},
 };

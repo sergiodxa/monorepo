@@ -478,6 +478,12 @@ export default {
 					"A dagger, which is real, and a mask, which is more real. The third gift is behind you. No? Pity.",
 				sends: "Go to the Guild and register. With your own name, just this once.",
 			},
+			hephaestus: {
+				gives:
+					"A hammer. The handle is ash, the head is mine. If it breaks, bring it back. It won't break.",
+				sends:
+					"Register at the Guild. And look at the hinge on the door as you go in. That's how it's done.",
+			},
 		},
 		gift: {
 			title: "The gift of {$god}",
@@ -536,6 +542,7 @@ export default {
 			neith: "A hard start: you fight from afar, with no shield.",
 			thor: "A hard start: you hit hard but slowly, with no shield.",
 			ogun: "A hard start: you hit many at once, but slowly and with no shield.",
+			hephaestus: "A hard start: you hit hard but slowly, with no shield.",
 		},
 		tyr: {
 			name: "Týr",
@@ -642,6 +649,12 @@ export default {
 			who: "The god of tricks, and of those who would rather not be found. He swears that everything told about him is a lie.",
 			blessing:
 				"You start with Decoy. Your hits are stronger on a foe that is busy with somebody else, or that has lost sight of you.",
+		},
+		hephaestus: {
+			name: "Hephaestus",
+			who: "The god of the forge and of well-made things. He limps, he grumbles, and he has never signed bad work.",
+			blessing:
+				"You start with Enchanted Edge. While your weapon is enchanted it does not wear, and each foe you beat repairs it a little.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

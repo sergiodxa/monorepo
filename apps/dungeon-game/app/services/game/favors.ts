@@ -12,12 +12,13 @@ import type { Plight } from "./gods";
 import type { Foe } from "./types";
 
 import { isAlly, quarryOf } from "./allies/state";
-import { AMATERASU, HADES, ODIN, PACHAMAMA, SHU } from "./balance";
+import { AMATERASU, HADES, HEPHAESTUS, ODIN, PACHAMAMA, SHU } from "./balance";
 import { mindOf } from "./foes/mind";
 import { isAwake } from "./foes/state";
 import { isSteady, steadyAfter } from "./foes/traits";
-import { dawnOf, harvestOf, markOf, rootOf, slamOf } from "./gods";
+import { dawnOf, forgeOf, harvestOf, markOf, rootOf, slamOf } from "./gods";
 import { tell } from "./growing";
+import { isEnchanted } from "./magic/boons";
 import { SPELLBOOK } from "./magic/spells";
 
 /** Whether an ally is one of the animals that nature calls. */
@@ -103,6 +104,19 @@ export function takeRoot(game: Game): void {
 	game.hero.rooted = time;
 	game.train("endurance", PACHAMAMA.earns);
 	game.emit("rooted", game.hero);
+}
+
+/** Mends the weapons in the hands a little for a foe that fell while they were enchanted. */
+export function temper(game: Game): void {
+	let { hero, progress } = game;
+	let { mends } = forgeOf(progress, isEnchanted(hero));
+	if (mends === 0) return;
+	let { left, right } = progress.gear;
+	for (let item of [right, left]) {
+		if (item?.type === "weapon") item.condition = Math.min(1, item.condition + mends);
+	}
+	game.train("strength", HEPHAESTUS.earns);
+	game.emit("tempered", hero);
 }
 
 /** Gives stamina and mana back for a foe that light has beaten. */

@@ -466,7 +466,8 @@ export type PersonId =
 	| "adventurer-16"
 	| "adventurer-17"
 	| "adventurer-18"
-	| "adventurer-19";
+	| "adventurer-19"
+	| "adventurer-20";
 
 /** Someone in the town, who strolls around their own corner of it. */
 export interface Person extends Vector {
@@ -880,6 +881,7 @@ export const GODS = [
 	"cernunnos",
 	"odin",
 	"loki",
+	"hephaestus",
 ] as const;
 
 /** One of the gods. */
@@ -1072,6 +1074,7 @@ export interface GameEvent extends Vector {
 		| "inscribed"
 		| "read"
 		| "tricked"
+		| "tempered"
 		| "harvested"
 		| "stolen"
 		| "registered"

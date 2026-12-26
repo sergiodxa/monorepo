@@ -24,6 +24,7 @@ import { MISSION_SCORE } from "./growth/balance";
 import { amountOf, featsOf } from "./growth/feats";
 import { isCrossing } from "./growth/missions";
 import { gateAt } from "./growth/prayer";
+import { bestow } from "./magic/boons";
 import { hurt } from "./strikes";
 import { GODS } from "./types";
 
@@ -111,6 +112,16 @@ const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 			game.step(NO_CONTROLS);
 		}
 		BLOWS.skadi(game, foe);
+	},
+	hephaestus: (game, foe) => {
+		bestow(game.hero, {
+			spell: "enchanted-edge",
+			power: 1,
+			effects: new Set<never>(),
+			length: 9,
+			uses: 9,
+		});
+		wound(game, foe);
 	},
 };
 

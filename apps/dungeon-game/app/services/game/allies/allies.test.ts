@@ -645,6 +645,7 @@ describe("fighting", () => {
 		["cernunnos", false],
 		["odin", true],
 		["loki", false],
+		["hephaestus", false],
 	] as const)("during the mission of %s, it leaves the group alone: %s", (god, isLeft) => {
 		let game = createFight(["wolf"], { awake: true, god });
 		let foe = firstFoe(game);

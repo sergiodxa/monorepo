@@ -59,6 +59,7 @@ export const FEATS = {
 	cernunnos: { hunted: 15, cornered: 10, joined: 25, cleared: 45 },
 	odin: { carved: 15, written: 10, read: 12, strong: 10 },
 	loki: { tricked: 12, fooled: 8, unseen: 8, dodged: 8 },
+	hephaestus: { enchanted: 20, tempered: 10, heavy: 25, strong: 10 },
 } as const satisfies Readonly<Record<GodId, Readonly<Partial<Record<FeatName, number>>>>>;
 
 /** The hits of a combo from which a foe that falls counts as beaten in the middle of one. */
@@ -152,6 +153,9 @@ export const SCRIPT = { foes: 5, runes: 3, might: 0.7, protection: 0.7, life: 0.
 
 /** How many foes awake Loki wants left behind on the way down. */
 export const ESCAPADE = { foes: 3 } as const;
+
+/** The one in heavy armor that Hephaestus asks to beat with an enchanted weapon. */
+export const ANVIL = { might: 1.1, protection: 1.6, life: 2 } as const;
 
 /** How many foes near the character count as being surrounded, and how near. */
 export const SURROUNDED = { foes: 3, reach: 64 } as const;

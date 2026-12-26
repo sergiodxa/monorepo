@@ -46,7 +46,7 @@ Everybody else is in [[People of the town]].
 - **Items:** [[All items]], [[Potion]], [[Return stone]], [[Paint]].
 - **Magic:** [[Casting spells]], [[Grimoires]], [[Allies]].
 - **Your character:** [[Your character|Creating it]], [[Attributes]], [[Levels]], [[Skills]].
-- **The gods:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]], [[Hecate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odin]], [[Loki]].
+- **The gods:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]], [[Hecate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odin]], [[Loki]], [[Hephaestus]].
 - **Below:** [[Safe places]], [[Cities of the dungeon]], [[Who works below]], [[Graves and the fallen]], [[Outbreaks]], [[Travelling]].
 - **Story:** [[The story]], [[Fragments]], [[What the dungeon is]], [[What the Guild knows]], [[The ending]]. What is better found by playing stays covered.
 - **The town:** [[The Guild]], [[Jobs and favors]], [[Bruno's smithy]], [[Nina's shop]], [[Workshop]], [[The bank]], [[The church]], [[Home]], [[People of the town]], [[Reputation]], [[Time]], [[Prices by floor]].

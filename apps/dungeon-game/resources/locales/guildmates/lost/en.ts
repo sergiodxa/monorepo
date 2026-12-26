@@ -166,6 +166,8 @@ export default {
 				"I carved {$name}'s floor on the stone by the stairs. Read it, take a potion and run.",
 			"adventurer-19":
 				"{$name} isn't back, and this time nobody is acting. Take a potion. Please, hurry.",
+			"adventurer-20":
+				"{$name}'s lamp is one of mine. It runs for a week, and then it stops. Take a potion. Go.",
 		},
 		saved: {
 			"adventurer-1":
@@ -199,6 +201,8 @@ export default {
 			"adventurer-18":
 				"{$name} came back! I had to carve a new stone. I've never been so happy to waste one.",
 			"adventurer-19": "{$name} came home! I cried. Real ones. I can never do that on purpose.",
+			"adventurer-20":
+				"{$name} is back! I checked every screw. All there. I mean, {$name} is well.",
 		},
 		gone: {
 			"adventurer-1": "About {$name} I only tell the true stories. There are enough of them.",
@@ -231,6 +235,8 @@ export default {
 				"I carved {$name}'s name with no mistakes. I asked three people to check it.",
 			"adventurer-19":
 				"I was going to say something clever about {$name}. I don't have anything. That's the truth.",
+			"adventurer-20":
+				"I made a bird for {$name}. It doesn't sing. I tried, and I took the song out again.",
 		},
 	},
 };

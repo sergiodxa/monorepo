@@ -55,6 +55,7 @@ With a good name they also:
 - [[people/olwen|Olwen]] follows [[Cernunnos]] and looks after a flock.
 - [[people/einar|Einar]] follows [[Odin]] and carves the milestones.
 - [[people/lope|Lope]] follows [[Loki]] and is an actor.
+- [[people/melina|Melina]] follows [[Hephaestus]] and makes things with gears.
 
 A playthrough keeps the people it began with, one for each god there was then.
 

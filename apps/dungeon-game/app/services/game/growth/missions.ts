@@ -21,6 +21,7 @@ import { isSolid } from "../world/geometry";
 import type { FeatName, GrowthProgress, MissionState, Trip } from "./types";
 
 import {
+	ANVIL,
 	BOUT,
 	BREEZE,
 	CHAMPION,
@@ -82,6 +83,7 @@ export const MISSIONS = {
 	cernunnos: "pack",
 	odin: "script",
 	loki: "escapade",
+	hephaestus: "anvil",
 } as const satisfies Record<GodId, string>;
 
 /** The missions only the character's own hands and spells can win, which an ally would spoil by helping. */
@@ -155,6 +157,7 @@ export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	pack: PACK.foes,
 	script: SCRIPT.foes,
 	escapade: ESCAPADE.foes,
+	anvil: 1,
 };
 
 /** Where the character stands with their god's mission, for the statue and the menus. */
@@ -293,6 +296,7 @@ const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
 	pack: [...UPRIGHT],
 	script: [...UPRIGHT],
 	omen: ["guard", "treant", "golem", "crab", "wight", "skeleton"],
+	anvil: ["guard", "golem", "crab", "treant", "wight", "drowned", "skeleton"],
 	champion: ["guard", "treant", "drowned", "golem", "wight", "skeleton"],
 	prey: ["ice-wolf", "wolf", "spider", "crab", "salamander", "bat", "skeleton"],
 };
@@ -423,11 +427,13 @@ const STATS: Readonly<
 	reaping: REAPING,
 	pack: PACK,
 	script: SCRIPT,
+	anvil: ANVIL,
 };
 
 /** The missions whose first foe is a strong one. */
 const STRONG_FIRST: ReadonlySet<MissionKind> = new Set<MissionKind>([
 	"champion",
+	"anvil",
 	"omen",
 	"prey",
 	"ordeal",

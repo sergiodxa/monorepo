@@ -23,6 +23,7 @@ import { plainWeapon } from "./gear";
 import { MISSION_SCORE } from "./growth/balance";
 import { amountOf, featAsked } from "./growth/feats";
 import { DEFAULT_LOOK } from "./look";
+import { bestow } from "./magic/boons";
 import { readSave, SAVE_VERSION } from "./save";
 
 /** A fight for a follower whose god asks for a feat, with a foe within a sword's reach that one hit fells. */
@@ -156,6 +157,18 @@ describe("a hit counts", () => {
 				mindOf(foe).lost = lost;
 				tap(game, SWING);
 				expect(count(game, "loki"), `${feat}, lost for ${lost}`).toBe(lost > 0 ? 1 : 0);
+			}
+		}
+	});
+
+	test("with an enchanted weapon, and only then, for Hephaestus", () => {
+		for (let feat of ["enchanted", "tempered"] as const) {
+			for (let isLit of [true, false]) {
+				let { game } = asked("hephaestus", feat);
+				let boon = { spell: "enchanted-edge", power: 1, effects: new Set<never>() } as const;
+				if (isLit) bestow(game.hero, { ...boon, length: 9, uses: 9 });
+				tap(game, SWING);
+				expect(count(game, "hephaestus"), `${feat}, enchanted: ${isLit}`).toBe(isLit ? 1 : 0);
 			}
 		}
 	});

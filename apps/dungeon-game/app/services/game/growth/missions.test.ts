@@ -152,6 +152,7 @@ const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
 	cernunnos: [PACK.foes],
 	odin: [SCRIPT.foes],
 	loki: [],
+	hephaestus: [1],
 };
 
 describe("the plan", () => {
@@ -647,6 +648,15 @@ describe("the way down of Loki", () => {
 			expect(lossOf("loki", START, { kind: "attacked", result })).toBeNull();
 		}
 		expect(lossOf("loki", START, { kind: "fled", isMission: false })).toBeNull();
+	});
+});
+
+describe("the one in armor of Hephaestus", () => {
+	test("has to fall while the weapon is enchanted", () => {
+		let one = felled() as Extract<Happening, { kind: "felled" }>;
+		let end = tell("hephaestus", accepted("hephaestus"), FIGHT, { ...one, isEnchanted: true });
+		expect(end.growth.mission.state).toBe("won");
+		expect(lossOf("hephaestus", FIGHT, { ...one, isEnchanted: false })).toBe("cold");
 	});
 });
 

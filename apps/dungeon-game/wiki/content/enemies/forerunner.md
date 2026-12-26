@@ -25,6 +25,7 @@ They fight with the style of your own god, so the fight is different for each ch
 - **Cernunnos:** scepter and nature, with no shield.
 - **Odin:** spear and runes, with no shield.
 - **Loki:** dagger and illusion, with no shield.
+- **Hephaestus:** hammer and forge, with no shield.
 
 Without a shield, their armor is a little lighter.
 

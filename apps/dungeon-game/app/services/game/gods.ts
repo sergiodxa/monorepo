@@ -17,6 +17,7 @@ import {
 	HECATE,
 	HERMES,
 	HADES,
+	HEPHAESTUS,
 	HURT,
 	ILLAPA,
 	KAGUTSUCHI,
@@ -61,10 +62,16 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	cernunnos: "endurance",
 	odin: "magic",
 	loki: "agility",
+	hephaestus: "strength",
 };
 
 /** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
-export const HARD_STARTS = ["neith", "thor", "ogun"] as const satisfies ReadonlyArray<GodId>;
+export const HARD_STARTS = [
+	"neith",
+	"thor",
+	"ogun",
+	"hephaestus",
+] as const satisfies ReadonlyArray<GodId>;
 
 /** The god again when their start is a hard one, which is the name of the text that tells why; null otherwise. */
 export function hardStartOf(god: GodId): (typeof HARD_STARTS)[number] | null {
@@ -200,6 +207,15 @@ export function edgeOf(
 		isRuned: mark > 0,
 		isTricked: trick > 0,
 	};
+}
+
+/** What Hephaestus does for an enchanted weapon: the share of its wear that is left, and what a fallen foe mends of it. */
+export function forgeOf(
+	{ god, world }: Progress,
+	isEnchanted: boolean,
+): { mends: number; wear: number } {
+	let favor = isEnchanted ? favorOf(world, god, "hephaestus") : 0;
+	return { mends: HEPHAESTUS.mends * favor, wear: Math.max(0, 1 - favor) };
 }
 
 /** Seconds the mark of a rune stays on the foe it reached, zero without the favor of Odin. */

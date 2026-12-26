@@ -186,10 +186,11 @@ function swingAfter(
 
 /** Why a foe of the mission fell the wrong way, with how many were left before it; null when it fell well. */
 function spoiledBy(
-	{ isEscorted, isPoisoned }: Extract<Happening, { kind: "felled" }>,
+	{ isEnchanted, isEscorted, isPoisoned }: Extract<Happening, { kind: "felled" }>,
 	kind: MissionKind,
 	left: number,
 ): MissionLoss | null {
+	if (kind === "anvil" && isEnchanted !== true) return "cold";
 	if (kind === "omen" && isPoisoned !== true) return "clean";
 	return kind === "pack" && left === 1 && isEscorted !== true ? "alone" : null;
 }

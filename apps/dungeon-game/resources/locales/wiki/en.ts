@@ -450,6 +450,7 @@ export default {
 			cernunnos: "{$count} hits on a foe that one of your animals is fighting",
 			odin: "{$count} hits with your runes",
 			loki: "{$count} hits on a foe that is busy with somebody else, or has lost sight of you",
+			hephaestus: "{$count} hits with an enchanted weapon",
 		},
 	},
 	/** The page of the Abyss. */

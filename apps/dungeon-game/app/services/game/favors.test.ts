@@ -15,9 +15,22 @@ import type { SpellId } from "./magic/spells";
 import type { Foe, GameEvent, GodId } from "./types";
 
 import { createAlly } from "./allies/state";
-import { AMATERASU, CERNUNNOS, HADES, HURT, LOKI, MORRIGAN, ODIN, PACHAMAMA, SHU } from "./balance";
+import {
+	AMATERASU,
+	CERNUNNOS,
+	HADES,
+	HEPHAESTUS,
+	HURT,
+	LOKI,
+	MORRIGAN,
+	ODIN,
+	PACHAMAMA,
+	SHU,
+} from "./balance";
 import { inscribe, runedFor } from "./favors";
 import { mindOf } from "./foes/mind";
+import { plainWeapon } from "./gear";
+import { bestow } from "./magic/boons";
 import { hurt, strikeFoe, strikeHero } from "./strikes";
 
 /** An attack a shield stops. */
@@ -297,5 +310,38 @@ describe("Loki", () => {
 	test("one that watches the character, or has noticed nobody, loses what it always did", () => {
 		expect(hit("loki", "watching").life).toBeCloseTo(hit("tyr", "watching").life, 5);
 		expect(hit("loki", "lost", false).life).toBeCloseTo(hit("tyr", "lost", false).life, 5);
+	});
+});
+
+describe("Hephaestus", () => {
+	/** The condition left in a worn weapon after a hit that a foe survives or not, enchanted or cold. */
+	function struck(god: GodId, { isEnchanted = true, life = 50 } = {}) {
+		let { foe, game } = caster("enchanted-edge", god, life);
+		let hammer = { ...plainWeapon("hammer", "iron", "hammer"), condition: 0.5 };
+		game.progress.gear.right = hammer;
+		if (isEnchanted) {
+			let boon = { spell: "enchanted-edge", power: 1, effects: new Set<never>() } as const;
+			bestow(game.hero, { ...boon, length: 9, uses: 9 });
+		}
+		strikeFoe(game, foe, { power: 1, direction: { x: 0, y: -1 } });
+		let happened = game.takeEvents().map((event) => event.kind);
+		return { condition: hammer.condition, happened, learned: game.progress.pending.strength };
+	}
+
+	test("an enchanted weapon wears less, and a cold one as much as ever", () => {
+		let plain = struck("tyr").condition;
+		expect(plain).toBeLessThan(0.5);
+		expect(struck("hephaestus").condition).toBeGreaterThan(plain);
+		expect(struck("hephaestus", { isEnchanted: false }).condition).toBeCloseTo(plain, 8);
+	});
+
+	test("a foe that falls mends it a little, and teaches strength", () => {
+		let fallen = struck("hephaestus", { life: 0.01 });
+		expect(fallen.condition).toBeGreaterThan(0.5);
+		expect(fallen.condition).toBeLessThanOrEqual(0.5 + HEPHAESTUS.mends * 1.5);
+		expect(fallen.happened).toContain("tempered");
+		expect(fallen.learned).toBeGreaterThan(struck("tyr", { life: 0.01 }).learned);
+		let cold = struck("hephaestus", { isEnchanted: false, life: 0.01 });
+		expect(cold.happened).not.toContain("tempered");
 	});
 });
