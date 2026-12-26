@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Foe, FoeSpecies, GodId, Room, Vector } from "../types";
 
-import { calledBy } from "../allies/balance";
+import { calledBy } from "../allies/kinds/index";
 import { FIXED_STEP, FOE_ARMOR_LOSS, KAGUTSUCHI } from "../balance";
 import { resolveHit } from "../combat";
 import { createFoe } from "../floor";

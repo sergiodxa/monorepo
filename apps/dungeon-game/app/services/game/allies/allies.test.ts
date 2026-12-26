@@ -24,23 +24,13 @@ import { SPELLBOOK } from "../magic/spells";
 import { isBlocked } from "../movement";
 import { hurt, strikeHero } from "../strikes";
 
-import type { AllyKind } from "./balance";
+import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
-import {
-	ALLIES,
-	ALLY_KINDS,
-	ALLY_TIMES,
-	ALONE,
-	ANSWERS,
-	CATCHES_UP,
-	GROWS,
-	LASTS,
-	SHOTS,
-	STARTS,
-} from "./balance";
+import { ALLY_TIMES, ALONE, ANSWERS, CATCHES_UP, GROWS, LASTS, STARTS } from "./balance";
 import { bringAllies, callAlly, restoreAllies } from "./company";
 import { hitFoe, strikeAlly } from "./hits";
+import { ALLIES, ALLY_KINDS } from "./kinds/index";
 import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
 
 /** Puts a risen ally in a fight. */
@@ -415,7 +405,7 @@ describe("fighting", () => {
 		join(game, kind);
 		let kinds = run(game, 40, { until: () => game.room.foes.length === 0 });
 		expect(kinds.indexOf("ally-ready")).toBeGreaterThan(-1);
-		let strike = kind in SHOTS ? "ally-cast" : "ally-swing";
+		let strike = ALLIES[kind].shot ? "ally-cast" : "ally-swing";
 		expect(kinds.indexOf(strike)).toBeGreaterThan(kinds.indexOf("ally-ready"));
 		expect(game.room.foes).toEqual([]);
 	});
@@ -431,7 +421,7 @@ describe("fighting", () => {
 			expect(isAwake(foe)).toBe(false);
 			expect(game.allies[0]!.target).toBe(foe);
 			let kinds = run(game, 6, { until: () => isAwake(foe) });
-			expect(kinds).toContain(kind in SHOTS ? "ally-cast" : "ally-swing");
+			expect(kinds).toContain(ALLIES[kind].shot ? "ally-cast" : "ally-swing");
 			expect(isAwake(foe)).toBe(true);
 		},
 	);

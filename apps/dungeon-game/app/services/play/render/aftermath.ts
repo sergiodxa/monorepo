@@ -11,7 +11,7 @@ import type { Mark } from "~/app/services/game/foes/mind";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Foe, GameEvent, Room, Vector } from "~/app/services/game/types";
 
-import { ALLIES, ALLY_EFFECTS } from "~/app/services/game/allies/balance";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 import { EFFECTS } from "~/resources/art/studio/effects";
 
@@ -89,13 +89,13 @@ export function noteAllies(game: Game, events: ReadonlyArray<GameEvent>): void {
 
 /** The effect that plays for something an ally did, if it has one. */
 function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burst | null {
-	let { spell } = ALLIES[ally!];
+	let { ground, spell } = ALLIES[ally!];
 	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
 	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
 	if (kind === "ally-fell" || kind === "ally-left") return play("falls");
 	if (kind === "ally-dart") return play(radius > 0 ? "explosion" : "impact");
 	if (kind !== "ally-slam") return null;
-	return radius > ALLY_EFFECTS.ground ? play("explosion") : play("slam");
+	return play(radius === ground ? "slam" : "explosion");
 }
 
 /** The effect that plays for something magic told, if it has one. */

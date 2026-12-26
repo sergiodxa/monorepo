@@ -12,10 +12,11 @@ import type { Vector } from "../types";
 import { isBlocked } from "../movement";
 import { isClear } from "../world/geometry";
 
-import type { AllyKind } from "./balance";
+import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
-import { COMPANY, takesPlaceOf } from "./balance";
+import { COMPANY } from "./balance";
+import { takesPlaceOf } from "./kinds/index";
 import { createAlly } from "./state";
 
 /** The allies as a save keeps them, each standing where it was. */

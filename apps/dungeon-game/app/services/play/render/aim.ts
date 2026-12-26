@@ -14,7 +14,7 @@ import type { Foe, Vector } from "~/app/services/game/types";
 import { isUnseen } from "~/app/services/game/foes/state";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { aimedShot } from "~/app/services/game/weapons/bow";
-import { ALLY_LIGHTS } from "~/resources/art/allies";
+import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { sizeOf, snap } from "~/resources/art/sprite";
 
@@ -144,7 +144,7 @@ function isInLight({ artwork, game }: Scene, { x, y }: Foe): boolean {
 /** Draws where an ally would go if its button were let go now. */
 function drawAimedOrder(brush: Brush, scene: Scene, order: AimedOrder): void {
 	let { game, time } = scene;
-	let light = ALLY_LIGHTS[order.ally];
+	let light = ALLY_LOOKS[order.ally].light;
 	let foe = order.foe !== null && isInLight(scene, order.foe) ? order.foe : undefined;
 	drawDots(brush, lineOf(game.hero, order.direction, foe, time), light);
 	if (foe !== undefined) markFoe(brush, foe, light, time);
@@ -164,7 +164,7 @@ export function drawOrders(brush: Brush, { game, time }: Scene): void {
 		if (foe !== null && isUnseen(foe)) continue;
 		let size = foe === null ? 1 : grownBy(foe);
 		let radius = RINGS.radius * size + index * RINGS.apart;
-		let light = ALLY_LIGHTS[kind];
+		let light = ALLY_LOOKS[kind].light;
 		let at = foe ?? order.spot;
 		drawDots(brush, rimOf({ x: at.x, y: at.y, radius, flat: RINGS.flat }, time), light);
 		if (foe === null) drawDots(brush, [order.spot], light);

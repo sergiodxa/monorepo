@@ -1,0 +1,40 @@
+/**
+ * What the drawings of an ally are made of, and the sign that tells its spell now sends it somewhere.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Drawing } from "../item";
+import type { Grid, Palette } from "../sprite";
+import type { CreatureId } from "../studio/sheet";
+
+/** How an ally looks: as one of the creatures, or with a walk of its own and what it holds in its hands. */
+export interface AllyLook {
+	/** The color that tells its orders apart, pale enough to read over any floor and in the dark. */
+	light: string;
+	/** Its face for the status, eight pixels wide. */
+	face: Drawing;
+	/** The creature it is drawn as, whose sheet is painted while its spell is known. */
+	creature?: CreatureId;
+	/** The four frames of its walk, at 16 by 24 pixels. */
+	walk?: { palette: Palette; frames: ReadonlyArray<Grid> };
+	/** What it carries, by name: what it points with looks to the right, and the rest stands. */
+	held?: Readonly<Record<string, Drawing>>;
+}
+
+/** The arrow over the icon of a spell whose button sends its ally instead of calling it. */
+export const SEND_BADGE: Drawing = {
+	palette: { o: "#0a0818", y: "#ffdf6a", w: "#fffbe0" },
+	grid: [
+		"....ooo...",
+		"....oyoo..",
+		"ooooowyoo.",
+		"owwwwwwyoo",
+		"owwwwwwwyo",
+		"owyyyyyyoo",
+		"oooooyyoo.",
+		"....oyoo..",
+		"....ooo...",
+	],
+};

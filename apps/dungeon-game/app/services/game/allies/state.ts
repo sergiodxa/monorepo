@@ -16,9 +16,10 @@ import { weaveOf } from "../gods";
 import { alliesOf } from "../magic/objects";
 import { effectsAt, lastLevelOf, statsAt } from "../magic/spells";
 
-import type { AllyKind } from "./balance";
+import type { AllyKind } from "./kinds/index";
 
-import { ALLIES, ALLY_EFFECTS, BOSS_HEEDS, GROWS, KEEPS_AT, LASTS } from "./balance";
+import { ALLY_EFFECTS, BOSS_HEEDS, GROWS, KEEPS_AT, LASTS } from "./balance";
+import { ALLIES } from "./kinds/index";
 
 /** What an ally is doing, for how long, and where a strike goes. */
 export type AllyAction =

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AllyKind } from "~/app/services/game/allies/balance";
+import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Game } from "~/app/services/game/engine";
 import type { Magic } from "~/app/services/game/magic/magic";
 import type { MagicProgress } from "~/app/services/game/magic/progress";

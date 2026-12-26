@@ -27,6 +27,10 @@ ones say how the game does it today, which playtesting may still change.
   `resources/locales/magic/{en,es}/`. A line in the list beside each one adds it to the game, always at the
   end, since the order is the one players see; the types fail until every list has it. A branch with an object
   of its own for the other hand names it as `object`, which puts it in the loot, the shops and the wiki.
+- An ally a spell calls is a file named after it in `app/services/game/allies/kinds/` (its numbers, its shot and
+  what its effects do), `resources/art/allies/` (its face, the color of its orders, and its walk or the creature it
+  is drawn as) and `app/services/play/render/allies/` (how a room draws it), with a line at the end of the
+  `index.ts` beside each, and the text that sends it under `send` in its branch, in both languages.
 - A god goes at the end of `GODS`, and their follower at the end of `GUILDMATES`; the types fail until every list
   has both. The church gets longer by itself with the last pair in `PLACES`.
 - `balance.ts` holds every number that changes how a fight feels.

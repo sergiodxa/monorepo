@@ -17,7 +17,7 @@ import type { Game } from "./engine";
 import type { GuardSpecies } from "./foes/bosses";
 import type { Equipment, Foe, Gear, GodId, Hand, UniqueId, Vector, WeaponKind } from "./types";
 
-import { calledBy } from "./allies/balance";
+import { calledBy } from "./allies/kinds/index";
 import { UNIQUE } from "./balance";
 import { directionTo } from "./combat";
 import { GUARDS } from "./foes/bosses";

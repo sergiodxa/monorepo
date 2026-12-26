@@ -12,7 +12,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { Foe, FoeSpecies, GameEvent, Hero, Item } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
-import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/balance";
+import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/kinds/index";
 import { createFloor, createFoe } from "~/app/services/game/floor";
 import { RARITIES, SPECIES, WEAPON_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";

@@ -1,0 +1,70 @@
+/**
+ * What an ally declares: how it moves, strikes and stands blows, and what it does with the effects its
+ * spell gains. Times are seconds, distances are art pixels and power is like the sword's, whose first cut has 1.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { DamageType } from "../damage";
+import type { SpellId } from "../magic/spells";
+
+/** An explosion of an ally: how far it reaches, and the share of the ally's power it has. */
+export interface BurstNumbers {
+	radius: number;
+	share: number;
+}
+
+/** What an ally that attacks from far away shoots, and how it stands. */
+export interface ShotNumbers {
+	/** Pixels each second it flies, how close it passes to a foe to hit, and how far it goes. */
+	speed: number;
+	radius: number;
+	range: number;
+	/** The angle between two that leave at once, in radians. */
+	spread: number;
+	/** The closest to a foe the ally likes to be. */
+	keeps: number;
+	/** Whether it stays on the spot it was sent to and shoots from there. */
+	holds: boolean;
+	/** The radians each second it turns toward its target, once its spell has it chase one. */
+	turns?: number;
+	/** The explosion where it lands, once its spell has it explode. */
+	burst?: BurstNumbers;
+}
+
+/** An ally as its own file declares it. */
+export interface AllyData {
+	spell: SpellId;
+	damage: DamageType;
+	/** Whether it is a being of its element: only one of all of them comes with the character. */
+	isElemental: boolean;
+	/** Pixels each second between attacks. */
+	speed: number;
+	/** The power of the hits that end it at level 1 of its spell, and at the level of its last effect. */
+	life: { from: number; to: number };
+	/**
+	 * The share of a hit that reaches it from the front, and from anywhere else. Under 1 at the front is a
+	 * shield, and a hit on it leaves what the ally is doing as it was.
+	 */
+	guards: { front: number; rest: number };
+	/** Whether a hit from any side leaves what it is doing as it was. */
+	isFirm: boolean;
+	/** What foes multiply their distance to it by when they choose whom to attack: under 1 calls them. */
+	draws: number;
+	/** The distance it attacks from, and half of the arc its blow covers, in radians. */
+	reach: number;
+	arc: number;
+	/** Pixels each second it keeps coming at a foe that steps back during its signal. */
+	presses: number;
+	/** The signal before each strike, the moment of the strike, and the pause after it. */
+	windup: number;
+	strike: number;
+	rest: number;
+	/** What it shoots, for one that attacks from far away; the others strike whoever is ahead. */
+	shot?: ShotNumbers;
+	/** How far its blow reaches all around it, once its spell has it cover an area. */
+	ground?: number;
+	/** What it does as it falls, once its spell has it explode. */
+	burst?: BurstNumbers;
+}

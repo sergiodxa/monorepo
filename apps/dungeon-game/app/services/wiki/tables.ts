@@ -16,7 +16,7 @@ import type { FoeSpecies } from "~/app/services/game/types";
 import type { GodId } from "~/app/services/game/types";
 import type { StratumId } from "~/app/services/game/world/types";
 
-import { ALLIES } from "~/app/services/game/allies/balance";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { DAMAGE_TYPES, damageOfSpell, WEAPON_DAMAGE } from "~/app/services/game/damage";
 import { BLESSINGS } from "~/app/services/game/economy/state";
 import { hasBar } from "~/app/services/game/foes/bosses";

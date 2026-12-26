@@ -8,14 +8,14 @@
 
 import * as s from "remix/data-schema";
 
-import type { AllyKind } from "../allies/balance";
 import type { SavedAlly } from "../allies/company";
+import type { AllyKind } from "../allies/kinds/index";
 import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
 import type { Facing, FoeSpecies, Item, Vector } from "../types";
 import type { StratumId } from "../world/types";
 
-import { ALLY_KINDS } from "../allies/balance";
+import { ALLY_KINDS } from "../allies/kinds/index";
 import { CRYSTAL_VALUES } from "../balance";
 import { TRAITS } from "../foes/traits";
 import { SAVED_SPELL } from "../magic/progress";

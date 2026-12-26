@@ -15,11 +15,12 @@ import { NO_CONTROLS, type Game } from "../engine";
 import { isAwake } from "../foes/state";
 import { learnSpell } from "../magic/progress";
 
-import type { AllyKind } from "./balance";
+import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
-import { ALLIES, ORDERS } from "./balance";
+import { ORDERS } from "./balance";
 import { bringAllies } from "./company";
+import { ALLIES } from "./kinds/index";
 import { allyToSend } from "./orders";
 import { createAlly } from "./state";
 

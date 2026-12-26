@@ -18,24 +18,22 @@ import { move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
 import { isInSight, isWall } from "../world/geometry";
 
-import type { ShotNumbers } from "./balance";
+import type { ShotNumbers } from "./ally";
 import type { Ally, AllyAction, AllyOrder, Dart } from "./state";
 
 import {
-	ALLIES,
 	ALLY_EFFECTS,
 	ALLY_TIMES,
 	ALONE,
 	CATCHES_UP,
 	COMPANY,
-	DARTS,
 	LEASH,
 	ORDERS,
-	SHOTS,
 	STARTS,
 } from "./balance";
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
+import { ALLIES } from "./kinds/index";
 import { hasEffect } from "./state";
 
 /** What the foe an ally already fights is worth over the rest. */
@@ -88,7 +86,7 @@ function isWithinReach({ hero, room }: Game, ally: Ally, foe: Foe): boolean {
 
 /** Whether an ally has to stay on the spot it was sent to. */
 function isHolding({ kind, order }: Ally): boolean {
-	return order !== null && order.foe === null && SHOTS[kind]?.holds === true;
+	return order !== null && order.foe === null && ALLIES[kind].shot?.holds === true;
 }
 
 /** Whether an ally is still on its way to the spot it has to hold, with a way there left. */
@@ -219,7 +217,7 @@ function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 	let distance = distanceOf(ally, target);
 	let toFoe = directionTo(ally, target);
 	let isSeen = isInSight(game.room, ally, target);
-	let isNear = distance <= (ally.kind in SHOTS ? reach : reach - 3);
+	let isNear = distance <= (ALLIES[ally.kind].shot ? reach : reach - 3);
 	if (isNear && isSeen && !isDodging(target)) {
 		ally.facing = facingOf(toFoe);
 		turnTo(ally, { kind: "windup", time: 0, aim: toFoe });
@@ -242,7 +240,7 @@ function nearestThreat({ room }: Game, ally: Ally, keeps: number): Foe | null {
 
 /** Steps back between two shots from a foe that came too close, unless the ally has a spot to hold. */
 function giveGround(game: Game, ally: Ally, seconds: number): void {
-	let shot = SHOTS[ally.kind];
+	let shot = ALLIES[ally.kind].shot;
 	if (shot === undefined || isHolding(ally)) return;
 	let threat = nearestThreat(game, ally, shot.keeps);
 	if (threat === null) return;
@@ -290,25 +288,25 @@ function shoot(game: Game, ally: Ally, { range, speed, spread }: ShotNumbers, ai
 
 /** Lands the strike of an ally: what it shoots leaves, and a blade or a fist hits whoever is ahead. */
 function land(game: Game, ally: Ally, aim: Vector): void {
-	let shot = SHOTS[ally.kind];
+	let shot = ALLIES[ally.kind].shot;
 	if (shot !== undefined) {
 		shoot(game, ally, shot, aim);
 		return;
 	}
-	let { arc, reach } = ALLIES[ally.kind];
+	let { arc, ground = 0, reach } = ALLIES[ally.kind];
 	game.emit("ally-swing", ally, { ally: ally.kind });
-	let isGround = ally.kind === "golem" && hasEffect(ally, "area");
+	let isGround = ground > 0 && hasEffect(ally, "area");
 	let landed = false;
 	for (let foe of game.room.foes.slice()) {
 		let distance = distanceOf(ally, foe);
 		let toFoe = directionTo(ally, foe);
 		let isAhead = distance < 10 || toFoe.x * aim.x + toFoe.y * aim.y >= Math.cos(arc);
-		let isReached = isGround ? distance <= ALLY_EFFECTS.ground : distance <= reach + 4 && isAhead;
+		let isReached = isGround ? distance <= ground : distance <= reach + 4 && isAhead;
 		if (isReached && isFair(game, ally, foe))
 			landed = hitFoe(game, ally, foe, { direction: toFoe }) || landed;
 	}
 	if (landed && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
-	if (isGround) game.emit("ally-slam", ally, { ally: ally.kind, radius: ALLY_EFFECTS.ground });
+	if (isGround) game.emit("ally-slam", ally, { ally: ally.kind, radius: ground });
 }
 
 /**
@@ -381,7 +379,7 @@ function steer(game: Game, { owner, target, velocity, x, y }: Dart, seconds: num
 	let now = Math.atan2(velocity.y, velocity.x);
 	let off = Math.atan2(to.y, to.x) - now;
 	off = Math.atan2(Math.sin(off), Math.cos(off));
-	let most = DARTS.turns * seconds;
+	let most = (ALLIES[owner.kind].shot?.turns ?? 0) * seconds;
 	let angle = now + Math.max(-most, Math.min(most, off));
 	let speed = Math.hypot(velocity.x, velocity.y);
 	velocity.x = Math.cos(angle) * speed;
@@ -390,7 +388,7 @@ function steer(game: Game, { owner, target, velocity, x, y }: Dart, seconds: num
 
 /** The foe a shot touches where it is, leaving out those it already went through. */
 function touchedBy(game: Game, { owner, passed, x, y }: Dart): Foe | undefined {
-	let radius = SHOTS[owner.kind]?.radius ?? 0;
+	let radius = ALLIES[owner.kind].shot?.radius ?? 0;
 	return game.room.foes.find(
 		(foe) =>
 			!passed.has(foe) &&
@@ -423,19 +421,18 @@ function fly(game: Game, dart: Dart, seconds: number): boolean {
 	let struck = touchedBy(game, dart);
 	if (struck === undefined && dart.left > 0 && !isWall(game.room, x, y)) return true;
 	let landed = struck !== undefined && pin(game, dart, struck);
-	let radius = hasEffect(owner, "explode") ? DARTS.explodes : 0;
-	game.emit("ally-dart", dart, { ally: owner.kind, radius });
+	let burst = hasEffect(owner, "explode") ? ALLIES[owner.kind].shot?.burst : undefined;
+	game.emit("ally-dart", dart, { ally: owner.kind, radius: burst?.radius ?? 0 });
 	if (landed && dart.through > 0) {
 		dart.through--;
 		dart.passed.add(struck!);
 		return true;
 	}
-	if (radius > 0) {
+	if (burst !== undefined) {
 		burstAround(game, owner, {
 			x,
 			y: y + 4,
-			radius,
-			share: DARTS.share,
+			...burst,
 			...(struck === undefined ? {} : { except: struck }),
 		});
 	}

@@ -10,7 +10,7 @@ import type { InfoboxRow, Page } from "@sdxc/wiki";
 
 import { describe, expect, test } from "vitest";
 
-import { ALLIES } from "~/app/services/game/allies/balance";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { SKILL_IDS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
 import { SPELLS } from "~/app/services/game/magic/spells";

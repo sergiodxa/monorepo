@@ -9,6 +9,7 @@
 import { Canvas } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 
+import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { HomeStage } from "~/app/services/game/economy/state";
 import type { CandidateId } from "~/app/services/game/guildmates/stories";
 import type { Look } from "~/app/services/game/look";
@@ -21,7 +22,8 @@ import { SCREEN } from "~/app/services/game/floor";
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
 import { stageOf } from "~/app/services/game/homes";
 
-import type { BoneAlly } from "./allies";
+import type { HeldBy } from "./allies/index";
+import type { AllyLook } from "./allies/look";
 import type { FoeCoat } from "./foe";
 import type { ShieldMaterial } from "./gear";
 import type { FightPose, Outfit, Pose, View } from "./hero";
@@ -41,7 +43,7 @@ import type { TownPicture } from "./town/pictures";
 import type { HeldTrophy } from "./trophies";
 import type { FocusKind, HeldWeapon, Metal, Pull } from "./weapons";
 
-import { ALLY_ARMS, ALLY_FRAMES, ALLY_PALETTE } from "./allies";
+import { ALLY_LOOKS } from "./allies/index";
 import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
@@ -78,6 +80,12 @@ import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
 import { HELD_TROPHIES } from "./trophies";
 import { ARROWS, BOWS, FIST, FOCUSES, WEAPONS } from "./weapons";
+
+/** The pictures of an ally: the four frames of its walk, and what it carries. */
+export interface AllyPictures<Held extends string> {
+	walk: ReadonlyArray<Picture>;
+	held: Readonly<Record<Held, Picture>>;
+}
 
 /** Every frame of a character, ready to draw. */
 export interface HeroPictures extends Readonly<
@@ -221,8 +229,7 @@ export interface Artwork {
 	guards: Readonly<Record<"left" | "right", FoePictures>>;
 	bats: FoePictures;
 	/** The skeletons that fight for the character, in the four frames of their walk, and what they hold. */
-	allies: Readonly<Record<BoneAlly, Picture[]>>;
-	allyArms: Readonly<Record<keyof typeof ALLY_ARMS, Picture>>;
+	allies: { readonly [Kind in AllyKind]: AllyPictures<HeldBy<Kind>> };
 	crystals: Picture[];
 	items: Readonly<Record<Exclude<keyof typeof items, "CRYSTALS"> | keyof typeof stairs, Picture>>;
 }
@@ -248,6 +255,12 @@ async function renderAll<Name extends string>(
 		await render(drawing),
 	]);
 	return Object.fromEntries(await Promise.all(pictures)) as Record<Name, Picture>;
+}
+
+/** Renders the walk of an ally and what it carries; neither for one drawn as a creature. */
+async function renderAlly({ held = {}, walk }: AllyLook): Promise<AllyPictures<string>> {
+	let frames = walk?.frames.map((grid) => ({ grid, palette: walk.palette })) ?? [];
+	return { walk: await renderEach(frames), held: await renderAll(held) };
 }
 
 /** Renders everything the character can hold. */
@@ -464,10 +477,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 	]);
 	let allies = Object.fromEntries(
 		await Promise.all(
-			Object.entries(ALLY_FRAMES).map(async ([kind, frames]) => [
-				kind,
-				await Promise.all(frames.map((grid) => render({ grid, palette: ALLY_PALETTE }))),
-			]),
+			Object.entries(ALLY_LOOKS).map(async ([kind, look]) => [kind, await renderAlly(look)]),
 		),
 	) as Artwork["allies"];
 	let trades: Readonly<Record<string, Tilesheet>> = {
@@ -564,7 +574,6 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		guards: { left, right },
 		bats,
 		allies,
-		allyArms: await renderAll(ALLY_ARMS),
 		crystals,
 		items: Object.fromEntries(await Promise.all(drawings)) as Artwork["items"],
 	};

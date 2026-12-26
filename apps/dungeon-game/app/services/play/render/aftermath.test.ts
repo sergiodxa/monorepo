@@ -11,7 +11,7 @@ import { expect, test } from "vitest";
 import type { Mark } from "~/app/services/game/foes/mind";
 import type { FoeSpecies } from "~/app/services/game/types";
 
-import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/balance";
+import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/kinds/index";
 import { createFoe } from "~/app/services/game/floor";
 import { mindOf } from "~/app/services/game/foes/mind";
 import { startGame } from "~/app/test/game";

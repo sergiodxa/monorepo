@@ -27,7 +27,7 @@ import { follow, middleOf } from "../view";
 import type { Brush, Scene } from "./scene";
 
 import { drawAimed, drawOrders } from "./aim";
-import { alliesOf, drawAllySigns, drawDarts } from "./allies";
+import { alliesOf, drawAllySigns, drawDarts } from "./allies/index";
 import {
 	drawField,
 	drawPrimed,

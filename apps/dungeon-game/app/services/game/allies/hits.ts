@@ -25,7 +25,8 @@ import { joinEffects } from "../weapons/effects";
 
 import type { Ally } from "./state";
 
-import { ALLIES, ANSWERS, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
+import { ANSWERS, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
+import { ALLIES } from "./kinds/index";
 import { hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
 
 /** How directly a hit has to come at an ally's front for its shield to be in the way, as a cosine. */
@@ -109,10 +110,10 @@ function fall(game: Game, ally: Ally): void {
 	game.allies = game.allies.filter((one) => one !== ally);
 	game.emit("ally-fell", ally, { ally: ally.kind });
 	happen(game, "ally-fell", { at: ally });
-	if (ally.kind !== "golem" || !hasEffect(ally, "explode")) return;
-	let { power: share, radius } = ALLY_EFFECTS.burst;
-	game.emit("ally-slam", ally, { ally: ally.kind, radius });
-	burstAround(game, ally, { x: ally.x, y: ally.y, radius, share });
+	let { burst } = ALLIES[ally.kind];
+	if (burst === undefined || !hasEffect(ally, "explode")) return;
+	game.emit("ally-slam", ally, { ally: ally.kind, radius: burst.radius });
+	burstAround(game, ally, { x: ally.x, y: ally.y, ...burst });
 }
 
 /** What an eclipse leaves of the power of a foe's hit on an ally, as of one on the character. */

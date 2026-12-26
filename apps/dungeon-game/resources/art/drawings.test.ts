@@ -22,9 +22,11 @@ import {
 	SKINS,
 } from "~/app/services/game/look";
 
+import type { AllyLook } from "./allies/look";
 import type { Material, Outfit } from "./hero";
 import type { Grid, Palette } from "./sprite";
 
+import { ALLY_LOOKS } from "./allies/index";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
 	BAT_FRAMES,
@@ -272,4 +274,15 @@ test("the glow is whole at work, over something that does not fit and in the men
 test("layers keep what is under their dots, and mirroring turns a row around", () => {
 	expect(ink(["ab", "cd"], 1, [".x"])).toEqual(["ab", "cx"]);
 	expect(flip(["ab."])).toEqual([".ba"]);
+});
+
+describe("allies", () => {
+	test.each(Object.entries<AllyLook>(ALLY_LOOKS))("the %s is whole", (_kind, look) => {
+		expectWhole(look.face.grid, look.face.palette, { width: 8, height: 7 });
+		expect(look.creature === undefined).toBe(look.walk?.frames.length === 4);
+		for (let frame of look.walk?.frames ?? []) {
+			expectWhole(frame, look.walk!.palette, { width: 16, height: 24 });
+		}
+		for (let { grid, palette } of Object.values(look.held ?? {})) expectWhole(grid, palette);
+	});
 });

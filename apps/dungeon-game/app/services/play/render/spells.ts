@@ -22,7 +22,7 @@ import type { SpellLight } from "./magic/drawing";
 import type { Brush, Scene, Standing } from "./scene";
 
 import { aftermathOf, LINE_TIME } from "./aftermath";
-import { alliesLights } from "./allies";
+import { alliesLights } from "./allies/index";
 import { castShadow, hold } from "./brush";
 import { BURN } from "./light";
 import { FADES } from "./magic/drawing";

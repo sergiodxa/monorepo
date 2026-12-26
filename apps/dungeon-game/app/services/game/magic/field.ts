@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AllyKind } from "../allies/balance";
+import type { AllyKind } from "../allies/kinds/index";
 import type { Hit } from "../combat";
 import type { Foe, Room, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";

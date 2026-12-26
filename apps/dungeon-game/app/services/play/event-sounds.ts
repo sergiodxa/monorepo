@@ -9,7 +9,7 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
 
-import { ALLIES } from "~/app/services/game/allies/balance";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { twoHanderOf } from "~/app/services/game/gear";

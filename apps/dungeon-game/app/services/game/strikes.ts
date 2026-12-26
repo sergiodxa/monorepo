@@ -17,7 +17,7 @@ import type { Foe, HeroAction, Protection, Room, Slot, Vector, WeaponItem } from
 import type { Verdict } from "./weaknesses";
 
 import { ail, sicken } from "./ailing";
-import { calledBy } from "./allies/balance";
+import { calledBy } from "./allies/kinds/index";
 import {
 	BLAST,
 	BRACED,

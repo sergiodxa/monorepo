@@ -10,7 +10,7 @@
 import type { Weave } from "../gods";
 import type { GodId, Vector } from "../types";
 
-import { calledBy } from "../allies/balance";
+import { calledBy } from "../allies/kinds/index";
 import { Orders } from "../allies/orders";
 import { HECATE } from "../balance";
 import { damageOfSpell } from "../damage";

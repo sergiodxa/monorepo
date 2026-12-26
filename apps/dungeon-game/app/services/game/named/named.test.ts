@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { AllyKind } from "../allies/balance";
+import type { AllyKind } from "../allies/kinds/index";
 import type { SpellId } from "../magic/spells";
 import type { Controls, Equipment, Foe, FoeSpecies, Hand, UniqueId, Vector } from "../types";
 

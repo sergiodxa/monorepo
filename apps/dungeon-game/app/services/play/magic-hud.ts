@@ -6,14 +6,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AllyKind } from "~/app/services/game/allies/balance";
+import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic, SlotStatus } from "~/app/services/game/magic/magic";
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Palette } from "~/resources/art/sprite";
 
-import { ALLY_FACES, ALLY_LIGHTS, SEND_BADGE } from "~/resources/art/allies";
+import { ALLY_LOOKS } from "~/resources/art/allies/index";
+import { SEND_BADGE } from "~/resources/art/allies/look";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { enlarge, snap } from "~/resources/art/sprite";
 
@@ -92,7 +93,7 @@ function drawSender(
 ): void {
 	let { size } = SLOT;
 	let { grid, palette } = SPELL_ICONS[spell];
-	context.fillStyle = ALLY_LIGHTS[ally];
+	context.fillStyle = ALLY_LOOKS[ally].light;
 	context.fillRect(x, y, size, size);
 	context.fillStyle = "#2a2540";
 	context.fillRect(x + 1, y + 1, size - 2, size - 2);
@@ -192,7 +193,7 @@ export function drawCompany(
 		context.fillRect(x, y + size - 1, size, bar + 1);
 		context.fillStyle = life < 0.35 ? low : full;
 		context.fillRect(x + 0.5, y + size - 0.5, Math.max(0.5, snap((size - 1) * life)), bar);
-		let { grid, palette } = ALLY_FACES[kind];
+		let { grid, palette } = ALLY_LOOKS[kind].face;
 		paint(context, enlarge(grid), palette, x, y);
 	}
 }

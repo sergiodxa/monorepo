@@ -7,14 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AllyKind } from "~/app/services/game/allies/balance";
+import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic } from "~/app/services/game/magic/magic";
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { GameEvent, Progress } from "~/app/services/game/types";
 
-import { ALLIES } from "~/app/services/game/allies/balance";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { needsChant } from "~/app/services/game/magic/spells";
 import { guardHand, heldIn } from "~/app/services/game/weapons/hands";

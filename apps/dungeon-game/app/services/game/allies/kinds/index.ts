@@ -1,0 +1,39 @@
+/**
+ * Every ally a spell can call. Its order is the one the reports and the tables keep, so a new ally goes at
+ * the end.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SpellId } from "../../magic/spells";
+import type { AllyData } from "../ally";
+
+import { ARCHER } from "./archer";
+import { GOLEM } from "./golem";
+import { MAGE } from "./mage";
+import { WARRIOR } from "./warrior";
+
+/** The allies by name. */
+export const ALLIES = {
+	warrior: WARRIOR,
+	archer: ARCHER,
+	mage: MAGE,
+	golem: GOLEM,
+} as const satisfies Readonly<Record<string, AllyData>>;
+
+/** One of the allies. */
+export type AllyKind = keyof typeof ALLIES;
+
+/** The names of the allies, in the same order. */
+export const ALLY_KINDS = Object.keys(ALLIES) as unknown as readonly [AllyKind, ...AllyKind[]];
+
+/** The ally a spell calls, or null for a spell that calls nobody. */
+export function calledBy(spell: SpellId): AllyKind | null {
+	return ALLY_KINDS.find((kind) => ALLIES[kind].spell === spell) ?? null;
+}
+
+/** Whether calling an ally sends another one away: the same one, or any elemental for an elemental. */
+export function takesPlaceOf(kind: AllyKind, other: AllyKind): boolean {
+	return kind === other || (ALLIES[kind].isElemental && ALLIES[other].isElemental);
+}

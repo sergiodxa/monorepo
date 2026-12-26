@@ -15,7 +15,8 @@ import { parseArgs } from "node:util";
 import type { SpellId, SpellRank } from "../services/game/magic/spells";
 import type { GodId, UniqueId, WeaponKind } from "../services/game/types";
 
-import * as ALLIES from "../services/game/allies/balance";
+import * as COMPANY from "../services/game/allies/balance";
+import { ALLIES } from "../services/game/allies/kinds/index";
 import * as BALANCE from "../services/game/balance";
 import * as ECONOMY from "../services/game/economy/balance";
 import { tripEarnings } from "../services/game/economy/expedition";
@@ -117,7 +118,7 @@ const FILES: Readonly<Record<string, object>> = {
 	economy: ECONOMY,
 	growth: GROWTH,
 	magic: { ...MAGIC, ...SHAPES, SPELLBOOK },
-	allies: ALLIES,
+	allies: { ...COMPANY, ALLIES },
 	noise: NOISE,
 	world: WORLD,
 };

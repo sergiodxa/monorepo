@@ -7,7 +7,9 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
+import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Foe, FoeSpecies, Room, Vector } from "~/app/services/game/types";
+import type { AllyLook } from "~/resources/art/allies/look";
 import type { CreatureDrawing, CreaturePose } from "~/resources/art/creatures/creature";
 import type { FoeCoat } from "~/resources/art/foe";
 import type { View } from "~/resources/art/hero";
@@ -16,6 +18,7 @@ import type { Order } from "~/resources/art/studio/orders";
 import type { CreatureId, CreatureLook } from "~/resources/art/studio/sheet";
 import type { Sheet } from "~/resources/art/studio/studio";
 
+import { calledBy } from "~/app/services/game/allies/kinds/index";
 import { styleOf } from "~/app/services/game/foes/adventurer";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isGuardian } from "~/app/services/game/foes/guardian";
@@ -25,6 +28,7 @@ import { hasTrait } from "~/app/services/game/foes/traits";
 import { weaponOf } from "~/app/services/game/risen";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { STRATA } from "~/app/services/game/world/types";
+import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { coatOf } from "~/resources/art/foe";
@@ -148,6 +152,15 @@ function grown(orders: ReadonlyArray<Order>): Order[] {
 	);
 }
 
+/** The sheet of the ally a spell calls, for one that is drawn as a creature. */
+function alliesIn(spell: SpellId): Order[] {
+	let kind = calledBy(spell);
+	let look: AllyLook | null = kind === null ? null : ALLY_LOOKS[kind];
+	return look?.creature === undefined
+		? []
+		: [orderOf({ id: look.creature, coat: "common", condition: {} })];
+}
+
 /** Where each playthrough was when its orders were last given. */
 const PREPARED = new WeakMap<
 	Game,
@@ -169,8 +182,8 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	PREPARED.set(game, { room, floor, spells, isGiant, foes: room.foes.length });
 	let sized = (orders: Order[]) => (isGiant ? grown(orders) : orders);
 	let known = slots.flatMap((slot) => (slot === null ? [] : effectsOf(slot.spell)));
-	let golem = orderOf({ id: "stone-golem", coat: "common", condition: {} });
-	if (slots.some((slot) => slot?.spell === "golem")) STUDIO.prepare(sized([golem]));
+	let called = slots.flatMap((slot) => (slot === null ? [] : alliesIn(slot.spell)));
+	if (called.length > 0) STUDIO.prepare(sized(called));
 	let chants = [...EFFECTS.keys()].filter((name) => name.startsWith("chant/"));
 	if (place === "floor") {
 		STUDIO.hurry(sized(foesIn(room, progress.god)));

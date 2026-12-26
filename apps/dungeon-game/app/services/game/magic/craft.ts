@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { AllyKind } from "../allies/balance";
+import type { AllyKind } from "../allies/kinds/index";
 import type { Foe, Room, Vector } from "../types";
 
 import { isBlocked } from "../movement";

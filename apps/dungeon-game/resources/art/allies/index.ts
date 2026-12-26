@@ -1,0 +1,30 @@
+/**
+ * How each ally looks: its figure, what it holds, its face for the status and the color of its orders.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { AllyKind } from "~/app/services/game/allies/kinds/index";
+
+import type { AllyLook } from "./look";
+
+import { ARCHER_LOOK } from "./archer";
+import { GOLEM_LOOK } from "./golem";
+import { MAGE_LOOK } from "./mage";
+import { WARRIOR_LOOK } from "./warrior";
+
+/** The allies by name. */
+export const ALLY_LOOKS = {
+	warrior: WARRIOR_LOOK,
+	archer: ARCHER_LOOK,
+	mage: MAGE_LOOK,
+	golem: GOLEM_LOOK,
+} as const satisfies { readonly [Kind in AllyKind]: AllyLook };
+
+/** The names of what an ally carries; none for one that carries nothing. */
+export type HeldBy<Kind extends AllyKind> = (typeof ALLY_LOOKS)[Kind] extends {
+	held: Readonly<Record<infer Name extends string, unknown>>;
+}
+	? Name
+	: never;

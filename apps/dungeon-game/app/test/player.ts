@@ -22,7 +22,7 @@ import type {
 	WeaponKind,
 } from "../services/game/types";
 
-import { calledBy } from "../services/game/allies/balance";
+import { calledBy } from "../services/game/allies/kinds/index";
 import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";

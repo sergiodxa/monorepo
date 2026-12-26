@@ -10,7 +10,8 @@ import { textFiller } from "@sdxc/wiki";
 
 import type { Language } from "~/app/services/play/language";
 
-import * as allies from "~/app/services/game/allies/balance";
+import * as company from "~/app/services/game/allies/balance";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import * as fight from "~/app/services/game/balance";
 import * as economy from "~/app/services/game/economy/balance";
 import * as growth from "~/app/services/game/growth/balance";
@@ -32,7 +33,7 @@ const NUMBERS = {
 	economy,
 	growth,
 	magic: { ...magic, ...SHAPES },
-	allies,
+	allies: { ...company, ALLIES },
 	rivals: RIVALS,
 	world,
 	weapons: { AILMENTS, HEAVY, HITS, NOISE },

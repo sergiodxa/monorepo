@@ -19,7 +19,8 @@ import { isInSight } from "../world/geometry";
 
 import type { Ally } from "./state";
 
-import { ALLIES, ALLY_EFFECTS, ORDERS, SHOTS } from "./balance";
+import { ALLY_EFFECTS, ORDERS } from "./balance";
+import { ALLIES } from "./kinds/index";
 import { createAlly } from "./state";
 
 /** A fight with a risen archer. */
@@ -195,7 +196,7 @@ describe("orders", () => {
 		archer.order = { foe, spot: { x: 40, y: 60 }, idle: 0 };
 		run(game, 6, { until: () => isAwake(foe) });
 		expect(isAwake(foe)).toBe(true);
-		expect(between(archer, foe)).toBeGreaterThan(SHOTS.archer!.keeps);
+		expect(between(archer, foe)).toBeGreaterThan(ALLIES.archer.shot!.keeps);
 	});
 
 	test("sent to a spot, it goes there first, holds it with a foe on top, and shoots from it", () => {

@@ -17,10 +17,11 @@ import { isLeftToHero } from "../growth/missions";
 import { aimAt, Pointer, pointAhead } from "../magic/aim";
 import { isInSight } from "../world/geometry";
 
-import type { AllyKind } from "./balance";
+import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
-import { calledBy, ORDERS } from "./balance";
+import { ORDERS } from "./balance";
+import { calledBy } from "./kinds/index";
 
 /** What the player does in a step, as the orders read it. */
 export interface OrdersInput extends PointerInput {
