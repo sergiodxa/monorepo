@@ -657,9 +657,9 @@ export default {
 		},
 		hephaestus: {
 			name: "Hefesto",
-			who: "El dios de la fragua y de las cosas bien hechas. Renguea, rezonga, y nunca firmó un mal trabajo.",
+			who: "El dios de la fragua. Renguea, rezonga, y nunca firmó un mal trabajo.",
 			blessing:
-				"Empezás con Filo encantado. Mientras tu arma está encantada no se gasta, y cada enemigo que vencés la repara un poco.",
+				"Empezás con Filo encantado. Con él tu arma no se gasta, y vencer enemigos la repara.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",
