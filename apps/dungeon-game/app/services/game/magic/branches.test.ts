@@ -46,6 +46,9 @@ interface Setting {
 	floor?: number;
 }
 
+/** The least magic whose bar pays any spell at its last effect, far less than whoever trains one gets on the way. */
+const TRAINED = 100;
+
 /** A character who knows a spell, in front of foes that take any number of hits. */
 function mage(
 	spell: SpellId,
@@ -53,6 +56,7 @@ function mage(
 ): Game {
 	let game = createFight(foes, { awake: true, floor });
 	game.progress.magic.slots[0] = { spell, level, uses: 0 };
+	if (level > 10) game.progress.attributes.magic = TRAINED;
 	game.magic.rest({ ...game.magicStats, mana: 400 });
 	for (let [index, foe] of game.room.foes.entries()) {
 		Object.assign(foe, { life: 1000 }, at[index]);

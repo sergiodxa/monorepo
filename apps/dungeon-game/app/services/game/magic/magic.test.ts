@@ -24,7 +24,7 @@ import { Aim } from "./aim";
 import { BURN, CHAIN, MANA, SLOWED, SPELL_NUMBERS, SPELL_PUSH, STUN, WALL } from "./balance";
 import { Magic } from "./magic";
 import { learnSpell, magicStatsOf, noMagic } from "./progress";
-import { costAt, lastLevelOf, SPELLBOOK, SPELLS, statsAt } from "./spells";
+import { lastLevelOf, SPELLBOOK, SPELLS, statsAt } from "./spells";
 
 /** Facing up, the way every foe of these tests stands from the character. */
 const UP: Vector = { x: 0, y: -1 };
@@ -67,6 +67,11 @@ const THROWN = SPELLS.filter((spell) => calledBy(spell) === null);
  * A character at the bottom of a room with one spell. Foes stand still, and resolve hits by the game's
  * own order: shield, armor, life.
  */
+/** The magic of a character without training, with a bar that pays the spell once whatever its level. */
+function beginner(spell: SpellId, level: number): MagicStats {
+	return { ...magicStatsOf(0), mana: Math.max(MANA.full, statsAt(spell, level).mana) };
+}
+
 class Arena implements SpellWorld {
 	readonly room: Room;
 	readonly hero = { x: 160, y: 150 };
@@ -81,7 +86,7 @@ class Arena implements SpellWorld {
 	#god: GodId | null;
 
 	constructor(spell: SpellId, options: ArenaOptions = {}) {
-		let { foes = [], god = null, level = 1, pillar, stats = magicStatsOf(0) } = options;
+		let { foes = [], god = null, level = 1, pillar, stats = beginner(spell, level) } = options;
 		let progress = noMagic();
 		learnSpell(progress, spell);
 		progress.slots[0]!.level = level;
@@ -289,34 +294,20 @@ describe("skills", () => {
 	});
 });
 
-describe("what a spell costs", () => {
-	let attacks = SPELLS.filter((id) => SPELLBOOK[id].rank === "basic" && calledBy(id) === null);
-
-	test("a bar as it is at the start, or smaller, pays the spell alone", () => {
-		for (let id of SPELLS) {
-			for (let full of [MANA.full, MANA.full / 2])
-				expect(costAt(id, 1, full)).toBe(statsAt(id, 1).mana);
-		}
-	});
-
-	test.each(attacks)("%s costs more with a bigger bar, which still pays for more casts", (id) => {
-		let [small, big] = [MANA.full, MANA.full * 4];
-		expect(costAt(id, 10, big)).toBeGreaterThan(costAt(id, 10, small) * 1.5);
-		expect(big / costAt(id, 10, big)).toBeGreaterThan(small / costAt(id, 10, small));
-	});
-
-	test("the other ranks and the ones that call an ally cost everyone the same", () => {
-		for (let id of SPELLS.filter((one) => !attacks.includes(one)))
-			expect(costAt(id, 10, MANA.full * 4)).toBe(statsAt(id, 10).mana);
-	});
-
-	test("casting takes what the place of the spell shows", () => {
-		let full = MANA.full * 3;
-		let arena = new Arena("fireball", { stats: { ...magicStatsOf(0), mana: full } });
-		let { mana } = arena.magic.status(0)!;
-		expect(mana).toBeCloseTo(costAt("fireball", 1, full));
-		arena.cast();
-		expect(arena.magic.mana).toBeCloseTo(full - mana);
+describe("a bigger bar", () => {
+	test.each(SPELLS)("changes neither the price, the wait nor the power of %s", (spell) => {
+		let price = statsAt(spell, 10).mana;
+		let [small, big] = [price, price * 4].map((mana) => {
+			let stats = { ...magicStatsOf(0), mana };
+			let arena = new Arena(spell, { level: 10, foes: [dummy(1, 160, 110)], stats });
+			let { mana: asked } = arena.magic.status(0)!;
+			arena.cast();
+			let { cooling } = arena.magic.status(0)!;
+			arena.run(3);
+			return { asked, cooling, powers: arena.blows.map(({ blow }) => blow.hit.power) };
+		});
+		expect(small!.asked).toBe(price);
+		expect(big).toEqual(small);
 	});
 });
 
@@ -705,9 +696,18 @@ describe("a trained basic spell beside a new advanced one", () => {
 		["venom-dart", "eclipse"],
 	] as const satisfies [SpellId, SpellId][];
 
-	/** Casts as often as it can for some seconds, and answers the life taken from everyone. */
-	function harvest(spell: SpellId, level: number, foes: Foe[], seconds: number): number {
-		let stats = magicStatsOf(200);
+	/** The magic of somebody early in their first level, and of somebody in their second. */
+	const POINTS = { early: 200, later: 1200 } as const;
+
+	/** Casts as often as it can for twenty seconds, and answers the life taken from everyone. */
+	function harvest(
+		spell: SpellId,
+		level: number,
+		foes: Foe[],
+		points: number = POINTS.early,
+	): number {
+		let seconds = 20;
+		let stats = magicStatsOf(points);
 		let arena = new Arena(spell, { level, foes, stats });
 		let before = foes.reduce((sum, foe) => sum + foe.life, 0);
 		while (arena.time < seconds) {
@@ -728,18 +728,18 @@ describe("a trained basic spell beside a new advanced one", () => {
 	}
 
 	test.each(PAIRS)(
-		"%s at its last effect does more than a new %s to one foe",
+		"past the first level, %s at its last effect does more than a new %s to one foe",
 		(basic, advanced) => {
-			let trained = harvest(basic, lastLevelOf(basic), group(1), 20);
-			let fresh = harvest(advanced, 1, group(1), 20);
+			let trained = harvest(basic, lastLevelOf(basic), group(1), POINTS.later);
+			let fresh = harvest(advanced, 1, group(1), POINTS.later);
 
 			expect(trained).toBeGreaterThan(fresh);
 		},
 	);
 
 	test.each(PAIRS)("a %s at level 1 leaves a reason to learn %s", (basic, advanced) => {
-		let fresh = harvest(basic, 1, group(6), 20);
-		let trained = harvest(advanced, lastLevelOf(advanced), group(6), 20);
+		let fresh = harvest(basic, 1, group(6));
+		let trained = harvest(advanced, lastLevelOf(advanced), group(6));
 
 		expect(trained).toBeGreaterThan(fresh);
 	});
@@ -765,8 +765,8 @@ describe("a trained basic spell beside a new advanced one", () => {
 	const FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing");
 
 	test.each(FIGHTERS)("a trained %s does less to a group than a trained %s", (basic, advanced) => {
-		let simple = harvest(basic, lastLevelOf(basic), group(6), 20);
+		let simple = harvest(basic, lastLevelOf(basic), group(6));
 
-		expect(harvest(advanced, lastLevelOf(advanced), group(6), 20)).toBeGreaterThan(simple);
+		expect(harvest(advanced, lastLevelOf(advanced), group(6))).toBeGreaterThan(simple);
 	});
 });

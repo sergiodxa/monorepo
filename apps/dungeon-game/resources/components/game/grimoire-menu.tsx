@@ -44,8 +44,6 @@ namespace GrimoireMenu {
 		/** The spell it teaches. */
 		spell: SpellId;
 		magic: MagicProgress;
-		/** The points of the character's full bar of mana. */
-		bar: number;
 	}
 }
 
@@ -55,7 +53,7 @@ namespace GrimoireMenu {
  */
 export function GrimoireMenu(handle: Handle<GrimoireMenu.Props>) {
 	return () => {
-		let { bar, id, magic, spell, t } = handle.props;
+		let { id, magic, spell, t } = handle.props;
 		let name = spellName(t, spell);
 		let standing = standingOf(magic, spell);
 		let known = magic.slots.flatMap((slot, index) => (slot === null ? [] : [{ ...slot, index }]));
@@ -86,7 +84,7 @@ export function GrimoireMenu(handle: Handle<GrimoireMenu.Props>) {
 									mix={css({ display: "grid", gap: px(5), marginBlockStart: px(5) })}
 								>
 									<SpellCard t={t} spell={spell}>
-										<SpellFacts t={t} spell={spell} level={1} bar={bar} />
+										<SpellFacts t={t} spell={spell} level={1} />
 									</SpellCard>
 									<p mix={css({ margin: "0" })}>
 										{t(`magic.spells.${spell}.about`)}

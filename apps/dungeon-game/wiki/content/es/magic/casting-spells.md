@@ -32,8 +32,6 @@ Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otra
 
 Empezás con {{magic.MANA.full}} puntos. Vuelven a {{magic.MANA.perSecond}} por segundo, desde {{magic.MANA.delay}} segundo después del último hechizo. El atributo magia te da más maná y hace que vuelva más rápido. Una noche en la cama y un campamento llenan la barra.
 
-Cuanto más grande es tu barra, más cuesta un hechizo básico de ataque: {{percent magic.DEEP_BAR.each}} más por cada {{magic.MANA.full}} puntos después de los primeros {{magic.MANA.full}}. Una barra más grande igual te da más lanzamientos, pero los hechizos más baratos solos no te llevan a los pisos profundos. Mezclalos con hechizos más fuertes o con un arma. El menú de hechizos muestra lo que te cuesta cada uno ahora.
-
 Además, cada hechizo tiene una espera antes de que puedas lanzarlo otra vez, aunque te sobre maná. Por eso tres hechizos distintos son mejores que uno.
 
 ## Rangos
@@ -46,7 +44,9 @@ Si lanzás uno mientras tu arma destella después del último golpe, una parte d
 
 ## Niveles
 
-Un hechizo gana práctica cada vez que un lanzamiento alcanza a un enemigo, le pase lo que le pase al enemigo. Se vuelve más fuerte, más barato y más rápido, y en algunos niveles gana un efecto. Después del último efecto, solo sigue creciendo su potencia.
+Un hechizo gana práctica cada vez que un lanzamiento alcanza a un enemigo, le pase lo que le pase al enemigo. Se vuelve más fuerte y más rápido, y en algunos niveles gana un efecto. Desde el primer efecto también cuesta más maná, pero su potencia crece más rápido que su precio. Después del último efecto la espera queda como está, y la potencia y el precio siguen creciendo, un poco menos cada vez.
+
+Una barra de maná más grande no cambia ningún precio: solo te deja lanzar más.
 
 ## Consejos
 

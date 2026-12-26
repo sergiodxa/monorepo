@@ -12,7 +12,7 @@ import type { SpellId, SpellRank } from "./spells";
 export const SLOTS = 3;
 
 /** Mana without training, its recovery each second, and the pause before it returns after a spell. */
-export const MANA = { full: 40, perSecond: 2, delay: 1 } as const;
+export const MANA = { full: 40, perSecond: 2.2, delay: 1 } as const;
 
 /**
  * What each point of the magic attribute adds: mana, and a share of its recovery. Past the first level
@@ -22,12 +22,6 @@ export const MAGIC_POINTS = {
 	mana: { each: 0.09, most: 260 },
 	recovery: { each: 1 / 1000, most: 3.5 },
 } as const;
-
-/**
- * What a basic attack spell costs besides its own mana: this share of it for each time the bar of
- * {@link MANA} fits again in the character's. A bar as it is at the start pays the spell alone.
- */
-export const DEEP_BAR = { each: 0.45 } as const;
 
 /** Seconds between a spell and its echo, for a character whose spells sometimes repeat. */
 export const ECHO_DELAY = 0.3;
@@ -68,8 +62,11 @@ export const SPELL_EARNS: Readonly<Record<SpellRank, number>> = {
 	superior: 5,
 };
 
-/** What damage gains past the last effect: a share of it, and the levels that set how soon it slows. */
-export const PAST_LAST = { gain: 0.25, pace: 5 } as const;
+/**
+ * What a spell gains past its last effect: a share of its power, a smaller one of its price, and the levels
+ * that set how soon both slow down.
+ */
+export const PAST_LAST = { gain: 0.25, costs: 0.15, pace: 5 } as const;
 
 /** A number at level 1, and the one it reaches at the level of the last effect. */
 export interface Growth {
@@ -98,7 +95,7 @@ export interface SpellNumbers {
 export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	fireball: {
 		power: { from: 2, to: 3.6 },
-		mana: { from: 10, to: 7 },
+		mana: { from: 10, to: 15 },
 		cooldown: { from: 1.3, to: 0.85 },
 		chant: 0,
 		bite: 1,
@@ -106,7 +103,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"wall-of-flames": {
 		power: { from: 1.8, to: 4.4 },
-		mana: { from: 22, to: 15 },
+		mana: { from: 22, to: 28.5 },
 		cooldown: { from: 8, to: 5.5 },
 		chant: 0,
 		bite: 0.5,
@@ -114,7 +111,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	meteor: {
 		power: { from: 5, to: 13 },
-		mana: { from: 38, to: 26 },
+		mana: { from: 38, to: 45.5 },
 		cooldown: { from: 16, to: 10 },
 		chant: 1.4,
 		bite: 2,
@@ -122,7 +119,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	shard: {
 		power: { from: 1.75, to: 3.2 },
-		mana: { from: 8, to: 5.5 },
+		mana: { from: 8, to: 12 },
 		cooldown: { from: 1, to: 0.65 },
 		chant: 0,
 		bite: 1,
@@ -130,7 +127,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	blizzard: {
 		power: { from: 1.4, to: 3.5 },
-		mana: { from: 24, to: 16 },
+		mana: { from: 24, to: 31 },
 		cooldown: { from: 9, to: 6 },
 		chant: 0,
 		bite: 0.34,
@@ -138,7 +135,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"ice-prison": {
 		power: { from: 4.6, to: 12 },
-		mana: { from: 34, to: 23 },
+		mana: { from: 34, to: 41 },
 		cooldown: { from: 14, to: 9 },
 		chant: 1.1,
 		bite: 2,
@@ -146,7 +143,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	spark: {
 		power: { from: 1.2, to: 2.3 },
-		mana: { from: 5.5, to: 4 },
+		mana: { from: 5.5, to: 8 },
 		cooldown: { from: 0.75, to: 0.55 },
 		chant: 0,
 		bite: 0.6,
@@ -154,7 +151,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"chain-lightning": {
 		power: { from: 2.6, to: 5.4 },
-		mana: { from: 18, to: 13 },
+		mana: { from: 18, to: 23.5 },
 		cooldown: { from: 4, to: 2.6 },
 		chant: 0,
 		bite: 1,
@@ -162,7 +159,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	storm: {
 		power: { from: 3, to: 7.8 },
-		mana: { from: 40, to: 28 },
+		mana: { from: 40, to: 48 },
 		cooldown: { from: 18, to: 12 },
 		chant: 1.6,
 		bite: 0.8,
@@ -170,7 +167,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	gust: {
 		power: { from: 1.7, to: 3.1 },
-		mana: { from: 8, to: 5.5 },
+		mana: { from: 8, to: 12 },
 		cooldown: { from: 1, to: 0.65 },
 		chant: 0,
 		bite: 1,
@@ -178,7 +175,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	whirlwind: {
 		power: { from: 1.3, to: 3.2 },
-		mana: { from: 22, to: 15 },
+		mana: { from: 22, to: 28.5 },
 		cooldown: { from: 8.5, to: 5.5 },
 		chant: 0,
 		bite: 0.34,
@@ -186,7 +183,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	hurricane: {
 		power: { from: 2.2, to: 5.6 },
-		mana: { from: 38, to: 26 },
+		mana: { from: 38, to: 45.5 },
 		cooldown: { from: 17, to: 11 },
 		chant: 1.4,
 		bite: 0.6,
@@ -194,7 +191,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	rock: {
 		power: { from: 2.4, to: 4.2 },
-		mana: { from: 11, to: 8 },
+		mana: { from: 11, to: 16.5 },
 		cooldown: { from: 1.5, to: 1 },
 		chant: 0,
 		bite: 1,
@@ -202,7 +199,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	spikes: {
 		power: { from: 3, to: 6.6 },
-		mana: { from: 19, to: 13 },
+		mana: { from: 19, to: 24.5 },
 		cooldown: { from: 4.8, to: 3.1 },
 		chant: 0,
 		bite: 1.5,
@@ -210,7 +207,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"ray-of-light": {
 		power: { from: 1.5, to: 2.8 },
-		mana: { from: 7, to: 5 },
+		mana: { from: 7, to: 10.5 },
 		cooldown: { from: 0.9, to: 0.6 },
 		chant: 0,
 		bite: 0.7,
@@ -218,7 +215,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	sanctuary: {
 		power: { from: 1.3, to: 3.2 },
-		mana: { from: 23, to: 15 },
+		mana: { from: 23, to: 30 },
 		cooldown: { from: 9.5, to: 6.5 },
 		chant: 0,
 		bite: 0.34,
@@ -226,7 +223,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	healing: {
 		power: { from: 4, to: 10 },
-		mana: { from: 38, to: 26 },
+		mana: { from: 38, to: 45.5 },
 		cooldown: { from: 18, to: 12 },
 		chant: 1.5,
 		bite: 1.5,
@@ -234,7 +231,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"venom-dart": {
 		power: { from: 1.3, to: 2.4 },
-		mana: { from: 7.5, to: 5 },
+		mana: { from: 7.5, to: 11 },
 		cooldown: { from: 1.1, to: 0.75 },
 		chant: 0,
 		bite: 0.5,
@@ -242,7 +239,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	mist: {
 		power: { from: 0.9, to: 2.2 },
-		mana: { from: 23, to: 15 },
+		mana: { from: 23, to: 30 },
 		cooldown: { from: 9.5, to: 6.5 },
 		chant: 0,
 		bite: 0.2,
@@ -250,7 +247,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	eclipse: {
 		power: { from: 2, to: 5.2 },
-		mana: { from: 40, to: 28 },
+		mana: { from: 40, to: 48 },
 		cooldown: { from: 19, to: 12 },
 		chant: 1.6,
 		bite: 0.5,
@@ -258,7 +255,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	golem: {
 		power: { from: 2.4, to: 2.9 },
-		mana: { from: 40, to: 36 },
+		mana: { from: 40, to: 44 },
 		cooldown: { from: 42, to: 36 },
 		chant: 1.5,
 		bite: 1.5,
@@ -266,7 +263,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"skeleton-warrior": {
 		power: { from: 1.25, to: 1.45 },
-		mana: { from: 18, to: 16 },
+		mana: { from: 18, to: 20 },
 		cooldown: { from: 15, to: 13 },
 		chant: 0,
 		bite: 1,
@@ -274,7 +271,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"skeleton-guard": {
 		power: { from: 0.75, to: 0.9 },
-		mana: { from: 26, to: 23 },
+		mana: { from: 26, to: 28.5 },
 		cooldown: { from: 30, to: 26 },
 		chant: 0,
 		bite: 1,
@@ -282,7 +279,7 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	},
 	"skeleton-mage": {
 		power: { from: 1.25, to: 1.45 },
-		mana: { from: 38, to: 34 },
+		mana: { from: 38, to: 42 },
 		cooldown: { from: 34, to: 30 },
 		chant: 1.3,
 		bite: 1,

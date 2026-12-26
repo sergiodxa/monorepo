@@ -31,8 +31,6 @@ namespace SpellsMenu {
 		t: I18n["t"];
 		device: Device;
 		magic: MagicProgress;
-		/** The points of the character's full bar of mana. */
-		bar: number;
 		/** Whether this floor still lets a spell treat a wound; null where there are no floors. */
 		mends?: boolean | null;
 	}
@@ -41,7 +39,7 @@ namespace SpellsMenu {
 /** Shows the three places. The buttons on a screen have the drawing of their spell, so they need no name. */
 export function SpellsMenu(handle: Handle<SpellsMenu.Props>) {
 	return () => {
-		let { bar, device, id, magic, mends = null, t } = handle.props;
+		let { device, id, magic, mends = null, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -68,7 +66,7 @@ export function SpellsMenu(handle: Handle<SpellsMenu.Props>) {
 										<span mix={css({ color: INK.faint })}>{t("magic.empty")}</span>
 									) : (
 										<SpellCard t={t} spell={known.spell} level={known.level}>
-											<SpellFacts t={t} spell={known.spell} level={known.level} bar={bar} />
+											<SpellFacts t={t} spell={known.spell} level={known.level} />
 											<span mix={css({ color: INK.quiet })}>{nextText(t, known)}</span>
 											{known.spell === "healing" && mends !== null ? (
 												<span mix={css({ color: mends ? "#ffffff" : INK.faint })}>

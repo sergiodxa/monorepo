@@ -136,23 +136,36 @@ describe("training", () => {
 	});
 
 	test.each(SPELLS)(
-		"%s: numbers move evenly to its last effect, then only damage grows",
+		"%s: its wait falls to its last effect, and its power grows with every level, by less past it",
 		(spell) => {
 			let last = lastLevelOf(spell);
 			for (let level = 1; level < last; level++) {
 				let [now, next] = [statsAt(spell, level), statsAt(spell, level + 1)];
 				expect(next.power).toBeGreaterThan(now.power);
-				expect(next.mana).toBeLessThan(now.mana);
 				expect(next.cooldown).toBeLessThan(now.cooldown);
 			}
 			let gains: number[] = [];
 			for (let level = last; level < last + 20; level++) {
 				let [now, next] = [statsAt(spell, level), statsAt(spell, level + 1)];
-				expect(next).toMatchObject({ mana: now.mana, cooldown: now.cooldown });
+				expect(next).toMatchObject({ cooldown: now.cooldown });
 				gains.push(next.power - now.power);
 			}
 			expect(gains.every((gain) => gain > 0)).toBe(true);
 			expect(gains).toEqual(Array.from(gains).sort((one, other) => other - one));
+		},
+	);
+
+	test.each(SPELLS)(
+		"%s: its price stays to its first effect, and then grows slower than its power",
+		(spell) => {
+			let first = SPELLBOOK[spell].improvements[0]!.level;
+			let fresh = statsAt(spell, 1);
+			for (let level = 1; level < lastLevelOf(spell) + 20; level++) {
+				let [now, next] = [statsAt(spell, level), statsAt(spell, level + 1)];
+				if (level < first) expect(next.mana).toBe(fresh.mana);
+				else expect(next.mana).toBeGreaterThan(now.mana);
+				expect(next.power / next.mana).toBeGreaterThan(fresh.power / fresh.mana);
+			}
 		},
 	);
 

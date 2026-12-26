@@ -27,7 +27,6 @@ export function SpellsView(handle: Handle<ScreenProps>) {
 				t={t}
 				device={overlay.shown.device}
 				magic={engine.progress.magic}
-				bar={engine.magicStats.mana}
 				mends={engine.place === "floor" ? canMend(engine) : null}
 			/>
 		);

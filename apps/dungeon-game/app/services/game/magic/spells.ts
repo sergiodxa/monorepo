@@ -8,11 +8,9 @@
 
 import type { EffectId } from "../types";
 
-import { calledBy } from "../allies/balance";
-
 import type { Growth } from "./balance";
 
-import { DEEP_BAR, MANA, PAST_LAST, SPELL_NUMBERS } from "./balance";
+import { PAST_LAST, SPELL_NUMBERS } from "./balance";
 
 /** The spells, by element and from basic to superior. */
 export const SPELLS = [
@@ -335,28 +333,22 @@ export interface SpellStats {
 }
 
 /**
- * The numbers of a spell at a level: they move evenly up to the last effect, and from there only the
- * damage grows, by less with each level.
+ * The numbers of a spell at a level: they move evenly up to the last effect, the price from the first one
+ * on, so a spell stays within reach of whoever has just found it. Past the last effect the wait stays, and the
+ * power and the price grow by less with each level. The price always rises slower than the power.
  */
 export function statsAt(spell: SpellId, level: number): SpellStats {
 	let { cooldown, mana, power } = SPELL_NUMBERS[spell];
 	let last = lastLevelOf(spell);
-	let share = Math.min(1, (level - 1) / (last - 1));
-	/** Where a number is on its way to the last effect. */
-	function grown({ from, to }: Growth): number {
+	/** Where a number is on its way from a level to the last effect. */
+	function grown({ from, to }: Growth, first = 1): number {
+		let share = Math.min(1, Math.max(0, level - first) / (last - first));
 		return from + (to - from) * share;
 	}
-	let past = 1 + PAST_LAST.gain * Math.log1p(Math.max(0, level - last) / PAST_LAST.pace);
-	return { power: grown(power) * past, mana: grown(mana), cooldown: grown(cooldown) };
-}
-
-/**
- * The mana a spell takes from a character whose full bar has `full` points. A basic attack spell takes more
- * from a bigger bar, so nobody lives on the cheapest spells alone; the rest and the ones that call an ally
- * cost the same to everyone.
- */
-export function costAt(spell: SpellId, level: number, full: number): number {
-	let { mana } = statsAt(spell, level);
-	if (SPELLBOOK[spell].rank !== "basic" || calledBy(spell) !== null) return mana;
-	return mana * (1 + DEEP_BAR.each * Math.max(0, full / MANA.full - 1));
+	let beyond = Math.log1p(Math.max(0, level - last) / PAST_LAST.pace);
+	return {
+		power: grown(power) * (1 + PAST_LAST.gain * beyond),
+		mana: grown(mana, SPELLBOOK[spell].improvements[0]!.level) * (1 + PAST_LAST.costs * beyond),
+		cooldown: grown(cooldown),
+	};
 }

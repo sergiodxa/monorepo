@@ -25,13 +25,7 @@ export function GrimoireView(handle: Handle<ScreenProps>) {
 		let { engine, t } = play;
 		if (engine.reading === null) return null;
 		return (
-			<GrimoireMenu
-				id={id}
-				t={t}
-				spell={engine.reading.spell}
-				magic={engine.progress.magic}
-				bar={engine.magicStats.mana}
-			/>
+			<GrimoireMenu id={id} t={t} spell={engine.reading.spell} magic={engine.progress.magic} />
 		);
 	};
 }

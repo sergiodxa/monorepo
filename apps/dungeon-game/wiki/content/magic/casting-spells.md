@@ -32,8 +32,6 @@ You can mix branches as you like: knowing one spell of a branch asks nothing of 
 
 You start with {{magic.MANA.full}} points. They return at {{magic.MANA.perSecond}} a second, starting {{magic.MANA.delay}} second after the last spell. The magic attribute gives you more mana and brings it back faster. A night in bed and a camp fill the bar.
 
-The bigger your bar, the more a basic attack spell costs: {{percent magic.DEEP_BAR.each}} more for every {{magic.MANA.full}} points past the first {{magic.MANA.full}}. A bigger bar still gives you more casts, but the cheapest spells alone do not carry you to the deep floors. Mix them with stronger spells or with a weapon. The spells menu shows what each one costs you now.
-
 Each spell also has a wait before you can cast it again, even with mana to spare. That is why three different spells are better than one.
 
 ## Ranks
@@ -46,7 +44,9 @@ Cast one while your weapon flashes after its last hit and part of the chant is a
 
 ## Levels
 
-A spell gains practice each time a cast reaches an enemy, whatever happens to the enemy. It gets stronger, cheaper and quicker, and at some levels it gains an effect. After its last effect only its power keeps growing.
+A spell gains practice each time a cast reaches an enemy, whatever happens to the enemy. It gets stronger and quicker, and at some levels it gains an effect. From its first effect on it also costs more mana, but its power grows faster than its price. After its last effect the wait stays as it is, and the power and the price keep growing, a little less each time.
+
+A bigger bar of mana changes no price: it only lets you cast more.
 
 ## Tips
 
