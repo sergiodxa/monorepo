@@ -16,7 +16,7 @@ infobox:
 
 Esta pieza legendaria es una [[Calavera|calavera]]. El primer golpe que recibe un enemigo lo prende fuego, si se lo da un aliado tuyo.
 
-Arde {{fight.UNIQUE.yaga}} segundos. Si pegás primero vos, no hay fuego.
+El fuego dura {{fight.UNIQUE.yaga}} segundo. Si pegás primero vos, no hay fuego.
 
 ## A quién le sirve
 

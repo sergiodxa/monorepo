@@ -16,7 +16,7 @@ infobox:
 
 This legendary piece is a [[Skull|skull]]. The first hit each foe takes sets it on fire, if an ally of yours lands it.
 
-It burns for {{fight.UNIQUE.yaga}} seconds. If you hit first, there is no fire.
+The fire lasts {{fight.UNIQUE.yaga}} second. If you hit first, there is no fire.
 
 ## Who it suits
 

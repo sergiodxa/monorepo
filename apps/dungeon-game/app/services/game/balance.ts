@@ -785,7 +785,7 @@ export const UNIQUE = {
 	/** The share of any armor Durandal goes through. */
 	durandal: 0.5,
 	/** Seconds the sword of Surt burns for, and the power of its hits on whoever is on fire already. */
-	surt: { burn: 3, power: 1.2 },
+	surt: { burn: 2, power: 1.2 },
 	/** Seconds the foes around freeze when Tizona takes one down, and how far that reaches, in pixels. */
 	tizona: { stun: 0.9, radius: 80 },
 	/** The power of its hits on strong foes and bosses. */
@@ -846,8 +846,8 @@ export const UNIQUE = {
 	eris: 1.5,
 	/** The chance that a spell is cast again by itself, besides any other. */
 	mimir: 0.2,
-	/** Seconds the hits of the allies burn for. */
-	yaga: 2.5,
+	/** Seconds the first hit a foe takes burns for, when an ally lands it. */
+	yaga: 1,
 	/** Seconds the foes around an ally freeze when it falls, and how far that reaches, in pixels. */
 	orpheus: { stun: 1.5, radius: 90 },
 	/** The hit in a row that bursts, its power, and the share that reaches everyone around. */
