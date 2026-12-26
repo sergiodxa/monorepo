@@ -62,13 +62,13 @@ const FOES = [
 const BOSSES = ["minotaur", "arachne", "hydra", "talos", "fenrir"] as const;
 
 /** Every variant once rendered, so the tests that hear the same one share the work. */
-const rendered = new Map<string, Float32Array>();
+const RENDERED = new Map<string, Float32Array>();
 
 /** The samples of a variant. */
 function samplesOf(name: SoundName, variant = 0): Float32Array {
 	let key = `${name}:${variant}`;
-	let samples = rendered.get(key) ?? renderSound(name, variant);
-	rendered.set(key, samples);
+	let samples = RENDERED.get(key) ?? renderSound(name, variant);
+	RENDERED.set(key, samples);
 	return samples;
 }
 
