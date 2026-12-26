@@ -995,6 +995,8 @@ champions from floor 5.
 - Equipment comes from chests, bosses and fallen adventurers. Monsters that use weapons can drop
   equipment too.
 - Equipment is generated, with ranks from common to mythic.
+- The deeper the floor, the fewer weak pieces and the more strong ones it gives, until only steel and
+  orichalcum are left.
 - Every use wears equipment down, slowly. Worn-out equipment breaks and is lost, except trophies and mythic
   items, which never break.
 - **Gems** raise the rarity of a piece the player already owns, up to epic and never to legendary or
@@ -1020,6 +1022,20 @@ champions from floor 5.
 | Mythic    | 5 and an effect that changes play | Dungeon, extremely rare  |
 
 - Legendary and mythic items appear from floor 6 on.
+- Floors 1 to 15 give the first materials and common pieces. Below, what is weak fades out:
+
+| What fades       | From floor | Gone by floor |
+| ---------------- | ---------- | ------------- |
+| Wood and leather | 15         | 40            |
+| Iron             | 25         | 60            |
+| Common pieces    | 15         | 60            |
+| Uncommon pieces  | 45         | 110           |
+
+- Orichalcum grows faster with every floor. It passes steel before floor 60 and is about 7 of every 10
+  pieces on floor 100. It is light, so light armor is about as common on every floor.
+- What common and uncommon pieces leave goes to rare and epic ones, never to legendary or mythic.
+- The rule holds for everything made for a floor: chests, bodies, foes, champions, bosses, wanderers and what
+  the shops show each day. A commission is the choice of whoever orders it.
 - A step up with gems takes 1 to uncommon, 2 to rare and 4 to epic. Each one shows two properties and
   the player picks one. A rarity that needs more to reach its minimum gets the missing one by itself,
   told before picking: only the step from rare with two properties to epic does. An epic made with

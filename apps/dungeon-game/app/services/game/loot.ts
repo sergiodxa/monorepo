@@ -118,34 +118,66 @@ export function rollShape(
 	}
 }
 
-/** A rarity: deeper floors and more luck make each step up likelier, and names begin further down. */
-function rollRarity(
-	random: SeededRandom,
-	{ least = "common", level, luck = 1, most = "mythic" }: Making,
-): Rarity {
+/** The share of something that fades that a floor still has: all of it before it begins, none at its end. */
+function leftOn(level: number, { from, to }: { from: number; to: number }): number {
+	return Math.min(1, Math.max(0, (to - level) / (to - from)));
+}
+
+/** The rarities that go away with depth, the worst one first. */
+const FADING = ["common", "uncommon"] as const;
+
+/** The rarities that take the place of the ones that go away, so depth alone makes no piece with a name likelier. */
+const HEIRS: ReadonlySet<Rarity> = new Set<Rarity>(["rare", "epic"]);
+
+/**
+ * How likely each rarity is next to the others. Deeper floors and more luck make each step up likelier, and
+ * what fades goes to rare and epic. A piece that can be neither leaves it to the best rarity it can have.
+ */
+export function rarityWeights({
+	least = "common",
+	level,
+	luck = 1,
+	most = "mythic",
+}: Making): [Rarity, number][] {
 	let step = luck * (1 + (level - 1) * LOOT.luckier);
 	let known = RARITIES.slice(RARITIES.indexOf(least), RARITIES.indexOf(most) + 1).filter(
 		(rarity) => level >= LOOT.named || (rarity !== "legendary" && rarity !== "mythic"),
 	);
-	return weighted(
-		random,
+	let weights = new Map(
 		known.map((rarity, index) => [rarity, RARITY[rarity].weight * step ** index]),
 	);
+	for (let rarity of FADING) {
+		let weight = weights.get(rarity);
+		let better = known.slice(known.indexOf(rarity) + 1);
+		if (weight === undefined || better.length === 0) continue;
+		let heirs = better.filter((one) => HEIRS.has(one));
+		if (heirs.length === 0) heirs = better.slice(-1);
+		let gone = weight * (1 - leftOn(level, LOOT.fades[rarity]));
+		let all = heirs.reduce((sum, heir) => sum + weights.get(heir)!, 0);
+		weights.set(rarity, weight - gone);
+		for (let heir of heirs) {
+			let own = weights.get(heir)!;
+			weights.set(heir, own + (gone * own) / all);
+		}
+	}
+	return [...weights];
 }
 
-/** A material, with the better ones from their own floor and likelier the further below it. */
-function rollMaterial(
-	random: SeededRandom,
+/**
+ * How likely each of some materials is next to the others on a floor: the good ones from their own floor and
+ * likelier the further below it, while the ones of the first floors go away.
+ */
+export function materialWeights(
 	materials: ReadonlyArray<Material>,
 	level: number,
-): Material {
-	return weighted(
-		random,
-		materials.map((material) => {
-			let { from, grows, weight } = LOOT.materials[material];
-			return [material, level < from ? 0 : weight + (level - from) * grows];
-		}),
-	);
+): [Material, number][] {
+	return materials.map((material) => {
+		let { fades, from, grows, quickens, weight } = LOOT.materials[material];
+		let below = level - from;
+		if (below < 0) return [material, 0];
+		let left = fades === null ? 1 : leftOn(level, fades);
+		return [material, (weight + below * grows + below ** 2 * quickens) * left];
+	});
 }
 
 /** Different properties of a piece, each with the amount its level gives. */
@@ -203,7 +235,7 @@ function rollUnique(
 
 /** Makes a piece of equipment. The same stream of luck always makes the same one. */
 export function makeEquipment(random: SeededRandom, id: string, making: Making): Equipment {
-	let rarity = rollRarity(random, making);
+	let rarity = weighted(random, rarityWeights(making));
 	let unique = rollUnique(random, rarity, making.shape);
 	let isNamed = rarity === "legendary" || rarity === "mythic";
 	if (isNamed && unique === null) rarity = "epic";
@@ -224,7 +256,7 @@ function finish(
 	let made = { id, rarity, level: Math.max(1, making.level), properties, unique };
 	if (shape.type === "accessory") return { ...made, type: "accessory", shape: shape.shape };
 	let condition = making.isNew ? 1 : random.int(FOUND.from * 100, FOUND.to * 100) / 100;
-	let material = rollMaterial(random, materialsFor(shape), making.level);
+	let material = weighted(random, materialWeights(materialsFor(shape), making.level));
 	if (shape.type === "weapon") {
 		return { ...made, type: "weapon", weapon: shape.weapon, material, condition };
 	}

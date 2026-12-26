@@ -10,7 +10,7 @@ import { createRandom } from "@sdxc/random";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, readyProgress } from "../../test/game";
+import { goDown, growthAt, readyProgress } from "../../test/game";
 
 import type {
 	Controls,
@@ -19,22 +19,34 @@ import type {
 	GameEvent,
 	Item,
 	Progress,
+	Rarity,
 	UniqueId,
 	WeaponKind,
 } from "./types";
 
 import { keptOn, robBags } from "./bags";
-import { BAG_LOSS, BAGS, FIXED_STEP, RARITY, STANDINGS, STOCK, WOUNDS } from "./balance";
+import { BAG_LOSS, BAGS, FIXED_STEP, LOOT, RARITY, STANDINGS, STOCK, WOUNDS } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
 import { createFloor, createFoe } from "./floor";
 import { barOf } from "./foes";
 import { createFoe as createSpecies } from "./foes/create";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
-import { createPart, isDurable, listPrice, materialsOf, powerOf, UNIQUE_PIECES } from "./items";
-import { makeEquipment } from "./loot";
+import {
+	ARMOR_MATERIALS,
+	createPart,
+	isDurable,
+	listPrice,
+	materialsOf,
+	powerOf,
+	SHIELD_MATERIALS,
+	UNIQUE_PIECES,
+	WEAPON_MATERIALS,
+} from "./items";
+import { makeEquipment, materialWeights, rarityWeights } from "./loot";
 import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "./market";
 import { pricesOf } from "./prices";
 import { repair, repairItem } from "./trade";
+import { RARITIES } from "./types";
 
 /** Runs the game for some seconds with the same buttons held, and answers what happened. */
 function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEvent[] {
@@ -130,6 +142,77 @@ describe("making equipment", () => {
 		expect(share(20, isGood)).toBeGreaterThan(share(1, isGood));
 		expect(share(5, (item) => "unique" in item && item.unique !== null)).toBe(0);
 		expect(share(30, (item) => "unique" in item && item.unique !== null)).toBeGreaterThan(0);
+	});
+
+	/** The share of each option on a floor, from 0 to 1. */
+	let sharesOf = <T extends string>(weights: [T, number][]) => {
+		let all = weights.reduce((sum, [, weight]) => sum + weight, 0);
+		return Object.fromEntries(weights.map(([one, weight]) => [one, weight / all])) as Record<
+			T,
+			number
+		>;
+	};
+
+	test("the materials of the first floors go away, and the best ones take over", () => {
+		let armor = (level: number) => sharesOf(materialWeights(ARMOR_MATERIALS, level));
+
+		expect(armor(15).leather).toBeGreaterThan(0.35);
+		expect(armor(39).leather).toBeGreaterThan(0);
+		expect(armor(40).leather).toBe(0);
+		expect(armor(59).iron).toBeGreaterThan(0);
+		for (let level of [60, 80, 100, 300]) {
+			expect(armor(level)).toMatchObject({ leather: 0, iron: 0 });
+			expect(armor(level).orichalcum!).toBeGreaterThan(armor(level).steel!);
+		}
+		expect(armor(100).orichalcum).toBeGreaterThan(0.65);
+	});
+
+	test("light armor stays about as common at every depth, once leather gives way to orichalcum", () => {
+		for (let level = 1; level <= 100; level++) {
+			let { leather, orichalcum } = sharesOf(materialWeights(ARMOR_MATERIALS, level));
+			expect(leather! + orichalcum!).toBeGreaterThan(0.3);
+		}
+	});
+
+	test.each([...Object.entries(WEAPON_MATERIALS), ["shield", SHIELD_MATERIALS] as const])(
+		"a %s can be found on every floor",
+		(_, materials) => {
+			for (let level = 1; level <= 300; level++) {
+				let weights = materialWeights(materials, level).map(([, weight]) => weight);
+				expect(Math.min(...weights)).toBeGreaterThanOrEqual(0);
+				expect(Math.max(...weights)).toBeGreaterThan(0);
+			}
+		},
+	);
+
+	test("common pieces go away and uncommon ones get rare, and leave their place to rare and epic", () => {
+		let on = (level: number) => sharesOf(rarityWeights({ level }));
+
+		expect(on(15).common).toBeGreaterThan(0.6);
+		expect(on(59).common).toBeGreaterThan(0);
+		expect(on(60).common).toBe(0);
+		expect(on(100).uncommon).toBeLessThan(0.06);
+		expect(on(300).uncommon).toBe(0);
+		expect(on(100).rare + on(100).epic).toBeGreaterThan(0.85);
+	});
+
+	test("depth makes legendary and mythic pieces no likelier than the weights they begin with", () => {
+		for (let level of [6, 30, 60, 100]) {
+			let step = 1 + (level - 1) * LOOT.luckier;
+			let plain = RARITIES.map((rarity, index) => RARITY[rarity].weight * step ** index);
+			let all = plain.reduce((sum, weight) => sum + weight, 0);
+			let { legendary, mythic } = sharesOf(rarityWeights({ level }));
+			expect(legendary).toBeCloseTo(plain[4]! / all);
+			expect(mythic).toBeCloseTo(plain[5]! / all);
+		}
+	});
+
+	test("whoever may only have weak pieces still has some, the best of them", () => {
+		let shares = (most: Rarity) => sharesOf(rarityWeights({ level: 100, most }));
+
+		expect(shares("common")).toEqual({ common: 1 });
+		expect(shares("uncommon").uncommon).toBeCloseTo(1);
+		expect(shares("rare").rare).toBeGreaterThan(0.9);
 	});
 
 	test("what a playthrough finds never changes its floors", () => {
@@ -236,6 +319,30 @@ describe("chests", () => {
 		expect(game.progress.bag.items).toHaveLength(1);
 		expect(game.progress.opened).toEqual(["1/0"]);
 		expect(game.nearby()).toBeNull();
+	});
+
+	test("on a deep floor hold only pieces of steel and orichalcum, none of them common", () => {
+		let game = new Game(3, { ...readyProgress(), deepest: 61, growth: growthAt(61) });
+		game.travelTo(61);
+		expect(game.floor).toBe(61);
+		game.closeMeeting();
+		game.room.foes = [];
+		game.progress.bag.items = [];
+		let found: Item[] = [];
+		for (let i = 0; i < 150; i++) {
+			Object.assign(game.hero, { x: 160, y: 130, facing: "up" });
+			game.progress.opened = [];
+			game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
+			hold(game, { dodge: true }, 0.02);
+			hold(game, {}, 0.1);
+			found.push(...game.progress.bag.items.splice(0));
+		}
+		let pieces = found.filter((item) => "rarity" in item);
+		let materials = new Set(pieces.filter(isDurable).map(({ material }) => material));
+
+		expect(pieces.length).toBeGreaterThan(10);
+		expect(materials).toEqual(new Set(["steel", "orichalcum"]));
+		expect(pieces.map(({ rarity }) => rarity)).not.toContain("common");
 	});
 
 	test("wait in another room or another place each day, never at the entrance", () => {
@@ -391,6 +498,21 @@ describe("the shops", () => {
 	function seen(reputation: number, coins = 0): Progress {
 		return { ...readyProgress(), reputation, coins, deepest: 8 };
 	}
+
+	test("the smith of whoever has been deep shows steel and orichalcum alone, up to what the town trusts them with", () => {
+		let ranks = { neutral: "uncommon", good: "rare", excellent: "epic" } as const;
+		for (let [standing, best] of Object.entries(ranks)) {
+			let progress = { ...seen(STANDINGS[standing as keyof typeof ranks]), deepest: 61 };
+			for (let day = 1; day <= 30; day++) {
+				for (let { item } of stockToday(3, { ...progress, day }, "smith")) {
+					if (!isDurable(item)) continue;
+					expect(["steel", "orichalcum"]).toContain(item.material);
+					expect(item.rarity).not.toBe("common");
+					expect(RARITIES.indexOf(item.rarity)).toBeLessThanOrEqual(RARITIES.indexOf(best));
+				}
+			}
+		}
+	});
 
 	test("show a small stock that stays the same all day and changes the next", () => {
 		let progress = seen(STANDINGS.neutral, 99_999);

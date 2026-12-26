@@ -431,19 +431,21 @@ export const EFFECT_AMOUNTS: Readonly<Record<EffectId, number>> = {
 
 /**
  * How equipment is found: how often each type is, how much likelier each floor makes a better rarity, the
- * floor names begin on, and for each material the floor it begins on, its weight there and what it gains
- * on each floor below.
+ * floor names begin on, and for each material the floor it begins on, its weight there, what it gains on
+ * each floor below, and how much more that gain is with every floor. What `fades` goes away little by
+ * little between two floors, and is never found from the second one on.
  */
 export const LOOT = {
 	types: { weapon: 45, shield: 15, armor: 30, accessory: 10, focus: 8 },
 	luckier: 0.02,
 	named: 6,
+	fades: { common: { from: 15, to: 60 }, uncommon: { from: 45, to: 110 } },
 	materials: {
-		wood: { from: 1, weight: 10, grows: 0 },
-		leather: { from: 1, weight: 10, grows: 0 },
-		iron: { from: 1, weight: 10, grows: 0 },
-		steel: { from: 5, weight: 1, grows: 0.35 },
-		orichalcum: { from: 12, weight: 0.3, grows: 0.1 },
+		wood: { from: 1, weight: 10, grows: 0, quickens: 0, fades: { from: 15, to: 40 } },
+		leather: { from: 1, weight: 10, grows: 0, quickens: 0, fades: { from: 15, to: 40 } },
+		iron: { from: 1, weight: 10, grows: 0, quickens: 0, fades: { from: 25, to: 60 } },
+		steel: { from: 5, weight: 1, grows: 0.35, quickens: 0, fades: null },
+		orichalcum: { from: 12, weight: 0.3, grows: 0.1, quickens: 0.01, fades: null },
 	},
 } as const;
 
