@@ -28,6 +28,7 @@ import type {
 	Vector,
 	FocusKind,
 	WeaponKind,
+	UniqueId,
 } from "../services/game/types";
 
 import { BELT, CRYSTAL_VALUES, GEAR_PRICES, WEAPONS } from "../services/game/balance";
@@ -90,6 +91,7 @@ import { FOCUS_KINDS } from "../services/game/types";
 import type { SkillName } from "./player";
 
 import { paceOf, planHeist } from "./heist";
+import { pieceNamed, unnamed, wearing } from "./named";
 import { carefulWay } from "./paths";
 import { Player } from "./player";
 
@@ -113,6 +115,8 @@ export interface Person {
 	isCaster?: boolean;
 	/** Whether they only learn what they find, and never buy a grimoire. */
 	isThrifty?: boolean;
+	/** A piece they wear from the first day and never change, with its name or, to compare, without it. */
+	piece?: { id: UniqueId; isNamed: boolean };
 	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
 	gems?: "wear" | "sell" | "ignore";
 }
@@ -144,6 +148,19 @@ function firstHands({ god, isSwapped, other = "shield", weapon }: Person): Pick<
 	let beside = firstOf("beside", other);
 	return isSwapped ? { right: beside, left: own } : { right: own, left: beside };
 }
+
+/** The floor the piece somebody never changes is made for, about as deep as a descent of a trial gets. */
+const KEPT_LEVEL = 8;
+
+/** What wearing the piece somebody never changes adds to what they hold the first day. */
+function firstPiece({ piece }: Person): Partial<Gear> {
+	if (piece === undefined) return {};
+	let made = piece.isNamed ? pieceNamed(piece.id) : unnamed(piece.id);
+	return wearing({ ...made, id: KEPT, level: KEPT_LEVEL });
+}
+
+/** The id of the piece somebody never changes. */
+const KEPT = "kept";
 
 /** What happened on one floor during a trip. */
 export interface FloorRecord {
@@ -292,7 +309,7 @@ export class Traveler extends Player {
 		this.onEvent = (event) => this.#note(event);
 		this.#choose(person.god);
 		let { progress } = this.game;
-		progress.gear = { ...progress.gear, ...firstHands(person) };
+		progress.gear = { ...progress.gear, ...firstHands(person), ...firstPiece(person) };
 		this.isCaller = person.isCaller === true;
 		this.isCaster = person.isCaster === true;
 		for (let id of person.spells?.ids ?? []) {
@@ -962,6 +979,7 @@ export class Traveler extends Player {
 	/** How good a piece is, for choosing between two of the same slot. */
 	#worth(item: Item | null): number {
 		if (item === null || !isEquipment(item)) return 0;
+		if (item.id === KEPT) return Infinity;
 		let properties = 1 + item.properties.length * 0.05;
 		if (!isDurable(item)) return properties;
 		if (item.condition < 0.3) return 0.01;

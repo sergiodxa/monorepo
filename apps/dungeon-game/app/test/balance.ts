@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages|books]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|mages|books|named]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import type { SpellId } from "../services/game/magic/spells";
-import type { GodId, WeaponKind } from "../services/game/types";
+import type { GodId, UniqueId, WeaponKind } from "../services/game/types";
 
 import * as ALLIES from "../services/game/allies/balance";
 import * as BALANCE from "../services/game/balance";
@@ -21,7 +21,9 @@ import * as ECONOMY from "../services/game/economy/balance";
 import { tripEarnings } from "../services/game/economy/expedition";
 import { GIFTS } from "../services/game/gifts";
 import * as GROWTH from "../services/game/growth/balance";
+import { UNIQUE_PIECES } from "../services/game/items";
 import * as MAGIC from "../services/game/magic/balance";
+import { UNIQUES } from "../services/game/types";
 import * as NOISE from "../services/game/weapons/noise";
 import * as WORLD from "../services/game/world/balance";
 
@@ -372,6 +374,8 @@ interface Options {
 	gods: ReadonlyArray<GodId>;
 	/** The level of the spells of the one stage to play in the report of allies; every stage without it. */
 	stage: number | undefined;
+	/** The pieces with a name to try, every one unless told which. */
+	pieces: ReadonlyArray<UniqueId>;
 }
 
 /** Whole playthroughs of each person with the long sword. */
@@ -685,6 +689,82 @@ function withError(values: ReadonlyArray<number>): string {
 /** The spells of the mages of a trial: the two Hecate gives and one that takes a chant. */
 const CASTS: SpellId[] = ["fireball", "spark", "meteor"];
 
+/** Who tries a piece with a name: somebody who can use it, with the spells and the hands it is made for. */
+function trierOf(id: UniqueId, level: number): Person {
+	let piece = UNIQUE_PIECES[id];
+	let isMade = piece.type === "focus" || (piece.type === "weapon" && isRod(piece.weapon));
+	let { hands = {}, isCaller = false, spells = isMade ? CASTS : [] } = TRIERS[id] ?? {};
+	let beside: WeaponKind = isMade ? "scepter" : "long-sword";
+	let weapon = piece.type === "weapon" ? piece.weapon : beside;
+	let other: Holding = piece.type === "focus" ? piece.focus : "shield";
+	return {
+		skill: "average",
+		god: spells === CASTS && isMade ? "hecate" : "tyr",
+		weapon,
+		other,
+		...hands,
+		isCaller,
+		isCaster: isMade && !isCaller,
+		spells: { ids: spells, level },
+	};
+}
+
+/** Whether a weapon is made for spells. */
+function isRod(weapon: WeaponKind): boolean {
+	return weapon === "staff" || weapon === "scepter";
+}
+
+/** What the pieces made for something in particular need to show it. */
+const TRIERS: Partial<
+	Record<UniqueId, { hands?: Partial<Hands>; isCaller?: boolean; spells?: SpellId[] }>
+> = {
+	fragarach: { hands: { other: "short-sword" } },
+	wukong: { spells: ["rock", "spikes", "fireball"] },
+	circe: { spells: [...ATTACKS.small] },
+	pearl: { spells: ["shard", "gust", "blizzard"] },
+	osiris: { isCaller: true, spells: [...BONES] },
+	yaga: { isCaller: true, spells: [...BONES] },
+	orpheus: { isCaller: true, spells: [...BONES] },
+	fleece: { spells: CASTS },
+	magatama: { spells: CASTS },
+	ra: { spells: ["ray-of-light"] },
+};
+
+/** How much further each piece with a name takes somebody than the same piece without it. */
+async function reportNamed({
+	changes,
+	jobs,
+	learns,
+	pieces,
+	seeds,
+	stage,
+}: Options): Promise<void> {
+	let { level, levels, score } = STAGES.find((one) => one.level === stage) ?? STAGES[1]!;
+	let groups = pieces.flatMap((id) =>
+		[false, true].map((isNamed) => ({
+			person: { ...trierOf(id, level), piece: { id, isNamed } },
+			trips: 1,
+			score,
+			levels,
+			changes,
+			learns,
+		})),
+	);
+	let all = await playAll(groups, seeds, jobs);
+	say(`\n== average, level ${levels + 1}, every attribute at ${score}, ${seeds} runs of each`);
+	table(
+		["piece", "without its name", "with it", "difference"],
+		pieces.map((id, index) => {
+			let [plain, named] = [all[index * 2]!, all[index * 2 + 1]!].map((played) =>
+				played.flat().map(({ deepest }) => deepest),
+			) as [number[], number[]];
+			let share = Math.round((100 * mean(named)) / mean(plain) - 100);
+			return [id, withError(plain), withError(named), `${share}%`];
+		}),
+	);
+	sayStuck(all.flat());
+}
+
 /** Mages who differ only in what they hold, down until they fall, at one point of a playthrough. */
 async function reportRods({ changes, jobs, learns, seeds, stage }: Options): Promise<void> {
 	let { level, levels, score } = STAGES.find((one) => one.level === stage) ?? STAGES[0]!;
@@ -875,6 +955,7 @@ const REPORTS = {
 	allies: reportAllies,
 	mages: reportMages,
 	books: reportBooks,
+	named: reportNamed,
 } as const;
 
 /** Reads everything written to this process. */
@@ -925,6 +1006,7 @@ async function main(): Promise<void> {
 		buys: values.buys,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
 		gods: GODS.filter((one) => values.only === undefined || one === values.only),
+		pieces: UNIQUES.filter((one) => values.only?.split(",").includes(one) ?? true),
 	});
 }
 
