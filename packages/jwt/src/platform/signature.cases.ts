@@ -155,9 +155,9 @@ async function generate(entry: SignatureAlgorithm, extractable: boolean): Promis
 }
 
 /**
- * Signs and verifies under one algorithm and key kind: what the variant signs verifies with Web
- * Crypto, what Web Crypto signs verifies with the variant, a changed input fails, and a short
- * signature is refused, as `false` or as the `null` that hands the token to jose.
+ * Signs and verifies under one algorithm and key kind: the variant and Web Crypto each accept
+ * the other's signature, a changed input fails, and a signature missing its last byte is
+ * refused. The last byte is dropped because an RSA value stays the same without a leading zero.
  *
  * @param variant - The variant under test.
  * @param alg - The algorithm.
@@ -184,7 +184,7 @@ async function roundTrip(
 			)),
 		(await variant.verify(entry, keys.verifying, INPUT, webSigned)) === true,
 		(await variant.verify(entry, keys.verifying, TAMPERED, webSigned)) === false,
-		(await variant.verify(entry, keys.verifying, INPUT, webSigned.subarray(1))) !== true,
+		(await variant.verify(entry, keys.verifying, INPUT, webSigned.subarray(0, -1))) !== true,
 	];
 }
 
