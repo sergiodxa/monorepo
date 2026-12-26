@@ -63,6 +63,23 @@ export const FIRE = branch({
 			},
 			stun: 1.4,
 		},
+		"fire-elemental": {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "burn" },
+				{ level: 10, effect: "endure" },
+				{ level: 20, effect: "area" },
+				{ level: 35, effect: "explode" },
+			],
+			numbers: {
+				power: { from: 1.6, to: 1.85 },
+				mana: { from: 40, to: 44 },
+				cooldown: { from: 40, to: 34 },
+				chant: 1.5,
+				bite: 1.2,
+				range: 80,
+			},
+		},
 	},
 	zones: ["wall", "fire"],
 	falls: ["meteor"],

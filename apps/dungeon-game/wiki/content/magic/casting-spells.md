@@ -17,7 +17,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 
 ## Branches
 
-- **Fire** burns and explodes: [[Fireball]], [[Wall of Flames]] and [[Meteor]].
+- **Fire** burns and explodes: [[Fireball]], [[Wall of Flames]], [[Meteor]] and the [[Fire Elemental]], which fights beside you.
 - **Ice** slows and holds: [[Shard]], [[Blizzard]] and [[Ice Prison]].
 - **Lightning** is quick and stuns: [[Spark]], [[Chain Lightning]] and [[Storm]].
 - **Wind** moves enemies: [[Gust]], [[Whirlwind]] and [[Hurricane]].

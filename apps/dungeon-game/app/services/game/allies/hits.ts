@@ -42,11 +42,15 @@ interface Landing {
 	share?: number;
 }
 
-/** What goes with each hit of an ally, by the effects its spell has. */
-function effectsOf(ally: Ally): HitEffects {
+/**
+ * What goes with each hit of an ally on a foe, by the effects its spell has. A boss never catches fire from
+ * one, since flames that are always fed would empty its bar with nobody else fighting.
+ */
+function effectsOf(ally: Ally, foe: Foe): HitEffects {
 	return {
 		...(hasEffect(ally, "push") ? { push: ALLY_EFFECTS.push } : {}),
 		...(hasEffect(ally, "poison") ? { poison: ALLY_EFFECTS.poison } : {}),
+		...(hasEffect(ally, "burn") && !isBoss(foe.species) ? { burn: ALLY_EFFECTS.burn } : {}),
 	};
 }
 
@@ -67,7 +71,7 @@ export function hitFoe(
 	let { damage, spell } = ALLIES[ally.kind];
 	let { bite } = SPELLBOOK[spell].numbers;
 	let named = namedHit(game, foe, { harm: "ally", spell, damage, direction });
-	let effects = joinEffects(effectsOf(ally), named.effects);
+	let effects = joinEffects(effectsOf(ally, foe), named.effects);
 	let power = powerOfAlly(game, ally) * share * named.power;
 	let hit: Hit = { power, direction, damage, effects };
 	let landed = landingWith(game, ally.given, stunOf(ally))(foe, hit, {

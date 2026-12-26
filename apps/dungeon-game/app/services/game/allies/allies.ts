@@ -34,6 +34,7 @@ import {
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
 import { ALLIES } from "./kinds/index";
+import { stepNature } from "./nature";
 import { hasEffect } from "./state";
 
 /** What the foe an ally already fights is worth over the rest. */
@@ -468,6 +469,7 @@ export function stepAllies(game: Game, seconds: number): void {
 		heed(game, ally);
 		ally.action.time += seconds;
 		stepAction(game, ally, seconds);
+		stepNature(game, ally, seconds);
 		let isOnItsWay = ally.action.kind === "free" && ally.target !== null;
 		if (ally.action.kind !== "rise" && !isOnItsWay) separate(game, ally);
 	}

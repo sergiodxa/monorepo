@@ -38,6 +38,12 @@ export interface AllyOrder {
 	idle: number;
 }
 
+/** A place that glows where an ally of fire has just walked. */
+export interface Ember extends Vector {
+	/** Seconds since it was left. */
+	time: number;
+}
+
 /** Somebody a spell called to fight beside the character. Its place is where its feet are. */
 export interface Ally extends Vector {
 	kind: AllyKind;
@@ -67,6 +73,8 @@ export interface Ally extends Vector {
 	readonly met: WeakSet<Foe>;
 	/** The foes of this room its hits have given the effects of the character's gear to, by id. */
 	readonly given: Set<number>;
+	/** The embers it has left in this room, from the oldest. */
+	embers: Ember[];
 }
 
 /** Something an ally shot, on its way: a dart of the mage or an arrow. */
@@ -109,6 +117,7 @@ export function createAlly(
 		sinceSent: Infinity,
 		met: new WeakSet(),
 		given: new Set(),
+		embers: [],
 	};
 }
 

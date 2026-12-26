@@ -17,7 +17,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 
 ## Ramas
 
-- El **fuego** quema y explota: [[Bola de fuego]], [[Muro de llamas]] y [[Meteoro]].
+- El **fuego** quema y explota: [[Bola de fuego]], [[Muro de llamas]], [[Meteoro]] y el [[Elemental de fuego]], que pelea a tu lado.
 - El **hielo** frena y retiene: [[Esquirla]], [[Ventisca]] y [[Prisión de hielo]].
 - El **rayo** es rápido y aturde: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
 - El **viento** mueve a los enemigos: [[Ráfaga]], [[Torbellino]] y [[Huracán]].

@@ -12,6 +12,7 @@ import { fenrir } from "./bosses/fenrir";
 import { forerunner } from "./bosses/forerunner";
 import { minotaur, talos } from "./bosses/giants";
 import { arachne, hydra } from "./bosses/monsters";
+import { fireElemental } from "./elementals/fire";
 import { hunter, spider, sprite, treant, wasp } from "./forest";
 import { golem, imp, salamander, smithShade, stoneGolem, turret } from "./forge";
 import { fallen, frostArcher, wight, wisp } from "./frozen";
@@ -40,6 +41,7 @@ export const CREATURES = {
 	jelly,
 	golem,
 	"stone-golem": stoneGolem,
+	"fire-elemental": fireElemental,
 	salamander,
 	imp,
 	"smith-shade": smithShade,

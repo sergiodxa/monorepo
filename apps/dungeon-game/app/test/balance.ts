@@ -607,6 +607,7 @@ const COMPANIES: ReadonlyArray<Company> = [
 		other: "skull",
 	},
 	{ name: "calls golem", ids: ["golem"], isCaller: true },
+	{ name: "calls fire elemental", ids: ["fire-elemental"], isCaller: true },
 	{
 		name: "calls golem and two",
 		ids: ["golem", "skeleton-archer", "skeleton-mage"],

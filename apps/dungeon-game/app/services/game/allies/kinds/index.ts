@@ -10,6 +10,7 @@ import type { SpellId } from "../../magic/spells";
 import type { AllyData } from "../ally";
 
 import { ARCHER } from "./archer";
+import { FIRE_ELEMENTAL } from "./fire-elemental";
 import { GOLEM } from "./golem";
 import { MAGE } from "./mage";
 import { WARRIOR } from "./warrior";
@@ -20,6 +21,7 @@ export const ALLIES = {
 	archer: ARCHER,
 	mage: MAGE,
 	golem: GOLEM,
+	"fire-elemental": FIRE_ELEMENTAL,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

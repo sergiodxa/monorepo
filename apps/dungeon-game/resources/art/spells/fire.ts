@@ -1,6 +1,6 @@
 /**
  * The spells of fire: the ball and its burst, the wall that is laid flame by flame, the rock from the
- * sky with its shadow and its explosion, and the fire it leaves on the floor.
+ * sky with its shadow and its explosion, and the fire it leaves on the floor, and the being that comes out of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -301,9 +301,53 @@ const wallOfFlames = {
 /** The rock from the sky: its shadow, its fall, its explosion and the fire it leaves. */
 const meteor = { shadow, flight: rock, impact: burst(42, 7, 14), area: ground };
 
+/** The floor catches fire in a circle, and a column of flames stands up in its middle. */
+const kindles = animate(
+	{ width: 60, height: 66, anchor: [30, 50], frames: 9, rate: 12, loops: false },
+	FIRE,
+	(effect, frame) => {
+		let share = frame / 8;
+		let open = Math.sin(Math.min(1, share * 1.15) * Math.PI);
+		let wide = 8 + 14 * Math.min(1, share * 2);
+		effect.mark(ring(wide, 2, share > 0.7 ? "R" : "f", 0.45, share > 0.5 ? 9 : 0, share));
+		if (open < 0.1) return;
+		effect.mark((x, y) => (Math.hypot(x, y / 0.45) < wide * open * 0.8 ? "d" : null));
+		for (let index = 0; index < 9; index++) {
+			let [x, y] = around(index / 9 + 0.05, wide * 0.8, 0.45);
+			let size = (2.6 + scatter(index, frame) * 2.4) * open;
+			effect.draw(...flame([x, y], size, scatter(index, frame + 9) * 3 - 1.5, FLAME));
+		}
+		effect.draw(...flame([0, 3], 8.5 * open, [2, -1, -2, 1][frame % 4]!, FLAME));
+	},
+);
+
+/** An ember on the floor: a coal that breathes under a flame low enough to walk over. */
+const ember = animate(
+	{ width: 26, height: 22, anchor: [13, 14], frames: 4, rate: 8, loops: true },
+	FIRE,
+	(effect, frame) => {
+		effect.mark(patch(9, "d", "D"));
+		for (let index = 0; index < 4; index++) {
+			let [x, y] = around(index * 0.29 + 0.1, 2 + index * 1.4, 0.6);
+			let beat = [0, 0.6, 1, 0.4][(frame + index) % 4]!;
+			effect.draw(...flame([x, y + 2], 1.8 + beat, beat - 0.5, FLAME));
+		}
+	},
+);
+
+/** The being of fire: it rises, leaves embers, strikes all around it and bursts. */
+const fireElemental = {
+	rise: kindles,
+	embers: ember,
+	falls: burst(20, 6, 14),
+	slam: burst(38, 6, 16),
+	explosion: burst(54, 7, 14),
+};
+
 /** What every spell of fire shows. */
 export const FIRE_ANIMATIONS = {
 	fireball,
 	"wall-of-flames": wallOfFlames,
 	meteor,
+	"fire-elemental": fireElemental,
 } as const;

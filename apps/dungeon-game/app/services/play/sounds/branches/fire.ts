@@ -115,4 +115,32 @@ export const fire = {
 		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
 		loudness: -7.5,
 	}),
+	"fire-elemental-cast": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.4, decay: 0.6, gain: 0.8, cutoff: 260 + v * 40, opens: 2800 }),
+			{
+				instrument: growl({ attack: 0.35, decay: 0.7, gain: 0.45, from: -9, time: 0.45 }),
+				pitch: 40 + v,
+			},
+			...crackle(0.2, 12, 1.4, 0.35, 2200, v),
+			...after(0.9, chime([57 + v, 64 + v, 69 + v], 0.09, 0.5, 0.2)),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
+		loudness: -9.5,
+	}),
+	"fire-elemental-flight": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.18, decay: 0.3, gain: 0.7, cutoff: 420 + v * 40, opens: 900 }),
+			...crackle(0, 6, 0.6, 0.3, 2000, v),
+		],
+		loudness: -17,
+	}),
+	"fire-elemental-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.3, 0.8, 14), pitch: 36 + v },
+			rush(0, { attack: 0.01, decay: 0.3, gain: 0.9, cutoff: 600 + v * 60, opens: 2400 }),
+			...crackle(0.1, 6, 0.5, 0.35, 2300, v),
+		],
+		loudness: -10,
+	}),
 } as const;

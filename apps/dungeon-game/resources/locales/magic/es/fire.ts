@@ -29,6 +29,18 @@ export default {
 				multiply: "Caen tres meteoros.",
 			},
 		},
+		"fire-elemental": {
+			name: "Elemental de fuego",
+			about: "Llama a un ser de fuego que entra primero y deja brasas a su paso.",
+			effects: {
+				burn: "Sus golpes queman.",
+				endure: "Aguanta más golpes.",
+				area: "Cada golpe enciende el piso a su alrededor.",
+				explode: "Estalla al caer.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"fire-elemental": "Mandá a tu ser de fuego contra un enemigo",
+	},
 };

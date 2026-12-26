@@ -1,6 +1,6 @@
 /**
- * What fire does: a ball that flies, a wall across the way the character aims, and rocks that fall from
- * the sky and leave the floor burning.
+ * What fire does: a ball that flies, a wall across the way the character aims, rocks that fall from the sky
+ * and leave the floor burning, and a being of fire who goes first into a fight.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,7 +14,7 @@ import type { Crafts } from "../crafts";
 import { directionTo } from "../../../combat";
 import { pointAhead } from "../../aim";
 import { LEFTOVER } from "../../balance";
-import { aimedOf, landingOf, throwBolts, turned } from "../../craft";
+import { aimedOf, calling, landingOf, throwBolts, turned } from "../../craft";
 import { SPELLBOOK } from "../../spells";
 
 import { METEOR, WALL } from "./balance";
@@ -83,6 +83,7 @@ export const FIRE: Crafts<"fire"> = {
 		fireball: { release: (release) => throwBolts(release) },
 		"wall-of-flames": { shapes: (aimed) => ({ wall: wallOf(aimed) }), release: raiseWall },
 		meteor: { shapes: (aimed) => ({ circles: meteorsOf(aimed) }), release: callMeteors },
+		"fire-elemental": calling("fire-elemental"),
 	},
 	zones: {
 		wall: { push: (zone, foe) => (zone.cast.effects.has("push") ? awayFrom(zone, foe) : null) },

@@ -33,6 +33,18 @@ export default {
 				multiply: "Three meteors fall.",
 			},
 		},
+		"fire-elemental": {
+			name: "Fire Elemental",
+			about: "Calls a being of fire that goes in first and leaves embers behind it.",
+			effects: {
+				burn: "Its blows burn.",
+				endure: "It takes more hits.",
+				area: "Each blow sets off the ground around it.",
+				explode: "It bursts when it falls.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"fire-elemental": "Send your being of fire at a foe",
+	},
 };

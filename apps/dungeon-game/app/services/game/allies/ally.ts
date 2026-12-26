@@ -33,6 +33,16 @@ export interface ShotNumbers {
 	burst?: BurstNumbers;
 }
 
+/** The embers an ally leaves where it walks. */
+export interface TrailNumbers {
+	/** The distance between two, and how far each one reaches. */
+	apart: number;
+	radius: number;
+	/** Seconds each one glows, and seconds it leaves whoever steps on it burning. */
+	lasts: number;
+	burns: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -67,4 +77,6 @@ export interface AllyData {
 	ground?: number;
 	/** What it does as it falls, once its spell has it explode. */
 	burst?: BurstNumbers;
+	/** The embers it leaves where it walks, for one made of fire. */
+	trail?: TrailNumbers;
 }

@@ -6,7 +6,10 @@ aliases:
 icon: /images/items/skeleton-warrior.png
 ---
 
-Four spells call somebody who fights beside you: the [[Skeleton Warrior]], the [[Skeleton Archer]], the [[Skeleton Mage]] and the [[Golem (spell)]]. Each spell keeps one ally, so with three of them you go around with a small company.
+Some spells call somebody who fights beside you. Each spell keeps one ally, so with three of them you go around with a small company.
+
+- **Skeletons**: the [[Skeleton Warrior]], the [[Skeleton Archer]] and the [[Skeleton Mage]].
+- **Elementals**: the [[Golem (spell)]] and the [[Fire Elemental]]. Only one of them comes with you at a time: calling another sends the first one away.
 
 ## How they fight
 

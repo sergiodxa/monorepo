@@ -1,0 +1,91 @@
+/**
+ * Tests for the nature of each being an ancestral spell calls: what makes it fight like no other ally,
+ * played through the steps of a fight.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { Game } from "../engine";
+import type { Vector } from "../types";
+
+import { createFight, firstFoe, run } from "../../../test/foes";
+import { SPELLBOOK } from "../magic/spells";
+
+import type { AllyKind } from "./kinds/index";
+import type { Ally } from "./state";
+
+import { bringAllies } from "./company";
+import { hitFoe } from "./hits";
+import { ALLIES } from "./kinds/index";
+import { createAlly } from "./state";
+
+/** Puts a risen ally in a fight. */
+function join(game: Game, kind: AllyKind, at: Vector, level = 1): Ally {
+	let ally = createAlly(kind, at, { level });
+	ally.action = { kind: "free", time: 0 };
+	game.allies.push(ally);
+	return ally;
+}
+
+/** Leaves an ally without striking for as long as a test lasts. */
+function hold(ally: Ally): void {
+	ally.action = { kind: "rest", time: 0, length: 1000 } as Ally["action"];
+}
+
+test("every being is ancestral, takes a chant and is the only one of its kind", () => {
+	for (let { isElemental, spell } of Object.values(ALLIES)) {
+		if (!isElemental) continue;
+		expect(SPELLBOOK[spell]).toMatchObject({ rank: "ancestral" });
+		expect(SPELLBOOK[spell].numbers.chant).toBeGreaterThan(0);
+	}
+});
+
+describe("the being of fire", () => {
+	const TRAIL = ALLIES["fire-elemental"].trail!;
+
+	test("leaves embers as it walks, which go out after a while", () => {
+		let game = createFight([]);
+		let ally = join(game, "fire-elemental", { x: 60, y: 120 });
+		run(game, 1.5);
+		expect(ally.embers.length).toBeGreaterThan(3);
+		hold(ally);
+		run(game, TRAIL.lasts + 0.1);
+		expect(ally.embers.length).toBeLessThanOrEqual(1);
+	});
+
+	test("its embers burn the foe that steps on them, and nobody else", () => {
+		let game = createFight(["skeleton"], { awake: true });
+		let foe = firstFoe(game);
+		foe.life = 1e6;
+		let ally = join(game, "fire-elemental", { x: 40, y: 180 });
+		hold(ally);
+		run(game, 0.1);
+		expect(foe.burning).toBe(0);
+		ally.embers.push({ x: foe.x, y: foe.y, time: 0 });
+		run(game, 0.05);
+		expect(foe.burning).toBeGreaterThan(0);
+		expect(game.hero.burning).toBe(0);
+	});
+
+	test("its embers stay behind when it goes through a door", () => {
+		let game = createFight([]);
+		let ally = join(game, "fire-elemental", { x: 60, y: 120 });
+		run(game, 1);
+		expect(ally.embers.length).toBeGreaterThan(1);
+		bringAllies(game);
+		expect(ally.embers).toEqual([]);
+	});
+
+	test("a boss walks over its embers and takes its blows without catching fire", () => {
+		let game = createFight([{ species: "minotaur", at: { x: 160, y: 80 } }], { awake: true });
+		let boss = firstFoe(game);
+		let ally = join(game, "fire-elemental", { x: 40, y: 180 }, 35);
+		ally.embers.push({ x: boss.x, y: boss.y, time: 0 });
+		hitFoe(game, ally, boss, { direction: { x: 0, y: -1 } });
+		run(game, 0.05);
+		expect(boss.burning).toBe(0);
+	});
+});

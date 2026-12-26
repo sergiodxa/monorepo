@@ -112,6 +112,7 @@ export function bringAllies(game: Game): void {
 			order: null,
 			stuck: 0,
 			safe: 0,
+			embers: [],
 		});
 		ally.given.clear();
 		ally.facing = game.hero.facing;

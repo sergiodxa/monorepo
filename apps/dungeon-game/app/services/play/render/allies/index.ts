@@ -10,16 +10,20 @@ import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Ally } from "~/app/services/game/allies/state";
 
 import { ALLY_TIMES } from "~/app/services/game/allies/balance";
+import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { snap } from "~/resources/art/sprite";
 
 import type { SpellLight } from "../magic/drawing";
 import type { Brush, Scene, Standing } from "../scene";
 
 import { castShadow } from "../brush";
+import { FLOOR } from "../marks";
+import { drawEffectAt } from "../studio";
 
 import type { AllyDrawing } from "./drawing";
 
 import { ARCHER_DRAWING } from "./archer";
+import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
 import { GOLEM_DRAWING } from "./golem";
 import { MAGE_DRAWING } from "./mage";
 import { WARRIOR_DRAWING } from "./warrior";
@@ -30,6 +34,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	archer: ARCHER_DRAWING,
 	mage: MAGE_DRAWING,
 	golem: GOLEM_DRAWING,
+	"fire-elemental": FIRE_ELEMENTAL_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
@@ -53,9 +58,33 @@ function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
 	context.restore();
 }
 
-/** The allies of the character, each to draw at its turn. */
+/** How embers show: the seconds they take to go out, the light of one, and how many share each light. */
+const EMBERS = { fades: 0.8, light: 0.22, each: 3 } as const;
+
+/** How much an ember still glows, from 0 to 1. */
+function glowOf(kind: AllyKind, time: number): number {
+	let { trail } = ALLIES[kind];
+	return Math.min(1, Math.max(0, ((trail?.lasts ?? 0) - time) / EMBERS.fades));
+}
+
+/** The embers an ally has left on the floor. */
+function embersOf(brush: Brush, { kind, embers }: Ally): Standing[] {
+	let name = `${ALLIES[kind].spell}/embers`;
+	return embers.map((ember) => ({
+		y: FLOOR,
+		draw: () => {
+			let opacity = glowOf(kind, ember.time);
+			void drawEffectAt(brush, name, ember, { time: ember.time + ember.x, opacity });
+		},
+	}));
+}
+
+/** The allies of the character and what they leave on the floor, each to draw at its turn. */
 export function alliesOf(brush: Brush, scene: Scene): Standing[] {
-	return scene.game.allies.map((ally) => ({ y: ally.y, draw: () => drawAlly(brush, scene, ally) }));
+	return scene.game.allies.flatMap((ally) => [
+		{ y: ally.y, draw: () => drawAlly(brush, scene, ally) },
+		...embersOf(brush, ally),
+	]);
 }
 
 /** Draws what the allies shot, with its shadow under it. */
@@ -67,14 +96,22 @@ export function drawDarts(brush: Brush, scene: Scene): void {
 	}
 }
 
-/** The light of the eyes of each ally and of each dart, which keeps them in sight in the dark. */
+/** The light of each ally, of each dart and of what they leave burning, which keeps them in sight in the dark. */
 export function alliesLights({ allies, darts }: Scene["game"]): SpellLight[] {
 	let eyes = allies.map(({ kind, x, y }) => ({ ...ALLY_DRAWINGS[kind].light, x, y: y - 12 }));
 	let thrown = darts.flatMap(({ owner, x, y }) => {
 		let { shot } = ALLY_DRAWINGS[owner.kind];
 		return shot === undefined ? [] : [{ ...shot.light, x, y }];
 	});
-	return [...eyes, ...thrown];
+	let left = allies.flatMap(({ embers, kind }) =>
+		embers
+			.filter((_, index) => index % EMBERS.each === 0)
+			.map(({ time, x, y }) => {
+				let { glow } = ALLY_DRAWINGS[kind].light;
+				return { glow, x, y, size: EMBERS.light * glowOf(kind, time) };
+			}),
+	);
+	return [...eyes, ...thrown, ...left];
 }
 
 /** Draws over the dark the life of each ally that was hit a moment ago or has little left. */

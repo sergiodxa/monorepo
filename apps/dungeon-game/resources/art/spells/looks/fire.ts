@@ -69,12 +69,32 @@ const METEOR: Grid = [
 	"....oo..........",
 ];
 
+const FIRE_ELEMENTAL: Grid = [
+	".......o........",
+	"......oRo.o.....",
+	"....o.oRRoRo....",
+	"...oRoRrrRRo....",
+	"...oRRrrrrRo....",
+	"...oRrffffrRo...",
+	"..oRrfoffofrRo..",
+	"..oRrffffffrRo..",
+	"...oRrfoofrRo...",
+	".oo.oRrrrrRo.oo.",
+	"orfoRRrffrRRofro",
+	"orfRRrfwwfrRRfro",
+	".oRRRrfwwfrRRRo.",
+	"..oo.oRrrRo.oo..",
+	".....oRRRRo.....",
+	"......oooo......",
+];
+
 /** The look of fire. */
 export const FIRE_LOOK: BranchLook<"fire"> = {
 	icons: {
 		fireball: { grid: FIREBALL, palette: FIRE },
 		"wall-of-flames": { grid: WALL, palette: FIRE },
 		meteor: { grid: METEOR, palette: FIRE },
+		"fire-elemental": { grid: FIRE_ELEMENTAL, palette: FIRE },
 	},
 	circle: { palette: FIRE, floor: "D", line: "r", light: "f", corners: 3, skip: 1 },
 	glow: {
