@@ -23,6 +23,12 @@ export const MAGIC_POINTS = {
 	recovery: { each: 1 / 1000, most: 3.5 },
 } as const;
 
+/**
+ * What a basic attack spell costs besides its own mana: this share of it for each time the bar of
+ * {@link MANA} fits again in the character's. A bar as it is at the start pays the spell alone.
+ */
+export const DEEP_BAR = { each: 0.45 } as const;
+
 /** Seconds between a spell and its echo, for a character whose spells sometimes repeat. */
 export const ECHO_DELAY = 0.3;
 

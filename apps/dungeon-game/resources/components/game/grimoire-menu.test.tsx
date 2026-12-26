@@ -13,6 +13,7 @@ import type { MagicProgress } from "~/app/services/game/magic/progress";
 import type { SpellId } from "~/app/services/game/magic/spells";
 
 import { learnSpell, noMagic } from "~/app/services/game/magic/progress";
+import { costAt } from "~/app/services/game/magic/spells";
 import { translatorFor } from "~/app/services/play/language";
 import EN from "~/resources/locales/magic/en";
 
@@ -29,7 +30,7 @@ function knowing(...spells: SpellId[]): MagicProgress {
 /** A grimoire of Storm as the page gets it. */
 function open(magic: MagicProgress): Promise<string> {
 	return renderToString(
-		<GrimoireMenu id="book" t={translatorFor("en")} spell="storm" magic={magic} />,
+		<GrimoireMenu id="book" t={translatorFor("en")} spell="storm" magic={magic} bar={40} />,
 	);
 }
 
@@ -73,7 +74,7 @@ test("with the three places taken, forgetting any of them is asked about first",
 test("the pause lists each spell beside the button that casts it", async () => {
 	let magic = knowing("spark", "storm");
 	let html = await renderToString(
-		<SpellsMenu id="spells" t={translatorFor("es")} device="keyboard" magic={magic} />,
+		<SpellsMenu id="spells" t={translatorFor("es")} device="keyboard" magic={magic} bar={40} />,
 	);
 	expect(html.match(/<kbd[^>]*>\w/g)?.map((key) => key.at(-1))).toEqual(["W", "E", "R"]);
 	expect(html).toContain("Chispa");
@@ -93,6 +94,7 @@ test("the pause says whether Healing can still treat a wound on this floor, and 
 				id="spells"
 				t={translatorFor("en")}
 				device="keyboard"
+				bar={40}
 				magic={knowing("healing", "sanctuary")}
 				mends={mends}
 			/>,
@@ -104,4 +106,22 @@ test("the pause says whether Healing can still treat a wound on this floor, and 
 	let town = await noteOf(null);
 	expect(town).not.toContain(ready);
 	expect(town).not.toContain(used);
+});
+
+test("a basic spell shows what it costs whoever has the bar they have", async () => {
+	let shown = async (bar: number) =>
+		renderToString(
+			<SpellsMenu
+				id="spells"
+				t={translatorFor("en")}
+				device="keyboard"
+				bar={bar}
+				magic={knowing("fireball")}
+			/>,
+		);
+	let costOf = (bar: number) =>
+		translatorFor("en")("magic.cost", { mana: Math.round(costAt("fireball", 1, bar)) });
+	expect(costOf(140)).not.toBe(costOf(40));
+	expect(await shown(40)).toContain(costOf(40));
+	expect(await shown(140)).toContain(costOf(140));
 });

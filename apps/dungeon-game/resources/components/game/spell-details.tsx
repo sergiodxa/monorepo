@@ -13,7 +13,7 @@ import { css } from "remix/component";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
 
-import { SPELLBOOK, statsAt } from "~/app/services/game/magic/spells";
+import { costAt, SPELLBOOK, statsAt } from "~/app/services/game/magic/spells";
 import { effectText, spellName } from "~/app/services/play/magic-texts";
 import { SPELL_ICONS } from "~/resources/art/spells/icons";
 
@@ -57,15 +57,18 @@ namespace SpellFacts {
 		t: I18n["t"];
 		spell: SpellId;
 		level: number;
+		/** The points of the full bar of mana of whoever would cast it, which a basic spell costs more to. */
+		bar: number;
 	}
 }
 
 /** The element and the rank of a spell, and the mana and the wait it takes at a level. */
 export function SpellFacts(handle: Handle<SpellFacts.Props>) {
 	return () => {
-		let { level, spell, t } = handle.props;
+		let { bar, level, spell, t } = handle.props;
 		let { element, rank } = SPELLBOOK[spell];
-		let { cooldown, mana } = statsAt(spell, level);
+		let { cooldown } = statsAt(spell, level);
+		let mana = costAt(spell, level, bar);
 		return (
 			<p
 				mix={css({

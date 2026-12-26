@@ -8,9 +8,11 @@
 
 import type { EffectId } from "../types";
 
+import { calledBy } from "../allies/balance";
+
 import type { Growth } from "./balance";
 
-import { PAST_LAST, SPELL_NUMBERS } from "./balance";
+import { DEEP_BAR, MANA, PAST_LAST, SPELL_NUMBERS } from "./balance";
 
 /** The spells, by element and from basic to superior. */
 export const SPELLS = [
@@ -346,4 +348,15 @@ export function statsAt(spell: SpellId, level: number): SpellStats {
 	}
 	let past = 1 + PAST_LAST.gain * Math.log1p(Math.max(0, level - last) / PAST_LAST.pace);
 	return { power: grown(power) * past, mana: grown(mana), cooldown: grown(cooldown) };
+}
+
+/**
+ * The mana a spell takes from a character whose full bar has `full` points. A basic attack spell takes more
+ * from a bigger bar, so nobody lives on the cheapest spells alone; the rest and the ones that call an ally
+ * cost the same to everyone.
+ */
+export function costAt(spell: SpellId, level: number, full: number): number {
+	let { mana } = statsAt(spell, level);
+	if (SPELLBOOK[spell].rank !== "basic" || calledBy(spell) !== null) return mana;
+	return mana * (1 + DEEP_BAR.each * Math.max(0, full / MANA.full - 1));
 }

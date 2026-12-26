@@ -32,6 +32,8 @@ Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otra
 
 Empezás con {{magic.MANA.full}} puntos. Vuelven a {{magic.MANA.perSecond}} por segundo, desde {{magic.MANA.delay}} segundo después del último hechizo. El atributo magia te da más maná y hace que vuelva más rápido. Una noche en la cama y un campamento llenan la barra.
 
+Cuanto más grande es tu barra, más cuesta un hechizo básico de ataque: {{percent magic.DEEP_BAR.each}} más por cada {{magic.MANA.full}} puntos después de los primeros {{magic.MANA.full}}. Una barra más grande igual te da más lanzamientos, pero los hechizos más baratos solos no te llevan a los pisos profundos. Mezclalos con hechizos más fuertes o con un arma. El menú de hechizos muestra lo que te cuesta cada uno ahora.
+
 Además, cada hechizo tiene una espera antes de que puedas lanzarlo otra vez, aunque te sobre maná. Por eso tres hechizos distintos son mejores que uno.
 
 ## Rangos

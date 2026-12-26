@@ -598,6 +598,9 @@ A hit resolves in order:
 
 - Between those levels, damage rises while mana cost and cooldown fall. After the last effect
   only damage rises, by less each time.
+- A basic attack spell costs 45% more for each time the starting bar of 40 fits in the character's past the
+  first. Mana comes back faster with the magic attribute, so from level 2 on the cheapest spells never ran out, and
+  simulated characters who cast nothing else got twice as deep as everyone.
 - Shared effects: burn, explode, poison; slow, stun, push; pierce, bounce, multiply, chase; leave
   an area on the floor; recover stamina, recover mana.
 

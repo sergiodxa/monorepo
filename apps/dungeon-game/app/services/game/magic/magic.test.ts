@@ -24,7 +24,7 @@ import { Aim } from "./aim";
 import { BURN, CHAIN, MANA, SLOWED, SPELL_NUMBERS, SPELL_PUSH, STUN, WALL } from "./balance";
 import { Magic } from "./magic";
 import { learnSpell, magicStatsOf, noMagic } from "./progress";
-import { lastLevelOf, SPELLBOOK, SPELLS, statsAt } from "./spells";
+import { costAt, lastLevelOf, SPELLBOOK, SPELLS, statsAt } from "./spells";
 
 /** Facing up, the way every foe of these tests stands from the character. */
 const UP: Vector = { x: 0, y: -1 };
@@ -286,6 +286,37 @@ describe("skills", () => {
 		arena.run(FIXED_STEP);
 
 		expect(arena.kinds).toContain("cast");
+	});
+});
+
+describe("what a spell costs", () => {
+	let attacks = SPELLS.filter((id) => SPELLBOOK[id].rank === "basic" && calledBy(id) === null);
+
+	test("a bar as it is at the start, or smaller, pays the spell alone", () => {
+		for (let id of SPELLS) {
+			for (let full of [MANA.full, MANA.full / 2])
+				expect(costAt(id, 1, full)).toBe(statsAt(id, 1).mana);
+		}
+	});
+
+	test.each(attacks)("%s costs more with a bigger bar, which still pays for more casts", (id) => {
+		let [small, big] = [MANA.full, MANA.full * 4];
+		expect(costAt(id, 10, big)).toBeGreaterThan(costAt(id, 10, small) * 1.5);
+		expect(big / costAt(id, 10, big)).toBeGreaterThan(small / costAt(id, 10, small));
+	});
+
+	test("the other ranks and the ones that call an ally cost everyone the same", () => {
+		for (let id of SPELLS.filter((one) => !attacks.includes(one)))
+			expect(costAt(id, 10, MANA.full * 4)).toBe(statsAt(id, 10).mana);
+	});
+
+	test("casting takes what the place of the spell shows", () => {
+		let full = MANA.full * 3;
+		let arena = new Arena("fireball", { stats: { ...magicStatsOf(0), mana: full } });
+		let { mana } = arena.magic.status(0)!;
+		expect(mana).toBeCloseTo(costAt("fireball", 1, full));
+		arena.cast();
+		expect(arena.magic.mana).toBeCloseTo(full - mana);
 	});
 });
 

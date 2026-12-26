@@ -33,7 +33,7 @@ import {
 import { SpellField } from "./field";
 import { knownSpell, practice } from "./progress";
 import { landingsOf, releaseSpell } from "./release";
-import { effectsAt, SPELLBOOK, statsAt } from "./spells";
+import { costAt, effectsAt, SPELLBOOK, statsAt } from "./spells";
 
 /** What the player and the character are doing in a step. */
 export interface MagicInput extends PointerInput {
@@ -145,7 +145,7 @@ export class Magic {
 		let known = this.progress.slots[slot] ?? null;
 		if (known === null) return null;
 		let weave = this.#weaveOf(known.spell);
-		let mana = statsAt(known.spell, known.level).mana * (weave?.mana ?? 1);
+		let mana = costAt(known.spell, known.level, this.#stats.mana) * (weave?.mana ?? 1);
 		let cooldown = this.#cooldowns.get(known.spell);
 		return {
 			known,
@@ -331,7 +331,8 @@ export class Magic {
 	#cast(world: SpellWorld, known: KnownSpell, pointing: Pointing): void {
 		let { hero } = world;
 		let { level, spell } = known;
-		let { cooldown, mana } = statsAt(spell, level);
+		let { cooldown } = statsAt(spell, level);
+		let mana = costAt(spell, level, this.#stats.mana);
 		let weave = this.#weaveOf(spell);
 		this.#casts++;
 		this.mana = Math.max(0, this.mana - mana * (weave?.mana ?? 1));
