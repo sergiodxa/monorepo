@@ -20,4 +20,4 @@ Dos piezas de [[Armadura|armadura]] pesada hacen que ruedes {{loss fight.WEIGHT.
 
 ## Qué la mejora
 
-Con más agilidad rodás más lejos. Algunas [[Habilidades]] la hacen más barata, más larga, o fortalecen los golpes que das después.
+Con más agilidad rodás más lejos. Algunas [[Habilidades]] la hacen más barata, más larga, o fortalecen los golpes que das después. Con un hechizo de runas entrenado, cada voltereta deja una runa chica atrás: mirá [[Runa explosiva]].

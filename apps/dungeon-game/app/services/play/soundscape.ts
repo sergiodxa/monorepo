@@ -17,6 +17,7 @@ import { TILE } from "~/app/services/game/floor";
 import { isTired } from "~/app/services/game/foes";
 import { bossPartyOf } from "~/app/services/game/foes/parties";
 import { HANDS } from "~/app/services/game/items";
+import { isLit } from "~/app/services/game/magic/branches/runes/craft";
 import { hasPair, heldIn } from "~/app/services/game/weapons/hands";
 import { spikesAt } from "~/app/services/game/world/traps";
 
@@ -236,10 +237,14 @@ export class Soundscape {
 		this.#watchFlights(field);
 	}
 
-	/** Repeats the sound of the spells in the air, and ends that of the ones that are over. */
+	/**
+	 * Repeats the sound of the spells in the air, and ends that of the ones that are over. A rune that waits
+	 * is heard once it is about to go off.
+	 */
 	#watchFlights({ bolts, falls, storms, zones }: Spellcraft["field"]): void {
 		let now = performance.now();
-		let flying = new Set([...bolts, ...falls, ...storms, ...zones].map(({ cast }) => cast.spell));
+		let heard = [...bolts, ...falls, ...storms, ...zones.filter(isLit)];
+		let flying = new Set(heard.map(({ cast }) => cast.spell));
 		for (let [spell, { hush }] of this.#flights) {
 			if (flying.has(spell)) continue;
 			hush();

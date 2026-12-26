@@ -20,4 +20,4 @@ Two pieces of heavy [[Armor]] make your roll {{loss fight.WEIGHT.roll}} shorter,
 
 ## What makes it better
 
-Agility makes you roll further. Some [[Skills]] make it cheaper, longer, or follow it with stronger hits.
+Agility makes you roll further. Some [[Skills]] make it cheaper, longer, or follow it with stronger hits. Once a spell of runes is trained, each roll leaves a small rune behind: see [[Blast Rune]].

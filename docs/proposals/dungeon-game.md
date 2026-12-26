@@ -575,6 +575,7 @@ The feats of each god:
 | Darkness   | Venom Dart       | Mist            | Eclipse       | Shadow            |
 | Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage | Raise the Fallen  |
 | Nature     | Wolf             | Hawk            | Bear          | White Stag        |
+| Runes      | Blast Rune       | Binding Rune    | Runic Circle  | Rune Guardian     |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -607,7 +608,15 @@ The feats of each god:
 | Hawk              | Calls a hawk that dives from the air, is safe while it flies and finds hidden foes                                                       | Goes through a foe; stuns; dives twice                                              |
 | Bear              | Calls a bear that foes turn to first, which no hit stops                                                                                 | Lasts longer; pushes; stuns; strikes the ground                                     |
 | White Stag        | Calls a stag that seldom fights: other animals hit harder and slowly heal near it, and it gives mana back                                | More mana; stamina; smaller wounds near it; slows foes                              |
+| Blast Rune        | A rune on the floor that bursts under a foe                                                                                              | Pushes; reaches further                                                             |
+| Binding Rune      | A rune on the floor that hurts and holds for 2 seconds                                                                                   | Slows; reaches further; its chains burst                                            |
+| Runic Circle      | A ring around the character that hurts and throws out whoever is in it, for seven seconds                                                | Slows; grows; stuns; bursts at its end                                              |
+| Rune Guardian     | A stone that stays put and shoots whoever comes near                                                                                     | Goes through a foe; takes more hits; two shots; explodes                            |
 
+- **Runes** land under the foe aimed at, or as far as the player points: a tap leaves one 50 pixels ahead, and holding
+  a direction takes it from 24 pixels to 140 in 0.9 seconds. Under a foe one goes off after half a second wherever that
+  foe goes, and otherwise as soon as somebody steps on it. Three wait for 40 seconds, and the oldest makes room. The
+  small ones a roll leaves from level 10 wait apart, two of them for 10 seconds, cost nothing and train nothing.
 - **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
   Past that it still hurts whoever is around.
 - **Summoned allies** fight by themselves and have their own life. Each spell has one ally at a time:
@@ -630,6 +639,8 @@ The feats of each god:
     renewed in the middle of a fight.
   - The skeleton warrior is the wall of its branch: its shield leaves 70% of a hit from the front and keeps it on its
     feet, and foes turn to it a little before others. The golem of the earth branch is the big wall.
+  - The guardian of runes never walks. An order has it sink and come out beside the foe or the spot, unless it can
+    already shoot that foe, and in each room it comes out beside the character.
   - The archer and the mage fight from afar with little life. The archer reaches further, shoots more often, pierces and
     steps back while it draws; each arrow is weaker than a dart. Both need to see their target, and what they shoot
     passes by the character and the other allies.

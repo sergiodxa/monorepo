@@ -31,6 +31,7 @@ import {
 import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
 import { isBurdened } from "./gear";
 import { HANDS } from "./items";
+import { leaveTrace } from "./magic/branches/runes/craft";
 import { move } from "./movement";
 import { powerOfPiece } from "./named/named";
 import { aimBow, loose } from "./weapons/bow";
@@ -156,6 +157,7 @@ function startDodge(game: Game, controls: Controls): void {
 	hero.facing = facingOf(direction);
 	hero.action = { kind: "dodge", time: 0, direction, evaded: false };
 	if (hero.combo.hits > 0) hero.combo.time = Math.max(hero.combo.time, COMBO.window);
+	leaveTrace(game);
 	game.emit("dodge", hero);
 }
 

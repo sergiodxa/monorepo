@@ -17,6 +17,7 @@ import { LIGHT } from "./light/craft";
 import { LIGHTNING } from "./lightning/craft";
 import { NATURE } from "./nature/craft";
 import { NECROMANCY } from "./necromancy/craft";
+import { RUNIC_CRAFTS } from "./runes/craft";
 import { WIND } from "./wind/craft";
 
 import type { Branches, FallKind, ZoneKind } from "./index";
@@ -39,6 +40,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	darkness: DARKNESS,
 	necromancy: NECROMANCY,
 	nature: NATURE,
+	runes: RUNIC_CRAFTS,
 };
 
 /** Joins one part of every branch. */

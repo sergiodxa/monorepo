@@ -22,7 +22,7 @@ Your animals wear a garland of leaves, so you can tell your wolf from the ones t
 
 ## How they fight
 
-An ally follows you and attacks on its own, with a warning before each hit as enemies have. It goes for any enemy that is fighting, and starts the fight with one that has not noticed you when it is near you and in sight. It leaves whoever goes too far from you and comes back to your side. If it is left behind, it appears beside you.
+An ally follows you, except the guardian, which stays where it came out, and attacks on its own, with a warning before each hit as enemies have. It goes for any enemy that is fighting, and starts the fight with one that has not noticed you when it is near you and in sight. It leaves whoever goes too far from you and comes back to your side. If it is left behind, it appears beside you.
 
 It cannot see an enemy that hides, except for the hawk, which finds them for everyone. It waits for you to begin while the prey of [[Neith]] or the guards of [[Hermes]] have not noticed you.
 
@@ -33,7 +33,7 @@ Your own attacks and spells never hurt your allies, and they never block your wa
 While an ally stands and there is an enemy to fight, the button of its spell sends it instead of casting. An arrow over the spell tells you so.
 
 - **Tap** it to send the ally at the enemy ahead of you, or at the nearest one.
-- **Hold** it to aim, and let go to send the ally at the enemy under the line. With nobody there, it goes to that spot, fights whoever is near, and comes back after {{allies.ORDERS.waits}} seconds with nobody to fight. The archer holds the spot and shoots from it at whoever it sees.
+- **Hold** it to aim, and let go to send the ally at the enemy under the line. With nobody there, it goes to that spot, fights whoever is near, and comes back after {{allies.ORDERS.waits}} seconds with nobody to fight. The archer holds the spot and shoots from it at whoever it sees, and the guardian comes out of the floor there.
 
 Sending costs no mana and has no wait, and you can keep walking, guarding or attacking meanwhile. A ring in the ally's color shows where it is going. The ally stays on that enemy anywhere in the room, even one that has not noticed you, until it falls, you send the ally somewhere else or you leave the room.
 

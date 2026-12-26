@@ -26,6 +26,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - La **oscuridad** envenena y debilita: [[Dardo venenoso]], [[Niebla]], [[Eclipse]] y la [[Sombra]], que pega por la espalda.
 - La **nigromancia** llama [[Aliados]]: [[Esqueleto guerrero]], [[Esqueleto arquero]], [[Esqueleto mago]] y [[Alzar caído]], que trae de vuelta al último enemigo que venciste.
 - La **naturaleza** llama animales, más fuertes en manada: [[Lobo (hechizo)|Lobo]], [[Halcón]], [[Oso]] y [[Ciervo blanco]].
+- Las **runas** esperan en el piso y responden a quien tenés encima: [[Runa explosiva]], [[Runa de atadura]], [[Círculo rúnico]] y el [[Guardián rúnico]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 

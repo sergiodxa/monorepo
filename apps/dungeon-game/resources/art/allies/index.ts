@@ -19,6 +19,7 @@ import { ICE_ELEMENTAL_LOOK } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_LOOK } from "./light-elemental";
 import { MAGE_LOOK } from "./mage";
 import { RAISED_LOOK } from "./raised";
+import { SENTINEL_LOOK } from "./sentinel";
 import { SHADOW_LOOK } from "./shadow";
 import { STAG_LOOK } from "./stag";
 import { THUNDER_ELEMENTAL_LOOK } from "./thunder-elemental";
@@ -42,6 +43,7 @@ export const ALLY_LOOKS = {
 	hawk: HAWK_LOOK,
 	bear: BEAR_LOOK,
 	stag: STAG_LOOK,
+	sentinel: SENTINEL_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

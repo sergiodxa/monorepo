@@ -4,6 +4,7 @@ aliases:
   - Book
   - Orb
   - Skull
+  - Runestone
   - Mage's object
 icon: /images/items/orb.png
 ---

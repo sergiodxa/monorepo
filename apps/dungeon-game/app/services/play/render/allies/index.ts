@@ -34,6 +34,7 @@ import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
 import { MAGE_DRAWING } from "./mage";
 import { RAISED_DRAWING } from "./raised";
+import { SENTINEL_DRAWING } from "./sentinel";
 import { SHADOW_DRAWING } from "./shadow";
 import { STAG_DRAWING } from "./stag";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
@@ -57,6 +58,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	hawk: HAWK_DRAWING,
 	bear: BEAR_DRAWING,
 	stag: STAG_DRAWING,
+	sentinel: SENTINEL_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

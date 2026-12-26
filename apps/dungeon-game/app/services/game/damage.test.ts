@@ -20,9 +20,12 @@ describe("the types of damage", () => {
 		expect(WEAPON_DAMAGE.fists).toBe("blunt");
 	});
 
-	test("each spell does one of the seven of magic, by its branch, and only animals do another", () => {
-		let magic = SPELLS.filter((spell) => SPELLBOOK[spell].element !== "nature");
-		for (let spell of magic) expect(MAGIC_DAMAGE_TYPES).toContain(damageOfSpell(spell));
+	test("each spell does one of the seven of magic by its branch, and only animals and runes do another", () => {
+		let physical = SPELLS.filter((spell) => !MAGIC_DAMAGE_TYPES.includes(damageOfSpell(spell)));
+		let branches = new Set(physical.map((spell) => SPELLBOOK[spell].element));
+		expect([...branches]).toEqual(["nature", "runes"]);
+		expect(damageOfSpell("blast-rune")).toBe("blunt");
+		expect(damageOfSpell("runic-circle")).toBe("blunt");
 		expect(damageOfSpell("meteor")).toBe("fire");
 		expect(damageOfSpell("shard")).toBe("ice");
 		expect(damageOfSpell("storm")).toBe("lightning");

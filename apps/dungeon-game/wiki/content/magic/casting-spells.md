@@ -26,6 +26,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - **Darkness** poisons and weakens: [[Venom Dart]], [[Mist]], [[Eclipse]] and the [[Shadow]], which strikes from behind.
 - **Necromancy** calls [[Allies]]: [[Skeleton Warrior]], [[Skeleton Archer]], [[Skeleton Mage]] and [[Raise the Fallen]], which brings back the last enemy you beat.
 - **Nature** calls animals, stronger as a pack: [[Wolf (spell)|Wolf]], [[Hawk]], [[Bear]] and [[White Stag]].
+- **Runes** wait on the floor and answer whoever is on top of you: [[Blast Rune]], [[Binding Rune]], [[Runic Circle]] and the [[Rune Guardian]], which fights beside you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 

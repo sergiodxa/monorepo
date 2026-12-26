@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import { AIR_ELEMENTAL } from "~/app/services/game/allies/kinds/air-elemental";
 import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
 import { LIGHT_ELEMENTAL } from "~/app/services/game/allies/kinds/light-elemental";
+import { SENTINEL } from "~/app/services/game/allies/kinds/sentinel";
 import { EXPLOSION } from "~/app/services/game/magic/balance";
 import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
 import {
@@ -23,6 +24,7 @@ import { METEOR } from "~/app/services/game/magic/branches/fire/balance";
 import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance";
 import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
 import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
+import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
 import { GALE, HURRICANE, WHIRLWIND } from "~/app/services/game/magic/branches/wind/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
 
@@ -133,6 +135,22 @@ describe("what hurts is as wide as it looks", () => {
 		],
 		["a mist", SPELL_ANIMATIONS.mist.area, MIST.radius],
 		["a wider mist", SPELL_ANIMATIONS.mist.wide, MIST.wider],
+		["the blast of a rune", SPELL_ANIMATIONS["blast-rune"].impact, BLAST.radius],
+		["a wider blast", SPELL_ANIMATIONS["blast-rune"].wide, BLAST.wider],
+		["the ring a lit rune opens", SPELL_ANIMATIONS["blast-rune"].lit, BLAST.radius],
+		["the rune of a roll", SPELL_ANIMATIONS["blast-rune"]["trace-impact"], TRACE.radius],
+		["the burst of a binding rune", SPELL_ANIMATIONS["binding-rune"].impact, BINDING.radius],
+		["the burst of wider chains", SPELL_ANIMATIONS["binding-rune"].explosion, BINDING.wider],
+		["the chains of a rune", SPELL_ANIMATIONS["binding-rune"].area, BINDING.radius],
+		["wider chains", SPELL_ANIMATIONS["binding-rune"].wide, BINDING.wider],
+		["a ring of runes", SPELL_ANIMATIONS["runic-circle"].area, RING.radius],
+		["a wider ring of runes", SPELL_ANIMATIONS["runic-circle"].wide, RING.wider],
+		["the burst of the ring", SPELL_ANIMATIONS["runic-circle"].impact, RING.wider],
+		[
+			"a shot of the guardian that explodes",
+			SPELL_ANIMATIONS["rune-guardian"].explosion,
+			SENTINEL.shot!.burst!.radius,
+		],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

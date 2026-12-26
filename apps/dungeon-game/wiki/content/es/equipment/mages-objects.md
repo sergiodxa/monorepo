@@ -4,6 +4,7 @@ aliases:
   - Libro
   - Orbe
   - Calavera
+  - Piedra rúnica
   - Objeto de mago
 icon: /images/items/orb.png
 ---
