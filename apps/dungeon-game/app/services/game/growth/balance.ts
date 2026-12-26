@@ -146,7 +146,7 @@ export const REAPING = {
 } as const;
 
 /** The group that Cernunnos asks to hunt without losing an animal. */
-export const PACK = { foes: 4, might: 1.3, protection: 1, life: 1.6 } as const;
+export const PACK = { foes: 5, might: 1.8, protection: 1.1, life: 2.2 } as const;
 
 /** The group that Odin asks to write about, and how many of them have to fall to a rune. */
 export const SCRIPT = { foes: 5, runes: 3, might: 0.7, protection: 0.7, life: 0.7 } as const;
@@ -155,7 +155,7 @@ export const SCRIPT = { foes: 5, runes: 3, might: 0.7, protection: 0.7, life: 0.
 export const ESCAPADE = { foes: 3 } as const;
 
 /** The one in heavy armor that Hephaestus asks to beat with an enchanted weapon. */
-export const ANVIL = { might: 1.1, protection: 1.6, life: 2 } as const;
+export const ANVIL = { might: 1.1, protection: 1.4, life: 1.6 } as const;
 
 /** How many foes near the character count as being surrounded, and how near. */
 export const SURROUNDED = { foes: 3, reach: 64 } as const;
