@@ -14,7 +14,7 @@ import { css } from "remix/component";
 import type { MagicProgress } from "~/app/services/game/magic/progress";
 import type { Device } from "~/app/services/play/input";
 
-import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { needsChant } from "~/app/services/game/magic/spells";
 import { nextText } from "~/app/services/play/magic-texts";
 import { atMost } from "~/app/services/play/page";
 
@@ -73,7 +73,7 @@ export function SpellsMenu(handle: Handle<SpellsMenu.Props>) {
 													{t(mends ? "magic.mends.ready" : "magic.mends.used")}
 												</span>
 											) : null}
-											{SPELLBOOK[known.spell].rank === "superior" ? (
+											{needsChant(known.spell) ? (
 												<span mix={css({ color: INK.gold })}>{t("magic.chant")}</span>
 											) : null}
 										</SpellCard>

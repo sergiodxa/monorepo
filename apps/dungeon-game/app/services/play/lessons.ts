@@ -16,7 +16,7 @@ import type { GameEvent, Progress } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/balance";
 import { knownSpell } from "~/app/services/game/magic/progress";
-import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { needsChant } from "~/app/services/game/magic/spells";
 import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
 
 import type { Device } from "./input";
@@ -61,7 +61,7 @@ const PAUSE = 0.8;
 export function spellTaught({ progress }: Magic, lesson: "cast" | "chant"): TaughtSpell | null {
 	for (let [slot, known] of progress.slots.entries()) {
 		if (known === null) continue;
-		let hasChant = SPELLBOOK[known.spell].rank === "superior";
+		let hasChant = needsChant(known.spell);
 		if (hasChant === (lesson === "chant")) return { slot, spell: known.spell };
 	}
 	return null;
@@ -156,7 +156,7 @@ export class Teacher {
 		if (events.some(({ kind }) => kind === "swapped")) this.#learn("swap");
 		if (events.some(({ kind }) => kind === "ally-sent")) this.#learn("send");
 		for (let { kind, spell } of spells) {
-			if (kind === "cast") this.#learn(SPELLBOOK[spell].rank === "superior" ? "chant" : "cast");
+			if (kind === "cast") this.#learn(needsChant(spell) ? "chant" : "cast");
 		}
 		if (magic.aimed?.isChosen === true || aim.bow.isChosen) this.#learn("hold");
 		if (aim.stick !== null) this.#learn("aim");

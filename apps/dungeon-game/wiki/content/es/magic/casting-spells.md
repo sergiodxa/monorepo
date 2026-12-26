@@ -39,6 +39,7 @@ Además, cada hechizo tiene una espera antes de que puedas lanzarlo otra vez, au
 - Los **básicos** son rápidos y baratos.
 - Los **avanzados** cubren una parte de la sala.
 - Los **superiores** necesitan un conjuro: mantené el botón hasta que termine. Mientras tanto caminás despacio, y un golpe lo corta.
+- Los **ancestrales** son los más raros de cada rama. Sus [[Grimorios]] aparecen desde el piso {{fight.GRIMOIRES.from.ancestral}}, y también necesitan un conjuro.
 
 Si lanzás uno mientras tu arma destella después del último golpe, una parte del conjuro ya está hecha: mirá [[Combos]].
 
@@ -52,6 +53,6 @@ Una barra de maná más grande no cambia ningún precio: solo te deja lanzar má
 
 - Los hechizos no gastan [[Aguante|aguante]], así que lanzalos mientras la barra se llena otra vez.
 - Apuntan al enemigo que tenés adelante. Con el stick derecho los mandás a otro lado.
-- Los superiores son para empezar una pelea, antes de que alguien te vea.
+- Los superiores y los ancestrales son para empezar una pelea, antes de que alguien te vea.
 - Algunos hechizos llaman [[Aliados]], que pelean por su cuenta. Mientras uno está en pie y hay un enemigo, el botón de su hechizo lo manda a atacar, sin gastar maná.
 - Para aprender un hechizo necesitás su libro: mirá [[Grimorios]].

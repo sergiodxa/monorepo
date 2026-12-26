@@ -38,14 +38,23 @@ function ranksAt(depth: number): SpellRank[] {
 	return SPELL_RANKS.filter((rank) => depth >= GRIMOIRES.from[rank]);
 }
 
+/** The ranks a depth has opened that still have something to teach the character, from the simplest. */
+function ranksFor(reader: Reader, depth: number): SpellRank[] {
+	return ranksAt(depth).filter((rank) => newTo(reader, rank).length > 0);
+}
+
 /**
  * The spell of a rank for a day: that of the branch whose turn it is, or the next one with something new
- * to teach. Every branch has its turn before any of them has a second one, in an order of each round.
+ * to teach. Every branch with a spell of the rank has its turn before any has a second one, in an order of
+ * each round.
  */
 function spellOn(seed: number, day: number, rank: SpellRank, spells: ReadonlyArray<SpellId>) {
-	let count = SPELL_ELEMENTS.length;
+	let taught = SPELL_ELEMENTS.filter((element) =>
+		SPELLS.some((spell) => SPELLBOOK[spell].element === element && SPELLBOOK[spell].rank === rank),
+	);
+	let count = taught.length;
 	let round = createRandom(seed).derive(`branches-${rank}-${Math.floor(day / count)}`);
-	let branches = round.shuffle(SPELL_ELEMENTS);
+	let branches = round.shuffle(taught);
 	for (let index = 0; index < count; index++) {
 		let branch = branches[(day + index) % count]!;
 		let spell = spells.find((one) => SPELLBOOK[one].element === branch);
@@ -67,18 +76,20 @@ export function grimoiresOn(seed: number, reader: Reader, day: number): Grimoire
 /** What decides the grimoire of a chest. */
 type Opener = Reader & Pick<Progress, "god" | "made">;
 
-/** The rank a chest's book is of, from a number of luck; the simplest where the floor opens no other. */
-function rankFor(luck: number, floor: number): SpellRank {
-	let { advanced, superior } = GRIMOIRES.shares;
-	if (floor >= GRIMOIRES.from.superior && luck < superior) return "superior";
-	return floor >= GRIMOIRES.from.advanced && luck < superior + advanced ? "advanced" : "basic";
+/** The rank a chest's book is of, from a number of luck: the one it falls on, or the best of those below it. */
+function rankFor(luck: number, ranks: ReadonlyArray<SpellRank>): SpellRank | null {
+	let share = 0;
+	let fallen = [...SPELL_RANKS].reverse().find((rank) => luck < (share += GRIMOIRES.shares[rank]));
+	let most = SPELL_RANKS.indexOf(fallen ?? "basic");
+	return ranks.filter((rank) => SPELL_RANKS.indexOf(rank) <= most).at(-1) ?? ranks[0] ?? null;
 }
 
-/** The deepest rank a floor opens of which no chest has given a book yet, or null. */
-function openedAt(floor: number, found: ReadonlyArray<SpellId>): SpellRank | null {
+/** The deepest rank a floor opens with something to teach of which no chest has given a book yet, or null. */
+function openedAt(reader: Reader, floor: number): SpellRank | null {
+	let { found } = reader.magic.chests;
 	let isNew = (rank: SpellRank) =>
 		GRIMOIRES.from[rank] > 0 && !found.some((spell) => SPELLBOOK[spell].rank === rank);
-	return ranksAt(floor).filter(isNew).at(-1) ?? null;
+	return ranksFor(reader, floor).filter(isNew).at(-1) ?? null;
 }
 
 /**
@@ -96,19 +107,30 @@ function ownSpells(reader: Opener, god: GodId, ranks: ReadonlyArray<SpellRank>):
 }
 
 /** The chance that a chest has a book for a follower of magic, certain after enough chests without one. */
-function followerChance(floor: number, { chests }: MagicProgress): number {
+function followerChance(reader: Reader, floor: number): number {
 	let { chest, most, opened } = GRIMOIRES.follower;
-	if (chests.dry >= most) return 1;
-	return openedAt(floor, chests.found) === null ? chest : opened;
+	if (reader.magic.chests.dry >= most) return 1;
+	return openedAt(reader, floor) === null ? chest : opened;
 }
 
-/** The spells a chest of a follower of magic can teach, once it has a book; of a rank just opened, only those. */
-function spellsFor(random: SeededRandom, reader: Opener, god: GodId, floor: number): SpellId[] {
+/**
+ * The spells a chest can teach, once it has a book. For a follower of a god of magic, one of a rank just
+ * opened teaches only that rank, and some teach the magic of the god.
+ */
+function spellsFor(
+	random: SeededRandom,
+	reader: Opener,
+	god: GodId | null,
+	floor: number,
+): SpellId[] {
 	let luck = random.next();
-	let opened = openedAt(floor, reader.magic.chests.found);
-	let rank = opened ?? rankFor(luck, floor);
-	let ranks = opened === null ? [rank, ...ranksAt(floor)] : [opened];
-	let own = random.bool(GRIMOIRES.follower.own) ? ownSpells(reader, god, ranks) : [];
+	let opened = god === null ? null : openedAt(reader, floor);
+	let open = ranksFor(reader, floor);
+	let rank = opened ?? rankFor(luck, open);
+	if (rank === null) return [];
+	let ranks = opened === null ? [rank, ...open] : [opened];
+	let own =
+		god !== null && random.bool(GRIMOIRES.follower.own) ? ownSpells(reader, god, ranks) : [];
 	return own.length > 0 ? own : newTo(reader, rank);
 }
 
@@ -118,14 +140,12 @@ function spellsFor(random: SeededRandom, reader: Opener, god: GodId, floor: numb
  * magic find more of them, and more of the magic of their god.
  */
 export function grimoireIn(seed: number, progress: Opener, floor: number): GrimoireItem | null {
-	let { god, made, magic } = progress;
+	let { god, made } = progress;
 	let random = createRandom(seed).derive(`grimoire-chest-${made}`);
 	let follows = isOfMagic(god) ? god : null;
-	if (!random.bool(follows === null ? GRIMOIRES.chest : followerChance(floor, magic))) return null;
-	let spells =
-		follows === null
-			? newTo(progress, rankFor(random.next(), floor))
-			: spellsFor(random, progress, follows, floor);
+	if (!random.bool(follows === null ? GRIMOIRES.chest : followerChance(progress, floor)))
+		return null;
+	let spells = spellsFor(random, progress, follows, floor);
 	if (spells.length === 0) return null;
 	return { type: "grimoire", id: `grimoire-chest-${made}`, spell: random.pick(spells) };
 }

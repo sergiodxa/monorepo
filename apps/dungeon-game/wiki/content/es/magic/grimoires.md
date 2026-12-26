@@ -9,7 +9,7 @@ Un grimorio enseña un hechizo. Leelo desde el inventario y el libro se gasta.
 
 {{table grimoires}}
 
-[[La tienda de Nina|Nina]] tiene uno de cada rango al que llegaste, y los cambia todos los días. Nunca ofrece un hechizo que ya sabés ni un libro que ya tenés. Las [[Lanzar hechizos|ramas]] se turnan: en ocho días cada una tuvo su día en cada rango. Día por medio te cuenta qué libro llega a la mañana siguiente.
+[[La tienda de Nina|Nina]] tiene uno de cada rango al que llegaste, y los cambia todos los días. Nunca ofrece un hechizo que ya sabés ni un libro que ya tenés. Las [[Lanzar hechizos|ramas]] se turnan: cada una tiene su día en cada rango antes de que vuelva alguna. Día por medio te cuenta qué libro llega a la mañana siguiente.
 
 El {{percent fight.GRIMOIRES.chest}} de los [[Cofres|cofres]] de la mazmorra también tiene uno. Puede ser de cualquier rama, y los rangos mejores aparecen desde los mismos pisos que en la tienda.
 
@@ -18,7 +18,7 @@ El {{percent fight.GRIMOIRES.chest}} de los [[Cofres|cofres]] de la mazmorra tam
 Los dioses que te dan un hechizo también te ponen más libros en el camino: el {{percent fight.GRIMOIRES.follower.chest}} de los cofres tiene uno.
 
 - Más o menos la mitad son de la magia que enseña tu dios, hasta que hayas encontrado cada uno de esos una vez.
-- Desde el piso {{fight.GRIMOIRES.from.advanced}}, el {{percent fight.GRIMOIRES.follower.opened}} de los cofres tiene un libro hasta que encontrás tu primer libro avanzado, y es de ese rango. Desde el piso {{fight.GRIMOIRES.from.superior}} pasa lo mismo con el primer libro superior.
+- Desde el piso {{fight.GRIMOIRES.from.advanced}}, el {{percent fight.GRIMOIRES.follower.opened}} de los cofres tiene un libro hasta que encontrás tu primer libro avanzado, y es de ese rango. Desde el piso {{fight.GRIMOIRES.from.superior}} pasa lo mismo con el primer libro superior, y desde el piso {{fight.GRIMOIRES.from.ancestral}} con el primero ancestral.
 - Después de {{fight.GRIMOIRES.follower.most}} cofres seguidos sin un libro, el siguiente lo tiene.
 
 ## Cuando ya sabés tres hechizos

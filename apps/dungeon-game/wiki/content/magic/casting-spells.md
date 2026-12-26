@@ -39,6 +39,7 @@ Each spell also has a wait before you can cast it again, even with mana to spare
 - **Basic** spells are quick and cheap.
 - **Advanced** spells cover part of the room.
 - **Superior** spells need a chant: hold the button until it ends. You walk slowly meanwhile, and a hit cuts it short.
+- **Ancestral** spells are the rarest of each branch. Their [[Grimoires]] appear from floor {{fight.GRIMOIRES.from.ancestral}} on, and they need a chant too.
 
 Cast one while your weapon flashes after its last hit and part of the chant is already done: see [[Combos]].
 
@@ -52,6 +53,6 @@ A bigger bar of mana changes no price: it only lets you cast more.
 
 - Spells do not cost [[Stamina]], so cast while the bar fills up again.
 - They aim at the enemy in front of you. The right stick points them somewhere else.
-- Superior spells are for the start of a fight, before anyone has seen you.
+- Superior and ancestral spells are for the start of a fight, before anyone has seen you.
 - Some spells call [[Allies]], who fight on their own. While one stands and there is an enemy, the button of its spell sends it to attack, for no mana.
 - To learn a spell you need its book: see [[Grimoires]].

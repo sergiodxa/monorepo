@@ -67,6 +67,6 @@ export default {
 	improved: "{$spell} subió al nivel {$level}.",
 	improvedEffect: "{$spell} subió al nivel {$level}. {$effect}",
 	elements: elementsOf(BRANCHES),
-	ranks: { basic: "Básico", advanced: "Avanzado", superior: "Superior" },
+	ranks: { basic: "Básico", advanced: "Avanzado", superior: "Superior", ancestral: "Ancestral" },
 	spells: spellsOf(BRANCHES),
 };

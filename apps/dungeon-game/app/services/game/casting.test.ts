@@ -55,6 +55,9 @@ function heard(game: Game): string[] {
 	return game.takeSpellEvents().map(({ kind }) => kind);
 }
 
+/** The ranks some branch has a spell of. */
+const TAUGHT = SPELL_RANKS.filter((rank) => SPELLS.some((spell) => SPELLBOOK[spell].rank === rank));
+
 /** The books the shop has on a day of a playthrough. */
 function booksOf(change: Partial<Progress>) {
 	let progress = { ...readyProgress(), ...change };
@@ -253,11 +256,16 @@ describe("Kagutsuchi", () => {
 
 describe("grimoires", () => {
 	test("are in the shop by the depth reached, the basic ones from the first day", () => {
-		let ranks = [0, GRIMOIRES.from.advanced, GRIMOIRES.from.superior].map((deepest) =>
+		let ranks = SPELL_RANKS.map((rank) => GRIMOIRES.from[rank]).map((deepest) =>
 			booksOf({ deepest }).map(({ spell }) => SPELLBOOK[spell].rank),
 		);
 
-		expect(ranks).toEqual([["basic"], ["basic", "advanced"], SPELL_RANKS]);
+		expect(ranks).toEqual([
+			["basic"],
+			["basic", "advanced"],
+			["basic", "advanced", "superior"],
+			TAUGHT,
+		]);
 	});
 
 	test("never teach what the character already knows or has a book about", () => {
@@ -276,7 +284,7 @@ describe("grimoires", () => {
 		for (let rank of SPELL_RANKS) {
 			let spells = SPELLS.filter((spell) => SPELLBOOK[spell].rank === rank);
 			let turns = Array.from({ length: SPELL_ELEMENTS.length }, (_, day) =>
-				booksOf({ deepest: GRIMOIRES.from.superior, day }).find(
+				booksOf({ deepest: GRIMOIRES.from.ancestral, day }).find(
 					({ spell }) => SPELLBOOK[spell].rank === rank,
 				),
 			).flatMap((book) => book?.spell ?? []);
@@ -290,11 +298,11 @@ describe("grimoires", () => {
 			Array.from({ length: 8000 }, (_, made) => grimoireIn(3, { ...readyProgress(), made }, floor));
 		let ranksOf = (books: ReturnType<typeof inChests>) =>
 			new Set(books.flatMap((book) => (book === null ? [] : SPELLBOOK[book.spell].rank)));
-		let deep = inChests(GRIMOIRES.from.superior);
+		let deep = inChests(GRIMOIRES.from.ancestral);
 		let found = deep.filter((book) => book !== null);
 
 		expect(ranksOf(inChests(1))).toEqual(new Set(["basic"]));
-		expect(ranksOf(deep)).toEqual(new Set(SPELL_RANKS));
+		expect(ranksOf(deep)).toEqual(new Set(TAUGHT));
 		expect(found.length / deep.length).toBeCloseTo(GRIMOIRES.chest, 1);
 		expect(new Set(found.map(({ spell }) => spell))).toEqual(new Set(SPELLS));
 	});

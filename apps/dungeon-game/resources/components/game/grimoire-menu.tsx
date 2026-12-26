@@ -15,7 +15,7 @@ import type { MagicProgress } from "~/app/services/game/magic/progress";
 import type { SpellId } from "~/app/services/game/magic/spells";
 
 import { knownSpell } from "~/app/services/game/magic/progress";
-import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { needsChant } from "~/app/services/game/magic/spells";
 import { spellName } from "~/app/services/play/magic-texts";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
 
@@ -88,7 +88,7 @@ export function GrimoireMenu(handle: Handle<GrimoireMenu.Props>) {
 									</SpellCard>
 									<p mix={css({ margin: "0" })}>
 										{t(`magic.spells.${spell}.about`)}
-										{SPELLBOOK[spell].rank === "superior" ? ` ${t("magic.chant")}` : null}
+										{needsChant(spell) ? ` ${t("magic.chant")}` : null}
 									</p>
 									<SpellEffects t={t} spell={spell} />
 								</div>

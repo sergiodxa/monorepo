@@ -272,8 +272,10 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 				>
 					<div
 						mix={css({
-							"--columns": "repeat(3, minmax(0, 1fr))",
-							[SIDEWAYS]: { "--columns": "repeat(6, minmax(0, 1fr))" },
+							"--columns": `repeat(${SPELL_RANKS.length}, minmax(0, 1fr))`,
+							[SIDEWAYS]: {
+								"--columns": `repeat(${SPELL_RANKS.length * 2}, minmax(0, 1fr))`,
+							},
 						})}
 					>
 						<Menu>

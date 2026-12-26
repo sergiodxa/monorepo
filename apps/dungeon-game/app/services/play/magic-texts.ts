@@ -46,6 +46,8 @@ export function improvedText(t: I18n["t"], { effect, level = 1, spell }: SpellEv
  */
 export function bookWord(t: I18n["t"], { progress, seed }: Pick<Game, "progress" | "seed">) {
 	if (progress.day % 2 === 1) return null;
-	let book = grimoiresOn(seed, progress, progress.day + 1).at(-1);
+	let today = grimoiresOn(seed, progress, progress.day).map(({ spell }) => spell);
+	let arriving = grimoiresOn(seed, progress, progress.day + 1);
+	let book = arriving.filter(({ spell }) => !today.includes(spell)).at(-1);
 	return book === undefined ? null : t("magic.tomorrow", { spell: spellName(t, book.spell) });
 }

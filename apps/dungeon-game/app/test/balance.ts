@@ -12,7 +12,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import type { SpellId } from "../services/game/magic/spells";
+import type { SpellId, SpellRank } from "../services/game/magic/spells";
 import type { GodId, UniqueId, WeaponKind } from "../services/game/types";
 
 import * as ALLIES from "../services/game/allies/balance";
@@ -858,7 +858,7 @@ function quantile(values: ReadonlyArray<number>, part: number): number {
  * How long the followers of each god wait for the first grimoire of a rank once they reach the floor that
  * opens it: the trips, counting that one, and the floor of the chest. A playthrough that ends first waits.
  */
-async function firstBooks(played: Played, rank: "advanced" | "superior"): Promise<string[]> {
+async function firstBooks(played: Played, rank: SpellRank): Promise<string[]> {
 	let from = BALANCE.GRIMOIRES.from[rank];
 	let isOf = (spell: SpellId) => SPELLBOOK[spell].rank === rank;
 	let reached = 0;
@@ -932,7 +932,7 @@ async function reportBooks({
 			];
 		}),
 	);
-	for (let rank of ["advanced", "superior"] as const) {
+	for (let rank of ["advanced", "superior", "ancestral"] as const) {
 		say(
 			`\n   the first ${rank} book, in trips from reaching floor ${BALANCE.GRIMOIRES.from[rank]}`,
 		);

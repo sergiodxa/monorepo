@@ -53,6 +53,7 @@ export const PRACTICE: Readonly<Record<SpellRank, { base: number; perLevel: numb
 	basic: { base: 4, perLevel: 1 },
 	advanced: { base: 3, perLevel: 0.5 },
 	superior: { base: 2, perLevel: 0.25 },
+	ancestral: { base: 2, perLevel: 0.25 },
 };
 
 /** Magic experience for each foe a cast reaches, once per foe and cast. */
@@ -60,6 +61,7 @@ export const SPELL_EARNS: Readonly<Record<SpellRank, number>> = {
 	basic: 4,
 	advanced: 4,
 	superior: 5,
+	ancestral: 5,
 };
 
 /**

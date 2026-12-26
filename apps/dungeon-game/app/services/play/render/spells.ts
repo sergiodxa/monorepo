@@ -6,10 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Arrow, ArrowLook } from "~/app/services/game/types";
 
 import { twoHanderOf } from "~/app/services/game/gear";
-import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { needsChant, SPELLBOOK } from "~/app/services/game/magic/spells";
 import { lightningBetween } from "~/resources/art/spells/lightning";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { snap } from "~/resources/art/sprite";
@@ -163,8 +164,8 @@ export function lightsOf(scene: Scene): SpellLight[] {
 		let [spell = ""] = name.split("/");
 		let known = Object.entries(SPELLBOOK).find(([id]) => id === spell);
 		if (known === undefined || SHINES[name] === null) continue;
-		let { element, rank } = known[1];
-		let size = rank === "superior" ? 1 : 0.8;
+		let { element } = known[1];
+		let size = needsChant(known[0] as SpellId) ? 1 : 0.8;
 		lights.push({ glow: SHINES[name] ?? element, x, y, size });
 	}
 	for (let { to } of lines) lights.push({ glow: "lightning", x: to.x, y: to.y - 10, size: 0.8 });

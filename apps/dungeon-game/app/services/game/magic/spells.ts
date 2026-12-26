@@ -31,7 +31,7 @@ export const SPELLS = Object.values(BRANCHES).flatMap(({ spells }) =>
 ) as unknown as readonly [SpellId, ...SpellId[]];
 
 /** How advanced a spell can be, from the first to the last a character learns. */
-export const SPELL_RANKS = ["basic", "advanced", "superior"] as const;
+export const SPELL_RANKS = ["basic", "advanced", "superior", "ancestral"] as const;
 
 /** How advanced a spell is; the superior ones need a chant. */
 export type SpellRank = (typeof SPELL_RANKS)[number];
@@ -46,6 +46,11 @@ export type SpellEffect = EffectId | "reach" | "endure" | "reflect";
 export interface Improvement {
 	level: number;
 	effect: SpellEffect;
+}
+
+/** Whether the button of a spell is held for a while before it leaves. */
+export function needsChant(spell: SpellId): boolean {
+	return SPELLBOOK[spell].numbers.chant > 0;
 }
 
 /** What a spell is, whoever casts it. */
