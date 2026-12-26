@@ -141,8 +141,14 @@ describe("an account-deletion notice", () => {
 
 			expect(await bindModels(db).posts.find(post.id)).not.toBeNull();
 			let left = await bindModels(db).users.find(author.id);
-			expect(left).toMatchObject({ subject_id: null, role: "guest", avatar: "" });
-			expect(JSON.stringify(left)).not.toMatch(/ada|person-1/i);
+			expect(left).toMatchObject({
+				subject_id: null,
+				role: "guest",
+				avatar: "",
+				display_name: "Deleted account",
+				email: `deleted-${author.id}@deleted.invalid`,
+				username: `deleted-${author.id}`,
+			});
 		},
 	);
 
