@@ -26,9 +26,20 @@ export default {
 				multiply: "Dives twice in a row.",
 			},
 		},
+		bear: {
+			name: "Bear",
+			about: "Calls a big bear that stands in front, draws the foes to it and hits hard.",
+			effects: {
+				endure: "Lasts longer.",
+				push: "Its blows push.",
+				stun: "Its blows stun now and then.",
+				area: "Strikes the ground and hits everyone around it.",
+			},
+		},
 	},
 	send: {
 		wolf: "Send your wolf at a foe",
 		hawk: "Send your hawk at a foe",
+		bear: "Send your bear at a foe",
 	},
 };

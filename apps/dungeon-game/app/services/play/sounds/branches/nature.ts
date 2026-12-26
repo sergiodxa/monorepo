@@ -104,4 +104,68 @@ export const nature = {
 		],
 		loudness: -15,
 	}),
+	"bear-cast": (v: number): Recipe => ({
+		blips: [
+			...calls([57 + v, 61 + v, 64 + v]),
+			...after(0.5, [
+				{
+					instrument: growl({
+						attack: 0.12,
+						decay: 0.9,
+						gain: 0.7,
+						cutoff: 520,
+						from: 5,
+						time: 0.5,
+					}),
+					pitch: 34 + v,
+				},
+				{
+					instrument: growl({
+						attack: 0.16,
+						decay: 0.8,
+						gain: 0.35,
+						cutoff: 760,
+						from: 5,
+						time: 0.5,
+					}),
+					pitch: 41 + v,
+				},
+			]),
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.25 }],
+		loudness: -10,
+	}),
+	"bear-flight": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.06,
+					decay: 0.4,
+					gain: 0.6,
+					cutoff: 480,
+					from: 4,
+					time: 0.25,
+				}),
+				pitch: 36 + v,
+			},
+		],
+		loudness: -17,
+	}),
+	"bear-impact": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.12, gain: 0.5, cutoff: 900 + v * 60, opens: 900 }),
+			{
+				instrument: growl({
+					attack: 0.01,
+					decay: 0.3,
+					gain: 0.7,
+					cutoff: 620,
+					from: 7,
+					time: 0.12,
+				}),
+				pitch: 38 + v,
+			},
+		],
+		loudness: -13,
+	}),
 } as const;

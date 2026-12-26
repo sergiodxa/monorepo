@@ -26,9 +26,20 @@ export default {
 				multiply: "Se lanza dos veces seguidas.",
 			},
 		},
+		bear: {
+			name: "Oso",
+			about: "Llama a un oso enorme que se pone adelante, atrae a los enemigos y pega fuerte.",
+			effects: {
+				endure: "Dura más.",
+				push: "Sus golpes empujan.",
+				stun: "Sus golpes aturden cada tanto.",
+				area: "Golpea el suelo y les pega a todos los que tiene alrededor.",
+			},
+		},
 	},
 	send: {
 		wolf: "Mandá a tu lobo contra un enemigo",
 		hawk: "Mandá a tu halcón contra un enemigo",
+		bear: "Mandá a tu oso contra un enemigo",
 	},
 };

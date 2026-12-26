@@ -26,6 +26,7 @@ import type { AllyDrawing } from "./drawing";
 
 import { AIR_ELEMENTAL_DRAWING } from "./air-elemental";
 import { ARCHER_DRAWING } from "./archer";
+import { BEAR_DRAWING } from "./bear";
 import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
 import { GOLEM_DRAWING } from "./golem";
 import { HAWK_DRAWING } from "./hawk";
@@ -53,6 +54,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	raised: RAISED_DRAWING,
 	wolf: WOLF_DRAWING,
 	hawk: HAWK_DRAWING,
+	bear: BEAR_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

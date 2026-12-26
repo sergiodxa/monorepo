@@ -43,6 +43,23 @@ export const NATURE = branch({
 				range: 80,
 			},
 		},
+		bear: {
+			rank: "superior",
+			improvements: [
+				{ level: 5, effect: "endure" },
+				{ level: 10, effect: "push" },
+				{ level: 20, effect: "stun" },
+				{ level: 35, effect: "area" },
+			],
+			numbers: {
+				power: { from: 1.7, to: 2 },
+				mana: { from: 38, to: 42 },
+				cooldown: { from: 34, to: 30 },
+				chant: 1.3,
+				bite: 1.2,
+				range: 80,
+			},
+		},
 	},
 	zones: [],
 	falls: [],
