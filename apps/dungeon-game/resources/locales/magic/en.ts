@@ -13,11 +13,12 @@ import fire from "./en/fire";
 import ice from "./en/ice";
 import light from "./en/light";
 import lightning from "./en/lightning";
+import nature from "./en/nature";
 import necromancy from "./en/necromancy";
 import wind from "./en/wind";
 
 /** The texts of each branch. */
-const BRANCHES = { fire, ice, lightning, wind, earth, light, darkness, necromancy };
+const BRANCHES = { fire, ice, lightning, wind, earth, light, darkness, necromancy, nature };
 
 export default {
 	/** The first time each thing matters, beside its button. */

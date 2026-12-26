@@ -35,6 +35,7 @@ import { RAISED_DRAWING } from "./raised";
 import { SHADOW_DRAWING } from "./shadow";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
 import { WARRIOR_DRAWING } from "./warrior";
+import { WOLF_DRAWING } from "./wolf";
 
 /** The allies by name. */
 export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
@@ -49,6 +50,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"light-elemental": LIGHT_ELEMENTAL_DRAWING,
 	shadow: SHADOW_DRAWING,
 	raised: RAISED_DRAWING,
+	wolf: WOLF_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

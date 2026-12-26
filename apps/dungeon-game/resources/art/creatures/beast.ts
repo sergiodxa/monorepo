@@ -281,7 +281,7 @@ function drawUp(figure: Figure, moment: Moment, isIcy: boolean): void {
 }
 
 /** Draws a wolf; the ice one has a crest of frozen spikes. */
-function drawWolf(moment: Moment, isIcy: boolean): Figure {
+export function drawWolf(moment: Moment, isIcy: boolean): Figure {
 	let figure = new Figure(FRAME.width, FRAME.height);
 	let draw = { down: drawDown, side: drawSide, up: drawUp }[moment.view];
 	draw(figure, moment, isIcy);
@@ -289,7 +289,7 @@ function drawWolf(moment: Moment, isIcy: boolean): Figure {
 }
 
 /** What both wolves share. */
-const WOLVES = { ...FRAME, feet: FEET, shadow: 1.2, rest: "back" } as const;
+export const WOLVES = { ...FRAME, feet: FEET, shadow: 1.2, rest: "back" } as const;
 
 /** The wolf of the caves. */
 export const wolf: CreatureDrawing = {

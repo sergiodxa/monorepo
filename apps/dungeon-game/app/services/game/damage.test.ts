@@ -9,7 +9,7 @@
 import { describe, expect, test } from "vitest";
 
 import { damageOfSpell, MAGIC_DAMAGE_TYPES, WEAPON_DAMAGE, WEAPON_DAMAGE_TYPES } from "./damage";
-import { SPELLS } from "./magic/spells";
+import { SPELLBOOK, SPELLS } from "./magic/spells";
 import { WEAPON_KINDS } from "./types";
 
 describe("the types of damage", () => {
@@ -20,8 +20,9 @@ describe("the types of damage", () => {
 		expect(WEAPON_DAMAGE.fists).toBe("blunt");
 	});
 
-	test("each spell does one of the seven of magic, by its branch", () => {
-		for (let spell of SPELLS) expect(MAGIC_DAMAGE_TYPES).toContain(damageOfSpell(spell));
+	test("each spell does one of the seven of magic, by its branch, and only animals do another", () => {
+		let magic = SPELLS.filter((spell) => SPELLBOOK[spell].element !== "nature");
+		for (let spell of magic) expect(MAGIC_DAMAGE_TYPES).toContain(damageOfSpell(spell));
 		expect(damageOfSpell("meteor")).toBe("fire");
 		expect(damageOfSpell("shard")).toBe("ice");
 		expect(damageOfSpell("storm")).toBe("lightning");

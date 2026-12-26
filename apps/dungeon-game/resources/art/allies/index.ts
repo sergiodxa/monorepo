@@ -20,6 +20,7 @@ import { RAISED_LOOK } from "./raised";
 import { SHADOW_LOOK } from "./shadow";
 import { THUNDER_ELEMENTAL_LOOK } from "./thunder-elemental";
 import { WARRIOR_LOOK } from "./warrior";
+import { WOLF_LOOK } from "./wolf";
 
 /** The allies by name. */
 export const ALLY_LOOKS = {
@@ -34,6 +35,7 @@ export const ALLY_LOOKS = {
 	"light-elemental": LIGHT_ELEMENTAL_LOOK,
 	shadow: SHADOW_LOOK,
 	raised: RAISED_LOOK,
+	wolf: WOLF_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

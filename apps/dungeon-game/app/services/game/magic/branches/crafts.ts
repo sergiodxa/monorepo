@@ -15,6 +15,7 @@ import { FIRE } from "./fire/craft";
 import { ICE } from "./ice/craft";
 import { LIGHT } from "./light/craft";
 import { LIGHTNING } from "./lightning/craft";
+import { NATURE } from "./nature/craft";
 import { NECROMANCY } from "./necromancy/craft";
 import { WIND } from "./wind/craft";
 
@@ -37,6 +38,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	light: LIGHT,
 	darkness: DARKNESS,
 	necromancy: NECROMANCY,
+	nature: NATURE,
 };
 
 /** Joins one part of every branch. */

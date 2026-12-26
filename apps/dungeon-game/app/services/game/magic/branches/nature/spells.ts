@@ -1,0 +1,49 @@
+/**
+ * Nature: every spell calls an animal, and each one has another job beside the character.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { branch } from "../../branch";
+
+/** The branch of nature. */
+export const NATURE = branch({
+	damage: "slash",
+	object: "horn",
+	spells: {
+		wolf: {
+			rank: "basic",
+			improvements: [
+				{ level: 5, effect: "slow" },
+				{ level: 10, effect: "multiply" },
+			],
+			numbers: {
+				power: { from: 1.05, to: 1.2 },
+				mana: { from: 18, to: 20 },
+				cooldown: { from: 15, to: 13 },
+				chant: 0,
+				bite: 0.8,
+				range: 80,
+			},
+		},
+	},
+	zones: [],
+	falls: [],
+	shapes: {},
+	foe: [
+		{ kind: "shoot", shot: "stone", speed: 190, power: 0.8, count: 3, spread: 0.3, cooldown: 2.6 },
+		{
+			kind: "slam",
+			mark: "roots",
+			at: "hero",
+			shape: "ring",
+			windup: 0.95,
+			radius: 16,
+			count: 6,
+			gap: 0.08,
+			apart: 34,
+			cooldown: 6,
+		},
+	],
+});

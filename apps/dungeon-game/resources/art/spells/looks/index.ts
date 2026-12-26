@@ -18,6 +18,7 @@ import { FIRE_LOOK } from "./fire";
 import { ICE_LOOK } from "./ice";
 import { LIGHT_LOOK } from "./light";
 import { LIGHTNING_LOOK } from "./lightning";
+import { NATURE_LOOK } from "./nature";
 import { NECROMANCY_LOOK } from "./necromancy";
 import { WIND_LOOK } from "./wind";
 
@@ -31,6 +32,7 @@ export const BRANCH_LOOKS: { readonly [Id in keyof Branches]: BranchLook<Id> } =
 	light: LIGHT_LOOK,
 	darkness: DARKNESS_LOOK,
 	necromancy: NECROMANCY_LOOK,
+	nature: NATURE_LOOK,
 };
 
 /** The icon of each spell for its slot and the menus, sixteen pixels wide. */

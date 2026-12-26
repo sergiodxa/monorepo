@@ -1,0 +1,64 @@
+/**
+ * How nature looks wherever a branch of magic is told apart: the icons of its spells, its circle, its
+ * lights and the cover of its grimoires.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Grid, Palette } from "../../sprite";
+
+import { wide } from "../glows";
+import { NATURE } from "../nature";
+
+import type { BranchLook } from "./look";
+
+/** The coats of the animals over the green of the branch. */
+const COATS: Palette = {
+	...NATURE,
+	a: "#e0ac74",
+	b: "#a87048",
+	c: "#68402c",
+	f: "#fff0d8",
+	e: "#7dff8c",
+	k: "#1d1626",
+};
+
+const WOLF: Grid = [
+	"................",
+	".oo..........oo.",
+	".oao........oao.",
+	".oabo......obao.",
+	".oacbo.oo.obcao.",
+	".oaabbooaobbaao.",
+	".oaaaaaaaaaaaao.",
+	".oaeeaaaaaaeeao.",
+	".obakeaaaaekabo.",
+	"..obaaaaaaaabo..",
+	"..oobffkkffboo..",
+	".ojjofffffofjjo.",
+	"ojJjjoffffojjJjo",
+	".oojJjjoojjjJoo.",
+	"...ojJjyyjJjo...",
+	"....oooooooo....",
+];
+
+/** The look of nature. */
+export const NATURE_LOOK: BranchLook<"nature"> = {
+	icons: {
+		wolf: { grid: WOLF, palette: COATS },
+	},
+	circle: { palette: NATURE, floor: "D", line: "J", light: "i", corners: 8, skip: 3 },
+	glow: wide("#a0e048", 0.8),
+	chant: "#c4f468",
+	aim: "#ecffb8",
+	sign: ["..xx..", ".xyyx.", "xyzyyx", "xyyzyx", ".xyyx.", "..xx..", "..x..."],
+	cover: {
+		c: "#6c8c3c",
+		C: "#38582c",
+		D: "#1e3018",
+		x: "#ecffb8",
+		y: "#b4ec60",
+		z: "#ffffff",
+	},
+};

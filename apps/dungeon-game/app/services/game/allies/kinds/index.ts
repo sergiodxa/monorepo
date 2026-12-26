@@ -20,6 +20,7 @@ import { RAISED } from "./raised";
 import { SHADOW } from "./shadow";
 import { THUNDER_ELEMENTAL } from "./thunder-elemental";
 import { WARRIOR } from "./warrior";
+import { WOLF } from "./wolf";
 
 /** The allies by name. */
 export const ALLIES = {
@@ -34,6 +35,7 @@ export const ALLIES = {
 	"light-elemental": LIGHT_ELEMENTAL,
 	shadow: SHADOW,
 	raised: RAISED,
+	wolf: WOLF,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

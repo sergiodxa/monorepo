@@ -12,6 +12,7 @@ import { FIRE } from "./fire/spells";
 import { ICE } from "./ice/spells";
 import { LIGHT } from "./light/spells";
 import { LIGHTNING } from "./lightning/spells";
+import { NATURE } from "./nature/spells";
 import { NECROMANCY } from "./necromancy/spells";
 import { WIND } from "./wind/spells";
 
@@ -25,6 +26,7 @@ export const BRANCHES = {
 	light: LIGHT,
 	darkness: DARKNESS,
 	necromancy: NECROMANCY,
+	nature: NATURE,
 } as const;
 
 /** The branches by name, each as it was declared. */
