@@ -22,6 +22,12 @@ import "@sdxc/ui/theme.css";
 
 let cleanup: (() => void) | undefined;
 
+/**
+ * How long a built Buenos Aires start may take to found in the browser worker. The same founding
+ * finishes in tens of seconds in Bun, and the worker has taken more than a minute here.
+ */
+const FOUNDING_WAIT_MS = 240_000;
+
 afterEach(() => cleanup?.());
 
 /** Resolves once `find` returns an element, polling every frame for up to `ms`. */
@@ -79,7 +85,7 @@ test("picks a parcel with the land tool, buys it in instalments and lists it as 
 	);
 	await until(
 		() => (document.body.textContent?.includes("Founding the city") ? null : true),
-		60_000,
+		FOUNDING_WAIT_MS,
 	);
 	await until(
 		() => (document.body.textContent?.includes("Preparing the city") ? null : true),
@@ -98,4 +104,4 @@ test("picks a parcel with the land tool, buys it in instalments and lists it as 
 	await userEvent.click(document.querySelector<HTMLElement>('[data-window="debt"]')!);
 	let plans = await until(() => document.querySelector("[data-land-plans]"), 5_000);
 	expect(plans.textContent).toMatch(/^Land in instalments \(1 parcel\)\$\s?[\d,]+ a month/);
-}, 90_000);
+}, 360_000);
