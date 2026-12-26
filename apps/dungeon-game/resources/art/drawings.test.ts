@@ -276,12 +276,16 @@ test("layers keep what is under their dots, and mirroring turns a row around", (
 	expect(flip(["ab."])).toEqual([".ba"]);
 });
 
+/** The sides an ally that never walks has a picture for. */
+const FACINGS_DRAWN = ["up", "down", "left", "right"] as const;
+
 describe("allies", () => {
 	test.each(Object.entries<AllyLook>(ALLY_LOOKS))("the %s is whole", (kind, look) => {
 		expectWhole(look.face.grid, look.face.palette, { width: 8, height: 7 });
-		let figures = [look.creature, look.walk].filter((figure) => figure !== undefined);
+		if (look.walk !== undefined) expect(look.walk.frames).toHaveLength(4);
+		let isStill = FACINGS_DRAWN.every((facing) => look.held?.[facing] !== undefined);
+		let figures = [look.creature !== undefined, look.walk !== undefined, isStill].filter(Boolean);
 		expect(figures).toHaveLength(kind === "raised" ? 0 : 1);
-		expect(look.walk?.frames.length ?? 4).toBe(4);
 		for (let frame of look.walk?.frames ?? []) {
 			expectWhole(frame, look.walk!.palette, { width: 16, height: 24 });
 		}

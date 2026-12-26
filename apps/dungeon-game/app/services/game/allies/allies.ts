@@ -34,7 +34,6 @@ import {
 import { chooseForm, goThrough, isLasting } from "./blows";
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
-import { ALLIES } from "./kinds/index";
 import { flash, stepNature } from "./nature";
 import { stepPresence } from "./presence";
 import { comeOut, goOn, shareOn } from "./stalks";
@@ -55,7 +54,7 @@ const AROUND = 60;
 
 /** Moves an ally, and counts its steps. Answers whether it met something solid. */
 function walk(game: Game, ally: Ally, way: Vector, speed: number, seconds: number): boolean {
-	let pace = ALLIES[ally.kind].flies === true ? 1 : wade(game.room, ally);
+	let pace = ally.form.flies === true ? 1 : wade(game.room, ally);
 	let far = speed * seconds * pace;
 	ally.walked += far;
 	return move(game.room, ally, { x: way.x * far, y: way.y * far }, { foe: true });
@@ -97,6 +96,11 @@ function isHolding({ form, order }: Ally): boolean {
 	return order !== null && order.foe === null && form.shot?.holds === true;
 }
 
+/** Whether an ally that stays where it rose has a foe at the distance it shoots from, and in sight. */
+function isInShot({ room }: Game, ally: Ally, foe: Foe): boolean {
+	return distanceOf(ally, foe) <= ally.form.reach && isInSight(room, ally, foe);
+}
+
 /** Whether an ally is still on its way to the spot it has to hold, with a way there left. */
 function isBound(ally: Ally): boolean {
 	let { order } = ally;
@@ -108,10 +112,9 @@ function isBound(ally: Ally): boolean {
  * Whether a foe is near enough to the spot an ally was sent to for it to fight it there; for one that holds
  * the spot, whether it can shoot it from where it is.
  */
-function isAroundSpot({ room }: Game, ally: Ally, spot: Vector, foe: Foe): boolean {
-	if (isHolding(ally)) {
-		return distanceOf(ally, foe) <= ally.form.reach && isInSight(room, ally, foe);
-	}
+function isAroundSpot(game: Game, ally: Ally, spot: Vector, foe: Foe): boolean {
+	let { room } = game;
+	if (isHolding(ally)) return isInShot(game, ally, foe);
 	if (distanceOf(spot, foe) > ORDERS.around) return false;
 	return isInSight(room, spot, foe) || isInSight(room, ally, foe);
 }
@@ -131,6 +134,7 @@ function chooseTarget(game: Game, ally: Ally): Foe | null {
 	let least = Infinity;
 	for (let foe of room.foes) {
 		if (!isFair(game, ally, foe) || isLeftToHero(game, foe)) continue;
+		if (ally.form.isRooted === true && !isInShot(game, ally, foe)) continue;
 		let isNear =
 			spot === null ? isWithinReach(game, ally, foe) : isAroundSpot(game, ally, spot, foe);
 		if (!isNear || (spot === null && distanceOf(ally, foe) > roams)) continue;
@@ -189,6 +193,19 @@ function goTo(game: Game, ally: Ally, order: AllyOrder, seconds: number): void {
 	}
 	if (isThere) order.idle += seconds;
 	if (order.idle >= ORDERS.waits) ally.order = null;
+}
+
+/**
+ * Has an ally that never walks answer an order: it comes out of the ground beside the spot or the foe it
+ * was sent at, unless it can already shoot that foe from where it is.
+ */
+function riseAt(game: Game, ally: Ally, { foe, spot }: AllyOrder): void {
+	if (foe !== null && isInShot(game, ally, foe)) return;
+	game.emit("ally-left", ally, { ally: ally.kind });
+	Object.assign(ally, placeBeside(game, foe ?? spot));
+	turnTo(ally, { kind: "rise", time: 0 });
+	if (foe === null) ally.order = null;
+	game.emit("ally-rose", ally, { ally: ally.kind });
 }
 
 /** Ends the order of an ally once the foe it was sent at has fallen, given up or gone. */
@@ -384,11 +401,17 @@ function land(game: Game, ally: Ally, aim: Vector): void {
  */
 function live(game: Game, ally: Ally, seconds: number): void {
 	let { order } = ally;
+	let isRooted = ally.form.isRooted === true;
+	if (isRooted && order !== null) riseAt(game, ally, order);
+	if (ally.action.kind === "rise") return;
 	ally.target = isBound(ally) ? null : chooseTarget(game, ally);
 	if (ally.target !== null) {
 		if (order !== null) order.idle = 0;
 		fight(game, ally, ally.target, seconds);
-	} else if (order !== null && order.foe === null) goTo(game, ally, order, seconds);
+		return;
+	}
+	if (isRooted) return;
+	if (order !== null && order.foe === null) goTo(game, ally, order, seconds);
 	else {
 		follow(game, ally, seconds);
 		stepAside(game, ally, seconds);
@@ -595,7 +618,8 @@ export function stepAllies(game: Game, seconds: number): void {
 		stepNature(game, ally, seconds);
 		stepPresence(game, ally, seconds);
 		let isOnItsWay = ally.action.kind === "free" && ally.target !== null;
-		if (ally.action.kind !== "rise" && !isOnItsWay) separate(game, ally);
+		let isStanding = ally.action.kind === "rise" || ally.form.isRooted === true;
+		if (!isStanding && !isOnItsWay) separate(game, ally);
 	}
 	game.darts = game.darts.filter((dart) => fly(game, dart, seconds));
 }

@@ -184,6 +184,8 @@ export interface AllyData {
 	guards: { front: number; rest: number };
 	/** Whether a hit from any side leaves what it is doing as it was. */
 	isFirm: boolean;
+	/** Whether it stays where it rose, and an order has it come out of the ground somewhere else. */
+	isRooted?: boolean;
 	/** What foes multiply their distance to it by when they choose whom to attack: under 1 calls them. */
 	draws: number;
 	/** The distance it attacks from, and half of the arc its blow covers, in radians. */

@@ -809,8 +809,9 @@ describe("the foes", () => {
 			})),
 			{ awake: true },
 		);
+		for (let foe of game.room.foes) foe.life = 1000;
 		for (let kind of ALLY_KINDS)
-			join(game, kind, { x: 120 + ALLY_KINDS.indexOf(kind) * 25, y: 135 });
+			join(game, kind, { x: 110 + ALLY_KINDS.indexOf(kind) * 25, y: 165 });
 		let most = 0;
 		for (let time = 0; time < 15; time += FIXED_STEP) {
 			game.step(NO_CONTROLS);

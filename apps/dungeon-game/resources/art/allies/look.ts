@@ -21,7 +21,10 @@ export interface AllyLook {
 	walk?: { palette: Palette; frames: ReadonlyArray<Grid> };
 	/** What flies off it at a hit, for one that is not of bone or stone. */
 	bits?: ReadonlyArray<string>;
-	/** What it carries, by name: what it points with looks to the right, and the rest stands. */
+	/**
+	 * What it carries, by name: what it points with looks to the right, and the rest stands. An ally that
+	 * never walks is drawn whole here, by the side it looks at.
+	 */
 	held?: Readonly<Record<string, Drawing>>;
 }
 
