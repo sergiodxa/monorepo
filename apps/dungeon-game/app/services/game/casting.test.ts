@@ -16,15 +16,20 @@ import { BEFORE_ITEMS } from "../../test/old-save";
 import type { SpellId } from "./magic/spells";
 import type { EffectId, FoeSpecies, Gear, GodId, Material, Progress } from "./types";
 
-import { FOCUS, GRIMOIRES } from "./balance";
+import { FOCUS, GRIMOIRES, SHOP_PAYS } from "./balance";
+import { tripEarnings } from "./economy/expedition";
 import { Game, NO_CONTROLS } from "./engine";
 import { plainFocus, plainWeapon } from "./gear";
+import { GIFTS, isOfMagic } from "./gifts";
 import { grimoireIn } from "./grimoires";
+import { listPrice } from "./items";
 import { DEFAULT_LOOK } from "./look";
+import { openChest } from "./loot";
 import { SPELL_NUMBERS, TAP } from "./magic/balance";
 import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 import { buyOffer, stockToday } from "./market";
 import { readSave, SAVE_VERSION } from "./save";
+import { GODS } from "./types";
 
 /** A fight whose character knows a spell, on the first button. */
 function mage(spell: SpellId, foes: ReadonlyArray<FoeSpecies> = ["skeleton"], god?: GodId): Game {
@@ -328,6 +333,124 @@ describe("grimoires", () => {
 		expect(game.isPaused).toBe(false);
 		expect(game.progress.bag.items).toEqual([]);
 		expect(game.progress.magic.slots[0]).not.toBeNull();
+	});
+});
+
+describe("the chests of a follower", () => {
+	/**
+	 * Opens chests one after another with the button, on a floor, and answers the book of each. What they
+	 * leave is taken away at once, sold in place of read.
+	 */
+	function openMany(
+		god: GodId,
+		{ count, floor, seed = 3 }: Record<"count" | "floor", number> & { seed?: number },
+	) {
+		let game = new Game(seed, { ...readyProgress(), god });
+		goDown(game);
+		if (floor > 1) game.travelTo(floor);
+		let books = Array.from({ length: count }, (): SpellId | null => {
+			game.room.foes = [];
+			game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
+			game.room.crystals = [];
+			Object.assign(game.hero, { x: 160, y: 128, action: { kind: "free" } });
+			game.step(NO_CONTROLS);
+			game.step({ ...NO_CONTROLS, dodge: true });
+			let [book] = game.room.fixtures.flatMap(({ item }) =>
+				item?.type === "grimoire" ? [item.spell] : [],
+			);
+			game.room.fixtures = [];
+			game.progress.bag.items = [];
+			return book ?? null;
+		});
+		return { books, game };
+	}
+
+	/** The chests in a row without a book, the most there were. */
+	function driest(books: ReadonlyArray<SpellId | null>): number {
+		let dry = 0;
+		return Math.max(...books.map((book) => (dry = book === null ? dry + 1 : 0)));
+	}
+
+	/** The rank a book teaches. */
+	function rankOf(spell: SpellId) {
+		return SPELLBOOK[spell].rank;
+	}
+
+	test("are those of the gods whose gift has a spell", () => {
+		expect(GODS.filter(isOfMagic)).toEqual(GODS.filter((god) => GIFTS[god].spells.length > 0));
+		expect(isOfMagic(null)).toBe(false);
+	});
+
+	test("hold books more often than those of anybody else, and never too long without one", () => {
+		let mage = openMany("hecate", { count: 300, floor: 1 }).books;
+		let fighter = openMany("tyr", { count: 300, floor: 1 }).books;
+		let share = (books: typeof mage) => books.filter((book) => book !== null).length / 300;
+
+		expect(share(fighter)).toBeLessThan(0.1);
+		expect(share(mage)).toBeGreaterThan(GRIMOIRES.follower.chest);
+		expect(driest(mage)).toBeLessThanOrEqual(GRIMOIRES.follower.most);
+		expect(driest(fighter)).toBeGreaterThan(GRIMOIRES.follower.most);
+	});
+
+	test.each(["advanced", "superior"] as const)(
+		"give a first %s book from the floor that opens it, before any other",
+		(rank) => {
+			let from = GRIMOIRES.from[rank];
+			for (let seed of [1, 2, 3, 4, 5]) {
+				let { books } = openMany("skadi", { count: 6, floor: from, seed });
+				let first = books.find((book) => book !== null)!;
+				expect(rankOf(first)).toBe(rank);
+			}
+		},
+	);
+
+	test("teach the magic of the god sooner, each spell of it that way once", () => {
+		let seeds = Array.from({ length: 30 }, (_, seed) => seed + 1);
+		let firsts = seeds.map((seed) =>
+			openMany("illapa", { count: 6, floor: 5, seed }).books.find((book) => book)!,
+		);
+		let own = firsts.filter((spell) => spell === "chain-lightning").length;
+		expect(own / seeds.length).toBeGreaterThan(0.35);
+		expect(own).toBeLessThan(seeds.length);
+
+		let all = openMany("illapa", { count: 400, floor: 12 }).books.filter((book) => book !== null);
+		let later = all.slice(20);
+		let lightning = later.filter((spell) => SPELLBOOK[spell].element === "lightning");
+		expect(all).toEqual(expect.arrayContaining(["chain-lightning", "storm"]));
+		expect(lightning.length / later.length).toBeLessThan(0.3);
+	});
+
+	test("hold the same as anybody's besides the book", () => {
+		let chest = (god: GodId) =>
+			Array.from({ length: 20 }, (_, made) => openChest(3, { ...readyProgress(), god, made }, 8));
+
+		expect(chest("hecate")).toEqual(chest("tyr"));
+	});
+
+	test("open the same from the same seed, also once the game is saved and opened again", async () => {
+		let { books, game } = openMany("shu", { count: 12, floor: 5 });
+		expect(openMany("shu", { count: 12, floor: 5 }).books).toEqual(books);
+
+		let { progress } = game;
+		let stored = JSON.stringify({ version: SAVE_VERSION, seed: 3, look: DEFAULT_LOOK, progress });
+		let read = await readSave(stored);
+		if (!isSuccess(read)) throw read.error;
+		let next = (one: Progress) =>
+			Array.from({ length: 20 }, (_, index) =>
+				grimoireIn(3, { ...one, made: one.made + index + 1 }, 5),
+			);
+		expect(read.data.progress.magic.chests).toEqual(progress.magic.chests);
+		expect(next(read.data.progress)).toEqual(next(progress));
+	});
+
+	test("are worth little to whoever sells every book", () => {
+		let { books } = openMany("hecate", { count: 400, floor: 12 });
+		let sold = books.flatMap((spell) =>
+			spell === null ? [] : [listPrice({ type: "grimoire", id: spell, spell }) * SHOP_PAYS.neutral],
+		);
+		let each = sold.reduce((sum, one) => sum + one, 0) / books.length;
+
+		expect(each).toBeLessThan(tripEarnings(12) * 0.06);
 	});
 });
 

@@ -11,6 +11,7 @@ Your game begins in [[The church]], where every god has an altar. You choose one
 - A blessing that changes how you fight.
 - One attribute that grows {{gain fight.AFFINITY}} faster each time you pray.
 - Feats of their own, a different one on each [[Levels|level]], and a mission to go up.
+- More [[Grimoires|grimoires]] in the [[Chests]], if it is a god who gives you a spell.
 
 | God            | For those who                               | You start with                         |
 | -------------- | ------------------------------------------- | -------------------------------------- |

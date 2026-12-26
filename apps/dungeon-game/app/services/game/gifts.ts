@@ -24,6 +24,11 @@ function gift<Piece extends HeldItem>(piece: Piece): Piece {
 	return { ...piece, isGift: true };
 }
 
+/** Whether a god is one of magic, which the ones whose gift has a spell are. */
+export function isOfMagic(god: GodId | null): god is GodId {
+	return god !== null && GIFTS[god].spells.length > 0;
+}
+
 /** The gift of every god. The ids are the same for all, since a character only ever receives one gift. */
 export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	tyr: {

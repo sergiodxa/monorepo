@@ -13,6 +13,14 @@ A grimoire teaches one spell. Read it from your inventory and the book is spent.
 
 {{percent fight.GRIMOIRES.chest}} of the [[Chests]] of the dungeon also hold one. It can be of any branch, and the better ranks appear from the same floors as in the shop.
 
+## If your god is one of magic
+
+The gods who give you a spell also put more books in your way: {{percent fight.GRIMOIRES.follower.chest}} of the chests have one.
+
+- About half of them are of the magic your god teaches, until you have found each of those once.
+- From floor {{fight.GRIMOIRES.from.advanced}} on, {{percent fight.GRIMOIRES.follower.opened}} of the chests have a book until you find your first advanced one, and it is of that rank. From floor {{fight.GRIMOIRES.from.superior}} on, the same happens with the first superior one.
+- After {{fight.GRIMOIRES.follower.most}} chests in a row without a book, the next one has it.
+
 ## When you know three spells
 
 To learn a fourth you have to forget one. It is lost with all its practice, and if you learn it again it starts from level 1. Think before you replace a spell with many levels: an old basic spell can be worth more than a new superior one.

@@ -36,6 +36,13 @@ export interface MagicProgress {
 	slots: (KnownSpell | null)[];
 	/** Whether the god already gave its first spell, so one forgotten stays forgotten. */
 	gifted: boolean;
+	/** What the chests have given, so luck is never bad for long and each first book comes once. */
+	chests: {
+		/** The chests opened in a row without a grimoire. */
+		dry: number;
+		/** The spells of the grimoires found, each of them once. */
+		found: SpellId[];
+	};
 }
 
 /** A slot as the save keeps it. */
@@ -47,15 +54,28 @@ const SLOT = s.nullable(
 	}),
 );
 
+/** A character who has yet to find a grimoire. */
+function noChests(): MagicProgress["chests"] {
+	return { dry: 0, found: [] };
+}
+
 /** Validates the saved magic. A save from before magic takes {@link noMagic} as its default. */
 export const MAGIC_SCHEMA = s.object({
 	slots: s.array(SLOT).refine((slots) => slots.length === SLOTS, "One place for each button"),
 	gifted: s.boolean(),
+	chests: s.defaulted(
+		s.object({ dry: s.number().pipe(checks.min(0)), found: s.array(s.enum_(SPELLS)) }),
+		noChests,
+	),
 });
 
 /** A character who knows no spell, as every playthrough from before magic starts. */
 export function noMagic(): MagicProgress {
-	return { slots: Array.from({ length: SLOTS }, () => null), gifted: false };
+	return {
+		slots: Array.from({ length: SLOTS }, () => null),
+		gifted: false,
+		chests: noChests(),
+	};
 }
 
 /** The spell known by its name, or null. */

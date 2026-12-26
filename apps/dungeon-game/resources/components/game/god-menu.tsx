@@ -13,6 +13,7 @@ import { css } from "remix/component";
 
 import type { GodId } from "~/app/services/game/types";
 
+import { isOfMagic } from "~/app/services/game/gifts";
 import { GOD_ATTRIBUTES, hardStartOf } from "~/app/services/game/gods";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
 
@@ -69,6 +70,7 @@ export function GodMenu(handle: Handle<GodMenu.Props>) {
 							<dl mix={css({ display: "grid", gap: px(5), margin: "0" })}>
 								<Gift name={t("gods.grows")}>{t(`attributes.${GOD_ATTRIBUTES[god]}`)}</Gift>
 								<Gift name={t("gods.blessing")}>{t(`gods.${god}.blessing`)}</Gift>
+								{isOfMagic(god) ? <Gift name={t("gods.magic")}>{t("gods.books")}</Gift> : null}
 							</dl>
 							{hard === null ? null : (
 								<p mix={css({ margin: `${px(8)} 0 0` })}>{t(`gods.hard.${hard}`)}</p>

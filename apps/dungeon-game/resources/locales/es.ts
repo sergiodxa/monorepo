@@ -617,6 +617,8 @@ export default {
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",
+		magic: "Magia",
+		books: "Encontrás más grimorios en los cofres, y muchos son de su magia.",
 		forever: "Se elige una sola vez, para toda la partida.",
 		chosen: "Le rezás a {$god}, para toda la partida.",
 		choose: "Elegir a {$god}",

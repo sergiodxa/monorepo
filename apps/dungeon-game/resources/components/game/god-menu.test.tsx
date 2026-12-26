@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import type { GodId } from "~/app/services/game/types";
 
+import { GIFTS } from "~/app/services/game/gifts";
 import { HARD_STARTS } from "~/app/services/game/gods";
 import { GODS } from "~/app/services/game/types";
 import { translatorFor } from "~/app/services/play/language";
@@ -44,6 +45,16 @@ describe.each(GODS)("the altar of %s", (god) => {
 
 		expect(buttonsOf(html)).toHaveLength(1);
 		expect(html).toContain("You worship Týr");
+	});
+});
+
+describe("the grimoires of the chests", () => {
+	test("are told at the altars of the gods who give a spell, and only there", async () => {
+		let told = await Promise.all(
+			GODS.map(async (god) => ((await altarOf(god, null)).includes("more grimoires") ? [god] : [])),
+		);
+
+		expect(told.flat()).toEqual(GODS.filter((god) => GIFTS[god].spells.length > 0));
 	});
 });
 

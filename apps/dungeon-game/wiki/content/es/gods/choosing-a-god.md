@@ -11,6 +11,7 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 - Una bendición que cambia tu manera de pelear.
 - Un atributo que crece {{gain fight.AFFINITY}} más rápido cada vez que rezás.
 - Hazañas propias, una distinta en cada [[Niveles|nivel]], y una misión para subir.
+- Más [[Grimorios|grimorios]] en los [[Cofres|cofres]], si es de los dioses que te dan un hechizo.
 
 | Dios           | Para quienes                                        | Empezás con                                 |
 | -------------- | --------------------------------------------------- | ------------------------------------------- |

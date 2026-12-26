@@ -13,6 +13,14 @@ Un grimorio enseña un hechizo. Leelo desde el inventario y el libro se gasta.
 
 El {{percent fight.GRIMOIRES.chest}} de los [[Cofres|cofres]] de la mazmorra también tiene uno. Puede ser de cualquier rama, y los rangos mejores aparecen desde los mismos pisos que en la tienda.
 
+## Si tu dios es de la magia
+
+Los dioses que te dan un hechizo también te ponen más libros en el camino: el {{percent fight.GRIMOIRES.follower.chest}} de los cofres tiene uno.
+
+- Más o menos la mitad son de la magia que enseña tu dios, hasta que hayas encontrado cada uno de esos una vez.
+- Desde el piso {{fight.GRIMOIRES.from.advanced}}, el {{percent fight.GRIMOIRES.follower.opened}} de los cofres tiene un libro hasta que encontrás tu primer libro avanzado, y es de ese rango. Desde el piso {{fight.GRIMOIRES.from.superior}} pasa lo mismo con el primer libro superior.
+- Después de {{fight.GRIMOIRES.follower.most}} cofres seguidos sin un libro, el siguiente lo tiene.
+
 ## Cuando ya sabés tres hechizos
 
 Para aprender un cuarto tenés que olvidar uno. Se pierde con toda su práctica, y si lo volvés a aprender empieza en el nivel 1. Pensalo antes de cambiar un hechizo con muchos niveles: uno básico viejo puede valer más que uno superior nuevo.

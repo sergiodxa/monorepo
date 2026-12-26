@@ -617,6 +617,12 @@ The feats of each god:
   and 5,000 for a superior one from floor 12 on. The floor is the deepest one reached.
   The branches take turns, so each one has its day in every rank within eight days, and every other day
   Nina tells which book arrives the next morning. 5% of the chests also hold a grimoire, of any branch.
+- Whoever worships a god of magic, one whose gift has a spell, learns more from chests, so a mage does not
+  depend on coins. 20% of them hold a grimoire, and after four without one the next has it. Half of the
+  books are of the branches of the god's gift, each of those once, and the rest of any. From floors 5 and 12 on the
+  chance is 60% until a chest gives the first book of the rank that floor opens, and that book is of it.
+  Most followers bring home the first of each rank within two trips. The altar tells it before the choice.
+  Selling every spare book is worth about a twentieth of what a trip earns.
 - The list for fire:
 
 | Level | Fireball           | Wall of Flames          | Meteor                   |

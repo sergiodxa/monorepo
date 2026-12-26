@@ -35,6 +35,14 @@ describe("the save", () => {
 		expect(read).toMatchObject({ data: { magic: { slots: [null, null, null], gifted: false } } });
 	});
 
+	test("a playthrough from before chests were counted keeps its spells, with no book found yet", async () => {
+		let { chests: _, ...before } = noMagic();
+		before.slots[0] = { spell: "gust", level: 7, uses: 2 };
+		let read = await validate(before as unknown as Record<string, unknown>, MAGIC_SCHEMA);
+
+		expect(read).toMatchObject({ data: { ...before, chests: { dry: 0, found: [] } } });
+	});
+
 	test("trained spells come back as they were", async () => {
 		let magic = noMagic();
 		learnSpell(magic, "storm");

@@ -15,7 +15,7 @@ import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
 import { TILE } from "./floor";
 import { keyOf } from "./floors";
-import { grimoireIn } from "./grimoires";
+import { grimoireIn, noteChest } from "./grimoires";
 import { tell } from "./growing";
 import { hasRoomFor, putItem } from "./inventory";
 import { createGems } from "./items";
@@ -164,6 +164,7 @@ export function unlock(game: Game, chest: Fixture): void {
 	let { coins, item } = openChest(game.seed, progress, floor);
 	let gems = hasGem(game.seed, progress) ? 1 : 0;
 	let book = grimoireIn(game.seed, progress, floor);
+	noteChest(progress.magic, book);
 	chest.isOpen = true;
 	progress.opened.push(keyOf(floor, game.current));
 	progress.coins += coins;

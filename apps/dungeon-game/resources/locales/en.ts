@@ -612,6 +612,8 @@ export default {
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",
+		magic: "Magic",
+		books: "Chests hold more grimoires for you, many of them of this god's magic.",
 		forever: "You choose once, for this whole game.",
 		chosen: "You worship {$god}, for this whole game.",
 		choose: "Choose {$god}",
