@@ -205,10 +205,17 @@ const ebb = animate(
 );
 
 /** The dart: it flies, and its venom splashes. */
-export const venomDart = { flight, impact: splash };
+const venomDart = { flight, impact: splash };
 
 /** The mist, at the size it starts with and at the one it grows to. */
-export const mist = { area: cloud(40), wide: cloud(54) };
+const mist = { area: cloud(40), wide: cloud(54) };
 
 /** The eclipse: its sun, and the burst it ends with on each foe. */
-export const eclipse = { sun, impact: ebb };
+const eclipse = { sun, impact: ebb };
+
+/** What every spell of darkness shows. */
+export const DARKNESS_ANIMATIONS = {
+	"venom-dart": venomDart,
+	mist,
+	eclipse,
+} as const;

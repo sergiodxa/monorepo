@@ -18,7 +18,7 @@ import type { Drawing } from "~/resources/art/item";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { ICONS } from "~/resources/art/gear";
-import { SPELL_ICONS } from "~/resources/art/spells/icons";
+import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { TOUCH_ICONS } from "~/resources/art/touch";
 
 import { PixelIcon, px } from "./pixel-icon";

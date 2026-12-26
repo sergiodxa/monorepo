@@ -330,13 +330,13 @@ const ground = animate(
 const PRISON = { width: 48, height: 62, anchor: [24, 50] } as const;
 
 /** The splinter: it flies, and it breaks on what it hits. */
-export const shard = { flight, impact: shatter(12, 4, 18) };
+const shard = { flight, impact: shatter(12, 4, 18) };
 
 /** The storm of snow, at the size it starts with and at the one it grows to. */
-export const blizzard = { area: blizzardOf(36), wide: blizzardOf(50) };
+const blizzard = { area: blizzardOf(36), wide: blizzardOf(50) };
 
 /** The crystals: they rise, hold, crack just before the end and break, and may leave the floor frozen. */
-export const icePrison = {
+const icePrison = {
 	rise: animate({ ...PRISON, frames: 3, rate: 16, loops: false }, ICE, (effect, frame) =>
 		drawPrison(effect, [0.3, 0.72, 1.08][frame]!, 0),
 	),
@@ -357,3 +357,10 @@ export const icePrison = {
 	explosion: shatter(40, 6, 16),
 	area: ground,
 };
+
+/** What every spell of ice shows. */
+export const ICE_ANIMATIONS = {
+	shard,
+	blizzard,
+	"ice-prison": icePrison,
+} as const;

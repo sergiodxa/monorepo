@@ -201,10 +201,17 @@ const gale = animate(
 );
 
 /** The blade of wind: it flies, and it breaks into curls. */
-export const gust = { flight, impact };
+const gust = { flight, impact };
 
 /** The whirlwind, at the size it starts with and at the one it grows to. */
-export const whirlwind = { area: whirl(42), wide: whirl(58) };
+const whirlwind = { area: whirl(42), wide: whirl(58) };
 
 /** The hurricane around the character, and each of the gales that leave it. */
-export const hurricane = { area: around46, gale };
+const hurricane = { area: around46, gale };
+
+/** What every spell of wind shows. */
+export const WIND_ANIMATIONS = {
+	gust,
+	whirlwind,
+	hurricane,
+} as const;

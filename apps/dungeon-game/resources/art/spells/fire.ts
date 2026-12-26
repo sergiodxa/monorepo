@@ -289,14 +289,21 @@ const ends = animate(
 );
 
 /** The ball of fire: it flies, and it bursts, small at first and as wide as its explosion later on. */
-export const fireball = { flight, impact: burst(12, 5, 20), explosion: burst(30, 6, 16) };
+const fireball = { flight, impact: burst(12, 5, 20), explosion: burst(30, 6, 16) };
 
 /** The wall of flames, one flame at a time: it rises, burns and goes out. */
-export const wallOfFlames = {
+const wallOfFlames = {
 	rise: wallFlame((frame) => 3 + frame * 2, 3, false),
 	area: wallFlame((frame) => [8.6, 9.6, 9, 10][frame]!, 4, true),
 	ends,
 };
 
 /** The rock from the sky: its shadow, its fall, its explosion and the fire it leaves. */
-export const meteor = { shadow, flight: rock, impact: burst(42, 7, 14), area: ground };
+const meteor = { shadow, flight: rock, impact: burst(42, 7, 14), area: ground };
+
+/** What every spell of fire shows. */
+export const FIRE_ANIMATIONS = {
+	fireball,
+	"wall-of-flames": wallOfFlames,
+	meteor,
+} as const;

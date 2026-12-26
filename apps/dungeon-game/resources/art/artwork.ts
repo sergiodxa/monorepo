@@ -67,7 +67,7 @@ import { LOST_DRAWINGS } from "./lost";
 import { GREAT_STATUES } from "./nave/statues";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
-import { SPELL_GLOWS } from "./spells/glows";
+import { BRANCH_LOOKS } from "./spells/looks/index";
 import { DETAIL, drawGrid, enlarge, toPicture } from "./sprite";
 import * as stairs from "./stairs";
 import { Gallery } from "./strata/gallery";
@@ -350,10 +350,14 @@ async function renderLights(): Promise<Lights> {
 		await renderLight(rings, tint),
 	]);
 	let town = Object.fromEntries(await Promise.all(streets)) as Lights["town"];
-	let glows = Object.entries(SPELL_GLOWS).map(async ([element, { rings, tint }]) => [
-		element,
-		await renderLight(rings, tint),
-	]);
+	let glows = Object.entries(BRANCH_LOOKS).map(
+		async ([
+			element,
+			{
+				glow: { rings, tint },
+			},
+		]) => [element, await renderLight(rings, tint)],
+	);
 	let spells = Object.fromEntries(await Promise.all(glows)) as Lights["spells"];
 	return { hero, crystal, fire, embers, crystalGlow, fireGlow, embersGlow, spells, town };
 }

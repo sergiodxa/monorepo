@@ -6,43 +6,43 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { BranchOf, Branches } from "~/app/services/game/magic/branches/index";
 import type { SpellId } from "~/app/services/game/magic/spells";
 
 import type { Animation } from "./effect";
 
-import { golem, skeletonArcher, skeletonMage, skeletonWarrior } from "./calling";
-import { eclipse, mist, venomDart } from "./darkness";
-import { rock, spikes } from "./earth";
-import { fireball, meteor, wallOfFlames } from "./fire";
-import { blizzard, icePrison, shard } from "./ice";
-import { healing, rayOfLight, sanctuary } from "./light";
-import { chainLightning, spark, storm } from "./lightning";
-import { gust, hurricane, whirlwind } from "./wind";
+import { DARKNESS_ANIMATIONS } from "./darkness";
+import { EARTH_ANIMATIONS } from "./earth";
+import { FIRE_ANIMATIONS } from "./fire";
+import { ICE_ANIMATIONS } from "./ice";
+import { LIGHT_ANIMATIONS } from "./light";
+import { LIGHTNING_ANIMATIONS } from "./lightning";
+import { NECROMANCY_ANIMATIONS } from "./necromancy";
+import { WIND_ANIMATIONS } from "./wind";
+
+/** The animations of the spells of each branch. */
+const ANIMATIONS = {
+	fire: FIRE_ANIMATIONS,
+	ice: ICE_ANIMATIONS,
+	lightning: LIGHTNING_ANIMATIONS,
+	wind: WIND_ANIMATIONS,
+	earth: EARTH_ANIMATIONS,
+	light: LIGHT_ANIMATIONS,
+	darkness: DARKNESS_ANIMATIONS,
+	necromancy: NECROMANCY_ANIMATIONS,
+} as const satisfies {
+	readonly [Id in keyof Branches]: Readonly<
+		Record<keyof Branches[Id]["spells"], Readonly<Record<string, Animation>>>
+	>;
+};
+
+/** The animations of a spell, by the names of its own parts. */
+type AnimationsOf<
+	Id extends SpellId,
+	Drawn = (typeof ANIMATIONS)[BranchOf<Id>],
+> = Id extends keyof Drawn ? Drawn[Id] : never;
 
 /** Every animation of each spell. */
-export const SPELL_ANIMATIONS = {
-	fireball,
-	"wall-of-flames": wallOfFlames,
-	meteor,
-	shard,
-	blizzard,
-	"ice-prison": icePrison,
-	spark,
-	"chain-lightning": chainLightning,
-	storm,
-	gust,
-	whirlwind,
-	hurricane,
-	rock,
-	spikes,
-	"ray-of-light": rayOfLight,
-	sanctuary,
-	healing,
-	"venom-dart": venomDart,
-	mist,
-	eclipse,
-	golem,
-	"skeleton-warrior": skeletonWarrior,
-	"skeleton-archer": skeletonArcher,
-	"skeleton-mage": skeletonMage,
-} as const satisfies Readonly<Record<SpellId, Readonly<Record<string, Animation>>>>;
+export const SPELL_ANIMATIONS = Object.assign({}, ...Object.values(ANIMATIONS)) as {
+	readonly [Id in SpellId]: AnimationsOf<Id>;
+};

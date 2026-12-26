@@ -19,7 +19,7 @@ import { BAG, BED, CAMPFIRE_1, PASSAGE } from "~/resources/art/item";
 import { CHESTS } from "~/resources/art/loot";
 import { focusIcon, LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
 import { PERSON_IDS, personFrames, personPalette } from "~/resources/art/people";
-import { SPELL_ICONS } from "~/resources/art/spells/icons";
+import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { TROPHY_ICONS } from "~/resources/art/trophies";
 
 import { paintLayers } from "./paint";

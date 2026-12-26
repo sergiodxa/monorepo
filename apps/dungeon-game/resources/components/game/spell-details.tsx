@@ -15,7 +15,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 
 import { SPELLBOOK, statsAt } from "~/app/services/game/magic/spells";
 import { effectText, spellName } from "~/app/services/play/magic-texts";
-import { SPELL_ICONS } from "~/resources/art/spells/icons";
+import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 
 import { INK } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";

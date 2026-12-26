@@ -19,8 +19,8 @@ import { CREATURES } from "~/resources/art/creatures/index";
 import { snap } from "~/resources/art/sprite";
 import { PULLS, STRING_AT } from "~/resources/art/weapons";
 
+import type { SpellLight } from "./magic/drawing";
 import type { Brush, Scene, Standing } from "./scene";
-import type { SpellLight } from "./spells";
 
 import { castShadow, drawBody, hold, stride } from "./brush";
 import { isMoving } from "./creatures";

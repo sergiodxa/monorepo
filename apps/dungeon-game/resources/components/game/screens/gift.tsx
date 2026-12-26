@@ -18,7 +18,7 @@ import { isTwoHanded } from "~/app/services/game/items";
 import { iconFor, itemName } from "~/app/services/play/items";
 import { spellName } from "~/app/services/play/magic-texts";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
-import { SPELL_ICONS } from "~/resources/art/spells/icons";
+import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 
 import { GameDialog } from "../game-dialog";
 import { Given, GIVEN_STEP } from "../given";

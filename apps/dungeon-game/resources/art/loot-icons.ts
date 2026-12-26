@@ -9,6 +9,8 @@
 import type { Dye } from "~/app/services/game/look";
 import type { SpellElement } from "~/app/services/game/magic/spells";
 
+import { SPELL_ELEMENTS } from "~/app/services/game/magic/spells";
+
 import type { Material } from "./hero";
 import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
@@ -16,6 +18,7 @@ import type { FocusKind, Metal, WeaponKind } from "./weapons";
 
 import { armorIcon, ICONS } from "./gear";
 import { DYE_TONES, HEADBANDS, MATERIALS } from "./hero";
+import { BRANCH_LOOKS } from "./spells/looks/index";
 import { FOCUS_COLORS, METAL_COLORS, objectColors } from "./weapons";
 
 /** The width and height of an icon, in pixels. */
@@ -337,43 +340,18 @@ function stamped(sign: Grid): string[] {
 	});
 }
 
-/** The sign of each branch, told apart by its shape: from a flame and a snowflake to a moon and a skull. */
-const SIGNS: Readonly<Record<SpellElement, Grid>> = {
-	fire: ["...x..", "..xx..", ".xx.x.", ".xyxx.", "xyyyxx", "xyzyyx", ".xzzx."],
-	ice: ["..x..x", "x.xx.x", ".xyyx.", "xxyyxx", ".xyyx.", "x.xx.x", "x..x.."],
-	lightning: ["...xx.", "..xy..", ".xy...", "xyyyx.", "..yx..", ".yx...", ".x...."],
-	wind: [".xxx..", "x...x.", "...yx.", "xyyx..", "......", "xyyyx.", "....x."],
-	earth: ["......", "..xx..", ".xyyx.", ".xyyx.", "xyyxyx", "xyxyyx", "xxxxxx"],
-	light: ["..x..x", "x.....", "..yy.x", ".yzzy.", "x.yy..", ".....x", "x..x.."],
-	darkness: ["..xxx.", ".xyx..", "xyx...", "xyx...", "xyx..x", ".xyyx.", "..xx.."],
-	necromancy: [".xxxx.", "xyyyyx", "x.yy.x", "x.yy.x", ".x..x.", ".xyyx.", ".x.x.."],
-};
-
-const BOOK_COLORS: Readonly<Record<SpellElement, Palette>> = {
-	fire: { c: "#d85038", C: "#8c2430", D: "#58182c", x: "#ff9838", y: "#ffd850", z: "#fff8c8" },
-	ice: { c: "#58a8e0", C: "#285890", D: "#183860", x: "#b0f0ff", y: "#ffffff", z: "#ffffff" },
-	lightning: { c: "#9870d0", C: "#4c3080", D: "#301c58", x: "#ffd848", y: "#fff8b0", z: "#ffffff" },
-	wind: { c: "#50b890", C: "#206858", D: "#144440", x: "#d4ffe4", y: "#ffffff", z: "#ffffff" },
-	earth: { c: "#a87848", C: "#5c3c28", D: "#38241c", x: "#f0d098", y: "#c89860", z: "#ffffff" },
-	light: { c: "#f0dcb0", C: "#b08850", D: "#785830", x: "#e88830", y: "#ffd050", z: "#ffffff" },
-	darkness: { c: "#5c3080", C: "#30164c", D: "#1c0c30", x: "#e880f0", y: "#fce0ff", z: "#ffffff" },
-	necromancy: {
-		c: "#48605c",
-		C: "#243838",
-		D: "#142428",
-		x: "#f0ecd0",
-		y: "#ffffff",
-		z: "#ffffff",
-	},
-};
-
 /** The icon of a grimoire. */
 function grimoire(element: SpellElement): Drawing {
 	return {
-		grid: stamped(SIGNS[element]),
-		palette: { o: EDGE, g: "#f0c048", w: "#f8f0dc", d: "#c8b898", ...BOOK_COLORS[element] },
+		grid: stamped(BRANCH_LOOKS[element].sign),
+		palette: { o: EDGE, g: "#f0c048", w: "#f8f0dc", d: "#c8b898", ...BRANCH_LOOKS[element].cover },
 	};
 }
+
+/** The icon of the grimoires of each branch. */
+const GRIMOIRES = Object.fromEntries(
+	SPELL_ELEMENTS.map((element) => [`grimoire-${element}`, grimoire(element)]),
+) as Readonly<Record<`grimoire-${SpellElement}`, Drawing>>;
 
 /** What a foe can leave of itself. */
 export type Part = "wing" | "fang" | "hide" | "ear" | "bone";
@@ -631,14 +609,7 @@ export const LOOT_ICONS = {
 	"shield-orichalcum": ICONS["shield-orichalcum"],
 	ring: { grid: RING, palette: { ...GOLD, w: "#ffffff", x: "#f07088", y: "#a82c50" } },
 	amulet: { grid: AMULET, palette: { ...GOLD, w: "#ffffff", x: "#68d8b0", y: "#288068" } },
-	"grimoire-fire": grimoire("fire"),
-	"grimoire-ice": grimoire("ice"),
-	"grimoire-lightning": grimoire("lightning"),
-	"grimoire-wind": grimoire("wind"),
-	"grimoire-earth": grimoire("earth"),
-	"grimoire-light": grimoire("light"),
-	"grimoire-darkness": grimoire("darkness"),
-	"grimoire-necromancy": grimoire("necromancy"),
+	...GRIMOIRES,
 	wing: PARTS.wing,
 	fang: PARTS.fang,
 	hide: PARTS.hide,

@@ -23,7 +23,7 @@ import { CONTROL_SIZES, SPELL_CONTROLS, EDGE, layTouch } from "~/app/services/pl
 import { SEND_BADGE } from "~/resources/art/allies";
 import { fistIcon } from "~/resources/art/gear";
 import { EM } from "~/resources/art/pixel-font";
-import { SPELL_ICONS } from "~/resources/art/spells/icons";
+import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import {
 	beltButton,
 	COUNT_PLACE,

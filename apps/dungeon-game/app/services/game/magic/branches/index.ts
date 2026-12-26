@@ -30,6 +30,11 @@ export const BRANCHES = {
 /** The branches by name, each as it was declared. */
 export type Branches = typeof BRANCHES;
 
+/** The branch a spell belongs to. */
+export type BranchOf<Spell> = {
+	[Id in keyof Branches]: Spell extends keyof Branches[Id]["spells"] ? Id : never;
+}[keyof Branches];
+
 /** One of the kinds of place a spell keeps in a room. */
 export type ZoneKind = { [Id in keyof Branches]: Branches[Id]["zones"][number] }[keyof Branches];
 

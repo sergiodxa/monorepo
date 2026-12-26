@@ -9,15 +9,16 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Mark } from "~/app/services/game/foes/mind";
 import type { SpellEvent } from "~/app/services/game/magic/field";
-import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Foe, GameEvent, Room, Vector } from "~/app/services/game/types";
 
 import { ALLIES, ALLY_EFFECTS } from "~/app/services/game/allies/balance";
-import { HEALING } from "~/app/services/game/magic/branches/light/balance";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 import { EFFECTS } from "~/resources/art/studio/effects";
 
+import type { Burst as SpellBurst } from "./magic/drawing";
 import type { Scene } from "./scene";
+
+import { EXPLOSIONS } from "./magic/index";
 
 /**
  * The seconds a body stays on the floor, the last ones while it fades, and the ones a body that had got up
@@ -28,11 +29,9 @@ export const BODY = { stays: 1.1, fades: 0.4, falls: 0.35 } as const;
 /** The seconds a line of lightning lasts. */
 export const LINE_TIME = 0.15;
 
-/** An effect that plays once where something happened. */
-export interface Burst extends Vector {
-	name: string;
+/** An effect that plays once where something happened, and when it began. */
+export interface Burst extends SpellBurst {
 	since: number;
-	size: number;
 }
 
 /** A line of lightning between two places. */
@@ -83,12 +82,6 @@ export function noteSpells(game: Game, events: ReadonlyArray<SpellEvent>): void 
 	memoryOf(game).told.push(...events);
 }
 
-/** The radius from which the burst of a spell has a larger drawing. */
-const WIDE: Readonly<Partial<Record<SpellId, number>>> = {
-	"ice-prison": 20,
-	healing: (HEALING.radius + HEALING.wider) / 2,
-};
-
 /** Keeps what the allies did in the last steps, for the next frame to show. */
 export function noteAllies(game: Game, events: ReadonlyArray<GameEvent>): void {
 	memoryOf(game).acts.push(...events.filter(({ ally }) => ally !== undefined));
@@ -106,7 +99,7 @@ function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burs
 }
 
 /** The effect that plays for something magic told, if it has one. */
-function burstOf({ kind, radius, spell, x, y }: SpellEvent, since: number): Burst | null {
+function burstOf({ kind, spell, x, y }: SpellEvent, since: number): Burst | null {
 	let play = (part: string): Burst | null => {
 		let name = `${spell}/${part}`;
 		return EFFECTS.has(name) ? { name, x, y, since, size: 1 } : null;
@@ -114,22 +107,15 @@ function burstOf({ kind, radius, spell, x, y }: SpellEvent, since: number): Burs
 	if (kind === "impact") return play("impact");
 	if (kind === "mended") return play("mended");
 	if (kind === "frozen") return { name: "shard/impact", x, y, since, size: 1.4 };
-	if (kind !== "explosion") return null;
-	if (spell === "fireball" || spell === "rock") return play("explosion");
-	let isWide = (radius ?? 0) > (WIDE[spell] ?? Infinity);
-	return isWide ? play("explosion") : play("impact");
+	return kind === "explosion" ? play("impact") : null;
 }
 
 /** Shows what magic told: its bursts, each bolt of a storm as it lands, and the lines of lightning. */
 function show(memory: Memory, time: number): void {
 	for (let event of memory.told) {
-		if (event.kind === "explosion" && event.spell === "storm") {
-			memory.bursts.push({ name: "storm/flight", x: event.x, y: event.y, since: time, size: 1 });
-		}
-		if (event.kind === "explosion" && event.spell === "eclipse") {
-			for (let { x, y } of memory.foes) {
-				memory.bursts.push({ name: "eclipse/impact", x, y, since: time, size: 1 });
-			}
+		let explodes = event.kind === "explosion" ? EXPLOSIONS[event.spell] : undefined;
+		if (explodes !== undefined) {
+			for (let burst of explodes(event, memory.foes)) memory.bursts.push({ ...burst, since: time });
 			continue;
 		}
 		let burst = burstOf(event, time);
@@ -137,7 +123,7 @@ function show(memory: Memory, time: number): void {
 		if (event.kind !== "bolt" || event.to === undefined) continue;
 		memory.lines.push({ from: { x: event.x, y: event.y }, to: event.to, since: time });
 		let size = 1;
-		memory.bursts.push({ name: "chain-lightning/impact", ...event.to, since: time, size });
+		memory.bursts.push({ name: `${event.spell}/impact`, ...event.to, since: time, size });
 	}
 	memory.told = [];
 	for (let event of memory.acts) {

@@ -237,10 +237,17 @@ const mended = animate(
 );
 
 /** The ray: it flies, and it flashes where it lands. */
-export const rayOfLight = { flight, impact };
+const rayOfLight = { flight, impact };
 
 /** The circle of the sanctuary, at the size it starts with and at the one it grows to. */
-export const sanctuary = { area: lit(46), wide: lit(60) };
+const sanctuary = { area: lit(46), wide: lit(60) };
 
 /** The light that heals: how it opens, at its two sizes, and the sign of a wound it closed. */
-export const healing = { impact: dawn(50, 7, 14), explosion: dawn(68, 7, 14), mended };
+const healing = { impact: dawn(50, 7, 14), explosion: dawn(68, 7, 14), mended };
+
+/** What every spell of light shows. */
+export const LIGHT_ANIMATIONS = {
+	"ray-of-light": rayOfLight,
+	sanctuary,
+	healing,
+} as const;

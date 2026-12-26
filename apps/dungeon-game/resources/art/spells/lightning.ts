@@ -198,10 +198,17 @@ const ground = animate(
 );
 
 /** The spark: it flies, and it crackles on what it hits. */
-export const spark = { flight, impact: crackle(10, 4, 22) };
+const spark = { flight, impact: crackle(10, 4, 22) };
 
 /** What the line of a chain leaves on each foe it reaches. The line itself is `lightningBetween`. */
-export const chainLightning = { impact: crackle(15, 5, 20) };
+const chainLightning = { impact: crackle(15, 5, 20) };
 
 /** The storm: its clouds, the place a bolt will land on, the bolt, its burst and the charge it leaves. */
-export const storm = { clouds, sign, flight: strike, impact: crackle(14, 4, 20), area: ground };
+const storm = { clouds, sign, flight: strike, impact: crackle(14, 4, 20), area: ground };
+
+/** What every spell of lightning shows. */
+export const LIGHTNING_ANIMATIONS = {
+	spark,
+	"chain-lightning": chainLightning,
+	storm,
+} as const;

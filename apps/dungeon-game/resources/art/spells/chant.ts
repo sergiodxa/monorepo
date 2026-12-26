@@ -8,50 +8,23 @@
 
 import type { SpellElement } from "~/app/services/game/magic/spells";
 
+import { SPELL_ELEMENTS } from "~/app/services/game/magic/spells";
+
 import type { Point, Shape } from "../creatures/figure";
-import type { Palette } from "../sprite";
 
 import { ball, limb } from "../creatures/figure";
 
 import type { Animation, Effect } from "./effect";
 
-import {
-	animate,
-	around,
-	DARKNESS,
-	EARTH,
-	FIRE,
-	ICE,
-	LIGHT,
-	LIGHTNING,
-	NECROMANCY,
-	ring,
-	WIND,
-} from "./effect";
-
-/** How the circle of each element looks: its colors from the floor to its light, and the star inside. */
-const CIRCLES: Readonly<
-	Record<
-		SpellElement,
-		{ palette: Palette; floor: string; line: string; light: string; corners: number; skip: number }
-	>
-> = {
-	fire: { palette: FIRE, floor: "D", line: "r", light: "f", corners: 3, skip: 1 },
-	ice: { palette: ICE, floor: "D", line: "j", light: "w", corners: 6, skip: 2 },
-	lightning: { palette: LIGHTNING, floor: "D", line: "v", light: "y", corners: 8, skip: 2 },
-	wind: { palette: WIND, floor: "D", line: "j", light: "w", corners: 5, skip: 1 },
-	earth: { palette: EARTH, floor: "D", line: "r", light: "w", corners: 4, skip: 1 },
-	light: { palette: LIGHT, floor: "D", line: "Y", light: "w", corners: 12, skip: 5 },
-	darkness: { palette: DARKNESS, floor: "d", line: "P", light: "p", corners: 5, skip: 2 },
-	necromancy: { palette: NECROMANCY, floor: "D", line: "S", light: "b", corners: 7, skip: 3 },
-};
+import { animate, around, ring } from "./effect";
+import { BRANCH_LOOKS } from "./looks/index";
 
 /** How much lower than wide the circle is, as it lies on the floor. */
 const FLATNESS = 0.6;
 
 /** Draws the circle of an element at a share of its size and of its turn. */
 function drawCircle(effect: Effect, element: SpellElement, size: number, turned: number): void {
-	let { corners, floor, light, line, skip } = CIRCLES[element];
+	let { corners, floor, light, line, skip } = BRANCH_LOOKS[element].circle;
 	let radius = 21 * size;
 	let at = (turn: number, distance: number): Point => around(turn, distance, FLATNESS);
 	let star = Array.from({ length: corners }, (_, index): Shape => {
@@ -84,7 +57,7 @@ function drawCircle(effect: Effect, element: SpellElement, size: number, turned:
 /** The opening and the turning of the circle of an element. */
 function circleOf(element: SpellElement): { opens: Animation; turns: Animation } {
 	let base = { width: 46, height: 30, anchor: [23, 15] as const };
-	let { palette } = CIRCLES[element];
+	let { palette } = BRANCH_LOOKS[element].circle;
 	return {
 		opens: animate({ ...base, frames: 3, rate: 12, loops: false }, palette, (effect, frame) =>
 			drawCircle(effect, element, [0.35, 0.7, 1.05][frame]!, frame / 3),
@@ -94,21 +67,13 @@ function circleOf(element: SpellElement): { opens: Animation; turns: Animation }
 			for (let index = 0; index < 5; index++) {
 				let up = ((frame / 8 + index * 0.382) % 1) * 12;
 				let [x, y] = around(index / 5 + 0.1, 17, FLATNESS);
-				effect.mark(ball(x, y - up, 0.6, 0.6, CIRCLES[element].light));
+				effect.mark(ball(x, y - up, 0.6, 0.6, BRANCH_LOOKS[element].circle.light));
 			}
 		}),
 	};
 }
 
 /** The circles by element. They go under the figure, by its feet. */
-export const CHANT_CIRCLES: Readonly<Record<SpellElement, { opens: Animation; turns: Animation }>> =
-	{
-		fire: circleOf("fire"),
-		ice: circleOf("ice"),
-		lightning: circleOf("lightning"),
-		wind: circleOf("wind"),
-		earth: circleOf("earth"),
-		light: circleOf("light"),
-		darkness: circleOf("darkness"),
-		necromancy: circleOf("necromancy"),
-	};
+export const CHANT_CIRCLES = Object.fromEntries(
+	SPELL_ELEMENTS.map((element) => [element, circleOf(element)]),
+) as Readonly<Record<SpellElement, { opens: Animation; turns: Animation }>>;

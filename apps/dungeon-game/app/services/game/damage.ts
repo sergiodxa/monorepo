@@ -50,7 +50,8 @@ export const WEAPON_DAMAGE: Readonly<Record<WeaponKind | "fists", DamageType>> =
 	fists: "blunt",
 };
 
-/** The type of damage a spell does, which is its branch's; what an ally it calls does is up to the ally. */
+/** The type of damage a spell does: its own, or its branch's; what an ally it calls does is up to the ally. */
 export function damageOfSpell(spell: SpellId): DamageType {
-	return BRANCHES[SPELLBOOK[spell].element].damage;
+	let { damage, element } = SPELLBOOK[spell];
+	return damage ?? BRANCHES[element].damage;
 }

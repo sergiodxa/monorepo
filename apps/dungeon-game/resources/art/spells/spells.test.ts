@@ -24,8 +24,8 @@ import type { Animation } from "./effect";
 
 import { BLOW_RADIUS, BLOWS, PATCHES } from "./blows";
 import { CHANT_CIRCLES } from "./chant";
-import { SPELL_ICONS } from "./icons";
 import { lightningBetween } from "./lightning";
+import { SPELL_ICONS } from "./looks/index";
 import { BOSS_MARKS, STATE_MARKS } from "./marks";
 import { SHOTS } from "./shots";
 import { HIDING_SIGNS } from "./signs";

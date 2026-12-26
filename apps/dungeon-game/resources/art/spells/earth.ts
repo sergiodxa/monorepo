@@ -12,7 +12,7 @@ import { ball, flat, limb } from "../creatures/figure";
 
 import type { Animation, Effect } from "./effect";
 
-import { animate, around, EARTH, puffs, rays, ring, scatter, splinter } from "./effect";
+import { animate, around, EARTH, patch, puffs, rays, ring, scatter, splinter } from "./effect";
 
 /** A stone with corners, lit from above whichever way it is turned. */
 function stone([x, y]: Point, size: number, turn: number): Shape[] {
@@ -149,7 +149,67 @@ const rises = animate(
 );
 
 /** The stone: it flies, breaks, and later on bursts into splinters. */
-export const rock = { flight, impact: broken(12, 5, 18), explosion: broken(28, 6, 16) };
+const rock = { flight, impact: broken(12, 5, 18), explosion: broken(28, 6, 16) };
 
 /** The spikes: the floor opens, and they rise and crumble. */
-export const spikes = { sign, impact: rises };
+const spikes = { sign, impact: rises };
+
+/** Stones that burst out of a middle and fall around it, with their dust. */
+function stones(radius: number, count: number): Animation {
+	let [width, height] = [Math.ceil(radius * 2.4 + 10), Math.ceil(radius * 1.9 + 20)];
+	let anchor = [width / 2, height * 0.62] as const;
+	return animate(
+		{ frames: 8, rate: 12, loops: false, width, height, anchor },
+		EARTH,
+		(effect, frame) => {
+			let share = frame / 7;
+			let out = Math.min(1, share * 1.5);
+			effect.mark(
+				ring(radius * (0.4 + out * 0.6), 3, share > 0.6 ? "g" : "h", 0.55, share > 0.4 ? 11 : 0),
+			);
+			if (share < 0.85) {
+				effect.mark(...puffs(9, radius * out * 0.6, radius * 0.17 * (1.2 - share), "hhg", share));
+			}
+			for (let stone = 0; stone < count; stone++) {
+				if (share > 0.75 && stone % 2 === frame % 2) continue;
+				let far = radius * (0.45 + scatter(stone, 1) * 0.5) * out;
+				let [x, y] = around(stone / count + scatter(stone, 2) * 0.05, far, 0.55);
+				let up = Math.sin(out * Math.PI) * radius * 0.35 * (0.6 + scatter(stone, 3));
+				let size = 1.8 + scatter(stone, 4) * 2.4;
+				effect.draw(ball(x, y - up, size, size * 0.85, "erR"));
+			}
+		},
+	);
+}
+
+/** The ground opens for a golem: a crack that lets stones and pale light out. */
+const EARTH_RISES: Animation = animate(
+	{ frames: 9, rate: 12, loops: false, width: 72, height: 60, anchor: [36, 42] },
+	EARTH,
+	(effect, frame) => {
+		let share = frame / 8;
+		let open = Math.sin(Math.min(1, share * 1.15) * Math.PI);
+		effect.mark(patch(8 + 18 * Math.min(1, share * 2), "D", "d"));
+		effect.mark(ring(12 + share * 16, 2, share > 0.6 ? "g" : "h", 0.45, 9, share));
+		for (let stone = 0; stone < 9; stone++) {
+			let [x, y] = around(stone / 9, 22 * Math.min(1, 0.4 + share), 0.45);
+			let size = (1.6 + scatter(stone, 1) * 2) * Math.max(0.3, open);
+			effect.draw(ball(x, y - open * 14 * scatter(stone, 2), size, size, "erR"));
+		}
+	},
+);
+
+/** The spell of the golem. */
+const golem = {
+	rise: EARTH_RISES,
+	falls: stones(26, 14),
+	slam: stones(40, 16),
+	explosion: stones(48, 26),
+} as const;
+
+/** What every spell of earth shows. */
+export const EARTH_ANIMATIONS = {
+	rock,
+	spikes,
+	golem,
+} as const;

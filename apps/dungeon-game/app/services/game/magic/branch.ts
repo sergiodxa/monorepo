@@ -58,6 +58,8 @@ export interface SpellData {
 	/** Its improvements, from the first level to the last. */
 	improvements: ReadonlyArray<Improvement>;
 	numbers: SpellNumbers;
+	/** The damage it does, for one that does another than its branch. */
+	damage?: DamageType;
 	/** What it throws, for one that flies. */
 	bolt?: BoltNumbers;
 	/** How a bolt that explodes does it, for one that bursts in its own way. */

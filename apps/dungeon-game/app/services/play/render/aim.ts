@@ -9,13 +9,13 @@
 
 import type { AimedOrder } from "~/app/services/game/allies/orders";
 import type { AimedSpell } from "~/app/services/game/magic/magic";
-import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { Foe, Vector } from "~/app/services/game/types";
 
 import { isUnseen } from "~/app/services/game/foes/state";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { aimedShot } from "~/app/services/game/weapons/bow";
 import { ALLY_LIGHTS } from "~/resources/art/allies";
+import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { sizeOf, snap } from "~/resources/art/sprite";
 
 import { grownBy } from "../foe-size";
@@ -25,18 +25,8 @@ import type { Brush, Scene } from "./scene";
 /** What is behind every light dot. */
 const SHADE = "#0a0818";
 
-/** The light of each element, all of them pale so they tell from the floor by brightness. */
-const LIGHTS: Readonly<Record<SpellElement | "arrow", string>> = {
-	fire: "#ffd0a0",
-	ice: "#d0f4ff",
-	lightning: "#fff8b0",
-	wind: "#d4ffe4",
-	earth: "#f0d8a8",
-	light: "#ffffe8",
-	darkness: "#f0b8ff",
-	necromancy: "#c0ffe8",
-	arrow: "#ffffff",
-};
+/** The light of an arrow. */
+const ARROW_LIGHT = "#ffffff";
 
 /** The line, in units: where it starts, the longest it gets, and the space between dots. */
 const LINE = { from: 15, longest: 66, step: 7, high: 7 } as const;
@@ -190,7 +180,7 @@ export function drawAimed(brush: Brush, scene: Scene): void {
 	if (aimed !== null) {
 		let { circles, direction, distance, spell, wall } = aimed;
 		let foes = aimed.foes.filter((foe) => isInLight(scene, foe));
-		let light = LIGHTS[SPELLBOOK[spell].element];
+		let light = BRANCH_LOOKS[SPELLBOOK[spell].element].aim;
 		for (let circle of circles) drawDots(brush, rimOf(circle, time), light);
 		if (wall !== null) drawDots(brush, wallEdge(wall), light);
 		if (distance > 0) drawDots(brush, lineOf(hero, direction, foes[0], time), light);
@@ -200,6 +190,6 @@ export function drawAimed(brush: Brush, scene: Scene): void {
 	let shot = aimedShot(game);
 	if (shot === null) return;
 	let foe = shot.foe !== null && isInLight(scene, shot.foe) ? shot.foe : undefined;
-	drawDots(brush, lineOf(hero, shot.direction, foe, time), LIGHTS.arrow);
-	if (foe !== undefined) markFoe(brush, foe, LIGHTS.arrow, time);
+	drawDots(brush, lineOf(hero, shot.direction, foe, time), ARROW_LIGHT);
+	if (foe !== undefined) markFoe(brush, foe, ARROW_LIGHT, time);
 }

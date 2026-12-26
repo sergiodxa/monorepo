@@ -1,0 +1,76 @@
+/**
+ * How a room draws the spells of every branch of magic.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Branches, FallKind, ZoneKind } from "~/app/services/game/magic/branches/index";
+import type { SpellEvent } from "~/app/services/game/magic/field";
+import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
+import type { Vector } from "~/app/services/game/types";
+
+import type { Brush, Scene } from "../scene";
+
+import type { BranchDrawing, Burst, FallDrawing, ZoneDrawing } from "./drawing";
+
+import { DARKNESS_DRAWING } from "./darkness";
+import { EARTH_DRAWING } from "./earth";
+import { FIRE_DRAWING } from "./fire";
+import { ICE_DRAWING } from "./ice";
+import { LIGHT_DRAWING } from "./light";
+import { LIGHTNING_DRAWING } from "./lightning";
+import { NECROMANCY_DRAWING } from "./necromancy";
+import { WIND_DRAWING } from "./wind";
+
+/** The branches by name. */
+const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
+	fire: FIRE_DRAWING,
+	ice: ICE_DRAWING,
+	lightning: LIGHTNING_DRAWING,
+	wind: WIND_DRAWING,
+	earth: EARTH_DRAWING,
+	light: LIGHT_DRAWING,
+	darkness: DARKNESS_DRAWING,
+	necromancy: NECROMANCY_DRAWING,
+};
+
+/** The same drawings, for whoever asks for the parts every branch may have. */
+const ALL: ReadonlyArray<
+	Pick<BranchDrawing<keyof Branches>, "over" | "shines" | "standing" | "tint">
+> = Object.values(DRAWINGS);
+
+/** Joins one part of every branch. */
+function joined<Part>(part: "explosions" | "falls" | "shines" | "standing" | "zones"): Part {
+	return Object.assign(
+		{},
+		...Object.values(DRAWINGS).map(
+			(drawing: Partial<Record<typeof part, object>>) => drawing[part],
+		),
+	) as Part;
+}
+
+/** How each kind of place is drawn. */
+export const ZONES = joined<Readonly<Record<ZoneKind, ZoneDrawing>>>("zones");
+
+/** How each kind of thing about to land is drawn. */
+export const FALLS = joined<Readonly<Record<FallKind, FallDrawing>>>("falls");
+
+/** What the explosions of a spell show, for the ones that show more than their impact. */
+export const EXPLOSIONS =
+	joined<
+		Readonly<Partial<Record<SpellId, (event: SpellEvent, foes: ReadonlyArray<Vector>) => Burst[]>>>
+	>("explosions");
+
+/** The bursts that take their turn among what stands, so nobody is lost behind them. */
+export const STANDING =
+	joined<Readonly<Record<string, "floor" | "standing" | undefined>>>("standing");
+
+/** The bursts that shine as another branch, or not at all. */
+export const SHINES = joined<Readonly<Record<string, SpellElement | null | undefined>>>("shines");
+
+/** Draws what magic puts over the whole room: first what darkens it, then what hangs above. */
+export function drawOver(brush: Brush, scene: Scene): void {
+	for (let { tint } of ALL) tint?.(brush, scene);
+	for (let { over } of ALL) over?.(brush, scene);
+}

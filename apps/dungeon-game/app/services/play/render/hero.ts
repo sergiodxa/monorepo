@@ -7,7 +7,6 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { Hero } from "~/app/services/game/types";
 import type { Stance } from "~/resources/art/wield";
 
@@ -15,6 +14,7 @@ import { POTION, STONE } from "~/app/services/game/balance";
 import { isBurdened } from "~/app/services/game/gear";
 import { dodgeTime } from "~/app/services/game/hero";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { place, snap } from "~/resources/art/sprite";
 
 import { drawNumber } from "../hud";
@@ -102,18 +102,6 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	context.globalAlpha = 1;
 }
 
-/** The color of a chant, by what its spell is made of. */
-const CHANT_COLORS: Readonly<Record<SpellElement, string>> = {
-	fire: "#f47c2c",
-	ice: "#70ccf4",
-	lightning: "#fff078",
-	wind: "#84e8b8",
-	earth: "#dcb888",
-	light: "#fff8d0",
-	darkness: "#e880f0",
-	necromancy: "#90ffd8",
-};
-
 /** The color the bar of a chant stays in for a moment after it is cut. */
 const CUT_COLOR = "#ff5a48";
 
@@ -156,7 +144,7 @@ export function drawHeroSigns(brush: Brush, { game, signs }: Scene): void {
 	if (action.kind === "drink") drawWait(brush, hero, action.time / POTION.time, "#60d880");
 	let { chant } = game.magic;
 	if (chant !== null) {
-		let color = CHANT_COLORS[SPELLBOOK[chant.spell].element];
+		let color = BRANCH_LOOKS[SPELLBOOK[chant.spell].element].chant;
 		drawWait(brush, hero, chant.time / chant.length, color);
 	} else if (signs.cut !== null) drawWait(brush, hero, signs.cut.share, CUT_COLOR);
 	if (action.kind === "recall") {

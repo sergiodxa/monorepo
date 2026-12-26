@@ -14,7 +14,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Palette } from "~/resources/art/sprite";
 
 import { ALLY_FACES, ALLY_LIGHTS, SEND_BADGE } from "~/resources/art/allies";
-import { SPELL_ICONS } from "~/resources/art/spells/icons";
+import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { enlarge, snap } from "~/resources/art/sprite";
 
 import { drawBar, paint } from "./hud";
