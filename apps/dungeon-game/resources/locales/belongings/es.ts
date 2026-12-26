@@ -90,7 +90,7 @@ export default {
 		fragarach: "Pega más fuerte justo después de un golpe de la otra mano.",
 		excalibur: "Mientras no tenés heridas, pega más fuerte. Además te alumbra más lejos.",
 		durandal: "No se gasta nunca y atraviesa la mitad de cualquier armadura.",
-		surt: "Prende fuego a quien golpea y pega más fuerte a quien ya arde.",
+		surt: "El último golpe de cada cadena prende fuego, y todos pegan más fuerte a quien ya arde.",
 		tizona: "Cada enemigo que derriba deja a los que están cerca paralizados de miedo.",
 		ascalon: "Pega más fuerte a los jefes y a los enemigos fuertes.",
 		hercules: "Pega mucho más fuerte a los enemigos aturdidos.",

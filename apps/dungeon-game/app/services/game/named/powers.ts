@@ -172,7 +172,10 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	},
 	durandal: { isUnworn: true, edges: [{ effects: { pierce: UNIQUE.durandal } }] },
 	surt: {
-		edges: [{ effects: { burn: surt.burn } }, { when: ["burning"], power: surt.power }],
+		edges: [
+			{ when: ["finisher"], effects: { burn: surt.burn } },
+			{ when: ["burning"], power: surt.power },
+		],
 	},
 	tizona: { on: { kill: { around: tizona } } },
 	ascalon: { edges: [{ when: ["stronger"], power: UNIQUE.ascalon }] },

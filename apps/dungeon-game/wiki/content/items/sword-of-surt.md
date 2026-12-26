@@ -20,9 +20,9 @@ One of the [[Named pieces|pieces with a name]], with a power nothing else has.
 
 <spoiler title="What it is and what it does">
 
-It is a heavy sword. Sets fire to whoever it hits, and hits harder whoever is burning.
+It is a heavy sword. The last hit of each chain starts a fire, and every hit is harder on whoever is burning.
 
-Each hit burns for {{fight.UNIQUE.surt.burn}} seconds, and hits {{fight.UNIQUE.surt.power}} times as hard an enemy that is already on fire.
+The fire lasts {{fight.UNIQUE.surt.burn}} seconds. While it burns, each hit is {{fight.UNIQUE.surt.power}} times as hard, whoever lit it.
 
 ## Who it suits
 

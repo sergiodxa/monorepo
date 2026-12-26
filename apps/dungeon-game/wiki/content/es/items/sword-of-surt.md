@@ -20,9 +20,9 @@ Una de las [[Piezas con nombre|piezas con nombre]], con un poder que nada más t
 
 <spoiler title="Qué es y qué hace">
 
-Es una espada pesada. Prende fuego a quien golpea y pega más fuerte a quien ya arde.
+Es una espada pesada. El último golpe de cada cadena prende fuego, y todos pegan más fuerte a quien ya arde.
 
-Cada golpe prende fuego por {{fight.UNIQUE.surt.burn}} segundos, y pega {{fight.UNIQUE.surt.power}} veces más fuerte a un enemigo que ya se está quemando.
+El fuego dura {{fight.UNIQUE.surt.burn}} segundos. Mientras arde, cada golpe pega {{fight.UNIQUE.surt.power}} veces más fuerte, lo haya prendido quien lo haya prendido.
 
 ## A quién le sirve
 

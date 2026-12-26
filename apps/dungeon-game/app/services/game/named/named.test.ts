@@ -247,9 +247,11 @@ describe("on a hit", () => {
 		expect(hit(pieceNamed("durandal")).condition).toBe(1);
 	});
 
-	test("the sword of Surt sets on fire, and hits harder whoever burns", () => {
+	test("the last hit of a chain of the sword of Surt sets on fire, and it hits harder whoever burns", () => {
 		let { foe, game } = fight(pieceNamed("surt"));
 		tap(game, "right", 0.6);
+		expect(foe.burning).toBe(0);
+		for (let one = 0; one < 6 && foe.burning === 0; one++) tap(game, "right", 0.15);
 		expect(foe.burning).toBeGreaterThan(0);
 		let burning = (game: Game, boss: Foe) => {
 			boss.burning = 0.4;

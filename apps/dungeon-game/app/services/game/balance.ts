@@ -784,8 +784,8 @@ export const UNIQUE = {
 	excalibur: { power: 1.25, light: 1.25 },
 	/** The share of any armor Durandal goes through. */
 	durandal: 0.5,
-	/** Seconds the sword of Surt burns for, and the power of its hits on whoever is on fire already. */
-	surt: { burn: 2, power: 1.2 },
+	/** Seconds the last hit of a chain of the sword of Surt burns for, and the power of its hits on whoever is on fire already. */
+	surt: { burn: 3, power: 1.2 },
 	/** Seconds the foes around freeze when Tizona takes one down, and how far that reaches, in pixels. */
 	tizona: { stun: 0.9, radius: 80 },
 	/** The power of its hits on strong foes and bosses. */
@@ -813,7 +813,7 @@ export const UNIQUE = {
 	/** How long a chant takes with the staff of Merlin. */
 	merlin: 0.55,
 	/** The share of a spell that leaps from its foe to the closest one. */
-	vajra: 0.25,
+	vajra: 0.1,
 	/** The mana each hit of an ally gives. */
 	osiris: 1.5,
 	/** The power of the basic spells. */

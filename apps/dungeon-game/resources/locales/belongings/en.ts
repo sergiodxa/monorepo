@@ -90,7 +90,7 @@ export default {
 		fragarach: "Hits harder right after a hit from your other hand.",
 		excalibur: "While you have no wounds it hits harder. It also lights your way further.",
 		durandal: "Never wears down, and goes through half of any armor.",
-		surt: "Sets fire to whoever it hits, and hits harder whoever is burning.",
+		surt: "The last hit of each chain starts a fire, and every hit is harder on whoever is burning.",
 		tizona: "Each foe it brings down leaves those nearby frozen with fear.",
 		ascalon: "Hits harder against bosses and strong foes.",
 		hercules: "Hits stunned foes much harder.",
