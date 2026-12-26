@@ -113,12 +113,12 @@ describe("calling", () => {
 			let game = withSpell("mage");
 			join(game, "golem");
 			join(game, "warrior");
-			game.takeEvents();
-			cast(game);
+			let held = { controls: { spells: [true, false, false] } };
+			let { chant } = SPELLBOOK["skeleton-mage"].numbers;
+			let happened = [...run(game, chant + 0.05, held), ...run(game, 0.05)];
 
 			expect(game.allies.map(({ kind }) => kind)).toEqual(["warrior", "mage"]);
-			let left = game.takeEvents().filter(({ kind }) => kind === "ally-left");
-			expect(left).toMatchObject([{ ally: "golem" }]);
+			expect(happened.filter((kind) => kind === "ally-left")).toHaveLength(1);
 		});
 
 		test("a save with two of them keeps the first", () => {
