@@ -14,7 +14,7 @@ import type { Facing, Foe, FoeSpecies, Hero, Vector } from "../types";
 import { isBoss } from "../foes/bosses";
 import { weaveOf } from "../gods";
 import { alliesOf } from "../magic/objects";
-import { effectsAt, lastLevelOf, statsAt } from "../magic/spells";
+import { effectsAt, lastLevelOf, SPELLBOOK, statsAt } from "../magic/spells";
 
 import type { AllyData } from "./ally";
 import type { AllyKind } from "./kinds/index";
@@ -27,8 +27,8 @@ import { ALLIES } from "./kinds/index";
 export type AllyAction =
 	| { kind: "rise"; time: number }
 	| { kind: "free"; time: number }
-	| { kind: "windup"; time: number; aim: Vector }
-	| { kind: "strike"; time: number; aim: Vector }
+	| { kind: "windup"; time: number; aim: Vector; isAgain?: boolean }
+	| { kind: "strike"; time: number; aim: Vector; isAgain?: boolean; struck: Set<Foe> }
 	| { kind: "rest"; time: number }
 	| { kind: "stagger"; time: number; push: Vector };
 
@@ -151,17 +151,33 @@ export function hasEffect(
 }
 
 /** The power of an ally's hit now, by its spell, the character's magic and what they hold. */
-export function powerOfAlly(
-	{ magicStats, progress }: Game,
-	{ isWoven, kind, level }: Ally,
-): number {
+export function powerOfAlly(game: Game, ally: Ally): number {
+	let { magicStats, progress } = game;
+	let { isWoven, kind, level } = ally;
 	let woven = isWoven ? (weaveOf(progress)?.power ?? 1) : 1;
 	return (
 		statsAt(ALLIES[kind].spell, level).power *
 		magicStats.power ** GROWS *
 		alliesOf(magicStats, ALLIES[kind].spell).power *
+		auraPower(game, ally) *
 		woven
 	);
+}
+
+/** The allies whose aura reaches another one of their branch. */
+export function auraOn({ allies }: Pick<Game, "allies">, ally: Ally): Ally[] {
+	let { element } = SPELLBOOK[ALLIES[ally.kind].spell];
+	return allies.filter((one) => {
+		let { aura, spell } = ALLIES[one.kind];
+		if (aura === undefined || one === ally || one.action.kind === "rise") return false;
+		let far = Math.hypot(one.x - ally.x, one.y - ally.y);
+		return SPELLBOOK[spell].element === element && far <= aura.radius;
+	});
+}
+
+/** What the auras around an ally multiply its hits by. */
+function auraPower(game: Pick<Game, "allies">, ally: Ally): number {
+	return auraOn(game, ally).reduce((all, { kind }) => all * (ALLIES[kind].aura?.power ?? 1), 1);
 }
 
 /** What the character's magic and the practice of a spell multiply the life of its ally by; 1 untrained. */
@@ -201,9 +217,15 @@ export function isAway({ action, form }: Pick<Ally, "action" | "form">): boolean
 	return form.dives !== undefined && action.kind === "strike";
 }
 
-/** Whether an attack can land on an ally: it stands in sight, and the last one was a moment ago. */
+/** Whether an ally is up in the air, out of reach: one that flies, until it comes down to strike. */
+export function isAloft({ action, kind }: Pick<Ally, "action" | "kind">): boolean {
+	return ALLIES[kind].flies === true && (action.kind === "free" || action.kind === "windup");
+}
+
+/** Whether an attack can land on an ally: it stands in sight and within reach, and the last one was a moment ago. */
 export function isOpenToHits(ally: Ally): boolean {
-	return ally.action.kind !== "rise" && ally.safe <= 0 && !isVeiled(ally) && !isAway(ally);
+	if (ally.action.kind === "rise" || ally.safe > 0) return false;
+	return !isVeiled(ally) && !isAway(ally) && !isAloft(ally);
 }
 
 /** How far a foe counts somebody: their distance, shorter for whoever draws it. */

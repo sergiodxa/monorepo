@@ -215,7 +215,7 @@ function damageDoneBy(spell: SpellId): DamageType {
 /** Every type of damage, with the weapons or the spells that do it. */
 function damageTable({ words }: Writing): string {
 	let { columns } = words.wiki;
-	let { items, magic, weaknesses } = words.game;
+	let { items, weaknesses } = words.game;
 	return markdownTable(
 		[columns.damage, columns.madeBy],
 		DAMAGE_TYPES.flatMap((type) => {
@@ -223,7 +223,7 @@ function damageTable({ words }: Writing): string {
 			let spells = SPELLS.filter((spell) => damageDoneBy(spell) === type);
 			let links = [
 				...weapons.map((kind) => `[[${capitalized(items.kinds[kind])}]]`),
-				...spells.map((spell) => `[[${magic.spells[spell].name}]]`),
+				...spells.map((spell) => `[[${spellTitleOf(words, spell)}]]`),
 			];
 			return links.length === 0 ? [] : [[capitalized(weaknesses.types[type]), links.join(", ")]];
 		}),

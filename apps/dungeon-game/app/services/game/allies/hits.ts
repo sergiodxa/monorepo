@@ -26,7 +26,7 @@ import { joinEffects } from "../weapons/effects";
 import type { Ally } from "./state";
 
 import { ANSWERS, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
-import { hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
+import { auraOn, hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
 
 /** How directly a hit has to come at an ally's front for its shield to be in the way, as a cosine. */
 const FRONT = 0.35;
@@ -165,7 +165,9 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 	let { guards, isFirm } = ally.form;
 	let front = FACINGS[ally.facing];
 	let isFacing = -(front.x * hit.direction.x + front.y * hit.direction.y) > FRONT;
-	let taken = hit.power * dimOf(game, hit, from) * (isFacing ? guards.front : guards.rest);
+	let isWarded = auraOn(game, ally).some((one) => hasEffect(one, "endure"));
+	let share = (isFacing ? guards.front : guards.rest) * (isWarded ? ALLY_EFFECTS.aura.wounds : 1);
+	let taken = hit.power * dimOf(game, hit, from) * share;
 	ally.life = Math.max(0, ally.life - taken / wholeOfAlly(game, ally));
 	ally.safe = ALLY_TIMES.safe;
 	ally.sinceHit = 0;
@@ -175,11 +177,11 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 		let push = { x: hit.direction.x * 60, y: hit.direction.y * 60 };
 		ally.action = { kind: "stagger", time: 0, push };
 	}
-	let { near, share } = ALLY_EFFECTS.reflect;
+	let { near, share: returned } = ALLY_EFFECTS.reflect;
 	let away = from === null ? Infinity : Math.hypot(from.x - ally.x, from.y - ally.y);
 	let isClose = away < near;
 	if (isClose && isFacing && hasEffect(ally, "reflect")) {
-		hitFoe(game, ally, from!, { direction: directionTo(ally, from!), share });
+		hitFoe(game, ally, from!, { direction: directionTo(ally, from!), share: returned });
 	}
 	if (from !== null && away < WITHIN_REACH) {
 		answerFor(game, from, hit, isFacing && guards.front < guards.rest);

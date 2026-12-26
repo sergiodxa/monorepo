@@ -25,7 +25,7 @@ import { CATALOG } from "./catalog";
 import { ITEM_PICTURES } from "./item-pictures";
 import { wikiPages } from "./pages";
 import { fileOf, textOf, writtenFiles } from "./texts";
-import { WORDS } from "./words";
+import { spellTitleOf, WORDS } from "./words";
 
 const PAGES = wikiPages();
 
@@ -98,11 +98,10 @@ describe.each(
 	test("tells the damage of each ally's own blows, whatever its branch", () => {
 		let rows = pages.flatMap(({ body }) => body.split("\n")).filter((row) => row.startsWith("|"));
 		let { types } = WORDS[language].game.weaknesses;
-		let { spells } = WORDS[language].game.magic;
 		for (let { damage, spell } of Object.values(ALLIES)) {
 			let named = types[damage].toLowerCase();
 			let row = rows.find((one) => one.toLowerCase().startsWith(`| ${named} `));
-			expect(row, spell).toContain(`[[${spells[spell].name}]]`);
+			expect(row, spell).toContain(`[[${spellTitleOf(WORDS[language], spell)}]]`);
 		}
 	});
 

@@ -7,7 +7,7 @@
  */
 
 import { createRandom } from "@sdxc/random";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import type { Game } from "../engine";
 import type { BranchObject, FocusKind } from "../types";
@@ -32,8 +32,18 @@ function name(element: SpellElement, object: BranchObject): void {
 	Object.assign(BRANCHES[element], { object });
 }
 
+/** What each branch names in the game, which these tests take away and give back. */
+const NAMED = Object.values<Branch>(BRANCHES).map((branch) => ({ branch, object: branch.object }));
+
+beforeEach(() => {
+	for (let { branch } of NAMED) delete branch.object;
+});
+
 afterEach(() => {
-	for (let branch of Object.values<Branch>(BRANCHES)) delete branch.object;
+	for (let { branch, object } of NAMED) {
+		if (object === undefined) delete branch.object;
+		else branch.object = object;
+	}
 });
 
 /** A fight with an object in the hand and a spell in the first slot. */

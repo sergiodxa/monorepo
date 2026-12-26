@@ -82,9 +82,17 @@ export const ALLY_EFFECTS = {
 	stunEvery: 8,
 	poison: 3,
 	burn: 1.5,
+	/** Seconds a foe is slowed. */
 	slow: 2,
+	/** The second of two leaps in a row: its share of the power and of the wounds, and of the signal. */
+	again: { share: 0.6, windup: 0.5 },
 	/** What the life of an ally that lasts longer is multiplied by. */
 	endure: 1.25,
+	/**
+	 * What an aura has once its spell improves it: times its mana, stamina each second, the share of a wound
+	 * the others still take, and the seconds a foe stays slowed after leaving it.
+	 */
+	aura: { mana: 1.6, stamina: 6, wounds: 0.75, slow: 0.4 },
 	/** What a hit given back has of the ally's own, in power and in wounds, and how near its owner is. */
 	reflect: { share: 0.7, near: 46 },
 } as const;

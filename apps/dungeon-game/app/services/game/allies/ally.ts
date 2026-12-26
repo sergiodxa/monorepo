@@ -137,6 +137,34 @@ export interface StalkNumbers {
 	veils: number;
 }
 
+/** A strike that leaps: how fast it goes at its foe, and how close it passes to a foe to hit. */
+export interface PounceNumbers {
+	/** Pixels each second, for as long as the strike lasts. */
+	speed: number;
+	radius: number;
+}
+
+/**
+ * What an ally that chases counts: how far from the character a foe is out on its own, and what its distance
+ * is multiplied by then.
+ */
+export interface HuntNumbers {
+	from: number;
+	counts: number;
+}
+
+/**
+ * What an ally gives to the others of its branch, and to the character, by being near. Its distances are
+ * pixels, `power` multiplies the hits of the others, and `mana` is points each second for the character.
+ */
+export interface AuraNumbers {
+	radius: number;
+	power: number;
+	mana: number;
+	/** How near a foe has to be to be slowed, once its spell slows. */
+	slows: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -165,6 +193,18 @@ export interface AllyData {
 	windup: number;
 	strike: number;
 	rest: number;
+	/** How it leaps at its foe, for one that strikes whoever it goes through instead of whoever is ahead. */
+	leap?: PounceNumbers;
+	/** Which foes it chases before the ones beside the character, for one that hunts. */
+	hunts?: HuntNumbers;
+	/** How far from itself it goes for a foe on its own, for one that would rather not fight. */
+	roams?: number;
+	/** Whether it is in the air until it strikes, where nothing reaches it, and past what slows on the floor. */
+	flies?: boolean;
+	/** How near a hidden foe has to be for it to find it. */
+	finds?: number;
+	/** What it gives those around it. */
+	aura?: AuraNumbers;
 	/** What it shoots, for one that attacks from far away; the others strike whoever is ahead. */
 	shot?: ShotNumbers;
 	/** How far its blow reaches all around it, once its spell has it cover an area. */
