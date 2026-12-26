@@ -563,7 +563,7 @@ The feats of each god:
 | Earth      | Rock             | Spikes          | Golem         |
 | Light      | Ray of Light     | Sanctuary       | Healing       |
 | Darkness   | Venom Dart       | Mist            | Eclipse       |
-| Necromancy | Skeleton Warrior | Skeleton Guard  | Skeleton Mage |
+| Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -581,8 +581,8 @@ The feats of each god:
 | Venom Dart       | A dart that poisons                                                         | Slows; three darts                                       |
 | Mist             | A cloud that poisons, where foes lose sight of the character                | Slows; grows; follows a foe                              |
 | Eclipse          | The room goes dark: foes take damage and hit less hard                      | Slows; poisons; gives stamina back; bursts at its end    |
-| Skeleton Warrior | Calls a skeleton with a sword                                               | Pushes; pierces                                          |
-| Skeleton Guard   | Calls a skeleton with a shield, and foes turn to it                         | Stuns; lasts longer; gives hits back                     |
+| Skeleton Warrior | Calls a skeleton with a sword and a shield, and foes turn to it a little    | Lasts longer; gives hits back                            |
+| Skeleton Archer  | Calls a skeleton that shoots arrows from far away and steps back from foes  | Goes through a foe; two arrows; stuns                    |
 | Skeleton Mage    | Calls a skeleton that casts darkness from a distance                        | Poisons; two darts; explodes; follows its target         |
 
 - **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
@@ -600,11 +600,16 @@ The feats of each god:
     spot up to 120 pixels away. An order costs no mana, starts no wait, needs no chant and leaves the character free
     to walk, guard or strike; it is no blow of theirs, so the count below goes on. The ally stays on that foe anywhere in the
     room, whether it has noticed anybody or not, until it falls, another order comes or they leave the room. At a
-    spot it fights whoever is within 90 pixels, and comes back after 4 seconds with nobody to fight.
+    spot it fights whoever is within 90 pixels, and an archer stays on the spot and shoots whoever it sees; either comes back after 4 seconds with nobody to fight.
   - An arrow over the spell's icon tells when its button sends. A foe to send an ally at is one that is awake, or one
     in sight of the character or of the ally; the foes a mission leaves to the character do not count. With none, the
     button casts. It also casts when the ally has less than 35% of its life and the spell is ready, so a hurt ally can be
     renewed in the middle of a fight.
+  - The skeleton warrior is the wall of its branch: its shield leaves 70% of a hit from the front and keeps it on its
+    feet, and foes turn to it a little before others. The golem of the earth branch is the big wall.
+  - The archer and the mage fight from afar with little life. The archer reaches further, shoots more often, pierces and
+    steps back while it draws; each arrow is weaker than a dart. Both need to see their target, and what they shoot
+    passes by the character and the other allies.
   - They get stronger with the level of the spell and with the skull, and very little with the character's magic: they
     strike again and again for the mana of one cast.
   - They need the character to fight too. Once a foe is awake, after 5 seconds with no blow or spell of the
@@ -794,7 +799,7 @@ champions from floor 5.
 | Type                                               | Comes from                                         |
 | -------------------------------------------------- | -------------------------------------------------- |
 | Slash                                              | Short, long and heavy swords; the skeleton warrior |
-| Pierce                                             | Dagger, spear, bow                                 |
+| Pierce                                             | Dagger, spear, bow; the skeleton archer            |
 | Blunt                                              | Hammer, cestus, fists, staff, scepter, the golem   |
 | Fire, ice, lightning, wind, earth, light, darkness | Their spells; poison counts as darkness            |
 
