@@ -610,13 +610,17 @@ The feats of each god:
   - The archer and the mage fight from afar with little life. The archer reaches further, shoots more often, pierces and
     steps back while it draws; each arrow is weaker than a dart. Both need to see their target, and what they shoot
     passes by the character and the other allies.
-  - They get stronger with the level of the spell and with the skull, and very little with the character's magic: they
-    strike again and again for the mana of one cast.
+  - They grow with what the character trains, never with the floor by itself. Their life grows with every level of the
+    spell, past its last effect too, and with the character's magic, so with the training of a floor an ally takes about
+    as many blows there as on the first ones: at floor 75 with a spell at level 30, a common foe needs three for the
+    warrior and two for the archer or the mage. Their damage grows with the spell and very little with magic, since they
+    strike again and again for the mana of one cast. The skull adds to both.
   - They need the character to fight too. Once a foe is awake, after 5 seconds with no blow or spell of the
     character's own that reaches one, they wear down and are gone in 10 more. The mission of Hades, which forbids those
     blows, leaves them whole.
   - A character who fights beside three skeletons gets about as far as one with a basic and two superior spells, and
-    somewhat further with much magic. One who only calls gets about as far as one who only casts those spells.
+    somewhat further with much magic. Over 25 trips, one who only calls gets further than one who only casts, and
+    less far than one who fights with a staff and three small spells.
 
 - The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
   and 5,000 for a superior one from floor 12 on. The floor is the deepest one reached.
