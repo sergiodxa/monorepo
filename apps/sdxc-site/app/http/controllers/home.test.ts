@@ -51,6 +51,14 @@ describe("GET /", () => {
 		expect(body).toContain("Take one, or take the set.");
 	});
 
+	test("links the Discord community from the landing footer", async () => {
+		let body = await (await fetchApp("/")).text();
+
+		expect(body).toContain('href="https://discord.gg/P4j4kzpfE4"');
+		expect(body).toContain("Discord community");
+		expect(body).toContain('aria-label="Discord"');
+	});
+
 	test("loads the file links in the footer as documents rather than as client navigations", async () => {
 		let body = await (await fetchApp("/")).text();
 

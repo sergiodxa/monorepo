@@ -24,7 +24,7 @@ import type { NavTree } from "~/app/services/navigation-tree";
 
 import { pickSidebarAd } from "~/app/services/ads";
 import { flattenNav, toDocsTree } from "~/app/services/navigation-tree";
-import { AUTHOR_NAME } from "~/config/constants";
+import { AUTHOR_NAME, DISCORD_URL } from "~/config/constants";
 import AuthorNote from "~/resources/components/author-note";
 import DocsFeedbackBlock from "~/resources/components/docs-feedback-block";
 import SidebarAd from "~/resources/components/sidebar-ad";
@@ -44,6 +44,7 @@ const FOOTER_LINKS: { label: string; href: string }[] = [
 	{ label: "Security", href: routes.security.href() },
 	{ label: "Changelog", href: routes.docs.changelog.href() },
 	{ label: "Sponsor", href: routes.sponsors.href() },
+	{ label: "Community", href: DISCORD_URL },
 	{ label: "GitHub", href: REPOSITORY_HREF },
 ];
 
