@@ -150,8 +150,8 @@ const MAGES: ReadonlySet<GodId | null> = new Set<GodId>([
 	"hades",
 ]);
 
-/** The gods who reward the blows themselves, whose followers keep their spells for foes out of reach. */
-const BRAWLERS: ReadonlySet<GodId | null> = new Set<GodId>(["thor", "pollux"]);
+/** The gods who reward an unbroken run of blows, whose followers keep their spells for foes out of reach. */
+const BRAWLERS: ReadonlySet<GodId | null> = new Set<GodId>(["pollux"]);
 
 /** How near a foe has to be for them to prefer a blow, in pixels. */
 const BRAWLS = 60;
