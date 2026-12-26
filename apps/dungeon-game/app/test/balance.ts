@@ -21,14 +21,11 @@ import { ALLIES } from "../services/game/allies/kinds/index";
 import * as BALANCE from "../services/game/balance";
 import * as ECONOMY from "../services/game/economy/balance";
 import { tripEarnings } from "../services/game/economy/expedition";
-import { GIFTS } from "../services/game/gifts";
 import * as GROWTH from "../services/game/growth/balance";
-import { UNIQUE_PIECES } from "../services/game/items";
 import * as MAGIC from "../services/game/magic/balance";
 import { SHAPES } from "../services/game/magic/branches/index";
 import { SPELLBOOK } from "../services/game/magic/spells";
-import { UNIQUES } from "../services/game/types";
-import * as NOISE from "../services/game/weapons/noise";
+import { GODS, UNIQUES } from "../services/game/types";
 import * as WORLD from "../services/game/world/balance";
 
 import type { SkillName } from "./player";
@@ -59,9 +56,6 @@ const PEOPLE: ReadonlyArray<SkillName> = ["careful", "average", "clumsy"];
 
 /** What a level leaves behind in each attribute for a character of a trial past the first one. */
 const LAYER_SCORE = 250;
-
-/** The gods. */
-const GODS: ReadonlyArray<GodId> = Object.keys(GIFTS) as GodId[];
 
 /** The weapons, the one the others are measured against first. */
 const WEAPONS: ReadonlyArray<WeaponKind> = [
@@ -113,20 +107,24 @@ function say(line = ""): void {
 	process.stdout.write(`${line}\n`);
 }
 
-/** The files with numbers, by the word that goes before a path; none for the main one. */
-const FILES: Readonly<Record<string, object>> = {
+/**
+ * The files with numbers, by the word that goes before a path; none for the main one. The noise loads the
+ * weapons, which copy their numbers as they load, so it waits in {@link change} for the other files.
+ */
+const FILES: Record<string, object> = {
 	main: BALANCE,
 	economy: ECONOMY,
 	growth: GROWTH,
 	magic: { ...MAGIC, ...SHAPES, SPELLBOOK },
 	allies: { ...COMPANY, ALLIES },
-	noise: NOISE,
 	world: WORLD,
 };
 
 /** Replaces numbers of the balance, before anything reads them. */
-function change(changes: ReadonlyArray<string>): void {
-	for (let one of changes) {
+async function change(changes: ReadonlyArray<string>): Promise<void> {
+	let isNoise = (one: string) => one.startsWith("noise:");
+	for (let one of [...changes].sort((a, b) => Number(isNoise(a)) - Number(isNoise(b)))) {
+		if (isNoise(one)) FILES.noise = await import("../services/game/weapons/noise");
 		let [path = "", value = ""] = one.split("=");
 		let keys = (path.includes(":") ? path : `main:${path}`).split(/[.:]/);
 		let last = keys.pop()!;
@@ -152,7 +150,7 @@ async function play({
 	trips,
 	until,
 }: Batch): Promise<Played> {
-	change(changes);
+	await change(changes);
 	let { FIRST, FREELY, Traveler, TRIAL } = await import("./traveler");
 	return seeds.map((seed) => {
 		let traveler = new Traveler(person, seed * 7919);
@@ -671,7 +669,8 @@ async function reportLives(options: Options): Promise<void> {
 }
 
 /** What a god gives, from the right hand to the left and then the spells. */
-function giftOf(god: GodId): string {
+async function giftOf(god: GodId): Promise<string> {
+	let { GIFTS } = await import("../services/game/gifts");
 	let { left, right, spells } = GIFTS[god];
 	let pieces = [right, left].flatMap((piece) =>
 		piece?.type === "weapon" ? piece.weapon : (piece?.type ?? []),
@@ -698,7 +697,7 @@ async function reportGods({
 	let all = await playAll(groups, seeds, jobs);
 	for (let [index, played] of all.entries()) {
 		let god = gods[index]!;
-		say(`\n== average, ${weapon ?? giftOf(god)}, ${god}, ${played.length} playthroughs`);
+		say(`\n== average, ${weapon ?? (await giftOf(god))}, ${god}, ${played.length} playthroughs`);
 		await sayTrips(played);
 		sayGrowth(played);
 		sayStuck(played);
@@ -734,6 +733,7 @@ async function reportStarts({
 		learns,
 	}));
 	let all = await playAll(groups, seeds, jobs);
+	let hands = await Promise.all(who.map(async ({ god }) => weapon ?? (await giftOf(god))));
 	say(`\n== first ${FIRST_STEPS} floors with the gift of each god, ${seeds} characters`);
 	table(
 		[
@@ -753,7 +753,7 @@ async function reportStarts({
 			let { god, skill } = who[index]!;
 			return [
 				`${skill} ${god}`,
-				weapon ?? giftOf(god),
+				hands[index]!,
 				shareOf(runs.map(({ deepest }) => deepest > FIRST_STEPS)),
 				shareOf(runs.map(({ deepest, fell }) => deepest > FIRST_STEPS && !fell)),
 				mean(floors.map(({ falls }) => falls)).toFixed(2),
@@ -971,7 +971,8 @@ function withError(values: ReadonlyArray<number>): string {
 const CASTS: SpellId[] = ["fireball", "spark", "meteor"];
 
 /** Who tries a piece with a name: somebody who can use it, with the spells and the hands it is made for. */
-function trierOf(id: UniqueId, level: number): Person {
+async function trierOf(id: UniqueId, level: number): Promise<Person> {
+	let { UNIQUE_PIECES } = await import("../services/game/items");
 	let piece = UNIQUE_PIECES[id];
 	let isMade = piece.type === "focus" || (piece.type === "weapon" && isRod(piece.weapon));
 	let { hands = {}, isCaller = false, isMixed = false, spells } = TRIERS[id] ?? {};
@@ -1031,9 +1032,10 @@ async function reportNamed({
 	stage,
 }: Options): Promise<void> {
 	let { level, levels, score } = STAGES.find((one) => one.level === stage) ?? STAGES[1]!;
-	let groups = pieces.flatMap((id) =>
+	let triers = await Promise.all(pieces.map((id) => trierOf(id, level)));
+	let groups = pieces.flatMap((id, index) =>
 		[false, true].map((isNamed) => ({
-			person: { ...trierOf(id, level), piece: { id, isNamed } },
+			person: { ...triers[index]!, piece: { id, isNamed } },
 			trips: 1,
 			score,
 			levels,
@@ -1314,6 +1316,7 @@ const OWN_WAYS: Readonly<Partial<Record<GodId, Readonly<Record<string, Way>>>>> 
 
 /** Whole lives of each god played in every way somebody would choose. */
 async function reportWays(options: Options): Promise<void> {
+	let { GIFTS } = await import("../services/game/gifts");
 	for (let god of options.gods) {
 		let ways = {
 			...WAYS,
@@ -1325,7 +1328,9 @@ async function reportWays(options: Options): Promise<void> {
 				name,
 				person: { skill, god, ...way },
 			}));
-			say(`\n== ${god} (${giftOf(god)}), ${skill}, ${options.seeds} playthroughs with each way`);
+			say(
+				`\n== ${god} (${await giftOf(god)}), ${skill}, ${options.seeds} playthroughs with each way`,
+			);
 			await sayLives(rows, options);
 		}
 	}
@@ -1549,7 +1554,7 @@ async function main(): Promise<void> {
 		throw new TypeError(`There is no weapon called ${values.weapon}`);
 	let gems = (["wear", "sell", "ignore"] as const).find((one) => one === values.gems);
 	if (gems === undefined) throw new TypeError(`Nobody does ${values.gems} with gems`);
-	change(values.set);
+	await change(values.set);
 	await REPORTS[report as keyof typeof REPORTS]({
 		seeds: Number(values.seeds),
 		trips: Number(values.trips),
