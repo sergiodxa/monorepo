@@ -14,7 +14,7 @@ export const HAWK: AllyData = {
 	damage: "pierce",
 	isElemental: false,
 	speed: 92,
-	life: { from: 1.9, to: 2.2 },
+	life: { from: 1.9, to: 2 },
 	guards: { front: 1, rest: 1 },
 	isFirm: false,
 	draws: 1.7,
