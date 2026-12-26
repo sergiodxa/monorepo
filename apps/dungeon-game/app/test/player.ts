@@ -249,6 +249,8 @@ export class Player {
 	keepsAway: boolean | null = null;
 	/** Whether they try to surprise whoever has not seen them; without a word, only the followers of Neith. */
 	stalks: boolean | null = null;
+	/** Whether they keep their spells for foes out of reach; without a word, only the followers of Thor and Pollux. */
+	brawls: boolean | null = null;
 	protected tick = 0;
 	#isResting = false;
 	#random: SeededRandom;
@@ -497,7 +499,7 @@ export class Player {
 			return status === null ? [] : [{ slot, ...status }];
 		});
 		if (known.length === 0 || this.#isBout || this.#isMissionOf("ogun")) return null;
-		if (BRAWLERS.has(progress.god) && distance < BRAWLS) return null;
+		if ((this.brawls ?? BRAWLERS.has(progress.god)) && distance < BRAWLS) return null;
 		let isMage = this.isCaster || (this.keepsAway ?? MAGES.has(progress.god));
 		let isSeen = this.isCaster
 			? this.#hasShot(target) && (!this.#isInDoorway || distance < 40)

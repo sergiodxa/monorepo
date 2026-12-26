@@ -132,6 +132,8 @@ export interface Person {
 	keepsAway?: boolean;
 	/** Whether they try to surprise whoever has not seen them; what their god suggests without it. */
 	stalks?: boolean;
+	/** Whether they keep their spells for foes out of reach; what their god suggests without it. */
+	brawls?: boolean;
 	/** Whether they refuse heavy armor, waiting for a light one that protects more. */
 	isLight?: boolean;
 	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
@@ -354,6 +356,7 @@ export class Traveler extends Player {
 		this.isMundane = person.isMundane === true;
 		this.keepsAway = person.keepsAway ?? null;
 		this.stalks = person.stalks ?? null;
+		this.brawls = person.brawls ?? null;
 		this.#register();
 	}
 
