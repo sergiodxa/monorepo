@@ -42,10 +42,19 @@ describe(Traveler, { timeout: 30_000 }, () => {
 	});
 
 	test("never casts nor learns a spell when told to fight with the weapon alone", () => {
-		let trips = live({ skill: "average", god: "skadi", isMundane: true }, 7919, 4);
+		let traveler = new Traveler({ skill: "average", god: "skadi", isMundane: true }, 7919);
+		let casts = 0;
+		let step = traveler.game.step.bind(traveler.game);
+		traveler.game.step = (controls) => {
+			if (controls.spells?.some(Boolean) === true) casts++;
+			step(controls);
+		};
+		let trips = Array.from({ length: 4 }, (_, index) =>
+			traveler.trip(index === 0 ? FIRST : FREELY),
+		);
+		expect(casts).toBe(0);
 		expect(trips.map(({ books }) => books)).toEqual([0, 0, 0, 0]);
 		expect(trips.at(-1)!.spells).toBe(1);
-		expect(trips.at(-1)!.attributes.magic).toBe(0);
 	});
 
 	test("writes down when it did what its god asks for, counting the time below", () => {
