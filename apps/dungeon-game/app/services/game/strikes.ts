@@ -483,6 +483,14 @@ export interface Strike {
 	push?: Vector;
 }
 
+/** How far a hit sends a foe: along its own direction by its power, or along the way it was given. */
+function pushOf({ direction, effects, power }: Hit, way: Vector | undefined): Vector {
+	let further = 1 + (effects?.push ?? 0);
+	if (way !== undefined) return { x: way.x * further, y: way.y * further };
+	let pushed = power * PUSH * further;
+	return { x: direction.x * pushed, y: direction.y * pushed };
+}
+
 /**
  * Resolves a hit on a foe, and removes it when it runs out of wounds. One its armor stops leaves an
  * attack on its way untouched, one that breaks a shield is spent on it, and one during an opening never
@@ -514,16 +522,11 @@ export function hurt(
 	let stagger = open + (hit.effects?.stun ?? 0);
 	let isBraced = isLone(foe.species) && !isOpen(foe);
 	let kept = (isBraced ? BRACED : 1) * (isWarded(game, foe) ? TRAITS.ward.share : 1);
-	let pushed = hit.power * PUSH * (1 + (hit.effects?.push ?? 0));
 	let surprise = !isAwake(foe);
 	let isStealthy = surprise && harm !== "ally";
 	let isUp = !ignoresShield && isGuarding(foe);
 	let guard = isUp ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
-	let further = 1 + (hit.effects?.push ?? 0);
-	let push =
-		way === undefined
-			? { x: hit.direction.x * pushed, y: hit.direction.y * pushed }
-			: { x: way.x * further, y: way.y * further };
+	let push = pushOf(hit, way);
 	let outcome = resolveHit(
 		{ dodging: isDodging(foe), guard, stamina: foe.stamina, cost: 1, armor: foe.armor },
 		{ ...hit, surprise },
