@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells]`, and
+ * the money, the weapons, the gods and the ways to play them. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells|lives|ways|branches]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -377,6 +377,8 @@ interface Options {
 	/** The people and the gods that play, of the ones each report asks for. */
 	people: ReadonlyArray<SkillName>;
 	gods: ReadonlyArray<GodId>;
+	/** The people of the reports about gods, whose gods \`people\` cannot name. */
+	skills: ReadonlyArray<SkillName>;
 	/** The level of the spells of the one stage to play in the report of allies; every stage without it. */
 	stage: number | undefined;
 	/** The ranks of the report of spells, every one unless told which. */
@@ -488,6 +490,139 @@ async function compare(
 	}
 }
 
+/** The trips after which a playthrough is looked at. */
+const MARKS = [5, 12, 25] as const;
+
+/** Somebody of a table of playthroughs, by the name of their row. */
+interface Row {
+	name: string;
+	person: Person;
+}
+
+/** How much some numbers differ from each other: the square root of their variance. */
+function spreadOf(values: ReadonlyArray<number>): number {
+	let average = mean(values);
+	return Math.sqrt(mean(values.map((value) => (value - average) ** 2)));
+}
+
+/** The first trip of a playthrough that reaches a floor, or infinity when none does. */
+function tripTo(trips: ReadonlyArray<TripRecord>, floor: number): number {
+	let index = trips.findIndex(({ deepest }) => deepest >= floor);
+	return index === -1 ? Infinity : index + 1;
+}
+
+/** Plays whole lives of some people and prints how far each gets, what they earn and how often they fall. */
+async function sayLives(
+	rows: ReadonlyArray<Row>,
+	{ changes, jobs, learns, seeds, trips }: Options,
+): Promise<Played[]> {
+	let groups = rows.map(({ person }) => ({ person, trips, changes, learns }));
+	let all = await playAll(groups, seeds, jobs);
+	let marks = MARKS.filter((trip) => trip <= trips);
+	table(
+		[
+			"who",
+			"to floor 5",
+			...marks.map((trip) => `floor by ${trip}`),
+			"spread",
+			"level",
+			"falls",
+			"a trip earns",
+			"min a trip",
+			"wounds a floor",
+			"stuck",
+		],
+		all.map((played, index) => {
+			let runs = played.flat();
+			let depths = depthBy(played, trips);
+			let last = played.flatMap((one) => one.at(-1) ?? []);
+			let to = quantile(
+				played.map((one) => tripTo(one, 5)),
+				0.5,
+			);
+			return [
+				rows[index]!.name,
+				to === Infinity ? "never" : to,
+				...marks.map((trip) => withError(depthBy(played, trip))),
+				spreadOf(depths).toFixed(1),
+				mean(last.map(({ level }) => level)).toFixed(1),
+				`${Math.round(100 * mean(runs.map(({ fell }) => (fell ? 1 : 0))))}%`,
+				Math.round(mean(runs.map(earned))),
+				(mean(runs.map(({ below }) => below)) / 60).toFixed(1),
+				mean(runs.flatMap(({ floors }) => floors.map(({ wounds }) => wounds))).toFixed(2),
+				last.filter(({ stuck }) => stuck !== null).length,
+			];
+		}),
+	);
+	sayStuck(all.flat());
+	return all;
+}
+
+/** The middle time below, in minutes, of those who did something, with how many of the ones who tried. */
+function sayMinutes(seconds: ReadonlyArray<number>, tried: number): string {
+	if (tried === 0) return "-";
+	let times = [...seconds, ...Array.from({ length: tried - seconds.length }, () => Infinity)];
+	let half = quantile(times, 0.5);
+	let share = Math.round((100 * seconds.length) / tried);
+	return `${half === Infinity ? "over" : (half / 60).toFixed(0)} (${share}% of ${tried})`;
+}
+
+/** Prints how long each god's followers need below for what every level asks for. */
+function sayDemands(rows: ReadonlyArray<Row>, all: ReadonlyArray<Played>): void {
+	for (let level of [1, 2, 3]) {
+		say(`\n   level ${level}: minutes below for half of them, since the level began`);
+		table(
+			["who", "an attribute at D", "the feat", "the mission after both", "tries lost"],
+			all.map((played, index) => {
+				let lives = played.filter((trips) => trips.some((trip) => trip.level >= level));
+				let done = lives.flatMap((trips) => {
+					let marks = trips.flatMap(({ milestones }) => milestones);
+					let at = (kind: string) => marks.find((one) => one.level === level && one.kind === kind);
+					return [{ score: at("score"), feat: at("feat"), mission: at("mission") }];
+				});
+				let ready = done.filter(({ feat, score }) => feat !== undefined && score !== undefined);
+				let won = ready.filter(({ mission }) => mission !== undefined);
+				let after = won.map(({ feat, mission, score }) => {
+					return mission!.seconds - Math.max(feat!.seconds, score!.seconds);
+				});
+				return [
+					rows[index]!.name,
+					sayMinutes(
+						done.flatMap(({ score }) => score?.seconds ?? []),
+						lives.length,
+					),
+					sayMinutes(
+						done.flatMap(({ feat }) => feat?.seconds ?? []),
+						lives.length,
+					),
+					sayMinutes(after, ready.length),
+					mean(won.map(({ mission }) => mission!.tries)).toFixed(1),
+				];
+			}),
+		);
+	}
+	let feats = new Map<string, number[]>();
+	for (let { feat, kind, level, seconds } of all.flat(2).flatMap((trip) => trip.milestones)) {
+		if (kind !== "feat" || level === 1) continue;
+		let name = `${feat}`;
+		feats.set(name, [...(feats.get(name) ?? []), seconds]);
+	}
+	say("\n   the feats done past level 1, in minutes below for half of them");
+	table(
+		["feat", "minutes", "times"],
+		[...feats].map(([name, seconds]) => [name, (middle(seconds) / 60).toFixed(1), seconds.length]),
+	);
+}
+
+/** Whole lives with the gift of each god, for each person, and how long what their god asks for takes. */
+async function reportLives(options: Options): Promise<void> {
+	for (let skill of options.skills) {
+		say(`\n== ${skill}, ${options.seeds} playthroughs of ${options.trips} trips with each god`);
+		let rows = options.gods.map((god) => ({ name: god, person: { skill, god } }));
+		sayDemands(rows, await sayLives(rows, options));
+	}
+}
+
 /** What a god gives, from the right hand to the left and then the spells. */
 function giftOf(god: GodId): string {
 	let { left, right, spells } = GIFTS[god];
@@ -526,6 +661,13 @@ async function reportGods({
 /** The deepest floor of the first steps, which a character plays with little more than the gift. */
 const FIRST_STEPS = 3;
 
+/** A share of some, with its standard error, in percents. */
+function shareOf(values: ReadonlyArray<boolean>): string {
+	let share = mean(values.map(Number));
+	let error = Math.sqrt((share * (1 - share)) / Math.max(1, values.length));
+	return `${Math.round(100 * share)}% ± ${Math.round(100 * error)}`;
+}
+
 /** One descent of a new character of each god, with what the god gives, through the first floors. */
 async function reportStarts({
 	changes,
@@ -533,29 +675,40 @@ async function reportStarts({
 	jobs,
 	learns,
 	seeds,
+	skills,
 	weapon,
 }: Options): Promise<void> {
-	let groups = gods.map((god) => ({
-		person: { skill: "average", god, ...(weapon && { weapon }) } as const,
+	let who = skills.flatMap((skill) => gods.map((god) => ({ god, skill })));
+	let groups = who.map(({ god, skill }) => ({
+		person: { skill, god, ...(weapon && { weapon }) } as const,
 		trips: 1,
 		until: FIRST_STEPS + 1,
 		changes,
 		learns,
 	}));
 	let all = await playAll(groups, seeds, jobs);
-	say(`\n== average, first ${FIRST_STEPS} floors with the gift of each god, ${seeds} characters`);
+	say(`\n== first ${FIRST_STEPS} floors with the gift of each god, ${seeds} characters`);
 	table(
-		["god", "gift", "past them", "falls a floor", "wounds a floor", "seconds a floor", "deepest"],
+		[
+			"god",
+			"gift",
+			"past them",
+			"and returns",
+			"falls a floor",
+			"wounds a floor",
+			"seconds a floor",
+			"deepest",
+		],
 		all.map((played, index) => {
 			let runs = played.flat();
 			let floors = runs.flatMap((run) => run.floors.filter(({ floor }) => floor <= FIRST_STEPS));
 			let whole = floors.filter(({ falls }) => falls === 0);
-			let past = runs.filter(({ deepest }) => deepest > FIRST_STEPS).length / runs.length;
-			let god = gods[index]!;
+			let { god, skill } = who[index]!;
 			return [
-				god,
+				`${skill} ${god}`,
 				weapon ?? giftOf(god),
-				`${Math.round(100 * past)}%`,
+				shareOf(runs.map(({ deepest }) => deepest > FIRST_STEPS)),
+				shareOf(runs.map(({ deepest, fell }) => deepest > FIRST_STEPS && !fell)),
 				mean(floors.map(({ falls }) => falls)).toFixed(2),
 				mean(floors.map(({ wounds }) => wounds)).toFixed(2),
 				mean(whole.map(({ seconds }) => seconds)).toFixed(0),
@@ -1071,6 +1224,66 @@ async function reportAmbush({ seeds }: Options): Promise<void> {
 	}
 }
 
+/** A way to play, by what it changes of what a god suggests. */
+type Way = Omit<Person, "god" | "skill">;
+
+/** The long sword and a shield, which no god but Týr gives, as somebody who ignores the gift would play. */
+const SWORD: Way = { weapon: "long-sword" };
+
+/** The ways to play any god that somebody would choose, by name; the first is the one the god suggests. */
+const WAYS: Readonly<Record<string, Way>> = {
+	"as the god says": {},
+	"their weapon, no spells": { isMundane: true },
+	"long sword": SWORD,
+	"long sword, no spells": { ...SWORD, isMundane: true },
+	"light armor": { isLight: true },
+};
+
+/** The ways that only make sense for whoever has magic from the start. */
+const MAGIC_WAYS: Readonly<Record<string, Way>> = {
+	staff: { weapon: "staff", keepsAway: true },
+	"scepter and book": { weapon: "scepter", other: "book", keepsAway: true },
+	"their weapon, far": { keepsAway: true },
+	"their weapon, close": { keepsAway: false },
+};
+
+/** The ways that only make sense for one god. */
+const OWN_WAYS: Readonly<Partial<Record<GodId, Readonly<Record<string, Way>>>>> = {
+	neith: {
+		"bow, no surprises": { stalks: false },
+		"two daggers by surprise": { weapon: "dagger", other: "dagger", stalks: true },
+		"short sword by surprise": { weapon: "short-sword", other: null, stalks: true },
+	},
+	hermes: {
+		"two daggers by surprise": { stalks: true },
+		"two short swords": { weapon: "short-sword", other: "short-sword" },
+	},
+	hades: {
+		"allies alone": { isCaller: true },
+		"long sword and skull": { weapon: "long-sword", other: "skull" },
+	},
+	hecate: { "spells alone": { isCaster: true } },
+};
+
+/** Whole lives of each god played in every way somebody would choose. */
+async function reportWays(options: Options): Promise<void> {
+	for (let god of options.gods) {
+		let ways = {
+			...WAYS,
+			...(GIFTS[god].spells.length > 0 && MAGIC_WAYS),
+			...OWN_WAYS[god],
+		};
+		for (let skill of options.skills) {
+			let rows = Object.entries(ways).map(([name, way]) => ({
+				name,
+				person: { skill, god, ...way },
+			}));
+			say(`\n== ${god} (${giftOf(god)}), ${skill}, ${options.seeds} playthroughs with each way`);
+			await sayLives(rows, options);
+		}
+	}
+}
+
 /** The point of a playthrough where the spells of each rank are compared, by the level they have there. */
 const RANK_STAGES = { basic: 10, advanced: 10, superior: 35 } as const;
 
@@ -1180,6 +1393,57 @@ async function reportForge(options: Options): Promise<void> {
 	sayStuck(all.flat());
 }
 
+/** One descent of equal mages with the spells of each branch, at one point of a playthrough, until they fall. */
+async function reportBranches({ changes, jobs, learns, seeds, stage }: Options): Promise<void> {
+	let { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK } = await import("../services/game/magic/spells");
+	let { level, levels, score } = STAGES.find((one) => one.level === stage) ?? STAGES[0]!;
+	let known = STAGES.findIndex((one) => one.level === level) + 1;
+	let ranks: ReadonlyArray<SpellRank> = SPELL_RANKS.slice(0, known);
+	let spells = Object.keys(SPELLBOOK) as SpellId[];
+	let books = [
+		{ name: "none", ids: [] as SpellId[] },
+		...SPELL_ELEMENTS.map((element) => ({
+			name: element,
+			ids: spells
+				.filter((id) => SPELLBOOK[id].element === element && ranks.includes(SPELLBOOK[id].rank))
+				.slice(0, 3),
+		})).filter(({ ids }) => ids.length > 0),
+	];
+	let groups = books.map(({ ids }) => ({
+		person: {
+			skill: "average",
+			god: "tyr",
+			weapon: "long-sword",
+			keepsAway: true,
+			spells: { ids, level },
+		} as const,
+		trips: 1,
+		score,
+		levels,
+		changes,
+		learns,
+	}));
+	let all = await playAll(groups, seeds, jobs);
+	say(
+		`\n== average, Tyr, long sword, attributes at ${score}, spells at level ${level}, ${seeds} runs`,
+	);
+	table(
+		["branch", "spells", "floor", "wounds a floor", "seconds a floor"],
+		all.map((played, index) => {
+			let runs = played.flat();
+			let floors = runs.flatMap((run) => run.floors);
+			return [
+				books[index]!.name,
+				books[index]!.ids.join(" "),
+				withError(runs.map(({ deepest }) => deepest)),
+				mean(floors.map(({ wounds }) => wounds)).toFixed(2),
+				mean(floors.filter(({ falls }) => falls === 0).map(({ seconds }) => seconds)).toFixed(0),
+			];
+		}),
+	);
+	sayStuck(all.flat());
+}
+
 /** The reports, by the word that asks for each. */
 const REPORTS = {
 	trips: reportTrips,
@@ -1195,6 +1459,9 @@ const REPORTS = {
 	ambush: reportAmbush,
 	spells: reportSpells,
 	forge: reportForge,
+	lives: reportLives,
+	ways: reportWays,
+	branches: reportBranches,
 } as const;
 
 /** Reads everything written to this process. */
@@ -1215,6 +1482,7 @@ async function main(): Promise<void> {
 			learns: { type: "string", default: "1" },
 			weapon: { type: "string" },
 			only: { type: "string" },
+			skill: { type: "string" },
 			stage: { type: "string" },
 			gems: { type: "string", default: "wear" },
 			buys: { type: "boolean", default: false },
@@ -1246,7 +1514,8 @@ async function main(): Promise<void> {
 		buys: values.buys,
 		finds: values.finds,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
-		gods: GODS.filter((one) => values.only === undefined || one === values.only),
+		gods: GODS.filter((one) => values.only === undefined || values.only.split(",").includes(one)),
+		skills: PEOPLE.filter((one) => one === (values.skill ?? "average") || values.skill === "all"),
 		ranks: (["basic", "advanced", "superior"] as const).filter(
 			(one) => values.only === undefined || one === values.only,
 		),

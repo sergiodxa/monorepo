@@ -239,6 +239,12 @@ export class Player {
 	isCaller = false;
 	/** Whether they only cast, keeping away while the mana comes back, and never strike. */
 	isCaster = false;
+	/** Whether they never cast, so only the weapon tells how far they get. */
+	isMundane = false;
+	/** Whether they keep away while they have mana; without a word, only the followers of the gods of magic. */
+	keepsAway: boolean | null = null;
+	/** Whether they try to surprise whoever has not seen them; without a word, only the followers of Neith. */
+	stalks: boolean | null = null;
 	protected tick = 0;
 	#isResting = false;
 	#random: SeededRandom;
@@ -340,7 +346,9 @@ export class Player {
 		if (hero.wounds > 0 && hero.potions > 0 && distance > 90 && danger === undefined) {
 			return { item: this.tick % 6 === 0 };
 		}
-		let magic = this.#summon(target) ?? (this.#isProxy ? null : this.#conjure(target, distance));
+		let magic = this.isMundane
+			? null
+			: (this.#summon(target) ?? (this.#isProxy ? null : this.#conjure(target, distance)));
 		if (magic !== null) return magic;
 		if (this.isCaller || this.#isProxy) return this.#stayBehind(target, distance);
 		if (this.isCaster) return distance < CALLS.keeps ? { move: this.#wayOut(target) } : {};
@@ -358,7 +366,11 @@ export class Player {
 			return { move: distance < 80 ? this.#wayOut(target) : NO_CONTROLS.move };
 		}
 		if (this.#isMissionOf("ogun") && this.time < this.#distant) return this.#gather(target);
-		if (game.progress.god === "neith" && !isAwake(target) && this.time < this.#patience) {
+		if (
+			(this.stalks ?? game.progress.god === "neith") &&
+			!isAwake(target) &&
+			this.time < this.#patience
+		) {
 			return this.#stalk(target, distance);
 		}
 		return this.#strike(target, distance);
@@ -461,7 +473,7 @@ export class Player {
 		});
 		if (known.length === 0 || this.#isBout || this.#isMissionOf("ogun")) return null;
 		if (BRAWLERS.has(progress.god) && distance < BRAWLS) return null;
-		let isMage = this.isCaster || MAGES.has(progress.god);
+		let isMage = this.isCaster || (this.keepsAway ?? MAGES.has(progress.god));
 		let isSeen = this.isCaster
 			? this.#hasShot(target) && (!this.#isInDoorway || distance < 40)
 			: isInSight(room, hero, target);

@@ -41,6 +41,22 @@ describe(Traveler, { timeout: 30_000 }, () => {
 		expect(live(person, 7919)).toEqual(live(person, 7919));
 	});
 
+	test("never casts nor learns a spell when told to fight with the weapon alone", () => {
+		let trips = live({ skill: "average", god: "skadi", isMundane: true }, 7919, 4);
+		expect(trips.map(({ books }) => books)).toEqual([0, 0, 0, 0]);
+		expect(trips.at(-1)!.spells).toBe(1);
+		expect(trips.at(-1)!.attributes.magic).toBe(0);
+	});
+
+	test("writes down when it did what its god asks for, counting the time below", () => {
+		let trips = live({ skill: "average", god: "skadi" }, 7919, 4);
+		let feat = trips.flatMap(({ milestones }) => milestones).find(({ kind }) => kind === "feat")!;
+		let below = trips.reduce((sum, trip) => sum + trip.below, 0);
+		expect(feat).toMatchObject({ level: 1, feat: "slowed" });
+		expect(feat.seconds).toBeGreaterThan(0);
+		expect(feat.seconds).toBeLessThan(below);
+	});
+
 	test("goes on when it steps on the passage on its way to a crystal", () => {
 		let traveler = new Traveler({ skill: "average", god: "thor" }, 7919);
 		let { game } = traveler;

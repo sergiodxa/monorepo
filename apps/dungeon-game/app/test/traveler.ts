@@ -9,6 +9,7 @@
 
 import type { CommissionRequest } from "../services/game/economy/state";
 import type { MissionStatus } from "../services/game/growth/missions";
+import type { FeatName } from "../services/game/growth/types";
 import type { SpellId } from "../services/game/magic/spells";
 import type { Attributes } from "../services/game/progress";
 import type { Usable } from "../services/game/reach";
@@ -47,6 +48,7 @@ import { Game, newProgress } from "../services/game/engine";
 import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
 import {
+	isHeavy,
 	MATERIALS,
 	otherHand,
 	plainFocus,
@@ -124,6 +126,14 @@ export interface Person {
 	isThrifty?: boolean;
 	/** A piece they wear from the first day and never change, with its name or, to compare, without it. */
 	piece?: { id: UniqueId; isNamed: boolean };
+	/** Whether they never cast, read or buy a spell. */
+	isMundane?: boolean;
+	/** Whether they keep away while they have mana, or close in; what their god suggests without it. */
+	keepsAway?: boolean;
+	/** Whether they try to surprise whoever has not seen them; what their god suggests without it. */
+	stalks?: boolean;
+	/** Whether they refuse heavy armor, waiting for a light one that protects more. */
+	isLight?: boolean;
 	/** What they do with gems: improve what they wear, unless told to improve what they sell, or to ignore them. */
 	gems?: "wear" | "sell" | "ignore";
 }
@@ -205,6 +215,18 @@ export interface FoundBook {
 	floor: number;
 }
 
+/** Something a level asks for that was done, and how long the character had been below. */
+export interface Milestone {
+	level: number;
+	/** The attribute that has to grow, the feat, or the mission. */
+	kind: "score" | "feat" | "mission";
+	feat: FeatName | null;
+	/** Seconds below since the level began. */
+	seconds: number;
+	/** The attempts at the mission lost before it. */
+	tries: number;
+}
+
 /** One trip, from the door of the home until the character is ready for the next. */
 export interface TripRecord extends Ledger {
 	trip: number;
@@ -236,6 +258,8 @@ export interface TripRecord extends Ledger {
 	bosses: number[];
 	/** The attempts at the mission that ended without winning it, during the level. */
 	losses: number;
+	/** What the level asks for that was done on this trip. */
+	milestones: Milestone[];
 	/** The pieces that broke. */
 	broken: string[];
 	weapon: string;
@@ -302,6 +326,9 @@ export class Traveler extends Player {
 	#soldBooks = 0;
 	/** The most experience that has waited for the statue on this trip, since a fall costs some. */
 	#practice = 0;
+	#milestones: Milestone[] = [];
+	/** The level being counted, what of it is done, and the seconds below since it began. */
+	#level = { number: 1, seconds: 0, done: new Set<Milestone["kind"]>() };
 	#stuck: string | null = null;
 	#trips = 0;
 	#left = 0;
@@ -324,6 +351,9 @@ export class Traveler extends Player {
 		this.isCaller = person.isCaller === true;
 		this.isCaster = person.isCaster === true;
 		this.#learnPlanned();
+		this.isMundane = person.isMundane === true;
+		this.keepsAway = person.keepsAway ?? null;
+		this.stalks = person.stalks ?? null;
 		this.#register();
 	}
 
@@ -349,6 +379,7 @@ export class Traveler extends Player {
 		this.#found.clear();
 		this.#soldBooks = 0;
 		this.#practice = 0;
+		this.#milestones = [];
 		this.#stuck = null;
 		let start = this.time;
 		let fell = false;
@@ -394,6 +425,7 @@ export class Traveler extends Player {
 			soldBooks: this.#soldBooks,
 			bosses: progress.world.bosses.map(({ floor }) => floor),
 			losses: growth.mission.tries,
+			milestones: this.#milestones,
 			broken: this.#broken,
 			weapon: weaponsOf(progress.gear)[0]?.weapon ?? "fists",
 			stuck: this.#stuck,
@@ -452,9 +484,11 @@ export class Traveler extends Player {
 		let { game } = this;
 		if (game.place === "floor") {
 			this.#floor.seconds += 1 / 60;
+			this.#level.seconds += 1 / 60;
 			if (this.tick % 30 === 0) {
 				let earned = Object.values(game.progress.pending).reduce((sum, one) => sum + one, 0);
 				this.#practice = Math.max(this.#practice, earned);
+				this.#measure();
 				this.#sizes.clear();
 				for (let { size, x, y } of game.room.crystals) this.#sizes.set(`${x}/${y}`, size);
 			}
@@ -466,6 +500,22 @@ export class Traveler extends Player {
 		}
 		while (game.prayer !== null) game.answerPrayer(true);
 		game.closeGate();
+	}
+
+	/** Writes down what the level asks for as soon as it is done. */
+	#measure(): void {
+		let { attributes, god, growth } = this.game.progress;
+		let number = levelOf(growth);
+		if (number !== this.#level.number) this.#level = { number, seconds: 0, done: new Set() };
+		let { done, seconds } = this.#level;
+		let { feat, feats, hasScore, needed, state } = missionStatus(growth, attributes, god);
+		let isDone = { score: hasScore, feat: feats >= needed, mission: state === "won" };
+		for (let kind of ["score", "feat", "mission"] as const) {
+			if (!isDone[kind] || done.has(kind)) continue;
+			done.add(kind);
+			let { tries } = growth.mission;
+			this.#milestones.push({ level: number, kind, feat, seconds, tries });
+		}
 	}
 
 	/** Says why the player cannot go on, once. */
@@ -1030,7 +1080,9 @@ export class Traveler extends Player {
 			let { gear } = this.game.progress;
 			return hands.sort((a, b) => this.#worth(gear[a]) - this.#worth(gear[b]))[0] ?? null;
 		}
-		if (item.type === "armor") return item.slot;
+		if (item.type === "armor") {
+			return this.person.isLight === true && isHeavy(item.material) ? null : item.slot;
+		}
 		return item.type === "accessory" ? "accessory" : null;
 	}
 
@@ -1240,7 +1292,10 @@ export class Traveler extends Player {
 			if (kind === "shield" && worn?.type !== "shield") continue;
 			let materials = Object.keys(GEAR_PRICES[kind]) as (keyof typeof GEAR_PRICES.sword)[];
 			let material = isDurable(worn!) ? (worn.material as (typeof materials)[number]) : "iron";
-			let next = materials[materials.indexOf(material) + 1];
+			let better = materials.slice(materials.indexOf(material) + 1);
+			let next = better.find((one) => {
+				return kind !== "armor" || this.person.isLight !== true || !isHeavy(one);
+			});
 			if (next === undefined || progress.coins < gearPrice(progress, kind, next, hand) * SAVINGS) {
 				continue;
 			}
@@ -1251,7 +1306,7 @@ export class Traveler extends Player {
 	/** Sells the parts, fills the belt, and buys the larger bag once it can. */
 	#dealWithShop(): void {
 		let { progress } = this.game;
-		this.#readFound();
+		if (this.person.isMundane !== true) this.#readFound();
 		this.#sellAll("shop");
 		this.#fillBelt();
 		this.#study();
@@ -1279,7 +1334,7 @@ export class Traveler extends Player {
 	#study(): void {
 		let { game } = this;
 		let { progress, seed } = game;
-		if (this.person.isThrifty === true) return;
+		if (this.person.isThrifty === true || this.person.isMundane === true) return;
 		for (let { item, price } of stockToday(seed, progress, "shop")) {
 			if (item.type !== "grimoire" || progress.coins < price * SAVINGS) continue;
 			if (!progress.magic.slots.includes(null) || roomIn(progress, "bag") === 0) continue;
