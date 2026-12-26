@@ -242,7 +242,7 @@ A hit resolves in order:
 - A playthrough begun with fewer gods keeps the ones its floor cities and its people had. The church of
   the city holds every altar in all of them.
 - The gods of the game are sixteen, eight on each side of the church, so their number is always even. The nave grows
-  with them, and four more are [proposed with their branches](#the-branches-to-come):
+  with them, and four more are [proposed for the newest branches](#the-newest-branches):
 
 | God        | Mythology | Style            | Affinity  | Blessing                                                                               | Level-up mission                              |
 | ---------- | --------- | ---------------- | --------- | -------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -407,8 +407,8 @@ The feats of each god:
 | Staff       | Two   | Makes every spell stronger, and gives mana  | Magic                  |
 | Scepter     | One   | Half of what a staff gives to spells        | Magic                  |
 
-- The hand beside a scepter can hold a shield or an object made for spells. None of them strikes. The mask, for
-  the illusions, is told [below](#the-branches-to-come) with two more that wait for their branches:
+- The hand beside a scepter can hold a shield or an object made for spells. None of them strikes. These
+  serve any branch, and three more are [made for one](#the-newest-branches):
 
 | Object | What it gives                                                                     |
 | ------ | --------------------------------------------------------------------------------- |
@@ -558,11 +558,11 @@ The feats of each god:
   practice, above floor 25 too.
 - One elemental comes with the character at a time, whichever its branch: calling another replaces it. It can
   stand beside skeletons and animals, which keep one for each spell.
-- The magic grows to twelve branches and forty-eight spells, as [told below](#the-branches-to-come).
+- The magic grows to twelve branches and forty-eight spells, as [told below](#the-newest-branches).
 
 **Proposed**
 
-- There are thirty-six spells in nine branches, one of each rank in every branch:
+- There are forty-eight spells in twelve branches, one of each rank in every branch:
 
 | Element    | Basic            | Advanced        | Superior       | Ancestral         |
 | ---------- | ---------------- | --------------- | -------------- | ----------------- |
@@ -704,14 +704,14 @@ The feats of each god:
 - Shared effects: burn, explode, poison; slow, stun, push; pierce, bounce, multiply, chase; leave
   an area on the floor; recover stamina, recover mana.
 
-### The branches to come
+### The newest branches
 
 **Agreed**
 
-The ancestral spells of the first eight branches are built; the four new branches are still to come. Every new ally follows the rules of the ones there are: it grows with the
+The ancestral spells and the four newest branches are built, and the gods who teach those branches are still to come. Every ally follows the same rules: it grows with the
 level of its spell and the character's magic, or their weapon for the living armor, answers hits with the effects of the armor, and takes orders.
 
-- The ancestral spells of the branches there are:
+- The ancestral spells of the first eight branches:
 
 | Branch     | Spell             | How it fights                                                                                     |
 | ---------- | ----------------- | ------------------------------------------------------------------------------------------------- |
@@ -725,7 +725,7 @@ level of its spell and the character's magic, or their weapon for the living arm
 | Necromancy | Raise the Fallen  | The last foe beaten rises and fights for the character, never a boss nor its traits as a champion |
 
 - The seven that count as elementals are fire, ice, thunder, air, light, the golem and the shadow.
-- Four new branches, each with a god who teaches it:
+- The four newest branches, each with a god who will teach it:
 
 | Branch   | God        | Basic          | Advanced        | Superior       | Ancestral     |
 | -------- | ---------- | -------------- | --------------- | -------------- | ------------- |
@@ -763,8 +763,7 @@ level of its spell and the character's magic, or their weapon for the living arm
 
 **Proposed**
 
-None of this is built, except the three objects, which stay out of the game until their branch arrives, and the
-room for the four gods in the church.
+The three objects and the room for the four gods in the church are built, and the gods are not.
 
 - The four gods are of magic, so chests help their followers with grimoires:
 
@@ -784,8 +783,8 @@ room for the four gods in the church.
 | Runestone | Runes    | Stronger runes, and one more that can wait                      |
 | Mask      | Illusion | Stronger illusions that last longer                             |
 
-- Each object has a mythic piece and two legendary ones. They are built, and wait with their wiki pages until a
-  branch names the object:
+- Each object has a mythic piece and two legendary ones. They are found, sold
+  and made like any other:
 
 | Object    | Mythic             | Legendary                              |
 | --------- | ------------------ | -------------------------------------- |
@@ -1209,7 +1208,7 @@ champions from floor 5.
 - A named piece is an object a myth, a legend, a saga or history tells of, of the same kind when there is
   one, or something tied to a figure of a myth. Its power comes from that story, and its wiki page tells it.
   Objects that are sacred to a living religion are left out, and an invented name is the last resort.
-- Luck finds 20 mythic pieces and 40 legendary ones, those of the mask among them, and one and two more with each object of a branch to come. The trophies of the five bosses are the third legendary
+- Luck finds 22 mythic pieces and 44 legendary ones. The trophies of the five bosses are the third legendary
   piece of their kind. A power changes how somebody fights before it raises a number, and a mythic one does
   more than the legendary ones of its kind without winning alone. The numbers are `UNIQUE` in `balance.ts`,
   and what each piece does is data in `named/powers.ts`.
