@@ -400,24 +400,39 @@ export function returnHit(game: Game, foe: Foe, direction: Vector): void {
 	foe.turning = 0;
 }
 
+/** What an answer leaves out: the shield's effects, or the stun of all of them. */
+export interface Answer {
+	/** Whether a shield was in the way of the blow, or could have been. */
+	hasShield?: boolean;
+	stuns?: boolean;
+}
+
 /**
  * Answers a foe that has just struck from up close with what the armor and the shield have among their
  * effects. It takes no life by itself, and only common foes lose their footing to it.
  * @param direction - The way the blow came.
+ * @returns the seconds it stunned the foe for, or null when nothing worn answers.
  */
-export function answerBlow(game: Game, foe: Foe, direction: Vector): void {
-	let properties = propertiesOnAnswer(game.progress.gear);
-	if (properties.length === 0 || isBeaten(foe)) return;
+export function answerBlow(
+	game: Game,
+	foe: Foe,
+	direction: Vector,
+	{ hasShield = true, stuns = true }: Answer = {},
+): number | null {
+	let properties = propertiesOnAnswer(game.progress.gear, { hasShield });
+	if (properties.length === 0 || isBeaten(foe)) return null;
 	let effects = effectsOfHit({}, properties);
 	leave(foe, effects);
 	breathe(game, amountOf(properties, "stamina"));
 	game.magic.restore(amountOf(properties, "mana"));
-	let { push = 0, stun: seconds = 0 } = effects;
+	let { push = 0 } = effects;
+	let seconds = stuns ? (effects.stun ?? 0) : 0;
 	let isGreat = isLone(foe.species) || isBoss(foe.species) || foe.rival !== undefined;
-	if (isGreat || isSteady(foe) || push + seconds === 0) return;
+	if (isGreat || isSteady(foe) || push + seconds === 0) return 0;
 	if (push > 0) shove(foe, { x: -direction.x, y: -direction.y }, push * PUSH);
 	if (seconds > 0) stun(foe, seconds);
 	if (foe.action.kind === "stagger") steadyAfter(foe, foe.action.length);
+	return seconds;
 }
 
 /** Runs what a foe's hit left on the character: fire wears the armor, and poison takes stamina. */

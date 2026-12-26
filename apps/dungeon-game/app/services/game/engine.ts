@@ -34,6 +34,7 @@ import type { SpellId } from "./magic/spells";
 import type { Attribute } from "./progress";
 import type { Usable } from "./reach";
 import type { RivalNews } from "./rivals/state";
+import type { Answer } from "./strikes";
 import type { Landed } from "./strikes";
 import type { Spoken } from "./talk";
 import type { SavedTrip } from "./trip/save";
@@ -555,8 +556,8 @@ export class Game {
 	}
 
 	/** Answers a foe that struck from up close with what the armor and the shield have. */
-	answerBlow(foe: Foe, direction: Vector): void {
-		answerBlow(this, foe, direction);
+	answerBlow(foe: Foe, direction: Vector, answer?: Answer): number | null {
+		return answerBlow(this, foe, direction, answer);
 	}
 
 	/** Lands a trap of the dungeon on a foe. */

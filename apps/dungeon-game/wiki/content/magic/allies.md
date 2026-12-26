@@ -37,6 +37,15 @@ Enemies attack your allies as well as you. They go for whoever is closest, and t
 - An ally goes with you through doors and down the stairs, and waits for you in a saved trip.
 - It leaves when the trip ends. Allies do not enter the town.
 
+## Your armor answers for them
+
+When an enemy up close hits an ally, the [[Properties|properties]] of your [[Armor|armor]] answer it as if it had hit you: it burns, or it is poisoned, slowed, pushed or stunned. Stamina and mana come to you.
+
+- Your allies share the wait. Each enemy gets an answer once every {{allies.ANSWERS.again}} seconds at most, and once a stun ends it is safe from the next one for {{allies.ANSWERS.stun}} seconds.
+- Those of your [[Shield|shield]] answer only when the [[Skeleton Warrior]] stops the hit with its own.
+- Those who shoot from far away and traps get no answer, as with you.
+- These answers do not wear your armor.
+
 ## How they grow
 
 Your allies grow with you, and not with the floor:

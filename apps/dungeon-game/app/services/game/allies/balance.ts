@@ -130,6 +130,12 @@ export const LASTS = {
 	practice: { gain: 0.22, pace: 5 },
 } as const;
 
+/**
+ * Seconds before the armor and the shield the character wears answer the same foe again for its blows on
+ * allies, all of them together, and the ones it is safe from their stun after coming out of it.
+ */
+export const ANSWERS = { again: 3, stun: 3 } as const;
+
 /** Seconds an ally takes to rise, is safe after a hit, and staggers when a hit stops it. */
 export const ALLY_TIMES = { rise: 0.7, safe: 0.5, stagger: 0.3, bar: 4 } as const;
 

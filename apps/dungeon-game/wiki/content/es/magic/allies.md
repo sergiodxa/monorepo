@@ -37,6 +37,15 @@ Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cer
 - Un aliado te acompaña por las puertas y las escaleras, y te espera en un viaje guardado.
 - Se va cuando termina el viaje. Los aliados no entran al pueblo.
 
+## Tu armadura responde por ellos
+
+Cuando un enemigo le pega de cerca a un aliado, las [[Propiedades|propiedades]] de tu [[Armadura|armadura]] le responden como si te hubiera pegado a vos: se quema, se envenena, queda más lento, sale empujado o se aturde. La energía y el maná son para vos.
+
+- Tus aliados comparten la espera. Cada enemigo recibe una respuesta cada {{allies.ANSWERS.again}} segundos como mucho, y cuando se le pasa un aturdimiento no recibe otro por {{allies.ANSWERS.stun}} segundos.
+- Las de tu [[Escudo|escudo]] responden solo cuando el [[Esqueleto guerrero]] frena el golpe con el suyo.
+- A los que tiran de lejos y a las trampas no les responde, igual que con vos.
+- Estas respuestas no gastan tu armadura.
+
 ## Cómo crecen
 
 Tus aliados crecen con vos, y no con el piso:

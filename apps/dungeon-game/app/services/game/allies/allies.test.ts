@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { FoeSpecies } from "../types";
+import type { EffectId, FoeSpecies } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
 import { goDown, growthAt, startGame } from "../../../test/game";
@@ -32,6 +32,7 @@ import {
 	ALLY_KINDS,
 	ALLY_TIMES,
 	ALONE,
+	ANSWERS,
 	CATCHES_UP,
 	GROWS,
 	LASTS,
@@ -192,6 +193,126 @@ describe("deep floors", () => {
 		game.progress.growth.layers[0]!.magic += 500;
 		expect(wholeOfAlly(game, ally)).toBeGreaterThan(before);
 		expect(ally.life).toBe(0.4);
+	});
+});
+
+describe("the gear the character wears", () => {
+	/** A piece of armor and a shield with an effect each: what is worn answers with. */
+	function dress(game: Game, armor: Partial<Record<EffectId, number>>, shield = {}): void {
+		let of = (amounts: Partial<Record<EffectId, number>>) =>
+			Object.entries(amounts).map(([effect, amount]) => ({ effect: effect as EffectId, amount }));
+		let { gear } = game.progress;
+		gear.body = { ...gear.body!, properties: of(armor) };
+		if (gear.left?.type === "shield") gear.left = { ...gear.left, properties: of(shield) };
+	}
+
+	/** Plays with a foe and allies that never fall or strike, and answers what `note` says after each step. */
+	function fought<T>(game: Game, seconds: number, note: () => T): T[] {
+		let notes: T[] = [];
+		for (let time = 0; time < seconds; time += FIXED_STEP) {
+			game.leftAlone = 0;
+			for (let foe of game.room.foes) foe.life = 1e6;
+			for (let ally of game.allies) {
+				Object.assign(ally, { life: 1, action: { kind: "rest", time: 0 } });
+			}
+			game.step(NO_CONTROLS);
+			notes.push(note());
+		}
+		return notes;
+	}
+
+	/** A foe on top of an ally, with the character far from both. */
+	function facing(kind: AllyKind, species: FoeSpecies, away = 20) {
+		let foes = [{ species, at: { x: 160, y: 80 } }];
+		let game = createFight(foes, { at: { x: 30, y: 180 }, awake: true });
+		return { ally: join(game, kind, { x: 160, y: 80 + away }), foe: firstFoe(game), game };
+	}
+
+	test.each(["warrior", "golem"] as const)("answers a foe that hits the %s", (kind) => {
+		let { foe, game } = facing(kind, "skeleton");
+		dress(game, { poison: 4, burn: 2 });
+		let { stamina } = game.hero;
+		let condition = game.progress.gear.body!.condition;
+		let pending = { ...game.progress.pending };
+		let ailed = fought(game, 6, () => foe.poisoned > 0 && foe.burning > 0);
+		expect(ailed).toContain(true);
+		expect(game.progress.gear.body!.condition).toBe(condition);
+		expect(game.progress.pending.endurance).toBe(pending.endurance);
+		expect(game.hero).toMatchObject({ stamina, wounds: 0 });
+	});
+
+	test("gives nothing back to who hits an ally from far away", () => {
+		let { ally, foe, game } = facing("archer", "archer", 90);
+		mindOf(foe).quarry = ally;
+		dress(game, { poison: 4 });
+		let hurt = fought(game, 8, () => [ally.sinceHit < 1, foe.poisoned > 0]);
+		expect(hurt.some(([wasHit]) => wasHit)).toBe(true);
+		expect(hurt.some(([, isPoisoned]) => isPoisoned)).toBe(false);
+	});
+
+	test("answers the same foe once every few seconds, for all the allies together", () => {
+		let { foe, game } = facing("warrior", "skeleton");
+		join(game, "golem", { x: 160, y: 60 });
+		dress(game, { poison: 0.5 });
+		let given = fought(game, 20, () => foe.poisoned)
+			.map((left, step, all) => (left > (all[step - 1] ?? 0) ? step * FIXED_STEP : null))
+			.filter((time) => time !== null);
+		expect(given.length).toBeGreaterThan(2);
+		let waits = given.slice(1).map((time, index) => time - given[index]!);
+		expect(Math.min(...waits)).toBeGreaterThanOrEqual(ANSWERS.again - FIXED_STEP);
+	});
+
+	test("the shield answers only what an ally stops with its own", () => {
+		for (let [kind, isAnswered] of [
+			["warrior", true],
+			["golem", false],
+		] as const) {
+			let { foe, game } = facing(kind, "skeleton");
+			dress(game, {}, { slow: 0.5 });
+			expect(fought(game, 6, () => foe.slowed > 0).includes(true), kind).toBe(isAnswered);
+		}
+	});
+
+	test("the stamina and the mana it gives go to the character", () => {
+		let { game } = facing("golem", "skeleton");
+		dress(game, { mana: 5, stamina: 5 });
+		game.hero.stamina = 10;
+		game.magic.mana = 1;
+		let before = facing("golem", "skeleton").game;
+		before.hero.stamina = 10;
+		before.magic.mana = 1;
+		let gained = [game, before].map((one) =>
+			Math.max(
+				...fought(one, 3, () => one.magic.mana).map(
+					(mana, step, all) => mana - (all[step - 1] ?? 1),
+				),
+			),
+		);
+		expect(gained[0]).toBeGreaterThan(4);
+		expect(gained[1]).toBeLessThan(1);
+	});
+
+	test("a long stun leaves the foe free for a while before the next one", () => {
+		let { foe, game } = facing("golem", "skeleton");
+		dress(game, { stun: 5 });
+		let isStunned = fought(game, 40, () => {
+			let { action } = foe;
+			return action.kind === "stagger" && action.length > 4;
+		});
+		let free = isStunned.filter((one) => !one).length * FIXED_STEP;
+		expect(isStunned).toContain(true);
+		expect(free).toBeGreaterThan(15);
+	});
+
+	test("a boss keeps its footing", () => {
+		let { foe, game } = facing("golem", "minotaur");
+		dress(game, { stun: 3, poison: 4 });
+		let seen = fought(game, 12, () => [
+			foe.poisoned > 0,
+			foe.action.kind === "stagger" && foe.action.length > 2,
+		]);
+		expect(seen.some(([isPoisoned]) => isPoisoned)).toBe(true);
+		expect(seen.some(([, isStunned]) => isStunned)).toBe(false);
 	});
 });
 

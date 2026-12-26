@@ -104,6 +104,8 @@ export interface FoeMind {
 	trailed: number;
 	/** The ally it goes for, or null for the character. */
 	quarry: Ally | null;
+	/** Seconds until the character's gear answers its blows on allies again, and until that can stun it. */
+	answered: { any: number; stun: number };
 }
 
 /** A mind with nothing in it yet. */
@@ -141,6 +143,7 @@ export function createMind(
 		lurks: 0,
 		trailed: 0,
 		quarry: null,
+		answered: { any: 0, stun: 0 },
 	};
 }
 

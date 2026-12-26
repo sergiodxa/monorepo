@@ -35,7 +35,7 @@ import {
 	STARTS,
 } from "./balance";
 import { placeBeside } from "./company";
-import { burstAround, hitFoe, wither } from "./hits";
+import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
 import { hasEffect } from "./state";
 
 /** What the foe an ally already fights is worth over the rest. */
@@ -460,6 +460,7 @@ function wear(game: Game, seconds: number): void {
 /** Advances every ally by a step, and what they threw. */
 export function stepAllies(game: Game, seconds: number): void {
 	wear(game, seconds);
+	stepAnswers(game, seconds);
 	for (let ally of game.allies) {
 		let known = knownSpell(game.progress.magic, ALLIES[ally.kind].spell);
 		ally.level = Math.max(ally.level, known?.level ?? 1);

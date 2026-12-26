@@ -615,6 +615,10 @@ The feats of each god:
     as many blows there as on the first ones: at floor 75 with a spell at level 30, a common foe needs three for the
     warrior and two for the archer or the mage. Their damage grows with the spell and very little with magic, since they
     strike again and again for the mana of one cast. The skull adds to both.
+  - What the character wears answers for them. Allies take many more blows, and those cost no wound, so each foe is
+    answered at most once every 3 seconds for all the allies together, and is safe from another stun for 3 seconds after
+    one ends. These answers wear no armor and train nothing. At floor 75, a golem on its own clears about half of
+    the rooms with a piece that burns and 5% without it, and three that stun keep foes stunned for about 15% of a fight.
   - They need the character to fight too. Once a foe is awake, after 5 seconds with no blow or spell of the
     character's own that reaches one, they wear down and are gone in 10 more. The mission of Hades, which forbids those
     blows, leaves them whole.
@@ -657,6 +661,8 @@ The feats of each god:
   a cast reaches. Other weapons give theirs only to their own hits.
 - The effects of armor and shields answer whoever strikes the character from up close. They add nothing to
   the character's own hits.
+- They answer whoever strikes a summoned ally from up close too, and stamina and mana go to the character. The shield's
+  answer only a blow that the ally stops with its own shield.
 - A ring or an amulet adds its effects to every attack, with a weapon or a spell.
 
 ## The dungeon

@@ -262,11 +262,16 @@ export function propertiesOnAll({ accessory }: Gear): ReadonlyArray<Property> {
 	return accessory?.properties ?? [];
 }
 
-/** The properties that answer whoever strikes the character from up close: those of armor and shields. */
-export function propertiesOnAnswer(gear: Gear): Property[] {
+/**
+ * The properties that answer whoever strikes from up close: those of armor and shields. A blow that no
+ * shield was in the way of leaves the shield's out with `hasShield`.
+ * @default hasShield true
+ */
+export function propertiesOnAnswer(gear: Gear, { hasShield = true } = {}): Property[] {
 	return SLOTS.flatMap((slot) => {
 		let piece = gear[slot];
-		return piece !== null && ruleOf(piece) === "answers" ? piece.properties : [];
+		if (piece === null || ruleOf(piece) !== "answers") return [];
+		return hasShield || piece.type !== "shield" ? piece.properties : [];
 	});
 }
 

@@ -14,13 +14,15 @@ import type { HitEffects } from "../weapons/effects";
 import { landingWith } from "../casting";
 import { directionTo, FACINGS } from "../combat";
 import { isBoss } from "../foes/bosses";
+import { WITHIN_REACH } from "../foes/marks";
+import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
 
 import type { Ally } from "./state";
 
-import { ALLIES, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
+import { ALLIES, ANSWERS, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
 import { hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
 
 /** How directly a hit has to come at an ally's front for its shield to be in the way, as a cosine. */
@@ -115,8 +117,31 @@ function dimOf({ magic }: Game, { by }: Hit, from: Foe | null): number {
 }
 
 /**
+ * Has what the character wears answer a foe for its blow on an ally, as it does for one on them, but only
+ * every few seconds: allies take many more blows, and none of those costs a wound.
+ */
+function answerFor(game: Game, foe: Foe, { direction }: Hit, hasShield: boolean): void {
+	let { answered } = mindOf(foe);
+	if (answered.any > 0 || isLeftToHero(game, foe)) return;
+	let stunned = game.answerBlow(foe, direction, { hasShield, stuns: answered.stun <= 0 });
+	if (stunned === null) return;
+	answered.any = ANSWERS.again;
+	if (stunned > 0) answered.stun = stunned + ANSWERS.stun;
+}
+
+/** Counts down the seconds until each foe can be answered again. */
+export function stepAnswers({ room }: Game, seconds: number): void {
+	for (let foe of room.foes) {
+		let { answered } = mindOf(foe);
+		answered.any = Math.max(0, answered.any - seconds);
+		answered.stun = Math.max(0, answered.stun - seconds);
+	}
+}
+
+/**
  * Lands an attack on an ally, and answers whether it did. One that comes at the front of a shield takes a
- * share, and one that has learned to gives part of a close one back to `from`.
+ * share, and one that has learned to gives part of a close one back to `from`, which the character's armor
+ * answers too.
  */
 export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = null): boolean {
 	if (!isOpenToHits(ally) || !game.allies.includes(ally)) return false;
@@ -128,14 +153,19 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 	ally.safe = ALLY_TIMES.safe;
 	ally.sinceHit = 0;
 	game.emit("ally-hit", ally, { ally: ally.kind });
-	if (!isFirm && !(isFacing && guards.front < 1)) {
+	let isShielded = isFacing && guards.front < 1;
+	if (!isFirm && !isShielded) {
 		let push = { x: hit.direction.x * 60, y: hit.direction.y * 60 };
 		ally.action = { kind: "stagger", time: 0, push };
 	}
 	let { near, share } = ALLY_EFFECTS.reflect;
-	let isClose = from !== null && Math.hypot(from.x - ally.x, from.y - ally.y) < near;
+	let away = from === null ? Infinity : Math.hypot(from.x - ally.x, from.y - ally.y);
+	let isClose = away < near;
 	if (isClose && isFacing && hasEffect(ally, "reflect")) {
 		hitFoe(game, ally, from!, { direction: directionTo(ally, from!), share });
+	}
+	if (from !== null && away < WITHIN_REACH) {
+		answerFor(game, from, hit, isFacing && guards.front < guards.rest);
 	}
 	if (ally.life <= 0) fall(game, ally);
 	return true;
