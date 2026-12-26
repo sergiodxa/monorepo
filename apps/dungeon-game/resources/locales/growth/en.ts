@@ -42,6 +42,7 @@ export default {
 		hades: "{$attribute}: I have the next letter filed and ready. Sign soon.",
 		ogun: "{$attribute}: the iron is red. A few more blows and it takes shape.",
 		cernunnos: "{$attribute}: the fruit is ripe. One more day, and the letter falls by itself.",
+		odin: "{$attribute}: the next letter is carved. I am still blowing off the dust.",
 	},
 	/** The way down when the level does not reach further. */
 	gate: {
@@ -104,7 +105,10 @@ export default {
 			reaped: "Reach several foes with the same swing",
 			felling: "Beat foes with a swing that reaches several",
 			cornered: "Beat foes that one of your animals is fighting",
+			written: "Beat foes with your runes",
 			hunted: "Hit foes that one of your animals is fighting",
+			carved: "Reach foes with your runes",
+			read: "Hit a foe that one of your runes has marked, with anything else",
 			cleared: "Leave rooms without foes",
 		},
 		asks: {
@@ -210,6 +214,12 @@ export default {
 				joined: "Let them run. They need it more than you think.",
 				cleared: "A forest is quiet when nobody is left to fear. Leave it like that.",
 			},
+			odin: {
+				carved: "Write again. A rune says nothing until somebody steps on it.",
+				written: "Let the rune end the story. The last word should be a written one.",
+				read: "I leave you a mark. You read it aloud, with whatever you have in your hand.",
+				strong: "I gave an eye for what I know. Go and look at what is worth looking at.",
+			},
 		},
 		/** When any but the first feat of the god is done. */
 		done: {
@@ -230,6 +240,7 @@ export default {
 			hades: "Hades closed the page. The sums are right.",
 			ogun: "The iron rang. Ogún has what he asked for.",
 			cernunnos: "Something howled, far away and in good spirits. Cernunnos has what he asked for.",
+			odin: "Two ravens landed on your roof, and told him. Odin has what he asked for.",
 		},
 	},
 	/** When the first feat of the god is done. */
@@ -251,6 +262,7 @@ export default {
 		hades: "Hades heard your allies speak well of you.",
 		ogun: "Ogún saw how you clear the way.",
 		cernunnos: "Cernunnos has seen you hunt with the pack.",
+		odin: "Odin has read what you wrote. With his good eye.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{The wave is beaten. Here comes the last one.}}\n* {{The wave is beaten. Here comes the next one.}}",
@@ -585,6 +597,29 @@ export default {
 				left: "You left the hunt. Cernunnos: “They followed you out, wagging. Go back in with them.”",
 			},
 		},
+		odin: {
+			title: "Three written names",
+			offer:
+				"On floor {$floor} there are five who cannot read. I want three of them to learn. What does it cost you? Ah, that is what everybody asks.",
+			rules:
+				"Three foes of the group have to fall to your runes. The rest may fall to anything. If too few are left to make three, you lose.",
+			later:
+				"I hung from a tree for nine nights to learn this. I can wait for you to finish your soup.",
+			accepted: "Floor {$floor}. Write clearly.",
+			here: "The five who cannot read are on this floor.",
+			began: "There they are. Give them something to read.",
+			closer:
+				".input {$left :number}\n.match $left\n1 {{That one has read it. One more to go.}}\n* {{That one has read it. {$left} more to go.}}",
+			won: "Three names, well written. Pray at home: Odin has already read them.",
+			now: "Beat foes with runes. Still needed: {$left}",
+			lost: {
+				fallen:
+					"You fell among the runes. Odin: “I have fallen for a rune too. Nine nights. You did better.”",
+				apart: "Too few are left. Odin: “They fell, but unread. Write it again.”",
+				fled: "You left the page half written. Odin: “My ravens found it. They have terrible manners about it.”",
+				left: "You left the page half written. Odin: “My ravens found it. They have terrible manners about it.”",
+			},
+		},
 	},
 	/** The new level, asked at the statue. */
 	praying: {
@@ -624,6 +659,7 @@ export default {
 		ogun: "This edge is done. I have a harder iron in the fire. Shall we start?",
 		cernunnos:
 			"The antlers have fallen. It does not hurt: larger ones come. Shall we begin another year?",
+		odin: "You know what this level had to teach. The next one costs more, and is worth more. Do you pay?",
 		note: "Your attributes start again from I and are worth twice as much. What you have now stays with you, but it stops growing.",
 		confirm: "Go up a level",
 		later: "Keep growing here",
@@ -858,6 +894,19 @@ export default {
 			stronger: "You went for the leader of the herd. That is how it is decided.",
 			fought: "A tree grows a little each day, and nobody sees it do so. I saw you.",
 		},
+		odin: {
+			magic: "You asked the words for power, and paid them. That is all my secret.",
+			melee: "The spear, the blade, the hand. Some things are only learned up close.",
+			bow: "You threw your answer from far away. My spear does not miss either.",
+			hurt: "You paid with blood. I know that currency.",
+			surrounded: "So many around you, and you were thinking. I saw it.",
+			dodged: "You knew where the blow would land before it did. Which of my ravens told you?",
+			guarded: "You waited behind your guard, reading the other. Few read.",
+			unseen: "You came as I do, with the hat down and another name.",
+			deep: "You went down to the well. I left an eye in it. Did it look at you?",
+			stronger: "You chose the ones worth a song. I have a hall for songs like that.",
+			fought: "Every day one more question. That is how one ends up knowing.",
+		},
 		secret: {
 			tyr: "You did something nobody asked of you, and nobody else has done. This is only yours.",
 			neith: "There was a hidden thread in you. You found it on your own.",
@@ -876,6 +925,7 @@ export default {
 			hades: "This was not in any of my books. I have noted it down under your name.",
 			ogun: "I know every blow there is in iron. Not this one. It is yours.",
 			cernunnos: "There is no animal like this one. It was born in you, so it is yours.",
+			odin: "I know every rune there is. This one I did not. What do you want for it?",
 		},
 	},
 	/** What the god hints at, some mornings, about each unique skill. */
@@ -1002,6 +1052,14 @@ export default {
 			"void-step": "A bear struck at a deer all morning. It is still looking at its paws.",
 			echo: "A woodpecker brought down my oldest tree. It only knows one trick.",
 			met: "The birds went quiet as you came in. They do that when something new walks by.",
+		},
+		odin: {
+			"last-flame": "On the ninth night, with nothing left, I saw them. Not before.",
+			oath: "My ravens looked for the day somebody turned back. They came home with nothing in their beaks.",
+			"void-step":
+				"A giant asked who had beaten it. “Nobody”, it said. It had not even brushed them.",
+			echo: "The first rune one learns looks like a scratch. With it alone, something enormous fell.",
+			met: "Thought came back today with news of you. Memory says it was about time.",
 		},
 	},
 	/** Shown when Last Flame saves the character. */

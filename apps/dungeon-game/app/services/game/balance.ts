@@ -1154,6 +1154,12 @@ export const OGUN = { power: 0.3, bite: 0.25, most: 3, earns: 6 } as const;
 export const CERNUNNOS = { power: 0.15, bite: 0.1, earns: 2 } as const;
 
 /**
+ * Odin's blessing: the seconds a foe stays marked by a rune that reached it, what the next hit with anything else
+ * gains by reading the mark, and the magic that earns.
+ */
+export const ODIN = { time: 4, power: 0.6, bite: 0.5, earns: 5 } as const;
+
+/**
  * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns
  * it makes around them each second and how far, the seconds it waits to see something fall and blinks red
  * over what does not fit, how far behind it comes into a room, and the distance that puts what fits first.

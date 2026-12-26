@@ -116,6 +116,7 @@ describe("the record", () => {
 				hades: 0,
 				ogun: 0,
 				cernunnos: 0,
+				odin: 0,
 			},
 			fights: 1,
 			fled: 1,

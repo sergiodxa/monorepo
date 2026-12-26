@@ -195,7 +195,10 @@ describe("a trip that goes on", () => {
 		let { x, y } = game.hero;
 		callAlly(game, "archer", { x, y }, { isWoven: true, level: 7 });
 		game.allies[0]!.life = 0.4;
-		game.trip = { ...game.trip, attempt: { left: 2, escapes: 0, spells: ["skeleton-archer"] } };
+		game.trip = {
+			...game.trip,
+			attempt: { left: 2, escapes: 0, spare: 1, spells: ["skeleton-archer"] },
+		};
 		let book = { type: "grimoire" as const, id: "book", spell: "skeleton-archer" as const };
 		game.room.fixtures.push({ kind: "loot", x: 90, y: 100, item: book });
 		let older = write(game)
@@ -209,6 +212,7 @@ describe("a trip that goes on", () => {
 			{ kind: "archer", level: 7, life: 0.4, isWoven: true, x: left, y: top },
 		]);
 		expect(next.trip.attempt?.spells).toEqual(["skeleton-archer"]);
+		expect(next.trip.attempt?.spare).toBe(1);
 		expect(next.room.fixtures).toContainEqual(
 			expect.objectContaining({ kind: "loot", item: { ...book, spell: "skeleton-archer" } }),
 		);

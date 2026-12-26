@@ -116,6 +116,13 @@ export default {
 				"Que el lobo vaya primero, y pegale al que muerde. El lobo se ocupa de las presentaciones.",
 			third: "Los cuento todas las noches. Si me da dos veces lo mismo, me voy a dormir.",
 		},
+		"adventurer-18": {
+			name: "Einar",
+			first:
+				"Tallo los mojones del camino. Este dice «posada, cuatro pisos». No hay posada. Pero levanta el ánimo.",
+			second: "La runa va debajo de ellos, no adelante. Y pegales mientras todavía están leyendo.",
+			third: "Tengo mala ortografía, pero va en piedra, así que ahora es la correcta.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -180,6 +187,10 @@ export default {
 		"adventurer-17": {
 			first: "Cernunnos me preguntó por el rebaño antes que por mí. Así sé que es él de verdad.",
 			second: "Lunes también reza. Más que nada mastica la vela, pero él dice que vale.",
+		},
+		"adventurer-18": {
+			first: "Odín me corrige las runas. Podría avisarme antes de que termine la piedra.",
+			second: "Le pedí sabiduría. Me preguntó cuál ojo. Le dije que lo iba a pensar.",
 		},
 	},
 };

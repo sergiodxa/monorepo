@@ -10,7 +10,7 @@ import type { GodId } from "../types";
 
 /**
  * Every adventurer of the Guild, one for each god and in the order of the gods: Ragnar, Ingrid, Fermín,
- * Mirta, Bosco, Lía, Tadeo, Sunna, Amaru, Casilda, Nilo, Saturnina, Haru, Maeve, Zoilo, Dayo and Olwen.
+ * Mirta, Bosco, Lía, Tadeo, Sunna, Amaru, Casilda, Nilo, Saturnina, Haru, Maeve, Zoilo, Dayo, Olwen and Einar.
  */
 export const GUILDMATES = [
 	"adventurer-1",
@@ -30,6 +30,7 @@ export const GUILDMATES = [
 	"adventurer-15",
 	"adventurer-16",
 	"adventurer-17",
+	"adventurer-18",
 ] as const;
 
 /** One of those adventurers. */
@@ -54,6 +55,7 @@ export const WORSHIPS: Readonly<Record<GuildmateId, GodId>> = {
 	"adventurer-15": "hades",
 	"adventurer-16": "ogun",
 	"adventurer-17": "cernunnos",
+	"adventurer-18": "odin",
 };
 
 /**

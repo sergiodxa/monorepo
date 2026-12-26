@@ -388,4 +388,27 @@ export default {
 			third: "I count forty-one now. If I get the same number twice, I go to sleep.",
 		},
 	},
+	"adventurer-18": {
+		"chapter-1": {
+			first:
+				"Somebody is answering my milestones. I carved 'five floors to go'. Under it, today, it says: 'six'.",
+			second: "I went down to count them. It's six.",
+		},
+		"chapter-2": {
+			first:
+				"I left a stone that says 'who are you'. It took three days. The answer is 'guess', with a mistake.",
+			second: "It's the same mistake I make. Nobody else makes that mistake. I've been told so.",
+		},
+		"chapter-3": {
+			first: "There are stones down there older than the Guild, and all of them have my mistake.",
+			second: "So there was somebody before me. With a chisel, on this road, spelling it wrong.",
+		},
+		"chapter-4": {
+			first:
+				"The last stone says: 'if you can read this, you spell like me'. And under it, a name: Einar.",
+			second:
+				"It isn't me. It's who I'm named after. My mother only ever said they worked far away.",
+			third: "I carved 'I arrived' underneath. With the mistake. On purpose, for once.",
+		},
+	},
 };

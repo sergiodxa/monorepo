@@ -36,6 +36,7 @@ import {
 	PREY,
 	PROXY,
 	REAPING,
+	SCRIPT,
 	SIEGE,
 	THEFT,
 	VIGIL,
@@ -78,10 +79,11 @@ export const MISSIONS = {
 	hades: "proxy",
 	ogun: "reaping",
 	cernunnos: "pack",
+	odin: "script",
 } as const satisfies Record<GodId, string>;
 
 /** The missions only the character's own hands and spells can win, which an ally would spoil by helping. */
-const ALONE: ReadonlySet<string> = new Set(["bout", "cluster", "reaping"]);
+const ALONE: ReadonlySet<string> = new Set(["bout", "cluster", "reaping", "script"]);
 
 /** Whether a foe is one the allies leave to the character while the mission it is part of goes on. */
 export function isLeftToHero(
@@ -133,6 +135,7 @@ export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	proxy: PROXY.foes,
 	reaping: REAPING.foes,
 	pack: PACK.foes,
+	script: SCRIPT.foes,
 };
 
 /** Where the character stands with their god's mission, for the statue and the menus. */
@@ -269,6 +272,7 @@ const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
 	field: [...UPRIGHT],
 	proxy: [...UPRIGHT],
 	pack: [...UPRIGHT],
+	script: [...UPRIGHT],
 	omen: ["guard", "treant", "golem", "crab", "wight", "skeleton"],
 	champion: ["guard", "treant", "drowned", "golem", "wight", "skeleton"],
 	prey: ["ice-wolf", "wolf", "spider", "crab", "salamander", "bat", "skeleton"],
@@ -402,6 +406,7 @@ const STATS: Readonly<
 	proxy: PROXY,
 	reaping: REAPING,
 	pack: PACK,
+	script: SCRIPT,
 };
 
 /** The missions whose first foe is a strong one. */

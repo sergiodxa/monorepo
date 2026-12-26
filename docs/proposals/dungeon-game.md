@@ -236,6 +236,7 @@ A hit resolves in order:
 | Hades      | Scepter     | Skull     |
 | Ogún       | Heavy sword |           |
 | Cernunnos  | Scepter     | Horn      |
+| Odin       | Spear       | Runestone |
 
 - Kagutsuchi, Skadi and Illapa teach the basic spell of their element from the start: Fireball, Shard
   and Spark. Shu teaches Gust, Pachamama Rock, Amaterasu Ray of Light, Morrigan Venom Dart and Hades the
@@ -264,6 +265,7 @@ A hit resolves in order:
 | Hades      | Greek     | Summoning        | Magic     | Each foe that falls near the character's summoned allies heals them                        | Beat a group without striking a single blow   |
 | Ogún       | Yoruba    | Heavy sword      | Strength  | Each foe past the first that one swing reaches makes it stronger                           | Beat three foes with one swing                |
 | Cernunnos  | Celtic    | Nature magic     | Endurance | A foe that one of the character's animals is fighting takes more damage from the character | Beat a group without losing an animal         |
+| Odin       | Norse     | Rune magic       | Magic     | A foe that a rune has reached takes more damage from the next hit that is not one          | Beat three foes with runes                    |
 
 ## Character progress
 
@@ -337,6 +339,7 @@ The feats of each god:
 | Hades      | 12 foes beaten by the allies                                | 25 hits of the allies; 40 foes that fall near an ally; 45 foes beaten without a wound on the character                           |
 | Ogún       | 15 hits of a swing that reached several                     | 10 foes beaten by a swing that reached several; 7 hits with 3 or more foes around; 45 rooms cleared                              |
 | Cernunnos  | 15 hits on a foe one of the character's animals is fighting | 10 foes beaten while an animal is fighting them; 25 hits of the allies; 45 rooms cleared                                         |
+| Odin       | 15 hits of a rune                                           | 10 foes beaten by a rune; 12 hits with anything else on a foe marked by a rune; 10 strong foes or bosses beaten                  |
 
 ### Skills
 

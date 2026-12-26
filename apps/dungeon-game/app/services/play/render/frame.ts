@@ -30,6 +30,7 @@ import { drawAimed, drawOrders } from "./aim";
 import { alliesOf, drawAllySigns, drawDarts } from "./allies/index";
 import {
 	drawField,
+	drawInscribed,
 	drawPrimed,
 	drawPrizeGlint,
 	drawRooted,
@@ -212,6 +213,7 @@ export class Renderer {
 		drawOrders(brush, scene);
 		drawField(brush, scene);
 		drawFoeSigns(brush, scene);
+		drawInscribed(brush, scene);
 		drawPrimed(brush, scene);
 		drawRooted(brush, scene);
 		drawWoven(brush, scene);

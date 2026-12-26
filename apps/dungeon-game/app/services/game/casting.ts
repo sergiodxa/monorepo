@@ -21,7 +21,7 @@ import { callAlly } from "./allies/company";
 import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { damageOfSpell, WEAPON_DAMAGE } from "./damage";
-import { plightOf } from "./favors";
+import { inscribe, plightOf } from "./favors";
 import { isClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { reflects, throwBack } from "./foes/traits";
@@ -118,7 +118,11 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let skill = isGear
 		? { isCritical: false, power: 1 }
 		: skilledBlow(game, foe, { with: "spell", isFinisher: false });
-	let edge = isGear ? NO_EDGE : edgeOf(game.progress, game.hero, foe, plightOf(game, foe));
+	let isRune = element === "runes" && !isGear;
+	let plight = plightOf(game, foe);
+	let edge = isGear
+		? NO_EDGE
+		: edgeOf(game.progress, game.hero, foe, { ...plight, isRuned: plight.isRuned && !isRune });
 	let isHolding = blow.bite === 0;
 	let unseen = isGear || isHolding ? null : strikeUnseen(game, foe, cast);
 	let marks: StrikeMark[] = [];
@@ -164,6 +168,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	if (!landed) return false;
 	if (unseen?.bursts === true) explode(game, foe, { power: unseen.power }, about);
 	if (!isHolding) showEdge(game, foe, edge);
+	if (isRune) inscribe(game, foe);
 	if (isSprouting) game.emit("sprouted", foe);
 	for (let other of others) land(other, landing, about);
 	if (named !== null && isFirstTouch(blow.given, foe)) {
@@ -241,6 +246,7 @@ const NO_EDGE: Readonly<Edge> = {
 	isChilled: false,
 	isDoomed: false,
 	isHunted: false,
+	isRuned: false,
 };
 
 /** The lightning that already reaches many foes by itself, which Illapa leaves as it is. */

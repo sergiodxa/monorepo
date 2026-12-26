@@ -21,6 +21,7 @@ import { carveIllapa } from "./illapa";
 import { carveKagutsuchi } from "./kagutsuchi";
 import { carveMorrigan } from "./morrigan";
 import { carveNeith } from "./neith";
+import { carveOdin } from "./odin";
 import { carveOgun } from "./ogun";
 import { carvePachamama } from "./pachamama";
 import { carvePollux } from "./pollux";
@@ -48,4 +49,5 @@ export const GREAT_STATUES: Readonly<Record<GodId, Drawing>> = {
 	hades: carveHades(new Figure("left")).drawing(),
 	ogun: carveOgun(new Figure("right")).drawing(),
 	cernunnos: carveCernunnos(new Figure("right")).drawing(),
+	odin: carveOdin(new Figure("left")).drawing(),
 };

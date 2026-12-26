@@ -53,6 +53,7 @@ With a good name they also:
 - [[people/zoilo|Zoilo]] follows [[Hades]] and digs graves and is good company.
 - [[people/dayo|Dayo]] follows [[Ogún]] and clears the way for the rest.
 - [[people/olwen|Olwen]] follows [[Cernunnos]] and looks after a flock.
+- [[people/einar|Einar]] follows [[Odin]] and carves the milestones.
 
 A playthrough keeps the people it began with, one for each god there was then.
 

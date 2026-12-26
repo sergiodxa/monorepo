@@ -11,10 +11,10 @@ import type { Game } from "./engine";
 import type { Plight } from "./gods";
 import type { Foe } from "./types";
 
-import { AMATERASU, HADES, PACHAMAMA, SHU } from "./balance";
+import { AMATERASU, HADES, ODIN, PACHAMAMA, SHU } from "./balance";
 import { mindOf } from "./foes/mind";
 import { isSteady, steadyAfter } from "./foes/traits";
-import { dawnOf, harvestOf, rootOf, slamOf } from "./gods";
+import { dawnOf, harvestOf, markOf, rootOf, slamOf } from "./gods";
 import { tell } from "./growing";
 import { SPELLBOOK } from "./magic/spells";
 
@@ -23,9 +23,35 @@ export function isAnimal({ form }: Pick<Ally, "form">): boolean {
 	return SPELLBOOK[form.spell].element === "nature";
 }
 
+/** The name a foe remembers by the mark a rune left on it. */
+const RUNED = "runed";
+
+/** Seconds left of the mark a rune left on a foe, zero without one. */
+export function runedFor(foe: Foe): number {
+	return mindOf(foe).cooldowns.get(RUNED) ?? 0;
+}
+
+/** Leaves the mark of a rune on the foe it reached, for the next hit with anything else to read. */
+export function inscribe(game: Game, foe: Foe): void {
+	let time = markOf(game.progress);
+	if (time === 0) return;
+	if (runedFor(foe) === 0) game.emit("inscribed", foe);
+	mindOf(foe).cooldowns.set(RUNED, time);
+}
+
+/** Spends the mark a hit has just read. */
+export function readMark(game: Game, foe: Foe): void {
+	mindOf(foe).cooldowns.delete(RUNED);
+	game.train("magic", ODIN.earns, foe);
+	game.emit("read", foe);
+}
+
 /** What a foe is going through right now, as far as the gods look at it. */
 export function plightOf({ allies }: Pick<Game, "allies">, foe: Foe): Plight {
-	return { isHunted: allies.some((ally) => ally.target === foe && isAnimal(ally)) };
+	return {
+		isHunted: allies.some((ally) => ally.target === foe && isAnimal(ally)),
+		isRuned: runedFor(foe) > 0,
+	};
 }
 
 /** The name a foe remembers its last slam by, among what it has to wait for. */

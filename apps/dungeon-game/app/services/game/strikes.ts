@@ -53,7 +53,7 @@ import { giveUp, noteFall } from "./below";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { WEAPON_DAMAGE } from "./damage";
-import { dawn, harvest, isAnimal, plightOf, takeRoot } from "./favors";
+import { dawn, harvest, isAnimal, plightOf, readMark, takeRoot } from "./favors";
 import {
 	biteOf,
 	endFoe,
@@ -389,7 +389,7 @@ function isHeavyBlow(action: HeroAction): boolean {
 export function showEdge(
 	game: Game,
 	foe: Foe,
-	{ isChilled, isDoomed, isHunted, isSwift }: Edge,
+	{ isChilled, isDoomed, isHunted, isRuned, isSwift }: Edge,
 ): void {
 	if (isSwift) {
 		game.hero.primed = 0;
@@ -400,6 +400,7 @@ export function showEdge(
 		game.train("dexterity", MORRIGAN.earns, foe);
 		game.emit("doomed", foe);
 	}
+	if (isRuned) readMark(game, foe);
 	if (!isHunted) return;
 	game.train("endurance", CERNUNNOS.earns, foe);
 	game.emit("hunted", foe);

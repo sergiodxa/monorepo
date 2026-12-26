@@ -118,6 +118,14 @@ export default {
 			second: "Let the wolf go first and hit whoever it bites. The wolf does the polite part.",
 			third: "I count them every night. If I get the same number twice, I go to sleep.",
 		},
+		"adventurer-18": {
+			name: "Einar",
+			first:
+				"I carve the milestones. This one says 'four floors to the inn'. There is no inn. It cheers people up.",
+			second:
+				"Put the rune under them, not in front of them. Then hit them while they are still reading.",
+			third: "My spelling is bad, but it's in stone, so now it's the right spelling.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -184,6 +192,10 @@ export default {
 			first:
 				"Cernunnos asked me how the flock was before asking about me. That's how I know it's really him.",
 			second: "Monday prays too. It mostly chews the candle, but he says it counts.",
+		},
+		"adventurer-18": {
+			first: "Odin corrects my runes. He could have said so before I finished the stone.",
+			second: "I asked him for wisdom. He asked me which eye. I said I'd think about it.",
 		},
 	},
 };

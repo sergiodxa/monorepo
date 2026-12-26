@@ -37,6 +37,7 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
    - [[Hades]]: {{growth.FEATS.hades.ally}} enemigos vencidos por tus aliados.
    - [[Ogún]]: {{growth.FEATS.ogun.reaped}} golpes que alcancen a más de un enemigo.
    - [[Cernunnos]]: {{growth.FEATS.cernunnos.hunted}} golpes a un enemigo que esté peleando con uno de tus animales.
+   - [[Odín]]: {{growth.FEATS.odin.carved}} golpes con tus runas.
 
    En los niveles siguientes tu dios te pide otra hazaña, y te la dice apenas subís. Ninguna vuelve hasta que hiciste todas las suyas. La página de cada dios tiene la lista.
 
@@ -64,6 +65,7 @@ Solo cuenta la hazaña del nivel en el que estás, desde que llegás a ese nivel
 - **La de Hades** es un grupo de {{growth.PROXY.foes}} al que solo pueden pegarle tus aliados.
 - **La de Ogún** es un grupo de {{growth.REAPING.foes}}, y {{growth.REAPING.once}} tienen que caer con un mismo golpe.
 - **La de Cernunnos** es un grupo de {{growth.PACK.foes}}. Perdés si en el camino cae uno de tus animales, o si no hay ninguno en la sala cuando cae el último.
+- **La de Odín** es un grupo de {{growth.SCRIPT.foes}}, y {{growth.SCRIPT.runes}} tienen que caer por tus runas. Perdés cuando ya no quedan suficientes para llegar.
 
 Si perdés no se termina nada: la misión te espera en el mismo piso todo el tiempo que necesites.
 

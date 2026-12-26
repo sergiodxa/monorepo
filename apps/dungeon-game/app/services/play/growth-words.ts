@@ -34,6 +34,8 @@ export function newsText(t: I18n["t"], news: GrowthNews): string | null {
 			return t("growth.mission.neith.moved", { left: news.left });
 		case "wave-fell":
 			return t("growth.mission.wave", { left: news.left });
+		case "closer":
+			return t(`growth.mission.${news.god}.closer`, { left: news.left });
 		case "spell-met":
 			return t("growth.mission.hecate.met", { left: news.left });
 		case "mission-lost":
@@ -62,6 +64,7 @@ const LOSSES = {
 	hades: ["fallen", "weapon", "fled", "left"],
 	ogun: ["fallen", "apart", "fled", "left"],
 	cernunnos: ["fallen", "mourned", "alone", "fled", "left"],
+	odin: ["fallen", "apart", "fled", "left"],
 } as const satisfies Record<GodId, ReadonlyArray<MissionLoss>>;
 
 /** The key of the words of every god for every way to lose their mission. */
@@ -97,6 +100,7 @@ export const NEWS_SOUNDS: Readonly<Record<GrowthNews["kind"], readonly [SoundNam
 	"prey-moved": ["swing", 0.4],
 	"wave-fell": ["noticed", 0.6],
 	"spell-met": ["prayer", 0.4],
+	closer: ["prayer", 0.4],
 	stirred: ["prayer", 0.35],
 };
 

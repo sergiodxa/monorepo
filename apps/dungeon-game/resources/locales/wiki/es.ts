@@ -435,6 +435,7 @@ export default {
 			hades: "{$count} enemigos vencidos por un aliado",
 			ogun: "{$count} golpes que alcanzaron a más de un enemigo",
 			cernunnos: "{$count} golpes a un enemigo que está peleando con uno de tus animales",
+			odin: "{$count} golpes con tus runas",
 		},
 	},
 	abyss: {

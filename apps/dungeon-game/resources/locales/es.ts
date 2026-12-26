@@ -472,6 +472,12 @@ export default {
 				gives: "Un cuerno, y un cetro de una rama que se cayó sola. Soplá, y fijate quién viene.",
 				sends: "Andá al Gremio y registrate. El lobo puede esperar afuera. Él dice que no.",
 			},
+			odin: {
+				gives:
+					"Una lanza, y una piedra con una palabra. Lo que dice, lo va a saber el próximo que la pise.",
+				sends:
+					"Andá al Gremio y escribí tu nombre. Despacio. Los nombres son las runas más viejas.",
+			},
 		},
 		gift: {
 			title: "El regalo de {$god}",
@@ -625,6 +631,12 @@ export default {
 			who: "El dios del bosque y de todo lo que corre en él. Lleva cuernos de ciervo, y habla solo después de escuchar.",
 			blessing:
 				"Empezás con Lobo. Un enemigo que está peleando con uno de tus animales recibe más daño tuyo.",
+		},
+		odin: {
+			name: "Odín",
+			who: "El dios de las runas y de quienes quieren saber. Dio un ojo por un trago de sabiduría, y dice que le salió barato.",
+			blessing:
+				"Empezás con Runa explosiva. Un enemigo al que alcanzó una runa tuya recibe más daño de tu próximo golpe.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

@@ -45,6 +45,7 @@ export function emptyRecord(): LevelRecord {
 			hades: 0,
 			ogun: 0,
 			cernunnos: 0,
+			odin: 0,
 		},
 		fights: 0,
 		fled: 0,

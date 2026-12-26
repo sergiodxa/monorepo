@@ -468,6 +468,11 @@ export default {
 				gives: "A horn and a scepter from a branch that fell by itself. Blow, and see who comes.",
 				sends: "Go to the Guild and register. The wolf can wait outside. It says it will not.",
 			},
+			odin: {
+				gives:
+					"A spear and a stone with a word on it. What the word says, the next one to step on it will know.",
+				sends: "Go to the Guild and write your name. Slowly. Names are the oldest runes.",
+			},
 		},
 		gift: {
 			title: "The gift of {$god}",
@@ -620,6 +625,12 @@ export default {
 			who: "The god of the forest and of everything that runs in it. He wears antlers, and speaks only when he has listened.",
 			blessing:
 				"You start with Wolf. A foe that one of your animals is fighting takes more damage from you.",
+		},
+		odin: {
+			name: "Odin",
+			who: "The god of runes and of those who want to know. He gave an eye for a drink of wisdom, and says it was cheap.",
+			blessing:
+				"You start with Blast Rune. A foe that one of your runes has reached takes more damage from your next hit.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

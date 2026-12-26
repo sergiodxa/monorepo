@@ -23,6 +23,7 @@ import {
 	AMATERASU,
 	MORRIGAN,
 	NEITH,
+	ODIN,
 	OGUN,
 	PACHAMAMA,
 	PARRY,
@@ -57,6 +58,7 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	hades: "magic",
 	ogun: "strength",
 	cernunnos: "endurance",
+	odin: "magic",
 };
 
 /** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
@@ -151,12 +153,15 @@ export interface Edge {
 	isChilled: boolean;
 	isDoomed: boolean;
 	isHunted: boolean;
+	isRuned: boolean;
 }
 
 /** What goes on around a foe, which some gods look at. */
 export interface Plight {
 	/** Whether an animal of the character's is fighting it. */
 	isHunted: boolean;
+	/** Whether it has the mark of a rune that nobody has read yet. */
+	isRuned: boolean;
 }
 
 /** What the gods add to a hit of any kind, by the last roll of the character, and what the foe is going through. */
@@ -164,17 +169,19 @@ export function edgeOf(
 	{ god, world }: Progress,
 	{ primed = 0 }: Pick<Hero, "primed">,
 	{ poisoned, slowed }: Pick<Foe, "poisoned" | "slowed">,
-	{ isHunted }: Plight,
+	{ isHunted, isRuned }: Plight,
 ): Edge {
 	let swift = primed > 0 ? favorOf(world, god, "hermes") : 0;
 	let cold = slowed > 0 ? favorOf(world, god, "skadi") : 0;
 	let venom = poisoned > 0 ? favorOf(world, god, "morrigan") : 0;
 	let pack = isHunted ? favorOf(world, god, "cernunnos") : 0;
+	let mark = isRuned ? favorOf(world, god, "odin") : 0;
 	let shares = [
 		[HERMES, swift],
 		[SKADI, cold],
 		[MORRIGAN, venom],
 		[CERNUNNOS, pack],
+		[ODIN, mark],
 	] as const;
 	return {
 		power: shares.reduce((all, [{ power }, favor]) => all * (1 + power * favor), 1),
@@ -183,7 +190,13 @@ export function edgeOf(
 		isChilled: cold > 0,
 		isDoomed: venom > 0,
 		isHunted: pack > 0,
+		isRuned: mark > 0,
 	};
+}
+
+/** Seconds the mark of a rune stays on the foe it reached, zero without the favor of Odin. */
+export function markOf({ god, world }: Progress): number {
+	return favorOf(world, god, "odin") > 0 ? ODIN.time : 0;
 }
 
 /** Seconds the ice of a spell slows a foe, zero without the favor of Skadi. */

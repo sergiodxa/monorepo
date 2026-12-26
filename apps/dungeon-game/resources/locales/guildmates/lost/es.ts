@@ -160,6 +160,8 @@ export default {
 				"Estoy despejando la escalera, para que {$name} encuentre el camino abierto. Alguien tiene que bajar a avisarle.",
 			"adventurer-17":
 				"Esta noche conté en el Gremio. Falta {$name}. Llevá una poción, y andá ahora.",
+			"adventurer-18":
+				"Tallé el piso de {$name} en la piedra de la escalera. Leelo, agarrá una poción y corré.",
 		},
 		saved: {
 			"adventurer-1":
@@ -188,6 +190,8 @@ export default {
 			"adventurer-16": "{$name} volvió por el camino que despejé. Nunca me gustó tanto barrer.",
 			"adventurer-17":
 				"¡{$name} volvió! Conté dos veces, y me dio lo mismo. Ya podés dormir. Yo también.",
+			"adventurer-18":
+				"¡{$name} volvió! Tuve que tallar otra piedra. Nunca me dio tanto gusto arruinar una.",
 		},
 		gone: {
 			"adventurer-1": "De {$name} cuento solamente las historias verdaderas. Alcanzan.",
@@ -215,6 +219,8 @@ export default {
 			"adventurer-16":
 				"Hice una bisagra con el nombre de {$name}, para la puerta del Gremio. Esa no se cierra nunca.",
 			"adventurer-17": "A {$name} lo sigo contando. Ya sé que la cuenta está mal. La prefiero así.",
+			"adventurer-18":
+				"Tallé el nombre de {$name} sin ninguna falta. Se lo hice revisar a tres personas.",
 		},
 	},
 };

@@ -73,7 +73,7 @@ The [[Living Armor]] is the exception: instead of your magic, what counts for it
 
 What an ally beats counts as yours: the experience, the loot, the missions and the cleared floor. The practice goes to its spell and not to your weapon.
 
-Allies leave the enemies of the missions of Pollux, Illapa and Ogún to you, since those ask for hits of your own.
+Allies leave the enemies of the missions of Pollux, Illapa, Ogún and Odin to you, since those ask for hits of your own.
 
 The trophy of a boss still asks for a last blow of your own.
 

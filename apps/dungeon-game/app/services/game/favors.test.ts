@@ -15,8 +15,9 @@ import type { SpellId } from "./magic/spells";
 import type { Foe, GameEvent, GodId } from "./types";
 
 import { createAlly } from "./allies/state";
-import { AMATERASU, CERNUNNOS, HADES, HURT, MORRIGAN, PACHAMAMA, SHU } from "./balance";
-import { hurt, strikeHero } from "./strikes";
+import { AMATERASU, CERNUNNOS, HADES, HURT, MORRIGAN, ODIN, PACHAMAMA, SHU } from "./balance";
+import { inscribe, runedFor } from "./favors";
+import { hurt, strikeFoe, strikeHero } from "./strikes";
 
 /** An attack a shield stops. */
 const BLOW = { power: 0.6, direction: { x: 0, y: 1 } } as const;
@@ -204,5 +205,48 @@ describe("Cernunnos", () => {
 		let plain = hit("tyr", "wolf").life;
 		expect(hit("cernunnos", "wolf", false).life).toBeCloseTo(plain, 5);
 		expect(hit("cernunnos", "warrior").life).toBeCloseTo(plain, 5);
+	});
+});
+
+describe("Odin", () => {
+	/** The life a hit with the weapon takes some seconds after a rune reached the foe, or without one. */
+	function hit(god: GodId, { isRuned = true, wait = 0 } = {}) {
+		let { foe, game } = caster("blast-rune", god);
+		if (isRuned) inscribe(game, foe);
+		run(game, wait);
+		foe.life = 50;
+		game.takeEvents();
+		strikeFoe(game, foe, { power: 1, direction: { x: 0, y: -1 } });
+		let happened = game.takeEvents().map((event) => event.kind);
+		return { foe, game, happened, life: 50 - foe.life };
+	}
+
+	test("a rune marks the foe it reaches, and a rune never spends the mark", () => {
+		let { foe, game } = caster("blast-rune", "odin");
+		expect(taken({ foe, game })).toBeGreaterThan(0);
+		expect(runedFor(foe)).toBeGreaterThan(0);
+		let other = caster("blast-rune", "tyr");
+		taken(other);
+		expect(runedFor(other.foe)).toBe(0);
+	});
+
+	test("the next hit takes more life, spends the mark and teaches magic", () => {
+		let { foe, game, happened, life } = hit("odin");
+		expect(life - hit("tyr").life).toBeGreaterThanOrEqual(ODIN.bite * 0.9);
+		expect(happened).toContain("read");
+		expect(game.progress.pending.magic).toBeGreaterThan(0);
+		expect(runedFor(foe)).toBe(0);
+	});
+
+	test("without a rune, or too late, it is as it was", () => {
+		let plain = hit("tyr").life;
+		expect(hit("odin", { isRuned: false }).life).toBeCloseTo(plain, 5);
+		expect(hit("odin", { wait: ODIN.time + 0.2 }).life).toBeCloseTo(plain, 5);
+	});
+
+	test("another rune gains nothing from the mark", () => {
+		let marked = caster("blast-rune", "odin");
+		inscribe(marked.game, marked.foe);
+		expect(taken(marked)).toBeCloseTo(taken(caster("blast-rune", "tyr")), 5);
 	});
 });

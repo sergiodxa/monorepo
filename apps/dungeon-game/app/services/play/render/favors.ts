@@ -10,6 +10,7 @@ import type { Foe, Vector } from "~/app/services/game/types";
 
 import { ATHENA, HECATE, HERMES, PACHAMAMA } from "~/app/services/game/balance";
 import { FACINGS } from "~/app/services/game/combat";
+import { runedFor } from "~/app/services/game/favors";
 import { isInSight } from "~/app/services/game/floor";
 import { wardOf } from "~/app/services/game/gods";
 import { isSentry } from "~/app/services/game/growing";
@@ -140,6 +141,29 @@ export function drawWoven({ context }: Brush, { effects, game }: Scene): void {
 		context.fillRect(left - 1, top - 2, 3, 5);
 		context.fillStyle = LIGHTS.hecate[0];
 		context.fillRect(left - 1, top - 1, 3, 3);
+	}
+	context.restore();
+}
+
+/** The rune Odin leaves over a foe, as the pixels of each of its rows that are lit. */
+const RUNE = ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#"] as const;
+
+/** Draws over each foe the rune that waits to be read, which blinks as it is about to go. */
+export function drawInscribed({ context }: Brush, { effects, game, time }: Scene): void {
+	if (game.travel !== null) return;
+	context.save();
+	for (let foe of game.room.foes) {
+		let left = runedFor(foe);
+		if (left <= 0 || (left < 1 && !effects.calm && Math.floor(time * 8) % 2 === 0)) continue;
+		let from = { x: snap(foe.x) - 2, y: snap(foe.y - 34) };
+		context.fillStyle = LIGHTS.odin[2];
+		context.fillRect(from.x - 2, from.y - 2, 9, 10);
+		context.fillStyle = LIGHTS.odin[1];
+		for (let [down, row] of RUNE.entries()) {
+			for (let across = 0; across < row.length; across++) {
+				if (row[across] === "#") context.fillRect(from.x + across, from.y + down, 1, 1);
+			}
+		}
 	}
 	context.restore();
 }

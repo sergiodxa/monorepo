@@ -54,6 +54,9 @@ export type Deed = (typeof DEEDS)[number];
  * - `heavy`, `charged`, `swift`, `combo`, `jump`, `woven`, `reaped`, `sprouted`: a hit with that mark.
  * - `crowd`: a hit with several foes around.
  * - `chilled`, `venomed`: a hit on a foe already slowed, or already poisoned.
+ * - `carved`: a hit of a rune.
+ * - `written`: a foe beaten by a rune.
+ * - `read`: a hit with anything else on a foe marked by a rune.
  * - `hunted`: a hit on a foe one of the character's animals was fighting.
  * - `shone`: a hit with light, from a spell or a weapon.
  * - `flames`: a second of fire on a foe.
@@ -86,6 +89,7 @@ export const FEAT_NAMES = [
 	"gathered",
 	"felling",
 	"cornered",
+	"written",
 	"unseen",
 	"heavy",
 	"charged",
@@ -99,6 +103,8 @@ export const FEAT_NAMES = [
 	"chilled",
 	"venomed",
 	"hunted",
+	"carved",
+	"read",
 	"shone",
 	"flames",
 	"joined",
@@ -184,6 +190,8 @@ export interface FightLog {
 export interface Attempt {
 	/** The foes left to fall, or 1 while anything else is still to be done. */
 	left: number;
+	/** The foes of the group that can still fall some other way without losing the mission, when only some have to fall well. */
+	spare?: number;
 	/** The hiding places the prey already left. */
 	escapes: number;
 	/** The different spells that already reached the group, when several have to. */
@@ -250,6 +258,8 @@ export type Happening =
 			isPoisoned?: boolean;
 			/** Whether an animal of the character's was fighting it. */
 			isHunted?: boolean;
+			/** Whether it had the mark of a rune, which a rune itself never reads. */
+			isRuned?: boolean;
 			/** Whether it did damage of light. */
 			isLit?: boolean;
 	  }
@@ -345,6 +355,8 @@ export type GrowthNews =
 	| { kind: "prey-moved"; left: number }
 	/** A wave fell, and the next one is coming, with this many after it. */
 	| { kind: "wave-fell"; left: number }
+	/** One more foe of the group fell as the god asked, with this many still to come. */
+	| { kind: "closer"; god: "odin"; left: number }
 	/** One more spell reached the group that has to meet several, with this many still to come. */
 	| { kind: "spell-met"; left: number }
 	/** A secret condition was met; the page only hints that something changed. */

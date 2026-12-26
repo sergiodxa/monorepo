@@ -90,6 +90,10 @@ const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 		}
 		wound(game, foe);
 	},
+	odin: (game, foe) => {
+		let rune = { harm: "spell", spell: "blast-rune" } as const;
+		hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, rune);
+	},
 };
 
 /** Takes a foe down with a spell, the same one for all of them. */

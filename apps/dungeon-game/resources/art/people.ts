@@ -1106,6 +1106,46 @@ const CROOK_ON_SHOULDER: Pieces = {
 	up: [{ row: 0, column: -2, grid: flip(CROOK) }],
 };
 
+/** A milestone with a rune cut in it. */
+const MILESTONE: Grid = [
+	"...oooo...",
+	"..onnnmo..",
+	".onnmmmmo.",
+	"onnmmmmmMo",
+	"onmvmmvmMo",
+	"onmvvmvmMo",
+	"onmvmvvmMo",
+	"onmvmmvmMo",
+	"onmvmmvmMo",
+	"onmmmmmmMo",
+	"onmmmmmMMo",
+	"oMMMMMMMMo",
+	".oooooooo.",
+];
+
+/** The milestone, on the back, where it shows over a shoulder. */
+const MILESTONE_ON_BACK: Pieces = {
+	down: [
+		{ row: 5, column: 11, behind: true, grid: MILESTONE },
+		{
+			row: 14,
+			grid: ["....k...........", ".....kk.........", ".......kk.......", ".........kk....."],
+		},
+	],
+	side: [{ row: 8, column: -5, behind: true, grid: MILESTONE }],
+	up: [{ row: 10, column: 3, grid: MILESTONE }],
+};
+
+/** A stonecutter's mallet. */
+const MALLET: Grid = ["ooooo", "ozzZo", "ozzZo", "ozzZo", "ookoo", ".oko.", ".oko.", ".ooo."];
+
+/** The mallet, at the hand that holds it. */
+const MALLET_IN_HAND: Pieces = {
+	down: [{ row: 13, column: -2, grid: MALLET }],
+	side: [{ row: 13, column: 11, grid: MALLET }],
+	up: [{ row: 13, column: 13, grid: MALLET }],
+};
+
 /** The clothes of somebody without armor. */
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
@@ -1431,6 +1471,18 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		},
 		pieces: [SCARF, CROOK_ON_SHOULDER, LAMB_IN_ARMS],
 		colors: { t: "#a8b848", T: "#6c7c30", c: "#f8f4e8", C: "#c8c0b0", v: "#4c4048" },
+	},
+	"adventurer-18": {
+		look: {
+			hair: "long",
+			hairColor: "copper",
+			skin: "pale",
+			eyes: "blue",
+			cloth: "blue",
+			paint: null,
+		},
+		pieces: [BEARD, MILESTONE_ON_BACK, MALLET_IN_HAND],
+		colors: { n: "#d0d4dc", m: "#a0a8b4", M: "#687080", v: "#3888c8", z: "#c89058", Z: "#885830" },
 	},
 	"keeper-guild": {
 		look: {

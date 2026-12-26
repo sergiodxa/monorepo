@@ -156,12 +156,14 @@ const MEMORY = s.object({
 			.object({
 				left: WHOLE,
 				escapes: WHOLE,
+				spare: s.optional(WHOLE),
 				spells: s.optional(s.array(SAVED_SPELL)),
 				cast: s.optional(s.number()),
 			})
-			.transform(({ cast, escapes, left, spells }) => ({
+			.transform(({ cast, escapes, left, spare, spells }) => ({
 				left,
 				escapes,
+				...(spare === undefined ? {} : { spare }),
 				...(spells === undefined ? {} : { spells }),
 				...(cast === undefined ? {} : { cast }),
 			})),

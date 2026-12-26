@@ -73,7 +73,7 @@ La [[Armadura viviente]] es la excepción: en lugar de tu magia, para ella cuent
 
 Lo que vence un aliado cuenta como tuyo: la experiencia, el botín, las misiones y el piso despejado. La práctica es para su hechizo y no para tu arma.
 
-Los aliados te dejan a los enemigos de las misiones de Pólux, Illapa y Ogún, porque piden golpes tuyos.
+Los aliados te dejan a los enemigos de las misiones de Pólux, Illapa, Ogún y Odín, porque piden golpes tuyos.
 
 El trofeo de un jefe sigue pidiendo un último golpe tuyo.
 

@@ -17,6 +17,7 @@ import type { Controls, Foe, GodId } from "./types";
 
 import { createAlly } from "./allies/state";
 import { Game, NO_CONTROLS } from "./engine";
+import { inscribe } from "./favors";
 import { plainWeapon } from "./gear";
 import { MISSION_SCORE } from "./growth/balance";
 import { amountOf, featAsked } from "./growth/feats";
@@ -117,6 +118,8 @@ describe("a foe beaten with the sword counts", () => {
 describe("a spell counts", () => {
 	test.each([
 		["illapa", "lightning", "spark"],
+		["odin", "carved", "blast-rune"],
+		["odin", "written", "blast-rune"],
 		["pachamama", "earth", "rock"],
 		["amaterasu", "shone", "ray-of-light"],
 	] as const)("for %s's %s", (god, feat, spell) => {
@@ -143,6 +146,16 @@ describe("a hit counts", () => {
 			run(game, 0.15);
 			expect(count(game, "thor") > 0, `${others} others`).toBe(times > 0);
 		}
+	});
+
+	test("on a foe marked by a rune, once for each rune, for Odin", () => {
+		let { foe, game } = asked("odin", "read");
+		foe.life = 50;
+		inscribe(game, foe);
+		tap(game, SWING);
+		expect(count(game, "odin")).toBe(1);
+		tap(game, SWING);
+		expect(count(game, "odin")).toBe(1);
 	});
 
 	test("fully charged, for Neith with a bow", () => {

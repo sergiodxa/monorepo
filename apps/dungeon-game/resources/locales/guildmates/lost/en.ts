@@ -162,6 +162,8 @@ export default {
 				"I'm clearing the stairs, so {$name} finds the way open. Somebody has to go down and say so.",
 			"adventurer-17":
 				"I counted at the Guild tonight. One is missing: {$name}. Take a potion, and go now.",
+			"adventurer-18":
+				"I carved {$name}'s floor on the stone by the stairs. Read it, take a potion and run.",
 		},
 		saved: {
 			"adventurer-1":
@@ -192,6 +194,8 @@ export default {
 				"{$name} came home by the road I cleared. I've never liked sweeping so much.",
 			"adventurer-17":
 				"{$name} came back! I counted twice, and got the same number. You can sleep now. So can I.",
+			"adventurer-18":
+				"{$name} came back! I had to carve a new stone. I've never been so happy to waste one.",
 		},
 		gone: {
 			"adventurer-1": "About {$name} I only tell the true stories. There are enough of them.",
@@ -220,6 +224,8 @@ export default {
 			"adventurer-16":
 				"I made a hinge with {$name}'s name on it, for the door of the Guild. That one never closes.",
 			"adventurer-17": "I still count {$name}. I know the number is wrong. I prefer it that way.",
+			"adventurer-18":
+				"I carved {$name}'s name with no mistakes. I asked three people to check it.",
 		},
 	},
 };

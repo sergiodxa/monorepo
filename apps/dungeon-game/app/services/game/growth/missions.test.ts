@@ -34,6 +34,7 @@ import {
 	PREY,
 	PROXY,
 	REAPING,
+	SCRIPT,
 	SIEGE,
 	THEFT,
 	VIGIL,
@@ -148,6 +149,7 @@ const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
 	hades: [PROXY.foes],
 	ogun: [REAPING.foes],
 	cernunnos: [PACK.foes],
+	odin: [SCRIPT.foes],
 };
 
 describe("the plan", () => {
@@ -580,6 +582,35 @@ describe("the pack of Cernunnos", () => {
 	test("an animal that falls before the group wakes up costs nothing", () => {
 		let end = tell("cernunnos", accepted("cernunnos"), { kind: "mourned" });
 		expect(end.growth.mission.state).toBe("taken");
+	});
+});
+
+describe("the group of Odin", () => {
+	/** One of the group falls to a rune, or to anything else. */
+	function falls(isWritten: boolean): Happening {
+		let one = felled() as Extract<Happening, { kind: "felled" }>;
+		return isWritten ? { ...one, with: "spell", spell: "blast-rune" } : one;
+	}
+
+	test("is won once enough fell to runes, and tells how many are left", () => {
+		let end = tell("odin", accepted("odin"), FIGHT, falls(true), falls(false), falls(true));
+		expect(end.growth.mission.state).toBe("taken");
+		expect(end.trip.attempt).toMatchObject({ left: 1, spare: 1 });
+		expect(end.news).toContainEqual({ kind: "closer", god: "odin", left: 1 });
+		let all = [falls(true), falls(false), falls(true), falls(false), falls(true)];
+		expect(tell("odin", accepted("odin"), FIGHT, ...all).growth.mission.state).toBe("won");
+	});
+
+	test("is lost when too few are left to write about", () => {
+		expect(lossOf("odin", FIGHT, falls(false), falls(false))).toBeNull();
+		expect(lossOf("odin", FIGHT, falls(false), falls(false), falls(false))).toBe("apart");
+	});
+
+	test("a spell of another branch, and an ally's blow, are not runes", () => {
+		let one = felled() as Extract<Happening, { kind: "felled" }>;
+		let spark: Happening = { ...one, with: "spell", spell: "spark" };
+		let guardian: Happening = { ...one, with: "ally", spell: "rune-guardian" };
+		expect(lossOf("odin", FIGHT, spark, guardian, falls(false))).toBe("apart");
 	});
 });
 

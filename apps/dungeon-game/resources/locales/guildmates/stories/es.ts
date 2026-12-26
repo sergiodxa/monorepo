@@ -386,4 +386,29 @@ export default {
 			third: "Ahora cuento cuarenta y uno. Si me da dos veces lo mismo, me voy a dormir.",
 		},
 	},
+	"adventurer-18": {
+		"chapter-1": {
+			first:
+				"Alguien me contesta los mojones. Tallé «faltan cinco pisos». Abajo, hoy, dice: «seis».",
+			second: "Bajé a contarlos. Son seis.",
+		},
+		"chapter-2": {
+			first:
+				"Dejé una piedra que dice «quién sos». Tardó tres días. Contestó «adivina», con una falta.",
+			second:
+				"Es la misma falta que hago yo. Nadie más hace esa falta. Me lo dijeron varias veces.",
+		},
+		"chapter-3": {
+			first: "Abajo hay piedras más viejas que el Gremio, y todas tienen mi falta.",
+			second:
+				"Así que hubo alguien antes que yo. Con un cincel, en este camino, escribiéndolo mal.",
+		},
+		"chapter-4": {
+			first:
+				"La última piedra dice: «si podés leer esto, escribís como yo». Y abajo, un nombre: Einar.",
+			second:
+				"No soy yo. Es por quien me pusieron el nombre. Mi mamá solo me decía que trabajaba lejos.",
+			third: "Abajo tallé «llegué». Con la falta. A propósito, por una vez.",
+		},
+	},
 };

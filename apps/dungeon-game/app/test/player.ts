@@ -158,7 +158,12 @@ const BRAWLERS: ReadonlySet<GodId | null> = new Set<GodId>(["pollux"]);
 const BRAWLS = 60;
 
 /** The missions fought with magic, by their god. */
-const ORDEALS: ReadonlySet<GodId | null> = new Set<GodId>(["kagutsuchi", "illapa", "hecate"]);
+const ORDEALS: ReadonlySet<GodId | null> = new Set<GodId>([
+	"kagutsuchi",
+	"illapa",
+	"hecate",
+	"odin",
+]);
 
 /** Seconds a follower of a god of magic fights from afar before closing in. */
 const KITES = 35;
@@ -441,6 +446,7 @@ export class Player {
 
 	/** Whether Hecate still waits for a spell to reach the group of her mission. */
 	#isAsked(spell: SpellId): boolean {
+		if (this.#isMissionOf("odin")) return SPELLBOOK[spell].element === "runes";
 		let met = this.game.trip.attempt?.spells ?? [];
 		return this.#isMissionOf("hecate") && !met.includes(spell);
 	}

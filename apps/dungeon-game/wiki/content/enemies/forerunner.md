@@ -23,12 +23,13 @@ They fight with the style of your own god, so the fight is different for each ch
 - **Hades:** scepter and necromancy, with no shield.
 - **Ogún:** heavy sword and fire, with no shield.
 - **Cernunnos:** scepter and nature, with no shield.
+- **Odin:** spear and runes, with no shield.
 
 Without a shield, their armor is a little lighter.
 
 ## Phases
 
-They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, Skadi, Illapa, Hecate, Amaterasu, Hades and Cernunnos, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
+They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, Skadi, Illapa, Hecate, Amaterasu, Hades, Cernunnos and Odin, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
 
 ## How to beat them
 

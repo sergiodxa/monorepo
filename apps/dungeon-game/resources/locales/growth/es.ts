@@ -37,6 +37,7 @@ export default {
 		hades: "{$attribute}: ya tengo archivada la próxima letra. Falta tu firma.",
 		ogun: "{$attribute}: el hierro ya está rojo. Unos golpes más y toma forma.",
 		cernunnos: "{$attribute}: la fruta está madura. Un día más, y la letra cae sola.",
+		odin: "{$attribute}: la próxima letra ya está tallada. Le estoy soplando el polvo.",
 	},
 	gate: {
 		title: "El Gremio no te deja seguir",
@@ -95,7 +96,10 @@ export default {
 			reaped: "Alcanzar a varios enemigos con un mismo golpe",
 			felling: "Vencer enemigos con un golpe que alcance a varios",
 			cornered: "Vencer enemigos que están peleando con un animal tuyo",
+			written: "Vencer enemigos con tus runas",
 			hunted: "Golpear enemigos que están peleando con un animal tuyo",
+			carved: "Alcanzar enemigos con tus runas",
+			read: "Golpear con otra cosa a un enemigo marcado por una runa tuya",
 			cleared: "Dejar salas sin enemigos",
 		},
 		asks: {
@@ -201,6 +205,12 @@ export default {
 				joined: "Dejalos correr. Lo necesitan más de lo que pensás.",
 				cleared: "El monte está tranquilo cuando ya no queda a quién temerle. Dejalo así.",
 			},
+			odin: {
+				carved: "Volvé a escribir. Una runa no dice nada hasta que alguien la pisa.",
+				written: "Que la runa cierre la historia. La última palabra tiene que estar escrita.",
+				read: "Yo te dejo la marca. Vos la leés en voz alta, con lo que tengas en la mano.",
+				strong: "Di un ojo por lo que sé. Andá a mirar lo que vale la pena mirar.",
+			},
 		},
 		done: {
 			tyr: "Hiciste lo que te pidió. Týr no lo olvida.",
@@ -220,6 +230,7 @@ export default {
 			hades: "Hades cerró la página. Las cuentas dan justas.",
 			ogun: "Sonó el hierro. Ogún ya tiene lo que pidió.",
 			cernunnos: "Algo aulló, lejos y de buen humor. Cernunnos ya tiene lo que pidió.",
+			odin: "Dos cuervos se posaron en tu techo, y le contaron. Odín ya tiene lo que pidió.",
 		},
 	},
 	feat: {
@@ -240,6 +251,7 @@ export default {
 		hades: "Hades oyó a tus aliados hablar bien de vos.",
 		ogun: "Ogún vio cómo te abrís paso.",
 		cernunnos: "Cernunnos te vio cazar con la manada.",
+		odin: "Odín leyó lo que escribiste. Con el ojo bueno.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{Cayó la oleada. Viene la última.}}\n* {{Cayó la oleada. Ya viene la siguiente.}}",
@@ -576,6 +588,29 @@ export default {
 				left: "Dejaste la caza. Cernunnos: «Salieron atrás tuyo, moviendo la cola. Volvé a entrar con ellos».",
 			},
 		},
+		odin: {
+			title: "Tres nombres escritos",
+			offer:
+				"En el piso {$floor} hay cinco que no saben leer. Quiero que tres aprendan. ¿Qué te cuesta? Ah, eso preguntan todos.",
+			rules:
+				"Tres enemigos del grupo tienen que caer por tus runas. El resto puede caer con cualquier cosa. Si ya no alcanzan para llegar a tres, perdés.",
+			later:
+				"Yo colgué de un árbol nueve noches para aprender esto. Puedo esperar a que termines la sopa.",
+			accepted: "Piso {$floor}. Con buena letra.",
+			here: "Los cinco que no saben leer están en este piso.",
+			began: "Ahí están. Dales algo para leer.",
+			closer:
+				".input {$left :number}\n.match $left\n1 {{Ese ya la leyó. Falta uno más.}}\n* {{Ese ya la leyó. Faltan {$left} más.}}",
+			won: "Tres nombres, con buena letra. Rezá en tu casa: Odín ya los leyó.",
+			now: "Vencé enemigos con runas. Faltan: {$left}",
+			lost: {
+				fallen:
+					"Caíste entre las runas. Odín: «Yo también caí por una runa. Nueve noches. A vos te fue mejor».",
+				apart: "Ya no alcanzan. Odín: «Cayeron, pero sin leer. Escribilo de nuevo».",
+				fled: "Dejaste la página a medio escribir. Odín: «La encontraron mis cuervos. Con esas cosas no tienen modales».",
+				left: "Dejaste la página a medio escribir. Odín: «La encontraron mis cuervos. Con esas cosas no tienen modales».",
+			},
+		},
 	},
 	praying: {
 		"adventurer-1": {
@@ -610,6 +645,7 @@ export default {
 		hades: "Estas cuentas están cerradas, y no falta nada. ¿Abro otro libro?",
 		ogun: "Este filo ya está. Tengo un hierro más duro en el fuego. ¿Empezamos?",
 		cernunnos: "Se me cayeron los cuernos. No duele: salen otros más grandes. ¿Empezamos otro año?",
+		odin: "Ya sabés lo que este nivel tenía para enseñar. El próximo cuesta más, y vale más. ¿Lo pagás?",
 		note: "Tus atributos empiezan otra vez desde I y valen el doble. Lo que tenés ahora se queda con vos, pero deja de crecer.",
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
@@ -843,6 +879,19 @@ export default {
 			stronger: "Fuiste por el que manda en el rebaño. Así se decide.",
 			fought: "Un árbol crece un poco cada día, y nadie lo ve. Yo te vi.",
 		},
+		odin: {
+			magic: "Les pediste poder a las palabras, y se lo pagaste. Ese es todo mi secreto.",
+			melee: "La lanza, el filo, la mano. Hay cosas que solo se aprenden de cerca.",
+			bow: "Tiraste tu respuesta desde lejos. Mi lanza tampoco falla.",
+			hurt: "Pagaste con sangre. Esa moneda la conozco.",
+			surrounded: "Tantos alrededor, y vos pensando. Lo vi.",
+			dodged: "Sabías dónde iba a caer el golpe antes que el golpe. ¿Cuál de mis cuervos te contó?",
+			guarded: "Esperaste detrás de tu guardia, leyendo al otro. Pocos leen.",
+			unseen: "Llegaste como llego yo, con el sombrero bajo y otro nombre.",
+			deep: "Bajaste al pozo. Ahí dejé un ojo. ¿Te miró?",
+			stronger: "Elegiste a los que merecen una canción. Tengo un salón para canciones así.",
+			fought: "Cada día una pregunta más. Así se termina sabiendo.",
+		},
 		secret: {
 			tyr: "Hiciste algo que nadie te pidió, y que nadie más hizo. Esto es solo tuyo.",
 			neith: "Había un hilo escondido en vos. Lo encontraste por tu cuenta.",
@@ -861,6 +910,7 @@ export default {
 			hades: "Esto no estaba en ninguno de mis libros. Ya lo anoté a tu nombre.",
 			ogun: "Conozco todos los golpes que se dan con hierro. Este no. Es tuyo.",
 			cernunnos: "No hay ningún animal como este. Nació en vos, así que es tuyo.",
+			odin: "Conozco todas las runas que hay. Esta no. ¿Cuánto querés por ella?",
 		},
 	},
 	hints: {
@@ -986,6 +1036,14 @@ export default {
 				"Un oso le tiró zarpazos a un ciervo toda la mañana. Todavía se mira las garras.",
 			echo: "Un pájaro carpintero me volteó el árbol más viejo. Sabe un solo truco.",
 			met: "Los pájaros se callaron cuando entraste. Lo hacen cuando pasa algo nuevo.",
+		},
+		odin: {
+			"last-flame": "La novena noche, cuando ya no me quedaba nada, las vi. Antes, no.",
+			oath: "Mis cuervos buscaron el día en que alguien pegó la vuelta. Volvieron con el pico vacío.",
+			"void-step":
+				"A un gigante le preguntaron quién lo había vencido. «Nadie», dijo. No lo había ni rozado.",
+			echo: "La primera runa que se aprende parece un rayón. Con esa sola cayó algo enorme.",
+			met: "Pensamiento volvió hoy con noticias tuyas. Memoria dice que ya era hora.",
 		},
 	},
 	saved: "La última llama no se apaga. Seguís de pie.",

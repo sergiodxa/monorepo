@@ -41,6 +41,14 @@ export function isOwn({
 	return harm === "melee" || harm === "bow" || harm === "spell";
 }
 
+/** Whether something was done by a rune of the character's, one that a roll left included. */
+export function isRune({
+	spell,
+	with: harm,
+}: Pick<Extract<Happening, { kind: "felled" }>, "spell" | "with">): boolean {
+	return harm === "spell" && spell !== undefined && SPELLBOOK[spell].element === "runes";
+}
+
 /** The feats of an attack that got to the character. */
 function answeredIn(happening: Extract<Happening, { kind: "attacked" }>): FeatName[] {
 	let { isFirm = false, isTwoHanded = false, result } = happening;
@@ -65,6 +73,8 @@ function struckIn(happening: Extract<Happening, { kind: "struck" }>): FeatName[]
 			chilled: own && isSlowed === true,
 			venomed: own && isPoisoned === true,
 			hunted: own && happening.isHunted === true,
+			carved: isRune(happening),
+			read: own && happening.isRuned === true && !isRune(happening),
 			shone: own && happening.isLit === true,
 			flames: harm === "fire",
 			joined: harm === "ally",
@@ -96,6 +106,7 @@ function felledIn(happening: Extract<Happening, { kind: "felled" }>): FeatName[]
 		gathered: happening.isAccompanied === true,
 		felling: marks.includes("reaped"),
 		cornered: isOwn(happening) && happening.isHunted === true,
+		written: isRune(happening),
 	});
 }
 

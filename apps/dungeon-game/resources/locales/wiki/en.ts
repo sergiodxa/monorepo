@@ -448,6 +448,7 @@ export default {
 			hades: "{$count} foes beaten by an ally",
 			ogun: "{$count} hits of a swing that reached more than one foe",
 			cernunnos: "{$count} hits on a foe that one of your animals is fighting",
+			odin: "{$count} hits with your runes",
 		},
 	},
 	/** The page of the Abyss. */
