@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { AIR_ELEMENTAL } from "~/app/services/game/allies/kinds/air-elemental";
 import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
+import { LIGHT_ELEMENTAL } from "~/app/services/game/allies/kinds/light-elemental";
 import { EXPLOSION } from "~/app/services/game/magic/balance";
 import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
 import {
@@ -124,6 +125,11 @@ describe("what hurts is as wide as it looks", () => {
 			"the cold of an ice elemental",
 			SPELL_ANIMATIONS["ice-elemental"].aura,
 			ICE_ELEMENTAL.chill!.radius,
+		],
+		[
+			"the flash of a light elemental",
+			SPELL_ANIMATIONS["light-elemental"].flash,
+			LIGHT_ELEMENTAL.flashes!.radius,
 		],
 		["a mist", SPELL_ANIMATIONS.mist.area, MIST.radius],
 		["a wider mist", SPELL_ANIMATIONS.mist.wide, MIST.wider],

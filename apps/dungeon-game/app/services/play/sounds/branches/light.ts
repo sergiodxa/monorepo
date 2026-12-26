@@ -90,4 +90,32 @@ export const light = {
 		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
 		loudness: -9,
 	}),
+	"light-elemental-cast": (v: number): Recipe => ({
+		blips: [
+			...[57, 64, 69].map((pitch, index) => ({
+				instrument: cry({ attack: 0.5, decay: 0.9, gain: 0.24, cutoff: 1800 }),
+				pitch: pitch + v,
+				at: index * 0.2,
+			})),
+			...chime([81 + v, 85 + v, 88 + v, 93 + v], 0.18, 0.9, 0.3),
+			rush(0.3, { attack: 0.5, decay: 0.7, gain: 0.4, cutoff: 1800, opens: 3600 }),
+			{ instrument: thump(0.4, 0.6, 12), pitch: 45 + v, at: 1 },
+		],
+		effects: [{ type: "reverb", size: 0.95, mix: 0.45 }],
+		loudness: -10,
+	}),
+	"light-elemental-flight": (v: number): Recipe => ({
+		blips: chime([76 + v, 81 + v, 88 + v], 0.12, 0.4, 0.3),
+		effects: [{ type: "reverb", size: 0.7, mix: 0.35 }],
+		loudness: -18,
+	}),
+	"light-elemental-impact": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.3, 0.7, 3000 + v * 80, 3600),
+			...chime([88 + v, 93 + v, 100 + v], 0.03, 0.6, 0.35),
+			{ instrument: thump(0.2, 0.5, 10), pitch: 47 + v },
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.35 }],
+		loudness: -11.5,
+	}),
 } as const;

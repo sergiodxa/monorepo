@@ -28,6 +28,7 @@ import { ARCHER_DRAWING } from "./archer";
 import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
 import { GOLEM_DRAWING } from "./golem";
 import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
+import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
 import { MAGE_DRAWING } from "./mage";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
 import { WARRIOR_DRAWING } from "./warrior";
@@ -42,6 +43,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"ice-elemental": ICE_ELEMENTAL_DRAWING,
 	"thunder-elemental": THUNDER_ELEMENTAL_DRAWING,
 	"air-elemental": AIR_ELEMENTAL_DRAWING,
+	"light-elemental": LIGHT_ELEMENTAL_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

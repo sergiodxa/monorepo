@@ -31,5 +31,6 @@ Correr es gratis donde nadie pelea: en el [[El pueblo|pueblo]], dentro de sus ed
 
 - La fuerza agranda la barra. La resistencia abarata todo y hace que el aguante vuelva más rápido. Mirá [[Atributos]].
 - Usá armadura liviana. Con dos piezas pesadas, cada acción cuesta {{gain fight.WEIGHT.cost}} más.
+- Llamá a un [[Elemental de luz]]: cerca de él, el aguante vuelve más rápido.
 - Guardate siempre lo que cuesta una voltereta. Es la mejor costumbre que podés tener.
 - El [[Veneno]] te lo saca, el frío de [[El inframundo helado]] hace que tarde en volver, y el calor de [[La forja de lo profundo]] encarece todo si llevás armadura pesada.

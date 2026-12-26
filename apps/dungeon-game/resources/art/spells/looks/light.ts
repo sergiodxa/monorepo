@@ -70,12 +70,32 @@ const HEALING: Grid = [
 	".....oooooo.....",
 ];
 
+const LIGHT_ELEMENTAL: Grid = [
+	".....oooooo.....",
+	"....oYYYYYYo....",
+	".....oooooo.....",
+	"o.....owwo.....o",
+	"Yo...owwyYo...oY",
+	"yYo..owwyYo..oYy",
+	"oyYo..oyYo..oYyo",
+	".oyYoowwyYooYyo.",
+	"..oyYwwwyYYYyo..",
+	"oooyywwwyYYyyooo",
+	"oYyyoowwyYooyyYo",
+	".ooo.owwyYo.ooo.",
+	".....owwyYo.....",
+	".....oowyYo.....",
+	"......owyo......",
+	".......oo.......",
+];
+
 /** The look of light. */
 export const LIGHT_LOOK: BranchLook<"light"> = {
 	icons: {
 		"ray-of-light": { grid: RAY, palette: LIGHT },
 		sanctuary: { grid: SANCTUARY, palette: LIGHT },
 		healing: { grid: HEALING, palette: LIGHT },
+		"light-elemental": { grid: LIGHT_ELEMENTAL, palette: LIGHT },
 	},
 	circle: { palette: LIGHT, floor: "D", line: "Y", light: "w", corners: 12, skip: 5 },
 	glow: wide("#fff0b8", 1.3),

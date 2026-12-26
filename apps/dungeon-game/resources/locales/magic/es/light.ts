@@ -38,6 +38,19 @@ export default {
 				multiply: "Trata dos heridas.",
 			},
 		},
+		"light-elemental": {
+			name: "Elemental de luz",
+			about:
+				"Llama a un ser que ilumina la sala, encandila a los enemigos y devuelve aguante. Casi no ataca.",
+			effects: {
+				stamina: "Devuelve más aguante.",
+				reach: "Su destello llega más lejos.",
+				mana: "También devuelve maná.",
+				stun: "Su destello aturde cada tanto.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"light-elemental": "Mandá a tu ser de luz contra un enemigo",
+	},
 };

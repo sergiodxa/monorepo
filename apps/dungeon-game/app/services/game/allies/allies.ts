@@ -34,7 +34,7 @@ import {
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
 import { ALLIES } from "./kinds/index";
-import { stepNature } from "./nature";
+import { flash, stepNature } from "./nature";
 import { hasEffect } from "./state";
 
 /** What the foe an ally already fights is worth over the rest. */
@@ -77,10 +77,13 @@ function isFair({ progress, room }: Game, { order }: Ally, foe: Foe): boolean {
 
 /**
  * Whether an ally goes for a foe: anywhere around the character once it is awake, and only near them and in
- * sight while it has noticed nobody, so allies never run ahead and wake a room.
+ * sight while it has noticed nobody, so allies never run ahead and wake a room. One that stays with the
+ * character goes only for those that come near them.
  */
 function isWithinReach({ hero, room }: Game, ally: Ally, foe: Foe): boolean {
 	let far = distanceOf(hero, foe);
+	let { stays } = ALLIES[ally.kind];
+	if (stays !== undefined) return isAwake(foe) && far <= stays;
 	if (isAwake(foe)) return far <= LEASH.fights;
 	return far <= STARTS.near && (isInSight(room, hero, foe) || isInSight(room, ally, foe));
 }
@@ -294,7 +297,11 @@ function land(game: Game, ally: Ally, aim: Vector): void {
 		shoot(game, ally, shot, aim);
 		return;
 	}
-	let { arc, ground = 0, reach } = ALLIES[ally.kind];
+	let { arc, flashes, ground = 0, reach } = ALLIES[ally.kind];
+	if (flashes !== undefined) {
+		if (flash(game, ally, flashes) && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
+		return;
+	}
 	game.emit("ally-swing", ally, { ally: ally.kind });
 	let isGround = ground > 0 && hasEffect(ally, "area");
 	let landed = false;

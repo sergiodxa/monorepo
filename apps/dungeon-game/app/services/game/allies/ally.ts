@@ -80,6 +80,25 @@ export interface TurnNumbers {
 	share: number;
 }
 
+/** The light an ally lets go instead of a blow, which leaves foes unable to see. */
+export interface FlashNumbers {
+	/** How far it reaches, and how far once its spell has it reach further. */
+	radius: number;
+	wider: number;
+	/** Seconds a foe goes on without seeing anybody. */
+	blinds: number;
+}
+
+/** What an ally gives back to the character while they stand near it. */
+export interface TendNumbers {
+	radius: number;
+	/** Stamina each second, and how much once its spell has it give more. */
+	stamina: number;
+	more: number;
+	/** Mana each second, once its spell has it give any. */
+	mana: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -125,4 +144,9 @@ export interface AllyData {
 	/** How it drags foes together, and what it does with their shots. */
 	gathers?: GatherNumbers;
 	turns?: TurnNumbers;
+	/** How far from the character a foe can be for it to go for one, for an ally that never leaves them. */
+	stays?: number;
+	/** What it does instead of a blow, and what it gives the character, for one made of light. */
+	flashes?: FlashNumbers;
+	tends?: TendNumbers;
 }

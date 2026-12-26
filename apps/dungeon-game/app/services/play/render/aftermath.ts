@@ -89,12 +89,13 @@ export function noteAllies(game: Game, events: ReadonlyArray<GameEvent>): void {
 
 /** The effect that plays for something an ally did, if it has one. */
 function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burst | null {
-	let { ground, spell } = ALLIES[ally!];
+	let { flashes, ground, spell } = ALLIES[ally!];
 	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
 	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
 	if (kind === "ally-fell" || kind === "ally-left") return play("falls");
 	if (kind === "ally-leap" || kind === "ally-turned") return play("impact");
 	if (kind === "ally-dart") return play(radius > 0 ? "explosion" : "impact");
+	if (kind === "ally-flash") return play("flash", radius / (flashes?.radius ?? radius));
 	if (kind !== "ally-slam") return null;
 	return play(radius === ground ? "slam" : "explosion");
 }

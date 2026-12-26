@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import type { EffectId, FoeSpecies } from "../types";
+import type { EffectId, FoeSpecies, GameEvent } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
 import { goDown, growthAt, startGame } from "../../../test/game";
@@ -399,18 +399,24 @@ describe("company", () => {
 	});
 });
 
+/** The event each ally's attack begins with. */
+function strikeOf(kind: AllyKind): GameEvent["kind"] {
+	let { flashes, shot } = ALLIES[kind];
+	if (flashes !== undefined) return "ally-flash";
+	return shot === undefined ? "ally-swing" : "ally-cast";
+}
+
 describe("fighting", () => {
 	test.each(ALLY_KINDS)("the %s signals before it strikes, and beats a skeleton", (kind) => {
 		let game = createFight([{ species: "skeleton", at: { x: 160, y: 90 } }], { awake: true });
 		join(game, kind);
 		let kinds = run(game, 40, { until: () => game.room.foes.length === 0 });
 		expect(kinds.indexOf("ally-ready")).toBeGreaterThan(-1);
-		let strike = ALLIES[kind].shot ? "ally-cast" : "ally-swing";
-		expect(kinds.indexOf(strike)).toBeGreaterThan(kinds.indexOf("ally-ready"));
+		expect(kinds.indexOf(strikeOf(kind))).toBeGreaterThan(kinds.indexOf("ally-ready"));
 		expect(game.room.foes).toEqual([]);
 	});
 
-	test.each(ALLY_KINDS)(
+	test.each(ALLY_KINDS.filter((kind) => ALLIES[kind].stays === undefined))(
 		"the %s goes for a foe near the character that has noticed nobody",
 		(kind) => {
 			let game = createFight([{ species: "frost-archer", at: { x: 160, y: 66 } }]);
@@ -421,7 +427,7 @@ describe("fighting", () => {
 			expect(isAwake(foe)).toBe(false);
 			expect(game.allies[0]!.target).toBe(foe);
 			let kinds = run(game, 6, { until: () => isAwake(foe) });
-			expect(kinds).toContain(ALLIES[kind].shot ? "ally-cast" : "ally-swing");
+			expect(kinds).toContain(strikeOf(kind));
 			expect(isAwake(foe)).toBe(true);
 		},
 	);

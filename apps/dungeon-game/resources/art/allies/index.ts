@@ -14,6 +14,7 @@ import { ARCHER_LOOK } from "./archer";
 import { FIRE_ELEMENTAL_LOOK } from "./fire-elemental";
 import { GOLEM_LOOK } from "./golem";
 import { ICE_ELEMENTAL_LOOK } from "./ice-elemental";
+import { LIGHT_ELEMENTAL_LOOK } from "./light-elemental";
 import { MAGE_LOOK } from "./mage";
 import { THUNDER_ELEMENTAL_LOOK } from "./thunder-elemental";
 import { WARRIOR_LOOK } from "./warrior";
@@ -28,6 +29,7 @@ export const ALLY_LOOKS = {
 	"ice-elemental": ICE_ELEMENTAL_LOOK,
 	"thunder-elemental": THUNDER_ELEMENTAL_LOOK,
 	"air-elemental": AIR_ELEMENTAL_LOOK,
+	"light-elemental": LIGHT_ELEMENTAL_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

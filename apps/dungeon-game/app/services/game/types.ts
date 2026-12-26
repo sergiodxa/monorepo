@@ -1070,6 +1070,7 @@ export interface GameEvent extends Vector {
 		| "ally-slam"
 		| "ally-leap"
 		| "ally-turned"
+		| "ally-flash"
 		| "ally-fell";
 	/** Which ally it is about. */
 	ally?: AllyKind;

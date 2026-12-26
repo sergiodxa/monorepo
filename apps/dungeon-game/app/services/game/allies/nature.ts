@@ -1,6 +1,6 @@
 /**
  * What the beings of an element do all the time by their own nature, besides their blows: the embers fire
- * leaves behind, the cold around ice and the wind that gathers foes. None of it needs a signal, since foes only have to step away from it.
+ * leaves behind, the cold around ice and the wind that gathers foes, and the light that looks after the character. None of it needs a signal, since foes only have to step away from it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,14 +11,17 @@ import type { Foe, Vector } from "../types";
 
 import { directionTo } from "../combat";
 import { isBoss } from "../foes/bosses";
+import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isUnseen, swayOf } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
 import { move } from "../movement";
+import { breathe } from "../strikes";
 import { burn, slow } from "../weapons/effects";
 
-import type { ChillNumbers, GatherNumbers, TrailNumbers } from "./ally";
+import type { ChillNumbers, FlashNumbers, GatherNumbers, TendNumbers, TrailNumbers } from "./ally";
 import type { Ally } from "./state";
 
+import { hitFoe } from "./hits";
 import { ALLIES } from "./kinds/index";
 import { hasEffect } from "./state";
 
@@ -58,7 +61,7 @@ function smoulder(
 /** How far the cold or the wind of an ally reaches, by what its spell has learned. */
 export function spreadOf(
 	ally: Pick<Ally, "kind" | "level">,
-	{ radius, wider }: ChillNumbers | GatherNumbers,
+	{ radius, wider }: ChillNumbers | FlashNumbers | GatherNumbers,
 ): number {
 	return hasEffect(ally, "reach") ? wider : radius;
 }
@@ -77,11 +80,40 @@ function gather(game: Game, ally: Ally, wind: GatherNumbers, seconds: number): v
 	}
 }
 
+/**
+ * Lets out the light of an ally: it hurts a little every foe that fights within its reach, and the one it was
+ * sent at, and leaves them unable to see for a while. Answers whether it hurt anybody.
+ */
+export function flash(game: Game, ally: Ally, light: FlashNumbers): boolean {
+	let radius = spreadOf(ally, light);
+	let landed = false;
+	let { target } = ally;
+	let dazzled = new Set(foesAround(game, ally, radius));
+	if (target !== null && Math.hypot(target.x - ally.x, target.y - ally.y) <= radius)
+		dazzled.add(target);
+	for (let foe of dazzled) {
+		landed = hitFoe(game, ally, foe, { direction: directionTo(ally, foe) }) || landed;
+		let mind = mindOf(foe);
+		mind.lost = Math.max(mind.lost, light.blinds);
+	}
+	game.emit("ally-flash", ally, { ally: ally.kind, radius });
+	return landed;
+}
+
+/** Gives the character breath while they stand in the light of an ally, and mana once it has learned to. */
+function tend(game: Game, ally: Ally, numbers: TendNumbers, seconds: number): void {
+	let { hero } = game;
+	if (Math.hypot(hero.x - ally.x, hero.y - ally.y) > numbers.radius) return;
+	breathe(game, (hasEffect(ally, "stamina") ? numbers.more : numbers.stamina) * seconds);
+	if (hasEffect(ally, "mana")) game.magic.restore(numbers.mana * seconds);
+}
+
 /** Runs the nature of an ally for a step, once it has risen. */
 export function stepNature(game: Game, ally: Ally, seconds: number): void {
 	if (ally.action.kind === "rise") return;
-	let { chill, gathers, trail } = ALLIES[ally.kind];
+	let { chill, gathers, tends, trail } = ALLIES[ally.kind];
 	if (trail !== undefined) smoulder(game, ally, trail, seconds);
+	if (tends !== undefined) tend(game, ally, tends, seconds);
 	if (gathers !== undefined && ally.action.kind === "windup") gather(game, ally, gathers, seconds);
 	if (chill === undefined) return;
 	for (let foe of foesAround(game, ally, spreadOf(ally, chill))) slow(foe, chill.slows);

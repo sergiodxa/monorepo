@@ -12,6 +12,7 @@ import type { Game } from "../engine";
 import type { Arrow, Vector } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
+import { mindOf } from "../foes/mind";
 import { SPELLBOOK } from "../magic/spells";
 
 import type { AllyKind } from "./kinds/index";
@@ -215,5 +216,75 @@ describe("the being of air", () => {
 		shootDown(game, 160).y = 90;
 		let told = run(game, 1.5);
 		expect(told.includes("hit") || told.includes("stopped")).toBe(goesBack);
+	});
+});
+
+describe("the being of light", () => {
+	const LIGHT = ALLIES["light-elemental"];
+
+	/** The foe after a single flash of a being this far from it. */
+	function dazzled(level = 1): { lost: number; stunned: boolean } {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 120 } }], {
+			at: { x: 160, y: 165 },
+			awake: true,
+		});
+		let foe = firstFoe(game);
+		Object.assign(foe, { life: 1e6, action: { kind: "hunt", time: 0 } });
+		let ally = join(game, "light-elemental", { x: 160, y: 145 }, level);
+		ally.action = { kind: "windup", time: LIGHT.windup, aim: { x: 0, y: -1 } };
+		run(game, 0.02);
+		return { lost: mindOf(foe).lost, stunned: foe.action.kind === "stagger" };
+	}
+
+	test("its flash leaves the foes around it unable to see", () => {
+		expect(dazzled().lost).toBeGreaterThan(LIGHT.flashes!.blinds - 0.1);
+	});
+
+	test("hurts the foe it was sent at even when that one has noticed nobody", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 120 } }], {
+			at: { x: 160, y: 200 },
+		});
+		let foe = firstFoe(game);
+		foe.facing = "up";
+		let ally = join(game, "light-elemental", { x: 160, y: 150 });
+		ally.order = { foe, spot: { x: foe.x, y: foe.y }, idle: 0 };
+		expect(run(game, 2)).toContain("hit");
+	});
+
+	test("stays with the character while the foes are far from them", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 40, y: 60 } }], {
+			at: { x: 260, y: 160 },
+			awake: true,
+		});
+		let foe = firstFoe(game);
+		foe.life = 1e6;
+		foe.action = { kind: "stagger", time: 0, length: 1000, push: { x: 0, y: 0 } };
+		let ally = join(game, "light-elemental", { x: 240, y: 160 });
+		run(game, 1);
+		expect(ally.target).toBeNull();
+	});
+
+	/** The stamina and the mana the character gets back in a while beside it. */
+	function regained(level: number | null): { mana: number; stamina: number } {
+		let game = createFight([]);
+		if (level !== null)
+			hold(join(game, "light-elemental", { ...at(game), x: at(game).x + 20 }, level));
+		game.hero.stamina = 0;
+		game.magic.mana = 0;
+		run(game, 0.5);
+		return { mana: game.magic.mana, stamina: game.hero.stamina };
+	}
+
+	/** Where the character stands. */
+	function at({ hero }: Game): Vector {
+		return { x: hero.x, y: hero.y };
+	}
+
+	test("gives stamina back to the character beside it, more of it at level 5, and mana at level 20", () => {
+		let [alone, first, fifth, twentieth] = [null, 1, 5, 20].map(regained);
+		expect(first!.stamina).toBeGreaterThan(alone!.stamina + 1);
+		expect(fifth!.stamina).toBeGreaterThan(first!.stamina + 1);
+		expect(fifth!.mana).toBeCloseTo(alone!.mana);
+		expect(twentieth!.mana).toBeGreaterThan(alone!.mana);
 	});
 });

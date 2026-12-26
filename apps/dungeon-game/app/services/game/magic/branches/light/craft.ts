@@ -10,7 +10,7 @@ import type { Aimed, Circle, Craft, Release } from "../../craft";
 import type { SpellWorld, SpellZone } from "../../field";
 import type { Crafts } from "../crafts";
 
-import { aimedOf, openZone, throwBolts } from "../../craft";
+import { aimedOf, calling, openZone, throwBolts } from "../../craft";
 
 import { HEALING, SANCTUARY } from "./balance";
 
@@ -66,6 +66,7 @@ export const LIGHT: Crafts<"light"> = {
 		"ray-of-light": { release: (release) => throwBolts(release) },
 		sanctuary: LIT_CIRCLE,
 		healing: HEALING_LIGHT,
+		"light-elemental": calling("light-elemental"),
 	},
 	zones: { sanctuary: { tend: shelter } },
 	falls: {},

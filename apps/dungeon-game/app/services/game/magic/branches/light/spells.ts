@@ -64,6 +64,23 @@ export const LIGHT = branch({
 			},
 			stun: 1.2,
 		},
+		"light-elemental": {
+			rank: "ancestral",
+			improvements: [
+				{ level: 5, effect: "stamina" },
+				{ level: 10, effect: "reach" },
+				{ level: 20, effect: "mana" },
+				{ level: 35, effect: "stun" },
+			],
+			numbers: {
+				power: { from: 0.7, to: 0.85 },
+				mana: { from: 38, to: 42 },
+				cooldown: { from: 42, to: 36 },
+				chant: 1.5,
+				bite: 0.6,
+				range: 80,
+			},
+		},
 	},
 	zones: ["sanctuary"],
 	falls: [],

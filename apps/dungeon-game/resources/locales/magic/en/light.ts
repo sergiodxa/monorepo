@@ -38,6 +38,19 @@ export default {
 				multiply: "It treats two wounds.",
 			},
 		},
+		"light-elemental": {
+			name: "Light Elemental",
+			about:
+				"Calls a being that lights the room, dazzles foes and gives stamina back. It hardly attacks.",
+			effects: {
+				stamina: "It gives more stamina.",
+				reach: "Its flash reaches further.",
+				mana: "It gives mana too.",
+				stun: "Its flash stuns now and then.",
+			},
+		},
 	},
-	send: {},
+	send: {
+		"light-elemental": "Send your being of light at a foe",
+	},
 };

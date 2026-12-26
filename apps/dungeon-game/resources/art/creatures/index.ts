@@ -15,6 +15,7 @@ import { arachne, hydra } from "./bosses/monsters";
 import { airElemental } from "./elementals/air";
 import { fireElemental } from "./elementals/fire";
 import { iceElemental } from "./elementals/ice";
+import { lightElemental } from "./elementals/light";
 import { thunderElemental } from "./elementals/thunder";
 import { hunter, spider, sprite, treant, wasp } from "./forest";
 import { golem, imp, salamander, smithShade, stoneGolem, turret } from "./forge";
@@ -48,6 +49,7 @@ export const CREATURES = {
 	"ice-elemental": iceElemental,
 	"thunder-elemental": thunderElemental,
 	"air-elemental": airElemental,
+	"light-elemental": lightElemental,
 	salamander,
 	imp,
 	"smith-shade": smithShade,
