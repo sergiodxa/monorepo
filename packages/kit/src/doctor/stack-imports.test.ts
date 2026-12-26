@@ -30,6 +30,10 @@ describe("findStackImports", () => {
 		]);
 	});
 
+	test("leaves a module alone when it names none of the replaced libraries", () => {
+		expect(findStackImports("a.ts", 'import { css } from "remix/component";\n')).toEqual([]);
+	});
+
 	test("accepts the stack's libraries and look-alike names", () => {
 		let source = [
 			'import * as s from "remix/data-schema";',
