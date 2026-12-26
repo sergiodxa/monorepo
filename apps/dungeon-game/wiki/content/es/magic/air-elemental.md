@@ -7,4 +7,4 @@ Un ser de aire que junta a los enemigos, los manda lejos y te protege de las fle
 - Su golpe los empuja a todos. Ubicate para que terminen contra una pared o lejos de vos.
 - Los enemigos pesados casi no se mueven, los jefes menos que nadie, y los que están fijos al piso se quedan donde están.
 - Cuando su hechizo llega al nivel 20, cada tiro vuelve hacia los enemigos y los golpea.
-- Necesita un canto y mucho maná, así que llamalo antes de la pelea.
+- Necesita un conjuro y mucho maná, así que llamalo antes de la pelea.
