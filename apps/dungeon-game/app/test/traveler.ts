@@ -32,7 +32,7 @@ import type {
 	UniqueId,
 } from "../services/game/types";
 
-import { BELT, CRYSTAL_VALUES, GEAR_PRICES, WEAPONS } from "../services/game/balance";
+import { BELT, CRYSTAL_VALUES, GEAR_PRICES, GRIMOIRES, WEAPONS } from "../services/game/balance";
 import {
 	collectOrder,
 	commission,
@@ -110,8 +110,11 @@ export interface Person {
 	other?: Holding | null;
 	/** Whether the weapon goes in the left hand, and the rest in the right one. */
 	isSwapped?: boolean;
-	/** The spells they know from the first day, all of a level, and whether calling allies is all they do. */
-	spells?: { ids: SpellId[]; level: number };
+	/**
+	 * The spells they know from the first day, all of a level, or each once they have been as deep as its
+	 * grimoires begin; and whether calling allies is all they do.
+	 */
+	spells?: { ids: SpellId[]; level: number; isFound?: boolean };
 	isCaller?: boolean;
 	/** Whether they only cast, and never strike. */
 	isCaster?: boolean;
@@ -320,11 +323,21 @@ export class Traveler extends Player {
 		progress.gear = { ...progress.gear, ...firstHands(person), ...firstPiece(person) };
 		this.isCaller = person.isCaller === true;
 		this.isCaster = person.isCaster === true;
-		for (let id of person.spells?.ids ?? []) {
-			learnSpell(progress.magic, id);
-			knownSpell(progress.magic, id)!.level = person.spells!.level;
-		}
+		this.#learnPlanned();
 		this.#register();
+	}
+
+	/** Learns the spells of the plan whose time has come, and says whether one still waits for its button. */
+	#learnPlanned(): boolean {
+		let { ids = [], isFound = false, level = 1 } = this.person.spells ?? {};
+		let { deepest, magic } = this.game.progress;
+		let waiting = ids.filter((id) => knownSpell(magic, id) === null);
+		let isTime = (id: SpellId) => !isFound || deepest >= GRIMOIRES.from[SPELLBOOK[id].rank];
+		for (let id of waiting.filter(isTime)) {
+			learnSpell(magic, id);
+			knownSpell(magic, id)!.level = level;
+		}
+		return !waiting.every(isTime);
 	}
 
 	/** Goes down, comes back by foot, by stone or carried, and gets ready for the next trip. */
@@ -1253,6 +1266,7 @@ export class Traveler extends Player {
 	/** Reads the grimoires of the bag while a button is free, the most advanced first. */
 	#readFound(): void {
 		let { game } = this;
+		if (this.#learnPlanned()) return;
 		let rankOf = (spell: SpellId) => SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
 		let books = game.progress.bag.items.filter((item) => item.type === "grimoire");
 		for (let { id } of books.sort((a, b) => rankOf(b.spell) - rankOf(a.spell))) {

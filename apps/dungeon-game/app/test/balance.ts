@@ -372,6 +372,8 @@ interface Options {
 	gems: NonNullable<Person["gems"]>;
 	/** Whether everybody buys grimoires too, in the report of books. */
 	buys: boolean;
+	/** Whether the spells of the forge wait for the floor where their grimoires begin, in its report. */
+	finds: boolean;
 	/** The people and the gods that play, of the ones each report asks for. */
 	people: ReadonlyArray<SkillName>;
 	gods: ReadonlyArray<GodId>;
@@ -1142,9 +1144,10 @@ const FORGED_SETS: Readonly<Record<string, SpellId[]>> = {
 /**
  * How deep each weapon goes with no magic and with each spell of the forge, and a mage who adds the same
  * ones to their own; with a stage, one descent of equal characters at that point instead of whole playthroughs.
+ * Told to find them, they learn each spell once they have been as deep as its grimoires begin.
  */
 async function reportForge(options: Options): Promise<void> {
-	let { changes, jobs, learns, seeds, stage, trips, weapon } = options;
+	let { changes, finds: isFound, jobs, learns, seeds, stage, trips, weapon } = options;
 	let at = STAGES.find((one) => one.level === stage);
 	let who = SMITHS.filter((one) => weapon === undefined || one.weapon === weapon);
 	let sets = Object.entries(at === undefined ? FORGED_SETS : FORGED);
@@ -1155,7 +1158,7 @@ async function reportForge(options: Options): Promise<void> {
 				god: "tyr",
 				...hands,
 				isThrifty: true,
-				spells: { ids: [...more, ...own].slice(0, 3), level: at?.level ?? 1 },
+				spells: { ids: [...more, ...own].slice(0, 3), level: at?.level ?? 1, isFound },
 			} as const,
 			trips: at === undefined ? trips : 1,
 			...(at === undefined ? {} : { score: at.score, levels: at.levels }),
@@ -1215,6 +1218,7 @@ async function main(): Promise<void> {
 			stage: { type: "string" },
 			gems: { type: "string", default: "wear" },
 			buys: { type: "boolean", default: false },
+			finds: { type: "boolean", default: false },
 			set: { type: "string", multiple: true, default: [] },
 		},
 	});
@@ -1240,6 +1244,7 @@ async function main(): Promise<void> {
 		weapon,
 		gems,
 		buys: values.buys,
+		finds: values.finds,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
 		gods: GODS.filter((one) => values.only === undefined || one === values.only),
 		ranks: (["basic", "advanced", "superior"] as const).filter(
