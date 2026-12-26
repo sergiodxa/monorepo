@@ -114,7 +114,6 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"rival-met": ["minotaur-roar", 0.5],
 	"rival-beaten": ["loot-legendary", 0.7],
 	"ally-hit": ["wound", 0.3],
-	"ally-slam": ["golem-impact", 0.6],
 	"ally-fell": ["shatter", 0.45],
 	"ally-back": ["ready", 0.25],
 };
@@ -271,6 +270,7 @@ function allySound({ ally, kind }: GameEvent): Sound | undefined {
 	let { spell } = ALLIES[ally];
 	if (kind === "ally-sent") return [`${spell}-flight`, 0.6];
 	if (kind === "ally-ready") return [`${spell}-flight`, 0.3];
+	if (kind === "ally-slam") return [`${spell}-impact`, 0.6];
 	return [`${spell}-impact`, kind === "ally-dart" ? 0.35 : 0.45];
 }
 
@@ -291,6 +291,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "ally-swing":
 		case "ally-cast":
 		case "ally-dart":
+		case "ally-slam":
 			return allySound(event);
 		case "spin":
 			return spinOf(game);
