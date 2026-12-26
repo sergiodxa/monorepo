@@ -22,6 +22,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- Basic attack spells cost more mana as your bar grows. Mix them with stronger spells or with a weapon. The spells menu shows what each one costs you now: see [[Casting spells]].
 - The effects of a staff, a scepter or a mage's object go with every spell. Those of a ring or an amulet go with every attack. Those of armor and shields now answer whoever strikes you from up close, and no longer go with your hits. See [[Properties]].
 - Nina's [[Grimoires]] take turns by branch, and every other day she tells you which one arrives the next morning. Some [[Chests]] have one too.
 - The games you already have keep their god and their people.

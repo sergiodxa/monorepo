@@ -22,6 +22,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
+- Los hechizos básicos de ataque cuestan más maná a medida que crece tu barra. Mezclalos con hechizos más fuertes o con un arma. El menú de hechizos muestra lo que te cuesta cada uno ahora: mirá [[Lanzar hechizos]].
 - Los efectos de un báculo, un cetro o un objeto de mago van con cada hechizo. Los de un anillo o un amuleto van con cada ataque. Los de la armadura y el escudo ahora le responden a quien te pega de cerca, y ya no van con tus golpes. Mirá [[Propiedades]].
 - Los [[Grimorios]] de Nina se turnan por rama, y día por medio te cuenta cuál llega a la mañana siguiente. Algunos [[Cofres]] también tienen uno.
 - Las partidas que ya tenías conservan su dios y su gente.
