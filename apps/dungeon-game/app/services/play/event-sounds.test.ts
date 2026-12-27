@@ -201,6 +201,8 @@ const EMPTY: RoomWorld = {
 	kind: "combat",
 	stratum: "ruins",
 	rules: [],
+	style: "ruins",
+	detail: null,
 	harshness: 0,
 	ground: [],
 	slits: [],

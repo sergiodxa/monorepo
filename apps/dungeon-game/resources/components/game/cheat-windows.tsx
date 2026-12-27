@@ -103,19 +103,22 @@ namespace FloorWindow {
 	export interface Props {
 		id: string;
 		t: I18n["t"];
-		/** The floor picked. */
+		/** The floor picked, and the name of the place it is. */
 		floor: number;
+		place: string;
 	}
 }
 
 /** Picks a floor and goes to it. */
 export function FloorWindow(handle: Handle<FloorWindow.Props>) {
 	return () => {
-		let { floor, id, t } = handle.props;
+		let { floor, id, place, t } = handle.props;
 		return (
 			<Window id={id} title={t("cheats.floor.title")} back={t("cheats.back")} width={190}>
 				<Value>
-					{t(floor > DEPTHS.last ? "cheats.floor.abyss" : "cheats.floor.pick", { floor })}
+					{t("cheats.floor.pick", { floor })}
+					<br />
+					{place}
 				</Value>
 				<Menu>
 					<Choice intent="cheat-floor" autofocus>

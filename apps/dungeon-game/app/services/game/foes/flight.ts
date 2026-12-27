@@ -8,6 +8,9 @@
 
 import type { FoeSpecies } from "../types";
 
+import { monsterOf } from "../styles/monsters";
+
+/** The ones that came before the styles, whose monsters say it themselves. */
 const FLYING: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
 	"bat",
 	"sprite",
@@ -18,5 +21,5 @@ const FLYING: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
 
 /** Whether a species never touches the ground. */
 export function flies(species: FoeSpecies): boolean {
-	return FLYING.has(species);
+	return FLYING.has(species) || monsterOf(species)?.flies === true;
 }

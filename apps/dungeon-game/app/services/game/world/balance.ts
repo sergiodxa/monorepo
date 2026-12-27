@@ -6,8 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** Floors in a stratum, the last of the five strata, and floors between two safe zones. */
-export const DEPTHS = { stratum: 15, last: 75, safeEvery: 5 } as const;
+/** Floors in a stratum, with one style, up to the last of the five strata, and between two safe zones. */
+export const DEPTHS = { stratum: 15, style: 5, last: 75, safeEvery: 5 } as const;
 
 /**
  * The rooms of a floor: the first floor's, one more each floor up to `soon`, then one more every few

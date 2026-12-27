@@ -61,6 +61,8 @@ export interface RoomChanges {
 	/** Whether its chest is open, and whoever fell there searched. */
 	isOpen?: boolean | undefined;
 	isSearched?: boolean | undefined;
+	/** What was used of the detail of its style, by number. */
+	spent?: number[] | undefined;
 }
 
 /** A floor walked on the trip, as it was left. */
@@ -185,6 +187,7 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		isBurnt: FLAG,
 		isOpen: FLAG,
 		isSearched: FLAG,
+		spent: s.optional(s.array(s.number())),
 	});
 	return s.object({
 		floor: WHOLE,

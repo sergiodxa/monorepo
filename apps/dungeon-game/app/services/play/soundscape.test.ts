@@ -33,6 +33,8 @@ const EMPTY: RoomWorld = {
 	kind: "combat",
 	stratum: "caves",
 	rules: [],
+	style: "caves",
+	detail: null,
 	harshness: 0,
 	ground: [],
 	slits: [],

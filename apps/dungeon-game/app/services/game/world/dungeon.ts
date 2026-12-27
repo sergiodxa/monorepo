@@ -13,6 +13,8 @@ import { createRandom } from "@sdxc/random";
 
 import type { Room, Vector } from "../types";
 
+import { layDetails } from "../styles/lay";
+
 import type { MaybeWorld } from "./geometry";
 import type {
 	ArrowSlit,
@@ -320,6 +322,8 @@ function blankWorld(kind: RoomKind, room: Room, { harshness, stratum }: Setting)
 		kind,
 		stratum: stratum.id,
 		rules: stratum.rules,
+		style: stratum.style,
+		detail: null,
 		harshness,
 		ground: plainGround(room.tiles),
 		slits: [],
@@ -570,6 +574,7 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 			world: own,
 		});
 	}
+	layDetails(rooms, { end, floor, seed, stratum });
 	return rooms;
 }
 

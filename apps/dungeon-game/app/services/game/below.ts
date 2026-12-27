@@ -39,6 +39,7 @@ import { empty, isRestless, rise } from "./risen";
 import { noteRival } from "./rivals/rivals";
 import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
+import { stepDetail } from "./styles/detail";
 import { hush } from "./talk";
 import { noteWanderer } from "./wandering";
 import { SPIKES } from "./world/balance";
@@ -115,6 +116,7 @@ export function stepPlace(game: Game): void {
 	}
 	game.arrows.push(...slitArrows(room, { floor, from, to }));
 	stepSpikes(game, to);
+	stepDetail(game, { from, to });
 }
 
 /**

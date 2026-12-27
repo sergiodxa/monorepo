@@ -168,6 +168,8 @@ describe("the game tells by itself", () => {
 			kind: "combat",
 			stratum: "forest",
 			rules: [],
+			style: "forest",
+			detail: null,
 			harshness: 0,
 			ground: [],
 			slits: [],

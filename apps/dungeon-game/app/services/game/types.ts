@@ -29,6 +29,8 @@ import type { Finding } from "./weaknesses";
 import type { HitEffects } from "./weapons/effects";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
+import { STYLE_SPECIES } from "./styles/species";
+
 /** A point or a direction. */
 export interface Vector {
 	x: number;
@@ -176,7 +178,7 @@ export interface Hero extends Vector {
 	unguarded?: number;
 }
 
-/** Every species, by the stratum it is met in, with the bosses and the one who went before at the end. */
+/** Every species, by the stratum it is met in, then the bosses, and the ones that came with a style at the end. */
 export const SPECIES = [
 	"skeleton",
 	"archer",
@@ -220,6 +222,7 @@ export const SPECIES = [
 	"talos",
 	"fenrir",
 	"forerunner",
+	...STYLE_SPECIES,
 ] as const;
 
 /** A species of foe. */

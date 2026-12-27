@@ -18,7 +18,9 @@ import { SLOTS } from "~/app/services/game/magic/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
+import { stratumOf } from "~/app/services/game/world/strata";
 import { CHEAT_WINDOWS, CHEATS_ID, MARK_ID } from "~/app/services/play/cheat-desk";
+import { placeText } from "~/app/services/play/world-words";
 
 import {
 	FloorWindow,
@@ -48,7 +50,12 @@ export function CheatsView(handle: Handle<ScreenProps>) {
 					refusal={refusalOf(engine, "floor")}
 					windows={CHEAT_WINDOWS}
 				/>
-				<FloorWindow id={CHEAT_WINDOWS.floor} t={t} floor={desk.floor} />
+				<FloorWindow
+					id={CHEAT_WINDOWS.floor}
+					t={t}
+					floor={desk.floor}
+					place={placeText(t, stratumOf(engine.seed, desk.floor, progress.world))}
+				/>
 				<GrowthWindow id={CHEAT_WINDOWS.growth} t={t} progress={progress} />
 				<GodWindow id={CHEAT_WINDOWS.god} t={t} god={progress.god} />
 				<SpellsWindow

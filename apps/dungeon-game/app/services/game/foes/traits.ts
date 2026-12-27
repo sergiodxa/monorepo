@@ -16,6 +16,7 @@ import type { Arrow, Foe, FoeSpecies, Vector } from "../types";
 import { TRAITS as NUMBERS } from "../balance";
 import { directionTo, FACINGS } from "../combat";
 import { blowOf } from "../last-blow";
+import { monsterOf } from "../styles/monsters";
 
 import type { Mark } from "./mind";
 
@@ -73,8 +74,9 @@ export function canJoin(one: Trait, other: Trait): boolean {
 	return !APART.some((pair) => pair.includes(one) && pair.includes(other));
 }
 
-/** Whether a species can have a trait: the ones that are about walking need one that walks. */
+/** Whether a species can have a trait: the ones about walking need one that walks, and a monster of a style may refuse some. */
 function suits(species: FoeSpecies, trait: Trait): boolean {
+	if (monsterOf(species)?.avoids?.includes(trait) === true) return false;
 	return statsOf(species).speed > 0 || (trait !== "embers" && trait !== "shadow");
 }
 

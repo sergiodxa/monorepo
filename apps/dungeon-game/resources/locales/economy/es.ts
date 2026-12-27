@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { SPECIES_TEXTS } from "../styles/es";
+
 export default {
 	/** Why something cannot be done. */
 	reasons: {
@@ -330,5 +332,6 @@ export default {
 		talos: { one: "Talos", many: "Talos", gender: "m" },
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "m" },
 		forerunner: { one: "precursor", many: "precursores", gender: "m" },
+		...SPECIES_TEXTS,
 	},
 };

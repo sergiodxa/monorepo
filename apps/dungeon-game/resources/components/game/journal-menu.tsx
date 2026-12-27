@@ -15,7 +15,7 @@ import type { Goal } from "~/app/services/game/beginning";
 import type { Rival } from "~/app/services/game/rivals/state";
 import type { Lore } from "~/app/services/game/weaknesses";
 import type { Stratum } from "~/app/services/game/world/types";
-import type { Journal } from "~/app/services/play/journal";
+import type { Journal, StyleAhead } from "~/app/services/play/journal";
 
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { atMost, SAFE } from "~/app/services/play/page";
@@ -114,6 +114,8 @@ namespace JournalMenu {
 		journal: Journal;
 		/** The strata to be ready for, from the nearest one. */
 		ahead: ReadonlyArray<Stratum>;
+		/** The styles to be ready for inside them. */
+		styles?: ReadonlyArray<StyleAhead>;
 		/** The foes that beat the character and still wait, from the oldest. */
 		rivals?: ReadonlyArray<Rival>;
 		/** What the player found out about each species, by hitting it. */
@@ -142,6 +144,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 			rivals = [],
 			seed,
 			t,
+			styles = [],
 		} = handle.props;
 		let { all, found, told } = journal;
 		return (
@@ -196,7 +199,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 							)}
 							{ahead.length === 0 ? null : (
 								<Chapter title={t("world.journal.ahead")}>
-									{ahead.map(({ from, id: stratum, rules, to }) => (
+									{ahead.flatMap(({ from, id: stratum, rules, to }) => [
 										<Page
 											key={from}
 											from={t(`story.strata.${stratum}.name`)}
@@ -206,8 +209,19 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 											{stratum === "abyss"
 												? rules.map((rule) => ` ${t(`story.strata.${rule}.rule`)}`)
 												: null}
-										</Page>
-									))}
+										</Page>,
+										...styles
+											.filter((one) => one.from >= from && one.to <= to)
+											.map((one) => (
+												<Page
+													key={one.style}
+													from={t(`styles.${one.style}.name`)}
+													place={t("world.journal.floors", { from: one.from, to: one.to })}
+												>
+													{t(`styles.${one.style}.note`)}
+												</Page>
+											)),
+									])}
 								</Chapter>
 							)}
 							{lore.length === 0 ? null : (

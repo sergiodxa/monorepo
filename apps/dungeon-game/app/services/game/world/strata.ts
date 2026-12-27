@@ -13,10 +13,10 @@ import type { GodId } from "../types";
 import { CAMP_EVERY } from "../balance";
 import { GODS } from "../types";
 
-import type { Stratum, StratumId, WorldProgress } from "./types";
+import type { Stratum, StratumId, StyleId, WorldProgress } from "./types";
 
 import { DEPTHS, HARSHNESS } from "./balance";
-import { STRATA } from "./types";
+import { STRATA, STYLES_OF } from "./types";
 
 /** The part of a playthrough's memory that decides its strata. */
 export type Charted = Pick<WorldProgress, "charted">;
@@ -52,15 +52,59 @@ function rulesBelow(seed: number, index: number): StratumId[] {
 	return rules;
 }
 
+/** Which of the runs of five floors a floor is in, counted from 0. */
+function runOf(floor: number): number {
+	return Math.floor((floor - 1) / DEPTHS.style);
+}
+
+/**
+ * The style of each run of five floors of the Abyss: one of the six of its two rules, never the one of the
+ * run before.
+ */
+function styleBelow(seed: number, floor: number, world: Charted): StyleId {
+	let style: StyleId = STYLES_OF[strataOf(seed, world).at(-1)!][2];
+	let perStratum = DEPTHS.stratum / DEPTHS.style;
+	let rules: StratumId[] = [];
+	for (let run = runOf(DEPTHS.last + 1); run <= runOf(floor); run++) {
+		if (run % perStratum === 0) rules = rulesBelow(seed, run / perStratum);
+		let before: StyleId = style;
+		let others: StyleId[] = rules.flatMap((id) => [...STYLES_OF[id]]).filter((id) => id !== before);
+		style = createRandom(seed).derive(`style-abyss-${run}`).pick(others);
+	}
+	return style;
+}
+
 /** The stratum a floor is in. A floor charted as caves stays one, whatever is around it. */
 export function stratumOf(seed: number, floor: number, world: Charted = UNCHARTED): Stratum {
 	let index = Math.floor((floor - 1) / DEPTHS.stratum);
 	let from = index * DEPTHS.stratum + 1;
 	let place = { index, from, to: from + DEPTHS.stratum - 1 };
-	if (isCharted(world, floor)) return { ...place, id: "caves", rules: ["caves"] };
+	if (isCharted(world, floor)) return { ...place, id: "caves", rules: ["caves"], style: "caves" };
 	let id = strataOf(seed, world)[index];
-	if (id === undefined) return { ...place, id: "abyss", rules: rulesBelow(seed, index) };
-	return { ...place, id, rules: [id] };
+	if (id === undefined) {
+		let style = styleBelow(seed, floor, world);
+		return { ...place, id: "abyss", rules: rulesBelow(seed, index), style };
+	}
+	return stratumAt(id, index, floor);
+}
+
+/** One of the five strata as a floor of it sees it, at one of the places the seed can give it. */
+export function stratumAt(id: StratumId, index: number, floor: number): Stratum {
+	let from = index * DEPTHS.stratum + 1;
+	let third = Math.floor((floor - from) / DEPTHS.style) as 0 | 1 | 2;
+	let style = STYLES_OF[id][third];
+	return { index, id, rules: [id], style, from, to: from + DEPTHS.stratum - 1 };
+}
+
+/** The first and the last floor of the five with one style around a floor. */
+export function styleSpan(floor: number): { from: number; to: number } {
+	let from = runOf(floor) * DEPTHS.style + 1;
+	return { from, to: from + DEPTHS.style - 1 };
+}
+
+/** The stratum of a style, which gives it its rule. */
+export function stratumOfStyle(style: StyleId): StratumId {
+	return STRATA.find((id) => STYLES_OF[id].some((one) => one === style))!;
 }
 
 /**

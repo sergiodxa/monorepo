@@ -29,7 +29,7 @@ import { newProgress } from "~/app/services/game/start";
 import { GODS, SPECIES } from "~/app/services/game/types";
 import { NATURES, shownOn, tierOf } from "~/app/services/game/weaknesses";
 import { DEPTHS } from "~/app/services/game/world/balance";
-import { hasBoss } from "~/app/services/game/world/strata";
+import { hasBoss, stratumAt } from "~/app/services/game/world/strata";
 import { LANGUAGES } from "~/app/services/play/language";
 import routes from "~/routes/web";
 
@@ -92,11 +92,6 @@ function row(words: Words, id: keyof Words["wiki"]["rows"], value: string | numb
 	};
 }
 
-/** A stratum as the generator of floors sees it when it comes first. */
-function firstOf(id: StratumId): Parameters<typeof speciesOn>[0] {
-	return { index: 0, id, rules: [id], from: 1, to: DEPTHS.stratum };
-}
-
 /** The stratum an enemy lives in; null for the one who waits at the end of them all. */
 export function stratumOf(species: FoeSpecies): StratumId | null {
 	let { stratum } = STATS[species];
@@ -106,7 +101,7 @@ export function stratumOf(species: FoeSpecies): StratumId | null {
 /** The first floor of its stratum an enemy waits on. */
 function firstFloorOf(species: FoeSpecies, stratum: StratumId): number {
 	if (isBoss(species)) return BOSS_FLOOR;
-	return FLOORS.find((floor) => speciesOn(firstOf(stratum), floor).includes(species))!;
+	return FLOORS.find((floor) => speciesOn(stratumAt(stratum, 0, floor), floor).includes(species))!;
 }
 
 /** Who waits with a boss. The company of the others is on the page of their stratum. */

@@ -16,6 +16,7 @@ import type { Attributes } from "../progress";
 import type { FoeSpecies, GodId, Room, Side, Vector } from "../types";
 
 import { ATTRIBUTES } from "../progress";
+import { monsterOf } from "../styles/monsters";
 import { isSolid } from "../world/geometry";
 
 import type { FeatName, GrowthProgress, MissionState, Trip } from "./types";
@@ -316,15 +317,22 @@ const RESTLESS: ReadonlyArray<FoeSpecies> = ["skeleton", "archer"];
 
 /** The undead of a floor, or the ones who come from the caves when it has none. */
 function undeadOf(species: ReadonlyArray<FoeSpecies>): ReadonlyArray<FoeSpecies> {
-	let own = species.filter((one) => UNDEAD.has(one));
+	let own = species.filter((one) => UNDEAD.has(one) || monsterOf(one)?.isUndead === true);
 	return own.length > 0 ? own : RESTLESS;
+}
+
+/** Whether a monster of a style says it is good for a kind of mission. */
+function fits(species: FoeSpecies, kind: MissionKind): boolean {
+	let missions = monsterOf(species)?.missions ?? [];
+	let isForUpright = CASTING[kind]?.includes(UPRIGHT[0]) === true && missions.includes("upright");
+	return missions.includes(kind) || isForUpright;
 }
 
 /** The species of a mission's foe: a fitting one, or each of the floor's in turn when any will do. */
 function cast(kind: MissionKind, species: ReadonlyArray<FoeSpecies>, index: number): FoeSpecies {
 	let any = species[index % species.length] ?? "skeleton";
 	let fitting = CASTING[kind]?.find((name) => species.some((one) => one === name));
-	return species.find((one) => one === fitting) ?? any;
+	return species.find((one) => one === fitting) ?? species.find((one) => fits(one, kind)) ?? any;
 }
 
 /** The space that leaves every free tile of a room a spot, in pixels. */

@@ -206,14 +206,14 @@ function raise(planned: MissionFoe, id: number, floor: number): Foe {
 	return foe;
 }
 
-/** Puts the foes of a stage in the place of its room's own, with its tracks and its doors open. */
+/** Puts the foes of a stage in the place of its room's own, with its tracks, its doors open and none of its style's detail. */
 function place(
 	rooms: Room[],
 	{ field, foes, prize, room: id, tracks }: MissionStage,
 	floor: number,
 ): void {
 	let room = rooms[id]!;
-	if (room.world !== undefined) room.world.shut = false;
+	if (room.world !== undefined) Object.assign(room.world, { shut: false, detail: null });
 	room.foes = foes.map((planned, index) => raise(planned, index + 1, floor));
 	TRACKS.set(rooms, tracks);
 	if (field !== undefined) {

@@ -7,12 +7,15 @@
  */
 
 import type { Foe, FoeSpecies, Room } from "./types";
+import type { NewStyleId } from "./world/types";
+
+import { NEW_STYLES } from "./world/types";
+
+/** One of the traps: those of the hazard rooms, and the detail of each style by its name. */
+export type TrapId = "spikes" | "arrows" | NewStyleId;
 
 /** The traps that wound. */
-export const TRAPS = ["spikes", "arrows"] as const;
-
-/** One of the traps. */
-export type TrapId = (typeof TRAPS)[number];
+export const TRAPS: readonly [TrapId, ...TrapId[]] = ["spikes", "arrows", ...NEW_STYLES];
 
 /** A foe that landed a blow. Its species already tells a boss or a wanderer from the rest. */
 export interface FoeBlow {

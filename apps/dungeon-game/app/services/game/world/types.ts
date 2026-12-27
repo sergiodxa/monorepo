@@ -19,7 +19,33 @@ export const STRATA = ["caves", "forest", "ruins", "forge", "frozen"] as const;
 /** One of the strata of floors 1 to 75, which also names its rule. */
 export type StratumId = (typeof STRATA)[number];
 
-/** Fifteen floors in a row. */
+/**
+ * The three styles of each stratum, five floors each, from its first floor to its last. The first one has the
+ * name of the stratum and is how it always looked.
+ */
+export const STYLES_OF = {
+	caves: ["caves", "mine", "labyrinth"],
+	forest: ["forest", "marsh", "loom"],
+	ruins: ["ruins", "temple", "reef"],
+	forge: ["forge", "rivers", "bronze"],
+	frozen: ["frozen", "crypt", "lair"],
+} as const satisfies Record<StratumId, readonly [StratumId, string, string]>;
+
+/** What five floors in a row are dressed in. */
+export type StyleId = (typeof STYLES_OF)[StratumId][number];
+
+/** A style besides the five that are how a stratum always looked. */
+export type NewStyleId = Exclude<StyleId, StratumId>;
+
+/** Every style, stratum by stratum from its first floors to its last. */
+export const STYLE_IDS: ReadonlyArray<StyleId> = STRATA.flatMap((id) => [...STYLES_OF[id]]);
+
+/** Every style besides the five that are how a stratum always looked. */
+export const NEW_STYLES = STRATA.flatMap((id) =>
+	STYLES_OF[id].slice(1),
+) as ReadonlyArray<NewStyleId>;
+
+/** Fifteen floors in a row, as one of them sees it. */
 export interface Stratum {
 	/** Counts the strata from 0, the one the first floor is in. */
 	index: number;
@@ -27,6 +53,8 @@ export interface Stratum {
 	id: StratumId | "abyss";
 	/** The rules that apply in it: its own, or two different ones in the Abyss. */
 	rules: ReadonlyArray<StratumId>;
+	/** What the five floors around the one asked for are dressed in. */
+	style: StyleId;
 	/** Its first floor. */
 	from: number;
 	/** Its last floor, where the city is. */
@@ -128,11 +156,23 @@ export interface CityBuilding {
 	rows: number;
 }
 
+/** What the style of a room laid in it, in the shape its own file gives it. */
+export interface LaidDetail {
+	style: NewStyleId;
+	laid: object;
+	/** What was used of it on this trip, by the numbers its style gives its things; a save keeps them. */
+	spent: number[];
+}
+
 /** What a room of the dungeon holds besides its tiles, its foes and its stairs. */
 export interface RoomWorld {
 	kind: RoomKind;
 	stratum: Stratum["id"];
 	rules: ReadonlyArray<StratumId>;
+	/** What it is dressed in. */
+	style: StyleId;
+	/** The detail of its style, or null in a room without one. */
+	detail: LaidDetail | null;
 	/** How much the rules are felt: almost 0 on the first floors, 1 on floor 75, a little more below. */
 	harshness: number;
 	/** Rows of {@link Ground}, one for each tile of the room; solid tiles have none. */

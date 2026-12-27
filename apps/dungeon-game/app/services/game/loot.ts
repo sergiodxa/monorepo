@@ -37,6 +37,7 @@ import {
 	WEAPON_MATERIALS,
 } from "./items";
 import { namesInUse, objectsInUse } from "./magic/objects";
+import { eachMonster } from "./styles/monsters";
 import { PARTS, RARITIES, WEAPON_KINDS } from "./types";
 
 /** The kind of equipment to make. */
@@ -334,7 +335,7 @@ export function makeTrophy(seed: number, unique: UniqueId, level: number): Equip
 }
 
 /** What a species leaves: a part of its body, and what it is seen fighting with. */
-const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: Shape[] }>> = {
+const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArray<Shape> }>> = {
 	skeleton: { part: "bone", arms: [{ type: "weapon", weapon: "short-sword" }] },
 	archer: { part: "bone", arms: [{ type: "weapon", weapon: "bow" }] },
 	bat: { part: "wing" },
@@ -383,6 +384,7 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: Shape[] }>> 
 	talos: { part: "bone", arms: [{ type: "shield" }, { type: "weapon", weapon: "cestus" }] },
 	fenrir: { part: "fang", arms: [{ type: "weapon", weapon: "long-sword" }] },
 	forerunner: {},
+	...eachMonster("spoils"),
 };
 
 /** What a foe leaves besides its crystal, which most of them do not. A rare one always leaves its part. */

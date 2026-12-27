@@ -29,7 +29,11 @@ function kindOf({ isChampion, rare, species, strong }: FoeBlow) {
 /** What landed the blow, starting with a capital letter. */
 export function blowText(t: I18n["t"], blow: LastBlow): string {
 	let text = iife(() => {
-		if (blow.by === "trap") return t(`story.memorial.traps.${blow.trap}`);
+		if (blow.by === "trap") {
+			let { trap } = blow;
+			if (trap === "spikes" || trap === "arrows") return t(`story.memorial.traps.${trap}`);
+			return t(`styles.${trap}.wound`);
+		}
 		let one = t(`economy.species.${blow.species}.one`);
 		return t(`story.memorial.foe.${kindOf(blow)}`, { one });
 	});

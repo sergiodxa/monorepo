@@ -39,6 +39,8 @@ function roomOf(
 			kind: "combat",
 			stratum: rules[0]!,
 			rules,
+			style: rules[0]!,
+			detail: null,
 			harshness,
 			ground: tiles.map(() => sign.repeat(10) + ".".repeat(10)),
 			slits: [],

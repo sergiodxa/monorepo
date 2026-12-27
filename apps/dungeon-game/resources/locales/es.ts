@@ -15,6 +15,7 @@ import items from "./items/es";
 import magic from "./magic/es";
 import rivals from "./rivals/es";
 import story from "./story/es";
+import styles from "./styles/es";
 import weaknesses from "./weaknesses/es";
 import world from "./world/es";
 
@@ -29,6 +30,7 @@ export default {
 	guildmates: { lost: guildmates.lost, stories: guildmates.stories, without: guildmates.without },
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
 	story,
+	styles,
 	world,
 	weaknesses,
 	loading: "Encendiendo las antorchas…",

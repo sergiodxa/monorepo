@@ -13,7 +13,7 @@ import type { Stratum } from "../world/types";
 import { SPECIES as NAMES } from "../types";
 import { createFloor } from "../world/dungeon";
 import { newWorld } from "../world/memory";
-import { stratumOf } from "../world/strata";
+import { stratumAt, stratumOf } from "../world/strata";
 import { STRATA } from "../world/types";
 
 import { isBoss } from "./bosses";
@@ -23,7 +23,7 @@ import { SPECIES } from "./species";
 
 /** One of the five strata, at one of the places the seed can give it. */
 function stratum(id: (typeof STRATA)[number], index: number): Stratum {
-	return { index, id, rules: [id], from: index * 15 + 1, to: index * 15 + 15 };
+	return stratumAt(id, index, index * 15 + 1);
 }
 
 describe.each(STRATA)("%s", (id) => {
@@ -32,7 +32,7 @@ describe.each(STRATA)("%s", (id) => {
 		(index) => {
 			let place = stratum(id, index);
 			for (let floor = place.from; floor <= place.to; floor++) {
-				let parties = CAST.partiesOf(place, floor);
+				let parties = CAST.partiesOf(stratumAt(id, index, floor), floor);
 				expect(parties.length).toBeGreaterThan(0);
 				expect(parties.some(({ species }) => species.length <= 2)).toBe(true);
 				for (let party of parties) {
@@ -47,7 +47,9 @@ describe.each(STRATA)("%s", (id) => {
 	test("every one of its species waits somewhere in it", () => {
 		let place = stratum(id, 1);
 		let met = new Set(
-			Array.from({ length: 14 }, (_, index) => speciesOn(place, place.from + index)).flat(),
+			Array.from({ length: 14 }, (_, index) =>
+				speciesOn(stratumAt(id, 1, place.from + index), place.from + index),
+			).flat(),
 		);
 		let own = NAMES.filter((one) => SPECIES[one].stratum === id && !isBoss(one) && !isLone(one));
 
@@ -64,7 +66,14 @@ describe.each(STRATA)("%s", (id) => {
 });
 
 test("the Abyss has groups of both of its strata, and some of the two together", () => {
-	let abyss: Stratum = { index: 5, id: "abyss", rules: ["forge", "ruins"], from: 76, to: 90 };
+	let abyss: Stratum = {
+		index: 5,
+		id: "abyss",
+		rules: ["forge", "ruins"],
+		style: "forge",
+		from: 76,
+		to: 90,
+	};
 	let strata = CAST.partiesOf(abyss, 80).map(({ species }) =>
 		[...new Set(species.map((one) => SPECIES[one].stratum))].sort().join("+"),
 	);

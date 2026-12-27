@@ -10,6 +10,10 @@
 import type { FoeSpecies } from "../types";
 import type { Cast, Ground, Party, Stratum, StratumId } from "../world/types";
 
+import { STYLES, styleNamed } from "../styles/index";
+import { monsterOf } from "../styles/monsters";
+import { DEPTHS } from "../world/balance";
+
 import { BOSS_OF } from "./bosses";
 
 /**
@@ -101,12 +105,16 @@ const PARTIES: Readonly<Record<StratumId, ReadonlyArray<Party>>> = {
 
 /** The most foes of a species that any group brings together, which tells the heavy ones from a swarm. */
 export function mostTogether(kind: FoeSpecies): number {
-	let groups = Object.values(PARTIES).flat();
+	let styled = Object.values(STYLES).flatMap(({ parties }) => parties);
+	let groups = [...Object.values(PARTIES).flat(), ...styled];
 	return Math.max(1, ...groups.map(({ species }) => species.filter((one) => one === kind).length));
 }
 
 /** How many of the latest groups a floor chooses from, so the first ones fade away. */
 const AT_ONCE = 9;
+
+/** How many of the latest groups of a style a floor chooses from; the stratum around it adds half as many. */
+const OF_STYLE = 6;
 
 /** How many of the groups of each rule of the Abyss a floor chooses from, besides the mixed ones. */
 const FROM_EACH = 4;
@@ -114,6 +122,12 @@ const FROM_EACH = 4;
 /** The groups of a stratum by one of its fifteen floors, counted from 1. */
 function groupsOf(id: StratumId, floor: number): ReadonlyArray<Party> {
 	return PARTIES[id].filter(({ from }) => from <= floor).slice(-AT_ONCE);
+}
+
+/** The groups of a style by one of its five floors, counted from 1; none for one still without monsters. */
+function styledOn({ style }: Stratum, floor: number): ReadonlyArray<Party> {
+	let parties = styleNamed(style)?.parties ?? [];
+	return parties.filter(({ from }) => from <= floor).slice(-OF_STYLE);
 }
 
 /** Groups led by one stratum with the back row of another: they never fight alike. */
@@ -155,7 +169,7 @@ export function bossPartyOf(stratum: StratumId): FoeSpecies[] {
 	return [BOSS_OF[stratum], ...MINIONS[stratum]];
 }
 
-/** The ground each species that hides waits on. */
+/** The ground each species that hides waits on, of those that came before the styles. */
 const HABITATS: Readonly<Partial<Record<FoeSpecies, Ground>>> = {
 	spider: '"',
 	eel: "~",
@@ -164,17 +178,26 @@ const HABITATS: Readonly<Partial<Record<FoeSpecies, Ground>>> = {
 
 /** The ground a species waits on where a room has some of it; plain floor for most. */
 export function habitatOf(species: FoeSpecies): Ground {
-	return HABITATS[species] ?? ".";
+	return HABITATS[species] ?? monsterOf(species)?.habitat ?? ".";
 }
 
 /** The inhabitants of every stratum, for the generator of the floors. */
 export const CAST: Cast = {
-	partiesOf({ from, id, rules }: Stratum, floor: number): ReadonlyArray<Party> {
-		if (id === "abyss") return abyssOf(rules, from);
-		return groupsOf(id, floor - from + 1).map((party) => ({
-			...party,
-			from: party.from + from - 1,
-		}));
+	partiesOf(stratum: Stratum, floor: number): ReadonlyArray<Party> {
+		let { from, id, rules } = stratum;
+		let begins = floor - ((floor - 1) % DEPTHS.style);
+		let styled = styledOn(stratum, floor - begins + 1);
+		if (id === "abyss") {
+			let own = styled.slice(-FROM_EACH).map(({ species }) => ({ from, species }));
+			let around = abyssOf(rules, from);
+			return own.length === 0 ? around : [...own, ...around, ...mix(own, around, from)];
+		}
+		let around = groupsOf(id, floor - from + 1);
+		if (styled.length > 0) around = around.slice(-Math.ceil(styled.length / 2));
+		return [
+			...around.map(({ species, from: first }) => ({ species, from: first + from - 1 })),
+			...styled.map(({ species, from: first }) => ({ species, from: first + begins - 1 })),
+		];
 	},
 	bossPartyOf,
 	habitatOf,

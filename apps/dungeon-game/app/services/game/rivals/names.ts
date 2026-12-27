@@ -10,6 +10,8 @@ import type { SeededRandom } from "@sdxc/random";
 
 import type { FoeSpecies } from "../types";
 
+import { monsterOf } from "../styles/monsters";
+
 /** How a name can begin, whoever it is for. */
 const BEGINNINGS = [
 	"Bal",
@@ -44,8 +46,11 @@ const ENDINGS = {
 	stones: ["bor", "dum", "gron", "mund", "rok", "tum"],
 } as const;
 
-/** The kind of creature of each species; one that is missing is made of bones. */
-const KINDS: Readonly<Partial<Record<FoeSpecies, keyof typeof ENDINGS>>> = {
+/** A kind of creature, by how its names end. */
+export type NameKind = keyof typeof ENDINGS;
+
+/** The kind of creature of each species that came before the styles; one that is missing is made of bones. */
+const KINDS: Readonly<Partial<Record<FoeSpecies, NameKind>>> = {
 	bat: "beasts",
 	wolf: "beasts",
 	"ice-wolf": "beasts",
@@ -74,7 +79,7 @@ export function nameFor(
 	species: FoeSpecies,
 	taken: ReadonlyArray<string>,
 ): string {
-	let endings = ENDINGS[KINDS[species] ?? "bones"];
+	let endings = ENDINGS[monsterOf(species)?.named ?? KINDS[species] ?? "bones"];
 	let names = BEGINNINGS.flatMap((beginning) => endings.map((ending) => beginning + ending));
 	return random.pick(names.filter((name) => !taken.includes(name)));
 }

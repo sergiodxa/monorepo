@@ -36,7 +36,6 @@ export default {
 	floor: {
 		title: "Go to a floor",
 		pick: "Floor {$floor}",
-		abyss: "Floor {$floor}, the Abyss",
 		go: "Go",
 		less: "{$count} floors up",
 		more: "{$count} floors down",

@@ -28,7 +28,7 @@ export function spikesAt(room: MaybeWorld, time: number): SpikeState {
 }
 
 /** What a trap's power is on a floor. */
-function powerOn(floor: number, power: number): number {
+export function trapPower(floor: number, power: number): number {
 	return power * (1 + (floor - 1) * TRAP_DEPTH);
 }
 
@@ -42,7 +42,11 @@ export function spikeHit(
 	{ floor, time }: { floor: number; time: number },
 ): Hit | null {
 	if (groundAt(room, at) !== "^" || spikesAt(room, time) !== "up") return null;
-	return { power: powerOn(floor, SPIKES.power), direction: { x: 0, y: 0 }, by: trapBlow("spikes") };
+	return {
+		power: trapPower(floor, SPIKES.power),
+		direction: { x: 0, y: 0 },
+		by: trapBlow("spikes"),
+	};
 }
 
 /** An arrow from a wall, which wounds the character and the foes. */
@@ -68,7 +72,7 @@ export function slitArrows(
 			x,
 			y,
 			velocity: { x: towards * SLITS.speed, y: 0 },
-			power: powerOn(floor, SLITS.power),
+			power: trapPower(floor, SLITS.power),
 			returned: false,
 			trap: true,
 			by: trapBlow("arrows"),

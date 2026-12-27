@@ -491,7 +491,8 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 			release(game, action, seconds);
 			break;
 		case "dodge": {
-			let distance = DODGE.speed * game.effects.speed * game.effects.roll * seconds;
+			let { roll, speed } = game.effects;
+			let distance = DODGE.speed * speed * roll * game.conditions.slide * seconds;
 			let by: Vector = { x: action.direction.x * distance, y: action.direction.y * distance };
 			move(game.room, hero, by);
 			hero.rolled = 0;

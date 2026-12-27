@@ -148,6 +148,9 @@ function describeRoom(room: Room, fresh: Room): RoomChanges | null {
 		...(room.fixtures.some(({ kind }) => kind === "embers") ? { isBurnt: true } : {}),
 		...(isOpen !== null && isOpen !== stateOf(fresh, "chest") ? { isOpen } : {}),
 		...(isSearched !== null && isSearched !== stateOf(fresh, "fallen") ? { isSearched } : {}),
+		...((room.world?.detail?.spent.length ?? 0) > 0
+			? { spent: [...room.world!.detail!.spent] }
+			: {}),
 	};
 	return Object.keys(changes).length === 0 ? null : { id: room.id, ...changes };
 }
@@ -176,7 +179,10 @@ function change(room: Room, changes: RoomChanges, floor: number, progress: Progr
 		isSearched,
 		isVisited,
 		loot = [],
+		spent = [],
 	} = changes;
+	let detail = room.world?.detail ?? null;
+	if (detail !== null) detail.spent = [...spent];
 	if (foes !== undefined)
 		room.foes = raiseAll(foes, progress, { floor, fresh: room.foes, room: room.id });
 	if (room.world !== undefined && room.foes.some(({ rival }) => rival !== undefined))

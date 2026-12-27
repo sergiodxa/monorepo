@@ -40,9 +40,9 @@ export const HITS: Readonly<Record<Fighting, number>> = {
 	fists: 50,
 };
 
-/** How far away the character is heard right now, after its skills and the pieces it wears. */
+/** How far away the character is heard right now, after its skills, the pieces it wears and the floor under it. */
 export function noiseOf(game: Game): number {
-	return loudnessOf(game) * game.effects.noise;
+	return loudnessOf(game) * game.effects.noise * game.conditions.noise;
 }
 
 /**

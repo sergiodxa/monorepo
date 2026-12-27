@@ -11,6 +11,7 @@ import type { FoeStats } from "../balance";
 import type { FoeSpecies } from "../types";
 
 import { ARROW, FOES, SHIELD_BEARER } from "../balance";
+import { eachMonster } from "../styles/monsters";
 
 import type { Move } from "./moves";
 
@@ -819,4 +820,5 @@ export const SPECIES: Readonly<Record<FoeSpecies, Species>> = {
 	...WANDERER_SPECIES,
 	guardian: GUARDIAN,
 	...BOSSES,
+	...eachMonster("species"),
 };

@@ -20,8 +20,10 @@ import {
 	nextStratum,
 	strataOf,
 	stratumOf,
+	stratumOfStyle,
+	styleSpan,
 } from "./strata";
-import { STRATA } from "./types";
+import { STRATA, STYLE_IDS, STYLES_OF } from "./types";
 
 const SEEDS = Array.from({ length: 60 }, (_, index) => index + 1);
 
@@ -132,4 +134,46 @@ describe("depth", () => {
 			expect([...gods].sort()).toEqual(GODS.slice(0, known).sort());
 		},
 	);
+});
+
+describe("styles", () => {
+	test("each stratum has its three in order, five floors each", () => {
+		for (let seed of SEEDS) {
+			for (let index of [0, 3]) {
+				let id = strataOf(seed, FRESH)[index]!;
+				let styles = Array.from(
+					{ length: 15 },
+					(_, floor) => stratumOf(seed, index * 15 + floor + 1, FRESH).style,
+				);
+				expect(styles).toEqual(STYLES_OF[id].flatMap((style) => Array(5).fill(style)));
+			}
+		}
+	});
+
+	test("a floor charted as caves stays as it was", () => {
+		let world = { ...FRESH, charted: 12 };
+
+		expect(stratumOf(7, 8, world).style).toBe("caves");
+		expect(stratumOf(7, 12, world).style).toBe("caves");
+	});
+
+	test("the Abyss changes every five floors to another of its two rules", () => {
+		for (let seed of SEEDS) {
+			let before = stratumOf(seed, 75, FRESH).style;
+			for (let from = 76; from <= 136; from += 5) {
+				let { rules, style } = stratumOf(seed, from, FRESH);
+				expect(style).not.toBe(before);
+				expect(rules).toContain(stratumOfStyle(style));
+				expect(stratumOf(seed, from + 4, FRESH).style).toBe(style);
+				expect(styleSpan(from + 2)).toEqual({ from, to: from + 4 });
+				before = style;
+			}
+		}
+	});
+
+	test("over many games, every style of its two rules comes to the Abyss", () => {
+		let met = new Set(SEEDS.map((seed) => stratumOf(seed, 76, FRESH).style));
+
+		expect(met).toEqual(new Set(STYLE_IDS));
+	});
 });

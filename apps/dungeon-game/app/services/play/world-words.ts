@@ -10,8 +10,9 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
 import type { Fixture, GameEvent, Speech } from "~/app/services/game/types";
-import type { WorldFixture } from "~/app/services/game/world/types";
+import type { Stratum, WorldFixture } from "~/app/services/game/world/types";
 
+import { wornBy } from "~/app/services/game/styles/index";
 import { stratumOf } from "~/app/services/game/world/strata";
 
 import type { Use } from "./touch-view";
@@ -48,28 +49,43 @@ export function worldPrompt(t: I18n["t"], { god, kind }: WorldFixture): string {
 	return t("story.prompts.shrine", { god: god === undefined ? "" : t(`gods.${god}.name`) });
 }
 
-/** Whether a floor is the first one of a stratum the character had never gone past. */
-function isNewStratum({ floor, progress, seed }: Game): boolean {
-	if (progress.deepest > floor) return false;
-	let { from, id } = stratumOf(seed, floor, progress.world);
-	return from === floor || stratumOf(seed, floor - 1, progress.world).id !== id;
+/** What is new for the character on a floor: its stratum and its style, the first time they come to each. */
+function newsOn({ floor, progress, seed }: Game): { stratum: boolean; style: boolean } {
+	if (progress.deepest > floor) return { stratum: false, style: false };
+	let here = stratumOf(seed, floor, progress.world);
+	if (here.from === floor) return { stratum: true, style: true };
+	let above = stratumOf(seed, floor - 1, progress.world);
+	return { stratum: above.id !== here.id, style: above.style !== here.style };
+}
+
+/** The name of a floor's place: its style when it wears one, after that of the Abyss when it is there. */
+export function placeText(t: I18n["t"], { id, style }: Pick<Stratum, "id" | "style">): string {
+	let stratum = t(`story.strata.${id}.name`);
+	let worn = wornBy({ style });
+	if (worn === null) return stratum;
+	let name = t(`styles.${worn}.name`);
+	return id === "abyss" ? `${stratum}. ${name}` : name;
 }
 
 /**
- * What reaching a floor says: people, a city, or the stratum it is in, with its rule the first time that
- * stratum is seen. Null for a camp, whose fire has words of its own.
+ * What reaching a floor says: people, a city, or the place it is, with the rule of its stratum and what is
+ * said of its style the first time each is seen. Null for a camp, whose fire has words of its own.
  */
 function arrivalText(engine: Game): ((t: I18n["t"]) => string) | null {
 	let { floor, room } = engine;
 	if (room.world === undefined) return null;
-	let { kind, stratum } = room.world;
+	let { kind, stratum, style } = room.world;
 	if (kind === "city") return (t) => t("story.notices.city", { floor });
 	if (kind === "safe") return (t) => t("story.notices.safe", { floor });
 	if (kind === "camp") return null;
-	let isNew = isNewStratum(engine);
+	let isNew = newsOn(engine);
+	let worn = wornBy({ style });
 	return (t) => {
-		let said = t("story.notices.stratum", { floor, name: t(`story.strata.${stratum}.name`) });
-		return isNew ? `${said} ${t(`story.strata.${stratum}.rule`)}` : said;
+		let name = placeText(t, { id: stratum, style });
+		let said = [t("story.notices.stratum", { floor, name })];
+		if (isNew.stratum) said.push(t(`story.strata.${stratum}.rule`));
+		if (isNew.style && worn !== null) said.push(t(`styles.${worn}.note`));
+		return said.join(" ");
 	};
 }
 

@@ -19,7 +19,7 @@ import { isOfWorld, legendOf, WORLD_USES, worldNotice, worldPrompt } from "./wor
 function gameIn(kind: RoomKind): Game {
 	return {
 		floor: 16,
-		room: { world: { kind, stratum: "forest" } },
+		room: { world: { kind, stratum: "forest", style: "forest" } },
 		seed: 4242,
 		progress: { deepest: 20, god: "tyr", world: { blessing: { god: "tyr" } } },
 	} as unknown as Game;

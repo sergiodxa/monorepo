@@ -7,10 +7,17 @@
  */
 
 import type { Progress } from "~/app/services/game/types";
-import type { FragmentId, Stratum, TruthId, WorldProgress } from "~/app/services/game/world/types";
+import type {
+	FragmentId,
+	NewStyleId,
+	Stratum,
+	TruthId,
+	WorldProgress,
+} from "~/app/services/game/world/types";
 
+import { wornBy } from "~/app/services/game/styles/index";
 import { floorOf } from "~/app/services/game/world/story";
-import { nextStratum, stratumOf } from "~/app/services/game/world/strata";
+import { nextStratum, stratumOf, styleSpan } from "~/app/services/game/world/strata";
 import { FRAGMENTS, TRUTHS } from "~/app/services/game/world/types";
 
 /** Something found, and the floor it was on; null for what the town tells. */
@@ -48,4 +55,21 @@ export function journalOf(world: WorldProgress | undefined): Journal {
 export function strataAhead(seed: number, { deepest, world }: Progress): Stratum[] {
 	if (deepest === 0) return [];
 	return [stratumOf(seed, deepest, world), nextStratum(seed, deepest, world)];
+}
+
+/** A style the character has to be ready for, and the five floors it covers. */
+export interface StyleAhead {
+	style: NewStyleId;
+	from: number;
+	to: number;
+}
+
+/** The styles to be ready for: the one of the deepest floor reached and the next, when they wear one. */
+export function stylesAhead(seed: number, { deepest, world }: Progress): StyleAhead[] {
+	if (deepest === 0) return [];
+	let { to } = styleSpan(deepest);
+	return [deepest, to + 1].flatMap((floor) => {
+		let style = wornBy(stratumOf(seed, floor, world));
+		return style === null ? [] : [{ style, ...styleSpan(floor) }];
+	});
 }

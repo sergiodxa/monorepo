@@ -36,7 +36,6 @@ export default {
 	floor: {
 		title: "Ir a un piso",
 		pick: "Piso {$floor}",
-		abyss: "Piso {$floor}, el Abismo",
 		go: "Ir",
 		less: "{$count} pisos menos",
 		more: "{$count} pisos más",

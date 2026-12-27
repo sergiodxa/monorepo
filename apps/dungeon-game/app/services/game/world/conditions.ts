@@ -6,7 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Change } from "../styles/style";
 import type { Vector } from "../types";
+
+import { styleNamed } from "../styles/index";
 
 import type { MaybeWorld } from "./geometry";
 import type { Ground, RoomWorld, StratumId } from "./types";
@@ -24,6 +27,10 @@ export interface Conditions {
 	cost: number;
 	/** How fast stamina returns. */
 	recovery: number;
+	/** How far they are heard. */
+	noise: number;
+	/** How far a roll or a run in a straight line carries. */
+	slide: number;
 	/** Seconds of poison this place leaves on them. */
 	poison: number;
 }
@@ -34,6 +41,8 @@ export const PLAIN: Readonly<Conditions> = {
 	speed: 1,
 	cost: 1,
 	recovery: 1,
+	noise: 1,
+	slide: 1,
 	poison: 0,
 };
 
@@ -53,6 +62,13 @@ export function groundAt(room: MaybeWorld, { x, y }: Vector): Ground {
 	return (row?.[Math.floor(x / TILE)] ?? ".") as Ground;
 }
 
+/** What the detail of a style changes under a point; nothing in a room without one. */
+export function changeAt(room: MaybeWorld, at: Vector): Change {
+	let detail = room.world?.detail ?? null;
+	if (detail === null) return {};
+	return styleNamed(detail.style)?.changes?.(detail.laid, at, detail.spent) ?? {};
+}
+
 /** What the place where the character stands does to them. */
 export function conditionsAt(
 	room: MaybeWorld,
@@ -63,19 +79,23 @@ export function conditionsAt(
 	if (world === undefined) return PLAIN;
 	let { harshness } = world;
 	let ground = groundAt(room, at);
+	let { cost = 1, noise = 1, recovery = 1, slide = 1 } = changeAt(room, at);
 	return {
 		sight: applies(world, "caves") ? 1 - RULES.dark * harshness : 1,
 		speed: wade(room, at),
-		cost: isHeavy && applies(world, "forge") ? 1 + RULES.heat * harshness : 1,
-		recovery: applies(world, "frozen") ? 1 - RULES.cold * harshness : 1,
+		cost: cost * (isHeavy && applies(world, "forge") ? 1 + RULES.heat * harshness : 1),
+		recovery: recovery * (applies(world, "frozen") ? 1 - RULES.cold * harshness : 1),
+		noise,
+		slide,
 		poison: ground === "%" ? RULES.poison.time : 0,
 	};
 }
 
 /** The share of its speed that a figure on foot keeps where it stands; what flies ignores it. */
 export function wade(room: MaybeWorld, at: Vector): number {
-	if (room.world === undefined || groundAt(room, at) !== "~") return 1;
-	return 1 - RULES.water.slow * room.world.harshness;
+	if (room.world === undefined) return 1;
+	let { speed = 1 } = changeAt(room, at);
+	return groundAt(room, at) === "~" ? speed * (1 - RULES.water.slow * room.world.harshness) : speed;
 }
 
 /** The stamina a poisoned character loses each second in a room. */
