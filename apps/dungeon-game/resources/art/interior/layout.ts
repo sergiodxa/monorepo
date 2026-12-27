@@ -46,6 +46,8 @@ export interface Interior {
 	/** What everyone walks or stands in front of. */
 	flat: Placement[];
 	standing: Furniture[];
+	/** The bookcase of a home at each fullness, from empty to full. */
+	bookcase?: ReadonlyArray<Furniture>;
 	/** Where the windows and the lanterns are, by their upper left corner, in units. */
 	windows: ReadonlyArray<{ x: number; y: number }>;
 	lanterns: ReadonlyArray<{ x: number; y: number }>;

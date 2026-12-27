@@ -27,7 +27,7 @@ import type { AllyLook } from "./allies/look";
 import type { FoeCoat } from "./foe";
 import type { ShieldMaterial } from "./gear";
 import type { FightPose, Outfit, Pose, View } from "./hero";
-import type { Interior } from "./interior/layout";
+import type { Furniture, Interior } from "./interior/layout";
 import type { RoomId } from "./interior/rooms";
 import type { Trade } from "./interior/tiles";
 import type { Drawing } from "./item";
@@ -64,7 +64,7 @@ import { CHURCH_PALETTE } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
 import { createFurniture } from "./interior/furniture";
 import { layChurch, layInterior } from "./interior/layout";
-import { furnishRoom, statueAt } from "./interior/rooms";
+import { firstShelf, furnishRoom, statueAt } from "./interior/rooms";
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
@@ -193,6 +193,8 @@ const SIGHT = [
 export interface Interiors {
 	sheet: Tilesheet;
 	rooms: Readonly<Record<Trade | "church" | RoomId, Interior>>;
+	/** The shelf of the first room at each fullness, from empty to full. */
+	shelf: ReadonlyArray<Furniture>;
 }
 
 /** What goes in the character's hands. */
@@ -422,6 +424,7 @@ const ROOM_IDS = [
 async function renderRooms(): Promise<{
 	sheet: Tilesheet;
 	rooms: Record<RoomId, Interior>;
+	shelf: Furniture[];
 	walls: Record<RoomId, Tilesheet>;
 }> {
 	let kit = createFurniture();
@@ -431,6 +434,7 @@ async function renderRooms(): Promise<{
 	);
 	return {
 		sheet: await createSheet(kit.tiles, kit.palette),
+		shelf: firstShelf(kit.tiles),
 		rooms: Object.fromEntries(furnished.map(([id, { interior }]) => [id, interior])) as Record<
 			RoomId,
 			Interior
@@ -591,6 +595,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		},
 		interiors: {
 			sheet: indoors.sheet,
+			shelf: indoors.shelf,
 			rooms: {
 				...indoors.rooms,
 				guild: layInterior("guild"),

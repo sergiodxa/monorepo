@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { VisitId } from "~/app/services/game/homes";
 
+import { LIBRARY } from "~/app/services/game/balance";
 import { createHomeOf, createVisitRoom, keeperSpotOf } from "~/app/services/game/homes";
 
 import { layRoom } from "../layout";
@@ -54,6 +55,14 @@ describe.each(ROOMS)("%s", (id: RoomId) => {
 		expect(drawn.filter(({ tile }) => !(tile in KIT.tiles))).toEqual([]);
 	});
 
+	test.runIf(id !== "bank" && id !== "workshop")("has a bookcase that fills up in steps", () => {
+		let looks = interior.bookcase!.map(({ tiles: pieces }) =>
+			pieces.flatMap(({ tile }) => KIT.tiles[tile]!).join(),
+		);
+		expect(looks).toHaveLength(LIBRARY.steps.length + 1);
+		expect(new Set(looks).size).toBe(looks.length);
+	});
+
 	test("has walls and a floor with colors", () => {
 		let { ground } = layRoom({ id: 0, tiles }, { place: "home", seed: 1, floor: 0 });
 		let keys = new Set(ground.flatMap(({ tile }) => Array.from(HOME_TILES[tile]!.join(""))));
@@ -75,7 +84,7 @@ describe.each(ROOMS)("%s", (id: RoomId) => {
 
 	test("lets a person walk from the door to everything they use", () => {
 		let places = reachable(tiles);
-		for (let spot of ["bed", "statue", "chest", "counter"] as const) {
+		for (let spot of ["bed", "statue", "chest", "bookcase", "counter"] as const) {
 			let at = spots[spot];
 			if (at === undefined) continue;
 			let near = [...places].some((place) => {

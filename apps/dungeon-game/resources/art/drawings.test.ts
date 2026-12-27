@@ -259,8 +259,9 @@ test("the flames of a foe on fire are whole and wide enough to wrap it", () => {
 
 test("every item is whole", () => {
 	let { CRYSTALS, ...single } = items;
-	let { furnish: _, ...furniture } = home;
-	let drawings = [...CRYSTALS, ...Object.values(single), ...Object.values(furniture)];
+	let { CHEST, PLANT, RUG, SHELVES, WINDOW } = home;
+	let furniture = [CHEST, PLANT, RUG, WINDOW, ...SHELVES];
+	let drawings = [...CRYSTALS, ...Object.values(single), ...furniture];
 	for (let { grid, palette } of drawings) expectWhole(grid, palette);
 });
 

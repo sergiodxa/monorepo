@@ -22,6 +22,7 @@ import { statueSpot } from "~/app/services/game/church";
 import { SCREEN, TILE } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { keeperSpotOf, stageOf } from "~/app/services/game/homes";
+import { fullnessOf } from "~/app/services/game/library";
 import { darknessAt } from "~/app/services/game/time";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { dummyMoment, dummyPush } from "~/app/services/game/yard";
@@ -186,11 +187,30 @@ export function burningCandles(inside: Interior | null, { progress }: Game): Int
 	);
 }
 
+/** The bookcase of the home the character is in, as full as their library. */
+function bookcaseOf({ context }: Brush, scene: Scene): Standing[] {
+	let { artwork, game } = scene;
+	if (game.place !== "home") return [];
+	let { sheet, shelf } = artwork.interiors;
+	let steps = insideOf(scene)?.bookcase ?? shelf;
+	let piece = steps[fullnessOf(game.progress.library)];
+	if (piece === undefined) return [];
+	return [
+		{
+			y: piece.foot,
+			draw: () => {
+				for (let tile of piece.tiles) sheet.draw(context, tile);
+			},
+		},
+	];
+}
+
 /** The furniture of a building, each piece to be drawn at its turn, with its candles burning. */
 export function furnitureOf(brush: Brush, scene: Scene): Standing[] {
 	let { artwork, game, hour, time } = scene;
+	let bookcase = bookcaseOf(brush, scene);
 	let inside = insideOf(scene);
-	if (inside === null) return [];
+	if (inside === null) return bookcase;
 	let { context } = brush;
 	let { sheet } = artwork.interiors;
 	let { flat, lanterns, standing, sunbeams } = inside;
@@ -214,7 +234,7 @@ export function furnitureOf(brush: Brush, scene: Scene): Standing[] {
 			for (let tile of tiles) sheet.draw(context, tile);
 		},
 	}));
-	return [...pieces, ...flames];
+	return [...pieces, ...bookcase, ...flames];
 }
 
 /** Things that stand in a place, with the sheet of what is lit on them and how dark it is there. */

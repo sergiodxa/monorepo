@@ -15,6 +15,7 @@ import type { Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { GOD_STATUES, UNCARVED } from "../gods";
+import { FULLNESS, SHELF_CORNER } from "../home";
 import { HOME_PALETTE } from "../tiles";
 
 import type { Furniture, Interior } from "./layout";
@@ -50,7 +51,7 @@ interface Plan {
 }
 
 /** Something a person uses in a room, by where its feet are or where one stands to use it. */
-export type Spot = "bed" | "statue" | "chest" | "counter" | "keeper";
+export type Spot = "bed" | "statue" | "chest" | "bookcase" | "counter" | "keeper";
 
 /** The last row of floor of every room; the door to the street is in the middle of its lower wall. */
 const BOTTOM = 9;
@@ -89,7 +90,12 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["table", 12.6, 7, 9, 3, 2],
 			["plant", 4.1, 8.6, 10, 1, 1],
 		],
-		spots: { bed: { x: 78, y: 108 }, statue: { x: 160, y: 99 }, chest: { x: 198, y: 104 } },
+		spots: {
+			bed: { x: 78, y: 108 },
+			statue: { x: 160, y: 99 },
+			chest: { x: 198, y: 104 },
+			bookcase: { x: 227, y: 104 },
+		},
 	},
 	house: {
 		columns: [3, 16],
@@ -126,11 +132,16 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["bed", 3.2, 5, 7, 2, 2],
 			["chest", 5, 5.1, 6, 1, 1],
 			["hearth", 13, 3, 6, 3, 1],
-			["papers", 3, 7, 10, 2, 1],
+			["bookcase", 3, 7, 10, 2, 1],
 			["table", 13, 7.2, 9, 3, 2],
 			["plant", 16.05, 8.6, 10, 1, 1],
 		],
-		spots: { bed: { x: 62, y: 108 }, statue: { x: 160, y: 95 }, chest: { x: 90, y: 104 } },
+		spots: {
+			bed: { x: 62, y: 108 },
+			statue: { x: 160, y: 95 },
+			chest: { x: 90, y: 104 },
+			bookcase: { x: 74, y: 150 },
+		},
 	},
 	"large-house": {
 		columns: [2, 17],
@@ -176,7 +187,12 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["plant", 2.1, 8.6, 10, 1, 1],
 			["plant", 17, 8.6, 10, 1, 1],
 		],
-		spots: { bed: { x: 57, y: 132 }, statue: { x: 160, y: 95 }, chest: { x: 96, y: 104 } },
+		spots: {
+			bed: { x: 57, y: 132 },
+			statue: { x: 160, y: 95 },
+			chest: { x: 96, y: 104 },
+			bookcase: { x: 277, y: 104 },
+		},
 	},
 	mansion: {
 		columns: [1, 18],
@@ -222,14 +238,19 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["grand-bed", 1.1, 4.5, 8, 3, 3],
 			["chest", 4.4, 5.1, 6, 1, 1],
 			["hearth", 13.5, 3, 6, 3, 1],
-			["papers", 16.9, 3, 6, 2, 1],
+			["bookcase", 16.9, 3, 6, 2, 1],
 			["table", 15, 7.2, 9, 3, 2],
 			["armor-stand", 6.3, 7.2, 9, 1, 1],
 			["armor-stand", 12.7, 7.2, 9, 1, 1],
 			["plant", 1.1, 8.6, 10, 1, 1],
 			["plant", 18, 8.6, 10, 1, 1],
 		],
-		spots: { bed: { x: 41, y: 132 }, statue: { x: 160, y: 95 }, chest: { x: 80, y: 104 } },
+		spots: {
+			bed: { x: 41, y: 132 },
+			statue: { x: 160, y: 95 },
+			chest: { x: 80, y: 104 },
+			bookcase: { x: 286, y: 104 },
+		},
 	},
 	bank: {
 		columns: [3, 16],
@@ -384,6 +405,27 @@ function tilesOf(id: RoomId): string[] {
 	return rows.map((row) => row.join(""));
 }
 
+/** Whether a standing piece is the bookcase of the home, small or wide. */
+function isBookcase([name]: Standing): boolean {
+	return name === "shelf" || name === "bookcase";
+}
+
+/** A bookcase by its upper left corner in tiles, at each fullness. */
+function placeBookcase(
+	[name, column, row, foot]: readonly [...piece: Flat, foot: number],
+	sheet: TileSet,
+): Furniture[] {
+	return FULLNESS.map((fullness) => ({
+		foot: foot * TILE,
+		tiles: placePiece(`${name}-${fullness}`, column, row, sheet),
+	}));
+}
+
+/** The shelf of the first room at each fullness; the rest of that room is in its picture. */
+export function firstShelf(sheet: TileSet): Furniture[] {
+	return placeBookcase(["shelf", SHELF_CORNER.x / TILE, SHELF_CORNER.y / TILE, 6], sheet);
+}
+
 /** Furnishes a room with the pieces of the sheet that `createFurniture` draws. */
 export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
 	let { flat, palette, spots, standing } = PLANS[id];
@@ -392,10 +434,13 @@ export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
 			.filter(([name]) => name === kind)
 			.map(([, column, row]) => ({ x: Math.round(column * TILE), y: Math.round(row * TILE) }));
 	let hearth = standing.find(([name]) => name === "hearth");
-	let pieces = standing.map(([name, column, row, foot]) => ({
-		foot: foot * TILE,
-		tiles: placePiece(name, column, row, sheet),
-	}));
+	let bookcase = standing.find(isBookcase);
+	let pieces = standing
+		.filter((piece) => !isBookcase(piece))
+		.map(([name, column, row, foot]) => ({
+			foot: foot * TILE,
+			tiles: placePiece(name, column, row, sheet),
+		}));
 	if (id === "bank" || id === "workshop") pieces.push(placeCounter(id, sheet));
 	let candles = standing
 		.filter(([name]) => name === "candles")
@@ -415,6 +460,11 @@ export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
 				.filter(([name]) => name !== "sunbeam")
 				.flatMap(([name, column, row]) => placePiece(name, column, row, sheet)),
 			standing: pieces,
+			...(bookcase === undefined
+				? {}
+				: {
+						bookcase: placeBookcase([bookcase[0], bookcase[1], bookcase[2], bookcase[3]], sheet),
+					}),
 			windows: placesOf("window"),
 			lanterns: placesOf("lantern-out"),
 			fire:

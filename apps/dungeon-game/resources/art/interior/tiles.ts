@@ -7,9 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Fullness } from "../home";
 import type { Grid } from "../sprite";
 import type { TileSet } from "../tiles";
 
+import { FULLNESS } from "../home";
 import { band, grain, Sketch, TILE } from "../sketch";
 import { carveForge } from "../town/forge";
 import { ground, outline, PROP_TILES } from "../town/props";
@@ -247,34 +249,40 @@ const bottles: Goods = (sketch, left, foot, width, salt) => {
 	}
 };
 
-/** Ledgers and rolls of paper. */
-const papers: Goods = (sketch, left, foot, width, salt) => {
-	let covers = ["3", "γ", "θ", "w", "ν"];
-	for (let x = left, index = 0; x + 6 <= left + width; index++) {
-		let isRolls = grain(index, salt, 209) < 0.25 && x + 13 <= left + width;
-		if (isRolls) {
-			for (let [across, up] of [
-				[0, 6],
-				[6, 6],
-				[3, 12],
-			] as const)
-				sketch
-					.fill(x + across, foot - up, 6, 6, "0")
-					.fill(x + across + 1, foot - up + 1, 4, 4, "B")
-					.fill(x + across + 2, foot - up + 2, 2, 2, "D");
-			x += 13;
-			continue;
+/** Books and rolls of paper, the ones that are there once a case is this full; a full one has them all. */
+const papersAt =
+	(fullness: Fullness): Goods =>
+	(sketch, left, foot, width, salt) => {
+		let covers = ["3", "γ", "θ", "w", "ν"];
+		for (let x = left, index = 0; x + 6 <= left + width; index++) {
+			let isRolls = grain(index, salt, 209) < 0.25 && x + 13 <= left + width;
+			if (fullness < 1 + ((index * 3 + salt) % 4)) {
+				x += isRolls ? 13 : 6;
+				continue;
+			}
+			if (isRolls) {
+				for (let [across, up] of [
+					[0, 6],
+					[6, 6],
+					[3, 12],
+				] as const)
+					sketch
+						.fill(x + across, foot - up, 6, 6, "0")
+						.fill(x + across + 1, foot - up + 1, 4, 4, "B")
+						.fill(x + across + 2, foot - up + 2, 2, 2, "D");
+				x += 13;
+				continue;
+			}
+			let height = 13 + Math.floor(grain(index, salt, 210) * 5);
+			let cover = covers[Math.floor(grain(index, salt, 211) * covers.length)]!;
+			sketch
+				.fill(x, foot - height, 6, height, "0")
+				.fill(x + 1, foot - height + 1, 4, height - 1, cover)
+				.fill(x + 1, foot - height + 3, 4, 1, "u")
+				.fill(x + 1, foot - 4, 4, 1, "u");
+			x += 6;
 		}
-		let height = 13 + Math.floor(grain(index, salt, 210) * 5);
-		let cover = covers[Math.floor(grain(index, salt, 211) * covers.length)]!;
-		sketch
-			.fill(x, foot - height, 6, height, "0")
-			.fill(x + 1, foot - height + 1, 4, height - 1, cover)
-			.fill(x + 1, foot - height + 3, 4, 1, "u")
-			.fill(x + 1, foot - 4, 4, 1, "u");
-		x += 6;
-	}
-};
+	};
 
 /** A balance of brass with a crystal on one plate and coins on the other. */
 function drawScale(): Grid {
@@ -668,7 +676,11 @@ export const INTERIOR_TILES: TileSet = {
 	...drawWindow().cut("window"),
 	...drawBanner().cut("banner"),
 	...drawCrest().cut("crest"),
-	...drawCase(2, papers).cut("papers"),
+	...drawCase(2, papersAt(4)).cut("papers"),
+	...Object.assign(
+		{},
+		...FULLNESS.map((fullness) => drawCase(2, papersAt(fullness)).cut(`bookcase-${fullness}`)),
+	),
 	...drawCase(3, bottles).cut("bottles"),
 	...drawCase(3, bottles, 3).cut("flasks"),
 	scale: drawScale(),

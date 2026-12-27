@@ -10,7 +10,7 @@ import type { Drawing } from "../item";
 import type { Kit } from "../strata/kit";
 import type { TileSet } from "../tiles";
 
-import { CHEST, PLANT, RUG, SHELF } from "../home";
+import { CHEST, PLANT, RUG, SHELVES } from "../home";
 import { BED } from "../item";
 import { band, grain, Sketch, TILE } from "../sketch";
 import { joinKits } from "../strata/kit";
@@ -270,7 +270,7 @@ export function createFurniture(): Kit {
 		},
 		asKit("bed", BED),
 		asKit("chest", CHEST),
-		asKit("shelf", SHELF),
+		...SHELVES.map((shelf, fullness) => asKit(`shelf-${fullness}`, shelf)),
 		asKit("plant", PLANT),
 		asKit("rug", RUG),
 	);
