@@ -699,6 +699,14 @@ The feats of each god:
   chance is 60% until a chest gives the first book of the rank that floor opens, and that book is of it.
   Most followers bring home the first of each rank within two trips. The altar tells it before the choice.
   Selling every spare book is worth about a twentieth of what a trip earns.
+- The bookcase at home is a library: it keeps one grimoire of each spell, takes no room from the bag or the chest,
+  and is safe when the character falls. Reading a book there teaches its spell and spends it, and it can go back to
+  the bag. A book in it counts as owned, so neither Nina nor the chests offer it again.
+  - One board shows the collection, 12 branches by 4 ranks: the book, its faded cover once it is gone, or a dark gap
+    that only tells branch and rank. Each one remembers where the first came from: a chest and its floor, the shop
+    or the god.
+  - It gives no coins and no bonus, neither for a branch nor for all 48.
+  - Where the bed, the statue or the chest answer too, they go first.
 - The list for fire:
 
 | Level | Fireball           | Wall of Flames          | Meteor                   |
@@ -1316,7 +1324,8 @@ champions from floor 5.
 - Crystals are small, like shards, so a bag holds many. They still have a limit, so sometimes money
   stays on the floor.
 - Armor can be changed only with no enemies nearby.
-- The chest at home fills up, and improving the home enlarges it. The bank has no limit.
+- The chest at home fills up, and improving the home enlarges it. The library beside it only takes grimoires, one of
+  each, and has a place for every one. The bank has no limit.
 
 **Proposed**
 

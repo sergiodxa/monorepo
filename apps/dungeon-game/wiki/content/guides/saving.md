@@ -31,7 +31,7 @@ Pause and choose **{{name menu.save}}**. It works in the middle of a trip too: w
 
 ## When it saves by itself
 
-Everywhere **except inside the dungeon**: when you sleep, pray, buy, sell, move something to your chest or go through a door, and when you come back to town from a trip.
+Everywhere **except inside the dungeon**: when you sleep, pray, buy, sell, move something to your chest or your library, or go through a door, and when you come back to town from a trip.
 
 <notice kind="warning" title="Save before you close it on a floor">
 

@@ -31,7 +31,7 @@ Poné pausa y elegí **{{name menu.save}}**. También sirve en medio de un viaje
 
 ## Cuándo se guarda solo
 
-En todos lados **menos adentro de la mazmorra**: cuando dormís, rezás, comprás, vendés, guardás algo en tu cofre o pasás por una puerta, y cuando volvés al pueblo de un viaje.
+En todos lados **menos adentro de la mazmorra**: cuando dormís, rezás, comprás, vendés, guardás algo en tu cofre o en tu biblioteca, o pasás por una puerta, y cuando volvés al pueblo de un viaje.
 
 <notice kind="warning" title="Guardá antes de cerrarlo en un piso">
 

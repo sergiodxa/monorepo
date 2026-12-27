@@ -14,7 +14,7 @@ La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te llev
 - Tu bolsa, con sus cosas, cristales y monedas. Queda donde caíste, pero el enemigo que te venció puede quedarse con la mejor pieza de equipo que tenga, o con parte de sus cristales: mirá [[Rivales]].
 - Monedas por el rescate. Cuanto más abajo caíste, más cuesta: mirá [[Precios por piso]]. Sale de tus ahorros, y lo que falte queda como una deuda que el Gremio cobra de tus cristales.
 
-Lo que llevás puesto, y lo que dejaste en tu cofre o en [[El banco]], sigue siendo tuyo.
+Lo que llevás puesto, y lo que dejaste en tu cofre, en tu biblioteca o en [[El banco]], sigue siendo tuyo.
 
 ## Volver por tu bolsa
 
@@ -27,7 +27,7 @@ El enemigo que te venció te espera cerca de tu bolsa, con más fuerza y con un 
 ## Antes de bajar
 
 - Rezá en tu estatua. Lo que ya está escrito no se pierde.
-- Dejá en el cofre lo que te dolería perder.
+- Dejá en el cofre lo que te dolería perder, y tus [[Grimorios|grimorios]] en la biblioteca.
 - Llevá una piedra de retorno en el [[Cinturón|cinturón]]. Media bolsa en casa vale más que una llena allá abajo.
 
 ## Una sola vida

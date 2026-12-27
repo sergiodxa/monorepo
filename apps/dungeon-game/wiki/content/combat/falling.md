@@ -14,7 +14,7 @@ Your third [[Wounds|wound]] ends the trip. Somebody from [[The Guild]] carries y
 - Your bag, with its items, crystals and coins. It stays where you fell, but the enemy that beat you may keep the best piece of equipment in it, or part of its crystals: see [[Rivals]].
 - Coins for the rescue. The deeper you fell, the more it costs: see [[Prices by floor]]. It comes out of your savings, and what is missing becomes a debt that the Guild takes from your crystals.
 
-What you wear, and what you left in your chest or in [[The bank]], stays with you.
+What you wear, and what you left in your chest, in your library or in [[The bank]], stays with you.
 
 ## Going back for your bag
 
@@ -27,7 +27,7 @@ The enemy that beat you waits near your bag, stronger, with a name. Beat it and 
 ## Before you go down
 
 - Pray at your statue. What is written is never lost.
-- Leave in the chest what you would hate to lose.
+- Leave in the chest what you would hate to lose, and your [[Grimoires]] in the bookcase.
 - Carry a return stone on your [[Belt]]. Half a bag brought home is worth more than a full one left below.
 
 ## Only one life
