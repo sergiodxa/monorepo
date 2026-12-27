@@ -9,6 +9,8 @@ icon: /images/items/armor-iron.png
 
 Las armas, las armaduras y los escudos se gastan con el uso. Una pieza te avisa una vez cuando está por romperse, y al llegar a cero la perdés.
 
+La esquina de la pantalla muestra todo lo que llevás puesto y se gasta, cada pieza con una barra que se vacía hacia abajo: lo que tenés en las manos, el casco, la armadura y las botas. La barra se pone amarilla a la mitad y roja cuando la pieza está por romperse, y entonces también parpadea su dibujo.
+
 ## Qué gasta a cada una
 
 - **Las armas**, con cada golpe que acertás. Una espada larga de hierro dura unos {{facts.swordHits}} golpes.

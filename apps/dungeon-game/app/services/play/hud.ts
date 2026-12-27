@@ -390,6 +390,23 @@ export function drawBar(
 	context.fillRect(at.x + 0.5, at.y + 0.5, filled, 0.5);
 }
 
+/** The bar of something worn, which empties downwards beside its icon. */
+function drawWear(context: CanvasRenderingContext2D, { x, y }: Vector, condition: number): void {
+	let { height, width } = WORN.bar;
+	let [light, dark] = wearPaint(condition);
+	let share = Math.min(1, Math.max(0, condition));
+	let filled = share === 0 ? 0 : Math.max(0.5, snap((height - 1) * share));
+	let top = y + height - 0.5 - filled;
+	context.fillStyle = "#1a1624";
+	context.fillRect(x, y, width, height);
+	context.fillStyle = "#4a4160";
+	context.fillRect(x + 0.5, y + 0.5, width - 1, height - 1);
+	context.fillStyle = dark;
+	context.fillRect(x + 0.5, top, width - 1, filled);
+	context.fillStyle = light;
+	context.fillRect(x + 0.5, top, 1, filled);
+}
+
 /** How worn something is, from whole to about to break. */
 function wearPaint(condition: number): readonly [string, string] {
 	if (condition > 0.5) return ["#e0e8f8", "#98a8c8"];
@@ -494,17 +511,14 @@ function drawGear(
 	at: Vector,
 	time: number,
 ): void {
-	for (let { bar, isAtRisk, item, slot, x } of wornView(progress.gear)) {
+	for (let { isAtRisk, item, slot, x } of wornView(progress.gear)) {
 		let left = at.x + x;
 		if (item === null) paint(context, lostIn(progress.gear, slot), EMPTY, left, at.y);
 		else if (!isAtRisk || isBlinkOn(time)) {
 			let { grid, palette } = iconFor(item);
 			paint(context, grid, palette, left, at.y - 1);
 		}
-		if (bar === 0) continue;
-		let condition = item?.condition ?? 0;
-		let place = { x: left + WORN.icon, y: at.y + 1, width: bar };
-		drawBar(context, place, condition, wearPaint(condition));
+		drawWear(context, { x: left + WORN.icon, y: at.y - 1 }, item?.condition ?? 0);
 	}
 }
 

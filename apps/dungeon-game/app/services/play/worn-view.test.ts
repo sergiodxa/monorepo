@@ -1,6 +1,6 @@
 /**
- * The status shows what the character really wears, and all of it fits beside the belt however much is
- * about to break.
+ * The status shows what the character really wears and how whole each thing is, and all of it fits beside
+ * the belt.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -34,30 +34,35 @@ test("a lost piece leaves its place empty", () => {
 	expect(wornView(gear).map(({ item }) => item)).toEqual([null, null, gear.body]);
 });
 
-test("the head and the feet come only while they are about to break, in the same room", () => {
+test("the headpiece and the boots show how whole they are from the moment they are worn", () => {
 	let head = plainArmor("head", "iron", "head");
 	let feet = plainArmor("feet", "iron", "feet");
 	let whole = { ...startingGear(), head, feet };
-	let worn = {
-		...whole,
-		head: { ...head, condition: 0.2 },
-		feet: { ...feet, condition: 0.1 },
-	};
 
-	expect(slotsOf(whole)).toEqual(["left", "right", "body"]);
-	expect(slotsOf(worn)).toEqual(["left", "right", "body", "head", "feet"]);
-	for (let gear of [whole, worn, { ...worn, feet }]) {
-		let shown = wornView(gear);
-		for (let shape of ["wide", "sideways", "upright"] as const) {
-			let { belt, gear: at, panel } = layHud(shape, 222);
-			let limit = shape === "upright" ? panel : belt - 2;
-			let last = shown.at(-1)!;
-			let end = last.x + (last.bar === 0 ? WORN.icon - 1 : WORN.icon + last.bar);
-			expect(at.x + end).toBeLessThanOrEqual(limit);
-		}
-		for (let [index, { bar, x }] of shown.entries()) {
-			let next = shown[index + 1];
-			if (next) expect(next.x).toBeGreaterThanOrEqual(x + WORN.icon + bar);
-		}
-	}
+	expect(slotsOf(whole)).toEqual(["left", "right", "head", "body", "feet"]);
+	expect(slotsOf({ ...whole, head: null })).toEqual(["left", "right", "body", "feet"]);
+	expect(wornView(whole).map(({ isAtRisk }) => isAtRisk)).not.toContain(true);
+
+	let worn = wornView({ ...whole, feet: { ...feet, condition: 0.1 } });
+	expect(worn.filter(({ isAtRisk }) => isAtRisk).map(({ slot }) => slot)).toEqual(["feet"]);
 });
+
+test.each(["wide", "sideways", "upright"] as const)(
+	"five things fit on a screen held %s",
+	(shape) => {
+		let gear = {
+			...startingGear(),
+			head: plainArmor("head", "iron", "head"),
+			feet: plainArmor("feet", "iron", "feet"),
+		};
+		let shown = wornView(gear);
+		let { belt, energy, gear: at, height, panel } = layHud(shape, 222);
+		let size = WORN.icon + WORN.bar.width;
+
+		expect(WORN.step).toBeGreaterThan(size);
+		expect(at.x + shown.at(-1)!.x + size).toBeLessThanOrEqual(
+			shape === "upright" ? panel : belt - 2,
+		);
+		expect(at.y - 1 + WORN.bar.height).toBeLessThanOrEqual(shape === "upright" ? height : energy);
+	},
+);

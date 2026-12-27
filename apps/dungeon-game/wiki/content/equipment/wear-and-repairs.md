@@ -9,6 +9,8 @@ icon: /images/items/armor-iron.png
 
 Weapons, armor and shields wear out with use. A piece warns you once when it is about to break, and at zero it is gone.
 
+The corner of the screen shows everything you wear that wears out, each piece with a bar that empties downwards: what you hold, your headpiece, your armor and your boots. The bar turns yellow at half and red when the piece is about to break, and then its picture blinks too.
+
 ## What wears each one
 
 - **Weapons**, with every hit that lands. An iron long sword lasts about {{facts.swordHits}} hits.
