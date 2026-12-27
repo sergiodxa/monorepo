@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "../../engine";
-import type { Foe } from "../../types";
+import type { Foe, Vector } from "../../types";
 import type { StyleCraft } from "../craft";
 
 import { quarryOf } from "../../allies/state";
@@ -114,22 +114,31 @@ function crawl(game: Game, foe: Foe, seconds: number): void {
 	foe.facing = facingOf(way);
 }
 
-/** Carries it through the air toward where it aimed, over the lava and out of it, up to its prey. */
+/** Whether a wall stops a body going from one place to another; one it already rests against lets it go. */
+function isStopped(room: Game["room"], from: Vector, to: Vector): boolean {
+	return [-5, 5].some((side) =>
+		[0, -6].some(
+			(up) => isWall(room, to.x + side, to.y + up) && !isWall(room, from.x + side, from.y + up),
+		),
+	);
+}
+
+/**
+ * Carries it through the air toward where it aimed, over the lava and out of it, up to its prey. It slides along
+ * the walls, so one that came up beside a pillar still leaves the lava.
+ */
 function leap(game: Game, foe: Foe, seconds: number): void {
 	let { action } = foe;
 	if (action.kind !== "act" || action.move !== "lava-lunge") return;
 	let quarry = quarryOf(game, foe);
 	if (Math.hypot(quarry.x - foe.x, quarry.y - foe.y) <= LAVA.near) return;
-	let { aim } = action;
-	let next = {
-		x: foe.x + aim.x * LAVA.leap * seconds,
-		y: foe.y + aim.y * LAVA.leap * seconds,
-	};
-	let isStopped = [-5, 5].some(
-		(side) =>
-			isWall(game.room, next.x + side, next.y) || isWall(game.room, next.x + side, next.y - 6),
-	);
-	if (!isStopped) Object.assign(foe, next);
+	let far = LAVA.leap * seconds;
+	let by = { x: action.aim.x * far, y: action.aim.y * far };
+	let ways = [by, { x: by.x, y: 0 }, { x: 0, y: by.y }];
+	let next = ways
+		.map(({ x, y }) => ({ x: foe.x + x, y: foe.y + y }))
+		.find((place) => !isStopped(game.room, foe, place));
+	if (next) Object.assign(foe, next);
 }
 
 /** What the style does. */

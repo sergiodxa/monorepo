@@ -235,6 +235,21 @@ describe("its monsters", () => {
 		expect(fightAt(172)).toBe("idle");
 	});
 
+	test.each([100, 94])("the lava snake leaps out from beside a pillar, at somebody at %i", (y) => {
+		let game = createFight([{ species: "lava-snake", at: { x: 168, y: 100 } }], {
+			at: { x: 222, y },
+		});
+		let puddle = POOL.map((row, index) => (index === 6 ? "..........l........." : ".".repeat(20)));
+		dress(game, { ground: puddle });
+		game.room.tiles = game.room.tiles.map((row, index) =>
+			index === 5 ? `${row.slice(0, 9)}ooo${row.slice(12)}` : row,
+		);
+		let snake = firstFoe(game);
+		mindOf(snake).hidden = true;
+		run(game, 8, { until: () => snake.x > 185 });
+		expect(snake.x).toBeGreaterThan(185);
+	});
+
 	test("the lava snake goes through the cracks of the floor where there is no lava", () => {
 		let game = createFight([{ species: "lava-snake", at: { x: 60, y: 70 } }], { awake: true });
 		dress(game, {});
