@@ -18,6 +18,7 @@ import { bringAllies, dismissAll, restoreAllies } from "./allies/company";
 import { followGuardian } from "./answering";
 import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
+import { joinCompanions, lookAround, restoreCompanions } from "./companions/company";
 import { endContracts, voidContracts } from "./companions/contract";
 import { noVoices } from "./companions/voice";
 import { waitingOutside } from "./companions/waiting";
@@ -257,6 +258,7 @@ export class Ways {
 		game.magic.mana = trip.mana;
 		game.magic.fit(game.magicStats);
 		if (progress.hasGlow) game.glow = createGlow(hero);
+		restoreCompanions(game, trip.companions ?? []);
 		restoreAllies(game, trip.allies ?? []);
 		game.lastBeaten = trip.lastBeaten ?? null;
 		game.refused =
@@ -289,12 +291,16 @@ export class Ways {
 		game.place = "floor";
 		this.#leaveTown();
 		game.floor = floor;
-		if (isLeaving) this.#setOut(mana);
+		if (isLeaving) {
+			this.#setOut(mana);
+			joinCompanions(game);
+		}
 		game.rooms = this.#floorAt(floor);
 		progress.deepest = Math.max(progress.deepest, floor);
 		if (isCity(floor)) progress.world = visitCity(progress.world, floor);
 		let { room, ...spot } = arrivalOn(game.rooms, at === "entrance" ? "above" : "below");
 		this.#stand(room, spot);
+		lookAround(game);
 		game.emit("arrived", game.hero);
 		if (isLate) meetGlow(game, game.hero);
 		game.note({ kind: "depth", floor });

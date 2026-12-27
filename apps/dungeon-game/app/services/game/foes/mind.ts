@@ -6,7 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Ally } from "../allies/state";
+import type { Teammate } from "../allies/state";
+import type { GuildmateId } from "../guildmates/cast";
 import type { SpellId } from "../magic/spells";
 import type { Foe, FoeAction, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
@@ -123,7 +124,7 @@ export interface FoeMind {
 	lurks: number;
 	trailed: number;
 	/** The ally it goes for, or null for the character. */
-	quarry: Ally | null;
+	quarry: Teammate | null;
 	/** Its confusion: the seconds left, the foe it goes for, what its blows do to the others,
 	 * and the seconds it is left stunned as it ends. */
 	confused: { left: number; at: Foe | null; blows: Stray; dizzy: number } | null;
@@ -131,6 +132,12 @@ export interface FoeMind {
 	firm: number;
 	/** Seconds until the character's gear answers its blows on allies again, and until that can stun it. */
 	answered: { any: number; stun: number };
+	/** The opening a companion left in it: the seconds left, the ones it had, and who did. */
+	opened: { left: number; lasts: number; by: GuildmateId } | null;
+	/** Whether the fire or the poison on it is a companion's, so none of it counts as the character's. */
+	isAiledByMate: boolean;
+	/** How many companions its life already counts. */
+	faced: number;
 }
 
 /** A mind with nothing in it yet. */
@@ -172,6 +179,9 @@ export function createMind(
 		confused: null,
 		firm: 0,
 		answered: { any: 0, stun: 0 },
+		opened: null,
+		isAiledByMate: false,
+		faced: 0,
 	};
 }
 

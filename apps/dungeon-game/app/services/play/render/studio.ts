@@ -19,6 +19,7 @@ import type { CreatureId, CreatureLook } from "~/resources/art/studio/sheet";
 import type { Sheet } from "~/resources/art/studio/studio";
 
 import { calledBy } from "~/app/services/game/allies/kinds/index";
+import { COMPANIONS } from "~/app/services/game/companions/cast";
 import { styleOf } from "~/app/services/game/foes/adventurer";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isGuardian } from "~/app/services/game/foes/guardian";
@@ -41,6 +42,8 @@ import { placeOf } from "~/resources/art/studio/sheet";
 import { Studio } from "~/resources/art/studio/studio";
 
 import type { Brush } from "./scene";
+
+import { picturesOf } from "./companions/pictures";
 
 /** The sheets of the page, shared by every playthrough. */
 export const STUDIO = new Studio();
@@ -190,7 +193,9 @@ const PREPARED = new WeakMap<
 export function prepareCast(game: Game, isGiant: boolean): void {
 	let { floor, place, progress, room } = game;
 	let slots = game.magic.progress.slots;
-	let spells = slots.map((slot) => slot?.spell ?? "").join();
+	let hired = progress.company.hired.map(({ who }) => who);
+	for (let who of hired) picturesOf(who);
+	let spells = [...slots.map((slot) => slot?.spell ?? ""), ...hired].join();
 	let last = PREPARED.get(game);
 	let isSame = last?.room === room && last.floor === floor && last.spells === spells;
 	isSame &&= last?.isGiant === isGiant;
@@ -200,6 +205,9 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	let known = slots.flatMap((slot) => (slot === null ? [] : effectsOf(slot.spell)));
 	let called = slots.flatMap((slot) => (slot === null ? [] : alliesIn(slot.spell)));
 	if (called.length > 0) STUDIO.prepare(sized(called));
+	if (hired.some((who) => COMPANIONS[who].helper === "raven")) {
+		STUDIO.prepare(sized([orderOf({ id: "raven", coat: "common", condition: {} })]));
+	}
 	let chants = [...EFFECTS.keys()].filter((name) => name.startsWith("chant/"));
 	if (place === "floor") {
 		STUDIO.hurry(sized(foesIn(room, progress.god)));

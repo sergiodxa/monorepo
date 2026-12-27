@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Ally } from "../allies/state";
+import type { Teammate } from "../allies/state";
 import type { Hit } from "../combat";
 import type { DamageType } from "../damage";
 import type { Game } from "../engine";
@@ -28,7 +28,7 @@ import { craftNamed } from "./crafts";
 const GRAZE = 12;
 
 /** Who a detail can reach. */
-export type Figure = Hero | Foe | Ally;
+export type Figure = Hero | Foe | Teammate;
 
 /** Everyone on foot in the room where a detail can reach them, the character first. */
 export function figuresOn({ allies, hero, room }: Game): Figure[] {

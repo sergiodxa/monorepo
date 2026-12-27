@@ -12,6 +12,8 @@ import type { Arrow } from "../types";
 import { directionTo } from "../combat";
 import { isBeaten, isDodging, isUnseen } from "../foes/state";
 
+import type { Ally } from "./state";
+
 import { hitFoe } from "./hits";
 import { hasEffect } from "./state";
 
@@ -25,10 +27,10 @@ const TURNS = { aside: 1.35, touches: 11 } as const;
 export function turnAside(game: Game, arrow: Arrow): void {
 	if (arrow.turned !== undefined || arrow.returned) return;
 	let { velocity, x, y } = arrow;
-	let ally = game.allies.find((one) => {
+	let ally = game.allies.find((one): one is Ally => {
 		let { turns } = one.form;
 		let [dx, dy] = [one.x - x, one.y - 4 - y];
-		if (turns === undefined || one.action.kind === "rise") return false;
+		if (turns === undefined || one.mate !== null || one.action.kind === "rise") return false;
 		return Math.hypot(dx, dy) <= turns.near && dx * velocity.x + dy * velocity.y > 0;
 	});
 	if (ally === undefined) return;

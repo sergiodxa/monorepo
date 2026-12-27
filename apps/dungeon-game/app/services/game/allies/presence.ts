@@ -143,7 +143,8 @@ function tend(
 function mend(game: Game, ally: Ally, { mends }: AuraNumbers, seconds: number): void {
 	if (game.leftAlone >= ALONE.grace) return;
 	for (let other of game.allies) {
-		if (auraOn(game, other).includes(ally)) other.life = Math.min(1, other.life + mends * seconds);
+		if (other.mate === null && auraOn(game, other).includes(ally))
+			other.life = Math.min(1, other.life + mends * seconds);
 	}
 }
 

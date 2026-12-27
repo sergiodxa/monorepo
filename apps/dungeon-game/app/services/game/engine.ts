@@ -12,10 +12,11 @@ import type { Result } from "@sdxc/result";
 
 import { createRandom } from "@sdxc/random";
 
-import type { Ally, Dart } from "./allies/state";
+import type { Dart, Teammate } from "./allies/state";
 import type { Errand, Gift, Goal, Welcome } from "./beginning";
 import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
+import type { Helping } from "./companions/kneeling";
 import type { Voices } from "./companions/voice";
 import type { BankId } from "./economy/state";
 import type { GemError } from "./gems";
@@ -84,6 +85,7 @@ import {
 } from "./below";
 import { createSpellWorld, magicOf, stepMagic } from "./casting";
 import { stepCheats, useCheat } from "./cheats/cheats";
+import { helpUp } from "./companions/kneeling";
 import { noVoices, stepVoices } from "./companions/voice";
 import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
@@ -175,12 +177,16 @@ export class Game {
 	rooms: Room[];
 	hero: Hero;
 	arrows: Arrow[] = [];
-	/** Who fights beside the character, called by their spells: one of each kind at most. */
-	allies: Ally[] = [];
+	/** Who fights beside the character: the companions hired, and whoever their spells called, one of each kind at most. */
+	allies: Teammate[] = [];
 	/** What the allies threw. */
 	darts: Dart[] = [];
 	/** The last foe beaten in this trip that a spell can raise, or null before there is one. */
 	lastBeaten: FoeSpecies | null = null;
+	/** The room where the character has struck a foe since they came in, which is when the companions join. */
+	struckIn: Room | null = null;
+	/** Whom the character is helping up right now. */
+	helping: Helping | null = null;
 	/** Seconds the allies have fought since the character's own last blow or spell reached a foe. */
 	leftAlone = 0;
 	progress: Progress;
@@ -522,6 +528,7 @@ export class Game {
 			return;
 		}
 		watchYard(this);
+		if (helpUp(this, controls)) presses.dodge = false;
 		if (presses.dodge && (this.#talk() || this.#use())) return;
 		if (this.weaponsAway) {
 			this.#walkUnarmed(controls, presses.dodge);
@@ -929,6 +936,7 @@ export class Game {
 		}
 		hero.stamina = this.effects.stamina;
 		this.magic.restore(Infinity);
+		for (let ally of this.allies) if (ally.mate !== null && ally.life > 0) ally.life = 1;
 		fire.kind = "embers";
 		this.emit("rested", hero);
 	}

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Ally } from "../allies/state";
+import type { Teammate } from "../allies/state";
 import type { Game } from "../engine";
 import type { FoeBlow } from "../last-blow";
 import type { Foe, Room, Vector } from "../types";
@@ -62,7 +62,7 @@ const CATCH = { near: 10, speed: 150 } as const;
 const BODY = 6;
 
 /** The allies a weapon has already hit on each way, by the point that way began at. */
-const REACHED = new WeakMap<Vector, Set<Ally>>();
+const REACHED = new WeakMap<Vector, Set<Teammate>>();
 
 /** How high something thrown is right now, over the point of the floor under it. */
 export function heightOf({ comes, flies, height, time }: Throw): number {
@@ -191,7 +191,7 @@ function burst(game: Game, thing: Throw): void {
 function passBy(game: Game, thing: Throw, thrower: Foe | null): void {
 	let direction = directionTo(thing.from, thing.to);
 	let covers = (one: Vector) => Math.hypot(one.x - thing.x, one.y - thing.y) <= thing.radius + BODY;
-	let reached = REACHED.get(thing.from) ?? new Set<Ally>();
+	let reached = REACHED.get(thing.from) ?? new Set<Teammate>();
 	REACHED.set(thing.from, reached);
 	sweepAllies(
 		game,

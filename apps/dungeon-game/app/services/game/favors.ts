@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Ally } from "./allies/state";
+import type { Teammate } from "./allies/state";
 import type { Game } from "./engine";
 import type { Plight } from "./gods";
 import type { Foe } from "./types";
@@ -22,15 +22,16 @@ import { isEnchanted } from "./magic/boons";
 import { SPELLBOOK } from "./magic/spells";
 
 /** Whether an ally is one of the animals that nature calls. */
-export function isAnimal({ form }: Pick<Ally, "form">): boolean {
-	return SPELLBOOK[form.spell].element === "nature";
+export function isAnimal({ form }: Pick<Teammate, "form">): boolean {
+	return form.spell !== undefined && SPELLBOOK[form.spell].element === "nature";
 }
 
 /** Whether a foe that is up and about has its mind on an ally, on another foe or on nobody, and so off the character. */
 function isTricked(game: Pick<Game, "allies" | "hero">, foe: Foe): boolean {
 	if (!isAwake(foe)) return false;
 	let { confused, lost } = mindOf(foe);
-	return confused !== null || lost > 0 || isAlly(quarryOf(game, foe));
+	let quarry = quarryOf(game, foe);
+	return confused !== null || lost > 0 || (isAlly(quarry) && quarry.mate === null);
 }
 
 /** The name a foe remembers by the mark a rune left on it. */
@@ -133,7 +134,9 @@ export function dawn(game: Game, foe: Foe): void {
 export function harvest(game: Game, foe: Foe): void {
 	let heals = harvestOf(game.progress);
 	if (heals === 0) return;
-	let near = game.allies.filter(({ x, y }) => Math.hypot(x - foe.x, y - foe.y) <= HADES.reach);
+	let near = game.allies.filter(
+		({ mate, x, y }) => mate === null && Math.hypot(x - foe.x, y - foe.y) <= HADES.reach,
+	);
 	if (near.length === 0) return;
 	for (let ally of near) {
 		ally.life = Math.min(1, ally.life + heals);

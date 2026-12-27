@@ -84,7 +84,7 @@ const OPENING = { protection: 0.3, steady: 5, from: 1, rest: 1.4 } as const;
 const PLATES = { loss: 0.45, mends: 0.05 } as const;
 
 /**
- * Whether an idle foe notices the character or an ally of theirs. Only the character is heard, further
+ * Whether an idle foe notices the character or an ally of theirs; a companion knows how to keep quiet. Only the character is heard, further
  * when they make more noise, and only they are looked for by whoever guards a prize. One nobody sees is still
  * heard.
  */
@@ -94,7 +94,7 @@ function notices(game: Game, foe: Foe): boolean {
 	if (Math.hypot(hero.x - foe.x, hero.y - foe.y) < noiseOf(game)) return true;
 	if (isSentry(game, foe)) return isInView(game, foe);
 	if (!isVeiled(hero) && sees(game, foe, hero)) return true;
-	return allies.some((ally) => isNoticed(ally) && sees(game, foe, ally));
+	return allies.some((ally) => ally.mate === null && isNoticed(ally) && sees(game, foe, ally));
 }
 
 /** Whether a foe sees somebody: near enough, anywhere but behind it, with nothing between. */
@@ -339,7 +339,13 @@ function pickQuarry(game: Game, foe: Foe): void {
 	if (foe.action.kind !== "hunt" && foe.action.kind !== "rest") return;
 	let quarry = chooseQuarry(game, foe, quarryOf(game, foe));
 	mind.quarry = isAlly(quarry) ? quarry : null;
-	if (!isAlly(quarry) || quarry.form.isStill !== true || quarry.met.has(foe)) return;
+	if (
+		!isAlly(quarry) ||
+		quarry.mate !== null ||
+		quarry.form.isStill !== true ||
+		quarry.met.has(foe)
+	)
+		return;
 	quarry.met.add(foe);
 	game.magic.practise(quarry.form.spell);
 }

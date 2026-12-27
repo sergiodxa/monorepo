@@ -355,7 +355,9 @@ function give(game: Game, answer: Answer, { at, foe, power = 0 }: Happening): vo
 	game.magic.restore(mana);
 	hero.safe = Math.max(hero.safe, safe);
 	if (heals && mend(game, 1) > 0) game.emit("drank", hero);
-	for (let ally of game.allies) ally.life = Math.min(1, ally.life + feeds);
+	for (let ally of game.allies) {
+		if (ally.mate === null) ally.life = Math.min(1, ally.life + feeds);
+	}
 	if (mends > 0) mendGear(game.progress.gear, mends);
 	if (around !== undefined) reachAround(game, at ?? hero, around);
 	if (burst !== undefined && foe !== undefined && power > 0) {

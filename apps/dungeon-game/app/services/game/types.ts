@@ -1132,6 +1132,7 @@ export interface GameEvent extends Vector {
 		| "companion-spoke"
 		| "companion-left"
 		| "trust-grew"
+		| "companion-signal"
 		| "opened-foe"
 		| "team-blow"
 		| "knelt"

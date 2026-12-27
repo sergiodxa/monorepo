@@ -6,9 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Ally } from "~/app/services/game/allies/state";
+import type { Ally, Teammate } from "~/app/services/game/allies/state";
 import type { Game } from "~/app/services/game/engine";
-import type { Hero, HeroAction } from "~/app/services/game/types";
+import type { Hand, Hero, HeroAction } from "~/app/services/game/types";
+import type { Fighting } from "~/app/services/game/weapons/moves";
 
 import { handOfTwin, weaponOfTwin } from "~/app/services/game/allies/twin";
 import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
@@ -31,24 +32,41 @@ import { FLASH, placeOf } from "./drawing";
 /** The share of a hit a double holds its weapon back at while it prepares it. */
 const HELD_BACK = 0.12;
 
+/** How somebody attacks: with what, in which hand, for how long, and with which hit of the chain. */
+export interface AttackOf {
+	weapon: Fighting;
+	hand: Hand;
+	windup: number;
+	strike: number;
+	step?: number;
+	isHeavy?: boolean;
+}
+
+/** The action of the character that shows somebody else's attack, with the weapon back until it lands. */
+export function attackAs(
+	{ action }: Pick<Teammate, "action">,
+	{ hand, isHeavy = false, step = 0, strike, weapon, windup }: AttackOf,
+): HeroAction {
+	if (action.kind !== "windup" && action.kind !== "strike") return { kind: "free" };
+	let isWaiting = action.kind === "windup";
+	let share = Math.min(1, action.time / (isWaiting ? windup : strike));
+	if (weapon === "bow" && isWaiting) {
+		let { full } = BOW[isHeavy ? "heavy" : "chain"][0]!.time;
+		return { kind: "charge", time: share * full, hand, weapon, isHeavy };
+	}
+	let swing = { kind: "swing", time: 0, step, struck: new Set<number>(), hand, weapon } as const;
+	let whole = timeOf({ ...swing, isHeavy });
+	let from = Math.max(HELD_BACK, blowOf({ ...swing, isHeavy })?.edge.from ?? 0);
+	let part = isWaiting ? from * share : from + (1 - from) * share;
+	return { ...swing, isHeavy, time: whole * part };
+}
+
 /** The action of the character that shows what the ally does with the weapon they hold. */
 function actionOf({ progress: { gear } }: Scene["game"], ally: Ally): HeroAction {
-	let { action, form, sinceHit } = ally;
+	let { form, sinceHit } = ally;
 	if (sinceHit < FLASH) return { kind: "stagger", time: 0, length: FLASH };
-	if (action.kind !== "windup" && action.kind !== "strike") return { kind: "free" };
-	let weapon = weaponOfTwin(gear);
-	let hand = handOfTwin(gear);
-	let isWaiting = action.kind === "windup";
-	let share = Math.min(1, action.time / (isWaiting ? form.windup : form.strike));
-	if (weapon === "bow" && isWaiting) {
-		let { full } = BOW.chain[0]!.time;
-		return { kind: "charge", time: share * full, hand, weapon, isHeavy: false };
-	}
-	let swing = { kind: "swing", time: 0, step: 0, struck: new Set<number>(), hand, weapon } as const;
-	let whole = timeOf({ ...swing, isHeavy: false });
-	let from = Math.max(HELD_BACK, blowOf({ ...swing, isHeavy: false })?.edge.from ?? 0);
-	let part = isWaiting ? from * share : from + (1 - from) * share;
-	return { ...swing, isHeavy: false, time: whole * part };
+	let { strike, windup } = form;
+	return attackAs(ally, { weapon: weaponOfTwin(gear), hand: handOfTwin(gear), windup, strike });
 }
 
 /** The character as the ally is now. */

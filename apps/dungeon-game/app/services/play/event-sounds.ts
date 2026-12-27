@@ -6,11 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DamageType } from "~/app/services/game/damage";
 import type { Game } from "~/app/services/game/engine";
-import type { SpellElement } from "~/app/services/game/magic/spells";
+import type { GuildmateId } from "~/app/services/game/guildmates/cast";
+import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
 import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
+import { COMPANIONS } from "~/app/services/game/companions/cast";
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { twoHanderOf } from "~/app/services/game/gear";
@@ -134,6 +137,11 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	deflected: ["floating-shield-impact", 0.6],
 	covered: ["living-armor-impact", 0.45],
 	burst: ["fireball-impact", 0.6],
+	"companion-signal": ["ready", 0.45],
+	"opened-foe": ["link-open", 0.65],
+	"team-blow": ["link-taken", 0.85],
+	knelt: ["wound", 0.6],
+	"helped-up": ["prayer", 0.5],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */
@@ -183,6 +191,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"ally-cast",
 	"ally-dart",
 	"ally-hit",
+	"companion-signal",
 	"ally-slam",
 	"ally-leap",
 	"ally-turned",
@@ -297,8 +306,28 @@ function lifeSound({ kind, species }: GameEvent): Sound | undefined {
 	return roar === null ? EVENT_SOUNDS[kind] : [roar, 0.8];
 }
 
+/** The spell a mage among the companions sounds like, by the element of their god. */
+function spellLike(damage: DamageType): SpellId {
+	if (damage === "wind") return "gust";
+	return damage === "light" ? "ray-of-light" : "venom-dart";
+}
+
+/** The sound of what a companion does with their own weapon; only their attacks and their shots are heard. */
+function companionSound(kind: GameEvent["kind"], who: GuildmateId): Sound | undefined {
+	let { damage, weapon, way } = COMPANIONS[who];
+	if (kind === "ally-dart" && way === "mage") return [`${spellLike(damage)}-impact`, 0.3];
+	if (kind === "ally-cast") {
+		if (way === "archer") return ["bow-release", 0.35];
+		return way === "mage" ? [`${spellLike(damage)}-flight`, 0.35] : ["swing", 0.3];
+	}
+	if (kind === "ally-slam") return ["golem-attack", 0.35];
+	if (kind !== "ally-swing") return undefined;
+	return [swingOf(weapon === "axe" ? "short-sword" : weapon), 0.35];
+}
+
 /** The sound of what an ally does: a rattle before it strikes, a louder one as it takes an order, and its own strike. */
-function allySound({ ally, kind }: GameEvent): Sound | undefined {
+function allySound({ ally, kind, who }: GameEvent): Sound | undefined {
+	if (who !== undefined) return companionSound(kind, who);
 	if (ally === undefined) return undefined;
 	let { spell } = ALLIES[ally];
 	if (kind === "ally-sent") return [`${spell}-flight`, 0.6];
@@ -325,7 +354,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "swing":
 			return swingAt(event, game);
 		case "hit":
-			return event.ally === undefined ? hitOf(game) : ["hit", 0.35];
+			return event.ally === undefined && event.who === undefined ? hitOf(game) : ["hit", 0.35];
 		case "dummy":
 			return hitOf(game);
 		case "ally-sent":

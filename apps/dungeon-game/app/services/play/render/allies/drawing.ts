@@ -5,7 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Ally } from "~/app/services/game/allies/state";
+import type { Ally, Teammate } from "~/app/services/game/allies/state";
 import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { ArrowLook, Vector } from "~/app/services/game/types";
 
@@ -49,7 +49,7 @@ export const FLASH = 0.09;
 const HOP = { time: 0.28, high: 5 } as const;
 
 /** Where an ally is drawn: it trembles while it prepares a strike, and hops as it takes an order. */
-export function placeOf({ action, sinceSent, x, y }: Ally, time: number): Vector {
+export function placeOf({ action, sinceSent, x, y }: Teammate, time: number): Vector {
 	let tremble = action.kind === "windup" ? snap(Math.sin(time * 70) * 0.5) : 0;
 	let hop = sinceSent < HOP.time ? Math.sin((sinceSent / HOP.time) * Math.PI) * HOP.high : 0;
 	return { x: snap(x) + tremble, y: snap(y - hop) };

@@ -59,7 +59,7 @@ function cast(game: Game): void {
 /** Puts a decoy already risen in a fight. */
 function decoyAt(game: Game, x: number, y: number, level = 1): Ally {
 	callAlly(game, "decoy", { x, y }, { isWoven: false, level });
-	let decoy = game.allies.at(-1)!;
+	let decoy = game.allies.at(-1) as Ally;
 	decoy.action = { kind: "free", time: 0 };
 	return decoy;
 }

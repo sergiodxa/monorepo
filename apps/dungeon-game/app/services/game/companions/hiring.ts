@@ -23,6 +23,7 @@ import { PAY } from "./balance";
 import { namesToday, placesOpen } from "./board";
 import { COMPANIONS } from "./cast";
 import { trustOf } from "./state";
+import { floorOfCompanions } from "./strength";
 
 /** Why somebody cannot be hired right now: no place left for them, or not enough coins on the character. */
 export type HireRefusal = "full" | "coins";
@@ -41,11 +42,6 @@ export interface Offer extends CompanionStyle {
 	isHired: boolean;
 	/** What keeps them from being hired, or null when they can be; always null for somebody hired. */
 	refusal: HireRefusal | null;
-}
-
-/** The floor a companion is up to: the deepest one the character has reached. */
-export function floorOfCompanions({ deepest }: Pick<Progress, "deepest">): number {
-	return Math.max(1, deepest);
 }
 
 /** The advance somebody asks for, in coins, which their trust makes smaller. */

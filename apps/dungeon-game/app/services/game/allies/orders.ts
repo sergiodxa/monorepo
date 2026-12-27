@@ -67,7 +67,7 @@ export function allyToSend(game: Game, slot: number): Ally | null {
 	if (game.allies.length === 0) return null;
 	let status = game.magic.status(slot);
 	let kind = status === null ? null : calledBy(status.known.spell);
-	let ally = game.allies.find((one) => one.kind === kind);
+	let ally = game.allies.find((one): one is Ally => one.kind === kind);
 	if (status === null || ally === undefined || ally.form.isStill === true) return null;
 	if (ally.life < ORDERS.renews && status.affordable && status.cooling === 0) return null;
 	return game.room.foes.some((foe) => canGoFor(game, ally, foe)) ? ally : null;
@@ -133,7 +133,7 @@ export class Orders {
 			}
 			let inHand = this.#inHand.get(slot);
 			if (inHand === undefined) return isDown;
-			let ally = game.allies.find(({ kind }) => kind === inHand.ally);
+			let ally = game.allies.find((one): one is Ally => one.kind === inHand.ally);
 			if (ally !== undefined) this.#hold(game, ally, { ...inHand, slot, isDown }, input, seconds);
 			else this.#inHand.delete(slot);
 			return ally === undefined && isDown;

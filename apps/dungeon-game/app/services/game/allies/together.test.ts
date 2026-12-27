@@ -22,7 +22,7 @@ import { bestow, isEnchanted } from "../magic/boons";
 import { SPELLBOOK } from "../magic/spells";
 
 import type { AllyKind } from "./kinds/index";
-import type { Ally } from "./state";
+import type { Ally, Teammate } from "./state";
 
 import { ALLY_TIMES } from "./balance";
 import { callAlly } from "./company";
@@ -67,7 +67,7 @@ function cast(game: Game, slot: number): void {
 }
 
 /** The kinds of the allies in the room, in the order they came. */
-function kindsOf(game: Game): AllyKind[] {
+function kindsOf(game: Game): Teammate["kind"][] {
 	return game.allies.map(({ kind }) => kind);
 }
 

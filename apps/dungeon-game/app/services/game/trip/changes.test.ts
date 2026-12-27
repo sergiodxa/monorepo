@@ -9,7 +9,7 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { Ally } from "../allies/state";
+import type { Teammate } from "../allies/state";
 import type { Progress, Room } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
@@ -115,7 +115,7 @@ describe("a trip that goes on", () => {
 
 			expect(next.progress.magic.slots).toEqual(magic.slots);
 			let staying = game.allies.filter(({ left }) => left === Infinity);
-			let told = ({ kind, level, life, species }: Ally) => ({ kind, level, life, species });
+			let told = ({ kind, level, life, species }: Teammate) => ({ kind, level, life, species });
 			expect(next.allies.map(told)).toEqual(staying.map(told));
 			for (let step = 0; step < 60; step++) next.step(NO_CONTROLS);
 			expect(next.allies).toHaveLength(staying.length);

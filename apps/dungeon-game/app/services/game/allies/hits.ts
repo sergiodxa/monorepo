@@ -13,6 +13,8 @@ import type { HitEffects } from "../weapons/effects";
 
 import { landingWith } from "../casting";
 import { directionTo, FACINGS, facingOf } from "../combat";
+import { hitWithCompanion } from "../companions/blows";
+import { kneel } from "../companions/kneeling";
 import { isAnimal } from "../favors";
 import { isBoss } from "../foes/bosses";
 import { WITHIN_REACH } from "../foes/marks";
@@ -26,10 +28,10 @@ import { isBlocked } from "../movement";
 import { followHit, happen, namedHit } from "../named/named";
 import { joinEffects } from "../weapons/effects";
 
-import type { Ally } from "./state";
+import type { Ally, Teammate } from "./state";
 
 import { ANSWERS, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
-import { auraOn, hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
+import { auraOn, eventOf, hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
 
 /** How directly a hit has to come at an ally's front for its shield to be in the way, as a cosine. */
 const FRONT = 0.35;
@@ -69,10 +71,11 @@ function stunOf(ally: Ally): number {
 /** Lands a hit of an ally on a foe, and answers whether it got past its shield. */
 export function hitFoe(
 	game: Game,
-	ally: Ally,
+	ally: Teammate,
 	foe: Foe,
 	{ direction, share = 1 }: Landing,
 ): boolean {
+	if (ally.mate !== null) return hitWithCompanion(game, ally, foe, { direction, share });
 	if (isBeaten(foe) || foe.isDummy === true || isUnseen(foe)) return false;
 	if (isLeftToHero(game, foe)) return false;
 	let { damage, spell } = ally.form;
@@ -99,7 +102,7 @@ export function hitFoe(
 /** Hits every awake foe around a point, away from it. */
 export function burstAround(
 	game: Game,
-	ally: Ally,
+	ally: Teammate,
 	{ except, radius, share, x, y }: Vector & { radius: number; share: number; except?: Foe },
 ): void {
 	let near = game.room.foes.filter(
@@ -118,8 +121,12 @@ export function wither(game: Game, ally: Ally, share: number): void {
 	if (ally.life <= 0) fall(game, ally);
 }
 
-/** Takes an ally out of the room as it falls apart, with whatever its spell leaves then. */
-function fall(game: Game, ally: Ally): void {
+/** Takes an ally out of the room as it falls apart, with whatever its spell leaves then; a companion kneels. */
+function fall(game: Game, ally: Teammate): void {
+	if (ally.mate !== null) {
+		kneel(game, ally);
+		return;
+	}
 	game.allies = game.allies.filter((one) => one !== ally);
 	game.emit("ally-fell", ally, { ally: ally.kind });
 	happen(game, "ally-fell", { at: ally });
@@ -164,7 +171,7 @@ export function stepAnswers({ room }: Game, seconds: number): void {
  * share, and one that has learned to gives part of a close one back to `from`, which the character's armor
  * answers too.
  */
-export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = null): boolean {
+export function strikeAlly(game: Game, ally: Teammate, hit: Hit, from: Foe | null = null): boolean {
 	if (!isOpenToHits(ally) || !game.allies.includes(ally)) return false;
 	let { guards, isFirm } = ally.form;
 	let front = FACINGS[ally.facing];
@@ -175,7 +182,7 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 	ally.life = Math.max(0, ally.life - taken / wholeOfAlly(game, ally));
 	ally.safe = ALLY_TIMES.safe;
 	ally.sinceHit = 0;
-	game.emit("ally-hit", ally, { ally: ally.kind });
+	game.emit("ally-hit", ally, eventOf(ally));
 	let isShielded = isFacing && guards.front < 1;
 	if (!isFirm && !isShielded) {
 		let push = { x: hit.direction.x * 60, y: hit.direction.y * 60 };
@@ -187,7 +194,7 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 	if (isClose && isFacing && hasEffect(ally, "reflect")) {
 		hitFoe(game, ally, from!, { direction: directionTo(ally, from!), share: returned });
 	}
-	if (from !== null && away < WITHIN_REACH) {
+	if (from !== null && ally.mate === null && away < WITHIN_REACH) {
 		answerFor(game, from, hit, isFacing && guards.front < guards.rest);
 	}
 	if (ally.life <= 0) fall(game, ally);
@@ -214,7 +221,7 @@ export function coverHero(game: Game, hit: Hit): boolean {
 	if (!isBlocked({ room }, spot)) Object.assign(ally, spot);
 	ally.facing = facingOf(back);
 	ally.covers = every;
-	game.emit("covered", ally, { ally: ally.kind });
+	game.emit("covered", ally, eventOf(ally));
 	let { by } = hit;
 	let from = by?.by === "foe" ? room.foes.find(({ id }) => id === by.id) : undefined;
 	strikeAlly(game, ally, hit, from ?? null);
@@ -224,8 +231,8 @@ export function coverHero(game: Game, hit: Hit): boolean {
 /** Lands an attack of a foe on every ally it covers. */
 export function sweepAllies(
 	game: Game,
-	covers: (ally: Ally) => boolean,
-	hitOn: (ally: Ally) => Hit,
+	covers: (ally: Teammate) => boolean,
+	hitOn: (ally: Teammate) => Hit,
 	from: Foe | null = null,
 ): void {
 	for (let ally of game.allies) if (covers(ally)) strikeAlly(game, ally, hitOn(ally), from);

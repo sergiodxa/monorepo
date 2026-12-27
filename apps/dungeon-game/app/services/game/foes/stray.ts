@@ -98,8 +98,9 @@ export function strayOf(game: Game, foe: Foe): Stray | null {
 	let { confused } = mindOf(foe);
 	if (confused !== null) return confused.blows;
 	let quarry = quarryOf(game, foe);
-	if (!isAlly(quarry) || quarry.form.isStill !== true) return null;
-	let { spell } = quarry.form;
+	if (!isAlly(quarry) || quarry.mate !== null) return null;
+	let { isStill, spell } = quarry.form;
+	if (isStill !== true) return null;
 	return { power: powerOfAlly(game, quarry), bite: SPELLBOOK[spell].numbers.bite, spell };
 }
 

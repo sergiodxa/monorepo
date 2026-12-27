@@ -10,11 +10,13 @@ import type { Hit, Outcome } from "./combat";
 import type { DamageType } from "./damage";
 import type { Game } from "./engine";
 import type { Edge } from "./gods";
-import type { Harm, StrikeMark } from "./growth/types";
+import type { Happening, Harm, StrikeMark } from "./growth/types";
+import type { GuildmateId } from "./guildmates/cast";
 import type { SpellId } from "./magic/spells";
 import type { Blow } from "./trophies";
 import type { Foe, Hero, HeroAction, Protection, Room, Slot, Vector, WeaponItem } from "./types";
 import type { Verdict } from "./weaknesses";
+import type { HitEffects } from "./weapons/effects";
 
 import { ail, sicken } from "./ailing";
 import { canRise } from "./allies/forms";
@@ -54,6 +56,7 @@ import {
 import { giveUp, noteFall } from "./below";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
+import { learnFrom, leftToHero, noteTeamBlow, teamPower } from "./companions/blows";
 import { WEAPON_DAMAGE } from "./damage";
 import { dawn, harvest, isAnimal, plightOf, readMark, takeRoot, temper } from "./favors";
 import {
@@ -69,6 +72,7 @@ import {
 import { isBoss } from "./foes/bosses";
 import { outlive } from "./foes/falls";
 import { isLone } from "./foes/guardian";
+import { mindOf } from "./foes/mind";
 import { standsFirm } from "./foes/poise";
 import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
 import {
@@ -560,6 +564,8 @@ export interface Strike {
 	ignoresShield?: boolean;
 	/** What it was made with, which the character's god looks at. */
 	harm?: Harm;
+	/** The companion who landed it, for one of theirs. */
+	by?: GuildmateId;
 	/** What else it was, for the growth to learn from. */
 	marks?: ReadonlyArray<StrikeMark>;
 	/** The weapon it landed with, when one did. */
@@ -597,6 +603,47 @@ function meet(game: Game, foe: Foe, hit: Hit, harm: Harm): Hit | null {
 }
 
 /**
+ * Notes a hit of the character's own, which keeps whoever fights beside them in the fight, and answers what an
+ * opening left by a companion multiplies it by.
+ */
+function joinFight(game: Game, foe: Foe, harm: Harm, bite: number): number {
+	if (harm !== "melee" && harm !== "bow" && harm !== "spell") return 1;
+	game.leftAlone = 0;
+	game.struckIn = game.room;
+	return teamPower(foe, bite);
+}
+
+/** Tells the growth about a hit that reached a foe; it learns nothing from what a companion does. */
+function tellStruck(
+	game: Game,
+	foe: Foe,
+	harm: Harm,
+	how: Pick<
+		Extract<Happening, { kind: "struck" }>,
+		"isLit" | "isUnseen" | "marks" | "near" | "spell"
+	>,
+): void {
+	if (harm === "companion") return;
+	tell(game, {
+		kind: "struck",
+		with: harm,
+		isMission: foe.isMission === true,
+		isSlowed: foe.slowed > 0,
+		isPoisoned: foe.poisoned > 0,
+		...plightOf(game, foe),
+		isEnchanted: isEnchanted(game.hero),
+		...how,
+	});
+}
+
+/** Leaves on a foe what stays with it after a hit, which from then on is the character's unless a companion landed it. */
+function leaveOn(foe: Foe, harm: Harm, effects: HitEffects = {}): void {
+	leave(foe, effects);
+	let { burn = 0, poison = 0 } = effects;
+	if (harm !== "companion" && burn + poison > 0) mindOf(foe).isAiledByMate = false;
+}
+
+/**
  * Resolves a hit on a foe, and removes it when it runs out of wounds. One its armor stops leaves an
  * attack on its way untouched, one that breaks a shield is spent on it, and one during an opening never
  * shortens it. A wanderer braces itself until it rests. Only the character's own hits count as unseen ones.
@@ -609,6 +656,7 @@ export function hurt(
 	open: number,
 	{
 		bite = 1,
+		by,
 		cast,
 		harm = "returned",
 		ignoresShield = false,
@@ -620,8 +668,8 @@ export function hurt(
 		weapon = null,
 	}: Strike = {},
 ): boolean {
-	if (harm === "melee" || harm === "bow" || harm === "spell") game.leftAlone = 0;
-	let landed = meet(game, foe, coming, harm);
+	let team = joinFight(game, foe, harm, bite);
+	let landed = meet(game, foe, { ...coming, power: coming.power * team }, harm);
 	if (landed === null) return false;
 	let verdict = verdictOf(foe, landed.damage, game.floor);
 	let factor = factorOf(verdict, game.floor);
@@ -631,7 +679,7 @@ export function hurt(
 	let isBraced = isLone(foe.species) && !isOpen(foe);
 	let kept = (isBraced ? BRACED : 1) * (isWarded(game, foe) ? TRAITS.ward.share : 1);
 	let surprise = !isAwake(foe);
-	let isStealthy = surprise && harm !== "ally";
+	let isStealthy = surprise && harm !== "ally" && harm !== "companion";
 	let isUp = !ignoresShield && isGuarding(foe);
 	let guard = isUp ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
 	let push = pushOf(hit, way);
@@ -665,31 +713,29 @@ export function hurt(
 		alert(game, foe);
 		return false;
 	}
-	tell(game, {
-		kind: "struck",
-		with: harm,
+	if (team > 1) noteTeamBlow(game, foe);
+	tellStruck(game, foe, harm, {
 		near: nearHero(game) + (surprise ? 1 : 0),
-		isMission: foe.isMission === true,
 		isUnseen: isStealthy,
-		isSlowed: foe.slowed > 0,
-		isPoisoned: foe.poisoned > 0,
 		isLit: hit.damage === "light",
-		...plightOf(game, foe),
-		isEnchanted: isEnchanted(game.hero),
 		marks,
 		...(spell === undefined ? {} : { spell }),
 	});
 	noteHit(foe, harm);
-	if (hit.effects !== undefined) leave(foe, hit.effects);
+	leaveOn(foe, harm, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
 	else
-		foe.life = Math.max(0, foe.life - biteOf(foe, bite * kept, { factor, power: power * factor }));
+		foe.life = Math.max(
+			harm === "companion" ? leftToHero(foe) : 0,
+			foe.life - biteOf(foe, bite * kept * team, { factor, power: power * factor }),
+		);
 	let ally = harm === "ally" && spell !== undefined ? calledBy(spell) : null;
 	game.emit(outcome.result === "stopped" || kept < 1 ? "stopped" : "hit", foe, {
 		...(isCritical ? { isCritical } : {}),
 		...(ally === null ? {} : { ally }),
+		...(by === undefined ? {} : { who: by }),
 	});
 	alert(game, foe);
 	if (foe.life > 0) {
@@ -750,6 +796,7 @@ export function stepSign(game: Game, foe: Foe): void {
  * second; poison and slowness run out. An immune foe sheds its own, and one left without life falls.
  */
 export function suffer(game: Game, foe: Foe): void {
+	let { isAiledByMate } = mindOf(foe);
 	let fire = factorOf(verdictOf(foe, "fire", game.floor), game.floor);
 	let venom = factorOf(verdictOf(foe, "darkness", game.floor), game.floor);
 	if (fire === 0) foe.burning = 0;
@@ -761,7 +808,7 @@ export function suffer(game: Game, foe: Foe): void {
 		foe.burning = Math.max(0, before - FIXED_STEP);
 		foe.armor.condition = Math.max(0, foe.armor.condition - armor * fire * FIXED_STEP);
 		foe.life = Math.max(0, foe.life - biteOf(foe, life * FIXED_STEP, { factor: fire }));
-		if (Math.ceil(foe.burning) < Math.ceil(before)) {
+		if (Math.ceil(foe.burning) < Math.ceil(before) && !isAiledByMate) {
 			game.train("magic", KAGUTSUCHI.earns, foe);
 			let isMission = foe.isMission === true;
 			tell(game, { kind: "struck", with: "fire", near: nearHero(game), isMission });
@@ -772,7 +819,9 @@ export function suffer(game: Game, foe: Foe): void {
 	let isBurning = foe.burning > 0;
 	stepAilments(foe, FIXED_STEP);
 	foe.life = Math.max(0, life - biteOf(foe, life - foe.life, { factor: venom }));
-	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned", { isBurning, isPoisoned });
+	if (foe.life > 0) return;
+	let harm: Harm = life <= 0 ? "fire" : "returned";
+	fell(game, foe, isAiledByMate ? "companion" : harm, { isBurning, isPoisoned });
 }
 
 /** How a foe fell: before it noticed, by which cast or which swing, and to which hit, when one did it. */
@@ -796,6 +845,11 @@ interface Fall {
 
 /** Tells the growth about a foe that has just fallen, and about the last one of the room. */
 function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
+	if (harm === "companion") {
+		learnFrom(game, foe);
+		if (game.room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
+		return;
+	}
 	let { cast, isLit = false, isUnseen = false, swing } = how;
 	let { isBurning = foe.burning > 0, isPoisoned = foe.poisoned > 0, spell } = how;
 	let { allies, hero } = game;
@@ -816,7 +870,9 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		isEscorted: allies.some(isAnimal),
 		isEnchanted: isEnchanted(hero),
 		isPlanted: (hero.firm ?? 0) >= ATHENA.after,
-		isAccompanied: allies.some(({ x, y }) => Math.hypot(x - foe.x, y - foe.y) <= HADES.reach),
+		isAccompanied: allies.some(
+			({ mate, x, y }) => mate === null && Math.hypot(x - foe.x, y - foe.y) <= HADES.reach,
+		),
 		wounds: hero.wounds,
 		...(spell === undefined ? {} : { spell }),
 		...(cast === undefined ? {} : { cast }),

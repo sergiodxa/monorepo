@@ -10,34 +10,37 @@ import type { Game } from "../engine";
 import type { Foe, Vector } from "../types";
 
 import { directionTo, facingOf } from "../combat";
+import { hitWithCompanion } from "../companions/blows";
+import { stepCompanion, stepCompany } from "../companions/fight";
 import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
 import { isKeptQuiet, isLeftToAllies, isLeftToHero } from "../growth/missions";
 import { knownSpell } from "../magic/progress";
 import { isBlocked, move, wayTo } from "../movement";
-import { wade } from "../world/conditions";
 import { isInSight, isWall } from "../world/geometry";
 
 import type { LeapNumbers, PounceNumbers, ShotNumbers } from "./ally";
-import type { Ally, AllyAction, AllyOrder, Dart } from "./state";
+import type { Ally, AllyAction, AllyOrder, Dart, Teammate } from "./state";
 
-import {
-	ALLY_EFFECTS,
-	ALLY_TIMES,
-	ALONE,
-	CATCHES_UP,
-	COMPANY,
-	LEASH,
-	ORDERS,
-	STARTS,
-} from "./balance";
+import { ALLY_EFFECTS, ALLY_TIMES, ALONE, LEASH, ORDERS, STARTS } from "./balance";
 import { chooseForm, goThrough, isLasting } from "./blows";
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
 import { flash, stepPresence } from "./presence";
 import { comeOut, goOn, shareOn } from "./stalks";
-import { hasEffect } from "./state";
+import { eventOf, hasEffect } from "./state";
 import { numbersFor } from "./twin";
+import {
+	canReach,
+	DART_HEIGHT,
+	distanceOf,
+	follow,
+	nearestThreat,
+	separate,
+	stepAside,
+	turnTo,
+	walk,
+} from "./walking";
 
 /** What the foe an ally already fights is worth over the rest. */
 const STAYS_ON = 0.7;
@@ -49,32 +52,16 @@ const CLOSES = 0.6;
 /** How far a foe has to get for an ally to drop the blow it prepares, in times its reach. */
 const GIVES_UP = 1.7;
 
-/** How high over its feet an ally shoots, and the room its dart wants on each side, in pixels. */
-const DART_HEIGHT = 4;
-const DART_LANE = 3;
-
 /** What a foe out of sight, behind a pillar or around a corner, counts as further. */
 const AROUND = 60;
-
-/** Moves an ally, and counts its steps. Answers whether it met something solid. */
-function walk(game: Game, ally: Ally, way: Vector, speed: number, seconds: number): boolean {
-	let pace = ally.form.flies === true ? 1 : wade(game.room, ally);
-	let far = speed * seconds * pace;
-	ally.walked += far;
-	return move(game.room, ally, { x: way.x * far, y: way.y * far }, { foe: true });
-}
-
-/** How far apart two figures are. */
-function distanceOf(one: Vector, other: Vector): number {
-	return Math.hypot(one.x - other.x, one.y - other.y);
-}
 
 /**
  * Whether an ally can hurt a foe: in the open and still fighting. One that has noticed nobody is safe only
  * where the character has to go unnoticed, unless they sent the ally at it.
  */
-function isFair({ progress, room }: Game, { order }: Ally, foe: Foe): boolean {
+function isFair({ progress, room }: Game, { mate, order }: Teammate, foe: Foe): boolean {
 	if (isBeaten(foe) || isUnseen(foe) || foe.isDummy === true) return false;
+	if (mate !== null) return isAwake(foe);
 	return (
 		isAwake(foe) ||
 		foe === order?.foe ||
@@ -98,20 +85,6 @@ function isWithinReach({ hero, room }: Game, ally: Ally, foe: Foe): boolean {
 /** Whether an ally has to stay on the spot it was sent to. */
 function isHolding({ form, order }: Ally): boolean {
 	return order !== null && order.foe === null && form.shot?.holds === true;
-}
-
-/**
- * Whether an ally sees a foe and, if it shoots, its dart has a clear lane there. A dart flies higher than the
- * feet of whoever shoots it, and meets the corner of a pillar that a look goes past.
- */
-function canReach({ room }: Game, ally: Ally, foe: Foe): boolean {
-	if (!isInSight(room, ally, foe)) return false;
-	if (ally.form.shot === undefined) return true;
-	let way = directionTo(ally, foe);
-	return [-DART_LANE, DART_LANE].every((side) => {
-		let edge = ({ x, y }: Vector) => ({ x: x - way.y * side, y: y - DART_HEIGHT + way.x * side });
-		return isInSight(room, edge(ally), edge(foe));
-	});
 }
 
 /** Whether an ally that stays where it rose has a foe at the distance it shoots from, and in sight. */
@@ -165,36 +138,6 @@ function chooseTarget(game: Game, ally: Ally): Foe | null {
 	return best;
 }
 
-/** Starts something else. */
-function turnTo(ally: Ally, action: AllyAction): void {
-	ally.action = action;
-}
-
-/** Puts an ally that was left behind beside the character. */
-function catchUp(game: Game, ally: Ally): void {
-	Object.assign(ally, placeBeside(game, game.hero));
-	Object.assign(ally, { stuck: 0, target: null });
-	game.emit("ally-back", ally, { ally: ally.kind });
-}
-
-/** Goes after the character, faster the further they are, and waits near them. */
-function follow(game: Game, ally: Ally, seconds: number): void {
-	let { hero, room } = game;
-	let distance = distanceOf(ally, hero);
-	if (distance <= COMPANY.near) {
-		ally.stuck = 0;
-		return;
-	}
-	let way = wayTo(room, ally, hero);
-	let { speed } = ally.form;
-	let hurry = distance > LEASH.far ? LEASH.runs : 1;
-	walk(game, ally, way, speed * hurry, seconds);
-	ally.facing = facingOf(way);
-	let isCloser = distanceOf(ally, hero) < distance - speed * seconds * 0.2;
-	ally.stuck = isCloser || distance < LEASH.far ? 0 : ally.stuck + seconds;
-	if (distance > CATCHES_UP.far || ally.stuck > CATCHES_UP.stuck) catchUp(game, ally);
-}
-
 /**
  * Goes to the spot an ally was sent to and waits there. After a while with nobody to fight, or without
  * getting any closer, the order ends and it goes back to the character.
@@ -232,30 +175,6 @@ function heed({ room }: Game, ally: Ally): void {
 	if (foe !== null && (isBeaten(foe) || !room.foes.includes(foe))) ally.order = null;
 }
 
-/** Steps out of the character's way, to the side they are not walking to. */
-function stepAside(game: Game, ally: Ally, seconds: number): void {
-	let { hero } = game;
-	if (distanceOf(ally, hero) >= COMPANY.aside) return;
-	let away = directionTo(hero, ally);
-	let { speed } = ally.form;
-	if (walk(game, ally, away, speed, seconds)) {
-		walk(game, ally, { x: -away.y, y: away.x }, speed, seconds);
-	}
-}
-
-/** Keeps the allies from standing on top of each other. */
-function separate(game: Game, ally: Ally): void {
-	for (let other of game.allies) {
-		if (other === ally) continue;
-		let distance = distanceOf(ally, other);
-		if (distance >= COMPANY.apart) continue;
-		let away =
-			distance === 0 ? { x: ally.form.speed % 2 ? 1 : -1, y: 0 } : directionTo(other, ally);
-		let share = (COMPANY.apart - distance) / 4;
-		move(game.room, ally, { x: away.x * share, y: away.y * share }, { foe: true });
-	}
-}
-
 /**
  * Goes up to a foe, or to where it can shoot it, and begins a strike once it reaches; one that stalks comes
  * out behind it instead.
@@ -279,14 +198,6 @@ function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 	let way = wayTo(game.room, ally, target);
 	walk(game, ally, way, speed, seconds);
 	ally.facing = facingOf(way);
-}
-
-/** The nearest foe that fights and is closer to an ally than it likes, or null. */
-function nearestThreat({ room }: Game, ally: Ally, keeps: number): Foe | null {
-	let near = room.foes.filter(
-		(foe) => isAwake(foe) && !isBeaten(foe) && !isUnseen(foe) && distanceOf(ally, foe) <= keeps,
-	);
-	return near.sort((one, other) => distanceOf(ally, one) - distanceOf(ally, other))[0] ?? null;
 }
 
 /** Steps back between two shots from a foe that came too close, unless the ally has a spot to hold. */
@@ -565,12 +476,14 @@ function touchedBy(game: Game, { owner, passed, x, y }: Dart): Foe | undefined {
 }
 
 /** Lands a shot on a foe, and answers whether it got into it; a stun counts for the next ones. */
-function pin(game: Game, { owner, velocity }: Dart, foe: Foe): boolean {
+function pin(game: Game, { isOpener, owner, velocity }: Dart, foe: Foe): boolean {
 	let direction = directionTo({ x: 0, y: 0 }, velocity);
 	if (reflects(foe, direction)) {
 		game.emit("blocked", foe);
 		return false;
 	}
+	if (owner.mate !== null)
+		return hitWithCompanion(game, owner, foe, { direction, isOpener: isOpener === true });
 	let landed = hitFoe(game, owner, foe, { direction });
 	if (landed && owner.stuns <= 0) owner.stuns = ALLY_EFFECTS.stunEvery;
 	return landed;
@@ -587,8 +500,9 @@ function fly(game: Game, dart: Dart, seconds: number): boolean {
 	let struck = touchedBy(game, dart);
 	if (struck === undefined && dart.left > 0 && !isWall(game.room, x, y)) return true;
 	let landed = struck !== undefined && pin(game, dart, struck);
-	let burst = hasEffect(owner, "explode") ? owner.form.shot?.burst : undefined;
-	game.emit("ally-dart", dart, { ally: owner.kind, radius: burst?.radius ?? 0 });
+	let burst =
+		owner.mate !== null || hasEffect(owner, "explode") ? owner.form.shot?.burst : undefined;
+	game.emit("ally-dart", dart, { ...eventOf(owner), radius: burst?.radius ?? 0 });
 	if (landed && dart.through > 0) {
 		dart.through--;
 		dart.passed.add(struck!);
@@ -611,9 +525,12 @@ function fly(game: Game, dart: Dart, seconds: number): boolean {
  * leaves them whole.
  */
 function wear(game: Game, seconds: number): void {
-	let { allies, progress } = game;
-	let fighters = allies.filter(({ target }) => target !== null && isAwake(target));
-	if (fighters.length === 0) return;
+	let { allies, progress, room } = game;
+	let fighters = allies.filter(
+		(one): one is Ally => one.mate === null && one.target !== null && isAwake(one.target),
+	);
+	let hasCompany = allies.some(({ mate }) => mate !== null) && room.foes.some(isAwake);
+	if (fighters.length === 0 && !hasCompany) return;
 	if (fighters.some(({ target }) => isLeftToAllies(progress.god, target!))) return;
 	game.leftAlone += seconds;
 	if (game.leftAlone < ALONE.grace) return;
@@ -623,8 +540,13 @@ function wear(game: Game, seconds: number): void {
 /** Advances every ally by a step, and what they threw. */
 export function stepAllies(game: Game, seconds: number): void {
 	wear(game, seconds);
+	stepCompany(game, seconds);
 	stepAnswers(game, seconds);
 	for (let ally of game.allies) {
+		if (ally.mate !== null) {
+			stepCompanion(game, ally, seconds);
+			continue;
+		}
 		if (ally.form.isTwin === true) ally.form = numbersFor(game.progress.gear, ally.kind);
 		let known = knownSpell(game.progress.magic, ally.form.spell);
 		ally.level = Math.max(ally.level, known?.level ?? 1);

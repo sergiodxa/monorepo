@@ -158,8 +158,9 @@ function drawAimedOrder(brush: Brush, scene: Scene, order: AimedOrder): void {
  * Those with the same order get one inside of another.
  */
 export function drawOrders(brush: Brush, { game, time }: Scene): void {
-	for (let [index, { kind, order }] of game.allies.entries()) {
-		if (order === null) continue;
+	for (let [index, ally] of game.allies.entries()) {
+		if (ally.mate !== null || ally.order === null) continue;
+		let { kind, order } = ally;
 		let { foe } = order;
 		if (foe !== null && isUnseen(foe)) continue;
 		let size = foe === null ? 1 : grownBy(foe);

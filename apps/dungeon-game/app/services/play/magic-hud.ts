@@ -7,6 +7,7 @@
  */
 
 import type { AllyKind } from "~/app/services/game/allies/kinds/index";
+import type { Ally } from "~/app/services/game/allies/state";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic, SlotStatus } from "~/app/services/game/magic/magic";
@@ -177,15 +178,16 @@ const FACE = {
 } as const;
 
 /**
- * Draws who fights beside the character, each with what is left of its life under its face, in the line
+ * Draws whoever a spell called to fight beside the character, each with what is left of its life under its face, in the line
  * of the mana after the slots a screen shows there.
  */
 export function drawCompany(
 	context: CanvasRenderingContext2D,
-	{ allies }: Pick<Game, "allies">,
+	{ allies: all }: Pick<Game, "allies">,
 	{ slots, y }: { slots: number; y: number },
 ): void {
 	let { bar, edge, full, low, size, step } = FACE;
+	let allies = all.filter((ally): ally is Ally => ally.mate === null);
 	let first = BAR.x + BAR.width + SLOT.gap + slots * SLOT.step;
 	for (let [index, { kind, life }] of allies.entries()) {
 		let x = first + index * step;

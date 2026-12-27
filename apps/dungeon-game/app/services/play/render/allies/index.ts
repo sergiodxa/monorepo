@@ -19,6 +19,13 @@ import type { SpellLight } from "../magic/drawing";
 import type { Brush, Scene, Standing } from "../scene";
 
 import { castShadow } from "../brush";
+import {
+	companionLight,
+	companionShotLight,
+	companionStanding,
+	drawCompanionShot,
+} from "../companions/index";
+import { drawCompanionSigns, drawOpenings } from "../companions/signs";
 import { FLOOR } from "../marks";
 import { drawEffectAt } from "../studio";
 
@@ -69,6 +76,9 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */
 const BAR = { width: 14, height: 3, full: "#58e8c0", low: "#f0b050", edge: "#0e2228" } as const;
+
+/** How high the top of a companion is over their feet, in units. */
+const COMPANION_TALL = 26;
 
 /** How much of an ally out of sight shows, which is enough for whoever called it to follow it. */
 const VEILED = 0.38;
@@ -134,33 +144,45 @@ function auraOf(brush: Brush, { time }: Scene, ally: Ally): Standing[] {
 
 /** The allies of the character and what they leave on the floor, each to draw at its turn. */
 export function alliesOf(brush: Brush, scene: Scene): Standing[] {
-	return scene.game.allies.flatMap((ally) => [
-		{ y: ally.y, draw: () => drawAlly(brush, scene, ally) },
-		...embersOf(brush, ally),
-		...auraOf(brush, scene, ally),
-	]);
+	return scene.game.allies.flatMap((ally) =>
+		ally.mate !== null
+			? companionStanding(brush, scene, ally)
+			: [
+					{ y: ally.y, draw: () => drawAlly(brush, scene, ally) },
+					...embersOf(brush, ally),
+					...auraOf(brush, scene, ally),
+				],
+	);
 }
 
 /** Draws what the allies shot, with its shadow under it. */
 export function drawDarts(brush: Brush, scene: Scene): void {
-	for (let { owner, velocity, x, y } of scene.game.darts) {
-		castShadow(brush, x, y + 6, 0.5);
+	for (let { isOpener = false, owner, velocity, x, y } of scene.game.darts) {
 		let turn = Math.atan2(velocity.y, velocity.x);
+		if (owner.mate !== null) {
+			drawCompanionShot(brush, scene, owner, { x, y, turn, isOpener });
+			continue;
+		}
+		castShadow(brush, x, y + 6, 0.5);
 		ALLY_DRAWINGS[owner.kind].shot?.draw(brush, scene, { x, y, turn, look: owner.form.shot?.look });
 	}
 }
 
 /** The light of each ally, of each dart and of what they leave burning, which keeps them in sight in the dark. */
 export function alliesLights({ allies, darts }: Scene["game"]): SpellLight[] {
-	let eyes = allies.map(({ kind, x, y }) => {
+	let eyes = allies.map((ally) => {
+		if (ally.mate !== null) return companionLight(ally);
+		let { kind, x, y } = ally;
 		let { glow, high = 12, size } = ALLY_DRAWINGS[kind].light;
 		return { glow, size, x, y: y - high };
 	});
 	let thrown = darts.flatMap(({ owner, x, y }) => {
+		if (owner.mate !== null) return companionShotLight(owner, { x, y });
 		let { shot } = ALLY_DRAWINGS[owner.kind];
 		return shot === undefined ? [] : [{ ...shot.light, x, y }];
 	});
-	let left = allies.flatMap(({ embers, kind }) =>
+	let called = allies.filter((ally): ally is Ally => ally.mate === null);
+	let left = called.flatMap(({ embers, kind }) =>
 		embers
 			.filter((_, index) => index % EMBERS.each === 0)
 			.map(({ time, x, y }) => {
@@ -172,12 +194,18 @@ export function alliesLights({ allies, darts }: Scene["game"]): SpellLight[] {
 }
 
 /** Draws over the dark the life of each ally that was hit a moment ago or has little left. */
-export function drawAllySigns({ context }: Brush, { game }: Scene): void {
-	for (let { kind, life, sinceHit, x, y } of game.allies) {
+export function drawAllySigns(brush: Brush, scene: Scene): void {
+	let { context } = brush;
+	drawOpenings(brush, scene);
+	for (let ally of scene.game.allies) {
+		let { life, sinceHit, x, y } = ally;
+		if (ally.mate !== null) drawCompanionSigns(brush, scene, ally);
+		if (ally.action.kind === "kneel") continue;
+		let tall = ally.mate === null ? ALLY_DRAWINGS[ally.kind].tall : COMPANION_TALL;
 		let isLow = life < 0.35;
 		if (life >= 1 || (sinceHit > ALLY_TIMES.bar && !isLow)) continue;
 		let { edge, full, height, low, width } = BAR;
-		let [left, top] = [snap(x - width / 2), snap(y - ALLY_DRAWINGS[kind].tall - 6)];
+		let [left, top] = [snap(x - width / 2), snap(y - tall - 6)];
 		let filled = Math.max(0.5, snap((width - 1) * life));
 		context.fillStyle = edge;
 		context.fillRect(left, top, width, height);

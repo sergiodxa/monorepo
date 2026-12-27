@@ -8,6 +8,7 @@
 
 import type { Game } from "../engine";
 import type { GuildmateId } from "../guildmates/cast";
+import type { Vector } from "../types";
 import type { StyleId } from "../world/types";
 
 import type { TrustStep } from "./state";
@@ -42,6 +43,8 @@ export interface Voice {
 	turn: number;
 	/** The style of the floor, when the moment is the first floor of one. */
 	style?: StyleId;
+	/** Where they were said, for whoever has already gone. */
+	at: Vector;
 	/** Seconds since they began, and how long they last. */
 	time: number;
 	lasts: number;
@@ -52,11 +55,22 @@ export interface Voices {
 	now: Voice | null;
 	said: number;
 	quiet: number;
+	/** The styles of floor somebody already spoke of, the team blows so far, and whether the last wound was told. */
+	styles: Set<StyleId>;
+	blows: number;
+	isHurtTold: boolean;
 }
 
 /** A trip nobody has said anything in. */
 export function noVoices(): Voices {
-	return { now: null, said: 0, quiet: Infinity };
+	return {
+		now: null,
+		said: 0,
+		quiet: Infinity,
+		styles: new Set(),
+		blows: 0,
+		isHurtTold: false,
+	};
 }
 
 /**
@@ -71,18 +85,33 @@ export function speak(
 ): boolean {
 	let { voices } = game;
 	if (!URGENT.has(moment) && voices.quiet < VOICE.every) return false;
+	let { x, y } = game.allies.find(({ mate }) => mate?.who === who) ?? game.hero;
 	voices.now = {
 		who,
 		moment,
 		trust: trustOf(game.progress, who),
 		turn: voices.said++,
 		...(style === undefined ? {} : { style }),
+		at: { x, y },
 		time: 0,
 		lasts: VOICE.lasts,
 	};
 	voices.quiet = 0;
 	game.emit("companion-spoke", game.hero, { who, moment });
 	return true;
+}
+
+/** Has one of the companions who are up say something, each in turn. Answers whether one did. */
+export function speakUp(
+	game: Game,
+	moment: SpokenMoment,
+	about: { style?: StyleId } = {},
+): boolean {
+	let up = game.allies.flatMap(({ action, mate }) =>
+		mate === null || action.kind === "kneel" ? [] : [mate.who],
+	);
+	let who = up[game.voices.said % Math.max(1, up.length)];
+	return who !== undefined && speak(game, who, moment, about);
 }
 
 /** Runs the words of the companions for a step. */

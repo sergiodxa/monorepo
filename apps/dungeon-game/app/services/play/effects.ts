@@ -77,6 +77,8 @@ const SPARK = ["#fff6c0", "#ffd35a", "#ffffff"];
 const BLOOD = ["#e04838", "#982838", "#f08070"];
 const DUST = ["#8f8cab", "#5c587a", "#b8b4d0"];
 const WARMTH = ["#fff3b0", "#ffc03c", "#f0702c"];
+/** The gold and the orange of an opening, which only companions leave. */
+const OPENED = ["#ffffff", "#fff2a0", "#ff9a3c"];
 const LIGHT = ["#effeff", "#7de8ff", "#4a8df0"];
 
 /** A god answering, whether or not there is something to write. */
@@ -176,6 +178,18 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: "#ffb0d8",
 	},
 	"ally-hit": { bits: { count: 7, paints: BONE, speed: 100 } },
+	"opened-foe": { bits: { count: 8, paints: OPENED, speed: 90 }, ring: OPENED[1]! },
+	"team-blow": {
+		bits: { count: 26, paints: OPENED, speed: 210 },
+		ring: "#fff2a0",
+		freeze: 0.11,
+		shake: 3,
+	},
+	knelt: { bits: { count: 8, paints: DUST, speed: 60 } },
+	"helped-up": {
+		bits: { count: 16, paints: ["#7dff9c", "#e0ffe8", "#ffffff"], speed: 45, weight: -80 },
+		ring: "#7dff9c",
+	},
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 
@@ -183,6 +197,11 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 function bitsOf(kind: AllyKind): ReadonlyArray<string> | null {
 	let look: AllyLook = ALLY_LOOKS[kind];
 	return look.bits ?? null;
+}
+
+/** Whether an event is the everyday doing of a companion, which moves nothing but its own sparks. */
+function isOfCompanion({ kind, who }: GameEvent): boolean {
+	return who !== undefined && kind !== "team-blow";
 }
 
 /** The effects on screen. */
@@ -208,7 +227,7 @@ export class Effects {
 			this.#say(event);
 			let burst = BURSTS[event.kind];
 			if (burst === undefined) continue;
-			if (!this.calm && event.ally === undefined) {
+			if (!this.calm && event.ally === undefined && !isOfCompanion(event)) {
 				this.freeze = Math.max(this.freeze, burst.freeze ?? 0);
 				this.shake = Math.max(this.shake, burst.shake ?? 0);
 				this.#tremor = Math.max(this.#tremor, burst.tremor ?? 0);
