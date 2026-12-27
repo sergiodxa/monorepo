@@ -57,3 +57,9 @@ export const GHOST_MINER = defineMonster({
 	isUndead: true,
 	avoids: ["shadow", "embers"],
 });
+
+/**
+ * When he walks instead of going back into the wall: how far from every wall his prey stands, and how near to
+ * him, both in units, and the seconds he then waits before he may go in.
+ */
+export const STAYS_OUT = { wall: 44, near: 110, waits: 0.3 } as const;
