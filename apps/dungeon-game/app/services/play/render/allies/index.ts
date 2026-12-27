@@ -7,7 +7,7 @@
  */
 
 import type { AllyKind } from "~/app/services/game/allies/kinds/index";
-import type { Ally } from "~/app/services/game/allies/state";
+import type { Ally, Teammate } from "~/app/services/game/allies/state";
 
 import { ALLY_TIMES } from "~/app/services/game/allies/balance";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
@@ -19,13 +19,14 @@ import type { SpellLight } from "../magic/drawing";
 import type { Brush, Scene, Standing } from "../scene";
 
 import { castShadow } from "../brush";
+import { drawEscorted } from "../companions/escorted";
 import {
 	companionLight,
 	companionShotLight,
 	companionStanding,
 	drawCompanionShot,
 } from "../companions/index";
-import { drawCompanionSigns, drawOpenings } from "../companions/signs";
+import { drawGlint, drawOpenings } from "../companions/signs";
 import { FLOOR } from "../marks";
 import { drawEffectAt } from "../studio";
 
@@ -142,24 +143,33 @@ function auraOf(brush: Brush, { time }: Scene, ally: Ally): Standing[] {
 	return [{ y: FLOOR, draw }];
 }
 
-/** The allies of the character and what they leave on the floor, each to draw at its turn. */
+/** One of those beside the character, with whatever goes with them, each to draw at its turn. */
+function standingOf(brush: Brush, scene: Scene, ally: Teammate): Standing[] {
+	switch (ally.kind) {
+		case "companion":
+			return companionStanding(brush, scene, ally);
+		case "escorted":
+			return [{ y: ally.y, draw: () => drawEscorted(brush, scene, ally) }];
+		default:
+			return [
+				{ y: ally.y, draw: () => drawAlly(brush, scene, ally) },
+				...embersOf(brush, ally),
+				...auraOf(brush, scene, ally),
+			];
+	}
+}
+
+/** Whoever is beside the character and what they leave on the floor, each to draw at its turn. */
 export function alliesOf(brush: Brush, scene: Scene): Standing[] {
-	return scene.game.allies.flatMap((ally) =>
-		ally.mate !== null
-			? companionStanding(brush, scene, ally)
-			: [
-					{ y: ally.y, draw: () => drawAlly(brush, scene, ally) },
-					...embersOf(brush, ally),
-					...auraOf(brush, scene, ally),
-				],
-	);
+	return scene.game.allies.flatMap((ally) => standingOf(brush, scene, ally));
 }
 
 /** Draws what the allies shot, with its shadow under it. */
 export function drawDarts(brush: Brush, scene: Scene): void {
 	for (let { isOpener = false, owner, velocity, x, y } of scene.game.darts) {
 		let turn = Math.atan2(velocity.y, velocity.x);
-		if (owner.mate !== null) {
+		if (owner.kind === "escorted") continue;
+		if (owner.kind === "companion") {
 			drawCompanionShot(brush, scene, owner, { x, y, turn, isOpener });
 			continue;
 		}
@@ -177,7 +187,8 @@ export function alliesLights({ allies, darts }: Scene["game"]): SpellLight[] {
 		return { glow, size, x, y: y - high };
 	});
 	let thrown = darts.flatMap(({ owner, x, y }) => {
-		if (owner.mate !== null) return companionShotLight(owner, { x, y });
+		if (owner.kind === "escorted") return [];
+		if (owner.kind === "companion") return companionShotLight(owner, { x, y });
 		let { shot } = ALLY_DRAWINGS[owner.kind];
 		return shot === undefined ? [] : [{ ...shot.light, x, y }];
 	});
@@ -199,7 +210,7 @@ export function drawAllySigns(brush: Brush, scene: Scene): void {
 	drawOpenings(brush, scene);
 	for (let ally of scene.game.allies) {
 		let { life, sinceHit, x, y } = ally;
-		if (ally.mate !== null) drawCompanionSigns(brush, scene, ally);
+		if (ally.kind === "companion") drawGlint(brush, ally);
 		if (ally.action.kind === "kneel") continue;
 		let tall = ally.mate === null ? ALLY_DRAWINGS[ally.kind].tall : COMPANION_TALL;
 		let isLow = life < 0.35;

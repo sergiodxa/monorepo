@@ -1,6 +1,6 @@
 /**
  * What a fight beside companions writes over the dark: the mark of a foe left open, which closes as its time
- * runs out, the glint before a signature move, and how long somebody on their knees holds out.
+ * runs out, and the glint before a signature move.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,7 @@
 import type { Companion } from "~/app/services/game/allies/state";
 import type { Vector } from "~/app/services/game/types";
 
-import { KNEELING, SIGNATURE } from "~/app/services/game/companions/balance";
+import { SIGNATURE } from "~/app/services/game/companions/balance";
 import { isBeaten } from "~/app/services/game/foes/state";
 import { snap } from "~/resources/art/sprite";
 
@@ -25,9 +25,6 @@ const CORNERS = { from: 17, to: 10, long: 5 } as const;
 
 /** How high the middle of a body is over its feet, in units. */
 const MIDDLE = 11;
-
-/** The bars of somebody on their knees: the time they have left, and the help they are getting. */
-const BAR = { width: 18, high: 30, time: "#f0b050", help: "#7dff9c", edge: "#1a1624" } as const;
 
 /** One corner of the mark, which points at the middle. */
 function drawCorner(
@@ -67,8 +64,8 @@ export function drawOpenings({ context }: Brush, { game, time }: Scene): void {
 	}
 }
 
-/** Draws the glint over somebody about to use their signature move: a star that grows until they do. */
-function drawGlint(context: CanvasRenderingContext2D, ally: Companion): void {
+/** Draws the glint over a companion about to use their signature move: a star that grows until they do. */
+export function drawGlint({ context }: Brush, ally: Companion): void {
 	let { action, mate, x, y } = ally;
 	if (!mate.isSigning || action.kind !== "windup") return;
 	let share = Math.min(1, action.time / SIGNATURE.windup[mate.style.way]);
@@ -78,28 +75,4 @@ function drawGlint(context: CanvasRenderingContext2D, ally: Companion): void {
 	context.fillRect(left - long, top, long * 2 + 1, 1);
 	context.fillRect(left, top - long, 1, long * 2 + 1);
 	context.fillRect(left - 1, top - 1, 3, 3);
-}
-
-/** Draws a bar over somebody, as full as a share. */
-function drawBar(
-	context: CanvasRenderingContext2D,
-	{ x, y }: Vector,
-	share: number,
-	paint: string,
-): void {
-	let [left, top] = [snap(x - BAR.width / 2), snap(y)];
-	context.fillStyle = BAR.edge;
-	context.fillRect(left, top, BAR.width, 4);
-	context.fillStyle = paint;
-	context.fillRect(left + 1, top + 1, snap((BAR.width - 2) * Math.min(1, share)), 2);
-}
-
-/** Draws what a companion shows over the dark: the glint of their move, or how long they hold out on their knees. */
-export function drawCompanionSigns({ context }: Brush, { game }: Scene, ally: Companion): void {
-	drawGlint(context, ally);
-	if (ally.action.kind !== "kneel") return;
-	let left = 1 - ally.action.time / KNEELING.lasts;
-	drawBar(context, { x: ally.x, y: ally.y - BAR.high }, left, BAR.time);
-	if (game.helping?.who !== ally.mate.who) return;
-	drawBar(context, { x: ally.x, y: ally.y - BAR.high - 5 }, game.helping.share, BAR.help);
 }

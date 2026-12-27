@@ -14,6 +14,7 @@ import type { Foe, Progress, Room, Vector } from "../types";
 
 import { describeAllies } from "../allies/company";
 import { companionsOf, describeCompanions } from "../companions/company";
+import { describeEscort } from "../companions/escorts";
 import { arrivalOn, sizeOf, TILE } from "../floor";
 import { furnishFloor } from "../floors";
 import { hasBar, isBoss } from "../foes/bosses";
@@ -284,6 +285,7 @@ export function describeTrip(
 		...(game.lastBeaten === null ? {} : { lastBeaten: game.lastBeaten }),
 		...(game.allies.some(({ mate }) => mate === null) ? { allies: describeAllies(game) } : {}),
 		...(companionsOf(game).length > 0 ? { companions: describeCompanions(game) } : {}),
+		...describeEscort(game),
 	};
 }
 

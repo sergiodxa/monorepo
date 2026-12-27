@@ -20,6 +20,7 @@ import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
 import { joinCompanions, lookAround, restoreCompanions } from "./companions/company";
 import { endContracts, voidContracts } from "./companions/contract";
+import { restoreEscort } from "./companions/escorts";
 import { noVoices } from "./companions/voice";
 import { waitingOutside } from "./companions/waiting";
 import { restedFor } from "./days";
@@ -262,6 +263,7 @@ export class Ways {
 		game.magic.fit(game.magicStats);
 		if (progress.hasGlow) game.glow = createGlow(hero);
 		restoreCompanions(game, trip.companions ?? []);
+		if (trip.escort !== undefined) restoreEscort(game, trip.escort);
 		restoreAllies(game, trip.allies ?? []);
 		game.lastBeaten = trip.lastBeaten ?? null;
 		game.refused =

@@ -9,7 +9,7 @@
 import * as s from "remix/data-schema";
 
 import type { GuildmateId } from "../guildmates/cast";
-import type { Progress } from "../types";
+import type { PersonId, Progress } from "../types";
 
 import { GUILDMATES } from "../guildmates/cast";
 
@@ -22,6 +22,8 @@ export interface Contract {
 	paid: number;
 	/** The day they were hired on. */
 	day: number;
+	/** The request they came along for, which they do without charging; missing for whoever was hired. */
+	guestOf?: string | undefined;
 }
 
 /** What the character has lived with their companions. */
@@ -44,7 +46,14 @@ export type TrustStep = 0 | 1 | 2 | 3;
 /** The companions as a save keeps them. */
 export const COMPANY_SCHEMA = s.object({
 	hired: s.defaulted(
-		s.array(s.object({ who: s.enum_(GUILDMATES), paid: s.number(), day: s.number() })),
+		s.array(
+			s.object({
+				who: s.enum_(GUILDMATES),
+				paid: s.number(),
+				day: s.number(),
+				guestOf: s.optional(s.string()),
+			}),
+		),
 		() => [],
 	),
 	trips: s.defaulted(s.array(s.object({ who: s.enum_(GUILDMATES), count: s.number() })), () => []),
@@ -69,13 +78,18 @@ export function isHired({ company }: WithCompany, who: GuildmateId): boolean {
 	return company.hired.some((one) => one.who === who);
 }
 
+/** Whether somebody comes because they asked for help, and so without charging. */
+export function isGuest({ company }: WithCompany, who: PersonId): boolean {
+	return company.hired.some((one) => one.who === who && one.guestOf !== undefined);
+}
+
 /** The trips finished with somebody. */
-export function tripsWith({ company }: WithCompany, who: GuildmateId): number {
+export function tripsWith({ company }: WithCompany, who: PersonId): number {
 	return company.trips.find((one) => one.who === who)?.count ?? 0;
 }
 
-/** How much somebody trusts the character. */
-export function trustOf(progress: WithCompany, who: GuildmateId): TrustStep {
+/** How much somebody trusts the character; a neighbor, as little as anybody at first. */
+export function trustOf(progress: WithCompany, who: PersonId): TrustStep {
 	let trips = tripsWith(progress, who);
 	return TRUST.trips.filter((least) => trips >= least).length as TrustStep;
 }

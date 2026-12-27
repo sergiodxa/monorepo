@@ -13,9 +13,9 @@ import type { Progress, Vector } from "../types";
 import { BOARD, PAY, TRUST } from "./balance";
 import { trustOf, tripsWith } from "./state";
 
-/** The share of the crystals the companions still with the character keep between them, from 0 to 1. */
+/** The share of the crystals the companions still with the character keep between them, from 0 to 1. Guests keep none. */
 export function shareTaken({ company }: Pick<Progress, "company">): number {
-	return company.hired.length * PAY.share;
+	return company.hired.filter(({ guestOf }) => guestOf === undefined).length * PAY.share;
 }
 
 /**

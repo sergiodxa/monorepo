@@ -6,10 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Companion } from "../allies/state";
+import type { Companion, Escorted } from "../allies/state";
 import type { Game } from "../engine";
 import type { GuildmateId } from "../guildmates/cast";
-import type { Vector } from "../types";
+import type { PersonId, Vector } from "../types";
 
 import { placeBeside } from "../allies/company";
 import { isBoss } from "../foes/bosses";
@@ -22,9 +22,9 @@ import { BOSS_LIFE } from "./balance";
 import { createCompanion } from "./mate";
 import { speakUp } from "./voice";
 
-/** A companion as a saved trip keeps them. */
-export interface SavedCompanion extends Vector {
-	who: GuildmateId;
+/** Somebody on their own feet as a saved trip keeps them. */
+export interface SavedCompanion<Who extends PersonId = GuildmateId> extends Vector {
+	who: Who;
 	/** What is left of their life, from 1 to 0. */
 	life: number;
 	wasHelped?: boolean | undefined;
@@ -49,7 +49,7 @@ export function joinCompanions(game: Game): void {
 
 /** Says something of a place the first time the companions see one like it on this trip. */
 export function lookAround(game: Game): void {
-	if (companionsOf(game).length === 0) return;
+	if (game.allies.every(({ mate }) => mate === null)) return;
 	let { styles } = game.voices;
 	if (styles.size === 0) speakUp(game, "joined");
 	let { style } = stratumOf(game.seed, game.floor, game.progress.world);
@@ -77,14 +77,34 @@ export function faceBoss(game: Game): void {
 
 /** What a save keeps of the companions. */
 export function describeCompanions(game: Pick<Game, "allies">): SavedCompanion[] {
-	return companionsOf(game).map(({ action, life, mate, x, y }) => ({
-		who: mate.who,
+	return companionsOf(game).map((ally) => ({ who: ally.mate.who, ...describeBody(ally) }));
+}
+
+/** What a save keeps of the body of somebody on their own feet. */
+export function describeBody({
+	action,
+	life,
+	mate,
+	x,
+	y,
+}: Companion | Escorted): Omit<SavedCompanion, "who"> {
+	return {
 		life,
 		x,
 		y,
 		...(mate.wasHelped ? { wasHelped: true } : {}),
 		...(action.kind === "kneel" ? { knelt: action.time } : {}),
-	}));
+	};
+}
+
+/** Leaves somebody as a save says they were. */
+export function restoreBody(
+	ally: Companion | Escorted,
+	{ knelt, life, wasHelped }: Omit<SavedCompanion, "who">,
+): void {
+	ally.life = Math.min(1, life);
+	ally.mate.wasHelped = wasHelped === true;
+	if (knelt !== undefined) ally.action = { kind: "kneel", time: knelt };
 }
 
 /**
@@ -98,10 +118,7 @@ export function restoreCompanions(game: Game, saved: ReadonlyArray<SavedCompanio
 		let spot = kept !== undefined && !isBlocked(game, kept) ? kept : placeBeside(game, hero, index);
 		let ally = createCompanion(who, spot, `${seed}/${progress.day}`);
 		game.allies.push(ally);
-		if (kept === undefined) continue;
-		ally.life = Math.min(1, kept.life);
-		ally.mate.wasHelped = kept.wasHelped === true;
-		if (kept.knelt !== undefined) ally.action = { kind: "kneel", time: kept.knelt };
+		if (kept !== undefined) restoreBody(ally, kept);
 	}
 	faceBoss(game);
 }

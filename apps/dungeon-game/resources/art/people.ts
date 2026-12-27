@@ -2002,6 +2002,7 @@ const CARRIED: ReadonlySet<Pieces> = new Set([
 	KITE,
 	BOOK_IN_ARMS,
 	BREAD_BASKET,
+	WALKING_STICK,
 	LANTERN_IN_HAND,
 	RAVEN,
 	SHOVEL_IN_HAND,
@@ -2034,6 +2035,67 @@ function kneeling(costume: Costume, view: View, idle: Grid): string[] {
 	let grid = dress(clothes, view, [...upper, ...KNEES[view]], 0);
 	let wide = empty.map(() => ".".repeat(PERSON_SIZE.width));
 	return [...wide, ...grid.slice(0, PERSON_SIZE.height - KNEELS.falls)];
+}
+
+/** The arms of somebody who covers their ears, from their elbows up, and the first row they are at in a figure as short as a child. */
+const COVERED: Readonly<Record<View, { grid: Grid; row: number; column: number }>> = {
+	down: {
+		grid: [
+			".oo.........oo.",
+			"osso.......osso",
+			"osso.......osso",
+			"obbo.......obbo",
+			"obbo.......obbo",
+			".oo.........oo.",
+		],
+		row: 8,
+		column: 0,
+	},
+	side: { grid: [".oo.", "osso", "osso", "obbo", "obbo", ".oo."], row: 8, column: 5 },
+	up: {
+		grid: [
+			".oo.........oo.",
+			"osso.......osso",
+			"osso.......osso",
+			"obbo.......obbo",
+			"obbo.......obbo",
+			".oo.........oo.",
+		],
+		row: 8,
+		column: 0,
+	},
+};
+
+/** The first figure row under the head, and what the hands that hang there turn into once they are up. */
+const SHOULDERS = 13;
+const SLEEVE: Readonly<Record<string, string>> = { s: "b", S: "b" };
+
+/** Somebody down with their hands over their ears, as short as a child. */
+function crouching(costume: Costume, view: View, idle: Grid): string[] {
+	let { column, grid, row } = COVERED[view];
+	let sleeves = idle.map((line, y) => (y < SHOULDERS ? line : swap(line, SLEEVE)));
+	let low = dress({ ...costume, isChild: true }, view, sleeves, 0, 0);
+	return lay(low, grid, FIGURE.top + CHILD_ROWS.size + row, FIGURE.side + column);
+}
+
+/** How a neighbor looks in the dungeon: walking, crouching with their hands over their ears, and on their knees. */
+export interface EscortedFrames {
+	walk: PersonFrames;
+	crouch: PersonFrames;
+	kneel: PersonFrames;
+}
+
+/** Draws a neighbor being taken to a floor, in the clothes they wear in town. */
+export function escortedFrames(id: PersonId): EscortedFrames {
+	let costume = COSTUMES[id];
+	let { walk } = heroFrames(costume.look, costume.outfit ?? CLOTHES);
+	let free = { ...costume, pieces: (costume.pieces ?? []).filter((piece) => !CARRIED.has(piece)) };
+	let sides = (draw: typeof kneeling): PersonFrames => ({
+		down: [draw(free, "down", walk.down[0]!)],
+		side: [draw(free, "side", walk.side[0]!)],
+		up: [draw(free, "up", walk.up[0]!)],
+	});
+	return { walk: personFrames(id), crouch: sides(crouching), kneel: sides(kneeling) };
 }
 
 /** Every pose of somebody who fights, by pose and view; `kneel` is for one with no strength left. */

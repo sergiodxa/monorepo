@@ -19,7 +19,6 @@ import type { Falls } from "./foes/species";
 import type { Throw } from "./foes/throws";
 import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
-import type { GuildmateId } from "./guildmates/cast";
 import type { Fate } from "./guildmates/lost";
 import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
@@ -1149,8 +1148,8 @@ export interface GameEvent extends Vector {
 		| "team-blow"
 		| "knelt"
 		| "helped-up";
-	/** Which companion it is about, for the events of the ones hired and for those of any ally. */
-	who?: GuildmateId;
+	/** Whom it is about, for the events of the companions, of a neighbor being taken down, and for those of any ally. */
+	who?: PersonId;
 	/** What made a companion speak, for `companion-spoke`. */
 	moment?: SpokenMoment;
 	/** The step their trust reached, for `trust-grew`. */

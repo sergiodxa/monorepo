@@ -8,15 +8,15 @@
 
 import type { DamageType } from "~/app/services/game/damage";
 import type { Game } from "~/app/services/game/engine";
-import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
-import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
+import type { Foe, GameEvent, Hero, PersonId, Vector } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { COMPANIONS } from "~/app/services/game/companions/cast";
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { twoHanderOf } from "~/app/services/game/gear";
+import { isGuildmate } from "~/app/services/game/guildmates/cast";
 import { isEquipment } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { TOWN_GROUND } from "~/app/services/game/town";
@@ -321,7 +321,8 @@ function spellLike(damage: DamageType): SpellId {
 }
 
 /** The sound of what a companion does with their own weapon; only their attacks and their shots are heard. */
-function companionSound(kind: GameEvent["kind"], who: GuildmateId): Sound | undefined {
+function companionSound(kind: GameEvent["kind"], who: PersonId): Sound | undefined {
+	if (!isGuildmate(who)) return undefined;
 	let { damage, weapon, way } = COMPANIONS[who];
 	if (kind === "ally-dart" && way === "mage") return [`${spellLike(damage)}-impact`, 0.3];
 	if (kind === "ally-cast") {

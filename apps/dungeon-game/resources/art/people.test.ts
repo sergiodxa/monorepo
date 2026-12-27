@@ -7,10 +7,18 @@
 
 import { expect, test } from "vitest";
 
+import { ESCORTED } from "~/app/services/game/companions/escorts";
 import { GUILDMATES } from "~/app/services/game/guildmates/cast";
 
 import { BONE_HOUND, SHEEPDOG } from "./hounds";
-import { fighterFrames, PERSON_IDS, PERSON_SIZE, personFrames, personPalette } from "./people";
+import {
+	escortedFrames,
+	fighterFrames,
+	PERSON_IDS,
+	PERSON_SIZE,
+	personFrames,
+	personPalette,
+} from "./people";
 
 test("the town has six neighbors, twenty adventurers, four keepers and a carrier", () => {
 	expect(PERSON_IDS.filter((id) => id.startsWith("neighbor-"))).toHaveLength(6);
@@ -65,6 +73,20 @@ test.each(GUILDMATES)("%s is whole in every pose of a fight, and shorter on thei
 		expect(missing).toEqual([]);
 	}
 	let tall = (frame: string[]) => frame.filter((row) => /[^.]/.test(row)).length;
+	expect(tall(kneel.down[0]!)).toBeLessThan(tall(walk.down[0]!));
+});
+
+test.each(ESCORTED)("%s is whole walking, crouching and on their knees, and shorter down", (id) => {
+	let palette = personPalette(id);
+	let { crouch, kneel, walk } = escortedFrames(id);
+	for (let frame of [crouch, kneel, walk].flatMap((sides) => Object.values(sides).flat())) {
+		expect(frame).toHaveLength(PERSON_SIZE.height);
+		for (let row of frame) expect(row).toHaveLength(PERSON_SIZE.width);
+		let missing = [...new Set(frame.join(""))].filter((key) => key !== "." && !(key in palette));
+		expect(missing).toEqual([]);
+	}
+	let tall = (frame: string[]) => frame.filter((row) => /[^.]/.test(row)).length;
+	expect(tall(crouch.down[0]!)).toBeLessThan(tall(walk.down[0]!));
 	expect(tall(kneel.down[0]!)).toBeLessThan(tall(walk.down[0]!));
 });
 

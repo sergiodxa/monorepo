@@ -6,53 +6,56 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Companion } from "../allies/state";
+import type { Companion, Escorted } from "../allies/state";
 import type { Game } from "../engine";
-import type { GuildmateId } from "../guildmates/cast";
-import type { Controls } from "../types";
+import type { Controls, PersonId } from "../types";
 
 import { FIXED_STEP } from "../balance";
 
 import { KNEELING } from "./balance";
 import { carryHome } from "./contract";
+import { carryEscortHome } from "./escorts";
 import { speak } from "./voice";
 
 /** Whom the character is helping up, and for how many seconds they have been. */
 export interface Helping {
-	who: GuildmateId;
+	who: PersonId;
 	time: number;
 	/** How far along it is, from 0 to 1. */
 	share: number;
 }
 
-/** Takes somebody out of the trip and back to the Guild. */
-function goHome(game: Game, ally: Companion): void {
-	let { who } = ally.mate;
-	speak(game, who, "leaving");
+/** Whoever kneels with no life left: anybody who is there on their own feet. */
+type Kneeler = Companion | Escorted;
+
+/** Takes somebody out of the trip: back to the Guild, or to their own home for a neighbor. */
+function goHome(game: Game, ally: Kneeler): void {
+	speak(game, ally.mate.who, "leaving");
 	game.allies = game.allies.filter((one) => one !== ally);
-	carryHome(game, who, ally);
+	if (ally.kind === "companion") carryHome(game, ally.mate.who, ally);
+	else carryEscortHome(game, ally);
 }
 
 /** Brings somebody with no life left to their knees, or home when they had already been helped up. */
-export function kneel(game: Game, ally: Companion): void {
+export function kneel(game: Game, ally: Kneeler): void {
 	let { mate } = ally;
 	if (mate.wasHelped) {
 		goHome(game, ally);
 		return;
 	}
 	Object.assign(ally, { life: 0, target: null, action: { kind: "kneel", time: 0 } });
-	mate.isSigning = false;
+	if (ally.kind === "companion") ally.mate.isSigning = false;
 	game.emit("knelt", ally, { who: mate.who });
 	speak(game, mate.who, "kneeling");
 }
 
 /** Whether somebody is on their knees. */
-function isKneeling(one: Game["allies"][number]): one is Companion {
-	return one.kind === "companion" && one.action.kind === "kneel";
+function isKneeling(one: Game["allies"][number]): one is Kneeler {
+	return one.mate !== null && one.action.kind === "kneel";
 }
 
 /** Sends home whoever has been on their knees for too long. */
-export function holdOut(game: Game, ally: Companion): void {
+export function holdOut(game: Game, ally: Kneeler): void {
 	if (ally.action.time >= KNEELING.lasts) goHome(game, ally);
 }
 
@@ -62,7 +65,7 @@ export function leaveKneeling(game: Game): void {
 }
 
 /** Who the character could help up from where they stand, or null; foes around do not matter. */
-export function kneelingNear({ allies, hero, place }: Game): Companion | null {
+export function kneelingNear({ allies, hero, place }: Game): Kneeler | null {
 	if (place !== "floor" || hero.action.kind !== "free") return null;
 	let near = allies
 		.filter(isKneeling)

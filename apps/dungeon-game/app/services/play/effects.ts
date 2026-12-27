@@ -88,7 +88,6 @@ const SPARK = ["#fff6c0", "#ffd35a", "#ffffff"];
 const BLOOD = ["#e04838", "#982838", "#f08070"];
 const DUST = ["#8f8cab", "#5c587a", "#b8b4d0"];
 const WARMTH = ["#fff3b0", "#ffc03c", "#f0702c"];
-/** The gold and the orange of an opening, which only companions leave. */
 const LIGHT = ["#effeff", "#7de8ff", "#4a8df0"];
 
 /** The gold of the character with the green of whoever fights beside them. */

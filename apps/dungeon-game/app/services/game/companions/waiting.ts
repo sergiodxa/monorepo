@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "../engine";
-import type { Person } from "../types";
+import type { Person, Vector } from "../types";
 
 import { standingOn } from "../movement";
 
@@ -17,12 +17,18 @@ const POSTS = [
 	{ column: 34, row: 11 },
 ] as const;
 
-/** Whoever is hired, waiting in the streets. */
+/** Where the companion in one of the places waits. */
+export function postOf(place: number): Vector {
+	let { column, row } = POSTS[place] ?? POSTS[0];
+	return standingOn(column, row);
+}
+
+/** Whoever is hired or came to help, waiting in the streets. */
 export function waitingOutside({ progress }: Pick<Game, "progress">): Person[] {
-	return POSTS.flatMap(({ column, row }, index): Person[] => {
+	return POSTS.flatMap((_, index): Person[] => {
 		let contract = progress.company.hired[index];
 		if (contract === undefined) return [];
-		let post = standingOn(column, row);
+		let post = postOf(index);
 		return [
 			{
 				id: contract.who,

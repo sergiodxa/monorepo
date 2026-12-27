@@ -9,17 +9,18 @@
 import { unwrap } from "@sdxc/result";
 
 import type { CompanionStyle, Helper } from "~/app/services/game/companions/cast";
+import type { EscortedId } from "~/app/services/game/companions/escorts";
 import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 import type { Gear, HeldItem, Material, WeaponItem, WeaponKind } from "~/app/services/game/types";
 import type { View } from "~/resources/art/hero";
 import type { HoundDrawing, HoundPose } from "~/resources/art/hounds";
-import type { FighterFrames } from "~/resources/art/people";
+import type { EscortedFrames, FighterFrames } from "~/resources/art/people";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { COMPANIONS } from "~/app/services/game/companions/cast";
 import { breathe } from "~/resources/art/breathe";
 import { BONE_HOUND, SHEEPDOG } from "~/resources/art/hounds";
-import { AXE_IN_HAND, fighterFrames, personPalette } from "~/resources/art/people";
+import { AXE_IN_HAND, escortedFrames, fighterFrames, personPalette } from "~/resources/art/people";
 import { drawGrid, enlarge } from "~/resources/art/sprite";
 import { FIST, METAL_COLORS } from "~/resources/art/weapons";
 
@@ -44,18 +45,28 @@ async function paint(grid: Grid, palette: Palette): Promise<Picture> {
 	return unwrap(await drawGrid(enlarge(grid), palette));
 }
 
-/** Paints every pose of a companion. */
+/** Paints every frame of some poses, from each side. */
+async function paintPoses(
+	frames: FighterFrames | EscortedFrames,
+	palette: Palette,
+): Promise<Record<string, Record<string, Picture[]>>> {
+	let poses = Object.entries(frames).map(
+		async ([pose, views]: [string, Record<string, Grid[]>]) => {
+			let sides = Object.entries(views).map(async ([view, grids]) => [
+				view,
+				await Promise.all(grids.map((grid) => paint(grid, palette))),
+			]);
+			return [pose, Object.fromEntries(await Promise.all(sides))];
+		},
+	);
+	return Object.fromEntries(await Promise.all(poses));
+}
+
+/** Paints all a companion is drawn with. */
 async function paintAll(who: GuildmateId): Promise<CompanionPictures> {
 	let palette = personPalette(who);
-	let poses = Object.entries(fighterFrames(who)).map(async ([pose, views]) => {
-		let sides = Object.entries(views).map(async ([view, grids]) => [
-			view,
-			await Promise.all(grids.map((grid) => paint(grid, palette))),
-		]);
-		return [pose, Object.fromEntries(await Promise.all(sides))];
-	});
 	return {
-		poses: Object.fromEntries(await Promise.all(poses)) as Poses,
+		poses: (await paintPoses(fighterFrames(who), palette)) as Poses,
 		fist: await paint(FIST, palette),
 		axe: await paint(AXE_IN_HAND, { ...METAL_COLORS.steel, k: "#b07840", o: "#28222c" }),
 	};
@@ -103,6 +114,25 @@ export function picturesOf(who: GuildmateId): CompanionPictures | null {
 	if (known !== undefined) return known;
 	PICTURES.set(who, null);
 	void paintAll(who).then((pictures) => PICTURES.set(who, pictures));
+	return null;
+}
+
+/** A neighbor being taken to a floor, ready to draw in every pose. */
+export type EscortedPictures = Readonly<
+	Record<keyof EscortedFrames, Readonly<Record<View, Picture[]>>>
+>;
+
+/** The pictures of each neighbor, or null while they are being painted. */
+const NEIGHBORS = new Map<EscortedId, EscortedPictures | null>();
+
+/** The pictures of a neighbor, or null until they are painted, which the first call begins. */
+export function escortedPicturesOf(who: EscortedId): EscortedPictures | null {
+	let known = NEIGHBORS.get(who);
+	if (known !== undefined) return known;
+	NEIGHBORS.set(who, null);
+	void paintPoses(escortedFrames(who), personPalette(who)).then((pictures) =>
+		NEIGHBORS.set(who, pictures as EscortedPictures),
+	);
 	return null;
 }
 

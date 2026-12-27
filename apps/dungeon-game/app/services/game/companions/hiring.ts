@@ -22,7 +22,7 @@ import type { TrustStep } from "./state";
 import { PAY } from "./balance";
 import { namesToday, placesOpen } from "./board";
 import { COMPANIONS } from "./cast";
-import { trustOf } from "./state";
+import { isGuest, trustOf } from "./state";
 import { floorOfCompanions } from "./strength";
 
 /** Why somebody cannot be hired right now: no place left for them, or not enough coins on the character. */
@@ -40,6 +40,8 @@ export interface Offer extends CompanionStyle {
 	/** The coins of the advance; for somebody hired, what dismissing them gives back. */
 	price: number;
 	isHired: boolean;
+	/** Whether they are there because they asked for help, without charging. */
+	isGuest: boolean;
 	/** What keeps them from being hired, or null when they can be; always null for somebody hired. */
 	refusal: HireRefusal | null;
 }
@@ -71,6 +73,7 @@ function offerOf(progress: Progress, who: GuildmateId): Offer {
 		trust: trustOf(progress, who),
 		price: contract?.paid ?? priceOf(progress, who),
 		isHired: contract !== undefined,
+		isGuest: isGuest(progress, who),
 		refusal: contract === undefined ? refusalFor(progress, who) : null,
 	};
 }

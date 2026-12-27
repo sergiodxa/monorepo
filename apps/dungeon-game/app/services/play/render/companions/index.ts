@@ -35,7 +35,7 @@ import { drawHelper } from "./helpers";
 import { gearOf, picturesOf } from "./pictures";
 
 /** How far the neck of a companion is from the top of their pictures, in units. */
-const NECK = 17;
+export const NECK = 17;
 
 /** What a mage lets go, by the element of their god, and the light it gives. */
 const SPELL_SHOTS: Readonly<Partial<Record<string, { effect: string; glow: SpellElement }>>> = {

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Companion } from "../allies/state";
+import type { Companion, Teammate } from "../allies/state";
 import type { Danger } from "../caution/dangers";
 import type { Game } from "../engine";
 import type { Vector } from "../types";
@@ -82,7 +82,7 @@ export function lookOut(game: Game, ally: Companion, seconds: number): boolean {
 }
 
 /** Steps off spikes, spores, webs and anything else that hurts or holds whoever stands there. Answers whether they had to. */
-export function stepOff(game: Game, ally: Companion, seconds: number): boolean {
+export function stepOff(game: Game, ally: Teammate, seconds: number): boolean {
 	if (!isNasty(game.room, ally)) return false;
 	for (let far of [12, 24, 40]) {
 		for (let step = 0; step < 8; step++) {

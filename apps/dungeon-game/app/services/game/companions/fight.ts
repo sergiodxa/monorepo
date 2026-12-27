@@ -38,6 +38,7 @@ import {
 	leftToHero,
 	stepOpenings,
 } from "./blows";
+import { clearLine } from "./clearing";
 import { lookOut, stepOff } from "./dodging";
 import { holdOut } from "./kneeling";
 import { between } from "./mate";
@@ -55,9 +56,6 @@ const CLOSES = 0.6;
 
 /** How far a foe has to get for somebody to drop the blow they prepare, in times their reach. */
 const GIVES_UP = 1.7;
-
-/** How far ahead of an aiming character, and how far to each side, their shot goes by. */
-const LINE = { far: 150, half: 9 } as const;
 
 /** Whether the companions attack: the character struck first in this room, and has not stopped since. */
 export function isFighting({ leftAlone, room, struckIn }: Game): boolean {
@@ -96,21 +94,6 @@ function giveGround(game: Game, ally: Companion, keeps: number, seconds: number)
 		walk(game, ally, { x: -away.y, y: away.x }, speed, seconds);
 	}
 	ally.facing = facingOf(directionTo(ally, threat));
-	return true;
-}
-
-/** Steps to a side of where the character aims a bow or a spell. Answers whether they had to. */
-function clearLine(game: Game, ally: Companion, seconds: number): boolean {
-	let { hero, magic } = game;
-	let isDrawing = hero.action.kind === "charge" && hero.action.weapon === "bow";
-	if (!isDrawing && magic.aimed === null) return false;
-	let way = magic.aimed?.direction ?? hero.aim ?? FACINGS[hero.facing];
-	let [x, y] = [ally.x - hero.x, ally.y - hero.y];
-	let ahead = x * way.x + y * way.y;
-	let off = x * -way.y + y * way.x;
-	if (ahead < 0 || ahead > LINE.far || Math.abs(off) > LINE.half) return false;
-	let side = off >= 0 ? 1 : -1;
-	walk(game, ally, { x: -way.y * side, y: way.x * side }, ally.form.speed, seconds);
 	return true;
 }
 

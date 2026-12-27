@@ -20,6 +20,7 @@ import type { Sheet } from "~/resources/art/studio/studio";
 
 import { calledBy } from "~/app/services/game/allies/kinds/index";
 import { COMPANIONS } from "~/app/services/game/companions/cast";
+import { escortedOf } from "~/app/services/game/companions/escorts";
 import { styleOf } from "~/app/services/game/foes/adventurer";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isGuardian } from "~/app/services/game/foes/guardian";
@@ -43,7 +44,7 @@ import { Studio } from "~/resources/art/studio/studio";
 
 import type { Brush } from "./scene";
 
-import { picturesOf } from "./companions/pictures";
+import { escortedPicturesOf, picturesOf } from "./companions/pictures";
 
 /** The sheets of the page, shared by every playthrough. */
 export const STUDIO = new Studio();
@@ -195,6 +196,8 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	let slots = game.magic.progress.slots;
 	let hired = progress.company.hired.map(({ who }) => who);
 	for (let who of hired) picturesOf(who);
+	let escorted = escortedOf(game);
+	if (escorted !== null) escortedPicturesOf(escorted.mate.who);
 	let spells = [...slots.map((slot) => slot?.spell ?? ""), ...hired].join();
 	let last = PREPARED.get(game);
 	let isSame = last?.room === room && last.floor === floor && last.spells === spells;

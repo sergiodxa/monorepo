@@ -11,6 +11,7 @@ import type { Foe, Vector } from "../types";
 
 import { directionTo, facingOf } from "../combat";
 import { hitWithCompanion } from "../companions/blows";
+import { stepEscorted } from "../companions/escorts";
 import { stepCompanion, stepCompany } from "../companions/fight";
 import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
@@ -482,7 +483,7 @@ function pin(game: Game, { isOpener, owner, velocity }: Dart, foe: Foe): boolean
 		game.emit("blocked", foe);
 		return false;
 	}
-	if (owner.mate !== null)
+	if (owner.kind === "companion")
 		return hitWithCompanion(game, owner, foe, { direction, isOpener: isOpener === true });
 	let landed = hitFoe(game, owner, foe, { direction });
 	if (landed && owner.stuns <= 0) owner.stuns = ALLY_EFFECTS.stunEvery;
@@ -529,7 +530,7 @@ function wear(game: Game, seconds: number): void {
 	let fighters = allies.filter(
 		(one): one is Ally => one.mate === null && one.target !== null && isAwake(one.target),
 	);
-	let hasCompany = allies.some(({ mate }) => mate !== null) && room.foes.some(isAwake);
+	let hasCompany = allies.some(({ kind }) => kind === "companion") && room.foes.some(isAwake);
 	if (fighters.length === 0 && !hasCompany) return;
 	if (fighters.some(({ target }) => isLeftToAllies(progress.god, target!))) return;
 	game.leftAlone += seconds;
@@ -543,7 +544,11 @@ export function stepAllies(game: Game, seconds: number): void {
 	stepCompany(game, seconds);
 	stepAnswers(game, seconds);
 	for (let ally of game.allies) {
-		if (ally.mate !== null) {
+		if (ally.kind === "escorted") {
+			stepEscorted(game, ally, seconds);
+			continue;
+		}
+		if (ally.kind === "companion") {
 			stepCompanion(game, ally, seconds);
 			continue;
 		}

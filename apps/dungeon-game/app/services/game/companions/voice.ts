@@ -7,8 +7,7 @@
  */
 
 import type { Game } from "../engine";
-import type { GuildmateId } from "../guildmates/cast";
-import type { Vector } from "../types";
+import type { PersonId, Vector } from "../types";
 import type { StyleId } from "../world/types";
 
 import type { TrustStep } from "./state";
@@ -16,7 +15,7 @@ import type { TrustStep } from "./state";
 import { VOICE } from "./balance";
 import { trustOf } from "./state";
 
-/** The moments a companion may speak in. */
+/** The moments somebody may speak in; the last four are only of a neighbor being taken to a floor. */
 export const MOMENTS = [
 	"joined",
 	"style",
@@ -26,17 +25,26 @@ export const MOMENTS = [
 	"kneeling",
 	"helped",
 	"leaving",
+	"dark",
+	"foe-near",
+	"hurt",
+	"arriving",
 ] as const;
 
 /** One of those moments. */
 export type SpokenMoment = (typeof MOMENTS)[number];
 
 /** The moments that cannot wait for the last words to be long gone. */
-const URGENT: ReadonlySet<SpokenMoment> = new Set<SpokenMoment>(["kneeling", "helped", "leaving"]);
+const URGENT: ReadonlySet<SpokenMoment> = new Set<SpokenMoment>([
+	"kneeling",
+	"helped",
+	"leaving",
+	"arriving",
+]);
 
 /** What a companion is saying, over their head until it ends. */
 export interface Voice {
-	who: GuildmateId;
+	who: PersonId;
 	moment: SpokenMoment;
 	trust: TrustStep;
 	/** The number of these words in the trip, from 0, for whoever has more than one line for a moment. */
@@ -79,7 +87,7 @@ export function noVoices(): Voices {
  */
 export function speak(
 	game: Game,
-	who: GuildmateId,
+	who: PersonId,
 	moment: SpokenMoment,
 	{ style }: { style?: StyleId } = {},
 ): boolean {
@@ -101,14 +109,19 @@ export function speak(
 	return true;
 }
 
-/** Has one of the companions who are up say something, each in turn. Answers whether one did. */
+/**
+ * Has one of the ones who are up say something, each in turn; of a team blow, only whoever fights. Answers
+ * whether one did.
+ */
 export function speakUp(
 	game: Game,
 	moment: SpokenMoment,
 	about: { style?: StyleId } = {},
 ): boolean {
-	let up = game.allies.flatMap(({ action, mate }) =>
-		mate === null || action.kind === "kneel" ? [] : [mate.who],
+	let up = game.allies.flatMap(({ action, kind, mate }) =>
+		mate === null || action.kind === "kneel" || (kind === "escorted" && moment === "team-blow")
+			? []
+			: [mate.who],
 	);
 	let who = up[game.voices.said % Math.max(1, up.length)];
 	return who !== undefined && speak(game, who, moment, about);

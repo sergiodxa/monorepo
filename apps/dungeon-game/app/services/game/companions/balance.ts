@@ -20,8 +20,8 @@ export const BOARD = { least: 3, most: 4, news: 1, rests: 2 } as const;
  */
 export const PAY = { advance: [0.13, 0.12, 0.11, 0.1], share: 0.15 } as const;
 
-/** The most companions at once, and how many more fighters fit beside the character, their allies included. */
-export const PLACES = { companions: 2, all: 3 } as const;
+/** The most companions at once, whether they were hired or asked for help. The allies of a spell never count. */
+export const PLACES = { companions: 2 } as const;
 
 /**
  * Trust: the trips finished together that bring each step after the first, and the floors walked that make
@@ -186,3 +186,23 @@ export const BOSS_LIFE = 0.2;
 
 /** The helper of a caller: how far beside them it waits, or behind when seen from the side, and the pixels each second it comes back at. */
 export const HELPER = { beside: 15, behind: 13, returns: 170 } as const;
+
+/**
+ * A neighbor being taken to a floor: the power of the foes' hits of that floor that brings them to their knees,
+ * their pixels each second, how much further than they are foes count them, on their feet and crouching, how far
+ * behind the character they walk and how far they let them go before they get up, how near a foe makes them back
+ * off and crouch, the seconds they stay down at least, how near the character they arrive, and the seconds they
+ * stay to say goodbye.
+ */
+export const ESCORT = {
+	life: 4.5,
+	speed: 74,
+	draws: { up: 1.5, down: 2.6 },
+	behind: 40,
+	leaves: 120,
+	flees: 74,
+	cowers: 40,
+	crouches: 0.7,
+	arrives: 70,
+	stays: 4,
+} as const;

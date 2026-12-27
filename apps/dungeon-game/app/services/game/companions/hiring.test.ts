@@ -154,6 +154,22 @@ describe("the board", () => {
 	});
 });
 
+describe("the prompt of the board", () => {
+	test("is its own on every day, and beside the keeper it is theirs", () => {
+		for (let day of DAYS.slice(0, 40)) {
+			let game = atGuild(progressOn(day));
+			let board = game.room.fixtures.find(({ kind }) => kind === "notice-board")!;
+			Object.assign(game.hero, { x: board.x, y: board.y });
+			for (let i = 0; i < 60; i++) game.step(NO_CONTROLS);
+			expect(game.nearby()?.kind).toBe("notice-board");
+			let counter = game.room.fixtures.find(({ kind }) => kind === "counter")!;
+			Object.assign(game.hero, { x: counter.x, y: counter.y });
+			game.step(NO_CONTROLS);
+			expect(game.nearby()?.kind).toBe("counter");
+		}
+	});
+});
+
 describe("hiring", () => {
 	test("takes the advance, empties their place in the Guild and has them wait by the dungeon", () => {
 		let game = atGuild();

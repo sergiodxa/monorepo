@@ -9,8 +9,8 @@
 import type { Game } from "../engine";
 import type { FoeSpecies, Vector } from "../types";
 
-import { PLACES } from "../companions/balance";
 import { faceBoss } from "../companions/company";
+import { isParting } from "../companions/escorts";
 import { leaveKneeling } from "../companions/kneeling";
 import { settle } from "../companions/mate";
 import { ownOf } from "../magic/objects";
@@ -22,7 +22,7 @@ import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
 import { ALLY_EFFECTS, COMPANY } from "./balance";
-import { ALLIES, takesPlaceOf } from "./kinds/index";
+import { takesPlaceOf } from "./kinds/index";
 import { createAlly, eventOf, hasEffect } from "./state";
 
 /** The allies as a save keeps them, each standing where it was. */
@@ -85,7 +85,6 @@ export function callAlly(
 		return;
 	}
 	dismiss(game, kind);
-	if (ALLIES[kind].isStill !== true) makeRoom(game);
 	let spot = isBlocked(game, at) ? placeBeside(game, game.hero) : at;
 	let species = kind === "raised" ? game.lastBeaten : null;
 	let ally = createAlly(kind, spot, { ...of, species });
@@ -110,19 +109,6 @@ function dismiss(game: Game, kind: AllyKind): void {
 	for (let ally of gone) game.emit("ally-left", ally, eventOf(ally));
 }
 
-/**
- * Beside companions, lets the allies called first go until one more fits. A companion never leaves for one,
- * and a character without any calls as many as their spells do.
- */
-function makeRoom(game: Game): void {
-	if (game.allies.every(({ mate }) => mate === null)) return;
-	let company = game.allies.filter(({ form }) => form.isStill !== true);
-	let called = company.filter(({ mate }) => mate === null);
-	let gone = called.slice(0, Math.max(0, company.length + 1 - PLACES.all));
-	game.allies = game.allies.filter((ally) => !gone.includes(ally));
-	for (let ally of gone) game.emit("ally-left", ally, eventOf(ally));
-}
-
 /** Lets every ally go and forgets who could rise, as when the trip ends or the character falls. */
 export function dismissAll(game: Game): void {
 	game.lastBeaten = null;
@@ -136,7 +122,7 @@ export function dismissAll(game: Game): void {
  */
 export function bringAllies(game: Game): void {
 	leaveKneeling(game);
-	let company = game.allies.filter(({ form }) => form.isStill !== true);
+	let company = game.allies.filter((ally) => ally.form.isStill !== true && !isParting(ally));
 	game.leftAlone = 0;
 	game.struckIn = null;
 	game.helping = null;
@@ -153,7 +139,7 @@ export function bringAllies(game: Game): void {
 			embers: [],
 		});
 		ally.given.clear();
-		if (ally.mate !== null) settle(ally.mate, ally);
+		if (ally.kind === "companion") settle(ally.mate, ally);
 		ally.facing = game.hero.facing;
 		game.allies.push(ally);
 	}

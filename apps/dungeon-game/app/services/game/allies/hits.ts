@@ -75,7 +75,8 @@ export function hitFoe(
 	foe: Foe,
 	{ direction, share = 1 }: Landing,
 ): boolean {
-	if (ally.mate !== null) return hitWithCompanion(game, ally, foe, { direction, share });
+	if (ally.kind === "escorted") return false;
+	if (ally.kind === "companion") return hitWithCompanion(game, ally, foe, { direction, share });
 	if (isBeaten(foe) || foe.isDummy === true || isUnseen(foe)) return false;
 	if (isLeftToHero(game, foe)) return false;
 	let { damage, spell } = ally.form;
@@ -121,7 +122,7 @@ export function wither(game: Game, ally: Ally, share: number): void {
 	if (ally.life <= 0) fall(game, ally);
 }
 
-/** Takes an ally out of the room as it falls apart, with whatever its spell leaves then; a companion kneels. */
+/** Takes an ally out of the room as it falls apart, with whatever its spell leaves then; whoever is no ally of a spell kneels. */
 function fall(game: Game, ally: Teammate): void {
 	if (ally.mate !== null) {
 		kneel(game, ally);

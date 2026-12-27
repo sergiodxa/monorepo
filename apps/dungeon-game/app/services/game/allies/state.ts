@@ -6,11 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Mate } from "../companions/mate";
+import type { EscortedId } from "../companions/escorts";
+import type { Bond, Mate } from "../companions/mate";
 import type { Game } from "../engine";
-import type { GuildmateId } from "../guildmates/cast";
 import type { SpellEffect } from "../magic/spells";
-import type { Facing, Foe, FoeSpecies, Hero, Vector } from "../types";
+import type { Facing, Foe, FoeSpecies, Hero, PersonId, Vector } from "../types";
 
 import { floorOfCompanions, mightOfCompanions } from "../companions/strength";
 import { isBoss } from "../foes/bosses";
@@ -38,7 +38,9 @@ export type AllyAction =
 	/** A companion rolling out of the way, when nothing reaches them. */
 	| { kind: "roll"; time: number; way: Vector }
 	/** A companion who cannot go on, for as long as they hold out. */
-	| { kind: "kneel"; time: number };
+	| { kind: "kneel"; time: number }
+	/** Somebody being taken to a floor, down with a foe close by. */
+	| { kind: "crouch"; time: number };
 
 /** Where the character sent an ally: at a foe until it falls, or to a spot for a while. */
 export interface AllyOrder {
@@ -117,8 +119,24 @@ export interface Companion extends Beside {
 	form: CompanionForm;
 }
 
-/** Whoever fights on the character's side. */
-export type Teammate = Ally | Companion;
+/** What a neighbor on their way to a floor has. */
+export interface EscortedBond extends Bond {
+	who: EscortedId;
+	/** Seconds left before they go, once they are where they wanted; null on the way there. */
+	parting: number | null;
+	/** Whether they already said something of the dark on this trip. */
+	isDarkTold: boolean;
+}
+
+/** A neighbor being taken to a floor, who follows and never fights. */
+export interface Escorted extends Beside {
+	kind: "escorted";
+	mate: EscortedBond;
+	form: CompanionForm;
+}
+
+/** Whoever goes with the character, and what foes can go for besides them. */
+export type Teammate = Ally | Companion | Escorted;
 
 /** Something one of them shot, on its way: a dart of the mage or an arrow. */
 export interface Dart extends Vector {
@@ -192,16 +210,18 @@ export function createAlly(
 }
 
 /** Who an event is about: the ally by its kind, or the companion by who they are. */
-export function eventOf(ally: Teammate): { ally: AllyKind } | { who: GuildmateId } {
+export function eventOf(ally: Teammate): { ally: AllyKind } | { who: PersonId } {
 	return ally.mate === null ? { ally: ally.kind } : { who: ally.mate.who };
 }
 
-/** Whether an ally has an effect of its spell already; a companion has none. */
+/** Whether an ally has an effect of its spell already; nobody else has any. */
 export function hasEffect(
 	{ kind, level }: Pick<Teammate, "kind" | "level">,
 	effect: SpellEffect,
 ): boolean {
-	return kind !== "companion" && effectsAt(ALLIES[kind].spell, level).has(effect);
+	return (
+		kind !== "companion" && kind !== "escorted" && effectsAt(ALLIES[kind].spell, level).has(effect)
+	);
 }
 
 /** The power of an ally's hit now, by its spell, the character's magic and what they hold. */
@@ -245,13 +265,12 @@ function trainedLife(power: number, level: number): number {
 	return (1 + magic.share * doubled ** magic.bend) * (1 + practice.gain * practised);
 }
 
-/** The power of the hits that would end an ally with all of its life. */
-export function wholeOfAlly(
-	{ magicStats, progress }: Pick<Game, "magicStats" | "progress">,
-	ally: Pick<Teammate, "form" | "kind" | "level">,
+/** The power of the hits that would end an ally a spell called with all of its life. */
+function wholeOfCalled(
+	magicStats: Game["magicStats"],
+	ally: Pick<Teammate, "kind" | "level">,
+	{ life, spell }: { life: AllyData["life"]; spell: AllyData["spell"] },
 ): number {
-	let { life, spell } = ally.form;
-	if (spell === undefined) return life.from * mightAt(floorOfCompanions(progress));
 	let share = Math.min(1, (ally.level - 1) / (lastLevelOf(spell) - 1));
 	let grown = life.from + (life.to - life.from) * share;
 	let endures = hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1;
@@ -260,6 +279,21 @@ export function wholeOfAlly(
 		endures *
 		trainedLife(mightOf(magicStats, spell), ally.level) *
 		alliesOf(magicStats, spell).life
+	);
+}
+
+/**
+ * The power of the hits that would end somebody with all of their life. Whoever is being taken to a floor
+ * stands the same few blows on any.
+ */
+export function wholeOfAlly(
+	{ floor, magicStats, progress }: Pick<Game, "floor" | "magicStats" | "progress">,
+	ally: Pick<Teammate, "form" | "kind" | "level">,
+): number {
+	let { life, spell } = ally.form;
+	if (spell !== undefined) return wholeOfCalled(magicStats, ally, { life, spell });
+	return (
+		life.from * mightAt(ally.kind === "escorted" ? Math.max(1, floor) : floorOfCompanions(progress))
 	);
 }
 

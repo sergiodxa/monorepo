@@ -27,7 +27,7 @@ import { mindOf } from "../foes/mind";
 import { GUILDMATES } from "../guildmates/cast";
 import { hurt } from "../strikes";
 
-import { BOSS_LIFE, KNEELING, LEAVES, OPENING, PLACES, TEAM_BLOW } from "./balance";
+import { BOSS_LIFE, KNEELING, LEAVES, OPENING, TEAM_BLOW } from "./balance";
 import { hitWithCompanion } from "./blows";
 import { COMPANIONS, WAYS } from "./cast";
 import { companionsOf, faceBoss } from "./company";
@@ -453,14 +453,20 @@ describe("bosses", () => {
 });
 
 describe("the places beside the character", () => {
-	test("one ally more than fit takes the place of the first called, never of a companion", () => {
+	test("are never taken from the companions nor from the allies of the spells", () => {
 		let { game } = fightWith("adventurer-1", []);
 		join(game, "adventurer-2");
 		let from = { isWoven: false, level: 1 };
 		callAlly(game, "warrior", { x: 120, y: 120 }, from);
 		callAlly(game, "archer", { x: 140, y: 120 }, from);
-		expect(game.allies).toHaveLength(PLACES.all);
-		expect(game.allies.map(({ kind }) => kind)).toEqual(["companion", "companion", "archer"]);
+		callAlly(game, "mage", { x: 160, y: 120 }, from);
+		expect(game.allies.map(({ kind }) => kind)).toEqual([
+			"companion",
+			"companion",
+			"warrior",
+			"archer",
+			"mage",
+		]);
 		expect(companionsOf(game)).toHaveLength(2);
 	});
 });

@@ -84,9 +84,9 @@ const OPENING = { protection: 0.3, steady: 5, from: 1, rest: 1.4 } as const;
 const PLATES = { loss: 0.45, mends: 0.05 } as const;
 
 /**
- * Whether an idle foe notices the character or an ally of theirs; a companion knows how to keep quiet. Only the character is heard, further
- * when they make more noise, and only they are looked for by whoever guards a prize. One nobody sees is still
- * heard.
+ * Whether an idle foe notices the character or an ally of theirs; anybody else with them keeps quiet. Only the
+ * character is heard, further when they make more noise, and only they are looked for by whoever guards a
+ * prize. One nobody sees is still heard.
  */
 function notices(game: Game, foe: Foe): boolean {
 	let { allies, hero } = game;

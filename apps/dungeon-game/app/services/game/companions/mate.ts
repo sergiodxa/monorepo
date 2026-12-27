@@ -12,7 +12,7 @@ import { createRandom } from "@sdxc/random";
 
 import type { Companion, CompanionForm } from "../allies/state";
 import type { GuildmateId } from "../guildmates/cast";
-import type { Facing, Vector, WeaponKind } from "../types";
+import type { Facing, PersonId, Vector, WeaponKind } from "../types";
 
 import { standAt } from "../allies/state";
 import { WEAPONS } from "../balance";
@@ -30,8 +30,15 @@ export interface HelperAt extends Vector {
 	walked: number;
 }
 
+/** What whoever walks beside the character on their own feet has, whether they fight or not. */
+export interface Bond {
+	who: PersonId;
+	/** Whether the character already helped them up on this trip. */
+	wasHelped: boolean;
+}
+
 /** What makes somebody a companion. */
-export interface Mate {
+export interface Mate extends Bond {
 	who: GuildmateId;
 	style: CompanionStyle;
 	/** Seconds until their signature move is ready, and whether what they do now is that. */
@@ -39,8 +46,6 @@ export interface Mate {
 	isSigning: boolean;
 	/** Whether they stand behind their shield, waiting for a blow. */
 	isBraced: boolean;
-	/** Whether the character already helped them up on this trip. */
-	wasHelped: boolean;
 	/** Seconds until they can roll again, and the ones they have been getting behind their foe. */
 	winded: number;
 	flanked: number;
