@@ -157,15 +157,4 @@ export default {
 	},
 	/** The prompt beside somebody on one knee. */
 	help: "Hold to help {$name}",
-	/** What anybody says at a moment they have no line of their own for. */
-	lines: {
-		joined: "Ready when you are.",
-		style: "This place is new to me.",
-		boss: "That one is big. Together.",
-		"team-blow": "That is how it is done!",
-		"hero-hurt": "Get back and drink something!",
-		kneeling: "A hand here, please!",
-		helped: "I owe you one.",
-		leaving: "I go up from here. Take care.",
-	},
 };

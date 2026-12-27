@@ -12,6 +12,8 @@ import { isAwake } from "~/app/services/game/foes";
 import { rivalOf } from "~/app/services/game/rivals/rivals";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
+import type { Area } from "../bubbles";
+
 import { grownBy } from "../foe-size";
 import { iconFor } from "../items";
 import { widthOf, write } from "../lettering";
@@ -39,7 +41,7 @@ const READS = 88;
 const LOAD = { lift: 13, side: 12 } as const;
 
 /** The width of a skull with the gap after it, and how far its row goes under the name, in units. */
-const ROW = { skull: 6, under: 2 } as const;
+const ROW = { skull: 6, under: 2, letters: 10 } as const;
 
 /** Where a name may go at the highest and closest to the walls, in units of the room. */
 const EDGE = 10;
@@ -64,11 +66,29 @@ export function drawHoldings({ context }: Brush, { artwork, game }: Scene, foe: 
 	place(context, picture, x, snap(foe.y - LOAD.lift * size - height / 2));
 }
 
+/** Whether the name of a rival shows: it is awake, or the character is near. */
+function isNamed({ hero }: Pick<Scene["game"], "hero">, foe: Foe): boolean {
+	return isAwake(foe) || Math.hypot(foe.x - hero.x, foe.y - hero.y) <= READS;
+}
+
+/** The room the name of a rival and its skulls take, or null while they do not show. */
+export function nameArea({ game }: Pick<Scene, "game">, foe: Foe, top: number): Area | null {
+	let rival = rivalOf(game.progress, foe);
+	if (rival === null || !isNamed(game, foe)) return null;
+	let baseline = Math.max(EDGE, Math.round(top) - SKULL.length - ROW.under * 2);
+	let half = Math.max(widthOf(rival.name), rival.rank * ROW.skull) / 2;
+	return {
+		left: foe.x - half,
+		top: baseline - ROW.letters,
+		right: foe.x + half,
+		bottom: baseline + ROW.under + SKULL.length,
+	};
+}
+
 /** Writes the name of a rival over its head, with its skulls, once it is awake or the character is near. */
 export function drawName({ context }: Brush, { game }: Scene, foe: Foe, top: number): void {
 	let rival = rivalOf(game.progress, foe);
-	let distance = Math.hypot(foe.x - game.hero.x, foe.y - game.hero.y);
-	if (rival === null || (!isAwake(foe) && distance > READS)) return;
+	if (rival === null || !isNamed(game, foe)) return;
 	let { name, rank } = rival;
 	let baseline = Math.max(EDGE, Math.round(top) - SKULL.length - ROW.under * 2);
 	let left = Math.round(foe.x - widthOf(name) / 2);

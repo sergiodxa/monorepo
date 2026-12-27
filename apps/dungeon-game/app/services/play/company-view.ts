@@ -10,7 +10,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 import type { PersonId, Vector } from "~/app/services/game/types";
 
-import type { Spoken } from "./company-words";
+import type { Spoken } from "./spoken-lines";
 
 /** Somebody on one knee: the seconds before they are carried home, and how far the character's help is. */
 export interface Kneeling {
@@ -89,7 +89,7 @@ export function speakerOf({ voices }: Pick<Game, "voices">): Spoken | null {
 /** Where somebody is in the room, where they last spoke when they have just gone, or null. */
 export function spotOf(game: Game, who: PersonId): Vector | null {
 	let there = fellowsOf(game).find((one) => one.who === who);
-	let words: { who: PersonId; at?: Vector } | null = game.voices.now;
-	let said = words?.who === who ? words.at : undefined;
-	return there ?? game.people.find(({ id }) => id === who) ?? said ?? null;
+	let { now } = game.voices;
+	let said = now?.who === who ? now.at : null;
+	return there ?? game.people.find(({ id }) => id === who) ?? said;
 }

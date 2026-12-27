@@ -23,7 +23,8 @@ import { boxOf, linesOf, placeWords, WORDS } from "../speech";
 
 import type { Brush, Scene } from "./scene";
 
-import { shotsOf } from "./foes";
+import { foeNameAreas, shotsOf } from "./foes";
+import { signAreas } from "./requests";
 
 /** The colors of the words: their edge, their paper, its shade, the letters, and the name over them. */
 const PAPER = {
@@ -92,13 +93,28 @@ export function dangersOf({ game }: Pick<Scene, "game">, origin: Vector): Area[]
 	];
 }
 
+/** The names over foes and the signs over people, where the room is on the screen. */
+export function labelsOf(
+	scene: Pick<Scene, "game">,
+	origin: Vector,
+	{ isGiant }: Pick<Brush, "isGiant">,
+): Area[] {
+	return [...foeNameAreas(scene, isGiant), ...signAreas(scene)].map((area) => ({
+		left: origin.x + area.left,
+		top: origin.y + area.top,
+		right: origin.x + area.right,
+		bottom: origin.y + area.bottom,
+	}));
+}
+
 /** The words on the map, which remember their place so they stay still while they can be read. */
 export class SpeechBubble {
 	/** Whose words are shown, and how far from their first place they went. */
 	#last: { key: string; step: Vector } | null = null;
 
 	/** Draws the words of whoever speaks, over everything but the status. */
-	draw({ context, size }: Brush, scene: Scene, origin: Vector, panels: ReadonlyArray<Area>): void {
+	draw(brush: Brush, scene: Scene, origin: Vector, panels: ReadonlyArray<Area>): void {
+		let { context, size } = brush;
 		let { game, spoken } = scene;
 		let { now } = game.voices;
 		let at = spoken === null || now === null ? null : spotOf(game, spoken.who);
@@ -117,7 +133,12 @@ export class SpeechBubble {
 		let hero = { x: origin.x + game.hero.x, y: origin.y + game.hero.y };
 		let spot = placeWords(feet, box, {
 			screen,
-			never: [...panels, ...callsOf({ size }, scene, origin), ...dangersOf(scene, origin)],
+			never: [
+				...panels,
+				...callsOf({ size }, scene, origin),
+				...dangersOf(scene, origin),
+				...labelsOf(scene, origin, brush),
+			],
 			better: [
 				{
 					left: hero.x - HERO.half,

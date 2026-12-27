@@ -164,15 +164,4 @@ export default {
 	},
 	/** The prompt beside somebody on one knee. */
 	help: "Mantené para ayudar a {$name}",
-	/** What anybody says at a moment they have no line of their own for. */
-	lines: {
-		joined: "Cuando digas, bajamos.",
-		style: "Por acá nunca había pasado.",
-		boss: "Ese es grande. Vamos a la par.",
-		"team-blow": "¡Así se hace!",
-		"hero-hurt": "¡Salí de ahí y tomate algo!",
-		kneeling: "¡Una mano acá, por favor!",
-		helped: "Te debo una.",
-		leaving: "Yo sigo para arriba. Cuidate.",
-	},
 };

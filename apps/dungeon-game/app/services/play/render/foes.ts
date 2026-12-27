@@ -38,8 +38,8 @@ import { castShadow, drawBody, drawLight, hold, stride } from "./brush";
 import { drawBody as drawFallen, drawCreature, scaleOf } from "./creatures";
 import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
-import { drawWantedName } from "./requests";
-import { drawHoldings, drawName } from "./rivals";
+import { drawWantedName, wantedArea } from "./requests";
+import { drawHoldings, drawName, nameArea } from "./rivals";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 import { detailsOf, drawDetailSigns, drawOverFoe } from "./styles/draw";
 import { drawThrowSigns, throwsOf } from "./throws";
@@ -377,6 +377,17 @@ function signHeight(foe: Foe, isGiant: boolean): number {
 	let over = isGiant ? OVER_GIANT : 0;
 	if (isCreature(species)) return HEADS[species] * scaleOf(foe) + SIGNS.over + over;
 	return (species === "bat" ? SIGNS.bat : SIGNS.others) + (grownBy(foe) - 1) * 24 + over;
+}
+
+/** The room the names over the foes of a room take, those of rivals and of whoever somebody asked about. */
+export function foeNameAreas(scene: Pick<Scene, "game">, isGiant: boolean): Area[] {
+	return foesInSight(scene.game)
+		.filter(({ mind }) => mind?.hidden !== true)
+		.flatMap((foe) => {
+			let top = snap(foe.y - signHeight(foe, isGiant));
+			return [nameArea(scene, foe, top), wantedArea(scene, foe, top)];
+		})
+		.filter((area) => area !== null);
 }
 
 /** The way each shot a foe prepares will go, spread around its aim; empty for any other attack. */

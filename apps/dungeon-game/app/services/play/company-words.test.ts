@@ -10,11 +10,19 @@ import { describe, expect, test } from "vitest";
 
 import type { GameEvent } from "~/app/services/game/types";
 
-import { MOMENTS } from "~/app/services/game/companions/voice";
+import { GUILDMATES } from "~/app/services/game/guildmates/cast";
+import { TRAVELERS } from "~/app/services/game/requests/tales";
 
 import { companyNews, spokenNow } from "./company-words";
 import { LANGUAGES, translatorFor } from "./language";
 import { linesOf } from "./speech";
+import { COMPANION_LINES, ESCORT_LINES } from "./spoken-lines";
+
+/** Everything anybody can say on a trip. */
+const SPOKEN = [
+	...GUILDMATES.map((who) => ({ who, counts: COMPANION_LINES })),
+	...TRAVELERS.map((who) => ({ who, counts: ESCORT_LINES })),
+];
 
 /** Something that happened to somebody. */
 function event(kind: GameEvent["kind"], more: Partial<GameEvent> = {}): GameEvent {
@@ -24,11 +32,15 @@ function event(kind: GameEvent["kind"], more: Partial<GameEvent> = {}): GameEven
 describe.each(LANGUAGES)("in %s", (language) => {
 	let t = translatorFor(language);
 
-	test.each(MOMENTS)("what is said at %s fits in three lines", (moment) => {
-		let said = spokenNow(t, { who: "adventurer-4", moment, turn: 0, trust: 0 });
-		expect(said?.name).toBe("Mirta");
-		expect(said?.text).not.toContain("company.");
-		expect(linesOf(said!.text).length).toBeLessThanOrEqual(3);
+	test.each(SPOKEN)("whatever $who says fits in three lines", ({ counts, who }) => {
+		for (let [moment, count] of Object.entries(counts)) {
+			for (let turn = 0; turn < count; turn++) {
+				let said = spokenNow(t, { who, moment: moment as keyof typeof counts, turn });
+				expect(said?.name).toBe(t(`people.${who}.name`));
+				expect(said?.text).not.toContain(`.${moment}.`);
+				expect(linesOf(said!.text).length, said!.text).toBeLessThanOrEqual(3);
+			}
+		}
 	});
 });
 

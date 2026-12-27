@@ -11,6 +11,7 @@ import { expect, test } from "vitest";
 import type { Game } from "~/app/services/game/engine";
 
 import { speak } from "~/app/services/game/companions/voice";
+import { createFoe } from "~/app/services/game/foes/create";
 import { startGame } from "~/app/test/game";
 
 import type { Hired } from "../company-view";
@@ -20,7 +21,7 @@ import { translatorFor } from "../language";
 import { promptText } from "../prompts";
 import { useOf } from "../touch-view";
 
-import { clearOf, dangersOf, signOf } from "./company";
+import { clearOf, dangersOf, labelsOf, signOf } from "./company";
 
 const SCREEN = { left: 0, top: 0, right: 320, bottom: 180 };
 
@@ -77,6 +78,32 @@ test("a mark on the floor is an attack to stay away from, where the room is on t
 	]);
 });
 
+test("the sign of a request and the name of its foe stay in sight of whatever is said", () => {
+	let game = startGame(7);
+	let request = {
+		id: "request-1",
+		from: "neighbor-1",
+		tale: 1,
+		floor: 1,
+		goal: { kind: "foe", species: "skeleton", name: "Kragh" },
+		pay: 10,
+	} as const;
+	game.progress.requests.taken = [{ ...request, spot: null, isDone: true }];
+	let still = { facing: "down", moving: false, walked: 0, talking: false, goal: null } as const;
+	let person = { id: "neighbor-1", x: 60, y: 100, post: { x: 60, y: 100 }, pause: 1 } as const;
+	game.people = [{ ...person, ...still }];
+	let foe = createFoe(1, "skeleton", { x: 200, y: 120 }, { floor: 1 });
+	game.room.foes = [Object.assign(foe, { request: "request-1", noticed: 1 })];
+	Object.assign(game.hero, { x: 190, y: 120 });
+	let [name, sign] = labelsOf({ game }, { x: 10, y: 5 }, { isGiant: false });
+	expect(name!.left).toBeLessThan(210);
+	expect(name!.right).toBeGreaterThan(210);
+	expect(name!.bottom).toBeLessThan(120);
+	expect(sign!.left).toBeLessThan(70);
+	expect(sign!.right).toBeGreaterThan(70);
+	expect(sign!.bottom).toBeLessThan(85);
+});
+
 /** A game with somebody hired beside the character, some way off. */
 function withMaeve(action: Hired["action"], far: number) {
 	let game = startGame(7);
@@ -119,7 +146,7 @@ test("the help shows as the character gives it", () => {
 test("whoever has just gone is still heard where they were", () => {
 	let game = startGame(7);
 	speak(game, "adventurer-14", "leaving");
-	expect(spotOf(game, "adventurer-14")).toBeNull();
 	Object.assign(game.voices.now!, { at: { x: 40, y: 50 } });
 	expect(spotOf(game, "adventurer-14")).toEqual({ x: 40, y: 50 });
+	expect(spotOf(game, "adventurer-1")).toBeNull();
 });

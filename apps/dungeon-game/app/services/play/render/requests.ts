@@ -6,13 +6,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Foe, Room } from "~/app/services/game/types";
+import type { Foe, Room, Vector } from "~/app/services/game/types";
 
 import { isAwake } from "~/app/services/game/foes";
 import { awaitedIn, requestOfFoe } from "~/app/services/game/requests/placing";
 import { signOver } from "~/app/services/game/requests/talking";
 import { SIGN_DRAWINGS, thingDrawing } from "~/resources/art/asked";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
+
+import type { Area } from "../bubbles";
 
 import { widthOf, writeEdged } from "../lettering";
 
@@ -27,19 +29,36 @@ const SIGN = { lift: 28, sway: 1, every: 0.6 } as const;
 /** The color of the name of a foe somebody asked about. */
 const NAME = "#8ce0ff";
 
-/** Where a name may go at the highest, and how far the character reads one that sleeps, in units. */
-const NAMED = { edge: 10, over: 5, reads: 88 } as const;
+/** Where a name may go at the highest, and how far the character reads one that sleeps, and how tall its letters are, in units. */
+const NAMED = { edge: 10, over: 5, reads: 88, letters: 10 } as const;
 
-/** Draws the signs over the people in sight, over the light so they are read at night too; below, only those the character is near. */
-export function drawRequestSigns({ context }: Brush, { game, time }: Scene): void {
-	if (game.building === "church") return;
+/** The people with a sign over them in sight and which one it is; below, only those the character is near. */
+function signed({ game }: Pick<Scene, "game">): (Vector & { sign: keyof typeof SIGN_DRAWINGS })[] {
+	if (game.building === "church") return [];
 	let { hero, place: where } = game;
-	for (let { id, x, y } of game.people) {
+	return game.people.flatMap(({ id, x, y }) => {
 		let sign = signOver(game.progress, id);
-		if (sign === null || game.speech?.person === id) continue;
-		if (where === "floor" && Math.hypot(x - hero.x, y - hero.y) > NAMED.reads) continue;
+		if (sign === null || game.speech?.person === id) return [];
+		if (where === "floor" && Math.hypot(x - hero.x, y - hero.y) > NAMED.reads) return [];
+		return [{ sign, x, y }];
+	});
+}
+
+/** The room the signs over the people take in a place, which words leave in sight. */
+export function signAreas(scene: Pick<Scene, "game">): Area[] {
+	return signed(scene).map(({ sign, x, y }) => {
+		let { grid } = SIGN_DRAWINGS[sign];
+		let half = grid[0]!.length / 2;
+		let bottom = y - SIGN.lift + SIGN.sway;
+		return { left: x - half, top: bottom - grid.length - SIGN.sway * 2, right: x + half, bottom };
+	});
+}
+
+/** Draws the signs over the people, over the light so they are read at night too. */
+export function drawRequestSigns({ context }: Brush, scene: Scene): void {
+	for (let { sign, x, y } of signed(scene)) {
 		let { grid, palette } = SIGN_DRAWINGS[sign];
-		let sway = Math.sin((time * SIGN.every + x * 0.01) * Math.PI * 2) * SIGN.sway;
+		let sway = Math.sin((scene.time * SIGN.every + x * 0.01) * Math.PI * 2) * SIGN.sway;
 		let left = snap(x - grid[0]!.length / 2);
 		let top = snap(y - SIGN.lift - grid.length + sway);
 		for (let [row, keys] of grid.entries()) {
@@ -52,22 +71,39 @@ export function drawRequestSigns({ context }: Brush, { game, time }: Scene): voi
 	}
 }
 
-/** Writes the name of a foe somebody asked about over it, once it is awake or the character is near. */
-export function drawWantedName(
-	{ context }: Brush,
-	{ game: { hero, progress } }: Scene,
+/** The name of a foe somebody asked about and where it goes, once it is awake or the character is near, or null. */
+function wantedName(
+	{ game: { hero, progress } }: Pick<Scene, "game">,
 	foe: Foe,
 	top: number,
-): void {
+): (Vector & { name: string }) | null {
 	let request = requestOfFoe(progress, foe);
-	if (request === null) return;
-	if (!isAwake(foe) && Math.hypot(foe.x - hero.x, foe.y - hero.y) > NAMED.reads) return;
+	if (request === null) return null;
+	if (!isAwake(foe) && Math.hypot(foe.x - hero.x, foe.y - hero.y) > NAMED.reads) return null;
 	let { name } = request.goal;
-	let at = {
+	return {
+		name,
 		x: Math.round(foe.x - widthOf(name) / 2),
 		y: Math.max(NAMED.edge, Math.round(top) - NAMED.over),
 	};
-	writeEdged(context, name, at, NAME);
+}
+
+/** The room that name takes, or null. */
+export function wantedArea(scene: Pick<Scene, "game">, foe: Foe, top: number): Area | null {
+	let at = wantedName(scene, foe, top);
+	if (at === null) return null;
+	return {
+		left: at.x,
+		top: at.y - NAMED.letters,
+		right: at.x + widthOf(at.name),
+		bottom: at.y + 3,
+	};
+}
+
+/** Writes the name of a foe somebody asked about over it. */
+export function drawWantedName({ context }: Brush, scene: Scene, foe: Foe, top: number): void {
+	let at = wantedName(scene, foe, top);
+	if (at !== null) writeEdged(context, at.name, at, NAME);
 }
 
 /** Who and what the requests have waiting in a room, each to be drawn at its turn. */

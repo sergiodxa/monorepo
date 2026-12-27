@@ -9,30 +9,23 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { Offer } from "~/app/services/game/companions/hiring";
-import type { Voice } from "~/app/services/game/companions/voice";
 import type { GameEvent, PersonId, Progress } from "~/app/services/game/types";
 
 import { PAY, PLACES } from "~/app/services/game/companions/balance";
 
-/** What decides the words of somebody who speaks on the map: a companion, or a neighbor on their way. */
-export interface Spoken extends Pick<Voice, "moment" | "turn" | "trust" | "style"> {
-	who: PersonId;
-}
+import type { Spoken } from "./spoken-lines";
+
+import { lineOf } from "./spoken-lines";
 
 /** The share of the crystals each companion keeps, as a whole number out of a hundred. */
 export const SHARE = Math.round(PAY.share * 100);
-
-/** What somebody says on the map at a moment, or null to say nothing. */
-export function spokenLine(t: I18n["t"], { moment }: Spoken): string | null {
-	return t(`company.lines.${moment}`);
-}
 
 /** The words over somebody's head with their name, or null while nobody says anything. */
 export function spokenNow(
 	t: I18n["t"],
 	spoken: Spoken | null,
 ): { who: PersonId; name: string; text: string } | null {
-	let text = spoken === null ? null : spokenLine(t, spoken);
+	let text = spoken === null ? null : lineOf(t, spoken);
 	if (spoken === null || text === null) return null;
 	return { who: spoken.who, name: t(`people.${spoken.who}.name`), text };
 }
