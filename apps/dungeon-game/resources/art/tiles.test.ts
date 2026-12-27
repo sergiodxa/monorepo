@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Room } from "~/app/services/game/types";
 
 import { createFloor, createHome, TILE } from "~/app/services/game/floor";
+import { createHomeOf } from "~/app/services/game/homes";
 import { knownRooms } from "~/app/services/play/hud-layout";
 import { kindle } from "~/app/services/play/render/light";
 
@@ -88,6 +89,25 @@ describe("the layout", () => {
 		expect(tileAt(ground, 15, 4)).toBe("turn-e-lower");
 		expect(tileAt(ground, 4, 10)).toBe("corner-1000");
 		expect(tileAt(ground, 15, 10)).toBe("corner-0100");
+	});
+
+	test("goes on with the same frame from one room of a home to the next", () => {
+		let rooms = createHomeOf("mansion");
+		let lay = (id: number) =>
+			layRoom(rooms[id]!, { place: "home", seed: 7, floor: 0, posts: [] }).ground;
+		for (let column of [13, 16]) {
+			let along = [0, 1].map((row) => tileAt(lay(0), column, row));
+			expect(new Set([...along, tileAt(lay(3), column, 11)]).size).toBe(1);
+		}
+		expect(tileAt(lay(0), 0, 8)).toBe("wall-2200");
+		expect(tileAt(lay(1), 19, 8)).toBe("wall-2002");
+	});
+
+	test("closes the end of a wall at home with one band from side to side", () => {
+		let end = (name: string, from: number) =>
+			HOME_TILES[name]!.slice(-5).map((row) => [...new Set(row.slice(from, from + 24))].join(""));
+		expect(end("wall-0210", 0)).toEqual(["U", "U", "T", "T", "0"]);
+		expect(end("wall-0012", 8)).toEqual(["U", "U", "T", "T", "0"]);
 	});
 
 	test("frames a door in the far wall on both sides", () => {

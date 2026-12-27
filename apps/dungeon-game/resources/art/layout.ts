@@ -97,8 +97,16 @@ class Plan {
 	}
 }
 
-/** The tile of a wall that is not the far one. */
-function wallAt(plan: Plan, column: number, row: number, random: SeededRandom): string {
+/**
+ * The tile of a wall that is not the far one. On the edge of the screen it shows the narrow frame of a doorway, and
+ * at home the whole one, since the rooms beside it are in sight and their walls go on.
+ */
+function wallAt(
+	plan: Plan,
+	{ column, row }: { column: number; row: number },
+	place: Place["place"],
+	random: SeededRandom,
+): string {
 	for (let [side, step] of [
 		["w", 1],
 		["e", -1],
@@ -108,6 +116,7 @@ function wallAt(plan: Plan, column: number, row: number, random: SeededRandom): 
 	}
 	let opening = (x: number, y: number, along: "x" | "y"): Opening => {
 		if (!plan.isOpen(x, y)) return 0;
+		if (place === "home") return 2;
 		let isCorridor = along === "x" ? row === 0 || row === plan.last.row : false;
 		let isPassage = along === "y" ? column === 0 || column === plan.last.column : false;
 		return isCorridor || isPassage ? 1 : 2;
@@ -247,7 +256,7 @@ export function layRoom(
 				continue;
 			}
 			if (plan.isWall(column, row)) {
-				put(wallAt(plan, column, row, random));
+				put(wallAt(plan, { column, row }, place, random));
 				continue;
 			}
 			put(isWooden ? woodenFloor(column, row, random) : stone(column, row));

@@ -343,11 +343,26 @@ interface Skin {
 	side: (distance: number, along: number) => string;
 	/** The keys of the trim, from the room outward. */
 	trim: string;
+	/**
+	 * What goes on around an end of the wall that is open to the south, from the floor: how much of its face,
+	 * and how much of that its trim shares, so one band runs under both.
+	 */
+	skirting: Readonly<{ face: number; trim: number }>;
 }
 
-const STONE: Skin = { face: drawFace, side: sideAt, trim: "0TTUUUVV00" };
+const STONE: Skin = {
+	face: drawFace,
+	side: sideAt,
+	trim: "0TTUUUVV00",
+	skirting: { face: 0, trim: 0 },
+};
 
-const TIMBER: Skin = { face: drawPlaster, side: homeSideAt, trim: "0TTUUVUUVV00" };
+const TIMBER: Skin = {
+	face: drawPlaster,
+	side: homeSideAt,
+	trim: "0TTUUVUUVV00",
+	skirting: { face: 8, trim: 5 },
+};
 
 /** Plaster over a panel of boards, the far wall at home. */
 function drawPlaster(): Sketch {
@@ -447,7 +462,9 @@ function drawWall(skin: Skin, rimsOf: (x: number, y: number) => Rim[]): string[]
 		.each((x, y) => {
 			let trim = Infinity;
 			let face: { distance: number; along: number; dim: boolean } | null = null;
+			let end = Infinity;
 			for (let { across, depth, dim, down } of rimsOf(x, y)) {
+				if (across < 0 && depth[1] === 0) end = down;
 				let past = Math.max(across - depth[0], down - depth[1]);
 				trim = Math.min(trim, past);
 				let distance = Math.max(across, down);
@@ -455,7 +472,8 @@ function drawWall(skin: Skin, rimsOf: (x: number, y: number) => Rim[]): string[]
 				let isSide = across >= down;
 				face = { distance, along: isSide ? y : x, dim: dim && !isSide };
 			}
-			if (face === null) return skin.trim[trim] ?? "X";
+			if (face === null) return skin.trim[end < skin.skirting.trim ? end : trim] ?? "X";
+			if (end < Math.min(skin.skirting.face, face.distance)) return skin.side(end, x);
 			let key = skin.side(face.distance, face.along);
 			return face.dim ? (DIMMED[key] ?? key) : key;
 		})
