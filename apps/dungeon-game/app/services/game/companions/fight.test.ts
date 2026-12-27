@@ -27,7 +27,7 @@ import { mindOf } from "../foes/mind";
 import { GUILDMATES } from "../guildmates/cast";
 import { hurt } from "../strikes";
 
-import { BOSS_LIFE, KNEELING, LEAVES, OPENING, TEAM_BLOW } from "./balance";
+import { BOSS_LIFE, KNEELING, LEAVES, OPENING, SIGNATURE, TEAM_BLOW } from "./balance";
 import { hitWithCompanion } from "./blows";
 import { COMPANIONS, WAYS } from "./cast";
 import { companionsOf, faceBoss } from "./company";
@@ -152,14 +152,14 @@ describe("the ways of fighting", () => {
 			expect.objectContaining({ kind: "opened-foe", who }),
 		);
 		expect(mindOf(foe).opened).toMatchObject({ by: who, left: OPENING.lasts[0] });
-		expect(ally.mate.waits).toBeGreaterThan(5);
+		expect(ally.mate.waits).toBeGreaterThan(SIGNATURE.waits.from - 1);
 	});
 
 	test("a guard calls the foes that anybody else would leave to the character", () => {
 		let quarryBeside = (who: GuildmateId) => {
 			let { game, ally } = fightWith(who, [{ species: "skeleton", at: { x: 160, y: 80 } }]);
 			Object.assign(game.hero, { x: 160, y: 130 });
-			Object.assign(ally, { x: 160, y: 20 + 80 - 80 });
+			Object.assign(ally, { x: 160, y: 35 });
 			return chooseQuarry(game, firstFoe(game), game.hero) === ally;
 		};
 		expect(quarryBeside("adventurer-1")).toBe(true);

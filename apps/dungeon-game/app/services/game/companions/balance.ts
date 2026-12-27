@@ -36,16 +36,16 @@ export const VOICE = { every: 20, lasts: 3.6 } as const;
  * How strong a companion is: what each floor of the first level they are up to adds to their hits, the wounds
  * a whole hit takes from a foe, and the share of the life they get back each second with no fight around.
  */
-export const COMPANION = { grows: 0.1, bite: 0.55, heals: 0.02 } as const;
+export const COMPANION = { grows: 0.1, bite: 0.6, heals: 0.02 } as const;
 
 /** The power of the hits that bring somebody of each way to their knees, on the first floor. */
 export const LIVES = {
-	guard: 5,
-	archer: 2.8,
-	heavy: 4.4,
-	quick: 3.4,
-	mage: 2.7,
-	caller: 3,
+	guard: 3.8,
+	archer: 2.7,
+	heavy: 4,
+	quick: 3.5,
+	mage: 2.3,
+	caller: 2.5,
 } as const satisfies Record<GuildWay, number>;
 
 /**
@@ -55,7 +55,7 @@ export const LIVES = {
 export const FIGHTS = {
 	guard: {
 		speed: 60,
-		draws: 0.55,
+		draws: 0.8,
 		presses: 45,
 		windup: 0.42,
 		strike: 0.2,
@@ -70,11 +70,11 @@ export const FIGHTS = {
 		windup: 0.26,
 		strike: 0.16,
 		rest: 0.62,
-		share: 0.55,
+		share: 0.65,
 	},
 	archer: {
 		speed: 62,
-		draws: 1.5,
+		draws: 1.25,
 		presses: 0,
 		windup: 0.55,
 		strike: 0.15,
@@ -90,7 +90,7 @@ export const FIGHTS = {
 		windup: 0.75,
 		strike: 0.15,
 		rest: 1.35,
-		share: 0.9,
+		share: 1,
 		reach: 130,
 		shot: {
 			speed: 160,
@@ -133,11 +133,11 @@ export const TOUCHES = {
  * the way, how near the character its foe has to be for them to use it, and its share of a whole hit.
  */
 export const SIGNATURE = {
-	waits: { from: 8, to: 12 },
-	first: { from: 2.5, to: 4.5 },
-	windup: { guard: 0.75, archer: 0.9, heavy: 1.05, quick: 0.6, mage: 1, caller: 0.7 },
+	waits: { from: 4, to: 6.5 },
+	first: { from: 0.3, to: 1 },
+	windup: { guard: 0.55, archer: 0.65, heavy: 0.75, quick: 0.45, mage: 0.6, caller: 0.55 },
 	within: 150,
-	share: 1.1,
+	share: 0.7,
 	around: 32,
 } as const;
 
@@ -151,7 +151,7 @@ export const OPENING = { lasts: [1.5, 1.7, 1.9, 2.1], boss: 0.7, stuns: 0.9 } as
  * The blow of the character on an open foe: what multiplies its power and its wounds, what does on a boss,
  * and the wounds a hit needs to be worth spending the opening. One in `told` calls for some words.
  */
-export const TEAM_BLOW = { power: 1.5, boss: 1.3, least: 0.3, told: 3 } as const;
+export const TEAM_BLOW = { power: 1.75, boss: 1.3, least: 0.3, told: 3 } as const;
 
 /**
  * Being on their knees: the seconds somebody holds out, the ones helping them up takes, how near the
@@ -182,7 +182,7 @@ export const STANDS = { fights: 180, defends: 42, room: 34, flanks: 1.3, around:
 export const LEAVES = { life: 0.03, hits: 3, learns: 0.5 } as const;
 
 /** What each companion in the room adds to the life of a boss, as a share of it. */
-export const BOSS_LIFE = 0.2;
+export const BOSS_LIFE = 0.4;
 
 /** The helper of a caller: how far beside them it waits, or behind when seen from the side, and the pixels each second it comes back at. */
 export const HELPER = { beside: 15, behind: 13, returns: 170 } as const;
