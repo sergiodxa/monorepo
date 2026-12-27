@@ -14,13 +14,13 @@ import type { RoomWorld } from "../../world/types";
 import type { Laying } from "../style";
 
 import { createFight, firstFoe, run } from "../../../../test/foes";
+import { floorWearing } from "../../../../test/styled-floors";
 import { mindOf } from "../../foes/mind";
 import { CAST } from "../../foes/parties";
 import { SPECIES } from "../../types";
 import { createFloor } from "../../world/dungeon";
 import { TILE } from "../../world/geometry";
 import { newWorld } from "../../world/memory";
-import { stratumOf } from "../../world/strata";
 import { laidIn } from "../style";
 
 import type { Rails } from "./rails";
@@ -51,19 +51,11 @@ function withRails(game: Game): Game {
 	return game;
 }
 
-/** The first floor a seed dresses as the mine. */
-function floorOf(seed: number): number {
-	let world = newWorld({ seed, run: "a" });
-	for (let floor = 1; floor <= 75; floor++)
-		if (stratumOf(seed, floor, world).style === "mine") return floor;
-	throw new Error("Every seed has its mine");
-}
-
 describe("the rails", () => {
 	test("go from wall to wall over free floor, away from the doors and whatever is used", () => {
 		let laid = 0;
 		for (let seed = 1; seed <= 12; seed++) {
-			let floor = floorOf(seed) + 1;
+			let floor = floorWearing("mine", seed) + 1;
 			let world = newWorld({ seed, run: "a" });
 			for (let room of createFloor(seed, { cast: CAST, day: 1, floor, world })) {
 				let rails = laidIn(room, MINE);

@@ -11,13 +11,13 @@ import type { Game } from "../../engine";
 import type { RoomWorld } from "../../world/types";
 
 import { createFight, firstFoe, run } from "../../../../test/foes";
+import { floorWearing } from "../../../../test/styled-floors";
 import { outlive } from "../../foes/falls";
 import { CAST } from "../../foes/parties";
 import { isEmptyHanded } from "../../foes/throws";
 import { createFloor } from "../../world/dungeon";
 import { TILE } from "../../world/geometry";
 import { newWorld } from "../../world/memory";
-import { stratumOf } from "../../world/strata";
 import { laidIn } from "../style";
 
 import type { Pools } from "./pools";
@@ -52,19 +52,11 @@ function withPool(game: Game): Game {
 	return game;
 }
 
-/** The first floor a seed dresses as the nest. */
-function floorOf(seed: number): number {
-	let world = newWorld({ seed, run: "a" });
-	for (let floor = 1; floor <= 75; floor++)
-		if (stratumOf(seed, floor, world).style === "reef") return floor;
-	throw new Error("Every seed has its nest");
-}
-
 describe("the pools", () => {
 	test("lie on free and dry floor, small enough to walk around", () => {
 		let laid = 0;
 		for (let seed = 1; seed <= 12; seed++) {
-			let floor = floorOf(seed) + 1;
+			let floor = floorWearing("reef", seed) + 1;
 			let world = newWorld({ seed, run: "a" });
 			for (let room of createFloor(seed, { cast: CAST, day: 1, floor, world })) {
 				let pools = laidIn(room, REEF);

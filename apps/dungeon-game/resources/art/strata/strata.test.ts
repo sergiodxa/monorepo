@@ -49,10 +49,11 @@ const STRATA: [string, WholeStratum][] = [
 		createStratum(stratumOfStyle(id), 0, id),
 	]),
 	["abyss", createAbyss(["frozen", "forge"], { stratum: "forge", style: null })],
-	[
-		"abyss dressed as the mine",
-		createAbyss(["caves", "forge"], { stratum: "caves", style: "mine" }),
-	],
+	...NEW_STYLES.map((style): [string, WholeStratum] => {
+		let stratum = stratumOfStyle(style);
+		let other: StratumId = stratum === "forge" ? "caves" : "forge";
+		return [`abyss dressed as the ${style}`, createAbyss([stratum, other], { stratum, style })];
+	}),
 ];
 
 /** The average red, green, blue and lightness of some tiles, without their empty pixels. */

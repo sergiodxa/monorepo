@@ -196,7 +196,6 @@ function drawMantis(moment: Moment): Figure {
 /** The Mantis. */
 export const MANTIS: StyleCreature = {
 	head: 34,
-	poses: { "mantis-stance": "guard" },
 	drawing: {
 		width: 60,
 		height: 50,

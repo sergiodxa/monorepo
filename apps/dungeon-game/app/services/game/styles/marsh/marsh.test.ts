@@ -13,12 +13,12 @@ import type { Vector } from "../../types";
 import type { RoomWorld } from "../../world/types";
 
 import { createFight, firstFoe, run, wound } from "../../../../test/foes";
+import { floorWearing } from "../../../../test/styled-floors";
 import { mindOf } from "../../foes/mind";
 import { CAST } from "../../foes/parties";
 import { createFloor } from "../../world/dungeon";
 import { TILE } from "../../world/geometry";
 import { newWorld } from "../../world/memory";
-import { stratumOf } from "../../world/strata";
 import { laidIn } from "../style";
 
 import { SPORES } from "./burst-cap";
@@ -43,20 +43,12 @@ function withPuffs(game: Game, things: Vector[]): number[] {
 	return spent;
 }
 
-/** The first floor a seed dresses as the marsh. */
-function floorOf(seed: number): number {
-	let world = newWorld({ seed, run: "a" });
-	for (let floor = 1; floor <= 75; floor++)
-		if (stratumOf(seed, floor, world).style === "marsh") return floor;
-	throw new Error("Every seed has its marsh");
-}
-
 describe("the puffballs", () => {
 	test("grow in groups over free floor, away from whatever is used", () => {
 		let grown = 0;
 		for (let seed = 1; seed <= 12; seed++) {
 			let world = newWorld({ seed, run: "a" });
-			let floor = floorOf(seed) + 1;
+			let floor = floorWearing("marsh", seed) + 1;
 			for (let room of createFloor(seed, { cast: CAST, day: 1, floor, world })) {
 				let puffs = laidIn(room, MARSH);
 				if (puffs === null) continue;

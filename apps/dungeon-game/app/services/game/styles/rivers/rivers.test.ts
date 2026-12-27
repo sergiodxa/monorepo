@@ -14,13 +14,13 @@ import type { RoomWorld } from "../../world/types";
 import type { Laying } from "../style";
 
 import { createFight, firstFoe, run, wound } from "../../../../test/foes";
+import { floorWearing } from "../../../../test/styled-floors";
 import { isAshes } from "../../foes/falls";
 import { mindOf } from "../../foes/mind";
 import { CAST } from "../../foes/parties";
 import { createFloor } from "../../world/dungeon";
 import { TILE } from "../../world/geometry";
 import { newWorld } from "../../world/memory";
-import { stratumOf } from "../../world/strata";
 import { laidIn } from "../style";
 
 import type { Cracks } from "./jets";
@@ -60,20 +60,12 @@ const POOL = Array.from({ length: 12 }, (_, row) =>
 	row === 6 || row === 7 ? "........llll........" : ".".repeat(20),
 );
 
-/** The first floor a seed dresses as the style. */
-function floorOf(seed: number): number {
-	let world = newWorld({ seed, run: "a" });
-	for (let floor = 1; floor <= 75; floor++)
-		if (stratumOf(seed, floor, world).style === "rivers") return floor;
-	throw new Error("Every seed has its rivers");
-}
-
 describe("the cracks", () => {
 	test("open over free floor, apart from each other and from whatever is used", () => {
 		let laid = 0;
 		for (let seed = 1; seed <= 12; seed++) {
 			let world = newWorld({ seed, run: "a" });
-			let floor = floorOf(seed) + 1;
+			let floor = floorWearing("rivers", seed) + 1;
 			for (let room of createFloor(seed, { cast: CAST, day: 1, floor, world })) {
 				let cracks = laidIn(room, RIVERS);
 				if (cracks === null) continue;

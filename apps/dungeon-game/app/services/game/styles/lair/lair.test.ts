@@ -11,11 +11,11 @@ import type { Game } from "../../engine";
 import type { RoomWorld } from "../../world/types";
 
 import { createFight, firstFoe, run, wound } from "../../../../test/foes";
+import { floorWearing } from "../../../../test/styled-floors";
 import { CAST } from "../../foes/parties";
 import { createFloor } from "../../world/dungeon";
 import { TILE } from "../../world/geometry";
 import { newWorld } from "../../world/memory";
-import { stratumOf } from "../../world/strata";
 import { laidIn } from "../style";
 
 import { furyOf } from "./craft";
@@ -43,19 +43,11 @@ function onSnow(game: Game, isDeep: boolean): Game {
 	return game;
 }
 
-/** The first floor a seed dresses as the lair. */
-function floorOf(seed: number): number {
-	let world = newWorld({ seed, run: "a" });
-	for (let floor = 1; floor <= 75; floor++)
-		if (stratumOf(seed, floor, world).style === "lair") return floor;
-	throw new Error("Every seed has its lair");
-}
-
 describe("the deep snow", () => {
 	test("covers free floor only, away from the doors and whatever is used", () => {
 		let laid = 0;
 		for (let seed = 1; seed <= 12; seed++) {
-			let floor = floorOf(seed) + 1;
+			let floor = floorWearing("lair", seed) + 1;
 			let world = newWorld({ seed, run: "a" });
 			for (let room of createFloor(seed, { cast: CAST, day: 1, floor, world })) {
 				let snow = laidIn(room, LAIR);
