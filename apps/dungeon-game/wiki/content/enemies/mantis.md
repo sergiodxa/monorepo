@@ -2,7 +2,7 @@ The Mantis folds its scythes and stands very still in the middle of [[The Loom]]
 
 ## Attacks
 
-- **Waiting stance.** It folds its arms before its face and stops. A blow from its front while it waits does nothing, and it answers at once with **two crossed cuts**, one from each side.
+- **Waiting stance.** It folds its arms before its face and stops. A blow from its front while it waits does nothing, and it answers at once with **two crossed cuts**, one from each side. Its guard stays up until the first one is over.
 - **Scythe.** If you do not swing, it gets tired of waiting. It opens both arms wide and cuts everything before it, with a step forward.
 
 ## How to beat it

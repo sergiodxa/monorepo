@@ -17,7 +17,7 @@ export const MANTIS = defineMonster({
 		speed: 58,
 		sight: 128,
 		power: 1.5,
-		protection: 0.7,
+		protection: 0.9,
 		life: 1,
 		patience: { base: 0.35, each: 0.3 },
 		moves: [
@@ -27,7 +27,7 @@ export const MANTIS = defineMonster({
 				windup: 0.4,
 				rest: 0.5,
 				cost: 12,
-				range: { from: 0, to: 64 },
+				range: { from: 0, to: 92 },
 				time: 1.3,
 				cooldown: 4.2,
 				answer: "mantis-cross",

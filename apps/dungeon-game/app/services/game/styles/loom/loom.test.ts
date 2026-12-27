@@ -205,6 +205,8 @@ describe("its monsters", () => {
 		game.strikeFoe(foe, { power: 1e9, direction: { x: 0, y: -1 }, damage: "slash" });
 		expect(game.room.foes).toHaveLength(1);
 		expect(foe.action).toMatchObject({ kind: "windup", move: "mantis-cross" });
+		blow(game, foe, "blunt");
+		expect(game.room.foes).toHaveLength(1);
 		run(game, 2, { until: () => doing() === "mantis-return" });
 		expect(doing()).toBe("mantis-return");
 	});

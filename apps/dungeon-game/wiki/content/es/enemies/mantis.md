@@ -2,7 +2,7 @@ La Mantis dobla las guadañas y se queda muy quieta en el medio de [[El Telar]].
 
 ## Ataques
 
-- **Postura de espera.** Cruza los brazos delante de la cara y se frena. Un golpe de frente mientras espera no le hace nada, y contesta enseguida con **dos tajos cruzados**, uno de cada lado.
+- **Postura de espera.** Cruza los brazos delante de la cara y se frena. Un golpe de frente mientras espera no le hace nada, y contesta enseguida con **dos tajos cruzados**, uno de cada lado. No baja la guardia hasta que termina el primero.
 - **Guadaña.** Si no pegás, se cansa de esperar. Abre los dos brazos y corta todo lo que tiene adelante, con un paso hacia vos.
 
 ## Cómo vencerla

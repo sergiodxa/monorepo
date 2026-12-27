@@ -10,6 +10,8 @@ import type { Game } from "../../engine";
 import type { FoeSpecies, Vector } from "../../types";
 import type { StyleCraft } from "../craft";
 
+import { quarryOf } from "../../allies/state";
+import { FACINGS, directionTo, facingOf } from "../../combat";
 import { flies } from "../../foes/flight";
 import { mindOf } from "../../foes/mind";
 import { isUnseen } from "../../foes/state";
@@ -43,6 +45,9 @@ const AT_HOME: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
 	"spider",
 	"arachne",
 ]);
+
+/** The narrowest angle the blades of a Mantis cover, as the cosine between its front and the blow. */
+const GUARDS = 0.35;
 
 /** How long a web goes on holding a foe that has stepped out of it, in seconds. */
 const CLINGS = 0.15;
@@ -91,6 +96,22 @@ export const LOOM_CRAFT: StyleCraft<Webs> = {
 	},
 	guard: guardWithSilk,
 	monsters: {
+		mantis: {
+			/** Turns to the one it waits for while it folds its arms, and from then on covers only that side. */
+			step(game, foe) {
+				let { action } = foe;
+				if (action.kind === "windup" && action.move === "mantis-stance")
+					foe.facing = facingOf(directionTo(foe, quarryOf(game, foe)));
+				return false;
+			},
+			/** Keeps its blades up until its first cut ends, so a second careless blow does not spare the first. */
+			take(_game, { action, facing }, hit) {
+				if (!("move" in action) || action.move !== "mantis-cross") return hit;
+				let front = FACINGS[facing];
+				let { x, y } = hit.direction;
+				return -(front.x * x + front.y * y) > GUARDS ? null : hit;
+			},
+		},
 		weaver: {
 			/** Weaves only while there is somebody to wrap, and wraps the nearest one as she ends. */
 			step(game, foe) {
