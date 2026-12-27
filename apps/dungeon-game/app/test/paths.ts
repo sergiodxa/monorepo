@@ -43,10 +43,15 @@ export function isMarred(room: Room, at: Vector): boolean {
 	return pools !== null && isPoisoned(pools, at);
 }
 
+/** Whether the ground of a point itself hurts: spikes or spores. */
+function isHarsh(room: Room, at: Vector): boolean {
+	let ground = groundAt(room, at);
+	return ground === "^" || ground === "%";
+}
+
 /** Whether nobody would choose to step on a point. */
 export function isNasty(room: Room, at: Vector): boolean {
-	let ground = groundAt(room, at);
-	return ground === "^" || ground === "%" || isMarred(room, at);
+	return isHarsh(room, at) || isMarred(room, at);
 }
 
 /** Whether a room has anything to keep off. */
@@ -56,9 +61,13 @@ function hasNasty({ world }: Room): boolean {
 	return isDetailed || world.ground.some((row) => /[%^]/.test(row));
 }
 
-/** The direction to walk in to reach a point, keeping off whatever is nasty when there is a way. */
-function clearWay(room: Room, from: Vector, to: Vector): Vector {
-	if (!hasNasty(room)) return wayTo(room, from, to);
+/** The direction to walk in to reach a point over the spots that somebody accepts, or null when none leads there. */
+function wayOver(
+	room: Room,
+	from: Vector,
+	to: Vector,
+	accepts: (spot: Vector) => boolean,
+): Vector | null {
 	let { columns, rows } = sizeOf(room);
 	/** The index of the tile under a figure's feet, counting along the rows. */
 	function tileUnder({ x, y }: Vector): number {
@@ -75,10 +84,23 @@ function clearWay(room: Room, from: Vector, to: Vector): Vector {
 			let middle = standingOn(tile % columns, Math.floor(tile / columns));
 			if (next === start) return directionTo(from, middle);
 			let spot = standingOn(next % columns, row);
-			if (!isSolid(room, spot.x, spot.y) && !isNasty(room, spot)) reached.add(next);
+			if (!isSolid(room, spot.x, spot.y) && accepts(spot)) reached.add(next);
 		}
 	}
-	return wayTo(room, from, to);
+	return null;
+}
+
+/**
+ * The direction to walk in to reach a point, keeping off whatever is nasty when there is a way. Where a web or a
+ * puffball closes every one, it goes through that before it steps on the spikes.
+ */
+function clearWay(room: Room, from: Vector, to: Vector): Vector {
+	if (!hasNasty(room)) return wayTo(room, from, to);
+	return (
+		wayOver(room, from, to, (spot) => !isNasty(room, spot)) ??
+		wayOver(room, from, to, (spot) => !isHarsh(room, spot)) ??
+		wayTo(room, from, to)
+	);
 }
 
 /** The direction to hold on a moving belt to end up going some way: a little against it. */
