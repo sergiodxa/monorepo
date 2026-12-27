@@ -1500,6 +1500,8 @@ Not built yet.
 - Now and then they say something in a speech bubble on the map, which never stops the game.
 - The people of the town ask for help. At least one of them always has something to ask, and sometimes an
   adventurer comes along for it without charging. A monster somebody asks about always has a name.
+- Neighbors who are not adventurers may ask to be taken to a floor, at most two below the deepest one reached.
+  They follow the character and never fight, so they are a burden, and they pay more than other requests.
 
 **Proposed**
 
