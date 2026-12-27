@@ -17,7 +17,7 @@ Once every rank is open, {{percent fight.GRIMOIRES.shares.basic}} of those books
 
 ## The library
 
-The bookcase in your [[Home]] keeps grimoires: one of each spell, with a place for all of them. They take no room in your bag or your chest, and a fall never touches them.
+The bookcase in your [[Home]], which has a study of its own in the mansion, keeps grimoires: one of each spell, with a place for all of them. They take no room in your bag or your chest, and a fall never touches them.
 
 - **Put them in** one at a time, or all at once, from your bag and from your chest. A small arrow marks the ones you can put in. A second one of the same spell stays where it was.
 - **Read one** and you learn its spell as always, which spends the book. If you go back, or already know the spell, the book stays.

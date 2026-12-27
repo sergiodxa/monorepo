@@ -21,6 +21,17 @@ You start in a borrowed room and can end in a mansion. [[people/leonor|Leonor]],
 - **The yard**, from the first home of your own. It has a dummy to try weapons and combos on, and hitting it does not wear them.
 - **The letters** other adventurers send you, if you have a good [[Reputation]].
 
+## The rooms
+
+The home gets more rooms as it grows. You come in from the street through the entrance, where the statue always is, and every other room is one step away from it. When you wake up, you are beside the bed.
+
+- **Borrowed room and cottage.** A single room with everything.
+- **House.** Two rooms: the statue and the bookcase in the entrance, and the bed and the chest to its left.
+- **Large house.** Three rooms: the statue and the bookcase in the entrance, the bed to its left and the chest to its right.
+- **Mansion.** Four rooms: the statue in the entrance, the bed to its left, the chest to its right, and the books in a study at the back.
+
+Walk through an opening to go from one room to the next. While you have something to pray for, or are being shown the way out, the golden arrow points at the opening to take.
+
 ## Blessings
 
 The statue offers a few each day. You take one, and it lasts for one trip.

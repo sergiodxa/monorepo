@@ -17,7 +17,7 @@ Cuando ya se abrieron todos los rangos, el {{percent fight.GRIMOIRES.shares.basi
 
 ## La biblioteca
 
-La biblioteca de tu [[Casa|casa]] guarda grimorios: uno de cada hechizo, con lugar para todos. No ocupan espacio en tu bolsa ni en tu cofre, y no se pierden cuando caés.
+La biblioteca de tu [[Casa|casa]], que en la mansión tiene su propio estudio, guarda grimorios: uno de cada hechizo, con lugar para todos. No ocupan espacio en tu bolsa ni en tu cofre, y no se pierden cuando caés.
 
 - **Guardalos** de a uno, o todos juntos, desde tu bolsa y desde tu cofre. Una flechita marca los que podés guardar. Un segundo libro del mismo hechizo queda donde estaba.
 - **Leé uno** y aprendés su hechizo como siempre, lo que gasta el libro. Si volvés atrás, o si ya sabés el hechizo, el libro se queda.
