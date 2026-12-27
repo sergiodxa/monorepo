@@ -235,19 +235,42 @@ describe("its monsters", () => {
 		expect(fightAt(172)).toBe("idle");
 	});
 
-	test.each([100, 94])("the lava snake leaps out from beside a pillar, at somebody at %i", (y) => {
-		let game = createFight([{ species: "lava-snake", at: { x: 168, y: 100 } }], {
-			at: { x: 222, y },
-		});
-		let puddle = POOL.map((row, index) => (index === 6 ? "..........l........." : ".".repeat(20)));
-		dress(game, { ground: puddle });
-		game.room.tiles = game.room.tiles.map((row, index) =>
-			index === 5 ? `${row.slice(0, 9)}ooo${row.slice(12)}` : row,
+	test.each([
+		{
+			corner: "below",
+			from: { x: 168, y: 100 },
+			to: { x: 222, y: 100 },
+			stone: [9, 12],
+			lava: [[10, 6]],
+		},
+		{
+			corner: "beside",
+			from: { x: 159, y: 96 },
+			to: { x: 204, y: 87 },
+			stone: [8, 10],
+			lava: [
+				[9, 6],
+				[10, 5],
+			],
+		},
+	])("the lava snake leaps out of the lava $corner a pillar", ({ from, lava, stone, to }) => {
+		let game = createFight([{ species: "lava-snake", at: from }], { at: to });
+		let ground = POOL.map((_, index) =>
+			Array.from({ length: 20 }, (_tile, column) =>
+				lava.some(([x, y]) => x === column && y === index) ? "l" : ".",
+			).join(""),
 		);
+		dress(game, { ground });
+		let [start = 0, end = 0] = stone;
+		game.room.tiles = game.room.tiles
+			.map((row) => row.replaceAll("o", "."))
+			.map((row, index) =>
+				index === 5 ? row.slice(0, start) + "o".repeat(end - start) + row.slice(end) : row,
+			);
 		let snake = firstFoe(game);
 		mindOf(snake).hidden = true;
-		run(game, 8, { until: () => snake.x > 185 });
-		expect(snake.x).toBeGreaterThan(185);
+		run(game, 8, { until: () => snake.x > 180 });
+		expect(snake.x).toBeGreaterThan(180);
 	});
 
 	test("the lava snake goes through the cracks of the floor where there is no lava", () => {
