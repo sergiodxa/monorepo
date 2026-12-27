@@ -12,6 +12,7 @@ import type { Vector } from "~/app/services/game/types";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
 import { stageOf } from "~/app/services/game/homes";
+import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, snap } from "~/resources/art/sprite";
 
 import type { Fit } from "../fit";
@@ -76,7 +77,7 @@ export class Renderer {
 	#status: CanvasRenderingContext2D;
 	#night = document.createElement("canvas").getContext("2d")!;
 	/** Turns the picture into the colors of the first portable consoles, for whoever asks for them. */
-	readonly #greens = new Greens();
+	#greens = new Greens();
 	/** What the canvas shows from the next frame on. */
 	#size: Fit = {
 		...SCREEN,
@@ -89,6 +90,10 @@ export class Renderer {
 	constructor(context: CanvasRenderingContext2D, status: CanvasRenderingContext2D) {
 		this.#context = context;
 		this.#status = status;
+		KEEPER.view(context.canvas, () => {
+			this.#greens = new Greens();
+		});
+		for (let { canvas } of [status, this.#night]) KEEPER.view(canvas);
 	}
 
 	/** Where the status is, in its own units. */

@@ -14,14 +14,23 @@ import { isFailure, unwrap, wrap } from "@sdxc/result";
 import { css, on, ref } from "remix/component";
 
 import type { Picture } from "~/resources/art/sprite";
-import type { Margins, Pixels } from "~/resources/art/title";
+import type { Margins } from "~/resources/art/title";
 
 import { SCREEN } from "~/app/services/game/floor";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { SAFE } from "~/app/services/play/page";
 import { heroFrames, heroPalette } from "~/resources/art/hero";
 import { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3 } from "~/resources/art/item";
-import { DETAIL, drawGrid, enlarge, place, sizeOf, toPicture } from "~/resources/art/sprite";
+import { KEEPER } from "~/resources/art/keeper";
+import {
+	DETAIL,
+	drawGrid,
+	enlarge,
+	place,
+	showPixels,
+	sizeOf,
+	toPicture,
+} from "~/resources/art/sprite";
 import { drawLogo, drawNight, findSparkles, TITLE_SPOTS } from "~/resources/art/title";
 
 import { Choice, Menu } from "./menu";
@@ -75,15 +84,6 @@ interface Country {
 	sparkles: ReadonlyArray<{ x: number; y: number; luck: number }>;
 }
 
-/** Puts drawn pixels on an element the canvas can copy from. */
-function hang({ data, height, width }: Pixels): Picture {
-	let picture = document.createElement("canvas");
-	picture.width = width;
-	picture.height = height;
-	picture.getContext("2d")!.putImageData(new ImageData(data, width, height), 0, 0);
-	return picture;
-}
-
 /** How much further than asked the night is drawn, so a window being resized seldom needs more. */
 const SPARE = 48;
 
@@ -101,7 +101,7 @@ function explore(needed: Margins, known: Country | null): Country {
 		right: grow("right"),
 		bottom: grow("bottom"),
 	};
-	return { margins, night: hang(drawNight(margins)), sparkles: findSparkles(margins) };
+	return { margins, night: showPixels(drawNight(margins)), sparkles: findSparkles(margins) };
 }
 
 /** Draws one moment of the screen: the fires burn, the entrance breathes and a few stars shine. */
@@ -457,6 +457,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 						if (stage === null || canvas === null) return;
 						let observer = new ResizeObserver(() => fit(node, stage, canvas));
 						observer.observe(node);
+						KEEPER.view(canvas, () => fit(node, stage, canvas));
 						signal.addEventListener("abort", () => observer.disconnect());
 					}),
 				]}

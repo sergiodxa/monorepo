@@ -14,6 +14,7 @@ import { TOWN_GROUND } from "~/app/services/game/town";
 
 import type { Picture } from "../sprite";
 
+import { KEEPER } from "../keeper";
 import { Tilesheet } from "../room";
 import { DETAIL } from "../sprite";
 
@@ -49,15 +50,14 @@ export interface TownPicture {
 
 /** Puts tiles together in a picture that covers a box of the map. */
 export function gather(sheet: Tilesheet, tiles: Stand["tiles"], from: Vector, to: Vector): Picture {
-	let picture = document.createElement("canvas");
-	picture.width = Math.ceil((to.x - from.x) * DETAIL);
-	picture.height = Math.ceil((to.y - from.y) * DETAIL);
-	let context = picture.getContext("2d")!;
-	context.imageSmoothingEnabled = false;
-	context.scale(DETAIL, DETAIL);
-	context.translate(-from.x, -from.y);
-	for (let tile of tiles) sheet.draw(context, tile);
-	return picture;
+	let width = Math.ceil((to.x - from.x) * DETAIL);
+	let height = Math.ceil((to.y - from.y) * DETAIL);
+	return KEEPER.picture(width, height, (context) => {
+		context.imageSmoothingEnabled = false;
+		context.scale(DETAIL, DETAIL);
+		context.translate(-from.x, -from.y);
+		for (let tile of tiles) sheet.draw(context, tile);
+	});
 }
 
 /** Paints the tilesheet of the town. */

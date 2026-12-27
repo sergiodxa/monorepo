@@ -17,6 +17,7 @@ import type { Place, Placement } from "./layout";
 import type { Palette, Picture, Pixels } from "./sprite";
 import type { TileSet } from "./tiles";
 
+import { KEEPER } from "./keeper";
 import { laySurroundings, layRoom } from "./layout";
 import { TILE as CELL } from "./sketch";
 import { DETAIL, showPixels, toPixels } from "./sprite";
@@ -104,15 +105,12 @@ function assemble(
 	tiles: ReadonlyArray<Placement>,
 	{ over, size = SCREEN }: { over?: Picture; size?: { width: number; height: number } } = {},
 ): Picture {
-	let picture = document.createElement("canvas");
-	picture.width = size.width * DETAIL;
-	picture.height = size.height * DETAIL;
-	let context = picture.getContext("2d")!;
-	context.imageSmoothingEnabled = false;
-	context.scale(DETAIL, DETAIL);
-	for (let tile of tiles) sheet.draw(context, tile);
-	if (over !== undefined) context.drawImage(over, 0, 0, SCREEN.width, SCREEN.height);
-	return picture;
+	return KEEPER.picture(size.width * DETAIL, size.height * DETAIL, (context) => {
+		context.imageSmoothingEnabled = false;
+		context.scale(DETAIL, DETAIL);
+		for (let tile of tiles) sheet.draw(context, tile);
+		if (over !== undefined) context.drawImage(over, 0, 0, SCREEN.width, SCREEN.height);
+	});
 }
 
 /** Puts a room together, with its furniture when it has any. */

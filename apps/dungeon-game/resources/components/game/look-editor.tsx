@@ -28,6 +28,7 @@ import {
 } from "~/app/services/game/look";
 import { NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { DYE_TONES, heroFrames, heroPalette, SWATCHES } from "~/resources/art/hero";
+import { KEEPER } from "~/resources/art/keeper";
 
 import { Check } from "./check";
 import { Pointer, POINTER_WIDTH } from "./menu";
@@ -250,6 +251,7 @@ function Head(handle: Handle<Head.Props>) {
 					}),
 					ref((node: HTMLCanvasElement) => {
 						canvas = node;
+						KEEPER.view(node, paint);
 						paint();
 					}),
 				]}

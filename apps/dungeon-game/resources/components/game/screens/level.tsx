@@ -21,6 +21,7 @@ import { SAFE } from "~/app/services/play/page";
 import { answerGod, prayerAt } from "~/app/services/play/worship";
 import { ALTAR, drawAscension, REVEALED, STILL } from "~/resources/art/ascension";
 import { GOD_STATUES } from "~/resources/art/gods";
+import { KEEPER } from "~/resources/art/keeper";
 import { EM, LINE } from "~/resources/art/pixel-font";
 import { drawGrid } from "~/resources/art/sprite";
 
@@ -71,6 +72,7 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 	async function play(canvas: HTMLCanvasElement): Promise<void> {
 		if (isBegun) return;
 		isBegun = true;
+		KEEPER.view(canvas);
 		let { grid, palette } = GOD_STATUES[handle.props.god];
 		let statue = await wrap(() => drawGrid(grid, palette));
 		let screen = canvas.closest("dialog");

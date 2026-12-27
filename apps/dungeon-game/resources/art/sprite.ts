@@ -11,6 +11,9 @@ import type { Result } from "@sdxc/result";
 import { Canvas, color } from "@sdxc/raster";
 import { isFailure, success } from "@sdxc/result";
 
+import { KEEPER } from "./keeper";
+import { pack, unpack } from "./packing";
+
 /** Rows of palette keys, all the same length; a dot leaves its pixel empty. */
 export type Grid = ReadonlyArray<string>;
 
@@ -98,13 +101,16 @@ export async function toPixels(canvas: Canvas): Promise<Result<Pixels, Error>> {
 	return success({ data: new Uint8ClampedArray(data), width, height });
 }
 
-/** Puts numbers in an element the game can draw many times a second. */
-export function showPixels({ data, height, width }: Pixels): Picture {
-	let picture = document.createElement("canvas");
-	picture.width = width;
-	picture.height = height;
-	picture.getContext("2d")!.putImageData(new ImageData(data, width, height), 0, 0);
-	return picture;
+/**
+ * Puts numbers in an element the game can draw many times a second. A packed copy stays with it, to paint
+ * it again if the browser drops it.
+ */
+export function showPixels(pixels: Pixels): Picture {
+	let { height, width } = pixels;
+	let packed = pack(pixels);
+	return KEEPER.picture(width, height, (context) => {
+		context.putImageData(new ImageData(unpack(packed).data, width, height), 0, 0);
+	});
 }
 
 /** Renders a canvas into an element the game can draw many times a second. */

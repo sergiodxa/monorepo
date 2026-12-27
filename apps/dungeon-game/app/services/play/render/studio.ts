@@ -32,6 +32,7 @@ import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { coatOf } from "~/resources/art/foe";
+import { KEEPER } from "~/resources/art/keeper";
 import { RAISED_TINT, STATE_TINTS } from "~/resources/art/spells/marks";
 import { DETAIL, snap } from "~/resources/art/sprite";
 import { EFFECTS, effectsOf, FOE_EFFECTS } from "~/resources/art/studio/effects";
@@ -70,16 +71,15 @@ export function toned(picture: Picture, tone: Tone | null): Picture {
 	TONED.set(picture, copies);
 	let known = copies.get(tone);
 	if (known !== undefined) return known;
-	let copy = document.createElement("canvas");
-	copy.width = picture.width;
-	copy.height = picture.height;
-	let context = copy.getContext("2d")!;
-	context.drawImage(picture, 0, 0);
-	context.globalCompositeOperation = "source-atop";
-	let { color, strength } = TINTS[tone];
-	context.globalAlpha = strength;
-	context.fillStyle = color;
-	context.fillRect(0, 0, copy.width, copy.height);
+	let { height, width } = picture;
+	let copy = KEEPER.picture(width, height, (context) => {
+		context.drawImage(picture, 0, 0);
+		context.globalCompositeOperation = "source-atop";
+		let { color, strength } = TINTS[tone];
+		context.globalAlpha = strength;
+		context.fillStyle = color;
+		context.fillRect(0, 0, width, height);
+	});
 	copies.set(tone, copy);
 	return copy;
 }

@@ -16,6 +16,7 @@ import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Controls, GameEvent } from "~/app/services/game/types";
 
 import { FIXED_STEP } from "~/app/services/game/balance";
+import { KEEPER } from "~/resources/art/keeper";
 import { loadFont } from "~/resources/art/pixel-font";
 
 import type { Device } from "./input";
@@ -214,6 +215,7 @@ export class Play {
 		let last = performance.now();
 		let loop = (now: number) => {
 			if (signal.aborted) return;
+			KEEPER.look(now);
 			this.#frame(Math.min(LONGEST_FRAME, (now - last) / 1000), now / 1000);
 			last = now;
 			requestAnimationFrame(loop);

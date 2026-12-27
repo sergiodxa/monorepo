@@ -15,6 +15,7 @@ import type { Portrait } from "~/app/services/play/render/arms";
 import type { HeroPictures } from "~/resources/art/artwork";
 
 import { drawPortrait } from "~/app/services/play/render/arms";
+import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL } from "~/resources/art/sprite";
 
 import { px } from "./pixel-icon";
@@ -122,6 +123,7 @@ export function Figure(handle: Handle<Figure.Props>) {
 					}),
 					ref((node: HTMLCanvasElement) => {
 						canvas = node;
+						KEEPER.view(node, paint);
 						paint();
 					}),
 				]}

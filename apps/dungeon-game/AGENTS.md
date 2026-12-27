@@ -63,6 +63,8 @@ ones say how the game does it today, which playtesting may still change.
 - MUST change the town through its map in `app/services/game/town.ts` and lay it from the pieces in
   `resources/art/town/`; a building is put together from walls, roofs, doors and windows by its size,
   and never drawn as one picture. A light of the town goes in `town/lights.ts`.
+- MUST make every canvas through `KEEPER` in `resources/art/keeper.ts` (`picture` for a drawing others copy from,
+  `view` for one on a screen), so it comes back when the browser drops it: Safari does so without an event.
 - MUST keep the dark meaningful: nothing outside the character's light shows unless it glows.
 - MUST keep hair visible: a headpiece is an open band, never a closed helmet.
 - MUST make every action reachable from the keyboard and from the gamepad, menus included, and keep

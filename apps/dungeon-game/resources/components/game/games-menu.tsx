@@ -17,6 +17,7 @@ import type { Picture } from "~/resources/art/sprite";
 
 import { levelOf } from "~/app/services/game/growth/layers";
 import { atMost, NARROW } from "~/app/services/play/page";
+import { KEEPER } from "~/resources/art/keeper";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer } from "./menu";
@@ -79,6 +80,7 @@ function Bust(handle: Handle<Bust.Props>) {
 					}),
 					ref((node: HTMLCanvasElement) => {
 						canvas = node;
+						KEEPER.view(node, paint);
 						paint();
 					}),
 				]}

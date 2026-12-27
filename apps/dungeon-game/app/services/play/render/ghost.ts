@@ -8,6 +8,7 @@
 
 import type { Vector } from "~/app/services/game/types";
 
+import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, snap } from "~/resources/art/sprite";
 
 import type { Brush } from "./scene";
@@ -42,10 +43,8 @@ let sheets: { figure: CanvasRenderingContext2D; edge: CanvasRenderingContext2D }
 
 /** A canvas of the size of a sheet. */
 function createSheet(): CanvasRenderingContext2D {
-	let canvas = document.createElement("canvas");
-	canvas.width = SHEET.side * DETAIL;
-	canvas.height = SHEET.side * DETAIL;
-	return canvas.getContext("2d")!;
+	let side = SHEET.side * DETAIL;
+	return KEEPER.picture(side, side).getContext("2d")!;
 }
 
 /** Colors all that is painted on a sheet. */
