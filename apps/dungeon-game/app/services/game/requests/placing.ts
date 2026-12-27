@@ -147,7 +147,7 @@ function spotInHaven(room: Room, random: SeededRandom): Spot | null {
  */
 export function spotOf(seed: number, progress: Progress, request: Request): Spot | null {
 	let { floor, goal } = request;
-	if (goal.kind === "foe" || goal.kind === "bring") return null;
+	if (goal.kind === "foe" || goal.kind === "bring" || goal.kind === "escort") return null;
 	let rooms = furnishFloor(seed, progress, floor);
 	let random = luckOf(seed, request).derive("spot");
 	if (goal.kind === "deliver") return spotInHaven(rooms[0]!, random);

@@ -102,5 +102,20 @@ export const TALES = {
 	"adventurer-20": [find("bird"), bring("wing"), deliver("bird", "elvira")],
 } as const satisfies Readonly<Record<PersonId, ReadonlyArray<Tale>>>;
 
+/**
+ * The neighbors who may ask to be taken to a floor. None of them keeps a counter of the town, and Pipa is too
+ * little to go.
+ */
+export const TRAVELERS = [
+	"neighbor-1",
+	"neighbor-2",
+	"neighbor-4",
+	"neighbor-5",
+	"neighbor-6",
+] as const satisfies ReadonlyArray<PersonId>;
+
+/** One of those neighbors. */
+export type Traveler = (typeof TRAVELERS)[number];
+
 /** Everybody who may ask for something. */
 export const ASKERS = Object.keys(TALES) as [PersonId, ...PersonId[]];

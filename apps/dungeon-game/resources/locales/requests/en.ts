@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import escorts from "./escorts/en";
 import people from "./people/en";
 
 export default {
+	escorts,
 	people,
 	strangers: { teo: "Teo", elvira: "Elvira", rufo: "Rufo" },
 	things: {
@@ -40,6 +42,16 @@ export default {
 		find: "Find {$thing} on floor {$floor}",
 		meet: "Find {$who} on floor {$floor}",
 		deliver: "Take {$thing} to {$who}, on floor {$floor}",
+		escort: "Take {$who} to floor {$floor}",
+	},
+	/** What is told about somebody being taken to a floor. */
+	escort: {
+		terms: "They don't fight. They pay when you get there, and nothing if you go back or fall.",
+		waiting: "Waiting for you beside the entrance",
+		below: "Coming along with you",
+		hurt: "The Guild carries {$from} home. You get no pay, and the town hears about it.",
+		returned: "{$from} goes home without seeing floor {$floor}. You get no pay.",
+		fell: "The Guild took {$from} home too. You get no pay.",
 	},
 	/** What is left once it is done. */
 	due: "Done: go and tell {$from}",

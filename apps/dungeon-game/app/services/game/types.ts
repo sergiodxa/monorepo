@@ -29,6 +29,7 @@ import type { Boon } from "./magic/boons";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
+import type { EscortEnd } from "./requests/escorts";
 import type { Request, RequestLog } from "./requests/state";
 import type { RivalLog, RivalNews } from "./rivals/state";
 import type { Veil } from "./veil";
@@ -1056,6 +1057,7 @@ export interface GameEvent extends Vector {
 		| "request-answered"
 		| "request-done"
 		| "request-paid"
+		| "request-failed"
 		| "noticed"
 		| "looted"
 		| "full"
@@ -1173,6 +1175,8 @@ export interface GameEvent extends Vector {
 	rival?: RivalNews;
 	/** The request an event is about. */
 	request?: Request;
+	/** How the trip of somebody being taken to a floor ended before it. */
+	end?: EscortEnd;
 	/** What the player should hear about their growth, for `growth`. */
 	news?: GrowthNews;
 	/** Whether a hit that did better or worse than usual still has to say it with a word. */

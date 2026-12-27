@@ -21,9 +21,13 @@ export const TALE_KEYS = ["first", "second", "third"] as const;
 /** One of the texts of a request, with the name of its foe when it has one. */
 function taleText(
 	t: I18n["t"],
-	{ from, goal, tale }: Request,
+	{ floor, from, goal, tale }: Request,
 	part: "ask" | "met" | "thanks",
 ): string {
+	if (goal.kind === "escort") {
+		if (part === "ask") return t(`requests.escorts.${goal.who}.ask`, { floor });
+		return t(`requests.escorts.${goal.who}.arrived`);
+	}
 	let name = goal.kind === "foe" ? goal.name : "";
 	let key = `requests.people.${from}.${TALE_KEYS[tale - 1]!}.${part}`;
 	return t(key as "requests.people.neighbor-1.first.ask", { name });
@@ -34,16 +38,28 @@ export function askText(t: I18n["t"], request: Request): string {
 	return taleText(t, request, "ask");
 }
 
-/** What is said by whoever was met below because of a request. */
+/** What is said by whoever was met below because of a request, or was taken there. */
 export function metText(t: I18n["t"], request: Request): string {
 	return taleText(t, request, "met");
+}
+
+/** What somebody answers to a yes, a no or a question about how it goes. */
+export function answerText(
+	t: I18n["t"],
+	{ from, goal }: Request,
+	says: "accepted" | "declined" | "waiting",
+): string {
+	if (goal.kind === "escort" && says !== "declined") {
+		return t(`requests.escorts.${goal.who}.${says}`);
+	}
+	return t(`requests.people.${from}.${says}`);
 }
 
 /** What somebody says about their request in place of their own line, or null when it is not about one. */
 export function requestText(t: I18n["t"], { request }: Speech): string | null {
 	if (request === undefined) return null;
-	let { from, says } = request;
-	return says === "thanks" ? taleText(t, request, "thanks") : t(`requests.people.${from}.${says}`);
+	let { says } = request;
+	return says === "thanks" ? taleText(t, request, "thanks") : answerText(t, request, says);
 }
 
 /** What there is to do for a request, in one line. */
@@ -69,6 +85,8 @@ export function goalText(t: I18n["t"], { floor, goal }: Pick<Request, "floor" | 
 				thing: t(`requests.things.${goal.thing}`),
 				who: t(`requests.strangers.${goal.who}`),
 			});
+		case "escort":
+			return t("requests.goals.escort", { floor, who: t(`people.${goal.who}.name`) });
 	}
 }
 
@@ -80,6 +98,9 @@ export function headwayText(
 ): string | null {
 	let { from, goal } = request;
 	if (isDue(progress, request)) return t("requests.due", { from: t(`people.${from}.name`) });
+	if (goal.kind === "escort") {
+		return t(request.isBelow === true ? "requests.escort.below" : "requests.escort.waiting");
+	}
 	if (goal.kind !== "bring") return null;
 	return t("requests.parts", { have: partsOf(progress, goal), count: goal.count });
 }
@@ -90,6 +111,7 @@ function doneText(t: I18n["t"], goal: RequestGoal, from: string): string {
 		case "foe":
 			return t("requests.notices.beaten", { from, name: goal.name });
 		case "bring":
+		case "escort":
 			return t("requests.due", { from });
 		case "find":
 			return t("requests.notices.found", { from, thing: t(`requests.things.${goal.thing}`) });
@@ -106,10 +128,16 @@ function doneText(t: I18n["t"], goal: RequestGoal, from: string): string {
 
 /** The words for an event about a request, or null for any other and for an answer, which is heard. */
 export function requestNotice({
+	end = "returned",
 	kind,
 	request,
-}: Pick<GameEvent, "kind" | "request">): ((t: I18n["t"]) => string) | null {
-	if (request === undefined || (kind !== "request-paid" && kind !== "request-done")) return null;
+}: Pick<GameEvent, "end" | "kind" | "request">): ((t: I18n["t"]) => string) | null {
+	if (request === undefined) return null;
+	if (kind === "request-failed") {
+		let { floor, from } = request;
+		return (t) => t(`requests.escort.${end}`, { floor, from: t(`people.${from}.name`) });
+	}
+	if (kind !== "request-paid" && kind !== "request-done") return null;
 	let { from, goal, pay } = request;
 	return (t) => {
 		let name = t(`people.${from}.name`);

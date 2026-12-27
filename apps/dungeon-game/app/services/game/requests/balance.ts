@@ -24,3 +24,22 @@ export const REQUESTS = {
 	/** How many of the last requests told wait before they are told again: about two weeks. */
 	lately: 21,
 } as const;
+
+/** The neighbors who ask to be taken to a floor. */
+export const ESCORTS = {
+	/**
+	 * Whether anybody asks yet. It opens once somebody can walk beside the character below, since a request
+	 * nobody can finish would only cost coins and trust.
+	 */
+	areOpen: false,
+	/** The deepest floor the character has reached before anybody trusts them with it. */
+	since: 3,
+	/** The most floors below the deepest one reached that they want to go. */
+	ahead: 2,
+	/** The chance that somebody asks on a day, while nobody is being taken. */
+	chance: 0.25,
+	/** What it pays, in trips to its floor: more than any other request. */
+	pay: 0.9,
+	/** The points of reputation lost when the Guild has to carry them home. */
+	hurt: -2,
+} as const;

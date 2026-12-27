@@ -133,6 +133,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"request-answered": ["accept", 0.5],
 	"request-done": ["ready", 0.6],
 	"request-paid": ["chest", 0.6],
+	"request-failed": ["refuse", 0.5],
 	unveiled: ["invisibility-impact", 0.5],
 	"ally-hit": ["wound", 0.3],
 	"ally-fell": ["shatter", 0.45],

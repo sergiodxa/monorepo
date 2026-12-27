@@ -17,6 +17,7 @@ import { moveReputation } from "../reputation";
 import type { Request, RequestGoal, TakenRequest } from "./state";
 
 import { REQUESTS } from "./balance";
+import { placeTraveler } from "./escorts";
 import { followWanted, requestOfFoe, spotOf } from "./placing";
 
 /** Who already spoke of their request, and says something else the next time. */
@@ -111,9 +112,10 @@ function take(game: Game, request: Request): void {
 	let spot = spotOf(seed, progress, request);
 	let { kind } = request.goal;
 	progress.requests.asked = asked.filter(({ id }) => id !== request.id);
-	let isLost = spot === null && kind !== "foe" && kind !== "bring";
+	let isLost = spot === null && kind !== "foe" && kind !== "bring" && kind !== "escort";
 	taken.push({ ...request, spot, isDone: isLost });
 	followWanted(game);
+	placeTraveler(game.people, progress);
 }
 
 /** Answers a request, or changes the answer given before. A no costs nothing, and neither does going back on a yes. */
@@ -129,6 +131,7 @@ export function answerRequest(game: Game, by: EncounterAnswer): void {
 		let { requests } = progress;
 		requests.taken = requests.taken.filter(({ id }) => id !== request.id);
 		followWanted(game);
+		placeTraveler(people, progress);
 		answer = "declined";
 	} else if (by === "accept") {
 		take(game, request);

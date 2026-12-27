@@ -118,6 +118,7 @@ import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progr
 import { fixtureNear, hasGuard, isService, listenerNear } from "./reach";
 import { moveReputation } from "./reputation";
 import { settleRequests } from "./requests/asking";
+import { waitAgain } from "./requests/escorts";
 import { createHero, newProgress, NO_CONTROLS } from "./start";
 import {
 	ailHero,
@@ -285,6 +286,7 @@ export class Game {
 		this.hero = createHero(bedside, progress, this.#fitnessIn(CALM));
 		if (from === "church" || this.errand === "god") this.#ways.goInside("church");
 		else if (trip !== null) this.#ways.resume(trip);
+		if (this.place !== "floor") waitAgain(progress);
 	}
 
 	/** Why the playthrough cannot be saved at this moment, or null when it can: nobody saves in mid-blow. */

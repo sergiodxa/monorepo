@@ -13,10 +13,10 @@ import type { FoeSpecies, PartKind, PersonId } from "../types";
 import { canBeRival } from "../rivals/state";
 import { PARTS, SPECIES } from "../types";
 
-import type { Stranger, Thing } from "./tales";
+import type { Stranger, Thing, Traveler } from "./tales";
 
 import { REQUESTS } from "./balance";
-import { ASKERS, STRANGERS, THINGS } from "./tales";
+import { ASKERS, STRANGERS, THINGS, TRAVELERS } from "./tales";
 
 /** What a person wants done. */
 export type RequestGoal =
@@ -29,7 +29,9 @@ export type RequestGoal =
 	/** Somebody who went down and is late. */
 	| { kind: "meet"; who: Stranger }
 	/** Something for somebody in a safe zone or a city. */
-	| { kind: "deliver"; thing: Thing; who: Stranger };
+	| { kind: "deliver"; thing: Thing; who: Stranger }
+	/** The neighbor who asks, taken to a floor unharmed. */
+	| { kind: "escort"; who: Traveler };
 
 /** The kinds of request. */
 export type RequestKind = RequestGoal["kind"];
@@ -39,7 +41,7 @@ export interface Request {
 	/** The same for as long as it lasts, and never used again in the playthrough. */
 	id: string;
 	from: PersonId;
-	/** Which of the requests of that person it is, from 1, which picks its words. */
+	/** Which of the requests of that person it is, from 1, which picks its words; always 1 for an escort. */
 	tale: number;
 	floor: number;
 	goal: RequestGoal;
@@ -60,6 +62,8 @@ export interface TakenRequest extends Request {
 	spot: Spot | null;
 	/** Whether all that is left is to tell whoever asked. */
 	isDone: boolean;
+	/** Whether whoever is being taken to a floor is below with the character, and no longer at the entrance. */
+	isBelow?: boolean | undefined;
 }
 
 /** The requests of a playthrough. */
@@ -98,6 +102,7 @@ const GOAL = s.variant("kind", {
 	find: s.object({ kind: s.literal("find"), thing: THING }),
 	meet: s.object({ kind: s.literal("meet"), who: STRANGER }),
 	deliver: s.object({ kind: s.literal("deliver"), thing: THING, who: STRANGER }),
+	escort: s.object({ kind: s.literal("escort"), who: s.enum_(TRAVELERS) }),
 });
 
 const REQUEST = {
@@ -118,7 +123,14 @@ export const REQUESTS_SCHEMA = s.defaulted(
 		made: WHOLE,
 		asked: s.array(s.object(REQUEST)),
 		taken: s
-			.array(s.object({ ...REQUEST, spot: s.nullable(SPOT), isDone: s.boolean() }))
+			.array(
+				s.object({
+					...REQUEST,
+					spot: s.nullable(SPOT),
+					isDone: s.boolean(),
+					isBelow: s.optional(s.boolean()),
+				}),
+			)
 			.refine((all) => all.length <= REQUESTS.most, "Too many"),
 		lately: s.array(s.string()),
 	}),

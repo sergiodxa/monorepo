@@ -6,16 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** The lines of a moment, which are said in turn: two of them, or three for the ones that come up most. */
-function lines(first: string, second: string): Record<"first" | "second", string>;
-function lines(
-	first: string,
-	second: string,
-	third: string,
-): Record<"first" | "second" | "third", string>;
-function lines(first: string, second: string, third?: string) {
-	return third === undefined ? { first, second } : { first, second, third };
-}
+import { lines } from "../lines";
 
 export default {
 	"adventurer-1": {

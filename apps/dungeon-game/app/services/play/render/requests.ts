@@ -75,7 +75,7 @@ export function awaitedStands(brush: Brush, scene: Scene, room: Room): Standing[
 	let { artwork, game } = scene;
 	return awaitedIn(game, room).flatMap(({ request: id, x, y }): Standing[] => {
 		let goal = game.progress.requests.taken.find((one) => one.id === id)?.goal;
-		if (goal === undefined || goal.kind === "foe" || goal.kind === "bring") return [];
+		if (goal === undefined || !("thing" in goal || goal.kind === "meet")) return [];
 		if (goal.kind !== "find") {
 			let person = { id: goal.who, x, y, facing: "down", moving: false, walked: 0 } as const;
 			return [{ y, draw: () => drawPerson(brush, artwork, person) }];

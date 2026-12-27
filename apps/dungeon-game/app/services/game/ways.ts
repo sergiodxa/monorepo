@@ -48,6 +48,7 @@ import { calendarOf } from "./guildmates/whereabouts";
 import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
+import { loseEscort, placeTraveler, setOutWithEscort } from "./requests/escorts";
 import { followWanted, placeWanted } from "./requests/placing";
 import { placeRivals } from "./rivals/rivals";
 import { createHero, HOME_SPOT } from "./start";
@@ -314,6 +315,7 @@ export class Ways {
 		let game = this.#game;
 		this.elapsed = 0;
 		game.voices = noVoices();
+		setOutWithEscort(game);
 		if (game.progress.hasGlow) game.glow = createGlow(game.hero);
 		game.hero.stamina = game.effects.stamina;
 		game.magic.mana *= game.magicStats.mana / mana;
@@ -378,6 +380,7 @@ export class Ways {
 			game.progress.economy = endTrip(game.progress.economy);
 			let hasFallen = game.hero.action.kind === "fallen";
 			endContracts(game, { floors: this.#floors.size, hasFallen });
+			loseEscort(game, hasFallen ? "fell" : "returned");
 		}
 		this.elapsed = Infinity;
 		game.floor = 0;
@@ -430,6 +433,7 @@ export class Ways {
 		game.building = null;
 		game.keeper = null;
 		this.#leaveDungeon(room);
+		placeTraveler(people, game.progress, { isAtOnce: true });
 		game.people = [...strollersOn(people, game), ...waitingOutside(game)];
 		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
 		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });

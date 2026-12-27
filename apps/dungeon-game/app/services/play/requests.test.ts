@@ -11,14 +11,22 @@ import { describe, expect, test } from "vitest";
 import type { Request, RequestGoal } from "~/app/services/game/requests/state";
 import type { Tale } from "~/app/services/game/requests/tales";
 
-import { ASKERS, STRANGERS, TALES, THINGS } from "~/app/services/game/requests/tales";
+import { ASKERS, STRANGERS, TALES, THINGS, TRAVELERS } from "~/app/services/game/requests/tales";
 import { PARTS } from "~/app/services/game/types";
 import { readyProgress } from "~/app/test/game";
 import en from "~/resources/locales/requests/en";
 import es from "~/resources/locales/requests/es";
 
 import { LANGUAGES, translatorFor } from "./language";
-import { goalText, headwayText, metText, requestNotice, requestText, TALE_KEYS } from "./requests";
+import {
+	askText,
+	goalText,
+	headwayText,
+	metText,
+	requestNotice,
+	requestText,
+	TALE_KEYS,
+} from "./requests";
 
 /** The texts of one request. */
 type Texts = Partial<Record<"ask" | "met" | "thanks", string>>;
@@ -50,6 +58,16 @@ describe.each([
 		}
 	});
 
+	test("everybody who wants to be taken to a floor says so, and why once they are there", () => {
+		expect(Object.keys(texts.escorts)).toEqual([...TRAVELERS]);
+		for (let { accepted, arrived, ask, waiting } of Object.values(texts.escorts)) {
+			expect(ask).toContain("{$floor}");
+			for (let asked of [ask, arrived]) expect(asked.length, asked).toBeLessThanOrEqual(FITS.ask);
+			for (let said of [accepted, waiting])
+				expect(said.length, said).toBeLessThanOrEqual(FITS.said);
+		}
+	});
+
 	test("every thing and stranger has a name", () => {
 		expect(Object.keys(texts.things)).toEqual([...THINGS]);
 		expect(Object.keys(texts.strangers)).toEqual([...STRANGERS]);
@@ -64,6 +82,7 @@ describe.each(LANGUAGES)("what there is to do, in %s", (language) => {
 		...THINGS.map((thing) => ({ kind: "find", thing }) as const),
 		...STRANGERS.map((who) => ({ kind: "meet", who }) as const),
 		{ kind: "deliver", thing: "boots", who: "rufo" },
+		...TRAVELERS.map((who) => ({ kind: "escort", who }) as const),
 	];
 
 	test.each(goals)("%o", (goal) => {
@@ -72,6 +91,7 @@ describe.each(LANGUAGES)("what there is to do, in %s", (language) => {
 		let told = [
 			goalText(t, request),
 			headwayText(t, readyProgress(), taken),
+			askText(t, request),
 			metText(t, request),
 			...(["accepted", "declined", "waiting", "thanks"] as const).map((says) =>
 				requestText(t, { person: "neighbor-5", line: 0, request: { ...request, says } }),
@@ -86,5 +106,17 @@ describe.each(LANGUAGES)("what there is to do, in %s", (language) => {
 		}
 		expect(goalText(t, request)).toContain("7");
 		if (goal.kind === "foe") expect(goalText(t, request)).toContain("Dramok");
+	});
+});
+
+describe.each(LANGUAGES)("a trip with somebody that ends early, in %s", (language) => {
+	let t = translatorFor(language);
+
+	test.each(["hurt", "returned", "fell"] as const)("%s", (end) => {
+		let goal = { kind: "escort", who: "neighbor-5" } as const;
+		let request: Request = { id: "r", from: "neighbor-5", tale: 1, floor: 7, goal, pay: 40 };
+		let told = requestNotice({ kind: "request-failed", request, end })!(t);
+		expect(told).toContain("Berta");
+		expect(told).not.toMatch(/[{}]|[a-z]\.[a-z]|undefined/);
 	});
 });

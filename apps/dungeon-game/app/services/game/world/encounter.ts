@@ -56,7 +56,7 @@ export type Encounter =
 	| { kind: "remains"; who: CandidateId }
 	/** What somebody asks for: whether the character already said yes, and whether they can take no more. */
 	| { kind: "request"; request: Request; isTaken: boolean; isFull: boolean }
-	/** What somebody met below because of a request says. */
+	/** What somebody met below because of a request says, or whoever was taken to their floor. */
 	| { kind: "met"; request: Request };
 
 /** What the player answers: that it is enough, that they accept, or the place they want to go. */

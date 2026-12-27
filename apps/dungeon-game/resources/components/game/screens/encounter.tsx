@@ -139,7 +139,20 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 			}
 			case "met": {
 				let { request } = current;
-				let { from, goal } = request;
+				let { from, goal, pay } = request;
+				if (goal.kind === "escort") {
+					let name = t(`people.${from}.name`);
+					return (
+						<Reader
+							id={id}
+							from={name}
+							note={t("requests.notices.paid", { from: name, pay })}
+							close={t("requests.met.close")}
+						>
+							{metText(t, request)}
+						</Reader>
+					);
+				}
 				if (goal.kind !== "meet" && goal.kind !== "deliver") return null;
 				return (
 					<Reader

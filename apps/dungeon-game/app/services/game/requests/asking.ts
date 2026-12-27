@@ -26,8 +26,8 @@ import { hasBoss, hasSafeZone, isCity, isThreshold } from "../world/strata";
 import type { Request, RequestGoal } from "./state";
 import type { Tale } from "./tales";
 
-import { REQUESTS } from "./balance";
-import { ASKERS, TALES } from "./tales";
+import { ESCORTS, REQUESTS } from "./balance";
+import { ASKERS, TALES, TRAVELERS } from "./tales";
 
 /** What decides what can be asked today. */
 interface Morning {
@@ -75,7 +75,7 @@ function havensFor(progress: Progress): number[] {
 function goalFor(
 	tale: Tale,
 	{ floors, havens, names, random, speciesAt }: Morning,
-): { floor: number; goal: RequestGoal } | null {
+): { floor: number; goal: Exclude<RequestGoal, { kind: "escort" }> } | null {
 	switch (tale.kind) {
 		case "foe": {
 			let floor = random.pick(floors);
@@ -99,6 +99,37 @@ function goalFor(
 		default:
 			return { floor: random.pick(floors), goal: { ...tale } };
 	}
+}
+
+/**
+ * The request of a neighbor who wants to be taken to a floor today, or null on a day nobody does. One goes at
+ * a time, never past what the Guild allows, and the way there is one the character can take.
+ */
+export function escortToday(
+	seed: number,
+	progress: Progress,
+	people: ReadonlyArray<PersonId>,
+): Omit<Request, "id"> | null {
+	let { day, deepest, requests } = progress;
+	if (deepest < ESCORTS.since) return null;
+	if (requests.taken.some(({ goal }) => goal.kind === "escort")) return null;
+	let random = createRandom(seed).derive(`escort-${day}`);
+	if (!random.bool(ESCORTS.chance)) return null;
+	let floors = Array.from({ length: ESCORTS.ahead + 1 }, (_, step) => deepest + step).filter(
+		(floor) => !isThreshold(floor) && isWithinReach(progress, floor),
+	);
+	let who = random
+		.shuffle([...TRAVELERS])
+		.find((id) => people.includes(id) && !requests.lately.includes(`${id}/escort`));
+	if (who === undefined || floors.length === 0) return null;
+	let floor = random.pick(floors);
+	return {
+		from: who,
+		tale: 1,
+		floor,
+		goal: { kind: "escort", who },
+		pay: expeditions(ESCORTS.pay, floor),
+	};
 }
 
 /** Who can ask today, by whether the character meets them in the town. Whoever prays or waits for an answer does not. */
@@ -139,6 +170,11 @@ function requestOf(
 	return null;
 }
 
+/** What a request is remembered by, so it is not told again soon. */
+function nameOf({ from, goal, tale }: Request): string {
+	return `${from}/${goal.kind === "escort" ? goal.kind : tale}`;
+}
+
 /** How many people ask on a day, from one. */
 function countOn(random: SeededRandom): number {
 	let count = 1;
@@ -152,8 +188,14 @@ function countOn(random: SeededRandom): number {
 /**
  * Opens a day of requests: yesterday's that nobody took are gone, and at least one person asks for something
  * new, always somebody who is in the town. What was asked by somebody who died is over.
+ *
+ * @param withEscorts Whether one of them may want to be taken to a floor.
  */
-export function askToday(seed: number, progress: Progress): void {
+export function askToday(
+	seed: number,
+	progress: Progress,
+	withEscorts: boolean = ESCORTS.areOpen,
+): void {
 	let { day, requests, rivals } = progress;
 	let who = fateOf(progress) === "gone" ? progress.guildmates.lost?.who : undefined;
 	requests.taken = requests.taken.filter(({ from }) => from !== who);
@@ -182,15 +224,15 @@ export function askToday(seed: number, progress: Progress): void {
 			if (request.goal.kind === "foe") names.push(request.goal.name);
 		}
 	};
+	let escort = withEscorts ? escortToday(seed, progress, town) : null;
+	if (escort !== null) asked.push({ id: `request-${++requests.made}`, ...escort });
 	ask([first!, ...others], 1, requests.lately);
 	if (asked.length === 0) ask([first!, ...others], 1, []);
-	let left = [...others, ...below].filter((id) => asked.every(({ from }) => from !== id));
+	let left = [first!, ...others, ...below].filter((id) => asked.every(({ from }) => from !== id));
 	ask(random.shuffle(left), count, requests.lately);
 	requests.day = day;
 	requests.asked = asked;
-	requests.lately = [...requests.lately, ...asked.map(({ from, tale }) => `${from}/${tale}`)].slice(
-		-REQUESTS.lately,
-	);
+	requests.lately = [...requests.lately, ...asked.map(nameOf)].slice(-REQUESTS.lately);
 }
 
 /** Has the people ask for something in a playthrough whose day began before it had requests. */

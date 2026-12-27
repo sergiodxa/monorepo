@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import escorts from "./escorts/es";
 import people from "./people/es";
 
 export default {
+	escorts,
 	people,
 	strangers: { teo: "Teo", elvira: "Elvira", rufo: "Rufo" },
 	things: {
@@ -40,6 +42,16 @@ export default {
 		find: "Encontrá {$thing} en el piso {$floor}",
 		meet: "Encontrá a {$who} en el piso {$floor}",
 		deliver: "Llevá {$thing} a {$who}, en el piso {$floor}",
+		escort: "Llevá a {$who} al piso {$floor}",
+	},
+	/** What is told about somebody being taken to a floor. */
+	escort: {
+		terms: "No pelea. Te paga al llegar, y nada si volvés antes o si te caés.",
+		waiting: "Te espera al lado de la entrada",
+		below: "Va con vos",
+		hurt: "El Gremio lleva a {$from} a su casa. No te paga, y el pueblo se entera.",
+		returned: "{$from} se vuelve a su casa sin ver el piso {$floor}. No te paga.",
+		fell: "El Gremio también llevó a {$from} a su casa. No te paga.",
 	},
 	/** What is left once it is done. */
 	due: "Listo: andá a contarle a {$from}",

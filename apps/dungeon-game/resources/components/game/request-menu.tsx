@@ -16,7 +16,7 @@ import type { Progress } from "~/app/services/game/types";
 
 import { REQUESTS } from "~/app/services/game/requests/balance";
 import { atMost } from "~/app/services/play/page";
-import { askText, goalText, headwayText } from "~/app/services/play/requests";
+import { answerText, askText, goalText, headwayText } from "~/app/services/play/requests";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
@@ -49,13 +49,18 @@ export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 						<Heading id={`${id}-title`}>{t(`people.${request.from}.name`)}</Heading>
 						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
 							<p mix={css({ margin: "0" })}>
-								{isTaken ? t(`requests.people.${request.from}.waiting`) : askText(t, request)}
+								{isTaken ? answerText(t, request, "waiting") : askText(t, request)}
 							</p>
 							<p mix={css({ margin: `${px(5)} 0 0`, color: INK.gold })}>{goalText(t, request)}</p>
 							{headway === null ? null : <p mix={css({ margin: "0" })}>{headway}</p>}
 							<p mix={css({ margin: "0", color: INK.quiet })}>
 								{t("requests.pay", { pay: request.pay })}
 							</p>
+							{request.goal.kind === "escort" ? (
+								<p mix={css({ margin: `${px(4)} 0 0`, color: INK.quiet })}>
+									{t("requests.escort.terms")}
+								</p>
+							) : null}
 							{isFull && !isTaken ? (
 								<p mix={css({ margin: `${px(4)} 0 0`, color: "#ffa878" })}>
 									{t("requests.menu.full", { count: REQUESTS.most })}
