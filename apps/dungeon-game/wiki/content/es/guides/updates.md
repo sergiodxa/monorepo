@@ -7,6 +7,17 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 27 de diciembre de 2026, más tarde
+
+**Nuevo**
+
+- La biblioteca de tu casa ahora guarda [[Grimorios|grimorios]]: uno de cada hechizo, a salvo aunque caigas, y sin ocupar lugar en tu bolsa ni en tu cofre. Podés leerlos ahí, que gasta el libro, o llevártelos de vuelta a la bolsa.
+- También es tu colección: mirá cuáles de los 48 hechizos conseguiste, de dónde salió el primer libro de cada uno y qué ramas completaste. La partida que ya tenés empieza con todos los libros que el juego todavía recuerda.
+
+**Arreglado**
+
+- En los menús con casilleros pegados, apretar derecha ya no salta a la fila de arriba.
+
 ## 27 de diciembre de 2026
 
 **Nuevo**

@@ -7,6 +7,17 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 27 December 2026, later in the day
+
+**New**
+
+- The bookcase in your home is now a library. It keeps one [[Grimoires|grimoire]] of each spell, safe even when you fall, and takes no room in your bag or chest. Read them there, which spends the book, or take them back to your bag.
+- The library is also your collection: see which of the 48 spells you have got, where the first book of each came from, and which branches are complete. The game you already have starts with every book it can still remember.
+
+**Fixed**
+
+- In menus with slots side by side, pressing right no longer jumps to the row above.
+
 ## 27 December 2026
 
 **New**
