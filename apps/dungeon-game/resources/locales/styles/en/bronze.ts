@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "The city of bronze",
+	name: "City of Bronze",
 	note: "The floor moves on its own there. Mind where it takes you.",
 	wound: "the machines of the city of bronze",
 	attacks: {

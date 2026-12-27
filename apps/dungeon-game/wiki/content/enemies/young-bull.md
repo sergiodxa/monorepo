@@ -1,4 +1,4 @@
-The Young Bull lives in [[The labyrinth]], where the corridors are long and straight. It knows one trick, and it is a good one.
+The young bull lives in the [[Labyrinth]], where the corridors are long and straight. It knows one trick, and it is a good one.
 
 ## Attacks
 

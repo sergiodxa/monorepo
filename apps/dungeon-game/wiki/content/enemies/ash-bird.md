@@ -1,4 +1,4 @@
-The Ash Bird flies over [[The rivers of lava]]. It has burned many times already, and one more does not worry it.
+The ash bird flies over the [[Rivers of Lava]]. It has burned many times already, and one more does not worry it.
 
 ## Attacks
 

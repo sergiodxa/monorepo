@@ -1,4 +1,4 @@
-She has a mask with too many eyes, four arms, and a thread always between them. The Weaver made [[The Loom]], and she takes care of what lives in it.
+She has a mask with too many eyes, four arms, and a thread always between them. The weaver made the [[Loom]], and she takes care of what lives in it.
 
 ## Attacks
 

@@ -1,4 +1,4 @@
-El Sapo gigante se sienta en el barro de [[El pantano de hongos]] y espera a que algo se acerque lo suficiente. Tiene paciencia, y una lengua muy larga.
+El sapo gigante se sienta en el barro del [[Pantano de hongos]] y espera a que algo se acerque lo suficiente. Tiene paciencia, y una lengua muy larga.
 
 ## Ataques
 

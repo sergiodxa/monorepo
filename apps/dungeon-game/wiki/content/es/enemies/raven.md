@@ -1,4 +1,4 @@
-Los cuervos viven en [[La guarida del lobo]] porque siempre sobra algo para comer. Vuelan en bandada y se quedan fuera de tu alcance hasta que uno se decide a bajar.
+Los cuervos viven en la [[Guarida del lobo]] porque siempre sobra algo para comer. Vuelan en bandada y se quedan fuera de tu alcance hasta que uno se decide a bajar.
 
 ## Ataques
 

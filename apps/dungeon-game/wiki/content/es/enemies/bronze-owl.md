@@ -1,4 +1,4 @@
-El búho de bronce vigila [[La ciudad de bronce]] desde arriba. Casi no pelea: les muestra dónde estás a los que sí.
+El búho de bronce vigila la [[Ciudad de bronce]] desde arriba. Casi no pelea: les muestra dónde estás a los que sí.
 
 ## Ataques
 

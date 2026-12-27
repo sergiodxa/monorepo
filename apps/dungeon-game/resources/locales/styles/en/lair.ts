@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "The lair of the wolf",
+	name: "Wolf's Lair",
 	note: "Deep snow swallows your steps. Come at them from behind.",
 	wound: "the snow of the lair",
 	attacks: {

@@ -1,4 +1,4 @@
-El gigante de hielo es lo más grande que camina por [[La guarida del lobo]], el doble de ancho que una persona. Es lento, y sabe que vos no.
+El gigante de hielo es lo más grande que camina por la [[Guarida del lobo]], el doble de ancho que una persona. Es lento, y sabe que vos no.
 
 ## Ataques
 

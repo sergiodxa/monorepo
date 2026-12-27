@@ -1,4 +1,4 @@
-El sacerdote de la marea sigue rezando en [[El templo sumergido]], y el mar le sigue contestando. Lo vas a reconocer por la valva que lleva en la cabeza y por el bastón con una gota de agua.
+El sacerdote de la marea sigue rezando en el [[Templo sumergido]], y el mar le sigue contestando. Lo vas a reconocer por la valva que lleva en la cabeza y por el bastón con una gota de agua.
 
 ## Ataques
 

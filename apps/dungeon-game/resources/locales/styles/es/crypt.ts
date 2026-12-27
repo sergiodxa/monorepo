@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "La cripta helada",
+	name: "Cripta helada",
 	note: "En el hielo te deslizás, y lo que te embiste también.",
 	wound: "el hielo de la cripta",
 	attacks: {

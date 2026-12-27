@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "The sunken temple",
+	name: "Sunken Temple",
 	note: "When the floodgate opens, the room fills with water for a while.",
 	wound: "the water of the temple",
 	attacks: {

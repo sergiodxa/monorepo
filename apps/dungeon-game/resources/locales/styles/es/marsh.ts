@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "El pantano de hongos",
+	name: "Pantano de hongos",
 	note: "Los hongos gordos revientan. Pegales de lejos, cuando te convenga.",
 	wound: "un hongo que reventó",
 	attacks: {

@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "The abandoned mine",
+	name: "Abandoned Mine",
 	note: "If the rail hums, step off it. The cart stops for nobody.",
 	wound: "a runaway cart",
 	attacks: { haunt: "Out of the wall", pick: "Pick", tunnel: "Tunnel", powder: "Lit charge" },

@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "El templo sumergido",
+	name: "Templo sumergido",
 	note: "Cuando se abre la compuerta, la sala se inunda por un rato.",
 	wound: "el agua del templo",
 	attacks: {

@@ -1,4 +1,4 @@
-The Ice Giant is the largest thing that walks in [[The lair of the wolf]], twice as wide as a person. It is slow, and it knows that you are not.
+The ice giant is the largest thing that walks in the [[Wolf's Lair]], twice as wide as a person. It is slow, and it knows that you are not.
 
 ## Attacks
 

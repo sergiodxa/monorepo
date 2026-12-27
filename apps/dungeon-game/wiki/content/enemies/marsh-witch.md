@@ -1,4 +1,4 @@
-The Marsh Witch carries her cauldron on her back through [[The mushroom marsh]], and there is always something in it. She would rather you met what grows around her than her.
+The marsh witch carries her cauldron on her back through the [[Mushroom Marsh]], and there is always something in it. She would rather you met what grows around her than her.
 
 ## Attacks
 
@@ -13,7 +13,7 @@ She keeps her distance and backs away when you come closer.
 Go for her first. Every second you spend on the others is one she uses to undo it.
 
 - **Hit her while she stirs.** The brew takes almost a second and a half, and a blow that staggers her spills it.
-- **Use what she sprouts.** A Burstcap beaten beside her poisons her as well.
+- **Use what she sprouts.** A burstcap beaten beside her poisons her as well.
 - **Corner her.** She only knows how to walk backwards, and the walls do not move.
 
 She has little armor. A bow or a spear reaches her from where she feels safe, and she is weak to both.

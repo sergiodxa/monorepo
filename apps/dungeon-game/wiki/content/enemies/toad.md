@@ -1,4 +1,4 @@
-The Giant Toad sits in the mud of [[The mushroom marsh]] and waits for something to come close enough. It is patient, and its tongue is long.
+The giant toad sits in the mud of the [[Mushroom Marsh]] and waits for something to come close enough. It is patient, and its tongue is long.
 
 ## Attacks
 

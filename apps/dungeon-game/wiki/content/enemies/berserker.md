@@ -1,4 +1,4 @@
-The Berserkers came to [[The lair of the wolf]] to hunt what lived there, and stayed. They wear the head of a wolf as a hood and carry an axe with two edges.
+The berserkers came to the [[Wolf's Lair]] to hunt what lived there, and stayed. They wear the head of a wolf as a hood and carry an axe with two edges.
 
 ## Attacks
 
@@ -7,11 +7,11 @@ The Berserkers came to [[The lair of the wolf]] to hunt what lived there, and st
 
 ## The fury
 
-A Berserker gets faster with every wound, and with every enemy that falls near them, up to {{styles.lair.fury}} times. Everything goes faster: the steps, the warnings and the blows. Sparks climb around their feet while it lasts, and it never goes away.
+A berserker gets faster with every wound, and with every enemy that falls near them, up to {{styles.lair.fury}} times. Everything goes faster: the steps, the warnings and the blows. Sparks climb around their feet while it lasts, and it never goes away.
 
 ## How to beat them
 
-Leave no Berserker half done. One you have wounded is worse than one you have not touched, so start only when you can finish.
+Leave no berserker half done. One you have wounded is worse than one you have not touched, so start only when you can finish.
 
 Take them before the others in the group, or lead them away from the rest, since what falls far from them does not make them angry. Wait for the second blow before you answer: the long rest comes after that one.
 

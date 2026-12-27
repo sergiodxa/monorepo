@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "The nest of the Hydra",
+	name: "Hydra's Nest",
 	note: "Do not step in the green pools, however much of a hurry you are in.",
 	wound: "a pool of poison",
 	attacks: {

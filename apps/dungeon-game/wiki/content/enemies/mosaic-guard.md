@@ -1,4 +1,4 @@
-In [[The sunken temple]] the floors are full of pictures. One of them is of a soldier, has holes where stones are missing, and opens its eyes now and then.
+In the [[Sunken Temple]] the floors are full of pictures. One of them is of a soldier, has holes where stones are missing, and opens its eyes now and then.
 
 ## Attacks
 

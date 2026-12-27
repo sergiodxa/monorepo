@@ -1,4 +1,4 @@
-The Haunted Sword still looks for the hand that dropped it in [[The frozen crypt]]. It hangs in the air with its point down and a torn ribbon behind it, and it usually comes with others.
+The haunted sword still looks for the hand that dropped it in the [[Frozen Crypt]]. It hangs in the air with its point down and a torn ribbon behind it, and it usually comes with others.
 
 ## Attacks
 

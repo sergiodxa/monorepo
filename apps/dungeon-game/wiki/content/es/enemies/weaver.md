@@ -1,4 +1,4 @@
-Tiene una máscara con demasiados ojos, cuatro brazos y siempre un hilo entre ellos. La Tejedora hizo [[El Telar]], y cuida a lo que vive adentro.
+Tiene una máscara con demasiados ojos, cuatro brazos y siempre un hilo entre ellos. La tejedora hizo el [[Telar]], y cuida a lo que vive adentro.
 
 ## Ataques
 

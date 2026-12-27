@@ -1,4 +1,4 @@
-The Automaton guards [[The city of bronze]]. It was made to do one thing, and it does it always in the same way.
+The automaton guards the [[City of Bronze]]. It was made to do one thing, and it does it always in the same way.
 
 ## Attacks
 

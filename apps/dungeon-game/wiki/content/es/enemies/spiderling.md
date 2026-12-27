@@ -1,4 +1,4 @@
-Una sola Cría de araña no es nada. El problema es que en [[El Telar]] nunca hay una sola: nacen de a montones, y las que no encontraron lugar en el piso viven en el techo.
+Una sola cría de araña no es nada. El problema es que en el [[Telar]] nunca hay una sola: nacen de a montones, y las que no encontraron lugar en el piso viven en el techo.
 
 ## Ataques
 

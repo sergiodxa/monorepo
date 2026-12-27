@@ -1,4 +1,4 @@
-El toro joven vive en [[El laberinto]], donde los pasillos son largos y rectos. Se sabe un solo truco, y es bueno.
+El toro joven vive en el [[Laberinto]], donde los pasillos son largos y rectos. Se sabe un solo truco, y es bueno.
 
 ## Ataques
 

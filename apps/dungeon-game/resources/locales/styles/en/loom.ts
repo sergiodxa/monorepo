@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "The Loom",
+	name: "Loom",
 	note: "The webs hold your feet. Cut them or burn them before a fight.",
 	wound: "the webs of the Loom",
 	attacks: {

@@ -1,4 +1,4 @@
-El minero fantasma murió en [[La mina abandonada]] y todavía va a trabajar. Las paredes no lo frenan, así que ninguna es un lugar seguro para apoyar la espalda.
+El minero fantasma murió en la [[Mina abandonada]] y todavía va a trabajar. Las paredes no lo frenan, así que ninguna es un lugar seguro para apoyar la espalda.
 
 ## Ataques
 

@@ -1,4 +1,4 @@
-La banshee llora por los reyes de [[La cripta helada]]. Se mantiene lejos de vos, y el pelo nunca le cae, como si estuviera debajo del agua.
+La banshee llora por los reyes de la [[Cripta helada]]. Se mantiene lejos de vos, y el pelo nunca le cae, como si estuviera debajo del agua.
 
 ## Ataques
 

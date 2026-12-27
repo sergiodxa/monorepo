@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "La guarida del lobo",
+	name: "Guarida del lobo",
 	note: "La nieve honda se traga tus pasos. Acercate por la espalda.",
 	wound: "la nieve de la guarida",
 	attacks: {

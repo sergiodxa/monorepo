@@ -1,4 +1,4 @@
-A alguien importante lo enterraron en [[El templo sumergido]], y se levantó. La momia es lenta, lleva el tocado de un rey y le sobran vendas.
+A alguien importante lo enterraron en el [[Templo sumergido]], y se levantó. La momia es lenta, lleva el tocado de un rey y le sobran vendas.
 
 ## Ataques
 

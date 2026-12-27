@@ -1,4 +1,4 @@
-La serpiente de lava nada en la lava de [[Los ríos de lava]] como si fuera agua. Mientras está abajo nada le pega: lo único que ves son unos anillos y las espinas del lomo.
+La serpiente de lava nada en la lava de los [[Ríos de lava]] como si fuera agua. Mientras está abajo nada le pega: lo único que ves son unos anillos y las espinas del lomo.
 
 ## Ataques
 

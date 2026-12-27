@@ -1,4 +1,4 @@
-Three heads, one small body, and a piece of eggshell it has not shaken off yet. The Hydra Spawn hatches in [[The nest of the Hydra]], and it is hungry from the first day.
+Three heads, one small body, and a piece of eggshell it has not shaken off yet. The hydra spawn hatches in the [[Hydra's Nest]], and it is hungry from the first day.
 
 ## Attacks
 

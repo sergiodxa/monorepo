@@ -1,4 +1,4 @@
-Tres cabezas, un cuerpo chico y un pedazo de cáscara que todavía no se sacó de encima. La cría de hidra nace en [[El nido de la Hidra]], y tiene hambre desde el primer día.
+Tres cabezas, un cuerpo chico y un pedazo de cáscara que todavía no se sacó de encima. La cría de hidra nace en el [[Nido de la Hidra]], y tiene hambre desde el primer día.
 
 ## Ataques
 

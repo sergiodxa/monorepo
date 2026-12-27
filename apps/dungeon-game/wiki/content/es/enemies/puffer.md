@@ -1,4 +1,4 @@
-El pez globo de [[El nido de la Hidra]] se olvidó de que necesita agua, y nada por el aire. Es chico y blando, y nunca viene solo.
+El pez globo del [[Nido de la Hidra]] se olvidó de que necesita agua, y nada por el aire. Es chico y blando, y nunca viene solo.
 
 ## Ataques
 

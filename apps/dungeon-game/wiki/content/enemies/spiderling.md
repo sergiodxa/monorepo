@@ -1,4 +1,4 @@
-One Spiderling is nothing. The trouble is that in [[The Loom]] there is never one: they hatch by the dozen, and the ones that did not find a place on the floor live on the ceiling.
+One spiderling is nothing. The trouble is that in the [[Loom]] there is never one: they hatch by the dozen, and the ones that did not find a place on the floor live on the ceiling.
 
 ## Attacks
 

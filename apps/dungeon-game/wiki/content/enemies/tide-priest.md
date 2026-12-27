@@ -1,4 +1,4 @@
-The Tide Priest still says its prayers in [[The sunken temple]], and the sea still answers. You will know it by the shell on its head and the staff with a drop of water in it.
+The tide priest still says its prayers in the [[Sunken Temple]], and the sea still answers. You will know it by the shell on its head and the staff with a drop of water in it.
 
 ## Attacks
 

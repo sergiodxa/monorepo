@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "El laberinto",
+	name: "Laberinto",
 	note: "Seguí las huellas de pezuña. Quien las dejó conoce el camino.",
 	wound: "el laberinto",
 	attacks: {

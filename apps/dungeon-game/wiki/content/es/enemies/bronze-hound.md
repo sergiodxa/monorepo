@@ -1,4 +1,4 @@
-Los perros de bronce corren de a dos por [[La ciudad de bronce]]. Son flacos, rápidos y mucho más pacientes que un lobo.
+Los perros de bronce corren de a dos por la [[Ciudad de bronce]]. Son flacos, rápidos y mucho más pacientes que un lobo.
 
 ## Ataques
 

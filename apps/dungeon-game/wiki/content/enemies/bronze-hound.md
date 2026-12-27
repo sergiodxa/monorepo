@@ -1,4 +1,4 @@
-Bronze Hounds run through [[The city of bronze]] in pairs. They are thin, fast, and much more patient than a wolf.
+Bronze hounds run through the [[City of Bronze]] in pairs. They are thin, fast, and much more patient than a wolf.
 
 ## Attacks
 

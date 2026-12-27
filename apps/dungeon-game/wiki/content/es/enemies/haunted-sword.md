@@ -1,4 +1,4 @@
-La espada encantada todavía busca la mano que la soltó en [[La cripta helada]]. Flota en el aire con la punta para abajo y una cinta rota atrás, y casi siempre viene con otras.
+La espada encantada todavía busca la mano que la soltó en la [[Cripta helada]]. Flota en el aire con la punta para abajo y una cinta rota atrás, y casi siempre viene con otras.
 
 ## Ataques
 

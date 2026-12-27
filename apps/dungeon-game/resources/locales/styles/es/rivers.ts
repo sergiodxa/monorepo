@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "Los ríos de lava",
+	name: "Ríos de lava",
 	note: "Si el piso burbujea, está por escupir fuego.",
 	wound: "un chorro de lava",
 	attacks: {

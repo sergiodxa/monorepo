@@ -1,4 +1,4 @@
-El Hongo explosivo es un hongo de [[El pantano de hongos]] al que le salieron dos pies y mal carácter. Tiene una sola idea, y es pésima.
+El hongo explosivo es un hongo del [[Pantano de hongos]] al que le salieron dos pies y mal carácter. Tiene una sola idea, y es pésima.
 
 ## Ataques
 

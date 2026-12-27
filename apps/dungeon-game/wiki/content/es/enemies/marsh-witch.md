@@ -1,4 +1,4 @@
-La Bruja del pantano lleva su caldero en la espalda por [[El pantano de hongos]], y siempre tiene algo adentro. Prefiere que te encuentres con lo que crece a su alrededor antes que con ella.
+La bruja del pantano lleva su caldero en la espalda por el [[Pantano de hongos]], y siempre tiene algo adentro. Prefiere que te encuentres con lo que crece a su alrededor antes que con ella.
 
 ## Ataques
 

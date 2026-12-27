@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "The frozen crypt",
+	name: "Frozen Crypt",
 	note: "You slide on the ice, and so does whatever charges at you.",
 	wound: "the ice of the crypt",
 	attacks: {

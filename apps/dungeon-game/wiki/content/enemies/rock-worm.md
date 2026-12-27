@@ -1,4 +1,4 @@
-The Rock Worm eats its way through [[The abandoned mine]]. You see it only when it comes up, and it comes up under you.
+The rock worm eats its way through the [[Abandoned Mine]]. You see it only when it comes up, and it comes up under you.
 
 ## Attacks
 

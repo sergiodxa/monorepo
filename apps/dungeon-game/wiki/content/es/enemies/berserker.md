@@ -1,4 +1,4 @@
-Los berserkers llegaron a [[La guarida del lobo]] para cazar lo que vivía ahí, y se quedaron. Usan la cabeza de un lobo como capucha y llevan un hacha de dos filos.
+Los berserkers llegaron a la [[Guarida del lobo]] para cazar lo que vivía ahí, y se quedaron. Usan la cabeza de un lobo como capucha y llevan un hacha de dos filos.
 
 ## Ataques
 

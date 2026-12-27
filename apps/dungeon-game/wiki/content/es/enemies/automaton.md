@@ -1,4 +1,4 @@
-El autómata cuida [[La ciudad de bronce]]. Lo hicieron para una sola cosa, y la hace siempre igual.
+El autómata cuida la [[Ciudad de bronce]]. Lo hicieron para una sola cosa, y la hace siempre igual.
 
 ## Ataques
 

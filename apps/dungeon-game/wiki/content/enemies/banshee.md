@@ -1,4 +1,4 @@
-The Banshee cries for the kings of [[The frozen crypt]]. She keeps away from you, and her hair never comes down, as if she were under water.
+The banshee cries for the kings of the [[Frozen Crypt]]. She keeps away from you, and her hair never comes down, as if she were under water.
 
 ## Attacks
 

@@ -1,4 +1,4 @@
-En [[El laberinto]] hay muchas estatuas, y la gárgola es una más hasta que te acercás. Es de la misma piedra y está sobre la misma base.
+En el [[Laberinto]] hay muchas estatuas, y la gárgola es una más hasta que te acercás. Es de la misma piedra y está sobre la misma base.
 
 ## Ataques
 

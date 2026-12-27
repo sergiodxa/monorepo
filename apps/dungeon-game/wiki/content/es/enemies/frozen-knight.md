@@ -1,4 +1,4 @@
-El caballero congelado cuidaba a un rey de [[La cripta helada]] y se congeló en su puesto. Una costra de hielo le cubre la armadura, con una corona de carámbanos y un escudo transparente como el vidrio.
+El caballero congelado cuidaba a un rey de la [[Cripta helada]] y se congeló en su puesto. Una costra de hielo le cubre la armadura, con una corona de carámbanos y un escudo transparente como el vidrio.
 
 ## Ataques
 

@@ -1,4 +1,4 @@
-The Muki is the small lord of [[The abandoned mine]]. He was there before the miners, and he kept their explosives.
+The muki is the small lord of the [[Abandoned Mine]]. He was there before the miners, and he kept their explosives.
 
 ## Attacks
 

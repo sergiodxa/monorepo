@@ -1,4 +1,4 @@
-The Ghost Miner died in [[The abandoned mine]] and still goes to work. Walls are not a problem for him, so no wall is a safe place for your back.
+The ghost miner died in the [[Abandoned Mine]] and still goes to work. Walls are not a problem for him, so no wall is a safe place for your back.
 
 ## Attacks
 

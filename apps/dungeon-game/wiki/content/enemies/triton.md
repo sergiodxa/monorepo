@@ -1,4 +1,4 @@
-The Triton hunts in [[The nest of the Hydra]], which says a lot about its nerve. It has the tail of a fish, a sail down its back, and a trident that always comes back.
+The triton hunts in the [[Hydra's Nest]], which says a lot about its nerve. It has the tail of a fish, a sail down its back, and a trident that always comes back.
 
 ## Attacks
 

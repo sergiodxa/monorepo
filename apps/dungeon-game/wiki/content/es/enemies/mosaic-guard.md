@@ -1,4 +1,4 @@
-En [[El templo sumergido]] los pisos están llenos de dibujos. Uno es de un soldado, tiene huecos donde faltan piedras, y cada tanto abre los ojos.
+En el [[Templo sumergido]] los pisos están llenos de dibujos. Uno es de un soldado, tiene huecos donde faltan piedras, y cada tanto abre los ojos.
 
 ## Ataques
 

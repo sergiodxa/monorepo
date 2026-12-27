@@ -1,4 +1,4 @@
-El tritón caza en [[El nido de la Hidra]], lo que dice mucho de su coraje. Tiene cola de pez, una vela en la espalda y un tridente que siempre vuelve.
+El tritón caza en el [[Nido de la Hidra]], lo que dice mucho de su coraje. Tiene cola de pez, una vela en la espalda y un tridente que siempre vuelve.
 
 ## Ataques
 

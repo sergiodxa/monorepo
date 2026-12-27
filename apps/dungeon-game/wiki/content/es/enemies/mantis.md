@@ -1,4 +1,4 @@
-La Mantis dobla las guadañas y se queda muy quieta en el medio de [[El Telar]]. No está descansando. Espera a que pegues primero.
+La mantis dobla las guadañas y se queda muy quieta en el medio del [[Telar]]. No está descansando. Espera a que pegues primero.
 
 ## Ataques
 

@@ -1,4 +1,4 @@
-The Magma Snail lives in [[The rivers of lava]]. It carries a piece of the volcano on its back, and the ground burns for a moment wherever it has been.
+The magma snail lives in the [[Rivers of Lava]]. It carries a piece of the volcano on its back, and the ground burns for a moment wherever it has been.
 
 ## Attacks
 

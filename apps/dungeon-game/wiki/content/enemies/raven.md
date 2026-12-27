@@ -1,4 +1,4 @@
-Ravens live in [[The lair of the wolf]] because there is always something left to eat. They fly in a flock and stay out of your reach until one of them decides to come down.
+Ravens live in the [[Wolf's Lair]] because there is always something left to eat. They fly in a flock and stay out of your reach until one of them decides to come down.
 
 ## Attacks
 

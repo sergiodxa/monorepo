@@ -1,4 +1,4 @@
-The Pufferfish of [[The nest of the Hydra]] forgot that it needs water, and swims through the air. It is small and soft, and it never comes alone.
+The pufferfish of the [[Hydra's Nest]] forgot that it needs water, and swims through the air. It is small and soft, and it never comes alone.
 
 ## Attacks
 

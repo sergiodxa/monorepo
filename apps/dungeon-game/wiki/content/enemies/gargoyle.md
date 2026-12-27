@@ -1,4 +1,4 @@
-There are many statues in [[The labyrinth]], and the Gargoyle is one of them until you come near. It is made of the same stone and stands on the same base.
+There are many statues in the [[Labyrinth]], and the gargoyle is one of them until you come near. It is made of the same stone and stands on the same base.
 
 ## Attacks
 
@@ -9,7 +9,7 @@ It walks slowly, and it goes up again after some seconds.
 
 ## How to beat it
 
-Look at the eyes. The ones of a statue are always dark; the ones of a Gargoyle open red now and then, and you can see them from far.
+Look at the eyes. The ones of a statue are always dark; the ones of a gargoyle open red now and then, and you can see them from far.
 
 - **Strike first.** An arrow, a spell or a blow that finds it still on its base knocks it off, and it stays on the floor for a second and a half.
 - **Or make it miss.** Walk close enough to wake it, keep moving, and step out when the ring stops. It needs more than a second to get over the landing.

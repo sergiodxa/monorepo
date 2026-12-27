@@ -1,4 +1,4 @@
-El caracol de magma vive en [[Los ríos de lava]]. Lleva un pedazo de volcán en la espalda, y el piso arde un momento por donde pasa.
+El caracol de magma vive en los [[Ríos de lava]]. Lleva un pedazo de volcán en la espalda, y el piso arde un momento por donde pasa.
 
 ## Ataques
 

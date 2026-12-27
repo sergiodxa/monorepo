@@ -1,8 +1,8 @@
-Somebody important was buried in [[The sunken temple]], and got up. The Mummy is slow, wears the headcloth of a king, and has bandages to spare.
+Somebody important was buried in the [[Sunken Temple]], and got up. The mummy is slow, wears the headcloth of a king, and has bandages to spare.
 
 ## Attacks
 
-- **Bandage:** it raises both arms and shoots a strip of linen straight at you. It hurts little, but it pulls you toward the Mummy and leaves you slow for a moment.
+- **Bandage:** it raises both arms and shoots a strip of linen straight at you. It hurts little, but it pulls you toward the mummy and leaves you slow for a moment.
 - **Bound fists:** up close, it swings both arms in a wide arc and takes a step forward with the blow.
 
 One leads to the other: whoever is caught by the bandage ends within reach of the fists.

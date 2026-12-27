@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "El Telar",
+	name: "Telar",
 	note: "Las telarañas te frenan. Cortalas o quemalas antes de pelear.",
 	wound: "las telarañas del Telar",
 	attacks: {

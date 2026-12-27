@@ -9,7 +9,7 @@
 import type { StyleTexts } from "../texts";
 
 export default {
-	name: "La mina abandonada",
+	name: "Mina abandonada",
 	note: "Si el riel vibra, salí de ahí. La vagoneta no frena por nadie.",
 	wound: "una vagoneta sin freno",
 	attacks: { haunt: "Salir de la pared", pick: "Pico", tunnel: "Túnel", powder: "Carga encendida" },

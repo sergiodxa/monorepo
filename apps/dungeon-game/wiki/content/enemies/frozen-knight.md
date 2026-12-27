@@ -1,4 +1,4 @@
-The Frozen Knight guarded a king of [[The frozen crypt]] and froze at his post. A shell of ice covers his armor, with a crown of icicles and a shield as clear as glass.
+The frozen knight guarded a king of the [[Frozen Crypt]] and froze at his post. A shell of ice covers his armor, with a crown of icicles and a shield as clear as glass.
 
 ## Attacks
 

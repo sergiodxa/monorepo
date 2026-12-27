@@ -1,4 +1,4 @@
-El ave de ceniza vuela sobre [[Los ríos de lava]]. Ya se quemó muchas veces, y una más no le preocupa.
+El ave de ceniza vuela sobre los [[Ríos de lava]]. Ya se quemó muchas veces, y una más no le preocupa.
 
 ## Ataques
 

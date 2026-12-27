@@ -1,8 +1,8 @@
-The Burstcap is a mushroom from [[The mushroom marsh]] that grew two feet and a bad temper. It has only one idea, and it is a terrible one.
+The burstcap is a mushroom from the [[Mushroom Marsh]] that grew two feet and a bad temper. It has only one idea, and it is a terrible one.
 
 ## Attacks
 
-It runs up to you, stops, and swells until its cap looks about to split. Then comes the **spore burst**: everything inside the ring takes the blow and is poisoned, and the Burstcap is gone with it.
+It runs up to you, stops, and swells until its cap looks about to split. Then comes the **spore burst**: everything inside the ring takes the blow and is poisoned, and the burstcap is gone with it.
 
 If you beat it first, it still leaves its spores where it falls. They take a little longer to come out, which is time enough to step away.
 

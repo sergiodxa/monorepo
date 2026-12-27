@@ -1,8 +1,8 @@
-El Muki es el pequeño señor de [[La mina abandonada]]. Estaba ahí antes que los mineros, y se quedó con sus explosivos.
+El muki es el pequeño señor de la [[Mina abandonada]]. Estaba ahí antes que los mineros, y se quedó con sus explosivos.
 
 ## Ataques
 
-Tiene uno solo: una **carga encendida**. La levanta, la tira en arco por encima de lo que haya entre ustedes, y cae donde estabas parado. Un aro en el piso muestra hasta dónde va a llegar la explosión, y se va llenando hasta que estalla.
+Tiene uno solo: una **carga encendida**. La levanta, la tira en arco por encima de lo que haya entre ustedes, y cae donde estabas. Un aro en el piso muestra hasta dónde va a llegar la explosión, y se va llenando hasta que estalla.
 
 Se mantiene lejos, y retrocede cuando te acercás.
 

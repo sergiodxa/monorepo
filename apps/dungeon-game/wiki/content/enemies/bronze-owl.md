@@ -1,4 +1,4 @@
-The Bronze Owl watches [[The city of bronze]] from above. It hardly fights: it shows you to those who do.
+The bronze owl watches the [[City of Bronze]] from above. It hardly fights: it shows you to those who do.
 
 ## Attacks
 

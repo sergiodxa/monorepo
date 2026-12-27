@@ -1,4 +1,4 @@
-The Lava Snake swims in the lava of [[The rivers of lava]] as if it were water. While it is under, nothing can hit it: all you see are rings and the spines of its back.
+The lava snake swims in the lava of the [[Rivers of Lava]] as if it were water. While it is under, nothing can hit it: all you see are rings and the spines of its back.
 
 ## Attacks
 

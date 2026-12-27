@@ -1,4 +1,4 @@
-The Mantis folds its scythes and stands very still in the middle of [[The Loom]]. It is not resting. It is waiting for you to swing first.
+The mantis folds its scythes and stands very still in the middle of the [[Loom]]. It is not resting. It is waiting for you to swing first.
 
 ## Attacks
 
