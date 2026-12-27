@@ -10,7 +10,7 @@ Quien queda lento se mueve {{loss weapons.AILMENTS.slow}} más despacio hasta qu
 
 Caminás y corrés más despacio. Tus golpes y tus volteretas siguen igual de rápidos, así que [[Rodar|rodar]] es la mejor salida. Te lo hacen las telarañas, el hielo y los golpes fríos de [[El inframundo helado]].
 
-El agua de [[Las ruinas inundadas]] te frena a su manera: solo mientras estás parado en ella, y también a tus enemigos.
+El agua de [[Las ruinas inundadas]] te frena a su manera: solo mientras estás en ella, y también a tus enemigos.
 
 ## En tus enemigos
 
