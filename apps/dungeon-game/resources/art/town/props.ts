@@ -396,8 +396,17 @@ function drawSignpost(): Sketch {
 	return ground(outline(sketch), 16, 60, 11, 3);
 }
 
-/** The board of notices, two tiles by two, full of papers. */
-function drawNoticeBoard(): Sketch {
+/** Where the papers of the board of notices are and their size, in the order they are pinned up. */
+const PAPERS = [
+	[10, 19, 11, 14],
+	[40, 20, 12, 15],
+	[24, 18, 13, 10],
+	[25, 30, 10, 10],
+	[13, 35, 9, 6],
+] as const;
+
+/** The board of notices, two tiles by two, with some of its papers. */
+export function drawNoticeBoard(papers: number = PAPERS.length): Sketch {
 	let sketch = new Sketch(TILE * 2, TILE * 2);
 	for (let x of [7, 53])
 		sketch
@@ -409,13 +418,7 @@ function drawNoticeBoard(): Sketch {
 		.fill(4, 13, 56, 2, "E")
 		.fill(4, 43, 56, 2, "H")
 		.fill(7, 17, 50, 25, "w");
-	for (let [x, y, width, height] of [
-		[10, 19, 11, 14],
-		[24, 18, 13, 10],
-		[40, 20, 12, 15],
-		[25, 30, 10, 10],
-		[13, 35, 9, 6],
-	] as const) {
+	for (let [x, y, width, height] of PAPERS.slice(0, papers)) {
 		sketch
 			.fill(x + 1, y + 1, width, height, "H")
 			.fill(x, y, width, height, "A")

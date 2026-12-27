@@ -16,6 +16,7 @@ import { band, grain, Sketch, TILE } from "../sketch";
 import { carveForge } from "../town/forge";
 import { ground, outline, PROP_TILES } from "../town/props";
 
+import { BOARD_TILES } from "./board";
 import { CHURCH_TILES } from "./church";
 
 /** The three buildings with a counter inside. */
@@ -664,6 +665,7 @@ export const INTERIOR_TILES: TileSet = {
 	...PROP_TILES,
 	...CHURCH_TILES,
 	...FULL,
+	...BOARD_TILES,
 	...drawCounter("guild").cut("counter-guild"),
 	...drawCounter("smith").cut("counter-smith"),
 	...drawCounter("shop").cut("counter-shop"),

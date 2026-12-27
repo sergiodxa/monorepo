@@ -37,6 +37,7 @@ import { Entrance } from "./entrance";
 import { frontMenu, MenuPad } from "./focus";
 import { switchFullScreen } from "./full-screen";
 import { Games } from "./games";
+import { HiringDesk } from "./hiring-desk";
 import { Improving } from "./improving";
 import { Input } from "./input";
 import { listen } from "./listeners";
@@ -110,6 +111,7 @@ export class Play {
 	readonly improving = new Improving(this);
 	readonly stash = new Stash(this);
 	readonly bookcase = new Bookcase(this);
+	readonly hiring = new HiringDesk(this);
 	readonly run = new Run(this);
 	readonly memorial = new Memorial(this);
 	readonly saving = new Saving(this);

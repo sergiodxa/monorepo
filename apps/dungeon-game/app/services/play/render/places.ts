@@ -19,6 +19,7 @@ import type { WorldPicture } from "~/resources/art/strata/pictures";
 import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
 import { statueSpot } from "~/app/services/game/church";
+import { namesToday } from "~/app/services/game/companions/board";
 import { SCREEN, TILE } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
@@ -27,6 +28,7 @@ import { darknessAt } from "~/app/services/game/time";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { dummyMoment, dummyPush } from "~/app/services/game/yard";
 import { lampAt } from "~/resources/art/daylight";
+import { boardTile, MOST_PAPERS } from "~/resources/art/interior/board";
 import { CANDLE_FRAMES } from "~/resources/art/interior/church";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 import { FLAMES } from "~/resources/art/town/rock";
@@ -241,6 +243,7 @@ export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room):
 	context.globalAlpha = lampAt(darkness, LANTERN_TURN);
 	for (let at of lanterns) sheet.draw(context, { tile: "lantern-lit", ...at });
 	context.globalAlpha = 1;
+	let papers = Math.min(MOST_PAPERS, namesToday(game.seed, game.progress).length);
 	let flames = burningCandles(inside, game).map(({ foot, x, y }) => ({
 		y: foot,
 		draw: () => {
@@ -251,7 +254,7 @@ export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room):
 	let pieces = standing.map(({ foot, tiles }) => ({
 		y: foot,
 		draw: () => {
-			for (let tile of tiles) sheet.draw(context, tile);
+			for (let tile of tiles) sheet.draw(context, { ...tile, tile: boardTile(tile.tile, papers) });
 		},
 	}));
 	return [...pieces, ...bookcase, ...flames];

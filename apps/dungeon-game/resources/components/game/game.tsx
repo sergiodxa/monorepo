@@ -27,6 +27,7 @@ import { ARRIVAL_SCREEN } from "./screens/arrival";
 import { BLESSING_SCREEN } from "./screens/blessing";
 import { CHEATS_SCREEN } from "./screens/cheats";
 import { CHEST_SCREEN } from "./screens/chest";
+import { COMPANY_SCREEN } from "./screens/company";
 import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
 import { ENCOUNTER_SCREEN } from "./screens/encounter";
@@ -79,6 +80,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	ARRIVAL_SCREEN,
 	GOD_SCREEN,
 	MEMORIAL_SCREEN,
+	COMPANY_SCREEN,
 	GIFT_SCREEN,
 	WELCOME_SCREEN,
 	MEETING_SCREEN,

@@ -11,6 +11,7 @@ import { renderScore } from "@sdxc/synth";
 
 import type { Recipe } from "./sounds/recipe";
 
+import { company } from "./sounds/company";
 import { everyday } from "./sounds/everyday";
 import { bosses, foes } from "./sounds/foes";
 import { spells } from "./sounds/spells";
@@ -37,7 +38,16 @@ const BEAT = 0.5;
 const EAR = { moment: 0.1, low: 80, high: 1500, more: 0.6 } as const;
 
 /** Every recipe, by name. */
-const recipes = { ...everyday, ...weapons, ...spells, ...foes, ...bosses, ...world, ...styles };
+const recipes = {
+	...everyday,
+	...weapons,
+	...spells,
+	...foes,
+	...bosses,
+	...world,
+	...styles,
+	...company,
+};
 
 /** The name of a sound. */
 export type SoundName = keyof typeof recipes;
@@ -66,6 +76,7 @@ export const SOUND_SETS = {
 	bosses: namesOf(bosses),
 	world: namesOf(world),
 	styles: namesOf(styles),
+	company: namesOf(company),
 };
 
 /** How much of the way to its input a one-pole filter goes in each sample. */
