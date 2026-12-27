@@ -7,7 +7,10 @@
 
 import { expect, test } from "vitest";
 
-import { PERSON_IDS, PERSON_SIZE, personFrames, personPalette } from "./people";
+import { GUILDMATES } from "~/app/services/game/guildmates/cast";
+
+import { BONE_HOUND, SHEEPDOG } from "./hounds";
+import { fighterFrames, PERSON_IDS, PERSON_SIZE, personFrames, personPalette } from "./people";
 
 test("the town has six neighbors, twenty adventurers, four keepers and a carrier", () => {
 	expect(PERSON_IDS.filter((id) => id.startsWith("neighbor-"))).toHaveLength(6);
@@ -48,5 +51,29 @@ test("the child is shorter than the rest", () => {
 
 	for (let id of PERSON_IDS) {
 		if (id !== "neighbor-3") expect(heightOf(id)).toBeGreaterThan(heightOf("neighbor-3"));
+	}
+});
+
+test.each(GUILDMATES)("%s is whole in every pose of a fight, and shorter on their knees", (id) => {
+	let palette = personPalette(id);
+	let { kneel, walk, ...poses } = fighterFrames(id);
+	let views = [kneel, walk, ...Object.values(poses)].flatMap((sides) => Object.values(sides));
+	for (let frame of views.flat()) {
+		expect(frame).toHaveLength(PERSON_SIZE.height);
+		for (let row of frame) expect(row).toHaveLength(PERSON_SIZE.width);
+		let missing = [...new Set(frame.join(""))].filter((key) => key !== "." && !(key in palette));
+		expect(missing).toEqual([]);
+	}
+	let tall = (frame: string[]) => frame.filter((row) => /[^.]/.test(row)).length;
+	expect(tall(kneel.down[0]!)).toBeLessThan(tall(walk.down[0]!));
+});
+
+test("the dogs of the companions are whole in every pose", () => {
+	for (let { frames, palette } of [SHEEPDOG, BONE_HOUND]) {
+		for (let grid of Object.values(frames).flatMap((poses) => Object.values(poses))) {
+			expect(new Set(grid.map((row) => row.length)).size).toBe(1);
+			let missing = [...new Set(grid.join(""))].filter((key) => key !== "." && !(key in palette));
+			expect(missing).toEqual([]);
+		}
 	}
 });

@@ -11,11 +11,11 @@ import { unwrap } from "@sdxc/result";
 import type { Likeness } from "~/app/services/game/look";
 import type { Keeper, PersonId as Townsperson } from "~/app/services/game/types";
 
-import type { Outfit, View } from "./hero";
+import type { FightFrames, HeroFrames, Outfit, View } from "./hero";
 import type { Grid, Palette, Picture } from "./sprite";
 
 import { breathe } from "./breathe";
-import { heroFrames, heroPalette } from "./hero";
+import { fightFrames, heroFrames, heroPalette } from "./hero";
 import { drawGrid, enlarge, flip } from "./sprite";
 
 /** The character's figure, and the room left around it for hats, bows and spears. */
@@ -1916,11 +1916,17 @@ function lay(grid: Grid, layer: Grid, row: number, column: number): string[] {
 	});
 }
 
-/** One frame of a person from one side. */
-function dress(costume: Costume, view: View, figure: Grid, frame: number): string[] {
+/** One frame of a person from one side, with the head some rows down, on every other frame unless it says otherwise. */
+function dress(
+	costume: Costume,
+	view: View,
+	figure: Grid,
+	frame: number,
+	dip = frame % 2,
+): string[] {
 	let step = frame % 2;
 	let body = figure.map((row, y) => {
-		if (costume.isBald === true && y < CROWN[view] + step) return swap(row, SCALP);
+		if (costume.isBald === true && y < CROWN[view] + dip) return swap(row, SCALP);
 		return costume.hasTrousers === true && y >= WAIST ? swap(row, TROUSERS) : row;
 	});
 	let pieces = (costume.pieces ?? []).flatMap((side) => side[view] ?? []);
@@ -1928,7 +1934,7 @@ function dress(costume: Costume, view: View, figure: Grid, frame: number): strin
 	let wear = (grid: Grid, piece: Piece) => {
 		let drawing =
 			piece.steps !== undefined && step === 1 ? piece.steps[frame === 1 ? 0 : 1] : piece.grid;
-		let row = FIGURE.top + piece.row + (piece.bobs === true ? step : 0);
+		let row = FIGURE.top + piece.row + (piece.bobs === true ? dip : 0);
 		return lay(grid, drawing, row, FIGURE.side + (piece.column ?? 0));
 	};
 	let behind = pieces.filter((piece) => piece.behind === true).reduce(wear, empty);
@@ -1948,6 +1954,99 @@ export function personFrames(id: PersonId): PersonFrames {
 	let from = (view: View) => walk[view].map((figure, frame) => dress(costume, view, figure, frame));
 	return { down: from("down"), side: from("side"), up: from("up") };
 }
+
+/** What the adventurers carry in town, which in a fight is in their hands or left behind. */
+const CARRIED: ReadonlySet<Pieces> = new Set([
+	SWORD_ON_BACK,
+	ARCHERY,
+	SPEAR_AND_SHIELD,
+	GREAT_HAMMER_IN_HAND,
+	TWO_AXES,
+	KITE,
+	BOOK_IN_ARMS,
+	BREAD_BASKET,
+	LANTERN_IN_HAND,
+	RAVEN,
+	SHOVEL_IN_HAND,
+	HAMMER_IN_HAND,
+	CROOK_ON_SHOULDER,
+	LAMB_IN_ARMS,
+	MILESTONE_ON_BACK,
+	MALLET_IN_HAND,
+	MASK_IN_HAND,
+	CLOCKWORK_BIRD,
+	SATCHEL,
+]);
+
+/** Folded legs, which take the place of the standing ones of somebody on their knees. */
+const KNEES: Readonly<Record<View, Grid>> = {
+	down: ["..oabaaaaaabao..", ".okkkaAAAAakkko.", ".oooookkkkooooo."],
+	side: ["...oabaaabaoo...", "..oookaAAakkko..", ".okkkoooookkko.."],
+	up: ["..oabaaaaaabao..", ".okkkaAAAAakkko.", ".ooooooooooooo.."],
+};
+
+/** The row the folded legs begin at in a standing figure, and how many rows the rest comes down. */
+const KNEELS = { from: 19, falls: 2 } as const;
+
+/** Somebody on their knees, with the head hanging. */
+function kneeling(costume: Costume, view: View, idle: Grid): string[] {
+	let upper = idle.slice(0, KNEELS.from);
+	let empty = Array.from({ length: KNEELS.falls }, () => ".".repeat(FIGURE.width));
+	let clothes = { ...costume, hasTrousers: false };
+	clothes.pieces = (costume.pieces ?? []).filter((piece) => piece !== LONG_SKIRT);
+	let grid = dress(clothes, view, [...upper, ...KNEES[view]], 0);
+	let wide = empty.map(() => ".".repeat(PERSON_SIZE.width));
+	return [...wide, ...grid.slice(0, PERSON_SIZE.height - KNEELS.falls)];
+}
+
+/** Every pose of somebody who fights, by pose and view; `kneel` is for one with no strength left. */
+export type FighterFrames = HeroFrames & FightFrames & { kneel: PersonFrames };
+
+/** Draws the poses of somebody who fights, with their clothes on and their hands free for a weapon. */
+export function fighterFrames(id: PersonId): FighterFrames {
+	let own = COSTUMES[id];
+	let costume = { ...own, pieces: (own.pieces ?? []).filter((piece) => !CARRIED.has(piece)) };
+	let outfit = own.outfit ?? CLOTHES;
+	let bare = heroFrames(own.look, outfit);
+	let figures = { ...bare, ...fightFrames(own.look, outfit) };
+	let poses = Object.entries(figures).map(([pose, views]) => {
+		let sides = Object.entries(views).map(([view, frames]) => {
+			let dip = (frame: number) => {
+				if (pose === "walk") return frame % 2;
+				return pose === "heave" && frame === 2 ? 2 : 1;
+			};
+			let worn = pose === "roll" ? { ...costume, pieces: [] } : costume;
+			return [
+				view,
+				frames.map((figure, frame) =>
+					dress(worn, view as View, figure, pose === "walk" ? frame : 0, dip(frame)),
+				),
+			];
+		});
+		return [pose, Object.fromEntries(sides)];
+	});
+	let kneel = (view: View) => [kneeling(costume, view, bare.walk[view][0]!)];
+	return {
+		...(Object.fromEntries(poses) as HeroFrames & FightFrames),
+		kneel: { down: kneel("down"), side: kneel("side"), up: kneel("up") },
+	};
+}
+
+/** The drawing of the axe somebody fights with, held by the end of its handle. */
+export const AXE_IN_HAND: Grid = [
+	".oooo..",
+	"onnmoo.",
+	"onnmMko",
+	"onnmMko",
+	"onnmMko",
+	".oomoko",
+	"...ooko",
+	"....oko",
+	"....oko",
+	"....oko",
+	"....oko",
+	"....oo.",
+];
 
 /** The colors of a person and of everything they wear. */
 export function personPalette(id: PersonId): Palette {
