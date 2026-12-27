@@ -44,6 +44,8 @@ export interface Mark extends Vector {
 	follows: boolean;
 	/** Whether only a foe comes out of it, so it hits nobody. */
 	isWay?: boolean;
+	/** Whether only its edge hurts, as it grows from its middle to its radius. */
+	isRing?: boolean;
 	/** Whether it goes along the walls nearest to the character. */
 	hugs?: boolean;
 	/** The speed it goes at, for the crack over one that travels under the floor. */

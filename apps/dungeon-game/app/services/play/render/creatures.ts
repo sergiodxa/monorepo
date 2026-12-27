@@ -13,6 +13,7 @@ import type { CreaturePose } from "~/resources/art/creatures/creature";
 
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isAshes } from "~/app/services/game/foes/falls";
+import { SPECIES } from "~/app/services/game/foes/species";
 import { isTired, signalOf } from "~/app/services/game/foes/state";
 import { isEmptyHanded } from "~/app/services/game/foes/throws";
 import { POSES } from "~/resources/art/creatures/creature";
@@ -75,6 +76,12 @@ function actingPose(species: FoeSpecies, move: string): CreaturePose {
 	return move === "roar" ? "signal" : "attack";
 }
 
+/** Whether a foe waits on purpose for a blow it will answer. */
+function isPoised({ action, species }: Foe): boolean {
+	if (action.kind !== "act") return false;
+	return SPECIES[species].moves.some(({ id, kind }) => id === action.move && kind === "poise");
+}
+
 /** The shares of its rise that a body still lies there for, and that it is on its knees until. */
 const RISE = { lies: 0.35, kneels: 0.75 } as const;
 
@@ -100,6 +107,7 @@ export function postureOf(foe: Foe, time: number): Posture {
 	if (action.kind === "charge") return played("attack", action.time);
 	if (isAshes(foe)) return { pose: "fall", frame: 1 };
 	if (action.kind === "act" && action.move === "rise") return risingPosture(action);
+	if (isPoised(foe)) return { pose: "guard", frame: 0 };
 	if (action.kind === "act") return played(actingPose(foe.species, action.move), action.time);
 	if (action.kind === "stagger") return { pose: "stagger", frame: 0 };
 	if (action.kind === "yield") return played("yield", action.time);

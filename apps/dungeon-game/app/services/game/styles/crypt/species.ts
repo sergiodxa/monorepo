@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const CRYPT_SPECIES = [] as const;
+export const CRYPT_SPECIES = ["frozen-knight", "haunted-sword", "banshee"] as const;

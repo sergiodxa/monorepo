@@ -42,7 +42,7 @@ const ARMORED = [
 ] as const;
 
 /** The creatures without a head to grow. */
-const HEADLESS: ReadonlyArray<string> = ["crab", "jelly", "wisp"];
+const HEADLESS: ReadonlyArray<string> = ["crab", "haunted-sword", "jelly", "wisp"];
 
 /** The weapons the one who went before can have. */
 const WEAPONS = [

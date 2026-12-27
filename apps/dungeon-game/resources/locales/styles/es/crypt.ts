@@ -12,6 +12,16 @@ export default {
 	name: "La cripta helada",
 	note: "En el hielo te deslizás, y lo que te embiste también.",
 	wound: "el hielo de la cripta",
-	attacks: {},
-	species: {},
+	attacks: {
+		"iced-cut": "Tajo helado",
+		"cold-guard": "Guardia a la espera",
+		"cold-answer": "Respuesta",
+		"sword-flight": "Vuelo",
+		"banshee-scream": "Grito",
+	},
+	species: {
+		"frozen-knight": { one: "caballero congelado", many: "caballeros congelados", gender: "m" },
+		"haunted-sword": { one: "espada encantada", many: "espadas encantadas", gender: "f" },
+		banshee: { one: "banshee", many: "banshees", gender: "f" },
+	},
 } satisfies StyleTexts<"crypt">;

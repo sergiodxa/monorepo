@@ -51,6 +51,13 @@ test("covers itself while it holds its shield up", () => {
 	expect(postureOf(foe, 1).pose).toBe("guard");
 });
 
+test("keeps its guard up while it waits for a blow to answer, and strikes with the answer", () => {
+	let waiting: FoeAction = { kind: "act", time: 0.1, length: 1, move: "cold-guard", aim: AIM };
+	expect(postureOf(doing("frozen-knight", waiting), 1).pose).toBe("guard");
+	let answer: FoeAction = { ...waiting, move: "cold-answer" };
+	expect(postureOf(doing("frozen-knight", answer), 1).pose).toBe("attack");
+});
+
 test("a hit turns it white, and then it shows what it suffers", () => {
 	let struck: FoeAction = { kind: "stagger", time: 0.01, length: 1, push: AIM };
 	expect(toneOf(doing("wolf", struck, { slowed: 1 }))).toBe("flash");

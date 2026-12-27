@@ -12,6 +12,16 @@ export default {
 	name: "The frozen crypt",
 	note: "You slide on the ice, and so does whatever charges at you.",
 	wound: "the ice of the crypt",
-	attacks: {},
-	species: {},
+	attacks: {
+		"iced-cut": "Frozen cut",
+		"cold-guard": "Waiting guard",
+		"cold-answer": "Answer",
+		"sword-flight": "Flight",
+		"banshee-scream": "Scream",
+	},
+	species: {
+		"frozen-knight": { one: "frozen knight", many: "frozen knights", gender: "m" },
+		"haunted-sword": { one: "haunted sword", many: "haunted swords", gender: "f" },
+		banshee: { one: "banshee", many: "banshees", gender: "f" },
+	},
 } satisfies StyleTexts<"crypt">;

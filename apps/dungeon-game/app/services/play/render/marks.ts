@@ -83,6 +83,28 @@ export function drawRim(
 	}
 }
 
+/** The waves of a ring: how far each one is behind the first, in units, and how solid it is. */
+const WAVES = [
+	[0, 1],
+	[6, 0.55],
+	[12, 0.25],
+] as const;
+
+/** Draws a ring that grows: the edge that hurts, and two fainter waves inside it. */
+function drawRing(context: CanvasRenderingContext2D, { x, y }: Vector, radius: number): void {
+	for (let [behind, opacity] of WAVES) {
+		let far = radius - behind;
+		if (far <= 0) continue;
+		context.globalAlpha = opacity;
+		let dots = Math.round(far * 7);
+		for (let dot = 0; dot < dots; dot++) {
+			let angle = (dot / dots) * Math.PI * 2;
+			let [column, row] = [Math.cos(angle) * far, Math.sin(angle) * far];
+			context.fillRect(snap(x + column) - 1, snap(y + row) - 1, 2, 2);
+		}
+	}
+}
+
 /** The light that comes through a wall where somebody is about to walk out of it, and how tall it grows. */
 const WAY = { paint: "#a8e8ff", tall: 26, half: 8 } as const;
 
@@ -160,7 +182,11 @@ export function drawWarnings(brush: Brush, scene: Scene): void {
 		}
 		context.save();
 		context.fillStyle = PAINTS[kind];
-		if (isWarning) {
+		if (mark.isRing === true) {
+			drawRing(context, mark, radius * share);
+			context.globalAlpha = 0.5;
+			drawRim(context, mark, radius, scene.time * 0.8);
+		} else if (isWarning) {
 			context.globalAlpha = 0.16 + share * 0.16;
 			fillCircle(context, mark, Math.round(radius * share));
 			context.globalAlpha = share > 0.7 ? 1 : 0.75;
