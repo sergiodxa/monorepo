@@ -706,7 +706,7 @@ The feats of each god:
     that only tells branch and rank. Each one remembers where the first came from: a chest and its floor, the shop
     or the god.
   - It gives no coins and no bonus, neither for a branch nor for all 48.
-  - Where the bed, the statue or the chest answer too, they go first.
+  - The button uses whatever is closest, the bookcase as any other thing.
 - The list for fire:
 
 | Level | Fireball           | Wall of Flames          | Meteor                   |

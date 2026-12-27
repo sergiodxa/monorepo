@@ -161,6 +161,20 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 		expect(game.isPaused).toBe(false);
 	});
 
+	test("use what the character stands in front of", () => {
+		for (let room of createHomeOf(stage)) {
+			let game = inside(stage);
+			game.current = room.id;
+			for (let { kind, x } of room.fixtures) {
+				if (kind !== "chest" && kind !== "bookcase") continue;
+				for (let aside = -8; aside <= 8; aside += 2) {
+					Object.assign(game.hero, { x: x + aside, y: 104 });
+					expect(game.nearby()?.kind, `${kind} ${aside}`).toBe(kind);
+				}
+			}
+		}
+	});
+
 	test("open a playthrough saved before they were several, with all it had", async () => {
 		let old = JSON.parse(BEFORE_LIBRARY) as { progress: Progress };
 		old.progress.economy.home = stage;
