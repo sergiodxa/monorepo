@@ -915,16 +915,48 @@ Each stratum changes how the player fights, through one rule of its own:
 
 **Proposed**
 
-- The mine is made; the other nine look and fight as their stratum until each one is.
-- Mine: 80% of the rooms with enemies have a rail from wall to wall. The cart passes every 7.5 seconds, after 1.6 of
-  warning: a bell that rings three times and lights along the rail. It hits like a strong foe, drags whoever it
-  reaches, and a roll goes through it.
+- The ten styles are made. Most rooms with enemies have the detail of their style, and the numbers of each are in its
+  folder under `app/services/game/styles/`, where the wiki reads them too.
+- What hurts among the details hits like a trap of its floor and can be rolled through: the cart, the jet, the puffballs
+  and a web on fire. The others only change how a room is walked: the water, the belts, the clear ice and the deep snow. The
+  poisoned pools take stamina from the character and life from the enemies.
+- Hoof prints are the only detail that gives something away: the shortest way to the stairs, and never where the chests are.
+- Between the three monsters of a style there are always two weaknesses at least, so one type of damage never answers all.
+- Any of them can be a champion, a rival, a rare one or an outbreak, can be raised by a spell, and can be fooled by an
+  illusion. Some refuse a trait that would leave them without an answer, like a mirror on one that hides.
 
-| Monster of the mine | Role     | Behavior                                                                        |
-| ------------------- | -------- | ------------------------------------------------------------------------------- |
-| Ghost miner         | Ambusher | Comes out of the wall nearest to the character, where a light grows, and swings |
-| Rock worm           | Rusher   | Digs after the character under a crack, and lies out in the open once it is up  |
-| Muki                | Shooter  | Throws a lit charge, which a blow or an arrow sends back                        |
+| Style          | Monster       | Role     | Behavior                                                                            |
+| -------------- | ------------- | -------- | ----------------------------------------------------------------------------------- |
+| Abandoned mine | Ghost miner   | Ambusher | Comes out of the wall nearest to the character, where a light grows, and swings     |
+|                | Rock worm     | Rusher   | Digs after the character under a crack, and lies out in the open once it is up      |
+|                | Muki          | Shooter  | Throws a lit charge, which a blow or an arrow sends back                            |
+| Labyrinth      | Young bull    | Rusher   | Runs in a long straight line, and is stunned when it meets a wall                   |
+|                | Bull devotee  | Armored  | Sweeps wide with an axe, and then brings it down from above                         |
+|                | Gargoyle      | Ambusher | One more statue until somebody is near, but its eyes open red; comes down on a ring |
+| Mushroom marsh | Burstcap      | Swarm    | Runs up and bursts, over enemies too                                                |
+|                | Giant toad    | Armored  | Pulls the character to it with its tongue, and hops on them                         |
+|                | Marsh witch   | Caller   | Makes burstcaps sprout, heals with her cauldron and flees                           |
+| Loom           | Weaver        | Caller   | Wraps another enemy in silk, which stops hits until it is cut or burned             |
+|                | Mantis        | Rusher   | Stands still with its arms up, and answers a careless blow with two cuts            |
+|                | Spiderling    | Swarm    | Drops from the ceiling, where a shadow grows                                        |
+| Sunken temple  | Mummy         | Armored  | Shoots bandages that pull and slow                                                  |
+|                | Mosaic guard  | Ambusher | Rises out of a picture on the floor that has stones missing                         |
+|                | Tide priest   | Caller   | Rolls a wave that pushes, and strengthens the enemies that stand in water           |
+| Hydra's nest   | Hydra spawn   | Rusher   | Falls into two small ones, once, unless the last blow is fire                       |
+|                | Pufferfish    | Swarm    | Swells, and shoots spines all around                                                |
+|                | Triton        | Shooter  | Throws a trident that comes back; until then it only has weak blows                 |
+| Rivers of lava | Lava snake    | Ambusher | Swims in the lava, and can be hit when it lunges onto the bank                      |
+|                | Magma snail   | Armored  | Has its shell in front and leaves fire behind                                       |
+|                | Ash bird      | Shooter  | Falls into ashes and rises once, unless the ashes are struck                        |
+| City of bronze | Automaton     | Armored  | Strikes three times in the same rhythm, and then winds itself up with its back open |
+|                | Bronze hound  | Rusher   | Hunts in pairs, one from each side                                                  |
+|                | Bronze owl    | Caller   | Holds a light on the character that makes the others faster                         |
+| Frozen crypt   | Frozen knight | Armored  | Waits behind its shield and answers a blow from the front                           |
+|                | Haunted sword | Swarm    | Points, waits, flies straight and gets stuck in the wall                            |
+|                | Banshee       | Caller   | Her scream grows in a ring and wakes whoever sleeps; a hit cuts it short            |
+| Wolf's lair    | Berserker     | Rusher   | Faster with each wound, and with each enemy that falls near                         |
+|                | Ice giant     | Armored  | Stomps, and throws a block of ice that stays as cover                               |
+|                | Raven         | Swarm    | Circles and dives in turns; the last ones leave when half have fallen               |
 
 ### Rooms
 
