@@ -14,6 +14,7 @@ import type { Keeper, PersonId as Townsperson } from "~/app/services/game/types"
 import type { Outfit, View } from "./hero";
 import type { Grid, Palette, Picture } from "./sprite";
 
+import { breathe } from "./breathe";
 import { heroFrames, heroPalette } from "./hero";
 import { drawGrid, enlarge, flip } from "./sprite";
 
@@ -1963,6 +1964,7 @@ export type PersonPictures = Readonly<Record<View, Picture[]>>;
 /** Renders everybody in the town. */
 export async function renderPeople(): Promise<Readonly<Record<PersonId, PersonPictures>>> {
 	let people = PERSON_IDS.map(async (id) => {
+		await breathe();
 		let palette = personPalette(id);
 		let views = Object.entries(personFrames(id)).map(async ([view, frames]) => [
 			view,

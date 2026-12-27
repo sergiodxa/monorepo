@@ -42,9 +42,14 @@ import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
 import { GREAT } from "./nave/figure";
-import { GREAT_STATUES } from "./nave/statues";
+import { GREAT_STATUES as CARVINGS } from "./nave/statues";
 import { flip, ink } from "./sprite";
 import { HELD_TROPHIES, TROPHY_ICONS } from "./trophies";
+
+/** The great statue of each god, carved. */
+const GREAT_STATUES = Object.fromEntries(
+	Object.entries(CARVINGS).map(([god, carve]) => [god, carve()]),
+);
 
 /** Checks a grid's size and that its palette knows every key. */
 function expectWhole(grid: Grid, palette: Palette, size?: { width: number; height: number }): void {

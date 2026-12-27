@@ -356,7 +356,7 @@ function drawFixture(
 	let picture = {
 		bed: items.BED,
 		statue: artwork.homeStatues[stage][game.progress.god ?? "none"],
-		altar: fixture.god === undefined ? statues.none : artwork.sideStatues[fixture.god],
+		altar: fixture.god === undefined ? statues.none : artwork.sideStatue(fixture.god),
 		"stairs-down": ways?.stairsDown ?? items.STAIRS_DOWN,
 		"stairs-up": ways?.stairsUp ?? items.STAIRS_UP,
 		passage: ways?.passage ?? items.PASSAGE,

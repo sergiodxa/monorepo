@@ -34,16 +34,18 @@ import type { Drawing } from "./item";
 import type { Place } from "./layout";
 import type { LostPose } from "./lost";
 import type { PersonId, PersonPictures } from "./people";
-import type { RoomPicture } from "./room";
+import type { Ring, RoomPicture } from "./room";
 import type { Palette, Picture } from "./sprite";
 import type { StratumPictures } from "./strata/gallery";
 import type { WorldPicture, WorldRoomPicture } from "./strata/pictures";
+import type { TileSet } from "./tiles";
 import type { TownLightKind } from "./town/lights";
 import type { TownPicture } from "./town/pictures";
 import type { HeldTrophy } from "./trophies";
 import type { FocusKind, HeldWeapon, Metal, Pull } from "./weapons";
 
 import { ALLY_LOOKS } from "./allies/index";
+import { breathe } from "./breathe";
 import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
@@ -66,7 +68,7 @@ import { furnishRoom, statueAt } from "./interior/rooms";
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
-import { GREAT_STATUES } from "./nave/statues";
+import { Workshop } from "./nave/workshop";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
@@ -107,7 +109,20 @@ export interface Wardrobe {
  * what they carry are drawn at one pixel a unit and enlarged; the scenery comes at full detail.
  */
 async function render({ detail, grid, palette }: Drawing): Promise<Picture> {
+	await breathe();
 	return unwrap(await drawGrid(detail === 2 ? grid : enlarge(grid), palette));
+}
+
+/** Paints a tilesheet when it is its turn. */
+async function createSheet(tiles: TileSet, palette: Palette): Promise<Tilesheet> {
+	await breathe();
+	return await Tilesheet.create(tiles, palette);
+}
+
+/** Renders a light when it is its turn. */
+async function createLight(rings: ReadonlyArray<Ring>, tint?: string): Promise<Picture> {
+	await breathe();
+	return await renderLight(rings, tint);
 }
 
 /** Renders every frame of a character. */
@@ -208,8 +223,8 @@ export interface Artwork {
 	flames: { behind: Picture[]; before: Picture[] };
 	/** The statue of each god, and the stone that waits at home until one is chosen. */
 	statues: Readonly<Record<GodId | "none", Picture>>;
-	/** The statue of each god turned to the aisle of the church. */
-	sideStatues: Readonly<Record<GodId, Picture>>;
+	/** The statue of a god turned to the aisle of the church, or the small one until it is carved. */
+	sideStatue: (god: GodId) => Picture;
 	/** The statue at home, which is made of something better in each home. */
 	homeStatues: Readonly<Record<HomeStage, Readonly<Record<GodId | "none", Picture>>>>;
 	people: Readonly<Record<PersonId, PersonPictures>>;
@@ -321,25 +336,25 @@ async function renderFinds(): Promise<
 /** Renders the lights. */
 async function renderLights(): Promise<Lights> {
 	let [hero, crystal, fire, embers, crystalGlow, fireGlow, embersGlow] = await Promise.all([
-		renderLight(SIGHT),
-		renderLight([
+		createLight(SIGHT),
+		createLight([
 			[28, 1],
 			[34, 0.7],
 			[40, 0.4],
 			[46, 0.18],
 		]),
-		renderLight([
+		createLight([
 			[52, 1],
 			[64, 0.75],
 			[76, 0.45],
 			[88, 0.2],
 		]),
-		renderLight([
+		createLight([
 			[18, 1],
 			[24, 0.6],
 			[30, 0.25],
 		]),
-		renderLight(
+		createLight(
 			[
 				[9, 0.24],
 				[18, 0.14],
@@ -347,7 +362,7 @@ async function renderLights(): Promise<Lights> {
 			],
 			"#58c8ff",
 		),
-		renderLight(
+		createLight(
 			[
 				[22, 0.3],
 				[40, 0.2],
@@ -356,7 +371,7 @@ async function renderLights(): Promise<Lights> {
 			],
 			"#ff9a3c",
 		),
-		renderLight(
+		createLight(
 			[
 				[12, 0.22],
 				[20, 0.1],
@@ -366,7 +381,7 @@ async function renderLights(): Promise<Lights> {
 	]);
 	let streets = Object.entries(TOWN_LIGHTS).map(async ([kind, { rings, tint }]) => [
 		kind,
-		await renderLight(rings, tint),
+		await createLight(rings, tint),
 	]);
 	let town = Object.fromEntries(await Promise.all(streets)) as Lights["town"];
 	let glows = Object.entries(BRANCH_LOOKS).map(
@@ -375,7 +390,7 @@ async function renderLights(): Promise<Lights> {
 			{
 				glow: { rings, tint },
 			},
-		]) => [element, await renderLight(rings, tint)],
+		]) => [element, await createLight(rings, tint)],
 	);
 	let spells = Object.fromEntries(await Promise.all(glows)) as Lights["spells"];
 	return { hero, crystal, fire, embers, crystalGlow, fireGlow, embersGlow, spells, town };
@@ -407,10 +422,10 @@ async function renderRooms(): Promise<{
 	let kit = createFurniture();
 	let furnished = ROOM_IDS.map((id) => [id, furnishRoom(id, kit.tiles)] as const);
 	let walls = furnished.map(
-		async ([id, { palette }]) => [id, await Tilesheet.create(HOME_TILES, palette)] as const,
+		async ([id, { palette }]) => [id, await createSheet(HOME_TILES, palette)] as const,
 	);
 	return {
-		sheet: await Tilesheet.create(kit.tiles, kit.palette),
+		sheet: await createSheet(kit.tiles, kit.palette),
 		rooms: Object.fromEntries(furnished.map(([id, { interior }]) => [id, interior])) as Record<
 			RoomId,
 			Interior
@@ -432,6 +447,9 @@ async function renderHomeStatues(): Promise<Artwork["homeStatues"]> {
 
 /** The strata of the page, which every playthrough shares. */
 const GALLERY = new Gallery();
+
+/** The great statues of the page. */
+const WORKSHOP = new Workshop();
 
 /** Renders the tiles, the lights, the foes and the items of a playthrough. */
 export async function createArtwork(seed: number): Promise<Artwork> {
@@ -461,9 +479,9 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		shop,
 		church,
 	] = await Promise.all([
-		Tilesheet.create(HOME_TILES, HOME_PALETTE),
+		createSheet(HOME_TILES, HOME_PALETTE),
 		renderFurniture(),
-		Promise.all(DUNGEON_PALETTES.map((palette) => Tilesheet.create(DUNGEON_TILES, palette))),
+		Promise.all(DUNGEON_PALETTES.map((palette) => createSheet(DUNGEON_TILES, palette))),
 		renderLights(),
 		renderFoe(SKELETON_FRAMES, FOE_PALETTES),
 		renderFoe(GUARD_FRAMES.left, FOE_PALETTES),
@@ -473,10 +491,10 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		createTownSheet(),
 		renderPeople(),
 		renderRooms(),
-		Tilesheet.create(HOME_TILES, INTERIOR_PALETTES.guild),
-		Tilesheet.create(DUNGEON_TILES, INTERIOR_PALETTES.smith),
-		Tilesheet.create(HOME_TILES, INTERIOR_PALETTES.shop),
-		Tilesheet.create(DUNGEON_TILES, CHURCH_PALETTE),
+		createSheet(HOME_TILES, INTERIOR_PALETTES.guild),
+		createSheet(DUNGEON_TILES, INTERIOR_PALETTES.smith),
+		createSheet(HOME_TILES, INTERIOR_PALETTES.shop),
+		createSheet(DUNGEON_TILES, CHURCH_PALETTE),
 	]);
 	let allies = Object.fromEntries(
 		await Promise.all(
@@ -491,13 +509,12 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		...indoors.walls,
 	};
 	let homeStatues = await renderHomeStatues();
-	let [behind, before, arms, finds, statues, sideStatues] = await Promise.all([
+	let [behind, before, arms, finds, statues] = await Promise.all([
 		renderAll(Object.fromEntries(FLAMES_BEHIND.entries())),
 		renderAll(Object.fromEntries(FLAMES_BEFORE.entries())),
 		renderArms(),
 		renderFinds(),
 		renderAll({ ...GOD_STATUES, none: UNCARVED }),
-		renderAll(GREAT_STATUES),
 	]);
 	let sheetOf = ({ building, floor, place }: Omit<Place, "seed">, stage?: HomeStage) => {
 		if (place === "interior") return trades[building ?? ""] ?? home;
@@ -507,6 +524,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 	let rooms = new WeakMap<Room, RoomPicture>();
 	let drops = new Map<string, Picture | null>();
 	let deep = new WeakMap<Room, { picture: WorldRoomPicture; pillars: Vector[]; state: string }>();
+	WORKSHOP.open();
 	let stratumOf: Artwork["stratumOf"] = (world, floor) => GALLERY.find(lookOf(world, floor));
 	let worldRoomOf = (room: Room, world: RoomWorld, place: Omit<Place, "seed">) => {
 		let { id, tiles } = room;
@@ -560,7 +578,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		},
 		flames: { behind: Object.values(behind), before: Object.values(before) },
 		statues,
-		sideStatues,
+		sideStatue: (god) => WORKSHOP.statue(god) ?? statues[god],
 		homeStatues,
 		people,
 		arms,
