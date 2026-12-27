@@ -51,7 +51,7 @@ export const TOAD = defineMonster({
 			},
 		],
 	},
-	nature: { weak: "lightning", resists: ["blunt", "darkness"] },
+	nature: { weak: "lightning", resists: ["blunt", "wind"] },
 	spoils: { part: "hide" },
 	named: "beasts",
 	missions: ["giant", "anvil", "omen"],
