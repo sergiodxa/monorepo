@@ -14,6 +14,7 @@ import type { CreaturePose } from "~/resources/art/creatures/creature";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isAshes } from "~/app/services/game/foes/falls";
 import { isTired, signalOf } from "~/app/services/game/foes/state";
+import { isEmptyHanded } from "~/app/services/game/foes/throws";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { snap } from "~/resources/art/sprite";
@@ -159,6 +160,7 @@ export function drawCreature(
 			size,
 			tone,
 			god: game.progress.god,
+			isUnarmed: isEmptyHanded(game.room, foe),
 		},
 	);
 }

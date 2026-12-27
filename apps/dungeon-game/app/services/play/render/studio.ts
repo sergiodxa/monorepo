@@ -89,8 +89,13 @@ function drawnPhase(foe: Foe): number {
 	return foe.stratum === undefined ? phaseOf(foe) : STRATA.indexOf(foe.stratum);
 }
 
-/** What to ask the studio for to draw a foe as it is now. */
-function lookOf(foe: Foe, god: string | null, isGiant: boolean): CreatureLook {
+/** Whether a species throws a weapon that comes back, whose hands are drawn empty until it does. */
+function throwsItsWeapon(species: FoeSpecies): boolean {
+	return statsOf(species).moves.some((move) => move.kind === "throw" && move.comes === true);
+}
+
+/** What to ask the studio for to draw a foe as it is now, with its weapon in its hands or out of them. */
+function lookOf(foe: Foe, god: string | null, isGiant: boolean, isUnarmed: boolean): CreatureLook {
 	if (foe.risen !== undefined) {
 		let condition = { phase: foe.risen.who, isBare: !hasShield(foe), weapon: weaponOf(foe) };
 		return { isGiant, id: "risen", coat: "common", condition };
@@ -99,7 +104,11 @@ function lookOf(foe: Foe, god: string | null, isGiant: boolean): CreatureLook {
 		isGiant,
 		id: foe.species as CreatureId,
 		coat: coatOf(foe),
-		condition: { phase: drawnPhase(foe), isBare: !hasShield(foe), weapon: styleOf(god).weapon },
+		condition: {
+			phase: drawnPhase(foe),
+			isBare: throwsItsWeapon(foe.species) ? isUnarmed : !hasShield(foe),
+			weapon: styleOf(god).weapon,
+		},
 	};
 }
 
@@ -107,7 +116,7 @@ function lookOf(foe: Foe, god: string | null, isGiant: boolean): CreatureLook {
 function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string | null): Order[] {
 	if (!isCreature(species)) return [];
 	let phases = isBoss(species) ? [0, 1, 2] : [0];
-	let isShielded = statsOf(species).shield !== undefined;
+	let isShielded = statsOf(species).shield !== undefined || throwsItsWeapon(species);
 	let { weapon } = styleOf(god);
 	let orders = coats.flatMap((coat) =>
 		phases.flatMap((phase) =>
@@ -123,7 +132,7 @@ function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string
 function foesIn({ foes }: Room, god: string | null): Order[] {
 	let now = foes
 		.filter(({ species }) => isCreature(species))
-		.map((foe) => orderOf(lookOf(foe, god, false)));
+		.map((foe) => orderOf(lookOf(foe, god, false, false)));
 	let changing = foes.filter(({ species }) => !isGuardian(species));
 	let later = changing.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
 	let called = foes.flatMap((foe) => {
@@ -214,6 +223,8 @@ export interface CreatureFrame {
 	size: number;
 	tone: Tone | null;
 	god: string | null;
+	/** Whether the weapon it throws is out of its hands. */
+	isUnarmed?: boolean;
 }
 
 /** The view of a figure by where it faces. */
@@ -229,9 +240,12 @@ export function drawCreatureAt(
 	brush: Brush,
 	foe: Foe,
 	at: Vector,
-	{ god, ...frame }: CreatureFrame,
+	{ god, isUnarmed = false, ...frame }: CreatureFrame,
 ): void {
-	drawLookAt(brush, lookOf(foe, god, brush.isGiant), at, { ...frame, facing: foe.facing });
+	drawLookAt(brush, lookOf(foe, god, brush.isGiant, isUnarmed), at, {
+		...frame,
+		facing: foe.facing,
+	});
 }
 
 /** Draws one frame of a look by its feet, for a figure that no foe is behind of. */

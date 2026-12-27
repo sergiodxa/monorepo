@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Ally } from "../allies/state";
 import type { Game } from "../engine";
 import type { FoeBlow } from "../last-blow";
 import type { Foe, Room, Vector } from "../types";
@@ -59,6 +60,9 @@ const CATCH = { near: 10, speed: 150 } as const;
 
 /** How far around the character their body is reached. */
 const BODY = 6;
+
+/** The allies a weapon has already hit on each way, by the point that way began at. */
+const REACHED = new WeakMap<Vector, Set<Ally>>();
 
 /** How high something thrown is right now, over the point of the floor under it. */
 export function heightOf({ comes, flies, height, time }: Throw): number {
@@ -183,6 +187,24 @@ function burst(game: Game, thing: Throw): void {
 	game.strikeHero({ power, direction, strong, by, ...(effects === null ? {} : { effects }) });
 }
 
+/** Hits the allies a weapon passes by, once each on every way, and the foes when a deceived one threw it. */
+function passBy(game: Game, thing: Throw, thrower: Foe | null): void {
+	let direction = directionTo(thing.from, thing.to);
+	let covers = (one: Vector) => Math.hypot(one.x - thing.x, one.y - thing.y) <= thing.radius + BODY;
+	let reached = REACHED.get(thing.from) ?? new Set<Ally>();
+	REACHED.set(thing.from, reached);
+	sweepAllies(
+		game,
+		(ally) => covers(ally) && !reached.has(ally),
+		(ally) => {
+			reached.add(ally);
+			return { power: thing.power, direction };
+		},
+		thrower ?? undefined,
+	);
+	if (thrower !== null) strayBlow(game, thrower, thing.from, { covers, way: () => direction });
+}
+
 /**
  * Moves a weapon that comes back, which hits once on each way; a block in time sends it back.
  * @returns whether it is still out of the hand.
@@ -199,6 +221,7 @@ function fly(game: Game, thing: Throw): boolean {
 		}
 		return thing.time < thing.flies;
 	}
+	passBy(game, thing, thrower);
 	let isNear = Math.hypot(hero.x - thing.x, hero.y - thing.y) <= radius + BODY;
 	if (!thing.struck && isNear) {
 		let direction = directionTo(thing.from, thing.to);

@@ -173,7 +173,7 @@ export class ScriptedPlayer {
 
 	/** Everything on its way to the character, from what can be seen. */
 	#dangers(): Danger[] {
-		let { arrows, hero, room } = this.game;
+		let { arrows, room } = this.game;
 		let dangers: Danger[] = [];
 		for (let foe of room.foes) {
 			if (!isAwake(foe)) continue;
@@ -183,18 +183,30 @@ export class ScriptedPlayer {
 		}
 		dangers.push(...(room.bursts ?? []).flatMap((burst) => this.#dangerUnder(burst)));
 		for (let arrow of arrows) {
-			if (arrow.returned) continue;
-			let speed = Math.hypot(arrow.velocity.x, arrow.velocity.y);
-			let way = { x: arrow.velocity.x / speed, y: arrow.velocity.y / speed };
-			let [x, y] = [hero.x - arrow.x, hero.y - 4 - arrow.y];
-			let along = x * way.x + y * way.y;
-			let off = x * -way.y + y * way.x;
-			if (along < -4 || Math.abs(off) > 13) continue;
-			let side = off >= 0 ? 1 : -1;
-			let out = { x: -way.y * side, y: way.x * side };
-			dangers.push({ source: arrow, left: Math.max(0, along - 9) / speed, way: out });
+			if (!arrow.returned) dangers.push(...this.#dangerFrom(arrow, arrow, arrow.velocity));
+		}
+		for (let thing of room.throws ?? []) {
+			if (!thing.comes || thing.turned || thing.struck) continue;
+			let { flies, from, to } = thing;
+			let velocity = { x: (to.x - from.x) / flies, y: (to.y - from.y) / flies };
+			dangers.push(...this.#dangerFrom(from, thing, velocity));
 		}
 		return dangers;
+	}
+
+	/** The danger of something that flies straight, when it will pass over the character. */
+	#dangerFrom(source: object, at: Vector, velocity: Vector): Danger[] {
+		let { hero } = this.game;
+		let speed = Math.hypot(velocity.x, velocity.y);
+		if (speed === 0) return [];
+		let way = { x: velocity.x / speed, y: velocity.y / speed };
+		let [x, y] = [hero.x - at.x, hero.y - 4 - at.y];
+		let along = x * way.x + y * way.y;
+		let off = x * -way.y + y * way.x;
+		if (along < -4 || Math.abs(off) > 13) return [];
+		let side = off >= 0 ? 1 : -1;
+		let out = { x: -way.y * side, y: way.x * side };
+		return [{ source, left: Math.max(0, along - 9) / speed, way: out }];
 	}
 
 	/** The danger of a mark on the floor, when the character stands in it and it no longer follows them. */
