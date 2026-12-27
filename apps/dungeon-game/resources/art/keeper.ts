@@ -86,13 +86,21 @@ export class Keeper {
 		return this.#pictures.size + this.#views.size;
 	}
 
-	/** Makes a drawing that comes back by itself. What `paint` copies from has to be a drawing made before. */
-	picture(width: number, height: number, paint: Paint = leaveClean): HTMLCanvasElement {
+	/**
+	 * Makes a drawing that comes back by itself. What `paint` copies from has to be a drawing made before.
+	 * `first` paints it this once, for one that is at hand now in a form too large to keep.
+	 */
+	picture(
+		width: number,
+		height: number,
+		paint: Paint = leaveClean,
+		first: Paint = paint,
+	): HTMLCanvasElement {
 		let canvas = document.createElement("canvas");
 		canvas.width = width;
 		canvas.height = height;
 		this.#watch(this.#pictures, canvas, paint);
-		paint(canvas.getContext("2d")!);
+		first(canvas.getContext("2d")!);
 		return canvas;
 	}
 

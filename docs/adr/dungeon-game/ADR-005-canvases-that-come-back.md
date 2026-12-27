@@ -27,6 +27,8 @@ to change.
 
 - A drawing others copy from is made with `KEEPER.picture(width, height, paint)`. `showPixels` does it with
   a packed copy of its pixels; one put together from others does it again from them.
+- The threads that paint send the packed copy with the pixels, through `handOver`. The page paints the pixels that
+  arrive and keeps only the copy, since packing a whole stratum there took up to 20 ms, more than a frame.
 - A canvas of a screen or of the frame is handed to `KEEPER.view(canvas, paint)`, and is painted after all
   the drawings. One that is painted whole in every frame needs no `paint`.
 - The loop of the page calls `KEEPER.look(now)`. It reads one pixel of its own each second, and at once after

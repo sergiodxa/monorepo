@@ -22,8 +22,9 @@ import { LevelScreen } from "~/resources/components/game/screens/level";
 
 import { createWardrobe } from "./artwork";
 import { Keeper, KEEPER } from "./keeper";
+import { pack } from "./packing";
 import { renderLight, Tilesheet } from "./room";
-import { drawGrid } from "./sprite";
+import { drawGrid, showPixels } from "./sprite";
 import { gather } from "./town/pictures";
 
 /** Every canvas made in this file, the ones nobody else can reach included. */
@@ -86,6 +87,16 @@ test("brings back a drawing, its tones, a light, and what is put together from t
 	);
 	let wall = gather(sheet, [{ tile: "stone", x: 0, y: 0 }], { x: 0, y: 0 }, { x: 32, y: 16 });
 	expectBack(KEEPER, [figure, flash, light, wall]);
+});
+
+test("paints a drawing from the numbers that arrive, and later from the copy packed with them", () => {
+	let data = new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255]);
+	let packed = pack({ data, width: 2, height: 1 });
+	let faded = { ...packed, colors: packed.colors.map(() => 0xffff0000) };
+	let picture = showPixels({ data, width: 2, height: 1, packed: faded });
+	expect(pixelsOf(picture)).toEqual(data);
+	KEEPER.restore();
+	expect([...pixelsOf(picture)]).toEqual([0, 0, 255, 255, 0, 0, 255, 255]);
 });
 
 test("brings back a screen's own canvas after the drawings it copies from", async () => {

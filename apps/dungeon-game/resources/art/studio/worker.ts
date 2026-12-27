@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { handOver } from "../packing";
+
 import type { Order } from "./orders";
 import type { PaintedSheet } from "./sheet";
 
@@ -19,7 +21,6 @@ export interface Delivery {
 
 addEventListener("message", ({ data: order }: MessageEvent<Order>) => {
 	let painted = paintOrder(order);
-	postMessage({ name: order.name, painted } satisfies Delivery, {
-		transfer: [painted.pixels.data.buffer],
-	});
+	let transfer = handOver([painted.pixels]);
+	postMessage({ name: order.name, painted } satisfies Delivery, { transfer });
 });

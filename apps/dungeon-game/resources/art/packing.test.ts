@@ -9,7 +9,7 @@ import { expect, test } from "vitest";
 
 import type { Pixels } from "./sprite";
 
-import { pack, unpack } from "./packing";
+import { handOver, pack, unpack } from "./packing";
 
 /** A drawing with the color of each pixel as one number. */
 function drawing(width: number, words: ReadonlyArray<number>): Pixels {
@@ -46,4 +46,15 @@ test("keeps a picture where every pixel has a color of its own", () => {
 test("takes nothing for a picture without pixels", () => {
 	let pixels = drawing(1, []);
 	expect(unpack(pack(pixels))).toEqual(pixels);
+});
+
+test("hands a drawing over with its packed copy, leaving nothing of it on the thread it left", () => {
+	let first = drawing(2, [1, 1, 2, 3]);
+	let expected = drawing(2, [1, 1, 2, 3]).data;
+	let arrived = structuredClone(first, { transfer: handOver([first]) as ArrayBuffer[] });
+
+	expect(first.data).toHaveLength(0);
+	expect(first.packed?.lengths).toHaveLength(0);
+	expect(arrived.data).toEqual(expected);
+	expect(unpack(arrived.packed!).data).toEqual(expected);
 });

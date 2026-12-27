@@ -11,6 +11,9 @@ import type { Result } from "@sdxc/result";
 import { Canvas, color } from "@sdxc/raster";
 import { isFailure, success } from "@sdxc/result";
 
+import type { Paint } from "./keeper";
+import type { Packed } from "./packing";
+
 import { KEEPER } from "./keeper";
 import { pack, unpack } from "./packing";
 
@@ -91,6 +94,8 @@ export interface Pixels {
 	data: Uint8ClampedArray<ArrayBuffer>;
 	width: number;
 	height: number;
+	/** The same drawing in little room, when the thread that painted it packed it too. */
+	packed?: Packed;
 }
 
 /** Renders a canvas into numbers, on any thread. */
@@ -101,16 +106,23 @@ export async function toPixels(canvas: Canvas): Promise<Result<Pixels, Error>> {
 	return success({ data: new Uint8ClampedArray(data), width, height });
 }
 
+/** Paints numbers as they are. */
+function paintNumbers({ data, height, width }: Pixels): Paint {
+	return (context) => context.putImageData(new ImageData(data, width, height), 0, 0);
+}
+
+/** Paints a packed drawing. It is made apart from the numbers, so holding it never holds them. */
+function paintPacked(packed: Packed): Paint {
+	return (context) => paintNumbers(unpack(packed))(context);
+}
+
 /**
- * Puts numbers in an element the game can draw many times a second. A packed copy stays with it, to paint
- * it again if the browser drops it.
+ * Puts numbers in an element the game can draw many times a second. Only a packed copy stays with it, to
+ * paint it again if the browser drops it; it is packed here when it does not come with the numbers.
  */
 export function showPixels(pixels: Pixels): Picture {
-	let { height, width } = pixels;
-	let packed = pack(pixels);
-	return KEEPER.picture(width, height, (context) => {
-		context.putImageData(new ImageData(unpack(packed).data, width, height), 0, 0);
-	});
+	let { height, packed = pack(pixels), width } = pixels;
+	return KEEPER.picture(width, height, paintPacked(packed), paintNumbers(pixels));
 }
 
 /** Renders a canvas into an element the game can draw many times a second. */

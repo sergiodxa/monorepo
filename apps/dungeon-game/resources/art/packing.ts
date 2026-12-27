@@ -67,3 +67,15 @@ export function unpack({ colors, height, inks, lengths, width }: Packed): Pixels
 	}
 	return { data, width, height };
 }
+
+/**
+ * Gets drawings ready to leave this thread: packs each one, so the page that gets it does not have to, and
+ * returns the memory to hand over, which moves without a copy.
+ */
+export function handOver(drawings: ReadonlyArray<Pixels>): ArrayBufferLike[] {
+	return drawings.flatMap((drawing) => {
+		let packed = pack(drawing);
+		drawing.packed = packed;
+		return [drawing.data, packed.colors, packed.inks, packed.lengths].map(({ buffer }) => buffer);
+	});
+}

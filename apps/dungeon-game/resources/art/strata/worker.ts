@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { handOver } from "../packing";
+
 import type { PaintedStratum, StratumLook } from "./paint";
 
 import { knownLook, paintStratum } from "./paint";
@@ -34,6 +36,6 @@ addEventListener("message", async ({ data }: MessageEvent<Order>) => {
 		...glows.flatMap(({ glow, reach }) => [glow, reach]),
 		...Object.values(ways),
 	];
-	let transfer = pictures.map(({ data }) => data.buffer);
+	let transfer = handOver(pictures);
 	postMessage({ name, painted } satisfies Delivery, { transfer });
 });
