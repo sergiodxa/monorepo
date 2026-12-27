@@ -1,5 +1,5 @@
 /**
- * The sequence that opens the cheats, pressed on each kind of device.
+ * The sequences of the title, pressed on each kind of device.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 
 import type { CodePress } from "./cheat-code";
 
-import { CHEAT_CODE, CheatCode, pressOfFinger, pressOfKey } from "./cheat-code";
+import { CHEAT_CODE, CheatCode, GAUGE_CODE, pressOfFinger, pressOfKey } from "./cheat-code";
 import { PAD } from "./input";
 
 /** Hears presses one after another, and answers what the last one did. */
@@ -70,4 +70,13 @@ describe("the sequence", () => {
 		).toBe(true);
 		expect(pressOfFinger(at, { x: 116, y: 100 })).toBeNull();
 	});
+});
+
+test("neither sequence ends inside of the other, whatever was pressed before", () => {
+	let [cheats, gauge] = [new CheatCode(), new CheatCode(GAUGE_CODE)];
+	let presses = [...CHEAT_CODE, ...GAUGE_CODE, ...CHEAT_CODE];
+	let heard = presses.map((press) => [cheats.hear(press), gauge.hear(press)]);
+
+	expect(heard.flatMap(([isWhole], index) => (isWhole ? [index] : []))).toEqual([9, 29]);
+	expect(heard.flatMap(([, isWhole], index) => (isWhole ? [index] : []))).toEqual([19]);
 });

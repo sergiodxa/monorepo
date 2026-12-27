@@ -108,6 +108,7 @@ export function listen(play: Play, signal: AbortSignal): void {
 		"visibilitychange",
 		() => {
 			sounds.rest(document.hidden);
+			play.settings.gauge?.pause();
 			if (document.hidden) rest();
 		},
 		{ signal },

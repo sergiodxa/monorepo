@@ -19,6 +19,7 @@ import { EM, FONT_FAMILY, LINE } from "~/resources/art/pixel-font";
 
 import { Captions } from "./captions";
 import { ErrandLine } from "./errand";
+import { GaugePanel } from "./gauge-panel";
 import { MissionLine } from "./mission-line";
 import { Notice } from "./notice";
 import { px } from "./pixel-icon";
@@ -211,6 +212,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				{mission === null || status !== "playing" ? null : (
 					<MissionLine covered={covered}>{mission}</MissionLine>
 				)}
+				<GaugePanel play={play} covered={covered} />
 				<Captions play={play} />
 				{SCREENS.map(({ id, View }) => (
 					<View key={id} id={id} play={play} />

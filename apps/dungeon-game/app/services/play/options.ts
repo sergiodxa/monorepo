@@ -53,6 +53,9 @@ const TRICKS = s.object({
 	}),
 });
 
+/** Read apart too, since a browser where nobody entered its code keeps nothing for it. */
+const GAUGED = s.object({ gauge: s.boolean() });
+
 /** What only changes how the game looks, for whoever found the cheats on this device. */
 export interface Tricks {
 	/** Giant heads. */
@@ -75,6 +78,8 @@ export interface Options {
 	learned?: ReadonlyArray<Lesson>;
 	/** The cheats of the look; missing until the sequence of the title opens the cheats here. */
 	tricks?: Tricks;
+	/** Whether the panel of how well the game runs shows; missing until its code, which is a no. */
+	gauge?: boolean;
 }
 
 /** The options of a first visit. */
@@ -88,13 +93,14 @@ export async function readOptions(stored: string | null): Promise<Options> {
 	if (stored === null) return DEFAULT_OPTIONS;
 	let parsed = wrap(() => JSON.parse(stored) as Record<string, unknown>);
 	if (isFailure(parsed)) return DEFAULT_OPTIONS;
-	let [read, heard, shaken, chosen, taught, tricked] = await Promise.all([
+	let [read, heard, shaken, chosen, taught, tricked, gauged] = await Promise.all([
 		validate(parsed.data, OPTIONS),
 		validate(parsed.data, MUSIC),
 		validate(parsed.data, SHAKEN),
 		validate(parsed.data, CHOSEN),
 		validate(parsed.data, TAUGHT),
 		validate(parsed.data, TRICKS),
+		validate(parsed.data, GAUGED),
 	]);
 	let { volume } = isSuccess(read) ? read.data : DEFAULT_OPTIONS;
 	return {
@@ -104,6 +110,7 @@ export async function readOptions(stored: string | null): Promise<Options> {
 		...(isSuccess(chosen) && { language: chosen.data.language }),
 		...(isSuccess(taught) && { learned: taught.data.learned }),
 		...(isSuccess(tricked) && { tricks: tricked.data.tricks }),
+		...(isSuccess(gauged) && { gauge: gauged.data.gauge }),
 	};
 }
 

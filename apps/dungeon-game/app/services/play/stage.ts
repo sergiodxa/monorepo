@@ -47,6 +47,11 @@ export class Stage {
 		this.#play = play;
 	}
 
+	/** The size of its canvas in pixels, which is what a frame costs to fill. */
+	get pixels(): { width: number; height: number } {
+		return { width: this.#canvas?.width ?? 0, height: this.#canvas?.height ?? 0 };
+	}
+
 	/** Its measures, or null until something was drawn on it. */
 	get view(): StageView | null {
 		if (this.#canvas === null || this.#box === null || this.#canvas.height === 0) return null;

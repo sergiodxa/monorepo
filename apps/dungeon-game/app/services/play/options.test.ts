@@ -151,3 +151,15 @@ test("a damaged cheat costs none of the options", async () => {
 
 	expect(options).toStrictEqual({ volume: 3, music: 2 });
 });
+
+test("the panel of how well the game runs is off until it is kept on, and a damaged one costs only itself", async () => {
+	let read = async (kept: object) => (await readOptions(JSON.stringify(kept))).gauge;
+
+	expect((await readOptions(null)).gauge).toBeUndefined();
+	expect(await read({ volume: 3, music: 2 })).toBeUndefined();
+	expect(await read({ volume: 3, music: 2, gauge: true })).toBe(true);
+	expect(await readOptions('{"volume":3,"music":2,"gauge":"yes"}')).toStrictEqual({
+		volume: 3,
+		music: 2,
+	});
+});

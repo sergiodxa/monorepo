@@ -36,6 +36,21 @@ export default {
 	weaknesses,
 	loading: "Lighting the torches…",
 	failed: "The game could not start in this browser.",
+	/** How well the game runs, for whoever turned its panel on with a code on the title. */
+	gauge: {
+		shown: "Performance panel on.",
+		hidden: "Performance panel off.",
+		rate: "{$rate} FPS",
+		work: "Frame {$average} ms, worst {$worst}",
+		parts: "Engine {$engine}, drawing {$drawing}, rest {$rest}",
+		late: "Late {$count}, longest wait {$longest} ms",
+		place: "Floor {$floor}, foes {$foes}",
+		outside: "Outside the dungeon",
+		sheets: "Sheets to paint {$count}",
+		canvas: "Canvas {$width}x{$height}, density {$density}",
+		version: "Version {$name}",
+		unnamed: "Development version",
+	},
 	title: {
 		label: "Title screen",
 		continue: "Continue",

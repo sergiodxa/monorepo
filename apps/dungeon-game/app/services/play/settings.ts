@@ -16,6 +16,7 @@ import type { MusicPlayer } from "./music-player";
 import type { Options, Tricks } from "./options";
 import type { SoundPlayer } from "./sound-player";
 
+import { Gauge } from "./gauge";
 import { chooseLanguage, translatorFor } from "./language";
 import { Teacher } from "./lessons";
 import { DEFAULT_OPTIONS, isSilenced, OPTIONS_KEY, pickOption, readOptions } from "./options";
@@ -28,6 +29,8 @@ export class Settings {
 	/** Writes a text in that language. */
 	t: I18n["t"] = translatorFor("en");
 	teacher = new Teacher();
+	/** Measures how well the game runs, or null while nobody asked to see it. */
+	gauge: Gauge | null = null;
 	#sounds: SoundPlayer;
 	#music: MusicPlayer;
 
@@ -52,6 +55,7 @@ export class Settings {
 	/** Applies the options to the sound and to every text, in the browser's language until one is picked. */
 	apply(next: Options): void {
 		this.options = next;
+		this.gauge = next.gauge === true ? (this.gauge ?? new Gauge()) : null;
 		this.#sounds.volume = next.volume;
 		this.#music.volume = next.music;
 		this.language = next.language ?? chooseLanguage(navigator.languages);
@@ -86,6 +90,13 @@ export class Settings {
 		if (this.tricks === null) return;
 		this.options = { ...this.options, tricks: { ...this.tricks, [name]: !this.tricks[name] } };
 		this.#keep();
+	}
+
+	/** Shows the panel of how well the game runs, or hides it, answering whether it shows now. */
+	flipGauge(): boolean {
+		this.apply({ ...this.options, gauge: this.gauge === null });
+		this.#keep();
+		return this.gauge !== null;
 	}
 
 	/** Starts a teacher that knows some lessons were learned. */

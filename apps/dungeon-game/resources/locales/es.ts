@@ -35,6 +35,21 @@ export default {
 	weaknesses,
 	loading: "Encendiendo las antorchas…",
 	failed: "El juego no pudo arrancar en este navegador.",
+	/** How well the game runs, for whoever turned its panel on with a code on the title. */
+	gauge: {
+		shown: "Panel de rendimiento prendido.",
+		hidden: "Panel de rendimiento apagado.",
+		rate: "{$rate} FPS",
+		work: "Cuadro {$average} ms, peor {$worst}",
+		parts: "Motor {$engine}, dibujo {$drawing}, resto {$rest}",
+		late: "Tarde {$count}, espera más larga {$longest} ms",
+		place: "Piso {$floor}, enemigos {$foes}",
+		outside: "Fuera del dungeon",
+		sheets: "Láminas por pintar {$count}",
+		canvas: "Lienzo {$width}x{$height}, densidad {$density}",
+		version: "Versión {$name}",
+		unnamed: "Versión de desarrollo",
+	},
 	title: {
 		label: "Pantalla de título",
 		continue: "Continuar",

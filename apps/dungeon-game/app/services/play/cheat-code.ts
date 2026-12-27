@@ -1,6 +1,7 @@
 /**
- * The buttons that open the cheats from the title: the old sequence of the arcade ports, with a swipe for
- * each direction and a touch for each button on a screen without them. It knows only what was pressed.
+ * The codes pressed on the title: the old sequence of the arcade ports, which opens the cheats, and its
+ * mirror, which shows how well the game runs. There is a swipe for each direction and a touch for each button on a
+ * screen without them. It knows only what was pressed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,7 +14,7 @@ import { PAD } from "./input";
 /** What a press means to the sequence. A touch stands for whichever button comes next. */
 export type CodePress = "up" | "down" | "left" | "right" | "b" | "a" | "touch";
 
-/** The whole sequence. */
+/** The whole sequence that opens the cheats. */
 export const CHEAT_CODE = [
 	"up",
 	"up",
@@ -23,6 +24,23 @@ export const CHEAT_CODE = [
 	"right",
 	"left",
 	"right",
+	"b",
+	"a",
+] as const satisfies ReadonlyArray<CodePress>;
+
+/**
+ * The sequence that shows the panel of how well the game runs, or hides it: the one of the cheats with
+ * every direction the other way around. It ends on the button that also accepts, as the menu ignores it then.
+ */
+export const GAUGE_CODE = [
+	"down",
+	"down",
+	"up",
+	"up",
+	"right",
+	"left",
+	"right",
+	"left",
 	"b",
 	"a",
 ] as const satisfies ReadonlyArray<CodePress>;
@@ -65,16 +83,22 @@ export function pressOfFinger(from: Vector, to: Vector): CodePress | null {
 	return y < 0 ? "up" : "down";
 }
 
-/** Listens for the sequence, which can begin again at any press. */
+/** Listens for a sequence, which can begin again at any press. */
 export class CheatCode {
+	readonly #sequence: ReadonlyArray<CodePress>;
 	#last: (CodePress | null)[] = [];
+
+	/** Waits for a sequence, the one of the cheats unless it is told another. */
+	constructor(sequence: ReadonlyArray<CodePress> = CHEAT_CODE) {
+		this.#sequence = sequence;
+	}
 
 	/** Hears a press, answering whether it was the last one of the whole sequence. */
 	hear(press: CodePress | null): boolean {
-		this.#last = [...this.#last, press].slice(-CHEAT_CODE.length);
+		this.#last = [...this.#last, press].slice(-this.#sequence.length);
 		let isWhole =
-			this.#last.length === CHEAT_CODE.length &&
-			CHEAT_CODE.every((asked, index) => {
+			this.#last.length === this.#sequence.length &&
+			this.#sequence.every((asked, index) => {
 				let heard = this.#last[index];
 				return heard === asked || (heard === "touch" && (asked === "b" || asked === "a"));
 			});

@@ -1,6 +1,7 @@
 /**
- * What the page does with the cheats: hears the sequence that opens them, keeps what the player is
- * choosing in their menu, and asks once before the first one marks the playthrough.
+ * What the page does with the codes of the title: hears the one that opens the cheats, keeps what the
+ * player is choosing in their menu, asks once before the first one marks the playthrough, and hears the
+ * one that shows how well the game runs.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,7 +16,7 @@ import { SPELLS } from "~/app/services/game/magic/spells";
 import type { CodePress } from "./cheat-code";
 import type { Play } from "./play";
 
-import { CheatCode } from "./cheat-code";
+import { CheatCode, GAUGE_CODE } from "./cheat-code";
 import { FEAT_ID, PAUSE_ID, SKILL_ID } from "./screen";
 
 /** The menu of the cheats. */
@@ -36,14 +37,15 @@ export const CHEAT_WINDOWS = {
 export class CheatDesk {
 	readonly #play: Play;
 	readonly #code = new CheatCode();
+	readonly #gaugeCode = new CheatCode(GAUGE_CODE);
 	/** The cheat that waits for the answer of the question. */
 	#waiting: Cheat | null = null;
 	#floor: number | null = null;
 	/** The spell to learn, and at which level. */
 	spell: SpellId = SPELLS[0];
 	level = 1;
-	/** Whether the sequence was just entered, for the title to say where the cheats are. */
-	isNews = false;
+	/** What the last code entered did, for the title to say it. */
+	news: "cheats" | "shown" | "hidden" | null = null;
 
 	/** Serves the game of a page. */
 	constructor(play: Play) {
@@ -55,14 +57,26 @@ export class CheatDesk {
 		return this.#floor ?? Math.max(1, this.#play.engine.progress.deepest);
 	}
 
-	/** Hears a press on the title, answering whether it ended the sequence. */
+	/** Hears a press on the title, answering whether it ended one of the sequences. */
 	hear(press: CodePress | null): boolean {
-		return this.#opens(this.#code.hear(press));
+		let isGauge = this.#flips(this.#gaugeCode.hear(press));
+		return this.#opens(this.#code.hear(press)) || isGauge;
 	}
 
-	/** Hears the gamepad on the title, answering whether it ended the sequence. */
+	/** Hears the gamepad on the title, answering whether it ended one of the sequences. */
 	hearPad(moves: ReadonlySet<number>): boolean {
-		return this.#opens(this.#code.hearPad(moves));
+		let isGauge = this.#flips(this.#gaugeCode.hearPad(moves));
+		return this.#opens(this.#code.hearPad(moves)) || isGauge;
+	}
+
+	/** Shows the panel of how well the game runs, or hides it. The playthrough knows nothing of it. */
+	#flips(isWhole: boolean): boolean {
+		if (!isWhole) return false;
+		let { settings, sounds } = this.#play;
+		this.news = settings.flipGauge() ? "shown" : "hidden";
+		sounds.play("secret", 0.6);
+		void this.#play.update();
+		return true;
 	}
 
 	/** Opens the cheats on this device when the sequence is whole. */
@@ -71,7 +85,7 @@ export class CheatDesk {
 		let { settings, sounds } = this.#play;
 		settings.unlockTricks();
 		sounds.play("secret", 0.6);
-		this.isNews = true;
+		this.news = "cheats";
 		void this.#play.update();
 		return true;
 	}

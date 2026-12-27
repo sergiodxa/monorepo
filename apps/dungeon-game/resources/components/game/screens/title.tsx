@@ -19,9 +19,10 @@ import { TitleScreen } from "../title-screen";
 
 import { OPTIONS_ID } from "./options";
 
-/** What the title says under its menu: where the cheats just found are, or how to turn the sound on. */
+/** What the title says under its menu: what the code just entered did, or how to turn the sound on. */
 function newsOf({ desk, overlay, silentText, t }: Play): string | null {
-	if (desk.isNews) return t("cheats.unlocked");
+	if (desk.news === "cheats") return t("cheats.unlocked");
+	if (desk.news !== null) return t(`gauge.${desk.news}`);
 	return overlay.shown.silent ? silentText : null;
 }
 

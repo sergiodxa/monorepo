@@ -215,8 +215,10 @@ export class Play {
 		let last = performance.now();
 		let loop = (now: number) => {
 			if (signal.aborted) return;
+			this.settings.gauge?.begin(now);
 			KEEPER.look(now);
 			this.#frame(Math.min(LONGEST_FRAME, (now - last) / 1000), now / 1000);
+			this.settings.gauge?.end();
 			last = now;
 			requestAnimationFrame(loop);
 		};
@@ -253,7 +255,9 @@ export class Play {
 		this.sky.step(seconds, this.#darkMode?.matches ?? false);
 		this.#playMusic();
 		this.stage.refresh();
+		this.settings.gauge?.lap("rest");
 		this.#draw(time);
+		this.settings.gauge?.lap("drawing");
 	}
 
 	/** Tells of a new version once, outside the dungeon and after whatever is being told. */
@@ -271,11 +275,13 @@ export class Play {
 		this.#late += seconds - frozen;
 		let settled = this.#settle(controls);
 		if (this.#late >= FIXED_STEP) input.consume();
+		this.settings.gauge?.lap("rest");
 		while (this.#late >= FIXED_STEP) {
 			engine.step(settled);
 			follow(engine);
 			this.#late -= FIXED_STEP;
 		}
+		this.settings.gauge?.lap("engine");
 		this.#calm = calmAfter(this.#calm, engine, seconds);
 		this.#react(engine.takeEvents(), engine.takeSpellEvents());
 	}
