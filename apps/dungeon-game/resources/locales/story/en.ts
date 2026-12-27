@@ -72,7 +72,7 @@ export default {
 		unblessed: "Home again. The blessing of the road stays behind.",
 		searched: "They have nothing left.",
 		found: "They were carrying {$item}. They would want you to have it.",
-		poisoned: "The spores burn in your chest. Your stamina is draining.",
+		poisoned: "The poison burns in your chest. Your stamina is draining.",
 		doorShut: "It is warm, like something asleep. It does not move.",
 		fragment: "You will remember this.",
 	},

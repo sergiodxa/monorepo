@@ -9,5 +9,13 @@ import type { Monster } from "../monster";
 
 import type { REEF_SPECIES } from "./species";
 
+import { HYDRA_SPAWN } from "./hydra-spawn";
+import { PUFFER } from "./puffer";
+import { TRITON } from "./triton";
+
 /** What each monster of the style is. */
-export const REEF_MONSTERS = {} as const satisfies Record<(typeof REEF_SPECIES)[number], Monster>;
+export const REEF_MONSTERS = {
+	"hydra-spawn": HYDRA_SPAWN,
+	puffer: PUFFER,
+	triton: TRITON,
+} as const satisfies Record<(typeof REEF_SPECIES)[number], Monster>;

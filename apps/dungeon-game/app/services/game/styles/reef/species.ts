@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const REEF_SPECIES = [] as const;
+export const REEF_SPECIES = ["hydra-spawn", "puffer", "triton"] as const;

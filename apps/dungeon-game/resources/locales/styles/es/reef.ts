@@ -12,6 +12,15 @@ export default {
 	name: "El nido de la Hidra",
 	note: "No pises los charcos verdes, por más apuro que tengas.",
 	wound: "un charco de veneno",
-	attacks: {},
-	species: {},
+	attacks: {
+		"three-bites": "Tres mordidas",
+		spines: "Ráfaga de púas",
+		trident: "Tridente",
+		"tail-slap": "Coletazo",
+	},
+	species: {
+		"hydra-spawn": { one: "cría de hidra", many: "crías de hidra", gender: "f" },
+		puffer: { one: "pez globo", many: "peces globo", gender: "m" },
+		triton: { one: "tritón", many: "tritones", gender: "m" },
+	},
 } satisfies StyleTexts<"reef">;

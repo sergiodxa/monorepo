@@ -73,7 +73,7 @@ export default {
 		unblessed: "Otra vez en casa. La bendición del camino terminó.",
 		searched: "Ya no le queda nada.",
 		found: "Llevaba {$item}. Seguro preferiría que lo tengas vos.",
-		poisoned: "Las esporas te queman el pecho. Perdés energía.",
+		poisoned: "El veneno te quema el pecho. Perdés energía.",
 		doorShut: "Está tibia, como algo que duerme. No se mueve.",
 		fragment: "Esto te lo vas a acordar.",
 	},
