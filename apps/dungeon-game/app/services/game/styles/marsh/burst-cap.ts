@@ -12,7 +12,7 @@ import { defineMonster } from "../monster";
  * Its spores: how far they reach, the share of their power the other foes take, the seconds they poison for, and the
  * warning they give when it bursts by itself, whose signal came before, and when somebody beats it.
  */
-export const SPORES = { radius: 27, foes: 0.6, poison: 3.5, bursts: 0.1, falls: 0.75 } as const;
+export const SPORES = { radius: 27, foes: 0.6, poison: 2.5, bursts: 0.1, falls: 0.75 } as const;
 
 /** The Burstcap. */
 export const BURST_CAP = defineMonster({
@@ -22,7 +22,7 @@ export const BURST_CAP = defineMonster({
 		manner: "approach",
 		speed: 74,
 		sight: 124,
-		power: 1.3,
+		power: 1,
 		protection: 0,
 		life: 1,
 		patience: { base: 0.3, each: 0.35 },

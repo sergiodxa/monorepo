@@ -16,7 +16,7 @@ export const TOAD = defineMonster({
 		manner: "approach",
 		speed: 30,
 		sight: 130,
-		power: 1.9,
+		power: 1.6,
 		protection: 1.5,
 		life: 1,
 		shield: 1.1,

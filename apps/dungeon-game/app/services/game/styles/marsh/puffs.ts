@@ -24,9 +24,9 @@ export const PUFFS = {
 	step: 0.6,
 	foot: 9,
 	radius: 30,
-	power: 1,
+	power: 0.8,
 	foes: 1,
-	poison: 4,
+	poison: 3,
 } as const;
 
 /** How many groups grow in a room, how many puffballs each has, and the tiles between two groups. */
