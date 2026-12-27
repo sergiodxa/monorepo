@@ -13,7 +13,7 @@ import type { Ally } from "../allies/state";
 import type { Progress, Room } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
-import { BEFORE_ANCESTRAL } from "../../../test/old-save";
+import { BEFORE_ANCESTRAL, BEFORE_STYLES } from "../../../test/old-save";
 import { callAlly } from "../allies/company";
 import { ALLIES, ALLY_KINDS } from "../allies/kinds/index";
 import { Game, NO_CONTROLS } from "../engine";
@@ -138,6 +138,19 @@ describe("a trip that goes on", () => {
 		for (let step = 0; step < 300; step++) next.step(NO_CONTROLS);
 		expect(next.allies).toHaveLength(3);
 		expect((await open(write(next))).allies).toHaveLength(3);
+	});
+
+	test("opens a trip from before the styles where it was, with the beaten foes still down", async () => {
+		let next = await open(BEFORE_STYLES);
+		expect(next).toMatchObject({ place: "floor", floor: 8, current: 0 });
+		expect(next.hero).toMatchObject({ x: 80, y: 90 });
+		let ids = (room: number) => next.rooms[room]!.foes.map(({ id }) => id);
+		expect(ids(1)).not.toContain(1);
+		expect(ids(3)).not.toContain(2);
+		expect(ids(3)).not.toContain(3);
+		for (let step = 0; step < 300; step++) next.step(NO_CONTROLS);
+		expect(next.hero.action.kind).toBe("free");
+		expect(await open(write(next))).toMatchObject({ place: "floor", floor: 8 });
 	});
 
 	test("remembers the floors where Healing treated a wound, and loading gives none back", async () => {

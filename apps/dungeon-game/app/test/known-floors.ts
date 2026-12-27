@@ -1,0 +1,53 @@
+/**
+ * The signs of the floors the published game made before every five floors had a style of their own, for
+ * the playthroughs of `COMPARED_WORLDS`. The dungeon goes on being that one, whatever it is dressed in.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+/** The floors of one playthrough: five characters for each, all of them and then who waits in some. */
+export interface KnownFloors {
+	seed: number;
+	shapes: string;
+	dwellers: string;
+}
+
+/** One entry for each playthrough compared, in the same order. */
+export const KNOWN_FLOORS: ReadonlyArray<KnownFloors> = [
+	{
+		seed: 1,
+		shapes:
+			"j1d4f8cu6ibkicdam6urnab8d9yvrfmkfggxwsmxmj53yvghubv0qpc9h66svsov7qtk8ixsymnzs9l0wjhoj68hsrllb97pag1u9vm4n0fkl2iuu18g2aby2haa8p1pi05jtss2zw36u1pilz4lea2ulxqzgm6r4v41u07fehkge8xntfv7fllhhilc1md7yz88fitneeo9rt58yjjb70fq0kipbaj5xv2jrap5170ryyh4rr76zq6tdrzd7du8ojtc2glos1l3kffoj7zhkfydkdaqvo6mo69dx1vgkkv7sqpt0teg5398kj7oyn9lmc7x6t86wp32m4m5h7hrjh43716btc9tkt5de5gj604h62fedm4g7hywusmqhyag2vezuq100xx17hnavgpu9uz6z2qz98a0s9jsnn7b28p2rwj71kpwpgcj98ixx6hvx1",
+		dwellers:
+			"ot9yimfs88ras6u33mjtouhg0t8a435c8p603o9u01pjpd3ahmv8lxw8mdh0xw2i6fnb9ouh32f595xdb9lxyxh207595aarf92gx6d2x5s0rc132zm1dlozb87kv",
+	},
+	{
+		seed: 3,
+		shapes:
+			"jppwcr6dz07apefepxlp3pg4e28rwwqki6now338qoy4nb6pk0xjkfbgcvkroj9sbh130yjci6eky6vdmh2ovms11fx24taaaegsxy7c9shg2syd0gez9evzgeblaxf633k9munuf42s8s1mhm45trhtw4p0zp7m1omn481uriyv62rb9d9cu00eijst72ebpdv9whkailf977a0a4v1b2p8e117qer36bu6u71j6b4nzzpd989q851qor5u0t65fumwv5lvanspxpgy6anxchnhmh6m4sepfjsmkl2z79vfojjn1v6khvf8kijoo5kpl5p1yszp7nl7vmptapils9fpdbtdsf3qvrcve52g4gpyirg0dsn7mak9tv98ixb4cwgtmv85142zmeda5g6ltvta2bd05t54c2wqbsex2sxhdkavy115kb785w9k06b1p8",
+		dwellers:
+			"xxxv7lgiffdg71t52jmrh64c967nl76ruug4siqtt0ael15vjfav3w9nuke6t4o8d7wh9s4k1d25rk0ge09pcnlq41qd1gc6w75z61yucyab2r2pvk1or788i656u",
+	},
+	{
+		seed: 42,
+		shapes:
+			"c4elrbpeo3w8w0a3jziq3eykakfnxf2bvyizg49q7bx3tvrvkodsdy4ckvwyv0vpqyl8eqa5xax70vaefxi19ednynq0seazlqvync4m59kscf06ew74qyprwmdwrs7rk8c4g4gz78w0v1thixjvq9u3thai44m1cflnl8069m3am6hip912hlkr2bv56imwqd1dfi55l8xthd3ip07us86r19wr8hvewd6raguz8x8ajx3lhz98397ggpcfse9kuhrjq2oxirzx8y3vb00k1i4hkp4mvvmcag0eppugkkv71m2mfpzf2xt35ez0hpv4pff97m4d57pbdwdlbfuu8wstwxhfyictdoqkvpx57t7hi71456pr76a0ftbg2owuayqau3xp3a2lthaat8fd9kmgkuwxijg1jj4tbtc72akgyc37x9bwolcey1jkzjzf7c",
+		dwellers:
+			"hg1wq7iu5eojqqi71c5wgirphl1v7t2cks7xh3o9mh4zkyco5ooblczfvmkqc7mvk3vcll8upqfle58blplm6pgabkkhbdgv58ypggn1sr6w3nwu9kfvnl1tmad8v",
+	},
+	{
+		seed: 481516,
+		shapes:
+			"29j8ob3wn9x2qq80lb7g9y6knlxnilpfaz3euomi0zytq40giay7x6u9mzklx92qfalwf0h17pii52kr0a2ohb0s33hejrrdn0pggb6gx6di1bzp7nvdh8jrci26h0739dvouw9fonni4n0szzzl8xy7p63bt2pki16vyr1jd1odjqpabmwsxd6rfcdzm2f0yi3bgcwvej11i2lqio8h4zi03c0at3xadzju9kpdqs1d2w11hn3zhn21d5zx7md7d64ht1ue1sf1d5vhyb6mnocg2h8n56snn4h4tnrvo0kwxnbz8jrkvirfbn26pzvifsxpg4hmrfmtpm2p4ammbcs71ru37quip2t1ddnqdrs94gmurtkyl72nznb1p4f7xpc4bm8ip3zdgkq08h00fn3zihrl5jfzfae5cxu6jw1cb5w4xmiy1p4riuxoqlkpgx",
+		dwellers:
+			"nmzo7keuvxwuhp3i8jbfj4aixqz70o0htktio2oubgxnysl5az86btiz90khfxujkpujqytvwhtpp08gs80a4vg1n7u7rtx1bsoguzsbwdvm0jf5d2rghgyek0d49",
+	},
+	{
+		seed: 7,
+		shapes:
+			"dup4kq96s486gkwk2axfri3pbwevj3mii0nhiltl4cttreldk6xrhkegyowsevcfan70kobgttk9jt9wbn75syshkaw57frvtezn4q4oiy7v6geikt8832nulput2uxq6i6nm9yzhvwvali9ouf1ptipw7qsida0svhm71vo7t1d13mwgkbv7xx01aeulovebpm3kk008ydc87ia2v4m7ehcmso71glkyfwmhjdjcxf2b4jv33t1bjy7f2a8373njtvmgvrflknyhuv7jk2njnh6loh1c28rpm6o7v08dpcle1t1inmq4ucup6ztr4ccsj8p0gxn394qagosyt64lsrbh4alkgy9ocia12icek1bt4klslc3oqstfis0ubhu7rsjaup1yk3maxjiut3ghf5pi7bc9agcn6juyvmkmghjexaeb6j4liz9h99rpth3ty",
+		dwellers:
+			"78c0559mmz87ysawzl7omzp9pfo7hb1qlushuna7qf6ws8q2mq55dkzt43yjnnconjuknozi6xqt1uddjoiedzme1s4pf2ud6jlvxezjf3i01oyh5n8lr7t1xo2xz",
+	},
+];
