@@ -17,12 +17,12 @@ import { speak } from "~/app/services/game/companions/voice";
 import { createFoe } from "~/app/services/game/foes/create";
 import { startGame } from "~/app/test/game";
 
-import { fellowsOf, helpableOf, spotOf } from "../company-view";
+import { fellowsOf, helpableOf, isGone, spotOf } from "../company-view";
 import { translatorFor } from "../language";
 import { promptText } from "../prompts";
 import { useOf } from "../touch-view";
 
-import { clearOf, dangersOf, labelsOf, signOf } from "./company";
+import { clearOf, dangersOf, footOf, labelsOf, signOf } from "./company";
 
 const SCREEN = { left: 0, top: 0, right: 320, bottom: 180 };
 
@@ -53,6 +53,12 @@ test("on a phone held sideways nothing goes under the buttons", () => {
 	let clear = clearOf({ size }, { isTouch: true });
 	expect(clear.left).toBeGreaterThan(30);
 	expect(clear.right).toBeLessThan(340);
+});
+
+test("the foot of the window is left to the notices", () => {
+	let foot = footOf({ size: { width: 640, height: 384, visible: 640, pixel: 1 } });
+	expect(foot).toMatchObject({ left: 0, right: 640, bottom: 384 });
+	expect(foot.top).toBe(318);
 });
 
 test("a mark on the floor is an attack to stay away from, where the room is on the screen", () => {
@@ -149,6 +155,7 @@ test("a neighbor on the way is told apart from one who already says goodbye", ()
 	joinEscort(game, "neighbor-5");
 	expect(fellowsOf(game).map(({ who }) => who)).toEqual(["adventurer-14", "neighbor-5"]);
 	partWithEscort(game);
+	expect(isGone(game, "neighbor-5")).toBe(false);
 	expect(fellowsOf(game).map(({ who }) => who)).toEqual(["adventurer-14"]);
 	expect(spotOf(game, "neighbor-5")).not.toBeNull();
 });
@@ -159,4 +166,5 @@ test("whoever has just gone is still heard where they were", () => {
 	Object.assign(game.voices.now!, { at: { x: 40, y: 50 } });
 	expect(spotOf(game, "adventurer-14")).toEqual({ x: 40, y: 50 });
 	expect(spotOf(game, "adventurer-1")).toBeNull();
+	expect(isGone(game, "adventurer-14")).toBe(true);
 });

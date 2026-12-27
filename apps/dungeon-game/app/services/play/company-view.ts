@@ -56,6 +56,14 @@ export function speakerOf({ voices }: Pick<Game, "voices">): Spoken | null {
 	return voices.now;
 }
 
+/** Whether somebody already left, so their words are the last thing of them. */
+export function isGone(
+	{ allies, people }: Pick<Game, "allies" | "people">,
+	who: PersonId,
+): boolean {
+	return !allies.some(({ mate }) => mate?.who === who) && !people.some(({ id }) => id === who);
+}
+
 /** Where somebody is in the room, where they last spoke when they have just gone, or null. */
 export function spotOf(game: Game, who: PersonId): Vector | null {
 	let there = fellowsOf(game).find((one) => one.who === who);

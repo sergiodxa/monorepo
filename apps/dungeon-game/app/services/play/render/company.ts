@@ -16,7 +16,7 @@ import type { Fellow } from "../company-view";
 
 import { headOf } from "../bubbles";
 import { barOf } from "../company-hud";
-import { fellowsOf, spotOf } from "../company-view";
+import { fellowsOf, isGone, spotOf } from "../company-view";
 import { paint } from "../hud";
 import { write } from "../lettering";
 import { boxOf, linesOf, placeWords, WORDS } from "../speech";
@@ -44,11 +44,20 @@ const FOE = { half: 12, sign: 14 } as const;
 /** How far a shot is announced, and how often along it, in units. */
 const AIM = { reach: 130, every: 12, half: 4 } as const;
 
-/** The room of the character that words leave in sight, in units. */
+/** The room of the character and of each one beside them that words leave in sight, in units. */
 const HERO = { half: 10, tall: 28 } as const;
 
 /** The CSS pixels the buttons on a screen wider than tall take at each side of the window. */
 const BUTTONS = { left: 72, right: 190 } as const;
+
+/** The CSS pixels at the foot of the window where the notices and what a button would do are written. */
+const FOOT = 132;
+
+/** The strip along the foot of the window that words leave to the notices when they can. */
+export function footOf({ size }: Pick<Brush, "size">): Area {
+	let { height, pixel, visible } = size;
+	return { left: 0, top: height - FOOT / (pixel * DETAIL), right: visible, bottom: height };
+}
 
 /** The part of the window no button of the screen is over. */
 export function clearOf({ size }: Pick<Brush, "size">, { isTouch }: Pick<Scene, "isTouch">): Area {
@@ -122,6 +131,7 @@ export class SpeechBubble {
 		let feet = { x: origin.x + at.x, y: origin.y + at.y };
 		let screen = clearOf({ size }, scene);
 		let isAway =
+			isGone(game, spoken.who) ||
 			feet.x < screen.left ||
 			feet.x > screen.right ||
 			feet.y < 0 ||
@@ -130,7 +140,6 @@ export class SpeechBubble {
 		let all = isAway ? [spoken.name, ...lines] : lines;
 		let box = boxOf(all);
 		let key = `${spoken.who} ${now.turn}`;
-		let hero = { x: origin.x + game.hero.x, y: origin.y + game.hero.y };
 		let spot = placeWords(feet, box, {
 			screen,
 			never: [
@@ -140,12 +149,13 @@ export class SpeechBubble {
 				...labelsOf(scene, origin, brush),
 			],
 			better: [
-				{
-					left: hero.x - HERO.half,
-					top: hero.y - HERO.tall,
-					right: hero.x + HERO.half,
-					bottom: hero.y + 2,
-				},
+				footOf({ size }),
+				...[game.hero, ...fellowsOf(game)].map(({ x, y }) => ({
+					left: origin.x + x - HERO.half,
+					top: origin.y + y - HERO.tall,
+					right: origin.x + x + HERO.half,
+					bottom: origin.y + y + 2,
+				})),
 			],
 			last: this.#last?.key === key ? this.#last.step : null,
 		});

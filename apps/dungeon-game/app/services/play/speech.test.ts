@@ -86,3 +86,12 @@ test("they keep the place they had while it is still good", () => {
 	let spot = placeWords({ x: 160, y: 120 }, BOX, around({ last }))!;
 	expect(spot.step).toEqual(last);
 });
+
+test("among crowded places words hide as few people as they can", () => {
+	let screen = { left: 0, top: 0, right: 100, bottom: 50 };
+	let whole = { left: 0, top: 0, right: 100, bottom: 50 };
+	let right = { left: 60, top: 0, right: 100, bottom: 50 };
+	let box = { width: 40, height: 20 };
+	let spot = placeWords({ x: 80, y: 45 }, box, around({ screen, better: [whole, right] }))!;
+	expect(spot.x + box.width).toBeLessThanOrEqual(60);
+});

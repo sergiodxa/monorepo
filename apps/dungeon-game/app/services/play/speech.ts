@@ -75,7 +75,7 @@ export interface Surroundings {
 	screen: Area;
 	/** What they never cover: the status and the attacks on their way. */
 	never: ReadonlyArray<Area>;
-	/** What they leave in sight if they can, as the character. */
+	/** What they leave in sight if they can, as the character and whoever goes along; as few as possible otherwise. */
 	better: ReadonlyArray<Area>;
 	/** How far from their first place they were a moment ago, which they keep while it is still good. */
 	last: Vector | null;
@@ -100,5 +100,7 @@ export function placeWords(
 		step,
 	}));
 	let free = spots.filter((spot) => !never.some((area) => touches(spot, box, area)));
-	return free.find((spot) => !better.some((area) => touches(spot, box, area))) ?? free[0] ?? null;
+	let hides = (spot: Vector) => better.filter((area) => touches(spot, box, area)).length;
+	let least = Math.min(...free.map(hides));
+	return free.find((spot) => hides(spot) === least) ?? null;
 }
