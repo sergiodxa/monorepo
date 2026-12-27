@@ -1494,11 +1494,16 @@ Not built yet.
 **Agreed**
 
 - The character can hire other adventurers at the Guild and go down with them, two at most.
-- Whoever is hired waits beside the entrance of the dungeon, and goes in with the character.
+- They are hired at the notice board of the Guild. Whoever is hired waits beside the entrance of the dungeon, and
+  goes in with the character.
+- Summoned allies take none of their places, so a character who summons can hire too.
+- Now and then they say something in a speech bubble on the map, which never stops the game.
+- The people of the town ask for help. At least one of them always has something to ask, and sometimes an
+  adventurer comes along for it without charging. A monster somebody asks about always has a name.
 
 **Proposed**
 
-- A board at the Guild offers three or four of its adventurers each day, with their level, god, weapon and
+- The board offers three or four of its adventurers each day, with their level, god, weapon and
   price. Whoever is away, hurt or lost is not on it. The first place is open from the start, and reputation
   opens the second and brings better people.
 - A contract lasts one trip, also when the trip is saved and goes on another day. It costs coins in advance and
@@ -1509,7 +1514,8 @@ Not built yet.
   the character's blows do not hurt them. They go for the foe the character attacks, without a button of their
   own. When the character stops fighting they only defend themselves, and they never use the character's potions.
 - What they bring down gives less experience than what the character does.
-- Companions and summoned allies share three places.
+- Whoever comes along to be helped takes one of the two places. With both taken, the request can be done without
+  them.
 - One who falls is rescued by the Guild and rests for some days, in both modes. When the character falls, the
   trip ends for everyone.
 
