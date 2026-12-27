@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const TEMPLE_SPECIES = [] as const;
+export const TEMPLE_SPECIES = ["mummy", "mosaic-guard", "tide-priest"] as const;

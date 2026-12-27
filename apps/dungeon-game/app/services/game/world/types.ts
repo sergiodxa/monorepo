@@ -177,6 +177,8 @@ export interface RoomWorld {
 	harshness: number;
 	/** Rows of {@link Ground}, one for each tile of the room; solid tiles have none. */
 	ground: string[];
+	/** The ground under what a detail covers for a while; missing while nothing does. */
+	bed?: string[];
 	slits: ArrowSlit[];
 	fixtures: WorldFixture[];
 	/** Veins of crystal in the far wall, by the middle of each. */

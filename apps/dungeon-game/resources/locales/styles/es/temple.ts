@@ -12,6 +12,17 @@ export default {
 	name: "El templo sumergido",
 	note: "Cuando se abre la compuerta, la sala se inunda por un rato.",
 	wound: "el agua del templo",
-	attacks: {},
-	species: {},
+	attacks: {
+		wrap: "Venda",
+		"bound-fists": "Puños vendados",
+		"stone-spear": "Lanza de piedra",
+		scatter: "Salir del mosaico",
+		"tide-hymn": "Himno de la marea",
+		"tide-wave": "Ola",
+	},
+	species: {
+		mummy: { one: "momia", many: "momias", gender: "f" },
+		"mosaic-guard": { one: "guardián de mosaico", many: "guardianes de mosaico", gender: "m" },
+		"tide-priest": { one: "sacerdote de la marea", many: "sacerdotes de la marea", gender: "m" },
+	},
 } satisfies StyleTexts<"temple">;

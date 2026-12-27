@@ -33,6 +33,7 @@ const PAINTS: Readonly<Record<MarkKind, string>> = {
 	venom: "#a8e848",
 	web: "#e8ecff",
 	ice: "#80dcff",
+	wave: "#58b8f0",
 	burst: "#ff7a3c",
 };
 

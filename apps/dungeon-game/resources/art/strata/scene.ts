@@ -175,7 +175,7 @@ export function layWorld(
 			place.seed + place.floor,
 		);
 	} else if (world.kind === "safe") refuge = laySafeZone(SAFE_SPOTS);
-	let terrain = layTerrain(world.ground);
+	let terrain = layTerrain(world.bed ?? world.ground);
 	let { moving, still } = splitMoments(terrain.flat);
 	let residents = residentsOf(world);
 	return {
