@@ -40,6 +40,8 @@ import { isSentry } from "./growing";
 import { THEFT } from "./growth/balance";
 import { VEIL } from "./magic/branches/illusion/balance";
 import { move } from "./movement";
+import { craftOf } from "./styles/crafts";
+import { touchAt, touchDetail } from "./styles/detail";
 import { isVeiled } from "./veil";
 import { flyShot } from "./weapons/bow";
 import { paceOf } from "./weapons/effects";
@@ -147,17 +149,23 @@ function face(foe: Foe, toHero: ReturnType<typeof directionTo>, seconds: number)
 	foe.turning = 0;
 }
 
-/** Comes out of hiding with its attack already on its way, once the character passes close enough. */
+/**
+ * Comes out of hiding with its attack already on its way, once the character passes close enough. One whose attack
+ * is a dive stays out of sight until the mark on the floor says where it comes out.
+ */
 function lurk(game: Game, foe: Foe): void {
 	let quarry = chooseQuarry(game, foe, quarryOf(game, foe));
 	let distance = Math.hypot(quarry.x - foe.x, quarry.y - foe.y);
 	if (isLost(foe) || distance > AMBUSH || !isClear(game.room, foe, quarry)) return;
 	if (isCrowded(game, foe)) return;
-	mindOf(foe).hidden = false;
+	let first = movesOf(game, foe)[0]!;
+	let isDive = first.kind === "dive";
+	mindOf(foe).hidden = isDive;
 	mindOf(foe).quarry = isAlly(quarry) ? quarry : null;
 	foe.facing = facingOf(directionTo(foe, quarry));
-	begin(game, foe, movesOf(game, foe)[0]!);
-	game.emit("emerged", foe);
+	begin(game, foe, first);
+	if (isDive) foe.action.time = first.windup;
+	else game.emit("emerged", foe);
 	game.alert();
 }
 
@@ -359,7 +367,7 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
 	pickQuarry(game, foe);
 	loseSight(game, foe);
-	stepAction(game, foe, seconds);
+	if (craftOf(foe.species)?.step?.(game, foe, seconds) !== true) stepAction(game, foe, seconds);
 	stepRites(game, foe, seconds);
 	if (foe.action.kind !== "yield") separate(game, foe);
 	if (isGreat && foe.action.kind !== "yield") standClear(game, foe, seconds);
@@ -450,6 +458,7 @@ export function stepArrows(game: Game, seconds: number): void {
 			}
 		}
 
+		touchDetail(game, touchAt({ x: arrow.x, y: arrow.y + 4 }, SPACE.arrow, undefined, true));
 		if (landAstray(game, arrow, direction)) return false;
 		if (arrow.trap !== true && landOnAlly(game, arrow, direction)) return false;
 		let { hero } = game;

@@ -11,11 +11,14 @@ import type { Pointing, Target } from "../magic/aim";
 import type { Arrow, Controls, Foe, Hand, Property, Vector } from "../types";
 
 import { directionTo, FACINGS, facingOf } from "../combat";
+import { WEAPON_DAMAGE } from "../damage";
 import { dummyAt, isInSight, isWall, sizeOf, TILE } from "../floor";
 import { isBeaten, isHiding } from "../foes/state";
+import { hitBack } from "../foes/throws";
 import { reflects, throwBack } from "../foes/traits";
 import { aimAt } from "../magic/aim";
 import { powerOfPiece } from "../named/named";
+import { touchAt, touchDetail } from "../styles/detail";
 
 import type { drawn, Draw } from "./moves";
 
@@ -185,6 +188,10 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 	}
 	if (shot.range <= 0 || isOutside || isWall(game.room, arrow.x, arrow.y)) return false;
 	let direction = directionTo({ x: 0, y: 0 }, arrow.velocity);
+	let shadow = { x: arrow.x, y: arrow.y + SHOT.height };
+	let touch = touchAt(shadow, SHOT.touch, WEAPON_DAMAGE.bow);
+	touchDetail(game, touch);
+	if (hitBack(game, touch.covers, direction)) return false;
 	for (let foe of game.room.foes) {
 		if (shot.struck.has(foe.id)) continue;
 		if (Math.hypot(foe.x - arrow.x, foe.y - SHOT.height - arrow.y) >= SHOT.touch) continue;

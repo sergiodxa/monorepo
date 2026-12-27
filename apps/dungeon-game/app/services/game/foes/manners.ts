@@ -32,6 +32,7 @@ import {
 	speedOf,
 	statsOf,
 } from "./state";
+import { isEmptyHanded } from "./throws";
 
 /** How close a foe walks up to the character. */
 const NEAR = 26;
@@ -90,6 +91,9 @@ function canReach(game: Game, foe: Foe, { blind, kind }: Move): boolean {
 function canUse(game: Game, foe: Foe, move: Move, { distance }: Look): boolean {
 	let mind = mindOf(foe);
 	if (move.follow === true || foe.stamina < move.cost) return false;
+	if (move.hands !== undefined) {
+		if (isEmptyHanded(game.room, foe) !== (move.hands === "empty")) return false;
+	}
 	if (distance > move.range.to || distance < move.range.from) return false;
 	if ((mind.cooldowns.get(move.id) ?? 0) > 0) return false;
 	if (!canReach(game, foe, move)) return false;

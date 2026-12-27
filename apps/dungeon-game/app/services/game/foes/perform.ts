@@ -16,18 +16,21 @@ import { TILE } from "../floor";
 import { blowOf } from "../last-blow";
 import { move as shift } from "../movement";
 import { isBlocked } from "../movement";
-import { wade } from "../world/conditions";
+import { touchDetail } from "../styles/detail";
+import { changeAt, wade } from "../world/conditions";
 
 import type { CallMove, Move, RunMove, ShotMove, SweepMove } from "./moves";
 
 import { isBoss } from "./bosses";
 import { createFoe } from "./create";
 import { emerge } from "./emerge";
+import { ASHES, riseAgain } from "./falls";
 import { flies } from "./flight";
 import { aimSlam, leaveTrail, markDive, markSlam, strike } from "./marks";
 import { mindOf } from "./mind";
 import { companyOf, hasShield, isLost, isStronger, isSurrounding, moveOf, powerOf } from "./state";
 import { strayBlow, strayOf } from "./stray";
+import { throwAt } from "./throws";
 
 /** The share of the signal a foe goes on aiming for; after it, the attack goes where it looks. */
 const AIMS = 0.6;
@@ -180,6 +183,11 @@ export function stepWindup(game: Game, foe: Foe, action: FoeAction & { kind: "wi
 			markDive(game, foe, move);
 			game.emit("hid", foe);
 			return;
+		case "throw":
+			throwAt(game, foe, move);
+			finish(game, foe, move);
+			return;
+		case "poise":
 		case "call":
 			act(foe, move.id, move.time, aim);
 	}
@@ -216,7 +224,8 @@ export function stepRun(
 ): void {
 	let move = moveOf(game, foe, action.move) as RunMove;
 	let before = { x: foe.x, y: foe.y };
-	let met = walk(game, foe, action.aim, move.speed, seconds);
+	let speed = move.speed * (flies(foe.species) ? 1 : (changeAt(game.room, foe).slide ?? 1));
+	let met = walk(game, foe, action.aim, speed, seconds);
 	if (move.trail !== undefined) leaveTrail(foe, move.trail, move);
 	let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
 	let touch = move.touch ?? TOUCH;
@@ -239,7 +248,7 @@ export function stepRun(
 	}
 	if (move.stun !== undefined) {
 		let gone = Math.hypot(foe.x - before.x, foe.y - before.y);
-		met = met && gone < move.speed * seconds * 0.5;
+		met = met && gone < speed * seconds * 0.5;
 	}
 	if (!met && action.time < move.time) return;
 	if (!met || move.stun === undefined) {
@@ -278,6 +287,7 @@ function sweep(
 	if (share < EDGE.from || share > EDGE.to) return;
 	let isCovered = (one: Vector) => isInArc(foe, one, { aim, arc: move.arc, reach: move.reach });
 	let power = powerOf(foe, move);
+	touchDetail(game, { covers: isCovered, damage: undefined, isFoe: true });
 	strayBlow(game, foe, action, { covers: isCovered, way: (one) => directionTo(foe, one) });
 	sweepAllies(game, isCovered, (ally) => ({ power, direction: directionTo(foe, ally) }), foe);
 	if (mind.struck > 0 || foe.action !== action || !isCovered(hero)) return;
@@ -348,6 +358,10 @@ export function stepAct(
 ): void {
 	let mind = mindOf(foe);
 	let isOver = action.time >= action.length;
+	if (action.move === ASHES) {
+		if (isOver) riseAgain(game, foe);
+		return;
+	}
 	if (action.move === "rise") {
 		if (isOver) foe.action = { kind: "hunt", time: 0 };
 		return;
@@ -384,6 +398,9 @@ export function stepAct(
 			break;
 		case "dive":
 			if (isOver) emerge(game, foe, move.mark);
+			break;
+		case "poise":
+		case "throw":
 			break;
 	}
 	if (isOver && foe.action === action) finish(game, foe, move);

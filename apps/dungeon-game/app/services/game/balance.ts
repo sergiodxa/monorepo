@@ -101,6 +101,9 @@ export const LINK = { window: 0.3, rest: 0.5, chant: 0.5 } as const;
  */
 export const HURT = { stagger: 0.28, broken: 0.6, safe: 0.85, foe: 0.3 } as const;
 
+/** Seconds the character takes to go all the way a hit drags them. */
+export const DRAGGED = { time: 0.24 } as const;
+
 /** Drinking a potion takes this long and treats one wound; a new character has this many. */
 export const POTION = { time: 1.5, count: 2 } as const;
 

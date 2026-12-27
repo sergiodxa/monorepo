@@ -13,7 +13,7 @@ import type { Edge } from "./gods";
 import type { Harm, StrikeMark } from "./growth/types";
 import type { SpellId } from "./magic/spells";
 import type { Blow } from "./trophies";
-import type { Foe, HeroAction, Protection, Room, Slot, Vector, WeaponItem } from "./types";
+import type { Foe, Hero, HeroAction, Protection, Room, Slot, Vector, WeaponItem } from "./types";
 import type { Verdict } from "./weaknesses";
 
 import { ail, sicken } from "./ailing";
@@ -25,6 +25,7 @@ import {
 	BRACED,
 	COMBO,
 	CRYSTAL_VALUES,
+	DRAGGED,
 	FIXED_STEP,
 	FOE_ARMOR_LOSS,
 	HURT,
@@ -66,7 +67,9 @@ import {
 	toughnessOf,
 } from "./foes";
 import { isBoss } from "./foes/bosses";
+import { outlive } from "./foes/falls";
 import { isLone } from "./foes/guardian";
+import { standsFirm } from "./foes/poise";
 import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
 import {
 	amountOf,
@@ -120,6 +123,7 @@ import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
+import { craftOf } from "./styles/crafts";
 import { earnTrophy } from "./trophies";
 import { strikeUnseen } from "./veil";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
@@ -161,6 +165,17 @@ export function alert(game: Game, surprised: Foe | null = null): void {
 function dimOf({ magic }: Game, { by }: Hit): number {
 	if (by?.by !== "foe" || !magic.field.isDark) return 1;
 	return isBoss(by.species) ? ECLIPSE.dims.boss : ECLIPSE.dims.common;
+}
+
+/** Sets the character moving with a hit that pulls them to whoever landed it, or pushes them away. */
+function drag(hero: Hero, { direction, effects }: Hit): void {
+	let far = effects?.drag ?? 0;
+	if (far === 0) return;
+	let speed = -far / DRAGGED.time;
+	hero.dragged = {
+		way: { x: direction.x * speed, y: direction.y * speed },
+		left: DRAGGED.time,
+	};
 }
 
 /**
@@ -230,6 +245,7 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 	}
 
 	sicken(hero, eased(game, hit.effects ?? {}));
+	drag(hero, hit);
 	hero.safe = HURT.safe;
 	if (outcome.result === "stopped" && !outcome.broken && isFirmFooted(game)) {
 		game.train("endurance", 4);
@@ -568,6 +584,16 @@ function pushOf({ direction, effects, power }: Hit, way: Vector | undefined): Ve
 	return { x: direction.x * pushed, y: direction.y * pushed };
 }
 
+/** What is left of a hit once a foe has answered it in its own way, or null when it stopped it whole. */
+function meet(game: Game, foe: Foe, hit: Hit, harm: Harm): Hit | null {
+	let craft = craftOf(foe.species);
+	let taken = craft?.take === undefined ? hit : craft.take(game, foe, hit);
+	if (taken !== null && (harm !== "melee" || !standsFirm(game, foe, hit))) return taken;
+	game.emit("blocked", foe);
+	alert(game, foe);
+	return null;
+}
+
 /**
  * Resolves a hit on a foe, and removes it when it runs out of wounds. One its armor stops leaves an
  * attack on its way untouched, one that breaks a shield is spent on it, and one during an opening never
@@ -577,7 +603,7 @@ function pushOf({ direction, effects, power }: Hit, way: Vector | undefined): Ve
 export function hurt(
 	game: Game,
 	foe: Foe,
-	landed: Hit,
+	coming: Hit,
 	open: number,
 	{
 		bite = 1,
@@ -593,6 +619,8 @@ export function hurt(
 	}: Strike = {},
 ): boolean {
 	if (harm === "melee" || harm === "bow" || harm === "spell") game.leftAlone = 0;
+	let landed = meet(game, foe, coming, harm);
+	if (landed === null) return false;
 	let verdict = verdictOf(foe, landed.damage, game.floor);
 	let factor = factorOf(verdict, game.floor);
 	let power = landed.power / toughnessOf(foe);
@@ -678,6 +706,7 @@ export function hurt(
 		cast,
 		swing,
 		isLit: landed.damage === "light",
+		damage: landed.damage ?? null,
 		isUnseen: isStealthy,
 		power: landed.power,
 		weapon,
@@ -750,6 +779,8 @@ interface Fall {
 	isUnseen?: boolean;
 	cast?: number | undefined;
 	swing?: number | undefined;
+	/** The type of damage that did it, when it has one. */
+	damage?: DamageType | null;
 	/** Whether light did it, and whether it was poisoned or on fire by then. */
 	isLit?: boolean;
 	isPoisoned?: boolean;
@@ -807,6 +838,10 @@ function leaveSpoils(game: Game, foe: Foe): void {
 	let worth = isLone(foe.species)
 		? Infinity
 		: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (foe.rival === undefined ? 0 : 1) + deep;
+	if (foe.isSmall === true) {
+		game.room.crystals.push({ x: foe.x, y: foe.y, size: 0, time: 0 });
+		return;
+	}
 	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
 	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
 	let making = { level: game.floor, taken: takenIn(game) };
@@ -821,8 +856,10 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 		giveUp(game);
 		return;
 	}
+	if (outlive(game, foe, harm === "fire" ? "fire" : (how.damage ?? null))) return;
 	game.room.foes = game.room.foes.filter((other) => other !== foe);
 	leaveBurst(game, foe);
+	craftOf(foe.species)?.fall?.(game, foe);
 	if (!layDown(game, foe)) leaveSpoils(game, foe);
 	game.emit("fell", foe, { species: foe.species });
 	if (foe.isDummy !== true && canRise(foe.species)) game.lastBeaten = foe.species;

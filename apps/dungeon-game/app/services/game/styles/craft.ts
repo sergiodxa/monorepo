@@ -27,7 +27,7 @@ export interface DetailStep<Laid> {
 /** A blow, an arrow or a spell passing over a room. */
 export interface Touch {
 	/** Whether it reaches a point of the room. */
-	covers(at: Vector): boolean;
+	covers: (at: Vector) => boolean;
 	damage: DamageType | undefined;
 	/** Whether a foe made it. */
 	isFoe: boolean;

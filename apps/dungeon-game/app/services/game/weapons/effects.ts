@@ -32,6 +32,8 @@ export interface HitEffects {
 	slow?: number;
 	/** Seconds poisoned. */
 	poison?: number;
+	/** Pixels the character is pulled toward whoever hit them; below zero, pushed away. */
+	drag?: number;
 }
 
 /** The effects a hit carries on its own, in the order they are added up. */

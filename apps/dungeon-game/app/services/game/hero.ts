@@ -29,11 +29,14 @@ import {
 	WOUNDS,
 } from "./balance";
 import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
+import { WEAPON_DAMAGE } from "./damage";
+import { hitBack } from "./foes/throws";
 import { isBurdened } from "./gear";
 import { HANDS } from "./items";
 import { leaveTrace } from "./magic/branches/runes/craft";
 import { move } from "./movement";
 import { powerOfPiece } from "./named/named";
+import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
 import { advance, isFinisher, stepFor } from "./weapons/chain";
 import { effectsOfHit } from "./weapons/effects";
@@ -169,23 +172,25 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 	let { hero, progress, room } = game;
 	let { hand, struck } = action;
 	let left = (blow.targets ?? Infinity) - struck.size;
-	if (left <= 0) return;
 	let { facing } = hero;
 	let { arc, lane } = blow;
 	let item = heldIn(progress.gear, hand)?.item;
 	let reach = blow.reach * (powerOfPiece(item).reach ?? 1);
 	let properties = item?.properties;
 	let effects = effectsOfHit(blow.effects, properties);
+	let front = hero.aim ?? FACINGS[facing];
+	let covers = (at: Vector) =>
+		lane === undefined
+			? inArc(hero, at, { facing, reach, arc })
+			: inLane(hero, at, { front, reach, lane });
+	hitBack(game, covers, front);
+	touchDetail(game, { covers, damage: WEAPON_DAMAGE[action.weapon], isFoe: false });
 	let touched = room.foes
 		.filter((foe) => !struck.has(foe.id))
-		.filter((foe) =>
-			lane === undefined
-				? inArc(hero, foe, { facing, reach, arc })
-				: inLane(hero, foe, { front: hero.aim ?? FACINGS[facing], reach, lane }),
-		)
+		.filter(covers)
 		.map((foe) => ({ foe, distance: Math.hypot(foe.x - hero.x, foe.y - hero.y) }))
 		.sort((a, b) => a.distance - b.distance);
-	let reached = touched.slice(0, left);
+	let reached = touched.slice(0, Math.max(0, left));
 	for (let { foe } of reached) struck.add(foe.id);
 	let swept = { reached: struck.size, swing: game.swings };
 	for (let { foe } of reached) {
@@ -579,6 +584,16 @@ function isStanding({ action, moving }: Hero): boolean {
 	return !moving && action.kind !== "dodge" && action.kind !== "stagger";
 }
 
+/** Moves the character along with whatever drags them, until it lets go or a wall stops them. */
+function beDragged({ hero, room }: Game, seconds: number): void {
+	if (hero.dragged === undefined) return;
+	let { left, way } = hero.dragged;
+	let time = Math.min(left, seconds);
+	move(room, hero, { x: way.x * time, y: way.y * time });
+	hero.dragged.left -= time;
+	if (hero.dragged.left <= 0 || hero.action.kind === "fallen") delete hero.dragged;
+}
+
 /** Advances the character by one step. */
 export function stepHero(game: Game, controls: Controls, presses: Presses, seconds: number): void {
 	let { hero } = game;
@@ -594,5 +609,6 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 		hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
 	else hero.guard = null;
 	walk(game, controls, seconds);
+	beDragged(game, seconds);
 	hero.firm = isStanding(hero) ? (hero.firm ?? 0) + seconds : 0;
 }

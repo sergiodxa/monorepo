@@ -13,6 +13,8 @@ import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind, Stray } from "./foes/mind";
 import type { Move } from "./foes/moves";
+import type { Falls } from "./foes/species";
+import type { Throw } from "./foes/throws";
 import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { Fate } from "./guildmates/lost";
@@ -176,6 +178,8 @@ export interface Hero extends Vector {
 	boons?: ReadonlyArray<Boon>;
 	/** Seconds left until the eye of Horus can stop another wound. */
 	unguarded?: number;
+	/** What drags them along: the way with its speed, in pixels each second, and the seconds left. */
+	dragged?: { way: Vector; left: number };
 }
 
 /** Every species, by the stratum it is met in, then the bosses, and the ones that came with a style at the end. */
@@ -281,12 +285,16 @@ export interface Foe extends Vector {
 	isMission?: boolean;
 	/** Whether it is far larger than the rest of its species, as the one Thor asks to be brought down. */
 	isGiant?: boolean;
+	/** Whether it is what another one split into: half as large, and with nothing on it to take. */
+	isSmall?: boolean;
 	/** Whether it is the dummy of the yard, which is hit without being hurt. */
 	isDummy?: boolean;
 	/** What it has on top of its species, as a champion does; missing for a plain one. */
 	traits?: ReadonlyArray<Trait>;
 	/** The attacks it has in the place of those of its species. */
 	moves?: ReadonlyArray<Move>;
+	/** What it does the first time it runs out of life, in the place of what its species does. */
+	falls?: Falls;
 	/** The stratum a guardian is made of. */
 	stratum?: StratumId;
 	/** What a body that got up has on it, which it leaves when it falls, and which of the fallen it was. */
@@ -523,6 +531,8 @@ export interface Room {
 	crystals: Crystal[];
 	/** What a fallen foe left about to burst. */
 	bursts?: Burst[];
+	/** What foes have thrown: in the air, or lying with its fuse lit. */
+	throws?: Throw[];
 	visited: boolean;
 	/** Whether an earlier trip walked it, so the map shows it from the start. */
 	known?: boolean;
@@ -1032,6 +1042,7 @@ export interface GameEvent extends Vector {
 		| "emerged"
 		| "hid"
 		| "slam"
+		| "burst"
 		| "roared"
 		| "crumbled"
 		| "yielded"

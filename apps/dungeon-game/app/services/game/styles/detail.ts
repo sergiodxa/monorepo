@@ -80,11 +80,16 @@ export function touchDetail(game: Game, touch: Touch): void {
 }
 
 /** A touch around a point. */
-export function touchAt(at: Vector, radius: number, damage: DamageType | undefined): Touch {
+export function touchAt(
+	at: Vector,
+	radius: number,
+	damage: DamageType | undefined,
+	isFoe = false,
+): Touch {
 	return {
 		covers: ({ x, y }) => Math.hypot(x - at.x, y - at.y) <= radius,
 		damage,
-		isFoe: false,
+		isFoe,
 	};
 }
 

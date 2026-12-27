@@ -36,7 +36,11 @@ function ownNumbers(move: Move, words: Words): Numbers {
 				...(move.lasts === undefined ? {} : { lasts: move.lasts }),
 			};
 		case "dive":
-			return { away: move.time, radius: move.radius };
+			return { away: move.time, ...(move.radius === 0 ? {} : { radius: move.radius }) };
+		case "throw":
+			return { radius: move.radius, ...(move.fuse === undefined ? {} : { fuse: move.fuse }) };
+		case "poise":
+			return { waits: move.time };
 		case "call":
 			return {
 				...(move.rouses === undefined ? {} : { rouses: move.rouses }),
@@ -56,11 +60,18 @@ function broughtBy(words: Words, brings: ReadonlyArray<FoeSpecies>): string {
 		.join(", ");
 }
 
+/** Whether an attack hurts nobody by itself: a call, a stance, or a way out of a wall. */
+function isHarmless(move: Move): boolean {
+	return (
+		move.kind === "call" || move.kind === "poise" || (move.kind === "dive" && move.radius === 0)
+	);
+}
+
 /** What an attack does, in the order its rows are read. A call hurts nobody, so it has no power. */
 function numbersOf(foe: Foe, move: Move, words: Words): Numbers {
 	let trail = move.kind === "run" ? move.trail : undefined;
 	return {
-		...(move.kind === "call" ? {} : { power: powerOf(foe, move) }),
+		...(isHarmless(move) ? {} : { power: powerOf(foe, move) }),
 		warning: move.windup,
 		pause: move.rest,
 		stamina: move.cost,

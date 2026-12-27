@@ -5,9 +5,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { FoeSpecies } from "../types";
 import type { NewStyleId, StyleId } from "../world/types";
 
-import type { StyleCraft } from "./craft";
+import type { MonsterCraft, StyleCraft } from "./craft";
+import type { StyleSpecies } from "./species";
 
 import { BRONZE_CRAFT } from "./bronze/craft";
 import { CRYPT_CRAFT } from "./crypt/craft";
@@ -38,4 +40,18 @@ const CRAFTS: Readonly<Record<NewStyleId, () => StyleCraft>> = {
 export function craftNamed(id: StyleId): StyleCraft | null {
 	let known: Partial<Record<StyleId, () => StyleCraft>> = CRAFTS;
 	return known[id]?.() ?? null;
+}
+
+/** What each monster does on its own, gathered from every style the first time one is asked for. */
+let known: Partial<Record<FoeSpecies, MonsterCraft>> | null = null;
+
+/** What a species does that no other one does, or null for most. */
+export function craftOf(species: FoeSpecies): MonsterCraft | null {
+	known ??= Object.assign(
+		{},
+		...Object.values(CRAFTS).map((craft): Partial<Record<StyleSpecies, MonsterCraft>> => {
+			return craft().monsters ?? {};
+		}),
+	) as Partial<Record<FoeSpecies, MonsterCraft>>;
+	return known[species] ?? null;
 }

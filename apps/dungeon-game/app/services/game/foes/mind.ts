@@ -40,6 +40,12 @@ export interface Mark extends Vector {
 	tied: boolean;
 	/** Whether it moves with the character until the last part of the signal. */
 	follows: boolean;
+	/** Whether only a foe comes out of it, so it hits nobody. */
+	isWay?: boolean;
+	/** Whether it goes along the walls nearest to the character. */
+	hugs?: boolean;
+	/** The speed it goes at, for the crack over one that travels under the floor. */
+	speed?: number;
 }
 
 /** Something a trait makes a foe do standing still, and the places it will come out at. */
@@ -103,6 +109,8 @@ export interface FoeMind {
 	/** Its life and its action at the end of the last step, to notice what the character did to it. */
 	life: number;
 	doing: FoeAction | null;
+	/** Whether it has already split or turned to ashes, which it does once. */
+	hasFallen: boolean;
 	/** Whether it has given up. */
 	beaten: boolean;
 	/** What a trait has it doing right now, whether it has already called others, the seconds until its next step through the shadows, and how far it had walked at its last flame. */
@@ -150,6 +158,7 @@ export function createMind(
 		condition: 1,
 		life: foe.life,
 		doing: null,
+		hasFallen: false,
 		beaten: false,
 		rite: null,
 		hasCalled: false,

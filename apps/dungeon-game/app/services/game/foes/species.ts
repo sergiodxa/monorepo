@@ -8,6 +8,7 @@
  */
 
 import type { FoeStats } from "../balance";
+import type { DamageType } from "../damage";
 import type { FoeSpecies } from "../types";
 
 import { ARROW, FOES, SHIELD_BEARER } from "../balance";
@@ -58,6 +59,14 @@ export interface Phase {
 	opens?: string;
 }
 
+/**
+ * How a foe outlives its first fall: it splits into small ones, unless one type of damage finishes it, or it turns
+ * to ashes and rises from them whole, unless they are struck before its seconds are over.
+ */
+export type Falls =
+	| { kind: "split"; into: number; unless: DamageType }
+	| { kind: "rise"; after: number };
+
 /** A species. */
 export interface Species {
 	role: Role;
@@ -81,6 +90,8 @@ export interface Species {
 	backs?: boolean;
 	/** Whether it waits hidden. */
 	hides?: boolean;
+	/** What it does when it runs out of life for the first time, instead of falling. */
+	falls?: Falls;
 	moves: ReadonlyArray<Move>;
 	/** The phases of a boss, one for each wound. */
 	phases?: ReadonlyArray<Phase>;

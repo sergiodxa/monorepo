@@ -34,6 +34,8 @@ interface MoveBase {
 	next?: string;
 	/** Whether it is only ever used as the next of another. */
 	follow?: boolean;
+	/** For one that throws its weapon: whether it needs it in its hand, or only does this without it. */
+	hands?: "full" | "empty";
 }
 
 /** A run in a straight line that hits whoever is in the way. */
@@ -94,13 +96,45 @@ export interface SlamMove extends MoveBase {
 	lasts?: number;
 }
 
-/** Goes out of reach, and comes back on top of a mark that follows the character. */
+/**
+ * Goes out of reach, and comes back on top of a mark that follows the character: out of the ground, down from
+ * the ceiling, or out of a wall beside them.
+ */
 export interface DiveMove extends MoveBase {
 	kind: "dive";
 	mark: MarkKind;
 	/** How long it is out of reach. */
 	time: number;
+	/** How far its landing hits; zero for one that only comes out there and hurts nobody by it. */
 	radius: number;
+	/** Whether it comes out of the wall or the pillar nearest to the character instead of under them. */
+	at?: "wall";
+	/** The speed it goes under the floor at, from where it went in; without one it comes out anywhere. */
+	travels?: number;
+}
+
+/**
+ * Throws something in an arc, which lies with its fuse lit before it bursts, or a weapon that flies straight and
+ * comes back. Either can be hit back at it.
+ */
+export interface ThrowMove extends MoveBase {
+	kind: "throw";
+	/** Seconds in the air; a weapon that comes back goes at a speed of its own. */
+	flies: number;
+	/** Seconds it lies on the floor before it bursts. */
+	fuse?: number;
+	/** How high it goes. */
+	height?: number;
+	radius: number;
+	comes?: boolean;
+}
+
+/** Holds still with its guard up for a moment, and answers a blow from its front with another attack. */
+export interface PoiseMove extends MoveBase {
+	kind: "poise";
+	time: number;
+	/** The attack it answers with. */
+	answer: string;
 }
 
 /** Brings others, strengthens those already there, or mends them. */
@@ -122,4 +156,12 @@ export interface CallMove extends MoveBase {
 }
 
 /** Any attack. */
-export type Move = RunMove | ShotMove | SweepMove | SlamMove | DiveMove | CallMove;
+export type Move =
+	| RunMove
+	| ShotMove
+	| SweepMove
+	| SlamMove
+	| DiveMove
+	| CallMove
+	| ThrowMove
+	| PoiseMove;

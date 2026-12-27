@@ -21,8 +21,8 @@ import { RAISES } from "./balance";
 import { ALLIES } from "./kinds/index";
 import { RAISED } from "./kinds/raised";
 
-/** The attacks an ally can take from a species: all but the calls, since nobody else comes with it. */
-type Blow = Exclude<Move, { kind: "call" }>;
+/** The attacks an ally can take from a species: all but the calls, since nobody else comes with it, and what hits nobody by itself. */
+type Blow = Exclude<Move, { kind: "call" | "poise" }>;
 
 /** The forms of each species, worked out once. */
 const FORMS = new Map<FoeSpecies, readonly AllyData[]>();
@@ -44,7 +44,7 @@ function hitsOf(move: Blow): number {
 function lengthOf(move: Blow): number {
 	if (move.kind === "shoot") return Math.max(0.2, ((move.times ?? 1) - 1) * (move.gap ?? 0) + 0.05);
 	if (move.kind === "slam") return Math.max(0.2, ((move.count ?? 1) - 1) * (move.gap ?? 0) + 0.05);
-	return move.time;
+	return move.kind === "throw" ? 0.2 : move.time;
 }
 
 /** What a shot of a foe is in the hands of an ally. */
@@ -98,6 +98,9 @@ function formOf(species: Species, move: Blow): AllyData {
 		...(move.kind === "shoot" ? { shot: shotOf(species, move)! } : {}),
 		...(move.kind === "run" ? { runs: { speed: move.speed, touch: move.touch ?? 14 } } : {}),
 		...(move.kind === "slam" ? { slams: slamOf(move) } : {}),
+		...(move.kind === "throw"
+			? { slams: { at: "hero", radius: move.radius, count: 1, gap: 0, apart: 24, shape: "chase" } }
+			: {}),
 		...(move.kind === "dive" ? { dives: { radius: move.radius } } : {}),
 	};
 }
@@ -107,9 +110,10 @@ export function formsOf(name: FoeSpecies): readonly AllyData[] {
 	let known = FORMS.get(name);
 	if (known !== undefined) return known;
 	let species: Species = SPECIES[name];
-	let forms = species.moves.flatMap((move) =>
-		move.kind === "call" ? [] : [formOf(species, move)],
-	);
+	let forms = species.moves.flatMap((move) => {
+		if (move.kind === "call" || move.kind === "poise") return [];
+		return move.kind === "dive" && move.radius === 0 ? [] : [formOf(species, move)];
+	});
 	FORMS.set(name, forms);
 	return forms;
 }

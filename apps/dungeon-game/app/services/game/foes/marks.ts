@@ -13,6 +13,7 @@ import { sweepAllies } from "../allies/hits";
 import { quarryOf } from "../allies/state";
 import { directionTo } from "../combat";
 import { blowOf } from "../last-blow";
+import { isBlocked, standingOn } from "../movement";
 
 import type { Mark, MarkKind } from "./mind";
 import type { DiveMove, RunMove, SlamMove } from "./moves";
@@ -25,6 +26,9 @@ import { quench } from "./traits";
 
 /** The share of its warning a mark follows the character for; the rest is the time to step out. */
 const FOLLOWS = 0.55;
+
+/** How far from the character, at least, somebody walks out of a wall. */
+const BESIDE = 14;
 
 /** How close a foe has to be to a blow of its own for a well-timed block to throw it off balance. */
 export const WITHIN_REACH = 42;
@@ -98,16 +102,68 @@ export function aimSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): void
 
 /** Shows the place a dive comes back to, which follows the character for most of it. */
 export function markDive(game: Game, foe: Foe, move: DiveMove): Mark {
-	let mark = createMark(foe, quarryOf(game, foe), {
+	let quarry = quarryOf(game, foe);
+	let isTravel = move.travels !== undefined;
+	let start = move.at === "wall" ? besideWall(game, quarry) : quarry;
+	let mark = createMark(foe, isTravel ? foe : start, {
 		kind: move.mark,
 		radius: move.radius,
 		lands: move.time,
 		power: powerOf(foe, move),
 		effects: move.effects ?? null,
 		follows: true,
+		...(move.radius === 0 ? { isWay: true } : {}),
+		...(move.at === "wall" ? { hugs: true } : {}),
+		...(isTravel ? { speed: move.travels! } : {}),
 	});
 	mindOf(foe).marks.push(mark);
 	return mark;
+}
+
+/**
+ * The free place against a wall or a pillar nearest to a point, a step away from it, where somebody could walk out
+ * of the stone; the point itself in a room without any.
+ */
+export function besideWall(game: Game, near: Vector): Vector {
+	let { room } = game;
+	let best: Vector = { x: near.x, y: near.y };
+	let least = Infinity;
+	for (let row = 0; row < room.tiles.length; row++) {
+		for (let column = 0; column < room.tiles[row]!.length; column++) {
+			let isStone = [
+				[0, -1],
+				[0, 1],
+				[-1, 0],
+				[1, 0],
+			].some(([x, y]) => "#o".includes(room.tiles[row + y!]?.[column + x!] ?? "."));
+			if (room.tiles[row]![column] !== "." || !isStone) continue;
+			let at = standingOn(column, row);
+			let far = Math.hypot(at.x - near.x, at.y - near.y);
+			if (far < BESIDE || far >= least || isBlocked(game, at)) continue;
+			[best, least] = [at, far];
+		}
+	}
+	return best;
+}
+
+/** Moves a mark with whoever its foe goes for: over them, along the walls, or as fast as it digs. */
+function follow(game: Game, foe: Foe, mark: Mark, seconds: number): void {
+	let quarry = quarryOf(game, foe);
+	if (mark.hugs === true) {
+		Object.assign(mark, besideWall(game, quarry));
+		return;
+	}
+	if (mark.speed === undefined) {
+		mark.x = quarry.x;
+		mark.y = quarry.y;
+		return;
+	}
+	let far = Math.hypot(quarry.x - mark.x, quarry.y - mark.y);
+	let way = directionTo(mark, quarry);
+	let gone = Math.min(far, mark.speed * seconds);
+	mark.x += way.x * gone;
+	mark.y += way.y * gone;
+	if (!isBlocked(game, mark)) Object.assign(foe, { x: mark.x, y: mark.y });
 }
 
 /** Leaves fire or venom behind a run. */
@@ -178,12 +234,11 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 	for (let mark of mind.marks) {
 		let before = mark.time;
 		mark.time += seconds;
-		if (mark.follows && !isLost(foe) && mark.time < mark.lands * FOLLOWS) {
-			let quarry = quarryOf(game, foe);
-			mark.x = quarry.x;
-			mark.y = quarry.y;
-		}
-		if (mark.time < mark.lands) continue;
+		let stops = mark.lands * FOLLOWS;
+		if (mark.follows && !isLost(foe) && mark.time < stops) follow(game, foe, mark, seconds);
+		else if (mark.speed !== undefined && before < stops)
+			Object.assign(mark, { x: foe.x, y: foe.y });
+		if (mark.time < mark.lands || mark.isWay === true) continue;
 		let isLanding = before < mark.lands;
 		if (isLanding) game.emit("slam", mark);
 		if (!isLanding && mark.lasts === 0) continue;
