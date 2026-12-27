@@ -53,6 +53,7 @@ const USES: Readonly<Record<Fixture["kind"], Use>> = {
 	counter: "talk",
 	embers: "dodge",
 	chest: "open",
+	bookcase: "open",
 	loot: "use",
 };
 

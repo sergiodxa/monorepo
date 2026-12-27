@@ -36,7 +36,7 @@ const HOME_TILES: ReadonlyArray<string> = [
 /** The home's door to the street, in the middle of its lower wall. */
 export const HOME_DOOR: Readonly<Vector> = { x: 160, y: 160 };
 
-/** The character's own room: a bed, the statue of their god, their chest, and the door to the town. */
+/** The character's own room: a bed, the statue of their god, their chest, their bookcase, and the door to the town. */
 export function createHome(): Room {
 	return {
 		id: 0,
@@ -49,6 +49,7 @@ export function createHome(): Room {
 			{ kind: "bed", x: 98, y: 108 },
 			{ kind: "statue", x: 160, y: 99 },
 			{ kind: "chest", x: 203, y: 104 },
+			{ kind: "bookcase", x: 231, y: 104 },
 			{ kind: "door", building: "home", ...HOME_DOOR },
 		],
 		crystals: [],

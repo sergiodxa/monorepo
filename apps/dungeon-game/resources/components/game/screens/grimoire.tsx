@@ -25,20 +25,27 @@ export function GrimoireView(handle: Handle<ScreenProps>) {
 		let { engine, t } = play;
 		if (engine.reading === null) return null;
 		return (
-			<GrimoireMenu id={id} t={t} spell={engine.reading.spell} magic={engine.progress.magic} />
+			<GrimoireMenu
+				id={id}
+				t={t}
+				spell={engine.reading.spell}
+				magic={engine.progress.magic}
+				isShelved={engine.reading.isShelved ?? false}
+			/>
 		);
 	};
 }
 
 /** Learns the spell of the book, in the place of another when one is given, and keeps it at once. */
 function learn(play: Play, forgotten?: number): void {
-	let { engine, notices, playthrough, screens } = play;
+	let { bookcase, engine, notices, playthrough, screens } = play;
 	let { reading } = engine;
 	if (reading === null) return;
 	if (forgotten !== undefined) screens.close(`${GRIMOIRE_ID}-${FORGET_INTENTS[forgotten]!}`);
 	screens.close(GRIMOIRE_ID);
 	let answer = forgotten === undefined ? engine.learn() : engine.forget(forgotten);
 	if (answer !== "learned") return void play.update();
+	if (reading.isShelved === true) return bookcase.tellLearned(reading.spell);
 	playthrough.save();
 	notices.say(() => play.t("magic.learned", { spell: spellName(play.t, reading.spell) }));
 }
@@ -54,6 +61,10 @@ export const GRIMOIRE_SCREEN: Screen = {
 	},
 	intents: {
 		learn: (play) => learn(play),
+		"take-book": ({ bookcase, screens }) => {
+			screens.close(GRIMOIRE_ID);
+			bookcase.takeBack();
+		},
 		...Object.fromEntries(
 			FORGET_INTENTS.map((intent, slot) => [intent, (play: Play) => learn(play, slot)]),
 		),

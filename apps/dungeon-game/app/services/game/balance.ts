@@ -534,6 +534,9 @@ export const GRIMOIRES = {
 	follower: { chest: 0.2, opened: 0.6, most: 4, own: 0.5 },
 } as const;
 
+/** The grimoires in the bookcase at home from which it looks fuller, one step for each number. */
+export const LIBRARY = { steps: [1, 6, 14, 28] } as const;
+
 /** Coins for each part of a monster. */
 export const PART_PRICES: Readonly<Record<PartKind, number>> = {
 	wing: 12,

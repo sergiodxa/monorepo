@@ -132,6 +132,7 @@ export default {
 		shallower: "Go up to floor {$floor}",
 		bag: "Take back your bag",
 		chest: "Open the chest",
+		bookcase: "Look at your books",
 		loot: "Pick it up",
 		passage: "Take the passage to the other stairs",
 		campfire: "Rest by the fire",

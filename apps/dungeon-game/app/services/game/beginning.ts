@@ -13,7 +13,7 @@ import { BELT } from "./balance";
 import { GIFTS } from "./gifts";
 import { putItem } from "./inventory";
 import { basicJob } from "./jobs";
-import { giveFirstSpells } from "./magic/progress";
+import { learnFromGod } from "./library";
 import { beltRoom } from "./trade";
 
 /** What a new character has to do next: choose a god, or register at the Guild. */
@@ -74,7 +74,7 @@ export function giveGift(progress: Progress, god: GodId): Gift {
 		progress.chest.items.push(item);
 		return { item, place: "chest" };
 	});
-	return { god, pieces, spells: giveFirstSpells(progress.magic, god), isSent: isNew };
+	return { god, pieces, spells: learnFromGod(progress, god), isSent: isNew };
 }
 
 /** What the Guild has just given a new character, for the page to show. */

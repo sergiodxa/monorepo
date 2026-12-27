@@ -76,21 +76,26 @@ function isIdle(game: Game, one: Usable): boolean {
 	}
 }
 
-/** The closest fixture within reach, whoever is around. */
+/** The closest fixture within reach, whoever is around. The bookcase waits for a place where nothing else is. */
 function closestFixture(game: Game): Usable | null {
 	let { hero, room, services } = game;
 	if (hero.action.kind !== "free" || room.foes.some(isAwake)) return null;
 	let found: Usable | null = null;
 	let closest = Infinity;
+	let bookcase: Usable | null = null;
 	for (let fixtures of [room.fixtures, services]) {
 		for (let fixture of fixtures) {
 			let distance = Math.hypot(fixture.x - hero.x, fixture.y - hero.y);
 			let reach = fixture.kind === "altar" ? REACH.altar : REACH.fixture;
 			if (distance >= Math.min(closest, reach) || isIdle(game, fixture)) continue;
+			if (fixture.kind === "bookcase") {
+				bookcase = fixture;
+				continue;
+			}
 			[found, closest] = [fixture, distance];
 		}
 	}
-	return found;
+	return found ?? bookcase;
 }
 
 /** Who the character could talk to right now: the closest person, when no fixture is closer. */

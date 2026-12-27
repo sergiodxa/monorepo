@@ -21,6 +21,7 @@ import type { Fate } from "./guildmates/lost";
 import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
+import type { Library } from "./library";
 import type { Boon } from "./magic/boons";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
@@ -378,6 +379,7 @@ export interface Fixture extends Vector {
 		| "high-altar"
 		| "memorial"
 		| "chest"
+		| "bookcase"
 		| "loot";
 	/** The god an altar of the church is for. */
 	god?: GodId;
@@ -973,6 +975,8 @@ export interface Progress {
 	hasGlow: boolean;
 	/** The spells known, by the button that casts each. */
 	magic: MagicProgress;
+	/** The bookcase at home, and every spell the character ever got. */
+	library: Library;
 	/** The levels already finished, their skills, and the god's mission; `attributes` is the layer in progress. */
 	growth: GrowthProgress;
 	/** The cheats in use, and whether any ever was. */

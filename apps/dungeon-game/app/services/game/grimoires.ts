@@ -20,11 +20,11 @@ import { knownSpell } from "./magic/progress";
 import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 
 /** What decides which books there are for a character. */
-type Reader = Pick<Progress, "bag" | "chest" | "deepest" | "jobs" | "magic">;
+type Reader = Pick<Progress, "bag" | "chest" | "deepest" | "jobs" | "library" | "magic">;
 
-/** The spells of a rank the character neither knows nor has a book about. */
-function newTo({ bag, chest, magic }: Reader, rank: SpellRank): SpellId[] {
-	let owned = [...bag.items, ...chest.items].flatMap((item) =>
+/** The spells of a rank the character neither knows nor has a book about, in the bag, in the chest or in the bookcase. */
+function newTo({ bag, chest, library, magic }: Reader, rank: SpellRank): SpellId[] {
+	let owned = [...bag.items, ...chest.items, ...library.books].flatMap((item) =>
 		item.type === "grimoire" ? [item.spell] : [],
 	);
 	return SPELLS.filter(

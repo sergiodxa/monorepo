@@ -96,7 +96,10 @@ namespace Slot {
 	}
 }
 
-/** One place of a window of slots, which the pointer can stop at. */
+/**
+ * One place of a window of slots, which the pointer can stop at. The window sets how large it is with
+ * `--place`, and how far from its left side the foot starts with `--aside`.
+ */
 export function Slot(handle: Handle<Slot.Props>) {
 	return () => {
 		let { autofocus = false, children, foot, id, isEmpty = false, label } = handle.props;
@@ -113,8 +116,8 @@ export function Slot(handle: Handle<Slot.Props>) {
 					display: "grid",
 					flex: "none",
 					boxSizing: "border-box",
-					inlineSize: px(FRAME.size),
-					blockSize: px(FRAME.size),
+					inlineSize: `var(--place, ${px(FRAME.size)})`,
+					blockSize: `var(--place, ${px(FRAME.size)})`,
 					margin: "0",
 					padding: "0",
 					border: "0",
@@ -130,7 +133,7 @@ export function Slot(handle: Handle<Slot.Props>) {
 					data-foot
 					mix={css({
 						position: "absolute",
-						insetInline: "0 var(--beside, 0px)",
+						insetInline: "var(--aside, 0px) var(--beside, 0px)",
 						insetBlockEnd: "var(--under)",
 						blockSize: `calc(var(--foot) - var(--under) - ${px(4)})`,
 						overflow: "hidden",

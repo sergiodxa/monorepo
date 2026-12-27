@@ -44,16 +44,18 @@ namespace GrimoireMenu {
 		/** The spell it teaches. */
 		spell: SpellId;
 		magic: MagicProgress;
+		/** Whether the book is in the library, which can give it back to the bag. */
+		isShelved?: boolean;
 	}
 }
 
 /**
- * Shows the spell. The page answers the `learn` intent and one for each place that is forgotten; any
- * other choice closes the book, which stays with the character.
+ * Shows the spell. The page answers the `learn` intent, one for each place that is forgotten and
+ * `take-book` for one of the library; any other choice closes the book, which stays where it was.
  */
 export function GrimoireMenu(handle: Handle<GrimoireMenu.Props>) {
 	return () => {
-		let { id, magic, spell, t } = handle.props;
+		let { id, isShelved = false, magic, spell, t } = handle.props;
 		let name = spellName(t, spell);
 		let standing = standingOf(magic, spell);
 		let known = magic.slots.flatMap((slot, index) => (slot === null ? [] : [{ ...slot, index }]));
@@ -124,6 +126,9 @@ export function GrimoireMenu(handle: Handle<GrimoireMenu.Props>) {
 												{t("magic.forget", { spell: spellName(t, old), level })}
 											</Choice>
 										))}
+										{isShelved ? (
+											<Choice intent="take-book">{t("belongings.library.take")}</Choice>
+										) : null}
 									</Menu>
 								</div>
 							</div>

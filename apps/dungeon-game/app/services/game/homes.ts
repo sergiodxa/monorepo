@@ -22,6 +22,7 @@ interface HomeRoom {
 	bed: Vector;
 	statue: Vector;
 	chest: Vector;
+	bookcase: Vector;
 }
 
 /** The inside of a building with a counter: its rows, where it is used and where its keeper stands. */
@@ -45,6 +46,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, HomeRoom>> = {
 		bed: { x: 78, y: 108 },
 		statue: { x: 160, y: 99 },
 		chest: { x: 198, y: 104 },
+		bookcase: { x: 227, y: 104 },
 	},
 	house: {
 		rows: [
@@ -58,6 +60,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, HomeRoom>> = {
 		bed: { x: 62, y: 108 },
 		statue: { x: 160, y: 95 },
 		chest: { x: 90, y: 104 },
+		bookcase: { x: 74, y: 150 },
 	},
 	"large-house": {
 		rows: [
@@ -71,6 +74,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, HomeRoom>> = {
 		bed: { x: 57, y: 132 },
 		statue: { x: 160, y: 95 },
 		chest: { x: 96, y: 104 },
+		bookcase: { x: 277, y: 104 },
 	},
 	mansion: {
 		rows: [
@@ -84,6 +88,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, HomeRoom>> = {
 		bed: { x: 41, y: 132 },
 		statue: { x: 160, y: 95 },
 		chest: { x: 80, y: 104 },
+		bookcase: { x: 286, y: 104 },
 	},
 };
 
@@ -140,14 +145,15 @@ function roomWith(
 	};
 }
 
-/** The inside of the character's home at a stage, with its bed, its statue, its chest once it is their own, and its door. */
+/** The inside of the character's home at a stage, with its bed, its statue, its chest, its bookcase and its door. */
 export function createHomeOf(stage: HomeStage): Room {
 	if (stage === "room") return createHome();
-	let { bed, chest, rows, statue } = HOME_ROOMS[stage];
+	let { bed, bookcase, chest, rows, statue } = HOME_ROOMS[stage];
 	let fixtures: Room["fixtures"] = [
 		{ kind: "bed", ...bed },
 		{ kind: "statue", ...statue },
 		{ kind: "chest", ...chest },
+		{ kind: "bookcase", ...bookcase },
 	];
 	return { ...roomWith(rows, "home", fixtures), home: stage };
 }

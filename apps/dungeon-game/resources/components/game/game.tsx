@@ -42,6 +42,7 @@ import { INVENTORY_SCREEN } from "./screens/inventory";
 import { JOURNAL_SCREEN } from "./screens/journal";
 import { LETTERS_SCREEN } from "./screens/letters";
 import { LEVEL_SCREEN } from "./screens/level";
+import { LIBRARY_SCREEN } from "./screens/library";
 import { MAP_SCREEN } from "./screens/map";
 import { MEETING_SCREEN } from "./screens/meeting";
 import { MEMORIAL_SCREEN } from "./screens/memorial";
@@ -74,6 +75,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	ENCOUNTER_SCREEN,
 	TRADE_SCREEN,
 	CHEST_SCREEN,
+	LIBRARY_SCREEN,
 	ARRIVAL_SCREEN,
 	GOD_SCREEN,
 	MEMORIAL_SCREEN,

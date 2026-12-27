@@ -25,6 +25,7 @@ import type { Screen } from "./screen";
 
 import { Bargain } from "./bargain";
 import { Belongings } from "./belongings";
+import { Bookcase } from "./bookcase";
 import { bossNames } from "./boss-bar";
 import { CheatDesk } from "./cheat-desk";
 import { Dresser } from "./dresser";
@@ -108,6 +109,7 @@ export class Play {
 	readonly belongings = new Belongings(this);
 	readonly improving = new Improving(this);
 	readonly stash = new Stash(this);
+	readonly bookcase = new Bookcase(this);
 	readonly run = new Run(this);
 	readonly memorial = new Memorial(this);
 	readonly saving = new Saving(this);

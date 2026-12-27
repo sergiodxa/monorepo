@@ -18,6 +18,7 @@ import { createFoe } from "../foes/create";
 import { isLone } from "../foes/guardian";
 import { askingOf, choosingOf } from "../growth/prayer";
 import { rise } from "../growth/rise";
+import { noteSpell } from "../library";
 import { findMythic } from "../loot";
 import { swapSpells } from "../magic/progress";
 import { takenIn } from "../named/having";
@@ -177,12 +178,13 @@ function worship(game: Game, god: GodId): void {
 
 /** Puts a spell in a slot at a level. One already in another slot changes places with what this one had. */
 function teach(game: Game, { level, slot, spell }: Extract<Cheat, { kind: "spell" }>): void {
-	let { magic } = game.progress;
+	let { library, magic } = game.progress;
 	let { slots } = magic;
 	if (slots[slot] === undefined) return;
 	let known = slots.findIndex((one) => one?.spell === spell);
 	if (known !== -1 && known !== slot) swapSpells(magic, known, slot);
 	slots[slot] = { spell, level: between(level, 1, SPELL_LEVEL), uses: 0 };
+	noteSpell(library, spell, { kind: "code" });
 }
 
 /** Keeps the lasting cheats working for a step: wounds close, the mana is full and every foe is rare. */

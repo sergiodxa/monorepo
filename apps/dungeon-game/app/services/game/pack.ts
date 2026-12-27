@@ -19,6 +19,7 @@ import { grimoireIn, noteChest } from "./grimoires";
 import { tell } from "./growing";
 import { hasRoomFor, putItem } from "./inventory";
 import { createGems } from "./items";
+import { noteSpell } from "./library";
 import { hasGem, openChest } from "./loot";
 import { takenIn } from "./named/having";
 import { REACH } from "./reach";
@@ -166,6 +167,7 @@ export function unlock(game: Game, chest: Fixture): void {
 	let gems = hasGem(game.seed, progress) ? 1 : 0;
 	let book = grimoireIn(game.seed, progress, floor);
 	noteChest(progress.magic, book);
+	if (book !== null) noteSpell(progress.library, book.spell, { kind: "chest", floor });
 	chest.isOpen = true;
 	progress.opened.push(keyOf(floor, game.current));
 	progress.coins += coins;

@@ -25,8 +25,9 @@ import { CANDIDATES, newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
 import { createGems, createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
+import { LIBRARY_SCHEMA, libraryFrom, SAVED_GRIMOIRE } from "./library";
 import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
-import { MAGIC_SCHEMA, noMagic, SAVED_SPELL } from "./magic/progress";
+import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { rivalsSchema } from "./rivals/state";
 import { tripSchema } from "./trip/save";
@@ -122,11 +123,7 @@ const ITEM = s.variant("type", {
 	focus: FOCUS,
 	part: PART,
 	gem: GEM,
-	grimoire: s.object({
-		type: s.literal("grimoire"),
-		id: s.string(),
-		spell: SAVED_SPELL,
-	}),
+	grimoire: SAVED_GRIMOIRE,
 });
 
 /** What either hand can hold. */
@@ -224,61 +221,68 @@ const GUILDMATES_SCHEMA = s.object({
 	lost: s.defaulted(s.nullable(LOST_GUILDMATE), null),
 });
 
+/** What is saved of a playthrough, with no library when it is from before there was one. */
+const PROGRESS = s.object({
+	god: s.defaulted(s.nullable(s.enum_(GODS)), null),
+	registered: s.defaulted(s.boolean(), true),
+	reputation: s.defaulted(s.number(), REPUTATION.start),
+	jobs: s.defaulted(JOBS, noJobs),
+	day: s.number(),
+	time: s.defaulted(s.number(), DAY.first),
+	attributes: SCORES,
+	pending: SCORES,
+	crystals: s.number(),
+	coins: s.defaulted(s.number(), 0),
+	gear: s.defaulted(GEAR, startingGear),
+	belt: s.defaulted(BELT, startingBelt),
+	bag: s.defaulted(s.object({ size: s.enum_(BAG_SIZES), items: s.array(ITEM) }), newBag),
+	chest: s.defaulted(s.object({ items: s.array(ITEM), coins: s.number() }), newChest),
+	bags: s.array(
+		s.object({
+			floor: s.defaulted(s.number(), 1),
+			room: s.number(),
+			x: s.number(),
+			y: s.number(),
+			crystals: s.number(),
+			count: s.number(),
+			coins: s.defaulted(s.number(), 0),
+			items: s.defaulted(s.array(ITEM), () => []),
+		}),
+	),
+	rivals: rivalsSchema(ITEM),
+	market: s.defaulted(
+		s.object({
+			bought: s.array(s.string()),
+			found: s.array(EQUIPMENT),
+			lost: s.defaulted(s.array(LOST_BAG), () => []),
+		}),
+		newMarket,
+	),
+	opened: s.defaulted(s.array(s.string()), () => []),
+	made: s.defaulted(s.number(), 0),
+	deepest: s.defaulted(s.number(), 0),
+	passages: s.defaulted(s.array(s.number()), () => []),
+	world: worldSchema(EQUIPMENT),
+	economy: s.defaulted(ECONOMY, newEconomy),
+	hasGlow: s.defaulted(s.boolean(), false),
+	magic: s.defaulted(MAGIC_SCHEMA, noMagic),
+	growth: GROWTH,
+	cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
+	knowsGems: s.defaulted(s.boolean(), false),
+	findings: s.defaulted(FINDINGS_SCHEMA, noFindings),
+	guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
+	library: s.defaulted(s.nullable(LIBRARY_SCHEMA), null),
+});
+
 /** Everything a playthrough keeps between visits. */
 const SAVE = s.object({
 	version: s.literal(SAVE_VERSION),
 	seed: s.number(),
 	look: LOOK,
-	progress: s.object({
-		god: s.defaulted(s.nullable(s.enum_(GODS)), null),
-		registered: s.defaulted(s.boolean(), true),
-		reputation: s.defaulted(s.number(), REPUTATION.start),
-		jobs: s.defaulted(JOBS, noJobs),
-		day: s.number(),
-		time: s.defaulted(s.number(), DAY.first),
-		attributes: SCORES,
-		pending: SCORES,
-		crystals: s.number(),
-		coins: s.defaulted(s.number(), 0),
-		gear: s.defaulted(GEAR, startingGear),
-		belt: s.defaulted(BELT, startingBelt),
-		bag: s.defaulted(s.object({ size: s.enum_(BAG_SIZES), items: s.array(ITEM) }), newBag),
-		chest: s.defaulted(s.object({ items: s.array(ITEM), coins: s.number() }), newChest),
-		bags: s.array(
-			s.object({
-				floor: s.defaulted(s.number(), 1),
-				room: s.number(),
-				x: s.number(),
-				y: s.number(),
-				crystals: s.number(),
-				count: s.number(),
-				coins: s.defaulted(s.number(), 0),
-				items: s.defaulted(s.array(ITEM), () => []),
-			}),
-		),
-		rivals: rivalsSchema(ITEM),
-		market: s.defaulted(
-			s.object({
-				bought: s.array(s.string()),
-				found: s.array(EQUIPMENT),
-				lost: s.defaulted(s.array(LOST_BAG), () => []),
-			}),
-			newMarket,
-		),
-		opened: s.defaulted(s.array(s.string()), () => []),
-		made: s.defaulted(s.number(), 0),
-		deepest: s.defaulted(s.number(), 0),
-		passages: s.defaulted(s.array(s.number()), () => []),
-		world: worldSchema(EQUIPMENT),
-		economy: s.defaulted(ECONOMY, newEconomy),
-		hasGlow: s.defaulted(s.boolean(), false),
-		magic: s.defaulted(MAGIC_SCHEMA, noMagic),
-		growth: GROWTH,
-		cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
-		knowsGems: s.defaulted(s.boolean(), false),
-		findings: s.defaulted(FINDINGS_SCHEMA, noFindings),
-		guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
-	}),
+	progress: PROGRESS.transform(({ library, ...progress }) => ({
+		...progress,
+		library: library ?? libraryFrom(progress),
+	})),
 });
 
 /** The trip in progress, for a playthrough saved on a floor. */

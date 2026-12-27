@@ -16,6 +16,7 @@ import { BAGS, LOOT, STOCK } from "./balance";
 import { grimoiresOn } from "./grimoires";
 import { putItem, roomIn, takeItem } from "./inventory";
 import { isDurable } from "./items";
+import { noteSpell } from "./library";
 import { makeEquipment, rollShape } from "./loot";
 import { isPriceless, isTraded, pricesOf } from "./prices";
 import { standingOf } from "./reputation";
@@ -90,6 +91,8 @@ export function buyOffer(
 	let trade = charge(progress, offer.price);
 	if (trade.status === "failure") return trade;
 	putItem(progress, "bag", offer.item);
+	if (offer.item.type === "grimoire")
+		noteSpell(progress.library, offer.item.spell, { kind: "shop" });
 	let { bought, found } = progress.market;
 	progress.market = {
 		...progress.market,

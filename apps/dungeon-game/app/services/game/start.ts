@@ -19,6 +19,7 @@ import { newGrowth } from "./growth/layers";
 import { newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
 import { noJobs } from "./jobs";
+import { newLibrary } from "./library";
 import { noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { noAttributes } from "./progress";
@@ -114,6 +115,7 @@ export function newProgress({
 		economy: newEconomy(),
 		hasGlow: false,
 		magic: noMagic(),
+		library: newLibrary(),
 		growth: newGrowth(),
 		cheats: noCheats(),
 		knowsGems: false,

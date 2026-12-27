@@ -103,9 +103,10 @@ import { bedsideOf, createHomeOf } from "./homes";
 import { discardItem } from "./inventory";
 import { mendTo } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
+import { learnFromGod, shelvedBook, spendBook } from "./library";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
-import { forgetSpell, giveFirstSpells, knownSpell, learnSpell } from "./magic/progress";
+import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
 import { withNamed } from "./named/named";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { stepPeople } from "./people";
@@ -211,8 +212,10 @@ export class Game {
 	readonly magic: Magic;
 	/** Whether the chest at home is open; the game waits until {@link closeChest}. */
 	storing = false;
-	/** The grimoire being read; the game waits until its spell is learned or it is closed. */
-	reading: { id: string; spell: SpellId } | null = null;
+	/** Whether the bookcase at home is open; the game waits until {@link closeLibrary}. */
+	browsing = false;
+	/** The grimoire being read, from the bag or the bookcase; the game waits until its spell is learned or it is closed. */
+	reading: { id: string; spell: SpellId; isShelved?: boolean } | null = null;
 	/** The step of a prayer the player is reading; the game waits until {@link answerPrayer}. */
 	prayer: Prayer | null = null;
 	/** Where the Guild has just stopped the character; the game waits until {@link closeGate}. */
@@ -251,7 +254,7 @@ export class Game {
 	) {
 		progress.jobs.depth ??= progress.deepest;
 		progress.world = settleWorld(progress.world, progress.deepest);
-		giveFirstSpells(progress.magic, progress.god);
+		learnFromGod(progress, progress.god);
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
 		this.#ways = new Ways(this, this.#strolls);
@@ -309,6 +312,7 @@ export class Game {
 		let { choosing, gate, gift, prayer, reading, storing, trading, visiting, welcome } = this;
 		return (
 			storing ||
+			this.browsing ||
 			this.isRemembering ||
 			this.isTaught ||
 			[choosing, gate, gift, prayer, reading, trading, visiting, welcome].some(
@@ -444,16 +448,25 @@ export class Game {
 		return true;
 	}
 
+	/** Opens a grimoire of the bookcase, answering whether there was one; it stays there until its spell is learned. */
+	readShelved(spell: SpellId): boolean {
+		let book = shelvedBook(this.progress.library, spell);
+		if (book === null) return false;
+		this.reading = { id: book.id, spell, isShelved: true };
+		return true;
+	}
+
 	/**
 	 * Learns the spell of the grimoire being read, which spends it and closes it. One already known, or
 	 * without a free slot for it, keeps the book open; null when none is being read.
 	 */
 	learn(): ReturnType<typeof learnSpell> | null {
 		if (this.reading === null) return null;
-		let { id, spell } = this.reading;
+		let { id, isShelved = false, spell } = this.reading;
 		let answer = learnSpell(this.progress.magic, spell);
 		if (answer !== "learned") return answer;
-		discardItem(this.progress, id, 1);
+		if (isShelved) spendBook(this.progress, spell);
+		else discardItem(this.progress, id, 1);
 		this.reading = null;
 		return answer;
 	}
@@ -669,6 +682,11 @@ export class Game {
 		this.storing = false;
 	}
 
+	/** Steps away from the bookcase, and lets the game go on. */
+	closeLibrary(): void {
+		this.browsing = false;
+	}
+
 	/** Leaves the counter of the bank or the workshop, and lets the game go on. */
 	closeVisit(): void {
 		this.visiting = null;
@@ -830,6 +848,9 @@ export class Game {
 			case "chest":
 				if (this.place === "home") this.storing = true;
 				else unlock(this, fixture);
+				break;
+			case "bookcase":
+				this.browsing = true;
 				break;
 		}
 		this.#ways.settle();

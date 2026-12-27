@@ -555,7 +555,13 @@ describe("the time of day", () => {
 describe("doors", () => {
 	test("the home's leads out to the street and back in", () => {
 		let game = new Game(3, readyProgress());
-		expect(game.room.fixtures.map((one) => one.kind)).toEqual(["bed", "statue", "chest", "door"]);
+		expect(game.room.fixtures.map((one) => one.kind)).toEqual([
+			"bed",
+			"statue",
+			"chest",
+			"bookcase",
+			"door",
+		]);
 		walkTo(game, { x: 160, y: 150 });
 		expect(game.nearby()).toMatchObject({ kind: "door", building: "home" });
 		expect(press(game)).toEqual(["door"]);
@@ -912,7 +918,13 @@ test("a save from before the town opens at home", async () => {
 
 	expect(game).toMatchObject({ place: "home", floor: 0, people: [], progress });
 	expect(game.nearby()?.kind).toBe("bed");
-	expect(game.room.fixtures.map((one) => one.kind)).toEqual(["bed", "statue", "chest", "door"]);
+	expect(game.room.fixtures.map((one) => one.kind)).toEqual([
+		"bed",
+		"statue",
+		"chest",
+		"bookcase",
+		"door",
+	]);
 });
 
 test("a save from before the hour existed opens at 8 in the morning", async () => {
