@@ -13,7 +13,7 @@ import type { Foe, Vector } from "../types";
 import { quarryOf } from "../allies/state";
 import { directionTo, FACINGS } from "../combat";
 import { isClear, isInSight } from "../floor";
-import { wayTo } from "../movement";
+import { canRun, wayTo } from "../movement";
 
 import type { Move } from "./moves";
 import type { Manner } from "./species";
@@ -78,11 +78,24 @@ function canCall(game: Game, foe: Foe, move: Move & { kind: "call" }): boolean {
 	return brings || (company > 0 && (move.rouses ?? move.mends) !== undefined);
 }
 
+/** Whether a run needs room for the whole body on its way: any but a boss's and those a wall is meant to stop. */
+function needsRoom(foe: Foe, move: Move): boolean {
+	return move.kind === "run" && move.stun === undefined && !isBoss(foe.species);
+}
+
+/** Whether a foe that runs at its prey would meet the corner of something on the way. */
+function isCornered(game: Game, foe: Foe): boolean {
+	if (!movesOf(game, foe).some((move) => needsRoom(foe, move))) return false;
+	return !canRun(game.room, foe, quarryOf(game, foe));
+}
+
 /** Whether nothing stops an attack: the ones that move the foe need floor all the way, and the rest only sight. */
-function canReach(game: Game, foe: Foe, { blind, kind }: Move): boolean {
+function canReach(game: Game, foe: Foe, move: Move): boolean {
+	let { blind, kind } = move;
 	if (blind === true) return true;
 	let { room } = game;
 	let quarry = quarryOf(game, foe);
+	if (needsRoom(foe, move) && !canRun(room, foe, quarry)) return false;
 	let isMoving = kind === "run" || kind === "sweep";
 	return isMoving ? isClear(room, foe, quarry) : isInSight(room, foe, quarry);
 }
@@ -126,13 +139,15 @@ export function isReady(game: Game, foe: Foe, { time, toHero }: Look): boolean {
 
 /** Walks up to the character, around whatever is between them. */
 function approach(game: Game, foe: Foe, { distance, seconds }: Look): void {
-	if (distance <= NEAR && isClear(game.room, foe, quarryOf(game, foe))) return;
+	let isThere = distance <= NEAR && isClear(game.room, foe, quarryOf(game, foe));
+	if (isThere && !isCornered(game, foe)) return;
 	walk(game, foe, wayTo(game.room, foe, quarryOf(game, foe)), speedOf(foe), seconds);
 }
 
 /** Flies toward the character, swinging from side to side at its own pace. */
 function flutter(game: Game, foe: Foe, { distance, seconds, time }: Look): void {
-	if (distance <= NEAR && isClear(game.room, foe, quarryOf(game, foe))) return;
+	let isThere = distance <= NEAR && isClear(game.room, foe, quarryOf(game, foe));
+	if (isThere && !isCornered(game, foe)) return;
 	let way = wayTo(game.room, foe, quarryOf(game, foe));
 	let turn = Math.sin(time * 4 + foe.id * 2.1) * 1.2;
 	let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
@@ -158,7 +173,8 @@ function keepDistance(game: Game, foe: Foe, { distance, seconds, toHero }: Look)
 /** Goes around the character at a distance, and turns back where a wall ends the circle. */
 function circle(game: Game, foe: Foe, look: Look): void {
 	let { distance, seconds, toHero } = look;
-	if (!isClear(game.room, foe, quarryOf(game, foe))) return approach(game, foe, look);
+	let isCut = !isClear(game.room, foe, quarryOf(game, foe)) || isCornered(game, foe);
+	if (isCut) return approach(game, foe, look);
 	let mind = mindOf(foe);
 	let orbit = isBoss(foe.species) ? ORBIT.boss : ORBIT.pack;
 	let pull = Math.max(-1, Math.min(1, (distance - orbit) / 18));

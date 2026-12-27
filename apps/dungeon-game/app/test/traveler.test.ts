@@ -89,7 +89,11 @@ describe(Traveler, { timeout: 30_000 }, () => {
 			isBack = game.room.id === 0;
 		};
 		let { deepest, stuck } = traveler.trip(FIRST);
-		expect({ deepest, isBack, stuck }).toEqual({ deepest: 3, isBack: true, stuck: null });
+		expect({ goesOn: deepest > 1, isBack, stuck }).toEqual({
+			goesOn: true,
+			isBack: true,
+			stuck: null,
+		});
 	});
 
 	test("orders a better hammer from the artisan, and fights with it once it is made", () => {

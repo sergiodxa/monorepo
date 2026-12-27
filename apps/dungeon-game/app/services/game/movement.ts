@@ -60,6 +60,24 @@ function isStraight(room: Room, from: Vector, to: Vector): boolean {
 	);
 }
 
+/** The pixels between the points where a run's feet are tried, few enough to notice the tip of a corner. */
+const STRIDE = 2;
+
+/** How far from the middle of whoever it goes for a run already lands, in pixels. */
+const CONTACT = 12;
+
+/** Whether a figure that runs straight at a point reaches it touching nothing on the way, not even a corner. */
+export function canRun(room: Room, from: Vector, to: Vector): boolean {
+	let distance = Math.hypot(to.x - from.x, to.y - from.y);
+	let steps = Math.ceil(distance / STRIDE);
+	for (let step = 1; step * STRIDE < distance - CONTACT; step++) {
+		let share = step / steps;
+		let at = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+		if (!fits(room, at)) return false;
+	}
+	return true;
+}
+
 /** Where a figure stands in the middle of a tile. */
 export function standingOn(column: number, row: number): Vector {
 	return { x: (column + 0.5) * TILE, y: (row + 0.5) * TILE + FEET.height / 2 };

@@ -209,3 +209,25 @@ describe("one that outlives its first fall", () => {
 		expect(game.room.foes).toHaveLength(0);
 	});
 });
+
+describe("a run", () => {
+	test("reaches somebody who stands still past the corner of a pillar", () => {
+		let stuck: string[] = [];
+		for (let x = 120; x <= 200; x += 5) {
+			for (let hero of [138, 182]) {
+				let game = createFight([{ species: "wolf", at: { x, y: 70 } }], {
+					awake: true,
+					at: { x: hero, y: 122 },
+				});
+				game.room.tiles = game.room.tiles.map((row, index) => {
+					if (index < 3 || index > 10) return row;
+					return index === 6 ? "#........oo........#" : "#..................#";
+				});
+				let kinds = run(game, 14);
+				let isReached = kinds.some((kind) => ["wounded", "stopped", "blocked"].includes(kind));
+				if (!isReached) stuck.push(`${x} to ${hero}`);
+			}
+		}
+		expect(stuck).toEqual([]);
+	});
+});
