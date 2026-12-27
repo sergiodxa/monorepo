@@ -21,7 +21,7 @@ import { GODS } from "../types";
 import { isCity } from "../world/strata";
 
 import { GUILDMATES, guildOf, WORSHIPS } from "./cast";
-import { awayToday, roomOn, whereabouts, whoPrays } from "./whereabouts";
+import { awayToday, calendarOf, roomOn, whereabouts, whoPrays } from "./whereabouts";
 
 const DAYS = Array.from({ length: 200 }, (_, day) => day + 1);
 
@@ -35,7 +35,7 @@ function progressOn(day: number, deepest: number): Progress {
 /** The character on a floor, on a day somebody spends there. */
 function visit(seed: number, floor: number): Game {
 	let isBusy = (day: number) => {
-		let places = [...whereabouts({ seed, day, reach: floor }).values()];
+		let places = [...whereabouts(calendarOf(seed, progressOn(day, floor))).values()];
 		return places.some((place) => place.kind === "below" && place.floor === floor);
 	};
 	let game = new Game(seed, progressOn(DAYS.find(isBusy)!, floor));
@@ -135,7 +135,7 @@ describe("the people of the Guild", () => {
 			goOutside(game);
 			let streets = idsIn(game);
 			enterGuild(game);
-			let expected = [...whereabouts({ seed: 7, day, reach: 12 })];
+			let expected = [...whereabouts(calendarOf(7, progressOn(day, 12)))];
 			expect(idsIn(game)).toEqual(
 				expected
 					.filter(([, { kind }]) => kind === "guild")
@@ -167,7 +167,7 @@ describe("the people of the Guild", () => {
 
 	test("walk back to their corner when the character pushes them to the counter", () => {
 		let day = DAYS.find((one) => {
-			return [...whereabouts({ seed: 7, day: one, reach: 12 }).values()].some(
+			return [...whereabouts(calendarOf(7, progressOn(one, 12))).values()].some(
 				({ kind }) => kind === "guild",
 			);
 		})!;
@@ -195,7 +195,7 @@ describe("the people below", () => {
 				let kind = game.room.world?.kind;
 				expect(kind).toBe(isCity(floor) ? "city" : "safe");
 				let { day } = game.progress;
-				let expected = [...whereabouts({ seed, day, reach: floor })].filter(
+				let expected = [...whereabouts(calendarOf(seed, progressOn(day, floor)))].filter(
 					([, place]) => place.kind === "below" && place.floor === floor,
 				);
 				expect(idsIn(game)).toEqual(expected.map(([id]) => id).sort());
@@ -217,7 +217,7 @@ describe("the people below", () => {
 		for (let floor of [5, 10, 15, 20, 30, 35, 40, 45, 60, 70, 80]) {
 			for (let seed of [1, 2, 3, 4, 5, 6]) {
 				for (let day of DAYS.slice(0, 40)) {
-					let places = whereabouts({ seed, day, reach: floor });
+					let places = whereabouts(calendarOf(seed, progressOn(day, floor)));
 					let here = [...places.values()].filter(
 						(place) => place.kind === "below" && place.floor === floor,
 					);

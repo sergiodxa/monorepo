@@ -107,6 +107,9 @@ const TRADE_INTERIORS: Readonly<Record<TradeId, Interior>> = {
 	},
 };
 
+/** Where the character reads the notice board of the Guild, at the foot of the wall it hangs on. */
+const NOTICE_BOARD: Vector = { x: 64, y: 84 };
+
 /** The keeper of a building, behind the counter. */
 export function createKeeper(building: TradeId): Keeper {
 	return { id: `keeper-${building}`, ...TRADE_INTERIORS[building].keeper };
@@ -125,6 +128,7 @@ export function createInterior(building: TradeId): Room {
 		foes: [],
 		fixtures: [
 			{ kind: "counter", building, ...counter },
+			...(building === "guild" ? [{ kind: "notice-board" as const, ...NOTICE_BOARD }] : []),
 			{ kind: "door", building, ...HOME_DOOR },
 		],
 		crystals: [],

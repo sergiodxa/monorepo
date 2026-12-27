@@ -16,6 +16,7 @@ import type { RoomWorld } from "./world/types";
 
 import { FIXED_STEP, NOTICE_TIME } from "./balance";
 import { directionTo, facingOf } from "./combat";
+import { noteFeat } from "./companions/contract";
 import { isAwake, isBeaten } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
@@ -80,6 +81,8 @@ export function tell(game: Game, happening: Happening): void {
 	);
 	progress.growth = after.growth;
 	game.trip = after.trip;
+	let isBoss = happening.kind === "felled" && happening.isBoss;
+	if (isBoss || after.news.some(({ kind }) => kind === "mission-won")) noteFeat(game);
 	for (let news of after.news) {
 		followMission(game, news);
 		game.emit("growth", game.hero, { news });

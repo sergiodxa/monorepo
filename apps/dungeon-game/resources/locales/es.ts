@@ -124,6 +124,7 @@ export default {
 		altar: "Arrodillarte ante {$god}",
 		"high-altar": "Mirar el altar",
 		memorial: "Leer el memorial",
+		"notice-board": "Buscar compañía",
 		alms: "Agarrar las pociones",
 		"stairs-down": "Bajar al dungeon",
 		"stairs-up": "Salir del dungeon",

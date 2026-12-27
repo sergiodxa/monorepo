@@ -13,6 +13,7 @@ import type { Crystal, DroppedBag, Fixture, Item, Room, Vector } from "./types";
 import { dismissAll } from "./allies/company";
 import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
+import { keepShare } from "./companions/contract";
 import { TILE } from "./floor";
 import { keyOf } from "./floors";
 import { grimoireIn, noteChest } from "./grimoires";
@@ -133,7 +134,7 @@ export function gather(game: Game, lying: Lying, { isSilent = false } = {}): boo
 		if (!isSilent) game.emit("looted", lying, { item: lying.item });
 		return true;
 	}
-	game.carried += CRYSTAL_VALUES[lying.size]!;
+	game.carried += keepShare(game.progress, CRYSTAL_VALUES[lying.size]!);
 	game.shards++;
 	room.crystals = room.crystals.filter((other) => other !== lying);
 	if (!isSilent) game.emit("crystal", lying);

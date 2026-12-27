@@ -61,22 +61,33 @@ export function isOutOfTheWay(
 	return used.every((one) => Math.hypot(one.x - x, one.y - y) > GUILDMATES_AT.clear);
 }
 
-/** Free places of a room for some people, apart from each other; the seed and the day shuffle them. */
+/** How many ways to arrange a crowded room are tried, the last ones with people closer together. */
+const ARRANGEMENTS = [1, 1, 1, 1, 0.75, 0.75, 0.75, 0.6, 0.6, 0.6] as const;
+
+/**
+ * Free places of a room for some people, apart from each other; the seed and the day shuffle them. A room
+ * where they do not fit at first is arranged again, so everyone who is there today can be seen.
+ */
 function spotsIn(game: Game, count: number): Vector[] {
 	let { columns, rows } = sizeOf(game.room);
 	let random = createRandom(game.seed).derive(`spots-${game.floor}-${game.progress.day}`);
 	let tiles = Array.from({ length: columns * rows }, (_, index) =>
 		standingOn(index % columns, Math.floor(index / columns)),
-	);
-	let spots: Vector[] = [];
-	for (let tile of random.shuffle(tiles.filter((one) => isOutOfTheWay(game, one)))) {
-		if (spots.length === count) break;
-		let isApart = spots.every(
-			(one) => Math.hypot(one.x - tile.x, one.y - tile.y) >= GUILDMATES_AT.apart,
-		);
-		if (isApart) spots.push(tile);
+	).filter((one) => isOutOfTheWay(game, one));
+	let best: Vector[] = [];
+	for (let closeness of ARRANGEMENTS) {
+		let spots: Vector[] = [];
+		for (let tile of random.shuffle(tiles)) {
+			if (spots.length === count) break;
+			let isApart = spots.every(
+				(one) => Math.hypot(one.x - tile.x, one.y - tile.y) >= GUILDMATES_AT.apart * closeness,
+			);
+			if (isApart) spots.push(tile);
+		}
+		if (spots.length > best.length) best = spots;
+		if (best.length >= count) break;
 	}
-	return spots;
+	return best;
 }
 
 /** Whether the room the character is in is where somebody spends the day. */

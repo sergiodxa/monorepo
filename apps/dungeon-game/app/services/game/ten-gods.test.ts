@@ -100,7 +100,10 @@ test("the character keeps their god and what they did, with nothing done for the
 test("its people are where they were each day", async () => {
 	let { progress, seed } = await open();
 	for (let [day, places] of PLACES) {
-		expect(told(whereabouts(calendarOf(seed, { ...progress, day }))), `day ${day}`).toBe(places);
+		expect(
+			told(whereabouts({ ...calendarOf(seed, { ...progress, day }), posted: [] })),
+			`day ${day}`,
+		).toBe(places);
 	}
 });
 

@@ -9,6 +9,8 @@
 import type { AllyKind } from "./allies/kinds/index";
 import type { Ally } from "./allies/state";
 import type { CheatProgress } from "./cheats/state";
+import type { CompanyProgress, TrustStep } from "./companions/state";
+import type { SpokenMoment } from "./companions/voice";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind, Stray } from "./foes/mind";
@@ -17,6 +19,7 @@ import type { Falls } from "./foes/species";
 import type { Throw } from "./foes/throws";
 import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
+import type { GuildmateId } from "./guildmates/cast";
 import type { Fate } from "./guildmates/lost";
 import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
@@ -380,6 +383,7 @@ export interface Fixture extends Vector {
 		| "memorial"
 		| "chest"
 		| "bookcase"
+		| "notice-board"
 		| "loot";
 	/** The god an altar of the church is for. */
 	god?: GodId;
@@ -494,6 +498,8 @@ export interface Person extends Vector {
 	talking: boolean;
 	/** The place they never wander far from. */
 	post: Vector;
+	/** Whether they wait for the character there, and look around instead of strolling. */
+	waits?: boolean;
 	/** Where they are walking to, or null while they stand. */
 	goal: Vector | null;
 	/** Time left before they do something else. */
@@ -987,6 +993,8 @@ export interface Progress {
 	findings: Finding[];
 	/** What the character has lived with the other adventurers of the Guild. */
 	guildmates: GuildmatesProgress;
+	/** Which of them are hired to go down with the character, and how well each one knows them. */
+	company: CompanyProgress;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */
@@ -1116,7 +1124,26 @@ export interface GameEvent extends Vector {
 		| "ally-turned"
 		| "ally-flash"
 		| "ally-appear"
-		| "ally-fell";
+		| "ally-fell"
+		| "notice-board"
+		| "hired"
+		| "dismissed"
+		| "companion-joined"
+		| "companion-spoke"
+		| "companion-left"
+		| "trust-grew"
+		| "opened-foe"
+		| "team-blow"
+		| "knelt"
+		| "helped-up";
+	/** Which companion it is about, for the events of the ones hired and for those of any ally. */
+	who?: GuildmateId;
+	/** What made a companion speak, for `companion-spoke`. */
+	moment?: SpokenMoment;
+	/** The step their trust reached, for `trust-grew`. */
+	trust?: TrustStep;
+	/** How a companion parts, for `companion-left`: the trip is done, the character fell, or they were hurt. */
+	parting?: "done" | "fell" | "hurt";
 	/** Which ally it is about. */
 	ally?: AllyKind;
 	/** How far what bursts or lands reaches. */

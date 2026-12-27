@@ -407,6 +407,7 @@ function drawFixture(
 	let { kind } = fixture;
 	if (kind === "door" || kind === "dungeon" || kind === "counter") return;
 	if (kind === "high-altar" || kind === "memorial" || kind === "bookcase") return;
+	if (kind === "notice-board") return;
 	if (kind === "bed" && stageOf(game.room) !== "room") return;
 	if (kind === "chest" && game.place === "home") return;
 	if (kind === "bag" || kind === "chest" || kind === "loot") {

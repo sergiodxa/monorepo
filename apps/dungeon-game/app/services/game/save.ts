@@ -17,6 +17,7 @@ import type { SavedTrip } from "./trip/save";
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
 import { CHEATS_SCHEMA, noCheats } from "./cheats/state";
+import { COMPANY_SCHEMA, noCompany } from "./companions/state";
 import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
 import { GROWTH } from "./growth/schema";
@@ -271,6 +272,7 @@ const PROGRESS = s.object({
 	knowsGems: s.defaulted(s.boolean(), false),
 	findings: s.defaulted(FINDINGS_SCHEMA, noFindings),
 	guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
+	company: s.defaulted(COMPANY_SCHEMA, noCompany),
 	library: s.defaulted(s.nullable(LIBRARY_SCHEMA), null),
 });
 

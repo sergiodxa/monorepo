@@ -11,10 +11,12 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
+import type { BoardProgress } from "../companions/board";
 import type { AdventurerId } from "../economy/state";
 import type { Progress } from "../types";
 
 import { GUILDMATES_AT } from "../balance";
+import { postedToday } from "../companions/board";
 import { ADVENTURERS } from "../economy/state";
 import { DEPTHS } from "../world/balance";
 import { hasSafeZone, isCity } from "../world/strata";
@@ -39,6 +41,10 @@ export interface Calendar {
 	reach: number;
 	/** Whoever is nowhere to be met, and leaves everybody else where they were. */
 	absent?: GuildmateId | null;
+	/** Whoever is hired by the character, who waits for them or is with them and so is nowhere else. */
+	away?: ReadonlyArray<GuildmateId>;
+	/** Whoever stays at the Guild today: the ones on its notice board, and those who rest there. */
+	posted?: ReadonlyArray<GuildmateId>;
 	/** How many gods the playthrough began with, which tells who is in its Guild; all of them by default. */
 	gods?: number;
 }
@@ -95,9 +101,11 @@ function floorsNear(reach: number): number[] {
 export function whoPrays(
 	seed: number,
 	day: number,
-	{ absent = null, gods }: Pick<Calendar, "absent" | "gods"> = {},
+	{ absent = null, away = [], gods, posted = [] }: Partial<Calendar> = {},
 ): GuildmateId[] {
-	return prayersOf(seed, day, guildOf(gods)).filter((id) => id !== absent);
+	return prayersOf(seed, day, guildOf(gods)).filter(
+		(id) => id !== absent && !away.includes(id) && !posted.includes(id),
+	);
 }
 
 /** Whoever would pray on a day with everybody around. */
@@ -128,12 +136,14 @@ function isNewsBearer(id: GuildmateId | null): boolean {
 /**
  * Where everyone is today. A place that is full sends whoever comes next to the streets, and of the three
  * who bring the news one at most is below or absent, so the town never goes without them. Whoever is
- * absent has no place at all.
+ * absent or hired has no place at all.
  */
 export function whereabouts({
 	absent = null,
+	away = [],
 	day,
 	gods,
+	posted = [],
 	reach,
 	seed,
 }: Calendar): ReadonlyMap<GuildmateId, Place> {
@@ -141,15 +151,17 @@ export function whereabouts({
 	let praying = whoPrays(seed, day, { gods });
 	let places = new Map<GuildmateId, Place>();
 	let floors = floorsNear(reach);
-	let taken = { guild: 0, below: 0, news: Number(isNewsBearer(absent)) };
+	let busy = new Set([absent, ...away, ...posted].filter(isNewsBearer));
+	let taken = { guild: posted.length, below: 0, news: busy.size };
 	let crowd = new Map<number, number>();
 	for (let id of random.shuffle(guildOf(gods))) {
 		let habits = HABITS[id];
 		let place = choose(random, habits);
 		let floor = random.pick(floors);
-		if (id === absent) continue;
+		if (id === absent || away.includes(id)) continue;
 		places.set(id, { kind: "street" });
-		if (praying.includes(id)) places.set(id, { kind: "church" });
+		if (posted.includes(id)) places.set(id, { kind: "guild" });
+		else if (praying.includes(id)) places.set(id, { kind: "church" });
 		else if (place === "guild" && taken.guild < GUILDMATES_AT.guild) {
 			taken.guild++;
 			places.set(id, { kind: "guild" });
@@ -169,20 +181,25 @@ export function whereabouts({
 /** The calendar of a playthrough today. */
 export function calendarOf(
 	seed: number,
-	progress: Pick<Progress, "day" | "deepest" | "guildmates" | "jobs" | "world">,
+	progress: BoardProgress & Pick<Progress, "jobs">,
 ): Calendar {
 	let { day, deepest, jobs, world } = progress;
+	let { away, guild } = postedToday(seed, progress);
 	return {
 		seed,
 		day,
 		reach: jobs.depth ?? deepest,
 		absent: absentToday(progress),
+		away,
+		posted: guild,
 		gods: world.gods,
 	};
 }
 
-/** Whoever brings news and is out of the town today, whose part another one of them takes meanwhile. */
+/** Whoever brings news and is out of the town or busy today, whose part another one of them takes meanwhile. */
 export function awayToday(calendar: Calendar): AdventurerId[] {
 	let places = whereabouts(calendar);
-	return ADVENTURERS.filter((id) => (places.get(id)?.kind ?? "below") === "below");
+	return ADVENTURERS.filter(
+		(id) => (places.get(id)?.kind ?? "below") === "below" || calendar.posted?.includes(id),
+	);
 }

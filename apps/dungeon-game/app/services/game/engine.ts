@@ -16,6 +16,7 @@ import type { Ally, Dart } from "./allies/state";
 import type { Errand, Gift, Goal, Welcome } from "./beginning";
 import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
+import type { Voices } from "./companions/voice";
 import type { BankId } from "./economy/state";
 import type { GemError } from "./gems";
 import type { Glow } from "./glow";
@@ -83,6 +84,7 @@ import {
 } from "./below";
 import { createSpellWorld, magicOf, stepMagic } from "./casting";
 import { stepCheats, useCheat } from "./cheats/cheats";
+import { noVoices, stepVoices } from "./companions/voice";
 import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
 import { isAwake, stepArrows, stepFoe } from "./foes";
@@ -188,6 +190,10 @@ export class Game {
 	shards = 0;
 	/** Whether the player is reading the memorial of the church, which holds the game still. */
 	isRemembering = false;
+	/** Whether the player is reading the notice board of the Guild; the game waits until {@link closeBoard}. */
+	isAtBoard = false;
+	/** What the companions say on this trip. */
+	voices: Voices = noVoices();
 	/** Who or what wounded the character last on this page, or null before any wound. */
 	lastBlow: LastBlow | null = null;
 	/** The rival the last fall left below, or null when nobody stayed; the rescue tells it. */
@@ -316,6 +322,7 @@ export class Game {
 			storing ||
 			this.browsing ||
 			this.isRemembering ||
+			this.isAtBoard ||
 			this.isTaught ||
 			[choosing, gate, gift, prayer, reading, trading, visiting, welcome].some(
 				(open) => open !== null,
@@ -543,6 +550,7 @@ export class Game {
 			stepBursts(this, FIXED_STEP);
 			stepThrows(this, FIXED_STEP);
 			stepPlace(this);
+			stepVoices(this, FIXED_STEP);
 			stepMission(this);
 			stepPeople(this, this.#strolls, FIXED_STEP);
 			endFarTalk(this);
@@ -720,6 +728,11 @@ export class Game {
 		this.isRemembering = false;
 	}
 
+	/** Leaves the notice board of the Guild. */
+	closeBoard(): void {
+		this.isAtBoard = false;
+	}
+
 	/** Chooses the belt's other item. */
 	#swap(): void {
 		let { belt } = this.progress;
@@ -843,6 +856,10 @@ export class Game {
 				break;
 			case "memorial":
 				this.isRemembering = true;
+				break;
+			case "notice-board":
+				this.isAtBoard = true;
+				this.emit("notice-board", fixture);
 				break;
 			case "passage":
 				this.#ways.cross();

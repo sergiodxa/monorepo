@@ -29,7 +29,7 @@ function devotionOf({ x }: Vector): Person["facing"] {
 export function createWorshippers(
 	seed: number,
 	day: number,
-	from: Pick<Calendar, "absent" | "gods"> = {},
+	from: Partial<Calendar> = {},
 ): Person[] {
 	let { fixtures } = createChurch();
 	return whoPrays(seed, day, from).flatMap((id): Person[] => {

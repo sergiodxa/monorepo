@@ -15,6 +15,8 @@ import type { Progress, Room } from "../types";
 import type { WorldFixture } from "../world/types";
 
 import { LOST } from "../balance";
+import { isResting } from "../companions/board";
+import { isHired } from "../companions/state";
 import { ADVENTURERS } from "../economy/state";
 import { furnishFloor } from "../floors";
 import { moveReputation } from "../reputation";
@@ -135,6 +137,7 @@ export function passLostMorning(game: Game): void {
 	let spot = placeFor(seed, progress);
 	if (spot === null) return;
 	let who = chosenBy(seed);
+	if (isHired(progress, who) || isResting(progress, who)) return;
 	let { day } = progress;
 	guildmates.lost = { who, ...spot, until: day + LOST.days, end: null, ended: 0, told: null };
 	game.people = game.people.filter(({ id }) => id !== who);

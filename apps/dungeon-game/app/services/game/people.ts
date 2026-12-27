@@ -117,7 +117,10 @@ function stroll(game: Game, person: Person, random: SeededRandom, seconds: numbe
 		person.pause = random.float(PEOPLE.pause.from, PEOPLE.pause.to);
 	}
 	if (person.pause > 0) return;
-	if (!random.bool(HABITS.looks)) person.goal = pickGoal(game, person, random);
+	if (person.waits === true) {
+		let { post } = person;
+		person.goal = Math.hypot(post.x - person.x, post.y - person.y) > 2 ? post : null;
+	} else if (!random.bool(HABITS.looks)) person.goal = pickGoal(game, person, random);
 	if (person.goal === null) person.facing = random.pick(LOOKS)!;
 	person.pause =
 		person.goal === null ? random.float(PEOPLE.pause.from, PEOPLE.pause.to) : LONGEST_WALK;

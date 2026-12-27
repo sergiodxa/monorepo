@@ -30,6 +30,7 @@ import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
 
 import { BAGS, CRYSTAL_PRICE } from "~/app/services/game/balance";
+import { newsTaken } from "~/app/services/game/companions/board";
 import { favorToday, hear } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
@@ -397,7 +398,8 @@ function urgentOffers(customer: Customer): Deal[] {
 		}),
 	);
 	let speciesAt = (floor: number) => speciesOn(stratumOf(seed, floor, progress.world), floor);
-	let favor = favorToday({ seed, speciesAt }, progress, absentNews(progress));
+	let busy = [...absentNews(progress), ...newsTaken(seed, progress)];
+	let favor = favorToday({ seed, speciesAt }, progress, busy);
 	if (favor === null || progress.jobs.closed.includes(favor.job.id)) return contained;
 	let from = t(`people.${favor.from}.name`);
 	let name = t("economy.guild.favor", { from, name: jobName(t, favor.job.goal) });

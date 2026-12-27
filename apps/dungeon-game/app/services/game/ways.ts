@@ -18,6 +18,9 @@ import { bringAllies, dismissAll, restoreAllies } from "./allies/company";
 import { followGuardian } from "./answering";
 import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
+import { endContracts, voidContracts } from "./companions/contract";
+import { noVoices } from "./companions/voice";
+import { waitingOutside } from "./companions/waiting";
 import { restedFor } from "./days";
 import { endTrip } from "./economy/home";
 import {
@@ -40,7 +43,7 @@ import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
 import { gateAt } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
 import { guildmatesHere, strollersOn } from "./guildmates/gathering";
-import { absentToday } from "./guildmates/lost";
+import { calendarOf } from "./guildmates/whereabouts";
 import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
@@ -235,6 +238,7 @@ export class Ways {
 		if (floors === null) {
 			progress.economy = endTrip(progress.economy);
 			progress.world = comeHome(progress.world);
+			voidContracts(progress);
 			return false;
 		}
 		let { burning, carried, elapsed, facing, floor, memory, poisoned, room, shards } = trip;
@@ -300,6 +304,7 @@ export class Ways {
 	#setOut(mana: number): void {
 		let game = this.#game;
 		this.elapsed = 0;
+		game.voices = noVoices();
 		if (game.progress.hasGlow) game.glow = createGlow(game.hero);
 		game.hero.stamina = game.effects.stamina;
 		game.magic.mana *= game.magicStats.mana / mana;
@@ -360,7 +365,11 @@ export class Ways {
 			tellFlight(game);
 			tell(game, { kind: "left" });
 		}
-		if (game.floor > 0) game.progress.economy = endTrip(game.progress.economy);
+		if (game.floor > 0) {
+			game.progress.economy = endTrip(game.progress.economy);
+			let hasFallen = game.hero.action.kind === "fallen";
+			endContracts(game, { floors: this.#floors.size, hasFallen });
+		}
 		this.elapsed = Infinity;
 		game.floor = 0;
 		for (let [floor, { rooms: known }] of this.#floors) {
@@ -412,7 +421,7 @@ export class Ways {
 		game.building = null;
 		game.keeper = null;
 		this.#leaveDungeon(room);
-		game.people = strollersOn(people, game);
+		game.people = [...strollersOn(people, game), ...waitingOutside(game)];
 		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
 		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
 	}
@@ -426,10 +435,9 @@ export class Ways {
 		this.#leaveTown();
 		if (building === "church") {
 			this.#leaveDungeon(createChurch());
-			game.people = createWorshippers(game.seed, game.progress.day, {
-				absent: absentToday(game.progress),
-				gods: game.progress.world.gods,
-			});
+			let { day } = game.progress;
+			let calendar = calendarOf(game.seed, game.progress);
+			game.people = createWorshippers(game.seed, day, calendar);
 		} else if (building === "bank" || building === "workshop") {
 			this.#leaveDungeon(createVisitRoom(building));
 		} else {
