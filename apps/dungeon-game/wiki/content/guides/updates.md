@@ -11,6 +11,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- Your home gets more rooms as it grows: two in the house, three in the large house and four in the mansion, with a study for your books. The arrow shows you which way to go, and the bookcase answers when you stand right in front of it.
 - The bookcase in your home is now a library. It keeps one [[Grimoires|grimoire]] of each spell, safe even when you fall, and takes no room in your bag or chest. Read them there, which spends the book, or take them back to your bag.
 - The library is also your collection: see which of the 48 spells you have got, where the first book of each came from, and which branches are complete. The game you already have starts with every book it can still remember.
 

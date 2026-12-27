@@ -11,6 +11,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
+- Tu casa suma habitaciones a medida que crece: dos en la casa, tres en la casa grande y cuatro en la mansión, con un estudio para tus libros. La flecha te muestra por dónde ir, y la biblioteca responde cuando te parás justo enfrente.
 - La biblioteca de tu casa ahora guarda [[Grimorios|grimorios]]: uno de cada hechizo, a salvo aunque caigas, y sin ocupar lugar en tu bolsa ni en tu cofre. Podés leerlos ahí, que gasta el libro, o llevártelos de vuelta a la bolsa.
 - También es tu colección: mirá cuáles de los 48 hechizos conseguiste, de dónde salió el primer libro de cada uno y qué ramas completaste. La partida que ya tenés empieza con todos los libros que el juego todavía recuerda.
 
