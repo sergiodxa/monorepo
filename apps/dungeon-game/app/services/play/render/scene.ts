@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Room } from "~/app/services/game/types";
+import type { PersonId, Room } from "~/app/services/game/types";
 import type { Artwork, Wardrobe } from "~/resources/art/artwork";
 
 import { ROOM } from "~/app/services/game/floor";
@@ -35,6 +35,8 @@ export interface Scene {
 	traits: TraitNames;
 	/** The word of each verdict of a hit, in the player's language. */
 	verdicts: VerdictNames;
+	/** What somebody is saying over their head, in the player's language, or null in silence. */
+	spoken: { who: PersonId; name: string; text: string } | null;
 	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
 	isTouch: boolean;
 	/** The cheats of the look, or null while nobody found them on this device. */

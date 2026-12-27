@@ -28,6 +28,8 @@ import { Belongings } from "./belongings";
 import { Bookcase } from "./bookcase";
 import { bossNames } from "./boss-bar";
 import { CheatDesk } from "./cheat-desk";
+import { speakerOf } from "./company-view";
+import { spokenNow } from "./company-words";
 import { Dresser } from "./dresser";
 import { Tidings } from "./economy/tidings";
 import { Visit } from "./economy/visit";
@@ -358,6 +360,7 @@ export class Play {
 			bosses: bossNames(this.t),
 			traits: traitNames(this.t),
 			verdicts: verdictNames(this.t),
+			spoken: spokenNow(this.t, speakerOf(engine)),
 			isTouch,
 			tricks,
 			time,

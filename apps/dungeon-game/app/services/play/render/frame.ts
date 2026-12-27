@@ -19,16 +19,19 @@ import type { Fit } from "../fit";
 import type { Area, HudLayout } from "../hud-layout";
 
 import { bossBarArea, drawBossBar } from "../boss-bar";
+import { companyArea, drawFellows } from "../company-hud";
+import { fellowsOf } from "../company-view";
 import { drawHud } from "../hud";
-import { layHud, panelsOf } from "../hud-layout";
+import { layHud, mapArea, panelsOf } from "../hud-layout";
 import { drawCompany, drawMagic } from "../magic-hud";
-import { sendsOf } from "../magic-view";
+import { hasSpells, sendsOf } from "../magic-view";
 import { follow, middleOf } from "../view";
 
 import type { Brush, Scene } from "./scene";
 
 import { drawAimed, drawOrders } from "./aim";
 import { alliesOf, drawAllySigns, drawDarts } from "./allies/index";
+import { drawCalls, SpeechBubble } from "./company";
 import { Errands } from "./errands";
 import {
 	drawField,
@@ -86,6 +89,9 @@ export class Renderer {
 		pixel: 1,
 		hud: { shape: "wide", unit: DETAIL },
 	};
+
+	/** The words of whoever speaks on the map. */
+	readonly #speech = new SpeechBubble();
 
 	/** What is made ready for the rooms the character may go to next. */
 	readonly #errands = new Errands();
@@ -196,6 +202,9 @@ export class Renderer {
 		}
 		let slots = isTouch ? 0 : game.magic.progress.slots.length;
 		drawCompany(context, game, { slots, y: layout.mana });
+		let fellows = fellowsOf(game);
+		let area = this.#companyArea(game);
+		if (area !== null) drawFellows(context, fellows, { area, people: artwork.people, time });
 		drawBossBar(context, game, { layout, names: bosses, time });
 		context.restore();
 	}
@@ -232,7 +241,12 @@ export class Renderer {
 		context.translate(-origin.x, -origin.y);
 		drawGuide(brush, scene, origin);
 		drawVerdicts(brush, scene, origin);
-		drawNotices(brush, scene, origin, this.#panelsOf(game));
+		let panels = this.#panelsOf(game);
+		drawNotices(brush, scene, origin, panels);
+		drawCalls(brush, scene, origin);
+		let map = mapArea(game, this.hud);
+		let covers = map === null ? panels : [...panels, this.#inGame(map)];
+		this.#speech.draw(brush, scene, origin, covers);
 	}
 
 	/**
@@ -269,18 +283,30 @@ export class Renderer {
 		};
 	}
 
+	/** Where the faces of whoever goes with the character are, or null while they are alone. */
+	#companyArea(game: Game): Area | null {
+		let boss = bossBarArea(game, this.hud);
+		let hasMagic = hasSpells(game.progress.magic) && !game.weaponsAway;
+		return companyArea(fellowsOf(game).length, this.hud, { boss, hasMagic });
+	}
+
 	/** The parts of the window the status takes, in units of the game. */
 	#panelsOf(game: Game): Area[] {
+		let boss = bossBarArea(game, this.hud);
+		let extra = [boss, this.#companyArea(game)].filter((area) => area !== null);
+		return [...panelsOf(game, this.hud), ...extra].map((area) => this.#inGame(area));
+	}
+
+	/** An area of the status in units of the game. */
+	#inGame({ bottom, left, right, top }: Area): Area {
 		let { hud, pixel } = this.#size;
 		let share = hud.unit / (pixel * DETAIL);
-		let boss = bossBarArea(game, this.hud);
-		let panels = [...panelsOf(game, this.hud), ...(boss === null ? [] : [boss])];
-		return panels.map(({ bottom, left, right, top }) => ({
+		return {
 			left: left * share,
 			top: top * share,
 			right: right * share,
 			bottom: bottom * share,
-		}));
+		};
 	}
 
 	/** Draws what is in the room, the furthest up first so nearer things cover it. */

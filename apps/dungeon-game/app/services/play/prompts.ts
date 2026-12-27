@@ -11,10 +11,13 @@ import type { Game } from "~/app/services/game/engine";
 
 import { needsAlms } from "~/app/services/game/trade";
 
+import { helpableOf } from "./company-view";
 import { isOfWorld, worldPrompt } from "./world-words";
 
 /** The prompt where the character is, or null when there is nothing to use. */
 export function promptText(t: I18n["t"], engine: Game): string | null {
+	let helpable = helpableOf(engine);
+	if (helpable !== null) return t("company.help", { name: t(`people.${helpable.who}.name`) });
 	if (engine.listener() !== null) return t("prompts.talk");
 	let near = engine.nearby();
 	if (near === null) return null;

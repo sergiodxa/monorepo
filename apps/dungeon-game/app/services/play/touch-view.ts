@@ -26,6 +26,7 @@ import { CHARGE_STEPS } from "~/resources/art/touch";
 import type { Status } from "./hud-layout";
 import type { SpellView } from "./magic-view";
 
+import { helpableOf } from "./company-view";
 import { spellsOf } from "./magic-view";
 import { chargeOf } from "./render/stance";
 import { isOfWorld, WORLD_USES } from "./world-words";
@@ -97,6 +98,7 @@ export interface TouchView {
 
 /** What the roll button does where the character is. */
 export function useOf(game: Game): Use {
+	if (game.speech === null && helpableOf(game) !== null) return "use";
 	if (game.speech !== null || game.listener() !== null) return "talk";
 	let fixture = game.nearby();
 	if (fixture === null) return "dodge";
