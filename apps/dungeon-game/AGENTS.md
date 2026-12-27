@@ -33,6 +33,20 @@ ones say how the game does it today, which playtesting may still change.
   `index.ts` beside each, and the text that sends it under `send` in its branch, in both languages.
 - A god goes at the end of `GODS`, and their follower at the end of `GUILDMATES`; the types fail until every list
   has both. The church gets longer by itself with the last pair in `PLACES`.
+- A style of floors (five of the fifteen of a stratum) is a folder named after it in
+  `app/services/game/styles/` (`style.ts` has its groups and lays its detail, `craft.ts` says what the detail does,
+  `species.ts` and `monsters.ts` list its monsters) and in `resources/art/styles/` (`look.ts` draws its tiles, light
+  and doors, `effects.ts` what moves, `creatures.ts` lists its monsters), and one file in each of
+  `app/services/play/render/styles/` (the detail in a room), `app/services/play/sounds/styles/`,
+  `resources/locales/styles/{en,es}/` and `wiki/content/{,es/}places/`. The lists beside them already have all ten,
+  so filling one in changes no shared file. A style without groups looks and fights as its stratum. `mine` is the
+  complete example.
+- A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
+  seed stays the one it was; `strikeWithDetail` hurts the character, allies and foes alike.
+- A monster is a file named after it in the engine folder of its style (`defineMonster`: moves, weakness, spoils, kind
+  of name, habitat, missions) and one in its art folder, with its name and its attacks in the locales of the style, two
+  sounds (`<id>-signal` and `<id>-attack`) and a wiki page in both languages. What only it does goes under `monsters`
+  in the `craft.ts` of its style; what two share is a kind of move in `foes/moves.ts`.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules

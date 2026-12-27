@@ -887,6 +887,45 @@ Each stratum changes how the player fights, through one rule of its own:
   as variants.
 - The journal in the pause menu tells the player which stratum comes next, so they can prepare.
 
+### Styles of floors
+
+**Agreed**
+
+- A stratum has three styles of 5 floors: 1–5 as it always looked, 6–10 and 11–15 a new one each. The change comes
+  right after a safe zone, so it is noticed.
+- The rule, the boss, the city and the music stay the same for the whole stratum. The boss's room takes the look of
+  the third style.
+- A new style brings a look and a light of its own, one **detail** in its rooms, small enough that it is never a second
+  rule, and three monsters with different roles. About two thirds of its groups have one of them, and the rest are the
+  ones of the stratum.
+- A new monster is first met alone or with its own kind, and then in groups.
+- In the Abyss the two rules last 15 floors, but the style changes every 5: one of the six of its two strata, never the
+  one before, in the colors of the Abyss. Its detail and its monsters come with it.
+- The rooms, the stairs and the passages of a floor stay the ones its seed always made. The detail is laid over them, and
+  never covers stairs, doors or anything that is used. It stays out of camps, safe zones, cities and the boss's room.
+- Every detail warns before it hurts, and hurts or bothers enemies too.
+
+| Stratum           | Floors 6–10                                             | Floors 11–15                                       |
+| ----------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| Caves             | Abandoned mine: a cart runs along the rails             | Labyrinth: hoof prints lead to the stairs          |
+| Buried forest     | Mushroom marsh: puffballs burst in spores               | The Loom: webs on the floor slow whoever crosses   |
+| Flooded ruins     | Sunken temple: a floodgate covers marked tiles in water | Hydra's nest: some pools are poisoned              |
+| Forge of the deep | Rivers of lava: cracks spit a jet after a warning       | City of bronze: belts carry whoever stands on them |
+| Frozen underworld | Frozen crypt: a roll slides farther on clear ice        | Wolf's lair: deep snow muffles steps               |
+
+**Proposed**
+
+- The mine is made; the other nine look and fight as their stratum until each one is.
+- Mine: 80% of the rooms with enemies have a rail from wall to wall. The cart passes every 7.5 seconds, after 1.6 of
+  warning: a bell that rings three times and lights along the rail. It hits like a strong foe, drags whoever it
+  reaches, and a roll goes through it.
+
+| Monster of the mine | Role     | Behavior                                                                        |
+| ------------------- | -------- | ------------------------------------------------------------------------------- |
+| Ghost miner         | Ambusher | Comes out of the wall nearest to the character, where a light grows, and swings |
+| Rock worm           | Rusher   | Digs after the character under a crack, and lies out in the open once it is up  |
+| Muki                | Shooter  | Throws a lit charge, which a blow or an arrow sends back                        |
+
 ### Rooms
 
 **Agreed**
