@@ -25,6 +25,15 @@ import * as GROWTH from "../services/game/growth/balance";
 import * as MAGIC from "../services/game/magic/balance";
 import { SHAPES } from "../services/game/magic/branches/index";
 import { SPELLBOOK } from "../services/game/magic/spells";
+import { BELT } from "../services/game/styles/bronze/belts";
+import { STYLES } from "../services/game/styles/index";
+import { WEBS } from "../services/game/styles/loom/webs";
+import { PUFFS } from "../services/game/styles/marsh/puffs";
+import { CART } from "../services/game/styles/mine/rails";
+import { MONSTERS } from "../services/game/styles/monsters";
+import { POOLS } from "../services/game/styles/reef/pools";
+import { JET } from "../services/game/styles/rivers/jets";
+import { FLOOD } from "../services/game/styles/temple/basin";
 import { GODS, UNIQUES } from "../services/game/types";
 import * as WORLD from "../services/game/world/balance";
 
@@ -107,6 +116,9 @@ function say(line = ""): void {
 	process.stdout.write(`${line}\n`);
 }
 
+/** The numbers of the details, by the name of each. */
+const DETAILS = { BELT, CART, FLOOD, JET, POOLS, PUFFS, WEBS };
+
 /**
  * The files with numbers, by the word that goes before a path; none for the main one. The noise loads the
  * weapons, which copy their numbers as they load, so it waits in {@link change} for the other files.
@@ -118,12 +130,25 @@ const FILES: Record<string, object> = {
 	magic: { ...MAGIC, ...SHAPES, SPELLBOOK },
 	allies: { ...COMPANY, ALLIES },
 	world: WORLD,
+	styles: { ...MONSTERS, ...DETAILS },
 };
+
+/** What `--set plain` asks for: every floor as its stratum was before the styles, for the measures against them. */
+const PLAINLY = "plain";
+
+/** Takes the monsters and the detail away from every style. */
+function undress(): void {
+	for (let style of Object.values(STYLES)) Object.assign(style, { parties: [], lay: undefined });
+}
 
 /** Replaces numbers of the balance, before anything reads them. */
 async function change(changes: ReadonlyArray<string>): Promise<void> {
 	let isNoise = (one: string) => one.startsWith("noise:");
 	for (let one of [...changes].sort((a, b) => Number(isNoise(a)) - Number(isNoise(b)))) {
+		if (one === PLAINLY) {
+			undress();
+			continue;
+		}
 		if (isNoise(one)) FILES.noise = await import("../services/game/weapons/noise");
 		let [path = "", value = ""] = one.split("=");
 		let keys = (path.includes(":") ? path : `main:${path}`).split(/[.:]/);

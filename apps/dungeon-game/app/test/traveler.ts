@@ -18,6 +18,8 @@ import type {
 	BuildingId,
 	Controls,
 	Fixture,
+	Foe,
+	FoeSpecies,
 	GameEvent,
 	GodId,
 	Item,
@@ -32,6 +34,7 @@ import type {
 	WeaponKind,
 	UniqueId,
 } from "../services/game/types";
+import type { StyleId } from "../services/game/world/types";
 
 import { BELT, CRYSTAL_VALUES, GEAR_PRICES, GRIMOIRES, WEAPONS } from "../services/game/balance";
 import {
@@ -195,6 +198,26 @@ export interface FloorRecord {
 	finds: number;
 	/** The coins it costs to mend what wore down. */
 	wear: number;
+	/** What the floor is dressed in. */
+	style: StyleId;
+	/** The rooms with somebody to fight that were walked into. */
+	rooms: number;
+	/** The wounds by what landed them, a species or a trap, and the falls by the last of them. */
+	blows: Record<string, number>;
+	deaths: Record<string, number>;
+	/** What was met there, by its species. */
+	met: Partial<Record<FoeSpecies, Meeting>>;
+}
+
+/** How the ones of a species fared on a floor. */
+export interface Meeting {
+	/** How many woke up, and how many fell. */
+	woke: number;
+	fell: number;
+	/** The seconds from waking to falling of those who did, and of the ones who fought alone, with how many. */
+	seconds: number;
+	alone: number;
+	lone: number;
 }
 
 /** The coins a trip brought by where they came from, and those it took by what they paid for. */
@@ -453,10 +476,23 @@ export class Traveler extends Player {
 
 	/** The record of the floor the character is on. */
 	get #floor(): FloorRecord {
-		let { floor } = this.game;
+		let { floor, room } = this.game;
 		let known = this.#floors.get(floor);
 		if (known !== undefined) return known;
-		let record = { floor, seconds: 0, wounds: 0, falls: 0, crystals: 0, finds: 0, wear: 0 };
+		let record: FloorRecord = {
+			floor,
+			seconds: 0,
+			wounds: 0,
+			falls: 0,
+			crystals: 0,
+			finds: 0,
+			wear: 0,
+			style: room.world?.style ?? "caves",
+			rooms: 0,
+			blows: {},
+			deaths: {},
+			met: {},
+		};
 		this.#floors.set(floor, record);
 		return record;
 	}
@@ -467,8 +503,16 @@ export class Traveler extends Player {
 		if (kind === "lost") this.#broken.push(item?.type ?? "piece");
 		if (this.game.place !== "floor") return;
 		let record = this.#floor;
-		if (kind === "wounded") record.wounds++;
-		if (kind === "fallen") record.falls++;
+		let { lastBlow } = this.game;
+		let cause = lastBlow?.by === "foe" ? lastBlow.species : (lastBlow?.trap ?? "other");
+		if (kind === "wounded") {
+			record.wounds++;
+			record.blows[cause] = (record.blows[cause] ?? 0) + 1;
+		}
+		if (kind === "fallen") {
+			record.falls++;
+			record.deaths[cause] = (record.deaths[cause] ?? 0) + 1;
+		}
 		if (kind === "looted" && item !== undefined) {
 			if (item.type === "gem") this.#ledger.gems += item.count;
 			else record.finds += pricesOf(this.game.progress, item).sell;
@@ -476,6 +520,45 @@ export class Traveler extends Player {
 		if (kind === "crystal") {
 			let size = this.#sizes.get(`${x}/${y}`) ?? 0;
 			record.crystals += CRYSTAL_VALUES[size]!;
+		}
+	}
+
+	/** The foes awake in the room, with the seconds each has been, and whether another ever was with it. */
+	#awake = new Map<Foe, { seconds: number; isAlone: boolean }>();
+	/** The room they are in. */
+	#fought: object | null = null;
+
+	/** Counts how long every foe of the room lasts from when it wakes. */
+	#watch(): void {
+		let { foes } = this.game.room;
+		if (this.#fought !== this.game.room) {
+			this.#fought = this.game.room;
+			this.#awake.clear();
+			if (foes.length > 0) this.#floor.rooms++;
+		}
+		let { met } = this.#floor;
+		let about = (species: FoeSpecies) =>
+			(met[species] ??= { woke: 0, fell: 0, seconds: 0, alone: 0, lone: 0 });
+		for (let [foe, { isAlone, seconds }] of this.#awake) {
+			if (foes.includes(foe) && !isBeaten(foe)) continue;
+			this.#awake.delete(foe);
+			let one = about(foe.species);
+			one.fell++;
+			one.seconds += seconds;
+			if (!isAlone) continue;
+			one.alone += seconds;
+			one.lone++;
+		}
+		let awake = foes.filter((foe) => isAwake(foe) && !isBeaten(foe));
+		for (let foe of awake) {
+			let known = this.#awake.get(foe);
+			if (known === undefined) {
+				known = { seconds: 0, isAlone: true };
+				this.#awake.set(foe, known);
+				about(foe.species).woke++;
+			}
+			known.seconds += 1 / 60;
+			if (awake.length > 1) known.isAlone = false;
 		}
 	}
 
@@ -499,6 +582,7 @@ export class Traveler extends Player {
 			}
 		}
 		super.step(controls);
+		if (game.place === "floor") this.#watch();
 		let { encounter } = game;
 		if (encounter !== null && encounter.kind !== "trips") {
 			game.answerEncounter(encounter.kind === "scene" ? "accept" : "close");
@@ -527,7 +611,12 @@ export class Traveler extends Player {
 	#fail(why: string): false {
 		let { floor, hero, place, room } = this.game;
 		let at = `${Math.round(hero.x)},${Math.round(hero.y)}`;
-		this.#stuck ??= `${why}, at ${at} of room ${room.id} in ${place} ${floor}`;
+		let left = room.foes.map((foe) => {
+			let doing = "move" in foe.action ? `${foe.action.kind} ${foe.action.move}` : foe.action.kind;
+			return `${foe.species} ${doing} ${Math.round(foe.x)},${Math.round(foe.y)}`;
+		});
+		let style = room.world?.style ?? "none";
+		this.#stuck ??= `${why}, at ${at} of room ${room.id} in ${place} ${floor} (${style}) with ${left.join("; ")}`;
 		return false;
 	}
 
@@ -562,7 +651,7 @@ export class Traveler extends Player {
 			let runs =
 				game.place === "town" || (this.#isSlipping && !isVeiled(hero) && room.foes.some(isAwake));
 			let escape = this.#isSlipping ? (this.evade() ?? this.#hidden()) : null;
-			this.step(escape ?? { move: way, run: isFar && runs && hero.stamina > 30 });
+			this.step(escape ?? this.treading({ move: way, run: isFar && runs && hero.stamina > 30 }));
 		}
 		return this.#fail(`no way to ${Math.round(to.x)},${Math.round(to.y)}`);
 	}
@@ -903,7 +992,7 @@ export class Traveler extends Player {
 				let isHeld = isShut(room) && this.foes().length > 0;
 				let isFight = isHeld || (!this.#isSlipping && this.foes().some(isAwake));
 				if (isFight && !this.fight()) return false;
-				this.step({ move: step });
+				this.step(this.treading({ move: step }));
 			}
 			if (game.room !== room) break;
 		}
@@ -911,7 +1000,9 @@ export class Traveler extends Player {
 		while (game.travel !== null) this.step();
 		if (this.#hasSeen.has(game.room)) return true;
 		this.#hasSeen.add(game.room);
-		for (let i = 0; i < this.skill.looks * 60 && !game.room.foes.some(isAwake); i++) this.step();
+		for (let i = 0; i < this.skill.looks * 60 && !game.room.foes.some(isAwake); i++) {
+			this.step(this.treading({}));
+		}
 		return true;
 	}
 

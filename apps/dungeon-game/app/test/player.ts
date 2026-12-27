@@ -28,6 +28,8 @@ import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
 import { plightOf } from "../services/game/favors";
 import { isClear, isInSight, isSolid, sizeOf, TILE } from "../services/game/floor";
+import { isAshes } from "../services/game/foes/falls";
+import { mindOf } from "../services/game/foes/mind";
 import {
 	isAwake,
 	isBeaten,
@@ -35,6 +37,8 @@ import {
 	isGuarding,
 	isHiding,
 	isTired,
+	isUnseen,
+	moveOf,
 } from "../services/game/foes/state";
 import { canStray } from "../services/game/foes/stray";
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
@@ -55,7 +59,8 @@ import { HITS } from "../services/game/weapons/noise";
 import type { Danger } from "./dangers";
 
 import { dangersOf } from "./dangers";
-import { carefulWay, isNasty } from "./paths";
+import { hazardsOf } from "./hazards";
+import { carefulWay, isMarred, isNasty } from "./paths";
 
 /** How well a person plays. */
 export interface Skill {
@@ -173,6 +178,12 @@ const STALKS = 12;
 
 /** How far behind a foe counts as out of its sight, as the cosine from its front. */
 const BACK = -0.4;
+
+/** The seconds of warning under which nobody walks onto a place the floor is about to hurt from. */
+const CROSSES = 1;
+
+/** How far from a foe that swims out of reach somebody waits for it to come out, in pixels. */
+const BAITS = { near: 44, far: 66 } as const;
 
 /** The share of the openings used for a charged attack, for the followers of whoever rewards it. */
 const CHARGES: Readonly<Partial<Record<GodId, number>>> = { kagutsuchi: 0.6, thor: 0.6 };
@@ -314,8 +325,8 @@ export class Player {
 	}
 
 	/**
-	 * Where the feet go: the way they chose, or the closest one to it that stays off spikes and spores, which
-	 * anyone sees while backing away. Whoever strikes keeps facing the foe.
+	 * Where the feet go: the way they chose, or the closest one to it that stays off spikes, spores and whatever the
+	 * floor is about to do, which anyone sees while backing away. Whoever strikes keeps facing the foe.
 	 */
 	#footing({ left, move = NO_CONTROLS.move, right }: Partial<Controls>): Vector {
 		let { hero, room } = this.game;
@@ -325,10 +336,14 @@ export class Player {
 			x: move.x * Math.cos(angle) - move.y * Math.sin(angle),
 			y: move.x * Math.sin(angle) + move.y * Math.cos(angle),
 		}));
+		let isChasing = this.#goal !== null && isMarred(room, this.#goal);
+		let goesIn = isChasing || this.#isOnWay;
+		let isKept = (at: Vector) => isNasty(room, at) && !(goesIn && isMarred(room, at));
 		let safe = turned.find((way, index) =>
 			AHEAD.every((far) => {
 				let [x, y] = [hero.x + way.x * far, hero.y + way.y * far];
-				return !isNasty(room, { x, y }) && (index === 0 || !isSolid(room, x, y));
+				if (isKept({ x, y }) || this.#isLit({ x, y })) return false;
+				return index === 0 || !isSolid(room, x, y);
 			}),
 		);
 		return safe ?? NO_CONTROLS.move;
@@ -346,6 +361,12 @@ export class Player {
 		if (move !== undefined && move.x * home.x + move.y * home.y > 0) return controls;
 		return { ...controls, move: far > FIELD.radius * 0.85 ? home : NO_CONTROLS.move, run: false };
 	}
+
+	/** The foe they are going for, whom they follow into webs, puffballs and poison. */
+	#goal: Foe | null = null;
+
+	/** Whether their last move follows a way through the room, which already goes around whatever it can. */
+	#isOnWay = false;
 
 	/** When the player stops trying to surprise anyone in this fight. */
 	#patience = 0;
@@ -367,17 +388,20 @@ export class Player {
 	protected act(): Partial<Controls> {
 		let { game } = this;
 		let { hero } = game;
+		this.#isOnWay = false;
 		let reaping = this.#reap();
 		if (reaping !== null) return reaping;
-		let danger = dangersOf(game).find(({ source }) => this.#answerTo(source) !== null);
-		if (danger !== undefined && danger.left < ANSWER.walks + this.#lag) {
+		let danger = this.#threat();
+		if (danger !== undefined && this.#isUrgent(danger)) {
 			this.#charging = null;
 			return this.#avoid(danger, this.#answerTo(danger.source)!);
 		}
-		let [target] = this.foes()
+		let near = this.foes()
 			.filter((foe) => !isDodging(foe))
 			.sort((a, b) => this.#worth(a) - this.#worth(b));
-		if (target === undefined) return {};
+		let target = near.find((foe) => !isUnseen(foe));
+		this.#goal = target ?? null;
+		if (target === undefined) return near[0] === undefined ? {} : this.#bait(near[0]);
 		let distance = Math.hypot(target.x - hero.x, target.y - hero.y);
 		if (hero.wounds > 0 && hero.potions > 0 && distance > 90 && danger === undefined) {
 			return { item: this.tick % 6 === 0 };
@@ -458,9 +482,52 @@ export class Player {
 
 	/** What to do right now to avoid an attack on its way, or null while there is none, as it walks past. */
 	protected evade(): Partial<Controls> | null {
-		let danger = dangersOf(this.game).find(({ source }) => this.#answerTo(source) !== null);
-		if (danger === undefined || danger.left >= ANSWER.walks + this.#lag) return null;
+		let danger = this.#threat();
+		if (danger === undefined || !this.#isUrgent(danger)) return null;
 		return this.#avoid(danger, this.#answerTo(danger.source)!);
+	}
+
+	/** The first thing on its way to them that they have noticed. */
+	#threat(): Danger | undefined {
+		let seen = dangersOf(this.game).filter(({ source }) => this.#answerTo(source) !== null);
+		return seen.find((danger) => this.#isUrgent(danger)) ?? seen[0];
+	}
+
+	/** Whether it is time to do something about a danger: at once when the floor warns of it. */
+	#isUrgent({ isPlain, left }: Danger): boolean {
+		return isPlain === true || left < ANSWER.walks + this.#lag;
+	}
+
+	/** Whether the floor of a point is about to hurt, as far as they have noticed. */
+	#isLit(at: Vector): boolean {
+		return hazardsOf(this.game).some(
+			({ left, source }) => left(at) < CROSSES && this.#answerTo(source) !== null,
+		);
+	}
+
+	/**
+	 * What to hold while walking somewhere with no foe around: off what the floor is about to do, still while the
+	 * next step would be on it, and on the way otherwise.
+	 */
+	protected treading(controls: Partial<Controls>): Partial<Controls> {
+		let { hero } = this.game;
+		let { move = NO_CONTROLS.move } = controls;
+		let under = hazardsOf(this.game).find(
+			({ left, source }) => left(hero) < Infinity && this.#answerTo(source) !== null,
+		);
+		if (under !== undefined) return { move: under.wayOut(hero), run: true };
+		let isAhead = AHEAD.some((far) =>
+			this.#isLit({ x: hero.x + move.x * far, y: hero.y + move.y * far }),
+		);
+		return isAhead ? {} : controls;
+	}
+
+	/** Stands where a foe that swims out of reach comes out to bite: neither on its bank nor out of its sight. */
+	#bait(foe: Foe): Partial<Controls> {
+		let { hero } = this.game;
+		let distance = Math.hypot(foe.x - hero.x, foe.y - hero.y);
+		if (distance < BAITS.near) return { move: this.#wayOut(foe) };
+		return distance > BAITS.far ? { move: this.#way(foe) } : {};
 	}
 
 	/** Calls the most advanced ally that is missing or about to fall, or null when none is or none can come. */
@@ -759,7 +826,8 @@ export class Player {
 		}
 		if (this.skill.flanks && this.#isCovered(target) && distance < 60) {
 			let goal = this.#sideOf(target);
-			if (this.tick % 240 <= 150) return { move: directionTo(hero, goal) };
+			if (this.tick % 240 <= 150 || this.#isPoised(target))
+				return { move: directionTo(hero, goal) };
 		}
 		if (distance > reach || !isSeen) {
 			if (distance < 100 && this.time > this.#thinks && hero.stamina > 60) {
@@ -824,6 +892,7 @@ export class Player {
 
 	/** The way to a foe, around whatever stands between. */
 	#way(target: Foe): Vector {
+		this.#isOnWay = true;
 		return carefulWay(this.game.room, this.game.hero, target);
 	}
 
@@ -835,11 +904,19 @@ export class Player {
 		return isCornered ? directionTo(hero, { x: 160 - away.y * 40, y: 116 + away.x * 40 }) : away;
 	}
 
-	/** Whether a foe's shield is between it and the character. */
+	/** Whether a foe waits for a blow to answer it, as far as they have noticed. */
+	#isPoised(foe: Foe): boolean {
+		let { action } = foe;
+		if (action.kind !== "act" && action.kind !== "windup") return false;
+		if (moveOf(this.game, foe, action.move).kind !== "poise") return false;
+		return this.#answerTo(`poise/${foe.id}/${mindOf(foe).attacks}`) !== null;
+	}
+
+	/** Whether a foe's shield, or its raised arms, are between it and the character. */
 	#isCovered(foe: Foe): boolean {
 		let front = FACINGS[foe.facing];
 		let away = directionTo(foe, this.game.hero);
-		return isGuarding(foe) && away.x * front.x + away.y * front.y > 0.3;
+		return (isGuarding(foe) || this.#isPoised(foe)) && away.x * front.x + away.y * front.y > 0.3;
 	}
 
 	/** A place beside a foe, on the side the character is closer to. */
@@ -862,6 +939,7 @@ export class Player {
 
 	/** Whether a foe cannot answer right now. */
 	#isOpen(foe: Foe): boolean {
-		return foe.action.kind === "stagger" || foe.action.kind === "rest" || isTired(foe);
+		let { kind } = foe.action;
+		return kind === "stagger" || kind === "rest" || isTired(foe) || isAshes(foe);
 	}
 }
