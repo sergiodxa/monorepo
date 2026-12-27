@@ -12,5 +12,10 @@ export default {
 	name: "The abandoned mine",
 	note: "If the rail hums, step off it. The cart stops for nobody.",
 	wound: "a runaway cart",
-	species: {},
+	attacks: { haunt: "Out of the wall", pick: "Pick", tunnel: "Tunnel", powder: "Lit charge" },
+	species: {
+		"rock-worm": { one: "rock worm", many: "rock worms", gender: "m" },
+		muki: { one: "muki", many: "mukis", gender: "m" },
+		"ghost-miner": { one: "ghost miner", many: "ghost miners", gender: "m" },
+	},
 } satisfies StyleTexts<"mine">;

@@ -12,5 +12,6 @@ export default {
 	name: "La guarida del lobo",
 	note: "La nieve honda tapa tus pasos. También los de ellos.",
 	wound: "la nieve de la guarida",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"lair">;

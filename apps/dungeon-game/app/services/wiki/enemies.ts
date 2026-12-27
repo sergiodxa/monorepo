@@ -39,6 +39,7 @@ import { nameOf, rowsOfAttack } from "./attacks";
 import { ENEMIES, ROLE_CATEGORIES, stratumCategory } from "./families";
 import { PLACE_COLORS } from "./place-colors";
 import { posturesOf } from "./portraits";
+import { homeOf, styleLink } from "./styles";
 import { linkTo, pluralOf, rounded, titleOf, WORDS } from "./words";
 
 /** The floors of a stratum, counted from its first. */
@@ -126,6 +127,8 @@ function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 			row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`),
 			row(words, "floor", firstFloorOf(species, stratum)),
 		);
+		let home = homeOf(species);
+		if (home !== null) rows.push(row(words, "home", styleLink(words, home)));
 		let company = companyOf(species, stratum);
 		if (company.length > 0) {
 			rows.push(row(words, "company", company.map((other) => linkTo(words, other)).join(", ")));

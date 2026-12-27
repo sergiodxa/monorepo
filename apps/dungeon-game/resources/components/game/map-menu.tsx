@@ -124,6 +124,8 @@ namespace MapMenu {
 		id: string;
 		t: I18n["t"];
 		floor: number;
+		/** The name of the place the floor is in. */
+		place: string;
 		map: FloorMap;
 		/** Whether going back leads to the pause, which opened it, instead of the game. */
 		isOverPause?: boolean;
@@ -133,7 +135,7 @@ namespace MapMenu {
 /** Shows the map. Its only choice goes back to the game. */
 export function MapMenu(handle: Handle<MapMenu.Props>) {
 	return () => {
-		let { floor, id, isOverPause = false, map, t } = handle.props;
+		let { floor, id, isOverPause = false, map, place, t } = handle.props;
 		let marks = MARKS.filter((mark) => map.rooms.some((room) => room.marks.includes(mark)));
 		let count = map.rooms.filter(({ state }) => state !== "seen").length;
 		return (
@@ -141,6 +143,7 @@ export function MapMenu(handle: Handle<MapMenu.Props>) {
 				<Panel>
 					<div style={{ minInlineSize: px(LEAST), inlineSize: px(map.width + 12) }}>
 						<Heading id={`${id}-title`}>{t("map.title", { floor })}</Heading>
+						<p mix={css({ margin: `${px(2)} 0 0`, color: INK.quiet })}>{place}</p>
 						<div
 							mix={css({
 								marginBlock: px(5),

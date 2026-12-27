@@ -61,7 +61,7 @@ function broughtBy(words: Words, brings: ReadonlyArray<FoeSpecies>): string {
 }
 
 /** Whether an attack hurts nobody by itself: a call, a stance, or a way out of a wall. */
-function isHarmless(move: Move): boolean {
+export function isHarmless(move: Move): boolean {
 	return (
 		move.kind === "call" || move.kind === "poise" || (move.kind === "dive" && move.radius === 0)
 	);

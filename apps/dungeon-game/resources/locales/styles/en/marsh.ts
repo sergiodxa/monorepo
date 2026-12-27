@@ -12,5 +12,6 @@ export default {
 	name: "The mushroom marsh",
 	note: "The fat mushrooms burst. Hit them from afar, when it suits you.",
 	wound: "a mushroom that burst",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"marsh">;

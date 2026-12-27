@@ -12,6 +12,8 @@ The dungeon goes down floor by floor. Every {{world.DEPTHS.stratum}} floors make
 
 <cards pages={["places/caves", "places/forest", "places/ruins", "places/forge", "places/frozen"]} />
 
+A stratum also changes on the way down. Every {{world.DEPTHS.style}} floors it has another look, and some of those floors have monsters of their own and something in their rooms you will not find anywhere else. The rule, the boss and the city are the same for the whole stratum, and the page of each one says what changes.
+
 The order of the strata is different in every game. [[The Guild]] tells you which one comes next, so you can prepare.
 
 ## What you find on the way

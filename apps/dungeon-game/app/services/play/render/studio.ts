@@ -195,7 +195,7 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	if (place === "floor") {
 		STUDIO.hurry(sized(foesIn(room, progress.god)));
 		STUDIO.prepare(effects(slots.some((slot) => slot !== null) ? [...known, ...chants] : []));
-		STUDIO.prepare(effects(FOE_EFFECTS));
+		STUDIO.prepare(effects([...FOE_EFFECTS, ...effectsOf(room.world?.style ?? "")]));
 		STUDIO.prepare(sized(game.rooms.flatMap((other) => foesIn(other, progress.god))));
 		STUDIO.prepare(sized(foesOn(game, floor + 1)));
 		return;

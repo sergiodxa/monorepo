@@ -12,6 +12,8 @@ From that day [[Outbreaks]] come {{world.STIRRED.outbreaks}} times as often, and
 
 The Abyss has no rule of its own. It takes two from the strata above, and changes them every {{world.DEPTHS.stratum}} floors, never to the same pair twice in a row. You can meet the dark of [[The caves]] with the lava of [[The forge of the deep]], or the cold of [[The frozen underworld]] over the water of [[The flooded ruins]].
 
+Its look changes sooner, every {{world.DEPTHS.style}} floors. Each time it takes the look of some floors of those two strata, in the colors of the Abyss, with whatever is in their rooms and the monsters that live there. It is never the same one twice in a row. The rails of [[The abandoned mine]], for example, go on down here.
+
 The enemies of both live together, and some groups mix them. Every floor is a little harsher than the one before, until the rules are {{gain world.HARSHNESS.most}} stronger than on floor {{world.DEPTHS.last}}. [[The Guild]] tells you which two come next.
 
 ## What is there

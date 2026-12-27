@@ -39,6 +39,8 @@ import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
 import { drawHoldings, drawName } from "./rivals";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
+import { detailsOf, drawDetailSigns } from "./styles/draw";
+import { drawThrowSigns, throwsOf } from "./throws";
 import { drawTraitNames, drawTraits } from "./traits";
 
 /** The row where the head of a skeleton ends. */
@@ -345,6 +347,8 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 		...foesInSight(game).map((foe) => ({ y: foe.y, draw: () => drawSuffering(brush, scene, foe) })),
 		...ailmentsOf(brush, scene),
 		...patchesOf(brush, scene),
+		...detailsOf(brush, scene),
+		...throwsOf(brush, scene),
 		...bodies.map(({ foe, since }) => ({
 			y: FLOOR + 1,
 			draw: () => drawFallen(brush, scene, foe, time - since),
@@ -386,6 +390,8 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 	let { game, time } = scene;
 	let { context } = brush;
 	drawWarnings(brush, scene);
+	drawThrowSigns(brush, scene);
+	drawDetailSigns(brush, scene);
 	for (let foe of foesInSight(game)) {
 		if (foe.mind?.hidden === true) continue;
 		let tall = signHeight(foe, brush.isGiant);

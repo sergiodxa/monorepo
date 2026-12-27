@@ -42,6 +42,7 @@ import { aftermathOf } from "./aftermath";
 import { castShadow } from "./brush";
 import { isLying } from "./creatures";
 import { drawFallen, drawLying } from "./loot";
+import { drawDetailGround } from "./styles/draw";
 
 /** How many moments of the water go by in a second. */
 const FLOW = 3;
@@ -86,8 +87,8 @@ export function paintAhead(artwork: Artwork, game: Game): void {
 	let { world } = game.progress;
 	if (world === undefined) return;
 	for (let floor of floorsAhead(game)) {
-		let { id, rules } = stratumOf(game.seed, floor, world);
-		artwork.stratumOf({ stratum: id, rules }, floor);
+		let { id, rules, style } = stratumOf(game.seed, floor, world);
+		artwork.stratumOf({ stratum: id, rules, style }, floor);
 	}
 }
 
@@ -151,11 +152,12 @@ export function beatNow({ game, time }: Scene): number {
 
 /** Draws what lies on the floor and on the walls of a room, at this moment. */
 export function drawWorldGround(
-	{ context }: Brush,
+	brush: Brush,
 	scene: Scene,
 	room: Room,
 	picture: WorldPicture,
 ): void {
+	let { context } = brush;
 	let { game, time } = scene;
 	let { world } = room;
 	if (world === undefined) return;
@@ -186,6 +188,7 @@ export function drawWorldGround(
 			put({ tile: `${name}-${half}-0`, x: x + (half - 1) * TILE, y: TILE * 2 });
 	}
 	for (let tile of abyssDoorOf(game, room, world, time)) put(tile);
+	drawDetailGround(brush, scene, room, put);
 	let frame = doorFrame(room, time);
 	if (frame === null) return;
 	for (let side of Object.keys(room.doors) as Side[]) {

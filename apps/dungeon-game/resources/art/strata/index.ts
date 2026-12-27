@@ -1,22 +1,26 @@
 /**
  * Every stratum of the dungeon, whole: its walls and floor, what covers it, its traps, its doors and
- * the pieces of its boss's room, all on one tilesheet. The Abyss mixes any two of them.
+ * the pieces of its boss's room, all on one tilesheet. The Abyss takes any of them, or a style of theirs.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { NewStyleId } from "~/app/services/game/world/types";
+
 import type { Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
+import { STYLE_LOOKS } from "../styles/looks";
 import { DUNGEON_PALETTES, DUNGEON_TILES } from "../tiles";
 
+import type { DoorLook } from "./doors";
 import type { Kit } from "./kit";
 import type { Glow, Stratum, StratumId } from "./stratum";
 import type { TerrainId } from "./terrain";
 import type { Ways } from "./ways";
 
-import { drawDoors, drawSeals } from "./doors";
+import { doorOf, drawDoors, drawSeals } from "./doors";
 import { createForest } from "./forest";
 import { createForge } from "./forge";
 import { createFrozen } from "./frozen";
@@ -83,14 +87,14 @@ export interface WholeStratum extends Stratum {
 /** Adds terrain, traps, doors and broken pillars to some walls and a floor. */
 function complete(
 	{ light, palette, tiles }: Stratum,
-	id: StratumId,
+	door: DoorLook,
 	terrains: ReadonlyArray<TerrainId>,
 ): WholeStratum {
 	let kit = joinKits(
 		{ tiles: { ...tiles, ...drawBreaking(tiles), ...wakeVeins(tiles) }, palette },
 		...terrains.map(drawTerrain),
 		drawHazards(palette),
-		drawDoors(id),
+		drawDoors(door),
 		drawSeals(),
 		drawStory(),
 		drawRemains(),
@@ -99,11 +103,20 @@ function complete(
 }
 
 /**
- * Draws a stratum. It takes a while, so a floor asks for it once and keeps it. The caves come in as
- * many sets of colors as their floors have.
+ * Draws a stratum, or one of its styles. It takes a while, so a floor asks for it once and keeps it. The caves
+ * come in as many sets of colors as their floors have.
  */
-export function createStratum(id: StratumId, colors = 0): WholeStratum {
-	return complete(DRAWN[id](colors), id, STRATUM_TERRAINS[id]);
+export function createStratum(
+	id: StratumId,
+	colors = 0,
+	style: NewStyleId | null = null,
+): WholeStratum {
+	let look = style === null ? null : STYLE_LOOKS[style];
+	return complete(
+		look?.draw() ?? DRAWN[id](colors),
+		look?.door ?? doorOf(id),
+		STRATUM_TERRAINS[id],
+	);
 }
 
 /** The tiles that belong to the floor; the rest are walls and what stands. */
@@ -122,34 +135,43 @@ function sink(palette: Palette, share: number): Palette {
 	);
 }
 
+/** What the Abyss is dressed in on some floors: a stratum as it always looked, or a style. */
+export interface AbyssDress {
+	stratum: StratumId;
+	style: NewStyleId | null;
+}
+
 /**
- * Draws a stratum of the Abyss: the walls of one stratum around the floor of another, with the terrain
- * of both, under a violet dark and with red crystal.
+ * Draws a stratum of the Abyss: the walls and the floor of the style it wears, with the terrain of its two rules,
+ * under a violet dark and with red crystal.
  */
-export function createAbyss(walls: StratumId, floor: StratumId): WholeStratum {
-	let [around, under] = [DRAWN[walls](), DRAWN[floor]()];
-	let pick = (tiles: TileSet, isFloor: boolean): TileSet =>
+export function createAbyss(
+	rules: readonly [StratumId, StratumId],
+	{ stratum, style }: AbyssDress,
+): WholeStratum {
+	let look = style === null ? null : STYLE_LOOKS[style];
+	let { light, palette, tiles } = look?.draw() ?? DRAWN[stratum]();
+	let pick = (isFloor: boolean): TileSet =>
 		Object.fromEntries(
 			Object.entries(tiles).filter(([name]) => FLOOR_TILES.test(name) === isFloor),
 		);
-	let wallPalette = { ...sink(around.palette, ABYSS.walls), ...ABYSS_CRYSTAL };
-	let floorPalette = sink(under.palette, ABYSS.floor);
 	let mixed: Kit = joinKits(
-		{ tiles: pick(around.tiles, false), palette: wallPalette },
-		{ tiles: pick(under.tiles, true), palette: floorPalette },
+		{ tiles: pick(false), palette: { ...sink(palette, ABYSS.walls), ...ABYSS_CRYSTAL } },
+		{ tiles: pick(true), palette: sink(palette, ABYSS.floor) },
 	);
-	let vein: Glow = { ...around.light.vein, tint: "#ff4c90", pace: 0.09 };
-	let terrains = [...new Set([...STRATUM_TERRAINS[walls], ...STRATUM_TERRAINS[floor]])];
+	let vein: Glow = { ...light.vein, tint: "#ff4c90", pace: 0.09 };
+	let terrains = [...new Set(rules.flatMap((id) => STRATUM_TERRAINS[id]))];
+	let floor = rules.map((id) => DRAWN[id]().light.floor).find((glow) => glow !== null);
 	return complete(
 		{
 			...mixed,
 			light: {
 				night: { color: "#0c0416", strength: 0.96 },
 				vein,
-				floor: around.light.floor ?? under.light.floor,
+				floor: floor ?? light.floor,
 			},
 		},
-		walls,
+		look?.door ?? doorOf(stratum),
 		terrains,
 	);
 }

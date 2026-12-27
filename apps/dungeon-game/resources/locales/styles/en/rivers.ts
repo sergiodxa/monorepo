@@ -12,5 +12,6 @@ export default {
 	name: "The rivers of lava",
 	note: "If the floor bubbles, it is about to spit fire.",
 	wound: "a jet of lava",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"rivers">;

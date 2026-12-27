@@ -23,6 +23,7 @@ import routes from "~/routes/web";
 import { BOSS_FLOOR, slugOf, stratumOf } from "./enemies";
 import { CATEGORIES, stratumCategory } from "./families";
 import { PLACE_COLORS } from "./place-colors";
+import { changingFloors } from "./styles";
 import { linkTo, rounded, WORDS } from "./words";
 
 /** A stratum with a place of its own among floors 1 to 75. */
@@ -60,7 +61,7 @@ function ruleOn(place: PlaceId, floor: number): string | number {
 }
 
 /**
- * The page of a stratum, with its rule in numbers and its enemies in cards and side by side. It also answers to the name
+ * The page of a stratum, with the floors of it that change, its rule in numbers and its enemies in cards and side by side. It also answers to the name
  * its enemies are grouped by, which is the same in every language.
  */
 export function placePage(place: PlaceId, language: Language, text: string): Page {
@@ -81,7 +82,7 @@ export function placePage(place: PlaceId, language: Language, text: string): Pag
 		slug: placeSlugOf(place),
 		language,
 		title,
-		body: `${text}\n\n## ${places.enemies}\n\n<cards pages={${pages}} />\n\n${table}\n`,
+		body: `${text}\n\n${changingFloors(place, words)}## ${places.enemies}\n\n<cards pages={${pages}} />\n\n${table}\n`,
 		categories: [CATEGORIES.places],
 		aliases: title === group ? [] : [group],
 		color: PLACE_COLORS[place],

@@ -12,5 +12,6 @@ export default {
 	name: "El nido de la Hidra",
 	note: "No pises los charcos verdes, por más apuro que tengas.",
 	wound: "un charco de veneno",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"reef">;

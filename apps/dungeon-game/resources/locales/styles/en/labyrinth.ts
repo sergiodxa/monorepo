@@ -12,5 +12,6 @@ export default {
 	name: "The labyrinth",
 	note: "Follow the hoof prints. Whoever left them knows the way.",
 	wound: "the labyrinth",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"labyrinth">;

@@ -25,7 +25,15 @@ import type { Striking } from "./sound-voices";
 import type { SoundName } from "./sounds";
 
 import { NEWS_SOUNDS } from "./growth-words";
-import { attackOf, bossSoundOf, shotOf, strikeOf, swingOf, warningOf } from "./sound-voices";
+import {
+	attackOf,
+	bossSoundOf,
+	hasOwnVoice,
+	shotOf,
+	strikeOf,
+	swingOf,
+	warningOf,
+} from "./sound-voices";
 
 /** A sound and its volume, from 0 to 1. */
 export type Sound = readonly [SoundName, number];
@@ -125,6 +133,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"ally-back": ["ready", 0.25],
 	deflected: ["floating-shield-impact", 0.6],
 	covered: ["living-armor-impact", 0.45],
+	burst: ["fireball-impact", 0.6],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */
@@ -154,6 +163,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"emerged",
 	"hid",
 	"slam",
+	"burst",
 	"crumbled",
 	"thundered",
 	"slammed",
@@ -264,6 +274,12 @@ function stepOn(event: GameEvent, { place, room }: Game): Sound | undefined {
 	return groundAt(room, event) === "~" ? ["step-water", 0.4] : EVENT_SOUNDS.step;
 }
 
+/** The sound of one that goes under the floor or comes out of it. Water splashes for the species of the ruins. */
+function divingSound({ kind }: GameEvent, foe: Foe | null): Sound | undefined {
+	if (foe === null || !hasOwnVoice(foe.species)) return EVENT_SOUNDS[kind];
+	return kind === "emerged" ? [attackOf(foe.species), 0.5] : undefined;
+}
+
 /** The sound of what a foe does, for the events that depend on who it is. */
 function foeSound(event: GameEvent, foe: Foe | null): Sound | undefined {
 	if (event.kind === "shot") return [foe === null ? "shot" : shotOf(foe.species), 0.45];
@@ -336,6 +352,12 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "fell":
 		case "noticed":
 			return lifeSound(event);
+		case "emerged":
+		case "hid":
+			return divingSound(
+				event,
+				foeAt(event, game.room.foes, () => true),
+			);
 		case "shot":
 		case "slam":
 		case "called":

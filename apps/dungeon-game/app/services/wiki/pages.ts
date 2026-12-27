@@ -18,6 +18,7 @@ import { categoryPages } from "./categories";
 import { enemyPages } from "./enemies";
 import { filled } from "./placeholders";
 import { placePages } from "./places";
+import { stylePages, styleSlugOf } from "./styles";
 import { textOf } from "./texts";
 
 /** Every page in every language of the game. */
@@ -28,6 +29,7 @@ export function wikiPages(): Page[] {
 		),
 		...articlePages(),
 		...placePages((place, language) => filled(textOf(`places/${place}`, language), language)),
+		...stylePages((id, language) => textOf(styleSlugOf(id), language)),
 		...enemyPages((species, language) => textOf(`enemies/${species}`, language)),
 		...categoryPages(),
 	];

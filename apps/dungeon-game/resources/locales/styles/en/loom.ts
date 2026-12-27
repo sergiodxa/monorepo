@@ -12,5 +12,6 @@ export default {
 	name: "The Loom",
 	note: "The webs hold your feet. Cut them or burn them before a fight.",
 	wound: "the webs of the Loom",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"loom">;

@@ -16,12 +16,14 @@ import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
 import { SPELLS } from "~/app/services/game/magic/spells";
 import { GODS, WEAPON_KINDS } from "~/app/services/game/types";
 import { RULES } from "~/app/services/game/world/balance";
+import { stratumOfStyle } from "~/app/services/game/world/strata";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
 import { CATALOG } from "./catalog";
 import { ITEM_PICTURES } from "./item-pictures";
 import { wikiPages } from "./pages";
+import { FINISHED, nativesOf } from "./styles";
 import { fileOf, textOf, writtenFiles } from "./texts";
 import { spellTitleOf, WORDS } from "./words";
 
@@ -149,6 +151,19 @@ test("every picture of an item can be drawn", () => {
 		let said = JSON.stringify([body, icon, infobox]);
 		for (let [, item] of said.matchAll(/\/images\/items\/([\w-]+)\.png/g)) {
 			expect(ITEM_PICTURES, slug).toContain(item);
+		}
+	}
+});
+
+test("every finished style has a page, and each of its monsters says where it lives", () => {
+	for (let id of FINISHED) {
+		let { name } = WORDS.en.game.styles[id];
+		expect(pageAt(`places/${id}`, "en").title).toBe(name);
+		expect(pageAt(`places/${stratumOfStyle(id)}`, "en").body).toContain(`[[${name}]]`);
+		expect(nativesOf(id).length).toBeGreaterThan(0);
+		for (let species of nativesOf(id)) {
+			let home = rowsOf(pageAt(`enemies/${species}`, "en")).find((row) => row.id === "home");
+			expect(home?.value, species).toBe(`[[${name}]]`);
 		}
 	}
 });

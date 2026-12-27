@@ -28,12 +28,15 @@ const MAP: FloorMap = {
 
 /** The dialog as the page gets it. */
 function mapIn(language: "en" | "es", map = MAP): Promise<string> {
-	return renderToString(<MapMenu id="map" t={translatorFor(language)} floor={3} map={map} />);
+	return renderToString(
+		<MapMenu id="map" t={translatorFor(language)} floor={3} place="The abandoned mine" map={map} />,
+	);
 }
 
 test("names what is on it", async () => {
 	let html = await mapIn("en");
 	expect(html).toMatch(/Map of floor .*3/);
+	expect(html).toContain("The abandoned mine");
 	expect(html).toMatch(/aria-label="[^"]*2[^"]* rooms explored"/);
 	expect(html).toMatch(/Your bag[\s\S]*Way up/);
 	expect(html).not.toMatch(/Campfire|Way down|Passage/);

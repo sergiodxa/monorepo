@@ -12,5 +12,6 @@ export default {
 	name: "The lair of the wolf",
 	note: "Deep snow hides your steps. It hides theirs too.",
 	wound: "the snow of the lair",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"lair">;

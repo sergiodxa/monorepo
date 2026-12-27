@@ -41,6 +41,8 @@ export interface Style<Laid extends object = object> {
 	 * the style comes alone or with its own kind before it comes with others. Empty until the style is made.
 	 */
 	parties: ReadonlyArray<Party>;
+	/** The numbers of its detail, by the names the wiki asks for them with: `{{styles.mine.every}}`. */
+	numbers?: Readonly<Record<string, unknown>>;
 	/** Lays the detail in a room, or null where there is no place for it. Rooms at peace and the boss's never ask. */
 	lay?(room: Laying, random: SeededRandom): Laid | null;
 	/** What a point of a room with the detail changes for whoever stands on it. */

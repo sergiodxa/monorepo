@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { ATTACK_TEXTS } from "../styles/es";
+
 import type en from "./en";
 
 export default {
@@ -53,6 +55,7 @@ export default {
 		role: "Rol",
 		stratum: "Dónde está",
 		floor: "Aparece desde (piso de su estrato)",
+		home: "En los pisos de",
 		company: "Aparece junto a",
 		part: "Deja",
 		life: "Vida (heridas)",
@@ -85,6 +88,10 @@ export default {
 			frozen: "Recuperación de aguante que perdés",
 		},
 		onFloor: "En el piso",
+		/** The styles of its floors, and the box of the page of each one. */
+		changing: "Cómo cambia",
+		floorsWithin: "Pisos del estrato",
+		danger: "Cuidado con",
 	},
 	/** The rows of each attack. */
 	attack: {
@@ -216,6 +223,7 @@ export default {
 		web: "Telaraña",
 		webs: "Telarañas",
 		whirl: "Remolino",
+		...ATTACK_TEXTS,
 	},
 	yes: "Sí",
 	fists: "Puños",
@@ -447,6 +455,7 @@ export default {
 		from: "Desde el piso",
 		rules: "Reglas a la vez",
 		change: "Cambian cada (pisos)",
+		dress: "Su aspecto cambia cada (pisos)",
 		guard: "En la puerta",
 	},
 	categories: {

@@ -12,5 +12,6 @@ export default {
 	name: "La ciudad de bronce",
 	note: "Ahí el piso se mueve solo. Fijate a dónde te lleva.",
 	wound: "las máquinas de la ciudad de bronce",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"bronze">;

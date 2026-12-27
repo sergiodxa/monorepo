@@ -26,6 +26,7 @@ import type { SoundPlayer } from "./sound-player";
 import type { SoundName } from "./sounds";
 
 import { nearness, soundOf } from "./event-sounds";
+import { detailSounds, hearDetail } from "./render/styles/draw";
 import { bossSoundOf, soundsOfSpecies, soundsOfWeapon, warningOf } from "./sound-voices";
 
 /** The magic of a playthrough, as far as it can be heard. */
@@ -79,7 +80,8 @@ function weaponSounds({ progress: { gear } }: Game): SoundName[] {
 }
 
 /** The sounds of whoever is in a room, and of those a boss can call to it. */
-function roomSounds({ foes, world }: Room): SoundName[] {
+function roomSounds(room: Room): SoundName[] {
+	let { foes, world } = room;
 	let boss = world?.boss ?? null;
 	let species = [
 		...foes.map((foe) => foe.species),
@@ -88,6 +90,7 @@ function roomSounds({ foes, world }: Room): SoundName[] {
 	let names = [...new Set(species)].flatMap(soundsOfSpecies);
 	if (boss?.stratum === "caves") names.push("pillar-break");
 	if (world?.kind === "threshold") names.push("great-door");
+	names.push(...detailSounds(room));
 	return names;
 }
 
@@ -143,6 +146,8 @@ export class Soundscape {
 	/** What ailed the character in the last frame. */
 	#ailing: ReadonlySet<SoundName> = new Set<SoundName>();
 	#wasOpen = false;
+	/** The room of the last frame, and how long the character had been in it. */
+	#stay: { room: Room | null; clock: number } = { room: null, clock: 0 };
 	/** Silences the chant that sounds now. */
 	#hush: (() => void) | null = null;
 	/** The spells in the air, with when each sounds again and how to end it. */
@@ -210,6 +215,11 @@ export class Soundscape {
 			if (volume > 0) this.#play(["spikes", 0.35 * volume]);
 		}
 		this.#spikes = spikes;
+
+		if (this.#stay.room === room) {
+			for (let sound of hearDetail(game, this.#stay.clock, clock)) this.#play(sound);
+		}
+		this.#stay = { room, clock };
 
 		if (encounter !== this.#encounter && encounter?.kind === "fragment")
 			this.#play(["letter", 0.6]);

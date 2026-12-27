@@ -8,10 +8,15 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { NewStyleId } from "~/app/services/game/world/types";
+
 import { buildTiles, ROOM } from "~/app/services/game/floor";
+import { stratumOfStyle } from "~/app/services/game/world/strata";
+import { NEW_STYLES } from "~/app/services/game/world/types";
 
 import { layRoom } from "../layout";
 import { TILE as CELL } from "../sketch";
+import { STYLE_LOOKS } from "../styles/looks";
 
 import { lightnessOf } from "./kit";
 import { knownLook } from "./paint";
@@ -39,7 +44,15 @@ const ROOM_TILES = buildTiles(
 
 const STRATA: [string, WholeStratum][] = [
 	...STRATUM_IDS.map((id): [StratumId, WholeStratum] => [id, createStratum(id)]),
-	["abyss", createAbyss("frozen", "forge")],
+	...NEW_STYLES.filter((id) => STYLE_LOOKS[id] !== null).map((id): [string, WholeStratum] => [
+		id,
+		createStratum(stratumOfStyle(id), 0, id),
+	]),
+	["abyss", createAbyss(["frozen", "forge"], { stratum: "forge", style: null })],
+	[
+		"abyss dressed as the mine",
+		createAbyss(["caves", "forge"], { stratum: "caves", style: "mine" }),
+	],
 ];
 
 /** The average red, green, blue and lightness of some tiles, without their empty pixels. */
@@ -146,9 +159,17 @@ test("a lake of lava is lit by a few lights, far from each other", () => {
 });
 
 test("only a look made of strata of the dungeon is painted", () => {
-	let look = { walls: "forest", floor: "forge", isAbyss: true, colors: 0 } as const;
+	let look = {
+		rules: ["forest", "caves"],
+		isAbyss: true,
+		colors: 0,
+		stratum: "caves",
+		style: "mine",
+	} as const;
 
 	expect(knownLook(look)).toEqual(look);
-	expect(knownLook({ ...look, walls: "toString" as StratumId })).toBeNull();
-	expect(knownLook({ ...look, floor: "__proto__" as StratumId })).toBeNull();
+	expect(knownLook({ ...look, style: null })).toEqual({ ...look, style: null });
+	expect(knownLook({ ...look, stratum: "toString" as StratumId })).toBeNull();
+	expect(knownLook({ ...look, rules: ["forest", "__proto__" as StratumId] })).toBeNull();
+	expect(knownLook({ ...look, style: "constructor" as NewStyleId })).toBeNull();
 });

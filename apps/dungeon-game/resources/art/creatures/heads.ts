@@ -8,6 +8,8 @@
 
 import type { CreatureId } from "../studio/sheet";
 
+import { STYLE_HEADS } from "../styles/creatures";
+
 /** The height of each creature standing, in units of the game, whatever way it looks. */
 export const HEADS: Readonly<Record<CreatureId, number>> = {
 	wolf: 24,
@@ -61,4 +63,5 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	fenrir: 57,
 	forerunner: 24,
 	"living-armor": 38,
+	...STYLE_HEADS,
 };

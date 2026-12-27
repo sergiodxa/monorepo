@@ -29,6 +29,7 @@ import { SPELLS } from "../magic/spells";
 import { readSave, SAVE_VERSION } from "../save";
 import { isOutbreakHere } from "../stirring";
 import { newWorld } from "../world/memory";
+import { stratumOf } from "../world/strata";
 
 import type { SavedTrip } from "./save";
 
@@ -151,6 +152,22 @@ describe("a trip that goes on", () => {
 		for (let step = 0; step < 300; step++) next.step(NO_CONTROLS);
 		expect(next.hero.action.kind).toBe("free");
 		expect(await open(write(next))).toMatchObject({ place: "floor", floor: 8 });
+	});
+
+	test("keeps what was used of the detail of a style, only in its room", async () => {
+		let game = goTo(1);
+		let world = game.progress.world;
+		let floor = Array.from({ length: 75 }, (_, index) => index + 1).find(
+			(one) => stratumOf(3, one, world).style === "mine",
+		)!;
+		game = goTo(floor, { deepest: floor });
+		let dressed = game.rooms.filter((room) => room.world?.detail);
+		expect(dressed.length).toBeGreaterThan(1);
+		dressed[0]!.world!.detail!.spent = [2, 5];
+		let next = await open(write(game));
+		let kept = next.rooms.flatMap(({ world: { detail = null } = {} }) => detail ?? []);
+		expect(kept.map(({ spent }) => spent)).toEqual([[2, 5], ...dressed.slice(1).map(() => [])]);
+		expect(kept.map(({ laid }) => laid)).toEqual(dressed.map((room) => room.world!.detail!.laid));
 	});
 
 	test("remembers the floors where Healing treated a wound, and loading gives none back", async () => {

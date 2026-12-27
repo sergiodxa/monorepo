@@ -15,7 +15,7 @@ import type { Language } from "~/app/services/play/language";
 
 import { namesInUse } from "~/app/services/game/magic/objects";
 import { UNIQUES } from "~/app/services/game/types";
-import { STRATA } from "~/app/services/game/world/types";
+import { NEW_STYLES, STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
 import type { FamilyId } from "./families";
@@ -23,17 +23,21 @@ import type { FamilyId } from "./families";
 import { CATALOG } from "./catalog";
 import { FAMILIES } from "./families";
 import { placeSlugOf } from "./places";
+import { styleSlugOf } from "./styles";
 import { slugsIn, textOf } from "./texts";
 import { WORDS } from "./words";
 
-/** The strata, whose texts share a folder with other places and have pages of their own. */
-const STRATUM_SLUGS: ReadonlySet<string> = new Set(STRATA.map(placeSlugOf));
+/** The strata and their styles, whose texts share a folder with other places and have pages of their own. */
+const OWN_SLUGS: ReadonlySet<string> = new Set([
+	...STRATA.map(placeSlugOf),
+	...NEW_STYLES.map(styleSlugOf),
+]);
 
 /** The addresses of a family: everything written for it, and everything its catalog asks for. */
 function slugsOf(family: FamilyId): string[] {
 	let asked = [...CATALOG.keys()].filter((slug) => slug.startsWith(`${family}/`));
 	let all = new Set([...asked, ...slugsIn(family)]);
-	return [...all].filter((slug) => !STRATUM_SLUGS.has(slug));
+	return [...all].filter((slug) => !OWN_SLUGS.has(slug));
 }
 
 /** An article, whose text says its title unless the game already names it. */

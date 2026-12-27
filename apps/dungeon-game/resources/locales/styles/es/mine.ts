@@ -12,5 +12,10 @@ export default {
 	name: "La mina abandonada",
 	note: "Si el riel vibra, salí de ahí. La vagoneta no frena por nadie.",
 	wound: "una vagoneta sin freno",
-	species: {},
+	attacks: { haunt: "Salir de la pared", pick: "Pico", tunnel: "Túnel", powder: "Carga encendida" },
+	species: {
+		"rock-worm": { one: "gusano de roca", many: "gusanos de roca", gender: "m" },
+		muki: { one: "muki", many: "mukis", gender: "m" },
+		"ghost-miner": { one: "minero fantasma", many: "mineros fantasma", gender: "m" },
+	},
 } satisfies StyleTexts<"mine">;

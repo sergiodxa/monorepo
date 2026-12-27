@@ -195,7 +195,10 @@ export interface Artwork {
 	/** The picture of a room, put together the first time and kept for as long as the room exists. */
 	roomOf: (room: Room, place: Omit<Place, "seed">) => RoomPicture & { world?: WorldPicture };
 	/** The stratum of a floor, or null while it is being painted; asking for it has it painted. */
-	stratumOf: (world: Pick<RoomWorld, "rules" | "stratum">, floor: number) => StratumPictures | null;
+	stratumOf: (
+		world: Pick<RoomWorld, "rules" | "stratum" | "style">,
+		floor: number,
+	) => StratumPictures | null;
 	/** The stone past the rooms of a place. */
 	surroundingsOf: (place: Omit<Place, "seed">, world?: RoomWorld) => Picture;
 	/** The streets with one of the homes, put together the first time the character goes out. */

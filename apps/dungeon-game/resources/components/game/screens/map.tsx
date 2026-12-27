@@ -10,10 +10,12 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { stratumOf } from "~/app/services/game/world/strata";
 import { mapFloor } from "~/app/services/play/floor-map";
 import { PAD } from "~/app/services/play/input";
 import { menuSpace } from "~/app/services/play/page";
 import { PAUSE_ID } from "~/app/services/play/screen";
+import { placeText } from "~/app/services/play/world-words";
 
 import { MapMenu } from "../map-menu";
 
@@ -21,7 +23,7 @@ import { MapMenu } from "../map-menu";
 const MAP_ID = "floor-map";
 
 /** What the window takes around the drawing, and the rows a finger makes taller, in its pixels. */
-const AROUND = { width: 40, height: 100 } as const;
+const AROUND = { width: 40, height: 110 } as const;
 
 /** Shows the map of the floor the character is on. */
 export function MapView(handle: Handle<ScreenProps>) {
@@ -36,6 +38,7 @@ export function MapView(handle: Handle<ScreenProps>) {
 				id={id}
 				t={t}
 				floor={engine.floor}
+				place={placeText(t, stratumOf(engine.seed, engine.floor, engine.progress.world))}
 				map={mapFloor(engine, space)}
 				isOverPause={screens.isOpen(PAUSE_ID)}
 			/>

@@ -12,5 +12,6 @@ export default {
 	name: "The nest of the Hydra",
 	note: "Do not step in the green pools, however much of a hurry you are in.",
 	wound: "a pool of poison",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"reef">;

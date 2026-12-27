@@ -13,6 +13,7 @@ import { SPELL_ANIMATIONS } from "../spells/index";
 import { BOSS_MARKS, STATE_MARKS } from "../spells/marks";
 import { SHOTS } from "../spells/shots";
 import { HIDING_SIGNS } from "../spells/signs";
+import { STYLE_EFFECTS } from "../styles/effects";
 
 /** Joins the parts of a group under its name. */
 function named(
@@ -32,6 +33,7 @@ export const EFFECTS: ReadonlyMap<string, Animation> = new Map([
 	...named("patch", PATCHES),
 	...Object.entries(CHANT_CIRCLES).flatMap(([element, parts]) => named(`chant/${element}`, parts)),
 	...Object.entries(SPELL_ANIMATIONS).flatMap(([spell, parts]) => named(spell, parts)),
+	...Object.entries(STYLE_EFFECTS),
 ]);
 
 /** The names of the effects that foes use, whatever the character knows. */
@@ -41,7 +43,7 @@ export const FOE_EFFECTS: ReadonlyArray<string> = [...EFFECTS.keys()].filter(
 		["fireball/flight", "shard/flight", "spark/flight"].includes(name),
 );
 
-/** The names of the effects of a spell. */
+/** The names of the effects of a spell, or of a style. */
 export function effectsOf(spell: string): string[] {
 	return [...EFFECTS.keys()].filter((name) => name.startsWith(`${spell}/`));
 }

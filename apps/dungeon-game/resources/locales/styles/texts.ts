@@ -40,6 +40,8 @@ export interface StyleTexts<Id extends NewStyleId> {
 	note: string;
 	/** What its detail is called after the words "fell to". */
 	wound: string;
+	/** The name of each attack of its monsters, by the id its move has, which no other monster of the game may use. */
+	attacks: Readonly<Record<string, string>>;
 	/** Each monster, alone and in a group, with its gender where the language has one. */
 	species: Record<SpeciesOf[Id], { one: string; many: string; gender: "f" | "m" | "n" }>;
 }

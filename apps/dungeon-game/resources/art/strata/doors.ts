@@ -26,7 +26,13 @@ export const DOOR_FRAMES = 3;
 export const SEAL_FRAMES = 3;
 
 /** The surface of a door at a pixel of its front, two tiles wide and two high. */
-type Leaf = (x: number, y: number) => string;
+export type Leaf = (x: number, y: number) => string;
+
+/** What the doors of a place are made of: their surface, and their light, middle and dark tones with their metal. */
+export interface DoorLook {
+	leaf: Leaf;
+	colors: Palette;
+}
 
 /** Boards held by bands of iron. */
 const boards: Leaf = (x, y) => {
@@ -212,9 +218,13 @@ const SEAL_COLORS: Palette = {
 	3: "#9038c8",
 };
 
-/** Draws the doors of a stratum in every wall and at every moment. */
-export function drawDoors(id: StratumId): Kit {
-	let leaf = LEAVES[id];
+/** The doors of a stratum. */
+export function doorOf(id: StratumId): DoorLook {
+	return { leaf: LEAVES[id], colors: COLORS[id] };
+}
+
+/** Draws some doors in every wall and at every moment. */
+export function drawDoors({ colors, leaf }: DoorLook): Kit {
 	let tiles: Record<string, Grid> = {};
 	for (let frame = 0; frame < DOOR_FRAMES; frame++) {
 		Object.assign(tiles, drawFront(leaf, frame * 21).cut(`door-up-${frame}`));
@@ -225,7 +235,7 @@ export function drawDoors(id: StratumId): Kit {
 		let lying = new Sketch(TILE, TILE * 2).each((x, y) => grid[x]![y]!);
 		Object.assign(tiles, lying.cut(`door-down-${frame}`));
 	}
-	return { tiles, palette: { ...COLORS[id], s: "#0a08187a" } };
+	return { tiles, palette: { ...colors, s: "#0a08187a" } };
 }
 
 /** Draws the seal for the doors of every wall. It covers a shut door. */

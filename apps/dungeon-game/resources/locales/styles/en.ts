@@ -32,3 +32,17 @@ export const SPECIES_TEXTS = {
 	...crypt.species,
 	...lair.species,
 };
+
+/** The name of each attack of those monsters, by the id of its move, for the wiki. */
+export const ATTACK_TEXTS = {
+	...mine.attacks,
+	...labyrinth.attacks,
+	...marsh.attacks,
+	...loom.attacks,
+	...temple.attacks,
+	...reef.attacks,
+	...rivers.attacks,
+	...bronze.attacks,
+	...crypt.attacks,
+	...lair.attacks,
+};

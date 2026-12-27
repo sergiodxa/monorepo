@@ -18,10 +18,12 @@ import * as growth from "~/app/services/game/growth/balance";
 import * as magic from "~/app/services/game/magic/balance";
 import { SHAPES } from "~/app/services/game/magic/branches/index";
 import { RIVALS } from "~/app/services/game/rivals/balance";
+import { STYLES } from "~/app/services/game/styles/index";
 import { AILMENTS } from "~/app/services/game/weapons/effects";
 import { HEAVY } from "~/app/services/game/weapons/moves";
 import { HITS, NOISE } from "~/app/services/game/weapons/noise";
 import * as world from "~/app/services/game/world/balance";
+import { NEW_STYLES } from "~/app/services/game/world/types";
 
 import { FACTS } from "./facts";
 import { TABLES } from "./tables";
@@ -37,6 +39,7 @@ const NUMBERS = {
 	rivals: RIVALS,
 	world,
 	weapons: { AILMENTS, HEAVY, HITS, NOISE },
+	styles: Object.fromEntries(NEW_STYLES.map((id) => [id, STYLES[id].numbers ?? {}])),
 	facts: FACTS,
 };
 

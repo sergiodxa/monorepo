@@ -6,7 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { StyleSpecies } from "~/app/services/game/styles/species";
 import type { FoeSpecies, WeaponKind } from "~/app/services/game/types";
+
+import { STYLE_SPECIES } from "~/app/services/game/styles/species";
 
 import type { SoundName } from "./sounds";
 
@@ -101,8 +104,15 @@ function isRoarer(species: FoeSpecies): species is Roarer {
 	return ROARERS.has(species);
 }
 
+/** Whether a species came with a style, all of which have two sounds named after them. */
+export function hasOwnVoice(species: FoeSpecies): species is StyleSpecies {
+	let known: ReadonlyArray<FoeSpecies> = STYLE_SPECIES;
+	return known.includes(species);
+}
+
 /** What warns of a species' attack, or null for one whose body alone gives the warning. */
 export function warningOf(species: FoeSpecies): SoundName | null {
+	if (hasOwnVoice(species)) return `${species}-signal`;
 	let voice = VOICES[species];
 	return voice === undefined ? null : `${voice}-signal`;
 }
@@ -110,6 +120,7 @@ export function warningOf(species: FoeSpecies): SoundName | null {
 /** What the attack of a species sounds like. */
 export function attackOf(species: FoeSpecies): SoundName {
 	if (species === "bat") return "flap";
+	if (hasOwnVoice(species)) return `${species}-attack`;
 	let voice = VOICES[species];
 	return voice === undefined ? "swing" : `${voice}-attack`;
 }

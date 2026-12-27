@@ -5,6 +5,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { STYLE_DRAWINGS } from "../styles/creatures";
+
 import type { CreatureDrawing } from "./creature";
 
 import { iceWolf, wolf } from "./beast";
@@ -84,4 +86,5 @@ export const CREATURES = {
 	fenrir,
 	forerunner,
 	"living-armor": livingArmor,
+	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

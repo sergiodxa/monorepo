@@ -28,6 +28,7 @@ import { NATURES } from "~/app/services/game/weaknesses";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
+import { isHarmless } from "./attacks";
 import { enemyPages, floorOf } from "./enemies";
 import { ENEMIES, ROLE_CATEGORIES } from "./families";
 import { rounded, WORDS } from "./words";
@@ -147,7 +148,7 @@ describe.each(SPECIES)("the numbers of %s", (species) => {
 			expect(valueOf(page, `${start}-warning`), start).toBe(move.windup);
 			expect(valueOf(page, `${start}-pause`), start).toBe(move.rest);
 			expect(valueOf(page, `${start}-stamina`), start).toBe(move.cost);
-			let power = move.kind === "call" ? undefined : rounded(powerOf(foe, move));
+			let power = isHarmless(move) ? undefined : rounded(powerOf(foe, move));
 			expect(valueOf(page, `${start}-power`), start).toBe(power);
 		}
 	});

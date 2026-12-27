@@ -120,10 +120,11 @@ function cross(rooms: WorldRoom[]): boolean {
 	return false;
 }
 
-/** What stays the same on every trip: everything but the foes and the chests. */
+/** What stays the same on every trip: everything but the foes and the chests, and a style's detail, which keeps away from today's chests. */
 function layoutOf(rooms: MaybeWorld[]): unknown[] {
 	return rooms.map((room) => ({
 		...room,
+		world: { ...room.world, detail: null },
 		foes: [],
 		fixtures: room.fixtures.filter(({ kind }) => kind !== "chest"),
 	}));

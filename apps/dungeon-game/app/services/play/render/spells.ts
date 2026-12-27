@@ -29,6 +29,8 @@ import { FADES } from "./magic/drawing";
 import { carriedBy, carriedLights, drawOver, FALLS, SHINES, STANDING, ZONES } from "./magic/index";
 import { FLOOR, shiningMarks } from "./marks";
 import { drawEffectAt } from "./studio";
+import { detailLights } from "./styles/draw";
+import { throwLights } from "./throws";
 
 /** The effect of each thing a foe shoots, and its size; an arrow has its own picture. */
 const SHOT_LOOKS: Readonly<Record<Exclude<ArrowLook, "arrow">, { name: string; size: number }>> = {
@@ -185,7 +187,8 @@ export function lightsOf(scene: Scene): SpellLight[] {
 			size: 0.4 + (chant.time / chant.length) * 0.3,
 		});
 	}
-	lights.push(...alliesLights(game), ...carriedLights(scene));
+	lights.push(...alliesLights(game), ...carriedLights(scene), ...detailLights(scene));
+	lights.push(...throwLights(scene));
 	for (let { cast, x, y } of field.bolts) {
 		lights.push({ glow: SPELLBOOK[cast.spell].element, x, y, size: 0.6 });
 	}

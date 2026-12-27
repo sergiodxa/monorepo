@@ -15,6 +15,7 @@ import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/kinds/index";
 import { createFoe } from "~/app/services/game/floor";
 import { mindOf } from "~/app/services/game/foes/mind";
 import { startGame } from "~/app/test/game";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 
 import { aftermathOf, BODY, LINE_TIME, noteAllies, noteSpells } from "./aftermath";
 
@@ -117,6 +118,17 @@ test("a bolt of a storm comes down where it bursts, for an instant", () => {
 
 	expect(names(2)).toEqual(["storm/flight", "storm/impact"]);
 	expect(names(2.21)).toEqual([]);
+});
+
+test("something thrown bursts over the whole place it marked", () => {
+	let { game } = facing("wolf");
+	noteAllies(game, [
+		{ kind: "burst", x: 50, y: 60, radius: BLOW_RADIUS * 2 },
+		{ kind: "slam", x: 1, y: 1 },
+	]);
+	expect(aftermathOf({ game, time: 1 }).bursts).toMatchObject([
+		{ name: "blow/burst", x: 50, y: 60, size: 2 },
+	]);
 });
 
 test.each(ALLY_KINDS)("the %s is seen rising and falling apart where it happens", (ally) => {

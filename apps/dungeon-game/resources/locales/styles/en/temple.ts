@@ -12,5 +12,6 @@ export default {
 	name: "The sunken temple",
 	note: "When the floodgate opens, the room fills with water for a while.",
 	wound: "the water of the temple",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"temple">;

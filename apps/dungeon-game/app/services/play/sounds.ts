@@ -14,6 +14,7 @@ import type { Recipe } from "./sounds/recipe";
 import { everyday } from "./sounds/everyday";
 import { bosses, foes } from "./sounds/foes";
 import { spells } from "./sounds/spells";
+import { styles } from "./sounds/styles/index";
 import { weapons } from "./sounds/weapons";
 import { world } from "./sounds/world";
 
@@ -36,7 +37,7 @@ const BEAT = 0.5;
 const EAR = { moment: 0.1, low: 80, high: 1500, more: 0.6 } as const;
 
 /** Every recipe, by name. */
-const recipes = { ...everyday, ...weapons, ...spells, ...foes, ...bosses, ...world };
+const recipes = { ...everyday, ...weapons, ...spells, ...foes, ...bosses, ...world, ...styles };
 
 /** The name of a sound. */
 export type SoundName = keyof typeof recipes;
@@ -64,6 +65,7 @@ export const SOUND_SETS = {
 	foes: namesOf(foes),
 	bosses: namesOf(bosses),
 	world: namesOf(world),
+	styles: namesOf(styles),
 };
 
 /** How much of the way to its input a one-pole filter goes in each sample. */

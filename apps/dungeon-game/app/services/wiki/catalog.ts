@@ -286,6 +286,7 @@ function abyssEntry({ words }: Writing): Entry {
 						{ id: "from", label: abyss.from, value: DEPTHS.last + 1 },
 						{ id: "rules", label: abyss.rules, value: stratumOf(1, DEPTHS.last + 1).rules.length },
 						{ id: "change", label: abyss.change, value: DEPTHS.stratum },
+						{ id: "dress", label: abyss.dress, value: DEPTHS.style },
 						{ id: "guard", label: abyss.guard, value: linkTo(words, "forerunner"), spoiler: true },
 					],
 				},

@@ -12,5 +12,6 @@ export default {
 	name: "The frozen crypt",
 	note: "You slide on the ice, and so does whatever charges at you.",
 	wound: "the ice of the crypt",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"crypt">;

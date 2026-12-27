@@ -12,5 +12,6 @@ export default {
 	name: "El templo sumergido",
 	note: "Cuando se abre la compuerta, la sala se inunda por un rato.",
 	wound: "el agua del templo",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"temple">;

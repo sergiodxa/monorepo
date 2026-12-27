@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { ATTACK_TEXTS } from "../styles/en";
+
 export default {
 	pictures: { rest: "At rest", signal: "About to attack" },
 	roles: {
@@ -52,6 +54,7 @@ export default {
 		role: "Role",
 		stratum: "Found in",
 		floor: "First met (floor of its stratum)",
+		home: "On the floors of",
 		company: "Seen with",
 		part: "Leaves",
 		life: "Life (wounds)",
@@ -84,6 +87,10 @@ export default {
 			frozen: "Stamina recovery lost",
 		},
 		onFloor: "On floor",
+		/** The styles of its floors, and the box of the page of each one. */
+		changing: "How it changes",
+		floorsWithin: "Floors of the stratum",
+		danger: "Watch out for",
 	},
 	/** The rows of each attack. */
 	attack: {
@@ -215,6 +222,7 @@ export default {
 		web: "Web",
 		webs: "Webs",
 		whirl: "Whirl",
+		...ATTACK_TEXTS,
 	} as Readonly<Record<string, string>>,
 	yes: "Yes",
 	fists: "Fists",
@@ -461,6 +469,7 @@ export default {
 		from: "From floor",
 		rules: "Rules at a time",
 		change: "They change every (floors)",
+		dress: "Its look changes every (floors)",
 		guard: "At the door",
 	},
 	/** The page that lists each category: its name and what it holds. */

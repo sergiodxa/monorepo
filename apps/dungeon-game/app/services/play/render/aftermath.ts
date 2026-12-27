@@ -55,7 +55,7 @@ interface Memory extends Aftermath {
 	marks: Set<Mark>;
 	/** What magic has told since the last frame, which has no moment of its own yet. */
 	told: SpellEvent[];
-	/** What the allies did since the last frame. */
+	/** What the allies did since the last frame, and what burst. */
 	acts: GameEvent[];
 }
 
@@ -82,14 +82,17 @@ export function noteSpells(game: Game, events: ReadonlyArray<SpellEvent>): void 
 	memoryOf(game).told.push(...events);
 }
 
-/** Keeps what the allies did in the last steps, for the next frame to show. */
+/** Keeps what the allies did in the last steps, and what foes threw that burst, for the next frame to show. */
 export function noteAllies(game: Game, events: ReadonlyArray<GameEvent>): void {
-	memoryOf(game).acts.push(...events.filter(({ ally }) => ally !== undefined));
+	memoryOf(game).acts.push(
+		...events.filter(({ ally, kind }) => ally !== undefined || kind === "burst"),
+	);
 }
 
-/** The effect that plays for something an ally did, if it has one. */
+/** The effect that plays for something an ally did, if it has one, or for something thrown that burst. */
 function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burst | null {
-	let { burst, flashes, ground, spell } = ALLIES[ally!];
+	if (ally === undefined) return { name: "blow/burst", x, y, since, size: radius / BLOW_RADIUS };
+	let { burst, flashes, ground, spell } = ALLIES[ally];
 	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
 	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
 	if (kind === "ally-fell" || kind === "ally-left") return play("falls");

@@ -12,5 +12,6 @@ export default {
 	name: "El pantano de hongos",
 	note: "Los hongos gordos revientan. Pegales de lejos, cuando te convenga.",
 	wound: "un hongo que reventó",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"marsh">;

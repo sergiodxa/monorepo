@@ -12,5 +12,6 @@ export default {
 	name: "Los ríos de lava",
 	note: "Si el piso burbujea, está por escupir fuego.",
 	wound: "un chorro de lava",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"rivers">;

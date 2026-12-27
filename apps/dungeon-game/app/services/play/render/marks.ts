@@ -53,7 +53,11 @@ function marksIn({ game }: Pick<Scene, "game">): Mark[] {
 }
 
 /** Fills a circle row by row, so its edge keeps the size of the pixels around it. */
-function fillCircle(context: CanvasRenderingContext2D, { x, y }: Vector, radius: number): void {
+export function fillCircle(
+	context: CanvasRenderingContext2D,
+	{ x, y }: Vector,
+	radius: number,
+): void {
 	for (let row = -radius; row < radius; row++) {
 		let half = snap(Math.sqrt(Math.max(0, radius * radius - (row + 0.5) ** 2)));
 		context.fillRect(snap(x) - half, snap(y) + row, half * 2, 1);
@@ -76,12 +80,76 @@ export function drawRim(
 	}
 }
 
+/** The light that comes through a wall where somebody is about to walk out of it, and how tall it grows. */
+const WAY = { paint: "#a8e8ff", tall: 26, half: 8 } as const;
+
+/** Draws the wall giving way: a pale shape the size of a body that gets solid, with motes that rise from it. */
+function drawWay(
+	context: CanvasRenderingContext2D,
+	{ x, y }: Vector,
+	share: number,
+	time: number,
+): void {
+	let tall = Math.round(WAY.tall * (0.35 + share * 0.65));
+	context.save();
+	context.fillStyle = WAY.paint;
+	for (let row = 0; row < tall; row++) {
+		let up = row / tall;
+		let half = Math.round(WAY.half * Math.sqrt(1 - up ** 3) + Math.sin(time * 9 + row * 0.7));
+		context.globalAlpha = (0.12 + share * 0.38) * (1 - up * 0.5);
+		context.fillRect(snap(x) - half, snap(y) - row, half * 2, 1);
+	}
+	context.globalAlpha = 0.5 + share * 0.5;
+	for (let mote = 0; mote < 5; mote++) {
+		let up = (time * 0.9 + mote * 0.21) % 1;
+		let across = Math.sin(mote * 2.3 + time * 2) * WAY.half;
+		context.fillRect(snap(x + across), snap(y - up * (WAY.tall + 8)), 1, 2);
+	}
+	context.restore();
+}
+
+/** How far apart the pieces of a crack are, and the seconds each one stays open, in pixels and seconds. */
+const CRACK = { gap: 5, stays: 1.6 } as const;
+
+/** Where each mark that travels has been, and when. */
+const TRAILS = new WeakMap<Mark, (Vector & { since: number })[]>();
+
+/** The crack that whoever travels under the floor leaves behind, which closes after a moment. */
+function cracksOf({ context }: Brush, scene: Scene): Standing[] {
+	let moving = marksIn(scene).filter(({ speed }) => speed !== undefined);
+	return moving.flatMap((mark): Standing[] => {
+		let trail = TRAILS.get(mark) ?? [];
+		TRAILS.set(mark, trail);
+		let last = trail.at(-1);
+		if (last === undefined || Math.hypot(last.x - mark.x, last.y - mark.y) >= CRACK.gap)
+			trail.push({ x: mark.x, y: mark.y, since: scene.time });
+		let draw = () => {
+			for (let [index, { since, x, y }] of trail.entries()) {
+				let left = 1 - (scene.time - since) / CRACK.stays;
+				if (left <= 0) continue;
+				let side = index % 2 === 0 ? -2 : 2;
+				let wide = Math.max(1, Math.round(5 * left));
+				context.fillStyle = "#120c14";
+				context.fillRect(snap(x + side) - wide, snap(y) - 1, wide * 2, 3);
+				context.fillStyle = "#a08878";
+				context.fillRect(snap(x + side) - wide - 1, snap(y) - 2, 3, 1);
+				context.fillRect(snap(x + side) + wide - 2, snap(y) + 2, 3, 1);
+			}
+		};
+		return [{ y: FLOOR, draw }];
+	});
+}
+
 /** Draws every warning over the dark: a rim as wide as the blow, which fills up until it lands. */
 export function drawWarnings({ context }: Brush, scene: Scene): void {
 	for (let mark of marksIn(scene)) {
 		let { kind, lands, lasts, radius, time } = mark;
 		let isWarning = time < lands;
 		let share = Math.min(1, time / lands);
+		if (mark.isWay === true) {
+			drawWay(context, mark, share, scene.time);
+			continue;
+		}
 		context.save();
 		context.fillStyle = PAINTS[kind];
 		if (isWarning) {
@@ -97,9 +165,9 @@ export function drawWarnings({ context }: Brush, scene: Scene): void {
 	}
 }
 
-/** What the marks that have landed leave on the floor. */
+/** What the marks that have landed leave on the floor, and the cracks of whoever goes under it. */
 export function patchesOf(brush: Brush, scene: Scene): Standing[] {
-	return marksIn(scene).flatMap((mark): Standing[] => {
+	let patches = marksIn(scene).flatMap((mark): Standing[] => {
 		let { kind, lands, lasts, radius, time } = mark;
 		let left = LEFT[kind];
 		if (left === undefined || time < lands) return [];
@@ -110,6 +178,7 @@ export function patchesOf(brush: Brush, scene: Scene): Standing[] {
 		};
 		return [{ y: FLOOR, draw: () => void drawEffectAt(brush, left.name, mark, play) }];
 	});
+	return [...patches, ...cracksOf(brush, scene)];
 }
 
 /** Where the marks shine: the ones of fire, ice and lightning that are still there. */

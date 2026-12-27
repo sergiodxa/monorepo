@@ -12,5 +12,6 @@ export default {
 	name: "El Telar",
 	note: "Las telarañas te frenan. Cortalas o quemalas antes de pelear.",
 	wound: "las telarañas del Telar",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"loom">;

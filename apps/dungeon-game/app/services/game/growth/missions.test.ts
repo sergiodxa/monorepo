@@ -17,6 +17,7 @@ import { createFloor, isSolid, speciesAt } from "../floor";
 import { CAST, speciesOn } from "../foes/parties";
 import { SPECIES } from "../foes/species";
 import { noAttributes } from "../progress";
+import { monsterOf } from "../styles/monsters";
 import { GODS } from "../types";
 import { newWorld } from "../world/memory";
 import { isCity, isThreshold, stratumOf } from "../world/strata";
@@ -528,7 +529,8 @@ describe("the undead of Amaterasu", () => {
 				},
 			)!;
 			let dead = new Set(["skeleton", "archer", "drowned", "smith-shade", "fallen", "wight"]);
-			for (let { species } of plan.stages[0]!.foes) expect(dead).toContain(species);
+			for (let { species } of plan.stages[0]!.foes)
+				expect(dead.has(species) || monsterOf(species)?.isUndead === true).toBe(true);
 		}
 	});
 });

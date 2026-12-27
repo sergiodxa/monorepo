@@ -12,10 +12,12 @@ import type { Foe } from "~/app/services/game/types";
 import type { CreaturePose } from "~/resources/art/creatures/creature";
 
 import { isBoss } from "~/app/services/game/foes/bosses";
+import { isAshes } from "~/app/services/game/foes/falls";
 import { isTired, signalOf } from "~/app/services/game/foes/state";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { snap } from "~/resources/art/sprite";
+import { styleCreatureOf } from "~/resources/art/styles/creatures";
 
 import { grownBy } from "../foe-size";
 
@@ -93,6 +95,7 @@ export function postureOf(foe: Foe, time: number): Posture {
 		return { pose: "signal", frame: share < 0.25 ? 0 : 1 };
 	}
 	if (action.kind === "charge") return played("attack", action.time);
+	if (isAshes(foe)) return { pose: "fall", frame: 1 };
 	if (action.kind === "act" && action.move === "rise") return risingPosture(action);
 	if (action.kind === "act") return played(actingPose(action.move), action.time);
 	if (action.kind === "stagger") return { pose: "stagger", frame: 0 };
@@ -102,6 +105,9 @@ export function postureOf(foe: Foe, time: number): Posture {
 	if (walks) return { pose: "walk", frame: Math.floor(foe.walked / STRIDE) % POSES.walk.frames };
 	return played("idle", time + foe.id * 0.37);
 }
+
+/** The share of the time a body lies there after which it begins to move, before it gets up again. */
+const STIRS = 0.6;
 
 /** The color a foe takes now: white for the instant of a hit, or the one of the state it suffers. */
 export function toneOf({ action, burning, poisoned, slowed }: Foe): Tone | null {
@@ -131,15 +137,17 @@ export function drawCreature(
 	if (mind?.hidden === true) {
 		let hint = iife(() => {
 			if (action.kind !== "idle" && action.kind !== "hunt") return null;
-			return species === "spider" || species === "eel" ? species : null;
+			if (species === "spider" || species === "eel") return `sign/${species}`;
+			return styleCreatureOf(species)?.hint ?? null;
 		});
-		if (hint !== null) drawEffectAt(brush, `sign/${hint}`, { x, y }, { time: time + foe.id });
+		if (hint !== null) drawEffectAt(brush, hint, { x, y }, { time: time + foe.id });
 		return;
 	}
 	let size = scaleOf(foe);
 	let { shadow } = CREATURES[species];
 	if (shadow > 0) castShadow(brush, x, y, shadow * size);
-	let tremble = action.kind === "windup" ? snap(Math.sin(time * 70)) : 0;
+	let isStirring = isAshes(foe) && action.time > (action as { length: number }).length * STIRS;
+	let tremble = action.kind === "windup" || isStirring ? snap(Math.sin(time * 70)) : 0;
 	drawCreatureAt(
 		brush,
 		foe,

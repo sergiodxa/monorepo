@@ -37,8 +37,8 @@ function roomsOf(floor: number): (Room & { world: RoomWorld })[] {
 function tilesOf(floor: number): Readonly<Record<string, Grid>> {
 	let look = lookOf(roomsOf(floor)[0]!.world, floor);
 	let stratum = look.isAbyss
-		? createAbyss(look.walls, look.floor)
-		: createStratum(look.walls, look.colors);
+		? createAbyss(look.rules, look)
+		: createStratum(look.stratum, look.colors, look.style);
 	return createRefuge(stratum).tiles;
 }
 

@@ -12,9 +12,10 @@ import { wiki } from "~/app/initializers/wiki";
 import { SPELLS } from "~/app/services/game/magic/spells";
 import { GODS, SPECIES, WEAPON_KINDS } from "~/app/services/game/types";
 import { STRATA } from "~/app/services/game/world/types";
+import { FINISHED } from "~/app/services/wiki/styles";
 
 /** What the engine has that a player looks up by name, so something new asks for its page. */
-const IDS = [...SPECIES, ...WEAPON_KINDS, ...SPELLS, ...GODS, ...STRATA];
+const IDS = [...SPECIES, ...WEAPON_KINDS, ...SPELLS, ...GODS, ...STRATA, ...FINISHED];
 
 /** Answers {@link checkHandler}'s report over the pages players read. */
 export default checkHandler(wiki, { ids: IDS });

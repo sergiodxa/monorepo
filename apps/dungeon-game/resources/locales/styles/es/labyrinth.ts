@@ -12,5 +12,6 @@ export default {
 	name: "El laberinto",
 	note: "Seguí las huellas de pezuña. Quien las dejó conoce el camino.",
 	wound: "el laberinto",
+	attacks: {},
 	species: {},
 } satisfies StyleTexts<"labyrinth">;

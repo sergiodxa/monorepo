@@ -93,8 +93,10 @@ describe("ambushers", () => {
 			let near = createFight([{ species, at: { x: 160, y: 130 } }], { at: { x: 160, y: 165 } });
 			let events = run(near, 0.1);
 			expect(isHiding(firstFoe(near))).toBe(false);
-			expect(events).toContain("emerged");
-			expect(signalOf(firstFoe(near))).not.toBeNull();
+			let isDiver = SPECIES[species].moves[0]!.kind === "dive";
+			expect(events).toContain(isDiver ? "hid" : "emerged");
+			let { marks } = mindOf(firstFoe(near));
+			expect(isDiver ? marks[0] : signalOf(firstFoe(near))).toBeTruthy();
 		},
 	);
 
