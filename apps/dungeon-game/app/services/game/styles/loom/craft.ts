@@ -14,7 +14,7 @@ import { quarryOf } from "../../allies/state";
 import { FACINGS, directionTo, facingOf } from "../../combat";
 import { flies } from "../../foes/flight";
 import { mindOf } from "../../foes/mind";
-import { isUnseen } from "../../foes/state";
+import { isConfused, isUnseen } from "../../foes/state";
 import { trapBlow } from "../../last-blow";
 import { slow } from "../../weapons/effects";
 import { trapPower } from "../../world/traps";
@@ -113,13 +113,13 @@ export const LOOM_CRAFT: StyleCraft<Webs> = {
 			},
 		},
 		weaver: {
-			/** Weaves only while there is somebody to wrap, and wraps the nearest one as she ends. */
+			/** Weaves only while there is somebody to wrap, and wraps the nearest one as she ends; confused, she has no friends. */
 			step(game, foe) {
 				let { action } = foe;
 				let { cooldowns } = mindOf(foe);
 				let isWeaving = action.kind === "act" && action.move === "weaver-cocoon";
 				if (!isWeaving && action.kind !== "hunt") return false;
-				let bare = unwrapped(game, foe);
+				let bare = isConfused(foe) ? null : unwrapped(game, foe);
 				if (action.kind === "act") {
 					if (bare !== null && action.time >= action.length) wrap(bare, foe);
 					return false;
