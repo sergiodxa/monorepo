@@ -214,7 +214,7 @@ A hit resolves in order:
 - The god speaks only through short messages, when experience is applied or a mission begins.
 - A god gives an **affinity** (one attribute grows 30% faster), a fixed **blessing**, and its own style
   of level-up mission.
-- A god also gives the **starting weapon**, which nobody buys. All are iron, except Neith's wooden bow,
+- A god also gives the **starting weapon**, which sells as any common piece. All are iron, except Neith's wooden bow,
   Pollux's leather cestus and Hecate's wooden staff, and the shields are wooden:
 
 | God        | Right hand  | Left hand |

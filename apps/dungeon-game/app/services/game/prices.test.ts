@@ -16,6 +16,7 @@ import type { Equipment, Item, Progress } from "./types";
 
 import { PRICES_BELOW, STANDINGS } from "./balance";
 import { sellToBank } from "./economy/bank";
+import { GIFTS } from "./gifts";
 import { takeItem } from "./inventory";
 import { createPart, isDurable, materialsOf } from "./items";
 import { SPELLS } from "./magic/spells";
@@ -193,4 +194,31 @@ test("nobody buys a piece the smith gave, however many times one is taken", () =
 		expect(takeItem(progress, "bag", given.id)).toBe(given);
 	}
 	expect(progress.coins).toBe(0);
+});
+
+describe("the gift of a god", () => {
+	let gifts = Object.values(GIFTS).flatMap(({ left, right }) =>
+		[left, right].flatMap((one) => one ?? []),
+	);
+
+	test.each([
+		["a new playthrough", false],
+		["one from before it could be sold", true],
+	])("sells as any other piece in %s", (_, isMarked) => {
+		let unsold = gifts.filter((gift) => {
+			let progress = { ...readyProgress(), coins: 0 };
+			let piece = { ...structuredClone(gift), ...(isMarked && { isGift: true }) };
+			let { sell } = pricesOf(progress, piece);
+			progress.bag.items = [piece];
+			let building = (["smith", "shop"] as const).find((one) => trades(one, piece));
+			return (
+				building === undefined ||
+				isFailure(sellItem(progress, building, piece.id)) ||
+				progress.coins !== sell ||
+				progress.bag.items.length > 0
+			);
+		});
+		expect(gifts.length).toBeGreaterThan(20);
+		expect(unsold).toEqual([]);
+	});
 });

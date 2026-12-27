@@ -103,4 +103,4 @@ Las partes son de cinco tipos: huesos, pieles, colmillos, alas y orejas.
 | [[La tienda de Nina]]    | Anillos, amuletos, grimorios y partes |
 | [[El banco]]             | Todo menos los cristales, por menos   |
 
-Lo que te dieron gratis tu dios y Bruno no se lo podés vender a nadie.
+El regalo de tu dios se vende como cualquier pieza común. Nadie compra la armadura con la que empezás ni las piezas usadas que Bruno da gratis.

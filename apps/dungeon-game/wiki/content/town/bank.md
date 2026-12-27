@@ -37,7 +37,7 @@ The more dangerous the place, the dearer the loan. The banker of a safe zone onl
 
 ## Selling
 
-The bank buys anything in your bag for {{percent economy.BANK_PAYS}} of its price, less than the shops pay. It does not take crystals, or what somebody gave you for free. Like everybody else, it does not buy [[Named pieces|mythic pieces]].
+The bank buys anything in your bag for {{percent economy.BANK_PAYS}} of its price, less than the shops pay. It does not take crystals, or the used pieces Bruno gives away. Like everybody else, it does not buy [[Named pieces|mythic pieces]].
 
 ## Loans
 

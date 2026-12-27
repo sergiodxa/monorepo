@@ -19,99 +19,97 @@ export interface GodGift {
 	spells: ReadonlyArray<SpellId>;
 }
 
-/** A piece given for free, which nobody buys, so choosing a god is never worth coins. */
-function gift<Piece extends HeldItem>(piece: Piece): Piece {
-	return { ...piece, isGift: true };
-}
-
 /** Whether a god is one of magic, which the ones whose gift has a spell are. */
 export function isOfMagic(god: GodId | null): god is GodId {
 	return god !== null && GIFTS[god].spells.length > 0;
 }
 
-/** The gift of every god. The ids are the same for all, since a character only ever receives one gift. */
+/**
+ * The gift of every god. The ids are the same for all, since a character only ever receives one gift, which
+ * is why it sells as any other piece.
+ */
 export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	tyr: {
-		right: gift(plainWeapon("gift-right", "iron", "long-sword")),
-		left: gift(plainShield("gift-left", "wood")),
+		right: plainWeapon("gift-right", "iron", "long-sword"),
+		left: plainShield("gift-left", "wood"),
 		spells: [],
 	},
-	neith: { right: gift(plainWeapon("gift-right", "wood", "bow")), left: null, spells: [] },
+	neith: { right: plainWeapon("gift-right", "wood", "bow"), left: null, spells: [] },
 	kagutsuchi: {
-		right: gift(plainWeapon("gift-right", "iron", "short-sword")),
-		left: gift(plainShield("gift-left", "wood")),
+		right: plainWeapon("gift-right", "iron", "short-sword"),
+		left: plainShield("gift-left", "wood"),
 		spells: ["fireball"],
 	},
 	athena: {
-		right: gift(plainWeapon("gift-right", "iron", "spear")),
-		left: gift(plainShield("gift-left", "wood")),
+		right: plainWeapon("gift-right", "iron", "spear"),
+		left: plainShield("gift-left", "wood"),
 		spells: [],
 	},
-	thor: { right: gift(plainWeapon("gift-right", "iron", "hammer")), left: null, spells: [] },
+	thor: { right: plainWeapon("gift-right", "iron", "hammer"), left: null, spells: [] },
 	hermes: {
-		right: gift(plainWeapon("gift-right", "iron", "dagger")),
-		left: gift(plainWeapon("gift-left", "iron", "dagger")),
+		right: plainWeapon("gift-right", "iron", "dagger"),
+		left: plainWeapon("gift-left", "iron", "dagger"),
 		spells: [],
 	},
-	pollux: { right: gift(plainWeapon("gift-right", "leather", "cestus")), left: null, spells: [] },
+	pollux: { right: plainWeapon("gift-right", "leather", "cestus"), left: null, spells: [] },
 	skadi: {
-		right: gift(plainWeapon("gift-right", "iron", "dagger")),
+		right: plainWeapon("gift-right", "iron", "dagger"),
 		left: null,
 		spells: ["shard"],
 	},
 	illapa: {
-		right: gift(plainWeapon("gift-right", "iron", "short-sword")),
+		right: plainWeapon("gift-right", "iron", "short-sword"),
 		left: null,
 		spells: ["spark"],
 	},
 	hecate: {
-		right: gift(plainWeapon("gift-right", "wood", "staff")),
+		right: plainWeapon("gift-right", "wood", "staff"),
 		left: null,
 		spells: ["fireball", "spark"],
 	},
-	shu: { right: gift(plainWeapon("gift-right", "iron", "spear")), left: null, spells: ["gust"] },
+	shu: { right: plainWeapon("gift-right", "iron", "spear"), left: null, spells: ["gust"] },
 	pachamama: {
-		right: gift(plainWeapon("gift-right", "wood", "scepter")),
-		left: gift(plainShield("gift-left", "wood")),
+		right: plainWeapon("gift-right", "wood", "scepter"),
+		left: plainShield("gift-left", "wood"),
 		spells: ["rock"],
 	},
 	amaterasu: {
-		right: gift(plainWeapon("gift-right", "iron", "short-sword")),
-		left: gift(plainShield("gift-left", "wood")),
+		right: plainWeapon("gift-right", "iron", "short-sword"),
+		left: plainShield("gift-left", "wood"),
 		spells: ["ray-of-light"],
 	},
 	morrigan: {
-		right: gift(plainWeapon("gift-right", "iron", "dagger")),
+		right: plainWeapon("gift-right", "iron", "dagger"),
 		left: null,
 		spells: ["venom-dart"],
 	},
 	hades: {
-		right: gift(plainWeapon("gift-right", "wood", "scepter")),
-		left: gift(plainFocus("gift-left", "wood", "skull")),
+		right: plainWeapon("gift-right", "wood", "scepter"),
+		left: plainFocus("gift-left", "wood", "skull"),
 		spells: ["skeleton-warrior"],
 	},
 	ogun: {
-		right: gift(plainWeapon("gift-right", "iron", "heavy-sword")),
+		right: plainWeapon("gift-right", "iron", "heavy-sword"),
 		left: null,
 		spells: [],
 	},
 	cernunnos: {
-		right: gift(plainWeapon("gift-right", "wood", "scepter")),
-		left: gift(plainFocus("gift-left", "wood", "horn")),
+		right: plainWeapon("gift-right", "wood", "scepter"),
+		left: plainFocus("gift-left", "wood", "horn"),
 		spells: ["wolf"],
 	},
 	odin: {
-		right: gift(plainWeapon("gift-right", "iron", "spear")),
-		left: gift(plainFocus("gift-left", "iron", "runestone")),
+		right: plainWeapon("gift-right", "iron", "spear"),
+		left: plainFocus("gift-left", "iron", "runestone"),
 		spells: ["blast-rune"],
 	},
 	loki: {
-		right: gift(plainWeapon("gift-right", "iron", "dagger")),
-		left: gift(plainFocus("gift-left", "iron", "mask")),
+		right: plainWeapon("gift-right", "iron", "dagger"),
+		left: plainFocus("gift-left", "iron", "mask"),
 		spells: ["decoy"],
 	},
 	hephaestus: {
-		right: gift(plainWeapon("gift-right", "iron", "hammer")),
+		right: plainWeapon("gift-right", "iron", "hammer"),
 		left: null,
 		spells: ["enchanted-edge"],
 	},

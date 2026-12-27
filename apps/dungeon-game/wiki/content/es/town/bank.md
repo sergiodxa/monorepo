@@ -37,7 +37,7 @@ Cuanto más peligroso es el lugar, más caro es el préstamo. El banquero de una
 
 ## Vender
 
-El banco compra cualquier cosa de tu bolsa por el {{percent economy.BANK_PAYS}} de su precio, menos que las tiendas. No acepta cristales, ni lo que te dieron gratis. Igual que todos, no compra [[Piezas con nombre|piezas míticas]].
+El banco compra cualquier cosa de tu bolsa por el {{percent economy.BANK_PAYS}} de su precio, menos que las tiendas. No acepta cristales, ni las piezas usadas que da gratis Bruno. Igual que todos, no compra [[Piezas con nombre|piezas míticas]].
 
 ## Préstamos
 

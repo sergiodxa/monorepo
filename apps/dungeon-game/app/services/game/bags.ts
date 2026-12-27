@@ -66,7 +66,7 @@ function nameOf({ floor, room, x, y }: DroppedBag): string {
 
 /**
  * Passes a day over every bag left below. An empty one is gone, and some of what they lost is on sale,
- * all but the gifts, which nobody buys.
+ * all but the free pieces of the smith, which nobody buys.
  */
 export function robBags(seed: number, progress: Progress): void {
 	let found: Equipment[] = [];

@@ -103,4 +103,4 @@ Parts come in five kinds: bones, hides, fangs, wings and ears.
 | [[Nina's shop]]    | Rings, amulets, grimoires and parts |
 | [[The bank]]       | All of it except crystals, for less |
 
-What your god and Bruno gave you for free cannot be sold to anybody.
+Your god's gift sells as any common piece. Nobody buys the armor you begin with, or the used pieces Bruno gives away for free.

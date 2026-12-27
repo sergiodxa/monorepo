@@ -35,7 +35,7 @@ export function newMarket(): Market {
 	return { bought: [], found: [], lost: [] };
 }
 
-/** Whether an item is of what a building deals in: the smith what is worn in a fight, the shop the rest, and nobody a gift. */
+/** Whether an item is of what a building deals in: the smith what is worn in a fight, the shop the rest, and nobody what the smith gives away. */
 export function trades(building: TradeId, item: Item): boolean {
 	if (building === "guild" || !isTraded(item)) return false;
 	return isDurable(item) === (building === "smith");

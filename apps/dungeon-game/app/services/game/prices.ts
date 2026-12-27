@@ -33,12 +33,16 @@ export function worthOf(item: Item): number {
 	return listPrice(item) * stateOf(item) * SURCHARGE.excellent;
 }
 
+/** The gift of a god, which playthroughs from before it could be sold keep marked as a free piece. */
+const GOD_GIFTS: ReadonlyArray<string> = ["gift-right", "gift-left"];
+
 /**
- * Whether an item can be on a shelf of the town. A gift stays with whoever received it, and nobody wants a
- * piece of the dungeon that is still awake.
+ * Whether an item can be on a shelf of the town. The pieces the smith gives away stay with whoever took
+ * them, since there is always another, and nobody wants a piece of the dungeon that is still awake.
  */
 export function isTraded(item: Item): boolean {
-	return isEquipment(item) ? item.isGift !== true : item.type !== "gem";
+	if (!isEquipment(item)) return item.type !== "gem";
+	return item.isGift !== true || GOD_GIFTS.includes(item.id);
 }
 
 /** Whether an item is beyond what anybody can pay: there is one of each mythic piece, and it stays. */
