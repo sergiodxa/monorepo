@@ -13,7 +13,10 @@ import type { GearKind, Hand, Slot } from "../services/game/types";
 import type { Fixture, Progress } from "../services/game/types";
 
 import { Game, newProgress, NO_CONTROLS } from "../services/game/engine";
+import { STEPS } from "../services/game/floor";
 import { startingBelt, startingGear } from "../services/game/gear";
+import { openingOf, sideTowards } from "../services/game/homes";
+import { wayTo } from "../services/game/movement";
 
 /** Where the tests wear each piece the smith makes. */
 export const PLACE = {
@@ -53,12 +56,14 @@ function take(game: Game, way: Fixture, below: number): void {
 
 /** Goes down from home, or from the streets, to the entrance of floor 1. */
 export function goDown(game: Game): void {
-	if (game.place === "home")
+	if (game.place === "home") {
+		game.current = 0;
 		take(
 			game,
 			game.room.fixtures.find((one) => one.kind === "door")!,
 			-8,
 		);
+	}
 	take(
 		game,
 		game.room.fixtures.find((one) => one.kind === "dungeon")!,
@@ -76,4 +81,26 @@ export function goHome(game: Game): void {
 		11,
 	);
 	expect(game).toMatchObject({ place: "home", floor: 0 });
+}
+
+/**
+ * Walks through the rooms of the home, with nothing but the direction held, until something of a kind is
+ * what the button would use. It goes through the openings, so it fails when one leads nowhere.
+ */
+export function walkHomeTo(game: Game, kind: Fixture["kind"]): void {
+	let goal = game.rooms.findIndex(({ fixtures }) => fixtures.some((one) => one.kind === kind));
+	for (let i = 0; i < 1800 && (game.current !== goal || game.nearby()?.kind !== kind); i++) {
+		let { hero, room, rooms } = game;
+		let side = sideTowards(rooms, game.current, goal);
+		let to = room.fixtures.find((one) => one.kind === kind);
+		let move = to === undefined ? NO_CONTROLS.move : wayTo(room, hero, to);
+		if (side !== null) {
+			let opening = openingOf(room, side);
+			let isThere = Math.hypot(opening.x - hero.x, opening.y - hero.y) < 20;
+			move = isThere ? STEPS[side] : wayTo(room, hero, opening);
+		}
+		game.step({ ...NO_CONTROLS, move });
+	}
+	expect(game).toMatchObject({ place: "home", current: goal });
+	expect(game.nearby()?.kind).toBe(kind);
 }

@@ -47,6 +47,10 @@ ones say how the game does it today, which playtesting may still change.
   of name, habitat, missions) and one in its art folder, with its name and its attacks in the locales of the style, two
   sounds (`<id>-signal` and `<id>-attack`) and a wiki page in both languages. What only it does goes under `monsters`
   in the `craft.ts` of its style; what two share is a kind of move in `foes/moves.ts`.
+- A room of a home is a plan in `PLANS` of `resources/art/interior/rooms.ts` (its walls, furniture and where its things
+  are) and its entry in `HOME_ROOMS` of `app/services/game/homes.ts` (its place, its openings and the tiles the rules
+  walk through). The first one is the entrance and every other is one opening from it. A test compares the tiles of
+  both, and what is tall stands against the far wall.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules

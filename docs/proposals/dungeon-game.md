@@ -1581,6 +1581,18 @@ What has a price of its own is in coins:
   statue offers more and stronger ones.
 - **Yard**: a dummy for testing weapons and spells, from the cottage on.
 - Stages: borrowed room, cottage, house, large house, mansion.
+- **Rooms**: a home gets more of them as it grows. The entrance has the door to the street and the statue, and
+  every other room is one opening away from it. They work as the rooms of the dungeon do: walking through an
+  opening moves the view, and a window wider than a room shows the ones beside it.
+
+  | Stage                     | Entrance            | Left          | Right | Back     |
+  | ------------------------- | ------------------- | ------------- | ----- | -------- |
+  | Borrowed room and cottage | Everything          |               |       |          |
+  | House                     | Statue and bookcase | Bed and chest |       |          |
+  | Large house               | Statue and bookcase | Bed           | Chest |          |
+  | Mansion                   | Statue              | Bed           | Chest | Bookcase |
+  - What is tall stands against the far wall, so nothing hides the character.
+  - The character always wakes up beside the bed, and the arrow leads through the openings.
 
 ## Time
 

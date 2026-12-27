@@ -19,18 +19,8 @@ import { ground, outline } from "../town/props";
 import { SERVICE_TILES } from "../town/services";
 
 import { SUNBEAM_COLORS } from "./church";
+import { beam, HOUSEHOLD_TILES } from "./household";
 import { INTERIOR_TILES } from "./tiles";
-
-/** Fills a piece of wood, lit from its upper left corner. */
-function beam(sketch: Sketch, x: number, y: number, width: number, height: number): Sketch {
-	return sketch.each((column, row) => {
-		let [across, down] = [column - x, row - y];
-		if (across < 0 || down < 0 || across >= width || down >= height) return null;
-		if (across === 0 || down === 0) return "E";
-		if (across === width - 1 || down === height - 1) return "G";
-		return grain(column >> 3, row >> 1, 241) < 0.18 ? "G" : "F";
-	});
-}
 
 /** A wide bed with posts, a carved headboard with gold, and a quilt with a border. */
 function drawGrandBed(): Sketch {
@@ -265,7 +255,7 @@ const PIECES: TileSet = {
 export function createFurniture(): Kit {
 	return joinKits(
 		{
-			tiles: { ...INTERIOR_TILES, ...SERVICE_TILES, ...PIECES },
+			tiles: { ...INTERIOR_TILES, ...SERVICE_TILES, ...HOUSEHOLD_TILES, ...PIECES },
 			palette: { ...TOWN_PALETTE, ...SUNBEAM_COLORS },
 		},
 		asKit("bed", BED),

@@ -6,7 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { GodId, Vector } from "~/app/services/game/types";
+import type { HomeStage } from "~/app/services/game/economy/state";
+import type { HomeRoomId, VisitId } from "~/app/services/game/homes";
+import type { GodId, Side, Vector } from "~/app/services/game/types";
 
 import { ROOM, TILE } from "~/app/services/game/floor";
 
@@ -24,7 +26,7 @@ import { INTERIOR_PALETTES } from "./colors";
 import { placePiece } from "./layout";
 
 /** The rooms this module furnishes. */
-export type RoomId = "cottage" | "house" | "large-house" | "mansion" | "bank" | "workshop";
+export type RoomId = HomeRoomId | VisitId;
 
 /** A piece that hangs or lies: its name and its upper left corner, in tiles. */
 type Flat = readonly [name: string, column: number, row: number];
@@ -44,7 +46,6 @@ interface Plan {
 	columns: readonly [first: number, last: number];
 	/** The first row of floor, under the far wall. */
 	top: number;
-	palette: Palette;
 	flat: ReadonlyArray<Flat>;
 	standing: ReadonlyArray<Standing>;
 	spots: Readonly<Partial<Record<Spot, Vector>>>;
@@ -65,19 +66,113 @@ function layRunner(from: number): Flat[] {
 	});
 }
 
-/** The furniture and the colors of each room. */
+/** The home or the building whose walls and floor have colors of their own. */
+export type WallsId = Exclude<HomeStage, "room"> | VisitId;
+
+/** The colors of the walls and the floor of each home, the same in all its rooms, and of each building. */
+export const WALLS: Readonly<Record<WallsId, Palette>> = {
+	cottage: {
+		...HOME_PALETTE,
+		A: "#f0f0d0",
+		B: "#e2e4bc",
+		C: "#d2d6a8",
+		D: "#b4ba88",
+		G: "#c2c894",
+	},
+	house: {
+		...HOME_PALETTE,
+		a: "#a46c44",
+		b: "#bc8456",
+		c: "#8e5a3a",
+		d: "#643e2a",
+		e: "#985f3e",
+		f: "#cc9868",
+		A: "#dce8f0",
+		B: "#cad8e4",
+		C: "#b6c8d8",
+		D: "#94a8bc",
+		E: "#6c8098",
+		G: "#a8bace",
+		H: "#9caec2",
+		I: "#6c8098",
+		J: "#54667e",
+	},
+	"large-house": {
+		...HOME_PALETTE,
+		a: "#8c5a3e",
+		b: "#a26c4a",
+		c: "#784a34",
+		d: "#523026",
+		e: "#825238",
+		f: "#b47e58",
+		A: "#d88a80",
+		B: "#c47470",
+		C: "#ac6064",
+		D: "#8c4a54",
+		E: "#643444",
+		G: "#a45c62",
+		H: "#96525a",
+		I: "#643444",
+		J: "#4c2838",
+	},
+	mansion: {
+		...HOME_PALETTE,
+		a: "#6e4a44",
+		b: "#82584c",
+		c: "#5c3c3a",
+		d: "#3c262a",
+		e: "#66443e",
+		f: "#94685a",
+		A: "#fff4d4",
+		B: "#f4e2b4",
+		C: "#e6cc94",
+		D: "#c8a468",
+		E: "#98744a",
+		G: "#dcc088",
+		H: "#ccac74",
+		I: "#98744a",
+		J: "#745438",
+		T: "#f0cc68",
+		U: "#b88434",
+		V: "#7c5024",
+	},
+	bank: {
+		...INTERIOR_PALETTES.guild,
+		A: "#f0ecdc",
+		B: "#e0dac6",
+		C: "#ccc4ae",
+		D: "#a89e8c",
+		E: "#787068",
+		G: "#bcb29e",
+		H: "#aca290",
+		I: "#787068",
+		J: "#5c5654",
+		T: "#f0cc68",
+		U: "#b88434",
+		V: "#7c5024",
+	},
+	workshop: {
+		...HOME_PALETTE,
+		a: "#a07850",
+		b: "#b68c60",
+		c: "#8a6442",
+		d: "#604230",
+		e: "#946c48",
+		f: "#c8a074",
+		A: "#e4c8a0",
+		B: "#d4b48a",
+		C: "#c09e76",
+		D: "#a07e5c",
+		E: "#745844",
+		G: "#b0906a",
+	},
+};
+
+/** The furniture of each room. */
 const PLANS: Readonly<Record<RoomId, Plan>> = {
 	cottage: {
 		columns: [4, 15],
 		top: 5,
-		palette: {
-			...HOME_PALETTE,
-			A: "#f0f0d0",
-			B: "#e2e4bc",
-			C: "#d2d6a8",
-			D: "#b4ba88",
-			G: "#c2c894",
-		},
 		flat: [
 			["window", 6.6, 3.1],
 			["window", 11.4, 3.1],
@@ -98,178 +193,215 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		},
 	},
 	house: {
-		columns: [3, 16],
+		columns: [1, 15],
 		top: 5,
-		palette: {
-			...HOME_PALETTE,
-			a: "#a46c44",
-			b: "#bc8456",
-			c: "#8e5a3a",
-			d: "#643e2a",
-			e: "#985f3e",
-			f: "#cc9868",
-			A: "#dce8f0",
-			B: "#cad8e4",
-			C: "#b6c8d8",
-			D: "#94a8bc",
-			E: "#6c8098",
-			G: "#a8bace",
-			H: "#9caec2",
-			I: "#6c8098",
-			J: "#54667e",
-		},
 		flat: [
-			["window", 6.3, 3.1],
+			["window", 1.8, 3.1],
 			["lantern-out", 8.1, 3.1],
 			["lantern-out", 10.9, 3.1],
-			["shield-blue", 11.7, 3.1],
+			["shield-blue", 14.4, 3.1],
 			["dais", 9, 5.25],
 			...layRunner(7),
 		],
 		standing: [
 			["offering-w", 9, 5.2, 6, 1, 1],
 			["offering-e", 10, 5.2, 6, 1, 1],
-			["bed", 3.2, 5, 7, 2, 2],
-			["chest", 5, 5.1, 6, 1, 1],
-			["hearth", 13, 3, 6, 3, 1],
-			["bookcase", 3, 7, 10, 2, 1],
-			["table", 13, 7.2, 9, 3, 2],
-			["plant", 16.05, 8.6, 10, 1, 1],
+			["hearth", 4, 3, 6, 3, 1],
+			["bookcase", 12, 3, 6, 2, 1],
+			["table", 12, 7.2, 9, 3, 2],
+			["plant", 1.1, 8.6, 10, 1, 1],
+			["plant", 15.05, 8.6, 10, 1, 1],
 		],
-		spots: {
-			bed: { x: 62, y: 108 },
-			statue: { x: 160, y: 95 },
-			chest: { x: 90, y: 104 },
-			bookcase: { x: 74, y: 150 },
-		},
+		spots: { statue: { x: 160, y: 95 }, bookcase: { x: 208, y: 104 } },
+	},
+	"house-bedroom": {
+		columns: [6, 18],
+		top: 5,
+		flat: [
+			["window", 11, 3.1],
+			["lantern-out", 15.5, 3.1],
+			["rug", 10.1, 7],
+		],
+		standing: [
+			["bed", 6.2, 5, 7, 2, 2],
+			["night-table", 8.1, 4.1, 6, 1, 1],
+			["wardrobe", 13, 3, 6, 2, 1],
+			["chest", 16, 5.1, 6, 1, 1],
+			["sack", 17.8, 4, 6, 1, 1],
+			["plant", 6.1, 8.6, 10, 1, 1],
+			["crate", 18, 8, 10, 1, 1],
+		],
+		spots: { bed: { x: 110, y: 108 }, chest: { x: 266, y: 104 } },
 	},
 	"large-house": {
-		columns: [2, 17],
+		columns: [1, 18],
 		top: 5,
-		palette: {
-			...HOME_PALETTE,
-			a: "#8c5a3e",
-			b: "#a26c4a",
-			c: "#784a34",
-			d: "#523026",
-			e: "#825238",
-			f: "#b47e58",
-			A: "#d88a80",
-			B: "#c47470",
-			C: "#ac6064",
-			D: "#8c4a54",
-			E: "#643444",
-			G: "#a45c62",
-			H: "#96525a",
-			I: "#643444",
-			J: "#4c2838",
-		},
 		flat: [
 			["niche", 9, 3],
-			["window", 3, 3.1],
-			["window", 5.8, 3.1],
+			["window", 1.8, 3.1],
+			["window", 16.2, 3.1],
 			["banner", 8.1, 3],
 			["banner", 10.9, 3],
 			["dais", 9, 5.25],
 			...layRunner(7),
-			["mat-red", 3, 8.4],
 		],
 		standing: [
 			["offering-w", 9, 5.2, 6, 1, 1],
 			["offering-e", 10, 5.2, 6, 1, 1],
 			["candles", 7.6, 4, 6, 1, 1],
 			["candles", 11.4, 4, 6, 1, 1],
-			["grand-bed", 2.1, 4.5, 8, 3, 3],
-			["chest", 5.4, 5.1, 6, 1, 1],
-			["hearth", 13, 3, 6, 3, 1],
-			["shelf", 16.8, 4.2, 6, 1, 1],
-			["table", 14, 7.2, 9, 3, 2],
-			["plant", 2.1, 8.6, 10, 1, 1],
-			["plant", 17, 8.6, 10, 1, 1],
+			["hearth", 4, 3, 6, 3, 1],
+			["bookcase", 13, 3, 6, 2, 1],
+			["desk", 14, 8.2, 10, 3, 1],
+			["bench", 3.4, 8.9, 10, 2, 1],
+			["plant", 1.1, 8.6, 10, 1, 1],
+			["plant", 18, 8.6, 10, 1, 1],
 		],
-		spots: {
-			bed: { x: 57, y: 132 },
-			statue: { x: 160, y: 95 },
-			chest: { x: 96, y: 104 },
-			bookcase: { x: 277, y: 104 },
-		},
+		spots: { statue: { x: 160, y: 95 }, bookcase: { x: 224, y: 104 } },
+	},
+	"large-house-bedroom": {
+		columns: [6, 18],
+		top: 5,
+		flat: [
+			["window", 11, 3.1],
+			["window", 15.2, 3.1],
+			["rug", 11.1, 7],
+		],
+		standing: [
+			["grand-bed", 6.1, 4.5, 8, 3, 3],
+			["night-table", 9.1, 4.1, 6, 1, 1],
+			["wardrobe", 13, 3, 6, 2, 1],
+			["armor-stand", 17, 4.2, 6, 1, 1],
+			["plant", 6.1, 8.6, 10, 1, 1],
+			["plant", 18, 8.6, 10, 1, 1],
+		],
+		spots: { bed: { x: 121, y: 132 } },
+	},
+	"large-house-store": {
+		columns: [1, 13],
+		top: 5,
+		flat: [
+			["lantern-out", 5.4, 3.1],
+			["blades", 7.9, 3],
+			["mat-green", 4.4, 7],
+		],
+		standing: [
+			["bottles", 2, 3, 6, 3, 1],
+			["chest", 7, 5.1, 6, 1, 1],
+			["flasks", 10, 3, 6, 3, 1],
+			["armor-stand", 13, 4.2, 6, 1, 1],
+			["table", 8, 7.2, 9, 3, 2],
+			["barrel", 1, 8, 10, 1, 1],
+			["crate-full", 2, 8, 10, 1, 1],
+			["sack", 11, 8, 10, 1, 1],
+			["crate", 12, 8, 10, 1, 1],
+			["barrel", 13, 8, 10, 1, 1],
+		],
+		spots: { chest: { x: 122, y: 104 } },
 	},
 	mansion: {
 		columns: [1, 18],
 		top: 5,
-		palette: {
-			...HOME_PALETTE,
-			a: "#6e4a44",
-			b: "#82584c",
-			c: "#5c3c3a",
-			d: "#3c262a",
-			e: "#66443e",
-			f: "#94685a",
-			A: "#fff4d4",
-			B: "#f4e2b4",
-			C: "#e6cc94",
-			D: "#c8a468",
-			E: "#98744a",
-			G: "#dcc088",
-			H: "#ccac74",
-			I: "#98744a",
-			J: "#745438",
-			T: "#f0cc68",
-			U: "#b88434",
-			V: "#7c5024",
-		},
 		flat: [
 			["bay", 8, 1.5],
-			["glass", 6.2, 3],
+			["glass", 3, 3],
+			["glass", 5.6, 3],
 			["glass", 12.4, 3],
-			["window", 2, 3.1],
+			["glass", 16.8, 3],
 			["dais", 9, 5.25],
 			...layRunner(7),
-			["mat-red", 1.6, 8.7],
-			["mat-red", 14.6, 8.7],
-			["sunbeam", 6.2, 5.6],
+			["sunbeam", 3, 5.6],
+			["sunbeam", 5.6, 5.6],
 			["sunbeam", 12.4, 5.6],
+			["sunbeam", 16.8, 5.6],
 		],
 		standing: [
 			["offering-w", 9, 5.2, 6, 1, 1],
 			["offering-e", 10, 5.2, 6, 1, 1],
 			["candles", 7.4, 4, 6, 1, 1],
 			["candles", 11.6, 4, 6, 1, 1],
-			["grand-bed", 1.1, 4.5, 8, 3, 3],
-			["chest", 4.4, 5.1, 6, 1, 1],
-			["hearth", 13.5, 3, 6, 3, 1],
-			["bookcase", 16.9, 3, 6, 2, 1],
-			["table", 15, 7.2, 9, 3, 2],
-			["armor-stand", 6.3, 7.2, 9, 1, 1],
-			["armor-stand", 12.7, 7.2, 9, 1, 1],
+			["armor-stand", 13, 4.2, 6, 1, 1],
+			["armor-stand", 16, 4.2, 6, 1, 1],
+			["bench", 3.4, 8.9, 10, 2, 1],
+			["bench", 14.6, 8.9, 10, 2, 1],
+			["plant", 1.1, 4.6, 6, 1, 1],
+			["plant", 18, 4.6, 6, 1, 1],
 			["plant", 1.1, 8.6, 10, 1, 1],
 			["plant", 18, 8.6, 10, 1, 1],
 		],
-		spots: {
-			bed: { x: 41, y: 132 },
-			statue: { x: 160, y: 95 },
-			chest: { x: 80, y: 104 },
-			bookcase: { x: 286, y: 104 },
-		},
+		spots: { statue: { x: 160, y: 95 } },
+	},
+	"mansion-bedroom": {
+		columns: [5, 18],
+		top: 5,
+		flat: [
+			["glass", 15.3, 3],
+			["glass", 16.8, 3],
+			["rug", 11.1, 7],
+			["sunbeam", 15.3, 5.6],
+			["sunbeam", 16.8, 5.6],
+		],
+		standing: [
+			["grand-bed", 5.1, 4.5, 8, 3, 3],
+			["night-table", 8.1, 4.1, 6, 1, 1],
+			["wardrobe", 9.5, 3, 6, 2, 1],
+			["hearth", 12, 3, 6, 3, 1],
+			["plant", 5.1, 8.6, 10, 1, 1],
+			["plant", 18, 4.6, 6, 1, 1],
+			["plant", 18, 8.6, 10, 1, 1],
+		],
+		spots: { bed: { x: 105, y: 132 } },
+	},
+	"mansion-store": {
+		columns: [1, 16],
+		top: 5,
+		flat: [
+			["shield-wood", 6.6, 3.1],
+			["blades", 7.95, 3],
+			["lantern-out", 11.9, 3.1],
+			["mat-red", 6.9, 7],
+		],
+		standing: [
+			["bottles", 2, 3, 6, 3, 1],
+			["armor-stand", 6, 4.2, 6, 1, 1],
+			["chest", 8, 5.1, 6, 1, 1],
+			["coins", 9.2, 5.1, 6, 1, 1],
+			["armor-stand", 11, 4.2, 6, 1, 1],
+			["flasks", 13, 3, 6, 3, 1],
+			["barrel", 1, 8, 10, 1, 1],
+			["crate-full", 2, 8, 10, 1, 1],
+			["sack", 13, 8, 10, 1, 1],
+			["crate-full", 14, 8, 10, 1, 1],
+			["crate", 15, 8, 10, 1, 1],
+			["barrel", 16, 8, 10, 1, 1],
+		],
+		spots: { chest: { x: 138, y: 104 } },
+	},
+	"mansion-study": {
+		columns: [2, 17],
+		top: 5,
+		flat: [
+			["map", 12.4, 3],
+			["glass", 15.2, 3],
+			["mat-red", 8.5, 7],
+			["sunbeam", 15.2, 5.6],
+		],
+		standing: [
+			["hearth", 3, 3, 6, 3, 1],
+			["candles", 7, 4, 6, 1, 1],
+			["bookcase", 8, 3, 6, 2, 1],
+			["bookcase", 10, 3, 6, 2, 1],
+			["globe", 12, 4.2, 6, 1, 1],
+			["desk", 3, 7.3, 9, 3, 1],
+			["plant", 17, 4.6, 6, 1, 1],
+			["plant", 2.1, 8.6, 10, 1, 1],
+			["plant", 17, 8.6, 10, 1, 1],
+		],
+		spots: { bookcase: { x: 160, y: 104 } },
 	},
 	bank: {
 		columns: [3, 16],
 		top: 4,
-		palette: {
-			...INTERIOR_PALETTES.guild,
-			A: "#f0ecdc",
-			B: "#e0dac6",
-			C: "#ccc4ae",
-			D: "#a89e8c",
-			E: "#787068",
-			G: "#bcb29e",
-			H: "#aca290",
-			I: "#787068",
-			J: "#5c5654",
-			T: "#f0cc68",
-			U: "#b88434",
-			V: "#7c5024",
-		},
 		flat: [
 			["vault", 9, 1.95],
 			["banner", 7.4, 2],
@@ -293,21 +425,6 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	workshop: {
 		columns: [3, 16],
 		top: 4,
-		palette: {
-			...HOME_PALETTE,
-			a: "#a07850",
-			b: "#b68c60",
-			c: "#8a6442",
-			d: "#604230",
-			e: "#946c48",
-			f: "#c8a074",
-			A: "#e4c8a0",
-			B: "#d4b48a",
-			C: "#c09e76",
-			D: "#a07e5c",
-			E: "#745844",
-			G: "#b0906a",
-		},
 		flat: [
 			["window", 9.2, 2.1],
 			["tools", 5.3, 2.2],
@@ -328,6 +445,9 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		spots: { counter: { x: 160, y: 104 }, keeper: { x: 160, y: 90 } },
 	},
 };
+
+/** Every room this module furnishes. */
+export const ROOM_IDS = Object.keys(PLANS) as ReadonlyArray<RoomId>;
 
 /** The first and the last column of the counter of each building that has one, and what is on it. */
 const COUNTERS = {
@@ -373,10 +493,32 @@ function placeCounter(id: keyof typeof COUNTERS, sheet: TileSet): Furniture {
 export interface FurnishedRoom {
 	/** Its tiles as the rules read them, with solid ground under its furniture. */
 	tiles: string[];
-	/** The colors for the tiles of a home. */
-	palette: Palette;
 	interior: Interior;
 	spots: Plan["spots"];
+}
+
+/** The sides each room opens to, on another one of its home. */
+const OPENINGS: Readonly<Partial<Record<RoomId, ReadonlyArray<Side>>>> = {
+	house: ["left"],
+	"house-bedroom": ["right"],
+	"large-house": ["left", "right"],
+	"large-house-bedroom": ["right"],
+	"large-house-store": ["left"],
+	mansion: ["left", "right", "up"],
+	"mansion-bedroom": ["right"],
+	"mansion-store": ["left"],
+	"mansion-study": ["down"],
+};
+
+/** Opens the wall of a room from its floor to one of its sides, two tiles wide. */
+function open(rows: string[][], side: Side, [first, last]: Plan["columns"]): void {
+	if (side === "left" || side === "right") {
+		let [from, to] = side === "left" ? [0, first] : [last + 1, ROOM.columns];
+		for (let row of [6, 7]) rows[row]!.fill(".", from, to);
+		return;
+	}
+	let [from, to] = side === "up" ? [0, 5] : [BOTTOM + 1, ROOM.rows];
+	for (let row = from; row < to; row++) rows[row]!.fill(".", 14, 16);
 }
 
 /** The tiles of a room: its floor, with `x` where something stands. */
@@ -398,6 +540,7 @@ function tilesOf(id: RoomId): string[] {
 	for (let [, column, , foot, width, depth] of standing)
 		fill(Math.round(column), foot, width, depth);
 	if (spots.statue !== undefined) fill(9, top + 1, 2, 1);
+	for (let side of OPENINGS[id] ?? []) open(rows, side, columns);
 	if (id === "bank" || id === "workshop") {
 		let { from, to } = COUNTERS[id];
 		fill(from, COUNTER_FOOT, to - from + 1, COUNTER_FOOT - top);
@@ -410,31 +553,33 @@ function isBookcase([name]: Standing): boolean {
 	return name === "shelf" || name === "bookcase";
 }
 
-/** A bookcase by its upper left corner in tiles, at each fullness. */
+/** The cases of a bookcase by their upper left corner in tiles, side by side, at each fullness. */
 function placeBookcase(
-	[name, column, row, foot]: readonly [...piece: Flat, foot: number],
+	cases: ReadonlyArray<readonly [...piece: Flat, foot: number]>,
 	sheet: TileSet,
 ): Furniture[] {
 	return FULLNESS.map((fullness) => ({
-		foot: foot * TILE,
-		tiles: placePiece(`${name}-${fullness}`, column, row, sheet),
+		foot: Math.max(...cases.map(([, , , foot]) => foot)) * TILE,
+		tiles: cases.flatMap(([name, column, row]) =>
+			placePiece(`${name}-${fullness}`, column, row, sheet),
+		),
 	}));
 }
 
 /** The shelf of the first room at each fullness; the rest of that room is in its picture. */
 export function firstShelf(sheet: TileSet): Furniture[] {
-	return placeBookcase(["shelf", SHELF_CORNER.x / TILE, SHELF_CORNER.y / TILE, 6], sheet);
+	return placeBookcase([["shelf", SHELF_CORNER.x / TILE, SHELF_CORNER.y / TILE, 6]], sheet);
 }
 
 /** Furnishes a room with the pieces of the sheet that `createFurniture` draws. */
 export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
-	let { flat, palette, spots, standing } = PLANS[id];
+	let { flat, spots, standing } = PLANS[id];
 	let placesOf = (kind: string) =>
 		flat
 			.filter(([name]) => name === kind)
 			.map(([, column, row]) => ({ x: Math.round(column * TILE), y: Math.round(row * TILE) }));
 	let hearth = standing.find(([name]) => name === "hearth");
-	let bookcase = standing.find(isBookcase);
+	let cases = standing.filter(isBookcase);
 	let pieces = standing
 		.filter((piece) => !isBookcase(piece))
 		.map(([name, column, row, foot]) => ({
@@ -453,17 +598,19 @@ export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
 		);
 	return {
 		tiles: tilesOf(id),
-		palette,
 		spots,
 		interior: {
 			flat: flat
 				.filter(([name]) => name !== "sunbeam")
 				.flatMap(([name, column, row]) => placePiece(name, column, row, sheet)),
 			standing: pieces,
-			...(bookcase === undefined
+			...(cases.length === 0
 				? {}
 				: {
-						bookcase: placeBookcase([bookcase[0], bookcase[1], bookcase[2], bookcase[3]], sheet),
+						bookcase: placeBookcase(
+							cases.map(([name, column, row, foot]) => [name, column, row, foot] as const),
+							sheet,
+						),
 					}),
 			windows: placesOf("window"),
 			lanterns: placesOf("lantern-out"),

@@ -9,25 +9,39 @@
 import { describe, expect, test } from "vitest";
 
 import type { VisitId } from "~/app/services/game/homes";
+import type { Side } from "~/app/services/game/types";
 
 import { LIBRARY } from "~/app/services/game/balance";
-import { createHomeOf, createVisitRoom, keeperSpotOf } from "~/app/services/game/homes";
+import { HOME_STAGES } from "~/app/services/game/economy/state";
+import { createHomeOf, createVisitRoom, homeRoomOf, keeperSpotOf } from "~/app/services/game/homes";
 
 import { layRoom } from "../layout";
 import { HOME_TILES } from "../tiles";
 
-import type { RoomId } from "./rooms";
+import type { RoomId, WallsId } from "./rooms";
 
 import { createFurniture } from "./furniture";
-import { furnishRoom, statueAt } from "./rooms";
+import { furnishRoom, ROOM_IDS, statueAt, WALLS } from "./rooms";
 
 const KIT = createFurniture();
-const ROOMS = ["cottage", "house", "large-house", "mansion", "bank", "workshop"] as const;
 
-/** Every place a person reaches from the door, as column and row. */
-function reachable(tiles: ReadonlyArray<string>): Set<string> {
+/** Every room of the homes, with the home it is in, by its name. */
+const CHAMBERS = new Map(
+	HOME_STAGES.flatMap((stage) => createHomeOf(stage)).flatMap((room) => {
+		let id = homeRoomOf(room);
+		return id === null ? [] : [[id, room] as const];
+	}),
+);
+
+/** The room the rules walk through under a furnished one. */
+function roomUnder(id: RoomId) {
+	return id === "bank" || id === "workshop" ? createVisitRoom(id) : CHAMBERS.get(id)!;
+}
+
+/** Every place a person reaches from a tile, as column and row. */
+function reachable(tiles: ReadonlyArray<string>, from: [number, number]): Set<string> {
 	let found = new Set<string>();
-	let queue: [number, number][] = [[9, 9]];
+	let queue: [number, number][] = [from];
 	while (queue.length > 0) {
 		let [column, row] = queue.pop()!;
 		if (tiles[row]?.[column] !== "." || found.has(`${column},${row}`)) continue;
@@ -45,8 +59,12 @@ test("the sheet of furniture has whole tiles and a color for each key", () => {
 	}
 });
 
-describe.each(ROOMS)("%s", (id: RoomId) => {
-	let { interior, palette, spots, tiles } = furnishRoom(id, KIT.tiles);
+test("every room of every home is furnished, and nothing else is", () => {
+	expect([...CHAMBERS.keys(), "bank", "workshop"].sort()).toEqual([...ROOM_IDS].sort());
+});
+
+describe.each(ROOM_IDS)("%s", (id: RoomId) => {
+	let { interior, spots, tiles } = furnishRoom(id, KIT.tiles);
 
 	test("has all its pieces on the sheet", () => {
 		expect(interior.flat.length).toBeGreaterThan(0);
@@ -55,7 +73,7 @@ describe.each(ROOMS)("%s", (id: RoomId) => {
 		expect(drawn.filter(({ tile }) => !(tile in KIT.tiles))).toEqual([]);
 	});
 
-	test.runIf(id !== "bank" && id !== "workshop")("has a bookcase that fills up in steps", () => {
+	test.runIf(spots.bookcase !== undefined)("has a bookcase that fills up in steps", () => {
 		let looks = interior.bookcase!.map(({ tiles: pieces }) =>
 			pieces.flatMap(({ tile }) => KIT.tiles[tile]!).join(),
 		);
@@ -63,14 +81,24 @@ describe.each(ROOMS)("%s", (id: RoomId) => {
 		expect(new Set(looks).size).toBe(looks.length);
 	});
 
+	test("keeps its tall pieces against the far wall", () => {
+		let tall = interior.standing.filter(
+			({ foot, tiles: pieces }) => foot - Math.min(...pieces.map(({ y }) => y)) > 40,
+		);
+		for (let { foot } of [...tall, ...(interior.bookcase ?? [])]) {
+			expect(foot).toBeLessThanOrEqual(8 * 16);
+		}
+	});
+
 	test("has walls and a floor with colors", () => {
+		let palette = WALLS[id === "bank" || id === "workshop" ? id : (roomUnder(id).home as WallsId)];
 		let { ground } = layRoom({ id: 0, tiles }, { place: "home", seed: 1, floor: 0 });
 		let keys = new Set(ground.flatMap(({ tile }) => Array.from(HOME_TILES[tile]!.join(""))));
 		expect([...keys].filter((key) => key !== "." && palette[key] === undefined)).toEqual([]);
 	});
 
 	test("is as solid as the room the rules walk through", () => {
-		let room = id === "bank" || id === "workshop" ? createVisitRoom(id) : createHomeOf(id);
+		let room = roomUnder(id);
 		expect(room.tiles).toEqual(tiles);
 		for (let { kind, x, y } of room.fixtures) {
 			if (kind === "door") continue;
@@ -82,8 +110,13 @@ describe.each(ROOMS)("%s", (id: RoomId) => {
 		expect(keeperSpotOf(id as VisitId)).toEqual(spots.keeper);
 	});
 
-	test("lets a person walk from the door to everything they use", () => {
-		let places = reachable(tiles);
+	test("lets a person walk to everything they use and to every opening", () => {
+		let { doors } = roomUnder(id);
+		let places = reachable(tiles, doors.down === undefined ? [9, 9] : [14, 9]);
+		for (let side of Object.keys(doors) as Side[]) {
+			let edge = { left: "0,6", right: "19,6", up: "14,0", down: "14,11" }[side];
+			expect(places, side).toContain(edge);
+		}
 		for (let spot of ["bed", "statue", "chest", "bookcase", "counter"] as const) {
 			let at = spots[spot];
 			if (at === undefined) continue;

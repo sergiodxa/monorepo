@@ -28,7 +28,7 @@ import type { FoeCoat } from "./foe";
 import type { ShieldMaterial } from "./gear";
 import type { FightPose, Outfit, Pose, View } from "./hero";
 import type { Furniture, Interior } from "./interior/layout";
-import type { RoomId } from "./interior/rooms";
+import type { RoomId, WallsId } from "./interior/rooms";
 import type { Trade } from "./interior/tiles";
 import type { Drawing } from "./item";
 import type { Place } from "./layout";
@@ -64,7 +64,7 @@ import { CHURCH_PALETTE } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
 import { createFurniture } from "./interior/furniture";
 import { layChurch, layInterior } from "./interior/layout";
-import { firstShelf, furnishRoom, statueAt } from "./interior/rooms";
+import { firstShelf, furnishRoom, ROOM_IDS, statueAt, WALLS } from "./interior/rooms";
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
@@ -410,27 +410,17 @@ async function renderFurniture(): Promise<Picture> {
 	return unwrap(await toPicture(canvas));
 }
 
-/** The rooms whose walls and floor have colors of their own. */
-const ROOM_IDS = [
-	"cottage",
-	"house",
-	"large-house",
-	"mansion",
-	"bank",
-	"workshop",
-] as const satisfies ReadonlyArray<RoomId>;
-
 /** Paints the homes, the bank and the workshop: the sheet of all furniture, and the walls of each. */
 async function renderRooms(): Promise<{
 	sheet: Tilesheet;
 	rooms: Record<RoomId, Interior>;
 	shelf: Furniture[];
-	walls: Record<RoomId, Tilesheet>;
+	walls: Record<WallsId, Tilesheet>;
 }> {
 	let kit = createFurniture();
 	let furnished = ROOM_IDS.map((id) => [id, furnishRoom(id, kit.tiles)] as const);
-	let walls = furnished.map(
-		async ([id, { palette }]) => [id, await createSheet(HOME_TILES, palette)] as const,
+	let walls = Object.entries(WALLS).map(
+		async ([id, palette]) => [id, await createSheet(HOME_TILES, palette)] as const,
 	);
 	return {
 		sheet: await createSheet(kit.tiles, kit.palette),
@@ -439,7 +429,7 @@ async function renderRooms(): Promise<{
 			RoomId,
 			Interior
 		>,
-		walls: Object.fromEntries(await Promise.all(walls)) as Record<RoomId, Tilesheet>,
+		walls: Object.fromEntries(await Promise.all(walls)) as Record<WallsId, Tilesheet>,
 	};
 }
 

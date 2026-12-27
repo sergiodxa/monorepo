@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { GodId, Vector } from "~/app/services/game/types";
+import type { GodId, Room, Vector } from "~/app/services/game/types";
 import type { Interior } from "~/resources/art/interior/layout";
 import type { Picture } from "~/resources/art/sprite";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
@@ -27,7 +27,7 @@ import type { Sight } from "./places";
 import type { Brush, Scene } from "./scene";
 
 import { drawLight } from "./brush";
-import { burningCandles, insideOf, LANTERN_TURN } from "./places";
+import { burningCandles, insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { MARGIN } from "./scene";
 import { lightsOf } from "./spells";
 import { beatNow } from "./world";
@@ -74,7 +74,7 @@ export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
 	night.fillRect(0, 0, night.canvas.width, night.canvas.height);
 	night.translate(MARGIN, MARGIN);
 	night.globalCompositeOperation = "screen";
-	let shine = (kind: TownLightKind, { x, y }: Vector, strength: number, size = 1) => {
+	let shine: Shine = (kind, { x, y }, strength, size = 1) => {
 		let radius = (sizeOf(lights[kind]).width / 2) * size;
 		let at = { x: origin.x + x, y: origin.y + y };
 		if (at.x < -radius || at.y < -radius) return;
@@ -92,27 +92,10 @@ export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
 			if (strength > 0) shine(kind, { x, y }, strength, 1 + flicker);
 		}
 	} else {
-		let inside = insideOf(scene);
-		let { columns, rows } = extentOf(game.room);
-		for (let y = SCREEN.height / 2; y < rows * TILE; y += SCREEN.height) {
-			shine("brazier", { x: (columns * TILE) / 2, y }, darkness * 0.8, 1.15);
+		for (let { room, x, y } of roomsInside(game)) lightRoom(shine, scene, room, { x, y });
+		for (let { room, x, y } of roomsInside(game)) {
+			tintWindows(brush, hour, { x: origin.x + x, y: origin.y + y }, insideOf(scene, room));
 		}
-		for (let { x, y } of inside?.lanterns ?? []) {
-			shine("lamp", { x: x + 8, y: y + 8 }, lampAt(darkness, LANTERN_TURN));
-		}
-		for (let { x, y } of burningCandles(inside, game)) {
-			let flicker = 0.05 * Math.sin(time * 7 + x) + 0.03 * Math.sin(time * 19 + y);
-			shine("window", { x, y: y - 2 }, (0.85 + flicker) * Math.min(1, darkness * 1.8), 1.3);
-		}
-		for (let { x, y } of burningStatues(game)) {
-			let flicker = 0.06 * Math.sin(time * 8) + 0.04 * Math.sin(time * 21);
-			shine("torch", { x, y }, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1.1 + flicker);
-		}
-		if (inside?.fire) {
-			let flicker = 0.06 * Math.sin(time * 9) + 0.04 * Math.sin(time * 23);
-			shine("forge", inside.fire, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1 + flicker);
-		}
-		tintWindows(brush, hour, origin, inside);
 	}
 	let { context } = brush;
 	context.globalCompositeOperation = "multiply";
@@ -124,6 +107,37 @@ export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
 	}
 	context.globalAlpha = 1;
 	context.globalCompositeOperation = "source-over";
+}
+
+/** Adds a light of a kind at a point of the place, as strong and as large as told. */
+type Shine = (kind: TownLightKind, at: Vector, strength: number, size?: number) => void;
+
+/** Lights a room indoors, which is some way from the one the character is in: its middle, lanterns, candles and fires. */
+function lightRoom(shine: Shine, scene: Scene, room: Room, from: Vector): void {
+	let { game, hour, time } = scene;
+	let darkness = darknessAt(hour);
+	let inside = insideOf(scene, room);
+	let { columns, rows } = extentOf(room);
+	let light = (kind: TownLightKind, { x, y }: Vector, strength: number, size = 1) =>
+		shine(kind, { x: from.x + x, y: from.y + y }, strength, size);
+	for (let y = SCREEN.height / 2; y < rows * TILE; y += SCREEN.height) {
+		light("brazier", { x: (columns * TILE) / 2, y }, darkness * 0.8, 1.15);
+	}
+	for (let { x, y } of inside?.lanterns ?? []) {
+		light("lamp", { x: x + 8, y: y + 8 }, lampAt(darkness, LANTERN_TURN));
+	}
+	for (let { x, y } of burningCandles(inside, game)) {
+		let flicker = 0.05 * Math.sin(time * 7 + x) + 0.03 * Math.sin(time * 19 + y);
+		light("window", { x, y: y - 2 }, (0.85 + flicker) * Math.min(1, darkness * 1.8), 1.3);
+	}
+	for (let { x, y } of burningStatues(game, room)) {
+		let flicker = 0.06 * Math.sin(time * 8) + 0.04 * Math.sin(time * 21);
+		light("torch", { x, y }, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1.1 + flicker);
+	}
+	if (inside?.fire) {
+		let flicker = 0.06 * Math.sin(time * 9) + 0.04 * Math.sin(time * 23);
+		light("forge", inside.fire, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1 + flicker);
+	}
 }
 
 /** Where each statue with fire holds it, from its foot, at home, and on its side in the church. */
@@ -138,8 +152,8 @@ const FIRES: Readonly<Partial<Record<GodId, { ahead: ReadonlyArray<Vector>; asid
 	},
 };
 
-/** Where the fire of each statue that has some is in this room; it burns by day too. */
-export function burningStatues({ progress, room }: Game): Vector[] {
+/** Where the fire of each statue that has some is in a room; it burns by day too. */
+export function burningStatues({ progress }: Game, room: Room): Vector[] {
 	return room.fixtures.flatMap((fixture) => {
 		if (fixture.kind !== "altar" && fixture.kind !== "statue") return [];
 		let god = fixture.kind === "altar" ? fixture.god : progress.god;
@@ -379,7 +393,10 @@ function darkenBeyond(brush: Brush, game: Game, sights: Sight[], dark: Night): v
 
 /** Draws the light that a burning statue leaves around its fire, by day too. */
 export function drawStatueFires({ context }: Brush, { artwork, game, time }: Scene): void {
-	for (let at of burningStatues(game)) {
+	let fires = roomsInside(game).flatMap(({ room, x, y }) =>
+		burningStatues(game, room).map((at) => ({ x: x + at.x, y: y + at.y })),
+	);
+	for (let at of fires) {
 		context.globalCompositeOperation = "lighter";
 		context.globalAlpha = 0.5 + 0.08 * Math.sin(time * 8);
 		drawLight(context, artwork.lights.fireGlow, at, 0.28);

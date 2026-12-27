@@ -353,7 +353,7 @@ export class Ways {
 	}
 
 	/** Ends a trip: the crystals in the bag are safe, what ailed the character is over, and foes come back. */
-	#leaveDungeon(room: Room): void {
+	#leaveDungeon(...rooms: Room[]): void {
 		let game = this.#game;
 		if (game.floor > 0 && game.hero.action.kind !== "fallen") {
 			sweepRoom(game);
@@ -363,12 +363,12 @@ export class Ways {
 		if (game.floor > 0) game.progress.economy = endTrip(game.progress.economy);
 		this.elapsed = Infinity;
 		game.floor = 0;
-		for (let [floor, { rooms }] of this.#floors) {
-			let walked = rooms.filter(({ visited }) => visited).map(({ id }) => id);
+		for (let [floor, { rooms: known }] of this.#floors) {
+			let walked = known.filter(({ visited }) => visited).map(({ id }) => id);
 			game.progress.world = chartRooms(game.progress.world, floor, walked);
 		}
 		this.#floors.clear();
-		game.rooms = [room];
+		game.rooms = rooms;
 		game.current = 0;
 		game.arrows = [];
 		game.magic.leave();
@@ -448,8 +448,9 @@ export class Ways {
 		let fallen = hero.action.kind === "fallen";
 		game.place = "home";
 		this.#leaveTown();
-		this.#leaveDungeon(createHomeOf(game.progress.economy.home));
-		let at = spot === "bed" ? bedsideOf(game.room) : HOME_SPOT.door;
+		this.#leaveDungeon(...createHomeOf(game.progress.economy.home));
+		let { room, ...at } = spot === "bed" ? bedsideOf(game.rooms) : { room: 0, ...HOME_SPOT.door };
+		game.current = room;
 		if (game.progress.world.blessing !== null) game.emit("unblessed", at);
 		game.progress.world = comeHome(game.progress.world);
 		if (fallen) game.hero = createHero(at, game.progress, game.effects);

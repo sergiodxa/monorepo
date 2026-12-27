@@ -21,7 +21,7 @@ import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 import { statueSpot } from "~/app/services/game/church";
 import { SCREEN, TILE } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
-import { keeperSpotOf, stageOf } from "~/app/services/game/homes";
+import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { fullnessOf } from "~/app/services/game/library";
 import { darknessAt } from "~/app/services/game/time";
 import { DEPTHS } from "~/app/services/game/world/balance";
@@ -172,12 +172,28 @@ export function drawStreets(brush: Brush, { artwork, game, time }: Scene, origin
 	}
 }
 
-/** What the building or the home the character is inside of is furnished with, or null elsewhere. */
-export function insideOf({ artwork, game }: Scene): Interior | null {
+/**
+ * What a room of the building or the home the character is inside of is furnished with, or null
+ * elsewhere; without a room, it is the one they are in.
+ */
+export function insideOf({ artwork, game }: Scene, room = game.room): Interior | null {
 	let { rooms } = artwork.interiors;
 	if (game.building !== null) return rooms[game.building];
-	let stage = stageOf(game.room);
-	return game.place === "home" && stage !== "room" ? rooms[stage] : null;
+	let id = game.place === "home" ? homeRoomOf(room) : null;
+	return id === null ? null : rooms[id];
+}
+
+/**
+ * The rooms indoors that light and furniture are drawn in, each by how far it is from the one the
+ * character is in: at home all of them, since a wide window shows the ones beside it.
+ */
+export function roomsInside({ place: where, room, rooms }: Game): (Vector & { room: Room })[] {
+	if (where !== "home") return [{ room, x: 0, y: 0 }];
+	return rooms.map((one) => ({
+		room: one,
+		x: (one.at.x - room.at.x) * SCREEN.width,
+		y: (one.at.y - room.at.y) * SCREEN.height,
+	}));
 }
 
 /** The candles that burn now: the ones of a statue only do for the followers of its god. */
@@ -187,13 +203,14 @@ export function burningCandles(inside: Interior | null, { progress }: Game): Int
 	);
 }
 
-/** The bookcase of the home the character is in, as full as their library. */
-function bookcaseOf({ context }: Brush, scene: Scene): Standing[] {
+/** The bookcase of a room of the home, as full as the library of the character. */
+function bookcaseOf({ context }: Brush, scene: Scene, room: Room): Standing[] {
 	let { artwork, game } = scene;
 	if (game.place !== "home") return [];
 	let { sheet, shelf } = artwork.interiors;
-	let steps = insideOf(scene)?.bookcase ?? shelf;
-	let piece = steps[fullnessOf(game.progress.library)];
+	let inside = insideOf(scene, room);
+	let steps = inside === null ? shelf : inside.bookcase;
+	let piece = steps?.[fullnessOf(game.progress.library)];
 	if (piece === undefined) return [];
 	return [
 		{
@@ -205,11 +222,14 @@ function bookcaseOf({ context }: Brush, scene: Scene): Standing[] {
 	];
 }
 
-/** The furniture of a building, each piece to be drawn at its turn, with its candles burning. */
-export function furnitureOf(brush: Brush, scene: Scene): Standing[] {
+/**
+ * The furniture of a room indoors, each piece to be drawn at its turn, with its candles burning;
+ * without a room, it is the one the character is in.
+ */
+export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room): Standing[] {
 	let { artwork, game, hour, time } = scene;
-	let bookcase = bookcaseOf(brush, scene);
-	let inside = insideOf(scene);
+	let bookcase = bookcaseOf(brush, scene, room);
+	let inside = insideOf(scene, room);
 	if (inside === null) return bookcase;
 	let { context } = brush;
 	let { sheet } = artwork.interiors;
@@ -331,6 +351,11 @@ function drawNeighbor(brush: Brush, scene: Scene, { picture, room, x, y }: Sight
 	let { pillars, sheet, world } = picture;
 	context.save();
 	context.translate(x, y);
+	if (scene.game.place === "home") {
+		drawChamber(brush, scene, room);
+		context.restore();
+		return;
+	}
 	for (let pillar of pillars) sheet.draw(context, pillar);
 	for (let fixture of room.fixtures) drawFixture(brush, scene, fixture, world);
 	if (world !== undefined) {
@@ -338,6 +363,22 @@ function drawNeighbor(brush: Brush, scene: Scene, { picture, room, x, y }: Sight
 		for (let { draw } of dwellersOf(brush, scene, room, world)) draw();
 	}
 	context.restore();
+}
+
+/** Draws all that is in a room of the home the character is not in. */
+function drawChamber(brush: Brush, scene: Scene, room: Room): void {
+	let standing = furnitureOf(brush, scene, room);
+	for (let fixture of room.fixtures) {
+		if (fixture.kind === "door") drawExit(brush, scene, fixture);
+		else standing.push({ y: fixture.y, draw: () => drawFixture(brush, scene, fixture) });
+	}
+	for (let { draw } of standing.sort((a, b) => a.y - b.y)) draw();
+}
+
+/** Draws the way out of a building to the street, on the inner side of its wall. */
+function drawExit({ context }: Brush, { artwork }: Scene, { x, y }: Vector): void {
+	let exit = artwork.items.HOME_EXIT;
+	place(context, exit, x - sizeOf(exit).width / 2, y - 9);
 }
 
 /** What stands in a room of the dungeon because of its world, each to be drawn at its turn. */
@@ -463,21 +504,18 @@ export function peopleOf(brush: Brush, scene: Scene): Standing[] {
 /** Draws what lies flat in the room, and returns the fixtures and pillars that stand in it. */
 export function fixturesOf(brush: Brush, scene: Scene): Standing[] {
 	let { artwork, game } = scene;
-	let { context } = brush;
 	let inTown = game.place === "town";
 	let { pillars, sheet, world } = inTown ? NOTHING : artwork.roomOf(game.room, game);
 	let standing: Standing[] = [];
 	for (let fixture of game.room.fixtures) {
 		let draw = () => drawFixture(brush, scene, fixture, world);
-		if (fixture.kind === "door" && !inTown) {
-			let exit = artwork.items.HOME_EXIT;
-			place(context, exit, fixture.x - sizeOf(exit).width / 2, fixture.y - 9);
-		} else if (FLAT.has(fixture.kind)) draw();
+		if (fixture.kind === "door" && !inTown) drawExit(brush, scene, fixture);
+		else if (FLAT.has(fixture.kind)) draw();
 		else standing.push({ y: fixture.y, draw });
 	}
 	for (let pillar of pillars) {
 		let foot = pillar.y + (pillar.tile.endsWith("upper") ? TILE * 2 : TILE);
-		standing.push({ y: foot, draw: () => sheet?.draw(context, pillar) });
+		standing.push({ y: foot, draw: () => sheet?.draw(brush.context, pillar) });
 	}
 	if (world === undefined) return standing;
 	drawChains(brush, scene, world);

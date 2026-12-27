@@ -258,7 +258,7 @@ export class Game {
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
 		this.#ways = new Ways(this, this.#strolls);
-		this.rooms = [createHomeOf(progress.economy.home)];
+		this.rooms = createHomeOf(progress.economy.home);
 		this.progress = progress;
 		this.magic = new Magic(progress.magic, magicOf(progress, this.#fitnessIn(CALM)));
 		let echoes = createRandom(`${seed}/echoes`);
@@ -266,7 +266,9 @@ export class Game {
 			note: (event) => this.#spellEvents.push(event),
 			random: () => echoes.next(),
 		});
-		this.hero = createHero(bedsideOf(this.room), progress, this.#fitnessIn(CALM));
+		let { room, ...bedside } = bedsideOf(this.rooms);
+		this.current = room;
+		this.hero = createHero(bedside, progress, this.#fitnessIn(CALM));
 		if (from === "church" || this.errand === "god") this.#ways.goInside("church");
 		else if (trip !== null) this.#ways.resume(trip);
 	}
@@ -516,7 +518,7 @@ export class Game {
 		if (presses.dodge && (this.#talk() || this.#use())) return;
 		if (this.weaponsAway) {
 			this.#walkUnarmed(controls, presses.dodge);
-			this.#walkOut(controls.move);
+			if (!this.#walkOut(controls.move)) this.#ways.leaveRoom();
 			return;
 		}
 		if (this.practice !== null) {
@@ -794,13 +796,19 @@ export class Game {
 		return true;
 	}
 
+	/** Where the character gets up from their own bed, in the room they sleep in. */
+	get #bedside(): Vector {
+		let { x, y } = bedsideOf(this.rooms);
+		return { x, y };
+	}
+
 	/** Does what a fixture is for. */
 	#apply(fixture: Fixture): void {
 		switch (fixture.kind) {
 			case "bed":
 				this.#sleep();
 				this.progress.economy = rest(this.progress.economy);
-				this.hero = createHero(bedsideOf(this.room), this.progress, this.effects);
+				this.hero = createHero(this.#bedside, this.progress, this.effects);
 				this.emit("slept", fixture);
 				break;
 			case "statue":

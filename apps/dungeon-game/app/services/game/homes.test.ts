@@ -1,6 +1,6 @@
 /**
- * The chest and the bookcase of every home: reached on foot from the door, opened with the button that uses
- * things, and with the bed, the statue and the chest first wherever they answer too.
+ * The rooms of every home, walked with the buttons: everything in them is reached on foot from the street
+ * and the way back is open, the character wakes up beside the bed, and the button uses what is closest.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,34 +9,43 @@
 import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, readyProgress } from "../../test/game";
+import { goDown, goHome, readyProgress, walkHomeTo } from "../../test/game";
+import { BEFORE_LIBRARY } from "../../test/old-save";
 
+import type { Fixture, Progress, Side } from "./types";
+
+import { WOUNDS } from "./balance";
 import { chestSlots } from "./economy/home";
 import { HOME_STAGES } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
-import { createHomeOf } from "./homes";
+import { OPPOSITE, STEPS } from "./floor";
+import { bedsideOf, createHomeOf, openingOf } from "./homes";
 import { capacityOf, moveItem } from "./inventory";
 import { createPart } from "./items";
-import { fits, wayTo } from "./movement";
+import { fits } from "./movement";
+import { readSave } from "./save";
 import { HOME_SPOT } from "./start";
 
-/** A game inside a home, by its door. */
+/** What is in each room of each home, from the entrance on. */
+const LAYOUT = {
+	room: [["bed", "statue", "chest", "bookcase", "door"]],
+	cottage: [["bed", "statue", "chest", "bookcase", "door"]],
+	house: [
+		["statue", "bookcase", "door"],
+		["bed", "chest"],
+	],
+	"large-house": [["statue", "bookcase", "door"], ["bed"], ["chest"]],
+	mansion: [["statue", "door"], ["bed"], ["chest"], ["bookcase"]],
+} as const satisfies Record<(typeof HOME_STAGES)[number], Fixture["kind"][][]>;
+
+/** A game inside a home, by the door to the street. */
 function inside(stage: (typeof HOME_STAGES)[number]): Game {
 	let progress = readyProgress();
 	progress.economy.home = stage;
 	let game = new Game(3, progress);
-	game.rooms = [createHomeOf(stage)];
+	game.current = 0;
 	Object.assign(game.hero, HOME_SPOT.door);
 	return game;
-}
-
-/** Walks up to the chest or the bookcase, until it is what the button would use. */
-function goTo(game: Game, kind: "chest" | "bookcase"): void {
-	let goal = game.room.fixtures.find((one) => one.kind === kind)!;
-	for (let i = 0; i < 600 && game.nearby()?.kind !== kind; i++) {
-		game.step({ ...NO_CONTROLS, move: wayTo(game.room, game.hero, goal) });
-	}
-	expect(game.nearby()?.kind).toBe(kind);
 }
 
 /** Presses the button that uses things, and lets it go. */
@@ -45,10 +54,16 @@ function use(game: Game): void {
 	game.step(NO_CONTROLS);
 }
 
+/** Comes back up from floor 1 by its stairs, and in from the street. */
+function goHomeByStairs(game: Game): void {
+	game.travelTo(0);
+	goHome(game);
+}
+
 describe.each(HOME_STAGES)("the chest of the %s", (stage) => {
 	test("opens on foot from the door and holds the game until it is closed", () => {
 		let game = inside(stage);
-		goTo(game, "chest");
+		walkHomeTo(game, "chest");
 		use(game);
 		expect(game).toMatchObject({ storing: true, isPaused: true });
 		expect(game.takeEvents().map(({ kind }) => kind)).not.toContain("unlocked");
@@ -60,7 +75,7 @@ describe.each(HOME_STAGES)("the chest of the %s", (stage) => {
 		game.closeChest();
 		for (let i = 0; i < 30; i++) game.step({ ...NO_CONTROLS, move: { x: 0, y: 1 } });
 		expect(game.hero.y).toBeGreaterThan(y);
-		goTo(game, "chest");
+		walkHomeTo(game, "chest");
 		use(game);
 		expect(game.storing).toBe(true);
 	});
@@ -71,40 +86,114 @@ describe.each(HOME_STAGES)("the chest of the %s", (stage) => {
 	});
 });
 
-describe.each(HOME_STAGES)("the bookcase of the %s", (stage) => {
-	test("opens on foot from the door and holds the game until it is closed", () => {
+describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
+	test("have each thing in its place", () => {
+		let kinds = createHomeOf(stage).map(({ fixtures }) => fixtures.map(({ kind }) => kind));
+		expect(kinds).toEqual(LAYOUT[stage]);
+	});
+
+	test("lead on foot from the street to everything, and back out", () => {
+		for (let kind of ["statue", "bed", "chest", "bookcase"] as const) {
+			let game = inside(stage);
+			walkHomeTo(game, kind);
+			walkHomeTo(game, "door");
+			for (let i = 0; i < 90 && game.place === "home"; i++) {
+				let across = HOME_SPOT.door.x - game.hero.x;
+				let isAside = Math.abs(across) > 4;
+				let move = isAside ? { x: Math.sign(across), y: 0 } : { x: 0, y: 1 };
+				game.step({ ...NO_CONTROLS, move });
+			}
+			expect(game.place, kind).toBe("town");
+		}
+	});
+
+	test("open to each other in the same place, from both sides", () => {
+		let rooms = createHomeOf(stage);
+		for (let room of rooms) {
+			for (let [side, next] of Object.entries(room.doors) as [Side, number][]) {
+				let other = rooms[next]!;
+				expect(other.doors[OPPOSITE[side]]).toBe(room.id);
+				let step = STEPS[side];
+				expect(other.at).toEqual({ x: room.at.x + step.x, y: room.at.y + step.y });
+				let [here, there] = [openingOf(room, side), openingOf(other, OPPOSITE[side])];
+				expect(step.x === 0 ? there.x : there.y).toBe(step.x === 0 ? here.x : here.y);
+			}
+		}
+	});
+
+	test("have the character wake up beside the bed, on a new day too", () => {
+		let progress = readyProgress();
+		progress.economy.home = stage;
+		let game = new Game(3, progress);
+		expect(game.nearby()?.kind).toBe("bed");
+		let { room, ...spot } = bedsideOf(game.rooms);
+		expect(game).toMatchObject({ current: room, hero: spot });
+		expect(fits(game.room, game.hero)).toBe(true);
+
+		use(game);
+		expect(game).toMatchObject({ current: room, hero: spot, progress: { day: 2 } });
+	});
+
+	test("take back a character who falls beside the bed, and one who walks in by the door", () => {
 		let game = inside(stage);
-		goTo(game, "bookcase");
+		goDown(game);
+		goHomeByStairs(game);
+		expect(game).toMatchObject({ current: 0, hero: HOME_SPOT.door });
+
+		goDown(game);
+		for (let room of game.rooms) room.foes = [];
+		for (let i = 0; i < WOUNDS + 20 && game.hero.action.kind !== "fallen"; i++) {
+			game.hero.safe = 0;
+			game.strikeHero({ power: 99, direction: { x: 1, y: 0 } });
+		}
+		for (let i = 0; i < 300 && game.place !== "home"; i++) game.step(NO_CONTROLS);
+		let { room, ...spot } = bedsideOf(createHomeOf(stage));
+		expect(game).toMatchObject({ place: "home", current: room, hero: spot });
+		walkHomeTo(game, "statue");
+	});
+
+	test("open the bookcase, which holds the game until it is closed", () => {
+		let game = inside(stage);
+		walkHomeTo(game, "bookcase");
 		use(game);
 		expect(game).toMatchObject({ browsing: true, storing: false, isPaused: true });
 		game.closeLibrary();
 		expect(game.isPaused).toBe(false);
 	});
 
-	test("answers only where nothing else does", () => {
-		let game = inside(stage);
-		let { fixtures } = game.room;
-		let others = fixtures.filter(({ kind }) => kind !== "bookcase");
-		let alone = 0;
-		for (let y = 80; y < 168; y += 2) {
-			for (let x = 16; x < 304; x += 2) {
-				if (!fits(game.room, { x, y })) continue;
-				Object.assign(game.hero, { x, y });
-				game.room.fixtures = others;
-				let before = game.nearby();
-				game.room.fixtures = fixtures;
-				if (before !== null) expect(game.nearby()).toBe(before);
-				else if (game.nearby()?.kind === "bookcase") alone++;
-			}
-		}
-		expect(alone).toBeGreaterThan(40);
+	test("open a playthrough saved before they were several, with all it had", async () => {
+		let old = JSON.parse(BEFORE_LIBRARY) as { progress: Progress };
+		old.progress.economy.home = stage;
+		old.progress.chest.items = [createPart("wing", 3)];
+		let read = await readSave(JSON.stringify(old));
+		if (isFailure(read)) throw read.error;
+		let { progress, seed } = read.data;
+		let game = new Game(seed, progress);
+		expect(game.nearby()?.kind).toBe("bed");
+		walkHomeTo(game, "chest");
+		expect(progress).toMatchObject({
+			coins: old.progress.coins,
+			economy: { home: stage },
+			chest: { items: [createPart("wing", 3)] },
+		});
+		expect(progress.bag.items).toHaveLength(old.progress.bag.items.length);
 	});
+});
+
+test("walking from one room to the next holds the way of the direction and goes nowhere else", () => {
+	let game = inside("mansion");
+	Object.assign(game.hero, { x: 14, y: 116 });
+	for (let i = 0; i < 60; i++) game.step({ ...NO_CONTROLS, move: { x: -1, y: 0 } });
+	expect(game.current).toBe(1);
+	expect(game.hero.x).toBeLessThan(306);
+	expect(game.hero.x).toBeGreaterThan(200);
+	expect(game.takeEvents().filter(({ kind }) => kind === "travelled")).toHaveLength(1);
 });
 
 test("what is put in the chest stays home through a trip", () => {
 	let game = inside("room");
 	game.progress.bag.items = [createPart("wing", 3)];
-	goTo(game, "chest");
+	walkHomeTo(game, "chest");
 	use(game);
 	expect(isFailure(moveItem(game.progress, "part-wing", "chest"))).toBe(false);
 	game.closeChest();

@@ -59,6 +59,7 @@ function use(game: Game): void {
 
 /** Leaves home for the streets. */
 function goOut(game: Game): void {
+	game.current = 0;
 	Object.assign(game.hero, { x: 160, y: 152 });
 	use(game);
 	expect(game.place).toBe("town");
