@@ -22,6 +22,7 @@ import { newWorld } from "../world/memory";
 import type { Role } from "./species";
 
 import { isBoss } from "./bosses";
+import { isAshes } from "./falls";
 import { isLone } from "./guardian";
 import { mindOf } from "./mind";
 import { CAST } from "./parties";
@@ -76,6 +77,7 @@ describe("every species", () => {
 				expect(game.room.foes).toContain(foe);
 				wound(game, foe);
 			}
+			if (isAshes(foe)) wound(game, foe);
 
 			expect(game.room.foes).not.toContain(foe);
 		},

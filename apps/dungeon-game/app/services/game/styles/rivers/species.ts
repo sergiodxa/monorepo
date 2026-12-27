@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const RIVERS_SPECIES = [] as const;
+export const RIVERS_SPECIES = ["magma-snail", "ash-bird", "lava-snake"] as const;
