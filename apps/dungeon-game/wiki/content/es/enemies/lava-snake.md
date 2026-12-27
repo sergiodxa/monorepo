@@ -4,7 +4,7 @@ La serpiente de lava nada en la lava de los [[Ríos de lava]] como si fuera agua
 
 - **Salto desde la lava:** si caminás cerca de la orilla, saca la cabeza, se enrosca y se tira sobre vos. Queda acostada en el piso, fuera de la lava.
 - **Escupida de lava:** si estás lejos, saca la cabeza y escupe una bola de fuego.
-- **Por la grieta:** en una sala sin lava se mete abajo del piso y sale donde estás. Una marca te sigue y después se queda quieta.
+- **Por la grieta:** en una sala sin lava, o cuando un pilar te deja un rato fuera de su alcance, se mete abajo del piso y sale donde estás. Una marca te sigue y después se queda quieta.
 
 ## Cómo vencerla
 

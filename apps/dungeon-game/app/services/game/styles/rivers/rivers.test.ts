@@ -201,6 +201,22 @@ describe("its monsters", () => {
 		expect(run(game, 5, { until: () => game.arrows.length > 0 })).toContain("shot");
 	});
 
+	test("the lava snake goes through the cracks to whoever a pillar covers from the lava", () => {
+		let game = createFight([{ species: "lava-snake", at: { x: 160, y: 60 } }], {
+			at: { x: 104, y: 150 },
+			awake: true,
+		});
+		dress(game, { ground: POOL });
+		game.room.tiles = game.room.tiles.map((row, index) =>
+			index === 8 ? `${row.slice(0, 5)}oooooo${row.slice(11)}` : row,
+		);
+		let snake = firstFoe(game);
+		run(game, 9, { until: () => mindOf(snake).marks.length > 0 });
+		expect(mindOf(snake).marks[0]).toMatchObject({ kind: "fire" });
+		run(game, 4, { until: () => snake.action.kind === "rest" });
+		expect(isInLava(game.room, snake)).toBe(false);
+	});
+
 	test("the lava snake goes through the cracks of the floor where there is no lava", () => {
 		let game = createFight([{ species: "lava-snake", at: { x: 60, y: 70 } }], { awake: true });
 		dress(game, {});

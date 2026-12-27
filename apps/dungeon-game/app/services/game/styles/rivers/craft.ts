@@ -71,7 +71,10 @@ function wait(game: Game, foe: Foe): void {
 	game.alert();
 }
 
-/** Swims toward whoever it goes for without leaving the lava, and comes up to spit or to leap at them. */
+/**
+ * Swims toward whoever it goes for without leaving the lava, and comes up to spit or to leap at them. One that has
+ * found no way to them for a while goes through the floor.
+ */
 function swim(game: Game, foe: Foe, seconds: number): void {
 	let { room } = game;
 	let quarry = quarryOf(game, foe);
@@ -87,9 +90,10 @@ function swim(game: Game, foe: Foe, seconds: number): void {
 	}
 	let lunge = moveOf(game, foe, "lava-lunge");
 	let move = distance <= lunge.range.to ? lunge : moveOf(game, foe, "lava-spit");
+	let isBlind = distance > move.range.to || !isInSight(room, foe, quarry);
+	if (isBlind && foe.action.time > LAVA.patience) move = moveOf(game, foe, "lava-surge");
 	let isReady = foe.action.time >= LAVA.under + (foe.id % 3) * 0.3 && foe.stamina >= move.cost;
-	if (!isReady || distance > move.range.to) return;
-	if (isCrowded(game, foe) || !isInSight(room, foe, quarry)) return;
+	if (!isReady || isCrowded(game, foe) || (isBlind && move.id !== "lava-surge")) return;
 	mindOf(foe).hidden = false;
 	begin(game, foe, move);
 	game.emit("emerged", foe);

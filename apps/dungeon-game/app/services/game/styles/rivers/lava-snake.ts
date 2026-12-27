@@ -10,8 +10,8 @@ import { defineMonster } from "../monster";
 
 /**
  * How it lives in the lava: from how far it notices somebody, how fast it swims, crawls and leaps, in pixels and
- * pixels each second, how close a leap brings it, from where it slides straight into the lava, and the seconds it
- * stays under before it comes up.
+ * pixels each second, how close a leap brings it, from where it slides straight into the lava, the seconds it
+ * stays under before it comes up, and the ones it looks for a way to its prey before it goes through the floor.
  */
 export const LAVA = {
 	sight: 134,
@@ -21,6 +21,7 @@ export const LAVA = {
 	near: 14,
 	bank: 26,
 	under: 1,
+	patience: 4,
 } as const;
 
 /** The Lava Snake. */

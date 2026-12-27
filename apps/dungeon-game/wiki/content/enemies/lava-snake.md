@@ -4,7 +4,7 @@ The lava snake swims in the lava of the [[Rivers of Lava]] as if it were water. 
 
 - **Leap from the lava:** if you walk near the bank, it puts its head out, coils and throws itself at you. It ends up lying on the floor, out of the lava.
 - **Spit of lava:** if you are far, it puts its head out and spits a ball of fire.
-- **Through the crack:** in a room without lava it goes under the floor and comes up where you are. A mark follows you and then stops.
+- **Through the crack:** in a room without lava, or when a pillar keeps you out of its reach for a while, it goes under the floor and comes up where you are. A mark follows you and then stops.
 
 ## How to beat it
 
