@@ -12,6 +12,17 @@ export default {
 	name: "The labyrinth",
 	note: "Follow the hoof prints. Whoever left them knows the way.",
 	wound: "the labyrinth",
-	attacks: {},
-	species: {},
+	attacks: {
+		"bull-rush": "Charge",
+		"bull-toss": "Horn toss",
+		"labrys-sweep": "Wide sweep",
+		"labrys-fall": "Overhead blow",
+		"stone-dive": "From above",
+		"stone-claw": "Stone claw",
+	},
+	species: {
+		"young-bull": { one: "young bull", many: "young bulls", gender: "m" },
+		"bull-devotee": { one: "bull devotee", many: "bull devotees", gender: "m" },
+		gargoyle: { one: "gargoyle", many: "gargoyles", gender: "f" },
+	},
 } satisfies StyleTexts<"labyrinth">;

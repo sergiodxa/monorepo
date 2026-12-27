@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const LABYRINTH_SPECIES = [] as const;
+export const LABYRINTH_SPECIES = ["young-bull", "bull-devotee", "gargoyle"] as const;

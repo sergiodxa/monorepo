@@ -31,7 +31,15 @@ const COATS = ["common", "strong", "rare", "rare-strong"] as const;
 const BOSSES = ["minotaur", "arachne", "hydra", "talos", "fenrir", "forerunner"] as const;
 
 /** The creatures whose look changes once their armor breaks. */
-const ARMORED = ["treant", "drowned", "golem", "fallen", "talos", "forerunner"] as const;
+const ARMORED = [
+	"treant",
+	"drowned",
+	"golem",
+	"fallen",
+	"talos",
+	"forerunner",
+	"bull-devotee",
+] as const;
 
 /** The creatures without a head to grow. */
 const HEADLESS: ReadonlyArray<string> = ["crab", "jelly", "wisp"];

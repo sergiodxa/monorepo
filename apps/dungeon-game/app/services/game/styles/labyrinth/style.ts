@@ -1,6 +1,5 @@
 /**
- * The groups that wait in the Labyrinth and what it lays in its rooms. Without any, its floors have those of
- * the stratum around it.
+ * The groups that wait in the Labyrinth, and the hoof prints and the statues it lays in its rooms.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,5 +7,25 @@
 
 import { defineStyle } from "../style";
 
+import type { Maze } from "./maze";
+
+import { layMaze, MAZE } from "./maze";
+
 /** The style, as the generator of the floors reads it. */
-export const LABYRINTH = defineStyle({ id: "labyrinth", parties: [] });
+export const LABYRINTH = defineStyle<Maze>({
+	id: "labyrinth",
+	parties: [
+		{ from: 1, species: ["young-bull"] },
+		{ from: 1, species: ["gargoyle"] },
+		{ from: 1, species: ["bull-devotee"] },
+		{ from: 2, species: ["gargoyle", "gargoyle"] },
+		{ from: 2, species: ["young-bull", "goblin"] },
+		{ from: 3, species: ["young-bull", "young-bull"] },
+		{ from: 3, species: ["bull-devotee", "archer"] },
+		{ from: 4, species: ["gargoyle", "skeleton", "skeleton"] },
+		{ from: 4, species: ["bull-devotee", "young-bull"] },
+		{ from: 5, species: ["bull-devotee", "gargoyle", "young-bull"] },
+	],
+	numbers: MAZE,
+	lay: layMaze,
+});

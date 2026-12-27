@@ -12,6 +12,17 @@ export default {
 	name: "El laberinto",
 	note: "Seguí las huellas de pezuña. Quien las dejó conoce el camino.",
 	wound: "el laberinto",
-	attacks: {},
-	species: {},
+	attacks: {
+		"bull-rush": "Embestida",
+		"bull-toss": "Cornada",
+		"labrys-sweep": "Barrida",
+		"labrys-fall": "Hachazo desde arriba",
+		"stone-dive": "Desde lo alto",
+		"stone-claw": "Garra de piedra",
+	},
+	species: {
+		"young-bull": { one: "toro joven", many: "toros jóvenes", gender: "m" },
+		"bull-devotee": { one: "devoto del toro", many: "devotos del toro", gender: "m" },
+		gargoyle: { one: "gárgola", many: "gárgolas", gender: "f" },
+	},
 } satisfies StyleTexts<"labyrinth">;

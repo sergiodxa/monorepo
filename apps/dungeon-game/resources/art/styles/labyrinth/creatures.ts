@@ -1,5 +1,5 @@
 /**
- * How the monsters of the Buried Labyrinth look, one file for each beside this one.
+ * How the monsters of the Labyrinth look, one file for each beside this one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,8 +9,13 @@ import type { LABYRINTH_SPECIES } from "~/app/services/game/styles/labyrinth/spe
 
 import type { StyleCreature } from "../look";
 
+import { BULL_DEVOTEE } from "./bull-devotee";
+import { GARGOYLE } from "./gargoyle";
+import { YOUNG_BULL } from "./young-bull";
+
 /** The monsters by species. */
-export const LABYRINTH_CREATURES = {} as const satisfies Record<
-	(typeof LABYRINTH_SPECIES)[number],
-	StyleCreature
->;
+export const LABYRINTH_CREATURES = {
+	"young-bull": YOUNG_BULL,
+	"bull-devotee": BULL_DEVOTEE,
+	gargoyle: GARGOYLE,
+} as const satisfies Record<(typeof LABYRINTH_SPECIES)[number], StyleCreature>;
