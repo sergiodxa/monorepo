@@ -6,19 +6,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Game } from "../services/game/engine";
-import type { Vector } from "../services/game/types";
+import type { Game } from "../engine";
+import type { Vector } from "../types";
 
-import { clockOf } from "../services/game/below";
-import { directionTo } from "../services/game/combat";
-import { CART, cartAt } from "../services/game/styles/mine/rails";
-import { MINE } from "../services/game/styles/mine/style";
-import { crackAt, JET } from "../services/game/styles/rivers/jets";
-import { RIVERS } from "../services/game/styles/rivers/style";
-import { laidIn } from "../services/game/styles/style";
-import { floodAt, FLOOD, mouthOf } from "../services/game/styles/temple/basin";
-import { TEMPLE } from "../services/game/styles/temple/style";
-import { TILE } from "../services/game/world/geometry";
+import { clockOf } from "../below";
+import { directionTo } from "../combat";
+import { CART, cartAt } from "../styles/mine/rails";
+import { MINE } from "../styles/mine/style";
+import { crackAt, JET } from "../styles/rivers/jets";
+import { RIVERS } from "../styles/rivers/style";
+import { laidIn } from "../styles/style";
+import { floodAt, FLOOD, mouthOf } from "../styles/temple/basin";
+import { TEMPLE } from "../styles/temple/style";
+import { TILE } from "../world/geometry";
 
 /** A place of the room that will hurt whoever is on it. */
 export interface Hazard {

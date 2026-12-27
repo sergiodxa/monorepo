@@ -10,6 +10,7 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
+import type { Danger } from "../services/game/caution/dangers";
 import type { Game } from "../services/game/engine";
 import type { SpellId } from "../services/game/magic/spells";
 import type {
@@ -24,6 +25,9 @@ import type {
 
 import { calledBy } from "../services/game/allies/kinds/index";
 import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
+import { dangersOf } from "../services/game/caution/dangers";
+import { hazardsOf } from "../services/game/caution/hazards";
+import { carefulWay, isMarred, isNasty } from "../services/game/caution/paths";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
 import { plightOf } from "../services/game/favors";
@@ -56,12 +60,6 @@ import { guardHand, heldIn } from "../services/game/weapons/hands";
 import { BOW, isTwoHanded, MOVES } from "../services/game/weapons/moves";
 import { HITS } from "../services/game/weapons/noise";
 import { groundAt } from "../services/game/world/conditions";
-
-import type { Danger } from "./dangers";
-
-import { dangersOf } from "./dangers";
-import { hazardsOf } from "./hazards";
-import { carefulWay, isMarred, isNasty } from "./paths";
 
 /** How well a person plays. */
 export interface Skill {

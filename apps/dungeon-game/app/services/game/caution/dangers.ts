@@ -1,27 +1,32 @@
 /**
- * What is about to hit the character, read only from what the page shows: the signals of the foes, the
- * marks on the floor and the arrows in the air. A scripted player decides from it when to get away.
+ * What is about to hit somebody, read only from what the page shows: the signals of the foes, the marks on
+ * the floor and the arrows in the air. A companion decides from it when to get away.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Game } from "../services/game/engine";
-import type { SweepMove } from "../services/game/foes/moves";
-import type { Throw } from "../services/game/foes/throws";
-import type { Arrow, Foe, Vector } from "../services/game/types";
+import type { Game } from "../engine";
+import type { SweepMove } from "../foes/moves";
+import type { Throw } from "../foes/throws";
+import type { Arrow, Facing, Foe, Vector } from "../types";
 
-import { FIXED_STEP } from "../services/game/balance";
-import { directionTo, FACINGS } from "../services/game/combat";
-import { sizeOf, TILE } from "../services/game/floor";
-import { mindOf } from "../services/game/foes/mind";
-import { isAwake, moveOf } from "../services/game/foes/state";
+import { FIXED_STEP } from "../balance";
+import { directionTo, FACINGS } from "../combat";
+import { sizeOf, TILE } from "../floor";
+import { mindOf } from "../foes/mind";
+import { isAwake, moveOf } from "../foes/state";
 
 import { hazardsOf } from "./hazards";
 
-/** Something on its way to the character. */
+/** Whoever wants to know what is coming: the character, or somebody beside them. */
+export interface Wary extends Vector {
+	facing: Facing;
+}
+
+/** Something on its way to somebody. */
 export interface Danger {
-	/** What it comes from, which stays the same until it lands, so a player answers it once. */
+	/** What it comes from, which stays the same until it lands, so whoever sees it answers it once. */
 	source: object | string;
 	/** Seconds left. */
 	left: number;
@@ -37,28 +42,27 @@ export interface Danger {
 const THIN = 0.3;
 
 /** A direction at right angles to another, toward the middle of the room. */
-function aside({ hero, room }: Game, direction: Vector): Vector {
+function aside({ room }: Game, hero: Wary, direction: Vector): Vector {
 	let { columns, rows } = sizeOf(room);
 	let way = { x: -direction.y, y: direction.x };
 	let middle = { x: (columns * TILE) / 2 - hero.x, y: (rows * TILE) / 2 + 20 - hero.y };
 	return way.x * middle.x + way.y * middle.y >= 0 ? way : { x: -way.x, y: -way.y };
 }
 
-/** The marks a foe has put on the floor under the character. */
-function marksOf(game: Game, foe: Foe): Danger[] {
-	let { hero } = game;
+/** The marks a foe has put on the floor under somebody. */
+function marksOf(game: Game, hero: Wary, foe: Foe): Danger[] {
 	return mindOf(foe).marks.flatMap((mark) => {
 		let distance = Math.hypot(mark.x - hero.x, mark.y - hero.y);
 		if (mark.isRing === true || mark.isWay === true) return [];
 		if (mark.time < 0 || distance > mark.radius + 6) return [];
 		if (mark.follows && mark.time < mark.lands * 0.55) return [];
-		let way = distance < 3 ? aside(game, FACINGS[hero.facing]) : directionTo(mark, hero);
+		let way = distance < 3 ? aside(game, hero, FACINGS[hero.facing]) : directionTo(mark, hero);
 		return [{ source: mark, left: Math.max(0, mark.lands - mark.time), way, from: null }];
 	});
 }
 
 /** An arrow that will pass close enough to hit, or nothing. */
-function arrowOf({ hero }: Game, arrow: Arrow): Danger[] {
+function arrowOf(hero: Wary, arrow: Arrow): Danger[] {
 	if (arrow.returned || arrow.shot !== undefined) return [];
 	let speed = Math.hypot(arrow.velocity.x, arrow.velocity.y);
 	let way = { x: arrow.velocity.x / speed, y: arrow.velocity.y / speed };
@@ -79,7 +83,7 @@ function arrowOf({ hero }: Game, arrow: Arrow): Danger[] {
 }
 
 /** The weapon of a foe that flies by and comes back, while it can still hit on this way. */
-function thrownAt({ hero }: Game, thing: Throw): Danger[] {
+function thrownAt(hero: Wary, thing: Throw): Danger[] {
 	let { comes, flies, from, radius, struck, time, to, turned } = thing;
 	if (!comes || struck || turned) return [];
 	let way = directionTo(from, to);
@@ -101,19 +105,18 @@ function thrownAt({ hero }: Game, thing: Throw): Danger[] {
 }
 
 /** The ring of a scream, which hurts as it passes and nowhere else. */
-function ringAt(game: Game, foe: Foe, { left, move }: { left: number; move: SweepMove }): Danger[] {
+function ringAt(hero: Wary, foe: Foe, { left, move }: { left: number; move: SweepMove }): Danger[] {
 	let { action } = foe;
-	let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
+	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
 	let gone = action.kind === "act" ? action.time : 0;
 	let passes = (distance / move.reach) * move.time - gone;
 	if (distance > move.reach + 9 || passes < 0) return [];
 	let source = `${foe.id}/${mindOf(foe).attacks}`;
-	return [{ source, left: left + passes, way: directionTo(foe, game.hero), from: null }];
+	return [{ source, left: left + passes, way: directionTo(foe, hero), from: null }];
 }
 
-/** The attack of a foe that will reach the character, or nothing. */
-function attackOf(game: Game, foe: Foe): Danger[] {
-	let { hero } = game;
+/** The attack of a foe that will reach somebody, or nothing. */
+function attackOf(game: Game, hero: Wary, foe: Foe): Danger[] {
 	let { action } = foe;
 	if (action.kind !== "windup" && action.kind !== "charge" && action.kind !== "act") return [];
 	let move = moveOf(game, foe, action.move);
@@ -128,20 +131,19 @@ function attackOf(game: Game, foe: Foe): Danger[] {
 		if (action.kind === "charge" && action.struck) return [];
 		if (along < -touch || off > touch || along > move.time * move.speed + touch) return [];
 		let left = signal + Math.max(0, along - touch) / move.speed;
-		return [{ source, left, way: aside(game, action.aim), from }];
+		return [{ source, left, way: aside(game, hero, action.aim), from }];
 	}
 	if (move.kind !== "sweep") return [];
-	if (move.id === "banshee-scream") return ringAt(game, foe, { left: signal, move });
+	if (move.id === "banshee-scream") return ringAt(hero, foe, { left: signal, move });
 	if (Math.hypot(x, y) > move.reach + (move.step ?? 0) * move.time + 4) return [];
 	if (action.kind === "act" && mindOf(foe).struck > 0) return [];
 	let left = signal + (action.kind === "windup" ? move.time * 0.2 : 0);
-	let way = move.arc < THIN ? aside(game, action.aim) : directionTo(foe, hero);
+	let way = move.arc < THIN ? aside(game, hero, action.aim) : directionTo(foe, hero);
 	return [{ source, left, way, from }];
 }
 
-/** What the floor under the character is about to do. */
-function groundOf(game: Game): Danger[] {
-	let { hero } = game;
+/** What the floor under somebody is about to do. */
+function groundOf(game: Game, hero: Wary): Danger[] {
 	return hazardsOf(game).flatMap(({ left, source, wayOut }) => {
 		let seconds = left(hero);
 		if (seconds === Infinity) return [];
@@ -149,13 +151,13 @@ function groundOf(game: Game): Danger[] {
 	});
 }
 
-/** Everything on its way to the character, the closest in time first. */
-export function dangersOf(game: Game): Danger[] {
+/** Everything on its way to somebody, the closest in time first. */
+export function dangersOf(game: Game, who: Wary = game.hero): Danger[] {
 	let foes = game.room.foes.filter(isAwake);
 	return [
-		...foes.flatMap((foe) => [...attackOf(game, foe), ...marksOf(game, foe)]),
-		...game.arrows.flatMap((arrow) => arrowOf(game, arrow)),
-		...(game.room.throws ?? []).flatMap((thing) => thrownAt(game, thing)),
-		...groundOf(game),
+		...foes.flatMap((foe) => [...attackOf(game, who, foe), ...marksOf(game, who, foe)]),
+		...game.arrows.flatMap((arrow) => arrowOf(who, arrow)),
+		...(game.room.throws ?? []).flatMap((thing) => thrownAt(who, thing)),
+		...groundOf(game, who),
 	].sort((a, b) => a.left - b.left);
 }

@@ -6,22 +6,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Room, Vector } from "../services/game/types";
+import type { Room, Vector } from "../types";
 
-import { SPEED } from "../services/game/balance";
-import { directionTo } from "../services/game/combat";
-import { isSolid, sizeOf, STEPS, TILE } from "../services/game/floor";
-import { standingOn, wayTo } from "../services/game/movement";
-import { BELT, beltAt } from "../services/game/styles/bronze/belts";
-import { BRONZE } from "../services/game/styles/bronze/style";
-import { LOOM } from "../services/game/styles/loom/style";
-import { webAt } from "../services/game/styles/loom/webs";
-import { PUFFS } from "../services/game/styles/marsh/puffs";
-import { MARSH } from "../services/game/styles/marsh/style";
-import { isPoisoned } from "../services/game/styles/reef/pools";
-import { REEF } from "../services/game/styles/reef/style";
-import { laidIn } from "../services/game/styles/style";
-import { groundAt } from "../services/game/world/conditions";
+import { SPEED } from "../balance";
+import { directionTo } from "../combat";
+import { isSolid, sizeOf, STEPS, TILE } from "../floor";
+import { standingOn, wayTo } from "../movement";
+import { BELT, beltAt } from "../styles/bronze/belts";
+import { BRONZE } from "../styles/bronze/style";
+import { LOOM } from "../styles/loom/style";
+import { webAt } from "../styles/loom/webs";
+import { PUFFS } from "../styles/marsh/puffs";
+import { MARSH } from "../styles/marsh/style";
+import { isPoisoned } from "../styles/reef/pools";
+import { REEF } from "../styles/reef/style";
+import { laidIn } from "../styles/style";
+import { groundAt } from "../world/conditions";
 
 /** How far from the middle of a puffball somebody keeps their feet, in pixels. */
 const PUFF_ROOM = PUFFS.foot + 3;

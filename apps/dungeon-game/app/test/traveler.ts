@@ -37,6 +37,7 @@ import type {
 import type { StyleId } from "../services/game/world/types";
 
 import { BELT, CRYSTAL_VALUES, GEAR_PRICES, GRIMOIRES, WEAPONS } from "../services/game/balance";
+import { carefulWay } from "../services/game/caution/paths";
 import {
 	collectOrder,
 	commission,
@@ -99,7 +100,6 @@ import type { SkillName } from "./player";
 
 import { paceOf, planHeist } from "./heist";
 import { pieceNamed, unnamed, wearing } from "./named";
-import { carefulWay } from "./paths";
 import { Player } from "./player";
 
 /** What a hand can hold, as a plan names it. */
