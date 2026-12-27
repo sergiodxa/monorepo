@@ -88,7 +88,6 @@ export function createHero(at: Vector, progress: Progress, effects: Effects): He
 export function newProgress({
 	world = newWorld({ seed: 0, run: "" }),
 }: { world?: WorldProgress } = {}): Progress {
-	let worn = startingGear();
 	return {
 		god: null,
 		registered: false,
@@ -100,7 +99,7 @@ export function newProgress({
 		pending: noAttributes(),
 		crystals: 0,
 		coins: 0,
-		gear: { ...worn, right: null, left: null, body: { ...worn.body!, isGift: true } },
+		gear: { ...startingGear(), right: null, left: null },
 		belt: { ...startingBelt(), potions: 0 },
 		bag: newBag(),
 		chest: newChest(),

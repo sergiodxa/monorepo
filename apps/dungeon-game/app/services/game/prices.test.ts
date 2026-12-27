@@ -22,6 +22,7 @@ import { createPart, isDurable, materialsOf } from "./items";
 import { SPELLS } from "./magic/spells";
 import { buyOffer, sellItem, stockToday, trades } from "./market";
 import { pricesOf } from "./prices";
+import { newProgress } from "./start";
 import { mendingPrice, repairItem, takeUsed } from "./trade";
 import { PARTS, RARITIES, WEAPON_KINDS } from "./types";
 
@@ -196,10 +197,11 @@ test("nobody buys a piece the smith gave, however many times one is taken", () =
 	expect(progress.coins).toBe(0);
 });
 
-describe("the gift of a god", () => {
-	let gifts = Object.values(GIFTS).flatMap(({ left, right }) =>
-		[left, right].flatMap((one) => one ?? []),
-	);
+describe("what a playthrough begins with", () => {
+	let gifts = [
+		newProgress().gear.body!,
+		...Object.values(GIFTS).flatMap(({ left, right }) => [left, right].flatMap((one) => one ?? [])),
+	];
 
 	test.each([
 		["a new playthrough", false],

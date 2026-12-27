@@ -12,7 +12,7 @@ icon: /images/items/armor-iron.png
 
 - **Mends** everything that wears out, whether you wear it or have it in the bag: see [[Wear and repairs]].
 - **Sells** {{fight.STOCK.smith}} weapons, shields or pieces of armor, new and different every day, made for the deepest floor you have reached. The better your [[Reputation]], the rarer they can be.
-- **Buys** the weapons, shields and armor in your bag, for {{percent fight.SHOP_PAYS.bad}} to {{percent fight.SHOP_PAYS.excellent}} of their price depending on your reputation, and less if they are worn. Your god's gift too. Nobody pays for the used pieces he gives away.
+- **Buys** the weapons, shields and armor in your bag, for {{percent fight.SHOP_PAYS.bad}} to {{percent fight.SHOP_PAYS.excellent}} of their price depending on your reputation, and less if they are worn. Your god's gift and the armor you begin with too. Nobody pays for the used pieces he gives away.
 - **Gives** a used sword, armor or shield to whoever has none, for free.
 - **Paints** your armor for {{fight.PAINT_PRICE}} coins: see [[Paint]].
 - **Makes** weapons to order at the [[Workshop]].
