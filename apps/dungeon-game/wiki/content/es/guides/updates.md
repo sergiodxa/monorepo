@@ -15,6 +15,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - La biblioteca de tu casa ahora guarda [[Grimorios|grimorios]]: uno de cada hechizo, a salvo aunque caigas, y sin ocupar lugar en tu bolsa ni en tu cofre. Podés leerlos ahí, que gasta el libro, o llevártelos de vuelta a la bolsa.
 - También es tu colección: mirá cuáles de los 48 hechizos conseguiste, de dónde salió el primer libro de cada uno y qué ramas completaste. La partida que ya tenés empieza con todos los libros que el juego todavía recuerda.
 
+**Cambios**
+
+- La esquina de la pantalla muestra siempre el estado de tu casco y tus botas, junto a tu armadura y lo que tenés en las manos. Cada pieza tiene ahora una barra vertical.
+
 **Arreglado**
 
 - En los menús con casilleros pegados, apretar derecha ya no salta a la fila de arriba.
