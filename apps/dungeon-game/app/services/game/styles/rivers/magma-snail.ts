@@ -9,7 +9,7 @@
 import { defineMonster } from "../monster";
 
 /** What its slime leaves on the floor: how far apart, how wide, its warning and how long it burns, and its share of the snail's power. */
-export const SLIME = { apart: 11, radius: 8, lands: 0.3, lasts: 1.6, power: 0.4, burn: 1 } as const;
+export const SLIME = { apart: 11, radius: 8, lands: 0.3, lasts: 1.6, power: 0.3, burn: 1 } as const;
 
 /** The Magma Snail. */
 export const MAGMA_SNAIL = defineMonster({
@@ -19,7 +19,7 @@ export const MAGMA_SNAIL = defineMonster({
 		manner: "approach",
 		speed: 26,
 		sight: 124,
-		power: 1.7,
+		power: 1.3,
 		protection: 1.1,
 		life: 1,
 		shield: 1,

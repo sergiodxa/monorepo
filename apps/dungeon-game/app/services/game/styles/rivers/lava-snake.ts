@@ -33,7 +33,7 @@ export const LAVA_SNAKE = defineMonster({
 		manner: "approach",
 		speed: 40,
 		sight: 134,
-		power: 1.6,
+		power: 1.2,
 		protection: 0.9,
 		life: 1,
 		patience: { base: 0.3, each: 0.35 },
@@ -62,7 +62,7 @@ export const LAVA_SNAKE = defineMonster({
 				reach: 20,
 				arc: 1.4,
 				time: 0.42,
-				effects: { burn: 1.5 },
+				effects: { burn: 1 },
 			},
 			{
 				id: "lava-spit",
