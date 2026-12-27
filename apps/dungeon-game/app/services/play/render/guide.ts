@@ -8,9 +8,11 @@
 
 import type { Goal } from "~/app/services/game/beginning";
 import type { Game } from "~/app/services/game/engine";
-import type { Fixture, Vector } from "~/app/services/game/types";
+import type { BuildingId, Fixture, Room, Side, Vector } from "~/app/services/game/types";
 import type { Grid } from "~/resources/art/sprite";
 
+import { STEPS } from "~/app/services/game/floor";
+import { openingOf, sideTowards } from "~/app/services/game/homes";
 import { snap } from "~/resources/art/sprite";
 
 import { widthOf, write } from "../lettering";
@@ -97,12 +99,20 @@ export function drawBoards({ context }: Brush, { game, names }: Scene, origin: V
 	}
 }
 
-/** The things in this place that lead to what the player is pointed at. */
-export function targetsOf(
-	{ building, place, room }: Pick<Game, "building" | "place" | "room">,
+/** Something the arrow points at: a thing to use, or an opening on the way to it. */
+export type Target = Vector & {
+	kind: Fixture["kind"] | "opening";
+	building?: BuildingId;
+	side?: Side;
+};
+
+/** The things in a room that lead to what the player is pointed at. */
+function leadsIn(
+	{ building, place }: Pick<Game, "building" | "place">,
+	{ fixtures }: Room,
 	goal: Goal,
-): Fixture[] {
-	let of = (kind: Fixture["kind"]) => room.fixtures.filter((fixture) => fixture.kind === kind);
+): Target[] {
+	let of = (kind: Fixture["kind"]) => fixtures.filter((fixture) => fixture.kind === kind);
 	if (goal === "god" && building === "church") return of("altar");
 	if (place === "town") {
 		if (goal === "dungeon") return of("dungeon");
@@ -114,6 +124,38 @@ export function targetsOf(
 }
 
 /**
+ * What leads to what the player is pointed at from where they are. When it is in another room of the
+ * home, it is the opening to go through next.
+ */
+export function targetsOf(
+	game: Pick<Game, "building" | "place" | "room" | "rooms">,
+	goal: Goal,
+): Target[] {
+	let { room, rooms } = game;
+	let here = leadsIn(game, room, goal);
+	if (here.length > 0) return here;
+	let there = rooms.findIndex((one) => leadsIn(game, one, goal).length > 0);
+	let side = there < 0 ? null : sideTowards(rooms, rooms.indexOf(room), there);
+	return side === null ? [] : [{ kind: "opening", side, ...openingOf(room, side) }];
+}
+
+/** How far from an opening the arrow waits inside the room, and how high over its floor, in units. */
+const BEFORE = { x: 22, y: 26 } as const;
+
+/** Where the arrow goes for a target, over it or, for an opening, before it, and the angle it points at. */
+function markOf({ kind, side, x, y }: Target): Vector & { turn: number } {
+	if (kind !== "opening" || side === undefined) {
+		return { x, y: y - (OVER[kind as Fixture["kind"]] ?? 40), turn: Math.PI / 2 };
+	}
+	let step = STEPS[side];
+	return {
+		x: x - step.x * BEFORE.x,
+		y: y - step.y * BEFORE.y,
+		turn: Math.atan2(step.y, step.x),
+	};
+}
+
+/**
  * Draws the arrow over what comes next. One out of sight gets its arrow at the edge of the window, turned
  * towards it; of several, only the ones in sight are marked.
  */
@@ -122,8 +164,10 @@ export function drawGuide({ context, size }: Brush, { game, time }: Scene, origi
 	if (goal === null) return;
 	let bob = snap(Math.abs(Math.sin(time * 3.4)) * 4);
 	let targets = targetsOf(game, goal);
-	for (let { kind, x, y } of targets) {
-		let at = { x: origin.x + x, y: origin.y + y - (OVER[kind] ?? 40) };
+	for (let target of targets) {
+		let { x, y } = target;
+		let mark = markOf(target);
+		let at = { x: origin.x + mark.x, y: origin.y + mark.y };
 		let held = {
 			x: Math.min(size.visible - EDGE.side, Math.max(EDGE.side, at.x)),
 			y: Math.min(size.height - EDGE.bottom, Math.max(EDGE.top, at.y)),
@@ -133,7 +177,7 @@ export function drawGuide({ context, size }: Brush, { game, time }: Scene, origi
 		if (isAway && targets.length > 1) continue;
 		let turn = isAway
 			? Math.round(Math.atan2(away.y, away.x) / (Math.PI / 4)) * (Math.PI / 4)
-			: Math.PI / 2;
+			: mark.turn;
 		drawArrow(context, held, turn, bob);
 	}
 }
