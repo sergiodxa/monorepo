@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const MARSH_SPECIES = [] as const;
+export const MARSH_SPECIES = ["burst-cap", "toad", "marsh-witch"] as const;
