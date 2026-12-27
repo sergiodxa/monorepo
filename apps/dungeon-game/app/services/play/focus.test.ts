@@ -112,6 +112,19 @@ describe("neighborOf", () => {
 		expect(neighborOf(boxes, boxes[from]!, PAD[direction])).toBe(to);
 	});
 
+	test.each([
+		["right", 6, 7],
+		["left", 7, 6],
+		["down", 1, 4],
+		["up", 7, 4],
+	] as const)("%s goes straight between slots that touch: from %d to %d", (direction, from, to) => {
+		let touching = Array.from({ length: 9 }, (_, index) => {
+			let [left, top] = [(index % 3) * 10, Math.floor(index / 3) * 10];
+			return { left, right: left + 10, top, bottom: top + 10 };
+		});
+		expect(neighborOf(touching, touching[from]!, PAD[direction])).toBe(to);
+	});
+
 	test("stops at the ends, and reaches what is under the slots", () => {
 		expect(neighborOf(boxes, boxes[2]!, PAD.right)).toBe(-1);
 		expect(neighborOf([...boxes, button], boxes[5]!, PAD.down)).toBe(6);

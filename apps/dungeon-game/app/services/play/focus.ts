@@ -117,6 +117,16 @@ function gapOf(from: number, to: number, start: number, end: number): number {
 /** How much more a step to the side counts than one straight ahead. */
 const ASIDE = 3;
 
+/** What a control that only touches the stretch ahead costs, so the one straight ahead wins over it. */
+const TOUCHING = 0.5;
+
+/** How far aside of a stretch another one is; one that shares less than a pixel with it counts as aside. */
+function asideOf(from: number, to: number, start: number, end: number): number {
+	let gap = gapOf(from, to, start, end);
+	if (gap > 0) return gap * ASIDE;
+	return Math.min(to, end) - Math.max(from, start) < 1 ? TOUCHING : 0;
+}
+
 /**
  * The control a direction leads to in a menu laid out in two dimensions: the closest one on that side,
  * preferring what is straight ahead. Answers -1 where there is nothing further.
@@ -132,9 +142,9 @@ export function neighborOf(boxes: ReadonlyArray<Box>, from: Box, direction: numb
 		if (ahead < -1) continue;
 		let isSideways = direction === PAD.right || direction === PAD.left;
 		let aside = isSideways
-			? gapOf(from.top, from.bottom, box.top, box.bottom)
-			: gapOf(from.left, from.right, box.left, box.right);
-		let cost = ahead + aside * ASIDE;
+			? asideOf(from.top, from.bottom, box.top, box.bottom)
+			: asideOf(from.left, from.right, box.left, box.right);
+		let cost = ahead + aside;
 		if (cost < best.cost) best = { index, cost };
 	}
 	return best.index;
