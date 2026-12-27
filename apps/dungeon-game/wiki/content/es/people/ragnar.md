@@ -35,6 +35,13 @@ Cuando tu [[Reputación|reputación]] es buena:
 
 Ragnar no siempre está en la calle: algunos días pasa por el Gremio. También tiene una historia para contar, de a poco: cuando hay algo nuevo, viene justo después de las noticias de abajo.
 
+## En un viaje con vos
+
+Podés contratar a Ragnar en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con una [[Espada larga]] y un [[Escudo]]. {{name company.ways.guard.about}} Sus golpes hacen daño cortante.
+
+- **{{name company.signatures.adventurer-1.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-1.about}}
+- El escudo atrae a los enemigos, y vos les podés pegar de atrás.
+
 ## En la iglesia
 
 Algunos días Ragnar no está en la calle sino en [[La iglesia]], frente a [[Týr]], y habla de promesas.

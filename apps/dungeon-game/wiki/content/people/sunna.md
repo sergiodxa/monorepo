@@ -24,6 +24,13 @@ Sunna is looking for somebody. Each time you meet, the search has gone a little 
 
 What Sunna has to tell comes a little at a time. When Sunna has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Sunna is one of the [[Companions]] you can hire at [[The Guild]], and fights with two axes. {{name company.ways.quick.about}} The hits do ice damage.
+
+- **{{name company.signatures.adventurer-8.name}}** is the move that makes an opening. {{name company.signatures.adventurer-8.about}}
+- Good against anything that burns.
+
 ## In the church
 
 Some days Sunna is in [[The church]], in front of [[Skadi]], in silence.

@@ -35,6 +35,13 @@ Cuando tu [[Reputación|reputación]] es buena:
 
 Ingrid no siempre está en la calle: algunos días pasa por el Gremio o por una zona segura. También tiene una historia para contar, de a poco: cuando hay algo nuevo, viene justo después de las noticias de abajo.
 
+## En un viaje con vos
+
+Podés contratar a Ingrid en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Arco]]. {{name company.ways.archer.about}} Sus golpes hacen daño perforante.
+
+- **{{name company.signatures.adventurer-2.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-2.about}}
+- Esa flecha es la mejor respuesta a una armadura gruesa. A Ingrid le hace falta alguien adelante.
+
 ## En la iglesia
 
 Algunos días Ingrid no está en la calle sino en [[La iglesia]], frente a [[Neith]], y prefiere que hables más bajo.

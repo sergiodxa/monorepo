@@ -30,6 +30,8 @@ Respuestas cortas. Cada una lleva a la página que cuenta el resto.
 
 **¿Por qué no me puedo cambiar la armadura?** Hay un enemigo despierto. Primero terminá la pelea.
 
+**¿Alguien puede bajar conmigo?** Sí, después de tu primer viaje. El tablón de la pared del Gremio tiene nombres todos los días: mirá [[Compañeros]].
+
 ## Crecer
 
 **¿Por qué no suben mis atributos?** Tenés que rezar en la estatua de tu [[Casa|casa]]. Si crecen poco, tus enemigos son demasiado débiles para vos: mirá [[Atributos]].

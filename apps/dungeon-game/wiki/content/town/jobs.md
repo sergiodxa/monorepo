@@ -6,6 +6,7 @@ aliases:
   - Board
   - Favor
   - Favors
+  - Requests
 icon: /images/items/coin.png
 ---
 
@@ -39,15 +40,42 @@ When a floor you know fills with one kind of enemy, the Guild adds a job against
 
 Every day somebody in the town asks for something, and a sign over their head shows who. Talk to them to say yes or no: saying no costs nothing. You can have {{requests.REQUESTS.most}} under way, they have no last day, and the journal keeps them. When it is done, go back to whoever asked, and they pay you. They are apart from the job of the board.
 
+| Favor    | What it asks for                                     | Pays, in trips to its floor               |
+| -------- | ---------------------------------------------------- | ----------------------------------------- |
+| Beat     | An enemy with a name of its own, which shows over it | {{percent requests.REQUESTS.pay.foe}}     |
+| Bring    | [[Monster parts]] of one kind                        | {{percent requests.REQUESTS.pay.bring}}   |
+| Find     | Something they lost                                  | {{percent requests.REQUESTS.pay.find}}    |
+| Look for | Somebody who is late                                 | {{percent requests.REQUESTS.pay.meet}}    |
+| Deliver  | Something for somebody in one of the [[Safe places]] | {{percent requests.REQUESTS.pay.deliver}} |
+| Take     | The person who asks, down to a floor                 | {{percent requests.ESCORTS.pay}}          |
+
+The map marks the room where the enemy, the lost thing or the person is.
+
+### Some want to come
+
+When what an adventurer wants is an enemy beaten, they often come along to see it done, as a guest: they fight beside you for free and take no crystals. They wait at the entrance after you say yes, and go home when the trip ends. If it was not done yet, talk to them again and ask them to come. See [[Companions]].
+
+## Taking somebody down
+
+Once you have reached floor {{requests.ESCORTS.since}}, some days a neighbor asks you to take them to a floor. It is {{requests.ESCORTS.ahead}} below your deepest one at most, and it pays more than any other favor.
+
+- They wait beside the entrance and go down on your next trip, apart from your companions.
+- They do not fight. They stay behind you, and crouch when an enemy gets near, so clear the way and keep the enemies on you.
+- If they are hurt too much they go down on one knee. Help them as you would a companion, by holding the button beside them, once on each trip.
+- When you reach the floor, stay near them in a room with nobody awake. They tell you why they wanted to come, pay you there, and go home on their own.
+- If you go back to town first, or you [[Falling|fall]], they go home and do not pay. If the Guild has to carry them, the town hears about it too.
+- A saved trip keeps them with you.
+
 ## What the town thinks
 
-| What you do                              | [[Reputation]]                    |
-| ---------------------------------------- | --------------------------------- |
-| Hand in a job or one against an outbreak | +{{fight.REPUTATION.job}}         |
-| Keep your word with a favor              | +{{requests.REQUESTS.reputation}} |
-| Hand in the easy one                     | +{{fight.REPUTATION.basic}}       |
-| Give one up                              | {{fight.REPUTATION.givenUp}}      |
-| Miss one                                 | {{fight.REPUTATION.missed}}       |
+| What you do                                       | [[Reputation]]                    |
+| ------------------------------------------------- | --------------------------------- |
+| Hand in a job or one against an outbreak          | +{{fight.REPUTATION.job}}         |
+| Keep your word with a favor                       | +{{requests.REQUESTS.reputation}} |
+| Hand in the easy one                              | +{{fight.REPUTATION.basic}}       |
+| Let somebody you were taking down be carried home | {{requests.ESCORTS.hurt}}         |
+| Give up a job                                     | {{fight.REPUTATION.givenUp}}      |
+| Miss a job                                        | {{fight.REPUTATION.missed}}       |
 
 If you see you will not make it, give it up: it costs less than missing it.
 

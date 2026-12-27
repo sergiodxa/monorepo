@@ -38,6 +38,13 @@ Cuando tu [[Reputación|reputación]] es buena:
 
 Fermín no siempre está en la calle: algunos días pasa por el Gremio o por una zona segura. También tiene una historia para contar, de a poco: cuando hay algo nuevo, viene justo después de las noticias de abajo.
 
+## En un viaje con vos
+
+Podés contratar a Fermín en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con una [[Lanza]] y un [[Escudo]]. {{name company.ways.guard.about}} Sus golpes hacen daño de fuego.
+
+- **{{name company.signatures.adventurer-3.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-3.about}}
+- Una buena elección para los pisos fríos.
+
 ## En la iglesia
 
 Algunos días Fermín no está en la calle sino en [[La iglesia]], frente a [[Kagutsuchi]], con una vela por cada viaje.

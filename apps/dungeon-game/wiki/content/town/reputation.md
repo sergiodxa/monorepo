@@ -19,12 +19,14 @@ What the town thinks of you, from 0 to 100. The game never shows the number, onl
 
 - Miss a job: {{fight.REPUTATION.missed}}. Give it up in time: {{fight.REPUTATION.givenUp}}.
 - Miss a payment at [[The bank]]: {{economy.LOAN.missed}}.
+- Let somebody you were taking down get hurt twice: {{requests.ESCORTS.hurt}}. See [[Jobs and favors]].
 
 ## What a good name opens
 
 - Better prices everywhere, and rarer pieces on sale at [[Bruno's smithy]] and [[Nina's shop]].
 - More coins for what you sell, except crystals, which are always worth the same.
 - One of your lost pieces back for free now and then: see [[Falling]].
+- A second place for [[Companions]].
 - Larger loans.
 - Letters from other adventurers.
 - Things the Guild only tells to those it trusts: see [[What the Guild knows]].

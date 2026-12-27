@@ -23,6 +23,8 @@ No sos la única persona que baja: el Gremio tiene {{facts.gods}} más, una por 
 
 Cada una tiene una historia, que cuenta de a poco a medida que pasan los días y bajás más. Algunas hablan de las otras, así que preguntá por ahí.
 
+También podés contratar a cualquiera para que baje con vos: mirá [[Compañeros]]. La página de cada persona dice cómo pelea.
+
 ### Quienes traen las noticias
 
 Entre los tres conocen todos los pisos. Preguntales antes de cada viaje: si en un piso suyo hay un [[Brotes|brote]] o un enemigo raro, te lo cuentan, y el enemigo raro del que ya te hablaron te espera.
@@ -72,7 +74,7 @@ Mientras tanto, las noticias, las cartas y los favores siguen con quienes quedan
 
 ## Vecinos
 
-Viven acá y no bajan nunca, y entre una cosa y otra te dan buenos consejos. Dicen siempre lo mismo, salvo tres de ellos, que tienen una historia para contarte cuando ya bajaste lo suficiente.
+Viven acá y no bajan por su cuenta, aunque algunos días alguien te pide [[Trabajos y favores|ir con vos hasta un piso]]. Entre una cosa y otra te dan buenos consejos. Dicen siempre lo mismo, salvo tres de ellos, que tienen una historia para contarte cuando ya bajaste lo suficiente.
 
 - [[people/tome|Tomé]], junto al pozo.
 - [[people/ramona|Ramona]], frente a la tienda de Nina.

@@ -26,6 +26,13 @@ Nilo wants to fly a kite where there is no sky, and has begun to ask where the w
 
 What Nilo has to tell comes a little at a time. When Nilo has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Nilo is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Scepter]]. {{name company.ways.mage.about}} The hits do wind damage.
+
+- **{{name company.signatures.adventurer-11.name}}** is the move that makes an opening. {{name company.signatures.adventurer-11.about}}
+- Follow the enemy at once: the gust takes it far from you too.
+
 ## In the church
 
 Some days Nilo is in [[The church]], in front of [[Shu]], to ask for a little wind.

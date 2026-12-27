@@ -26,6 +26,13 @@ Uno de los esqueletos que llamó Zoilo no volvió a dormir, y Zoilo le puso un n
 
 Lo que Zoilo tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Zoilo en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Báculo]], junto a un perro de huesos. {{name company.ways.caller.about}} Sus golpes hacen daño de oscuridad.
+
+- **{{name company.signatures.adventurer-15.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-15.about}}
+- El perro entretiene a un enemigo mientras te ocupás del resto.
+
 ## En la iglesia
 
 Algunos días Zoilo está en [[La iglesia]], frente a [[Hades]], para preguntar por alguien.

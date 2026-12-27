@@ -35,6 +35,13 @@ Once your [[Reputation]] is good:
 
 Ingrid is not always in the street: some days are for the Guild or for a safe zone. There is also a story to tell, a little at a time: when there is something new, it comes right after the news from below.
 
+## On a trip with you
+
+Ingrid is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Bow]]. {{name company.ways.archer.about}} The hits do piercing damage.
+
+- **{{name company.signatures.adventurer-2.name}}** is the move that makes an opening. {{name company.signatures.adventurer-2.about}}
+- That arrow is the best answer to thick armor, and Ingrid needs somebody in front.
+
 ## In the church
 
 Some days Ingrid is not in the street but in [[The church]], in front of [[Neith]], and would rather you spoke more softly.

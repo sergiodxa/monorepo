@@ -26,6 +26,13 @@ A raven brings Maeve buttons from below. Maeve looks for whoever is missing one.
 
 What Maeve has to tell comes a little at a time. When Maeve has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Maeve is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Dagger]], beside a raven. {{name company.ways.caller.about}} The hits do darkness damage.
+
+- **{{name company.signatures.adventurer-14.name}}** is the move that makes an opening. {{name company.signatures.adventurer-14.about}}
+- The poison goes on working after the opening is over.
+
 ## In the church
 
 Some days Maeve is in [[The church]], in front of [[Morrigan]], to ask for a little time.

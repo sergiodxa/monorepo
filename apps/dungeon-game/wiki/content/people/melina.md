@@ -26,6 +26,13 @@ Melina is trying to make the bird sing on the hour. The bird has other plans.
 
 What Melina has to tell comes a little at a time. When Melina has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Melina is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Hammer]]. {{name company.ways.heavy.about}} The hits do fire damage.
+
+- **{{name company.signatures.adventurer-20.name}}** is the move that makes an opening. {{name company.signatures.adventurer-20.about}}
+- The cold floors are a good place to bring a forge.
+
 ## In the church
 
 Some days Melina is in [[The church]], in front of [[Hephaestus]], to ask him about gears.

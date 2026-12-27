@@ -23,6 +23,8 @@ You are not the only one who goes down: the Guild has {{facts.gods}} more people
 
 Every one of them has a story, told a little at a time as days go by and you go deeper. Some are about each other, so ask around.
 
+You can also hire them to go down with you: see [[Companions]]. The page of each one says how they fight.
+
 ### Who brings the news
 
 Between these three they know every floor. Ask before each trip: if there is an [[Outbreaks|outbreak]] or a rare enemy on a floor of theirs, they tell you, and a rare enemy you have heard about waits for you.
@@ -72,7 +74,7 @@ The news, the letters and the favors go on in the meantime with whoever is left.
 
 ## Neighbors
 
-They live here and never go down, and each one has good advice between one thing and another. What they say is always the same, except for three of them, who have a story to tell once you have been deep enough.
+They live here and do not go down on their own, though some days one of them asks you to [[Jobs and favors|take them to a floor]]. Each one has good advice between one thing and another. What they say is always the same, except for three of them, who have a story to tell once you have been deep enough.
 
 - [[people/tome|Tomé]], by the well.
 - [[people/ramona|Ramona]], in front of Nina's shop.

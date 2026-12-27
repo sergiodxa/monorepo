@@ -26,6 +26,13 @@ Olwen lost a sheep in the dungeon. The sheep is doing better than anybody though
 
 What Olwen has to tell comes a little at a time. When Olwen has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Olwen is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Staff]], beside a hound. {{name company.ways.caller.about}} The hits do earth damage.
+
+- **{{name company.signatures.adventurer-17.name}}** is the move that makes an opening. {{name company.signatures.adventurer-17.about}}
+- The hound brings the enemies together, ready for a wide swing of yours.
+
 ## In the church
 
 Some days Olwen is in [[The church]], in front of [[Cernunnos]], to tell him how the flock is.

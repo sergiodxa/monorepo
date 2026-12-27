@@ -16,6 +16,8 @@ Your third [[Wounds|wound]] ends the trip. Somebody from [[The Guild]] carries y
 
 What you wear, and what you left in your chest, in your library or in [[The bank]], stays with you.
 
+If you had [[Companions]], they go home too, and what you paid them is spent.
+
 ## Going back for your bag
 
 The map marks it. Each day others take some of what is in it: the crystals first, then the coins, then the items, one by one. On the first floor {{percent fight.BAG_LOSS.kept}} is left after a day, and deeper bags last longer. Some of the pieces they take end up on sale in town, where you can buy them back. If an adventurer who thinks well of you finds one, they return it for free, once for each bag.

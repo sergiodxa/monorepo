@@ -24,6 +24,13 @@ En el morral hay una carta que Lía no consigue entregar. Vale la pena preguntar
 
 Lo que Lía tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Lía en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con dos [[Daga|dagas]]. {{name company.ways.quick.about}} Sus golpes hacen daño perforante.
+
+- **{{name company.signatures.adventurer-6.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-6.about}}
+- La mejor compañía contra quien corre más que vos.
+
 ## En la iglesia
 
 Algunos días Lía está en [[La iglesia]], frente a [[Hermes]], a las corridas.

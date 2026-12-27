@@ -6,6 +6,7 @@ aliases:
   - Tablón
   - Favor
   - Favores
+  - Pedidos
 icon: /images/items/coin.png
 ---
 
@@ -39,15 +40,42 @@ Cuando un piso que conocés se llena de un solo tipo de enemigo, el Gremio suma 
 
 Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muestra quién. Hablale para decirle que sí o que no: decir que no no cuesta nada. Podés tener {{requests.REQUESTS.most}} por hacer, no tienen último día y quedan en el diario. Cuando esté, volvé con quien te lo pidió y te paga. Van aparte del trabajo del tablón.
 
+| Favor     | Qué pide                                            | Paga, en viajes a su piso                 |
+| --------- | --------------------------------------------------- | ----------------------------------------- |
+| Vencer    | A un enemigo con nombre propio, que se ve sobre él  | {{percent requests.REQUESTS.pay.foe}}     |
+| Traer     | [[Partes de monstruo]] de un tipo                   | {{percent requests.REQUESTS.pay.bring}}   |
+| Buscar    | Algo que perdió                                     | {{percent requests.REQUESTS.pay.find}}    |
+| Encontrar | A alguien que tarda en volver                       | {{percent requests.REQUESTS.pay.meet}}    |
+| Llevar    | Algo para alguien de uno de los [[Lugares seguros]] | {{percent requests.REQUESTS.pay.deliver}} |
+| Acompañar | A la persona que te lo pide, hasta un piso          | {{percent requests.ESCORTS.pay}}          |
+
+El mapa marca la sala donde está el enemigo, lo perdido o la persona.
+
+### Hay quien quiere ir
+
+Cuando lo que pide un aventurero es vencer a un enemigo, muchas veces va con vos para verlo: pelea a tu lado sin cobrar y no se queda con cristales. Te espera en la entrada cuando le decís que sí, y se va cuando termina el viaje. Si todavía no lo hicieron, hablale otra vez y pedile que vaya. Mirá [[Compañeros]].
+
+## Llevar a alguien abajo
+
+Cuando ya llegaste al piso {{requests.ESCORTS.since}}, algunos días alguien del pueblo te pide ir con vos hasta un piso. Está como mucho {{requests.ESCORTS.ahead}} más abajo del más profundo al que llegaste, y paga más que cualquier otro favor.
+
+- Te espera al lado de la entrada y baja en tu próximo viaje, aparte de tus acompañantes.
+- No pelea. Va detrás de vos y se agacha cuando se acerca un enemigo, así que despejá el camino y hacé que los enemigos te busquen a vos.
+- Si recibe demasiado daño, pone una rodilla en el piso. Ayudale igual que a un acompañante, manteniendo el botón a su lado, una vez por viaje.
+- Cuando lleguen al piso, quedate cerca en una sala donde no haya nadie despierto. Te cuenta para qué quería ir, te paga ahí mismo y vuelve por su cuenta.
+- Si antes volvés al pueblo, o te [[Caer|caés]], se va a su casa y no te paga. Si el Gremio tiene que ir a buscar a esa persona, además se entera el pueblo.
+- En un viaje guardado sigue con vos.
+
 ## Qué piensa el pueblo
 
-| Qué hacés                                 | [[Reputación]]                    |
-| ----------------------------------------- | --------------------------------- |
-| Entregar un trabajo o uno contra un brote | +{{fight.REPUTATION.job}}         |
-| Cumplir con un favor                      | +{{requests.REQUESTS.reputation}} |
-| Entregar el fácil                         | +{{fight.REPUTATION.basic}}       |
-| Abandonar uno                             | {{fight.REPUTATION.givenUp}}      |
-| No llegar a tiempo                        | {{fight.REPUTATION.missed}}       |
+| Qué hacés                                  | [[Reputación]]                    |
+| ------------------------------------------ | --------------------------------- |
+| Entregar un trabajo o uno contra un brote  | +{{fight.REPUTATION.job}}         |
+| Cumplir con un favor                       | +{{requests.REQUESTS.reputation}} |
+| Entregar el fácil                          | +{{fight.REPUTATION.basic}}       |
+| Que el Gremio se lleve a quien acompañabas | {{requests.ESCORTS.hurt}}         |
+| Abandonar un trabajo                       | {{fight.REPUTATION.givenUp}}      |
+| No llegar a tiempo con un trabajo          | {{fight.REPUTATION.missed}}       |
 
 Si ves que no llegás, abandonalo: cuesta menos que dejarlo vencer.
 

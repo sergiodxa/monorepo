@@ -24,6 +24,13 @@ In the satchel there is one letter that Lía has not managed to deliver. It is w
 
 What Lía has to tell comes a little at a time. When Lía has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Lía is one of the [[Companions]] you can hire at [[The Guild]], and fights with two [[Dagger|daggers]]. {{name company.ways.quick.about}} The hits do piercing damage.
+
+- **{{name company.signatures.adventurer-6.name}}** is the move that makes an opening. {{name company.signatures.adventurer-6.about}}
+- The best company against whoever runs more than you.
+
 ## In the church
 
 Some days Lía is in [[The church]], in front of [[Hermes]], in a hurry.

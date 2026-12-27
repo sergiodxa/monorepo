@@ -1487,9 +1487,29 @@ champions from floor 5.
 - One of them does not come back. Whoever finds them in time can save them with a potion, and otherwise finds
   what is left of them. Either ending stays for the rest of the playthrough.
 
-### Hired companions
+### Requests
 
-Not built yet.
+**Agreed**
+
+- Neighbors and adventurers ask the character for things, and each one has their own reasons. A sign over
+  their head shows who has something to ask.
+- An adventurer who asks for help may come along to see it done.
+- A neighbor may ask to be taken to a floor, and has to get there safe.
+
+**Proposed**
+
+- One person asks each day, and sometimes two or three. Up to three requests can be under way, with no last
+  day, apart from the job of the Guild. Refusing or giving up costs nothing.
+- They ask to beat a foe with a name, bring parts, find something lost, find somebody who is late, or take
+  something to somebody below. Each person has three of their own, in their own words. They pay from 0.3 to
+  0.5 of a trip to their floor, and 3 points of reputation.
+- An adventurer who comes along is a guest: free, without a share of the crystals, in one of the two places of
+  the companions. With both taken the request can still be done.
+- From floor 3, a neighbor may ask to be taken as far as two floors below the deepest one reached. They do not
+  fight, take no place, and pay 0.9 of a trip on arriving. Going home or falling ends it without paying, and
+  letting the Guild carry them home costs 2 points of reputation.
+
+### Hired companions
 
 **Agreed**
 
@@ -1505,21 +1525,28 @@ Not built yet.
 
 **Proposed**
 
-- The board offers three or four of its adventurers each day, with their level, god, weapon and
-  price. Whoever is away, hurt or lost is not on it. The first place is open from the start, and reputation
-  opens the second and brings better people.
-- A contract lasts one trip, also when the trip is saved and goes on another day. It costs coins in advance and
-  a share of the crystals of the trip, so company makes a trip safer and pays less than going alone.
-- Each one fights the way of the god they worship, with gear of their own that the character cannot change.
-  Their level follows the deepest floor the character has reached.
+- A board at the Guild offers three or four of its adventurers each day, with their level, god, way of fighting
+  and price. Whoever is away, hurt or lost is not on it, and one at most of those who bring the news is. It opens
+  after the first trip, and good reputation opens the second place.
+- A contract lasts one trip, also when the trip is saved and goes on another day. It costs 0.13 of an expedition
+  in advance and 15% of the value of the crystals for each companion, so company makes a trip safer and pays less
+  than going alone.
+- Trips together bring trust, at 2, 5 and 10 of them. It lowers the advance to 0.10, makes openings longer and
+  changes what they say.
+- Each one fights in one of six ways (guard, archer, heavy, quick, mage and caller), with gear of their own that
+  the character cannot change. Their level follows the deepest floor the character has reached.
 - They follow the rules of summoned allies: they walk along through doors and stairs, never block the way, and
   the character's blows do not hurt them. They go for the foe the character attacks, without a button of their
   own. When the character stops fighting they only defend themselves, and they never use the character's potions.
-- What they bring down gives less experience than what the character does.
-- Whoever comes along to be helped takes one of the two places. With both taken, the request can be done without
-  them.
-- One who falls is rescued by the Guild and rests for some days, in both modes. When the character falls, the
-  trip ends for everyone.
+- Each one has a signature move that leaves a foe open for a moment. The character's next blow on it is a team
+  blow, with half as much power again, and less on a boss.
+- What they bring down gives less experience than what the character does, and the last blow on a boss is always
+  the character's. Each companion in the room gives a boss 20% more life.
+- Companions have two places of their own, apart from the allies of the spells.
+- One out of life goes down on one knee for 20 seconds. The character can help them up once a trip by holding a
+  button beside them. Otherwise the Guild takes them home, where they rest for two days, in both modes. When the
+  character falls, the trip ends for everyone.
+- They speak now and then in a bubble, in words of their own, which leaves foes, signs and dangers in sight.
 
 ## Cheats
 

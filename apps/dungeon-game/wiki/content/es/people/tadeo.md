@@ -24,6 +24,13 @@ Hay una ciudad de abajo donde nunca vas a cruzarte con Tadeo. El motivo tarda en
 
 Lo que Tadeo tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Tadeo en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Cesto]] en cada mano. {{name company.ways.quick.about}} Sus golpes hacen daño contundente.
+
+- **{{name company.signatures.adventurer-7.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-7.about}}
+- Los puños rinden contra la piedra y los huesos.
+
 ## En la iglesia
 
 Algunos días Tadeo está en [[La iglesia]], frente a [[Pólux]], para pedir algo que le da un poco de vergüenza.

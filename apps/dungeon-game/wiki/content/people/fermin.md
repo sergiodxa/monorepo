@@ -38,6 +38,13 @@ Once your [[Reputation]] is good:
 
 Fermín is not always in the street: some days are for the Guild or for a safe zone. There is also a story to tell, a little at a time: when there is something new, it comes right after the news from below.
 
+## On a trip with you
+
+Fermín is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Spear]] and a [[Shield]]. {{name company.ways.guard.about}} The hits do fire damage.
+
+- **{{name company.signatures.adventurer-3.name}}** is the move that makes an opening. {{name company.signatures.adventurer-3.about}}
+- A good choice for the cold floors.
+
 ## In the church
 
 Some days Fermín is not in the street but in [[The church]], in front of [[Kagutsuchi]], with a candle for each trip.

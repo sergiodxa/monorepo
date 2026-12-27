@@ -26,6 +26,13 @@ Lope dice muchas cosas sobre la máscara. Algunas son verdad, y lleva un tiempo 
 
 Lo que Lope tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Lope en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con dos [[Daga|dagas]]. {{name company.ways.quick.about}} Sus golpes hacen daño de oscuridad.
+
+- **{{name company.signatures.adventurer-19.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-19.about}}
+- Pega de atrás mientras el enemigo te mira a vos.
+
 ## En la iglesia
 
 Algunos días Lope está en [[La iglesia]], frente a [[Loki]], para ensayar.

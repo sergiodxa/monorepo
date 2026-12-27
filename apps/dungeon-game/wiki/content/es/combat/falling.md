@@ -16,6 +16,8 @@ La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te llev
 
 Lo que llevás puesto, y lo que dejaste en tu cofre, en tu biblioteca o en [[El banco]], sigue siendo tuyo.
 
+Si llevabas [[Compañeros|compañeros]], también se van a su casa, y lo que les pagaste ya está gastado.
+
 ## Volver por tu bolsa
 
 El mapa la marca. Cada día otros se llevan parte de lo que tiene: primero los cristales, después las monedas y después las cosas, de a una. En el primer piso queda el {{percent fight.BAG_LOSS.kept}} después de un día, y las bolsas más profundas duran más. Algunas de las piezas que se llevan terminan a la venta en el pueblo, donde las podés comprar de nuevo. Si una la encuentra un aventurero que te aprecia, te la devuelve gratis, una vez por cada bolsa.

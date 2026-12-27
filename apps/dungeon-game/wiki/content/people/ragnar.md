@@ -35,6 +35,13 @@ Once your [[Reputation]] is good:
 
 Ragnar is not always in the street: some days are for the Guild. There is also a story to tell, a little at a time: when there is something new, it comes right after the news from below.
 
+## On a trip with you
+
+Ragnar is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Long sword]] and a [[Shield]]. {{name company.ways.guard.about}} The hits are slashing.
+
+- **{{name company.signatures.adventurer-1.name}}** is the move that makes an opening. {{name company.signatures.adventurer-1.about}}
+- The shield draws the enemies, so you can hit them from behind.
+
 ## In the church
 
 Some days Ragnar is not in the street but in [[The church]], in front of [[Týr]], and talks about promises.

@@ -26,6 +26,13 @@ Lope says a lot of things about the mask. Some of them are true, and it takes a 
 
 What Lope has to tell comes a little at a time. When Lope has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Lope is one of the [[Companions]] you can hire at [[The Guild]], and fights with two [[Dagger|daggers]]. {{name company.ways.quick.about}} The hits do darkness damage.
+
+- **{{name company.signatures.adventurer-19.name}}** is the move that makes an opening. {{name company.signatures.adventurer-19.about}}
+- Strikes from behind while the enemy looks at you.
+
 ## In the church
 
 Some days Lope is in [[The church]], in front of [[Loki]], to rehearse.

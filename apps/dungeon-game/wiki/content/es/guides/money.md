@@ -12,7 +12,7 @@ Las monedas salen de bajar y volver. Lo que deja un viaje normal crece con cada 
 ## De dónde salen las monedas
 
 - **Los [[Cristales|cristales]]** son tu sueldo. Todos los enemigos dejan uno, y el Gremio paga {{fight.CRYSTAL_PRICE}} monedas por cada punto de valor, piense lo que piense de vos.
-- **Los [[Trabajos y favores|trabajos]]** suman el {{percent fight.JOB_PAY.share}} de un viaje por algo que ibas a hacer igual. Un favor paga entre el {{percent requests.REQUESTS.pay.deliver}} y el {{percent requests.REQUESTS.pay.foe}}, y un trabajo contra un brote, el {{percent economy.CONTAINMENT.pay}}.
+- **Los [[Trabajos y favores|trabajos]]** suman el {{percent fight.JOB_PAY.share}} de un viaje por algo que ibas a hacer igual. Un favor paga entre el {{percent requests.REQUESTS.pay.deliver}} y el {{percent requests.REQUESTS.pay.foe}}, acompañar a alguien hasta un piso, el {{percent requests.ESCORTS.pay}}, y un trabajo contra un brote, el {{percent economy.CONTAINMENT.pay}}.
 - **El equipo** que no vas a usar: armas, escudos y armaduras a [[La herrería de Bruno|Bruno]], anillos y amuletos a [[La tienda de Nina|Nina]].
 - **Los [[Cofres|cofres]]**, que siempre tienen algunas monedas.
 - **Las [[Partes de monstruo|partes de monstruo]]** que te sobran. Guardá algunas para [[El taller]].
@@ -22,6 +22,7 @@ Las monedas salen de bajar y volver. Lo que deja un viaje normal crece con cada 
 - **Bajá tanto como puedas volver.** Un piso más abajo paga más por la misma pelea. Usá los pasajes para llegar rápido.
 - **Volvé antes de llenar la bolsa.** Una caída cuesta más que lo que entra en los últimos lugares.
 - **Buscá enemigos de otro color** y enemigos fuertes: sus cristales son más grandes.
+- **Donde puedas, bajá sin compañía.** Cada uno de tus [[Compañeros|compañeros]] se queda con el {{percent companions.PAY.share}} de los cristales. Contratá para los pisos de los que no volverías.
 - **Comprá una [[Bolsas|bolsa]] más grande** cuando empieces a dejar cosas en el piso.
 - **Pasá por el Gremio de una [[Ciudades|ciudad]]** para entregar tu trabajo y tomar otro mientras estás abajo.
 - **Usá al transportista** para volver desde una zona segura con la bolsa llena. Cuesta el {{percent economy.TRAVEL.home}} de un viaje normal.

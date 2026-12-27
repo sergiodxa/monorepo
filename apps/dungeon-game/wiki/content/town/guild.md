@@ -15,6 +15,7 @@ The way down stays closed until you register here. Evaristo writes your name dow
 
 - Buys your [[Crystals]], always at the same price.
 - Posts [[Jobs|jobs]].
+- Has a second board where you hire [[Companions]] for a trip.
 - Sells larger [[Bags]].
 - Tells you which stratum comes next: see [[Floors]].
 - Brings you back when you [[Falling|fall]], and charges for it.
@@ -28,11 +29,11 @@ You can have only one at a time and you hand it in here or in the Guild of a [[C
 
 ## Who is there
 
-Other adventurers spend some of their days here, up to four at a time, and never the same ones for long. Stop beside one to talk. The keeper also knows who has signed the way back, and who has not: see [[People of the town]].
+Other adventurers spend some of their days here, and never the same ones for long. Those who can be hired today, and those who rest after a bad trip, are always here. Stop beside one to talk. The keeper also knows who has signed the way back, and who has not: see [[People of the town]].
 
 ## In the cities
 
-Every [[Cities|city]] below has a counter of the Guild with the same board, the same price for crystals and the same bags. The crystals you sell there count for your job, so you can finish it, be paid and take another without climbing.
+Every [[Cities|city]] below has a counter of the Guild with the same jobs, the same price for crystals and the same bags. The crystals you sell there count for your job, so you can finish it, be paid and take another without climbing. Companions are only hired in town.
 
 ## What it knows
 

@@ -24,6 +24,13 @@ Bosco busca un lugar para cocinar donde más falta haga, y no es en el pueblo.
 
 Lo que Bosco tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Bosco en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Martillo]]. {{name company.ways.heavy.about}} Sus golpes hacen daño de rayo.
+
+- **{{name company.signatures.adventurer-5.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-5.about}}
+- El golpe tarda en bajar, así que entretené al enemigo hasta que llegue.
+
 ## En la iglesia
 
 Algunos días Bosco está en [[La iglesia]], frente a [[Thor]], para pedir menos truenos.

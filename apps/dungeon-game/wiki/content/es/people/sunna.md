@@ -24,6 +24,13 @@ Sunna busca a alguien. Cada vez que se cruzan, la búsqueda llegó un poco más 
 
 Lo que Sunna tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Sunna en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con dos hachas. {{name company.ways.quick.about}} Sus golpes hacen daño de hielo.
+
+- **{{name company.signatures.adventurer-8.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-8.about}}
+- Rinde contra todo lo que arde.
+
 ## En la iglesia
 
 Algunos días Sunna está en [[La iglesia]], frente a [[Skadi]], en silencio.

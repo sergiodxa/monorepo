@@ -26,6 +26,13 @@ Einar talla los mojones del dungeon. No todos dicen la verdad, pero todos son am
 
 Lo que Einar tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Einar en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Martillo]]. {{name company.ways.heavy.about}} Sus golpes hacen daño contundente.
+
+- **{{name company.signatures.adventurer-18.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-18.about}}
+- Rompe armaduras gruesas y las deja en llamas.
+
 ## En la iglesia
 
 Algunos días Einar está en [[La iglesia]], frente a [[Odín]], para que le revise la ortografía.

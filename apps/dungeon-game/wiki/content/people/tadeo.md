@@ -24,6 +24,13 @@ There is one city below where you will never meet Tadeo. The reason takes a whil
 
 What Tadeo has to tell comes a little at a time. When Tadeo has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Tadeo is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Cestus]] on each hand. {{name company.ways.quick.about}} The hits do blunt damage.
+
+- **{{name company.signatures.adventurer-7.name}}** is the move that makes an opening. {{name company.signatures.adventurer-7.about}}
+- Fists do well against stone and bone.
+
 ## In the church
 
 Some days Tadeo is in [[The church]], in front of [[Pollux]], to ask for something a little embarrassing.

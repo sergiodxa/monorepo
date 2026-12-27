@@ -24,6 +24,13 @@ Amaru quiere bajar más, y Fermín dice que no. Detrás de ese no hay un motivo,
 
 Lo que Amaru tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Amaru en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Arco]]. {{name company.ways.archer.about}} Sus golpes hacen daño de rayo.
+
+- **{{name company.signatures.adventurer-9.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-9.about}}
+- Cuenta en voz alta, así que sabés cuándo prepararte.
+
 ## En la iglesia
 
 Algunos días Amaru está en [[La iglesia]], frente a [[Illapa]], para pedir una tormenta chiquita.

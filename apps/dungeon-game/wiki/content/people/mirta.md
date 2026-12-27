@@ -24,6 +24,13 @@ Mirta wants to open a school, and the first class is how to come home. Ask how i
 
 What Mirta has to tell comes a little at a time. When Mirta has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Mirta is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Short sword]] and a [[Shield]]. {{name company.ways.guard.about}} The hits are slashing.
+
+- **{{name company.signatures.adventurer-4.name}}** is the move that makes an opening. {{name company.signatures.adventurer-4.about}}
+- With Mirta there you have room to breathe when many come at once.
+
 ## In the church
 
 Some days Mirta is in [[The church]], in front of [[Athena]], for the students, name by name.

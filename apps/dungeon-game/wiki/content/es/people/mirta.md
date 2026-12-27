@@ -24,6 +24,13 @@ Mirta quiere abrir una escuela, y la primera clase es cómo volver a casa. Pregu
 
 Lo que Mirta tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Mirta en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con una [[Espada corta]] y un [[Escudo]]. {{name company.ways.guard.about}} Sus golpes hacen daño cortante.
+
+- **{{name company.signatures.adventurer-4.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-4.about}}
+- Con Mirta tenés lugar para respirar cuando vienen muchos juntos.
+
 ## En la iglesia
 
 Algunos días Mirta está en [[La iglesia]], frente a [[Atenea]], por cada estudiante, nombre por nombre.

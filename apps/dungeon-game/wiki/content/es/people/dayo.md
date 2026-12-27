@@ -26,6 +26,13 @@ Dayo encuentra a cada rato bisagras de una herrera que bajó hace mucho, y que e
 
 Lo que Dayo tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Dayo en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Mandoble]]. {{name company.ways.heavy.about}} Sus golpes hacen daño cortante.
+
+- **{{name company.signatures.adventurer-16.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-16.about}}
+- Para llevar cuando las salas están llenas.
+
 ## En la iglesia
 
 Algunos días Dayo está en [[La iglesia]], frente a [[Ogún]], para mostrar cómo salió el trabajo.

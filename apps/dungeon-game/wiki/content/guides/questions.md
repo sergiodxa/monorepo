@@ -30,6 +30,8 @@ Short answers. Each one links to the page with the rest.
 
 **Why can I not change my armor?** There is an enemy awake. Finish the fight first.
 
+**Can somebody go down with me?** Yes, after your first trip. The board on the wall of the Guild has names every day: see [[Companions]].
+
 ## Growing
 
 **Why do my attributes not go up?** You have to pray at the statue in your [[Home]]. If they grow little, your enemies are too weak for you: see [[Attributes]].

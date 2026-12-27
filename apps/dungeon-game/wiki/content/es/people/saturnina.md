@@ -26,6 +26,13 @@ Saturnina plantó papas en una zona segura, sin nada de sol. Lo que hacen las ra
 
 Lo que Saturnina tiene para contar llega de a poco. Cuando hay algo nuevo, es lo primero que escuchás; apretá otra vez para la línea siguiente. Después pasan un par de días antes de que haya más, y una parte espera a que bajes más.
 
+## En un viaje con vos
+
+Podés contratar a Saturnina en [[El Gremio]], como al resto de los [[Compañeros|compañeros]]. Pelea con un [[Cetro]] y un [[Escudo]]. {{name company.ways.guard.about}} Sus golpes hacen daño de tierra.
+
+- **{{name company.signatures.adventurer-12.name}}** es el golpe que deja una apertura. {{name company.signatures.adventurer-12.about}}
+- Frena a los enemigos de frente y también por los pies.
+
 ## En la iglesia
 
 Algunos días Saturnina está en [[La iglesia]], frente a [[Pachamama]], para dar las gracias.

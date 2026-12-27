@@ -26,6 +26,13 @@ Einar carves the milestones of the dungeon. They are not all true, but they are 
 
 What Einar has to tell comes a little at a time. When Einar has something new, it is what you hear first; press again for the next line. Then a couple of days go by before there is more, and some of it waits until you have been deeper.
 
+## On a trip with you
+
+Einar is one of the [[Companions]] you can hire at [[The Guild]], and fights with a [[Hammer]]. {{name company.ways.heavy.about}} The hits do blunt damage.
+
+- **{{name company.signatures.adventurer-18.name}}** is the move that makes an opening. {{name company.signatures.adventurer-18.about}}
+- Breaks thick armor and leaves it burning.
+
 ## In the church
 
 Some days Einar is in [[The church]], in front of [[Odin]], to have the spelling checked.
