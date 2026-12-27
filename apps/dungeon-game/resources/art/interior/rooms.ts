@@ -46,6 +46,8 @@ interface Plan {
 	columns: readonly [first: number, last: number];
 	/** The first row of floor, under the far wall. */
 	top: number;
+	/** The columns of the far wall where a beam shows, each on a stretch with nothing before it. */
+	posts?: ReadonlyArray<number>;
 	flat: ReadonlyArray<Flat>;
 	standing: ReadonlyArray<Standing>;
 	spots: Readonly<Partial<Record<Spot, Vector>>>;
@@ -173,6 +175,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	cottage: {
 		columns: [4, 15],
 		top: 5,
+		posts: [10],
 		flat: [
 			["window", 6.6, 3.1],
 			["window", 11.4, 3.1],
@@ -195,6 +198,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	house: {
 		columns: [1, 15],
 		top: 5,
+		posts: [7],
 		flat: [
 			["window", 1.8, 3.1],
 			["lantern-out", 8.1, 3.1],
@@ -217,6 +221,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	"house-bedroom": {
 		columns: [6, 18],
 		top: 5,
+		posts: [10],
 		flat: [
 			["window", 11, 3.1],
 			["lantern-out", 15.5, 3.1],
@@ -236,6 +241,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	"large-house": {
 		columns: [1, 18],
 		top: 5,
+		posts: [15],
 		flat: [
 			["niche", 9, 3],
 			["window", 1.8, 3.1],
@@ -262,6 +268,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	"large-house-bedroom": {
 		columns: [6, 18],
 		top: 5,
+		posts: [10],
 		flat: [
 			["window", 11, 3.1],
 			["window", 15.2, 3.1],
@@ -280,6 +287,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	"large-house-store": {
 		columns: [1, 13],
 		top: 5,
+		posts: [6],
 		flat: [
 			["lantern-out", 5.4, 3.1],
 			["blades", 7.9, 3],
@@ -355,6 +363,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	"mansion-store": {
 		columns: [1, 16],
 		top: 5,
+		posts: [10],
 		flat: [
 			["shield-wood", 6.6, 3.1],
 			["blades", 7.95, 3],
@@ -380,6 +389,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 	"mansion-study": {
 		columns: [2, 17],
 		top: 5,
+		posts: [6],
 		flat: [
 			["map", 12.4, 3],
 			["glass", 15.2, 3],
@@ -445,6 +455,11 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		spots: { counter: { x: 160, y: 104 }, keeper: { x: 160, y: 90 } },
 	},
 };
+
+/** The columns of the far wall of a room of a home where a beam shows; the first home has one in its middle. */
+export function postsOf(id: HomeRoomId | null): ReadonlyArray<number> {
+	return id === null ? [10] : (PLANS[id].posts ?? []);
+}
 
 /** Every room this module furnishes. */
 export const ROOM_IDS = Object.keys(PLANS) as ReadonlyArray<RoomId>;

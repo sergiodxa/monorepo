@@ -20,7 +20,7 @@ import type { RoomWorld } from "~/app/services/game/world/types";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { SCREEN } from "~/app/services/game/floor";
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
-import { stageOf } from "~/app/services/game/homes";
+import { homeRoomOf, stageOf } from "~/app/services/game/homes";
 
 import type { HeldBy } from "./allies/index";
 import type { AllyLook } from "./allies/look";
@@ -64,7 +64,7 @@ import { CHURCH_PALETTE } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
 import { createFurniture } from "./interior/furniture";
 import { layChurch, layInterior } from "./interior/layout";
-import { firstShelf, furnishRoom, ROOM_IDS, statueAt, WALLS } from "./interior/rooms";
+import { firstShelf, furnishRoom, postsOf, ROOM_IDS, statueAt, WALLS } from "./interior/rooms";
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
@@ -567,7 +567,8 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 			if (picture === undefined) {
 				let stage = stageOf(room);
 				let pieces = place.place === "home" && stage === "room" ? furniture : undefined;
-				picture = assembleRoom(sheetOf(place, stage), room, { ...place, seed }, pieces);
+				let posts = place.place === "home" ? postsOf(homeRoomOf(room)) : [];
+				picture = assembleRoom(sheetOf(place, stage), room, { ...place, posts, seed }, pieces);
 				rooms.set(room, picture);
 			}
 			return picture;

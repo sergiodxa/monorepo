@@ -40,6 +40,8 @@ export interface Place {
 	floor: number;
 	/** The building the room is inside of, when it is one of the town's. */
 	building?: string | null;
+	/** The columns of the far wall where a beam shows, in a home. */
+	posts?: ReadonlyArray<number>;
 }
 
 /** Answers what is at a place of a room; past its edge, whatever is on the edge goes on. */
@@ -138,13 +140,13 @@ const POSTS: Readonly<Record<string, ReadonlyArray<number>>> = {
 /** The far wall of a column: a door's frame, a buttress, a niche, or plain, as all of it is past a screen. */
 function styleFace(
 	plan: Plan,
-	{ building, place }: Pick<Place, "building" | "place">,
+	{ building, place, posts = [] }: Pick<Place, "building" | "place" | "posts">,
 	random: SeededRandom,
 ): (column: number, row: number) => string {
 	let niche = random.pick([3, 7, 12, 16]);
 	let styles = Array.from({ length: ROOM.columns }, (_, column) => {
 		let plain = `face-${random.bool(0.45) ? random.int(1, VARIANTS.face - 1) : 0}`;
-		if (place === "home") return column === 10 ? "post" : "face-0";
+		if (place === "home") return posts.includes(column) ? "post" : "face-0";
 		if (place !== "floor") return POSTS[building ?? ""]?.includes(column) ? "post" : "face-0";
 		if (column === 5 || column === 14) return "post";
 		return column === niche && random.bool(0.5) ? "niche" : plain;
@@ -221,12 +223,12 @@ function marksOf(plan: Plan, column: number, row: number, random: SeededRandom):
 /** Lays out a room. The same room of the same playthrough always looks the same. */
 export function layRoom(
 	room: Pick<Room, "id" | "tiles">,
-	{ building, floor, place, seed }: Place,
+	{ building, floor, place, posts, seed }: Place,
 ): Layout {
 	let plan = new Plan(room);
 	let random = createRandom(seed).derive(`tiles-${place}-${floor}-${room.id}`);
 	let layout: Layout = { ground: [], pillars: [], veins: [] };
-	let face = styleFace(plan, { building, place }, random);
+	let face = styleFace(plan, { building, place, posts }, random);
 	let stone = stoneFloor(plan, random);
 	let isWooden = place !== "floor" && building !== "smith" && building !== "church";
 	for (let row = 0; row <= plan.last.row; row++) {

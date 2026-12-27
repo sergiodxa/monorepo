@@ -13,6 +13,7 @@ import type { Side } from "~/app/services/game/types";
 
 import { LIBRARY } from "~/app/services/game/balance";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
+import { TILE } from "~/app/services/game/floor";
 import { createHomeOf, createVisitRoom, homeRoomOf, keeperSpotOf } from "~/app/services/game/homes";
 
 import { layRoom } from "../layout";
@@ -21,7 +22,7 @@ import { HOME_TILES } from "../tiles";
 import type { RoomId, WallsId } from "./rooms";
 
 import { createFurniture } from "./furniture";
-import { furnishRoom, ROOM_IDS, statueAt, WALLS } from "./rooms";
+import { furnishRoom, postsOf, ROOM_IDS, statueAt, WALLS } from "./rooms";
 
 const KIT = createFurniture();
 
@@ -90,9 +91,31 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 		}
 	});
 
+	test("shows its beams whole, with nothing before them", () => {
+		if (id === "bank" || id === "workshop" || id === "cottage") return;
+		let { bookcase = [], flat, standing } = interior;
+		let pieces = [...flat, ...standing.flatMap((one) => one.tiles), ...(bookcase[0]?.tiles ?? [])];
+		for (let column of postsOf(id)) {
+			let left = column * TILE + 4;
+			let covered = pieces.filter(({ tile, x, y }) =>
+				KIT.tiles[tile]!.some((row, down) =>
+					Array.from(row).some((key, across) => {
+						let at = { x: x + across / 2, y: y + down / 2 };
+						if (key === "." || at.y < 3 * TILE || at.y >= 5 * TILE) return false;
+						return at.x >= left && at.x < left + 8;
+					}),
+				),
+			);
+			expect(covered).toEqual([]);
+			for (let spot of [spots.statue, spots.chest]) {
+				if (spot !== undefined) expect(Math.abs(spot.x - left - 4)).toBeGreaterThan(14);
+			}
+		}
+	});
+
 	test("has walls and a floor with colors", () => {
 		let palette = WALLS[id === "bank" || id === "workshop" ? id : (roomUnder(id).home as WallsId)];
-		let { ground } = layRoom({ id: 0, tiles }, { place: "home", seed: 1, floor: 0 });
+		let { ground } = layRoom({ id: 0, tiles }, { place: "home", seed: 1, floor: 0, posts: [10] });
 		let keys = new Set(ground.flatMap(({ tile }) => Array.from(HOME_TILES[tile]!.join(""))));
 		expect([...keys].filter((key) => key !== "." && palette[key] === undefined)).toEqual([]);
 	});
