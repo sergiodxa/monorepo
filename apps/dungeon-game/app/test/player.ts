@@ -29,6 +29,7 @@ import { dangersOf } from "../services/game/caution/dangers";
 import { hazardsOf } from "../services/game/caution/hazards";
 import { carefulWay, isMarred, isNasty } from "../services/game/caution/paths";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
+import { KNEELING } from "../services/game/companions/balance";
 import { NO_CONTROLS } from "../services/game/engine";
 import { plightOf } from "../services/game/favors";
 import { isClear, isDeep, isInSight, isSolid, sizeOf, TILE } from "../services/game/floor";
@@ -254,6 +255,16 @@ const HIDES = 110;
 /** How much nearer a foe their god helps with looks to somebody, in pixels. */
 const HELPED = 40;
 
+/** How much nearer a foe a companion has opened looks, and one that is on top of whoever is being taken down, in pixels. */
+const OPENED = 90;
+const PROTECTS = 50;
+
+/**
+ * How somebody goes to help whoever kneels: how far every foe has to be, how near they stand to do it, and
+ * the seconds to spare under which they go with foes around, as long as none is this close.
+ */
+const AIDS = { calm: 80, near: 20, spare: 4, close: 34 } as const;
+
 /** Holds the buttons of one game. */
 export class Player {
 	/** Seconds played. */
@@ -402,6 +413,8 @@ export class Player {
 			this.#charging = null;
 			return this.#avoid(danger, this.#answerTo(danger.source)!);
 		}
+		let aid = this.aid();
+		if (aid !== null) return aid;
 		let near = this.foes()
 			.filter((foe) => !isDodging(foe))
 			.sort((a, b) => this.#worth(a) - this.#worth(b));
@@ -442,6 +455,49 @@ export class Player {
 			return this.#stalk(target, distance);
 		}
 		return this.#strike(target, distance);
+	}
+
+	/**
+	 * Goes to whoever is on their knees and helps them up, with the foes far enough or little time left; null
+	 * while nobody is, or it is no moment for it.
+	 */
+	protected aid(): Partial<Controls> | null {
+		let { allies, hero, room } = this.game;
+		let kneeling = allies.filter(({ action, mate }) => mate !== null && action.kind === "kneel");
+		let [ally] = kneeling.sort(
+			(a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y),
+		);
+		if (ally === undefined) return null;
+		let far = Math.hypot(ally.x - hero.x, ally.y - hero.y);
+		let left = KNEELING.lasts - ally.action.time - KNEELING.helps - far / 70;
+		let threats = this.foes()
+			.filter(isAwake)
+			.map((foe) =>
+				Math.min(
+					Math.hypot(foe.x - ally.x, foe.y - ally.y),
+					Math.hypot(foe.x - hero.x, foe.y - hero.y),
+				),
+			);
+		let closest = Math.min(...threats, Infinity);
+		let isTime = closest > AIDS.calm || (left < AIDS.spare && closest > AIDS.close);
+		if (!isTime) return null;
+		this.#charging = null;
+		if (far > AIDS.near) return { move: carefulWay(room, hero, ally) };
+		return { dodge: true };
+	}
+
+	/** Whether a companion has left a foe open and they have seen it. */
+	#isOffered(foe: Foe): boolean {
+		let opened = foe.mind?.opened ?? null;
+		return opened !== null && this.#answerTo(opened) !== null;
+	}
+
+	/** Whether a foe is on top of somebody who cannot defend themselves. */
+	#isHarassing(foe: Foe): boolean {
+		return this.game.allies.some(
+			(ally) =>
+				ally.kind === "escorted" && Math.hypot(foe.x - ally.x, foe.y - ally.y) < PROTECTS * 1.4,
+		);
 	}
 
 	/** Whether the foes are the ones a god wants beaten with magic alone. */
@@ -958,14 +1014,20 @@ export class Player {
 		let { hero, progress } = this.game;
 		let isHelped = progress.god === "cernunnos" && plightOf(this.game, foe).isHunted;
 		let distance = Math.hypot(foe.x - hero.x, foe.y - hero.y);
+		let called = (this.#isOffered(foe) ? OPENED : 0) + (this.#isHarassing(foe) ? PROTECTS : 0);
 		return (
-			distance + (isGuarding(foe) ? 50 : 0) - (this.#isOpen(foe) ? 40 : 0) - (isHelped ? HELPED : 0)
+			distance +
+			(isGuarding(foe) ? 50 : 0) -
+			(this.#isOpen(foe) ? 40 : 0) -
+			(isHelped ? HELPED : 0) -
+			called
 		);
 	}
 
 	/** Whether a foe cannot answer right now. */
 	#isOpen(foe: Foe): boolean {
 		let { kind } = foe.action;
-		return kind === "stagger" || kind === "rest" || isTired(foe) || isAshes(foe);
+		let isResting = kind === "stagger" || kind === "rest";
+		return isResting || isTired(foe) || isAshes(foe) || this.#isOffered(foe);
 	}
 }

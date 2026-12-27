@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons, the gods and the ways to play them. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells|lives|ways|branches]`, and
+ * the money, the weapons, the gods and the ways to play them. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells|lives|ways|branches|company]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,18 +13,22 @@ import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import type { GuildmateId } from "../services/game/guildmates/cast";
 import type { SpellId, SpellRank } from "../services/game/magic/spells";
 import type { GodId, UniqueId, WeaponKind } from "../services/game/types";
 
 import * as COMPANY from "../services/game/allies/balance";
 import { ALLIES } from "../services/game/allies/kinds/index";
 import * as BALANCE from "../services/game/balance";
+import * as MATES from "../services/game/companions/balance";
 import * as ECONOMY from "../services/game/economy/balance";
 import { tripEarnings } from "../services/game/economy/expedition";
 import * as GROWTH from "../services/game/growth/balance";
+import { GUILDMATES } from "../services/game/guildmates/cast";
 import * as MAGIC from "../services/game/magic/balance";
 import { SHAPES } from "../services/game/magic/branches/index";
 import { SPELLBOOK } from "../services/game/magic/spells";
+import * as REQUESTS from "../services/game/requests/balance";
 import { BELT } from "../services/game/styles/bronze/belts";
 import { STYLES } from "../services/game/styles/index";
 import { WEBS } from "../services/game/styles/loom/webs";
@@ -129,6 +133,8 @@ const FILES: Record<string, object> = {
 	growth: GROWTH,
 	magic: { ...MAGIC, ...SHAPES, SPELLBOOK },
 	allies: { ...COMPANY, ALLIES },
+	mates: MATES,
+	requests: REQUESTS,
 	world: WORLD,
 	styles: { ...MONSTERS, ...DETAILS },
 };
@@ -411,6 +417,14 @@ interface Options {
 	ranks: ReadonlyArray<keyof typeof RANK_STAGES>;
 	/** The pieces with a name to try, every one unless told which. */
 	pieces: ReadonlyArray<UniqueId>;
+	/** The companions of the report of company: how many each group hires, and the ones they always go with. */
+	company: ReadonlyArray<number>;
+	mates: ReadonlyArray<GuildmateId>;
+	/** Whether they do what the town asks for and take neighbors down, in the report of company. */
+	helps: boolean;
+	escorts: boolean;
+	/** The spells everybody knows from the first day, in the report of company. */
+	spells: ReadonlyArray<SpellId>;
 }
 
 /** Whole playthroughs of each person with the long sword. */
@@ -690,6 +704,117 @@ async function reportLives(options: Options): Promise<void> {
 		if (options.save !== undefined) {
 			await writeFile(`${options.save}-${skill}.json`, JSON.stringify(all));
 		}
+	}
+}
+
+/** The coins a trip left once the town, whoever came along and what broke were paid. */
+function kept(trip: TripRecord): number {
+	let asked = trip.requests.reduce((sum, { end, pay }) => sum + (end === "paid" ? pay : 0), 0);
+	return earned(trip) + asked - trip.advance - trip.repairs - trip.potions;
+}
+
+/** Prints how much fighting there was with company, and what it was made of. */
+function sayTeams(rows: ReadonlyArray<Row>, all: ReadonlyArray<Played>): void {
+	say("\n   the fight with company");
+	table(
+		"who|s by opening|used|team blows|their harm|their kills|knelt a trip|at the reach|hurt|floors a trip|escorts done".split(
+			"|",
+		),
+		all.map((played, index) => {
+			let joined = played
+				.flatMap((trips) =>
+					trips.map((trip, place) => ({
+						trip,
+						reach: Math.max(0, ...trips.slice(0, place).map(({ deepest }) => deepest)),
+					})),
+				)
+				.filter(({ trip }) => trip.floors.some(({ team }) => team.joined > 0));
+			let floors = joined.flatMap(({ reach, trip }) =>
+				trip.floors.map((one) => ({ ...one, isReach: one.floor >= reach })),
+			);
+			let sum = (pick: (team: TripRecord["floors"][number]["team"]) => number, from = floors) =>
+				from.reduce((total, { team }) => total + pick(team), 0);
+			let harm = sum((team) => team.hero + team.allies + team.mates);
+			let part = (value: number, of: number) =>
+				`${((100 * value) / Math.max(1e-9, of)).toFixed(1)}%`;
+			let people = sum(({ joined }) => joined);
+			let ends = played.flat().flatMap(({ requests }) => requests);
+			let escorts = ends.filter(({ kind }) => kind === "escort");
+			return [
+				rows[index]!.name,
+				(sum(({ beside }) => beside) / sum(({ openings }) => openings)).toFixed(1),
+				part(
+					sum(({ blows }) => blows),
+					sum(({ openings }) => openings),
+				),
+				part(
+					sum(({ team }) => team),
+					harm,
+				),
+				part(
+					sum(({ mates }) => mates),
+					harm,
+				),
+				part(
+					sum(({ beatenByMates }) => beatenByMates),
+					sum((team) => team.beaten + team.beatenByMates),
+				),
+				(sum(({ knelt }) => knelt) / people).toFixed(2),
+				(
+					sum(
+						({ knelt }) => knelt,
+						floors.filter(({ isReach }) => isReach),
+					) / people
+				).toFixed(2),
+				part(
+					sum(({ hurt }) => hurt),
+					people,
+				),
+				mean(joined.map(({ trip }) => trip.floors.length)).toFixed(1),
+				`${part(escorts.filter(({ end }) => end === "paid").length, escorts.length)} of ${escorts.length}`,
+			];
+		}),
+	);
+	say("\n   coins kept by each trip, once everybody is paid, from trip 2 to 10 and from 11 on");
+	table(
+		["who", "2 to 10", "11 on", "advance of it", "for requests"],
+		all.map((played, index) => {
+			let early = played.flatMap((trips) => trips.slice(1, 10));
+			let late = played.flatMap((trips) => trips.slice(10));
+			let runs = played.flat();
+			let asked = runs.flatMap(({ requests }) => requests).filter(({ end }) => end === "paid");
+			return [
+				rows[index]!.name,
+				Math.round(mean(early.map(kept))),
+				Math.round(mean(late.map(kept))),
+				`${Math.round((100 * mean(runs.map(({ advance }) => advance))) / mean(runs.map(earned)))}%`,
+				Math.round(asked.reduce((sum, { pay }) => sum + pay, 0) / Math.max(1, runs.length)),
+			];
+		}),
+	);
+}
+
+/** Whole lives of each god alone and with companions hired at the Guild, who may be named. */
+async function reportCompany(options: Options): Promise<void> {
+	let { company, escorts, helps, mates, spells } = options;
+	for (let god of options.gods) {
+		say(`\n== ${god}, average, ${options.seeds} playthroughs of ${options.trips} trips`);
+		let rows = company.map((count) => ({
+			name: `${count} hired`,
+			person: {
+				skill: "average" as const,
+				god,
+				company: count,
+				...(mates.length > 0 && { mates: mates.slice(0, count) }),
+				...(spells.length > 0 && { spells: { ids: [...spells], level: 2 } }),
+				helps,
+				escorts,
+			},
+		}));
+		let all = await sayLives(rows, options);
+		sayTeams(rows, all);
+		if (options.save !== undefined)
+			await writeFile(`${options.save}-${god}.json`, JSON.stringify(all));
 	}
 }
 
@@ -1539,6 +1664,7 @@ const REPORTS = {
 	lives: reportLives,
 	ways: reportWays,
 	branches: reportBranches,
+	company: reportCompany,
 } as const;
 
 /** Reads everything written to this process. */
@@ -1565,6 +1691,11 @@ async function main(): Promise<void> {
 			buys: { type: "boolean", default: false },
 			finds: { type: "boolean", default: false },
 			save: { type: "string" },
+			company: { type: "string", default: "0,1,2" },
+			mates: { type: "string", default: "" },
+			spells: { type: "string", default: "" },
+			helps: { type: "boolean", default: false },
+			escorts: { type: "boolean", default: false },
 			set: { type: "string", multiple: true, default: [] },
 		},
 	});
@@ -1592,6 +1723,13 @@ async function main(): Promise<void> {
 		buys: values.buys,
 		finds: values.finds,
 		save: values.save,
+		company: values.company.split(",").map(Number),
+		mates: GUILDMATES.filter((one) => values.mates.split(",").includes(one)),
+		spells: (Object.keys(SPELLBOOK) as SpellId[]).filter((one) =>
+			values.spells.split(",").includes(one),
+		),
+		helps: values.helps,
+		escorts: values.escorts,
 		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
 		gods: GODS.filter((one) => values.only === undefined || values.only.split(",").includes(one)),
 		skills: PEOPLE.filter((one) => one === (values.skill ?? "average") || values.skill === "all"),
