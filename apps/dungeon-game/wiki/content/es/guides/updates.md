@@ -7,6 +7,33 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 27 de diciembre de 2026
+
+**Nuevo**
+
+- El dungeon ahora cambia de aspecto cada cinco pisos. Cada región conserva su regla y su jefe, y suma dos lugares nuevos, con un peligro propio y tres monstruos nuevos cada uno. Los peligros también lastiman a tus enemigos, así que podés aprovecharlos:
+  - Cuevas: en la [[Mina abandonada]] suena una campana antes de que una vagoneta cruce la sala, y en el [[Laberinto]] unas huellas que brillan te llevan a la escalera. Mirale los ojos a cada estatua.
+  - Bosque: en el [[Pantano de hongos]] los hongos explotan en cadena y sueltan veneno. En el [[Telar]] la seda te frena hasta que la cortás o la quemás.
+  - Ruinas: en el [[Templo sumergido]] una compuerta llena de agua parte de la sala, y el [[Nido de la Hidra]] tiene charcos de veneno.
+  - Forja: en los [[Ríos de lava]] hay grietas que se hinchan y escupen chorros de lava, y en la [[Ciudad de bronce]] hay cintas que arrastran a quien las pisa.
+  - Hielo: en la [[Cripta helada]] rodás más lejos sobre el hielo limpio, y en la [[Guarida del lobo]] la nieve honda tapa el ruido de tus pasos.
+- Hay treinta monstruos nuevos. Los que ya conocés siguen apareciendo, mezclados con ellos.
+- En [[El Abismo]] el aspecto también cambia cada cinco pisos, entre los lugares nuevos de sus dos regiones.
+- El mapa ahora dice el nombre del lugar donde estás.
+
+**Cambios**
+
+- El dungeon de tu partida conserva sus salas, su mapa y hasta dónde llegaste. Cambian solo el aspecto de los pisos y quiénes te esperan.
+- El regalo de tu dios y la armadura con la que empezás ahora se pueden vender, como cualquier pieza común. Funciona en la partida que ya tenés.
+- El juego abre antes: la pantalla de título aparece en más o menos un tercio del tiempo.
+- Ponerte otra armadura ya no detiene el juego por un momento.
+- Bajar las escaleras y cruzar puertas es más fluido, sobre todo en dispositivos más lentos.
+
+**Arreglado**
+
+- El mapa y tu personaje ya no quedan en negro después de tener el juego abierto mucho tiempo: la imagen se recupera sola y tu viaje sigue donde estaba.
+- Un enemigo que embiste ya no se traba en la esquina de una columna: primero la rodea.
+
 ## 26 de diciembre de 2026, más tarde
 
 **Nuevo**

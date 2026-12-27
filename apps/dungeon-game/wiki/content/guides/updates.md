@@ -7,6 +7,33 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 27 December 2026
+
+**New**
+
+- The dungeon now changes its look every five floors. Each region keeps its rule and its boss, and has two new places inside, with a danger of their own and three new monsters each. The dangers hurt your enemies too, so you can use them:
+  - Caves: in the [[Abandoned Mine]] a bell rings before a cart crosses the room, and in the [[Labyrinth]] glowing hoof prints lead you to the stairs. Look at the eyes of every statue.
+  - Forest: in the [[Mushroom Marsh]] the puffballs burst in poison, one after another. In the [[Loom]] webs hold your feet until you cut or burn them.
+  - Ruins: in the [[Sunken Temple]] a floodgate fills part of the room with water, and [[Hydra's Nest]] has pools of poison.
+  - Forge: in the [[Rivers of Lava]] cracks swell and spit jets of lava, and in the [[City of Bronze]] belts carry whoever stands on them.
+  - Ice: in the [[Frozen Crypt]] a roll slides farther on clear ice, and in the [[Wolf's Lair]] deep snow hides the sound of your steps.
+- There are thirty new monsters. The ones you already know still come mixed in.
+- In [[The Abyss]] the look also changes every five floors, among the new places of its two regions.
+- The map now says the name of the place you are in.
+
+**Changed**
+
+- The dungeon of your game keeps its rooms, its map and how far you got. Only the look of the floors and who waits there change.
+- The gift of your god and the armor you begin with can now be sold, as any common piece. It works in the game you already have.
+- The game opens sooner: the title screen shows up in about a third of the time.
+- Putting on another armor no longer stops the game for a moment.
+- Taking the stairs and going through doors is smoother, above all on slower devices.
+
+**Fixed**
+
+- The map and your character no longer stay black after the game has been open for a long time: the picture comes back by itself, and your trip goes on where it was.
+- An enemy that charges no longer gets caught on the corner of a pillar: it walks around it first.
+
 ## 26 December 2026, later in the day
 
 **New**
