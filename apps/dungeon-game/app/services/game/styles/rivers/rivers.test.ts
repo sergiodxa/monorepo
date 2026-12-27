@@ -217,6 +217,24 @@ describe("its monsters", () => {
 		expect(isInLava(game.room, snake)).toBe(false);
 	});
 
+	test("the lava snake notices whoever walks beside its pool, even behind a pillar", () => {
+		let fightAt = (y: number) => {
+			let game = createFight([{ species: "lava-snake", at: { x: 160, y: 120 } }], {
+				at: { x: 160, y },
+			});
+			dress(game, { ground: POOL });
+			game.room.tiles = game.room.tiles.map((row, index) =>
+				index === 8 ? `${row.slice(0, 5)}oooooooooo${row.slice(15)}` : row,
+			);
+			let snake = firstFoe(game);
+			mindOf(snake).hidden = true;
+			run(game, 1);
+			return snake.action.kind;
+		};
+		expect(fightAt(152)).not.toBe("idle");
+		expect(fightAt(172)).toBe("idle");
+	});
+
 	test("the lava snake goes through the cracks of the floor where there is no lava", () => {
 		let game = createFight([{ species: "lava-snake", at: { x: 60, y: 70 } }], { awake: true });
 		dress(game, {});

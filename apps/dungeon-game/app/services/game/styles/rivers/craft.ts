@@ -65,8 +65,9 @@ function wait(game: Game, foe: Foe): void {
 		);
 		Object.assign(foe, place);
 	}
-	let isNear = Math.hypot(hero.x - foe.x, hero.y - foe.y) < LAVA.sight;
-	if (!isNear || isVeiled(hero) || isLost(foe) || !isInSight(room, foe, hero)) return;
+	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
+	let isNoticed = distance < (isInSight(room, foe, hero) ? LAVA.sight : LAVA.hears);
+	if (!isNoticed || isVeiled(hero) || isLost(foe)) return;
 	foe.action = { kind: "hunt", time: 0 };
 	game.alert();
 }
