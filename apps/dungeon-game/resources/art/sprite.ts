@@ -9,7 +9,9 @@
 import type { Result } from "@sdxc/result";
 
 import { Canvas, color } from "@sdxc/raster";
-import { isFailure, success } from "@sdxc/result";
+import { isFailure, success, wrap } from "@sdxc/result";
+
+import { paintGrid } from "./imprint";
 
 import type { Paint } from "./keeper";
 import type { Packed } from "./packing";
@@ -133,7 +135,5 @@ export async function toPicture(canvas: Canvas): Promise<Result<Picture, Error>>
 
 /** Renders a grid with a palette. */
 export async function drawGrid(grid: Grid, palette: Palette): Promise<Result<Picture, Error>> {
-	let canvas = new Canvas(grid[0]!.length, grid.length);
-	stamp(canvas, grid, palette);
-	return await toPicture(canvas);
+	return wrap(() => showPixels(paintGrid({ grid, palette })));
 }

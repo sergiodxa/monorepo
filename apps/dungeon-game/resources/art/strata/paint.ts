@@ -6,21 +6,17 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { Canvas } from "@sdxc/raster";
-import { unwrap } from "@sdxc/result";
-
 import type { NewStyleId, RoomWorld, StyleId } from "~/app/services/game/world/types";
 
 import { isCity, stratumOfStyle } from "~/app/services/game/world/strata";
 import { NEW_STYLES } from "~/app/services/game/world/types";
 
-import type { Drawing } from "../item";
 import type { PaintedSheet } from "../room";
 import type { Pixels } from "../sprite";
 import type { StyleLook } from "../styles/look";
 
+import { paintGrid } from "../imprint";
 import { paintLight, paintSheet } from "../room";
-import { stamp, toPixels } from "../sprite";
 import { STYLE_LOOKS } from "../styles/looks";
 
 import type { Glow, StratumId, StratumLight } from "./stratum";
@@ -103,14 +99,7 @@ async function paintGlow({ pace, reach, rings, tint }: Glow): Promise<PaintedGlo
 	return { reach: await paintLight(reach), glow: await paintLight(rings, tint), pace };
 }
 
-/** Paints a drawing that comes at full detail. */
-async function paintDrawing({ grid, palette }: Drawing): Promise<Pixels> {
-	let canvas = new Canvas(grid[0]!.length, grid.length);
-	stamp(canvas, grid, palette);
-	return unwrap(await toPixels(canvas));
-}
-
-/** Paints a stratum with what its safe zones and its city are built with. It takes around 200 ms. */
+/** Paints a stratum with what its safe zones and its city are built with. It takes a few frames. */
 export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 	let stratum = look.isAbyss
 		? createAbyss(look.rules, look)
@@ -118,14 +107,14 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 	let { palette, tiles } = createRefuge(stratum);
 	let { floor, night, vein } = stratum.light;
 	return {
-		sheet: await paintSheet(tiles, palette),
+		sheet: paintSheet(tiles, palette),
 		night,
 		vein: await paintGlow(vein),
 		floor: floor === null ? null : await paintGlow(floor),
 		ways: {
-			stairsUp: await paintDrawing(stratum.ways.stairsUp),
-			stairsDown: await paintDrawing(stratum.ways.stairsDown),
-			passage: await paintDrawing(stratum.ways.passage),
+			stairsUp: paintGrid(stratum.ways.stairsUp),
+			stairsDown: paintGrid(stratum.ways.stairsDown),
+			passage: paintGrid(stratum.ways.passage),
 		},
 	};
 }

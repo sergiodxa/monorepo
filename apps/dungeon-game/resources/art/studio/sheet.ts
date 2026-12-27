@@ -15,6 +15,7 @@ import type { Animation } from "../spells/effect";
 import type { Palette, Pixels } from "../sprite";
 
 import { drawMoment, momentOf, poseFor, POSES, posesOf, VIEWS } from "../creatures/creature";
+import { clearPixels, imprint } from "../imprint";
 
 /** The name of a creature that has its drawings here. */
 export type CreatureId = keyof typeof CREATURES;
@@ -36,24 +37,6 @@ export interface PaintedSheet {
 	columns: number;
 }
 
-/** The four bytes of a color written as `#rrggbb` or `#rrggbbaa`. */
-function bytesOf(color: string): [number, number, number, number] {
-	let value = Number.parseInt(color.slice(1).padEnd(8, "f"), 16);
-	return [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
-}
-
-/** Writes a grid of keys at a place of a sheet; a key without a color leaves it clear. */
-function write(pixels: Pixels, { grid, palette }: Drawing, left: number, top: number): void {
-	let colors = new Map<string, ReturnType<typeof bytesOf>>();
-	for (let [key, color] of Object.entries<string>(palette)) colors.set(key, bytesOf(color));
-	for (let [y, row] of grid.entries()) {
-		for (let x = 0; x < row.length; x++) {
-			let color = colors.get(row[x]!);
-			if (color !== undefined) pixels.data.set(color, ((top + y) * pixels.width + left + x) * 4);
-		}
-	}
-}
-
 /** Puts drawings of one size in a sheet as close to a square as they allow. */
 export function paintSheet(drawings: ReadonlyArray<Drawing>): PaintedSheet {
 	let { grid } = drawings[0]!;
@@ -61,11 +44,14 @@ export function paintSheet(drawings: ReadonlyArray<Drawing>): PaintedSheet {
 	let columns = Math.ceil(Math.sqrt((drawings.length * frame.height) / frame.width));
 	let width = columns * frame.width;
 	let height = Math.ceil(drawings.length / columns) * frame.height;
-	let pixels = { data: new Uint8ClampedArray(width * height * 4), width, height };
-	for (let [index, drawing] of drawings.entries()) {
-		let [column, row] = [index % columns, Math.floor(index / columns)];
-		write(pixels, drawing, column * frame.width, row * frame.height);
-	}
+	let pixels = clearPixels(width, height);
+	let pieces = drawings.map(({ grid, palette }, index) => ({
+		grid,
+		palette,
+		x: (index % columns) * frame.width,
+		y: Math.floor(index / columns) * frame.height,
+	}));
+	imprint(pixels, pieces);
 	return { pixels, frame, columns };
 }
 

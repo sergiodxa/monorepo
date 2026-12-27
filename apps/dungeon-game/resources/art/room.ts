@@ -17,6 +17,7 @@ import type { Place, Placement } from "./layout";
 import type { Palette, Picture, Pixels } from "./sprite";
 import type { TileSet } from "./tiles";
 
+import { clearPixels, imprint } from "./imprint";
 import { KEEPER } from "./keeper";
 import { laySurroundings, layRoom } from "./layout";
 import { TILE as CELL } from "./sketch";
@@ -36,24 +37,15 @@ export interface PaintedSheet {
 	pixels: Pixels;
 }
 
-/** Paints a whole sheet, joining equal pixels of a row so it takes a fraction of the fills. */
-export async function paintSheet(tiles: TileSet, palette: Palette): Promise<PaintedSheet> {
-	let paints = Object.fromEntries(
-		Object.entries(palette).map(([key, paint]) => [key, color(paint)]),
-	);
+/** Paints a whole sheet. */
+export function paintSheet(tiles: TileSet, palette: Palette): PaintedSheet {
 	let entries = Object.entries(tiles);
-	let rows = Math.ceil(entries.length / SHEET_COLUMNS);
-	let canvas = new Canvas(SHEET_COLUMNS * CELL, rows * CELL);
-	entries.forEach(([, grid], index) => {
-		let { x, y } = placeOnSheet(index);
-		grid.forEach((row, line) => {
-			for (let { 0: run, index: start } of row.matchAll(/([^.])\1*/g)) {
-				let paint = paints[run[0]!];
-				if (paint !== undefined) canvas.fillRect(x + start, y + line, run.length, 1, paint);
-			}
-		});
-	});
-	return { names: entries.map(([name]) => name), pixels: unwrap(await toPixels(canvas)) };
+	let pixels = clearPixels(SHEET_COLUMNS * CELL, Math.ceil(entries.length / SHEET_COLUMNS) * CELL);
+	imprint(
+		pixels,
+		entries.map(([, grid], index) => ({ grid, palette, ...placeOnSheet(index) })),
+	);
+	return { names: entries.map(([name]) => name), pixels };
 }
 
 /** The tiles of one place in one set of colors, ready to draw. */
@@ -75,7 +67,7 @@ export class Tilesheet {
 
 	/** Paints a sheet and makes it. */
 	static async create(tiles: TileSet, palette: Palette): Promise<Tilesheet> {
-		return Tilesheet.from(await paintSheet(tiles, palette));
+		return Tilesheet.from(paintSheet(tiles, palette));
 	}
 
 	/** Whether the sheet has a tile. */
