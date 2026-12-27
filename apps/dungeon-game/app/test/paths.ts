@@ -8,9 +8,12 @@
 
 import type { Room, Vector } from "../services/game/types";
 
+import { SPEED } from "../services/game/balance";
 import { directionTo } from "../services/game/combat";
 import { isSolid, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { standingOn, wayTo } from "../services/game/movement";
+import { BELT, beltAt } from "../services/game/styles/bronze/belts";
+import { BRONZE } from "../services/game/styles/bronze/style";
 import { LOOM } from "../services/game/styles/loom/style";
 import { webAt } from "../services/game/styles/loom/webs";
 import { PUFFS } from "../services/game/styles/marsh/puffs";
@@ -54,7 +57,7 @@ function hasNasty({ world }: Room): boolean {
 }
 
 /** The direction to walk in to reach a point, keeping off whatever is nasty when there is a way. */
-export function carefulWay(room: Room, from: Vector, to: Vector): Vector {
+function clearWay(room: Room, from: Vector, to: Vector): Vector {
 	if (!hasNasty(room)) return wayTo(room, from, to);
 	let { columns, rows } = sizeOf(room);
 	/** The index of the tile under a figure's feet, counting along the rows. */
@@ -76,4 +79,24 @@ export function carefulWay(room: Room, from: Vector, to: Vector): Vector {
 		}
 	}
 	return wayTo(room, from, to);
+}
+
+/** The direction to hold on a moving belt to end up going some way: a little against it. */
+function againstBelt(room: Room, from: Vector, way: Vector): Vector {
+	let belts = laidIn(room, BRONZE);
+	let belt = belts === null ? null : beltAt(belts, from);
+	if (belt === null) return way;
+	let drift = (belt.way * BELT.speed) / SPEED.walk;
+	let x = way.x - (belt.along === "x" ? drift : 0);
+	let y = way.y - (belt.along === "y" ? drift : 0);
+	let length = Math.hypot(x, y);
+	return length === 0 ? way : { x: x / length, y: y / length };
+}
+
+/**
+ * The direction to walk in to reach a point, keeping off whatever is nasty when there is another way, and making up
+ * for the belt underfoot.
+ */
+export function carefulWay(room: Room, from: Vector, to: Vector): Vector {
+	return againstBelt(room, from, clearWay(room, from, to));
 }

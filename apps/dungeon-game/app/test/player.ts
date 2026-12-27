@@ -27,7 +27,7 @@ import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
 import { plightOf } from "../services/game/favors";
-import { isClear, isInSight, isSolid, sizeOf, TILE } from "../services/game/floor";
+import { isClear, isDeep, isInSight, isSolid, sizeOf, TILE } from "../services/game/floor";
 import { isAshes } from "../services/game/foes/falls";
 import { mindOf } from "../services/game/foes/mind";
 import {
@@ -55,6 +55,7 @@ import { SHOT } from "../services/game/weapons/bow";
 import { guardHand, heldIn } from "../services/game/weapons/hands";
 import { BOW, isTwoHanded, MOVES } from "../services/game/weapons/moves";
 import { HITS } from "../services/game/weapons/noise";
+import { groundAt } from "../services/game/world/conditions";
 
 import type { Danger } from "./dangers";
 
@@ -181,6 +182,9 @@ const BACK = -0.4;
 
 /** The seconds of warning under which nobody walks onto a place the floor is about to hurt from. */
 const CROSSES = 1;
+
+/** The pixels somebody has to leave behind to be getting somewhere, and the seconds they put up with less. */
+const CAUGHT = { around: 16, after: 3 } as const;
 
 /** How far from a foe that swims out of reach somebody waits for it to come out, in pixels. */
 const BAITS = { near: 44, far: 66 } as const;
@@ -331,6 +335,7 @@ export class Player {
 	#footing({ left, move = NO_CONTROLS.move, right }: Partial<Controls>): Vector {
 		let { hero, room } = this.game;
 		let isStill = move.x === 0 && move.y === 0;
+		if (this.#isCaught(move)) return move;
 		if (isStill || left === true || right === true || isNasty(room, hero)) return move;
 		let turned = TURNS.map((angle) => ({
 			x: move.x * Math.cos(angle) - move.y * Math.sin(angle),
@@ -362,8 +367,11 @@ export class Player {
 		return { ...controls, move: far > FIELD.radius * 0.85 ? home : NO_CONTROLS.move, run: false };
 	}
 
-	/** The foe they are going for, whom they follow into webs, puffballs and poison. */
+	/** The foe they are going for, whom they follow into webs, puffballs and poison, and keep to while all sleep. */
 	#goal: Foe | null = null;
+
+	/** Where they were when they last got somewhere, and when. */
+	#spot = { x: 0, y: 0, since: 0 };
 
 	/** Whether their last move follows a way through the room, which already goes around whatever it can. */
 	#isOnWay = false;
@@ -399,7 +407,9 @@ export class Player {
 		let near = this.foes()
 			.filter((foe) => !isDodging(foe))
 			.sort((a, b) => this.#worth(a) - this.#worth(b));
-		let target = near.find((foe) => !isUnseen(foe));
+		let isQuiet = !near.some(isAwake);
+		let target = near.find((foe) => !isUnseen(foe) || !this.#isSwimming(foe));
+		if (isQuiet && this.#goal !== null && near.includes(this.#goal)) target = this.#goal;
 		this.#goal = target ?? null;
 		if (target === undefined) return near[0] === undefined ? {} : this.#bait(near[0]);
 		let distance = Math.hypot(target.x - hero.x, target.y - hero.y);
@@ -520,6 +530,24 @@ export class Player {
 			this.#isLit({ x: hero.x + move.x * far, y: hero.y + move.y * far }),
 		);
 		return isAhead ? {} : controls;
+	}
+
+	/** Whether a foe is in deep water or lava, where nobody can follow it. */
+	#isSwimming({ x, y }: Foe): boolean {
+		return isDeep(groundAt(this.game.room, { x, y }));
+	}
+
+	/**
+	 * Whether they have been trying to get somewhere for a while without leaving a spot, after which anybody goes
+	 * over what they were keeping off.
+	 */
+	#isCaught(move: Vector): boolean {
+		let { hero } = this.game;
+		let { since, x, y } = this.#spot;
+		let isAway = Math.hypot(hero.x - x, hero.y - y) > CAUGHT.around;
+		if (isAway) this.#spot = { x: hero.x, y: hero.y, since: this.time };
+		else if (move.x === 0 && move.y === 0) this.#spot.since += FIXED_STEP;
+		return !isAway && this.time - since > CAUGHT.after;
 	}
 
 	/** Stands where a foe that swims out of reach comes out to bite: neither on its bank nor out of its sight. */
