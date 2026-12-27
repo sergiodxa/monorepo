@@ -159,7 +159,7 @@ export default {
 		},
 		"trick-2": {
 			from: "Una nota bajo una piedra",
-			text: "Comé antes de tener hambre, descansá antes de cansarte. Corré antes de hacerte el héroe. N.",
+			text: "Comé antes de tener hambre, descansá antes de cansarte. Corré antes de jugar a la valentía. N.",
 		},
 		"trick-3": {
 			from: "Una nota con un dibujo",
@@ -286,7 +286,7 @@ export default {
 			"line-2": "Tantos años cerrándola a solas, y nunca le pedí ayuda a nadie.",
 			"line-3": "Podés pedirla ahora.",
 			"line-4": "Entonces llevate esto. Sentándome junto al fuego no me va a servir.",
-			"line-5": "Si se mueve, bajamos y lo calmamos. Entre los dos. ¿Trato hecho?",
+			"line-5": "Si se mueve, bajamos y lo calmamos. Vos y yo. ¿Trato hecho?",
 		},
 		opening: {
 			"line-1": "La puerta se abre sin ruido. Abajo, los cristales laten un poco más rápido.",

@@ -821,7 +821,7 @@ export default {
 			hurt: "Te dejaron marcas. El hielo también cruje, y aguanta.",
 			surrounded: "Te rodeó la manada. No corriste. Bien.",
 			dodged: "No te alcanzaron. La nieve no guardó ni tu huella.",
-			guarded: "Aguantaste quieto, como la montaña.",
+			guarded: "Aguantaste sin moverte, como la montaña.",
 			unseen: "No te vieron. Nadie mira hacia la nieve.",
 			deep: "Bajaste adonde no llega el sol. Es tranquilo, ¿no?",
 			stronger: "Buscaste a los más grandes. Dejan mejores pieles.",

@@ -14,7 +14,7 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es una espada corta. Pega mucho más fuerte mientras estás herido.
+Esta pieza legendaria es una espada corta. Pega mucho más fuerte mientras tenés heridas.
 
 Con una herida o más, cada golpe suyo pega {{fight.UNIQUE.damocles}} veces más fuerte. Si te curás, vuelve a lo normal.
 

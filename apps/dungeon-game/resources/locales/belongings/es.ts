@@ -98,7 +98,7 @@ export default {
 		harpe: "Hiere mucho más hondo a quien no te vio o está aturdido.",
 		carnwennan: "Con cada enemigo que derriba, los que están cerca te pierden de vista.",
 		muramasa: "El último golpe de cada cadena levanta un viento que golpea a todos alrededor.",
-		damocles: "Pega mucho más fuerte mientras estás herido.",
+		damocles: "Pega mucho más fuerte mientras tenés heridas.",
 		fragarach: "Pega más fuerte justo después de un golpe de la otra mano.",
 		excalibur: "Mientras no tenés heridas, pega más fuerte. Además te alumbra más lejos.",
 		durandal: "No se gasta nunca y atraviesa la mitad de cualquier armadura.",
