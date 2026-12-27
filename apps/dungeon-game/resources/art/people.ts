@@ -1984,6 +1984,11 @@ function dress(
 	];
 }
 
+/** How many rows lower the head of somebody is in their pictures, for a child to stand on the same floor. */
+export function headDrop(id: PersonId): number {
+	return COSTUMES[id].isChild === true ? CHILD_ROWS.size : 0;
+}
+
 /** Draws the walk of a person from each side. */
 export function personFrames(id: PersonId): PersonFrames {
 	let costume = COSTUMES[id];

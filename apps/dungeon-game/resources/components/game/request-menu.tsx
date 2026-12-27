@@ -12,6 +12,7 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Request } from "~/app/services/game/requests/state";
+import type { GuestNews } from "~/app/services/game/requests/talking";
 import type { Progress } from "~/app/services/game/types";
 
 import { REQUESTS } from "~/app/services/game/requests/balance";
@@ -33,13 +34,15 @@ namespace RequestMenu {
 		isTaken: boolean;
 		/** Whether the character has as many as they can see to. */
 		isFull: boolean;
+		/** Whether whoever asks goes along, or null when the character goes without them. */
+		guest: GuestNews | null;
 	}
 }
 
 /** Shows the request. The page answers the `offer` intent, and any other choice leaves it as it is. */
 export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 	return () => {
-		let { id, isFull, isTaken, progress, request, t } = handle.props;
+		let { guest, id, isFull, isTaken, progress, request, t } = handle.props;
 		let taken = progress.requests.taken.find((one) => one.id === request.id);
 		let headway = taken === undefined ? null : headwayText(t, progress, taken);
 		return (
@@ -61,6 +64,11 @@ export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 									{t("requests.escort.terms")}
 								</p>
 							) : null}
+							{guest === null || guest === "coming" || (isFull && !isTaken) ? null : (
+								<p mix={css({ margin: `${px(4)} 0 0`, color: INK.quiet })}>
+									{t(`requests.guest.${guest}`)}
+								</p>
+							)}
 							{isFull && !isTaken ? (
 								<p mix={css({ margin: `${px(4)} 0 0`, color: "#ffa878" })}>
 									{t("requests.menu.full", { count: REQUESTS.most })}
@@ -71,6 +79,9 @@ export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 							<Choice intent="back" autofocus>
 								{t(isTaken ? "requests.menu.go" : "requests.menu.decline")}
 							</Choice>
+							{isTaken && guest === "comes" ? (
+								<Choice intent="together">{t("requests.menu.together")}</Choice>
+							) : null}
 							{isFull && !isTaken ? null : (
 								<Choice intent="offer">
 									{t(isTaken ? "requests.menu.drop" : "requests.menu.accept")}

@@ -53,6 +53,12 @@ export default {
 		returned: "{$from} goes home without seeing floor {$floor}. You get no pay.",
 		fell: "The Guild took {$from} home too. You get no pay.",
 	},
+	/** What is told about somebody who wants to be there for their own request. */
+	guest: {
+		comes:
+			"They want to come along. They charge nothing, take no part of the crystals and wait beside the entrance.",
+		full: "They would come along, but you already go down with two. You can do it without them.",
+	},
 	/** What is left once it is done. */
 	due: "Done: go and tell {$from}",
 	parts: "You have {$have} of {$count}",
@@ -62,6 +68,7 @@ export default {
 		decline: "Not now",
 		full: "You already have {$count} requests to see to. Finish one, or give one up.",
 		go: "It's under way",
+		together: "Come with me",
 		drop: "I won't be able to",
 	},
 	met: { close: "Close", note: "{$from} will want to know." },

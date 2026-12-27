@@ -27,11 +27,6 @@ export const REQUESTS = {
 
 /** The neighbors who ask to be taken to a floor. */
 export const ESCORTS = {
-	/**
-	 * Whether anybody asks yet. It opens once somebody can walk beside the character below, since a request
-	 * nobody can finish would only cost coins and trust.
-	 */
-	areOpen: false,
 	/** The deepest floor the character has reached before anybody trusts them with it. */
 	since: 3,
 	/** The most floors below the deepest one reached that they want to go. */

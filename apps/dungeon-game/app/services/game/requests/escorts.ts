@@ -9,6 +9,7 @@
 import type { Game } from "../engine";
 import type { Person, Progress } from "../types";
 
+import { isEscortReady, joinEscort, partWithEscort } from "../companions/escorts";
 import { isAwake } from "../foes";
 import { standingOn } from "../movement";
 import { moveReputation } from "../reputation";
@@ -74,9 +75,11 @@ export function placeTraveler(
 }
 
 /** Takes whoever waits at the entrance along, as a trip begins. */
-export function setOutWithEscort({ progress }: Pick<Game, "progress">): void {
-	let escort = escortOf(progress);
-	if (escort !== null) escort.isBelow = true;
+export function setOutWithEscort(game: Game): void {
+	let escort = escortOf(game.progress);
+	if (escort === null) return;
+	escort.isBelow = true;
+	joinEscort(game, escort.goal.who);
 }
 
 /** Has them wait at the entrance again, for a trip that was never saved or cannot go on. */
@@ -92,14 +95,15 @@ function close({ requests }: Progress, escort: Escort): void {
 
 /**
  * Has whoever is below say why they wanted to come and pay for it, once they are on their floor or deeper and
- * in a room where no foe is awake. Answers whether they did; from then on they go home on their own.
+ * beside the character in a room where no foe is awake. Answers whether they did; then they go home on their own.
  */
 export function arriveWithEscort(game: Game): boolean {
 	let { encounter, floor, place, progress, room } = game;
 	let escort = escortBelow(progress);
 	if (escort === null || place !== "floor" || floor < escort.floor) return false;
-	if (encounter !== null || room.foes.some(isAwake)) return false;
+	if (encounter !== null || room.foes.some(isAwake) || !isEscortReady(game)) return false;
 	close(progress, escort);
+	partWithEscort(game);
 	progress.coins += escort.pay;
 	moveReputation(progress, REQUESTS.reputation);
 	game.encounter = { kind: "met", request: escort };

@@ -12,6 +12,7 @@ import type { Offer } from "~/app/services/game/companions/hiring";
 import type { GameEvent, PersonId, Progress } from "~/app/services/game/types";
 
 import { PAY, PLACES } from "~/app/services/game/companions/balance";
+import { isGuildmate } from "~/app/services/game/guildmates/cast";
 
 import type { Spoken } from "./spoken-lines";
 
@@ -42,7 +43,10 @@ export function refusalText(
 	return t(isMost ? "company.refusals.both" : "company.refusals.full");
 }
 
-/** The news of the companions among some events, each a sentence, and those of trust after the rest. */
+/**
+ * The news of the companions among some events, each a sentence, and those of trust after the rest. How the
+ * walk of a neighbor ends is told with what they asked for.
+ */
 export function companyNews(t: I18n["t"], events: ReadonlyArray<GameEvent>): string[] {
 	let hasFallen = events.some(({ parting }) => parting === "fell");
 	let partings: string[] = [];
@@ -50,9 +54,11 @@ export function companyNews(t: I18n["t"], events: ReadonlyArray<GameEvent>): str
 	for (let { kind, parting, who } of events) {
 		if (who === undefined) continue;
 		let name = t(`people.${who}.name`);
+		if (kind === "guest-coming") partings.push(t("company.notices.guest", { name }));
 		if (kind === "knelt" || kind === "helped-up")
 			partings.push(t(`company.notices.${kind}`, { name }));
 		if (kind === "trust-grew") trust.push(t("company.notices.trust", { name }));
+		if (!isGuildmate(who)) continue;
 		if (kind === "companion-left" && parting !== undefined && parting !== "fell")
 			partings.push(t(`company.notices.${parting}`, { name }));
 	}

@@ -25,11 +25,12 @@ import { sizeOf, STEPS, TILE } from "../floor";
 import { mightAt } from "../foes/depth";
 import { DEFAULT_LOOK } from "../look";
 import { isBlocked } from "../movement";
+import { TRAVELERS } from "../requests/tales";
 import { readSave, SAVE_VERSION } from "../save";
 
 import { ESCORT, KNEELING } from "./balance";
 import { companionsOf } from "./company";
-import { ESCORTED, escortedOf, isEscortReady, joinEscort, partWithEscort } from "./escorts";
+import { escortedOf, isEscortReady, joinEscort, partWithEscort } from "./escorts";
 import { createCompanion } from "./mate";
 import { noCompany } from "./state";
 
@@ -245,7 +246,7 @@ describe("everybody at once", () => {
 			game.progress.company.hired.push({ who, paid: 0, day: 1 });
 			game.allies.push(createCompanion(who, game.hero, "test"));
 		}
-		joinEscort(game, ESCORTED[0]);
+		joinEscort(game, TRAVELERS[0]);
 		for (let kind of ["warrior", "archer", "mage"] as const) {
 			callAlly(game, kind, game.hero, { isWoven: false, level: 1 });
 		}

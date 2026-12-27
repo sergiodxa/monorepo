@@ -188,14 +188,8 @@ function countOn(random: SeededRandom): number {
 /**
  * Opens a day of requests: yesterday's that nobody took are gone, and at least one person asks for something
  * new, always somebody who is in the town. What was asked by somebody who died is over.
- *
- * @param withEscorts Whether one of them may want to be taken to a floor.
  */
-export function askToday(
-	seed: number,
-	progress: Progress,
-	withEscorts: boolean = ESCORTS.areOpen,
-): void {
+export function askToday(seed: number, progress: Progress): void {
 	let { day, requests, rivals } = progress;
 	let who = fateOf(progress) === "gone" ? progress.guildmates.lost?.who : undefined;
 	requests.taken = requests.taken.filter(({ from }) => from !== who);
@@ -224,7 +218,7 @@ export function askToday(
 			if (request.goal.kind === "foe") names.push(request.goal.name);
 		}
 	};
-	let escort = withEscorts ? escortToday(seed, progress, town) : null;
+	let escort = escortToday(seed, progress, town);
 	if (escort !== null) asked.push({ id: `request-${++requests.made}`, ...escort });
 	ask([first!, ...others], 1, requests.lately);
 	if (asked.length === 0) ask([first!, ...others], 1, []);

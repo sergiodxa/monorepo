@@ -23,6 +23,9 @@ export default {
 	},
 	price: "{$price} monedas",
 	hired: "Firmó",
+	/** Somebody who comes for their own request: on their paper, and in place of a price. */
+	guest: "Su pedido",
+	free: "Va por su propio pedido, sin cobrarte",
 	strength: "Nivel {$level}, {$letter}",
 	advance: "Adelanto",
 	back: "Devuelve",
@@ -55,6 +58,8 @@ export default {
 		cancel: "Que se quede",
 		confirm: "Dejar ir",
 		done: "{$name} te devolvió el adelanto. Sin rencores.",
+		guestNote: "Vuelve al Gremio. Lo que prometiste sigue en pie.",
+		guestDone: "{$name} vuelve al Gremio. El pedido sigue siendo tuyo.",
 	},
 	ways: {
 		guard: { name: "Guardia", about: "Va adelante con el escudo en alto y atrae a los monstruos." },
@@ -156,6 +161,7 @@ export default {
 	},
 	/** The news of them on a trip. */
 	notices: {
+		guest: "{$name} te espera al lado de la entrada.",
 		knelt: "{$name} tiene una rodilla en el piso. Acercate y mantené el botón para ayudar.",
 		"helped-up": "{$name} ya está de pie.",
 		done: "{$name} vuelve al Gremio.",

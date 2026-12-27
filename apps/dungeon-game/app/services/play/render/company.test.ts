@@ -8,13 +8,14 @@
 
 import { expect, test } from "vitest";
 
+import type { AllyAction } from "~/app/services/game/allies/state";
 import type { Game } from "~/app/services/game/engine";
 
+import { joinEscort, partWithEscort } from "~/app/services/game/companions/escorts";
+import { createCompanion } from "~/app/services/game/companions/mate";
 import { speak } from "~/app/services/game/companions/voice";
 import { createFoe } from "~/app/services/game/foes/create";
 import { startGame } from "~/app/test/game";
-
-import type { Hired } from "../company-view";
 
 import { fellowsOf, helpableOf, spotOf } from "../company-view";
 import { translatorFor } from "../language";
@@ -88,7 +89,11 @@ test("the sign of a request and the name of its foe stay in sight of whatever is
 		goal: { kind: "foe", species: "skeleton", name: "Kragh" },
 		pay: 10,
 	} as const;
-	game.progress.requests.taken = [{ ...request, spot: null, isDone: true }];
+	let done = { ...request, id: "request-2", spot: null, isDone: true };
+	game.progress.requests.taken = [
+		done,
+		{ ...request, from: "neighbor-2", spot: null, isDone: false },
+	];
 	let still = { facing: "down", moving: false, walked: 0, talking: false, goal: null } as const;
 	let person = { id: "neighbor-1", x: 60, y: 100, post: { x: 60, y: 100 }, pause: 1 } as const;
 	game.people = [{ ...person, ...still }];
@@ -105,22 +110,18 @@ test("the sign of a request and the name of its foe stay in sight of whatever is
 });
 
 /** A game with somebody hired beside the character, some way off. */
-function withMaeve(action: Hired["action"], far: number) {
+function withMaeve(action: AllyAction, far: number): Game {
 	let game = startGame(7);
 	game.place = "floor";
 	game.hero.action = { kind: "free" };
-	let maeve: Hired = {
-		x: game.hero.x + far,
-		y: game.hero.y,
-		life: 0.5,
-		action,
-		mate: { who: "adventurer-14" },
-	};
-	return Object.assign(game, { allies: [maeve], helping: null });
+	let at = { x: game.hero.x + far, y: game.hero.y };
+	let maeve = createCompanion("adventurer-14", at, "7");
+	game.allies = [Object.assign(maeve, { life: 0.5, action })];
+	return game;
 }
 
 test("next to somebody on one knee the button and the prompt are about helping them", () => {
-	let game = withMaeve({ kind: "kneel", time: 5 }, 20) as unknown as Game;
+	let game = withMaeve({ kind: "kneel", time: 5 }, 20);
 	expect(helpableOf(game)?.kneel).toEqual({ left: 15, lasts: 20, help: 0 });
 	expect(useOf(game)).toBe("use");
 	expect(promptText(translatorFor("es"), game)).toBe("Mantené para ayudar a Maeve");
@@ -131,16 +132,25 @@ test("the button is about helping only within reach of somebody who kneels", () 
 		["kneel", 60],
 		["free", 20],
 	] as const) {
-		let game = withMaeve({ kind, time: 0 }, far) as unknown as Game;
+		let game = withMaeve({ kind, time: 0 }, far);
 		expect(helpableOf(game)).toBeNull();
 		expect(fellowsOf(game)).toHaveLength(1);
 	}
 });
 
 test("the help shows as the character gives it", () => {
-	let game = withMaeve({ kind: "kneel", time: 5 }, 20) as unknown as Game;
-	Object.assign(game, { helping: { who: "adventurer-14", share: 0.4 } });
+	let game = withMaeve({ kind: "kneel", time: 5 }, 20);
+	game.helping = { who: "adventurer-14", time: 0.6, share: 0.4 };
 	expect(fellowsOf(game)[0]?.kneel?.help).toBe(0.4);
+});
+
+test("a neighbor on the way is told apart from one who already says goodbye", () => {
+	let game = withMaeve({ kind: "free", time: 0 }, 20);
+	joinEscort(game, "neighbor-5");
+	expect(fellowsOf(game).map(({ who }) => who)).toEqual(["adventurer-14", "neighbor-5"]);
+	partWithEscort(game);
+	expect(fellowsOf(game).map(({ who }) => who)).toEqual(["adventurer-14"]);
+	expect(spotOf(game, "neighbor-5")).not.toBeNull();
 });
 
 test("whoever has just gone is still heard where they were", () => {

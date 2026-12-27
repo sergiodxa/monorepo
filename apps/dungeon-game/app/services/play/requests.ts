@@ -101,6 +101,9 @@ export function headwayText(
 	if (goal.kind === "escort") {
 		return t(request.isBelow === true ? "requests.escort.below" : "requests.escort.waiting");
 	}
+	if (progress.company.hired.some(({ guestOf }) => guestOf === request.id)) {
+		return t("requests.escort.below");
+	}
 	if (goal.kind !== "bring") return null;
 	return t("requests.parts", { have: partsOf(progress, goal), count: goal.count });
 }

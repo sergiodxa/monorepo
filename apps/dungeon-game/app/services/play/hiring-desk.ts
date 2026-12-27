@@ -60,8 +60,12 @@ export class HiringDesk {
 		let kind = this.#asked.isHired ? ("dismiss" as const) : ("ask" as const);
 		let title = t(`company.${kind}.title`, { name });
 		let [cancel, confirm] = [t(`company.${kind}.cancel`), t(`company.${kind}.confirm`)];
-		if (kind === "dismiss")
-			return { title, cancel, confirm, note: t("company.dismiss.note", { price }) };
+		if (kind === "dismiss") {
+			let note = offer.isGuest
+				? t("company.dismiss.guestNote")
+				: t("company.dismiss.note", { price });
+			return { title, cancel, confirm, note };
+		}
 		return { title, cancel, confirm, note: t("company.ask.note", { price, share: SHARE }) };
 	}
 
@@ -109,12 +113,14 @@ export class HiringDesk {
 		if (asked === null) return;
 		let { isHired, who } = asked;
 		let name = t(`people.${who}.name`);
+		let isGuest = this.offers.some((one) => one.who === who && one.isGuest);
 		let isDone = isHired ? dismiss(engine, who) : hire(engine, who) === null;
 		if (!isDone) {
 			this.#refuse(() => t("company.refusals.away", { name }));
 			return;
 		}
-		this.says = () => t(isHired ? "company.dismiss.done" : "company.ask.done", { name });
+		let done = isGuest ? ("guestDone" as const) : ("done" as const);
+		this.says = () => t(isHired ? `company.dismiss.${done}` : "company.ask.done", { name });
 		this.#play.sounds.play(isHired ? "equip" : "company-hired", 0.6);
 		this.#play.playthrough.save();
 		void this.#play.update().then(() => {

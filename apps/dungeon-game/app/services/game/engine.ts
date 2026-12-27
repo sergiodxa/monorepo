@@ -118,7 +118,7 @@ import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progr
 import { fixtureNear, hasGuard, isService, listenerNear } from "./reach";
 import { moveReputation } from "./reputation";
 import { settleRequests } from "./requests/asking";
-import { waitAgain } from "./requests/escorts";
+import { arriveWithEscort, waitAgain } from "./requests/escorts";
 import { createHero, newProgress, NO_CONTROLS } from "./start";
 import {
 	ailHero,
@@ -563,6 +563,7 @@ export class Game {
 			stepPlace(this);
 			stepVoices(this, FIXED_STEP);
 			stepMission(this);
+			arriveWithEscort(this);
 			stepPeople(this, this.#strolls, FIXED_STEP);
 			endFarTalk(this);
 		}

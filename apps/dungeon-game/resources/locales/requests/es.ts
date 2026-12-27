@@ -53,6 +53,12 @@ export default {
 		returned: "{$from} se vuelve a su casa sin ver el piso {$floor}. No te paga.",
 		fell: "El Gremio también llevó a {$from} a su casa. No te paga.",
 	},
+	/** What is told about somebody who wants to be there for their own request. */
+	guest: {
+		comes:
+			"Quiere ir con vos. No te cobra, no se queda con cristales y te espera al lado de la entrada.",
+		full: "Iría con vos, pero ya bajás con dos. Podés hacerlo igual.",
+	},
 	/** What is left once it is done. */
 	due: "Listo: andá a contarle a {$from}",
 	parts: "Tenés {$have} de {$count}",
@@ -62,6 +68,7 @@ export default {
 		decline: "Ahora no",
 		full: "Ya tenés {$count} pedidos por hacer. Terminá uno, o dejá alguno.",
 		go: "Estoy en eso",
+		together: "Vení conmigo",
 		drop: "No voy a poder",
 	},
 	met: { close: "Cerrar", note: "{$from} va a querer saberlo." },

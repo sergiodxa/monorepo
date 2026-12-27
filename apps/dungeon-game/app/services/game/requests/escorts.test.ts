@@ -13,6 +13,9 @@ import type { Progress } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
 import { WOUNDS } from "../balance";
+import { KNEELING } from "../companions/balance";
+import { escortedOf } from "../companions/escorts";
+import { kneel } from "../companions/kneeling";
 import { Game, NO_CONTROLS } from "../engine";
 import { gateAt } from "../growth/prayer";
 import { DEFAULT_LOOK } from "../look";
@@ -69,7 +72,7 @@ describe("who asks", () => {
 		for (let seed = 1; seed <= 60; seed++) {
 			for (let day = 1; day <= 12; day++) {
 				let progress = on(day, 3 + (seed % 60));
-				askToday(seed, progress, true);
+				askToday(seed, progress);
 				let { asked } = progress.requests;
 				expect(asked.length).toBeGreaterThan(0);
 				expect(asked.length).toBeLessThanOrEqual(3);
@@ -99,15 +102,6 @@ describe("who asks", () => {
 			expect(escortToday(3, progress, TRAVELERS)).toBeNull();
 		}
 	});
-
-	test("nobody asks until they can walk beside the character", () => {
-		expect(ESCORTS.areOpen).toBe(false);
-		for (let day = 1; day <= 60; day++) {
-			let progress = on(day, 6);
-			askToday(3, progress);
-			expect(progress.requests.asked.some(({ goal }) => goal.kind === "escort")).toBe(false);
-		}
-	});
 });
 
 describe("before the trip", () => {
@@ -125,7 +119,13 @@ describe("before the trip", () => {
 	test("they go back to their corner when told it will not be done, at no cost", () => {
 		let game = promised();
 		let { reputation } = game.progress;
-		game.encounter = { kind: "request", request: ESCORT, isTaken: true, isFull: false };
+		game.encounter = {
+			kind: "request",
+			request: ESCORT,
+			isTaken: true,
+			isFull: false,
+			guest: null,
+		};
 		game.answerEncounter("accept");
 		let { column, row } = POSTS[ESCORT.from];
 		expect(berta(game)!.post).toEqual(standingOn(column, row));
@@ -159,6 +159,38 @@ describe("the trip", () => {
 		let { column, row } = POSTS[ESCORT.from];
 		expect(berta(game)).toMatchObject(standingOn(column, row));
 		expect(game.takeEvents().some(({ kind }) => kind === "request-failed")).toBe(false);
+	});
+
+	test("they arrive on their own as the game goes on, and say goodbye beside the character", () => {
+		let game = promised();
+		game.travelTo(2);
+		expect(escortedOf(game)?.mate.who).toBe(ESCORT.from);
+		game.travelTo(3);
+		game.room.foes = [];
+		for (let i = 0; i < 240 && game.encounter === null; i++) game.step(NO_CONTROLS);
+		expect(game.encounter).toMatchObject({ kind: "met", request: { id: ESCORT.id } });
+		expect(game.voices.now).toMatchObject({ who: ESCORT.from, moment: "arriving" });
+		expect(escortedOf(game)).toBeNull();
+		game.answerEncounter("close");
+		for (let i = 0; i < 600; i++) game.step(NO_CONTROLS);
+		expect(game.allies).toEqual([]);
+	});
+
+	test("somebody on their knees whom nobody helps goes home, and the request with them", () => {
+		let game = promised();
+		game.travelTo(2);
+		game.room.foes = [];
+		let ally = escortedOf(game)!;
+		let { coins, reputation } = game.progress;
+		kneel(game, ally);
+		game.hero.x += 60;
+		for (let i = 0; i < KNEELING.lasts * 60 + 5; i++) game.step(NO_CONTROLS);
+		expect(game.allies).toEqual([]);
+		expect(game.progress).toMatchObject({
+			coins,
+			reputation: reputation + ESCORTS.hurt,
+			requests: { taken: [] },
+		});
 	});
 
 	test("going back up ends it without pay, and only being hurt costs trust", () => {

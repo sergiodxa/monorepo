@@ -6,10 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { EscortedId } from "../companions/escorts";
 import type { Bond, Mate } from "../companions/mate";
 import type { Game } from "../engine";
 import type { SpellEffect } from "../magic/spells";
+import type { Traveler } from "../requests/tales";
 import type { Facing, Foe, FoeSpecies, Hero, PersonId, Vector } from "../types";
 
 import { floorOfCompanions, mightOfCompanions } from "../companions/strength";
@@ -121,7 +121,7 @@ export interface Companion extends Beside {
 
 /** What a neighbor on their way to a floor has. */
 export interface EscortedBond extends Bond {
-	who: EscortedId;
+	who: Traveler;
 	/** Seconds left before they go, once they are where they wanted; null on the way there. */
 	parting: number | null;
 	/** Whether they already said something of the dark on this trip. */

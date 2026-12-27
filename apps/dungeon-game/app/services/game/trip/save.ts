@@ -11,18 +11,18 @@ import * as s from "remix/data-schema";
 import type { SavedAlly } from "../allies/company";
 import type { AllyKind } from "../allies/kinds/index";
 import type { SavedCompanion } from "../companions/company";
-import type { EscortedId } from "../companions/escorts";
 import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
+import type { Traveler } from "../requests/tales";
 import type { Facing, FoeSpecies, Item, Vector } from "../types";
 import type { StratumId } from "../world/types";
 
 import { ALLY_KINDS } from "../allies/kinds/index";
 import { CRYSTAL_VALUES } from "../balance";
-import { ESCORTED } from "../companions/escorts";
 import { TRAITS } from "../foes/traits";
 import { GUILDMATES } from "../guildmates/cast";
 import { SAVED_SPELL } from "../magic/progress";
+import { TRAVELERS } from "../requests/tales";
 import { SPECIES } from "../types";
 import { STRATA } from "../world/types";
 
@@ -108,7 +108,7 @@ export interface SavedTrip extends Vector {
 	/** The companions of the trip; missing with nobody hired, and in a save from before they fought. */
 	companions?: SavedCompanion[] | undefined;
 	/** The neighbor being taken to a floor; missing without one, and in a save from before anybody asked. */
-	escort?: SavedCompanion<EscortedId> | undefined;
+	escort?: SavedCompanion<Traveler> | undefined;
 	/** The last foe beaten that a spell can raise; missing when there is none, and in an older save. */
 	lastBeaten?: FoeSpecies | undefined;
 }
@@ -171,7 +171,7 @@ const BODY = {
 
 const COMPANION = s.object({ who: s.enum_(GUILDMATES), ...BODY });
 
-const ESCORT = s.object({ who: s.enum_(ESCORTED), ...BODY });
+const ESCORT = s.object({ who: s.enum_(TRAVELERS), ...BODY });
 
 const MEMORY = s.object({
 	floor: WHOLE,

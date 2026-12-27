@@ -299,6 +299,7 @@ export class Ways {
 		if (isLeaving) {
 			this.#setOut(mana);
 			joinCompanions(game);
+			setOutWithEscort(game);
 		}
 		game.rooms = this.#floorAt(floor);
 		followWanted(game);
@@ -317,7 +318,6 @@ export class Ways {
 		let game = this.#game;
 		this.elapsed = 0;
 		game.voices = noVoices();
-		setOutWithEscort(game);
 		if (game.progress.hasGlow) game.glow = createGlow(game.hero);
 		game.hero.stamina = game.effects.stamina;
 		game.magic.mana *= game.magicStats.mana / mana;

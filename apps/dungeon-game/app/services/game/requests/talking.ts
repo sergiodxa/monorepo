@@ -11,14 +11,18 @@ import type { Foe, Person, PersonId, Progress, Speech } from "../types";
 import type { EncounterAnswer } from "../world/encounter";
 import type { WorldFixture } from "../world/types";
 
+import { bringGuest, guestRefusal, sendGuestBack } from "../companions/guests";
+import { isGuildmate } from "../guildmates/cast";
 import { takeItem } from "../inventory";
 import { moveReputation } from "../reputation";
 
 import type { Request, RequestGoal, TakenRequest } from "./state";
+import type { Tale } from "./tales";
 
 import { REQUESTS } from "./balance";
 import { placeTraveler } from "./escorts";
 import { followWanted, requestOfFoe, spotOf } from "./placing";
+import { TALES } from "./tales";
 
 /** Who already spoke of their request, and says something else the next time. */
 const TOLD = new WeakMap<Game, Set<PersonId>>();
@@ -49,6 +53,35 @@ export function signOver(progress: Progress, person: PersonId): Sign | null {
 	let own = taken.find(({ from }) => from === person);
 	if (own !== undefined) return isDue(progress, own) ? "due" : null;
 	return asked.some(({ from }) => from === person) ? "asks" : null;
+}
+
+/**
+ * What there is to tell of somebody who wants to be there for their own request: that they come once the
+ * character says so, that they already do, or that there is no place left for them.
+ */
+export type GuestNews = "comes" | "coming" | "full";
+
+/** Whether whoever asks goes along on the next trip, or null when the character goes without them. */
+export function guestFor(
+	{ place, progress }: Pick<Game, "place" | "progress">,
+	{ from, goal, id, tale }: Request,
+): GuestNews | null {
+	let told: Tale | undefined = TALES[from][tale - 1];
+	if (goal.kind !== "foe" || told?.kind !== "foe" || told.comes !== true) return null;
+	if (!isGuildmate(from) || place === "floor") return null;
+	let { company, requests } = progress;
+	if (company.hired.some(({ guestOf }) => guestOf === id)) return "coming";
+	if (requests.taken.some((one) => one.id === id && one.isDone)) return null;
+	let refusal = guestRefusal(progress, from);
+	if (refusal === "away") return null;
+	return refusal ?? "comes";
+}
+
+/** Has whoever asks come along when they want to and there is a place for them. */
+function invite(game: Game, request: Request): void {
+	let { from, id } = request;
+	if (guestFor(game, request) !== "comes" || !isGuildmate(from)) return;
+	if (bringGuest(game, from, id) === null) game.emit("guest-coming", game.hero, { who: from });
 }
 
 /** Has somebody say their words about a request. */
@@ -101,7 +134,8 @@ export function speakOfRequest(game: Game, person: Person): boolean {
 	if (told.delete(person.id)) return false;
 	told.add(person.id);
 	let isFull = taken.length >= REQUESTS.most;
-	game.encounter = { kind: "request", request, isTaken: own !== undefined, isFull };
+	let guest = guestFor(game, request);
+	game.encounter = { kind: "request", request, isTaken: own !== undefined, isFull, guest };
 	return true;
 }
 
@@ -116,27 +150,32 @@ function take(game: Game, request: Request): void {
 	taken.push({ ...request, spot, isDone: isLost });
 	followWanted(game);
 	placeTraveler(game.people, progress);
+	invite(game, request);
 }
 
-/** Answers a request, or changes the answer given before. A no costs nothing, and neither does going back on a yes. */
+/** Answers a request, or changes the answer given before. A no costs nothing, and neither does going back on a yes. `together` asks them along again. */
 export function answerRequest(game: Game, by: EncounterAnswer): void {
-	let { encounter, people, progress } = game;
+	let { encounter, progress } = game;
 	if (encounter?.kind !== "request") return;
 	let { isFull, isTaken, request } = encounter;
 	if (by === "accept" && !isTaken && isFull) return;
 	game.encounter = null;
-	let person = people.find(({ id }) => id === request.from);
 	let answer: NonNullable<Speech["request"]>["says"] = isTaken ? "waiting" : "declined";
-	if (by === "accept" && isTaken) {
+	if (by === "together" && isTaken) {
+		invite(game, request);
+		answer = "accepted";
+	} else if (by === "accept" && isTaken) {
 		let { requests } = progress;
 		requests.taken = requests.taken.filter(({ id }) => id !== request.id);
 		followWanted(game);
-		placeTraveler(people, progress);
+		placeTraveler(game.people, progress);
+		sendGuestBack(game, request.id);
 		answer = "declined";
 	} else if (by === "accept") {
 		take(game, request);
 		answer = "accepted";
 	}
+	let person = game.people.find(({ id }) => id === request.from);
 	if (person !== undefined) {
 		say(game, person, { ...request, says: answer });
 		game.emit("talked", person);

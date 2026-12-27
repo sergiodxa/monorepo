@@ -22,6 +22,9 @@ export default {
 	},
 	price: "{$price} coins",
 	hired: "Hired",
+	/** Somebody who comes for their own request: on their paper, and in place of a price. */
+	guest: "Their request",
+	free: "Comes along for their own request, for free",
 	strength: "Level {$level}, {$letter}",
 	advance: "Advance",
 	back: "Gives back",
@@ -54,6 +57,8 @@ export default {
 		cancel: "Keep them",
 		confirm: "Let them go",
 		done: "{$name} gave you the advance back. No hard feelings.",
+		guestNote: "Goes back to the Guild. What you promised still stands.",
+		guestDone: "{$name} goes back to the Guild. The request is still yours.",
 	},
 	ways: {
 		guard: { name: "Guard", about: "Goes first with the shield up and draws the monsters." },
@@ -149,6 +154,7 @@ export default {
 	},
 	/** The news of them on a trip. */
 	notices: {
+		guest: "{$name} waits for you beside the entrance.",
 		knelt: "{$name} is on one knee. Get close and hold the button to help.",
 		"helped-up": "{$name} is back up.",
 		done: "{$name} goes back to the Guild.",

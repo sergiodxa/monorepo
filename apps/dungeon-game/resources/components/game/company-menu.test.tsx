@@ -29,6 +29,7 @@ function offerOf(who: Offer["who"], change: Partial<Offer> = {}): Offer {
 		trust: 1,
 		price: 315,
 		isHired: false,
+		isGuest: false,
 		refusal: null,
 		...change,
 	};

@@ -46,13 +46,17 @@ export type Stranger = (typeof STRANGERS)[number];
 
 /** One request a person may make, before the day gives it a floor. */
 export type Tale =
-	| { kind: "foe" }
+	/** A foe, and whether whoever asks goes along to see it beaten. */
+	| { kind: "foe"; comes?: true }
 	| { kind: "bring"; part: PartKind }
 	| { kind: "find"; thing: Thing }
 	| { kind: "meet"; who: Stranger }
 	| { kind: "deliver"; thing: Thing; who: Stranger };
 
 const FOE: Tale = { kind: "foe" };
+
+/** A foe somebody wants to be there for. */
+const TOGETHER: Tale = { kind: "foe", comes: true };
 
 /** Something to bring back from a floor. */
 function find(thing: Thing): Tale {
@@ -80,7 +84,7 @@ export const TALES = {
 	"neighbor-4": [FOE, find("lamp"), MEET],
 	"neighbor-5": [deliver("boots", "rufo"), MEET, find("pot")],
 	"neighbor-6": [find("flower"), deliver("flower", "elvira"), bring("hide")],
-	"adventurer-1": [FOE, find("boots"), FOE],
+	"adventurer-1": [TOGETHER, find("boots"), TOGETHER],
 	"adventurer-2": [find("map"), MEET, deliver("map", "rufo")],
 	"adventurer-3": [FOE, bring("hide"), deliver("lamp", "elvira")],
 	"adventurer-4": [MEET, find("book"), FOE],
@@ -89,16 +93,16 @@ export const TALES = {
 	"adventurer-7": [FOE, find("gloves"), bring("hide")],
 	"adventurer-8": [FOE, find("stone"), FOE],
 	"adventurer-9": [FOE, find("lamp"), bring("wing")],
-	"adventurer-10": [find("book"), bring("wing"), FOE],
+	"adventurer-10": [find("book"), bring("wing"), TOGETHER],
 	"adventurer-11": [find("kite"), bring("hide"), deliver("kite", "rufo")],
-	"adventurer-12": [deliver("parcel", "elvira"), FOE, find("shovel")],
-	"adventurer-13": [find("lamp"), deliver("lamp", "rufo"), FOE],
-	"adventurer-14": [bring("fang"), find("button"), FOE],
-	"adventurer-15": [bring("bone"), find("shovel"), FOE],
-	"adventurer-16": [FOE, find("hammer"), MEET],
-	"adventurer-17": [find("lamb"), FOE, deliver("parcel", "rufo")],
-	"adventurer-18": [find("hammer"), deliver("stone", "elvira"), FOE],
-	"adventurer-19": [find("mask"), FOE, MEET],
+	"adventurer-12": [deliver("parcel", "elvira"), TOGETHER, find("shovel")],
+	"adventurer-13": [find("lamp"), deliver("lamp", "rufo"), TOGETHER],
+	"adventurer-14": [bring("fang"), find("button"), TOGETHER],
+	"adventurer-15": [bring("bone"), find("shovel"), TOGETHER],
+	"adventurer-16": [TOGETHER, find("hammer"), MEET],
+	"adventurer-17": [find("lamb"), TOGETHER, deliver("parcel", "rufo")],
+	"adventurer-18": [find("hammer"), deliver("stone", "elvira"), TOGETHER],
+	"adventurer-19": [find("mask"), TOGETHER, MEET],
 	"adventurer-20": [find("bird"), bring("wing"), deliver("bird", "elvira")],
 } as const satisfies Readonly<Record<PersonId, ReadonlyArray<Tale>>>;
 

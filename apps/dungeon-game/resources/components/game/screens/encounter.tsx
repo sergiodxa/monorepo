@@ -125,7 +125,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 				);
 			}
 			case "request": {
-				let { isFull, isTaken, request } = current;
+				let { guest, isFull, isTaken, request } = current;
 				return (
 					<RequestMenu
 						id={id}
@@ -134,6 +134,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						progress={engine.progress}
 						isTaken={isTaken}
 						isFull={isFull}
+						guest={guest}
 					/>
 				);
 			}
@@ -193,5 +194,6 @@ export const ENCOUNTER_SCREEN: Screen = {
 		"walk-away": ({ encounters }) => encounters.answer("close"),
 		fight: ({ encounters }) => encounters.answer("accept"),
 		offer: ({ encounters }) => encounters.answer("accept"),
+		together: ({ encounters }) => encounters.answer("together"),
 	},
 };

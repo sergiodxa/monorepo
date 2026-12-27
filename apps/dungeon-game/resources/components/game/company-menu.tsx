@@ -82,7 +82,8 @@ namespace Paper {
 function Paper(handle: Handle<Paper.Props>) {
 	return () => {
 		let { autofocus, offer, t } = handle.props;
-		let { isHired, price, refusal, way, who } = offer;
+		let { isGuest, isHired, price, refusal, way, who } = offer;
+		let hired = t(isGuest ? "company.guest" : "company.hired");
 		let color = iife(() => {
 			if (isHired) return INK.rise;
 			if (refusal === null) return INK.gold;
@@ -114,7 +115,7 @@ function Paper(handle: Handle<Paper.Props>) {
 				<span mix={css({ flex: "1", minInlineSize: "0" })}>
 					<span mix={css({ display: "flex", justifyContent: "space-between", gap: px(6) })}>
 						<span>{t(`people.${who}.name`)}</span>
-						<span style={{ color }}>{isHired ? t("company.hired") : `${price}`}</span>
+						<span style={{ color }}>{isHired ? hired : `${price}`}</span>
 					</span>
 					<span mix={css({ display: "block", color: INK.quiet })}>
 						{t(`company.ways.${way}.name`)}
@@ -136,7 +137,7 @@ namespace Details {
 function Details(handle: Handle<Details.Props>) {
 	return () => {
 		let { offer, t } = handle.props;
-		let { god, isHired, letter, level, price, trust, way, who } = offer;
+		let { god, isGuest, isHired, letter, level, price, trust, way, who } = offer;
 		return (
 			<div>
 				<div mix={css({ display: "flex", gap: px(8) })}>
@@ -161,15 +162,21 @@ function Details(handle: Handle<Details.Props>) {
 							{`${t(`gods.${god}.name`)}. ${t("company.strength", { level, letter })}`}
 						</div>
 						<Trust t={t} value={trust} />
-						<div>
-							<span mix={css({ color: INK.quiet })}>
-								{t(isHired ? "company.back" : "company.advance")}
-							</span>{" "}
-							{t("company.price", { price })}{" "}
-							{isHired ? null : (
-								<span mix={css({ color: INK.quiet })}>{t("company.share", { share: SHARE })}</span>
-							)}
-						</div>
+						{isGuest ? (
+							<div>{t("company.free")}</div>
+						) : (
+							<div>
+								<span mix={css({ color: INK.quiet })}>
+									{t(isHired ? "company.back" : "company.advance")}
+								</span>{" "}
+								{t("company.price", { price })}{" "}
+								{isHired ? null : (
+									<span mix={css({ color: INK.quiet })}>
+										{t("company.share", { share: SHARE })}
+									</span>
+								)}
+							</div>
+						)}
 					</div>
 				</div>
 				<p mix={css({ margin: `${px(4)} 0 0` })}>{t(`company.ways.${way}.about`)}</p>

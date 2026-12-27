@@ -8,6 +8,7 @@
 
 import type { Artwork } from "~/resources/art/artwork";
 
+import { headDrop } from "~/resources/art/people";
 import { sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Fellow } from "./company-view";
@@ -87,7 +88,7 @@ export function drawFellows(
 		context.drawImage(
 			picture,
 			FACE.x * scale,
-			FACE.y * scale,
+			(FACE.y + headDrop(fellow.who)) * scale,
 			FACE.width * scale,
 			FACE.height * scale,
 			x + 1,

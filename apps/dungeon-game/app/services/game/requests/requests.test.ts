@@ -10,11 +10,14 @@ import { createRandom } from "@sdxc/random";
 import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import type { Contract } from "../companions/state";
+import type { GuildmateId } from "../guildmates/cast";
 import type { Save } from "../save";
 import type { PersonId, Progress } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
 import { LOST } from "../balance";
+import { companionsOf } from "../companions/company";
 import { Game, NO_CONTROLS } from "../engine";
 import { furnishFloor } from "../floors";
 import { gateAt } from "../growth/prayer";
@@ -29,11 +32,11 @@ import { isCity } from "../world/strata";
 import type { Request, RequestGoal, RequestKind, TakenRequest } from "./state";
 
 import { askToday } from "./asking";
-import { REQUESTS } from "./balance";
+import { ESCORTS, REQUESTS } from "./balance";
 import { awaitedIn, placeWanted, raiseWanted, spotOf } from "./placing";
 import { noRequests } from "./state";
 import { ASKERS, TALES } from "./tales";
-import { signOver } from "./talking";
+import { guestFor, signOver } from "./talking";
 
 /** A playthrough on a day, for a character whom the Guild lets down to where they have been and a bit more. */
 function on(day: number, deepest: number, change: Partial<Progress> = {}): Progress {
@@ -123,9 +126,10 @@ describe("every day", () => {
 				});
 				expect(inTown.length, `day ${day} of ${seed}`).toBeGreaterThan(0);
 				expect(new Set(asked.map(({ from }) => from)).size).toBe(asked.length);
-				for (let { floor, from } of asked) {
+				for (let { floor, from, goal } of asked) {
+					let ahead = goal.kind === "escort" ? ESCORTS.ahead : REQUESTS.ahead;
 					expect(gateAt(floor, progress.growth, progress.deepest)).toBeNull();
-					expect(floor).toBeLessThanOrEqual(Math.max(1, progress.deepest + REQUESTS.ahead));
+					expect(floor).toBeLessThanOrEqual(Math.max(1, progress.deepest + ahead));
 					expect(taken.some((one) => one.from === from)).toBe(false);
 				}
 				if (taken.length < REQUESTS.most) {
@@ -143,7 +147,11 @@ describe("every day", () => {
 			let told: string[][] = [];
 			for (let day = 1; day <= 40; day++) {
 				askToday(seed, on(day, 6, { requests }));
-				told.push(requests.asked.map(({ from, tale }) => `${from}/${tale}`));
+				told.push(
+					requests.asked.map(({ from, goal, tale }) =>
+						goal.kind === "escort" ? `${from}/escort` : `${from}/${tale}`,
+					),
+				);
 				let week = told.slice(-7).flat();
 				expect(new Set(week).size).toBe(week.length);
 			}
@@ -163,7 +171,7 @@ describe("every day", () => {
 				}
 			}
 		}
-		expect([...kinds].sort()).toEqual(["bring", "deliver", "find", "foe", "meet"]);
+		expect([...kinds].sort()).toEqual(["bring", "deliver", "escort", "find", "foe", "meet"]);
 		expect(people.size).toBe(ASKERS.length);
 	});
 
@@ -316,14 +324,14 @@ describe("a foe with a name", () => {
 		game.travelTo(2);
 		let request = requestOf(FOE);
 		game.progress.requests.taken = [{ ...request, spot: null, isDone: false }];
-		game.encounter = { kind: "request", request, isTaken: true, isFull: false };
+		game.encounter = { kind: "request", request, isTaken: true, isFull: false, guest: null };
 		game.answerEncounter("accept");
-		game.encounter = { kind: "request", request, isTaken: false, isFull: false };
+		game.encounter = { kind: "request", request, isTaken: false, isFull: false, guest: null };
 		game.answerEncounter("accept");
 		let wanted = () => game.rooms.filter(({ foes }) => foes.some((foe) => foe.request));
 		expect(wanted()).toHaveLength(1);
 		expect(wanted()[0]!.id).not.toBe(game.current);
-		game.encounter = { kind: "request", request, isTaken: true, isFull: false };
+		game.encounter = { kind: "request", request, isTaken: true, isFull: false, guest: null };
 		game.answerEncounter("accept");
 		expect(wanted()).toHaveLength(0);
 	});
@@ -439,5 +447,80 @@ describe("a save", () => {
 		let save = { version: SAVE_VERSION, seed: 7, look: DEFAULT_LOOK, progress };
 		let read = await reload(save);
 		expect(read.progress.requests).toEqual(progress.requests);
+	});
+});
+
+describe("whoever wants to be there for their own request", () => {
+	/** Ragnar, who asks about a foe and goes along to see it beaten. */
+	const OWN = requestOf(FOE, { from: "adventurer-1", floor: 2 });
+
+	/** Somebody of the Guild with a contract for the next trip. */
+	function hired(who: GuildmateId): Contract {
+		return { who, paid: 20, day: 5 };
+	}
+
+	/** Talks with Ragnar and gives an answer. */
+	function tell(game: Game, answer: "accept" | "together"): void {
+		stand(game, OWN.from);
+		for (let turn = 0; turn < 2 && game.encounter === null; turn++) {
+			game.speech = null;
+			game.step(NO_CONTROLS);
+			game.step({ ...NO_CONTROLS, dodge: true });
+		}
+		expect(game.encounter?.kind).toBe("request");
+		game.answerEncounter(answer);
+	}
+
+	test("comes along for nothing once the character says yes, and is asked again for another trip", () => {
+		let game = meeting(OWN);
+		let { coins } = game.progress;
+		game.step({ ...NO_CONTROLS, dodge: true });
+		expect(game.encounter).toMatchObject({ guest: "comes", isTaken: false });
+		game.answerEncounter("accept");
+		expect(game.progress.company.hired).toMatchObject([
+			{ who: OWN.from, paid: 0, guestOf: OWN.id },
+		]);
+		expect(game.takeEvents().some(({ kind }) => kind === "guest-coming")).toBe(true);
+		expect(guestFor(game, OWN)).toBe("coming");
+		game.travelTo(1);
+		expect(companionsOf(game).map(({ mate }) => mate.who)).toEqual([OWN.from]);
+		game.travelTo(0);
+		expect(game.progress).toMatchObject({ coins, company: { hired: [] } });
+		expect(game.progress.requests.taken).toMatchObject([{ id: OWN.id, isDone: false }]);
+		tell(game, "together");
+		expect(game.progress.company.hired).toMatchObject([{ guestOf: OWN.id }]);
+	});
+
+	test("stays home with both places taken, and the request can be done without them", () => {
+		let game = meeting(OWN);
+		game.progress.company.hired = [hired("adventurer-4"), hired("adventurer-8")];
+		game.step({ ...NO_CONTROLS, dodge: true });
+		expect(game.encounter).toMatchObject({ guest: "full" });
+		game.answerEncounter("accept");
+		expect(game.progress.company.hired).toHaveLength(2);
+		expect(game.progress.requests.taken).toMatchObject([{ id: OWN.id }]);
+	});
+
+	test("goes back to their day when the character gives the request up", () => {
+		let game = meeting(OWN);
+		tell(game, "accept");
+		game.speech = null;
+		game.encounter = {
+			kind: "request",
+			request: OWN,
+			isTaken: true,
+			isFull: false,
+			guest: "coming",
+		};
+		game.answerEncounter("accept");
+		expect(game.progress).toMatchObject({ company: { hired: [] }, requests: { taken: [] } });
+	});
+
+	test("is only somebody of the Guild who said so, and not once it is done", () => {
+		let game = meeting(OWN);
+		expect(guestFor(game, requestOf(FOE, { from: "neighbor-1" }))).toBeNull();
+		expect(guestFor(game, requestOf(FOE, { from: "adventurer-9" }))).toBeNull();
+		game.progress.requests.taken = [{ ...OWN, spot: null, isDone: true }];
+		expect(guestFor(game, OWN)).toBeNull();
 	});
 });

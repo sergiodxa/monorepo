@@ -1138,6 +1138,8 @@ export interface GameEvent extends Vector {
 		| "ally-fell"
 		| "notice-board"
 		| "hired"
+		/** Somebody comes along for a request of their own. */
+		| "guest-coming"
 		| "dismissed"
 		| "companion-joined"
 		| "companion-spoke"
