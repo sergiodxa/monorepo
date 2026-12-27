@@ -10,8 +10,18 @@ import type { StyleTexts } from "../texts";
 
 export default {
 	name: "The lair of the wolf",
-	note: "Deep snow hides your steps. It hides theirs too.",
+	note: "Deep snow swallows your steps. Come at them from behind.",
 	wound: "the snow of the lair",
-	attacks: {},
-	species: {},
+	attacks: {
+		"berserk-axe": "Axe",
+		"berserk-again": "Backswing",
+		"giant-stomp": "Stomp",
+		"giant-block": "Block of ice",
+		"raven-dive": "Dive",
+	},
+	species: {
+		berserker: { one: "berserker", many: "berserkers", gender: "m" },
+		"ice-giant": { one: "ice giant", many: "ice giants", gender: "m" },
+		raven: { one: "raven", many: "ravens", gender: "m" },
+	},
 } satisfies StyleTexts<"lair">;

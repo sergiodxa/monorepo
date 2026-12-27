@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const LAIR_SPECIES = [] as const;
+export const LAIR_SPECIES = ["berserker", "ice-giant", "raven"] as const;

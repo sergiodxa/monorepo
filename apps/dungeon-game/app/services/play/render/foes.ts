@@ -17,6 +17,7 @@ import { FACINGS } from "~/app/services/game/combat";
 import { isGuarding, isTired, signalOf } from "~/app/services/game/foes";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { moveOf } from "~/app/services/game/foes/state";
+import { furyOf } from "~/app/services/game/styles/lair/craft";
 import { isHidden as isCovered } from "~/app/services/game/world/conditions";
 import { HEADS } from "~/resources/art/creatures/heads";
 import { coatOf } from "~/resources/art/foe";
@@ -147,7 +148,13 @@ function drawSuffering(brush: Brush, scene: Scene, foe: Foe): void {
 	if (isLarge && heat > 0) mark("burning", heat);
 	if (foe.slowed > 0) mark("slowed", Math.min(1, foe.slowed / 0.4));
 	if (foe.poisoned > 0) mark("poisoned", Math.min(1, foe.poisoned / 0.4));
-	if ((foe.mind?.roused ?? 0) > 0) drawRoused(brush, foe, time);
+	if (isRoused(foe)) drawRoused(brush, foe, time);
+}
+
+/** Whether something makes a foe faster now: the song of another one, or its own fury. */
+function isRoused(foe: Foe): boolean {
+	if ((foe.mind?.roused ?? 0) > 0) return true;
+	return foe.species === "berserker" && furyOf(foe) > 0;
 }
 
 /** Draws what a song leaves on a foe: a ring at its feet, and sparks that climb around it. */

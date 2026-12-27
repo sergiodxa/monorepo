@@ -6,7 +6,7 @@ The cold slows your recovery: spent [[Stamina]] takes longer to return, and clos
 
 ## The ice
 
-Ice and snow cover many rooms, and they only change how the floor looks: you do not slip or slow down on them. What slows you is what lives here, and [[Slowness]] and the cold together are what brings most people down.
+Ice and snow cover many rooms, and they only change how the floor looks: you do not slip or slow down on them. The clear ice of [[The frozen crypt]] and the deep snow of [[The lair of the wolf]] are the two that do something. What slows you is what lives here, and [[Slowness]] and the cold together are what brings most people down.
 
 Camps, safe zones and cities are warm, and your stamina returns there as always.
 

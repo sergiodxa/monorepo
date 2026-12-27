@@ -6,7 +6,7 @@ El frío frena tu recuperación: el [[Aguante]] que gastás tarda más en volver
 
 ## El hielo
 
-El hielo y la nieve cubren muchas salas, y solo cambian cómo se ve el piso: no resbalás ni vas más lento. Lo que te frena es lo que vive acá, y la [[Lentitud|lentitud]] con el frío encima es lo que más gente hace caer.
+El hielo y la nieve cubren muchas salas, y solo cambian cómo se ve el piso: no resbalás ni vas más lento. Los dos que sí hacen algo son el hielo limpio de [[La cripta helada]] y la nieve honda de [[La guarida del lobo]]. Lo que te frena es lo que vive acá, y la [[Lentitud|lentitud]] con el frío encima es lo que más gente hace caer.
 
 En los campamentos, las zonas seguras y las ciudades no hace frío, y ahí tu aguante vuelve como siempre.
 
