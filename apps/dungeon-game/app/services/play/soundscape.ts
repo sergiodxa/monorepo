@@ -25,6 +25,7 @@ import type { Sound } from "./event-sounds";
 import type { SoundPlayer } from "./sound-player";
 import type { SoundName } from "./sounds";
 
+import { fellowsOf } from "./company-view";
 import { nearness, soundOf } from "./event-sounds";
 import { detailSounds, hearDetail } from "./render/styles/draw";
 import { bossSoundOf, soundsOfSpecies, soundsOfWeapon, warningOf } from "./sound-voices";
@@ -70,6 +71,17 @@ const FLOOR_SOUNDS: ReadonlyArray<SoundName> = [
 /** What the town and its houses can need. */
 const TOWN_SOUNDS: ReadonlyArray<SoundName> = ["level-up", "equip", "letter", "commission"];
 
+/** What a trip with somebody can need. */
+const COMPANY_SOUNDS: ReadonlyArray<SoundName> = [
+	"team-blow",
+	"company-opening",
+	"company-knelt",
+	"company-helped",
+	"company-joined",
+	"company-left",
+	"trust-grew",
+];
+
 /** The sounds of the character's weapons, one after another. */
 function weaponSounds({ progress: { gear } }: Game): SoundName[] {
 	let names = HANDS.flatMap((hand) => {
@@ -106,11 +118,14 @@ export function soundsFor(game: Game, spells: ReadonlyArray<SpellId> = []): Soun
 		`${spell}-impact`,
 	]);
 	if (magic.length > 0) magic.push("chant", "no-mana");
+	let hasCompany = game.progress.company.hired.length > 0 || fellowsOf(game).length > 0;
 	return [
 		...weaponSounds(game),
 		...(isBelow ? [game.room, ...game.rooms].flatMap(roomSounds) : []),
 		...magic,
 		...(isBelow ? FLOOR_SOUNDS : TOWN_SOUNDS),
+		...(game.building === "guild" ? (["company-hired"] as const) : []),
+		...(hasCompany ? COMPANY_SOUNDS : []),
 	];
 }
 

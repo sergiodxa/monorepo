@@ -35,6 +35,10 @@ interface Ring {
 	y: number;
 	time: number;
 	paint: string;
+	/** How far it grows, in units; as far as any other when missing. */
+	reach?: number;
+	/** Whether rays of light come out of it. */
+	hasRays?: boolean;
 }
 
 /** How long a ring lasts. */
@@ -58,11 +62,18 @@ interface Burst {
 	ring?: string;
 	/** Seconds the fight stands still. */
 	freeze?: number;
+	/** What makes its ring larger than the others. */
+	great?: Pick<Ring, "hasRays" | "reach">;
+	/** The color of a second ring, right behind the first. */
+	echo?: string;
 	/** How many pixels the screen shakes. */
 	shake?: number;
 	/** Seconds the whole place goes on trembling. */
 	tremor?: number;
 }
+
+/** Seconds the second ring of a burst comes after the first. */
+const ECHO = 0.09;
 
 /** How close two words have to be to be about the same foe: about one body. */
 const BODY = 12;
@@ -78,8 +89,10 @@ const BLOOD = ["#e04838", "#982838", "#f08070"];
 const DUST = ["#8f8cab", "#5c587a", "#b8b4d0"];
 const WARMTH = ["#fff3b0", "#ffc03c", "#f0702c"];
 /** The gold and the orange of an opening, which only companions leave. */
-const OPENED = ["#ffffff", "#fff2a0", "#ff9a3c"];
 const LIGHT = ["#effeff", "#7de8ff", "#4a8df0"];
+
+/** The gold of the character with the green of whoever fights beside them. */
+const COMPANY = ["#fff6c0", "#58e8c0", "#ffd35a", "#ffffff"];
 
 /** A god answering, whether or not there is something to write. */
 const PRAYER: Burst = {
@@ -117,6 +130,17 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	wounded: { bits: { count: 10, paints: BLOOD, speed: 120 }, freeze: 0.1, shake: 4 },
 	fell: { bits: { count: 18, paints: BONE, speed: 150 }, freeze: 0.05, shake: 2 },
+	"opened-foe": { bits: { count: 10, paints: COMPANY, speed: 70, weight: 40 }, ring: "#58e8c0" },
+	"team-blow": {
+		bits: { count: 36, paints: COMPANY, speed: 210 },
+		ring: "#fff6c0",
+		echo: "#58e8c0",
+		great: { reach: 34, hasRays: true },
+		freeze: 0.16,
+		shake: 5,
+	},
+	knelt: { bits: { count: 10, paints: DUST, speed: 60 }, ring: "#e04838" },
+	"helped-up": { bits: { count: 18, paints: COMPANY, speed: 40, weight: -70 }, ring: "#58e8c0" },
 	crystal: { bits: { count: 6, paints: LIGHT, speed: 60, weight: 60 } },
 	drank: { bits: { count: 8, paints: ["#90f0a0", "#e0ffe0"], speed: 40, weight: -60 } },
 	prayed: PRAYER,
@@ -178,18 +202,6 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: "#ffb0d8",
 	},
 	"ally-hit": { bits: { count: 7, paints: BONE, speed: 100 } },
-	"opened-foe": { bits: { count: 8, paints: OPENED, speed: 90 }, ring: OPENED[1]! },
-	"team-blow": {
-		bits: { count: 26, paints: OPENED, speed: 210 },
-		ring: "#fff2a0",
-		freeze: 0.11,
-		shake: 3,
-	},
-	knelt: { bits: { count: 8, paints: DUST, speed: 60 } },
-	"helped-up": {
-		bits: { count: 16, paints: ["#7dff9c", "#e0ffe8", "#ffffff"], speed: 45, weight: -80 },
-		ring: "#7dff9c",
-	},
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 
@@ -234,7 +246,16 @@ export class Effects {
 			}
 			let y = event.y - 9;
 			if (burst.ring !== undefined) {
-				this.rings.push({ x: event.x, y, time: 0, paint: burst.ring });
+				this.rings.push({ x: event.x, y, time: 0, paint: burst.ring, ...burst.great });
+			}
+			if (burst.echo !== undefined) {
+				this.rings.push({
+					x: event.x,
+					y,
+					time: -ECHO,
+					paint: burst.echo,
+					reach: burst.great?.reach,
+				});
 			}
 			let { count, paints, speed, weight = 260 } = burst.bits ?? { count: 0, paints: [], speed: 0 };
 			let own = event.kind === "ally-hit" && event.ally ? bitsOf(event.ally) : null;

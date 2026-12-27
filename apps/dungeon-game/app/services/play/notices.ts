@@ -18,6 +18,7 @@ import { isEquipment, isTrophy } from "~/app/services/game/items";
 
 import type { Play } from "./play";
 
+import { companyNews } from "./company-words";
 import { noticeText, rescueText } from "./economy/news";
 import { featLeft, missionHere, newsText } from "./growth-words";
 import { itemName } from "./items";
@@ -184,6 +185,8 @@ export class Notices {
 		let found = events
 			.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []))
 			.filter((item) => this.#won === null || !isEquipment(item) || !isTrophy(item));
+		let company = companyNews(this.#play.t, events);
+		if (company.length > 0) told.main = () => companyNews(this.#play.t, events).join(" ");
 		if (found.length > 0)
 			told.main = () => lootText(this.#play.t, found, this.#play.engine.progress);
 		for (let event of events) {

@@ -7,7 +7,7 @@
  */
 
 import type { SpellId } from "~/app/services/game/magic/spells";
-import type { Arrow, ArrowLook } from "~/app/services/game/types";
+import type { Arrow, ArrowLook, Vector } from "~/app/services/game/types";
 
 import { twoHanderOf } from "~/app/services/game/gear";
 import { needsChant, SPELLBOOK } from "~/app/services/game/magic/spells";
@@ -83,6 +83,26 @@ export function drawArrows(brush: Brush, { artwork, game, time }: Scene): void {
 	}
 }
 
+/** The rays of a blow struck between two: how many, and how far they start and end, in units. */
+const RAYS = { count: 8, from: 6, length: 30 } as const;
+
+/** Draws the rays, long and white at first, which leave from their middle. */
+function drawRays(context: CanvasRenderingContext2D, { x, y }: Vector, share: number): void {
+	context.fillStyle = "#ffffff";
+	for (let ray = 0; ray < RAYS.count; ray++) {
+		let angle = ((ray + 0.5) / RAYS.count) * Math.PI * 2;
+		for (let far = RAYS.from + share * RAYS.length; far < RAYS.length; far += 1.5) {
+			let thick = far < RAYS.length / 2 ? 2 : 1;
+			context.fillRect(
+				snap(x + Math.cos(angle) * far),
+				snap(y + Math.sin(angle) * far),
+				thick,
+				thick,
+			);
+		}
+	}
+}
+
 /** Draws the effects, over everything that stands and under the dark. */
 export function drawEffects(brush: Brush, scene: Scene): void {
 	let { context } = brush;
@@ -93,15 +113,17 @@ export function drawEffects(brush: Brush, scene: Scene): void {
 		context.fillRect(snap(bit.x), snap(bit.y), 2, 2);
 	}
 	for (let ring of effects.rings) {
+		if (ring.time < 0) continue;
 		let share = ring.time / RING_TIME;
 		context.globalAlpha = 1 - share;
 		context.fillStyle = ring.paint;
 		for (let dot = 0; dot < 24; dot++) {
 			let angle = (dot / 24) * Math.PI * 2;
-			let radius = 6 + share * 18;
+			let radius = 6 + share * (ring.reach ?? 18);
 			let x = ring.x + Math.cos(angle) * radius;
 			context.fillRect(snap(x), snap(ring.y + Math.sin(angle) * radius), 2, 2);
 		}
+		if (ring.hasRays === true) drawRays(context, ring, share);
 		context.globalAlpha = 1;
 	}
 }

@@ -35,3 +35,15 @@ test("a floor that answers trembles for two seconds and calms down", () => {
 test("nothing trembles for whoever asked for less motion", () => {
 	expect(tremble({ calm: true })).toEqual([0, 0, 0, 0, 0]);
 });
+
+test("a blow struck between two stops the fight for a moment, unless motion is not wanted", () => {
+	for (let calm of [false, true]) {
+		let effects = new Effects();
+		effects.calm = calm;
+		effects.react([{ kind: "team-blow", x: 0, y: 0, who: "adventurer-1" }]);
+		expect(effects.freeze > 0).toBe(!calm);
+		expect(effects.rings).toHaveLength(2);
+		for (let frame = 0; frame < 40; frame++) effects.step(startGame(1), 1 / 60);
+		expect(effects.rings).toHaveLength(0);
+	}
+});

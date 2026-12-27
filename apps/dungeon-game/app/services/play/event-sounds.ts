@@ -138,10 +138,13 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	covered: ["living-armor-impact", 0.45],
 	burst: ["fireball-impact", 0.6],
 	"companion-signal": ["ready", 0.45],
-	"opened-foe": ["link-open", 0.65],
-	"team-blow": ["link-taken", 0.85],
-	knelt: ["wound", 0.6],
-	"helped-up": ["prayer", 0.5],
+	"companion-joined": ["company-joined", 0.5],
+	"opened-foe": ["company-opening", 0.6],
+	"team-blow": ["team-blow", 0.8],
+	knelt: ["company-knelt", 0.7],
+	"helped-up": ["company-helped", 0.6],
+	"companion-left": ["company-left", 0.4],
+	"trust-grew": ["trust-grew", 0.6],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */
@@ -198,6 +201,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"ally-flash",
 	"ally-fell",
 	"covered",
+	"opened-foe",
 ]);
 
 /**

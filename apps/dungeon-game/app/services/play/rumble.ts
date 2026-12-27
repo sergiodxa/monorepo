@@ -1,6 +1,6 @@
 /**
  * What the player feels in the hands: a strong, short shake for a wound and a lighter, shorter one for
- * a well-timed block. A gamepad or a browser without motors plays the same game, still.
+ * a well-timed block, with the blow struck between two in the middle. A gamepad or a browser without motors plays the same game, still.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -18,6 +18,7 @@ const EFFECT = "dual-rumble";
 /** Each shake: its milliseconds, and the force of the heavy motor and of the light one, up to 1. */
 export const SHAKES = {
 	wounded: { duration: 220, strongMagnitude: 1, weakMagnitude: 0.6 },
+	"team-blow": { duration: 160, strongMagnitude: 0.7, weakMagnitude: 0.8 },
 	parried: { duration: 90, strongMagnitude: 0, weakMagnitude: 0.45 },
 } as const satisfies Partial<Record<GameEvent["kind"], GamepadEffectParameters>>;
 
@@ -60,7 +61,7 @@ export class Rumble {
 		{ device, isOn, pad }: { device: Device; isOn: boolean; pad: ShakingPad | null },
 	): void {
 		if (!isOn || device !== "gamepad") return;
-		let happened = (["wounded", "parried"] as const).find((one) =>
+		let happened = (["wounded", "team-blow", "parried"] as const).find((one) =>
 			events.some(({ kind }) => kind === one),
 		);
 		let motors = motorsOf(pad);
