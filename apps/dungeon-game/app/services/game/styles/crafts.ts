@@ -5,7 +5,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FoeSpecies } from "../types";
+import type { Hit } from "../combat";
+import type { Game } from "../engine";
+import type { Foe, FoeSpecies } from "../types";
 import type { NewStyleId, StyleId } from "../world/types";
 
 import type { MonsterCraft, StyleCraft } from "./craft";
@@ -54,4 +56,14 @@ export function craftOf(species: FoeSpecies): MonsterCraft | null {
 		}),
 	) as Partial<Record<FoeSpecies, MonsterCraft>>;
 	return known[species] ?? null;
+}
+
+/** What is left of a hit after everything the monsters of any style have put on a foe, or null when they stop it. */
+export function guardedHit(game: Game, foe: Foe, hit: Hit): Hit | null {
+	let left: Hit | null = hit;
+	for (let craft of Object.values(CRAFTS)) {
+		let own = craft();
+		if (left !== null && own.guard !== undefined) left = own.guard(game, foe, left);
+	}
+	return left;
 }

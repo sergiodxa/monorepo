@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CreatureDrawing } from "../creatures/creature";
+import type { CreatureDrawing, CreaturePose } from "../creatures/creature";
 import type { Animation } from "../spells/effect";
 import type { DoorLook } from "../strata/doors";
 import type { Stratum } from "../strata/stratum";
@@ -31,6 +31,8 @@ export interface StyleCreature {
 	hint?: string;
 	/** The effect each thing it throws is drawn with, by the id of the move. */
 	thrown?: Readonly<Record<string, string>>;
+	/** The pose of each thing it does standing that is not drawn as its attack, by the id of the move. */
+	poses?: Readonly<Record<string, CreaturePose>>;
 }
 
 /** What the detail of a style and its monsters are drawn with, by name: `mine/cart-x`. */

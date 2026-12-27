@@ -8,6 +8,7 @@
 
 import type { SeededRandom } from "@sdxc/random";
 
+import type { DamageType } from "../damage";
 import type { Game } from "../engine";
 import type { LastBlow } from "../last-blow";
 import type { Landed } from "../strikes";
@@ -43,9 +44,13 @@ export const TRAITS = [
 	"shadow",
 ] as const;
 
-/** What a fallen foe leaves about to burst, which still counts as its blow. */
+/** What a fallen foe leaves about to burst, which still counts as its blow, or something of a room that does. */
 export interface Burst extends Mark {
 	by: LastBlow;
+	/** The share of its power the foes around it take, for one that spares nobody; missing, it passes them by. */
+	foes?: number;
+	/** The type of damage it does to them. */
+	damage?: DamageType;
 }
 
 /** One of the traits. */

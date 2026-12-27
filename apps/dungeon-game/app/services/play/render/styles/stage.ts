@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Room, Vector } from "~/app/services/game/types";
+import type { Foe, Room, Vector } from "~/app/services/game/types";
 
 import type { Sound } from "../../event-sounds";
 import type { SpellLight } from "../magic/drawing";
@@ -42,6 +42,11 @@ export interface StyleStage<Laid extends object = object> {
 	standing?(brush: Brush, shown: Shown<Laid>): Standing[];
 	/** Draws over the dark what has to be read at a glance: the warning of what is about to happen. */
 	signs?(brush: Brush, shown: Shown<Laid>): void;
+	/**
+	 * Draws over a foe of any species what the monsters of the style do with it or put on it, in every room and at
+	 * its turn: a tongue, a thread, the silk around it.
+	 */
+	over?(brush: Brush, scene: Scene, foe: Foe): void;
 	/** What gives light. */
 	lights?(shown: Omit<Shown<Laid>, "put">): SpellLight[];
 	/** The sounds of what happened since the last frame, each with its volume at the character's ears. */

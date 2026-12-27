@@ -6,7 +6,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Room, Vector } from "~/app/services/game/types";
+import type { Foe, Room, Vector } from "~/app/services/game/types";
 import type { Placement } from "~/resources/art/layout";
 
 import { TILE } from "~/app/services/game/floor";
@@ -52,6 +52,11 @@ export function drawDetailGround(
 export function detailsOf(brush: Brush, scene: Scene): Standing[] {
 	let { room } = scene.game;
 	return stageIn(room)?.standing?.(brush, shownIn(scene, room, putterOf(brush, scene))) ?? [];
+}
+
+/** Draws over a foe whatever the monsters of every style do with it. */
+export function drawOverFoe(brush: Brush, scene: Scene, foe: Foe): void {
+	for (let stage of Object.values(STAGES)) stage.over?.(brush, scene, foe);
 }
 
 /** Draws over the dark what warns of the detail. */

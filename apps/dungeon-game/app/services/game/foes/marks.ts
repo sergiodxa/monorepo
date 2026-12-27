@@ -11,16 +11,19 @@ import type { Foe, Vector } from "../types";
 
 import { sweepAllies } from "../allies/hits";
 import { quarryOf } from "../allies/state";
+import { trapFoe } from "../below";
 import { directionTo } from "../combat";
 import { blowOf } from "../last-blow";
 import { isBlocked, standingOn } from "../movement";
+import { touchAt, touchDetail } from "../styles/detail";
 
 import type { Mark, MarkKind } from "./mind";
 import type { DiveMove, RunMove, SlamMove } from "./moves";
+import type { Burst } from "./traits";
 
 import { emerge } from "./emerge";
 import { mindOf } from "./mind";
-import { isLost, isStronger, powerOf } from "./state";
+import { isLost, isStronger, isUnseen, powerOf } from "./state";
 import { strayBlow } from "./stray";
 import { quench } from "./traits";
 
@@ -265,11 +268,27 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 	mind.marks = mind.marks.filter((mark) => mark.time < mark.lands + mark.lasts);
 }
 
+/** Lands a burst that spares nobody on the foes inside it, and on the things the style of the room laid there. */
+function spread(game: Game, { damage, effects, foes = 0, power, radius, x, y }: Burst): void {
+	if (foes === 0) return;
+	touchDetail(game, touchAt({ x, y }, radius, damage));
+	for (let foe of game.room.foes.slice()) {
+		if (isUnseen(foe) || Math.hypot(foe.x - x, foe.y - y) > radius) continue;
+		let direction = directionTo({ x, y }, foe);
+		trapFoe(game, foe, {
+			power: power * foes,
+			direction,
+			...(effects === null ? {} : { effects }),
+			...(damage === undefined ? {} : { damage }),
+		});
+	}
+}
+
 /** Runs the bursts of the room out, and hits the character once if they are still inside one. */
 export function stepBursts(game: Game, seconds: number): void {
 	let { hero, room } = game;
 	if (room.bursts === undefined || room.bursts.length === 0) return;
-	for (let burst of room.bursts) {
+	for (let burst of room.bursts.slice()) {
 		burst.time += seconds;
 		if (burst.time < burst.lands) continue;
 		game.emit("slam", burst);
@@ -278,9 +297,16 @@ export function stepBursts(game: Game, seconds: number): void {
 			(ally) => Math.hypot(ally.x - burst.x, ally.y - burst.y) <= burst.radius,
 			(ally) => ({ power: burst.power, direction: directionTo(burst, ally) }),
 		);
+		spread(game, burst);
 		if (Math.hypot(hero.x - burst.x, hero.y - burst.y) > burst.radius) continue;
-		let { by, power } = burst;
-		game.strikeHero({ power, direction: directionTo(burst, hero), strong: true, by });
+		let { by, effects, power } = burst;
+		game.strikeHero({
+			power,
+			direction: directionTo(burst, hero),
+			strong: true,
+			by,
+			...(effects === null ? {} : { effects }),
+		});
 	}
 	room.bursts = room.bursts.filter(({ lands, time }) => time < lands);
 }

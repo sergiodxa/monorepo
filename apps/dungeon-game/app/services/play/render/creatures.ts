@@ -8,7 +8,7 @@
 
 import { iife } from "@sdxc/iife";
 
-import type { Foe } from "~/app/services/game/types";
+import type { Foe, FoeSpecies } from "~/app/services/game/types";
 import type { CreaturePose } from "~/resources/art/creatures/creature";
 
 import { isBoss } from "~/app/services/game/foes/bosses";
@@ -67,7 +67,9 @@ export function isMoving(foe: Walker, time: number): boolean {
 }
 
 /** What a foe does as an attack goes on: a roar, a roll and a drink have poses of their own. */
-function actingPose(move: string): CreaturePose {
+function actingPose(species: FoeSpecies, move: string): CreaturePose {
+	let own = styleCreatureOf(species)?.poses?.[move];
+	if (own !== undefined) return own;
 	if (move === "roll" || move === "drink") return move;
 	return move === "roar" ? "signal" : "attack";
 }
@@ -97,7 +99,7 @@ export function postureOf(foe: Foe, time: number): Posture {
 	if (action.kind === "charge") return played("attack", action.time);
 	if (isAshes(foe)) return { pose: "fall", frame: 1 };
 	if (action.kind === "act" && action.move === "rise") return risingPosture(action);
-	if (action.kind === "act") return played(actingPose(action.move), action.time);
+	if (action.kind === "act") return played(actingPose(foe.species, action.move), action.time);
 	if (action.kind === "stagger") return { pose: "stagger", frame: 0 };
 	if (action.kind === "yield") return played("yield", action.time);
 	if (isTired(foe)) return played("tired", action.time);

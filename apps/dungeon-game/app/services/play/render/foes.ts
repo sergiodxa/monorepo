@@ -39,7 +39,7 @@ import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
 import { drawHoldings, drawName } from "./rivals";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
-import { detailsOf, drawDetailSigns } from "./styles/draw";
+import { detailsOf, drawDetailSigns, drawOverFoe } from "./styles/draw";
 import { drawThrowSigns, throwsOf } from "./throws";
 import { drawTraitNames, drawTraits } from "./traits";
 
@@ -136,6 +136,7 @@ function drawSuffering(brush: Brush, scene: Scene, foe: Foe): void {
 	if (isCreature(foe.species)) drawCreature(brush, scene, foe);
 	else drawFoe(brush, scene, foe);
 	drawHoldings(brush, scene, foe);
+	drawOverFoe(brush, scene, foe);
 	wrap(artwork.flames.before);
 	if (isHidden) return;
 	let mark = (state: string, opacity: number) => {

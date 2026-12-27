@@ -50,4 +50,6 @@ export interface StyleCraft<Laid extends object = object> {
 	/** Lands a blow on the things of the detail. The same blow asks on every step it lasts. */
 	touch?(game: Game, step: Pick<DetailStep<Laid>, "laid" | "spent">, touch: Touch): void;
 	monsters?: Partial<Record<StyleSpecies, MonsterCraft>>;
+	/** What its monsters have put on a foe of any species: the hit as it goes through, or null when it stops there. */
+	guard?(game: Game, foe: Foe, hit: Hit): Hit | null;
 }

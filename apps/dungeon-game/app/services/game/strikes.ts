@@ -123,7 +123,7 @@ import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
-import { craftOf } from "./styles/crafts";
+import { craftOf, guardedHit } from "./styles/crafts";
 import { earnTrophy } from "./trophies";
 import { strikeUnseen } from "./veil";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
@@ -587,7 +587,9 @@ function pushOf({ direction, effects, power }: Hit, way: Vector | undefined): Ve
 /** What is left of a hit once a foe has answered it in its own way, or null when it stopped it whole. */
 function meet(game: Game, foe: Foe, hit: Hit, harm: Harm): Hit | null {
 	let craft = craftOf(foe.species);
-	let taken = craft?.take === undefined ? hit : craft.take(game, foe, hit);
+	let through = guardedHit(game, foe, hit);
+	let taken =
+		through === null || craft?.take === undefined ? through : craft.take(game, foe, through);
 	if (taken !== null && (harm !== "melee" || !standsFirm(game, foe, hit))) return taken;
 	game.emit("blocked", foe);
 	alert(game, foe);
