@@ -26,7 +26,8 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 
 **Agreed**
 
-- Real-time hack and slash, played alone, without a companion. The small glow that joins the character
+- Real-time hack and slash. The character can always go alone, and may hire up to two adventurers of the
+  Guild (see [Hired companions](#hired-companions)). The small glow that joins the character
   below only gathers what falls: it never fights, blocks or warns, and foes ignore it.
 - Zelda-style controls: move, one button per hand, and other buttons for spells. The whole game
   is playable without a mouse, and with a PlayStation-style gamepad.
@@ -1485,6 +1486,32 @@ champions from floor 5.
   each one, so they are found along the way and never announced as a list.
 - One of them does not come back. Whoever finds them in time can save them with a potion, and otherwise finds
   what is left of them. Either ending stays for the rest of the playthrough.
+
+### Hired companions
+
+Not built yet.
+
+**Agreed**
+
+- The character can hire other adventurers at the Guild and go down with them, two at most.
+- Whoever is hired waits beside the entrance of the dungeon, and goes in with the character.
+
+**Proposed**
+
+- A board at the Guild offers three or four of its adventurers each day, with their level, god, weapon and
+  price. Whoever is away, hurt or lost is not on it. The first place is open from the start, and reputation
+  opens the second and brings better people.
+- A contract lasts one trip, also when the trip is saved and goes on another day. It costs coins in advance and
+  a share of the crystals of the trip, so company makes a trip safer and pays less than going alone.
+- Each one fights the way of the god they worship, with gear of their own that the character cannot change.
+  Their level follows the deepest floor the character has reached.
+- They follow the rules of summoned allies: they walk along through doors and stairs, never block the way, and
+  the character's blows do not hurt them. They go for the foe the character attacks, without a button of their
+  own. When the character stops fighting they only defend themselves, and they never use the character's potions.
+- What they bring down gives less experience than what the character does.
+- Companions and summoned allies share three places.
+- One who falls is rescued by the Guild and rests for some days, in both modes. When the character falls, the
+  trip ends for everyone.
 
 ## Cheats
 
