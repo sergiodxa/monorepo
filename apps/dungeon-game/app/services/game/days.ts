@@ -18,6 +18,7 @@ import { payRescue } from "./economy/travel";
 import { absentNews, passLostMorning } from "./guildmates/lost";
 import { findItem, takeItem } from "./inventory";
 import { isPriceless } from "./prices";
+import { askToday } from "./requests/asking";
 import { speciesIn } from "./stirring";
 import { followWanderer } from "./wandering";
 import { outbreaksUnder } from "./world/story";
@@ -58,6 +59,7 @@ export function passMorning(game: Game): void {
 	followWanderer(game);
 	followGuardian(game);
 	passLostMorning(game);
+	askToday(seed, progress);
 }
 
 /** Pays the Guild for a rescue from the floor the character fell on. */

@@ -24,6 +24,7 @@ import { newLibrary } from "./library";
 import { noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { noAttributes } from "./progress";
+import { noRequests } from "./requests/state";
 import { noRivals } from "./rivals/state";
 import { noFindings } from "./weaknesses";
 import { newWorld } from "./world/memory";
@@ -123,5 +124,6 @@ export function newProgress({
 		findings: noFindings(),
 		guildmates: newGuildmates(),
 		company: noCompany(),
+		requests: noRequests(),
 	};
 }

@@ -86,6 +86,8 @@ const SAVED_AFTER: ReadonlyArray<GameEvent["kind"]> = [
 	"door",
 	"recalled",
 	"returned",
+	"request-answered",
+	"request-paid",
 ];
 
 /** The game of one page. */

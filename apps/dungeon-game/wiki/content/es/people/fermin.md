@@ -31,7 +31,7 @@ Fermín conoce los pisos 3, 6, 9, y así de tres en tres. Si en uno de ellos hay
 Cuando tu [[Reputación|reputación]] es buena:
 
 - Fermín te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
-- Algunos días hay un favor de Fermín en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
+- Algunos días Fermín tiene algo para pedirte, y se nota por una señal: mirá [[town/jobs|Trabajos y favores]].
 - Si algo de una bolsa que perdiste está en venta en el pueblo, Fermín te lo puede devolver: perder la bolsa ya salió bastante caro.
 
 ## Otros días

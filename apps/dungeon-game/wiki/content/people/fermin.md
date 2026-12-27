@@ -31,7 +31,7 @@ Fermín knows floors 3, 6, 9, and so on, every third one. If there is an [[Outbr
 Once your [[Reputation]] is good:
 
 - Fermín writes to you when something begins on those floors. The letters are at [[Home]].
-- Some days there is a favor from Fermín on the board of the Guild: see [[town/jobs|Jobs and favors]].
+- Some days Fermín has something to ask you, with a sign to show it: see [[town/jobs|Jobs and favors]].
 - If something from a bag you lost is for sale in town, Fermín may give it back: losing the bag was dear enough.
 
 ## Other days

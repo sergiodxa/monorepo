@@ -46,7 +46,7 @@ function roomsFor(rooms: ReadonlyArray<Room>, taken: ReadonlySet<number>): Room[
 /**
  * Puts today's wanderer on its floor, in the place of the foes of one room. It has its own stream of
  * chance, so the rest of the floor stays as it would be, and it keeps out of the mission's rooms, of a
- * rival's and of the one the character is in.
+ * rival's, of a foe somebody asked about and of the one the character is in.
  */
 export function placeWanderer(
 	seed: number,
@@ -58,7 +58,9 @@ export function placeWanderer(
 	if (species === null) return;
 	let taken = new Set(missionRooms(seed, progress, { floor, rooms }));
 	if (current !== undefined) taken.add(current);
-	for (let { foes, id } of rooms) if (foes.some(({ rival }) => rival !== undefined)) taken.add(id);
+	for (let { foes, id } of rooms) {
+		if (foes.some(({ request, rival }) => (request ?? rival) !== undefined)) taken.add(id);
+	}
 	let places = roomsFor(rooms, taken);
 	if (places.length === 0) return;
 	let random = createRandom(seed).derive(`wandering-${floor}-${progress.day}`);

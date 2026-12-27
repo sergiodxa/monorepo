@@ -28,7 +28,7 @@ Ingrid knows floors 2, 5, 8, and so on, every third one. If there is an [[Outbre
 Once your [[Reputation]] is good:
 
 - Ingrid writes to you when something begins on those floors. The letters are at [[Home]].
-- Some days there is a favor from Ingrid on the board of the Guild: see [[town/jobs|Jobs and favors]].
+- Some days Ingrid has something to ask you, with a sign to show it: see [[town/jobs|Jobs and favors]].
 - If something from a bag you lost is for sale in town, Ingrid may have bought it for you, and tells you to draw a map next time.
 
 ## Other days

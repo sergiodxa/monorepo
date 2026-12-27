@@ -13,11 +13,13 @@ import type { Screen, ScreenProps } from "~/app/services/play/screen";
 import { fundsOf } from "~/app/services/game/economy/state";
 import { ENCOUNTER_ID, isChoice, visitText } from "~/app/services/play/encounters";
 import { itemName } from "~/app/services/play/items";
+import { metText } from "~/app/services/play/requests";
 
 import { Conversation } from "../conversation";
 import { LostMenu } from "../lost-menu";
 import { OfferingMenu } from "../offering-menu";
 import { Reader } from "../reader";
+import { RequestMenu } from "../request-menu";
 import { TripsMenu } from "../trips-menu";
 
 /** Shows what the game is waiting for, while it waits. */
@@ -119,6 +121,34 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						close={close}
 					>
 						{t(`guildmates.lost.${kind}.${who}`)}
+					</Reader>
+				);
+			}
+			case "request": {
+				let { isFull, isTaken, request } = current;
+				return (
+					<RequestMenu
+						id={id}
+						t={t}
+						request={request}
+						progress={engine.progress}
+						isTaken={isTaken}
+						isFull={isFull}
+					/>
+				);
+			}
+			case "met": {
+				let { request } = current;
+				let { from, goal } = request;
+				if (goal.kind !== "meet" && goal.kind !== "deliver") return null;
+				return (
+					<Reader
+						id={id}
+						from={t(`requests.strangers.${goal.who}`)}
+						note={t("requests.met.note", { from: t(`people.${from}.name`) })}
+						close={t("requests.met.close")}
+					>
+						{metText(t, request)}
 					</Reader>
 				);
 			}

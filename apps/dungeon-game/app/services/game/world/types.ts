@@ -128,9 +128,15 @@ export interface WorldFixture extends Vector {
 		| "guardian"
 		/** An adventurer of the Guild who did not come back: hurt and waiting, or what is left of them. */
 		| "lost"
-		| "remains";
+		| "remains"
+		/** Something or somebody a person of the town asked the character to find. */
+		| "awaited";
 	/** Which adventurer of the Guild it is, for one who did not come back. */
 	who?: CandidateId;
+	/** The request that has it here, by its id. */
+	request?: string;
+	/** Whether that is a thing to take or a person to talk with. */
+	holds?: "thing" | "person";
 	/** The god of a shrine. */
 	god?: GodId;
 	/** The fragment of the story it holds. */

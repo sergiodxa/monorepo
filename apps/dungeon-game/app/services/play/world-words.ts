@@ -36,6 +36,7 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	guardian: "talk",
 	lost: "talk",
 	remains: "use",
+	awaited: "use",
 };
 
 /** Whether something to use is of the dungeon's own, instead of what every place has. */
@@ -44,7 +45,8 @@ export function isOfWorld(fixture: Fixture | WorldFixture): fixture is WorldFixt
 }
 
 /** The prompt next to something of the dungeon. */
-export function worldPrompt(t: I18n["t"], { god, kind }: WorldFixture): string {
+export function worldPrompt(t: I18n["t"], { god, holds, kind }: WorldFixture): string {
+	if (kind === "awaited" && holds === "thing") return t("story.prompts.pick");
 	if (kind !== "shrine") return t(`story.prompts.${kind}`);
 	return t("story.prompts.shrine", { god: god === undefined ? "" : t(`gods.${god}.name`) });
 }

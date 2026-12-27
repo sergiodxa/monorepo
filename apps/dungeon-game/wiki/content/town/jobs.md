@@ -14,7 +14,7 @@ The board of [[The Guild]] pays you for things you would do below anyway, and it
 ## How they work
 
 - The board changes every day.
-- You can have one at a time, favors and outbreaks included.
+- You can have one at a time, outbreaks included.
 - It only counts what you do after you take it.
 - You have to hand it in at the Guild, in town or in a [[Cities|city]] below, before its last day ends. If you did the work but did not get there in time, you missed it.
 - If you give one up, the board does not offer it again that day.
@@ -37,16 +37,17 @@ When a floor you know fills with one kind of enemy, the Guild adds a job against
 
 ## Favors
 
-With a good [[Reputation]], some mornings one of the adventurers of the town asks you for a favor. It is a hunt of {{economy.FAVOR.count}} enemies or more, with {{economy.FAVOR.days}} days to do it. It waits on the same board, you hand it in at the same counter, and it pays {{percent economy.FAVOR.pay}} of a trip, more than a common job.
+Every day somebody in the town asks for something, and a sign over their head shows who. Talk to them to say yes or no: saying no costs nothing. You can have {{requests.REQUESTS.most}} under way, they have no last day, and the journal keeps them. When it is done, go back to whoever asked, and they pay you. They are apart from the job of the board.
 
 ## What the town thinks
 
-| What you do                                       | [[Reputation]]               |
-| ------------------------------------------------- | ---------------------------- |
-| Hand in a job, a favor or one against an outbreak | +{{fight.REPUTATION.job}}    |
-| Hand in the easy one                              | +{{fight.REPUTATION.basic}}  |
-| Give one up                                       | {{fight.REPUTATION.givenUp}} |
-| Miss one                                          | {{fight.REPUTATION.missed}}  |
+| What you do                              | [[Reputation]]                    |
+| ---------------------------------------- | --------------------------------- |
+| Hand in a job or one against an outbreak | +{{fight.REPUTATION.job}}         |
+| Keep your word with a favor              | +{{requests.REQUESTS.reputation}} |
+| Hand in the easy one                     | +{{fight.REPUTATION.basic}}       |
+| Give one up                              | {{fight.REPUTATION.givenUp}}      |
+| Miss one                                 | {{fight.REPUTATION.missed}}       |
 
 If you see you will not make it, give it up: it costs less than missing it.
 

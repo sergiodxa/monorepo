@@ -24,6 +24,7 @@ import { featLeft, missionHere, newsText } from "./growth-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
 import { promptText } from "./prompts";
+import { requestNotice } from "./requests";
 import { nemesisText, rivalText } from "./rivals";
 import { trackText } from "./story-words";
 import { worldNotice } from "./world-words";
@@ -190,7 +191,8 @@ export class Notices {
 		if (found.length > 0)
 			told.main = () => lootText(this.#play.t, found, this.#play.engine.progress);
 		for (let event of events) {
-			let text = this.#textOf(event);
+			let asked = requestNotice(event);
+			let text = asked === null ? this.#textOf(event) : () => asked(this.#play.t);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}
 		let news = () => {

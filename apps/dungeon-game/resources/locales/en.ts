@@ -15,6 +15,7 @@ import growth from "./growth/en";
 import guildmates from "./guildmates/en";
 import items from "./items/en";
 import magic from "./magic/en";
+import requests from "./requests/en";
 import rivals from "./rivals/en";
 import story from "./story/en";
 import styles from "./styles/en";
@@ -29,6 +30,7 @@ export default {
 	items,
 	magic,
 	gems,
+	requests,
 	rivals,
 	guildmates: { lost: guildmates.lost, stories: guildmates.stories, without: guildmates.without },
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
@@ -744,6 +746,7 @@ export default {
 		bag: "Your bag",
 		chest: "Chest",
 		guardian: "Powerful monster",
+		request: "Asked of you",
 		stairsDown: "Way down",
 		stairsUp: "Way up",
 		campfire: "Campfire",

@@ -30,6 +30,7 @@ export function JournalView(handle: Handle<ScreenProps>) {
 				ahead={strataAhead(seed, progress)}
 				styles={stylesAhead(seed, progress)}
 				lore={loreOf(progress.findings)}
+				progress={progress}
 				rivals={progress.rivals.waiting}
 				seed={seed}
 				isHardcore={progress.world?.hardcore === true}

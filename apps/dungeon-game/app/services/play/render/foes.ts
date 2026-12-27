@@ -38,6 +38,7 @@ import { castShadow, drawBody, drawLight, hold, stride } from "./brush";
 import { drawBody as drawFallen, drawCreature, scaleOf } from "./creatures";
 import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
+import { drawWantedName } from "./requests";
 import { drawHoldings, drawName } from "./rivals";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 import { detailsOf, drawDetailSigns, drawOverFoe } from "./styles/draw";
@@ -407,6 +408,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 		drawTraits(brush, scene, foe, tall - SIGNS.over);
 		let x = snap(foe.x);
 		drawName(brush, scene, foe, top);
+		drawWantedName(brush, scene, foe, top);
 		if (foe.action.kind === "windup") {
 			let late = (signalOf(foe) ?? 0) > 0.6;
 			context.fillStyle = "#1a1624";

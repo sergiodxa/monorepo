@@ -11,7 +11,8 @@ Lo que el pueblo piensa de vos, de 0 a 100. El juego nunca muestra el número, s
 
 ## Cómo subirla
 
-- Entregá [[Trabajos y favores|trabajos y favores]]: +{{fight.REPUTATION.job}}, o +{{fight.REPUTATION.basic}} por uno fácil.
+- Entregá [[Trabajos y favores|trabajos]]: +{{fight.REPUTATION.job}}, o +{{fight.REPUTATION.basic}} por uno fácil.
+- Hacé lo que te pidió alguien del pueblo: +{{requests.REQUESTS.reputation}}.
 - Subí de [[Niveles|nivel]]: +{{growth.LEVEL_REPUTATION}}.
 
 ## Cómo se pierde
@@ -25,5 +26,5 @@ Lo que el pueblo piensa de vos, de 0 a 100. El juego nunca muestra el número, s
 - Más monedas por lo que vendés, menos por los cristales, que valen siempre lo mismo.
 - Alguna de las piezas que perdiste, gratis, cada tanto: mirá [[Caer]].
 - Préstamos más grandes.
-- Cartas y favores de otros aventureros.
+- Cartas de otros aventureros.
 - Cosas que el Gremio solo les cuenta a quienes les tiene confianza: mirá [[Lo que sabe el Gremio]].

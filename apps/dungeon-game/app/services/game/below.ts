@@ -35,6 +35,8 @@ import { takenIn } from "./named/having";
 import { eased } from "./named/named";
 import { giveItem, leaveGems, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
+import { awaitedIn } from "./requests/placing";
+import { answerRequest, noteWanted, reachAwaited } from "./requests/talking";
 import { empty, isRestless, rise } from "./risen";
 import { noteRival } from "./rivals/rivals";
 import { noteStirring } from "./stirring";
@@ -81,10 +83,10 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 	if (world !== undefined) {
 		let isWaiting = world.guardian !== null && room.foes.length === 0;
 		let lost = lostIn(game, room);
-		if (lost !== null) return [...world.fixtures, lost];
-		return isWaiting
-			? [...world.fixtures, { kind: "guardian", ...world.guardian! }]
-			: world.fixtures;
+		let awaited = awaitedIn(game, room);
+		if (lost !== null) awaited.push(lost);
+		else if (isWaiting) awaited.push({ kind: "guardian", ...world.guardian! });
+		return awaited.length === 0 ? world.fixtures : [...world.fixtures, ...awaited];
 	}
 	if (place !== "town") return [];
 	let services: WorldFixture[] = [];
@@ -151,6 +153,7 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteWanderer(game, foe);
 	noteGuardian(game, foe);
 	noteRival(game, foe);
+	noteWanted(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	let taken = takenIn(game);
@@ -230,6 +233,9 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			bringHome(game);
 			game.encounter = { kind: "remains", who: fixture.who };
 			break;
+		case "awaited":
+			reachAwaited(game, fixture);
+			break;
 		case "guardian": {
 			if (place === "floor") {
 				game.encounter = meetAtDoor(progress.world);
@@ -290,6 +296,10 @@ export function answer(game: Game, by: EncounterAnswer): void {
 	if (before === null) return;
 	if (before.kind === "lost" && by === "accept") {
 		if (giveLostPotion(game)) game.encounter = { kind: "thanks", who: before.who };
+		return;
+	}
+	if (before.kind === "request") {
+		answerRequest(game, by);
 		return;
 	}
 	let { hero, progress } = game;

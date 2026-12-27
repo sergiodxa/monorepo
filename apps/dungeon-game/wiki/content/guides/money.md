@@ -11,7 +11,7 @@ Coins come from going down and coming back. How much a normal trip earns grows w
 ## Where coins come from
 
 - **[[Crystals]]** are your salary. Every enemy leaves one, and the Guild pays {{fight.CRYSTAL_PRICE}} coins for each point of value whatever it thinks of you.
-- **[[Jobs and favors]]** add {{percent fight.JOB_PAY.share}} of a trip for something you would do anyway. A favor pays {{percent economy.FAVOR.pay}}, and a job against an outbreak {{percent economy.CONTAINMENT.pay}}.
+- **[[Jobs and favors]]** add {{percent fight.JOB_PAY.share}} of a trip for something you would do anyway. A favor pays from {{percent requests.REQUESTS.pay.deliver}} to {{percent requests.REQUESTS.pay.foe}}, and a job against an outbreak {{percent economy.CONTAINMENT.pay}}.
 - **Equipment** you will not use: weapons, shields and armor to [[Bruno's smithy|Bruno]], rings and amulets to [[Nina's shop|Nina]].
 - **[[Chests]]**, which always have some coins.
 - **[[Monster parts]]** you have too many of. Keep a few for the [[Workshop]].

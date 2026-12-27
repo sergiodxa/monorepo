@@ -23,6 +23,7 @@ import { mindOf } from "../foes/mind";
 import { fullLifeOf } from "../foes/state";
 import { placeMission } from "../growing";
 import { fits } from "../movement";
+import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
 import { placeRivals, raiseRival } from "../rivals/rivals";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
@@ -47,13 +48,14 @@ function newFloor(
 	let rooms = furnishFloor(seed, { ...progress, day }, floor);
 	placeMission(seed, progress, { floor, rooms }, memory.attempt?.escapes);
 	placeRivals(seed, progress, { floor, rooms });
+	placeWanted(seed, progress, { floor, rooms });
 	placeWanderer(seed, { ...progress, day }, { floor, rooms });
 	return rooms;
 }
 
 /** What tells a foe from the others of its room, on the same floor. */
-function nameOf({ id, isMission = false, rare, rival, species, strong }: Foe): string {
-	return [id, species, strong, rare, isMission, rival].join(" ");
+function nameOf({ id, isMission = false, rare, request, rival, species, strong }: Foe): string {
+	return [id, species, strong, rare, isMission, rival, request].join(" ");
 }
 
 /** A foe as a save keeps it, whole again whatever it has been through. */
@@ -65,6 +67,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		isSmall,
 		might,
 		rare,
+		request,
 		risen,
 		rival,
 		species,
@@ -91,6 +94,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(risen === undefined ? {} : { risen: risen.item }),
 		...(stratum === undefined ? {} : { stratum }),
 		...(rival === undefined ? {} : { rival }),
+		...(request === undefined ? {} : { request }),
 	};
 }
 
@@ -171,21 +175,33 @@ function describeRoom(room: Room, fresh: Room): RoomChanges | null {
 	return Object.keys(changes).length === 0 ? null : { id: room.id, ...changes };
 }
 
-/** The foes a save kept, with each rival as strong as the playthrough says; one it does not know is gone. */
+/**
+ * The foes a save kept, with each rival and each one somebody asked about as strong as the playthrough
+ * says; one it does not know is gone.
+ */
 function raiseAll(
+	seed: number,
 	saved: ReadonlyArray<SavedFoe>,
-	{ rivals }: Progress,
+	progress: Progress,
 	at: { floor: number; fresh: ReadonlyArray<Foe>; room: number },
 ): Foe[] {
 	return saved.flatMap((foe) => {
+		if (foe.request !== undefined) {
+			let request = requestOfFoe(progress, { request: foe.request });
+			return request === null ? [] : [raiseWanted(seed, request, foe.id, foe)];
+		}
 		if (foe.rival === undefined) return [raiseFoe(foe, at)];
-		let rival = rivals.waiting.find(({ id }) => id === foe.rival);
+		let rival = progress.rivals.waiting.find(({ id }) => id === foe.rival);
 		return rival === undefined ? [] : [raiseRival(rival, foe.id, foe)];
 	});
 }
 
 /** Leaves a room of a new floor as the trip did. */
-function change(room: Room, changes: RoomChanges, floor: number, progress: Progress): void {
+function change(
+	room: Room,
+	changes: RoomChanges,
+	{ floor, progress, seed }: { floor: number; progress: Progress; seed: number },
+): void {
 	let {
 		crystals = [],
 		foes,
@@ -200,8 +216,11 @@ function change(room: Room, changes: RoomChanges, floor: number, progress: Progr
 	let detail = room.world?.detail ?? null;
 	if (detail !== null) detail.spent = [...spent];
 	if (foes !== undefined)
-		room.foes = raiseAll(foes, progress, { floor, fresh: room.foes, room: room.id });
-	if (room.world !== undefined && room.foes.some(({ rival }) => rival !== undefined))
+		room.foes = raiseAll(seed, foes, progress, { floor, fresh: room.foes, room: room.id });
+	if (
+		room.world !== undefined &&
+		room.foes.some(({ request, rival }) => (request ?? rival) !== undefined)
+	)
 		room.world.shut = false;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
 	room.visited = isVisited === true;
@@ -282,7 +301,7 @@ function build(
 		if (saved.isQuiet === true) leaveQuiet(rooms);
 		for (let changes of saved.rooms) {
 			if (!isPossible(rooms[changes.id], changes)) return null;
-			change(rooms[changes.id]!, changes, floor, progress);
+			change(rooms[changes.id]!, changes, { floor, progress, seed });
 		}
 		walked.set(floor, { day, rooms });
 	}

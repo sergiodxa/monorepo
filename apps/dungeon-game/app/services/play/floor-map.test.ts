@@ -7,13 +7,17 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { TakenRequest } from "~/app/services/game/requests/state";
 import type { Fixture, Room } from "~/app/services/game/types";
 
 import { createFoe } from "~/app/services/game/foes/create";
 import { mindOf } from "~/app/services/game/foes/mind";
-import { startGame } from "~/app/test/game";
+import { readyProgress, startGame } from "~/app/test/game";
 
 import { mapFloor } from "./floor-map";
+
+/** A floor nobody asked about. */
+const HERE = { place: "floor", floor: 2, progress: readyProgress() } as const;
 
 /** A row of rooms, each with a door to the next one, of which the first ones were walked. */
 function corridor(length: number, walked: number, fixtures: Record<number, Fixture["kind"]> = {}) {
@@ -29,7 +33,7 @@ function corridor(length: number, walked: number, fixtures: Record<number, Fixtu
 			visited: id < walked,
 		};
 	});
-	return { room: rooms[0]!, rooms };
+	return { ...HERE, room: rooms[0]!, rooms };
 }
 
 const SPACE = { width: 280, height: 130 };
@@ -64,6 +68,25 @@ test("the guardian of a cleared floor is marked before finding it, until it fall
 	expect(mapFloor(floor, SPACE).rooms[1]!.marks).toEqual([]);
 });
 
+test("marks what somebody asked about, also in a room not walked yet, until it is done", () => {
+	let floor = corridor(2, 1);
+	let progress = readyProgress();
+	let request = {
+		id: "request-1",
+		from: "neighbor-1",
+		tale: 2,
+		floor: 2,
+		goal: { kind: "find", thing: "cane" },
+		pay: 9,
+		spot: { room: 1, x: 80, y: 80 },
+		isDone: false,
+	} satisfies TakenRequest;
+	progress.requests.taken = [request];
+	expect(mapFloor({ ...floor, progress }, SPACE).rooms[1]!.marks).toEqual(["request"]);
+	progress.requests.taken = [{ ...request, isDone: true }];
+	expect(mapFloor({ ...floor, progress }, SPACE).rooms[1]!.marks).toEqual([]);
+});
+
 test("every way joins two rooms of the map", () => {
 	let { rooms, ways } = mapFloor(corridor(4, 3), SPACE);
 	for (let way of ways) {
@@ -80,7 +103,7 @@ describe.each([
 	test("a floor of seven rooms by six fits", () => {
 		let { rooms } = corridor(42, 42);
 		let all = rooms.map((room, id) => ({ ...room, at: { x: id % 7, y: Math.floor(id / 7) } }));
-		let map = mapFloor({ room: all[0]!, rooms: all }, { width, height });
+		let map = mapFloor({ ...HERE, room: all[0]!, rooms: all }, { width, height });
 		expect(map.width).toBeLessThanOrEqual(width);
 		expect(map.height).toBeLessThanOrEqual(height);
 	});

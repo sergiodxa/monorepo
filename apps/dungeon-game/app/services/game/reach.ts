@@ -36,6 +36,7 @@ const SERVICES: ReadonlySet<Usable["kind"]> = new Set<WorldFixture["kind"]>([
 	"guardian",
 	"lost",
 	"remains",
+	"awaited",
 ]);
 
 /** Whether something to use is of the world and not a fixture of the room. */

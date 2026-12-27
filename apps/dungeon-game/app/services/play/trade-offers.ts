@@ -30,8 +30,7 @@ import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
 
 import { BAGS, CRYSTAL_PRICE } from "~/app/services/game/balance";
-import { newsTaken } from "~/app/services/game/companions/board";
-import { favorToday, hear } from "~/app/services/game/economy/adventurers";
+import { hear } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
 	containmentJobs,
@@ -40,9 +39,7 @@ import {
 } from "~/app/services/game/economy/outbreaks";
 import { fundsOf, keep } from "~/app/services/game/economy/state";
 import { wandererTold } from "~/app/services/game/economy/weekly";
-import { speciesOn } from "~/app/services/game/foes/parties";
 import { GEAR_KINDS, MATERIALS } from "~/app/services/game/gear";
-import { absentNews } from "~/app/services/game/guildmates/lost";
 import { isDurable } from "~/app/services/game/items";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "~/app/services/game/jobs";
 import {
@@ -73,7 +70,6 @@ import {
 	TradeError,
 } from "~/app/services/game/trade";
 import { SLOTS } from "~/app/services/game/types";
-import { stratumOf } from "~/app/services/game/world/strata";
 import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import type { PriceWords } from "./item-words";
@@ -385,10 +381,10 @@ function wandererOffers(customer: Customer): Deal[] {
 	];
 }
 
-/** The jobs against the outbreaks the Guild knows of, and the favor an adventurer asks today. */
+/** The jobs against the outbreaks the Guild knows of. */
 function urgentOffers(customer: Customer): Deal[] {
-	let { progress, seed, t } = customer;
-	let contained = containmentJobs(progress).map((job) =>
+	let { progress, t } = customer;
+	return containmentJobs(progress).map((job) =>
 		boardOffer(customer, job, {
 			about: t("economy.guild.containNote"),
 			name: t("economy.guild.contain", {
@@ -397,13 +393,6 @@ function urgentOffers(customer: Customer): Deal[] {
 			}),
 		}),
 	);
-	let speciesAt = (floor: number) => speciesOn(stratumOf(seed, floor, progress.world), floor);
-	let busy = [...absentNews(progress), ...newsTaken(seed, progress)];
-	let favor = favorToday({ seed, speciesAt }, progress, busy);
-	if (favor === null || progress.jobs.closed.includes(favor.job.id)) return contained;
-	let from = t(`people.${favor.from}.name`);
-	let name = t("economy.guild.favor", { from, name: jobName(t, favor.job.goal) });
-	return [...contained, boardOffer(customer, favor.job, { name })];
 }
 
 /** The job taken, if there is one, and what the Guild's board still has today, the urgent first. */

@@ -20,6 +20,7 @@ import { isGuildmate } from "./guildmates/cast";
 import { absentNews, fateOf, hearWord, wordFrom } from "./guildmates/lost";
 import { CHAPTERS, hearChapter, nextChapter } from "./guildmates/stories";
 import { awayToday, calendarOf } from "./guildmates/whereabouts";
+import { speakOfRequest } from "./requests/talking";
 import { hear, nextLegend } from "./world/story";
 
 /** Who tells each legend of the one who went before. */
@@ -93,6 +94,8 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	} else if (word !== null && isGuildmate(person.id)) {
 		game.speech = { person: person.id, line, word };
 		hearWord(progress, person.id, word);
+	} else if (speakOfRequest(game, person)) {
+		if (game.speech === null) return;
 	} else if (story !== null) {
 		game.speech = { person: person.id, line, story };
 		keepStory(progress, person.id, story);

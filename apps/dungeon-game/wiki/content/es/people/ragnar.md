@@ -28,7 +28,7 @@ Ragnar conoce los pisos 1, 4, 7, y así de tres en tres. Si en uno de ellos hay 
 Cuando tu [[Reputación|reputación]] es buena:
 
 - Ragnar te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
-- Algunos días hay un favor de Ragnar en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
+- Algunos días Ragnar tiene algo para pedirte, y se nota por una señal: mirá [[town/jobs|Trabajos y favores]].
 - Si algo de una bolsa que perdiste está en venta en el pueblo, Ragnar te lo puede devolver sin pedirte nada.
 
 ## Otros días

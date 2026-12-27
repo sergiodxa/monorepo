@@ -117,6 +117,7 @@ import { stepPeople } from "./people";
 import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progress";
 import { fixtureNear, hasGuard, isService, listenerNear } from "./reach";
 import { moveReputation } from "./reputation";
+import { settleRequests } from "./requests/asking";
 import { createHero, newProgress, NO_CONTROLS } from "./start";
 import {
 	ailHero,
@@ -267,6 +268,7 @@ export class Game {
 		progress.jobs.depth ??= progress.deepest;
 		progress.world = settleWorld(progress.world, progress.deepest);
 		learnFromGod(progress, progress.god);
+		settleRequests(seed, progress);
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
 		this.#ways = new Ways(this, this.#strolls);

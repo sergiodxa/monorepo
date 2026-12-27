@@ -48,6 +48,7 @@ import { calendarOf } from "./guildmates/whereabouts";
 import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
+import { followWanted, placeWanted } from "./requests/placing";
 import { placeRivals } from "./rivals/rivals";
 import { createHero, HOME_SPOT } from "./start";
 import { hush } from "./talk";
@@ -213,6 +214,7 @@ export class Ways {
 		let rooms = furnishFloor(game.seed, game.progress, floor);
 		placeMission(game.seed, game.progress, { floor, rooms });
 		placeRivals(game.seed, game.progress, { floor, rooms });
+		placeWanted(game.seed, game.progress, { floor, rooms });
 		placeWanderer(game.seed, game.progress, { floor, rooms });
 		this.#floors.set(floor, { day: game.progress.day, rooms });
 		return rooms;
@@ -296,6 +298,7 @@ export class Ways {
 			joinCompanions(game);
 		}
 		game.rooms = this.#floorAt(floor);
+		followWanted(game);
 		progress.deepest = Math.max(progress.deepest, floor);
 		if (isCity(floor)) progress.world = visitCity(progress.world, floor);
 		let { room, ...spot } = arrivalOn(game.rooms, at === "entrance" ? "above" : "below");

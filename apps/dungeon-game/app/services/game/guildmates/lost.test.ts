@@ -18,8 +18,7 @@ import type { Progress, Speech } from "../types";
 
 import { readyProgress } from "../../../test/game";
 import { LOST } from "../balance";
-import { favorToday, sendLetters } from "../economy/adventurers";
-import { ADVENTURERS } from "../economy/state";
+import { sendLetters } from "../economy/adventurers";
 import { Game, NO_CONTROLS } from "../engine";
 import { plainShield } from "../gear";
 import { DEFAULT_LOOK } from "../look";
@@ -321,10 +320,6 @@ describe("the town without them", () => {
 		}));
 		let { letters } = sendLetters(progress, begun, ["adventurer-1"]);
 		expect(letters.map(({ from }) => from)).not.toContain("adventurer-1");
-		let asking = Array.from({ length: 80 }, (_, day) =>
-			favorToday({ seed, speciesAt: () => ["skeleton"] }, { ...progress, day }, ["adventurer-1"]),
-		).flatMap((favor) => favor?.from ?? []);
-		expect(new Set(asking)).toEqual(new Set(ADVENTURERS.filter((id) => id !== "adventurer-1")));
 
 		progress.economy.stirrings = [];
 		let kept = plainShield("kept-1", "iron");

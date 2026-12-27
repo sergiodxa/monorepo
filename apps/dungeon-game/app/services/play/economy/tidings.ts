@@ -128,7 +128,7 @@ export class Tidings {
 		this.#told = null;
 		let adventurer = ADVENTURERS.find((id): id is AdventurerId => id === speech?.person);
 		if (speech === null || speech.returned !== undefined) return;
-		if (speech.story !== undefined || speech.word !== undefined) return;
+		if ((speech.story ?? speech.word ?? speech.request) !== undefined) return;
 		let { line, person } = speech;
 		let patron = progress;
 		let away = awayToday(calendarOf(seed, progress));

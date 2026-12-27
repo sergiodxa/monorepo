@@ -129,7 +129,6 @@ export default {
 			".input {$gender :string}\n.match $gender\nf {{La {$one} viene al piso {$floor} el día {$day}.}}\n* {{El {$one} viene al piso {$floor} el día {$day}.}}",
 		wandererNote: "Solo por ese día. Siempre deja una buena pieza de equipo y un cristal grande.",
 		wandererThanks: "Leíste el aviso. Suerte ahí abajo.",
-		favor: "{$from} te pide un favor: {$name}",
 	},
 	/** The homes, and what each one gives. */
 	homes: {

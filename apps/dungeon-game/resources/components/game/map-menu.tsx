@@ -30,6 +30,7 @@ const MARK = { width: 9, height: 8, gap: 2 } as const;
 /** The name of each mark in the legend. */
 const NAMES = {
 	guardian: "guardian",
+	request: "request",
 	bag: "bag",
 	chest: "chest",
 	"stairs-down": "stairsDown",

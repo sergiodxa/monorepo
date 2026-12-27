@@ -28,7 +28,7 @@ Ingrid conoce los pisos 2, 5, 8, y así de tres en tres. Si en uno de ellos hay 
 Cuando tu [[Reputación|reputación]] es buena:
 
 - Ingrid te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
-- Algunos días hay un favor de Ingrid en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
+- Algunos días Ingrid tiene algo para pedirte, y se nota por una señal: mirá [[town/jobs|Trabajos y favores]].
 - Si algo de una bolsa que perdiste está en venta en el pueblo, puede que Ingrid ya lo haya pagado por vos, y te diga que la próxima hagas un mapa.
 
 ## Otros días

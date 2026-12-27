@@ -39,6 +39,7 @@ import type { Brush, Scene, Standing } from "./scene";
 import { castShadow, drawBody, stride } from "./brush";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
+import { awaitedStands } from "./requests";
 import { isWide, MARGIN } from "./scene";
 import { drawChains, drawWorldGround, marksOf, thicketsOf } from "./world";
 
@@ -312,7 +313,7 @@ export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standi
 const NECK = 17;
 
 /** Draws someone of the town by their feet. */
-function drawPerson(
+export function drawPerson(
 	brush: Brush,
 	{ people }: Artwork,
 	person: Pick<Person, "facing" | "moving" | "walked" | "x" | "y"> & { id: PersonId },
@@ -390,7 +391,12 @@ function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPictur
 		let person = { ...resident, facing: "down", moving: false, walked: 0 } as const;
 		return { y: resident.y, draw: () => drawPerson(brush, scene.artwork, person) };
 	});
-	return [...residents, ...thicketsOf(brush, scene, room, picture), ...marksOf(brush, scene, room)];
+	return [
+		...residents,
+		...thicketsOf(brush, scene, room, picture),
+		...marksOf(brush, scene, room),
+		...awaitedStands(brush, scene, room),
+	];
 }
 
 /**

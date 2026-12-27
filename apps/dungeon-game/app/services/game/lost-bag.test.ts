@@ -43,6 +43,7 @@ function dawn(game: Game): void {
 		hold(game, FIXED_STEP * 2);
 	}
 	expect(game.progress.day).toBe(day + 1);
+	game.progress.requests.asked = [];
 }
 
 /** A character in the streets some days after losing bags, with at least so many of its pieces on sale. */

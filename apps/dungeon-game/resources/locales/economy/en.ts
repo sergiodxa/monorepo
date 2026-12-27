@@ -128,7 +128,6 @@ export default {
 		wandererNote:
 			"Only for that day. It always leaves a good piece of equipment and a large crystal.",
 		wandererThanks: "You read the notice. Good luck down there.",
-		favor: "{$from} asks a favor: {$name}",
 	},
 	/** The homes, and what each one gives. */
 	homes: {

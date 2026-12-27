@@ -34,7 +34,7 @@ Entre los tres conocen todos los pisos. Preguntales antes de cada viaje: si en u
 Con buen nombre, además:
 
 - **Te escriben** cuando empieza algo abajo. Las cartas te esperan en tu [[Casa|casa]].
-- **Te piden un favor** algunos días. Está en el tablero del Gremio, dura {{economy.FAVOR.days}} días y paga más o menos el {{percent economy.FAVOR.pay}} de lo que gana un viaje normal a tu piso más profundo. Mirá [[town/jobs|Trabajos y favores]].
+- **Te piden algo**, igual que los vecinos. Una señal sobre la cabeza te muestra quién tiene un pedido hoy. Mirá [[town/jobs|Trabajos y favores]].
 - **Te devuelven algo que perdiste.** Si en el pueblo están en venta piezas de tu bolsa perdida, el primero de los tres con quien hables te trae la mejor, gratis y una vez por cada bolsa. Si tenés la bolsa llena, te la guarda hasta que hagas lugar.
 
 ### El resto del Gremio

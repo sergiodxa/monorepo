@@ -14,7 +14,7 @@ El tablón de [[El Gremio]] te paga por cosas que igual ibas a hacer abajo, y es
 ## Cómo funcionan
 
 - El tablón cambia todos los días.
-- Podés tener uno por vez, contando los favores y los brotes.
+- Podés tener uno por vez, contando los brotes.
 - Solo cuenta lo que hacés después de tomarlo.
 - Hay que entregarlo en el Gremio, en el del pueblo o en el de una [[Ciudades|ciudad]] de abajo, antes de que termine su último día. Si hiciste el trabajo pero no llegaste a tiempo, lo perdiste.
 - Si abandonás uno, el tablón no lo vuelve a ofrecer ese día.
@@ -37,16 +37,17 @@ Cuando un piso que conocés se llena de un solo tipo de enemigo, el Gremio suma 
 
 ## Favores
 
-Con una buena [[Reputación|reputación]], algunas mañanas te pide un favor alguien de los aventureros del pueblo. Es una caza de {{economy.FAVOR.count}} enemigos o más, con {{economy.FAVOR.days}} días para hacerla. Te espera en el mismo tablón, se entrega en el mismo mostrador y paga el {{percent economy.FAVOR.pay}} de un viaje, más que un trabajo común.
+Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muestra quién. Hablale para decirle que sí o que no: decir que no no cuesta nada. Podés tener {{requests.REQUESTS.most}} por hacer, no tienen último día y quedan en el diario. Cuando esté, volvé con quien te lo pidió y te paga. Van aparte del trabajo del tablón.
 
 ## Qué piensa el pueblo
 
-| Qué hacés                                           | [[Reputación]]               |
-| --------------------------------------------------- | ---------------------------- |
-| Entregar un trabajo, un favor o uno contra un brote | +{{fight.REPUTATION.job}}    |
-| Entregar el fácil                                   | +{{fight.REPUTATION.basic}}  |
-| Abandonar uno                                       | {{fight.REPUTATION.givenUp}} |
-| No llegar a tiempo                                  | {{fight.REPUTATION.missed}}  |
+| Qué hacés                                 | [[Reputación]]                    |
+| ----------------------------------------- | --------------------------------- |
+| Entregar un trabajo o uno contra un brote | +{{fight.REPUTATION.job}}         |
+| Cumplir con un favor                      | +{{requests.REQUESTS.reputation}} |
+| Entregar el fácil                         | +{{fight.REPUTATION.basic}}       |
+| Abandonar uno                             | {{fight.REPUTATION.givenUp}}      |
+| No llegar a tiempo                        | {{fight.REPUTATION.missed}}       |
 
 Si ves que no llegás, abandonalo: cuesta menos que dejarlo vencer.
 

@@ -9,6 +9,7 @@
 import { unwrap } from "@sdxc/result";
 
 import type { Likeness } from "~/app/services/game/look";
+import type { Stranger } from "~/app/services/game/requests/tales";
 import type { Keeper, PersonId as Townsperson } from "~/app/services/game/types";
 
 import type { FightFrames, HeroFrames, Outfit, View } from "./hero";
@@ -1279,7 +1280,8 @@ export type PersonId =
 	| "cook"
 	| "cobbler"
 	| "ema"
-	| "ilan";
+	| "ilan"
+	| Stranger;
 
 /** Everybody in the town, by the id the rules give them. */
 const COSTUMES: Readonly<Record<PersonId, Costume>> = {
@@ -1876,6 +1878,41 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 			c: "#3c7058",
 			C: "#28503c",
 		},
+		hasTrousers: true,
+	},
+	teo: {
+		look: {
+			hair: "swept",
+			hairColor: "copper",
+			skin: "tan",
+			eyes: "green",
+			cloth: "yellow",
+			paint: null,
+		},
+		pieces: [SATCHEL, SASH],
+	},
+	elvira: {
+		look: {
+			hair: "bun",
+			hairColor: "gray",
+			skin: "brown",
+			eyes: "brown",
+			cloth: "green",
+			paint: null,
+		},
+		pieces: [LONG_SKIRT, GLASSES],
+	},
+	rufo: {
+		look: {
+			hair: "cropped",
+			hairColor: "brown",
+			skin: "light",
+			eyes: "hazel",
+			cloth: "red",
+			paint: null,
+		},
+		pieces: [STRAPS, STRAW_HAT, MOUSTACHE],
+		colors: { x: "#386048", X: "#203c30" },
 		hasTrousers: true,
 	},
 };

@@ -387,6 +387,11 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 	...eachMonster("spoils"),
 };
 
+/** The part a species may leave, or null for one that leaves none. */
+export function partOf(species: FoeSpecies): PartKind | null {
+	return SPOILS[species].part ?? null;
+}
+
 /** What a foe leaves besides its crystal, which most of them do not. A rare one always leaves its part. */
 export function spoilsOf(
 	seed: number,

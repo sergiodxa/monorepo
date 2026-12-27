@@ -29,6 +29,7 @@ import type { Boon } from "./magic/boons";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
+import type { Request, RequestLog } from "./requests/state";
 import type { RivalLog, RivalNews } from "./rivals/state";
 import type { Veil } from "./veil";
 import type { Finding } from "./weaknesses";
@@ -305,6 +306,8 @@ export interface Foe extends Vector {
 	risen?: { item: Item; who: number };
 	/** The rival it is, by its id; missing for any other foe. */
 	rival?: string;
+	/** The request somebody made about it, by its id, which gives it its name. */
+	request?: string;
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
 	mind?: FoeMind;
 }
@@ -518,6 +521,8 @@ export interface Speech {
 	story?: { chapter: number; part: number; isWithout?: boolean };
 	/** What they say about whoever did not come back, in place of the line. */
 	word?: Fate;
+	/** What they say about something they asked for, in place of the line. */
+	request?: Request & { says: "accepted" | "declined" | "waiting" | "thanks" };
 }
 
 /** The sides a room can open on. */
@@ -995,6 +1000,8 @@ export interface Progress {
 	guildmates: GuildmatesProgress;
 	/** Which of them are hired to go down with the character, and how well each one knows them. */
 	company: CompanyProgress;
+	/** What the people of the town ask for. */
+	requests: RequestLog;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */
@@ -1046,6 +1053,9 @@ export interface GameEvent extends Vector {
 		| "chosen"
 		| "job-ready"
 		| "job-failed"
+		| "request-answered"
+		| "request-done"
+		| "request-paid"
 		| "noticed"
 		| "looted"
 		| "full"
@@ -1161,6 +1171,8 @@ export interface GameEvent extends Vector {
 	bill?: { coins: number; owed: number };
 	/** The rival an event is about: one met or beaten, or the one a fall left below, for `rescued`. */
 	rival?: RivalNews;
+	/** The request an event is about. */
+	request?: Request;
 	/** What the player should hear about their growth, for `growth`. */
 	news?: GrowthNews;
 	/** Whether a hit that did better or worse than usual still has to say it with a word. */

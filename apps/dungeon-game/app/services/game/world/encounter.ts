@@ -11,6 +11,7 @@ import { isFailure } from "@sdxc/result";
 
 import type { Account } from "../economy/state";
 import type { CandidateId } from "../guildmates/stories";
+import type { Request } from "../requests/state";
 import type { Equipment, GodId } from "../types";
 
 import { expeditions } from "../economy/expedition";
@@ -52,7 +53,11 @@ export type Encounter =
 	/** What they say on their feet again. */
 	| { kind: "thanks"; who: CandidateId }
 	/** What is left of them, for whoever came late. */
-	| { kind: "remains"; who: CandidateId };
+	| { kind: "remains"; who: CandidateId }
+	/** What somebody asks for: whether the character already said yes, and whether they can take no more. */
+	| { kind: "request"; request: Request; isTaken: boolean; isFull: boolean }
+	/** What somebody met below because of a request says. */
+	| { kind: "met"; request: Request };
 
 /** What the player answers: that it is enough, that they accept, or the place they want to go. */
 export type EncounterAnswer = "close" | "accept" | { to: number };

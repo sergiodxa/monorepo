@@ -52,6 +52,16 @@ const GRIDS: Readonly<Record<Mark, Grid>> = {
 		"ouvouvuo.",
 		".oo.ooo..",
 	],
+	request: [
+		".ooooooo.",
+		"oyyyyyyyo",
+		"oyyoooyyo",
+		"oyyoooyyo",
+		"oyyyyyyyo",
+		"oyyoooyyo",
+		".oooyooo.",
+		"...ooo...",
+	],
 	"stairs-down": [
 		"ooo......",
 		"owooo....",

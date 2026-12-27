@@ -153,9 +153,6 @@ export const WANDERING = { every: 7, above: 2 } as const;
 /** The Guild's job against an outbreak: its foes, one more every few floors, its pay in expeditions and its days. */
 export const CONTAINMENT = { count: 10, moreEvery: 6, pay: 0.5, days: 3 } as const;
 
-/** A mission from another adventurer: how often one asks, its foes, its pay in expeditions and its days. */
-export const FAVOR = { chance: 0.3, count: 6, moreEvery: 6, pay: 0.35, days: 4 } as const;
-
 /** The letters kept at home; the oldest one makes room for a new one. */
 export const LETTERS_KEPT = 12;
 

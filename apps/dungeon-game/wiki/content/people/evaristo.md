@@ -20,7 +20,7 @@ Evaristo keeps the book of [[The Guild]], next to the way down. Nobody goes into
 
 - **Registers you** on your first visit, with your first bag, {{fight.BELT.start}} potions and a job already accepted.
 - **Buys your [[Crystals|crystals]]**, always at the same price. The large ones are worth more.
-- **Hands out [[town/jobs|jobs]]** and pays for them at the same counter. Outbreaks and the favors of other adventurers are on the same board.
+- **Hands out [[town/jobs|jobs]]** and pays for them at the same counter. Those against outbreaks are on the same board.
 - **Sells larger [[Bags]]**, one size at a time.
 - **Collects your debt** if you could not pay for a rescue: see [[Falling]].
 

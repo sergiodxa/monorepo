@@ -22,7 +22,7 @@ La bajada está cerrada hasta que te anotás acá. Evaristo escribe tu nombre y 
 
 ## Trabajos
 
-Cada día hay tres trabajos nuevos en el tablón, y el primero siempre es fácil. Piden cazar enemigos, sacar cristales o llegar a un piso, y pagan en monedas y en [[Reputación|reputación]]. Durante un [[Brotes|brote]], o cuando alguien de los aventureros necesita un favor, hay uno más.
+Cada día hay tres trabajos nuevos en el tablón, y el primero siempre es fácil. Piden cazar enemigos, sacar cristales o llegar a un piso, y pagan en monedas y en [[Reputación|reputación]]. Durante un [[Brotes|brote]] hay uno más.
 
 Solo podés tener uno por vez y se entrega acá o en el Gremio de una [[Ciudades|ciudad]], así que tomá uno antes de cada viaje. Cómo funciona cada tipo, y qué cuesta no llegar, está en [[Trabajos y favores]].
 

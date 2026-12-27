@@ -28,7 +28,7 @@ Ragnar knows floors 1, 4, 7, and so on, every third one. If there is an [[Outbre
 Once your [[Reputation]] is good:
 
 - Ragnar writes to you when something begins on those floors. The letters are at [[Home]].
-- Some days there is a favor from Ragnar on the board of the Guild: see [[town/jobs|Jobs and favors]].
+- Some days Ragnar has something to ask you, with a sign to show it: see [[town/jobs|Jobs and favors]].
 - If something from a bag you lost is for sale in town, Ragnar may give it back to you and ask for nothing.
 
 ## Other days

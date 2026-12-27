@@ -12,6 +12,7 @@ import type { Fixture, Room, Side } from "~/app/services/game/types";
 import { STEPS } from "~/app/services/game/floor";
 import { isBeaten } from "~/app/services/game/foes";
 import { isGuardian } from "~/app/services/game/foes/guardian";
+import { isAskedAbout } from "~/app/services/game/requests/placing";
 
 import { isWalked, knownRooms } from "./hud-layout";
 
@@ -21,13 +22,14 @@ import { isWalked, knownRooms } from "./hud-layout";
  */
 export const MARKS = [
 	"guardian",
+	"request",
 	"bag",
 	"chest",
 	"stairs-down",
 	"campfire",
 	"stairs-up",
 	"passage",
-] as const satisfies ReadonlyArray<Fixture["kind"] | "guardian">;
+] as const satisfies ReadonlyArray<Fixture["kind"] | "guardian" | "request">;
 
 /** Something marked on the map. */
 export type Mark = (typeof MARKS)[number];
@@ -46,14 +48,18 @@ export function hasGuardian({ foes }: Pick<Room, "foes">): boolean {
 	return foes.some((foe) => isGuardian(foe.species) && !isBeaten(foe));
 }
 
-/** What the player knows is in a room: only the guardian in one they have not walked. */
-function marksOf(room: Room): Mark[] {
+/** What the player knows is in a room: only the guardian and what they were asked about in one they have not walked. */
+function marksOf(game: Asked, room: Room): Mark[] {
 	let found = room.fixtures.filter(({ isOpen }) => isOpen !== true).map(({ kind }) => kind);
 	return MARKS.filter((mark) => {
 		if (mark === "guardian") return hasGuardian(room);
+		if (mark === "request") return isAskedAbout(game, room);
 		return isWalked(room) && found.includes(mark) && (mark !== "chest" || room.visited);
 	});
 }
+
+/** What tells where the requests under way are. */
+type Asked = Pick<Game, "floor" | "place" | "progress">;
 
 /** A rectangle of the map, from its upper left corner. */
 interface Box {
@@ -81,9 +87,10 @@ export interface FloorMap {
 
 /** Lays out what the player knows of a floor, as large as fits in a space. */
 export function mapFloor(
-	{ room: here, rooms }: Pick<Game, "room" | "rooms">,
+	game: Asked & Pick<Game, "room" | "rooms">,
 	space: { width: number; height: number },
 ): FloorMap {
+	let { room: here, rooms } = game;
 	let known = knownRooms(rooms);
 	let across = known.map(({ at }) => at.x);
 	let down = known.map(({ at }) => at.y);
@@ -113,7 +120,7 @@ export function mapFloor(
 				...boxOf(room.at),
 				id: room.id,
 				state: isWalked(room) ? walked : "seen",
-				marks: marksOf(room).slice(0, cell.marks),
+				marks: marksOf(game, room).slice(0, cell.marks),
 			};
 		}),
 		ways: known

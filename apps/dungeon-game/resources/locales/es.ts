@@ -14,6 +14,7 @@ import growth from "./growth/es";
 import guildmates from "./guildmates/es";
 import items from "./items/es";
 import magic from "./magic/es";
+import requests from "./requests/es";
 import rivals from "./rivals/es";
 import story from "./story/es";
 import styles from "./styles/es";
@@ -28,6 +29,7 @@ export default {
 	items,
 	magic,
 	gems,
+	requests,
 	rivals,
 	guildmates: { lost: guildmates.lost, stories: guildmates.stories, without: guildmates.without },
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
@@ -749,6 +751,7 @@ export default {
 		bag: "Tu bolsa",
 		chest: "Cofre",
 		guardian: "Monstruo poderoso",
+		request: "Te lo pidieron",
 		stairsDown: "Bajada",
 		stairsUp: "Subida",
 		campfire: "Fogata",

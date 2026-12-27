@@ -20,7 +20,7 @@ Evaristo lleva el registro de [[El Gremio]], al lado de la bajada. Nadie entra a
 
 - **Te registra** en tu primera visita, con tu primera bolsa, {{fight.BELT.start}} pociones y un trabajo ya aceptado.
 - **Compra tus [[Cristales|cristales]]**, siempre al mismo precio. Los grandes valen más.
-- **Reparte [[town/jobs|trabajos]]** y los paga en el mismo mostrador. Los de los brotes y los favores de otros aventureros están en el mismo tablero.
+- **Reparte [[town/jobs|trabajos]]** y los paga en el mismo mostrador. Los de los brotes están en el mismo tablero.
 - **Vende [[Bolsas|bolsas]] más grandes**, un tamaño por vez.
 - **Cobra tu deuda** si no pudiste pagar un rescate: mirá [[Caer]].
 

@@ -75,13 +75,13 @@ function makeRoom({ bags, rivals }: Progress): Rival | null {
 /**
  * Has the foe that has just beaten the character take its share out of the bag they left, and answers what
  * became of it. A rival grows by a rank and takes something else, until its hands are full at the last one.
- * Null when nobody stays: a single life, nothing worth taking, or a foe that never does, as a risen body.
+ * Null when nobody stays: a single life, nothing worth taking, or a foe that never does, as a risen body or one somebody asked about.
  */
 export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 	let { lastBlow: blow, progress, room, seed } = game;
 	if (blow?.by !== "foe" || progress.world.hardcore || !canBeRival(blow.species)) return null;
 	let foe = room.foes.find(({ id, species }) => id === blow.id && species === blow.species);
-	if (foe === undefined || foe.risen !== undefined) return null;
+	if (foe === undefined || foe.risen !== undefined || foe.request !== undefined) return null;
 	let known = rivalOf(progress, foe);
 	if (known !== null) {
 		if (known.rank === RIVALS.ranks.length) return newsOf(known, nothing());
@@ -139,7 +139,7 @@ export function raiseRival(
  * The room a rival waits in: the one where the character fell, or the closest by its doors that is a common
  * fight, belongs to nobody else and lets the character go down without facing it.
  */
-function roomFor(
+export function roomFor(
 	rooms: ReadonlyArray<Room>,
 	from: number,
 	taken: ReadonlySet<number>,
@@ -156,7 +156,7 @@ function roomFor(
 }
 
 /** The free spot of a room closest to where the character fell, away from the doors and from anyone else. */
-function spotFor(room: Room, { species, x, y }: Rival): Vector {
+export function spotFor(room: Room, { species, x, y }: Pick<Rival, "species" | "x" | "y">): Vector {
 	let ground = room.world?.ground ?? room.tiles.map((row) => ".".repeat(row.length));
 	let home = maskOf(room.tiles, ground, habitatOf(species));
 	let free = hasSpots(home) ? home : maskOf(room.tiles, ground, SAFE_GROUND);

@@ -56,6 +56,8 @@ export default {
 		guardian: "Hablar con Noa",
 		lost: "Acercarte",
 		remains: "Mirar de cerca",
+		awaited: "Hablarle",
+		pick: "Levantar",
 	},
 	notices: {
 		shut: "Las puertas se cerraron.",

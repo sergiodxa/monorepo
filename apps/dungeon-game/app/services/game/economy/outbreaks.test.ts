@@ -14,8 +14,7 @@ import { hasBoss, isCity } from "../world/strata";
 
 import type { Account, Stirring } from "./state";
 
-import { favorToday, hear, newsFrom, readLetter, sendLetters, whoKnows } from "./adventurers";
-import { tripEarnings } from "./expedition";
+import { hear, newsFrom, readLetter, sendLetters, whoKnows } from "./adventurers";
 import {
 	containmentJobs,
 	containOutbreak,
@@ -203,17 +202,6 @@ describe("the other adventurers", () => {
 		}
 		expect(account.economy.letters).toHaveLength(12);
 		expect(account.economy.letters[0]!.day).toBe(20);
-	});
-
-	test("ask for a mission now and then, once they trust the character", () => {
-		let days = Array.from({ length: 200 }, (_, day) => day + 1);
-		let favors = (reputation: number) =>
-			days.map((day) => favorToday({ seed: 5, speciesAt }, accountWith({ day, reputation })));
-		expect(favors(59).every((favor) => favor === null)).toBe(true);
-		let asked = favors(60).filter((favor) => favor !== null);
-		expect(asked.length).toBeGreaterThan(30);
-		expect(asked.length).toBeLessThan(90);
-		expect(asked[0]!.job.pay / tripEarnings(5)).toBeCloseTo(0.35, 1);
 	});
 });
 

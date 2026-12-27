@@ -916,7 +916,13 @@ test("a save from before the town opens at home", async () => {
 	if (!isSuccess(read)) throw read.error;
 	let game = new Game(read.data.seed, read.data.progress);
 
-	expect(game).toMatchObject({ place: "home", floor: 0, people: [], progress });
+	let { requests } = game.progress;
+	expect(game).toMatchObject({
+		place: "home",
+		floor: 0,
+		people: [],
+		progress: { ...progress, requests },
+	});
 	expect(game.nearby()?.kind).toBe("bed");
 	expect(game.room.fixtures.map((one) => one.kind)).toEqual([
 		"bed",

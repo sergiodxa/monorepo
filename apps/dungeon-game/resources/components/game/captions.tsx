@@ -22,6 +22,7 @@ import { allyTaught, spellTaught } from "~/app/services/play/lessons";
 import { spellName } from "~/app/services/play/magic-texts";
 import { THUMBS } from "~/app/services/play/overlay";
 import { SAFE } from "~/app/services/play/page";
+import { requestText } from "~/app/services/play/requests";
 import { storyText, wordText } from "~/app/services/play/story-words";
 import { legendOf } from "~/app/services/play/world-words";
 
@@ -118,6 +119,7 @@ function newsOf({ engine, t, tidings }: Play, speech: Speech): string | null {
 	let news =
 		legendOf(t, speech) ??
 		wordText(t, engine, speech) ??
+		requestText(t, speech) ??
 		storyText(t, speech) ??
 		tidings.lineFor(speech);
 	return news ?? (engine.building === "church" ? prayingText(t, speech) : null);

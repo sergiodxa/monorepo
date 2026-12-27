@@ -12,6 +12,7 @@ import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { WOUNDS } from "~/app/services/game/balance";
 import { otherHand } from "~/app/services/game/gear";
+import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
@@ -423,6 +424,7 @@ const MAP = {
 	stairsHere: "#a04a28",
 	guardian: "#d83848",
 	guardianLit: "#ffb0a0",
+	request: "#8ce0ff",
 } as const;
 
 /** Draws the map of the floor in its place, as much of it as fits there. */
@@ -465,6 +467,14 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 			context.fillStyle = MAP.guardianLit;
 			context.fillRect(x + 2.5, y + 1.5, 0.5, 1);
 			context.fillRect(x + 4, y + 1.5, 0.5, 1);
+			continue;
+		}
+		if (isAskedAbout(game, room)) {
+			context.fillStyle = MAP.edge;
+			context.fillRect(x + 2, y, 3, height);
+			context.fillStyle = MAP.request;
+			context.fillRect(x + 2.5, y + 0.5, 2, height - 3);
+			context.fillRect(x + 2.5, y + height - 2, 2, 1.5);
 			continue;
 		}
 		if (!walked) continue;

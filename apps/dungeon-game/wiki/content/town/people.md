@@ -34,7 +34,7 @@ Between these three they know every floor. Ask before each trip: if there is an 
 With a good name they also:
 
 - **Write to you** when something begins below. The letters wait at [[Home]].
-- **Ask for a favor** on some days. You find it on the board of the Guild, it lasts {{economy.FAVOR.days}} days and pays about {{percent economy.FAVOR.pay}} of what a normal trip to your deepest floor earns. See [[town/jobs|Jobs and favors]].
+- **Ask you for something**, as the neighbors do. A sign over their head tells you who has a request today. See [[town/jobs|Jobs and favors]].
 - **Give back something you lost.** If pieces from your lost bag are for sale in town, the first of the three you talk to brings you the best one, for free and once for each bag. If your bag is full, they keep it until you make room.
 
 ### The rest of the Guild

@@ -56,6 +56,8 @@ export default {
 		guardian: "Talk to Noa",
 		lost: "Go to them",
 		remains: "Look closer",
+		awaited: "Talk to them",
+		pick: "Pick it up",
 	},
 	notices: {
 		shut: "The doors closed behind you.",
