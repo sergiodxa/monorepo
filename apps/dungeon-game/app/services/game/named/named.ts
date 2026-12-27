@@ -45,10 +45,12 @@ interface InUse {
 
 /** The pieces with a name in use, from the right hand to the ring or the amulet. */
 function inUse(gear: Gear): InUse[] {
-	return SLOTS.flatMap((slot) => {
+	let used: InUse[] = [];
+	for (let slot of SLOTS) {
 		let piece = gear[slot];
-		return piece === null || piece.unique === null ? [] : [{ piece, power: NAMED[piece.unique] }];
-	});
+		if (piece !== null && piece.unique !== null) used.push({ piece, power: NAMED[piece.unique] });
+	}
+	return used;
 }
 
 /** What the piece itself does, or nothing for one without a name. */
@@ -58,8 +60,10 @@ export function powerOfPiece(piece: Equipment | null | undefined): NamedPower {
 
 /** The effects of the character with what the pieces in use change of them. */
 export function withNamed<E extends GrowthEffects>(effects: E, gear: Gear): E {
+	let used = inUse(gear);
+	if (used.length === 0) return effects;
 	let changed = { ...effects };
-	for (let { power } of inUse(gear)) {
+	for (let { power } of used) {
 		for (let [name, amount] of Object.entries(power.effects ?? {}) as [
 			keyof GrowthEffects,
 			number,

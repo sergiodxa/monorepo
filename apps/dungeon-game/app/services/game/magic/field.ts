@@ -277,6 +277,8 @@ export class SpellField {
 
 	/** Advances everything by a step, and keeps the places that others leave as they end. */
 	step(world: SpellWorld, seconds: number): void {
+		let { bolts, falls, storms, zones: left } = this;
+		if (bolts.length + falls.length + storms.length + left.length === 0) return;
 		this.storms = this.storms.filter((storm) => this.#stepStorm(world, storm, seconds));
 		this.bolts = this.bolts.filter((bolt) => this.#stepBolt(world, bolt, seconds));
 		let zones = [...this.zones];

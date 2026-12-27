@@ -148,7 +148,11 @@ let last: { from: unknown[]; effects: Readonly<GrowthEffects> } | null = null;
 
 /** Whether two lists hold the same values in the same order. */
 function isSame(one: ReadonlyArray<unknown>, other: ReadonlyArray<unknown>): boolean {
-	return one.length === other.length && one.every((value, index) => value === other[index]);
+	if (one.length !== other.length) return false;
+	for (let index = 0; index < one.length; index++) {
+		if (one[index] !== other[index]) return false;
+	}
+	return true;
 }
 
 /**

@@ -51,19 +51,21 @@ export function levelBonus(level: number): number {
 	return LAYER.bonus * (layerWorth(level) - 1);
 }
 
+/** Adds the scores of a layer to what the ones before are worth. */
+function addLayer(worth: Attributes, layer: Attributes, each: number): void {
+	for (let name of ATTRIBUTES) worth[name] += layer[name] * each;
+}
+
 /**
  * Every layer and the bonus of the level added up, in points of the first level. On the first level it is
  * the scores themselves.
  */
 export function worthOf(growth: GrowthProgress, attributes: Attributes): Attributes {
 	let worth = noAttributes();
-	for (let name of ATTRIBUTES) {
-		let points = levelBonus(levelOf(growth));
-		for (let [index, layer] of [...growth.layers, attributes].entries()) {
-			points += layer[name] * layerWorth(index + 1);
-		}
-		worth[name] = points;
-	}
+	let bonus = levelBonus(levelOf(growth));
+	for (let name of ATTRIBUTES) worth[name] = bonus;
+	for (let [index, layer] of growth.layers.entries()) addLayer(worth, layer, layerWorth(index + 1));
+	addLayer(worth, attributes, layerWorth(levelOf(growth)));
 	return worth;
 }
 

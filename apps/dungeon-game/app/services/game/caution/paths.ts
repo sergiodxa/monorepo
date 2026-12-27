@@ -83,6 +83,7 @@ function wayOver(
 			if (row < 0 || row >= rows || (y === 0 && row !== Math.floor(tile / columns))) continue;
 			let middle = standingOn(tile % columns, Math.floor(tile / columns));
 			if (next === start) return directionTo(from, middle);
+			if (reached.has(next)) continue;
 			let spot = standingOn(next % columns, row);
 			if (!isSolid(room, spot.x, spot.y) && accepts(spot)) reached.add(next);
 		}

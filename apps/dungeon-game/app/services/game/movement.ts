@@ -10,22 +10,20 @@
 import type { Room, Vector } from "./types";
 
 import { directionTo } from "./combat";
-import { isClear, isDoorway, isSolid, sizeOf, STEPS, TILE } from "./floor";
+import { isClear, isDoorway, isSolid, sizeOf, TILE } from "./floor";
+import { nextTile } from "./way-map";
 
 /** Half the width of a figure's feet, and how far they reach up from its position. */
 const FEET = { half: 5, height: 6 } as const;
 
 /** Whether a figure standing at a point would overlap something solid, or a doorway for a foe. */
 function overlaps(room: Room, x: number, y: number, foe: boolean): boolean {
-	let corners = [
-		[x - FEET.half, y],
-		[x + FEET.half, y],
-		[x - FEET.half, y - FEET.height],
-		[x + FEET.half, y - FEET.height],
-	] as const;
-	return corners.some(
-		([cornerX, cornerY]) => isSolid(room, cornerX, cornerY) || (foe && isDoorway(cornerX, cornerY)),
-	);
+	let left = x - FEET.half;
+	let right = x + FEET.half;
+	let top = y - FEET.height;
+	let stops = (cornerX: number, cornerY: number) =>
+		isSolid(room, cornerX, cornerY) || (foe && isDoorway(cornerX, cornerY));
+	return stops(left, y) || stops(right, y) || stops(left, top) || stops(right, top);
 }
 
 /** Whether the character's whole feet fit at a point of a room. */
@@ -53,10 +51,11 @@ export function move(
 
 /** Whether a figure's whole feet can go straight from one point to another. */
 function isStraight(room: Room, from: Vector, to: Vector): boolean {
-	return [-FEET.half, FEET.half].every((x) =>
-		[0, -FEET.height].every((y) =>
-			isClear(room, { x: from.x + x, y: from.y + y }, { x: to.x + x, y: to.y + y }),
-		),
+	let isFreeBy = (x: number, y: number) =>
+		isClear(room, { x: from.x + x, y: from.y + y }, { x: to.x + x, y: to.y + y });
+	let { half, height } = FEET;
+	return (
+		isFreeBy(-half, 0) && isFreeBy(-half, -height) && isFreeBy(half, 0) && isFreeBy(half, -height)
 	);
 }
 
@@ -96,21 +95,9 @@ export function wayTo(room: Room, from: Vector, to: Vector): Vector {
 		let row = Math.min(rows - 1, Math.max(0, Math.floor((y - FEET.height / 2) / TILE)));
 		return row * columns + column;
 	}
-	let start = tileUnder(from);
-	let reached = new Set([tileUnder(to)]);
-	for (let tile of reached) {
-		for (let { x, y } of Object.values(STEPS)) {
-			let next = tile + y * columns + x;
-			if (next === start) {
-				return directionTo(from, standingOn(tile % columns, Math.floor(tile / columns)));
-			}
-			let row = Math.floor(next / columns);
-			let isNeighbor = y !== 0 || row === Math.floor(tile / columns);
-			let { x: middle, y: feet } = standingOn(next % columns, row);
-			if (isNeighbor && row >= 0 && row < rows && !isSolid(room, middle, feet)) reached.add(next);
-		}
-	}
-	return directionTo(from, to);
+	let next = nextTile(room, tileUnder(from), tileUnder(to), standingOn);
+	if (next === null) return directionTo(from, to);
+	return directionTo(from, standingOn(next % columns, Math.floor(next / columns)));
 }
 
 /** Whether nobody but the character can stand somewhere: something solid or a doorway takes it. */

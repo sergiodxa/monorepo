@@ -56,6 +56,27 @@ describe(wayTo, () => {
 		expect(walk(poolRoom(ground), { x: 60, y: 90 }, { x: 260, y: 90 })).toBeLessThan(3);
 	});
 
+	test("takes the short way as soon as a pillar on it breaks", () => {
+		let room = poolRoom(".");
+		let from = { x: 60, y: 90 };
+		let to = { x: 260, y: 90 };
+		for (let row = 3; row < 10; row++) room.tiles[row] = `#${".".repeat(8)}oo${".".repeat(8)}#`;
+		let near = { x: 136, y: 90 };
+		expect(wayTo(room, near, to).y).toBeGreaterThan(0);
+		room.tiles[4] = TILES[4]!;
+		expect(wayTo(room, near, to).y).toBeLessThan(0);
+		expect(walk(room, from, to)).toBeLessThan(3);
+	});
+
+	test("goes around a pool that appears after the way was known", () => {
+		let room = poolRoom(".");
+		room.tiles[5] = `#${".".repeat(8)}oo${".".repeat(8)}#`;
+		let to = { x: 260, y: 90 };
+		expect(walk(room, { x: 60, y: 90 }, to)).toBeLessThan(3);
+		room.world!.ground = poolRoom("w").world!.ground;
+		expect(walk(room, { x: 60, y: 90 }, to)).toBeLessThan(3);
+	});
+
 	test("walks straight through shallow water", () => {
 		expect(wayTo(poolRoom("~"), { x: 60, y: 90 }, { x: 260, y: 90 })).toEqual({ x: 1, y: 0 });
 	});

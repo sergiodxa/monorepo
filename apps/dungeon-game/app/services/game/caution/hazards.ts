@@ -110,6 +110,7 @@ function gushIn({ floor, room }: Game): Hazard[] {
 
 /** What lies on the floor or flies to it, and bursts: spores, silk on fire, the charge of a Muki. */
 function burstsIn({ room }: Game): Hazard[] {
+	if ((room.bursts ?? []).length + (room.throws ?? []).length === 0) return [];
 	let bursts = (room.bursts ?? []).map((burst) =>
 		around(burst, burst, burst.radius, burst.lands - burst.time),
 	);
@@ -122,5 +123,5 @@ function burstsIn({ room }: Game): Hazard[] {
 /** Everything the floor of the room is about to do. */
 export function hazardsOf(game: Game): Hazard[] {
 	if (game.room.world === undefined) return burstsIn(game);
-	return [...cartIn(game), ...jetsIn(game), ...gushIn(game), ...burstsIn(game)];
+	return cartIn(game).concat(jetsIn(game), gushIn(game), burstsIn(game));
 }

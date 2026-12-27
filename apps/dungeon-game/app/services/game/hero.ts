@@ -237,7 +237,8 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 		(hero.stamina > 0 || game.runsFreely) &&
 		limit === null;
 	let base = speedDuring(game, running);
-	let speed = (limit === null ? base : Math.min(base, limit)) * game.effects.speed;
+	let { cost, runCost, speed: pace } = game.effects;
+	let speed = (limit === null ? base : Math.min(base, limit)) * pace;
 	game.running = running;
 	hero.moving = wants && speed > 0;
 	let turns = (isFree(hero) && hero.guard === null) || hero.action.kind === "drink";
@@ -246,7 +247,6 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	else if (turns && hero.moving) hero.facing = facingOf(controls.move);
 	if (!hero.moving) return;
 	if (running && !game.runsFreely) {
-		let { cost, runCost } = game.effects;
 		hero.stamina = Math.max(0, hero.stamina - STAMINA_COST.run * cost * runCost * seconds);
 		hero.breath = STAMINA.delay;
 	}
@@ -560,8 +560,8 @@ function recover(game: Game, seconds: number): void {
 	}
 	if (hero.breath > 0) return;
 	let held = hero.guard === null ? 1 : 0.35;
-	let gained = STAMINA.perSecond * game.effects.recovery * held * seconds;
-	hero.stamina = Math.min(game.effects.stamina, hero.stamina + gained);
+	let { recovery, stamina } = game.effects;
+	hero.stamina = Math.min(stamina, hero.stamina + STAMINA.perSecond * recovery * held * seconds);
 }
 
 /**

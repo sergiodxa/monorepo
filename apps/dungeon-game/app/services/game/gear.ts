@@ -74,7 +74,12 @@ export function weaponIn(gear: Gear, hand: Hand): WeaponItem | null {
 
 /** The weapons held, from the right hand to the left. */
 export function weaponsOf(gear: Gear): WeaponItem[] {
-	return HANDS.flatMap((hand) => weaponIn(gear, hand) ?? []);
+	let held: WeaponItem[] = [];
+	for (let hand of HANDS) {
+		let weapon = weaponIn(gear, hand);
+		if (weapon !== null) held.push(weapon);
+	}
+	return held;
 }
 
 /** The weapon that fills both hands, or null. */
@@ -191,11 +196,12 @@ export function isHeavy(material: Material): boolean {
 
 /** Whether the armor worn slows the character down: at least two of its three pieces are heavy. */
 export function isBurdened(gear: Gear): boolean {
-	let heavy = ARMOR_SLOTS.filter((slot) => {
+	let heavy = 0;
+	for (let slot of ARMOR_SLOTS) {
 		let piece = gear[slot];
-		return piece !== null && isHeavy(piece.material);
-	});
-	return heavy.length >= HEAVY_FROM;
+		if (piece !== null && isHeavy(piece.material)) heavy++;
+	}
+	return heavy >= HEAVY_FROM;
 }
 
 /** Whether a piece is close to breaking, which the page warns about. */

@@ -363,12 +363,12 @@ export function stepMission(game: Game): void {
 
 /** The foes awake near the character, which count as being surrounded. */
 export function nearHero({ hero, room }: Pick<Game, "hero" | "room">): number {
-	return room.foes.filter(
-		(foe) =>
-			isAwake(foe) &&
-			!isBeaten(foe) &&
-			Math.hypot(foe.x - hero.x, foe.y - hero.y) <= SURROUNDED.reach,
-	).length;
+	let near = 0;
+	for (let foe of room.foes) {
+		if (!isAwake(foe) || isBeaten(foe)) continue;
+		if (Math.hypot(foe.x - hero.x, foe.y - hero.y) <= SURROUNDED.reach) near++;
+	}
+	return near;
 }
 
 /** What the skills multiply a blow on a foe by, and whether it is a critical one. */

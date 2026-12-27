@@ -93,21 +93,17 @@ export function isShut({ foes, world }: MaybeWorld): boolean {
 	return world?.shut === true && foes.some((foe) => !isBeaten(foe) && !isGuardian(foe.species));
 }
 
-/** The ground nobody walks on, which arrows, spells and eyes go over: deep water and lava. */
-const DEEP = "wl";
-
-/** Whether the ground of a tile keeps everyone on foot out of it. */
+/**
+ * Whether the ground of a tile keeps everyone on foot out of it, while arrows, spells and eyes go over: deep
+ * water and lava.
+ */
 export function isDeep(ground: string | undefined): boolean {
-	return ground !== undefined && ground !== "" && DEEP.includes(ground);
+	return ground === "w" || ground === "l";
 }
 
-/** The row and the column of the tile under a point, or the closest one when it is past the edge. */
-function tileUnder(room: Room, x: number, y: number): { column: number; row: number } {
-	let { columns, rows } = sizeOf(room);
-	return {
-		column: Math.min(columns - 1, Math.max(0, Math.floor(x / TILE))),
-		row: Math.min(rows - 1, Math.max(0, Math.floor(y / TILE))),
-	};
+/** The tile of a line of them that holds a place along it, or the closest one when it is past the edge. */
+function under(place: number, count: number): number {
+	return Math.min(count - 1, Math.max(0, Math.floor(place / TILE)));
 }
 
 /**
@@ -115,11 +111,11 @@ function tileUnder(room: Room, x: number, y: number): { column: number; row: num
  * furniture. Past the edge, a doorway stays open unless it is shut.
  */
 export function isWall(room: MaybeWorld, x: number, y: number): boolean {
-	let { columns, rows } = sizeOf(room);
-	let isOutside = x < 0 || y < 0 || x >= columns * TILE || y >= rows * TILE;
+	let { tiles } = room;
+	let columns = tiles[0]!.length;
+	let isOutside = x < 0 || y < 0 || x >= columns * TILE || y >= tiles.length * TILE;
 	if (isOutside && isShut(room)) return true;
-	let { column, row } = tileUnder(room, x, y);
-	return room.tiles[row]![column] !== ".";
+	return tiles[under(y, tiles.length)]![under(x, columns)] !== ".";
 }
 
 /** The dummy whose own solid tile holds a point, which an arrow or a spell hits instead of a wall. */
@@ -132,8 +128,10 @@ export function dummyAt({ foes }: Pick<Room, "foes">, x: number, y: number): Foe
 
 /** Whether nobody can stand on a point: a wall, a pillar, deep water or lava. */
 export function isSolid(room: MaybeWorld, x: number, y: number): boolean {
-	let { column, row } = tileUnder(room, x, y);
-	return isDeep(room.world?.ground[row]?.[column]) || isWall(room, x, y);
+	if (isWall(room, x, y)) return true;
+	let { tiles, world } = room;
+	if (world === undefined) return false;
+	return isDeep(world.ground[under(y, tiles.length)]?.[under(x, tiles[0]!.length)]);
 }
 
 /** Whether a point is in a doorway, where foes never step. */
