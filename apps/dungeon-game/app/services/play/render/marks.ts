@@ -14,6 +14,7 @@ import { snap } from "~/resources/art/sprite";
 
 import type { Brush, Scene, Standing } from "./scene";
 
+import { drawBeam } from "./beam";
 import { drawEffectAt } from "./studio";
 
 /** Below everything that stands, for what lies on the floor. */
@@ -34,6 +35,7 @@ const PAINTS: Readonly<Record<MarkKind, string>> = {
 	web: "#e8ecff",
 	ice: "#80dcff",
 	wave: "#58b8f0",
+	beam: "#ffe9a0",
 	burst: "#ff7a3c",
 };
 
@@ -142,9 +144,14 @@ function cracksOf({ context }: Brush, scene: Scene): Standing[] {
 }
 
 /** Draws every warning over the dark: a rim as wide as the blow, which fills up until it lands. */
-export function drawWarnings({ context }: Brush, scene: Scene): void {
+export function drawWarnings(brush: Brush, scene: Scene): void {
+	let { context } = brush;
 	for (let mark of marksIn(scene)) {
 		let { kind, lands, lasts, radius, time } = mark;
+		if (kind === "beam") {
+			drawBeam(brush, scene, mark);
+			continue;
+		}
 		let isWarning = time < lands;
 		let share = Math.min(1, time / lands);
 		if (mark.isWay === true) {

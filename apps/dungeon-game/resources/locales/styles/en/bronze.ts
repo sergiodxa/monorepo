@@ -12,6 +12,17 @@ export default {
 	name: "The city of bronze",
 	note: "The floor moves on its own there. Mind where it takes you.",
 	wound: "the machines of the city of bronze",
-	attacks: {},
-	species: {},
+	attacks: {
+		"gear-one": "First blow",
+		"gear-two": "Second blow",
+		"gear-three": "Third blow",
+		"bronze-leap": "Leap from both sides",
+		"owl-beam": "Beam of light",
+		"bronze-quill": "Bronze feather",
+	},
+	species: {
+		"bronze-hound": { one: "bronze hound", many: "bronze hounds", gender: "m" },
+		automaton: { one: "automaton", many: "automatons", gender: "m" },
+		"bronze-owl": { one: "bronze owl", many: "bronze owls", gender: "m" },
+	},
 } satisfies StyleTexts<"bronze">;

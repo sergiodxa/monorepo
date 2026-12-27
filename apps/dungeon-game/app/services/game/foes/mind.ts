@@ -23,6 +23,7 @@ export type MarkKind =
 	| "ice"
 	| "bite"
 	| "wave"
+	| "beam"
 	| "burst";
 
 /** A place an attack is about to land on, or that goes on hurting after it has. */

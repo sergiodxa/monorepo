@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const BRONZE_SPECIES = [] as const;
+export const BRONZE_SPECIES = ["bronze-hound", "automaton", "bronze-owl"] as const;
