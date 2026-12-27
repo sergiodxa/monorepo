@@ -29,6 +29,7 @@ import type { Brush, Scene } from "./scene";
 
 import { drawAimed, drawOrders } from "./aim";
 import { alliesOf, drawAllySigns, drawDarts } from "./allies/index";
+import { Errands } from "./errands";
 import {
 	drawField,
 	drawInscribed,
@@ -85,6 +86,9 @@ export class Renderer {
 		pixel: 1,
 		hud: { shape: "wide", unit: DETAIL },
 	};
+
+	/** What is made ready for the rooms the character may go to next. */
+	readonly #errands = new Errands();
 
 	/** Draws the game on a canvas, and its status on another one over it. */
 	constructor(context: CanvasRenderingContext2D, status: CanvasRenderingContext2D) {
@@ -170,6 +174,7 @@ export class Renderer {
 		else drawNight(brush);
 		context.restore();
 		context.restore();
+		this.#errands.run(artwork, game);
 		this.#drawStatus(scene);
 		if (tricks?.greens !== true) return;
 		this.#greens.paint(context, curveOf(game, scene.hour));

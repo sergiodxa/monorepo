@@ -19,8 +19,11 @@ export function keyOf(floor: number, room: number): string {
 	return `${floor}/${room}`;
 }
 
-/** The rooms of a floor with their foes, before anything the character did there. */
-function bareFloor(seed: number, { day, world }: Progress, floor: number): Room[] {
+/**
+ * The rooms of a floor with their foes, before anything the character did there. It changes nothing of the
+ * playthrough, so a floor may be looked at before anybody walks it.
+ */
+export function bareFloor(seed: number, { day, world }: Progress, floor: number): Room[] {
 	let rooms: Room[] = createFloor(seed, { day, floor, world, cast: CAST });
 	for (let room of rooms) {
 		let boss = room.world?.boss ?? null;

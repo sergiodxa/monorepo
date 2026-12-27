@@ -43,6 +43,16 @@ export function stateOf({ tiles, world }: RoomWithWorld): string {
 	return [...tiles, ...world.fixtures.map(({ kind, used }) => `${kind}${used ?? ""}`)].join();
 }
 
+/**
+ * Everything the first picture of a room depends on, so one put together before the character got to a
+ * floor is known to be of the very room they find there. Who waits in it and its doors do not show in it.
+ */
+export function sketchOf(floor: number, { id, tiles, world }: RoomWithWorld): string {
+	let { boss: _boss, guardian: _guardian, shut: _shut, ...look } = world;
+	let fixtures = world.fixtures.map((fixture) => ({ ...fixture, used: fixture.used ?? false }));
+	return JSON.stringify([floor, id, tiles, { ...look, fixtures }]);
+}
+
 /** The upper left corner of every pillar of a room. */
 export function pillarsOf({ tiles }: Pick<Room, "tiles">): Vector[] {
 	return tiles.flatMap((line, row) =>

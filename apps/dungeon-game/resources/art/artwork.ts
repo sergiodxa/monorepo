@@ -76,7 +76,7 @@ import { DETAIL, drawGrid, enlarge, toPicture } from "./sprite";
 import * as stairs from "./stairs";
 import { Gallery } from "./strata/gallery";
 import { lookOf } from "./strata/paint";
-import { assembleWorldRoom, pillarsOf, stateOf } from "./strata/pictures";
+import { assembleWorldRoom, pillarsOf, sketchOf, stateOf } from "./strata/pictures";
 import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./tiles";
 import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
@@ -209,6 +209,11 @@ export interface Arms {
 export interface Artwork {
 	/** The picture of a room, put together the first time and kept for as long as the room exists. */
 	roomOf: (room: Room, place: Omit<Place, "seed">) => RoomPicture & { world?: WorldPicture };
+	/**
+	 * What to do to have rooms of a floor nobody walked yet put together, one step for each. They wait for
+	 * the character until others are foreseen, and a room that came out different is put together again.
+	 */
+	foresee: (rooms: ReadonlyArray<Room>, floor: number) => Array<() => void>;
 	/** The stratum of a floor, or null while it is being painted; asking for it has it painted. */
 	stratumOf: (
 		world: Pick<RoomWorld, "rules" | "stratum" | "style">,
@@ -526,6 +531,8 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 	let deep = new WeakMap<Room, { picture: WorldRoomPicture; pillars: Vector[]; state: string }>();
 	WORKSHOP.open();
 	let stratumOf: Artwork["stratumOf"] = (world, floor) => GALLERY.find(lookOf(world, floor));
+	/** The rooms of the floor below that are already put together, by all that shows in them. */
+	let ahead = new Map<string, WorldRoomPicture>();
 	let worldRoomOf = (room: Room, world: RoomWorld, place: Omit<Place, "seed">) => {
 		let { id, tiles } = room;
 		let known = deep.get(room);
@@ -534,7 +541,12 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		let stratum = stratumOf(world, place.floor);
 		if (stratum === null) return null;
 		let pillars = known?.pillars ?? pillarsOf(room);
-		let picture = assembleWorldRoom(stratum, { id, tiles, world }, { ...place, seed }, pillars);
+		let sketch =
+			ahead.size === 0 || known !== undefined ? "" : sketchOf(place.floor, { id, tiles, world });
+		let picture =
+			ahead.get(sketch) ??
+			assembleWorldRoom(stratum, { id, tiles, world }, { ...place, seed }, pillars);
+		ahead.delete(sketch);
 		deep.set(room, { picture, pillars, state });
 		return picture;
 	};
@@ -542,6 +554,17 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 	let surroundings = new Map<Tilesheet, Picture>();
 	return {
 		stratumOf,
+		foresee(rooms, floor) {
+			ahead.clear();
+			return rooms.map(({ id, tiles, world }) => () => {
+				let stratum = world === undefined ? null : stratumOf(world, floor);
+				if (stratum === null || world === undefined) return;
+				let room = { id, tiles, world };
+				let place = { place: "floor", floor, seed } as const;
+				let picture = assembleWorldRoom(stratum, room, place, pillarsOf(room));
+				ahead.set(sketchOf(floor, room), picture);
+			});
+		},
 		roomOf(room, place) {
 			let { world } = room;
 			let whole = world === undefined ? null : worldRoomOf(room, world, place);
