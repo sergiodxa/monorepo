@@ -11,11 +11,10 @@ import type { Result } from "@sdxc/result";
 import { Canvas, color } from "@sdxc/raster";
 import { isFailure, success, wrap } from "@sdxc/result";
 
-import { paintGrid } from "./imprint";
-
 import type { Paint } from "./keeper";
 import type { Packed } from "./packing";
 
+import { paintGrid } from "./imprint";
 import { KEEPER } from "./keeper";
 import { pack, unpack } from "./packing";
 

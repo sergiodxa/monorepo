@@ -10,6 +10,8 @@ import type { GodId } from "~/app/services/game/types";
 
 import type { Pixels } from "../sprite";
 
+import { handOver } from "../packing";
+
 import { paintStatue } from "./statues";
 
 /** A great statue once it is painted. */
@@ -21,6 +23,7 @@ export interface Delivery {
 addEventListener("message", ({ data: gods }: MessageEvent<ReadonlyArray<GodId>>) => {
 	for (let god of gods) {
 		let pixels = paintStatue(god);
-		postMessage({ god, pixels } satisfies Delivery, { transfer: [pixels.data.buffer] });
+		let transfer = handOver([pixels]);
+		postMessage({ god, pixels } satisfies Delivery, { transfer });
 	}
 });

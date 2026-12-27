@@ -10,6 +10,8 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import type { GodId } from "~/app/services/game/types";
 
+import type { Delivery } from "./worker";
+
 import { GREAT_STATUES, paintStatue } from "./statues";
 import { Workshop } from "./workshop";
 
@@ -35,8 +37,9 @@ async function expectAll(): Promise<void> {
 	}
 }
 
-test("arrive from a thread of their own", async () => {
+test("arrive from a thread of their own, already packed", async () => {
 	let hired = vi.fn();
+	let deliveries: Delivery[] = [];
 	let Own = Worker;
 	vi.stubGlobal(
 		"Worker",
@@ -44,11 +47,16 @@ test("arrive from a thread of their own", async () => {
 			constructor(url: string | URL, options?: WorkerOptions) {
 				super(url, options);
 				hired();
+				this.addEventListener("message", ({ data }: MessageEvent<Delivery>) => {
+					deliveries.push(data);
+				});
 			}
 		},
 	);
 	await expectAll();
 	expect(hired).toHaveBeenCalledOnce();
+	expect(deliveries).toHaveLength(GODS.length);
+	expect(deliveries.filter(({ pixels }) => pixels.packed === undefined)).toEqual([]);
 });
 
 test("are carved on the page where no thread can start", async () => {
