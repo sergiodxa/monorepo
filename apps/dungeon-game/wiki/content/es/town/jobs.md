@@ -14,7 +14,7 @@ El tablón de [[El Gremio]] te paga por cosas que igual ibas a hacer abajo, y es
 
 ## Cómo funcionan
 
-- El tablón cambia todos los días.
+- El tablón cambia todos los días, también en las [[Ciudades|ciudades]], donde podés dormir para ver el siguiente.
 - Podés tener uno por vez, contando los brotes.
 - Solo cuenta lo que hacés después de tomarlo.
 - Hay que entregarlo en el Gremio, en el del pueblo o en el de una [[Ciudades|ciudad]] de abajo, antes de que termine su último día. Si hiciste el trabajo pero no llegaste a tiempo, lo perdiste.

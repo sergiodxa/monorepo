@@ -14,7 +14,7 @@ The board of [[The Guild]] pays you for things you would do below anyway, and it
 
 ## How they work
 
-- The board changes every day.
+- The board changes every day, also in the [[Cities|cities]], where you can sleep to see the next one.
 - You can have one at a time, outbreaks included.
 - It only counts what you do after you take it.
 - You have to hand it in at the Guild, in town or in a [[Cities|city]] below, before its last day ends. If you did the work but did not get there in time, you missed it.

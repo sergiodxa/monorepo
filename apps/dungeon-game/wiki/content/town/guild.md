@@ -15,8 +15,8 @@ The way down stays closed until you register here. Evaristo writes your name dow
 
 - Buys your [[Crystals]], always at the same price.
 - Posts [[Jobs|jobs]].
-- Has a board on the wall inside where you hire [[Companions]] for a trip.
-- Puts up the notices of the day on the board outside.
+- Has a board with a red roof on the wall inside, where you hire [[Companions]] for a trip.
+- Puts up the notices of the day on the board outside, with a blue roof.
 - Sells larger [[Bags]].
 - Tells you which stratum comes next: see [[Floors]].
 - Brings you back when you [[Falling|fall]], and charges for it.
@@ -44,7 +44,7 @@ Other adventurers spend some of their days here, and never the same ones for lon
 
 ## In the cities
 
-Every [[Cities|city]] below has a counter of the Guild with the same jobs, the same price for crystals and the same bags. The crystals you sell there count for your job, so you can finish it, be paid and take another without climbing. Companions are only hired in town.
+Every [[Cities|city]] below has a counter of the Guild with the same jobs, the same price for crystals and the same bags. The crystals you sell there count for your job, so you can finish it, be paid and take another without climbing. At each side of its door there is a board: the blue one has the notices, and the red one is for hiring [[Companions]]. Sleep at the inn of the city and all of it is new the next morning.
 
 ## What it knows
 

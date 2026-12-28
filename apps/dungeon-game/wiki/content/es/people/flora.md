@@ -18,5 +18,5 @@ Flora lleva una canasta de pan, y en su casa le deja flores a [[Týr]], que nunc
 
 ## Qué aprender de Flora
 
-- Lo que aprendés abajo es tuyo recién cuando rezás en la estatua de tu [[Casa|casa]].
+- Lo que aprendés abajo es tuyo recién cuando rezás en la estatua de tu [[Casa|casa]] o en la de una [[Ciudades|ciudad]].
 - Si te [[Caer|caés]] antes de rezar, lo perdés. Después de un buen viaje, primero rezá y después comprá.

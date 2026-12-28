@@ -15,8 +15,8 @@ La bajada está cerrada hasta que te anotás acá. Evaristo escribe tu nombre y 
 
 - Compra tus [[Cristales|cristales]], siempre al mismo precio.
 - Publica [[Trabajos|trabajos]].
-- Tiene un tablón en la pared, adentro, donde contratás [[Compañeros|compañeros]] para un viaje.
-- Pone los avisos del día en el tablón de afuera.
+- Tiene un tablón de techo rojo en la pared, adentro, donde contratás [[Compañeros|compañeros]] para un viaje.
+- Pone los avisos del día en el tablón de afuera, el de techo azul.
 - Vende [[Bolsas|bolsas]] más grandes.
 - Te dice qué estrato viene después: mirá [[Pisos]].
 - Te trae de vuelta cuando te [[Caer|caés]], y te lo cobra.
@@ -44,7 +44,7 @@ Otros aventureros pasan acá algunos de sus días, y van cambiando. Siempre est�
 
 ## En las ciudades
 
-Cada [[Ciudades|ciudad]] de abajo tiene un mostrador del Gremio con los mismos trabajos, el mismo precio para los cristales y las mismas bolsas. Los cristales que vendés ahí suman a tu trabajo, así que podés terminarlo, cobrarlo y tomar otro sin subir. La compañía se contrata solo en el pueblo.
+Cada [[Ciudades|ciudad]] de abajo tiene un mostrador del Gremio con los mismos trabajos, el mismo precio para los cristales y las mismas bolsas. Los cristales que vendés ahí suman a tu trabajo, así que podés terminarlo, cobrarlo y tomar otro sin subir. A cada lado de su puerta hay un tablón: el azul tiene los avisos, y el rojo es para contratar [[Compañeros|compañeros]]. Dormí en la posada de la ciudad y a la mañana siguiente todo eso es nuevo.
 
 ## Lo que sabe
 

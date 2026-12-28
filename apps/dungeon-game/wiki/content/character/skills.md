@@ -9,7 +9,7 @@ Each time you go up a [[Levels|level]] you choose one skill out of three, and yo
 
 ## Choosing
 
-The three skills appear in a window right after you go up. If none convinces you yet, **Choose later** leaves the choice for the next time you pray at the statue at [[Home]].
+The three skills appear in a window right after you go up. If none convinces you yet, **Choose later** leaves the choice for the next time you pray, at [[Home]] or in a [[Cities|city]].
 
 If a level of your game never brought its skill, that choice also waits for you at your next prayer.
 

@@ -10,7 +10,7 @@ La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te trae
 
 ## Qué perdés
 
-- Toda la experiencia que no habías escrito en tu estatua.
+- Toda la experiencia que no habías escrito rezando.
 - Tu bolsa, con sus cosas, cristales y monedas. Queda donde caíste, pero el enemigo que te venció puede quedarse con la mejor pieza de equipo que tenga, o con parte de sus cristales: mirá [[Rivales]].
 - Monedas por el rescate. Cuanto más abajo caíste, más cuesta: mirá [[Precios por piso]]. Sale de tus ahorros, y lo que falte queda como una deuda que el Gremio cobra de tus cristales.
 
@@ -30,7 +30,7 @@ El enemigo que te venció te espera cerca de tu bolsa, con más fuerza y con un 
 
 ## Antes de bajar
 
-- Rezá en tu estatua. Lo que ya está escrito no se pierde.
+- Rezá en tu estatua, o en la de una [[Ciudades|ciudad]] mientras bajás. Lo que ya está escrito no se pierde.
 - Dejá en el cofre lo que te dolería perder, y tus [[Grimorios|grimorios]] en la biblioteca.
 - Llevá una piedra de retorno en el [[Cinturón|cinturón]]. Media bolsa en casa vale más que una llena allá abajo.
 

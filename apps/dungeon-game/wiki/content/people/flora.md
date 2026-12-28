@@ -18,5 +18,5 @@ Flora carries a basket of bread and leaves flowers at home for [[Týr]], who has
 
 ## What to learn from Flora
 
-- What you learn below is yours only once you pray at the statue you have at [[Home]].
+- What you learn below is yours only once you pray at the statue you have at [[Home]], or at the one of a [[Cities|city]].
 - If you [[Falling|fall]] before praying, you lose it. After a good trip, pray first and shop later.

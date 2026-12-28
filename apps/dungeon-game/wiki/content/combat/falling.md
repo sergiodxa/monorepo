@@ -10,7 +10,7 @@ Your third [[Wounds|wound]] ends the trip. Somebody from [[The Guild]] carries y
 
 ## What you lose
 
-- All the experience you had not written down at your statue.
+- All the experience you had not written down by praying.
 - Your bag, with its items, crystals and coins. It stays where you fell, but the enemy that beat you may keep the best piece of equipment in it, or part of its crystals: see [[Rivals]].
 - Coins for the rescue. The deeper you fell, the more it costs: see [[Prices by floor]]. It comes out of your savings, and what is missing becomes a debt that the Guild takes from your crystals.
 
@@ -30,7 +30,7 @@ The enemy that beat you waits near your bag, stronger, with a name, and with a t
 
 ## Before you go down
 
-- Pray at your statue. What is written is never lost.
+- Pray at your statue, or at the one of a [[Cities|city]] on the way down. What is written is never lost.
 - Leave in the chest what you would hate to lose, and your [[Grimoires]] in the bookcase.
 - Carry a return stone on your [[Belt]]. Half a bag brought home is worth more than a full one left below.
 
