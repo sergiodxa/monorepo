@@ -1342,7 +1342,10 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   alive to go on fighting is a risk the player chooses.
 - The king of the skeletons is a lich, which is why it can raise them. Goblins and skeletons have mages too.
 - The slime king is huge. Each hit takes slimes off it, and it shrinks until it is the size of any other slime.
-- The rat king leads a great many weak rats, small enough for many to fit in a room.
+- The rat king leads a great many weak rats, small enough for many to fit in a room. Giant rats are another species.
+- No king runs out of servants, the lich included: it goes on calling until it falls. The player chooses between
+  leaving it alive to gain experience and defeating it soon to go on.
+- A small foe can be hit in an area larger than its drawing, so aiming at it is not hard.
 
 **Proposed**
 
@@ -1377,6 +1380,8 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 | Any               | Slime king     | Nobody: it sheds slimes                    | Leaps and crushes, less and less as it shrinks            |
 |                   | Rat king       | Rats                                       | Weak by itself, never alone                               |
 
+- The slime king is faster and hurts less the smaller it is. The slimes it shed stay in the room. It does not grow
+  back during the fight, but starts whole again once the character leaves the room.
 - Species whose boss already rules them have no king: wolves, spiders, minotaurs and hydras. Neither do machines,
   dragons, whose grown ones lead the whelps, or foes that live alone.
 
