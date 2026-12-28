@@ -21,7 +21,7 @@ Cada estrato pide algo distinto, y el orden cambia en cada partida. Preguntá en
 - **Ponete:** cualquier cosa. Si las cuevas te tocan primero, el regalo de tu dios y el cuero alcanzan para los primeros pisos.
 - **Llevá:** un [[Escudo|escudo]], para las flechas que no ves salir.
 - **Aprendé:** el sonido de cada aviso, y el [[Bloqueo a tiempo]].
-- **Jefe:** el [[enemies/minotaur|Minotauro]] embiste. Aprendé a correrte con una pared detrás.
+- **Jefe:** [[enemies/minotaur|Asterión]], el minotauro, embiste. Aprendé a correrte con una pared detrás.
 
 ## [[El bosque enterrado]]
 
@@ -35,7 +35,7 @@ Cada estrato pide algo distinto, y el orden cambia en cada partida. Preguntá en
 - **Ponete:** armadura liviana. El agua ya te frena bastante.
 - **Llevá:** rayos, como la [[Chispa]], o un [[Arco|arco]] para pelear desde la orilla.
 - **Aprendé:** a hacer que vengan a vos en piso seco.
-- **Jefe:** la [[enemies/hydra|Hidra]] es lenta y muerde de lejos. Si esquivás hacia un costado, la tenés.
+- **Jefe:** [[enemies/hydra|Lerna]], la hidra, es lenta y muerde de lejos. Si esquivás hacia un costado, la tenés.
 
 ## [[La forja de lo profundo]]
 

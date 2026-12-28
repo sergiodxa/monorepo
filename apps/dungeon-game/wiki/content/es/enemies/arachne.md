@@ -1,4 +1,4 @@
-Aracne espera al final de [[El bosque enterrado]] con dos [[Araña|arañas]]. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
+Aracne, la tejedora de veneno, espera al final de [[El bosque enterrado]] con dos [[Araña|arañas]]. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 

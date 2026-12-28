@@ -1,4 +1,4 @@
-El devoto del toro es alguien que vino al [[Laberinto]] buscando al [[Minotauro]], y se quedó a cuidar el camino. La cabeza de toro es de bronce, pero el hacha es de verdad.
+El devoto del toro es alguien que vino al [[Laberinto]] buscando a [[Asterión]], el minotauro, y se quedó a cuidar el camino. La cabeza de toro es de bronce, pero el hacha es de verdad.
 
 ## Ataques
 

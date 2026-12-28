@@ -22,11 +22,11 @@ Una de las [[Piezas con nombre|piezas con nombre]], y el trofeo de uno de los je
 
 ![Cuernos de Asterión](/images/items/asterion.png)
 
-Los cuernos de Asterión son una vincha con los cuernos del [[Minotauro]]. Hacen {{fight.UNIQUE.asterion}} veces más fuerte cada ataque cargado, con cualquier arma, y también la flecha de un arco tensado del todo.
+Los cuernos de Asterión son una vincha con los cuernos de [[Asterión]], el minotauro. Hacen {{fight.UNIQUE.asterion}} veces más fuerte cada ataque cargado, con cualquier arma, y también la flecha de un arco tensado del todo.
 
 ## Su historia
 
-Asterión es el nombre propio del Minotauro. Minotauro solo quiere decir el toro de Minos, el rey de Creta.
+Asterión es el nombre con el que nació. Minotauro solo quiere decir el toro de Minos, el rey de Creta.
 
 ## A quién le sirve
 
@@ -34,6 +34,6 @@ A quien espera el momento justo. Un ataque cargado después de aturdir ya saca m
 
 ## De dónde sale
 
-Los deja el [[Minotauro]] si el último golpe de la pelea es un ataque cargado. Mantené el botón cuando casi no le quede vida, y soltalo cuando descanse. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
+Los deja [[Asterión]] si el último golpe de la pelea es un ataque cargado. Mantené el botón cuando casi no le quede vida, y soltalo cuando descanse. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
 
 </spoiler>

@@ -1,4 +1,4 @@
-Acá pone sus huevos la Hidra. El coral creció sobre todas las paredes, el piso es de arena con huesos, y algunos huevos todavía brillan.
+Acá pone sus huevos [[enemies/hydra|Lerna]], la hidra. El coral creció sobre todas las paredes, el piso es de arena con huesos, y algunos huevos todavía brillan.
 
 La regla es la de [[Las ruinas inundadas]]: el agua baja frena a todos y lleva la electricidad.
 

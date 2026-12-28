@@ -18,4 +18,4 @@ There is no deep water in rooms with traps, by the stairs or in front of the bos
 - Bring lightning, and throw it from outside the water.
 - Never stand in a pool with a [[Jellyfish]] in the room.
 
-The [[Hydra]] waits on floor {{facts.bossFloor}} of the stratum, with jellyfish.
+[[enemies/hydra|Lerna]], the Hydra, waits on floor {{facts.bossFloor}} of the stratum, with jellyfish.

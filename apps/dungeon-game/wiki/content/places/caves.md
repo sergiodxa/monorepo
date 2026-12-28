@@ -17,4 +17,4 @@ A camp has the light of its fire. Safe zones and cities are lit from end to end,
 - Fight near the door you came through, where you already know the floor.
 - Listen: a warning sounds the same in the dark.
 
-The [[Minotaur]] waits on floor {{facts.bossFloor}} of the stratum, with [[Skeleton|skeletons]].
+[[Asterion]], the Minotaur, waits on floor {{facts.bossFloor}} of the stratum, with [[Skeleton|skeletons]].

@@ -1,4 +1,4 @@
-This is where the Hydra lays its eggs. Coral has grown over every wall, the floor is sand with bones in it, and some of the eggs still glow.
+This is where [[enemies/hydra|Lerna]], the Hydra, lays her eggs. Coral has grown over every wall, the floor is sand with bones in it, and some of the eggs still glow.
 
 The rule is the one of [[The flooded ruins]]: shallow water slows everybody and carries lightning.
 

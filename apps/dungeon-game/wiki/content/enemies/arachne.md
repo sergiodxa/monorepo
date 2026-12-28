@@ -1,4 +1,4 @@
-Arachne waits at the end of [[The buried forest]] with two [[Spider|spiders]]. She has a life bar, and at half of it she roars and changes the way she fights.
+Arachne, the Venom Weaver, waits at the end of [[The buried forest]] with two [[Spider|spiders]]. She has a life bar, and at half of it she roars and changes the way she fights.
 
 ## Attacks
 

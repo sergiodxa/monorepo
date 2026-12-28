@@ -22,11 +22,11 @@ Una de las [[Piezas con nombre|piezas con nombre]], y el trofeo de uno de los je
 
 ![Báculo de Lerna](/images/items/lerna.png)
 
-El báculo de Lerna es un [[Báculo|báculo]] con tres cabezas de la [[Hidra]]. Cada hechizo que lanzás con él en las manos deja [[Veneno]] por {{fight.UNIQUE.lerna}} segundos, además de lo que el hechizo ya hace.
+El báculo de Lerna es un [[Báculo|báculo]] con tres cabezas de [[enemies/hydra|Lerna]], la hidra. Cada hechizo que lanzás con él en las manos deja [[Veneno]] por {{fight.UNIQUE.lerna}} segundos, además de lo que el hechizo ya hace.
 
 ## Su historia
 
-Lerna es el lago donde vivía la Hidra. Su sangre era tan venenosa que Hércules mojó sus flechas en ella.
+La hidra tomó su nombre de Lerna, el lago donde vivía. Su sangre era tan venenosa que Hércules mojó sus flechas en ella.
 
 ## A quién le sirve
 
@@ -34,6 +34,6 @@ A los magos que le pegan a muchos a la vez: un hechizo que alcanza a toda la sal
 
 ## De dónde sale
 
-Lo deja la [[Hidra]] si el último golpe es un hechizo. Sirve cualquiera, pero tiene que ser el hechizo mismo: el fuego o el veneno que deja atrás no cuenta. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
+Lo deja [[enemies/hydra|Lerna]] si el último golpe es un hechizo. Sirve cualquiera, pero tiene que ser el hechizo mismo: el fuego o el veneno que deja atrás no cuenta. Pasa una sola vez en cada partida, en la primera visita o en cualquier otra, y viene aparte de lo que el jefe deja siempre. Ningún cofre lo tiene, y no se rompe nunca: gastado del todo solo pierde fuerza hasta que el herrero lo arregla. Mirá [[Piezas con nombre]].
 
 </spoiler>

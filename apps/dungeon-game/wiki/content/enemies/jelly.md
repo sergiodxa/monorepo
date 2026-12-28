@@ -1,4 +1,4 @@
-Jellyfish wait in the water of [[The flooded ruins]]. They also come when a [[Siren]] calls, and two of them float beside the [[Hydra]].
+Jellyfish wait in the water of [[The flooded ruins]]. They also come when a [[Siren]] calls, and two of them float beside [[enemies/hydra|Lerna]].
 
 ## Attacks
 

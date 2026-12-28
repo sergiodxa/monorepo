@@ -1,4 +1,4 @@
-El minotauro cuida la escalera al final de [[Las cuevas]], con dos [[Esqueleto|esqueletos]] a su lado. Como todos los jefes tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
+Asterión, el minotauro del laberinto, cuida la escalera al final de [[Las cuevas]], con dos [[Esqueleto|esqueletos]] a su lado. Como todos los jefes tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 

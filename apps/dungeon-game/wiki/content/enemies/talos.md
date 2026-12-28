@@ -1,4 +1,4 @@
-Talos is the bronze guardian of [[The forge of the deep]], with two [[Imp|imps]] beside him. He has a life bar, and at half of it he roars and changes the way he fights.
+Talos, the Bronze Giant, guards the end of [[The forge of the deep]], with two [[Imp|imps]] beside him. He has a life bar, and at half of it he roars and changes the way he fights.
 
 ## Attacks
 

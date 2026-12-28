@@ -1,4 +1,4 @@
-La hidra ocupa la última sala de [[Las ruinas inundadas]], con dos [[Medusa|medusas]] a su lado. Casi no se mueve, y no le hace falta. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
+Lerna, la hidra de muchas cabezas, ocupa la última sala de [[Las ruinas inundadas]], con dos [[Medusa|medusas]] a su lado. Casi no se mueve, y no le hace falta. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 

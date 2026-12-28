@@ -1,4 +1,4 @@
-Talos es el guardián de bronce de [[La forja de lo profundo]], con dos [[Diablillo|diablillos]] a su lado. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
+Talos, el gigante de bronce, cuida el final de [[La forja de lo profundo]], con dos [[Diablillo|diablillos]] a su lado. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 

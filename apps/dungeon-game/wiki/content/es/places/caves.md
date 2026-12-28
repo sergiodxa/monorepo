@@ -17,4 +17,4 @@ Un campamento tiene la luz de su fuego. Las zonas seguras y las ciudades están 
 - Peleá cerca de la puerta por la que entraste, donde ya conocés el piso.
 - Escuchá: un aviso suena igual en la oscuridad.
 
-El [[Minotauro]] espera en el piso {{facts.bossFloor}} del estrato, con [[Esqueleto|esqueletos]].
+[[Asterión]], el minotauro, espera en el piso {{facts.bossFloor}} del estrato, con [[Esqueleto|esqueletos]].

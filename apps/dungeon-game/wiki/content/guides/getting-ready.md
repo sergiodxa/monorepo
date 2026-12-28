@@ -21,7 +21,7 @@ Each stratum asks for something different, and their order changes in every game
 - **Wear:** anything. If the caves come first, your god's gift and leather are enough for the first floors.
 - **Bring:** a [[Shield]], for arrows you do not see leave.
 - **Learn:** the sound of each warning, and the [[Well-timed block]].
-- **Boss:** the [[enemies/minotaur|Minotaur]] charges. Learn to step aside with a wall behind you.
+- **Boss:** [[enemies/minotaur|Asterion]], the Minotaur, charges. Learn to step aside with a wall behind you.
 
 ## [[The buried forest]]
 
@@ -35,7 +35,7 @@ Each stratum asks for something different, and their order changes in every game
 - **Wear:** light armor. The water already slows you.
 - **Bring:** lightning, such as [[Spark]], or a [[Bow]] to fight from the shore.
 - **Learn:** to make them come to you on dry floor.
-- **Boss:** the [[enemies/hydra|Hydra]] is slow and has a long bite. Whoever dodges to the side has it easy.
+- **Boss:** [[enemies/hydra|Lerna]], the Hydra, is slow and has a long bite. Whoever dodges to the side has it easy.
 
 ## [[The forge of the deep]]
 

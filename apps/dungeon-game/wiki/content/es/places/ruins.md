@@ -18,4 +18,4 @@ No hay agua profunda en las salas con trampas, junto a la escalera ni delante de
 - Llevá rayos, y tiralos desde afuera del agua.
 - Nunca te quedes en un charco con una [[Medusa]] en la sala.
 
-La [[Hidra]] espera en el piso {{facts.bossFloor}} del estrato, con medusas.
+[[enemies/hydra|Lerna]], la hidra, espera en el piso {{facts.bossFloor}} del estrato, con medusas.

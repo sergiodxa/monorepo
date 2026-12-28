@@ -1,4 +1,4 @@
-The bull devotee came to the [[Labyrinth]] looking for the [[Minotaur]], and stayed to guard the way. The bull's head is a mask, but the axe is real.
+The bull devotee came to the [[Labyrinth]] looking for [[Asterion]], the Minotaur, and stayed to guard the way. The bull's head is a mask, but the axe is real.
 
 ## Attacks
 

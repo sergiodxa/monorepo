@@ -1,4 +1,4 @@
-Las medusas esperan en el agua de [[Las ruinas inundadas]]. También vienen cuando llama una [[Sirena]], y dos de ellas flotan junto a la [[Hidra]].
+Las medusas esperan en el agua de [[Las ruinas inundadas]]. También vienen cuando llama una [[Sirena]], y dos de ellas flotan junto a [[enemies/hydra|Lerna]].
 
 ## Ataques
 
