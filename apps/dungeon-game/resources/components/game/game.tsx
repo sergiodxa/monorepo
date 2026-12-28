@@ -38,7 +38,6 @@ import { GAMES_SCREEN } from "./screens/games";
 import { GATE_SCREEN } from "./screens/gate";
 import { GEMS_SCREEN } from "./screens/gems";
 import { GIFT_SCREEN } from "./screens/gift";
-import { GOD_SCREEN } from "./screens/god";
 import { GRIMOIRE_SCREEN } from "./screens/grimoire";
 import { GROWTH_SCREEN } from "./screens/growth";
 import { INVENTORY_SCREEN } from "./screens/inventory";
@@ -59,6 +58,7 @@ import { OVER_SCREEN, RUN_SCREEN } from "./screens/run";
 import { SKILL_SCREEN } from "./screens/skill";
 import { SPELLS_SCREEN } from "./screens/spells";
 import { STATUE_SCREEN } from "./screens/statue";
+import { STYLES_SCREEN } from "./screens/styles";
 import { TITLE_SCREEN } from "./screens/title";
 import { TRADE_SCREEN } from "./screens/trade";
 import { WELCOME_SCREEN } from "./screens/welcome";
@@ -68,6 +68,7 @@ import { TouchControls } from "./touch-controls";
 const SCREENS: ReadonlyArray<Screen> = [
 	TITLE_SCREEN,
 	GAMES_SCREEN,
+	STYLES_SCREEN,
 	PAUSE_SCREEN,
 	CHEATS_SCREEN,
 	GROWTH_SCREEN,
@@ -84,7 +85,6 @@ const SCREENS: ReadonlyArray<Screen> = [
 	CHEST_SCREEN,
 	LIBRARY_SCREEN,
 	ARRIVAL_SCREEN,
-	GOD_SCREEN,
 	MEMORIAL_SCREEN,
 	COMPANY_SCREEN,
 	NOTICES_SCREEN,

@@ -608,6 +608,6 @@ describe("an only life", () => {
 		expect(kinds(game.takeEvents())).not.toContain("ended");
 
 		game.rescue();
-		expect(game.place).toBe("home");
+		expect(game.building).toBe("church");
 	});
 });

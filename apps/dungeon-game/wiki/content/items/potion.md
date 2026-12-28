@@ -37,7 +37,7 @@ Up to {{fight.BELT.potions}}, in the places of the [[Belt]] that every potion sh
 - [[The Guild]] gives you {{fight.BELT.start}} when you register.
 - [[Nina's shop|Nina]] sells them. The price starts at {{fight.ITEM_PRICES.potion}} coins and follows the deepest floor you have reached: see [[Prices by floor]].
 - The merchants of the [[Safe places|safe zones]] sell them {{gain fight.PRICES_BELOW}} dearer.
-- If you have none and cannot pay for one, the altar at the back of [[The church]] has {{fight.ALMS}} for you.
+- If you have none and cannot pay for one, the altar of [[The church]] has {{fight.ALMS}} for you.
 
 For your other two bars there are the [[Mana potion]] and the [[Stamina potion]], which take places from these.
 

@@ -18,7 +18,7 @@ Dayo has a green sash, a hammer, and stone dust up to the elbows.
 
 Waiting for several and reaching them all with one swing is what [[Ogún]] teaches. See [[Heavy sword]].
 
-Dayo is around in playthroughs begun since [[Ogún]] has a statue in [[The church]].
+Dayo is around in playthroughs begun since [[Ogún]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Dayo is one of the [[Companions]] you can hire at [[The Guild]], and fights with
 
 ## In the church
 
-Some days Dayo is in [[The church]], in front of [[Ogún]], to show how the work came out.
+Some days Dayo is in [[The church]], praying to [[Ogún]], to show how the work came out.
 
 > {{name growth.praying.adventurer-16.second}}

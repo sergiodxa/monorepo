@@ -50,7 +50,7 @@ Short answers. Each one links to the page with the rest.
 
 **I have coins, but the shop says I do not.** They are in the bank. The shop and the smithy only take what you carry: see [[The bank]].
 
-**I have no coins and no potions. What do I do?** Go to the altar at the back of [[The church]].
+**I have no coins and no potions. What do I do?** Go to the altar of [[The church]].
 
 **Where do I find better gear?** Deeper, and on the enemies worth chasing: see [[Finding loot]]. Or have it made: see [[Workshop]].
 

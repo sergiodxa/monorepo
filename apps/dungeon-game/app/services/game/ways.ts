@@ -18,6 +18,7 @@ import { bringAllies, dismissAll, restoreAllies } from "./allies/company";
 import { followGuardian } from "./answering";
 import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
+import { BEFORE_STATUE } from "./church";
 import { joinCompanions, lookAround, restoreCompanions } from "./companions/company";
 import { endContracts, voidContracts } from "./companions/contract";
 import { restoreEscort } from "./companions/escorts";
@@ -48,7 +49,7 @@ import { gateAt } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
 import { guildmatesHere, strollersOn } from "./guildmates/gathering";
 import { calendarOf } from "./guildmates/whereabouts";
-import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
+import { createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
 import { loseEscort, placeTraveler, setOutWithEscort } from "./requests/escorts";
@@ -191,19 +192,12 @@ export class Ways {
 		this.#arrival = { x, y };
 	}
 
-	/**
-	 * Goes through a door, from either side, or finds the building closed. The church keeps its own shut to a
-	 * new character until they choose a god.
-	 */
+	/** Goes through a door, from either side, or finds the building closed. */
 	open(door: Fixture): void {
 		let game = this.#game;
 		let { building } = door;
-		if (game.place === "interior" && building === "church" && game.errand === "god") {
-			game.emit("barred", door);
-			return;
-		}
 		if (game.place !== "town") this.goToTown(building!);
-		else if (building === "home") this.goHome("door");
+		else if (building === "home") this.goHome();
 		else if (isInterior(building)) this.goInside(building);
 		else {
 			game.emit("closed", door);
@@ -470,22 +464,29 @@ export class Ways {
 		Object.assign(game.hero, { x, y: y - DOORMAT, facing: "up", buffer: null });
 	}
 
-	/** Returns home, with whatever was in the bag kept in the chest. */
-	goHome(spot: "bed" | "door"): void {
+	/** Wakes in the church after a fall, before its statue. */
+	wake(): void {
 		let game = this.#game;
-		let { hero } = game;
-		let fallen = hero.action.kind === "fallen";
+		this.goInside("church");
+		this.#endRoad(BEFORE_STATUE);
+		game.hero = createHero(BEFORE_STATUE, game.progress, game.effects);
+	}
+
+	/** Ends the blessing of the road, once the character is safe in the city. */
+	#endRoad(at: Vector): void {
+		let { progress } = this.#game;
+		if (progress.world.blessing !== null) this.#game.emit("unblessed", at);
+		progress.world = comeHome(progress.world);
+	}
+
+	/** Comes in through the door of the home, with whatever was in the bag kept in the chest. */
+	goHome(): void {
+		let game = this.#game;
 		game.place = "home";
 		this.#leaveTown();
 		this.#leaveDungeon(...createHomeOf(game.progress.economy.home));
-		let { room, ...at } = spot === "bed" ? bedsideOf(game.rooms) : { room: 0, ...HOME_SPOT.door };
-		game.current = room;
-		if (game.progress.world.blessing !== null) game.emit("unblessed", at);
-		game.progress.world = comeHome(game.progress.world);
-		if (fallen) game.hero = createHero(at, game.progress, game.effects);
-		else {
-			let facing = spot === "door" ? "up" : "down";
-			Object.assign(hero, { x: at.x, y: at.y, facing, buffer: null });
-		}
+		game.current = 0;
+		this.#endRoad(HOME_SPOT.door);
+		Object.assign(game.hero, { ...HOME_SPOT.door, facing: "up", buffer: null });
 	}
 }

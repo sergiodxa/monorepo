@@ -173,8 +173,7 @@ function worship(game: Game, god: GodId): void {
 		withoutMission(game, () => (progress.god = god));
 		return;
 	}
-	game.choosing = god;
-	game.chooseGod();
+	game.chooseGod(god);
 }
 
 /** Puts a spell in a slot at a level. One already in another slot changes places with what this one had. */

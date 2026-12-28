@@ -5,45 +5,47 @@ aliases:
 icon: /images/items/tyr.png
 ---
 
-Your game begins in [[The church]], where every god has an altar. You choose one, **once and for the whole game**, and the door does not open until you do. Your god gives you:
+Every new game begins with one question: how do you want to fight? Each god has their own style, and you choose one, **once and for the whole game**. Move left and right to look at all of them, for as long as you like. Choosing asks you again before it is final.
 
-- Your first weapon, or your first spells.
+Your god gives you:
+
+- Your first weapon and your first spell.
+- A branch of magic. About half of the [[Grimoires|grimoires]] you find in [[Chests]] are of it.
 - A blessing that changes how you fight.
 - One attribute that grows {{gain fight.AFFINITY}} faster each time you pray.
 - Feats of their own, a different one on each [[Levels|level]], and a mission to go up.
-- More [[Grimoires|grimoires]] in the [[Chests]], if it is a god who gives you a spell.
 
-| God            | For those who                                      | You start with                          |
-| -------------- | -------------------------------------------------- | --------------------------------------- |
-| [[Týr]]        | wait for the attack and answer it                  | [[Long sword]] and [[Shield]]           |
-| [[Neith]]      | arrive without being seen                          | [[Bow]]                                 |
-| [[Kagutsuchi]] | want fire and a sword                              | [[Short sword]], shield, [[Fireball]]   |
-| [[Athena]]     | choose their place and hold it                     | [[Spear]] and shield                    |
-| [[Thor]]       | want every hit to count                            | [[Hammer]]                              |
-| [[Hermes]]     | never stand still                                  | [[Dagger]], one in each hand            |
-| [[Pollux]]     | get close and do not stop                          | [[Cestus]]                              |
-| [[Skadi]]      | want the enemy to be the slow one                  | Dagger, [[Shard]]                       |
-| [[Illapa]]     | like to fight a whole group at once                | Short sword, [[Spark]]                  |
-| [[Hecate]]     | want to be a mage from the first step              | A wooden staff, Fireball and Spark      |
-| [[Shu]]        | use the walls as a weapon                          | Spear, [[Gust]]                         |
-| [[Pachamama]]  | stand still and give back what they receive        | [[Scepter]], shield, [[Rock]]           |
-| [[Amaterasu]]  | want a sword and magic that pays for itself        | Short sword, shield, [[Ray of Light]]   |
-| [[Morrigan]]   | prepare the end of a fight before it begins        | Dagger, [[Venom Dart]]                  |
-| [[Hades]]      | would rather not fight alone                       | Scepter, a skull, [[Skeleton Warrior]]  |
-| [[Ogún]]       | want to meet a whole group with one swing          | [[Heavy sword]]                         |
-| [[Cernunnos]]  | want an animal at their side and to strike with it | [[Scepter]], horn and [[Wolf]]          |
-| [[Odin]]       | set a trap first and strike after                  | [[Spear]], runestone and [[Blast Rune]] |
-| [[Loki]]       | trick a foe and strike it while it looks away      | [[Dagger]], mask and [[Decoy]]          |
-| [[Hephaestus]] | keep one good weapon and make it better            | [[Hammer]], [[Enchanted Edge]]          |
+| God            | For those who                                      | Weapon and hands           | First spell                  | Branch     |
+| -------------- | -------------------------------------------------- | -------------------------- | ---------------------------- | ---------- |
+| [[Týr]]        | wait for the attack and answer it                  | [[Long sword]], [[Shield]] | [[Blast Rune]]               | Runes      |
+| [[Neith]]      | arrive without being seen                          | [[Bow]]                    | [[Decoy]]                    | Illusion   |
+| [[Kagutsuchi]] | want fire and a sword                              | [[Short sword]], shield    | [[Fireball]]                 | Fire       |
+| [[Athena]]     | choose their place and hold it                     | [[Spear]], shield          | [[Ray of Light]]             | Light      |
+| [[Thor]]       | want every hit to count                            | [[Hammer]]                 | [[Spark]]                    | Lightning  |
+| [[Hermes]]     | never stand still                                  | [[Dagger]] in each hand    | [[Gust]]                     | Wind       |
+| [[Pollux]]     | get close and do not stop                          | [[Cestus]]                 | [[Fireball]]                 | Fire       |
+| [[Skadi]]      | want the enemy to be the slow one                  | Bow                        | [[Shard]]                    | Ice        |
+| [[Illapa]]     | like to fight a whole group at once                | Short sword                | [[Spark]]                    | Lightning  |
+| [[Hecate]]     | want to be a mage from the first step              | [[Staff]]                  | [[Venom Dart]], [[Fireball]] | Darkness   |
+| [[Shu]]        | use the walls as a weapon                          | Spear                      | [[Gust]]                     | Wind       |
+| [[Pachamama]]  | stand still and give back what they receive        | [[Scepter]], shield        | [[Rock]]                     | Earth      |
+| [[Amaterasu]]  | want a sword and magic that pays for itself        | Short sword, shield        | [[Ray of Light]]             | Light      |
+| [[Morrigan]]   | prepare the end of a fight before it begins        | Short sword                | [[Venom Dart]]               | Darkness   |
+| [[Hades]]      | would rather not fight alone                       | Scepter, skull             | [[Skeleton Warrior]]         | Necromancy |
+| [[Ogún]]       | want to meet a whole group with one swing          | [[Heavy sword]]            | [[Rock]]                     | Earth      |
+| [[Cernunnos]]  | want an animal at their side and to strike with it | Scepter, horn              | [[Wolf]]                     | Nature     |
+| [[Odin]]       | set a trap first and strike after                  | Spear, runestone           | [[Blast Rune]]               | Runes      |
+| [[Loki]]       | trick a foe and strike it while it looks away      | Dagger, mask               | [[Decoy]]                    | Illusion   |
+| [[Hephaestus]] | keep one good weapon and make it better            | Hammer                     | [[Enchanted Edge]]           | Forge      |
 
 ## What each one makes grow
 
-<page-list category="Gods" columns={["attribute", "feat"]} />
+<page-list category="Gods" columns={["branch", "attribute", "feat"]} />
 
 ## If you cannot decide
 
 - **For a first game:** Týr or Athena. A shield forgives a lot while you learn.
-- **For later:** Neith, Thor, Ogún and Hephaestus. The game warns you at their altars that they are a hard start, since none of them gives you a shield.
+- **For later:** Neith, Skadi, Thor, Ogún and Hephaestus. The game warns you that they are a hard start, since none of them gives you a shield.
 
 None of them closes anything. Whoever follows Týr can learn magic, and whoever follows Hecate can carry a hammer.
 

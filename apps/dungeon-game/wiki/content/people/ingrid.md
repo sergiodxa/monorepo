@@ -44,6 +44,6 @@ Ingrid is one of the [[Companions]] you can hire at [[The Guild]], and fights wi
 
 ## In the church
 
-Some days Ingrid is not in the street but in [[The church]], in front of [[Neith]], and would rather you spoke more softly.
+Some days Ingrid is not in the street but in [[The church]], praying to [[Neith]], and would rather you spoke more softly.
 
 > {{name growth.praying.adventurer-2.second}}

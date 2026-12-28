@@ -18,7 +18,7 @@ Nilo carries a kite everywhere, even where there is no sky.
 
 Pushing foes against a wall is what [[Shu]] teaches: they lose their footing there. See [[Gust]].
 
-Nilo is around in playthroughs begun since [[Shu]] has a statue in [[The church]].
+Nilo is around in playthroughs begun since [[Shu]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Nilo is one of the [[Companions]] you can hire at [[The Guild]], and fights with
 
 ## In the church
 
-Some days Nilo is in [[The church]], in front of [[Shu]], to ask for a little wind.
+Some days Nilo is in [[The church]], praying to [[Shu]], to ask for a little wind.
 
 > {{name growth.praying.adventurer-11.second}}

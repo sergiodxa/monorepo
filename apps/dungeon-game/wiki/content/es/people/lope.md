@@ -18,7 +18,7 @@ Lope usa gorguera y una capa corta, y lleva una máscara dorada.
 
 Dejar tu copia a la vista y dar la vuelta es lo que enseña [[Loki]]. Mirá [[Señuelo]].
 
-Lope anda por ahí en las partidas empezadas desde que [[Loki]] tiene estatua en [[La iglesia]].
+Lope anda por ahí en las partidas empezadas desde que se puede elegir a [[Loki]].
 
 ## Una historia
 
@@ -35,6 +35,6 @@ Podés contratar a Lope en [[El Gremio]], como al resto de los [[Compañeros|com
 
 ## En la iglesia
 
-Algunos días Lope está en [[La iglesia]], frente a [[Loki]], para ensayar.
+Algunos días Lope está en [[La iglesia]], rezándole a [[Loki]], para ensayar.
 
 > {{name growth.praying.adventurer-19.second}}

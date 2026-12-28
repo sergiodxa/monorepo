@@ -52,7 +52,7 @@ const WELCOME: Welcome = {
 describe.each(LANGUAGES)("in %s", (language) => {
 	let translate = translatorFor(language);
 
-	test.each(GODS)("%s names everything they give, and sends to the Guild", async (god) => {
+	test.each(GODS)("%s names everything they give, and sends to the counter", async (god) => {
 		let gift = giftOf(god);
 		let words = await read(<GiftWindow id="w" t={translate} gift={gift} />);
 
@@ -77,12 +77,12 @@ describe.each(LANGUAGES)("in %s", (language) => {
 
 	test("the first window tells the steps of the day", async () => {
 		let words = await read(<ArrivalWindow id="w" t={translate} />);
-		for (let step of ["god", "guild", "dungeon"] as const)
+		for (let step of ["guild", "dungeon", "rest"] as const)
 			expect(words).toContain(translate(`beginning.arrival.${step}.name`));
 		expect(words).not.toMatch(/[a-z]\.[a-z]|\{\$/);
 	});
 
-	test.each(["god", "guild", "dungeon", "home"] as const)(
+	test.each(["guild", "dungeon", "home"] as const)(
 		"the errand of the %s is written",
 		async (errand) => {
 			expect(await read(<ErrandLine t={translate} errand={errand} />)).toContain(

@@ -8,11 +8,11 @@ aliases:
 icon: /images/items/passage.png
 ---
 
-Cuando empezás una partida nueva creás a [[Tu personaje|tu personaje]] y después elegís dos cosas: qué pasa si te caés y a qué mazmorra entrás. Ninguna se puede cambiar más tarde.
+Cuando empezás una partida nueva creás a [[Tu personaje|tu personaje]] y después elegís tres cosas: qué pasa si te caés, a qué mazmorra entrás y [[Elegir un dios|cómo peleás]]. Ninguna se puede cambiar más tarde.
 
 ## Si te caés
 
-- **{{name story.hardcore.normal}}.** El Gremio te lleva a tu casa. Perdés la bolsa y lo que no habías rezado, y la partida sigue: mirá [[Caer]]. Es la indicada para la primera vez.
+- **{{name story.hardcore.normal}}.** El Gremio te trae a [[La iglesia]]. Perdés la bolsa y lo que no habías rezado, y la partida sigue: mirá [[Caer]]. Es la indicada para la primera vez.
 - **{{name story.hardcore.hardcore}}.** Si te caés, se termina, y esa partida no se abre nunca más. El juego te pide que lo confirmes. Todo lo demás es igual: los enemigos, los precios y la manera en que crece tu personaje.
 
 Con una sola vida también podés elegir **{{name story.hardcore.skip}}**, que saca los mensajes que enseñan los botones. En una partida normal aparecen una vez cada uno y después no vuelven.

@@ -33,6 +33,6 @@ Amaru is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Amaru is in [[The church]], in front of [[Illapa]], to ask for a small storm.
+Some days Amaru is in [[The church]], praying to [[Illapa]], to ask for a small storm.
 
 > {{name growth.praying.adventurer-9.second}}

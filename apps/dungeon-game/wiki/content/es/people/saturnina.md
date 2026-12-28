@@ -18,7 +18,7 @@ Saturnina tiene sombrero, dos capas de pollera y una canasta de papas, y le dice
 
 Dejar que primero le peguen al escudo es lo que enseña la [[Pachamama]]. Mirá [[Escudo]].
 
-Saturnina anda por ahí en las partidas empezadas desde que [[Pachamama]] tiene estatua en [[La iglesia]].
+Saturnina anda por ahí en las partidas empezadas desde que se puede elegir a [[Pachamama]].
 
 ## Una historia
 
@@ -35,6 +35,6 @@ Podés contratar a Saturnina en [[El Gremio]], como al resto de los [[Compañero
 
 ## En la iglesia
 
-Algunos días Saturnina está en [[La iglesia]], frente a [[Pachamama]], para dar las gracias.
+Algunos días Saturnina está en [[La iglesia]], rezándole a [[Pachamama]], para dar las gracias.
 
 > {{name growth.praying.adventurer-12.second}}

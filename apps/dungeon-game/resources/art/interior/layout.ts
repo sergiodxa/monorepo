@@ -6,19 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Fixture, GodId } from "~/app/services/game/types";
-
-import {
-	CHURCH_DOOR,
-	COLUMN_ROWS,
-	createChurch,
-	DAIS,
-	FAR_ALTAR,
-	MEMORIAL,
-	PAIRS,
-	statueSpot,
-	WINGS,
-} from "~/app/services/game/church";
+import { CHURCH_DOOR, COLUMNS, DAIS, FAR_ALTAR, MEMORIAL } from "~/app/services/game/church";
 import { TILE } from "~/app/services/game/floor";
 
 import type { Placement } from "../layout";
@@ -53,11 +41,8 @@ export interface Interior {
 	lanterns: ReadonlyArray<{ x: number; y: number }>;
 	/** The mouth of the forge, when there is one. */
 	fire: { x: number; y: number } | null;
-	/**
-	 * The flames of its candles, by their foot, with the row of what holds them. The ones with a god burn
-	 * only for the followers of that god, and the ones of an empty place never do.
-	 */
-	candles: ReadonlyArray<{ x: number; y: number; foot: number; god?: GodId | null }>;
+	/** The flames of its candles, by their foot, with the row of what holds them. */
+	candles: ReadonlyArray<{ x: number; y: number; foot: number }>;
 	/** The colors that its glass leaves on the floor by day. */
 	sunbeams: Placement[];
 	/** The colored glass, in units, which darkens with the sky outside. */
@@ -219,7 +204,7 @@ export function layInterior(trade: Trade): Interior {
 }
 
 /** The columns of the windows of the church, on both sides of the bay at its far end and of the memorial. */
-const CHURCH_WINDOWS = [2.5, 7.5, 17.5, 22.5];
+const CHURCH_WINDOWS = [2.4, 7.5, 13.5, 16, 18.6];
 
 /** The parts of a window's glass and of the rose's, from their upper left corner, in units. */
 const PANES = {
@@ -241,14 +226,13 @@ function placeGlass(kind: keyof typeof PANES, left: number, top: number): Interi
 	return PANES[kind].map(([x, y, width, height]) => ({ x: left + x, y: top + y, width, height }));
 }
 
-/** Where the candles of a step burn, by its first column and its row, for the god who stands on it. */
-function offeringsOf(column: number, row: number, god: GodId | undefined): Interior["candles"] {
-	let foot = (row + 1) * TILE + 1;
+/** Where the candles of the step of the statue burn. */
+function vigilFlames(): Interior["candles"] {
+	let { column, row } = DAIS;
 	return OFFERINGS.map(([x, base, height]) => ({
 		x: column * TILE + x / DETAIL + 0.75,
 		y: (row - 1) * TILE + (base - height) / DETAIL - 0.5,
-		foot,
-		god: god ?? null,
+		foot: (row + 1) * TILE + 1,
 	}));
 }
 
@@ -267,56 +251,48 @@ function layAisle(): Placement[] {
 }
 
 /**
- * Lays out the church: the step of each statue and the columns between them along both sides, the carpet
- * from the door, the altar of no god under the rose window, and the memorial on the wall beside it.
+ * Lays out the church: the statue's step under the rose window, the altar before it, the carpet from there
+ * to the door between the columns, and the memorial on the wall beside them.
  */
 export function layChurch(): Interior {
-	let altars = createChurch().fixtures.filter(({ kind }) => kind === "altar");
-	let wings = Object.values(WINGS);
-	let places = wings.flatMap(({ dais }) =>
-		PAIRS.flatMap((row) => {
-			let isHere = (one: Fixture) => one.y === (row + 1) * TILE && statueSpot(one).x > dais * TILE;
-			let god = altars.find(
-				(one) => isHere(one) && statueSpot(one).x < (dais + DAIS.columns) * TILE,
-			)?.god;
-			return god === undefined ? [] : [{ column: dais, row, god }];
-		}),
-	);
 	let { from, row: far, stands } = FAR_ALTAR;
 	let table = { top: Math.round((far + 1) * TILE - 44), foot: (far + 1) * TILE };
+	let stand = DAIS.row - 1;
 	return {
 		flat: [
 			...CHURCH_WINDOWS.flatMap((column) => placePiece("glass", column, 2)),
-			...placePiece("bay", from, 0.5),
+			...placePiece("bay", DAIS.column, 0.5),
 			...placePiece("memorial", MEMORIAL.column, MEMORIAL.row),
 			...layAisle(),
-			...places.flatMap(({ column, row }) => placePiece("great-dais", column, row - 1)),
+			...placePiece("great-dais", DAIS.column, DAIS.row - 1),
 		],
 		standing: [
-			...places.map(({ column, row }) => ({
-				foot: (row + 1) * TILE + 1,
-				tiles: placePiece("vigil", column, row - 1),
+			{ foot: (DAIS.row + 1) * TILE + 1, tiles: placePiece("vigil", DAIS.column, DAIS.row - 1) },
+			...COLUMNS.map(({ column, row }) => ({
+				foot: (row + 1) * TILE,
+				tiles: placePiece("column", column, row - 2),
 			})),
-			...wings.flatMap(({ column }) =>
-				COLUMN_ROWS.map((row) => ({
-					foot: (row + 1) * TILE,
-					tiles: placePiece("column", column, row - 2),
-				})),
-			),
-			...stands.map((column) => ({ foot: 5 * TILE, tiles: placePiece("candles", column, 3) })),
+			...stands.map((column) => ({
+				foot: (DAIS.row + 1) * TILE,
+				tiles: placePiece("candles", column, stand),
+			})),
 			{ foot: table.foot, tiles: placePiece("far-altar", from, table.top / TILE) },
 		],
 		windows: [],
 		lanterns: [],
 		fire: null,
 		candles: [
-			...places.flatMap(({ column, god, row }) => offeringsOf(column, row, god)),
+			...vigilFlames(),
 			...stands.flatMap((column) =>
 				[
 					[3, 5],
 					[7.5, 3.5],
 					[12.5, 5],
-				].map(([x, y]) => ({ x: column * TILE + x!, y: 3 * TILE + y!, foot: 5 * TILE })),
+				].map(([x, y]) => ({
+					x: column * TILE + x!,
+					y: stand * TILE + y!,
+					foot: (DAIS.row + 1) * TILE,
+				})),
 			),
 			...MEMORIAL_CANDLES.map(([x, height]) => ({
 				x: MEMORIAL.column * TILE + x / DETAIL + 0.75,
@@ -331,9 +307,7 @@ export function layChurch(): Interior {
 		],
 		sunbeams: [
 			...CHURCH_WINDOWS.flatMap((column) => placePiece("sunbeam", column, 4.6)),
-			...COLUMN_ROWS.flatMap((row) =>
-				[2.6, 9.6, 15.2, 21].flatMap((column) => placePiece("sunbeam", column, row - 1)),
-			),
+			...[2.6, 14].flatMap((column) => placePiece("sunbeam", column, 9)),
 		],
 		glass: [
 			...CHURCH_WINDOWS.flatMap((column) => placeGlass("window", column * TILE, 2 * TILE)),

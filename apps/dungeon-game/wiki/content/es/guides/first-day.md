@@ -6,23 +6,23 @@ aliases:
 icon: /images/items/tyr.png
 ---
 
-De la iglesia a tu propia cama, paso a paso.
+Del Gremio a tu propia cama, paso a paso.
 
 La línea de arriba de la pantalla dice qué es lo próximo, y una **flecha dorada** te muestra dónde está. En el pueblo, cada lugar donde hay algo para hacer tiene su nombre en un cartel arriba de la puerta.
 
-## 1. Elegí un dios
+## 1. Elegí cómo pelear
 
-Empezás en [[La iglesia]] con una armadura de cuero y nada en las manos. Acercate a los altares de los costados y leé todos los que quieras: no pasa nada hasta que te arrodillás. Se elige una sola vez para toda la partida, y tu dios te da tu primera arma o tus primeros hechizos.
+Lo primero que ves es una pantalla con los {{facts.gods}} estilos de pelea, uno por cada dios. Pasá de uno a otro con izquierda y derecha, y mirá todos los que quieras. Cuando elegís uno, el juego te lo pregunta de nuevo, porque dura toda la partida. Tu dios te da tu primera arma y tu primer hechizo.
 
-Si no sabés cuál, elegí a [[Týr]] o a [[Atenea]]. Los dos te dan un escudo, y un escudo perdona mucho. Los demás están en [[Elegir un dios]].
+Si no sabés cuál, elegí **Espada y escudo**, de [[Týr]], o **Lanza y escudo**, de [[Atenea]]. Los dos te dan un escudo, y un escudo perdona mucho. Los demás están en [[Elegir un dios]].
 
 ## 2. Anotate en el Gremio
 
-[[El Gremio]] es la casa grande que está al lado de la entrada de la mazmorra, a la derecha. La bajada está cerrada hasta que entres ahí. Te dan una bolsa, {{fight.BELT.start}} [[Poción|pociones]] y tu primer [[Trabajos y favores|trabajo]], ya tomado. Leé qué pide. También te dan la llave de [[Casa|tu casa]], cruzando la plaza hacia el sur: ahí dormís, rezás y guardás tus cosas.
+Aparecés adentro de [[El Gremio]], delante del mostrador, con una armadura de cuero y el regalo de tu dios. Acercate al mostrador y apretá el botón: hasta que lo hagas, la bajada está cerrada. Te dan una bolsa, {{fight.BELT.start}} [[Poción|pociones]] y tu primer [[Trabajos y favores|trabajo]], ya tomado. Leé qué pide. También te dan la llave de [[Casa|tu casa]], cruzando la plaza hacia el sur: ahí dormís, rezás y guardás tus cosas.
 
 ## 3. Bajá al piso 1
 
-El juego te muestra cada botón la primera vez que lo necesitás, y en [[Controles]] están todos. Hasta que los golpes te salgan solos:
+La entrada de la mazmorra está al lado del Gremio, a la izquierda. El juego te muestra cada botón la primera vez que lo necesitás, y en [[Controles]] están todos. Hasta que los golpes te salgan solos:
 
 - **Caminá.** Correr los trae a todos. Mirá [[Ataques por sorpresa]].
 - **Mirá una sala** antes de entrar, y peleá al lado de la puerta.
@@ -47,7 +47,7 @@ Nada de lo que encontraste es tuyo hasta que salís. Volvé a subir la escalera,
 
 ## Si salió mal
 
-Si te caíste, alguien te trajo a tu casa y tu bolsa está donde la dejaste. Andá a buscarla pronto: mirá [[Caer]]. Si no tenés monedas para una poción, la iglesia tiene algunas para vos, y si no tenés arma, Bruno te da una espada usada.
+Si te caíste, te despertás en [[La iglesia]] a la mañana siguiente, y tu bolsa está donde la dejaste. Andá a buscarla pronto: mirá [[Caer]]. Si no tenés monedas para una poción, en el altar de ahí hay algunas para vos, y si no tenés arma, Bruno te da una espada usada.
 
 ## Qué sigue
 

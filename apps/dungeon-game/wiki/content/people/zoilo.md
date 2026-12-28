@@ -18,7 +18,7 @@ Zoilo has a gray beard, a scarf and a shovel, and is good company to the living 
 
 Letting your dead walk in front is what [[Hades]] teaches. See [[Allies]].
 
-Zoilo is around in playthroughs begun since [[Hades]] has a statue in [[The church]].
+Zoilo is around in playthroughs begun since [[Hades]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Zoilo is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Zoilo is in [[The church]], in front of [[Hades]], to ask after somebody.
+Some days Zoilo is in [[The church]], praying to [[Hades]], to ask after somebody.
 
 > {{name growth.praying.adventurer-15.second}}

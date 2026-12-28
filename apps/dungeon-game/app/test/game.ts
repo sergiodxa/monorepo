@@ -54,9 +54,9 @@ function take(game: Game, way: Fixture, below: number): void {
 	game.step(NO_CONTROLS);
 }
 
-/** Goes down from home, or from the streets, to the entrance of floor 1. */
+/** Goes down from home, from another house or from the streets, to the entrance of floor 1. */
 export function goDown(game: Game): void {
-	if (game.place === "home") {
+	if (game.place === "home" || game.place === "interior") {
 		game.current = 0;
 		take(
 			game,

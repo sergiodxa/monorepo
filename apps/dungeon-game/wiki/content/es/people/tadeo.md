@@ -33,6 +33,6 @@ Podés contratar a Tadeo en [[El Gremio]], como al resto de los [[Compañeros|co
 
 ## En la iglesia
 
-Algunos días Tadeo está en [[La iglesia]], frente a [[Pólux]], para pedir algo que le da un poco de vergüenza.
+Algunos días Tadeo está en [[La iglesia]], rezándole a [[Pólux]], para pedir algo que le da un poco de vergüenza.
 
 > {{name growth.praying.adventurer-7.second}}

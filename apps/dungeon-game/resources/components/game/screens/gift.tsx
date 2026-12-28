@@ -134,8 +134,5 @@ export const GIFT_SCREEN: Screen = {
 	id: GIFT_ID,
 	View: GiftView,
 	isCalled: ({ engine }) => engine.gift !== null,
-	left: (play) => {
-		play.engine.closeGift();
-		void play.update();
-	},
+	left: ({ fighting }) => fighting.closeGift(),
 };

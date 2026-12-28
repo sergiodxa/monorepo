@@ -18,7 +18,7 @@ Einar has a red beard, a mallet and a milestone on the back, with a rune cut in 
 
 Hitting them while they are still reading is what [[Odin]] teaches. See [[Blast Rune]].
 
-Einar is around in playthroughs begun since [[Odin]] has a statue in [[The church]].
+Einar is around in playthroughs begun since [[Odin]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Einar is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Einar is in [[The church]], in front of [[Odin]], to have the spelling checked.
+Some days Einar is in [[The church]], praying to [[Odin]], to have the spelling checked.
 
 > {{name growth.praying.adventurer-18.second}}

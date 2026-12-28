@@ -44,6 +44,6 @@ Ragnar is one of the [[Companions]] you can hire at [[The Guild]], and fights wi
 
 ## In the church
 
-Some days Ragnar is not in the street but in [[The church]], in front of [[Týr]], and talks about promises.
+Some days Ragnar is not in the street but in [[The church]], praying to [[Týr]], and talks about promises.
 
 > {{name growth.praying.adventurer-1.first}}

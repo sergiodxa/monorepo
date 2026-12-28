@@ -216,7 +216,7 @@ describe("the trip", () => {
 		game.strikeHero({ power: 50, direction: { x: 0, y: 1 } });
 		expect(game.hero.action.kind).toBe("fallen");
 		game.rescue();
-		expect(game.place).toBe("home");
+		expect(game.building).toBe("church");
 		expect(game.progress.requests.taken).toEqual([]);
 		let failed = game.takeEvents().find(({ kind }) => kind === "request-failed");
 		expect(failed?.end).toBe("fell");

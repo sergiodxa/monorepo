@@ -6,23 +6,23 @@ aliases:
 icon: /images/items/tyr.png
 ---
 
-From the church to your own bed, step by step.
+From the Guild to your own bed, step by step.
 
 The line at the top of the screen says what comes next, and a **golden arrow** shows where it is. In town, every place with something to do has its name on a board over the door.
 
-## 1. Choose a god
+## 1. Choose how to fight
 
-You wake up in [[The church]] with leather armor and empty hands. Walk up to the altars at the sides and read as many as you like: nothing happens until you kneel. You choose once for the whole game, and your god gives you your first weapon or spells.
+The first thing you see is a screen with the {{facts.gods}} fighting styles, one for each god. Go from one to the next with left and right, and look at as many as you like. When you choose one the game asks again, since it lasts the whole game. Your god gives you your first weapon and your first spell.
 
-If you do not know which one, take [[Týr]] or [[Athena]]. Both give you a shield, and a shield forgives a lot. The rest are in [[Choosing a god]].
+If you do not know which one, take **Sword and shield**, from [[Týr]], or **Spear and shield**, from [[Athena]]. Both give you a shield, and a shield forgives a lot. The rest are in [[Choosing a god]].
 
 ## 2. Register at the Guild
 
-[[The Guild]] is the large house beside the entrance of the dungeon, to the right. The way down stays closed until you go in. There you get a bag, {{fight.BELT.start}} [[Potion|potions]] and your first [[Jobs and favors|job]], already taken. Read what it asks for. They also give you the key to [[Home|your home]], across the square to the south: it is where you sleep, pray and keep your things.
+You start inside [[The Guild]], in front of the counter, with leather armor and the gift of your god. Walk up to the counter and press the button: until you do, the way down is closed. You get a bag, {{fight.BELT.start}} [[Potion|potions]] and your first [[Jobs and favors|job]], already taken. Read what it asks for. They also give you the key to [[Home|your home]], across the square to the south: it is where you sleep, pray and keep your things.
 
 ## 3. Go down to floor 1
 
-The game shows you each button the first time you need it, and [[Controls]] has them all. Until the hits come by themselves:
+The entrance of the dungeon is beside the Guild, to the left. The game shows you each button the first time you need it, and [[Controls]] has them all. Until the hits come by themselves:
 
 - **Walk.** Running brings everybody. See [[Surprise attacks]].
 - **Look into a room** before you go in, and fight by the door.
@@ -47,7 +47,7 @@ Nothing you found is yours until you are out. Go back up the stairs, or look for
 
 ## If it went badly
 
-If you fell, somebody brought you home and your bag is where you left it. Go back for it soon: see [[Falling]]. If you have no coins for a potion, the church has some for you, and if you have no weapon, Bruno gives you a used sword.
+If you fell, you wake up in [[The church]] the next morning, and your bag is where you left it. Go back for it soon: see [[Falling]]. If you have no coins for a potion, the altar there has some for you, and if you have no weapon, Bruno gives you a used sword.
 
 ## What comes next
 

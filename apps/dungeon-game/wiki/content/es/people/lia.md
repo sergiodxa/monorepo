@@ -33,6 +33,6 @@ Podés contratar a Lía en [[El Gremio]], como al resto de los [[Compañeros|com
 
 ## En la iglesia
 
-Algunos días Lía está en [[La iglesia]], frente a [[Hermes]], a las corridas.
+Algunos días Lía está en [[La iglesia]], rezándole a [[Hermes]], a las corridas.
 
 > {{name growth.praying.adventurer-6.first}}

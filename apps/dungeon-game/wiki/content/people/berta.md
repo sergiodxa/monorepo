@@ -19,7 +19,7 @@ Berta looks at your face before anything else, and always finds that you should 
 ## What to learn from Berta
 
 - A whole night heals every [[Wounds|wound]]. Go down rested, not with yesterday's.
-- If you have no potions and cannot pay for one, there are some on the altar at the back of [[The church]].
+- If you have no potions and cannot pay for one, there are some on the altar of [[The church]].
 
 ## A story
 

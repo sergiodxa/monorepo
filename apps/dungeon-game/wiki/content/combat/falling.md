@@ -6,7 +6,7 @@ aliases:
 icon: /images/items/lost-bag.png
 ---
 
-Your third [[Wounds|wound]] ends the trip. Somebody from [[The Guild]] carries you home, and you wake up in your bed the next morning.
+Your third [[Wounds|wound]] ends the trip. Somebody from [[The Guild]] carries you to [[The church]], and you wake up there the next morning, with your wounds treated.
 
 ## What you lose
 
@@ -17,6 +17,8 @@ Your third [[Wounds|wound]] ends the trip. Somebody from [[The Guild]] carries y
 What you wear, and what you left in your chest, in your library or in [[The bank]], stays with you.
 
 If you had [[Companions]], they go home too, and what you paid them is spent.
+
+If you have no potions left and nothing to pay for them, the altar of the church gives you {{fight.ALMS}} right there.
 
 ## Going back for your bag
 

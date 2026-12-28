@@ -1,5 +1,5 @@
 /**
- * Plays the gods through the game: choosing one at its altar, the attribute each makes grow faster, and
+ * Plays the gods through the game: the attribute each makes grow faster, and
  * its blessing in a fight, beside the same moment without a god, which plays as it always did.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { goDown, readyProgress, startGame } from "../../test/game";
+import { goDown, readyProgress } from "../../test/game";
 
 import type { Controls, Foe, FoeSpecies, GameEvent, GodId, Progress } from "./types";
 
@@ -28,13 +28,6 @@ function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEve
 /** Presses the button that uses what is nearby. */
 function press(game: Game): GameEvent["kind"][] {
 	return [...hold(game, { dodge: true }, 0.01), ...hold(game, {}, 0.01)];
-}
-
-/** Stands the character before the altar of a god. */
-function face(game: Game, god: GodId): void {
-	let altar = game.room.fixtures.find((one) => one.god === god)!;
-	Object.assign(game.hero, { x: altar.x, y: altar.y + 8 });
-	hold(game, {}, 0.02);
 }
 
 /** A fight on floor 1 against one foe standing just above the character, who faces it. */
@@ -59,51 +52,12 @@ function trained(attribute: "dexterity" | "magic", score: number): Partial<Progr
 	return { attributes: { ...noAttributes(), [attribute]: score } };
 }
 
-describe("choosing a god", () => {
-	test("a new playthrough can open in the church, with nobody behind a counter", () => {
-		let game = new Game(3, readyProgress(), { from: "church" });
+test.each(GODS)("choosing %s is final, and tells the page", (god) => {
+	let game = new Game(3, readyProgress());
+	game.chooseGod(god);
 
-		expect(game).toMatchObject({ place: "interior", building: "church", keeper: null });
-		expect(game.weaponsAway).toBe(true);
-		expect(hold(game, { right: true }, 0.5)).not.toContain("swing");
-		expect(startGame(3).place).toBe("home");
-	});
-
-	test.each(GODS)("the altar of %s asks first, and the game waits", (god) => {
-		let game = new Game(3, readyProgress(), { from: "church" });
-		face(game, god);
-		press(game);
-		expect(game.choosing).toBe(god);
-
-		let before = { time: game.progress.time, y: game.hero.y };
-		hold(game, { move: { x: 0, y: 1 } }, 1);
-		expect({ time: game.progress.time, y: game.hero.y }).toEqual(before);
-		game.closeChoice();
-		expect(game).toMatchObject({ choosing: null, progress: { god: null } });
-
-		press(game);
-		game.chooseGod();
-		expect(game).toMatchObject({ choosing: null, progress: { god } });
-		expect(game.takeEvents().map(({ kind }) => kind)).toContain("chosen");
-	});
-
-	test("the first choice is for good: another altar only shows its god", () => {
-		let game = new Game(3, { ...readyProgress(), god: "tyr" }, { from: "church" });
-		face(game, "neith");
-		press(game);
-		expect(game.choosing).toBe("neith");
-		game.chooseGod();
-
-		expect(game).toMatchObject({ choosing: null, progress: { god: "tyr" } });
-		expect(game.takeEvents().map(({ kind }) => kind)).not.toContain("chosen");
-	});
-
-	test("walking into the door leaves the church, without a god too", () => {
-		let game = new Game(3, readyProgress(), { from: "church" });
-		hold(game, { move: { x: 0, y: 1 } }, 0.5);
-
-		expect(game).toMatchObject({ place: "town", building: null, progress: { god: null } });
-	});
+	expect(game.progress.god).toBe(god);
+	expect(game.takeEvents().map(({ kind }) => kind)).toContain("chosen");
 });
 
 describe("the prayer", () => {

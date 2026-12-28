@@ -18,7 +18,7 @@ Olwen has gray curls, a crook and a lamb that does not like to walk.
 
 Letting the wolf bite first is what [[Cernunnos]] teaches. See [[Allies]].
 
-Olwen is around in playthroughs begun since [[Cernunnos]] has a statue in [[The church]].
+Olwen is around in playthroughs begun since [[Cernunnos]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Olwen is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Olwen is in [[The church]], in front of [[Cernunnos]], to tell him how the flock is.
+Some days Olwen is in [[The church]], praying to [[Cernunnos]], to tell him how the flock is.
 
 > {{name growth.praying.adventurer-17.second}}

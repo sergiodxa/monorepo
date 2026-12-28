@@ -18,7 +18,7 @@ Nilo lleva un barrilete a todas partes, hasta donde no hay cielo.
 
 Empujar a los enemigos contra una pared es lo que enseña [[Shu]]: ahí pierden el equilibrio. Mirá [[Ráfaga]].
 
-Nilo anda por ahí en las partidas empezadas desde que [[Shu]] tiene estatua en [[La iglesia]].
+Nilo anda por ahí en las partidas empezadas desde que se puede elegir a [[Shu]].
 
 ## Una historia
 
@@ -35,6 +35,6 @@ Podés contratar a Nilo en [[El Gremio]], como al resto de los [[Compañeros|com
 
 ## En la iglesia
 
-Algunos días Nilo está en [[La iglesia]], frente a [[Shu]], para pedir un poco de viento.
+Algunos días Nilo está en [[La iglesia]], rezándole a [[Shu]], para pedir un poco de viento.
 
 > {{name growth.praying.adventurer-11.second}}

@@ -33,6 +33,6 @@ Casilda is one of the [[Companions]] you can hire at [[The Guild]], and fights w
 
 ## In the church
 
-Some days Casilda is in [[The church]], in front of [[Hecate]], to ask which road to take.
+Some days Casilda is in [[The church]], praying to [[Hecate]], to ask which road to take.
 
 > {{name growth.praying.adventurer-10.second}}

@@ -271,7 +271,7 @@ export class Notices {
 			case "unmoved": {
 				let { progress } = engine;
 				let { god } = progress;
-				if (god === null) return () => t("notices.godless");
+				if (god === null) return null;
 				return () => {
 					let need = featLeft(t, progress);
 					let name = t(`gods.${god}.name`);
@@ -296,14 +296,10 @@ export class Notices {
 				return () => t("notices.opened");
 			case "rested":
 				return () => t("notices.rested");
-			case "barred":
-				return () => t("beginning.barred");
 			case "alms":
-				return () => t("beginning.farAltar.alms", { count: potions ?? 0 });
-			case "beheld": {
-				let key = engine.progress.god === null ? ("before" as const) : ("after" as const);
-				return () => t(`beginning.farAltar.${key}`);
-			}
+				return () => t("beginning.altar.alms", { count: potions ?? 0 });
+			case "beheld":
+				return () => t("beginning.altar.beheld");
 			case "closed":
 				return () => t("closed");
 			case "door":

@@ -389,7 +389,6 @@ export interface Fixture extends Vector {
 		| "door"
 		| "dungeon"
 		| "counter"
-		| "altar"
 		| "high-altar"
 		| "memorial"
 		| "chest"
@@ -397,10 +396,6 @@ export interface Fixture extends Vector {
 		| "notice-board"
 		| "street-board"
 		| "loot";
-	/** The god an altar of the church is for. */
-	god?: GodId;
-	/** The side the statue of an altar looks to, across the aisle. */
-	faces?: "left" | "right";
 	/** What lies on the floor, for `loot`; the character picks it up by walking over it. */
 	item?: Item;
 	/** Whether the character left an item there on purpose, so the glow does not bring it back. */
@@ -965,7 +960,7 @@ export interface JobLog {
 
 /** What stays between trips. */
 export interface Progress {
-	/** The god chosen in the church, for the whole playthrough; null until then. */
+	/** The god chosen as the playthrough begins, for all of it; null until then. */
 	god: GodId | null;
 	/** Whether the Guild knows the character, which gives them their bag and opens the way down. */
 	registered: boolean;
@@ -1129,7 +1124,6 @@ export interface GameEvent extends Vector {
 		| "morning"
 		| "contained"
 		| "dummy"
-		| "barred"
 		| "beheld"
 		| "alms"
 		| "warded"

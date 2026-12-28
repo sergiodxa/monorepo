@@ -43,10 +43,10 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 			: t("prompts.counter", { name: t(`trade.keepers.${building}.name`) });
 	}
 	if (kind === "high-altar" && needsAlms(engine.progress)) return t("prompts.alms");
-	if (kind === "statue" || kind === "altar") {
-		let god = kind === "altar" ? near.god : engine.progress.god;
-		if (god === undefined || god === null) return t("prompts.statueNone");
-		return t(`prompts.${kind}`, { god: t(`gods.${god}.name`) });
+	if (kind === "statue") {
+		let { god } = engine.progress;
+		if (god === null) return t("prompts.statueNone");
+		return t("prompts.statue", { god: t(`gods.${god}.name`) });
 	}
 	return t(`prompts.${kind}`);
 }

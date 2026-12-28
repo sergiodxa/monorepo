@@ -8,11 +8,11 @@ aliases:
 icon: /images/items/passage.png
 ---
 
-When you start a new game you create [[Your character|your character]] and then choose two things: what happens if you fall, and which dungeon you go into. Neither can be changed later.
+When you start a new game you create [[Your character|your character]] and then choose three things: what happens if you fall, which dungeon you go into, and [[Choosing a god|how you fight]]. None can be changed later.
 
 ## If you fall
 
-- **{{name story.hardcore.normal}}.** The Guild brings you home. You lose your bag and what you had not prayed for, and the game goes on: see [[Falling]]. It is the one for a first game.
+- **{{name story.hardcore.normal}}.** The Guild brings you to [[The church]]. You lose your bag and what you had not prayed for, and the game goes on: see [[Falling]]. It is the one for a first game.
 - **{{name story.hardcore.hardcore}}.** If you fall, it is over, and that game never opens again. The game asks you to confirm. Everything else is the same: the enemies, the prices and the way your character grows.
 
 With one life you can also choose **{{name story.hardcore.skip}}**, which leaves out the messages that teach the buttons. In a normal game they appear once each and then go away.

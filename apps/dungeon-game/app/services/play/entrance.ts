@@ -23,7 +23,7 @@ import type { Slot } from "./slots";
 import { GAMES_ID } from "./games";
 import { LESSONS } from "./lessons";
 import { randomLook } from "./random-look";
-import { ARRIVAL_ID, TITLE_ID } from "./screen";
+import { STYLES_ID, TITLE_ID } from "./screen";
 import { isOpenable, lastSlot, rememberSlot } from "./slots";
 
 /** The dialog that creates a character. */
@@ -65,15 +65,30 @@ export class Entrance {
 		return true;
 	}
 
-	/** Leaves the title for the game, which makes it and this build the ones played last. */
+	/**
+	 * Leaves the title for the game, which makes it and this build the ones played last. One with no god yet
+	 * goes on to their choice, which is over the title before that goes, so the game never shows between.
+	 */
 	enter(): void {
-		let { notices, playthrough, run, screens, settings, sounds, version } = this.#play;
+		let { notices, playthrough, run, settings, sounds, version } = this.#play;
 		version.play();
 		rememberSlot(playthrough.slot);
 		run.last = playthrough.engine.seed;
-		screens.close(GAMES_ID);
-		screens.close(TITLE_ID);
+		if (playthrough.engine.progress.god === null) void this.#chooseStyle();
+		else this.#closeTitle();
 		if (sounds.blocked && !settings.isSilenced) notices.say(() => this.#play.silentText);
+	}
+
+	/** Takes the title and what it opened from the page. */
+	#closeTitle(): void {
+		this.#play.screens.close(GAMES_ID);
+		this.#play.screens.close(TITLE_ID);
+	}
+
+	/** Goes from the title to the choice of a way to fight. */
+	async #chooseStyle(): Promise<void> {
+		await this.#play.screens.open(STYLES_ID);
+		this.#closeTitle();
 	}
 
 	/**
@@ -136,7 +151,7 @@ export class Entrance {
 		if (this.draft === null) return;
 		let { look } = this.draft;
 		this.draft = null;
-		let { games, playthrough, run, screens, settings } = this.#play;
+		let { games, playthrough, run, settings } = this.#play;
 		let slot = await games.claim();
 		if (slot === null) {
 			run.forget();
@@ -149,7 +164,6 @@ export class Entrance {
 		this.#play.openPlaythrough(new Game(seed, newProgress({ world })), look);
 		playthrough.save();
 		this.enter();
-		void screens.open(ARRIVAL_ID);
 	}
 
 	/** Leaves the playthrough, which goes back to how it was saved, for the title. */

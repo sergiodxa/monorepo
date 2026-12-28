@@ -440,6 +440,6 @@ test("a real save from before the economy sleeps, falls and is rescued", async (
 	game.strikeHero({ power: 99, direction: { x: 0, y: 1 } });
 	game.rescue();
 
-	expect(game).toMatchObject({ place: "home", floor: 0 });
+	expect(game).toMatchObject({ building: "church", floor: 0 });
 	expect(game.progress.economy.home).toBe("room");
 });

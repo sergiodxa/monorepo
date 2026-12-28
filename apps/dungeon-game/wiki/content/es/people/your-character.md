@@ -38,7 +38,7 @@ Tu primera armadura viene pintada del color de tu ropa.
 ## Qué no podés cambiar
 
 - El pelo, la cara, la piel, los ojos, lo que llevás en la cara y la ropa. Se eligen solo en la pantalla donde creás el personaje.
-- Tu dios. Se elige en [[La iglesia]], también una vez para toda la partida.
+- Tu dios. Se elige cuando empezás, junto con tu manera de pelear, también una vez para toda la partida: mirá [[Elegir un dios]].
 - Si tenés una sola vida o jugás de la manera normal: mirá [[guides/modes|Modos de juego]].
 
 Para cambiar algo de esto hay que empezar una partida nueva. Hay lugar para tres: mirá [[Guardado y versiones]].

@@ -14,7 +14,7 @@ The dungeon opens beside a small town that lives from it. Nothing can hurt you h
 - [[Nina's shop]]: potions, grimoires, rings, and coins for what you do not want.
 - [[Workshop]]: pieces made to order.
 - [[The bank]]: savings and loans.
-- [[The church]]: choose your god.
+- [[The church]]: where you wake up if you [[Falling|fall]], and potions if you cannot pay for them.
 - [[Home]]: sleep, pray and keep your things.
 
 ## What to do between trips

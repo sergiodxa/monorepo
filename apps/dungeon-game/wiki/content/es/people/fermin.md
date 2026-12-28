@@ -47,6 +47,6 @@ Podés contratar a Fermín en [[El Gremio]], como al resto de los [[Compañeros|
 
 ## En la iglesia
 
-Algunos días Fermín no está en la calle sino en [[La iglesia]], frente a [[Kagutsuchi]], con una vela por cada viaje.
+Algunos días Fermín no está en la calle sino en [[La iglesia]], rezándole a [[Kagutsuchi]], con una vela por cada viaje.
 
 > {{name growth.praying.adventurer-3.first}}

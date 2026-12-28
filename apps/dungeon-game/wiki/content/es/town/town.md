@@ -15,7 +15,7 @@ La mazmorra se abre al lado de un pueblo chico que vive de ella. Acá nada te pu
 - [[La tienda de Nina]]: pociones, grimorios, anillos, y monedas por lo que no quieras.
 - [[El taller]]: piezas hechas por encargo.
 - [[El banco]]: ahorros y préstamos.
-- [[La iglesia]]: elegir a tu dios.
+- [[La iglesia]]: donde te despertás si te [[Caer|caés]], y pociones si no podés pagarlas.
 - [[Casa]]: dormir, rezar y guardar tus cosas.
 
 ## Qué hacer entre viajes

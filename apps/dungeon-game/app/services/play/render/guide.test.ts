@@ -14,7 +14,7 @@ import { undrawn } from "~/resources/art/pixel-font";
 
 import { placeNames } from "../place-names";
 
-import { targetsOf } from "./guide";
+import { clearOf, targetsOf } from "./guide";
 
 const STREETS = createTown("room");
 
@@ -26,7 +26,6 @@ const TOWN: Parameters<typeof targetsOf>[0] = {
 };
 
 test.each([
-	["god", "church"],
 	["guild", "guild"],
 	["home", "home"],
 ] as const)("in the streets, %s leads to the door of one building", (goal, building) => {
@@ -37,11 +36,22 @@ test("in the streets, the way down leads to the dungeon", () => {
 	expect(targetsOf(TOWN, "dungeon").map(({ kind }) => kind)).toEqual(["dungeon"]);
 });
 
-test("in the church, every altar is marked until a god is chosen, and then its door", () => {
+test("in the Guild, the counter is marked, and the door for anything else", () => {
 	let game = new Game(3, newProgress());
-	expect(targetsOf(game, "god").every(({ kind }) => kind === "altar")).toBe(true);
-	expect(targetsOf(game, "god").length).toBeGreaterThan(1);
-	expect(targetsOf(game, "guild").map(({ kind }) => kind)).toEqual(["door"]);
+	expect(targetsOf(game, "guild").map(({ kind }) => kind)).toEqual(["counter"]);
+	expect(targetsOf(game, "dungeon").map(({ kind }) => kind)).toEqual(["door"]);
+});
+
+test("the arrow to a door behind the character goes under their feet, and stays put anywhere else", () => {
+	let hero = { x: 100, y: 100 };
+	expect(clearOf(hero, { x: 102, y: 90 }).y).toBeGreaterThan(hero.y + 10);
+	for (let at of [
+		{ x: 100, y: 50 },
+		{ x: 100, y: 140 },
+		{ x: 130, y: 90 },
+	]) {
+		expect(clearOf(hero, at)).toEqual(at);
+	}
 });
 
 test("at home, the opening to the next room is marked until what is looked for is in this one", () => {

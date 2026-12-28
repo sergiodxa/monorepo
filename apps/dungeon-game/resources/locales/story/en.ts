@@ -82,7 +82,7 @@ export default {
 	hardcore: {
 		normal: "Normal",
 		normalNote:
-			"If you fall, the Guild brings you home. You lose the bag and what you had not prayed for yet.",
+			"If you fall, the Guild carries you to the church. You lose the bag and what you had not prayed for yet.",
 		hardcore: "One life",
 		hardcoreNote:
 			"If you fall, it is over, and this game never opens again. You may leave a grave behind.",

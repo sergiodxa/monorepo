@@ -1,6 +1,6 @@
 /**
- * The chisel of the great statues of the church: it carves any outline in relief, with the light always
- * from the same side whatever way the figure looks, and cuts folds and shadows in what is already carved.
+ * The chisel of the great statues: it carves any outline in relief, with the light always
+ * from the same side, and cuts folds and shadows in what is already carved.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,10 +20,7 @@ export const GREAT = { width: 88, height: 132 } as const;
 /** The row the feet of a figure stand on, over its pedestal. */
 export const GROUND = 98;
 
-/** The side a statue looks to. */
-export type Look = "left" | "right";
-
-/** A place of a figure, across as if it looked right, and down from the top. */
+/** A place of a figure, across and down from its upper left corner. */
 export type Point = readonly [x: number, y: number];
 
 /** Places as text, each one `x,y` with a space between them, so an outline reads at a glance. */
@@ -158,24 +155,11 @@ function awayFrom(
 	return closest;
 }
 
-/** A figure in progress, carved as if it looked right and turned to its side as each part is cut. */
+/** A figure in progress, from an empty block of air. */
 export class Figure {
-	readonly #keys: string[][];
-	readonly #look: Look;
-
-	/** Starts from an empty block of air, for a figure that looks to a side. */
-	constructor(look: Look) {
-		this.#look = look;
-		this.#keys = Array.from({ length: GREAT.height }, () =>
-			Array.from({ length: GREAT.width }, () => "."),
-		);
-	}
-
-	/** Turns places to the side the figure looks to. */
-	#turn(points: ReadonlyArray<Point>): Point[] {
-		if (this.#look === "right") return [...points];
-		return points.map(([x, y]) => [GREAT.width - 1 - x, y]);
-	}
+	readonly #keys: string[][] = Array.from({ length: GREAT.height }, () =>
+		Array.from({ length: GREAT.width }, () => "."),
+	);
 
 	/** Goes over the pixels around some points, asking for the key of each; null keeps the one there. */
 	#paint(
@@ -203,7 +187,7 @@ export class Figure {
 	/** Carves an outline in relief; its lowest edge stays lit, since there the stone goes on into its base. */
 	#carve(points: ReadonlyArray<Point>, cut: Cut): this {
 		let { flat = 0.28, isBare = false, isSmooth = false, round = 6, stuff = "stone" } = cut;
-		let outline = this.#turn(isSmooth ? curve(points, true) : points);
+		let outline = isSmooth ? curve(points, true) : points;
 		let edges = segmentsOf(outline, true);
 		let hem = Math.max(...outline.map(([, y]) => y));
 		let lit = round < 7 ? edges : edges.filter(([from, to]) => from[1] < hem || to[1] < hem);
@@ -221,7 +205,7 @@ export class Figure {
 	/** Carves a limb through its joints, all in one piece. */
 	limb(bones: Bones, { isBare = false, stuff = "stone" }: Cut = {}): this {
 		let joints = read(bones) as [number, number, number][];
-		let places = this.#turn(joints.map(([x, y]): Point => [x, y]));
+		let places = joints.map(([x, y]): Point => [x, y]);
 		let thick = joints.map(([, , radius]) => radius);
 		let parts =
 			places.length === 1 ? [[places[0]!, places[0]!] as const] : segmentsOf(places, false);
@@ -243,7 +227,7 @@ export class Figure {
 
 	/** Cuts a groove along a line: dark where the light misses it, with its far lip lit. */
 	fold(path: Path, width = 0.75): this {
-		let line = this.#turn(curve(placesOf(path), false));
+		let line = curve(placesOf(path), false);
 		let parts = segmentsOf(line, false);
 		let farFrom = (at: Point) =>
 			Math.min(
@@ -273,9 +257,8 @@ export class Figure {
 
 	/** Moves every key inside of an outline along its stuff. */
 	#step(points: ReadonlyArray<Point>, steps: number, next: Readonly<Record<string, string>>): this {
-		let outline = this.#turn(points);
-		let edges = segmentsOf(outline, true);
-		return this.#paint(outline, 0, (at, key) => {
+		let edges = segmentsOf(points, true);
+		return this.#paint(points, 0, (at, key) => {
 			if (!isInside(at, edges)) return null;
 			return Array.from({ length: steps }).reduce<string>((now) => next[now] ?? now, key);
 		});
@@ -283,7 +266,7 @@ export class Figure {
 
 	/** Draws a line of one key. */
 	line(path: Path, key: string, width = 0.5, at?: Point): this {
-		let line = this.#turn(placesOf(path, at));
+		let line = placesOf(path, at);
 		let parts = segmentsOf(line, false);
 		return this.#paint(line, width + 1, (at) => {
 			let isOn = parts.some(([from, to]) => {
@@ -296,7 +279,7 @@ export class Figure {
 
 	/** Gilds or paints a line over what is already carved, inside of its dark edges. */
 	band(path: Path, key: string, width = 0.5): this {
-		let line = this.#turn(placesOf(path));
+		let line = placesOf(path);
 		let parts = segmentsOf(line, false);
 		return this.#paint(line, width + 1, (at, now) => {
 			if (now === "." || now === "o") return null;
@@ -317,13 +300,12 @@ export class Figure {
 		return this.#carve(around, { round: radius, ...cut });
 	}
 
-	/** Writes a small grid by its upper left corner, turned with the figure. */
+	/** Writes a small grid by its upper left corner. */
 	stamp(grid: Grid, x: number, y: number): this {
 		grid.forEach((row, line) => {
+			let into = this.#keys[y + line];
 			Array.from(row).forEach((key, column) => {
-				let [[at]] = this.#turn([[x + column, y + line]]) as [Point];
-				let into = this.#keys[y + line];
-				if (key !== "." && into?.[at] !== undefined) into[at] = key;
+				if (key !== "." && into?.[x + column] !== undefined) into[x + column] = key;
 			});
 		});
 		return this;
@@ -331,7 +313,7 @@ export class Figure {
 
 	/** Scatters small lights and shadows over the stone inside of an outline, as fur, curls or rough rock. */
 	grain(path: Path, share: number, salt: number, size = 1): this {
-		let outline = this.#turn(placesOf(path));
+		let outline = placesOf(path);
 		let edges = segmentsOf(outline, true);
 		return this.#paint(outline, 0, (at, key) => {
 			if (!isInside(at, edges)) return null;
@@ -343,12 +325,7 @@ export class Figure {
 
 	/** Lights a flame. */
 	burn(tongues: ReadonlyArray<Tongue>): this {
-		let sign = this.#look === "right" ? 1 : -1;
-		let turned = tongues.map(([x, foot, height, width, lean]): Tongue => {
-			let [[at]] = this.#turn([[x, foot]]) as [Point];
-			return [at, foot, height, width, lean * sign];
-		});
-		let flame = burn(new Sketch(GREAT.height, GREAT.width), turned).grid();
+		let flame = burn(new Sketch(GREAT.height, GREAT.width), tongues).grid();
 		flame.forEach((row, y) => {
 			Array.from(row).forEach((key, x) => {
 				if (key !== ".") this.#keys[y]![x] = key;

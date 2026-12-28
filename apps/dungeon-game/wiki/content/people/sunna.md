@@ -33,6 +33,6 @@ Sunna is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Sunna is in [[The church]], in front of [[Skadi]], in silence.
+Some days Sunna is in [[The church]], praying to [[Skadi]], in silence.
 
 > {{name growth.praying.adventurer-8.second}}

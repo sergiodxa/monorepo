@@ -1,6 +1,6 @@
 /**
- * How a playthrough begins, played through the engine: the church and its shut door, the gift of each
- * god, the Guild and the closed way down, and how someone who began before any of it goes on.
+ * How a playthrough begins, played through the engine: the choice of a style in the Guild, the gift of each
+ * god, the register and the closed way down, and how someone who began before any of it goes on.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,6 +16,7 @@ import type { BuildingId, GodId, Progress } from "./types";
 import { BAGS, BELT } from "./balance";
 import { goalOf } from "./beginning";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { isSolid } from "./floor";
 import { speciesOn } from "./foes/parties";
 import { GIFTS } from "./gifts";
 import { capacityOf, roomIn } from "./inventory";
@@ -34,14 +35,10 @@ function use(game: Game): void {
 	game.step(NO_CONTROLS);
 }
 
-/** Uses the altar of a god, from in front of it, and chooses them. */
+/** Chooses the style of a god, which is what the page does with the answer of the player. */
 function choose(game: Game, god: GodId): void {
 	game.people = [];
-	let altar = game.room.fixtures.find((one) => one.god === god)!;
-	Object.assign(game.hero, { x: altar.x, y: altar.y + 14 });
-	use(game);
-	expect(game.choosing).toBe(god);
-	game.chooseGod();
+	game.chooseGod(god);
 }
 
 /** Walks down against the door of the room for a moment. */
@@ -68,12 +65,11 @@ function counter(game: Game): void {
 	use(game);
 }
 
-/** A new playthrough whose god has given their gift, out in the streets. */
+/** A new playthrough whose god has given their gift, still before the counter of the Guild. */
 function sentBy(god: GodId, seed = 3): Game {
 	let game = new Game(seed);
 	choose(game, god);
 	game.closeGift();
-	walkOut(game);
 	return game;
 }
 
@@ -82,23 +78,26 @@ function kindsOf(game: Game): string[] {
 	return game.takeEvents().map(({ kind }) => kind);
 }
 
-describe("the church", () => {
-	test("is where a playthrough begins, with the armor and nothing else", () => {
+describe("the first moment", () => {
+	test("is in the Guild, facing the counter, with the armor and nothing else", () => {
 		let game = new Game(3);
+		let counter = game.room.fixtures.find(({ kind }) => kind === "counter")!;
 
-		expect(game).toMatchObject({ place: "interior", building: "church", errand: "god" });
+		expect(game).toMatchObject({ place: "interior", building: "guild", errand: "god" });
+		expect(game.hero.facing).toBe("up");
+		expect(Math.abs(game.hero.x - counter.x)).toBeLessThan(8);
+		expect(game.hero.y).toBeGreaterThan(counter.y);
 		expect(game.progress.gear).toMatchObject({ right: null, left: null, body: { type: "armor" } });
 		expect(game.progress.belt).toMatchObject({ potions: 0, stones: 0 });
 		expect(capacityOf(game.progress, "bag")).toBe(0);
 	});
 
-	test("is where a character with one life begins, just the same", () => {
+	test("is the same for a character with one life", () => {
 		let world = newWorld({ seed: 3, run: "one", hardcore: true });
 		let game = new Game(3, newProgress({ world }));
 
-		expect(game).toMatchObject({ building: "church", errand: "god" });
+		expect(game).toMatchObject({ building: "guild", errand: "god" });
 		expect(game.progress.world.hardcore).toBe(true);
-		expect(game.progress).toMatchObject({ registered: false, gear: { right: null, left: null } });
 		choose(game, "neith");
 		game.closeGift();
 		walkOut(game);
@@ -106,25 +105,34 @@ describe("the church", () => {
 		expect(game.gate).toEqual({ kind: "guild" });
 	});
 
-	test("keeps its door shut until a god is chosen, and says so once each time", () => {
+	test("waits for a style to be chosen, and points at nothing meanwhile", () => {
 		let game = new Game(3);
-		walkOut(game);
-
-		expect(game.building).toBe("church");
-		expect(kindsOf(game).filter((kind) => kind === "barred")).toHaveLength(1);
-		walkOut(game);
-		expect(kindsOf(game).filter((kind) => kind === "barred")).toHaveLength(1);
+		let before = { x: game.hero.x, y: game.hero.y, time: game.progress.time };
+		expect(game).toMatchObject({ isPaused: true, goal: null });
+		for (let i = 0; i < 30; i++) game.step({ ...NO_CONTROLS, move: { x: 0, y: 1 } });
+		expect({ x: game.hero.x, y: game.hero.y, time: game.progress.time }).toEqual(before);
 
 		choose(game, "tyr");
 		game.closeGift();
+		expect(game).toMatchObject({ isPaused: false, goal: "guild" });
 		walkOut(game);
 		expect(game.place).toBe("town");
 	});
 
-	test("is where a playthrough saved before choosing opens again", () => {
+	test("comes back for a playthrough saved before choosing", () => {
 		let { progress } = new Game(3);
+		let game = new Game(3, structuredClone(progress));
 
-		expect(new Game(3, structuredClone(progress))).toMatchObject({ building: "church" });
+		expect(game).toMatchObject({ building: "guild", errand: "god", isChoosing: true });
+	});
+
+	test("lets nobody choose twice", () => {
+		let game = sentBy("tyr");
+		game.takeEvents();
+		game.chooseGod("neith");
+
+		expect(game).toMatchObject({ gift: null, progress: { god: "tyr" } });
+		expect(kindsOf(game)).not.toContain("chosen");
 	});
 });
 
@@ -155,6 +163,7 @@ describe("the gift", () => {
 describe("the Guild", () => {
 	test("stops whoever is not registered at the way down, and closes nothing else", () => {
 		let game = sentBy("tyr");
+		walkOut(game);
 		enter(game, "dungeon");
 		expect(game).toMatchObject({ place: "town", gate: { kind: "guild" } });
 		game.closeGate();
@@ -168,7 +177,6 @@ describe("the Guild", () => {
 
 	test("registers the character with a bag, two potions and a job already taken", () => {
 		let game = sentBy("neith");
-		enter(game, "guild");
 		counter(game);
 
 		expect(kindsOf(game)).toContain("registered");
@@ -191,7 +199,6 @@ describe("the Guild", () => {
 	test("gives a first job that floors 1 to 3 are enough for, in every dungeon", () => {
 		for (let seed = 1; seed <= 60; seed++) {
 			let game = sentBy("tyr", seed);
-			enter(game, "guild");
 			counter(game);
 			let { goal } = game.progress.jobs.taken!;
 			expect(isDone(game.progress.jobs.taken)).toBe(false);
@@ -225,11 +232,27 @@ describe("someone who began before", () => {
 		expect(game.progress.jobs.taken).toBeNull();
 	});
 
-	test("goes in and out of the church without a god, and finds the gift in the bag", async () => {
-		let game = new Game(3, await saved({ day: 9 }), { from: "church" });
+	test.each(["tyr", "neith", "athena", "thor", "hermes", "pollux", "ogun"] as const)(
+		"with %s keeps their god and learns no spell they were not given",
+		async (god) => {
+			let game = new Game(3, await saved({ god, day: 9 }));
+
+			expect(game.progress.god).toBe(god);
+			expect(game.progress.library).toEqual(readyProgress().library);
+			expect(game.gift).toBeNull();
+		},
+	);
+
+	test("walks out of the church as it is now, wherever in the old one they were", async () => {
+		let game = new Game(3, await saved({ god: "tyr", day: 9 }), { from: "church" });
+		expect(isSolid(game.room, game.hero.x, game.hero.y)).toBe(false);
 		walkOut(game);
 		expect(game.place).toBe("town");
-		enter(game, "church");
+	});
+
+	test("chooses a style wherever they wake up, and finds the gift in the bag", async () => {
+		let game = new Game(3, await saved({ day: 9 }));
+		expect(game).toMatchObject({ place: "home", errand: null });
 		let worn = structuredClone(game.progress.gear);
 		choose(game, "kagutsuchi");
 
@@ -245,7 +268,7 @@ describe("someone who began before", () => {
 			createPart(PARTS[i]!, 1),
 		);
 		progress.bag.items.push(...more);
-		let game = new Game(3, progress, { from: "church" });
+		let game = new Game(3, progress);
 		choose(game, "tyr");
 
 		expect(game.gift!.pieces.map(({ place }) => place)).toEqual(["bag", "chest"]);
@@ -264,9 +287,9 @@ test("a playthrough saved between the god and the Guild goes on from there", asy
 	expect(game.progress.gear.right).toMatchObject({ type: "weapon", weapon: "hammer" });
 });
 
-test("the player is pointed at the god, the Guild, the dungeon and their home, in that order", () => {
+test("the player is pointed at the Guild, the dungeon and their home, in that order, once they have a god", () => {
 	let progress = newProgress();
-	expect(goalOf(progress)).toBe("god");
+	expect(goalOf(progress)).toBeNull();
 	progress.god = "tyr";
 	expect(goalOf(progress)).toBe("guild");
 	progress.registered = true;

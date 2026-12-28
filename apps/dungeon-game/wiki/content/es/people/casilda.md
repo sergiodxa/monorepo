@@ -33,6 +33,6 @@ Podés contratar a Casilda en [[El Gremio]], como al resto de los [[Compañeros|
 
 ## En la iglesia
 
-Algunos días Casilda está en [[La iglesia]], frente a [[Hécate]], para preguntar qué camino tomar.
+Algunos días Casilda está en [[La iglesia]], rezándole a [[Hécate]], para preguntar qué camino tomar.
 
 > {{name growth.praying.adventurer-10.second}}

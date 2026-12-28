@@ -26,7 +26,7 @@ import { drawHud } from "../hud";
 import { layHud, mapArea, panelsOf } from "../hud-layout";
 import { drawCompany, drawMagic } from "../magic-hud";
 import { hasSpells, sendsOf } from "../magic-view";
-import { follow, middleOf } from "../view";
+import { churchMiddleOf, follow, middleOf } from "../view";
 
 import type { Brush, Scene } from "./scene";
 
@@ -261,14 +261,16 @@ export class Renderer {
 	 * Where the current room goes: the middle of the window, or on its way there between two rooms. A
 	 * place larger than the window moves under the character until the view reaches its edge.
 	 */
-	originOf({ hero, place: where, room, travel }: Game): Vector {
+	originOf({ building, hero, place: where, room, travel }: Game): Vector {
 		let { height, visible, width } = this.#size;
 		let { columns, rows } = extentOf(room);
 		let whole = { width: columns * TILE, height: rows * TILE };
 		if (where === "town" || isWide(room)) {
+			let middle =
+				building === "church" ? churchMiddleOf(hero.y) : middleOf(hero.y, whole.height, height);
 			return {
 				x: follow(hero.x, visible, whole.width),
-				y: follow(middleOf(hero.y, whole.height, height), height, whole.height),
+				y: follow(middle, height, whole.height),
 			};
 		}
 		let middle = {

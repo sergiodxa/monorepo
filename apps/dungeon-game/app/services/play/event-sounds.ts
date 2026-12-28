@@ -79,7 +79,6 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	travelled: ["door", 0.6],
 	door: ["house-door", 0.6],
 	closed: ["locked-door", 0.6],
-	barred: ["locked-door", 0.6],
 	beheld: ["talk", 0.4],
 	alms: ["equip", 0.5],
 	registered: ["buy", 0.6],

@@ -14,6 +14,7 @@ import { readyProgress } from "../../test/game";
 import type { BuildingId, Controls, GameEvent, Person, Vector } from "./types";
 
 import { DAY, FIXED_STEP, PEOPLE, WOUNDS } from "./balance";
+import { CHURCH_DOOR } from "./church";
 import { HOME_STAGES } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { isSolid, STEPS, TILE } from "./floor";
@@ -536,7 +537,7 @@ describe("the time of day", () => {
 		}
 		hold(game, {}, 2.3);
 
-		expect(game).toMatchObject({ place: "home", progress: { day: 2 } });
+		expect(game).toMatchObject({ place: "interior", building: "church", progress: { day: 2 } });
 		expect(game.progress.time).toBeCloseTo(7, 1);
 	});
 
@@ -890,7 +891,7 @@ describe("a trip from the town", () => {
 		expect(hold(game, { right: true }, 0.05)).toContain("swing");
 	});
 
-	test("a fall wakes the character in their bed, with the door still there", () => {
+	test("a fall wakes the character in the church, with its door still there", () => {
 		let game = goOut();
 		walkTo(game, entrance(game));
 		press(game);
@@ -901,10 +902,13 @@ describe("a trip from the town", () => {
 		}
 		expect(hold(game, {}, 2.5)).toContain("rescued");
 
-		expect(game).toMatchObject({ place: "home", people: [], progress: { crystals: 0 } });
-		expect(game.nearby()?.kind).toBe("bed");
+		expect(game).toMatchObject({
+			place: "interior",
+			building: "church",
+			progress: { crystals: 0 },
+		});
 		expect(game.progress.bags).toHaveLength(1);
-		walkTo(game, { x: 160, y: 150 });
+		walkTo(game, CHURCH_DOOR);
 		expect(press(game)).toEqual(["door"]);
 	});
 });

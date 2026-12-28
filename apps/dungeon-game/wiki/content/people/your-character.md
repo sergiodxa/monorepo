@@ -38,7 +38,7 @@ Your first armor comes painted in the color of your clothes.
 ## What you cannot change
 
 - Your hair, your face, your skin, your eyes, everything you wear on your face and your clothes. The screen where you create the character is the only place to choose them.
-- Your god. That happens in [[The church]], also once for the whole game.
+- Your god. You choose it when you start, together with your way of fighting, also once for the whole game: see [[Choosing a god]].
 - Whether you have one life or play the normal way: see [[guides/modes|Ways to play]].
 
 To change any of these you have to start a new game. There is room for three: see [[Saving and versions]].

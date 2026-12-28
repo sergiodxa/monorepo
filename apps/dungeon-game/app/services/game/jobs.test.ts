@@ -177,7 +177,10 @@ describe("doing a job", () => {
 		fallen.progress.gear.body = null;
 		fallen.strikeHero({ power: 99, direction: { x: 1, y: 0 } });
 		expect(wait(fallen, 3)).not.toContain("job-ready");
-		expect(fallen).toMatchObject({ place: "home", progress: { jobs: { taken: { done: 0 } } } });
+		expect(fallen).toMatchObject({
+			building: "church",
+			progress: { jobs: { taken: { done: 0 } } },
+		});
 	});
 
 	test("a floor counts on arriving", () => {

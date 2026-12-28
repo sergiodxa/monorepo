@@ -415,7 +415,7 @@ export class Traveler extends Player {
 	#isLost = false;
 
 	/**
-	 * Opens a new playthrough in the church, chooses the god there, takes the weapon in hand instead of the
+	 * Opens a new playthrough, chooses the god, takes the weapon in hand instead of the
 	 * gift, and registers at the Guild. With a playthrough to go on from, it wakes up in that one instead, and
 	 * the hands that play it are another person's.
 	 */
@@ -873,10 +873,9 @@ export class Traveler extends Player {
 		return this.#fail(`the door of the ${building} is shut`);
 	}
 
-	/** Chooses a god before its altar. */
+	/** Chooses a god, and takes leave of them. */
 	#choose(god: GodId): void {
-		let altar = this.game.room.fixtures.find((one) => one.god === god)!;
-		if (this.#use(altar)) this.game.chooseGod();
+		this.game.chooseGod(god);
 		this.game.closeGift();
 	}
 

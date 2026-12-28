@@ -47,6 +47,6 @@ Fermín is one of the [[Companions]] you can hire at [[The Guild]], and fights w
 
 ## In the church
 
-Some days Fermín is not in the street but in [[The church]], in front of [[Kagutsuchi]], with a candle for each trip.
+Some days Fermín is not in the street but in [[The church]], praying to [[Kagutsuchi]], with a candle for each trip.
 
 > {{name growth.praying.adventurer-3.first}}

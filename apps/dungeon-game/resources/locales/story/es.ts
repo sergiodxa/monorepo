@@ -83,7 +83,7 @@ export default {
 	hardcore: {
 		normal: "Normal",
 		normalNote:
-			"Si te caés, el Gremio te trae a casa. Perdés la bolsa y lo que todavía no rezaste.",
+			"Si te caés, el Gremio te lleva a la iglesia. Perdés la bolsa y lo que todavía no rezaste.",
 		hardcore: "Una sola vida",
 		hardcoreNote:
 			"Si te caés, se terminó, y esta partida no se abre nunca más. Quizás quede una tumba.",

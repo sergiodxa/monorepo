@@ -15,7 +15,6 @@ import type { WorldPicture } from "~/resources/art/strata/pictures";
 import type { StratumLight } from "~/resources/art/strata/stratum";
 import type { TownLightKind } from "~/resources/art/town/lights";
 
-import { statueSpot } from "~/app/services/game/church";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { lostIn } from "~/app/services/game/guildmates/lost";
@@ -30,7 +29,7 @@ import type { Brush, Scene } from "./scene";
 
 import { drawLight } from "./brush";
 import { gloomOf } from "./gloom";
-import { burningCandles, insideOf, LANTERN_TURN, roomsInside } from "./places";
+import { insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { MARGIN } from "./scene";
 import { lightsOf } from "./spells";
 import { beatNow } from "./world";
@@ -129,7 +128,7 @@ function lightRoom(shine: Shine, scene: Scene, room: Room, from: Vector): void {
 	for (let { x, y } of inside?.lanterns ?? []) {
 		light("lamp", { x: x + 8, y: y + 8 }, lampAt(darkness, LANTERN_TURN));
 	}
-	for (let { x, y } of burningCandles(inside, game)) {
+	for (let { x, y } of inside?.candles ?? []) {
 		let flicker = 0.05 * Math.sin(time * 7 + x) + 0.03 * Math.sin(time * 19 + y);
 		light("window", { x, y: y - 2 }, (0.85 + flicker) * Math.min(1, darkness * 1.8), 1.3);
 	}
@@ -143,30 +142,22 @@ function lightRoom(shine: Shine, scene: Scene, room: Room, from: Vector): void {
 	}
 }
 
-/** Where each statue with fire holds it, from its foot, at home, and on its side in the church. */
-const FIRES: Readonly<Partial<Record<GodId, { ahead: ReadonlyArray<Vector>; aside: Vector }>>> = {
-	kagutsuchi: { ahead: [{ x: 0, y: -26 }], aside: { x: 9, y: -44 } },
-	hecate: {
-		ahead: [
-			{ x: -8.5, y: -29 },
-			{ x: 8.5, y: -29 },
-		],
-		aside: { x: -13, y: -58 },
-	},
+/** Where each statue with fire holds it at home, from its foot. */
+const FIRES: Readonly<Partial<Record<GodId, ReadonlyArray<Vector>>>> = {
+	kagutsuchi: [{ x: 0, y: -26 }],
+	hecate: [
+		{ x: -8.5, y: -29 },
+		{ x: 8.5, y: -29 },
+	],
 };
 
 /** Where the fire of each statue that has some is in a room; it burns by day too. */
 export function burningStatues({ progress }: Game, room: Room): Vector[] {
-	return room.fixtures.flatMap((fixture) => {
-		if (fixture.kind !== "altar" && fixture.kind !== "statue") return [];
-		let god = fixture.kind === "altar" ? fixture.god : progress.god;
-		let fires = FIRES[god ?? "tyr"];
-		if (fires === undefined) return [];
-		let isAside = fixture.faces !== undefined;
-		let at = isAside ? statueSpot(fixture) : fixture;
-		let held = isAside ? [fires.aside] : fires.ahead;
-		return held.map(({ x, y }) => ({ x: at.x + x, y: at.y + y }));
-	});
+	let fires = progress.god === null ? undefined : FIRES[progress.god];
+	if (fires === undefined) return [];
+	return room.fixtures
+		.filter(({ kind }) => kind === "statue")
+		.flatMap((at) => fires.map(({ x, y }) => ({ x: at.x + x, y: at.y + y })));
 }
 
 /** Leaves the glass of a room's windows with the color of the sky outside, bare of the inner light. */

@@ -118,7 +118,7 @@ export default {
 	},
 	guild: {
 		kept: "The Guild keeps {$coins} for what you owe.",
-		debt: "You owe the Guild {$coins} for bringing you home.",
+		debt: "You owe the Guild {$coins} for carrying you out.",
 		payDebt: "Pay your debt",
 		debtNote: "They take it from your crystals.",
 		contain: "Outbreak on floor {$floor}: {$name}",

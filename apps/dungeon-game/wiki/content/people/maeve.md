@@ -18,7 +18,7 @@ Maeve has a dark cloak, small bottles on a strap, and a raven that works with he
 
 Poison first and then a step back is how [[Morrigan]] teaches to fight. See [[Venom Dart]].
 
-Maeve is around in playthroughs begun since [[Morrigan]] has a statue in [[The church]].
+Maeve is around in playthroughs begun since [[Morrigan]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Maeve is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Maeve is in [[The church]], in front of [[Morrigan]], to ask for a little time.
+Some days Maeve is in [[The church]], praying to [[Morrigan]], to ask for a little time.
 
 > {{name growth.praying.adventurer-14.second}}

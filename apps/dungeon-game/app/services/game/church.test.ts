@@ -1,6 +1,6 @@
 /**
- * Checks the nave of the church: a place for each god that never changes, one altar at a time within
- * reach, a clear aisle about as long as it was asked for, the altar of nobody at its end, and the memorial.
+ * Checks the church: one short room with a statue of nobody, a clear way from its door to the altar, the
+ * potions on it, the memorial, and waking up there after a fall.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,40 +8,24 @@
 
 import { describe, expect, test } from "vitest";
 
-import { readyProgress } from "../../test/game";
+import { goDown, readyProgress } from "../../test/game";
 
-import type { GodId } from "./types";
+import type { GodId, Progress } from "./types";
 
 import { ALMS, CRYSTAL_PRICE, FIXED_STEP } from "./balance";
 import {
+	BEFORE_STATUE,
 	CHURCH_DOOR,
-	COLUMN_ROWS,
 	createChurch,
-	DAIS,
 	FAR_ALTAR,
 	MEMORIAL,
-	naveOf,
-	PAIRS,
-	statueSpot,
+	STATUE_SPOT,
 } from "./church";
 import { Game, NO_CONTROLS } from "./engine";
 import { isSolid, ROOM, TILE } from "./floor";
 import { fixtureNear, REACH } from "./reach";
 import { itemPrice } from "./trade";
 import { GODS } from "./types";
-
-/** The altars of the gods. */
-function altars() {
-	return createChurch().fixtures.filter(({ kind }) => kind === "altar");
-}
-
-/** The gods of a side, from the door to the far end. */
-function wingOf(faces: "left" | "right"): (GodId | undefined)[] {
-	return altars()
-		.filter((altar) => altar.faces === faces)
-		.sort((one, other) => other.y - one.y)
-		.map(({ god }) => god);
-}
 
 /** A game that has just come into the church, alone. */
 function inside(god: GodId | null = null): Game {
@@ -57,146 +41,70 @@ function use(game: Game): void {
 	game.step(NO_CONTROLS);
 }
 
-describe("the places of the gods", () => {
-	test("are the same ones on each side", () => {
-		expect(wingOf("right")).toEqual([
-			"tyr",
-			"neith",
-			"kagutsuchi",
-			"athena",
-			"thor",
-			"shu",
-			"amaterasu",
-			"ogun",
-			"cernunnos",
-			"loki",
-		]);
-		expect(wingOf("left")).toEqual([
-			"hermes",
-			"pollux",
-			"skadi",
-			"illapa",
-			"hecate",
-			"pachamama",
-			"morrigan",
-			"hades",
-			"odin",
-			"hephaestus",
-		]);
-		expect(altars()).toHaveLength(GODS.length);
-	});
-
-	test("have each statue behind its altar, turned to the aisle, on solid ground", () => {
-		let room = createChurch();
-		for (let altar of altars()) {
-			let statue = statueSpot(altar);
-			expect(Math.sign(altar.x - statue.x)).toBe(altar.faces === "right" ? 1 : -1);
-			expect(Math.sign(CHURCH_DOOR.x - statue.x)).toBe(altar.faces === "right" ? 1 : -1);
-			expect(isSolid(room, statue.x, statue.y - 8), altar.god).toBe(true);
-		}
-	});
-});
-
-describe("the length of the nave", () => {
-	test("is the one of today for as many gods as there are", () => {
-		let nave = naveOf(Math.ceil(GODS.length / 2));
-		expect(nave).toMatchObject({ pairs: PAIRS, columns: COLUMN_ROWS });
-		expect(createChurch().tiles).toHaveLength(nave.rows);
-		expect(PAIRS.at(-1)).toBe(9);
-	});
-
-	test("grows at its far end for twenty, and leaves everybody as far from the door as they were", () => {
-		let [now, next] = [naveOf(8), naveOf(10)];
-		let fromDoor = ({ pairs, rows }: typeof now) => pairs.map((row) => rows - row);
-		expect(fromDoor(next).slice(0, 8)).toEqual(fromDoor(now));
-		expect(next.pairs).toHaveLength(10);
-		expect(next.pairs.at(-1)).toBe(now.pairs.at(-1));
-		expect(next.pairs.at(-1)! - DAIS.rows).toBeGreaterThan(FAR_ALTAR.row);
-	});
-});
-
-describe("the aisle", () => {
-	test.each([
-		["running", true, 6, 10],
-		["on foot", false, 9, 13],
-	] as const)(
-		"takes a few seconds %s, with nothing in the way and no stamina spent",
-		(_, run, least, most) => {
-			let game = inside();
-			let { stamina } = game.hero;
-			let seconds = 0;
-			while (game.hero.y > (FAR_ALTAR.row + 2) * TILE && seconds < 20) {
-				game.step({ ...NO_CONTROLS, move: { x: 0, y: -1 }, run });
-				seconds += FIXED_STEP;
-			}
-
-			expect(seconds).toBeGreaterThan(least);
-			expect(seconds).toBeLessThan(most);
-			expect(game.hero.stamina).toBe(stamina);
-		},
-	);
-
-	test("brings the ten gods who were here first closer to the door than anybody else", () => {
-		for (let god of GODS.slice(0, 10)) {
-			let altar = altars().find((one) => one.god === god)!;
-			expect(altar.y, god).toBeGreaterThanOrEqual((PAIRS[4]! + 1) * TILE);
-		}
-	});
-
-	test("is wider than a screen, and much longer", () => {
+describe("the room", () => {
+	test("is about a window of the game, so the statue is seen from the door", () => {
 		let { tiles } = createChurch();
 		expect(new Set(tiles.map((row) => row.length)).size).toBe(1);
-		expect(tiles[0]!.length).toBeGreaterThan(ROOM.columns);
-		expect(tiles.length).toBeGreaterThan(ROOM.rows * 3);
+		expect(tiles.length).toBeLessThan(ROOM.rows * 1.5);
+		expect(isSolid(createChurch(), STATUE_SPOT.x, STATUE_SPOT.y - 8)).toBe(true);
+	});
+
+	test("has nothing to choose, whoever the god is", () => {
+		for (let god of [null, ...GODS]) {
+			let kinds = inside(god).room.fixtures.map(({ kind }) => kind);
+			expect(new Set(kinds)).toEqual(new Set(["door", "high-altar", "memorial"]));
+			expect(kinds).toHaveLength(3);
+		}
+	});
+
+	test("is walked from the door to the altar with nothing in the way", () => {
+		let game = inside();
+		let seconds = 0;
+		while (game.hero.y > (FAR_ALTAR.row + 2) * TILE && seconds < 5) {
+			game.step({ ...NO_CONTROLS, move: { x: 0, y: -1 } });
+			seconds += FIXED_STEP;
+		}
+		expect(seconds).toBeLessThan(2);
 	});
 });
 
-describe("a statue", () => {
-	test.each(altars())("of $god can be walked around", ({ faces, x, y }) => {
-		let game = inside();
-		let side = faces === "right" ? -1 : 1;
-		let statue = statueSpot({ faces, x, y });
-		let behind = { x: statue.x, y: y - DAIS.rows * TILE - 6 };
-		let wall = { x: statue.x + side * (DAIS.columns / 2 + 1) * TILE, y };
-		for (let place of [behind, wall, { x: statue.x, y: y + 10 }]) {
-			expect(isSolid(game.room, place.x, place.y)).toBe(false);
-		}
-	});
-});
+describe("after a fall", () => {
+	/** A character who has just fallen on a floor, with a potion or without. */
+	function fallen(change: Partial<Progress> = {}): Game {
+		let game = new Game(3, { ...readyProgress(), god: "tyr", ...change });
+		goDown(game);
+		game.rescue();
+		return game;
+	}
 
-describe("the altar in reach", () => {
-	test("is used from the aisle, and never from behind its statue", () => {
-		let game = inside();
-		for (let altar of altars()) {
-			let { x } = statueSpot(altar);
-			Object.assign(game.hero, { x, y: altar.y - DAIS.rows * TILE - 2 });
-			expect(fixtureNear(game), altar.god).toBeNull();
-		}
+	test("the character wakes before the statue, a day later and with their wounds healed", () => {
+		let game = fallen({ day: 4 });
+
+		expect(game).toMatchObject({ place: "interior", building: "church", trip: { attempt: null } });
+		expect(game.hero).toMatchObject({ ...BEFORE_STATUE, wounds: 0 });
+		expect(game.progress.day).toBe(5);
+		expect(game.takeEvents().map(({ kind }) => kind)).toContain("rescued");
 	});
 
-	test("is each god's own, a couple of steps off the carpet before its statue", () => {
-		let game = inside();
-		for (let { faces, god, y } of altars()) {
-			let edge = CHURCH_DOOR.x + (faces === "right" ? -30 : 30);
-			Object.assign(game.hero, { x: edge, y });
-			expect(fixtureNear(game)?.god).toBe(god);
-		}
+	test("the potions of the altar are one press away for whoever cannot pay for one", () => {
+		let game = fallen();
+		game.people = [];
+		game.progress.belt.potions = 0;
+		Object.assign(game.progress, { coins: 0, crystals: 0 });
+		game.progress.economy.savings = 0;
+
+		expect(fixtureNear(game)?.kind).toBe("high-altar");
+		use(game);
+		expect(game.progress.belt.potions).toBe(ALMS);
 	});
 
-	test("goes from one god to nobody before it is another's, all along each side", () => {
-		let game = inside();
-		for (let side of [-1, 1]) {
-			let met: (GodId | null)[] = [];
-			for (let y = CHURCH_DOOR.y - 30; y > (PAIRS.at(-1)! - 1) * TILE; y--) {
-				Object.assign(game.hero, { x: CHURCH_DOOR.x + side * 40, y });
-				let god = fixtureNear(game)?.god ?? null;
-				if (god !== met.at(-1)) met.push(god);
+	test("the door leads to the streets, and nobody who prays stands in the way", () => {
+		for (let day = 1; day < 60; day++) {
+			let game = fallen({ day });
+			for (let time = 0; time < 3 && game.place !== "town"; time += FIXED_STEP) {
+				game.step({ ...NO_CONTROLS, move: { x: 0, y: 1 } });
 			}
-			let wing = wingOf(side < 0 ? "right" : "left");
-			expect(met.filter((god) => god !== null)).toEqual(wing);
-			for (let [index, god] of met.slice(1).entries()) {
-				expect(god === null || met[index] === null).toBe(true);
-			}
+			expect(game.place, `day ${day}`).toBe("town");
 		}
 	});
 });
@@ -209,7 +117,7 @@ describe("the altar at the far end", () => {
 		use(game);
 
 		expect(game.takeEvents().map(({ kind }) => kind)).toContain("beheld");
-		expect(game).toMatchObject({ choosing: null, prayer: null, isPaused: false });
+		expect(game).toMatchObject({ prayer: null, isPaused: false });
 		expect(game.progress.god).toBe(god);
 	});
 });
@@ -234,10 +142,11 @@ describe("the memorial", () => {
 		},
 	);
 
-	test("is out of reach of every altar, and every altar of it", () => {
-		let game = inside();
-		for (let altar of [...altars(), ...game.room.fixtures.filter(({ kind }) => kind === "door")])
-			expect(Math.hypot(altar.x - at.x, altar.y - at.y)).toBeGreaterThan(REACH.altar);
+	test("is out of reach of the altar and of the door", () => {
+		for (let { kind, x, y } of createChurch().fixtures) {
+			if (kind === "memorial") continue;
+			expect(Math.hypot(x - at.x, y - at.y), kind).toBeGreaterThan(REACH.fixture);
+		}
 	});
 });
 

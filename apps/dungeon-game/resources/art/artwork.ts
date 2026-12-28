@@ -33,6 +33,7 @@ import type { Trade } from "./interior/tiles";
 import type { Drawing } from "./item";
 import type { Place } from "./layout";
 import type { LostPose } from "./lost";
+import type { StatueId } from "./nave/statues";
 import type { PersonId, PersonPictures } from "./people";
 import type { Ring, RoomPicture } from "./room";
 import type { Palette, Picture } from "./sprite";
@@ -230,8 +231,10 @@ export interface Artwork {
 	flames: { behind: Picture[]; before: Picture[] };
 	/** The statue of each god, and the stone that waits at home until one is chosen. */
 	statues: Readonly<Record<GodId | "none", Picture>>;
-	/** The statue of a god turned to the aisle of the church, or the small one until it is carved. */
-	sideStatue: (god: GodId) => Picture;
+	/** A great statue, or null until it is carved. */
+	greatStatue: (id: StatueId) => Picture | null;
+	/** Calls back after each great statue that arrives, until the signal ends it. */
+	watchStatues: (arrived: () => void, signal: AbortSignal) => void;
 	/** The statue at home, which is made of something better in each home. */
 	homeStatues: Readonly<Record<HomeStage, Readonly<Record<GodId | "none", Picture>>>>;
 	people: Readonly<Record<PersonId, PersonPictures>>;
@@ -597,7 +600,8 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		},
 		flames: { behind: Object.values(behind), before: Object.values(before) },
 		statues,
-		sideStatue: (god) => WORKSHOP.statue(god) ?? statues[god],
+		greatStatue: (id) => WORKSHOP.statue(id),
+		watchStatues: (arrived, signal) => WORKSHOP.watch(arrived, signal),
 		homeStatues,
 		people,
 		arms,

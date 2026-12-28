@@ -18,7 +18,7 @@ Haru has a lamp in one hand and more at home, and says good morning at any hour.
 
 The undead are weak to light, as [[Amaterasu]] teaches. See [[Ray of Light]].
 
-Haru is around in playthroughs begun since [[Amaterasu]] has a statue in [[The church]].
+Haru is around in playthroughs begun since [[Amaterasu]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Haru is one of the [[Companions]] you can hire at [[The Guild]], and fights with
 
 ## In the church
 
-Some days Haru is in [[The church]], in front of [[Amaterasu]], to polish the mirror.
+Some days Haru is in [[The church]], praying to [[Amaterasu]], with a mirror, well polished.
 
 > {{name growth.praying.adventurer-13.second}}

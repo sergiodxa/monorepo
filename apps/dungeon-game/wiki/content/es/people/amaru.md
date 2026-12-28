@@ -33,6 +33,6 @@ Podés contratar a Amaru en [[El Gremio]], como al resto de los [[Compañeros|co
 
 ## En la iglesia
 
-Algunos días Amaru está en [[La iglesia]], frente a [[Illapa]], para pedir una tormenta chiquita.
+Algunos días Amaru está en [[La iglesia]], rezándole a [[Illapa]], para pedir una tormenta chiquita.
 
 > {{name growth.praying.adventurer-9.second}}

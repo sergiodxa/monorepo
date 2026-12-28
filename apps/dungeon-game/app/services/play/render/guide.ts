@@ -57,7 +57,6 @@ const EDGE = { side: 14, top: 60, bottom: 40 } as const;
 const OVER: Readonly<Partial<Record<Fixture["kind"], number>>> = {
 	door: 60,
 	dungeon: 88,
-	altar: 66,
 	statue: 40,
 	counter: 44,
 };
@@ -113,10 +112,9 @@ function leadsIn(
 	goal: Goal,
 ): Target[] {
 	let of = (kind: Fixture["kind"]) => fixtures.filter((fixture) => fixture.kind === kind);
-	if (goal === "god" && building === "church") return of("altar");
 	if (place === "town") {
 		if (goal === "dungeon") return of("dungeon");
-		return of("door").filter((door) => door.building === (goal === "god" ? "church" : goal));
+		return of("door").filter((door) => door.building === goal);
 	}
 	if (goal === "home" && place === "home") return of("statue");
 	if (goal === "guild" && building === "guild") return of("counter");
@@ -141,6 +139,18 @@ export function targetsOf(
 
 /** How far from an opening the arrow waits inside the room, and how high over its floor, in units. */
 const BEFORE = { x: 22, y: 26 } as const;
+
+/** The room the body of the character takes over their feet and to each side, and where an arrow clears it. */
+const BODY = { above: 30, aside: 12, clear: 20 } as const;
+
+/** Where the arrow goes when its place is over the character: under their feet, so it never hides them. */
+export function clearOf(hero: Vector, at: Vector): Vector {
+	let isOver =
+		Math.abs(at.x - hero.x) < BODY.aside &&
+		at.y > hero.y - BODY.above &&
+		at.y < hero.y + BODY.clear;
+	return isOver ? { x: at.x, y: hero.y + BODY.clear } : at;
+}
 
 /** Where the arrow goes for a target, over it or, for an opening, before it, and the angle it points at. */
 function markOf({ kind, side, x, y }: Target): Vector & { turn: number } {
@@ -178,7 +188,9 @@ export function drawGuide({ context, size }: Brush, { game, time }: Scene, origi
 		let turn = isAway
 			? Math.round(Math.atan2(away.y, away.x) / (Math.PI / 4)) * (Math.PI / 4)
 			: mark.turn;
-		drawArrow(context, held, turn, bob);
+		let hero = { x: origin.x + game.hero.x, y: origin.y + game.hero.y };
+		let isBelow = origin.y + y > hero.y;
+		drawArrow(context, isBelow ? clearOf(hero, held) : held, turn, bob);
 	}
 }
 

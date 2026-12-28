@@ -33,6 +33,6 @@ Podés contratar a Sunna en [[El Gremio]], como al resto de los [[Compañeros|co
 
 ## En la iglesia
 
-Algunos días Sunna está en [[La iglesia]], frente a [[Skadi]], en silencio.
+Algunos días Sunna está en [[La iglesia]], rezándole a [[Skadi]], en silencio.
 
 > {{name growth.praying.adventurer-8.second}}

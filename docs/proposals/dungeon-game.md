@@ -201,57 +201,66 @@ A hit resolves in order:
 - The god is who the player worships, present as a statue in the player's home. The player has
   no guild of their own.
 - The choice is fixed for the whole playthrough.
-- A playthrough starts in the church, with leather armor and nothing in the hands. The door stays shut
-  until the player chooses a god, who gives the first weapon, already in hand, and says to register at
-  the Guild.
-- A church in the city holds the statues of the gods, along both sides and looking toward the center.
+- A playthrough starts with a screen where the player moves among the fighting styles, one for each god, and
+  chooses one. The god is what gives the style its look and its gift.
+- The character then appears inside the Guild, in front of the counter, with leather armor and the gift of the god.
+- Every god gives a weapon and a spell, and has one branch of magic. At most two gods share a weapon or a branch,
+  and no pair of both comes twice.
+- The church of the city is one short room with a single statue, of no god in particular. The character wakes up
+  there after a fall.
 - Each floor city has a church to a single god, who may not be the player's. Two
   floor cities in a row never share a god.
 
 **Proposed**
 
-- A playthrough opens in the church, where the player chooses at an altar. The statue at home is of
-  that god. A playthrough saved before the church kept its door shut can still choose there, and finds
-  the weapon in the bag or the chest.
+- The styles screen opens by itself once the character is created, and shows one style at a time: its name, the
+  character with the gift in their hands, the spells and their branch, the blessing, the attribute that grows
+  faster, a warning when it is a hard start, and the statue of the god behind it all. There are no groups and no
+  filter. The order goes from the easiest to understand to the strangest, and lives in `FIGHTING_STYLES`.
+- Choosing asks once more, and the question opens on going back, since it lasts the whole playthrough.
+- The statue at home is of the god chosen. A playthrough saved with no god opens the screen when it loads, and one
+  begun long ago finds the weapon in the bag or the chest.
 - The seed decides which god each floor city's church belongs to. An offering there grants a
   blessing from that god until the player returns home, and strengthens the player's own when it is
   the same god. It costs 0.1 expeditions. Pending experience is still applied only at home.
 - The god speaks only through short messages, when experience is applied or a mission begins.
 - A god gives an **affinity** (one attribute grows 30% faster), a fixed **blessing**, and its own style
   of level-up mission.
-- A god also gives the **starting weapon**, which sells as any common piece. All are iron, except Neith's wooden bow,
-  Pollux's leather cestus and Hecate's wooden staff, and the shields are wooden:
+- A god also gives the **starting weapon**, which sells as any common piece. All are iron, except the wooden bows of Neith
+  and Skadi, Pollux's leather cestus and Hecate's wooden staff, and the shields are wooden. The first spell is the
+  basic one of the god's branch:
 
-| God        | Right hand  | Left hand |
-| ---------- | ----------- | --------- |
-| Týr        | Long sword  | Shield    |
-| Neith      | Bow         |           |
-| Kagutsuchi | Short sword | Shield    |
-| Athena     | Spear       | Shield    |
-| Thor       | Hammer      |           |
-| Hermes     | Dagger      | Dagger    |
-| Pollux     | Cestus      |           |
-| Skadi      | Dagger      |           |
-| Illapa     | Short sword |           |
-| Hecate     | Staff       |           |
-| Shu        | Spear       |           |
-| Pachamama  | Scepter     | Shield    |
-| Amaterasu  | Short sword | Shield    |
-| Morrigan   | Dagger      |           |
-| Hades      | Scepter     | Skull     |
-| Ogún       | Heavy sword |           |
-| Cernunnos  | Scepter     | Horn      |
-| Odin       | Spear       | Runestone |
-| Loki       | Dagger      | Mask      |
-| Hephaestus | Hammer      |           |
+| God        | Right hand  | Left hand | First spell          | Branch     |
+| ---------- | ----------- | --------- | -------------------- | ---------- |
+| Týr        | Long sword  | Shield    | Blast Rune           | Runes      |
+| Neith      | Bow         |           | Decoy                | Illusion   |
+| Kagutsuchi | Short sword | Shield    | Fireball             | Fire       |
+| Athena     | Spear       | Shield    | Ray of Light         | Light      |
+| Thor       | Hammer      |           | Spark                | Lightning  |
+| Hermes     | Dagger      | Dagger    | Gust                 | Wind       |
+| Pollux     | Cestus      |           | Fireball             | Fire       |
+| Skadi      | Bow         |           | Shard                | Ice        |
+| Illapa     | Short sword |           | Spark                | Lightning  |
+| Hecate     | Staff       |           | Venom Dart, Fireball | Darkness   |
+| Shu        | Spear       |           | Gust                 | Wind       |
+| Pachamama  | Scepter     | Shield    | Rock                 | Earth      |
+| Amaterasu  | Short sword | Shield    | Ray of Light         | Light      |
+| Morrigan   | Short sword |           | Venom Dart           | Darkness   |
+| Hades      | Scepter     | Skull     | Skeleton Warrior     | Necromancy |
+| Ogún       | Heavy sword |           | Rock                 | Earth      |
+| Cernunnos  | Scepter     | Horn      | Wolf                 | Nature     |
+| Odin       | Spear       | Runestone | Blast Rune           | Runes      |
+| Loki       | Dagger      | Mask      | Decoy                | Illusion   |
+| Hephaestus | Hammer      |           | Enchanted Edge       | Forge      |
 
-- Kagutsuchi, Skadi and Illapa teach the basic spell of their element from the start: Fireball, Shard
-  and Spark. Shu teaches Gust, Pachamama Rock, Amaterasu Ray of Light, Morrigan Venom Dart and Hades the
-  Skeleton Warrior. Hecate teaches Fireball and Spark, and leaves the third slot for a spell found or bought.
-- A playthrough begun with fewer gods keeps the ones its floor cities and its people had. The church of
-  the city holds every altar in all of them.
-- The altars stand in pairs, one on each side of the church, and the nave grows with them. The gods of the
-  game, the last four of them for [the newest branches](#the-newest-branches):
+- Hecate teaches a second spell, Fireball, and leaves the third slot for one found or bought.
+- Short swords, spears and scepters are still in the hands of more than two gods. Illapa waits for a sling, Amaterasu
+  and Shu for a chakram, and Hades for a trident.
+- The seven gods who gave no spell before (Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún) give it to new
+  playthroughs only. Their books in chests are of their branch in every playthrough.
+- A playthrough begun with fewer gods keeps the ones its floor cities and its people had. All of
+  them can be chosen in every new one.
+- The gods of the game, the last four of them for [the newest branches](#the-newest-branches):
 
 | God        | Mythology | Style             | Affinity  | Blessing                                                                                               | Level-up mission                                             |
 | ---------- | --------- | ----------------- | --------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
@@ -748,11 +757,12 @@ The feats of each god:
   deepest one reached. The branches that have a spell of a rank take turns, so each one has its day in every
   rank within eight days, and every other day
   Nina tells which book arrives the next morning. 5% of the chests also hold a grimoire, of any branch.
-- Whoever worships a god of magic, one whose gift has a spell, learns more from chests, so a mage does not
-  depend on coins. 20% of them hold a grimoire, and after four without one the next has it. Half of the
-  books are of the branches of the god's gift, each of those once, and the rest of any. From floors 5, 12 and 25 on the
+- Half of the books in chests are of the branch of the character's god, each of those once, and the rest of any.
+- Whoever worships a god of magic learns more from chests, so a mage does not
+  depend on coins. 20% of them hold a grimoire, and after four without one the next has it. The
+  gods of magic are a list of their own: all but Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún. From floors 5, 12 and 25 on the
   chance is 60% until a chest gives the first book of the rank that floor opens, and that book is of it.
-  Most followers bring home the first of each rank within two trips. The altar tells it before the choice.
+  Most followers bring home the first of each rank within two trips.
   Selling every spare book is worth about a twentieth of what a trip earns.
 - The bookcase at home is a library: it keeps one grimoire of each spell, takes no room from the bag or the chest,
   and is safe when the character falls. Reading a book there teaches its spell and spends it, and it can go back to
@@ -838,7 +848,7 @@ level of its spell and the character's magic, or their weapon for the living arm
 
 **Proposed**
 
-The three objects and the room for the four gods in the church are built, and the gods are not.
+The three objects and the four gods are built.
 
 - The four gods are of magic, so chests help their followers with grimoires:
 
@@ -1586,12 +1596,13 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 **Proposed**
 
-- A new playthrough opens inside the church, in front of the altars. Using one shows the god and asks
-  before choosing.
+- After a fall, the character wakes up in the church, before the statue, one day later and with their wounds treated.
+  The bill of the Guild and what is lost are the same wherever they fell.
+- The adventurers who go to pray do it in front of the statue, each to their own god.
 - The Guild registers a new character at its counter, and gives them the basic bag, two potions and a
   first job, already accepted, that floors 1 to 3 are enough for. Until then the dungeon is closed to
   them, and nothing else in the city is.
-- The altar at the far end of the church gives two healing potions, or as many as fit, to a registered character who has none and
+- The altar at the feet of the statue gives two healing potions, or as many as fit, to a registered character who has none and
   cannot pay for one with their coins, savings and unsold crystals. It gives them again whenever that
   is so.
 - The Guild's board has three jobs each day, decided by the seed and the day: hunt a species, bring
@@ -1863,12 +1874,12 @@ What has a price of its own is in coins:
 
 The mode is chosen when a playthrough starts.
 
-|          | Normal                                                    | Hardcore             |
-| -------- | --------------------------------------------------------- | -------------------- |
-| On death | The Guild rescues the character, who wakes up at the base | The playthrough ends |
-| Lost     | The bag, until it is recovered, and pending experience    | Everything           |
-| Kept     | Worn equipment, applied attributes, base and bank         | Nothing              |
-| Cost     | Time and a rescue fee                                     | –                    |
+|          | Normal                                                      | Hardcore             |
+| -------- | ----------------------------------------------------------- | -------------------- |
+| On death | The Guild rescues the character, who wakes up in the church | The playthrough ends |
+| Lost     | The bag, until it is recovered, and pending experience      | Everything           |
+| Kept     | Worn equipment, applied attributes, base and bank           | Nothing              |
+| Cost     | Time and a rescue fee                                       | –                    |
 
 **Proposed**
 

@@ -43,7 +43,6 @@ const USES: Readonly<Record<Fixture["kind"], Use>> = {
 	bed: "sleep",
 	campfire: "sleep",
 	statue: "pray",
-	altar: "pray",
 	"high-altar": "use",
 	memorial: "use",
 	"notice-board": "use",

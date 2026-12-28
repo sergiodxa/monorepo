@@ -7,13 +7,13 @@ aliases:
 icon: /images/items/kagutsuchi.png
 ---
 
-Tu partida empieza acá, con una armadura y nada en las manos. Cada uno de los {{facts.gods}} dioses tiene una estatua y un altar a los costados. Parate delante de uno para leer sobre él, y para elegirlo. Se elige una sola vez para toda la partida, así que antes leé [[Elegir un dios]].
+Acá te despertás cuando te [[Caer|caés]]. Es una sola sala, con una estatua grande en el medio: una figura encapuchada, sin cara y con las manos abiertas. No es de ningún dios, así que es de todos.
 
-La puerta no se abre hasta que elegís. Tu dios te da tu primera arma o tus primeros hechizos, y te manda a [[El Gremio]].
+Alguien de [[El Gremio]] te trae desde la mazmorra y te deja delante de ella, con las [[Heridas|heridas]] curadas. Qué perdés, y cómo recuperarlo, está en [[Caer]].
 
 ## Pociones para quien no puede pagarlas
 
-El altar del fondo no tiene estatua. Una vez que te anotaste en [[El Gremio]], podés agarrar ahí {{fight.ALMS}} pociones cuando se cumplen estas tres cosas:
+El altar está al pie de la estatua, a un paso de donde te despertás. Una vez que te anotaste en [[El Gremio]], podés agarrar ahí {{fight.ALMS}} pociones cuando se cumplen estas tres cosas:
 
 - No te queda ninguna poción para curarte en el [[Cinturón|cinturón]].
 - Al cinturón le queda un lugar libre. Si es uno solo, agarrás una sola poción.
@@ -23,7 +23,7 @@ Podés volver cada vez que estés en esa situación: no hay límite por día.
 
 ## El memorial
 
-La placa oscura en la pared del fondo, a la izquierda de ese altar, recuerda a cada personaje con **una sola vida** que cayó en este navegador. Parate delante y apretá el botón para leerla.
+La placa oscura en la pared del fondo, a la izquierda de la estatua, recuerda a cada personaje con **una sola vida** que cayó en este navegador. Parate delante y apretá el botón para leerla.
 
 Están en orden, desde el último que cayó. De cada uno se ve su aspecto y lo que llevaba, su dios y su nivel, el piso más profundo al que llegó, dónde cayó y ante qué, cuántos días vivió y el número de su mazmorra.
 
@@ -31,7 +31,7 @@ No es de ninguna partida. Lo podés leer desde todas las tuyas, y borrar o reemp
 
 ## Qué más hay en las iglesias
 
-Algunos días vas a encontrar a uno o dos de los [[La gente del pueblo|otros aventureros]] rezándole a su dios.
+Algunos días vas a encontrar a uno o dos de los [[La gente del pueblo|otros aventureros]] rezándole a su dios delante de la estatua.
 
 Acá no venís a escribir lo que aprendiste: eso pasa en la estatua que tenés en tu [[Casa|casa]].
 

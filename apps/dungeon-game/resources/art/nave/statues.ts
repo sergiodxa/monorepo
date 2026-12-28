@@ -1,6 +1,6 @@
 /**
- * The great statues of the church, each one turned to the aisle from the side where it stands and lit
- * from the same side as all the others.
+ * The great statues: the one of each god, who looks over the choice of a way to fight, and the one of
+ * nobody in particular that stands in the church.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,6 +16,7 @@ import { paintGrid } from "../imprint";
 import { carveAmaterasu } from "./amaterasu";
 import { carveAthena } from "./athena";
 import { carveCernunnos } from "./cernunnos";
+import { carveFaceless } from "./faceless";
 import { Figure } from "./figure";
 import { carveHades } from "./hades";
 import { carveHecate } from "./hecate";
@@ -35,31 +36,35 @@ import { carveSkadi } from "./skadi";
 import { carveThor } from "./thor";
 import { carveTyr } from "./tyr";
 
-/** How to carve the great statue of each god, which takes a few milliseconds every time. */
-export const GREAT_STATUES: Readonly<Record<GodId, () => Drawing>> = {
-	tyr: () => carveTyr(new Figure("right")).drawing(),
-	neith: () => carveNeith(new Figure("right")).drawing(),
-	kagutsuchi: () => carveKagutsuchi(new Figure("right")).drawing(),
-	athena: () => carveAthena(new Figure("right")).drawing(),
-	thor: () => carveThor(new Figure("right")).drawing(),
-	hermes: () => carveHermes(new Figure("left")).drawing(),
-	pollux: () => carvePollux(new Figure("left")).drawing(),
-	skadi: () => carveSkadi(new Figure("left")).drawing(),
-	illapa: () => carveIllapa(new Figure("left")).drawing(),
-	hecate: () => carveHecate(new Figure("left")).drawing(),
-	shu: () => carveShu(new Figure("right")).drawing(),
-	pachamama: () => carvePachamama(new Figure("left")).drawing(),
-	amaterasu: () => carveAmaterasu(new Figure("right")).drawing(),
-	morrigan: () => carveMorrigan(new Figure("left")).drawing(),
-	hades: () => carveHades(new Figure("left")).drawing(),
-	ogun: () => carveOgun(new Figure("right")).drawing(),
-	cernunnos: () => carveCernunnos(new Figure("right")).drawing(),
-	odin: () => carveOdin(new Figure("left")).drawing(),
-	loki: () => carveLoki(new Figure("right")).drawing(),
-	hephaestus: () => carveHephaestus(new Figure("left")).drawing(),
+/** A great statue: the god it is of, or the one without a face. */
+export type StatueId = GodId | "faceless";
+
+/** How to carve each great statue, which takes a few milliseconds every time. */
+export const GREAT_STATUES: Readonly<Record<StatueId, () => Drawing>> = {
+	faceless: () => carveFaceless(new Figure()).drawing(),
+	tyr: () => carveTyr(new Figure()).drawing(),
+	neith: () => carveNeith(new Figure()).drawing(),
+	kagutsuchi: () => carveKagutsuchi(new Figure()).drawing(),
+	athena: () => carveAthena(new Figure()).drawing(),
+	thor: () => carveThor(new Figure()).drawing(),
+	hermes: () => carveHermes(new Figure()).drawing(),
+	pollux: () => carvePollux(new Figure()).drawing(),
+	skadi: () => carveSkadi(new Figure()).drawing(),
+	illapa: () => carveIllapa(new Figure()).drawing(),
+	hecate: () => carveHecate(new Figure()).drawing(),
+	shu: () => carveShu(new Figure()).drawing(),
+	pachamama: () => carvePachamama(new Figure()).drawing(),
+	amaterasu: () => carveAmaterasu(new Figure()).drawing(),
+	morrigan: () => carveMorrigan(new Figure()).drawing(),
+	hades: () => carveHades(new Figure()).drawing(),
+	ogun: () => carveOgun(new Figure()).drawing(),
+	cernunnos: () => carveCernunnos(new Figure()).drawing(),
+	odin: () => carveOdin(new Figure()).drawing(),
+	loki: () => carveLoki(new Figure()).drawing(),
+	hephaestus: () => carveHephaestus(new Figure()).drawing(),
 };
 
-/** Carves and paints the great statue of a god, on any thread. */
-export function paintStatue(god: GodId): Pixels {
-	return paintGrid(GREAT_STATUES[god]());
+/** Carves and paints a great statue, on any thread. */
+export function paintStatue(id: StatueId): Pixels {
+	return paintGrid(GREAT_STATUES[id]());
 }

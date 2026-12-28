@@ -119,7 +119,7 @@ export default {
 	},
 	guild: {
 		kept: "El Gremio se queda con {$coins} por lo que debés.",
-		debt: "Le debés {$coins} al Gremio por traerte a casa.",
+		debt: "Le debés {$coins} al Gremio por sacarte de ahí.",
 		payDebt: "Pagar tu deuda",
 		debtNote: "La va cobrando de tus cristales.",
 		contain: "Brote en el piso {$floor}: {$name}",

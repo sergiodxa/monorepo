@@ -163,7 +163,7 @@ export default {
 			second: "Would you mind? One is asking for something, and it is a little embarrassing.",
 		},
 		"adventurer-8": {
-			first: "Skadi's altar is the coolest place in the city.",
+			first: "The church is the coolest place in the city. Skadi likes it.",
 			second: "She doesn't talk. I don't either. Good prayer.",
 		},
 		"adventurer-9": {
@@ -189,7 +189,7 @@ export default {
 			first:
 				"Amaterasu shut herself in a cave once, and the whole world went dark. I understand her very well.",
 			second:
-				"I polished her mirror. She doesn't need it. I do: I see somebody in it who came out.",
+				"I brought her a mirror, well polished. She doesn't need it. I do: I see somebody in it who came out.",
 		},
 		"adventurer-14": {
 			first: "The Morrigan already knows how it ends. I only ask her not to be in a hurry.",

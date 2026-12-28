@@ -18,7 +18,7 @@ Melina has goggles, a leather apron and a bird made of brass that sings when it 
 
 Lighting the edge as they come, and not before, is what [[Hephaestus]] teaches. See [[Enchanted Edge]].
 
-Melina is around in playthroughs begun since [[Hephaestus]] has a statue in [[The church]].
+Melina is around in playthroughs begun since [[Hephaestus]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Melina is one of the [[Companions]] you can hire at [[The Guild]], and fights wi
 
 ## In the church
 
-Some days Melina is in [[The church]], in front of [[Hephaestus]], to ask him about gears.
+Some days Melina is in [[The church]], praying to [[Hephaestus]], to ask him about gears.
 
 > {{name growth.praying.adventurer-20.second}}

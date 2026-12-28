@@ -18,7 +18,7 @@ Saturnina has a hat, two layers of skirt and a basket of potatoes, and calls eve
 
 Letting them hit the shield first is what [[Pachamama]] teaches. See [[Shield]].
 
-Saturnina is around in playthroughs begun since [[Pachamama]] has a statue in [[The church]].
+Saturnina is around in playthroughs begun since [[Pachamama]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Saturnina is one of the [[Companions]] you can hire at [[The Guild]], and fights
 
 ## In the church
 
-Some days Saturnina is in [[The church]], in front of [[Pachamama]], to say thank you.
+Some days Saturnina is in [[The church]], praying to [[Pachamama]], to say thank you.
 
 > {{name growth.praying.adventurer-12.second}}

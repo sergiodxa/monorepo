@@ -5,45 +5,47 @@ aliases:
 icon: /images/items/tyr.png
 ---
 
-Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís uno, **una sola vez y para toda la partida**, y la puerta no se abre hasta que lo hacés. Tu dios te da:
+Toda partida nueva empieza con una pregunta: ¿cómo querés pelear? Cada dios tiene su estilo, y elegís uno, **una sola vez y para toda la partida**. Con izquierda y derecha los mirás todos, el tiempo que quieras. Cuando elegís uno, el juego te lo pregunta de nuevo antes de que sea definitivo.
 
-- Tu primera arma, o tus primeros hechizos.
+Tu dios te da:
+
+- Tu primera arma y tu primer hechizo.
+- Una rama de magia. Más o menos la mitad de los [[Grimorios|grimorios]] que encontrás en los [[Cofres|cofres]] son de ella.
 - Una bendición que cambia tu manera de pelear.
 - Un atributo que crece {{gain fight.AFFINITY}} más rápido cada vez que rezás.
 - Hazañas propias, una distinta en cada [[Niveles|nivel]], y una misión para subir.
-- Más [[Grimorios|grimorios]] en los [[Cofres|cofres]], si es de los dioses que te dan un hechizo.
 
-| Dios           | Para quienes                                                 | Empezás con                                   |
-| -------------- | ------------------------------------------------------------ | --------------------------------------------- |
-| [[Týr]]        | esperan el ataque y lo contestan                             | [[Espada larga]] y [[Escudo]]                 |
-| [[Neith]]      | llegan sin que nadie los vea                                 | [[Arco]]                                      |
-| [[Kagutsuchi]] | quieren fuego y una espada                                   | [[Espada corta]], escudo, [[Bola de fuego]]   |
-| [[Atenea]]     | eligen su lugar y lo sostienen                               | [[Lanza]] y escudo                            |
-| [[Thor]]       | quieren que cada golpe valga                                 | [[Martillo]]                                  |
-| [[Hermes]]     | nunca se quedan quietos                                      | [[Daga]], una en cada mano                    |
-| [[Pólux]]      | se acercan y no paran                                        | [[Cesto]]                                     |
-| [[Skadi]]      | quieren que el lento sea el enemigo                          | Daga, [[Esquirla]]                            |
-| [[Illapa]]     | prefieren pelear contra todo un grupo                        | Espada corta, [[Chispa]]                      |
-| [[Hécate]]     | quieren ser magos desde el primer paso                       | Un báculo de madera, Bola de fuego y Chispa   |
-| [[Shu]]        | usan las paredes como un arma                                | Lanza, [[Ráfaga]]                             |
-| [[Pachamama]]  | se plantan y devuelven lo que reciben                        | [[Cetro]], escudo, [[Roca]]                   |
-| [[Amaterasu]]  | quieren espada y una magia que se paga sola                  | Espada corta, escudo, [[Rayo de luz]]         |
-| [[Morrigan]]   | preparan el final de una pelea antes de que empiece          | Daga, [[Dardo venenoso]]                      |
-| [[Hades]]      | prefieren no pelear a solas                                  | Cetro, una calavera, [[Esqueleto guerrero]]   |
-| [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe                | [[Mandoble]]                                  |
-| [[Cernunnos]]  | quieren un animal al lado y pegar junto a él                 | [[Cetro]], cuerno y [[Lobo]]                  |
-| [[Odín]]       | arman la trampa primero y pegan después                      | [[Lanza]], piedra rúnica y [[Runa explosiva]] |
-| [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | [[Daga]], máscara y [[Señuelo]]               |
-| [[Hefesto]]    | cuidan una sola arma buena y la mejoran                      | [[Martillo]], [[Filo encantado]]              |
+| Dios           | Para quienes                                                 | En las manos                 | Primer hechizo                        | Rama        |
+| -------------- | ------------------------------------------------------------ | ---------------------------- | ------------------------------------- | ----------- |
+| [[Týr]]        | esperan el ataque y lo contestan                             | [[Espada larga]], [[Escudo]] | [[Runa explosiva]]                    | Runas       |
+| [[Neith]]      | llegan sin que nadie los vea                                 | [[Arco]]                     | [[Señuelo]]                           | Ilusión     |
+| [[Kagutsuchi]] | quieren fuego y una espada                                   | [[Espada corta]], escudo     | [[Bola de fuego]]                     | Fuego       |
+| [[Atenea]]     | eligen su lugar y lo sostienen                               | [[Lanza]], escudo            | [[Rayo de luz]]                       | Luz         |
+| [[Thor]]       | quieren que cada golpe valga                                 | [[Martillo]]                 | [[Chispa]]                            | Rayo        |
+| [[Hermes]]     | nunca se quedan quietos                                      | [[Daga]] en cada mano        | [[Ráfaga]]                            | Viento      |
+| [[Pólux]]      | se acercan y no paran                                        | [[Cesto]]                    | [[Bola de fuego]]                     | Fuego       |
+| [[Skadi]]      | quieren que el lento sea el enemigo                          | Arco                         | [[Esquirla]]                          | Hielo       |
+| [[Illapa]]     | prefieren pelear contra todo un grupo                        | Espada corta                 | [[Chispa]]                            | Rayo        |
+| [[Hécate]]     | quieren ser magos desde el primer paso                       | [[Báculo]]                   | [[Dardo venenoso]], [[Bola de fuego]] | Oscuridad   |
+| [[Shu]]        | usan las paredes como un arma                                | Lanza                        | [[Ráfaga]]                            | Viento      |
+| [[Pachamama]]  | se plantan y devuelven lo que reciben                        | [[Cetro]], escudo            | [[Roca]]                              | Tierra      |
+| [[Amaterasu]]  | quieren espada y una magia que se paga sola                  | Espada corta, escudo         | [[Rayo de luz]]                       | Luz         |
+| [[Morrigan]]   | preparan el final de una pelea antes de que empiece          | Espada corta                 | [[Dardo venenoso]]                    | Oscuridad   |
+| [[Hades]]      | prefieren no pelear a solas                                  | Cetro, calavera              | [[Esqueleto guerrero]]                | Nigromancia |
+| [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe                | [[Mandoble]]                 | [[Roca]]                              | Tierra      |
+| [[Cernunnos]]  | quieren un animal al lado y pegar junto a él                 | Cetro, cuerno                | [[Lobo]]                              | Naturaleza  |
+| [[Odín]]       | arman la trampa primero y pegan después                      | Lanza, piedra rúnica         | [[Runa explosiva]]                    | Runas       |
+| [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | Daga, máscara                | [[Señuelo]]                           | Ilusión     |
+| [[Hefesto]]    | cuidan una sola arma buena y la mejoran                      | Martillo                     | [[Filo encantado]]                    | Forja       |
 
 ## Qué hace crecer cada uno
 
-<page-list category="Gods" columns={["attribute", "feat"]} />
+<page-list category="Gods" columns={["branch", "attribute", "feat"]} />
 
 ## Si no te decidís
 
 - **Para la primera partida:** Týr o Atenea. Un escudo perdona mucho mientras aprendés.
-- **Para más adelante:** Neith, Thor, Ogún y Hefesto. En sus altares el juego te avisa que son un comienzo difícil, porque ninguno te da un escudo.
+- **Para más adelante:** Neith, Skadi, Thor, Ogún y Hefesto. El juego te avisa que son un comienzo difícil, porque ninguno te da un escudo.
 
 Ninguno te cierra nada. Quien sigue a Týr puede aprender magia, y quien sigue a Hécate puede llevar un martillo.
 

@@ -37,7 +37,7 @@ Hasta {{fight.BELT.potions}}, en los lugares del [[Cinturón|cinturón]] que com
 - [[El Gremio]] te da {{fight.BELT.start}} cuando te anotás.
 - [[La tienda de Nina|Nina]] las vende. El precio empieza en {{fight.ITEM_PRICES.potion}} monedas y sigue al piso más profundo al que llegaste: mirá [[Precios por piso]].
 - Los mercaderes de las [[Lugares seguros|zonas seguras]] las venden {{gain fight.PRICES_BELOW}} más caras.
-- Si no te queda ninguna y no podés pagar una, el altar del fondo de [[La iglesia]] tiene {{fight.ALMS}} para vos.
+- Si no te queda ninguna y no podés pagar una, el altar de [[La iglesia]] tiene {{fight.ALMS}} para vos.
 
 Para las otras dos barras están la [[Poción de maná]] y la [[Poción de aguante]], que les sacan lugar a estas.
 

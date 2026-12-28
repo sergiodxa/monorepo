@@ -76,7 +76,7 @@ enabled.
   and the Abyss below floor 75
 - **Rests on the way**: camps, safe zones with merchants, and floor cities with a church
 - **Equipment**: six slots, six rarities, properties, and pieces with a name of their own
-- **The start**: a god chosen in the church gives the first weapon, and the Guild gives the bag, the potions
+- **The start**: a screen of fighting styles, one for each god, gives the first weapon and spell, and the Guild gives the bag, the potions
   and the first job before opening the way down
 - **Town**: the Guild, the smith, the shop, the church, the bank, the artisans' workshop and people to
   talk to, by day in the browser's light mode and by night in its dark mode

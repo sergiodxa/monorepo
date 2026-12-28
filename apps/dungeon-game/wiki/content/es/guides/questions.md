@@ -50,7 +50,7 @@ Respuestas cortas. Cada una lleva a la página que cuenta el resto.
 
 **Tengo monedas, pero la tienda dice que no.** Están en el banco. La tienda y la herrería solo aceptan las que llevás encima: mirá [[El banco]].
 
-**No tengo monedas ni pociones. ¿Qué hago?** Andá al altar del fondo de [[La iglesia]].
+**No tengo monedas ni pociones. ¿Qué hago?** Andá al altar de [[La iglesia]].
 
 **¿Dónde consigo mejor equipo?** Más abajo, y en los enemigos que vale la pena perseguir: mirá [[Cómo conseguir botín]]. O encargalo: mirá [[El taller]].
 

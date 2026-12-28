@@ -59,7 +59,7 @@ export default {
 		score: "Take one attribute to a D",
 		/** A feat with how far along it is. */
 		feat: "{$feat}: {$done} of {$count}",
-		godless: "Choose a god in the church",
+		godless: "Choose how to fight",
 		taken: "It waits on floor {$floor}",
 		ready: "Pray at your statue: your god wants to ask you something",
 		won: "Done. Pray at your statue to go up a level",

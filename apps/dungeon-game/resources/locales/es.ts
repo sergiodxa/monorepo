@@ -133,7 +133,6 @@ export default {
 		bed: "Dormir hasta mañana",
 		statue: "Rezarle a {$god}",
 		statueNone: "Rezar",
-		altar: "Arrodillarte ante {$god}",
 		"high-altar": "Mirar el altar",
 		memorial: "Leer el memorial",
 		"notice-board": "Buscar compañía",
@@ -162,14 +161,12 @@ export default {
 		update: "Hay una versión nueva del juego. Podés actualizar desde la pantalla de título.",
 		slept: "Dormiste. Día {$day}.",
 		unmoved: "{$god} no tiene nada nuevo para escribir. Peleá y volvé.",
-		godless: "No hay nada nuevo para escribir. En la iglesia podés elegir un dios.",
-		altars: "Cada altar es de un dios. Acercate y mirá los que quieras antes de elegir.",
 		chosen: "Ahora le rezás a {$god}. Rezá en tu casa y va a quedar escrito lo que aprendiste.",
 		jobReady: "Terminaste el trabajo del Gremio. Entregalo hasta el día {$day}.",
 		jobFailed: "Se venció el trabajo del Gremio. Ahora se fían menos de vos.",
-		rescued: "Alguien te trajo a casa. Perdiste lo que habías aprendido.",
+		rescued: "Alguien te trajo a la iglesia. Perdiste lo que habías aprendido.",
 		rescuedBag:
-			"Alguien te trajo a casa. Perdiste lo que habías aprendido, y tu bolsa sigue allá abajo.",
+			"Alguien te trajo a la iglesia. Perdiste lo que habías aprendido, y tu bolsa sigue allá abajo.",
 		bag: "Encontraste tu bolsa, con lo que otros dejaron.",
 		floor: "Piso {$floor}",
 		camp: "Piso {$floor}. Alguien dejó un fuego encendido acá.",
@@ -227,12 +224,12 @@ export default {
 			second:
 				"Antes de bajar, dormí. Entrar con la herida de ayer es hacerles la mitad del trabajo.",
 			third:
-				"¿No te queda ni para una poción? En el altar del fondo de la iglesia dejan algunas. Limpiate las botas antes.",
+				"¿No te queda ni para una poción? En el altar de la iglesia dejan algunas. Limpiate las botas antes.",
 		},
 		"neighbor-6": {
 			name: "Flora",
 			first:
-				"Lo que aprendés allá abajo no es tuyo hasta que tu dios lo escribe. ¿No tenés? La iglesia siempre está abierta.",
+				"Lo que aprendés allá abajo no es tuyo hasta que tu dios lo escribe. Rezá en tu casa, delante de su estatua.",
 			second:
 				"Si te caés antes de rezar, lo aprendido se pierde. La paciencia también, pero esa vuelve.",
 			third: "En casa le dejo flores a Týr. Es de piedra, pero juraría que una vez sonrió.",
@@ -433,12 +430,10 @@ export default {
 		full: "Si algo no entra en tu bolsa, parpadea en rojo y lo deja ahí.",
 		go: "Seguir juntos",
 	},
-	/** How a playthrough begins: the church, and then the Guild. */
+	/** How a playthrough begins: the gift of a god, and then the Guild. */
 	beginning: {
-		barred: "La puerta no se abre hasta que elijas un dios.",
-		farAltar: {
-			before: "Un altar sin nombre. Los que escuchan están a los costados.",
-			after:
+		altar: {
+			beheld:
 				"Un altar sin nombre. Las velas son de todos. Las pociones, de quien no tiene ninguna ni con qué pagarla.",
 			alms: ".input {$count :number}\n.match $count\none {{Alguien dejó una poción. Es para quien no tiene ninguna ni con qué pagarla. Hoy te toca.}}\n* {{Alguien dejó {$count} pociones. Son para quien no tiene ninguna ni con qué pagarla. Hoy te toca.}}",
 		},
@@ -447,96 +442,98 @@ export default {
 		gods: {
 			tyr: {
 				gives: "Una promesa se sostiene con las dos manos. Yo tengo una sola, así que tomá.",
-				sends: "Primero, el Gremio. Que tu nombre quede escrito: eso también es dar tu palabra.",
+				sends:
+					"Primero, el registro. Que tu nombre quede escrito en ese mostrador: eso también es dar tu palabra.",
 			},
 			neith: {
 				gives: "Lo preparé mientras te esperaba. No hace ruido.",
-				sends: "Andá al Gremio y registrate. Sin apuro, pero sin desvíos.",
+				sends: "Registrate en el mostrador. Sin apuro, pero sin desvíos.",
 			},
 			kagutsuchi: {
 				gives: "¡Tomá, todavía está caliente! Y ahora llevás una chispa mía adentro.",
-				sends: "Andá a registrarte al Gremio. Y no toques los papeles, ¿eh? Son de papel.",
+				sends: "Andá a registrarte en el mostrador. Y no toques los papeles, ¿eh? Son de papel.",
 			},
 			athena: {
 				gives: "Lo elegí pensando en vos. Pensar antes también es pelear.",
-				sends: "Registrate en el Gremio antes que nada. Quien baja sin plan, no sube.",
+				sends: "Registrate en el mostrador antes que nada. Quien baja sin plan, no sube.",
 			},
 			thor: {
 				gives: "¡JA! ¡Agarrá fuerte! Pesa, sí. ¡Para eso está!",
-				sends: "¡Ahora al Gremio! Te registrás, ¡y después a romper cosas!",
+				sends: "¡Ahora al mostrador! Te registrás, ¡y después a romper cosas!",
 			},
 			hermes: {
 				gives: "Liviano, rápido y... digamos que era de alguien.",
-				sends: "Pasá por el Gremio y registrate. Ya les avisé que ibas. Bueno, casi.",
+				sends: "Pasá por el mostrador y registrate. Ya les avisé que venías. Bueno, casi.",
 			},
 			pollux: {
 				gives: "Esto es para tus manos. El resto ya lo traés.",
 				sends:
-					"Andá al Gremio y registrate. Decí tu nombre con la frente alta, como antes de una pelea.",
+					"Andá al mostrador y registrate. Decí tu nombre con la frente alta, como antes de una pelea.",
 			},
 			skadi: {
 				gives: "Viene de mi montaña. Está frío. Te vas a acostumbrar.",
-				sends: "Andá al Gremio. Registrate. Después, abajo.",
+				sends: "Andá al mostrador. Registrate. Después, abajo.",
 			},
 			illapa: {
 				gives: "Primero la luz, después el trueno. Ahora tenés un poco de los dos.",
-				sends: "Registrate en el Gremio antes de que llueva. Y va a llover.",
+				sends: "Registrate en el mostrador antes de que llueva. Y va a llover.",
 			},
 			hecate: {
 				gives: "Tres caminos, y ninguno es el correcto. Por eso te doy los tres.",
-				sends: "En la próxima esquina está el Gremio. Registrate. Las otras esquinas son mías.",
+				sends: "Un camino va al mostrador. Registrate. Los otros dos son míos.",
 			},
 			shu: {
 				gives:
 					"Una lanza, para tener distancia, y una ráfaga, para tener más. Respirá antes de usarlas.",
-				sends: "Primero, el Gremio. Registrate. Después bajá despacio: ahí también hay aire.",
+				sends: "Primero, el mostrador. Registrate. Después bajá despacio: ahí también hay aire.",
 			},
 			pachamama: {
 				gives:
 					"Llevate un cetro, un buen escudo y una piedra mía. Con eso y paciencia, todo crece.",
-				sends: "Andá a registrarte al Gremio. Yo voy a estar abajo de tus pies todo el camino.",
+				sends:
+					"Andá a registrarte en el mostrador. Yo voy a estar abajo de tus pies todo el camino.",
 			},
 			amaterasu: {
 				gives:
 					"Una espada, un escudo y un rayo de mi luz. Adonde vas, nadie vio nunca el amanecer.",
-				sends: "Registrate en el Gremio, por favor. El día es largo, y recién empieza.",
+				sends: "Registrate en el mostrador, por favor. El día es largo, y recién empieza.",
 			},
 			morrigan: {
 				gives: "Una espada y una gota de veneno. Ya vi lo que hacés con ellas.",
-				sends: "Andá al Gremio y registrate. Esta mañana vi tu nombre escrito ahí.",
+				sends: "Andá al mostrador y registrate. Esta mañana vi tu nombre escrito ahí.",
 			},
 			hades: {
 				gives: "Un cetro, una calavera y alguien que te acompañe. Tratalo bien: es un préstamo.",
 				sends:
-					"Tu nombre tiene que estar en el libro del Gremio. En el mío, no. El mío puede esperar.",
+					"Tu nombre tiene que estar en el libro de ese mostrador. En el mío, no. El mío puede esperar.",
 			},
 			ogun: {
 				gives: "Hierro, y la piedra de donde salió. Lo forjé para los brazos que vas a tener.",
-				sends: "Andá al Gremio y registrate. El camino ya te lo abrí.",
+				sends: "Andá al mostrador y registrate. El camino ya te lo abrí.",
 			},
 			cernunnos: {
 				gives: "Un cuerno, y un cetro de una rama que se cayó sola. Soplá, y fijate quién viene.",
-				sends: "Andá al Gremio y registrate. El lobo puede esperar afuera. Él dice que no.",
+				sends: "Andá al mostrador y registrate. El lobo puede esperar afuera. Él dice que no.",
 			},
 			odin: {
 				gives:
 					"Una lanza, y una piedra con una palabra. Lo que dice, lo va a saber el próximo que la pise.",
 				sends:
-					"Andá al Gremio y escribí tu nombre. Despacio. Los nombres son las runas más viejas.",
+					"Andá al mostrador y escribí tu nombre. Despacio. Los nombres son las runas más viejas.",
 			},
 			loki: {
 				gives:
 					"Una daga, que es de verdad, y una máscara, que es más de verdad. El tercer regalo está atrás tuyo. ¿No? Lástima.",
-				sends: "Andá al Gremio y registrate. Con tu nombre, aunque sea por esta vez.",
+				sends: "Andá al mostrador y registrate. Con tu nombre, aunque sea por esta vez.",
 			},
 			hephaestus: {
 				gives:
 					"Un martillo. El mango es de fresno, la cabeza es mía. Si se rompe, traémelo. No se va a romper.",
-				sends: "Registrate en el Gremio. Y al entrar mirá la bisagra de la puerta. Así se hace.",
+				sends: "Registrate en el mostrador. Y mirá la bisagra de la puerta. Así se hace.",
 			},
 			poseidon: {
 				gives: "Un tridente. Tiene tres puntas, porque una nunca me alcanzó. El mar va incluido.",
-				sends: "Andá al Gremio y registrate. Queda lejos del mar. Acá todo queda lejos del mar.",
+				sends: "Andá al mostrador y registrate. Queda lejos del mar. Acá todo queda lejos del mar.",
 			},
 		},
 		gift: {
@@ -547,7 +544,7 @@ export default {
 			bag: "En tu bolsa.",
 			chest: "En el cofre de tu casa: la bolsa está llena.",
 			spell: "Ya sabés lanzarlo.",
-			go: "Ir al Gremio",
+			go: "Entendido",
 			thanks: "Dar las gracias",
 		},
 		welcome: {
@@ -564,31 +561,72 @@ export default {
 		/** What a new character reads before anything else. */
 		arrival: {
 			title: "Tu primer día",
-			god: {
-				name: "Elegí un dios",
-				about: "Acá mismo, en la iglesia. Cada altar es de uno, y te da con qué pelear.",
-			},
 			guild: {
 				name: "Registrate en el Gremio",
-				about: "Está al lado del dungeon. Sin eso, nadie baja.",
+				about: "Ya estás ahí: usá el mostrador. Sin eso, nadie baja.",
 			},
 			dungeon: {
 				name: "Bajá al dungeon",
-				about: "Juntá cristales, volvé a venderlos y descansá en tu casa.",
+				about: "Es acá al lado. Juntá cristales y volvé a venderlos.",
 			},
-			home: "La flecha dorada te marca lo próximo.",
+			rest: {
+				name: "Descansá en tu casa",
+				about: "Dormí en tu cama y rezá para que tu dios escriba lo que aprendiste.",
+			},
 			go: "Entendido",
 		},
 		/** What a new character has to do next. */
 		errands: {
-			god: "Elegí un dios en uno de los altares",
-			guild: "Registrate en el Gremio, al lado del dungeon",
+			guild: "Registrate en el mostrador del Gremio",
 			dungeon: "Bajá al dungeon",
 			home: "Volvé a tu casa y rezá",
 		},
 		next: "Lo próximo: {$errand}.",
 	},
-	/** The gods of the church. What each blessing says is what it does in a fight today. */
+	/** The screen where a playthrough's way to fight is chosen, with the name of the style of each god. */
+	fighting: {
+		label: "Cómo pelear",
+		place: "{$at} de {$count}",
+		gift: "El regalo de {$god}",
+		last: "Estilo anterior",
+		next: "Estilo siguiente",
+		magic: "Rama de magia",
+		choose: "Elegir",
+		leave: "Salir",
+		sure: "¿{$style}, con {$god}?",
+		keep: "Seguir mirando",
+		confirm: "Sí, pelear así",
+		ranges: {
+			close: "De cerca",
+			far: "De lejos",
+			both: "De cerca y de lejos",
+			allies: "Con aliados",
+		},
+		names: {
+			tyr: "Espada y escudo",
+			athena: "Lanza y escudo",
+			ogun: "Mandoble",
+			thor: "Martillo y rayo",
+			pollux: "Puños de fuego",
+			hermes: "Dos dagas",
+			neith: "Arco y flecha",
+			kagutsuchi: "Espada y fuego",
+			amaterasu: "Espada y luz",
+			illapa: "Espada y rayo",
+			skadi: "Arco y hielo",
+			shu: "Lanza y viento",
+			morrigan: "Espada y veneno",
+			pachamama: "Escudo y roca",
+			hephaestus: "Arma encantada",
+			hecate: "Pura magia",
+			hades: "Esqueletos",
+			cernunnos: "Lobo",
+			odin: "Runas",
+			loki: "Engaños",
+		},
+	},
+
+	/** The gods. What each blessing says is what it does in a fight today. */
 	gods: {
 		/** What makes the start with some gods a hard one. */
 		hard: {
@@ -680,7 +718,7 @@ export default {
 			name: "Hades",
 			who: "El dios de los que ya no están. Tiene la casa en orden y nunca se olvida de un nombre.",
 			blessing:
-				"Empezás con Guerrero esqueleto. Cada enemigo que cae cerca de tus aliados los cura.",
+				"Empezás con Esqueleto guerrero. Cada enemigo que cae cerca de tus aliados los cura.",
 		},
 		ogun: {
 			name: "Ogún",
@@ -718,12 +756,7 @@ export default {
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",
-		magic: "Magia",
-		books: "Encontrás más grimorios en los cofres, y muchos son de su magia.",
 		forever: "Se elige una sola vez, para toda la partida.",
-		chosen: "Le rezás a {$god}, para toda la partida.",
-		choose: "Elegir a {$god}",
-		later: "Todavía no",
 		back: "Volver",
 	},
 	/** What the Guild's jobs ask for. */

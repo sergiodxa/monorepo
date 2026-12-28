@@ -158,7 +158,7 @@ export default {
 			second: "¿Te molestaría? Uno está pidiendo algo, y le da un poco de vergüenza.",
 		},
 		"adventurer-8": {
-			first: "El altar de Skadi es el lugar más fresco de la ciudad.",
+			first: "La iglesia es el lugar más fresco de la ciudad. A Skadi le gusta.",
 			second: "Ella no habla. Yo tampoco. Buen rezo.",
 		},
 		"adventurer-9": {
@@ -183,7 +183,8 @@ export default {
 		"adventurer-13": {
 			first:
 				"Amaterasu se encerró una vez en una cueva, y todo el mundo quedó a oscuras. La entiendo muy bien.",
-			second: "Le lustré el espejo. Ella no lo necesita. Yo sí: ahí veo a alguien que salió.",
+			second:
+				"Le traje un espejo bien lustrado. Ella no lo necesita. Yo sí: ahí veo a alguien que salió.",
 		},
 		"adventurer-14": {
 			first: "Morrigan ya sabe cómo termina. Yo le pido nomás que no tenga apuro.",

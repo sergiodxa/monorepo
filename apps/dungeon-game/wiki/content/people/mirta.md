@@ -33,6 +33,6 @@ Mirta is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Mirta is in [[The church]], in front of [[Athena]], for the students, name by name.
+Some days Mirta is in [[The church]], praying to [[Athena]], for the students, name by name.
 
 > {{name growth.praying.adventurer-4.second}}

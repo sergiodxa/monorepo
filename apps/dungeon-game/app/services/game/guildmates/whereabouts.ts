@@ -97,7 +97,7 @@ function floorsNear(reach: number): number[] {
 	return floors;
 }
 
-/** The adventurers praying in the church on a day, each before their own god: none, one or two. */
+/** The adventurers praying in the church on a day: none, one or two. */
 export function whoPrays(
 	seed: number,
 	day: number,

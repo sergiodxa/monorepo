@@ -92,6 +92,7 @@ export function frontMenu(): HTMLDialogElement | null {
 function stopsOf(root: HTMLElement): HTMLElement[] {
 	let controls = root.querySelectorAll<HTMLElement>("button, input, summary, select, a[href]");
 	return [...controls].filter((control) => {
+		if (control.matches("[data-beside]")) return false;
 		if (control.closest("[hidden]") !== null || control.matches(":disabled")) return false;
 		if (control.matches("details:not([open]) :not(summary)")) return false;
 		return !(control instanceof HTMLInputElement) || control.type !== "radio" || control.checked;
@@ -209,8 +210,12 @@ function moveChoice(current: HTMLInputElement, by: number): void {
 	next?.click();
 }
 
-/** Opens the part of a menu beside the one open, leaving the pointer for the page to place. */
+/**
+ * Opens the part of a menu beside the one open, leaving the pointer for the page to place. A menu that shows
+ * one thing of a row at a time has a button to each side of it instead.
+ */
 function moveTab(root: HTMLElement, by: number): void {
+	root.querySelector<HTMLButtonElement>(`button[data-beside="${by}"]`)?.click();
 	let tabs = [...root.querySelectorAll<HTMLInputElement>("[data-tabs] input")];
 	let open = tabs.findIndex((tab) => tab.checked);
 	if (open !== -1) tabs[(open + by + tabs.length) % tabs.length]!.click();

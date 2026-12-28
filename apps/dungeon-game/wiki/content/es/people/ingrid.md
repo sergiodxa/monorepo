@@ -44,6 +44,6 @@ Podés contratar a Ingrid en [[El Gremio]], como al resto de los [[Compañeros|c
 
 ## En la iglesia
 
-Algunos días Ingrid no está en la calle sino en [[La iglesia]], frente a [[Neith]], y prefiere que hables más bajo.
+Algunos días Ingrid no está en la calle sino en [[La iglesia]], rezándole a [[Neith]], y prefiere que hables más bajo.
 
 > {{name growth.praying.adventurer-2.second}}

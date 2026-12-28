@@ -33,6 +33,6 @@ Podés contratar a Bosco en [[El Gremio]], como al resto de los [[Compañeros|co
 
 ## En la iglesia
 
-Algunos días Bosco está en [[La iglesia]], frente a [[Thor]], para pedir menos truenos.
+Algunos días Bosco está en [[La iglesia]], rezándole a [[Thor]], para pedir menos truenos.
 
 > {{name growth.praying.adventurer-5.second}}

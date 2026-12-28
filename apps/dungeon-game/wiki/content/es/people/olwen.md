@@ -18,7 +18,7 @@ Olwen tiene rulos grises, un cayado y un cordero al que no le gusta caminar.
 
 Dejar que el lobo muerda primero es lo que enseña [[Cernunnos]]. Mirá [[Aliados]].
 
-Olwen anda por ahí en las partidas empezadas desde que [[Cernunnos]] tiene estatua en [[La iglesia]].
+Olwen anda por ahí en las partidas empezadas desde que se puede elegir a [[Cernunnos]].
 
 ## Una historia
 
@@ -35,6 +35,6 @@ Podés contratar a Olwen en [[El Gremio]], como al resto de los [[Compañeros|co
 
 ## En la iglesia
 
-Algunos días Olwen está en [[La iglesia]], frente a [[Cernunnos]], para contarle cómo anda el rebaño.
+Algunos días Olwen está en [[La iglesia]], rezándole a [[Cernunnos]], para contarle cómo anda el rebaño.
 
 > {{name growth.praying.adventurer-17.second}}

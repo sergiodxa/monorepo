@@ -18,7 +18,7 @@ Dayo tiene una faja verde, un martillo y polvo de piedra hasta los codos.
 
 Esperar a varios y alcanzarlos a todos de un solo golpe es lo que enseña [[Ogún]]. Mirá [[Mandoble]].
 
-Dayo anda por ahí en las partidas empezadas desde que [[Ogún]] tiene estatua en [[La iglesia]].
+Dayo anda por ahí en las partidas empezadas desde que se puede elegir a [[Ogún]].
 
 ## Una historia
 
@@ -35,6 +35,6 @@ Podés contratar a Dayo en [[El Gremio]], como al resto de los [[Compañeros|com
 
 ## En la iglesia
 
-Algunos días Dayo está en [[La iglesia]], frente a [[Ogún]], para mostrar cómo salió el trabajo.
+Algunos días Dayo está en [[La iglesia]], rezándole a [[Ogún]], para mostrar cómo salió el trabajo.
 
 > {{name growth.praying.adventurer-16.second}}

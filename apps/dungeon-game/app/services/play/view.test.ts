@@ -8,9 +8,10 @@
 
 import { describe, expect, test } from "vitest";
 
+import { BEFORE_STATUE, createChurch, STATUE_SPOT } from "~/app/services/game/church";
 import { TOWN_GROUND } from "~/app/services/game/town";
 
-import { follow, middleOf } from "./view";
+import { churchMiddleOf, follow, middleOf } from "./view";
 
 const TILE = 16;
 const WHOLE = TOWN_GROUND.length * TILE;
@@ -40,3 +41,13 @@ describe("the view of the town", () => {
 		expect(follow(100, 300, 200)).toBe(50);
 	});
 });
+
+test.each([192, 200, 240, 300])(
+	"whoever wakes in the church sees the statue whole in a window %i high",
+	(height) => {
+		let whole = createChurch().tiles.length * TILE;
+		let top = -follow(churchMiddleOf(BEFORE_STATUE.y), height, whole);
+		expect(top).toBeLessThanOrEqual(STATUE_SPOT.y - 80);
+		expect(top + height).toBeGreaterThan(BEFORE_STATUE.y);
+	},
+);

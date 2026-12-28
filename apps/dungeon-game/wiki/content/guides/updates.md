@@ -11,6 +11,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
 - Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
 - Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
@@ -19,6 +20,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
 - In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
 - Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - Letters no longer open by themselves when you wake up. A notice says how many came, and you read them whenever you like in **Letters**, in the pause. They are much shorter, and the last {{economy.LETTERS_KEPT}} are kept.
@@ -45,6 +48,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - You no longer have to go down alone. A new board inside [[The Guild]] lets you hire up to two [[Companions]] for a trip, for some coins and a share of the crystals. All {{facts.gods}} adventurers of the Guild can come, and each fights in their own way.
   - Companions leave an enemy open with a move of their own. Hit it before the marks go for a team blow, stronger than any other. Bosses have more life for each companion in the room.
   - Companions fight while you do. Strike first and they join in; {{companions.JOINS.grace}} seconds after your last hit, they only defend themselves.
@@ -65,6 +71,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - Your [[Belt]] has four places, and each potion takes one, whatever its kind. The return stone has a place of its own. The places show at the top of the screen, and the button only goes through what you carry. With "Spare Loop" you have one more.
 - Safe zones are a proper refuge: the forge is against the wall, each service has its corner, and lanterns and torches light the whole room. The cities below have more light too.
 - In safe zones, the passage of the floor opens in plain sight, between the shop and the tent, and nobody can get stuck behind a stall.
@@ -79,12 +89,19 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - Your home gets more rooms as it grows: two in the house, three in the large house and four in the mansion, with a study for your books. The arrow shows you which way to go, and the bookcase answers when you stand right in front of it.
 - The bookcase in your home is now a library. It keeps one [[Grimoires|grimoire]] of each spell, safe even when you fall, and takes no room in your bag or chest. Read them there, which spends the book, or take them back to your bag.
 - The library is also your collection: see which of the 48 spells you have got, where the first book of each came from, and which branches are complete. The game you already have starts with every book it can still remember.
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - The corner of the screen always shows the state of your headpiece and your boots, next to your armor and what you hold. Each piece has an upright bar now.
 
 **Fixed**
@@ -95,6 +112,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - The dungeon now changes its look every five floors. Each region keeps its rule and its boss, and has two new places inside, with a danger of their own and three new monsters each. The dangers hurt your enemies too, so you can use them:
   - Caves: in the [[Abandoned Mine]] a bell rings before a cart crosses the room, and in the [[Labyrinth]] glowing hoof prints lead you to the stairs. Look at the eyes of every statue.
   - Forest: in the [[Mushroom Marsh]] the puffballs burst in poison, one after another. In the [[Loom]] webs hold your feet until you cut or burn them.
@@ -107,6 +127,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - The dungeon of your game keeps its rooms, its map and how far you got. Only the look of the floors and who waits there change.
 - The gift of your god and the armor you begin with can now be sold, as any common piece. It works in the game you already have.
 - The game opens sooner: the title screen shows up in about a third of the time.
@@ -122,6 +146,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - Magic has a new rank, ancestral. Its [[Grimoires]] cost 15,000 coins and appear from floor 25 on, in the shop and, rarely, in chests.
 - Four new branches of magic, with four spells each and an ancestral ally at the top:
   - Nature calls animals that fight beside you: the [[Wolf]], the [[Hawk]], the [[Bear]] and the [[White Stag]]. They are stronger as a pack, and the Hawk finds enemies that hide.
@@ -136,6 +163,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - The golem is now an ancestral spell. If you already know it or hold its grimoire, you keep it, with its level and practice.
 
 **Fixed**
@@ -146,11 +177,18 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - Every kind of equipment now has a mythic piece and at least two legendary ones: weapons, shields, armor, boots, rings, amulets, books, orbs and skulls. There are 49 new ones, each with a power of its own, and their pages tell the myth or the story they come from: see [[Named pieces]].
 - [[Hades]] now calls a [[Skeleton Warrior]] with a sword and a shield. The [[Skeleton Archer]] takes the place of the skeleton guard: it shoots from far away and steps back from enemies. If you already knew the guard or have its grimoire, it is now the archer, with the same level and practice.
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - Your [[Allies]] last much longer on the deep floors. Their life now grows with every level of their spell, with no last level, and with your magic. Train both, and they take about as many hits down there as on the first floors.
 - Your armor now answers for your [[Allies]] too. If a piece burns, poisons, slows, pushes or stuns whoever hits you, it does the same to an enemy up close that hits an ally, once every {{allies.ANSWERS.again}} seconds for each enemy. See [[Properties]].
 - The deeper you go, the better what you find. Leather and wood are gone by floor {{fight.LOOT.materials.leather.fades.to}}, and iron and common pieces by floor {{fight.LOOT.materials.iron.fades.to}}. From there on, everything is steel or orichalcum: see [[Materials]] and [[Rarity]].
@@ -162,11 +200,18 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - You can send your [[Allies]] to attack. While an ally stands and there is an enemy, the button of its spell shows an arrow: tap it to send the ally at the enemy ahead, or hold it to aim. It costs no mana. If the ally is about to fall and the spell is ready, the button calls a new one.
 - Your god asks for a different feat on each level. There are four for each god, and all of them come up before one repeats. Your statue and "Level and skills" tell you which one it is and how far along you are: see [[Levels]]. If you already have a game, you keep the feat you were doing until your next level.
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - If your god gives you a spell, the [[Chests]] now hold many more [[Grimoires|grimoires]] for you, and many of them teach your god's magic. The first advanced one comes soon after floor 5, and the first superior one soon after floor 12.
 - Spells cost more mana as they gain levels, and their power grows faster than their price. A bigger bar of mana no longer makes any spell cost more, and mana comes back a little faster for everyone: see [[Casting spells]].
 - Allies start the fight with the enemies near you, even those that have not noticed you yet.
@@ -179,6 +224,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - Every enemy is weak to one type of damage, and your hits with it are worth {{fight.WEAKNESS.weak}} times as much. Deeper down they also resist some types, and bosses are immune to one kind of magic: see [[Weaknesses]].
 - A word, a color and a sound tell you when a hit does better or worse than usual, and your journal keeps what you find out.
 - Eleven new spells in four new branches: wind ([[Gust]], [[Whirlwind]], [[Hurricane]]), earth ([[Rock]], [[Spikes]]), light ([[Ray of Light]], [[Sanctuary]], [[Healing]]) and darkness ([[Venom Dart]], [[Mist]], [[Eclipse]]).
@@ -190,6 +238,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - The effects of a staff, a scepter or a mage's object go with every spell. Those of a ring or an amulet go with every attack. Those of armor and shields now answer whoever strikes you from up close, and no longer go with your hits. See [[Properties]].
 - Nina's [[Grimoires]] take turns by branch, and every other day she tells you which one arrives the next morning. Some [[Chests]] have one too.
 - The games you already have keep their god and their people.
@@ -203,6 +255,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - Running no longer spends [[Stamina]] in the [[The town|town]], inside its buildings, or in the cities and the safe zones. In the rest of the dungeon it costs the same as before.
 
 **Fixed**
@@ -213,6 +269,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - The enemy that beats you becomes one of your [[Rivals]]. It stays on that floor with a name of its own, stronger, and with the best piece of equipment in your bag. Beat it to get everything back. If you lose to it again, it grows and takes something else.
 - Leave a floor without monsters and the dungeon answers: everything shakes and a [[enemies/guardian|guardian]] of stone and crystal appears in another room. The map marks it. You can leave it alone, but it always gives a good piece of equipment, a gem and a large crystal.
 - From floor {{fight.RISEN.from}} on, some of the bodies you search get up and attack. Beat them and they leave what searching them would have given: see [[Graves and the fallen]].
@@ -229,6 +288,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - The game opens and plays without a connection, once you have opened it with one: see [[Saving and versions]].
 - When the last hit of a weapon ends, the weapon flashes. Cast a spell or press for a heavy hit during the flash and you skip the pause: see [[Combos]].
 - A small golden glow joins you at the first camp and gathers the crystals and items that fall while you fight: see [[The glow]]. If you had already been to floor {{fight.GLOW.joins}}, it joins you on your next trip.
@@ -241,6 +303,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - [[Hecate]] gives a wooden [[Staff]] and two spells, Fireball and Spark, in place of three spells and no weapon. Games already begun keep what they have.
 - In town it is day in the light mode of your browser and night in its dark mode, and the clock no longer changes it: see [[Time]].
 - When you go up a level you choose your skill from three that come from what you did, or leave it for your next prayer. Before, your god gave you one: see [[Skills]].
@@ -252,6 +318,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - There is a weapon for mages: the [[Staff]]. It hits with less strength than the others, but it makes all your [[Casting spells|spells]] stronger and gives you mana with each hit.
 - A new game tells you what to do on [[Your first day]], and a golden arrow shows you where to go.
 - Every place in town has its name over the door, and the Guild gives you the key to [[Home|your home]].
@@ -260,12 +329,19 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - The [[Crystals]] you carry are safe only once you sell them, also in the cities of the dungeon. Talking to the Guild there is not enough.
 
 ## 24 December 2026, at night
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - The pause menu has **{{name menu.save}}**, which also works in the middle of a trip: see [[Saving and versions]].
 - Every [[Cities|city]] of the dungeon has a counter of [[The Guild]]: sell your crystals, hand in a job and take another without going home.
 - There is a bank in every city, and a banker in every [[Safe places|safe zone]], with the same savings as in town. The banker keeps a part of what you leave or take out, and loans cost more the more dangerous the place: see [[The bank]].
@@ -276,6 +352,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - The "Game updated" notice on the title screen opens this page.
 - The wiki has characters, story, items and guides. Begin with [[Your first day]] or [[People of the town]].
 
@@ -293,6 +372,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - You begin in [[The church|the church]] with nothing in your hands and choose one of ten gods, who gives you your first weapon. [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]] and [[Hecate]] join the first three: see [[Choosing a god]].
 - Hold the button of a spell or a bow to aim, and let go to shoot: see [[Controls]].
 - You choose the hand for each weapon and shield, and can use two weapons when at least one is a dagger or a short sword.
@@ -304,6 +386,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - Everything has a price to buy and a price to sell, and what is worn sells for less. Shops and the bank pay less than before, and whoever sells below charges more: see [[Prices by floor]].
 - With a good [[Reputation|reputation]], another adventurer may give you back something from a bag you lost.
 - The menus fit whole on a phone held sideways.
@@ -317,6 +403,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- A new game begins with a single question: how you want to fight. One screen shows the {{facts.gods}} styles, one at a time: your character with what they will carry, the spell, the blessing, what grows faster and the god who gives it. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
+- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - The dungeon has five strata, each with its own rule, enemies and boss, and goes on without end below them: see [[Floors]].
 - Eight kinds of weapon, six places for equipment and a magic [[Bags|bag]] for your loot.
 - [[Levels]], [[Skills|skills]] and a mission from your god to reach each level.
@@ -331,6 +420,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- You start inside [[The Guild]], in front of the counter, instead of in the church.
+- When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue, of no god and of all of them. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - Attributes grow at half the pace.
 - Repairs and potions cost more, and equipment is found less often.
 - The Guild charges for a rescue: see [[Falling]].

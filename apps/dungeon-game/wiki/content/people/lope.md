@@ -18,7 +18,7 @@ Lope wears a ruff and a short cape, and carries a golden mask.
 
 Leaving your copy in sight and walking around is what [[Loki]] teaches. See [[Decoy]].
 
-Lope is around in playthroughs begun since [[Loki]] has a statue in [[The church]].
+Lope is around in playthroughs begun since [[Loki]] can be chosen.
 
 ## A story
 
@@ -35,6 +35,6 @@ Lope is one of the [[Companions]] you can hire at [[The Guild]], and fights with
 
 ## In the church
 
-Some days Lope is in [[The church]], in front of [[Loki]], to rehearse.
+Some days Lope is in [[The church]], praying to [[Loki]], to rehearse.
 
 > {{name growth.praying.adventurer-19.second}}

@@ -6,7 +6,7 @@ aliases:
 icon: /images/items/lost-bag.png
 ---
 
-La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te lleva a tu casa, y te despertás en tu cama a la mañana siguiente.
+La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te trae hasta [[La iglesia]], y te despertás ahí a la mañana siguiente, con las heridas curadas.
 
 ## Qué perdés
 
@@ -17,6 +17,8 @@ La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te llev
 Lo que llevás puesto, y lo que dejaste en tu cofre, en tu biblioteca o en [[El banco]], sigue siendo tuyo.
 
 Si llevabas [[Compañeros|compañeros]], también se van a su casa, y lo que les pagaste ya está gastado.
+
+Si te quedaste sin pociones ni con qué pagarlas, el altar de la iglesia te da {{fight.ALMS}} ahí mismo.
 
 ## Volver por tu bolsa
 

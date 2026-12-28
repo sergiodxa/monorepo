@@ -18,7 +18,7 @@ Einar tiene barba colorada, un mazo y un mojón en la espalda, con una runa tall
 
 Pegarles mientras todavía están leyendo es lo que enseña [[Odín]]. Mirá [[Runa explosiva]].
 
-Einar anda por ahí en las partidas empezadas desde que [[Odín]] tiene estatua en [[La iglesia]].
+Einar anda por ahí en las partidas empezadas desde que se puede elegir a [[Odín]].
 
 ## Una historia
 
@@ -35,6 +35,6 @@ Podés contratar a Einar en [[El Gremio]], como al resto de los [[Compañeros|co
 
 ## En la iglesia
 
-Algunos días Einar está en [[La iglesia]], frente a [[Odín]], para que le revise la ortografía.
+Algunos días Einar está en [[La iglesia]], rezándole a [[Odín]], para que le revise la ortografía.
 
 > {{name growth.praying.adventurer-18.second}}

@@ -134,7 +134,6 @@ export default {
 		bed: "Sleep until tomorrow",
 		statue: "Pray to {$god}",
 		statueNone: "Pray",
-		altar: "Kneel before {$god}",
 		"high-altar": "Look at the altar",
 		memorial: "Read the memorial",
 		"notice-board": "Look for company",
@@ -163,14 +162,12 @@ export default {
 		update: "There is a new version of the game. You can update from the title screen.",
 		slept: "You slept. Day {$day}.",
 		unmoved: "{$god} has nothing new to write. Fight, then come back.",
-		godless: "There is nothing new to write. You can choose a god in the church.",
-		altars: "Each altar belongs to a god. Look at as many as you like before you choose.",
 		chosen: "You worship {$god} now. Pray at home, and what you learned will be written down.",
 		jobReady: "You finished the Guild's job. Hand it in by day {$day}.",
 		jobFailed: "The Guild's job ran out of days. They think less of you now.",
-		rescued: "Somebody carried you home. What you had learned is lost.",
+		rescued: "Somebody carried you to the church. What you had learned is lost.",
 		rescuedBag:
-			"Somebody carried you home. What you had learned is lost, and your bag is still down there.",
+			"Somebody carried you to the church. What you had learned is lost, and your bag is still down there.",
 		bag: "You found your bag, with what others left in it.",
 		floor: "Floor {$floor}",
 		camp: "Floor {$floor}. Somebody left a fire burning here.",
@@ -228,12 +225,12 @@ export default {
 			second:
 				"Sleep before you go down. Going in with yesterday's wound does half their work for them.",
 			third:
-				"Fell, and not a coin left for potions? They leave some on the altar at the back of the church. Wipe your boots first.",
+				"Fell, and not a coin left for potions? They leave some on the altar of the church. Wipe your boots first.",
 		},
 		"neighbor-6": {
 			name: "Flora",
 			first:
-				"What you learn down there isn't yours until your god writes it. No god yet? The church is always open.",
+				"What you learn down there isn't yours until your god writes it. Pray at home, before their statue.",
 			second:
 				"Fall before you pray and what you learned is lost. So is patience, but that one comes back.",
 			third: "I leave flowers for Týr at home. He's made of stone, but I'd swear he smiled once.",
@@ -429,12 +426,10 @@ export default {
 		full: "If something does not fit in your bag, it blinks red and leaves it there.",
 		go: "Go on together",
 	},
-	/** How a playthrough begins: the church, and then the Guild. */
+	/** How a playthrough begins: the gift of a god, and then the Guild. */
 	beginning: {
-		barred: "The door stays shut until you choose a god.",
-		farAltar: {
-			before: "An altar with no name. The ones who listen stand along the sides.",
-			after:
+		altar: {
+			beheld:
 				"An altar with no name. Its candles belong to everyone. Its potions, to whoever has none and can't pay.",
 			alms: ".input {$count :number}\n.match $count\none {{Somebody left a potion here. It's for whoever has none and can't pay. Today, that's you.}}\n* {{Somebody left {$count} potions here. They're for whoever has none and can't pay. Today, that's you.}}",
 		},
@@ -444,97 +439,96 @@ export default {
 			tyr: {
 				gives: "A promise takes two hands to hold. I only have one, so take this.",
 				sends:
-					"The Guild comes first. Let your name be written there: that is giving your word too.",
+					"The register comes first. Let your name be written at that counter: that is giving your word too.",
 			},
 			neith: {
 				gives: "I made it ready while I waited for you. It makes no noise.",
-				sends: "Go to the Guild and register. No hurry, but no detours.",
+				sends: "Register at the counter. No hurry, but no detours.",
 			},
 			kagutsuchi: {
 				gives: "Here, it's still warm! And now you carry a spark of mine inside.",
 				sends:
-					"Go and register at the Guild. And don't touch the papers, all right? They're paper.",
+					"Go and register at the counter. And don't touch the papers, all right? They're paper.",
 			},
 			athena: {
 				gives: "I chose it with you in mind. Thinking first is fighting too.",
 				sends:
-					"Register at the Guild before anything else. Those who go down without a plan don't come up.",
+					"Register at the counter before anything else. Those who go down without a plan don't come up.",
 			},
 			thor: {
 				gives: "HA! Hold on tight! Yes, it's heavy. That's the point!",
-				sends: "Now, to the Guild! You register, and then we break things!",
+				sends: "Now, to the counter! You register, and then we break things!",
 			},
 			hermes: {
 				gives: "Light, fast and... let's say it belonged to somebody.",
-				sends: "Drop by the Guild and register. I told them you were coming. Well, almost.",
+				sends: "Drop by the counter and register. I told them you were coming. Well, almost.",
 			},
 			pollux: {
 				gives: "This is for your hands. The rest you already have.",
 				sends:
-					"Go to the Guild and register. Say your name with your head up, like before a fight.",
+					"Go to the counter and register. Say your name with your head up, like before a fight.",
 			},
 			skadi: {
 				gives: "It comes from my mountain. It's cold. You'll get used to it.",
-				sends: "Go to the Guild. Register. Then, down.",
+				sends: "Go to the counter. Register. Then, down.",
 			},
 			illapa: {
 				gives: "First the light, then the thunder. Now you have a little of both.",
-				sends: "Register at the Guild before it rains. And it will rain.",
+				sends: "Register at the counter before it rains. And it will rain.",
 			},
 			hecate: {
 				gives: "Three roads, and none of them is the right one. So I give you all three.",
-				sends: "At the next corner is the Guild. Register. The other corners are mine.",
+				sends: "One road goes to the counter. Register. The other two are mine.",
 			},
 			shu: {
 				gives:
 					"A spear, for distance, and a gust, to make more of it. Breathe before you use them.",
-				sends: "The Guild first. Register. Then go down slowly: there is air there too.",
+				sends: "The counter first. Register. Then go down slowly: there is air there too.",
 			},
 			pachamama: {
 				gives:
 					"Take a scepter, a good shield and a stone of mine. With that and patience, everything grows.",
-				sends: "Go and register at the Guild. I will be under your feet all the way.",
+				sends: "Go and register at the counter. I will be under your feet all the way.",
 			},
 			amaterasu: {
 				gives: "A sword, a shield and a ray of my light. Where you go, nobody has seen the dawn.",
-				sends: "Register at the Guild, please. The day is long, and it has only begun.",
+				sends: "Register at the counter, please. The day is long, and it has only begun.",
 			},
 			morrigan: {
 				gives: "A sword and a drop of venom. I have already seen what you do with them.",
-				sends: "Go to the Guild and register. I saw your name written there this morning.",
+				sends: "Go to the counter and register. I saw your name written there this morning.",
 			},
 			hades: {
 				gives: "A scepter, a skull and someone to go with you. Treat them well: they are on loan.",
-				sends: "Your name has to be in the Guild's book. Not in mine. Mine can wait.",
+				sends: "Your name has to be in the book on that counter. Not in mine. Mine can wait.",
 			},
 			ogun: {
 				gives: "Iron, and the rock it came from. I forged it for the arms you are going to have.",
-				sends: "Go to the Guild and register. I already cleared the road.",
+				sends: "Go to the counter and register. I already cleared the road.",
 			},
 			cernunnos: {
 				gives: "A horn and a scepter from a branch that fell by itself. Blow, and see who comes.",
-				sends: "Go to the Guild and register. The wolf can wait outside. It says it will not.",
+				sends: "Go to the counter and register. The wolf can wait outside. It says it will not.",
 			},
 			odin: {
 				gives:
 					"A spear and a stone with a word on it. What the word says, the next one to step on it will know.",
-				sends: "Go to the Guild and write your name. Slowly. Names are the oldest runes.",
+				sends: "Go to the counter and write your name. Slowly. Names are the oldest runes.",
 			},
 			loki: {
 				gives:
 					"A dagger, which is real, and a mask, which is more real. The third gift is behind you. No? Pity.",
-				sends: "Go to the Guild and register. With your own name, just this once.",
+				sends: "Go to the counter and register. With your own name, just this once.",
 			},
 			hephaestus: {
 				gives:
 					"A hammer. The handle is ash, the head is mine. If it breaks, bring it back. It won't break.",
-				sends:
-					"Register at the Guild. And look at the hinge on the door as you go in. That's how it's done.",
+				sends: "Register at the counter. And look at the hinge on the door. That's how it's done.",
 			},
 			poseidon: {
 				gives:
 					"A trident. It has three points, because one was never enough for me. The sea goes with it.",
-				sends: "Go to the Guild and register. It is a long way from the sea. Everything here is.",
+				sends: "Go to the counter and register. It is a long way from the sea. Everything here is.",
 			},
 		},
 		gift: {
@@ -545,7 +539,7 @@ export default {
 			bag: "In your bag.",
 			chest: "In the chest at home: your bag is full.",
 			spell: "You can already cast it.",
-			go: "Go to the Guild",
+			go: "Got it",
 			thanks: "Give thanks",
 		},
 		welcome: {
@@ -562,32 +556,72 @@ export default {
 		/** What a new character reads before anything else. */
 		arrival: {
 			title: "Your first day",
-			god: {
-				name: "Choose a god",
-				about:
-					"Right here, in the church. Each altar belongs to one, who gives you something to fight with.",
-			},
 			guild: {
 				name: "Register at the Guild",
-				about: "It is next to the dungeon. Nobody goes down without it.",
+				about: "You are in it already: use the counter. Nobody goes down without it.",
 			},
 			dungeon: {
 				name: "Go down to the dungeon",
-				about: "Gather crystals, come back to sell them and rest at your home.",
+				about: "It is right next door. Gather crystals and come back to sell them.",
 			},
-			home: "The golden arrow shows what comes next.",
+			rest: {
+				name: "Rest at home",
+				about: "Sleep in your bed, and pray so your god writes down what you learned.",
+			},
 			go: "Got it",
 		},
 		/** What a new character has to do next. */
 		errands: {
-			god: "Choose a god at one of the altars",
-			guild: "Register at the Guild, next to the dungeon",
+			guild: "Register at the counter of the Guild",
 			dungeon: "Go down to the dungeon",
 			home: "Go back home and pray",
 		},
 		next: "What comes next: {$errand}.",
 	},
-	/** The gods of the church. What each blessing says is what it does in a fight today. */
+	/** The screen where a playthrough's way to fight is chosen, with the name of the style of each god. */
+	fighting: {
+		label: "How to fight",
+		place: "{$at} of {$count}",
+		gift: "The gift of {$god}",
+		last: "Previous style",
+		next: "Next style",
+		magic: "Branch of magic",
+		choose: "Choose",
+		leave: "Leave",
+		sure: "{$style}, with {$god}?",
+		keep: "Keep looking",
+		confirm: "Yes, fight like this",
+		ranges: {
+			close: "Up close",
+			far: "From afar",
+			both: "Near and far",
+			allies: "With allies",
+		},
+		names: {
+			tyr: "Sword and shield",
+			athena: "Spear and shield",
+			ogun: "Heavy sword",
+			thor: "Hammer and spark",
+			pollux: "Fists of fire",
+			hermes: "Two daggers",
+			neith: "Bow and arrow",
+			kagutsuchi: "Sword and fire",
+			amaterasu: "Sword and light",
+			illapa: "Sword and spark",
+			skadi: "Bow and ice",
+			shu: "Spear and wind",
+			morrigan: "Sword and venom",
+			pachamama: "Shield and rock",
+			hephaestus: "Enchanted weapon",
+			hecate: "Pure magic",
+			hades: "Skeletons",
+			cernunnos: "Wolf",
+			odin: "Runes",
+			loki: "Tricks",
+		},
+	},
+
+	/** The gods. What each blessing says is what it does in a fight today. */
 	gods: {
 		/** What makes the start with some gods a hard one. */
 		hard: {
@@ -715,12 +749,7 @@ export default {
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",
-		magic: "Magic",
-		books: "Chests hold more grimoires for you, many of them of this god's magic.",
 		forever: "You choose once, for this whole game.",
-		chosen: "You worship {$god}, for this whole game.",
-		choose: "Choose {$god}",
-		later: "Not yet",
 		back: "Go back",
 	},
 	/** What the Guild's jobs ask for. */

@@ -18,7 +18,7 @@ import type { Picture } from "~/resources/art/sprite";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
 import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
-import { statueSpot } from "~/app/services/game/church";
+import { STATUE_SPOT } from "~/app/services/game/church";
 import { namesToday } from "~/app/services/game/companions/board";
 import { SCREEN, TILE, WALL_FOOT } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
@@ -201,11 +201,13 @@ export function roomsInside({ place: where, room, rooms }: Game): (Vector & { ro
 	}));
 }
 
-/** The candles that burn now: the ones of a statue only do for the followers of its god. */
-export function burningCandles(inside: Interior | null, { progress }: Game): Interior["candles"] {
-	return (inside?.candles ?? []).filter(
-		({ god }) => god === undefined || (god !== null && god === progress.god),
-	);
+/** The great statue of the church, on its step under the rose window. */
+function idolOf({ context }: Brush, { artwork, game }: Scene): Standing[] {
+	if (game.building !== "church") return [];
+	let picture = artwork.greatStatue("faceless") ?? artwork.statues.none;
+	let { height, width } = sizeOf(picture);
+	let { x, y } = STATUE_SPOT;
+	return [{ y, draw: () => place(context, picture, snap(x - width / 2), y - height) }];
 }
 
 /** The bookcase of a room of the home, as full as the library of the character. */
@@ -238,7 +240,7 @@ export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room):
 	if (inside === null) return bookcase;
 	let { context } = brush;
 	let { sheet } = artwork.interiors;
-	let { flat, lanterns, standing, sunbeams } = inside;
+	let { candles, flat, lanterns, standing, sunbeams } = inside;
 	let darkness = darknessAt(hour);
 	for (let tile of flat) sheet.draw(context, tile);
 	context.globalAlpha = Math.max(0, 1 - darkness * 3);
@@ -247,7 +249,7 @@ export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room):
 	for (let at of lanterns) sheet.draw(context, { tile: "lantern-lit", ...at });
 	context.globalAlpha = 1;
 	let papers = Math.min(MOST_PAPERS, namesToday(game.seed, game.progress).length);
-	let flames = burningCandles(inside, game).map(({ foot, x, y }) => ({
+	let flames = candles.map(({ foot, x, y }) => ({
 		y: foot,
 		draw: () => {
 			let tile = `candle-${Math.floor(time * 7 + x * 0.7) % CANDLE_FRAMES}`;
@@ -260,7 +262,7 @@ export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room):
 			for (let tile of tiles) sheet.draw(context, { ...tile, tile: boardTile(tile.tile, papers) });
 		},
 	}));
-	return [...pieces, ...bookcase, ...flames];
+	return [...idolOf(brush, scene), ...pieces, ...bookcase, ...flames];
 }
 
 /** Things that stand in a place, with the sheet of what is lit on them and how dark it is there. */
@@ -417,13 +419,12 @@ function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPictur
 }
 
 /**
- * Draws furniture, stairs, fires, and the statue of the god of an altar or, at home, of the one the
- * character chose. The stairs of the dungeon have the stone of their stratum. The doors of the town and
+ * Draws furniture, stairs, fires, and at home the statue of the god the character chose. The stairs of the dungeon have the stone of their stratum. The doors of the town and
  * the way to the dungeon are part of their buildings, the memorial of its wall, and the last stairs are behind the great door.
  */
 function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: WorldPicture): void {
 	let { artwork, game, time } = scene;
-	let { items, statues } = artwork;
+	let { items } = artwork;
 	let ways = world?.stratum.ways;
 	let stage = stageOf(game.room);
 	let { kind } = fixture;
@@ -439,7 +440,6 @@ function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: World
 	let picture = {
 		bed: items.BED,
 		statue: artwork.homeStatues[stage][game.progress.god ?? "none"],
-		altar: fixture.god === undefined ? statues.none : artwork.sideStatue(fixture.god),
 		"stairs-down": ways?.stairsDown ?? items.STAIRS_DOWN,
 		"stairs-up": ways?.stairsUp ?? items.STAIRS_UP,
 		passage: ways?.passage ?? items.PASSAGE,
@@ -450,19 +450,7 @@ function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: World
 	let { height, width } = sizeOf(picture);
 	let lift = FLAT.has(fixture.kind) ? snap(height / 2) : height;
 	if (kind === "passage") lift = height + WALL_FOOT - TILE * 3;
-	let { x, y } = kind === "altar" ? statueSpot(fixture) : fixture;
-	let from = { x: snap(x - width / 2), y: y - lift };
-	let { context } = brush;
-	context.save();
-	if (kind === "altar" && fixture.faces !== undefined) {
-		context.globalAlpha *= veilOf(fixture, game.hero, {
-			foot: y,
-			from,
-			to: { x: from.x + width, y },
-		});
-	}
-	place(context, picture, from.x, from.y);
-	context.restore();
+	place(brush.context, picture, snap(fixture.x - width / 2), fixture.y - lift);
 }
 
 /** The flames of the town's braziers, each over its bowl. */

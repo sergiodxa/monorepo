@@ -155,7 +155,7 @@ export type Unsavable = "fight" | "busy";
 
 /** How a playthrough opens. */
 export interface GameOptions {
-	/** Where the character is: rested by their bed, or before the altars to choose a god. */
+	/** Where the character is: rested by their bed, or by the door of the church. */
 	from?: "bed" | "church";
 	/** The trip in progress when it was saved, which goes on. One that is not possible is over, and they wake at home. */
 	trip?: SavedTrip | null;
@@ -176,8 +176,6 @@ export class Game {
 	visiting: VisitId | null = null;
 	/** What the character practices with in the yard of their home, or null anywhere else. */
 	practice: Practice | null = null;
-	/** The god whose altar the character is looking at; the game waits until they choose or leave it. */
-	choosing: GodId | null = null;
 	/** The floor of the dungeon the character is on, or 0 outside it. */
 	floor = 0;
 	rooms: Room[];
@@ -270,7 +268,7 @@ export class Game {
 	/** Every move between places. */
 	readonly #ways: Ways;
 
-	/** Opens a playthrough, at home unless it is told otherwise. A character yet to choose their first god is in the church. */
+	/** Opens a playthrough, at home unless it is told otherwise. A new character waits inside the Guild to choose a god. */
 	constructor(
 		seed: number,
 		progress: Progress = newProgress(),
@@ -294,9 +292,15 @@ export class Game {
 		let { room, ...bedside } = bedsideOf(this.rooms);
 		this.current = room;
 		this.hero = createHero(bedside, progress, this.#fitnessIn(CALM));
-		if (from === "church" || this.errand === "god") this.#ways.goInside("church");
+		if (this.isChoosing) this.#ways.goInside("guild");
+		else if (from === "church") this.#ways.goInside("church");
 		else if (trip !== null) this.#ways.resume(trip);
 		if (this.place !== "floor") waitAgain(progress);
+	}
+
+	/** Whether a new character has yet to choose a god, and with them how to fight; nothing moves until then. */
+	get isChoosing(): boolean {
+		return this.errand === "god";
 	}
 
 	/** Why the playthrough cannot be saved at this moment, or null when it can: nobody saves in mid-blow. */
@@ -339,17 +343,16 @@ export class Game {
 
 	/** Whether a menu the character opened holds the game still. */
 	get isPaused(): boolean {
-		let { choosing, gate, gift, prayer, reading, storing, trading, visiting, welcome } = this;
+		let { gate, gift, prayer, reading, storing, trading, visiting, welcome } = this;
 		return (
+			this.isChoosing ||
 			storing ||
 			this.browsing ||
 			this.isRemembering ||
 			this.isAtBoard ||
 			this.isAtNotices ||
 			this.isTaught ||
-			[choosing, gate, gift, prayer, reading, trading, visiting, welcome].some(
-				(open) => open !== null,
-			)
+			[gate, gift, prayer, reading, trading, visiting, welcome].some((open) => open !== null)
 		);
 	}
 
@@ -732,20 +735,12 @@ export class Game {
 		this.trading = null;
 	}
 
-	/** Takes the god of the altar, for the whole playthrough, unless one was chosen before, and their gift. */
-	chooseGod(): void {
-		if (this.choosing === null) return;
-		if (this.progress.god === null) {
-			this.progress.god = this.choosing;
-			this.gift = giveGift(this.progress, this.choosing);
-			this.emit("chosen", this.hero);
-		}
-		this.choosing = null;
-	}
-
-	/** Steps back from the altar without choosing, and lets the game go on. */
-	closeChoice(): void {
-		this.choosing = null;
+	/** Takes a god for the whole playthrough, with their gift. One chosen before stays. */
+	chooseGod(god: GodId): void {
+		if (this.progress.god !== null) return;
+		this.progress.god = god;
+		this.gift = giveGift(this.progress, god);
+		this.emit("chosen", this.hero);
 	}
 
 	/** Steps back from the memorial, and lets the game go on. */
@@ -779,13 +774,13 @@ export class Game {
 		this.emit("swapped", this.hero);
 	}
 
-	/** Takes the character home after a fall, unless it was their only life: bag and experience are lost. */
+	/** Wakes the character in the church after a fall, unless it was their only life: bag and experience are lost. */
 	rescue(): void {
 		if (this.progress.world.hardcore) return;
 		this.progress.pending = noAttributes();
 		let bill = payForRescue(this);
 		this.#sleep();
-		this.#ways.goHome("bed");
+		this.#ways.wake();
 		let { nemesis } = this;
 		this.nemesis = null;
 		this.emit("rescued", this.hero, { bill, ...(nemesis === null ? {} : { rival: nemesis }) });
@@ -886,9 +881,6 @@ export class Game {
 			case "counter":
 				openCounter(this);
 				this.emit("counter", fixture);
-				break;
-			case "altar":
-				this.choosing = fixture.god ?? null;
 				break;
 			case "high-altar":
 				this.#beholdAltar(fixture);

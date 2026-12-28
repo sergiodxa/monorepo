@@ -33,6 +33,6 @@ Bosco is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Bosco is in [[The church]], in front of [[Thor]], to ask for less thunder.
+Some days Bosco is in [[The church]], praying to [[Thor]], to ask for less thunder.
 
 > {{name growth.praying.adventurer-5.second}}

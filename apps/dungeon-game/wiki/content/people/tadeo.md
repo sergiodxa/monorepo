@@ -33,6 +33,6 @@ Tadeo is one of the [[Companions]] you can hire at [[The Guild]], and fights wit
 
 ## In the church
 
-Some days Tadeo is in [[The church]], in front of [[Pollux]], to ask for something a little embarrassing.
+Some days Tadeo is in [[The church]], praying to [[Pollux]], to ask for something a little embarrassing.
 
 > {{name growth.praying.adventurer-7.second}}

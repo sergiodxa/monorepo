@@ -1,6 +1,6 @@
 /**
- * The adventurers who pray in the church on some days, each before their own god's statue. They leave
- * the altar free for the character, let them through, and go back to their prayer.
+ * The adventurers who pray in the church on some days, side by side before its statue. They leave the way
+ * free for the character, let them through, and go back to their prayer.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,41 +8,29 @@
 
 import type { Game } from "./engine";
 import type { Calendar } from "./guildmates/whereabouts";
-import type { Person, Vector } from "./types";
+import type { Person } from "./types";
 
 import { PEOPLE } from "./balance";
-import { CHURCH_DOOR, createChurch } from "./church";
+import { PRAYER_SPOTS } from "./church";
 import { facingOf } from "./combat";
-import { WORSHIPS } from "./guildmates/cast";
 import { whoPrays } from "./guildmates/whereabouts";
 import { move, wayTo } from "./movement";
 
-/** Where someone prays, from the place an altar is used from: two steps into the aisle, short of its carpet and clear of the columns. */
-const BESIDE: Readonly<Vector> = { x: 32, y: 8 };
-
-/** The way somebody faces in their place: to the statues of the side they are on. */
-function devotionOf({ x }: Vector): Person["facing"] {
-	return x < CHURCH_DOOR.x ? "left" : "right";
-}
-
-/** Who is in the church on a day, each in their place and turned to their god; never whoever is absent. */
+/** Who is in the church on a day, each in their place and turned to the statue; never whoever is absent. */
 export function createWorshippers(
 	seed: number,
 	day: number,
 	from: Partial<Calendar> = {},
 ): Person[] {
-	let { fixtures } = createChurch();
-	return whoPrays(seed, day, from).flatMap((id): Person[] => {
-		let altar = fixtures.find(({ god }) => god === WORSHIPS[id]);
-		if (altar === undefined) return [];
-		let into = altar.faces === "left" ? -BESIDE.x : BESIDE.x;
-		let post = { x: altar.x + into, y: altar.y + BESIDE.y };
+	return whoPrays(seed, day, from).flatMap((id, index): Person[] => {
+		let post = PRAYER_SPOTS[index];
+		if (post === undefined) return [];
 		return [
 			{
 				id,
 				...post,
 				post,
-				facing: devotionOf(post),
+				facing: "up",
 				moving: false,
 				walked: 0,
 				talking: false,
@@ -60,7 +48,7 @@ export function keepPraying(game: Game, person: Person, seconds: number): void {
 	let isHome = Math.hypot(post.x - person.x, post.y - person.y) <= 1;
 	let isTaken = Math.hypot(post.x - hero.x, post.y - hero.y) < PEOPLE.space * 1.5;
 	if (isHome || isTaken) {
-		person.facing = devotionOf(post);
+		person.facing = "up";
 		return;
 	}
 	let way = wayTo(room, person, post);

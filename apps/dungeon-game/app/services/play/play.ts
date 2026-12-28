@@ -38,6 +38,7 @@ import { Effects } from "./effects";
 import { Encounters } from "./encounters";
 import { Entrance } from "./entrance";
 import { FieldGuide } from "./field-guide";
+import { FightingChoice } from "./fighting-choice";
 import { frontMenu, MenuPad, scrollMenu } from "./focus";
 import { switchFullScreen } from "./full-screen";
 import { Games } from "./games";
@@ -117,6 +118,8 @@ export class Play {
 	readonly overlay = new Overlay(this);
 	readonly stage = new Stage(this);
 	readonly entrance = new Entrance(this);
+	/** The way to fight in turn, before the playthrough has a god. */
+	readonly fighting = new FightingChoice(this);
 	readonly games = new Games(this);
 	readonly bargain = new Bargain(this);
 	readonly belongings = new Belongings(this);

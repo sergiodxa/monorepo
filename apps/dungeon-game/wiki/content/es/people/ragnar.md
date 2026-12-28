@@ -44,6 +44,6 @@ Podés contratar a Ragnar en [[El Gremio]], como al resto de los [[Compañeros|c
 
 ## En la iglesia
 
-Algunos días Ragnar no está en la calle sino en [[La iglesia]], frente a [[Týr]], y habla de promesas.
+Algunos días Ragnar no está en la calle sino en [[La iglesia]], rezándole a [[Týr]], y habla de promesas.
 
 > {{name growth.praying.adventurer-1.first}}

@@ -172,11 +172,11 @@ describe("falling", () => {
 		return game;
 	}
 
-	test("wakes up at home without the bag or the pending experience", () => {
+	test("wakes up in the church without the bag or the pending experience", () => {
 		let game = fall();
 		expect(hold(game, {}, 2.5)).toContain("rescued");
 
-		expect(game.place).toBe("home");
+		expect(game.building).toBe("church");
 		expect(game.progress).toMatchObject({ day: 2, crystals: 0, pending: noAttributes() });
 		expect(game.hero.wounds).toBe(0);
 	});

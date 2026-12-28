@@ -33,6 +33,6 @@ Lía is one of the [[Companions]] you can hire at [[The Guild]], and fights with
 
 ## In the church
 
-Some days Lía is in [[The church]], in front of [[Hermes]], in a hurry.
+Some days Lía is in [[The church]], praying to [[Hermes]], in a hurry.
 
 > {{name growth.praying.adventurer-6.first}}

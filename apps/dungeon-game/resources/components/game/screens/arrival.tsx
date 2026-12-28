@@ -1,6 +1,6 @@
 /**
- * The first thing a new character sees: what a first day is made of, in the order to do it, and that
- * there is a home to come back to. It opens once, right after the character is made.
+ * What a new character is told: what a first day is made of, in the order to do it, up to
+ * the bed it ends in. It opens once, right after the gift of the god.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -22,7 +22,7 @@ import { Heading, INK, Panel } from "../panel";
 import { px } from "../pixel-icon";
 
 /** What a first day is made of, in order. */
-const STEPS = ["god", "guild", "dungeon"] as const;
+const STEPS = ["guild", "dungeon", "rest"] as const;
 
 namespace ArrivalWindow {
 	export interface Props {
@@ -31,7 +31,7 @@ namespace ArrivalWindow {
 	}
 }
 
-/** Shows the steps of the first day, and the home. */
+/** Shows the steps of the first day. */
 export function ArrivalWindow(handle: Handle<ArrivalWindow.Props>) {
 	return () => {
 		let { id, t } = handle.props;
@@ -65,9 +65,6 @@ export function ArrivalWindow(handle: Handle<ArrivalWindow.Props>) {
 									</li>
 								))}
 							</ol>
-							<p mix={css({ margin: `0 0 ${px(5)}`, color: INK.quiet })}>
-								{t("beginning.arrival.home")}
-							</p>
 						</div>
 						<Menu>
 							<Choice intent="back" autofocus>
@@ -81,7 +78,7 @@ export function ArrivalWindow(handle: Handle<ArrivalWindow.Props>) {
 	};
 }
 
-/** Shows the window over the church the character has just arrived at. */
+/** Shows the window over the Guild, where the character begins. */
 export function ArrivalView(handle: Handle<ScreenProps>) {
 	return () => <ArrivalWindow id={handle.props.id} t={handle.props.play.t} />;
 }
@@ -90,5 +87,4 @@ export function ArrivalView(handle: Handle<ScreenProps>) {
 export const ARRIVAL_SCREEN: Screen = {
 	id: ARRIVAL_ID,
 	View: ArrivalView,
-	left: ({ notices, settings }) => notices.say(() => settings.t("notices.altars")),
 };

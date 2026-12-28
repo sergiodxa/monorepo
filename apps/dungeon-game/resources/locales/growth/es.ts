@@ -50,7 +50,7 @@ export default {
 		title: "La misión de tu dios",
 		score: "Llevar un atributo a D",
 		feat: "{$feat}: {$done} de {$count}",
-		godless: "Elegir un dios en la iglesia",
+		godless: "Elegir cómo pelear",
 		taken: "Te espera en el piso {$floor}",
 		ready: "Rezá en tu estatua: tu dios quiere pedirte algo",
 		won: "Cumplida. Rezá en tu estatua para subir de nivel",

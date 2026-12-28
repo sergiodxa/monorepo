@@ -21,7 +21,7 @@ Melina tiene antiparras, un delantal de cuero y un pájaro de bronce que canta c
 
 Encender el filo cuando se te vienen encima, y no antes, es lo que enseña [[Hefesto]]. Mirá [[Filo encantado]].
 
-Melina anda por ahí en las partidas empezadas desde que [[Hefesto]] tiene estatua en [[La iglesia]].
+Melina anda por ahí en las partidas empezadas desde que se puede elegir a [[Hefesto]].
 
 ## Una historia
 
@@ -38,6 +38,6 @@ Podés contratar a Melina en [[El Gremio]], como al resto de los [[Compañeros|c
 
 ## En la iglesia
 
-Algunos días Melina está en [[La iglesia]], frente a [[Hefesto]], para preguntarle por engranajes.
+Algunos días Melina está en [[La iglesia]], rezándole a [[Hefesto]], para preguntarle por engranajes.
 
 > {{name growth.praying.adventurer-20.second}}

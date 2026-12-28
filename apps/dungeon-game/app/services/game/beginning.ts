@@ -1,5 +1,5 @@
 /**
- * How a playthrough begins, one step after another: a god chosen in the church, and then the Guild, which
+ * How a playthrough begins, one step after another: a god and their way to fight, and then the Guild, which
  * registers the character and gives them what they go down with. Whoever is registered has begun.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -20,8 +20,8 @@ import { beltRoom } from "./trade";
 /** What a new character has to do next: choose a god, or register at the Guild. */
 export type Errand = "god" | "guild";
 
-/** What the game points at next: the errands, the first way down, and the home to rest and pray in. */
-export type Goal = Errand | "dungeon" | "home";
+/** What the game points at next: the Guild, the first way down, and the home to rest and pray in. */
+export type Goal = Exclude<Errand, "god"> | "dungeon" | "home";
 
 /** What a character has to do before anything else, or null for whoever has already begun. */
 export function errandOf({ god, registered }: Pick<Progress, "god" | "registered">): Errand | null {
@@ -30,14 +30,14 @@ export function errandOf({ god, registered }: Pick<Progress, "god" | "registered
 }
 
 /**
- * What the player is pointed at, until the character has prayed for the first time: from then on they
- * know the whole round of a day, and there is nothing to point at.
+ * What the player is pointed at, from the choice of a god until the character has prayed for the first time:
+ * from then on they know the whole round of a day, and there is nothing to point at.
  */
 export function goalOf(
 	progress: Pick<Progress, "attributes" | "deepest" | "god" | "pending" | "registered">,
 ): Goal | null {
 	let errand = errandOf(progress);
-	if (errand !== null) return errand;
+	if (errand !== null) return errand === "god" ? null : errand;
 	if (Object.values(progress.attributes).some((points) => points > 0)) return null;
 	if (progress.deepest === 0) return "dungeon";
 	return Object.values(progress.pending).some((points) => points > 0) ? "home" : null;

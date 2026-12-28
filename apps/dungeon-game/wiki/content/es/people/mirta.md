@@ -33,6 +33,6 @@ Podés contratar a Mirta en [[El Gremio]], como al resto de los [[Compañeros|co
 
 ## En la iglesia
 
-Algunos días Mirta está en [[La iglesia]], frente a [[Atenea]], por cada estudiante, nombre por nombre.
+Algunos días Mirta está en [[La iglesia]], rezándole a [[Atenea]], por cada estudiante, nombre por nombre.
 
 > {{name growth.praying.adventurer-4.second}}

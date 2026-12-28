@@ -14,7 +14,6 @@ import { BEFORE_LIBRARY } from "../../test/old-save";
 
 import type { Fixture, Progress, Side } from "./types";
 
-import { WOUNDS } from "./balance";
 import { chestSlots } from "./economy/home";
 import { HOME_STAGES } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
@@ -134,21 +133,11 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 		expect(game).toMatchObject({ current: room, hero: spot, progress: { day: 2 } });
 	});
 
-	test("take back a character who falls beside the bed, and one who walks in by the door", () => {
+	test("take back whoever walks in by the door", () => {
 		let game = inside(stage);
 		goDown(game);
 		goHomeByStairs(game);
 		expect(game).toMatchObject({ current: 0, hero: HOME_SPOT.door });
-
-		goDown(game);
-		for (let room of game.rooms) room.foes = [];
-		for (let i = 0; i < WOUNDS + 20 && game.hero.action.kind !== "fallen"; i++) {
-			game.hero.safe = 0;
-			game.strikeHero({ power: 99, direction: { x: 1, y: 0 } });
-		}
-		for (let i = 0; i < 300 && game.place !== "home"; i++) game.step(NO_CONTROLS);
-		let { room, ...spot } = bedsideOf(createHomeOf(stage));
-		expect(game).toMatchObject({ place: "home", current: room, hero: spot });
 		walkHomeTo(game, "statue");
 	});
 

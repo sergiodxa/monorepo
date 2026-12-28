@@ -18,7 +18,7 @@ Haru tiene una lámpara en la mano y más en casa, y dice buen día a cualquier 
 
 A los no muertos los lastima la luz, como enseña [[Amaterasu]]. Mirá [[Rayo de luz]].
 
-Haru anda por ahí en las partidas empezadas desde que [[Amaterasu]] tiene estatua en [[La iglesia]].
+Haru anda por ahí en las partidas empezadas desde que se puede elegir a [[Amaterasu]].
 
 ## Una historia
 
@@ -35,6 +35,6 @@ Podés contratar a Haru en [[El Gremio]], como al resto de los [[Compañeros|com
 
 ## En la iglesia
 
-Algunos días Haru está en [[La iglesia]], frente a [[Amaterasu]], para lustrar el espejo.
+Algunos días Haru está en [[La iglesia]], rezándole a [[Amaterasu]], con un espejo bien lustrado.
 
 > {{name growth.praying.adventurer-13.second}}

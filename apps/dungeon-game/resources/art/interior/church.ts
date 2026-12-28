@@ -1,7 +1,7 @@
 /**
- * The inside of the church: pale stone under a blue roof, a bay with the rose window over the altar in
- * the middle, a blue niche behind each god, colored glass that leaves its light on the floor, and
- * candles. Like every room it is put together from tiles.
+ * The inside of the church: pale stone under a blue roof, a bay with the rose window behind the statue in
+ * the middle, colored glass that leaves its light on the floor, and candles. Like every room it is put
+ * together from tiles.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -263,7 +263,7 @@ function drawOffering(x: number): Sketch {
 	return wax(new Sketch(), x, 29, 11);
 }
 
-/** The candles that wait on both sides of a statue for whoever follows its god. */
+/** The candles that wait on both sides of a statue for whoever comes to it. */
 function drawOfferings(): Sketch {
 	let sketch = new Sketch(TILE * 2, TILE * 4);
 	for (let [x, foot, height] of OFFERINGS) wax(sketch, x, foot, height);

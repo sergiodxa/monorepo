@@ -106,6 +106,13 @@ function enter(game: Game, building: TradeId): GameEvent["kind"][] {
 		Object.assign(game.hero, { x: 160, y: 150 });
 		press(game, "dodge");
 	}
+	if (game.place === "interior") {
+		Object.assign(
+			game.hero,
+			game.room.fixtures.find(({ kind }) => kind === "door"),
+		);
+		press(game, "dodge");
+	}
 	game.people = [];
 	let door = game.room.fixtures.find((one) => one.building === building)!;
 	Object.assign(game.hero, { x: door.x, y: door.y + 11 });
@@ -119,7 +126,7 @@ function fall(game: Game): void {
 		game.strikeHero({ power: 99, direction: { x: 1, y: 0 } });
 	}
 	hold(game, {}, 2.5);
-	expect(game.place).toBe("home");
+	expect(game.building).toBe("church");
 }
 
 /** Why a trade failed, checking that it changed nothing. */
@@ -234,7 +241,7 @@ describe("doors and beds", () => {
 		expect(game.progress.belt.potions).toBe(0);
 	});
 
-	test("a rescue brings the gear home as the fall left it", () => {
+	test("a rescue brings the gear back as the fall left it", () => {
 		let progress = readyProgress();
 		progress.gear.right!.condition = 0.4;
 		progress.gear.left = null;
