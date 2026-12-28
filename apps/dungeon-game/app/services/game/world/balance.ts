@@ -81,7 +81,7 @@ export const BOSS = { away: 5, minions: 3 } as const;
 
 /**
  * How strongly a god favors the character: with nothing but their own blessing, with an offering to
- * that same god, and with an offering to another one.
+ * that same god, and with an offering to another one, which only trips saved long ago still have.
  */
 export const FAVOR = { own: 1, blessed: 1.5, other: 0.5 } as const;
 

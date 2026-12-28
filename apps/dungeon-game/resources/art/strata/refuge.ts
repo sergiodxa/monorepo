@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Vector } from "~/app/services/game/types";
+import type { Fixture, Vector } from "~/app/services/game/types";
 import type { SafeZone } from "~/app/services/game/world/places";
 import type { CityBuilding } from "~/app/services/game/world/types";
 
@@ -18,10 +18,11 @@ import type { TileSet } from "../tiles";
 import type { Front, Stand, Style } from "../town/build";
 import type { LitTile, TownLight } from "../town/lights";
 
+import { HIRING_BOARD } from "../interior/board";
 import { INTERIOR_TILES } from "../interior/tiles";
 import { layRoom } from "../layout";
 import { grain, Sketch, TILE } from "../sketch";
-import { layChimney, layDoor, layGable, laySlope, layWall, Stack } from "../town/build";
+import { layDoor, layWall, Stack } from "../town/build";
 import { lightsOf, litOver } from "../town/lights";
 import { TOWN_PALETTE } from "../town/palette";
 import { SERVICE_TILES } from "../town/services";
@@ -31,6 +32,7 @@ import type { Kit } from "./kit";
 import type { Stratum } from "./stratum";
 
 import { joinKits, mixPaint } from "./kit";
+import { TERRACE_TILES, TERRACES } from "./terrace";
 
 /** The keys of the town's palette for the stone of walls, from dark to light. */
 const WALL_STONE = "YXWVU";
@@ -88,9 +90,50 @@ function drawKerb(side: keyof typeof SIDES): Grid {
 
 /** The pieces of the town, of its buildings' insides and of these places that are used below. */
 const USED =
-	/^(lit-)?(wall-(timber|stone|white|torch)|gable|lip|back|roof|brace|window|dormer|door|portal|stained|rose|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|tent|bedroll|lift|shade-e|counter-guild|tray|scale|column-0|hearth|blades|ledger|mat-red|mat-green|lantern-lit)(-|$)/;
+	/^(lit-)?(wall-(timber|stone|white|torch)|gable|lip|back|roof|brace|window|dormer|door|portal|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|pinned|hiring-board|tent|bedroll|shade-e|counter-guild|tray|scale|column-0|hearth|blades|ledger|mat-red|mat-green|lantern-lit)(-|$)/;
 
-/** The town's tiles that the places below use, with the kerbs of their streets. */
+/** The size of the drawing on the ground of a square, in tiles. */
+const MOSAIC = { columns: 10, rows: 8 } as const;
+
+/** How far from the middle a star of eight points reaches at an angle, as a share of the drawing, with its two halves apart. */
+function starAt(angle: number, tip: number, turned: number): { reach: number; isLit: boolean } {
+	let quarter = Math.PI / 2;
+	let away = (angle + turned + Math.PI * 2 + quarter / 2) % quarter;
+	let off = away - quarter / 2;
+	let [half, waist] = [quarter / 2, 0.2];
+	let [near, far] = [Math.sin(Math.abs(off)), Math.sin(half - Math.abs(off))];
+	return { reach: (tip * waist * Math.sin(half)) / (tip * near + waist * far), isLit: off < 0 };
+}
+
+/** The drawing on the ground around the statue of a city: rings of stone and bronze around a star of eight points. */
+function drawMosaic(): Sketch {
+	let [width, height] = [MOSAIC.columns * TILE, MOSAIC.rows * TILE];
+	return new Sketch(height, width).each((x, y) => {
+		let [across, down] = [(x + 0.5) / (width / 2) - 1, (y + 0.5) / (height / 2) - 1];
+		let far = Math.hypot(across, down) * 1.02;
+		let angle = Math.atan2(down, across);
+		let isWorn = grain(x >> 1, y >> 1, 233) < 0.12;
+		if (far > 1) return null;
+		if (far > 0.975 || (far > 0.875 && far <= 0.89)) return "o";
+		let turn = (angle / Math.PI + 1) / 2;
+		if (far > 0.89 && (turn * 48) % 1 < 0.06) return "o";
+		if (far > 0.89) return isWorn ? "m" : "l";
+		if (far > 0.845) return isWorn ? "h" : "w";
+		if (far > 0.83 || (far > 0.63 && far <= 0.645)) return "o";
+		if (far > 0.645) {
+			if ((turn * 32) % 1 < 0.05) return "o";
+			let isDark = Math.floor(turn * 32) % 2 === 0;
+			return isDark === isWorn ? "m" : "n";
+		}
+		let long = starAt(angle, 0.61, 0);
+		if (far < long.reach) return long.isLit ? "k" : "m";
+		let short = starAt(angle, 0.5, Math.PI / 4);
+		if (far < short.reach) return short.isLit ? "h" : "w";
+		return isWorn ? "o" : "n";
+	});
+}
+
+/** The town's tiles that the places below use, with what is on the ground of their streets. */
 const REFUGE_TILES: TileSet = {
 	...Object.fromEntries(
 		Object.entries({ ...INTERIOR_TILES, ...TOWN_TILES, ...SERVICE_TILES }).filter(([name]) =>
@@ -101,6 +144,8 @@ const REFUGE_TILES: TileSet = {
 	"street-s": drawKerb("s"),
 	"street-w": drawKerb("w"),
 	"street-e": drawKerb("e"),
+	...drawMosaic().cut("mosaic"),
+	...TERRACE_TILES,
 };
 
 /** Joins the tiles of a stratum with everything its safe zones and its city are built with. */
@@ -200,13 +245,12 @@ export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): 
 }
 
 /** How each building of a floor city looks. */
-const STYLES: Readonly<Record<CityBuilding["id"], Style>> = {
-	church: { wall: "white", roof: "blue", front: "gable", height: 2 },
-	inn: { wall: "stone", upper: "timber", roof: "red", front: "slope", height: 2 },
-	store: { wall: "timber", roof: "green", front: "slope", height: 2 },
-	forge: { wall: "stone", roof: "slate", front: "slope", height: 2 },
-	bank: { wall: "white", roof: "slate", front: "gable", height: 2 },
-	guild: { wall: "stone", roof: "red", front: "gable", height: 2 },
+const STYLES: Readonly<Record<CityBuilding["id"], Pick<Style, "height" | "upper" | "wall">>> = {
+	inn: { wall: "stone", upper: "timber", height: 2 },
+	store: { wall: "timber", height: 2 },
+	forge: { wall: "stone", height: 2 },
+	bank: { wall: "white", height: 2 },
+	guild: { wall: "stone", height: 3 },
 };
 
 /** Puts what tells a building of the city from the rest. The door is in the middle of its front. */
@@ -215,19 +259,11 @@ function decorate(stack: Stack, { column, columns, id }: CityBuilding, foot: num
 	let windows = (style: string, ...places: number[]) => {
 		for (let place of places) stack.put(`window-${style}`, column + place, foot - 0.8);
 	};
-	let lamp = (at: number) => stack.piece("lamp", at, foot - 2, 1, 3);
 	switch (id) {
-		case "church":
-			stack.piece("portal", door - 1, foot - 2, 3, 3);
-			for (let place of [1.2, columns - 2.2]) {
-				stack.piece("stained", column + place, foot - 1.6, 1, 2);
-			}
-			stack.put("rose", door, foot - 3);
-			return;
 		case "guild":
 			stack.piece("portal", door - 1, foot - 2, 3, 3);
-			for (let place of [1.4, columns - 2.4]) {
-				stack.piece("banner", column + place, foot - 2.05, 1, 2);
+			for (let place of [2.45, columns - 3.45]) {
+				stack.piece("banner", column + place, foot - 1.9, 1, 2);
 			}
 			return;
 		case "store":
@@ -246,14 +282,13 @@ function decorate(stack: Stack, { column, columns, id }: CityBuilding, foot: num
 		case "inn":
 			windows("shutters", 0.4, 4.4);
 			stack.put("sign-inn", door - 1.05, foot - 1);
-			lamp(door + 1.1);
 			return;
 		case "bank":
-			windows("plain", 1, 4);
+			windows("plain", 4);
 			for (let place of [0, columns - 1]) {
 				stack.piece("column-0", column + place, foot - 2, 1, 3);
 			}
-			stack.put("sign-bank", door, foot - 2.7);
+			stack.put("sign-bank", door - 1.05, foot - 1);
 	}
 }
 
@@ -264,23 +299,10 @@ function layCityBuilding(building: CityBuilding): Stand {
 	let foot = row + rows - 1;
 	let stack = new Stack(foot);
 	let front: Front = { column, columns, foot, height: style.height };
-	let isGrand = id === "church" || id === "guild";
-	if (isGrand) {
-		layWall(stack, front, style, true);
-		laySlope(stack, front, style.roof, 2);
-		let nave = { ...front, column: column + 1, columns: columns - 2 };
-		layWall(stack, nave, style, false);
-		layGable(stack, nave, style, 1);
-	} else if (style.front === "gable") {
-		layChimney(stack, column + columns - 1.6, foot - style.height - 2.4);
-		layWall(stack, front, style, false);
-		layGable(stack, front, style, 1);
-	} else {
-		layWall(stack, front, style, true);
-		laySlope(stack, front, style.roof, 3);
-		layChimney(stack, column + columns - 1.7, foot - 4.6);
-	}
-	if (!isGrand) layDoor(stack, { door: column + columns / 2 - 0.5 }, foot, style.wall);
+	let terrace = TERRACES[id];
+	layWall(stack, front, style, true);
+	stack.piece(`terrace-${id}`, column, row, terrace.columns, terrace.rows);
+	if (id !== "guild") layDoor(stack, { door: column + columns / 2 - 0.5 }, foot, style.wall);
 	decorate(stack, building, foot);
 	for (let corner of [-0.45, columns - 0.55]) {
 		stack.put("lantern-lit", column + corner, foot - 1.35);
@@ -294,8 +316,12 @@ export interface CityPlan {
 	buildings: ReadonlyArray<CityBuilding>;
 	/** The landings and the services its streets reach, by their feet. */
 	stops: ReadonlyArray<Vector>;
-	/** Where the lift up to the surface is, by the middle of its foot. */
-	lift: Vector;
+	/** The middle of the drawing on the ground of its square. */
+	square: Vector;
+	/** The boards against the Guild, by the middle of their feet. */
+	boards: ReadonlyArray<Pick<Fixture, "kind" | "x" | "y">>;
+	/** The tile of each lamp in the streets. */
+	lamps: ReadonlyArray<{ column: number; row: number }>;
 }
 
 /**
@@ -311,23 +337,31 @@ function placeInRoom(at: number, size: number, small: number, walls: number): nu
 	return first + 1 + ((at - first - 1) % (inside - (inside % 2)));
 }
 
-/** The streets: a square in the middle, and a way from it to every stop. */
-function findStreets({ stops, tiles }: CityPlan): (column: number, row: number) => boolean {
+/** The streets: a square in the middle, and a way from it to every stop that goes around the buildings. */
+function findStreets({ square, stops, tiles }: CityPlan): (column: number, row: number) => boolean {
 	let [columns, rows] = [tiles[0]!.length, tiles.length];
-	let middle = { column: columns / 2, row: Math.round(rows * 0.58) };
+	let middle = { column: square.x / UNITS, row: square.y / UNITS };
 	let paved = new Set<string>();
 	let pave = (column: number, row: number) => {
 		if (tiles[row]?.[column] === ".") paved.add(`${column},${row}`);
 	};
+	let isBuilt = (from: number, row: number) =>
+		tiles[row]!.slice(Math.min(from, middle.column), Math.max(from, middle.column)).includes("x");
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			let [across, down] = [column + 0.5 - middle.column, row + 0.5 - middle.row];
-			if ((across / 6.4) ** 4 + (down / 4.4) ** 4 < 1) pave(column, row);
+			if ((across / 6.6) ** 4 + (down / 4.5) ** 4 < 1) pave(column, row);
 		}
 	}
 	for (let stop of stops) {
-		let [from, line] = [Math.floor(stop.x / UNITS - 0.5), Math.floor(stop.y / UNITS)];
+		let from = Math.floor(stop.x / UNITS - 0.5);
 		let step = Math.sign(middle.column - from) || 1;
+		let start = Math.floor(stop.y / UNITS);
+		let line = start;
+		while (isBuilt(from, line) || isBuilt(from, line + 1)) line++;
+		for (let row = start; row < line; row++) {
+			for (let column of [from, from + 1]) pave(column, row);
+		}
 		for (let column = from; column !== middle.column + step; column += step) {
 			for (let row of [line, line + 1]) pave(column, row);
 		}
@@ -338,9 +372,9 @@ function findStreets({ stops, tiles }: CityPlan): (column: number, row: number) 
 	return (column, row) => paved.has(`${column},${row}`);
 }
 
-/** Lays out a floor city: the cavern, its streets, its buildings and the lift. */
+/** Lays out a floor city: the cavern, its streets, its square and its buildings. */
 export function layCity(plan: CityPlan, seed: number): RefugeLayout {
-	let { buildings, lift, tiles } = plan;
+	let { boards, buildings, lamps, square, tiles } = plan;
 	let [columns, rows] = [tiles[0]!.length, tiles.length];
 	let wall = "#".repeat(ROOM.columns);
 	let open = `#${".".repeat(ROOM.columns - 2)}#`;
@@ -369,20 +403,23 @@ export function layCity(plan: CityPlan, seed: number): RefugeLayout {
 			veins.push(...quarter.veins.filter(isHere).map(({ tile }) => ({ tile, ...at })));
 		}
 	}
-	let foot = Math.floor((lift.y - 1) / UNITS);
-	let corners = [-1, 1].flatMap((side) =>
-		[0.4, 0.8].map((share) => ({
-			column: columns / 2 - 0.5 + side * 6.2,
-			row: Math.round(rows * share) - 1,
-		})),
-	);
+	for (let row = 0; row < MOSAIC.rows; row++) {
+		for (let column = 0; column < MOSAIC.columns; column++) {
+			let tile = `mosaic-${column}-${row}`;
+			if (REFUGE_TILES[tile] === undefined) continue;
+			let x = square.x + (column - MOSAIC.columns / 2) * UNITS;
+			ground.push({ tile, x, y: square.y + (row - MOSAIC.rows / 2) * UNITS });
+		}
+	}
 	let stands = [
-		...lightWalls([1.2, 5.6, 9, 19.5, 30, 33.4, 37.8], [5, 9, 13, 17, 21], columns - 1),
+		...lightWalls([1.2, 5, 9, 22, 24, 29.8], [5, 9, 13, 17], columns - 1),
 		...buildings.map(layCityBuilding),
-		new Stack(foot).piece("lift", lift.x / UNITS - 1.5, foot - 3, 3, 4).stand(),
-		...corners.map(({ column, row }) =>
-			new Stack(row).piece("lamp", column, row - 2, 1, 3).stand(),
-		),
+		...boards.map(({ kind, x, y }) => {
+			let row = y / UNITS - 1;
+			let name = kind === "notice-board" ? `${HIRING_BOARD}-0` : "notice-board";
+			return new Stack(row).piece(name, x / UNITS - 1, row - 0.75, 2, 2).stand();
+		}),
+		...lamps.map(({ column, row }) => new Stack(row).piece("lamp", column, row - 2, 1, 3).stand()),
 	];
 	return light(ground, veins, stands);
 }
@@ -392,6 +429,5 @@ export const REFUGE_SIZES = {
 	stall: { columns: 3, rows: 3, base: 1 },
 	forge: { columns: 4, rows: 2, base: 1 },
 	tent: { columns: 3, rows: 3, base: 1 },
-	lift: { columns: 3, rows: 4, base: 1 },
 	lamp: { columns: 1, rows: 3, base: 1 },
 } as const;

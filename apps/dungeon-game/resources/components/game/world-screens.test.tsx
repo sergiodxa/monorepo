@@ -80,7 +80,7 @@ describe.each(LANGUAGES)("in %s", (language) => {
 					isAsked
 				/>
 				<RunOver id="o" t={t} ending={{ seed: 7, floor: 9, day: 3, hasGrave: true }} />
-				<OfferingMenu id="f" t={t} god="tyr" price={30} isAffordable={false} isOwn />
+				<OfferingMenu id="f" t={t} god="tyr" price={30} isAffordable={false} />
 				<TripsMenu id="v" t={t} trips={[]} funds={3} isRefused />
 				<TripsMenu
 					id="w"
@@ -116,16 +116,7 @@ describe("choices", () => {
 
 	test("an offering opens on keeping the coins, and without them that is all there is", async () => {
 		let offering = (isAffordable: boolean) =>
-			buttonsOf(
-				<OfferingMenu
-					id="f"
-					t={t}
-					god="neith"
-					price={30}
-					isAffordable={isAffordable}
-					isOwn={false}
-				/>,
-			);
+			buttonsOf(<OfferingMenu id="f" t={t} god="neith" price={30} isAffordable={isAffordable} />);
 		let [first, second] = await offering(true);
 
 		expect(first).toMatch(/value="back"/);

@@ -34,24 +34,14 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 			case "fragment": {
 				let { fragment } = current;
 				return (
-					<Reader
-						id={id}
-						from={t(`story.fragments.${fragment}.from`)}
-						note={t("story.notices.fragment")}
-						close={close}
-					>
+					<Reader id={id} from={t(`story.fragments.${fragment}.from`)} close={close}>
 						{t(`story.fragments.${fragment}.text`)}
 					</Reader>
 				);
 			}
 			case "truth":
 				return (
-					<Reader
-						id={id}
-						from={t("world.reading.guild")}
-						note={t("story.notices.fragment")}
-						close={close}
-					>
+					<Reader id={id} from={t("world.reading.guild")} close={close}>
 						{t("story.truthsPrompt")} {t(`story.truths.${current.truth}`)}
 					</Reader>
 				);
@@ -174,7 +164,6 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						god={current.god}
 						price={current.price}
 						isAffordable={current.isAffordable}
-						isOwn={current.isOwn}
 					/>
 				);
 		}

@@ -56,6 +56,8 @@ import {
 	THICKETS,
 } from "./interiors";
 import {
+	CITY_ARRIVALS,
+	CITY_BOARDS,
 	CITY_LANDINGS,
 	CITY_TELLERS,
 	createCity,
@@ -348,14 +350,15 @@ function blankWorld(kind: RoomKind, room: Room, { harshness, stratum }: Setting)
 	};
 }
 
-/** A floor city: one wide room, with the stairs at both ends of its far wall. */
+/** A floor city: one wide room, with the stairs at both ends of its avenue. */
 function createCityFloor(setting: Setting): WorldRoom[] {
 	let { floor, seed } = setting;
-	let { buildings, fixtures, tiles } = createCity(seed, floor, setting.world);
+	let { buildings, fixtures, tiles } = createCity(seed, floor);
 	let room = { ...bare(0, { x: 0, y: 0, doors: {}, depth: 0 }, OPEN), tiles };
 	room.fixtures.push(
 		{ kind: "stairs-up", ...CITY_LANDINGS.up },
 		{ kind: "stairs-down", ...CITY_LANDINGS.down },
+		...CITY_BOARDS,
 	);
 	let world = { ...blankWorld("city", room, setting), buildings, fixtures };
 	for (let [index, fragment] of fragmentsOn(floor).entries()) {
@@ -637,7 +640,7 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 		own.shut = kind === "nest" || (kind === "combat" && floor >= ROOMS.shut.from && isShutting);
 		if (kind === "boss") own.boss = bossOf(setting);
 		if (kind !== "safe") return { ...room, world: own };
-		own.fixtures = safeFixtures(seed, floor, { hasShrine: isCityHere, world });
+		own.fixtures = safeFixtures(seed, floor, { hasShrine: isCityHere });
 		let hasCampfire = room.fixtures.some((one) => one.kind === "campfire");
 		let tiles = furnishSafeZone(room.tiles, safeZoneOn(seed, floor), { hasCampfire });
 		return { ...room, tiles, world: own };
@@ -714,14 +717,15 @@ export function endOf(rooms: ReadonlyArray<MaybeWorld>): number {
 	);
 }
 
-/** Where the character comes out on a floor: by its stairs up, or by its way down from below. */
+/**
+ * Where the character comes out on a floor: by its stairs up, by its way down from below, or where a trip leaves
+ * them, which is the middle of a city and the stairs up of any other floor.
+ */
 export function arrivalOn(
 	rooms: ReadonlyArray<MaybeWorld>,
-	from: "above" | "below",
+	from: "above" | "below" | "trip",
 ): Vector & { room: number } {
-	let isWide = rooms[0]?.world?.kind === "city";
-	if (from === "above") return { room: 0, ...BESIDE.left };
-	let room = endOf(rooms);
-	if (!isWide) return { room, ...BESIDE_END.right };
-	return { room, x: CITY_LANDINGS.down.x - (BESIDE.left.x - LANDINGS.left.x), y: BESIDE.right.y };
+	if (rooms[0]?.world?.kind === "city") return { room: 0, ...CITY_ARRIVALS[from] };
+	if (from !== "below") return { room: 0, ...BESIDE.left };
+	return { room: endOf(rooms), ...BESIDE_END.right };
 }

@@ -39,4 +39,4 @@ Who they are is in [[people/merchants-below|Who works below]]. Some days you als
 
 ## Cities
 
-Under each boss there is a whole floor in peace, with everything a safe zone has, a counter of [[The Guild]], a lift and a church that takes offerings. Its lamps are always lit, and you see its streets and doors from far away. See [[Cities]].
+Under each boss there is a whole floor in peace, with everything a safe zone has, a counter of [[The Guild]], a carrier and a statue that takes offerings. Its lamps are always lit, and you see its streets and doors from far away. See [[Cities]].

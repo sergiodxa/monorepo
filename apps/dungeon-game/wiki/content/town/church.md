@@ -35,4 +35,4 @@ On some days you will find one or two of the [[People of the town|other adventur
 
 You do not come here to write down what you learned: that happens at the statue you have at [[Home]].
 
-The cities of the dungeon have churches as well, and those take offerings: see [[Safe places]].
+The square of each city of the dungeon has a statue like this one, and that one takes offerings: see [[Cities]].

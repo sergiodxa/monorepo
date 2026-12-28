@@ -29,10 +29,10 @@ Están en orden, desde el último que cayó. De cada uno se ve su aspecto y lo q
 
 No es de ninguna partida. Lo podés leer desde todas las tuyas, y borrar o reemplazar una no saca a nadie. Los personajes que cayeron antes de que existiera están si el navegador todavía tenía su [[Tumbas y caídos|tumba]], solo con lo que la tumba sabe.
 
-## Qué más hay en las iglesias
+## Qué más hay
 
 Algunos días vas a encontrar a uno o dos de los [[La gente del pueblo|otros aventureros]] rezándole a su dios delante de la estatua.
 
 Acá no venís a escribir lo que aprendiste: eso pasa en la estatua que tenés en tu [[Casa|casa]].
 
-Las ciudades de la mazmorra también tienen iglesias, y esas reciben ofrendas: mirá [[Lugares seguros]].
+En la plaza de cada ciudad de la mazmorra hay una estatua igual, y esa recibe ofrendas: mirá [[Ciudades]].

@@ -45,7 +45,7 @@ export default {
 		clerk: "Go to the Guild's counter",
 		carrier: "Ask about a trip",
 		shelter: "Rest and treat your wounds",
-		shrine: "Leave an offering for {$god}",
+		shrine: "Leave an offering",
 		fallen: "Search the fallen adventurer",
 		grave: "Look at the grave",
 		carving: "Read the carving",
@@ -76,7 +76,6 @@ export default {
 		found: "They were carrying {$item}. They would want you to have it.",
 		poisoned: "The poison burns in your chest. Your stamina is draining.",
 		doorShut: "It is warm, like something asleep. It does not move.",
-		fragment: "You will remember this.",
 	},
 	/** Choosing the only life when a playthrough starts, and its end. */
 	hardcore: {

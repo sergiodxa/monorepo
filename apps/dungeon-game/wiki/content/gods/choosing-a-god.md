@@ -54,4 +54,4 @@ None of them closes anything. Whoever follows Týr can learn magic, and whoever 
 
 ## Offerings
 
-The cities below have a church of their own, each for one god. An offering there helps on that trip: see [[Safe places]].
+The statue in each city below works for any god. An offering there makes the blessing of yours stronger for that trip: see [[Cities]].

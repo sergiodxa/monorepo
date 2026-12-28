@@ -68,6 +68,9 @@ import { isCity } from "./world/strata";
 import { createWorshippers } from "./worshippers";
 import { endPractice, raiseDummy } from "./yard";
 
+/** Where the character stands for each way of coming to a floor. */
+const ARRIVALS = { entrance: "above", end: "below", trip: "trip" } as const;
+
 /** The buildings with a counter. */
 const INTERIORS: ReadonlySet<BuildingId | undefined> = new Set<BuildingId>([
 	"guild",
@@ -275,16 +278,19 @@ export class Ways {
 		return true;
 	}
 
-	/** Goes down to the entrance of a floor, unless the Guild stops the character: unregistered, or below its level. */
-	descend(floor: number): void {
+	/**
+	 * Goes down to the entrance of a floor, or where a trip leaves the character on it, unless the Guild stops
+	 * them: unregistered, or below its level.
+	 */
+	descend(floor: number, at: "entrance" | "trip" = "entrance"): void {
 		let game = this.#game;
 		let { deepest, growth, registered } = game.progress;
 		game.gate = registered ? gateAt(floor, growth, deepest) : { kind: "guild" };
-		if (game.gate === null) this.enter(floor, "entrance");
+		if (game.gate === null) this.enter(floor, at);
 	}
 
-	/** Comes out of the stairs of a floor: at its entrance, or beside its way down from below. */
-	enter(floor: number, at: "entrance" | "end"): void {
+	/** Comes out on a floor: at its entrance, beside its way down from below, or where a trip leaves the character. */
+	enter(floor: number, at: "entrance" | "end" | "trip"): void {
 		let game = this.#game;
 		let { progress } = game;
 		let isLeaving = game.floor === 0;
@@ -306,7 +312,7 @@ export class Ways {
 		followWanted(game);
 		progress.deepest = Math.max(progress.deepest, floor);
 		if (isCity(floor)) progress.world = visitCity(progress.world, floor);
-		let { room, ...spot } = arrivalOn(game.rooms, at === "entrance" ? "above" : "below");
+		let { room, ...spot } = arrivalOn(game.rooms, ARRIVALS[at]);
 		this.#stand(room, spot);
 		lookAround(game);
 		game.emit("arrived", game.hero);

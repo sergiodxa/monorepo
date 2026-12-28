@@ -22,7 +22,7 @@ namespace Reader {
 		id: string;
 		/** Who says it, or where it is written. */
 		from: string;
-		/** What follows the words: that it goes in the journal, or what was found. */
+		/** What follows the words, as what was found. */
 		note?: string;
 		/** What the way out says. */
 		close: string;

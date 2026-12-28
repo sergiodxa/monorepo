@@ -406,7 +406,7 @@ const PAPERS = [
 ] as const;
 
 /** The board of notices, two tiles by two, with some of its papers. */
-export function drawNoticeBoard(papers: number = PAPERS.length): Sketch {
+export function drawNoticeBoard(papers: number = PAPERS.length, roof = "βγε"): Sketch {
 	let sketch = new Sketch(TILE * 2, TILE * 2);
 	for (let x of [7, 53])
 		sketch
@@ -427,7 +427,8 @@ export function drawNoticeBoard(papers: number = PAPERS.length): Sketch {
 			sketch.fill(x + 2, y + line, width - 4 - (line % 3), 1, "D");
 		sketch.fill(x + (width >> 1), y, 2, 2, "3");
 	}
-	sketch.fill(2, 6, 60, 6, "γ").fill(2, 6, 60, 2, "β").fill(2, 11, 60, 2, "ε");
+	let [light, plain, dark] = Array.from(roof) as [string, string, string];
+	sketch.fill(2, 6, 60, 6, plain).fill(2, 6, 60, 2, light).fill(2, 11, 60, 2, dark);
 	return ground(outline(sketch), 32, 60, 30, 4);
 }
 

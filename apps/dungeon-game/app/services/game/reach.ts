@@ -71,6 +71,8 @@ function isIdle(game: Game, one: Usable): boolean {
 			return one.isOpen === true;
 		case "fallen":
 			return one.used === true || game.room.foes.some(({ risen }) => risen !== undefined);
+		case "shrine":
+			return game.progress.god === null;
 		case "stairs-down":
 			return hasGuard(game.room);
 		default:

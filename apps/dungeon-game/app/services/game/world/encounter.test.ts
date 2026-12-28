@@ -12,6 +12,7 @@ import type { Account } from "../economy/state";
 import type { Equipment } from "../types";
 
 import { newEconomy } from "../economy/state";
+import { GODS } from "../types";
 
 import type { Encounter, EncounterAnswer, Party } from "./encounter";
 import type { WorldProgress } from "./types";
@@ -150,9 +151,9 @@ describe("trips", () => {
 describe("an offering", () => {
 	test("is paid once accepted and brings the blessing of its god", () => {
 		let party = partyWith(1_000_000, 30);
-		let encounter = encounterWith({ kind: "shrine", god: "tyr", ...AT }, party)!;
+		let encounter = encounterWith({ kind: "shrine", ...AT }, party)!;
 		if (encounter.kind !== "offering") throw new Error("no offering");
-		expect(encounter).toMatchObject({ god: "tyr", isAffordable: true, isOwn: true });
+		expect(encounter).toMatchObject({ god: "tyr", isAffordable: true });
 
 		let left = answerEncounter(encounter, "close", party);
 		expect(left.account).toBe(party.account);
@@ -164,11 +165,19 @@ describe("an offering", () => {
 		expect(given.consequence).toEqual({ kind: "blessed", god: "tyr" });
 	});
 
+	test("goes to whichever god the character worships, and to none without one", () => {
+		let party = partyWith(0, 30);
+		for (let god of GODS) {
+			expect(encounterWith({ kind: "shrine", ...AT }, { ...party, god })).toMatchObject({ god });
+		}
+		expect(encounterWith({ kind: "shrine", ...AT }, { ...party, god: null })).toBeNull();
+	});
+
 	test("cannot be made without the coins", () => {
 		let party = partyWith(0, 30);
-		let encounter = encounterWith({ kind: "shrine", god: "neith", ...AT }, party)!;
+		let encounter = encounterWith({ kind: "shrine", ...AT }, party)!;
 
-		expect(encounter).toMatchObject({ isAffordable: false, isOwn: false });
+		expect(encounter).toMatchObject({ isAffordable: false });
 		expect(answerEncounter(encounter, "accept", party).consequence).toEqual({ kind: "refused" });
 	});
 });

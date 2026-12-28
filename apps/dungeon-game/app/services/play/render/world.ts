@@ -254,11 +254,11 @@ function isUp(scene: Scene, room: Room): boolean {
 	return [...room.foes, ...falling].some((foe) => foe.risen !== undefined && !isLying(foe));
 }
 
-/** The ones who fell in the room or wait hurt in it, the altar of its church, and each of its marks that stands. */
+/** The ones who fell in the room or wait hurt in it, the statue of its square, and each of its marks that stands. */
 export function marksOf(brush: Brush, scene: Scene, room: Room): Standing[] {
 	let { artwork, game } = scene;
 	let fixtures = [...(room.world?.fixtures ?? []), ...[lostIn(game, room) ?? []].flat()];
-	return fixtures.flatMap(({ god, kind, used, who, x, y }): Standing[] => {
+	return fixtures.flatMap(({ kind, used, who, x, y }): Standing[] => {
 		if ((kind === "lost" || kind === "remains") && who !== undefined) {
 			let draw = () => drawLying(brush, artwork.lost[who][kind], { x, y });
 			return [{ y: y - TILE / 2, draw }];
@@ -269,7 +269,7 @@ export function marksOf(brush: Brush, scene: Scene, room: Room): Standing[] {
 			return [{ y: y - TILE / 2, draw: () => drawFallen(brush, artwork, { x, y }, who) }];
 		}
 		if (kind !== "shrine") return [];
-		let picture = artwork.statues[god ?? "none"];
+		let picture = artwork.statues.guardian;
 		let { height, width } = sizeOf(picture);
 		let draw = () => {
 			castShadow(brush, x, y);

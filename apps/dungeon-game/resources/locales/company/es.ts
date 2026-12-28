@@ -10,6 +10,7 @@ export default {
 	title: "Compañía",
 	/** What the board says as it opens, and what somebody hired costs besides the advance. */
 	greeting: "Quien firma acá baja con vos en tu próximo viaje.",
+	greetingBelow: "Quien firma acá se va con vos ahora mismo. Cuanto más abajo, más cobra.",
 	share: "y el {$share}% de los cristales",
 	places: "Contratos: {$count} de {$most}",
 	coins: "Monedas: {$coins}",
@@ -50,6 +51,7 @@ export default {
 		cancel: "Todavía no",
 		confirm: "Contratar",
 		done: "{$name} ya salió para el dungeon. Te espera al lado de la entrada.",
+		joined: "{$name} ya está con vos.",
 	},
 	/** The question before letting somebody go, and what the board says after it. */
 	dismiss: {

@@ -34,7 +34,15 @@ import {
 	TILE,
 } from "./geometry";
 import { newWorld, noteBoss, settleWorld, oldWorld } from "./memory";
-import { CITY_LIFT, createCity, furnishSafeZone, layOutSafeZone, safeZoneOn } from "./places";
+import {
+	CITY_ARRIVALS,
+	CITY_LAMPS,
+	CITY_STATUE,
+	createCity,
+	furnishSafeZone,
+	layOutSafeZone,
+	safeZoneOn,
+} from "./places";
 import { beatGuardian } from "./story";
 import { hasBoss, hasCamp, hasSafeZone, isCity } from "./strata";
 
@@ -108,7 +116,8 @@ const DOORS: Readonly<Record<Side, Vector>> = {
 /** A point just inside one of the doors of a room, or beside its stairs when it has none. */
 function insideOf(room: WorldRoom): Vector {
 	let side = Object.keys(room.doors)[0] as Side | undefined;
-	return side === undefined ? BESIDE.left : DOORS[side];
+	if (side !== undefined) return DOORS[side];
+	return room.world.kind === "city" ? CITY_ARRIVALS.trip : BESIDE.left;
 }
 
 /** Walks from the entrance to the way down, and answers whether it was reached. */
@@ -396,13 +405,13 @@ describe("rooms", () => {
 		}
 	});
 
-	test("a city is one wide room without foes, with a church and every service", () => {
+	test("a city is one wide room without foes, with a statue and every service", () => {
 		for (let floor of [15, 30, 45, 60, 90]) {
 			let rooms = build(5, floor);
 			let kinds = rooms[0]!.world.fixtures.map(({ kind }) => kind);
 
 			expect(rooms).toHaveLength(1);
-			expect(sizeOf(rooms[0]!)).toEqual({ columns: 40, rows: 24 });
+			expect(sizeOf(rooms[0]!)).toEqual({ columns: 32, rows: 21 });
 			expect(rooms[0]!.foes).toEqual([]);
 			expect(kinds).toEqual(
 				expect.arrayContaining([
@@ -567,13 +576,57 @@ describe("solid things", () => {
 		}
 	});
 
-	test("the lift and the four lamps of a city are solid in both of its shapes", () => {
+	test("the statue and the four lamps of a city are solid in both of its shapes", () => {
 		for (let seed of SEEDS) {
-			let { tiles } = createCity(seed, 15, { gods: 9 });
+			let { tiles } = createCity(seed, 15);
 
-			expect(signAt(tiles, { x: CITY_LIFT.x, y: CITY_LIFT.y - 1 })).toBe("x");
-			for (let row of [9, 18]) expect([tiles[row]![13], tiles[row]![26]]).toEqual(["x", "x"]);
+			expect(signAt(tiles, { x: CITY_STATUE.x, y: CITY_STATUE.y - 1 })).toBe("x");
+			for (let { column, row } of CITY_LAMPS) expect(tiles[row]![column]).toBe("x");
 		}
+	});
+
+	test("a city is crossed from stairs to stairs in a straight line", () => {
+		for (let seed of SEEDS) {
+			let { tiles } = createCity(seed, 15);
+			let { above, below } = CITY_ARRIVALS;
+			expect(above.y).toBe(below.y);
+			for (let x = above.x; x <= below.x; x += 4) {
+				for (let [dx, dy] of [
+					[-6, 0],
+					[6, 0],
+					[-6, -8],
+					[6, -8],
+				] as const) {
+					expect(signAt(tiles, { x: x + dx, y: above.y + dy })).toBe(".");
+				}
+			}
+		}
+	});
+
+	test("the buildings of a city stand apart from each other, with free ground before them", () => {
+		for (let seed of SEEDS) {
+			let { buildings, tiles } = createCity(seed, 15);
+			for (let { column, columns, id, row, rows } of buildings) {
+				let foot = row + rows - 1;
+				let gap = buildings.every(
+					(one) =>
+						one.id === id ||
+						one.column >= column + columns + 2 ||
+						one.column + one.columns + 2 <= column ||
+						one.row >= foot + 3 ||
+						one.row + one.rows + 2 <= row,
+				);
+				expect(gap, id).toBe(true);
+				for (let x = 0; x < columns; x++) expect(tiles[foot + 1]![column + x]).toBe(".");
+			}
+		}
+	});
+
+	test("a trip leaves the character in the middle of a city, and by the stairs of any other floor", () => {
+		let middle = arrivalOn(build(5, 15), "trip");
+		expect(Math.hypot(middle.x - CITY_STATUE.x, middle.y - CITY_STATUE.y)).toBeLessThan(32);
+		expect(arrivalOn(build(5, 15), "above")).toMatchObject(CITY_ARRIVALS.above);
+		expect(arrivalOn(build(5, 20), "trip")).toEqual(arrivalOn(build(5, 20), "above"));
 	});
 
 	test("what was written on a barricade is on a solid one in every seed", () => {

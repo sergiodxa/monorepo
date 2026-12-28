@@ -37,6 +37,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- The [[Cities|cities]] of the dungeon are new. The Guild is at the top, in the middle, the houses have terraces instead of roofs and no longer touch each other, and the two stairs are on one street that you cross walking straight. At the center there is a square with a drawing on the ground and a statue, the same guardian as in the church in town, which takes the place of the church: leave an offering and the blessing of your god grows stronger, whichever god that is. When you travel straight to a city, you come out in the square, and the carrier is there, without a lift.
+- The Guild of each city has two boards, one at each side of its door: the one with the notices, and one to hire [[Companions|companions]], who go with you right then. They ask for more the further down the city is.
 - The cottage and the house look bigger from the street: the cottage has a wing at its side, and the house has two floors. See [[Home]].
 - You start inside [[The Guild]], in front of the counter, instead of in the church.
 - When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue: a winged guardian holding a light. The message there is shorter too. What you lose is the same as before, and the potions for whoever cannot pay are one step away.

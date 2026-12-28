@@ -63,8 +63,7 @@ export default {
 		stay: "Stay here",
 	},
 	offering: {
-		note: "An offering brings the blessing of {$god} with you until you are home.",
-		own: "It is your god: the blessing is stronger.",
+		note: "An offering makes the blessing of {$god} stronger until you are home.",
 		price: "Leave {$price} coins",
 		refused: "You do not have {$price} coins.",
 		leave: "Leave it for later",

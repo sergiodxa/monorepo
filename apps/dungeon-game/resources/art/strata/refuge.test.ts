@@ -9,8 +9,10 @@
 import { expect, test } from "vitest";
 
 import {
+	CITY_BOARDS,
+	CITY_LAMPS,
 	CITY_LANDINGS,
-	CITY_LIFT,
+	CITY_STATUE,
 	createCity,
 	furnishSafeZone,
 	layOutSafeZone,
@@ -26,11 +28,13 @@ import {
 	STRATUM_IDS,
 } from "./index";
 
-const RULES = createCity(5, 15, { gods: 9 });
+const RULES = createCity(5, 15);
 const PLAN = {
 	...RULES,
-	stops: [CITY_LANDINGS.up, CITY_LANDINGS.down, ...RULES.fixtures],
-	lift: CITY_LIFT,
+	stops: [CITY_LANDINGS.up, CITY_LANDINGS.down, ...CITY_BOARDS, ...RULES.fixtures],
+	square: CITY_STATUE,
+	boards: CITY_BOARDS,
+	lamps: CITY_LAMPS,
 };
 
 /** What hangs on a wall, over no ground of its own. */
@@ -40,7 +44,7 @@ test("every light on a wall is on one, and clear of the doors", () => {
 	let safe = laySafeZone(layOutSafeZone(false)).stands;
 	for (let [stands, last] of [
 		[safe, 19],
-		[layCity(PLAN, 5).stands, 39],
+		[layCity(PLAN, 5).stands, 31],
 	] as const) {
 		let hung = stands.filter(({ tiles }) => HUNG.test(tiles[0]!.tile));
 		expect(hung.length).toBeGreaterThan(6);
@@ -87,7 +91,7 @@ test("the city covers its whole map, with walls only where the rules have them",
 		}
 	}
 	let hung = stands.filter(({ tiles }) => HUNG.test(tiles[0]!.tile));
-	expect(stands).toHaveLength(RULES.buildings.length + 5 + hung.length);
+	expect(stands).toHaveLength(RULES.buildings.length + 6 + hung.length);
 	expect(lights.length).toBeGreaterThan(5);
 });
 

@@ -2,7 +2,6 @@
 title: Travelling
 aliases:
   - Carrier
-  - Lift
   - Transport
 icon: /images/items/passage.png
 ---
@@ -13,7 +12,7 @@ Walking is free, and there are quicker ways.
 
 - **Passages** cross a floor you have already finished in one step: see [[Floors]].
 - **The carrier** waits in town beside the way down once you have reached a city, and takes you to any [[Cities|city]] you have visited. From a safe zone or a city below, only to the ones further down.
-- The trip leaves you at the entrance of the city, and [[The Guild]] still asks for the [[Levels|level]] of the floors that follow.
+- The trip leaves you in the middle of the city, and [[The Guild]] still asks for the [[Levels|level]] of the floors that follow.
 
 ## Going home
 

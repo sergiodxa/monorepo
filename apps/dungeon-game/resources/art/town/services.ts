@@ -1,6 +1,6 @@
 /**
  * What the safe places of the dungeon, the yards of the homes, the bank and the workshop add to the
- * tiles of the town: signs, a stall for trips, a tent with its beds, a lift and a dummy to practice on.
+ * tiles of the town: signs, a stall for trips, a tent with its beds and a dummy to practice on.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -73,11 +73,6 @@ function drawSign(emblem: Grid): Grid {
 		.fill(7, 10, 18, 1, "A")
 		.stamp(emblem, 11, 13)
 		.tile();
-}
-
-/** Boards as they show on something small. */
-function woodAt(x: number, y: number, salt: number): string {
-	return grain(x >> 3, y >> 1, salt) < 0.2 ? "G" : "F";
 }
 
 /** The stall of whoever sells trips: a red awning, and maps where the other one has fruit. */
@@ -167,37 +162,6 @@ function drawBedroll(isRed: boolean): Sketch {
 	for (let y of [31, 42]) sketch.fill(6, y, 20, 1, dark!);
 	sketch.fill(24, 23, 2, 33, dark!).fill(6, 54, 20, 2, dark!);
 	return ground(sketch, 16, 57, 15, 5);
-}
-
-/** A lift up to the surface: a frame of beams, a wheel with its ropes and a platform with a rail. */
-function drawLift(): Sketch {
-	let sketch = new Sketch(TILE * 4, TILE * 3);
-	let beam = (left: number, top: number, width: number, height: number) => {
-		sketch.each((x, y) => {
-			if (x < left || x >= left + width || y < top || y >= top + height) return null;
-			if (x === left || y === top) return "E";
-			return x === left + width - 1 || y === top + height - 1 ? "G" : woodAt(x, y, 211);
-		});
-	};
-	sketch.fill(16, 24, 64, 76, "9");
-	sketch.each((x, y) => (x > 15 && x < 80 && y > 24 && y < 100 && y % 12 === 0 ? "8" : null));
-	for (let x of [38, 57]) sketch.fill(x, 18, 1, 80, "D");
-	beam(8, 14, 8, 104);
-	beam(80, 14, 8, 104);
-	beam(4, 10, 88, 8);
-	sketch.each((x, y) => {
-		let far = Math.hypot(x - 47.5, y - 17.5);
-		if (far > 13) return null;
-		if (far > 11.4 || far < 2) return "0";
-		if (far > 8.6) return y < 16 ? "6" : "7";
-		return Math.abs(Math.sin(Math.atan2(y - 17.5, x - 47.5) * 3)) < 0.3 ? "7" : "0";
-	});
-	beam(14, 96, 68, 7);
-	sketch.fill(14, 103, 68, 10, "G");
-	for (let x = 14; x < 82; x += 11) sketch.fill(x, 103, 1, 10, "H");
-	for (let x of [16, 76]) beam(x, 72, 4, 26);
-	for (let x of [16, 60]) beam(x, 78, 20, 4);
-	return ground(outline(sketch), 48, 117, 46, 7);
 }
 
 /**
@@ -306,7 +270,6 @@ export const SERVICE_TILES: TileSet = {
 	...drawTent().cut("tent"),
 	...drawBedroll(true).cut("bedroll-0"),
 	...drawBedroll(false).cut("bedroll-1"),
-	...drawLift().cut("lift"),
 	...DUMMY_LEANS.reduce<Record<string, Grid>>(
 		(tiles, lean, moment) => Object.assign(tiles, drawDummy(lean).cut(`dummy-${moment}`)),
 		{},

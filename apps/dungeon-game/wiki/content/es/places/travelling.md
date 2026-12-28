@@ -2,7 +2,6 @@
 title: Viajar
 aliases:
   - Transportista
-  - Ascensor
   - Transporte
 icon: /images/items/passage.png
 ---
@@ -13,7 +12,7 @@ Caminar es gratis, y hay maneras más rápidas.
 
 - **Los pasadizos** cruzan de un paso un piso que ya terminaste: mirá [[Pisos]].
 - **El transportista** espera en el pueblo, al lado de la bajada, desde que llegaste a una ciudad, y te lleva a cualquier [[Ciudades|ciudad]] que hayas visitado. Desde una zona segura o una ciudad de abajo, solo a las que están más hondo.
-- El viaje te deja en la entrada de la ciudad, y [[El Gremio]] igual pide el [[Niveles|nivel]] de los pisos que siguen.
+- El viaje te deja en el centro de la ciudad, y [[El Gremio]] igual pide el [[Niveles|nivel]] de los pisos que siguen.
 
 ## Volver
 

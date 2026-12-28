@@ -8,10 +8,7 @@
 
 import { createRandom } from "@sdxc/random";
 
-import type { GodId } from "../types";
-
 import { CAMP_EVERY } from "../balance";
-import { GODS } from "../types";
 
 import type { Stratum, StratumId, StyleId, WorldProgress } from "./types";
 
@@ -148,20 +145,4 @@ export function hasSafeZone(floor: number): boolean {
 /** Whether a boss guards the stairs of a floor: the one before each city, and before the door. */
 export function hasBoss(floor: number): boolean {
 	return floor % DEPTHS.stratum === DEPTHS.stratum - 1;
-}
-
-/** The god of a floor city's church, among the ones its playthrough began with, and never the one of the city before it. */
-export function godOfCity(
-	seed: number,
-	floor: number,
-	{ gods }: Pick<WorldProgress, "gods">,
-): GodId {
-	let known = GODS.slice(0, gods);
-	let god: GodId | null = null;
-	for (let city = DEPTHS.stratum; city <= floor; city += DEPTHS.stratum) {
-		if (!isCity(city)) continue;
-		let others = known.filter((other) => other !== god);
-		god = createRandom(seed).derive(`church-${city}`).pick(others);
-	}
-	return god ?? GODS[0];
 }

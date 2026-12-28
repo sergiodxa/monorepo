@@ -135,7 +135,7 @@ describe("the board", () => {
 
 	test("asks what anybody of the same trust does, and tells the god of the character", () => {
 		let progress = progressAfter(true, "skadi");
-		let offer = offersToday({ seed: 7, progress }).find(({ who }) => who === "noa")!;
+		let offer = offersToday(new Game(7, progress)).find(({ who }) => who === "noa")!;
 		expect(offer).toMatchObject({ way: "duel", god: "skadi", weapon: "bow", trust: 0 });
 		expect(offer.price).toBe(priceOf(progress, "adventurer-1"));
 		expect(offer.price).toBeGreaterThan(0);

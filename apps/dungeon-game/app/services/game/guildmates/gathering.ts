@@ -22,8 +22,8 @@ import type { Place } from "./whereabouts";
 import { isGuildmate } from "./cast";
 import { calendarOf, whereabouts } from "./whereabouts";
 
-/** How many rows up from its base a stall or a counter hides somebody, and the roof of a house of a city. */
-const HIDDEN_BY = { room: 2, city: 5 } as const;
+/** How many rows up from its base a stall or a counter hides somebody. */
+const HIDDEN_BY = 2;
 
 /** How far to each side of a stall its keeper may stand, and how far in front or behind, in pixels. */
 const BESIDE_STALL = { x: 56, y: 18 } as const;
@@ -48,8 +48,7 @@ export function isOutOfTheWay(
 ): boolean {
 	let isIn = (dx: number, dy: number) => isSolid(room, x + dx, y + dy);
 	if ([-6, 6].some((side) => isIn(side, 0) || isIn(side, -7))) return false;
-	let rows = HIDDEN_BY[room.world?.kind === "city" ? "city" : "room"];
-	for (let row = 1; row <= rows; row++) {
+	for (let row = 1; row <= HIDDEN_BY; row++) {
 		let tiles = room.tiles[Math.floor(y / TILE) + row];
 		if ([-8, 8].some((side) => tiles?.[Math.floor((x + side) / TILE)] === "x")) return false;
 	}

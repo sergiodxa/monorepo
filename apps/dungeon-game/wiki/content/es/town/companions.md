@@ -18,6 +18,10 @@ El tablón de contratos de la pared del Gremio, en el pueblo, abre después de t
 - Quien contratás te espera al lado de la entrada de la mazmorra y entra con vos.
 - Si cambiás de idea antes de bajar, cancelá el contrato en el tablón y te devuelve las monedas.
 
+## Contratar en una ciudad
+
+Las [[Ciudades|ciudades]] de la mazmorra tienen su propio tablón, a la derecha de la puerta del Gremio, con otros nombres. Quien contratás ahí empieza a caminar con vos en ese momento, así que no hay vuelta atrás. El adelanto cuesta más cuanto más abajo estás: {{percent companions.PAY.below}} más por cada {{world.DEPTHS.stratum}} pisos.
+
 ## Cuánto cuesta
 
 Pagás un adelanto, y cada acompañante se queda con el {{percent companions.PAY.share}} de lo que valen los [[Cristales|cristales]] del viaje. Un viaje en compañía es más seguro y deja menos que uno sin nadie.

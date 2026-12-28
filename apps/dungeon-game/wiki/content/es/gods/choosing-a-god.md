@@ -54,4 +54,4 @@ Ninguno te cierra nada. Quien sigue a Týr puede aprender magia, y quien sigue a
 
 ## Ofrendas
 
-Las ciudades de abajo tienen su propia iglesia, cada una de un dios. Una ofrenda ahí ayuda en ese viaje: mirá [[Lugares seguros]].
+La estatua de cada ciudad de abajo le sirve a cualquier dios. Una ofrenda ahí hace más fuerte la bendición del tuyo por ese viaje: mirá [[Ciudades]].

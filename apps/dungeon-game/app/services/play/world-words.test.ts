@@ -30,7 +30,7 @@ describe.each(LANGUAGES)("in %s", (language) => {
 
 	test("everything of the dungeon has its prompt", () => {
 		for (let kind of Object.keys(WORLD_USES) as WorldFixture["kind"][]) {
-			let text = worldPrompt(t, { kind, god: "neith", x: 0, y: 0 });
+			let text = worldPrompt(t, { kind, x: 0, y: 0 });
 			expect(text).not.toMatch(/story|\{/);
 		}
 	});

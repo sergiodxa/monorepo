@@ -20,6 +20,7 @@ import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
 import { STATUE_SPOT } from "~/app/services/game/church";
 import { namesToday } from "~/app/services/game/companions/board";
+import { offersToday } from "~/app/services/game/companions/hiring";
 import { SCREEN, TILE, WALL_FOOT } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
@@ -279,13 +280,23 @@ function standsOf({ artwork, game, hour }: Scene): Stands {
 	return { sheet, stands: world?.stands ?? [], darkness: 1 };
 }
 
+/**
+ * How many papers are on a board outdoors: those of whoever offers their company, for the one read at its foot in
+ * a city, and the notices for any other.
+ */
+function papersOn(game: Game, { from, to }: Pick<StandPicture, "from" | "to">): number {
+	let isHiring = game.room.fixtures.some(
+		({ kind, x }) => kind === "notice-board" && x > from.x && x < to.x,
+	);
+	return isHiring ? offersToday(game).length : noticesToday(game.seed, game.progress).length;
+}
+
 /** Everything that stands in a place and is in view, each to be drawn at its turn. */
 export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standing[] {
 	let { height, width } = brush.size;
 	let { game } = scene;
 	let { hero } = game;
 	let { context } = brush;
-	let papers = game.place === "town" ? noticesToday(game.seed, game.progress).length : 0;
 	let swayed = dummyFrame(dummyMoment(scene.game), dummyPush(scene.game));
 	let { darkness, sheet, stands } = standsOf(scene);
 	return stands
@@ -298,7 +309,8 @@ export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standi
 		)
 		.map((stand) => {
 			let { foot, from, lit, moments, pinned } = stand;
-			let picture = moments?.[swayed] ?? pinned?.[Math.min(papers, MOST_PAPERS)] ?? stand.picture;
+			let papers = pinned === undefined ? 0 : Math.min(papersOn(game, stand), MOST_PAPERS);
+			let picture = moments?.[swayed] ?? pinned?.[papers] ?? stand.picture;
 			let solid = veilOf(stand, hero, stand);
 			return {
 				y: foot,

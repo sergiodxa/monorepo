@@ -48,7 +48,7 @@ export type Encounter =
 	| { kind: "grave"; day: number; item: Equipment | null }
 	| { kind: "scene"; scene: SceneId }
 	| { kind: "trips"; trips: Trip[] }
-	| { kind: "offering"; god: GodId; price: number; isAffordable: boolean; isOwn: boolean }
+	| { kind: "offering"; god: GodId; price: number; isAffordable: boolean }
 	/** Somebody of the Guild who is hurt, and whether the belt has a potion for them. */
 	| { kind: "lost"; who: CandidateId; hasPotion: boolean }
 	/** What they say on their feet again. */
@@ -141,15 +141,9 @@ export function encounterWith(fixture: WorldFixture, party: Party<Account>): Enc
 		case "carrier":
 			return tripsFrom(party);
 		case "shrine": {
-			if (fixture.god === undefined) return null;
+			if (god === null) return null;
 			let price = expeditions(OFFERING, floor);
-			return {
-				kind: "offering",
-				god: fixture.god,
-				price,
-				isAffordable: price <= fundsOf(account),
-				isOwn: fixture.god === god,
-			};
+			return { kind: "offering", god, price, isAffordable: price <= fundsOf(account) };
 		}
 		default:
 			return null;

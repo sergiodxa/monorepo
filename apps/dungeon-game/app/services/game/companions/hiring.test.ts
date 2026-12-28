@@ -23,7 +23,7 @@ import { wayTo } from "../movement";
 import { readSave } from "../save";
 
 import { BOARD, PAY, TRUST } from "./balance";
-import { namesToday, placesOpen } from "./board";
+import { namesBelow, namesToday, placesOpen } from "./board";
 import { COMPANIONS, WAYS } from "./cast";
 import { endContracts, keepShare, noteFeat } from "./contract";
 import { dismiss, hire, offersToday, priceOf } from "./hiring";
@@ -84,6 +84,67 @@ describe("the cast", () => {
 	});
 });
 
+describe("the board of a city", () => {
+	/** A game in the city of a floor, before its board. */
+	function atCity(floor: number, progress = progressOn(3, 90)): Game {
+		let game = new Game(7, progress);
+		game.travelTo(floor);
+		expect(game.room.world?.kind).toBe("city");
+		let board = game.room.fixtures.find(({ kind }) => kind === "notice-board")!;
+		Object.assign(game.hero, { x: board.x, y: board.y + 12, facing: "up" });
+		return game;
+	}
+
+	test("opens at its foot, with names that are not on the one of the town", () => {
+		for (let floor of [15, 45, 90]) {
+			let game = atCity(floor);
+			press(game);
+			expect(game.isAtBoard).toBe(true);
+			let names = offersToday(game).map(({ who }) => who);
+			expect(names).toEqual(namesBelow(7, game.progress, floor));
+			expect(names.length).toBeGreaterThan(0);
+			for (let who of names) expect(namesToday(7, game.progress)).not.toContain(who);
+		}
+	});
+
+	test("has papers for a Guild too small to fill both", () => {
+		for (let day of DAYS.slice(0, 40)) {
+			let progress = progressOn(day, 40);
+			progress.world.gods = 3;
+			expect(namesBelow(7, progress, 30).length).toBeGreaterThan(0);
+		}
+	});
+
+	test("asks for more the further down it is", () => {
+		let progress = progressOn(3, 90);
+		let who = GUILDMATES[0]!;
+		let prices = [0, 15, 30, 45, 60, 90].map((floor) => priceOf(progress, who, floor));
+		expect(prices).toEqual([...prices].sort((a, b) => a - b));
+		expect(new Set(prices).size).toBe(prices.length);
+	});
+
+	test("sends whoever signs with the character right away, once, for what the paper says", () => {
+		let game = atCity(30);
+		let { price, who } = offersToday(game)[0]!;
+		let { coins } = game.progress;
+		expect(hire(game, who)).toBeNull();
+		expect(game.progress.coins).toBe(coins - price);
+		expect(game.allies.map(({ mate }) => mate?.who)).toEqual([who]);
+		expect(game.people.map(({ id }) => id)).not.toContain(who);
+		expect(offersToday(game).map((one) => one.who)).not.toContain(who);
+		expect(hire(game, who)).toBe("away");
+		expect(game.allies).toHaveLength(1);
+	});
+
+	test("has the notices at the other side of the Guild", () => {
+		let game = atCity(15);
+		let board = game.room.fixtures.find(({ kind }) => kind === "street-board")!;
+		Object.assign(game.hero, { x: board.x, y: board.y + 12, facing: "up" });
+		press(game);
+		expect(game.isAtNotices).toBe(true);
+	});
+});
+
 describe("the board", () => {
 	test("has three or four names each day, the same ones for a seed, and everyone over time", () => {
 		let seen = new Set<string>();
@@ -99,7 +160,7 @@ describe("the board", () => {
 	});
 
 	test("is empty before the first trip, and opens a second place with a good name", () => {
-		expect(offersToday({ seed: 9, progress: progressOn(1, 0) })).toEqual([]);
+		expect(offersToday(new Game(9, progressOn(1, 0)))).toEqual([]);
 		expect(placesOpen(progressOn(1, 0))).toBe(0);
 		expect(placesOpen(progressOn(1, 1, STANDINGS.neutral))).toBe(1);
 		expect(placesOpen(progressOn(1, 1, STANDINGS.good))).toBe(2);

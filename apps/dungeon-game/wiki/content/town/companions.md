@@ -18,6 +18,10 @@ The notice board on the wall of the Guild, in town, opens after your first trip.
 - Whoever you hire waits for you beside the entrance of the dungeon and goes in with you.
 - If you change your mind before going down, let them go at the board and you get your coins back.
 
+## Hiring in a city
+
+The [[Cities]] of the dungeon have a board of their own, at the right of the door of the Guild, with other names. Whoever you hire there starts walking with you right then, so there is no going back on it. The advance costs more the further down you are: {{percent companions.PAY.below}} more for every {{world.DEPTHS.stratum}} floors.
+
 ## What it costs
 
 You pay an advance, and each companion keeps {{percent companions.PAY.share}} of what the [[Crystals]] of the trip are worth. A trip with company is safer and pays less than one alone.

@@ -114,7 +114,7 @@ export interface WorldFixture extends Vector {
 		| "shelter"
 		/** An adventurer who fell here, to be searched. */
 		| "fallen"
-		/** The altar of a city's church, for an offering. */
+		/** The statue in the square of a city, for an offering to the god of whoever stands before it. */
 		| "shrine"
 		| "grave"
 		/** A fragment of the story carved in stone, written on paper, told by someone or left on a barricade. */
@@ -137,8 +137,6 @@ export interface WorldFixture extends Vector {
 	request?: string;
 	/** Whether that is a thing to take or a person to talk with. */
 	holds?: "thing" | "person";
-	/** The god of a shrine. */
-	god?: GodId;
 	/** The fragment of the story it holds. */
 	fragment?: FragmentId;
 	/** Whether it was already searched or emptied. */
@@ -155,7 +153,7 @@ export interface BossPost extends Vector {
 
 /** A building of a floor city, as solid ground the art draws a house on. */
 export interface CityBuilding {
-	id: "church" | "inn" | "store" | "forge" | "bank" | "guild";
+	id: "inn" | "store" | "forge" | "bank" | "guild";
 	column: number;
 	row: number;
 	columns: number;

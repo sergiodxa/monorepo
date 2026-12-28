@@ -45,7 +45,7 @@ export default {
 		clerk: "Ir al mostrador del Gremio",
 		carrier: "Preguntar por un viaje",
 		shelter: "Descansar y curarte",
-		shrine: "Dejarle una ofrenda a {$god}",
+		shrine: "Dejar una ofrenda",
 		fallen: "Revisar a quien cayó acá",
 		grave: "Mirar la tumba",
 		carving: "Leer lo tallado",
@@ -77,7 +77,6 @@ export default {
 		found: "Llevaba {$item}. Seguro preferiría que lo tengas vos.",
 		poisoned: "El veneno te quema el pecho. Perdés energía.",
 		doorShut: "Está tibia, como algo que duerme. No se mueve.",
-		fragment: "Esto te lo vas a acordar.",
 	},
 	/** Choosing the only life when a playthrough starts, and its end. */
 	hardcore: {

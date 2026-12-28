@@ -77,7 +77,8 @@ export class HiringDesk {
 	open(): void {
 		this.#chosen = null;
 		this.#asked = null;
-		this.says = () => this.#play.t("company.greeting");
+		let isBelow = this.#play.engine.place === "floor";
+		this.says = () => this.#play.t(isBelow ? "company.greetingBelow" : "company.greeting");
 	}
 
 	/** Steps away, and lets the game go on. */
@@ -124,7 +125,8 @@ export class HiringDesk {
 			return;
 		}
 		let done = isGuest ? ("guestDone" as const) : ("done" as const);
-		this.says = () => t(isHired ? `company.dismiss.${done}` : "company.ask.done", { name });
+		let hired = engine.place === "floor" ? ("joined" as const) : ("done" as const);
+		this.says = () => t(isHired ? `company.dismiss.${done}` : `company.ask.${hired}`, { name });
 		this.#play.sounds.play(isHired ? "equip" : "company-hired", 0.6);
 		this.#play.playthrough.save();
 		void this.#play.update().then(() => {

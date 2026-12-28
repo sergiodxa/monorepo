@@ -16,9 +16,10 @@ export const BOARD = { least: 3, most: 4, news: 1, rests: 2 } as const;
 
 /**
  * The advance, in expeditions to the deepest floor reached, by the steps of trust from the first one; and the
- * share of the value of the crystals picked up that each companion keeps.
+ * share of the value of the crystals picked up that each companion keeps. In a city below they ask for
+ * `below` more of the advance of the town for each stratum over it.
  */
-export const PAY = { advance: [0.13, 0.12, 0.11, 0.1], share: 0.15 } as const;
+export const PAY = { advance: [0.13, 0.12, 0.11, 0.1], share: 0.15, below: 0.25 } as const;
 
 /** The most companions at once, whether they were hired or asked for help. The allies of a spell never count. */
 export const PLACES = { companions: 2 } as const;

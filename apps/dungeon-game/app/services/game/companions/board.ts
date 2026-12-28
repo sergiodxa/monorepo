@@ -88,6 +88,25 @@ export function namesToday(seed: number, progress: BoardProgress): CompanionId[]
 }
 
 /**
+ * Who offers their company today in a city below: people of the Guild who are not on its board in the town, with
+ * those of that board only while the Guild is too small to fill both. The town keeps the ones who bring the news.
+ */
+export function namesBelow(seed: number, progress: BoardProgress, floor: number): CompanionId[] {
+	let { company, day, world } = progress;
+	let posted = namesPosted(seed, progress);
+	let absent = absentToday(progress);
+	let random = createRandom(seed).derive(`company-${day}-${floor}`);
+	let count = random.int(BOARD.least, BOARD.most);
+	let free = guildOf(world.gods).filter(
+		(id) => id !== absent && !isNewsBearer(id) && !posted.includes(id),
+	);
+	let names = [...random.shuffle(free), ...random.shuffle(posted)]
+		.filter((id) => !isResting(progress, id))
+		.slice(0, count);
+	return names.filter((id) => !company.hired.some(({ who }) => who === id));
+}
+
+/**
  * Where the companions keep some of the adventurers today, for the places of everybody else to agree: who
  * is hired, and who stays at the Guild for the board or to rest. Somebody hired today is in both. The one who
  * went before has a place of their own in the square.

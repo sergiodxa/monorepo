@@ -54,12 +54,11 @@ function signed({ game }: Pick<Scene, "game">): Signed[] {
 	});
 }
 
-/** The sign over the board in the street while it says something new, by the foot of the board, or nothing. */
+/** The sign over the board of notices while it says something new, by the foot of the board, or nothing. */
 function newsSign({ game }: Pick<Scene, "game">): Signed[] {
-	if (game.place !== "town" || !hasNews(game.seed, game.progress)) return [];
-	return game.room.fixtures
-		.filter(({ kind }) => kind === "street-board")
-		.map(({ x, y }) => ({ sign: "asks", x, y: y - BOARD_RISE }));
+	let boards = game.room.fixtures.filter(({ kind }) => kind === "street-board");
+	if (boards.length === 0 || !hasNews(game.seed, game.progress)) return [];
+	return boards.map(({ x, y }) => ({ sign: "asks", x, y: y - BOARD_RISE }));
 }
 
 /** Every sign in sight, over people and over the board. */

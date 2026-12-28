@@ -39,4 +39,4 @@ Quiénes son está en [[people/merchants-below|Quienes trabajan abajo]]. Algunos
 
 ## Ciudades
 
-Debajo de cada jefe hay un piso entero en paz, con todo lo de una zona segura, un mostrador de [[El Gremio]], un ascensor y una iglesia que recibe ofrendas. Sus faroles están siempre encendidos, y ves sus calles y sus puertas desde lejos. Mirá [[Ciudades]].
+Debajo de cada jefe hay un piso entero en paz, con todo lo de una zona segura, un mostrador de [[El Gremio]], un transportista y una estatua que recibe ofrendas. Sus faroles están siempre encendidos, y ves sus calles y sus puertas desde lejos. Mirá [[Ciudades]].

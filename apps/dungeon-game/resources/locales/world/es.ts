@@ -63,8 +63,7 @@ export default {
 		stay: "Quedarte acá",
 	},
 	offering: {
-		note: "Con una ofrenda, la bendición de {$god} te acompaña hasta que vuelvas a casa.",
-		own: "Es tu dios: la bendición es más fuerte.",
+		note: "Con una ofrenda, la bendición de {$god} es más fuerte hasta que vuelvas a casa.",
 		price: "Dejar {$price} monedas",
 		refused: "No tenés {$price} monedas.",
 		leave: "Dejarlo para después",

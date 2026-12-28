@@ -12,8 +12,10 @@ import type { FragmentId, RoomWorld, WorldFixture } from "~/app/services/game/wo
 
 import { TILE } from "~/app/services/game/floor";
 import {
+	CITY_BOARDS,
+	CITY_LAMPS,
 	CITY_LANDINGS,
-	CITY_LIFT,
+	CITY_STATUE,
 	hasOwnFire,
 	safeZoneWith,
 } from "~/app/services/game/world/places";
@@ -178,9 +180,16 @@ export function layWorld(
 	let base: Layout = isCity ? { ground: [], pillars: [], veins: [] } : layRoom(room, place);
 	let refuge = null;
 	if (isCity) {
-		let stops = [...Object.values(CITY_LANDINGS), ...world.fixtures];
+		let stops = [...Object.values(CITY_LANDINGS), ...CITY_BOARDS, ...world.fixtures];
 		refuge = layCity(
-			{ tiles: room.tiles, buildings: world.buildings, stops, lift: CITY_LIFT },
+			{
+				tiles: room.tiles,
+				buildings: world.buildings,
+				stops,
+				square: CITY_STATUE,
+				boards: CITY_BOARDS,
+				lamps: CITY_LAMPS,
+			},
 			place.seed + place.floor,
 		);
 	} else if (world.kind === "safe") {

@@ -129,7 +129,7 @@ describe("floors", () => {
 		Object.assign(game.hero, { x: up.x, y: up.y + 16 });
 		press(game);
 		expect(game.floor).toBe(15);
-		expect(game.hero.x).toBeGreaterThan(500);
+		expect(game.hero.x).toBeGreaterThan(400);
 		expect(isSolid(game.room, game.hero.x, game.hero.y)).toBe(false);
 	});
 });
@@ -430,6 +430,7 @@ describe("whoever is met below", () => {
 
 	test("the blessing of an offering lasts until home", () => {
 		let game = goTo(15);
+		game.progress.god = "tyr";
 		visit(game, "shrine");
 		game.answerEncounter("accept");
 		expect(kinds(game.takeEvents())).toContain("blessed");

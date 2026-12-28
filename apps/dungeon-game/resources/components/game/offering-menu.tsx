@@ -28,21 +28,19 @@ namespace OfferingMenu {
 		god: GodId;
 		price: number;
 		isAffordable: boolean;
-		/** Whether it is the god the character worships. */
-		isOwn: boolean;
 	}
 }
 
 /** Shows the offering. The page answers the `offer` intent, and any other choice keeps the coins. */
 export function OfferingMenu(handle: Handle<OfferingMenu.Props>) {
 	return () => {
-		let { god, id, isAffordable, isOwn, price, t } = handle.props;
+		let { god, id, isAffordable, price, t } = handle.props;
 		let name = t(`gods.${god}.name`);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
 				<Panel>
 					<div mix={css({ display: "flex", gap: px(8), inlineSize: atMost(250) })}>
-						<GodPortrait god={god} isBright={isOwn} />
+						<GodPortrait god={god} isBright />
 						<div mix={css({ flex: "1", minInlineSize: "0" })}>
 							<Heading id={`${id}-title`}>{name}</Heading>
 							<div id={`${id}-about`} mix={css({ marginBlock: `${px(2)} ${px(6)}` })}>
@@ -50,11 +48,6 @@ export function OfferingMenu(handle: Handle<OfferingMenu.Props>) {
 								<p mix={css({ margin: `${px(4)} 0 0`, color: INK.gold })}>
 									{t(`gods.${god}.blessing`)}
 								</p>
-								{isOwn ? (
-									<p mix={css({ margin: `${px(4)} 0 0`, color: INK.rise })}>
-										{t("world.offering.own")}
-									</p>
-								) : null}
 								{isAffordable ? null : (
 									<p mix={css({ margin: `${px(4)} 0 0`, color: "#ffa878" })}>
 										{t("world.offering.refused", { price })}

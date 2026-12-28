@@ -15,8 +15,9 @@ import type { Place, Placement } from "../layout";
 import type { RoomPicture } from "../room";
 import type { StandPicture } from "../town/pictures";
 
+import { isBoard } from "../interior/board";
 import { litOver } from "../town/lights";
-import { gather } from "../town/pictures";
+import { gather, pinnedOn } from "../town/pictures";
 
 import type { StratumPictures } from "./gallery";
 import type { WorldLayout } from "./scene";
@@ -91,6 +92,7 @@ export function assembleWorldRoom(
 				to,
 				picture: gather(sheet, tiles, from, to),
 				lit: litOver(tiles),
+				...(isBoard(tiles[0]?.tile ?? "") ? { pinned: pinnedOn(sheet, { from, tiles, to }) } : {}),
 			})),
 		},
 	};

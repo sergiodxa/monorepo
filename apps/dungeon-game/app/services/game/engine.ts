@@ -640,7 +640,7 @@ export class Game {
 	/** Takes the character to a city below, or out to the dungeon's entrance with 0, with their bag. */
 	travelTo(floor: number): void {
 		if (floor > 0) {
-			this.#ways.descend(floor);
+			this.#ways.descend(floor, "trip");
 			return;
 		}
 		this.#ways.goToTown("dungeon");

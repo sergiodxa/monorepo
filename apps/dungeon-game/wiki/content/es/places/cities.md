@@ -8,21 +8,24 @@ aliases:
 icon: /images/items/person-carrier.png
 ---
 
-Debajo de cada jefe hay un piso entero donde vive gente. En una ciudad no hay enemigos, trampas ni cofres: llegás por la escalera de una punta y seguís bajando por la de la otra.
+Debajo de cada jefe hay un piso entero donde vive gente. En una ciudad no hay enemigos, trampas ni cofres: la escalera por la que llegás y la que sigue bajando están en las dos puntas de una misma calle, abajo de todo, y se cruza caminando derecho.
 
 La primera está en el piso {{facts.firstCity}}, y hay otra cada {{world.DEPTHS.stratum}} pisos, hasta el {{facts.lastCity}}. Son los únicos pisos sin pasadizo, porque se cruzan en unos pasos. Faroles, antorchas y ventanas los mantienen iluminados, con una sombra suave solo lejos de las luces.
 
 ## Qué hay
 
-| Edificio    | Qué ofrece                                                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| La tienda   | Pociones y piedras de retorno, y las mismas piezas y [[Grimorios\|grimorios]] que tiene ese día [[La tienda de Nina]]. También compra |
-| La forja    | Reparaciones, las mismas piezas que tiene ese día [[La herrería de Bruno]] y pintura. También compra                                  |
-| La posada   | Un descanso que cura todas las heridas y llena tu [[Aguante\|aguante]], gratis y las veces que quieras                                |
-| El Gremio   | Compra tus [[Cristales\|cristales]], tiene [[Trabajos\|trabajos]] para tomar y entregar, y vende [[Bolsas\|bolsas]]                   |
-| El banco    | Los mismos ahorros que en [[El banco]] del pueblo, sin comisión, y préstamos                                                          |
-| La iglesia  | Un altar para dejar ofrendas                                                                                                          |
-| El ascensor | Viajes a casa y a las ciudades de más abajo que ya visitaste: mirá [[Viajar]]                                                         |
+[[El Gremio]] está arriba, en el medio, y la plaza queda enfrente, con una estatua en el centro. Las casas están a los dos lados. Cuando [[Viajar|viajás]] directo a una ciudad, aparecés en la plaza, delante de la estatua.
+
+| Edificio                      | Qué ofrece                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| La tienda                     | Pociones y piedras de retorno, y las mismas piezas y [[Grimorios\|grimorios]] que tiene ese día [[La tienda de Nina]]. También compra |
+| La forja                      | Reparaciones, las mismas piezas que tiene ese día [[La herrería de Bruno]] y pintura. También compra                                  |
+| La posada                     | Un descanso que cura todas las heridas y llena tu [[Aguante\|aguante]], gratis y las veces que quieras                                |
+| El Gremio                     | Compra tus [[Cristales\|cristales]], tiene [[Trabajos\|trabajos]] para tomar y entregar, y vende [[Bolsas\|bolsas]]                   |
+| El banco                      | Los mismos ahorros que en [[El banco]] del pueblo, sin comisión, y préstamos                                                          |
+| La estatua                    | Un lugar para dejarle una ofrenda a tu dios                                                                                           |
+| Los tablones                  | A la izquierda de la puerta del Gremio, los avisos, los mismos que en el pueblo. A la derecha, los contratos                          |
+| El transportista, en la plaza | Viajes a casa y a las ciudades de más abajo que ya visitaste: mirá [[Viajar]]                                                         |
 
 - Todo lo que se vende o se repara cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Lo que te pagan por tus cosas es lo mismo.
 - El Gremio paga los cristales igual que en el pueblo, y los que vendés ahí suman a tu trabajo. Los que te quedás todavía se pierden si te [[Caer|caés]].
@@ -31,16 +34,15 @@ La primera está en el piso {{facts.firstCity}}, y hay otra cada {{world.DEPTHS.
 
 Repará la armadura acá aunque salga más. Cuesta menos que un rescate.
 
+## Contratar abajo
+
+El tablón de techo rojo, contra la pared del Gremio, a la derecha de la puerta, tiene papeles de otros aventureros que andan por ahí. Quien firma se va con vos en ese mismo momento, si te queda lugar. Cobran más que en el pueblo, y más cuanto más abajo está la ciudad: mirá [[Compañeros]].
+
 ## La ofrenda
 
-La iglesia de cada ciudad es de un solo dios. Es el mismo toda la partida, y nunca el de la ciudad anterior. Dejás unas monedas y te llevás una bendición:
+La estatua de la plaza es la misma figura guardiana de [[La iglesia]] del pueblo. No es de ningún dios, así que le sirve a cualquiera. Dejás unas monedas y la bendición de **tu dios** se vuelve {{world.FAVOR.blessed}} veces más fuerte, hasta que entrás a tu casa.
 
-- Si es **tu propio dios**, su bendición se vuelve {{world.FAVOR.blessed}} veces más fuerte.
-- Si es **otro dios**, recibís también la suya, al {{percent world.FAVOR.other}} de su fuerza.
-
-Cuesta el {{percent world.OFFERING}} de lo que suele ganar un viaje a ese piso: mirá [[Precios por piso]]. Llevás una sola de estas bendiciones, así que una ofrenda nueva reemplaza a la anterior. Dura hasta que entrás a tu casa.
-
-Aunque el dios no sea el tuyo, conviene si vas a seguir bajando. Si ya estás volviendo, guardate las monedas.
+Cuesta el {{percent world.OFFERING}} de lo que suele ganar un viaje a ese piso: mirá [[Precios por piso]]. Conviene si vas a seguir bajando. Si ya estás volviendo, guardate las monedas.
 
 ## La gente
 

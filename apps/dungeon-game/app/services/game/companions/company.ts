@@ -41,12 +41,15 @@ export function companionsOf({ allies }: Pick<Game, "allies">): Companion[] {
 
 /** Has everybody hired go in with the character as a trip begins, before any ally. */
 export function joinCompanions(game: Game): void {
+	for (let { who } of game.progress.company.hired) joinCompanion(game, who);
+}
+
+/** Has somebody go with the character from where they are. */
+export function joinCompanion(game: Game, who: CompanionId): void {
 	let { hero, progress, seed } = game;
-	for (let { who } of progress.company.hired) {
-		let ally = createCompanion(who, hero, `${seed}/${progress.day}`, progress.god);
-		game.allies = [...game.allies, ally];
-		game.emit("companion-joined", ally, { who });
-	}
+	let ally = createCompanion(who, hero, `${seed}/${progress.day}`, progress.god);
+	game.allies = [...game.allies, ally];
+	game.emit("companion-joined", ally, { who });
 }
 
 /** Has the one who went before say something of a place only they remember, when they are there and up. */

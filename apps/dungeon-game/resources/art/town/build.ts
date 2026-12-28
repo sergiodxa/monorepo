@@ -85,7 +85,12 @@ export interface Front {
 }
 
 /** Puts a front wall together. Under a gable nothing shades its top. */
-export function layWall(stack: Stack, front: Front, style: Style, isShaded: boolean): void {
+export function layWall(
+	stack: Stack,
+	front: Front,
+	style: Pick<Style, "upper" | "wall">,
+	isShaded: boolean,
+): void {
 	for (let level = 0; level < front.height; level++) {
 		let kind = level === 0 ? style.wall : (style.upper ?? style.wall);
 		let place = level === front.height - 1 && isShaded ? "top" : "middle";

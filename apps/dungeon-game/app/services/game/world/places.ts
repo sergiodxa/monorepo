@@ -1,6 +1,6 @@
 /**
  * The places of the dungeon where nobody fights: what a safe zone holds, and the floor cities, each one
- * wide room with its church, its shops and the people who tell what they remember.
+ * wide room with a statue in its square, its shops and the people who tell what they remember.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,11 +9,11 @@
 import { createRandom } from "@sdxc/random";
 
 import type { Vector } from "../types";
+import type { Fixture } from "../types";
 
-import type { CityBuilding, WorldFixture, WorldProgress } from "./types";
+import type { CityBuilding, WorldFixture } from "./types";
 
 import { LANDINGS, ROOM, SCREEN, TILE } from "./geometry";
-import { godOfCity } from "./strata";
 
 /** The services somebody attends in every safe zone. */
 type SafeService = "banker" | "carrier" | "merchant" | "repairer" | "shelter";
@@ -168,7 +168,7 @@ export function hasOwnFire(tiles: ReadonlyArray<string>, zone: SafeZone): boolea
 export function safeFixtures(
 	seed: number,
 	floor: number,
-	{ hasShrine, world }: { hasShrine: boolean; world: Pick<WorldProgress, "gods"> },
+	{ hasShrine }: { hasShrine: boolean },
 ): WorldFixture[] {
 	let { banker, carrier, merchant, repairer, shelter, shrine } = safeZoneOn(seed, floor).spots;
 	let fixtures: WorldFixture[] = [
@@ -178,44 +178,63 @@ export function safeFixtures(
 		{ kind: "carrier", ...carrier },
 		{ kind: "shelter", ...shelter },
 	];
-	if (hasShrine) fixtures.push({ kind: "shrine", god: godOfCity(seed, floor, world), ...shrine });
+	if (hasShrine) fixtures.push({ kind: "shrine", ...shrine });
 	return fixtures;
 }
 
 /** The size of a floor city, in tiles. */
-export const CITY = { columns: 40, rows: 24 } as const;
+export const CITY = { columns: 32, rows: 21 } as const;
 
-/** Where the stairs of a city are, one at each end of its far wall. */
+/** Where the stairs of a city are, one at each end of the avenue along its near wall. */
 export const CITY_LANDINGS = {
-	up: LANDINGS.left,
-	down: { x: CITY.columns * TILE - LANDINGS.left.x, y: LANDINGS.left.y },
+	up: { x: LANDINGS.left.x, y: 296 },
+	down: { x: CITY.columns * TILE - LANDINGS.left.x, y: 296 },
 } as const;
 
-/** Where the lift of a city stands, by the middle of its foot, beside whoever sells its trips. */
-export const CITY_LIFT = { x: 360, y: 304 } as const satisfies Vector;
+/** Where the statue of a city stands, by the middle of its foot, which is also the middle of its square. */
+export const CITY_STATUE = { x: 256, y: 208 } as const satisfies Vector;
 
-/** The tiles under the lift and the street lamps of a city. */
+/** Where the character comes out in a city: beside either stairs, or before the statue when a trip leaves them there. */
+export const CITY_ARRIVALS = {
+	above: { x: CITY_LANDINGS.up.x + 24, y: 298 },
+	below: { x: CITY_LANDINGS.down.x - 24, y: 298 },
+	trip: { x: CITY_STATUE.x, y: CITY_STATUE.y + 24 },
+} as const satisfies Record<string, Vector>;
+
+/**
+ * The boards against the wall of the Guild of a city, one at each side of its door, by the middle of their feet: the notices, and the papers of
+ * whoever offers their company there.
+ */
+export const CITY_BOARDS = [
+	{ kind: "street-board", x: 196, y: 128 },
+	{ kind: "notice-board", x: 316, y: 128 },
+] as const satisfies ReadonlyArray<Pick<Fixture, "kind" | "x" | "y">>;
+
+/** The tile of each lamp around the square of a city. */
+export const CITY_LAMPS = [
+	{ column: 9, row: 10 },
+	{ column: 22, row: 10 },
+	{ column: 9, row: 16 },
+	{ column: 22, row: 16 },
+] as const;
+
+/** The tiles under the statue and the street lamps of a city. */
 const CITY_BASES: ReadonlyArray<{ column: number; row: number; columns: number }> = [
-	{ column: 21, row: 18, columns: 3 },
-	{ column: 13, row: 9, columns: 1 },
-	{ column: 26, row: 9, columns: 1 },
-	{ column: 13, row: 18, columns: 1 },
-	{ column: 26, row: 18, columns: 1 },
+	{ column: 15, row: 12, columns: 2 },
+	...CITY_LAMPS.map((lamp) => ({ ...lamp, columns: 1 })),
 ];
 
 /** The buildings of a city, before the seed mirrors them. */
 const BUILDINGS: ReadonlyArray<CityBuilding> = [
-	{ id: "church", column: 11, row: 3, columns: 8, rows: 4 },
-	{ id: "guild", column: 21, row: 3, columns: 8, rows: 4 },
-	{ id: "store", column: 6, row: 9, columns: 6, rows: 3 },
-	{ id: "forge", column: 28, row: 9, columns: 6, rows: 3 },
-	{ id: "inn", column: 6, row: 16, columns: 6, rows: 3 },
-	{ id: "bank", column: 28, row: 16, columns: 6, rows: 3 },
+	{ id: "guild", column: 11, row: 3, columns: 10, rows: 5 },
+	{ id: "store", column: 2, row: 3, columns: 6, rows: 4 },
+	{ id: "forge", column: 24, row: 3, columns: 6, rows: 4 },
+	{ id: "inn", column: 2, row: 10, columns: 6, rows: 4 },
+	{ id: "bank", column: 24, row: 10, columns: 6, rows: 4 },
 ];
 
 /** What is offered in front of each building. */
 const SERVICES = {
-	church: "shrine",
 	store: "merchant",
 	forge: "repairer",
 	inn: "shelter",
@@ -225,16 +244,15 @@ const SERVICES = {
 
 /** Where the people with a memory to tell stand in a city. */
 export const CITY_TELLERS: ReadonlyArray<Vector> = [
-	{ x: 248, y: 176 },
-	{ x: 392, y: 176 },
-	{ x: 320, y: 232 },
+	{ x: 200, y: 174 },
+	{ x: 312, y: 174 },
+	{ x: 192, y: 246 },
 ];
 
 /** A floor city: its tiles, its buildings and what each one offers in front of its door. */
 export function createCity(
 	seed: number,
 	floor: number,
-	world: Pick<WorldProgress, "gods">,
 ): { buildings: CityBuilding[]; fixtures: WorldFixture[]; tiles: string[] } {
 	let isMirrored = createRandom(seed).derive(`city-${floor}`).bool();
 	let { columns, rows } = CITY;
@@ -256,12 +274,14 @@ export function createCity(
 			return isBuilt ? "x" : ".";
 		}).join(""),
 	);
-	let fixtures: WorldFixture[] = [{ kind: "carrier", x: 320, y: 296 }];
+	let fixtures: WorldFixture[] = [
+		{ kind: "carrier", x: 320, y: 246 },
+		{ kind: "shrine", x: CITY_STATUE.x, y: CITY_STATUE.y + 1 },
+	];
 	for (let { column, columns: width, id, row, rows: depth } of buildings) {
 		let kind = SERVICES[id];
 		let door = { x: (column + width / 2) * TILE, y: (row + depth) * TILE + 12 };
-		if (kind === "shrine") fixtures.push({ kind, god: godOfCity(seed, floor, world), ...door });
-		else fixtures.push({ kind, ...door });
+		fixtures.push({ kind, ...door });
 	}
 	return { buildings, fixtures, tiles };
 }

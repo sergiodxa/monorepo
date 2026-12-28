@@ -14,7 +14,7 @@ import { TOWN_GROUND } from "~/app/services/game/town";
 
 import type { Picture } from "../sprite";
 
-import { boardTile, MOST_PAPERS } from "../interior/board";
+import { boardTile, isBoard, MOST_PAPERS } from "../interior/board";
 import { KEEPER } from "../keeper";
 import { Tilesheet } from "../room";
 import { DETAIL } from "../sprite";
@@ -63,6 +63,17 @@ export function gather(sheet: Tilesheet, tiles: Stand["tiles"], from: Vector, to
 	});
 }
 
+/** A board with each number of papers it can have. */
+export function pinnedOn(
+	sheet: Tilesheet,
+	{ from, tiles, to }: Pick<Stand, "from" | "tiles" | "to">,
+): Picture[] {
+	return Array.from({ length: MOST_PAPERS + 1 }, (_, papers) => {
+		let up = tiles.map(({ tile, ...at }) => ({ ...at, tile: boardTile(tile, papers) }));
+		return gather(sheet, up, from, to);
+	});
+}
+
 /** Paints the tilesheet of the town. */
 export async function createTownSheet(): Promise<Tilesheet> {
 	return await Tilesheet.create(TOWN_TILES, TOWN_PALETTE);
@@ -86,12 +97,8 @@ export function assembleTown(sheet: Tilesheet, seed: number, stage: HomeStage): 
 			let picture = known.get(key) ?? gather(sheet, tiles, from, to);
 			known.set(key, picture);
 			let stand = { foot, from, to, picture, lit: litOver(tiles) };
-			if (tiles[0]?.tile.startsWith("notice-board")) {
-				let pinned = Array.from({ length: MOST_PAPERS + 1 }, (_, papers) => {
-					let up = tiles.map(({ tile, ...at }) => ({ ...at, tile: boardTile(tile, papers) }));
-					return gather(sheet, up, from, to);
-				});
-				return { ...stand, pinned };
+			if (isBoard(tiles[0]?.tile ?? "")) {
+				return { ...stand, pinned: pinnedOn(sheet, { from, tiles, to }) };
 			}
 			if (!tiles[0]?.tile.startsWith("dummy-0")) return stand;
 			let moments = Array.from({ length: DUMMY_FRAMES }, (_, moment) => {
