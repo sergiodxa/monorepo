@@ -186,7 +186,7 @@ export function startingGear(): Gear {
 
 /** The belt of a new character. */
 export function startingBelt(): Belt {
-	return { potions: BELT.start, stones: 0, selected: "potion" };
+	return { potions: BELT.start, mana: 0, stamina: 0, stones: 0, selected: "potion" };
 }
 
 /** Whether armor of a material is heavy; one piece of it still leaves the character light. */

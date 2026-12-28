@@ -76,6 +76,8 @@ Hay otras, todavía más difíciles de encontrar.
 | Objeto                  | Para qué sirve                            | Dónde va          |
 | ----------------------- | ----------------------------------------- | ----------------- |
 | [[Poción]]              | Curar una herida en medio de un viaje     | [[Cinturón]]      |
+| [[Poción de maná]]      | La mitad del maná, para más hechizos      | Cinturón          |
+| [[Poción de aguante]]   | Hacer más con menos aguante, por un rato  | Cinturón          |
 | [[Piedra de retorno]]   | Salir de la mazmorra desde cualquier lado | Cinturón          |
 | [[Grimorios\|Grimorio]] | Aprender un hechizo. Leerlo lo gasta      | [[Bolsas\|Bolsa]] |
 

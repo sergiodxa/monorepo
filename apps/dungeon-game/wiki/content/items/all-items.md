@@ -76,6 +76,8 @@ There are others, even harder to find.
 | Item                    | What it is for                           | Where it goes |
 | ----------------------- | ---------------------------------------- | ------------- |
 | [[Potion]]              | Treating a wound in the middle of a trip | [[Belt]]      |
+| [[Mana potion]]         | Half of your mana, for more spells       | Belt          |
+| [[Stamina potion]]      | Doing more for less stamina, for a while | Belt          |
 | [[Return stone]]        | Leaving the dungeon from anywhere        | Belt          |
 | [[Grimoires\|Grimoire]] | Learning a spell. Reading it spends it   | [[Bags\|Bag]] |
 

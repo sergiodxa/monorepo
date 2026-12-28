@@ -9,7 +9,7 @@
 import type { DamageType } from "~/app/services/game/damage";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
-import type { Foe, GameEvent, Hero, PersonId, Vector } from "~/app/services/game/types";
+import type { Foe, GameEvent, Hero, PersonId, PotionKind, Vector } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { COMPANIONS } from "~/app/services/game/companions/cast";
@@ -354,6 +354,13 @@ function fallOf({ ally, kind }: GameEvent): Sound | undefined {
 	return own ?? EVENT_SOUNDS[kind];
 }
 
+/** The sound at the end of a drink, by what was in the bottle. */
+const SIP_SOUNDS: Readonly<Record<PotionKind, Sound>> = {
+	potion: ["drink", 0.5],
+	mana: ["drink-mana", 0.5],
+	stamina: ["drink-stamina", 0.5],
+};
+
 /** The sound of an event as it is next to it. */
 function soundAt(event: GameEvent, game: Game): Sound | undefined {
 	let { gear } = game.progress;
@@ -366,6 +373,8 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 			return event.ally === undefined && event.who === undefined ? hitOf(game) : ["hit", 0.35];
 		case "dummy":
 			return hitOf(game);
+		case "drank":
+			return SIP_SOUNDS[event.potion ?? "potion"];
 		case "ally-sent":
 		case "ally-ready":
 		case "ally-swing":

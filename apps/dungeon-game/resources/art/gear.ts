@@ -7,7 +7,7 @@
  */
 
 import type { Dye, Skin } from "~/app/services/game/look";
-import type { GearMaterials } from "~/app/services/game/types";
+import type { GearMaterials, PotionKind } from "~/app/services/game/types";
 
 import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
@@ -482,7 +482,19 @@ const CRYSTAL_ICON: Drawing = {
 	palette: { o: EDGE, w: "#f2ffff", x: "#7de8ff", y: "#4a8df0" },
 };
 
-/** A potion, as green as the one on the belt. */
+/** The light and the dark of what is in each potion, wherever it shows. */
+export const POTION_COLORS: Readonly<Record<PotionKind, readonly [light: string, dark: string]>> = {
+	potion: ["#f05848", "#a82c38"],
+	mana: ["#58a0f8", "#2c58c0"],
+	stamina: ["#f8c040", "#b87820"],
+};
+
+/** The glass and the cork of every bottle, around what it is filled with. */
+function bottle([a, A]: readonly [string, string], l: string): Palette {
+	return { o: EDGE, k: "#d8a060", K: "#8c5830", g: "#b8e4dc", G: "#7cb0b0", w: "#ffffff", a, A, l };
+}
+
+/** The healing potion, in a round flask. */
 const POTION_ICON: Drawing = {
 	grid: [
 		"......oooo......",
@@ -502,17 +514,53 @@ const POTION_ICON: Drawing = {
 		"...ooAAAAAAoo...",
 		".....oooooo.....",
 	],
-	palette: {
-		o: EDGE,
-		k: "#d8a060",
-		K: "#8c5830",
-		g: "#b8e4dc",
-		G: "#7cb0b0",
-		w: "#ffffff",
-		a: "#58d078",
-		A: "#2e9456",
-		l: "#b8f8c0",
-	},
+	palette: bottle(POTION_COLORS.potion, "#ffc0b0"),
+};
+
+/** The mana potion, in a flask as wide at its foot as it is narrow above. */
+const MANA_POTION_ICON: Drawing = {
+	grid: [
+		"......oooo......",
+		".....okkkko.....",
+		".....oKKKKo.....",
+		"....oggggggo....",
+		".....ogwggo.....",
+		".....ogwggo.....",
+		".....ogwggo.....",
+		"....ogwgggGo....",
+		"....ogwgggGo....",
+		"...ogwaaaaAGo...",
+		"...ogwalaaAGo...",
+		"..ogwaaaalaAGo..",
+		".ogwalaaaaaAAGo.",
+		".ogaaaaalaaAAGo.",
+		"..oGAAAAAAAAGo..",
+		"...oooooooooo...",
+	],
+	palette: bottle(POTION_COLORS.mana, "#c8f0ff"),
+};
+
+/** The stamina potion, in a square bottle with a bolt on it. */
+const STAMINA_POTION_ICON: Drawing = {
+	grid: [
+		".....oooooo.....",
+		".....okkkko.....",
+		".....oKKKKo.....",
+		"...oooooooooo...",
+		"..ogwggggggGGo..",
+		"..ogwaaaaaaAGo..",
+		"..ogwaaallaAGo..",
+		"..ogwaallaaAGo..",
+		"..ogwallllaAGo..",
+		"..ogwaallaaAGo..",
+		"..ogwallaaaAGo..",
+		"..ogwaaaaaaAGo..",
+		"..ogaaaaaaAAGo..",
+		"..oGAAAAAAAAGo..",
+		"...oooooooooo...",
+		"................",
+	],
+	palette: bottle(POTION_COLORS.stamina, "#fffbd8"),
 };
 
 /** The return stone: smooth and violet, with a rune of light that points home. */
@@ -579,5 +627,7 @@ export const ICONS = {
 	coin: COIN_ICON,
 	crystal: CRYSTAL_ICON,
 	potion: POTION_ICON,
+	mana: MANA_POTION_ICON,
+	stamina: STAMINA_POTION_ICON,
 	stone: STONE_ICON,
 } as const satisfies Record<string, Drawing>;

@@ -284,6 +284,8 @@ export default {
 		yard: "Patio",
 		trip: "Ganancia normal de un viaje",
 		potion: "Poción",
+		manaPotion: "Poción de maná",
+		staminaPotion: "Poción de aguante",
 		rescue: "Rescate",
 		wayHome: "Viaje a casa",
 		wayDown: "Viaje de bajada",

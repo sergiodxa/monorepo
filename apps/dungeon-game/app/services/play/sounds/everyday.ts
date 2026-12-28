@@ -174,6 +174,12 @@ export const everyday = {
 		blips: chime([67 + v, 71 + v, 74 + v, 79 + v, 83 + v, 86 + v], 0.09, 0.3, 0.4),
 		effects: [{ type: "reverb", size: 0.4, mix: 0.25 }],
 	}),
+	"drink-mana": (v: number): Recipe => ({
+		blips: chime([74 + v, 79 + v, 86 + v], 0.14, 0.3, 0.45),
+	}),
+	"drink-stamina": (v: number): Recipe => ({
+		blips: chime([60 + v, 67 + v, 72 + v, 79 + v], 0.08, 0.2, 0.45),
+	}),
 	drink: (v: number): Recipe => ({ blips: chime([67 + v, 72 + v, 76 + v], 0.16, 0.24, 0.45) }),
 	door: (v: number): Recipe => ({
 		blips: [

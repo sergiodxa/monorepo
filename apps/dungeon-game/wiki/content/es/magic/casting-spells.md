@@ -34,7 +34,7 @@ Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otra
 
 ## Maná
 
-Empezás con {{magic.MANA.full}} puntos. Vuelven a {{magic.MANA.perSecond}} por segundo, desde {{magic.MANA.delay}} segundo después del último hechizo. El atributo magia te da más maná y hace que vuelva más rápido. Una noche en la cama y un campamento llenan la barra.
+Empezás con {{magic.MANA.full}} puntos. Vuelven a {{magic.MANA.perSecond}} por segundo, desde {{magic.MANA.delay}} segundo después del último hechizo. El atributo magia te da más maná y hace que vuelva más rápido. Una noche en la cama y un campamento llenan la barra, y una [[Poción de maná|poción de maná]] te devuelve la mitad en medio de una pelea.
 
 Además, cada hechizo tiene una espera antes de que puedas lanzarlo otra vez, aunque te sobre maná. Por eso tres hechizos distintos son mejores que uno.
 

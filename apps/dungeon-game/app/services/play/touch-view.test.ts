@@ -47,6 +47,8 @@ test("the weapons are away at home, and the belt says how many are left", () => 
 	game.progress.belt.selected = "stone";
 	game.progress.belt.stones = 0;
 	expect(viewOf(game, DEFAULT_LOOK)).toMatchObject({ item: "stone", count: 0, charge: null });
+	Object.assign(game.progress.belt, { mana: 2, selected: "mana" });
+	expect(viewOf(game, DEFAULT_LOOK)).toMatchObject({ item: "mana", count: 2 });
 });
 
 test("each spell the character knows has its place, and the free ones have nothing", () => {

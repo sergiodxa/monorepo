@@ -7,16 +7,18 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Gear, Slot, Vector } from "~/app/services/game/types";
+import type { Belt, BeltItem, Gear, PotionKind, Slot, Vector } from "~/app/services/game/types";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
-import { WOUNDS } from "~/app/services/game/balance";
+import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
+import { countOf } from "~/app/services/game/belt";
 import { otherHand } from "~/app/services/game/gear";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
+import { POTION_COLORS } from "~/resources/art/gear";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
-import type { HudLayout } from "./hud-layout";
+import type { BeltPlace, HudLayout } from "./hud-layout";
 
 import { hasGuardian } from "./floor-map";
 import { BAR, BELT, CELL, isWalked, knownRooms, mapArea, mapWindow } from "./hud-layout";
@@ -219,6 +221,38 @@ const FLASK: Grid = [
 	"....oooooo....",
 ];
 
+/** The bottle of the mana potion, which widens down to its foot. */
+const CONE: Grid = [
+	".....oooo.....",
+	".....okko.....",
+	"....oooooo....",
+	".....owgo.....",
+	".....owgo.....",
+	"....owgggo....",
+	"...owaaaaAo...",
+	"...owaaaaAo...",
+	"..owaaaaaaAo..",
+	".owaaaaaaaaAo.",
+	".oaaaaaaaAAAo.",
+	"..oooooooooo..",
+];
+
+/** The bottle of the stamina potion, square and with a bolt on it. */
+const SQUARE: Grid = [
+	"....oooooo....",
+	"....okkkko....",
+	"...oooooooo...",
+	"..owggggggAo..",
+	"..owaaallaAo..",
+	"..owaallaaAo..",
+	"..owallllaAo..",
+	"..owaallaaAo..",
+	"..owallaaaAo..",
+	"..oaaaaaaAAo..",
+	"..oAAAAAAAAo..",
+	"...oooooooo...",
+];
+
 const SWORD: Grid = [
 	"..........oooo",
 	".........owwwo",
@@ -306,6 +340,7 @@ const EMPTY: Palette = {
 	k: "#584858",
 	y: "#584858",
 	c: "#584858",
+	l: "#584858",
 };
 const STONE_PAINT: Palette = {
 	o: "#1a1624",
@@ -315,13 +350,19 @@ const STONE_PAINT: Palette = {
 	c: "#c8fff0",
 };
 const COIN_PAINT: Palette = { o: "#1a1624", w: "#fff4c0", y: "#f4c44c", Y: "#b87c28" };
-const POTION_PAINT: Palette = {
-	o: "#1a1624",
-	a: "#58d078",
-	A: "#2e9456",
-	w: "#e8fff0",
-	g: "#9cc8c0",
-	k: "#b07840",
+
+/** The colors of a bottle of the belt, by what is in it. */
+function potionPaint(potion: PotionKind): Palette {
+	let [a, A] = POTION_COLORS[potion];
+	return { o: "#1a1624", w: "#ffffff", g: "#9cc8c0", k: "#b07840", l: "#fffbd8", a, A };
+}
+
+/** What each thing of the belt looks like on the status. */
+const BELT_ICONS: Readonly<Record<BeltItem, { grid: Grid; palette: Palette }>> = {
+	potion: { grid: FLASK, palette: potionPaint("potion") },
+	mana: { grid: CONE, palette: potionPaint("mana") },
+	stamina: { grid: SQUARE, palette: potionPaint("stamina") },
+	stone: { grid: STONE, palette: STONE_PAINT },
 };
 
 /** Draws straight to the game's canvas, which suits a few dozen pixels that change often. */
@@ -532,37 +573,60 @@ function drawGear(
 	}
 }
 
-/** Draws what the belt holds, with a golden frame around what the item button uses. */
-function drawBelt(
+/** Draws a place of the belt, framed in gold when it is the one the item button uses. */
+function drawPlace(
 	context: CanvasRenderingContext2D,
-	{ progress: { belt } }: Game,
-	left: number,
+	belt: Belt,
+	{ hasCount, item, width, x }: BeltPlace,
 ): void {
-	let places = [
-		["potion", belt.potions, FLASK, POTION_PAINT],
-		["stone", belt.stones, STONE, STONE_PAINT],
-	] as const;
-	for (let [index, [item, count, icon, palette]] of places.entries()) {
-		let x = left + index * BELT.step;
-		let isSelected = belt.selected === item;
-		context.fillStyle = isSelected ? "#ffe48a" : "#1a1624";
-		context.fillRect(x, 1, BELT.width, BELT.height);
-		context.fillStyle = isSelected ? "#3c3560" : "#2a2540";
-		context.fillRect(x + 1, 2, BELT.width - 2, BELT.height - 2);
-		paint(context, icon, count > 0 ? palette : EMPTY, x + 2, 4.5);
-		drawNumber(context, String(count), x + 12, 5, count > 0 ? "#ffffff" : "#8c84a8");
-	}
+	let count = countOf(belt, item);
+	let isSelected = belt.selected === item;
+	let { grid, palette } = BELT_ICONS[item];
+	context.fillStyle = isSelected ? "#ffe48a" : "#1a1624";
+	context.fillRect(x, 1, width, BELT.height);
+	context.fillStyle = isSelected ? "#3c3560" : "#2a2540";
+	context.fillRect(x + 1, 2, width - 2, BELT.height - 2);
+	paint(context, grid, count > 0 ? palette : EMPTY, x + (hasCount ? 2 : 1), 4.5);
+	if (hasCount) drawNumber(context, String(count), x + 12, 5, count > 0 ? "#ffffff" : "#8c84a8");
 }
 
-/** Draws the stamina as the share left of all the character can have, in red after being refused. */
+/** Draws what the belt shows. The chosen place goes last, so its frame is whole beside narrow ones. */
+export function drawBelt(
+	context: CanvasRenderingContext2D,
+	belt: Belt,
+	places: ReadonlyArray<BeltPlace>,
+): void {
+	for (let place of places) if (place.item !== belt.selected) drawPlace(context, belt, place);
+	for (let place of places) if (place.item === belt.selected) drawPlace(context, belt, place);
+}
+
+/** The colors of the bar of stamina: the usual ones, the ones of a potion, and after being refused. */
+const ENERGY = {
+	usual: ["#b0f080", "#58b048"],
+	tireless: ["#ffe890", "#e8a030"],
+	tired: ["#ff9080", "#c84838"],
+} as const;
+
+/** From how many seconds left the bar blinks, to tell that a stamina potion is about to end. */
+const ENDING = 3;
+
+/**
+ * Draws the stamina as the share left of all the character can have, in red after being refused. While
+ * a stamina potion lasts it is golden, over a line that gets shorter with the time left.
+ */
 export function drawEnergy(
 	context: CanvasRenderingContext2D,
 	{ effects: { stamina: full }, hero }: Pick<Game, "effects" | "hero">,
 	{ isTired, y }: { isTired: boolean; y: number },
 ): void {
-	let green = ["#b0f080", "#58b048"] as const;
-	let red = ["#ff9080", "#c84838"] as const;
-	drawBar(context, { ...BAR, y }, hero.stamina / full, isTired ? red : green);
+	let { stamina, tireless = 0 } = hero;
+	let isGolden = tireless > ENDING || (tireless > 0 && isBlinkOn(tireless));
+	let paints = isGolden ? ENERGY.tireless : ENERGY.usual;
+	drawBar(context, { ...BAR, y }, stamina / full, isTired ? ENERGY.tired : paints);
+	if (tireless <= 0) return;
+	context.fillStyle = "#fff6c0";
+	let left = Math.min(1, tireless / STAMINA_POTION.lasts);
+	context.fillRect(BAR.x + 0.5, y + 4, snap((BAR.width - 1) * left), 0.5);
 }
 
 /** Draws the whole status in its places. */
@@ -598,7 +662,7 @@ export function drawHud(
 	}
 	drawEnergy(context, game, { isTired: effects.tired > 0, y: layout.energy });
 	drawGear(context, game, layout.gear, time);
-	drawBelt(context, game, layout.belt);
+	drawBelt(context, progress.belt, layout.places);
 
 	place(context, crystal, left - wide - 2, 8 - height / 2);
 	drawNumber(context, count, left, 5);

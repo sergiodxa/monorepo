@@ -6,7 +6,16 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { FISTS, HURT, PARRY, STONE, TYR, WEAPONS, WEAR } from "~/app/services/game/balance";
+import {
+	FISTS,
+	HURT,
+	PARRY,
+	STAMINA_POTION,
+	STONE,
+	TYR,
+	WEAPONS,
+	WEAR,
+} from "~/app/services/game/balance";
 import { MAX_SCORE, powerFrom } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
 import { DEPTHS } from "~/app/services/game/world/balance";
@@ -33,5 +42,7 @@ export const FACTS = {
 	tyrReturns: PARRY.power * TYR.power,
 	fists: FISTS,
 	brokenGuard: HURT.broken,
+	/** The share of the stamina of every action that a stamina potion saves. */
+	tirelessSaves: 1 - STAMINA_POTION.cost,
 	stoneTime: STONE.time,
 } as const;

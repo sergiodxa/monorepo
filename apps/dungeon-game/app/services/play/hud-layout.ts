@@ -7,7 +7,10 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Room, Vector } from "~/app/services/game/types";
+import type { Belt, BeltItem, Room, Vector } from "~/app/services/game/types";
+
+import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
+import { startingBelt } from "~/app/services/game/gear";
 
 /** The screens the status is laid out for: a computer or a tablet, and a phone each way it is held. */
 export type HudShape = "sideways" | "upright" | "wide";
@@ -18,6 +21,16 @@ export interface Area {
 	top: number;
 	right: number;
 	bottom: number;
+}
+
+/** The place of something on the belt. */
+export interface BeltPlace {
+	item: BeltItem;
+	/** Where it starts across, and how wide it is. */
+	x: number;
+	width: number;
+	/** Whether there is room for its number, which the chosen one always has. */
+	hasCount: boolean;
 }
 
 /** The places of the status. */
@@ -32,8 +45,11 @@ export interface HudLayout {
 	/** The height of the mana and of the spells beside it. */
 	mana: number;
 	gear: Vector;
-	/** Where the belt starts across, always against the top. */
+	/** Where the belt starts across, always against the top, and what it shows from there. */
 	belt: number;
+	places: ReadonlyArray<BeltPlace>;
+	/** Where the last place of the belt ends, with the gap after it. */
+	beltEnd: number;
 	/** The right end of the part about the character. */
 	panel: number;
 	/** The corner of the map, and the rooms it shows at most, or null for a map with every one. */
@@ -64,8 +80,8 @@ export const CELL = { width: 8, height: 6, gap: 1 } as const;
  */
 export const BAR = { x: 4, width: 56 } as const;
 
-/** The size and the step of the two places of the belt. */
-export const BELT = { step: 20, width: 18, height: 13 } as const;
+/** The size and the step of the places of the belt, and those of one with only its drawing. */
+export const BELT = { step: 20, width: 18, height: 13, small: { step: 8, width: 9 } } as const;
 
 /** Under this many units across, a phone held sideways has room for one room less on its map. */
 const TIGHT = 236;
@@ -79,12 +95,49 @@ const MANA_BAR = 4;
 /** How far from the top the map starts. */
 const MAP_TOP: Readonly<Record<HudShape, number>> = { sideways: 4, upright: 33, wide: 24 };
 
-/** Lays the status out over a screen some units wide. */
-export function layHud(shape: HudShape, width: number): HudLayout {
+/** The units the numbers of the other side need, beside the map on a phone held sideways. */
+const NUMBERS: Readonly<Record<HudShape, number>> = { sideways: 28, upright: 24, wide: 72 };
+
+/** The potion that heals and the stone always have their places; the rest, once the belt carries them. */
+function shownOn(belt: Belt): BeltItem[] {
+	return BELT_ITEMS.filter(
+		(item) => item === "potion" || item === "stone" || countOf(belt, item) > 0,
+	);
+}
+
+/**
+ * Places what the belt shows, always in the same order. Where not all of it fits, what it carries none
+ * of goes first, and then the number of everything but the chosen one.
+ */
+function placeBelt(belt: Belt, from: number, room: number): BeltPlace[] {
+	let shown = shownOn(belt);
+	let fits = () => shown.length * BELT.step <= room;
+	if (!fits()) {
+		shown = shown.filter(
+			(item) => item === "potion" || item === belt.selected || countOf(belt, item) > 0,
+		);
+	}
+	let isWhole = fits();
+	let x = from;
+	return shown.map((item) => {
+		let hasCount = isWhole || item === belt.selected;
+		let place = { item, x, width: hasCount ? BELT.width : BELT.small.width, hasCount };
+		if (isWhole) x += BELT.step;
+		else x += hasCount ? BELT.width - 1 : BELT.small.step;
+		return place;
+	});
+}
+
+/** Lays the status out over a screen some units wide, with the places of what the belt carries. */
+export function layHud(shape: HudShape, width: number, carried = startingBelt()): HudLayout {
 	let isUpright = shape === "upright";
 	let belt = isUpright ? 36 : 114;
 	let corner = { right: width - 4, top: MAP_TOP[shape] };
 	let columns = shape === "sideways" && width < TIGHT ? 4 : 5;
+	let beside = NUMBERS[shape] + (shape === "sideways" ? columns * CELL.width : 0);
+	let places = placeBelt(carried, belt, width - beside - belt);
+	let last = places.at(-1)!;
+	let beltEnd = last.x + last.width + BELT.step - BELT.width;
 	return {
 		width,
 		height: isUpright ? 30 : 17,
@@ -93,7 +146,9 @@ export function layHud(shape: HudShape, width: number): HudLayout {
 		mana: isUpright ? 31.5 : 17.5,
 		gear: isUpright ? { x: 4, y: 22 } : { x: 33, y: 2 },
 		belt,
-		panel: isUpright ? 84 : belt + BELT.step * 2,
+		places,
+		beltEnd,
+		panel: isUpright ? Math.max(84, beltEnd) : beltEnd,
 		map: { ...corner, most: shape === "wide" ? null : { columns, rows: 4 } },
 		isBeside: shape === "sideways",
 		isStacked: isUpright,
@@ -168,7 +223,7 @@ export function statusOf(game: Whereabouts, layout: HudLayout, unit: number): St
 	let height = layout.height * unit;
 	let map = mapArea(game, layout);
 	let right = layout.width * unit;
-	let end = (layout.belt + BELT.step * 2 + 2) * unit;
+	let end = (layout.beltEnd + 2) * unit;
 	let isPhone = layout.map.most !== null;
 	return {
 		height: isPhone ? (layout.mana + MANA_BAR) * unit : height,

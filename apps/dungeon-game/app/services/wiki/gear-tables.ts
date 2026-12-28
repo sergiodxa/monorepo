@@ -467,6 +467,8 @@ export function depthPricesTable({ language, words }: Writing): string {
 			columns.floor,
 			columns.trip,
 			columns.potion,
+			columns.manaPotion,
+			columns.staminaPotion,
 			columns.rescue,
 			columns.wayHome,
 			columns.wayDown,
@@ -474,10 +476,13 @@ export function depthPricesTable({ language, words }: Writing): string {
 		],
 		PRICED_FLOORS.map((floor) => {
 			let progress = { ...newProgress(), deepest: floor };
+			let today = { ...progress, jobs: { ...progress.jobs, depth: floor } };
 			let numbers = [
 				floor,
 				Math.round(tripEarnings(floor)),
-				itemPrice("potion", { ...progress, jobs: { ...progress.jobs, depth: floor } }),
+				itemPrice("potion", today),
+				itemPrice("mana", today),
+				itemPrice("stamina", today),
 				rescueFee(floor),
 				tripHomePrice(progress, floor),
 			];

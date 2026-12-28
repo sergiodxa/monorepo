@@ -18,7 +18,7 @@ infobox:
           value: "{{fight.ITEM_PRICES.potion}} coins"
 ---
 
-A potion treats one [[Wounds|wound]] in the middle of a trip. It lives on your [[Belt]] and takes no room in the bag.
+A potion, the round red one, treats one [[Wounds|wound]] in the middle of a trip. It lives on your [[Belt]] and takes no room in the bag.
 
 ## Drinking one
 
@@ -30,7 +30,7 @@ Break the line of sight first: a pillar or a room you already cleared gives you 
 
 ## How many you carry
 
-Up to {{fight.BELT.potions}}. The [[Skills|skill]] **{{name growth.names.spare-loop.name}}** makes room for one more, and **{{name growth.names.quick-sip.name}}** lets you drink faster.
+Up to {{fight.BELT.potions}}. The [[Skills|skill]] **{{name growth.names.spare-loop.name}}** makes room for one more, only of these, and **{{name growth.names.quick-sip.name}}** lets you drink faster.
 
 ## Where to get them
 
@@ -38,5 +38,7 @@ Up to {{fight.BELT.potions}}. The [[Skills|skill]] **{{name growth.names.spare-l
 - [[Nina's shop|Nina]] sells them. The price starts at {{fight.ITEM_PRICES.potion}} coins and follows the deepest floor you have reached: see [[Prices by floor]].
 - The merchants of the [[Safe places|safe zones]] sell them {{gain fight.PRICES_BELOW}} dearer.
 - If you have none and cannot pay for one, the altar at the back of [[The church]] has {{fight.ALMS}} for you.
+
+For your other two bars there are the [[Mana potion]] and the [[Stamina potion]], with places of their own.
 
 The price only changes overnight, so fill your belt before you go for a new record.

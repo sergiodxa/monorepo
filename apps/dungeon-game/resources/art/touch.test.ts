@@ -8,6 +8,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import { BELT_ITEMS } from "~/app/services/game/belt";
+
 import type { Drawing } from "./item";
 
 import { weaponIcon } from "./loot-icons";
@@ -82,7 +84,7 @@ describe("buttons", () => {
 	});
 
 	test("the belt leaves the place of its number clear", () => {
-		for (let item of ["potion", "stone"] as const) {
+		for (let item of BELT_ITEMS) {
 			let button = beltButton(item);
 			expectSquare(button, TOUCH_SIZES.medium);
 			let { height, width, x, y } = COUNT_PLACE;

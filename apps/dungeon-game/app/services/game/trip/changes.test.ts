@@ -469,7 +469,7 @@ describe("the moment to save", () => {
 		expect(game.unsavable).toBe("fight");
 
 		game.room.foes = [];
-		game.hero.action = { kind: "drink", time: 0 };
+		game.hero.action = { kind: "drink", time: 0, potion: "potion" };
 		expect(game.unsavable).toBe("busy");
 	});
 });

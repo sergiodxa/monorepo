@@ -36,6 +36,7 @@ import {
 	POTION_SHARE,
 	USED,
 } from "./balance";
+import { countOf, isPotion, SLOT_OF } from "./belt";
 import { receiveForCrystals } from "./economy/bank";
 import { tripEarnings } from "./economy/expedition";
 import { fundsOf, keep } from "./economy/state";
@@ -316,22 +317,22 @@ export function paint(
  */
 export function itemPrice(item: BeltItem, progress: Progress, rate = 1): number {
 	let { deepest, jobs } = progress;
-	let share = item === "potion" ? POTION_SHARE * tripEarnings(jobs.depth ?? deepest) : 0;
+	let share = isPotion(item) ? POTION_SHARE[item] * tripEarnings(jobs.depth ?? deepest) : 0;
 	return Math.round(Math.max(ITEM_PRICES[item], share) * surchargeOf(progress) * rate);
 }
 
 /** How many of an item the belt holds, with what the character's skills add. */
 export function beltRoom({ attributes, growth }: Progress, item: BeltItem): number {
-	if (item === "stone") return BELT.stones;
+	if (item !== "potion") return BELT[SLOT_OF[item]];
 	return BELT.potions + effectsOf(growth, attributes).beltPotions;
 }
 
 /** Buys one item for the belt. Fails with `full` when no more fit, and `no-coins`. */
 export function buyItem(progress: Progress, item: BeltItem, rate = 1): Trade {
-	let slot = item === "potion" ? ("potions" as const) : ("stones" as const);
-	if (progress.belt[slot] >= beltRoom(progress, item)) return failure(new TradeError("full"));
+	if (countOf(progress.belt, item) >= beltRoom(progress, item))
+		return failure(new TradeError("full"));
 	let trade = charge(progress, itemPrice(item, progress, rate));
-	if (trade.status === "success") progress.belt[slot]++;
+	if (trade.status === "success") progress.belt[SLOT_OF[item]]++;
 	return trade;
 }
 

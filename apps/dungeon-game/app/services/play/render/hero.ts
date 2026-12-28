@@ -11,11 +11,12 @@ import type { Hero } from "~/app/services/game/types";
 import type { Picture } from "~/resources/art/sprite";
 import type { Stance } from "~/resources/art/wield";
 
-import { POTION, STONE } from "~/app/services/game/balance";
+import { DRINK_TIME, STONE } from "~/app/services/game/balance";
 import { isBurdened } from "~/app/services/game/gear";
 import { dodgeTime } from "~/app/services/game/hero";
 import { isEnchanted } from "~/app/services/game/magic/boons";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { POTION_COLORS } from "~/resources/art/gear";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { place, snap } from "~/resources/art/sprite";
 
@@ -170,7 +171,10 @@ export function drawHeroSigns(brush: Brush, { game, signs }: Scene): void {
 		drawNumber(context, `x${hero.combo.hits}`, snap(hero.x) + side, snap(hero.y) - 30, color);
 	}
 	let { action } = hero;
-	if (action.kind === "drink") drawWait(brush, hero, action.time / POTION.time, "#60d880");
+	if (action.kind === "drink") {
+		let { potion, time } = action;
+		drawWait(brush, hero, time / DRINK_TIME[potion], POTION_COLORS[potion][0]);
+	}
 	let { chant } = game.magic;
 	if (chant !== null) {
 		let color = BRANCH_LOOKS[SPELLBOOK[chant.spell].element].chant;

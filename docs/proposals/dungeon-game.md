@@ -1338,8 +1338,15 @@ champions from floor 5.
   adventurers reach deep floors, so a bag lasts longer there.
 - Each dropped bag empties on its own, so falling again leaves the first one where it was.
 - Money carried on an expedition goes in the bag too.
-- A belt holds up to four potions and one return item. It is worn, so it stays with
-  the character when the bag drops.
+- A belt holds up to four healing potions, two of mana, two of stamina and one return item, each kind in
+  places of its own, so nobody gives up healing for the others. It is worn, so it stays with the character
+  when the bag drops.
+- A mana potion gives back half of the full mana, and cannot be started with the bar full. A stamina potion
+  fills the bar and makes every action cost 40% less for 20 seconds, which the bar shows; a second one
+  starts the time again and never adds up. Both take 1 second to drink, against 1.5 of the healing one, and
+  a hit interrupts any of the three without spending it.
+- The button that changes the item goes only through what the belt carries, in the same order always:
+  healing, mana, stamina, return item. It goes back to healing when what was chosen runs out.
 - The bank's unlimited storage is for money. Items go in the chest.
 - The Guild makes the bags out of magic crystals, which is why it buys them. It gives a basic
   one to whoever registers, and sells larger ones:
@@ -1423,7 +1430,7 @@ champions from floor 5.
 - The Guild registers a new character at its counter, and gives them the basic bag, two potions and a
   first job, already accepted, that floors 1 to 3 are enough for. Until then the dungeon is closed to
   them, and nothing else in the city is.
-- The altar at the far end of the church gives two potions to a registered character who has none and
+- The altar at the far end of the church gives two healing potions to a registered character who has none and
   cannot pay for one with their coins, savings and unsold crystals. It gives them again whenever that
   is so.
 - The Guild's board has three jobs each day, decided by the seed and the day: hunt a species, bring
@@ -1586,7 +1593,9 @@ What follows the depth is priced in expeditions of the deepest floor reached:
 
 | Cost                     | In expeditions                       |
 | ------------------------ | ------------------------------------ |
-| Potion                   | 0.07, and never less than 25 coins   |
+| Healing potion           | 0.07, and never less than 25 coins   |
+| Mana potion              | 0.05, and never less than 20 coins   |
+| Stamina potion           | 0.04, and never less than 15 coins   |
 | Offering in a floor city | 0.1                                  |
 | Paid trip down           | 0.25                                 |
 | Paid trip home           | 0.3                                  |

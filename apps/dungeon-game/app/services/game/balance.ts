@@ -17,6 +17,7 @@ import type {
 	FocusKind,
 	Material,
 	PartKind,
+	PotionKind,
 	Rarity,
 	WeaponKind,
 } from "./types";
@@ -104,11 +105,27 @@ export const HURT = { stagger: 0.28, broken: 0.6, safe: 0.85, foe: 0.3 } as cons
 /** Seconds the character takes to go all the way a hit drags them. */
 export const DRAGGED = { time: 0.24 } as const;
 
-/** Drinking a potion takes this long and treats one wound; a new character has this many. */
+/** Drinking a healing potion takes this long and treats one wound; a new character has this many. */
 export const POTION = { time: 1.5, count: 2 } as const;
 
-/** The potions and return stones that fit on the belt, and the potions a new character has. */
-export const BELT = { potions: 4, stones: 1, start: POTION.count } as const;
+/** Seconds a mana potion takes to drink, and the share of the full mana it gives back. */
+export const MANA_POTION = { time: 1, share: 0.5 } as const;
+
+/**
+ * Seconds a stamina potion takes to drink, the seconds it lasts besides filling the bar, and what it
+ * multiplies the stamina of every action by meanwhile.
+ */
+export const STAMINA_POTION = { time: 1, lasts: 20, cost: 0.6 } as const;
+
+/** Seconds each potion takes to drink, before the character's skills. */
+export const DRINK_TIME: Readonly<Record<PotionKind, number>> = {
+	potion: POTION.time,
+	mana: MANA_POTION.time,
+	stamina: STAMINA_POTION.time,
+};
+
+/** What fits on the belt of each thing, and the healing potions a new character has. */
+export const BELT = { potions: 4, mana: 2, stamina: 2, stones: 1, start: POTION.count } as const;
 
 /** The potions the church leaves for whoever has none and cannot pay for one. */
 export const ALMS = 2;
@@ -559,11 +576,15 @@ export const STOCK = {
 	best: { bad: "common", neutral: "uncommon", good: "rare", excellent: "epic" },
 } as const;
 
-/** Coins for each item of the belt, the least a potion costs among them. */
-export const ITEM_PRICES = { potion: 25, stone: 40 } as const;
+/** Coins for each item of the belt, the least each potion costs among them. */
+export const ITEM_PRICES = { potion: 25, mana: 20, stamina: 15, stone: 40 } as const;
 
-/** The share of what a typical trip earns that a potion costs, once that is more than its least price. */
-export const POTION_SHARE = 0.07;
+/** The share of what a typical trip earns that each potion costs, once that is more than its least price. */
+export const POTION_SHARE: Readonly<Record<PotionKind, number>> = {
+	potion: 0.07,
+	mana: 0.05,
+	stamina: 0.04,
+};
 
 /** Coins to paint the armor. */
 export const PAINT_PRICE = 25;

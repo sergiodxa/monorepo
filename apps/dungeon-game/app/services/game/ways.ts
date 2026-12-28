@@ -247,7 +247,7 @@ export class Ways {
 			return false;
 		}
 		let { burning, carried, elapsed, facing, floor, memory, poisoned, room, shards } = trip;
-		let { slowed, stamina, venom, wounds, x, y } = trip;
+		let { slowed, stamina, tireless = 0, venom, wounds, x, y } = trip;
 		this.#floors = floors;
 		this.elapsed = elapsed;
 		game.place = "floor";
@@ -257,7 +257,7 @@ export class Ways {
 		game.carried = carried;
 		game.shards = shards;
 		game.rooms = floors.get(floor)!.rooms;
-		Object.assign(hero, { x, y, facing, wounds, burning, slowed, poisoned, venom });
+		Object.assign(hero, { x, y, facing, wounds, burning, slowed, poisoned, venom, tireless });
 		hero.stamina = Math.min(stamina, game.effects.stamina);
 		game.magic.mana = trip.mana;
 		game.magic.fit(game.magicStats);

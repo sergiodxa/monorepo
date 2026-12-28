@@ -284,6 +284,8 @@ export default {
 		yard: "Yard",
 		trip: "Usual earnings of a trip",
 		potion: "Potion",
+		manaPotion: "Mana potion",
+		staminaPotion: "Stamina potion",
 		rescue: "Rescue",
 		wayHome: "Trip home",
 		wayDown: "Trip down",

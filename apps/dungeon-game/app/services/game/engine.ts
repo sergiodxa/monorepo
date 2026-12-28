@@ -71,7 +71,7 @@ import type { Practice } from "./yard";
 import { stepAllies } from "./allies/allies";
 import { allyToSend } from "./allies/orders";
 import { robBags } from "./bags";
-import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
+import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW, STAMINA_POTION } from "./balance";
 import { errandOf, giveGift, goalOf } from "./beginning";
 import {
 	answer,
@@ -83,6 +83,7 @@ import {
 	trapFoe,
 	useService,
 } from "./below";
+import { nextItem, spendItem } from "./belt";
 import { createSpellWorld, magicOf, stepMagic } from "./casting";
 import { stepCheats, useCheat } from "./cheats/cheats";
 import { helpUp } from "./companions/kneeling";
@@ -306,15 +307,17 @@ export class Game {
 		return this.place === "floor" ? this.#ways.describe() : null;
 	}
 
-	/** What the attributes, the weight of the armor, a foe's slowness and the place change right now. */
+	/** What the attributes, the armor, a foe's slowness, a potion and the place change right now. */
 	get effects(): GrowthEffects {
 		let fitness = this.#fitness;
 		let { cost, recovery, speed } = conditionsOf(this);
-		let slowed = this.hero.slowed > 0 ? AILMENTS.slow : 1;
+		let { slowed: slowness, tireless = 0 } = this.hero;
+		let slowed = slowness > 0 ? AILMENTS.slow : 1;
+		let effort = tireless > 0 ? STAMINA_POTION.cost : 1;
 		return {
 			...fitness,
 			speed: fitness.speed * slowed * speed,
-			cost: fitness.cost * cost,
+			cost: fitness.cost * cost * effort,
 			recovery: fitness.recovery * recovery,
 		};
 	}
@@ -631,8 +634,7 @@ export class Game {
 	/** Takes the character out to the dungeon's entrance, with the bag, and spends the return stone. */
 	recall(): void {
 		let { belt } = this.progress;
-		belt.stones--;
-		if (belt.stones === 0) belt.selected = "potion";
+		spendItem(belt, "stone");
 		this.hero.action = { kind: "free" };
 		this.#ways.goToTown("dungeon");
 		this.emit("recalled", this.hero);
@@ -745,10 +747,12 @@ export class Game {
 		this.isAtBoard = false;
 	}
 
-	/** Chooses the belt's other item. */
+	/** Chooses the next item the belt carries, in silence when it carries no other. */
 	#swap(): void {
 		let { belt } = this.progress;
-		belt.selected = belt.selected === "potion" ? "stone" : "potion";
+		let next = nextItem(belt);
+		if (next === belt.selected) return;
+		belt.selected = next;
 		this.emit("swapped", this.hero);
 	}
 

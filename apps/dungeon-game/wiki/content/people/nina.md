@@ -18,10 +18,10 @@ Nina sells what goes in a belt or on a finger, and buys almost anything that shi
 
 ## What Nina does for you
 
-- **Sells** [[items/potion|potions]] and [[items/return-stone|return stones]] every day, as many as fit on your [[Belt]].
+- **Sells** [[items/potion|potions]] that heal, of [[items/mana-potion|mana]] and of [[items/stamina-potion|stamina]], and [[items/return-stone|return stones]] every day, as many as fit on your [[Belt]].
 - **Sells** {{fight.STOCK.shop}} [[Rings and amulets|rings or amulets]] and some [[Grimoires|grimoires]], different every day.
 - **Buys** rings, amulets, grimoires and [[Monster parts]]. Weapons, shields and armor go to [[people/bruno|Bruno]], and crystals to [[people/evaristo|Evaristo]].
 
 ## What changes
 
-Nina tells you about prices only when the town has an opinion of you: they go up with a bad name and down with a good one. See [[Reputation]]. The price of the potion also follows how deep you have been, and only changes overnight.
+Nina tells you about prices only when the town has an opinion of you: they go up with a bad name and down with a good one. See [[Reputation]]. The price of the potions also follows how deep you have been, and only changes overnight.

@@ -17,17 +17,20 @@ import {
 	CHAIN_WINDOW,
 	COMBO,
 	DODGE,
+	DRINK_TIME,
 	FALL_TIME,
 	LINK,
 	LUNGE,
+	MANA_POTION,
 	PAIR,
-	POTION,
 	SPEED,
 	STAMINA,
 	STAMINA_COST,
+	STAMINA_POTION,
 	STONE,
 	WOUNDS,
 } from "./balance";
+import { countOf, isPotion, spendItem } from "./belt";
 import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
 import { WEAPON_DAMAGE } from "./damage";
 import { hitBack } from "./foes/throws";
@@ -435,31 +438,49 @@ function release(game: Game, action: HeroAction & { kind: "spin" }, seconds: num
 	if (share >= 1) game.hero.action = { kind: "free" };
 }
 
-/** Drinks to the end, which is when the potion treats a wound. */
+/** Drinks to the end, which is when the potion does what it is for and leaves the belt. */
 function drink(game: Game, action: HeroAction & { kind: "drink" }): void {
 	let { hero } = game;
-	if (action.time < POTION.time) return;
-	game.progress.belt.potions--;
-	hero.wounds = Math.max(0, hero.wounds - 1);
+	let { potion } = action;
+	if (action.time < DRINK_TIME[potion]) return;
+	spendItem(game.progress.belt, potion);
+	if (potion === "potion") hero.wounds = Math.max(0, hero.wounds - 1);
+	if (potion === "mana") game.magic.restore(game.magicStats.mana * MANA_POTION.share);
+	if (potion === "stamina") {
+		hero.stamina = game.effects.stamina;
+		hero.tireless = STAMINA_POTION.lasts;
+	}
 	hero.action = { kind: "free" };
-	game.emit("drank", hero);
+	game.emit("drank", hero, { potion });
 }
 
 /** Whether the item chosen on the belt would do anything now. */
-function canUseBelt({ hero, place, progress }: Game): boolean {
-	let { potions, selected, stones } = progress.belt;
-	if (selected === "stone") return stones > 0 && place === "floor";
-	return potions > 0 && hero.wounds > 0 && hero.wounds < WOUNDS;
+function canUseBelt({ hero, magic, magicStats, place, progress }: Game): boolean {
+	let { belt } = progress;
+	if (countOf(belt, belt.selected) <= 0) return false;
+	switch (belt.selected) {
+		case "potion":
+			return hero.wounds > 0 && hero.wounds < WOUNDS;
+		case "mana":
+			return magic.mana < magicStats.mana;
+		case "stamina":
+			return true;
+		case "stone":
+			return place === "floor";
+	}
 }
 
-/** Uses the item chosen on the belt: a potion for a wound, or the stone to leave the dungeon. */
+/** Uses the item chosen on the belt: a potion to drink, or the stone to leave the dungeon. */
 function useBelt(game: Game): void {
 	let { hero, progress } = game;
 	if (!canUseBelt(game)) return;
-	if (progress.belt.selected === "stone") {
-		hero.action = { kind: "recall", time: 0 };
-		game.emit("recalling", hero);
-	} else hero.action = { kind: "drink", time: 0 };
+	let { selected } = progress.belt;
+	if (isPotion(selected)) {
+		hero.action = { kind: "drink", time: 0, potion: selected };
+		return;
+	}
+	hero.action = { kind: "recall", time: 0 };
+	game.emit("recalling", hero);
 }
 
 /** Seconds a dodge lasts: a roll in light armor, or a short step in heavy armor. */
@@ -546,6 +567,7 @@ function recover(game: Game, seconds: number): void {
 	hero.chain.time = Math.max(0, hero.chain.time - seconds);
 	if (hero.evaded !== null) hero.evaded += seconds;
 	if (hero.rolled !== undefined) hero.rolled += seconds;
+	hero.tireless = Math.max(0, (hero.tireless ?? 0) - seconds);
 	hero.primed = Math.max(0, (hero.primed ?? 0) - seconds);
 	hero.unguarded = Math.max(0, (hero.unguarded ?? 0) - seconds);
 	hero.rooted = Math.max(0, (hero.rooted ?? 0) - seconds);

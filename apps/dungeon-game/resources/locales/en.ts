@@ -296,6 +296,8 @@ export default {
 				greeting:
 					"Come in, come in! If you break it, it's yours. If you don't, I'll sell it to you anyway.",
 				potion: "Drink it in one go. Thinking about it only makes it worse.",
+				mana: "It tastes like a storm. Your tongue will be blue until tomorrow. It suits you.",
+				stamina: "I had half of one this morning. I've cleaned the shop twice. And the roof.",
 				stone:
 					"Once you use it, don't move until you're back. If something hits you, you start over.",
 				refused: "I'll save you one. Well, no, but there's always tomorrow.",
@@ -353,6 +355,11 @@ export default {
 			paintNote: "Only the color changes.",
 			potion: "Potion",
 			potionNote: "Treats one wound.",
+			mana: "Mana potion",
+			manaNote: "Gives back half of your mana.",
+			stamina: "Stamina potion",
+			staminaNote:
+				"Fills your stamina. For {$seconds} seconds, everything costs you {$less}% less of it.",
 			stone: "Return stone",
 			stoneNote: "Takes you and what you gathered to the dungeon's entrance, in a few seconds.",
 			worn: "You're wearing it.",

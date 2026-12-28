@@ -43,7 +43,7 @@ A todos los demás los encontrás en [[La gente del pueblo]].
 - **Lo que deja un golpe:** [[Fuego]], [[Veneno]], [[Lentitud]], [[Aturdimiento]].
 - **Equipo:** [[Armadura]], [[Escudo]], [[Anillos y amuletos]], [[Materiales]], [[Rareza]], [[Propiedades]], [[Desgaste y reparaciones]], [[Piezas con nombre]].
 - **Botín:** [[Cómo conseguir botín]], [[Cristales]], [[Partes de monstruo]], [[Bolsas]], [[Cofres]].
-- **Objetos:** [[Todos los objetos]], [[Poción]], [[Piedra de retorno]], [[Pintura]].
+- **Objetos:** [[Todos los objetos]], [[Poción]], [[Poción de maná]], [[Poción de aguante]], [[Piedra de retorno]], [[Pintura]].
 - **Magia:** [[Lanzar hechizos]], [[Grimorios]], [[Aliados]].
 - **Tu personaje:** [[Tu personaje|Crearlo]], [[Atributos]], [[Niveles]], [[Habilidades]].
 - **Los dioses:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]], [[Hécate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odín]], [[Loki]], [[Hefesto]].

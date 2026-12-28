@@ -411,6 +411,8 @@ describe("the smith", () => {
 describe("the shop", () => {
 	test.each([
 		["potion", "potions"],
+		["mana", "mana"],
+		["stamina", "stamina"],
 		["stone", "stones"],
 	] as const)("sells each %s until the belt is full", (item, slot) => {
 		let progress = { ...readyProgress(), coins: 1000 };
@@ -436,7 +438,7 @@ describe("the price of a potion", () => {
 	test("starts at its least and follows what a trip earns", () => {
 		expect(priceAt(1)).toBe(ITEM_PRICES.potion);
 		for (let floor of [10, 30, 60]) {
-			expect(priceAt(floor) / tripEarnings(floor)).toBeCloseTo(POTION_SHARE, 2);
+			expect(priceAt(floor) / tripEarnings(floor)).toBeCloseTo(POTION_SHARE.potion, 2);
 		}
 	});
 
@@ -596,6 +598,7 @@ describe("gear in a fight", () => {
 describe("the belt", () => {
 	test("swap chooses the other item once for each press", () => {
 		let game = below();
+		game.progress.belt.stones = 1;
 		expect(hold(game, { swap: true }, 0.5).map(({ kind }) => kind)).toEqual(["swapped"]);
 		expect(game.progress.belt.selected).toBe("stone");
 		hold(game, {}, 0.02);
@@ -621,7 +624,7 @@ describe("the belt", () => {
 	/** A playthrough below with the stone chosen and crystals in the bag. */
 	function withStone(): Game {
 		let progress = readyProgress();
-		progress.belt = { potions: 1, stones: 1, selected: "stone" };
+		progress.belt = { potions: 1, mana: 0, stamina: 0, stones: 1, selected: "stone" };
 		let game = below(progress);
 		game.carried = 9;
 		return game;
@@ -636,7 +639,7 @@ describe("the belt", () => {
 		expect(hold(game, {}, 0.2).map(({ kind }) => kind)).toContain("recalled");
 
 		expect(game).toMatchObject({ place: "town", carried: 0, progress: { crystals: 9 } });
-		expect(game.progress.belt).toEqual({ potions: 1, stones: 0, selected: "potion" });
+		expect(game.progress.belt).toMatchObject({ potions: 1, stones: 0, selected: "potion" });
 		expect(game.nearby()?.kind).toBe("dungeon");
 		expect(game.hero.action.kind).toBe("free");
 	});
@@ -665,7 +668,7 @@ describe("the belt", () => {
 
 	test("the stone does nothing at home or in the town, or when there is none", () => {
 		let progress = readyProgress();
-		progress.belt = { potions: 0, stones: 1, selected: "stone" };
+		progress.belt = { potions: 0, mana: 0, stamina: 0, stones: 1, selected: "stone" };
 		let game = open(progress);
 		Object.assign(game.hero, { x: 200, y: 130 });
 		expect(press(game, "item")).toEqual([]);
@@ -745,7 +748,7 @@ describe("the save", () => {
 			body: null,
 			left: made("shield", "steel"),
 		};
-		progress.belt = { potions: 4, stones: 1, selected: "stone" };
+		progress.belt = { potions: 4, mana: 1, stamina: 2, stones: 1, selected: "stamina" };
 		let read = await stored(progress);
 
 		expect(isSuccess(read) && read.data.progress).toEqual(progress);

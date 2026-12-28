@@ -18,7 +18,7 @@ infobox:
           value: "{{fight.ITEM_PRICES.potion}} monedas"
 ---
 
-Una poción cura una [[Heridas|herida]] en medio de un viaje. Va en el [[Cinturón|cinturón]] y no ocupa lugar en la bolsa.
+Una poción, la redonda y roja, cura una [[Heridas|herida]] en medio de un viaje. Va en el [[Cinturón|cinturón]] y no ocupa lugar en la bolsa.
 
 ## Tomar una
 
@@ -30,7 +30,7 @@ Primero salí de la vista de los enemigos: una columna, o una sala que ya limpia
 
 ## Cuántas llevás
 
-Hasta {{fight.BELT.potions}}. La [[Habilidades|habilidad]] **{{name growth.names.spare-loop.name}}** hace lugar para una más, y **{{name growth.names.quick-sip.name}}** te deja tomarlas más rápido.
+Hasta {{fight.BELT.potions}}. La [[Habilidades|habilidad]] **{{name growth.names.spare-loop.name}}** hace lugar para una más, solo de estas, y **{{name growth.names.quick-sip.name}}** te deja tomarlas más rápido.
 
 ## Dónde conseguirlas
 
@@ -38,5 +38,7 @@ Hasta {{fight.BELT.potions}}. La [[Habilidades|habilidad]] **{{name growth.names
 - [[La tienda de Nina|Nina]] las vende. El precio empieza en {{fight.ITEM_PRICES.potion}} monedas y sigue al piso más profundo al que llegaste: mirá [[Precios por piso]].
 - Los mercaderes de las [[Lugares seguros|zonas seguras]] las venden {{gain fight.PRICES_BELOW}} más caras.
 - Si no te queda ninguna y no podés pagar una, el altar del fondo de [[La iglesia]] tiene {{fight.ALMS}} para vos.
+
+Para las otras dos barras están la [[Poción de maná]] y la [[Poción de aguante]], con sus propios lugares.
 
 El precio solo cambia de noche, así que llená el cinturón antes de ir por un récord nuevo.

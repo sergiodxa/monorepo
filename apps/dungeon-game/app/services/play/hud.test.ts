@@ -9,10 +9,11 @@ import { expect, test } from "vitest";
 
 import type { Magic } from "~/app/services/game/magic/magic";
 
+import { STAMINA_POTION } from "~/app/services/game/balance";
 import { startGame } from "~/app/test/game";
 
 import { drawEnergy } from "./hud";
-import { BELT, layHud } from "./hud-layout";
+import { BAR, BELT, layHud } from "./hud-layout";
 import { drawMagic, MagicSigns } from "./magic-hud";
 
 /** A rectangle as the canvas is asked for it. */
@@ -65,3 +66,17 @@ test.each(["wide", "sideways", "upright"] as const)(
 		expect(isUnder || energyEnd(240, energy) < belt).toBe(true);
 	},
 );
+
+test("the bar shows how long a stamina potion lasts, with a line that gets shorter", () => {
+	let { effects, hero } = startGame(7);
+	let lineAt = (tireless: number) => {
+		let boxes = boxesOf((context) =>
+			drawEnergy(context, { effects, hero: { ...hero, tireless } }, { isTired: false, y: 0 }),
+		);
+		return boxes.at(-1)!;
+	};
+	let [whole, half, none] = [STAMINA_POTION.lasts, STAMINA_POTION.lasts / 2, 0].map(lineAt);
+	expect(whole!.right - whole!.left).toBe(BAR.width - 1);
+	expect(half!.right - half!.left).toBeCloseTo((BAR.width - 1) / 2, 0);
+	expect(none!.top).not.toBe(whole!.top);
+});

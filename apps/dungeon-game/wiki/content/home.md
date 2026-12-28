@@ -43,7 +43,7 @@ Everybody else is in [[People of the town]].
 - **What a hit leaves:** [[Fire]], [[Poison]], [[Slowness]], [[Stun]].
 - **Equipment:** [[Armor]], [[Shield]], [[Rings and amulets]], [[Materials]], [[Rarity]], [[Properties]], [[Wear and repairs]], [[Named pieces]].
 - **Loot:** [[Finding loot]], [[Crystals]], [[Monster parts]], [[Bags]], [[Chests]].
-- **Items:** [[All items]], [[Potion]], [[Return stone]], [[Paint]].
+- **Items:** [[All items]], [[Potion]], [[Mana potion]], [[Stamina potion]], [[Return stone]], [[Paint]].
 - **Magic:** [[Casting spells]], [[Grimoires]], [[Allies]].
 - **Your character:** [[Your character|Creating it]], [[Attributes]], [[Levels]], [[Skills]].
 - **The gods:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]], [[Hecate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odin]], [[Loki]], [[Hephaestus]].

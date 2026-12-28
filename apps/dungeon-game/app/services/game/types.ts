@@ -109,7 +109,7 @@ export type HeroAction =
 			weapon: WeaponKind | "fists";
 	  }
 	| { kind: "dodge"; time: number; direction: Vector; evaded: boolean }
-	| { kind: "drink"; time: number }
+	| { kind: "drink"; time: number; potion: PotionKind }
 	| { kind: "recall"; time: number }
 	| { kind: "stagger"; time: number; length: number }
 	| { kind: "fallen"; time: number };
@@ -128,7 +128,7 @@ export interface Hero extends Vector {
 	/** How long the shield has been up, or null while it is down. */
 	guard: number | null;
 	wounds: number;
-	/** The potions left on the belt. */
+	/** The healing potions left on the belt. */
 	readonly potions: number;
 	/** Time left safe from hits after taking one. */
 	safe: number;
@@ -160,6 +160,8 @@ export interface Hero extends Vector {
 	rolled?: number;
 	/** Seconds the character has stood their ground, without walking or rolling. */
 	firm?: number;
+	/** Seconds left of a stamina potion, while every action costs less; missing before the first. */
+	tireless?: number;
 	/** Seconds left for the next hit to be the one Hermes makes stronger. */
 	primed?: number;
 	/** Seconds left for the next earth spell to be the one Pachamama makes stronger. */
@@ -878,12 +880,19 @@ export interface GearMaterials {
 	shield: "wood" | "iron" | "steel";
 }
 
+/** What the character can drink: the potion that heals, the one of mana and the one of stamina. */
+export type PotionKind = "potion" | "mana" | "stamina";
+
 /** Something the belt holds, used with the item button once chosen. */
-export type BeltItem = "potion" | "stone";
+export type BeltItem = PotionKind | "stone";
 
 /** The character's belt. */
 export interface Belt {
+	/** The healing potions. */
 	potions: number;
+	/** The potions of mana and of stamina. */
+	mana: number;
+	stamina: number;
 	stones: number;
 	selected: BeltItem;
 }
@@ -1184,6 +1193,8 @@ export interface GameEvent extends Vector {
 	isSaid?: boolean;
 	/** The species of a foe that falls, notices the character or yields. */
 	species?: FoeSpecies;
+	/** What was drunk; missing for whoever drinks to heal without a belt. */
+	potion?: PotionKind;
 	/** The item an event is about: one that breaks, is picked up or returned, or finds no room in the bag. */
 	item?: Item;
 }

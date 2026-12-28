@@ -95,6 +95,8 @@ export interface SavedTrip extends Vector {
 	slowed: number;
 	poisoned: number;
 	venom: number;
+	/** Seconds left of a stamina potion; missing without one, and in a save from before there were any. */
+	tireless?: number | undefined;
 	/** The value of the crystals in the bag, and how many they are. */
 	carried: number;
 	shards: number;
@@ -227,6 +229,7 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		slowed: AMOUNT,
 		poisoned: AMOUNT,
 		venom: AMOUNT,
+		tireless: s.optional(AMOUNT),
 		carried: AMOUNT,
 		shards: WHOLE,
 		elapsed: AMOUNT,

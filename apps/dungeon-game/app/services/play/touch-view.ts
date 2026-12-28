@@ -19,6 +19,7 @@ import type {
 } from "~/app/services/game/types";
 import type { TOUCH_ICONS } from "~/resources/art/touch";
 
+import { countOf } from "~/app/services/game/belt";
 import { twoHanderOf } from "~/app/services/game/gear";
 import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
 import { CHARGE_STEPS } from "~/resources/art/touch";
@@ -119,7 +120,7 @@ export function viewOf(game: Game, { skin }: Look): TouchView {
 		hasBow: heldIn(progress.gear, "right")?.weapon === "bow",
 		skin,
 		item: belt.selected,
-		count: belt.selected === "potion" ? belt.potions : belt.stones,
+		count: countOf(belt, belt.selected),
 		charge: charged === null ? null : Math.floor(charged * CHARGE_STEPS) / CHARGE_STEPS,
 		spells: spellsOf(game),
 	};

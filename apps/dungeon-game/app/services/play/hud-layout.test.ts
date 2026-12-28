@@ -10,7 +10,11 @@ import { describe, expect, test } from "vitest";
 
 import type { Room } from "~/app/services/game/types";
 
+import { BELT_ITEMS } from "~/app/services/game/belt";
+import { startingBelt } from "~/app/services/game/gear";
 import { startGame } from "~/app/test/game";
+
+import type { HudLayout } from "./hud-layout";
 
 import { BELT, layHud, mapArea, mapWindow, panelsOf, statusOf } from "./hud-layout";
 
@@ -56,6 +60,26 @@ describe.each(PHONES)("on a phone held %s with %i units", (shape, width) => {
 		if (!layout.isBeside) expect(map.top).toBeGreaterThan(layout.height);
 	});
 
+	test.each(BELT_ITEMS)(
+		"a full belt fits with the %s chosen, whose number always shows",
+		(item) => {
+			let full = { potions: 5, mana: 2, stamina: 2, stones: 1, selected: item };
+			let { beltEnd, places, ...hud } = layHud(shape, width, full);
+			expect(places.map((place) => place.item)).toEqual([...BELT_ITEMS]);
+			expect(places.find((place) => place.item === item)!.hasCount).toBe(true);
+			for (let [index, place] of places.slice(1).entries()) {
+				let before = places[index]!;
+				expect(place.x).toBeGreaterThanOrEqual(before.x + before.width - 1);
+			}
+			let map = mapArea(floorWith(8, 7), hud as typeof layout)!;
+			let last = places.at(-1)!;
+			expect((hud.isBeside ? map.left : width) - last.x - last.width).toBeGreaterThanOrEqual(24);
+			let status = statusOf(floorWith(2, 2), { ...hud, beltEnd, places }, 2.5);
+			expect(status.map!.left).toBeGreaterThanOrEqual(status.belt.right);
+			expect(status.map!.right - status.map!.left).toBeGreaterThanOrEqual(48);
+		},
+	);
+
 	test("a finger has room on the map and on the belt", () => {
 		let { belt, map } = statusOf(floorWith(2, 2), layout, 2.5);
 		for (let { bottom, left, right, top } of [belt, map!]) {
@@ -64,6 +88,15 @@ describe.each(PHONES)("on a phone held %s with %i units", (shape, width) => {
 		}
 		expect(map!.left).toBeGreaterThanOrEqual(belt.right);
 	});
+});
+
+test("the belt shows two places until it carries something else", () => {
+	let items = ({ places }: HudLayout) => places.map(({ item }) => item);
+	expect(items(layHud("upright", 106))).toEqual(["potion", "stone"]);
+	let belt = { ...startingBelt(), potions: 0, mana: 1 };
+	expect(items(layHud("wide", 427, belt))).toEqual(["potion", "mana", "stone"]);
+	expect(items(layHud("upright", 106, belt))).toEqual(["potion", "mana"]);
+	expect(items(layHud("upright", 106, { ...belt, selected: "stone" }))).toContain("stone");
 });
 
 test("a computer has every part where it was, and the whole floor on its map", () => {

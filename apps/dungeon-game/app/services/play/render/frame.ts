@@ -107,10 +107,15 @@ export class Renderer {
 		for (let { canvas } of [status, this.#night]) KEEPER.view(canvas);
 	}
 
-	/** Where the status is, in its own units. */
-	get hud(): HudLayout {
+	/** Where the status is for what the belt carries, in its own units. */
+	hudOf({ progress: { belt } }: Pick<Game, "progress">): HudLayout {
+		return layHud(this.#size.hud.shape, this.#across, belt);
+	}
+
+	/** How many units the status has across. */
+	get #across(): number {
 		let { hud, pixel, visible } = this.#size;
-		return layHud(hud.shape, Math.floor((visible * pixel * DETAIL) / hud.unit + 0.01));
+		return Math.floor((visible * pixel * DETAIL) / hud.unit + 0.01);
 	}
 
 	/** The CSS pixels a unit of the status takes. */
@@ -146,7 +151,7 @@ export class Renderer {
 		canvas.style.blockSize = `${height * pixel}px`;
 		let { style } = this.#status.canvas;
 		let { hud } = this.#size;
-		let across = this.hud.width * DETAIL;
+		let across = this.#across * DETAIL;
 		let down = Math.min(HUD_HEIGHT * DETAIL, Math.ceil(((height * pixel) / hud.unit) * DETAIL));
 		if (this.#status.canvas.width !== across || this.#status.canvas.height !== down) {
 			this.#status.canvas.width = across;
@@ -191,7 +196,7 @@ export class Renderer {
 	/** Draws the status on its own canvas, whose units have a size of their own. */
 	#drawStatus({ artwork, bosses, effects, game, isTouch, signs, time }: Scene): void {
 		let context = this.#status;
-		let layout = this.hud;
+		let layout = this.hudOf(game);
 		context.clearRect(0, 0, context.canvas.width, context.canvas.height);
 		context.save();
 		context.scale(DETAIL, DETAIL);
@@ -246,7 +251,7 @@ export class Renderer {
 		let panels = this.#panelsOf(game);
 		drawNotices(brush, scene, origin, panels);
 		drawCalls(brush, scene, origin);
-		let map = mapArea(game, this.hud);
+		let map = mapArea(game, this.hudOf(game));
 		let covers = map === null ? panels : [...panels, this.#inGame(map)];
 		this.#speech.draw(brush, scene, origin, covers);
 	}
@@ -287,16 +292,16 @@ export class Renderer {
 
 	/** Where the faces of whoever goes with the character are, or null while they are alone. */
 	#companyArea(game: Game): Area | null {
-		let boss = bossBarArea(game, this.hud);
+		let boss = bossBarArea(game, this.hudOf(game));
 		let hasMagic = hasSpells(game.progress.magic) && !game.weaponsAway;
-		return companyArea(fellowsOf(game).length, this.hud, { boss, hasMagic });
+		return companyArea(fellowsOf(game).length, this.hudOf(game), { boss, hasMagic });
 	}
 
 	/** The parts of the window the status takes, in units of the game. */
 	#panelsOf(game: Game): Area[] {
-		let boss = bossBarArea(game, this.hud);
+		let boss = bossBarArea(game, this.hudOf(game));
 		let extra = [boss, this.#companyArea(game)].filter((area) => area !== null);
-		return [...panelsOf(game, this.hud), ...extra].map((area) => this.#inGame(area));
+		return [...panelsOf(game, this.hudOf(game)), ...extra].map((area) => this.#inGame(area));
 	}
 
 	/** An area of the status in units of the game. */

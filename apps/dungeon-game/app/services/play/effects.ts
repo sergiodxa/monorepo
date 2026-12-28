@@ -14,6 +14,7 @@ import type { AllyLook } from "~/resources/art/allies/look";
 
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { LIGHTS } from "~/resources/art/ascension";
+import { POTION_COLORS } from "~/resources/art/gear";
 
 import { saidBy, VERDICT_COLORS } from "./verdicts";
 
@@ -141,7 +142,9 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	knelt: { bits: { count: 10, paints: DUST, speed: 60 }, ring: "#e04838" },
 	"helped-up": { bits: { count: 18, paints: COMPANY, speed: 40, weight: -70 }, ring: "#58e8c0" },
 	crystal: { bits: { count: 6, paints: LIGHT, speed: 60, weight: 60 } },
-	drank: { bits: { count: 8, paints: ["#90f0a0", "#e0ffe0"], speed: 40, weight: -60 } },
+	drank: {
+		bits: { count: 8, paints: [POTION_COLORS.potion[0], "#ffe0d8"], speed: 40, weight: -60 },
+	},
 	prayed: PRAYER,
 	heard: PRAYER,
 	opened: {
@@ -210,6 +213,12 @@ function bitsOf(kind: AllyKind): ReadonlyArray<string> | null {
 	return look.bits ?? null;
 }
 
+/** What flies off whoever drinks: the color of what was in the bottle, and its light. */
+function sipOf({ kind, potion }: GameEvent): ReadonlyArray<string> | null {
+	if (kind !== "drank" || potion === undefined || potion === "potion") return null;
+	return [POTION_COLORS[potion][0], "#ffffff"];
+}
+
 /** Whether an event is the everyday doing of a companion, which moves nothing but its own sparks. */
 function isOfCompanion({ kind, who }: GameEvent): boolean {
 	return who !== undefined && kind !== "team-blow";
@@ -257,7 +266,7 @@ export class Effects {
 				});
 			}
 			let { count, paints, speed, weight = 260 } = burst.bits ?? { count: 0, paints: [], speed: 0 };
-			let own = event.kind === "ally-hit" && event.ally ? bitsOf(event.ally) : null;
+			let own = event.kind === "ally-hit" && event.ally ? bitsOf(event.ally) : sipOf(event);
 			for (let index = 0; index < count; index++) {
 				let angle = Math.random() * Math.PI * 2;
 				let pace = speed * (0.3 + Math.random() * 0.7);

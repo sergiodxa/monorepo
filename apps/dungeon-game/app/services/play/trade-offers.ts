@@ -29,7 +29,8 @@ import type {
 import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
 
-import { BAGS, CRYSTAL_PRICE } from "~/app/services/game/balance";
+import { BAGS, CRYSTAL_PRICE, STAMINA_POTION } from "~/app/services/game/balance";
+import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
 import { hear } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
@@ -412,14 +413,20 @@ function jobOffers(customer: Customer): Deal[] {
 	return taken === null ? board : [...takenOffers(customer, taken), ...board];
 }
 
+/** What the note of the stamina potion says of it: how long it lasts, and what it saves out of 100. */
+const TIRELESS = {
+	seconds: STAMINA_POTION.lasts,
+	less: Math.round((1 - STAMINA_POTION.cost) * 100),
+} as const;
+
 /** What the shop offers. */
 function shopOffers(customer: Customer): Deal[] {
 	let { priceRate, progress, t } = customer;
-	let counts = {
-		potion: { count: progress.belt.potions, most: beltRoom(progress, "potion") },
-		stone: { count: progress.belt.stones, most: beltRoom(progress, "stone") },
-	};
-	return (["potion", "stone"] satisfies BeltItem[]).map((item) =>
+	let carried = (item: BeltItem) => ({
+		count: countOf(progress.belt, item),
+		most: beltRoom(progress, item),
+	});
+	return BELT_ITEMS.map((item) =>
 		deal(
 			customer,
 			{
@@ -427,7 +434,7 @@ function shopOffers(customer: Customer): Deal[] {
 				icon: item,
 				name: t(`trade.offers.${item}`),
 				price: itemPrice(item, progress, priceRate),
-				note: `${t(`trade.offers.${item}Note`)} ${t("trade.carried", counts[item])}`,
+				note: `${t(`trade.offers.${item}Note`, TIRELESS)} ${t("trade.carried", carried(item))}`,
 				thanks: t(`trade.keepers.shop.${item}`),
 				sound: "buy",
 			},

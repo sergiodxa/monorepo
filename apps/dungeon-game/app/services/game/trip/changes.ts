@@ -257,7 +257,7 @@ export function describeTrip(
 	elapsed: number,
 ): SavedTrip {
 	let { carried, current, floor, hero, progress, seed, shards, trip: memory } = game;
-	let { burning, facing, poisoned, slowed, stamina, venom, wounds } = hero;
+	let { burning, facing, poisoned, slowed, stamina, tireless = 0, venom, wounds } = hero;
 	let at: Vector & { room: number } = { room: current, x: hero.x, y: hero.y };
 	let floors = [...walked].map(([number, { day, rooms }]): SavedFloor => {
 		let fresh = newFloor({ memory, progress, seed }, { day, floor: number });
@@ -277,6 +277,7 @@ export function describeTrip(
 		slowed,
 		poisoned,
 		venom,
+		...(tireless > 0 ? { tireless } : {}),
 		carried,
 		shards,
 		elapsed,

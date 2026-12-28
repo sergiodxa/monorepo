@@ -15,6 +15,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { GameEvent, Progress } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
+import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { needsChant } from "~/app/services/game/magic/spells";
 import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
@@ -97,7 +98,7 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 		case "item":
 			return !weaponsAway && hero.wounds > 0 && belt.potions > 0 && belt.selected === "potion";
 		case "swap":
-			return !weaponsAway && belt.potions > 0 && belt.stones > 0;
+			return !weaponsAway && BELT_ITEMS.filter((item) => countOf(belt, item) > 0).length > 1;
 		case "chant":
 			return !weaponsAway && spellTaught(magic, lesson) !== null;
 		case "cast":

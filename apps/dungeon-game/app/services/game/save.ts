@@ -16,6 +16,7 @@ import type { SavedTrip } from "./trip/save";
 
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
+import { BELT_ITEMS } from "./belt";
 import { CHEATS_SCHEMA, noCheats } from "./cheats/state";
 import { COMPANY_SCHEMA, noCompany } from "./companions/state";
 import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
@@ -152,8 +153,10 @@ const LOST_BAG = s.object({
 /** What the belt holds. */
 const BELT = s.object({
 	potions: s.number(),
+	mana: s.defaulted(s.number(), 0),
+	stamina: s.defaulted(s.number(), 0),
 	stones: s.number(),
-	selected: s.enum_(["potion", "stone"] as const),
+	selected: s.enum_(BELT_ITEMS),
 });
 
 /** What each kind of job asks for. */

@@ -78,7 +78,7 @@ export class Stage {
 		let { view } = this;
 		let { engine, playthrough, renderer, status: moment } = this.#play;
 		if (view === null || renderer === null) return;
-		let status = statusOf(engine, renderer.hud, renderer.hudUnit);
+		let status = statusOf(engine, renderer.hudOf(engine), renderer.hudUnit);
 		this.root?.style.setProperty("--status", `${status.height}px`);
 		let isPlaying = moment === "playing" && frontMenu() === null;
 		this.showTouch?.({

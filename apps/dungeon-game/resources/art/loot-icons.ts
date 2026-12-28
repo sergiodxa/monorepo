@@ -688,6 +688,8 @@ export const LOOT_ICONS = {
 	crystal: ICONS.crystal,
 	gem: GEM,
 	potion: ICONS.potion,
+	mana: ICONS.mana,
+	stamina: ICONS.stamina,
 	stone: ICONS.stone,
 } as const satisfies Record<string, Drawing>;
 
