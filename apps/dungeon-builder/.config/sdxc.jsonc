@@ -1,0 +1,75 @@
+{
+	"$schema": "https://unpkg.com/@sdxc/kit/config.schema.json",
+	"ui": {
+		// Where `sdxc ui add` writes components
+		"directory": "resources/components/ui",
+		// Import prefix for the copies; inferred from tsconfig `paths` when omitted
+		// "alias": "~/components/ui",
+		// Copy a component's tests beside it
+		"tests": false,
+	},
+	"make": {
+		// Route contract `sdxc make controller` adds to, a module in routes/
+		"routes": "web",
+		// Migration chains by name; `--chain <name>` picks one
+		"migrations": { "default": "database/migrations" },
+		// Write a test beside every generated file except migrations and factories
+		"tests": true,
+		// Write a pairing .spec under spec/ for controllers, commands, MCP tools and scaffolds
+		"specs": true,
+		// Stubs here replace the built-in ones; `sdxc make stubs` copies them out
+		"stubs": ".config/sdxc/stubs",
+	},
+	"doctor": {
+		// Folder of the project's own checks, each module run by `sdxc doctor`
+		"checks": ".config/sdxc/checks",
+		"migrations": {
+			// Migration errors `sdxc doctor` steps past, each a file that already ran and the column its error names
+			"accept": [],
+		},
+		"complexity": {
+			// Maximum cyclomatic complexity per function; the complexity check warns above it
+			"max": 4,
+		},
+		"moduleSize": {
+			// Maximum code lines per module; the module-size check warns above it
+			"maxLines": 200,
+		},
+		"crap": {
+			// Maximum CRAP score per function; the crap check warns above it
+			"max": 12,
+			// Istanbul coverage-final.json the crap check reads, relative to the project root
+			"coverage": "coverage/coverage-final.json",
+		},
+		"testRatio": {
+			// Minimum tests/code ratio from sdxc stats; the test-ratio check warns below it
+			"min": 0.3,
+		},
+		"fanOut": {
+			// Maximum distinct modules one file may import; the fan-out check warns above it
+			"max": 15,
+		},
+		"duplication": {
+			// Minimum consecutive code lines that count as a duplicated block
+			"minLines": 8,
+		},
+		"mutation": {
+			// Mutation report JSON the mutation check reads, relative to the project root
+			"report": "reports/mutation/mutation.json",
+			// Maximum surviving mutants the mutation check allows
+			"maxSurvived": 0,
+		},
+	},
+	"run": {
+		// Module `sdxc run` starts, relative to the project root; apps keep the default
+		"entry": "bootstrap/cli.ts",
+	},
+	"ci": {
+		// CI script `sdxc ci` runs, relative to the project root
+		"script": ".config/sdxc/ci.ts",
+	},
+	// Command run on every file the CLI writes or edits, paths appended
+	"format": ["bunx", "vp", "fmt", "--no-error-on-unmatched-pattern"],
+	// Where the CLI keeps its state; commit it with the project
+	"lock": ".config/sdxc.lock.jsonl",
+}

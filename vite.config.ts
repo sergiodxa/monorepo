@@ -783,6 +783,26 @@ export default defineConfig({
 					pool: "threads",
 				},
 			},
+			{
+				/**
+				 * The dungeon builder. Its simulation runs headless in Node; the router tests resolve the
+				 * asset manifest to a stand-in. Rooted at the app for its `~/*` aliases.
+				 */
+				root: "apps/dungeon-builder",
+				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
+				resolve: {
+					tsconfigPaths: true,
+					alias: {
+						"@pitlane/assets/manifest": `${import.meta.dirname}/apps/dungeon-builder/app/test/assets-manifest.ts`,
+					},
+				},
+				test: {
+					name: "dungeon-builder",
+					include: ["**/*.test.ts?(x)"],
+					exclude: [...defaultExclude, "**/*.browser.test.ts?(x)"],
+					pool: "threads",
+				},
+			},
 		],
 	},
 

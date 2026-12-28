@@ -14,6 +14,12 @@
 			"port": 3015
 		},
 		{
+			"name": "dungeon-builder",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": ["run", "--cwd", "apps/dungeon-builder", "dev"],
+			"port": 3016
+		},
+		{
 			"name": "civitas",
 			"runtimeExecutable": "bun",
 			"runtimeArgs": ["run", "--cwd", "apps/civitas", "dev"],
