@@ -200,7 +200,7 @@ test("the fire burns and goes out on the same stones", () => {
 test("the pieces of a place are drawn at full detail, and what is carried is not", () => {
 	let { ARROW, BAG, BED, BOW, PASSAGE } = items;
 
-	expectWhole(PASSAGE.grid, PASSAGE.palette, { width: 44, height: 32 });
+	expectWhole(PASSAGE.grid, PASSAGE.palette, { width: 54, height: 52 });
 	expectWhole(BED.grid, BED.palette, { width: 44, height: 50 });
 	expect([BED, PASSAGE].map((piece) => piece.detail)).toEqual([2, 2]);
 	expect([ARROW, BAG, BOW].filter((item) => item.detail === 2)).toEqual([]);

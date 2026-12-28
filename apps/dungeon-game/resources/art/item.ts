@@ -492,61 +492,7 @@ export const EMBERS: Drawing = {
 	},
 };
 
-/** A ragged opening in the floor, seen from above: earth sinks from its near edge into the dark. */
-export const PASSAGE: Drawing = {
-	detail: 2,
-	grid: [
-		"............oooo...occssso...oooo...........",
-		"..........mMmmssooocsssSssoooccssoo.........",
-		".........ocmssssstossssSttoccsssssto........",
-		".........ossssstttosssSttSossssstttooooo....",
-		".....ooo.ossstttSSootttSSoossstttSSoccsso...",
-		"...ooccsoooottSSoowwooooowwoottSSooccsssso..",
-		"..occsssssowoooowwwwwdwwwwwwwoooowosssssto..",
-		"..ossssSttowwdwwwwwwwdwwwwwwwdwwwwosssttto..",
-		"..ossssSttodddddddddddddddddddddddossttSSo..",
-		"..osstStSSoWWWWWWdWWWWWWWdWWWWWWWdWottSSo...",
-		"...ootSSoodWWWWWWdWWWWWWWdWWWWWWWdWWoooooo..",
-		"..ooooooWWdWWWWWWdWWWWWWWdWWWWWWWdWWWWoccso.",
-		".occsoWWWdddddddddddddddddddddddddddWoccssso",
-		"occsssoWWdddddddddddddddddddddddddddWocssSto",
-		"ocssstoddddddddddddddddddddddddddddddosssSto",
-		"osssttoddddddddddddddddddddddddddddddossStSo",
-		"ossttSoddddddddddddddddddddddddddddddosttSSo",
-		"osttSSodddddddddddddddddddddddddddddddotSSo.",
-		".otSSodddddddddddd111111111ddddddddddddooo..",
-		"..Mmmddddd1111111111111111111111111dddoccso.",
-		".ocmso1111111111111111111111111111111ocsssso",
-		"ocsssso111111111112222222221111111111ossssto",
-		"osssSto111222222233222222222222222211ossstto",
-		"osssSto222222222222222222222222222222ossttSo",
-		"ossStSo222242222223333333332221122222omMmSo.",
-		".otooooo2233333333332233333333333332omcmso..",
-		"..occssso33333333333333333333333333occsssso.",
-		".ocsssssso3333553344444444433333333osssssto.",
-		".ossssstto4444444444444444554444444osssttto.",
-		".ossstttSooooooooooooooooooooooooooossttSSo.",
-		"..otttSSo...........................ottSSo..",
-		"...ooooo.............................oooo...",
-	],
-	palette: {
-		1: "#1c1828",
-		2: "#2e2938",
-		3: "#453e4c",
-		4: "#5e5560",
-		5: "#7d727a",
-		o: "#1a1624",
-		c: "#b8b4d2",
-		s: "#8f8cab",
-		t: "#716d90",
-		S: "#504c6c",
-		m: "#7ba86c",
-		M: "#4f7a58",
-		w: "#3e3956",
-		W: "#28243c",
-		d: "#0c0916",
-	},
-};
+export { PASSAGE } from "./passage";
 
 /** The colors of what a foe says: a light bubble with a dark edge and a red sign. */
 const SPEECH: Palette = { o: "#1a1624", w: "#fff8e4", s: "#e4d4b8", r: "#e83c38", R: "#a82434" };

@@ -8,9 +8,14 @@
 
 import { describe, expect, test } from "vitest";
 
+import { readyProgress } from "../../test/game";
+
 import type { Fixture, Room, Side, Vector } from "./types";
 
-import { BESIDE, createFloor, hasCamp, isSolid, OPPOSITE, STEPS, TILE } from "./floor";
+import { BESIDE, createFloor, hasCamp, isClear, isSolid, OPPOSITE, STEPS, TILE } from "./floor";
+import { furnishFloor, passageIn } from "./floors";
+import { fits } from "./movement";
+import { isCity } from "./world/strata";
 
 const SEEDS = Array.from({ length: 40 }, (_, index) => index + 1);
 
@@ -108,6 +113,25 @@ describe("createFloor", () => {
 			}
 		}
 	});
+
+	test.each([...FLOORS, 15, 20, 33, 50, 65, 80, 97])(
+		"floor %i has its passage in the far wall, with a clear way to both ends",
+		(floor) => {
+			for (let seed of SEEDS) {
+				let rooms = furnishFloor(seed, { ...readyProgress(), passages: [floor] }, floor);
+				let holes = rooms.flatMap((room) =>
+					room.fixtures.filter(({ kind }) => kind === "passage").map((hole) => ({ hole, room })),
+				);
+				expect(holes).toHaveLength(isCity(floor) ? 0 : 2);
+				for (let { hole, room } of holes) {
+					let side = hole.x < 160 && room.id !== 0 ? BESIDE.left : passageIn(room).landing;
+					expect(isSolid(room, hole.x, hole.y - TILE)).toBe(true);
+					expect(fits(room, hole)).toBe(true);
+					expect(isClear(room, side, hole)).toBe(true);
+				}
+			}
+		},
+	);
 
 	test.each(FLOORS)("floor %i stands its foes on free ground, away from arrivals", (floor) => {
 		for (let seed of SEEDS) {

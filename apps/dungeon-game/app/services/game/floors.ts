@@ -14,6 +14,7 @@ import {
 	createFoe,
 	endOf,
 	LANDINGS,
+	WALL_FOOT,
 	sizeOf,
 	stepOffFurniture,
 	TILE,
@@ -57,12 +58,16 @@ function settleBag(bag: DroppedBag, rooms: Room[]): void {
 	Object.assign(bag, stepOffFurniture(rooms[bag.room]!, bag));
 }
 
-/** A floor at the start of a trip. The same playthrough on the same day always finds the same one. */
+/**
+ * A floor at the start of a trip. The same playthrough on the same day always finds the same one. A floor is made
+ * with its passage beside the stairs, as they were first charted, and it opens here in the wall behind.
+ */
 export function furnishFloor(seed: number, progress: Progress, floor: number): Room[] {
 	let { bags, opened, passages } = progress;
 	let rooms = bareFloor(seed, progress, floor);
 	stir(seed, progress, { floor, rooms });
 	for (let { fixtures, id, world } of rooms) {
+		for (let fixture of fixtures) if (fixture.kind === "passage") fixture.y = WALL_FOOT;
 		let isSpent = opened.includes(keyOf(floor, id));
 		for (let fixture of fixtures) if (fixture.kind === "chest") fixture.isOpen = isSpent;
 		for (let fixture of world?.fixtures ?? [])
@@ -88,5 +93,5 @@ export function openPassage(rooms: Room[]): void {
 /** Where the near end of a passage opens in the first room, and where whoever takes it back comes out. */
 export function passageIn({ world }: Room): { spot: Vector; landing: Vector } {
 	if (world?.kind === "safe") return safeZoneWith(world.fixtures).passage;
-	return { spot: LANDINGS.right, landing: BESIDE.right };
+	return { spot: { x: LANDINGS.right.x, y: WALL_FOOT }, landing: BESIDE.right };
 }

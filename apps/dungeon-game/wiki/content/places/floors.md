@@ -32,7 +32,7 @@ The order of the strata is different in every game. [[The Guild]] tells you whic
 - The rooms and the stairs are always in the same place. A room you clear stays empty until you go home. The next time you go down there are enemies again, and on another day they are different ones.
 - Chests, and the [[Graves and the fallen|fallen]] you can search, have something again each new day.
 - A strong enemy guards the way down. You cannot take the stairs or a passage while an enemy in the room has seen you, or with a crystal still lying beside them.
-- Beside the last stairs there is a **passage** back to the entrance. Once you have used it, it works both ways for the rest of the game, so you only cross each floor on foot once.
+- In the room of the last stairs there is a **passage**, the mouth of a cave in the far wall, back to the entrance. Once you have used it, it works both ways for the rest of the game, so you only cross each floor on foot once.
 
 The walls of a floor never move, and the [[Controls|map]] remembers every room you have walked, on this trip or on another. On the small map, an arrow up marks the stairs you came down by, and an arrow down the ones that go further.
 

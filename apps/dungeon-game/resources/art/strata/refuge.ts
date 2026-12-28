@@ -174,7 +174,7 @@ export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): 
 	let hearth = Math.floor(repairer.x / UNITS) - 2;
 	let tent = new Stack(rowOf(shelter));
 	let flat = new Stack(0)
-		.put("sign-bank", middle + 0.75, 1)
+		.put("sign-bank", middle - 0.5, 0.75)
 		.piece("blades", hearth + 4.7, 0.95, 2, 2)
 		.piece("mat-red", startOf(carrier), rowOf(carrier) + 0.7, 3, 1)
 		.piece("mat-green", startOf(merchant), rowOf(merchant) + 0.7, 3, 1)
@@ -183,7 +183,7 @@ export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): 
 		flat.tiles,
 		[],
 		[
-			...lightWalls([1.4, 4.2, 8, 18], [4.3, 8.6], ROOM.columns - 1),
+			...lightWalls([1.4, 4.2, 18], [4.3, 8.6], ROOM.columns - 1),
 			desk.stand(),
 			new Stack(3).piece("hearth", hearth, 0, 3, 4).stand(),
 			new Stack(4).piece("anvil", hearth + 2.5, 3, 2, 2).stand(),

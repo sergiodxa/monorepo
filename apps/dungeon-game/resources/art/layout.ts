@@ -138,6 +138,9 @@ function wallAt(
 	return `cap-${random.bool(0.3) ? random.int(1, VARIANTS.cap - 1) : 0}`;
 }
 
+/** The columns of the far wall where a passage can open, which have no crystal whose light would come from its dark. */
+const MOUTHS: ReadonlyArray<number> = [2, 3, 4, 7, 15, 16, 17];
+
 /** The columns of the far wall with a post, in each building. */
 const POSTS: Readonly<Record<string, ReadonlyArray<number>>> = {
 	guild: [8, 11],
@@ -250,6 +253,7 @@ export function layRoom(
 				put(`${style}-${half}`);
 				if (place === "floor" && style.startsWith("face") && random.bool(0.11)) {
 					let vein = { tile: `vein-${random.int(0, VARIANTS.vein - 1)}`, ...at };
+					if (MOUTHS.includes(column)) continue;
 					layout.ground.push(vein);
 					layout.veins.push(vein);
 				}

@@ -12,7 +12,7 @@ import type { Vector } from "../types";
 
 import type { CityBuilding, WorldFixture, WorldProgress } from "./types";
 
-import { LANDINGS, ROOM, SCREEN, TILE } from "./geometry";
+import { LANDINGS, ROOM, SCREEN, TILE, WALL_FOOT } from "./geometry";
 import { godOfCity } from "./strata";
 
 /** The services somebody attends in every safe zone. */
@@ -35,7 +35,7 @@ export interface SafeZone {
 	fire: Vector;
 	/** Where the people with a memory to tell stand, around the fire. */
 	tellers: ReadonlyArray<Vector>;
-	/** Where the near end of the floor's passage opens, in plain sight, and where whoever takes it comes out. */
+	/** Where the near end of the floor's passage opens in the far wall, and where whoever takes it comes out. */
 	passage: { spot: Vector; landing: Vector };
 	/** The tile of the barrel beside the shop. */
 	barrel: { column: number; row: number };
@@ -46,7 +46,6 @@ export interface SafeZone {
 const FAR_SIDE = {
 	spots: {
 		banker: { x: 96, y: 84 },
-		shrine: { x: 134, y: 76 },
 		repairer: { x: 208, y: 82 },
 		carrier: { x: 280, y: 94 },
 	},
@@ -55,6 +54,8 @@ const FAR_SIDE = {
 		repairer: { x: 232, y: 55 },
 		carrier: { x: 246, y: 104 },
 	},
+	/** The passage, between the bank and the frame of the door. */
+	passage: { spot: { x: 122, y: WALL_FOOT }, landing: { x: 128, y: 88 } },
 	/**
 	 * The counter with the banker's place, the forge with the smith's, the ore, and the stall of the trips up
 	 * to the wall and to whoever attends it. What is behind a service is solid, so it is used from its front.
@@ -70,7 +71,11 @@ const FAR_SIDE = {
 
 /** The two near corners as they are before the seed swaps them: the shop, and the tent with its fire. */
 const NEAR_SIDE = {
-	spots: { merchant: { x: 56, y: 158 }, shelter: { x: 264, y: 158 } },
+	spots: {
+		merchant: { x: 56, y: 158 },
+		shelter: { x: 264, y: 158 },
+		shrine: { x: 128, y: 170 },
+	},
 	keepers: { merchant: { x: 90, y: 160 }, shelter: { x: 298, y: 160 } },
 	fire: { x: 216, y: 157 },
 	tellers: [
@@ -78,7 +83,6 @@ const NEAR_SIDE = {
 		{ x: 200, y: 136 },
 		{ x: 238, y: 138 },
 	],
-	passage: { spot: { x: 128, y: 172 }, landing: { x: 128, y: 146 } },
 	barrel: { column: 1, row: 9 },
 	/** The barrel with the stall, and the tent, each as deep as what it hides behind. */
 	bases: [
@@ -93,12 +97,13 @@ const NEAR_SIDE = {
 export function layOutSafeZone(isSwapped: boolean): SafeZone {
 	let across = ({ x, y }: Vector): Vector => ({ x: isSwapped ? SCREEN.width - x : x, y });
 	let last = ROOM.columns - 1;
-	let { barrel, bases, fire, keepers, passage, spots, tellers } = NEAR_SIDE;
+	let { barrel, bases, fire, keepers, spots, tellers } = NEAR_SIDE;
 	return {
 		spots: {
 			...FAR_SIDE.spots,
 			merchant: across(spots.merchant),
 			shelter: across(spots.shelter),
+			shrine: across(spots.shrine),
 		},
 		keepers: {
 			...FAR_SIDE.keepers,
@@ -107,7 +112,7 @@ export function layOutSafeZone(isSwapped: boolean): SafeZone {
 		},
 		fire: across(fire),
 		tellers: tellers.map(across),
-		passage: { spot: across(passage.spot), landing: across(passage.landing) },
+		passage: FAR_SIDE.passage,
 		barrel: { ...barrel, column: isSwapped ? last - barrel.column : barrel.column },
 		bases: [
 			...FAR_SIDE.bases,

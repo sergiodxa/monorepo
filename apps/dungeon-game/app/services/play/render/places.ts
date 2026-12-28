@@ -20,7 +20,7 @@ import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
 import { statueSpot } from "~/app/services/game/church";
 import { namesToday } from "~/app/services/game/companions/board";
-import { SCREEN, TILE } from "~/app/services/game/floor";
+import { SCREEN, TILE, WALL_FOOT } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { fullnessOf } from "~/app/services/game/library";
@@ -57,7 +57,7 @@ export const LANTERN_TURN = 0.2;
 /** The puffs of smoke over each chimney, and how high they climb. */
 const SMOKE = { puffs: 5, rise: 34, seconds: 4.5 } as const;
 
-/** The fixtures that lie on the floor; the rest stand, and hide what is behind them. */
+/** The fixtures that lie on the floor or are part of the wall; the rest stand, and hide what is behind them. */
 const FLAT: ReadonlySet<Fixture["kind"]> = new Set<Fixture["kind"]>([
 	"passage",
 	"stairs-down",
@@ -449,6 +449,7 @@ function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: World
 	if (kind === "statue") castShadow(brush, fixture.x, fixture.y);
 	let { height, width } = sizeOf(picture);
 	let lift = FLAT.has(fixture.kind) ? snap(height / 2) : height;
+	if (kind === "passage") lift = height + WALL_FOOT - TILE * 3;
 	let { x, y } = kind === "altar" ? statueSpot(fixture) : fixture;
 	let from = { x: snap(x - width / 2), y: y - lift };
 	let { context } = brush;

@@ -225,5 +225,8 @@ export function isInSight(room: MaybeWorld, from: Vector, to: Vector): boolean {
 /** Where the stairs and the passage stand, on opposite sides of the rooms that hold them. */
 export const LANDINGS = { left: { x: 56, y: 76 }, right: { x: 264, y: 76 } } as const;
 
+/** How far down a room the feet of whoever is in front of a hole in the far wall are, as close as they get. */
+export const WALL_FOOT = 54;
+
 /** Where the character stands after coming out of stairs or a passage; no foe waits there. */
 export const BESIDE = { left: { x: 80, y: 90 }, right: { x: 240, y: 90 } } as const;
