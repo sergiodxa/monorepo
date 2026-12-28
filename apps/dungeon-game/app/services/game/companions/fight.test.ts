@@ -27,11 +27,11 @@ import { mindOf } from "../foes/mind";
 import { GUILDMATES } from "../guildmates/cast";
 import { hurt } from "../strikes";
 
-import { BOSS_LIFE, KNEELING, LEAVES, OPENING, SIGNATURE, TEAM_BLOW } from "./balance";
+import { BOSS_LIFE, JOINS, KNEELING, LEAVES, OPENING, SIGNATURE, TEAM_BLOW } from "./balance";
 import { hitWithCompanion } from "./blows";
 import { COMPANIONS, WAYS } from "./cast";
 import { companionsOf, faceBoss } from "./company";
-import { isFighting } from "./fight";
+import { isFighting, stepCompany } from "./fight";
 import { createCompanion } from "./mate";
 import { noCompany } from "./state";
 
@@ -81,6 +81,7 @@ function fightOn(
 	for (let time = 0; time < seconds && until?.() !== true; time += FIXED_STEP) {
 		game.struckIn = game.room;
 		game.leftAlone = 0;
+		game.unready = 0;
 		each?.();
 		game.step(NO_CONTROLS);
 		events.push(...game.takeEvents());
@@ -114,12 +115,51 @@ describe("joining a fight", () => {
 		let foe = firstFoe(game);
 		hold(foe);
 		cut(game, foe);
-		run(game, ALONE.grace + 2);
+		run(game, JOINS.grace - 0.5);
+		expect(isFighting(game)).toBe(true);
+		run(game, 2.5);
 		let { life } = foe;
 		run(game, 4);
 		expect(isFighting(game)).toBe(false);
 		expect(ally.target).toBeNull();
 		expect(foe.life).toBe(life);
+	});
+
+	test("stays in the fight while the character prepares the next hit, up to a limit", () => {
+		let { game } = fightWith("adventurer-1", ["skeleton"], { x: 100, y: 120 });
+		let foe = firstFoe(game);
+		hold(foe);
+		cut(game, foe);
+		run(game, JOINS.grace - 0.5);
+		let draw = (seconds: number) => {
+			for (let time = 0; time < seconds; time += FIXED_STEP) {
+				game.hero.action = {
+					kind: "charge",
+					time,
+					hand: "right",
+					weapon: "bow",
+					isHeavy: false,
+				};
+				stepCompany(game, FIXED_STEP);
+				game.leftAlone += FIXED_STEP;
+			}
+		};
+		draw(1.5);
+		expect(game.leftAlone).toBeGreaterThan(JOINS.grace);
+		expect(isFighting(game)).toBe(true);
+		draw(ALONE.grace);
+		expect(isFighting(game)).toBe(false);
+	});
+
+	test("a chant counts as preparing a hit", () => {
+		let { game } = fightWith("adventurer-1", ["skeleton"], { x: 100, y: 120 });
+		hold(firstFoe(game));
+		game.magic.chant = { slot: 0, spell: "meteor", time: 0, length: 1.5 };
+		stepCompany(game, 1);
+		expect(game.unready).toBe(0);
+		game.magic.chant = null;
+		stepCompany(game, 1);
+		expect(game.unready).toBe(1);
 	});
 
 	test("a blow in one room does not begin the fight of the next", () => {

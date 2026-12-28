@@ -194,6 +194,8 @@ export class Game {
 	helping: Helping | null = null;
 	/** Seconds the allies have fought since the character's own last blow or spell reached a foe. */
 	leftAlone = 0;
+	/** The part of those seconds the character has not spent preparing the next blow, arrow or spell. */
+	unready = 0;
 	progress: Progress;
 	/** The value of the crystals in the bag, at risk until the character is out. */
 	carried = 0;

@@ -30,7 +30,7 @@ import { isAwake, isDodging } from "../foes/state";
 import { isBlocked, move } from "../movement";
 import { isInSight } from "../world/geometry";
 
-import { COMPANION, HELPER, ROLL, SIGNATURE, STANDS } from "./balance";
+import { COMPANION, HELPER, JOINS, ROLL, SIGNATURE, STANDS } from "./balance";
 import {
 	hitWithCompanion,
 	isForCompanions,
@@ -57,9 +57,17 @@ const CLOSES = 0.6;
 /** How far a foe has to get for somebody to drop the blow they prepare, in times their reach. */
 const GIVES_UP = 1.7;
 
-/** Whether the companions attack: the character struck first in this room, and has not stopped since. */
-export function isFighting({ leftAlone, room, struckIn }: Game): boolean {
-	return struckIn === room && leftAlone < ALONE.grace;
+/**
+ * Whether the companions attack: the character struck first in this room, and has not stopped since. Holding
+ * a blow or a chant ready keeps them in the fight only for as long as an ally of a spell would wait.
+ */
+export function isFighting({ leftAlone, room, struckIn, unready }: Game): boolean {
+	return struckIn === room && unready < JOINS.grace && leftAlone < ALONE.grace;
+}
+
+/** Whether the character is preparing a hit: a charged blow, a drawn bow or the chant of a spell. */
+function isPreparing({ hero, magic }: Game): boolean {
+	return hero.action.kind === "charge" || magic.chant !== null;
 }
 
 /** Whether somebody of a way looks after the character's own fight before theirs. */
@@ -341,6 +349,7 @@ export function stepCompanion(game: Game, ally: Companion, seconds: number): voi
 /** Runs what the companions share: the openings of the room, and a word for a character about to fall. */
 export function stepCompany(game: Game, seconds: number): void {
 	stepOpenings(game, seconds);
+	if (!isPreparing(game) && game.room.foes.some(isAwake)) game.unready += seconds;
 	let { hero, voices } = game;
 	let isHurt = hero.wounds >= WOUNDS - 1;
 	if (isHurt && !voices.isHurtTold) voices.isHurtTold = speakUp(game, "hero-hurt");

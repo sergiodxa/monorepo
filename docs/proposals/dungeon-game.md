@@ -1594,8 +1594,8 @@ champions from floor 5.
 - One person asks each day, and sometimes two or three. Up to three requests can be under way, with no last
   day, apart from the job of the Guild. Refusing or giving up costs nothing.
 - They ask to beat a foe with a name, bring parts, find something lost, find somebody who is late, or take
-  something to somebody below. Each person has three of their own, in their own words. They pay from 0.3 to
-  0.5 of a trip to their floor, and 3 points of reputation.
+  something to somebody below. Each person has three of their own, in their own words. They pay from 0.2 to
+  0.33 of a trip to their floor, and 3 points of reputation.
 - A foe people ask about has a title of its own kind, about its place or the harm it does, and never about
   beating the character.
 - An adventurer who comes along is a guest: free, without a share of the crystals, in one of the two places of
@@ -1633,11 +1633,12 @@ champions from floor 5.
   the character cannot change. Their level follows the deepest floor the character has reached.
 - They follow the rules of summoned allies: they walk along through doors and stairs, never block the way, and
   the character's blows do not hurt them. They go for the foe the character attacks, without a button of their
-  own. When the character stops fighting they only defend themselves, and they never use the character's potions.
+  own. Three seconds after the character's last hit they only defend themselves, without counting the time a blow, a
+  bow or a chant takes to prepare. They never use the character's potions.
 - Each one has a signature move that leaves a foe open for a moment. The character's next blow on it is a team
-  blow, with half as much power again, and less on a boss.
+  blow, with 75% more power, and 30% more on a boss.
 - What they bring down gives less experience than what the character does, and the last blow on a boss is always
-  the character's. Each companion in the room gives a boss 20% more life.
+  the character's. Each companion in the room gives a boss 40% more life.
 - Companions have two places of their own, apart from the allies of the spells.
 - One out of life goes down on one knee for 20 seconds. The character can help them up once a trip by holding a
   button beside them. Otherwise the Guild takes them home, where they rest for two days, in both modes. When the

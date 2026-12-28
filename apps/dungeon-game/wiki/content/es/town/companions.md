@@ -35,7 +35,7 @@ Un viaje cuenta cuando vuelven los dos, después de {{companions.TRUST.floors}} 
 
 ## Cómo pelean
 
-Te siguen por las puertas y las escaleras, nunca te tapan el paso, y tus golpes no les hacen daño. Van por el enemigo que atacás, y si dejás de pelear solo se defienden. Su nivel sigue al piso más profundo al que llegaste, y usan su propio equipo. Nunca tocan tus pociones.
+Te siguen por las puertas y las escaleras, nunca te tapan el paso, y tus golpes no les hacen daño. Van por el enemigo que atacás, y {{companions.JOINS.grace}} segundos después de tu último golpe solo se defienden. Cargar un golpe, tensar el arco o preparar un conjuro no cuenta como parar. Su nivel sigue al piso más profundo al que llegaste, y usan su propio equipo. Nunca tocan tus pociones.
 
 | Manera                            | Qué hace                           |
 | --------------------------------- | ---------------------------------- |

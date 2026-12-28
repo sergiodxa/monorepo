@@ -611,6 +611,7 @@ function meet(game: Game, foe: Foe, hit: Hit, harm: Harm): Hit | null {
 function joinFight(game: Game, foe: Foe, harm: Harm, bite: number): number {
 	if (harm !== "melee" && harm !== "bow" && harm !== "spell") return 1;
 	game.leftAlone = 0;
+	game.unready = 0;
 	game.struckIn = game.room;
 	return teamPower(foe, bite);
 }
