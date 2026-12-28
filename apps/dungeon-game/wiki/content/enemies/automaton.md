@@ -14,4 +14,4 @@ Learn the three blows, and count them. Back away from the first two, step out of
 
 Do not get greedy after the first blow. The other two are already on their way.
 
-Lightning goes straight through its plates. Blades and fire do very little. Now and then it leaves a hammer behind.
+Water gets between its plates and rusts what turns inside. Blades and fire do very little. Now and then it leaves a hammer behind.

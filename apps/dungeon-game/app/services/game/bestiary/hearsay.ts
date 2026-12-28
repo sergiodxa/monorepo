@@ -61,6 +61,17 @@ export function isSo(species: FoeSpecies, claim: Exclude<Claim, { kind: "floor" 
 	return claim.kind === "immune" ? immune === claim.damage : resists.includes(claim.damage);
 }
 
+/**
+ * What was told without anything taken for true that no longer is, for a playthrough saved before a kind of
+ * foe changed. A rumor nobody proved yet stays, and a fight settles it as any other.
+ */
+export function stillTrue(told: ReadonlyArray<Telling>): Telling[] {
+	return told.filter(({ claim, species, standing }) => {
+		if (claim.kind === "floor" || standing === "rumor" || standing === "wrong") return true;
+		return isSo(species, claim);
+	});
+}
+
 /** The floors near the deepest one where a kind lives, which are the ones people tell of. */
 function floorsNear(seed: number, progress: Progress, species: FoeSpecies): number[] {
 	let { deepest, world } = progress;

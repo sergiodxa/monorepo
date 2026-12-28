@@ -17,4 +17,4 @@ There are none in camps, safe zones or the boss's room.
 - When you go in, look at the arrows before you choose where to fight.
 - Go with the belt to get away, and make whoever is chasing you come against it.
 - Do not stop to drink a potion on a belt without looking at where it ends.
-- Bring something blunt, something with a point, or lightning. Each of the three who live here is weak to one of them.
+- Bring something blunt, something with a point, or water. Each of the three who live here is weak to one of them.

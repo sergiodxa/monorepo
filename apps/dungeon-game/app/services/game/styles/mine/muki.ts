@@ -36,7 +36,7 @@ export const MUKI = defineMonster({
 			},
 		],
 	},
-	nature: { weak: "slash", resists: ["earth", "fire"] },
+	nature: { weak: "water", resists: ["earth", "fire"] },
 	spoils: { part: "ear", arms: [{ type: "weapon", weapon: "hammer" }] },
 	named: "folk",
 	avoids: ["embers"],

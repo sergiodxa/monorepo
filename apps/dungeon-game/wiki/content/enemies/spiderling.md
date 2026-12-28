@@ -13,4 +13,4 @@ After a while it climbs back up and does it again.
 - **Move when the shadow grows.** Do not run: walk, and roll at the end. It lands where you were and takes a second to get up.
 - **Do not chase the first one.** They drop one after another, and following one leaves you under the next.
 
-It has no armor at all, and one good slash is enough. A wide sword that catches two or three of them at once is the best thing you can bring.
+It has no armor at all, and one good hit is enough. Water sweeps it away. A wide sword that catches two or three of them at once is the best thing you can bring.

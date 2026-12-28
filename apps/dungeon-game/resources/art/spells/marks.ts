@@ -1,22 +1,22 @@
 /**
- * What shows on a figure how it is: on fire, poisoned, slowed or stunned. Each mark leaves the figure in
+ * What shows on a figure how it is: on fire, poisoned, slowed, soaked or stunned. Each mark leaves the figure in
  * sight and comes in the width of a person and in the one of a boss.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Point } from "../creatures/figure";
+import type { Point, Shape } from "../creatures/figure";
 import type { Palette } from "../sprite";
 
 import { ball, flat, limb } from "../creatures/figure";
 
 import type { Animation } from "./effect";
 
-import { animate, around, FIRE, flame, ICE, LIGHTNING, scatter, splinter } from "./effect";
+import { animate, around, FIRE, flame, ICE, LIGHTNING, scatter, splinter, WATER } from "./effect";
 
 /** The states a mark shows. */
-export type StateMark = "burning" | "poisoned" | "slowed" | "stunned";
+export type StateMark = "burning" | "poisoned" | "slowed" | "soaked" | "stunned";
 
 /** A mark on a figure. The anchor of one that goes `over` is the top of the head, and the feet for the rest. */
 export interface MarkAnimation extends Animation {
@@ -32,6 +32,22 @@ const POISON: Palette = {
 	q: "#d088f0",
 	Q: "#8848b0",
 };
+
+/** A drop of water that falls, by its middle, with the light on its left. */
+export function drop([x, y]: Point, size: number): Shape[] {
+	return [
+		flat(
+			[
+				[x, y - size * 2.3],
+				[x + size, y],
+				[x - size, y],
+			],
+			"j",
+		),
+		ball(x, y, size, size, "ijJ"),
+		ball(x - size * 0.35, y - size * 0.2, size * 0.3, size * 0.3, "w"),
+	];
+}
 
 /** The marks for a figure of a width: 16 is a person. */
 function marksOf(width: number): Readonly<Record<StateMark, MarkAnimation>> {
@@ -145,6 +161,32 @@ function marksOf(width: number): Readonly<Record<StateMark, MarkAnimation>> {
 				);
 			}),
 		},
+		soaked: {
+			over: false,
+			...animate({ ...feet, frames: 8, rate: 9 }, WATER, (effect, frame) => {
+				effect.mark(
+					ball(0, 1, half + 2.5, half * 0.34 + 1.4, "G"),
+					ball(0, 1, half * 0.9, half * 0.24 + 0.8, "g"),
+				);
+				for (let index = 0; index < count + 3; index++) {
+					let share = (frame / 8 + index * 0.382) % 1;
+					let side = index % 2 === 0 ? -1 : 1;
+					let x = side * half * (0.35 + scatter(index, 5) * 0.65);
+					let top = -width * (0.5 + scatter(index, 6) * 0.55);
+					let foot = 1 + scatter(index, 7) * 1.6;
+					if (share > 0.8) {
+						effect.mark(
+							ball(x - 1.8, foot - 1, 0.55, 0.55, "w"),
+							ball(x + 1.8, foot - 1, 0.55, 0.55, "w"),
+							ball(x, foot, 1.8, 0.55, "h"),
+						);
+						continue;
+					}
+					let fallen = (share / 0.8) ** 2;
+					effect.draw(...drop([x, top + (foot - top) * fallen], 1.15 + fallen * 0.35));
+				}
+			}),
+		},
 		stunned: {
 			over: true,
 			...animate({ ...head, frames: 6, rate: 10 }, LIGHTNING, (effect, frame) => {
@@ -176,6 +218,7 @@ export const STATE_TINTS: Readonly<Record<StateMark, { color: string; strength: 
 	burning: { color: "#f47c2c", strength: 0.15 },
 	poisoned: { color: "#78c040", strength: 0.21 },
 	slowed: { color: "#70ccf4", strength: 0.27 },
+	soaked: { color: "#2c7cd8", strength: 0.24 },
 	stunned: { color: "#fff078", strength: 0.09 },
 };
 

@@ -17,4 +17,4 @@ No hay en los campamentos, las zonas seguras ni la sala del jefe.
 - Al entrar, mirá las flechas antes de elegir dónde pelear.
 - Usá la cinta a favor para alejarte, y hacé que quien te persigue venga en contra.
 - No te pares a tomar una poción arriba de una cinta sin mirar dónde termina.
-- Llevá algo contundente, algo con punta o rayos. Cada uno de los tres que viven acá es débil a una de esas cosas.
+- Llevá algo contundente, algo con punta o agua. Cada uno de los tres que viven acá es débil a una de esas cosas.

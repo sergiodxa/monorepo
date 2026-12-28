@@ -54,7 +54,7 @@ export const MAGMA_SNAIL = defineMonster({
 			},
 		],
 	},
-	nature: { weak: "blunt", resists: ["slash", "fire"] },
+	nature: { weak: "water", resists: ["slash", "fire"] },
 	spoils: { part: "hide" },
 	named: "crawlers",
 	missions: ["reaping", "giant", "anvil", "champion", "omen"],

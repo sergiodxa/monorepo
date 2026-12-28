@@ -11,4 +11,4 @@ Se mantiene lejos, y retrocede cuando te acercás.
 
 La ola es larga y angosta. Salí de la fila hacia un costado, no hacia atrás, y caminá hasta el sacerdote mientras recupera el aire.
 
-Si empieza a cantar tenés dos respuestas: pegarle antes de que termine, o asegurarte de que sus compañeros estén en piso seco. Cuando la compuerta esté por abrirse, llevá la pelea lejos de las piedras azules. Con tanta agua encima, es débil al rayo.
+Si empieza a cantar tenés dos respuestas: pegarle antes de que termine, o asegurarte de que sus compañeros estén en piso seco. Cuando la compuerta esté por abrirse, llevá la pelea lejos de las piedras azules. Con tanta agua encima, es débil al rayo. Más agua le hace muy poco.

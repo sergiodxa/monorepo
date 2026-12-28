@@ -7,7 +7,7 @@ Lerna, la hidra de muchas cabezas, ocupa la última sala de [[Las ruinas inundad
 
 ## Cómo vencerla
 
-Es muy lenta, así que la distancia la elegís vos. De cerca solo tiene la mordida: esperala, rodá hacia un costado y pegale desde ahí. De lejos solo gastás aguante esquivando veneno. Derribá primero a las medusas, para que sus descargas no te cierren la salida.
+Es muy lenta, así que la distancia la elegís vos. De cerca solo tiene la mordida: esperala, rodá hacia un costado y pegale desde ahí. De lejos solo gastás aguante esquivando veneno. Derribá primero a las medusas, para que sus descargas no te cierren la salida. Nació en el agua, y los hechizos de agua le hacen poco.
 
 <spoiler>
 

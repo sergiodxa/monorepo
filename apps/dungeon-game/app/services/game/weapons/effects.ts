@@ -1,12 +1,15 @@
 /**
- * What a hit does to a foe besides its wound: stun, push, pierce, burn, slow and poison. A weapon, an
+ * What a hit does to a foe besides its wound: stun, push, pierce, burn, slow, poison and soak. A weapon, an
  * arrow, a spell and a piece of gear all call the same functions, so an effect always means one thing.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DamageType } from "../damage";
 import type { EffectId, Foe, Property, Vector } from "../types";
+
+import { isBoss } from "../foes/bosses";
 
 /** What the effects that last do while they last. */
 export const AILMENTS = {
@@ -14,6 +17,8 @@ export const AILMENTS = {
 	slow: 0.55,
 	/** The life and the stamina poison takes each second, past any armor. */
 	poison: { life: 0.14, stamina: 16 },
+	/** What lightning and ice are multiplied by on a soaked foe, and on a boss, whose long fight adds up more of them. */
+	soak: { common: 1.25, boss: 1.15 },
 	/** The longest any of them can last, however many times it is given. */
 	most: 8,
 } as const;
@@ -32,12 +37,17 @@ export interface HitEffects {
 	slow?: number;
 	/** Seconds poisoned. */
 	poison?: number;
+	/** Seconds soaked. */
+	soak?: number;
 	/** Pixels the character is pulled toward whoever hit them; below zero, pushed away. */
 	drag?: number;
 }
 
 /** The effects a hit carries on its own, in the order they are added up. */
 const ON_HIT = ["stun", "push", "pierce", "burn", "slow", "poison"] as const;
+
+/** The types of damage that go through water, and hurt a soaked foe more. */
+const THROUGH_WATER: ReadonlySet<DamageType> = new Set(["lightning", "ice"] as const);
 
 /** Seconds of slowness for a whole share of speed lost, which is how items measure it. */
 const SLOWED_FOR = 8;
@@ -54,6 +64,8 @@ export function joinEffects(one: HitEffects = {}, other: HitEffects = {}): HitEf
 		let amount = (one[effect] ?? 0) + (other[effect] ?? 0);
 		if (amount > 0) sum[effect] = effect === "pierce" ? Math.min(1, amount) : amount;
 	}
+	let soaked = (one.soak ?? 0) + (other.soak ?? 0);
+	if (soaked > 0) sum.soak = soaked;
 	return sum;
 }
 
@@ -93,8 +105,29 @@ function lasting(left: number, seconds: number): number {
 	return Math.min(AILMENTS.most, Math.max(left, seconds));
 }
 
-/** Sets a foe on fire for some seconds; the engine burns it from then on. */
+/** Whether a foe is soaked: lightning and ice hurt it more, and it cannot catch fire until it dries. */
+export function isSoaked({ soaked }: Pick<Foe, "soaked">): boolean {
+	return soaked > 0;
+}
+
+/** Soaks a foe for some seconds, which puts out the fire on it. */
+export function soak(foe: Foe, seconds: number): void {
+	foe.soaked = lasting(foe.soaked, seconds);
+	if (isSoaked(foe)) foe.burning = 0;
+}
+
+/** What a hit with a type of damage is multiplied by for the water on a foe. */
+export function throughWater(
+	foe: Pick<Foe, "soaked" | "species">,
+	damage: DamageType | undefined,
+): number {
+	if (!isSoaked(foe) || damage === undefined || !THROUGH_WATER.has(damage)) return 1;
+	return isBoss(foe.species) ? AILMENTS.soak.boss : AILMENTS.soak.common;
+}
+
+/** Sets a foe on fire for some seconds, unless it is soaked; the engine burns it from then on. */
 export function burn(foe: Foe, seconds: number): void {
+	if (isSoaked(foe)) return;
 	foe.burning = lasting(foe.burning, seconds);
 }
 
@@ -108,8 +141,9 @@ export function poison(foe: Foe, seconds: number): void {
 	foe.poisoned = lasting(foe.poisoned, seconds);
 }
 
-/** Gives a foe what stays with it after a hit: fire, slowness and poison. */
+/** Gives a foe what stays with it after a hit: water, fire, slowness and poison. */
 export function leave(foe: Foe, effects: HitEffects): void {
+	if (effects.soak !== undefined) soak(foe, effects.soak);
 	if (effects.burn !== undefined) burn(foe, effects.burn);
 	if (effects.slow !== undefined) slow(foe, effects.slow);
 	if (effects.poison !== undefined) poison(foe, effects.poison);
@@ -120,9 +154,10 @@ export function paceOf(foe: Foe): number {
 	return foe.slowed > 0 ? AILMENTS.slow : 1;
 }
 
-/** Runs the slow and the poison of a foe for a step. The caller removes one left without life. */
+/** Runs the slow, the water and the poison of a foe for a step. The caller removes one left without life. */
 export function stepAilments(foe: Foe, seconds: number): void {
 	foe.slowed = Math.max(0, foe.slowed - seconds);
+	foe.soaked = Math.max(0, foe.soaked - seconds);
 	if (foe.poisoned <= 0) return;
 	foe.poisoned = Math.max(0, foe.poisoned - seconds);
 	foe.life = Math.max(0, foe.life - AILMENTS.poison.life * seconds);

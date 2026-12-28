@@ -7,7 +7,7 @@ Lerna, the Hydra of Many Heads, fills the last room of [[The flooded ruins]], wi
 
 ## How to beat her
 
-She is very slow, so you decide the distance. Up close there is only the bite: wait for it, roll past it and hit from the side. Far away you only spend stamina avoiding venom. Bring the jellyfish down first, so their shocks do not close your way out.
+She is very slow, so you decide the distance. Up close there is only the bite: wait for it, roll past it and hit from the side. Far away you only spend stamina avoiding venom. Bring the jellyfish down first, so their shocks do not close your way out. She was born in the water, and water spells do little to her.
 
 <spoiler>
 

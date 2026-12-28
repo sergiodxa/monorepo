@@ -340,6 +340,29 @@ describe("saves", () => {
 		expect((await read(JSON.stringify(save))).bestiary).toEqual(progress.bestiary);
 	});
 
+	test("one from before a foe changed forgets what is no longer so, and keeps its rumors", async () => {
+		let progress = readyProgress();
+		let about = { species: "salamander", by: "neighbor-1", day: 1 } as const;
+		let weak = { kind: "weak", damage: "ice" } as const;
+		let fire = { kind: "resists", damage: "fire" } as const;
+		let rumor = { ...about, claim: weak, standing: "rumor" } as const;
+		let proven = { ...about, claim: fire, standing: "known" } as const;
+		let floor = { ...about, claim: { kind: "floor", floor: 47 }, standing: "right" } as const;
+		progress.bestiary.told = [
+			{ ...about, claim: weak, standing: "known" },
+			{ ...about, claim: weak, standing: "right" },
+			rumor,
+			proven,
+			floor,
+		];
+		progress.findings = [{ species: "salamander", damage: "ice", times: 3 }];
+		let save = { version: SAVE_VERSION, seed: 3, look: DEFAULT_LOOK, progress, trip: null };
+		let opened = await read(JSON.stringify(save));
+
+		expect(opened.bestiary.told).toEqual([rumor, proven, floor]);
+		expect(known(opened, "salamander")).toEqual(["resists"]);
+	});
+
 	test("one from before each depth had its count shares its falls among the floors of each", async () => {
 		let progress = studied("skeleton", 4, 40, 5);
 		progress.bestiary.pages[0]!.met = [{ from: 13, to: 17 }];

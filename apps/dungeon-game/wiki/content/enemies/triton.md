@@ -11,4 +11,4 @@ It keeps its distance, and backs away when you come closer.
 
 Watch its hands. While they are empty, it is the best moment to run at it: until the trident is back it can only slap you.
 
-Step aside when it throws, and do not stop on the line between the trident and its owner, because that is the way back. You can also hit the trident as it comes and send it back early, against whoever threw it. All its life in the water makes it weak to lightning.
+Step aside when it throws, and do not stop on the line between the trident and its owner, because that is the way back. You can also hit the trident as it comes and send it back early, against whoever threw it. All its life in the water makes it weak to lightning, and hard to hurt with water.

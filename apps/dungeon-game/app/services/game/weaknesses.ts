@@ -41,7 +41,7 @@ interface BossNature extends MagicalNature {
 const BOSS_NATURES = {
 	minotaur: { weak: "pierce", resists: ["darkness", "ice"], immune: "earth" },
 	arachne: { weak: "fire", resists: ["earth", "wind"], immune: "darkness" },
-	hydra: { weak: "lightning", resists: ["ice", "earth"], immune: "darkness" },
+	hydra: { weak: "lightning", resists: ["water", "earth"], immune: "darkness" },
 	talos: { weak: "blunt", resists: ["wind", "ice"], immune: "fire" },
 	fenrir: { weak: "fire", resists: ["wind", "darkness"], immune: "ice" },
 	forerunner: { weak: "light", resists: ["wind", "earth"], immune: "darkness" },
@@ -79,21 +79,21 @@ export const NATURES: Readonly<Record<FoeSpecies, Nature>> = {
 	wasp: { weak: "ice", resists: ["darkness", "earth"] },
 	hunter: { weak: "pierce", resists: ["wind", "light"] },
 
-	eel: { weak: "pierce", resists: ["lightning", "ice"] },
+	eel: { weak: "pierce", resists: ["lightning", "water"] },
 	drowned: { weak: "light", resists: ["darkness", "ice"] },
 	crab: { weak: "blunt", resists: ["slash", "pierce"] },
 	siren: { weak: "lightning", resists: ["wind", "darkness"] },
 	jelly: { weak: "fire", resists: ["blunt", "pierce"] },
 
 	golem: { weak: "blunt", resists: ["pierce", "lightning"] },
-	salamander: { weak: "ice", resists: ["fire", "earth"] },
+	salamander: { weak: "water", resists: ["fire", "earth"] },
 	imp: { weak: "wind", resists: ["fire", "darkness"] },
 	"smith-shade": { weak: "light", resists: ["darkness", "blunt"] },
 	turret: { weak: "lightning", resists: ["pierce", "earth"] },
 
 	"ice-wolf": { weak: "fire", resists: ["ice", "wind"] },
 	fallen: { weak: "light", resists: ["darkness", "pierce"] },
-	wisp: { weak: "wind", resists: ["slash", "ice"] },
+	wisp: { weak: "water", resists: ["slash", "ice"] },
 	"frost-archer": { weak: "blunt", resists: ["pierce", "earth"] },
 	wight: { weak: "light", resists: ["darkness", "slash"] },
 

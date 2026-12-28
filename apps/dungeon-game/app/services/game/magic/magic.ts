@@ -14,6 +14,7 @@ import { calledBy } from "../allies/kinds/index";
 import { Orders } from "../allies/orders";
 import { HECATE } from "../balance";
 import { damageOfSpell } from "../damage";
+import { isSoaked } from "../weapons/effects";
 
 import type { PointerInput, Pointing } from "./aim";
 import type { Landing } from "./craft";
@@ -414,7 +415,7 @@ export class Magic {
 }
 
 /**
- * Kagutsuchi's blessing: fire passes from a burning foe to those near it, whatever lit it. Each time it
+ * Kagutsuchi's blessing: fire passes from a burning foe to the dry ones near it, whatever lit it. Each time it
  * passes it burns for less, so it always goes out.
  */
 export function spreadFire({ room }: Pick<SpellWorld, "room">): void {
@@ -423,7 +424,7 @@ export function spreadFire({ room }: Pick<SpellWorld, "room">): void {
 		let time = source.burning * FIRE_SPREAD.share;
 		if (time < FIRE_SPREAD.least) continue;
 		for (let foe of room.foes) {
-			if (foe.burning > 0) continue;
+			if (foe.burning > 0 || isSoaked(foe)) continue;
 			if (Math.hypot(foe.x - source.x, foe.y - source.y) > FIRE_SPREAD.reach) continue;
 			foe.burning = time;
 		}

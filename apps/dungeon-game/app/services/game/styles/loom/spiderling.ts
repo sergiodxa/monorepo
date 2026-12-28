@@ -50,7 +50,7 @@ export const SPIDERLING = defineMonster({
 			},
 		],
 	},
-	nature: { weak: "slash", resists: ["darkness", "earth"] },
+	nature: { weak: "water", resists: ["darkness", "earth"] },
 	spoils: { part: "fang" },
 	named: "crawlers",
 	avoids: ["call", "shadow"],

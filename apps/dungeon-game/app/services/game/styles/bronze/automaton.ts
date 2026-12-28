@@ -70,7 +70,7 @@ export const AUTOMATON = defineMonster({
 			},
 		],
 	},
-	nature: { weak: "lightning", resists: ["slash", "fire"] },
+	nature: { weak: "water", resists: ["slash", "fire"] },
 	spoils: { arms: [{ type: "weapon", weapon: "hammer" }] },
 	named: "stones",
 	missions: ["giant", "anvil", "champion", "omen"],

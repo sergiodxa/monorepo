@@ -14,4 +14,4 @@ Aprendete los tres golpes y contalos. Alejate de los dos primeros, salí de la m
 
 No te tientes después del primer golpe. Los otros dos ya están en camino.
 
-Los rayos le atraviesan las placas. El filo y el fuego le hacen muy poco. Cada tanto deja un martillo.
+El agua se le mete entre las placas y le oxida lo que gira adentro. El filo y el fuego le hacen muy poco. Cada tanto deja un martillo.

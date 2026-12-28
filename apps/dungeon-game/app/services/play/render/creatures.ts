@@ -16,6 +16,7 @@ import { isAshes } from "~/app/services/game/foes/falls";
 import { SPECIES } from "~/app/services/game/foes/species";
 import { isTired, signalOf } from "~/app/services/game/foes/state";
 import { isEmptyHanded } from "~/app/services/game/foes/throws";
+import { isSoaked } from "~/app/services/game/weapons/effects";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { snap } from "~/resources/art/sprite";
@@ -121,11 +122,13 @@ export function postureOf(foe: Foe, time: number): Posture {
 const STIRS = 0.6;
 
 /** The color a foe takes now: white for the instant of a hit, or the one of the state it suffers. */
-export function toneOf({ action, burning, poisoned, slowed }: Foe): Tone | null {
+export function toneOf(foe: Foe): Tone | null {
+	let { action, burning, poisoned, slowed } = foe;
 	if (action.kind === "stagger" && action.time < FLASH) return "flash";
 	if (burning > 0) return "burning";
 	if (slowed > 0) return "slowed";
-	return poisoned > 0 ? "poisoned" : null;
+	if (poisoned > 0) return "poisoned";
+	return isSoaked(foe) ? "soaked" : null;
 }
 
 /** How large a creature is drawn; a boss is already as large as it gets. */

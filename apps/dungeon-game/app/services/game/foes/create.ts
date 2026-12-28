@@ -76,6 +76,7 @@ export function createFoe(
 		burning: 0,
 		slowed: 0,
 		poisoned: 0,
+		soaked: 0,
 		noticed: 0,
 		surprised: false,
 		walked: 0,

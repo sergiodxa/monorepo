@@ -145,6 +145,21 @@ export const NECROMANCY: Palette = {
 	D: "#48c8a828",
 };
 
+/** The colors of water: foam at its edge, and the blue of the deep sea under it. */
+export const WATER: Palette = {
+	o: "#102a58",
+	w: "#f4fdff",
+	i: "#a4e4f0",
+	j: "#44a8e4",
+	J: "#2670c4",
+	K: "#1a4690",
+	h: "#e4faff98",
+	g: "#64c0ec88",
+	G: "#2c7ccc88",
+	d: "#2c84cc60",
+	D: "#2c84cc34",
+};
+
 /** An effect in progress, whose places are in units from the point it stands on. */
 export class Effect {
 	#keys: string[][];

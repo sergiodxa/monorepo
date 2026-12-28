@@ -39,7 +39,7 @@ export const PUFFER = defineMonster({
 			},
 		],
 	},
-	nature: { weak: "pierce", resists: ["ice", "wind"] },
+	nature: { weak: "pierce", resists: ["water", "wind"] },
 	spoils: { part: "hide" },
 	named: "beasts",
 	flies: true,

@@ -72,7 +72,7 @@ import {
 	isHiding,
 	toughnessOf,
 } from "./foes";
-import { isBoss } from "./foes/bosses";
+import { hasBar, isBoss } from "./foes/bosses";
 import { outlive } from "./foes/falls";
 import { isLone } from "./foes/guardian";
 import { mindOf } from "./foes/mind";
@@ -136,7 +136,15 @@ import { earnTrophy } from "./trophies";
 import { strikeUnseen } from "./veil";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
 import { isFinisher } from "./weapons/chain";
-import { effectsOfHit, leave, push as shove, stepAilments, stun } from "./weapons/effects";
+import {
+	burn,
+	effectsOfHit,
+	leave,
+	push as shove,
+	stepAilments,
+	stun,
+	throughWater,
+} from "./weapons/effects";
 import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
 import { isShooting } from "./weapons/moves";
 import { hitDummy } from "./yard";
@@ -378,8 +386,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		game.emit("flowed", hero);
 	}
 	if (ambush !== PLAIN_HIT) game.train("dexterity", NEITH.earns, foe);
-	if (harm === "melee" && hero.action.kind === "spin")
-		foe.burning = Math.max(foe.burning, flameOf(progress));
+	if (harm === "melee" && hero.action.kind === "spin") burn(foe, flameOf(progress));
 	let properties = [...worn, ...(weapon?.properties ?? [])];
 	let returns = amountOf(properties, "stamina");
 	breathe(game, returns + breath);
@@ -661,6 +668,11 @@ function tellStruck(
 	});
 }
 
+/** What water multiplies the wounds of a hit by: a life bar loses its power, where the water counts already. */
+function wetBite({ species }: Foe, wet: number): number {
+	return hasBar(species) ? 1 : wet;
+}
+
 /** Leaves on a foe what stays with it after a hit, which from then on is the character's unless a companion landed it. */
 function leaveOn(foe: Foe, harm: Harm, effects: HitEffects = {}): void {
 	leave(foe, effects);
@@ -695,7 +707,8 @@ export function hurt(
 ): boolean {
 	let team = joinFight(game, foe, harm, bite);
 	let insight = insightOn(game.progress, foe.species, game.floor);
-	let landed = meet(game, foe, { ...coming, power: coming.power * team * insight }, harm);
+	let wet = throughWater(foe, coming.damage);
+	let landed = meet(game, foe, { ...coming, power: coming.power * team * insight * wet }, harm);
 	if (landed === null) return false;
 	let verdict = verdictOf(foe, landed.damage, game.floor);
 	let factor = factorOf(verdict, game.floor);
@@ -756,7 +769,11 @@ export function hurt(
 	else
 		foe.life = Math.max(
 			harm === "companion" ? leftToHero(foe) : 0,
-			foe.life - biteOf(foe, bite * kept * team * insight, { factor, power: power * factor }),
+			foe.life -
+				biteOf(foe, bite * kept * team * insight * wetBite(foe, wet), {
+					factor,
+					power: power * factor,
+				}),
 		);
 	let ally = harm === "ally" && spell !== undefined ? calledBy(spell) : null;
 	game.emit(outcome.result === "stopped" || kept < 1 ? "stopped" : "hit", foe, {

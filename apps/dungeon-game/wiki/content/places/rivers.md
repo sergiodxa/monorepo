@@ -17,5 +17,5 @@ Between two jets you can walk over a crack and nothing happens. There are none i
 - When you go in, watch one round. After that you know which crack is next.
 - Stand on the far side of a crack that is swelling, so whoever is chasing you walks over it.
 - Listen for the bubbles: they are louder the closer you are.
-- Bring something blunt, ice or wind. Each of the three who live here is weak to one of them.
+- Bring water, ice or wind. Each of the three who live here is weak to one of them.
 - Keep away from the bank until you know whether there is a snake in the lava.

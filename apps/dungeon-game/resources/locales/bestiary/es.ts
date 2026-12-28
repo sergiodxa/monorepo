@@ -60,6 +60,7 @@ export default {
 			earth: "la tierra",
 			light: "la luz",
 			darkness: "la oscuridad",
+			water: "el agua",
 		},
 		beaten: "Victorias: {$count}",
 		/** Where everybody knows how to hit it harder, and how many fell on the way there. */

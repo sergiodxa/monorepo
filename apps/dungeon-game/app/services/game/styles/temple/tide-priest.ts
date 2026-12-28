@@ -56,7 +56,7 @@ export const TIDE_PRIEST = defineMonster({
 			},
 		],
 	},
-	nature: { weak: "lightning", resists: ["ice", "wind"] },
+	nature: { weak: "lightning", resists: ["water", "wind"] },
 	spoils: { arms: [{ type: "weapon", weapon: "staff" }] },
 	named: "spirits",
 	avoids: ["shadow", "embers"],

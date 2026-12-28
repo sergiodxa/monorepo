@@ -13,4 +13,4 @@ You have two ways, and both start by watching the ring.
 - **Leave it.** The charge takes a moment to land and another to burst, enough to walk out of the ring.
 - **Send it back.** Hit the charge while it is on the floor or about to land, with any weapon or an arrow, and it flies back to him and bursts on enemies instead of you.
 
-The burst also hurts other enemies, so stand where the charge will fall among them and then leave. Once you reach him he has no answer: he is small, with little armor, and weak to a sharp edge.
+The burst also hurts other enemies, so stand where the charge will fall among them and then leave. Once you reach him he has no answer: he is small, with little armor, and weak to water, like his powder.

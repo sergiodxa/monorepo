@@ -18,6 +18,7 @@ import type { WeaponItem } from "./types";
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
 import { BELT_ITEMS } from "./belt";
+import { stillTrue } from "./bestiary/hearsay";
 import { bestiaryFrom } from "./bestiary/older";
 import { BESTIARY_SCHEMA } from "./bestiary/state";
 import { CHEATS_SCHEMA, noCheats } from "./cheats/state";
@@ -313,10 +314,11 @@ const SAVE = s
 			library: library ?? libraryFrom(progress),
 		})),
 	})
-	.transform(({ progress: { bestiary, ...progress }, ...save }) => ({
-		...save,
-		progress: { ...progress, bestiary: bestiary ?? bestiaryFrom(save.seed, progress) },
-	}));
+	.transform(({ progress: { bestiary: kept, ...progress }, ...save }) => {
+		let bestiary = kept ?? bestiaryFrom(save.seed, progress);
+		bestiary.told = stillTrue(bestiary.told);
+		return { ...save, progress: { ...progress, bestiary } };
+	});
 
 /** The trip in progress, for a playthrough saved on a floor. */
 const TRIP = s.object({ trip: s.defaulted(s.nullable(tripSchema(ITEM)), null) });

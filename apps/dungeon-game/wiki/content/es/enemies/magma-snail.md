@@ -11,4 +11,4 @@ El caparazón frena lo que viene de frente, y su rastro quema a quien camina jus
 
 Ponete de espaldas a una pared y esperá el giro. Hacete a un lado o rodá en el último momento: choca contra la pared y queda aturdido con el cuerpo afuera, y no vas a tener una oportunidad mejor. Si no hay una pared cerca, dale la vuelta, porque gira despacio, y pegale de costado sin pisar el rastro.
 
-Algo contundente le rompe el caparazón. Una espada le resbala, y el fuego le hace muy poco.
+El agua le enfría el caparazón hasta que se raja. Una espada le resbala, y el fuego le hace muy poco.

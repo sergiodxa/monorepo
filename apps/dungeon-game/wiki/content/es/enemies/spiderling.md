@@ -13,4 +13,4 @@ Al rato vuelve a subir y empieza de nuevo.
 - **Movete cuando crece la sombra.** No hace falta correr: caminá, y rodá al final. Cae donde estabas y tarda un segundo en acomodarse.
 - **No persigas a la primera.** Caen una atrás de la otra, y si seguís a una quedás abajo de la siguiente.
 
-No tiene nada de armadura, y alcanza con un buen tajo. Una espada ancha que agarre a dos o tres juntas es lo mejor que podés traer.
+No tiene nada de armadura, y alcanza con un buen golpe. El agua la barre. Una espada ancha que agarre a dos o tres juntas es lo mejor que podés traer.

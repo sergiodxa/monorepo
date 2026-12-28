@@ -11,4 +11,4 @@ Its shell stops what comes from the front, and it burns whoever walks right behi
 
 Put a wall at your back and wait for the spin. Step or roll aside at the last moment: it hits the wall and stays stunned with its body out, which is the best chance you will get. Without a wall near, walk around it, because it turns slowly, and hit it from the side without stepping on its trail.
 
-Something blunt breaks its shell. A sword slides off it, and fire does very little.
+Water cools its shell until it cracks. A sword slides off it, and fire does very little.

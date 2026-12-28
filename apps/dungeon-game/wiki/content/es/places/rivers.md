@@ -17,5 +17,5 @@ Entre un chorro y otro podés caminar por arriba de una grieta sin que pase nada
 - Al entrar, mirá una vuelta completa. Después ya sabés cuál es la grieta que sigue.
 - Ponete del otro lado de una grieta que se está hinchando, para que quien te persigue le pase por arriba.
 - Prestale atención a las burbujas: suenan más fuerte cuanto más cerca estás.
-- Llevá algo contundente, hielo o viento. Cada uno de los tres que viven acá es débil a una de esas cosas.
+- Llevá agua, hielo o viento. Cada uno de los tres que viven acá es débil a una de esas cosas.
 - No te acerques a la orilla hasta saber si hay una serpiente en la lava.

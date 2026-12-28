@@ -40,7 +40,7 @@ export function turnToAshes(game: Game, foe: Foe, after: number): void {
 	mind.hasFallen = true;
 	mind.marks = [];
 	mind.rite = null;
-	Object.assign(foe, { life: EMBER, burning: 0, poisoned: 0, slowed: 0 });
+	Object.assign(foe, { life: EMBER, burning: 0, poisoned: 0, slowed: 0, soaked: 0 });
 	foe.armor.condition = 0;
 	foe.action = { kind: "act", time: 0, length: after, move: ASHES, aim: { x: 0, y: 0 } };
 	game.emit("hid", foe);

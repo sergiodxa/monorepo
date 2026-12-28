@@ -18,6 +18,7 @@ export default {
 		earth: "earth",
 		light: "light",
 		darkness: "darkness",
+		water: "water",
 	},
 	verdicts: { weak: "Weak", resists: "Resists", immune: "Immune" },
 };

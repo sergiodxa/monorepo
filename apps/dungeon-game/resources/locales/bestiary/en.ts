@@ -60,6 +60,7 @@ export default {
 			earth: "earth",
 			light: "light",
 			darkness: "darkness",
+			water: "water",
 		},
 		beaten: "Beaten: {$count}",
 		/** Where everybody knows how to hit it harder, and how many fell on the way there. */

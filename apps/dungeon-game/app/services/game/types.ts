@@ -288,6 +288,8 @@ export interface Foe extends Vector {
 	slowed: number;
 	/** Seconds left of poison. */
 	poisoned: number;
+	/** Seconds left until it is dry; `isSoaked` answers whether it is wet now. */
+	soaked: number;
 	/** Seconds left of the sign that it has noticed the character; zero while it shows none. */
 	noticed: number;
 	/** Whether a hit it never saw coming woke it, until it turns to the character and shows its sign. */
