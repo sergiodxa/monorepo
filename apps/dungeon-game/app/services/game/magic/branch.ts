@@ -42,6 +42,8 @@ export interface BoltNumbers {
 	count: number;
 	/** The angle between two of them, in radians. */
 	spread: number;
+	/** The radians each second it turns toward the foe closest to its way, for one that flies after them. */
+	turns?: number;
 }
 
 /** What a hit gives back: for each one, and the most in a cast. */
@@ -65,6 +67,12 @@ export interface SpellData {
 	bolt?: BoltNumbers;
 	/** How a bolt that explodes does it, for one that bursts in its own way. */
 	explosion?: { radius: number; share: number; bite: number };
+	/**
+	 * For one that leaves with the press and goes on until its button is let go: the seconds it lasts at the least,
+	 * paid for as it leaves, and the ones after which it asks for its whole wait. Its mana is then the price of each
+	 * second, and its cooldown starts when it ends, shorter for one let go earlier.
+	 */
+	held?: { least: number; full: number };
 	/** Seconds it leaves a foe unable to act, once it stuns. */
 	stun?: number;
 	/** Seconds a foe is poisoned after it touches it, once it poisons. */

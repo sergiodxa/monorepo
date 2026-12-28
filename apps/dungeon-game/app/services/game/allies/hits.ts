@@ -95,6 +95,16 @@ export function isPaired(game: Game, { form }: Teammate, foe: Foe): boolean {
 	return pairs !== undefined && game.lastStruck === foe && game.leftAlone <= pairs.within;
 }
 
+/** Gives the character the mana that goes with a hit of an ally, until it has given all it can. */
+export function feed({ magic }: Game, ally: Ally): void {
+	let { feeds } = ally.form;
+	if (feeds === undefined) return;
+	let { each, most } = hasEffect(ally, "mana") ? feeds.more : feeds;
+	let given = Math.max(0, Math.min(each, most - ally.fed));
+	ally.fed += given;
+	magic.restore(given);
+}
+
 /** Lands a hit of an ally on a foe, and answers whether it got past its shield. */
 export function hitFoe(
 	game: Game,
@@ -125,6 +135,7 @@ export function hitFoe(
 	if (held > 0) weave(game, ally, foe, held);
 	noteRally(game, ally, foe);
 	followHit(game, foe, named, { damage, power });
+	feed(game, ally);
 	game.train("magic", ALLY_EARNS, foe);
 	if (ally.met.has(foe)) return true;
 	ally.met.add(foe);

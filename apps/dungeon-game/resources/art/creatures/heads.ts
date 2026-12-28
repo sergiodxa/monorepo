@@ -71,5 +71,6 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	castor: 25,
 	"celestial-llama": 46,
 	valkyrie: 44,
+	"energy-spirit": 38,
 	...STYLE_HEADS,
 };

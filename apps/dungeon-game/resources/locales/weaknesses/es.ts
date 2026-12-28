@@ -19,6 +19,7 @@ export default {
 		light: "luz",
 		darkness: "oscuridad",
 		water: "agua",
+		energy: "energía",
 	},
 	verdicts: { weak: "Débil", resists: "Resiste", immune: "Inmune" },
 };

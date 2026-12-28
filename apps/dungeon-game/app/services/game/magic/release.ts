@@ -31,3 +31,8 @@ export function landingsOf(aimed: Aimed): Landing {
 export function releaseSpell(release: Release, restore: (mana: number) => void): void {
 	CRAFTS[release.cast.spell].release(release, restore);
 }
+
+/** Keeps a cast that lasts while its button is down going for a step. */
+export function sustainSpell(release: Release, seconds: number): void {
+	CRAFTS[release.cast.spell].sustain?.(release, seconds);
+}

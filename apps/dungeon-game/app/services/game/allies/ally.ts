@@ -147,6 +147,14 @@ export interface TendNumbers {
 	mana: { from: number; to: number };
 }
 
+/** The mana each hit of an ally gives the character, and all it gives before it falls or is called again. */
+export interface FeedNumbers {
+	each: number;
+	most: number;
+	/** The same once its spell gives more mana. */
+	more: { each: number; most: number };
+}
+
 /** How an ally that no foe notices comes out behind one, strikes it and hides. */
 export interface StalkNumbers {
 	/** How far a foe can be for the ally to come out behind it, and how far from it it does. */
@@ -292,6 +300,8 @@ export interface AllyData {
 	finds?: number;
 	/** What it gives the character while they stand near it, and the others of its branch. */
 	tends?: TendNumbers;
+	/** What its hits give the character, wherever they are, for one made of the same thing as mana. */
+	feeds?: FeedNumbers;
 	aura?: AuraNumbers;
 	rallies?: RallyNumbers;
 	/** Where it stands while nobody sends it anywhere, for one that stays in front of the character. */

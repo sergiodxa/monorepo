@@ -96,6 +96,9 @@ export interface SpellNumbers {
 /** What bounces: how many times, and how far away it finds another foe to go to. */
 export const BOUNCE = { times: 1, reach: 90 } as const;
 
+/** How far to a side of its way, in radians, a bolt that flies after foes still finds one. */
+export const SEEKS = { arc: 1.6 } as const;
+
 /** A bolt that explodes: how far it reaches, and its share of the damage and of the life around. */
 export const EXPLOSION = { radius: 30, share: 0.7, bite: 0.5 } as const;
 

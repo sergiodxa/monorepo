@@ -79,6 +79,12 @@ const THROWN = SPELLS.filter(
 	(spell) => calledBy(spell) === null && spell !== "invisibility" && !CARRIED.includes(spell),
 );
 
+/** The seconds a fight holds the button of a spell that goes on with it. */
+const HOLDS = 2.5;
+
+/** Those that show where they will land before they leave; one that goes on with its button leaves as it is pressed. */
+const AIMED = THROWN.filter((spell) => SPELLBOOK[spell].held === undefined);
+
 /**
  * A character at the bottom of a room with one spell. Foes stand still, and resolve hits by the game's
  * own order: shield, armor, life.
@@ -198,10 +204,10 @@ class Arena implements SpellWorld {
 		}
 	}
 
-	/** Holds the button through the chant, or taps it, and lets go. */
-	cast(input: Partial<MagicInput> = {}): void {
+	/** Holds the button through the chant, or taps it, or keeps it for as long as it is told, and lets go. */
+	cast(input: Partial<MagicInput> = {}, seconds?: number): void {
 		let [slot] = this.magic.progress.slots;
-		this.run(SPELLBOOK[slot!.spell].numbers.chant + FIXED_STEP * 2, {
+		this.run(seconds ?? SPELLBOOK[slot!.spell].numbers.chant + FIXED_STEP * 2, {
 			spells: [true, false, false],
 			...input,
 		});
@@ -468,7 +474,7 @@ describe("aiming", () => {
 		}
 	});
 
-	test.each(THROWN)("%s lands where the aim showed", (spell) => {
+	test.each(AIMED)("%s lands where the aim showed", (spell) => {
 		let foes = [dummy(1, 200, 110), dummy(2, 215, 120)];
 		let arena = new Arena(spell, { foes, level: lastLevelOf(spell) });
 		let { chant } = SPELLBOOK[spell].numbers;
@@ -737,10 +743,17 @@ describe("a trained basic spell beside a new advanced one", () => {
 		["ray-of-light", "healing"],
 		["venom-dart", "mist"],
 		["venom-dart", "eclipse"],
+		["energy-orb", "energy-beam"],
+		["energy-orb", "overflow"],
 	] as const satisfies [SpellId, SpellId][];
 
 	/** The magic of somebody early in their first level, and of somebody in their second. */
 	const POINTS = { early: 200, later: 1200 } as const;
+
+	/** Casts as somebody in a fight does, who keeps the button of a spell that goes on with it for a while. */
+	function use(arena: Arena, spell: SpellId): void {
+		arena.cast({}, SPELLBOOK[spell].held === undefined ? undefined : HOLDS);
+	}
 
 	/** Casts as often as it can for twenty seconds, and answers the life taken from everyone. */
 	function harvest(
@@ -754,7 +767,8 @@ describe("a trained basic spell beside a new advanced one", () => {
 		let arena = new Arena(spell, { level, foes, stats });
 		let before = foes.reduce((sum, foe) => sum + foe.life, 0);
 		while (arena.time < seconds) {
-			if (arena.magic.status(0)!.cooling === 0 && arena.magic.status(0)!.affordable) arena.cast();
+			if (arena.magic.status(0)!.cooling === 0 && arena.magic.status(0)!.affordable)
+				use(arena, spell);
 			else arena.run(FIXED_STEP);
 		}
 		return before - arena.room.foes.reduce((sum, foe) => sum + foe.life, 0);
@@ -787,10 +801,13 @@ describe("a trained basic spell beside a new advanced one", () => {
 		expect(trained).toBeGreaterThan(fresh);
 	});
 
+	/** Healing is worth the wound it treats, so it hurts a group less than the rest of its rank. */
+	const FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing");
+
 	/** The life one cast takes from everyone, once it is over. */
 	function burst(spell: SpellId, level: number, foes: Foe[]): number {
 		let arena = new Arena(spell, { level, foes, stats: magicStatsOf(200) });
-		arena.cast();
+		use(arena, spell);
 		arena.run(16);
 		return foes.reduce((sum, foe) => sum + 1000 - foe.life, 0);
 	}
@@ -803,9 +820,6 @@ describe("a trained basic spell beside a new advanced one", () => {
 			);
 		},
 	);
-
-	/** Healing is worth the wound it treats, so it hurts a group less than the rest of its rank. */
-	const FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing");
 
 	test.each(FIGHTERS)("a trained %s does less to a group than a trained %s", (basic, advanced) => {
 		let simple = harvest(basic, lastLevelOf(basic), group(6));

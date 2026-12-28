@@ -58,6 +58,7 @@ export default {
 		light: "light",
 		darkness: "darkness",
 		water: "water",
+		energy: "energy",
 	},
 	openers: {
 		neighbors: {

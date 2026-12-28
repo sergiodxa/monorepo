@@ -95,6 +95,8 @@ interface Beside extends Vector {
 	/** The foes of this room its hits have given the effects of the character's gear to, by id. */
 	readonly given: Set<number>;
 	/** The embers it has left in this room, from the oldest, or the last rune it wrote on its floor. */
+	/** The mana its hits have given the character since it was called. */
+	fed: number;
 	embers: Ember[];
 	/** The foes it has gone for since its last signal, each once. */
 	leapt: Foe[];
@@ -192,6 +194,7 @@ export function standAt({ x, y }: Vector): Omit<Beside, "species"> {
 		given: new Set(),
 		embers: [],
 		leapt: [],
+		fed: 0,
 	};
 }
 

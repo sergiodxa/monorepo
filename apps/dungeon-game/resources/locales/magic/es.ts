@@ -10,6 +10,7 @@ import { elementsOf, sendsOf, spellsOf } from "./branches";
 import body from "./es/body";
 import darkness from "./es/darkness";
 import earth from "./es/earth";
+import energy from "./es/energy";
 import fire from "./es/fire";
 import forge from "./es/forge";
 import ice from "./es/ice";
@@ -48,6 +49,7 @@ const BRANCHES = {
 	protection,
 	body,
 	sound,
+	energy,
 };
 
 export default {
@@ -86,6 +88,8 @@ export default {
 	next: "En el nivel {$level}: {$effect}",
 	complete: "Ya tiene todos sus efectos. Ahora solo crece su daño.",
 	cost: "Maná {$mana}",
+	/** What a spell that goes on while its button is held takes. */
+	costEach: "Maná {$mana} por segundo",
 	cooldown: "Espera {$seconds} s",
 	chant: "Tarda en recitarse. Rodar o una herida lo corta.",
 	learn: "Aprender {$spell}",

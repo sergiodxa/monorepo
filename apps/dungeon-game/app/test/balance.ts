@@ -1217,6 +1217,7 @@ const COMPANIES: ReadonlyArray<Company> = [
 		ids: ["standard-bearer", "skeleton-archer", "skeleton-mage"],
 		isCaller: true,
 	},
+	{ name: "calls energy spirit", ids: ["energy-spirit"], isCaller: true },
 	{
 		name: "calls golem and two",
 		ids: ["golem", "skeleton-archer", "skeleton-mage"],

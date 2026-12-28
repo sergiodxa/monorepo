@@ -132,6 +132,11 @@ function truths(seed: number, progress: Progress, species: FoeSpecies): Claims {
 	};
 }
 
+/** Whether people tell stories of a type of damage; everybody knows that energy is the same to any foe. */
+function isToldOf(damage: DamageType): boolean {
+	return damage !== "energy";
+}
+
 /**
  * What somebody could believe of a kind and is not so: another type of damage, one it resists told as doing
  * nothing at all, or a floor close to its own and never deeper. It never praises what does badly.
@@ -143,7 +148,9 @@ function mistakes(seed: number, progress: Progress, species: FoeSpecies): Claims
 	let traits = natureKnown(progress, species);
 	let isKnown = (damage: DamageType) => traits.some((one) => one.isKnown && one.damage === damage);
 	let isWhole = traits.every((one) => one.isKnown);
-	let others = DAMAGE_TYPES.filter((damage) => ![weak, immune, ...resists].includes(damage));
+	let others = DAMAGE_TYPES.filter(isToldOf).filter(
+		(damage) => ![weak, immune, ...resists].includes(damage),
+	);
 	let distance = (floor: number) => Math.min(...floors.map((own) => Math.abs(own - floor)));
 	let isHome = pageOf(progress.bestiary, species) !== null;
 	return {
@@ -161,7 +168,7 @@ function mistakes(seed: number, progress: Progress, species: FoeSpecies): Claims
 		immune: isWhole
 			? []
 			: MAGIC_DAMAGE_TYPES.filter(
-					(damage) => damage !== immune && damage !== weak && !isKnown(damage),
+					(damage) => isToldOf(damage) && damage !== immune && damage !== weak && !isKnown(damage),
 				).map((damage) => ({ kind: "immune", damage })),
 	};
 }

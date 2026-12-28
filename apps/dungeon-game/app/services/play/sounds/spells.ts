@@ -13,6 +13,7 @@ import type { Recipe } from "./recipe";
 import { body } from "./branches/body";
 import { darkness } from "./branches/darkness";
 import { earth } from "./branches/earth";
+import { energy } from "./branches/energy";
 import { fire } from "./branches/fire";
 import { forge } from "./branches/forge";
 import { ice } from "./branches/ice";
@@ -62,6 +63,7 @@ const BRANCHES: {
 	protection,
 	body,
 	sound,
+	energy,
 };
 
 /** The recipes of magic, each given the number of its variant to shift by. */

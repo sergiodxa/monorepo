@@ -44,6 +44,7 @@ const ELEMENTS = [
 	["spark", "chain-lightning", "storm"],
 	["rock", "spikes", "earthquake"],
 	["blast-rune", "binding-rune", "runic-circle"],
+	["energy-orb", "energy-beam", "overflow"],
 ] as const;
 
 /** The foes with a voice. */

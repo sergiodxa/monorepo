@@ -68,6 +68,8 @@ export interface Craft {
 	shapes?: (aimed: Aimed) => Shapes;
 	/** Lets it out; `restore` gives mana back, for the ones that recover it. */
 	release: (release: Release, restore: (mana: number) => void) => void;
+	/** Keeps the same cast going for a step to where it is aimed now, for one that lasts while its button is down. */
+	sustain?: (release: Release, seconds: number) => void;
 }
 
 /** What a kind of place does besides hitting whoever is inside. */

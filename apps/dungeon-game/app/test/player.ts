@@ -54,6 +54,7 @@ import { FIELD, REAPING } from "../services/game/growth/balance";
 import { featAsked } from "../services/game/growth/feats";
 import { boonOf } from "../services/game/magic/boons";
 import { EARTHQUAKE } from "../services/game/magic/branches/earth/balance";
+import { OVERFLOW } from "../services/game/magic/branches/energy/balance";
 import { HEALING, SANCTUARY } from "../services/game/magic/branches/light/balance";
 import { RING } from "../services/game/magic/branches/runes/balance";
 import { BOOM } from "../services/game/magic/branches/sound/balance";
@@ -222,6 +223,7 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	healing: HEALING.radius,
 	earthquake: EARTHQUAKE.radius,
 	"runic-circle": RING.radius,
+	overflow: OVERFLOW.radius,
 	eclipse: Infinity,
 	invisibility: 130,
 	"enchanted-edge": 60,
@@ -773,6 +775,10 @@ export class Player {
 			let isOver = time >= length;
 			return { aim, spells: magic.progress.slots.map((_, index) => !isOver && index === slot) };
 		}
+		if (magic.going !== null && this.#keeps(magic.going, target, distance)) {
+			let move = distance < 80 ? this.#wayOut(target) : NO_CONTROLS.move;
+			return { aim, move, spells: magic.progress.slots.map((_, index) => index === magic.going) };
+		}
 		let known = magic.progress.slots.flatMap((_, slot) => {
 			let status = magic.status(slot);
 			return status === null ? [] : [{ slot, ...status }];
@@ -811,6 +817,13 @@ export class Player {
 		let useful = asked.length > 0 ? asked : known;
 		let near = Math.max(...useful.map(({ known: { spell } }) => castReach(spell) * 0.8));
 		return !hasMana || (isSeen && distance < near) ? {} : { move: this.#way(target) };
+	}
+
+	/** Whether they keep the button of a spell that goes on held: while it reaches somebody and nobody is on them. */
+	#keeps(slot: number, target: Foe, distance: number): boolean {
+		let { hero, magic, room } = this.game;
+		let { spell } = magic.progress.slots[slot]!;
+		return distance > 26 && distance < castReach(spell) && isInSight(room, hero, target);
 	}
 
 	/** Whether a spell that deceives has somebody to deceive now; every other spell does. */

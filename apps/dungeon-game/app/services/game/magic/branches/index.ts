@@ -9,6 +9,7 @@
 import { BODY } from "./body/spells";
 import { DARKNESS } from "./darkness/spells";
 import { EARTH } from "./earth/spells";
+import { ENERGY } from "./energy/spells";
 import { FIRE } from "./fire/spells";
 import { FORGE } from "./forge/spells";
 import { ICE } from "./ice/spells";
@@ -47,6 +48,7 @@ export const BRANCHES = {
 	protection: PROTECTION,
 	body: BODY,
 	sound: SOUND,
+	energy: ENERGY,
 } as const;
 
 /** The branches by name, each as it was declared. */

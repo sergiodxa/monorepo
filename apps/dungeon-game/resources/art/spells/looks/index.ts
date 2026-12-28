@@ -15,6 +15,7 @@ import type { BranchLook } from "./look";
 import { BODY_LOOK } from "./body";
 import { DARKNESS_LOOK } from "./darkness";
 import { EARTH_LOOK } from "./earth";
+import { ENERGY_LOOK } from "./energy";
 import { FIRE_LOOK } from "./fire";
 import { FORGE_LOOK } from "./forge";
 import { ICE_LOOK } from "./ice";
@@ -53,6 +54,7 @@ export const BRANCH_LOOKS: { readonly [Id in keyof Branches]: BranchLook<Id> } =
 	protection: PROTECTION_LOOK,
 	body: BODY_LOOK,
 	sound: SOUND_LOOK,
+	energy: ENERGY_LOOK,
 };
 
 /** The icon of each spell for its slot and the menus, sixteen pixels wide. */

@@ -27,7 +27,7 @@ import { CASTING, ECHO_DELAY, FIRE_SPREAD, MANA, SPELL_BUFFER, SPELL_EARNS } fro
 import { SpellField } from "./field";
 import { mightOf, ownOf, wieldedDamage } from "./objects";
 import { knownSpell, practice } from "./progress";
-import { landingsOf, releaseSpell } from "./release";
+import { landingsOf, releaseSpell, sustainSpell } from "./release";
 import { effectsAt, SPELLBOOK, statsAt } from "./spells";
 
 /** What the player and the character are doing in a step. */
@@ -67,6 +67,24 @@ interface SpellInHand {
 	isHeld: boolean;
 }
 
+/** A spell as it leaves: what favors it, and how full the bar of mana was as it was cast. */
+interface Released {
+	known: KnownSpell;
+	weave: Weave | null;
+	brim: number;
+}
+
+/** A spell that goes on for as long as its button is held. */
+interface GoingSpell {
+	slot: number;
+	known: KnownSpell;
+	cast: Cast;
+	pointer: Pointer;
+	/** The mana each second of it costs. */
+	price: number;
+	time: number;
+}
+
 /** What the page shows of a slot. */
 export interface SlotStatus {
 	known: KnownSpell;
@@ -104,13 +122,15 @@ export class Magic {
 	#cooldowns = new Map<SpellId, { left: number; length: number }>();
 	/** The spell whose button went down, until it leaves or is cancelled. */
 	#inHand: SpellInHand | null = null;
+	/** The spell that goes on now, while its button is held. */
+	#going: GoingSpell | null = null;
 	/** Time left slow after a spell left. */
 	#casting = 0;
 	/** Time left before mana starts to return. */
 	#breath = 0;
 	#held: ReadonlyArray<boolean> = [];
 	/** A spell about to repeat by itself, as it was when it was cast. */
-	#echo: { known: KnownSpell; pointing: Pointing; time: number; weave: Weave | null } | null = null;
+	#echo: { release: Released; pointing: Pointing; time: number } | null = null;
 	/** The share of its chant that a spell begun in this step has already said. */
 	#lead = 0;
 	/** A press waiting for the character to be free. */
@@ -132,6 +152,7 @@ export class Magic {
 	 * alone. It is zero while what moves them aims instead.
 	 */
 	get speed(): number | null {
+		if (this.#going !== null) return this.#going.pointer.isStill ? 0 : CASTING.chantSpeed;
 		if (this.#inHand?.isHeld === true && this.#inHand.pointer.isStill) return 0;
 		if (this.chant !== null) return CASTING.chantSpeed;
 		return this.#casting > 0 || this.aimed !== null ? CASTING.speed : null;
@@ -151,6 +172,11 @@ export class Magic {
 			affordable: this.mana >= mana,
 			isWoven: weave !== null,
 		};
+	}
+
+	/** The slot of the spell that goes on while its button is held, or null. */
+	get going(): number | null {
+		return this.#going?.slot ?? null;
 	}
 
 	/** Whether the spell of a slot could be taken in hand this very moment. */
@@ -177,12 +203,13 @@ export class Magic {
 	rest(stats: MagicStats): void {
 		this.#stats = stats;
 		this.mana = stats.mana;
-		this.#cooldowns.clear();
 		this.leave();
+		this.#cooldowns.clear();
 	}
 
 	/** Puts away the spell in hand for free, as when a menu opens over the game. */
 	drop(): void {
+		this.#letGo();
 		this.#inHand = null;
 		this.chant = null;
 		this.aimed = null;
@@ -208,14 +235,15 @@ export class Magic {
 		for (let spell of this.#owed.splice(0)) this.#train(world, spell);
 		this.#recover(world, seconds);
 		if (this.#echo !== null && (this.#echo.time -= seconds) <= 0) {
-			let { known, pointing, weave } = this.#echo;
+			let { pointing, release } = this.#echo;
 			this.#echo = null;
-			world.emit({ kind: "echo", spell: known.spell, x: world.hero.x, y: world.hero.y });
-			this.#release(world, { known, weave }, pointing);
+			world.emit({ kind: "echo", spell: release.known.spell, x: world.hero.x, y: world.hero.y });
+			this.#release(world, release, pointing);
 		}
 		let pressed = input.spells.findIndex((held, slot) => held && this.#held[slot] !== true);
 		this.#held = [...input.spells];
 		if (pressed !== -1) this.#waiting = { slot: pressed, time: SPELL_BUFFER };
+		if (this.#going !== null) this.#goOn(world, input, this.#going, seconds);
 		if (this.#inHand === null) this.#begin(world, input, seconds);
 		else if (this.#waiting !== null && (this.#waiting.time -= seconds) <= 0) this.#waiting = null;
 		if (this.#inHand !== null) this.#hold(world, input, this.#inHand, seconds);
@@ -285,6 +313,10 @@ export class Magic {
 		}
 		let pointer = new Pointer();
 		pointer.step(input, 0);
+		if (SPELLBOOK[spell].held !== undefined) {
+			this.#setGoing(world, { slot, known: status.known, pointer, price: status.mana }, input);
+			return;
+		}
 		this.#inHand = { slot, spell, pointer, isHeld: true };
 		let length = SPELLBOOK[spell].numbers.chant * this.#stats.chant;
 		if (length === 0) return;
@@ -326,6 +358,50 @@ export class Magic {
 		this.#cast(world, known, pointing);
 	}
 
+	/** Lets out a spell that goes on with its button, which leaves with the press itself. */
+	#setGoing(
+		world: SpellWorld,
+		going: Pick<GoingSpell, "known" | "pointer" | "price" | "slot">,
+		{ front }: MagicInput,
+	): void {
+		let cast = this.#cast(world, going.known, going.pointer.pointing(front));
+		this.#going = { ...going, cast, time: 0 };
+	}
+
+	/**
+	 * Goes on with a spell for as long as its button is held and there is mana for it, toward where the player
+	 * points now. Anything else the character starts ends it in the same step, the press of another spell too.
+	 */
+	#goOn(world: SpellWorld, input: MagicInput, going: GoingSpell, seconds: number): void {
+		let { cast, known, pointer, price, slot } = going;
+		let isKept = input.free && input.spells[slot] === true && this.progress.slots[slot] === known;
+		if (!isKept || this.#waiting !== null || this.mana <= 0) {
+			this.#letGo();
+			return;
+		}
+		going.time += seconds;
+		let { held, numbers } = SPELLBOOK[known.spell];
+		if (going.time > held!.least) this.mana = Math.max(0, this.mana - price * seconds);
+		this.#breath = MANA.delay;
+		pointer.step(input, seconds);
+		let { hero, room } = world;
+		let pointing = { ...pointer.pointing(input.front), range: numbers.range };
+		let target = aimAt({ room, from: hero, foes: room.foes }, pointing);
+		this.direction = target.direction;
+		sustainSpell({ field: this.field, world, cast, target }, seconds);
+	}
+
+	/** Ends the spell that goes on with its button, which can be cast again after the share of its cooldown it used. */
+	#letGo(): void {
+		if (this.#going === null) return;
+		let { known, time } = this.#going;
+		let { full, least } = SPELLBOOK[known.spell].held!;
+		let used = Math.min(1, Math.max(least, time) / full);
+		let length = statsAt(known.spell, known.level).cooldown * used;
+		this.#cooldowns.set(known.spell, { left: length, length });
+		this.#going = null;
+	}
+
 	/** Where a spell would land if it left now. */
 	#aim({ hero, room }: SpellWorld, { level, spell }: KnownSpell, pointing: Pointing): AimedSpell {
 		let { range } = SPELLBOOK[spell].numbers;
@@ -335,32 +411,34 @@ export class Magic {
 	}
 
 	/** Pays for a spell and lets it out, and once more in a moment when it echoes. */
-	#cast(world: SpellWorld, known: KnownSpell, pointing: Pointing): void {
+	#cast(world: SpellWorld, known: KnownSpell, pointing: Pointing): Cast {
 		let { hero } = world;
 		let { level, spell } = known;
 		let { cooldown, mana } = statsAt(spell, level);
+		let { held } = SPELLBOOK[spell];
 		let weave = this.#weaveOf(spell);
+		let release = { known, weave, brim: Math.min(1, this.mana / this.#stats.mana) };
 		this.#casts++;
-		this.mana = Math.max(0, this.mana - mana * (weave?.mana ?? 1));
+		this.mana = Math.max(0, this.mana - mana * (held?.least ?? 1) * (weave?.mana ?? 1));
 		this.#last = spell;
 		if (weave !== null) this.woven = HECATE.shows;
-		this.#cooldowns.set(spell, { left: cooldown, length: cooldown });
+		if (held === undefined) this.#cooldowns.set(spell, { left: cooldown, length: cooldown });
 		this.#casting = CASTING.time;
 		this.#breath = MANA.delay;
 		let isWoven = weave !== null;
 		world.emit({ kind: "cast", spell, x: hero.x, y: hero.y, ...(isWoven ? { isWoven } : {}) });
 		if (this.#stats.echo > 0 && calledBy(spell) === null && world.random() < this.#stats.echo) {
-			this.#echo = { known: { ...known }, pointing, time: ECHO_DELAY, weave };
+			this.#echo = { release: { ...release, known: { ...known } }, pointing, time: ECHO_DELAY };
 		}
-		this.#release(world, { known, weave }, pointing);
+		return this.#release(world, release, pointing);
 	}
 
 	/** Lets a spell out where the character aims. */
 	#release(
 		world: SpellWorld,
-		{ known: { level, spell }, weave }: { known: KnownSpell; weave: Weave | null },
+		{ brim, known: { level, spell }, weave }: Released,
 		pointing: Pointing,
-	): void {
+	): Cast {
 		let { hero, room } = world;
 		let { range } = SPELLBOOK[spell].numbers;
 		let target = aimAt({ room, from: hero, foes: room.foes }, { ...pointing, range });
@@ -380,12 +458,14 @@ export class Magic {
 			reached: new Set(),
 			given: new Set(),
 			number: this.#casts,
+			brim,
 			...(damage === null ? {} : { damage }),
 			...(weave === null ? {} : { isWoven: true }),
 			...(lasts === 1 ? {} : { lasts }),
 			...(waits === 0 ? {} : { waits }),
 		};
 		releaseSpell({ field: this.field, world, cast, target }, (amount) => this.restore(amount));
+		return cast;
 	}
 
 	/** Trains the spell once for each cast that reaches a foe, and earns magic for each foe. */

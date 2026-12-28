@@ -16,6 +16,7 @@ import { CASTOR_LOOK } from "./castor";
 import { CYCLOPS_LOOK } from "./cyclops";
 import { DECOY_LOOK } from "./decoy";
 import { DOUBLE_LOOK } from "./double";
+import { ENERGY_SPIRIT_LOOK } from "./energy-spirit";
 import { FIRE_ELEMENTAL_LOOK } from "./fire-elemental";
 import { GIANT_SPIDER_LOOK } from "./giant-spider";
 import { GOLEM_LOOK } from "./golem";
@@ -64,6 +65,7 @@ export const ALLY_LOOKS = {
 	"marble-warrior": MARBLE_WARRIOR_LOOK,
 	castor: CASTOR_LOOK,
 	llama: LLAMA_LOOK,
+	"energy-spirit": ENERGY_SPIRIT_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

@@ -83,7 +83,7 @@ namespace SpellFacts {
 export function SpellFacts(handle: Handle<SpellFacts.Props>) {
 	return () => {
 		let { level, spell, t } = handle.props;
-		let { element, rank } = SPELLBOOK[spell];
+		let { element, held, rank } = SPELLBOOK[spell];
 		let { cooldown, mana } = statsAt(spell, level);
 		return (
 			<p
@@ -99,7 +99,9 @@ export function SpellFacts(handle: Handle<SpellFacts.Props>) {
 					<BranchEmblem branch={element} />
 					{`${t(`magic.elements.${element}`)}, ${t(`magic.ranks.${rank}`)}`}
 				</span>
-				<span>{t("magic.cost", { mana: Math.round(mana) })}</span>
+				<span>
+					{t(held === undefined ? "magic.cost" : "magic.costEach", { mana: Math.round(mana) })}
+				</span>
 				<span>{t("magic.cooldown", { seconds: short(cooldown) })}</span>
 			</p>
 		);

@@ -8,7 +8,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { SpellEvent, SpellField } from "~/app/services/game/magic/field";
+import type { SpellEvent, SpellField, SpellZone } from "~/app/services/game/magic/field";
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Foe, GameEvent, Room, Vector } from "~/app/services/game/types";
 import type { SpikeState } from "~/app/services/game/world/traps";
@@ -18,6 +18,7 @@ import { isTired } from "~/app/services/game/foes";
 import { bossPartyOf } from "~/app/services/game/foes/parties";
 import { HANDS } from "~/app/services/game/items";
 import { isLit } from "~/app/services/game/magic/branches/runes/craft";
+import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { hasPair, heldIn } from "~/app/services/game/weapons/hands";
 import { spikesAt } from "~/app/services/game/world/traps";
 
@@ -150,6 +151,11 @@ const LANDING: ReadonlySet<SpellEvent["kind"]> = new Set<SpellEvent["kind"]>([
 	"frozen",
 ]);
 
+/** Whether a place sounds: a rune about to go off, and what lasts for as long as its button is held. */
+function isSounding(zone: SpellZone): boolean {
+	return isLit(zone) || SPELLBOOK[zone.cast.spell].held !== undefined;
+}
+
 /** What the ears of one page remember between frames. */
 export class Soundscape {
 	#player: SoundPlayer;
@@ -269,7 +275,7 @@ export class Soundscape {
 	 */
 	#watchFlights({ bolts, falls, storms, zones }: Spellcraft["field"]): void {
 		let now = performance.now();
-		let heard = [...bolts, ...falls, ...storms, ...zones.filter(isLit)];
+		let heard = [...bolts, ...falls, ...storms, ...zones.filter(isSounding)];
 		let flying = new Set(heard.map(({ cast }) => cast.spell));
 		for (let [spell, { hush }] of this.#flights) {
 			if (flying.has(spell)) continue;

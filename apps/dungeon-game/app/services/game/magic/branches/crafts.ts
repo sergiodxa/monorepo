@@ -12,6 +12,7 @@ import type { SpellId } from "../spells";
 import { BODY } from "./body/craft";
 import { DARKNESS } from "./darkness/craft";
 import { EARTH } from "./earth/craft";
+import { ENERGY } from "./energy/craft";
 import { FIRE } from "./fire/craft";
 import { FORGE } from "./forge/craft";
 import { ICE } from "./ice/craft";
@@ -59,6 +60,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	protection: PROTECTION,
 	body: BODY,
 	sound: SOUND,
+	energy: ENERGY,
 };
 
 /** Joins one part of every branch. */

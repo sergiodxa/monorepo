@@ -87,6 +87,17 @@ describe("what a species is", () => {
 		}
 	});
 
+	test("energy is worth the same against every foe on every floor, champions too", () => {
+		for (let floor of FLOORS) {
+			for (let species of SPECIES) {
+				for (let traits of [[], ["frenzy"]] satisfies Trait[][]) {
+					let foe = createFoe(1, species, CENTER, { floor, traits });
+					expect(verdictOf(foe, "energy", floor), species).toBeNull();
+				}
+			}
+		}
+	});
+
 	test("only bosses are immune, and those met alone resist nothing but magic", () => {
 		for (let species of SPECIES) {
 			let { immune, resists } = NATURES[species];

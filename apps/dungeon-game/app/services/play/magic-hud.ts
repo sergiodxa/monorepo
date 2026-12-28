@@ -102,7 +102,7 @@ function drawSender(
 	paint(context, SEND_BADGE.grid, SEND_BADGE.palette, x + size - 5, y + size - 4.5);
 }
 
-/** Draws a slot. Its wait is a shade that goes away from the top, and a chant lights its edge. */
+/** Draws a slot. Its wait is a shade that goes away from the top, and a chant or a held spell lights its edge. */
 function drawSlot(
 	context: CanvasRenderingContext2D,
 	{ affordable, cooling, isWoven, known }: SlotStatus,
@@ -160,7 +160,7 @@ export function drawMagic(
 			continue;
 		}
 		drawSlot(context, status, {
-			isChanting: magic.chant?.slot === slot,
+			isChanting: magic.chant?.slot === slot || magic.going === slot,
 			x: left + shakeOf(signs, status.known.spell),
 			y: y - SLOT.above,
 		});

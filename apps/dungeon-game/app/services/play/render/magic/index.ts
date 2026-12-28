@@ -17,6 +17,7 @@ import type { BranchDrawing, Burst, FallDrawing, SpellLight, ZoneDrawing } from 
 import { BODY_DRAWING } from "./body";
 import { DARKNESS_DRAWING } from "./darkness";
 import { EARTH_DRAWING } from "./earth";
+import { ENERGY_DRAWING } from "./energy";
 import { FIRE_DRAWING } from "./fire";
 import { FORGE_DRAWING } from "./forge";
 import { ICE_DRAWING } from "./ice";
@@ -55,6 +56,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	protection: PROTECTION_DRAWING,
 	body: BODY_DRAWING,
 	sound: SOUND_DRAWING,
+	energy: ENERGY_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

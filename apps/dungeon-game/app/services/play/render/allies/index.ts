@@ -40,6 +40,7 @@ import { CASTOR_DRAWING } from "./castor";
 import { CYCLOPS_DRAWING } from "./cyclops";
 import { DECOY_DRAWING } from "./decoy";
 import { DOUBLE_DRAWING } from "./double";
+import { ENERGY_SPIRIT_DRAWING } from "./energy-spirit";
 import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
 import { GIANT_SPIDER_DRAWING } from "./giant-spider";
 import { GOLEM_DRAWING } from "./golem";
@@ -88,6 +89,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"marble-warrior": MARBLE_WARRIOR_DRAWING,
 	castor: CASTOR_DRAWING,
 	llama: LLAMA_DRAWING,
+	"energy-spirit": ENERGY_SPIRIT_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

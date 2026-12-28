@@ -15,14 +15,24 @@ import type { HitEffects } from "../weapons/effects";
 
 import { directionTo } from "../combat";
 import { dummyAt, isSpellClear, sizeOf, stopsSpell, TILE } from "../floor";
-import { isUnseen, swayOf } from "../foes/state";
+import { isBeaten, isUnseen, swayOf } from "../foes/state";
 
 import type { Branch } from "./branch";
 import type { FallKind, ZoneKind } from "./branches/index";
 import type { SpellEffect, SpellId } from "./spells";
 
 import { nearestTo } from "./aim";
-import { BOUNCE, BURN, EXPLOSION, GEAR_ZONE, OPENING, SLOWED, SOAKED, SPELL_PUSH } from "./balance";
+import {
+	BOUNCE,
+	BURN,
+	EXPLOSION,
+	GEAR_ZONE,
+	OPENING,
+	SEEKS,
+	SLOWED,
+	SOAKED,
+	SPELL_PUSH,
+} from "./balance";
 import { FALLS, ZONES } from "./branches/crafts";
 import { BRANCHES } from "./branches/index";
 import { STORM } from "./branches/lightning/balance";
@@ -138,6 +148,8 @@ export interface Cast {
 	isGear?: boolean;
 	/** Whether the favor of Hecate is in its power. */
 	isWoven?: boolean;
+	/** How full the bar of mana was as it was cast, from 0 to 1, whatever the size of the bar. */
+	brim?: number;
 	/** Multiplies the time of the places it leaves, for whoever holds the object of its branch. */
 	lasts?: number;
 	/** How many more of what it sets can wait at once, by the same object. */
@@ -423,6 +435,7 @@ export class SpellField {
 
 	/** Moves a bolt until it meets a foe or a wall, or runs out of distance. */
 	#stepBolt(world: SpellWorld, bolt: SpellBolt, seconds: number): boolean {
+		seek(world.room, bolt, seconds);
 		let { cast, velocity } = bolt;
 		let speed = Math.hypot(velocity.x, velocity.y);
 		bolt.x += velocity.x * seconds;
@@ -555,6 +568,30 @@ export class SpellField {
 		}
 		return true;
 	}
+}
+
+/**
+ * Turns a bolt that flies after foes toward the one closest to its way, by as much as it can in a step. One behind
+ * it, already hit or with something solid between is left alone.
+ */
+function seek(room: Room, bolt: SpellBolt, seconds: number): void {
+	let most = (SPELLBOOK[bolt.cast.spell].bolt?.turns ?? 0) * seconds;
+	if (most === 0) return;
+	let { velocity } = bolt;
+	let now = Math.atan2(velocity.y, velocity.x);
+	let [least, turn] = [Infinity, 0];
+	for (let foe of room.foes) {
+		if (bolt.struck.has(foe.id) || isBeaten(foe) || isUnseen(foe)) continue;
+		let [x, y] = [foe.x - bolt.x, foe.y - FOE.height - bolt.y];
+		let off = Math.atan2(y, x) - now;
+		off = Math.atan2(Math.sin(off), Math.cos(off));
+		let far = Math.hypot(x, y) * (1 + Math.abs(off));
+		if (Math.abs(off) > SEEKS.arc || far >= least || !isSpellClear(room, bolt, foe)) continue;
+		[least, turn] = [far, off];
+	}
+	let angle = now + Math.max(-most, Math.min(most, turn));
+	let speed = Math.hypot(velocity.x, velocity.y);
+	bolt.velocity = { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
 }
 
 /** Turns a bolt that bounces back from the wall it has just met, and answers whether it goes on. */

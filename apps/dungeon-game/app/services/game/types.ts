@@ -346,7 +346,8 @@ export type ArrowLook =
 	| "spine"
 	| "water"
 	| "fist"
-	| "wave";
+	| "wave"
+	| "energy";
 
 /** An arrow in flight. */
 export interface Arrow extends Vector {

@@ -25,6 +25,7 @@ import {
 	SPIKES,
 	SPLINTERS,
 } from "~/app/services/game/magic/branches/earth/balance";
+import { OVERFLOW } from "~/app/services/game/magic/branches/energy/balance";
 import { METEOR } from "~/app/services/game/magic/branches/fire/balance";
 import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance";
 import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
@@ -178,6 +179,8 @@ describe("what hurts is as wide as it looks", () => {
 		["a wider resonance", SPELL_ANIMATIONS.resonance.wide, RESONANCE.wider],
 		["the burst of a resonance", SPELL_ANIMATIONS.resonance.explosion, RESONANCE.wider],
 		["the step of a llama", SPELL_ANIMATIONS["celestial-llama"].ring, LLAMA.hooves!.radius],
+		["an overflow", SPELL_ANIMATIONS.overflow.impact, OVERFLOW.radius],
+		["a wider overflow", SPELL_ANIMATIONS.overflow.explosion, OVERFLOW.wider],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

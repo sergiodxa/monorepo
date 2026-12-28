@@ -18,6 +18,7 @@ import { castor } from "./castor";
 import { groveBear, groveHawk, groveStag, groveWolf } from "./companions";
 import { cyclops } from "./cyclops";
 import { airElemental } from "./elementals/air";
+import { energySpirit } from "./elementals/energy";
 import { fireElemental } from "./elementals/fire";
 import { iceElemental } from "./elementals/ice";
 import { lightElemental } from "./elementals/light";
@@ -102,5 +103,6 @@ export const CREATURES = {
 	castor,
 	"celestial-llama": celestialLlama,
 	valkyrie,
+	"energy-spirit": energySpirit,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

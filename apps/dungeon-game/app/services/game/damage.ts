@@ -1,5 +1,5 @@
 /**
- * What kind of damage a hit does: three kinds come from weapons and eight from magic. Every hit that reaches
+ * What kind of damage a hit does: three kinds come from weapons and the rest from magic. Every hit that reaches
  * a foe carries one, so the foe can be weak to it, resist it or be out of its reach.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -27,6 +27,7 @@ export const MAGIC_DAMAGE_TYPES = [
 	"light",
 	"darkness",
 	"water",
+	"energy",
 ] as const;
 
 /** Every type of damage, in the order the menus show them. */
