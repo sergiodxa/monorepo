@@ -11,8 +11,9 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
+- Una partida nueva empieza con una sola elección: tu dios. Una pantalla te muestra los {{facts.gods}} dioses, de a uno y con pocas palabras: su estatua, tu personaje con lo que va a llevar, la rama de magia y qué tan difícil es el comienzo. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
 - Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
+- Cada rama de magia tiene un emblema redondo, que ves al lado de su nombre en **Hechizos**, en los grimorios y acá. Mirá [[Lanzar hechizos]].
 - Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
 - Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
@@ -21,7 +22,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Cambios**
 
 - Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
+- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua: una figura guardiana con alas que sostiene una luz, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
 - En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
 - Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Las cartas ya no se abren solas cuando te despertás. Un aviso te dice cuántas llegaron, y las leés cuando quieras en **Cartas**, en la pausa. Son mucho más cortas, y se guardan las {{economy.LETTERS_KEPT}} últimas.
@@ -48,9 +49,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Ya no hace falta que bajes sin nadie. Un tablón nuevo dentro de [[El Gremio]] te deja contratar hasta dos [[Compañeros|compañeros]] para un viaje, por unas monedas y una parte de los cristales. Puede ir cualquiera de los {{facts.gods}} aventureros del Gremio, y cada uno pelea a su manera.
   - Cada acompañante tiene un golpe propio que deja abierto a un enemigo. Pegale antes de que se vayan las marcas y das un golpe en equipo, más fuerte que cualquier otro. Los jefes tienen más vida por cada acompañante que haya en la sala.
   - Tus acompañantes pelean mientras vos peleás. Pegá primero y se suman; {{companions.JOINS.grace}} segundos después de tu último golpe, solo se defienden.
@@ -71,10 +69,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Tu [[Cinturón]] tiene cuatro lugares, y cada poción ocupa uno, sea cual sea. La piedra de retorno tiene su propio lugar. Los lugares se ven arriba en la pantalla, y el botón recorre solo lo que llevás. Con "Lugar de sobra" tenés uno más.
 - Las zonas seguras son un refugio de verdad: la forja está contra la pared, cada servicio tiene su rincón, y faroles y antorchas iluminan toda la sala. Las ciudades de más abajo también tienen más luz.
 - En las zonas seguras, el pasadizo del piso sale a la vista, entre la tienda y la carpa, y ya nadie queda atrapado detrás de un puesto.
@@ -89,19 +83,12 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Tu casa suma habitaciones a medida que crece: dos en la casa, tres en la casa grande y cuatro en la mansión, con un estudio para tus libros. La flecha te muestra por dónde ir, y la biblioteca responde cuando te parás justo enfrente.
 - La biblioteca de tu casa ahora guarda [[Grimorios|grimorios]]: uno de cada hechizo, a salvo aunque caigas, y sin ocupar lugar en tu bolsa ni en tu cofre. Podés leerlos ahí, que gasta el libro, o llevártelos de vuelta a la bolsa.
 - También es tu colección: mirá cuáles de los 48 hechizos conseguiste, de dónde salió el primer libro de cada uno y qué ramas completaste. La partida que ya tenés empieza con todos los libros que el juego todavía recuerda.
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - La esquina de la pantalla muestra siempre el estado de tu casco y tus botas, junto a tu armadura y lo que tenés en las manos. Cada pieza tiene ahora una barra vertical.
 
 **Arreglado**
@@ -112,9 +99,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - El dungeon ahora cambia de aspecto cada cinco pisos. Cada región conserva su regla y su jefe, y suma dos lugares nuevos, con un peligro propio y tres monstruos nuevos cada uno. Los peligros también lastiman a tus enemigos, así que podés aprovecharlos:
   - Cuevas: en la [[Mina abandonada]] suena una campana antes de que una vagoneta cruce la sala, y en el [[Laberinto]] unas huellas que brillan te llevan a la escalera. Mirale los ojos a cada estatua.
   - Bosque: en el [[Pantano de hongos]] los hongos explotan en cadena y sueltan veneno. En el [[Telar]] la seda te frena hasta que la cortás o la quemás.
@@ -127,10 +111,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - El dungeon de tu partida conserva sus salas, su mapa y hasta dónde llegaste. Cambian solo el aspecto de los pisos y quiénes te esperan.
 - El regalo de tu dios y la armadura con la que empezás ahora se pueden vender, como cualquier pieza común. Funciona en la partida que ya tenés.
 - El juego abre antes: la pantalla de título aparece en más o menos un tercio del tiempo.
@@ -146,9 +126,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - La magia tiene un rango nuevo, el ancestral. Sus [[Grimorios|grimorios]] cuestan 15.000 monedas y aparecen desde el piso 25, en la tienda y, rara vez, en los cofres.
 - Cuatro ramas nuevas de magia, con cuatro hechizos cada una y un aliado ancestral como el más alto:
   - La naturaleza llama animales que pelean a tu lado: el [[Lobo]], el [[Halcón]], el [[Oso]] y el [[Ciervo blanco]]. En manada son más fuertes, y el Halcón descubre a los enemigos que se esconden.
@@ -163,10 +140,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - El gólem ahora es un hechizo ancestral. Si ya lo sabés o tenés su grimorio, lo conservás, con su nivel y su práctica.
 
 **Arreglado**
@@ -177,18 +150,11 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Cada tipo de equipo tiene ahora una pieza mítica y al menos dos legendarias: armas, escudos, armaduras, botas, anillos, amuletos, libros, orbes y calaveras. Son 49 nuevas, cada una con un poder propio, y su página cuenta el mito o la historia de donde viene: mirá [[Piezas con nombre]].
 - [[Hades]] ahora llama a un [[Esqueleto guerrero]] con espada y escudo. El [[Esqueleto arquero]] ocupa el lugar del esqueleto guardián: dispara desde lejos y se aleja de los enemigos. Si ya sabías el guardián o tenés su grimorio, ahora es el arquero, con el mismo nivel y la misma práctica.
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Tus [[Aliados|aliados]] aguantan mucho más en los pisos profundos. Su vida ahora crece con cada nivel de su hechizo, sin un último nivel, y con tu magia. Si entrenás las dos cosas, abajo aguantan más o menos los mismos golpes que en los primeros pisos.
 - Tu armadura ahora también responde por tus [[Aliados|aliados]]. Si una pieza quema, envenena, frena, empuja o aturde a quien te pega, le hace lo mismo al enemigo que le pega de cerca a un aliado, una vez cada {{allies.ANSWERS.again}} segundos por enemigo. Mirá [[Propiedades]].
 - Cuanto más bajás, mejor es lo que encontrás. El cuero y la madera ya no aparecen desde el piso {{fight.LOOT.materials.leather.fades.to}}, ni el hierro ni las piezas comunes desde el piso {{fight.LOOT.materials.iron.fades.to}}. De ahí en adelante, todo es acero u oricalco: mirá [[Materiales]] y [[Rareza]].
@@ -200,18 +166,11 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Podés mandar a tus [[Aliados|aliados]] a atacar. Mientras un aliado está en pie y hay un enemigo, el botón de su hechizo muestra una flecha: tocalo para mandarlo contra el enemigo que tenés adelante, o mantenelo para apuntar. No gasta maná. Si el aliado está por caer y el hechizo está listo, el botón llama a uno nuevo.
 - Tu dios te pide una hazaña distinta en cada nivel. Cada dios tiene cuatro, y ninguna se repite hasta que pasaron todas. Tu estatua y "Nivel y habilidades" te dicen cuál es y cuánto te falta: mirá [[Niveles]]. Si ya tenés una partida, seguís con la hazaña que estabas haciendo hasta tu próximo nivel.
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Si tu dios te da un hechizo, ahora los [[Cofres|cofres]] tienen muchos más [[Grimorios|grimorios]] para vos, y muchos enseñan la magia de tu dios. El primero avanzado aparece poco después del piso 5, y el primero superior, poco después del 12.
 - Los hechizos cuestan más maná a medida que suben de nivel, y su potencia crece más rápido que su precio. Una barra de maná más grande ya no encarece ningún hechizo, y el maná vuelve un poco más rápido para todos: mirá [[Lanzar hechizos]].
 - Los aliados empiezan la pelea con los enemigos que tenés cerca, aunque todavía no te hayan notado.
@@ -224,9 +183,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Cada enemigo es débil a un tipo de daño, y tus golpes con ese tipo valen {{fight.WEAKNESS.weak}} veces lo de siempre. Más abajo también resisten algunos tipos, y los jefes son inmunes a una clase de magia: mirá [[Debilidades]].
 - Una palabra, un color y un sonido te avisan cuando un golpe rinde más o menos que siempre, y tu diario guarda lo que descubrís.
 - Once hechizos nuevos en cuatro ramas nuevas: viento ([[Ráfaga]], [[Torbellino]], [[Huracán]]), tierra ([[Roca]], [[Púas]]), luz ([[Rayo de luz]], [[Santuario]], [[Curación]]) y oscuridad ([[Dardo venenoso]], [[Niebla]], [[Eclipse]]).
@@ -238,10 +194,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Los efectos de un báculo, un cetro o un objeto de mago van con cada hechizo. Los de un anillo o un amuleto van con cada ataque. Los de la armadura y el escudo ahora le responden a quien te pega de cerca, y ya no van con tus golpes. Mirá [[Propiedades]].
 - Los [[Grimorios]] de Nina se turnan por rama, y día por medio te cuenta cuál llega a la mañana siguiente. Algunos [[Cofres]] también tienen uno.
 - Las partidas que ya tenías conservan su dios y su gente.
@@ -255,10 +207,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Correr ya no gasta [[Aguante|aguante]] en el [[El pueblo|pueblo]], dentro de sus edificios ni en las ciudades y las zonas seguras. En el resto de la mazmorra cuesta lo mismo que antes.
 
 **Arreglado**
@@ -269,9 +217,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - El enemigo que te vence pasa a ser uno de tus [[Rivales]]. Se queda en ese piso con un nombre propio, con más fuerza y con la mejor pieza de equipo de tu bolsa. Vencelo y recuperás todo. Si volvés a perder, se hace más fuerte y se lleva otra cosa.
 - Dejá un piso sin monstruos y la mazmorra responde: todo tiembla y un [[enemies/guardian|guardián]] de piedra y cristal aparece en otra sala. El mapa lo marca. Podés dejarlo en paz, pero siempre da una buena pieza de equipo, una gema y un cristal grande.
 - Desde el piso {{fight.RISEN.from}}, algunos de los cuerpos que revisás se levantan y te atacan. Si los vencés, dejan lo mismo que habrías encontrado al revisarlos: mirá [[Tumbas y caídos]].
@@ -288,9 +233,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - El juego se abre y se juega sin conexión, después de abrirlo una vez con conexión: mirá [[Guardado y versiones]].
 - Cuando termina el último golpe de un arma, el arma destella. Si lanzás un hechizo o pegás fuerte durante el destello, te salteás la pausa: mirá [[Combos]].
 - Una lucecita dorada se te une en el primer campamento y junta los cristales y las cosas que caen mientras peleás: mirá [[La lucecita]]. Si ya habías llegado al piso {{fight.GLOW.joins}}, se te une en tu próximo viaje.
@@ -303,10 +245,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - [[Hécate]] te da un [[Báculo]] de madera y dos hechizos, Bola de fuego y Chispa, en lugar de tres hechizos y ningún arma. Las partidas ya empezadas siguen con lo que tienen.
 - En el pueblo es de día en el modo claro de tu navegador y de noche en el oscuro, y el reloj ya no lo cambia: mirá [[El tiempo]].
 - Cuando subís de nivel elegís tu habilidad entre tres que salen de lo que hiciste, o la dejás para tu próximo rezo. Antes, tu dios te daba una: mirá [[Habilidades]].
@@ -318,9 +256,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Hay un arma para magos: el [[Báculo]]. Pega con menos fuerza que las demás, pero hace más fuertes todos tus [[Lanzar hechizos|hechizos]] y te da maná con cada golpe.
 - Una partida nueva te dice qué hacer en [[Tu primer día]], y una flecha dorada te muestra a dónde ir.
 - Cada lugar del pueblo tiene su nombre arriba de la puerta, y el Gremio te da la llave de [[Casa|tu casa]].
@@ -329,19 +264,12 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Los [[Cristales|cristales]] que llevás están a salvo recién cuando los vendés, también en las ciudades de la mazmorra. Con hablar con el Gremio no alcanza.
 
 ## 24 de diciembre de 2026, a la noche
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - El menú de pausa tiene **{{name menu.save}}**, que también sirve en medio de un viaje: mirá [[Guardado y versiones]].
 - Cada [[Ciudades|ciudad]] de la mazmorra tiene un mostrador de [[El Gremio]]: vendé tus cristales, entregá un trabajo y tomá otro sin volver a casa.
 - Hay un banco en cada ciudad y un banquero en cada [[Lugares seguros|zona segura]], con los mismos ahorros que en el pueblo. El banquero se queda con una parte de lo que dejás o sacás, y los préstamos cuestan más cuanto más peligroso es el lugar: mirá [[El banco]].
@@ -352,9 +280,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - El aviso «Juego actualizado» de la pantalla de título abre esta página.
 - La wiki tiene personajes, historia, objetos y guías. Empezá por [[Tu primer día]] o por [[La gente del pueblo]].
 
@@ -372,9 +297,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Empezás en [[La iglesia|la iglesia]], sin nada en las manos, y elegís entre diez dioses. El tuyo te da la primera arma. Se suman [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]] y [[Hécate]]: mirá [[Elegir un dios]].
 - Mantené apretado el botón de un hechizo o del arco para apuntar, y soltalo para tirar: mirá [[Controles]].
 - Elegís en qué mano va cada arma y cada escudo, y podés usar dos armas si al menos una es una daga o una espada corta.
@@ -386,10 +308,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Todo tiene un precio de compra y uno de venta, y lo gastado se vende por menos. Las tiendas y el banco pagan menos que antes, y quien vende abajo cobra más: mirá [[Precios por piso]].
 - Con buena [[Reputación|reputación]], otro aventurero te puede devolver algo de una bolsa que perdiste.
 - Los menús entran completos en un celular acostado.
@@ -403,9 +321,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Una partida nueva empieza con una sola pregunta: cómo querés pelear. Una pantalla te muestra los {{facts.gods}} estilos, de a uno: tu personaje con lo que va a llevar, el hechizo, la bendición, lo que crece más rápido y el dios que te lo da. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
-- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
-- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - La mazmorra tiene cinco estratos, cada uno con su regla, sus enemigos y su jefe, y sigue sin fin más abajo: mirá [[Pisos]].
 - Ocho tipos de arma, seis lugares para el equipo y una [[Bolsas|bolsa]] mágica para el botín.
 - [[Niveles]], [[Habilidades|habilidades]] y una misión de tu dios para subir cada nivel.
@@ -420,10 +335,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
-- Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
-- Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
-- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Los atributos crecen a la mitad de velocidad.
 - Arreglar el equipo y las pociones cuesta más, y aparecen menos piezas.
 - El rescate del Gremio se paga: mirá [[Caer]].
