@@ -56,7 +56,9 @@ export default {
 	title: "Hechizos",
 	grimoire: "Grimorio",
 	empty: "Libre",
-	training: "Un hechizo sube de nivel a medida que les pega a tus enemigos.",
+	/** What to do in the list of spells, and what to do once one is picked. */
+	move: "Elegí un hechizo para cambiarlo de botón.",
+	moveTo: "Elegí en qué botón lo querés.",
 	/** What the keeper of the shop says of the grimoire of the next day. */
 	tomorrow:
 		"No le cuentes a nadie, pero mañana me llega un grimorio: {$spell}. Leí la tapa. ¡Solo la tapa!",

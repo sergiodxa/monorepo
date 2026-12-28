@@ -69,6 +69,7 @@ import { Settings } from "./settings";
 import { Sky } from "./sky";
 import { SoundPlayer } from "./sound-player";
 import { Soundscape } from "./soundscape";
+import { SpellPlaces } from "./spell-places";
 import { Stage, TOUCH_ONLY } from "./stage";
 import { Stash } from "./stash";
 import { traitNames } from "./trait-names";
@@ -124,6 +125,8 @@ export class Play {
 	readonly stash = new Stash(this);
 	readonly bookcase = new Bookcase(this);
 	readonly hiring = new HiringDesk(this);
+	/** The list of spells, where they change buttons. */
+	readonly spells = new SpellPlaces(this);
 	readonly run = new Run(this);
 	readonly memorial = new Memorial(this);
 	readonly saving = new Saving(this);

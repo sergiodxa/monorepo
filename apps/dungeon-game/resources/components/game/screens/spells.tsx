@@ -7,11 +7,12 @@
 
 import type { Handle } from "remix/component";
 
+import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { canMend } from "~/app/services/game/casting";
 
-import { SpellsMenu } from "../spells-menu";
+import { MOVE_INTENTS, SpellsMenu } from "../spells-menu";
 
 /** The dialog of the spells, which the pause opens. */
 export const SPELLS_ID = "spells-menu";
@@ -27,6 +28,7 @@ export function SpellsView(handle: Handle<ScreenProps>) {
 				t={t}
 				device={overlay.shown.device}
 				magic={engine.progress.magic}
+				places={play.spells}
 				mends={engine.place === "floor" ? canMend(engine) : null}
 			/>
 		);
@@ -34,4 +36,16 @@ export function SpellsView(handle: Handle<ScreenProps>) {
 }
 
 /** The spells. */
-export const SPELLS_SCREEN: Screen = { id: SPELLS_ID, View: SpellsView };
+export const SPELLS_SCREEN: Screen = {
+	id: SPELLS_ID,
+	View: SpellsView,
+	opened: ({ spells }) => spells.open(),
+	left: ({ spells }) => spells.open(),
+	point: ({ spells }, { value }) => {
+		let slot = MOVE_INTENTS.findIndex((intent) => intent === value);
+		if (slot !== -1) spells.show(slot);
+	},
+	intents: Object.fromEntries(
+		MOVE_INTENTS.map((intent, slot) => [intent, ({ spells }: Play) => spells.press(slot)]),
+	),
+};

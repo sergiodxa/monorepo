@@ -52,7 +52,9 @@ export default {
 	title: "Spells",
 	grimoire: "Grimoire",
 	empty: "Free",
-	training: "A spell gains levels as it hits your foes.",
+	/** What to do in the list of spells, and what to do once one is picked. */
+	move: "Choose a spell to change its button.",
+	moveTo: "Choose the button you want it on.",
 	/** What the keeper of the shop says of the grimoire of the next day. */
 	tomorrow:
 		"Don't tell anyone, but tomorrow I'm getting a grimoire: {$spell}. I read the cover. Only the cover!",
