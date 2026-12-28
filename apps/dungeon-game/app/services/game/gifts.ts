@@ -33,7 +33,7 @@ export const GOD_BRANCHES: Readonly<Record<GodId, SpellElement>> = {
 	pollux: "body",
 	skadi: "ice",
 	illapa: "sound",
-	hecate: "darkness",
+	hecate: "energy",
 	shu: "wind",
 	pachamama: "earth",
 	amaterasu: "light",
@@ -111,7 +111,7 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	hecate: {
 		right: plainWeapon("gift-right", "wood", "staff"),
 		left: null,
-		spells: ["venom-dart", "fireball"],
+		spells: ["energy-orb", "fireball"],
 	},
 	shu: { right: plainWeapon("gift-right", "iron", "chakram"), left: null, spells: ["gust"] },
 	pachamama: {

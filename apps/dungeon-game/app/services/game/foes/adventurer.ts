@@ -260,7 +260,7 @@ const STYLES: Readonly<Record<string, Style>> = {
 	kagutsuchi: { weapon: "long-sword", elements: ["fire"], shield: false },
 	skadi: { weapon: "bow", elements: ["ice"], shield: false },
 	illapa: { weapon: "sling", elements: ["sound"], shield: false },
-	hecate: { weapon: "fists", elements: ["darkness", "fire"], shield: false },
+	hecate: { weapon: "fists", elements: ["energy", "fire"], shield: false },
 	shu: { weapon: "chakram", elements: ["wind"], shield: false },
 	pachamama: { weapon: "scepter", elements: ["earth"], shield: true },
 	amaterasu: { weapon: "chakram", elements: ["light"], shield: false },

@@ -2,7 +2,7 @@ The goddess of magic and of crossroads. She is for those who want to be a mage f
 
 ## Her gift
 
-A wooden [[Staff]] and two spells, [[Venom Dart]] and [[Fireball]]. The third place is free for the spell you choose.
+A wooden [[Staff]] and two spells, [[Energy Orb]] and [[Fireball]]. The third place is free for the spell you choose.
 
 ## Her blessing
 
@@ -10,6 +10,7 @@ A spell different from the last one you cast has {{percent fight.HECATE.power}} 
 
 ## How to play with her
 
+- The [[Energy Orb]] follows its enemy, so throw it at whoever moves, and the [[Fireball]] at a group.
 - Go from one spell to the other, and never cast the same one twice in a row.
 - Fight with the staff in your hands: it makes your spells stronger, and its hits give you mana.
 - Learn a third spell soon. [[Shard]] is a good one, with the longest reach of all: see [[Grimoires]].

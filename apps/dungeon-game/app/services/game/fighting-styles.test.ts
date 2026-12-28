@@ -16,7 +16,7 @@ import { SPELLBOOK } from "./magic/spells";
 import { GODS } from "./types";
 
 /** The gods who wait for a branch of their own that the game does not have yet: until then they share one. */
-const WAITING: ReadonlyArray<GodId> = ["hecate", "ogun"];
+const WAITING: ReadonlyArray<GodId> = ["ogun"];
 
 /** The weapon a god gives. */
 function weaponOf(god: GodId): string {

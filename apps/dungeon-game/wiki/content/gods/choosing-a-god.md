@@ -26,7 +26,7 @@ Your god gives you:
 | [[Pollux]]     | get close and do not stop                               | [[Cestus]]                 | [[Far Fist]]                 | Body       |
 | [[Skadi]]      | want the enemy to be the slow one                       | Bow                        | [[Shard]]                    | Ice        |
 | [[Illapa]]     | like to fight a whole group at once                     | [[Sling]]                  | [[Echo]]                     | Sound      |
-| [[Hecate]]     | want to be a mage from the first step                   | [[Staff]]                  | [[Venom Dart]], [[Fireball]] | Darkness   |
+| [[Hecate]]     | want to be a mage from the first step                   | [[Staff]]                  | [[Energy Orb]], [[Fireball]] | Energy     |
 | [[Shu]]        | use the walls as a weapon                               | [[Chakram]]                | [[Gust]]                     | Wind       |
 | [[Pachamama]]  | stand still and give back what they receive             | [[Scepter]], shield        | [[Rock]]                     | Earth      |
 | [[Amaterasu]]  | want to fight from afar with magic that pays for itself | Chakram                    | [[Ray of Light]]             | Light      |

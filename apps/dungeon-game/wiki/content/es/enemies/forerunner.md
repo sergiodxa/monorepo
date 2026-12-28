@@ -15,7 +15,7 @@ Pelea con el estilo de tu propio dios, así que la pelea es distinta para cada p
 - **Pólux:** cesto y cuerpo, sin escudo.
 - **Skadi:** arco y hielo, sin escudo.
 - **Illapa:** honda y sonido, sin escudo.
-- **Hécate:** puños, oscuridad y fuego, sin escudo.
+- **Hécate:** puños, energía y fuego, sin escudo.
 - **Shu:** chakram y viento, sin escudo.
 - **Pachamama:** cetro, escudo y tierra.
 - **Amaterasu:** chakram y luz, sin escudo.

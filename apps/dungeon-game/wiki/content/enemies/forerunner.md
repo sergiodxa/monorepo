@@ -15,7 +15,7 @@ They fight with the style of your own god, so the fight is different for each ch
 - **Pollux:** cestus and body, with no shield.
 - **Skadi:** bow and ice, with no shield.
 - **Illapa:** sling and sound, with no shield.
-- **Hecate:** fists, darkness and fire, with no shield.
+- **Hecate:** fists, energy and fire, with no shield.
 - **Shu:** chakram and wind, with no shield.
 - **Pachamama:** scepter, shield and earth.
 - **Amaterasu:** chakram and light, with no shield.

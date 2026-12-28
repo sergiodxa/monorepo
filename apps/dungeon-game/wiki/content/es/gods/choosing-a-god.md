@@ -15,29 +15,29 @@ Tu dios te da:
 - Un atributo que crece {{gain fight.AFFINITY}} más rápido cada vez que rezás.
 - Hazañas propias, una distinta en cada [[Niveles|nivel]], y una misión para subir.
 
-| Dios           | Para quienes                                                 | En las manos                 | Primer hechizo                        | Rama        |
-| -------------- | ------------------------------------------------------------ | ---------------------------- | ------------------------------------- | ----------- |
-| [[Týr]]        | esperan el ataque y lo contestan                             | [[Espada larga]], [[Escudo]] | [[Grito de guerra]]                   | Guerra      |
-| [[Neith]]      | llegan sin que nadie los vea                                 | [[Arco]]                     | [[Aguja]]                             | Hilos       |
-| [[Kagutsuchi]] | quieren fuego y una espada                                   | [[Espada corta]], escudo     | [[Bola de fuego]]                     | Fuego       |
-| [[Atenea]]     | eligen su lugar y lo sostienen                               | [[Lanza]], escudo            | [[Barrera]]                           | Protección  |
-| [[Thor]]       | quieren que cada golpe valga                                 | [[Martillo]]                 | [[Chispa]]                            | Rayo        |
-| [[Hermes]]     | nunca se quedan quietos                                      | [[Daga]] en cada mano        | [[Parpadeo]]                          | Portales    |
-| [[Pólux]]      | se acercan y no paran                                        | [[Cesto]]                    | [[Puño lejano]]                       | Cuerpo      |
-| [[Skadi]]      | quieren que el lento sea el enemigo                          | Arco                         | [[Esquirla]]                          | Hielo       |
-| [[Illapa]]     | prefieren pelear contra todo un grupo                        | [[Honda]]                    | [[Eco]]                               | Sonido      |
-| [[Hécate]]     | quieren ser magos desde el primer paso                       | [[Báculo]]                   | [[Dardo venenoso]], [[Bola de fuego]] | Oscuridad   |
-| [[Shu]]        | usan las paredes como un arma                                | [[Chakram]]                  | [[Ráfaga]]                            | Viento      |
-| [[Pachamama]]  | se plantan y devuelven lo que reciben                        | [[Cetro]], escudo            | [[Roca]]                              | Tierra      |
-| [[Amaterasu]]  | quieren pelear de lejos, con una magia que se paga sola      | Chakram                      | [[Rayo de luz]]                       | Luz         |
-| [[Morrigan]]   | preparan el final de una pelea antes de que empiece          | Espada corta                 | [[Dardo venenoso]]                    | Oscuridad   |
-| [[Hades]]      | prefieren no pelear a solas                                  | [[Tridente]], calavera       | [[Esqueleto guerrero]]                | Nigromancia |
-| [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe                | [[Mandoble]]                 | [[Roca]]                              | Tierra      |
-| [[Cernunnos]]  | quieren un animal al lado y pegar junto a él                 | Cetro, cuerno                | [[Lobo]]                              | Naturaleza  |
-| [[Odín]]       | arman la trampa primero y pegan después                      | Lanza, piedra rúnica         | [[Runa explosiva]]                    | Runas       |
-| [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | Daga, máscara                | [[Señuelo]]                           | Ilusión     |
-| [[Hefesto]]    | cuidan una sola arma buena y la mejoran                      | Martillo                     | [[Filo encantado]]                    | Forja       |
-| [[Poseidón]]   | mojan a un grupo y después lo aprovechan                     | [[Tridente]]                 | [[Chorro de agua]]                    | Agua        |
+| Dios           | Para quienes                                                 | En las manos                 | Primer hechizo                         | Rama        |
+| -------------- | ------------------------------------------------------------ | ---------------------------- | -------------------------------------- | ----------- |
+| [[Týr]]        | esperan el ataque y lo contestan                             | [[Espada larga]], [[Escudo]] | [[Grito de guerra]]                    | Guerra      |
+| [[Neith]]      | llegan sin que nadie los vea                                 | [[Arco]]                     | [[Aguja]]                              | Hilos       |
+| [[Kagutsuchi]] | quieren fuego y una espada                                   | [[Espada corta]], escudo     | [[Bola de fuego]]                      | Fuego       |
+| [[Atenea]]     | eligen su lugar y lo sostienen                               | [[Lanza]], escudo            | [[Barrera]]                            | Protección  |
+| [[Thor]]       | quieren que cada golpe valga                                 | [[Martillo]]                 | [[Chispa]]                             | Rayo        |
+| [[Hermes]]     | nunca se quedan quietos                                      | [[Daga]] en cada mano        | [[Parpadeo]]                           | Portales    |
+| [[Pólux]]      | se acercan y no paran                                        | [[Cesto]]                    | [[Puño lejano]]                        | Cuerpo      |
+| [[Skadi]]      | quieren que el lento sea el enemigo                          | Arco                         | [[Esquirla]]                           | Hielo       |
+| [[Illapa]]     | prefieren pelear contra todo un grupo                        | [[Honda]]                    | [[Eco]]                                | Sonido      |
+| [[Hécate]]     | quieren ser magos desde el primer paso                       | [[Báculo]]                   | [[Orbe de energía]], [[Bola de fuego]] | Energía     |
+| [[Shu]]        | usan las paredes como un arma                                | [[Chakram]]                  | [[Ráfaga]]                             | Viento      |
+| [[Pachamama]]  | se plantan y devuelven lo que reciben                        | [[Cetro]], escudo            | [[Roca]]                               | Tierra      |
+| [[Amaterasu]]  | quieren pelear de lejos, con una magia que se paga sola      | Chakram                      | [[Rayo de luz]]                        | Luz         |
+| [[Morrigan]]   | preparan el final de una pelea antes de que empiece          | Espada corta                 | [[Dardo venenoso]]                     | Oscuridad   |
+| [[Hades]]      | prefieren no pelear a solas                                  | [[Tridente]], calavera       | [[Esqueleto guerrero]]                 | Nigromancia |
+| [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe                | [[Mandoble]]                 | [[Roca]]                               | Tierra      |
+| [[Cernunnos]]  | quieren un animal al lado y pegar junto a él                 | Cetro, cuerno                | [[Lobo]]                               | Naturaleza  |
+| [[Odín]]       | arman la trampa primero y pegan después                      | Lanza, piedra rúnica         | [[Runa explosiva]]                     | Runas       |
+| [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | Daga, máscara                | [[Señuelo]]                            | Ilusión     |
+| [[Hefesto]]    | cuidan una sola arma buena y la mejoran                      | Martillo                     | [[Filo encantado]]                     | Forja       |
+| [[Poseidón]]   | mojan a un grupo y después lo aprovechan                     | [[Tridente]]                 | [[Chorro de agua]]                     | Agua        |
 
 ## Qué tan difícil es cada comienzo, y qué hace crecer
 
