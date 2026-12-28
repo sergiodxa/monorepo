@@ -217,6 +217,13 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	horde: { tremor: 1.4 },
 	"horde-gone": NAMED,
+	"king-gone": NAMED,
+	"call-cut": {
+		ring: "#ffe48a",
+		freeze: 0.06,
+		shake: 2,
+		bits: { count: 10, paints: SPARK, speed: 120 },
+	},
 	answered: { bits: { count: 24, paints: DUST, speed: 70, weight: 150 }, tremor: 2 },
 	"rival-met": { ring: "#ff5a48", freeze: 0.18, shake: 3 },
 	"rival-beaten": NAMED,

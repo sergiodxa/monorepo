@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { KingSpecies } from "~/app/services/game/kings/kinds";
 import type { StyleSpecies } from "~/app/services/game/styles/species";
 import type { FoeSpecies, WeaponKind } from "~/app/services/game/types";
 
+import { isKing, KINGS } from "~/app/services/game/kings/kinds";
 import { STYLE_SPECIES } from "~/app/services/game/styles/species";
 
 import type { SoundName } from "./sounds";
@@ -36,7 +38,7 @@ type Voice =
 	| "crook";
 
 /** The bosses that roar; whoever went before is a person, and sounds like their weapon. */
-type Roarer = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir";
+type Roarer = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir" | KingSpecies;
 
 /** What the character strikes with, a bare fist included. */
 export type Striking = WeaponKind | "fists";
@@ -97,6 +99,7 @@ const ROARERS: ReadonlySet<FoeSpecies> = new Set<Roarer>([
 	"hydra",
 	"talos",
 	"fenrir",
+	...KINGS,
 ]);
 
 /** Whether a species is a boss with a roar. */
@@ -112,15 +115,20 @@ export function hasOwnVoice(species: FoeSpecies): species is StyleSpecies {
 
 /** What warns of a species' attack, or null for one whose body alone gives the warning. */
 export function warningOf(species: FoeSpecies): SoundName | null {
-	if (hasOwnVoice(species)) return `${species}-signal`;
+	if (hasOwnVoice(species) || isKing(species)) return `${species}-signal`;
 	let voice = VOICES[species];
 	return voice === undefined ? null : `${voice}-signal`;
+}
+
+/** The sound of a king as it calls its own, or null for anybody else. */
+export function callOf(species: FoeSpecies): SoundName | null {
+	return isKing(species) ? `${species}-call` : null;
 }
 
 /** What the attack of a species sounds like. */
 export function attackOf(species: FoeSpecies): SoundName {
 	if (species === "bat") return "flap";
-	if (hasOwnVoice(species)) return `${species}-attack`;
+	if (hasOwnVoice(species) || isKing(species)) return `${species}-attack`;
 	let voice = VOICES[species];
 	return voice === undefined ? "swing" : `${voice}-attack`;
 }
@@ -144,6 +152,7 @@ export function soundsOfSpecies(species: FoeSpecies): SoundName[] {
 	for (let moment of ["roar", "phase", "tired", "fall"] as const) {
 		names.push(bossSoundOf(species, moment));
 	}
+	names.push(callOf(species));
 	if (species === "forerunner") names.push("yield");
 	return names.filter((name) => name !== null);
 }

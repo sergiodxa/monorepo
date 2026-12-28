@@ -111,6 +111,7 @@ import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
 import { hasCrystal, isComing } from "./hordes/horde";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
+import { isKing } from "./kings/kinds";
 import { spoilsOf } from "./loot";
 import { isEnchanted } from "./magic/boons";
 import {
@@ -1009,10 +1010,11 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 /** Leaves the crystal of a foe where it stood, with whatever else its species gives. */
 function leaveSpoils(game: Game, foe: Foe): void {
 	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
-	let worth = isLone(foe.species)
-		? Infinity
-		: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (isRenowned(foe) ? 1 : 0) + deep;
-	if (foe.isSmall === true) {
+	let worth =
+		isLone(foe.species) || isKing(foe.species)
+			? Infinity
+			: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (isRenowned(foe) ? 1 : 0) + deep;
+	if (foe.isSmall === true || foe.serves === true) {
 		game.room.crystals.push({ x: foe.x, y: foe.y, size: 0, time: 0 });
 		return;
 	}

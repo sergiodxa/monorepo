@@ -1,0 +1,208 @@
+/**
+ * What the kings sound like: what warns of their own blows and their blows, the call each one has, and how
+ * they arrive, change, tire and fall. The horn of the goblin king is the one sound nobody mistakes.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { KingSpecies } from "~/app/services/game/kings/kinds";
+
+import type { Recipe } from "./recipe";
+
+import { burst, buzz, chime, clang, crackle, cry, growl, rush, thump } from "./recipe";
+
+/** What a king is heard doing. */
+type Moment = "signal" | "attack" | "call" | "roar" | "phase" | "tired" | "fall";
+
+/** The recipes, each given the number of its variant to shift by. */
+export const kings = {
+	"goblin-king-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.14,
+					decay: 0.26,
+					gain: 0.8,
+					from: -6,
+					time: 0.22,
+					cutoff: 620,
+				}),
+				pitch: 47 + v,
+			},
+			{
+				instrument: cry({ attack: 0.02, decay: 0.12, gain: 0.4, from: -5, time: 0.08 }),
+				pitch: 62 + v,
+				at: 0.16,
+			},
+		],
+		loudness: -13,
+	}),
+	"goblin-king-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.14, gain: 0.8, cutoff: 900, opens: 1400 }),
+			{ instrument: thump(0.24, 0.9, 10), pitch: 36 + v, at: 0.06 },
+			burst(0.06, 0.12, 0.8, 1300, 800),
+		],
+		loudness: -11,
+	}),
+	"goblin-king-call": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: buzz({ attack: 0.08, decay: 0.55, gain: 0.9, from: -3, time: 0.14 }),
+				pitch: 45 + v,
+			},
+			{
+				instrument: buzz({ attack: 0.08, decay: 0.55, gain: 0.5, from: -3, time: 0.14 }),
+				pitch: 52 + v,
+			},
+			{
+				instrument: buzz({ attack: 0.05, decay: 1, gain: 1, from: -5, time: 0.1 }),
+				pitch: 52 + v,
+				at: 0.7,
+			},
+			{
+				instrument: buzz({ attack: 0.05, decay: 1, gain: 0.5, from: -5, time: 0.1 }),
+				pitch: 57 + v,
+				at: 0.7,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
+		loudness: -10.5,
+	}),
+	"goblin-king-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.12, decay: 0.7, gain: 1, from: -8, time: 0.2, cutoff: 700 }),
+				pitch: 46 + v,
+			},
+			...[0.3, 0.44, 0.58].map((at, index) => ({
+				instrument: cry({ attack: 0.01, decay: 0.14, gain: 0.5, from: 5, time: 0.08 }),
+				pitch: 64 - index * 2 + v,
+				at,
+			})),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -10.5,
+	}),
+	"goblin-king-phase": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.3, 0.8, 9), pitch: 33 + v },
+			{ instrument: thump(0.3, 0.8, 9), pitch: 33 + v, at: 0.34 },
+			{
+				instrument: growl({ attack: 0.1, decay: 0.8, gain: 1, from: -12, time: 0.3, cutoff: 800 }),
+				pitch: 50 + v,
+				at: 0.6,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -10,
+	}),
+	"goblin-king-tired": (v: number): Recipe => ({
+		blips: [0, 0.42].map((at) =>
+			rush(at, { attack: 0.1, decay: 0.2, gain: 0.8, cutoff: 760 + v * 40, opens: 500 }),
+		),
+		loudness: -14.5,
+	}),
+	"goblin-king-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.04,
+					decay: 0.9,
+					gain: 0.9,
+					from: 12,
+					time: 0.6,
+					cutoff: 700,
+				}),
+				pitch: 40 + v,
+			},
+			{ instrument: thump(0.5, 1, 12), pitch: 30 + v, at: 0.9 },
+			burst(0.9, 0.3, 0.8, 600, 900),
+			...[1.15, 1.3, 1.4, 1.47].map((at, index) => ({
+				instrument: clang(0.2, 0.4 - index * 0.07),
+				pitch: 79 + v + index,
+				at,
+			})),
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.25 }],
+		loudness: -10,
+	}),
+	"lich-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.2, decay: 0.28, gain: 0.6, from: -7, time: 0.3, cutoff: 900 }),
+				pitch: 55 + v,
+			},
+			...crackle(0.05, 6, 0.35, 0.3, 2600, v),
+		],
+		loudness: -13,
+	}),
+	"lich-attack": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.01, decay: 0.3, gain: 0.8, from: 9, time: 0.16, cutoff: 1900 }),
+				pitch: 58 + v,
+			},
+			burst(0, 0.14, 0.7, 2200, 900),
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.25 }],
+		loudness: -11.5,
+	}),
+	"lich-call": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.5, decay: 0.9, gain: 0.7, from: -12, time: 0.8, cutoff: 800 }),
+				pitch: 50 + v,
+			},
+			{
+				instrument: cry({ attack: 0.5, decay: 0.9, gain: 0.5, from: -12, time: 0.8, cutoff: 1100 }),
+				pitch: 56 + v,
+			},
+			...crackle(0.5, 16, 1, 0.6, 1800, v),
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.4 }],
+		loudness: -11,
+	}),
+	"lich-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.3, decay: 0.9, gain: 0.8, from: -7, time: 0.4, cutoff: 520 }),
+				pitch: 38 + v,
+			},
+			{
+				instrument: cry({ attack: 0.3, decay: 0.8, gain: 0.5, from: 6, time: 0.6, cutoff: 1000 }),
+				pitch: 62 + v,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.85, mix: 0.4 }],
+		loudness: -10.5,
+	}),
+	"lich-phase": (v: number): Recipe => ({
+		blips: [
+			...chime([50 + v, 49 + v, 43 + v], 0.22, 0.7, 0.8),
+			...crackle(0.3, 18, 0.9, 0.7, 1300, v),
+			{ instrument: thump(0.5, 0.9, 10), pitch: 29 + v, at: 0.66 },
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.4 }],
+		loudness: -10,
+	}),
+	"lich-tired": (v: number): Recipe => ({
+		blips: [0, 0.55].map((at) =>
+			rush(at, { attack: 0.2, decay: 0.3, gain: 0.7, cutoff: 1500 + v * 60, resonance: 0.6 }),
+		),
+		loudness: -15,
+	}),
+	"lich-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.03, decay: 1.2, gain: 0.8, from: 14, time: 0.9, cutoff: 1300 }),
+				pitch: 48 + v,
+			},
+			...crackle(0.7, 22, 0.8, 0.8, 2100, v),
+			{ instrument: clang(0.5, 0.4), pitch: 70 + v, at: 1.5 },
+		],
+		effects: [{ type: "reverb", size: 0.85, mix: 0.4 }],
+		loudness: -10,
+	}),
+} satisfies Record<`${KingSpecies}-${Moment}`, (variant: number) => Recipe>;

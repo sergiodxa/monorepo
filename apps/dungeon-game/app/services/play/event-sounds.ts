@@ -119,6 +119,8 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	horde: ["horde-rises", 0.9],
 	"horde-came": ["horde-digs", 0.4],
 	"horde-gone": ["named-fell", 0.7],
+	"king-gone": ["named-fell", 0.7],
+	"call-cut": ["stone-cut", 0.8],
 	blessed: ["prayer", 0.7],
 	warded: ["block", 0.35],
 	thundered: ["spark-impact", 0.6],

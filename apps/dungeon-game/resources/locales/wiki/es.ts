@@ -24,6 +24,7 @@ export default {
 		wanderer: "Errante",
 		guardian: "Guardián",
 		boss: "Jefe",
+		king: "Rey",
 	},
 	/** How an enemy moves between attacks. */
 	manners: {
@@ -33,6 +34,7 @@ export default {
 		circle: "Da vueltas alrededor tuyo",
 		sidle: "Se pone en tu misma fila",
 		timid: "Se queda detrás de los demás",
+		court: "Se esconde detrás de sus sirvientes",
 		duel: "Pelea como un aventurero",
 		still: "Nunca se mueve",
 	},
@@ -230,6 +232,12 @@ export default {
 		"heavy-stone": "Piedra pesada",
 		punch: "Puñetazo",
 		stone: "Piedra",
+		horn: "Cuerno",
+		club: "Garrote",
+		keg: "Barril encendido",
+		bolts: "Rayos",
+		staff: "Bastón",
+		graves: "Tumbas abiertas",
 	},
 	yes: "Sí",
 	fists: "Puños",
@@ -520,6 +528,11 @@ export default {
 			title: "Jefes",
 			about:
 				"Uno espera cerca del final de cada estrato, y cambia su manera de pelear a la mitad de su vida.",
+		},
+		king: {
+			title: "Reyes",
+			about:
+				"Llaman a los suyos una y otra vez. Pueden aparecer un día en cualquier piso, o tomar un piso entero.",
 		},
 		caves: {
 			title: "Las cuevas",

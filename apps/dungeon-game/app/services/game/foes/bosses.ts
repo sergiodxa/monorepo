@@ -6,9 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { KingSpecies } from "../kings/kinds";
 import type { FoeSpecies } from "../types";
 
 import { BOSS_BAR } from "../balance";
+import { isKing } from "../kings/kinds";
+import { KING_SPECIES } from "../kings/kings";
 
 import type { Phase, Species } from "./species";
 
@@ -21,7 +24,10 @@ export const GUARDS = ["minotaur", "arachne", "hydra", "talos", "fenrir"] as con
 export type GuardSpecies = (typeof GUARDS)[number];
 
 /** The bosses: those that guard stairs, and the one at the end of the story. */
-export type BossSpecies = GuardSpecies | "forerunner";
+export type BossSpecies = GuardSpecies | KingSpecies | "forerunner";
+
+/** The species whose life is a bar: the ones that guard stairs, and the kings. */
+export type BarSpecies = GuardSpecies | KingSpecies;
 
 /** What every boss with stairs behind it shares: it sees the whole room. */
 const BOSS = {
@@ -537,6 +543,7 @@ export const BOSSES: Readonly<Record<BossSpecies, Species>> = {
 	),
 	fenrir: boss("fenrir", { stratum: "frozen", power: 2.3, protection: 2.8 }, FENRIR),
 	forerunner: FORERUNNER,
+	...KING_SPECIES,
 };
 
 /** Who guards the stairs at the end of each stratum. */
@@ -553,7 +560,12 @@ export function isBoss(species: FoeSpecies): species is BossSpecies {
 	return Object.hasOwn(BOSSES, species);
 }
 
-/** Whether a species has a life bar, which only the ones that guard the stairs of a stratum do. */
-export function hasBar(species: FoeSpecies): species is GuardSpecies {
+/** Whether a species guards the stairs of a stratum. */
+export function isGuard(species: FoeSpecies): species is GuardSpecies {
 	return Object.hasOwn(BOSS_BAR.life, species);
+}
+
+/** Whether a species has a life bar: the ones that guard the stairs of a stratum, and the kings. */
+export function hasBar(species: FoeSpecies): species is BarSpecies {
+	return isGuard(species) || isKing(species);
 }

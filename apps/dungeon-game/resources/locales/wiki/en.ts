@@ -22,6 +22,7 @@ export default {
 		wanderer: "Wanderer",
 		guardian: "Guardian",
 		boss: "Boss",
+		king: "King",
 	},
 	/** How an enemy moves between attacks. */
 	manners: {
@@ -31,6 +32,7 @@ export default {
 		circle: "Circles around you",
 		sidle: "Lines up on your row",
 		timid: "Stays behind the others",
+		court: "Hides behind its servants",
 		duel: "Fights like an adventurer",
 		still: "Never moves",
 	},
@@ -229,6 +231,12 @@ export default {
 		"heavy-stone": "Heavy stone",
 		punch: "Punch",
 		stone: "Stone",
+		horn: "Horn",
+		club: "Club",
+		keg: "Lit keg",
+		bolts: "Bolts",
+		staff: "Staff",
+		graves: "Open graves",
 	} as Readonly<Record<string, string>>,
 	yes: "Yes",
 	fists: "Fists",
@@ -535,6 +543,11 @@ export default {
 			title: "Bosses",
 			about:
 				"One waits near the end of each stratum, and changes the way it fights at half of its life.",
+		},
+		king: {
+			title: "Kings",
+			about:
+				"They call their own again and again. One can turn up on any floor for a day, or take a whole floor.",
 		},
 		caves: {
 			title: "The caves",

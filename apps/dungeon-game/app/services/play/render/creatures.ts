@@ -17,9 +17,11 @@ import { SPECIES } from "~/app/services/game/foes/species";
 import { isTired, signalOf } from "~/app/services/game/foes/state";
 import { isStone } from "~/app/services/game/foes/stone";
 import { isEmptyHanded } from "~/app/services/game/foes/throws";
+import { isKing } from "~/app/services/game/kings/kinds";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
+import { KING_CREATURES } from "~/resources/art/creatures/kings/index";
 import { snap } from "~/resources/art/sprite";
 import { styleCreatureOf } from "~/resources/art/styles/creatures";
 
@@ -70,9 +72,14 @@ export function isMoving(foe: Walker, time: number): boolean {
 	return time - last.since < HALT;
 }
 
+/** The poses only one species has, by the id of what it does. */
+function posesOf(species: FoeSpecies): Readonly<Record<string, CreaturePose>> | undefined {
+	return (isKing(species) ? KING_CREATURES[species] : styleCreatureOf(species))?.poses;
+}
+
 /** What a foe does as an attack goes on: a roar, a roll and a drink have poses of their own. */
 function actingPose(species: FoeSpecies, move: string): CreaturePose {
-	let own = styleCreatureOf(species)?.poses?.[move];
+	let own = posesOf(species)?.[move];
 	if (own !== undefined) return own;
 	if (move === "roll" || move === "drink") return move;
 	return move === "roar" ? "signal" : "attack";
@@ -104,7 +111,9 @@ export function postureOf(foe: Foe, time: number): Posture {
 	let walks = isMoving(foe, time);
 	if (action.kind === "windup") {
 		let share = signalOf(foe) ?? 0;
-		return { pose: "signal", frame: share < 0.25 ? 0 : 1 };
+		let { move = "" } = action;
+		let call = isKing(foe.species) ? posesOf(foe.species)?.[move] : undefined;
+		return { pose: call ?? "signal", frame: share < 0.25 ? 0 : 1 };
 	}
 	if (action.kind === "charge") return played("attack", action.time);
 	if (isAshes(foe)) return { pose: "fall", frame: 1 };

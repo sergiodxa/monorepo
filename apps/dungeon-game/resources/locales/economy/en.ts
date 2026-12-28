@@ -207,6 +207,8 @@ export default {
 		hydra: "the Hydra of Many Heads",
 		talos: "the Bronze Giant",
 		fenrir: "the Wolf of the Long Winter",
+		"goblin-king": "who rules with a horn",
+		lich: "who never lets the bones rest",
 	},
 	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
 	trophies: {
@@ -338,5 +340,7 @@ export default {
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "n" },
 		forerunner: { one: "forerunner", many: "forerunners", gender: "n" },
 		...SPECIES_TEXTS,
+		"goblin-king": { one: "goblin king", many: "goblin kings", gender: "n" },
+		lich: { one: "lich", many: "liches", gender: "n" },
 	},
 };

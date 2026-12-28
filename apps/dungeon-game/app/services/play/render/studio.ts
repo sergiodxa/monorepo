@@ -27,6 +27,7 @@ import { isGuardian } from "~/app/services/game/foes/guardian";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
 import { hasTrait } from "~/app/services/game/foes/traits";
+import { kingOf } from "~/app/services/game/kings/kings";
 import { weaponOf } from "~/app/services/game/risen";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { STRATA } from "~/app/services/game/world/types";
@@ -154,6 +155,8 @@ function foesIn({ foes, horde }: Room, god: string | null): Order[] {
 	let later = changing.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
 	let called = foes.flatMap((foe) => {
 		if (hasTrait(foe, "call")) return [foe.species];
+		let court = kingOf(foe.species)?.court;
+		if (court !== undefined) return court;
 		let { moves, phases = [] } = statsOf(foe.species);
 		let all = [...moves, ...phases.flatMap((phase) => phase.moves)];
 		return all.flatMap((move) => (move.kind === "call" ? (move.brings ?? []) : []));

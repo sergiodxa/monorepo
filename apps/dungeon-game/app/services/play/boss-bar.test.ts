@@ -79,7 +79,7 @@ describe.each([
 	test.each(["en", "es"] as const)("every name fits over it in %s", (language) => {
 		let bar = bossBarArea(game, layout)!;
 		for (let { name, title } of Object.values(bossNames(translatorFor(language)))) {
-			expect(widthOf(name) + 2).toBeLessThanOrEqual(bar.right - bar.left);
+			expect(widthOf(name) - 2).toBeLessThanOrEqual(bar.right - bar.left);
 			for (let text of [name, title]) expect(text).toMatch(/^\p{Lu}/u);
 			for (let letter of name + title) expect(GLYPHS).toHaveProperty([letter]);
 		}

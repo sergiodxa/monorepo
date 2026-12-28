@@ -23,7 +23,7 @@ import { leaveGems, leaveItem } from "./pack";
 import { findSpot, hasSpots, isFight, maskOf, SAFE_GROUND } from "./world/groups";
 
 /** The rooms whose foes belong to them, which a wanderer leaves alone. */
-const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss"]);
+const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss", "court"]);
 
 /** Whether a wanderer waits in a room. */
 function isHeld({ foes }: Room): boolean {

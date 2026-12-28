@@ -43,6 +43,7 @@ import type { HitEffects } from "./weapons/effects";
 import type { Shooting } from "./weapons/moves";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
+import { KINGS } from "./kings/kinds";
 import { STYLE_SPECIES } from "./styles/species";
 
 /** A point or a direction. */
@@ -245,6 +246,7 @@ export const SPECIES = [
 	"fenrir",
 	"forerunner",
 	...STYLE_SPECIES,
+	...KINGS,
 ] as const;
 
 /** A species of foe. */
@@ -316,6 +318,8 @@ export interface Foe extends Vector {
 	isSpawned?: boolean;
 	/** Whether it came with the horde of a hall, which takes it back when the character leaves. */
 	isHorde?: boolean;
+	/** Whether a king called it, so it goes away once the character leaves the room. */
+	serves?: boolean;
 	/** Whether it is the dummy of the yard, which is hit without being hurt. */
 	isDummy?: boolean;
 	/** What it has on top of its species, as a champion does; missing for a plain one. */
@@ -1195,6 +1199,9 @@ export interface GameEvent extends Vector {
 		| "horde"
 		| "horde-came"
 		| "horde-gone"
+		/** A king that fell, and one whose call was cut short. */
+		| "king-gone"
+		| "call-cut"
 		| "dummy"
 		| "beheld"
 		| "alms"

@@ -31,6 +31,7 @@ import { giantSpider } from "./giant-spider";
 import { goblin, goblinArcher } from "./goblins";
 import { guardian } from "./guardian";
 import { ironBeast } from "./iron-beast";
+import { eachKingLook } from "./kings/index";
 import { livingArmor } from "./living-armor";
 import { celestialLlama } from "./llama";
 import { marbleWarrior } from "./marble-warrior";
@@ -107,4 +108,5 @@ export const CREATURES = {
 	"energy-spirit": energySpirit,
 	"iron-beast": ironBeast,
 	...STYLE_DRAWINGS,
+	...eachKingLook(({ drawing }) => drawing),
 } as const satisfies Record<string, CreatureDrawing>;

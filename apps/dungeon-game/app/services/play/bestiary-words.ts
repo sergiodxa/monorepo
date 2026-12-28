@@ -21,6 +21,7 @@ import { wandererTold } from "~/app/services/game/economy/weekly";
 import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { isHomeless } from "~/app/services/game/foes/guardian";
 import { statsOf } from "~/app/services/game/foes/state";
+import { isKing } from "~/app/services/game/kings/kinds";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOn } from "~/app/services/game/veterans/veterans";
 import { nextStratum, strataOf, stratumOf } from "~/app/services/game/world/strata";
@@ -155,7 +156,8 @@ export function whereText(
 	species: FoeSpecies,
 ): string {
 	let home = homeOf(seed, progress, species);
-	if (home.length === 0) return t(`bestiary.page.${isHomeless(species) ? "roams" : "lost"}`);
+	if (home.length === 0)
+		return t(`bestiary.page.${isHomeless(species) || isKing(species) ? "roams" : "lost"}`);
 	return t("bestiary.page.found", { floors: floorsText(t, home) });
 }
 

@@ -9,13 +9,14 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
-import type { GuardSpecies } from "~/app/services/game/foes/bosses";
+import type { BarSpecies, GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { Foe } from "~/app/services/game/types";
 
 import { BOSS_BAR } from "~/app/services/game/balance";
 import { barOf, isAwake } from "~/app/services/game/foes";
 import { hasBar } from "~/app/services/game/foes/bosses";
 import { hordeShare } from "~/app/services/game/hordes/horde";
+import { KINGS } from "~/app/services/game/kings/kinds";
 import { snap } from "~/resources/art/sprite";
 
 import type { Area, HudLayout } from "./hud-layout";
@@ -208,20 +209,25 @@ export function drawBossBar(
 }
 
 /** The name of each boss with a bar, and its title for a line of its own. */
-export type BossNames = Readonly<Record<GuardSpecies, { name: string; title: string }>>;
+export type BossNames = Readonly<Record<BarSpecies, { name: string; title: string }>>;
 
 /** The names of one translator, kept while the language is the same. */
 const WRITTEN = new WeakMap<I18n["t"], BossNames>();
+
+/** A name as a line of its own begins. */
+function titled(name: string): string {
+	return name.charAt(0).toUpperCase() + name.slice(1);
+}
 
 /** What each boss is called. */
 export function bossNames(t: I18n["t"]): BossNames {
 	let names = WRITTEN.get(t);
 	if (names === undefined) {
-		let species = Object.keys(BOSS_BAR.life) as GuardSpecies[];
+		let species = [...(Object.keys(BOSS_BAR.life) as GuardSpecies[]), ...KINGS];
 		let written = species.map((one) => {
 			let title = t(`economy.guards.${one}`);
 			let name = t(`economy.species.${one}.one`);
-			return [one, { name, title: title.charAt(0).toUpperCase() + title.slice(1) }] as const;
+			return [one, { name: titled(name), title: titled(title) }] as const;
 		});
 		names = Object.fromEntries(written) as BossNames;
 		WRITTEN.set(t, names);

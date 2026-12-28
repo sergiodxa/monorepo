@@ -14,6 +14,7 @@ import type { Recipe } from "./sounds/recipe";
 import { company } from "./sounds/company";
 import { everyday } from "./sounds/everyday";
 import { bosses, foes } from "./sounds/foes";
+import { kings } from "./sounds/kings";
 import { spells } from "./sounds/spells";
 import { styles } from "./sounds/styles/index";
 import { weapons } from "./sounds/weapons";
@@ -44,6 +45,7 @@ const recipes = {
 	...spells,
 	...foes,
 	...bosses,
+	...kings,
 	...world,
 	...styles,
 	...company,
@@ -74,6 +76,7 @@ export const SOUND_SETS = {
 	spells: namesOf(spells),
 	foes: namesOf(foes),
 	bosses: namesOf(bosses),
+	kings: namesOf(kings),
 	world: namesOf(world),
 	styles: namesOf(styles),
 	company: namesOf(company),

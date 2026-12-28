@@ -13,6 +13,8 @@ import { sweepAllies } from "../allies/hits";
 import { quarryOf } from "../allies/state";
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { TILE } from "../floor";
+import { summon } from "../kings/court";
+import { isKing } from "../kings/kinds";
 import { blowOf } from "../last-blow";
 import { move as shift } from "../movement";
 import { isBlocked } from "../movement";
@@ -319,6 +321,7 @@ function call(game: Game, foe: Foe, move: CallMove): void {
 		if (other.shield !== null) other.shield = Math.min(1, other.shield + move.mends);
 		other.armor.condition = Math.min(1, other.armor.condition + move.mends);
 	}
+	if (isKing(foe.species)) return summon(game, foe, move);
 	if (move.brings === undefined || mind.calls >= (move.most ?? 1)) return;
 	mind.calls++;
 	let places = placesAround(game, foe);

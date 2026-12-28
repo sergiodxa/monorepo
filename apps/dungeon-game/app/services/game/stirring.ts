@@ -22,11 +22,12 @@ import {
 } from "./economy/outbreaks";
 import { createFoe } from "./foes/create";
 import { habitatOf, speciesOn } from "./foes/parties";
+import { placeVisit } from "./kings/placing";
 import { findSpot, hasSpots, maskOf, SAFE_GROUND } from "./world/groups";
 import { stratumOf } from "./world/strata";
 
 /** The kinds of room whose foes belong to it, which nothing that stirs takes away. */
-const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss"]);
+const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss", "court"]);
 
 /** The outbreak each floor was filled with, which clearing the floor ends. */
 const FILLED = new WeakMap<ReadonlyArray<Room>, string>();
@@ -97,9 +98,11 @@ export function stir(
 			}
 		}
 	}
+	if (outbreak === null) placeVisit(seed, progress, { floor, rooms });
 	let rare = rareOn(economy, floor);
-	if (rare !== null && fights.length > 0) {
-		add(random.pick(fights), rare.species, { floor, random, rare: true });
+	let open = fights.filter(({ world }) => world?.kind !== "court");
+	if (rare !== null && open.length > 0) {
+		add(random.pick(open), rare.species, { floor, random, rare: true });
 	}
 }
 

@@ -50,6 +50,11 @@ ones say how the game does it today, which playtesting may still change.
   measures a room asks `sizeOf`, never `ROOM` or `SCREEN`.
 - A horde (`hordes/horde.ts`, its numbers in `hordes/balance.ts`) waits in each hall. Its foes carry `isHorde`, go back under
   the floor when the character leaves, and count for nothing about the floor: clearing it, its outbreak, its answer.
+- A king or queen is a file in `app/services/game/kings/` (how it fights, `court`, whom it calls, and the `realm` of strata
+  or styles it can take), its name at the end of `kinds.ts` and its line in `kings.ts`, a drawing in
+  `resources/art/creatures/kings/`, seven sounds in `play/sounds/kings.ts`, its name and title in the economy locales and a wiki page
+  in both languages. `court.ts` has what all of them do: the call, which any hit cuts short, and never more than ten servants at
+  once. Texts say "who rules", so they fit a queen as well.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
   seed stays the one it was; `strikeWithDetail` hurts the character, allies and foes alike.
 - A monster is a file named after it in the engine folder of its style (`defineMonster`: moves, weakness, spoils, kind
@@ -78,7 +83,7 @@ ones say how the game does it today, which playtesting may still change.
   and never drawn as one picture. A light of the town goes in `town/lights.ts`.
 - MUST make every canvas through `KEEPER` in `resources/art/keeper.ts` (`picture` for a drawing others copy from,
   `view` for one on a screen), so it comes back when the browser drops it: Safari does so without an event.
-- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows. Safe zones, halls and floor cities are the exception: they are lit by `gloom.ts`, whatever the character can see.
+- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows. Safe zones, halls, courts of kings and floor cities are the exception: they are lit by `gloom.ts`, whatever the character can see.
 - MUST keep hair visible: a headpiece is an open band, never a closed helmet.
 - MUST make every action reachable from the keyboard and from the gamepad, menus included, and keep
   the keyboard's actions together under the left hand with movement on the arrows.

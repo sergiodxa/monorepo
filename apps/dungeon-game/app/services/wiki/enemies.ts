@@ -24,6 +24,8 @@ import { isHomeless, isLone } from "~/app/services/game/foes/guardian";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
+import { isKing } from "~/app/services/game/kings/kinds";
+import { kingOf } from "~/app/services/game/kings/kings";
 import { spoilsOf } from "~/app/services/game/loot";
 import { newProgress } from "~/app/services/game/start";
 import { GODS, SPECIES } from "~/app/services/game/types";
@@ -96,6 +98,7 @@ function row(words: Words, id: keyof Words["wiki"]["rows"], value: string | numb
 /** The stratum an enemy lives in; null for the one who waits at the end of them all. */
 export function stratumOf(species: FoeSpecies): StratumId | null {
 	let { stratum } = STATS[species];
+	if (isKing(species)) return stratum;
 	return isBoss(species) && BOSS_OF[stratum] !== species ? null : stratum;
 }
 
@@ -107,6 +110,8 @@ function firstFloorOf(species: FoeSpecies, stratum: StratumId): number {
 
 /** Who waits with a boss. The company of the others is on the page of their stratum. */
 function companyOf(species: FoeSpecies, stratum: StratumId): FoeSpecies[] {
+	let king = kingOf(species);
+	if (king !== null) return [...new Set(king.court)];
 	if (!isBoss(species)) return [];
 	return [...new Set(bossPartyOf(stratum).filter((other) => other !== species))];
 }
@@ -123,10 +128,8 @@ function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	let stratum = stratumOf(species);
 	let rows = [row(words, "role", words.wiki.roles[STATS[species].role])];
 	if (stratum !== null && !isHomeless(species)) {
-		rows.push(
-			row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`),
-			row(words, "floor", firstFloorOf(species, stratum)),
-		);
+		rows.push(row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`));
+		if (!isKing(species)) rows.push(row(words, "floor", firstFloorOf(species, stratum)));
 		let home = homeOf(species);
 		if (home !== null) rows.push(row(words, "home", styleLink(words, home)));
 		let company = companyOf(species, stratum);

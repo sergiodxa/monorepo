@@ -12,6 +12,7 @@ import type { DamageType } from "../damage";
 import type { FoeSpecies } from "../types";
 
 import { ARROW, FOES, SHIELD_BEARER } from "../balance";
+import { KING_SPECIES } from "../kings/kings";
 import { eachMonster } from "../styles/monsters";
 
 import type { Move } from "./moves";
@@ -34,11 +35,12 @@ export type Role =
 	| "caller"
 	| "wanderer"
 	| "guardian"
-	| "boss";
+	| "boss"
+	| "king";
 
 /**
  * How a foe moves between attacks: straight at the character, fluttering, keeping a distance, circling
- * behind them, along their row, hiding behind others, or measuring them as another adventurer would.
+ * behind them, along their row, hiding behind others, holding court behind the ones it calls, or measuring them as another adventurer would.
  */
 export type Manner =
 	| "approach"
@@ -47,6 +49,7 @@ export type Manner =
 	| "circle"
 	| "sidle"
 	| "timid"
+	| "court"
 	| "duel"
 	| "still";
 
@@ -842,4 +845,5 @@ export const SPECIES: Readonly<Record<FoeSpecies, Species>> = {
 	guardian: GUARDIAN,
 	...BOSSES,
 	...eachMonster("species"),
+	...KING_SPECIES,
 };

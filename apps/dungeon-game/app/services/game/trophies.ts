@@ -16,7 +16,7 @@ import type { WorldProgress } from "./world/types";
 import { LAST_BLOW } from "./balance";
 import { FACINGS } from "./combat";
 import { isSolid } from "./floor";
-import { BOSS_OF, hasBar } from "./foes/bosses";
+import { BOSS_OF, isGuard } from "./foes/bosses";
 import { whoFollows } from "./foes/fury";
 import { makeTrophy } from "./loot";
 import { leaveItem } from "./pack";
@@ -89,7 +89,7 @@ export function isBlow(
 /** Leaves the trophy of a boss that falls to the blow it asks for, once in a playthrough. */
 export function earnTrophy(game: Game, foe: Foe, blow: Blow): void {
 	let { species } = foe;
-	if (!hasBar(species)) return;
+	if (!isGuard(species)) return;
 	let { world } = game.progress;
 	let trophy = TROPHIES[species];
 	if (world.trophies.includes(species) || !isBlow(game, foe, trophy.blow, blow)) return;

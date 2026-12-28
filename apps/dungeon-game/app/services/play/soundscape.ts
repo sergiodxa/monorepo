@@ -17,6 +17,7 @@ import { TILE } from "~/app/services/game/floor";
 import { isTired } from "~/app/services/game/foes";
 import { bossPartyOf } from "~/app/services/game/foes/parties";
 import { HANDS } from "~/app/services/game/items";
+import { isCalling } from "~/app/services/game/kings/court";
 import { isLit } from "~/app/services/game/magic/branches/runes/craft";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { hasPair, heldIn } from "~/app/services/game/weapons/hands";
@@ -29,7 +30,7 @@ import type { SoundName } from "./sounds";
 import { fellowsOf } from "./company-view";
 import { nearness, soundOf } from "./event-sounds";
 import { detailSounds, hearDetail } from "./render/styles/draw";
-import { bossSoundOf, soundsOfSpecies, soundsOfWeapon, warningOf } from "./sound-voices";
+import { bossSoundOf, callOf, soundsOfSpecies, soundsOfWeapon, warningOf } from "./sound-voices";
 
 /** The magic of a playthrough, as far as it can be heard. */
 export interface Spellcraft {
@@ -217,8 +218,10 @@ export class Soundscape {
 		for (let foe of room.foes) {
 			if (this.#actions.get(foe) === foe.action) continue;
 			this.#actions.set(foe, foe.action);
-			let warning = foe.action.kind === "windup" ? warningOf(foe.species) : null;
-			if (warning !== null) this.#play([warning, 0.5 * nearness(hero, foe)]);
+			let isCall = isCalling(foe);
+			let warning = isCall ? callOf(foe.species) : warningOf(foe.species);
+			if (foe.action.kind === "windup" && warning !== null)
+				this.#play([warning, (isCall ? 0.9 : 0.5) * nearness(hero, foe)]);
 			let gasp = isTired(foe) ? bossSoundOf(foe.species, "tired") : null;
 			if (gasp !== null) this.#play([gasp, 0.7]);
 		}

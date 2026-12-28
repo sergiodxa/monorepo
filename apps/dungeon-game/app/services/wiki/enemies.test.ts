@@ -177,7 +177,11 @@ describe("the lists of enemies", () => {
 		for (let stratum of STRATA) {
 			let { name } = WORDS.en.game.story.strata[stratum];
 			let inside = PAGES.filter(({ categories }) => categories.includes(name));
-			expect(inside.filter(({ template }) => template === "boss")).toHaveLength(LANGUAGES.length);
+			let guards = inside.filter(
+				({ categories, template }) =>
+					template === "boss" && !categories.includes(ROLE_CATEGORIES.king),
+			);
+			expect(guards).toHaveLength(LANGUAGES.length);
 		}
 	});
 
@@ -204,7 +208,8 @@ describe("the lists of enemies", () => {
 	test("keep the later phases of the bosses behind a spoiler", () => {
 		for (let page of PAGES.filter(({ template }) => template === "boss")) {
 			let hidden = page.infobox!.groups.filter(({ spoiler }) => spoiler === true);
-			expect(hidden.length, page.slug).toBeGreaterThanOrEqual(2);
+			let isOfKing = page.categories?.includes(ROLE_CATEGORIES.king) === true;
+			expect(hidden.length, page.slug).toBeGreaterThanOrEqual(isOfKing ? 1 : 2);
 			expect(page.body, page.slug).toContain("<spoiler>");
 		}
 	});

@@ -10,6 +10,8 @@ import type { Game } from "../engine";
 import type { Foe, FoeSpecies } from "../types";
 import type { NewStyleId, StyleId } from "../world/types";
 
+import { KING_CRAFTS } from "../kings/court";
+
 import type { MonsterCraft, StyleCraft } from "./craft";
 import type { StyleSpecies } from "./species";
 
@@ -80,6 +82,7 @@ export function craftOf(species: FoeSpecies): MonsterCraft | null {
 		...Object.values(CRAFTS).map((craft): Partial<Record<StyleSpecies, MonsterCraft>> => {
 			return craft().monsters ?? {};
 		}),
+		KING_CRAFTS,
 	) as Partial<Record<FoeSpecies, MonsterCraft>>;
 	return known[species] ?? null;
 }

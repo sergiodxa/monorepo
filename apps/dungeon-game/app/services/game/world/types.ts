@@ -94,6 +94,8 @@ export type RoomKind =
 	| "quiet"
 	/** Two screens by two under a safe zone, where a horde gathers. */
 	| "hall"
+	/** Where a king stands with its own. */
+	| "court"
 	/** The room of the stairs down. */
 	| "stairs"
 	/** The room of the stairs down, with a boss and its minions before them. */

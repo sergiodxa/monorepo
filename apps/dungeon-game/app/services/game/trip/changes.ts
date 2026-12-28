@@ -158,7 +158,8 @@ function raiseFoe(
  */
 function foesOf(room: Room, fresh: Room): Pick<RoomChanges, "gone" | "foes"> {
 	let left = room.foes.filter(
-		({ isHorde, species }) => isHorde !== true && species !== "forerunner",
+		({ isHorde, serves, species }) =>
+			isHorde !== true && serves !== true && species !== "forerunner",
 	);
 	let names = new Set(left.map(nameOf));
 	let known = new Set(fresh.foes.map(nameOf));

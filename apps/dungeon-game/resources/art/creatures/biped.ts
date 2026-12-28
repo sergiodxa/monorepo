@@ -48,6 +48,8 @@ export interface Biped {
 	/** What it holds in the hand it strikes with, and in the other. */
 	held?: Held;
 	other?: Held;
+	/** Where its other arm bends and ends in a moment it holds something up, in pixels out and down from its shoulder. */
+	lifts?: (moment: Moment) => { elbow: Point; hand: Point } | null;
 }
 
 /** Where a hand is from its shoulder, and the angle of what it holds. */
@@ -244,6 +246,18 @@ export function drawBiped(figure: Figure, build: Biped, moment: Moment): Figure 
 	};
 	/** The other arm swings against the legs, or goes with the first when both attack. */
 	let follow = (): void => {
+		let lifted = build.lifts?.(moment) ?? null;
+		if (lifted !== null) {
+			let from = shoulderAt(isSide ? 0 : -turn);
+			let way = isSide ? 1 : -turn;
+			let placed = ([out, down]: Point): Point => [from[0] + out * way, from[1] + down];
+			let [elbow, at] = [placed(lifted.elbow), placed(lifted.hand)];
+			figure.draw(
+				limb([from, elbow, at], arm.width, arm.width * 0.9, arm.tones),
+				ball(at[0], at[1], arm.width + 0.35, arm.width + 0.35, arm.hand),
+			);
+			return;
+		}
 		let rest = GRIPS.claw[view][0]!;
 		let grip: Grip = { ...rest, at: [rest.at[0] - (isSide ? 0.6 + step * 0.5 : 0), rest.at[1]] };
 		if (style === "claw") grip = { ...hand, at: [hand.at[0] - (isSide ? 0.35 : 0), hand.at[1]] };

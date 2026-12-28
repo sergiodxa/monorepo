@@ -13,6 +13,8 @@ import type { Foe, Vector } from "../types";
 import { quarryOf } from "../allies/state";
 import { directionTo, FACINGS } from "../combat";
 import { isClear, isInSight } from "../floor";
+import { canSummon, holdCourt } from "../kings/court";
+import { isKing } from "../kings/kinds";
 import { canRun, wayTo } from "../movement";
 
 import type { Move } from "./moves";
@@ -69,6 +71,7 @@ interface Look {
 
 /** Whether a call makes sense now: to somebody, by one that is alone, or with room for more. */
 function canCall(game: Game, foe: Foe, move: Move & { kind: "call" }): boolean {
+	if (isKing(foe.species)) return canSummon(game);
 	let mind = mindOf(foe);
 	let company = companyOf(game, foe).length;
 	if (move.when === "together" && company === 0) return false;
@@ -285,6 +288,7 @@ const MANNERS: Readonly<Record<Manner, (game: Game, foe: Foe, look: Look) => voi
 	circle,
 	sidle,
 	timid: hangBack,
+	court: holdCourt,
 	duel,
 	still: stay,
 };

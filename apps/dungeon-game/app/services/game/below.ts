@@ -21,7 +21,7 @@ import { isHired } from "./companions/state";
 import { clearDoors, isShut } from "./floor";
 import { furnishFloor } from "./floors";
 import { isBeaten } from "./foes";
-import { isBoss } from "./foes/bosses";
+import { isGuard } from "./foes/bosses";
 import { createFoe } from "./foes/create";
 import { flies } from "./foes/flight";
 import { isGuardian } from "./foes/guardian";
@@ -31,6 +31,7 @@ import { meetAtCamp } from "./glow";
 import { guildmatesHere } from "./guildmates/gathering";
 import { bringHome, giveLostPotion, lostIn } from "./guildmates/lost";
 import { noteHorde, regroup, stepHorde } from "./hordes/horde";
+import { leaveCourts, noteKing } from "./kings/placing";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
@@ -110,6 +111,7 @@ export function enterRoom(game: Game): void {
 	if (hasGuard(game.room)) game.emit("boss", game.hero);
 	meetAtCamp(game);
 	for (let room of game.rooms) if (room !== game.room) regroup(room);
+	leaveCourts(game);
 }
 
 /** Runs the doors, the rules and the traps of the room for a step of the fight. */
@@ -166,10 +168,11 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteWanted(game, foe);
 	noteVeteran(game, foe);
 	noteHorde(game, foe);
+	noteKing(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	let taken = takenIn(game);
-	if (isBoss(foe.species)) {
+	if (isGuard(foe.species) || foe.species === "forerunner") {
 		let isFirst = isFirstDefeat(progress.world, floor);
 		let luck = isFirst ? firstBoss : boss;
 		progress.world = noteBoss(progress.world, floor, progress.day);
