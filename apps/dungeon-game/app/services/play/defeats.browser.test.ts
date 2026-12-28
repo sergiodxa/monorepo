@@ -31,7 +31,7 @@ function messageOf(height: number): { defeats: Defeats; engine: Game } {
 	let play = {
 		engine,
 		renderer: {
-			hud: layHud("upright", width / unit),
+			hudOf: () => layHud("upright", width / unit),
 			hudUnit: unit,
 			originOf: () => ({ x: 0, y: 0 }),
 		},

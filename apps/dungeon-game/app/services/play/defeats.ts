@@ -165,7 +165,7 @@ export class Defeats {
 		let height = this.node.offsetHeight;
 		let half = this.node.offsetWidth / 2;
 		let middle = box.width / 2;
-		let { height: status, map } = statusOf(engine, renderer.hud, renderer.hudUnit);
+		let { height: status, map } = statusOf(engine, renderer.hudOf(engine), renderer.hudUnit);
 		let isUnderMap = map !== null && middle + half > map.left;
 		let texts = root.querySelector("footer")?.getBoundingClientRect().top ?? box.bottom;
 		let over = status + APART.over * pixel;
