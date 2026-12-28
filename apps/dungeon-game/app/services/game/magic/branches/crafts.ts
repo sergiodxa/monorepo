@@ -19,6 +19,7 @@ import { ICE } from "./ice/craft";
 import { ILLUSION } from "./illusion/craft";
 import { LIGHT } from "./light/craft";
 import { LIGHTNING } from "./lightning/craft";
+import { METAL } from "./metal/craft";
 import { NATURE } from "./nature/craft";
 import { NECROMANCY } from "./necromancy/craft";
 import { PORTAL_CRAFTS } from "./portals/craft";
@@ -61,6 +62,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	body: BODY,
 	sound: SOUND,
 	energy: ENERGY,
+	metal: METAL,
 };
 
 /** Joins one part of every branch. */

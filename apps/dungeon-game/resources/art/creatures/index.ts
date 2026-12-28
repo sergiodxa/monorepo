@@ -30,6 +30,7 @@ import { fallen, frostArcher, wight, wisp } from "./frozen";
 import { giantSpider } from "./giant-spider";
 import { goblin, goblinArcher } from "./goblins";
 import { guardian } from "./guardian";
+import { ironBeast } from "./iron-beast";
 import { livingArmor } from "./living-armor";
 import { celestialLlama } from "./llama";
 import { marbleWarrior } from "./marble-warrior";
@@ -104,5 +105,6 @@ export const CREATURES = {
 	"celestial-llama": celestialLlama,
 	valkyrie,
 	"energy-spirit": energySpirit,
+	"iron-beast": ironBeast,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

@@ -21,6 +21,7 @@ import { ICE_ANIMATIONS } from "./ice";
 import { ILLUSION_ANIMATIONS } from "./illusion";
 import { LIGHT_ANIMATIONS } from "./light";
 import { LIGHTNING_ANIMATIONS } from "./lightning";
+import { METAL_ANIMATIONS } from "./metal";
 import { NATURE_ANIMATIONS } from "./nature";
 import { NECROMANCY_ANIMATIONS } from "./necromancy";
 import { PORTAL_ANIMATIONS } from "./portals";
@@ -54,6 +55,7 @@ const ANIMATIONS = {
 	body: BODY_ANIMATIONS,
 	sound: SOUND_ANIMATIONS,
 	energy: ENERGY_ANIMATIONS,
+	metal: METAL_ANIMATIONS,
 } as const satisfies {
 	readonly [Id in keyof Branches]: Readonly<
 		Record<keyof Branches[Id]["spells"], Readonly<Record<string, Animation>>>

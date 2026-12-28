@@ -45,6 +45,11 @@ export interface ShotNumbers {
 export interface RunNumbers {
 	speed: number;
 	touch: number;
+	/**
+	 * Whether running is its only attack: it starts with the way clear, and turns for a second run once its spell has
+	 * it attack more than once.
+	 */
+	isCharge?: boolean;
 }
 
 /** Blows of an ally that land on places of the floor, one after another. */

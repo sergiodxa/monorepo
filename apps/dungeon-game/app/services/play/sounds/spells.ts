@@ -20,6 +20,7 @@ import { ice } from "./branches/ice";
 import { illusion } from "./branches/illusion";
 import { light } from "./branches/light";
 import { lightning } from "./branches/lightning";
+import { metal } from "./branches/metal";
 import { nature } from "./branches/nature";
 import { necromancy } from "./branches/necromancy";
 import { portals } from "./branches/portals";
@@ -64,6 +65,7 @@ const BRANCHES: {
 	body,
 	sound,
 	energy,
+	metal,
 };
 
 /** The recipes of magic, each given the number of its variant to shift by. */

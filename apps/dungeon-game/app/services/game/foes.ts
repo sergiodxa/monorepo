@@ -41,6 +41,7 @@ import { hasteOf, quench } from "./foes/traits";
 import { isSentry } from "./growing";
 import { THEFT } from "./growth/balance";
 import { VEIL } from "./magic/branches/illusion/balance";
+import { drawShot } from "./magic/branches/metal/shots";
 import { holdBack, landSent, meetShields } from "./magic/branches/protection/fight";
 import { move } from "./movement";
 import { craftOf } from "./styles/crafts";
@@ -453,6 +454,7 @@ export function stepArrows(game: Game, seconds: number): void {
 		if (outside || isWall(game.room, arrow.x, arrow.y)) return false;
 		if (!meetShields(game, arrow, from)) return false;
 		turnAside(game, arrow);
+		if (!drawShot(game, arrow, seconds)) return false;
 		if (arrow.turned !== undefined) return flyTurned(game, arrow);
 
 		let direction = directionTo({ x: 0, y: 0 }, arrow.velocity);

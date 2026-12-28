@@ -30,6 +30,8 @@ interface Going {
 	time: number;
 	seconds: number;
 	aim: Vector;
+	/** The share of the ally's power it has, under 1 for the second of two in a row. */
+	share?: number;
 }
 
 /** Hits every foe that fights around a point, away from it, and answers which ones it could. */
@@ -48,7 +50,12 @@ function strikeAround(game: Game, ally: Ally, at: Vector, radius: number): Foe[]
 }
 
 /** Runs ahead for a step and hits each foe on the way once. Answers whether something solid stopped it. */
-function run(game: Game, ally: Ally, { runs }: AllyData, { aim, seconds }: Going): boolean {
+function run(
+	game: Game,
+	ally: Ally,
+	{ runs }: AllyData,
+	{ aim, seconds, share = 1 }: Going,
+): boolean {
 	let far = runs!.speed * seconds;
 	ally.walked += far;
 	let met = move(game.room, ally, { x: aim.x * far, y: aim.y * far }, { foe: true });
@@ -57,7 +64,7 @@ function run(game: Game, ally: Ally, { runs }: AllyData, { aim, seconds }: Going
 		if (!isAwake(foe) && foe !== ally.target) continue;
 		if (Math.hypot(foe.x - ally.x, foe.y - ally.y) >= runs!.touch) continue;
 		ally.leapt.push(foe);
-		let landed = hitFoe(game, ally, foe, { direction: aim });
+		let landed = hitFoe(game, ally, foe, { direction: aim, share });
 		if (landed && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
 	}
 	return met;

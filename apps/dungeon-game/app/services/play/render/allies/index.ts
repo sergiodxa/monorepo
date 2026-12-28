@@ -46,6 +46,7 @@ import { GIANT_SPIDER_DRAWING } from "./giant-spider";
 import { GOLEM_DRAWING } from "./golem";
 import { HAWK_DRAWING } from "./hawk";
 import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
+import { IRON_BEAST_DRAWING } from "./iron-beast";
 import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
 import { LIVING_ARMOR_DRAWING } from "./living-armor";
 import { LLAMA_DRAWING } from "./llama";
@@ -90,6 +91,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	castor: CASTOR_DRAWING,
 	llama: LLAMA_DRAWING,
 	"energy-spirit": ENERGY_SPIRIT_DRAWING,
+	"iron-beast": IRON_BEAST_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

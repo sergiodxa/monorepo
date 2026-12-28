@@ -22,6 +22,7 @@ import { ICE_LOOK } from "./ice";
 import { ILLUSION_LOOK } from "./illusion";
 import { LIGHT_LOOK } from "./light";
 import { LIGHTNING_LOOK } from "./lightning";
+import { METAL_LOOK } from "./metal";
 import { NATURE_LOOK } from "./nature";
 import { NECROMANCY_LOOK } from "./necromancy";
 import { PORTAL_LOOK } from "./portals";
@@ -55,6 +56,7 @@ export const BRANCH_LOOKS: { readonly [Id in keyof Branches]: BranchLook<Id> } =
 	body: BODY_LOOK,
 	sound: SOUND_LOOK,
 	energy: ENERGY_LOOK,
+	metal: METAL_LOOK,
 };
 
 /** The icon of each spell for its slot and the menus, sixteen pixels wide. */

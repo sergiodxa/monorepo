@@ -30,6 +30,7 @@ import { METEOR } from "~/app/services/game/magic/branches/fire/balance";
 import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance";
 import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
 import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
+import { CLAMP, MAGNET } from "~/app/services/game/magic/branches/metal/balance";
 import { GAZE } from "~/app/services/game/magic/branches/protection/balance";
 import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
 import { BOOM, RESONANCE } from "~/app/services/game/magic/branches/sound/balance";
@@ -181,6 +182,10 @@ describe("what hurts is as wide as it looks", () => {
 		["the step of a llama", SPELL_ANIMATIONS["celestial-llama"].ring, LLAMA.hooves!.radius],
 		["an overflow", SPELL_ANIMATIONS.overflow.impact, OVERFLOW.radius],
 		["a wider overflow", SPELL_ANIMATIONS.overflow.explosion, OVERFLOW.wider],
+		["a magnet", SPELL_ANIMATIONS.magnet.area, MAGNET.radius],
+		["a wider magnet", SPELL_ANIMATIONS.magnet.wide, MAGNET.wider],
+		["a magnet that closes", SPELL_ANIMATIONS.magnet.impact, CLAMP.radius],
+		["a wider magnet that closes", SPELL_ANIMATIONS.magnet.explosion, CLAMP.wider],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

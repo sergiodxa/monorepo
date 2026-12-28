@@ -17,6 +17,7 @@ import ice from "./es/ice";
 import illusion from "./es/illusion";
 import light from "./es/light";
 import lightning from "./es/lightning";
+import metal from "./es/metal";
 import nature from "./es/nature";
 import necromancy from "./es/necromancy";
 import portals from "./es/portals";
@@ -50,6 +51,7 @@ const BRANCHES = {
 	body,
 	sound,
 	energy,
+	metal,
 };
 
 export default {

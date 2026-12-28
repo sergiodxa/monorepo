@@ -16,6 +16,7 @@ import { ICE } from "./ice/spells";
 import { ILLUSION } from "./illusion/spells";
 import { LIGHT } from "./light/spells";
 import { LIGHTNING } from "./lightning/spells";
+import { METAL } from "./metal/spells";
 import { NATURE } from "./nature/spells";
 import { NECROMANCY } from "./necromancy/spells";
 import { PORTALS } from "./portals/spells";
@@ -49,6 +50,7 @@ export const BRANCHES = {
 	body: BODY,
 	sound: SOUND,
 	energy: ENERGY,
+	metal: METAL,
 } as const;
 
 /** The branches by name, each as it was declared. */

@@ -24,6 +24,7 @@ import { ICE_DRAWING } from "./ice";
 import { ILLUSION_DRAWING } from "./illusion";
 import { LIGHT_DRAWING } from "./light";
 import { LIGHTNING_DRAWING } from "./lightning";
+import { METAL_DRAWING } from "./metal";
 import { NATURE_DRAWING } from "./nature";
 import { NECROMANCY_DRAWING } from "./necromancy";
 import { PORTAL_DRAWING } from "./portals";
@@ -57,6 +58,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	body: BODY_DRAWING,
 	sound: SOUND_DRAWING,
 	energy: ENERGY_DRAWING,
+	metal: METAL_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

@@ -22,6 +22,7 @@ import { GIANT_SPIDER_LOOK } from "./giant-spider";
 import { GOLEM_LOOK } from "./golem";
 import { HAWK_LOOK } from "./hawk";
 import { ICE_ELEMENTAL_LOOK } from "./ice-elemental";
+import { IRON_BEAST_LOOK } from "./iron-beast";
 import { LIGHT_ELEMENTAL_LOOK } from "./light-elemental";
 import { LIVING_ARMOR_LOOK } from "./living-armor";
 import { LLAMA_LOOK } from "./llama";
@@ -66,6 +67,7 @@ export const ALLY_LOOKS = {
 	castor: CASTOR_LOOK,
 	llama: LLAMA_LOOK,
 	"energy-spirit": ENERGY_SPIRIT_LOOK,
+	"iron-beast": IRON_BEAST_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

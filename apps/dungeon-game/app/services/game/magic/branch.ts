@@ -73,6 +73,8 @@ export interface SpellData {
 	 * second, and its cooldown starts when it ends, shorter for one let go earlier.
 	 */
 	held?: { least: number; full: number };
+	/** The share of a foe's armor its hits get past, from 0 to 1. */
+	ignores?: number;
 	/** Seconds it leaves a foe unable to act, once it stuns. */
 	stun?: number;
 	/** Seconds a foe is poisoned after it touches it, once it poisons. */

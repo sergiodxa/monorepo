@@ -745,6 +745,8 @@ describe("a trained basic spell beside a new advanced one", () => {
 		["venom-dart", "eclipse"],
 		["energy-orb", "energy-beam"],
 		["energy-orb", "overflow"],
+		["nail", "chains"],
+		["nail", "magnet"],
 	] as const satisfies [SpellId, SpellId][];
 
 	/** The magic of somebody early in their first level, and of somebody in their second. */
@@ -801,8 +803,11 @@ describe("a trained basic spell beside a new advanced one", () => {
 		expect(trained).toBeGreaterThan(fresh);
 	});
 
-	/** Healing is worth the wound it treats, so it hurts a group less than the rest of its rank. */
-	const FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing");
+	/** Healing is worth the wound it treats and chains catch one foe, so they hurt a group less than their rank. */
+	const FIGHTERS = PAIRS.filter(([, advanced]) => advanced !== "healing" && advanced !== "chains");
+
+	/** Those whose first cast already reaches a group. */
+	const WIDE = PAIRS.filter(([, advanced]) => advanced !== "chains");
 
 	/** The life one cast takes from everyone, once it is over. */
 	function burst(spell: SpellId, level: number, foes: Foe[]): number {
@@ -812,7 +817,7 @@ describe("a trained basic spell beside a new advanced one", () => {
 		return foes.reduce((sum, foe) => sum + 1000 - foe.life, 0);
 	}
 
-	test.each(PAIRS)(
+	test.each(WIDE)(
 		"one cast of a trained %s takes less from a group than one of a new %s",
 		(basic, advanced) => {
 			expect(burst(advanced, 1, group(6))).toBeGreaterThan(

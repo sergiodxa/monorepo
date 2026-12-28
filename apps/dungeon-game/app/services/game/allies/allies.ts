@@ -17,7 +17,7 @@ import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
 import { isKeptQuiet, isLeftToAllies, isLeftToHero } from "../growth/missions";
 import { knownSpell } from "../magic/progress";
-import { isBlocked, move, wayTo } from "../movement";
+import { canRun, isBlocked, move, wayTo } from "../movement";
 import { isInSight, isWall } from "../world/geometry";
 
 import type { LeapNumbers, PounceNumbers, ShotNumbers, StandNumbers } from "./ally";
@@ -204,6 +204,11 @@ function heed({ room }: Game, ally: Ally): void {
 	if (foe !== null && (isBeaten(foe) || !room.foes.includes(foe))) ally.order = null;
 }
 
+/** Whether the way to a foe is clear for one whose only attack is a run; it is for every other ally. */
+function isOpen({ room }: Game, ally: Ally, foe: Foe): boolean {
+	return ally.form.runs?.isCharge !== true || canRun(room, ally, foe);
+}
+
 /**
  * Goes up to a foe, or to where it can shoot it, and begins a strike once it reaches; one that stalks comes
  * out behind it instead.
@@ -215,7 +220,7 @@ function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 	let { reach, speed } = ally.form;
 	let distance = distanceOf(ally, target);
 	let toFoe = directionTo(ally, target);
-	let isSeen = canReach(game, ally, target);
+	let isSeen = canReach(game, ally, target) && isOpen(game, ally, target);
 	let isNear = distance <= (ally.form.shot ? reach : reach - 3);
 	if (isNear && isSeen && !isDodging(target)) {
 		ally.facing = facingOf(toFoe);
@@ -314,13 +319,13 @@ function pounceOn(
 	}
 }
 
-/** Ends a strike: one that leaps or boxes twice signals the second at once while its foe stands, and any other rests. */
+/** Ends a strike: one that leaps, runs or boxes twice signals the second at once while its foe stands, and any other rests. */
 function settle(game: Game, ally: Ally, { aim, isAgain }: AllyAction & { kind: "strike" }): void {
-	let { pairs, pounce, windup } = ally.form;
-	let isDouble = (pounce !== undefined || pairs !== undefined) && hasEffect(ally, "multiply");
+	let { pairs, pounce, runs, windup } = ally.form;
 	let { target } = ally;
+	let canRepeat = pounce !== undefined || pairs !== undefined || runs?.isCharge === true;
 	let isStanding = target !== null && game.room.foes.includes(target) && isFair(game, ally, target);
-	if (isDouble && isAgain !== true && isStanding) {
+	if (canRepeat && hasEffect(ally, "multiply") && isAgain !== true && isStanding) {
 		let time = windup * (1 - ALLY_EFFECTS.again.windup);
 		turnTo(ally, { kind: "windup", time, aim, isAgain: true });
 		return;
@@ -463,7 +468,8 @@ function stepAction(game: Game, ally: Ally, seconds: number): void {
 		}
 		case "strike":
 			if (isLasting(ally)) {
-				let going = { aim: action.aim, seconds, time: action.time };
+				let share = action.isAgain === true ? ALLY_EFFECTS.again.share : 1;
+				let going = { aim: action.aim, seconds, share, time: action.time };
 				let letOut = () => shoot(game, ally, ally.form.shot!, action.aim);
 				if (goThrough(game, ally, going, letOut)) return;
 			} else {

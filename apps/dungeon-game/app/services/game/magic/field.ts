@@ -275,6 +275,8 @@ function lastingOf({ effects, spell }: Cast): HitEffects {
 	if (effects.has("slow")) lasting.slow = SLOWED;
 	let poison = effects.has("poison") ? SPELLBOOK[spell].poison : undefined;
 	if (poison !== undefined) lasting.poison = poison;
+	let { ignores } = SPELLBOOK[spell];
+	if (ignores !== undefined) lasting.pierce = ignores;
 	return lasting;
 }
 
