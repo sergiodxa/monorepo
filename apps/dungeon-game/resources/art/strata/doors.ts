@@ -12,6 +12,7 @@ import { TILE as UNITS } from "~/app/services/game/floor";
 
 import type { Placement } from "../layout";
 import type { Grid, Palette } from "../sprite";
+import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
 import { flip } from "../sprite";
@@ -31,19 +32,27 @@ export type Leaf = (x: number, y: number) => string;
 /** What the doors of a place are made of: their surface, and their light, middle and dark tones with their metal. */
 export interface DoorLook {
 	leaf: Leaf;
+	/** Whether the surface is a small pattern that repeats, which a leaning door shows less of instead of squeezed. */
+	repeats?: boolean;
 	colors: Palette;
 }
 
-/** Boards held by bands of iron. */
+/** The boards and bands of each of the two leaves of a wooden door, by the distance from where they meet. */
 const boards: Leaf = (x, y) => {
-	if ((y > 9 && y < 17) || (y > 43 && y < 51)) {
-		let line = (y - 10) % 34;
-		if (line === 0 || line === 6) return "0";
-		if (x % 12 === 6 && line === 3) return "w";
-		return line < 3 ? "i" : "k";
+	let from = x < 32 ? 31 - x : x - 32;
+	if (from === 0) return "0";
+	let ring = Math.hypot(from - 8, y - 35);
+	if (ring < 6.5 && ring > 3) return ring > 5.4 || ring < 3.9 ? "0" : "w";
+	if (Math.abs(from - 8) < 3 && y > 25 && y < 31) return y === 26 ? "w" : "i";
+	if ((y > 7 && y < 17) || (y > 45 && y < 55)) {
+		let line = (y - 8) % 38;
+		if (line === 0 || line === 8) return "0";
+		if (from % 10 === 5 && line > 2 && line < 5) return "w";
+		return line < 4 ? "i" : "k";
 	}
-	let across = x % 10;
-	if (across === 9) return "0";
+	if (from < 4) return from === 3 ? "0" : "h";
+	let across = (from - 4) % 9;
+	if (across === 8) return "0";
 	if (across === 0) return "h";
 	return grain(x >> 1, y >> 3, 151) < 0.2 ? "d" : "m";
 };
@@ -86,17 +95,35 @@ const waves: Leaf = (x, y) => {
 	return grain(x >> 1, y >> 1, 152) < 0.08 ? "d" : "m";
 };
 
-/** A shutter of iron slats with the heat of the other side between them. */
-const shutter: Leaf = (x, y) => {
-	let line = y % 10;
-	let rail = Math.min(x, 63 - x);
-	if (rail === 4) return "0";
-	if (rail < 4) return line === 4 ? "w" : "m";
-	if (line === 9) return Math.abs(x - 31.5) < 20 ? "e" : "r";
-	if (line === 8) return "0";
-	if (line === 0) return "w";
-	if (line < 3) return "h";
-	return line < 6 ? "i" : "k";
+/** Two riveted leaves of iron, held shut by a wheel of copper with the heat of the forge in its hub. */
+const vault: Leaf = (x, y) => {
+	let from = x < 32 ? 31 - x : x - 32;
+	let [across, down] = [x - 31.5, y - 32];
+	let far = Math.hypot(across, down);
+	if (far < 4) return far < 2.6 ? "e" : "r";
+	if (far < 5.5) return "0";
+	let isLit = across + down < 0;
+	if (far < 17.5 && far > 12) {
+		if (far > 16.4 || far < 13) return "0";
+		return isLit ? "c" : "m";
+	}
+	if (far < 12) {
+		let off = Math.min(Math.abs(across + down), Math.abs(across - down)) / Math.SQRT2;
+		if (off < 1.6) return isLit ? "c" : "m";
+		if (off < 2.7) return "0";
+	}
+	if (from === 0) return "0";
+	let edge = Math.min(from - 1, 31 - from, y - 1, 62 - y);
+	if (edge < 0) return "0";
+	if (edge < 7) {
+		if (edge === 6) return "0";
+		let [alongX, alongY] = [Math.abs(from - 16) % 11, Math.abs(y - 32) % 12];
+		let isRivet = Math.min(y - 1, 62 - y) < 7 ? alongX < 2 : alongY < 2;
+		if (isRivet && (edge === 2 || edge === 3)) return edge === 2 ? "w" : "0";
+		return edge === 0 ? "h" : "i";
+	}
+	if (edge === 7) return "h";
+	return grain(x >> 1, y >> 1, 153) < 0.08 ? "i" : "k";
 };
 
 /** A block of ice with a star of frost in the middle. */
@@ -117,7 +144,7 @@ const LEAVES: Readonly<Record<StratumId, Leaf>> = {
 	caves: boards,
 	forest: roots,
 	ruins: waves,
-	forge: shutter,
+	forge: vault,
 	frozen: frost,
 };
 
@@ -145,6 +172,7 @@ const COLORS: Readonly<Record<StratumId, Palette>> = {
 	forge: {
 		0: "#120e14",
 		h: "#8c8896",
+		c: "#eebc74",
 		m: "#be7e4c",
 		i: "#646070",
 		k: "#45424f",
@@ -165,16 +193,55 @@ function drawFront(leaf: Leaf, sunk: number): Sketch {
 	});
 }
 
-/** A door in a side wall, seen from its edge: a tile wide and two high. */
-function drawEdge(leaf: Leaf, sunk: number): Sketch {
-	let top = 14;
+/**
+ * A door in the wall to the right: its whole front lying outward, from its foot at the floor to its top, at half
+ * the height since it leans away. It is a tile wide and two high.
+ */
+function drawLeaning({ leaf, repeats = false }: DoorLook, sunk: number): Sketch {
+	let top = TILE - 1 - sunk;
 	return new Sketch(TILE * 2, TILE).each((x, y) => {
-		let across = x - 2;
-		if (across < 0 || across > 20 - sunk) return null;
-		if (across === 0 || across === 20 - sunk || y === 0 || y === 63) return "0";
-		if (across > top - sunk) return across === top - sunk + 1 ? "0" : leaf(2, y);
-		return leaf(Math.min(62, across * 3 + 2), y);
+		if (x > top) return null;
+		if (x < 2) return x === 0 ? "s" : "0";
+		if (x === top || y === 0 || y === TILE * 2 - 1) return "0";
+		if (x === top - 1) return "h";
+		return leaf(y, Math.max(0, (top - 1 - x) * (repeats ? 1 : 2)));
 	});
+}
+
+/** How far a post of a doorway goes along the wall, at most. */
+const POST = 16;
+
+/** The post of a doorway of the far wall, without the wall beside it, as lines from its foot to its top. */
+function postOf(tiles: TileSet): (string | null)[][] {
+	let [post, wall] = ["jamb-w", "face-0"].map((name) =>
+		["upper", "lower"].flatMap((half) => tiles[`${name}-${half}`] ?? []),
+	) as [string[], string[]];
+	return post
+		.map((row, y) => {
+			let keys = Array.from(row.slice(0, POST));
+			let end = Math.max(-1, ...keys.map((key, x) => (key === wall[y]?.[x] ? -1 : x)));
+			return keys.map((key, x) => (x > end ? null : key));
+		})
+		.reverse();
+}
+
+/**
+ * The posts on both ends of the doorways that are not in the far wall, made from the ones of that wall leaning
+ * outward, so every place frames its ways out with its own stone.
+ */
+export function drawFrames(tiles: TileSet): TileSet {
+	let post = postOf(tiles);
+	let right = new Sketch(TILE * 4, TILE).each((x, y) => {
+		let along = y < TILE ? TILE - 1 - y : y - TILE * 3;
+		return along < 0 || along >= POST ? null : (post[x * 2]?.[along] ?? null);
+	});
+	let grid = right.grid();
+	let down = new Sketch(TILE, TILE * 4).each((x, y) => grid[x]![y]!);
+	return {
+		...right.cut("frame-right"),
+		...new Sketch(TILE * 4, TILE).stamp(flip(grid), 0, 0).cut("frame-left"),
+		...down.cut("frame-down"),
+	};
 }
 
 /** The seal: chains from the corners to a crystal that holds them. */
@@ -224,11 +291,12 @@ export function doorOf(id: StratumId): DoorLook {
 }
 
 /** Draws some doors in every wall and at every moment. */
-export function drawDoors({ colors, leaf }: DoorLook): Kit {
+export function drawDoors(look: DoorLook): Kit {
+	let { colors, leaf } = look;
 	let tiles: Record<string, Grid> = {};
 	for (let frame = 0; frame < DOOR_FRAMES; frame++) {
 		Object.assign(tiles, drawFront(leaf, frame * 21).cut(`door-up-${frame}`));
-		let edge = drawEdge(leaf, frame * 5);
+		let edge = drawLeaning(look, frame * 10);
 		let far = new Sketch(TILE * 2, TILE).stamp(flip(edge.grid()), 0, 0);
 		Object.assign(tiles, edge.cut(`door-right-${frame}`), far.cut(`door-left-${frame}`));
 		let grid = edge.grid();
@@ -257,6 +325,20 @@ export const DOOR_PLACES = {
 	left: { column: 0, row: 6, columns: 1, rows: 2 },
 	right: { column: 19, row: 6, columns: 1, rows: 2 },
 } as const;
+
+/** Puts the posts of a doorway that is not in the far wall, which has its own. */
+export function layFrame(side: keyof typeof DOOR_PLACES): Placement[] {
+	if (side === "up") return [];
+	let { column, row } = DOOR_PLACES[side];
+	return [0, 3].map((end) => {
+		let [x, y] = side === "down" ? [end, 0] : [0, end];
+		return {
+			tile: `frame-${side}-${x}-${y}`,
+			x: (column + x - (side === "down" ? 1 : 0)) * UNITS,
+			y: (row + y - (side === "down" ? 0 : 1)) * UNITS,
+		};
+	});
+}
 
 /** Puts a door, or the seal over it, in a wall of a room of the dungeon. */
 export function layDoor(

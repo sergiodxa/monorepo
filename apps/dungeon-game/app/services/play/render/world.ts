@@ -30,6 +30,7 @@ import {
 	ABYSS_DOOR,
 	DOOR_FRAMES,
 	layDoor,
+	layFrame,
 	SEAL_FRAMES,
 	SLITS,
 	SPIKES,
@@ -189,6 +190,7 @@ export function drawWorldGround(
 	}
 	for (let tile of abyssDoorOf(game, room, world, time)) put(tile);
 	drawDetailGround(brush, scene, room, put);
+	for (let side of Object.keys(room.doors) as Side[]) for (let tile of layFrame(side)) put(tile);
 	let frame = doorFrame(room, time);
 	if (frame === null) return;
 	for (let side of Object.keys(room.doors) as Side[]) {

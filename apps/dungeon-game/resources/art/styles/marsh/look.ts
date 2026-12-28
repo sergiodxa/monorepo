@@ -426,6 +426,7 @@ const PALETTE: Palette = {
 
 /** Its doors: caps laid over each other like shingles, each with its spot. */
 const DOOR: DoorLook = {
+	repeats: true,
 	leaf: (x, y) => {
 		let row = Math.floor(y / 11);
 		let across = ((x + (row % 2) * 8) % 16) - 7.5;

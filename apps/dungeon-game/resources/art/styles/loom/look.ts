@@ -376,6 +376,7 @@ const PALETTE: Palette = {
 
 /** Its doors: sheets of silk drawn tight, with the thread running to the middle. */
 const DOOR: DoorLook = {
+	repeats: true,
 	leaf: (x, y) => {
 		let across = (x % 32) - 15.5;
 		let down = (y % 32) - 15.5;

@@ -20,7 +20,7 @@ import type { Glow, Stratum, StratumId } from "./stratum";
 import type { TerrainId } from "./terrain";
 import type { Ways } from "./ways";
 
-import { doorOf, drawDoors, drawSeals } from "./doors";
+import { doorOf, drawDoors, drawFrames, drawSeals } from "./doors";
 import { createForest } from "./forest";
 import { createForge } from "./forge";
 import { createFrozen } from "./frozen";
@@ -91,7 +91,10 @@ function complete(
 	terrains: ReadonlyArray<TerrainId>,
 ): WholeStratum {
 	let kit = joinKits(
-		{ tiles: { ...tiles, ...drawBreaking(tiles), ...wakeVeins(tiles) }, palette },
+		{
+			tiles: { ...tiles, ...drawBreaking(tiles), ...wakeVeins(tiles), ...drawFrames(tiles) },
+			palette,
+		},
 		...terrains.map(drawTerrain),
 		drawHazards(palette),
 		drawDoors(door),
@@ -176,7 +179,7 @@ export function createAbyss(
 	);
 }
 
-export { DOOR_FRAMES, DOOR_PLACES, layDoor, SEAL_FRAMES } from "./doors";
+export { DOOR_FRAMES, DOOR_PLACES, layDoor, layFrame, SEAL_FRAMES } from "./doors";
 export { SLITS, SPIKES } from "./hazards";
 export { createRefuge, layCity, laySafeZone, REFUGE_SIZES } from "./refuge";
 export type { CityPlan, RefugeLayout } from "./refuge";

@@ -29,6 +29,7 @@ import {
 	DOOR_FRAMES,
 	DOOR_PLACES,
 	layDoor,
+	layFrame,
 	layTerrain,
 	SEAL_FRAMES,
 	SLITS,
@@ -110,6 +111,21 @@ describe.each(STRATA)("the stratum %s", (name, stratum) => {
 		for (let { grid, palette } of [passage, stairsDown, stairsUp]) {
 			let keys = new Set(grid.join("").replaceAll(".", ""));
 			expect([...keys].filter((key) => palette[key] === undefined)).toEqual([]);
+		}
+	});
+
+	test("frames the doorways of every wall with its own stone", () => {
+		let keys = new Set(
+			["jamb-w-upper", "jamb-w-lower"].flatMap((tile) => stratum.tiles[tile]!.join("")).join(""),
+		);
+		for (let side of Object.keys(DOOR_PLACES) as (keyof typeof DOOR_PLACES)[]) {
+			let frame = layFrame(side);
+			expect(frame).toHaveLength(side === "up" ? 0 : 2);
+			for (let { tile } of frame) {
+				let drawn = stratum.tiles[tile]!.join("");
+				expect(drawn.replaceAll(".", "").length).toBeGreaterThan(200);
+				expect(Array.from(drawn).filter((key) => key !== "." && !keys.has(key))).toEqual([]);
+			}
 		}
 	});
 
