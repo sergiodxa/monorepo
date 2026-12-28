@@ -1177,6 +1177,32 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 | Forge of the deep | Imp, salamander, turret, golem, smith's shade          |
 | Frozen underworld | Wisp, ice wolf, frost archer, wight, fallen adventurer |
 
+### Slimes
+
+**Agreed**
+
+- A slime splits in two when it is hit. The pieces do not split again until they have grown back, which
+  they do when the character leaves the room or after some time.
+- There are variants, each with a color and a power of its own.
+
+**Proposed**
+
+- Besides its color, each variant has a sign inside its body, so it can be told apart without the color.
+- The pieces keep the variant of the slime they come from.
+
+| Variant | Where             | Power                                                              | Weakness         |
+| ------- | ----------------- | ------------------------------------------------------------------ | ---------------- |
+| Green   | Any stratum       | None: it leaps and splits                                          | Fire             |
+| Purple  | Buried forest     | Leaves a trail that poisons                                        | Fire             |
+| Blue    | Flooded ruins     | Grows back much sooner in water                                    | Lightning        |
+| Red     | Forge of the deep | Leaves fire behind, and its pieces burst if left alone             | Water            |
+| White   | Frozen underworld | Slows on touch, and is hard until a heavy blow cracks it           | Fire, blunt hits |
+| Yellow  | Caves             | Gives a shock back to a metal weapon, unless it has just leapt     | Earth            |
+| Black   | Caves and Abyss   | Dims the light around it, and its eyes are all that shows          | Light            |
+| Golden  | Any, very rare    | Never attacks: it flees, does not split, and gives much experience | None             |
+
+- The slime king takes the variant of its stratum, and so do the slimes it sheds.
+
 ### Weaknesses and resistances
 
 **Agreed**
