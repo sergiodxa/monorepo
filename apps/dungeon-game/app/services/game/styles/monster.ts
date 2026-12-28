@@ -29,6 +29,11 @@ export interface Monster {
 	flies?: boolean;
 	/** Whether it got up after dying, which some gods and their missions look for. */
 	isUndead?: boolean;
+	/**
+	 * Whether it belongs to no stratum: it turns up on any floor by a rule of its own, or only in the Abyss. The one of
+	 * its species then only says where a guide would list it.
+	 */
+	roams?: "anywhere" | "abyss";
 	/** The ground it waits on where a room has some; plain floor for most. */
 	habitat?: Ground;
 	/**

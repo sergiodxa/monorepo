@@ -22,6 +22,7 @@ import { SHAPES } from "~/app/services/game/magic/branches/index";
 import * as requests from "~/app/services/game/requests/balance";
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { STYLES } from "~/app/services/game/styles/index";
+import * as monsters from "~/app/services/game/styles/numbers";
 import { VETERANS } from "~/app/services/game/veterans/balance";
 import { AILMENTS } from "~/app/services/game/weapons/effects";
 import { HEAVY, MOVES, SHOTS } from "~/app/services/game/weapons/moves";
@@ -48,6 +49,7 @@ const NUMBERS = {
 	world,
 	weapons: { AILMENTS, HEAVY, HITS, MOVES, NOISE, SHOTS },
 	styles: Object.fromEntries(NEW_STYLES.map((id) => [id, STYLES[id].numbers ?? {}])),
+	monsters,
 	facts: FACTS,
 };
 

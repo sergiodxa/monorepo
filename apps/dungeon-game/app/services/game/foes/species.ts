@@ -61,10 +61,11 @@ export interface Phase {
 
 /**
  * How a foe outlives its first fall: it splits into small ones, unless one type of damage finishes it, or it turns
- * to ashes and rises from them whole, unless they are struck before its seconds are over.
+ * to ashes and rises from them whole, unless they are struck before its seconds are over. With a `crowd` in the room
+ * already, one that would split falls whole.
  */
 export type Falls =
-	| { kind: "split"; into: number; unless: DamageType }
+	| { kind: "split"; into: number; unless: DamageType; crowd?: number }
 	| { kind: "rise"; after: number };
 
 /** A species. */
@@ -88,8 +89,15 @@ export interface Species {
 	keeps?: { near: number; far: number };
 	/** Whether it goes on backing away while it recovers. */
 	backs?: boolean;
+	/**
+	 * How far beyond its feet a hit of the character still lands, in pixels, so one drawn small is easy to aim at. How
+	 * it touches, walks and is pushed stays as small as its drawing.
+	 */
+	grace?: number;
 	/** Whether it waits hidden. */
 	hides?: boolean;
+	/** Whether no hit short of a stun stops an attack it has begun. */
+	commits?: boolean;
 	/** What it does when it runs out of life for the first time, instead of falling. */
 	falls?: Falls;
 	moves: ReadonlyArray<Move>;
@@ -137,6 +145,7 @@ const COMMON = {
 		...PLAIN,
 		role: "swarm",
 		manner: "flutter",
+		grace: 5,
 		...known("bat"),
 		patience: { base: 0.5, each: 0.35 },
 	},
@@ -347,6 +356,7 @@ const COMMON = {
 		role: "swarm",
 		stratum: "forest",
 		manner: "flutter",
+		grace: 7,
 		speed: 88,
 		sight: 120,
 		power: 1,

@@ -18,7 +18,7 @@ import { WEAKNESS } from "./balance";
 import { damageOfSpell, MAGIC_DAMAGE_TYPES, WEAPON_DAMAGE } from "./damage";
 import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
-import { isLone } from "./foes/guardian";
+import { isHomeless, isLone } from "./foes/guardian";
 import { SPECIES as STATS } from "./foes/species";
 import { GIFTS } from "./gifts";
 import { hurt } from "./strikes";
@@ -126,7 +126,7 @@ describe("what a species is", () => {
 	test("in no stratum do most of the species resist the same type", () => {
 		for (let stratum of STRATA) {
 			let locals = SPECIES.filter(
-				(species) => STATS[species].stratum === stratum && !isBoss(species) && !isLone(species),
+				(species) => STATS[species].stratum === stratum && !isBoss(species) && !isHomeless(species),
 			);
 			for (let floor of FLOORS) {
 				let resisted = locals.flatMap((species) => shownOn(species, "common", floor).resists);

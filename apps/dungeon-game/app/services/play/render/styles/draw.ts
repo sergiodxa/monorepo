@@ -17,6 +17,8 @@ import type { Brush, Scene, Standing } from "../scene";
 
 import type { Shown, StyleStage } from "./stage";
 
+import { CAVES_STAGE } from "./caves";
+
 import { STAGES } from "./index";
 
 /** The stage of the detail of a room, or null where a style laid nothing. */
@@ -56,6 +58,7 @@ export function detailsOf(brush: Brush, scene: Scene): Standing[] {
 
 /** Draws over a foe whatever the monsters of every style do with it. */
 export function drawOverFoe(brush: Brush, scene: Scene, foe: Foe): void {
+	CAVES_STAGE.over?.(brush, scene, foe);
 	for (let stage of Object.values(STAGES)) stage.over?.(brush, scene, foe);
 }
 

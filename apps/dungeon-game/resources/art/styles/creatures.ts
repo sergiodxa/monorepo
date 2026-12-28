@@ -13,6 +13,7 @@ import type { CreatureDrawing } from "../creatures/creature";
 import type { StyleCreature } from "./look";
 
 import { BRONZE_CREATURES } from "./bronze/creatures";
+import { CAVES_CREATURES } from "./caves/creatures";
 import { CRYPT_CREATURES } from "./crypt/creatures";
 import { LABYRINTH_CREATURES } from "./labyrinth/creatures";
 import { LAIR_CREATURES } from "./lair/creatures";
@@ -22,6 +23,7 @@ import { MINE_CREATURES } from "./mine/creatures";
 import { REEF_CREATURES } from "./reef/creatures";
 import { RIVERS_CREATURES } from "./rivers/creatures";
 import { TEMPLE_CREATURES } from "./temple/creatures";
+import { WILD_CREATURES } from "./wild/creatures";
 
 /** The monsters of every style. */
 const STYLE_CREATURES: Readonly<Record<StyleSpecies, StyleCreature>> = {
@@ -35,6 +37,8 @@ const STYLE_CREATURES: Readonly<Record<StyleSpecies, StyleCreature>> = {
 	...BRONZE_CREATURES,
 	...CRYPT_CREATURES,
 	...LAIR_CREATURES,
+	...CAVES_CREATURES,
+	...WILD_CREATURES,
 };
 
 /** One part of every monster, by species. */

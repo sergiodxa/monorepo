@@ -20,7 +20,7 @@ import { WEAKNESS } from "~/app/services/game/balance";
 import { phasesOf, styleOf } from "~/app/services/game/foes/adventurer";
 import { BOSS_OF, hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
-import { isLone } from "~/app/services/game/foes/guardian";
+import { isHomeless, isLone } from "~/app/services/game/foes/guardian";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
@@ -122,7 +122,7 @@ function partOf(species: FoeSpecies, { game }: Words): string | null {
 function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	let stratum = stratumOf(species);
 	let rows = [row(words, "role", words.wiki.roles[STATS[species].role])];
-	if (stratum !== null && !isLone(species)) {
+	if (stratum !== null && !isHomeless(species)) {
 		rows.push(
 			row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`),
 			row(words, "floor", firstFloorOf(species, stratum)),
@@ -345,7 +345,8 @@ export function infoboxOf(species: FoeSpecies, language: Language): Infobox {
 
 /** What an enemy is listed under, with its color: its stratum, or its role for one with no home. */
 function groupOf(species: FoeSpecies): { color: string; group: string } | null {
-	if (isLone(species)) return { color: LONE_COLOR, group: ROLE_CATEGORIES[STATS[species].role] };
+	if (isHomeless(species))
+		return { color: LONE_COLOR, group: ROLE_CATEGORIES[STATS[species].role] };
 	let stratum = stratumOf(species);
 	return stratum === null
 		? null

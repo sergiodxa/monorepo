@@ -27,6 +27,7 @@ import type { Rails } from "./rails";
 
 import { CART, cartAt, layRails } from "./rails";
 import { MINE } from "./style";
+import { HEALING } from "./troll";
 
 /** The rails every fight of these tests has: along the row the character stands on. */
 const RAILS: Rails = { along: "x", line: 9, from: 1, to: 18, isBack: false };
@@ -153,6 +154,36 @@ describe("its monsters", () => {
 		run(game, 2, { until: () => game.room.foes.length === 0 });
 		expect(game.room.foes).toHaveLength(0);
 		expect(game.hero.wounds).toBe(0);
+	});
+
+	test("the orc opens the way for its chop with a push", () => {
+		let game = createFight([{ species: "orc", at: { x: 160, y: 100 } }], { awake: true });
+		let orc = firstFoe(game);
+		let moves: string[] = [];
+		run(game, 5, {
+			until: () => {
+				if (orc.action.kind === "windup") moves.push(orc.action.move ?? "");
+				return moves.at(-1) === "chop";
+			},
+		});
+		expect([...new Set(moves)]).toEqual(["shove", "chop"]);
+	});
+
+	test("the troll closes its wounds when nobody hits it, unless it burns", () => {
+		function healed(burning: number): number {
+			let game = createFight([{ species: "troll", at: { x: 40, y: 40 } }]);
+			let troll = firstFoe(game);
+			troll.life = 1;
+			run(game, HEALING.after + 2, {
+				until: () => {
+					if (burning > 0) troll.burning = burning;
+					return false;
+				},
+			});
+			return troll.life;
+		}
+		expect(healed(0)).toBeGreaterThan(1.2);
+		expect(healed(1)).toBeLessThanOrEqual(1);
 	});
 
 	test("have names no other species has", () => {

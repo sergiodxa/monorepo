@@ -13,7 +13,7 @@ import type { Arrow, Controls, Foe, Hand, HeroAction, Property, Vector } from ".
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { WEAPON_DAMAGE } from "../damage";
 import { dummyAt, isInSight, isWall, sizeOf, TILE } from "../floor";
-import { isBeaten, isHiding } from "../foes/state";
+import { graceOf, isBeaten, isHiding } from "../foes/state";
 import { hitBack } from "../foes/throws";
 import { reflects, throwBack } from "../foes/traits";
 import { aimAt } from "../magic/aim";
@@ -217,7 +217,8 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 	if (hitBack(game, touch.covers, direction)) return false;
 	for (let foe of game.room.foes) {
 		if (shot.struck.has(foe.id)) continue;
-		if (Math.hypot(foe.x - arrow.x, foe.y - SHOT.height - arrow.y) >= SHOT.touch) continue;
+		if (Math.hypot(foe.x - arrow.x, foe.y - SHOT.height - arrow.y) >= SHOT.touch + graceOf(foe))
+			continue;
 		if (reflects(foe, direction)) {
 			throwBack(game, foe, arrow);
 			return true;

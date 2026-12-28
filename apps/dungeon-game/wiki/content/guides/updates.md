@@ -33,6 +33,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - A new condition, [[Soaked]]: water leaves an enemy wet, which puts out its fire and makes lightning and ice hurt it more.
 - Water is also a new [[Weaknesses|type of damage]]. Six enemies have it as their weakness now, instead of the one they had: the [[Salamander]], the [[Magma snail]], the [[Automaton]], the [[Muki]], the [[Spiderling]] and the [[Wisp]]. The [[Eel]], the [[Triton]], the [[Tide priest]], the [[Pufferfish]], the [[Giant toad]] and the [[enemies/hydra|Hydra]] resist it. Your [[Bestiary]] forgets only what stopped being true.
 - You can change the buttons of your spells: in **Spells**, in the pause, choose one and then the button you want it on.
+- New enemies in [[The caves]]: the [[enemies/slime|slime]], the [[enemies/rat|rat]] and the [[enemies/giant-rat|giant rat]], the [[enemies/kobold|kobold]], the [[enemies/zombie|zombie]], the [[enemies/wandering-eye|wandering eye]], the [[enemies/goblin-mage|goblin mage]] and the [[enemies/skeleton-mage|skeletal mage]]. The [[enemies/orc|orc]] and the [[enemies/troll|troll]] live in the mine.
+- From floor {{monsters.MIMICS.from}} on, not every chest is a chest: some are a [[enemies/mimic|mimic]].
+- The smallest enemies are easier to hit: a blow that passes beside one of them reaches it.
 - Common enemies have weak points: once you beat {{bestiary.spots.falls}} of one kind, you and whoever goes with you hurt it {{gain bestiary.spots.harm}} more. Every {{world.DEPTHS.stratum}} floors have their own count, and the ones you already beat count. See [[Bestiary]].
 
 **Changed**

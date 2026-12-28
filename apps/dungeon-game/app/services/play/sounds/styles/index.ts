@@ -6,6 +6,7 @@
  */
 
 import { bronze } from "./bronze";
+import { caves } from "./caves";
 import { crypt } from "./crypt";
 import { labyrinth } from "./labyrinth";
 import { lair } from "./lair";
@@ -15,6 +16,7 @@ import { mine } from "./mine";
 import { reef } from "./reef";
 import { rivers } from "./rivers";
 import { temple } from "./temple";
+import { wild } from "./wild";
 
 /** The recipes, each given the number of its variant to shift by. */
 export const styles = {
@@ -28,4 +30,6 @@ export const styles = {
 	...bronze,
 	...crypt,
 	...lair,
+	...caves,
+	...wild,
 };

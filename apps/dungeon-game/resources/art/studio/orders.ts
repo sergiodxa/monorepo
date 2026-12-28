@@ -28,6 +28,7 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	golem: ["isBare"],
 	fallen: ["isBare"],
 	"bull-devotee": ["isBare"],
+	orc: ["isBare"],
 	risen: ["phase", "isBare", "weapon"],
 	guardian: ["phase"],
 	cyclops: ["phase"],

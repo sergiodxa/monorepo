@@ -38,6 +38,8 @@ export interface SavedFoe extends Vector {
 	isMission?: boolean | undefined;
 	isGiant?: boolean | undefined;
 	isSmall?: boolean | undefined;
+	/** Whether it came out of another foe, so it leaves no items. */
+	isSpawned?: boolean | undefined;
 	/** Whether it carries no shield, for a species that has one. */
 	isBare?: boolean | undefined;
 	/** What a champion has on top of its species; missing for a plain foe. */
@@ -139,6 +141,7 @@ const FOE = {
 	isMission: FLAG,
 	isGiant: FLAG,
 	isSmall: FLAG,
+	isSpawned: FLAG,
 	isBare: FLAG,
 	traits: s.optional(s.array(s.enum_(TRAITS))),
 	stratum: s.optional(s.enum_(STRATA)),

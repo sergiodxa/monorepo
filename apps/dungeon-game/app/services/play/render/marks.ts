@@ -9,6 +9,8 @@
 import type { Mark, MarkKind } from "~/app/services/game/foes/mind";
 import type { Vector } from "~/app/services/game/types";
 
+import { moveOf } from "~/app/services/game/foes/state";
+import { isWall } from "~/app/services/game/world/geometry";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 import { snap } from "~/resources/art/sprite";
 
@@ -33,6 +35,7 @@ const PAINTS: Readonly<Record<MarkKind, string>> = {
 	fire: "#ff9040",
 	venom: "#a8e848",
 	web: "#e8ecff",
+	snare: "#d8b078",
 	ice: "#80dcff",
 	wave: "#58b8f0",
 	beam: "#ffe9a0",
@@ -43,6 +46,7 @@ const PAINTS: Readonly<Record<MarkKind, string>> = {
 const LEFT: Readonly<Partial<Record<MarkKind, { name: string; radius: number }>>> = {
 	venom: { name: "patch/venom", radius: BLOW_RADIUS },
 	web: { name: "patch/web", radius: BLOW_RADIUS },
+	snare: { name: "caves/kobold-snare", radius: 14 },
 	fire: { name: "meteor/area", radius: 30 },
 	ice: { name: "ice-prison/area", radius: 30 },
 	shock: { name: "storm/area", radius: 14 },
@@ -165,9 +169,33 @@ function cracksOf({ context }: Brush, scene: Scene): Standing[] {
 	});
 }
 
+/** The line along which a shot will go: how far it is drawn, the space between its dots, and its color. */
+const AIM = { far: 260, gap: 5, paint: "#ffd8f0" } as const;
+
+/** Draws a thin line from each foe that shows where its shot will go, up to the first wall, brighter as it nears. */
+function drawAims({ context }: Brush, { game }: Scene): void {
+	for (let foe of game.room.foes) {
+		let { action, x, y } = foe;
+		if (action.kind !== "windup") continue;
+		let move = moveOf(game, foe, action.move);
+		if (move.kind !== "shoot" || move.shows !== true) continue;
+		let share = Math.min(1, action.time / move.windup);
+		context.save();
+		context.fillStyle = AIM.paint;
+		context.globalAlpha = 0.3 + share * 0.6;
+		for (let far = 12; far < AIM.far; far += share > 0.6 ? 1 : AIM.gap) {
+			let at = { x: x + action.aim.x * far, y: y + action.aim.y * far };
+			if (isWall(game.room, at.x, at.y)) break;
+			context.fillRect(snap(at.x), snap(at.y - 4), 1, 1);
+		}
+		context.restore();
+	}
+}
+
 /** Draws every warning over the dark: a rim as wide as the blow, which fills up until it lands. */
 export function drawWarnings(brush: Brush, scene: Scene): void {
 	let { context } = brush;
+	drawAims(brush, scene);
 	for (let mark of marksIn(scene)) {
 		let { kind, lands, lasts, radius, time } = mark;
 		if (kind === "beam") {

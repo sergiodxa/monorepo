@@ -14,7 +14,7 @@ import { LINK } from "../balance";
 import { directionTo } from "../combat";
 import { WEAPON_DAMAGE } from "../damage";
 import { dummyAt, isInSight, isWall, sizeOf, TILE } from "../floor";
-import { isBeaten, isHiding, swayOf } from "../foes/state";
+import { graceOf, isBeaten, isHiding, swayOf } from "../foes/state";
 import { hitBack } from "../foes/throws";
 import { reflects } from "../foes/traits";
 import { move } from "../movement";
@@ -87,7 +87,8 @@ function cut(game: Game, arrow: Arrow, disc: Disc, way: Vector): boolean {
 	let dummy = dummyAt(game.room, arrow.x, arrow.y);
 	for (let foe of game.room.foes.slice()) {
 		if (shot.struck.has(foe.id)) continue;
-		let isNear = Math.hypot(foe.x - arrow.x, foe.y - DISC.height - arrow.y) < DISC.touch;
+		let isNear =
+			Math.hypot(foe.x - arrow.x, foe.y - DISC.height - arrow.y) < DISC.touch + graceOf(foe);
 		if (!isNear && foe !== dummy) continue;
 		shot.struck.add(foe.id);
 		if (reflects(foe, way)) {

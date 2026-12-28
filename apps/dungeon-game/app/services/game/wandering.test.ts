@@ -14,7 +14,7 @@ import { growthAt, readyProgress } from "../../test/game";
 
 import type { Stirring } from "./economy/state";
 import type { WandererSpecies } from "./foes/wanderers";
-import type { FoeSpecies } from "./types";
+import type { Foe, FoeSpecies } from "./types";
 
 import { BRACED, DAY, GEMS } from "./balance";
 import { newEconomy } from "./economy/state";
@@ -104,7 +104,8 @@ describe("on its day", () => {
 			for (let [index, one] of game.rooms.entries()) {
 				let same = still.rooms[index]!;
 				expect(one.fixtures).toEqual(same.fixtures);
-				if (one.id !== room) expect(one.foes).toEqual(same.foes);
+				let settled = ({ species }: Foe) => species !== "mimic";
+				if (one.id !== room) expect(one.foes.filter(settled)).toEqual(same.foes.filter(settled));
 			}
 		}
 	});

@@ -11,6 +11,7 @@ import type { Monster } from "./monster";
 import type { StyleSpecies } from "./species";
 
 import { BRONZE_MONSTERS } from "./bronze/monsters";
+import { CAVES_MONSTERS } from "./caves/monsters";
 import { CRYPT_MONSTERS } from "./crypt/monsters";
 import { LABYRINTH_MONSTERS } from "./labyrinth/monsters";
 import { LAIR_MONSTERS } from "./lair/monsters";
@@ -20,6 +21,7 @@ import { MINE_MONSTERS } from "./mine/monsters";
 import { REEF_MONSTERS } from "./reef/monsters";
 import { RIVERS_MONSTERS } from "./rivers/monsters";
 import { TEMPLE_MONSTERS } from "./temple/monsters";
+import { WILD_MONSTERS } from "./wild/monsters";
 
 /** The monsters of every style by name. */
 export const MONSTERS: Readonly<Record<StyleSpecies, Monster>> = {
@@ -33,6 +35,8 @@ export const MONSTERS: Readonly<Record<StyleSpecies, Monster>> = {
 	...BRONZE_MONSTERS,
 	...CRYPT_MONSTERS,
 	...LAIR_MONSTERS,
+	...CAVES_MONSTERS,
+	...WILD_MONSTERS,
 };
 
 /** One field of every monster, by name, for a list of the game that goes by species. */
@@ -41,6 +45,11 @@ export function eachMonster<Field extends keyof Monster>(
 ): Record<StyleSpecies, Monster[Field]> {
 	let entries = Object.entries<Monster>(MONSTERS).map(([name, monster]) => [name, monster[field]]);
 	return Object.fromEntries(entries) as Record<StyleSpecies, Monster[Field]>;
+}
+
+/** Whether a species has no stratum of its own, so nobody finds it among those of one. */
+export function isRoaming(species: FoeSpecies): boolean {
+	return monsterOf(species)?.roams !== undefined;
 }
 
 /** What a species is as a monster of a style, or null for one that came before them. */

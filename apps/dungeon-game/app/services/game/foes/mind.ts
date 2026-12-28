@@ -21,6 +21,7 @@ export type MarkKind =
 	| "fire"
 	| "venom"
 	| "web"
+	| "snare"
 	| "ice"
 	| "bite"
 	| "wave"

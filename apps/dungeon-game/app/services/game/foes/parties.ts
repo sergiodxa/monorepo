@@ -23,19 +23,34 @@ import { BOSS_OF } from "./bosses";
 const PARTIES: Readonly<Record<StratumId, ReadonlyArray<Party>>> = {
 	caves: [
 		{ from: 1, species: ["skeleton"] },
+		{ from: 1, species: ["slime"] },
+		{ from: 1, species: ["rat", "rat", "rat"] },
 		{ from: 1, species: ["skeleton", "skeleton"] },
 		{ from: 1, species: ["skeleton", "archer"] },
 		{ from: 2, species: ["bat", "bat", "bat"] },
+		{ from: 2, species: ["kobold"] },
+		{ from: 2, species: ["slime", "slime"] },
 		{ from: 3, species: ["guard"] },
+		{ from: 3, species: ["giant-rat"] },
+		{ from: 3, species: ["zombie"] },
 		{ from: 3, species: ["wolf", "wolf"] },
 		{ from: 4, species: ["goblin", "goblin"] },
+		{ from: 4, species: ["wandering-eye"] },
 		{ from: 4, species: ["guard", "archer"] },
+		{ from: 5, species: ["goblin-mage"] },
+		{ from: 5, species: ["skeleton", "skeleton-mage"] },
 		{ from: 5, species: ["skeleton", "bat", "bat"] },
+		{ from: 5, species: ["zombie", "rat", "rat", "rat"] },
 		{ from: 6, species: ["goblin", "goblin-archer"] },
 		{ from: 7, species: ["wolf", "wolf", "wolf"] },
 		{ from: 8, species: ["guard", "skeleton", "archer"] },
 		{ from: 9, species: ["goblin", "goblin", "goblin-archer"] },
+		{ from: 6, species: ["goblin", "goblin-mage"] },
+		{ from: 7, species: ["giant-rat", "rat", "rat", "rat"] },
+		{ from: 8, species: ["skeleton", "skeleton", "skeleton-mage"] },
+		{ from: 10, species: ["zombie", "wandering-eye"] },
 		{ from: 11, species: ["guard", "goblin-archer", "goblin-archer"] },
+		{ from: 12, species: ["kobold", "slime", "slime"] },
 		{ from: 12, species: ["guard", "bat", "bat", "archer"] },
 	],
 	forest: [
@@ -114,7 +129,7 @@ export function mostTogether(kind: FoeSpecies): number {
 const AT_ONCE = 9;
 
 /** How many of the latest groups of a style a floor chooses from; the stratum around it adds half as many. */
-const OF_STYLE = 6;
+const OF_STYLE = 8;
 
 /** How many of the groups of each rule of the Abyss a floor chooses from, besides the mixed ones. */
 const FROM_EACH = 4;

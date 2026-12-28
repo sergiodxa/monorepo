@@ -73,6 +73,7 @@ export function split(game: Game, foe: Foe, into: number): void {
 			rare: foe.rare,
 		});
 		small.isSmall = true;
+		small.isSpawned = true;
 		small.might *= SMALL.might;
 		small.life *= SMALL.life;
 		small.armor.protection *= SMALL.protection;
@@ -87,6 +88,19 @@ export function split(game: Game, foe: Foe, into: number): void {
 	game.emit("emerged", foe);
 }
 
+/** Has what is left of one that split grow back to the size of its species, ready to split again. */
+export function growBack(game: Game, foe: Foe): void {
+	if (foe.isSmall !== true) return;
+	let mind = mindOf(foe);
+	delete foe.isSmall;
+	foe.might /= SMALL.might;
+	foe.life = mind.whole / SMALL.life;
+	foe.armor.protection = mind.protection / SMALL.protection;
+	foe.armor.condition = 1;
+	Object.assign(mind, { whole: foe.life, life: foe.life, protection: foe.armor.protection });
+	game.emit("emerged", foe);
+}
+
 /**
  * Has a foe that ran out of life do what its species does instead of falling.
  * @returns whether it is still in the fight as itself, in its ashes.
@@ -98,6 +112,7 @@ export function outlive(game: Game, foe: Foe, damage: DamageType | null): boolea
 		turnToAshes(game, foe, falls.after);
 		return true;
 	}
-	if (damage !== falls.unless) split(game, foe, falls.into);
+	let isRoomy = game.room.foes.length < (falls.crowd ?? Infinity);
+	if (damage !== falls.unless && isRoomy) split(game, foe, falls.into);
 	return false;
 }

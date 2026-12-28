@@ -17,7 +17,7 @@ import { stratumAt, stratumOf } from "../world/strata";
 import { STRATA } from "../world/types";
 
 import { isBoss } from "./bosses";
-import { isLone } from "./guardian";
+import { isHomeless } from "./guardian";
 import { bossPartyOf, CAST, habitatOf, speciesOn } from "./parties";
 import { SPECIES } from "./species";
 
@@ -51,7 +51,9 @@ describe.each(STRATA)("%s", (id) => {
 				speciesOn(stratumAt(id, 1, place.from + index), place.from + index),
 			).flat(),
 		);
-		let own = NAMES.filter((one) => SPECIES[one].stratum === id && !isBoss(one) && !isLone(one));
+		let own = NAMES.filter(
+			(one) => SPECIES[one].stratum === id && !isBoss(one) && !isHomeless(one),
+		);
 
 		expect([...met].sort()).toEqual([...own].sort());
 	});

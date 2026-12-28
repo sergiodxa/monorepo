@@ -8,6 +8,7 @@
 import type { StyleEffects } from "./look";
 
 import { BRONZE_EFFECTS } from "./bronze/effects";
+import { CAVES_EFFECTS } from "./caves/effects";
 import { CRYPT_EFFECTS } from "./crypt/effects";
 import { LABYRINTH_EFFECTS } from "./labyrinth/effects";
 import { LAIR_EFFECTS } from "./lair/effects";
@@ -17,6 +18,7 @@ import { MINE_EFFECTS } from "./mine/effects";
 import { REEF_EFFECTS } from "./reef/effects";
 import { RIVERS_EFFECTS } from "./rivers/effects";
 import { TEMPLE_EFFECTS } from "./temple/effects";
+import { WILD_EFFECTS } from "./wild/effects";
 
 /** The effects of every style, in one list. */
 export const STYLE_EFFECTS: StyleEffects = {
@@ -30,4 +32,6 @@ export const STYLE_EFFECTS: StyleEffects = {
 	...BRONZE_EFFECTS,
 	...CRYPT_EFFECTS,
 	...LAIR_EFFECTS,
+	...CAVES_EFFECTS,
+	...WILD_EFFECTS,
 };

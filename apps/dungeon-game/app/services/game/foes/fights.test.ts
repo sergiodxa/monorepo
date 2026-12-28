@@ -18,7 +18,7 @@ import { GODS, SPECIES as NAMES } from "../types";
 import { STRATA } from "../world/types";
 
 import { BOSS_OF, isBoss } from "./bosses";
-import { isLone, makeOf } from "./guardian";
+import { isHomeless, isLone, makeOf } from "./guardian";
 import { bossPartyOf } from "./parties";
 import { SPECIES as STATS } from "./species";
 import { WANDERERS } from "./wanderers";
@@ -101,7 +101,7 @@ describe("the guardian of a cleared floor", () => {
 			let guardian = play(["guardian"], floor, { count: FIGHTS.boss, stratum });
 			let boss = play([BOSS_OF[stratum]], floor, { count: FIGHTS.boss });
 			let [common] = NAMES.filter(
-				(species) => STATS[species].stratum === stratum && !isBoss(species) && !isLone(species),
+				(species) => STATS[species].stratum === stratum && !isBoss(species) && !isHomeless(species),
 			);
 			let champion = play([{ species: common!, strong: true }], floor);
 

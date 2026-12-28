@@ -78,7 +78,7 @@ import { unguarded } from "./foes/fear";
 import { isLone } from "./foes/guardian";
 import { mindOf } from "./foes/mind";
 import { standsFirm } from "./foes/poise";
-import { isRenowned } from "./foes/state";
+import { isRenowned, statsOf } from "./foes/state";
 import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
 import {
 	amountOf,
@@ -843,7 +843,8 @@ export function hurt(
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";
 		let isFirm = (isLone(foe.species) || isRenowned(foe)) && !outcome.broken;
-		let steady = stagger < 1 && (isFirm || (attacking && outcome.result === "stopped"));
+		let isSet = outcome.result === "stopped" || statsOf(foe.species).commits === true;
+		let steady = stagger < 1 && (isFirm || (attacking && isSet));
 		let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
 		let length = Math.max(open, stagger, outcome.broken ? SHIELD_BEARER.broken : 0);
 		if (!steady && (stagger >= 1 || !isSteady(foe))) {
@@ -1006,6 +1007,7 @@ function leaveSpoils(game: Game, foe: Foe): void {
 	}
 	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
 	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
+	if (foe.isSpawned === true) return;
 	let making = { level: game.floor, taken: takenIn(game) };
 	for (let item of spoilsOf(game.seed, game.progress, foe, making)) leaveItem(game, item, foe);
 }

@@ -28,6 +28,7 @@ import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
 import { placeRivals, raiseRival } from "../rivals/rivals";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
+import { placeMimic } from "../styles/wild/false-chest";
 import { placeVeteran, raiseVeteran } from "../veterans/placing";
 import { veteranOn } from "../veterans/veterans";
 import { placeWanderer } from "../wandering";
@@ -54,6 +55,7 @@ function newFloor(
 	placeWanted(seed, progress, { floor, rooms });
 	placeWanderer(seed, { ...progress, day }, { floor, rooms });
 	placeVeteran(seed, progress, { floor, rooms });
+	placeMimic(seed, { ...progress, day }, { floor, rooms });
 	return rooms;
 }
 
@@ -61,6 +63,7 @@ function newFloor(
 function nameOf({
 	id,
 	isMission = false,
+	isSpawned = false,
 	rare,
 	request,
 	rival,
@@ -68,7 +71,7 @@ function nameOf({
 	strong,
 	veteran,
 }: Foe): string {
-	return [id, species, strong, rare, isMission, rival, request, veteran?.id].join(" ");
+	return [id, species, strong, rare, isMission, isSpawned, rival, request, veteran?.id].join(" ");
 }
 
 /** A foe as a save keeps it, whole again whatever it has been through. */
@@ -78,6 +81,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		isGiant,
 		isMission,
 		isSmall,
+		isSpawned,
 		might,
 		rare,
 		request,
@@ -103,6 +107,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(isMission === true ? { isMission } : {}),
 		...(isGiant === true ? { isGiant } : {}),
 		...(isSmall === true ? { isSmall } : {}),
+		...(isSpawned === true ? { isSpawned } : {}),
 		...(foe.shield === null ? { isBare: true } : {}),
 		...(traits === undefined ? {} : { traits: [...traits] }),
 		...(risen === undefined ? {} : { risen: risen.item }),
@@ -138,6 +143,7 @@ function raiseFoe(
 	if (isMission === true) foe.isMission = true;
 	if (isGiant === true) foe.isGiant = true;
 	if (saved.isSmall === true) foe.isSmall = true;
+	if (saved.isSpawned === true) foe.isSpawned = true;
 	if (isBare === true) foe.shield = null;
 	if (saved.stratum !== undefined) makeOf(foe, saved.stratum);
 	return saved.risen === undefined ? foe : wakeWith(foe, saved.risen, whoFell(floor, room));

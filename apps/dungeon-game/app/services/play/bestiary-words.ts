@@ -19,7 +19,7 @@ import { winsOf } from "~/app/services/game/bestiary/notes";
 import { pageOf } from "~/app/services/game/bestiary/state";
 import { wandererTold } from "~/app/services/game/economy/weekly";
 import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
-import { isLone } from "~/app/services/game/foes/guardian";
+import { isHomeless } from "~/app/services/game/foes/guardian";
 import { statsOf } from "~/app/services/game/foes/state";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOn } from "~/app/services/game/veterans/veterans";
@@ -103,7 +103,7 @@ export function bestiaryGroups(t: I18n["t"], seed: number, progress: Progress): 
 			known: knownOf(progress, species),
 			spots: spotsKnown(progress, species),
 		}));
-	let isAlone = (species: FoeSpecies) => isLone(species) || species === "forerunner";
+	let isAlone = (species: FoeSpecies) => isHomeless(species) || species === "forerunner";
 	let places = strataOf(seed, progress.world).map((id): BestiaryGroup => {
 		let own = listed.filter((one) => !isAlone(one) && statsOf(one).stratum === id);
 		let name = seen.has(id) ? t(`story.strata.${id}.name`) : t("bestiary.groups.unknown");
@@ -155,7 +155,7 @@ export function whereText(
 	species: FoeSpecies,
 ): string {
 	let home = homeOf(seed, progress, species);
-	if (home.length === 0) return t(`bestiary.page.${isLone(species) ? "roams" : "lost"}`);
+	if (home.length === 0) return t(`bestiary.page.${isHomeless(species) ? "roams" : "lost"}`);
 	return t("bestiary.page.found", { floors: floorsText(t, home) });
 }
 

@@ -14,6 +14,7 @@ import type { MonsterCraft, StyleCraft } from "./craft";
 import type { StyleSpecies } from "./species";
 
 import { BRONZE_CRAFT } from "./bronze/craft";
+import { CAVES_CRAFT } from "./caves/craft";
 import { CRYPT_CRAFT } from "./crypt/craft";
 import { LABYRINTH_CRAFT } from "./labyrinth/craft";
 import { LAIR_CRAFT } from "./lair/craft";
@@ -23,9 +24,10 @@ import { MINE_CRAFT } from "./mine/craft";
 import { REEF_CRAFT } from "./reef/craft";
 import { RIVERS_CRAFT } from "./rivers/craft";
 import { TEMPLE_CRAFT } from "./temple/craft";
+import { WILD_CRAFT } from "./wild/craft";
 
-/** What each style does. */
-const CRAFTS: Readonly<Record<NewStyleId, () => StyleCraft>> = {
+/** What each style does, what the monsters of each stratum outside them do, and what those of no stratum do. */
+const CRAFTS: Readonly<Record<NewStyleId | "caves" | "wild", () => StyleCraft>> = {
 	mine: () => MINE_CRAFT,
 	labyrinth: () => LABYRINTH_CRAFT,
 	marsh: () => MARSH_CRAFT,
@@ -36,6 +38,8 @@ const CRAFTS: Readonly<Record<NewStyleId, () => StyleCraft>> = {
 	bronze: () => BRONZE_CRAFT,
 	crypt: () => CRYPT_CRAFT,
 	lair: () => LAIR_CRAFT,
+	caves: () => CAVES_CRAFT,
+	wild: () => WILD_CRAFT,
 };
 
 /** What a style does, or null for the look a stratum always had. */

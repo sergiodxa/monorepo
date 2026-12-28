@@ -15,7 +15,7 @@ import type { HitEffects } from "../weapons/effects";
 
 import { directionTo } from "../combat";
 import { dummyAt, isSpellClear, sizeOf, stopsSpell, TILE } from "../floor";
-import { isBeaten, isUnseen, swayOf } from "../foes/state";
+import { graceOf, isBeaten, isUnseen, swayOf } from "../foes/state";
 
 import type { Branch } from "./branch";
 import type { FallKind, ZoneKind } from "./branches/index";
@@ -426,7 +426,8 @@ export class SpellField {
 	): void {
 		let { foes } = world.room;
 		for (let foe of foes) {
-			if (struck?.has(foe.id) || Math.hypot(foe.x - at.x, foe.y - at.y) > radius) continue;
+			if (struck?.has(foe.id) || Math.hypot(foe.x - at.x, foe.y - at.y) > radius + graceOf(foe))
+				continue;
 			this.strike(world, cast, foe, {
 				power,
 				away: away ?? directionTo(at, foe),
@@ -455,9 +456,10 @@ export class SpellField {
 			return rebound(world.room, bolt, seconds);
 		}
 		let foe = world.room.foes.find(
-			({ id, x, y }) =>
-				!bolt.struck.has(id) &&
-				Math.hypot(x - bolt.x, y - FOE.height - bolt.y) < bolt.radius + FOE.radius,
+			(foe) =>
+				!bolt.struck.has(foe.id) &&
+				Math.hypot(foe.x - bolt.x, foe.y - FOE.height - bolt.y) <
+					bolt.radius + FOE.radius + graceOf(foe),
 		);
 		if (foe === undefined) return true;
 		bolt.struck.add(foe.id);
@@ -526,7 +528,9 @@ export class SpellField {
 		let { cast, kind, radius, x, y } = fall;
 		world.emit({ kind: "explosion", spell: cast.spell, x, y, radius });
 		let { struck, way } = fall;
-		let inside = world.room.foes.filter((foe) => Math.hypot(foe.x - x, foe.y - y) <= radius);
+		let inside = world.room.foes.filter(
+			(foe) => Math.hypot(foe.x - x, foe.y - y) <= radius + graceOf(foe),
+		);
 		this.burst(world, cast, fall, {
 			power: cast.power,
 			radius,

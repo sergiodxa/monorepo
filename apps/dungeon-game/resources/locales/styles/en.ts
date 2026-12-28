@@ -7,6 +7,7 @@
  */
 
 import bronze from "./en/bronze";
+import caves from "./en/caves";
 import crypt from "./en/crypt";
 import labyrinth from "./en/labyrinth";
 import lair from "./en/lair";
@@ -16,6 +17,7 @@ import mine from "./en/mine";
 import reef from "./en/reef";
 import rivers from "./en/rivers";
 import temple from "./en/temple";
+import wild from "./en/wild";
 
 export default { mine, labyrinth, marsh, loom, temple, reef, rivers, bronze, crypt, lair };
 
@@ -31,6 +33,8 @@ export const SPECIES_TEXTS = {
 	...bronze.species,
 	...crypt.species,
 	...lair.species,
+	...caves.species,
+	...wild.species,
 };
 
 /** The name of each attack of those monsters, by the id of its move, for the wiki. */
@@ -45,4 +49,6 @@ export const ATTACK_TEXTS = {
 	...bronze.attacks,
 	...crypt.attacks,
 	...lair.attacks,
+	...caves.attacks,
+	...wild.attacks,
 };

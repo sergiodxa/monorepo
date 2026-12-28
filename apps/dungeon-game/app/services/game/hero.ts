@@ -33,6 +33,7 @@ import {
 import { countOf, isPotion, spendItem } from "./belt";
 import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
 import { WEAPON_DAMAGE } from "./damage";
+import { isCovered } from "./foes/state";
 import { hitBack } from "./foes/throws";
 import { isBurdened } from "./gear";
 import { HANDS } from "./items";
@@ -198,7 +199,7 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 	touchDetail(game, { covers, damage: WEAPON_DAMAGE[action.weapon], isFoe: false });
 	let touched = room.foes
 		.filter((foe) => !struck.has(foe.id))
-		.filter(covers)
+		.filter((foe) => isCovered(foe, covers))
 		.map((foe) => ({ foe, distance: Math.hypot(foe.x - hero.x, foe.y - hero.y) }))
 		.sort((a, b) => a.distance - b.distance);
 	let reached = touched.slice(0, Math.max(0, left));

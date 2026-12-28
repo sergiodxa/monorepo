@@ -8,6 +8,8 @@
 
 import type { Foe, FoeSpecies } from "../types";
 
+import { isRoaming } from "../styles/monsters";
+
 import type { Move } from "./moves";
 import type { Species, StratumId } from "./species";
 
@@ -169,4 +171,9 @@ export function makeOf(foe: Foe, stratum: StratumId): Foe {
 	foe.stratum = stratum;
 	foe.moves = guardianMoves(stratum);
 	return foe;
+}
+
+/** Whether a species belongs to no stratum: it is one of a kind, or it turns up on floors of any of them. */
+export function isHomeless(species: FoeSpecies): boolean {
+	return isLone(species) || isRoaming(species);
 }

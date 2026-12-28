@@ -17,4 +17,4 @@ Los rieles nunca pasan delante de una puerta, un cofre o la escalera, y no hay e
 - Al entrar, buscá el riel antes que a los enemigos.
 - Peleá al lado del riel, nunca encima. Cuando suene la campana, ponelo entre vos y quien te persigue.
 - Prestale atención a la campana en la oscuridad: suena más fuerte cuanto más cerca estás del riel.
-- Llevá algo contundente, algo de luz o agua. Cada uno de los tres que viven acá es débil a una de esas cosas.
+- Llevá algo contundente, algo de luz o agua. Casi todos los que viven acá son débiles a una de esas cosas.

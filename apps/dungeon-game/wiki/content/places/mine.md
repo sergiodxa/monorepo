@@ -17,4 +17,4 @@ Rails never pass in front of a door, a chest or the stairs, and there are none i
 - When you go in, look for the rail before you look for the enemies.
 - Fight beside the rail, never on it. When the bell rings, put it between you and whoever is chasing you.
 - Listen for the bell in the dark: it is louder the closer you are to the rail.
-- Bring something blunt, something bright or water. Each of the three who live here is weak to one of them.
+- Bring something blunt, something bright or water. Most of those who live here are weak to one of them.

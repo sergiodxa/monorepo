@@ -42,6 +42,26 @@ export function statsOf(species: FoeSpecies): Species {
 	return SPECIES[species];
 }
 
+/** How far beyond the feet of a foe a hit of the character still lands, in pixels; zero for most. */
+export function graceOf({ species }: Pick<Foe, "species">): number {
+	return statsOf(species).grace ?? 0;
+}
+
+/** Whether a blow that covers some places reaches a foe, by where it stands or by any side of its grace. */
+export function isCovered(foe: Foe, covers: (at: Vector) => boolean): boolean {
+	let grace = graceOf(foe);
+	if (covers(foe)) return true;
+	if (grace === 0) return false;
+	let { x, y } = foe;
+	let sides = [
+		{ x: x - grace, y },
+		{ x: x + grace, y },
+		{ x, y: y - grace },
+		{ x, y: y + grace },
+	];
+	return sides.some(covers);
+}
+
 /** Whether a foe has a name of its own for what it did: a rival, a veteran or one somebody asked about. */
 export function hasName({ request, rival, veteran }: Foe): boolean {
 	return (request ?? rival ?? veteran) !== undefined;

@@ -6,6 +6,7 @@
  */
 
 import { BRONZE_SPECIES } from "./bronze/species";
+import { CAVES_SPECIES } from "./caves/species";
 import { CRYPT_SPECIES } from "./crypt/species";
 import { LABYRINTH_SPECIES } from "./labyrinth/species";
 import { LAIR_SPECIES } from "./lair/species";
@@ -15,6 +16,7 @@ import { MINE_SPECIES } from "./mine/species";
 import { REEF_SPECIES } from "./reef/species";
 import { RIVERS_SPECIES } from "./rivers/species";
 import { TEMPLE_SPECIES } from "./temple/species";
+import { WILD_SPECIES } from "./wild/species";
 
 /** The monsters of every style, style by style. */
 export const STYLE_SPECIES = [
@@ -28,6 +30,8 @@ export const STYLE_SPECIES = [
 	...BRONZE_SPECIES,
 	...CRYPT_SPECIES,
 	...LAIR_SPECIES,
+	...CAVES_SPECIES,
+	...WILD_SPECIES,
 ] as const;
 
 /** A monster that came with a style. */

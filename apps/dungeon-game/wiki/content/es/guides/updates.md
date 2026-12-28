@@ -33,6 +33,9 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Un estado nuevo, [[Mojado]]: el agua deja mojado a un enemigo, y eso le apaga el fuego y hace que el rayo y el hielo lo lastimen más.
 - El agua también es un [[Debilidades|tipo de daño]] nuevo. Ahora es la debilidad de seis enemigos, en lugar de la que tenían: la [[Salamandra]], el [[Caracol de magma]], el [[Autómata]], el [[Muki]], la [[Cría de araña]] y el [[Fuego fatuo]]. La [[Anguila]], el [[Tritón]], el [[Sacerdote de la marea]], el [[Pez globo]], el [[Sapo gigante]] y la [[enemies/hydra|Hidra]] la resisten. Tu [[Bestiario]] olvida solo lo que dejó de ser cierto.
 - Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
+- Enemigos nuevos en [[Las cuevas]]: el [[enemies/slime|slime]], la [[enemies/rat|rata]] y la [[enemies/giant-rat|rata gigante]], el [[enemies/kobold|kobold]], el [[enemies/zombie|zombi]], el [[enemies/wandering-eye|ojo errante]], el [[enemies/goblin-mage|goblin mago]] y el [[enemies/skeleton-mage|esqueleto mago]]. El [[enemies/orc|orco]] y el [[enemies/troll|trol]] viven en la mina.
+- Desde el piso {{monsters.MIMICS.from}}, no todo cofre es un cofre: algunos son un [[enemies/mimic|mímico]].
+- Los enemigos más chicos son más fáciles de golpear: les llega un golpe que les pasa al lado.
 - Los enemigos comunes tienen puntos débiles: cuando vencés a {{bestiary.spots.falls}} de una misma clase, vos y quienes te acompañan le hacen {{gain bestiary.spots.harm}} más de daño. Se cuenta aparte cada {{world.DEPTHS.stratum}} pisos, y lo que ya venciste vale. Mirá [[Bestiario]].
 
 **Cambios**

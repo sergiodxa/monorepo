@@ -39,6 +39,8 @@ export interface MonsterCraft {
 	step?(game: Game, foe: Foe, seconds: number): boolean;
 	/** Changes a hit about to land on it, or answers null when nothing of it does. */
 	take?(game: Game, foe: Foe, hit: Hit): Hit | null;
+	/** Runs when the character comes into its room, however long they were away. */
+	meet?(game: Game, foe: Foe): void;
 	/** Runs once it has fallen and is out of the room. */
 	fall?(game: Game, foe: Foe): void;
 }

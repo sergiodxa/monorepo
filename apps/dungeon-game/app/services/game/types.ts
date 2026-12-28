@@ -308,6 +308,11 @@ export interface Foe extends Vector {
 	isGiant?: boolean;
 	/** Whether it is what another one split into: half as large, and with nothing on it to take. */
 	isSmall?: boolean;
+	/**
+	 * Whether it came out of another foe during the fight, by splitting or by being called. It is worth a crystal and
+	 * its experience, and leaves nothing else, so nobody can farm items from it.
+	 */
+	isSpawned?: boolean;
 	/** Whether it is the dummy of the yard, which is hit without being hurt. */
 	isDummy?: boolean;
 	/** What it has on top of its species, as a champion does; missing for a plain one. */

@@ -12,6 +12,7 @@ import { defineMonster } from "../monster";
 export const SPIDERLING = defineMonster({
 	species: {
 		role: "swarm",
+		grace: 6,
 		stratum: "forest",
 		manner: "approach",
 		speed: 66,

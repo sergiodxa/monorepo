@@ -26,7 +26,7 @@ import {
 import { BLESSINGS } from "~/app/services/game/economy/state";
 import { hasBar } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
-import { isLone } from "~/app/services/game/foes/guardian";
+import { isHomeless } from "~/app/services/game/foes/guardian";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { BLOWS } from "~/app/services/game/growth/balance";
@@ -194,9 +194,9 @@ function noiseTable({ language, words }: Writing): string {
 /** Every enemy by its stratum and then those without one, but for the one whose name is a spoiler. */
 function listed(): { species: FoeSpecies; stratum: StratumId | null }[] {
 	let known = SPECIES.map((species) => ({ species, stratum: stratumOf(species) }));
-	let settled = known.filter(({ species }) => !isLone(species));
+	let settled = known.filter(({ species }) => !isHomeless(species));
 	let byStratum = STRATA.flatMap((stratum) => settled.filter((one) => one.stratum === stratum));
-	return [...byStratum, ...known.filter(({ species }) => isLone(species))];
+	return [...byStratum, ...known.filter(({ species }) => isHomeless(species))];
 }
 
 /** What every enemy is weak to, resists and is immune to, as its own page says. */
@@ -246,7 +246,7 @@ function enemiesTable({ language, words }: Writing): string {
 			let numbers = [foe.life, powerOf(foe), foe.armor.protection * toughnessOf(foe)];
 			return [
 				linkTo(words, species),
-				isLone(species) ? "—" : strata[stratum!].name,
+				isHomeless(species) ? "—" : strata[stratum!].name,
 				roles[STATS[species].role],
 				...numbers.map((number, index) =>
 					index === 0 && hasBar(species) ? words.wiki.bar : written(number, language),

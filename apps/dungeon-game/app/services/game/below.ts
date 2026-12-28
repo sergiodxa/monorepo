@@ -42,6 +42,7 @@ import { empty, isRestless, rise } from "./risen";
 import { noteRival } from "./rivals/rivals";
 import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
+import { craftOf } from "./styles/crafts";
 import { stepDetail } from "./styles/detail";
 import { hush } from "./talk";
 import { noteVeteran } from "./veterans/placing";
@@ -102,6 +103,7 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 /** Tells what waits in the room the character has just come into, and finds whoever spends the day in it. */
 export function enterRoom(game: Game): void {
 	hush(game);
+	for (let foe of game.room.foes.slice()) craftOf(foe.species)?.meet?.(game, foe);
 	game.people = guildmatesHere(game);
 	if (isShut(game.room)) game.emit("shut", game.hero);
 	if (hasGuard(game.room)) game.emit("boss", game.hero);

@@ -371,6 +371,17 @@ describe("a trip that goes on", () => {
 		expect(Math.hypot(next.hero.x - x, next.hero.y - y)).toBeLessThan(24);
 	});
 
+	test("what came out of another foe is still one of those that leave nothing", async () => {
+		let game = goTo(4);
+		let room = game.rooms.find(({ foes }) => foes.length > 1)!;
+		let [first, second] = room.foes;
+		first!.isSpawned = true;
+		let next = await open(write(game));
+		let again = next.rooms.find(({ id }) => id === room.id)!.foes;
+		expect(again.find(({ id }) => id === first!.id)?.isSpawned).toBe(true);
+		expect(again.find(({ id }) => id === second!.id)?.isSpawned).toBeUndefined();
+	});
+
 	test("an outbreak that came later neither fills the floor nor ends with it", async () => {
 		let game = goTo(4);
 		let stirring = { id: "late", floor: 4, since: 1, isKnown: false, isPosted: false };

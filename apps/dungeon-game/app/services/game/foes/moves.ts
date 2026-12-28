@@ -60,6 +60,8 @@ export interface ShotMove extends MoveBase {
 	kind: "shoot";
 	shot: ArrowLook;
 	speed: number;
+	/** Whether a thin line shows where it will go while it aims. */
+	shows?: boolean;
 	/** How many at once, and the angle between them in radians. */
 	count?: number;
 	spread?: number;
