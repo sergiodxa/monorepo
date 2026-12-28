@@ -1100,6 +1100,10 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - A common foe tells its weakness after 5 falls, its first resistance after 12 and the second after 20, and a
   stronger one counts as 3. Wanderers and guardians tell everything with 2, and bosses with 3. A hit that shows a
   weakness, a resistance or an immunity writes it down at once.
+- **Agreed.** Beating many of a common kind makes its weak points known, without saying which they are, and from
+  then on the character and everybody on their side hurt it more. The same kind much deeper counts as another one.
+  Today it takes 50 falls, with a stronger foe worth 3, every hit takes 50 % more life and armor, and each stratum of fifteen
+  floors has its own count, the Abyss too. Bosses and what is met alone have no weak points.
 - A fall counts by the same rule as the Guild's jobs: whoever or whatever takes the foe down.
 - A playthrough from before the bestiary opens with the common kinds of every floor it reached as met there, with
   none beaten and nothing learned. Bosses and wanderers are in it only when the save proves they were met.

@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
+- Los enemigos comunes tienen puntos débiles: cuando vencés a {{bestiary.spots.falls}} de una misma clase, vos y quienes te acompañan le hacen {{gain bestiary.spots.harm}} más de daño. Se cuenta aparte cada {{world.DEPTHS.stratum}} pisos, y lo que ya venciste vale. Mirá [[Bestiario]].
 
 **Cambios**
 

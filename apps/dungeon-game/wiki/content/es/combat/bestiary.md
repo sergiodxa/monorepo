@@ -24,6 +24,17 @@ El menú de pausa guarda una página por cada clase de enemigo que te cruzás. S
 - Hay una manera más rápida: pegarle. Lo que dice la palabra arriba del enemigo queda anotado en el momento. Mirá [[Debilidades]].
 - Las resistencias crecen con la profundidad, así que la página solo dice las de la profundidad donde te cruzaste con ese enemigo, y desde qué piso aparecen.
 
+## Puntos débiles
+
+Cuando vencés a {{bestiary.spots.falls}} de una misma clase, ya sabés dónde pegarle. Desde ese momento todo lo que le hagan vos, tus [[Aliados]] y quienes te acompañan hace {{gain bestiary.spots.harm}} más de daño, también contra su escudo y su armadura.
+
+- La cuenta va por profundidad, de a {{world.DEPTHS.stratum}} pisos: del 1 al 15, del 16 al 30, y así, también en el Abismo. Un enemigo que vuelve a aparecer más abajo se aprende de nuevo, y arriba lo seguís conociendo.
+- Un campeón o uno con nombre vale por {{bestiary.champion}}.
+- La página dice cuántos llevás en cada profundidad, y un aviso te cuenta cuándo los conocés.
+- Solo los enemigos comunes tienen puntos débiles: ni los jefes ni los [[Errantes]].
+
+Es aparte de la debilidad a un tipo de daño, y las dos valen a la vez.
+
 ## Lo que cuenta la gente
 
 Desde que bajás por primera vez, casi todos los días alguien del pueblo tiene algo para contarte de un enemigo: hablá con la gente de la calle y del Gremio. Son tres personas por día como mucho, y casi siempre hablan de lo que te pidieron cazar o de lo que vive cerca del piso más profundo al que llegaste, hasta {{bestiary.told.ahead}} pisos más abajo.

@@ -12,6 +12,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
+- Common enemies have weak points: once you beat {{bestiary.spots.falls}} of one kind, you and whoever goes with you hurt it {{gain bestiary.spots.harm}} more. Every {{world.DEPTHS.stratum}} floors have their own count, and the ones you already beat count. See [[Bestiary]].
 
 **Changed**
 

@@ -24,6 +24,17 @@ The pause menu keeps a page for each kind of enemy you meet. It fills in as you 
 - There is a faster way: hit it. What the word over the enemy tells you is written down at once. See [[Weaknesses]].
 - Resistances grow with depth, so the page only tells the ones of the depth where you met that enemy, and from which floor they show.
 
+## Weak points
+
+Once you beat {{bestiary.spots.falls}} of one kind, you know where to hit it. From then on everything that you, your [[Allies]] and whoever goes with you do to it hurts {{gain bestiary.spots.harm}} more, against its shield and its armor too.
+
+- The count goes by depth, {{world.DEPTHS.stratum}} floors at a time: 1 to 15, 16 to 30, and so on, in the Abyss too. An enemy that shows up again further down has to be learned again, and you still know it above.
+- A champion or one with a name counts as {{bestiary.champion}}.
+- Its page says how many you have at each depth, and a notice tells you when you know them.
+- Only common enemies have weak points: bosses and [[Wanderers]] do not.
+
+It is apart from the weakness to a type of damage, and both count at once.
+
 ## What people tell you
 
 Once you have been down there, somebody in the town has something to tell you about an enemy on most days: talk to the people in the street and in the Guild. It is three people a day at most, and they mostly talk about what you were asked to hunt or what lives near the deepest floor you reached, down to {{bestiary.told.ahead}} floors below it.
