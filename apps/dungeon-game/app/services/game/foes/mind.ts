@@ -128,6 +128,8 @@ export interface FoeMind {
 	/** Its confusion: the seconds left, the foe it goes for, what its blows do to the others,
 	 * and the seconds it is left stunned as it ends. */
 	confused: { left: number; at: Foe | null; blows: Stray; dizzy: number } | null;
+	/** Its fear: the seconds left, whether it leaves its armor open, and whether it passes to others. */
+	afraid: { left: number; isBare: boolean; spreads: boolean } | null;
 	/** Seconds until a great foe can hesitate again. */
 	firm: number;
 	/** Seconds until the character's gear answers its blows on allies again, and until that can stun it. */
@@ -177,6 +179,7 @@ export function createMind(
 		trailed: 0,
 		quarry: null,
 		confused: null,
+		afraid: null,
 		firm: 0,
 		answered: { any: 0, stun: 0 },
 		opened: null,

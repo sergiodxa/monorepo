@@ -19,6 +19,7 @@ import { NECROMANCY } from "./necromancy/spells";
 import { PORTALS } from "./portals/spells";
 import { RUNIC } from "./runes/spells";
 import { THREADS } from "./threads/spells";
+import { WAR } from "./war/spells";
 import { WATER } from "./water/spells";
 import { WIND } from "./wind/spells";
 
@@ -39,6 +40,7 @@ export const BRANCHES = {
 	water: WATER,
 	threads: THREADS,
 	portals: PORTALS,
+	war: WAR,
 } as const;
 
 /** The branches by name, each as it was declared. */

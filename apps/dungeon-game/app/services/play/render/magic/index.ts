@@ -27,6 +27,7 @@ import { NECROMANCY_DRAWING } from "./necromancy";
 import { PORTAL_DRAWING } from "./portals";
 import { RUNE_DRAWING } from "./runes";
 import { THREAD_DRAWING } from "./threads";
+import { WAR_DRAWING } from "./war";
 import { WATER_DRAWING } from "./water";
 import { WIND_DRAWING } from "./wind";
 
@@ -47,6 +48,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	water: WATER_DRAWING,
 	threads: THREAD_DRAWING,
 	portals: PORTAL_DRAWING,
+	war: WAR_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

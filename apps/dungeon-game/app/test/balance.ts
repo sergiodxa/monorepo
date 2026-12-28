@@ -1208,6 +1208,13 @@ const COMPANIES: ReadonlyArray<Company> = [
 	{ name: "calls guardian", ids: ["rune-guardian"], isCaller: true },
 	{ name: "sword + cyclops", ids: ["cyclops"] },
 	{ name: "calls cyclops", ids: ["cyclops"], isCaller: true },
+	{ name: "sword + armor", ids: ["living-armor"] },
+	{ name: "sword + standard", ids: ["standard-bearer"] },
+	{
+		name: "calls standard and two",
+		ids: ["standard-bearer", "skeleton-archer", "skeleton-mage"],
+		isCaller: true,
+	},
 	{
 		name: "calls golem and two",
 		ids: ["golem", "skeleton-archer", "skeleton-mage"],

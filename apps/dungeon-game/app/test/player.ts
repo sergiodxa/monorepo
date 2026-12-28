@@ -225,6 +225,8 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	invisibility: 130,
 	"enchanted-edge": 60,
 	"floating-shield": 110,
+	"battle-cry": 48,
+	banner: 70,
 };
 
 /** From how far a spell is worth casting. */
@@ -245,7 +247,11 @@ interface Answer {
 }
 
 /** The spells that stay on the character, which are worth nothing before a fight and would wake whoever sleeps. */
-const CARRIED: ReadonlySet<SpellId> = new Set<SpellId>(["enchanted-edge", "floating-shield"]);
+const CARRIED: ReadonlySet<SpellId> = new Set<SpellId>([
+	"enchanted-edge",
+	"floating-shield",
+	"battle-cry",
+]);
 
 /** How far every foe has to be for somebody who fights to chant, and how near an ally one is busy with it. */
 const CHANTS = { away: 85, held: 45 } as const;

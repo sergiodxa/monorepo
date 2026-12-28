@@ -50,6 +50,7 @@ import { RAISED_DRAWING } from "./raised";
 import { SENTINEL_DRAWING } from "./sentinel";
 import { SHADOW_DRAWING } from "./shadow";
 import { STAG_DRAWING } from "./stag";
+import { STANDARD_BEARER_DRAWING } from "./standard-bearer";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
 import { WARRIOR_DRAWING } from "./warrior";
 import { WINGED_MESSENGER_DRAWING } from "./winged-messenger";
@@ -79,6 +80,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	cyclops: CYCLOPS_DRAWING,
 	"giant-spider": GIANT_SPIDER_DRAWING,
 	"winged-messenger": WINGED_MESSENGER_DRAWING,
+	"standard-bearer": STANDARD_BEARER_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

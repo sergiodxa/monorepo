@@ -30,6 +30,7 @@ import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/bal
 import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
 import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
 import { SILK, WEB } from "~/app/services/game/magic/branches/threads/balance";
+import { BANNER, CRY, TERROR } from "~/app/services/game/magic/branches/war/balance";
 import { GEYSER } from "~/app/services/game/magic/branches/water/balance";
 import { GALE, HURRICANE, WHIRLWIND } from "~/app/services/game/magic/branches/wind/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
@@ -165,6 +166,11 @@ describe("what hurts is as wide as it looks", () => {
 		["a wider net", SPELL_ANIMATIONS.web.wide, WEB.wider],
 		["a net that opens", SPELL_ANIMATIONS.web.opens, WEB.radius],
 		["the silk of a giant spider", SPELL_ANIMATIONS["giant-spider"].silk, SILK.radius],
+		["a battle cry", SPELL_ANIMATIONS["battle-cry"].impact, CRY.radius],
+		["the ground of a banner", SPELL_ANIMATIONS.banner.area, BANNER.radius],
+		["the ground of a wider banner", SPELL_ANIMATIONS.banner.wide, BANNER.wider],
+		["the landing of a banner", SPELL_ANIMATIONS.banner.impact, BANNER.lands],
+		["a terror", SPELL_ANIMATIONS.terror.impact, TERROR.radius],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

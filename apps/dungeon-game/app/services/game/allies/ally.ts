@@ -177,6 +177,23 @@ export interface AuraNumbers {
 	slows: number;
 }
 
+/** What an ally that carries a standard does for everybody on the side of the character near it. */
+export interface RallyNumbers {
+	/** How far it reaches, and how far once its spell has it reach further. */
+	radius: number;
+	wider: number;
+	/** The share of the power of its spell that every blow near it gains. */
+	gains: number;
+	/** The share of its life that each of the others gets back in a second. */
+	mends: number;
+	/** The seconds near it that treat a wound of the character. */
+	treats: number;
+	/** The stamina it gives the character each second, once its spell gives it. */
+	stamina: number;
+	/** The seconds its standard stays in the floor where it fell, once its spell has it cover an area. */
+	stays: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -220,6 +237,7 @@ export interface AllyData {
 	/** What it gives the character while they stand near it, and the others of its branch. */
 	tends?: TendNumbers;
 	aura?: AuraNumbers;
+	rallies?: RallyNumbers;
 	/** What it shoots, for one that attacks from far away; the others strike whoever is ahead. */
 	shot?: ShotNumbers;
 	/** How far its blow reaches all around it, once its spell has it cover an area. */

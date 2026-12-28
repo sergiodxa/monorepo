@@ -222,7 +222,7 @@ function hangBack(game: Game, foe: Foe, look: Look): void {
 }
 
 /** Runs away from the character, along the wall once it reaches one. */
-function flee(game: Game, foe: Foe, toHero: Vector, seconds: number): void {
+export function flee(game: Game, foe: Foe, toHero: Vector, seconds: number): void {
 	let mind = mindOf(foe);
 	let speed = speedOf(foe) * 1.15;
 	if (!walk(game, foe, { x: -toHero.x, y: -toHero.y }, speed, seconds)) return;

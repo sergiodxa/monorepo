@@ -66,6 +66,9 @@ interface ArenaOptions {
 /** The spells that stay on the character, which nobody feels until a blow lands. */
 const CARRIED: ReadonlyArray<SpellId> = ["enchanted-edge", "floating-shield"];
 
+/** The spells that act at once over a place and leave nothing there. */
+const BURSTS: ReadonlyArray<SpellId> = ["battle-cry", "terror"];
+
 /** The spells that do their work themselves; the ones that call an ally are tried with a whole game. */
 const THROWN = SPELLS.filter(
 	(spell) => calledBy(spell) === null && spell !== "invisibility" && !CARRIED.includes(spell),
@@ -228,7 +231,7 @@ function dummy(id: number, x: number, y: number, species: FoeSpecies = "skeleton
 function castOnce(spell: SpellId, level: number, foes: Foe[]): Arena {
 	let arena = new Arena(spell, { level, foes });
 	arena.cast();
-	arena.run(9);
+	arena.run(16);
 	return arena;
 }
 
@@ -482,6 +485,8 @@ describe("aiming", () => {
 			expect(arena.events).toContainEqual({ kind: "explosion", spell, ...circles[0] });
 		} else if (spell === "blink") {
 			expect(circles).toMatchObject([arena.hero]);
+		} else if (BURSTS.includes(spell)) {
+			expect(arena.events).toContainEqual({ kind: "explosion", spell, ...circles[0] });
 		} else if (circles.length > 0) {
 			let shown = circles.map(({ x, y }) => [x, y]).slice(0, places.length);
 			expect(places.slice(0, shown.length)).toEqual(shown);
@@ -781,7 +786,7 @@ describe("a trained basic spell beside a new advanced one", () => {
 	function burst(spell: SpellId, level: number, foes: Foe[]): number {
 		let arena = new Arena(spell, { level, foes, stats: magicStatsOf(200) });
 		arena.cast();
-		arena.run(9);
+		arena.run(16);
 		return foes.reduce((sum, foe) => sum + 1000 - foe.life, 0);
 	}
 

@@ -18,7 +18,7 @@ import { EFFECTS } from "~/resources/art/studio/effects";
 import { ALLY_DRAWINGS } from "./index";
 
 test.each(ALLY_KINDS)("the %s has everything its spell needs", (kind) => {
-	let { also = [], burst, ground, shot, spell, wraps }: AllyData = ALLIES[kind];
+	let { also = [], burst, ground, rallies, shot, spell, wraps }: AllyData = ALLIES[kind];
 	expect(calledBy(spell)).toBe(kind);
 	let borrows = kind === "raised" || kind === "double";
 	expect(ALLY_DRAWINGS[kind].shot === undefined).toBe(!borrows && shot === undefined);
@@ -30,6 +30,7 @@ test.each(ALLY_KINDS)("the %s has everything its spell needs", (kind) => {
 	if (ground !== undefined || slams) parts.push("slam");
 	expect(parts.filter((part) => !EFFECTS.has(`${spell}/${part}`))).toEqual([]);
 	expect(learns.includes("explode")).toBe(shot?.burst !== undefined || burst !== undefined);
-	expect(learns.includes("area")).toBe(ground !== undefined || wraps !== undefined);
+	let spreads = ground ?? wraps ?? rallies;
+	expect(learns.includes("area")).toBe(spreads !== undefined);
 	expect(SOUND_SETS.spells).toEqual(expect.arrayContaining([`${spell}-flight`, `${spell}-impact`]));
 });

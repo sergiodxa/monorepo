@@ -15,6 +15,7 @@ import { isBoss } from "../foes/bosses";
 import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isUnseen, swayOf } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
+import { stepStandard } from "../magic/branches/war/fight";
 import { move } from "../movement";
 import { breathe } from "../strikes";
 import { burn, slow } from "../weapons/effects";
@@ -162,6 +163,7 @@ export function stepPresence(game: Game, ally: Ally, seconds: number): void {
 	if (gathers !== undefined && ally.action.kind === "windup") gather(game, ally, gathers, seconds);
 	if (cold !== undefined) chill(game, ally, spreadOf(ally, cold), cold.slows);
 	if (finds !== undefined) find(game, ally, finds);
+	stepStandard(game, ally, seconds);
 	if (aura === undefined) return;
 	mend(game, ally, aura, seconds);
 	if (hasEffect(ally, "slow")) chill(game, ally, aura.slows, ALLY_EFFECTS.aura.slow);

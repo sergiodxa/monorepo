@@ -1178,6 +1178,7 @@ export interface GameEvent extends Vector {
 		| "alms"
 		| "warded"
 		| "deflected"
+		| "tended"
 		| "covered"
 		| "thundered"
 		| "primed"

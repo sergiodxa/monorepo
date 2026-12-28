@@ -27,6 +27,7 @@ import { RAISED_LOOK } from "./raised";
 import { SENTINEL_LOOK } from "./sentinel";
 import { SHADOW_LOOK } from "./shadow";
 import { STAG_LOOK } from "./stag";
+import { STANDARD_BEARER_LOOK } from "./standard-bearer";
 import { THUNDER_ELEMENTAL_LOOK } from "./thunder-elemental";
 import { WARRIOR_LOOK } from "./warrior";
 import { WINGED_MESSENGER_LOOK } from "./winged-messenger";
@@ -56,6 +57,7 @@ export const ALLY_LOOKS = {
 	cyclops: CYCLOPS_LOOK,
 	"giant-spider": GIANT_SPIDER_LOOK,
 	"winged-messenger": WINGED_MESSENGER_LOOK,
+	"standard-bearer": STANDARD_BEARER_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

@@ -23,6 +23,7 @@ import { necromancy } from "./branches/necromancy";
 import { portals } from "./branches/portals";
 import { runes } from "./branches/runes";
 import { threads } from "./branches/threads";
+import { war } from "./branches/war";
 import { water } from "./branches/water";
 import { wind } from "./branches/wind";
 import { cry, rush } from "./recipe";
@@ -54,6 +55,7 @@ const BRANCHES: {
 	water,
 	threads,
 	portals,
+	war,
 };
 
 /** The recipes of magic, each given the number of its variant to shift by. */

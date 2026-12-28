@@ -31,6 +31,7 @@ import { guardian } from "./guardian";
 import { livingArmor } from "./living-armor";
 import { risen } from "./risen";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
+import { standardBearer } from "./standard-bearer";
 import { bellringer, lanternMoth, quarryRam } from "./wanderers";
 import { dialTortoise, geodeMole, prismHeron } from "./wanderers-beasts";
 import { hollowShepherd, marbleDancer } from "./wanderers-figures";
@@ -92,5 +93,6 @@ export const CREATURES = {
 	cyclops,
 	"giant-spider": giantSpider,
 	"winged-messenger": wingedMessenger,
+	"standard-bearer": standardBearer,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

@@ -43,17 +43,23 @@ function canHesitate({ action }: Foe): boolean {
 }
 
 /**
- * Turns a foe against the others for a while. A great one stops for a moment instead, whatever it was
- * about to do, and then holds firm for long enough to fight in between.
+ * Has a great foe stop for a moment, whatever it was about to do, and then hold firm for long enough to fight
+ * in between.
  */
+export function hesitate(foe: Foe): void {
+	let mind = mindOf(foe);
+	if (mind.firm > 0 || mind.turning || !canHesitate(foe)) return;
+	mind.firm = CONFUSION.steady;
+	mind.marks = mind.marks.filter((mark) => !mark.tied);
+	foe.action = { kind: "rest", time: 0, length: CONFUSION.hesitates };
+}
+
+/** Turns a foe against the others for a while. A great one only hesitates. */
 export function confuse(foe: Foe, { effects, lasts = 1, power, spell }: Cast): void {
 	if (isBeaten(foe) || isUnseen(foe) || foe.isDummy === true) return;
 	let mind = mindOf(foe);
 	if (isGreat(foe)) {
-		if (mind.firm > 0 || mind.turning || !canHesitate(foe)) return;
-		mind.firm = CONFUSION.steady;
-		mind.marks = mind.marks.filter((mark) => !mark.tied);
-		foe.action = { kind: "rest", time: 0, length: CONFUSION.hesitates };
+		hesitate(foe);
 		return;
 	}
 	let left = CONFUSION.time * (effects.has("endure") ? CONFUSION.endures : 1) * lasts;

@@ -32,6 +32,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-water.png) El **agua** moja y arrastra, y después el rayo y el hielo lastiman más: [[Chorro de agua]], [[Géiser]], [[Maremoto]] y el [[Cíclope]], que pelea a tu lado.
 - ![](/images/items/branch-threads.png) Los **hilos** frenan, sujetan y reparten heridas: [[Aguja]], [[Telaraña]], [[Destinos atados]] y la [[Araña gigante]], que pelea a tu lado.
 - ![](/images/items/branch-portals.png) Los **portales** llevan a otro lado a vos, a tus enemigos y a lo que vuela: [[Parpadeo]], [[Intercambio]], [[Dos puertas]] y el [[Mensajero alado]], que pelea a tu lado.
+- ![](/images/items/branch-war.png) La **guerra** les da fuerza a los tuyos y se la saca a los demás: [[Grito de guerra]], [[Estandarte]], [[Terror]] y el [[Portaestandarte]], que te acompaña.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 

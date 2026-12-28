@@ -93,7 +93,7 @@ export interface SpellEvent extends Vector {
 export interface SpellWorld {
 	/** The room and the foes in it. A foe that falls leaves by giving `room.foes` a new list. */
 	room: Room;
-	hero: Readonly<Vector & Pick<Hero, "veil">>;
+	hero: Readonly<Vector & Pick<Hero, "boons" | "veil">>;
 	/** Whoever and whatever else a portal can carry: the allies on their feet, and all that flies. */
 	readonly travelers: ReadonlyArray<Vector>;
 	/** Puts the character somewhere else in the room, where nothing hits them for some seconds. */

@@ -19,6 +19,7 @@ import { slam } from "./favors";
 import { isClear, isInSight, isWall, SCREEN } from "./floor";
 import { styleOf } from "./foes/adventurer";
 import { hasBar, isBoss } from "./foes/bosses";
+import { calm, runAway } from "./foes/fear";
 import { backAway, grope, hunt } from "./foes/manners";
 import { stepMarks } from "./foes/marks";
 import { mindOf } from "./foes/mind";
@@ -255,6 +256,7 @@ function fade(foe: Foe, seconds: number): void {
 	mind.roused = Math.max(0, mind.roused - seconds);
 	mind.lost = Math.max(0, mind.lost - seconds);
 	comeRound(foe, seconds);
+	calm(foe, seconds);
 	for (let [move, left] of mind.cooldowns) mind.cooldowns.set(move, Math.max(0, left - seconds));
 	if (foe.action.kind !== "stagger") return;
 	mind.guarding = false;
@@ -373,8 +375,10 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
 	pickQuarry(game, foe);
 	loseSight(game, foe);
-	if (craftOf(foe.species)?.step?.(game, foe, seconds) !== true) stepAction(game, foe, seconds);
-	stepRites(game, foe, seconds);
+	if (!runAway(game, foe, seconds)) {
+		if (craftOf(foe.species)?.step?.(game, foe, seconds) !== true) stepAction(game, foe, seconds);
+		stepRites(game, foe, seconds);
+	}
 	if (foe.action.kind !== "yield") separate(game, foe);
 	if (isGreat && foe.action.kind !== "yield") standClear(game, foe, seconds);
 	stepMarks(game, foe, seconds);

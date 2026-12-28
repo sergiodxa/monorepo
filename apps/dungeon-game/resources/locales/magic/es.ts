@@ -20,6 +20,7 @@ import necromancy from "./es/necromancy";
 import portals from "./es/portals";
 import runes from "./es/runes";
 import threads from "./es/threads";
+import war from "./es/war";
 import water from "./es/water";
 import wind from "./es/wind";
 
@@ -40,6 +41,7 @@ const BRANCHES = {
 	water,
 	threads,
 	portals,
+	war,
 };
 
 export default {

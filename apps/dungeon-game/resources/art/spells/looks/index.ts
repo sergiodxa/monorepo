@@ -25,6 +25,7 @@ import { NECROMANCY_LOOK } from "./necromancy";
 import { PORTAL_LOOK } from "./portals";
 import { RUNE_LOOK } from "./runes";
 import { THREAD_LOOK } from "./threads";
+import { WAR_LOOK } from "./war";
 import { WATER_LOOK } from "./water";
 import { WIND_LOOK } from "./wind";
 
@@ -45,6 +46,7 @@ export const BRANCH_LOOKS: { readonly [Id in keyof Branches]: BranchLook<Id> } =
 	water: WATER_LOOK,
 	threads: THREAD_LOOK,
 	portals: PORTAL_LOOK,
+	war: WAR_LOOK,
 };
 
 /** The icon of each spell for its slot and the menus, sixteen pixels wide. */

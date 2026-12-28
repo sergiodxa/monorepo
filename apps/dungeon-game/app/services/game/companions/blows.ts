@@ -18,6 +18,7 @@ import { isBoss } from "../foes/bosses";
 import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isUnseen } from "../foes/state";
 import { isLeftToHero } from "../growth/missions";
+import { noteRally, rallyAt } from "../magic/branches/war/fight";
 import { ATTRIBUTES } from "../progress";
 import { hurt } from "../strikes";
 import { stun } from "../weapons/effects";
@@ -77,7 +78,7 @@ export function hitWithCompanion(
 	}: { direction: Vector; isOpener?: boolean; share?: number },
 ): boolean {
 	if (!isForCompanions(game, foe)) return false;
-	let part = share * (isOpener ? SIGNATURE.share : (ally.form.share ?? 1));
+	let part = share * (isOpener ? SIGNATURE.share : (ally.form.share ?? 1)) * rallyAt(game, ally);
 	let effects = touchOn(foe, ally, isOpener);
 	let hit: Hit = {
 		power: powerOfAlly(game, ally) * part,
@@ -92,6 +93,7 @@ export function hitWithCompanion(
 		ignoresShield: isOpener,
 	});
 	if (!landed) return false;
+	noteRally(game, ally, foe);
 	if (effects.burn !== undefined || effects.poison !== undefined) mindOf(foe).isAiledByMate = true;
 	if (isOpener && !isBeaten(foe) && game.room.foes.includes(foe)) openUp(game, foe, ally);
 	return true;

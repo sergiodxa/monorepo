@@ -74,6 +74,7 @@ import {
 } from "./foes";
 import { hasBar, isBoss } from "./foes/bosses";
 import { outlive } from "./foes/falls";
+import { unguarded } from "./foes/fear";
 import { isLone } from "./foes/guardian";
 import { mindOf } from "./foes/mind";
 import { standsFirm } from "./foes/poise";
@@ -114,6 +115,7 @@ import { isEnchanted } from "./magic/boons";
 import { ECLIPSE } from "./magic/branches/darkness/balance";
 import { forgedHit, isDeflected, noteForged } from "./magic/branches/forge/fight";
 import { shareFate } from "./magic/branches/threads/fight";
+import { noteRally, noteRoused, rallyAt, rousedHit } from "./magic/branches/war/fight";
 import { takenIn } from "./named/having";
 import {
 	alternates,
@@ -336,7 +338,9 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let { reached = 1 } = hit;
 	let reaping = reapingOf(progress, reached);
 	let forged = forgedHit(game);
-	let bite = blade.bite + ambush.bite + edge.bite + forged.bite + (reaping?.bite ?? 0);
+	let roused = rousedHit(game, hit.swing);
+	let bite =
+		blade.bite + ambush.bite + edge.bite + forged.bite + roused.bite + (reaping?.bite ?? 0);
 	let isCharged = hit.isFull === true || (harm === "melee" && action.kind === "spin");
 	let damage = WEAPON_DAMAGE[weapon?.weapon ?? "fists"];
 	let named = namedHit(game, foe, {
@@ -350,7 +354,8 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isCarved: isCarved(game, hit.swing),
 		reached,
 	});
-	let gifts = ambush.power * edge.power * forged.power * named.power * (reaping?.power ?? 1);
+	let gifts =
+		ambush.power * edge.power * forged.power * roused.power * named.power * (reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;
 	let unseen = strikeUnseen(game, foe);
 	let open = Math.max(ambush.stun, thunder, unseen?.stun ?? 0);
@@ -380,6 +385,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	}
 	if (!landed) return;
 	noteForged(game, foe);
+	noteRoused(game, foe, hit.swing);
 	showEdge(game, foe, edge);
 	honor(game, foe, { isReaped: reaping !== null, thunder });
 	let breath = breathOf(progress, hero.combo.hits);
@@ -630,6 +636,16 @@ function meet(game: Game, foe: Foe, hit: Hit, harm: Harm): Hit | null {
 	return null;
 }
 
+/** Counts a hit that a companion or a banner had a part in, by how much each of them raised it. */
+function noteTogether(
+	game: Game,
+	foe: Foe,
+	{ rally, team }: Readonly<Record<"rally" | "team", number>>,
+): void {
+	if (team > 1) noteTeamBlow(game, foe);
+	if (rally > 1) noteRally(game, game.hero, foe);
+}
+
 /** What lands the hits of the character's own, and what lands those that keep their companions in a fight. */
 const OWN: ReadonlySet<Harm> = new Set(["melee", "bow", "spell"] as const);
 const JOINING: ReadonlySet<Harm> = new Set([...OWN, "ally"] as const);
@@ -710,9 +726,11 @@ export function hurt(
 	}: Strike = {},
 ): boolean {
 	let team = joinFight(game, foe, harm, bite);
+	let rally = OWN.has(harm) ? rallyAt(game, game.hero) : 1;
 	let insight = insightOn(game.progress, foe.species, game.floor);
 	let wet = throughWater(foe, coming.damage);
-	let landed = meet(game, foe, { ...coming, power: coming.power * team * insight * wet }, harm);
+	let raised = coming.power * team * insight * rally * wet;
+	let landed = meet(game, foe, { ...unguarded(foe, coming), power: raised }, harm);
 	if (landed === null) return false;
 	let verdict = verdictOf(foe, landed.damage, game.floor);
 	let factor = factorOf(verdict, game.floor);
@@ -757,7 +775,7 @@ export function hurt(
 		alert(game, foe);
 		return false;
 	}
-	if (team > 1) noteTeamBlow(game, foe);
+	noteTogether(game, foe, { rally, team });
 	tellStruck(game, foe, harm, {
 		near: nearHero(game) + (surprise ? 1 : 0),
 		isUnseen: isStealthy,
@@ -774,7 +792,7 @@ export function hurt(
 		foe.life = Math.max(
 			harm === "companion" ? leftToHero(foe) : 0,
 			foe.life -
-				biteOf(foe, bite * kept * team * insight * wetBite(foe, wet), {
+				biteOf(foe, bite * kept * team * insight * rally * wetBite(foe, wet), {
 					factor,
 					power: power * factor,
 				}),

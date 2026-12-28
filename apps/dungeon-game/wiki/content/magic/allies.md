@@ -18,6 +18,7 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 - **The armor**: the [[Living Armor]] takes blows for you.
 - **The weaver**: the [[Giant Spider]] wraps one enemy after another.
 - **The messenger**: the [[Winged Messenger]] appears beside one enemy after another. No enemy goes after them.
+- **The standard**: the [[Standard-bearer]] hardly fights, and makes everybody near stronger.
 
 A [[Decoy]] takes the place of an ally too, but it only stands and draws the enemies.
 
@@ -51,7 +52,7 @@ When the ally has about a third of its life left and its spell is ready, the but
 Enemies attack your allies as well as you. They go for whoever is closest, and turn first to the bear and the golem, then to the living armor, and then to the warrior. Bosses pay them less attention. An ally shows a small bar of life for a while after each hit, and its face is beside your mana.
 
 - Casting the spell again calls a new ally with its whole life. The one before goes away. During a fight you can do it once the ally is about to fall, and at any time with no enemy around.
-- Life does not come back by itself, except for your animals near a [[White Stag]].
+- Life does not come back by itself, except for your animals near a [[White Stag]] and for everybody near a [[Standard-bearer]].
 - Allies need you in the fight. After {{allies.ALONE.grace}} seconds without a blow or a spell of yours reaching an enemy, they start to wear down, and {{allies.ALONE.lasts}} seconds later they are gone. Any hit of yours starts the count again. The mission of [[Hades]] leaves them whole.
 - An ally goes with you through doors and down the stairs, and waits for you in a saved trip.
 - It leaves when the trip ends. Allies do not enter the town.

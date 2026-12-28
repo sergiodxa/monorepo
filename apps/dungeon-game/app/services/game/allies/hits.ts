@@ -25,6 +25,7 @@ import { tell } from "../growing";
 import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE } from "../magic/branches/darkness/balance";
 import { leaveSilk } from "../magic/branches/threads/fight";
+import { dropStandard, noteRally, rallyAt } from "../magic/branches/war/fight";
 import { SPELLBOOK } from "../magic/spells";
 import { isBlocked } from "../movement";
 import { followHit, happen, namedHit } from "../named/named";
@@ -100,7 +101,7 @@ export function hitFoe(
 	let { bite } = SPELLBOOK[spell].numbers;
 	let named = namedHit(game, foe, { harm: "ally", spell, damage, direction });
 	let effects = joinEffects(effectsOf(ally, foe), named.effects);
-	let part = share * (ally.form.share ?? 1);
+	let part = share * (ally.form.share ?? 1) * rallyAt(game, ally);
 	let power = powerOfAlly(game, ally) * part * named.power;
 	let hit: Hit = { power, direction, damage, effects };
 	let held = holdOf(ally, foe);
@@ -112,6 +113,7 @@ export function hitFoe(
 	});
 	if (!landed) return false;
 	if (held > 0) weave(game, ally, foe, held);
+	noteRally(game, ally, foe);
 	followHit(game, foe, named, { damage, power });
 	game.train("magic", ALLY_EARNS, foe);
 	if (ally.met.has(foe)) return true;
@@ -152,6 +154,7 @@ function fall(game: Game, ally: Teammate): void {
 	game.emit("ally-fell", ally, { ally: ally.kind });
 	happen(game, "ally-fell", { at: ally });
 	if (isAnimal(ally)) tell(game, { kind: "mourned" });
+	dropStandard(game, ally);
 	let { burst } = ally.form;
 	if (burst === undefined || !hasEffect(ally, "explode")) return;
 	game.emit("ally-slam", ally, { ally: ally.kind, radius: burst.radius });
