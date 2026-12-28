@@ -6,7 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import talk from "./talk/en";
+
 export default {
+	talk,
 	title: "Bestiary",
 	count: "{$count} of {$all}",
 	parts: "Parts of the bestiary",
@@ -32,6 +35,32 @@ export default {
 		roams: "It has no floor of its own.",
 		lost: "Not on any floor you have reached.",
 		told: "You were told about this creature, but you have not met it yet.",
+		nothing: "Nothing else is known.",
+		/** What an adventurer told and the character has not seen: a floor, and whose word it is. */
+		saidFloor: "{$name} says it is on floor {$floor}.",
+		said: "says {$name}",
+		/** What a neighbor told, before and after a fight found it wrong, with what it says struck out. */
+		rumor: "Rumor from {$name}: {$claim}",
+		wrong: "{$name} was wrong:",
+		claims: {
+			floor: "is on floor {$floor}",
+			weak: "can't stand {$type}",
+			resists: "resists {$type}",
+			immune: "doesn't even feel {$type}",
+		},
+		/** The types of damage inside a rumor. */
+		types: {
+			slash: "slashing",
+			pierce: "piercing",
+			blunt: "blunt hits",
+			fire: "fire",
+			ice: "ice",
+			lightning: "lightning",
+			wind: "wind",
+			earth: "earth",
+			light: "light",
+			darkness: "darkness",
+		},
 		beaten: "Beaten: {$count}",
 		weak: "Weak to {$type}",
 		resists: "Resists {$type}",
@@ -41,6 +70,11 @@ export default {
 		next: ".input {$count :number}\n.match $count\none {{Beat {$count} more to learn something else.}}\n* {{Beat {$count} more to learn something else.}}",
 		deeper: "Deeper down it may resist something else.",
 		whole: "You know all there is to know.",
+	},
+	notices: {
+		told: "There is something new in the bestiary.",
+		right: "{$name} was right: the {$one} {$claim}.",
+		wrong: "{$name} was wrong: it is not true that the {$one} {$claim}.",
 	},
 	names: {
 		waiting: "Waiting",

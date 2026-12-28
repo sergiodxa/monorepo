@@ -9,6 +9,7 @@
 import type { AllyKind } from "./allies/kinds/index";
 import type { Ally } from "./allies/state";
 import type { Bestiary } from "./bestiary/state";
+import type { Telling } from "./bestiary/state";
 import type { CheatProgress } from "./cheats/state";
 import type { CompanyProgress, TrustStep } from "./companions/state";
 import type { SpokenMoment } from "./companions/voice";
@@ -531,6 +532,8 @@ export interface Speech {
 	word?: Fate;
 	/** What they say about something they asked for, in place of the line. */
 	request?: Request & { says: "accepted" | "declined" | "waiting" | "thanks" };
+	/** What they tell of a kind of foe, in place of the line. */
+	telling?: Telling;
 }
 
 /** The sides a room can open on. */
@@ -1061,6 +1064,10 @@ export interface GameEvent extends Vector {
 		| "door"
 		| "closed"
 		| "talked"
+		/** Somebody told something of a kind of foe that was not in the bestiary. */
+		| "bestiary-told"
+		/** What neighbors said of a kind of foe turned out right or wrong. */
+		| "rumor-ended"
 		| "returned"
 		| "counter"
 		| "worn"
@@ -1199,6 +1206,8 @@ export interface GameEvent extends Vector {
 	rival?: RivalNews;
 	/** The request an event is about. */
 	request?: Request;
+	/** What neighbors had said, with how each one ended, for `rumor-ended`. */
+	tellings?: ReadonlyArray<Telling>;
 	/** How the trip of somebody being taken to a floor ended before it. */
 	end?: EscortEnd;
 	/** What the player should hear about their growth, for `growth`. */

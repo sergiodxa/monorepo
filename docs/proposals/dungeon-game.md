@@ -1086,6 +1086,8 @@ champions from floor 5.
 - It fills in by playing: a foe met shows its drawing, its name and its floor. Beating more of them, and meeting
   them on other floors, adds each floor, how many fell, its weakness, its resistances and its immunity.
 - It also has the foes with a name.
+- A kind somebody asks for and the character never met shows only its name and its drawing.
+- People of the town sometimes tell of a foe, and that fills part of its page. Neighbors may exaggerate or be wrong.
 
 **Proposed**
 
@@ -1100,8 +1102,21 @@ champions from floor 5.
   weakness, a resistance or an immunity writes it down at once.
 - A fall counts by the same rule as the Guild's jobs: whoever or whatever takes the foe down.
 - A resistance is told only when it shows at the depths where that kind was met, with the floor it starts at.
-- A kind that a job, a request or the news names shows its drawing and its name, and the floors reached where it
-  can be found, and nothing else is learned. The jobs, the board in the street and the requests show the drawing.
+- A kind that a job, a request or the news names shows its drawing and its name, and its page says that nothing
+  else is known. The job tells the floors to look on only for a kind already met. The jobs, the board in the
+  street and the requests show the drawing.
+- Up to three people a day have something to tell, none on one day in five, half of them neighbors. It is said in
+  place of one of their own lines, after requests, stories, rivals and news, and again the same day if asked.
+  They speak of common kinds that live from ten floors above the deepest one to five below it, and more often of
+  one the character is asked for; never of bosses, guardians or wanderers.
+- Adventurers are always right. They tell a floor of a kind never met, or one weakness or resistance of each, which
+  is known from then on with their name beside it until a fight shows it. The rest is left for fights.
+- What neighbors tell is a rumor, and one in three is wrong: another type of damage, a resistance told as an
+  immunity, or a floor two to four away and never deeper. None says that a foe is weak to what it resists or is
+  immune to. A page has two rumors at most, and they can disagree.
+- A rumor ends once: with a hit of that damage, with the falls that teach the same thing, by meeting the kind on
+  that floor, or by walking three quarters of the floor when it lives elsewhere. A notice says who was right, and
+  a wrong one stays in the page, struck out. A true resistance that only shows deeper stays a rumor meanwhile.
 - The ones with a name are the rivals that wait, the foes people asked about and the wanderer the character knows
   of, then the last 30 that fell, with the floor, the day and how many times they had won.
 - A save from before it starts with what it proves: what was found out, the bosses beaten, the trophies, the job

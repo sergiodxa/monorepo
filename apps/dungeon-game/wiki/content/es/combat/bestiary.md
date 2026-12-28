@@ -10,7 +10,7 @@ El menú de pausa guarda una página por cada clase de enemigo que te cruzás. S
 - Una clase que nunca te cruzaste es una silueta con **???**. La lista va por lugar, con cuántas conocés de cada uno.
 - La primera vez que ves a un enemigo despierto, aparecen su dibujo, su nombre y el piso.
 - Se suma cada piso nuevo donde aparece, y se cuenta cada uno que cae. No importa si lo venciste vos, un [[Aliados|aliado]], alguien que te acompaña, el fuego o una trampa.
-- Si alguien te pide una clase que no conocés, ya se ven su dibujo y su nombre, con los pisos donde buscarla.
+- Si alguien te pide una clase que no conocés, solo se ven su dibujo y su nombre. Dónde encontrarla y qué le duele lo averiguás abajo o preguntando en el pueblo.
 
 ## Cómo completar una página
 
@@ -24,9 +24,24 @@ El menú de pausa guarda una página por cada clase de enemigo que te cruzás. S
 - Hay una manera más rápida: pegarle. Lo que dice la palabra arriba del enemigo queda anotado en el momento. Mirá [[Debilidades]].
 - Las resistencias crecen con la profundidad, así que la página solo dice las de la profundidad donde te cruzaste con ese enemigo, y desde qué piso aparecen.
 
+## Lo que cuenta la gente
+
+Desde que bajás por primera vez, casi todos los días alguien del pueblo tiene algo para contarte de un enemigo: hablá con la gente de la calle y del Gremio. Son tres personas por día como mucho, y casi siempre hablan de lo que te pidieron cazar o de lo que vive cerca del piso más profundo al que llegaste, hasta {{bestiary.told.ahead}} pisos más abajo.
+
+- **Quienes bajan no se equivocan.** Lo que te cuenta alguien del Gremio queda anotado como cierto, con su nombre hasta que lo veas por tu cuenta. De cada enemigo te dicen un piso y {{bestiary.told.most.facts}} debilidad o resistencia: el resto lo aprendés peleando.
+- **Los vecinos repiten lo que oyeron**, y a veces exageran o se equivocan: más o menos uno de cada tres rumores es falso. En la página dice **Rumor**, con el nombre de quien lo contó, y cada una tiene {{bestiary.told.most.rumors}} como mucho. Dos rumores pueden decir cosas distintas.
+
+Un rumor se termina cuando lo comprobás, y un aviso te dice quién tenía razón:
+
+- Pegale al enemigo con ese tipo de daño.
+- Vencé a los que hagan falta para saberlo.
+- Si es sobre un piso, encontrá al enemigo ahí. Si recorriste casi todo el piso y no vive ahí, el rumor era falso.
+
+Los rumores falsos quedan tachados.
+
 ## Los que tienen nombre
 
-La segunda parte lista los [[Rivales]] que te esperan, los enemigos que alguien te pidió vencer y el errante del que ya sabés. Abajo están los últimos {{bestiary.fallen}} que cayeron, con su piso, el día y cuántas veces te habían vencido.
+La segunda parte lista los [[Rivales]] que te esperan, los enemigos que alguien te pidió vencer y el errante del que ya sabés, con su título si tienen uno. Abajo están los últimos {{bestiary.fallen}} que cayeron, con su piso, el día y cuántas veces te habían vencido.
 
 ## Dónde más aparece
 

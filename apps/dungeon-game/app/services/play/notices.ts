@@ -20,6 +20,7 @@ import type { Play } from "./play";
 import { companyNews } from "./company-words";
 import { noticeText, rescueText } from "./economy/news";
 import { featLeft, missionHere, newsText } from "./growth-words";
+import { bestiaryNotice } from "./hearsay-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
 import { promptText } from "./prompts";
@@ -185,7 +186,7 @@ export class Notices {
 		if (found.length > 0)
 			told.main = () => lootText(this.#play.t, found, this.#play.engine.progress);
 		for (let event of events) {
-			let asked = requestNotice(event);
+			let asked = requestNotice(event) ?? bestiaryNotice(event);
 			let text = asked === null ? this.#textOf(event) : () => asked(this.#play.t);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}

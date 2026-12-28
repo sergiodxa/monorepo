@@ -10,9 +10,11 @@
 import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../engine";
-import type { DroppedBag, Foe, Progress, Room, Vector } from "../types";
+import type { DroppedBag, Foe, PersonId, Progress, Room, Vector } from "../types";
 
 import { isEmpty, splitCrystals } from "../bags";
+import { NEIGHBORS } from "../bestiary/state";
+import { ADVENTURERS } from "../economy/state";
 import { createFoe } from "../foes/create";
 import { mindOf } from "../foes/mind";
 import { habitatOf } from "../foes/parties";
@@ -229,4 +231,15 @@ export function noteRival(game: Game, foe: Foe): void {
 	}
 	leaveGems(game, RIVALS.gems, foe);
 	game.emit("rival-beaten", foe, { rival: news });
+}
+
+/**
+ * The rival somebody of the town talks about today, or null when they have none in mind: any adventurer
+ * does, and one neighbor each day, who tell of another rival on the next.
+ */
+export function rivalKnownBy(person: PersonId, { day, rivals }: Progress): Rival | null {
+	let isTeller =
+		ADVENTURERS.some((id) => id === person) ||
+		person === `neighbor-${1 + (day % NEIGHBORS.length)}`;
+	return isTeller ? (rivals.waiting[day % Math.max(1, rivals.waiting.length)] ?? null) : null;
 }

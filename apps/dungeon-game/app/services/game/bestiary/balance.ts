@@ -17,4 +17,33 @@ export const BESTIARY = {
 	},
 	/** The most beaten foes with a name that are kept, the newest ones. */
 	fallen: 30,
+	/** What the people of the town tell. */
+	told: {
+		/** The chance that somebody tells something on a day, that a second one does, and a third. */
+		tellers: [0.8, 0.6, 0.35],
+		/** The chance that each of them is a neighbor and not an adventurer. */
+		neighbor: 0.5,
+		/** The chance that what a neighbor tells is wrong. */
+		wrong: 1 / 3,
+		/** How far below the deepest floor what they tell of lives, and how far above it, in floors. */
+		ahead: 5,
+		behind: 10,
+		/** How far from the floors where a kind lives a neighbor who is wrong sends the character, in floors. */
+		astray: { from: 2, to: 4 },
+		/**
+		 * How much more often a kind comes up while somebody asks for it, while it was never met, and once it
+		 * was. Adventurers keep to what is useful.
+		 */
+		weights: {
+			adventurer: { wanted: 10, unmet: 3, met: 1 },
+			neighbor: { wanted: 5, unmet: 3, met: 2 },
+		},
+		/**
+		 * The most weaknesses and resistances adventurers tell of each kind, which leaves the rest for fights,
+		 * and the most rumors its page has.
+		 */
+		most: { facts: 1, rumors: 2 },
+		/** The share of the rooms of a floor to walk to know that a kind does not live there. */
+		walked: 0.75,
+	},
 } as const;

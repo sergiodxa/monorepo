@@ -7,7 +7,7 @@
  */
 
 import type { DamageType } from "../damage";
-import type { FoeSpecies, Progress } from "../types";
+import type { FoeSpecies, PersonId, Progress } from "../types";
 import type { Tier } from "../weaknesses";
 
 import { WEAKNESS } from "../balance";
@@ -40,6 +40,8 @@ export interface Trait {
 	isKnown: boolean;
 	/** How many more have to fall for it to be known; 0 once it is. */
 	left: number;
+	/** The adventurer who told of it, while the character has not seen it for themselves. */
+	by: PersonId | null;
 	/** The floor from which any of them shows it, and from which their champions do. */
 	from: number;
 	championsFrom: number;
@@ -68,7 +70,7 @@ function deepestOf(page: BestiaryPage | null): number {
 
 /**
  * What a kind of foe is, in the order it is learned. A hit that already told something counts as knowing
- * it. What does not show yet at the depths it was met on is left out.
+ * it, and so does the word of an adventurer. What does not show yet at the depths it was met on is left out.
  */
 export function natureKnown(
 	{ bestiary, findings }: Pick<Progress, "bestiary" | "findings">,
@@ -95,11 +97,22 @@ export function natureKnown(
 	return parts.flatMap(({ at, damage, verdict }) => {
 		let isFound = findings.some((one) => one.species === species && one.damage === damage);
 		let championsFrom = shownFrom(species, champion, damage);
-		if (!isFound && championsFrom > deepestOf(page)) return [];
-		let isKnown = isFound || study >= at;
+		let isShown = championsFrom <= deepestOf(page);
+		let isSeen = isFound || (isShown && study >= at);
+		let word = isSeen
+			? undefined
+			: bestiary.told.find(
+					({ claim, species: one, standing }) =>
+						one === species &&
+						standing === "known" &&
+						claim.kind === verdict &&
+						claim.damage === damage,
+				);
+		if (!isSeen && !isShown && word === undefined) return [];
+		let isKnown = isSeen || word !== undefined;
 		let left = isKnown ? 0 : at - study;
 		let from = shownFrom(species, common, damage);
-		return [{ verdict, damage, isKnown, left, from, championsFrom }];
+		return [{ verdict, damage, isKnown, left, by: word?.by ?? null, from, championsFrom }];
 	});
 }
 

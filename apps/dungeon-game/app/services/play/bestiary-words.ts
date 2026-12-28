@@ -24,9 +24,10 @@ import { SPECIES } from "~/app/services/game/types";
 import { nextStratum, strataOf, stratumOf } from "~/app/services/game/world/strata";
 
 import { wordsOf } from "./economy/news";
+import { claimText, tellerName } from "./hearsay-words";
 import { titleLine } from "./rivals";
 
-/** How much is known of a kind: only its shape, its name because somebody told of it, or its page. */
+/** How much is known of a kind: only its shape, its name because somebody named it, or its page. */
 export type Known = "unknown" | "told" | "met";
 
 /** A kind of foe in the list. */
@@ -53,7 +54,8 @@ export function knownOf({ bestiary, economy }: Progress, species: FoeSpecies): K
 	if (pageOf(bestiary, species) !== null) return "met";
 	let wanderer = wandererTold(economy);
 	let isExpected = wanderer?.isKnown === true && wanderer.species === species;
-	return isExpected || bestiary.asked.includes(species) ? "told" : "unknown";
+	let isTold = bestiary.told.some((one) => one.species === species);
+	return isExpected || isTold || bestiary.asked.includes(species) ? "told" : "unknown";
 }
 
 /** How many kinds were met, out of the ones there are. */
@@ -143,6 +145,14 @@ export interface NatureLine {
 	note: string | null;
 }
 
+/** What a neighbor said of a kind and no fight confirmed. */
+export interface RumorLine {
+	/** Whose rumor it is, with what it says while nobody knows, or that they were wrong. */
+	text: string;
+	/** What it said, once it was found wrong. */
+	wrong: string | null;
+}
+
 /** What the page of a kind tells. */
 export interface KindPage {
 	species: FoeSpecies;
@@ -153,6 +163,7 @@ export interface KindPage {
 	/** How many fell, or null while it has not been met. */
 	beaten: string | null;
 	nature: NatureLine[];
+	rumors: RumorLine[];
 	/** What is left to learn. */
 	left: string | null;
 }
@@ -165,6 +176,45 @@ function depthNote(t: I18n["t"], { championsFrom, from }: Trait, met: ReadonlyAr
 	return highest < from ? t("bestiary.page.from", { floor: from }) : null;
 }
 
+/** What is known of what a kind is, with whose word it is while the character has not seen it. */
+function natureLines(t: I18n["t"], progress: Progress, species: FoeSpecies): NatureLine[] {
+	let met = pageOf(progress.bestiary, species)?.met ?? [];
+	return natureKnown(progress, species)
+		.filter(({ isKnown }) => isKnown)
+		.map((trait) => {
+			let { by, damage, verdict } = trait;
+			let notes = [
+				by === null ? null : t("bestiary.page.said", { name: tellerName(t, by) }),
+				verdict === "weak" ? null : depthNote(t, trait, met),
+			].filter((note) => note !== null);
+			let text = t(`bestiary.page.${verdict}`, { type: t(`weaknesses.types.${damage}`) });
+			return { verdict, text, note: notes.length === 0 ? null : notes.join(", ") };
+		});
+}
+
+/** The floors adventurers named for a kind and the character has not met it on. */
+function floorsSaid(t: I18n["t"], { bestiary }: Progress, species: FoeSpecies): string[] {
+	let met = pageOf(bestiary, species)?.met ?? [];
+	return bestiary.told.flatMap(({ by, claim, species: one, standing }) => {
+		if (one !== species || standing !== "known" || claim.kind !== "floor") return [];
+		let { floor } = claim;
+		if (met.some(({ from, to }) => from <= floor && floor <= to)) return [];
+		return [t("bestiary.page.saidFloor", { floor, name: tellerName(t, by) })];
+	});
+}
+
+/** What neighbors said of a kind: what is still to be seen, and what was found wrong. */
+function rumorLines(t: I18n["t"], { bestiary }: Progress, species: FoeSpecies): RumorLine[] {
+	return bestiary.told.flatMap(({ by, claim, species: one, standing }): RumorLine[] => {
+		if (one !== species) return [];
+		let name = tellerName(t, by);
+		let said = claimText(t, claim);
+		if (standing === "wrong") return [{ text: t("bestiary.page.wrong", { name }), wrong: said }];
+		if (standing !== "rumor") return [];
+		return [{ text: t("bestiary.page.rumor", { name, claim: said }), wrong: null }];
+	});
+}
+
 /** The page of a kind, as far as the character knows it. */
 export function kindPage(
 	t: I18n["t"],
@@ -173,14 +223,18 @@ export function kindPage(
 	species: FoeSpecies,
 ): KindPage {
 	let known = knownOf(progress, species);
-	let blank = { species, known, beaten: null, nature: [], left: null };
+	let blank = { species, known, beaten: null, nature: [], rumors: [], left: null };
 	if (known === "unknown") {
 		return { ...blank, name: t("bestiary.unknown"), about: [t("bestiary.unknownNote")] };
 	}
 	let name = kindName(t, species);
+	let nature = natureLines(t, progress, species);
+	let rumors = rumorLines(t, progress, species);
+	let said = floorsSaid(t, progress, species);
 	if (known === "told") {
-		let about = [t("bestiary.page.told"), whereText(t, seed, progress, species)];
-		return { ...blank, name, about };
+		let isBare = nature.length + rumors.length + said.length === 0;
+		let about = [t("bestiary.page.told"), ...said, isBare ? t("bestiary.page.nothing") : ""];
+		return { ...blank, name, about: about.filter((text) => text !== ""), nature, rumors };
 	}
 	let page = pageOf(progress.bestiary, species)!;
 	let seen =
@@ -194,17 +248,10 @@ export function kindPage(
 		species,
 		known,
 		name,
-		about: seen,
+		about: [...seen, ...said],
 		beaten: t("bestiary.page.beaten", { count: page.beaten }),
-		nature: traits
-			.filter(({ isKnown }) => isKnown)
-			.map((trait) => ({
-				verdict: trait.verdict,
-				text: t(`bestiary.page.${trait.verdict}`, {
-					type: t(`weaknesses.types.${trait.damage}`),
-				}),
-				note: trait.verdict === "weak" ? null : depthNote(t, trait, page.met),
-			})),
+		nature,
+		rumors,
 		left: Number.isFinite(next) ? t("bestiary.page.next", { count: next }) : whole,
 	};
 }

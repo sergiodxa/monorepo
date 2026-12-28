@@ -71,13 +71,47 @@ describe("the page of a kind", () => {
 		expect(JSON.stringify(page.about)).not.toMatch(/wolf/i);
 	});
 
-	test("shows one asked for with its name and where to look, and nothing it was not told", () => {
+	test("shows one asked for with its name, and says that nothing else is known", () => {
 		let progress = reached(5);
 		askFor(progress.bestiary, "skeleton");
 		let page = kindPage(t, SEED, progress, "skeleton");
 		expect(page).toMatchObject({ known: "told", name: "Skeleton", beaten: null, nature: [] });
-		expect(page.about.at(-1)).toBe(whereText(t, SEED, progress, "skeleton"));
+		expect(page.about.at(-1)).toBe("Nothing else is known.");
+		expect(JSON.stringify(page)).not.toMatch(/floor/);
 		expect(bestiaryCount(progress).count).toBe(0);
+	});
+
+	test("tells whose word something is, and a rumor apart from it, before and after it is found wrong", () => {
+		let progress = reached(5);
+		let told = { species: "skeleton", day: 1 } as const;
+		let mistake = {
+			...told,
+			by: "neighbor-1",
+			claim: { kind: "resists", damage: "fire" },
+			standing: "rumor",
+		} as const;
+		progress.bestiary.told = [
+			{
+				...told,
+				by: "adventurer-2",
+				claim: { kind: "weak", damage: "blunt" },
+				standing: "known",
+			},
+			{ ...told, by: "adventurer-2", claim: { kind: "floor", floor: 4 }, standing: "known" },
+			mistake,
+		];
+		let page = kindPage(t, SEED, progress, "skeleton");
+		expect(page).toMatchObject({ known: "told", name: "Skeleton" });
+		expect(page.about.at(-1)).toBe("Ingrid says it is on floor 4.");
+		expect(page.nature).toMatchObject([{ text: "Weak to blunt", note: "says Ingrid" }]);
+		expect(page.rumors).toEqual([{ text: "Rumor from Tomé: resists fire", wrong: null }]);
+
+		progress.bestiary.told[2] = { ...mistake, standing: "wrong" };
+		study(progress, "skeleton", [4], 5);
+		page = kindPage(t, SEED, progress, "skeleton");
+		expect(page.about).toEqual(["Seen on floor 4."]);
+		expect(page.nature).toMatchObject([{ text: "Weak to blunt", note: null }]);
+		expect(page.rumors).toEqual([{ text: "Tomé was wrong:", wrong: "resists fire" }]);
 	});
 
 	test("says that a wanderer has no floor of its own", () => {

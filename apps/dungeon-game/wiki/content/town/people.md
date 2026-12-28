@@ -74,7 +74,7 @@ The news, the letters and the favors go on in the meantime with whoever is left.
 
 ## Neighbors
 
-They live here and do not go down on their own, though some days one of them asks you to [[Jobs and favors|take them to a floor]]. Each one has good advice between one thing and another. What they say is always the same, except for three of them, who have a story to tell once you have been deep enough.
+They live here and do not go down on their own, though some days one of them asks you to [[Jobs and favors|take them to a floor]]. Each one has good advice between one thing and another. What they say is always the same, except for three of them, who have a story to tell once you have been deep enough. Some days one of them also repeats a rumor about an enemy, which may be wrong: see [[Bestiary]].
 
 - [[people/tome|Tomé]], by the well.
 - [[people/ramona|Ramona]], in front of Nina's shop.

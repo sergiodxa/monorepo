@@ -53,7 +53,7 @@ namespace KindDetails {
 export function KindDetails(handle: Handle<KindDetails.Props>) {
 	return () => {
 		let { page, titleId } = handle.props;
-		let { about, beaten, known, left, name, nature, species } = page;
+		let { about, beaten, known, left, name, nature, rumors, species } = page;
 		return (
 			<div mix={css({ display: "grid", gap: px(3) })}>
 				<div
@@ -85,6 +85,21 @@ export function KindDetails(handle: Handle<KindDetails.Props>) {
 							<li key={text}>
 								<span style={{ color: VERDICT_COLORS[verdict] }}>{text}</span>
 								{note === null ? null : <span mix={css({ color: INK.quiet })}>{` (${note})`}</span>}
+							</li>
+						))}
+					</ul>
+				)}
+				{rumors.length === 0 ? null : (
+					<ul mix={css({ margin: "0", padding: "0", listStyle: "none", color: INK.quiet })}>
+						{rumors.map(({ text, wrong }) => (
+							<li key={`${text}${wrong ?? ""}`}>
+								{text}
+								{wrong === null ? null : (
+									<>
+										{" "}
+										<s>{wrong}</s>
+									</>
+								)}
 							</li>
 						))}
 					</ul>

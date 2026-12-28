@@ -48,6 +48,11 @@ async function openBestiary(part: GuidePart, isTouch: boolean): Promise<HTMLDial
 	let progress = Object.assign(newProgress(), { deepest: 12 });
 	Object.assign(meetSpecies(progress.bestiary, "skeleton", 3), { beaten: 30 });
 	askFor(progress.bestiary, "wolf");
+	let told = { species: "skeleton", by: "neighbor-6", day: 1 } as const;
+	progress.bestiary.told = [
+		{ ...told, claim: { kind: "resists", damage: "darkness" }, standing: "rumor" },
+		{ ...told, claim: { kind: "weak", damage: "lightning" }, standing: "wrong" },
+	];
 	noteFallen(progress.bestiary, {
 		kind: "wanted",
 		name: "Un nombre tan largo como los de la gente del pueblo",
@@ -184,4 +189,13 @@ test("a gamepad skips what a closed page of a menu holds", () => {
 	expect(stops()).toBe("After");
 	details.open = true;
 	expect(stops()).toBe("Inside");
+});
+
+test("a rumor says it is one, and one found wrong is struck out under whoever told it", async () => {
+	await page.viewport(1280, 800);
+	let dialog = await openBestiary("kinds", false);
+	let lines = [...dialog.querySelectorAll("[data-page] li")].map((line) => line.textContent);
+	expect(lines).toContain("Rumor de Flora: resiste la oscuridad");
+	expect(lines).toContain("Flora se equivocaba: no soporta el rayo");
+	expect(dialog.querySelector("[data-page] s")!.textContent).toBe("no soporta el rayo");
 });

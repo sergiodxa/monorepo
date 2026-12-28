@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Telling } from "./bestiary/state";
 import type { Game } from "./engine";
 import type { Fate } from "./guildmates/lost";
 import type { Person, PersonId, Progress, Speech } from "./types";
@@ -13,14 +14,18 @@ import type { FragmentId } from "./world/types";
 
 import { returnLost } from "./bags";
 import { PEOPLE } from "./balance";
+import { tellingOf, toldToday } from "./bestiary/hearsay";
 import { directionTo, facingOf } from "./combat";
 import { newsFrom } from "./economy/adventurers";
 import { ADVENTURERS } from "./economy/state";
+import { returnKnownBy } from "./foes/fury";
 import { isGuildmate } from "./guildmates/cast";
 import { absentNews, fateOf, hearWord, wordFrom } from "./guildmates/lost";
 import { CHAPTERS, hearChapter, nextChapter } from "./guildmates/stories";
 import { awayToday, calendarOf } from "./guildmates/whereabouts";
 import { speakOfRequest } from "./requests/talking";
+import { rivalKnownBy } from "./rivals/rivals";
+import { trophyHintedBy } from "./trophies";
 import { hear, nextLegend } from "./world/story";
 
 /** Who tells each legend of the one who went before. */
@@ -29,6 +34,12 @@ const TELLERS: Readonly<Partial<Record<FragmentId, PersonId>>> = {
 	"legend-2": "neighbor-5",
 	"legend-3": "neighbor-4",
 };
+
+/** The lines in whose place somebody tells of a rival, of a boss that is back, and of whatever still goes on. */
+export const NEWS_LINES = { rival: 0, boss: 1, last: 2 } as const;
+
+/** Days from one with hints of the bosses' trophies to the next. */
+export const HINT_EVERY = 2;
 
 /** What each person has said so far, which picks their next line. */
 export type Spoken = Map<PersonId, number>;
@@ -39,6 +50,42 @@ function hasNews({ progress, seed }: Game, id: PersonId): boolean {
 	if (friend === undefined) return false;
 	let [first] = newsFrom(progress.economy, friend, awayToday(calendarOf(seed, progress)));
 	return first?.isKnown === false;
+}
+
+/** Whether a line gives way to news today, which nothing told of the bestiary takes the place of. */
+function isForNews({ progress, seed }: Game, id: PersonId, line: number): boolean {
+	if (line === NEWS_LINES.rival && rivalKnownBy(id, progress) !== null) return true;
+	let friend = ADVENTURERS.find((one) => one === id);
+	if (friend === undefined) return false;
+	let away = awayToday(calendarOf(seed, progress));
+	if (line === NEWS_LINES.boss) return returnKnownBy(friend, seed, progress, away) !== null;
+	if (line !== NEWS_LINES.last) return false;
+	let isHint = progress.day % HINT_EVERY === 0;
+	if (isHint && trophyHintedBy(friend, seed, progress, away) !== null) return true;
+	return newsFrom(progress.economy, friend, away).length > 0;
+}
+
+/** On which of their turns each person last told of the bestiary, by the day. */
+const TOLD_AT = new WeakMap<Game, Map<string, number>>();
+
+/**
+ * What somebody tells of a foe in place of their line, or null. It waits for a line without news, for one
+ * round at most, and is said again the same day each time their own lines go around.
+ */
+function tellingFor(game: Game, { id }: Person, times: number): Telling | null {
+	let { building, progress, seed } = game;
+	if (building === "church" || hasNews(game, id)) return null;
+	let told = TOLD_AT.get(game) ?? new Map<string, number>();
+	TOLD_AT.set(game, told);
+	let key = `${progress.day}/${id}`;
+	let last = told.get(key);
+	if (last !== undefined && times - last < PEOPLE.lines) return null;
+	let isLate = last === undefined && times >= PEOPLE.lines;
+	if (!isLate && isForNews(game, id, times % PEOPLE.lines)) return null;
+	let telling = toldToday(progress, id) ?? tellingOf(seed, progress, id);
+	if (telling === null || telling.standing === "wrong") return null;
+	told.set(key, times);
+	return telling;
 }
 
 /**
@@ -70,7 +117,7 @@ function keepStory(
 
 /**
  * Starts a talk: both look at each other, and the person says a legend, what they
- * bring back, a word about whoever is lost, their story or their next line.
+ * bring back, a word about whoever is lost, their story, what they know of a foe or their next line.
  */
 export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let { hero, progress } = game;
@@ -100,8 +147,13 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 		game.speech = { person: person.id, line, story };
 		keepStory(progress, person.id, story);
 	} else {
-		spoken.set(person.id, times + 1);
-		game.speech = { person: person.id, line };
+		let telling = tellingFor(game, person, times);
+		if (telling === null) spoken.set(person.id, times + 1);
+		game.speech = { person: person.id, line, ...(telling === null ? {} : { telling }) };
+		if (telling !== null && !progress.bestiary.told.includes(telling)) {
+			progress.bestiary.told.push(telling);
+			game.emit("bestiary-told", person);
+		}
 	}
 	game.emit("talked", person);
 }

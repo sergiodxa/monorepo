@@ -6,7 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import talk from "./talk/es";
+
 export default {
+	talk,
 	title: "Bestiario",
 	count: "{$count} de {$all}",
 	parts: "Partes del bestiario",
@@ -32,6 +35,32 @@ export default {
 		roams: "No tiene un piso propio.",
 		lost: "Todavía no llegaste a ningún piso donde buscar.",
 		told: "Te hablaron de esta criatura, pero todavía no te la cruzaste.",
+		nothing: "No se sabe nada más.",
+		/** What an adventurer told and the character has not seen: a floor, and whose word it is. */
+		saidFloor: "Según {$name}, está en el piso {$floor}.",
+		said: "según {$name}",
+		/** What a neighbor told, before and after a fight found it wrong, with what it says struck out. */
+		rumor: "Rumor de {$name}: {$claim}",
+		wrong: "{$name} se equivocaba:",
+		claims: {
+			floor: "está en el piso {$floor}",
+			weak: "no soporta {$type}",
+			resists: "resiste {$type}",
+			immune: "ni siente {$type}",
+		},
+		/** The types of damage inside a rumor. */
+		types: {
+			slash: "el corte",
+			pierce: "la punción",
+			blunt: "el golpe",
+			fire: "el fuego",
+			ice: "el hielo",
+			lightning: "el rayo",
+			wind: "el viento",
+			earth: "la tierra",
+			light: "la luz",
+			darkness: "la oscuridad",
+		},
 		beaten: "Victorias: {$count}",
 		weak: "Debilidad: {$type}",
 		resists: "Resistencia: {$type}",
@@ -41,6 +70,13 @@ export default {
 		next: ".input {$count :number}\n.match $count\none {{Vencé a {$count} más para saber otra cosa.}}\n* {{Vencé a {$count} más para saber otra cosa.}}",
 		deeper: "Más abajo puede resistir algo más.",
 		whole: "Ya sabés todo lo que hay para saber.",
+	},
+	notices: {
+		told: "Hay algo nuevo en el bestiario.",
+		right:
+			".input {$gender :string}\n.match $gender\nf {{{$name} tenía razón: la {$one} {$claim}.}}\n* {{{$name} tenía razón: el {$one} {$claim}.}}",
+		wrong:
+			".input {$gender :string}\n.match $gender\nf {{{$name} se equivocaba: eso de que la {$one} {$claim} no es cierto.}}\n* {{{$name} se equivocaba: eso de que el {$one} {$claim} no es cierto.}}",
 	},
 	names: {
 		waiting: "Te esperan",

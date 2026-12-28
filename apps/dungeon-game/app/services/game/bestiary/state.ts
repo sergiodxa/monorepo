@@ -8,11 +8,14 @@
 
 import * as s from "remix/data-schema";
 
+import type { DamageType } from "../damage";
 import type { Title } from "../rivals/titles";
-import type { FoeSpecies, Progress } from "../types";
+import type { FoeSpecies, PersonId, Progress } from "../types";
 import type { WorldProgress } from "../world/types";
 
+import { DAMAGE_TYPES } from "../damage";
 import { BOSS_OF } from "../foes/bosses";
+import { GUILDMATES } from "../guildmates/cast";
 import { TITLE_SCHEMA } from "../rivals/titles";
 import { SPECIES } from "../types";
 import { DEPTHS } from "../world/balance";
@@ -57,6 +60,39 @@ export interface FallenFoe {
 	day: number | null;
 }
 
+/** Those who live in the town and never go down alone, who tell what they heard. */
+export const NEIGHBORS = [
+	"neighbor-1",
+	"neighbor-2",
+	"neighbor-3",
+	"neighbor-4",
+	"neighbor-5",
+	"neighbor-6",
+] as const satisfies ReadonlyArray<PersonId>;
+
+/** One of those. */
+export type NeighborId = (typeof NEIGHBORS)[number];
+
+/** Something somebody says of a kind of foe: a floor it lives on, or how a type of damage does against it. */
+export type Claim =
+	| { kind: "floor"; floor: number }
+	| { kind: "weak" | "resists" | "immune"; damage: DamageType };
+
+/**
+ * How what was told stands: `known` for what an adventurer said, which is always true, and for what a
+ * neighbor said, a `rumor` until a fight finds it `right` or `wrong`.
+ */
+export const STANDINGS = ["known", "rumor", "right", "wrong"] as const;
+
+/** Something somebody of the town told the character. */
+export interface Telling {
+	species: FoeSpecies;
+	by: PersonId;
+	day: number;
+	claim: Claim;
+	standing: (typeof STANDINGS)[number];
+}
+
 /** The bestiary of a playthrough. */
 export interface Bestiary {
 	/** The kinds met, in the order they were. */
@@ -67,11 +103,26 @@ export interface Bestiary {
 	fallen: FallenFoe[];
 	/** How many times each foe with a name still standing beat the character, by its id. */
 	wins: { who: string; times: number }[];
+	/** What the people of the town told, in the order they did. */
+	told: Telling[];
 }
 
 const WHOLE = s
 	.number()
 	.refine((value) => Number.isInteger(value) && value >= 0, "Always whole, and never negative");
+
+const TELLING = s.object({
+	species: s.enum_(SPECIES),
+	by: s.enum_([...NEIGHBORS, ...GUILDMATES] as [PersonId, ...PersonId[]]),
+	day: WHOLE,
+	claim: s.variant("kind", {
+		floor: s.object({ kind: s.literal("floor"), floor: WHOLE }),
+		weak: s.object({ kind: s.literal("weak"), damage: s.enum_(DAMAGE_TYPES) }),
+		resists: s.object({ kind: s.literal("resists"), damage: s.enum_(DAMAGE_TYPES) }),
+		immune: s.object({ kind: s.literal("immune"), damage: s.enum_(DAMAGE_TYPES) }),
+	}),
+	standing: s.enum_(STANDINGS),
+});
 
 /** How the bestiary of a save is read. */
 export const BESTIARY_SCHEMA = s.object({
@@ -96,11 +147,12 @@ export const BESTIARY_SCHEMA = s.object({
 		}),
 	),
 	wins: s.array(s.object({ who: s.string(), times: WHOLE })),
+	told: s.defaulted(s.array(TELLING), []),
 });
 
 /** The bestiary of a new playthrough: empty. */
 export function newBestiary(): Bestiary {
-	return { pages: [], asked: [], fallen: [], wins: [] };
+	return { pages: [], asked: [], fallen: [], wins: [], told: [] };
 }
 
 /** The page of a kind of foe, or null while it has not been met. */

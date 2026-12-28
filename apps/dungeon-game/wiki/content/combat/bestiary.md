@@ -10,7 +10,7 @@ The pause menu keeps a page for each kind of enemy you meet. It fills in as you 
 - A kind you never met is a dark shape with **???**. The list goes by place, with how many you know of each.
 - The first time you see one awake, you get its drawing, its name and the floor.
 - Every new floor you meet it on is added, and every one that falls is counted. It does not matter whether it fell to you, to an [[Allies|ally]], to a companion, to fire or to a trap.
-- If somebody asks you for a kind you do not know, its drawing and its name show already, with the floors to look on.
+- If somebody asks you for a kind you do not know, only its drawing and its name show. Where to find it and what hurts it, you learn below or by asking around the town.
 
 ## How to complete a page
 
@@ -24,9 +24,24 @@ The pause menu keeps a page for each kind of enemy you meet. It fills in as you 
 - There is a faster way: hit it. What the word over the enemy tells you is written down at once. See [[Weaknesses]].
 - Resistances grow with depth, so the page only tells the ones of the depth where you met that enemy, and from which floor they show.
 
+## What people tell you
+
+Once you have been down there, somebody in the town has something to tell you about an enemy on most days: talk to the people in the street and in the Guild. It is three people a day at most, and they mostly talk about what you were asked to hunt or what lives near the deepest floor you reached, down to {{bestiary.told.ahead}} floors below it.
+
+- **Whoever goes down is never wrong.** What somebody from the Guild tells you is written down as true, with their name until you see it for yourself. They tell one floor and {{bestiary.told.most.facts}} weakness or resistance of each enemy: the rest you learn by fighting.
+- **Neighbors repeat what they heard**, and sometimes they exaggerate or get it wrong: about one rumor in three is false. The page calls it a **Rumor**, with the name of whoever told it, and each page has {{bestiary.told.most.rumors}} at most. Two rumors can say different things.
+
+A rumor ends when you check it, and a notice tells you who was right:
+
+- Hit the enemy with that type of damage.
+- Beat as many as it takes to know.
+- If it is about a floor, find the enemy there. If you walked most of the floor and it does not live there, the rumor was false.
+
+False rumors stay crossed out.
+
 ## The ones with a name
 
-The second part lists the [[Rivals]] that wait for you, the enemies people asked you to beat and the wanderer you know about. Below are the last {{bestiary.fallen}} that fell, with their floor, the day and how many times they had beaten you.
+The second part lists the [[Rivals]] that wait for you, the enemies people asked you to beat and the wanderer you know about, with their title if they have one. Below are the last {{bestiary.fallen}} that fell, with their floor, the day and how many times they had beaten you.
 
 ## Where else it shows
 

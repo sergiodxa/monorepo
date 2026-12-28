@@ -55,6 +55,7 @@ import {
 } from "./balance";
 import { giveUp, noteFall } from "./below";
 import { noteBeaten } from "./bestiary/notes";
+import { checkHit } from "./bestiary/rumors";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { learnFrom, leftToHero, noteTeamBlow, teamPower } from "./companions/blows";
@@ -692,8 +693,9 @@ export function hurt(
 		game.emit("dodge", foe);
 		return false;
 	}
-	if (verdict !== null && landed.damage !== undefined) {
-		say(game, foe, verdict, landed.damage);
+	if (landed.damage !== undefined) {
+		if (verdict !== null) say(game, foe, verdict, landed.damage);
+		checkHit(game, foe, landed.damage, verdict);
 		if (verdict === "immune") {
 			alert(game, foe);
 			return false;

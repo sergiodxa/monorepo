@@ -74,7 +74,7 @@ Mientras tanto, las noticias, las cartas y los favores siguen con quienes quedan
 
 ## Vecinos
 
-Viven acá y no bajan por su cuenta, aunque algunos días alguien te pide [[Trabajos y favores|ir con vos hasta un piso]]. Entre una cosa y otra te dan buenos consejos. Dicen siempre lo mismo, salvo tres de ellos, que tienen una historia para contarte cuando ya bajaste lo suficiente.
+Viven acá y no bajan por su cuenta, aunque algunos días alguien te pide [[Trabajos y favores|ir con vos hasta un piso]]. Entre una cosa y otra te dan buenos consejos. Dicen siempre lo mismo, salvo tres de ellos, que tienen una historia para contarte cuando ya bajaste lo suficiente. Algunos días alguien de acá también repite un rumor sobre un enemigo, que puede ser falso: mirá [[Bestiario]].
 
 - [[people/tome|Tomé]], junto al pozo.
 - [[people/ramona|Ramona]], frente a la tienda de Nina.

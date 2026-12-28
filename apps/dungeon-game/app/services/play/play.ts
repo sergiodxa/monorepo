@@ -89,6 +89,7 @@ const SAVED_AFTER: ReadonlyArray<GameEvent["kind"]> = [
 	"door",
 	"recalled",
 	"returned",
+	"bestiary-told",
 	"street-board",
 	"request-answered",
 	"request-paid",

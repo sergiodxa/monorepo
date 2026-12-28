@@ -10,17 +10,13 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Holding, Rival, RivalNews } from "~/app/services/game/rivals/state";
 import type { Title } from "~/app/services/game/rivals/titles";
-import type { PersonId, Progress } from "~/app/services/game/types";
+import type { PersonId } from "~/app/services/game/types";
 
-import { ADVENTURERS } from "~/app/services/game/economy/state";
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { titleKey } from "~/app/services/game/rivals/titles";
 
 import { wordsOf } from "./economy/news";
 import { itemName } from "./items";
-
-/** How many neighbors there are, one of whom talks about the rivals each day. */
-const NEIGHBORS = 6;
 
 /** What a rival holds, as the end of a sentence, such as `your Iron long sword and part of your crystals`. */
 export function goodsText(t: I18n["t"], { count, items }: Holding): string {
@@ -114,16 +110,6 @@ export function metText(t: I18n["t"], news: RivalNews): string {
 /** The journal's words about a rival. */
 export function rivalPage(t: I18n["t"], rival: Rival): string {
 	return t("rivals.journal.about", detailsOf(t, rival));
-}
-
-/**
- * The rival somebody of the town talks about today, or null when they have none in mind: any adventurer
- * does, and one neighbor each day, who tell of another rival on the next.
- */
-export function rivalKnownBy(person: PersonId, { day, rivals }: Progress): Rival | null {
-	let isTeller =
-		ADVENTURERS.some((id) => id === person) || person === `neighbor-${1 + (day % NEIGHBORS)}`;
-	return isTeller ? (rivals.waiting[day % Math.max(1, rivals.waiting.length)] ?? null) : null;
 }
 
 /** What somebody of the town says of a rival. */

@@ -16,18 +16,22 @@ import { rivalOf } from "../rivals/rivals";
 
 import type { Bestiary, FallenFoe } from "./state";
 
+import { checkFloor, checkFoe } from "./rumors";
 import { meetSpecies, noteFallen } from "./state";
 
 /** The foes already written down on this trip, so each is looked up once. */
 const SEEN = new WeakSet<Foe>();
 
-/** Writes down every foe of the room that is awake and in sight. */
-export function stepBestiary({ floor, progress, room }: Game): void {
+/** Writes down every foe of the room that is awake and in sight, and checks what was said of this floor. */
+export function stepBestiary(game: Game): void {
+	let { floor, progress, room } = game;
 	for (let foe of room.foes) {
 		if (SEEN.has(foe) || foe.isDummy === true || !isAwake(foe) || isUnseen(foe)) continue;
 		SEEN.add(foe);
 		meetSpecies(progress.bestiary, foe.species, floor);
+		checkFoe(game, foe);
 	}
+	checkFloor(game);
 }
 
 /** The id the wins of a foe with a name are kept under, or null for any other foe. */
@@ -68,6 +72,7 @@ export function noteBeaten(game: Game, foe: Foe): void {
 	let page = meetSpecies(bestiary, foe.species, floor);
 	page.beaten++;
 	if (foe.strong) page.champions++;
+	checkFoe(game, foe);
 	let named = namedFoe(game, foe);
 	if (named === null) return;
 	noteFallen(bestiary, { ...named, species: foe.species, floor, day });
