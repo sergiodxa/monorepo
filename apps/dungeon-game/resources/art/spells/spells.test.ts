@@ -15,6 +15,7 @@ import { STAMP } from "~/app/services/game/allies/kinds/cyclops";
 import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { LIGHT_ELEMENTAL } from "~/app/services/game/allies/kinds/light-elemental";
+import { LLAMA } from "~/app/services/game/allies/kinds/llama";
 import { SENTINEL } from "~/app/services/game/allies/kinds/sentinel";
 import { EXPLOSION } from "~/app/services/game/magic/balance";
 import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
@@ -30,6 +31,7 @@ import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/bal
 import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
 import { GAZE } from "~/app/services/game/magic/branches/protection/balance";
 import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
+import { BOOM, RESONANCE } from "~/app/services/game/magic/branches/sound/balance";
 import { SILK, WEB } from "~/app/services/game/magic/branches/threads/balance";
 import { BANNER, CRY, TERROR } from "~/app/services/game/magic/branches/war/balance";
 import { GEYSER } from "~/app/services/game/magic/branches/water/balance";
@@ -173,6 +175,12 @@ describe("what hurts is as wide as it looks", () => {
 		["the landing of a banner", SPELL_ANIMATIONS.banner.impact, BANNER.lands],
 		["a terror", SPELL_ANIMATIONS.terror.impact, TERROR.radius],
 		["what a gaze sees", SPELL_ANIMATIONS["medusa-gaze"].impact, GAZE.places[2].radius],
+		["a boom", SPELL_ANIMATIONS.boom.impact, BOOM.radius],
+		["a wider boom", SPELL_ANIMATIONS.boom.wide, BOOM.wider],
+		["a resonance", SPELL_ANIMATIONS.resonance.area, RESONANCE.radius],
+		["a wider resonance", SPELL_ANIMATIONS.resonance.wide, RESONANCE.wider],
+		["the burst of a resonance", SPELL_ANIMATIONS.resonance.explosion, RESONANCE.wider],
+		["the step of a llama", SPELL_ANIMATIONS["celestial-llama"].ring, LLAMA.hooves!.radius],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

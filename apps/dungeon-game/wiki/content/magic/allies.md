@@ -21,6 +21,7 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 - **The standard**: the [[Standard-bearer]] hardly fights, and makes everybody near stronger.
 - **The marble warrior**: the [[Marble Warrior]] stays between the enemies and you.
 - **The boxer**: [[Castor]] fights the enemy you are hitting.
+- **The llama**: the [[Celestial Llama]] spits from afar and stuns with its steps.
 
 A [[Decoy]] takes the place of an ally too, but it only stands and draws the enemies.
 

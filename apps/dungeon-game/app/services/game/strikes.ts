@@ -122,6 +122,7 @@ import {
 import { ECLIPSE } from "./magic/branches/darkness/balance";
 import { forgedHit, isDeflected, noteForged } from "./magic/branches/forge/fight";
 import { chiselOn, isShielded, shatter } from "./magic/branches/protection/fight";
+import { hearBlow } from "./magic/branches/sound/ringing";
 import { shareFate } from "./magic/branches/threads/fight";
 import { noteRally, noteRoused, rallyAt, rousedHit } from "./magic/branches/war/fight";
 import { takenIn } from "./named/having";
@@ -816,6 +817,7 @@ export function hurt(
 		...(spell === undefined ? {} : { spell }),
 	});
 	noteHit(foe, harm);
+	hearBlow(game.magic.field, foe, bite);
 	leaveOn(foe, harm, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")

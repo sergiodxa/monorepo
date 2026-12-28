@@ -23,6 +23,7 @@ import { HAWK } from "./hawk";
 import { ICE_ELEMENTAL } from "./ice-elemental";
 import { LIGHT_ELEMENTAL } from "./light-elemental";
 import { LIVING_ARMOR } from "./living-armor";
+import { LLAMA } from "./llama";
 import { MAGE } from "./mage";
 import { MARBLE_WARRIOR } from "./marble-warrior";
 import { RAISED } from "./raised";
@@ -62,6 +63,7 @@ export const ALLIES = {
 	"standard-bearer": STANDARD_BEARER,
 	"marble-warrior": MARBLE_WARRIOR,
 	castor: CASTOR,
+	llama: LLAMA,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

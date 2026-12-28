@@ -24,6 +24,7 @@ Caminan más despacio, tardan más en atacar y más en recuperarse, así que cad
 - Con [[Torbellino]], [[Púas]], [[Terremoto]], [[Dardo venenoso]], [[Niebla]], [[Eclipse]], [[Runa de atadura]] y [[Círculo rúnico]], también desde el nivel 5.
 - Con un [[Elemental de hielo]] cerca de ellos, o con las garras de una [[Sombra]] desde el nivel 10.
 - Con las mordidas de tu [[Lobo (hechizo)|lobo]] desde el nivel 5, y cerca de un [[Ciervo blanco]] desde el nivel 35.
+- Con el escupitajo y los pasos de una [[Llama celestial]] desde el nivel 10.
 - Con una pieza de equipo que tenga la propiedad lentitud. Mirá [[Propiedades]].
 
 Dura {{weapons.AILMENTS.most}} segundos como mucho.

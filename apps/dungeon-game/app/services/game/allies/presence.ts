@@ -25,6 +25,7 @@ import type {
 	ChillNumbers,
 	FlashNumbers,
 	GatherNumbers,
+	HoofNumbers,
 	TendNumbers,
 	TrailNumbers,
 } from "./ally";
@@ -35,7 +36,7 @@ import { hitFoe } from "./hits";
 import { auraOn, hasEffect } from "./state";
 
 /** The foes that fight within a distance of a point, for what reaches them with no blow. */
-function foesAround(game: Game, { x, y }: Vector, radius: number): Foe[] {
+export function foesAround(game: Game, { x, y }: Vector, radius: number): Foe[] {
 	return game.room.foes.filter(
 		(foe) =>
 			isAwake(foe) &&
@@ -70,7 +71,7 @@ function smoulder(
 /** How far the cold or the wind of an ally reaches, by what its spell has learned. */
 export function spreadOf(
 	ally: Pick<Ally, "kind" | "level">,
-	{ radius, wider }: ChillNumbers | FlashNumbers | GatherNumbers,
+	{ radius, wider }: ChillNumbers | FlashNumbers | GatherNumbers | HoofNumbers,
 ): number {
 	return hasEffect(ally, "reach") ? wider : radius;
 }

@@ -10,6 +10,7 @@ A stunned enemy cannot move, attack or defend itself. It is the best moment to h
 
 - A [[Well-timed block]]: {{fight.PARRY.stun}} seconds.
 - A [[Hammer]], which stuns with every hit.
+- With sound: a [[Boom]] and the steps of a [[Celestial Llama]] from their first level, an [[Echo]] once it reaches level 10 and a [[Resonance]] at level 20.
 - Lightning spells once they reach level 5: [[Spark]], [[Chain Lightning]] and [[Storm]].
 - [[Geyser]] from its first level, and [[Tidal Wave]] against a wall once it reaches level 10.
 - [[Rock]], [[Ray of Light]] and [[Healing]] once they reach level 5, [[Frenzy]], [[Hurricane]] and [[Rain of Swords]] once they reach level 10, and [[Earthquake]] and [[Runic Circle]] once they reach level 20.

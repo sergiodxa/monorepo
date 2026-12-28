@@ -23,6 +23,7 @@ import { NECROMANCY } from "./necromancy/craft";
 import { PORTAL_CRAFTS } from "./portals/craft";
 import { PROTECTION } from "./protection/craft";
 import { RUNIC_CRAFTS } from "./runes/craft";
+import { SOUND } from "./sound/craft";
 import { THREAD_CRAFTS } from "./threads/craft";
 import { WAR } from "./war/craft";
 import { WATER } from "./water/craft";
@@ -57,6 +58,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	war: WAR,
 	protection: PROTECTION,
 	body: BODY,
+	sound: SOUND,
 };
 
 /** Joins one part of every branch. */

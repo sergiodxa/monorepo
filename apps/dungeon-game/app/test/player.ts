@@ -56,6 +56,7 @@ import { boonOf } from "../services/game/magic/boons";
 import { EARTHQUAKE } from "../services/game/magic/branches/earth/balance";
 import { HEALING, SANCTUARY } from "../services/game/magic/branches/light/balance";
 import { RING } from "../services/game/magic/branches/runes/balance";
+import { BOOM } from "../services/game/magic/branches/sound/balance";
 import { HURRICANE } from "../services/game/magic/branches/wind/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { isVeiled } from "../services/game/veil";
@@ -232,6 +233,7 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	"medusa-gaze": 100,
 	"hard-skin": 70,
 	frenzy: 150,
+	boom: BOOM.radius,
 };
 
 /** From how far a spell is worth casting. */

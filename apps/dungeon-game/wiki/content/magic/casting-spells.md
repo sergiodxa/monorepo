@@ -35,6 +35,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - ![](/images/items/branch-war.png) **War** gives strength to your side and takes it from the others: [[Battle Cry]], [[Banner]], [[Terror]] and the [[Standard-bearer]], who comes with you.
 - ![](/images/items/branch-protection.png) **Protection** keeps danger away: [[Barrier]], [[Wall of Shields]], [[Gaze of Medusa]] and the [[Marble Warrior]], who stands in front of you.
 - ![](/images/items/branch-body.png) **Body** is for whoever fights up close: [[Far Fist]], [[Hard Skin]], [[Frenzy]] and [[Castor]], who fights beside you.
+- ![](/images/items/branch-sound.png) **Sound** hurts little and stuns a lot: [[Echo]], [[Boom]], [[Resonance]] and the [[Celestial Llama]], which fights beside you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 

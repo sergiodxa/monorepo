@@ -364,7 +364,7 @@ describe("grimoires", () => {
 
 	test("wait in some chests, of a rank their floor has opened and any branch", () => {
 		let inChests = (floor: number) =>
-			Array.from({ length: 72000 }, (_, made) =>
+			Array.from({ length: 100000 }, (_, made) =>
 				grimoireIn(3, { ...readyProgress(), made }, floor),
 			);
 		let ranksOf = (books: ReturnType<typeof inChests>) =>

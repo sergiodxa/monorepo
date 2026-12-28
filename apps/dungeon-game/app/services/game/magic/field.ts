@@ -157,6 +157,8 @@ export interface SpellBolt extends Vector {
 	struck: Set<number>;
 	/** How many times it can still bounce, off a wall or to another foe. */
 	bounces: number;
+	/** Whether it goes through everybody and comes back off the walls, to hit each foe again after every one. */
+	isEcho?: boolean;
 }
 
 /** What the places of one wave share: the way they go, and the foes they take along. */
@@ -434,6 +436,7 @@ export class SpellField {
 		if (dummy !== undefined) this.strike(world, cast, dummy, { away: velocity });
 		if (stopsSpell(world.room, bolt.x, bolt.y)) {
 			this.#impact(world, bolt);
+			if (bolt.isEcho === true) bolt.struck.clear();
 			return rebound(world.room, bolt, seconds);
 		}
 		let foe = world.room.foes.find(
@@ -446,6 +449,7 @@ export class SpellField {
 		let direction = { x: velocity.x / speed, y: velocity.y / speed };
 		let passed = this.strike(world, cast, foe, { direction });
 		this.#impact(world, bolt);
+		if (bolt.isEcho === true) return true;
 		return (passed && cast.effects.has("pierce")) || leapOn(world.room, bolt);
 	}
 
@@ -567,7 +571,8 @@ function rebound(room: Room, bolt: SpellBolt, seconds: number): boolean {
 		y: isAlong || isCorner ? -velocity.y : velocity.y,
 	};
 	Object.assign(bolt, before);
-	bolt.left = Math.max(bolt.left, BOUNCE.reach);
+	let reach = bolt.isEcho === true ? SPELLBOOK[bolt.cast.spell].numbers.range : BOUNCE.reach;
+	bolt.left = Math.max(bolt.left, reach);
 	return true;
 }
 

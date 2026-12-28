@@ -27,6 +27,7 @@ import { ALLY_EFFECTS, ALLY_TIMES, ALONE, LEASH, ORDERS, STARTS } from "./balanc
 import { chooseForm, goThrough, isLasting } from "./blows";
 import { placeBeside } from "./company";
 import { burstAround, hitFoe, isPaired, stepAnswers, wither } from "./hits";
+import { trample, trot } from "./hooves";
 import { flash, stepPresence } from "./presence";
 import { comeOut, goOn, shareOn } from "./stalks";
 import { eventOf, hasEffect } from "./state";
@@ -486,7 +487,8 @@ function stepAction(game: Game, ally: Ally, seconds: number): void {
 			if (ally.action === action) settle(game, ally, action);
 			return;
 		case "rest":
-			giveGround(game, ally, seconds);
+			if (ally.form.hooves === undefined) giveGround(game, ally, seconds);
+			else trot(game, ally, ally.form.hooves, seconds);
 			stepAside(game, ally, seconds);
 			if (action.time >= rest) turnTo(ally, { kind: "free", time: 0 });
 			return;
@@ -618,6 +620,8 @@ export function stepAllies(game: Game, seconds: number): void {
 		ally.action.time += seconds;
 		stepAction(game, ally, seconds);
 		stepPresence(game, ally, seconds);
+		let { hooves } = ally.form;
+		if (hooves !== undefined && ally.action.kind !== "rise") trample(game, ally, hooves, seconds);
 		if (ally.action.kind !== "rise") ally.left -= seconds;
 		if (ally.left <= 0) wither(game, ally, 1);
 		let isOnItsWay = ally.action.kind === "free" && ally.target !== null;

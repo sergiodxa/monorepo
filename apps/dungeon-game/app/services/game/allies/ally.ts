@@ -216,6 +216,21 @@ export interface PairNumbers {
 	dash: number;
 }
 
+/** The steps of an ally that ring around it while there is a fight. */
+export interface HoofNumbers {
+	/** The pixels between two rings, how far each reaches, and how far once its spell has it reach further. */
+	apart: number;
+	radius: number;
+	wider: number;
+	/** The share of the ally's power and of its wounds, and the seconds of stun. */
+	share: number;
+	stun: number;
+	/** Seconds until the same foe can feel another. */
+	again: number;
+	/** How near its foe the ally trots between two shots. */
+	near: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -276,6 +291,8 @@ export interface AllyData {
 	burst?: BurstNumbers;
 	/** How it fights the same foe as the character, for one that pairs up with them. */
 	pairs?: PairNumbers;
+	/** How its steps ring, for one that tramples. */
+	hooves?: HoofNumbers;
 	/** The embers it leaves where it walks, for one made of fire. */
 	trail?: TrailNumbers;
 	/** The cold around it, for one made of ice. */

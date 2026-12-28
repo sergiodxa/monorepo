@@ -21,6 +21,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **El estandarte**: el [[Portaestandarte]] casi no pelea, y hace más fuertes a quienes tiene cerca.
 - **El guerrero de mármol**: el [[Guerrero de mármol]] se queda entre los enemigos y vos.
 - **El boxeador**: [[Cástor]] pelea contra el enemigo que vos golpeás.
+- **La llama**: la [[Llama celestial]] escupe de lejos y aturde con sus pasos.
 
 Un [[Señuelo]] también ocupa el lugar de un aliado, pero solo se queda quieto y atrae a los enemigos.
 

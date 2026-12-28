@@ -10,6 +10,7 @@ Un enemigo aturdido no se mueve, no ataca y no se defiende. Es el mejor momento 
 
 - Con un [[Bloqueo a tiempo]]: {{fight.PARRY.stun}} segundos.
 - Con un [[Martillo]], que aturde con cada golpe.
+- Con sonido: un [[Estruendo]] y los pasos de una [[Llama celestial]] desde su primer nivel, un [[Eco]] desde el nivel 10 y una [[Resonancia]] desde el nivel 20.
 - Con hechizos de rayo desde el nivel 5: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
 - Con [[Géiser]] desde el primer nivel, y con [[Maremoto]] contra una pared desde el nivel 10.
 - Con [[Roca]], [[Rayo de luz]] y [[Curación]] desde el nivel 5, con [[Frenesí]], [[Huracán]] y [[Lluvia de espadas]] desde el nivel 10, y con [[Terremoto]] y [[Círculo rúnico]] desde el nivel 20.

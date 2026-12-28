@@ -38,6 +38,7 @@ describe("the types of damage", () => {
 			"war",
 			"protection",
 			"body",
+			"sound",
 		]);
 		expect(damageOfSpell("blast-rune")).toBe("blunt");
 		expect(damageOfSpell("runic-circle")).toBe("blunt");

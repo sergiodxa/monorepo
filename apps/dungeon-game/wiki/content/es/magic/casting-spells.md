@@ -35,6 +35,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-war.png) La **guerra** les da fuerza a los tuyos y se la saca a los demás: [[Grito de guerra]], [[Estandarte]], [[Terror]] y el [[Portaestandarte]], que te acompaña.
 - ![](/images/items/branch-protection.png) La **protección** mantiene lejos el peligro: [[Barrera]], [[Muro de escudos]], [[Mirada de Medusa]] y el [[Guerrero de mármol]], que se para delante tuyo.
 - ![](/images/items/branch-body.png) El **cuerpo** es para quien pelea de cerca: [[Puño lejano]], [[Piel dura]], [[Frenesí]] y [[Cástor]], que pelea a tu lado.
+- ![](/images/items/branch-sound.png) El **sonido** lastima poco y aturde mucho: [[Eco]], [[Estruendo]], [[Resonancia]] y la [[Llama celestial]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 

@@ -49,6 +49,7 @@ const SHOT_LOOKS: Readonly<Record<Exclude<ArrowLook, "arrow">, { name: string; s
 	spine: { name: "reef/spine", size: 1 },
 	water: { name: "water-jet/flight", size: 0.9 },
 	fist: { name: "far-fist/flight", size: 0.9 },
+	wave: { name: "echo-wave/flight", size: 0.9 },
 };
 
 /** Draws what a foe shot, or answers false for a plain arrow and for one still being painted. */

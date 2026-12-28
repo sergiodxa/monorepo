@@ -24,6 +24,7 @@ They walk slower, take longer to attack and longer to recover, so every opening 
 - With [[Whirlwind]], [[Spikes]], [[Earthquake]], [[Venom Dart]], [[Mist]], [[Eclipse]], [[Binding Rune]] and [[Runic Circle]], also from level 5.
 - By keeping an [[Ice Elemental]] near them, or with the claws of a [[Shadow]] from level 10.
 - With the bites of your [[Wolf (spell)|wolf]] from level 5, and near a [[White Stag]] from level 35.
+- With the spit and the steps of a [[Celestial Llama]] from level 10.
 - With a piece of equipment that has the slowness property. See [[Properties]].
 
 It lasts {{weapons.AILMENTS.most}} seconds at most.

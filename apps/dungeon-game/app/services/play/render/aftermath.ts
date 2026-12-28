@@ -96,7 +96,7 @@ export function noteAllies(game: Game, events: ReadonlyArray<GameEvent>): void {
 /** The effect that plays for something an ally did, if it has one, or for something thrown that burst. */
 function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burst | null {
 	if (ally === undefined) return { name: "blow/burst", x, y, since, size: radius / BLOW_RADIUS };
-	let { also = [], burst, flashes, ground, spell }: AllyData = ALLIES[ally];
+	let { also = [], burst, flashes, ground, hooves, spell }: AllyData = ALLIES[ally];
 	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
 	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
 	if (kind === "ally-fell" || kind === "ally-left") return play("falls");
@@ -104,6 +104,7 @@ function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burs
 	if (kind === "ally-dart") return play(radius > 0 ? "explosion" : "impact");
 	if (kind === "ally-appear") return play("appear");
 	if (kind === "ally-flash") return play("flash", radius / (flashes?.radius ?? radius));
+	if (kind === "ally-step") return play("ring", radius / (hooves?.radius ?? radius));
 	if (kind !== "ally-slam") return null;
 	if (radius === ground) return play("slam");
 	let slams = also.find((one) => one.slams !== undefined)?.slams;

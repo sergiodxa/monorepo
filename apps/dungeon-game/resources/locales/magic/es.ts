@@ -21,6 +21,7 @@ import necromancy from "./es/necromancy";
 import portals from "./es/portals";
 import protection from "./es/protection";
 import runes from "./es/runes";
+import sound from "./es/sound";
 import threads from "./es/threads";
 import war from "./es/war";
 import water from "./es/water";
@@ -46,6 +47,7 @@ const BRANCHES = {
 	war,
 	protection,
 	body,
+	sound,
 };
 
 export default {

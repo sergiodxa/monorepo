@@ -48,6 +48,8 @@ interface Landing {
 	direction: Vector;
 	/** The share of the ally's power and of its wounds. */
 	share?: number;
+	/** Seconds it leaves the foe open, for a hit that always stuns. */
+	stun?: number;
 }
 
 /**
@@ -98,7 +100,7 @@ export function hitFoe(
 	game: Game,
 	ally: Teammate,
 	foe: Foe,
-	{ direction, share = 1 }: Landing,
+	{ direction, share = 1, stun = 0 }: Landing,
 ): boolean {
 	if (ally.kind === "escorted") return false;
 	if (ally.kind === "companion") return hitWithCompanion(game, ally, foe, { direction, share });
@@ -113,7 +115,7 @@ export function hitFoe(
 	let power = powerOfAlly(game, ally) * part * named.power * paired;
 	let hit: Hit = { power, direction, damage, effects };
 	let held = holdOf(ally, foe);
-	let open = Math.max(stunOf(ally), held);
+	let open = Math.max(stun, stunOf(ally), held);
 	let landed = landingWith(game, ally.given, open)(foe, hit, {
 		bite: bite * part,
 		harm: "ally",
