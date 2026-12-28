@@ -1183,12 +1183,15 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 - A slime splits in two when it is hit. The pieces do not split again until they have grown back, which
   they do when the character leaves the room or after some time.
-- There are variants, each with a color and a power of its own.
+- There are variants, each with a color and a power of its own. Each stratum has one color.
+- Meeting a golden slime shows a notice, so the player knows to hunt it quickly.
 
 **Proposed**
 
 - Besides its color, each variant has a sign inside its body, so it can be told apart without the color.
 - The pieces keep the variant of the slime they come from.
+- The notice of the golden slime comes with a sound of its own on entering its room. It flees around the room for
+  about 20 seconds, blinks during the last 5, and then sinks into the floor. The doors stay open.
 
 | Variant | Where             | Power                                                              | Weakness         |
 | ------- | ----------------- | ------------------------------------------------------------------ | ---------------- |
@@ -1198,7 +1201,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 | Red     | Forge of the deep | Leaves fire behind, and its pieces burst if left alone             | Water            |
 | White   | Frozen underworld | Slows on touch, and is hard until a heavy blow cracks it           | Fire, blunt hits |
 | Yellow  | Caves             | Gives a shock back to a metal weapon, unless it has just leapt     | Earth            |
-| Black   | Caves and Abyss   | Dims the light around it, and its eyes are all that shows          | Light            |
+| Black   | Abyss             | Dims the light around it, and its eyes are all that shows          | Light            |
 | Golden  | Any, very rare    | Never attacks: it flees, does not split, and gives much experience | None             |
 
 - The slime king takes the variant of its stratum, and so do the slimes it sheds.
