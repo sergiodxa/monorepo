@@ -8,6 +8,12 @@
 			"port": 3014
 		},
 		{
+			"name": "rts-game",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": ["run", "--cwd", "apps/rts-game", "dev"],
+			"port": 3015
+		},
+		{
 			"name": "civitas",
 			"runtimeExecutable": "bun",
 			"runtimeArgs": ["run", "--cwd", "apps/civitas", "dev"],

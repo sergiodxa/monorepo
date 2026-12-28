@@ -29,6 +29,7 @@ export const CONVERTED_APPS = [
 	"reader",
 	"civitas",
 	"dungeon-game",
+	"rts-game",
 ];
 
 /**

@@ -337,6 +337,11 @@ const DUNGEON_GAME_BROWSER_PROJECTS = browserProject("dungeon-game", {
 	resolve: { tsconfigPaths: true },
 });
 
+const RTS_GAME_BROWSER_PROJECTS = browserProject("rts-game", {
+	root: "apps/rts-game",
+	resolve: { tsconfigPaths: true },
+});
+
 const SDXC_SITE_BROWSER_PROJECTS = browserProject("sdxc-site", {
 	root: "apps/sdxc-site",
 	test: { globalSetup: ["scripts/catalogue.setup.ts"] },
@@ -736,6 +741,7 @@ export default defineConfig({
 			},
 			...CIVITAS_BROWSER_PROJECTS,
 			...DUNGEON_GAME_BROWSER_PROJECTS,
+			...RTS_GAME_BROWSER_PROJECTS,
 			{
 				/**
 				 * The dungeon game. Its engine and its art run headless in Node; the router tests
@@ -753,6 +759,26 @@ export default defineConfig({
 					name: "dungeon-game",
 					include: ["**/*.test.ts?(x)"],
 					/** `*.browser.test.ts` belongs to `dungeon-game-browser`. */
+					exclude: [...defaultExclude, "**/*.browser.test.ts?(x)"],
+					pool: "threads",
+				},
+			},
+			{
+				/**
+				 * The strategy game. Its engine and its packs run headless in Node; the router tests
+				 * resolve the asset manifest to a stand-in. Rooted at the app for its `~/*` aliases.
+				 */
+				root: "apps/rts-game",
+				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
+				resolve: {
+					tsconfigPaths: true,
+					alias: {
+						"@pitlane/assets/manifest": `${import.meta.dirname}/apps/rts-game/app/test/assets-manifest.ts`,
+					},
+				},
+				test: {
+					name: "rts-game",
+					include: ["**/*.test.ts?(x)"],
 					exclude: [...defaultExclude, "**/*.browser.test.ts?(x)"],
 					pool: "threads",
 				},
