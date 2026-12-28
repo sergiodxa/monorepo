@@ -2059,8 +2059,8 @@ const KNEELS = { from: 19, falls: 2 } as const;
 function kneeling(costume: Costume, view: View, idle: Grid): string[] {
 	let upper = idle.slice(0, KNEELS.from);
 	let empty = Array.from({ length: KNEELS.falls }, () => ".".repeat(FIGURE.width));
-	let clothes = { ...costume, hasTrousers: false };
-	clothes.pieces = (costume.pieces ?? []).filter((piece) => piece !== LONG_SKIRT);
+	let pieces = (costume.pieces ?? []).filter((piece) => piece !== LONG_SKIRT);
+	let clothes = { ...costume, pieces };
 	let grid = dress(clothes, view, [...upper, ...KNEES[view]], 0);
 	let wide = empty.map(() => ".".repeat(PERSON_SIZE.width));
 	return [...wide, ...grid.slice(0, PERSON_SIZE.height - KNEELS.falls)];

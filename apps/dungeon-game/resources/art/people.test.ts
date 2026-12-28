@@ -76,6 +76,17 @@ test.each(GUILDMATES)("%s is whole in every pose of a fight, and shorter on thei
 	expect(tall(kneel.down[0]!)).toBeLessThan(tall(walk.down[0]!));
 });
 
+test("whoever wears trousers keeps them on their knees", () => {
+	for (let id of ["adventurer-6"] as const) {
+		let palette = personPalette(id);
+		for (let [frame] of Object.values(fighterFrames(id).kneel)) {
+			let knees = Array.from(frame!.slice(-4).join(""), (key) => palette[key]);
+			expect(knees).toContain(palette["d"]);
+			expect(knees).not.toContain(palette["b"]);
+		}
+	}
+});
+
 test.each(TRAVELERS)(
 	"%s is whole walking, crouching and on their knees, and shorter down",
 	(id) => {
