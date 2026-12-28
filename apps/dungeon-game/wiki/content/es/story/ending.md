@@ -52,7 +52,7 @@ Te deja un arma mítica, nueva y hecha para ese piso, entre las [[Piezas con nom
 - **El piso {{world.DEPTHS.last}} pasa a ser una zona segura** desde tu próximo viaje, y el [[Viajar|transportista]] te lleva directo.
 - **Los [[Brotes]] llegan {{world.STIRRED.outbreaks}} veces más seguido**, y pueden alcanzar cualquier piso que conozcas, incluso los primeros.
 - **Las vetas de cristal laten más rápido:** cada {{world.VEINS.awake}} segundos en vez de cada {{world.VEINS.beat}}.
-- **Noa vive en el pueblo.** Está cerca de la bajada, y tiene algo nuevo para decirte en cada una de tus primeras visitas: mirá [[people/noa|Noa]].
+- **Noa vive en el pueblo.** Está cerca de la bajada, y tiene algo nuevo para decirte en cada una de tus primeras visitas. También podés contratar a Noa en el Gremio: mirá [[people/noa|Noa]].
 
 ## ¿Hiciste bien?
 

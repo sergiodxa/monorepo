@@ -62,9 +62,10 @@ export function placeTraveler(
 ): void {
 	let waiting = escortOf(progress)?.goal.who;
 	for (let person of people) {
-		if (!TRAVELERS.some((id) => id === person.id)) continue;
-		let isWaiting = person.id === waiting;
-		let { column, row } = isWaiting ? WAITING_AT : POSTS[person.id];
+		let who = TRAVELERS.find((id) => id === person.id);
+		if (who === undefined) continue;
+		let isWaiting = who === waiting;
+		let { column, row } = isWaiting ? WAITING_AT : POSTS[who];
 		let post = standingOn(column, row);
 		let isPosted = person.post.x === post.x && person.post.y === post.y;
 		if (isPosted && !(isAtOnce && isWaiting)) continue;

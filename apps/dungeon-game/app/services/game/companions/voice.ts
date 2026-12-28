@@ -15,7 +15,7 @@ import type { TrustStep } from "./state";
 import { VOICE } from "./balance";
 import { trustOf } from "./state";
 
-/** The moments somebody may speak in; the last four are only of a neighbor being taken to a floor. */
+/** The moments somebody may speak in; from `dark` to `arriving`, only of a neighbor being taken to a floor, and the last two of the one who went before. */
 export const MOMENTS = [
 	"joined",
 	"style",
@@ -29,6 +29,8 @@ export const MOMENTS = [
 	"foe-near",
 	"hurt",
 	"arriving",
+	"camp",
+	"door",
 ] as const;
 
 /** One of those moments. */
@@ -40,6 +42,7 @@ const URGENT: ReadonlySet<SpokenMoment> = new Set<SpokenMoment>([
 	"helped",
 	"leaving",
 	"arriving",
+	"door",
 ]);
 
 /** What a companion is saying, over their head until it ends. */

@@ -9,14 +9,22 @@
 import type { DamageType } from "~/app/services/game/damage";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
-import type { Foe, GameEvent, Hero, PersonId, PotionKind, Vector } from "~/app/services/game/types";
+import type {
+	Foe,
+	GameEvent,
+	GodId,
+	Hero,
+	PersonId,
+	PotionKind,
+	Vector,
+} from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
-import { COMPANIONS } from "~/app/services/game/companions/cast";
+import { isCompanion } from "~/app/services/game/companions/cast";
+import { styleFor } from "~/app/services/game/companions/forerunner";
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { twoHanderOf } from "~/app/services/game/gear";
-import { isGuildmate } from "~/app/services/game/guildmates/cast";
 import { isEquipment } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { TOWN_GROUND } from "~/app/services/game/town";
@@ -322,12 +330,15 @@ function spellLike(damage: DamageType): SpellId {
 }
 
 /** The sound of what a companion does with their own weapon; only their attacks and their shots are heard. */
-function companionSound(kind: GameEvent["kind"], who: PersonId): Sound | undefined {
-	if (!isGuildmate(who)) return undefined;
-	let { damage, weapon, way } = COMPANIONS[who];
+function companionSound(
+	kind: GameEvent["kind"],
+	{ who, god }: { who: PersonId; god: GodId | null },
+): Sound | undefined {
+	if (!isCompanion(who)) return undefined;
+	let { damage, weapon, way } = styleFor(who, god);
 	if (kind === "ally-dart" && way === "mage") return [`${spellLike(damage)}-impact`, 0.3];
 	if (kind === "ally-cast") {
-		if (way === "archer") return ["bow-release", 0.35];
+		if (weapon === "bow") return ["bow-release", 0.35];
 		return way === "mage" ? [`${spellLike(damage)}-flight`, 0.35] : ["swing", 0.3];
 	}
 	if (kind === "ally-slam") return ["golem-attack", 0.35];
@@ -336,8 +347,8 @@ function companionSound(kind: GameEvent["kind"], who: PersonId): Sound | undefin
 }
 
 /** The sound of what an ally does: a rattle before it strikes, a louder one as it takes an order, and its own strike. */
-function allySound({ ally, kind, who }: GameEvent): Sound | undefined {
-	if (who !== undefined) return companionSound(kind, who);
+function allySound({ ally, kind, who }: GameEvent, god: GodId | null): Sound | undefined {
+	if (who !== undefined) return companionSound(kind, { who, god });
 	if (ally === undefined) return undefined;
 	let { spell } = ALLIES[ally];
 	if (kind === "ally-sent") return [`${spell}-flight`, 0.6];
@@ -385,7 +396,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "ally-leap":
 		case "ally-turned":
 		case "ally-flash":
-			return allySound(event);
+			return allySound(event, game.progress.god);
 		case "ally-fell":
 			return fallOf(event);
 		case "spin":

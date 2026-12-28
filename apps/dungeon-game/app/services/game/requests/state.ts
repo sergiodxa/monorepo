@@ -9,7 +9,7 @@
 import * as s from "remix/data-schema";
 
 import type { Title } from "../rivals/titles";
-import type { FoeSpecies, PartKind, PersonId } from "../types";
+import type { FoeSpecies, PartKind, Townsperson } from "../types";
 
 import { canBeRival } from "../rivals/state";
 import { TITLE_SCHEMA } from "../rivals/titles";
@@ -42,7 +42,7 @@ export type RequestKind = RequestGoal["kind"];
 export interface Request {
 	/** The same for as long as it lasts, and never used again in the playthrough. */
 	id: string;
-	from: PersonId;
+	from: Townsperson;
 	/** Which of the requests of that person it is, from 1, which picks its words; always 1 for an escort. */
 	tale: number;
 	floor: number;

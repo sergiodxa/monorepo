@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { GUILDMATES } from "~/app/services/game/guildmates/cast";
+import { COMPANION_IDS } from "~/app/services/game/companions/cast";
 import { TRAVELERS } from "~/app/services/game/requests/tales";
 import companionsEn from "~/resources/locales/companions/en";
 import companionsEs from "~/resources/locales/companions/es";
@@ -18,7 +18,7 @@ import escortsEs from "~/resources/locales/requests/escorts/es";
 import type { LineMoment } from "./spoken-lines";
 
 import { LANGUAGES, translatorFor } from "./language";
-import { COMPANION_LINES, ESCORT_LINES, lineOf } from "./spoken-lines";
+import { COMPANION_LINES, ESCORT_LINES, FORERUNNER_LINES, lineOf } from "./spoken-lines";
 
 /** The most letters of a line, which take two or three rows of a bubble. */
 const LETTERS = 60;
@@ -35,10 +35,12 @@ describe("the texts", () => {
 		["en", companionsEn, escortsEn],
 		["es", companionsEs, escortsEs],
 	])("in %s have every line, and each fits", (_, companions, escorts) => {
-		expect(Object.keys(companions)).toEqual([...GUILDMATES]);
+		expect(Object.keys(companions)).toEqual([...COMPANION_IDS]);
 		expect(Object.keys(escorts)).toEqual([...TRAVELERS]);
 		let spoken = [
-			...Object.values(companions).map((moments) => [moments, COMPANION_LINES] as const),
+			...Object.entries(companions).map(
+				([who, moments]) => [moments, who === "noa" ? FORERUNNER_LINES : COMPANION_LINES] as const,
+			),
 			...Object.values(escorts).map(({ lines }) => [lines, ESCORT_LINES] as const),
 		];
 		for (let [moments, counts] of spoken) {
@@ -57,8 +59,11 @@ describe("the texts", () => {
 
 describe.each(LANGUAGES)("speaking in %s", (language) => {
 	let t = translatorFor(language);
-	let say = (who: "adventurer-1" | "neighbor-3" | "neighbor-5", moment: LineMoment, turn = 0) =>
-		lineOf(t, { who, moment, turn });
+	let say = (
+		who: "adventurer-1" | "noa" | "neighbor-3" | "neighbor-5",
+		moment: LineMoment,
+		turn = 0,
+	) => lineOf(t, { who, moment, turn });
 
 	test("goes through the lines of a moment before one comes back", () => {
 		let turns = [0, 1, 2, 3].map((turn) => say("adventurer-1", "style", turn));
@@ -72,5 +77,7 @@ describe.each(LANGUAGES)("speaking in %s", (language) => {
 		expect(say("neighbor-5", "team-blow")).toBeNull();
 		expect(say("adventurer-1", "dark")).toBeNull();
 		expect(say("neighbor-3", "joined")).toBeNull();
+		expect(say("noa", "door")).toBeTruthy();
+		expect(say("adventurer-1", "door")).toBeNull();
 	});
 });

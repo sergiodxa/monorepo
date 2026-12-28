@@ -10,7 +10,7 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
-import type { FoeSpecies, PersonId, Progress } from "../types";
+import type { FoeSpecies, Townsperson, Progress } from "../types";
 
 import { expeditions } from "../economy/expedition";
 import { gateAt } from "../growth/prayer";
@@ -109,7 +109,7 @@ function goalFor(
 export function escortToday(
 	seed: number,
 	progress: Progress,
-	people: ReadonlyArray<PersonId>,
+	people: ReadonlyArray<Townsperson>,
 ): Omit<Request, "id"> | null {
 	let { day, deepest, requests } = progress;
 	if (deepest < ESCORTS.since) return null;
@@ -134,11 +134,14 @@ export function escortToday(
 }
 
 /** Who can ask today, by whether the character meets them in the town. Whoever prays or waits for an answer does not. */
-function askersToday(seed: number, progress: Progress): { town: PersonId[]; below: PersonId[] } {
+function askersToday(
+	seed: number,
+	progress: Progress,
+): { town: Townsperson[]; below: Townsperson[] } {
 	let places = whereabouts(calendarOf(seed, progress));
 	let { taken } = progress.requests;
-	let town: PersonId[] = [];
-	let below: PersonId[] = [];
+	let town: Townsperson[] = [];
+	let below: Townsperson[] = [];
 	for (let id of ASKERS) {
 		if (taken.some(({ from }) => from === id)) continue;
 		let place = isGuildmate(id) ? places.get(id) : ({ kind: "street" } as const);
@@ -150,7 +153,7 @@ function askersToday(seed: number, progress: Progress): { town: PersonId[]; belo
 
 /** The request of a person today, or null when all of theirs were told lately or cannot be done. */
 function requestOf(
-	from: PersonId,
+	from: Townsperson,
 	morning: Morning,
 	lately: ReadonlyArray<string>,
 ): Omit<Request, "id"> | null {
@@ -210,7 +213,7 @@ export function askToday(seed: number, progress: Progress): void {
 	let count = countOn(random);
 	let [first, ...others] = random.shuffle(town);
 	let asked: Request[] = [];
-	let ask = (people: ReadonlyArray<PersonId>, most: number, lately: ReadonlyArray<string>) => {
+	let ask = (people: ReadonlyArray<Townsperson>, most: number, lately: ReadonlyArray<string>) => {
 		for (let from of people) {
 			if (asked.length >= most) return;
 			let request = requestOf(from, morning, lately);

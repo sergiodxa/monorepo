@@ -466,8 +466,8 @@ export interface Prop {
 	row: number;
 }
 
-/** Everyone who walks the town's streets. */
-export type PersonId =
+/** Everyone who has a corner of the town of their own. */
+export type Townsperson =
 	| "neighbor-1"
 	| "neighbor-2"
 	| "neighbor-3"
@@ -494,6 +494,9 @@ export type PersonId =
 	| "adventurer-18"
 	| "adventurer-19"
 	| "adventurer-20";
+
+/** Everyone who walks the town's streets, with the one who went before when they wait for a trip. */
+export type PersonId = Townsperson | "noa";
 
 /** Someone in the town, who strolls around their own corner of it. */
 export interface Person extends Vector {

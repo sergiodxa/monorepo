@@ -19,6 +19,7 @@ import { TRUST } from "~/app/services/game/companions/balance";
 import { SHARE } from "~/app/services/play/company-words";
 import { OFFER_INTENT } from "~/app/services/play/focus";
 import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
+import { drawPortrait, PORTRAIT_SIZE } from "~/resources/art/creatures/portraits";
 import { PERSON_SIZE, personFrames, personPalette } from "~/resources/art/people";
 
 import { GameDialog } from "./game-dialog";
@@ -126,6 +127,32 @@ function Paper(handle: Handle<Paper.Props>) {
 	};
 }
 
+namespace Likeness {
+	export interface Props {
+		who: Offer["who"];
+	}
+}
+
+/** How somebody looks on their paper: the one who went before has the portrait of their conversations. */
+function Likeness(handle: Handle<Likeness.Props>) {
+	return () => {
+		let { who } = handle.props;
+		if (who === "noa") {
+			let above = PERSON_SIZE.height * FIGURE - PORTRAIT_SIZE;
+			return (
+				<div mix={css({ paddingBlockStart: px(above) })}>
+					<PixelIcon {...drawPortrait("forerunner", "rest")} />
+				</div>
+			);
+		}
+		return (
+			<div style={{ scale: `${FIGURE}` }} mix={css({ transformOrigin: "0 0" })}>
+				<PixelIcon grid={personFrames(who).down[0]!} palette={personPalette(who)} />
+			</div>
+		);
+	};
+}
+
 namespace Details {
 	export interface Props {
 		t: I18n["t"];
@@ -150,9 +177,7 @@ function Details(handle: Handle<Details.Props>) {
 							outline: `${px(1)} solid ${INK.seam}`,
 						})}
 					>
-						<div style={{ scale: `${FIGURE}` }} mix={css({ transformOrigin: "0 0" })}>
-							<PixelIcon grid={personFrames(who).down[0]!} palette={personPalette(who)} />
-						</div>
+						<Likeness who={who} />
 					</div>
 					<div mix={css({ flex: "1", minInlineSize: "0" })}>
 						<h3 mix={css({ margin: "0", font: "inherit", color: INK.gold })}>

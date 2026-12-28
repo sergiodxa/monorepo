@@ -19,8 +19,8 @@ import type { CreatureId, CreatureLook } from "~/resources/art/studio/sheet";
 import type { Sheet } from "~/resources/art/studio/studio";
 
 import { calledBy } from "~/app/services/game/allies/kinds/index";
-import { COMPANIONS } from "~/app/services/game/companions/cast";
 import { escortedOf } from "~/app/services/game/companions/escorts";
+import { styleFor } from "~/app/services/game/companions/forerunner";
 import { styleOf } from "~/app/services/game/foes/adventurer";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isGuardian } from "~/app/services/game/foes/guardian";
@@ -195,7 +195,7 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	let { floor, place, progress, room } = game;
 	let slots = game.magic.progress.slots;
 	let hired = progress.company.hired.map(({ who }) => who);
-	for (let who of hired) picturesOf(who);
+	for (let who of hired) if (who !== "noa") picturesOf(who);
 	let escorted = escortedOf(game);
 	if (escorted !== null) escortedPicturesOf(escorted.mate.who);
 	let spells = [...slots.map((slot) => slot?.spell ?? ""), ...hired].join();
@@ -208,8 +208,11 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	let known = slots.flatMap((slot) => (slot === null ? [] : effectsOf(slot.spell)));
 	let called = slots.flatMap((slot) => (slot === null ? [] : alliesIn(slot.spell)));
 	if (called.length > 0) STUDIO.prepare(sized(called));
-	if (hired.some((who) => COMPANIONS[who].helper === "raven")) {
+	if (hired.some((who) => styleFor(who, progress.god).helper === "raven")) {
 		STUDIO.prepare(sized([orderOf({ id: "raven", coat: "common", condition: {} })]));
+	}
+	if (hired.includes("noa")) {
+		STUDIO.prepare(looksOf("forerunner", ["common"], progress.god));
 	}
 	let chants = [...EFFECTS.keys()].filter((name) => name.startsWith("chant/"));
 	if (place === "floor") {

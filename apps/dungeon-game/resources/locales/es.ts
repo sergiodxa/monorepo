@@ -257,6 +257,12 @@ export default {
 				"¿Un guardia con escudo? Dale la vuelta, que tarda en girar. O pegale hasta que se le rompa.",
 			third: "Volver con media bolsa es mejor que no volver. El orgullo no junta cristales.",
 		},
+		noa: {
+			name: "Noa",
+			first: "Firmaste. Bien. Esta vez, vos y yo, del mismo lado de la puerta.",
+			second: "El adelanto ya lo gasté. En sopa. Debía muchas.",
+			third: "Vos adelante y yo al lado. Bajar sin nadie ya lo probé, y no lo recomiendo.",
+		},
 		...guildmates.people,
 	},
 	gear: {

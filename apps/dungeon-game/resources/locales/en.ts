@@ -257,6 +257,13 @@ export default {
 				"A guard with a shield? Get around it, it's slow to turn. Or hit the shield until it breaks.",
 			third: "Half a bag brought home beats a full one left below. Pride doesn't pick up crystals.",
 		},
+		noa: {
+			name: "Noa",
+			first: "You signed. Good. You and me, on the same side of the door this time.",
+			second: "I already spent the advance. On soup. I owed a lot of it.",
+			third:
+				"You go ahead and I go beside you. I tried going down alone, and I do not recommend it.",
+		},
 		...guildmates.people,
 	},
 	gear: {

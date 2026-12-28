@@ -302,13 +302,15 @@ export default {
 		"visit-1": "The light up here is very loud. I will get used to it.",
 		"visit-2": "I went to see Ema. She hit me, and then she hugged me. In that order.",
 		"visit-3":
+			"I left my paper on the board at the Guild, with the others. I said we would go down, you and me. Sign it when you like.",
+		"visit-4":
 			"Outbreaks reach any floor now. That is the door. When there is one, I take the floors nobody wants.",
-		"visit-4": "It turned over last night. The cups shook. Did you feel it?",
-		"visit-5": "I do not miss the door. I miss how quiet it was.",
-		"visit-6":
-			"In the Abyss it dreams two things at once. Do not try to understand it. Look at your feet.",
+		"visit-5": "It turned over last night. The cups shook. Did you feel it?",
+		"visit-6": "I do not miss the door. I miss how quiet it was.",
 		"visit-7":
+			"In the Abyss it dreams two things at once. Do not try to understand it. Look at your feet.",
+		"visit-8":
 			"I was wrong about one thing: going down is not what wakes it. Going down alone was waking me.",
-		"visit-8": "How far did you get? No, wait. Tell me with soup.",
+		"visit-9": "How far did you get? No, wait. Tell me with soup.",
 	},
 };

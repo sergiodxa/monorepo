@@ -71,6 +71,10 @@ export default {
 			name: "Con un animal",
 			about: "Pelea junto a un animal chico que es parte del trato.",
 		},
+		duel: {
+			name: "Duelo",
+			about: "Encadena tres golpes con el arma de tu dios y después toma aire.",
+		},
 	},
 	/** What every signature move is good for. */
 	opening: "Tu próximo golpe le pega mucho más.",
@@ -158,6 +162,17 @@ export default {
 			name: "Recién forjado",
 			about: "Un martillazo directo de la fragua, que prende fuego al monstruo.",
 		},
+		noa: {
+			name: "Basta",
+			about:
+				"Da la vuelta entera con el arma y le pega a todo lo que tenga cerca. Ya sabés cómo se siente.",
+		},
+	},
+	/** What is told of the one who went before, whose place is in the square. */
+	forerunner: {
+		done: "Noa vuelve a la plaza.",
+		hurt: "El Gremio se llevó a Noa a descansar. En unos días vas a encontrar otra vez su papel en el tablón.",
+		dismiss: "Vuelve a la plaza y te devuelve tus {$price} monedas.",
 	},
 	/** The news of them on a trip. */
 	notices: {

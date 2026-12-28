@@ -11,8 +11,9 @@ import { describe, expect, test } from "vitest";
 
 import type { Offer } from "~/app/services/game/companions/hiring";
 
-import { COMPANIONS } from "~/app/services/game/companions/cast";
-import { GUILDMATES, WORSHIPS } from "~/app/services/game/guildmates/cast";
+import { COMPANION_IDS } from "~/app/services/game/companions/cast";
+import { styleFor } from "~/app/services/game/companions/forerunner";
+import { WORSHIPS } from "~/app/services/game/guildmates/cast";
 import { LANGUAGES, translatorFor } from "~/app/services/play/language";
 
 import { CompanyMenu } from "./company-menu";
@@ -20,9 +21,9 @@ import { CompanyMenu } from "./company-menu";
 /** The paper of somebody. */
 function offerOf(who: Offer["who"], change: Partial<Offer> = {}): Offer {
 	return {
-		...COMPANIONS[who],
+		...styleFor(who, "thor"),
 		who,
-		god: WORSHIPS[who],
+		god: who === "noa" ? "thor" : WORSHIPS[who],
 		floor: 12,
 		level: 3,
 		letter: "B",
@@ -67,7 +68,7 @@ async function read(
 describe.each(LANGUAGES)("in %s", (language) => {
 	let t = translatorFor(language);
 
-	test.each(GUILDMATES)("the paper of %s tells everything before signing", async (who) => {
+	test.each(COMPANION_IDS)("the paper of %s tells everything before signing", async (who) => {
 		let offer = offerOf(who);
 		let { buttons, words } = await read(t, [offer]);
 		for (let text of [

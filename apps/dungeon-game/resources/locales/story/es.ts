@@ -301,12 +301,14 @@ export default {
 		"visit-1": "La luz de acá arriba hace mucho ruido. Ya me voy a acostumbrar.",
 		"visit-2": "Fui a ver a Ema. Me pegó, y después me abrazó. En ese orden.",
 		"visit-3":
+			"Dejé mi papel en el tablón del Gremio, con los demás. Te dije que bajábamos, vos y yo. Firmalo cuando quieras.",
+		"visit-4":
 			"Ahora hay brotes en cualquier piso. Es por la puerta. Cuando hay uno, me ocupo de los pisos que nadie quiere.",
-		"visit-4": "Anoche se dio vuelta. Temblaron las tazas. ¿Lo sentiste?",
-		"visit-5": "No extraño la puerta. Extraño el silencio.",
-		"visit-6": "En el Abismo sueña dos cosas a la vez. No trates de entenderlo. Mirá dónde pisás.",
-		"visit-7":
+		"visit-5": "Anoche se dio vuelta. Temblaron las tazas. ¿Lo sentiste?",
+		"visit-6": "No extraño la puerta. Extraño el silencio.",
+		"visit-7": "En el Abismo sueña dos cosas a la vez. No trates de entenderlo. Mirá dónde pisás.",
+		"visit-8":
 			"En algo me equivoqué: bajar no lo despierta. Bajar sin nadie me estaba despertando a mí.",
-		"visit-8": "¿Hasta dónde llegaste? No, pará. Contame con una sopa.",
+		"visit-9": "¿Hasta dónde llegaste? No, pará. Contame con una sopa.",
 	},
 };

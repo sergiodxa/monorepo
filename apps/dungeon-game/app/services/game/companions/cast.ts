@@ -9,11 +9,27 @@
 import type { DamageType } from "../damage";
 import type { GuildmateId } from "../guildmates/cast";
 
-/** The ways of fighting of a companion. */
+import { GUILDMATES } from "../guildmates/cast";
+
+/** Everybody who can be hired: the adventurers of the Guild, and the one who went before once they are home. */
+export const COMPANION_IDS = [...GUILDMATES, "noa"] as const;
+
+/** Somebody who can be hired. */
+export type CompanionId = (typeof COMPANION_IDS)[number];
+
+/** Whether somebody can be hired, instead of a neighbor. */
+export function isCompanion(id: string): id is CompanionId {
+	return (COMPANION_IDS as ReadonlyArray<string>).includes(id);
+}
+
+/** The ways of fighting the Guild teaches. */
 export const WAYS = ["guard", "archer", "heavy", "quick", "mage", "caller"] as const;
 
 /** One of those ways. */
-export type FightingWay = (typeof WAYS)[number];
+export type GuildWay = (typeof WAYS)[number];
+
+/** The way of a companion: one of the Guild, or the duel of the one who went before. */
+export type FightingWay = GuildWay | "duel";
 
 /** What a companion holds in a fight; an axe is only theirs. */
 export type CompanionWeapon =
@@ -35,7 +51,7 @@ export type Helper = "raven" | "bone-hound" | "hound";
 /** What the touch of their god leaves on a foe, besides the wound: most for whoever takes the signature move. */
 export type Touch = "stun" | "push" | "pierce" | "burn" | "slow" | "poison";
 
-/** How an adventurer fights as a companion. */
+/** How somebody fights as a companion. */
 export interface CompanionStyle {
 	way: FightingWay;
 	weapon: CompanionWeapon;
@@ -47,8 +63,13 @@ export interface CompanionStyle {
 	helper?: Helper;
 }
 
+/** How an adventurer of the Guild fights. */
+export interface GuildStyle extends CompanionStyle {
+	way: GuildWay;
+}
+
 /** How each of them fights. Every one has a single signature move, so its texts go by who makes it. */
-export const COMPANIONS: Readonly<Record<GuildmateId, CompanionStyle>> = {
+export const COMPANIONS: Readonly<Record<GuildmateId, GuildStyle>> = {
 	"adventurer-1": {
 		way: "guard",
 		weapon: "long-sword",

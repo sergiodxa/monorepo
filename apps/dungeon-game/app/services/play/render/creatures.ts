@@ -32,7 +32,7 @@ import { castShadow } from "./brush";
 import { drawCreatureAt, drawEffectAt, isCreature } from "./studio";
 
 /** The distance a creature covers in each frame of its walk, in units. */
-const STRIDE = 7;
+export const STRIDE = 7;
 
 /** The seconds a creature keeps walking after its last step, so its legs do not stop between two. */
 const HALT = 0.08;
@@ -53,7 +53,7 @@ export interface Posture {
 }
 
 /** The frame of a pose some seconds after it began. */
-function played(pose: CreaturePose, seconds: number): Posture {
+export function played(pose: CreaturePose, seconds: number): Posture {
 	let { frames, loops, rate } = POSES[pose];
 	let passed = Math.max(0, Math.floor(seconds * rate));
 	return { pose, frame: loops ? passed % frames : Math.min(frames - 1, passed) };

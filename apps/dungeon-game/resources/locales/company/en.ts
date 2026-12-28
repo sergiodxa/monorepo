@@ -67,6 +67,10 @@ export default {
 		quick: { name: "Quick", about: "Runs around the monsters and strikes from the side." },
 		mage: { name: "Mage", about: "Stays behind and casts a single element." },
 		caller: { name: "Caller", about: "Fights beside a small animal of their own." },
+		duel: {
+			name: "Duel",
+			about: "Three hits in a chain with the weapon of your god, and then a breath.",
+		},
 	},
 	/** What every signature move is good for. */
 	opening: "Your next hit on it does much more.",
@@ -151,6 +155,17 @@ export default {
 			name: "Red-Hot",
 			about: "A blow straight from the forge that sets the monster on fire.",
 		},
+		noa: {
+			name: "Enough",
+			about:
+				"A whole turn with the weapon that hits everything close by. You already know how it feels.",
+		},
+	},
+	/** What is told of the one who went before, whose place is in the square. */
+	forerunner: {
+		done: "Noa goes back to the square.",
+		hurt: "The Guild took Noa home to rest. In a few days their paper will be on the board again.",
+		dismiss: "They go back to the square and give you your {$price} coins back.",
 	},
 	/** The news of them on a trip. */
 	notices: {

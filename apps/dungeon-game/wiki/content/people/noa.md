@@ -39,14 +39,28 @@ It is a fight, with the style of your own god: see [[enemies/forerunner|how to w
 
 <spoiler title="For whoever has finished the story">
 
-Noa goes home. From then on you find them in the main square, in front of the way down, and each time you stop to talk there is something new: eight things in all, and then all but the first two come around again.
+Noa goes home. From then on you find them in the main square, in front of the way down, and each time you stop to talk there is something new: nine things in all, and then all but the first two come around again.
 
 > {{name story.visits.visit-1}}
 >
 > {{name story.visits.visit-2}}
 >
-> {{name story.visits.visit-7}}
+> {{name story.visits.visit-8}}
 
-Noa also explains why [[Outbreaks]] now reach any floor, and gives one good piece of advice for the Abyss: look at your feet. They come to talk, not to fight beside you.
+Noa also explains why [[Outbreaks]] now reach any floor, and gives one good piece of advice for the Abyss: look at your feet.
+
+### Going down together
+
+Noa can be your companion. Once they are home, their paper is on the notice board of [[The Guild]] every morning, below the others, and everything in [[town/companions|Companions]] goes for them too: the price, the trust, the share of the crystals and the two places. Their paper is missing only while they rest.
+
+- **{{name company.ways.duel.name}}.** {{name company.ways.duel.about}} They change weapon if you change god, as they did at the door.
+- **{{name company.signatures.noa.name}}.** {{name company.signatures.noa.about}} It is the turn from the end of your fight, and it hurts every enemy close to them, but leaves open only the one they were after.
+- With a bow they keep their distance, and walk up to the enemy only for that turn.
+
+While you have a contract they wait beside the entrance of the dungeon, and their place in the square is empty. If they fall below, the Guild brings them home as it does anybody, and you find them in the square while they rest.
+
+They know the way, so they have things to say by the fires and in the cities, and a few words when the two of you are back on floor {{world.DEPTHS.last}}.
+
+They never join an outbreak on their own. They are there only if you hired them for that trip.
 
 </spoiler>

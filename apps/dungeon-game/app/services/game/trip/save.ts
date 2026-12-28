@@ -19,8 +19,8 @@ import type { StratumId } from "../world/types";
 
 import { ALLY_KINDS } from "../allies/kinds/index";
 import { CRYSTAL_VALUES } from "../balance";
+import { COMPANION_IDS } from "../companions/cast";
 import { TRAITS } from "../foes/traits";
-import { GUILDMATES } from "../guildmates/cast";
 import { SAVED_SPELL } from "../magic/progress";
 import { TRAVELERS } from "../requests/tales";
 import { SPECIES } from "../types";
@@ -171,7 +171,7 @@ const BODY = {
 	knelt: s.optional(AMOUNT),
 };
 
-const COMPANION = s.object({ who: s.enum_(GUILDMATES), ...BODY });
+const COMPANION = s.object({ who: s.enum_(COMPANION_IDS), ...BODY });
 
 const ESCORT = s.object({ who: s.enum_(TRAVELERS), ...BODY });
 

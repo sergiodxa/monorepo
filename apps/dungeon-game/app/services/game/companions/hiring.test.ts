@@ -17,7 +17,7 @@ import { STANDINGS } from "../balance";
 import { ADVENTURERS } from "../economy/state";
 import { Game, NO_CONTROLS } from "../engine";
 import { isSolid } from "../floor";
-import { GUILDMATES } from "../guildmates/cast";
+import { GUILDMATES, isGuildmate } from "../guildmates/cast";
 import { awayToday, calendarOf, whereabouts } from "../guildmates/whereabouts";
 import { wayTo } from "../movement";
 import { readSave } from "../save";
@@ -108,7 +108,7 @@ describe("the board", () => {
 	test("has only people who are at the Guild, and leaves two of those who bring the news free", () => {
 		for (let day of DAYS) {
 			let progress = progressOn(day);
-			let names = namesToday(9, progress);
+			let names = namesToday(9, progress).filter(isGuildmate);
 			let places = whereabouts(calendarOf(9, progress));
 			for (let name of names) expect(places.get(name)).toEqual({ kind: "guild" });
 			expect(ADVENTURERS.filter((id) => names.includes(id)).length).toBeLessThanOrEqual(1);

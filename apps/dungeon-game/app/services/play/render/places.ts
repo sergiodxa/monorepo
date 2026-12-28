@@ -38,6 +38,7 @@ import { dummyFrame } from "~/resources/art/town/services";
 import type { Brush, Scene, Standing } from "./scene";
 
 import { castShadow, drawBody, stride } from "./brush";
+import { drawWaiting } from "./companions/forerunner";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
 import { awaitedStands } from "./requests";
@@ -512,7 +513,8 @@ export function peopleOf(brush: Brush, scene: Scene): Standing[] {
 	let { artwork, game } = scene;
 	let people: Standing[] = game.people.map((person) => ({
 		y: person.y,
-		draw: () => drawPerson(brush, artwork, person),
+		draw: () =>
+			person.id === "noa" ? drawWaiting(brush, scene, person) : drawPerson(brush, artwork, person),
 	}));
 	people.push(...visitorsOf(brush, scene));
 	for (let keeper of keepersOf(game)) {

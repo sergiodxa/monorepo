@@ -7,7 +7,7 @@
  */
 
 import type { Teammate } from "../allies/state";
-import type { GuildmateId } from "../guildmates/cast";
+import type { CompanionId } from "../companions/cast";
 import type { SpellId } from "../magic/spells";
 import type { Foe, FoeAction, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
@@ -133,7 +133,7 @@ export interface FoeMind {
 	/** Seconds until the character's gear answers its blows on allies again, and until that can stun it. */
 	answered: { any: number; stun: number };
 	/** The opening a companion left in it: the seconds left, the ones it had, and who did. */
-	opened: { left: number; lasts: number; by: GuildmateId } | null;
+	opened: { left: number; lasts: number; by: CompanionId } | null;
 	/** Whether the fire or the poison on it is a companion's, so none of it counts as the character's. */
 	isAiledByMate: boolean;
 	/** How many companions its life already counts. */

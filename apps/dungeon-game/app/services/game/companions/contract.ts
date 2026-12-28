@@ -7,8 +7,9 @@
  */
 
 import type { Game } from "../engine";
-import type { GuildmateId } from "../guildmates/cast";
 import type { Progress, Vector } from "../types";
+
+import type { CompanionId } from "./cast";
 
 import { BOARD, PAY, TRUST } from "./balance";
 import { trustOf, tripsWith } from "./state";
@@ -38,7 +39,7 @@ export function noteFeat({ floor, progress }: Game): void {
 }
 
 /** Counts one more trip finished with somebody, and tells it when their trust grows. */
-function growTrust(game: Game, who: GuildmateId): void {
+function growTrust(game: Game, who: CompanionId): void {
 	let { progress } = game;
 	let before = trustOf(progress, who);
 	let others = progress.company.trips.filter((one) => one.who !== who);
@@ -72,7 +73,7 @@ export function voidContracts(progress: Progress): void {
 }
 
 /** Takes somebody who cannot go on back to the Guild, where they rest for some days. */
-export function carryHome(game: Game, who: GuildmateId, at: Vector): void {
+export function carryHome(game: Game, who: CompanionId, at: Vector): void {
 	let { company, day } = game.progress;
 	let resting = company.resting.filter((one) => one.who !== who && day < one.until);
 	game.progress.company = {

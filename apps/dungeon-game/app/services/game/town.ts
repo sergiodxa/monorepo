@@ -8,7 +8,7 @@
  */
 
 import type { HomeStage } from "./economy/state";
-import type { Building, Fixture, PersonId, Prop, PropKind, Room, Vector } from "./types";
+import type { Building, Fixture, Prop, PropKind, Room, Townsperson, Vector } from "./types";
 
 import { isSolid, TILE } from "./floor";
 import { stageOf } from "./homes";
@@ -328,7 +328,7 @@ export function townMap(stage: HomeStage): TownMap {
 }
 
 /** Where each person of the town spends the day, in tiles. */
-export const POSTS: Readonly<Record<PersonId, { column: number; row: number }>> = {
+export const POSTS: Readonly<Record<Townsperson, { column: number; row: number }>> = {
 	"neighbor-1": { column: 24, row: 20 },
 	"neighbor-2": { column: 37, row: 29 },
 	"neighbor-3": { column: 15, row: 30 },

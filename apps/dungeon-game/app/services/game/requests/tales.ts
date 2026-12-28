@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { PartKind, PersonId } from "../types";
+import type { PartKind, Townsperson } from "../types";
 
 /** The things people lose below or send there, each with a drawing. */
 export const THINGS = [
@@ -104,7 +104,7 @@ export const TALES = {
 	"adventurer-18": [find("hammer"), deliver("stone", "elvira"), TOGETHER],
 	"adventurer-19": [find("mask"), TOGETHER, MEET],
 	"adventurer-20": [find("bird"), bring("wing"), deliver("bird", "elvira")],
-} as const satisfies Readonly<Record<PersonId, ReadonlyArray<Tale>>>;
+} as const satisfies Readonly<Record<Townsperson, ReadonlyArray<Tale>>>;
 
 /**
  * The neighbors who may ask to be taken to a floor. None of them keeps a counter of the town, and Pipa is too
@@ -116,10 +116,10 @@ export const TRAVELERS = [
 	"neighbor-4",
 	"neighbor-5",
 	"neighbor-6",
-] as const satisfies ReadonlyArray<PersonId>;
+] as const satisfies ReadonlyArray<Townsperson>;
 
 /** One of those neighbors. */
 export type Traveler = (typeof TRAVELERS)[number];
 
 /** Everybody who may ask for something. */
-export const ASKERS = Object.keys(TALES) as [PersonId, ...PersonId[]];
+export const ASKERS = Object.keys(TALES) as [Townsperson, ...Townsperson[]];

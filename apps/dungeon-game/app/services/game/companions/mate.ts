@@ -10,17 +10,16 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
-import type { Companion, CompanionForm } from "../allies/state";
-import type { GuildmateId } from "../guildmates/cast";
-import type { Facing, PersonId, Vector, WeaponKind } from "../types";
+import type { Companion, FighterForm } from "../allies/state";
+import type { Facing, GodId, PersonId, Vector, WeaponKind } from "../types";
 
 import { standAt } from "../allies/state";
 import { WEAPONS } from "../balance";
 
-import type { CompanionStyle, CompanionWeapon, Helper } from "./cast";
+import type { CompanionId, CompanionStyle, CompanionWeapon, Helper } from "./cast";
 
 import { FIGHTS, HOLDS, LIVES, SIGNATURE } from "./balance";
-import { COMPANIONS } from "./cast";
+import { DUEL, styleFor } from "./forerunner";
 
 /** The one a caller calls, which goes for their foes and comes back. Nothing reaches it. */
 export interface HelperAt extends Vector {
@@ -39,7 +38,7 @@ export interface Bond {
 
 /** What makes somebody a companion. */
 export interface Mate extends Bond {
-	who: GuildmateId;
+	who: CompanionId;
 	style: CompanionStyle;
 	/** Seconds until their signature move is ready, and whether what they do now is that. */
 	waits: number;
@@ -57,7 +56,7 @@ export interface Mate extends Bond {
 }
 
 /** The numbers of each style, made the first time somebody fights with it. */
-const FORMS = new Map<CompanionStyle, CompanionForm>();
+const FORMS = new Map<CompanionStyle, FighterForm>();
 
 /** The weapon of the character whose blow reaches as far as one of a companion's. */
 function likenessOf(weapon: CompanionWeapon): WeaponKind {
@@ -65,15 +64,22 @@ function likenessOf(weapon: CompanionWeapon): WeaponKind {
 }
 
 /** What somebody fights as. */
-function formOf(style: CompanionStyle): CompanionForm {
+function formOf(style: CompanionStyle): FighterForm {
 	let { damage, offhand, way, weapon } = style;
-	let life = { from: LIVES[way], to: LIVES[way] };
+	let most = way === "duel" ? DUEL.life : LIVES[way];
+	let life = { from: most, to: most };
 	let guards = { front: offhand === "shield" ? HOLDS.shield : 1, rest: 1 };
 	let shared = { damage, life, guards, isFirm: way === "heavy" };
-	let fight = FIGHTS[way];
-	if ("shot" in fight) return { ...shared, ...fight, arc: 0 };
 	let { arc, reach } = WEAPONS[likenessOf(weapon)].chain[0]!;
-	return { ...shared, ...fight, reach, arc: Math.max(HOLDS.arc, arc) };
+	if (way === "duel") {
+		let bow = weapon === "bow" ? { ...FIGHTS.archer, presses: DUEL.presses, chain: undefined } : {};
+		return { ...shared, reach, arc: Math.max(HOLDS.arc, arc), ...DUEL, life, ...bow };
+	}
+	let around = way === "heavy" ? SIGNATURE.around : null;
+	let signature = { windup: SIGNATURE.windup[way], around };
+	let fight = FIGHTS[way];
+	if ("shot" in fight) return { ...shared, ...fight, signature, arc: 0 };
+	return { ...shared, signature, ...fight, reach, arc: Math.max(HOLDS.arc, arc) };
 }
 
 /** A moment between two, by the stream of somebody. */
@@ -81,9 +87,14 @@ export function between(random: SeededRandom, { from, to }: { from: number; to: 
 	return from + random.next() * (to - from);
 }
 
-/** Somebody hired, at a point of a room, whole and with nobody to fight yet. */
-export function createCompanion(who: GuildmateId, at: Vector, seed: string): Companion {
-	let style = COMPANIONS[who];
+/** Somebody hired by a character of a god, at a point of a room, whole and with nobody to fight yet. */
+export function createCompanion(
+	who: CompanionId,
+	at: Vector,
+	seed: string,
+	god: GodId | null = null,
+): Companion {
+	let style = styleFor(who, god);
 	let form = FORMS.get(style) ?? formOf(style);
 	FORMS.set(style, form);
 	let random = createRandom(`${seed}/companion/${who}`);

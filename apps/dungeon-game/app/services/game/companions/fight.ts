@@ -141,11 +141,21 @@ function ready(game: Game, ally: Companion, foe: Foe): void {
 	game.emit(mate.isSigning ? "companion-signal" : "ally-ready", ally, { who });
 }
 
+/** How near the foe has to be for what comes next: whoever shoots walks up to it for a move that lands all around. */
+function reachOf({ form }: Companion, isSigning: boolean): number {
+	let { reach, shot, signature } = form;
+	return shot !== undefined && isSigning && signature.around !== null
+		? signature.around * CLOSES
+		: reach;
+}
+
 /** Goes for a foe, and begins an attack once it is within reach. */
 function approach(game: Game, ally: Companion, foe: Foe, seconds: number): void {
 	let { form, mate } = ally;
-	if (form.shot !== undefined && giveGround(game, ally, form.shot.keeps * 0.6, seconds)) return;
-	let isNear = distanceOf(ally, foe) <= (form.shot === undefined ? form.reach - 3 : form.reach);
+	let reach = reachOf(ally, isTimeToSign(game, ally, foe));
+	let isShooting = form.shot !== undefined && reach === form.reach;
+	if (isShooting && giveGround(game, ally, form.shot!.keeps * 0.6, seconds)) return;
+	let isNear = distanceOf(ally, foe) <= (isShooting ? reach : reach - 3);
 	let spot = spotBy(game, ally, foe);
 	let isPlaced = spot === foe || distanceOf(ally, spot) < 8;
 	if (isNear && canReach(game, ally, foe) && isPlaced) {
@@ -188,16 +198,16 @@ function shoot(game: Game, ally: Companion, aim: Vector, foe: Foe | null): void 
 	game.emit("ally-cast", ally, { who: mate.who });
 }
 
-/** Lands a blow on whoever is ahead. The signature move of a heavy weapon reaches all around, and opens only its foe. */
+/** Lands a blow on whoever is ahead. A signature move that reaches all around opens only its foe. */
 function strike(game: Game, ally: Companion, aim: Vector, target: Foe | null): void {
 	let { form, mate } = ally;
 	let { arc, reach } = form;
-	let isAround = mate.isSigning && mate.style.way === "heavy";
+	let around = mate.isSigning ? form.signature.around : null;
 	game.emit("ally-swing", ally, { who: mate.who });
 	let opened = false;
 	let near = game.room.foes.filter((foe) => {
 		let far = distanceOf(ally, foe);
-		if (isAround && far <= SIGNATURE.around) return true;
+		if (around !== null) return far <= around;
 		let way = directionTo(ally, foe);
 		return far <= reach + 4 && (far < 10 || way.x * aim.x + way.y * aim.y >= Math.cos(arc));
 	});
@@ -207,14 +217,15 @@ function strike(game: Game, ally: Companion, aim: Vector, target: Foe | null): v
 		let direction = directionTo(ally, foe);
 		if (hitWithCompanion(game, ally, foe, { direction, isOpener })) opened = true;
 	}
-	if (isAround) game.emit("ally-slam", ally, { who: mate.who, radius: SIGNATURE.around });
+	if (around !== null) game.emit("ally-slam", ally, { who: mate.who, radius: around });
 }
 
 /** Follows the foe with the aim and the feet through a signal, and lands the attack as it ends. */
 function windUp(game: Game, ally: Companion, seconds: number): void {
 	let { action, form, mate, target } = ally;
 	if (action.kind !== "windup") return;
-	let length = mate.isSigning ? SIGNATURE.windup[mate.style.way] : form.windup;
+	let length = mate.isSigning ? form.signature.windup : form.windup;
+	let reach = reachOf(ally, mate.isSigning);
 	let isThere = target !== null && isForCompanions(game, target) && game.room.foes.includes(target);
 	if (!isThere || (!isFighting(game) && !mate.isSigning)) {
 		mate.isSigning = false;
@@ -222,22 +233,27 @@ function windUp(game: Game, ally: Companion, seconds: number): void {
 		return;
 	}
 	if (action.time < length * FOLLOWS) {
-		if (distanceOf(ally, target!) > form.reach * GIVES_UP) {
+		if (distanceOf(ally, target!) > reach * GIVES_UP) {
 			mate.isSigning = false;
 			turnTo(ally, { kind: "free", time: 0 });
 			return;
 		}
 		action.aim = directionTo(ally, target!);
 		ally.facing = facingOf(action.aim);
-		if (distanceOf(ally, target!) > form.reach * CLOSES)
+		if (distanceOf(ally, target!) > reach * CLOSES)
 			walk(game, ally, action.aim, form.presses, seconds);
 	}
 	if (action.time < length) return;
 	let { aim } = action;
 	turnTo(ally, { kind: "strike", time: 0, aim, struck: new Set() });
-	if (form.shot === undefined) strike(game, ally, aim, target);
+	if (form.shot === undefined || reach !== form.reach) strike(game, ally, aim, target);
 	else shoot(game, ally, aim, target);
 	if (mate.isSigning) mate.waits = between(mate.random, SIGNATURE.waits);
+}
+
+/** The seconds somebody rests after a hit: a whole rest, or a moment in the middle of a chain. */
+function restOf({ form: { chain, rest }, turn }: Companion): number {
+	return chain === undefined || turn % chain.hits === 0 ? rest : chain.rest;
 }
 
 /** Runs what somebody is doing for a step. */
@@ -252,12 +268,12 @@ function stepAction(game: Game, ally: Companion, seconds: number): void {
 			return;
 		case "strike":
 			if (action.time < form.strike) return;
-			ally.turn++;
+			ally.turn = mate.isSigning ? 0 : ally.turn + 1;
 			mate.isSigning = false;
 			turnTo(ally, { kind: "rest", time: 0 });
 			return;
 		case "rest":
-			if (action.time >= form.rest) turnTo(ally, { kind: "free", time: 0 });
+			if (action.time >= restOf(ally)) turnTo(ally, { kind: "free", time: 0 });
 			else if (!lookOut(game, ally, seconds) && !clearLine(game, ally, seconds)) {
 				if (form.shot !== undefined) giveGround(game, ally, form.shot.keeps, seconds);
 				stepAside(game, ally, seconds);

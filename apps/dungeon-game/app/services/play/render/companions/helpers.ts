@@ -12,7 +12,6 @@ import type { CreaturePose } from "~/resources/art/creatures/creature";
 import type { View } from "~/resources/art/hero";
 import type { HoundPose } from "~/resources/art/hounds";
 
-import { SIGNATURE } from "~/app/services/game/companions/balance";
 import { POSES } from "~/resources/art/creatures/creature";
 import { snap } from "~/resources/art/sprite";
 
@@ -41,7 +40,7 @@ interface Doing {
 /** What the helper of somebody is doing now. */
 function doingOf({ game, time }: Scene, ally: Companion, helper: HelperAt): Doing {
 	let { action, form, mate } = ally;
-	let length = mate.isSigning ? SIGNATURE.windup.caller : form.windup;
+	let length = mate.isSigning ? form.signature.windup : form.windup;
 	return {
 		isSent: game.darts.some(({ owner }) => owner === ally),
 		isMoving: isMoving(helper, time),

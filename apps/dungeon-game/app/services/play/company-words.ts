@@ -12,7 +12,7 @@ import type { Offer } from "~/app/services/game/companions/hiring";
 import type { GameEvent, PersonId, Progress } from "~/app/services/game/types";
 
 import { PAY, PLACES } from "~/app/services/game/companions/balance";
-import { isGuildmate } from "~/app/services/game/guildmates/cast";
+import { isCompanion } from "~/app/services/game/companions/cast";
 
 import type { Spoken } from "./spoken-lines";
 
@@ -58,9 +58,13 @@ export function companyNews(t: I18n["t"], events: ReadonlyArray<GameEvent>): str
 		if (kind === "knelt" || kind === "helped-up")
 			partings.push(t(`company.notices.${kind}`, { name }));
 		if (kind === "trust-grew") trust.push(t("company.notices.trust", { name }));
-		if (!isGuildmate(who)) continue;
+		if (!isCompanion(who)) continue;
 		if (kind === "companion-left" && parting !== undefined && parting !== "fell")
-			partings.push(t(`company.notices.${parting}`, { name }));
+			partings.push(
+				who === "noa"
+					? t(`company.forerunner.${parting}`)
+					: t(`company.notices.${parting}`, { name }),
+			);
 	}
 	return hasFallen ? trust : [...partings, ...trust];
 }

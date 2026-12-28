@@ -48,6 +48,12 @@ Te siguen por las puertas y las escaleras, nunca te tapan el paso, y tus golpes 
 
 La página de cada persona, en [[La gente del pueblo]], dice cómo pelea. Los [[Aliados]] de tus hechizos van aparte: no le sacan el lugar a nadie.
 
+<spoiler title="Para quien terminó la historia">
+
+Al tablón se suma un papel más, todas las mañanas, debajo de los otros: el de [[people/noa|Noa]], que pelea a su manera.
+
+</spoiler>
+
 ## Aperturas y golpes en equipo
 
 Cada acompañante tiene un golpe propio, y lo usa cada {{companions.SIGNATURE.waits.from}} a {{companions.SIGNATURE.waits.to}} segundos de pelea. Deja al enemigo abierto, con marcas alrededor, por {{companions.OPENING.lasts.0}} segundos, o hasta {{companions.OPENING.lasts.3}} con alguien que te tiene confianza.

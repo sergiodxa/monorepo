@@ -8,16 +8,16 @@
 
 import * as s from "remix/data-schema";
 
-import type { GuildmateId } from "../guildmates/cast";
 import type { PersonId, Progress } from "../types";
 
-import { GUILDMATES } from "../guildmates/cast";
+import type { CompanionId } from "./cast";
 
 import { TRUST } from "./balance";
+import { COMPANION_IDS } from "./cast";
 
 /** Somebody hired, from the advance until their trip ends or they go home. */
 export interface Contract {
-	who: GuildmateId;
+	who: CompanionId;
 	/** The coins of the advance, which dismissing them in the town gives back. */
 	paid: number;
 	/** The day they were hired on. */
@@ -31,9 +31,9 @@ export interface CompanyProgress {
 	/** Who is hired now, in the order they were. */
 	hired: Contract[];
 	/** The trips finished with each one, which is what their trust is made of. */
-	trips: { who: GuildmateId; count: number }[];
+	trips: { who: CompanionId; count: number }[];
 	/** Who was carried home: the day it was, and the first one they can be hired on again. */
-	resting: { who: GuildmateId; from: number; until: number }[];
+	resting: { who: CompanionId; from: number; until: number }[];
 	/** What the companions are still owed of the crystals, always less than one. */
 	owed: number;
 	/** Whether this trip already had a boss beaten or a mission won, which is enough for their trust. */
@@ -48,7 +48,7 @@ export const COMPANY_SCHEMA = s.object({
 	hired: s.defaulted(
 		s.array(
 			s.object({
-				who: s.enum_(GUILDMATES),
+				who: s.enum_(COMPANION_IDS),
 				paid: s.number(),
 				day: s.number(),
 				guestOf: s.optional(s.string()),
@@ -56,9 +56,12 @@ export const COMPANY_SCHEMA = s.object({
 		),
 		() => [],
 	),
-	trips: s.defaulted(s.array(s.object({ who: s.enum_(GUILDMATES), count: s.number() })), () => []),
+	trips: s.defaulted(
+		s.array(s.object({ who: s.enum_(COMPANION_IDS), count: s.number() })),
+		() => [],
+	),
 	resting: s.defaulted(
-		s.array(s.object({ who: s.enum_(GUILDMATES), from: s.number(), until: s.number() })),
+		s.array(s.object({ who: s.enum_(COMPANION_IDS), from: s.number(), until: s.number() })),
 		() => [],
 	),
 	owed: s.defaulted(s.number(), 0),
@@ -74,7 +77,7 @@ export function noCompany(): CompanyProgress {
 export type WithCompany = Pick<Progress, "company">;
 
 /** Whether somebody is hired. */
-export function isHired({ company }: WithCompany, who: GuildmateId): boolean {
+export function isHired({ company }: WithCompany, who: CompanionId): boolean {
 	return company.hired.some((one) => one.who === who);
 }
 

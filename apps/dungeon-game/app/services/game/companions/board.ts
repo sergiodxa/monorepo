@@ -13,9 +13,12 @@ import type { GuildmateId } from "../guildmates/cast";
 import type { Progress } from "../types";
 
 import { ADVENTURERS } from "../economy/state";
-import { guildOf } from "../guildmates/cast";
+import { guildOf, isGuildmate } from "../guildmates/cast";
 import { absentToday } from "../guildmates/lost";
 import { hasStanding } from "../reputation";
+import { isGuardianHome } from "../world/story";
+
+import type { CompanionId } from "./cast";
 
 import { BOARD, PLACES } from "./balance";
 
@@ -42,7 +45,7 @@ function isNewsBearer(id: GuildmateId | null): boolean {
 /** Whether somebody is recovering at the Guild from the trip they were carried home from. */
 export function isResting(
 	{ company, day }: Pick<Progress, "company" | "day">,
-	who: GuildmateId,
+	who: CompanionId,
 ): boolean {
 	return company.resting.some((one) => one.who === who && day < one.until);
 }
@@ -72,17 +75,22 @@ function namesPosted(seed: number, progress: BoardProgress): GuildmateId[] {
 	return names;
 }
 
-/** Who offers their company today and can still be hired, in the order of the board. */
-export function namesToday(seed: number, progress: BoardProgress): GuildmateId[] {
+/**
+ * Who offers their company today and can still be hired, in the order of the board. The one who went before
+ * has a paper below the others every day since they came home.
+ */
+export function namesToday(seed: number, progress: BoardProgress): CompanionId[] {
 	let hired = progress.company.hired.map(({ who }) => who);
-	return namesPosted(seed, progress).filter(
+	let posted: CompanionId[] = namesPosted(seed, progress);
+	return [...posted, ...(isGuardianHome(progress.world) ? (["noa"] as const) : [])].filter(
 		(id) => !hired.includes(id) && !isResting(progress, id),
 	);
 }
 
 /**
  * Where the companions keep some of the adventurers today, for the places of everybody else to agree: who
- * is hired, and who stays at the Guild for the board or to rest. Somebody hired today is in both.
+ * is hired, and who stays at the Guild for the board or to rest. Somebody hired today is in both. The one who
+ * went before has a place of their own in the square.
  */
 export function postedToday(
 	seed: number,
@@ -91,8 +99,8 @@ export function postedToday(
 	let { company, day } = progress;
 	let resting = company.resting.filter(({ until }) => day < until).map(({ who }) => who);
 	return {
-		away: company.hired.map(({ who }) => who),
-		guild: [...new Set([...resting, ...namesPosted(seed, progress)])],
+		away: company.hired.map(({ who }) => who).filter(isGuildmate),
+		guild: [...new Set([...resting.filter(isGuildmate), ...namesPosted(seed, progress)])],
 	};
 }
 

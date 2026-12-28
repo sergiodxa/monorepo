@@ -112,11 +112,19 @@ export interface CompanionForm extends Omit<AllyData, "isElemental" | "spell"> {
 	spell?: undefined;
 }
 
+/** What somebody hired fights as, with the move that opens a foe. */
+export interface FighterForm extends CompanionForm {
+	/** The seconds of the longer signal of their signature move, and the pixels it reaches all around, if it does. */
+	signature: { windup: number; around: number | null };
+	/** The hits they land in a row before a whole rest, and the seconds between two of them. */
+	chain?: { hits: number; rest: number };
+}
+
 /** Somebody hired at the Guild, who fights beside the character for a trip. */
 export interface Companion extends Beside {
 	kind: "companion";
 	mate: Mate;
-	form: CompanionForm;
+	form: FighterForm;
 }
 
 /** What a neighbor on their way to a floor has. */

@@ -15,7 +15,7 @@ import type { Stance } from "~/resources/art/wield";
 
 import { DODGE } from "~/app/services/game/balance";
 import { facingOf } from "~/app/services/game/combat";
-import { ROLL, SIGNATURE } from "~/app/services/game/companions/balance";
+import { ROLL } from "~/app/services/game/companions/balance";
 import { place, snap } from "~/resources/art/sprite";
 
 import type { SpellLight } from "../magic/drawing";
@@ -31,6 +31,7 @@ import { drawEffectAt, toned } from "../studio";
 
 import type { CompanionPictures } from "./pictures";
 
+import { drawForerunner } from "./forerunner";
 import { drawHelper } from "./helpers";
 import { gearOf, picturesOf } from "./pictures";
 
@@ -51,12 +52,12 @@ function actionOf(ally: Companion): HeroAction {
 		return { kind: "dodge", time: (action.time / ROLL.time) * DODGE.time } as HeroAction;
 	}
 	if (sinceHit < FLASH) return { kind: "stagger", time: 0, length: FLASH };
-	let { offhand, weapon, way } = mate.style;
+	let { offhand, weapon } = mate.style;
 	let isPaired = offhand === "twin" && weapon !== "cestus";
 	return attackAs(ally, {
 		weapon: weapon === "axe" ? "short-sword" : weapon,
 		hand: isPaired && turn % 2 === 1 ? "left" : "right",
-		windup: mate.isSigning ? SIGNATURE.windup[way] : form.windup,
+		windup: mate.isSigning ? form.signature.windup : form.windup,
 		strike: form.strike,
 		step: weapon === "cestus" ? turn % 2 : 0,
 		isHeavy: mate.isSigning,
@@ -121,6 +122,10 @@ function drawKneeling(brush: Brush, { poses }: CompanionPictures, ally: Companio
 function drawCompanion(brush: Brush, scene: Scene, ally: Companion): void {
 	let { context } = brush;
 	let { who } = ally.mate;
+	if (who === "noa") {
+		drawForerunner(brush, scene, ally);
+		return;
+	}
 	castShadow(brush, ally.x, ally.y);
 	let pictures = picturesOf(who);
 	if (pictures === null) {
@@ -160,7 +165,7 @@ function drawGathering(
 ): void {
 	let shot = SPELL_SHOTS[mate.style.damage];
 	if (mate.style.way !== "mage" || action.kind !== "windup" || shot === undefined) return;
-	let length = mate.isSigning ? SIGNATURE.windup.mage : form.windup;
+	let length = mate.isSigning ? form.signature.windup : form.windup;
 	let size = 0.3 + (mate.isSigning ? 1 : 0.7) * Math.min(1, action.time / length);
 	drawEffectAt(brush, shot.effect, { x: x + action.aim.x * 10, y: y - 14 }, { time, size });
 }
@@ -180,8 +185,8 @@ export function drawCompanionShot(
 	{ mate }: Companion,
 	{ isOpener, turn, x, y }: Vector & { turn: number; isOpener: boolean },
 ): void {
-	let { damage, way } = mate.style;
-	if (way === "archer") {
+	let { damage, way, weapon } = mate.style;
+	if (weapon === "bow") {
 		castShadow(brush, x, y + 6, 0.5);
 		hold(brush, artwork.arms.arrows.iron, { x, y: y - 4, turn, from: [9, 2.5] });
 		return;

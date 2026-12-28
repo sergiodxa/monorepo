@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FightingWay, Touch } from "./cast";
+import type { GuildWay, Touch } from "./cast";
 
 /**
  * The notice board: how many offer their company each day, at least and at most, of whom one at most brings
@@ -46,7 +46,7 @@ export const LIVES = {
 	quick: 3.4,
 	mage: 2.7,
 	caller: 3,
-} as const satisfies Record<FightingWay, number>;
+} as const satisfies Record<GuildWay, number>;
 
 /**
  * The attacks of each way, in seconds, pixels and shares of a hit. `share` is what each one has of the power

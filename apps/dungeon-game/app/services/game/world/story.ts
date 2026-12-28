@@ -134,7 +134,7 @@ export const SCENES = {
 export type SceneId = keyof typeof SCENES;
 
 /** How many things they say in the city, one for each visit, before starting over with the later ones. */
-export const VISITS = { all: 8, first: 2 } as const;
+export const VISITS = { all: 9, first: 2 } as const;
 
 /** What is said before the fight, or null when nobody guards the door any more. */
 export function sceneAtDoor({ story }: WorldProgress): SceneId | null {

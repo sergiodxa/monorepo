@@ -10,7 +10,7 @@ import { unwrap } from "@sdxc/result";
 
 import type { Likeness } from "~/app/services/game/look";
 import type { Stranger } from "~/app/services/game/requests/tales";
-import type { Keeper, PersonId as Townsperson } from "~/app/services/game/types";
+import type { Keeper, PersonId as Walker } from "~/app/services/game/types";
 
 import type { FightFrames, HeroFrames, Outfit, View } from "./hero";
 import type { Grid, Palette, Picture } from "./sprite";
@@ -1268,7 +1268,7 @@ const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
 /** Everybody there is a drawing of. */
 export type PersonId =
-	| Townsperson
+	| Walker
 	| Keeper["id"]
 	| "carrier"
 	| "keeper-bank"
@@ -1914,6 +1914,30 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		pieces: [STRAPS, STRAW_HAT, MOUSTACHE],
 		colors: { x: "#386048", X: "#203c30" },
 		hasTrousers: true,
+	},
+	noa: {
+		look: {
+			hair: "long",
+			hairColor: "blond",
+			eyes: "gray",
+			skin: "pale",
+			cloth: "green-silver",
+			paint: null,
+		},
+		outfit: { head: null, body: "orichalcum", feet: "orichalcum" },
+		colors: {
+			l: "#fff8e4",
+			h: "#f0dcb0",
+			H: "#c8a078",
+			b: "#3c9c74",
+			a: "#24785a",
+			A: "#17503e",
+			u: "#5c5468",
+			v: "#3a3444",
+			V: "#25202e",
+			t: "#3cb484",
+			T: "#17503e",
+		},
 	},
 };
 

@@ -1574,6 +1574,7 @@ champions from floor 5.
   adventurer comes along for it without charging. A monster somebody asks about always has a name.
 - Neighbors who are not adventurers may ask to be taken to a floor, at most two below the deepest one reached.
   They follow the character and never fight, so they are a burden, and they pay more than other requests.
+- Noa can be hired too, once beaten and back in the town.
 
 **Proposed**
 
@@ -1599,6 +1600,13 @@ champions from floor 5.
   button beside them. Otherwise the Guild takes them home, where they rest for two days, in both modes. When the
   character falls, the trip ends for everyone.
 - They speak now and then in a bubble, in words of their own, which leaves foes, signs and dangers in sight.
+- Noa's name is on the board every day from their return, below the others and under the same rules: price, trust,
+  share, level and places. Nothing announces it before; Noa tells the character on one of the visits in the square.
+- Noa fights with the weapon of the character's god, in chains of three hits, and their move is the turn of the
+  last part of the fight at the door, which hits every foe close by and opens one. They are as strong as the
+  others, never stronger.
+- While hired, Noa leaves their place in the square. After a fall below they rest there for two days.
+- Noa has words of their own for the fires, the cities and the floor of the last door.
 
 ## Cheats
 
@@ -1859,5 +1867,5 @@ The game teaches by doing, with short prompts and no separate tutorial.
 
 - Changing the buttons.
 - A showcase at home for trophies and weapons.
-- Noa helping the player in outbreaks. They only talk about them.
+- Noa helping the player in outbreaks on their own. They only talk about them, unless hired for that trip.
 - A guild management tycoon, as a separate game that could share this world.

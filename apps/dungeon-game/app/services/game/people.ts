@@ -10,7 +10,7 @@
 import type { SeededRandom } from "@sdxc/random";
 
 import type { Game } from "./engine";
-import type { Facing, Person, PersonId, Vector } from "./types";
+import type { Facing, Person, Townsperson, Vector } from "./types";
 
 import { PEOPLE } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
@@ -31,7 +31,7 @@ const HABITS = { looks: 0.35, tries: 12 } as const;
 
 /** Everyone at their post, each about to do something at a different moment. */
 export function createPeople(random: SeededRandom): Person[] {
-	return (Object.keys(POSTS) as PersonId[]).map((id) => {
+	return (Object.keys(POSTS) as Townsperson[]).map((id) => {
 		let { column, row } = POSTS[id];
 		let post = standingOn(column, row);
 		return {

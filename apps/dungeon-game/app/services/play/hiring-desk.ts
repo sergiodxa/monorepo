@@ -6,8 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
+import type { CompanionId } from "~/app/services/game/companions/cast";
 import type { Offer } from "~/app/services/game/companions/hiring";
-import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 
 import { dismiss, hire, offersToday } from "~/app/services/game/companions/hiring";
 
@@ -29,9 +31,9 @@ export class HiringDesk {
 	/** What just happened, written each time it is shown so it follows a change of language. */
 	says: () => string = () => "";
 	/** Whose paper the player looks at, or null for the first one. */
-	#chosen: GuildmateId | null = null;
+	#chosen: CompanionId | null = null;
 	/** Who the question is about, kept while it is on the page. */
-	#asked: { who: GuildmateId; isHired: boolean } | null = null;
+	#asked: { who: CompanionId; isHired: boolean } | null = null;
 	#play: Play;
 
 	/** Reads the board for a page. */
@@ -61,9 +63,11 @@ export class HiringDesk {
 		let title = t(`company.${kind}.title`, { name });
 		let [cancel, confirm] = [t(`company.${kind}.cancel`), t(`company.${kind}.confirm`)];
 		if (kind === "dismiss") {
-			let note = offer.isGuest
-				? t("company.dismiss.guestNote")
-				: t("company.dismiss.note", { price });
+			let note = iife(() => {
+				if (offer.isGuest) return t("company.dismiss.guestNote");
+				if (offer.who === "noa") return t("company.forerunner.dismiss", { price });
+				return t("company.dismiss.note", { price });
+			});
 			return { title, cancel, confirm, note };
 		}
 		return { title, cancel, confirm, note: t("company.ask.note", { price, share: SHARE }) };

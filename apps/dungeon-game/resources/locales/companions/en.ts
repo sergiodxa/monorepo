@@ -354,4 +354,37 @@ export default {
 		helped: lines("Tick. Tock. I work. I work!", "Good repair. Better than mine."),
 		leaving: lines("The bird is singing. It's daytime.", "I have a screw left over. Is it yours?"),
 	},
+	noa: {
+		joined: lines("You and me. As we agreed.", "Eleven times I went down alone. Not this one."),
+		style: lines(
+			"I left a note here. It said to run.",
+			"I know this place. It changed anyway.",
+			"Look at the veins. A slow beat. Good.",
+		),
+		boss: lines("If it charges, step aside. I wrote you that.", "On my map it was a big circle."),
+		"team-blow": lines(
+			"That is how you hit me. I remember.",
+			"It is nicer on this side of your weapon.",
+			"At the door we did not agree this well.",
+		),
+		"hero-hurt": lines("Get back! I meant those notes.", "You got me out of here. My turn."),
+		kneeling: lines(
+			"Enough. Enough. ...No, not you.",
+			"On my knees again. It is getting to be a habit.",
+		),
+		helped: lines("So this is asking for help. Noted.", "You gave me a hand last time, too."),
+		leaving: lines(
+			"Going up is something you learn, too.",
+			"There is soup up there. It was my idea.",
+		),
+		camp: lines(
+			"I carved my name by a fire like this. Badly.",
+			"Rest. It sleeps very deep down here.",
+			"A fire, soup, people. I missed this.",
+		),
+		door: lines(
+			"Here I told you that you would not pass.",
+			"All those years holding it shut. After you.",
+		),
+	},
 };

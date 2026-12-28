@@ -48,6 +48,12 @@ They follow you through doors and stairs, never block your way, and your blows d
 
 The page of each one, in [[People of the town]], says how they fight. The [[Allies]] of your spells are apart: they take no place from your companions.
 
+<spoiler title="For whoever has finished the story">
+
+One more paper joins the board, every morning, below the others: the one of [[people/noa|Noa]], who fights in a way of their own.
+
+</spoiler>
+
 ## Openings and team blows
 
 Each companion has a move of their own, and uses it every {{companions.SIGNATURE.waits.from}} to {{companions.SIGNATURE.waits.to}} seconds of a fight. It leaves the enemy open, with marks around it, for {{companions.OPENING.lasts.0}} seconds, or up to {{companions.OPENING.lasts.3}} with somebody who trusts you.

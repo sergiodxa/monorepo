@@ -7,11 +7,11 @@
  */
 
 import type { Hit, Outcome } from "./combat";
+import type { CompanionId } from "./companions/cast";
 import type { DamageType } from "./damage";
 import type { Game } from "./engine";
 import type { Edge } from "./gods";
 import type { Happening, Harm, StrikeMark } from "./growth/types";
-import type { GuildmateId } from "./guildmates/cast";
 import type { SpellId } from "./magic/spells";
 import type { Blow } from "./trophies";
 import type { Foe, Hero, HeroAction, Protection, Room, Slot, Vector, WeaponItem } from "./types";
@@ -565,7 +565,7 @@ export interface Strike {
 	/** What it was made with, which the character's god looks at. */
 	harm?: Harm;
 	/** The companion who landed it, for one of theirs. */
-	by?: GuildmateId;
+	by?: CompanionId;
 	/** What else it was, for the growth to learn from. */
 	marks?: ReadonlyArray<StrikeMark>;
 	/** The weapon it landed with, when one did. */

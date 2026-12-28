@@ -311,4 +311,31 @@ export default {
 		helped: lines("Tic. Tac. Ando. ¡Ando!", "Buen arreglo. Mejor que los míos."),
 		leaving: lines("El pájaro ya canta. Es de día.", "Me sobró un tornillo. ¿Es tuyo?"),
 	},
+	noa: {
+		joined: lines("Vos y yo. Como quedamos.", "Once veces bajé a solas. Esta no."),
+		style: lines(
+			"Acá dejé una nota. Decía que corras.",
+			"Este lugar me lo sé. Cambió igual.",
+			"Mirá las vetas. Laten despacio. Bien.",
+		),
+		boss: lines("Si embiste, correte. Ya te lo escribí.", "En mi mapa era un círculo grande."),
+		"team-blow": lines(
+			"Así me pegaste a mí. Me acuerdo.",
+			"Es más lindo de este lado de tu arma.",
+			"En la puerta no estábamos tan de acuerdo.",
+		),
+		"hero-hurt": lines("¡Atrás! Mis notas iban en serio.", "Vos me sacaste de acá. Ahora me toca."),
+		kneeling: lines(
+			"Basta. Basta. ...No, a vos no te digo.",
+			"De rodillas otra vez. Qué costumbre.",
+		),
+		helped: lines("Pedir ayuda era esto. Tomo nota.", "La otra vez también me diste la mano."),
+		leaving: lines("Subir también se aprende.", "Arriba hay sopa. Fue idea mía."),
+		camp: lines(
+			"En un fuego así tallé mi nombre. Mal.",
+			"Descansá. Acá abajo duerme muy hondo.",
+			"Fuego, sopa, gente. Extrañaba esto.",
+		),
+		door: lines("Acá te dije que no ibas a pasar.", "Tantos años cerrándola. Pasá, pasá."),
+	},
 };

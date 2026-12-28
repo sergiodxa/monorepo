@@ -17,6 +17,7 @@ import { sicken } from "./ailing";
 import { answerFall, noteGuardian } from "./answering";
 import { DROPS, FIXED_STEP, GEMS, HURT } from "./balance";
 import { register } from "./beginning";
+import { isHired } from "./companions/state";
 import { isShut } from "./floor";
 import { furnishFloor } from "./floors";
 import { isBeaten } from "./foes";
@@ -91,7 +92,9 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 	if (place !== "town") return [];
 	let services: WorldFixture[] = [];
 	if (progress.world.cities.length > 0) services.push({ kind: "carrier", ...TOWN_SPOTS.carrier });
-	if (isGuardianHome(progress.world)) services.push({ kind: "guardian", ...TOWN_SPOTS.guardian });
+	if (isGuardianHome(progress.world) && !isHired(progress, "noa")) {
+		services.push({ kind: "guardian", ...TOWN_SPOTS.guardian });
+	}
 	return services;
 }
 

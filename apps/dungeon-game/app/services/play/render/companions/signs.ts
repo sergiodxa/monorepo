@@ -9,7 +9,6 @@
 import type { Companion } from "~/app/services/game/allies/state";
 import type { Vector } from "~/app/services/game/types";
 
-import { SIGNATURE } from "~/app/services/game/companions/balance";
 import { isBeaten } from "~/app/services/game/foes/state";
 import { snap } from "~/resources/art/sprite";
 
@@ -66,9 +65,9 @@ export function drawOpenings({ context }: Brush, { game, time }: Scene): void {
 
 /** Draws the glint over a companion about to use their signature move: a star that grows until they do. */
 export function drawGlint({ context }: Brush, ally: Companion): void {
-	let { action, mate, x, y } = ally;
+	let { action, form, mate, x, y } = ally;
 	if (!mate.isSigning || action.kind !== "windup") return;
-	let share = Math.min(1, action.time / SIGNATURE.windup[mate.style.way]);
+	let share = Math.min(1, action.time / form.signature.windup);
 	let long = Math.round(2 + share * 5);
 	let [left, top] = [snap(x), snap(y) - 32];
 	context.fillStyle = share > 0.75 ? "#ffffff" : OPEN.light;

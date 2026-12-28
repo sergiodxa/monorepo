@@ -10,7 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { PersonId } from "~/app/services/game/types";
 
-import { isGuildmate } from "~/app/services/game/guildmates/cast";
+import { isCompanion } from "~/app/services/game/companions/cast";
 
 /** How many lines a companion has for each moment. */
 export const COMPANION_LINES = {
@@ -23,6 +23,9 @@ export const COMPANION_LINES = {
 	helped: 2,
 	leaving: 2,
 } as const;
+
+/** How many the one who went before has, who also speaks in the places without foes and at the last door. */
+export const FORERUNNER_LINES = { ...COMPANION_LINES, camp: 3, door: 2 } as const;
 
 /** How many lines somebody being taken to a floor has for each moment. */
 export const ESCORT_LINES = {
@@ -40,7 +43,7 @@ export const ESCORT_LINES = {
 } as const;
 
 /** A moment somebody may speak in. */
-export type LineMoment = keyof typeof COMPANION_LINES | keyof typeof ESCORT_LINES;
+export type LineMoment = keyof typeof FORERUNNER_LINES | keyof typeof ESCORT_LINES;
 
 /** The names of the lines of a moment, in the order they are said. */
 const LINE_KEYS = ["first", "second", "third"] as const;
@@ -54,11 +57,12 @@ export interface Spoken {
 
 /** What somebody says in a moment, or null when they have nothing to say in it. */
 export function lineOf(t: I18n["t"], { moment, turn, who }: Spoken): string | null {
-	let isCompanion = isGuildmate(who);
-	let counts: Partial<Record<LineMoment, number>> = isCompanion ? COMPANION_LINES : ESCORT_LINES;
+	let isHired = isCompanion(who);
+	let own = who === "noa" ? FORERUNNER_LINES : COMPANION_LINES;
+	let counts: Partial<Record<LineMoment, number>> = isHired ? own : ESCORT_LINES;
 	let count = counts[moment];
 	if (count === undefined || who === "neighbor-3") return null;
-	let place = isCompanion ? `companions.${who}` : `requests.escorts.${who}.lines`;
+	let place = isHired ? `companions.${who}` : `requests.escorts.${who}.lines`;
 	let key = `${place}.${moment}.${LINE_KEYS[turn % count]!}`;
 	return t(key as "companions.adventurer-1.joined.first");
 }

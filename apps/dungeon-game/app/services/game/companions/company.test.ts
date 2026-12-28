@@ -9,7 +9,6 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { GuildmateId } from "../guildmates/cast";
 import type { SavedTrip } from "../trip/save";
 
 import { goDown, growthAt, readyProgress } from "../../../test/game";
@@ -18,11 +17,13 @@ import { Game, NO_CONTROLS } from "../engine";
 import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
 
+import type { CompanionId } from "./cast";
+
 import { companionsOf } from "./company";
 import { noCompany } from "./state";
 
 /** A playthrough with some companions hired for its next trip. */
-function withHired(...names: GuildmateId[]): Game {
+function withHired(...names: CompanionId[]): Game {
 	let progress = { ...readyProgress(), deepest: 6, growth: growthAt(3) };
 	progress.company = {
 		...noCompany(),
@@ -42,7 +43,7 @@ async function reopen(game: Game, change = (trip: SavedTrip) => trip): Promise<G
 }
 
 /** Who is beside the character, in order. */
-function names(game: Game): GuildmateId[] {
+function names(game: Game): CompanionId[] {
 	return companionsOf(game).map(({ mate }) => mate.who);
 }
 

@@ -8,7 +8,6 @@
 
 import type { Companion, Escorted } from "../allies/state";
 import type { Game } from "../engine";
-import type { GuildmateId } from "../guildmates/cast";
 import type { PersonId, Vector } from "../types";
 
 import { placeBeside } from "../allies/company";
@@ -16,14 +15,17 @@ import { isBoss } from "../foes/bosses";
 import { mindOf } from "../foes/mind";
 import { isBlocked } from "../movement";
 import { hasGuard } from "../reach";
-import { stratumOf } from "../world/strata";
+import { DEPTHS } from "../world/balance";
+import { hasSafeZone, isCity, stratumOf } from "../world/strata";
+
+import type { CompanionId } from "./cast";
 
 import { BOSS_LIFE } from "./balance";
 import { createCompanion } from "./mate";
-import { speakUp } from "./voice";
+import { speak, speakUp } from "./voice";
 
 /** Somebody on their own feet as a saved trip keeps them. */
-export interface SavedCompanion<Who extends PersonId = GuildmateId> extends Vector {
+export interface SavedCompanion<Who extends PersonId = CompanionId> extends Vector {
 	who: Who;
 	/** What is left of their life, from 1 to 0. */
 	life: number;
@@ -41,20 +43,31 @@ export function companionsOf({ allies }: Pick<Game, "allies">): Companion[] {
 export function joinCompanions(game: Game): void {
 	let { hero, progress, seed } = game;
 	for (let { who } of progress.company.hired) {
-		let ally = createCompanion(who, hero, `${seed}/${progress.day}`);
+		let ally = createCompanion(who, hero, `${seed}/${progress.day}`, progress.god);
 		game.allies = [...game.allies, ally];
 		game.emit("companion-joined", ally, { who });
 	}
+}
+
+/** Has the one who went before say something of a place only they remember, when they are there and up. */
+function rememberAloud(game: Game, moment: "camp" | "door"): boolean {
+	let ally = companionsOf(game).find(({ mate }) => mate.who === "noa");
+	return ally !== undefined && ally.action.kind !== "kneel" && speak(game, "noa", moment);
 }
 
 /** Says something of a place the first time the companions see one like it on this trip. */
 export function lookAround(game: Game): void {
 	if (game.allies.every(({ mate }) => mate === null)) return;
 	let { styles } = game.voices;
-	if (styles.size === 0) speakUp(game, "joined");
-	let { style } = stratumOf(game.seed, game.floor, game.progress.world);
-	if (!styles.has(style)) speakUp(game, "style", { style });
+	let { floor, progress, seed } = game;
+	let { style } = stratumOf(seed, floor, progress.world);
+	let isNew = !styles.has(style);
+	let isFirst = styles.size === 0;
 	styles.add(style);
+	if (floor === DEPTHS.last && rememberAloud(game, "door")) return;
+	if (isFirst) speakUp(game, "joined");
+	if (isNew) speakUp(game, "style", { style });
+	if (hasSafeZone(floor) || isCity(floor)) rememberAloud(game, "camp");
 }
 
 /** Gives the boss of the room more life for each companion who comes in, and only once for each. */
@@ -116,7 +129,7 @@ export function restoreCompanions(game: Game, saved: ReadonlyArray<SavedCompanio
 	for (let [index, { who }] of progress.company.hired.entries()) {
 		let kept = saved.find((one) => one.who === who);
 		let spot = kept !== undefined && !isBlocked(game, kept) ? kept : placeBeside(game, hero, index);
-		let ally = createCompanion(who, spot, `${seed}/${progress.day}`);
+		let ally = createCompanion(who, spot, `${seed}/${progress.day}`, progress.god);
 		game.allies.push(ally);
 		if (kept !== undefined) restoreBody(ally, kept);
 	}
