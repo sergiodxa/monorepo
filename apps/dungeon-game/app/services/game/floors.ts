@@ -8,7 +8,7 @@
 
 import type { DroppedBag, Progress, Room } from "./types";
 
-import { createFloor, createFoe, endOf, LANDINGS, sizeOf, TILE } from "./floor";
+import { createFloor, createFoe, endOf, LANDINGS, sizeOf, stepOffFurniture, TILE } from "./floor";
 import { BOSS_OF } from "./foes/bosses";
 import { isFuriousOn } from "./foes/fury";
 import { CAST } from "./foes/parties";
@@ -44,6 +44,7 @@ function settleBag(bag: DroppedBag, rooms: Room[]): void {
 	let { columns, rows } = sizeOf(rooms[bag.room]!);
 	bag.x = Math.min((columns - 1.5) * TILE, Math.max(TILE * 1.5, bag.x));
 	bag.y = Math.min((rows - 1.5) * TILE, Math.max(TILE * 3.75, bag.y));
+	Object.assign(bag, stepOffFurniture(rooms[bag.room]!, bag));
 }
 
 /** A floor at the start of a trip. The same playthrough on the same day always finds the same one. */

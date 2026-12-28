@@ -139,6 +139,30 @@ export function isDoorway(x: number, y: number): boolean {
 	return x < TILE || y < 3 * TILE || x > SCREEN.width - TILE || y > SCREEN.height - TILE;
 }
 
+/** The corners of a figure's feet, from the point it stands on. */
+const FOOTPRINT: ReadonlyArray<Vector> = [-5, 5].flatMap((x) => [0, -6].map((y) => ({ x, y })));
+
+/**
+ * The closest place to stand for whatever was left where a safe zone has furniture today, as in a trip
+ * saved before it was moved. Anywhere else, and in any other room, a point stays as it is.
+ */
+export function stepOffFurniture(room: MaybeWorld, { x, y }: Vector): Vector {
+	let { tiles, world } = room;
+	let isOnFurniture = FOOTPRINT.some(
+		(corner) =>
+			tiles[Math.floor((y + corner.y) / TILE)]?.[Math.floor((x + corner.x) / TILE)] === "x",
+	);
+	if (world?.kind !== "safe" || !isOnFurniture) return { x, y };
+	let free = tiles.flatMap((line, row) =>
+		Array.from(line).flatMap((sign, column) => {
+			let at = { x: (column + 0.5) * TILE, y: (row + 0.5) * TILE + 3 };
+			return sign === "." && !isDoorway(at.x, at.y) ? [at] : [];
+		}),
+	);
+	let away = (at: Vector) => Math.hypot(at.x - x, at.y - y);
+	return free.reduce((best, at) => (away(at) < away(best) ? at : best));
+}
+
 /** Whether a line between two points meets nothing that stops it. */
 function isFree(
 	room: MaybeWorld,

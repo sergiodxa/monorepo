@@ -855,6 +855,9 @@ The three objects and the room for the four gods in the church are built, and th
 - A passage joins the two stairs of a floor. It opens the first time from the far side, and stays
   open for the rest of the playthrough.
 - The seed fixes the rooms of a floor for good, and the day changes who waits in them.
+- A safe zone is a refuge people settled in, with a corner for each service and an open floor in the
+  middle. The bank and the forge are against the far wall, with the carrier beside them. The shop and
+  the tent, which has a fire, take the near corners, and the seed decides which side each one is on.
 - Repairs in safe zones and floor cities cost half as much again as in town, and so do
   goods. What the character sells is paid as in town.
 

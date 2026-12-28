@@ -7,6 +7,7 @@
  */
 
 import type { Vector } from "~/app/services/game/types";
+import type { SafeZone } from "~/app/services/game/world/places";
 import type { CityBuilding } from "~/app/services/game/world/types";
 
 import { ROOM, TILE as UNITS } from "~/app/services/game/floor";
@@ -87,7 +88,7 @@ function drawKerb(side: keyof typeof SIDES): Grid {
 
 /** The pieces of the town, of its buildings' insides and of these places that are used below. */
 const USED =
-	/^(lit-)?(wall-(timber|stone|white)|gable|lip|back|roof|brace|window|dormer|door|portal|stained|rose|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|tent|bedroll|lift|shade-e|counter-guild|tray|scale|column-0)(-|$)/;
+	/^(lit-)?(wall-(timber|stone|white)|gable|lip|back|roof|brace|window|dormer|door|portal|stained|rose|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|tent|bedroll|lift|shade-e|counter-guild|tray|scale|column-0|hearth|blades|ledger|mat-red|mat-green|lantern-lit)(-|$)/;
 
 /** The town's tiles that the places below use, with the kerbs of their streets. */
 const REFUGE_TILES: TileSet = {
@@ -118,58 +119,73 @@ export interface RefugeLayout {
 	lights: TownLight[];
 	/** The tiles to draw over the ones that are lit. */
 	lit: LitTile[];
+	/** The fires on its floor, by the foot of their logs. */
+	fires: Vector[];
 }
 
 /** Adds to some ground and stands the lights they give. */
 function light(ground: Placement[], veins: Placement[], stands: Stand[]): RefugeLayout {
 	let tiles = stands.flatMap((stand) => stand.tiles);
-	return { ground, veins, stands, lights: lightsOf(tiles), lit: litOver(tiles) };
+	return { ground, veins, stands, lights: lightsOf(tiles), lit: litOver(tiles), fires: [] };
 }
 
-/** Where each service of a safe zone stands, by its feet. */
-export type SafeSpots = Readonly<
-	Record<"banker" | "merchant" | "repairer" | "carrier" | "shelter", Vector>
->;
+/** The column where a piece three tiles wide starts, for its middle to be over a spot. */
+function startOf({ x }: Vector): number {
+	return x / UNITS - 1.5;
+}
+
+/** The row under a spot. */
+function rowOf({ y }: Vector): number {
+	return Math.floor(y / UNITS);
+}
+
+/** A stall with a lantern under its roof, by the spot it is used from. */
+function layStall(name: "stall" | "stall-travel", spot: Vector): Stand {
+	let stack = new Stack(rowOf(spot));
+	return stack
+		.piece(name, startOf(spot), stack.row - 2, 3, 3)
+		.put("lantern-lit", spot.x / UNITS - 0.5, stack.row - 1.35)
+		.stand();
+}
 
 /**
- * Lays out what a safe zone has at each of its spots: the merchant's stall, a forge with its anvil, the
- * stall that sells trips and the tent with beds, each one 3 rows high and ending on the row of its spot,
- * and the counter of the banker, which ends on the row before.
+ * Lays out a safe zone as people settled in it: the counter of the bank and the forge against the far
+ * wall, with their signs and tools on it, a stall in each of two corners and the tent by a fire in another.
  */
-export function laySafeZone({
-	banker,
-	carrier,
-	merchant,
-	repairer,
-	shelter,
-}: SafeSpots): RefugeLayout {
-	let at = ({ y }: Vector) => new Stack(Math.floor(y / UNITS));
-	let place = (name: string, spot: Vector) => {
-		let stack = at(spot);
-		return stack.piece(name, spot.x / UNITS - 1.5, stack.row - 2, 3, 3).stand();
-	};
-	let desk = new Stack(Math.floor(banker.y / UNITS) - 1);
+export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): RefugeLayout {
+	let { banker, carrier, merchant, repairer, shelter } = spots;
+	let desk = new Stack(rowOf(banker) - 1);
 	let middle = banker.x / UNITS;
 	desk
 		.piece("counter-guild", middle - 1, desk.row - 1, 1, 2)
 		.piece("counter-guild", middle, desk.row - 1, 1, 2)
-		.put("tray", middle - 0.9, desk.row - 1.2);
-	let forge = at(repairer);
-	let left = repairer.x / UNITS - 1.75;
-	return light(
-		[],
+		.put("scale", middle - 0.95, desk.row - 1.15)
+		.put("ledger", middle + 0.05, desk.row - 1.05);
+	let hearth = Math.floor(repairer.x / UNITS) - 2;
+	let tent = new Stack(rowOf(shelter));
+	let flat = new Stack(0)
+		.put("sign-bank", middle + 0.75, 1)
+		.piece("blades", hearth + 4.7, 0.95, 2, 2)
+		.piece("mat-red", startOf(carrier), rowOf(carrier) + 0.7, 3, 1)
+		.piece("mat-green", startOf(merchant), rowOf(merchant) + 0.7, 3, 1)
+		.stand();
+	let layout = light(
+		flat.tiles,
 		[],
 		[
 			desk.stand(),
-			place("stall", merchant),
-			forge
-				.piece("forge", left, forge.row - 1, 2, 2)
-				.piece("anvil", left + 1.75, forge.row - 0.9, 2, 2)
-				.stand(),
-			place("stall-travel", carrier),
-			place("tent", shelter),
+			new Stack(3).piece("hearth", hearth, 0, 3, 4).stand(),
+			new Stack(4).piece("anvil", hearth + 2.5, 3, 2, 2).stand(),
+			new Stack(3).piece("crate-full", hearth + 4, 2, 1, 2).stand(),
+			new Stack(barrel.row).piece("barrel", barrel.column, barrel.row - 1, 1, 2).stand(),
+			layStall("stall", merchant),
+			layStall("stall-travel", carrier),
+			tent.piece("tent", startOf(shelter), tent.row - 2, 3, 3).stand(),
 		],
 	);
+	if (!hasFire) return layout;
+	let blaze: TownLight = { kind: "brazier", turn: null, x: fire.x, y: fire.y - 8 };
+	return { ...layout, lights: [...layout.lights, blaze], fires: [fire] };
 }
 
 /** How each building of a floor city looks. */

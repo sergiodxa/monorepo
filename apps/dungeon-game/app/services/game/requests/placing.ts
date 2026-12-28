@@ -131,13 +131,29 @@ export function isAskedAbout(
 	);
 }
 
-/** A place in the first room of a safe zone or a city, clear of its doors and stalls. */
-function spotInHaven(room: Room, random: SeededRandom): Spot | null {
+/** The places of the first room of a safe zone or a city that are clear of its doors and stalls. */
+function clearPlaces(room: Room): Vector[] {
 	let services = room.world?.fixtures ?? [];
 	let tiles = room.tiles.flatMap((row, line) =>
 		Array.from(row, (_, column) => standingOn(column, line)),
 	);
-	let free = tiles.filter((tile) => isOutOfTheWay({ room, services }, tile));
+	return tiles.filter((tile) => isOutOfTheWay({ room, services }, tile));
+}
+
+/**
+ * Where whoever waits in a safe zone stands: their place, or the closest clear one when it was given while
+ * the services of the room were somewhere else.
+ */
+function clearedFrom(room: Room, { x, y }: Vector): Vector {
+	let services = room.world?.fixtures ?? [];
+	if (room.world?.kind !== "safe" || isOutOfTheWay({ room, services }, { x, y })) return { x, y };
+	let away = (at: Vector) => Math.hypot(at.x - x, at.y - y);
+	return clearPlaces(room).reduce((best, at) => (away(at) < away(best) ? at : best));
+}
+
+/** One of the clear places of the first room of a safe zone or a city. */
+function spotInHaven(room: Room, random: SeededRandom): Spot | null {
+	let free = clearPlaces(room);
 	return free.length === 0 ? null : { room: room.id, ...random.pick(free) };
 }
 
@@ -178,15 +194,15 @@ export function spotOf(seed: number, progress: Progress, request: Request): Spot
  */
 export function awaitedIn(
 	{ floor, place, progress }: Pick<Game, "floor" | "place" | "progress">,
-	{ id: room }: Pick<Room, "id">,
+	room: Room,
 ): WorldFixture[] {
 	if (place !== "floor") return [];
 	return progress.requests.taken.flatMap(
 		({ floor: on, goal, id, isDone, spot }): WorldFixture[] => {
-			if (on !== floor || spot === null || spot.room !== room) return [];
+			if (on !== floor || spot === null || spot.room !== room.id) return [];
 			if (isDone && goal.kind !== "deliver") return [];
 			let holds = goal.kind === "find" ? ("thing" as const) : ("person" as const);
-			return [{ kind: "awaited", request: id, holds, x: spot.x, y: spot.y }];
+			return [{ kind: "awaited", request: id, holds, ...clearedFrom(room, spot) }];
 		},
 	);
 }

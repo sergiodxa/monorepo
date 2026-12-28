@@ -8,7 +8,13 @@
 
 import { expect, test } from "vitest";
 
-import { CITY_LANDINGS, CITY_LIFT, createCity, SAFE_SPOTS } from "~/app/services/game/world/places";
+import {
+	CITY_LANDINGS,
+	CITY_LIFT,
+	createCity,
+	furnishSafeZone,
+	layOutSafeZone,
+} from "~/app/services/game/world/places";
 
 import {
 	ABYSS_DOOR,
@@ -33,7 +39,11 @@ test.each(STRATUM_IDS)("the safe places are drawn whole in the stone of %s", (id
 		let piece = tile.replace(/-\d+-\d+$/, "");
 		return tile in kit.tiles || (piece !== tile && `${piece}-0-1` in kit.tiles);
 	};
-	for (let { ground, lit, stands } of [layCity(PLAN, 5), laySafeZone(SAFE_SPOTS)]) {
+	for (let { ground, lit, stands } of [
+		layCity(PLAN, 5),
+		laySafeZone(layOutSafeZone(false)),
+		laySafeZone(layOutSafeZone(true)),
+	]) {
 		let tiles = [...ground, ...lit, ...stands.flatMap((stand) => stand.tiles)];
 		expect(tiles.filter(({ tile }) => !isDrawn(tile))).toEqual([]);
 	}
@@ -75,4 +85,28 @@ test("the crystal beats once in each turn and rests in between", () => {
 	expect(Math.max(...beats)).toBeCloseTo(1);
 	expect(beats.filter((beat) => beat === 0).length).toBeGreaterThan(25);
 	expect(beatOf(1.5, 6)).toBeCloseTo(beatOf(7.5, 6));
+});
+
+test("everything that stands in a safe zone is on the solid ground the rules give it", () => {
+	for (let isSwapped of [false, true]) {
+		let zone = layOutSafeZone(isSwapped);
+		let tiles = furnishSafeZone(
+			Array.from({ length: 12 }, () => ".".repeat(20)),
+			zone,
+		);
+		let { fires, lights, stands } = laySafeZone(zone);
+		for (let { foot, from, to } of stands) {
+			let middle = Math.floor((from.x + to.x) / 2 / 16);
+			expect(tiles[Math.floor(foot / 16)]![middle]).toBe("x");
+		}
+		expect(fires).toEqual([zone.fire]);
+		expect(lights.map(({ kind }) => kind).sort()).toEqual([
+			"brazier",
+			"forge",
+			"lamp",
+			"lamp",
+			"lamp",
+		]);
+		expect(laySafeZone(zone, false)).toMatchObject({ fires: [] });
+	}
 });

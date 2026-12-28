@@ -24,7 +24,7 @@ import { conditionsAt } from "./conditions";
 import { arrivalOn, connect, createFloor, endOf, roomsOn } from "./dungeon";
 import { BESIDE, isInSight, isShut, isSolid, isWall, OPPOSITE, sizeOf, TILE } from "./geometry";
 import { newWorld, noteBoss, settleWorld, oldWorld } from "./memory";
-import { CITY_LIFT, createCity, furnishSafeZone, SAFE_SPOTS } from "./places";
+import { CITY_LIFT, createCity, furnishSafeZone, layOutSafeZone, safeZoneOn } from "./places";
 import { beatGuardian } from "./story";
 import { hasBoss, hasCamp, hasSafeZone, isCity } from "./strata";
 
@@ -270,7 +270,11 @@ describe("floors charted as caves", () => {
 			for (let floor of [1, 2, 5, 6, 9, 14, 15, 20, 33]) {
 				let old = createFloor(seed, { floor });
 				let now = build(seed, floor, charted(33));
-				if (hasSafeZone(floor) || isCity(floor)) old[0]!.tiles = furnishSafeZone(old[0]!.tiles);
+				if (hasSafeZone(floor) || isCity(floor)) {
+					let hasCampfire = isCity(floor);
+					let zone = safeZoneOn(seed, floor);
+					old[0]!.tiles = furnishSafeZone(old[0]!.tiles, zone, { hasCampfire });
+				}
 
 				expect(
 					now.map(({ at, depth, doors, id, tiles }) => ({ at, depth, doors, id, tiles })),
@@ -501,36 +505,18 @@ describe("solid things", () => {
 		return tiles[Math.floor(y / TILE)]![Math.floor(x / TILE)]!;
 	}
 
-	test("the services of a safe zone are solid, with two free rows in front", () => {
-		for (let world of [fresh(4), charted(80)]) {
-			for (let floor of [5, 10, 20, 35]) {
-				let { tiles } = build(4, floor, world)[0]!;
-				let { carrier, merchant, repairer, shelter } = SAFE_SPOTS;
-				for (let { x, y } of [carrier, merchant, repairer, shelter]) {
-					expect([0, 16, 32].map((down) => signAt(tiles, { x, y: y + down })).join("")).toBe("x..");
-				}
+	test("nothing of a safe zone is in the way of a door in the middle of a wall", () => {
+		for (let isSwapped of [true, false]) {
+			let tiles = furnishSafeZone(
+				Array.from({ length: 12 }, () => ".".repeat(20)),
+				layOutSafeZone(isSwapped),
+			);
+
+			for (let middle of [9, 10]) {
+				expect(tiles.map((row) => row[middle]).join("")).toBe(".".repeat(12));
 			}
+			for (let row of [6, 7]) expect(tiles[row]).toBe(".".repeat(20));
 		}
-	});
-
-	test("nothing of a safe zone is in the way of a door", () => {
-		let row = `.${".".repeat(18)}.`;
-		let tiles = furnishSafeZone(Array.from({ length: 13 }, () => row));
-		for (let middle of [9, 10]) {
-			for (let y of [2, 3, 4, 5, 9, 10, 11]) expect(tiles[y]![middle]).toBe(".");
-		}
-		expect(signAt(tiles, { ...SAFE_SPOTS.banker, y: SAFE_SPOTS.banker.y - TILE })).toBe("x");
-		expect(signAt(tiles, SAFE_SPOTS.banker)).toBe(".");
-	});
-
-	test("nothing of a safe zone is in the way of a door", () => {
-		let tiles = furnishSafeZone(Array.from({ length: 13 }, () => ".".repeat(20)));
-		for (let middle of [9, 10]) {
-			expect(tiles.map((row) => row[middle]).join("")).toBe(".".repeat(13));
-		}
-		let { x, y } = SAFE_SPOTS.banker;
-		expect(signAt(tiles, { x, y: y - TILE })).toBe("x");
-		expect(signAt(tiles, { x, y })).toBe(".");
 	});
 
 	test("the lift and the four lamps of a city are solid in both of its shapes", () => {

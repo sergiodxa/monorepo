@@ -15,7 +15,7 @@ import type { Foe, Progress, Room, Vector } from "../types";
 import { describeAllies } from "../allies/company";
 import { companionsOf, describeCompanions } from "../companions/company";
 import { describeEscort } from "../companions/escorts";
-import { arrivalOn, sizeOf, TILE } from "../floor";
+import { arrivalOn, sizeOf, stepOffFurniture, TILE } from "../floor";
 import { furnishFloor } from "../floors";
 import { hasBar, isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
@@ -225,7 +225,11 @@ function change(
 		room.world.shut = false;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
 	room.visited = isVisited === true;
-	room.crystals = crystals.map((crystal) => ({ ...crystal, time: LAIN }));
+	room.crystals = crystals.map((crystal) => ({
+		...crystal,
+		...stepOffFurniture(room, crystal),
+		time: LAIN,
+	}));
 	for (let fixture of room.fixtures) {
 		if (fixture.kind === "campfire" && isBurnt === true) fixture.kind = "embers";
 		if (fixture.kind === "chest") fixture.isOpen = isOpen ?? fixture.isOpen === true;
@@ -234,7 +238,8 @@ function change(
 		if (fixture.kind === "fallen") fixture.used = isSearched ?? fixture.used === true;
 	}
 	for (let { isLeft, item, x, y } of loot) {
-		room.fixtures.push({ kind: "loot", x, y, item, ...(isLeft === true ? { isLeft } : {}) });
+		let at = stepOffFurniture(room, { x, y });
+		room.fixtures.push({ kind: "loot", ...at, item, ...(isLeft === true ? { isLeft } : {}) });
 	}
 }
 
@@ -309,7 +314,12 @@ function build(
 		walked.set(floor, { day, rooms });
 	}
 	let around = walked.get(here)?.rooms[room];
-	if (around === undefined || !isInside(around, hero) || !fits(around, hero)) return null;
+	if (
+		around === undefined ||
+		!isInside(around, hero) ||
+		!fits(around, stepOffFurniture(around, hero))
+	)
+		return null;
 	return walked;
 }
 

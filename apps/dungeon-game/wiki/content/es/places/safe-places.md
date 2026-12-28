@@ -25,11 +25,13 @@ Del fuego del primer campamento sale [[La lucecita]], que junta tu botín.
 
 Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que necesitás para seguir sin volver a casa:
 
-- **Una carpa** que cura todas las heridas y llena tu aguante, gratis y las veces que quieras. No repara tu armadura ni llena tu maná, como sí hace el fuego de un campamento.
+- **Una carpa**, al lado de su fuego, que cura todas las heridas y llena tu aguante, gratis y las veces que quieras. No repara tu armadura ni llena tu maná, como sí hace el fuego de un campamento.
 - **Un puesto** con pociones, piedras de retorno y lo que ese día tiene a la vista [[La tienda de Nina|Nina]].
-- **Una forja** que repara, y vende lo que ese día tiene a la vista [[La herrería de Bruno|Bruno]].
+- **Una forja** contra la pared del fondo que repara, y vende lo que ese día tiene a la vista [[La herrería de Bruno|Bruno]].
 - **Un banquero** que cuida tus ahorros, los mismos que tenés [[El banco|en el pueblo]], por el {{percent economy.BANKS.zone.fee}} de lo que dejás o sacás.
 - **Un transporte** que te lleva a casa por unas monedas: mirá [[Viajar]].
+
+El banco y la forja están siempre contra la pared del fondo, con el transporte al lado, a la derecha. La carpa y el puesto ocupan las dos esquinas de adelante, y el lado de cada uno cambia de un piso a otro. Las lámparas y los fuegos te muestran dónde está cada cosa.
 
 Comprar y reparar cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Por lo que vendés te pagan lo mismo, así que acá podés vaciar una bolsa llena. El puesto también compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga [[El Gremio]].
 

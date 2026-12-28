@@ -388,14 +388,27 @@ function drawExit({ context }: Brush, { artwork }: Scene, { x, y }: Vector): voi
 	place(context, exit, x - sizeOf(exit).width / 2, y - 9);
 }
 
+/** The drawing of a fire on the floor at this moment. */
+function blazeOf({ artwork: { items }, time }: Scene): Picture {
+	let flames = [items.CAMPFIRE_1, items.CAMPFIRE_2, items.CAMPFIRE_3];
+	return flames[Math.floor(time * 8) % flames.length]!;
+}
+
 /** What stands in a room of the dungeon because of its world, each to be drawn at its turn. */
 function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPicture): Standing[] {
 	let residents = picture.layout.residents.map((resident) => {
 		let person = { ...resident, facing: "down", moving: false, walked: 0 } as const;
 		return { y: resident.y, draw: () => drawPerson(brush, scene.artwork, person) };
 	});
+	let burning = blazeOf(scene);
+	let { height, width } = sizeOf(burning);
+	let fires = picture.layout.fires.map(({ x, y }) => ({
+		y,
+		draw: () => place(brush.context, burning, snap(x - width / 2), y - height),
+	}));
 	return [
 		...residents,
+		...fires,
 		...thicketsOf(brush, scene, room, picture),
 		...marksOf(brush, scene, room),
 		...awaitedStands(brush, scene, room),
@@ -407,12 +420,8 @@ function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPictur
  * character chose. The stairs of the dungeon have the stone of their stratum. The doors of the town and
  * the way to the dungeon are part of their buildings, the memorial of its wall, and the last stairs are behind the great door.
  */
-function drawFixture(
-	brush: Brush,
-	{ artwork, game, time }: Scene,
-	fixture: Fixture,
-	world?: WorldPicture,
-): void {
+function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: WorldPicture): void {
+	let { artwork, game, time } = scene;
 	let { items, statues } = artwork;
 	let ways = world?.stratum.ways;
 	let stage = stageOf(game.room);
@@ -426,7 +435,6 @@ function drawFixture(
 		drawLoot(brush, artwork, fixture, time);
 		return;
 	}
-	let flames = [items.CAMPFIRE_1, items.CAMPFIRE_2, items.CAMPFIRE_3];
 	let picture = {
 		bed: items.BED,
 		statue: artwork.homeStatues[stage][game.progress.god ?? "none"],
@@ -434,7 +442,7 @@ function drawFixture(
 		"stairs-down": ways?.stairsDown ?? items.STAIRS_DOWN,
 		"stairs-up": ways?.stairsUp ?? items.STAIRS_UP,
 		passage: ways?.passage ?? items.PASSAGE,
-		campfire: flames[Math.floor(time * 8) % flames.length]!,
+		campfire: blazeOf(scene),
 		embers: items.EMBERS,
 	}[kind];
 	if (kind === "statue") castShadow(brush, fixture.x, fixture.y);

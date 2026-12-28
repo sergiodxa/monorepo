@@ -11,7 +11,12 @@ import type { Room, Vector } from "~/app/services/game/types";
 import type { FragmentId, RoomWorld, WorldFixture } from "~/app/services/game/world/types";
 
 import { TILE } from "~/app/services/game/floor";
-import { CITY_LANDINGS, CITY_LIFT, SAFE_SPOTS } from "~/app/services/game/world/places";
+import {
+	CITY_LANDINGS,
+	CITY_LIFT,
+	hasOwnFire,
+	safeZoneWith,
+} from "~/app/services/game/world/places";
 
 import type { Layout, Place, Placement } from "../layout";
 import type { PersonId } from "../people";
@@ -51,6 +56,8 @@ export interface WorldLayout extends Layout {
 	lamps: ReadonlyArray<TownLight>;
 	lit: ReadonlyArray<LitTile>;
 	embers: ReadonlyArray<Vector>;
+	/** Where a fire burns that is part of the place, by the foot of its logs. */
+	fires: ReadonlyArray<Vector>;
 	residents: ReadonlyArray<Resident>;
 }
 
@@ -117,19 +124,20 @@ function gravesOf(fixtures: ReadonlyArray<WorldFixture>): Stand[] {
 		});
 }
 
-/** Who attends each service of a safe zone or a city, and where they stand beside it in a safe zone. */
-const ATTENDANTS = [
-	{ kind: "merchant", id: "neighbor-5", step: { x: -32, y: 1 } },
-	{ kind: "repairer", id: "neighbor-3", step: { x: 34, y: 8 } },
-	{ kind: "banker", id: "banker", step: { x: 0, y: -29 } },
-	{ kind: "clerk", id: "clerk", step: { x: 0, y: 0 } },
-	{ kind: "carrier", id: "carrier", step: { x: -32, y: 1 } },
-	{ kind: "shelter", id: "neighbor-6", step: { x: 32, y: 3 } },
-] as const satisfies ReadonlyArray<{
-	kind: WorldFixture["kind"];
-	id: PersonId;
-	step: Vector;
-}>;
+/** Who attends each service of a safe zone or a city. */
+const ATTENDANTS = {
+	merchant: "neighbor-5",
+	repairer: "neighbor-3",
+	banker: "banker",
+	clerk: "clerk",
+	carrier: "carrier",
+	shelter: "neighbor-6",
+} as const satisfies Partial<Record<WorldFixture["kind"], PersonId>>;
+
+/** Whether somebody attends a service. */
+function isAttended(kind: WorldFixture["kind"]): kind is keyof typeof ATTENDANTS {
+	return Object.hasOwn(ATTENDANTS, kind);
+}
 
 /** The looks of the ones who tell what they remember. */
 const TELLERS: ReadonlyArray<PersonId> = ["porter", "cook", "cobbler"];
@@ -144,18 +152,19 @@ const NAMED: Readonly<Partial<Record<FragmentId, PersonId>>> = {
 	"friend-6": "ema",
 };
 
-/** Everybody who waits in a room. In a city they stand in front of the doors, at the very spot. */
+/** Everybody who waits in a room. In a city they stand in front of the doors, at the very spot of their service. */
 function residentsOf({ fixtures, kind: room }: RoomWorld): Resident[] {
 	let told = 0;
+	let { keepers } = safeZoneWith(fixtures);
 	return fixtures.flatMap(({ fragment, kind, x, y }): Resident[] => {
 		if (kind === "teller") {
 			let named = fragment === undefined ? undefined : NAMED[fragment];
 			return [{ id: named ?? TELLERS[told++ % TELLERS.length]!, x, y }];
 		}
-		let attendant = ATTENDANTS.find((one) => one.kind === kind);
-		if (attendant === undefined) return [];
-		let { id, step } = attendant;
-		return [room === "city" ? { id, x, y } : { id, x: x + step.x, y: y + step.y }];
+		if (!isAttended(kind)) return [];
+		let id = ATTENDANTS[kind];
+		if (room === "city" || kind === "clerk") return [{ id, x, y }];
+		return [{ id, ...keepers[kind] }];
 	});
 }
 
@@ -174,7 +183,10 @@ export function layWorld(
 			{ tiles: room.tiles, buildings: world.buildings, stops, lift: CITY_LIFT },
 			place.seed + place.floor,
 		);
-	} else if (world.kind === "safe") refuge = laySafeZone(SAFE_SPOTS);
+	} else if (world.kind === "safe") {
+		let zone = safeZoneWith(world.fixtures);
+		refuge = laySafeZone(zone, hasOwnFire(room.tiles, zone));
+	}
 	let terrain = layTerrain(world.bed ?? world.ground);
 	let { moving, still } = splitMoments(terrain.flat);
 	let residents = residentsOf(world);
@@ -208,6 +220,7 @@ export function layWorld(
 		],
 		lit: refuge?.lit ?? [],
 		embers: terrain.lights,
+		fires: refuge?.fires ?? [],
 		residents,
 	};
 }

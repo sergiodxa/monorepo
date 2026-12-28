@@ -30,7 +30,17 @@ import type {
 } from "./types";
 
 import { BOSS, CHARTED, COVER, FLOOR, ROOMS, SLITS, VEINS } from "./balance";
-import { BESIDE, buildTiles, LANDINGS, OPPOSITE, SCREEN, SIDES, STEPS, TILE } from "./geometry";
+import {
+	BESIDE,
+	buildTiles,
+	LANDINGS,
+	OPPOSITE,
+	SCREEN,
+	SIDES,
+	stepOffFurniture,
+	STEPS,
+	TILE,
+} from "./geometry";
 import { CAVE_CAST, fill, findSpot, isFight, maskOf, populate, SAFE_GROUND } from "./groups";
 import {
 	ARENA,
@@ -48,8 +58,8 @@ import {
 	CITY_TELLERS,
 	createCity,
 	furnishSafeZone,
-	SAFE_TELLERS,
 	safeFixtures,
+	safeZoneOn,
 } from "./places";
 import { fragmentsOn } from "./story";
 import {
@@ -470,7 +480,7 @@ function tellStory(rooms: WorldRoom[], end: number, setting: Setting): void {
 	let way = wayDown({ rooms, end });
 	for (let [index, fragment] of fragmentsOn(floor).entries()) {
 		if (rooms[0]!.world.kind === "safe") {
-			let spot = SAFE_TELLERS[index]!;
+			let spot = safeZoneOn(seed, floor).tellers[index]!;
 			rooms[0]!.world.fixtures.push({ kind: "teller", fragment, ...spot });
 			continue;
 		}
@@ -506,11 +516,14 @@ function digGrave(rooms: WorldRoom[], end: number, { floor, world }: Setting): v
 	let { grave } = world;
 	if (grave === null || grave.floor !== floor) return;
 	let room = rooms[grave.room] ?? rooms[end]!;
+	let at = {
+		x: Math.min(SCREEN.width - TILE * 1.5, Math.max(TILE * 1.5, grave.x)),
+		y: Math.min(SCREEN.height - TILE * 1.5, Math.max(TILE * 3.75, grave.y)),
+	};
 	room.world.fixtures.push({
 		kind: "grave",
 		used: grave.item === null,
-		x: Math.min(SCREEN.width - TILE * 1.5, Math.max(TILE * 1.5, grave.x)),
-		y: Math.min(SCREEN.height - TILE * 1.5, Math.max(TILE * 3.75, grave.y)),
+		...stepOffFurniture(room, at),
 	});
 }
 
@@ -545,7 +558,9 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 		if (kind === "boss") own.boss = bossOf(setting);
 		if (kind !== "safe") return { ...room, world: own };
 		own.fixtures = safeFixtures(seed, floor, { hasShrine: isCityHere, world });
-		return { ...room, tiles: furnishSafeZone(room.tiles), world: own };
+		let hasCampfire = room.fixtures.some((one) => one.kind === "campfire");
+		let tiles = furnishSafeZone(room.tiles, safeZoneOn(seed, floor), { hasCampfire });
+		return { ...room, tiles, world: own };
 	});
 	if (isThreshold(floor)) guardDoor(rooms[end]!, world);
 	for (let room of rooms) {

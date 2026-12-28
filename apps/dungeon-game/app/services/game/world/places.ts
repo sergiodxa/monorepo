@@ -12,46 +12,141 @@ import type { Vector } from "../types";
 
 import type { CityBuilding, WorldFixture, WorldProgress } from "./types";
 
-import { LANDINGS, TILE } from "./geometry";
+import { LANDINGS, ROOM, SCREEN, TILE } from "./geometry";
 import { godOfCity } from "./strata";
 
-/** Where each service of a safe zone stands, by its feet, with two free rows of floor in front. */
-export const SAFE_SPOTS = {
-	merchant: { x: 56, y: 142 },
-	repairer: { x: 112, y: 142 },
-	carrier: { x: 216, y: 142 },
-	shelter: { x: 264, y: 142 },
-	banker: { x: 112, y: 84 },
-	shrine: { x: 200, y: 76 },
-} as const satisfies Record<string, Vector>;
+/** The services somebody attends in every safe zone. */
+type SafeService = "banker" | "carrier" | "merchant" | "repairer" | "shelter";
 
-/** The columns of a safe zone under its stalls, its forge and its tent, on the row of their feet. */
-const SAFE_BASES: ReadonlyArray<readonly [first: number, last: number]> = [
-	[2, 8],
-	[12, 17],
-];
+/** Some solid tiles of a row, by the first and the last column. */
+interface Base {
+	from: number;
+	to: number;
+	row: number;
+}
 
-/** The columns under the counter of the banker, against the far wall, on the row before their feet. */
-const DESK = { first: 6, last: 7, row: Math.floor(SAFE_SPOTS.banker.y / TILE) - 1 } as const;
+/** A safe zone: a refuge with a corner for each service and an open floor in the middle. */
+export interface SafeZone {
+	/** Where each service is used, in front of what it is or under it. */
+	spots: Readonly<Record<SafeService | "shrine", Vector>>;
+	/** Where whoever attends each service stands. */
+	keepers: Readonly<Record<SafeService, Vector>>;
+	/** The fire by the tent, by the foot of its logs. */
+	fire: Vector;
+	/** Where the people with a memory to tell stand, around the fire. */
+	tellers: ReadonlyArray<Vector>;
+	/** The tile of the barrel beside the shop. */
+	barrel: { column: number; row: number };
+	bases: ReadonlyArray<Base>;
+}
 
-/** The tiles of a safe zone: those of its room, with solid ground under each service. */
-export function furnishSafeZone(tiles: ReadonlyArray<string>): string[] {
-	let base = Math.floor(SAFE_SPOTS.merchant.y / TILE);
-	return tiles.map((row, y) =>
-		Array.from(row, (sign, x) => {
-			let isUnder = y === base && SAFE_BASES.some(([first, last]) => x >= first && x <= last);
-			let isDesk = y === DESK.row && x >= DESK.first && x <= DESK.last;
-			return isUnder || isDesk ? "x" : sign;
+/** What is against the far wall, which leaves its door and the stairs clear, and the corner next to it. */
+const FAR_SIDE = {
+	spots: {
+		banker: { x: 96, y: 84 },
+		shrine: { x: 134, y: 76 },
+		repairer: { x: 216, y: 82 },
+		carrier: { x: 280, y: 94 },
+	},
+	keepers: {
+		banker: { x: 96, y: 55 },
+		repairer: { x: 232, y: 55 },
+		carrier: { x: 248, y: 94 },
+	},
+	/** The counter, the forge, the smith's place behind the anvil, the ore and the stall of the trips. */
+	bases: [
+		{ from: 5, to: 6, row: 4 },
+		{ from: 11, to: 15, row: 3 },
+		{ from: 14, to: 14, row: 4 },
+		{ from: 16, to: 18, row: 5 },
+	],
+} as const;
+
+/** The two near corners as they are before the seed swaps them: the shop, and the tent with its fire. */
+const NEAR_SIDE = {
+	spots: { merchant: { x: 56, y: 158 }, shelter: { x: 264, y: 158 } },
+	keepers: { merchant: { x: 90, y: 160 }, shelter: { x: 298, y: 160 } },
+	fire: { x: 216, y: 157 },
+	tellers: [
+		{ x: 184, y: 160 },
+		{ x: 200, y: 136 },
+		{ x: 238, y: 138 },
+	],
+	barrel: { column: 1, row: 9 },
+	/** The barrel with the stall, and the tent. */
+	bases: [
+		{ from: 1, to: 4, row: 9 },
+		{ from: 15, to: 17, row: 9 },
+	],
+} as const;
+
+/** A safe zone in one of its two shapes: the shop on the left and the tent on the right, or swapped. */
+export function layOutSafeZone(isSwapped: boolean): SafeZone {
+	let across = ({ x, y }: Vector): Vector => ({ x: isSwapped ? SCREEN.width - x : x, y });
+	let last = ROOM.columns - 1;
+	let { barrel, bases, fire, keepers, spots, tellers } = NEAR_SIDE;
+	return {
+		spots: {
+			...FAR_SIDE.spots,
+			merchant: across(spots.merchant),
+			shelter: across(spots.shelter),
+		},
+		keepers: {
+			...FAR_SIDE.keepers,
+			merchant: across(keepers.merchant),
+			shelter: across(keepers.shelter),
+		},
+		fire: across(fire),
+		tellers: tellers.map(across),
+		barrel: { ...barrel, column: isSwapped ? last - barrel.column : barrel.column },
+		bases: [
+			...FAR_SIDE.bases,
+			...bases.map(({ from, row, to }) =>
+				isSwapped ? { from: last - to, to: last - from, row } : { from, to, row },
+			),
+		],
+	};
+}
+
+/** The safe zone of a floor, whose shape comes from a stream of its own. */
+export function safeZoneOn(seed: number, floor: number): SafeZone {
+	return layOutSafeZone(createRandom(seed).derive(`safe-zone-${floor}`).bool());
+}
+
+/** The safe zone some fixtures belong to, told by the side its tent is on. */
+export function safeZoneWith(fixtures: ReadonlyArray<WorldFixture>): SafeZone {
+	let shelter = fixtures.find(({ kind }) => kind === "shelter");
+	return layOutSafeZone(shelter !== undefined && shelter.x < SCREEN.width / 2);
+}
+
+/** The tile under the fire of a safe zone. */
+function hearthOf({ fire }: SafeZone): { column: number; row: number } {
+	return { column: Math.floor(fire.x / TILE), row: Math.floor(fire.y / TILE) };
+}
+
+/**
+ * The tiles of a safe zone: those of its room, with solid ground under everything that stands. A room that
+ * already has the fire of a camp keeps it as its only one.
+ */
+export function furnishSafeZone(
+	tiles: ReadonlyArray<string>,
+	zone: SafeZone,
+	{ hasCampfire = false }: { hasCampfire?: boolean } = {},
+): string[] {
+	let hearth = hearthOf(zone);
+	return tiles.map((line, y) =>
+		Array.from(line, (sign, x) => {
+			if (x === hearth.column && y === hearth.row) return hasCampfire ? sign : "x";
+			return zone.bases.some(({ from, row, to }) => y === row && x >= from && x <= to) ? "x" : sign;
 		}).join(""),
 	);
 }
 
-/** Where the people with a memory to tell stand in a one-screen room, in sight around the stalls. */
-export const SAFE_TELLERS: ReadonlyArray<Vector> = [
-	{ x: 236, y: 174 },
-	{ x: 248, y: 84 },
-	{ x: 84, y: 174 },
-];
+/** Whether a safe zone burns a fire of its own, by the solid ground under it. */
+export function hasOwnFire(tiles: ReadonlyArray<string>, zone: SafeZone): boolean {
+	let { column, row } = hearthOf(zone);
+	return tiles[row]?.[column] === "x";
+}
 
 /** What a safe zone offers; a city seen while the dungeon was only caves offers its shrine there too. */
 export function safeFixtures(
@@ -59,7 +154,7 @@ export function safeFixtures(
 	floor: number,
 	{ hasShrine, world }: { hasShrine: boolean; world: Pick<WorldProgress, "gods"> },
 ): WorldFixture[] {
-	let { banker, carrier, merchant, repairer, shelter, shrine } = SAFE_SPOTS;
+	let { banker, carrier, merchant, repairer, shelter, shrine } = safeZoneOn(seed, floor).spots;
 	let fixtures: WorldFixture[] = [
 		{ kind: "merchant", ...merchant },
 		{ kind: "repairer", ...repairer },

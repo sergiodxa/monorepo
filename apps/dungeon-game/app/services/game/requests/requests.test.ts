@@ -21,10 +21,12 @@ import { companionsOf } from "../companions/company";
 import { Game, NO_CONTROLS } from "../engine";
 import { furnishFloor } from "../floors";
 import { gateAt } from "../growth/prayer";
+import { isOutOfTheWay } from "../guildmates/gathering";
 import { calendarOf, whereabouts } from "../guildmates/whereabouts";
 import { createPart } from "../items";
 import { handIn } from "../jobs";
 import { DEFAULT_LOOK } from "../look";
+import { standingOn } from "../movement";
 import { placeRivals } from "../rivals/rivals";
 import { readSave, SAVE_VERSION } from "../save";
 import { isCity } from "../world/strata";
@@ -391,6 +393,23 @@ describe("the rest", () => {
 			expect(awaitedIn(game, game.room)).toHaveLength(goal.kind === "deliver" ? 1 : 0);
 		},
 	);
+
+	test("whoever waits where a safe zone has its furniture today is found right beside it", () => {
+		let goal = { kind: "deliver", thing: "letter", who: "elvira" } as const;
+		let game = meeting(requestOf(goal, { floor: 5 }), { deepest: 5 });
+		let taken = accept(game);
+		game.travelTo(5);
+		let [own] = awaitedIn(game, game.room);
+		expect(own).toMatchObject({ x: taken.spot!.x, y: taken.spot!.y });
+		for (let row = 3; row < 11; row++) {
+			for (let column = 1; column < 19; column++) {
+				Object.assign(taken.spot!, { room: 0, ...standingOn(column, row) });
+				let [waiting] = awaitedIn(game, game.room);
+				let around = { room: game.room, services: game.room.world!.fixtures };
+				expect(isOutOfTheWay(around, waiting!), `${column}, ${row}`).toBe(true);
+			}
+		}
+	});
 
 	test("there is a place for it on every floor", () => {
 		for (let seed = 1; seed <= 8; seed++) {
