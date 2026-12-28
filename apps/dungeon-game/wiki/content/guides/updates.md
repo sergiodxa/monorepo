@@ -7,6 +7,39 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 27 December 2026, at night
+
+**New**
+
+- You no longer have to go down alone. A new board inside [[The Guild]] lets you hire up to two [[Companions]] for a trip, for some coins and a share of the crystals. All {{facts.gods}} adventurers of the Guild can come, and each fights in their own way.
+  - Companions leave an enemy open with a move of their own. Hit it before the marks go for a team blow, stronger than any other. Bosses have more life for each companion in the room.
+  - A companion out of life goes down on one knee. Hold the button beside them to help them up. The more trips you make together, the less they ask for.
+- The people of the town ask for things every day: look for the sign over their head. There are five kinds of [[Jobs and favors|favor]], and you can have three at a time. They replace the favors on the board of the Guild; the ones you had already taken are still paid there.
+  - Some adventurers come along for free when you do what they asked for.
+  - Neighbors may ask you to take them down to a floor. They do not fight, so keep them safe: they pay better, and only when you arrive.
+- The board in the street, beside the door of the Guild, can be read. It tells of the week's [[Wanderers|wanderer]], of [[Outbreaks]] and rare enemies on the floors you have reached, and of who in the town asks for help. A sign over it means there is something new.
+- The pause menu has a bestiary, with a page for each kind of enemy: its drawing, the floors where you met it, how many fell, and what it is weak to. It fills in as you play, and the ones you have not met yet show only their shape. What you had already found out is there.
+  - Jobs, favors and the board in the street show the drawing of the enemy they name.
+  - Some days somebody in the town tells you about a monster. Adventurers are always right. Neighbors repeat rumors, and some are false: a fight settles who was right.
+  - It also remembers the enemies with a name: who waits for you, who fell, and how many times each one beat you.
+- An enemy that beats you twice earns a title, such as "Gromak, the Scourge of Týr", and a greater one if it beats you again. The [[Rivals]] you already had get theirs too. A title does not make them stronger. The enemies people ask you to beat have a title for the harm they do.
+- Each of the five bosses has a name and a title: [[Asterion]], the Minotaur of the Labyrinth; [[Arachne]], the Venom Weaver; [[enemies/hydra|Lerna]], the Hydra of Many Heads; [[Talos]], the Bronze Giant; and [[Fenrir]], the Wolf of the Long Winter.
+- When a boss or an enemy with a name falls, a large message says so.
+- Two new potions, at the shop and with the merchants of the dungeon: the [[Mana potion]] gives back half of your mana, and the [[Stamina potion]] fills your stamina and makes everything cost less of it for a while. Each potion has its own shape and color, and the healing one is red now.
+- Whoever has finished the story will find one more paper on the notice board of the Guild.
+
+**Changed**
+
+- Your [[Belt]] has four places, and each potion takes one, whatever its kind. The return stone has a place of its own. The places show at the top of the screen, and the button only goes through what you carry. With "Spare Loop" you have one more.
+- Safe zones are a proper refuge: the forge is against the wall, each service has its corner, and lanterns and torches light the whole room. The cities below have more light too.
+- In safe zones, the passage of the floor opens in plain sight, between the shop and the tent, and nobody can get stuck behind a stall.
+- Chests are solid. You walk around them, and nothing hides them. On a few floors a chest moved to a better place.
+- The notice about a wanderer is no longer among Evaristo's jobs: there is nothing to accept, and what the wanderer leaves is yours.
+
+**Fixed**
+
+- Long names at the counters take a second line, so they no longer run under the price.
+
 ## 27 December 2026, later in the day
 
 **New**

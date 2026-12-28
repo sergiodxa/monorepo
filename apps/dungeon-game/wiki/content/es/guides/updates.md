@@ -7,6 +7,39 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 27 de diciembre de 2026, a la noche
+
+**Nuevo**
+
+- Ya no hace falta que bajes sin nadie. Un tablón nuevo dentro de [[El Gremio]] te deja contratar hasta dos [[Compañeros|compañeros]] para un viaje, por unas monedas y una parte de los cristales. Puede ir cualquiera de los {{facts.gods}} aventureros del Gremio, y cada uno pelea a su manera.
+  - Cada acompañante tiene un golpe propio que deja abierto a un enemigo. Pegale antes de que se vayan las marcas y das un golpe en equipo, más fuerte que cualquier otro. Los jefes tienen más vida por cada acompañante que haya en la sala.
+  - Quien se queda sin vida pone una rodilla en el piso. Mantené el botón a su lado para ayudar. Cuantos más viajes hagan juntos, menos te pide.
+- La gente del pueblo pide cosas todos los días: buscá la señal sobre la cabeza. Hay cinco tipos de [[Trabajos y favores|favor]], y podés tener tres a la vez. Reemplazan a los favores del tablón del Gremio; los que ya habías tomado se siguen cobrando ahí.
+  - Algunos aventureros van gratis con vos cuando hacés lo que te pidieron.
+  - A veces alguien del pueblo te pide ir con vos hasta un piso. No pelea, así que cuidá que llegue bien: paga mejor, y solo al llegar.
+- Se puede leer el tablón de la calle, al lado de la puerta del Gremio. Avisa del [[Errantes|errante]] de la semana, de los [[Brotes|brotes]] y enemigos raros de los pisos a los que ya llegaste, y de quién pide ayuda en el pueblo. Una señal arriba quiere decir que hay algo nuevo.
+- El menú de pausa tiene un bestiario, con una página por cada clase de enemigo: su dibujo, los pisos donde apareció, cuántos cayeron y a qué es débil. Se completa mientras jugás, y de los que todavía no te cruzaste solo se ve la silueta. Lo que ya habías descubierto está ahí.
+  - Los trabajos, los favores y el tablón de la calle muestran el dibujo del enemigo que nombran.
+  - Algunos días alguien del pueblo te cuenta algo de un monstruo. Los aventureros no se equivocan. Los vecinos repiten rumores, y algunos son falsos: peleando se sabe quién tenía razón.
+  - También recuerda a los enemigos con nombre: quién te espera, quién cayó y cuántas veces te venció cada uno.
+- Un enemigo que te vence dos veces se gana un título, como "Gromak, el azote de Týr", y uno mayor si te vuelve a vencer. Los [[Rivales]] que ya tenías también reciben el suyo. El título no les da más fuerza. Los enemigos de los favores tienen un título por el daño que hacen.
+- Cada uno de los cinco jefes tiene nombre y título: [[Asterión]], el minotauro del laberinto; [[Aracne]], la tejedora de veneno; [[enemies/hydra|Lerna]], la hidra de muchas cabezas; [[Talos]], el gigante de bronce, y [[Fenrir]], el lobo del largo invierno.
+- Cuando cae un jefe o un enemigo con nombre, un mensaje grande lo cuenta.
+- Dos pociones nuevas, en la tienda y con los mercaderes del dungeon: la [[Poción de maná]] te devuelve la mitad del maná, y la [[Poción de aguante]] te llena el aguante y hace que todo gaste menos por un rato. Cada poción tiene su forma y su color, y la de curación ahora es roja.
+- Quien terminó la historia va a encontrar un papel más en el tablón de contratos del Gremio.
+
+**Cambios**
+
+- Tu [[Cinturón]] tiene cuatro lugares, y cada poción ocupa uno, sea cual sea. La piedra de retorno tiene su propio lugar. Los lugares se ven arriba en la pantalla, y el botón recorre solo lo que llevás. Con "Lugar de sobra" tenés uno más.
+- Las zonas seguras son un refugio de verdad: la forja está contra la pared, cada servicio tiene su rincón, y faroles y antorchas iluminan toda la sala. Las ciudades de más abajo también tienen más luz.
+- En las zonas seguras, el pasadizo del piso sale a la vista, entre la tienda y la carpa, y ya nadie queda atrapado detrás de un puesto.
+- Los cofres son sólidos. Los rodeás para pasar, y nada los tapa. En algunos pisos un cofre se movió a un lugar mejor.
+- El aviso de un errante ya no está entre los trabajos de Evaristo: no hay nada que aceptar, y lo que el errante deja es tuyo.
+
+**Arreglado**
+
+- Los nombres largos en los mostradores usan un segundo renglón, así que ya no se pisan con el precio.
+
 ## 27 de diciembre de 2026, más tarde
 
 **Nuevo**
