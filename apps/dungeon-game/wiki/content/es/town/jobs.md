@@ -51,6 +51,8 @@ Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muest
 
 El mapa marca la sala donde está el enemigo, lo perdido o la persona.
 
+Los enemigos de los pedidos ya tienen fama allá abajo, así que cada uno lleva un título por el daño que hace, como la plaga de la mina. Cuando uno cae, la pantalla te dice quién espera la noticia.
+
 ### Hay quien quiere ir
 
 Cuando lo que pide un aventurero es vencer a un enemigo, muchas veces va con vos para verlo: pelea a tu lado sin cobrar y no se queda con cristales. Te espera en la entrada cuando le decís que sí, y se va cuando termina el viaje. Si todavía no lo hicieron, hablale otra vez y pedile que vaya. Mirá [[Compañeros]].

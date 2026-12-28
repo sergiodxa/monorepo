@@ -25,7 +25,19 @@ Lo vas a reconocer por el nombre sobre la cabeza, con una calavera por cada vez 
 
 Como los demás de su especie, pero pega más fuerte y aguanta muchos más golpes. Un golpe no lo interrumpe, salvo que le rompas la armadura o lo aturdas. Si te vuelve a vencer, crece y se lleva algo más. Eso pasa dos veces como mucho: después de la tercera ya no se lleva nada.
 
+## Su título
+
+| Veces que te venció | Cómo se llama                                                       |
+| ------------------- | ------------------------------------------------------------------- |
+| Una                 | Un nombre: Gromak                                                   |
+| Dos                 | Un nombre y un título: Gromak, el azote de Týr                      |
+| Tres                | Un título mayor, que reemplaza al otro: Gromak, la pesadilla de Týr |
+
+El título siempre dice algo cierto: el dios al que seguís, el lugar o el piso donde espera, qué te robó, cuántas veces te venció o qué clase de criatura es. Lo conserva hasta que crece. Lo vas a leer debajo del nombre cuando se crucen, y en tu diario. No cambia nada de la pelea.
+
 ## Qué recuperás
+
+Cuando cae, su nombre y su título aparecen en grande por un momento, con lo que recuperaste.
 
 Todo lo que se llevó, de una vez, con una gema y un cristal un tamaño más grande. Si algo no entra en tu bolsa, queda en otra a tus pies. Mirá [[Gemas]] y [[Cristales]].
 

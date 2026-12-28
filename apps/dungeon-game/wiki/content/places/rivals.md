@@ -25,7 +25,19 @@ You will know it by the name over its head, with a skull for each time it beat y
 
 Like the rest of its kind, but it hits harder and takes many more hits. A hit does not interrupt it unless you break its armor or stun it. If it beats you again, it grows and takes something else. That happens twice at most: after the third time it takes nothing more.
 
+## Its title
+
+| Times it beat you | What it is called                                                       |
+| ----------------- | ----------------------------------------------------------------------- |
+| One               | A name: Gromak                                                          |
+| Two               | A name and a title: Gromak, the Scourge of Týr                          |
+| Three             | A greater title, which replaces the other: Gromak, the Nightmare of Týr |
+
+A title tells something true: the god you follow, the place or the floor where it waits, what it stole, how many times it won, or the kind of creature it is. Once it has one, it keeps it until it grows. You read it under its name when you meet, and in your journal. It changes nothing of the fight.
+
 ## What you get back
+
+As it falls, its name and its title show in large letters for a moment, with what came back.
 
 Everything it took, all at once, with a gem and a crystal one size larger. If something does not fit in your bag, it stays in another one at your feet. See [[Gems]] and [[Crystals]].
 

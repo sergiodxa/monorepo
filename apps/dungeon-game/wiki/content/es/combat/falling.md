@@ -24,7 +24,7 @@ El mapa la marca. Cada día otros se llevan parte de lo que tiene: primero los c
 
 ## Volver por lo que tiene un rival
 
-El enemigo que te venció te espera cerca de tu bolsa, con más fuerza y con un nombre. Si lo vencés, recuperás lo que se llevó. No hay apuro y nadie más puede llevárselo, así que andá cuando te sientas en condiciones: mirá [[Rivales]].
+El enemigo que te venció te espera cerca de tu bolsa, con más fuerza y con un nombre, y si te vuelve a vencer se gana un título. Si lo vencés, recuperás lo que se llevó. No hay apuro y nadie más puede llevárselo, así que andá cuando te sientas en condiciones: mirá [[Rivales]].
 
 ## Antes de bajar
 

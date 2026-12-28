@@ -51,6 +51,8 @@ Every day somebody in the town asks for something, and a sign over their head sh
 
 The map marks the room where the enemy, the lost thing or the person is.
 
+The enemies people ask about are already known down there, so each has a title for the harm it does, such as the Plague of the Mine. When one falls, the screen tells you who is waiting for the news.
+
 ### Some want to come
 
 When what an adventurer wants is an enemy beaten, they often come along to see it done, as a guest: they fight beside you for free and take no crystals. They wait at the entrance after you say yes, and go home when the trip ends. If it was not done yet, talk to them again and ask them to come. See [[Companions]].

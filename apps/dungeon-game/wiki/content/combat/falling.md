@@ -24,7 +24,7 @@ The map marks it. Each day others take some of what is in it: the crystals first
 
 ## Going back for what a rival has
 
-The enemy that beat you waits near your bag, stronger, with a name. Beat it and you get back what it took. It is in no hurry and nobody else can take it, so go when you are ready: see [[Rivals]].
+The enemy that beat you waits near your bag, stronger, with a name, and with a title if it beats you again. Beat it and you get back what it took. It is in no hurry and nobody else can take it, so go when you are ready: see [[Rivals]].
 
 ## Before you go down
 
