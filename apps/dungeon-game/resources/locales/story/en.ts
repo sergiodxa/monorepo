@@ -67,6 +67,7 @@ export default {
 		safe: "Floor {$floor}. It is quiet here, and there are people.",
 		city: "Floor {$floor}. A city, with its lamps lit.",
 		boss: "Something very large is breathing in this room.",
+		golden: "A golden slime! Hunt it down before it sinks.",
 		bossGone: "The stairs are free. It will be back in some days.",
 		trophy: "That was the blow it was waiting for. It left you its trophy: {$item}.",
 		sheltered: "You rested. Not a wound left.",

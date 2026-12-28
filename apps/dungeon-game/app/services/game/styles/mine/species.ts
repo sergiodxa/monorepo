@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const MINE_SPECIES = ["rock-worm", "muki", "ghost-miner", "orc", "troll"] as const;
+export const MINE_SPECIES = ["rock-worm", "muki", "ghost-miner"] as const;

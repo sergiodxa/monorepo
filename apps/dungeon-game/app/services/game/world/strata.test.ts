@@ -20,7 +20,7 @@ import {
 	stratumOfStyle,
 	styleSpan,
 } from "./strata";
-import { STRATA, STYLE_IDS, STYLES_OF } from "./types";
+import { STRATA, STYLE_IDS, STYLES_OF, wornIn } from "./types";
 
 const SEEDS = Array.from({ length: 60 }, (_, index) => index + 1);
 
@@ -116,7 +116,7 @@ describe("depth", () => {
 });
 
 describe("styles", () => {
-	test("each stratum has its three in order, five floors each", () => {
+	test("each stratum has its styles in order, three floors each, and goes on in the one before one still being made", () => {
 		for (let seed of SEEDS) {
 			for (let index of [0, 3]) {
 				let id = strataOf(seed, FRESH)[index]!;
@@ -124,7 +124,11 @@ describe("styles", () => {
 					{ length: 15 },
 					(_, floor) => stratumOf(seed, index * 15 + floor + 1, FRESH).style,
 				);
-				expect(styles).toEqual(STYLES_OF[id].flatMap((style) => Array(5).fill(style)));
+				let worn = STYLES_OF[id].map((_, run) => {
+					let before = STYLES_OF[id].slice(0, run + 1);
+					return before.filter((one) => wornIn(id).includes(one)).at(-1)!;
+				});
+				expect(styles).toEqual(worn.flatMap((style) => Array(3).fill(style)));
 			}
 		}
 	});
@@ -136,15 +140,15 @@ describe("styles", () => {
 		expect(stratumOf(7, 12, world).style).toBe("caves");
 	});
 
-	test("the Abyss changes every five floors to another of its two rules", () => {
+	test("the Abyss changes every three floors to another of its two rules", () => {
 		for (let seed of SEEDS) {
 			let before = stratumOf(seed, 75, FRESH).style;
-			for (let from = 76; from <= 136; from += 5) {
+			for (let from = 76; from <= 136; from += 3) {
 				let { rules, style } = stratumOf(seed, from, FRESH);
 				expect(style).not.toBe(before);
 				expect(rules).toContain(stratumOfStyle(style));
-				expect(stratumOf(seed, from + 4, FRESH).style).toBe(style);
-				expect(styleSpan(from + 2)).toEqual({ from, to: from + 4 });
+				expect(stratumOf(seed, from + 2, FRESH).style).toBe(style);
+				expect(styleSpan(from + 1)).toEqual({ from, to: from + 2 });
 				before = style;
 			}
 		}

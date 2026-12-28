@@ -121,15 +121,34 @@ export function ball(x: number, y: number, width: number, height: number, tones:
 
 /** A limb through its joints, as thick at each end as its radius says. */
 export function limb(joints: ReadonlyArray<Point>, from: number, to: number, tones: Tones): Shape {
-	let bones = joints.slice(1).map((end, index) => ({ start: joints[index]!, end }));
-	return within(joints, Math.max(from, to), (column, row) => {
+	let bones = joints.length - 1;
+	let radii = joints.map((_, index) => from + ((to - from) * index) / bones);
+	return shaped(joints, radii, tones);
+}
+
+/**
+ * A limb with a thickness of its own at each joint, so an arm swells at its shoulder and its forearm and narrows at
+ * its elbow and its wrist.
+ */
+export function shaped(
+	joints: ReadonlyArray<Point>,
+	radii: ReadonlyArray<number>,
+	tones: Tones,
+): Shape {
+	let bones = joints.slice(1).map((end, index) => ({
+		start: joints[index]!,
+		end,
+		from: radii[index]!,
+		to: radii[index + 1]!,
+	}));
+	return within(joints, Math.max(...radii), (column, row) => {
 		let best: { away: number; depth: number } | null = null;
-		for (let [index, { end, start }] of bones.entries()) {
+		for (let { end, from, start, to } of bones) {
 			let [dx, dy] = [end[0] - start[0], end[1] - start[1]];
 			let length = dx * dx + dy * dy;
 			let along = length === 0 ? 0 : ((column - start[0]) * dx + (row - start[1]) * dy) / length;
 			let share = Math.min(1, Math.max(0, along));
-			let radius = from + (to - from) * ((index + share) / bones.length);
+			let radius = from + (to - from) * share;
 			let [x, y] = [column - start[0] - dx * share, row - start[1] - dy * share];
 			let depth = radius - Math.hypot(x, y);
 			if (depth < 0 || (best !== null && depth <= best.depth)) continue;

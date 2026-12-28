@@ -86,9 +86,11 @@ describe("whom it raises", () => {
 		expect(game.allies).toEqual([]);
 	});
 
-	test("never a boss or one of those there is a single one of", () => {
+	test("never a boss, one of those there is a single one of or one that never attacks", () => {
 		for (let species of NAMES) {
-			if (isBoss(species) || isLone(species)) expect(canRise(species), species).toBe(false);
+			let isArmed = SPECIES[species].power > 0;
+			if (isBoss(species) || isLone(species) || !isArmed)
+				expect(canRise(species), species).toBe(false);
 			else expect(canRise(species), species).toBe(true);
 		}
 	});

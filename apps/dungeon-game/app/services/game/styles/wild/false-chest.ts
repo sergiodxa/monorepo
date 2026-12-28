@@ -32,8 +32,13 @@ function suits({ fixtures, foes, id, world }: Room): boolean {
 	return !foes.some((foe) => hasName(foe) || isWanderer(foe.species) || foe.isMission === true);
 }
 
+/** Whether something that turns up on some days can wait in a room, and has a place there. */
+export function hasRoomFor(room: Room): boolean {
+	return suits(room) && spotsIn(room).length > 0;
+}
+
 /** The free places of a room for it, away from everything else and from where a chest would stand. */
-function spotsIn({ fixtures, foes, tiles, world }: Room): Vector[] {
+export function spotsIn({ fixtures, foes, tiles, world }: Room): Vector[] {
 	if (world === undefined) return [];
 	let others = [...fixtures, ...world.fixtures, ...foes];
 	return maskOf(tiles, world.ground, SAFE_GROUND).flatMap((line, row) =>
@@ -60,7 +65,7 @@ export function placeMimic(
 	if (floor < MIMICS.from || isCity(floor) || hasBoss(floor) || isThreshold(floor)) return;
 	let random = createRandom(seed).derive(`mimic-${floor}-${day}`);
 	if (!random.bool(MIMICS.chance)) return;
-	let places = rooms.filter(suits).filter((room) => spotsIn(room).length > 0);
+	let places = rooms.filter(hasRoomFor);
 	if (places.length === 0) return;
 	let room = random.pick(places);
 	let id = room.foes.reduce((most, foe) => Math.max(most, foe.id), 0) + 1;

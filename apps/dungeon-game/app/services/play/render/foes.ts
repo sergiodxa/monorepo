@@ -19,6 +19,7 @@ import { isBoss } from "~/app/services/game/foes/bosses";
 import { moveOf } from "~/app/services/game/foes/state";
 import { isStone } from "~/app/services/game/foes/stone";
 import { furyOf } from "~/app/services/game/styles/lair/craft";
+import { secondsLeft } from "~/app/services/game/styles/slimes/craft";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { isHidden as isCovered } from "~/app/services/game/world/conditions";
 import { HEADS } from "~/resources/art/creatures/heads";
@@ -138,8 +139,9 @@ function drawSuffering(brush: Brush, scene: Scene, foe: Foe): void {
 		drawBody(brush, picture, snap(foe.x), snap(foe.y) + (isBat ? -4 : 2), size);
 	};
 	wrap(artwork.flames.behind);
-	if (isCreature(foe.species)) drawCreature(brush, scene, foe);
-	else drawFoe(brush, scene, foe);
+	if (isCreature(foe.species)) {
+		if (!isBlinking(foe, time)) drawCreature(brush, scene, foe);
+	} else drawFoe(brush, scene, foe);
 	drawHoldings(brush, scene, foe);
 	drawOverFoe(brush, scene, foe);
 	wrap(artwork.flames.before);
@@ -154,6 +156,15 @@ function drawSuffering(brush: Brush, scene: Scene, foe: Foe): void {
 	if (isSoaked(foe)) mark("soaked", Math.min(1, foe.soaked / 0.4));
 	if (foe.poisoned > 0) mark("poisoned", Math.min(1, foe.poisoned / 0.4));
 	if (isRoused(foe)) drawRoused(brush, foe, time);
+}
+
+/** The last seconds of a foe that is about to be gone, in which it blinks, and how many times in each. */
+const LEAVING = { lasts: 5, blinks: 6 } as const;
+
+/** Whether a foe that is about to sink into the floor is in the dark half of a blink. */
+function isBlinking(foe: Foe, time: number): boolean {
+	let left = secondsLeft(foe);
+	return left !== null && left < LEAVING.lasts && (time * LEAVING.blinks) % 1 < 0.4;
 }
 
 /** Whether something makes a foe faster now: the song of another one, or its own fury. */

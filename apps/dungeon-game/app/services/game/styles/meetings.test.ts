@@ -1,5 +1,5 @@
 /**
- * Every monster of the ten styles against everything a fight can bring together: traits, groups of an
+ * Every monster of the styles against everything a fight can bring together: traits, groups of an
  * outbreak, allies, illusions and runes. Each pair has to touch the other, and every fight has to end.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -21,13 +21,14 @@ import { ALLY_KINDS } from "../allies/kinds/index";
 import { quarryOf } from "../allies/state";
 import { outbreakGroup } from "../economy/outbreaks";
 import { mindOf } from "../foes/mind";
+import { SPECIES } from "../foes/species";
 import { pickTraits, TRAITS } from "../foes/traits";
 import { SPELLBOOK } from "../magic/spells";
 
 import { MONSTERS } from "./monsters";
 
-/** The thirty monsters. */
-const NAMES = Object.keys(MONSTERS) as FoeSpecies[];
+/** Every monster that attacks; one that only flees meets none of this. */
+const NAMES = (Object.keys(MONSTERS) as FoeSpecies[]).filter((name) => SPECIES[name].power > 0);
 
 /** The seconds any of these fights may take before it counts as one without an end. */
 const ENDLESS = 120;

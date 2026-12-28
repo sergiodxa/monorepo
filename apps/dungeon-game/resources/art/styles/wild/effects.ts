@@ -7,7 +7,8 @@
 
 import type { StyleEffects } from "../look";
 
+import { GEL_CUBE_EFFECTS } from "./gel-cube-effects";
 import { MIMIC_EFFECTS } from "./mimic-effects";
 
 /** The effects. */
-export const WILD_EFFECTS: StyleEffects = { ...MIMIC_EFFECTS };
+export const WILD_EFFECTS: StyleEffects = { ...MIMIC_EFFECTS, ...GEL_CUBE_EFFECTS };

@@ -1,5 +1,5 @@
 /**
- * The pages of the styles of floors, one for each five floors that look and fight another way. A style has its
+ * The pages of the styles of floors, one for each three floors that look and fight another way. A style has its
  * page from the moment it has monsters; until then its floors are told on the page of their stratum.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -50,8 +50,8 @@ export function nativesOf(id: NewStyleId): FoeSpecies[] {
 
 /** The floors of its stratum a style is on, as a page writes them. */
 function floorsOf(id: NewStyleId): string {
-	let third = STYLES_OF[stratumOfStyle(id)].findIndex((one) => one === id);
-	let from = third * DEPTHS.style;
+	let place = STYLES_OF[stratumOfStyle(id)].findIndex((one) => one === id);
+	let from = place * DEPTHS.style;
 	return `${from + 1}–${from + DEPTHS.style}`;
 }
 

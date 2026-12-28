@@ -462,11 +462,11 @@ export const sprite: CreatureDrawing = {
 /** The wasp: a striped abdomen that ends in a sting, and wings that never stop. */
 function drawWasp(moment: Moment): Figure {
 	let { frame, isHurt, sink, thrust, view } = moment;
-	let figure = new Figure(40, 36);
+	let figure = new Figure(32, 29);
 	let stab = Math.max(0, thrust);
 	let curl = Math.max(0, -thrust);
 	let isRaised = frame % 2 === 0 && !isHurt;
-	let y = 14 + sink * 1.5;
+	let y = 11 + sink * 1.2;
 	let stripe = (shape: Shape, isStriped: (x: number, y: number) => boolean): Shape => {
 		return (x, row) => {
 			let key = shape(x, row);
@@ -476,24 +476,29 @@ function drawWasp(moment: Moment): Figure {
 		};
 	};
 	if (view === "side") {
-		let x = 21 + stab * 2;
-		let tail: Point = [x - 8 + stab * 9 + curl * 4, y + 9 + curl * 1.5 - stab * 1];
-		let middle: Point = [x - 8 + stab * 3, y + 4];
+		let x = 17 + stab * 1.6;
+		let tail: Point = [x - 6.4 + stab * 7 + curl * 3.2, y + 7 + curl * 1.2 - stab * 0.8];
+		let middle: Point = [x - 6.4 + stab * 2.4, y + 3.2];
 		figure.draw(
-			limb([tail, [tail[0] + 1 + stab * 5 + curl * 3, tail[1] + 5 - stab * 3]], 1, 0.5, "w"),
+			limb(
+				[tail, [tail[0] + 0.8 + stab * 4 + curl * 2.4, tail[1] + 4.2 - stab * 2.4]],
+				1,
+				0.5,
+				"w",
+			),
 		);
 		figure.draw(
-			stripe(limb([[x - 2, y + 1], middle, tail], 4.6, 2.6, "abc"), (column, row) => {
-				return Math.floor((Math.hypot(column - x, row - y) + 1) / 2.6) % 2 === 1;
+			stripe(limb([[x - 1.6, y + 0.8], middle, tail], 3.7, 2.1, "abc"), (column, row) => {
+				return Math.floor((Math.hypot(column - x, row - y) + 1) / 2.2) % 2 === 1;
 			}),
 		);
-		for (let leg of [0, 4]) {
+		for (let leg of [0, 3]) {
 			figure.draw(
 				limb(
 					[
-						[x + leg, y + 4],
-						[x + leg - 1, y + 8],
-						[x + leg + 1, y + 10],
+						[x + leg, y + 3],
+						[x + leg - 1, y + 6.4],
+						[x + leg + 0.6, y + 8],
 					],
 					0.7,
 					0.6,
@@ -501,55 +506,55 @@ function drawWasp(moment: Moment): Figure {
 				),
 			);
 		}
-		figure.draw(ball(x + 2, y + 1, 5, 4.4, "def"));
-		figure.head([x + 4, y + 3], () => {
-			figure.draw(ball(x + 8, y + 1, 4.8, 4.8, "abc"));
+		figure.draw(ball(x + 1.6, y + 0.8, 4, 3.5, "def"));
+		figure.head([x + 3.2, y + 2.4], () => {
+			figure.draw(ball(x + 6.4, y + 0.8, 3.9, 3.9, "abc"));
 			figure.draw(
 				limb(
 					[
-						[x + 9, y - 3],
-						[x + 11, y - 7],
-						[x + 14, y - 7],
+						[x + 7.2, y - 2.4],
+						[x + 8.8, y - 5.6],
+						[x + 11.2, y - 5.6],
 					],
 					0.5,
 					0.5,
 					"e",
 				),
 			);
-			figure.draw(ball(x + 9.5, y, 2.4, 3, isHurt ? "f" : "x"));
-			figure.mark(pixels(["w"], Math.round(x + 8), Math.round(y - 2)));
+			figure.draw(ball(x + 7.6, y, 1.9, 2.4, isHurt ? "f" : "x"));
+			figure.mark(pixels(["w"], Math.round(x + 6.4), Math.round(y - 1.6)));
 		});
-		let tip: Point = isRaised ? [x - 6, y - 10] : [x - 11, y - 3];
-		figure.draw(limb([[x + 1, y - 2], tip], 1.4, 3.6, "wzZ"));
+		let tip: Point = isRaised ? [x - 4.8, y - 8] : [x - 8.8, y - 2.4];
+		figure.draw(limb([[x + 0.8, y - 1.6], tip], 1.2, 2.9, "wzZ"));
 		return figure;
 	}
 	let isUp = view === "up";
 	let wings = (): void => {
 		for (let side of [-1, 1]) {
-			let tip: Point = isRaised ? [20 + side * 12, y - 7] : [20 + side * 14, y + 2];
-			figure.draw(limb([[20 + side * 3, y], tip], 1.4, 3.8, "wzZ"));
+			let tip: Point = isRaised ? [16 + side * 9.6, y - 5.6] : [16 + side * 11.2, y + 1.6];
+			figure.draw(limb([[16 + side * 2.4, y], tip], 1.2, 3, "wzZ"));
 		}
 	};
 	let striped = (from: Point, to: Point): Shape =>
 		stripe(
-			limb([from, to], 5, 2.4, "abc"),
-			(_, row) => Math.floor((row - from[1] + 20) / 2.6) % 2 === 1,
+			limb([from, to], 4, 2, "abc"),
+			(_, row) => Math.floor((row - from[1] + 20) / 2.2) % 2 === 1,
 		);
 	if (!isUp) wings();
-	let end: Point = [20, isUp ? y + 11 - stab * 7 : y + 11 + stab * 3 - curl * 3];
-	figure.draw(limb([end, [20, end[1] + (isUp && stab > 0 ? 3 : 5)]], 1, 0.5, "w"));
-	figure.draw(striped([20, y + 4], end));
-	figure.draw(ball(20, y + 1, 5.4, 4.6, "def"));
+	let end: Point = [16, isUp ? y + 8.8 - stab * 5.6 : y + 8.8 + stab * 2.4 - curl * 2.4];
+	figure.draw(limb([end, [16, end[1] + (isUp && stab > 0 ? 2.4 : 4.2)]], 1, 0.5, "w"));
+	figure.draw(striped([16, y + 3.2], end));
+	figure.draw(ball(16, y + 0.8, 4.3, 3.7, "def"));
 	if (isUp) wings();
-	let head = isUp ? y - 4 - stab * 2 : y - 1 + curl;
-	figure.head([20, head + 4], () => {
+	let head = isUp ? y - 3.2 - stab * 1.6 : y - 0.8 + curl * 0.8;
+	figure.head([16, head + 3.2], () => {
 		for (let side of [-1, 1]) {
 			figure.draw(
 				limb(
 					[
-						[20 + side * 2, head - 3],
-						[20 + side * 4, head - 8],
-						[20 + side * 6, head - 8],
+						[16 + side * 1.6, head - 2.4],
+						[16 + side * 3.2, head - 6.4],
+						[16 + side * 5, head - 6.4],
 					],
 					0.5,
 					0.5,
@@ -557,14 +562,17 @@ function drawWasp(moment: Moment): Figure {
 				),
 			);
 		}
-		figure.draw(ball(20, head, 5.6, 4.8, "abc"));
+		figure.draw(ball(16, head, 4.5, 3.9, "abc"));
 		if (!isUp) {
 			figure.draw(
-				ball(16.4, head, 2.3, 3, isHurt ? "f" : "x"),
-				ball(23.6, head, 2.3, 3, isHurt ? "f" : "x"),
+				ball(13.1, head, 1.9, 2.4, isHurt ? "f" : "x"),
+				ball(18.9, head, 1.9, 2.4, isHurt ? "f" : "x"),
 			);
-			figure.mark(pixels(["w"], 15, Math.round(head - 2)), pixels(["w"], 22, Math.round(head - 2)));
-			figure.mark(pixels(["o..o", ".oo."], 18, Math.round(head + 3)));
+			figure.mark(
+				pixels(["w"], 12, Math.round(head - 1.6)),
+				pixels(["w"], 18, Math.round(head - 1.6)),
+			);
+			figure.mark(pixels(["oo"], 15, Math.round(head + 2)));
 		}
 	});
 	return figure;
@@ -572,10 +580,10 @@ function drawWasp(moment: Moment): Figure {
 
 /** The wasp of the buried forest. */
 export const wasp: CreatureDrawing = {
-	width: 40,
-	height: 36,
-	feet: [20, 32],
-	shadow: 0.6,
+	width: 32,
+	height: 29,
+	feet: [16, 26],
+	shadow: 0.5,
 	lift: 8,
 	rest: "back",
 	draw: drawWasp,

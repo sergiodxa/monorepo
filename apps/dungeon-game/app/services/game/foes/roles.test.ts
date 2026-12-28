@@ -15,6 +15,7 @@ import type { WorldRoom } from "../world/types";
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
 import { FIXED_STEP } from "../balance";
 import { NO_CONTROLS } from "../engine";
+import { crystalsOn } from "../styles/slimes/craft";
 import { SPECIES as NAMES } from "../types";
 import { createFloor } from "../world/dungeon";
 import { newWorld } from "../world/memory";
@@ -32,6 +33,9 @@ import { isAwake, isDodging, isHiding, isTired, moveOf, signalOf } from "./state
 /** Every species that waits in ordinary rooms. */
 const COMMON = NAMES.filter((species) => !isBoss(species));
 
+/** Those of them that attack; the rest only flee. */
+const ARMED = COMMON.filter((species) => SPECIES[species].power > 0);
+
 /** The species of a role. */
 function ofRole(role: Role): FoeSpecies[] {
 	return COMMON.filter((species) => SPECIES[species].role === role);
@@ -43,7 +47,7 @@ function distanceTo(game: Game, foe: Foe): number {
 }
 
 describe("every species", () => {
-	test.each(COMMON)("%s attacks a character who waits, always after a signal", (species) => {
+	test.each(ARMED)("%s attacks a character who waits, always after a signal", (species) => {
 		let game = createFight([species, species], { awake: true, at: { x: 160, y: 120 } });
 		for (let foe of game.room.foes) mindOf(foe).hidden = false;
 		let signaled = new Set<number>();
@@ -73,6 +77,7 @@ describe("every species", () => {
 			let foe = firstFoe(game);
 			foe.shield = null;
 			mindOf(foe).hidden = false;
+			while (crystalsOn(foe) > 0) wound(game, foe);
 			for (let hit = 0; hit < SPECIES[species].life; hit++) {
 				expect(game.room.foes).toContain(foe);
 				wound(game, foe);

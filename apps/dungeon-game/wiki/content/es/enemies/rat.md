@@ -1,4 +1,4 @@
-Ratas chiquitas y rápidas, que corren por [[Las cuevas]] y nunca están solas. Tienen más dientes que coraje.
+Ratas chiquitas y rápidas, que corren por la [[Madriguera]] y nunca están solas. Tienen más dientes que coraje.
 
 ## Ataques
 

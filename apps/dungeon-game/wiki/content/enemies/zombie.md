@@ -1,8 +1,8 @@
-Somebody who got up in [[The caves]] and has not woken up yet. It walks slowly, sleeps on its feet and does not care what you do to it.
+Somebody who got up in the [[Catacombs]] and has not woken up yet. It walks slowly, sleeps on its feet and does not care what you do to it.
 
 ## Attacks
 
-It raises both arms and lets itself fall forward on top of you. The warning is long, and the blow is one of the hardest on the first floors.
+It raises both arms and lets itself fall forward on top of you. The warning is long, and the blow is one of the hardest on these floors.
 
 ## What makes it different
 

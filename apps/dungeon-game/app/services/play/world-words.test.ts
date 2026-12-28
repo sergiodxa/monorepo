@@ -43,6 +43,7 @@ describe.each(LANGUAGES)("in %s", (language) => {
 			"boss",
 			"guarded",
 			"boss-gone",
+			"golden",
 			"spores",
 			"sheltered",
 			"blessed",

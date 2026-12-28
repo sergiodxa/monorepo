@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Stratum } from "../world/types";
 
+import { isRoaming } from "../styles/monsters";
 import { SPECIES as NAMES } from "../types";
 import { createFloor } from "../world/dungeon";
 import { newWorld } from "../world/memory";
@@ -38,7 +39,8 @@ describe.each(STRATA)("%s", (id) => {
 				for (let party of parties) {
 					expect(party.from).toBeLessThanOrEqual(floor);
 					expect(party.species.length).toBeLessThanOrEqual(4);
-					for (let species of party.species) expect(SPECIES[species].stratum).toBe(id);
+					for (let species of party.species)
+						if (!isRoaming(species)) expect(SPECIES[species].stratum).toBe(id);
 				}
 			}
 		},
@@ -51,6 +53,7 @@ describe.each(STRATA)("%s", (id) => {
 				speciesOn(stratumAt(id, 1, place.from + index), place.from + index),
 			).flat(),
 		);
+		for (let one of met) if (isRoaming(one)) met.delete(one);
 		let own = NAMES.filter(
 			(one) => SPECIES[one].stratum === id && !isBoss(one) && !isHomeless(one),
 		);
@@ -76,7 +79,8 @@ test("the Abyss has groups of both of its strata, and some of the two together",
 		from: 76,
 		to: 90,
 	};
-	let strata = CAST.partiesOf(abyss, 80).map(({ species }) =>
+	let settled = CAST.partiesOf(abyss, 80).filter(({ species }) => !species.some(isRoaming));
+	let strata = settled.map(({ species }) =>
 		[...new Set(species.map((one) => SPECIES[one].stratum))].sort().join("+"),
 	);
 
@@ -95,7 +99,8 @@ test("the generator fills whole floors with them, whatever the seed", () => {
 			let world = newWorld({ seed, run: "a" });
 			let rooms = createFloor(seed, { cast: CAST, day: 1, floor, world });
 			let foes = rooms.flatMap((room) => room.foes);
-			let strata = new Set(foes.map(({ species }) => SPECIES[species].stratum));
+			let settled = foes.filter(({ species }) => !isRoaming(species));
+			let strata = new Set(settled.map(({ species }) => SPECIES[species].stratum));
 			let { rules } = stratumOf(seed, floor, world);
 
 			expect(foes.length).toBeGreaterThan(0);

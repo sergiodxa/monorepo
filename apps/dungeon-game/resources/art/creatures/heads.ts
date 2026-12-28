@@ -18,7 +18,7 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	spider: 25,
 	treant: 35,
 	sprite: 33,
-	wasp: 38,
+	wasp: 32,
 	hunter: 29,
 	eel: 29,
 	drowned: 29,

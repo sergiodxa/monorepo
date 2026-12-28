@@ -6,7 +6,10 @@
  */
 
 export { MISFIRE } from "./caves/goblin-mage";
-export { PANIC } from "./caves/rat";
-export { REGROWTH } from "./caves/slime";
-export { HEALING } from "./mine/troll";
+export { PANIC } from "./burrow/rat";
+export { GRASP } from "./catacombs/crawling-hand";
+export { HEALING } from "./mountain/troll";
+export { GOLDEN } from "./slimes/golden";
+export { CRYSTAL_SLIME, GOLDEN_SLIME } from "./slimes/kinds";
+export { REGROWTH } from "./slimes/slime";
 export { MIMICS } from "./wild/mimic";

@@ -57,7 +57,7 @@ export function strataAhead(seed: number, { deepest, world }: Progress): Stratum
 	return [stratumOf(seed, deepest, world), nextStratum(seed, deepest, world)];
 }
 
-/** A style the character has to be ready for, and the five floors it covers. */
+/** A style the character has to be ready for, and the three floors it covers. */
 export interface StyleAhead {
 	style: NewStyleId;
 	from: number;

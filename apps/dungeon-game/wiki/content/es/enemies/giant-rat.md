@@ -1,4 +1,4 @@
-Una rata vieja de [[Las cuevas]] que hasta ahora ganó todas las peleas. Anda sola, o delante de algunas [[enemies/rat|ratas]] chiquitas.
+Una rata vieja de la [[Madriguera]] que hasta ahora ganó todas las peleas. Anda sola, o delante de algunas [[enemies/rat|ratas]] chiquitas.
 
 ## Ataques
 

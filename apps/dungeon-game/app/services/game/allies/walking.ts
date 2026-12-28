@@ -50,15 +50,17 @@ export function distanceOf(one: Vector, other: Vector): number {
 }
 
 /**
- * Whether an ally sees a foe and, if it shoots, its dart has a clear lane there. A dart flies higher than the
+ * Whether an ally sees a foe and, if it shoots or rushes, has a clear lane there. A dart flies higher than the
  * feet of whoever shoots it, and meets the corner of a pillar that a look goes past.
  */
 export function canReach({ room }: Game, ally: Teammate, foe: Foe): boolean {
 	if (!isInSight(room, ally, foe)) return false;
-	if (ally.form.shot === undefined) return true;
+	let { runs, shot } = ally.form;
+	if (shot === undefined && runs === undefined) return true;
 	let way = directionTo(ally, foe);
+	let height = shot === undefined ? 0 : DART_HEIGHT;
 	return [-DART_LANE, DART_LANE].every((side) => {
-		let edge = ({ x, y }: Vector) => ({ x: x - way.y * side, y: y - DART_HEIGHT + way.x * side });
+		let edge = ({ x, y }: Vector) => ({ x: x - way.y * side, y: y - height + way.x * side });
 		return isInSight(room, edge(ally), edge(foe));
 	});
 }

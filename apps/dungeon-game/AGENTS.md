@@ -35,14 +35,16 @@ ones say how the game does it today, which playtesting may still change.
   has both: the gift and branch in `gifts.ts`, the place in the order of the first screen in `fighting-styles.ts`, and
   how hard the start is in `START_LEVELS` (measured with `balance.ts levels`). A new branch needs its emblem in
   `resources/art/spells/emblems.ts`. At most two gods share a weapon or a branch.
-- A style of floors (five of the fifteen of a stratum) is a folder named after it in
+- A style of floors (three of the fifteen of a stratum) is a folder named after it in
   `app/services/game/styles/` (`style.ts` has its groups and lays its detail, `craft.ts` says what the detail does,
   `species.ts` and `monsters.ts` list its monsters) and in `resources/art/styles/` (`look.ts` draws its tiles, light
   and doors, `effects.ts` what moves, `creatures.ts` lists its monsters), and one file in each of
   `app/services/play/render/styles/` (the detail in a room), `app/services/play/sounds/styles/`,
-  `resources/locales/styles/{en,es}/` and `wiki/content/{,es/}places/`. The lists beside them already have all ten,
-  so filling one in changes no shared file. A style without groups looks and fights as its stratum. `mine` is the
-  complete example.
+  `resources/locales/styles/{en,es}/` and `wiki/content/{,es/}places/`. The lists beside them already have every one,
+  so filling one in changes no shared file but `UNFINISHED` in `world/types.ts`: the floors of a style named there go on
+  in the one before it. `catacombs` is the complete example.
+- A slime is a line in `SLIMES` of `app/services/game/styles/slimes/kinds.ts`, put together from the powers all of them
+  share, with its colors and its sign in `resources/art/styles/slimes/variants.ts` and its style in `groups.ts`.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
   seed stays the one it was; `strikeWithDetail` hurts the character, allies and foes alike.
 - A monster is a file named after it in the engine folder of its style (`defineMonster`: moves, weakness, spoils, kind

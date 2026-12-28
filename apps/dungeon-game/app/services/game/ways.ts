@@ -58,6 +58,7 @@ import { loseEscort, placeTraveler, setOutWithEscort } from "./requests/escorts"
 import { followWanted, placeWanted } from "./requests/placing";
 import { placeRivals } from "./rivals/rivals";
 import { createHero, HOME_SPOT } from "./start";
+import { placeGolden } from "./styles/slimes/golden";
 import { placeMimic } from "./styles/wild/false-chest";
 import { hush } from "./talk";
 import { createTown } from "./town";
@@ -224,6 +225,7 @@ export class Ways {
 		placeWanderer(game.seed, game.progress, { floor, rooms });
 		placeVeteran(game.seed, game.progress, { floor, rooms });
 		placeMimic(game.seed, game.progress, { floor, rooms });
+		placeGolden(game.seed, game.progress, { floor, rooms });
 		this.#floors.set(floor, { day: game.progress.day, rooms });
 		return rooms;
 	}

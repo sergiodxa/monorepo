@@ -1,4 +1,4 @@
-An eye as big as a pot that floats through [[The caves]] by itself. Nobody knows who it belongs to.
+An eye as big as a pot that floats by itself through any stratum of the dungeon. Nobody knows who it belongs to.
 
 ## Attacks
 

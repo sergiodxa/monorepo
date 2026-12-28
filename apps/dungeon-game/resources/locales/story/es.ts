@@ -67,6 +67,7 @@ export default {
 		safe: "Piso {$floor}. Acá hay calma, y hay gente.",
 		city: "Piso {$floor}. Una ciudad, con los faroles prendidos.",
 		boss: "En esta sala respira algo muy grande.",
+		golden: "¡Un limo dorado! Cazalo antes de que se hunda.",
 		bossGone: "La escalera quedó libre. En unos días va a volver.",
 		trophy: "Ese era el golpe que esperaba. Te dejó su trofeo: {$item}.",
 		sheltered: "Descansaste. No te queda ninguna herida.",

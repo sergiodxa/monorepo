@@ -259,7 +259,7 @@ export function mannerOf(foe: Foe): Manner {
 
 /** How fast a foe walks now, in pixels per second. */
 export function speedOf(foe: Foe): number {
-	let speed = currentPhase(foe)?.speed ?? SPECIES[foe.species].speed;
+	let speed = (currentPhase(foe)?.speed ?? SPECIES[foe.species].speed) * (foe.mind?.haste ?? 1);
 	return (foe.mind?.roused ?? 0) > 0 ? speed * ROUSED.speed : speed;
 }
 

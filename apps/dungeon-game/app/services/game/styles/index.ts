@@ -9,15 +9,25 @@ import type { NewStyleId, Stratum, StyleId } from "../world/types";
 
 import type { Style } from "./style";
 
+import { AERIE } from "./aerie/style";
 import { BRONZE } from "./bronze/style";
+import { BURROW } from "./burrow/style";
+import { CASTLE } from "./castle/style";
+import { CATACOMBS } from "./catacombs/style";
 import { CRYPT } from "./crypt/style";
+import { FORTRESS } from "./fortress/style";
+import { GARDEN } from "./garden/style";
+import { GATE } from "./gate/style";
 import { LABYRINTH } from "./labyrinth/style";
 import { LAIR } from "./lair/style";
 import { LOOM } from "./loom/style";
 import { MARSH } from "./marsh/style";
 import { MINE } from "./mine/style";
+import { MOUNTAIN } from "./mountain/style";
 import { REEF } from "./reef/style";
 import { RIVERS } from "./rivers/style";
+import { SERPENTS } from "./serpents/style";
+import { SWAMP } from "./swamp/style";
 import { TEMPLE } from "./temple/style";
 
 /** The styles by name. */
@@ -32,6 +42,16 @@ export const STYLES: Readonly<Record<NewStyleId, Style>> = {
 	bronze: BRONZE,
 	crypt: CRYPT,
 	lair: LAIR,
+	mountain: MOUNTAIN,
+	castle: CASTLE,
+	gate: GATE,
+	fortress: FORTRESS,
+	serpents: SERPENTS,
+	swamp: SWAMP,
+	aerie: AERIE,
+	garden: GARDEN,
+	catacombs: CATACOMBS,
+	burrow: BURROW,
 };
 
 /** What a style adds to its stratum, or null for the look a stratum always had. */

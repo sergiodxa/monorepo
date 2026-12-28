@@ -20,30 +20,46 @@ export const STRATA = ["caves", "forest", "ruins", "forge", "frozen"] as const;
 export type StratumId = (typeof STRATA)[number];
 
 /**
- * The three styles of each stratum, five floors each, from its first floor to its last. The first one has the
+ * The five styles of each stratum, three floors each, from its first floor to its last. The first one has the
  * name of the stratum and is how it always looked.
  */
 export const STYLES_OF = {
-	caves: ["caves", "mine", "labyrinth"],
-	forest: ["forest", "marsh", "loom"],
-	ruins: ["ruins", "temple", "reef"],
-	forge: ["forge", "rivers", "bronze"],
-	frozen: ["frozen", "crypt", "lair"],
-} as const satisfies Record<StratumId, readonly [StratumId, string, string]>;
+	caves: ["caves", "burrow", "catacombs", "mine", "labyrinth"],
+	forest: ["forest", "garden", "marsh", "aerie", "loom"],
+	ruins: ["ruins", "swamp", "temple", "serpents", "reef"],
+	forge: ["forge", "fortress", "rivers", "gate", "bronze"],
+	frozen: ["frozen", "castle", "crypt", "mountain", "lair"],
+} as const satisfies Record<StratumId, readonly [StratumId, string, string, string, string]>;
 
-/** What five floors in a row are dressed in. */
+/** What three floors in a row are dressed in. */
 export type StyleId = (typeof STYLES_OF)[StratumId][number];
 
 /** A style besides the five that are how a stratum always looked. */
 export type NewStyleId = Exclude<StyleId, StratumId>;
 
+/** The styles still being made, whose floors go on in the style before them. */
+export const UNFINISHED: ReadonlyArray<NewStyleId> = [
+	"garden",
+	"aerie",
+	"swamp",
+	"serpents",
+	"fortress",
+	"gate",
+	"castle",
+	"mountain",
+];
+
+/** The styles of a stratum a floor can wear, from its first floors to its last. */
+export function wornIn(id: StratumId): StyleId[] {
+	let unfinished: ReadonlyArray<StyleId> = UNFINISHED;
+	return STYLES_OF[id].filter((style) => !unfinished.includes(style));
+}
+
 /** Every style, stratum by stratum from its first floors to its last. */
-export const STYLE_IDS: ReadonlyArray<StyleId> = STRATA.flatMap((id) => [...STYLES_OF[id]]);
+export const STYLE_IDS: ReadonlyArray<StyleId> = STRATA.flatMap(wornIn);
 
 /** Every style besides the five that are how a stratum always looked. */
-export const NEW_STYLES = STRATA.flatMap((id) =>
-	STYLES_OF[id].slice(1),
-) as ReadonlyArray<NewStyleId>;
+export const NEW_STYLES = STRATA.flatMap((id) => wornIn(id).slice(1)) as ReadonlyArray<NewStyleId>;
 
 /** Fifteen floors in a row, as one of them sees it. */
 export interface Stratum {
@@ -53,7 +69,7 @@ export interface Stratum {
 	id: StratumId | "abyss";
 	/** The rules that apply in it: its own, or two different ones in the Abyss. */
 	rules: ReadonlyArray<StratumId>;
-	/** What the five floors around the one asked for are dressed in. */
+	/** What the three floors around the one asked for are dressed in. */
 	style: StyleId;
 	/** Its first floor. */
 	from: number;

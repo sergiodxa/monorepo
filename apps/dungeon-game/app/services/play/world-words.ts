@@ -112,6 +112,8 @@ export function worldNotice(
 			return (t) => t(`world.notices.${kind}`);
 		case "boss-gone":
 			return (t) => t("story.notices.bossGone");
+		case "golden":
+			return (t) => t("story.notices.golden");
 		case "spores":
 			return (t) => t("story.notices.poisoned");
 		case "blessed": {

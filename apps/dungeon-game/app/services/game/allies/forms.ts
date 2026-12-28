@@ -120,7 +120,12 @@ export function formsOf(name: FoeSpecies): readonly AllyData[] {
 
 /** Whether a species can rise: never a boss or one of those there is a single one of, and only one that attacks. */
 export function canRise(species: FoeSpecies): boolean {
-	return !isBoss(species) && !isLone(species) && formsOf(species).length > 0;
+	return (
+		!isBoss(species) &&
+		!isLone(species) &&
+		SPECIES[species].power > 0 &&
+		formsOf(species).length > 0
+	);
 }
 
 /** The attacks an ally declares: its own numbers, and each of the others over them. */

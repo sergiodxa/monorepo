@@ -1,4 +1,4 @@
-Un esqueleto de [[Las cuevas]] al que le sobran huesos. No tiene nada que ver con el [[magic/skeleton-mage|Mago esqueleto]] que podés llamar a tu lado: este tiene un anillo de huesos en lugar de un bastón.
+Un esqueleto de las [[Catacumbas]] al que le sobran huesos. No tiene nada que ver con el [[magic/skeleton-mage|Mago esqueleto]] que podés llamar a tu lado: este tiene un anillo de huesos en lugar de un bastón.
 
 ## Ataques
 

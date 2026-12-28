@@ -1,4 +1,4 @@
-Un cazador chiquito con cara de lagarto que vive en [[Las cuevas]]. Prefiere atraparte antes que pelear.
+Un cazador chiquito con cara de lagarto que vive en la [[Madriguera]]. Prefiere atraparte antes que pelear.
 
 Espera detrás de una piedra. Si mirás bien, se le ven brillar los ojos.
 

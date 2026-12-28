@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { SLIMES_SPECIES } from "~/app/services/game/styles/slimes/species";
 import { STRATA } from "~/app/services/game/world/types";
 
 import type { Condition, CreatureDrawing } from "./creature";
@@ -145,9 +146,12 @@ describe.each(Object.entries(CREATURES))("%s", (id, creature: CreatureDrawing) =
 	});
 });
 
+/** Those that share the drawing of another one in colors of their own. */
+const DYED = new Set<string>(["ice-wolf", "stone-golem", ...SLIMES_SPECIES.slice(1)]);
+
 test("every creature has a shape of its own", () => {
 	let shapes = Object.entries(CREATURES)
-		.filter(([id]) => id !== "ice-wolf" && id !== "stone-golem")
+		.filter(([id]) => !DYED.has(id))
 		.map(([, creature]) => shapeOf(drawMoment(creature, momentOf("idle", 0, "side"))));
 	expect(new Set(shapes).size).toBe(shapes.length);
 });

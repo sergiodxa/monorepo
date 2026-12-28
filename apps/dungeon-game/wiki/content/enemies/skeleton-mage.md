@@ -1,4 +1,4 @@
-A skeleton of [[The caves]] with bones to spare. It has nothing to do with the [[magic/skeleton-mage|Skeleton Mage]] you can call to your side: this one wears a ring of bones instead of carrying a staff.
+A skeleton of the [[Catacombs]] with bones to spare. It has nothing to do with the [[magic/skeleton-mage|Skeleton Mage]] you can call to your side: this one wears a ring of bones instead of carrying a staff.
 
 ## Attacks
 

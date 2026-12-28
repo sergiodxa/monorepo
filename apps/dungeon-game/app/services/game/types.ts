@@ -1158,6 +1158,8 @@ export interface GameEvent extends Vector {
 		| "whirled"
 		| "caught"
 		| "called"
+		/** A golden slime is in the room the character has just come into. */
+		| "golden"
 		| "emerged"
 		| "hid"
 		| "slam"

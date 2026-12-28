@@ -37,7 +37,7 @@ export type Change = Partial<Pick<Conditions, "cost" | "noise" | "recovery" | "s
 export interface Style<Laid extends object = object> {
 	id: NewStyleId;
 	/**
-	 * Its groups, by the floor of its five they are first met on, from the first to the last. Every monster of
+	 * Its groups, by the floor of its three they are first met on, from the first to the last. Every monster of
 	 * the style comes alone or with its own kind before it comes with others. Empty until the style is made.
 	 */
 	parties: ReadonlyArray<Party>;

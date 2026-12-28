@@ -23,6 +23,16 @@ export default {
 		frozen: "the Ice",
 		crypt: "the Crypt",
 		lair: "the Wolf's Lair",
+		burrow: "the Burrow",
+		catacombs: "the Catacombs",
+		garden: "the Wild Garden",
+		aerie: "the Harpies' Nest",
+		swamp: "the Swamp",
+		serpents: "the Temple of Serpents",
+		fortress: "the Orc Fortress",
+		gate: "the Gate of Demons",
+		castle: "the Cursed Castle",
+		mountain: "the Oni Mountain",
 	},
 	/** What a rival earns by winning twice. */
 	second: {

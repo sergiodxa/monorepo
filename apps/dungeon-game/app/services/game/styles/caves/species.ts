@@ -6,13 +6,4 @@
  */
 
 /** The monsters, in the order they are met. */
-export const CAVES_SPECIES = [
-	"slime",
-	"rat",
-	"giant-rat",
-	"kobold",
-	"zombie",
-	"wandering-eye",
-	"goblin-mage",
-	"skeleton-mage",
-] as const;
+export const CAVES_SPECIES = ["goblin-mage"] as const;

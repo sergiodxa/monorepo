@@ -58,10 +58,10 @@ export function shapesOf(seed: number, world: WorldProgress): string {
 	}).join("");
 }
 
-/** The signs of who waits on the first five floors of each stratum, where nothing new lives. */
+/** The signs of who waits on the first three floors of each stratum, where nothing new lives. */
 export function dwellersOf(seed: number, world: WorldProgress): string {
 	return [0, 15, 30, 45, 60]
-		.flatMap((above) => [1, 2, 3, 4, 5].map((floor) => above + floor))
+		.flatMap((above) => [1, 2, 3].map((floor) => above + floor))
 		.map((floor) => {
 			let foes = roomsOf(seed, world, floor).map((room) =>
 				room.foes.map(({ id, rare, species, strong, x, y }) => [id, species, x, y, strong, rare]),

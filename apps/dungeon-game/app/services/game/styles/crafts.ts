@@ -13,21 +13,32 @@ import type { NewStyleId, StyleId } from "../world/types";
 import type { MonsterCraft, StyleCraft } from "./craft";
 import type { StyleSpecies } from "./species";
 
+import { AERIE_CRAFT } from "./aerie/craft";
 import { BRONZE_CRAFT } from "./bronze/craft";
+import { BURROW_CRAFT } from "./burrow/craft";
+import { CASTLE_CRAFT } from "./castle/craft";
+import { CATACOMBS_CRAFT } from "./catacombs/craft";
 import { CAVES_CRAFT } from "./caves/craft";
 import { CRYPT_CRAFT } from "./crypt/craft";
+import { FORTRESS_CRAFT } from "./fortress/craft";
+import { GARDEN_CRAFT } from "./garden/craft";
+import { GATE_CRAFT } from "./gate/craft";
 import { LABYRINTH_CRAFT } from "./labyrinth/craft";
 import { LAIR_CRAFT } from "./lair/craft";
 import { LOOM_CRAFT } from "./loom/craft";
 import { MARSH_CRAFT } from "./marsh/craft";
 import { MINE_CRAFT } from "./mine/craft";
+import { MOUNTAIN_CRAFT } from "./mountain/craft";
 import { REEF_CRAFT } from "./reef/craft";
 import { RIVERS_CRAFT } from "./rivers/craft";
+import { SERPENTS_CRAFT } from "./serpents/craft";
+import { SLIMES_CRAFT } from "./slimes/craft";
+import { SWAMP_CRAFT } from "./swamp/craft";
 import { TEMPLE_CRAFT } from "./temple/craft";
 import { WILD_CRAFT } from "./wild/craft";
 
 /** What each style does, what the monsters of each stratum outside them do, and what those of no stratum do. */
-const CRAFTS: Readonly<Record<NewStyleId | "caves" | "wild", () => StyleCraft>> = {
+const CRAFTS: Readonly<Record<NewStyleId | "caves" | "slimes" | "wild", () => StyleCraft>> = {
 	mine: () => MINE_CRAFT,
 	labyrinth: () => LABYRINTH_CRAFT,
 	marsh: () => MARSH_CRAFT,
@@ -38,8 +49,19 @@ const CRAFTS: Readonly<Record<NewStyleId | "caves" | "wild", () => StyleCraft>> 
 	bronze: () => BRONZE_CRAFT,
 	crypt: () => CRYPT_CRAFT,
 	lair: () => LAIR_CRAFT,
+	mountain: () => MOUNTAIN_CRAFT,
+	castle: () => CASTLE_CRAFT,
+	gate: () => GATE_CRAFT,
+	fortress: () => FORTRESS_CRAFT,
+	serpents: () => SERPENTS_CRAFT,
+	swamp: () => SWAMP_CRAFT,
+	aerie: () => AERIE_CRAFT,
+	garden: () => GARDEN_CRAFT,
+	catacombs: () => CATACOMBS_CRAFT,
+	burrow: () => BURROW_CRAFT,
 	caves: () => CAVES_CRAFT,
 	wild: () => WILD_CRAFT,
+	slimes: () => SLIMES_CRAFT,
 };
 
 /** What a style does, or null for the look a stratum always had. */

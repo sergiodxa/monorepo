@@ -12,6 +12,7 @@ import type { Cast, Ground, Party, Stratum, StratumId } from "../world/types";
 
 import { STYLES, styleNamed } from "../styles/index";
 import { monsterOf } from "../styles/monsters";
+import { slimesOn } from "../styles/slimes/groups";
 import { DEPTHS } from "../world/balance";
 
 import { BOSS_OF } from "./bosses";
@@ -23,34 +24,21 @@ import { BOSS_OF } from "./bosses";
 const PARTIES: Readonly<Record<StratumId, ReadonlyArray<Party>>> = {
 	caves: [
 		{ from: 1, species: ["skeleton"] },
-		{ from: 1, species: ["slime"] },
-		{ from: 1, species: ["rat", "rat", "rat"] },
 		{ from: 1, species: ["skeleton", "skeleton"] },
 		{ from: 1, species: ["skeleton", "archer"] },
 		{ from: 2, species: ["bat", "bat", "bat"] },
-		{ from: 2, species: ["kobold"] },
-		{ from: 2, species: ["slime", "slime"] },
 		{ from: 3, species: ["guard"] },
-		{ from: 3, species: ["giant-rat"] },
-		{ from: 3, species: ["zombie"] },
 		{ from: 3, species: ["wolf", "wolf"] },
 		{ from: 4, species: ["goblin", "goblin"] },
-		{ from: 4, species: ["wandering-eye"] },
 		{ from: 4, species: ["guard", "archer"] },
 		{ from: 5, species: ["goblin-mage"] },
-		{ from: 5, species: ["skeleton", "skeleton-mage"] },
 		{ from: 5, species: ["skeleton", "bat", "bat"] },
-		{ from: 5, species: ["zombie", "rat", "rat", "rat"] },
 		{ from: 6, species: ["goblin", "goblin-archer"] },
 		{ from: 7, species: ["wolf", "wolf", "wolf"] },
 		{ from: 8, species: ["guard", "skeleton", "archer"] },
 		{ from: 9, species: ["goblin", "goblin", "goblin-archer"] },
 		{ from: 6, species: ["goblin", "goblin-mage"] },
-		{ from: 7, species: ["giant-rat", "rat", "rat", "rat"] },
-		{ from: 8, species: ["skeleton", "skeleton", "skeleton-mage"] },
-		{ from: 10, species: ["zombie", "wandering-eye"] },
 		{ from: 11, species: ["guard", "goblin-archer", "goblin-archer"] },
-		{ from: 12, species: ["kobold", "slime", "slime"] },
 		{ from: 12, species: ["guard", "bat", "bat", "archer"] },
 	],
 	forest: [
@@ -139,7 +127,23 @@ function groupsOf(id: StratumId, floor: number): ReadonlyArray<Party> {
 	return PARTIES[id].filter(({ from }) => from <= floor).slice(-AT_ONCE);
 }
 
-/** The groups of a style by one of its five floors, counted from 1; none for one still without monsters. */
+/** Who turns up in every stratum, whatever its style, by the floor of the fifteen they are first met on. */
+const ANYWHERE: ReadonlyArray<Party> = [
+	{ from: 4, species: ["wandering-eye"] },
+	{ from: 9, species: ["wandering-eye", "wandering-eye"] },
+];
+
+/** The cubes of jelly, the largest of those that turn up anywhere, and the first floor of a stratum with any. */
+const CUBES: Party = { from: 7, species: ["gel-cube"] };
+
+/** The groups of the ones that belong to no stratum on one of its fifteen floors: the slimes and the latest of the rest. */
+function roamingOn({ style }: Stratum, floor: number): ReadonlyArray<Party> {
+	let others = ANYWHERE.filter(({ from }) => from <= floor).slice(-1);
+	let known = [...slimesOn(style), CUBES].filter(({ from }) => from <= floor);
+	return [...known, ...others];
+}
+
+/** The groups of a style by one of its three floors, counted from 1; none for one still without monsters. */
 function styledOn({ style }: Stratum, floor: number): ReadonlyArray<Party> {
 	let parties = styleNamed(style)?.parties ?? [];
 	return parties.filter(({ from }) => from <= floor).slice(-OF_STYLE);
@@ -205,10 +209,13 @@ export const CAST: Cast = {
 		if (id === "abyss") {
 			let own = styled.slice(-FROM_EACH).map(({ species }) => ({ from, species }));
 			let around = abyssOf(rules, from);
-			return own.length === 0 ? around : [...own, ...around, ...mix(own, around, from)];
+			let roaming = roamingOn(stratum, DEPTHS.stratum).map(({ species }) => ({ species, from }));
+			let known = [...around, ...roaming];
+			return own.length === 0 ? known : [...own, ...known, ...mix(own, around, from)];
 		}
 		let around = groupsOf(id, floor - from + 1);
 		if (styled.length > 0) around = around.slice(-Math.ceil(styled.length / 2));
+		around = [...around, ...roamingOn(stratum, floor - from + 1)];
 		return [
 			...around.map(({ species, from: first }) => ({ species, from: first + from - 1 })),
 			...styled.map(({ species, from: first }) => ({ species, from: first + begins - 1 })),

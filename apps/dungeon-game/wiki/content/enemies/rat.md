@@ -1,4 +1,4 @@
-Small, quick rats that run around [[The caves]] and are never alone. They have more teeth than courage.
+Small, quick rats that run around the [[Burrow]] and are never alone. They have more teeth than courage.
 
 ## Attacks
 

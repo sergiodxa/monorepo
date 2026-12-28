@@ -46,7 +46,7 @@ const PAINTS: Readonly<Record<MarkKind, string>> = {
 const LEFT: Readonly<Partial<Record<MarkKind, { name: string; radius: number }>>> = {
 	venom: { name: "patch/venom", radius: BLOW_RADIUS },
 	web: { name: "patch/web", radius: BLOW_RADIUS },
-	snare: { name: "caves/kobold-snare", radius: 14 },
+	snare: { name: "burrow/kobold-snare", radius: 14 },
 	fire: { name: "meteor/area", radius: 30 },
 	ice: { name: "ice-prison/area", radius: 30 },
 	shock: { name: "storm/area", radius: 14 },

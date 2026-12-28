@@ -76,11 +76,13 @@ export function noRivals(): RivalLog {
 }
 
 /**
- * The foes that never become a rival, each because there is a single one of it with a place of its own.
+ * The foes that never become a rival, each because there is a single one of it with a place of its own, or because it never fights.
  * This is the only list: a species that has to stay out of it is named here.
  */
 const NEVER: ReadonlySet<FoeSpecies> = new Set(
-	SPECIES.filter((species) => isBoss(species) || isLone(species)),
+	SPECIES.filter((species) => {
+		return isBoss(species) || isLone(species) || species === "golden-slime";
+	}),
 );
 
 /** Whether a species can stay on its floor as a rival. */

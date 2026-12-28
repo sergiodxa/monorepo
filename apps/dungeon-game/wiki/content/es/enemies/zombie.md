@@ -1,8 +1,8 @@
-Alguien que se levantó en [[Las cuevas]] y todavía no se despertó. Camina despacio, duerme de pie y no le importa lo que le hagas.
+Alguien que se levantó en las [[Catacumbas]] y todavía no se despertó. Camina despacio, duerme de pie y no le importa lo que le hagas.
 
 ## Ataques
 
-Levanta los dos brazos y se deja caer de frente encima tuyo. El aviso es largo, y el golpe es uno de los más fuertes de los primeros pisos.
+Levanta los dos brazos y se deja caer de frente encima tuyo. El aviso es largo, y el golpe es uno de los más fuertes de estos pisos.
 
 ## Qué lo hace distinto
 

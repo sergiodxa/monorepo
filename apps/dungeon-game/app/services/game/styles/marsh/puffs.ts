@@ -78,5 +78,8 @@ export function growPuffs({ free, ground, tiles }: Laying, random: SeededRandom)
 			.slice(0, random.int(1, 2));
 		return [middleOf(column, row), ...beside.map(([x, y]) => middleOf(column + x, row + y))];
 	});
+	things = things.filter(({ x, y }, index) => {
+		return things.findIndex((one) => one.x === x && one.y === y) === index;
+	});
 	return things.length === 0 ? null : { things };
 }

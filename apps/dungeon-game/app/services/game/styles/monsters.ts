@@ -10,16 +10,27 @@ import type { FoeSpecies } from "../types";
 import type { Monster } from "./monster";
 import type { StyleSpecies } from "./species";
 
+import { AERIE_MONSTERS } from "./aerie/monsters";
 import { BRONZE_MONSTERS } from "./bronze/monsters";
+import { BURROW_MONSTERS } from "./burrow/monsters";
+import { CASTLE_MONSTERS } from "./castle/monsters";
+import { CATACOMBS_MONSTERS } from "./catacombs/monsters";
 import { CAVES_MONSTERS } from "./caves/monsters";
 import { CRYPT_MONSTERS } from "./crypt/monsters";
+import { FORTRESS_MONSTERS } from "./fortress/monsters";
+import { GARDEN_MONSTERS } from "./garden/monsters";
+import { GATE_MONSTERS } from "./gate/monsters";
 import { LABYRINTH_MONSTERS } from "./labyrinth/monsters";
 import { LAIR_MONSTERS } from "./lair/monsters";
 import { LOOM_MONSTERS } from "./loom/monsters";
 import { MARSH_MONSTERS } from "./marsh/monsters";
 import { MINE_MONSTERS } from "./mine/monsters";
+import { MOUNTAIN_MONSTERS } from "./mountain/monsters";
 import { REEF_MONSTERS } from "./reef/monsters";
 import { RIVERS_MONSTERS } from "./rivers/monsters";
+import { SERPENTS_MONSTERS } from "./serpents/monsters";
+import { SLIMES_MONSTERS } from "./slimes/monsters";
+import { SWAMP_MONSTERS } from "./swamp/monsters";
 import { TEMPLE_MONSTERS } from "./temple/monsters";
 import { WILD_MONSTERS } from "./wild/monsters";
 
@@ -35,8 +46,19 @@ export const MONSTERS: Readonly<Record<StyleSpecies, Monster>> = {
 	...BRONZE_MONSTERS,
 	...CRYPT_MONSTERS,
 	...LAIR_MONSTERS,
+	...MOUNTAIN_MONSTERS,
+	...CASTLE_MONSTERS,
+	...GATE_MONSTERS,
+	...FORTRESS_MONSTERS,
+	...SERPENTS_MONSTERS,
+	...SWAMP_MONSTERS,
+	...AERIE_MONSTERS,
+	...GARDEN_MONSTERS,
+	...CATACOMBS_MONSTERS,
+	...BURROW_MONSTERS,
 	...CAVES_MONSTERS,
 	...WILD_MONSTERS,
+	...SLIMES_MONSTERS,
 };
 
 /** One field of every monster, by name, for a list of the game that goes by species. */

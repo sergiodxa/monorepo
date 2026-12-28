@@ -1,4 +1,4 @@
-Un ojo grande como una olla que flota por [[Las cuevas]] sin nadie. No se sabe de quién es.
+Un ojo grande como una olla que flota sin nadie por cualquier estrato de la mazmorra. No se sabe de quién es.
 
 ## Ataques
 

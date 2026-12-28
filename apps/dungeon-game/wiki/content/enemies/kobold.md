@@ -1,4 +1,4 @@
-A small hunter with a lizard's face who lives in [[The caves]]. It would rather catch you than fight you.
+A small hunter with a lizard's face who lives in the [[Burrow]]. It would rather catch you than fight you.
 
 It waits behind a stone. If you look carefully, you can see its eyes shine.
 

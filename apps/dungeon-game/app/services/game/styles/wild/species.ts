@@ -6,4 +6,4 @@
  */
 
 /** The monsters, in the order they are met. */
-export const WILD_SPECIES = ["mimic"] as const;
+export const WILD_SPECIES = ["mimic", "wandering-eye", "gel-cube"] as const;

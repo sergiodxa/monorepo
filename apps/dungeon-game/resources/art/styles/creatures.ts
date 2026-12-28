@@ -12,16 +12,27 @@ import type { CreatureDrawing } from "../creatures/creature";
 
 import type { StyleCreature } from "./look";
 
+import { AERIE_CREATURES } from "./aerie/creatures";
 import { BRONZE_CREATURES } from "./bronze/creatures";
+import { BURROW_CREATURES } from "./burrow/creatures";
+import { CASTLE_CREATURES } from "./castle/creatures";
+import { CATACOMBS_CREATURES } from "./catacombs/creatures";
 import { CAVES_CREATURES } from "./caves/creatures";
 import { CRYPT_CREATURES } from "./crypt/creatures";
+import { FORTRESS_CREATURES } from "./fortress/creatures";
+import { GARDEN_CREATURES } from "./garden/creatures";
+import { GATE_CREATURES } from "./gate/creatures";
 import { LABYRINTH_CREATURES } from "./labyrinth/creatures";
 import { LAIR_CREATURES } from "./lair/creatures";
 import { LOOM_CREATURES } from "./loom/creatures";
 import { MARSH_CREATURES } from "./marsh/creatures";
 import { MINE_CREATURES } from "./mine/creatures";
+import { MOUNTAIN_CREATURES } from "./mountain/creatures";
 import { REEF_CREATURES } from "./reef/creatures";
 import { RIVERS_CREATURES } from "./rivers/creatures";
+import { SERPENTS_CREATURES } from "./serpents/creatures";
+import { SLIMES_CREATURES } from "./slimes/creatures";
+import { SWAMP_CREATURES } from "./swamp/creatures";
 import { TEMPLE_CREATURES } from "./temple/creatures";
 import { WILD_CREATURES } from "./wild/creatures";
 
@@ -37,8 +48,19 @@ const STYLE_CREATURES: Readonly<Record<StyleSpecies, StyleCreature>> = {
 	...BRONZE_CREATURES,
 	...CRYPT_CREATURES,
 	...LAIR_CREATURES,
+	...MOUNTAIN_CREATURES,
+	...CASTLE_CREATURES,
+	...GATE_CREATURES,
+	...FORTRESS_CREATURES,
+	...SERPENTS_CREATURES,
+	...SWAMP_CREATURES,
+	...AERIE_CREATURES,
+	...GARDEN_CREATURES,
+	...CATACOMBS_CREATURES,
+	...BURROW_CREATURES,
 	...CAVES_CREATURES,
 	...WILD_CREATURES,
+	...SLIMES_CREATURES,
 };
 
 /** One part of every monster, by species. */

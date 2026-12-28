@@ -6,13 +6,12 @@
  */
 
 import type { Game } from "../../engine";
-import type { Foe, Vector } from "../../types";
+import type { Vector } from "../../types";
 import type { StyleCraft } from "../craft";
 
 import { quarryOf } from "../../allies/state";
 import { FACINGS } from "../../combat";
 import { mindOf } from "../../foes/mind";
-import { fullLifeOf } from "../../foes/state";
 import { isInSight } from "../../world/geometry";
 import { strikeWithDetail } from "../detail";
 
@@ -20,21 +19,9 @@ import type { Rails } from "./rails";
 
 import { STAYS_OUT } from "./ghost-miner";
 import { CART, cartAt } from "./rails";
-import { HEALING } from "./troll";
 
 /** Whom each cart has already run over, by its rails, for as long as its pass lasts. */
 const RUN_OVER = new WeakMap<Rails, { pass: number; struck: Set<object> }>();
-
-/** How long each troll has gone without a hit, and the life it had then. */
-const UNHIT = new WeakMap<Foe, { life: number; since: number }>();
-
-/** Gives a troll back some of its wounds and of its hide; a shield already broken stays broken. */
-function mend(foe: Foe, seconds: number): void {
-	let hide = HEALING.hide * seconds;
-	foe.life = Math.min(fullLifeOf(foe), foe.life + HEALING.wounds * seconds);
-	foe.armor.condition = Math.min(1, foe.armor.condition + hide);
-	if (foe.shield !== null && foe.shield > 0) foe.shield = Math.min(1, foe.shield + hide);
-}
 
 /** Whether a wall is near enough to somebody for the miner to reach them as he comes out of it. */
 function isByWall(game: Game, { x, y }: Vector): boolean {
@@ -73,17 +60,6 @@ export const MINE_CRAFT: StyleCraft<Rails> = {
 		for (let one of reached) struck.add(one);
 	},
 	monsters: {
-		troll: {
-			/** Closes its wounds and its hide while nobody hits it, unless it burns. */
-			step(_game, foe, seconds) {
-				let { life, since } = UNHIT.get(foe) ?? { life: foe.life, since: 0 };
-				let isHurt = foe.life < life || foe.action.kind === "stagger" || foe.burning > 0;
-				let next = isHurt ? 0 : since + seconds;
-				if (next >= HEALING.after) mend(foe, seconds);
-				UNHIT.set(foe, { life: foe.life, since: next });
-				return false;
-			},
-		},
 		"ghost-miner": {
 			/** Goes on foot to somebody close who stands far from every wall, where no wall would bring him nearer. */
 			step(game, foe) {

@@ -11,7 +11,7 @@ import type { Point } from "../../creatures/figure";
 import type { StyleCreature } from "../look";
 
 import { coatsOf } from "../../creatures/creature";
-import { ball, choose, Figure, flat, limb, pixels } from "../../creatures/figure";
+import { ball, choose, Figure, flat, limb, pixels, shaped } from "../../creatures/figure";
 import { flip } from "../../sprite";
 
 /** The size of its drawing, its middle and the line of its feet. */
@@ -239,16 +239,34 @@ function drawHead(figure: Figure, at: Point, moment: Moment): void {
 /** Its robe, torn at the hem and mended with another cloth, over two bare feet. */
 function drawRobe(figure: Figure, [x, y]: Point, { step, view }: Moment): void {
 	let wide = view === "side" ? 5.6 : 7.4;
-	let hem = Math.min(y + 10, FLOOR - 1);
+	let hem = Math.min(y + 9, FLOOR - 2);
 	for (let side of [-1, 1]) {
 		let foot = view === "side" ? side * 1.6 + step * side * 3 : side * 3.2;
+		let way = view === "side" ? 1 : side;
+		let [heel, sole] = [
+			MIDDLE + foot + (view === "side" ? 0.4 : 0),
+			FLOOR + 0.4 - Math.max(0, step * side) * 1.4,
+		];
 		figure.draw(
-			ball(
-				MIDDLE + foot + (view === "side" ? 1 : 0),
-				FLOOR - 1.2 - Math.max(0, step * side) * 1.4,
-				2.6,
-				1.5,
+			shaped(
+				[
+					[heel, sole - 4],
+					[heel, sole - 1.4],
+				],
+				[1.4, 1.1],
 				"bc",
+			),
+		);
+		figure.draw(
+			flat(
+				[
+					[heel - way * 1.8, sole - 2.4],
+					[heel + way * 1.6, sole - 2.4],
+					[heel + way * 5, sole - 1],
+					[heel + way * 4, sole],
+					[heel - way * 2, sole],
+				],
+				"b",
 			),
 		);
 	}
@@ -310,14 +328,46 @@ function drawRobe(figure: Figure, [x, y]: Point, { step, view }: Moment): void {
 	);
 }
 
-/** An arm in a loose sleeve with a green hand at its end. */
+/** An arm in a sleeve that opens wide over a thin wrist, bent at the elbow, with a big hand of three fingers. */
 function drawArm(figure: Figure, start: Point, hand: Point, tones: string): void {
-	let cuff: Point = [
-		start[0] + (hand[0] - start[0]) * 0.72,
-		start[1] + (hand[1] - start[1]) * 0.72,
+	let long = Math.hypot(hand[0] - start[0], hand[1] - start[1]) || 1;
+	let [dx, dy] = [(hand[0] - start[0]) / long, (hand[1] - start[1]) / long];
+	let at = (along: number, across: number): Point => [
+		hand[0] + dx * along - dy * across,
+		hand[1] + dy * along + dx * across,
 	];
-	figure.draw(limb([start, hand], 1.3, 1.3, "bc"), ball(hand[0], hand[1], 1.8, 1.7, "ab"));
-	figure.draw(limb([start, cuff], 1.6, 2.3, tones));
+	let way = Math.sign(hand[0] - start[0]) || 1;
+	let elbow: Point = [(start[0] + hand[0]) / 2 + way * 0.6, (start[1] + hand[1]) / 2 + 1.8];
+	figure.draw(shaped([elbow, hand], [1.3, 1], "bc"));
+	figure.draw(
+		flat(
+			[
+				at(-0.4, -1.2),
+				at(1, -2.6),
+				at(3.4, -2.8),
+				at(2.2, -1),
+				at(4, 0),
+				at(2.2, 1),
+				at(3.4, 2.8),
+				at(1, 2.6),
+				at(-0.4, 1.2),
+			],
+			"a",
+		),
+	);
+	figure.draw(
+		shaped([start, elbow], [2.4, 1.7], tones),
+		flat(
+			[
+				[elbow[0] + dy * 1.6, elbow[1] - dx * 1.6],
+				at(-1.6, -3.4),
+				at(-1.6, 3.4),
+				[elbow[0] - dy * 1.6, elbow[1] + dx * 1.6],
+			],
+			tones[0]!,
+		),
+	);
+	figure.mark(limb([at(-1.8, -2.8), at(-1.8, 2.8)], 0.8, 0.8, "f"));
 }
 
 /** Where the hand of the fire is: up beside the hat as it calls the flame, and out as it throws. */
@@ -375,7 +425,6 @@ function drawMage(moment: Moment): Figure {
 	};
 	let drawFire = (): void => {
 		drawArm(figure, from(fire), fire, "de");
-		if (view === "down" && thrust > 0) figure.draw(ball(fire[0], fire[1] + 0.6, 2.6, 2.4, "ab"));
 		if (thrust < 0 && !isHurt) drawFlame(figure, [fire[0], fire[1] - 2], moment);
 	};
 	if (isUp) {

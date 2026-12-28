@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Hit, Outcome } from "./combat";
+import type { Guard, Hit, Outcome } from "./combat";
 import type { CompanionId } from "./companions/cast";
 import type { DamageType } from "./damage";
 import type { Game } from "./engine";
@@ -775,7 +775,7 @@ export function hurt(
 	let surprise = !isAwake(foe);
 	let isStealthy = surprise && harm !== "ally" && harm !== "companion";
 	let isUp = !ignoresShield && isGuarding(foe);
-	let guard = isUp ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
+	let guard = raisedBy(foe, isUp);
 	let push = pushOf(hit, way);
 	let outcome = resolveHit(
 		{ dodging: isDodging(foe), guard, stamina: foe.stamina, cost: 1, armor: foe.armor },
@@ -865,6 +865,11 @@ export function hurt(
 		...(spell === undefined ? {} : { spell }),
 	});
 	return true;
+}
+
+/** The shield of a foe as a hit meets it, or null for one that is down. */
+function raisedBy({ facing }: Foe, isUp: boolean): Guard | null {
+	return isUp ? { facing, time: Infinity, condition: 1 } : null;
 }
 
 /** What each verdict tells the page, which gives it a color and a sound of its own. */

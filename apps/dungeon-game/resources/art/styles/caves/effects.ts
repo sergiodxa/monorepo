@@ -7,8 +7,5 @@
 
 import type { StyleEffects } from "../look";
 
-import { KOBOLD_EFFECTS } from "./kobold-effects";
-import { SKELETON_MAGE_EFFECTS } from "./skeleton-mage-effects";
-
 /** The effects. */
-export const CAVES_EFFECTS: StyleEffects = { ...KOBOLD_EFFECTS, ...SKELETON_MAGE_EFFECTS };
+export const CAVES_EFFECTS: StyleEffects = {};

@@ -6,20 +6,52 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import aerie from "./en/aerie";
 import bronze from "./en/bronze";
+import burrow from "./en/burrow";
+import castle from "./en/castle";
+import catacombs from "./en/catacombs";
 import caves from "./en/caves";
 import crypt from "./en/crypt";
+import fortress from "./en/fortress";
+import garden from "./en/garden";
+import gate from "./en/gate";
 import labyrinth from "./en/labyrinth";
 import lair from "./en/lair";
 import loom from "./en/loom";
 import marsh from "./en/marsh";
 import mine from "./en/mine";
+import mountain from "./en/mountain";
 import reef from "./en/reef";
 import rivers from "./en/rivers";
+import serpents from "./en/serpents";
+import slimes from "./en/slimes";
+import swamp from "./en/swamp";
 import temple from "./en/temple";
 import wild from "./en/wild";
 
-export default { mine, labyrinth, marsh, loom, temple, reef, rivers, bronze, crypt, lair };
+export default {
+	mine,
+	labyrinth,
+	marsh,
+	loom,
+	temple,
+	reef,
+	rivers,
+	bronze,
+	crypt,
+	lair,
+	burrow,
+	catacombs,
+	garden,
+	aerie,
+	swamp,
+	serpents,
+	fortress,
+	gate,
+	castle,
+	mountain,
+};
 
 /** The name of each monster of a style, for the list with those of every species. */
 export const SPECIES_TEXTS = {
@@ -33,8 +65,19 @@ export const SPECIES_TEXTS = {
 	...bronze.species,
 	...crypt.species,
 	...lair.species,
+	...mountain.species,
+	...castle.species,
+	...gate.species,
+	...fortress.species,
+	...serpents.species,
+	...swamp.species,
+	...aerie.species,
+	...garden.species,
+	...catacombs.species,
+	...burrow.species,
 	...caves.species,
 	...wild.species,
+	...slimes.species,
 };
 
 /** The name of each attack of those monsters, by the id of its move, for the wiki. */
@@ -49,6 +92,17 @@ export const ATTACK_TEXTS = {
 	...bronze.attacks,
 	...crypt.attacks,
 	...lair.attacks,
+	...mountain.attacks,
+	...castle.attacks,
+	...gate.attacks,
+	...fortress.attacks,
+	...serpents.attacks,
+	...swamp.attacks,
+	...aerie.attacks,
+	...garden.attacks,
+	...catacombs.attacks,
+	...burrow.attacks,
 	...caves.attacks,
 	...wild.attacks,
+	...slimes.attacks,
 };

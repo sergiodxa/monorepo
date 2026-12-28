@@ -1,4 +1,4 @@
-An old rat of [[The caves]] that has won every fight so far. It goes alone, or in front of some small [[enemies/rat|rats]].
+An old rat of the [[Burrow]] that has won every fight so far. It goes alone, or in front of some small [[enemies/rat|rats]].
 
 ## Attacks
 

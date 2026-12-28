@@ -28,6 +28,7 @@ import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
 import { placeRivals, raiseRival } from "../rivals/rivals";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
+import { placeGolden } from "../styles/slimes/golden";
 import { placeMimic } from "../styles/wild/false-chest";
 import { placeVeteran, raiseVeteran } from "../veterans/placing";
 import { veteranOn } from "../veterans/veterans";
@@ -56,6 +57,7 @@ function newFloor(
 	placeWanderer(seed, { ...progress, day }, { floor, rooms });
 	placeVeteran(seed, progress, { floor, rooms });
 	placeMimic(seed, { ...progress, day }, { floor, rooms });
+	placeGolden(seed, { ...progress, day }, { floor, rooms });
 	return rooms;
 }
 

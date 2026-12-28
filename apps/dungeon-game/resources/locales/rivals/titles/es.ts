@@ -23,6 +23,16 @@ export default {
 		frozen: "del hielo",
 		crypt: "de la cripta",
 		lair: "de la guarida del lobo",
+		burrow: "de la madriguera",
+		catacombs: "de las catacumbas",
+		garden: "del jardín salvaje",
+		aerie: "del nido de las arpías",
+		swamp: "de la ciénaga",
+		serpents: "del templo de las serpientes",
+		fortress: "de la fortaleza de los orcos",
+		gate: "de la puerta de los demonios",
+		castle: "del castillo maldito",
+		mountain: "de la montaña de los oni",
 	},
 	/** What a rival earns by winning twice. */
 	second: {

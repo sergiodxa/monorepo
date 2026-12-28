@@ -100,6 +100,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"job-ready": ["ready", 0.6],
 	"job-failed": ["refuse", 0.5],
 	unlocked: ["chest", 0.6],
+	golden: ["golden-found", 0.7],
 	full: ["refuse", 0.4],
 	whirled: ["sling-whirl", 0.45],
 	caught: ["chakram-catch", 0.5],
