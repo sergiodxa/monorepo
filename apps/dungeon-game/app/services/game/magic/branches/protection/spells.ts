@@ -38,7 +38,7 @@ export const PROTECTION = branch({
 				{ level: 20, effect: "reflect" },
 			],
 			numbers: {
-				power: { from: 2.2, to: 3.6 },
+				power: { from: 2.9, to: 4.6 },
 				mana: { from: 18, to: 24 },
 				cooldown: { from: 14, to: 11.5 },
 				chant: 0,

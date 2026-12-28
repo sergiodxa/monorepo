@@ -48,13 +48,13 @@ export const FEATS = {
 	hermes: { swift: 6, dodged: 8, untouched: 45, unseen: 10 },
 	pollux: { combo: 12, flowing: 20, dodged: 10, strong: 30 },
 	skadi: { slowed: 12, chilled: 12, ambushed: 3, untouched: 10 },
-	illapa: { jump: 12, lightning: 10, crowd: 5, charged: 5 },
+	illapa: { jump: 18, lightning: 20, crowd: 5, charged: 5 },
 	hecate: { woven: 15, overwoven: 8, magic: 12, strong: 8 },
 	shu: { slammed: 8, unseen: 8, dodged: 5, untouched: 30 },
 	pachamama: { sprouted: 10, borne: 35, planted: 30, earth: 35 },
-	amaterasu: { lit: 10, shone: 40, whole: 30, strong: 10 },
+	amaterasu: { lit: 25, shone: 100, whole: 60, strong: 20 },
 	morrigan: { poisoned: 12, venomed: 15, strong: 6, crowd: 3 },
-	hades: { ally: 12, joined: 25, gathered: 40, whole: 45 },
+	hades: { ally: 20, joined: 40, gathered: 60, whole: 50 },
 	ogun: { reaped: 15, felling: 10, crowd: 7, cleared: 45 },
 	cernunnos: { hunted: 15, cornered: 10, joined: 25, cleared: 45 },
 	odin: { carved: 15, written: 10, read: 12, strong: 10 },
@@ -159,7 +159,7 @@ export const ESCAPADE = { foes: 3 } as const;
 export const ANVIL = { might: 1.1, protection: 1.4, life: 1.6 } as const;
 
 /** The group that Poseidon asks to be beaten while wet, and how many of them have to be soaked as they fall. */
-export const FLOOD = { foes: 4, soaked: 3, might: 0.9, protection: 0.9, life: 1 } as const;
+export const FLOOD = { foes: 4, soaked: 2, might: 0.9, protection: 0.9, life: 1 } as const;
 
 /** How many foes near the character count as being surrounded, and how near. */
 export const SURROUNDED = { foes: 3, reach: 64 } as const;

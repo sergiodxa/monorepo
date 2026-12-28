@@ -671,17 +671,17 @@ describe("the group of Poseidon", () => {
 	}
 
 	test("is won once enough fell soaked, whatever beat them", () => {
-		let end = tell("poseidon", accepted("poseidon"), FIGHT, falls(true), falls(false), falls(true));
-		expect(end.trip.attempt).toMatchObject({ left: 1, spare: 0 });
+		let end = tell("poseidon", accepted("poseidon"), FIGHT, falls(true), falls(false));
+		expect(end.trip.attempt).toMatchObject({ left: 1, spare: 1 });
 		expect(end.news).toContainEqual({ kind: "closer", god: "poseidon", left: 1 });
 		let ally: Happening = { ...falls(true), with: "ally" } as Happening;
-		let all = [falls(true), falls(false), ally, falls(true)];
+		let all = [falls(true), falls(false), ally];
 		expect(tell("poseidon", accepted("poseidon"), FIGHT, ...all).growth.mission.state).toBe("won");
 	});
 
 	test("is lost when too few are left to soak", () => {
-		expect(lossOf("poseidon", FIGHT, falls(false))).toBeNull();
-		expect(lossOf("poseidon", FIGHT, falls(false), falls(false))).toBe("apart");
+		expect(lossOf("poseidon", FIGHT, falls(false), falls(false))).toBeNull();
+		expect(lossOf("poseidon", FIGHT, falls(false), falls(false), falls(false))).toBe("apart");
 	});
 });
 

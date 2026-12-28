@@ -9,7 +9,7 @@
  * The enchanted edge: how long it stays, before and after it lasts longer, the share of the armor its hits
  * ignore, and the seconds they burn once they do.
  */
-export const EDGE = { time: 9, longer: 13, pierce: 0.3, burn: 1.5 } as const;
+export const EDGE = { time: 12, longer: 16, pierce: 0.3, burn: 1.5 } as const;
 
 /**
  * The floating shield: how long it turns without a fight, what each hit of the weapon adds to that, the hits it stops

@@ -39,7 +39,7 @@ export const SOUND = branch({
 				{ level: 20, effect: "multiply" },
 			],
 			numbers: {
-				power: { from: 2.5, to: 4.5 },
+				power: { from: 2.9, to: 5 },
 				mana: { from: 17, to: 22 },
 				cooldown: { from: 5.5, to: 4.2 },
 				chant: 0,

@@ -18,9 +18,9 @@ export const NECROMANCY = branch({
 				{ level: 10, effect: "reflect" },
 			],
 			numbers: {
-				power: { from: 1.25, to: 1.45 },
-				mana: { from: 18, to: 20 },
-				cooldown: { from: 15, to: 13 },
+				power: { from: 1.25, to: 1.33 },
+				mana: { from: 18, to: 19 },
+				cooldown: { from: 16, to: 15 },
 				chant: 0,
 				bite: 1,
 				range: 80,
@@ -51,8 +51,8 @@ export const NECROMANCY = branch({
 				{ level: 35, effect: "chase" },
 			],
 			numbers: {
-				power: { from: 1.25, to: 1.45 },
-				mana: { from: 38, to: 42 },
+				power: { from: 1.15, to: 1.25 },
+				mana: { from: 38, to: 40 },
 				cooldown: { from: 34, to: 30 },
 				chant: 1.3,
 				bite: 1,

@@ -248,8 +248,8 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		hands: 2,
 		isShort: false,
 		chain: [
-			{ time: 0.46, power: 1.6, reach: 28, arc: 1.2, effects: { stun: 0.4 } },
-			{ time: 0.62, power: 2.6, reach: 28, arc: 1.2, effects: { stun: 1.2 } },
+			{ time: 0.46, power: 1.75, reach: 30, arc: 1.2, effects: { stun: 0.4 } },
+			{ time: 0.62, power: 2.85, reach: 30, arc: 1.2, effects: { stun: 1.2 } },
 		],
 		stamina: 20,
 		attributes: { strength: 1 },
@@ -295,12 +295,12 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		hands: 2,
 		isShort: false,
 		chain: [
-			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
-			{ time: 0.3, power: 1.6, reach: 21, arc: 0.9, effects: { push: 1.5 } },
+			{ time: 0.13, power: 0.57, reach: 21, arc: 0.9 },
+			{ time: 0.13, power: 0.57, reach: 21, arc: 0.9 },
+			{ time: 0.13, power: 0.57, reach: 21, arc: 0.9 },
+			{ time: 0.13, power: 0.57, reach: 21, arc: 0.9 },
+			{ time: 0.13, power: 0.57, reach: 21, arc: 0.9 },
+			{ time: 0.3, power: 1.75, reach: 23, arc: 0.9, effects: { push: 1.5 } },
 		],
 		stamina: 5,
 		attributes: { strength: 0.5, agility: 0.5 },
@@ -362,9 +362,9 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		hands: 1,
 		isShort: false,
 		chain: [
-			{ time: 0.2, power: 0.9, reach: 130, arc: 0 },
-			{ time: 0.2, power: 0.9, reach: 130, arc: 0 },
-			{ time: 0.2, power: 1.3, reach: 130, arc: 0, effects: { push: 0.8 } },
+			{ time: 0.2, power: 0.84, reach: 130, arc: 0 },
+			{ time: 0.2, power: 0.84, reach: 130, arc: 0 },
+			{ time: 0.2, power: 1.2, reach: 130, arc: 0, effects: { push: 0.8 } },
 		],
 		stamina: 7,
 		attributes: { strength: 0.3, dexterity: 0.7 },
@@ -378,9 +378,9 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		hands: 1,
 		isShort: false,
 		chain: [
-			{ time: 0.16, power: 0.62, reach: 110, arc: 0 },
-			{ time: 0.16, power: 0.62, reach: 110, arc: 0 },
-			{ time: 0.16, power: 0.9, reach: 110, arc: 0 },
+			{ time: 0.16, power: 0.54, reach: 110, arc: 0 },
+			{ time: 0.16, power: 0.54, reach: 110, arc: 0 },
+			{ time: 0.16, power: 0.78, reach: 110, arc: 0 },
 		],
 		stamina: 10,
 		attributes: { dexterity: 0.7, agility: 0.3 },
@@ -1156,10 +1156,10 @@ export const TYR = { power: 1.5, bite: 2 } as const;
  * left open, how much each grows for every hundred points of dexterity, and the dexterity it earns.
  */
 export const NEITH = {
-	power: { base: 0.5, perHundred: 0.2 },
+	power: { base: 0.5, perHundred: 0.15 },
 	bite: { base: 0.75, perHundred: 0.25 },
-	stun: { base: 0.8, perHundred: 0.2 },
-	earns: 6,
+	stun: { base: 0.8, perHundred: 0.1 },
+	earns: 4,
 } as const;
 
 /**
@@ -1191,7 +1191,7 @@ export const THOR = { stun: 1.5, earns: 14 } as const;
 export const HERMES = { time: 2.5, power: 0.7, bite: 0.6 } as const;
 
 /** Pollux's blessing on a long combo: the hits it takes, and the stamina and the endurance of each one after. */
-export const POLLUX = { from: 3, stamina: 9, earns: 8 } as const;
+export const POLLUX = { from: 3, stamina: 11, earns: 12 } as const;
 
 /**
  * Skadi's blessing against slowed foes: the power and the life each hit adds, and the seconds the ice of
@@ -1203,7 +1203,7 @@ export const SKADI = { power: 0.35, bite: 0.25, slow: 1.6 } as const;
  * Illapa's blessing on lightning and echoes: the foes they jump to from the one it strikes, how far, and the share of
  * the power and of the life it keeps.
  */
-export const ILLAPA = { jumps: 2, reach: 62, kept: 0.5 } as const;
+export const ILLAPA = { jumps: 2, reach: 62, kept: 0.35 } as const;
 
 /**
  * Hecate's blessing on a spell that is not the one cast before it: what it adds to its power, the share of
@@ -1225,7 +1225,7 @@ export const SHU = { stun: 1.2, speed: 40, again: 9, earns: 8 } as const;
 export const PACHAMAMA = { time: 5, power: 0.5, bite: 0.4, earns: 6 } as const;
 
 /** Amaterasu's blessing on a foe beaten with light: the stamina and the mana it returns, and the magic it earns. */
-export const AMATERASU = { stamina: 30, mana: 15, earns: 8 } as const;
+export const AMATERASU = { stamina: 20, mana: 5, earns: 4 } as const;
 
 /** Morrigan's blessing on a poisoned foe: what each hit gains, and the dexterity it earns. */
 export const MORRIGAN = { power: 0.3, bite: 0.3, earns: 4 } as const;
@@ -1234,7 +1234,7 @@ export const MORRIGAN = { power: 0.3, bite: 0.3, earns: 4 } as const;
  * Hades' blessing: the share of its life each ally gets back when a foe falls near it, how near, in pixels,
  * and the magic it earns.
  */
-export const HADES = { heals: 0.15, reach: 80, earns: 3 } as const;
+export const HADES = { heals: 0.1, reach: 80, earns: 2 } as const;
 
 /**
  * Ogún's blessing on a swing that reaches several foes: the power and the life that each foe past the first
@@ -1264,13 +1264,13 @@ export const LOKI = { power: 0.45, bite: 0.35, earns: 5 } as const;
  * Hephaestus's blessing, while the weapon is enchanted: the share of its condition that each foe beaten gives
  * back, and the strength that earns. The weapon wears less with it, and at its full strength not at all.
  */
-export const HEPHAESTUS = { mends: 0.03, earns: 12 } as const;
+export const HEPHAESTUS = { mends: 0.05, earns: 12 } as const;
 
 /**
  * Poseidon's blessing on a soaked foe: the mana each hit gives back and the dexterity it earns. It waits `again`
  * seconds between two of them, however many foes are hit, so what one soak gives back is less than the jet cost.
  */
-export const POSEIDON = { mana: 2.5, again: 2, earns: 5 } as const;
+export const POSEIDON = { mana: 2.6, again: 2, earns: 10 } as const;
 
 /**
  * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns

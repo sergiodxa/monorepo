@@ -13,7 +13,7 @@ export const WARRIOR: AllyData = {
 	damage: "slash",
 	isElemental: false,
 	speed: 62,
-	life: { from: 2.4, to: 2.6 },
+	life: { from: 2.4, to: 2.4 },
 	guards: { front: 0.7, rest: 1 },
 	isFirm: false,
 	draws: 0.9,

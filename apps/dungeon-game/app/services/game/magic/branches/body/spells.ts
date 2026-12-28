@@ -24,7 +24,7 @@ export const BODY = branch({
 				{ level: 10, effect: "multiply" },
 			],
 			numbers: {
-				power: { from: 1.3, to: 2 },
+				power: { from: 1.5, to: 2.3 },
 				mana: { from: 6, to: 8 },
 				cooldown: { from: 1, to: 0.8 },
 				chant: 0,

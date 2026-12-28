@@ -77,7 +77,7 @@ export const RUNIC = branch({
 			numbers: {
 				power: { from: 1.1, to: 1.25 },
 				mana: { from: 40, to: 44 },
-				cooldown: { from: 40, to: 34 },
+				cooldown: { from: 48, to: 42 },
 				chant: 1.5,
 				bite: 1,
 				range: 110,

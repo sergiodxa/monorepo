@@ -16,8 +16,8 @@ export const JAB = { after: 0.24, share: 0.55 } as const;
 export const SKIN = {
 	time: 8,
 	longer: 11,
-	takes: 0.6,
-	stamina: 12,
+	takes: 0.5,
+	stamina: 16,
 	near: 46,
 	again: 3,
 } as const;
