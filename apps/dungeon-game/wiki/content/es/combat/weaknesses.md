@@ -13,7 +13,7 @@ Cada golpe hace un tipo de daño, y cada enemigo es débil a uno. Pegale con ese
 
 {{table damage}}
 
-Los puños hacen daño de golpe. [[Filo encantado]], [[Escudo flotante]] y [[Lluvia de espadas]] hacen el daño del arma que llevás. Solo cambia el tipo: cada arma mantiene su potencia, su alcance y su velocidad.
+Los puños hacen daño de golpe, y [[Puño lejano]] también, con cualquier arma. [[Filo encantado]], [[Escudo flotante]] y [[Lluvia de espadas]] hacen el daño del arma que llevás. Solo cambia el tipo: cada arma mantiene su potencia, su alcance y su velocidad.
 
 ## A qué es débil cada enemigo
 

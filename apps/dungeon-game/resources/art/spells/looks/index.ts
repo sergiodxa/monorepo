@@ -12,6 +12,7 @@ import type { Drawing } from "../../item";
 
 import type { BranchLook } from "./look";
 
+import { BODY_LOOK } from "./body";
 import { DARKNESS_LOOK } from "./darkness";
 import { EARTH_LOOK } from "./earth";
 import { FIRE_LOOK } from "./fire";
@@ -49,6 +50,7 @@ export const BRANCH_LOOKS: { readonly [Id in keyof Branches]: BranchLook<Id> } =
 	portals: PORTAL_LOOK,
 	war: WAR_LOOK,
 	protection: PROTECTION_LOOK,
+	body: BODY_LOOK,
 };
 
 /** The icon of each spell for its slot and the menus, sixteen pixels wide. */

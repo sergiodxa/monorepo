@@ -26,7 +26,7 @@ import type { Ally, AllyAction, AllyOrder, Dart, Teammate } from "./state";
 import { ALLY_EFFECTS, ALLY_TIMES, ALONE, LEASH, ORDERS, STARTS } from "./balance";
 import { chooseForm, goThrough, isLasting } from "./blows";
 import { placeBeside } from "./company";
-import { burstAround, hitFoe, stepAnswers, wither } from "./hits";
+import { burstAround, hitFoe, isPaired, stepAnswers, wither } from "./hits";
 import { flash, stepPresence } from "./presence";
 import { comeOut, goOn, shareOn } from "./stalks";
 import { eventOf, hasEffect } from "./state";
@@ -158,7 +158,7 @@ function chooseTarget(game: Game, ally: Ally): Foe | null {
 	let { order } = ally;
 	if (ally.form.stands !== undefined && order === null)
 		return threatTo(game, ally, ally.form.stands);
-	let { hunts, roams = Infinity } = ally.form;
+	let { hunts, pairs, roams = Infinity } = ally.form;
 	let sent = order?.foe ?? null;
 	if (sent !== null && isFair(game, ally, sent) && !isLeftToHero(game, sent)) return sent;
 	let spot = order !== null && sent === null ? order.spot : null;
@@ -173,6 +173,7 @@ function chooseTarget(game: Game, ally: Ally): Foe | null {
 		let far = distanceOf(ally, foe) + (isInSight(room, ally, foe) ? 0 : AROUND);
 		if (foe === ally.target) far *= STAYS_ON;
 		if (hunts !== undefined && distanceOf(game.hero, foe) >= hunts.from) far *= hunts.counts;
+		if (pairs !== undefined && isPaired(game, ally, foe)) far *= pairs.counts;
 		if (far >= least) continue;
 		[best, least] = [foe, far];
 	}
@@ -243,7 +244,9 @@ function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 		return;
 	}
 	let way = wayTo(game.room, ally, target);
-	walk(game, ally, way, speed, seconds);
+	let isDashing = hasEffect(ally, "chase") && isPaired(game, ally, target);
+	let dash = isDashing ? (ally.form.pairs?.dash ?? 1) : 1;
+	walk(game, ally, way, speed * dash, seconds);
 	ally.facing = facingOf(way);
 }
 
@@ -324,12 +327,13 @@ function pounceOn(
 	}
 }
 
-/** Ends a strike: one that leaps twice signals the second at once while its foe stands, and any other rests. */
+/** Ends a strike: one that leaps or boxes twice signals the second at once while its foe stands, and any other rests. */
 function settle(game: Game, ally: Ally, { aim, isAgain }: AllyAction & { kind: "strike" }): void {
-	let { pounce, windup } = ally.form;
+	let { pairs, pounce, windup } = ally.form;
+	let isDouble = (pounce !== undefined || pairs !== undefined) && hasEffect(ally, "multiply");
 	let { target } = ally;
 	let isStanding = target !== null && game.room.foes.includes(target) && isFair(game, ally, target);
-	if (pounce !== undefined && hasEffect(ally, "multiply") && isAgain !== true && isStanding) {
+	if (isDouble && isAgain !== true && isStanding) {
 		let time = windup * (1 - ALLY_EFFECTS.again.windup);
 		turnTo(ally, { kind: "windup", time, aim, isAgain: true });
 		return;
@@ -339,7 +343,7 @@ function settle(game: Game, ally: Ally, { aim, isAgain }: AllyAction & { kind: "
 }
 
 /** Lands the strike of an ally: what it shoots leaves, and a blade or a fist hits whoever is ahead. */
-function land(game: Game, ally: Ally, aim: Vector): void {
+function land(game: Game, ally: Ally, aim: Vector, part = 1): void {
 	if (isLasting(ally)) {
 		setOut(game, ally);
 		return;
@@ -365,7 +369,8 @@ function land(game: Game, ally: Ally, aim: Vector): void {
 		let isReached = isGround ? distance <= ground : distance <= reach + 4 && isAhead;
 		if (isReached && isFair(game, ally, foe))
 			landed =
-				hitFoe(game, ally, foe, { direction: toFoe, share: shareOn(ally, foe, toFoe) }) || landed;
+				hitFoe(game, ally, foe, { direction: toFoe, share: part * shareOn(ally, foe, toFoe) }) ||
+				landed;
 	}
 	if (landed && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
 	if (isGround) game.emit("ally-slam", ally, { ally: ally.kind, radius: ground });
@@ -466,7 +471,7 @@ function stepAction(game: Game, ally: Ally, seconds: number): void {
 			let isAgain = action.isAgain === true;
 			turnTo(ally, { kind: "strike", time: 0, aim: action.aim, isAgain, struck: new Set() });
 			if (target !== null) ally.leapt.push(target);
-			land(game, ally, action.aim);
+			land(game, ally, action.aim, isAgain ? ALLY_EFFECTS.again.share : 1);
 			return;
 		}
 		case "strike":

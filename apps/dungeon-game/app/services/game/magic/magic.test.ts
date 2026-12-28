@@ -64,7 +64,12 @@ interface ArenaOptions {
 }
 
 /** The spells that stay on the character, which nobody feels until a blow lands. */
-const CARRIED: ReadonlyArray<SpellId> = ["enchanted-edge", "floating-shield"];
+const CARRIED: ReadonlyArray<SpellId> = [
+	"enchanted-edge",
+	"floating-shield",
+	"hard-skin",
+	"frenzy",
+];
 
 /** The spells that act at once over a place and leave nothing there. */
 const BURSTS: ReadonlyArray<SpellId> = ["battle-cry", "terror", "barrier", "medusa-gaze"];

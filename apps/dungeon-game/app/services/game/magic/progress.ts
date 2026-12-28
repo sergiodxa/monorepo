@@ -152,6 +152,8 @@ export function practice(known: KnownSpell): boolean {
 export interface Arms {
 	power: number;
 	damage: DamageType;
+	/** Whether they are the fists, bare or in a pair of cestus. */
+	isFists?: boolean;
 }
 
 /** What the character's magic is capable of, with their skills. */

@@ -230,6 +230,8 @@ const AROUND: Readonly<Partial<Record<SpellId, number>>> = {
 	barrier: 60,
 	"shield-wall": 90,
 	"medusa-gaze": 100,
+	"hard-skin": 70,
+	frenzy: 150,
 };
 
 /** From how far a spell is worth casting. */
@@ -255,6 +257,8 @@ const CARRIED: ReadonlySet<SpellId> = new Set<SpellId>([
 	"floating-shield",
 	"battle-cry",
 	"barrier",
+	"hard-skin",
+	"frenzy",
 ]);
 
 /** How far every foe has to be for somebody who fights to chant, and how near an ally one is busy with it. */

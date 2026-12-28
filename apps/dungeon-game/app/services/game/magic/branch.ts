@@ -90,6 +90,8 @@ export interface Branch {
 	 * magic of whoever casts them.
 	 */
 	isWielded?: boolean;
+	/** What multiplies the strength of a wielded branch for whoever fights with their fists; 1 when missing. */
+	fists?: number;
 	/** Whether heavy foes give in less to its pushes. */
 	sways?: boolean;
 	/** The object for the other hand made for it, which is found and sold only while a branch names it. */

@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { BODY } from "./body/spells";
 import { DARKNESS } from "./darkness/spells";
 import { EARTH } from "./earth/spells";
 import { FIRE } from "./fire/spells";
@@ -43,6 +44,7 @@ export const BRANCHES = {
 	portals: PORTALS,
 	war: WAR,
 	protection: PROTECTION,
+	body: BODY,
 } as const;
 
 /** The branches by name, each as it was declared. */

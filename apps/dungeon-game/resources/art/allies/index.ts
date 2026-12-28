@@ -12,6 +12,7 @@ import type { AllyLook } from "./look";
 import { AIR_ELEMENTAL_LOOK } from "./air-elemental";
 import { ARCHER_LOOK } from "./archer";
 import { BEAR_LOOK } from "./bear";
+import { CASTOR_LOOK } from "./castor";
 import { CYCLOPS_LOOK } from "./cyclops";
 import { DECOY_LOOK } from "./decoy";
 import { DOUBLE_LOOK } from "./double";
@@ -60,6 +61,7 @@ export const ALLY_LOOKS = {
 	"winged-messenger": WINGED_MESSENGER_LOOK,
 	"standard-bearer": STANDARD_BEARER_LOOK,
 	"marble-warrior": MARBLE_WARRIOR_LOOK,
+	castor: CASTOR_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

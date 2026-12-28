@@ -42,6 +42,7 @@ import { masteryOf, worthOf } from "./growth/layers";
 import { focusOf } from "./items";
 import { WIELDED } from "./magic/balance";
 import { bestow, stepBoons } from "./magic/boons";
+import { comboOf, goOnWith, isBoxing } from "./magic/branches/body/fight";
 import { knownSpell, magicStatsOf } from "./magic/progress";
 import { SPELLBOOK, statsAt } from "./magic/spells";
 import { countCast, followHit, namedHit } from "./named/named";
@@ -65,6 +66,7 @@ function armsOf(
 	return {
 		power: power * bladeOf(weapon).power * share,
 		damage: WEAPON_DAMAGE[weapon?.weapon ?? "fists"],
+		isFists: isBoxing(gear),
 	};
 }
 
@@ -144,7 +146,9 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let landing: Hit = {
 		damage: damageOfSpell(spell),
 		...hit,
-		power: hit.power * skill.power * edge.power * sprout.power + (unseen?.power ?? 0),
+		power:
+			hit.power * comboOf(game, spell) * skill.power * edge.power * sprout.power +
+			(unseen?.power ?? 0),
 	};
 	if (element === "ice" && !isGear) {
 		let slow = Math.max(hit.effects?.slow ?? 0, frostOf(game.progress));
@@ -167,6 +171,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let land = landingWith(game, blow.given, Math.max(stagger, unseen?.stun ?? 0));
 	let landed = land(foe, landing, { ...about, push });
 	if (!landed) return false;
+	goOnWith(game, spell);
 	if (unseen?.bursts === true) explode(game, foe, { power: unseen.power }, about);
 	if (!isHolding) showEdge(game, foe, edge);
 	if (isRune) inscribe(game, foe);

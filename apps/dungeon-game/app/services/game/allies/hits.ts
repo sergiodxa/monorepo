@@ -87,6 +87,12 @@ function weave(game: Game, ally: Ally, foe: Foe, held: number): void {
 	if (hasEffect(ally, "area")) leaveSilk(game, foe);
 }
 
+/** Whether a foe is the one the character is hitting, for an ally that pairs up with them. */
+export function isPaired(game: Game, { form }: Teammate, foe: Foe): boolean {
+	let { pairs } = form;
+	return pairs !== undefined && game.lastStruck === foe && game.leftAlone <= pairs.within;
+}
+
 /** Lands a hit of an ally on a foe, and answers whether it got past its shield. */
 export function hitFoe(
 	game: Game,
@@ -103,7 +109,8 @@ export function hitFoe(
 	let named = namedHit(game, foe, { harm: "ally", spell, damage, direction });
 	let effects = joinEffects(effectsOf(ally, foe), named.effects);
 	let part = share * (ally.form.share ?? 1) * rallyAt(game, ally);
-	let power = powerOfAlly(game, ally) * part * named.power;
+	let paired = isPaired(game, ally, foe) ? (ally.form.pairs?.power ?? 1) : 1;
+	let power = powerOfAlly(game, ally) * part * named.power * paired;
 	let hit: Hit = { power, direction, damage, effects };
 	let held = holdOf(ally, foe);
 	let open = Math.max(stunOf(ally), held);

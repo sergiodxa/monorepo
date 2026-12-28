@@ -34,6 +34,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-portals.png) Los **portales** llevan a otro lado a vos, a tus enemigos y a lo que vuela: [[Parpadeo]], [[Intercambio]], [[Dos puertas]] y el [[Mensajero alado]], que pelea a tu lado.
 - ![](/images/items/branch-war.png) La **guerra** les da fuerza a los tuyos y se la saca a los demás: [[Grito de guerra]], [[Estandarte]], [[Terror]] y el [[Portaestandarte]], que te acompaña.
 - ![](/images/items/branch-protection.png) La **protección** mantiene lejos el peligro: [[Barrera]], [[Muro de escudos]], [[Mirada de Medusa]] y el [[Guerrero de mármol]], que se para delante tuyo.
+- ![](/images/items/branch-body.png) El **cuerpo** es para quien pelea de cerca: [[Puño lejano]], [[Piel dura]], [[Frenesí]] y [[Cástor]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 
@@ -60,7 +61,7 @@ Una barra de maná más grande no cambia ningún precio: solo te deja lanzar má
 
 ## Magia para quien pelea
 
-Los hechizos de forjado no crecen con el atributo magia. Son tan fuertes como el arma que tenés en las manos, con todo lo que la hace más fuerte: su [[Materiales|material]], tu fuerza y tus habilidades. Por eso a quien pelea con un arma y nunca entrenó magia le rinden más que a un mago. Su potencia en la tabla es por cuánto multiplican tu arma.
+Los hechizos de forjado y los de cuerpo no crecen con el atributo magia. Son tan fuertes como el arma que tenés en las manos, con todo lo que la hace más fuerte: su [[Materiales|material]], tu fuerza y tus habilidades. Por eso a quien pelea con un arma y nunca entrenó magia le rinden más que a un mago. Su potencia en la tabla es por cuánto multiplican tu arma. Los de cuerpo son todavía más fuertes con los [[Puños]] o con un [[Cesto]].
 
 ## Consejos
 

@@ -11,8 +11,8 @@ import type { Figure, Point, Shape, Tones } from "./figure";
 
 import { ball, choose, limb, reach } from "./figure";
 
-/** How the arms attack: a weapon swung from above, a bow, a staff raised, or both hands. */
-export type Style = "swing" | "shoot" | "cast" | "claw";
+/** How the arms attack: a weapon swung from above, a bow, a staff raised, both hands, or a fist while the other guards. */
+export type Style = "swing" | "shoot" | "cast" | "claw" | "box";
 
 /** Something in a hand, at an angle in degrees from the top, drawn as far as `thrust` says. */
 export type Held = (figure: Figure, hand: Point, angle: number, moment: Moment) => void;
@@ -142,6 +142,26 @@ const GRIPS: Readonly<Record<Style, Readonly<Record<Moment["view"], readonly Gri
 			{ at: [0.3, -0.9], angle: 0 },
 		],
 	},
+	box: {
+		down: [
+			{ at: [-0.25, 0.2], angle: 0 },
+			{ at: [0.35, 0.05], angle: 0 },
+			{ at: [-0.2, 0.7], angle: 0 },
+			{ at: [-0.5, 1.35], angle: 0 },
+		],
+		side: [
+			{ at: [0.8, 0], angle: 90 },
+			{ at: [-0.55, 0.2], angle: 90 },
+			{ at: [1.2, 0.05], angle: 90 },
+			{ at: [1.9, 0], angle: 90 },
+		],
+		up: [
+			{ at: [0.3, 0.1], angle: 0 },
+			{ at: [0.5, 0.5], angle: 0 },
+			{ at: [0.1, -0.8], angle: 0 },
+			{ at: [-0.2, -1.7], angle: 0 },
+		],
+	},
 };
 
 /** Where the striking hand is in a moment, as shares of the arm's length. */
@@ -181,7 +201,8 @@ export function drawBiped(figure: Figure, build: Biped, moment: Moment): Figure 
 		let from = shoulderAt(side);
 		let to = handAt(side, grip);
 		let bend = isSide ? -1 : side;
-		let elbow: Point = [(from[0] + to[0]) / 2 + bend, (from[1] + to[1]) / 2];
+		let hangsLow = style === "box" && isSide && thrust <= 0 ? 2.6 : 0;
+		let elbow: Point = [(from[0] + to[0]) / 2 + bend, (from[1] + to[1]) / 2 + hangsLow];
 		figure.draw(
 			limb([from, elbow, to], arm.width, arm.width * 0.9, tones),
 			ball(to[0], to[1], arm.width + 0.35, arm.width + 0.35, arm.hand),
@@ -201,6 +222,10 @@ export function drawBiped(figure: Figure, build: Biped, moment: Moment): Figure 
 		let rest = GRIPS.claw[view][0]!;
 		let grip: Grip = { ...rest, at: [rest.at[0] - (isSide ? 0.6 + step * 0.5 : 0), rest.at[1]] };
 		if (style === "claw") grip = { ...hand, at: [hand.at[0] - (isSide ? 0.35 : 0), hand.at[1]] };
+		if (style === "box") {
+			let guard = GRIPS.box[view][0]!;
+			grip = isSide ? { ...guard, at: [thrust === 0 ? 1.25 : 0.9, -0.2] } : guard;
+		}
 		if (style === "shoot" && thrust !== 0) {
 			let drawn = thrust < 0 ? -thrust : 0.2;
 			if (isSide) grip = { at: [0.6 - drawn * 0.8, 0.1], angle: 0 };

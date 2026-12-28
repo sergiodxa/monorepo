@@ -20,6 +20,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **El mensajero**: el [[Mensajero alado]] aparece junto a un enemigo tras otro. Ningún enemigo lo persigue.
 - **El estandarte**: el [[Portaestandarte]] casi no pelea, y hace más fuertes a quienes tiene cerca.
 - **El guerrero de mármol**: el [[Guerrero de mármol]] se queda entre los enemigos y vos.
+- **El boxeador**: [[Cástor]] pelea contra el enemigo que vos golpeás.
 
 Un [[Señuelo]] también ocupa el lugar de un aliado, pero solo se queda quieto y atrae a los enemigos.
 
@@ -74,7 +75,7 @@ Tus aliados crecen con vos, y no con el piso:
 - **La vida** crece con cada nivel del hechizo, sin un último nivel, y con tu magia. Si entrenás las dos cosas mientras bajás, un aliado aguanta en los pisos profundos más o menos los mismos golpes que en los primeros.
 - **El daño** crece con el hechizo y, solo un poco, con tu magia. Abajo, dejá que tus aliados frenen a los enemigos y terminá con ellos vos.
 
-La [[Armadura viviente]] es la excepción: en lugar de tu magia, para ella cuenta el arma que tenés en las manos.
+La [[Armadura viviente]] y [[Cástor]] son la excepción: en lugar de tu magia, para ellos cuenta el arma que tenés en las manos.
 
 Lo que vence un aliado cuenta como tuyo: la experiencia, el botín, las misiones y el piso despejado. La práctica es para su hechizo y no para tu arma.
 

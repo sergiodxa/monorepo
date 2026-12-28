@@ -58,8 +58,9 @@ export const WEAPON_DAMAGE: Readonly<Record<WeaponKind | "fists", DamageType>> =
 
 /** Whether a spell does the damage of the weapon in the hands, whichever it is. */
 export function followsWeapon(spell: SpellId): boolean {
-	let branch: Branch = BRANCHES[SPELLBOOK[spell].element];
-	return branch.isWielded === true && calledBy(spell) === null;
+	let { damage, element } = SPELLBOOK[spell];
+	let branch: Branch = BRANCHES[element];
+	return branch.isWielded === true && damage === undefined && calledBy(spell) === null;
 }
 
 /** The type of damage a spell does: its own, or its branch's; what an ally it calls does is up to the ally. */

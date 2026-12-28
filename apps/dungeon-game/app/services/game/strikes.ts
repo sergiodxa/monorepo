@@ -112,6 +112,13 @@ import { worthOf } from "./growth/layers";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
 import { isEnchanted } from "./magic/boons";
+import {
+	frenziedHit,
+	hardened,
+	isUnmoved,
+	noteFrenzied,
+	noteHardened,
+} from "./magic/branches/body/fight";
 import { ECLIPSE } from "./magic/branches/darkness/balance";
 import { forgedHit, isDeflected, noteForged } from "./magic/branches/forge/fight";
 import { chiselOn, isShielded, shatter } from "./magic/branches/protection/fight";
@@ -200,13 +207,23 @@ function drag(hero: Hero, { direction, effects }: Hit): void {
 	};
 }
 
+/** Cuts whatever the character is doing, with their combo, for as long as a hit holds them. */
+function cutShort(game: Game, isBroken: boolean): void {
+	let { effects, hero } = game;
+	hero.combo = { hits: 0, time: 0 };
+	hero.guard = null;
+	if (hero.action.kind === "recall") game.emit("interrupted", hero);
+	let length = (isBroken ? HURT.broken : HURT.stagger) * effects.stagger;
+	hero.action = { kind: "stagger", time: 0, length };
+}
+
 /**
  * Lands an attack on the character and answers what became of it, or `missed` while they are
  * still safe from the last one.
  */
 export function strikeHero(game: Game, landed: Hit): Landed {
 	let { hero } = game;
-	let hit = { ...landed, power: landed.power * dimOf(game, landed) };
+	let hit = { ...landed, power: landed.power * dimOf(game, landed) * hardened(game) };
 	if (hero.safe > 0 || hero.action.kind === "fallen") return "missed";
 	let dodging = hero.action.kind === "dodge";
 	let { effects } = game;
@@ -269,19 +286,14 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 	sicken(hero, eased(game, hit.effects ?? {}));
 	drag(hero, hit);
 	hero.safe = HURT.safe;
-	if (outcome.result === "stopped" && !outcome.broken && isFirmFooted(game)) {
+	let isKept = isUnmoved(game) && !outcome.broken;
+	noteHardened(game, hit);
+	if (outcome.result === "stopped" && !outcome.broken && (isKept || isFirmFooted(game))) {
 		game.train("endurance", 4);
 		game.emit("stopped", hero);
 		return outcome.result;
 	}
-	hero.combo = { hits: 0, time: 0 };
-	hero.guard = null;
-	if (hero.action.kind === "recall") game.emit("interrupted", hero);
-	hero.action = {
-		kind: "stagger",
-		time: 0,
-		length: (outcome.broken ? HURT.broken : HURT.stagger) * effects.stagger,
-	};
+	if (!isKept) cutShort(game, outcome.broken);
 	if (outcome.broken) game.emit("broken", hero);
 	if (outcome.result === "stopped" || isGuarded(game)) {
 		game.train("endurance", 4);
@@ -340,8 +352,15 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let reaping = reapingOf(progress, reached);
 	let forged = forgedHit(game);
 	let roused = rousedHit(game, hit.swing);
+	let frenzied = frenziedHit(game, harm === "melee", isFinal);
 	let bite =
-		blade.bite + ambush.bite + edge.bite + forged.bite + roused.bite + (reaping?.bite ?? 0);
+		blade.bite +
+		ambush.bite +
+		edge.bite +
+		forged.bite +
+		roused.bite +
+		frenzied.bite +
+		(reaping?.bite ?? 0);
 	let isCharged = hit.isFull === true || (harm === "melee" && action.kind === "spin");
 	let damage = WEAPON_DAMAGE[weapon?.weapon ?? "fists"];
 	let named = namedHit(game, foe, {
@@ -356,7 +375,13 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		reached,
 	});
 	let gifts =
-		ambush.power * edge.power * forged.power * roused.power * named.power * (reaping?.power ?? 1);
+		ambush.power *
+		edge.power *
+		forged.power *
+		roused.power *
+		frenzied.power *
+		named.power *
+		(reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;
 	let unseen = strikeUnseen(game, foe);
 	let open = Math.max(ambush.stun, thunder, unseen?.stun ?? 0);
@@ -369,7 +394,8 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		reaped: reached > 1,
 	});
 	let carried = joinEffects(hit.effects, effectsOfHit({}, worn));
-	let effects = joinEffects(joinEffects(carried, named.effects), forged.effects);
+	let added = joinEffects(forged.effects, frenzied.effects);
+	let effects = joinEffects(joinEffects(carried, named.effects), added);
 	let power = hit.power * skill * gifts + (unseen?.power ?? 0);
 	let landed = hurt(game, foe, { damage, ...hit, power, effects }, open, {
 		bite: bite + named.bite + (unseen?.bite ?? 0),
@@ -387,6 +413,8 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (!landed) return;
 	noteForged(game, foe);
 	noteRoused(game, foe, hit.swing);
+	let quake = noteFrenzied(game, foe, { isFinal, isMelee: harm === "melee", swing: hit.swing });
+	if (quake > 0) explode(game, foe, { damage, power: power * quake }, hit);
 	showEdge(game, foe, edge);
 	honor(game, foe, { isReaped: reaping !== null, thunder });
 	let breath = breathOf(progress, hero.combo.hits);
@@ -662,6 +690,7 @@ function joinFight(game: Game, foe: Foe, harm: Harm, bite: number): number {
 	game.struckIn = game.room;
 	if (!OWN.has(harm)) return 1;
 	game.leftAlone = 0;
+	game.lastStruck = foe;
 	return teamPower(foe, bite);
 }
 

@@ -36,6 +36,7 @@ import { WEAPON_DAMAGE } from "./damage";
 import { hitBack } from "./foes/throws";
 import { isBurdened } from "./gear";
 import { HANDS } from "./items";
+import { rhythmOf } from "./magic/branches/body/fight";
 import { leaveTrace } from "./magic/branches/runes/craft";
 import { move } from "./movement";
 import { powerOfPiece } from "./named/named";
@@ -138,9 +139,10 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let struck = new Set<number>();
 	let action = { kind: "swing", time: 0, step, struck, hand, weapon, isHeavy } as const;
 	let blow = blowOf(action);
-	let cost = isShooting(weapon)
+	let whole = isShooting(weapon)
 		? SHOTS[weapon][isHeavy ? "heavy" : "chain"][step]!.cost
 		: (blow?.cost ?? 0);
+	let cost = whole * rhythmOf(game, action).cost;
 	if (!spend(game, hasPair(game.progress.gear) ? cost * PAIR.stamina : cost)) return;
 	hero.link = null;
 	hero.rushed = false;
@@ -184,7 +186,7 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 	let { facing } = hero;
 	let { arc, lane } = blow;
 	let item = heldIn(progress.gear, hand)?.item;
-	let reach = blow.reach * (powerOfPiece(item).reach ?? 1);
+	let reach = blow.reach * (powerOfPiece(item).reach ?? 1) * rhythmOf(game, action).reach;
 	let properties = item?.properties;
 	let effects = effectsOfHit(blow.effects, properties);
 	let front = hero.aim ?? FACINGS[facing];
@@ -397,8 +399,9 @@ function hold(
 function unleash(game: Game, hand: Hand, weapon: Melee): boolean {
 	let { hero } = game;
 	let { charged } = MOVES[weapon];
-	if (!spend(game, charged.cost)) return false;
-	hero.action = { kind: "spin", time: 0, struck: new Set(), hand, weapon };
+	let action = { kind: "spin", time: 0, struck: new Set<number>(), hand, weapon } as const;
+	if (!spend(game, charged.cost * rhythmOf(game, action).cost)) return false;
+	hero.action = action;
 	game.swings++;
 	aimThrust(game, charged);
 	game.emit("spin", hero);
@@ -534,7 +537,7 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 	let { hero } = game;
 	let { action } = hero;
 	if (action.kind === "free") return;
-	let seconds = step * paceWith(game.effects, action);
+	let seconds = step * paceWith(game.effects, action) * rhythmOf(game, action).pace;
 	action.time += seconds;
 	switch (action.kind) {
 		case "swing":

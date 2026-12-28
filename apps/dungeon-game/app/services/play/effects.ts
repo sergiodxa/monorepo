@@ -89,6 +89,7 @@ const SPARK = ["#fff6c0", "#ffd35a", "#ffffff"];
 const BLOOD = ["#e04838", "#982838", "#f08070"];
 const DUST = ["#8f8cab", "#5c587a", "#b8b4d0"];
 const WARMTH = ["#fff3b0", "#ffc03c", "#f0702c"];
+const FLESH = ["#ffdcc4", "#f04c60", "#ffd870"];
 const LIGHT = ["#effeff", "#7de8ff", "#4a8df0"];
 
 /** The gold of the character with the green of whoever fights beside them. */
@@ -172,6 +173,14 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	deflected: { bits: { count: 12, paints: SPARK, speed: 140 }, ring: "#ffb060", freeze: 0.05 },
 	covered: { bits: { count: 10, paints: SPARK, speed: 120 }, ring: "#dce4f0", freeze: 0.05 },
+	hardened: { bits: { count: 7, paints: FLESH, speed: 100 }, ring: "#ff9c90" },
+	shook: {
+		bits: { count: 14, paints: FLESH, speed: 150 },
+		ring: "#f04c60",
+		great: { reach: 34 },
+		freeze: 0.04,
+		shake: 2,
+	},
 	warded: { bits: { count: 8, paints: FAVORS.athena, speed: 80 }, ring: LIGHTS.athena[1] },
 	thundered: {
 		bits: { count: 16, paints: FAVORS.thor, speed: 150 },

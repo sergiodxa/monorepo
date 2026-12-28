@@ -189,6 +189,8 @@ export class Game {
 	lastBeaten: FoeSpecies | null = null;
 	/** The room where the character or a spell ally has struck a foe since they came in, which is when the companions join. */
 	struckIn: Room | null = null;
+	/** The foe the character struck last, with a weapon or a spell. */
+	lastStruck: Foe | null = null;
 	/** Whom the character is helping up right now. */
 	helping: Helping | null = null;
 	/** Seconds the allies have fought since the character's own last blow or spell reached a foe. */

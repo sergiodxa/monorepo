@@ -7,6 +7,7 @@
  */
 
 import { elementsOf, sendsOf, spellsOf } from "./branches";
+import body from "./es/body";
 import darkness from "./es/darkness";
 import earth from "./es/earth";
 import fire from "./es/fire";
@@ -44,6 +45,7 @@ const BRANCHES = {
 	portals,
 	war,
 	protection,
+	body,
 };
 
 export default {

@@ -20,6 +20,7 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 - **The messenger**: the [[Winged Messenger]] appears beside one enemy after another. No enemy goes after them.
 - **The standard**: the [[Standard-bearer]] hardly fights, and makes everybody near stronger.
 - **The marble warrior**: the [[Marble Warrior]] stays between the enemies and you.
+- **The boxer**: [[Castor]] fights the enemy you are hitting.
 
 A [[Decoy]] takes the place of an ally too, but it only stands and draws the enemies.
 
@@ -74,7 +75,7 @@ Your allies grow with you, and not with the floor:
 - **Life** grows with every level of the spell, with no last one, and with your magic. Train both as you go down, and an ally takes about as many hits on the deep floors as on the first ones.
 - **Damage** grows with the spell and, only a little, with your magic. Deep down, let your allies hold the enemies and finish them yourself.
 
-The [[Living Armor]] is the exception: instead of your magic, what counts for it is the weapon in your hands.
+The [[Living Armor]] and [[Castor]] are the exception: instead of your magic, what counts for them is the weapon in your hands.
 
 What an ally beats counts as yours: the experience, the loot, the missions and the cleared floor. The practice goes to its spell and not to your weapon.
 

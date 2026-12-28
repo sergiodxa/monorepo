@@ -14,6 +14,7 @@ import type { Brush, Scene, Standing } from "../scene";
 
 import type { BranchDrawing, Burst, FallDrawing, SpellLight, ZoneDrawing } from "./drawing";
 
+import { BODY_DRAWING } from "./body";
 import { DARKNESS_DRAWING } from "./darkness";
 import { EARTH_DRAWING } from "./earth";
 import { FIRE_DRAWING } from "./fire";
@@ -51,6 +52,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	portals: PORTAL_DRAWING,
 	war: WAR_DRAWING,
 	protection: PROTECTION_DRAWING,
+	body: BODY_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

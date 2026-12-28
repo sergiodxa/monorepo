@@ -154,6 +154,8 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	tended: ["ready", 0.6],
 	barriered: ["barrier-impact", 0.7],
 	splintered: ["medusa-gaze-impact", 0.7],
+	hardened: ["hard-skin-impact", 0.5],
+	shook: ["frenzy-impact", 0.6],
 	burst: ["fireball-impact", 0.6],
 	"companion-signal": ["ready", 0.45],
 	"companion-joined": ["company-joined", 0.5],
@@ -220,6 +222,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"ally-flash",
 	"ally-fell",
 	"covered",
+	"shook",
 	"opened-foe",
 ]);
 

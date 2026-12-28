@@ -10,6 +10,7 @@ import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
 
 import type { Recipe } from "./recipe";
 
+import { body } from "./branches/body";
 import { darkness } from "./branches/darkness";
 import { earth } from "./branches/earth";
 import { fire } from "./branches/fire";
@@ -58,6 +59,7 @@ const BRANCHES: {
 	portals,
 	war,
 	protection,
+	body,
 };
 
 /** The recipes of magic, each given the number of its variant to shift by. */

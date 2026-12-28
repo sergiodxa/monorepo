@@ -344,7 +344,8 @@ export type ArrowLook =
 	| "dart"
 	| "bandage"
 	| "spine"
-	| "water";
+	| "water"
+	| "fist";
 
 /** An arrow in flight. */
 export interface Arrow extends Vector {
@@ -1185,6 +1186,8 @@ export interface GameEvent extends Vector {
 		| "barriered"
 		| "splintered"
 		| "covered"
+		| "hardened"
+		| "shook"
 		| "thundered"
 		| "primed"
 		| "swift"

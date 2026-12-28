@@ -205,6 +205,17 @@ export interface RallyNumbers {
 	stays: number;
 }
 
+/** How an ally pairs up with the character on the foe they hit. */
+export interface PairNumbers {
+	/** Seconds of the fight since the last hit of the character for which their foe is still theirs. */
+	within: number;
+	/** What the distance to that foe is multiplied by when the ally chooses, and the power of a hit on it. */
+	counts: number;
+	power: number;
+	/** What its speed is multiplied by on its way to that foe, once its spell has it chase one. */
+	dash: number;
+}
+
 /** An ally as its own file declares it. */
 export interface AllyData {
 	spell: SpellId;
@@ -263,6 +274,8 @@ export interface AllyData {
 	isTwin?: boolean;
 	/** What it does as it falls, once its spell has it explode. */
 	burst?: BurstNumbers;
+	/** How it fights the same foe as the character, for one that pairs up with them. */
+	pairs?: PairNumbers;
 	/** The embers it leaves where it walks, for one made of fire. */
 	trail?: TrailNumbers;
 	/** The cold around it, for one made of ice. */

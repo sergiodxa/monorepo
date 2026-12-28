@@ -71,10 +71,13 @@ export function alliesOf({ allies, own }: MagicStats, spell: SpellId): MagicStat
  * weapon in their hands for a branch that works with it.
  */
 export function mightOf({ arms, power }: MagicStats, spell: SpellId): number {
-	return branchOf(spell).isWielded === true && arms !== undefined ? arms.power : power;
+	let { fists = 1, isWielded } = branchOf(spell);
+	if (isWielded !== true || arms === undefined) return power;
+	return arms.power * (arms.isFists === true ? fists : 1);
 }
 
 /** The type of damage a spell takes from the weapon in the hands, or null for one with its own. */
 export function wieldedDamage({ arms }: MagicStats, spell: SpellId): DamageType | null {
-	return branchOf(spell).isWielded === true ? (arms?.damage ?? null) : null;
+	let isOwn = SPELLBOOK[spell].damage !== undefined;
+	return branchOf(spell).isWielded === true && !isOwn ? (arms?.damage ?? null) : null;
 }

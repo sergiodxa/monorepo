@@ -9,6 +9,7 @@
 import type { Craft, FallRules, ZoneRules } from "../craft";
 import type { SpellId } from "../spells";
 
+import { BODY } from "./body/craft";
 import { DARKNESS } from "./darkness/craft";
 import { EARTH } from "./earth/craft";
 import { FIRE } from "./fire/craft";
@@ -55,6 +56,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	portals: PORTAL_CRAFTS,
 	war: WAR,
 	protection: PROTECTION,
+	body: BODY,
 };
 
 /** Joins one part of every branch. */

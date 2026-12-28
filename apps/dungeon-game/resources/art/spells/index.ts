@@ -11,6 +11,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 
 import type { Animation } from "./effect";
 
+import { BODY_ANIMATIONS } from "./body";
 import { DARKNESS_ANIMATIONS } from "./darkness";
 import { EARTH_ANIMATIONS } from "./earth";
 import { FIRE_ANIMATIONS } from "./fire";
@@ -48,6 +49,7 @@ const ANIMATIONS = {
 	portals: PORTAL_ANIMATIONS,
 	war: WAR_ANIMATIONS,
 	protection: PROTECTION_ANIMATIONS,
+	body: BODY_ANIMATIONS,
 } as const satisfies {
 	readonly [Id in keyof Branches]: Readonly<
 		Record<keyof Branches[Id]["spells"], Readonly<Record<string, Animation>>>

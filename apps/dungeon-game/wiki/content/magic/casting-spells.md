@@ -34,6 +34,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - ![](/images/items/branch-portals.png) **Portals** take you, your enemies and what flies somewhere else: [[Blink]], [[Swap]], [[Two Doors]] and the [[Winged Messenger]], who fights beside you.
 - ![](/images/items/branch-war.png) **War** gives strength to your side and takes it from the others: [[Battle Cry]], [[Banner]], [[Terror]] and the [[Standard-bearer]], who comes with you.
 - ![](/images/items/branch-protection.png) **Protection** keeps danger away: [[Barrier]], [[Wall of Shields]], [[Gaze of Medusa]] and the [[Marble Warrior]], who stands in front of you.
+- ![](/images/items/branch-body.png) **Body** is for whoever fights up close: [[Far Fist]], [[Hard Skin]], [[Frenzy]] and [[Castor]], who fights beside you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 
@@ -60,7 +61,7 @@ A bigger bar of mana changes no price: it only lets you cast more.
 
 ## Magic for fighters
 
-The spells of forging do not grow with the magic attribute. They are as strong as the weapon in your hands, with all that makes it stronger: its [[Materials|material]], your strength and your skills. That is why somebody who fights with a weapon and never trained magic gets more from them than a mage. Their power in the table is what they multiply your weapon by.
+The spells of forging and body do not grow with the magic attribute. They are as strong as the weapon in your hands, with all that makes it stronger: its [[Materials|material]], your strength and your skills. That is why somebody who fights with a weapon and never trained magic gets more from them than a mage. Their power in the table is what they multiply your weapon by. Those of body are stronger still with your [[Fists]] or a [[Cestus]].
 
 ## Tips
 

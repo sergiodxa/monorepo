@@ -14,6 +14,7 @@ import { fenrir } from "./bosses/fenrir";
 import { forerunner } from "./bosses/forerunner";
 import { minotaur, talos } from "./bosses/giants";
 import { arachne, hydra } from "./bosses/monsters";
+import { castor } from "./castor";
 import { groveBear, groveHawk, groveStag, groveWolf } from "./companions";
 import { cyclops } from "./cyclops";
 import { airElemental } from "./elementals/air";
@@ -96,5 +97,6 @@ export const CREATURES = {
 	"winged-messenger": wingedMessenger,
 	"standard-bearer": standardBearer,
 	"marble-warrior": marbleWarrior,
+	castor,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;
