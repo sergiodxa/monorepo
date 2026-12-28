@@ -35,7 +35,7 @@ Everywhere **except inside the dungeon**: when you sleep, pray, buy, sell, move 
 
 <notice kind="warning" title="Save before you close it on a floor">
 
-On a floor, the game saves by itself only when you buy, sell, repair or use a bank. If you close the page or go back to the title, you return to your last save: the last one of the trip, or the moment before you went down if there is none.
+On a floor, the game saves by itself only when you buy, sell, repair, use a bank, or pray or sleep in a [[Cities|city]]. If you close the page or go back to the title, you return to your last save: the last one of the trip, or the moment before you went down if there is none.
 
 </notice>
 

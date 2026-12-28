@@ -33,6 +33,6 @@ It does not belong to any game. You can read it from all of your games, and dele
 
 On some days you will find one or two of the [[People of the town|other adventurers]] praying to their own god in front of the statue.
 
-You do not come here to write down what you learned: that happens at the statue you have at [[Home]].
+You do not come here to write down what you learned: that happens at the statue you have at [[Home]], or in a city.
 
-The square of each city of the dungeon has a statue like this one, and that one takes offerings: see [[Cities]].
+The square of each city of the dungeon has a statue like this one, and you can pray and leave offerings there: see [[Cities]].

@@ -131,7 +131,7 @@ export function safeZoneOn(seed: number, floor: number): SafeZone {
 
 /** The safe zone some fixtures belong to, told by the side its tent is on. */
 export function safeZoneWith(fixtures: ReadonlyArray<WorldFixture>): SafeZone {
-	let shelter = fixtures.find(({ kind }) => kind === "shelter");
+	let shelter = fixtures.find(({ kind }) => kind === "shelter" || kind === "inn");
 	return layOutSafeZone(shelter !== undefined && shelter.x < SCREEN.width / 2);
 }
 
@@ -164,7 +164,7 @@ export function hasOwnFire(tiles: ReadonlyArray<string>, zone: SafeZone): boolea
 	return tiles[row]?.[column] === "x";
 }
 
-/** What a safe zone offers; a city seen while the dungeon was only caves offers its shrine there too. */
+/** What a safe zone offers; a city seen while the dungeon was only caves offers its shrine there too, and the night of its inn. */
 export function safeFixtures(
 	seed: number,
 	floor: number,
@@ -176,7 +176,7 @@ export function safeFixtures(
 		{ kind: "repairer", ...repairer },
 		{ kind: "banker", ...banker },
 		{ kind: "carrier", ...carrier },
-		{ kind: "shelter", ...shelter },
+		{ kind: hasShrine ? "inn" : "shelter", ...shelter },
 	];
 	if (hasShrine) fixtures.push({ kind: "shrine", ...shrine });
 	return fixtures;
@@ -237,7 +237,7 @@ const BUILDINGS: ReadonlyArray<CityBuilding> = [
 const SERVICES = {
 	store: "merchant",
 	forge: "repairer",
-	inn: "shelter",
+	inn: "inn",
 	bank: "banker",
 	guild: "clerk",
 } as const satisfies Record<CityBuilding["id"], WorldFixture["kind"]>;

@@ -20,23 +20,29 @@ La primera está en el piso {{facts.firstCity}}, y hay otra cada {{world.DEPTHS.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | La tienda                     | Pociones y piedras de retorno, y las mismas piezas y [[Grimorios\|grimorios]] que tiene ese día [[La tienda de Nina]]. También compra |
 | La forja                      | Reparaciones, las mismas piezas que tiene ese día [[La herrería de Bruno]] y pintura. También compra                                  |
-| La posada                     | Un descanso que cura todas las heridas y llena tu [[Aguante\|aguante]], gratis y las veces que quieras                                |
+| La posada                     | Una noche hasta la mañana siguiente, gratis. Cura todas las heridas y llena tu [[Aguante\|aguante]] y tu maná                         |
 | El Gremio                     | Compra tus [[Cristales\|cristales]], tiene [[Trabajos\|trabajos]] para tomar y entregar, y vende [[Bolsas\|bolsas]]                   |
 | El banco                      | Los mismos ahorros que en [[El banco]] del pueblo, sin comisión, y préstamos                                                          |
-| La estatua                    | Un lugar para dejarle una ofrenda a tu dios                                                                                           |
+| La estatua                    | Un lugar para rezar y para dejarle una ofrenda a tu dios                                                                              |
 | Los tablones                  | A la izquierda de la puerta del Gremio, los avisos, los mismos que en el pueblo. A la derecha, los contratos                          |
 | El transportista, en la plaza | Viajes a casa y a las ciudades de más abajo que ya visitaste: mirá [[Viajar]]                                                         |
 
 - Todo lo que se vende o se repara cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Lo que te pagan por tus cosas es lo mismo.
 - El Gremio paga los cristales igual que en el pueblo, y los que vendés ahí suman a tu trabajo. Los que te quedás todavía se pierden si te [[Caer|caés]].
 - Un préstamo cuesta {{gain economy.BANKS.city.cost}} acá, y {{gain economy.BANKS.town.cost}} en el pueblo.
-- No hay una estatua donde rezar para anotar la experiencia, como la de tu [[Casa|casa]].
 
 Repará la armadura acá aunque salga más. Cuesta menos que un rescate.
 
 ## Contratar abajo
 
 El tablón de techo rojo, contra la pared del Gremio, a la derecha de la puerta, tiene papeles de otros aventureros que andan por ahí. Quien firma se va con vos en ese mismo momento, si te queda lugar. Cobran más que en el pueblo, y más cuanto más abajo está la ciudad: mirá [[Compañeros]].
+
+## Dormir y rezar
+
+Podés seguir bajando sin volver al pueblo:
+
+- **Dormí en la posada** y te despertás ahí a la mañana siguiente. [[El Gremio]] tiene [[Trabajos|trabajos]] nuevos, los dos tablones tienen papeles nuevos y las tiendas, piezas nuevas. También vuelven los enemigos y los cofres de los otros pisos, y a tu trabajo le queda un día menos. Tus compañeros siguen con vos, y también se curan.
+- **Rezá delante de la estatua** para escribir lo que aprendiste, como en tu [[Casa|casa]]. Tu dios te ofrece ahí su misión, y podés subir de [[Niveles|nivel]]. Es gratis. Las bendiciones para un viaje solo las ofrece la estatua de tu casa.
 
 ## La ofrenda
 
@@ -51,5 +57,5 @@ Cuesta el {{percent world.OFFERING}} de lo que suele ganar un viaje a ese piso: 
 ## La primera vez que llegás
 
 - La ciudad queda en la memoria del [[Viajar|transportista]], y desde entonces podés bajar directo desde el pueblo.
-- Los pisos que siguen piden un [[Niveles|nivel]] más. Si [[El Gremio]] te frena, volvé a casa y rezá.
+- Los pisos que siguen piden un [[Niveles|nivel]] más. Si [[El Gremio]] te frena, rezá delante de la estatua.
 - Debajo de la escalera empieza otro estrato. El diario dice cuál.

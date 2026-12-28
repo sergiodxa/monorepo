@@ -66,7 +66,8 @@ export default {
 		note: "An offering makes the blessing of {$god} stronger until you are home.",
 		price: "Leave {$price} coins",
 		refused: "You do not have {$price} coins.",
-		leave: "Leave it for later",
+		pray: "Pray",
+		leave: "Move on",
 	},
 	journal: {
 		title: "Journal",

@@ -34,7 +34,7 @@ Respuestas cortas. Cada una lleva a la página que cuenta el resto.
 
 ## Crecer
 
-**¿Por qué no suben mis atributos?** Tenés que rezar en la estatua de tu [[Casa|casa]]. Si crecen poco, tus enemigos son demasiado débiles para vos: mirá [[Atributos]].
+**¿Por qué no suben mis atributos?** Tenés que rezar en la estatua de tu [[Casa|casa]] o en la de una [[Ciudades|ciudad]]. Si crecen poco, tus enemigos son demasiado débiles para vos: mirá [[Atributos]].
 
 **¿Puedo conseguir más tarde una habilidad que dejé de lado?** Sí, puede estar entre las tres de otro nivel: mirá [[Habilidades]].
 

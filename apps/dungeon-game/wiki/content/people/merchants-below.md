@@ -48,7 +48,7 @@ Takes you home with everything you carry, or down to a city you have already vis
 
 ## Whoever keeps the tent
 
-Lets you rest until you have no wounds left, for free and as many times as you want. In a city it is the inn.
+Lets you rest until you have no wounds left, for free and as many times as you want. In a city they keep the inn, where you sleep until the next morning.
 
 ## Whoever remembers
 

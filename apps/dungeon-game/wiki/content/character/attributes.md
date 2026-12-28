@@ -20,7 +20,7 @@ Each attribute goes from 0 to {{facts.maxScore}} points and shows a letter, from
 
 ## Praying makes it yours
 
-What you learn waits until you pray at the statue at [[Home]]. Until then it has no effect, and if you [[Falling|fall]] you lose it. Pray after every trip.
+What you learn waits until you pray at the statue at [[Home]], or at the one of a [[Cities|city]]. Until then it has no effect, and if you [[Falling|fall]] you lose it. Pray after every trip.
 
 ## Learn faster
 

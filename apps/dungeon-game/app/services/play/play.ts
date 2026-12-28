@@ -98,6 +98,9 @@ const SAVED_AFTER: ReadonlyArray<GameEvent["kind"]> = [
 	"request-failed",
 ];
 
+/** The ones that save it below too, where a save is otherwise up to the player: what a city offers for the night. */
+const SAVED_BELOW: ReadonlyArray<GameEvent["kind"]> = ["slept", "prayed"];
+
 /** The game of one page. */
 export class Play {
 	readonly input = new Input();
@@ -329,7 +332,8 @@ export class Play {
 		this.tidings.react(events);
 		for (let event of events) {
 			if (event.kind === "ended") void run.end();
-			if (engine.place !== "floor" && SAVED_AFTER.includes(event.kind)) playthrough.save();
+			let saving = engine.place === "floor" ? SAVED_BELOW : SAVED_AFTER;
+			if (saving.includes(event.kind)) playthrough.save();
 		}
 		if (settings.teacher.watch(engine, events, spells)) settings.keepLessons();
 	}

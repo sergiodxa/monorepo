@@ -61,8 +61,8 @@ export default {
 		feat: "{$feat}: {$done} of {$count}",
 		godless: "Choose how to fight",
 		taken: "It waits on floor {$floor}",
-		ready: "Pray at your statue: your god wants to ask you something",
-		won: "Done. Pray at your statue to go up a level",
+		ready: "Pray: your god wants to ask you something",
+		won: "Done. Pray to go up a level",
 	},
 	/** What a god can ask to see: how each one reads in a list, and what the god says as they ask for it. */
 	feats: {

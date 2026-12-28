@@ -134,6 +134,7 @@ const ATTENDANTS = {
 	clerk: "clerk",
 	carrier: "carrier",
 	shelter: "neighbor-6",
+	inn: "neighbor-6",
 } as const satisfies Partial<Record<WorldFixture["kind"], PersonId>>;
 
 /** Whether somebody attends a service. */
@@ -166,7 +167,7 @@ function residentsOf({ fixtures, kind: room }: RoomWorld): Resident[] {
 		if (!isAttended(kind)) return [];
 		let id = ATTENDANTS[kind];
 		if (room === "city" || kind === "clerk") return [{ id, x, y }];
-		return [{ id, ...keepers[kind] }];
+		return [{ id, ...keepers[kind === "inn" ? "shelter" : kind] }];
 	});
 }
 

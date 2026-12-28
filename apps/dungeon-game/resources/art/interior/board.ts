@@ -16,7 +16,7 @@ export const MOST_PAPERS = 4;
 /** The name every tile of the board starts with in the plan of the Guild. */
 const BOARD = "notice-board";
 
-/** The board where company is hired in a city, whose red roof tells it from the one of the notices. */
+/** The board where company is hired, whose red roof tells it from the one of the notices. */
 export const HIRING_BOARD = "hiring-board";
 
 /** The colors of its roof, as keys of the town's palette from light to dark. */

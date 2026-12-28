@@ -1234,7 +1234,7 @@ export class Traveler extends Player {
 				one.kind === "awaited" && taken.some(({ id, isDone }) => id === one.request && !isDone),
 		);
 		if (awaited !== undefined && !this.#use(awaited)) return false;
-		let shelter = this.#service("shelter");
+		let shelter = this.#service("shelter") ?? this.#service("inn");
 		if (shelter !== undefined && game.hero.wounds > 0 && !this.#use(shelter)) return false;
 		let smith = this.#service("repairer");
 		let { body, weapon } = this.#conditions();

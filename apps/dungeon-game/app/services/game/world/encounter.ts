@@ -69,8 +69,8 @@ export type Encounter =
 	/** What somebody met below because of a request says, or whoever was taken to their floor. */
 	| { kind: "met"; request: Request };
 
-/** What the player answers: that it is enough, that they accept, that somebody comes along again, or where to go. */
-export type EncounterAnswer = "close" | "accept" | "together" | { to: number };
+/** What the player answers: that it is enough, that they accept, that they pray, that somebody comes along again, or where to go. */
+export type EncounterAnswer = "close" | "accept" | "pray" | "together" | { to: number };
 
 /** The playthrough an encounter reads and changes. */
 export interface Party<A extends Account> {
@@ -89,6 +89,8 @@ export type Consequence =
 	/** The character arrives at a city, or home with 0. */
 	| { kind: "travel"; to: number }
 	| { kind: "blessed"; god: GodId }
+	/** The character prays at the statue instead of leaving anything. */
+	| { kind: "prays" }
 	/** The item left in a grave. The world keeps the grave empty, so it goes somewhere even without room. */
 	| { kind: "inherited"; item: Equipment }
 	/** A price nobody can pay any more. */
@@ -209,6 +211,7 @@ export function answerEncounter<A extends Account>(
 			return { ...after, account: paid.data.account, consequence: { kind: "travel", to } };
 		}
 		case "offering": {
+			if (answer === "pray") return { ...after, consequence: { kind: "prays" } };
 			if (answer !== "accept") return after;
 			let paid = spend(account, encounter.price);
 			if (paid === null) return { ...after, encounter, consequence: { kind: "refused" } };

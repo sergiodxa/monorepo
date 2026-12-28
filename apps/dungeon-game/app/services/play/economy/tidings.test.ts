@@ -21,13 +21,19 @@ import { translatorFor } from "../language";
 import { Tidings } from "./tidings";
 
 test.each(["prayed", "unmoved", "heard"] as const)(
-	"a prayer that ends in %s offers a blessing",
+	"a prayer at home that ends in %s offers a blessing, and one in a city does not",
 	(kind) => {
 		let engine = startGame(1);
+		engine.place = "home";
 		let tidings = new Tidings({ engine } as Play);
 		tidings.react([{ kind, x: 0, y: 0 }]);
 
 		expect(tidings.calls).toBe("blessing");
+
+		let below = new Tidings({ engine } as Play);
+		engine.place = "floor";
+		below.react([{ kind, x: 0, y: 0 }]);
+		expect(below.calls).toBeNull();
 	},
 );
 

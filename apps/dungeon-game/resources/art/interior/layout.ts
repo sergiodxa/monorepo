@@ -16,6 +16,7 @@ import { DETAIL } from "../sprite";
 
 import type { Trade } from "./tiles";
 
+import { HIRING_BOARD } from "./board";
 import { FAR_CANDLES, MEMORIAL_CANDLES, MEMORIAL_LEDGE, OFFERINGS } from "./church";
 import { INTERIOR_TILES } from "./tiles";
 
@@ -78,7 +79,7 @@ const PLANS: Readonly<Record<Trade, Plan>> = {
 			["runner-s", 9, 9],
 		],
 		standing: [
-			["notice-board", 3, 3, 5],
+			[`${HIRING_BOARD}-0`, 3, 3, 5],
 			["papers", 15, 2, 5],
 			["table", 3, 7, 10],
 			["table", 15, 7, 10],

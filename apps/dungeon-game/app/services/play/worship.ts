@@ -27,7 +27,7 @@ export function answerGod(play: Play, isYes: boolean, pick = 0): void {
 	let { prayer } = engine;
 	if (prayer === null) return;
 	engine.answerPrayer(isYes, pick);
-	if (isYes && engine.place !== "floor") playthrough.save();
+	if (isYes) playthrough.save();
 	if (prayer.step === "offer") {
 		let { floor, god } = prayer;
 		notices.say(() =>

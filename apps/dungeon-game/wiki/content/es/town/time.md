@@ -23,6 +23,6 @@ Que en el pueblo sea de día o de noche depende de tu navegador y no del reloj: 
 
 ## Adelantarlo
 
-Dormir te lleva a la mañana siguiente, a las {{fight.DAY.wakes}}:00. También te cura, así que es el mejor final para un viaje que salió mal.
+Dormir, en tu cama o en la posada de una [[Ciudades|ciudad]], te lleva a la mañana siguiente, a las {{fight.DAY.wakes}}:00. También te cura, así que es el mejor final para un viaje que salió mal.
 
 Nada en el juego te pide apuro, salvo un trabajo que ya tomaste y una bolsa que te está esperando.

@@ -78,14 +78,16 @@ export class Tidings {
 	}
 
 	/**
-	 * Follows what happened: whoever starts to talk may have news, and a prayer may bring a blessing.
+	 * Follows what happened: whoever starts to talk may have news, and a prayer at home may
+	 * bring a blessing.
 	 */
 	react(events: ReadonlyArray<GameEvent>): void {
-		let { economy } = this.#play.engine.progress;
+		let { place, progress } = this.#play.engine;
+		let { economy } = progress;
 		for (let { kind } of events) {
 			if (kind === "talked") this.#listen();
 			let isPrayer = kind === "prayed" || kind === "unmoved" || kind === "heard";
-			if (isPrayer && economy.blessing === null) this.calls = "blessing";
+			if (isPrayer && place === "home" && economy.blessing === null) this.calls = "blessing";
 		}
 	}
 

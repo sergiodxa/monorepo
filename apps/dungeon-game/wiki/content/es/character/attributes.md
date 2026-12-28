@@ -20,7 +20,7 @@ Cada atributo va de 0 a {{facts.maxScore}} puntos y muestra una letra, desde la 
 
 ## Rezar lo hace tuyo
 
-Lo que aprendés espera hasta que reces en la estatua de tu [[Casa|casa]]. Hasta entonces no tiene efecto, y si te [[Caer|caés]] lo perdés. Rezá después de cada viaje.
+Lo que aprendés espera hasta que reces en la estatua de tu [[Casa|casa]] o en la de una [[Ciudades|ciudad]]. Hasta entonces no tiene efecto, y si te [[Caer|caés]] lo perdés. Rezá después de cada viaje.
 
 ## Aprender más rápido
 

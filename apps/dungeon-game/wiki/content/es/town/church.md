@@ -33,6 +33,6 @@ No es de ninguna partida. Lo podés leer desde todas las tuyas, y borrar o reemp
 
 Algunos días vas a encontrar a uno o dos de los [[La gente del pueblo|otros aventureros]] rezándole a su dios delante de la estatua.
 
-Acá no venís a escribir lo que aprendiste: eso pasa en la estatua que tenés en tu [[Casa|casa]].
+Acá no venís a escribir lo que aprendiste: eso pasa en la estatua que tenés en tu [[Casa|casa]], o en una ciudad.
 
-En la plaza de cada ciudad de la mazmorra hay una estatua igual, y esa recibe ofrendas: mirá [[Ciudades]].
+En la plaza de cada ciudad de la mazmorra hay una estatua igual, y ahí podés rezar y dejar ofrendas: mirá [[Ciudades]].

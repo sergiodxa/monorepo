@@ -66,7 +66,8 @@ export default {
 		note: "Con una ofrenda, la bendición de {$god} es más fuerte hasta que vuelvas a casa.",
 		price: "Dejar {$price} monedas",
 		refused: "No tenés {$price} monedas.",
-		leave: "Dejarlo para después",
+		pray: "Rezar",
+		leave: "Seguir camino",
 	},
 	journal: {
 		title: "Diario",

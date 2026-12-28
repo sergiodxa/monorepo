@@ -52,8 +52,8 @@ export default {
 		feat: "{$feat}: {$done} de {$count}",
 		godless: "Elegir cómo pelear",
 		taken: "Te espera en el piso {$floor}",
-		ready: "Rezá en tu estatua: tu dios quiere pedirte algo",
-		won: "Cumplida. Rezá en tu estatua para subir de nivel",
+		ready: "Rezá: tu dios quiere pedirte algo",
+		won: "Cumplida. Rezá para subir de nivel",
 	},
 	feats: {
 		title: "Lo que te pide {$god} ahora",

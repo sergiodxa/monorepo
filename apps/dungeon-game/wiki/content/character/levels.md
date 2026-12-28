@@ -44,10 +44,10 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
 
    On later levels your god asks for another feat, and says so as soon as you go up. None of them comes back until you have done all of theirs. The page of each god lists them.
 
-3. Pray at the statue at [[Home]]. Your god offers you **a mission**.
+3. Pray at the statue at [[Home]], or at the one of a [[Cities|city]]. Your god offers you **a mission**.
 4. Win it, come back and pray again. You choose when to go up.
 
-Only the feat of your current level counts, from the moment you reach that level. To read which one it is and how far along you are, pray at your statue or open **Level and skills** in the pause menu.
+Only the feat of your current level counts, from the moment you reach that level. To read which one it is and how far along you are, pray or open **Level and skills** in the pause menu.
 
 ## The missions
 

@@ -223,6 +223,13 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			hero.stamina = game.effects.stamina;
 			game.emit("sheltered", hero);
 			break;
+		case "inn":
+			game.lodge(fixture);
+			break;
+		case "shrine":
+			if (progress.god === null) game.pray(fixture);
+			else game.encounter = encounterWith(fixture, partyOf(game));
+			break;
 		case "fallen":
 			search(game, fixture);
 			break;
@@ -318,6 +325,9 @@ export function answer(game: Game, by: EncounterAnswer): void {
 			break;
 		case "travel":
 			game.travelTo(consequence.to);
+			break;
+		case "prays":
+			game.pray(hero);
 			break;
 		case "blessed":
 		case "refused":

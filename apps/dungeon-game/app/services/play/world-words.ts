@@ -25,6 +25,7 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	clerk: "talk",
 	carrier: "talk",
 	shelter: "sleep",
+	inn: "sleep",
 	shrine: "pray",
 	fallen: "use",
 	grave: "use",

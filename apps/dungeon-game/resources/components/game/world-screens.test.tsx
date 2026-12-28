@@ -114,14 +114,16 @@ describe("conversations", () => {
 describe("choices", () => {
 	let t = translatorFor("en");
 
-	test("an offering opens on keeping the coins, and without them that is all there is", async () => {
+	test("the statue of a city opens on praying, and offers no offering without the coins", async () => {
 		let offering = (isAffordable: boolean) =>
 			buttonsOf(<OfferingMenu id="f" t={t} god="neith" price={30} isAffordable={isAffordable} />);
-		let [first, second] = await offering(true);
+		let [first, second, last] = await offering(true);
 
-		expect(first).toMatch(/value="back"/);
+		expect(first).toMatch(/value="pray"/);
+		expect(first).toMatch(/autofocus/);
 		expect(second).toMatch(/value="offer"/);
-		expect(await offering(false)).toHaveLength(1);
+		expect(last).toMatch(/value="back"/);
+		expect(await offering(false)).toHaveLength(2);
 	});
 });
 

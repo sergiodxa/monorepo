@@ -1,6 +1,6 @@
 /**
- * The shrine of a god on the way down: what an offering brings and what it costs. The pointer opens on
- * the answer that keeps the coins.
+ * The statue in the square of a city: praying to the god of the character, or an offering, with what it
+ * brings and what it costs. The pointer opens on the prayer, which is free.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -31,7 +31,7 @@ namespace OfferingMenu {
 	}
 }
 
-/** Shows the offering. The page answers the `offer` intent, and any other choice keeps the coins. */
+/** Shows the statue. The page answers the `pray` and `offer` intents, and any other choice keeps the coins. */
 export function OfferingMenu(handle: Handle<OfferingMenu.Props>) {
 	return () => {
 		let { god, id, isAffordable, price, t } = handle.props;
@@ -55,12 +55,13 @@ export function OfferingMenu(handle: Handle<OfferingMenu.Props>) {
 								)}
 							</div>
 							<Menu>
-								<Choice intent="back" autofocus>
-									{t("world.offering.leave")}
+								<Choice intent="pray" autofocus>
+									{t("world.offering.pray")}
 								</Choice>
 								{isAffordable ? (
 									<Choice intent="offer">{t("world.offering.price", { price })}</Choice>
 								) : null}
+								<Choice intent="back">{t("world.offering.leave")}</Choice>
 							</Menu>
 						</div>
 					</div>

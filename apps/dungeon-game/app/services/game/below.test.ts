@@ -14,11 +14,11 @@ import type { Game } from "./engine";
 import type { Controls, Foe, GameEvent, Progress, Vector } from "./types";
 import type { RoomWorld, WorldFixture } from "./world/types";
 
-import { CRYSTAL_PRICE, FIXED_STEP, PRICES_BELOW, WOUNDS } from "./balance";
+import { CRYSTAL_PRICE, DAY, FIXED_STEP, PRICES_BELOW, WOUNDS } from "./balance";
 import { NO_CONTROLS } from "./engine";
 import { buildTiles, createFoe, endOf, isDoorway, isShut, isSolid } from "./floor";
 import { isBoss } from "./foes/bosses";
-import { handIn } from "./jobs";
+import { handIn, jobsToday } from "./jobs";
 import { sellCrystals } from "./trade";
 import { newWorld, visitCity } from "./world/memory";
 import { fragmentsOn } from "./world/story";
@@ -426,6 +426,78 @@ describe("whoever is met below", () => {
 
 		expect(kinds(game.takeEvents())).toContain("refused");
 		expect(game).toMatchObject({ floor: 5, encounter: { kind: "trips" } });
+	});
+
+	test("praying before the statue of a city writes what was learned, and the trip goes on", () => {
+		let game = goTo(15, { god: "tyr" });
+		game.progress.pending = { ...game.progress.pending, strength: 40 };
+		let { strength } = game.progress.attributes;
+		visit(game, "shrine");
+		game.answerEncounter("pray");
+
+		expect(kinds(game.takeEvents())).toContain("prayed");
+		expect(game.encounter).toBeNull();
+		expect(game.progress.attributes.strength).toBeGreaterThan(strength);
+		expect(game.progress.pending.strength).toBe(0);
+		expect(game.prayer?.step).toBe("written");
+		expect(game).toMatchObject({ place: "floor", floor: 15 });
+	});
+
+	test("without a god the statue of a city writes it too, with no offering to leave", () => {
+		let game = goTo(15, { god: null });
+		game.progress.pending = { ...game.progress.pending, strength: 40 };
+
+		expect(visit(game, "shrine")).toContain("prayed");
+		expect(game.encounter).toBeNull();
+	});
+
+	test("a mission taken in a city waits on its floor, even on one already walked on this trip", () => {
+		let god = "tyr" as const;
+		let growth = growthAt(1);
+		let feats = { ...growth.record.feats, [god]: 1000 };
+		let game = goTo(13, {
+			god,
+			growth: { ...growth, record: { ...growth.record, feats } },
+			attributes: { ...readyProgress().attributes, strength: 600 },
+		});
+		game.travelTo(15);
+		visit(game, "shrine");
+		game.answerEncounter("pray");
+		for (let i = 0; i < 5 && game.prayer !== null; i++) game.answerPrayer(true);
+		let { mission } = game.progress.growth;
+		expect(mission).toMatchObject({ state: "taken", floor: 13 });
+
+		game.travelTo(13);
+		expect(game.rooms.some(({ foes }) => foes.some(({ isMission }) => isMission))).toBe(true);
+	});
+
+	test("a night at the inn of a city heals, and brings a new day with new jobs and foes", () => {
+		let game = goTo(14, { god: "tyr" });
+		for (let room of game.rooms) room.foes = [];
+		game.travelTo(15);
+		let { day } = game.progress;
+		let jobs = jobsToday(game.seed, game.progress).map(({ id }) => id);
+		Object.assign(game.hero, { wounds: 2, poisoned: 5 });
+		game.progress.opened = ["14/1"];
+
+		expect(visit(game, "inn")).toContain("slept");
+		expect(game.hero).toMatchObject({ wounds: 0, poisoned: 0 });
+		expect(game.progress).toMatchObject({ day: day + 1, time: DAY.wakes, opened: [] });
+		expect(game).toMatchObject({ place: "floor", floor: 15 });
+		expect(game.describeTrip()?.floors.map(({ floor }) => floor)).toEqual([15]);
+		for (let { id } of jobsToday(game.seed, game.progress)) expect(jobs).not.toContain(id);
+		expect(game.progress.world.maps.some(({ floor }) => floor === 14)).toBe(true);
+
+		game.travelTo(14);
+		expect(game.rooms.some(({ foes }) => foes.length > 0)).toBe(true);
+	});
+
+	test("a rest in a safe zone keeps the day", () => {
+		let game = goTo(5);
+		let { day } = game.progress;
+		visit(game, "shelter");
+
+		expect(game.progress.day).toBe(day);
 	});
 
 	test("the blessing of an offering lasts until home", () => {

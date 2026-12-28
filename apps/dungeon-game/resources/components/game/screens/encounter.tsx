@@ -183,6 +183,7 @@ export const ENCOUNTER_SCREEN: Screen = {
 		"walk-away": ({ encounters }) => encounters.answer("close"),
 		fight: ({ encounters }) => encounters.answer("accept"),
 		offer: ({ encounters }) => encounters.answer("accept"),
+		pray: ({ encounters }) => encounters.answer("pray"),
 		together: ({ encounters }) => encounters.answer("together"),
 	},
 };

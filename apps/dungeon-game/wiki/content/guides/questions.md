@@ -34,7 +34,7 @@ Short answers. Each one links to the page with the rest.
 
 ## Growing
 
-**Why do my attributes not go up?** You have to pray at the statue in your [[Home]]. If they grow little, your enemies are too weak for you: see [[Attributes]].
+**Why do my attributes not go up?** You have to pray at the statue in your [[Home]] or in a [[Cities|city]]. If they grow little, your enemies are too weak for you: see [[Attributes]].
 
 **Can I get back to a skill I left aside?** Yes, it may be among the three of another level: see [[Skills]].
 

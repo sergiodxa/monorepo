@@ -372,7 +372,7 @@ describe("floors charted as caves", () => {
 	test("a city that was caves offers its services at the entrance", () => {
 		let kinds = build(4, 15, charted(20))[0]!.world.fixtures.map(({ kind }) => kind);
 
-		expect(kinds).toEqual(["merchant", "repairer", "banker", "carrier", "shelter", "shrine"]);
+		expect(kinds).toEqual(["merchant", "repairer", "banker", "carrier", "inn", "shrine"]);
 	});
 
 	test("the first floor below them has the rooms of a new playthrough", () => {
@@ -419,7 +419,7 @@ describe("rooms", () => {
 					"repairer",
 					"banker",
 					"clerk",
-					"shelter",
+					"inn",
 					"shrine",
 					"carrier",
 				]),

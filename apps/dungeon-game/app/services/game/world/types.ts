@@ -112,9 +112,11 @@ export interface WorldFixture extends Vector {
 		| "carrier"
 		/** Where every wound is treated, as often as wanted. */
 		| "shelter"
+		/** The inn of a city, where the character sleeps until the next morning. */
+		| "inn"
 		/** An adventurer who fell here, to be searched. */
 		| "fallen"
-		/** The statue in the square of a city, for an offering to the god of whoever stands before it. */
+		/** The statue in the square of a city, for whoever stands before it to pray or leave an offering. */
 		| "shrine"
 		| "grave"
 		/** A fragment of the story carved in stone, written on paper, told by someone or left on a barricade. */

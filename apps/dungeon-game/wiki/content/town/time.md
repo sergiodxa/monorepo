@@ -23,6 +23,6 @@ Whether it is day or night in town depends on your browser, not on the clock: it
 
 ## Moving it forward
 
-Sleeping takes you to the next morning, at {{fight.DAY.wakes}}:00. It also heals you, so it is the best end for a trip that went badly.
+Sleeping, in your bed or at the inn of a [[Cities|city]], takes you to the next morning, at {{fight.DAY.wakes}}:00. It also heals you, so it is the best end for a trip that went badly.
 
 Nothing in the game asks you to hurry, except a job you have already taken and a bag waiting for you.

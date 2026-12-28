@@ -48,7 +48,7 @@ Te lleva a casa con todo lo que tenés encima, o a una ciudad más abajo que ya 
 
 ## Quien cuida la carpa
 
-Te deja descansar hasta que no te queda ninguna herida, gratis y las veces que quieras. En una ciudad es la posada.
+Te deja descansar hasta que no te queda ninguna herida, gratis y las veces que quieras. En una ciudad atiende la posada, donde dormís hasta la mañana siguiente.
 
 ## Quien recuerda
 

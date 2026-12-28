@@ -44,10 +44,10 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
 
    En los niveles siguientes tu dios te pide otra hazaña, y te la dice apenas subís. Ninguna vuelve hasta que hiciste todas las suyas. La página de cada dios tiene la lista.
 
-3. Rezá en la estatua de tu [[Casa|casa]]. Tu dios te ofrece **una misión**.
+3. Rezá en la estatua de tu [[Casa|casa]], o en la de una [[Ciudades|ciudad]]. Tu dios te ofrece **una misión**.
 4. Cumplila, volvé y rezá otra vez. Vos elegís cuándo subir.
 
-Solo cuenta la hazaña del nivel en el que estás, desde que llegás a ese nivel. Para leer cuál es y cuánto te falta, rezá en tu estatua o abrí **Nivel y habilidades** en el menú de pausa.
+Solo cuenta la hazaña del nivel en el que estás, desde que llegás a ese nivel. Para leer cuál es y cuánto te falta, rezá o abrí **Nivel y habilidades** en el menú de pausa.
 
 ## Las misiones
 

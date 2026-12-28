@@ -35,7 +35,7 @@ En todos lados **menos adentro de la mazmorra**: cuando dormís, rezás, comprá
 
 <notice kind="warning" title="Guardá antes de cerrarlo en un piso">
 
-En un piso, el juego se guarda solo únicamente cuando comprás, vendés, reparás o usás un banco. Si cerrás la página o volvés al título, volvés a lo último que se guardó: durante el viaje, o antes de bajar si no guardaste ninguna vez.
+En un piso, el juego se guarda solo únicamente cuando comprás, vendés, reparás, usás un banco, o rezás o dormís en una [[Ciudades|ciudad]]. Si cerrás la página o volvés al título, volvés a lo último que se guardó: durante el viaje, o antes de bajar si no guardaste ninguna vez.
 
 </notice>
 

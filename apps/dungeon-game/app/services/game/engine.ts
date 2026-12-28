@@ -68,6 +68,7 @@ import type { Encounter, EncounterAnswer } from "./world/encounter";
 import type { WorldFixture } from "./world/types";
 import type { Practice } from "./yard";
 
+import { cure } from "./ailing";
 import { stepAllies } from "./allies/allies";
 import { allyToSend } from "./allies/orders";
 import { robBags } from "./bags";
@@ -105,6 +106,7 @@ import { CALM, effectsOf } from "./growth/effects";
 import { learned, worthOf } from "./growth/layers";
 import { answerPrayer, beginPrayer } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
+import { guildmatesHere } from "./guildmates/gathering";
 import { stepHero } from "./hero";
 import { bedsideOf, createHomeOf } from "./homes";
 import { discardItem } from "./inventory";
@@ -668,10 +670,15 @@ export class Game {
 	answerPrayer(isYes: boolean, pick = 0): void {
 		if (this.prayer === null) return;
 		let { progress, seed } = this;
-		let after = answerPrayer(this.prayer, isYes, { believer: progress, pick, seed });
+		let before = this.prayer;
+		let after = answerPrayer(before, isYes, { believer: progress, pick, seed });
 		let { attributes, growth, prayer, reputation } = after;
 		this.prayer = prayer;
 		Object.assign(progress, { attributes, growth });
+		let { mission } = growth;
+		if (before.step === "offer" && mission.state === "taken") {
+			this.#ways.forgetFloors(mission.floor);
+		}
 		moveReputation(progress, reputation);
 		if (prayer?.step === "risen") this.hero.stamina = this.effects.stamina;
 	}
@@ -861,7 +868,7 @@ export class Game {
 				this.emit("slept", fixture);
 				break;
 			case "statue":
-				this.#pray(fixture);
+				this.pray(fixture);
 				break;
 			case "stairs-down":
 				this.#ways.descend(this.floor + 1);
@@ -943,7 +950,7 @@ export class Game {
 	 * Applies the pending experience, the only place where it counts, and hears what the god has to say.
 	 * Every prayer tells one of `prayed`, `unmoved` and `heard`.
 	 */
-	#pray(statue: Fixture): void {
+	pray(statue: Vector): void {
 		let { progress, seed } = this;
 		let before = progress.attributes;
 		let isMoved = hasExperience(progress.pending);
@@ -981,6 +988,21 @@ export class Game {
 		let { hour, isNewDay } = passTime(this.progress.time, FIXED_STEP);
 		this.progress.time = hour;
 		if (isNewDay) this.#nextDay();
+	}
+
+	/**
+	 * Sleeps at the inn of a city until the next morning, and gets up healed, along with their company. The
+	 * trip goes on, and every other floor of it is as on the way down from home: with its foes and its chests back.
+	 */
+	lodge(inn: Vector): void {
+		this.#ways.forgetFloors();
+		this.#sleep();
+		cure(this.hero);
+		this.hero.wounds = 0;
+		this.hero.stamina = this.effects.stamina;
+		for (let ally of this.allies) if (ally.mate !== null && ally.life > 0) ally.life = 1;
+		this.people = guildmatesHere(this);
+		this.emit("slept", inn);
 	}
 
 	/** Sleeps until the next morning, one day later whatever the hour. */

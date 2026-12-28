@@ -19,6 +19,7 @@ import { followGuardian } from "./answering";
 import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
 import { BEFORE_STATUE } from "./church";
+import { TRUST } from "./companions/balance";
 import { joinCompanions, lookAround, restoreCompanions } from "./companions/company";
 import { endContracts, voidContracts } from "./companions/contract";
 import { restoreEscort } from "./companions/escorts";
@@ -377,6 +378,31 @@ export class Ways {
 		if (isNew) game.emit("opened", game.hero);
 	}
 
+	/**
+	 * Has every floor of the trip, or only one, be new the next time the character comes to it, which leaves the
+	 * one they are on as it is. What they walked stays on the map, and counts for the trust of their company.
+	 */
+	forgetFloors(only?: number): void {
+		let game = this.#game;
+		let { progress } = game;
+		if (this.#floors.size >= TRUST.floors) {
+			progress.company = { ...progress.company, hasDeed: true };
+		}
+		for (let floor of this.#floors.keys()) {
+			if (floor === game.floor || (only !== undefined && floor !== only)) continue;
+			this.#chart(floor);
+			this.#floors.delete(floor);
+		}
+	}
+
+	/** Adds what was walked of a floor on this trip to the map. */
+	#chart(floor: number): void {
+		let { progress } = this.#game;
+		let known = this.#floors.get(floor)?.rooms ?? [];
+		let walked = known.filter(({ visited }) => visited).map(({ id }) => id);
+		progress.world = chartRooms(progress.world, floor, walked);
+	}
+
 	/** Ends a trip: the crystals in the bag are safe, what ailed the character is over, and foes come back. */
 	#leaveDungeon(...rooms: Room[]): void {
 		let game = this.#game;
@@ -393,10 +419,7 @@ export class Ways {
 		}
 		this.elapsed = Infinity;
 		game.floor = 0;
-		for (let [floor, { rooms: known }] of this.#floors) {
-			let walked = known.filter(({ visited }) => visited).map(({ id }) => id);
-			game.progress.world = chartRooms(game.progress.world, floor, walked);
-		}
+		for (let floor of this.#floors.keys()) this.#chart(floor);
 		this.#floors.clear();
 		game.rooms = rooms;
 		game.current = 0;
