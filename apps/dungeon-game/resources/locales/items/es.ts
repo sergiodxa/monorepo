@@ -87,17 +87,10 @@ export default {
 	/** What the effects of a piece go with, before their names. */
 	rules: {
 		spells: "En cada hechizo: {$effects}.",
+		half: "En cada hechizo, a la mitad: {$effects}.",
 		own: "En sus propios golpes: {$effects}.",
 		answers: "A quien te pega de cerca: {$effects}.",
 		all: "En cada ataque: {$effects}.",
-	},
-	/** The same in a whole sentence, for the sheet of the item. */
-	goes: {
-		spells: "Sus efectos van con cada hechizo, una vez por cada enemigo que alcanza.",
-		half: "Sus efectos van con cada hechizo a la mitad de su fuerza, una vez por cada enemigo que alcanza.",
-		own: "Sus efectos van solo con sus propios golpes.",
-		answers: "Sus efectos le responden a quien te pega de cerca.",
-		all: "Sus efectos van con cada ataque, con un arma o con un hechizo.",
 	},
 	about: {
 		burn: "Prende fuego a los enemigos.",

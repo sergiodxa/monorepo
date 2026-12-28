@@ -86,17 +86,10 @@ export default {
 	/** What the effects of a piece go with, before their names. */
 	rules: {
 		spells: "On every spell: {$effects}.",
+		half: "On every spell, at half strength: {$effects}.",
 		own: "On its own hits: {$effects}.",
 		answers: "On whoever hits you up close: {$effects}.",
 		all: "On every attack: {$effects}.",
-	},
-	/** The same in a whole sentence, for the sheet of the item. */
-	goes: {
-		spells: "Its effects go with every spell, once for each foe a cast reaches.",
-		half: "Its effects go with every spell at half strength, once for each foe a cast reaches.",
-		own: "Its effects go only with its own hits.",
-		answers: "Its effects answer whoever hits you from up close.",
-		all: "Its effects go with every attack, with a weapon or a spell.",
 	},
 	about: {
 		burn: "Sets foes on fire.",

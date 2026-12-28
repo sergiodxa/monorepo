@@ -133,20 +133,9 @@ function focusFacts(
 function propertiesOf(t: I18n["t"], item: Item): string {
 	if (!isEquipment(item) || item.properties.length === 0) return "";
 	let effects = item.properties.map(({ effect }) => t(`items.effects.${effect}`)).join(", ");
-	return t(`items.rules.${ruleOf(item)}`, { effects });
-}
-
-/** What the effects of an item go with and what each does, a sentence each. Empty for one without any. */
-export function effectsText(t: I18n["t"], item: Item): string[] {
-	if (!isEquipment(item) || item.properties.length === 0) return [];
 	let rule = ruleOf(item);
 	let isHalf = rule === "spells" && !isTwoHanded(item);
-	return [
-		t(`items.goes.${isHalf ? "half" : rule}`),
-		...item.properties.map(
-			({ effect }) => `${t(`items.effects.${effect}`)}: ${t(`items.about.${effect}`)}`,
-		),
-	];
+	return t(`items.rules.${isHalf ? "half" : rule}`, { effects });
 }
 
 /** What the hands do for spells together, by the stat that tells each part. */

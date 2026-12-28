@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { Item } from "~/app/services/game/types";
+import type { Item, Property } from "~/app/services/game/types";
 
 import { plainArmor, plainWeapon, startingGear } from "~/app/services/game/gear";
 import { createGems, createPart } from "~/app/services/game/items";
@@ -99,4 +99,18 @@ test("a piece improved with gems says why it sells for what it did", () => {
 	expect(priceWords(t, progress, better, { pays: "sell" })!.wear).toContain("before the gems");
 	expect(priceWords(t, progress, createGems(2), { pays: "sell" })).toBeNull();
 	expect(sheetOf(t, progress.gear, createGems(2))).toMatchObject({ name: "2 gems", rarity: null });
+});
+
+test("a spell object says in one line what its effects do, at half strength with one hand", () => {
+	let properties: Property[] = [
+		{ effect: "burn", amount: 1 },
+		{ effect: "slow", amount: 1 },
+	];
+	let staff = { ...plainWeapon("staff", "wood", "staff"), properties };
+	let { weapon: _, ...made } = staff;
+	let tell = (item: Item) => noteOf(t, sheetOf(t, startingGear(), item));
+	expect(tell({ ...made, type: "focus", focus: "orb" })).toContain(
+		"On every spell, at half strength: Fire, Slowness.",
+	);
+	expect(tell(staff)).toContain("On every spell: Fire, Slowness.");
 });

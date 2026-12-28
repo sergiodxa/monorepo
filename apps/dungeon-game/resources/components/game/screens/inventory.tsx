@@ -14,7 +14,7 @@ import type { Screen, ScreenProps } from "~/app/services/play/screen";
 import { gemsIn } from "~/app/services/game/gems";
 import { settleFocus } from "~/app/services/play/focus";
 import { improvementNote } from "~/app/services/play/gem-words";
-import { effectsText, sheetOf } from "~/app/services/play/item-words";
+import { sheetOf } from "~/app/services/play/item-words";
 import { itemName } from "~/app/services/play/items";
 import { PAUSE_ID } from "~/app/services/play/screen";
 
@@ -63,7 +63,6 @@ export function InventoryView(handle: Handle<ScreenProps>) {
 					id={ITEM_ID}
 					t={t}
 					sheet={chosen === null ? null : sheetOf(t, progress.gear, chosen)}
-					about={chosen === null ? [] : effectsText(t, chosen)}
 					options={told}
 					device={overlay.shown.device}
 				/>

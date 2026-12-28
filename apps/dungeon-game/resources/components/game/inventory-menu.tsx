@@ -233,8 +233,6 @@ namespace ItemQuestion {
 		t: I18n["t"];
 		/** The item chosen, or null once it is gone. */
 		sheet: ItemSheet | null;
-		/** What each of its properties does. */
-		about: ReadonlyArray<string>;
 		options: ItemOptions;
 		/** The device whose buttons the hands show. */
 		device: Device;
@@ -244,7 +242,7 @@ namespace ItemQuestion {
 /** What can be done with an item, and what is good to know about it before. */
 export function ItemQuestion(handle: Handle<ItemQuestion.Props>) {
 	return () => {
-		let { about, device, id, options, sheet, t } = handle.props;
+		let { device, id, options, sheet, t } = handle.props;
 		let { actions, hands, notes } = options;
 		let hasHands = hands.length > 0;
 		return (
@@ -263,15 +261,8 @@ export function ItemQuestion(handle: Handle<ItemQuestion.Props>) {
 						})}
 					>
 						<div id={`${id}-title`}>
-							{sheet === null ? null : (
-								<ItemDetails t={t} sheet={{ ...sheet, properties: "", hands: [] }} />
-							)}
+							{sheet === null ? null : <ItemDetails t={t} sheet={{ ...sheet, hands: [] }} />}
 						</div>
-						{about.map((text) => (
-							<p key={text} mix={css({ margin: "0", color: INK.quiet })}>
-								{text}
-							</p>
-						))}
 						{notes.map((text) => (
 							<p key={text} mix={css({ margin: `${px(3)} 0 0`, color: INK.gold })}>
 								{text}
