@@ -238,7 +238,7 @@ describe("what stands in a floor", () => {
 				expect(isWall(room, chest.x, chest.y)).toBe(false);
 				for (let by of [TILE, -TILE]) expect(isWall(room, chest.x, chest.y + by)).toBe(false);
 				for (let foe of room.foes) {
-					expect(Math.hypot(foe.x - chest.x, foe.y - chest.y)).toBeGreaterThan(20);
+					expect(Math.hypot(foe.x - chest.x, foe.y - chest.y)).toBeGreaterThanOrEqual(TILE);
 				}
 				expect(walkable(room, insideOf(room)).size, `${seed}/${floor}`).toBe(before - 1);
 			}

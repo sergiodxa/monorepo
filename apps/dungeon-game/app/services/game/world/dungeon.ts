@@ -551,7 +551,7 @@ function leavesWay(room: WorldRoom, { x, y }: Vector): boolean {
 	return beside !== undefined && reachedFrom(room, beside, at).size === before.size - 1;
 }
 
-/** How far a chest that moves keeps from whoever waits and whatever is used, in pixels; less in a full room. */
+/** How far a chest that moves keeps from whatever is used, in pixels; less in a full room. */
 const CHEST_SPACES = [28, 21] as const;
 
 /** Whether a chest can be seen whole and walked around: free floor over and under it, and no way closed. */
@@ -565,9 +565,7 @@ function suitsChest(room: WorldRoom, spot: Vector): boolean {
 /** The spot of a chest, or the closest one that suits it when that is behind a pillar or in the way. */
 function chestSpot(room: WorldRoom, chest: Vector): Vector {
 	if (suitsChest(room, chest)) return chest;
-	let others = [...room.foes, ...room.fixtures, ...room.world.fixtures].filter(
-		(one) => one !== chest,
-	);
+	let others = [...room.fixtures, ...room.world.fixtures].filter((one) => one !== chest);
 	let away = (spot: Vector) => Math.hypot(spot.x - chest.x, spot.y - chest.y);
 	let spots = room.tiles.flatMap((line, row) =>
 		Array.from(line).flatMap((_, column) => {
@@ -590,8 +588,8 @@ function chestSpot(room: WorldRoom, chest: Vector): Vector {
 }
 
 /**
- * Gives each chest the tile it stands on, once everybody else has their place, so they wait where they
- * always did.
+ * Gives each chest the tile it stands on, before anybody of the day comes in, so it is in the same place
+ * every day.
  */
 function settleChests(rooms: WorldRoom[]): void {
 	for (let room of rooms) {
@@ -606,9 +604,9 @@ function settleChests(rooms: WorldRoom[]): void {
 	}
 }
 
-/** Puts today's chests in the rooms: one in each nest, and sometimes one more, never in the same place. */
-function leaveChests(rooms: WorldRoom[], { day, floor, seed }: Setting): void {
-	let random = createRandom(seed).derive(`chests-${floor}-${day}`);
+/** Puts the chests in the rooms: one in each nest, and on some floors one more. Each stays in its place for good. */
+function leaveChests(rooms: WorldRoom[], { floor, seed }: Setting): void {
+	let random = createRandom(seed).derive(`chests-${floor}`);
 	let others = rooms.filter(({ world }) => ["combat", "hazard"].includes(world.kind));
 	let chosen = rooms.filter(({ world }) => world.kind === "nest");
 	if (others.length > 0 && random.bool(ROOMS.chest.chance)) chosen.push(random.pick(others));
@@ -648,6 +646,7 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 	}
 	tellStory(rooms, end, setting);
 	leaveChests(rooms, setting);
+	settleChests(rooms);
 	digGrave(rooms, end, setting);
 	let foes = createRandom(seed).derive(`foes-${floor}-${day}`);
 	for (let room of rooms) {
@@ -668,14 +667,13 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 			world: own,
 		});
 	}
-	settleChests(rooms);
 	layDetails(rooms, { end, floor, seed, stratum });
 	return rooms;
 }
 
 /**
- * A floor of a playthrough. The seed decides its rooms for good, and the day decides who waits in
- * them. The first room holds the stairs up, and the furthest one the stairs down and the passage back.
+ * A floor of a playthrough. The seed decides its rooms for good, with their chests, and the day decides who
+ * waits in them. The first room holds the stairs up, and the furthest one the stairs down and the passage back.
  */
 export function createFloor(
 	seed: number,

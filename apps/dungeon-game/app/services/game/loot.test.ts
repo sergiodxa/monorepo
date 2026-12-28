@@ -402,19 +402,19 @@ describe("chests", () => {
 		expect(pieces.map(({ rarity }) => rarity)).not.toContain("common");
 	});
 
-	test("wait in another room or another place each day, never at the entrance", () => {
-		let places = new Set<string>();
-		for (let day = 1; day <= 40; day++) {
-			let rooms = createFloor(3, { floor: 2, day, world: readyProgress().world });
-			for (let { fixtures, id } of rooms) {
-				let chest = fixtures.find(({ kind }) => kind === "chest");
-				if (chest === undefined) continue;
-				expect(id).not.toBe(0);
-				places.add(`${id}/${chest.x}/${chest.y}`);
-			}
+	test("wait in the same place of the same room every day, never at the entrance", () => {
+		let placesOn = (floor: number, day: number) =>
+			createFloor(3, { floor, day, world: readyProgress().world }).flatMap(({ fixtures, id }) =>
+				fixtures.filter(({ kind }) => kind === "chest").map(({ x, y }) => ({ id, x, y })),
+			);
+		let count = 0;
+		for (let floor = 1; floor <= 30; floor++) {
+			let places = placesOn(floor, 1);
+			count += places.length;
+			expect(places.map(({ id }) => id)).not.toContain(0);
+			for (let day of [2, 3, 9, 40]) expect(placesOn(floor, day), `${floor}`).toEqual(places);
 		}
-
-		expect(places.size).toBeGreaterThan(10);
+		expect(count).toBeGreaterThan(15);
 	});
 });
 
