@@ -299,14 +299,14 @@ describe("on a hit", () => {
 		expect(gain("trident", strike(2))).toBeCloseTo(UNIQUE.trident.power);
 	});
 
-	test("Trishula hits harder each foe a thrust reaches after the first", () => {
+	test("the Trident of Amphitrite hits harder each foe a thrust reaches after the first", () => {
 		let strike = (reached: number) => (game: Game, boss: Foe) =>
 			game.strikeFoe(boss, { power: 9, direction: { x: 0, y: -1 }, hand: "right", reached });
-		let { each, most } = UNIQUE.trishula;
-		expect(gain("trishula", strike(1))).toBeCloseTo(1);
-		expect(gain("trishula", strike(2))).toBeCloseTo(1 + each);
-		expect(gain("trishula", strike(3))).toBeCloseTo(1 + each * most);
-		expect(gain("trishula", strike(9))).toBeCloseTo(1 + each * most);
+		let { each, most } = UNIQUE.amphitrite;
+		expect(gain("amphitrite", strike(1))).toBeCloseTo(1);
+		expect(gain("amphitrite", strike(2))).toBeCloseTo(1 + each);
+		expect(gain("amphitrite", strike(3))).toBeCloseTo(1 + each * most);
+		expect(gain("amphitrite", strike(9))).toBeCloseTo(1 + each * most);
 	});
 
 	test("the first hit a foe takes from the trident of the Retiarius holds it, and the next ones do not", () => {

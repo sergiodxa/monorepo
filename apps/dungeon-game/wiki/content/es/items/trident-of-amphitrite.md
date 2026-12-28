@@ -1,5 +1,5 @@
 ---
-title: Trishula
+title: Tridente de Anfítrite
 icon: /images/items/trident.png
 infobox:
   images:
@@ -16,11 +16,11 @@ infobox:
 
 Esta pieza legendaria es un tridente. Cuantos más enemigos alcanza una misma estocada, más fuerte pega.
 
-Contra un solo enemigo pega como cualquier otro. Con dos en la misma estocada les pega {{percent fight.UNIQUE.trishula.each}} más fuerte a los dos, y con tres, el doble de eso.
+Contra un solo enemigo pega como cualquier otro. Con dos en la misma estocada les pega {{percent fight.UNIQUE.amphitrite.each}} más fuerte a los dos, y con tres, el doble de eso.
 
 ## Su historia
 
-Trishula es el tridente de Shiva, uno de los grandes dioses de la India. Un relato antiguo habla de tres ciudades que volaban por el cielo y solo podían caer juntas. Shiva esperó a que quedaran en fila, y derribó a las tres con un solo disparo.
+Anfítrite es la reina del mar, y en los mosaicos antiguos lleva un tridente propio. Cuando Poseidón le pidió casamiento se escondió en la otra punta del agua, y solo un delfín la pudo encontrar. Los griegos decían que las focas y los grandes cardúmenes eran su rebaño, y que sabía juntarlos.
 
 ## A quién le sirve
 

@@ -16,7 +16,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Cada rama de magia tiene un emblema redondo, que ves al lado de su nombre en **Hechizos**, en los grimorios y acá. Mirá [[Lanzar hechizos]].
 - Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Un arma nueva, el [[Tridente]]: va en una mano, llega un poco menos lejos que una [[Lanza]] y lastima hasta a {{weapons.MOVES.trident.chain.0.targets}} enemigos con cada estocada. Su ataque cargado es una embestida que los clava en el lugar por un momento. Puede aparecer donde aparece cualquier otra arma, y los [[enemies/triton|tritones]] llevan uno.
-- Tres [[Piezas con nombre|piezas con nombre]] nuevas: [[Trishula]] y el [[Tridente del reciario]], que son tridentes, y [[Gáe Bulg]], una lanza.
+- Tres [[Piezas con nombre|piezas con nombre]] nuevas: el [[Tridente de Anfítrite]] y el [[Tridente del reciario]], que son tridentes, y [[Gáe Bulg]], una lanza.
 - Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
 - Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
 - Los enemigos comunes tienen puntos débiles: cuando vencés a {{bestiary.spots.falls}} de una misma clase, vos y quienes te acompañan le hacen {{gain bestiary.spots.harm}} más de daño. Se cuenta aparte cada {{world.DEPTHS.stratum}} pisos, y lo que ya venciste vale. Mirá [[Bestiario]].

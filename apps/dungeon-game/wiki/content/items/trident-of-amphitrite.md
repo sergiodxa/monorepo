@@ -1,5 +1,5 @@
 ---
-title: Trishula
+title: Trident of Amphitrite
 icon: /images/items/trident.png
 infobox:
   images:
@@ -16,11 +16,11 @@ infobox:
 
 This legendary piece is a trident. The more foes a single thrust reaches, the harder it hits them.
 
-Against one enemy it hits like any other. With two in the same thrust it hits both {{percent fight.UNIQUE.trishula.each}} harder, and with three, twice that.
+Against one enemy it hits like any other. With two in the same thrust it hits both {{percent fight.UNIQUE.amphitrite.each}} harder, and with three, twice that.
 
 ## Its story
 
-Trishula is the trident of Shiva, one of the great gods of India. An old story tells of three cities that flew across the sky, and could only fall together. Shiva waited for them to line up, and brought the three down with one shot.
+Amphitrite is the queen of the sea, and in old mosaics she holds a trident of her own. When Poseidon asked her to marry him she hid at the far end of the water, and only a dolphin could find her. The Greeks said that seals and all the great shoals were her flock, and she knew how to bring them together.
 
 ## Who it suits
 

@@ -158,7 +158,7 @@ export const UNIQUE_PIECES: Readonly<
 	dionysus: { rarity: "mythic", type: "focus", focus: "mask" },
 	agamemnon: { rarity: "legendary", type: "focus", focus: "mask" },
 	tutankhamun: { rarity: "legendary", type: "focus", focus: "mask" },
-	trishula: { rarity: "legendary", type: "weapon", weapon: "trident" },
+	amphitrite: { rarity: "legendary", type: "weapon", weapon: "trident" },
 	retiarius: { rarity: "legendary", type: "weapon", weapon: "trident" },
 	gaebulg: { rarity: "legendary", type: "weapon", weapon: "spear" },
 };

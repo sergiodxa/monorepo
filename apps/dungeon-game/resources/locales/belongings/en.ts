@@ -156,7 +156,7 @@ export default {
 			"Roll through an attack, and the foes around lose sight of you. Your spells hit harder right after.",
 		agamemnon: "Your spells hit harder on whoever does not see you.",
 		tutankhamun: "When you are wounded, the foes around you freeze.",
-		trishula: "The more foes a single thrust reaches, the harder it hits them.",
+		amphitrite: "The more foes a single thrust reaches, the harder it hits them.",
 		retiarius: "The first hit each foe takes throws a net over it, and holds it still for a while.",
 		gaebulg: "Hits much harder a foe with half of its life left, or less.",
 	},

@@ -278,7 +278,7 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	},
 	agamemnon: { edges: [{ when: ["fooled"], power: UNIQUE.agamemnon }] },
 	tutankhamun: { on: { wound: { around: UNIQUE.tutankhamun } } },
-	trishula: { edges: [{ gathering: UNIQUE.trishula }] },
+	amphitrite: { edges: [{ gathering: UNIQUE.amphitrite }] },
 	retiarius: { edges: [{ when: ["untouched"], effects: { stun: UNIQUE.retiarius } }] },
 	gaebulg: { edges: [{ when: ["failing"], power: UNIQUE.gaebulg }] },
 };

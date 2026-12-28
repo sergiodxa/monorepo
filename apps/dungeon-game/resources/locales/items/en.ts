@@ -183,7 +183,7 @@ export default {
 		dionysus: "Mask of Dionysus",
 		agamemnon: "Mask of Agamemnon",
 		tutankhamun: "Mask of Tutankhamun",
-		trishula: "Trishula",
+		amphitrite: "Trident of Amphitrite",
 		retiarius: "Trident of the Retiarius",
 		gaebulg: "Gáe Bulg",
 	},

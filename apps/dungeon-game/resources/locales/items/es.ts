@@ -184,7 +184,7 @@ export default {
 		dionysus: "Máscara de Dioniso",
 		agamemnon: "Máscara de Agamenón",
 		tutankhamun: "Máscara de Tutankamón",
-		trishula: "Trishula",
+		amphitrite: "Tridente de Anfítrite",
 		retiarius: "Tridente del reciario",
 		gaebulg: "Gáe Bulg",
 	},

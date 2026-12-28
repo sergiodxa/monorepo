@@ -16,7 +16,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Every branch of magic has a round emblem, which you see beside its name in **Spells**, in the grimoires and here. See [[Casting spells]].
 - Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
 - A new weapon, the [[Trident]]: it goes in one hand, reaches a little less than a [[Spear]] and wounds up to {{weapons.MOVES.trident.chain.0.targets}} enemies with each thrust. Its charged attack is a lunge that pins them for a moment. It can appear anywhere another weapon does, and the [[enemies/triton|tritons]] carry one.
-- Three new [[Named pieces|pieces with a name]]: [[Trishula]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
+- Three new [[Named pieces|pieces with a name]]: the [[Trident of Amphitrite]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
 - You can change the buttons of your spells: in **Spells**, in the pause, choose one and then the button you want it on.
 - Common enemies have weak points: once you beat {{bestiary.spots.falls}} of one kind, you and whoever goes with you hurt it {{gain bestiary.spots.harm}} more. Every {{world.DEPTHS.stratum}} floors have their own count, and the ones you already beat count. See [[Bestiary]].

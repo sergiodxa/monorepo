@@ -699,7 +699,7 @@ export const UNIQUES = [
 	"dionysus",
 	"agamemnon",
 	"tutankhamun",
-	"trishula",
+	"amphitrite",
 	"retiarius",
 	"gaebulg",
 ] as const;

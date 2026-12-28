@@ -943,8 +943,8 @@ export const UNIQUE = {
 	agamemnon: 1.5,
 	/** Seconds the foes around freeze when they wound the character, and how far that reaches, in pixels. */
 	tutankhamun: { stun: 1.5, radius: 90 },
-	/** What each foe after the first adds to a thrust of Trishula that reaches several, and the most that count. */
-	trishula: { each: 0.25, most: 2 },
+	/** What each foe after the first adds to a thrust of the Trident of Amphitrite that reaches several, and the most that count. */
+	amphitrite: { each: 0.25, most: 2 },
 	/** Seconds the first thrust a foe takes from the trident of the Retiarius holds it in a net. */
 	retiarius: 2.5,
 	/** The power of the hits of Gáe Bulg on a foe with half of its life or less. */

@@ -160,7 +160,7 @@ export default {
 			"Si rodás a través de un ataque, los enemigos que te rodean te pierden de vista. Justo después, tus hechizos pegan más fuerte.",
 		agamemnon: "Tus hechizos pegan más fuerte a quien no te ve.",
 		tutankhamun: "Cuando te hieren, los enemigos que te rodean se paralizan.",
-		trishula: "Cuantos más enemigos alcanza una misma estocada, más fuerte pega.",
+		amphitrite: "Cuantos más enemigos alcanza una misma estocada, más fuerte pega.",
 		retiarius:
 			"El primer golpe que recibe cada enemigo le tira una red encima, que lo deja quieto un rato.",
 		gaebulg: "Pega mucho más fuerte a quien le queda la mitad de la vida o menos.",
