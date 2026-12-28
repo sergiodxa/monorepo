@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { BeltItem, Gear, PotionKind, Slot, Vector } from "~/app/services/game/types";
+import type { BeltItem, Gear, PotionKind, Room, Slot, Vector } from "~/app/services/game/types";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
@@ -465,7 +465,27 @@ const MAP = {
 	guardian: "#d83848",
 	guardianLit: "#ffb0a0",
 	request: "#8ce0ff",
+	chest: "#b4642c",
+	chestLid: "#e8a050",
+	chestLock: "#ffe48a",
 } as const;
+
+/** Whether a chest of a room is still to open today. */
+function hasClosedChest({ fixtures }: Room): boolean {
+	return fixtures.some(({ isOpen, kind }) => kind === "chest" && isOpen !== true);
+}
+
+/** Draws the closed chest that the map shows in a room, from the corner of the room. */
+function drawChestMark(context: CanvasRenderingContext2D, x: number, y: number): void {
+	context.fillStyle = MAP.edge;
+	context.fillRect(x + 1, y + 0.5, 5, 4);
+	context.fillStyle = MAP.chest;
+	context.fillRect(x + 1.5, y + 1, 4, 3);
+	context.fillStyle = MAP.chestLid;
+	context.fillRect(x + 1.5, y + 1, 4, 1);
+	context.fillStyle = MAP.chestLock;
+	context.fillRect(x + 3, y + 1.5, 1, 1.5);
+}
 
 /** Draws the map of the floor in its place, as much of it as fits there. */
 function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayout): void {
@@ -518,6 +538,7 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 			continue;
 		}
 		if (!walked) continue;
+		if (hasClosedChest(room)) drawChestMark(context, x, y);
 		context.fillStyle = isHere ? MAP.stairsHere : MAP.stairs;
 		for (let { kind } of room.fixtures) {
 			if (kind !== "stairs-down" && kind !== "stairs-up") continue;

@@ -109,13 +109,13 @@ describe.each([
 	});
 });
 
-test("a room walked on an earlier trip keeps its stairs, and says nothing of today's chest", () => {
+test("a room walked on an earlier trip keeps its stairs and its chest", () => {
 	let floor = corridor(4, 1, { 1: "chest", 2: "stairs-down" });
 	for (let id of [1, 2]) floor.rooms[id]!.known = true;
 	let { rooms } = mapFloor(floor, SPACE);
 	expect(rooms.map(({ marks, state }) => [state, marks])).toEqual([
 		["here", []],
-		["visited", []],
+		["visited", ["chest"]],
 		["visited", ["stairs-down"]],
 		["seen", []],
 	]);

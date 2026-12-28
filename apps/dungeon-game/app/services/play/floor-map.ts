@@ -54,7 +54,7 @@ function marksOf(game: Asked, room: Room): Mark[] {
 	return MARKS.filter((mark) => {
 		if (mark === "guardian") return hasGuardian(room);
 		if (mark === "request") return isAskedAbout(game, room);
-		return isWalked(room) && found.includes(mark) && (mark !== "chest" || room.visited);
+		return isWalked(room) && found.includes(mark);
 	});
 }
 
