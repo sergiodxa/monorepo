@@ -1268,7 +1268,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 | Talos    | the Bronze Giant              |
 | Fenrir   | the Wolf of the Long Winter   |
 
-- Only the five bosses that guard the stairs show a life bar, with a mark at half. Each hit that gets
+- Only the five bosses that guard the stairs and the kings of a species show a life bar, with a mark at half. Each hit that gets
   past the armor lowers it by its power, up to a fifth of the bar, and none goes past the mark at once.
 - At the mark the boss roars and changes how it fights. The first time it is always the same way: the
   Minotaur charges, and from half on breaks the room's pillars and brings the ceiling down.
@@ -1336,22 +1336,26 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - Some floors are taken by one species. Every room holds it, and its king waits at the stairs down.
 - While the king stands, the rooms that were cleared fill again. Once it falls, no more come.
 - Some rooms bring far more foes than now, some of which multiply, so they are a place to gain experience.
+- The rooms fill again when the character leaves them, as only the room the character is in moves.
+- A king has a life bar, as bosses do.
+- What a king summons, and what splits off a slime, gives experience and crystals but no items. Leaving a king
+  alive to go on fighting is a risk the player chooses.
 
 **Proposed**
 
-- A taken floor stays taken until its king falls. An outbreak is different: it ends by itself, and has no king.
-- The rooms fill again when the character leaves them, as only the room the character is in moves.
+- A taken floor is an event. It stays taken over days and trips until its king falls, and then goes back to
+  normal; days later another floor is taken. An outbreak is different: it ends by itself, and has no king.
 - The king calls with a horn, which is the warning, and a hit cuts the call short. It keeps up to ten servants
   at once, and is open to blows right after calling.
-- What a king summons gives experience, but no crystals, parts or equipment, so the economy holds. The king
-  leaves a good piece of equipment, a gem and a large crystal.
+- The king itself leaves a good piece of equipment, a gem and a large crystal.
 - The stairs down open when the king falls, as a boss's do. The stairs up are always open.
-- Hordes come in halls, rooms of two screens by two where the view follows the character, as it does in the
-  cities. About 30 foes are in sight at once and more keep arriving, up to 100 or more in all.
+- A horde ("horda") is a great many foes in one room, whatever their species. It comes in halls, rooms of two
+  screens by two where the view follows the character, as it does in the cities. About 30 foes are in sight at once and more keep arriving, up to 100 or more in all.
 - Most foes of a horde fall to one hit, and only a few of them attack at the same time.
 - A room of today holds 100 foes at 60 frames a second on a computer, but past 30 the character cannot be seen
   among them. An iPad has not been measured.
-- Halls come only on taken floors, so the other floors stay as their seed made them.
+- Each floor with a safe zone has one hall, so there is somewhere to rest and repair near it. It is a room added
+  to the floor, and the others stay where its seed put them. A taken floor has no hall of its own.
 
 ### Wanderers
 
