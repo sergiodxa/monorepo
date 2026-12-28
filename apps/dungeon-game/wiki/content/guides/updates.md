@@ -9,6 +9,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 ## 28 December 2026
 
+**New**
+
+- From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
+
 **Changed**
 
 - The [[Stamina potion]] does more: it fills your stamina, and for {{fight.STAMINA_POTION.lasts}} seconds nothing you do spends it. It used to make everything cost less for 20 seconds.
@@ -18,6 +22,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Fixed**
 
+- The name and the title of a monster no longer mix with the names of its traits.
 - A door that shuts behind you is solid. You could walk onto it and stand on top, and now you stop in front of it, and so do arrows and spells.
 
 ## 27 December 2026, at night

@@ -9,6 +9,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 ## 28 de diciembre de 2026
 
+**Nuevo**
+
+- Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
+
 **Cambios**
 
 - La [[Poción de aguante]] hace más: te llena el aguante, y por {{fight.STAMINA_POTION.lasts}} segundos nada de lo que hagas lo gasta. Antes todo costaba menos por 20 segundos.
@@ -18,6 +22,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Arreglado**
 
+- El nombre y el título de un monstruo ya no se mezclan con los nombres de sus rasgos.
 - La puerta que se cierra detrás de vos es sólida. Podías caminar hasta quedar arriba, y ahora parás delante de ella, igual que las flechas y los hechizos.
 
 ## 27 de diciembre de 2026, a la noche
