@@ -5,12 +5,12 @@ icon: /images/items/potion.png
 
 Lo que podés usar en medio de un viaje. Un botón usa lo que está elegido, y otro lo cambia.
 
-| Objeto                | Qué hace                                                                            | Lugar                                           | Precio                                                              |
-| --------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
-| [[Poción]]            | Cura una herida                                                                     | Uno de los {{fight.BELT.potions}} para pociones | Desde {{fight.ITEM_PRICES.potion}} monedas, más a medida que bajás  |
-| [[Poción de maná]]    | Te devuelve la mitad del maná                                                       | Uno de los {{fight.BELT.potions}} para pociones | Desde {{fight.ITEM_PRICES.mana}} monedas, más a medida que bajás    |
-| [[Poción de aguante]] | Te llena el aguante, y por {{fight.STAMINA_POTION.lasts}} segundos todo gasta menos | Uno de los {{fight.BELT.potions}} para pociones | Desde {{fight.ITEM_PRICES.stamina}} monedas, más a medida que bajás |
-| [[Piedra de retorno]] | Te saca de la mazmorra con todo lo que juntaste                                     | El suyo                                         | {{fight.ITEM_PRICES.stone}} monedas                                 |
+| Objeto                | Qué hace                                                                         | Lugar                                           | Precio                                                              |
+| --------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
+| [[Poción]]            | Cura una herida                                                                  | Uno de los {{fight.BELT.potions}} para pociones | Desde {{fight.ITEM_PRICES.potion}} monedas, más a medida que bajás  |
+| [[Poción de maná]]    | Te devuelve la mitad del maná                                                    | Uno de los {{fight.BELT.potions}} para pociones | Desde {{fight.ITEM_PRICES.mana}} monedas, más a medida que bajás    |
+| [[Poción de aguante]] | Te llena el aguante, y por {{fight.STAMINA_POTION.lasts}} segundos nada lo gasta | Uno de los {{fight.BELT.potions}} para pociones | Desde {{fight.ITEM_PRICES.stamina}} monedas, más a medida que bajás |
+| [[Piedra de retorno]] | Te saca de la mazmorra con todo lo que juntaste                                  | El suyo                                         | {{fight.ITEM_PRICES.stone}} monedas                                 |
 
 ## Cómo funciona
 

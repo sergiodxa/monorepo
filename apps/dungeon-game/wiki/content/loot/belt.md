@@ -5,12 +5,12 @@ icon: /images/items/potion.png
 
 What you can use in the middle of a trip. One button uses what is selected, and another one changes it.
 
-| Item               | What it does                                                                                        | Place                                         | Price                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------- |
-| [[Potion]]         | Treats one wound                                                                                    | One of the {{fight.BELT.potions}} for potions | From {{fight.ITEM_PRICES.potion}} coins, more as you go deeper  |
-| [[Mana potion]]    | Gives back half of your mana                                                                        | One of the {{fight.BELT.potions}} for potions | From {{fight.ITEM_PRICES.mana}} coins, more as you go deeper    |
-| [[Stamina potion]] | Fills your stamina, and makes everything cost less of it for {{fight.STAMINA_POTION.lasts}} seconds | One of the {{fight.BELT.potions}} for potions | From {{fight.ITEM_PRICES.stamina}} coins, more as you go deeper |
-| [[Return stone]]   | Takes you out of the dungeon with all you gathered                                                  | Its own                                       | {{fight.ITEM_PRICES.stone}} coins                               |
+| Item               | What it does                                                                         | Place                                         | Price                                                           |
+| ------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------- | --------------------------------------------------------------- |
+| [[Potion]]         | Treats one wound                                                                     | One of the {{fight.BELT.potions}} for potions | From {{fight.ITEM_PRICES.potion}} coins, more as you go deeper  |
+| [[Mana potion]]    | Gives back half of your mana                                                         | One of the {{fight.BELT.potions}} for potions | From {{fight.ITEM_PRICES.mana}} coins, more as you go deeper    |
+| [[Stamina potion]] | Fills your stamina, and nothing spends it for {{fight.STAMINA_POTION.lasts}} seconds | One of the {{fight.BELT.potions}} for potions | From {{fight.ITEM_PRICES.stamina}} coins, more as you go deeper |
+| [[Return stone]]   | Takes you out of the dungeon with all you gathered                                   | Its own                                       | {{fight.ITEM_PRICES.stone}} coins                               |
 
 ## How it works
 

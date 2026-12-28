@@ -373,8 +373,7 @@ export default {
 			mana: "Poción de maná",
 			manaNote: "Te devuelve la mitad del maná.",
 			stamina: "Poción de aguante",
-			staminaNote:
-				"Te llena el aguante. Por {$seconds} segundos, todo te cuesta un {$less}% menos.",
+			staminaNote: "Te llena el aguante. Por {$seconds} segundos, nada de lo que hagas lo gasta.",
 			stone: "Piedra de retorno",
 			stoneNote: "Te lleva a la entrada del dungeon con todo lo que juntaste. Tarda unos segundos.",
 			worn: "Lo llevás puesto.",

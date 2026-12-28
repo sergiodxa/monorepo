@@ -150,7 +150,7 @@ describe("drinking", () => {
 		expect(game.progress.belt.mana).toBe(FULL.mana - 1);
 	});
 
-	test("the stamina potion fills the bar and makes every action cost less for a while", () => {
+	test("the stamina potion fills the bar and has no action spend it for a while", () => {
 		let game = below({ selected: "stamina" });
 		/** What a roll costs now. */
 		let rollCost = () => {
@@ -167,7 +167,9 @@ describe("drinking", () => {
 		press(game, "item");
 		hold(game, {}, DRINK_TIME.stamina);
 		expect(game.hero.stamina).toBe(game.effects.stamina);
-		expect(rollCost()).toBeCloseTo(usual * STAMINA_POTION.cost);
+		expect(rollCost()).toBe(0);
+		hold(game, { right: true, run: true }, 2);
+		expect(game.hero.stamina).toBe(game.effects.stamina);
 
 		hold(game, {}, STAMINA_POTION.lasts);
 		expect(game.hero.tireless).toBe(0);

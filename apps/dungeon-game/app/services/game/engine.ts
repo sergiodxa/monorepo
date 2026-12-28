@@ -71,7 +71,7 @@ import type { Practice } from "./yard";
 import { stepAllies } from "./allies/allies";
 import { allyToSend } from "./allies/orders";
 import { robBags } from "./bags";
-import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW, STAMINA_POTION } from "./balance";
+import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
 import { errandOf, giveGift, goalOf } from "./beginning";
 import {
 	answer,
@@ -319,7 +319,7 @@ export class Game {
 		let { cost, recovery, speed } = conditionsOf(this);
 		let { slowed: slowness, tireless = 0 } = this.hero;
 		let slowed = slowness > 0 ? AILMENTS.slow : 1;
-		let effort = tireless > 0 ? STAMINA_POTION.cost : 1;
+		let effort = tireless > 0 ? 0 : 1;
 		return {
 			...fitness,
 			speed: fitness.speed * slowed * speed,

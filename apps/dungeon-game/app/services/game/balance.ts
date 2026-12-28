@@ -111,11 +111,8 @@ export const POTION = { time: 1.5, count: 2 } as const;
 /** Seconds a mana potion takes to drink, and the share of the full mana it gives back. */
 export const MANA_POTION = { time: 1, share: 0.5 } as const;
 
-/**
- * Seconds a stamina potion takes to drink, the seconds it lasts besides filling the bar, and what it
- * multiplies the stamina of every action by meanwhile.
- */
-export const STAMINA_POTION = { time: 1, lasts: 20, cost: 0.6 } as const;
+/** Seconds a stamina potion takes to drink, and the seconds no action spends stamina after it fills the bar. */
+export const STAMINA_POTION = { time: 1, lasts: 30 } as const;
 
 /** Seconds each potion takes to drink, before the character's skills. */
 export const DRINK_TIME: Readonly<Record<PotionKind, number>> = {

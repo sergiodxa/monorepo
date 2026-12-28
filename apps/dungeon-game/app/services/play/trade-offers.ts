@@ -403,11 +403,8 @@ function jobOffers(customer: Customer): Deal[] {
 	return taken === null ? board : [...takenOffers(customer, taken), ...board];
 }
 
-/** What the note of the stamina potion says of it: how long it lasts, and what it saves out of 100. */
-const TIRELESS = {
-	seconds: STAMINA_POTION.lasts,
-	less: Math.round((1 - STAMINA_POTION.cost) * 100),
-} as const;
+/** What the note of the stamina potion says of it: how long it lasts. */
+const TIRELESS = { seconds: STAMINA_POTION.lasts } as const;
 
 /** What the shop offers. */
 function shopOffers(customer: Customer): Deal[] {

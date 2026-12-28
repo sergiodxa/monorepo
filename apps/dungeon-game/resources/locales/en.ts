@@ -370,8 +370,7 @@ export default {
 			mana: "Mana potion",
 			manaNote: "Gives back half of your mana.",
 			stamina: "Stamina potion",
-			staminaNote:
-				"Fills your stamina. For {$seconds} seconds, everything costs you {$less}% less of it.",
+			staminaNote: "Fills your stamina. For {$seconds} seconds, nothing you do spends it.",
 			stone: "Return stone",
 			stoneNote: "Takes you and what you gathered to the dungeon's entrance, in a few seconds.",
 			worn: "You're wearing it.",

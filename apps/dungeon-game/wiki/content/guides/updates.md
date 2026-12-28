@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 28 December 2026
+
+**Changed**
+
+- The [[Stamina potion]] does more: it fills your stamina, and for {{fight.STAMINA_POTION.lasts}} seconds nothing you do spends it. It used to make everything cost less for 20 seconds.
+
 ## 27 December 2026, at night
 
 **New**

@@ -1424,7 +1424,7 @@ champions from floor 5.
 - The shop and the merchants below buy potions back at the share they pay for anything used, so a belt
   full of the wrong ones always has a way out.
 - A mana potion gives back half of the full mana, and cannot be started with the bar full. A stamina potion
-  fills the bar and makes every action cost 40% less for 20 seconds, which the bar shows; a second one
+  fills the bar and has no action spend stamina for 30 seconds, which the bar shows; a second one
   starts the time again and never adds up. Both take 1 second to drink, against 1.5 of the healing one, and
   a hit interrupts any of the three without spending it.
 - The button that changes the item goes only through what the belt carries, in the same order always:

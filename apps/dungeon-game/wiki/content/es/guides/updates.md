@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 28 de diciembre de 2026
+
+**Cambios**
+
+- La [[Poción de aguante]] hace más: te llena el aguante, y por {{fight.STAMINA_POTION.lasts}} segundos nada de lo que hagas lo gasta. Antes todo costaba menos por 20 segundos.
+
 ## 27 de diciembre de 2026, a la noche
 
 **Nuevo**
