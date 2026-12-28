@@ -114,6 +114,7 @@ function duel(
 	for (let time = 0; time < seconds && !until(game); time += FIXED_STEP) {
 		game.struckIn = game.room;
 		game.leftAlone = 0;
+		game.unready = 0;
 		game.step(NO_CONTROLS);
 		events.push(...game.takeEvents().map((event) => ({ ...event, time })));
 	}

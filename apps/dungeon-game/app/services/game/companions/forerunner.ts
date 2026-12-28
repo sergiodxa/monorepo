@@ -21,7 +21,7 @@ import { COMPANIONS } from "./cast";
  * for the signature move the seconds of its signal and the pixels it reaches all around.
  */
 export const DUEL = {
-	life: 4,
+	life: 3.7,
 	speed: 66,
 	draws: 0.9,
 	presses: 55,
@@ -30,7 +30,7 @@ export const DUEL = {
 	rest: 1.25,
 	share: 0.62,
 	chain: { hits: 3, rest: 0.2 },
-	signature: { windup: 0.7, around: 36 },
+	signature: { windup: 0.52, around: 36 },
 } as const;
 
 /** Their style for each god, the same object every time. */
