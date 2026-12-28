@@ -9,7 +9,7 @@ The dungeon opens beside a small town that lives from it. Nothing can hurt you h
 
 ## Where to go
 
-- [[The Guild]]: sell crystals, take a job, buy a larger bag.
+- [[The Guild]]: sell crystals, take a job, buy a larger bag. The board outside has the notices of the day.
 - [[Bruno's smithy]]: mend, buy arms and armor.
 - [[Nina's shop]]: potions, grimoires, rings, and coins for what you do not want.
 - [[Workshop]]: pieces made to order.

@@ -357,6 +357,20 @@ export const POSTS: Readonly<Record<PersonId, { column: number; row: number }>> 
 	"adventurer-20": { column: 12, row: 6 },
 };
 
+/**
+ * Where the board of notices is read, at the foot of its two posts. People leave it as free as a doorstep,
+ * and it is far enough from the door of the Guild for each to have its own place.
+ */
+function boardSpot(props: ReadonlyArray<Prop>): Fixture[] {
+	return props
+		.filter(({ kind }) => kind === "notice-board")
+		.map(({ column, kind, row }) => ({
+			kind: "street-board",
+			x: (column + PROP_COLUMNS[kind] / 2) * TILE,
+			y: (row + 1) * TILE,
+		}));
+}
+
 /** The space people leave free in front of a door, in pixels. */
 const DOORSTEP = 40;
 
@@ -436,7 +450,7 @@ export function createTown(stage: HomeStage = "room"): Room {
 		doors: {},
 		depth: 0,
 		foes: [],
-		fixtures: doors,
+		fixtures: [...doors, ...boardSpot(map.props)],
 		crystals: [],
 		visited: true,
 	};

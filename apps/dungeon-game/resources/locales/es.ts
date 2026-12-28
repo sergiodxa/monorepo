@@ -6,6 +6,7 @@
  */
 
 import belongings from "./belongings/es";
+import board from "./board/es";
 import cheats from "./cheats/es";
 import companions from "./companions/es";
 import company from "./company/es";
@@ -24,6 +25,7 @@ import world from "./world/es";
 
 export default {
 	belongings,
+	board,
 	cheats,
 	company,
 	companions,
@@ -131,6 +133,7 @@ export default {
 		"high-altar": "Mirar el altar",
 		memorial: "Leer el memorial",
 		"notice-board": "Buscar compañía",
+		"street-board": "Leer los avisos",
 		alms: "Agarrar las pociones",
 		"stairs-down": "Bajar al dungeon",
 		"stairs-up": "Salir del dungeon",

@@ -23,6 +23,7 @@ import { noJobs } from "./jobs";
 import { newLibrary } from "./library";
 import { noMagic } from "./magic/progress";
 import { newMarket } from "./market";
+import { noNotices } from "./notices";
 import { noAttributes } from "./progress";
 import { noRequests } from "./requests/state";
 import { noRivals } from "./rivals/state";
@@ -125,5 +126,6 @@ export function newProgress({
 		guildmates: newGuildmates(),
 		company: noCompany(),
 		requests: noRequests(),
+		notices: noNotices(),
 	};
 }

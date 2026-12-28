@@ -28,7 +28,7 @@ import { translatorFor } from "../language";
 import type { Dealing, Desk, Step } from "./dealing";
 
 import { bankDesks } from "./bank-desk";
-import { letterText, newsText, noticeText, wordsOf } from "./news";
+import { letterText, newsText, noticeText } from "./news";
 import { newDrafts, workshopDesks } from "./workshop-desk";
 
 const SEED = 7;
@@ -300,10 +300,6 @@ describe("the texts", () => {
 			let told = [
 				newsText(t, one),
 				letterText(t, { ...letter, floor: one.floor, species: one.species }),
-				[
-					t("economy.guild.wanderer", { floor: one.floor, ...wordsOf(t, one.species) }),
-					t("economy.guild.wandererNote", { day: one.since }),
-				].join(" "),
 			];
 			for (let text of told) {
 				expect(text).toMatch(/3.*7|7.*3/);

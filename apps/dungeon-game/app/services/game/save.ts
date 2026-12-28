@@ -31,6 +31,7 @@ import { LIBRARY_SCHEMA, libraryFrom, SAVED_GRIMOIRE } from "./library";
 import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { newMarket } from "./market";
+import { noNotices } from "./notices";
 import { REQUESTS_SCHEMA } from "./requests/state";
 import { rivalsSchema } from "./rivals/state";
 import { tripSchema } from "./trip/save";
@@ -278,6 +279,7 @@ const PROGRESS = s.object({
 	guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
 	company: s.defaulted(COMPANY_SCHEMA, noCompany),
 	requests: REQUESTS_SCHEMA,
+	notices: s.defaulted(s.object({ read: s.array(s.string()) }), noNotices),
 	library: s.defaulted(s.nullable(LIBRARY_SCHEMA), null),
 });
 

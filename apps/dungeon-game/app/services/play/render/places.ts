@@ -24,6 +24,7 @@ import { SCREEN, TILE } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { fullnessOf } from "~/app/services/game/library";
+import { noticesToday } from "~/app/services/game/notices";
 import { darknessAt } from "~/app/services/game/time";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { dummyMoment, dummyPush } from "~/app/services/game/yard";
@@ -278,8 +279,10 @@ function standsOf({ artwork, game, hour }: Scene): Stands {
 /** Everything that stands in a place and is in view, each to be drawn at its turn. */
 export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standing[] {
 	let { height, width } = brush.size;
-	let { hero } = scene.game;
+	let { game } = scene;
+	let { hero } = game;
 	let { context } = brush;
+	let papers = game.place === "town" ? noticesToday(game.seed, game.progress).length : 0;
 	let swayed = dummyFrame(dummyMoment(scene.game), dummyPush(scene.game));
 	let { darkness, sheet, stands } = standsOf(scene);
 	return stands
@@ -291,8 +294,8 @@ export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standi
 				origin.y + from.y < height + MARGIN,
 		)
 		.map((stand) => {
-			let { foot, from, lit, moments } = stand;
-			let picture = moments?.[swayed] ?? stand.picture;
+			let { foot, from, lit, moments, pinned } = stand;
+			let picture = moments?.[swayed] ?? pinned?.[Math.min(papers, MOST_PAPERS)] ?? stand.picture;
 			let solid = veilOf(stand, hero, stand);
 			return {
 				y: foot,
@@ -416,7 +419,7 @@ function drawFixture(
 	let { kind } = fixture;
 	if (kind === "door" || kind === "dungeon" || kind === "counter") return;
 	if (kind === "high-altar" || kind === "memorial" || kind === "bookcase") return;
-	if (kind === "notice-board") return;
+	if (kind === "notice-board" || kind === "street-board") return;
 	if (kind === "bed" && stageOf(game.room) !== "room") return;
 	if (kind === "chest" && game.place === "home") return;
 	if (kind === "bag" || kind === "chest" || kind === "loot") {

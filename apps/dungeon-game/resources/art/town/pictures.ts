@@ -14,6 +14,7 @@ import { TOWN_GROUND } from "~/app/services/game/town";
 
 import type { Picture } from "../sprite";
 
+import { boardTile, MOST_PAPERS } from "../interior/board";
 import { KEEPER } from "../keeper";
 import { Tilesheet } from "../room";
 import { DETAIL } from "../sprite";
@@ -34,6 +35,8 @@ export interface StandPicture extends Pick<Stand, "foot" | "from" | "to"> {
 	lit: ReadonlyArray<LitTile>;
 	/** Every drawing of the dummy of the yard, for `dummyFrame` to choose from. */
 	moments?: ReadonlyArray<Picture>;
+	/** The board of notices with each number of papers. */
+	pinned?: ReadonlyArray<Picture>;
 }
 
 /** The town, ready to draw. */
@@ -83,6 +86,13 @@ export function assembleTown(sheet: Tilesheet, seed: number, stage: HomeStage): 
 			let picture = known.get(key) ?? gather(sheet, tiles, from, to);
 			known.set(key, picture);
 			let stand = { foot, from, to, picture, lit: litOver(tiles) };
+			if (tiles[0]?.tile.startsWith("notice-board")) {
+				let pinned = Array.from({ length: MOST_PAPERS + 1 }, (_, papers) => {
+					let up = tiles.map(({ tile, ...at }) => ({ ...at, tile: boardTile(tile, papers) }));
+					return gather(sheet, up, from, to);
+				});
+				return { ...stand, pinned };
+			}
 			if (!tiles[0]?.tile.startsWith("dummy-0")) return stand;
 			let moments = Array.from({ length: DUMMY_FRAMES }, (_, moment) => {
 				let moved = tiles.map(({ tile, ...at }) => ({

@@ -38,7 +38,7 @@ When a floor you know fills with one kind of enemy, the Guild adds a job against
 
 ## Favors
 
-Every day somebody in the town asks for something, and a sign over their head shows who. Talk to them to say yes or no: saying no costs nothing. You can have {{requests.REQUESTS.most}} under way, they have no last day, and the journal keeps them. When it is done, go back to whoever asked, and they pay you. They are apart from the job of the board.
+Every day somebody in the town asks for something, and a sign over their head shows who. The board outside the Guild lists everyone who asks. Talk to them to say yes or no: saying no costs nothing. You can have {{requests.REQUESTS.most}} under way, they have no last day, and the journal keeps them. When it is done, go back to whoever asked, and they pay you. They are apart from the job of the board.
 
 | Favor    | What it asks for                                     | Pays, in trips to its floor               |
 | -------- | ---------------------------------------------------- | ----------------------------------------- |

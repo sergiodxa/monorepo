@@ -71,35 +71,13 @@ test("the price of the crystals is what the sale really gives", () => {
 	expect(progress.coins - before).toBe(offer.price);
 });
 
-test.each([
-	["the day before", 6, "Tomorrow"],
-	["on its day", 7, "Today"],
-])("the board tells of the wanderer %s, as a notice that is no job", (_, day, mark) => {
-	let progress = { ...startGame(7).progress, day, deepest: 5 };
-	let wanderer = {
-		id: "wanderer-7",
-		kind: "wanderer",
-		floor: 4,
-		species: "quarry-ram",
-		since: 7,
-		isKnown: false,
-		isPosted: false,
-	} as const;
-	progress.economy = { ...newEconomy(), stirrings: [wanderer] };
-	let customer = { t: translatorFor("en"), seed: 7, progress, look: DEFAULT_LOOK, color: null };
-	let notice = countersOf("guild", customer)
-		.flatMap(({ offers }) => offers)
-		.find(({ id }) => id === "wanderer:wanderer-7")!;
-
-	expect(notice).toMatchObject({
-		name: "Notice: quarry ram, floor 4",
-		mark,
-		note: expect.stringContaining("This isn't a job"),
-		price: null,
-		reason: null,
-	});
-	let { coins } = progress;
-	expect(isSuccess(notice.run(progress))).toBe(true);
-	expect(progress.coins).toBe(coins);
-	expect(progress.economy.stirrings).toEqual([{ ...wanderer, isKnown: true }]);
+test("the counter has only jobs and trade: the wanderer is told on the board in the street", () => {
+	let progress = { ...startGame(7).progress, day: 7, deepest: 5 };
+	let ids = () => guild(progress).map(({ id }) => id);
+	let before = ids();
+	let known = { isKnown: false, isPosted: false };
+	let place = { floor: 4, species: "quarry-ram", since: 7 } as const;
+	let wanderer = { id: "wanderer-7", kind: "wanderer", ...place, ...known } as const;
+	progress.economy = { ...progress.economy, stirrings: [wanderer] };
+	expect(ids()).toEqual(before);
 });

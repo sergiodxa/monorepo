@@ -94,12 +94,16 @@ function closestFixture(game: Game): Usable | null {
 	return found;
 }
 
-/** Who the character could talk to right now: the closest person, when no fixture is closer. */
+/**
+ * Who the character could talk to right now: the closest person, when no fixture is closer. Whoever looks at
+ * the board in the street is reading it, however close somebody walks past.
+ */
 export function listenerNear(game: Game): Person | null {
 	let { hero, people, speech } = game;
 	if (speech !== null || people.length === 0 || hero.action.kind !== "free") return null;
 	if (game.place === "floor" && game.room.foes.some(isAwake)) return null;
 	let fixture = closestFixture(game);
+	if (fixture?.kind === "street-board" && hero.facing === "up") return null;
 	let found: Person | null = null;
 	let closest: number = Math.min(
 		PEOPLE.reach,

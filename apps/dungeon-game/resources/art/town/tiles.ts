@@ -8,6 +8,7 @@
 
 import type { TileSet } from "../tiles";
 
+import { BOARD_TILES } from "../interior/board";
 import { VEINS } from "../tiles";
 
 import { BUILDING_TILES } from "./buildings";
@@ -35,6 +36,7 @@ const UNLIT: TileSet = {
 	...GROUND_TILES,
 	...BUILDING_TILES,
 	...PROP_TILES,
+	...BOARD_TILES,
 	...ROCK_TILES,
 	...WALL_TILES,
 	...GARDEN_TILES,

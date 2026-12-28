@@ -31,7 +31,6 @@ import type { Drawing } from "~/resources/art/item";
 
 import { BAGS, CRYSTAL_PRICE, STAMINA_POTION } from "~/app/services/game/balance";
 import { BELT_ITEMS, countOf, POTION_KINDS } from "~/app/services/game/belt";
-import { hear } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
 	containmentJobs,
@@ -39,7 +38,6 @@ import {
 	takeContainment,
 } from "~/app/services/game/economy/outbreaks";
 import { fundsOf, keep } from "~/app/services/game/economy/state";
-import { wandererTold } from "~/app/services/game/economy/weekly";
 import { GEAR_KINDS, MATERIALS } from "~/app/services/game/gear";
 import { isDurable } from "~/app/services/game/items";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "~/app/services/game/jobs";
@@ -74,12 +72,10 @@ import {
 	TradeError,
 } from "~/app/services/game/trade";
 import { SLOTS } from "~/app/services/game/types";
-import { thingDrawing } from "~/resources/art/asked";
 import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import type { PriceWords } from "./item-words";
 
-import { wordsOf } from "./economy/news";
 import { HAND_ORDER, noteOf, priceWords, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
 
@@ -360,36 +356,6 @@ function boardOffer(
 	);
 }
 
-/**
- * The notice about the wanderer, which reading marks as known; it is there until its day is over. It shows a
- * letter and when the wanderer comes, so nobody takes it for a job that has to be accepted.
- */
-function wandererOffers(customer: Customer): Deal[] {
-	let { progress, t } = customer;
-	let told = wandererTold(progress.economy);
-	if (told === null) return [];
-	let { floor, id, since, species } = told;
-	return [
-		deal(
-			customer,
-			{
-				id: `wanderer:${id}`,
-				drawing: thingDrawing("letter"),
-				name: t("economy.guild.wanderer", { floor, ...wordsOf(t, species) }),
-				price: null,
-				mark: t(since <= progress.day ? "economy.guild.today" : "economy.guild.tomorrow"),
-				note: t("economy.guild.wandererNote", { day: since }),
-				thanks: t("economy.guild.wandererThanks"),
-				sound: "buy",
-			},
-			(from) => {
-				from.economy = hear(from.economy, id);
-				return success(0);
-			},
-		),
-	];
-}
-
 /** The jobs against the outbreaks the Guild knows of. */
 function urgentOffers(customer: Customer): Deal[] {
 	let { progress, t } = customer;
@@ -409,7 +375,6 @@ function jobOffers(customer: Customer): Deal[] {
 	let { progress, seed } = customer;
 	let { taken } = progress.jobs;
 	let board = [
-		...wandererOffers(customer),
 		...urgentOffers(customer),
 		...jobsToday(seed, progress).map((job) => boardOffer(customer, job)),
 	];

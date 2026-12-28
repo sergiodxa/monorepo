@@ -31,7 +31,7 @@ Always a new piece of equipment, rare or better, a gem, and a crystal of the lar
 
 You hear about it the day before, and all through its day:
 
-- A notice among the jobs of [[The Guild]] tells the day and the floor. It isn't a job: there is nothing to accept, and what it leaves is yours.
+- The board outside [[The Guild]] tells the day and the floor. There is nothing to accept: beat it, and what it leaves is yours.
 - Any adventurer of the town: see [[People of the town]].
 - A letter, if you have a good [[Reputation]].
 

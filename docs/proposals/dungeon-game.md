@@ -1166,7 +1166,7 @@ champions from floor 5.
 
 - Every 7 days of the game, one unique foe stands on a floor near the deepest one reached, for that day
   only. A day of the game passes only while playing.
-- The day before, the town tells the floor: its adventurers, the Guild's board, and a letter for
+- The day before, the town tells the floor: its adventurers, the board in the street, and a letter for
   whoever has a good reputation.
 - Each has a design and a way of fighting of its own, with a warning before every attack. It has no life
   bar, which belongs to bosses.
@@ -1441,6 +1441,12 @@ champions from floor 5.
   to contain an outbreak is added to them.
 - The character takes one at a time and hands it in at the counter before its last day. A missed one
   lowers reputation, and so does giving one up, by less.
+- The board in the street, beside the door of the Guild, tells what happens today, and nothing on it is
+  accepted there: the wanderer the day before and on its day, the outbreaks and rare foes of the floors
+  reached, and who in the town asks for help and what for. The job against an outbreak stays at the counter,
+  and a request is accepted by talking to whoever asks. The board inside is only for hiring companions.
+- A sign over that board shows while it says something the character has not read, and its papers are as many
+  as its notices, up to four. Reading a notice makes a rare foe wait, as hearing of it does.
 
 ### Reputation
 

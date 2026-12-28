@@ -113,6 +113,7 @@ import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
 import { withNamed } from "./named/named";
+import { readNotices } from "./notices";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { stepPeople } from "./people";
 import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progress";
@@ -201,6 +202,8 @@ export class Game {
 	isRemembering = false;
 	/** Whether the player is reading the notice board of the Guild; the game waits until {@link closeBoard}. */
 	isAtBoard = false;
+	/** Whether the player is reading the board in the street; the game waits until {@link closeNotices}. */
+	isAtNotices = false;
 	/** What the companions say on this trip. */
 	voices: Voices = noVoices();
 	/** Who or what wounded the character last on this page, or null before any wound. */
@@ -336,6 +339,7 @@ export class Game {
 			this.browsing ||
 			this.isRemembering ||
 			this.isAtBoard ||
+			this.isAtNotices ||
 			this.isTaught ||
 			[choosing, gate, gift, prayer, reading, trading, visiting, welcome].some(
 				(open) => open !== null,
@@ -747,6 +751,11 @@ export class Game {
 		this.isAtBoard = false;
 	}
 
+	/** Steps away from the board in the street. */
+	closeNotices(): void {
+		this.isAtNotices = false;
+	}
+
 	/** Takes what the church's far altar has for the character, or only looks at it. */
 	#beholdAltar(at: Vector): void {
 		let potions = takeAlms(this.progress);
@@ -883,6 +892,11 @@ export class Game {
 			case "notice-board":
 				this.isAtBoard = true;
 				this.emit("notice-board", fixture);
+				break;
+			case "street-board":
+				this.isAtNotices = true;
+				readNotices(this.seed, this.progress);
+				this.emit("street-board", fixture);
 				break;
 			case "passage":
 				this.#ways.cross();

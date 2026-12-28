@@ -15,7 +15,8 @@ La bajada está cerrada hasta que te anotás acá. Evaristo escribe tu nombre y 
 
 - Compra tus [[Cristales|cristales]], siempre al mismo precio.
 - Publica [[Trabajos|trabajos]].
-- Tiene otro tablón donde contratás [[Compañeros|compañeros]] para un viaje.
+- Tiene un tablón en la pared, adentro, donde contratás [[Compañeros|compañeros]] para un viaje.
+- Pone los avisos del día en el tablón de afuera.
 - Vende [[Bolsas|bolsas]] más grandes.
 - Te dice qué estrato viene después: mirá [[Pisos]].
 - Te trae de vuelta cuando te [[Caer|caés]], y te lo cobra.
@@ -26,6 +27,16 @@ La bajada está cerrada hasta que te anotás acá. Evaristo escribe tu nombre y 
 Cada día hay tres trabajos nuevos en el tablón, y el primero siempre es fácil. Piden cazar enemigos, sacar cristales o llegar a un piso, y pagan en monedas y en [[Reputación|reputación]]. Durante un [[Brotes|brote]] hay uno más.
 
 Solo podés tener uno por vez y se entrega acá o en el Gremio de una [[Ciudades|ciudad]], así que tomá uno antes de cada viaje. Cómo funciona cada tipo, y qué cuesta no llegar, está en [[Trabajos y favores]].
+
+## El tablón de afuera
+
+El tablón de la calle, al lado de la puerta, cuenta qué pasa hoy. Leerlo no cuesta nada, y no hay nada para aceptar:
+
+- El [[Errantes|errante]] de la semana, el día anterior y en su día.
+- Los [[Brotes|brotes]] y los enemigos raros de los pisos a los que ya llegaste. El trabajo contra un brote sigue en el mostrador.
+- Quién pide ayuda en el pueblo, y para qué. Para ayudar, buscá a esa persona y hablale: mirá [[Trabajos y favores]].
+
+Una señal sobre el tablón te avisa cuando hay algo que no leíste, y los papeles muestran cuánto hay.
 
 ## Quiénes están
 

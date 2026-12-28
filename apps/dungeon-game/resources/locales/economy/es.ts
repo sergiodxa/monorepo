@@ -125,12 +125,6 @@ export default {
 		contain: "Brote en el piso {$floor}: {$name}",
 		containNote:
 			"Hay demasiados, todos en ese piso. Si aceptás el trabajo, siguen ahí hasta el último día, salvo que los limpies.",
-		wanderer: "Aviso: {$one}, piso {$floor}",
-		today: "Hoy",
-		tomorrow: "Mañana",
-		wandererNote:
-			"Está ahí solo el día {$day}. No es un trabajo: si lo vencés, te quedás con una buena pieza de equipo, una gema y un cristal grande.",
-		wandererThanks: "No hace falta que te anotes. Suerte ahí abajo.",
 	},
 	/** The homes, and what each one gives. */
 	homes: {

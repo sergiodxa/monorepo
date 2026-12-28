@@ -15,7 +15,8 @@ The way down stays closed until you register here. Evaristo writes your name dow
 
 - Buys your [[Crystals]], always at the same price.
 - Posts [[Jobs|jobs]].
-- Has a second board where you hire [[Companions]] for a trip.
+- Has a board on the wall inside where you hire [[Companions]] for a trip.
+- Puts up the notices of the day on the board outside.
 - Sells larger [[Bags]].
 - Tells you which stratum comes next: see [[Floors]].
 - Brings you back when you [[Falling|fall]], and charges for it.
@@ -26,6 +27,16 @@ The way down stays closed until you register here. Evaristo writes your name dow
 Every day the board has three new jobs, and the first is always an easy one. They ask you to hunt some enemies, bring out crystals or reach a floor, and they pay in coins and in [[Reputation]]. During an [[Outbreaks|outbreak]] there is one more.
 
 You can have only one at a time and you hand it in here or in the Guild of a [[Cities|city]], so take one before every trip. How each kind works, and what it costs to miss one, is in [[Jobs and favors]].
+
+## The board outside
+
+The board in the street, beside the door, tells what happens today. Reading it costs nothing, and there is nothing to accept on it:
+
+- The [[Wanderers|wanderer]] of the week, the day before it comes and on its day.
+- [[Outbreaks]] and rare enemies on the floors you have reached. The job against an outbreak is still at the counter.
+- Who in the town asks for help, and what they want. To help them, find them and talk to them: see [[Jobs and favors]].
+
+A sign over the board tells you when there is something you have not read, and the papers on it show how much there is.
 
 ## Who is there
 

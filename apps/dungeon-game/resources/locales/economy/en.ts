@@ -124,12 +124,6 @@ export default {
 		contain: "Outbreak on floor {$floor}: {$name}",
 		containNote:
 			"Too many of them, all on that floor. Take the job, and they'll be there until its last day unless you clear them.",
-		wanderer: "Notice: {$one}, floor {$floor}",
-		today: "Today",
-		tomorrow: "Tomorrow",
-		wandererNote:
-			"It's there only on day {$day}. This isn't a job: beat it and you keep a good piece of equipment, a gem and a large crystal.",
-		wandererThanks: "No need to sign up. Good luck down there.",
 	},
 	/** The homes, and what each one gives. */
 	homes: {

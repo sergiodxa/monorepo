@@ -9,6 +9,7 @@
 import type { Foe, Room, Vector } from "~/app/services/game/types";
 
 import { isAwake } from "~/app/services/game/foes";
+import { hasNews } from "~/app/services/game/notices";
 import { awaitedIn, requestOfFoe } from "~/app/services/game/requests/placing";
 import { signOver } from "~/app/services/game/requests/talking";
 import { SIGN_DRAWINGS, thingDrawing } from "~/resources/art/asked";
@@ -26,6 +27,12 @@ import { drawPerson } from "./places";
 /** The sign from the feet of whoever it is over, and how it goes up and down, in units and turns a second. */
 const SIGN = { lift: 28, sway: 1, every: 0.6 } as const;
 
+/** How much higher than a person the board in the street is, which its sign clears. */
+const BOARD_RISE = 4;
+
+/** A sign and the feet of what it is over. */
+type Signed = Vector & { sign: keyof typeof SIGN_DRAWINGS };
+
 /** The color of the name of a foe somebody asked about. */
 const NAME = "#8ce0ff";
 
@@ -33,7 +40,7 @@ const NAME = "#8ce0ff";
 const NAMED = { edge: 10, over: 5, reads: 88, letters: 10 } as const;
 
 /** The people with a sign over them in sight and which one it is; below, only those the character is near. */
-function signed({ game }: Pick<Scene, "game">): (Vector & { sign: keyof typeof SIGN_DRAWINGS })[] {
+function signed({ game }: Pick<Scene, "game">): Signed[] {
 	if (game.building === "church") return [];
 	let { hero, place: where } = game;
 	return game.people.flatMap(({ id, x, y }) => {
@@ -44,9 +51,22 @@ function signed({ game }: Pick<Scene, "game">): (Vector & { sign: keyof typeof S
 	});
 }
 
+/** The sign over the board in the street while it says something new, by the foot of the board, or nothing. */
+function newsSign({ game }: Pick<Scene, "game">): Signed[] {
+	if (game.place !== "town" || !hasNews(game.seed, game.progress)) return [];
+	return game.room.fixtures
+		.filter(({ kind }) => kind === "street-board")
+		.map(({ x, y }) => ({ sign: "asks", x, y: y - BOARD_RISE }));
+}
+
+/** Every sign in sight, over people and over the board. */
+function signsIn(scene: Pick<Scene, "game">): Signed[] {
+	return [...signed(scene), ...newsSign(scene)];
+}
+
 /** The room the signs over the people take in a place, which words leave in sight. */
 export function signAreas(scene: Pick<Scene, "game">): Area[] {
-	return signed(scene).map(({ sign, x, y }) => {
+	return signsIn(scene).map(({ sign, x, y }) => {
 		let { grid } = SIGN_DRAWINGS[sign];
 		let half = grid[0]!.length / 2;
 		let bottom = y - SIGN.lift + SIGN.sway;
@@ -56,7 +76,7 @@ export function signAreas(scene: Pick<Scene, "game">): Area[] {
 
 /** Draws the signs over the people, over the light so they are read at night too. */
 export function drawRequestSigns({ context }: Brush, scene: Scene): void {
-	for (let { sign, x, y } of signed(scene)) {
+	for (let { sign, x, y } of signsIn(scene)) {
 		let { grid, palette } = SIGN_DRAWINGS[sign];
 		let sway = Math.sin((scene.time * SIGN.every + x * 0.01) * Math.PI * 2) * SIGN.sway;
 		let left = snap(x - grid[0]!.length / 2);

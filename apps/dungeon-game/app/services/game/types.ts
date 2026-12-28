@@ -27,6 +27,7 @@ import type { Library } from "./library";
 import type { Boon } from "./magic/boons";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
+import type { NoticeLog } from "./notices";
 import type { Attributes } from "./progress";
 import type { EscortEnd } from "./requests/escorts";
 import type { Request, RequestLog } from "./requests/state";
@@ -389,6 +390,7 @@ export interface Fixture extends Vector {
 		| "chest"
 		| "bookcase"
 		| "notice-board"
+		| "street-board"
 		| "loot";
 	/** The god an altar of the church is for. */
 	god?: GodId;
@@ -1011,6 +1013,8 @@ export interface Progress {
 	company: CompanyProgress;
 	/** What the people of the town ask for. */
 	requests: RequestLog;
+	/** What was read on the board in the street. */
+	notices: NoticeLog;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */
@@ -1146,6 +1150,8 @@ export interface GameEvent extends Vector {
 		| "ally-appear"
 		| "ally-fell"
 		| "notice-board"
+		/** The character reads the board in the street. */
+		| "street-board"
 		| "hired"
 		/** Somebody comes along for a request of their own. */
 		| "guest-coming"

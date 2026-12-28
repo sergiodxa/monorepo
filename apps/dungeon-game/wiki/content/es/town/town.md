@@ -10,7 +10,7 @@ La mazmorra se abre al lado de un pueblo chico que vive de ella. Acá nada te pu
 
 ## Adónde ir
 
-- [[El Gremio]]: vender cristales, tomar un trabajo, comprar una bolsa más grande.
+- [[El Gremio]]: vender cristales, tomar un trabajo, comprar una bolsa más grande. En el tablón de afuera están los avisos del día.
 - [[La herrería de Bruno]]: reparar, comprar armas y armaduras.
 - [[La tienda de Nina]]: pociones, grimorios, anillos, y monedas por lo que no quieras.
 - [[El taller]]: piezas hechas por encargo.

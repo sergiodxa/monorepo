@@ -38,7 +38,7 @@ Cuando un piso que conocés se llena de un solo tipo de enemigo, el Gremio suma 
 
 ## Favores
 
-Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muestra quién. Hablale para decirle que sí o que no: decir que no no cuesta nada. Podés tener {{requests.REQUESTS.most}} por hacer, no tienen último día y quedan en el diario. Cuando esté, volvé con quien te lo pidió y te paga. Van aparte del trabajo del tablón.
+Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muestra quién. El tablón de afuera del Gremio dice todo lo que se pide. Hablale para decirle que sí o que no: decir que no no cuesta nada. Podés tener {{requests.REQUESTS.most}} por hacer, no tienen último día y quedan en el diario. Cuando esté, volvé con quien te lo pidió y te paga. Van aparte del trabajo del tablón.
 
 | Favor     | Qué pide                                            | Paga, en viajes a su piso                 |
 | --------- | --------------------------------------------------- | ----------------------------------------- |

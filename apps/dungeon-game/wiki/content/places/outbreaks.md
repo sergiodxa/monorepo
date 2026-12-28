@@ -30,6 +30,6 @@ Once a week, something that has no floor of its own comes for a single day: see 
 
 ## Who tells you
 
-- The board of the Guild.
+- The board outside [[The Guild]], for the floors you have reached. The job is at the counter inside.
 - The adventurers of the town, each about floors of their own: see [[People of the town]].
 - Letters, if you have a good [[Reputation]].

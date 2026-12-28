@@ -30,6 +30,6 @@ Una vez por semana viene, por un solo día, algo que no tiene piso propio: mirá
 
 ## Quién te avisa
 
-- El tablón del Gremio.
+- El tablón de afuera de [[El Gremio]], para los pisos a los que ya llegaste. El trabajo está en el mostrador, adentro.
 - Los aventureros del pueblo, cada uno de sus propios pisos: mirá [[La gente del pueblo]].
 - Las cartas, si tenés una buena [[Reputación|reputación]].

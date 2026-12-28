@@ -48,6 +48,7 @@ import { MAP_SCREEN } from "./screens/map";
 import { MEETING_SCREEN } from "./screens/meeting";
 import { MEMORIAL_SCREEN } from "./screens/memorial";
 import { MISSION_SCREEN } from "./screens/mission";
+import { NOTICES_SCREEN } from "./screens/notices";
 import { OPTIONS_SCREEN } from "./screens/options";
 import { PAUSE_SCREEN } from "./screens/pause";
 import { RISE_SCREEN } from "./screens/rise";
@@ -81,6 +82,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	GOD_SCREEN,
 	MEMORIAL_SCREEN,
 	COMPANY_SCREEN,
+	NOTICES_SCREEN,
 	GIFT_SCREEN,
 	WELCOME_SCREEN,
 	MEETING_SCREEN,
