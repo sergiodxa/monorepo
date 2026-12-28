@@ -15,6 +15,7 @@ import { hasBoss, isCity } from "../world/strata";
 import type { Account, Stirring } from "./state";
 
 import { hear, newsFrom, readLetter, sendLetters, whoKnows } from "./adventurers";
+import { LETTERS_KEPT } from "./balance";
 import {
 	containmentJobs,
 	containOutbreak,
@@ -200,7 +201,7 @@ describe("the other adventurers", () => {
 		for (let day = 1; day <= 20; day++) {
 			account = sendLetters({ ...account, day }, [{ ...RARE, id: `rare-${day}` }]).account;
 		}
-		expect(account.economy.letters).toHaveLength(12);
+		expect(account.economy.letters).toHaveLength(LETTERS_KEPT);
 		expect(account.economy.letters[0]!.day).toBe(20);
 	});
 });

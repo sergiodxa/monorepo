@@ -195,11 +195,12 @@ export default {
 		from: "{$name}, día {$day}",
 		unread: "Nueva",
 		close: "Guardarlas",
-		outbreak:
-			"El piso {$floor} está lleno de {$many}, más que nunca. Preguntá en el Gremio: puede que te paguen por limpiarlo.",
-		rare: ".input {$gender :string}\n.match $gender\nf {{En el piso {$floor} hay una {$one} de otro color. Siempre dejan una parte y un buen cristal. Te la dejé a vos.}}\n* {{En el piso {$floor} hay un {$one} de otro color. Siempre dejan una parte y un buen cristal. Te lo dejé a vos.}}",
-		wanderer:
-			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay una sola. Quien la vence se queda con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay uno solo. Quien lo vence se queda con una buena pieza de equipo y un cristal grande.}}",
+		/** Beside the letters in the pause. */
+		unreadCount:
+			".input {$count :number}\n.match $count\none {{{$count} nueva}}\n* {{{$count} nuevas}}",
+		outbreak: "Piso {$floor}: brote de {$many}.",
+		rare: "Piso {$floor}: {$one} de otro color.",
+		wanderer: "Piso {$floor}, solo el día {$day}: {$one}.",
 	},
 	/** Cómo se llama cada jefe después de su nombre. Dice qué criatura es, y es cierto en cualquier piso. */
 	guards: {
@@ -288,7 +289,8 @@ export default {
 		seized:
 			"No pagaste tres veces, y el banco se llevó la pieza que compraste con el préstamo. Ese préstamo terminó.",
 		ready: "{$name} terminó tu encargo. Pasá a buscarlo por el taller.",
-		letter: "{$name} te escribió. La carta está en tu casa.",
+		letters:
+			".input {$count :number}\n.match $count\none {{Tenés una carta nueva en la pausa.}}\n* {{Tenés {$count} cartas nuevas en la pausa.}}",
 		contained: "Terminaste con el brote. Este piso volvió a estar tranquilo.",
 	},
 	/** The name of every species, alone and in a group, with its gender where the language has one. */

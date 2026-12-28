@@ -142,3 +142,23 @@ test("a chest says how many coins it had when it had no piece of equipment", () 
 	notices.react([event("unlocked", { coins: 45 })]);
 	expect(notices.current!.text()).toBe("El cofre tenía 45 monedas.");
 });
+
+test("the letters of a night are told in one sentence, whoever wrote them", () => {
+	let letter = {
+		id: "letter-1",
+		from: "adventurer-1",
+		day: 1,
+		about: "rare",
+		floor: 3,
+		species: "bat",
+		isRead: false,
+	} as const;
+	let morning = event("morning", { morning: { kind: "letter", letter } });
+	engine.place = "home";
+	notices.react([morning, event("slept")]);
+	expect(notices.current!.text()).toMatch(
+		/^Dormiste\. Día \d+\. Tenés una carta nueva en la pausa\.$/,
+	);
+	notices.react([morning, morning, event("slept")]);
+	expect(notices.current!.text()).toMatch(/Tenés 2 cartas nuevas en la pausa\.$/);
+});

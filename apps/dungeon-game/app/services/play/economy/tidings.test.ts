@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { Speech } from "~/app/services/game/types";
 
+import { LETTERS_KEPT } from "~/app/services/game/economy/balance";
 import { startGame } from "~/app/test/game";
 
 import type { Play } from "../play";
@@ -30,28 +31,23 @@ test.each(["prayed", "unmoved", "heard"] as const)(
 	},
 );
 
-test("a letter that came while the character was out opens once they are home", () => {
+test("letters never open by themselves, and wait to be read until they are put away", () => {
 	let engine = startGame(1);
-	let tidings = new Tidings({ engine } as Play);
+	let tidings = new Tidings({ engine, playthrough: { save: () => {} } } as unknown as Play);
 	let letter = { from: "adventurer-1", day: 9, about: "rare", floor: 3, species: "bat" } as const;
-	engine.progress.economy.letters = [{ ...letter, id: "letter-1", isRead: false }];
-	engine.place = "town";
-	tidings.react([]);
-	expect(tidings.calls).toBeNull();
-
+	engine.progress.economy.letters = Array.from({ length: 12 }, (_, at) => ({
+		...letter,
+		id: `letter-${at}`,
+		isRead: at > 1,
+	}));
 	engine.place = "home";
-	tidings.react([]);
-	expect(tidings.calls).toBe("letters");
-});
-
-test("read letters stay put away", () => {
-	let engine = startGame(1);
-	let tidings = new Tidings({ engine } as Play);
-	let letter = { from: "adventurer-1", day: 9, about: "rare", floor: 3, species: "bat" } as const;
-	engine.progress.economy.letters = [{ ...letter, id: "letter-1", isRead: true }];
-	tidings.react([]);
-
+	tidings.react([{ kind: "slept", x: 0, y: 0 }]);
 	expect(tidings.calls).toBeNull();
+	expect(tidings.letters).toHaveLength(LETTERS_KEPT);
+	expect(tidings.unread).toBe(2);
+
+	tidings.putAway();
+	expect(tidings.unread).toBe(0);
 });
 
 describe("an adventurer who follows a boss", () => {

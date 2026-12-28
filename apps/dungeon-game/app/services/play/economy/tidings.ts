@@ -14,6 +14,7 @@ import type { AdventurerId, BlessingId, Letter } from "~/app/services/game/econo
 import type { GameEvent, Speech } from "~/app/services/game/types";
 
 import { hear, newsFrom, readLetter } from "~/app/services/game/economy/adventurers";
+import { LETTERS_KEPT } from "~/app/services/game/economy/balance";
 import { blessingsToday, takeBlessing } from "~/app/services/game/economy/home";
 import { ADVENTURERS } from "~/app/services/game/economy/state";
 import { returnKnownBy } from "~/app/services/game/foes/fury";
@@ -33,7 +34,7 @@ import { bossText, letterText, newsText, returnedText, trophyText } from "./news
 /** The news of one page. */
 export class Tidings {
 	/** The screen waiting to open by itself. */
-	calls: "letters" | "blessing" | null = null;
+	calls: "blessing" | null = null;
 	/** What an adventurer is telling, with the line it takes the place of. */
 	#told: { person: string; line: number; tell: (t: I18n["t"]) => string } | null = null;
 	#play: Play;
@@ -43,9 +44,14 @@ export class Tidings {
 		this.#play = play;
 	}
 
-	/** The letters kept at home, the newest first. */
+	/** The letters kept, the newest first. */
 	get letters(): ReadonlyArray<Letter> {
-		return this.#play.engine.progress.economy.letters;
+		return this.#play.engine.progress.economy.letters.slice(0, LETTERS_KEPT);
+	}
+
+	/** How many letters wait to be read. */
+	get unread(): number {
+		return this.letters.filter(({ isRead }) => !isRead).length;
 	}
 
 	/** The blessings the statue offers today. */
@@ -72,19 +78,15 @@ export class Tidings {
 	}
 
 	/**
-	 * Follows what happened: whoever starts to talk may have news, and a prayer may bring a blessing. New
-	 * letters wait at home, so one that came on a trip or in the street opens on the way in.
+	 * Follows what happened: whoever starts to talk may have news, and a prayer may bring a blessing.
 	 */
 	react(events: ReadonlyArray<GameEvent>): void {
-		let { place, progress } = this.#play.engine;
-		let { economy } = progress;
+		let { economy } = this.#play.engine.progress;
 		for (let { kind } of events) {
 			if (kind === "talked") this.#listen();
 			let isPrayer = kind === "prayed" || kind === "unmoved" || kind === "heard";
 			if (isPrayer && economy.blessing === null) this.calls = "blessing";
 		}
-		let hasMail = place === "home" && economy.letters.some(({ isRead }) => !isRead);
-		if (hasMail) this.calls ??= "letters";
 	}
 
 	/** Marks every letter as read, once they are put away. */
@@ -93,7 +95,6 @@ export class Tidings {
 		for (let { id, isRead } of patron.economy.letters) {
 			if (!isRead) carry(patron, readLetter(patron, id));
 		}
-		this.calls = null;
 		this.#play.playthrough.save();
 	}
 

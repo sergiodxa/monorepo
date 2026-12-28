@@ -75,19 +75,18 @@ describe("a missed payment", () => {
 	});
 });
 
-test("a letter is told of only away from home, where it opens by itself", () => {
+test("a letter is told of at home as anywhere else, and says where to read it", () => {
 	let letter = { id: "letter-1", from: "adventurer-3", day: 9, isRead: false } as const;
 	let about = { about: "rare", floor: 3, species: "bat" } as const;
 	let mail = events({
 		kind: "morning",
 		morning: { kind: "letter", letter: { ...letter, ...about } },
 	});
-	notices.react(mail);
-	expect(notices.current).toBeNull();
-
-	engine.place = "town";
-	notices.react(mail);
-	expect(shown()).toContain("The letter is at home.");
+	for (let place of ["home", "town"] as const) {
+		engine.place = place;
+		notices.react(mail);
+		expect(shown()).toContain("You have a new letter in the pause.");
+	}
 });
 
 test("a long notice stays for longer than a short one", () => {

@@ -8,7 +8,6 @@
 
 import type { I18n } from "@sdxc/i18n";
 
-import type { DayNews } from "~/app/services/game/economy/day";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { GameEvent, GearKind, Item, Progress } from "~/app/services/game/types";
@@ -70,15 +69,17 @@ function closed(text: string): string {
 }
 
 /**
- * The news of the morning to tell here; at home a letter opens by itself. A payment missed right before
- * the bank takes the piece back goes untold, since the loan ends there and nothing is owed for it.
+ * What the notices of a morning say, with every letter that came in one short sentence at the end. A payment
+ * missed right before the bank takes the piece back goes untold, since nothing is owed for that loan.
  */
-function morningsOf(events: ReadonlyArray<GameEvent>, isHome: boolean): DayNews[] {
+function morningTexts(t: I18n["t"], events: ReadonlyArray<GameEvent>): string[] {
 	let news = events.flatMap(({ morning }) => morning ?? []);
-	return news.filter(({ kind }, index) => {
-		let isOver = kind === "missed" && news[index + 1]?.kind === "seized";
-		return !(kind === "letter" && isHome) && !isOver;
+	let texts = news.flatMap((one, index) => {
+		let isOver = one.kind === "missed" && news[index + 1]?.kind === "seized";
+		return one.kind === "letter" || isOver ? [] : noticeText(t, one);
 	});
+	let count = news.filter(({ kind }) => kind === "letter").length;
+	return count === 0 ? texts : [...texts, t("economy.notices.letters", { count })];
 }
 
 /** How many coins a chest had, for one with no piece of equipment to tell about. */
@@ -172,11 +173,10 @@ export class Notices {
 
 	/**
 	 * Shows the last thing worth telling, with the news of the bank, the artisans and the Guild's job after
-	 * it: they often come in the same moment, as when a night ends the job's last day. A letter opens by itself.
+	 * it: they often come in the same moment, as when a night ends the job's last day.
 	 */
 	#tell(events: ReadonlyArray<GameEvent>): void {
 		let told: Record<"main" | "job", () => string> = { main: () => "", job: () => "" };
-		let mornings = morningsOf(events, this.#play.engine.place === "home");
 		if (this.current === null) this.#won = null;
 		let trophy = events.find(({ kind }) => kind === "trophy")?.item;
 		if (trophy !== undefined)
@@ -197,8 +197,8 @@ export class Notices {
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}
 		let news = () => {
-			let bank = mornings.map((one) => noticeText(this.#play.t, one));
-			return [told.main(), ...bank, told.job()].filter((text) => text !== "");
+			let mornings = morningTexts(this.#play.t, events);
+			return [told.main(), ...mornings, told.job()].filter((text) => text !== "");
 		};
 		if (trophy === undefined && !isAnswered && news().length === 0) return;
 		let won = this.#won;

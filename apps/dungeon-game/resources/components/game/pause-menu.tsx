@@ -251,6 +251,8 @@ namespace PauseMenu {
 		spellsId?: string | null;
 		/** The id of the letters, which open over this menu, or null while there are none. */
 		lettersId?: string | null;
+		/** How many letters wait to be read. */
+		unread?: number;
 		/** The id of the cheats, which open over this menu, or null until they are found. */
 		cheatsId?: string | null;
 		/** The id of the question asked before leaving, or null when leaving loses nothing. */
@@ -284,6 +286,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 			saved = null,
 			spellsId = null,
 			t,
+			unread = 0,
 		} = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
@@ -377,7 +380,14 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										<Choice opens={journalId}>{t("world.journal.open")}</Choice>
 										<Choice intent="bestiary">{t("bestiary.title")}</Choice>
 										{lettersId === null ? null : (
-											<Choice opens={lettersId}>{t("economy.letters.title")}</Choice>
+											<Choice opens={lettersId}>
+												{t("economy.letters.title")}
+												{unread === 0 ? null : (
+													<span mix={css({ marginInlineStart: px(6), color: INK.gold })}>
+														{t("economy.letters.unreadCount", { count: unread })}
+													</span>
+												)}
+											</Choice>
 										)}
 										<Choice intent="save">{t("menu.save")}</Choice>
 										<Choice opens={optionsId}>

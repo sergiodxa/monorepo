@@ -1,6 +1,5 @@
 /**
- * The letters of the adventurers, which open by themselves the morning they arrive and stay at hand in
- * the pause.
+ * The letters of the adventurers, which wait in the pause until the player opens them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -39,7 +38,7 @@ export function LettersView(handle: Handle<ScreenProps>) {
 							mix={css({
 								display: "grid",
 								gap: px(6),
-								maxBlockSize: "48dvh",
+								maxBlockSize: "56dvh",
 								margin: `${px(5)} 0 ${px(6)}`,
 								padding: "0",
 								overflowY: "auto",
@@ -79,7 +78,6 @@ export function LettersView(handle: Handle<ScreenProps>) {
 export const LETTERS_SCREEN: Screen = {
 	id: LETTERS_ID,
 	View: LettersView,
-	isCalled: ({ tidings }) => tidings.calls === "letters",
 	left: (play) => {
 		play.tidings.putAway();
 		void play.update();

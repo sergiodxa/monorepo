@@ -153,8 +153,8 @@ export const WANDERING = { every: 7, above: 2 } as const;
 /** The Guild's job against an outbreak: its foes, one more every few floors, its pay in expeditions and its days. */
 export const CONTAINMENT = { count: 10, moreEvery: 6, pay: 0.5, days: 3 } as const;
 
-/** The letters kept at home; the oldest one makes room for a new one. */
-export const LETTERS_KEPT = 12;
+/** The letters kept, few enough to be read at a glance; the oldest one makes room for a new one. */
+export const LETTERS_KEPT = 4;
 
 /** Coins are rounded to this many significant steps: prices under 100 to one coin, the rest to five. */
 export const ROUNDING = { from: 100, step: 5 } as const;

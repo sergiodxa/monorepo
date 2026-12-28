@@ -194,11 +194,11 @@ export default {
 		from: "{$name}, day {$day}",
 		unread: "New",
 		close: "Put them away",
-		outbreak:
-			"Floor {$floor} is full of {$many}, many more than usual. Ask at the Guild: they may pay you to clear it.",
-		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal. I left it for you.",
-		wanderer:
-			"The {$one} will be on floor {$floor} on day {$day}, and only that day. There is just one of it. Whoever beats it keeps a good piece of equipment and a large crystal.",
+		/** Beside the letters in the pause. */
+		unreadCount: "{$count} new",
+		outbreak: "Floor {$floor}: outbreak of {$many}.",
+		rare: "Floor {$floor}: {$one} of another color.",
+		wanderer: "Floor {$floor}, only on day {$day}: {$one}.",
 	},
 	/** What each boss is called after its name. It tells the kind of creature, and stays true on any floor. */
 	guards: {
@@ -289,7 +289,8 @@ export default {
 		seized:
 			"You missed three payments, and the bank took back the piece you bought with its loan. That loan is over.",
 		ready: "{$name} finished your commission. Pick it up at the workshop.",
-		letter: "{$name} wrote to you. The letter is at home.",
+		letters:
+			".input {$count :number}\n.match $count\none {{You have a new letter in the pause.}}\n* {{You have {$count} new letters in the pause.}}",
 		contained: "You ended the outbreak. This floor is quiet again.",
 	},
 	/** The name of every species, alone and in a group, with its gender where the language has one. */

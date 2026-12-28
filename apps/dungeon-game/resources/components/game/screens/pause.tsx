@@ -52,6 +52,7 @@ export function PauseView(handle: Handle<ScreenProps>) {
 					journalId={JOURNAL_ID}
 					cheatsId={settings.tricks === null ? null : CHEATS_ID}
 					lettersId={engine.progress.economy.letters.length > 0 ? LETTERS_ID : null}
+					unread={play.tidings.unread}
 					leaveId={engine.place === "floor" ? LEAVE_ID : null}
 				/>
 				<Question

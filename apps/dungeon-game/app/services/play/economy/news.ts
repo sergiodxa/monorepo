@@ -47,7 +47,7 @@ export function letterText(t: I18n["t"], { about, day, floor, species }: Letter)
 }
 
 /** What a notice says of something learned in the morning. */
-export function noticeText(t: I18n["t"], news: DayNews): string {
+export function noticeText(t: I18n["t"], news: Exclude<DayNews, { kind: "letter" }>): string {
 	switch (news.kind) {
 		case "paid":
 			return news.left === 0
@@ -61,8 +61,6 @@ export function noticeText(t: I18n["t"], news: DayNews): string {
 			return t("economy.notices.seized");
 		case "ready":
 			return t("economy.notices.ready", { name: t(`economy.keepers.${news.artisan}.name`) });
-		case "letter":
-			return t("economy.notices.letter", { name: t(`people.${news.letter.from}.name`) });
 		case "missing":
 			return t("guildmates.lost.notices.missing", { name: t(`people.${news.who}.name`) });
 	}
