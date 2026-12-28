@@ -551,6 +551,9 @@ function leavesWay(room: WorldRoom, { x, y }: Vector): boolean {
 	return beside !== undefined && reachedFrom(room, beside, at).size === before.size - 1;
 }
 
+/** The tile in the middle of a room, where its chest is unless something else takes it. */
+const CHEST_PLACE = { x: 9 * TILE + 8, y: 7 * TILE + 12 } as const;
+
 /** How far a chest that moves keeps from whatever is used, in pixels; less in a full room. */
 const CHEST_SPACES = [28, 21] as const;
 
@@ -562,9 +565,8 @@ function suitsChest(room: WorldRoom, spot: Vector): boolean {
 	return isOpen && leavesWay(room, spot);
 }
 
-/** The spot of a chest, or the closest one that suits it when that is behind a pillar or in the way. */
+/** The spot of a chest: where it is asked for, or the closest one with nothing in the way or too near. */
 function chestSpot(room: WorldRoom, chest: Vector): Vector {
-	if (suitsChest(room, chest)) return chest;
 	let others = [...room.fixtures, ...room.world.fixtures].filter((one) => one !== chest);
 	let away = (spot: Vector) => Math.hypot(spot.x - chest.x, spot.y - chest.y);
 	let spots = room.tiles.flatMap((line, row) =>
@@ -604,13 +606,13 @@ function settleChests(rooms: WorldRoom[]): void {
 	}
 }
 
-/** Puts the chests in the rooms: one in each nest, and on some floors one more. Each stays in its place for good. */
+/** Puts the chests in the rooms: one in each nest, and on some floors one more. Each is in the middle of its room for good. */
 function leaveChests(rooms: WorldRoom[], { floor, seed }: Setting): void {
 	let random = createRandom(seed).derive(`chests-${floor}`);
 	let others = rooms.filter(({ world }) => ["combat", "hazard"].includes(world.kind));
 	let chosen = rooms.filter(({ world }) => world.kind === "nest");
 	if (others.length > 0 && random.bool(ROOMS.chest.chance)) chosen.push(random.pick(others));
-	for (let room of chosen) room.fixtures.push({ kind: "chest", ...placeIn(room, random) });
+	for (let room of chosen) room.fixtures.push({ kind: "chest", ...CHEST_PLACE });
 }
 
 /** Everything a floor holds over its bare rooms. */
