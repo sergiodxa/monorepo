@@ -385,6 +385,7 @@ export function BestiaryMenu(handle: Handle<BestiaryMenu.Props>) {
 									<More />
 								</div>
 								<div
+									key={page?.species ?? "none"}
 									data-page
 									mix={css({
 										overflowY: "auto",

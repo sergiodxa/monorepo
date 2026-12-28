@@ -24,7 +24,7 @@ import {
 	kindPage,
 	namedEntries,
 } from "~/app/services/play/bestiary-words";
-import { steerMenu } from "~/app/services/play/focus";
+import { scrollMenu, steerMenu } from "~/app/services/play/focus";
 import { PAD } from "~/app/services/play/input";
 import { translatorFor } from "~/app/services/play/language";
 import { fitPage } from "~/app/services/play/page";
@@ -166,6 +166,43 @@ test("a gamepad goes through the list by its rows and down to the way out", asyn
 		steerMenu(dialog, new Set([PAD.up]));
 	}
 	expect(at().getAttribute("name")).toBe("section");
+});
+
+test("a gamepad goes down through the whole list before it leaves it, and its right stick moves it", async () => {
+	await page.viewport(1280, 700);
+	let dialog = await openBestiary("kinds", false);
+	let at = () => document.activeElement as HTMLElement;
+	let kinds = [...dialog.querySelectorAll<HTMLElement>("[data-species]")];
+	for (let i = 0; i < 60 && at().getAttribute("value") !== "back"; i++) {
+		let before = at();
+		steerMenu(dialog, new Set([PAD.down]));
+		if (at().getAttribute("value") === "back") {
+			let { bottom } = before.getBoundingClientRect();
+			let below = kinds.filter((kind) => kind.getBoundingClientRect().top >= bottom);
+			expect(below).toEqual([]);
+		}
+	}
+	expect(at().getAttribute("value")).toBe("back");
+
+	let list = kinds[0]!.parentElement!;
+	while (list.scrollHeight <= list.clientHeight + 1) list = list.parentElement!;
+	let end = list.scrollTop;
+	expect(end).toBeGreaterThan(0);
+	dialog.querySelector("[data-page]")!.replaceChildren();
+	scrollMenu(dialog, { axes: [0, 0, 0, -1], buttons: [] }, 0.2);
+	expect(list.scrollTop).toBeLessThan(end);
+});
+
+test("the right stick reads a page longer than its place while the pointer stays in the list", async () => {
+	await page.viewport(1000, 620);
+	let dialog = await openBestiary("kinds", false);
+	let words = dialog.querySelector("[data-page]")!;
+	let pointed = document.activeElement;
+	expect(words.scrollHeight).toBeGreaterThan(words.clientHeight + 1);
+
+	scrollMenu(dialog, { axes: [0, 0, 0, 1], buttons: [] }, 5);
+	expect(words.scrollTop + words.clientHeight).toBeGreaterThanOrEqual(words.scrollHeight - 1);
+	expect(document.activeElement).toBe(pointed);
 });
 
 test("a gamepad skips what a closed page of a menu holds", () => {

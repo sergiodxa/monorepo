@@ -151,13 +151,51 @@ export function neighborOf(boxes: ReadonlyArray<Box>, from: Box, direction: numb
 	return best.index;
 }
 
+/** Whether an element has more in it than it shows, and moves to show it. */
+function isScroller(element: Element): boolean {
+	if (element.scrollHeight <= element.clientHeight + 1) return false;
+	return ["auto", "scroll"].includes(getComputedStyle(element).overflowY);
+}
+
+/** The part of a menu that scrolls and holds an element, or null for one that only the menu itself holds. */
+function listOf(root: HTMLElement, element: Element | null): Element | null {
+	let holder = element;
+	while (holder !== null && holder !== root && root.contains(holder)) {
+		if (isScroller(holder)) return holder;
+		holder = holder.parentElement;
+	}
+	return null;
+}
+
+/**
+ * The slot a direction leads to. Up and down go through all of a list that scrolls, the part out of sight
+ * included, before they leave it for what stands on the page beyond it.
+ */
+function slotAt(
+	root: HTMLElement,
+	current: Element,
+	direction: Direction,
+): HTMLElement | undefined {
+	let stops = stopsOf(root).filter((stop) => stop !== current && stop.offsetParent !== null);
+	let from = current.getBoundingClientRect();
+	let closest = (among: HTMLElement[]) =>
+		among[
+			neighborOf(
+				among.map((stop) => stop.getBoundingClientRect()),
+				from,
+				direction,
+			)
+		];
+	let list = direction === PAD.up || direction === PAD.down ? listOf(root, current) : null;
+	let inside = list === null ? undefined : closest(stops.filter((stop) => list.contains(stop)));
+	return inside ?? closest(stops);
+}
+
 /** Moves through a menu of slots in the direction pressed, answering whether the focus is in one. */
 function moveInGrid(root: HTMLElement, direction: Direction): boolean {
 	let current = document.activeElement;
 	if (current === null || current.closest("[data-grid]") === null) return false;
-	let stops = stopsOf(root).filter((stop) => stop !== current && stop.offsetParent !== null);
-	let boxes = stops.map((stop) => stop.getBoundingClientRect());
-	let next = stops[neighborOf(boxes, current.getBoundingClientRect(), direction)];
+	let next = slotAt(root, current, direction);
 	next?.focus({ focusVisible: true });
 	next?.scrollIntoView({ block: "nearest" });
 	return true;
@@ -234,6 +272,31 @@ export function settleFocus(selector: string): void {
 	let next = menu.querySelector<HTMLElement>(selector);
 	if (next === null) moveFocus(menu, 0);
 	else next.focus({ focusVisible: true });
+}
+
+/** How fast the right stick moves what does not fit in a menu, in heights of it for each second. */
+const SCROLL_SPEED = 1.5;
+
+/**
+ * What the right stick moves: the menu itself, or else the part of it with only words to read, which no
+ * arrow reaches, or else the list the pointer is in.
+ */
+function scrollerOf(root: HTMLElement): Element | null {
+	if (isScroller(root)) return root;
+	let parts = [...root.querySelectorAll("*")].filter(isScroller);
+	let words = parts.find((part) => part.querySelector("button, input, summary, select") === null);
+	return words ?? listOf(root, document.activeElement) ?? parts[0] ?? null;
+}
+
+/** Moves a menu taller than the page with the right stick, so what no control leads to can be read as well. */
+export function scrollMenu(root: HTMLElement, pad: PadState | null, seconds: number): void {
+	let lean = pad?.axes[3] ?? 0;
+	if (Math.abs(lean) < LEAN.off) return;
+	let scroller = scrollerOf(root);
+	scroller?.scrollBy({
+		top: lean * seconds * SCROLL_SPEED * scroller.clientHeight,
+		behavior: "instant",
+	});
 }
 
 /** Applies the gamepad buttons that just went down to a menu. */

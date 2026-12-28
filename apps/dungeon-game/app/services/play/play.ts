@@ -38,7 +38,7 @@ import { Effects } from "./effects";
 import { Encounters } from "./encounters";
 import { Entrance } from "./entrance";
 import { FieldGuide } from "./field-guide";
-import { frontMenu, MenuPad } from "./focus";
+import { frontMenu, MenuPad, scrollMenu } from "./focus";
 import { switchFullScreen } from "./full-screen";
 import { Games } from "./games";
 import { HiringDesk } from "./hiring-desk";
@@ -258,6 +258,7 @@ export class Play {
 			let moves = this.#menuPad.read(pad, pressed, seconds);
 			let isCode = dialog.id === TITLE_ID && this.desk.hearPad(moves);
 			if (!isCode) this.screens.steer(dialog, moves);
+			scrollMenu(dialog, pad, seconds);
 			this.overlay.refresh(0);
 		} else if (this.status === "playing") {
 			this.#menuPad.hush(pad);
