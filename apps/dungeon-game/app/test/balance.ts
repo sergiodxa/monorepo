@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons, the gods and the ways to play them. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells|lives|ways|branches|company]`, and
+ * the money, the weapons, the gods and the ways to play them. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells|lives|ways|branches|company|belts]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 
 import type { GuildmateId } from "../services/game/guildmates/cast";
 import type { SpellId, SpellRank } from "../services/game/magic/spells";
-import type { GodId, UniqueId, WeaponKind } from "../services/game/types";
+import type { GodId, PotionKind, UniqueId, WeaponKind } from "../services/game/types";
 
 import * as COMPANY from "../services/game/allies/balance";
 import { ALLIES } from "../services/game/allies/kinds/index";
@@ -44,6 +44,13 @@ import * as WORLD from "../services/game/world/balance";
 import type { SkillName } from "./player";
 import type { FloorRecord, Holding, Person, TripRecord } from "./traveler";
 
+/** What to play again of a playthrough: before which trips, with which belts, and by how many pairs of hands. */
+interface Again {
+	before: ReadonlyArray<number>;
+	belts: ReadonlyArray<NonNullable<Person["belt"]>>;
+	hands: number;
+}
+
 /** One person and the seeds they play. */
 interface Batch {
 	person: Person;
@@ -57,6 +64,8 @@ interface Batch {
 	changes: string[];
 	/** Multiplies the experience of every deed. */
 	learns: number;
+	/** The trips to play again from the same morning, and with what belts; each belt answers with its own trips. */
+	again?: Again;
 	/** The floor where the first trip turns back; without one, the plan of a first trip decides. */
 	until?: number;
 }
@@ -172,6 +181,7 @@ async function change(changes: ReadonlyArray<string>): Promise<void> {
 
 /** Plays a batch from start to end. The players load after the numbers have changed. */
 async function play({
+	again,
 	changes,
 	learns,
 	levels = 0,
@@ -195,13 +205,27 @@ async function play({
 			let layer = { ...attributes };
 			for (let name of Object.keys(layer)) layer[name as keyof typeof layer] = LAYER_SCORE;
 			for (let index = 0; index < levels; index++) game.progress.growth.layers.push({ ...layer });
+			if (person.belt !== undefined) traveler.stock();
 			return [traveler.trip(TRIAL)];
 		}
 		let played: TripRecord[] = [];
+		let answers: TripRecord[] = [];
 		for (let index = 0; index < trips; index++) {
+			if (again?.before.includes(index + 1) === true) {
+				let morning = structuredClone(game.progress);
+				for (let hands = 1; hands <= again.hands; hands++) {
+					for (let belt of again.belts) {
+						let from = { progress: structuredClone(morning), hands: seed * 7919 + hands };
+						let other = new Traveler({ ...person, belt }, seed * 7919, from);
+						other.stock();
+						answers.push({ ...other.trip(), before: morning.deepest });
+					}
+				}
+			}
 			played.push(traveler.trip(index === 0 ? FIRST : FREELY));
 			if (played.at(-1)!.stuck !== null) break;
 		}
+		if (again !== undefined) return answers;
 		return played;
 	});
 }
@@ -419,6 +443,10 @@ interface Options {
 	pieces: ReadonlyArray<UniqueId>;
 	/** The companions of the report of company: how many each group hires, and the ones they always go with. */
 	company: ReadonlyArray<number>;
+	/** The belts of the report of belts, by their name in {@link FILLED}. */
+	belts: ReadonlyArray<string>;
+	/** The trips of a playthrough to play again with each belt. */
+	again: ReadonlyArray<number>;
 	mates: ReadonlyArray<GuildmateId>;
 	/** Whether they do what the town asks for and take neighbors down, in the report of company. */
 	helps: boolean;
@@ -813,6 +841,133 @@ async function reportCompany(options: Options): Promise<void> {
 		}));
 		let all = await sayLives(rows, options);
 		sayTeams(rows, all);
+		if (options.save !== undefined)
+			await writeFile(`${options.save}-${god}.json`, JSON.stringify(all));
+	}
+}
+
+/** The belts somebody fills, by what they carry besides potions to heal. */
+const FILLED: Readonly<Record<string, NonNullable<Person["belt"]>>> = {
+	healing: {},
+	"mana-1": { mana: 1 },
+	"mana-2": { mana: 2 },
+	"stamina-1": { stamina: 1 },
+	"stamina-2": { stamina: 2 },
+	"one-each": { mana: 1, stamina: 1 },
+};
+
+/** Prints what was drunk from each belt, and how long the spells were out of reach. */
+function sayBelts(rows: ReadonlyArray<Row>, all: ReadonlyArray<Played>): void {
+	say("\n   what was drunk on each trip");
+	table(
+		[
+			"belt",
+			"healing",
+			"mana",
+			"stamina",
+			"of the fight without mana",
+			"out of breath",
+			"coins kept a trip",
+		],
+		all.map((played, index) => {
+			let trips = played.flat();
+			let floors = trips.flatMap(({ floors }) => floors);
+			let sum = (pick: (floor: TripRecord["floors"][number]) => number) =>
+				floors.reduce((total, floor) => total + pick(floor), 0);
+			let share = (pick: (floor: TripRecord["floors"][number]) => number) =>
+				`${Math.round(
+					(100 * sum(pick)) /
+						Math.max(
+							1,
+							sum(({ fight }) => fight),
+						),
+				)}%`;
+			let each = (kind: PotionKind) =>
+				(sum(({ drunk }) => drunk[kind]) / Math.max(1, trips.length)).toFixed(2);
+			return [
+				rows[index]!.name,
+				each("potion"),
+				each("mana"),
+				each("stamina"),
+				share(({ dry }) => dry),
+				share(({ tired }) => tired),
+				Math.round(mean(trips.map(kept))),
+			];
+		}),
+	);
+}
+
+/** The hands that play each trip again. */
+const HANDS_AGAIN = 3;
+
+/** Plays the same trips of the same characters with each belt, and prints how much deeper each got than before. */
+async function replayTrips(god: GodId, options: Options): Promise<void> {
+	let { again, belts, changes, jobs, learns, seeds } = options;
+	let [skill = "average"] = options.skills;
+	let trips = Math.max(...again);
+	let plan = { before: again, belts: belts.map((name) => FILLED[name]!), hands: HANDS_AGAIN };
+	let person = { skill, god, belt: {} } satisfies Person;
+	let [played = []] = await playAll([{ person, trips, changes, learns, again: plan }], seeds, jobs);
+	let rows = belts.map((name) => ({ name, person }));
+	let all = belts.map((_, place) =>
+		played.map((answers) => answers.filter((_, index) => index % belts.length === place)),
+	);
+	let gained = ({ before = 0, deepest }: TripRecord) => Math.max(0, deepest - before);
+	table(
+		["belt", "floors gained a trip", "against the first belt", "fell"],
+		all.map((trips, place) => {
+			let ahead = trips.map((one, seed) =>
+				mean(one.map((trip, index) => gained(trip) - gained(all[0]![seed]![index]!))),
+			);
+			return [
+				rows[place]!.name,
+				mean(trips.flat().map(gained)).toFixed(2),
+				withError(ahead),
+				shareOf(trips.flat().map(({ fell }) => fell)),
+			];
+		}),
+	);
+	sayBelts(rows, all);
+	if (options.save !== undefined)
+		await writeFile(`${options.save}-${god}.json`, JSON.stringify(all));
+}
+
+/**
+ * How each belt fares: whole lives of each god or, with `--stage`, one descent until the fall of equal
+ * characters who begin with the belt full, or with `--again 10,25` those trips from the same morning. `--company` has no say here, since nobody is hired.
+ */
+async function reportBelts(options: Options): Promise<void> {
+	let { belts, changes, gods, jobs, learns, seeds, stage } = options;
+	let [skill = "average"] = options.skills;
+	let at = STAGES.find(({ level }) => level === stage);
+	for (let god of gods) {
+		let rows = belts.map((name) => ({
+			name,
+			person: { skill, god, belt: FILLED[name]! },
+		}));
+		say(`\n== ${god} (${await giftOf(god)}), ${skill}, ${seeds} seeds with each belt`);
+		if (options.again.length > 0) {
+			await replayTrips(god, options);
+			continue;
+		}
+		let all: Played[];
+		if (at === undefined) all = await sayLives(rows, options);
+		else {
+			let { levels, score } = at;
+			all = await playAll(
+				rows.map(({ person }) => ({ person, trips: 1, score, levels, changes, learns })),
+				seeds,
+				jobs,
+			);
+			table(
+				["belt", "deepest"],
+				all.map((played, index) => [
+					rows[index]!.name,
+					withError(played.flat().map(({ deepest }) => deepest)),
+				]),
+			);
+		}
+		sayBelts(rows, all);
 		if (options.save !== undefined)
 			await writeFile(`${options.save}-${god}.json`, JSON.stringify(all));
 	}
@@ -1665,6 +1820,7 @@ const REPORTS = {
 	ways: reportWays,
 	branches: reportBranches,
 	company: reportCompany,
+	belts: reportBelts,
 } as const;
 
 /** Reads everything written to this process. */
@@ -1692,6 +1848,8 @@ async function main(): Promise<void> {
 			finds: { type: "boolean", default: false },
 			save: { type: "string" },
 			company: { type: "string", default: "0,1,2" },
+			belts: { type: "string", default: "" },
+			again: { type: "string", default: "" },
 			mates: { type: "string", default: "" },
 			spells: { type: "string", default: "" },
 			helps: { type: "boolean", default: false },
@@ -1724,6 +1882,10 @@ async function main(): Promise<void> {
 		finds: values.finds,
 		save: values.save,
 		company: values.company.split(",").map(Number),
+		belts: Object.keys(FILLED).filter(
+			(one) => values.belts === "" || values.belts.split(",").includes(one),
+		),
+		again: values.again.split(",").filter(Boolean).map(Number),
 		mates: GUILDMATES.filter((one) => values.mates.split(",").includes(one)),
 		spells: (Object.keys(SPELLBOOK) as SpellId[]).filter((one) =>
 			values.spells.split(",").includes(one),

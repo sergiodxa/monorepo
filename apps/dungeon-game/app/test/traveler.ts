@@ -27,6 +27,8 @@ import type {
 	Gear,
 	Hand,
 	HeldItem,
+	PotionKind,
+	Progress,
 	Side,
 	Slot,
 	TradeId,
@@ -37,7 +39,8 @@ import type {
 } from "../services/game/types";
 import type { StyleId } from "../services/game/world/types";
 
-import { BELT, CRYSTAL_VALUES, GEAR_PRICES, GRIMOIRES, WEAPONS } from "../services/game/balance";
+import { CRYSTAL_VALUES, GEAR_PRICES, GRIMOIRES, WEAPONS } from "../services/game/balance";
+import { addItem } from "../services/game/belt";
 import { carefulWay } from "../services/game/caution/paths";
 import { placesOpen } from "../services/game/companions/board";
 import { hire, offersToday, priceOf } from "../services/game/companions/hiring";
@@ -91,6 +94,7 @@ import { escortBelow } from "../services/game/requests/escorts";
 import { signOver, speakOfRequest } from "../services/game/requests/talking";
 import { hush } from "../services/game/talk";
 import {
+	beltRoom,
 	buyGear,
 	buyItem,
 	gearPrice,
@@ -159,7 +163,12 @@ export interface Person {
 	/** Whether they do what the people of the town ask for, and take neighbors to a floor. */
 	helps?: boolean;
 	escorts?: boolean;
+	/** The potions for a fight they want on the belt; every other place is for healing, and so are the first two. */
+	belt?: Partial<Record<"mana" | "stamina", number>>;
 }
+
+/** The healing potions somebody buys before any other. */
+const HEALS_FIRST = 2;
 
 /** What a piece of a hand is, as a plan names it. */
 function kindOf(piece: HeldItem): Holding {
@@ -225,6 +234,12 @@ export interface FloorRecord {
 	met: Partial<Record<FoeSpecies, Meeting>>;
 	/** What the company did. */
 	team: TeamRecord;
+	/** The potions drunk, by their kind. */
+	drunk: Record<PotionKind, number>;
+	/** Seconds with somebody awake, and those of them with mana for no spell, and out of breath. */
+	fight: number;
+	dry: number;
+	tired: number;
 }
 
 /** How the ones of a species fared on a floor. */
@@ -283,6 +298,10 @@ export interface TripRecord extends Ledger {
 	floors: FloorRecord[];
 	/** The coins left once everything is paid. */
 	coins: number;
+	/** What ended the way down: a fall, the wounds, the bag or the gear, stepping out by mistake, or anything else. */
+	ended: string;
+	/** The deepest floor before it, for a trip played again; missing on any other. */
+	before?: number;
 	attributes: Attributes;
 	/** The experience it gave before the statue, of every attribute together. */
 	practice: number;
@@ -384,6 +403,7 @@ export class Traveler extends Player {
 	/** The level being counted, what of it is done, and the seconds below since it began. */
 	#level = { number: 1, seconds: 0, done: new Set<Milestone["kind"]>() };
 	#stuck: string | null = null;
+	#ended = "other";
 	#trips = 0;
 	#left = 0;
 	/** Whether the character fell on this trip, which stays true once somebody has carried them home. */
@@ -393,22 +413,24 @@ export class Traveler extends Player {
 
 	/**
 	 * Opens a new playthrough in the church, chooses the god there, takes the weapon in hand instead of the
-	 * gift, and registers at the Guild.
+	 * gift, and registers at the Guild. With a playthrough to go on from, it wakes up in that one instead, and
+	 * the hands that play it are another person's.
 	 */
-	constructor(person: Person, seed: number) {
-		super(new Game(seed, newProgress()), person.skill, seed);
+	constructor(person: Person, seed: number, from?: { progress: Progress; hands: number }) {
+		super(new Game(seed, from?.progress ?? newProgress()), person.skill, from?.hands ?? seed);
 		this.person = person;
 		this.onEvent = (event) => this.#note(event);
-		this.#choose(person.god);
-		let { progress } = this.game;
-		progress.gear = { ...progress.gear, ...firstHands(person), ...firstPiece(person) };
 		this.isCaller = person.isCaller === true;
 		this.isCaster = person.isCaster === true;
-		this.#learnPlanned();
 		this.isMundane = person.isMundane === true;
 		this.keepsAway = person.keepsAway ?? null;
 		this.stalks = person.stalks ?? null;
 		this.brawls = person.brawls ?? null;
+		if (from !== undefined) return;
+		this.#choose(person.god);
+		let { progress } = this.game;
+		progress.gear = { ...progress.gear, ...firstHands(person), ...firstPiece(person) };
+		this.#learnPlanned();
 		this.#register();
 	}
 
@@ -492,6 +514,7 @@ export class Traveler extends Player {
 			requests: this.#requests,
 			weapon: weaponsOf(progress.gear)[0]?.weapon ?? "fists",
 			stuck: this.#stuck,
+			ended: this.#ended,
 		};
 	}
 
@@ -528,6 +551,10 @@ export class Traveler extends Player {
 			deaths: {},
 			met: {},
 			team: noTeam(),
+			drunk: { potion: 0, mana: 0, stamina: 0 },
+			fight: 0,
+			dry: 0,
+			tired: 0,
 		};
 		this.#floors.set(floor, record);
 		return record;
@@ -551,6 +578,7 @@ export class Traveler extends Player {
 			record.wounds++;
 			record.blows[cause] = (record.blows[cause] ?? 0) + 1;
 		}
+		if (kind === "drank" && event.potion !== undefined) record.drunk[event.potion]++;
 		if (kind === "fallen") {
 			record.falls++;
 			record.deaths[cause] = (record.deaths[cause] ?? 0) + 1;
@@ -626,6 +654,11 @@ export class Traveler extends Player {
 		this.#team.begin(game);
 		super.step(controls);
 		if (game.place === "floor") {
+			if (this.foes().some(isAwake)) {
+				this.#floor.fight += 1 / 60;
+				if (this.isDry) this.#floor.dry += 1 / 60;
+				if (this.isTired) this.#floor.tired += 1 / 60;
+			}
 			this.#watch();
 			this.#team.end(game, this.#floor.team);
 		}
@@ -845,7 +878,7 @@ export class Traveler extends Player {
 		let isDone = () => {
 			if (plan.isTrial === true) return false;
 			let hasWon = game.progress.growth.mission.state === "won";
-			return hasWon || this.#isSpent() || this.time - start > plan.seconds;
+			return hasWon || this.#spent() !== null || this.time - start > plan.seconds;
 		};
 		while (game.place === "floor") {
 			let before = repairPrice(game.progress, "all");
@@ -860,6 +893,9 @@ export class Traveler extends Player {
 			this.#isLost = false;
 			if (!goesOn && (!isElsewhere || this.isFallen || this.#stuck !== null || isDone())) break;
 		}
+		this.#ended = this.isFallen
+			? "fell"
+			: (this.#spent() ?? (game.place === "floor" ? "other" : "left"));
 		if (this.isFallen || this.#stuck !== null || game.place !== "floor") return;
 		this.#comeBack();
 	}
@@ -972,17 +1008,17 @@ export class Traveler extends Player {
 		}
 	}
 
-	/** Whether the wounds, the gear or the bag send the player home. */
-	#isSpent(): boolean {
+	/** What sends the player home: the wounds, the bag or the gear; null while nothing does. */
+	#spent(): "wounds" | "bag" | "gear" | null {
 		let { hero, progress } = this.game;
 		let { patience, thrift } = this.skill;
-		if (hero.potions === 0 && hero.wounds >= patience) return true;
-		if (roomIn(progress, "bag") === 0) return true;
+		if (hero.potions === 0 && hero.wounds >= patience) return "wounds";
+		if (roomIn(progress, "bag") === 0) return "bag";
 		let { body, weapon } = this.#conditions();
-		return (
+		let isWorn =
 			weapon < Math.min(thrift, this.#worst.weapon - 0.15) ||
-			body < Math.min(thrift, this.#worst.body - 0.15)
-		);
+			body < Math.min(thrift, this.#worst.body - 0.15);
+		return isWorn ? "gear" : null;
 	}
 
 	/** Comes back to the town: with the return stone when badly wounded, and otherwise on foot. */
@@ -990,7 +1026,10 @@ export class Traveler extends Player {
 		let { game } = this;
 		let { belt } = game.progress;
 		if (belt.stones > 0 && (game.hero.wounds >= 2 || game.floor > 6)) {
-			if (belt.selected !== "stone") this.step({ swap: true });
+			for (let tries = 0; tries < 4 && belt.selected !== "stone"; tries++) {
+				this.step({ swap: true });
+				this.step();
+			}
 			for (let i = 0; i < 600 && game.place === "floor" && !this.isFallen; i++) {
 				if (this.foes().some(isAwake)) this.fight();
 				else this.step({ item: i % 60 === 1 });
@@ -1182,7 +1221,7 @@ export class Traveler extends Player {
 			game.closeTrade();
 		}
 		let merchant = this.#service("merchant");
-		if (merchant === undefined || progress.belt.potions === BELT.potions) return true;
+		if (merchant === undefined || beltRoom(progress, "potion") === 0) return true;
 		if (progress.coins < itemPrice("potion", progress)) return true;
 		if (!this.#use(merchant)) return false;
 		this.#fillBelt();
@@ -1211,8 +1250,10 @@ export class Traveler extends Player {
 	#treat(): boolean {
 		let { game } = this;
 		let { belt } = game.progress;
-		if (game.hero.wounds > 0 && belt.potions > 0 && belt.selected !== "potion") {
+		for (let tries = 0; tries < 4 && game.hero.wounds > 0 && belt.potions > 0; tries++) {
+			if (belt.selected === "potion") break;
 			this.step({ swap: true });
+			this.step();
 		}
 		for (let tries = 0; tries < 6 && game.hero.wounds > 0 && belt.potions > 0; tries++) {
 			this.step({ item: true });
@@ -1522,12 +1563,31 @@ export class Traveler extends Player {
 		}
 	}
 
+	/** The next potion somebody buys, by what they want on the belt, or null when it is full. */
+	#nextPotion(): PotionKind | null {
+		let { progress } = this.game;
+		let { belt } = progress;
+		if (beltRoom(progress, "potion") === 0) return null;
+		if (belt.potions < HEALS_FIRST) return "potion";
+		let { mana = 0, stamina = 0 } = this.person.belt ?? {};
+		if (belt.mana < mana) return "mana";
+		return belt.stamina < stamina ? "stamina" : "potion";
+	}
+
 	/** Buys potions until the belt is full. */
 	#fillBelt(): void {
 		let { progress } = this.game;
-		while (progress.belt.potions < BELT.potions) {
-			if (!this.#pay("potions", buyItem(progress, "potion"))) break;
+		for (let next = this.#nextPotion(); next !== null; next = this.#nextPotion()) {
+			if (!this.#pay("potions", buyItem(progress, next))) break;
 		}
+	}
+
+	/** Changes the belt for a full one for nothing, for a trial that starts at the door of the dungeon. */
+	stock(): void {
+		let { belt } = this.game.progress;
+		Object.assign(belt, { potions: 0, mana: 0, stamina: 0, selected: "potion" });
+		for (let next = this.#nextPotion(); next !== null; next = this.#nextPotion())
+			addItem(belt, next);
 	}
 
 	/** Has the smith make the next material of whatever is furthest behind, once the coins allow it. */

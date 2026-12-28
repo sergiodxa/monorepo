@@ -15,16 +15,18 @@ import type { Game } from "../services/game/engine";
 import type { SpellId } from "../services/game/magic/spells";
 import type {
 	Controls,
+	Fixture,
 	Foe,
 	GameEvent,
 	GodId,
 	Hand,
+	PotionKind,
 	Vector,
 	WeaponKind,
 } from "../services/game/types";
 
 import { calledBy } from "../services/game/allies/kinds/index";
-import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
+import { FIXED_STEP, ILLAPA, MANA_POTION, STAMINA_COST } from "../services/game/balance";
 import { dangersOf } from "../services/game/caution/dangers";
 import { hazardsOf } from "../services/game/caution/hazards";
 import { carefulWay, isMarred, isNasty } from "../services/game/caution/paths";
@@ -33,6 +35,7 @@ import { KNEELING } from "../services/game/companions/balance";
 import { NO_CONTROLS } from "../services/game/engine";
 import { plightOf } from "../services/game/favors";
 import { isClear, isDeep, isInSight, isSolid, sizeOf, TILE } from "../services/game/floor";
+import { isBoss } from "../services/game/foes/bosses";
 import { isAshes } from "../services/game/foes/falls";
 import { mindOf } from "../services/game/foes/mind";
 import {
@@ -265,6 +268,31 @@ const PROTECTS = 50;
  */
 const AIDS = { calm: 80, near: 20, spare: 4, close: 34 } as const;
 
+/**
+ * When somebody drinks for the fight: how far every foe has to be for each potion, in pixels; how far they
+ * keep from a way out while they back away for it, and for how many seconds; and the foes awake, or the life
+ * of one, that make a fight worth a potion of stamina for
+ * whoever is tired.
+ */
+const DRINKS = {
+	exits: 60,
+	mana: 65,
+	backs: 4,
+	stamina: 50,
+	foes: 2,
+	life: 0.8,
+} as const;
+
+/** Steps between seeing what the belt has in hand and the next press. */
+const LOOKS_AT_BELT = 6;
+
+/** What takes whoever steps on it somewhere else. */
+const WAYS_OUT: ReadonlySet<Fixture["kind"]> = new Set<Fixture["kind"]>([
+	"passage",
+	"stairs-down",
+	"stairs-up",
+]);
+
 /** Holds the buttons of one game. */
 export class Player {
 	/** Seconds played. */
@@ -286,6 +314,10 @@ export class Player {
 	brawls: boolean | null = null;
 	protected tick = 0;
 	#isResting = false;
+	/** The step they last pressed something of the belt. */
+	#touched = -Infinity;
+	/** When they began to back away to drink mana, or null while they do not. */
+	#dryFrom: number | null = null;
 	#random: SeededRandom;
 	#answers = new Map<object | string, Answer | null>();
 	/** The hand holding a charged attack back, while it does. */
@@ -424,8 +456,10 @@ export class Player {
 		this.#goal = target ?? null;
 		if (target === undefined) return near[0] === undefined ? {} : this.#bait(near[0]);
 		let distance = Math.hypot(target.x - hero.x, target.y - hero.y);
-		if (hero.wounds > 0 && hero.potions > 0 && distance > 90 && danger === undefined) {
-			return { item: this.tick % 6 === 0 };
+		let thirst = danger === undefined ? this.#thirst(distance) : null;
+		if (thirst !== null) return this.#drink(thirst);
+		if (danger === undefined && this.#makesRoom()) {
+			return { move: this.#wayOut(target), run: hero.stamina > 50 };
 		}
 		let magic = this.isMundane
 			? null
@@ -455,6 +489,73 @@ export class Player {
 			return this.#stalk(target, distance);
 		}
 		return this.#strike(target, distance);
+	}
+
+	/** Whether they are holding back until their stamina returns. */
+	get isTired(): boolean {
+		return this.#isResting;
+	}
+
+	/** Whether they know spells and have mana for none of them. */
+	get isDry(): boolean {
+		let { magic } = this.game;
+		let known = magic.progress.slots.flatMap((_, slot) => magic.status(slot) ?? []);
+		return known.length > 0 && !known.some(({ affordable }) => affordable);
+	}
+
+	/**
+	 * What somebody would drink with the nearest foe this far away: to heal first, mana once there is none
+	 * for any spell and the potion is not wasted, and stamina before a
+	 * boss or a crowd, or when they tire in a fight that will last.
+	 */
+	#thirst(distance: number): PotionKind | null {
+		let { hero, progress } = this.game;
+		let { belt } = progress;
+		if (hero.wounds > 0 && belt.potions > 0 && distance > 90) return "potion";
+		let awake = this.foes().filter(isAwake);
+		if (awake.length === 0) return null;
+		if (this.#wantsMana() && distance > DRINKS.mana) return "mana";
+		let isTired = this.#isResting || hero.stamina < this.skill.reserve + 10;
+		let isLong = awake.length >= DRINKS.foes || awake.some(({ life }) => life > DRINKS.life);
+		let isHard = awake.length > DRINKS.foes || awake.some(({ species }) => isBoss(species));
+		let isWorth = isHard || (isLong && isTired);
+		if (belt.stamina === 0 || (hero.tireless ?? 0) > 0 || !isWorth) return null;
+		return distance > DRINKS.stamina ? "stamina" : null;
+	}
+
+	/** Whether they carry mana to drink and have none for any spell, with most of a potion to gain from it. */
+	#wantsMana(): boolean {
+		let { magic, magicStats, progress } = this.game;
+		let hasRoom = magic.mana <= magicStats.mana * (1 - Math.min(0.5, MANA_POTION.share));
+		return progress.belt.mana > 0 && !this.isMundane && !this.#isBout && this.isDry && hasRoom;
+	}
+
+	/** Whether they step away from whoever is near to drink mana, which they give up after some seconds. */
+	#makesRoom(): boolean {
+		let { hero, room } = this.game;
+		let isLeaving = room.fixtures.some(
+			({ kind, x, y }) => WAYS_OUT.has(kind) && Math.hypot(x - hero.x, y - hero.y) < DRINKS.exits,
+		);
+		if (isLeaving || !this.#wantsMana() || !this.foes().some(isAwake)) {
+			this.#dryFrom = null;
+			return false;
+		}
+		this.#dryFrom ??= this.time;
+		return this.time - this.#dryFrom < DRINKS.backs;
+	}
+
+	/**
+	 * Presses what chooses a potion on the belt, and then what drinks it. They see what the belt has in hand
+	 * before each press, so the return stone is never the one they use and no second potion follows the first.
+	 */
+	#drink(potion: PotionKind): Partial<Controls> {
+		let { belt } = this.game.progress;
+		let isSettled = this.tick - this.#touched > this.skill.delay + LOOKS_AT_BELT;
+		let isChosen = belt.selected === potion;
+		if (isChosen && potion === "potion" && isSettled) return { item: this.tick % 6 === 0 };
+		if (!isSettled || this.game.hero.action.kind === "drink") return {};
+		this.#touched = this.tick;
+		return isChosen ? { item: true } : { swap: true };
 	}
 
 	/**
