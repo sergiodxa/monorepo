@@ -8,20 +8,27 @@
 
 import { isFailure } from "@sdxc/result";
 
-import type { SpellId } from "~/app/services/game/magic/spells";
+import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
 
 import { placeOf, shelve, shelveAll, takeBook } from "~/app/services/game/library";
-import { SPELLS } from "~/app/services/game/magic/spells";
+import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 
 import type { Play } from "./play";
 
-import { pointAt } from "./focus";
+import { pointAt, pointTo } from "./focus";
 import { spellName } from "./magic-texts";
+
+/** What starts the value of the button of a branch. The rest of it is the branch. */
+export const BRANCH_INTENT = "branch:";
 
 /** The library of one page. */
 export class Bookcase {
 	/** What just happened, written each time it is shown so it follows a change of language. */
 	says: () => string = () => "";
+	/** The branch whose books are in sight. */
+	branch: SpellElement = SPELL_ELEMENTS[0]!;
+	/** The book the pointer is on, or null while it is on the shelves. */
+	spell: SpellId | null = null;
 	#play: Play;
 
 	/** Opens the library of the character of a page. */
@@ -31,7 +38,35 @@ export class Bookcase {
 
 	/** Steps up to the shelves. */
 	open(): void {
+		this.branch = SPELL_ELEMENTS[0]!;
+		this.spell = null;
 		this.says = () => this.#play.t("belongings.library.greeting");
+	}
+
+	/** Follows the pointer: over a branch its books are in sight, and over a book what is told of it. */
+	point(branch: SpellElement | null, spell: SpellId | null): void {
+		let next = spell === null ? (branch ?? this.branch) : SPELLBOOK[spell].element;
+		if (next === this.branch && spell === this.spell) return;
+		this.branch = next;
+		this.spell = spell;
+		void this.#play.update();
+	}
+
+	/** Goes in among the books of a branch, with the pointer on the first one. */
+	async enter(branch: SpellElement): Promise<void> {
+		let first = SPELLS.find((spell) => SPELLBOOK[spell].element === branch)!;
+		this.branch = branch;
+		this.spell = first;
+		await this.#play.update();
+		pointAt(first);
+	}
+
+	/** Goes back from the books to the shelves, answering whether the pointer was among them. */
+	stepOut(): boolean {
+		if (this.spell === null) return false;
+		this.spell = null;
+		void this.#play.update().then(() => pointTo(`button[value="${BRANCH_INTENT}${this.branch}"]`));
+		return true;
 	}
 
 	/** Steps away, and lets the game go on. */

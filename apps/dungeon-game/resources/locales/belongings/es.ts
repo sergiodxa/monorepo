@@ -253,6 +253,12 @@ export default {
 		taken: "En tu bolsa: {$spell}.",
 		bagFull: "Tu bolsa está llena. El libro queda acá.",
 		learned: "Aprendiste {$spell}, y su libro se gastó.",
+		branches: "Las ramas",
+		/** How many of the four of a branch were got. */
+		branch: "{$branch}: {$count} de {$most}",
+		/** What pressing a branch does, and the way back from its books. */
+		see: "Ver sus libros",
+		shelves: "Volver a los estantes",
 		complete: "{$branch}, completa",
 		known: "Lo sabés",
 		here: "Su libro está acá.",

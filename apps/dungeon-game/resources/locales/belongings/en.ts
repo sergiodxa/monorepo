@@ -249,6 +249,12 @@ export default {
 		taken: "In your bag: {$spell}.",
 		bagFull: "Your bag is full. The book stays here.",
 		learned: "You learned {$spell}, and its book is spent.",
+		branches: "The branches",
+		/** How many of the four of a branch were got. */
+		branch: "{$branch}: {$count} of {$most}",
+		/** What pressing a branch does, and the way back from its books. */
+		see: "See its books",
+		shelves: "Back to the shelves",
 		complete: "{$branch}, complete",
 		known: "You know it",
 		here: "Its book is here.",

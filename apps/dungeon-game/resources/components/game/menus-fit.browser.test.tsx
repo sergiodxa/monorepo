@@ -18,7 +18,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 
 import { newProgress } from "~/app/services/game/engine";
 import { noMagic } from "~/app/services/game/magic/progress";
-import { SPELLS } from "~/app/services/game/magic/spells";
+import { SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { translatorFor } from "~/app/services/play/language";
 import { nextText, spellName } from "~/app/services/play/magic-texts";
 import { DEFAULT_OPTIONS } from "~/app/services/play/options";
@@ -79,9 +79,23 @@ describe.each([
 		let progress = newProgress();
 		progress.library.got = SPELLS.map((spell) => ({ spell, from: { kind: "shop" } }));
 		let says = t("belongings.library.greeting");
-		expect(await hiddenOf(<LibraryMenu id="library" t={t} progress={progress} says={says} />)).toBe(
-			0,
-		);
+		let heights = new Set<number>();
+		for (let spell of [null, ...SPELLS]) {
+			let menu = (
+				<LibraryMenu
+					id="library"
+					t={t}
+					progress={progress}
+					says={says}
+					branch={spell === null ? "fire" : SPELLBOOK[spell].element}
+					spell={spell}
+					device="keyboard"
+				/>
+			);
+			expect(await hiddenOf(menu), String(spell)).toBe(0);
+			heights.add(document.querySelector("dialog")!.clientHeight);
+		}
+		expect(heights.size, "it stays as tall whatever book the pointer is on").toBe(1);
 	});
 
 	test.each(["en", "es"] as const)("the spells fit in %s, longest texts first", async (locale) => {

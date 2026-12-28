@@ -1,6 +1,6 @@
 /**
- * The library at home as one board: a column for each branch of magic and a place for each of its ranks,
- * with the book in it, its faded cover once it was got, or a dark gap. The chosen one tells its story.
+ * The library at home as the bookcase it is: three shelves with the books of each branch standing over its
+ * sign, and beside them the four books of one branch, by name, with the story of the one chosen.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,42 +12,54 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { LibraryPlace } from "~/app/services/game/library";
-import type { SpellElement, SpellRank } from "~/app/services/game/magic/spells";
+import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
 import type { Progress } from "~/app/services/game/types";
+import type { Device } from "~/app/services/play/input";
+import type { Palette } from "~/resources/art/sprite";
 
 import { isBranchComplete, placeOf } from "~/app/services/game/library";
 import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
+import { BRANCH_INTENT } from "~/app/services/play/bookcase";
+import { OFFER_INTENT } from "~/app/services/play/focus";
 import { spellName } from "~/app/services/play/magic-texts";
-import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
+import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { LOOT_ICONS } from "~/resources/art/loot-icons";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
+import { spineOf } from "~/resources/art/spines";
 
 import { GameDialog } from "./game-dialog";
-import { Slot } from "./item-slot";
+import { MenuHint } from "./hint";
 import { Choice } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 import { BranchEmblem } from "./spell-details";
 
-/** The side of a place, which holds a cover of sixteen pixels, and the larger one of an upright phone. */
-const PLACE = { side: 18, narrow: 22 } as const;
+/** What the button that goes back to the shelves says to the page. */
+export const SHELVES_INTENT = "library-shelves";
 
-/** The width of the board. */
-const BOARD = "calc(var(--place) * var(--branches))";
+/** How many branches stand on each shelf. */
+const ACROSS = 7;
 
-/** How many branches go side by side when they take some rows. */
-function branchesIn(rows: number): string {
-	return String(Math.ceil(SPELL_ELEMENTS.length / rows));
-}
+/** The size of the part of a shelf that a branch takes. */
+const BAY = { width: 30, narrow: 28, height: 50, foot: 12 } as const;
 
-/** What an upright phone shows around the board, with the foot and the buttons. */
-const AROUND = 202;
+/** The wood of the bookcase, from its light edge to the back that the books stand against. */
+const WOOD = { light: "#b87c48", face: "#855230", dark: "#4c2c20", back: "#1a1016" } as const;
 
-/** How tall the board can be on an upright phone before it scrolls by itself. */
-const BOARD_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)})`;
+/** The least a book row takes, and more under a finger. */
+const ROW = `max(${px(18)}, var(--finger, 0px))`;
 
-/** The same on a phone held sideways, where the foot goes beside it. */
-const SHORT_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(78)} - var(--finger, 0px))`;
+/** Where each thing goes: the bookcase, and beside it the books of a branch over what is told of one. */
+const PLACES = '"title title" "says says" "case books" "case about" "leave about"';
+
+/** The same where there is no room for both: the books take the place of the bookcase. */
+const SMALL_PLACES = '"title" "says" "case" "about" "leave"';
+
+/** The same on a phone held sideways, where the books of a branch have what is told of one beside them. */
+const SIDEWAYS_PLACES = '"case title" "case says" "case about" "case leave"';
+
+/** The styles of a page too narrow for the bookcase and the books side by side: an upright phone or a squarish page. */
+const SMALL = "@media (width < 500px), (height >= 480px) and (max-aspect-ratio: 3/2)";
 
 /** The mark of a branch with its four spells got. */
 const STAR = {
@@ -61,11 +73,17 @@ const ARROW = {
 	palette: { o: "#0a0818", w: "#ffffff", g: "#b0f080" },
 } as const;
 
-/** A dot for each rank, from one for the simplest, in the gap of a spell never got. */
-function dotsOf(rank: SpellRank): string[] {
-	let count = SPELL_RANKS.indexOf(rank) + 1;
-	return ["dd".padEnd(count * 3 - 1, ".dd"), "dd".padEnd(count * 3 - 1, ".dd")];
-}
+/** The cover of a book never got: only its shape. */
+const UNKNOWN: Palette = {
+	...Object.fromEntries(Array.from("cCDgwdxyz", (key) => [key, "#1c2150"])),
+	o: "#262c66",
+};
+
+/** The mark of a spell the character knows. */
+const TICK = {
+	grid: ["......g", ".....gg", ".g..gg.", ".gggg..", "..gg..."],
+	palette: { g: INK.rise },
+} as const;
 
 /** The texts of where a book the character has at hand is, and of a second one. */
 const AT_HAND = {
@@ -95,54 +113,26 @@ namespace PlaceDetails {
 	}
 }
 
-/** What the foot tells of a place. One never got keeps the name of its spell to itself. */
+/** What the library tells of a book. One never got keeps the name of its spell to itself. */
 export function PlaceDetails(handle: Handle<PlaceDetails.Props>) {
 	return () => {
 		let { place, t } = handle.props;
-		let { isKnown, spell, state } = place;
-		let { element, rank } = SPELLBOOK[spell];
-		let kind = `${t(`magic.elements.${element}`)}, ${t(`magic.ranks.${rank}`)}`;
+		let { spell, state } = place;
 		if (state === "never") {
-			return (
-				<span mix={css({ display: "grid" })}>
-					<span mix={css({ display: "flex", alignItems: "center", gap: px(4), color: "#ffffff" })}>
-						<BranchEmblem branch={element} />
-						{kind}
-					</span>
-					<span mix={css({ color: INK.quiet })}>{t("belongings.library.never")}</span>
-				</span>
-			);
+			return <div mix={css({ color: INK.quiet })}>{t("belongings.library.never")}</div>;
 		}
 		let book = bookText(t, place);
 		return (
-			<span mix={css({ display: "grid" })}>
-				<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(8) })}>
-					<span mix={css({ color: "#ffffff" })}>{spellName(t, spell)}</span>
-					<span mix={css({ display: "flex", alignItems: "center", gap: px(4), color: INK.quiet })}>
-						<BranchEmblem branch={element} />
-						{kind}
-					</span>
-					{isKnown ? (
-						<span mix={css({ color: INK.rise })}>{t("belongings.library.known")}</span>
-					) : null}
-				</span>
-				<span>{t(`magic.spells.${spell}.about`)}</span>
-				<span mix={css({ color: INK.quiet })}>{originText(t, place)}</span>
-				{book === null ? null : <span mix={css({ color: INK.gold })}>{book}</span>}
-			</span>
+			<>
+				<div>{t(`magic.spells.${spell}.about`)}</div>
+				<div mix={css({ color: INK.quiet })}>{originText(t, place)}</div>
+				{book === null ? null : <div mix={css({ color: INK.gold })}>{book}</div>}
+			</>
 		);
 	};
 }
 
-namespace BookPlace {
-	export interface Props {
-		t: I18n["t"];
-		place: LibraryPlace;
-		autofocus: boolean;
-	}
-}
-
-/** What a screen reader hears of a place, in the words of its foot. */
+/** What a screen reader hears of a place, in the words the library tells of it. */
 function labelOf(t: I18n["t"], place: LibraryPlace): string {
 	let { isKnown, spell, state } = place;
 	let { element, rank } = SPELLBOOK[spell];
@@ -153,89 +143,161 @@ function labelOf(t: I18n["t"], place: LibraryPlace): string {
 	return `${spellName(t, spell)}. ${kind}. ${known}${originText(t, place)} ${book}`;
 }
 
-/** The place of a spell: its book, its cover faded, or a gap with a dot for each rank. */
-export function BookPlace(handle: Handle<BookPlace.Props>) {
+/** The spells of a branch, from basic to ancestral. */
+function spellsOf(element: SpellElement): SpellId[] {
+	let spells = SPELLS.filter((spell) => SPELLBOOK[spell].element === element);
+	return SPELL_RANKS.map((rank) => spells.find((one) => SPELLBOOK[one].rank === rank)!);
+}
+
+/** How many of the spells of a branch were ever got. */
+function gotOf(progress: Progress, element: SpellElement): number {
+	return progress.library.got.filter(({ spell }) => SPELLBOOK[spell].element === element).length;
+}
+
+namespace BookRow {
+	export interface Props {
+		t: I18n["t"];
+		place: LibraryPlace;
+	}
+}
+
+/** One of the books of a branch: its cover and its name, faded once the book is gone, or only its shape. */
+export function BookRow(handle: Handle<BookRow.Props>) {
 	return () => {
-		let { autofocus, place, t } = handle.props;
-		let { carried, spell, state } = place;
+		let { place, t } = handle.props;
+		let { carried, isKnown, spell, state } = place;
 		let { element, rank } = SPELLBOOK[spell];
 		let cover = LOOT_ICONS[`grimoire-${element}`];
 		let canTake = state === "here" || carried !== null;
 		return (
-			<Slot
-				id={spell}
-				label={labelOf(t, place)}
-				isEmpty={!canTake}
-				autofocus={autofocus}
-				foot={<PlaceDetails t={t} place={place} />}
+			<button
+				type="button"
+				name="intent"
+				value={`${OFFER_INTENT}${spell}`}
+				aria-label={labelOf(t, place)}
+				aria-disabled={canTake ? undefined : "true"}
+				data-offer
+				style={{ "--ink": state === "here" ? INK.text : INK.faint }}
+				mix={css({
+					display: "flex",
+					alignItems: "center",
+					gap: px(4),
+					minBlockSize: ROW,
+					margin: "0",
+					padding: `0 ${px(3)} 0 ${px(1)}`,
+					border: "0",
+					background: "none",
+					color: "var(--ink)",
+					textTransform: "inherit",
+					textAlign: "start",
+					cursor: "pointer",
+					"&:focus": { outline: "none", color: "#ffffff", background: INK.row },
+				})}
 			>
-				{state === "never" ? (
-					<span mix={css({ gridArea: "1 / 1", placeSelf: "center" })}>
-						<PixelIcon grid={dotsOf(rank)} palette={{ d: "#3a4488" }} />
-					</span>
-				) : (
+				<span mix={css({ display: "grid" })}>
 					<span
-						style={{ opacity: state === "here" ? "1" : "0.35" }}
-						mix={css({ gridArea: "1 / 1", placeSelf: "center" })}
+						style={{ opacity: state === "away" ? "0.4" : "1" }}
+						mix={css({ gridArea: "1 / 1" })}
 					>
-						<PixelIcon grid={cover.grid} palette={cover.palette} />
+						<PixelIcon grid={cover.grid} palette={state === "never" ? UNKNOWN : cover.palette} />
 					</span>
-				)}
-				{carried === null || state === "here" ? null : (
-					<span mix={css({ gridArea: "1 / 1", placeSelf: "end" })}>
-						<PixelIcon grid={ARROW.grid} palette={ARROW.palette} />
-					</span>
-				)}
-			</Slot>
+					{carried === null || state === "here" ? null : (
+						<span mix={css({ gridArea: "1 / 1", placeSelf: "end" })}>
+							<PixelIcon grid={ARROW.grid} palette={ARROW.palette} />
+						</span>
+					)}
+				</span>
+				<span mix={css({ flex: "1" })}>
+					{state === "never" ? t(`magic.ranks.${rank}`) : spellName(t, spell)}
+				</span>
+				{isKnown ? <PixelIcon grid={TICK.grid} palette={TICK.palette} /> : null}
+			</button>
 		);
 	};
 }
 
-namespace Branch {
+namespace Bay {
 	export interface Props {
 		t: I18n["t"];
 		element: SpellElement;
 		progress: Progress;
+		/** Whether its books are the ones the pointer is among. */
+		isOpen: boolean;
+		/** The id of the list of its books. */
+		controls: string;
 	}
 }
 
-/** The four places of a branch under its sign, with a star beside it once it is complete. */
-export function Branch(handle: Handle<Branch.Props>) {
+/** The part of a shelf with the books of a branch standing in it, over its sign, with a star once it is complete. */
+export function Bay(handle: Handle<Bay.Props>) {
 	return () => {
-		let { element, progress, t } = handle.props;
+		let { controls, element, isOpen, progress, t } = handle.props;
 		let { cover, sign } = BRANCH_LOOKS[element];
 		let isComplete = isBranchComplete(progress.library, element);
-		let name = t(`magic.elements.${element}`);
-		let spells = SPELLS.filter((spell) => SPELLBOOK[spell].element === element);
+		let branch = t(`magic.elements.${element}`);
+		let count = gotOf(progress, element);
 		return (
-			<section
-				aria-label={isComplete ? t("belongings.library.complete", { branch: name }) : name}
-				mix={css({ display: "grid", justifyItems: "center" })}
+			<button
+				type="button"
+				name="intent"
+				value={`${BRANCH_INTENT}${element}`}
+				autofocus={element === SPELL_ELEMENTS[0]}
+				aria-label={
+					isComplete
+						? t("belongings.library.complete", { branch })
+						: t("belongings.library.branch", { branch, count, most: SPELL_RANKS.length })
+				}
+				aria-expanded={isOpen ? "true" : "false"}
+				aria-controls={controls}
+				mix={css({
+					display: "grid",
+					gridTemplateRows: `minmax(0, 1fr) ${px(BAY.foot)}`,
+					blockSize: px(BAY.height),
+					margin: "0",
+					padding: "0",
+					border: "0",
+					background: WOOD.back,
+					boxShadow: `inset ${px(-1)} 0 0 ${WOOD.dark}`,
+					cursor: "pointer",
+					"&:focus": {
+						zIndex: "1",
+						background: INK.row,
+						outline: `${px(1)} solid #ffffff`,
+					},
+					"&[aria-expanded=true]": {
+						zIndex: "1",
+						background: INK.row,
+						outline: `${px(1)} solid ${INK.gold}`,
+					},
+				})}
 			>
+				<span mix={css({ display: "flex", justifyContent: "center", alignItems: "end" })}>
+					{spellsOf(element).map((spell) => {
+						let { state } = placeOf(progress, spell);
+						let back = spineOf(element, SPELLBOOK[spell].rank, state !== "never");
+						return (
+							<span key={spell} style={{ opacity: state === "away" ? "0.4" : "1" }}>
+								<PixelIcon grid={back.grid} palette={back.palette} />
+							</span>
+						);
+					})}
+				</span>
 				<span
-					aria-hidden="true"
 					mix={css({
 						display: "flex",
+						justifyContent: "center",
 						alignItems: "center",
-						gap: px(1),
-						blockSize: px(10),
+						gap: px(2),
+						background: WOOD.face,
+						boxShadow: `inset 0 ${px(1)} 0 ${WOOD.light}, inset 0 ${px(-1)} 0 ${WOOD.dark}`,
 					})}
 				>
-					<PixelIcon grid={sign} palette={cover} />
+					<span mix={css({ paddingInline: px(2), background: WOOD.back })}>
+						<PixelIcon grid={sign} palette={cover} />
+					</span>
 					{isComplete ? <PixelIcon grid={STAR.grid} palette={STAR.palette} /> : null}
 				</span>
-				{SPELL_RANKS.map((rank) => {
-					let spell = spells.find((one) => SPELLBOOK[one].rank === rank)!;
-					return (
-						<BookPlace
-							key={spell}
-							t={t}
-							place={placeOf(progress, spell)}
-							autofocus={spell === SPELLS[0]}
-						/>
-					);
-				})}
-			</section>
+			</button>
 		);
 	};
 }
@@ -247,88 +309,201 @@ namespace LibraryMenu {
 		progress: Progress;
 		/** What just happened. */
 		says: string;
+		/** The branch whose books are in sight. */
+		branch: SpellElement;
+		/** The book the pointer is on, or null while it is on the shelves. */
+		spell: SpellId | null;
+		/** The device whose buttons it shows. */
+		device: Device;
 	}
 }
 
 /**
- * Shows the library. The page listens to its bubbling `click` events. What the foot tells goes beside
- * the board, or under it on an upright phone.
+ * Shows the library. The page answers its bubbling `click` and `focusin` events. Moving along the shelves
+ * shows the books of each branch, and pressing one goes in among them.
  */
 export function LibraryMenu(handle: Handle<LibraryMenu.Props>) {
 	return () => {
-		let { id, progress, says, t } = handle.props;
+		let { branch, device, id, progress, says, spell, t } = handle.props;
+		let isOpen = spell !== null;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
 					<div
 						data-grid
+						style={{ "--closed": isOpen ? "none" : "grid", "--open": isOpen ? "grid" : "none" }}
 						mix={css({
-							position: "relative",
-							boxSizing: "border-box",
-							inlineSize: atMost(360),
-							"--place": px(PLACE.side),
-							"--foot": "100%",
-							"--under": "0px",
-							"--aside": `calc(${BOARD} + ${px(8)})`,
-							"--branches": branchesIn(2),
-							[NARROW]: {
-								inlineSize: atMost(206),
-								paddingBlockEnd: "var(--foot)",
-								"--place": px(PLACE.narrow),
-								"--foot": px(106),
-								"--aside": "0px",
-								"--branches": branchesIn(3),
+							display: "grid",
+							gridTemplateAreas: PLACES,
+							gridTemplateColumns: `max-content minmax(0, 1fr)`,
+							gridTemplateRows: "auto auto auto 1fr auto",
+							columnGap: px(8),
+							inlineSize: atMost(395),
+							"--bay": px(BAY.width),
+							[SMALL]: {
+								gridTemplateAreas: SMALL_PLACES,
+								gridTemplateColumns: "minmax(0, 1fr)",
+								gridTemplateRows: "none",
+								inlineSize: atMost(214),
+							},
+							[NARROW]: { inlineSize: atMost(206), "--bay": px(BAY.narrow) },
+							[SIDEWAYS]: {
+								gridTemplateAreas: SIDEWAYS_PLACES,
+								gridTemplateColumns: `${px(BAY.width * ACROSS + 4)} minmax(0, 1fr)`,
+								gridTemplateRows: "auto auto 1fr auto",
+								inlineSize: atMost(400),
 							},
 						})}
 					>
-						<div mix={css({ inlineSize: BOARD, [NARROW]: { inlineSize: "auto" } })}>
-							<div mix={css({ display: "flex", justifyContent: "space-between", gap: px(4) })}>
-								<Heading id={`${id}-title`}>{t("belongings.library.title")}</Heading>
-								<span mix={css({ color: "#ffffff", whiteSpace: "nowrap" })}>
-									{t("belongings.library.count", {
-										count: progress.library.got.length,
-										most: SPELLS.length,
-									})}
-								</span>
-							</div>
-							<p
-								role="status"
-								mix={css({
-									margin: "0",
-									minBlockSize: "2lh",
+						<div
+							mix={css({
+								gridArea: "title",
+								display: "flex",
+								flexWrap: "wrap",
+								justifyContent: "space-between",
+								columnGap: px(8),
+							})}
+						>
+							<Heading id={`${id}-title`}>{t("belongings.library.title")}</Heading>
+							<span mix={css({ color: "#ffffff", whiteSpace: "nowrap" })}>
+								{t("belongings.library.count", {
+									count: progress.library.got.length,
+									most: SPELLS.length,
 								})}
-							>
-								{says}
-							</p>
+							</span>
+						</div>
+						<p
+							role="status"
+							mix={css({
+								gridArea: "says",
+								minBlockSize: "1lh",
+								margin: `0 0 ${px(4)}`,
+								color: INK.quiet,
+								[SMALL]: { minBlockSize: "2lh" },
+								[SIDEWAYS]: { display: "var(--closed)" },
+							})}
+						>
+							{says}
+						</p>
+						<div
+							role="group"
+							aria-label={t("belongings.library.branches")}
+							data-resting={isOpen ? "" : undefined}
+							mix={css({
+								gridArea: "case",
+								display: "grid",
+								gridTemplateColumns: `repeat(${ACROSS}, var(--bay))`,
+								alignSelf: "start",
+								justifySelf: "center",
+								border: `${px(2)} solid ${WOOD.face}`,
+								outline: `${px(1)} solid ${INK.seam}`,
+								[SMALL]: { display: "var(--closed)" },
+								[SIDEWAYS]: { display: "var(--closed)" },
+							})}
+						>
+							{SPELL_ELEMENTS.map((element) => (
+								<Bay
+									key={element}
+									t={t}
+									element={element}
+									progress={progress}
+									isOpen={isOpen && element === branch}
+									controls={`${id}-books`}
+								/>
+							))}
+						</div>
+						<div
+							id={`${id}-books`}
+							role="group"
+							aria-label={t(`magic.elements.${branch}`)}
+							data-resting={isOpen ? undefined : ""}
+							mix={css({
+								gridArea: "books",
+								display: "grid",
+								alignContent: "start",
+								[SMALL]: { gridArea: "case", display: "var(--open)" },
+								[SIDEWAYS]: { gridArea: "case", display: "var(--open)" },
+							})}
+						>
 							<div
 								mix={css({
-									display: "grid",
-									gridTemplateColumns: "repeat(var(--branches), var(--place))",
-									justifyContent: "center",
-									rowGap: px(1),
-									marginBlock: px(1),
-									[NARROW]: {
-										maxBlockSize: BOARD_HEIGHT,
-										overflowY: "auto",
-										overscrollBehavior: "contain",
-										touchAction: "pan-y",
-									},
-									[SIDEWAYS]: {
-										maxBlockSize: SHORT_HEIGHT,
-										overflowY: "auto",
-										overscrollBehavior: "contain",
-										touchAction: "pan-y",
-									},
+									display: "none",
+									"& [data-pointer]": { visibility: "visible" },
+									"& [data-pointer] > svg": { scale: "-1 1" },
+									[SMALL]: { display: "block" },
+									[SIDEWAYS]: { display: "block" },
 								})}
 							>
-								{SPELL_ELEMENTS.map((element) => (
-									<Branch key={element} t={t} element={element} progress={progress} />
-								))}
+								<Choice intent={SHELVES_INTENT}>{t("belongings.library.shelves")}</Choice>
 							</div>
-							<div mix={css({ display: "flex", justifyContent: "center" })}>
-								<Choice intent="shelve-all">{t("belongings.library.storeAll")}</Choice>
-								<Choice intent="back">{t("belongings.library.leave")}</Choice>
+							<div
+								mix={css({
+									display: "flex",
+									alignItems: "center",
+									gap: px(4),
+									marginBlock: `${px(2)} ${px(4)}`,
+									color: INK.gold,
+									[SIDEWAYS]: { display: "none" },
+								})}
+							>
+								<BranchEmblem branch={branch} />
+								<span mix={css({ flex: "1" })}>{t(`magic.elements.${branch}`)}</span>
+								<span mix={css({ color: INK.quiet })}>
+									{spell === null
+										? `${gotOf(progress, branch)}/${SPELL_RANKS.length}`
+										: t(`magic.ranks.${SPELLBOOK[spell].rank}`)}
+								</span>
 							</div>
+							{spellsOf(branch).map((one) => (
+								<BookRow key={one} t={t} place={placeOf(progress, one)} />
+							))}
+						</div>
+						<div
+							mix={css({
+								gridArea: "about",
+								minBlockSize: "7lh",
+								marginBlockStart: px(3),
+								paddingBlockStart: px(3),
+								borderBlockStart: `${px(1)} solid ${INK.seam}`,
+								[SMALL]: { display: "var(--open)", alignContent: "start" },
+								[SIDEWAYS]: { display: "var(--open)", alignContent: "start", minBlockSize: "0" },
+							})}
+						>
+							{spell === null ? (
+								<div mix={css({ color: INK.quiet })}>
+									<MenuHint does="accept" device={device}>
+										{t("belongings.library.see")}
+									</MenuHint>
+								</div>
+							) : (
+								<>
+									<div
+										mix={css({
+											display: "none",
+											color: INK.gold,
+											[SIDEWAYS]: { display: "block" },
+										})}
+									>
+										{t(`magic.ranks.${SPELLBOOK[spell].rank}`)}
+									</div>
+									<PlaceDetails t={t} place={placeOf(progress, spell)} />
+								</>
+							)}
+						</div>
+						<div
+							data-resting={isOpen ? "" : undefined}
+							mix={css({
+								gridArea: "leave",
+								display: "flex",
+								justifyContent: "center",
+								alignSelf: "end",
+								marginBlockStart: px(4),
+								[SMALL]: { display: "var(--closed)", gridAutoFlow: "column" },
+								[SIDEWAYS]: { display: "var(--closed)" },
+							})}
+						>
+							<Choice intent="shelve-all">{t("belongings.library.storeAll")}</Choice>
+							<Choice intent="back">{t("belongings.library.leave")}</Choice>
 						</div>
 					</div>
 				</Panel>
