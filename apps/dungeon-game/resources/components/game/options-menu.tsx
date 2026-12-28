@@ -30,19 +30,19 @@ const NAME_WIDTH = 56;
 
 /** The columns of the list of controls, by how wide the buttons of each device are. */
 const COLUMNS = {
-	keyboard: `${px(64)} 1fr`,
+	keyboard: `${px(58)} 1fr ${px(42)} 1fr`,
 	gamepad: `${px(44)} 1.3fr ${px(26)} 1fr`,
 	touch: `${px(26)} 1fr ${px(26)} 1.35fr`,
 } as const satisfies Record<Device, string>;
 
 /** How wide the panel is, by the columns of its list of controls. */
-const WIDTHS = { keyboard: 222, gamepad: 340, touch: 290 } as const satisfies Record<
+const WIDTHS = { keyboard: 360, gamepad: 400, touch: 290 } as const satisfies Record<
 	Device,
 	number
 >;
 
 /** The space between the rows of the list of controls, by how tall the buttons of each device are. */
-const ROW_GAPS = { keyboard: 0, gamepad: 3, touch: 10 } as const satisfies Record<Device, number>;
+const ROW_GAPS = { keyboard: 0, gamepad: 2, touch: 10 } as const satisfies Record<Device, number>;
 
 /** The columns of a phone held sideways: the options with the way out under them, and the controls. */
 const SIDEWAYS_COLUMNS = `${px(190)} minmax(0, 1fr)`;
