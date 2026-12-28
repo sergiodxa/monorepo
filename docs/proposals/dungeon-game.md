@@ -1234,6 +1234,28 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   and what it took floats inside its body. Each time it wins again it grows larger. A piece of a slime counts too.
   A golden one never attacks, so it cannot become one.
 
+### Dragons
+
+**Agreed**
+
+- Dragons come in five colors: red, blue, white, black and green, each with a breath of its own.
+- Whelps are met in ordinary rooms and grown dragons only in the Abyss. A dragon can also be a boss.
+- A grown dragon is one of the largest monsters of the game.
+
+**Proposed**
+
+- Their shapes, names and powers are the game's own. Horns, crest, wings and tail tell them apart as well as the color.
+- Every breath warns before it comes. A whelp breathes a small version of the one of its color.
+- The dragons' lair has dragons of one color each time.
+
+| Color | Breath                                    | What it leaves                         | Weakness  |
+| ----- | ----------------------------------------- | -------------------------------------- | --------- |
+| Red   | A cone of fire                            | The floor burning for a moment         | Ice       |
+| Blue  | A long jet of water that pushes           | Puddles that spread lightning          | Lightning |
+| White | A cold wind that slows                    | A frozen floor, where rolls go farther | Fire      |
+| Black | A cloud of shadow that puts out the light | Only its eyes show where it is         | Light     |
+| Green | A cloud of spores that poisons            | Small plants that grab the feet        | Slash     |
+
 ### The monsters still missing
 
 **Agreed**
