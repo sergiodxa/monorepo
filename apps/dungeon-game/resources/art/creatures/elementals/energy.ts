@@ -35,6 +35,86 @@ function drawBand(figure: Figure, [x, y]: Point, spin: number, isFront: boolean)
 	}
 }
 
+/**
+ * Draws the cloak of light that hangs from its shoulders and ends in three tails, which is what tells its back: the
+ * tails trail to a side as it moves, and part as it shoots.
+ */
+function drawCloak(figure: Figure, [x, y]: Point, floor: number, { step, thrust }: Moment): void {
+	let sway = step * 2.5;
+	let open = 9 + Math.max(0, thrust) * 2;
+	figure.draw(
+		flat(
+			[
+				[x - 7, y - 4],
+				[x + 7, y - 4],
+				[x + open - 0.5, floor - 11],
+				[x + open + sway, floor - 4],
+				[x + 3.6 + sway * 0.5, floor - 6],
+				[x + sway, floor - 2],
+				[x - 3.6 + sway * 0.5, floor - 6],
+				[x - open + sway, floor - 4],
+				[x - open + 0.5, floor - 11],
+			],
+			"b",
+		),
+		ball(x - 6.6, y - 2.6, 3.6, 3.4, "abc"),
+		ball(x + 6.6, y - 2.6, 3.6, 3.4, "abc"),
+	);
+	for (let side of [-1, 1]) {
+		let fold: Point[] = [
+			[x + side * 3, y + 2],
+			[x + side * 3.5, floor - 14],
+			[x + side * 3.6 + sway * 0.5, floor - 9],
+		];
+		figure.mark(limb(curve(fold), 0.9, 0.5, "c"));
+		figure.mark(ball(x + side * open + sway, floor - 6, 1, 1.4, "g"));
+	}
+	figure.mark(
+		limb(
+			[
+				[x, y + 5],
+				[x + sway * 0.8, floor - 4],
+			],
+			1.3,
+			0.5,
+			"a",
+		),
+	);
+}
+
+/** Draws the hood from behind: its point, its seam and the hem that rests on the shoulders. */
+function drawHoodBack(figure: Figure, [x, y]: Point, sway: number): void {
+	let seam: Point[] = [
+		[x + sway * 0.7, y - 8],
+		[x, y - 4],
+		[x, y + 1],
+	];
+	figure.draw(
+		flat(
+			[
+				[x - 5.6, y - 1.6],
+				[x - 3 + sway / 2, y - 7],
+				[x + sway, y - 12],
+				[x + 3 + sway / 2, y - 7],
+				[x + 5.6, y - 1.6],
+			],
+			"b",
+		),
+		ball(x, y, 6.8, 6.2, "abc"),
+		flat(
+			[
+				[x - 5, y + 2],
+				[x + 5, y + 2],
+				[x + 6.4, y + 7],
+				[x, y + 10],
+				[x - 6.4, y + 7],
+			],
+			"b",
+		),
+	);
+	figure.mark(limb(seam, 0.8, 0.6, "c"), ball(x, y + 8, 1.2, 1.2, "g"));
+}
+
 /** Draws the being of energy in a moment. */
 function drawSpirit(moment: Moment): Figure {
 	let { frame, isHurt, isTired, pose, sink, step, thrust, view } = moment;
@@ -89,7 +169,8 @@ function drawSpirit(moment: Moment): Figure {
 			"w",
 		),
 	);
-	if (view !== "up") {
+	if (view === "up") drawCloak(figure, chest, floor, moment);
+	else {
 		let heart: Point = [chest[0] + (isSide ? 2 : 0), chest[1] + 0.6];
 		figure.mark(
 			ball(...heart, 3, 3, "w"),
@@ -101,6 +182,10 @@ function drawSpirit(moment: Moment): Figure {
 	figure.head([head[0], head[1] + 5], () => {
 		let [hx, hy] = head;
 		let sway = (frame % 2 === 0 ? 1 : -1) + step;
+		if (view === "up") {
+			drawHoodBack(figure, head, sway);
+			return;
+		}
 		let tip: Point = isSide ? [hx - 11, hy - 6 + sway] : [hx + sway, hy - 13];
 		figure.draw(
 			flat(
@@ -115,21 +200,6 @@ function drawSpirit(moment: Moment): Figure {
 			),
 			ball(hx, hy, 6.8, 6.2, "abc"),
 		);
-		if (view === "up") {
-			figure.mark(
-				limb(
-					curve([
-						[hx - 3, hy + 3],
-						[hx, hy - 1],
-						[hx + sway * 0.5, hy - 8],
-					]),
-					1.1,
-					0.4,
-					"a",
-				),
-			);
-			return;
-		}
 		let face: Point = [hx + (isSide ? 2 : 0), hy + 0.8];
 		figure.mark(ball(...face, isSide ? 4.4 : 5, 4.2, "f"));
 		drawEyes(figure, [face[0], face[1] - 0.6], moment, ["gg", "gg"], 1.2);
