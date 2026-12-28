@@ -37,6 +37,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- The cottage and the house look bigger from the street: the cottage has a wing at its side, and the house has two floors. See [[Home]].
 - You start inside [[The Guild]], in front of the counter, instead of in the church.
 - When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue: a winged guardian holding a light. The message there is shorter too. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
 - The library at home shows its books in two rows, or in three on a phone held upright, so the books of every branch fit.

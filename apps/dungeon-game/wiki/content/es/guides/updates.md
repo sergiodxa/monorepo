@@ -37,6 +37,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
+- La casita y la casa se ven más grandes desde la calle: la casita tiene un ala al costado, y la casa tiene dos pisos. Mirá [[Casa]].
 - Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
 - Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua: una figura guardiana con alas que sostiene una luz, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
 - La biblioteca de tu casa muestra sus libros en dos filas, o en tres con el teléfono parado, para que entren los libros de todas las ramas.

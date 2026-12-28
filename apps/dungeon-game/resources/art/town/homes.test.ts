@@ -64,6 +64,15 @@ test.each([
 	expect(stand.to.x).toBeLessThanOrEqual((building.column + building.columns + 1) * TILE);
 });
 
+test("every home is wider than the one before it, and its yard is never smaller", () => {
+	let lots = HOME_STAGES.map((stage) => HOME_LOTS[stage]);
+	let widths = lots.map(({ building }) => building.columns);
+	let yards = lots.map(({ yard }) => (yard === null ? 0 : yard.columns * yard.rows));
+
+	expect(widths).toEqual([...new Set(widths)].sort((a, b) => a - b));
+	expect(yards).toEqual([...yards].sort((a, b) => a - b));
+});
+
 test("the dummy leans away from a blow from the side, and shakes with one from above or below", () => {
 	let sway = (x: number, y: number) => [dummyFrame(1, { x, y }), dummyFrame(2, { x, y })];
 

@@ -187,17 +187,17 @@ export interface Lot {
 export const HOME_LOTS: Readonly<Record<HomeStage, Lot>> = {
 	room: { building: BUILDINGS.find(({ id }) => id === "home")!, yard: null },
 	cottage: {
-		building: { id: "home", column: 20, row: 25, columns: 5, rows: 3, door: 21 },
+		building: { id: "home", column: 19, row: 25, columns: 7, rows: 3, door: 21 },
 		yard: { columns: 4, rows: 4, pieces: [{ kind: "dummy", x: 1, y: 2, columns: 1 }] },
 	},
 	house: {
-		building: { id: "home", column: 18, row: 25, columns: 7, rows: 3, door: 21 },
+		building: { id: "home", column: 18, row: 25, columns: 8, rows: 3, door: 20 },
 		yard: {
-			columns: 5,
-			rows: 4,
+			columns: 4,
+			rows: 5,
 			pieces: [
-				{ kind: "dummy", x: 2, y: 2, columns: 1 },
-				{ kind: "barrel", x: 3, y: 2, columns: 1 },
+				{ kind: "barrel", x: 2, y: 1, columns: 1 },
+				{ kind: "dummy", x: 1, y: 3, columns: 1 },
 			],
 		},
 	},

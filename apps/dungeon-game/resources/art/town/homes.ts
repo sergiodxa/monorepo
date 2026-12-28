@@ -22,7 +22,7 @@ export type LotId = Exclude<HomeStage, "room"> | "bank" | "workshop";
 /** The walls and the roof of each building. */
 const STYLES: Readonly<Record<LotId, Style>> = {
 	cottage: { wall: "timber", roof: "green", front: "slope", height: 2 },
-	house: { wall: "stone", upper: "timber", roof: "red", front: "gable", height: 2 },
+	house: { wall: "stone", upper: "timber", roof: "red", front: "gable", height: 3 },
 	"large-house": { wall: "stone", upper: "timber", roof: "blue", front: "slope", height: 3 },
 	mansion: { wall: "white", roof: "slate", front: "slope", height: 3 },
 	bank: { wall: "white", roof: "blue", front: "slope", height: 3 },
@@ -47,21 +47,30 @@ const PLANS: Readonly<
 	Record<LotId, (stack: Stack, front: Front, style: Style, door: number) => Vector[]>
 > = {
 	cottage(stack, front, style, door) {
-		let { column, columns, foot } = front;
+		let { column, foot } = front;
+		let wing: Front = { ...front, column: column + 4, columns: 3 };
 		layWall(stack, front, style, true);
-		laySlope(stack, front, style.roof, 3);
-		let chimney = layChimney(stack, column + columns - 1.7, foot - 4.6);
-		openWindows(stack, "flowers", column, foot - 0.8, [2.5, 3.6]);
-		stack.put("sign-home", door - 1, foot - 1).put("ivy", column + 4.1, foot);
+		laySlope(stack, front, style.roof, 4);
+		let chimney = layChimney(stack, column + 0.6, foot - 5.6);
+		stack.piece(`dormer-${style.roof}`, column + 1.5, foot - 4.4, 2, 2);
+		layWall(stack, wing, style, false);
+		layGable(stack, wing, style, 2);
+		openWindows(stack, "flowers", column, foot - 0.8, [0.6, 5]);
+		stack.put("window-plain", column + 5, foot - 2.4);
+		stack.put("sign-home", door + 1, foot - 1).put("ivy", column + 6.1, foot);
 		return [chimney];
 	},
 	house(stack, front, style, door) {
-		let { column, columns, foot, height } = front;
-		let chimney = layChimney(stack, column + columns - 2, foot - height - 3.2);
-		layWall(stack, front, style, false);
-		layGable(stack, front, style, 1);
-		openWindows(stack, "flowers", column, foot - 0.8, [1, 5]);
-		openWindows(stack, "shutters", column, foot - 2.7, [2, 4]);
+		let { column, columns, foot } = front;
+		let hall: Front = { ...front, columns: 5 };
+		layWall(stack, front, style, true);
+		laySlope(stack, front, style.roof, 3);
+		let chimney = layChimney(stack, column + columns - 2, foot - 5.6);
+		layWall(stack, hall, style, false);
+		layGable(stack, hall, style, 1);
+		openWindows(stack, "flowers", column, foot - 0.8, [0.7, 5.4, 6.6]);
+		openWindows(stack, "shutters", column, foot - 1.9, [0.5, 3.5, 5.4, 6.6]);
+		stack.put("window-plain", door, foot - 3.4);
 		stack.put("sign-home", door + 1, foot - 1);
 		return [chimney];
 	},
