@@ -59,12 +59,12 @@ namespace BranchEmblem {
 	}
 }
 
-/** The emblem of a branch, for beside its name: it takes the height of a line, over the rows around it. */
+/** The emblem of a branch, for beside its name: it makes its line a little taller, so it never covers the letters around it. */
 export function BranchEmblem(handle: Handle<BranchEmblem.Props>) {
 	return () => {
 		let { grid, palette } = BRANCH_EMBLEMS[handle.props.branch];
 		return (
-			<span mix={css({ flex: "none", marginBlock: px(-3) })}>
+			<span mix={css({ flex: "none", marginBlock: px(-1) })}>
 				<PixelIcon grid={grid} palette={palette} />
 			</span>
 		);
