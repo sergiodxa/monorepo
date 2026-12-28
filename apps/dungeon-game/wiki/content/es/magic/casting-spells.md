@@ -31,6 +31,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-forge.png) El **forjado** trabaja con el arma que tenés en las manos: [[Filo encantado]], [[Escudo flotante]], [[Lluvia de espadas]] y la [[Armadura viviente]], que pelea a tu lado.
 - ![](/images/items/branch-water.png) El **agua** moja y arrastra, y después el rayo y el hielo lastiman más: [[Chorro de agua]], [[Géiser]], [[Maremoto]] y el [[Cíclope]], que pelea a tu lado.
 - ![](/images/items/branch-threads.png) Los **hilos** frenan, sujetan y reparten heridas: [[Aguja]], [[Telaraña]], [[Destinos atados]] y la [[Araña gigante]], que pelea a tu lado.
+- ![](/images/items/branch-portals.png) Los **portales** llevan a otro lado a vos, a tus enemigos y a lo que vuela: [[Parpadeo]], [[Intercambio]], [[Dos puertas]] y el [[Mensajero alado]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 

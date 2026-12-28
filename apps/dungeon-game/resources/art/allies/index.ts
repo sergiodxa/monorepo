@@ -29,6 +29,7 @@ import { SHADOW_LOOK } from "./shadow";
 import { STAG_LOOK } from "./stag";
 import { THUNDER_ELEMENTAL_LOOK } from "./thunder-elemental";
 import { WARRIOR_LOOK } from "./warrior";
+import { WINGED_MESSENGER_LOOK } from "./winged-messenger";
 import { WOLF_LOOK } from "./wolf";
 
 /** The allies by name. */
@@ -54,6 +55,7 @@ export const ALLY_LOOKS = {
 	"living-armor": LIVING_ARMOR_LOOK,
 	cyclops: CYCLOPS_LOOK,
 	"giant-spider": GIANT_SPIDER_LOOK,
+	"winged-messenger": WINGED_MESSENGER_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

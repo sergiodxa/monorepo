@@ -65,5 +65,6 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	"living-armor": 38,
 	cyclops: 58,
 	"giant-spider": 34,
+	"winged-messenger": 34,
 	...STYLE_HEADS,
 };

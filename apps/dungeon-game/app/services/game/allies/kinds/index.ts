@@ -29,6 +29,7 @@ import { SHADOW } from "./shadow";
 import { STAG } from "./stag";
 import { THUNDER_ELEMENTAL } from "./thunder-elemental";
 import { WARRIOR } from "./warrior";
+import { WINGED_MESSENGER } from "./winged-messenger";
 import { WOLF } from "./wolf";
 
 /** The allies by name. */
@@ -54,6 +55,7 @@ export const ALLIES = {
 	"living-armor": LIVING_ARMOR,
 	cyclops: CYCLOPS,
 	"giant-spider": GIANT_SPIDER,
+	"winged-messenger": WINGED_MESSENGER,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

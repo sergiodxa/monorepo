@@ -16,6 +16,7 @@ import { LIGHT } from "./light/spells";
 import { LIGHTNING } from "./lightning/spells";
 import { NATURE } from "./nature/spells";
 import { NECROMANCY } from "./necromancy/spells";
+import { PORTALS } from "./portals/spells";
 import { RUNIC } from "./runes/spells";
 import { THREADS } from "./threads/spells";
 import { WATER } from "./water/spells";
@@ -37,6 +38,7 @@ export const BRANCHES = {
 	forge: FORGE,
 	water: WATER,
 	threads: THREADS,
+	portals: PORTALS,
 } as const;
 
 /** The branches by name, each as it was declared. */

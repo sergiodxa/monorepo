@@ -17,6 +17,7 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 - **The double**: the [[Double]] fights with the weapon you hold.
 - **The armor**: the [[Living Armor]] takes blows for you.
 - **The weaver**: the [[Giant Spider]] wraps one enemy after another.
+- **The messenger**: the [[Winged Messenger]] appears beside one enemy after another. No enemy goes after them.
 
 A [[Decoy]] takes the place of an ally too, but it only stands and draws the enemies.
 

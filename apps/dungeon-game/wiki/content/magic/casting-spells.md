@@ -31,6 +31,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - ![](/images/items/branch-forge.png) **Forging** works with the weapon in your hands: [[Enchanted Edge]], [[Floating Shield]], [[Rain of Swords]] and the [[Living Armor]], which fights beside you.
 - ![](/images/items/branch-water.png) **Water** soaks and drags, and lightning and ice hurt more after it: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]], which fights beside you.
 - ![](/images/items/branch-threads.png) **Threads** slow and hold, and share wounds: [[Needle]], [[Web]], [[Tied Fates]] and the [[Giant Spider]], which fights beside you.
+- ![](/images/items/branch-portals.png) **Portals** take you, your enemies and what flies somewhere else: [[Blink]], [[Swap]], [[Two Doors]] and the [[Winged Messenger]], who fights beside you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 

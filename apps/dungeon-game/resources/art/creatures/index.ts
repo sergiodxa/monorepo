@@ -34,6 +34,7 @@ import { crab, drowned, eel, jelly, siren } from "./ruins";
 import { bellringer, lanternMoth, quarryRam } from "./wanderers";
 import { dialTortoise, geodeMole, prismHeron } from "./wanderers-beasts";
 import { hollowShepherd, marbleDancer } from "./wanderers-figures";
+import { wingedMessenger } from "./winged-messenger";
 
 /** The drawing of each creature. */
 export const CREATURES = {
@@ -90,5 +91,6 @@ export const CREATURES = {
 	"living-armor": livingArmor,
 	cyclops,
 	"giant-spider": giantSpider,
+	"winged-messenger": wingedMessenger,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

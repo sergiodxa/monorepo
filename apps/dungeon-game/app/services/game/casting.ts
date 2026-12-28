@@ -18,6 +18,7 @@ import type { Strike } from "./strikes";
 import type { Controls, Foe, Gear, Hand, Hero, Progress, Property, Vector } from "./types";
 
 import { callAlly } from "./allies/company";
+import { isInHiding } from "./allies/state";
 import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { damageOfSpell, WEAPON_DAMAGE } from "./damage";
@@ -318,6 +319,16 @@ export function createSpellWorld(
 		},
 		get hero() {
 			return game.hero;
+		},
+		get travelers() {
+			let standing = game.allies.filter(
+				(ally) => ally.life > 0 && ally.action.kind !== "rise" && !isInHiding(ally),
+			);
+			return [...standing, ...game.arrows, ...game.darts];
+		},
+		place({ x, y }, safe) {
+			let { hero } = game;
+			Object.assign(hero, { x, y, safe: Math.max(hero.safe, safe) });
 		},
 		random,
 		strike: (foe, blow) => strike(game, foe, blow, note),

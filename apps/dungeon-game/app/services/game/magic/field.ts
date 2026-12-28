@@ -94,6 +94,10 @@ export interface SpellWorld {
 	/** The room and the foes in it. A foe that falls leaves by giving `room.foes` a new list. */
 	room: Room;
 	hero: Readonly<Vector & Pick<Hero, "veil">>;
+	/** Whoever and whatever else a portal can carry: the allies on their feet, and all that flies. */
+	readonly travelers: ReadonlyArray<Vector>;
+	/** Puts the character somewhere else in the room, where nothing hits them for some seconds. */
+	place(at: Vector, safe: number): void;
 	/** Resolves a hit on a foe, and answers whether it got past its shield. */
 	strike(foe: Foe, blow: Blow): boolean;
 	/** Has an ally rise at a place, by the cast that called it. */

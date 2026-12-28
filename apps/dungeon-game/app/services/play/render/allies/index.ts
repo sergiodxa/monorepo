@@ -52,6 +52,7 @@ import { SHADOW_DRAWING } from "./shadow";
 import { STAG_DRAWING } from "./stag";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
 import { WARRIOR_DRAWING } from "./warrior";
+import { WINGED_MESSENGER_DRAWING } from "./winged-messenger";
 import { WOLF_DRAWING } from "./wolf";
 
 /** The allies by name. */
@@ -77,6 +78,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"living-armor": LIVING_ARMOR_DRAWING,
 	cyclops: CYCLOPS_DRAWING,
 	"giant-spider": GIANT_SPIDER_DRAWING,
+	"winged-messenger": WINGED_MESSENGER_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

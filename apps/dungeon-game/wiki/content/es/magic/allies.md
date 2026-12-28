@@ -17,6 +17,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **El doble**: el [[Doble]] pelea con el arma que tenés en las manos.
 - **La armadura**: la [[Armadura viviente]] recibe golpes por vos.
 - **La tejedora**: la [[Araña gigante]] envuelve a un enemigo tras otro.
+- **El mensajero**: el [[Mensajero alado]] aparece junto a un enemigo tras otro. Ningún enemigo lo persigue.
 
 Un [[Señuelo]] también ocupa el lugar de un aliado, pero solo se queda quieto y atrae a los enemigos.
 

@@ -24,6 +24,7 @@ import { Aim } from "./aim";
 import { BURN, MANA, SLOWED, SPELL_PUSH } from "./balance";
 import { WALL } from "./branches/fire/balance";
 import { CHAIN } from "./branches/lightning/balance";
+import { endsOf } from "./branches/portals/craft";
 import { Magic } from "./magic";
 import { learnSpell, magicStatsOf, noMagic } from "./progress";
 import { lastLevelOf, SPELLBOOK, SPELLS, statsAt } from "./spells";
@@ -83,6 +84,7 @@ class Arena implements SpellWorld {
 	readonly given: Array<Parameters<SpellWorld["bestow"]>[0]> = [];
 	readonly room: Room;
 	readonly hero = { x: 160, y: 150 };
+	readonly travelers: Vector[] = [];
 	readonly magic: Magic;
 	readonly aim = new Aim();
 	readonly stats: MagicStats;
@@ -119,6 +121,10 @@ class Arena implements SpellWorld {
 			foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
 		} else this.#wound(foe, blow.bite);
 		return true;
+	}
+
+	place(at: Vector): void {
+		Object.assign(this.hero, at);
 	}
 
 	/** Always the lowest, so any chance of an echo is met. */
@@ -468,10 +474,14 @@ describe("aiming", () => {
 			...falls,
 			...zones.filter(({ kind }) => !["wall", "eclipse", "gale"].includes(kind)),
 		];
-		let places = landed.map(({ x, y }) => [x, y]);
+		let places = landed
+			.flatMap((one) => ("kind" in one && one.kind === "doors" ? endsOf(one) : [one]))
+			.map(({ x, y }) => [x, y]);
 		if (spell === "healing") {
 			expect(arena.events.at(-1)).toMatchObject({ kind: "mended", ...arena.hero });
 			expect(arena.events).toContainEqual({ kind: "explosion", spell, ...circles[0] });
+		} else if (spell === "blink") {
+			expect(circles).toMatchObject([arena.hero]);
 		} else if (circles.length > 0) {
 			let shown = circles.map(({ x, y }) => [x, y]).slice(0, places.length);
 			expect(places.slice(0, shown.length)).toEqual(shown);

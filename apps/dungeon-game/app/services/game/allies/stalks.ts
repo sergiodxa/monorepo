@@ -21,8 +21,8 @@ import type { Ally } from "./state";
 
 import { hasEffect } from "./state";
 
-/** The foes an ally that has learned to goes for before it hides. */
-const FOES = 2;
+/** The foes an ally that gives no number of its own goes for before it hides, at first and once it has learned to. */
+const VISITS = { from: 1, to: 2 } as const;
 
 /** The free spot nearest to a foe's back: right behind it, or else at one of its sides. */
 function backOf(game: Game, foe: Foe, behind: number): Vector | null {
@@ -58,8 +58,9 @@ export function comeOut(game: Game, ally: Ally, foe: Foe): boolean {
 /** Goes on from one foe to the next with a signal of its own. Answers whether there was one. */
 export function goOn(game: Game, ally: Ally): boolean {
 	let { stalks } = ally.form;
-	if (stalks === undefined || !hasEffect(ally, "multiply") || ally.leapt.length >= FOES)
-		return false;
+	let { from, to } = stalks?.visits ?? VISITS;
+	let most = hasEffect(ally, "multiply") ? to : from;
+	if (stalks === undefined || ally.leapt.length >= most) return false;
 	let near = game.room.foes.filter(
 		(foe) =>
 			!ally.leapt.includes(foe) &&

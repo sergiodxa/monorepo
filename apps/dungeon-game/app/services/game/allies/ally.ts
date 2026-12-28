@@ -135,6 +135,8 @@ export interface StalkNumbers {
 	power: number;
 	/** Seconds after a blow until it hides again. */
 	veils: number;
+	/** The foes it goes for in a row at first and once its spell has it visit more; one and then two when missing. */
+	visits?: { from: number; to: number };
 }
 
 /** The silk an ally wraps a foe in with its blow. */

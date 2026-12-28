@@ -210,7 +210,7 @@ describe("an invisible character", () => {
 		return { ally, game };
 	}
 
-	test.each(ALLY_KINDS.filter((kind) => kind !== "shadow"))(
+	test.each(ALLY_KINDS.filter((kind) => ALLIES[kind].stalks === undefined))(
 		"leaves the foes to the %s, however far it is",
 		(kind) => {
 			let { ally, game } = unseen(kind);

@@ -16,6 +16,7 @@ Un enemigo aturdido no se mueve, no ataca y no se defiende. Es el mejor momento 
 - Con algunos de tus [[Aliados]], cada tanto: un [[Elemental de trueno]] desde el nivel 5 de su hechizo; un [[Gólem (hechizo)|gólem]], un [[Halcón]], un [[Doble]] o un [[Cíclope|cíclope]] desde el nivel 10; y un [[Esqueleto arquero]], un [[Oso]], un [[Elemental de hielo]] o una [[Armadura viviente]] desde el nivel 20. Una [[Sombra]] y quien traigas con [[Alzar caído]] lo hacen desde el nivel 35.
 - Con el golpe que termina una [[Invisibilidad]] desde el nivel 10, y con [[Confusión]] desde el nivel 20, cuando se les pasa.
 - Con la seda de una [[Telaraña]] o de una [[Araña gigante]], que deja a un enemigo igual de quieto.
+- Con [[Intercambio]] y [[Dos puertas]], que dejan a un enemigo sin poder actuar donde sale, y con los golpes de un [[Mensajero alado]], cada tanto, desde el nivel 35 de su hechizo.
 - Con golpes pesados y la bendición de [[Thor]]: {{fight.THOR.stun}} segundos.
 - Rompiendo un escudo: {{fight.SHIELD_BEARER.broken}} segundos.
 - Dejando que un enemigo que embiste se dé contra una pared. Su página dice cuánto se queda ahí.

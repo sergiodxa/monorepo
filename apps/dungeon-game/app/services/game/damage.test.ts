@@ -29,7 +29,7 @@ describe("the types of damage", () => {
 	test("each spell of the elements does one of the eight of magic, and only animals and runes do another", () => {
 		let physical = SPELLS.filter((spell) => !MAGIC_DAMAGE_TYPES.includes(damageOfSpell(spell)));
 		let branches = new Set(physical.map((spell) => SPELLBOOK[spell].element));
-		expect([...branches]).toEqual(["nature", "runes", "forge", "threads"]);
+		expect([...branches]).toEqual(["nature", "runes", "forge", "threads", "portals"]);
 		expect(damageOfSpell("blast-rune")).toBe("blunt");
 		expect(damageOfSpell("runic-circle")).toBe("blunt");
 		expect(damageOfSpell("meteor")).toBe("fire");
