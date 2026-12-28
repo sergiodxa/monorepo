@@ -12,6 +12,7 @@ import { parseArgs } from "node:util";
 
 import type { GuildmateId } from "../services/game/guildmates/cast";
 import type { Foe, GodId, Progress, Room, Side } from "../services/game/types";
+import type { Controls } from "../services/game/types";
 
 import { bringAllies } from "../services/game/allies/company";
 import * as MATES from "../services/game/companions/balance";
@@ -24,20 +25,44 @@ import { hasBoss } from "../services/game/world/strata";
 
 import { landingBy } from "./heist";
 import { Player } from "./player";
+import { noTeam, TeamLog } from "./teamwork";
 import { FIRST, FREELY, Traveler } from "./traveler";
 
 /** What somebody who leaves the fight to the others does: nothing, only get out of the way, or a blow now and then. */
 const IDLERS = ["stands", "dodges", "pokes"] as const;
 
+/** The seconds between two hits of somebody who only strikes now and then. */
+const POKES = 5;
+
 /** Somebody who leaves the fight to the others. */
 class Idler extends Player {
+	/** How many hits of their own have landed, and who did the harm. */
+	hits = 0;
+	readonly team = noTeam();
+	#log = new TeamLog();
+
+	constructor(...from: ConstructorParameters<typeof Player>) {
+		super(...from);
+		this.onEvent = (event) => this.#log.hear(event);
+	}
+
+	/** Plays a step, counting who hurt whom. */
+	override step(controls: Partial<Controls> = {}): void {
+		this.#log.begin(this.game);
+		super.step(controls);
+		this.#log.end(this.game, this.team);
+	}
+
 	/** Plays the room for some seconds, or until nobody is left or the character falls. */
 	idle(how: (typeof IDLERS)[number], seconds: number): void {
+		let last = -Infinity;
 		while (this.time < seconds && !this.isFallen && this.foes().length > 0) {
-			let { leftAlone, room, struckIn } = this.game;
-			let isTime = how === "pokes" && (struckIn !== room || leftAlone > 4);
-			if (isTime) this.step(this.act());
+			let { unready } = this.game;
+			if (how === "pokes" && this.time - last >= POKES) this.step(this.act());
 			else this.step(how === "stands" ? {} : (this.evade() ?? {}));
+			if (this.game.unready >= unready) continue;
+			this.hits++;
+			last = this.time;
 		}
 	}
 }
@@ -102,7 +127,7 @@ function playIdle(god: GodId, seed: number, progress: Progress): void {
 				let player = new Idler(game, "average", seed);
 				player.idle(how, WATCHES);
 				let isCleared = player.foes().length === 0;
-				let { isFallen, time } = player;
+				let { hits, isFallen, time } = player;
 				let taken = 1 - lifeOf(foes) / before;
 				say({
 					report: "idle",
@@ -114,6 +139,9 @@ function playIdle(god: GodId, seed: number, progress: Progress): void {
 					isFallen,
 					taken,
 					time,
+					hits,
+					hero: player.team.hero + player.team.allies,
+					mates: player.team.mates,
 				});
 			}
 		}

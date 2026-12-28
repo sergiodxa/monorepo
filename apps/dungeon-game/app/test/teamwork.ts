@@ -20,6 +20,8 @@ export interface TeamRecord {
 	/** Seconds of fight, and those of every companion on their feet added up. */
 	fight: number;
 	beside: number;
+	/** Seconds with foes awake in which the companions only defended, though the character had struck. */
+	idle: number;
 	/** The harm by who did it; `team` is the part of the character's own done with team blows. */
 	hero: number;
 	allies: number;
@@ -53,6 +55,7 @@ export function noTeam(): TeamRecord {
 	return {
 		fight: 0,
 		beside: 0,
+		idle: 0,
 		hero: 0,
 		allies: 0,
 		mates: 0,
@@ -103,7 +106,9 @@ export class TeamLog {
 			if (kind === "helped-up") record.helped++;
 			if (kind === "companion-left" && parting === "hurt") record.hurt++;
 		}
-		let isFight = isFighting(game) && game.room.foes.some((foe) => isAwake(foe) && !isBeaten(foe));
+		let isTense = game.room.foes.some((foe) => isAwake(foe) && !isBeaten(foe));
+		let isFight = isFighting(game) && isTense;
+		if (isTense && !isFight && game.struckIn === game.room) record.idle += FIXED_STEP;
 		if (isFight) {
 			record.fight += FIXED_STEP;
 			let up = companionsOf(game).filter(({ action }) => action.kind !== "kneel").length;
