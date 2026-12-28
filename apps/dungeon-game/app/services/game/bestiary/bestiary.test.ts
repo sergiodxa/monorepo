@@ -13,7 +13,7 @@ import type { Foe, FoeSpecies, Progress } from "../types";
 
 import { createFight, run } from "../../../test/foes";
 import { readyProgress, startGame } from "../../../test/game";
-import { BEFORE_ITEMS, BEFORE_STYLES } from "../../../test/old-save";
+import { BEFORE_STYLES } from "../../../test/old-save";
 import { NO_CONTROLS } from "../engine";
 import { takeJob } from "../jobs";
 import { DEFAULT_LOOK } from "../look";
@@ -23,9 +23,10 @@ import { readSave, SAVE_VERSION } from "../save";
 import { bossRuleOf } from "../world/dungeon";
 
 import { BESTIARY } from "./balance";
-import { homeOf, natureKnown } from "./lore";
+import { homeOf, natureKnown, rarityOf } from "./lore";
 import { winsOf } from "./notes";
-import { bestiaryFrom, meetSpecies, newBestiary, noteFallen, pageOf, withFloor } from "./state";
+import { bestiaryFrom } from "./older";
+import { meetSpecies, newBestiary, noteFallen, pageOf, withFloor } from "./state";
 
 /** Sets a foe on fire with a breath left, so the next steps are what takes it down. */
 function burnDown(foe: Foe): void {
@@ -228,10 +229,27 @@ describe("saves", () => {
 		return save.data.progress;
 	}
 
-	test("one without a bestiary opens with none when it proves nothing", async () => {
-		for (let stored of [BEFORE_ITEMS, BEFORE_STYLES]) {
-			expect((await read(stored)).bestiary).toEqual(newBestiary());
+	test("one from before the bestiary opens with the common foes of the floors it reached", async () => {
+		let progress = await read(BEFORE_STYLES);
+		let { pages, ...rest } = progress.bestiary;
+		expect(progress.deepest).toBeGreaterThan(1);
+		expect(rest).toEqual({ asked: [], fallen: [], wins: [], told: [] });
+		expect(pages.map(({ species }) => species)).toContain("skeleton");
+		for (let { beaten, champions, met, species } of pages) {
+			expect({ beaten, champions, met }).toEqual({
+				beaten: 0,
+				champions: 0,
+				met: homeOf(10, progress, species),
+			});
+			expect(met.at(-1)!.to).toBeLessThanOrEqual(progress.deepest);
+			expect([rarityOf(species), known(progress, species)]).toEqual(["common", []]);
 		}
+	});
+
+	test("one that never went down opens with an empty bestiary", () => {
+		let progress = readyProgress();
+		progress.deepest = 0;
+		expect(bestiaryFrom(3, progress)).toEqual(newBestiary());
 	});
 
 	test("one comes back as it was written", async () => {

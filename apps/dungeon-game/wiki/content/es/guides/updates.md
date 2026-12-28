@@ -18,7 +18,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
   - Algunos aventureros van gratis con vos cuando hacés lo que te pidieron.
   - A veces alguien del pueblo te pide ir con vos hasta un piso. No pelea, así que cuidá que llegue bien: paga mejor, y solo al llegar.
 - Se puede leer el tablón de la calle, al lado de la puerta del Gremio. Avisa del [[Errantes|errante]] de la semana, de los [[Brotes|brotes]] y enemigos raros de los pisos a los que ya llegaste, y de quién pide ayuda en el pueblo. Una señal arriba quiere decir que hay algo nuevo.
-- El menú de pausa tiene un bestiario, con una página por cada clase de enemigo: su dibujo, los pisos donde apareció, cuántos cayeron y a qué es débil. Se completa mientras jugás, y de los que todavía no te cruzaste solo se ve la silueta. Lo que ya habías descubierto está ahí.
+- El menú de pausa tiene un bestiario, con una página por cada clase de enemigo: su dibujo, los pisos donde apareció, cuántos cayeron y a qué es débil. Se completa mientras jugás, y de los que todavía no te cruzaste solo se ve la silueta. Lo que ya habías descubierto está ahí, y los enemigos comunes de los pisos a los que ya habías llegado cuentan como vistos.
   - Los trabajos, los favores y el tablón de la calle muestran el dibujo del enemigo que nombran.
   - Algunos días alguien del pueblo te cuenta algo de un monstruo. Los aventureros no se equivocan. Los vecinos repiten rumores, y algunos son falsos: peleando se sabe quién tenía razón.
   - También recuerda a los enemigos con nombre: quién te espera, quién cayó y cuántas veces te venció cada uno.

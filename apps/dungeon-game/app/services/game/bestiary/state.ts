@@ -10,16 +10,12 @@ import * as s from "remix/data-schema";
 
 import type { DamageType } from "../damage";
 import type { Title } from "../rivals/titles";
-import type { FoeSpecies, PersonId, Progress } from "../types";
-import type { WorldProgress } from "../world/types";
+import type { FoeSpecies, PersonId } from "../types";
 
 import { DAMAGE_TYPES } from "../damage";
-import { BOSS_OF } from "../foes/bosses";
 import { GUILDMATES } from "../guildmates/cast";
 import { TITLE_SCHEMA } from "../rivals/titles";
 import { SPECIES } from "../types";
-import { DEPTHS } from "../world/balance";
-import { bossRuleOf } from "../world/dungeon";
 
 import { BESTIARY } from "./balance";
 
@@ -195,51 +191,4 @@ export function askFor({ asked }: Bestiary, species: FoeSpecies): void {
 /** Adds a foe with a name to the ones beaten, letting the oldest go. */
 export function noteFallen(bestiary: Bestiary, foe: FallenFoe): void {
 	bestiary.fallen = [foe, ...bestiary.fallen].slice(0, BESTIARY.fallen);
-}
-
-/** What an older playthrough kept that proves which foes it met. */
-type Proof = Pick<Progress, "findings" | "jobs" | "requests" | "rivals"> & { world: WorldProgress };
-
-/**
- * The bestiary of a playthrough from before there was one, with what its save proves and nothing more: a
- * boss that fell, what a hit told, the rivals that wait, and what was asked for.
- */
-export function bestiaryFrom(
-	seed: number,
-	{ findings, jobs, requests, rivals, world }: Proof,
-): Bestiary {
-	let bestiary = newBestiary();
-	for (let { species } of findings) meetSpecies(bestiary, species, null);
-	for (let { floor } of world.bosses) {
-		meetSpecies(bestiary, BOSS_OF[bossRuleOf(seed, floor, world)], floor).beaten++;
-	}
-	for (let species of world.trophies) {
-		let page = meetSpecies(bestiary, species, null);
-		page.beaten = Math.max(1, page.beaten);
-	}
-	if (world.story.guardian !== "unmet") {
-		let page = meetSpecies(bestiary, "forerunner", DEPTHS.last);
-		if (world.story.guardian === "home") page.beaten = 1;
-	}
-	for (let { floor, species } of rivals.waiting) meetSpecies(bestiary, species, floor);
-	let { taken } = jobs;
-	if (taken?.goal.kind === "hunt") {
-		let { species } = taken.goal;
-		askFor(bestiary, species);
-		if (taken.done > 0) {
-			let page = meetSpecies(bestiary, species, null);
-			page.beaten = Math.max(page.beaten, taken.done);
-		}
-	}
-	for (let { floor, goal, isDone } of requests.taken) {
-		if (goal.kind !== "foe") continue;
-		let { name, species, title } = goal;
-		askFor(bestiary, species);
-		if (!isDone) continue;
-		let page = meetSpecies(bestiary, species, floor);
-		page.beaten++;
-		page.champions++;
-		noteFallen(bestiary, { kind: "wanted", name, title, species, floor, wins: 0, day: null });
-	}
-	return bestiary;
 }

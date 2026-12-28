@@ -18,7 +18,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
   - Some adventurers come along for free when you do what they asked for.
   - Neighbors may ask you to take them down to a floor. They do not fight, so keep them safe: they pay better, and only when you arrive.
 - The board in the street, beside the door of the Guild, can be read. It tells of the week's [[Wanderers|wanderer]], of [[Outbreaks]] and rare enemies on the floors you have reached, and of who in the town asks for help. A sign over it means there is something new.
-- The pause menu has a bestiary, with a page for each kind of enemy: its drawing, the floors where you met it, how many fell, and what it is weak to. It fills in as you play, and the ones you have not met yet show only their shape. What you had already found out is there.
+- The pause menu has a bestiary, with a page for each kind of enemy: its drawing, the floors where you met it, how many fell, and what it is weak to. It fills in as you play, and the ones you have not met yet show only their shape. What you had already found out is there, and the common enemies of the floors you had reached count as met.
   - Jobs, favors and the board in the street show the drawing of the enemy they name.
   - Some days somebody in the town tells you about a monster. Adventurers are always right. Neighbors repeat rumors, and some are false: a fight settles who was right.
   - It also remembers the enemies with a name: who waits for you, who fell, and how many times each one beat you.
