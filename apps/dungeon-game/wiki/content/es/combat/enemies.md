@@ -3,7 +3,6 @@ title: Todos los enemigos
 aliases:
   - Enemigo
   - Enemigos
-  - Bestiario
 icon: /images/enemies/skeleton/rest.png
 ---
 

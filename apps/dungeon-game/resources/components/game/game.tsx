@@ -25,6 +25,7 @@ import { MissionLine } from "./mission-line";
 import { Notice } from "./notice";
 import { px } from "./pixel-icon";
 import { ARRIVAL_SCREEN } from "./screens/arrival";
+import { BESTIARY_SCREEN } from "./screens/bestiary";
 import { BLESSING_SCREEN } from "./screens/blessing";
 import { CHEATS_SCREEN } from "./screens/cheats";
 import { CHEST_SCREEN } from "./screens/chest";
@@ -74,6 +75,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	OPTIONS_SCREEN,
 	SPELLS_SCREEN,
 	JOURNAL_SCREEN,
+	BESTIARY_SCREEN,
 	OVER_SCREEN,
 	ENCOUNTER_SCREEN,
 	TRADE_SCREEN,

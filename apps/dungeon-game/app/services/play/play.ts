@@ -37,6 +37,7 @@ import { Visit } from "./economy/visit";
 import { Effects } from "./effects";
 import { Encounters } from "./encounters";
 import { Entrance } from "./entrance";
+import { FieldGuide } from "./field-guide";
 import { frontMenu, MenuPad } from "./focus";
 import { switchFullScreen } from "./full-screen";
 import { Games } from "./games";
@@ -117,6 +118,7 @@ export class Play {
 	readonly games = new Games(this);
 	readonly bargain = new Bargain(this);
 	readonly belongings = new Belongings(this);
+	readonly guide = new FieldGuide(this);
 	readonly improving = new Improving(this);
 	readonly stash = new Stash(this);
 	readonly bookcase = new Bookcase(this);

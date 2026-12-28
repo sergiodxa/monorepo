@@ -93,6 +93,7 @@ function stopsOf(root: HTMLElement): HTMLElement[] {
 	let controls = root.querySelectorAll<HTMLElement>("button, input, summary, select, a[href]");
 	return [...controls].filter((control) => {
 		if (control.closest("[hidden]") !== null || control.matches(":disabled")) return false;
+		if (control.matches("details:not([open]) :not(summary)")) return false;
 		return !(control instanceof HTMLInputElement) || control.type !== "radio" || control.checked;
 	});
 }

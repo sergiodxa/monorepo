@@ -13,8 +13,7 @@ import { css } from "remix/component";
 
 import type { Goal } from "~/app/services/game/beginning";
 import type { Rival } from "~/app/services/game/rivals/state";
-import type { Progress } from "~/app/services/game/types";
-import type { Lore } from "~/app/services/game/weaknesses";
+import type { FoeSpecies, Progress } from "~/app/services/game/types";
 import type { Stratum } from "~/app/services/game/world/types";
 import type { Journal, StyleAhead } from "~/app/services/play/journal";
 
@@ -23,8 +22,9 @@ import { RIVALS } from "~/app/services/game/rivals/balance";
 import { atMost, SAFE } from "~/app/services/play/page";
 import { goalText, headwayText } from "~/app/services/play/requests";
 import { calledText, rivalPage } from "~/app/services/play/rivals";
-import { lorePage } from "~/app/services/play/verdicts";
+import { jobName, jobProgress, jobText } from "~/app/services/play/trade-offers";
 
+import { FoeImage } from "./foe-image";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer, POINTER_WIDTH } from "./menu";
 import { Heading, INK, Panel } from "./panel";
@@ -39,6 +39,8 @@ namespace Page {
 		from: string;
 		/** The floor it was on, or its place in the list. */
 		place: string;
+		/** The kind of foe it is about, which shows beside the text and opens its page. */
+		foe?: { species: FoeSpecies; open: string };
 		children: RemixNode;
 	}
 }
@@ -46,7 +48,7 @@ namespace Page {
 /** One page, which closes when another one opens. */
 function Page(handle: Handle<Page.Props>) {
 	return () => {
-		let { children, from, place } = handle.props;
+		let { children, foe, from, place } = handle.props;
 		return (
 			<details name="journal">
 				<summary
@@ -68,14 +70,23 @@ function Page(handle: Handle<Page.Props>) {
 					<span mix={css({ flex: "1", paddingInlineEnd: px(8) })}>{from}</span>
 					<span mix={css({ whiteSpace: "nowrap" })}>{place}</span>
 				</summary>
-				<p
+				<div
 					mix={css({
-						margin: "0",
-						padding: `${px(2)} ${px(4)} ${px(6)} ${px(POINTER_WIDTH + 4)}`,
+						display: "flex",
+						gap: px(6),
+						padding: `${px(2)} ${px(4)} ${px(foe === undefined ? 6 : 2)} ${px(POINTER_WIDTH + 4)}`,
 					})}
 				>
-					{children}
-				</p>
+					{foe === undefined ? null : <FoeImage species={foe.species} width={28} height={28} />}
+					<p mix={css({ flex: "1", minInlineSize: "0", margin: "0" })}>{children}</p>
+				</div>
+				{foe === undefined ? null : (
+					<div mix={css({ paddingBlockEnd: px(6) })}>
+						<Choice intent="bestiary-kind" species={foe.species}>
+							{foe.open}
+						</Choice>
+					</div>
+				)}
 			</details>
 		);
 	};
@@ -121,8 +132,6 @@ namespace JournalMenu {
 		styles?: ReadonlyArray<StyleAhead>;
 		/** The foes that beat the character and still wait, from the oldest. */
 		rivals?: ReadonlyArray<Rival>;
-		/** What the player found out about each species, by hitting it. */
-		lore?: ReadonlyArray<Lore>;
 		/** The number of the dungeon, to tell a friend or to come back to it. */
 		seed: number;
 		/** The playthrough, whose requests under way are told. */
@@ -145,7 +154,6 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 			id,
 			isHardcore,
 			journal,
-			lore = [],
 			progress,
 			rivals = [],
 			seed,
@@ -153,6 +161,8 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 			styles = [],
 		} = handle.props;
 		let { all, found, told } = journal;
+		let about = (species: FoeSpecies) => ({ foe: { species, open: t("bestiary.open") } });
+		let job = progress?.jobs.taken ?? null;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -187,6 +197,17 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 								touchAction: "pan-y",
 							})}
 						>
+							{progress === undefined || job === null ? null : (
+								<Chapter title={t("menu.job")}>
+									<Page
+										from={jobName(t, job.goal)}
+										place={jobProgress(t, job)}
+										{...(job.goal.kind === "hunt" ? about(job.goal.species) : {})}
+									>
+										{jobText(t, seed, progress, job)}
+									</Page>
+								</Chapter>
+							)}
 							{progress === undefined || !progress.registered ? null : (
 								<Chapter
 									title={t("requests.journal.title")}
@@ -205,6 +226,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 												from: t(`people.${request.from}.name`),
 											})}
 											place={t("world.journal.floor", { floor: request.floor })}
+											{...(request.goal.kind === "foe" ? about(request.goal.species) : {})}
 										>
 											{[
 												goalText(t, request),
@@ -227,6 +249,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 											key={rival.id}
 											from={calledText(t, rival)}
 											place={t("world.journal.floor", { floor: rival.floor })}
+											{...about(rival.species)}
 										>
 											{rivalPage(t, rival)}
 										</Page>
@@ -258,18 +281,6 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 												</Page>
 											)),
 									])}
-								</Chapter>
-							)}
-							{lore.length === 0 ? null : (
-								<Chapter title={t("weaknesses.journal.title")}>
-									{lore.map((known) => {
-										let { about, name, weakness } = lorePage(t, known);
-										return (
-											<Page key={known.species} from={name} place={weakness}>
-												{about}
-											</Page>
-										);
-									})}
 								</Chapter>
 							)}
 							<Chapter

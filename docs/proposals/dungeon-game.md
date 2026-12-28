@@ -1077,7 +1077,35 @@ champions from floor 5.
 - Immunity is only to magic, since a warrior may carry a single weapon and a mage can always strike.
 - Whatever god a character has, each boss can be hurt with something they start with.
 - A hit says it: "Weak", "Resists" or "Immune" over the foe the first times, each with its own sound and color.
-  The journal keeps what the player has found out about each species.
+  The bestiary keeps what the player has found out about each species.
+
+### The bestiary
+
+**Agreed**
+
+- It fills in by playing: a foe met shows its drawing, its name and its floor. Beating more of them, and meeting
+  them on other floors, adds each floor, how many fell, its weakness, its resistances and its immunity.
+- It also has the foes with a name.
+
+**Proposed**
+
+- It is an entry of its own in the pause menu, after the journal: a grid of some seventy kinds with the page of one
+  beside it needs a whole window, while the journal is a list of short pages. It took the place of the chapter of
+  the journal about weaknesses.
+- The kinds go by the stratum they are from, in the order of the playthrough, with the boss last and the ones that
+  travel alone at the end. A kind nobody met is a dark shape and "???", and a stratum the character is not about to
+  reach has no name. The foe at the end of the story is not in the list, nor in the total, until it is met.
+- A common foe tells its weakness after 5 falls, its first resistance after 12 and the second after 20, and a
+  stronger one counts as 3. Wanderers and guardians tell everything with 2, and bosses with 3. A hit that shows a
+  weakness, a resistance or an immunity writes it down at once.
+- A fall counts by the same rule as the Guild's jobs: whoever or whatever takes the foe down.
+- A resistance is told only when it shows at the depths where that kind was met, with the floor it starts at.
+- A kind that a job, a request or the news names shows its drawing and its name, and the floors reached where it
+  can be found, and nothing else is learned. The jobs, the board in the street and the requests show the drawing.
+- The ones with a name are the rivals that wait, the foes people asked about and the wanderer the character knows
+  of, then the last 30 that fell, with the floor, the day and how many times they had won.
+- A save from before it starts with what it proves: what was found out, the bosses beaten, the trophies, the job
+  and the requests under way and the rivals that wait.
 
 ### Champions
 

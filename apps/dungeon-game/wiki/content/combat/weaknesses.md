@@ -40,7 +40,7 @@ It is the same for every enemy of a kind, on every floor and in every game.
 
 Hit it. A word over the enemy says **Weak**, **Resists** or **Immune**, each with a color and a sound of its own. The word comes out the first {{fight.WEAKNESS.said}} times, and then only the color and the sound stay.
 
-Your journal keeps all you find out, by enemy, in the chapter **What hurts them**.
+The [[Bestiary]] keeps all you find out, and also teaches it to you as you beat more of the same enemy.
 
 ## Tips
 

@@ -45,7 +45,7 @@ Todo lo que se llevó, de una vez, con una gema y un cristal un tamaño más gra
 
 {{rivals.most}} como mucho. Cuando aparece uno más, el más viejo se va y deja lo que tenía en una bolsa, en su piso. Como cualquier bolsa perdida, todos los días pierde algo.
 
-Tu diario los lista, con su piso y lo que tiene cada uno. En el pueblo hablan de ellos los aventureros, y también un vecino por día: mirá [[La gente del pueblo]].
+Tu diario los lista, con su piso y lo que tiene cada uno. El [[Bestiario]] también recuerda a los que cayeron. En el pueblo hablan de ellos los aventureros, y también un vecino por día: mirá [[La gente del pueblo]].
 
 ## Quiénes nunca lo son
 

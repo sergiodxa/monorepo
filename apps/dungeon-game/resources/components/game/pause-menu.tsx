@@ -337,6 +337,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										<Choice opens={growthId}>{t("growth.sheet")}</Choice>
 										{hasMap ? <Choice intent="map">{t("map.open")}</Choice> : null}
 										<Choice opens={journalId}>{t("world.journal.open")}</Choice>
+										<Choice intent="bestiary">{t("bestiary.title")}</Choice>
 										{lettersId === null ? null : (
 											<Choice opens={lettersId}>{t("economy.letters.title")}</Choice>
 										)}

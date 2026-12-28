@@ -224,28 +224,3 @@ export function findOut(findings: Finding[], species: FoeSpecies, damage: Damage
 	else return false;
 	return true;
 }
-
-/** What is known of a species, by verdict, for the journal. */
-export interface Lore {
-	species: FoeSpecies;
-	weak: DamageType[];
-	resists: DamageType[];
-	immune: DamageType[];
-}
-
-/** What the player found out, by species in the order of the dungeon. What nobody has seen is left out. */
-export function loreOf(findings: ReadonlyArray<Finding>): Lore[] {
-	return SPECIES.flatMap((species) => {
-		let { immune, resists, weak } = NATURES[species];
-		let known = findings.filter((one) => one.species === species).map(({ damage }) => damage);
-		if (known.length === 0) return [];
-		return [
-			{
-				species,
-				weak: known.filter((type) => type === weak),
-				resists: resists.filter((type) => known.includes(type)),
-				immune: known.filter((type) => type === immune),
-			},
-		];
-	});
-}

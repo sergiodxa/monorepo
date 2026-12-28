@@ -10,6 +10,8 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css, on } from "remix/component";
 
+import type { FoeSpecies } from "~/app/services/game/types";
+
 import { INK } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 
@@ -79,6 +81,8 @@ namespace Choice {
 	export interface Props {
 		/** The `intent` the page reads, for a choice it answers itself. */
 		intent?: string;
+		/** The kind of foe it is about, for the page to read. */
+		species?: FoeSpecies;
 		/** The dialog the browser opens. */
 		opens?: string;
 		/** The dialog the browser closes. */
@@ -93,7 +97,15 @@ namespace Choice {
 /** One line of a menu. */
 export function Choice(handle: Handle<Choice.Props>) {
 	return () => {
-		let { autofocus = false, children, closes, intent, isIdle = false, opens } = handle.props;
+		let {
+			autofocus = false,
+			children,
+			closes,
+			intent,
+			isIdle = false,
+			opens,
+			species,
+		} = handle.props;
 		let target = opens ?? closes;
 		let action =
 			target === undefined
@@ -106,6 +118,7 @@ export function Choice(handle: Handle<Choice.Props>) {
 			<button
 				type="button"
 				{...action}
+				data-species={species}
 				autofocus={autofocus}
 				aria-disabled={isIdle ? "true" : undefined}
 				mix={css({

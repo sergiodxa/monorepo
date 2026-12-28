@@ -1,6 +1,6 @@
 /**
- * The weaknesses of the foes in English: the types of damage, the words over a foe that is hit with one
- * that does better or worse than usual, and what the journal keeps of it.
+ * The weaknesses of the foes in English: the types of damage, and the words over a foe that is hit with
+ * one that does better or worse than usual.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,14 +20,4 @@ export default {
 		darkness: "darkness",
 	},
 	verdicts: { weak: "Weak", resists: "Resists", immune: "Immune" },
-	journal: {
-		title: "What hurts them",
-		about: {
-			weak: "Weak to {$types} damage.",
-			resists: "Resists {$types} damage.",
-			immune: "Immune to {$types} damage.",
-		},
-		unknown: "You have not found what it is weak to yet.",
-		and: "{$first} and {$last}",
-	},
 };

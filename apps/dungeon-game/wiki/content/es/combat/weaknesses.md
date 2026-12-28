@@ -39,7 +39,7 @@ El [[Fuego]] cuenta como daño de fuego, y el [[Veneno]] como oscuridad.
 
 Pegándole. Una palabra arriba del enemigo dice **Débil**, **Resiste** o **Inmune**, cada una con su color y su sonido. La palabra sale las primeras {{fight.WEAKNESS.said}} veces, y después quedan solo el color y el sonido.
 
-Tu diario guarda todo lo que descubrís, enemigo por enemigo, en el capítulo **Qué les duele**.
+El [[Bestiario]] guarda todo lo que descubrís, y también te lo enseña a medida que vencés a más del mismo enemigo.
 
 ## Consejos
 

@@ -9,7 +9,6 @@
 import { describe, expect, test } from "vitest";
 
 import type { GameEvent } from "~/app/services/game/types";
-import type { Lore } from "~/app/services/game/weaknesses";
 
 import { startGame } from "~/app/test/game";
 import { GLYPHS } from "~/resources/art/pixel-font";
@@ -18,7 +17,7 @@ import { Effects, WORD_TIME } from "./effects";
 import { soundOf } from "./event-sounds";
 import { LANGUAGES, translatorFor } from "./language";
 import { widthOf } from "./lettering";
-import { lorePage, saidBy, VERDICT_COLORS, verdictNames } from "./verdicts";
+import { saidBy, VERDICT_COLORS, verdictNames } from "./verdicts";
 
 /** A hit that did better or worse, on a wolf. */
 function told(kind: GameEvent["kind"], isSaid = true): GameEvent {
@@ -69,24 +68,5 @@ describe("in words", () => {
 			expect(Array.from(name).every((letter) => GLYPHS[letter] !== undefined)).toBe(true);
 			expect(widthOf(name)).toBeLessThan(60);
 		}
-	});
-
-	test("the journal tells only what was found out", () => {
-		let t = translatorFor("en");
-		let wolf: Lore = { species: "wolf", weak: ["fire"], resists: ["ice", "wind"], immune: [] };
-		expect(lorePage(t, wolf)).toEqual({
-			name: "Wolf",
-			weakness: "fire",
-			about: "Weak to fire damage. Resists ice and wind damage.",
-		});
-		expect(lorePage(t, { species: "talos", weak: [], resists: [], immune: ["fire"] })).toEqual({
-			name: "Talos",
-			weakness: "?",
-			about: "The Bronze Giant. Immune to fire damage. You have not found what it is weak to yet.",
-		});
-		expect(
-			lorePage(translatorFor("es"), { species: "wasp", weak: ["ice"], resists: [], immune: [] })
-				.about,
-		).toBe("Débil al daño de hielo.");
 	});
 });

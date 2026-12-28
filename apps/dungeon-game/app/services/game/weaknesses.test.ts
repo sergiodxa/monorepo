@@ -26,7 +26,6 @@ import { GODS, SPECIES } from "./types";
 import {
 	factorOf,
 	findOut,
-	loreOf,
 	NATURES,
 	noFindings,
 	resistanceAt,
@@ -255,17 +254,6 @@ describe("what the player finds out", () => {
 		expect(said).toEqual([true, true, true, false]);
 		expect(findOut(findings, "wolf", "ice")).toBe(true);
 		expect(findings).toHaveLength(2);
-	});
-
-	test("is told by species, with only what they have seen", () => {
-		let findings = noFindings();
-		findOut(findings, "talos", "fire");
-		findOut(findings, "skeleton", "blunt");
-		findOut(findings, "skeleton", "pierce");
-		expect(loreOf(findings)).toEqual([
-			{ species: "skeleton", weak: ["blunt"], resists: ["pierce"], immune: [] },
-			{ species: "talos", weak: [], resists: [], immune: ["fire"] },
-		]);
 	});
 
 	test("comes from what a verdict multiplies", () => {

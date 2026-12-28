@@ -1,0 +1,141 @@
+/**
+ * The bestiary in the game's own letters: every kind has its drawing or only its shape, nothing goes out of
+ * its window on a desktop or on a phone held each way, and the page has room of its own on the upright one.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RenderResult } from "remix/component/test";
+
+import { css, ref } from "remix/component";
+import { render } from "remix/component/test";
+import { afterEach, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
+
+import type { GuidePart } from "~/app/services/play/field-guide";
+
+import { askFor, meetSpecies, noteFallen } from "~/app/services/game/bestiary/state";
+import { newProgress } from "~/app/services/game/start";
+import { SPECIES } from "~/app/services/game/types";
+import {
+	bestiaryCount,
+	bestiaryGroups,
+	kindPage,
+	namedEntries,
+} from "~/app/services/play/bestiary-words";
+import { translatorFor } from "~/app/services/play/language";
+import { fitPage } from "~/app/services/play/page";
+import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
+
+import { BestiaryMenu } from "./bestiary-menu";
+import { px } from "./pixel-icon";
+
+/** The window the current test mounted, unmounted after it. */
+let mounted: RenderResult | undefined;
+
+afterEach(() => {
+	mounted?.cleanup();
+	mounted = undefined;
+});
+
+/** Opens the bestiary of a playthrough that met skeletons and was asked for wolves. */
+async function openBestiary(part: GuidePart, isTouch: boolean): Promise<HTMLDialogElement> {
+	await loadFont();
+	let t = translatorFor("es");
+	let progress = Object.assign(newProgress(), { deepest: 12 });
+	Object.assign(meetSpecies(progress.bestiary, "skeleton", 3), { beaten: 30 });
+	askFor(progress.bestiary, "wolf");
+	noteFallen(progress.bestiary, {
+		kind: "wanted",
+		name: "Un nombre tan largo como los de la gente del pueblo",
+		species: "hydra",
+		floor: 40,
+		wins: 12,
+		day: 340,
+	});
+	mounted = render(
+		<div
+			mix={[
+				css({
+					position: "fixed",
+					inset: "0",
+					fontFamily: `"${FONT_FAMILY}", monospace`,
+					fontSize: px(EM),
+					lineHeight: px(LINE.above + LINE.below),
+					"& button": { font: "inherit" },
+				}),
+				ref((node: HTMLDivElement) => fitPage(node, isTouch)),
+			]}
+		>
+			<BestiaryMenu
+				id="bestiary"
+				t={t}
+				part={part}
+				count={bestiaryCount(progress)}
+				groups={bestiaryGroups(t, 7, progress)}
+				named={namedEntries(t, progress)}
+				page={kindPage(t, 7, progress, "skeleton")}
+			/>
+		</div>,
+	);
+	let dialog = mounted.container.querySelector("dialog")!;
+	dialog.showModal();
+	return dialog;
+}
+
+/** The colors a drawing uses. */
+function colorsOf(button: Element): Set<string> {
+	let canvas = button.querySelector("canvas")!;
+	let { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+	let colors = new Set<string>();
+	for (let i = 0; i < data.length; i += 4) {
+		if (data[i + 3] !== 0) colors.add(data.slice(i, i + 3).join());
+	}
+	return colors;
+}
+
+test("shows the known in their colors and everyone else as one dark shape", async () => {
+	await page.viewport(1280, 800);
+	let dialog = await openBestiary("kinds", false);
+	let places = [...dialog.querySelectorAll("[data-species]")];
+	expect(places.length).toBe(SPECIES.length - 1);
+	await vi.waitFor(() => {
+		for (let place of places) expect(colorsOf(place).size).toBeGreaterThan(0);
+	});
+	for (let place of places) {
+		let isKnown = ["skeleton", "wolf"].includes((place as HTMLElement).dataset["species"]!);
+		if (isKnown) expect(colorsOf(place).size).toBeGreaterThan(3);
+		else {
+			expect(colorsOf(place).size).toBe(1);
+			expect(place.getAttribute("aria-label")).toBe("???");
+		}
+	}
+	expect(document.activeElement).toBe(dialog.querySelector('[data-species="skeleton"]'));
+});
+
+test.each([
+	["a desktop", 1280, 800, false],
+	["a phone held upright", 390, 844, true],
+	["a phone held sideways", 844, 390, true],
+])("keeps everything inside the window on %s", async (_, width, height, isTouch) => {
+	await page.viewport(width, height);
+	for (let part of ["kinds", "named"] as const) {
+		let dialog = await openBestiary(part, isTouch);
+		let box = dialog.getBoundingClientRect();
+		expect(box.left).toBeGreaterThanOrEqual(0);
+		expect(box.right).toBeLessThanOrEqual(width);
+		expect(dialog.scrollHeight).toBeLessThanOrEqual(dialog.clientHeight + 1);
+		for (let button of dialog.querySelectorAll("button")) {
+			let { left, right } = button.getBoundingClientRect();
+			expect(left).toBeGreaterThanOrEqual(box.left);
+			expect(right).toBeLessThanOrEqual(box.right);
+			expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
+		}
+		let beaten = [...dialog.querySelectorAll("p")].find(
+			(one) => one.textContent === "Victorias: 30",
+		);
+		if (part === "kinds") expect(beaten!.checkVisibility()).toBe(width > height);
+		mounted?.cleanup();
+	}
+});

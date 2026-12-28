@@ -45,7 +45,7 @@ Everything it took, all at once, with a gem and a crystal one size larger. If so
 
 {{rivals.most}} at most. When one more appears, the oldest goes away and leaves what it had in a bag, on its floor. Like any lost bag, it loses something every day.
 
-Your journal lists them, with their floor and what each one has. In town, the adventurers talk about them, and so does one neighbor each day: see [[People of the town]].
+Your journal lists them, with their floor and what each one has. The [[Bestiary]] also remembers the ones that fell. In town, the adventurers talk about them, and so does one neighbor each day: see [[People of the town]].
 
 ## Who never becomes one
 

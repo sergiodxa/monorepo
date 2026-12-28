@@ -13,6 +13,7 @@ import type { Language } from "~/app/services/play/language";
 import * as company from "~/app/services/game/allies/balance";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import * as fight from "~/app/services/game/balance";
+import { BESTIARY } from "~/app/services/game/bestiary/balance";
 import * as companions from "~/app/services/game/companions/balance";
 import * as economy from "~/app/services/game/economy/balance";
 import * as growth from "~/app/services/game/growth/balance";
@@ -38,6 +39,7 @@ const NUMBERS = {
 	growth,
 	magic: { ...magic, ...SHAPES },
 	allies: { ...company, ALLIES },
+	bestiary: BESTIARY,
 	companions,
 	rivals: RIVALS,
 	requests,
