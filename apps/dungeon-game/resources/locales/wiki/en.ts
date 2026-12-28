@@ -232,6 +232,7 @@ export default {
 		punch: "Punch",
 		stone: "Stone",
 		horn: "Horn",
+		squeal: "Squeal",
 		club: "Club",
 		keg: "Lit keg",
 		bolts: "Bolts",

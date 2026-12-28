@@ -97,7 +97,7 @@ export const LICH: King = {
 		],
 	},
 	nature: { weak: "blunt", resists: ["ice", "earth"], immune: "darkness" },
-	court: ["skeleton", "skeleton", "skeleton", "archer", "guard"],
-	realm: { strata: ["caves"] },
+	court: ["skeleton", "skeleton-mage", "skeleton", "archer", "skeleton", "guard"],
+	realm: { styles: ["catacombs"] },
 	raises: true,
 };

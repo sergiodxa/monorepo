@@ -2,7 +2,7 @@ The goblin king rules every [[Goblin|goblin]] of the dungeon, with a crown too s
 
 ## Attacks
 
-- **Horn:** it puts the horn to its mouth and calls some goblins to its side. Any hit cuts it short.
+- **Horn:** it puts the horn to its mouth and calls some goblins to its side, archers and [[Goblin mage|mages]] among them. Any hit cuts it short.
 - **Club:** a wide swing for whoever gets close.
 
 ## How to beat it

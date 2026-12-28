@@ -11,11 +11,13 @@ import type { StyleCreature } from "../../styles/look";
 
 import { GOBLIN_KING } from "./goblin-king";
 import { LICH } from "./lich";
+import { RAT_KING } from "./rat-king";
 
 /** How each one looks. */
 export const KING_CREATURES: Readonly<Record<KingSpecies, StyleCreature>> = {
 	"goblin-king": GOBLIN_KING,
 	lich: LICH,
+	"rat-king": RAT_KING,
 };
 
 /** One part of every king, by species. */

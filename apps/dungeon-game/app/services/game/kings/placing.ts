@@ -51,8 +51,8 @@ export function seat(
 	let taken: Vector[] = [...room.fixtures, ...(room.world?.fixtures ?? [])];
 	let spot = at ?? findSpot(groundOf(room), taken, random);
 	room.foes = [createFoe(1, king, spot, { floor })];
-	let { court } = KING_RECORDS[king];
-	for (let index = 0; index < COURT.waits; index++) {
+	let { court, waits = COURT.waits } = KING_RECORDS[king];
+	for (let index = 0; index < waits; index++) {
 		let species = court[index % court.length]!;
 		let place = findSpot(groundOf(room, habitatOf(species)), [...taken, ...room.foes], random);
 		room.foes.push(createFoe(index + 2, species, place, { floor }));

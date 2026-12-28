@@ -211,6 +211,7 @@ export default {
 		fenrir: "el lobo del largo invierno",
 		"goblin-king": "quien manda con un cuerno",
 		lich: "quien no deja descansar a los huesos",
+		"rat-king": "quien chilla y nunca está solo",
 	},
 	/** Cómo insinúa un aventurero el último golpe por el que un jefe deja su trofeo. */
 	trophies: {
@@ -342,5 +343,6 @@ export default {
 		...SPECIES_TEXTS,
 		"goblin-king": { one: "rey goblin", many: "reyes goblin", gender: "m" },
 		lich: { one: "lich", many: "liches", gender: "m" },
+		"rat-king": { one: "rey rata", many: "reyes rata", gender: "m" },
 	},
 };

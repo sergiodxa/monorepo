@@ -409,6 +409,7 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 	...eachMonster("spoils"),
 	"goblin-king": { part: "ear", arms: [{ type: "weapon", weapon: "hammer" }] },
 	lich: { part: "bone", arms: [{ type: "weapon", weapon: "staff" }] },
+	"rat-king": { part: "fang", arms: [{ type: "weapon", weapon: "dagger" }] },
 };
 
 /** The part a species may leave, or null for one that leaves none. */

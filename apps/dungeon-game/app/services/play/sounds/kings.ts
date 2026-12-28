@@ -205,4 +205,112 @@ export const kings = {
 		effects: [{ type: "reverb", size: 0.85, mix: 0.4 }],
 		loudness: -10,
 	}),
+	"rat-king-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({
+					attack: 0.02,
+					decay: 0.1,
+					gain: 0.7,
+					from: -4,
+					time: 0.06,
+					cutoff: 3200,
+				}),
+				pitch: 76 + v,
+			},
+			{
+				instrument: cry({
+					attack: 0.02,
+					decay: 0.12,
+					gain: 0.6,
+					from: 5,
+					time: 0.08,
+					cutoff: 3200,
+				}),
+				pitch: 79 + v,
+				at: 0.13,
+			},
+		],
+		loudness: -15,
+	}),
+	"rat-king-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.01, decay: 0.12, gain: 0.7, cutoff: 1500, opens: 2200 }),
+			burst(0.06, 0.05, 0.9, 3400, 2200),
+			{ instrument: clang(0.08, 0.3), pitch: 74 + v, at: 0.07 },
+		],
+		loudness: -13,
+	}),
+	"rat-king-call": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.1, decay: 0.8, gain: 0.8, from: -9, time: 0.5, cutoff: 3400 }),
+				pitch: 81 + v,
+			},
+			{
+				instrument: cry({ attack: 0.1, decay: 0.8, gain: 0.4, from: -9, time: 0.5, cutoff: 2600 }),
+				pitch: 74 + v,
+			},
+			...crackle(0.45, 26, 1.1, 0.5, 2900, v),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -13,
+	}),
+	"rat-king-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.05,
+					decay: 0.5,
+					gain: 0.7,
+					from: -5,
+					time: 0.2,
+					cutoff: 1100,
+				}),
+				pitch: 55 + v,
+			},
+			{
+				instrument: cry({ attack: 0.08, decay: 0.6, gain: 0.7, from: 7, time: 0.35, cutoff: 3000 }),
+				pitch: 77 + v,
+				at: 0.08,
+			},
+		],
+		loudness: -12.5,
+	}),
+	"rat-king-phase": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({
+					attack: 0.05,
+					decay: 0.7,
+					gain: 0.8,
+					from: 10,
+					time: 0.45,
+					cutoff: 3200,
+				}),
+				pitch: 72 + v,
+			},
+			{ instrument: thump(0.4, 0.8, 9), pitch: 34 + v, at: 0.4 },
+			...crackle(0.35, 24, 0.9, 0.7, 1700, v),
+		],
+		loudness: -12,
+	}),
+	"rat-king-tired": (v: number): Recipe => ({
+		blips: [0, 0.24, 0.48].map((at) =>
+			rush(at, { attack: 0.06, decay: 0.12, gain: 0.6, cutoff: 2300 + v * 80 }),
+		),
+		loudness: -16,
+	}),
+	"rat-king-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.02, decay: 1, gain: 0.8, from: 12, time: 0.7, cutoff: 3000 }),
+				pitch: 69 + v,
+			},
+			{ instrument: thump(0.3, 0.8, 9), pitch: 36 + v, at: 0.62 },
+			...chime([84 + v, 79 + v, 76 + v], 0.09, 0.4, 0.4),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -11.5,
+	}),
 } satisfies Record<`${KingSpecies}-${Moment}`, (variant: number) => Recipe>;

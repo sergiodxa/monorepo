@@ -1,8 +1,8 @@
-El lich es un rey de huesos bajo una corona de hierro, y ningún [[Esqueleto|esqueleto]] descansa mucho tiempo cerca de él. Es uno de los [[Reyes de la mazmorra]].
+El lich es un rey de huesos bajo una corona de hierro, y ningún [[Esqueleto|esqueleto]] descansa mucho tiempo cerca de él. Es uno de los [[Reyes de la mazmorra]], y manda en las [[Catacumbas]].
 
 ## Ataques
 
-- **Levantar:** alza el bastón, y los esqueletos que cayeron se paran donde están. Si no cayó ninguno, vienen otros. Cualquier golpe lo corta.
+- **Levantar:** alza el bastón, y los esqueletos que cayeron se paran donde están. Si no cayó ninguno, vienen otros, con [[Esqueleto mago|magos]] entre ellos. Cualquier golpe lo corta.
 - **Rayos:** tres a la vez, con lugar para pasar entre ellos.
 - **Bastón:** un golpe amplio para quien se le acerca.
 

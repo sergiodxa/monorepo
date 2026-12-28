@@ -2,7 +2,7 @@ El rey goblin manda a todos los [[Goblin|goblins]] de la mazmorra, con una coron
 
 ## Ataques
 
-- **Cuerno:** se lleva el cuerno a la boca y llama a unos goblins a su lado. Cualquier golpe lo corta.
+- **Cuerno:** se lleva el cuerno a la boca y llama a unos goblins a su lado, con arqueros y [[Goblin mago|goblins magos]] entre ellos. Cualquier golpe lo corta.
 - **Garrote:** un golpe amplio para quien se le acerca.
 
 ## Cómo vencerlo

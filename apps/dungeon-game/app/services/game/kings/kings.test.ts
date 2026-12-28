@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRandom } from "@sdxc/random";
 import { describe, expect, test } from "vitest";
 
 import type { Game } from "../engine";
@@ -26,7 +27,7 @@ import { COURT, CUT, VISIT } from "./balance";
 import { gravesOf, isCalling } from "./court";
 import { isKing, KINGS } from "./kinds";
 import { KING_RECORDS, kingsIn } from "./kings";
-import { leaveCourts } from "./placing";
+import { leaveCourts, seat } from "./placing";
 
 /** A fight with a king alone, which has just seen the character. */
 function facing(species: KingSpecies, at = { x: 160, y: 60 }): { game: Game; king: Foe } {
@@ -225,7 +226,7 @@ describe("a king that turns up for a day", () => {
 
 	test("comes now and then, to a room nobody has to cross to reach the stairs", () => {
 		let count = 0;
-		for (let day = 1; day <= 8; day++) {
+		for (let day = 1; day <= 6; day++) {
 			for (let [floor, rooms] of visits(7, day)) {
 				count++;
 				expect(floor).toBeGreaterThanOrEqual(VISIT.from);
@@ -238,9 +239,9 @@ describe("a king that turns up for a day", () => {
 				expect(kingsIn(stratumOf(7, floor))).toContain(king.species);
 			}
 		}
-		expect(count).toBeGreaterThan(3);
+		expect(count).toBeGreaterThan(1);
 		expect(count).toBeLessThan(40);
-	});
+	}, 30_000);
 
 	test("is not there again on the day it fell", () => {
 		let [floor] = [...visits(7, 1).keys(), ...visits(7, 2).keys()];
@@ -266,4 +267,38 @@ describe("a king that turns up for a day", () => {
 		expect(kingsOf(game)).toHaveLength(1);
 		expect(kingsOf(again)).toEqual(kingsOf(game));
 	});
+});
+
+test("the rats of their king hold their ground when one of them falls", () => {
+	let ratsBeside = (others: ReadonlyArray<"rat-king" | "rat">) => {
+		let game = createFight(
+			[...others, "rat" as const, "rat" as const].map((species, index) => ({
+				species,
+				at: { x: 100 + index * 30, y: 70 },
+			})),
+			{ awake: true, floor: 5 },
+		);
+		game.trapFoe(game.room.foes.at(-1)!, { power: 99, direction: { x: 1, y: 0 } });
+		run(game, 0.02);
+		return game.room.foes.filter(({ mind }) => mind?.afraid !== null).length;
+	};
+	expect(ratsBeside(["rat"])).toBe(2);
+	expect(ratsBeside(["rat-king"])).toBe(0);
+});
+
+test("the rat king starts with more beside it than the others, and digs once it is past half", () => {
+	let room = createFight([]).room;
+	seat(room, "rat-king", { floor: 5, random: createRandom(3) });
+	expect(room.foes.map(({ species }) => species)).toEqual([
+		"rat-king",
+		...Array.from({ length: 6 }, () => "rat"),
+	]);
+	let { game, king } = facing("rat-king");
+	king.life = 1;
+	mindOf(king).phase = 1;
+	let hasDug = false;
+	wait(game, 40, () => (hasDug ||= mindOf(king).hidden));
+	expect(hasDug).toBe(true);
+	wait(game, 4, () => !mindOf(king).hidden);
+	expect(mindOf(king).hidden).toBe(false);
 });

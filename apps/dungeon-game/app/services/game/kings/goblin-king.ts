@@ -77,7 +77,7 @@ export const GOBLIN_KING: King = {
 		],
 	},
 	nature: { weak: "slash", resists: ["earth", "darkness"] },
-	court: ["goblin", "goblin", "goblin-archer"],
-	realm: { strata: ["caves"] },
+	court: ["goblin", "goblin-archer", "goblin", "goblin-mage"],
+	realm: { styles: ["caves"] },
 	flees: true,
 };

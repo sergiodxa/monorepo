@@ -65,10 +65,13 @@ export const BURROW_CRAFT: StyleCraft<Patches> = {
 	},
 	monsters: {
 		rat: {
-			/** Scares off the rats that saw it fall, unless a giant one is there to keep them. */
+			/** Scares off the rats that saw it fall, unless a giant one or their king is there to keep them. */
 			fall(game, fallen) {
-				let isNear = ({ x, y }: Foe) => Math.hypot(x - fallen.x, y - fallen.y) <= PANIC.near;
-				let isLed = game.room.foes.some((one) => one.species === "giant-rat" && isNear(one));
+				let isNear = ({ x, y }: Pick<Foe, "x" | "y">) =>
+					Math.hypot(x - fallen.x, y - fallen.y) <= PANIC.near;
+				let isLed = game.room.foes.some(
+					({ species, ...at }) => species === "rat-king" || (species === "giant-rat" && isNear(at)),
+				);
 				if (isLed) return;
 				for (let other of game.room.foes) {
 					if (other.species !== fallen.species || isUnseen(other) || isGreat(other)) continue;

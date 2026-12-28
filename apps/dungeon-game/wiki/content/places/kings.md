@@ -34,3 +34,4 @@ Always a new piece of equipment, rare or better, a gem, and a crystal of the lar
 
 - [[Goblin king]]
 - [[Lich]]
+- [[Rat king]]

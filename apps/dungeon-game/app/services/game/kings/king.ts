@@ -25,6 +25,8 @@ export interface King {
 	nature: Nature;
 	/** Whom it calls, as many times each as it is likely. */
 	court: ReadonlyArray<FoeSpecies>;
+	/** How many wait with it before it calls anybody, for one with another number than the rest. */
+	waits?: number;
 	realm: Realm;
 	/** Whether it runs from the character once nobody is left with it. */
 	flees?: boolean;

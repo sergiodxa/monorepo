@@ -233,6 +233,7 @@ export default {
 		punch: "Puñetazo",
 		stone: "Piedra",
 		horn: "Cuerno",
+		squeal: "Chillido",
 		club: "Garrote",
 		keg: "Barril encendido",
 		bolts: "Rayos",
