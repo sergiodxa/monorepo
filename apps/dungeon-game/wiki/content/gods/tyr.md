@@ -2,7 +2,7 @@ The god of war and of promises. He is for those who stand their ground and wait 
 
 ## His gift
 
-A [[Long sword]], a [[Shield]] and the [[Blast Rune]] spell: the rune of victory has his name.
+A [[Long sword]], a [[Shield]] and the [[Battle Cry]] spell.
 
 ## His blessing
 
@@ -13,7 +13,7 @@ A [[Well-timed block]] returns {{facts.tyrReturns}} times the power of the attac
 - Take a [[Shield]], or two short weapons. A two-handed weapon cannot block in time.
 - Practice against slow enemies with a clear warning, like the [[Skeleton]] or the [[Guard]].
 - Do not attack first. Get close, let them start, and answer.
-- Leave the rune on the floor in front of you and wait behind the shield: the enemy steps on it as it comes.
+- Shout when they surround you: the [[Battle Cry]] shoves them away and makes your next blows stronger, and the time they take to come back is yours to raise the shield.
 - Bosses are where this god shines: each of their big attacks is an opening for you.
 
 ## His feats

@@ -4,7 +4,7 @@ Peleás de lejos y sin escudo.
 
 ## Su regalo
 
-Un [[Arco]] y el hechizo [[Señuelo]].
+Un [[Arco]] y el hechizo [[Aguja]].
 
 ## Su bendición
 
@@ -23,7 +23,7 @@ Todo eso crece con tu destreza.
 - Llevá un [[Arco]] o una [[Daga]].
 - Fijate para dónde mira cada enemigo antes de entrar.
 - Contra un grupo, elegí al más peligroso para el primer golpe. Los demás se van a despertar.
-- Sin sorpresa no hay bendición. Cuando ya te vieron, el [[Señuelo]] los entretiene mientras te alejás.
+- Sin sorpresa no hay bendición. Cuando ya te vieron, la [[Aguja]] los frena mientras te alejás.
 
 ## Sus hazañas
 

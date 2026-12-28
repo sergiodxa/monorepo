@@ -2,7 +2,7 @@ The god who keeps the dead and is fair with all of them. He is for those who wou
 
 ## His gift
 
-A [[Scepter]], a [[equipment/mages-objects|skull]] for the other hand and the [[Skeleton Warrior]] spell.
+A [[Trident]], a [[equipment/mages-objects|skull]] for the other hand and the [[Skeleton Warrior]] spell.
 
 ## His blessing
 
@@ -14,7 +14,7 @@ When an enemy falls near your [[Allies|allies]], each of them gets back {{percen
 - Stay behind it. It takes the blows you would have taken.
 - Bring enemies to your ally instead of chasing them: only those who fall near it heal it.
 - Beat the weakest first, so the healing starts sooner.
-- You have no shield. When they come for you, walk away and let your ally reach them.
+- You have no shield. When they come for you, keep them at the end of the trident and let your ally reach them.
 
 ## His feats
 

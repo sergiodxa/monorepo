@@ -15,11 +15,8 @@ import { GIFTS, GOD_BRANCHES } from "./gifts";
 import { SPELLBOOK } from "./magic/spells";
 import { GODS } from "./types";
 
-/** The most gods that can share a weapon, or a branch. */
-const MOST = 2;
-
-/** The gods who wait for a weapon of their own that the game does not have yet: until then they share one. */
-const WAITING: ReadonlyArray<GodId> = ["illapa", "amaterasu", "shu", "hades"];
+/** The gods who wait for a branch of their own that the game does not have yet: until then they share one. */
+const WAITING: ReadonlyArray<GodId> = ["hecate", "ogun"];
 
 /** The weapon a god gives. */
 function weaponOf(god: GodId): string {
@@ -27,12 +24,13 @@ function weaponOf(god: GodId): string {
 	return right?.type === "weapon" ? right.weapon : "none";
 }
 
-/** The gods who are more than there should be in their group. */
-function crowded(gods: ReadonlyArray<GodId>, groupOf: (god: GodId) => string): GodId[] {
-	return gods.filter((god) => {
-		let group = gods.filter((other) => groupOf(other) === groupOf(god));
-		return group.length > MOST;
-	});
+/** The gods who are in a group of more than some. */
+function crowded(
+	gods: ReadonlyArray<GodId>,
+	most: number,
+	groupOf: (god: GodId) => string,
+): GodId[] {
+	return gods.filter((god) => gods.filter((one) => groupOf(one) === groupOf(god)).length > most);
 }
 
 describe("the order of the styles", () => {
@@ -57,13 +55,13 @@ describe("what a god gives", () => {
 		expect(SPELLBOOK[GIFTS[god].spells[0]!].element).toBe(GOD_BRANCHES[god]);
 	});
 
-	test("shares a branch with one other god at most", () => {
-		expect(crowded(GODS, (god) => GOD_BRANCHES[god])).toEqual([]);
+	test("is of a branch no other god has, besides the ones who wait for theirs", () => {
+		let settled = GODS.filter((god) => !WAITING.includes(god));
+		expect(crowded(settled, 1, (god) => GOD_BRANCHES[god])).toEqual([]);
 	});
 
-	test("shares a weapon with one other god at most, besides the ones who wait for theirs", () => {
-		let settled = GODS.filter((god) => !WAITING.includes(god));
-		expect(crowded(settled, weaponOf)).toEqual([]);
+	test("shares a weapon with one other god at most", () => {
+		expect(crowded(GODS, 2, weaponOf)).toEqual([]);
 	});
 
 	test("is never the weapon and the branch of another", () => {

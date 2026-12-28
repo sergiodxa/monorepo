@@ -4,7 +4,7 @@ He gives you no shield, so distance is your defense.
 
 ## His gift
 
-A [[Spear]] and the [[Gust]] spell.
+A [[Chakram]] and the [[Gust]] spell.
 
 ## His blessing
 
@@ -13,7 +13,7 @@ An enemy pushed against a wall or a pillar is stunned for {{fight.SHU.stun}} sec
 ## How to play with him
 
 - Before you cast, look at what is behind the enemy. Gust toward the middle of the room only pushes; toward a wall it stops them.
-- A stunned enemy opens its guard: come close and finish it with the spear.
+- A stunned enemy opens its guard: the chakram cuts it going and coming.
 - Any push works, not only wind. A charged hit of a heavy weapon throws enemies too.
 - Enemies weak to wind lose more to Gust: see [[Weaknesses]].
 - Keep your back to the open room, and them between you and the wall.

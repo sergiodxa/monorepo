@@ -17,21 +17,21 @@ Tu dios te da:
 
 | Dios           | Para quienes                                                 | En las manos                 | Primer hechizo                        | Rama        |
 | -------------- | ------------------------------------------------------------ | ---------------------------- | ------------------------------------- | ----------- |
-| [[Týr]]        | esperan el ataque y lo contestan                             | [[Espada larga]], [[Escudo]] | [[Runa explosiva]]                    | Runas       |
-| [[Neith]]      | llegan sin que nadie los vea                                 | [[Arco]]                     | [[Señuelo]]                           | Ilusión     |
+| [[Týr]]        | esperan el ataque y lo contestan                             | [[Espada larga]], [[Escudo]] | [[Grito de guerra]]                   | Guerra      |
+| [[Neith]]      | llegan sin que nadie los vea                                 | [[Arco]]                     | [[Aguja]]                             | Hilos       |
 | [[Kagutsuchi]] | quieren fuego y una espada                                   | [[Espada corta]], escudo     | [[Bola de fuego]]                     | Fuego       |
-| [[Atenea]]     | eligen su lugar y lo sostienen                               | [[Lanza]], escudo            | [[Rayo de luz]]                       | Luz         |
+| [[Atenea]]     | eligen su lugar y lo sostienen                               | [[Lanza]], escudo            | [[Barrera]]                           | Protección  |
 | [[Thor]]       | quieren que cada golpe valga                                 | [[Martillo]]                 | [[Chispa]]                            | Rayo        |
-| [[Hermes]]     | nunca se quedan quietos                                      | [[Daga]] en cada mano        | [[Ráfaga]]                            | Viento      |
-| [[Pólux]]      | se acercan y no paran                                        | [[Cesto]]                    | [[Bola de fuego]]                     | Fuego       |
+| [[Hermes]]     | nunca se quedan quietos                                      | [[Daga]] en cada mano        | [[Parpadeo]]                          | Portales    |
+| [[Pólux]]      | se acercan y no paran                                        | [[Cesto]]                    | [[Puño lejano]]                       | Cuerpo      |
 | [[Skadi]]      | quieren que el lento sea el enemigo                          | Arco                         | [[Esquirla]]                          | Hielo       |
-| [[Illapa]]     | prefieren pelear contra todo un grupo                        | Espada corta                 | [[Chispa]]                            | Rayo        |
+| [[Illapa]]     | prefieren pelear contra todo un grupo                        | [[Honda]]                    | [[Eco]]                               | Sonido      |
 | [[Hécate]]     | quieren ser magos desde el primer paso                       | [[Báculo]]                   | [[Dardo venenoso]], [[Bola de fuego]] | Oscuridad   |
-| [[Shu]]        | usan las paredes como un arma                                | Lanza                        | [[Ráfaga]]                            | Viento      |
+| [[Shu]]        | usan las paredes como un arma                                | [[Chakram]]                  | [[Ráfaga]]                            | Viento      |
 | [[Pachamama]]  | se plantan y devuelven lo que reciben                        | [[Cetro]], escudo            | [[Roca]]                              | Tierra      |
-| [[Amaterasu]]  | quieren espada y una magia que se paga sola                  | Espada corta, escudo         | [[Rayo de luz]]                       | Luz         |
+| [[Amaterasu]]  | quieren pelear de lejos, con una magia que se paga sola      | Chakram                      | [[Rayo de luz]]                       | Luz         |
 | [[Morrigan]]   | preparan el final de una pelea antes de que empiece          | Espada corta                 | [[Dardo venenoso]]                    | Oscuridad   |
-| [[Hades]]      | prefieren no pelear a solas                                  | Cetro, calavera              | [[Esqueleto guerrero]]                | Nigromancia |
+| [[Hades]]      | prefieren no pelear a solas                                  | [[Tridente]], calavera       | [[Esqueleto guerrero]]                | Nigromancia |
 | [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe                | [[Mandoble]]                 | [[Roca]]                              | Tierra      |
 | [[Cernunnos]]  | quieren un animal al lado y pegar junto a él                 | Cetro, cuerno                | [[Lobo]]                              | Naturaleza  |
 | [[Odín]]       | arman la trampa primero y pegan después                      | Lanza, piedra rúnica         | [[Runa explosiva]]                    | Runas       |

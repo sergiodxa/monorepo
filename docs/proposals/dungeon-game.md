@@ -231,26 +231,26 @@ A hit resolves in order:
 - A god gives an **affinity** (one attribute grows 30% faster), a fixed **blessing**, and its own style
   of level-up mission.
 - A god also gives the **starting weapon**, which sells as any common piece. All are iron, except the wooden bows of Neith
-  and Skadi, Pollux's leather cestus and Hecate's wooden staff, and the shields are wooden. The first spell is the
+  and Skadi, Pollux's leather cestus, Illapa's leather sling and Hecate's wooden staff, and the shields are wooden. The first spell is the
   basic one of the god's branch:
 
 | God        | Right hand  | Left hand | First spell          | Branch     |
 | ---------- | ----------- | --------- | -------------------- | ---------- |
-| Týr        | Long sword  | Shield    | Blast Rune           | Runes      |
-| Neith      | Bow         |           | Decoy                | Illusion   |
+| Týr        | Long sword  | Shield    | Battle Cry           | War        |
+| Neith      | Bow         |           | Needle               | Threads    |
 | Kagutsuchi | Short sword | Shield    | Fireball             | Fire       |
-| Athena     | Spear       | Shield    | Ray of Light         | Light      |
+| Athena     | Spear       | Shield    | Barrier              | Protection |
 | Thor       | Hammer      |           | Spark                | Lightning  |
-| Hermes     | Dagger      | Dagger    | Gust                 | Wind       |
-| Pollux     | Cestus      |           | Fireball             | Fire       |
+| Hermes     | Dagger      | Dagger    | Blink                | Portals    |
+| Pollux     | Cestus      |           | Far Fist             | Body       |
 | Skadi      | Bow         |           | Shard                | Ice        |
-| Illapa     | Short sword |           | Spark                | Lightning  |
+| Illapa     | Sling       |           | Echo                 | Sound      |
 | Hecate     | Staff       |           | Venom Dart, Fireball | Darkness   |
-| Shu        | Spear       |           | Gust                 | Wind       |
+| Shu        | Chakram     |           | Gust                 | Wind       |
 | Pachamama  | Scepter     | Shield    | Rock                 | Earth      |
-| Amaterasu  | Short sword | Shield    | Ray of Light         | Light      |
+| Amaterasu  | Chakram     |           | Ray of Light         | Light      |
 | Morrigan   | Short sword |           | Venom Dart           | Darkness   |
-| Hades      | Scepter     | Skull     | Skeleton Warrior     | Necromancy |
+| Hades      | Trident     | Skull     | Skeleton Warrior     | Necromancy |
 | Ogún       | Heavy sword |           | Rock                 | Earth      |
 | Cernunnos  | Scepter     | Horn      | Wolf                 | Nature     |
 | Odin       | Spear       | Runestone | Blast Rune           | Runes      |
@@ -259,8 +259,7 @@ A hit resolves in order:
 | Poseidon   | Trident     |           | Water Jet            | Water      |
 
 - Hecate teaches a second spell, Fireball, and leaves the third slot for one found or bought.
-- Short swords, spears and scepters are still in the hands of more than two gods. Illapa waits for a sling, Amaterasu
-  and Shu for a chakram, and Hades for a trident.
+- No weapon is in the hands of more than two gods. Hecate waits for the branch of energy and Ogún for the one of metal.
 - The seven gods who gave no spell before (Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún) give it to new
   playthroughs only. Their books in chests are of their branch in every playthrough.
 - A playthrough begun with fewer gods keeps the ones its floor cities and its people had. All of
@@ -277,7 +276,7 @@ A hit resolves in order:
 | Hermes     | Greek     | Daggers           | Agility   | A dodge makes the next hit stronger                                                                    | Steal something with no guard noticing                       |
 | Pollux     | Greek     | Fists             | Endurance | From the third hit on, a combo gives stamina back                                                      | Win a fight with nothing but fists                           |
 | Skadi      | Norse     | Ice magic         | Agility   | Slowed foes take more damage, and stay slowed for longer                                               | Cross a floor without being hit                              |
-| Illapa     | Inca      | Lightning magic   | Magic     | Lightning jumps between foes                                                                           | Beat a group with a single spell                             |
+| Illapa     | Inca      | Sound magic       | Magic     | Echoes and lightning jump between foes                                                                 | Beat a group with a single spell                             |
 | Hecate     | Greek     | Staff and spells  | Magic     | A spell different from the last one cast is stronger and costs less mana                               | Beat a group with three different spells                     |
 | Shu        | Egyptian  | Wind magic        | Agility   | A foe pushed against a wall or a pillar is stunned                                                     | Beat a group without being touched                           |
 | Pachamama  | Inca      | Earth magic       | Endurance | Blocking a hit makes the next earth spell stronger                                                     | Defend a place without leaving it                            |
@@ -404,7 +403,7 @@ The feats of each god:
 | Hermes     | 6 hits right after a dodge                                                           | 8 attacks rolled through; 45 rooms cleared with nothing past the guard; 10 hits on foes that have not noticed                    |
 | Pollux     | 12 combos of 5 hits                                                                  | 20 foes beaten from the third hit of a combo on; 10 attacks rolled through; 30 strong foes or bosses beaten                      |
 | Skadi      | 12 foes beaten while slowed                                                          | 12 hits on foes already slowed; 3 foes beaten before they notice; 10 rooms cleared with nothing past the guard                   |
-| Illapa     | 12 jumps of lightning                                                                | 10 foes beaten with lightning spells; 5 hits with 3 or more foes around; 5 charged attacks or full draws                         |
+| Illapa     | 12 jumps of an echo or of lightning                                                  | 10 foes beaten with sound or lightning; 5 hits with 3 or more foes around; 5 charged attacks or full draws                       |
 | Hecate     | 15 hits of a spell different from the last one                                       | 8 foes beaten by a spell different from the last one; 12 foes beaten with fire, spells or allies; 8 strong foes or bosses beaten |
 | Shu        | 8 foes pushed against something solid                                                | 8 hits on foes that have not noticed; 5 attacks rolled through; 30 rooms cleared with nothing past the guard                     |
 | Pachamama  | 10 hits of an earth spell cast after a block                                         | 35 attacks taken without a wound; 30 foes beaten while standing still; 35 foes beaten with earth spells                          |

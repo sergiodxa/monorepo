@@ -21,7 +21,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - And one more, the [[Chakram]]: a sharp ring that cuts every enemy in its line, turns, and comes back to your hand cutting again. Until it is back you have nothing to throw. Hold the button for a far throw that stays turning at the end. Its pieces with a name are the [[Disc of Perseus]], the [[Phaistos Disc]] and one much harder to find.
 - Three new [[Named pieces|pieces with a name]]: the [[Trident of Amphitrite]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
-- A new branch of magic, **water**: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]], who fights beside you. Their [[Grimoires]] are found and sold like all the others, and the library has a place for them, so there are now 52 spells to collect.
+- A new branch of magic, **water**: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]], who fights beside you. Their [[Grimoires]] are found and sold like all the others, and the library has a place for them.
 - Another new branch, **threads**: [[Needle]] slows, [[Web]] holds whoever steps on it, [[Tied Fates]] makes enemies share their wounds, and the [[Giant Spider]] fights beside you.
 - A new condition, [[Soaked]]: water leaves an enemy wet, which puts out its fire and makes lightning and ice hurt it more.
 - Water is also a new [[Weaknesses|type of damage]]. Six enemies have it as their weakness now, instead of the one they had: the [[Salamander]], the [[Magma snail]], the [[Automaton]], the [[Muki]], the [[Spiderling]] and the [[Wisp]]. The [[Eel]], the [[Triton]], the [[Tide priest]], the [[Pufferfish]], the [[Giant toad]] and the [[enemies/hydra|Hydra]] resist it. Your [[Bestiary]] forgets only what stopped being true.
@@ -32,7 +32,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - You start inside [[The Guild]], in front of the counter, instead of in the church.
 - When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue: a winged guardian holding a light. The message there is shorter too. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
-- In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
+- In new games most gods give something else. Týr teaches [[Battle Cry]], Neith [[Needle]], Athena [[Barrier]], Hermes [[Blink]] and Pollux [[Far Fist]]. Illapa gives a [[Sling]] and [[Echo]], Shu and Amaterasu a [[Chakram]], Hades a [[Trident]], Skadi a [[Bow]] and Morrigan a [[Short sword]]. Ogún teaches [[Rock]], and Hecate [[Venom Dart]] and [[Fireball]].
+- The branch of a god decides half of the [[Grimoires|grimoires]] of your chests, so in the games you have already begun some gods now bring books of another branch. What you carry and what you know stay the same.
+- The thunder of [[Illapa]] jumps from an enemy to others with an [[Echo]] too, not only with lightning, and both count for his feats.
 - Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - The [[Trident of Poseidon]] is a real trident now, rarer and stronger. If you already had it, it is yours as it was, wherever you kept it, and now it is mythic.
 - Letters no longer open by themselves when you wake up. A notice says how many came, and you read them whenever you like in **Letters**, in the pause. They are much shorter, and the last {{economy.LETTERS_KEPT}} are kept.

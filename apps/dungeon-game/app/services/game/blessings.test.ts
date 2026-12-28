@@ -193,10 +193,10 @@ describe("Skadi", () => {
 });
 
 describe("Illapa", () => {
-	/** How many foes of a row one spark reaches. */
-	function reached(god: GodId | null, gap: number): number {
+	/** How many foes of a row one spell thrown at the first of them reaches. */
+	function reached(god: GodId | null, gap: number, spell: SpellId = "spark"): number {
 		let row = [0, 1, 2, 3].map((index): [number, number] => [160 + index * gap, 125]);
-		let game = caster("spark", god, row);
+		let game = caster(spell, god, row);
 		run(game, 0.05, { controls: { spells: [true] } });
 		run(game, 0.8);
 		return game.room.foes.filter(({ life }) => life < 50).length;
@@ -205,6 +205,11 @@ describe("Illapa", () => {
 	test("lightning jumps to the foes near the one it strikes, one after another", () => {
 		expect(reached(null, 36)).toBe(1);
 		expect(reached("illapa", 36)).toBe(1 + ILLAPA.jumps);
+	});
+
+	test("so does an echo", () => {
+		expect(reached(null, 36, "echo-wave")).toBe(1);
+		expect(reached("illapa", 36, "echo-wave")).toBe(1 + ILLAPA.jumps);
 	});
 
 	test("it does not reach one too far", () => {

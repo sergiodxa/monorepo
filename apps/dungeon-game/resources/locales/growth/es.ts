@@ -81,8 +81,8 @@ export default {
 			flowing: "Vencer enemigos con el tercer golpe seguido o uno posterior",
 			slowed: "Vencer enemigos frenados por el hielo",
 			chilled: "Golpear enemigos que ya estén frenados",
-			jump: "Alcanzar enemigos con un rayo que salta",
-			lightning: "Vencer enemigos con hechizos de rayo",
+			jump: "Alcanzar enemigos con un eco o un rayo que salta",
+			lightning: "Vencer enemigos con hechizos de sonido o de rayo",
 			woven: "Acertar un hechizo distinto del anterior",
 			overwoven: "Vencer enemigos con un hechizo distinto del anterior",
 			slammed: "Empujar enemigos contra una pared o un pilar",
@@ -161,8 +161,8 @@ export default {
 				untouched: "No dejes sangre en la nieve. Menos que menos, la tuya.",
 			},
 			illapa: {
-				jump: "Que el rayo vuelva a pasar de uno a otro.",
-				lightning: "El relámpago solo no riega nada. Que el rayo lo termine.",
+				jump: "Que el trueno vuelva a pasar de uno a otro.",
+				lightning: "El relámpago solo no riega nada. Que el trueno lo termine.",
 				crowd: "La tormenta no pregunta cuántos son. Andá adonde se juntan.",
 				charged: "Mi honda gira antes de soltar. Vos también tomate tu tiempo.",
 			},
@@ -272,7 +272,7 @@ export default {
 		hermes: "Hermes te vio pasar. Casi.",
 		pollux: "Pólux te contó los golpes, uno por uno.",
 		skadi: "Skadi vio la escarcha que dejaste.",
-		illapa: "Illapa vio saltar tu rayo.",
+		illapa: "Illapa oyó saltar tu trueno.",
 		hecate: "Hécate te vio cambiar de camino.",
 		shu: "Shu te vio hacer lugar.",
 		pachamama: "Pachamama sintió tu firmeza.",
@@ -442,7 +442,7 @@ export default {
 			},
 		},
 		illapa: {
-			title: "Un solo rayo",
+			title: "Un solo trueno",
 			offer:
 				"En el piso {$floor} hay tres que andan siempre juntos. Que caigan juntos. Un hechizo, uno solo. ¿Lo hacés por mí?",
 			rules:
@@ -451,7 +451,7 @@ export default {
 			accepted: "Piso {$floor}. Esperá a que estén cerca unos de otros. Recién ahí, soltalo.",
 			here: "Los tres que tienen que caer juntos están en este piso.",
 			began: "Ahí están los tres. Un solo hechizo.",
-			won: "Un relámpago, y silencio. Rezá en tu casa: Illapa tiene algo para escribir.",
+			won: "Un trueno, y silencio. Rezá en tu casa: Illapa tiene algo para escribir.",
 			now: "Vencé a los tres con un solo hechizo",
 			lost: {
 				fallen:
@@ -864,7 +864,7 @@ export default {
 		illapa: {
 			magic: "Un hechizo detrás de otro, como un cielo de verano.",
 			melee: "Golpeaste como granizo: poco descanso y mucho ruido.",
-			bow: "Flechas. Mi honda las saluda.",
+			bow: "De lejos, y con buen brazo. Mi honda te saluda.",
 			hurt: "Te hirieron, y seguiste. La tierra también se parte, y después florece.",
 			surrounded: "Te rodearon. Buen lugar para un rayo.",
 			dodged: "El golpe cayó donde habías estado. Eso también lo hace el relámpago.",
@@ -890,7 +890,7 @@ export default {
 		shu: {
 			magic: "Tus hechizos llenaron la sala. Yo casi no tuve que soplar.",
 			melee: "Peleaste de cerca. Qué poco aire quedaba en el medio.",
-			bow: "Tus flechas cruzaron mi casa, y pidieron permiso.",
+			bow: "Lo que tirás cruza mi casa, y pide permiso.",
 			hurt: "Te hirieron, y seguiste respirando. Con eso alcanza.",
 			surrounded: "Cerraron un círculo, y vos lo abriste.",
 			dodged: "Pegaron donde estabas. Ahí ya quedaba solo aire.",
@@ -916,7 +916,7 @@ export default {
 		amaterasu: {
 			magic: "Encendiste tantos hechizos que pensé que abajo era de mañana.",
 			melee: "Tu espada brilló en cada golpe. Yo estaba mirando.",
-			bow: "Derecho y desde lejos, como mis rayos.",
+			bow: "Desde lejos, y siempre vuelve. Como yo.",
 			hurt: "Te hirieron. A mí también me pasan nubes por delante, y sigo acá.",
 			surrounded: "Te rodearon como se rodea un fuego.",
 			dodged: "Te corriste como la sombra al mediodía.",

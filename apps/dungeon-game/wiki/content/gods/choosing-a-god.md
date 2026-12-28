@@ -15,29 +15,29 @@ Your god gives you:
 - One attribute that grows {{gain fight.AFFINITY}} faster each time you pray.
 - Feats of their own, a different one on each [[Levels|level]], and a mission to go up.
 
-| God            | For those who                                      | Weapon and hands           | First spell                  | Branch     |
-| -------------- | -------------------------------------------------- | -------------------------- | ---------------------------- | ---------- |
-| [[Týr]]        | wait for the attack and answer it                  | [[Long sword]], [[Shield]] | [[Blast Rune]]               | Runes      |
-| [[Neith]]      | arrive without being seen                          | [[Bow]]                    | [[Decoy]]                    | Illusion   |
-| [[Kagutsuchi]] | want fire and a sword                              | [[Short sword]], shield    | [[Fireball]]                 | Fire       |
-| [[Athena]]     | choose their place and hold it                     | [[Spear]], shield          | [[Ray of Light]]             | Light      |
-| [[Thor]]       | want every hit to count                            | [[Hammer]]                 | [[Spark]]                    | Lightning  |
-| [[Hermes]]     | never stand still                                  | [[Dagger]] in each hand    | [[Gust]]                     | Wind       |
-| [[Pollux]]     | get close and do not stop                          | [[Cestus]]                 | [[Fireball]]                 | Fire       |
-| [[Skadi]]      | want the enemy to be the slow one                  | Bow                        | [[Shard]]                    | Ice        |
-| [[Illapa]]     | like to fight a whole group at once                | Short sword                | [[Spark]]                    | Lightning  |
-| [[Hecate]]     | want to be a mage from the first step              | [[Staff]]                  | [[Venom Dart]], [[Fireball]] | Darkness   |
-| [[Shu]]        | use the walls as a weapon                          | Spear                      | [[Gust]]                     | Wind       |
-| [[Pachamama]]  | stand still and give back what they receive        | [[Scepter]], shield        | [[Rock]]                     | Earth      |
-| [[Amaterasu]]  | want a sword and magic that pays for itself        | Short sword, shield        | [[Ray of Light]]             | Light      |
-| [[Morrigan]]   | prepare the end of a fight before it begins        | Short sword                | [[Venom Dart]]               | Darkness   |
-| [[Hades]]      | would rather not fight alone                       | Scepter, skull             | [[Skeleton Warrior]]         | Necromancy |
-| [[Ogún]]       | want to meet a whole group with one swing          | [[Heavy sword]]            | [[Rock]]                     | Earth      |
-| [[Cernunnos]]  | want an animal at their side and to strike with it | Scepter, horn              | [[Wolf]]                     | Nature     |
-| [[Odin]]       | set a trap first and strike after                  | Spear, runestone           | [[Blast Rune]]               | Runes      |
-| [[Loki]]       | trick a foe and strike it while it looks away      | Dagger, mask               | [[Decoy]]                    | Illusion   |
-| [[Hephaestus]] | keep one good weapon and make it better            | Hammer                     | [[Enchanted Edge]]           | Forge      |
-| [[Poseidon]]   | soak a group and then make the most of it          | [[Trident]]                | [[Water Jet]]                | Water      |
+| God            | For those who                                           | Weapon and hands           | First spell                  | Branch     |
+| -------------- | ------------------------------------------------------- | -------------------------- | ---------------------------- | ---------- |
+| [[Týr]]        | wait for the attack and answer it                       | [[Long sword]], [[Shield]] | [[Battle Cry]]               | War        |
+| [[Neith]]      | arrive without being seen                               | [[Bow]]                    | [[Needle]]                   | Threads    |
+| [[Kagutsuchi]] | want fire and a sword                                   | [[Short sword]], shield    | [[Fireball]]                 | Fire       |
+| [[Athena]]     | choose their place and hold it                          | [[Spear]], shield          | [[Barrier]]                  | Protection |
+| [[Thor]]       | want every hit to count                                 | [[Hammer]]                 | [[Spark]]                    | Lightning  |
+| [[Hermes]]     | never stand still                                       | [[Dagger]] in each hand    | [[Blink]]                    | Portals    |
+| [[Pollux]]     | get close and do not stop                               | [[Cestus]]                 | [[Far Fist]]                 | Body       |
+| [[Skadi]]      | want the enemy to be the slow one                       | Bow                        | [[Shard]]                    | Ice        |
+| [[Illapa]]     | like to fight a whole group at once                     | [[Sling]]                  | [[Echo]]                     | Sound      |
+| [[Hecate]]     | want to be a mage from the first step                   | [[Staff]]                  | [[Venom Dart]], [[Fireball]] | Darkness   |
+| [[Shu]]        | use the walls as a weapon                               | [[Chakram]]                | [[Gust]]                     | Wind       |
+| [[Pachamama]]  | stand still and give back what they receive             | [[Scepter]], shield        | [[Rock]]                     | Earth      |
+| [[Amaterasu]]  | want to fight from afar with magic that pays for itself | Chakram                    | [[Ray of Light]]             | Light      |
+| [[Morrigan]]   | prepare the end of a fight before it begins             | Short sword                | [[Venom Dart]]               | Darkness   |
+| [[Hades]]      | would rather not fight alone                            | [[Trident]], skull         | [[Skeleton Warrior]]         | Necromancy |
+| [[Ogún]]       | want to meet a whole group with one swing               | [[Heavy sword]]            | [[Rock]]                     | Earth      |
+| [[Cernunnos]]  | want an animal at their side and to strike with it      | Scepter, horn              | [[Wolf]]                     | Nature     |
+| [[Odin]]       | set a trap first and strike after                       | Spear, runestone           | [[Blast Rune]]               | Runes      |
+| [[Loki]]       | trick a foe and strike it while it looks away           | Dagger, mask               | [[Decoy]]                    | Illusion   |
+| [[Hephaestus]] | keep one good weapon and make it better                 | Hammer                     | [[Enchanted Edge]]           | Forge      |
+| [[Poseidon]]   | soak a group and then make the most of it               | [[Trident]]                | [[Water Jet]]                | Water      |
 
 ## How hard each start is, and what it makes grow
 

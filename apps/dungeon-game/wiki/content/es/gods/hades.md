@@ -2,7 +2,7 @@ El dios que cuida a los muertos y es justo con todos. Es para quienes prefieren 
 
 ## Su regalo
 
-Un [[Cetro]], una [[Objetos de mago|calavera]] para la otra mano y el hechizo [[Esqueleto guerrero]].
+Un [[Tridente]], una [[Objetos de mago|calavera]] para la otra mano y el hechizo [[Esqueleto guerrero]].
 
 ## Su bendición
 
@@ -14,7 +14,7 @@ Cuando un enemigo cae cerca de tus [[Aliados|aliados]], cada uno recupera {{perc
 - Quedate detrás. Recibe los golpes que te hubieran dado a vos.
 - Llevá a los enemigos hacia tu aliado en vez de perseguirlos: solo lo curan los que caen cerca.
 - Vencé primero al más débil, así la curación empieza antes.
-- No tenés escudo. Cuando vengan por vos, alejate y dejá que tu aliado los alcance.
+- No tenés escudo. Cuando vengan por vos, mantenelos en la punta del tridente y dejá que tu aliado los alcance.
 
 ## Sus hazañas
 

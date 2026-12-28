@@ -2,7 +2,7 @@ El dios de la guerra y de las promesas. Es para quienes se plantan y esperan a q
 
 ## Su regalo
 
-Una [[Espada larga]], un [[Escudo]] y el hechizo [[Runa explosiva]]: la runa de la victoria lleva su nombre.
+Una [[Espada larga]], un [[Escudo]] y el hechizo [[Grito de guerra]].
 
 ## Su bendición
 
@@ -13,7 +13,7 @@ Un [[Bloqueo a tiempo]] devuelve {{facts.tyrReturns}} veces la potencia del ataq
 - Llevá un [[Escudo]], o dos armas cortas. Un arma de dos manos no puede bloquear a tiempo.
 - Practicá contra enemigos lentos y con un aviso claro, como el [[Esqueleto]] o el [[Guardia]].
 - No ataques primero. Acercate, dejá que empiecen y contestá.
-- Dejá la runa en el piso delante de vos y esperá detrás del escudo: el enemigo la pisa cuando viene.
+- Gritá cuando te rodeen: el [[Grito de guerra]] los empuja y hace más fuertes tus próximos golpes, y lo que tardan en volver es tuyo para levantar el escudo.
 - Los jefes son donde más rinde: cada uno de sus ataques grandes es una oportunidad para vos.
 
 ## Sus hazañas

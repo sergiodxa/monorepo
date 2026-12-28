@@ -2,7 +2,7 @@ The goddess of war with a plan. She is for those who choose where to stand and l
 
 ## Her gift
 
-A [[Spear]], a [[Shield]] and the [[Ray of Light]] spell.
+A [[Spear]], a [[Shield]] and the [[Barrier]] spell.
 
 ## Her blessing
 
@@ -16,7 +16,7 @@ Stay {{fight.ATHENA.after}} seconds without walking or rolling, and until you mo
 - Stand in a door or a corridor, so they come at you one at a time.
 - The spear hits from where you are. Block, answer and do not chase.
 - You can hit, block and cast without losing the blessing. Only walking and rolling end it.
-- The [[Ray of Light]] reaches whoever shoots at you from afar without leaving your place.
+- The [[Barrier]] sends arrows back to whoever shoots at you from afar, without leaving your place.
 - Step away from what the shield cannot stop, like fire on the floor, and plant yourself again.
 
 ## Her feats

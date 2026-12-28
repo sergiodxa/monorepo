@@ -474,7 +474,7 @@ export default {
 				sends: "Andá al mostrador. Registrate. Después, abajo.",
 			},
 			illapa: {
-				gives: "Primero la luz, después el trueno. Ahora tenés un poco de los dos.",
+				gives: "Una honda, y el trueno que la acompaña. Hacela girar antes de soltar.",
 				sends: "Registrate en el mostrador antes de que llueva. Y va a llover.",
 			},
 			hecate: {
@@ -483,7 +483,7 @@ export default {
 			},
 			shu: {
 				gives:
-					"Una lanza, para tener distancia, y una ráfaga, para tener más. Respirá antes de usarlas.",
+					"Un aro que anda por el aire y vuelve, y una ráfaga, para que ellos no vuelvan. Respirá antes de usarlos.",
 				sends: "Primero, el mostrador. Registrate. Después bajá despacio: ahí también hay aire.",
 			},
 			pachamama: {
@@ -494,7 +494,7 @@ export default {
 			},
 			amaterasu: {
 				gives:
-					"Una espada, un escudo y un rayo de mi luz. Adonde vas, nadie vio nunca el amanecer.",
+					"Un aro dorado, que se va y vuelve como yo, y un rayo de mi luz. Adonde vas, nadie vio nunca el amanecer.",
 				sends: "Registrate en el mostrador, por favor. El día es largo, y recién empieza.",
 			},
 			morrigan: {
@@ -502,7 +502,7 @@ export default {
 				sends: "Andá al mostrador y registrate. Esta mañana vi tu nombre escrito ahí.",
 			},
 			hades: {
-				gives: "Un cetro, una calavera y alguien que te acompañe. Tratalo bien: es un préstamo.",
+				gives: "Un tridente, una calavera y alguien que te acompañe. Tratalo bien: es un préstamo.",
 				sends:
 					"Tu nombre tiene que estar en el libro de ese mostrador. En el mío, no. El mío puede esperar.",
 			},
@@ -647,7 +647,7 @@ export default {
 			name: "Illapa",
 			who: "El dios del rayo y de la lluvia. Su honda parte el cielo.",
 			blessing:
-				"Empezás con Chispa, y tus rayos saltan a los enemigos que estén cerca del primero.",
+				"Empezás con Eco. Tus ecos y tus rayos saltan a los enemigos que estén cerca del primero.",
 		},
 		hecate: {
 			name: "Hécate",

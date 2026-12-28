@@ -472,7 +472,7 @@ export default {
 				sends: "Go to the counter. Register. Then, down.",
 			},
 			illapa: {
-				gives: "First the light, then the thunder. Now you have a little of both.",
+				gives: "A sling, and the thunder that goes with it. Whirl it before you let go.",
 				sends: "Register at the counter before it rains. And it will rain.",
 			},
 			hecate: {
@@ -481,7 +481,7 @@ export default {
 			},
 			shu: {
 				gives:
-					"A spear, for distance, and a gust, to make more of it. Breathe before you use them.",
+					"A ring that rides the air and comes back, and a gust, so that they do not. Breathe before you use them.",
 				sends: "The counter first. Register. Then go down slowly: there is air there too.",
 			},
 			pachamama: {
@@ -490,7 +490,8 @@ export default {
 				sends: "Go and register at the counter. I will be under your feet all the way.",
 			},
 			amaterasu: {
-				gives: "A sword, a shield and a ray of my light. Where you go, nobody has seen the dawn.",
+				gives:
+					"A golden ring, which goes away and comes back as I do, and a ray of my light. Where you go, nobody has seen the dawn.",
 				sends: "Register at the counter, please. The day is long, and it has only begun.",
 			},
 			morrigan: {
@@ -498,7 +499,7 @@ export default {
 				sends: "Go to the counter and register. I saw your name written there this morning.",
 			},
 			hades: {
-				gives: "A scepter, a skull and someone to go with you. Treat them well: they are on loan.",
+				gives: "A trident, a skull and someone to go with you. Treat them well: they are on loan.",
 				sends: "Your name has to be in the book on that counter. Not in mine. Mine can wait.",
 			},
 			ogun: {
@@ -641,7 +642,8 @@ export default {
 		illapa: {
 			name: "Illapa",
 			who: "The god of lightning and rain. His sling splits the sky.",
-			blessing: "You start with Spark, and your lightning jumps to the foes near the first one.",
+			blessing:
+				"You start with Echo. Your echoes and your lightning jump to the foes near the first one.",
 		},
 		hecate: {
 			name: "Hecate",

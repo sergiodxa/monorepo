@@ -2,7 +2,7 @@ The god of fists. He is for those who get close and do not stop.
 
 ## His gift
 
-A [[Cestus]] and the [[Fireball]] spell. The fire that shows on the masts in a storm is his and his brother's.
+A [[Cestus]] and the [[Far Fist]] spell.
 
 ## His blessing
 
@@ -13,7 +13,7 @@ From hit {{fight.POLLUX.from}} of a [[Combos|combo]] on, every hit gives you bac
 - Keep hitting. You have {{fight.COMBO.window}} seconds between one hit and the next before the combo is over.
 - Use fast weapons: the cestus, or one short weapon in each hand. A slow weapon spends more than it gets back.
 - Go from one enemy to another without a pause, since the combo follows you and not them.
-- Throw the [[Fireball]] as you get close, and go on with your fists.
+- Throw the [[Far Fist]] at whoever steps away. It counts as one more hit of the combo.
 - Do not spend everything. The blessing pays you back only if the hit lands.
 
 ## His feats

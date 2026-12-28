@@ -1200,7 +1200,7 @@ export const POLLUX = { from: 3, stamina: 9, earns: 8 } as const;
 export const SKADI = { power: 0.35, bite: 0.25, slow: 1.6 } as const;
 
 /**
- * Illapa's blessing on lightning: the foes it jumps to from the one it strikes, how far, and the share of
+ * Illapa's blessing on lightning and echoes: the foes they jump to from the one it strikes, how far, and the share of
  * the power and of the life it keeps.
  */
 export const ILLAPA = { jumps: 2, reach: 62, kept: 0.5 } as const;

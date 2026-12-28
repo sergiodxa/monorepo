@@ -13,7 +13,7 @@ import type { GrowthEffects } from "./growth/effects";
 import type { StrikeMark } from "./growth/types";
 import type { Blow, SpellEvent, SpellWorld } from "./magic/field";
 import type { Arms, MagicStats } from "./magic/progress";
-import type { SpellId } from "./magic/spells";
+import type { SpellElement, SpellId } from "./magic/spells";
 import type { Strike } from "./strikes";
 import type { Controls, Foe, Gear, Hand, Hero, Progress, Property, Vector } from "./types";
 
@@ -182,7 +182,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 		if (next !== null)
 			leapTo(game, { from, power: landing.power * named.leaps, to: next }, { cast, spell }, note);
 	}
-	if (element === "lightning" && !isGear && !JUMPERS.has(spell)) {
+	if (!isGear && canLeap(element, blow)) {
 		leap(game, { from, hit: landing, land, struck: [foe, ...others] }, { ...about, spell }, note);
 	}
 	return true;
@@ -260,7 +260,21 @@ const NO_EDGE: Readonly<Edge> = {
 /** The lightning that already reaches many foes by itself, which Illapa leaves as it is. */
 const JUMPERS: ReadonlySet<SpellId> = new Set<SpellId>(["chain-lightning", "storm"]);
 
-/** Illapa's blessing: lightning jumps from the foe it strikes to the nearest ones, one after another. */
+/** The casts of an echo that have already jumped, by the list each keeps of the foes it reached. */
+const ECHOED = new WeakSet<Set<number>>();
+
+/**
+ * Whether a blow can jump with the favor of Illapa: any of lightning that does not reach many by itself, and
+ * the first one of each echo, which goes on through everybody and comes back off the walls.
+ */
+function canLeap(element: SpellElement, { given, spell }: Blow): boolean {
+	if (element === "lightning") return !JUMPERS.has(spell);
+	if (spell !== "echo-wave" || given === undefined || ECHOED.has(given)) return false;
+	ECHOED.add(given);
+	return true;
+}
+
+/** Illapa's blessing: thunder jumps from the foe it strikes to the nearest ones, one after another. */
 function leap(
 	game: Game,
 	{ from: first, hit, land, struck }: { from: Vector; hit: Hit; land: Landing; struck: Foe[] },

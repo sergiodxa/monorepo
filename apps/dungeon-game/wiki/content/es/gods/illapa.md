@@ -2,18 +2,19 @@ El dios del rayo y de la lluvia. Es para quienes prefieren pelear contra todo un
 
 ## Su regalo
 
-Una [[Espada corta]] y el hechizo [[Chispa]].
+Una [[Honda]] y el hechizo [[Eco]].
 
 ## Su bendición
 
-Tus rayos saltan del enemigo que alcanzan a hasta {{fight.ILLAPA.jumps}} más que estén cerca, uno tras otro, con el {{percent fight.ILLAPA.kept}} de su potencia. [[Cadena de rayos]] y [[Tormenta]] ya alcanzan a muchos por su cuenta, así que siguen igual.
+Tu trueno salta del enemigo que alcanza a hasta {{fight.ILLAPA.jumps}} más que estén cerca, uno tras otro, con el {{percent fight.ILLAPA.kept}} de su potencia. Vale con un Eco, una vez por cada uno que tirás, y con los rayos. [[Cadena de rayos]] y [[Tormenta]] ya alcanzan a muchos por su cuenta, así que siguen igual.
 
 ## Cómo jugar con él
 
 - Esperá a que se junten, y dale al del medio.
 - Una pared entre dos de ellos corta el salto.
-- Chispa llega cerca, así que pegá con la espada y lanzala entre un golpe y otro.
-- Contra un solo enemigo no hay bendición. Ahí confiá en tu espada.
+- Hacé girar la honda mientras vienen. La piedra pesada aturde al de adelante, y el Eco atraviesa a los demás.
+- Un Eco vuelve de las paredes y pega de nuevo, así que tiralo en un pasillo o en una sala chica.
+- Contra un solo enemigo no hay bendición. Ahí confiá en tu honda.
 
 ## Sus hazañas
 

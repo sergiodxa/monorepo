@@ -4,7 +4,7 @@ You fight from afar, with no shield.
 
 ## Her gift
 
-A [[Bow]] and the [[Decoy]] spell.
+A [[Bow]] and the [[Needle]] spell.
 
 ## Her blessing
 
@@ -23,7 +23,7 @@ All of it grows with your dexterity.
 - Take a [[Bow]] or a [[Dagger]].
 - Look at which way each enemy is facing before you enter.
 - With a group, choose the most dangerous one for the first hit. The rest will wake up.
-- Without surprise you have no blessing. Once they have seen you, the [[Decoy]] keeps them busy while you walk away.
+- Without surprise you have no blessing. Once they have seen you, the [[Needle]] slows them while you walk away.
 
 ## Her feats
 

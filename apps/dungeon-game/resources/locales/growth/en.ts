@@ -91,8 +91,8 @@ export default {
 			flowing: "Beat foes with the third hit in a row or a later one",
 			slowed: "Beat foes slowed by ice",
 			chilled: "Hit foes that are already slowed",
-			jump: "Reach foes with lightning that jumps",
-			lightning: "Beat foes with lightning spells",
+			jump: "Reach foes with an echo or lightning that jumps",
+			lightning: "Beat foes with spells of sound or lightning",
 			woven: "Hit with a spell different from the last one",
 			overwoven: "Beat foes with a spell different from the last one",
 			slammed: "Push foes against a wall or a pillar",
@@ -171,8 +171,8 @@ export default {
 				untouched: "Leave no blood on the snow. Least of all yours.",
 			},
 			illapa: {
-				jump: "Let the lightning go from one to another again.",
-				lightning: "The flash alone waters nothing. Let the bolt finish it.",
+				jump: "Let the thunder go from one to another again.",
+				lightning: "The flash alone waters nothing. Let the thunder finish it.",
 				crowd: "The storm does not ask how many there are. Go where they gather.",
 				charged: "My sling turns before it lets go. Take your time, too.",
 			},
@@ -284,7 +284,7 @@ export default {
 		hermes: "Hermes saw you go by. Almost.",
 		pollux: "Pollux counted your hits, one by one.",
 		skadi: "Skadi saw the frost you left.",
-		illapa: "Illapa saw your lightning jump.",
+		illapa: "Illapa heard your thunder jump.",
 		hecate: "Hecate saw you change roads.",
 		shu: "Shu saw you make room.",
 		pachamama: "Pachamama felt you hold firm.",
@@ -453,7 +453,7 @@ export default {
 			},
 		},
 		illapa: {
-			title: "A single bolt",
+			title: "A single thunder",
 			offer:
 				"On floor {$floor} there are three who are always together. Let them fall together. One spell, only one. Will you do it for me?",
 			rules:
@@ -462,7 +462,7 @@ export default {
 			accepted: "Floor {$floor}. Wait until they are close to each other. Only then, let it go.",
 			here: "The three who must fall together are on this floor.",
 			began: "There are the three. A single spell.",
-			won: "One flash, and silence. Pray at home: Illapa has something to write.",
+			won: "One thunder, and silence. Pray at home: Illapa has something to write.",
 			now: "Beat all three with a single spell",
 			lost: {
 				fallen: "You fell before the thunder. Illapa: “Storms break up too. And gather again.”",
@@ -881,7 +881,7 @@ export default {
 		illapa: {
 			magic: "One spell behind another, like a summer sky.",
 			melee: "You struck like hail: little rest and a lot of noise.",
-			bow: "Arrows. My sling greets them.",
+			bow: "From afar, with a good arm. My sling greets yours.",
 			hurt: "They wounded you and you went on. The earth cracks too, and then it blooms.",
 			surrounded: "They surrounded you. A good place for lightning.",
 			dodged: "The blow fell where you had been. Lightning does that too.",
@@ -907,7 +907,7 @@ export default {
 		shu: {
 			magic: "Your spells filled the room. I barely had to blow.",
 			melee: "You fought close. So little air between the two of you.",
-			bow: "Your arrows crossed my house, and asked for permission.",
+			bow: "What you throw crosses my house, and asks for permission.",
 			hurt: "They wounded you, and you went on breathing. That is all it takes.",
 			surrounded: "They closed around you, and you opened the circle.",
 			dodged: "They struck where you had been. Only air was left there.",
@@ -933,7 +933,7 @@ export default {
 		amaterasu: {
 			magic: "You lit so many spells that I thought it was morning down there.",
 			melee: "Your sword shone at every stroke. I was looking.",
-			bow: "Straight and from far away, as my rays are.",
+			bow: "From far away, and it always comes back. As I do.",
 			hurt: "You were wounded. Clouds pass over me too, and I am still here.",
 			surrounded: "They stood around you as people do around a fire.",
 			dodged: "You stepped aside as a shadow does at noon.",

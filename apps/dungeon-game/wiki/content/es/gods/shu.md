@@ -4,7 +4,7 @@ No te da un escudo, así que tu defensa es la distancia.
 
 ## Su regalo
 
-Una [[Lanza]] y el hechizo [[Ráfaga]].
+Un [[Chakram]] y el hechizo [[Ráfaga]].
 
 ## Su bendición
 
@@ -13,7 +13,7 @@ Un enemigo empujado contra una pared o un pilar queda aturdido por {{fight.SHU.s
 ## Cómo jugar con él
 
 - Antes de lanzar, mirá qué hay detrás del enemigo. Hacia el medio de la sala, Ráfaga solo empuja; hacia una pared, lo frena.
-- Un enemigo aturdido abre la guardia: acercate y terminalo con la lanza.
+- Un enemigo aturdido abre la guardia: el chakram lo corta a la ida y a la vuelta.
 - Sirve cualquier empujón, no solo el del viento. Un golpe cargado de un arma pesada también los tira hacia atrás.
 - Los enemigos débiles al viento pierden más con Ráfaga: mirá [[Debilidades]].
 - Quedate de espaldas a la sala abierta, con los enemigos entre vos y la pared.

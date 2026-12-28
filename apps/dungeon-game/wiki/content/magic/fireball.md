@@ -1,4 +1,4 @@
-A ball of fire that flies straight and hits the first enemy it meets. [[Kagutsuchi]], [[Pollux]] and [[Hecate]] give it to those who choose them.
+A ball of fire that flies straight and hits the first enemy it meets. [[Kagutsuchi]] and [[Hecate]] give it to those who choose them.
 
 ## How to use it
 

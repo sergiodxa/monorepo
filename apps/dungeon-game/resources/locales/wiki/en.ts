@@ -468,7 +468,7 @@ export default {
 			hermes: "{$count} hits right after rolling through an attack",
 			pollux: "{$count} long combos",
 			skadi: "{$count} enemies beaten while slowed",
-			illapa: "{$count} enemies hit by a jump of lightning",
+			illapa: "{$count} enemies hit by a jump of your thunder",
 			hecate: "{$count} hits with a spell different from the last",
 			shu: "{$count} foes pushed against a wall or a pillar",
 			pachamama: "{$count} hits with an earth spell after a block",

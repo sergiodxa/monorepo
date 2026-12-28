@@ -455,7 +455,7 @@ export default {
 			hermes: "{$count} golpes justo después de rodar a través de un ataque",
 			pollux: "{$count} combos largos",
 			skadi: "{$count} enemigos vencidos mientras están lentos",
-			illapa: "{$count} enemigos alcanzados por un salto del rayo",
+			illapa: "{$count} enemigos alcanzados por un salto de tu trueno",
 			hecate: "{$count} golpes con un hechizo distinto del anterior",
 			shu: "{$count} enemigos empujados contra una pared o un pilar",
 			pachamama: "{$count} golpes con un hechizo de tierra después de un bloqueo",

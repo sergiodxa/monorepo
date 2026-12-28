@@ -107,7 +107,7 @@ function felledIn(happening: Extract<Happening, { kind: "felled" }>): FeatName[]
 		slowed: happening.isSlowed === true,
 		poisoned: happening.isPoisoned === true,
 		lit: happening.isLit === true,
-		lightning: element === "lightning",
+		lightning: element === "lightning" || element === "sound",
 		earth: element === "earth",
 		overwoven: marks.includes("woven"),
 		ally: harm === "ally",

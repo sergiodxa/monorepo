@@ -501,17 +501,17 @@ describe("the chests of a follower", () => {
 	test("teach the magic of the god sooner, each spell of it that way once", () => {
 		let seeds = Array.from({ length: 30 }, (_, seed) => seed + 1);
 		let firsts = seeds.map((seed) =>
-			openMany("illapa", { count: 6, floor: 5, seed }).books.find((book) => book)!,
+			openMany("skadi", { count: 6, floor: 5, seed }).books.find((book) => book)!,
 		);
-		let own = firsts.filter((spell) => spell === "chain-lightning").length;
+		let own = firsts.filter((spell) => spell === "blizzard").length;
 		expect(own / seeds.length).toBeGreaterThan(0.35);
 		expect(own).toBeLessThan(seeds.length);
 
-		let all = openMany("illapa", { count: 400, floor: 12 }).books.filter((book) => book !== null);
+		let all = openMany("skadi", { count: 400, floor: 12 }).books.filter((book) => book !== null);
 		let later = all.slice(20);
-		let lightning = later.filter((spell) => SPELLBOOK[spell].element === "lightning");
-		expect(all).toEqual(expect.arrayContaining(["chain-lightning", "storm"]));
-		expect(lightning.length / later.length).toBeLessThan(0.3);
+		let ice = later.filter((spell) => SPELLBOOK[spell].element === "ice");
+		expect(all).toEqual(expect.arrayContaining(["blizzard", "ice-prison"]));
+		expect(ice.length / later.length).toBeLessThan(0.3);
 	});
 
 	test("hold the same as anybody's besides the book", () => {

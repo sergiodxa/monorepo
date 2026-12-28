@@ -2,18 +2,19 @@ The god of lightning and rain. He is for those who like to fight a whole group a
 
 ## His gift
 
-A [[Short sword]] and the [[Spark]] spell.
+A [[Sling]] and the [[Echo]] spell.
 
 ## His blessing
 
-Your lightning jumps from the enemy it strikes to up to {{fight.ILLAPA.jumps}} more nearby, one after another, with {{percent fight.ILLAPA.kept}} of its power. [[Chain Lightning]] and [[Storm]] already reach many by themselves, so they stay as they are.
+Your thunder jumps from the enemy it strikes to up to {{fight.ILLAPA.jumps}} more nearby, one after another, with {{percent fight.ILLAPA.kept}} of its power. It works with an Echo, once for each one you throw, and with lightning. [[Chain Lightning]] and [[Storm]] already reach many by themselves, so they stay as they are.
 
 ## How to play with him
 
 - Wait until they come together, and strike the one in the middle.
 - A wall between two of them stops the jump.
-- Spark is short, so hit with the sword and cast between one hit and the next.
-- Against a single enemy you have no blessing. Trust your sword there.
+- Whirl the sling while they come. The heavy stone stuns the one in front, and the Echo goes through the rest.
+- An Echo comes back off the walls and hits again, so throw it in a corridor or a small room.
+- Against a single enemy you have no blessing. Trust your sling there.
 
 ## His feats
 

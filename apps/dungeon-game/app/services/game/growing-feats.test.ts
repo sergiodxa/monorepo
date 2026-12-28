@@ -121,6 +121,7 @@ describe("a foe beaten with the sword counts", () => {
 describe("a spell counts", () => {
 	test.each([
 		["illapa", "lightning", "spark"],
+		["illapa", "lightning", "echo-wave"],
 		["odin", "carved", "blast-rune"],
 		["odin", "written", "blast-rune"],
 		["pachamama", "earth", "rock"],
@@ -132,6 +133,15 @@ describe("a spell counts", () => {
 		run(game, 0.6);
 		expect(count(game, god)).toBeGreaterThan(0);
 	});
+});
+
+test("one echo jumps once, however many times it comes back off the walls, for Illapa", () => {
+	let { foe, game } = asked("illapa", "jump", 2);
+	foe.life = 50;
+	game.progress.magic.slots[0] = { spell: "echo-wave", level: 5, uses: 0 };
+	tap(game, CAST);
+	run(game, 4);
+	expect(count(game, "illapa")).toBe(2);
 });
 
 describe("a hit counts", () => {
