@@ -21,6 +21,7 @@ import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { isLone } from "~/app/services/game/foes/guardian";
 import { statsOf } from "~/app/services/game/foes/state";
 import { SPECIES } from "~/app/services/game/types";
+import { veteranOn } from "~/app/services/game/veterans/veterans";
 import { nextStratum, strataOf, stratumOf } from "~/app/services/game/world/strata";
 
 import { bossNames } from "./boss-bar";
@@ -278,8 +279,10 @@ export interface NamedEntry {
 /** The foes with a name: the ones that wait, and the ones that fell, the latest first. */
 export function namedEntries(
 	t: I18n["t"],
-	{ bestiary, day, economy, requests, rivals }: Progress,
+	progress: Progress,
+	seed: number,
 ): { waiting: NamedEntry[]; fallen: NamedEntry[] } {
+	let { bestiary, day, economy, requests, rivals, veterans } = progress;
 	let aboutOf = (species: FoeSpecies, floor: number) =>
 		t("bestiary.names.about", { floor, species: kindName(t, species) });
 	let winsText = (count: number) => t("bestiary.names.wins", { count });
@@ -294,6 +297,14 @@ export function namedEntries(
 		let title = titleLine(t, { ...goal, floor });
 		let asks = t("bestiary.names.asks", { from: t(`people.${from}.name`) });
 		let story = `${asks} ${winsText(winsOf(bestiary, id))}`;
+		waiting.push({ id, species, name, title, about: aboutOf(species, floor), story });
+	}
+	for (let on of veterans.seen) {
+		let veteran = veteranOn(seed, progress, on);
+		if (veteran === null) continue;
+		let { floor, id, name, species } = veteran;
+		let story = winsText(winsOf(bestiary, id));
+		let title = titleLine(t, veteran);
 		waiting.push({ id, species, name, title, about: aboutOf(species, floor), story });
 	}
 	let told = wandererTold(economy);

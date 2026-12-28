@@ -39,6 +39,7 @@ import { POOLS } from "../services/game/styles/reef/pools";
 import { JET } from "../services/game/styles/rivers/jets";
 import { FLOOD } from "../services/game/styles/temple/basin";
 import { GODS, UNIQUES } from "../services/game/types";
+import * as VETERANS from "../services/game/veterans/balance";
 import * as WORLD from "../services/game/world/balance";
 
 import type { SkillName } from "./player";
@@ -144,6 +145,7 @@ const FILES: Record<string, object> = {
 	allies: { ...COMPANY, ALLIES },
 	mates: MATES,
 	requests: REQUESTS,
+	veterans: VETERANS,
 	world: WORLD,
 	styles: { ...MONSTERS, ...DETAILS },
 };

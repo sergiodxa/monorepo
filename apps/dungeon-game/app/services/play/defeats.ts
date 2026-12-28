@@ -43,6 +43,7 @@ export function defeatWords({
 	request,
 	rival,
 	species,
+	veteran,
 }: GameEvent): ((t: I18n["t"]) => DefeatWords) | null {
 	if (kind === "rival-beaten" && rival !== undefined) {
 		let { count, items } = rival.holds;
@@ -60,6 +61,13 @@ export function defeatWords({
 			fell: t("rivals.banner.fell", { name: goal.name }),
 			title: titleLine(t, { ...goal, floor }),
 			note: t("rivals.banner.tell", { from: t(`people.${from}.name`) }),
+		});
+	}
+	if (kind === "veteran-beaten" && veteran !== undefined) {
+		return (t) => ({
+			fell: t("rivals.banner.fell", { name: veteran.name }),
+			title: titleLine(t, veteran),
+			note: null,
 		});
 	}
 	if (kind === "boss-gone" && species !== undefined && hasBar(species)) {

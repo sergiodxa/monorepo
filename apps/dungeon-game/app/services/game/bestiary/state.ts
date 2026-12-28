@@ -31,12 +31,12 @@ export interface BestiaryPage {
 	/** Every floor it was met on, from the highest; empty for one an older playthrough only left a trace of. */
 	met: Span[];
 	beaten: number;
-	/** How many of those had more to them: champions, rivals and the ones somebody asked about. */
+	/** How many of those had more to them: champions, rivals, veterans and the ones somebody asked about. */
 	champions: number;
 }
 
 /** How a foe came to have a name. */
-export const NAMED_KINDS = ["rival", "wanted", "wanderer"] as const;
+export const NAMED_KINDS = ["rival", "wanted", "wanderer", "veteran"] as const;
 
 /** One of those. */
 export type NamedKind = (typeof NAMED_KINDS)[number];

@@ -90,4 +90,31 @@ export default {
 				".input {$gender :string}\n.match $gender\nf {{la que cierra el paso}}\n* {{el que cierra el paso}}",
 		},
 	},
+	/** What a monster is called after so many years where few people arrive. */
+	old: {
+		unseen:
+			".input {$gender :string}\n.match $gender\nf {{la que nadie vio llegar}}\n* {{el que nadie vio llegar}}",
+		ancient:
+			".input {$gender :string}\n.match $gender\nf {{la que tiene {$age} siglos}}\n* {{el que tiene {$age} siglos}}",
+		elder:
+			".input {$gender :string}\n.match $gender\nf {{la más vieja {$place}}}\n* {{el más viejo {$place}}}",
+		alone:
+			".input {$gender :string}\n.match $gender\nf {{la que no recibe visitas}}\n* {{el que no recibe visitas}}",
+		memory: "la memoria del piso {$floor}",
+		before:
+			".input {$gender :string}\n.match $gender\nf {{la anterior a la escalera}}\n* {{el anterior a la escalera}}",
+		sunless:
+			".input {$gender :string}\n.match $gender\nf {{la que se olvidó del sol}}\n* {{el que se olvidó del sol}}",
+		kind: {
+			bones:
+				".input {$gender :string}\n.match $gender\nf {{la que duró más que su tumba}}\n* {{el que duró más que su tumba}}",
+			beasts: "el colmillo gris",
+			crawlers:
+				".input {$gender :string}\n.match $gender\nf {{la que cambió cien veces de piel}}\n* {{el que cambió cien veces de piel}}",
+			folk: ".input {$gender :string}\n.match $gender\nf {{la de las canas}}\n* {{el de las canas}}",
+			spirits: "el eco más viejo",
+			stones:
+				".input {$gender :string}\n.match $gender\nf {{la que ya tiene musgo}}\n* {{el que ya tiene musgo}}",
+		},
+	},
 };

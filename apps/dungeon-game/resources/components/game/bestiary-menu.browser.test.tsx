@@ -81,7 +81,7 @@ async function openBestiary(part: GuidePart, isTouch: boolean): Promise<HTMLDial
 				part={part}
 				count={bestiaryCount(progress)}
 				groups={bestiaryGroups(t, 7, progress)}
-				named={namedEntries(t, progress)}
+				named={namedEntries(t, progress, 7)}
 				page={kindPage(t, 7, progress, "skeleton")}
 			/>
 		</div>,

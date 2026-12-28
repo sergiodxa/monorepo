@@ -16,13 +16,13 @@ import { isEmpty, splitCrystals } from "../bags";
 import { NEIGHBORS } from "../bestiary/state";
 import { ADVENTURERS } from "../economy/state";
 import { createFoe } from "../foes/create";
-import { mindOf } from "../foes/mind";
 import { habitatOf } from "../foes/parties";
-import { SPECIES } from "../foes/species";
+import { TRAITS } from "../foes/traits";
 import { missionRooms } from "../growing";
 import { isEquipment } from "../items";
 import { leaveGems, takeBack } from "../pack";
 import { worthOf } from "../prices";
+import { veteranPower, wasVeteran } from "../veterans/veterans";
 import { ROOM, TILE } from "../world/geometry";
 import { hasSpots, isFight, maskOf, SAFE_GROUND } from "../world/groups";
 
@@ -30,6 +30,7 @@ import type { Holding, Rank, Rival, RivalNews } from "./state";
 
 import { RIVALS } from "./balance";
 import { nameFor } from "./names";
+import { empower } from "./power";
 import { canBeRival, nothing } from "./state";
 import { titleFor } from "./titles";
 
@@ -78,7 +79,7 @@ function makeRoom({ bags, rivals }: Progress): Rival | null {
 /**
  * Has the foe that has just beaten the character take its share out of the bag they left, and answers what
  * became of it. A rival grows by a rank and takes something else, until its hands are full at the last one.
- * Null when nobody stays: a single life, nothing worth taking, or a foe that never does, as a risen body or one somebody asked about.
+ * A veteran goes on as a rival with its name, its title and its traits. Null when nobody stays: a single life, nothing worth taking, or a foe that never does, as a risen body or one somebody asked about.
  */
 export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 	let { lastBlow: blow, progress, room, seed } = game;
@@ -96,7 +97,7 @@ export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 			crystals: crystals + taken.crystals,
 			items: [...items, ...taken.items],
 		};
-		known.title = titleFor(seed, progress, known);
+		if (!wasVeteran(known)) known.title = titleFor(seed, progress, known);
 		return { ...newsOf(known, taken), hasGrown: true };
 	}
 	let holds = takeFrom(bag);
@@ -105,38 +106,43 @@ export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 	let { rivals } = progress;
 	let number = ++rivals.made;
 	let taken = rivals.waiting.map(({ name }) => name);
+	let id = `rival-${number}`;
+	let { veteran } = foe;
 	let rival: Rival = {
-		id: `rival-${number}`,
-		name: nameFor(createRandom(seed).derive(`rival-${number}`), foe.species, taken),
+		id,
+		name: veteran?.name ?? nameFor(createRandom(seed).derive(id), foe.species, taken),
+		...(veteran === undefined ? {} : { title: veteran.title }),
 		species: foe.species,
 		floor: bag.floor,
 		room: bag.room,
 		x: bag.x,
 		y: bag.y,
 		rank: 1,
-		traits: [],
+		traits: [...(veteran?.traits ?? [])],
 		holds,
 	};
 	rivals.waiting.push(rival);
+	if (veteran !== undefined) {
+		progress.veterans.gone.push(veteran.floor);
+		for (let one of progress.bestiary.wins) if (one.who === veteran.id) one.who = id;
+	}
 	return { ...newsOf(rival, holds), ...(gone === null ? {} : { gone }) };
 }
 
-/** A rival as a foe of its floor: a strong one of its species, with what its rank adds. It never hides. */
+/**
+ * A rival as a foe of its floor: a strong one of its species, with what its rank adds. One that was a veteran
+ * keeps its traits and grows from the strength it already had.
+ */
 export function raiseRival(
-	{ floor, id: rival, rank, species }: Rival,
+	{ floor, id: rival, rank, species, title, traits }: Rival,
 	id: number,
 	at: Vector,
 ): Foe {
-	let foe = createFoe(id, species, at, { floor, strong: true });
-	let { life: lives, might, protection } = RIVALS.ranks[rank - 1]!;
-	let life = SPECIES[species].keeps === undefined ? lives.near : lives.far;
-	foe.life = life;
-	foe.might *= might;
-	foe.armor.protection *= protection;
+	let isOld = wasVeteran({ title });
+	let has = (trait: string) => traits.includes(trait);
+	let foe = createFoe(id, species, at, { floor, strong: true, traits: TRAITS.filter(has) });
 	foe.rival = rival;
-	Object.assign(mindOf(foe), { life, whole: life, hidden: false });
-	mindOf(foe).protection = foe.armor.protection;
-	return foe;
+	return empower(foe, isOld ? veteranPower(floor, rank) : RIVALS.ranks[rank - 1]!);
 }
 
 /**

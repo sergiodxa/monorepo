@@ -16,6 +16,7 @@ import { SIGN_DRAWINGS, thingDrawing } from "~/resources/art/asked";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Area } from "../bubbles";
+import type { Titled } from "../rivals";
 
 import { widthOf, writeEdged } from "../lettering";
 
@@ -93,7 +94,14 @@ export function drawRequestSigns({ context }: Brush, scene: Scene): void {
 	}
 }
 
-/** The name of a foe somebody asked about and where it goes, once it is awake or the character is near, or null. */
+/** What a veteran or a foe somebody asked about is called, or null for any other. */
+function namedIn({ progress }: Naming["game"], foe: Foe): Titled | null {
+	if (foe.veteran !== undefined) return foe.veteran;
+	let request = requestOfFoe(progress, foe);
+	return request === null ? null : { ...request.goal, floor: request.floor };
+}
+
+/** The name of a veteran or a foe somebody asked about and where it goes, once it is awake or the character is near, or null. */
 function wantedName(
 	scene: Naming,
 	{ size }: Pick<Brush, "size">,
@@ -101,12 +109,12 @@ function wantedName(
 	top: number,
 ): (Vector & { name: string; title: string | null; middle: number; half: number }) | null {
 	let { game } = scene;
-	let { hero, progress } = game;
-	let request = requestOfFoe(progress, foe);
-	if (request === null) return null;
+	let { hero } = game;
+	let named = namedIn(game, foe);
+	if (named === null) return null;
 	if (!isAwake(foe) && Math.hypot(foe.x - hero.x, foe.y - hero.y) > NAMED.reads) return null;
-	let { name } = request.goal;
-	let title = titleNow(scene, foe, { ...request.goal, floor: request.floor });
+	let { name } = named;
+	let title = titleNow(scene, foe, named);
 	let wide = Math.max(widthOf(name), title === null ? 0 : widthOf(title));
 	let middle = middleOf(size, game, foe.x, wide);
 	let over = NAMED.over + (title === null ? 0 : TITLED.row);
@@ -137,7 +145,7 @@ export function wantedArea(
 	};
 }
 
-/** Writes the name of a foe somebody asked about over it, with its title as they meet. */
+/** Writes the name of a veteran or a foe somebody asked about over it, with its title as they meet. */
 export function drawWantedName(brush: Brush, scene: Scene, foe: Foe, top: number): void {
 	let at = wantedName(scene, brush, foe, top);
 	if (at === null) return;

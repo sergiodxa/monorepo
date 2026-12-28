@@ -29,13 +29,14 @@ export const GOODS = ["weapon", "shield", "focus", "armor", "accessory", "crysta
 export type Goods = (typeof GOODS)[number];
 
 /**
- * The titles of each step: `second` and `third` are the ranks of a rival, and `known` is what people say of
- * a foe they ask about. The one named `kind` has other words for each kind of creature.
+ * The titles of each step: `second` and `third` are the ranks of a rival, `known` is what people say of
+ * a foe they ask about, and `old` what a veteran is after so many years. The one named `kind` has other words for each kind of creature.
  */
 export const TITLES = {
 	second: ["scourge", "torment", "terror", "owner", "thief", "twice", "kind"],
 	third: ["nightmare", "fearless", "ruler", "last", "hoarder", "thrice", "undefeated", "kind"],
 	known: ["danger", "plague", "shadow", "avoided", "chaser", "kind"],
+	old: ["unseen", "ancient", "elder", "alone", "memory", "before", "sunless", "kind"],
 } as const;
 
 /** The steps a title can be of. */
@@ -80,6 +81,7 @@ const NEEDS: Readonly<Partial<Record<TitleId, keyof Deeds>>> = {
 	"known.danger": "place",
 	"known.plague": "place",
 	"known.shadow": "place",
+	"old.elder": "place",
 	"second.thief": "goods",
 	"third.hoarder": "goods",
 };

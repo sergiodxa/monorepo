@@ -50,6 +50,8 @@ export interface SavedFoe extends Vector {
 	rival?: string | undefined;
 	/** The request somebody made about it, which is what says how strong it is. */
 	request?: string | undefined;
+	/** Whether it is the veteran of its floor, which the seed says everything else of. */
+	isVeteran?: true | undefined;
 }
 
 /** What a room differs in from the same one of a new floor. A missing field is as a new one has it. */
@@ -142,6 +144,7 @@ const FOE = {
 	stratum: s.optional(s.enum_(STRATA)),
 	rival: s.optional(s.string()),
 	request: s.optional(s.string()),
+	isVeteran: s.optional(s.literal(true)),
 };
 
 const CRYSTAL = s.object({

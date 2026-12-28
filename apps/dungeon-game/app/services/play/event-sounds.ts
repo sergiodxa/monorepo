@@ -139,6 +139,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"rival-met": ["minotaur-roar", 0.5],
 	"rival-beaten": ["named-fell", 0.7],
 	"wanted-beaten": ["named-fell", 0.7],
+	"veteran-beaten": ["named-fell", 0.7],
 	"request-answered": ["accept", 0.5],
 	"request-done": ["ready", 0.6],
 	"request-paid": ["chest", 0.6],

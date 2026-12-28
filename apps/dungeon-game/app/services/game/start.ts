@@ -28,6 +28,7 @@ import { noNotices } from "./notices";
 import { noAttributes } from "./progress";
 import { noRequests } from "./requests/state";
 import { noRivals } from "./rivals/state";
+import { noVeterans } from "./veterans/state";
 import { noFindings } from "./weaknesses";
 import { newWorld } from "./world/memory";
 
@@ -110,6 +111,7 @@ export function newProgress({
 		chest: newChest(),
 		bags: [],
 		rivals: noRivals(),
+		veterans: noVeterans(),
 		market: newMarket(),
 		opened: [],
 		made: 0,

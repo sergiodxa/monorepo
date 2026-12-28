@@ -102,6 +102,23 @@ describe("the words", () => {
 		expect(words).toEqual({ fell, title, note: null });
 	});
 
+	test("of a veteran are its name and what the years made of it", () => {
+		let veteran = {
+			id: "veteran-40",
+			name: "Tamrix",
+			title: { id: "old.unseen" },
+			species: "spider",
+			floor: 40,
+			traits: [],
+		} as const;
+		let words = defeatWords(event("veteran-beaten", { veteran }))!(t);
+		expect(words).toEqual({
+			fell: "Derrotaste a Tamrix",
+			title: "La que nadie vio llegar",
+			note: null,
+		});
+	});
+
 	test("are for no other foe", () => {
 		expect(defeatWords(event("boss-gone", { species: "forerunner" }))).toBeNull();
 		expect(defeatWords(event("fell", { species: "skeleton" }))).toBeNull();

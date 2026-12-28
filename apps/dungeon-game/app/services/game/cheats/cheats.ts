@@ -16,6 +16,7 @@ import type { Foe, GodId } from "../types";
 import { isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
 import { isLone } from "../foes/guardian";
+import { isRenowned } from "../foes/state";
 import { askingOf, choosingOf } from "../growth/prayer";
 import { rise } from "../growth/rise";
 import { noteSpell } from "../library";
@@ -196,10 +197,10 @@ export function stepCheats(game: Game): void {
 	for (let { foes } of game.rooms) for (let foe of foes) makeRare(foe, game.floor);
 }
 
-/** Turns a foe into the rare one of its species; a boss, a guardian or a rival is one of a kind already. */
+/** Turns a foe into the rare one of its species; a boss, a guardian, a rival or a veteran is one of a kind already. */
 function makeRare(foe: Foe, floor: number): void {
 	if (foe.rare || foe.isDummy === true || isBoss(foe.species)) return;
-	if (isLone(foe.species) || foe.rival !== undefined) return;
+	if (isLone(foe.species) || isRenowned(foe)) return;
 	foe.rare = true;
 	let { shieldWear } = createFoe(foe.id, foe.species, foe, {
 		floor,

@@ -59,6 +59,7 @@ import { hush } from "./talk";
 import { createTown } from "./town";
 import { describeTrip, rebuildFloors } from "./trip/changes";
 import { isVeiled } from "./veil";
+import { placeVeteran } from "./veterans/placing";
 import { followWanderer, placeWanderer } from "./wandering";
 import { comeHome, chartRooms, visitCity } from "./world/memory";
 import { isCity } from "./world/strata";
@@ -221,6 +222,7 @@ export class Ways {
 		placeRivals(game.seed, game.progress, { floor, rooms });
 		placeWanted(game.seed, game.progress, { floor, rooms });
 		placeWanderer(game.seed, game.progress, { floor, rooms });
+		placeVeteran(game.seed, game.progress, { floor, rooms });
 		this.#floors.set(floor, { day: game.progress.day, rooms });
 		return rooms;
 	}

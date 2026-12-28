@@ -76,4 +76,22 @@ export default {
 			stones: "the One in the Way",
 		},
 	},
+	/** What a monster is called after so many years where few people arrive. */
+	old: {
+		unseen: "the One Nobody Saw Arrive",
+		ancient: "the One {$age} Centuries Old",
+		elder: "the Elder of {$place}",
+		alone: "the One Without Visitors",
+		memory: "the Memory of Floor {$floor}",
+		before: "the One From Before the Stairs",
+		sunless: "the One That Forgot the Sun",
+		kind: {
+			bones: "the One That Outlived Its Grave",
+			beasts: "the Gray Fang",
+			crawlers: "the One of a Hundred Skins",
+			folk: "the White-Haired",
+			spirits: "the Oldest Echo",
+			stones: "the One Under the Moss",
+		},
+	},
 };

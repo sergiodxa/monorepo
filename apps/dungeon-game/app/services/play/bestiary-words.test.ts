@@ -12,6 +12,7 @@ import type { FoeSpecies, Progress } from "~/app/services/game/types";
 
 import { askFor, meetSpecies, noteFallen } from "~/app/services/game/bestiary/state";
 import { SPECIES } from "~/app/services/game/types";
+import { veteranOf } from "~/app/services/game/veterans/veterans";
 import { findOut } from "~/app/services/game/weaknesses";
 import { readyProgress } from "~/app/test/game";
 
@@ -191,7 +192,7 @@ describe("the ones with a name", () => {
 			wins: 0,
 			day: null,
 		});
-		let { fallen, waiting } = namedEntries(t, { bestiary, ...rest });
+		let { fallen, waiting } = namedEntries(t, { bestiary, ...rest }, 5);
 		expect(waiting).toEqual([]);
 		expect(fallen.map(({ about, name, story }) => [name, about, story])).toEqual([
 			["Bellringer", "Floor 8", "Never beat you."],
@@ -204,4 +205,17 @@ describe("the ones with a name", () => {
 			),
 		]);
 	});
+});
+
+test("a veteran waits among the ones with a name once it was seen, until it is gone", () => {
+	let t = translatorFor("en");
+	let floor = Array.from({ length: 60 }, (_, index) => index + 10).find(
+		(one) => veteranOf(5, readyProgress(), one) !== null,
+	)!;
+	let { name } = veteranOf(5, readyProgress(), floor)!;
+	let namesWith = (veterans: Progress["veterans"]) =>
+		namedEntries(t, { ...readyProgress(), veterans }, 5).waiting.map((one) => one.name);
+	expect(namesWith({ seen: [], gone: [] })).toEqual([]);
+	expect(namesWith({ seen: [floor], gone: [] })).toEqual([name]);
+	expect(namesWith({ seen: [floor], gone: [floor] })).toEqual([]);
 });

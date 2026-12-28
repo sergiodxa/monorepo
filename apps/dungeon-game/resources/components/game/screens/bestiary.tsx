@@ -44,7 +44,7 @@ export function BestiaryView(handle: Handle<ScreenProps>) {
 						part={part}
 						count={bestiaryCount(progress)}
 						groups={bestiaryGroups(t, seed, progress)}
-						named={namedEntries(t, progress)}
+						named={namedEntries(t, progress, seed)}
 						page={page}
 					/>
 				) : null}

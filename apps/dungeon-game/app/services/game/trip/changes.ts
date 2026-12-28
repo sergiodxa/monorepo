@@ -21,13 +21,15 @@ import { hasBar, isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
 import { makeOf } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
-import { fullLifeOf } from "../foes/state";
+import { fullLifeOf, hasName } from "../foes/state";
 import { placeMission } from "../growing";
 import { fits } from "../movement";
 import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
 import { placeRivals, raiseRival } from "../rivals/rivals";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
+import { placeVeteran, raiseVeteran } from "../veterans/placing";
+import { veteranOn } from "../veterans/veterans";
 import { placeWanderer } from "../wandering";
 
 import type { RoomChanges, SavedFloor, SavedFoe, SavedTrip } from "./save";
@@ -51,12 +53,22 @@ function newFloor(
 	placeRivals(seed, progress, { floor, rooms });
 	placeWanted(seed, progress, { floor, rooms });
 	placeWanderer(seed, { ...progress, day }, { floor, rooms });
+	placeVeteran(seed, progress, { floor, rooms });
 	return rooms;
 }
 
 /** What tells a foe from the others of its room, on the same floor. */
-function nameOf({ id, isMission = false, rare, request, rival, species, strong }: Foe): string {
-	return [id, species, strong, rare, isMission, rival, request].join(" ");
+function nameOf({
+	id,
+	isMission = false,
+	rare,
+	request,
+	rival,
+	species,
+	strong,
+	veteran,
+}: Foe): string {
+	return [id, species, strong, rare, isMission, rival, request, veteran?.id].join(" ");
 }
 
 /** A foe as a save keeps it, whole again whatever it has been through. */
@@ -75,6 +87,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		stratum,
 		strong,
 		traits,
+		veteran,
 	} = foe;
 	let { x, y } = foe;
 	return {
@@ -96,6 +109,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(stratum === undefined ? {} : { stratum }),
 		...(rival === undefined ? {} : { rival }),
 		...(request === undefined ? {} : { request }),
+		...(veteran === undefined ? {} : { isVeteran: true }),
 	};
 }
 
@@ -177,7 +191,7 @@ function describeRoom(room: Room, fresh: Room): RoomChanges | null {
 }
 
 /**
- * The foes a save kept, with each rival and each one somebody asked about as strong as the playthrough
+ * The foes a save kept, with each rival, each veteran and each one somebody asked about as strong as the playthrough
  * says; one it does not know is gone.
  */
 function raiseAll(
@@ -190,6 +204,10 @@ function raiseAll(
 		if (foe.request !== undefined) {
 			let request = requestOfFoe(progress, { request: foe.request });
 			return request === null ? [] : [raiseWanted(seed, request, foe.id, foe)];
+		}
+		if (foe.isVeteran === true) {
+			let veteran = veteranOn(seed, progress, at.floor);
+			return veteran === null ? [] : [raiseVeteran(veteran, foe.id, foe)];
 		}
 		if (foe.rival === undefined) return [raiseFoe(foe, at)];
 		let rival = progress.rivals.waiting.find(({ id }) => id === foe.rival);
@@ -218,11 +236,7 @@ function change(
 	if (detail !== null) detail.spent = [...spent];
 	if (foes !== undefined)
 		room.foes = raiseAll(seed, foes, progress, { floor, fresh: room.foes, room: room.id });
-	if (
-		room.world !== undefined &&
-		room.foes.some(({ request, rival }) => (request ?? rival) !== undefined)
-	)
-		room.world.shut = false;
+	if (room.world !== undefined && room.foes.some(hasName)) room.world.shut = false;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
 	room.visited = isVisited === true;
 	room.crystals = crystals.map((crystal) => ({

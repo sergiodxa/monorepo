@@ -1119,7 +1119,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - A rumor ends once: with a hit of that damage, with the falls that teach the same thing, by meeting the kind on
   that floor, or by walking three quarters of the floor when it lives elsewhere. A notice says who was right, and
   a wrong one stays in the page, struck out. A true resistance that only shows deeper stays a rumor meanwhile.
-- The ones with a name are the rivals that wait, the foes people asked about and the wanderer the character knows
+- The ones with a name are the rivals that wait, the veterans seen, the foes people asked about and the wanderer the character knows
   of, then the last 30 that fell, with the floor, the day and how many times they had won.
 - A save from before it starts with what it proves: what was found out, the bosses beaten, the trophies, the job
   and the requests under way and the rivals that wait.
@@ -1306,6 +1306,29 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - The town talks about them, and the journal keeps a list with their floor and what they hold.
 - Bosses, wanderers, guardians, bodies that got up and traps make no rival, and neither does a hardcore death.
 - A rival counts among the monsters of its floor, which stays quiet until the rival falls too.
+
+### Veterans
+
+**Agreed**
+
+- Some ordinary monsters have a name because they have lived a long time. They are mostly on deep floors, where
+  fewer people arrive.
+
+**Proposed**
+
+- None lives above floor 10. From there 15% of the floors have one, which grows to 85% at floor 60, and every
+  floor of the Abyss has its own from floor 76. A floor has one at most; cities and floors of a boss have none.
+- The seed decides its kind, name, title and traits with chance of its own, so it is the same on every trip and
+  the other rooms of the floor do not change.
+- It takes the place of the common foes of one room, with the doors open. Rooms of missions, rivals, requests,
+  wanderers and champions stay theirs, and when none is free it does not show on that trip.
+- It is a harder fight than a champion. The deeper it lives, the older and stronger it is, in three steps.
+- It leaves a rare piece or better and a gem, and is gone for the rest of the playthrough.
+- Its title tells a fact about its long life, such as "the One Nobody Saw Arrive": how many centuries (one for
+  every ten floors), the place, the floor or its kind.
+- When it beats the character it becomes a rival with its own name, title and traits, and leaves its floor. It
+  keeps that title and gets stronger with each win. With nothing to take, it stays as it was.
+- Its name shows over it, in the message of its defeat and in the bestiary once it has been seen.
 
 ## Loot and equipment
 

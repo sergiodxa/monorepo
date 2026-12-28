@@ -44,6 +44,7 @@ import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
 import { stepDetail } from "./styles/detail";
 import { hush } from "./talk";
+import { noteVeteran } from "./veterans/placing";
 import { noteWanderer } from "./wandering";
 import { SPIKES } from "./world/balance";
 import { conditionsAt, poisonDrain } from "./world/conditions";
@@ -158,6 +159,7 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteGuardian(game, foe);
 	noteRival(game, foe);
 	noteWanted(game, foe);
+	noteVeteran(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	let taken = takenIn(game);

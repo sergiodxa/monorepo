@@ -29,14 +29,20 @@ export function stepBestiary(game: Game): void {
 		if (SEEN.has(foe) || foe.isDummy === true || !isAwake(foe) || isUnseen(foe)) continue;
 		SEEN.add(foe);
 		meetSpecies(progress.bestiary, foe.species, floor);
+		if (foe.veteran !== undefined) noteSeen(progress, foe.veteran.floor);
 		checkFoe(game, foe);
 	}
 	checkFloor(game);
 }
 
+/** Writes down that the veteran of a floor was seen, which puts its name in the list. */
+function noteSeen({ veterans }: Game["progress"], floor: number): void {
+	if (!veterans.seen.includes(floor)) veterans.seen.push(floor);
+}
+
 /** The id the wins of a foe with a name are kept under, or null for any other foe. */
-function idOf({ request, rival, species }: Foe): string | null {
-	return rival ?? request ?? (isWanderer(species) ? species : null);
+function idOf({ request, rival, species, veteran }: Foe): string | null {
+	return rival ?? request ?? veteran?.id ?? (isWanderer(species) ? species : null);
 }
 
 /** How many times a foe with a name has beaten the character. */
@@ -60,6 +66,10 @@ function namedFoe(
 	if (request !== null) {
 		let { name, title } = request.goal;
 		return { kind: "wanted", name, title, wins };
+	}
+	if (foe.veteran !== undefined) {
+		let { name, title } = foe.veteran;
+		return { kind: "veteran", name, title, wins };
 	}
 	return isWanderer(foe.species) ? { kind: "wanderer", name: null, wins } : null;
 }
@@ -86,10 +96,11 @@ export function noteWin(game: Game): void {
 	let foe = room.foes.find(({ id, species }) => id === blow.id && species === blow.species);
 	let who = foe === undefined ? null : idOf(foe);
 	if (foe === undefined || who === null) return;
-	let { bestiary, requests, rivals } = progress;
+	let { bestiary, requests, rivals, veterans } = progress;
 	let times = Math.max(winsOf(bestiary, who), rivalOf(progress, foe)?.rank ?? 0) + 1;
 	let here = new Set<string>([...requests.taken, ...rivals.waiting].map(({ id }) => id));
 	for (let wanderer of WANDERERS) here.add(wanderer);
+	for (let one of veterans.seen) if (!veterans.gone.includes(one)) here.add(`veteran-${one}`);
 	let others = bestiary.wins.filter((one) => one.who !== who && here.has(one.who));
 	bestiary.wins = [...others, { who, times }];
 }

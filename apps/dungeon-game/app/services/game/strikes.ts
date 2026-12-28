@@ -76,6 +76,7 @@ import { outlive } from "./foes/falls";
 import { isLone } from "./foes/guardian";
 import { mindOf } from "./foes/mind";
 import { standsFirm } from "./foes/poise";
+import { isRenowned } from "./foes/state";
 import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
 import {
 	amountOf,
@@ -509,7 +510,7 @@ export function answerBlow(
 	game.magic.restore(amountOf(properties, "mana"));
 	let { push = 0 } = effects;
 	let seconds = stuns ? (effects.stun ?? 0) : 0;
-	let isGreat = isLone(foe.species) || isBoss(foe.species) || foe.rival !== undefined;
+	let isGreat = isLone(foe.species) || isBoss(foe.species) || isRenowned(foe);
 	if (isGreat || isSteady(foe) || push + seconds === 0) return 0;
 	if (push > 0) shove(foe, { x: -direction.x, y: -direction.y }, push * PUSH);
 	if (seconds > 0) stun(foe, seconds);
@@ -750,7 +751,7 @@ export function hurt(
 	alert(game, foe);
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";
-		let isFirm = (isLone(foe.species) || foe.rival !== undefined) && !outcome.broken;
+		let isFirm = (isLone(foe.species) || isRenowned(foe)) && !outcome.broken;
 		let steady = stagger < 1 && (isFirm || (attacking && outcome.result === "stopped"));
 		let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
 		let length = Math.max(open, stagger, outcome.broken ? SHIELD_BEARER.broken : 0);
@@ -905,7 +906,7 @@ function leaveSpoils(game: Game, foe: Foe): void {
 	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
 	let worth = isLone(foe.species)
 		? Infinity
-		: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (foe.rival === undefined ? 0 : 1) + deep;
+		: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (isRenowned(foe) ? 1 : 0) + deep;
 	if (foe.isSmall === true) {
 		game.room.crystals.push({ x: foe.x, y: foe.y, size: 0, time: 0 });
 		return;

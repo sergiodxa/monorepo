@@ -48,6 +48,7 @@ import {
 	UNIQUES,
 	WEAPON_KINDS,
 } from "./types";
+import { VETERANS_SCHEMA } from "./veterans/state";
 import { FINDINGS_SCHEMA, noFindings } from "./weaknesses";
 import { worldSchema } from "./world/save";
 
@@ -258,6 +259,7 @@ const PROGRESS = s.object({
 		}),
 	),
 	rivals: rivalsSchema(ITEM),
+	veterans: VETERANS_SCHEMA,
 	market: s.defaulted(
 		s.object({
 			bought: s.array(s.string()),

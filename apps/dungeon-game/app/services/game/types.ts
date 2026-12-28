@@ -35,6 +35,7 @@ import type { EscortEnd } from "./requests/escorts";
 import type { Request, RequestLog } from "./requests/state";
 import type { RivalLog, RivalNews } from "./rivals/state";
 import type { Veil } from "./veil";
+import type { Veteran, VeteranLog } from "./veterans/state";
 import type { Finding } from "./weaknesses";
 import type { HitEffects } from "./weapons/effects";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
@@ -313,6 +314,8 @@ export interface Foe extends Vector {
 	rival?: string;
 	/** The request somebody made about it, by its id, which gives it its name. */
 	request?: string;
+	/** The veteran it is, with its name; missing for any other foe. */
+	veteran?: Veteran;
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
 	mind?: FoeMind;
 }
@@ -987,6 +990,8 @@ export interface Progress {
 	bags: DroppedBag[];
 	/** The foes that beat the character, with what each took from those bags. */
 	rivals: RivalLog;
+	/** The floors whose monster of many years was seen, or is gone. */
+	veterans: VeteranLog;
 	market: Market;
 	/** The chests opened today, as `floor/room`, and the floors a guardian came to, as `floor/guardian`. */
 	opened: string[];
@@ -1085,6 +1090,8 @@ export interface GameEvent extends Vector {
 		| "request-failed"
 		/** A foe somebody asked about fell. */
 		| "wanted-beaten"
+		/** A foe with a name for its many years fell. */
+		| "veteran-beaten"
 		| "noticed"
 		| "looted"
 		| "full"
@@ -1206,6 +1213,8 @@ export interface GameEvent extends Vector {
 	rival?: RivalNews;
 	/** The request an event is about. */
 	request?: Request;
+	/** The veteran that fell, for `veteran-beaten`. */
+	veteran?: Veteran;
 	/** What neighbors had said, with how each one ended, for `rumor-ended`. */
 	tellings?: ReadonlyArray<Telling>;
 	/** How the trip of somebody being taken to a floor ended before it. */

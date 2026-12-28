@@ -14,6 +14,7 @@ import type { PersonId } from "~/app/services/game/types";
 
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { titleKey } from "~/app/services/game/rivals/titles";
+import { VETERANS } from "~/app/services/game/veterans/balance";
 
 import { wordsOf } from "./economy/news";
 import { itemName } from "./items";
@@ -36,6 +37,7 @@ export function titleText(t: I18n["t"], { floor, species, title }: Titled): stri
 	let key = `rivals.titles.${titleKey(title, species)}` as "rivals.titles.second.scourge";
 	return t(key, {
 		floor,
+		age: Math.round(floor / VETERANS.floors) + 1,
 		goods,
 		gender: wordsOf(t, species).gender,
 		god: god === undefined ? "" : t(`gods.${god}.name`),

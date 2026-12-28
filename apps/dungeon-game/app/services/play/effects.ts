@@ -203,6 +203,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	"rival-met": { ring: "#ff5a48", freeze: 0.18, shake: 3 },
 	"rival-beaten": NAMED,
 	"wanted-beaten": NAMED,
+	"veteran-beaten": NAMED,
 	unveiled: {
 		bits: { count: 14, paints: ["#c8fff4", "#ff9cd0", "#ffffff"], speed: 70, weight: -30 },
 		ring: "#ffb0d8",

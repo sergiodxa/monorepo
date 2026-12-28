@@ -13,7 +13,7 @@ import type { HitEffects } from "../../../weapons/effects";
 
 import { isBoss } from "../../../foes/bosses";
 import { isLone } from "../../../foes/guardian";
-import { isBeaten } from "../../../foes/state";
+import { isBeaten, isRenowned } from "../../../foes/state";
 import { isSteady } from "../../../foes/traits";
 import { hurt } from "../../../strikes";
 import { push } from "../../../weapons/effects";
@@ -64,7 +64,7 @@ function answer(game: Game, foe: Foe, { direction }: Hit): void {
 	if (boon === null || isBeaten(foe)) return;
 	let { effects, power, spell } = boon;
 	let back: Vector = { x: -direction.x, y: -direction.y };
-	let isGreat = isLone(foe.species) || isBoss(foe.species) || foe.rival !== undefined;
+	let isGreat = isLone(foe.species) || isBoss(foe.species) || isRenowned(foe);
 	if (effects.has("push") && !isGreat && !isSteady(foe)) push(foe, back, FLOATING.shove);
 	if (!effects.has("reflect")) return;
 	let { arms } = game.magicStats;

@@ -15,10 +15,10 @@ import type { Foe, Progress, Room, Vector } from "../types";
 import type { WorldFixture } from "../world/types";
 
 import { furnishFloor } from "../floors";
-import { isAwake } from "../foes";
 import { createFoe } from "../foes/create";
 import { mindOf } from "../foes/mind";
 import { SPECIES } from "../foes/species";
+import { hasName, isAwake } from "../foes/state";
 import { pickTraits, traitsOn } from "../foes/traits";
 import { missionRooms } from "../growing";
 import { isOutOfTheWay } from "../guildmates/gathering";
@@ -70,7 +70,7 @@ export function raiseWanted(seed: number, request: Hunt, id: number, at: Vector)
 
 /**
  * Puts on a floor every foe asked about there, each in the place of the common foes of one room, whose doors
- * stay open. The rooms of missions, rivals, wanderers, champions and bosses stay theirs, and so does the one
+ * stay open. The rooms of missions, rivals, veterans, wanderers, champions and bosses stay theirs, and so does the one
  * the character is in.
  */
 export function placeWanted(
@@ -87,7 +87,7 @@ export function placeWanted(
 	let taken = new Set(missionRooms(seed, progress, { floor, rooms }));
 	if (current !== undefined) taken.add(current);
 	for (let { foes, id } of rooms) {
-		if (foes.some(({ request, rival }) => (request ?? rival) !== undefined)) taken.add(id);
+		if (foes.some(hasName)) taken.add(id);
 	}
 	for (let request of missing) {
 		let random = luckOf(seed, request).derive("room");

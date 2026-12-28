@@ -42,7 +42,7 @@ export interface Rival extends Vector {
 	floor: number;
 	room: number;
 	rank: Rank;
-	/** What else it does in a fight, by name; empty for one that fights as its species does. */
+	/** What else it does in a fight, by name; empty for one that fights as its species does, as all do but the veterans. */
 	traits: string[];
 	holds: Holding;
 }

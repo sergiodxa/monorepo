@@ -1,5 +1,5 @@
 /**
- * The names the dungeon gives to the foes that beat the character. A beginning and an ending are joined by
+ * The names the dungeon gives to its foes with one. A beginning and an ending are joined by
  * chance, and the ending belongs to the kind of creature, so a skeleton never sounds like a wolf.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -34,6 +34,30 @@ const BEGINNINGS = [
 	"Ul",
 	"Var",
 	"Zar",
+] as const;
+
+/** How the names of those who have lived for very long begin, none of which a new name ever does. */
+const OLD_BEGINNINGS = [
+	"Ab",
+	"Bo",
+	"Cor",
+	"Dun",
+	"Em",
+	"Gol",
+	"Hur",
+	"Il",
+	"Jor",
+	"Kal",
+	"Lum",
+	"Nor",
+	"Om",
+	"Pal",
+	"Rum",
+	"Sil",
+	"Tam",
+	"Ur",
+	"Vol",
+	"Yar",
 ] as const;
 
 /** How the names of each kind of creature end. */
@@ -76,6 +100,18 @@ const KINDS: Readonly<Partial<Record<FoeSpecies, NameKind>>> = {
 /** The kind of creature a species is. */
 export function kindOf(species: FoeSpecies): NameKind {
 	return monsterOf(species)?.named ?? KINDS[species] ?? "bones";
+}
+
+/**
+ * The name of the oldest foe of a floor, always the same for a seed. Each floor takes another one of its kind
+ * of creature until all were given.
+ */
+export function oldNameFor(random: SeededRandom, species: FoeSpecies, floor: number): string {
+	let kind = kindOf(species);
+	let names = OLD_BEGINNINGS.flatMap((beginning) =>
+		ENDINGS[kind].map((ending) => beginning + ending),
+	);
+	return random.derive(kind).shuffle(names)[floor % names.length]!;
 }
 
 /** A name for a foe of a species that none of the others has. */

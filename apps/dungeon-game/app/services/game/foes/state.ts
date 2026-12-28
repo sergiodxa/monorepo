@@ -42,6 +42,16 @@ export function statsOf(species: FoeSpecies): Species {
 	return SPECIES[species];
 }
 
+/** Whether a foe has a name of its own for what it did: a rival, a veteran or one somebody asked about. */
+export function hasName({ request, rival, veteran }: Foe): boolean {
+	return (request ?? rival ?? veteran) !== undefined;
+}
+
+/** Whether a common foe fights as one of a kind, which hits alone never push or interrupt. */
+export function isRenowned({ rival, veteran }: Foe): boolean {
+	return (rival ?? veteran) !== undefined;
+}
+
 /** Whether a foe already knows the character is there and still fights. */
 export function isAwake(foe: Foe): boolean {
 	return foe.action.kind !== "idle" && foe.action.kind !== "yield";

@@ -32,7 +32,7 @@ import { SPECIES } from "../types";
 import type { Rank, Rival } from "./state";
 
 import { RIVALS } from "./balance";
-import { nameFor } from "./names";
+import { nameFor, oldNameFor } from "./names";
 import { raiseRival } from "./rivals";
 import { canBeRival, nothing } from "./state";
 import { placeOf, settleTitles, titleFor, TITLES } from "./titles";
@@ -637,5 +637,10 @@ test("no foe is ever given the name of a boss", () => {
 		while (taken.length < 120) taken.push(nameFor(createRandom(1), species, taken));
 		expect(new Set(taken).size).toBe(120);
 		expect(taken.filter((name) => bosses.includes(name))).toEqual([]);
+		let old = Array.from({ length: 120 }, (_, floor) =>
+			oldNameFor(createRandom(1), species, floor),
+		);
+		expect(new Set(old).size).toBe(120);
+		expect(old.filter((name) => [...bosses, ...taken].includes(name))).toEqual([]);
 	}
 });
