@@ -17,12 +17,13 @@ import { hasMore, homeOf, natureKnown } from "~/app/services/game/bestiary/lore"
 import { winsOf } from "~/app/services/game/bestiary/notes";
 import { pageOf } from "~/app/services/game/bestiary/state";
 import { wandererTold } from "~/app/services/game/economy/weekly";
-import { isBoss } from "~/app/services/game/foes/bosses";
+import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { isLone } from "~/app/services/game/foes/guardian";
 import { statsOf } from "~/app/services/game/foes/state";
 import { SPECIES } from "~/app/services/game/types";
 import { nextStratum, strataOf, stratumOf } from "~/app/services/game/world/strata";
 
+import { bossNames } from "./boss-bar";
 import { wordsOf } from "./economy/news";
 import { claimText, tellerName } from "./hearsay-words";
 import { titleLine } from "./rivals";
@@ -109,6 +110,11 @@ function titled(name: string): string {
 /** The name of a kind, standing alone. */
 export function kindName(t: I18n["t"], species: FoeSpecies): string {
 	return titled(wordsOf(t, species).one);
+}
+
+/** The title of a boss as a sentence, or nothing for any other kind. */
+function bossTitle(t: I18n["t"], species: FoeSpecies): string[] {
+	return hasBar(species) ? [`${bossNames(t)[species].title}.`] : [];
 }
 
 /** Some floors as a sentence needs them, the ones in a row joined; empty for none. */
@@ -248,7 +254,7 @@ export function kindPage(
 		species,
 		known,
 		name,
-		about: [...seen, ...said],
+		about: [...bossTitle(t, species), ...seen, ...said],
 		beaten: t("bestiary.page.beaten", { count: page.beaten }),
 		nature,
 		rumors,

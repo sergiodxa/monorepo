@@ -132,6 +132,14 @@ describe("the page of a kind", () => {
 		expect(page.nature).toMatchObject([{ verdict: "weak", text: "Weak to blunt" }]);
 	});
 
+	test("a boss has its title first", () => {
+		let progress = reached(20);
+		study(progress, "minotaur", [15], 1);
+		let page = kindPage(t, SEED, progress, "minotaur");
+		expect(page.name).toBe("Asterion");
+		expect(page.about[0]).toBe("The Minotaur of the Labyrinth.");
+	});
+
 	test("tells what a hit already showed", () => {
 		let progress = reached(5);
 		study(progress, "skeleton", [1], 0);
