@@ -1635,8 +1635,9 @@ champions from floor 5.
   the character cannot change. Their level follows the deepest floor the character has reached.
 - They follow the rules of summoned allies: they walk along through doors and stairs, never block the way, and
   the character's blows do not hurt them. They go for the foe the character attacks, without a button of their
-  own. Three seconds after the character's last hit they only defend themselves, without counting the time a blow, a
-  bow or a chant takes to prepare. They never use the character's potions.
+  own. Three seconds after the last hit of the character, or of an ally of their spells, they only defend
+  themselves, without counting the time a blow, a bow or a chant takes to prepare. They never use the character's
+  potions.
 - Each one has a signature move that leaves a foe open for a moment. The character's next blow on it is a team
   blow, with 75% more power, and 30% more on a boss.
 - What they bring down gives less experience than what the character does, and the last blow on a boss is always

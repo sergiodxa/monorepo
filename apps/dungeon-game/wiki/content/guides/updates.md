@@ -13,6 +13,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The [[Stamina potion]] does more: it fills your stamina, and for {{fight.STAMINA_POTION.lasts}} seconds nothing you do spends it. It used to make everything cost less for 20 seconds.
 - Your games remember the version that saved them. A device that is behind, because it was offline or the connection was slow, asks you to update to open a newer game, and keeps it safe. See [[Saving and versions]].
+- The hits of the allies your spells call keep your [[Companions]] in the fight, as yours do. Those allies still wear down when you do not hit anything yourself.
 
 ## 27 December 2026, at night
 

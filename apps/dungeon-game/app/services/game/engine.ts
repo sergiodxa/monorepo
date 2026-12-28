@@ -188,13 +188,15 @@ export class Game {
 	darts: Dart[] = [];
 	/** The last foe beaten in this trip that a spell can raise, or null before there is one. */
 	lastBeaten: FoeSpecies | null = null;
-	/** The room where the character has struck a foe since they came in, which is when the companions join. */
+	/** The room where the character or a spell ally has struck a foe since they came in, which is when the companions join. */
 	struckIn: Room | null = null;
 	/** Whom the character is helping up right now. */
 	helping: Helping | null = null;
 	/** Seconds the allies have fought since the character's own last blow or spell reached a foe. */
 	leftAlone = 0;
-	/** The part of those seconds the character has not spent preparing the next blow, arrow or spell. */
+	/** The same seconds, since the last hit of the character or of an ally their spells called. */
+	quiet = 0;
+	/** The part of the quiet seconds the character has not spent preparing the next blow, arrow or spell. */
 	unready = 0;
 	progress: Progress;
 	/** The value of the crystals in the bag, at risk until the character is out. */

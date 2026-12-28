@@ -604,15 +604,21 @@ function meet(game: Game, foe: Foe, hit: Hit, harm: Harm): Hit | null {
 	return null;
 }
 
+/** What lands the hits of the character's own, and what lands those that keep their companions in a fight. */
+const OWN: ReadonlySet<Harm> = new Set(["melee", "bow", "spell"] as const);
+const JOINING: ReadonlySet<Harm> = new Set([...OWN, "ally"] as const);
+
 /**
- * Notes a hit of the character's own, which keeps whoever fights beside them in the fight, and answers what an
- * opening left by a companion multiplies it by.
+ * Notes a hit that keeps the companions in the fight, of the character or of an ally of their spells, and
+ * answers what an opening multiplies it by. Only the character's own keep those allies whole and use openings.
  */
 function joinFight(game: Game, foe: Foe, harm: Harm, bite: number): number {
-	if (harm !== "melee" && harm !== "bow" && harm !== "spell") return 1;
-	game.leftAlone = 0;
+	if (!JOINING.has(harm)) return 1;
+	game.quiet = 0;
 	game.unready = 0;
 	game.struckIn = game.room;
+	if (!OWN.has(harm)) return 1;
+	game.leftAlone = 0;
 	return teamPower(foe, bite);
 }
 

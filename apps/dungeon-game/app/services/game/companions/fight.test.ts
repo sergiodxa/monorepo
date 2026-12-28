@@ -25,7 +25,7 @@ import { NO_CONTROLS } from "../engine";
 import { createFoe } from "../foes/create";
 import { mindOf } from "../foes/mind";
 import { GUILDMATES } from "../guildmates/cast";
-import { hurt } from "../strikes";
+import { alert, hurt } from "../strikes";
 
 import { BOSS_LIFE, JOINS, KNEELING, LEAVES, OPENING, SIGNATURE, TEAM_BLOW } from "./balance";
 import { hitWithCompanion } from "./blows";
@@ -81,6 +81,7 @@ function fightOn(
 	for (let time = 0; time < seconds && until?.() !== true; time += FIXED_STEP) {
 		game.struckIn = game.room;
 		game.leftAlone = 0;
+		game.quiet = 0;
 		game.unready = 0;
 		each?.();
 		game.step(NO_CONTROLS);
@@ -141,14 +142,39 @@ describe("joining a fight", () => {
 					isHeavy: false,
 				};
 				stepCompany(game, FIXED_STEP);
-				game.leftAlone += FIXED_STEP;
+				game.quiet += FIXED_STEP;
 			}
 		};
 		draw(1.5);
-		expect(game.leftAlone).toBeGreaterThan(JOINS.grace);
+		expect(game.quiet).toBeGreaterThan(JOINS.grace);
 		expect(isFighting(game)).toBe(true);
 		draw(ALONE.grace);
 		expect(isFighting(game)).toBe(false);
+	});
+
+	test("the hits of an ally of a spell keep them in the fight, and use no opening", () => {
+		let { game, ally } = fightWith("adventurer-1", ["skeleton"], { x: 100, y: 120 });
+		let foe = firstFoe(game);
+		hold(foe);
+		alert(game);
+		callAlly(game, "warrior", { x: foe.x + 16, y: foe.y + 10 }, { isWoven: false, level: 9 });
+		let called = game.allies.find(({ kind }) => kind === "warrior")!;
+		let isIn = false;
+		for (let time = 0; time < 6 && !isIn; time += FIXED_STEP) {
+			run(game, FIXED_STEP);
+			isIn = isFighting(game);
+		}
+		expect(isIn).toBe(true);
+		run(game, 1);
+		expect(ally.target).toBe(foe);
+
+		for (let time = 0; time < ALONE.grace + 2; time++) {
+			hurt(game, foe, { power: 0.01, direction: { x: 0, y: -1 } }, 0, { harm: "ally" });
+			run(game, 1);
+			expect(isFighting(game)).toBe(true);
+		}
+		expect(game.leftAlone).toBeGreaterThan(ALONE.grace);
+		expect(called.life).toBeLessThan(1);
 	});
 
 	test("a chant counts as preparing a hit", () => {

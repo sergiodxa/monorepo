@@ -534,6 +534,7 @@ function wear(game: Game, seconds: number): void {
 	if (fighters.length === 0 && !hasCompany) return;
 	if (fighters.some(({ target }) => isLeftToAllies(progress.god, target!))) return;
 	game.leftAlone += seconds;
+	game.quiet += seconds;
 	if (game.leftAlone < ALONE.grace) return;
 	for (let ally of fighters) wither(game, ally, seconds / ALONE.lasts);
 }

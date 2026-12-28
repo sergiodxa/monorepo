@@ -30,7 +30,7 @@ export const PLACES = { companions: 2 } as const;
 export const TRUST = { trips: [2, 5, 10], floors: 3 } as const;
 
 /**
- * Seconds the companions fight on after the character's own last blow or spell reached a foe. The time spent
+ * Seconds the companions fight on after the last hit of the character or of an ally of their spells. The time spent
  * preparing the next one is not counted, up to the seconds the allies of a spell wait.
  */
 export const JOINS = { grace: 3 } as const;

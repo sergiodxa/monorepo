@@ -58,11 +58,11 @@ const CLOSES = 0.6;
 const GIVES_UP = 1.7;
 
 /**
- * Whether the companions attack: the character struck first in this room, and has not stopped since. Holding
+ * Whether the companions attack: the character or an ally of their spells struck in this room, and goes on. Holding
  * a blow or a chant ready keeps them in the fight only for as long as an ally of a spell would wait.
  */
-export function isFighting({ leftAlone, room, struckIn, unready }: Game): boolean {
-	return struckIn === room && unready < JOINS.grace && leftAlone < ALONE.grace;
+export function isFighting({ quiet, room, struckIn, unready }: Game): boolean {
+	return struckIn === room && unready < JOINS.grace && quiet < ALONE.grace;
 }
 
 /** Whether the character is preparing a hit: a charged blow, a drawn bow or the chant of a spell. */

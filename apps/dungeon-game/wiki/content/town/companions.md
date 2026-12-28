@@ -35,7 +35,7 @@ A trip counts when you both come home from it, after {{companions.TRUST.floors}}
 
 ## How they fight
 
-They follow you through doors and stairs, never block your way, and your blows do not hurt them. They go for the enemy you attack, and only defend themselves {{companions.JOINS.grace}} seconds after your last hit. Charging a blow, drawing a bow or chanting a spell does not count as stopping. Their level follows the deepest floor you have reached, and their gear is their own. They never touch your potions.
+They follow you through doors and stairs, never block your way, and your blows do not hurt them. They go for the enemy you attack, and only defend themselves {{companions.JOINS.grace}} seconds after your last hit, or the last one of an ally your spells called. Charging a blow, drawing a bow or chanting a spell does not count as stopping. Their level follows the deepest floor you have reached, and their gear is their own. They never touch your potions.
 
 | Way                               | What they do                       |
 | --------------------------------- | ---------------------------------- |
