@@ -1240,16 +1240,19 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 - The game gets the monsters any fantasy player expects to meet and that it does not have yet.
 - A slime splits in two when it is hit. The pieces do not split again, but left alone they grow back and can: it can be
-  farmed.
+  farmed. Only the first slime leaves items: what splits off or grows back gives experience and crystals. The same
+  goes for whatever another foe summons.
 - A mimic looks like a chest until somebody is near. It never stands where a real chest goes, and the map never marks it.
 - Whelps are met in ordinary rooms and grown dragons only in the Abyss. A dragon can also be a boss.
 - Ordinary minotaurs are met once Asterion has fallen for the first time, and ordinary hydras once Lerna has.
 - Goblins and orcs can be led by a king later on, which is a design of its own.
+- The succubus is a demon woman who takes life, mana or stamina to heal. She is dressed, and neither her attacks nor her
+  texts are about seduction.
 - Nothing gory, no sacred beings of a living religion, and no design or name that belongs to another game.
 
 **Proposed**
 
-- There are 48. Each of the fifteen styles gets two or three, and the first caves five, so no floor changes its character.
+- There are 49. Each of the fifteen styles gets two or three, and the first caves five, so no floor changes its character.
   They take the roles their style lacked, and between the new ones of a style there are always two weaknesses at least.
 - Floors are counted inside the fifteen of the stratum. As with every other monster, the first time they come alone or
   with their own kind.
@@ -1293,7 +1296,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 | Living bomb    | Forge of the deep, 3          | Swarm    | Lights its fuse when close, 1.2 s                                          | Water; fire, blunt          | A blow sends it rolling, and it bursts among the others                         |
 | Oni            | Rivers of lava, 6             | Armored  | Swings an iron club, 0.65 s, and jumps, 0.9 s                              | Ice; blunt, darkness        | Red with rage once hurt: hits harder and rests longer                           |
 | Great demon    | Rivers of lava, 8             | Caller   | Opens a ring of fire that imps come from, 0.8 s; claws, 0.55 s             | Light; fire, darkness       | Hitting the ring closes it before anybody comes                                 |
-| Nightmare      | Rivers of lava, 7             | Rusher   | A dark horse with a burning mane; rears, 0.6 s, and gallops                | Water; fire, wind           | Leaves a wall of fire behind that ends by itself                                |
+| Succubus       | Rivers of lava, 7             | Rusher   | Opens her wings and reaches out with a pale light, 0.8 s; claws, 0.5 s     | Light; fire, darkness       | Draws out stamina and heals with it, until she is hit or left behind            |
 | Cyclops        | City of bronze, 11            | Shooter  | Tears a stone from the floor, 0.95 s; stomps, 0.8 s                        | Pierce; earth, lightning    | An arrow or a blow from the front while it aims blinds it                       |
 | Manticore      | City of bronze, 12            | Shooter  | Its tail points and shoots three times, 0.7 s                              | Lightning; darkness, pierce | Each volley opens wider than the one before                                     |
 | Chimera        | City of bronze, 13            | Rusher   | The lion bites, 0.5 s; the goat charges, 0.6 s; the snake spits, 0.6 s     | Wind; fire, slash           | The head that shines says which attack comes                                    |
@@ -1306,6 +1309,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 | Werewolf       | Wolf's lair, 11               | Rusher   | Claws twice, 0.45 s                                                        | Pierce; darkness, slash     | Fights as a hunter first, and howls and changes when hurt                       |
 | Cerberus       | Wolf's lair, 13               | Armored  | Three heads: bites, 0.5 s, breathes fire, 0.75 s, and howls, 0.8 s         | Water; fire, darkness       | The three take turns, always in the same order                                  |
 | Two-tailed cat | Wolf's lair, 12               | Shooter  | Two blue flames grow on its tails, 0.7 s                                   | Wind; fire, light           | Leaves a copy of itself that vanishes with one hit                              |
+| Wendigo        | Wolf's lair, 14               | Rusher   | Stands up tall and breathes in, 0.6 s, then runs with its claws out        | Fire; ice, darkness         | Grows faster and stronger the longer nobody hits it, and a hit calms it         |
 | Dragon         | Abyss                         | Armored  | Breathes in and burns a line, 1 s; tail, 0.6 s; flies up and lands, 1.2 s  | Ice; fire, wind             | The largest of the common ones, and always alone                                |
 
 ### Weaknesses and resistances
