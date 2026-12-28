@@ -437,12 +437,17 @@ export class Traveler extends Player {
 		this.#register();
 	}
 
-	/** Learns the spells of the plan whose time has come, and says whether one still waits for its button. */
+	/**
+	 * Learns the spells of the plan whose time has come, and says whether one still waits for its button. Without room
+	 * for a plan known from the first day, it takes the place of the gift of the god.
+	 */
 	#learnPlanned(): boolean {
 		let { ids = [], isFound = false, level = 1 } = this.person.spells ?? {};
 		let { deepest, magic } = this.game.progress;
 		let waiting = ids.filter((id) => knownSpell(magic, id) === null);
 		let isTime = (id: SpellId) => !isFound || deepest >= GRIMOIRES.from[SPELLBOOK[id].rank];
+		let isFull = magic.slots.filter((slot) => slot === null).length < waiting.length;
+		if (!isFound && isFull) magic.slots.fill(null);
 		for (let id of waiting.filter(isTime)) {
 			learnSpell(magic, id);
 			knownSpell(magic, id)!.level = level;

@@ -165,7 +165,7 @@ const MAGES: ReadonlySet<GodId | null> = new Set<GodId>([
 const BRAWLERS: ReadonlySet<GodId | null> = new Set<GodId>(["pollux"]);
 
 /** How near a foe has to be for them to prefer a blow, in pixels. */
-const BRAWLS = 60;
+const BRAWLS = 34;
 
 /** The missions fought with magic, by their god. */
 const ORDEALS: ReadonlySet<GodId | null> = new Set<GodId>([
@@ -642,7 +642,7 @@ export class Player {
 		return this.#isMissionOf("illapa");
 	}
 
-	/** Whether a spell would reach the whole group at once: lightning, with each of them near another. */
+	/** Whether a spell would reach the whole group at once: thunder, with each of them near another. */
 	#isWhole(spell: SpellId): boolean {
 		let foes = this.foes();
 		let isNear = (one: Foe) =>
@@ -650,7 +650,9 @@ export class Player {
 				let far = Math.hypot(one.x - other.x, one.y - other.y);
 				return other !== one && far < ILLAPA.reach * 0.8;
 			});
-		return SPELLBOOK[spell].element === "lightning" && (foes.length < 2 || foes.every(isNear));
+		let { element } = SPELLBOOK[spell];
+		let isThunder = element === "lightning" || element === "sound";
+		return isThunder && (foes.length < 2 || foes.every(isNear));
 	}
 
 	/** Whether Hecate still waits for a spell to reach the group of her mission. */
