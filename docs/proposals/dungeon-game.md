@@ -295,32 +295,32 @@ A hit resolves in order:
 **Agreed**
 
 Every god has a weapon and a branch of magic of their own, and gives both at the start. No weapon belongs to more than
-two gods and no branch to more than one. Until the eight branches marked as new are built, two by two, their gods
+two gods and no branch to more than one. Until the two branches marked as new are built, their gods
 borrow one that exists.
 
-| God        | Equipment           | Branch           | Ancestral ally    |
-| ---------- | ------------------- | ---------------- | ----------------- |
-| Týr        | Long sword, shield  | War (new)        | Standard-bearer   |
-| Neith      | Bow                 | Threads (new)    | Giant spider      |
-| Kagutsuchi | Short sword, shield | Fire             | Fire Elemental    |
-| Athena     | Spear, shield       | Protection (new) | Marble warrior    |
-| Thor       | Hammer              | Lightning        | Thunder Elemental |
-| Hermes     | Two daggers         | Portals (new)    | Winged messenger  |
-| Pollux     | Cestus              | Body (new)       | Castor, his twin  |
-| Skadi      | Bow                 | Ice              | Ice Elemental     |
-| Illapa     | Sling               | Sound (new)      | Celestial llama   |
-| Hecate     | Staff               | Energy (new)     | Energy spirit     |
-| Shu        | Chakram             | Wind             | Air Elemental     |
-| Pachamama  | Scepter, shield     | Earth            | Golem             |
-| Amaterasu  | Chakram             | Light            | Light Elemental   |
-| Morrigan   | Short sword         | Darkness         | Shadow            |
-| Hades      | Trident, skull      | Necromancy       | Raise the Fallen  |
-| Ogún       | Heavy sword         | Metal (new)      | Iron beast        |
-| Cernunnos  | Scepter, horn       | Nature           | White Stag        |
-| Odin       | Spear, runestone    | Runes            | Valkyrie          |
-| Loki       | Dagger, mask        | Illusion         | Double            |
-| Hephaestus | Hammer              | Forge            | Living Armor      |
-| Poseidon   | Trident             | Water            | Cyclops           |
+| God        | Equipment           | Branch       | Ancestral ally    |
+| ---------- | ------------------- | ------------ | ----------------- |
+| Týr        | Long sword, shield  | War          | Standard-bearer   |
+| Neith      | Bow                 | Threads      | Giant spider      |
+| Kagutsuchi | Short sword, shield | Fire         | Fire Elemental    |
+| Athena     | Spear, shield       | Protection   | Marble warrior    |
+| Thor       | Hammer              | Lightning    | Thunder Elemental |
+| Hermes     | Two daggers         | Portals      | Winged messenger  |
+| Pollux     | Cestus              | Body         | Castor, his twin  |
+| Skadi      | Bow                 | Ice          | Ice Elemental     |
+| Illapa     | Sling               | Sound        | Celestial llama   |
+| Hecate     | Staff               | Energy (new) | Energy spirit     |
+| Shu        | Chakram             | Wind         | Air Elemental     |
+| Pachamama  | Scepter, shield     | Earth        | Golem             |
+| Amaterasu  | Chakram             | Light        | Light Elemental   |
+| Morrigan   | Short sword         | Darkness     | Shadow            |
+| Hades      | Trident, skull      | Necromancy   | Raise the Fallen  |
+| Ogún       | Heavy sword         | Metal (new)  | Iron beast        |
+| Cernunnos  | Scepter, horn       | Nature       | White Stag        |
+| Odin       | Spear, runestone    | Runes        | Valkyrie          |
+| Loki       | Dagger, mask        | Illusion     | Double            |
+| Hephaestus | Hammer              | Forge        | Living Armor      |
+| Poseidon   | Trident             | Water        | Cyclops           |
 
 **Proposed**
 
@@ -646,11 +646,11 @@ The feats of each god:
   practice, above floor 25 too.
 - One elemental comes with the character at a time, whichever its branch: calling another replaces it. It can
   stand beside skeletons and animals, which keep one for each spell.
-- The magic grows to thirteen branches and fifty-two spells, as [told below](#the-newest-branches).
+- The magic grows to nineteen branches and seventy-six spells, as [told below](#the-newest-branches).
 
 **Proposed**
 
-- There are fifty-two spells in thirteen branches, one of each rank in every branch:
+- There are seventy-six spells in nineteen branches, one of each rank in every branch:
 
 | Element    | Basic            | Advanced        | Superior       | Ancestral         |
 | ---------- | ---------------- | --------------- | -------------- | ----------------- |
@@ -667,6 +667,12 @@ The feats of each god:
 | Illusion   | Decoy            | Invisibility    | Confusion      | Double            |
 | Forge      | Enchanted Edge   | Floating Shield | Rain of Swords | Living Armor      |
 | Water      | Water Jet        | Geyser          | Tidal Wave     | Cyclops           |
+| Threads    | Needle           | Web             | Tied Fates     | Giant Spider      |
+| Portals    | Blink            | Swap            | Two Doors      | Winged Messenger  |
+| War        | Battle Cry       | Banner          | Terror         | Standard-bearer   |
+| Protection | Barrier          | Wall of Shields | Gaze of Medusa | Marble Warrior    |
+| Body       | Far Fist         | Hard Skin       | Frenzy         | Castor            |
+| Sound      | Echo             | Boom            | Resonance      | Celestial Llama   |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -778,7 +784,7 @@ The feats of each god:
 - The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
   5,000 for a superior one from floor 12 on and 15,000 for an ancestral one from floor 25 on. The floor is the
   deepest one reached. The branches that have a spell of a rank take turns, so each one has its day in every
-  rank within thirteen days, and every other day
+  rank within nineteen days, and every other day
   Nina tells which book arrives the next morning. 5% of the chests also hold a grimoire, of any branch.
 - Half of the books in chests are of the branch of the character's god, each of those once, and the rest of any.
 - Whoever worships a god of magic learns more from chests, so a mage does not
@@ -790,10 +796,10 @@ The feats of each god:
 - The bookcase at home is a library: it keeps one grimoire of each spell, takes no room from the bag or the chest,
   and is safe when the character falls. Reading a book there teaches its spell and spends it, and it can go back to
   the bag. A book in it counts as owned, so neither Nina nor the chests offer it again.
-  - One board shows the collection, 13 branches by 4 ranks: the book, its faded cover once it is gone, or a dark gap
+  - One board shows the collection, 19 branches by 4 ranks: the book, its faded cover once it is gone, or a dark gap
     that only tells branch and rank. Each one remembers where the first came from: a chest and its floor, the shop
     or the god.
-  - It gives no coins and no bonus, neither for a branch nor for all 52.
+  - It gives no coins and no bonus, neither for a branch nor for all 76.
   - The button uses whatever is closest, the bookcase as any other thing.
 - The list for fire:
 
@@ -816,7 +822,7 @@ The feats of each god:
 
 **Agreed**
 
-The ancestral spells and the five newest branches are built, and the gods who teach those branches are still to come. Every ally follows the same rules: it grows with the
+The ancestral spells and these branches are built, and so are the gods who teach them. Every ally follows the same rules: it grows with the
 level of its spell and the character's magic, or their weapon for the living armor, answers hits with the effects of the armor, and takes orders.
 
 - The ancestral spells of the first eight branches:
@@ -833,7 +839,8 @@ level of its spell and the character's magic, or their weapon for the living arm
 | Necromancy | Raise the Fallen  | The last foe beaten rises and fights for the character, never a boss nor its traits as a champion |
 
 - The seven that count as elementals are fire, ice, thunder, air, light, the golem and the shadow.
-- The five newest branches, each with a god who will teach it:
+- Five of the newest branches, each with the god who teaches it. The other six are in the table of
+  [gods](#a-branch-for-each-god):
 
 | Branch   | God        | Basic          | Advanced        | Superior       | Ancestral    |
 | -------- | ---------- | -------------- | --------------- | -------------- | ------------ |
