@@ -14,11 +14,11 @@ El menú de pausa guarda una página por cada clase de enemigo que te cruzás. S
 
 ## Cómo completar una página
 
-| Enemigo                              | Debilidad                                | Primera resistencia              | Segunda resistencia               | Inmunidad                       |
-| ------------------------------------ | ---------------------------------------- | -------------------------------- | --------------------------------- | ------------------------------- |
-| Común                                | {{bestiary.learns.common.weak}} vencidos | {{bestiary.learns.common.first}} | {{bestiary.learns.common.second}} | —                               |
-| [[Errantes]] y el [[enemies/guardian | guardián]]                               | {{bestiary.learns.lone.weak}}    | {{bestiary.learns.lone.first}}    | {{bestiary.learns.lone.second}} | —   |
-| Jefes                                | {{bestiary.learns.boss.weak}}            | {{bestiary.learns.boss.first}}   | {{bestiary.learns.boss.second}}   | {{bestiary.learns.boss.immune}} |
+| Enemigo                    | Debilidad                                | Primera resistencia              | Segunda resistencia               | Inmunidad                       |
+| -------------------------- | ---------------------------------------- | -------------------------------- | --------------------------------- | ------------------------------- |
+| Común                      | {{bestiary.learns.common.weak}} vencidos | {{bestiary.learns.common.first}} | {{bestiary.learns.common.second}} | —                               |
+| [[Errantes]] y el guardián | {{bestiary.learns.lone.weak}}            | {{bestiary.learns.lone.first}}   | {{bestiary.learns.lone.second}}   | —                               |
+| Jefes                      | {{bestiary.learns.boss.weak}}            | {{bestiary.learns.boss.first}}   | {{bestiary.learns.boss.second}}   | {{bestiary.learns.boss.immune}} |
 
 - Uno de los [[Campeones]], uno de los [[Rivales]] o un enemigo que alguien te pidió vencer vale por {{bestiary.champion}}.
 - Hay una manera más rápida: pegarle. Lo que dice la palabra arriba del enemigo queda anotado en el momento. Mirá [[Debilidades]].

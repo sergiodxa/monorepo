@@ -14,11 +14,11 @@ The pause menu keeps a page for each kind of enemy you meet. It fills in as you 
 
 ## How to complete a page
 
-| Enemy                                    | Weakness                               | First resistance                 | Second resistance                 | Immunity                        |
-| ---------------------------------------- | -------------------------------------- | -------------------------------- | --------------------------------- | ------------------------------- |
-| Common                                   | {{bestiary.learns.common.weak}} beaten | {{bestiary.learns.common.first}} | {{bestiary.learns.common.second}} | —                               |
-| [[Wanderers]] and the [[enemies/guardian | guardian]]                             | {{bestiary.learns.lone.weak}}    | {{bestiary.learns.lone.first}}    | {{bestiary.learns.lone.second}} | —   |
-| Bosses                                   | {{bestiary.learns.boss.weak}}          | {{bestiary.learns.boss.first}}   | {{bestiary.learns.boss.second}}   | {{bestiary.learns.boss.immune}} |
+| Enemy                          | Weakness                               | First resistance                 | Second resistance                 | Immunity                        |
+| ------------------------------ | -------------------------------------- | -------------------------------- | --------------------------------- | ------------------------------- |
+| Common                         | {{bestiary.learns.common.weak}} beaten | {{bestiary.learns.common.first}} | {{bestiary.learns.common.second}} | —                               |
+| [[Wanderers]] and the guardian | {{bestiary.learns.lone.weak}}          | {{bestiary.learns.lone.first}}   | {{bestiary.learns.lone.second}}   | —                               |
+| Bosses                         | {{bestiary.learns.boss.weak}}          | {{bestiary.learns.boss.first}}   | {{bestiary.learns.boss.second}}   | {{bestiary.learns.boss.immune}} |
 
 - One of the [[Champions]], one of the [[Rivals]] or an enemy somebody asked you to beat counts as {{bestiary.champion}}.
 - There is a faster way: hit it. What the word over the enemy tells you is written down at once. See [[Weaknesses]].

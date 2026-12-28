@@ -24,6 +24,8 @@ import {
 	kindPage,
 	namedEntries,
 } from "~/app/services/play/bestiary-words";
+import { steerMenu } from "~/app/services/play/focus";
+import { PAD } from "~/app/services/play/input";
 import { translatorFor } from "~/app/services/play/language";
 import { fitPage } from "~/app/services/play/page";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
@@ -138,4 +140,48 @@ test.each([
 		if (part === "kinds") expect(beaten!.checkVisibility()).toBe(width > height);
 		mounted?.cleanup();
 	}
+});
+
+test("a gamepad goes through the list by its rows and down to the way out", async () => {
+	await page.viewport(1280, 800);
+	let dialog = await openBestiary("kinds", false);
+	let at = () => document.activeElement as HTMLElement;
+	let start = at().getBoundingClientRect();
+	steerMenu(dialog, new Set([PAD.right]));
+	expect(at().getBoundingClientRect().top).toBe(start.top);
+	expect(at().getBoundingClientRect().left).toBeGreaterThan(start.left);
+	steerMenu(dialog, new Set([PAD.left]));
+	steerMenu(dialog, new Set([PAD.down]));
+	expect(at().getBoundingClientRect().left).toBe(start.left);
+	for (let i = 0; i < 40 && at().getAttribute("value") !== "back"; i++) {
+		steerMenu(dialog, new Set([PAD.down]));
+	}
+	expect(at().getAttribute("value")).toBe("back");
+	for (let i = 0; i < 40 && at().getAttribute("name") !== "section"; i++) {
+		steerMenu(dialog, new Set([PAD.up]));
+	}
+	expect(at().getAttribute("name")).toBe("section");
+});
+
+test("a gamepad skips what a closed page of a menu holds", () => {
+	mounted = render(
+		<dialog>
+			<details>
+				<summary>One</summary>
+				<button type="button">Inside</button>
+			</details>
+			<button type="button">After</button>
+		</dialog>,
+	);
+	let dialog = mounted.container.querySelector("dialog")!;
+	dialog.showModal();
+	let details = dialog.querySelector("details")!;
+	let stops = () => {
+		details.querySelector("summary")!.focus();
+		steerMenu(dialog, new Set([PAD.down]));
+		return document.activeElement!.textContent;
+	};
+	expect(stops()).toBe("After");
+	details.open = true;
+	expect(stops()).toBe("Inside");
 });
