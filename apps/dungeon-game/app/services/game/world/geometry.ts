@@ -111,13 +111,13 @@ function under(place: number, count: number): number {
 
 /**
  * Whether a point is inside something that also stops arrows, spells and eyes: a wall, a pillar or
- * furniture. Past the edge, a doorway stays open unless it is shut.
+ * furniture. A doorway stays open, past the edge too, unless its door is shut.
  */
 export function isWall(room: MaybeWorld, x: number, y: number): boolean {
 	let { tiles } = room;
 	let columns = tiles[0]!.length;
 	let isOutside = x < 0 || y < 0 || x >= columns * TILE || y >= tiles.length * TILE;
-	if (isOutside && isShut(room)) return true;
+	if ((isOutside || isDoorway(x, y)) && isShut(room)) return true;
 	let sign = tiles[under(y, tiles.length)]![under(x, columns)];
 	return sign !== "." && sign !== CHEST_TILE;
 }
@@ -149,6 +149,21 @@ export function isSolid(room: MaybeWorld, x: number, y: number): boolean {
 /** Whether a point is in a doorway, where foes never step. */
 export function isDoorway(x: number, y: number): boolean {
 	return x < TILE || y < 3 * TILE || x > SCREEN.width - TILE || y > SCREEN.height - TILE;
+}
+
+/** The box where feet stand clear of every doorway of a screen. */
+const INSIDE = {
+	left: TILE + 5,
+	right: SCREEN.width - TILE - 5,
+	top: 3 * TILE + 6,
+	bottom: SCREEN.height - TILE,
+} as const;
+
+/** Brings whoever stands where a door has shut to the floor in front of it, and leaves everyone else in place. */
+export function clearDoors(room: MaybeWorld, figure: Vector): void {
+	if (!isShut(room)) return;
+	figure.x = Math.min(INSIDE.right, Math.max(INSIDE.left, figure.x));
+	figure.y = Math.min(INSIDE.bottom, Math.max(INSIDE.top, figure.y));
 }
 
 /** The corners of a figure's feet, from the point it stands on. */

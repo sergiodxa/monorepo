@@ -997,7 +997,7 @@ Each stratum changes how the player fights, through one rule of its own:
 | Quiet    | No enemies: a pause, sometimes a fallen adventurer to search    |
 
 Hazard rooms and quiet rooms appear from floor 2, shut doors from floor 3, nests from floor 4 and
-champions from floor 5.
+champions from floor 5. A shut door is solid: nobody stands on it.
 
 ### Enemies
 

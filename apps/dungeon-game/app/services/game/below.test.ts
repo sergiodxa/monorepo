@@ -16,7 +16,7 @@ import type { RoomWorld, WorldFixture } from "./world/types";
 
 import { CRYSTAL_PRICE, FIXED_STEP, PRICES_BELOW, WOUNDS } from "./balance";
 import { NO_CONTROLS } from "./engine";
-import { createFoe, endOf, isShut, isSolid } from "./floor";
+import { buildTiles, createFoe, endOf, isDoorway, isShut, isSolid } from "./floor";
 import { isBoss } from "./foes/bosses";
 import { handIn } from "./jobs";
 import { sellCrystals } from "./trade";
@@ -234,8 +234,60 @@ describe("doors that shut", () => {
 
 		finish(game, foe);
 		expect(kinds(game.takeEvents())).toEqual(expect.arrayContaining(["fell", "unshut"]));
+		Object.assign(game.hero, { x, y });
 		hold(game, {}, 0.1);
 		expect(game.current).toBe(0);
+	});
+});
+
+describe("a shut door", () => {
+	/** The middle of the opening of each door, the way out through it, and the arrival from the room beyond it. */
+	const SIDES = [
+		["up", [160, 100], { x: 0, y: -1 }],
+		["down", [160, 140], { x: 0, y: 1 }],
+		["left", [50, 118], { x: -1, y: 0 }],
+		["right", [270, 118], { x: 1, y: 0 }],
+	] as const;
+
+	/** A room with a door on every side and a foe that keeps them shut. */
+	function shutIn() {
+		let game = goTo(8);
+		let tiles = buildTiles(Array(8).fill(".".repeat(18)), { up: 1, down: 1, left: 1, right: 1 });
+		Object.assign(game.room, { tiles, fixtures: [] });
+		shape(game, { kind: "combat", rules: [], ground: covered("."), slits: [], shut: true });
+		let foe = createFoe(1, "skeleton", { x: 100, y: 80 }, { floor: 8 });
+		foe.action = { kind: "stagger", time: 0, length: 60, push: { x: 0, y: 0 } };
+		game.room.foes = [foe];
+		return { game, foe };
+	}
+
+	/** Whether any corner of the character's feet is in the opening of a door. */
+	function isOnDoor({ hero }: Game): boolean {
+		return [-5, 5].some((x) => [0, -6].some((y) => isDoorway(hero.x + x, hero.y + y)));
+	}
+
+	test.each(SIDES)("%s takes its place: nobody walks or rolls onto it", (_, [x, y], move) => {
+		let { foe, game } = shutIn();
+		Object.assign(game.hero, { x, y });
+		hold(game, { move }, 2);
+		hold(game, { move, dodge: true }, 0.5);
+		expect(isOnDoor(game)).toBe(false);
+		let { x: atX, y: atY } = game.hero;
+
+		finish(game, foe);
+		hold(game, { move }, 0.1);
+		expect(isOnDoor(game)).toBe(true);
+		expect(Math.hypot(game.hero.x - atX, game.hero.y - atY)).toBeGreaterThan(2);
+	});
+
+	test.each(SIDES)("%s leaves whoever stood in its opening in front of it", (_, [x, y], move) => {
+		let { game } = shutIn();
+		Object.assign(game.hero, { x: x + move.x * 300, y: y + move.y * 300 });
+		hold(game, {}, 0.02);
+		expect(isOnDoor(game)).toBe(false);
+		let before = { ...game.hero };
+		hold(game, { move: { x: -move.x, y: -move.y } }, 0.3);
+		expect(Math.hypot(game.hero.x - before.x, game.hero.y - before.y)).toBeGreaterThan(5);
 	});
 });
 

@@ -32,6 +32,7 @@ import {
 	createInterior,
 	createKeeper,
 	endOf,
+	clearDoors,
 	isShut,
 	OPPOSITE,
 	sizeOf,
@@ -141,6 +142,7 @@ export class Ways {
 			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(game.room).columns * TILE - 14;
 		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
 		game.room.visited = true;
+		clearDoors(game.room, hero);
 		followHero(game, step);
 		bringAllies(game);
 		followWanderer(game);

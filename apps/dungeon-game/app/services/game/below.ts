@@ -18,7 +18,7 @@ import { answerFall, noteGuardian } from "./answering";
 import { DROPS, FIXED_STEP, GEMS, HURT } from "./balance";
 import { register } from "./beginning";
 import { isHired } from "./companions/state";
-import { isShut } from "./floor";
+import { clearDoors, isShut } from "./floor";
 import { furnishFloor } from "./floors";
 import { isBeaten } from "./foes";
 import { isBoss } from "./foes/bosses";
@@ -107,10 +107,11 @@ export function enterRoom(game: Game): void {
 	meetAtCamp(game);
 }
 
-/** Runs the rules and the traps of the room for a step of the fight. */
+/** Runs the doors, the rules and the traps of the room for a step of the fight. */
 export function stepPlace(game: Game): void {
 	let { floor, hero, room } = game;
 	if (room.world === undefined) return;
+	for (let figure of [hero, ...game.allies]) clearDoors(room, figure);
 	let from = clockOf(room);
 	let to = from + FIXED_STEP;
 	CLOCKS.set(room, to);
