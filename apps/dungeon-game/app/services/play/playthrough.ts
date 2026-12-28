@@ -18,6 +18,7 @@ import { createArtwork, createWardrobe } from "~/resources/art/artwork";
 
 import type { KeptGame, Slot } from "./slots";
 
+import { frontMenu } from "./focus";
 import { isAlive } from "./graveyard";
 import { outfitOf } from "./outfit";
 import { eraseSlot, isOpenable, readSlot, writeSlot } from "./slots";
@@ -68,7 +69,8 @@ export class Playthrough {
 
 	/**
 	 * Draws the character again whenever what it wears changes: a piece put on, taken off or broken.
-	 * The last drawings stay until the new ones are ready.
+	 * The last drawings stay until the new ones are ready, and only a menu shows them on the page, so a
+	 * fight goes on without the page being put together again.
 	 */
 	async keepDressed(): Promise<void> {
 		let { engine, look } = this;
@@ -79,7 +81,7 @@ export class Playthrough {
 		if (isFailure(drawn) || this.#worn !== worn || this.engine !== engine) return;
 		if (this.look !== look) return;
 		this.wardrobe = drawn.data;
-		void this.#page.update();
+		if (frontMenu() !== null) void this.#page.update();
 	}
 
 	/** Opens a playthrough and renders its drawings, keeping the ones already made for its floors. */

@@ -35,7 +35,7 @@ import type { Place } from "./layout";
 import type { LostPose } from "./lost";
 import type { PersonId, PersonPictures } from "./people";
 import type { Ring, RoomPicture } from "./room";
-import type { Palette, Picture } from "./sprite";
+import type { Grid, Palette, Picture } from "./sprite";
 import type { StratumPictures } from "./strata/gallery";
 import type { WorldPicture, WorldRoomPicture } from "./strata/pictures";
 import type { TileSet } from "./tiles";
@@ -60,6 +60,7 @@ import { SHIELDS } from "./gear";
 import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { fightFrames, heroFrames, heroPalette } from "./hero";
 import { furnish } from "./home";
+import { paintGrid } from "./imprint";
 import { CHURCH_PALETTE } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
 import { createFurniture } from "./interior/furniture";
@@ -71,7 +72,7 @@ import { LOST_DRAWINGS } from "./lost";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
-import { DETAIL, drawGrid, enlarge, toPicture } from "./sprite";
+import { DETAIL, drawGrid, enlarge, showPixels, toPicture } from "./sprite";
 import * as stairs from "./stairs";
 import { Gallery } from "./strata/gallery";
 import { lookOf } from "./strata/paint";
@@ -127,35 +128,57 @@ async function createLight(rings: ReadonlyArray<Ring>, tint?: string): Promise<P
 	return await renderLight(rings, tint);
 }
 
-/** Renders every frame of a character. */
-async function renderHero(look: Look, outfit: Outfit, palette: Palette): Promise<HeroPictures> {
+/**
+ * Frames that are painted one by one, each the first time something draws it. A character has dozens, and a
+ * browser stops for a moment when all are asked for at once, which a piece of armor breaking in a fight did.
+ */
+function paintedOnUse(grids: ReadonlyArray<Grid>, palette: Palette): Picture[] {
+	let frames: Picture[] = [];
+	for (let [index, grid] of grids.entries()) {
+		Object.defineProperty(frames, index, {
+			configurable: true,
+			enumerable: true,
+			get(): Picture {
+				let value = showPixels(paintGrid({ grid: enlarge(grid), palette }));
+				Object.defineProperty(frames, index, { enumerable: true, value });
+				return value;
+			},
+		});
+	}
+	return frames;
+}
+
+/** Every frame of a character, whose drawings are painted as they are needed. */
+function heroPictures(
+	look: Look,
+	outfit: Outfit,
+	palettes: ReadonlyArray<Palette>,
+): HeroPictures[] {
 	let frames = { ...heroFrames(look, outfit), ...fightFrames(look, outfit) };
-	let poses = Object.entries(frames).map(async ([pose, views]) => {
-		let sides = Object.entries(views).map(async ([view, grids]) => [
-			view,
-			await Promise.all(grids.map((grid) => render({ grid, palette }))),
+	return palettes.map((palette) => {
+		let poses = Object.entries(frames).map(([pose, views]) => [
+			pose,
+			Object.fromEntries(
+				Object.entries(views).map(([view, grids]) => [view, paintedOnUse(grids, palette)]),
+			),
 		]);
-		return [pose, Object.fromEntries(await Promise.all(sides))];
+		let fist = showPixels(paintGrid({ grid: enlarge(FIST), palette }));
+		return { ...Object.fromEntries(poses), fist } as HeroPictures;
 	});
-	let fist = await render({ grid: FIST, palette });
-	return { ...Object.fromEntries(await Promise.all(poses)), fist } as HeroPictures;
 }
 
 /** What a new character wears. */
 const FIRST_OUTFIT: Outfit = { head: null, body: "leather", feet: null };
 
-/** Renders a character from its look and what it wears, by default what a new one does. */
+/** Draws a character from its look and what it wears, by default what a new one does. */
 export async function createWardrobe(look: Look, outfit: Outfit = FIRST_OUTFIT): Promise<Wardrobe> {
+	await breathe();
 	let broken: Outfit = { ...outfit, body: null };
-	let white = Object.fromEntries(
-		Object.keys(heroPalette(look, outfit)).map((key) => [key, "#ffffff"]),
-	);
-	let [armored, bare, flash] = await Promise.all([
-		renderHero(look, outfit, heroPalette(look, outfit)),
-		renderHero(look, broken, heroPalette(look, broken)),
-		renderHero(look, outfit, white),
-	]);
-	return { armored, bare, flash };
+	let palette = heroPalette(look, outfit);
+	let white = Object.fromEntries(Object.keys(palette).map((key) => [key, "#ffffff"]));
+	let [armored, flash] = heroPictures(look, outfit, [palette, white]);
+	let [bare] = heroPictures(look, broken, [heroPalette(look, broken)]);
+	return { armored: armored!, bare: bare!, flash: flash! };
 }
 
 /**
