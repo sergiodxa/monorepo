@@ -18,11 +18,11 @@ import type { Controls, Fixture, GameEvent, Room, ShieldItem, Side, Vector } fro
 
 import { CAMP, FIXED_STEP, WOUNDS } from "./balance";
 import { NO_CONTROLS } from "./engine";
-import { createFloor, createFoe, isSolid, SCREEN } from "./floor";
-import { passageIn } from "./floors";
+import { createFloor, createFoe, isSolid, PASSAGE_IN, SCREEN } from "./floor";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
+import { isCity } from "./world/strata";
 
 /** Runs the game for some seconds with the same buttons held, and answers what happened. */
 function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEvent["kind"][] {
@@ -261,7 +261,7 @@ describe("the passage", () => {
 		crossFloor(game, "passage");
 		let end = game.room;
 		use(game, "passage");
-		let { landing, spot } = passageIn(game.room);
+		let { landing, spot } = PASSAGE_IN;
 
 		expect(game.room.id).toBe(0);
 		expect(game.hero.x).toBeCloseTo(landing.x);
@@ -292,6 +292,57 @@ describe("the passage", () => {
 		use(game, "passage");
 		expect(game.room.fixtures.some((fixture) => fixture.kind === "stairs-down")).toBe(true);
 		expect(game.room.fixtures.filter((fixture) => fixture.kind === "passage")).toHaveLength(1);
+	});
+
+	/** The floors walked through by holding one direction from where a way leaves them, with every room emptied of foes. */
+	function holdFrom(seed: number, floor: number, side: -1 | 1): number[] {
+		let passages = Array.from({ length: 100 }, (_, index) => index + 1);
+		let progress = { ...readyProgress(), growth: growthAt(60), deepest: 100, passages };
+		let game = startGame(seed, progress);
+		game.travelTo(floor);
+		if (side === -1) Object.assign(game.hero, PASSAGE_IN.landing);
+		let walked = [floor];
+		hold(game, {}, 0.1);
+		for (let i = 0; i < 60 * 120 && game.place === "floor" && !isCity(game.floor); i++) {
+			for (let room of game.rooms) room.foes = [];
+			game.step({ ...NO_CONTROLS, move: { x: side, y: 0 } });
+			let now = game.place === "floor" ? game.floor : 0;
+			if (now !== walked.at(-1)) walked.push(now);
+		}
+		return walked;
+	}
+
+	test.each([3, 7, 20])("walking only to the left leaves the dungeon, on seed %i", (seed) => {
+		expect(holdFrom(seed, 14, -1)).toEqual([14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+		expect(holdFrom(seed, 74, -1).at(-1)).toBe(60);
+	});
+
+	test.each([3, 7, 20])("walking only to the right goes down to the city, on seed %i", (seed) => {
+		expect(holdFrom(seed, 1, 1).at(-1)).toBe(15);
+		expect(holdFrom(seed, 46, 1).at(-1)).toBe(60);
+	});
+
+	test("lets whoever walks along the wall or down the room go by its mouth", () => {
+		let game = reach(1, 3, { ...readyProgress(), passages: [1] });
+		for (let [at, move] of [
+			[
+				{ x: 286, y: 84 },
+				{ x: -1, y: 0 },
+			],
+			[
+				{ x: 264, y: 70 },
+				{ x: 0, y: 1 },
+			],
+			[
+				{ x: 264, y: 120 },
+				{ x: 0, y: -0.2 },
+			],
+		] as const) {
+			Object.assign(game.hero, at);
+			hold(game, {}, 0.1);
+			hold(game, { move }, 0.5);
+			expect(game.room.id).toBe(0);
+		}
 	});
 
 	test("opens only on its own floor", () => {

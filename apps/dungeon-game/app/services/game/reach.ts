@@ -11,6 +11,7 @@ import type { Fixture, Person, Room, Vector } from "./types";
 import type { WorldFixture } from "./world/types";
 
 import { PEOPLE } from "./balance";
+import { BESIDE, TILE } from "./floor";
 import { isAwake, isBeaten } from "./foes";
 import { isBoss } from "./foes/bosses";
 
@@ -121,12 +122,23 @@ export function fixtureNear(game: Game): Usable | null {
 	return closestFixture(game);
 }
 
+/**
+ * Whether the character walks to the side of the room a passage is on, in front of its mouth and no further from
+ * the wall than where people come out. It makes a floor one straight walk from each of its stairs to the other.
+ */
+function isPassingBy({ hero, room }: Game, mouth: Vector, move: Vector): boolean {
+	let outwards = Math.sign(mouth.x - (room.tiles[0]!.length * TILE) / 2);
+	let isInFront = hero.y >= mouth.y && hero.y <= BESIDE.left.y + 1;
+	return isInFront && move.x * outwards > Math.abs(move.y);
+}
+
 /** Whether the character walks against an open door, or has their feet on stairs or a passage. */
 export function isOnWay(game: Game, { building, kind, x, y }: Fixture, move: Vector): boolean {
 	let across = Math.abs(game.hero.x - x);
 	let along = Math.abs(game.hero.y - y);
 	if (kind === "stairs-down" || kind === "stairs-up" || kind === "passage") {
-		return across <= WAYS.floor.x && along <= WAYS.floor.y;
+		if (across > WAYS.floor.x) return false;
+		return along <= WAYS.floor.y || (kind === "passage" && isPassingBy(game, { x, y }, move));
 	}
 	if (kind !== "door" && kind !== "dungeon") return false;
 	let isInside = game.place !== "town";

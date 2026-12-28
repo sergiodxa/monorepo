@@ -230,3 +230,15 @@ export const WALL_FOOT = 54;
 
 /** Where the character stands after coming out of stairs or a passage; no foe waits there. */
 export const BESIDE = { left: { x: 80, y: 90 }, right: { x: 240, y: 90 } } as const;
+
+/**
+ * Where the near end of a passage opens in the first room of any floor, and where whoever takes it back comes
+ * out: always the same place, on a row that leads straight to the stairs up, so the way out is learned once.
+ */
+export const PASSAGE_IN = {
+	spot: { x: LANDINGS.right.x, y: WALL_FOOT },
+	landing: { x: BESIDE.right.x, y: LANDINGS.right.y + 10 },
+} as const;
+
+/** Where they stand in the room at the end of a floor, on a row no pillar of a boss room cuts, so the way out is straight. */
+export const BESIDE_END = { left: { x: 80, y: 78 }, right: { x: 240, y: 78 } } as const;

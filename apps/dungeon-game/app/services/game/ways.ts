@@ -28,7 +28,7 @@ import { restedFor } from "./days";
 import { endTrip } from "./economy/home";
 import {
 	arrivalOn,
-	BESIDE,
+	BESIDE_END,
 	createChurch,
 	createInterior,
 	createKeeper,
@@ -37,11 +37,12 @@ import {
 	isShut,
 	OPPOSITE,
 	sizeOf,
+	PASSAGE_IN,
 	STEPS,
 	TILE,
 	stepOffFurniture,
 } from "./floor";
-import { furnishFloor, openPassage, passageIn } from "./floors";
+import { furnishFloor, openPassage } from "./floors";
 import { isAwake } from "./foes";
 import { createGlow, followHero, meetGlow, sweepRoom } from "./glow";
 import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
@@ -356,7 +357,7 @@ export class Ways {
 		let { floor, progress, rooms } = game;
 		sweepRoom(game);
 		if (game.current === 0) {
-			this.#stand(endOf(rooms), BESIDE.left);
+			this.#stand(endOf(rooms), BESIDE_END.left);
 			skipCrossing(game);
 			return;
 		}
@@ -365,7 +366,7 @@ export class Ways {
 			progress.passages.push(floor);
 			openPassage(rooms);
 		}
-		this.#stand(0, passageIn(rooms[0]!).landing);
+		this.#stand(0, PASSAGE_IN.landing);
 		skipCrossing(game);
 		if (isNew) game.emit("opened", game.hero);
 	}

@@ -33,6 +33,7 @@ The order of the strata is different in every game. [[The Guild]] tells you whic
 - Chests, and the [[Graves and the fallen|fallen]] you can search, have something again each new day.
 - A strong enemy guards the way down. You cannot take the stairs or a passage while an enemy in the room has seen you, or with a crystal still lying beside them.
 - In the room of the last stairs there is a **passage**, the mouth of a cave in the far wall, back to the entrance. Once you have used it, it works both ways for the rest of the game, so you only cross each floor on foot once.
+- With the passage open, walk only to the left to leave: from the stairs down to the passage, and from there to the stairs up, on one floor after another. Walk only to the right to go down. You do not have to walk up to the wall: passing in front of the mouth takes you in.
 
 The walls of a floor never move, and the [[Controls|map]] remembers every room you have walked, on this trip or on another. On the small map, an arrow up marks the stairs you came down by, and an arrow down the ones that go further.
 

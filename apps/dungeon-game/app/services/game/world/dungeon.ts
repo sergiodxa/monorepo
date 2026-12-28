@@ -32,6 +32,7 @@ import type {
 import { BOSS, CHARTED, COVER, FLOOR, ROOMS, SLITS, VEINS } from "./balance";
 import {
 	BESIDE,
+	BESIDE_END,
 	buildTiles,
 	CHEST_TILE,
 	LANDINGS,
@@ -721,6 +722,6 @@ export function arrivalOn(
 	let isWide = rooms[0]?.world?.kind === "city";
 	if (from === "above") return { room: 0, ...BESIDE.left };
 	let room = endOf(rooms);
-	if (!isWide) return { room, ...BESIDE.right };
+	if (!isWide) return { room, ...BESIDE_END.right };
 	return { room, x: CITY_LANDINGS.down.x - (BESIDE.left.x - LANDINGS.left.x), y: BESIDE.right.y };
 }

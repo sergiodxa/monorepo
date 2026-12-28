@@ -55,7 +55,8 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Tus partidas recuerdan la versión que las guardó. Un dispositivo atrasado, porque estaba sin conexión o la conexión era lenta, te pide actualizar para abrir una partida más nueva, y la deja a salvo. Mirá [[Guardado y versiones]].
 - Los golpes de los aliados que llaman tus hechizos mantienen a tus [[Compañeros|compañeros]] en la pelea, igual que los tuyos. Esos aliados se siguen desgastando si vos no le pegás a nada.
 - Las puertas que se cierran en la mazmorra parecen puertas desde todos los lados, con sus hojas, sus argollas y un marco de la piedra de cada lugar. Las de la forja son nuevas: de hierro, con una rueda de cobre.
-- El pasadizo entre las dos escaleras de un piso es ahora la boca de una cueva en la pared del fondo, y ya no un hueco suelto en medio del piso. En las zonas seguras está entre el banco y la puerta.
+- El pasadizo entre las dos escaleras de un piso es ahora la boca de una cueva en la pared del fondo, y ya no un hueco suelto en medio del piso. Está en el mismo lugar en todos los pisos, también en las zonas seguras.
+- Salir vuelve a ser caminar derecho: mantené la izquierda y pasás por el pasadizo y por la escalera de un piso tras otro, sin subir hasta la pared. Para bajar es igual, hacia la derecha. Para hacerle lugar al pasadizo, el transporte de las zonas seguras está ahora junto al puesto.
 - La pausa tiene una opción nueva, **Trabajos**: muestra el trabajo del Gremio con su dibujo, cuánto llevás, dónde encontrarlo, cuántos días quedan y cuánto paga, y también los favores que aceptaste. Antes estaban en el diario.
 
 **Arreglado**

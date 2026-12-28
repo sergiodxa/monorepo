@@ -33,6 +33,7 @@ El orden de los estratos es distinto en cada partida. [[El Gremio]] te dice cuá
 - Los cofres, y los [[Tumbas y caídos|caídos]] que podés revisar, tienen algo otra vez cada día nuevo.
 - Un enemigo fuerte cuida el camino para bajar. No podés usar la escalera ni un pasadizo mientras un enemigo de la sala te haya visto, o con un cristal todavía tirado al lado.
 - En la sala de la última escalera hay un **pasadizo**, la boca de una cueva en la pared del fondo, que vuelve a la entrada. Una vez que lo usaste, sirve en los dos sentidos por el resto de la partida, así que cada piso lo cruzás a pie una sola vez.
+- Con el pasadizo abierto, para salir caminá solo hacia la izquierda: de la escalera que baja al pasadizo, y de ahí a la escalera que sube, un piso tras otro. Para bajar, solo hacia la derecha. No hace falta ir hasta la pared: al pasar por delante de la boca, entrás.
 
 Las paredes de un piso no cambian nunca, y el [[Controles|mapa]] recuerda todas las salas que caminaste, en este viaje o en otro. En el mapa chico, una flecha hacia arriba marca la escalera por la que llegaste, y una hacia abajo la que sigue bajando.
 

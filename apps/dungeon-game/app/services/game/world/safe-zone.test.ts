@@ -19,8 +19,7 @@ import { bringAllies, callAlly } from "../allies/company";
 import { joinEscort } from "../companions/escorts";
 import { createCompanion } from "../companions/mate";
 import { Game } from "../engine";
-import { arrivalOn, createFloor, isDoorway, TILE } from "../floor";
-import { passageIn } from "../floors";
+import { arrivalOn, createFloor, isDoorway, PASSAGE_IN, TILE } from "../floor";
 import { DEFAULT_LOOK } from "../look";
 import { fits, standingOn } from "../movement";
 import { REACH } from "../reach";
@@ -182,7 +181,7 @@ describe("the refuge", () => {
 	test("opens its passage in plain sight, away from everything else to use", () => {
 		let wrong: string[] = [];
 		for (let { floor, reached, room, seed } of ZONES) {
-			let { landing, spot } = passageIn(room);
+			let { landing, spot } = PASSAGE_IN;
 			let others = [...room.world!.fixtures, ...safeZoneOn(seed, floor).tellers];
 			let isClear =
 				closest(others, spot) > REACH.fixture && closest(others, landing) > REACH.fixture;

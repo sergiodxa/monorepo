@@ -55,7 +55,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Your games remember the version that saved them. A device that is behind, because it was offline or the connection was slow, asks you to update to open a newer game, and keeps it safe. See [[Saving and versions]].
 - The hits of the allies your spells call keep your [[Companions]] in the fight, as yours do. Those allies still wear down when you do not hit anything yourself.
 - The doors that shut in the dungeon look like doors from every side, with leaves, rings and a frame of the stone of each place. The ones of the forge are new: iron, with a wheel of copper.
-- The passage between the two stairs of a floor is now the mouth of a cave in the far wall, and no longer a loose hole in the middle of the floor. In safe zones it is between the bank and the door.
+- The passage between the two stairs of a floor is now the mouth of a cave in the far wall, and no longer a loose hole in the middle of the floor. It is in the same place on every floor, safe zones included.
+- Leaving is a straight walk again: hold left, and you go through the passage and up the stairs of one floor after another, without going up to the wall. Hold right to go down the same way. To make room for the passage, the carrier of the safe zones is now next to the stall.
 - The pause has a new choice, **Jobs**: it shows the job of the Guild with its drawing, how much is done, where to find it, how many days are left and what it pays, and the favors you said yes to as well. They used to be in the journal.
 
 **Fixed**

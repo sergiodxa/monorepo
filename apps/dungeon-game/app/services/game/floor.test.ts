@@ -12,8 +12,19 @@ import { readyProgress } from "../../test/game";
 
 import type { Fixture, Room, Side, Vector } from "./types";
 
-import { BESIDE, createFloor, hasCamp, isClear, isSolid, OPPOSITE, STEPS, TILE } from "./floor";
-import { furnishFloor, passageIn } from "./floors";
+import {
+	BESIDE,
+	BESIDE_END,
+	createFloor,
+	hasCamp,
+	isClear,
+	isSolid,
+	OPPOSITE,
+	PASSAGE_IN,
+	STEPS,
+	TILE,
+} from "./floor";
+import { furnishFloor } from "./floors";
 import { fits } from "./movement";
 import { isCity } from "./world/strata";
 
@@ -124,7 +135,8 @@ describe("createFloor", () => {
 				);
 				expect(holes).toHaveLength(isCity(floor) ? 0 : 2);
 				for (let { hole, room } of holes) {
-					let side = hole.x < 160 && room.id !== 0 ? BESIDE.left : passageIn(room).landing;
+					let side = room.id === 0 ? PASSAGE_IN.landing : BESIDE_END.left;
+					if (room.id === 0) expect(hole).toMatchObject(PASSAGE_IN.spot);
 					expect(isSolid(room, hole.x, hole.y - TILE)).toBe(true);
 					expect(fits(room, hole)).toBe(true);
 					expect(isClear(room, side, hole)).toBe(true);

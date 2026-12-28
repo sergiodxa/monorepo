@@ -175,7 +175,7 @@ export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): 
 	let tent = new Stack(rowOf(shelter));
 	let flat = new Stack(0)
 		.put("sign-bank", middle - 0.5, 0.75)
-		.piece("blades", hearth + 4.7, 0.95, 2, 2)
+		.piece("blades", hearth + 2.6, 0.95, 2, 2)
 		.piece("mat-red", startOf(carrier), rowOf(carrier) + 0.7, 3, 1)
 		.piece("mat-green", startOf(merchant), rowOf(merchant) + 0.7, 3, 1)
 		.stand();
@@ -186,8 +186,8 @@ export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): 
 			...lightWalls([1.4, 4.2, 18], [4.3, 8.6], ROOM.columns - 1),
 			desk.stand(),
 			new Stack(3).piece("hearth", hearth, 0, 3, 4).stand(),
-			new Stack(4).piece("anvil", hearth + 2.5, 3, 2, 2).stand(),
-			new Stack(3).piece("crate-full", hearth + 4, 2, 1, 2).stand(),
+			new Stack(4).piece("anvil", hearth + 2, 3, 2, 2).stand(),
+			new Stack(3).piece("crate-full", ROOM.columns - 2, 2, 1, 2).stand(),
 			new Stack(barrel.row).piece("barrel", barrel.column, barrel.row - 1, 1, 2).stand(),
 			layStall("stall", merchant),
 			layStall("stall-travel", carrier),

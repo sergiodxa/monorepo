@@ -12,7 +12,7 @@ import type { Vector } from "../types";
 
 import type { CityBuilding, WorldFixture, WorldProgress } from "./types";
 
-import { LANDINGS, ROOM, SCREEN, TILE, WALL_FOOT } from "./geometry";
+import { LANDINGS, ROOM, SCREEN, TILE } from "./geometry";
 import { godOfCity } from "./strata";
 
 /** The services somebody attends in every safe zone. */
@@ -35,58 +35,59 @@ export interface SafeZone {
 	fire: Vector;
 	/** Where the people with a memory to tell stand, around the fire. */
 	tellers: ReadonlyArray<Vector>;
-	/** Where the near end of the floor's passage opens in the far wall, and where whoever takes it comes out. */
-	passage: { spot: Vector; landing: Vector };
 	/** The tile of the barrel beside the shop. */
 	barrel: { column: number; row: number };
 	bases: ReadonlyArray<Base>;
 }
 
-/** What is against the far wall, which leaves its door and the stairs clear, and the corner next to it. */
+/** What is against the far wall, which leaves clear its door, the stairs, the passage and the way between them. */
 const FAR_SIDE = {
 	spots: {
 		banker: { x: 96, y: 84 },
 		repairer: { x: 208, y: 82 },
-		carrier: { x: 280, y: 94 },
+		shrine: { x: 126, y: 68 },
 	},
 	keepers: {
 		banker: { x: 96, y: 55 },
 		repairer: { x: 232, y: 55 },
-		carrier: { x: 246, y: 104 },
 	},
-	/** The passage, between the bank and the frame of the door. */
-	passage: { spot: { x: 122, y: WALL_FOOT }, landing: { x: 128, y: 88 } },
 	/**
-	 * The counter with the banker's place, the forge with the smith's, the ore, and the stall of the trips up
-	 * to the wall and to whoever attends it. What is behind a service is solid, so it is used from its front.
+	 * The counter with the banker's place, the forge with the smith's, and the ore past the passage. What is
+	 * behind a service is solid, so it is used from its front.
 	 */
 	bases: [
 		{ from: 5, to: 6, row: 3 },
 		{ from: 5, to: 6, row: 4 },
-		{ from: 11, to: 18, row: 3 },
-		{ from: 14, to: 18, row: 4 },
-		{ from: 15, to: 18, row: 5 },
+		{ from: 11, to: 14, row: 3 },
+		{ from: 13, to: 14, row: 4 },
+		{ from: 18, to: 18, row: 3 },
 	],
 } as const;
 
-/** The two near corners as they are before the seed swaps them: the shop, and the tent with its fire. */
+/** The near side as it is before the seed swaps it: the shop, the trips up, and the tent with its fire. */
 const NEAR_SIDE = {
 	spots: {
 		merchant: { x: 56, y: 158 },
 		shelter: { x: 264, y: 158 },
-		shrine: { x: 128, y: 170 },
+		carrier: { x: 120, y: 158 },
 	},
-	keepers: { merchant: { x: 90, y: 160 }, shelter: { x: 298, y: 160 } },
+	keepers: {
+		merchant: { x: 90, y: 160 },
+		shelter: { x: 298, y: 160 },
+		carrier: { x: 154, y: 160 },
+	},
 	fire: { x: 216, y: 157 },
 	tellers: [
-		{ x: 184, y: 160 },
+		{ x: 194, y: 172 },
 		{ x: 200, y: 136 },
 		{ x: 238, y: 138 },
 	],
 	barrel: { column: 1, row: 9 },
-	/** The barrel with the stall, and the tent, each as deep as what it hides behind. */
+	/** The barrel with the shop, the stall of the trips and the tent, each as deep as what it hides behind. */
 	bases: [
 		{ from: 1, to: 4, row: 8 },
+		{ from: 6, to: 8, row: 8 },
+		{ from: 6, to: 8, row: 9 },
 		{ from: 15, to: 17, row: 8 },
 		{ from: 1, to: 4, row: 9 },
 		{ from: 15, to: 17, row: 9 },
@@ -103,16 +104,16 @@ export function layOutSafeZone(isSwapped: boolean): SafeZone {
 			...FAR_SIDE.spots,
 			merchant: across(spots.merchant),
 			shelter: across(spots.shelter),
-			shrine: across(spots.shrine),
+			carrier: across(spots.carrier),
 		},
 		keepers: {
 			...FAR_SIDE.keepers,
 			merchant: across(keepers.merchant),
 			shelter: across(keepers.shelter),
+			carrier: across(keepers.carrier),
 		},
 		fire: across(fire),
 		tellers: tellers.map(across),
-		passage: FAR_SIDE.passage,
 		barrel: { ...barrel, column: isSwapped ? last - barrel.column : barrel.column },
 		bases: [
 			...FAR_SIDE.bases,
