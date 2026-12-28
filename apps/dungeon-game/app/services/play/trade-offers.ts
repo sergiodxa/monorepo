@@ -70,6 +70,7 @@ import {
 	TradeError,
 } from "~/app/services/game/trade";
 import { SLOTS } from "~/app/services/game/types";
+import { thingDrawing } from "~/resources/art/asked";
 import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import type { PriceWords } from "./item-words";
@@ -355,7 +356,10 @@ function boardOffer(
 	);
 }
 
-/** The notice about the wanderer, which reading marks as known; it is there until its day is over. */
+/**
+ * The notice about the wanderer, which reading marks as known; it is there until its day is over. It shows a
+ * letter and when the wanderer comes, so nobody takes it for a job that has to be accepted.
+ */
 function wandererOffers(customer: Customer): Deal[] {
 	let { progress, t } = customer;
 	let told = wandererTold(progress.economy);
@@ -366,10 +370,11 @@ function wandererOffers(customer: Customer): Deal[] {
 			customer,
 			{
 				id: `wanderer:${id}`,
-				icon: "crystal",
-				name: t("economy.guild.wanderer", { day: since, floor, ...wordsOf(t, species) }),
+				drawing: thingDrawing("letter"),
+				name: t("economy.guild.wanderer", { floor, ...wordsOf(t, species) }),
 				price: null,
-				note: t("economy.guild.wandererNote"),
+				mark: t(since <= progress.day ? "economy.guild.today" : "economy.guild.tomorrow"),
+				note: t("economy.guild.wandererNote", { day: since }),
 				thanks: t("economy.guild.wandererThanks"),
 				sound: "buy",
 			},

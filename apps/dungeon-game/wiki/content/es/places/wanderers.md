@@ -31,7 +31,7 @@ Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo 
 
 Te enterás el día anterior, y también durante todo su día:
 
-- El tablón de [[El Gremio]] dice el día y el piso.
+- Un aviso entre los trabajos de [[El Gremio]] dice el día y el piso. No es un trabajo: no hay que aceptarlo, y lo que deja es tuyo.
 - Cualquier aventurero del pueblo: mirá [[La gente del pueblo]].
 - Una carta, si tenés una buena [[Reputación|reputación]].
 

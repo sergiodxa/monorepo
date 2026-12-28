@@ -72,9 +72,9 @@ test("the price of the crystals is what the sale really gives", () => {
 });
 
 test.each([
-	["the day before", 6],
-	["on its day", 7],
-])("the board tells of the wanderer %s, for free, and reading it marks it as known", (_, day) => {
+	["the day before", 6, "Tomorrow"],
+	["on its day", 7, "Today"],
+])("the board tells of the wanderer %s, as a notice that is no job", (_, day, mark) => {
 	let progress = { ...startGame(7).progress, day, deepest: 5 };
 	let wanderer = {
 		id: "wanderer-7",
@@ -92,7 +92,9 @@ test.each([
 		.find(({ id }) => id === "wanderer:wanderer-7")!;
 
 	expect(notice).toMatchObject({
-		name: "The quarry ram comes to floor 4 on day 7.",
+		name: "Notice: quarry ram, floor 4",
+		mark,
+		note: expect.stringContaining("This isn't a job"),
 		price: null,
 		reason: null,
 	});
