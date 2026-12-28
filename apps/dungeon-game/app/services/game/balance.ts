@@ -362,9 +362,9 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		hands: 1,
 		isShort: false,
 		chain: [
-			{ time: 0.2, power: 0.8, reach: 130, arc: 0 },
-			{ time: 0.2, power: 0.8, reach: 130, arc: 0 },
-			{ time: 0.2, power: 1.15, reach: 130, arc: 0, effects: { push: 0.8 } },
+			{ time: 0.2, power: 0.9, reach: 130, arc: 0 },
+			{ time: 0.2, power: 0.9, reach: 130, arc: 0 },
+			{ time: 0.2, power: 1.3, reach: 130, arc: 0, effects: { push: 0.8 } },
 		],
 		stamina: 7,
 		attributes: { strength: 0.3, dexterity: 0.7 },
