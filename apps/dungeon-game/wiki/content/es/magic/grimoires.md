@@ -23,7 +23,9 @@ La biblioteca de tu [[Casa|casa]], que en la mansión tiene su propio estudio, g
 - **Leé uno** y aprendés su hechizo como siempre, lo que gasta el libro. Si volvés atrás, o si ya sabés el hechizo, el libro se queda.
 - **Llevate uno a la bolsa**, por ejemplo para venderlo, si hay lugar.
 
-También es tu colección. Cada columna es una rama y cada fila un rango. Un libro que tenés muestra su tapa, uno que conseguiste y ya no tenés la muestra apagada, y un hueco oscuro es un hechizo que todavía no conseguiste. Cada uno cuenta de dónde salió el primero. Lo que te enseñó tu dios también cuenta. Una estrella marca una rama con sus cuatro hechizos.
+También es tu colección. Cada lugar de los estantes es una rama, con espacio para sus cuatro libros, y las franjas del lomo de cada uno dicen su rango. Un libro que tenés muestra su color, uno que conseguiste y ya no tenés lo muestra apagado, y una silueta oscura es un hechizo que todavía no conseguiste. Una estrella marca una rama con sus cuatro hechizos.
+
+Recorré los estantes para ver al lado los libros de cada rama, y elegí una para ir a sus libros: ahí cada uno cuenta qué hace su hechizo y de dónde salió el primero. Una marca verde está en los hechizos que ya sabés. Lo que te enseñó tu dios también cuenta.
 
 En una partida anterior a la biblioteca, ya está desde el principio lo que el juego todavía podía saber: lo que sabés, los libros que tenés y los que encontraste en cofres. Los que compraste y leíste o vendiste hace mucho faltan hasta que los consigas de nuevo.
 

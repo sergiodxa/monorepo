@@ -31,6 +31,7 @@ Cuando vencés a {{bestiary.spots.falls}} de una misma clase, ya sabés dónde p
 - La cuenta va por profundidad, de a {{world.DEPTHS.stratum}} pisos: del 1 al 15, del 16 al 30, y así, también en el Abismo. Un enemigo que vuelve a aparecer más abajo se aprende de nuevo, y arriba lo seguís conociendo.
 - Un campeón o uno con nombre vale por {{bestiary.champion}}.
 - La página dice cuántos llevás en cada profundidad, y un aviso te cuenta cuándo los conocés.
+- En la lista tienen un marco dorado los enemigos cuyos puntos débiles conocés en todas las profundidades donde te los cruzaste, y uno de bronce los que conocés solo en algunas.
 - Solo los enemigos comunes tienen puntos débiles: ni los jefes ni los [[Errantes]].
 
 Es aparte de la debilidad a un tipo de daño, y las dos valen a la vez.

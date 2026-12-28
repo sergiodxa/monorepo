@@ -23,7 +23,9 @@ The bookcase in your [[Home]], which has a study of its own in the mansion, keep
 - **Read one** and you learn its spell as always, which spends the book. If you go back, or already know the spell, the book stays.
 - **Take one to your bag**, for example to sell it, if there is room.
 
-It is also your collection. Each column is a branch and each row a rank. A book you have shows its cover, one you got and no longer have shows it faded, and a dark gap is a spell you have yet to get. Each one tells where the first came from. What your god taught you counts too. A star marks a branch with its four spells.
+It is also your collection. Each place on the shelves is a branch, with room for its four books, and the bands on the spine of each tell its rank. A book you have shows its color, one you got and no longer have shows it faded, and a dark shape is a spell you have yet to get. A star marks a branch with its four spells.
+
+Walk along the shelves to see the books of each branch beside them, and choose a branch to go to its books: there, each one tells what its spell does and where the first came from. A green mark is on the spells you already know. What your god taught you counts too.
 
 In a game from before the library, what the game could still tell is there from the start: what you know, the books you have, and the ones you found in chests. Books you bought and read or sold long ago are missing until you get them again.
 

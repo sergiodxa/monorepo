@@ -31,6 +31,7 @@ Once you beat {{bestiary.spots.falls}} of one kind, you know where to hit it. Fr
 - The count goes by depth, {{world.DEPTHS.stratum}} floors at a time: 1 to 15, 16 to 30, and so on, in the Abyss too. An enemy that shows up again further down has to be learned again, and you still know it above.
 - A champion or one with a name counts as {{bestiary.champion}}.
 - Its page says how many you have at each depth, and a notice tells you when you know them.
+- In the list, a gold frame is on the enemies whose weak points you know at every depth where you met them, and a bronze one on those you know at only some.
 - Only common enemies have weak points: bosses and [[Wanderers]] do not.
 
 It is apart from the weakness to a type of damage, and both count at once.

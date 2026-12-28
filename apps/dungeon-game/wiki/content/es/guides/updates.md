@@ -44,7 +44,9 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - La casita y la casa se ven más grandes desde la calle: la casita tiene un ala al costado, y la casa tiene dos pisos. Mirá [[Casa]].
 - Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
 - Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua: una figura guardiana con alas que sostiene una luz, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
-- La biblioteca de tu casa muestra sus libros en dos filas, o en tres con el teléfono parado, para que entren los libros de todas las ramas.
+- La biblioteca de tu casa es ahora un mueble con estantes, con un lugar para cada rama y sus cuatro libros. Recorrela para verlos, y elegí una rama para ir a sus libros. Mirá [[Grimorios]].
+- En el [[Bestiario]], un marco dorado señala a los enemigos cuyos puntos débiles conocés, y uno de bronce a los que conocés solo en algunas profundidades.
+- La ventana de una pieza de equipo dice en una línea lo que hace, sin explicar cada efecto.
 - En las partidas nuevas, casi todos los dioses dan otra cosa. Týr enseña [[Grito de guerra]], Neith [[Aguja]], Atenea [[Barrera]], Hermes [[Parpadeo]] y Pólux [[Puño lejano]]. Illapa da una [[Honda]] y [[Eco]], Shu y Amaterasu un [[Chakram]], Hades un [[Tridente]], Skadi un [[Arco]] y Morrigan una [[Espada corta]]. Ogún enseña [[Clavo]], y Hécate [[Orbe de energía]] y [[Bola de fuego]]. En las partidas que ya empezaste, lo que llevás y lo que sabés sigue igual.
 - Los dioses están más parejos. [[Pólux]] devuelve más aguante y [[Hefesto]] repara más tu arma, los [[Cesto|cestos]] y los [[Martillo|martillos]] pegan más fuerte y llegan un poco más lejos, y [[Filo encantado]] es más fuerte y dura {{magic.EDGE.time}} segundos. Los dones de [[Amaterasu]] y [[Hades]] devuelven un poco menos, y los dos, igual que [[Illapa]], piden más de algunas hazañas.
 - [[Rayo de luz]] y los esqueletos de [[Esqueleto guerrero]] y [[Esqueleto mago]] son un poco más débiles, sobre todo cuando ya los entrenaste.
@@ -66,6 +68,8 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Arreglado**
 
+- El juego ya no se frena un momento en medio de una pelea cuando se te rompe una pieza de la armadura, algo que se notaba sobre todo en un iPad.
+- El sello redondo de cada rama de magia se ve entero.
 - En las zonas seguras, quien cuida la carpa ya no queda sobre la pared.
 - Hechizos y Opciones entran enteras en la pantalla de una computadora. En Hechizos, abajo de la lista está todo lo del que estás mirando.
 - La pausa entra entera en la pantalla: el día, las monedas, los cristales y el piso máximo ahora están debajo de tu personaje.

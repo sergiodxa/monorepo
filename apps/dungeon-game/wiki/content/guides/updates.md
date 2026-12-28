@@ -44,7 +44,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The cottage and the house look bigger from the street: the cottage has a wing at its side, and the house has two floors. See [[Home]].
 - You start inside [[The Guild]], in front of the counter, instead of in the church.
 - When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue: a winged guardian holding a light. The message there is shorter too. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
-- The library at home shows its books in two rows, or in three on a phone held upright, so the books of every branch fit.
+- The library at home is now a bookcase, with a place on its shelves for each branch and its four books. Walk along it to see them, and choose a branch to go to its books. See [[Grimoires]].
+- In the [[Bestiary]], a gold frame marks the enemies whose weak points you know, and a bronze one those you know at only some depths.
+- The window of a piece of equipment tells what it does in one line, without explaining each effect.
 - In new games most gods give something else. Týr teaches [[Battle Cry]], Neith [[Needle]], Athena [[Barrier]], Hermes [[Blink]] and Pollux [[Far Fist]]. Illapa gives a [[Sling]] and [[Echo]], Shu and Amaterasu a [[Chakram]], Hades a [[Trident]], Skadi a [[Bow]] and Morrigan a [[Short sword]]. Ogún teaches [[Nail]], and Hecate [[Energy Orb]] and [[Fireball]]. In the games you have already begun, what you carry and what you know stay the same.
 - The gods are more even. [[Pollux]] gives more stamina back and [[Hephaestus]] mends more of your weapon, [[Cestus]] and [[Hammer|hammers]] hit harder and reach a little further, and [[Enchanted Edge]] is stronger and stays for {{magic.EDGE.time}} seconds. The gifts of [[Amaterasu]] and [[Hades]] give back a little less, and both gods and [[Illapa]] ask for more of some feats.
 - [[Ray of Light]] and the skeletons of [[Skeleton Warrior]] and [[Skeleton Mage]] are a little weaker, mostly once you have trained them.
@@ -66,6 +68,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Fixed**
 
+- The game no longer stops for a moment in the middle of a fight when a piece of your armor breaks, which showed most on an iPad.
+- The round emblem of each branch of magic is seen whole.
 - In the safe zones, whoever looks after the tent no longer stands on the wall.
 - Spells and Options fit whole on the screen of a computer. In Spells, everything about the one you are looking at is under the list.
 - The pause fits whole on the screen: the day, the coins, the crystals and the deepest floor are now under your character.
