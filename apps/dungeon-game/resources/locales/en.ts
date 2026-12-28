@@ -531,6 +531,11 @@ export default {
 				sends:
 					"Register at the Guild. And look at the hinge on the door as you go in. That's how it's done.",
 			},
+			poseidon: {
+				gives:
+					"A trident. It has three points, because one was never enough for me. The sea goes with it.",
+				sends: "Go to the Guild and register. It is a long way from the sea. Everything here is.",
+			},
 		},
 		gift: {
 			title: "The gift of {$god}",
@@ -702,6 +707,10 @@ export default {
 			who: "The god of the forge and of well-made things. He limps, he grumbles, and he has never signed bad work.",
 			blessing:
 				"You start with Enchanted Edge. While your weapon is enchanted it does not wear, and each foe you beat repairs it a little.",
+		},
+		poseidon: {
+			name: "Poseidon",
+			who: "The god of the sea and of those who cannot sit still. He gets angry fast, and it passes just as fast. Like waves.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

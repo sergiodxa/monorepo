@@ -495,4 +495,23 @@ export default {
 			thanks: "It sang and she smiled? Then it works. And so does the bird.",
 		},
 	},
+	"adventurer-21": {
+		accepted: "Fair winds! That's thank you, on a boat. It's also goodbye. It's also hello.",
+		declined: "All right. The tide goes out, the tide comes in. I'll ask you another day.",
+		waiting: "No hurry. I'm talking to my fish. It's a good listener.",
+		first: {
+			ask: "I lost my boots. On a boat you go barefoot, and I forget I have them on. Or that I don't.",
+			thanks: "My boots! And there's a crab living in one. It can stay. I'll wear the other.",
+		},
+		second: {
+			ask: "It's a letter for Rufo. He walks every floor there is. I'm asking him if he has seen a river down there.",
+			met: "A river? I sold a bucket of water once. Very fresh. ...Now that I think of it, I never asked where it came from.",
+			thanks:
+				"He sold a bucket of water? From down there? Then there's a river! Or a leak. But I say it's a river!",
+		},
+		third: {
+			ask: "{$name} sleeps right where I hear the water, and snores. I can't hear the river. Will you come with me and ask for quiet?",
+			thanks: "What silence! Listen. No, listen well. There. Did you hear it? That was a drop!",
+		},
+	},
 };

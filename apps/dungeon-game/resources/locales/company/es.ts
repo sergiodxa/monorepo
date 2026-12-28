@@ -162,6 +162,10 @@ export default {
 			name: "Recién forjado",
 			about: "Un martillazo directo de la fragua, que prende fuego al monstruo.",
 		},
+		"adventurer-21": {
+			name: "Marea alta",
+			about: "Clava el tridente con una ola entera detrás.",
+		},
 		noa: {
 			name: "Basta",
 			about:

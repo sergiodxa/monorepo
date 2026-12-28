@@ -534,6 +534,10 @@ export default {
 					"Un martillo. El mango es de fresno, la cabeza es mía. Si se rompe, traémelo. No se va a romper.",
 				sends: "Registrate en el Gremio. Y al entrar mirá la bisagra de la puerta. Así se hace.",
 			},
+			poseidon: {
+				gives: "Un tridente. Tiene tres puntas, porque una nunca me alcanzó. El mar va incluido.",
+				sends: "Andá al Gremio y registrate. Queda lejos del mar. Acá todo queda lejos del mar.",
+			},
 		},
 		gift: {
 			title: "El regalo de {$god}",
@@ -706,6 +710,10 @@ export default {
 			who: "El dios de la fragua. Renguea, rezonga, y nunca firmó un mal trabajo.",
 			blessing:
 				"Empezás con Filo encantado. Con él tu arma no se gasta, y vencer enemigos la repara.",
+		},
+		poseidon: {
+			name: "Poseidón",
+			who: "El dios del mar y de quienes no se quedan quietos. Se enoja rápido, y se le pasa igual de rápido. Como las olas.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

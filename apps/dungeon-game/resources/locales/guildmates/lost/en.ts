@@ -168,6 +168,8 @@ export default {
 				"{$name} isn't back, and this time nobody is acting. Take a potion. Please, hurry.",
 			"adventurer-20":
 				"{$name}'s lamp is one of mine. It runs for a week, and then it stops. Take a potion. Go.",
+			"adventurer-21":
+				"On my boat nobody sails until everybody is on board. {$name} is missing. Take a potion, and run.",
 		},
 		saved: {
 			"adventurer-1":
@@ -203,6 +205,8 @@ export default {
 			"adventurer-19": "{$name} came home! I cried. Real ones. I can never do that on purpose.",
 			"adventurer-20":
 				"{$name} is back! I checked every screw. All there. I mean, {$name} is well.",
+			"adventurer-21":
+				"{$name} is back! I rang the bell of the boat so hard that the rope broke. All on board!",
 		},
 		gone: {
 			"adventurer-1": "About {$name} I only tell the true stories. There are enough of them.",
@@ -237,6 +241,8 @@ export default {
 				"I was going to say something clever about {$name}. I don't have anything. That's the truth.",
 			"adventurer-20":
 				"I made a bird for {$name}. It doesn't sing. I tried, and I took the song out again.",
+			"adventurer-21":
+				"I put a candle on the water for {$name}. I stayed and watched until I couldn't see it any more.",
 		},
 	},
 };

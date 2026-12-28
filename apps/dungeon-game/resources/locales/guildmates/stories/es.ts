@@ -456,4 +456,28 @@ export default {
 				"Ahora el mío canta a cada hora, y el otro le contesta desde abajo. Los dos atrasan un poco. Los voy a dejar así.",
 		},
 	},
+	"adventurer-21": {
+		"chapter-1": {
+			first:
+				"Mi abuelo me contaba de un río debajo de la tierra. No tiene sol, decía, pero sí tiene peces.",
+			second: "Todos se le reían. Yo no. Por eso vine. Bueno, por eso, y porque llovía.",
+		},
+		"chapter-2": {
+			first: "Anoche, allá abajo, apoyé la oreja en el piso. Escuché agua. Lejos, pero agua.",
+			second: "Después escuché mi panza. Pero primero fue agua. Estoy segura. Casi segura.",
+		},
+		"chapter-3": {
+			first:
+				"Encontré un barquito dibujado en una pared. Con la vela torcida, como la hacía siempre mi abuelo.",
+			second: "Nunca le salieron las velas. ¡Así que estuvo acá! No lo inventaba.",
+		},
+		"chapter-4": {
+			first:
+				"Encontré el río. Es oscuro, es frío, y canta bajito. Lloré un poco. Total, es todo agua.",
+			second:
+				"Le puse un barquito de papel, con una vela encendida. Se fue despacio, como si supiera el camino.",
+			third:
+				"Todos los ríos llegan al mar. Así que abajo también hay mar, solo que más lejos. Ya no tengo miedo.",
+		},
+	},
 };

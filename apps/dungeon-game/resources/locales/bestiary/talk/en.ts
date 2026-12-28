@@ -106,6 +106,7 @@ export default {
 			"adventurer-18": "This deserves a stone.",
 			"adventurer-19": "For once, this is true.",
 			"adventurer-20": "I measured it twice.",
+			"adventurer-21": "I saw it from the bow.",
 		},
 	},
 };

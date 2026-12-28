@@ -485,4 +485,23 @@ export default {
 			thanks: "¿Cantó y ella sonrió? Entonces funciona. Y el pájaro también.",
 		},
 	},
+	"adventurer-21": {
+		accepted: "¡Buen viento! En un barco eso es gracias. También es chau. También es hola.",
+		declined: "Está bien. La marea baja, la marea sube. Te pregunto otro día.",
+		waiting: "Sin apuro. Estoy hablando con mi pescado. Escucha muy bien.",
+		first: {
+			ask: "Perdí las botas. En un barco se anda sin zapatos, y me olvido de que las tengo puestas. O de que no.",
+			thanks: "¡Mis botas! Y en una vive un cangrejo. Que se quede. Yo uso la otra.",
+		},
+		second: {
+			ask: "Es una carta para Rufo. Él camina todos los pisos. Le pregunto si vio un río por ahí abajo.",
+			met: "¿Un río? Una vez vendí un balde de agua. Fresquísima. ...Ahora que lo pienso, nunca pregunté de dónde salía.",
+			thanks:
+				"¿Vendió un balde de agua? ¿De allá abajo? ¡Entonces hay un río! O una gotera. ¡Pero yo digo que es un río!",
+		},
+		third: {
+			ask: "{$name} duerme justo donde se escucha el agua, y ronca. No me deja oír el río. ¿Venís conmigo a pedir silencio?",
+			thanks: "¡Qué silencio! Escuchá. No, escuchá bien. Ahí. ¿Oíste? ¡Eso fue una gota!",
+		},
+	},
 };

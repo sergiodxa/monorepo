@@ -40,6 +40,7 @@ export default {
 		odin: "{$attribute}: la próxima letra ya está tallada. Le estoy soplando el polvo.",
 		loki: "{$attribute}: por acá, ninguna novedad. Mentira. La letra está por cambiar.",
 		hephaestus: "{$attribute}: le falta una pasada de lima. Y es otra letra.",
+		poseidon: "{$attribute}: está subiendo la marea. Una ola más, y deja una letra en la arena.",
 	},
 	gate: {
 		title: "El Gremio no te deja seguir",
@@ -251,6 +252,7 @@ export default {
 			odin: "Dos cuervos se posaron en tu techo, y le contaron. Odín ya tiene lo que pidió.",
 			loki: "Loki dice que ni se enteró. Hace una hora que se ríe.",
 			hephaestus: "Hefesto gruñó. Para él, eso es un discurso.",
+			poseidon: "Tu balde se llenó solo. Poseidón ya tiene lo que pidió.",
 		},
 	},
 	feat: {
@@ -274,6 +276,7 @@ export default {
 		odin: "Odín leyó lo que escribiste. Con el ojo bueno.",
 		loki: "Loki te vio engañar a alguien. Se secó una lágrima.",
 		hephaestus: "Hefesto vio el filo de tu trabajo.",
+		poseidon: "Poseidón te vio, e hizo una ola enorme. Estaba aplaudiendo.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{Cayó la oleada. Viene la última.}}\n* {{Cayó la oleada. Ya viene la siguiente.}}",
@@ -711,6 +714,7 @@ export default {
 		loki: "Terminaste este nivel. Yo no toqué nada. Bueno, toqué una cosa. ¿Subimos?",
 		hephaestus:
 			"Esta pieza está terminada, y no le encuentro ninguna falla. La busqué. ¿Empezamos una más grande?",
+		poseidon: "Ya tenés el agua por la cintura. Ahora es volver o nadar. ¿Nadamos?",
 		note: "Tus atributos empiezan otra vez desde I y valen el doble. Lo que tenés ahora se queda con vos, pero deja de crecer.",
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
@@ -983,6 +987,20 @@ export default {
 			stronger: "Elegiste la pieza difícil. Las fáciles no enseñan nada.",
 			fought: "Todos los días en el banco. El resto es charla.",
 		},
+		poseidon: {
+			magic: "¡Cuánta magia! Te sale como sale el agua de un manantial.",
+			melee: "Pegás como el mar contra las rocas. Otra vez, y otra vez, y otra vez.",
+			bow: "Desde lejos, como quien tira una red. Y algo pescaste.",
+			hurt: "Te entró agua. A todos los barcos buenos les entra. La cosa es no hundirse.",
+			surrounded:
+				"Estaban todos alrededor, como el mar alrededor de una isla. Y la isla sigue ahí.",
+			dodged: "Te escapaste como un pez. Casi aplaudo con el tridente en la mano.",
+			guarded: "Fuiste una roca. Hace mil años que les pego a las rocas. Sé lo que digo.",
+			unseen: "Pasaste como la corriente de abajo, la que nadie ve desde el barco.",
+			deep: "Bajaste bien hondo. En el mar, lo mejor también está ahí.",
+			stronger: "Fuiste por la ola grande. A la chiquita se sube cualquiera.",
+			fought: "El mar tampoco descansa ni un día. Por eso nos llevamos bien.",
+		},
 		secret: {
 			tyr: "Hiciste algo que nadie te pidió, y que nadie más hizo. Esto es solo tuyo.",
 			neith: "Había un hilo escondido en vos. Lo encontraste por tu cuenta.",
@@ -1004,6 +1022,7 @@ export default {
 			odin: "Conozco todas las runas que hay. Esta no. ¿Cuánto querés por ella?",
 			loki: "Eso no te lo di yo. Si fuera mío, te lo diría. No, no te lo diría. Pero no es mío.",
 			hephaestus: "Esto no lo hice yo. Y no le encuentro la vuelta. Es tuyo, y está bien hecho.",
+			poseidon: "Todos los ríos me traen noticias. De esto nadie me había contado. Es tuyo.",
 		},
 	},
 	hints: {
@@ -1153,6 +1172,14 @@ export default {
 				"Una vez hice un gigante. Lo venció alguien a quien nunca tocó. Lo desarmé para mirar.",
 			echo: "Con el primer martillo que tuve, el chiquito, hice un trono. Con ese solo.",
 			met: "Hay un ruido nuevo en vos. Como de buena bisagra. Cuando tenga la certeza, te digo.",
+		},
+		poseidon: {
+			"last-flame": "Cuando la marea está más baja, ojo. Ahí es cuando viene la ola más grande.",
+			oath: "Conocí un barco que nunca pegó la vuelta. Ni una vez. Calmé el mar para verlo pasar.",
+			"void-step":
+				"Le tiré una tormenta entera a un barquito. No lo tocó ni una gota. Todavía pregunto cómo hizo.",
+			echo: "Una gota, siempre la misma, le hace un agujero a la roca más dura. Yo lo vi.",
+			met: "Hay una corriente nueva en vos. La siento desde acá. Dejate llevar.",
 		},
 	},
 	saved: "La última llama no se apaga. Seguís de pie.",

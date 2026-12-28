@@ -45,6 +45,8 @@ export default {
 		odin: "{$attribute}: the next letter is carved. I am still blowing off the dust.",
 		loki: "{$attribute}: nothing new here. I'm lying. The letter is about to change.",
 		hephaestus: "{$attribute}: it needs one more pass with the file. Then it's a letter.",
+		poseidon:
+			"{$attribute}: the tide is coming in. One more wave, and it leaves a letter on the sand.",
 	},
 	/** The way down when the level does not reach further. */
 	gate: {
@@ -261,6 +263,7 @@ export default {
 			odin: "Two ravens landed on your roof, and told him. Odin has what he asked for.",
 			loki: "Loki says he didn't notice. He's been laughing for an hour.",
 			hephaestus: "Hephaestus grunted. For him that is a speech.",
+			poseidon: "Your bucket filled up by itself. Poseidon has what he asked for.",
 		},
 	},
 	/** When the first feat of the god is done. */
@@ -285,6 +288,7 @@ export default {
 		odin: "Odin has read what you wrote. With his good eye.",
 		loki: "Loki saw you fool somebody. He wiped away a tear.",
 		hephaestus: "Hephaestus has seen the edge of your work.",
+		poseidon: "Poseidon saw you, and made a big wave. He was clapping.",
 	},
 	mission: {
 		wave: ".input {$left :number}\n.match $left\n0 {{The wave is beaten. Here comes the last one.}}\n* {{The wave is beaten. Here comes the next one.}}",
@@ -726,6 +730,7 @@ export default {
 		loki: "You've finished this level. I haven't touched anything. Well, I've touched one thing. Shall we go up?",
 		hephaestus:
 			"This piece is finished, and I find no fault in it. I looked. Shall we begin a bigger one?",
+		poseidon: "The water is up to your waist. Now one either goes back or swims. Shall we swim?",
 		note: "Your attributes start again from I and are worth twice as much. What you have now stays with you, but it stops growing.",
 		confirm: "Go up a level",
 		later: "Keep growing here",
@@ -999,6 +1004,20 @@ export default {
 			stronger: "You chose the hard piece. The easy ones teach nothing.",
 			fought: "Every day at the bench. The rest is talk.",
 		},
+		poseidon: {
+			magic: "So much magic! It comes out of you as water comes out of a spring.",
+			melee: "You hit like the sea hits the rocks. Again, and again, and again.",
+			bow: "From far away, like whoever throws a net. And you caught something.",
+			hurt: "You took on water. All good boats do. The thing is not to sink.",
+			surrounded:
+				"They were all around you, like the sea around an island. And the island is still there.",
+			dodged: "You slipped away like a fish. I nearly clapped with the trident in my hand.",
+			guarded: "You were a rock. I have hit rocks for a thousand years. I know what I am saying.",
+			unseen: "You passed like the current below, the one nobody sees from the boat.",
+			deep: "You went down deep. That is where the best things in the sea are too.",
+			stronger: "You went for the big wave. Everybody can ride the small one.",
+			fought: "The sea does not rest one day either. That is why we get along.",
+		},
 		secret: {
 			tyr: "You did something nobody asked of you, and nobody else has done. This is only yours.",
 			neith: "There was a hidden thread in you. You found it on your own.",
@@ -1021,6 +1040,7 @@ export default {
 			loki: "I didn't give you that. I'd tell you if I had. No, I wouldn't. But I didn't.",
 			hephaestus:
 				"I didn't make this. And I can't find how it was made. It's yours, and it's good.",
+			poseidon: "All the rivers bring me news. Nobody had told me about this. It is yours.",
 		},
 	},
 	/** What the god hints at, some mornings, about each unique skill. */
@@ -1171,6 +1191,15 @@ export default {
 				"I built a giant once. It was beaten by somebody it never touched. I took it apart to look.",
 			echo: "With the first hammer I ever had, the small one, I made a throne. Only with that one.",
 			met: "There's a new sound in you. Like a good hinge. I'll tell you when I'm sure.",
+		},
+		poseidon: {
+			"last-flame":
+				"When the tide is lowest, watch out. That is when the biggest wave is on its way.",
+			oath: "I knew a captain who never turned the ship around. Not once. I calmed the sea to watch it go by.",
+			"void-step":
+				"I threw a whole storm at a little boat. Not one drop touched it. I am still asking how.",
+			echo: "One drop, always the same one, makes a hole in the hardest rock. I have seen it.",
+			met: "There is a new current in you. I feel it from here. Let it carry you.",
 		},
 	},
 	/** Shown when Last Flame saves the character. */

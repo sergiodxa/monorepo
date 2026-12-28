@@ -155,6 +155,10 @@ export default {
 			name: "Red-Hot",
 			about: "A blow straight from the forge that sets the monster on fire.",
 		},
+		"adventurer-21": {
+			name: "High Tide",
+			about: "Thrusts the trident with a whole wave behind it.",
+		},
 		noa: {
 			name: "Enough",
 			about:

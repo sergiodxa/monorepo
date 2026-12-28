@@ -117,6 +117,7 @@ export default {
 			"adventurer-18": "Esto merece una piedra.",
 			"adventurer-19": "Por una vez, esto es verdad.",
 			"adventurer-20": "Lo medí dos veces.",
+			"adventurer-21": "Lo vi desde la proa.",
 		},
 	},
 };

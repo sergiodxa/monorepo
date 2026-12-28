@@ -456,4 +456,29 @@ export default {
 				"Now mine sings on the hour. The other one answers from below. They're both a little slow. I'm leaving them like that.",
 		},
 	},
+	"adventurer-21": {
+		"chapter-1": {
+			first:
+				"My grandpa told me about a river under the ground. It has no sun, he said, but it does have fish.",
+			second:
+				"Everybody laughed at him. I didn't. That's why I came. Well, that, and it was raining.",
+		},
+		"chapter-2": {
+			first:
+				"Last night, down there, I put my ear to the floor. I heard water. Far away, but water.",
+			second: "Then I heard my stomach. But first it was water. I'm sure. Nearly sure.",
+		},
+		"chapter-3": {
+			first:
+				"I found a little boat drawn on a wall. With the sail crooked, the way Grandpa always drew it.",
+			second: "He never could draw a sail. So he was here! He wasn't making it up.",
+		},
+		"chapter-4": {
+			first:
+				"I found the river. It's dark, and it's cold, and it sings very softly. I cried a bit. It's all water.",
+			second: "I put a paper boat on it, with a candle. It went off slowly, as if it knew the way.",
+			third:
+				"Every river gets to the sea. So there's sea down there too, only further on. I'm not scared any more.",
+		},
+	},
 };
