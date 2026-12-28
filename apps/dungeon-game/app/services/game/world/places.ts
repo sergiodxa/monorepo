@@ -35,6 +35,8 @@ export interface SafeZone {
 	fire: Vector;
 	/** Where the people with a memory to tell stand, around the fire. */
 	tellers: ReadonlyArray<Vector>;
+	/** Where the near end of the floor's passage opens, in plain sight, and where whoever takes it comes out. */
+	passage: { spot: Vector; landing: Vector };
 	/** The tile of the barrel beside the shop. */
 	barrel: { column: number; row: number };
 	bases: ReadonlyArray<Base>;
@@ -53,12 +55,16 @@ const FAR_SIDE = {
 		repairer: { x: 232, y: 55 },
 		carrier: { x: 246, y: 104 },
 	},
-	/** The counter, the forge, the smith's place behind the anvil, the ore and the stall of the trips. */
+	/**
+	 * The counter with the banker's place, the forge with the smith's, the ore, and the stall of the trips up
+	 * to the wall and to whoever attends it. What is behind a service is solid, so it is used from its front.
+	 */
 	bases: [
+		{ from: 5, to: 6, row: 3 },
 		{ from: 5, to: 6, row: 4 },
-		{ from: 11, to: 15, row: 3 },
-		{ from: 14, to: 14, row: 4 },
-		{ from: 16, to: 18, row: 5 },
+		{ from: 11, to: 18, row: 3 },
+		{ from: 14, to: 18, row: 4 },
+		{ from: 15, to: 18, row: 5 },
 	],
 } as const;
 
@@ -72,9 +78,12 @@ const NEAR_SIDE = {
 		{ x: 200, y: 136 },
 		{ x: 238, y: 138 },
 	],
+	passage: { spot: { x: 128, y: 172 }, landing: { x: 128, y: 146 } },
 	barrel: { column: 1, row: 9 },
-	/** The barrel with the stall, and the tent. */
+	/** The barrel with the stall, and the tent, each as deep as what it hides behind. */
 	bases: [
+		{ from: 1, to: 4, row: 8 },
+		{ from: 15, to: 17, row: 8 },
 		{ from: 1, to: 4, row: 9 },
 		{ from: 15, to: 17, row: 9 },
 	],
@@ -84,7 +93,7 @@ const NEAR_SIDE = {
 export function layOutSafeZone(isSwapped: boolean): SafeZone {
 	let across = ({ x, y }: Vector): Vector => ({ x: isSwapped ? SCREEN.width - x : x, y });
 	let last = ROOM.columns - 1;
-	let { barrel, bases, fire, keepers, spots, tellers } = NEAR_SIDE;
+	let { barrel, bases, fire, keepers, passage, spots, tellers } = NEAR_SIDE;
 	return {
 		spots: {
 			...FAR_SIDE.spots,
@@ -98,6 +107,7 @@ export function layOutSafeZone(isSwapped: boolean): SafeZone {
 		},
 		fire: across(fire),
 		tellers: tellers.map(across),
+		passage: { spot: across(passage.spot), landing: across(passage.landing) },
 		barrel: { ...barrel, column: isSwapped ? last - barrel.column : barrel.column },
 		bases: [
 			...FAR_SIDE.bases,

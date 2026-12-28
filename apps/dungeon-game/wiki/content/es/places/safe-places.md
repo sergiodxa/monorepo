@@ -31,7 +31,7 @@ Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que 
 - **Un banquero** que cuida tus ahorros, los mismos que tenés [[El banco|en el pueblo]], por el {{percent economy.BANKS.zone.fee}} de lo que dejás o sacás.
 - **Un transporte** que te lleva a casa por unas monedas: mirá [[Viajar]].
 
-El banco y la forja están siempre contra la pared del fondo, con el transporte al lado, a la derecha. La carpa y el puesto ocupan las dos esquinas de adelante, y el lado de cada uno cambia de un piso a otro. Las antorchas, los faroles y los fuegos iluminan toda la sala, así que la ves entera desde la puerta, sin importar lo que el estrato o tus habilidades le hagan a tu luz.
+El banco y la forja están siempre contra la pared del fondo, con el transporte al lado, a la derecha. La carpa y el puesto ocupan las dos esquinas de adelante, y el lado de cada uno cambia de un piso a otro. Si ya abriste el pasadizo del piso, sale entre los dos, junto a la pared de adelante. Las antorchas, los faroles y los fuegos iluminan toda la sala, así que la ves entera desde la puerta, sin importar lo que el estrato o tus habilidades le hagan a tu luz.
 
 Comprar y reparar cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Por lo que vendés te pagan lo mismo, así que acá podés vaciar una bolsa llena. El puesto también compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga [[El Gremio]].
 

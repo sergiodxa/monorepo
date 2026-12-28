@@ -39,7 +39,7 @@ import {
 	TILE,
 	stepOffFurniture,
 } from "./floor";
-import { furnishFloor, openPassage } from "./floors";
+import { furnishFloor, openPassage, passageIn } from "./floors";
 import { isAwake } from "./foes";
 import { createGlow, followHero, meetGlow, sweepRoom } from "./glow";
 import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
@@ -367,7 +367,7 @@ export class Ways {
 			progress.passages.push(floor);
 			openPassage(rooms);
 		}
-		this.#stand(0, BESIDE.right);
+		this.#stand(0, passageIn(rooms[0]!).landing);
 		skipCrossing(game);
 		if (isNew) game.emit("opened", game.hero);
 	}

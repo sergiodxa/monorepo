@@ -862,6 +862,8 @@ The three objects and the room for the four gods in the church are built, and th
 - A safe zone is a refuge people settled in, with a corner for each service and an open floor in the
   middle. The bank and the forge are against the far wall, with the carrier beside them. The shop and
   the tent, which has a fire, take the near corners, and the seed decides which side each one is on.
+  Each is used from its front, with nothing to walk into behind it, and the passage of the floor opens
+  between the two near corners.
 - Repairs in safe zones and floor cities cost half as much again as in town, and so do
   goods. What the character sells is paid as in town.
 

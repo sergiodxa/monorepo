@@ -31,7 +31,7 @@ Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what 
 - **A banker** who keeps your savings, the same ones as [[The bank|in town]], for {{percent economy.BANKS.zone.fee}} of what you leave or take out.
 - **A carrier** who takes you home for some coins: see [[Travelling]].
 
-The bank and the forge are always against the far wall, and the carrier beside them, on the right. The tent and the stall take the two near corners, and which one is on which side changes from floor to floor. Torches, lanterns and fires light the whole room, so you see all of it from the door, whatever the stratum or your skills do to your light.
+The bank and the forge are always against the far wall, and the carrier beside them, on the right. The tent and the stall take the two near corners, and which one is on which side changes from floor to floor. If you have opened the passage of the floor, it comes out between them, by the near wall. Torches, lanterns and fires light the whole room, so you see all of it from the door, whatever the stratum or your skills do to your light.
 
 Buying and mending cost {{gain fight.PRICES_BELOW}} more than in town. Selling pays the same, so a full bag can be emptied here. The stall buys the [[Crystals]] you carry too, for {{percent fight.CRYSTALS_BELOW}} of what [[The Guild]] pays.
 

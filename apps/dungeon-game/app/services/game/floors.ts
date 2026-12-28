@@ -6,13 +6,23 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { DroppedBag, Progress, Room } from "./types";
+import type { DroppedBag, Progress, Room, Vector } from "./types";
 
-import { createFloor, createFoe, endOf, LANDINGS, sizeOf, stepOffFurniture, TILE } from "./floor";
+import {
+	BESIDE,
+	createFloor,
+	createFoe,
+	endOf,
+	LANDINGS,
+	sizeOf,
+	stepOffFurniture,
+	TILE,
+} from "./floor";
 import { BOSS_OF } from "./foes/bosses";
 import { isFuriousOn } from "./foes/fury";
 import { CAST } from "./foes/parties";
 import { stir } from "./stirring";
+import { safeZoneWith } from "./world/places";
 
 /** What names a room among the ones already searched or opened today. */
 export function keyOf(floor: number, room: number): string {
@@ -72,5 +82,11 @@ export function furnishFloor(seed: number, progress: Progress, floor: number): R
 /** Shows the near end of a floor's passage at its entrance. A city, which is one room, has none. */
 export function openPassage(rooms: Room[]): void {
 	if (rooms[0]!.world?.kind === "city") return;
-	rooms[0]!.fixtures.push({ kind: "passage", ...LANDINGS.right });
+	rooms[0]!.fixtures.push({ kind: "passage", ...passageIn(rooms[0]!).spot });
+}
+
+/** Where the near end of a passage opens in the first room, and where whoever takes it back comes out. */
+export function passageIn({ world }: Room): { spot: Vector; landing: Vector } {
+	if (world?.kind === "safe") return safeZoneWith(world.fixtures).passage;
+	return { spot: LANDINGS.right, landing: BESIDE.right };
 }

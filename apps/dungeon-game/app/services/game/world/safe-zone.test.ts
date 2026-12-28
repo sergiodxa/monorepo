@@ -20,6 +20,7 @@ import { joinEscort } from "../companions/escorts";
 import { createCompanion } from "../companions/mate";
 import { Game } from "../engine";
 import { arrivalOn, createFloor, isDoorway, TILE } from "../floor";
+import { passageIn } from "../floors";
 import { DEFAULT_LOOK } from "../look";
 import { fits, standingOn } from "../movement";
 import { REACH } from "../reach";
@@ -35,6 +36,9 @@ const SEEDS = Array.from({ length: 40 }, (_, index) => index * 977 + 1);
 
 /** Two floors with a safe zone in each stratum, and some of the Abyss. */
 const FLOORS = [5, 10, 20, 25, 35, 40, 50, 55, 65, 70, 80, 85, 95, 100] as const;
+
+/** The row the side doors open on, which stays clear behind what is in the near corners. */
+const AISLE = 7;
 
 /** The middle of the floor in front of each door. */
 const DOORS: Readonly<Record<Side, Vector>> = {
@@ -146,6 +150,44 @@ describe("the refuge", () => {
 				});
 				if (!isUsed) wrong.push(`seed ${seed}, floor ${floor}: ${service.kind}`);
 			}
+		}
+
+		expect(wrong).toEqual([]);
+	});
+
+	/** A person or a statue can be spoken to from any side, so only what has a counter or a tent has a back. */
+	test("is used from the front of each service, with no free floor behind any", () => {
+		let wrong: string[] = [];
+		for (let { floor, reached, room, seed } of ZONES) {
+			let name = `seed ${seed}, floor ${floor}`;
+			let services = room.world!.fixtures;
+			for (let service of services) {
+				if (service.kind === "teller" || service.kind === "shrine") continue;
+				let used = reached.filter((at) => closest([service], at) < REACH.fixture);
+				if (!used.some(({ y }) => y >= service.y))
+					wrong.push(`${name}: no front of ${service.kind}`);
+				if (used.some(({ y }) => y < service.y - TILE))
+					wrong.push(`${name}: behind ${service.kind}`);
+			}
+			for (let { from, row, to } of safeZoneOn(seed, floor).bases) {
+				if (row === AISLE + 1) continue;
+				let above = room.tiles[row - 1]!.slice(from, to + 1);
+				if (above.includes(".")) wrong.push(`${name}: free floor behind row ${row}`);
+			}
+		}
+
+		expect(wrong).toEqual([]);
+	});
+
+	test("opens its passage in plain sight, away from everything else to use", () => {
+		let wrong: string[] = [];
+		for (let { floor, reached, room, seed } of ZONES) {
+			let { landing, spot } = passageIn(room);
+			let others = [...room.world!.fixtures, ...safeZoneOn(seed, floor).tellers];
+			let isClear =
+				closest(others, spot) > REACH.fixture && closest(others, landing) > REACH.fixture;
+			let isReached = [spot, landing].every((at) => fits(room, at) && closest(reached, at) < TILE);
+			if (!isClear || !isReached) wrong.push(`seed ${seed}, floor ${floor}`);
 		}
 
 		expect(wrong).toEqual([]);

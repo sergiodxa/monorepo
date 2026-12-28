@@ -19,6 +19,7 @@ import type { Controls, Fixture, GameEvent, Room, ShieldItem, Side, Vector } fro
 import { CAMP, FIXED_STEP, WOUNDS } from "./balance";
 import { NO_CONTROLS } from "./engine";
 import { createFloor, createFoe, isSolid, SCREEN } from "./floor";
+import { passageIn } from "./floors";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
@@ -255,6 +256,21 @@ describe("camps", () => {
 });
 
 describe("the passage", () => {
+	test("opens in plain sight in a safe zone, and is left beside it", () => {
+		let game = reach(5, 3, readyProgress());
+		crossFloor(game, "passage");
+		let end = game.room;
+		use(game, "passage");
+		let { landing, spot } = passageIn(game.room);
+
+		expect(game.room.id).toBe(0);
+		expect(game.hero.x).toBeCloseTo(landing.x);
+		expect(game.hero.y).toBeCloseTo(landing.y);
+		expect(game.room.fixtures).toContainEqual({ kind: "passage", ...spot });
+		use(game, "passage");
+		expect(game.room).toBe(end);
+	});
+
 	test("opens from the far side, joins both stairs and stays open", () => {
 		let progress = readyProgress();
 		let game = reach(1, 3, progress);
