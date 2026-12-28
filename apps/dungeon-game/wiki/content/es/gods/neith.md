@@ -4,7 +4,7 @@ Es un comienzo difícil: peleás de lejos y sin escudo.
 
 ## Su regalo
 
-Un [[Arco]].
+Un [[Arco]] y el hechizo [[Señuelo]].
 
 ## Su bendición
 
@@ -23,7 +23,7 @@ Todo eso crece con tu destreza.
 - Llevá un [[Arco]] o una [[Daga]].
 - Fijate para dónde mira cada enemigo antes de entrar.
 - Contra un grupo, elegí al más peligroso para el primer golpe. Los demás se van a despertar.
-- Sin sorpresa no hay bendición, así que llevá algo para la pelea que sigue.
+- Sin sorpresa no hay bendición. Cuando ya te vieron, el [[Señuelo]] los entretiene mientras te alejás.
 
 ## Sus hazañas
 

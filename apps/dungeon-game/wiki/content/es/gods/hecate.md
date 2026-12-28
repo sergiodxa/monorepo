@@ -2,7 +2,7 @@ La diosa de la magia y de los cruces de caminos. Es para quienes quieren ser mag
 
 ## Su regalo
 
-Un [[Báculo]] de madera y dos hechizos, [[Bola de fuego]] y [[Chispa]]. El tercer lugar queda libre para el hechizo que elijas.
+Un [[Báculo]] de madera y dos hechizos, [[Dardo venenoso]] y [[Bola de fuego]]. El tercer lugar queda libre para el hechizo que elijas.
 
 ## Su bendición
 

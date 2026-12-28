@@ -1,12 +1,12 @@
 /**
- * What each god gives whoever chooses them: the weapon a playthrough begins with, and the spells of the
- * ones who teach them. It is one table, so a god's whole gift is read and changed in one place.
+ * What each god gives whoever chooses them: the weapon a playthrough begins with, and a spell to go with it.
+ * It is one table, so a god's whole gift is read and changed in one place.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { SpellId } from "./magic/spells";
+import type { SpellElement, SpellId } from "./magic/spells";
 import type { GodId, HeldItem } from "./types";
 
 import { plainFocus, plainShield, plainWeapon } from "./gear";
@@ -15,13 +15,57 @@ import { plainFocus, plainShield, plainWeapon } from "./gear";
 export interface GodGift {
 	right: HeldItem | null;
 	left: HeldItem | null;
-	/** The first spells of the playthrough, in the order of the slots; none from a god who teaches none. */
+	/** The first spells of the playthrough, in the order of the slots: one of the branch of the god comes first. */
 	spells: ReadonlyArray<SpellId>;
 }
 
-/** Whether a god is one of magic, which the ones whose gift has a spell are. */
+/**
+ * The branch of magic of every god: the first spell they teach is of it, and half of the grimoires their
+ * followers find in chests. Several gods may share one.
+ */
+export const GOD_BRANCHES: Readonly<Record<GodId, SpellElement>> = {
+	tyr: "runes",
+	neith: "illusion",
+	kagutsuchi: "fire",
+	athena: "light",
+	thor: "lightning",
+	hermes: "wind",
+	pollux: "fire",
+	skadi: "ice",
+	illapa: "lightning",
+	hecate: "darkness",
+	shu: "wind",
+	pachamama: "earth",
+	amaterasu: "light",
+	morrigan: "darkness",
+	hades: "necromancy",
+	ogun: "earth",
+	cernunnos: "nature",
+	odin: "runes",
+	loki: "illusion",
+	hephaestus: "forge",
+};
+
+/** The gods of magic, whose followers find more grimoires. The others teach a spell only to help with a weapon. */
+const GODS_OF_MAGIC: ReadonlySet<GodId | null> = new Set<GodId>([
+	"kagutsuchi",
+	"skadi",
+	"illapa",
+	"hecate",
+	"shu",
+	"pachamama",
+	"amaterasu",
+	"morrigan",
+	"hades",
+	"cernunnos",
+	"odin",
+	"loki",
+	"hephaestus",
+]);
+
+/** Whether a god is one of magic. */
 export function isOfMagic(god: GodId | null): god is GodId {
-	return god !== null && GIFTS[god].spells.length > 0;
+	return GODS_OF_MAGIC.has(god);
 }
 
 /**
@@ -32,9 +76,9 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	tyr: {
 		right: plainWeapon("gift-right", "iron", "long-sword"),
 		left: plainShield("gift-left", "wood"),
-		spells: [],
+		spells: ["blast-rune"],
 	},
-	neith: { right: plainWeapon("gift-right", "wood", "bow"), left: null, spells: [] },
+	neith: { right: plainWeapon("gift-right", "wood", "bow"), left: null, spells: ["decoy"] },
 	kagutsuchi: {
 		right: plainWeapon("gift-right", "iron", "short-sword"),
 		left: plainShield("gift-left", "wood"),
@@ -43,20 +87,20 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	athena: {
 		right: plainWeapon("gift-right", "iron", "spear"),
 		left: plainShield("gift-left", "wood"),
-		spells: [],
+		spells: ["ray-of-light"],
 	},
-	thor: { right: plainWeapon("gift-right", "iron", "hammer"), left: null, spells: [] },
+	thor: { right: plainWeapon("gift-right", "iron", "hammer"), left: null, spells: ["spark"] },
 	hermes: {
 		right: plainWeapon("gift-right", "iron", "dagger"),
 		left: plainWeapon("gift-left", "iron", "dagger"),
-		spells: [],
+		spells: ["gust"],
 	},
-	pollux: { right: plainWeapon("gift-right", "leather", "cestus"), left: null, spells: [] },
-	skadi: {
-		right: plainWeapon("gift-right", "iron", "dagger"),
+	pollux: {
+		right: plainWeapon("gift-right", "leather", "cestus"),
 		left: null,
-		spells: ["shard"],
+		spells: ["fireball"],
 	},
+	skadi: { right: plainWeapon("gift-right", "wood", "bow"), left: null, spells: ["shard"] },
 	illapa: {
 		right: plainWeapon("gift-right", "iron", "short-sword"),
 		left: null,
@@ -65,7 +109,7 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	hecate: {
 		right: plainWeapon("gift-right", "wood", "staff"),
 		left: null,
-		spells: ["fireball", "spark"],
+		spells: ["venom-dart", "fireball"],
 	},
 	shu: { right: plainWeapon("gift-right", "iron", "spear"), left: null, spells: ["gust"] },
 	pachamama: {
@@ -79,7 +123,7 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		spells: ["ray-of-light"],
 	},
 	morrigan: {
-		right: plainWeapon("gift-right", "iron", "dagger"),
+		right: plainWeapon("gift-right", "iron", "short-sword"),
 		left: null,
 		spells: ["venom-dart"],
 	},
@@ -91,7 +135,7 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	ogun: {
 		right: plainWeapon("gift-right", "iron", "heavy-sword"),
 		left: null,
-		spells: [],
+		spells: ["rock"],
 	},
 	cernunnos: {
 		right: plainWeapon("gift-right", "wood", "scepter"),

@@ -1,8 +1,10 @@
 The goddess of winter. She is for those who want the enemy to be the slow one.
 
+Hers is a hard start: you fight from afar, with no shield.
+
 ## Her gift
 
-A [[Dagger]] and the [[Shard]] spell.
+A [[Bow]] and the [[Shard]] spell.
 
 ## Her blessing
 
@@ -11,7 +13,8 @@ A [[Dagger]] and the [[Shard]] spell.
 
 ## How to play with her
 
-- Cast first, then hit while the ice lasts.
+- Cast first, then shoot while the ice lasts: a slowed enemy takes longer to reach you.
+- When one gets to you anyway, [[Rolling|roll]] and open the distance again.
 - Anything that slows works, like a piece with that property: see [[Properties]].
 - It is best against fast enemies, like the [[Wolf]]. In [[The frozen underworld]], do not count on ice alone.
 - Keep mana for one more Shard, so you can slow the next one as soon as the first falls.

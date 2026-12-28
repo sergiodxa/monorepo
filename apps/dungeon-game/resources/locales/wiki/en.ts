@@ -441,6 +441,7 @@ export default {
 	},
 	/** The pages of the gods. */
 	god: {
+		branch: "Branch of magic",
 		attribute: "Grows faster",
 		more: "Extra experience in it",
 		worshipper: "Worshipped by",

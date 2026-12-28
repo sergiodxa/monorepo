@@ -4,7 +4,7 @@ El suyo es un comienzo difícil: una espada pesada es lenta, ocupa las dos manos
 
 ## Su regalo
 
-Una [[Mandoble]].
+Un [[Mandoble]] y el hechizo [[Roca]].
 
 ## Su bendición
 
@@ -15,6 +15,7 @@ Cuando un golpe alcanza a varios enemigos, cada uno después del primero le da {
 - No escapes de un grupo: retrocedé hasta que estén juntos delante de vos, y ahí pegá.
 - Un pasillo o una puerta los junta sin que hagas nada.
 - Mantené el ataque y soltalo para pegar todo alrededor. Es la respuesta cuando ya cerraron el círculo.
+- La [[Roca]] deja sin equilibrio al que viene primero, y así llegan juntos.
 - Contra un solo enemigo la bendición no da nada. Pegá en la pausa después de su ataque, de a un golpe.
 - [[Rodar|Rodar]] es tu defensa, así que guardá siempre [[Aguante|aguante]] para una vez.
 

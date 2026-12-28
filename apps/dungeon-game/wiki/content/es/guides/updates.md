@@ -11,12 +11,16 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
+- Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
+- Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
 - Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
 - Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
 - Los enemigos comunes tienen puntos débiles: cuando vencés a {{bestiary.spots.falls}} de una misma clase, vos y quienes te acompañan le hacen {{gain bestiary.spots.harm}} más de daño. Se cuenta aparte cada {{world.DEPTHS.stratum}} pisos, y lo que ya venciste vale. Mirá [[Bestiario]].
 
 **Cambios**
 
+- En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
+- Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
 - Las cartas ya no se abren solas cuando te despertás. Un aviso te dice cuántas llegaron, y las leés cuando quieras en **Cartas**, en la pausa. Son mucho más cortas, y se guardan las {{economy.LETTERS_KEPT}} últimas.
 - Cada [[Cofres|cofre]] está siempre en el centro de la misma sala, y se llena de nuevo todos los días. Cuando ya sabés dónde hay uno, el mapa chico lo marca hasta que lo abrís. En los pisos que ya conocías, los cofres pueden haberse movido por última vez.
 - Los [[Cofres|cofres]] ya no tienen partes de monstruo. Dejan equipo más seguido, el {{percent fight.DROPS.chest.equipment}} de las veces, y si no, {{fight.DROPS.chest.coins.without}} veces más monedas. Las partes las dejan los monstruos.

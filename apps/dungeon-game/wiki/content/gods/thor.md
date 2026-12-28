@@ -4,7 +4,7 @@ His is a hard start: the hammer is slow, it takes both hands, and you have no sh
 
 ## His gift
 
-A [[Hammer]].
+A [[Hammer]] and the [[Spark]] spell.
 
 ## His blessing
 
@@ -18,6 +18,7 @@ Your heavy hits leave the enemy with a [[Stun]] of {{fight.THOR.stun}} seconds, 
 
 - Hit in the pause after their attack. A heavy hit that starts too early is a wound for you.
 - Once the first one is stunned, turn to the next. The stun gives you time for both.
+- The [[Spark]] arrives before the hammer does: use it on whoever is still far away.
 - [[Rolling]] is your defense, so always keep enough [[Stamina]] for one roll.
 - Any weapon works: a [[Long sword]] is heavy on its last hit and when you charge it.
 

@@ -27,11 +27,14 @@ También es tu colección. Cada columna es una rama y cada fila un rango. Un lib
 
 En una partida anterior a la biblioteca, ya está desde el principio lo que el juego todavía podía saber: lo que sabés, los libros que tenés y los que encontraste en cofres. Los que compraste y leíste o vendiste hace mucho faltan hasta que los consigas de nuevo.
 
+## La rama de tu dios
+
+Cada dios tiene una rama de magia. Más o menos la mitad de los libros que encontrás en los cofres son de la suya, hasta que hayas encontrado cada uno de esos una vez.
+
 ## Si tu dios es de la magia
 
-Los dioses que te dan un hechizo también te ponen más libros en el camino: el {{percent fight.GRIMOIRES.follower.chest}} de los cofres tiene uno.
+Todos los dioses te dan un hechizo, y los que son magos también te ponen más libros en el camino. Son todos menos Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún: el {{percent fight.GRIMOIRES.follower.chest}} de los cofres tiene uno.
 
-- Más o menos la mitad son de la magia que enseña tu dios, hasta que hayas encontrado cada uno de esos una vez.
 - Desde el piso {{fight.GRIMOIRES.from.advanced}}, el {{percent fight.GRIMOIRES.follower.opened}} de los cofres tiene un libro hasta que encontrás tu primer libro avanzado, y es de ese rango. Desde el piso {{fight.GRIMOIRES.from.superior}} pasa lo mismo con el primer libro superior, y desde el piso {{fight.GRIMOIRES.from.ancestral}} con el primero ancestral.
 - Después de {{fight.GRIMOIRES.follower.most}} cofres seguidos sin un libro, el siguiente lo tiene.
 
@@ -39,4 +42,4 @@ Los dioses que te dan un hechizo también te ponen más libros en el camino: el 
 
 Para aprender un cuarto tenés que olvidar uno. Se pierde con toda su práctica, y si lo volvés a aprender empieza en el nivel 1. Pensalo antes de cambiar un hechizo con muchos niveles: uno básico viejo puede valer más que uno superior nuevo.
 
-Algunos dioses te dan tus primeros hechizos, sin libro: [[Kagutsuchi]] te da [[Bola de fuego]], [[Skadi]] te da [[Esquirla]], [[Illapa]] te da [[Chispa]], [[Hécate]] te da Bola de fuego y Chispa, [[Shu]] te da [[Ráfaga]], [[Pachamama]] te da [[Roca]], [[Amaterasu]] te da [[Rayo de luz]], [[Morrigan]] te da [[Dardo venenoso]], [[Hades]] te da [[Esqueleto guerrero]], [[Cernunnos]] te da [[Lobo]], [[Odín]] te da [[Runa explosiva]], [[Loki]] te da [[Señuelo]], y [[Hefesto]] te da [[Filo encantado]].
+Cada dios te da tu primer hechizo sin libro: mirá cuál en [[Elegir un dios]].

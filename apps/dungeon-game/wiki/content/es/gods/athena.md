@@ -2,7 +2,7 @@ La diosa de la guerra pensada. Es para quienes eligen dónde pararse y dejan que
 
 ## Su regalo
 
-Una [[Lanza]] y un [[Escudo]].
+Una [[Lanza]], un [[Escudo]] y el hechizo [[Rayo de luz]].
 
 ## Su bendición
 
@@ -15,7 +15,8 @@ Quedate {{fight.ATHENA.after}} segundos sin caminar ni rodar, y hasta que te mue
 
 - Parate en una puerta o en un pasillo, para que te lleguen de a uno.
 - La lanza pega desde donde estás. Bloqueá, contestá y no los persigas.
-- Podés pegar y bloquear sin perder la bendición. Solo la cortan caminar y rodar.
+- Podés pegar, bloquear y lanzar hechizos sin perder la bendición. Solo la cortan caminar y rodar.
+- El [[Rayo de luz]] alcanza a quien te tira desde lejos sin que dejes tu lugar.
 - Salí de lo que el escudo no frena, como el fuego en el piso, y volvé a plantarte.
 
 ## Sus hazañas

@@ -20,7 +20,7 @@ import { FOCUS, GRIMOIRES, SHOP_PAYS } from "./balance";
 import { tripEarnings } from "./economy/expedition";
 import { Game, NO_CONTROLS } from "./engine";
 import { plainFocus, plainWeapon } from "./gear";
-import { GIFTS, isOfMagic } from "./gifts";
+import { GOD_BRANCHES, isOfMagic } from "./gifts";
 import { grimoireIn } from "./grimoires";
 import { listPrice } from "./items";
 import { DEFAULT_LOOK } from "./look";
@@ -455,9 +455,24 @@ describe("the chests of a follower", () => {
 		return SPELLBOOK[spell].rank;
 	}
 
-	test("are those of the gods whose gift has a spell", () => {
-		expect(GODS.filter(isOfMagic)).toEqual(GODS.filter((god) => GIFTS[god].spells.length > 0));
+	test("hold more books for the gods of magic, and no more for the ones who give a spell to a fighter", () => {
+		let fighters = ["tyr", "neith", "athena", "thor", "hermes", "pollux", "ogun"];
+		expect(new Set(GODS.filter((god) => !isOfMagic(god)))).toEqual(new Set(fighters));
 		expect(isOfMagic(null)).toBe(false);
+	});
+
+	test.each(GODS)("have about half of their books of the branch of %s", (god) => {
+		let progress = { ...readyProgress(), god };
+		let books = Array.from(
+			{ length: 6000 },
+			(_, made) => grimoireIn(3, { ...progress, made }, 12)?.spell,
+		);
+		let found = books.filter((book) => book !== undefined);
+		let own = found.filter((spell) => SPELLBOOK[spell].element === GOD_BRANCHES[god]);
+
+		expect(found.length).toBeGreaterThan(200);
+		expect(own.length / found.length).toBeGreaterThan(0.4);
+		expect(own.length / found.length).toBeLessThan(0.7);
 	});
 
 	test("hold books more often than those of anybody else, and never too long without one", () => {

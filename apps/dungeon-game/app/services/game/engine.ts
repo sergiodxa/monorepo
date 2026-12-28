@@ -97,6 +97,7 @@ import { stepBursts } from "./foes/marks";
 import { stepThrows } from "./foes/throws";
 import { weigh } from "./gear";
 import { improve } from "./gems";
+import { isOfMagic } from "./gifts";
 import { stepGlow } from "./glow";
 import { favored } from "./gods";
 import { fieldOn, nearHero, prizeOn, rollThrough, stepMission, tracksOn } from "./growing";
@@ -277,7 +278,7 @@ export class Game {
 	) {
 		progress.jobs.depth ??= progress.deepest;
 		progress.world = settleWorld(progress.world, progress.deepest);
-		learnFromGod(progress, progress.god);
+		if (isOfMagic(progress.god)) learnFromGod(progress, progress.god);
 		settleRequests(seed, progress);
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);

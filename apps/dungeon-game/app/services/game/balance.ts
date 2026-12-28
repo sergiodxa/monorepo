@@ -536,19 +536,20 @@ export const YARD = { sways: 0.12, returns: 0.14 } as const;
 /**
  * Grimoires: the coins each rank costs, the floor from which the shop and the chests have one, the chance
  * that a chest does, and how that one splits among the ranks. The share of a rank the floor has yet to
- * open goes to the best one that is open.
+ * open goes to the best one that is open. `own` is the share that teaches the branch of the character's god
+ * while there is any to teach.
  *
  * Whoever worships a god of magic finds them by `follower`: the chance that a chest has one, the chance
- * instead while no chest has given them one of a rank their floor opens, which that one then is, the chests
- * in a row without one after which the next has it for sure, and the share that teaches the magic of their
- * god while there is any to teach.
+ * instead while no chest has given them one of a rank their floor opens, which that one then is, and the
+ * chests in a row without one after which the next has it for sure.
  */
 export const GRIMOIRES = {
 	prices: { basic: 300, advanced: 1500, superior: 5000, ancestral: 15000 },
 	from: { basic: 0, advanced: 5, superior: 12, ancestral: 25 },
 	chest: 0.05,
 	shares: { basic: 0.6, advanced: 0.3, superior: 0.07, ancestral: 0.03 },
-	follower: { chest: 0.2, opened: 0.6, most: 4, own: 0.5 },
+	own: 0.5,
+	follower: { chest: 0.2, opened: 0.6, most: 4 },
 } as const;
 
 /** The grimoires in the bookcase at home from which it looks fuller, one step for each number. */

@@ -6,22 +6,22 @@ The forerunner is Noa, the one who went before: whoever got deeper than anybody 
 
 They fight with the style of your own god, so the fight is different for each character:
 
-- **Týr:** sword, shield and lightning.
-- **Neith:** bow and ice, with no shield.
+- **Týr:** sword, shield and runes.
+- **Neith:** bow and illusion, with no shield.
 - **Kagutsuchi:** sword and [[Fire]], with no shield.
-- **Athena:** spear, shield and lightning.
+- **Athena:** spear, shield and light.
 - **Thor:** hammer and lightning, with no shield.
-- **Hermes:** dagger and lightning, with no shield.
+- **Hermes:** dagger and wind, with no shield.
 - **Pollux:** cestus and fire, with no shield.
-- **Skadi:** sword and ice, with no shield.
+- **Skadi:** bow and ice, with no shield.
 - **Illapa:** sword and lightning, with no shield.
-- **Hecate:** fists, and lightning, ice and fire, with no shield.
+- **Hecate:** fists, darkness and fire, with no shield.
 - **Shu:** spear and wind, with no shield.
 - **Pachamama:** scepter, shield and earth.
 - **Amaterasu:** short sword, shield and light.
-- **Morrigan:** dagger and darkness, with no shield.
+- **Morrigan:** short sword and darkness, with no shield.
 - **Hades:** scepter and necromancy, with no shield.
-- **Ogún:** heavy sword and fire, with no shield.
+- **Ogún:** heavy sword and earth, with no shield.
 - **Cernunnos:** scepter and nature, with no shield.
 - **Odin:** spear and runes, with no shield.
 - **Loki:** dagger and illusion, with no shield.

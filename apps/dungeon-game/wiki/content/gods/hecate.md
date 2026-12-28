@@ -2,7 +2,7 @@ The goddess of magic and of crossroads. She is for those who want to be a mage f
 
 ## Her gift
 
-A wooden [[Staff]] and two spells, [[Fireball]] and [[Spark]]. The third place is free for the spell you choose.
+A wooden [[Staff]] and two spells, [[Venom Dart]] and [[Fireball]]. The third place is free for the spell you choose.
 
 ## Her blessing
 

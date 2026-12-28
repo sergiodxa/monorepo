@@ -1,8 +1,10 @@
 La diosa del invierno. Es para quienes quieren que el lento sea el enemigo.
 
+Es un comienzo difícil: peleás de lejos y sin escudo.
+
 ## Su regalo
 
-Una [[Daga]] y el hechizo [[Esquirla]].
+Un [[Arco]] y el hechizo [[Esquirla]].
 
 ## Su bendición
 
@@ -11,7 +13,8 @@ Una [[Daga]] y el hechizo [[Esquirla]].
 
 ## Cómo jugar con ella
 
-- Lanzá primero, y pegá mientras dura el hielo.
+- Lanzá primero, y tirá flechas mientras dura el hielo: el enemigo lento tarda más en llegar.
+- Cuando uno llega igual, [[Rodar|rodá]] y volvé a poner distancia.
 - Sirve cualquier cosa que frene, como una pieza con esa propiedad: mirá [[Propiedades]].
 - Rinde más contra enemigos rápidos, como el [[Lobo]]. En [[El inframundo helado]] no cuentes solo con el hielo.
 - Guardá maná para otra Esquirla, así frenás al siguiente apenas cae el primero.

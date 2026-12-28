@@ -428,6 +428,7 @@ export default {
 		start: "Empieza acá",
 	},
 	god: {
+		branch: "Rama de magia",
 		attribute: "Crece más rápido",
 		more: "Experiencia extra en eso",
 		worshipper: "Le reza",

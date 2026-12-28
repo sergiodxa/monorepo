@@ -4,7 +4,7 @@ Es un comienzo difícil: el martillo es lento, ocupa las dos manos y no tenés e
 
 ## Su regalo
 
-Un [[Martillo]].
+Un [[Martillo]] y el hechizo [[Chispa]].
 
 ## Su bendición
 
@@ -18,6 +18,7 @@ Tus golpes pesados dejan al enemigo con un [[Aturdimiento|aturdimiento]] de {{fi
 
 - Pegá en la pausa que dejan después de atacar. Un golpe pesado que empieza antes de tiempo es una herida para vos.
 - Cuando el primero queda aturdido, seguí con otro. El aturdimiento te da tiempo para los dos.
+- La [[Chispa]] llega antes que el martillo: usala con quien todavía está lejos.
 - Tu defensa es [[Rodar|rodar]], así que guardá siempre [[Aguante|aguante]] para una vez.
 - Sirve cualquier arma: el último golpe de una [[Espada larga]] y su ataque cargado son pesados.
 

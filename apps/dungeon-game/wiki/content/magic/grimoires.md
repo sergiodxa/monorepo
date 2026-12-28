@@ -27,11 +27,14 @@ It is also your collection. Each column is a branch and each row a rank. A book 
 
 In a game from before the library, what the game could still tell is there from the start: what you know, the books you have, and the ones you found in chests. Books you bought and read or sold long ago are missing until you get them again.
 
+## The branch of your god
+
+Every god has a branch of magic. About half of the books you find in chests are of theirs, until you have found each of those once.
+
 ## If your god is one of magic
 
-The gods who give you a spell also put more books in your way: {{percent fight.GRIMOIRES.follower.chest}} of the chests have one.
+Every god gives you a spell, and the ones who are mages put more books in your way as well. They are all but Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún: {{percent fight.GRIMOIRES.follower.chest}} of the chests have one.
 
-- About half of them are of the magic your god teaches, until you have found each of those once.
 - From floor {{fight.GRIMOIRES.from.advanced}} on, {{percent fight.GRIMOIRES.follower.opened}} of the chests have a book until you find your first advanced one, and it is of that rank. From floor {{fight.GRIMOIRES.from.superior}} on, the same happens with the first superior one, and from floor {{fight.GRIMOIRES.from.ancestral}} on with the first ancestral one.
 - After {{fight.GRIMOIRES.follower.most}} chests in a row without a book, the next one has it.
 
@@ -39,4 +42,4 @@ The gods who give you a spell also put more books in your way: {{percent fight.G
 
 To learn a fourth you have to forget one. It is lost with all its practice, and if you learn it again it starts from level 1. Think before you replace a spell with many levels: an old basic spell can be worth more than a new superior one.
 
-Some gods give you your first spells, with no book: [[Kagutsuchi]] gives [[Fireball]], [[Skadi]] gives [[Shard]], [[Illapa]] gives [[Spark]], [[Hecate]] gives Fireball and Spark, [[Shu]] gives [[Gust]], [[Pachamama]] gives [[Rock]], [[Amaterasu]] gives [[Ray of Light]], [[Morrigan]] gives [[Venom Dart]], [[Hades]] gives [[Skeleton Warrior]], [[Cernunnos]] gives [[Wolf]], [[Odin]] gives [[Blast Rune]], [[Loki]] gives [[Decoy]], and [[Hephaestus]] gives [[Enchanted Edge]].
+Every god gives you your first spell with no book: see which in [[Choosing a god]].

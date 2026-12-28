@@ -502,7 +502,7 @@ export default {
 				sends: "Registrate en el Gremio, por favor. El día es largo, y recién empieza.",
 			},
 			morrigan: {
-				gives: "Una daga y una gota de veneno. Ya vi lo que hacés con ellas.",
+				gives: "Una espada y una gota de veneno. Ya vi lo que hacés con ellas.",
 				sends: "Andá al Gremio y registrate. Esta mañana vi tu nombre escrito ahí.",
 			},
 			hades: {
@@ -511,7 +511,7 @@ export default {
 					"Tu nombre tiene que estar en el libro del Gremio. En el mío, no. El mío puede esperar.",
 			},
 			ogun: {
-				gives: "Hierro. Lo forjé para los brazos que vas a tener.",
+				gives: "Hierro, y la piedra de donde salió. Lo forjé para los brazos que vas a tener.",
 				sends: "Andá al Gremio y registrate. El camino ya te lo abrí.",
 			},
 			cernunnos: {
@@ -593,6 +593,7 @@ export default {
 		/** What makes the start with some gods a hard one. */
 		hard: {
 			neith: "Un comienzo difícil: peleás de lejos y sin escudo.",
+			skadi: "Un comienzo difícil: peleás de lejos y sin escudo.",
 			thor: "Un comienzo difícil: pegás fuerte pero lento y sin escudo.",
 			ogun: "Un comienzo difícil: les pegás a muchos a la vez, pero lento y sin escudo.",
 			hephaestus: "Un comienzo difícil: pegás fuerte pero lento y sin escudo.",

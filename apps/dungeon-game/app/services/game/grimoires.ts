@@ -15,7 +15,7 @@ import type { SpellId, SpellRank } from "./magic/spells";
 import type { GodId, GrimoireItem, Progress } from "./types";
 
 import { GRIMOIRES } from "./balance";
-import { GIFTS, isOfMagic } from "./gifts";
+import { GOD_BRANCHES, isOfMagic } from "./gifts";
 import { knownSpell } from "./magic/progress";
 import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 
@@ -93,15 +93,14 @@ function openedAt(reader: Reader, floor: number): SpellRank | null {
 }
 
 /**
- * The spells of the branches of a god that no chest has given yet, of the first of some ranks that has any.
+ * The spells of the branch of a god that no chest has given yet, of the first of some ranks that has any.
  * Each comes this way once, so selling them is never worth more than learning them.
  */
 function ownSpells(reader: Opener, god: GodId, ranks: ReadonlyArray<SpellRank>): SpellId[] {
-	let branches = GIFTS[god].spells.map((spell) => SPELLBOOK[spell].element);
 	let { found } = reader.magic.chests;
 	let ofRank = (one: SpellRank) =>
 		newTo(reader, one).filter(
-			(spell) => branches.includes(SPELLBOOK[spell].element) && !found.includes(spell),
+			(spell) => SPELLBOOK[spell].element === GOD_BRANCHES[god] && !found.includes(spell),
 		);
 	return ranks.map(ofRank).find((spells) => spells.length > 0) ?? [];
 }
@@ -114,8 +113,8 @@ function followerChance(reader: Reader, floor: number): number {
 }
 
 /**
- * The spells a chest can teach, once it has a book. For a follower of a god of magic, one of a rank just
- * opened teaches only that rank, and some teach the magic of the god.
+ * The spells a chest can teach, once it has a book: half of them are of the branch of the god. For a
+ * follower of a god of magic, one of a rank just opened teaches only that rank.
  */
 function spellsFor(
 	random: SeededRandom,
@@ -124,28 +123,25 @@ function spellsFor(
 	floor: number,
 ): SpellId[] {
 	let luck = random.next();
-	let opened = god === null ? null : openedAt(reader, floor);
+	let opened = isOfMagic(god) ? openedAt(reader, floor) : null;
 	let open = ranksFor(reader, floor);
 	let rank = opened ?? rankFor(luck, open);
 	if (rank === null) return [];
 	let ranks = opened === null ? [rank, ...open] : [opened];
-	let own =
-		god !== null && random.bool(GRIMOIRES.follower.own) ? ownSpells(reader, god, ranks) : [];
+	let own = god !== null && random.bool(GRIMOIRES.own) ? ownSpells(reader, god, ranks) : [];
 	return own.length > 0 ? own : newTo(reader, rank);
 }
 
 /**
  * The grimoire a chest just opened also holds, if any, from luck of its own, so the rest of it is the
- * same. Its floor decides the ranks it can have, and every branch is as likely; the followers of a god of
- * magic find more of them, and more of the magic of their god.
+ * same. Its floor decides the ranks it can have. The followers of a god of magic find more of them, and
+ * everybody finds more of the branch of their god.
  */
 export function grimoireIn(seed: number, progress: Opener, floor: number): GrimoireItem | null {
 	let { god, made } = progress;
 	let random = createRandom(seed).derive(`grimoire-chest-${made}`);
-	let follows = isOfMagic(god) ? god : null;
-	if (!random.bool(follows === null ? GRIMOIRES.chest : followerChance(progress, floor)))
-		return null;
-	let spells = spellsFor(random, progress, follows, floor);
+	if (!random.bool(isOfMagic(god) ? followerChance(progress, floor) : GRIMOIRES.chest)) return null;
+	let spells = spellsFor(random, progress, god, floor);
 	if (spells.length === 0) return null;
 	return { type: "grimoire", id: `grimoire-chest-${made}`, spell: random.pick(spells) };
 }

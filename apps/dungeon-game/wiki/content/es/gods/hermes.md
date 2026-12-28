@@ -2,7 +2,7 @@ El dios de los caminos, los mensajes y los ladrones. Es para quienes nunca se qu
 
 ## Su regalo
 
-Dos [[Daga|dagas]], una en cada mano.
+Dos [[Daga|dagas]], una en cada mano, y el hechizo [[Ráfaga]].
 
 ## Su bendición
 
@@ -13,6 +13,7 @@ Dos [[Daga|dagas]], una en cada mano.
 - Rodá hacia el enemigo y no para atrás: salís a su lado, listo para pegar.
 - Tenés que pasar a través del ataque. Rodar por la sala no sirve de nada.
 - Dale ese golpe al enemigo más peligroso, porque solo el primero es más fuerte.
+- La [[Ráfaga]] los empuja lejos cuando te rodean, y también vale como ese golpe.
 - Usá armadura liviana, que te deja más [[Aguante|aguante]] para rodar.
 
 ## Sus hazañas

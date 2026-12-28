@@ -6,22 +6,22 @@ Quien llegó antes es Noa: nadie bajó más que Noa, que fue dejando su nombre t
 
 Pelea con el estilo de tu propio dios, así que la pelea es distinta para cada personaje:
 
-- **Týr:** espada, escudo y rayo.
-- **Neith:** arco y hielo, sin escudo.
+- **Týr:** espada, escudo y runas.
+- **Neith:** arco e ilusión, sin escudo.
 - **Kagutsuchi:** espada y [[Fuego]], sin escudo.
-- **Atenea:** lanza, escudo y rayo.
+- **Atenea:** lanza, escudo y luz.
 - **Thor:** martillo y rayo, sin escudo.
-- **Hermes:** daga y rayo, sin escudo.
+- **Hermes:** daga y viento, sin escudo.
 - **Pólux:** cesto y fuego, sin escudo.
-- **Skadi:** espada y hielo, sin escudo.
+- **Skadi:** arco y hielo, sin escudo.
 - **Illapa:** espada y rayo, sin escudo.
-- **Hécate:** puños, y rayo, hielo y fuego, sin escudo.
+- **Hécate:** puños, oscuridad y fuego, sin escudo.
 - **Shu:** lanza y viento, sin escudo.
 - **Pachamama:** cetro, escudo y tierra.
 - **Amaterasu:** espada corta, escudo y luz.
-- **Morrigan:** daga y oscuridad, sin escudo.
+- **Morrigan:** espada corta y oscuridad, sin escudo.
 - **Hades:** cetro y nigromancia, sin escudo.
-- **Ogún:** mandoble y fuego, sin escudo.
+- **Ogún:** mandoble y tierra, sin escudo.
 - **Cernunnos:** cetro y naturaleza, sin escudo.
 - **Odín:** lanza y runas, sin escudo.
 - **Loki:** daga e ilusión, sin escudo.

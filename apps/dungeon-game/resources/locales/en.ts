@@ -500,7 +500,7 @@ export default {
 				sends: "Register at the Guild, please. The day is long, and it has only begun.",
 			},
 			morrigan: {
-				gives: "A dagger and a drop of venom. I have already seen what you do with them.",
+				gives: "A sword and a drop of venom. I have already seen what you do with them.",
 				sends: "Go to the Guild and register. I saw your name written there this morning.",
 			},
 			hades: {
@@ -508,7 +508,7 @@ export default {
 				sends: "Your name has to be in the Guild's book. Not in mine. Mine can wait.",
 			},
 			ogun: {
-				gives: "Iron. I forged it for the arms you are going to have.",
+				gives: "Iron, and the rock it came from. I forged it for the arms you are going to have.",
 				sends: "Go to the Guild and register. I already cleared the road.",
 			},
 			cernunnos: {
@@ -592,6 +592,7 @@ export default {
 		/** What makes the start with some gods a hard one. */
 		hard: {
 			neith: "A hard start: you fight from afar, with no shield.",
+			skadi: "A hard start: you fight from afar, with no shield.",
 			thor: "A hard start: you hit hard but slowly, with no shield.",
 			ogun: "A hard start: you hit many at once, but slowly and with no shield.",
 			hephaestus: "A hard start: you hit hard but slowly, with no shield.",

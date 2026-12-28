@@ -188,24 +188,24 @@ interface Style {
 	shield: boolean;
 }
 
-/** The style of each god; one who worshipped none fights with the sword. */
+/** The style of each god, with their weapon and their branch; one who worshipped none fights with the sword. */
 const STYLES: Readonly<Record<string, Style>> = {
-	tyr: { weapon: "long-sword", elements: ["lightning"], shield: true },
-	athena: { weapon: "spear", elements: ["lightning"], shield: true },
-	neith: { weapon: "bow", elements: ["ice"], shield: false },
+	tyr: { weapon: "long-sword", elements: ["runes"], shield: true },
+	athena: { weapon: "spear", elements: ["light"], shield: true },
+	neith: { weapon: "bow", elements: ["illusion"], shield: false },
 	thor: { weapon: "hammer", elements: ["lightning"], shield: false },
-	hermes: { weapon: "dagger", elements: ["lightning"], shield: false },
+	hermes: { weapon: "dagger", elements: ["wind"], shield: false },
 	pollux: { weapon: "cestus", elements: ["fire"], shield: false },
 	kagutsuchi: { weapon: "long-sword", elements: ["fire"], shield: false },
-	skadi: { weapon: "long-sword", elements: ["ice"], shield: false },
+	skadi: { weapon: "bow", elements: ["ice"], shield: false },
 	illapa: { weapon: "long-sword", elements: ["lightning"], shield: false },
-	hecate: { weapon: "fists", elements: ["lightning", "ice", "fire"], shield: false },
+	hecate: { weapon: "fists", elements: ["darkness", "fire"], shield: false },
 	shu: { weapon: "spear", elements: ["wind"], shield: false },
 	pachamama: { weapon: "scepter", elements: ["earth"], shield: true },
 	amaterasu: { weapon: "short-sword", elements: ["light"], shield: true },
-	morrigan: { weapon: "dagger", elements: ["darkness"], shield: false },
+	morrigan: { weapon: "short-sword", elements: ["darkness"], shield: false },
 	hades: { weapon: "scepter", elements: ["necromancy"], shield: false },
-	ogun: { weapon: "heavy-sword", elements: ["fire"], shield: false },
+	ogun: { weapon: "heavy-sword", elements: ["earth"], shield: false },
 	cernunnos: { weapon: "scepter", elements: ["nature"], shield: false },
 	odin: { weapon: "spear", elements: ["runes"], shield: false },
 	loki: { weapon: "dagger", elements: ["illusion"], shield: false },

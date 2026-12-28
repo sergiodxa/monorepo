@@ -68,6 +68,7 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 /** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
 export const HARD_STARTS = [
 	"neith",
+	"skadi",
 	"thor",
 	"ogun",
 	"hephaestus",

@@ -116,15 +116,12 @@ describe("the gods", () => {
 		expect(giveFirstSpells(magic, "kagutsuchi")).toEqual(["fireball"]);
 	});
 
-	test.each(["tyr", "neith", null] as const)(
-		"%s leaves the character to find a grimoire",
-		(god) => {
-			let magic = noMagic();
+	test("whoever has no god yet finds their spells in grimoires", () => {
+		let magic = noMagic();
 
-			expect(giveFirstSpells(magic, god)).toEqual([]);
-			expect(learnSpell(magic, "meteor")).toBe("learned");
-		},
-	);
+		expect(giveFirstSpells(magic, null)).toEqual([]);
+		expect(learnSpell(magic, "meteor")).toBe("learned");
+	});
 });
 
 describe("training", () => {
