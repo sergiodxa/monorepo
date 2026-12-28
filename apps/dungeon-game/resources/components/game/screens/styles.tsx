@@ -1,5 +1,5 @@
 /**
- * The choice of a way to fight, which opens by itself while a playthrough has no god, and the question
+ * The choice of a god, which opens by itself while a playthrough has no god, and the question
  * that comes before it is final.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -16,14 +16,14 @@ import { STYLES_ID } from "~/app/services/play/screen";
 import { Question } from "../game-dialog";
 import { StyleMenu } from "../style-menu";
 
-/** Shows the style in turn and its question, until the playthrough has a god. */
+/** Shows the god in turn and its question, until the playthrough has a god. */
 export function StylesView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
 		let {
 			engine,
-			fighting: { god },
-			playthrough: { artwork, pictures },
+			fighting: { god, pictures },
+			playthrough: { artwork },
 			t,
 		} = play;
 		if (engine.progress.god !== null) return null;
@@ -32,11 +32,7 @@ export function StylesView(handle: Handle<ScreenProps>) {
 				<StyleMenu id={id} t={t} god={god} artwork={artwork} pictures={pictures} />
 				<Question
 					id={SURE_ID}
-					title={t("fighting.sure", {
-						style: t(`fighting.names.${god}`),
-						god: t(`gods.${god}.name`),
-					})}
-					note={t("gods.forever")}
+					title={t("fighting.sure", { god: t(`gods.${god}.name`) })}
 					cancel={t("fighting.keep")}
 					confirm={t("fighting.confirm")}
 					intent="style-take"
@@ -46,7 +42,7 @@ export function StylesView(handle: Handle<ScreenProps>) {
 	};
 }
 
-/** The choice of a way to fight. */
+/** The choice of a god. */
 export const STYLES_SCREEN: Screen = {
 	id: STYLES_ID,
 	View: StylesView,

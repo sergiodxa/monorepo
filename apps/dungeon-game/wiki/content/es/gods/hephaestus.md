@@ -1,6 +1,6 @@
 El dios de la forja. Es para quienes quieren una sola arma buena y la cuidan.
 
-El suyo es un comienzo difícil: el martillo es lento, ocupa las dos manos, y no tenés escudo.
+El martillo es lento, ocupa las dos manos, y no tenés escudo.
 
 ## Su regalo
 

@@ -15,6 +15,7 @@ import type { WorldPicture } from "~/resources/art/strata/pictures";
 import type { StratumLight } from "~/resources/art/strata/stratum";
 import type { TownLightKind } from "~/resources/art/town/lights";
 
+import { STATUE_SPOT } from "~/app/services/game/church";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { lostIn } from "~/app/services/game/guildmates/lost";
@@ -136,6 +137,8 @@ function lightRoom(shine: Shine, scene: Scene, room: Room, from: Vector): void {
 		let flicker = 0.06 * Math.sin(time * 8) + 0.04 * Math.sin(time * 21);
 		light("torch", { x, y }, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1.1 + flicker);
 	}
+	let held = guardianLight(game);
+	if (held !== null) light("lamp", held, 0.9 * Math.min(1, darkness * 1.8), 0.8);
 	if (inside?.fire) {
 		let flicker = 0.06 * Math.sin(time * 9) + 0.04 * Math.sin(time * 23);
 		light("forge", inside.fire, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1 + flicker);
@@ -158,6 +161,11 @@ export function burningStatues({ progress }: Game, room: Room): Vector[] {
 	return room.fixtures
 		.filter(({ kind }) => kind === "statue")
 		.flatMap((at) => fires.map(({ x, y }) => ({ x: at.x + x, y: at.y + y })));
+}
+
+/** Where the golden light is that the guardian of the church holds, or null in any other place. */
+function guardianLight({ building }: Game): Vector | null {
+	return building === "church" ? { x: STATUE_SPOT.x, y: STATUE_SPOT.y - 20.5 } : null;
 }
 
 /** Leaves the glass of a room's windows with the color of the sky outside, bare of the inner light. */
@@ -465,8 +473,16 @@ function darkenBeyond(brush: Brush, game: Game, sights: Sight[], dark: Night): v
 	night.globalAlpha = 1;
 }
 
-/** Draws the light that a burning statue leaves around its fire, by day too. */
+/** Draws the light that a burning statue leaves around its fire, and the calm one of the guardian, by day too. */
 export function drawStatueFires({ context }: Brush, { artwork, game, time }: Scene): void {
+	let held = guardianLight(game);
+	if (held !== null) {
+		context.globalCompositeOperation = "lighter";
+		context.globalAlpha = 0.24 + 0.06 * Math.sin(time * 1.6);
+		drawLight(context, artwork.lights.town.window, held, 0.75);
+		context.globalAlpha = 1;
+		context.globalCompositeOperation = "source-over";
+	}
 	let fires = roomsInside(game).flatMap(({ room, x, y }) =>
 		burningStatues(game, room).map((at) => ({ x: x + at.x, y: y + at.y })),
 	);

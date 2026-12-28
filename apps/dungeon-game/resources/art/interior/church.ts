@@ -85,8 +85,14 @@ function drawGlass(): Sketch {
 }
 
 /** A niche at a pixel, or null past its frame: an arch of cut stones over blue with a few stars. */
-function nicheAt(x: number, y: number, middle: number, spring: number): string | null {
-	let far = archAt(x, y, middle, spring, 23);
+function nicheAt(
+	x: number,
+	y: number,
+	middle: number,
+	spring: number,
+	half: number,
+): string | null {
+	let far = archAt(x, y, middle, spring, half);
 	if (far > 6) return null;
 	if (far > 5) return "0";
 	if (far > 0.6) {
@@ -105,7 +111,7 @@ function nicheAt(x: number, y: number, middle: number, spring: number): string |
 
 /** The niche behind a statue, two tiles by two. */
 function drawNiche(): Sketch {
-	return new Sketch(TILE * 2, TILE * 2).each((x, y) => nicheAt(x, y, 31.5, 29));
+	return new Sketch(TILE * 2, TILE * 2).each((x, y) => nicheAt(x, y, 31.5, 29, 23));
 }
 
 /** How far a pixel is from the middle of the rose window, and the petal it falls in. */
@@ -202,7 +208,7 @@ function drawBay(): Sketch {
 				"k",
 			);
 		}
-		return roseAt(x, y) ?? nicheAt(x, y, 63.5, 100) ?? stoneAt(x, y);
+		return roseAt(x, y) ?? nicheAt(x, y, 63.5, 104, 32) ?? stoneAt(x, y);
 	});
 }
 
@@ -220,7 +226,10 @@ function drawDais(): Sketch {
 	return sketch;
 }
 
-/** The step a great statue stands on, four tiles wide: its top as deep as the ground it takes, and its front. */
+/**
+ * The step of the church, four tiles wide: its top as deep as the ground it takes, its front, and on it the
+ * pedestal that lifts the statue over the altar, with a gilded band.
+ */
 function drawGreatDais(): Sketch {
 	return new Sketch(TILE * 3, TILE * 4)
 		.fill(2, 6, 124, 69, "0")
@@ -238,7 +247,22 @@ function drawGreatDais(): Sketch {
 		.fill(3, 64, 122, 10, "l")
 		.fill(3, 64, 122, 1, "R")
 		.fill(3, 72, 122, 2, "m")
-		.each((x, y) => (y > 64 && y < 74 && x % 31 === 0 && x > 3 && x < 125 ? "n" : null));
+		.each((x, y) => (y > 64 && y < 74 && x % 31 === 0 && x > 3 && x < 125 ? "n" : null))
+		.fill(36, 12, 56, 11, "0")
+		.fill(37, 13, 54, 9, "U")
+		.fill(37, 13, 54, 1, "R")
+		.fill(37, 20, 54, 2, "l")
+		.fill(41, 22, 46, 28, "0")
+		.fill(42, 23, 44, 26, "k")
+		.fill(42, 23, 3, 26, "R")
+		.fill(81, 23, 5, 26, "m")
+		.fill(42, 25, 44, 1, "u")
+		.fill(42, 26, 44, 2, "v")
+		.fill(42, 28, 44, 1, "w")
+		.fill(33, 49, 62, 10, "0")
+		.fill(34, 50, 60, 8, "U")
+		.fill(34, 50, 60, 1, "R")
+		.fill(34, 56, 60, 2, "l");
 }
 
 /** A candle of wax by its foot. */

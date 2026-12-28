@@ -76,7 +76,7 @@ enabled.
   and the Abyss below floor 75
 - **Rests on the way**: camps, safe zones with merchants, and floor cities with a church
 - **Equipment**: six slots, six rarities, properties, and pieces with a name of their own
-- **The start**: a screen of fighting styles, one for each god, gives the first weapon and spell, and the Guild gives the bag, the potions
+- **The start**: a screen to choose a god, one at a time, gives the first weapon and spell, and the Guild gives the bag, the potions
   and the first job before opening the way down
 - **Town**: the Guild, the smith, the shop, the church, the bank, the artisans' workshop and people to
   talk to, by day in the browser's light mode and by night in its dark mode
@@ -107,7 +107,8 @@ enabled.
 
 The numbers that change how the game feels are in the `balance.ts` files of `app/services/game/`. From
 the repository root, `bun apps/dungeon-game/app/test/balance.ts trips` measures them with scripted
-players; `weapons` and `gods` compare those instead.
+players; `weapons` and `gods` compare those instead, and `levels` measures the first trips with every god,
+which is where the levels of `START_LEVELS` come from.
 
 ## Routes
 

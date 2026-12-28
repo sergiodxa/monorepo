@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/kagutsuchi.png
 ---
 
-This is where you wake up when you [[Falling|fall]]. It is one room, with a large statue in the middle: a figure in a hood, with no face and open hands. It belongs to no god, so it belongs to all of them.
+This is where you wake up when you [[Falling|fall]]. It is one room, with a statue over the altar: a guardian with tall wings of stone and closed eyes, who holds a small golden light at the chest. It is no god, so it watches over everybody.
 
 Somebody from [[The Guild]] brings you here from the dungeon and leaves you in front of it, with your [[Wounds|wounds]] treated. What you lose, and how to get it back, is in [[Falling]].
 

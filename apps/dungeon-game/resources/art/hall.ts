@@ -1,12 +1,12 @@
 /**
- * The dark hall behind a great statue while its style is on the page: a round glow of the color of the god's
+ * The dark hall behind the statue of a god while they are on the page: a round glow of the color of their
  * magic, dithered so it stays made of pixels, over a wall of stone and a floor that takes the light.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { grain } from "../sketch";
+import { grain } from "./sketch";
 
 /** The size of the hall and where its light is, in pixels. */
 export interface Hall {

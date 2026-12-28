@@ -78,8 +78,8 @@ namespace Question {
 	export interface Props {
 		id: string;
 		title: string;
-		/** What happens with each answer. */
-		note: string;
+		/** What happens with each answer, when the title leaves it to be told. */
+		note?: string;
 		/** The answer that changes nothing, which only closes the window. */
 		cancel: string;
 		/** The answer that goes ahead, with the `intent` the page reads. */
@@ -93,13 +93,20 @@ export function Question(handle: Handle<Question.Props>) {
 	return () => {
 		let { cancel, confirm, id, intent, note, title } = handle.props;
 		return (
-			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`}>
+			<GameDialog
+				id={id}
+				labelledby={`${id}-title`}
+				describedby={note === undefined ? undefined : `${id}-note`}
+			>
 				<Panel>
 					<div mix={css({ inlineSize: atMost(212) })}>
 						<Heading id={`${id}-title`}>{title}</Heading>
-						<p id={`${id}-note`} mix={css({ margin: `${px(5)} 0 ${px(7)}` })}>
-							{note}
-						</p>
+						{note === undefined ? null : (
+							<p id={`${id}-note`} mix={css({ margin: `${px(5)} 0 0` })}>
+								{note}
+							</p>
+						)}
+						<div mix={css({ blockSize: px(7) })} />
 						<Menu>
 							<Choice closes={id} autofocus>
 								{cancel}

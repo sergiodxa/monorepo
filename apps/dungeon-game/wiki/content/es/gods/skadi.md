@@ -1,6 +1,6 @@
 La diosa del invierno. Es para quienes quieren que el lento sea el enemigo.
 
-Es un comienzo difícil: peleás de lejos y sin escudo.
+Peleás de lejos y sin escudo.
 
 ## Su regalo
 

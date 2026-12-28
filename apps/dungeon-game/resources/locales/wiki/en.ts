@@ -444,6 +444,7 @@ export default {
 		branch: "Branch of magic",
 		attribute: "Grows faster",
 		more: "Extra experience in it",
+		start: "Start",
 		worshipper: "Worshipped by",
 		feat: "First feat",
 		feats: {

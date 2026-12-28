@@ -1,6 +1,6 @@
 El dios del hierro, de la fragua y de quienes abren caminos. Es para quienes quieren enfrentar a todo un grupo de una vez.
 
-El suyo es un comienzo difícil: una espada pesada es lenta, ocupa las dos manos y no tenés escudo.
+Una espada pesada es lenta, ocupa las dos manos y no tenés escudo.
 
 ## Su regalo
 

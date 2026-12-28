@@ -37,19 +37,15 @@ import {
 	SKELETON_FRAMES,
 } from "./foe";
 import { GLOW_GRID, GLOW_ICON, GLOW_PALETTES } from "./glow";
-import { GOD_STATUES, UNCARVED } from "./gods";
+import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
-import { GREAT } from "./nave/figure";
-import { GREAT_STATUES as CARVINGS } from "./nave/statues";
+import { EMBLEMS } from "./spells/emblems";
+import { SPELL_ICONS } from "./spells/looks/index";
 import { flip, ink } from "./sprite";
+import { START_LEVEL_ICONS } from "./start-level";
 import { HELD_TROPHIES, TROPHY_ICONS } from "./trophies";
-
-/** The great statue of each god, carved. */
-const GREAT_STATUES = Object.fromEntries(
-	Object.entries(CARVINGS).map(([god, carve]) => [god, carve()]),
-);
 
 /** Checks a grid's size and that its palette knows every key. */
 function expectWhole(grid: Grid, palette: Palette, size?: { width: number; height: number }): void {
@@ -217,37 +213,48 @@ test("every statue is whole and of one size, and each god has an outline of its 
 	expect(new Set(outlines).size).toBe(statues.length);
 });
 
-test("every great statue is twice as tall as the ones at home, whole, and with an outline of its own", () => {
-	let statues = Object.values(GREAT_STATUES);
+test("the guardian of the church stands apart from every god: wings on both sides, and a light and no fire", () => {
+	let { detail, grid, palette } = GUARDIAN;
+	expect(detail).toBe(2);
+	expectWhole(grid, palette, { width: 44, height: 66 });
 
-	for (let { detail, grid, palette } of statues) {
-		expect(detail).toBe(2);
-		expectWhole(grid, palette, GREAT);
-	}
-	expect(GREAT.height).toBe(GOD_STATUES.tyr.grid.length * 2);
-	let outlines = statues.map(({ grid }) => grid.join("\n").replaceAll(/[^.\n]/g, "#"));
-	expect(new Set(outlines).size).toBe(statues.length);
-});
-
-test("the pedestal of each great statue has a gilded sign of its own", () => {
-	let signs = Object.values(GREAT_STATUES).map(({ grid }) =>
-		grid
-			.slice(107, 118)
-			.map((row) => row.slice(31, 57))
-			.join("\n"),
+	let outline = (rows: Grid) => rows.join("\n").replaceAll(/[^.\n]/g, "#");
+	let figure = outline(grid.slice(0, 46));
+	expect(figure).toBe(
+		outline(
+			grid.slice(0, 46).map((row) => Array.from(row, (_, x) => row[row.length - 1 - x]).join("")),
+		),
 	);
-
-	expect(signs.every((sign) => /[yz]/.test(sign))).toBe(true);
-	expect(new Set(signs).size).toBe(signs.length);
+	expect(Object.values(GOD_STATUES).map((god) => outline(god.grid))).not.toContain(outline(grid));
+	expect(grid.join("")).not.toMatch(/[wfrR]/);
 });
 
-test.each([
-	["at home", GOD_STATUES],
-	["in the church", GREAT_STATUES],
-])("only Kagutsuchi and the torches of Hecate burn %s", (_, statues) => {
-	let burning = Object.entries(statues).filter(([, { grid }]) => /[wfrR]/.test(grid.join("")));
+test("only Kagutsuchi and the torches of Hecate burn", () => {
+	let burning = Object.entries(GOD_STATUES).filter(([, { grid }]) => /[wfrR]/.test(grid.join("")));
 
 	expect(burning.map(([god]) => god)).toEqual(["kagutsuchi", "hecate"]);
+});
+
+test("every branch has a round emblem of its own, which no icon of a spell looks like", () => {
+	let shape = (grid: Grid) => grid.join("\n").replaceAll(/[^.\n]/g, "#");
+	let seals = Object.values(EMBLEMS);
+	for (let { grid, palette } of seals) expectWhole(grid, palette, { width: 16, height: 16 });
+
+	expect(new Set(seals.map(({ grid }) => shape(grid))).size).toBe(1);
+	expect(new Set(seals.map(({ grid }) => grid.join("\n"))).size).toBe(seals.length);
+	expect(new Set(seals.map(({ palette }) => palette.f)).size).toBe(seals.length);
+	let icons = Object.values(SPELL_ICONS).map(({ grid }) => shape(grid));
+	expect(icons).not.toContain(shape(seals[0]!.grid));
+});
+
+test("the levels of a start tell apart by how many steps are empty, before any color", () => {
+	let empty = Object.values(START_LEVEL_ICONS).map(({ grid, palette }) => {
+		expectWhole(grid, palette, { width: 16, height: 16 });
+		return grid.join("").replaceAll(/[^e]/g, "").length;
+	});
+	expect(empty).toEqual([...empty].sort((a, b) => b - a));
+	expect(new Set(empty).size).toBe(3);
+	expect(empty.at(-1)).toBe(0);
 });
 
 test("the flames of a foe on fire are whole and wide enough to wrap it", () => {

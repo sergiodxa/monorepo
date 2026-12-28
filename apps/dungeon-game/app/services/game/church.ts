@@ -36,8 +36,8 @@ export const CHURCH_DOOR: Readonly<Vector> = {
 	y: (FLOOR.to + 1) * TILE,
 };
 
-/** Where the foot of the statue is, on its step and away from the edge of it. */
-export const STATUE_SPOT: Readonly<Vector> = { x: CHURCH_DOOR.x, y: (DAIS.row + 1) * TILE - 6 };
+/** Where the foot of the statue is, on the pedestal that lifts it over the altar. */
+export const STATUE_SPOT: Readonly<Vector> = { x: CHURCH_DOOR.x, y: DAIS.row * TILE - 6 };
 
 /** Where the character wakes after a fall, on the carpet before the altar and its potions. */
 export const BEFORE_STATUE: Readonly<Vector> = {

@@ -5,7 +5,7 @@ aliases:
 icon: /images/items/tyr.png
 ---
 
-Every new game begins with one question: how do you want to fight? Each god has their own style, and you choose one, **once and for the whole game**. Move left and right to look at all of them, for as long as you like. Choosing asks you again before it is final.
+Every new game begins with the gods, one at a time: their statue, your character with what they give you, their branch of magic and how hard the start is. You choose one, **once and for the whole game**. Move left and right to look at all of them, for as long as you like. Choosing asks you again before it is final.
 
 Your god gives you:
 
@@ -38,14 +38,16 @@ Your god gives you:
 | [[Loki]]       | trick a foe and strike it while it looks away      | Dagger, mask               | [[Decoy]]                    | Illusion   |
 | [[Hephaestus]] | keep one good weapon and make it better            | Hammer                     | [[Enchanted Edge]]           | Forge      |
 
-## What each one makes grow
+## How hard each start is, and what it makes grow
 
-<page-list category="Gods" columns={["branch", "attribute", "feat"]} />
+The steps beside a god tell how hard the first trips are for somebody new: easy, normal or hard. They say nothing of how far you can get later.
+
+<page-list category="Gods" columns={["start", "branch", "attribute", "feat"]} />
 
 ## If you cannot decide
 
-- **For a first game:** Týr or Athena. A shield forgives a lot while you learn.
-- **For later:** Neith, Skadi, Thor, Ogún and Hephaestus. The game warns you that they are a hard start, since none of them gives you a shield.
+- **For a first game:** a god whose start is easy, or one who gives you a shield, like Týr or Athena. A shield forgives a lot while you learn.
+- **For later:** the gods whose start is hard.
 
 None of them closes anything. Whoever follows Týr can learn magic, and whoever follows Hecate can carry a hammer.
 

@@ -431,6 +431,7 @@ export default {
 		branch: "Rama de magia",
 		attribute: "Crece más rápido",
 		more: "Experiencia extra en eso",
+		start: "Comienzo",
 		worshipper: "Le reza",
 		feat: "Primera hazaña",
 		feats: {

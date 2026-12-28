@@ -1,6 +1,6 @@
 /**
- * The choice of a way to fight, one style at a time: the scene of the god who gives it, and beside it the
- * name of the style, what a playthrough begins with and what makes it different. All of it fits in a page.
+ * The choice of a god, one at a time: the scene with their statue and the character, and beside it the name,
+ * the gear, the branch of magic and how hard the start is, each as a drawing with a word or two.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,15 +16,14 @@ import type { Artwork, HeroPictures } from "~/resources/art/artwork";
 import type { Drawing } from "~/resources/art/item";
 import type { Grid } from "~/resources/art/sprite";
 
-import { FIGHTING_STYLES, STYLE_ORDER } from "~/app/services/game/fighting-styles";
 import { GIFTS, GOD_BRANCHES } from "~/app/services/game/gifts";
-import { GOD_ATTRIBUTES, hardStartOf } from "~/app/services/game/gods";
-import { iconFor, itemName } from "~/app/services/play/items";
-import { spellName } from "~/app/services/play/magic-texts";
+import { START_LEVELS } from "~/app/services/game/gods";
+import { iconFor, pieceName } from "~/app/services/play/items";
 import { NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
-import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
+import { BRANCH_EMBLEMS } from "~/resources/art/spells/emblems";
+import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
+import { START_LEVEL_ICONS } from "~/resources/art/start-level";
 
-import { RISE, RISE_PAINT } from "./attribute-letters";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
 import { INK, Panel } from "./panel";
@@ -84,7 +83,7 @@ function Beside(handle: Handle<Beside.Props>) {
 					placeItems: "center",
 					alignSelf: "center",
 					minInlineSize: "max(var(--finger, 0px), var(--pixel) * 27)",
-					minBlockSize: "max(var(--finger, 0px), var(--pixel) * 60)",
+					minBlockSize: "max(var(--finger, 0px), var(--pixel) * 27)",
 					margin: "0",
 					padding: "0",
 					border: "0",
@@ -100,30 +99,53 @@ function Beside(handle: Handle<Beside.Props>) {
 	};
 }
 
-namespace Start {
+/** The mark that leaves the choice. */
+const CROSS: Grid = [
+	"ooo...ooo",
+	"owwo.owwo",
+	"ogwwowwgo",
+	".oggwwgo.",
+	"..owwgo..",
+	".owwggwo.",
+	"owwgoggwo",
+	"oggo.oggo",
+	"ooo...ooo",
+];
+
+namespace Gift {
 	export interface Props {
 		icon: Drawing;
+		/** What the row tells of, for a screen reader, where the drawing alone says it. */
+		about?: string;
+		/** Whether the drawing is a thing the character holds, which goes in a sunken place. */
+		isHeld?: boolean;
+		color?: string;
 		children: RemixNode;
 	}
 }
 
-/** One of the things the style begins with. */
-function Start(handle: Handle<Start.Props>) {
+/** How tall a row is, around a drawing of sixteen pixels. */
+const ROW = 18;
+
+/** The most rows a god takes. Every one leaves room for them, so the arrows stay under the finger. */
+const ROWS = 4;
+
+/** One row: a drawing and its name. */
+function Gift(handle: Handle<Gift.Props>) {
 	return () => {
-		let { children, icon } = handle.props;
+		let { about, children, color = "#ffffff", icon, isHeld = false } = handle.props;
 		return (
-			<li mix={css({ display: "flex", alignItems: "center", gap: px(6) })}>
+			<li
+				style={{ color }}
+				mix={css({ display: "flex", alignItems: "center", gap: px(7), whiteSpace: "nowrap" })}
+			>
 				<span
-					mix={css({
-						flex: "none",
-						padding: px(1),
-						background: INK.well,
-						outline: `${px(1)} solid ${INK.seam}`,
-					})}
+					style={isHeld ? { background: INK.well, outline: `${px(1)} solid ${INK.seam}` } : {}}
+					mix={css({ flex: "none", padding: px(1) })}
 				>
-					<PixelIcon grid={icon.grid} palette={icon.palette} />
+					<PixelIcon grid={icon.grid} palette={icon.palette} label={about} />
 				</span>
-				<span mix={css({ color: "#ffffff" })}>{children}</span>
+				<span mix={css({ textShadow: `${px(1)} ${px(1)} 0 ${INK.seam}` })}>{children}</span>
 			</li>
 		);
 	};
@@ -133,22 +155,23 @@ namespace StyleMenu {
 	export interface Props {
 		id: string;
 		t: I18n["t"];
-		/** The god whose style is on the page. */
+		/** The god on the page. */
 		god: GodId;
 		artwork: Artwork | null;
 		pictures: HeroPictures | null;
 	}
 }
 
-/** Shows a style. The page answers its intents: the two sides of the row, the choice and the way out. */
+/** Shows a god. The page answers its intents: the two sides of the row, the choice and the way out. */
 export function StyleMenu(handle: Handle<StyleMenu.Props>) {
 	/** Where a finger landed, until it lifts. */
 	let landed: { x: number; y: number } | null = null;
 
 	return () => {
 		let { artwork, god, id, pictures, t } = handle.props;
-		let { left, right, spells } = GIFTS[god];
-		let hard = hardStartOf(god);
+		let { left, right } = GIFTS[god];
+		let branch = GOD_BRANCHES[god];
+		let level = START_LEVELS[god];
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`} covers>
 				<div
@@ -157,13 +180,13 @@ export function StyleMenu(handle: Handle<StyleMenu.Props>) {
 							position: "relative",
 							boxSizing: "border-box",
 							display: "grid",
-							gridTemplateColumns: `minmax(0, 1fr) ${px(224)}`,
+							gridTemplateColumns: `minmax(0, 1fr) ${px(172)}`,
 							alignItems: "center",
 							inlineSize: "100vw",
 							blockSize: `calc(100dvh - ${SAFE.top} - ${SAFE.bottom})`,
-							paddingInline: `${SAFE.left} calc(${SAFE.right} + ${px(6)})`,
+							paddingInline: `${SAFE.left} calc(${SAFE.right} + ${px(10)})`,
 							overflow: "hidden",
-							[SIDEWAYS]: { gridTemplateColumns: `minmax(0, 1fr) ${px(286)}` },
+							[SIDEWAYS]: { gridTemplateColumns: `minmax(0, 1fr) ${px(192)}` },
 							[NARROW]: {
 								gridTemplateColumns: "minmax(0, 1fr)",
 								gridTemplateRows: "minmax(0, 1fr) auto",
@@ -189,127 +212,104 @@ export function StyleMenu(handle: Handle<StyleMenu.Props>) {
 					]}
 				>
 					<StyleScene god={god} artwork={artwork} pictures={pictures} />
+					<div data-scene mix={css({ alignSelf: "stretch" })} />
 					<div
-						data-scene
 						mix={css({
 							position: "relative",
-							alignSelf: "stretch",
-							display: "flex",
-							justifyContent: "space-between",
+							display: "grid",
+							justifyItems: "center",
+							gap: px(8),
+							[SIDEWAYS]: { gap: px(4) },
+							[NARROW]: { gap: px(6), paddingBlockEnd: px(8) },
 						})}
 					>
-						<Beside intent="style-last" label={t("fighting.last")} by={-1} />
-						<Beside intent="style-next" label={t("fighting.next")} by={1} />
-					</div>
-					<div mix={css({ position: "relative", [NARROW]: { marginInline: px(2) } })}>
-						<Panel>
-							<div aria-live="polite">
-								<p
-									mix={css({
-										display: "flex",
-										justifyContent: "space-between",
-										margin: "0",
-										color: INK.quiet,
-									})}
-								>
-									<span>{t(`fighting.ranges.${FIGHTING_STYLES[god]}`)}</span>
-									<span>
-										{t("fighting.place", {
-											at: STYLE_ORDER.indexOf(god) + 1,
-											count: STYLE_ORDER.length,
-										})}
-									</span>
-								</p>
-								<h2
-									id={`${id}-title`}
-									mix={css({
-										margin: `${px(1)} 0 0`,
-										color: INK.gold,
-										fontSize: "2em",
-										fontWeight: "inherit",
-										lineHeight: px(20),
-										whiteSpace: "nowrap",
-										[SIDEWAYS]: { marginBlockStart: "0" },
-									})}
-								>
-									{t(`fighting.names.${god}`)}
-								</h2>
-								<div id={`${id}-about`}>
-									<p mix={css({ margin: "0" })}>
-										{t("fighting.gift", { god: t(`gods.${god}.name`) })}
-									</p>
-									<ul
-										mix={css({
-											display: "grid",
-											gap: px(3),
-											margin: `${px(5)} 0`,
-											padding: "0",
-											listStyle: "none",
-											[SIDEWAYS]: { marginBlock: px(3), gridTemplateColumns: "auto auto" },
-										})}
-									>
-										{[right, left].map((item) =>
-											item === null ? null : (
-												<Start key={item.id} icon={iconFor(item)}>
-													{itemName(t, item)}
-												</Start>
-											),
-										)}
-										{spells.map((spell) => (
-											<Start key={spell} icon={SPELL_ICONS[spell]}>
-												{spellName(t, spell)}
-											</Start>
-										))}
-									</ul>
-									<p mix={css({ margin: "0" })}>{t(`gods.${god}.blessing`)}</p>
-									<dl
-										mix={css({
-											display: "grid",
-											gridTemplateColumns: "auto 1fr",
-											columnGap: px(6),
-											margin: `${px(5)} 0`,
-											[SIDEWAYS]: { marginBlock: px(2) },
-										})}
-									>
-										<dt mix={css({ color: INK.quiet })}>{t("fighting.magic")}</dt>
-										<dd mix={css({ margin: "0" })}>{t(`magic.elements.${GOD_BRANCHES[god]}`)}</dd>
-										<dt mix={css({ color: INK.quiet })}>{t("gods.grows")}</dt>
-										<dd
-											mix={css({
-												display: "flex",
-												alignItems: "center",
-												gap: px(4),
-												margin: "0",
-												color: INK.rise,
-											})}
-										>
-											{t(`attributes.${GOD_ATTRIBUTES[god]}`)}
-											<PixelIcon grid={RISE} palette={RISE_PAINT} />
-										</dd>
-									</dl>
-									{hard === null ? null : (
-										<p
-											mix={css({
-												margin: `0 0 ${px(5)}`,
-												color: INK.gold,
-												[SIDEWAYS]: { marginBlockEnd: px(2) },
-											})}
-										>
-											{t(`gods.hard.${hard}`)}
-										</p>
-									)}
-								</div>
-							</div>
-							<div mix={css({ "--columns": "1fr 1fr" })}>
-								<Menu>
-									<Choice intent="style-ask" autofocus>
-										{t("fighting.choose")}
-									</Choice>
-									<Choice intent="style-leave">{t("fighting.leave")}</Choice>
-								</Menu>
-							</div>
+						<div
+							mix={css({
+								display: "flex",
+								justifyContent: "space-between",
+								alignItems: "center",
+								inlineSize: "100%",
+							})}
+						>
+							<Beside intent="style-last" label={t("fighting.last")} by={-1} />
+							<h2
+								id={`${id}-title`}
+								aria-live="polite"
+								mix={css({
+									margin: "0",
+									color: INK.gold,
+									fontSize: "2em",
+									fontWeight: "inherit",
+									lineHeight: px(24),
+									textShadow: `${px(1)} ${px(1)} 0 ${INK.seam}`,
+									whiteSpace: "nowrap",
+								})}
+							>
+								{t(`gods.${god}.name`)}
+							</h2>
+							<Beside intent="style-next" label={t("fighting.next")} by={1} />
+						</div>
+						<ul
+							id={`${id}-about`}
+							mix={css({
+								display: "grid",
+								alignContent: "start",
+								gap: px(4),
+								minBlockSize: `calc(${px(ROW)} * ${ROWS} + ${px(4)} * ${ROWS - 1})`,
+								margin: "0",
+								padding: "0",
+								listStyle: "none",
+							})}
+						>
+							{[right, left].map((item) =>
+								item === null ? null : (
+									<Gift key={item.id} icon={iconFor(item)} isHeld>
+										{pieceName(t, item, null)}
+									</Gift>
+								),
+							)}
+							<Gift
+								icon={BRANCH_EMBLEMS[branch]}
+								about={t("fighting.magic")}
+								color={BRANCH_LOOKS[branch].aim}
+							>
+								{t(`magic.elements.${branch}`)}
+							</Gift>
+							<Gift icon={START_LEVEL_ICONS[level]} about={t("fighting.start")}>
+								{t(`fighting.levels.${level}`)}
+							</Gift>
+						</ul>
+						<Panel snug>
+							<Menu>
+								<Choice intent="style-ask" autofocus>
+									{t("fighting.choose")}
+								</Choice>
+							</Menu>
 						</Panel>
 					</div>
+					<button
+						type="button"
+						name="intent"
+						value="style-leave"
+						aria-label={t("fighting.leave")}
+						mix={css({
+							position: "absolute",
+							insetBlockStart: px(2),
+							insetInlineStart: `calc(${SAFE.left} + ${px(2)})`,
+							display: "grid",
+							placeItems: "center",
+							minInlineSize: "max(var(--finger, 0px), var(--pixel) * 21)",
+							minBlockSize: "max(var(--finger, 0px), var(--pixel) * 21)",
+							margin: "0",
+							padding: "0",
+							border: "0",
+							background: "none",
+							cursor: "pointer",
+							"&:focus": { outline: "none", background: INK.row },
+						})}
+					>
+						<PixelIcon grid={CROSS} palette={ARROW_PAINT} />
+					</button>
 				</div>
 			</GameDialog>
 		);

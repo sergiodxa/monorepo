@@ -18,7 +18,7 @@ import type { Fighting } from "~/app/services/game/weapons/moves";
 import { AFFINITY, BLADE, FISTS, GRIMOIRES, WEAPONS, WEAR } from "~/app/services/game/balance";
 import { plainWeapon } from "~/app/services/game/gear";
 import { GOD_BRANCHES } from "~/app/services/game/gifts";
-import { GOD_ATTRIBUTES } from "~/app/services/game/gods";
+import { GOD_ATTRIBUTES, START_LEVELS } from "~/app/services/game/gods";
 import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { GUILDMATES, WORSHIPS } from "~/app/services/game/guildmates/cast";
 import { listPrice, WEAPON_MATERIALS } from "~/app/services/game/items";
@@ -260,6 +260,7 @@ function godEntry(id: GodId, { language, words }: Writing): Entry {
 		...boxOf(id, title, [
 			{
 				rows: [
+					{ id: "start", label: god.start, value: words.game.fighting.levels[START_LEVELS[id]] },
 					{ id: "branch", label: god.branch, value: words.game.magic.elements[GOD_BRANCHES[id]] },
 					{ id: "attribute", label: god.attribute, value: attribute },
 					{ id: "more", label: god.more, value: `+${written((AFFINITY - 1) * 100, language)}%` },

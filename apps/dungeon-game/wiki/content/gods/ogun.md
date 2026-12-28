@@ -1,6 +1,6 @@
 The god of iron, of the forge and of those who open roads. He is for those who want to meet a whole group at once.
 
-His is a hard start: a heavy sword is slow, it takes both hands, and you have no shield.
+A heavy sword is slow, it takes both hands, and you have no shield.
 
 ## His gift
 

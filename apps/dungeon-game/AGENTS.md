@@ -33,7 +33,8 @@ ones say how the game does it today, which playtesting may still change.
   `index.ts` beside each, and the text that sends it under `send` in its branch, in both languages.
 - A god goes at the end of `GODS`, and their follower at the end of `GUILDMATES`; the types fail until every list
   has both: the gift and branch in `gifts.ts`, the place in the order of the first screen in `fighting-styles.ts`, and
-  the name of the style under `fighting.names` in both languages. At most two gods share a weapon or a branch.
+  how hard the start is in `START_LEVELS` (measured with `balance.ts levels`). A new branch needs its emblem in
+  `resources/art/spells/emblems.ts`. At most two gods share a weapon or a branch.
 - A style of floors (five of the fifteen of a stratum) is a folder named after it in
   `app/services/game/styles/` (`style.ts` has its groups and lays its detail, `craft.ts` says what the detail does,
   `species.ts` and `monsters.ts` list its monsters) and in `resources/art/styles/` (`look.ts` draws its tiles, light

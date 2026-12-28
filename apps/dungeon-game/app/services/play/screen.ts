@@ -20,7 +20,7 @@ export const TITLE_ID = "title-screen";
 /** The screen that stops the game, which also opens when the player goes to another window. */
 export const PAUSE_ID = "pause-menu";
 
-/** The choice of a way to fight, and with it of a god. */
+/** The choice of a god. */
 export const STYLES_ID = "fighting-styles";
 
 /** The window that tells a new character what their first day is made of. */

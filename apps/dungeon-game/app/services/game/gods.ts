@@ -65,19 +65,38 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	hephaestus: "strength",
 };
 
-/** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
-export const HARD_STARTS = [
-	"neith",
-	"skadi",
-	"thor",
-	"ogun",
-	"hephaestus",
-] as const satisfies ReadonlyArray<GodId>;
+/** How hard the start with a god is for somebody new, from the easiest. */
+export const LEVELS_OF_START = ["easy", "normal", "hard"] as const;
 
-/** The god again when their start is a hard one, which is the name of the text that tells why; null otherwise. */
-export function hardStartOf(god: GodId): (typeof HARD_STARTS)[number] | null {
-	return HARD_STARTS.find((hard) => hard === god) ?? null;
-}
+/** One of those levels. */
+export type StartLevel = (typeof LEVELS_OF_START)[number];
+
+/**
+ * How hard the start with each god is, by how often the first trips end in a fall and how deep they get. The report of `levels`
+ * in the balance script measures it.
+ */
+export const START_LEVELS: Readonly<Record<GodId, StartLevel>> = {
+	tyr: "normal",
+	neith: "easy",
+	kagutsuchi: "hard",
+	athena: "normal",
+	thor: "normal",
+	hermes: "normal",
+	pollux: "hard",
+	skadi: "hard",
+	illapa: "normal",
+	hecate: "easy",
+	shu: "normal",
+	pachamama: "normal",
+	amaterasu: "easy",
+	morrigan: "normal",
+	hades: "hard",
+	ogun: "hard",
+	cernunnos: "normal",
+	odin: "normal",
+	loki: "hard",
+	hephaestus: "hard",
+};
 
 /** The experience the prayer applies, with more of the attribute the god favors. */
 export function favored(pending: Attributes, god: GodId | null): Attributes {

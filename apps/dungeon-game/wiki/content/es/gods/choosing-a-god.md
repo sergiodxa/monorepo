@@ -5,7 +5,7 @@ aliases:
 icon: /images/items/tyr.png
 ---
 
-Toda partida nueva empieza con una pregunta: ¿cómo querés pelear? Cada dios tiene su estilo, y elegís uno, **una sola vez y para toda la partida**. Con izquierda y derecha los mirás todos, el tiempo que quieras. Cuando elegís uno, el juego te lo pregunta de nuevo antes de que sea definitivo.
+Toda partida nueva empieza con los dioses, de a uno: su estatua, tu personaje con lo que te da, su rama de magia y qué tan difícil es el comienzo. Elegís uno, **una sola vez y para toda la partida**. Con izquierda y derecha los mirás todos, el tiempo que quieras. Cuando elegís uno, el juego te lo pregunta de nuevo antes de que sea definitivo.
 
 Tu dios te da:
 
@@ -38,14 +38,16 @@ Tu dios te da:
 | [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | Daga, máscara                | [[Señuelo]]                           | Ilusión     |
 | [[Hefesto]]    | cuidan una sola arma buena y la mejoran                      | Martillo                     | [[Filo encantado]]                    | Forja       |
 
-## Qué hace crecer cada uno
+## Qué tan difícil es cada comienzo, y qué hace crecer
 
-<page-list category="Gods" columns={["branch", "attribute", "feat"]} />
+Los escalones al lado de un dios dicen qué tan difíciles son los primeros viajes para alguien nuevo: fácil, normal o difícil. No dicen nada de hasta dónde podés llegar después.
+
+<page-list category="Gods" columns={["start", "branch", "attribute", "feat"]} />
 
 ## Si no te decidís
 
-- **Para la primera partida:** Týr o Atenea. Un escudo perdona mucho mientras aprendés.
-- **Para más adelante:** Neith, Skadi, Thor, Ogún y Hefesto. El juego te avisa que son un comienzo difícil, porque ninguno te da un escudo.
+- **Para la primera partida:** un dios con un comienzo fácil, o uno que te dé un escudo, como Týr o Atenea. Un escudo perdona mucho mientras aprendés.
+- **Para más adelante:** los dioses con un comienzo difícil.
 
 Ninguno te cierra nada. Quien sigue a Týr puede aprender magia, y quien sigue a Hécate puede llevar un martillo.
 

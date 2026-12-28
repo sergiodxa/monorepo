@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { BEFORE_STATUE, createChurch, STATUE_SPOT } from "~/app/services/game/church";
 import { TOWN_GROUND } from "~/app/services/game/town";
+import { GUARDIAN } from "~/resources/art/gods";
 
 import { churchMiddleOf, follow, middleOf } from "./view";
 
@@ -21,6 +22,9 @@ const DOORSTEP = (TOWN_GROUND.findIndex((row) => row.includes("G")) - 1) * TILE 
 
 /** A short phone held upright shows less than a room, and the largest window up to twice as much. */
 const HEIGHTS = [147, 192, 200, 240, 300, 383];
+
+/** How tall the statue of the church stands over its feet, from the wings to the base. */
+const STATUE = GUARDIAN.grid.length / 2;
 
 describe("the view of the town", () => {
 	test.each(HEIGHTS)("shows the foot of the gate in a window %i high", (height) => {
@@ -47,7 +51,7 @@ test.each([192, 200, 240, 300])(
 	(height) => {
 		let whole = createChurch().tiles.length * TILE;
 		let top = -follow(churchMiddleOf(BEFORE_STATUE.y), height, whole);
-		expect(top).toBeLessThanOrEqual(STATUE_SPOT.y - 80);
+		expect(top).toBeLessThanOrEqual(STATUE_SPOT.y - STATUE);
 		expect(top + height).toBeGreaterThan(BEFORE_STATUE.y);
 	},
 );

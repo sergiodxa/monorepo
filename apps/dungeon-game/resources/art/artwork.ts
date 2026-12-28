@@ -33,7 +33,6 @@ import type { Trade } from "./interior/tiles";
 import type { Drawing } from "./item";
 import type { Place } from "./layout";
 import type { LostPose } from "./lost";
-import type { StatueId } from "./nave/statues";
 import type { PersonId, PersonPictures } from "./people";
 import type { Ring, RoomPicture } from "./room";
 import type { Palette, Picture } from "./sprite";
@@ -58,7 +57,7 @@ import {
 	SKELETON_FRAMES,
 } from "./foe";
 import { SHIELDS } from "./gear";
-import { GOD_STATUES, UNCARVED } from "./gods";
+import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { fightFrames, heroFrames, heroPalette } from "./hero";
 import { furnish } from "./home";
 import { CHURCH_PALETTE } from "./interior/church";
@@ -69,7 +68,6 @@ import { firstShelf, furnishRoom, postsOf, ROOM_IDS, statueAt, WALLS } from "./i
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
-import { Workshop } from "./nave/workshop";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
@@ -229,12 +227,8 @@ export interface Artwork {
 	interiors: Interiors;
 	/** The flames of a foe on fire, moment by moment: behind it, and before its feet. */
 	flames: { behind: Picture[]; before: Picture[] };
-	/** The statue of each god, and the stone that waits at home until one is chosen. */
-	statues: Readonly<Record<GodId | "none", Picture>>;
-	/** A great statue, or null until it is carved. */
-	greatStatue: (id: StatueId) => Picture | null;
-	/** Calls back after each great statue that arrives, until the signal ends it. */
-	watchStatues: (arrived: () => void, signal: AbortSignal) => void;
+	/** The statue of each god, the guardian of the church, and the stone that waits at home until one is chosen. */
+	statues: Readonly<Record<GodId | "guardian" | "none", Picture>>;
 	/** The statue at home, which is made of something better in each home. */
 	homeStatues: Readonly<Record<HomeStage, Readonly<Record<GodId | "none", Picture>>>>;
 	people: Readonly<Record<PersonId, PersonPictures>>;
@@ -450,9 +444,6 @@ async function renderHomeStatues(): Promise<Artwork["homeStatues"]> {
 /** The strata of the page, which every playthrough shares. */
 const GALLERY = new Gallery();
 
-/** The great statues of the page. */
-const WORKSHOP = new Workshop();
-
 /** Renders the tiles, the lights, the foes and the items of a playthrough. */
 export async function createArtwork(seed: number): Promise<Artwork> {
 	let { CRYSTALS, ...single } = items;
@@ -516,7 +507,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		renderAll(Object.fromEntries(FLAMES_BEFORE.entries())),
 		renderArms(),
 		renderFinds(),
-		renderAll({ ...GOD_STATUES, none: UNCARVED }),
+		renderAll({ ...GOD_STATUES, guardian: GUARDIAN, none: UNCARVED }),
 	]);
 	let sheetOf = ({ building, floor, place }: Omit<Place, "seed">, stage?: HomeStage) => {
 		if (place === "interior") return trades[building ?? ""] ?? home;
@@ -526,7 +517,6 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 	let rooms = new WeakMap<Room, RoomPicture>();
 	let drops = new Map<string, Picture | null>();
 	let deep = new WeakMap<Room, { picture: WorldRoomPicture; pillars: Vector[]; state: string }>();
-	WORKSHOP.open();
 	let stratumOf: Artwork["stratumOf"] = (world, floor) => GALLERY.find(lookOf(world, floor));
 	/** The rooms of the floor below that are already put together, by all that shows in them. */
 	let ahead = new Map<string, WorldRoomPicture>();
@@ -600,8 +590,6 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		},
 		flames: { behind: Object.values(behind), before: Object.values(before) },
 		statues,
-		greatStatue: (id) => WORKSHOP.statue(id),
-		watchStatues: (arrived, signal) => WORKSHOP.watch(arrived, signal),
 		homeStatues,
 		people,
 		arms,

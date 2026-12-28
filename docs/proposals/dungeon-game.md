@@ -201,22 +201,26 @@ A hit resolves in order:
 - The god is who the player worships, present as a statue in the player's home. The player has
   no guild of their own.
 - The choice is fixed for the whole playthrough.
-- A playthrough starts with a screen where the player moves among the fighting styles, one for each god, and
-  chooses one. The god is what gives the style its look and its gift.
+- A playthrough starts with a screen where the player moves among the gods and chooses one, seeing the gear, the
+  branch of magic and how hard the start is.
 - The character then appears inside the Guild, in front of the counter, with leather armor and the gift of the god.
 - Every god gives a weapon and a spell, and has one branch of magic. At most two gods share a weapon or a branch,
   and no pair of both comes twice.
-- The church of the city is one short room with a single statue, of no god in particular. The character wakes up
-  there after a fall.
+- The church of the city is one short room with a single statue, a kind winged guardian who is no god in particular.
+  The character wakes up there after a fall, and one box tells what was lost and what is owed.
 - Each floor city has a church to a single god, who may not be the player's. Two
   floor cities in a row never share a god.
 
 **Proposed**
 
-- The styles screen opens by itself once the character is created, and shows one style at a time: its name, the
-  character with the gift in their hands, the spells and their branch, the blessing, the attribute that grows
-  faster, a warning when it is a hard start, and the statue of the god behind it all. There are no groups and no
-  filter. The order goes from the easiest to understand to the strangest, and lives in `FIGHTING_STYLES`.
+- The first screen opens by itself once the character is created, and shows one god at a time with very little
+  text: the statue of the god beside the character with the gift in their hands, the name of the god, a row for each piece of
+  gear, the branch of magic with its round emblem, and how hard the start is. The first spell, the blessing and the
+  attribute that grows faster are told when the gift is received and in the wiki. The order goes from the easiest to
+  understand to the strangest, and lives in `STYLE_ORDER`.
+- How hard a start is has three levels, easy, normal and hard, each with its own drawing. `START_LEVELS` has the one of
+  every god, taken from the falls and the floors of the first five trips that `balance.ts levels` measures.
+- Each branch of magic has a round emblem, shown wherever its name goes beside a spell.
 - Choosing asks once more, and the question opens on going back, since it lasts the whole playthrough.
 - The statue at home is of the god chosen. A playthrough saved with no god opens the screen when it loads, and one
   begun long ago finds the weapon in the bag or the chest.
@@ -1967,16 +1971,16 @@ The mode is chosen when a playthrough starts.
 
 The game teaches by doing, with short prompts and no separate tutorial.
 
-| Minute | What happens                                                 | What it teaches                 |
-| ------ | ------------------------------------------------------------ | ------------------------------- |
-| 0      | The player walks among the church's statues and prays to one | Moving, choosing a god          |
-| 3      | The Guild registers the character                            | Jobs                            |
-| 5      | Floor 1: a few enemies in each room                          | Attack, dodge, block, stamina   |
-| 12     | Floors 2 and 3, with the first chest and the first camp      | Loot, wounds, resting, the glow |
-| 20     | The bag and the wounds suggest going back                    | Deciding when to return         |
-| 22     | Crystals are sold and the job is paid                        | Money, reputation               |
-| 25     | In the borrowed room, the statue applies the experience      | Attributes and their letters    |
-| 28     | Going down again, clearly stronger, with a shortcut to open  | The loop of the whole game      |
+| Minute | What happens                                                | What it teaches                 |
+| ------ | ----------------------------------------------------------- | ------------------------------- |
+| 0      | The player looks at the gods on one screen and chooses one  | Choosing a god                  |
+| 3      | The Guild registers the character                           | Jobs                            |
+| 5      | Floor 1: a few enemies in each room                         | Attack, dodge, block, stamina   |
+| 12     | Floors 2 and 3, with the first chest and the first camp     | Loot, wounds, resting, the glow |
+| 20     | The bag and the wounds suggest going back                   | Deciding when to return         |
+| 22     | Crystals are sold and the job is paid                       | Money, reputation               |
+| 25     | In the borrowed room, the statue applies the experience     | Attributes and their letters    |
+| 28     | Going down again, clearly stronger, with a shortcut to open | The loop of the whole game      |
 
 - The Guild lends the first room. The character starts with leather armor, gets the first weapon
   from their god, and the basic bag and two potions from the Guild.

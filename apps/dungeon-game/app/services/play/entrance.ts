@@ -85,7 +85,7 @@ export class Entrance {
 		this.#play.screens.close(TITLE_ID);
 	}
 
-	/** Goes from the title to the choice of a way to fight. */
+	/** Goes from the title to the choice of a god. */
 	async #chooseStyle(): Promise<void> {
 		await this.#play.screens.open(STYLES_ID);
 		this.#closeTitle();

@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/kagutsuchi.png
 ---
 
-Acá te despertás cuando te [[Caer|caés]]. Es una sola sala, con una estatua grande en el medio: una figura encapuchada, sin cara y con las manos abiertas. No es de ningún dios, así que es de todos.
+Acá te despertás cuando te [[Caer|caés]]. Es una sola sala, con una estatua sobre el altar: una figura guardiana de alas altas y ojos cerrados, que sostiene una luz dorada chiquita contra el pecho. No es ningún dios, así que cuida a todos.
 
 Alguien de [[El Gremio]] te trae desde la mazmorra y te deja delante de ella, con las [[Heridas|heridas]] curadas. Qué perdés, y cómo recuperarlo, está en [[Caer]].
 

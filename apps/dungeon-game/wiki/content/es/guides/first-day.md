@@ -10,11 +10,11 @@ Del Gremio a tu propia cama, paso a paso.
 
 La línea de arriba de la pantalla dice qué es lo próximo, y una **flecha dorada** te muestra dónde está. En el pueblo, cada lugar donde hay algo para hacer tiene su nombre en un cartel arriba de la puerta.
 
-## 1. Elegí cómo pelear
+## 1. Elegí tu dios
 
-Lo primero que ves es una pantalla con los {{facts.gods}} estilos de pelea, uno por cada dios. Pasá de uno a otro con izquierda y derecha, y mirá todos los que quieras. Cuando elegís uno, el juego te lo pregunta de nuevo, porque dura toda la partida. Tu dios te da tu primera arma y tu primer hechizo.
+Lo primero que ves es una pantalla con los {{facts.gods}} dioses. Cada uno muestra el equipo que te da, su rama de magia y qué tan difícil es el comienzo. Pasá de uno a otro con izquierda y derecha, y mirá todos los que quieras. Cuando elegís uno, el juego te lo pregunta de nuevo, porque dura toda la partida. Tu dios te da tu primera arma y tu primer hechizo.
 
-Si no sabés cuál, elegí **Espada y escudo**, de [[Týr]], o **Lanza y escudo**, de [[Atenea]]. Los dos te dan un escudo, y un escudo perdona mucho. Los demás están en [[Elegir un dios]].
+Si no sabés cuál, elegí uno con un comienzo fácil, o uno que te dé un escudo, que perdona mucho. Están todos en [[Elegir un dios]].
 
 ## 2. Anotate en el Gremio
 

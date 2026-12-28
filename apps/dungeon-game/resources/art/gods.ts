@@ -26,6 +26,7 @@ import { burn } from "./fire";
 import { band, grain, Sketch } from "./sketch";
 import { carveAmaterasu } from "./statues/amaterasu";
 import { carveCernunnos } from "./statues/cernunnos";
+import { carveGuardian } from "./statues/guardian";
 import { carveHades } from "./statues/hades";
 import { carveHephaestus } from "./statues/hephaestus";
 import { carveLoki } from "./statues/loki";
@@ -906,6 +907,13 @@ export const GOD_STATUES: Readonly<Record<GodId, Drawing>> = {
 	odin: { detail: 2, grid: carveOdin().grid(), palette: STATUE_COLORS },
 	loki: { detail: 2, grid: carveLoki().grid(), palette: STATUE_COLORS },
 	hephaestus: { detail: 2, grid: carveHephaestus().grid(), palette: STATUE_COLORS },
+};
+
+/** The guardian of the church, the same for everybody. */
+export const GUARDIAN: Drawing = {
+	detail: 2,
+	grid: carveGuardian().grid(),
+	palette: STATUE_COLORS,
 };
 
 /** What stands on the pedestal at home until a god is chosen. */

@@ -1,6 +1,6 @@
 The god of thunder. He is for those who want every hit to count.
 
-His is a hard start: the hammer is slow, it takes both hands, and you have no shield.
+The hammer is slow, it takes both hands, and you have no shield.
 
 ## His gift
 

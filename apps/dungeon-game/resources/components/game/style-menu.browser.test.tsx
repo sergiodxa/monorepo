@@ -1,5 +1,5 @@
 /**
- * The choice of a way to fight on every page it has to fit in: each style is whole with nothing to scroll, in
+ * The choice of a god on every page it has to fit in: each style is whole with nothing to scroll, in
  * every language, and the keys of a menu go through the row.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -80,6 +80,7 @@ describe.each([
 ])("on a page of $width by $height", ({ height, isTouch, width }) => {
 	test.each(["en", "es"] as const)("every style is whole in %s", async (language) => {
 		await page.viewport(width, height);
+		let arrows = new Set<number>();
 		for (let god of STYLE_ORDER) {
 			let dialog = await open(god, { language, isTouch });
 			expect(dialog.scrollHeight, god).toBeLessThanOrEqual(dialog.clientHeight);
@@ -92,7 +93,9 @@ describe.each([
 				expect(box.left, `${god}: ${part.textContent}`).toBeGreaterThanOrEqual(0);
 				expect(box.right, `${god}: ${part.textContent}`).toBeLessThanOrEqual(width);
 			}
+			arrows.add(dialog.querySelector("[data-beside]")!.getBoundingClientRect().top);
 		}
+		expect(arrows.size, "places of the arrows").toBe(1);
 	});
 });
 

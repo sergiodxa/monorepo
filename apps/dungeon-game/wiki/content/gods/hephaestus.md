@@ -1,6 +1,6 @@
 The god of the forge. He is for those who like one good weapon and take care of it.
 
-His is a hard start: the hammer is slow, it takes both hands, and you have no shield.
+The hammer is slow, it takes both hands, and you have no shield.
 
 ## His gift
 

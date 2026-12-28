@@ -10,11 +10,11 @@ From the Guild to your own bed, step by step.
 
 The line at the top of the screen says what comes next, and a **golden arrow** shows where it is. In town, every place with something to do has its name on a board over the door.
 
-## 1. Choose how to fight
+## 1. Choose your god
 
-The first thing you see is a screen with the {{facts.gods}} fighting styles, one for each god. Go from one to the next with left and right, and look at as many as you like. When you choose one the game asks again, since it lasts the whole game. Your god gives you your first weapon and your first spell.
+The first thing you see is a screen with the {{facts.gods}} gods. Each shows the gear you get, a branch of magic and how hard the start is. Go from one to the next with left and right, and look at as many as you like. When you choose one the game asks again, since it lasts the whole game. Your god gives you your first weapon and your first spell.
 
-If you do not know which one, take **Sword and shield**, from [[Týr]], or **Spear and shield**, from [[Athena]]. Both give you a shield, and a shield forgives a lot. The rest are in [[Choosing a god]].
+If you do not know which one, take one whose start is easy, or one who gives you a shield, which forgives a lot. All of them are in [[Choosing a god]].
 
 ## 2. Register at the Guild
 

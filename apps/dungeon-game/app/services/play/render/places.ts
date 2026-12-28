@@ -201,10 +201,10 @@ export function roomsInside({ place: where, room, rooms }: Game): (Vector & { ro
 	}));
 }
 
-/** The great statue of the church, on its step under the rose window. */
+/** The guardian of the church, on its pedestal under the rose window. */
 function idolOf({ context }: Brush, { artwork, game }: Scene): Standing[] {
 	if (game.building !== "church") return [];
-	let picture = artwork.greatStatue("faceless") ?? artwork.statues.none;
+	let picture = artwork.statues.guardian;
 	let { height, width } = sizeOf(picture);
 	let { x, y } = STATUE_SPOT;
 	return [{ y, draw: () => place(context, picture, snap(x - width / 2), y - height) }];

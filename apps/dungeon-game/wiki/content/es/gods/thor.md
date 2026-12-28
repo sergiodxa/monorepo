@@ -1,6 +1,6 @@
 El dios del trueno. Es para quienes quieren que cada golpe valga.
 
-Es un comienzo difícil: el martillo es lento, ocupa las dos manos y no tenés escudo.
+El martillo es lento, ocupa las dos manos y no tenés escudo.
 
 ## Su regalo
 

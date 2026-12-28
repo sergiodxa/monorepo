@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons, the gods and the ways to play them. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|allies|illusion|mages|books|named|ambush|spells|lives|ways|branches|company|belts]`, and
+ * the money, the weapons, the gods and the ways to play them. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts|levels|allies|illusion|mages|books|named|ambush|spells|lives|ways|branches|company|belts]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,6 +13,7 @@ import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import type { StartLevel } from "../services/game/gods";
 import type { GuildmateId } from "../services/game/guildmates/cast";
 import type { SpellId, SpellRank } from "../services/game/magic/spells";
 import type { GodId, PotionKind, UniqueId, WeaponKind } from "../services/game/types";
@@ -1073,6 +1074,64 @@ async function reportStarts({
 	sayStuck(all.flat());
 }
 
+/** The trips of somebody new, before the shop and the statue at home make up for what a gift lacks. */
+const NEWCOMER_TRIPS = 5;
+
+/**
+ * Where a start stops being easy and where it is hard: the share of those trips that ends in a fall, and the
+ * floors below which it is hard anyway. They sit in gaps of the list, so look at them when gods change.
+ */
+const START_CUTS = { normal: 0.2, hard: 0.275, floors: 6 } as const;
+
+/** The level the first trips give to a start: how often they end in a fall, and how deep they get. */
+function startLevelFor({ deepest, falls }: { deepest: number; falls: number }): StartLevel {
+	if (falls >= START_CUTS.hard || deepest < START_CUTS.floors) return "hard";
+	return falls >= START_CUTS.normal ? "normal" : "easy";
+}
+
+/** The people somebody new plays like. */
+const NEWCOMERS: ReadonlyArray<SkillName> = ["average", "clumsy"];
+
+/**
+ * The first trips of a new character of each god, the easiest start first. A start is as hard as the share
+ * of its trips that end in a fall, and the deepest floor tells apart who falls for going further.
+ */
+async function reportLevels({ changes, gods, jobs, learns, seeds }: Options): Promise<void> {
+	let { START_LEVELS } = await import("../services/game/gods");
+	let groups = gods.flatMap((god) =>
+		NEWCOMERS.map((skill) => ({
+			person: { skill, god },
+			trips: NEWCOMER_TRIPS,
+			changes,
+			learns,
+		})),
+	);
+	let all = await playAll(groups, seeds, jobs);
+	let rows = gods.map((god, index) => {
+		let mine = NEWCOMERS.map((_, at) => all[index * NEWCOMERS.length + at]!);
+		let falls = mine.map((played) => mean(played.flat().map(({ fell }) => Number(fell))));
+		let first = mean(mine.flat().map(([trip]) => Number(trip?.fell === true)));
+		let deepest = mean(mine.flat().map((trips) => trips.at(-1)?.deepest ?? 0));
+		return { god, falls, first, deepest, all: mean(falls), stuck: mine.flat() };
+	});
+	let percent = (share: number) => `${Math.round(100 * share)}%`;
+	let ranked = [...rows].sort((a, b) => a.all - b.all);
+	say(`\n== first ${NEWCOMER_TRIPS} trips, ${seeds} characters of each god and person`);
+	table(
+		["god", "falls", ...NEWCOMERS, "first trip", "deepest", "level", "level now"],
+		ranked.map(({ all: share, deepest, falls, first, god }) => [
+			god,
+			percent(share),
+			...falls.map(percent),
+			percent(first),
+			deepest.toFixed(1),
+			startLevelFor({ deepest, falls: share }),
+			START_LEVELS[god],
+		]),
+	);
+	sayStuck(rows.flatMap(({ stuck }) => stuck));
+}
+
 /** The spells that call skeletons. */
 const BONES = ["skeleton-warrior", "skeleton-archer", "skeleton-mage"] as const;
 
@@ -1810,6 +1869,7 @@ const REPORTS = {
 	hands: reportHands,
 	gods: reportGods,
 	starts: reportStarts,
+	levels: reportLevels,
 	allies: reportAllies,
 	illusion: reportIllusion,
 	mages: reportMages,

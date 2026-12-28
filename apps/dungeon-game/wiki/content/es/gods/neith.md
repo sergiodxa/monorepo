@@ -1,6 +1,6 @@
 La diosa de la caza y del telar. Es para quienes prefieren una pelea que termina antes de empezar.
 
-Es un comienzo difícil: peleás de lejos y sin escudo.
+Peleás de lejos y sin escudo.
 
 ## Su regalo
 
