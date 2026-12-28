@@ -5,6 +5,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Condition } from "../creatures/creature";
 import type { Drawing } from "../item";
 import type { Grid, Palette } from "../sprite";
 import type { CreatureId } from "../studio/sheet";
@@ -20,6 +21,8 @@ export interface AllyLook {
 	face: Drawing;
 	/** The creature it is drawn as, whose sheet is painted while its spell is known. */
 	creature?: CreatureId;
+	/** The other ways that creature looks in a fight, each with a sheet painted at the same time. */
+	conditions?: ReadonlyArray<Condition>;
 	/** Whether it is drawn as the character, with their own body, clothes and gear. */
 	isTwin?: boolean;
 	/** The four frames of its walk, at 16 by 24 pixels. */

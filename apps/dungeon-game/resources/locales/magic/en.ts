@@ -18,6 +18,7 @@ import lightning from "./en/lightning";
 import nature from "./en/nature";
 import necromancy from "./en/necromancy";
 import runes from "./en/runes";
+import water from "./en/water";
 import wind from "./en/wind";
 
 /** The texts of each branch. */
@@ -34,6 +35,7 @@ const BRANCHES = {
 	runes,
 	illusion,
 	forge,
+	water,
 };
 
 export default {

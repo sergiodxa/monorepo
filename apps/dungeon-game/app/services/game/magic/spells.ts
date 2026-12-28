@@ -38,10 +38,10 @@ export type SpellRank = (typeof SPELL_RANKS)[number];
 
 /**
  * What a level gives a spell: an effect of the list shared with equipment, `reach`, which makes the
- * spell's own shape larger, or what an ally learns: to last longer, to give a hit back,
- * and to stand in the way of one meant for the character.
+ * spell's own shape larger, `soak`, which wets foes for longer, or what an ally learns: to last longer, to
+ * give a hit back, and to stand in the way of one meant for the character.
  */
-export type SpellEffect = EffectId | "reach" | "endure" | "reflect" | "cover";
+export type SpellEffect = EffectId | "reach" | "soak" | "endure" | "reflect" | "cover";
 
 /** An effect and the level that gives it. */
 export interface Improvement {

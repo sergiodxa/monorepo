@@ -7,10 +7,9 @@
  */
 
 import type { Ally } from "~/app/services/game/allies/state";
-import type { CreaturePose } from "~/resources/art/creatures/creature";
+import type { Condition, CreaturePose } from "~/resources/art/creatures/creature";
 import type { CreatureId } from "~/resources/art/studio/sheet";
 
-import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 
@@ -25,7 +24,7 @@ import { FLASH, placeOf } from "./drawing";
 function postureOf(ally: Ally, time: number): { pose: CreaturePose; frame: number } {
 	let { action, walked } = ally;
 	if (action.kind === "windup") {
-		return { pose: "signal", frame: action.time < ALLIES[ally.kind].windup * 0.3 ? 0 : 1 };
+		return { pose: "signal", frame: action.time < ally.form.windup * 0.3 ? 0 : 1 };
 	}
 	if (action.kind === "strike") return { pose: "attack", frame: action.time < 0.08 ? 0 : 1 };
 	if (action.kind === "stagger") return { pose: "stagger", frame: 0 };
@@ -34,12 +33,19 @@ function postureOf(ally: Ally, time: number): { pose: CreaturePose; frame: numbe
 	return { pose: "idle", frame: Math.floor(time * POSES.idle.rate) % POSES.idle.frames };
 }
 
-/** The shadow and the figure of an ally drawn as a creature, in white for the instant of a hit. */
-export function asCreature(id: CreatureId): Pick<AllyDrawing, "draw" | "shadow"> {
+/**
+ * The shadow and the figure of an ally drawn as a creature, in white for the instant of a hit. `conditionOf` says
+ * what changes how it looks now, for one that has more than one attack.
+ */
+export function asCreature(
+	id: CreatureId,
+	conditionOf: (ally: Ally) => Condition = () => ({}),
+): Pick<AllyDrawing, "draw" | "shadow"> {
 	return {
 		shadow: CREATURES[id].shadow,
 		draw: (brush, { time }, ally) => {
-			let look = { id, coat: "common", condition: {}, isGiant: brush.isGiant } as const;
+			let condition = conditionOf(ally);
+			let look = { id, coat: "common", condition, isGiant: brush.isGiant } as const;
 			drawLookAt(brush, look, placeOf(ally, time), {
 				...postureOf(ally, time),
 				facing: ally.facing,

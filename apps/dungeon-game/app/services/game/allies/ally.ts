@@ -51,7 +51,9 @@ export interface RunNumbers {
 export interface SlamNumbers {
 	/** Where the first lands: on the ally, or on its foe. */
 	at: "self" | "hero";
+	/** How far each reaches, and how far once its spell has it reach further, for one that can. */
 	radius: number;
+	wider?: number;
 	/** How many land, the seconds between two and how far apart they are. */
 	count: number;
 	gap: number;
@@ -246,4 +248,6 @@ export interface AllyData {
 	runs?: RunNumbers;
 	slams?: SlamNumbers;
 	dives?: { radius: number };
+	/** Its other attacks, each as what it changes of these numbers; none takes the shot of the first. */
+	also?: ReadonlyArray<Partial<AllyData>>;
 }

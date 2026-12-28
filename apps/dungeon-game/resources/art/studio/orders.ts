@@ -30,6 +30,7 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	"bull-devotee": ["isBare"],
 	risen: ["phase", "isBare", "weapon"],
 	guardian: ["phase"],
+	cyclops: ["phase"],
 	minotaur: ["phase"],
 	arachne: ["phase"],
 	hydra: ["phase"],

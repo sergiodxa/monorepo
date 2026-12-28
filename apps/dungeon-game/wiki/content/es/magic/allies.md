@@ -13,6 +13,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **Los alzados**: [[Alzar caído]] trae de vuelta al último enemigo que venciste, con sus propios ataques.
 - **Animales**: el [[Lobo (hechizo)|Lobo]], el [[Halcón]], el [[Oso]] y el [[Ciervo blanco]].
 - **El guardián**: el [[Guardián rúnico]] se queda donde salió y tira desde ahí.
+- **El cíclope**: el [[Cíclope]] tira rocas de lejos y le da un pisotón a quien se acerca.
 - **El doble**: el [[Doble]] pelea con el arma que tenés en las manos.
 - **La armadura**: la [[Armadura viviente]] recibe golpes por vos.
 

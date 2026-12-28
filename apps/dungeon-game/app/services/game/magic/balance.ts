@@ -117,6 +117,9 @@ export const BURN = 2.5;
 /** Seconds a foe is slowed after a spell that slows touches it. */
 export const SLOWED = 2;
 
+/** Seconds a foe stays soaked after a spell of water touches it, and once that spell soaks for longer. */
+export const SOAKED = { brief: 3, long: 6 } as const;
+
 /** Seconds a hit leaves a foe open: a plain one, one that repeats, and the ones that stun. */
 export const OPENING = { plain: 0.3, repeated: 0.12 } as const;
 

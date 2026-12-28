@@ -73,7 +73,7 @@ export interface Craft {
 /** What a kind of place does besides hitting whoever is inside. */
 export interface ZoneRules {
 	/** What it does all the time; answers the mana it gives back, when it gives any. */
-	tend?: (world: SpellWorld, zone: SpellZone, seconds: number) => number | void;
+	tend?: (world: SpellWorld, zone: SpellZone, seconds: number, field: SpellField) => number | void;
 	/** The way it pushes a foe, or null to leave it where it is. */
 	push?: (zone: SpellZone, foe: Vector) => Vector | null;
 	/** Whether its first touch stuns a foe, once its spell stuns. */

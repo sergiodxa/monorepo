@@ -123,8 +123,14 @@ export function canRise(species: FoeSpecies): boolean {
 	return !isBoss(species) && !isLone(species) && formsOf(species).length > 0;
 }
 
-/** Everything an ally fights as: its own numbers, or the attacks of the species it was. */
+/** The attacks an ally declares: its own numbers, and each of the others over them. */
+function ownForms({ also = [], ...own }: AllyData): readonly AllyData[] {
+	let { shot: _shot, ...rest } = own;
+	return [own, ...also.map((other) => ({ ...rest, ...other }))];
+}
+
+/** Everything an ally fights as: its own attacks, or those of the species it was. */
 export function numbersOf(kind: AllyKind, species: FoeSpecies | null): readonly AllyData[] {
-	if (species === null || !canRise(species)) return [ALLIES[kind]];
+	if (species === null || !canRise(species)) return ownForms(ALLIES[kind]);
 	return formsOf(species);
 }

@@ -22,6 +22,7 @@ import { LIGHTNING_ANIMATIONS } from "./lightning";
 import { NATURE_ANIMATIONS } from "./nature";
 import { NECROMANCY_ANIMATIONS } from "./necromancy";
 import { RUNE_ANIMATIONS } from "./runes";
+import { WATER_ANIMATIONS } from "./water";
 import { WIND_ANIMATIONS } from "./wind";
 
 /** The animations of the spells of each branch. */
@@ -38,6 +39,7 @@ const ANIMATIONS = {
 	runes: RUNE_ANIMATIONS,
 	illusion: ILLUSION_ANIMATIONS,
 	forge: FORGE_ANIMATIONS,
+	water: WATER_ANIMATIONS,
 } as const satisfies {
 	readonly [Id in keyof Branches]: Readonly<
 		Record<keyof Branches[Id]["spells"], Readonly<Record<string, Animation>>>

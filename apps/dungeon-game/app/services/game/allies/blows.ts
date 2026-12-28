@@ -19,6 +19,7 @@ import type { Ally } from "./state";
 
 import { ALLY_EFFECTS } from "./balance";
 import { hitFoe } from "./hits";
+import { hasEffect } from "./state";
 
 /** How wide a figure is for a blow that lands near it. */
 const WIDE = 6;
@@ -90,7 +91,8 @@ function blowNow({ time, seconds }: Going, { count, gap }: { count: number; gap:
 
 /** Lands the blow of a slam that falls in this step. */
 function slam(game: Game, ally: Ally, { slams }: AllyData, going: Going): void {
-	let { count, gap, radius } = slams!;
+	let { count, gap, radius: least, wider = least } = slams!;
+	let radius = hasEffect(ally, "reach") ? wider : least;
 	let index = blowNow(going, { count, gap });
 	if (index === null) return;
 	let spot = spotOf(ally, slams!, { aim: going.aim, index });

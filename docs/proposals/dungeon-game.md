@@ -642,11 +642,11 @@ The feats of each god:
   practice, above floor 25 too.
 - One elemental comes with the character at a time, whichever its branch: calling another replaces it. It can
   stand beside skeletons and animals, which keep one for each spell.
-- The magic grows to twelve branches and forty-eight spells, as [told below](#the-newest-branches).
+- The magic grows to thirteen branches and fifty-two spells, as [told below](#the-newest-branches).
 
 **Proposed**
 
-- There are forty-eight spells in twelve branches, one of each rank in every branch:
+- There are fifty-two spells in thirteen branches, one of each rank in every branch:
 
 | Element    | Basic            | Advanced        | Superior       | Ancestral         |
 | ---------- | ---------------- | --------------- | -------------- | ----------------- |
@@ -662,6 +662,7 @@ The feats of each god:
 | Runes      | Blast Rune       | Binding Rune    | Runic Circle   | Rune Guardian     |
 | Illusion   | Decoy            | Invisibility    | Confusion      | Double            |
 | Forge      | Enchanted Edge   | Floating Shield | Rain of Swords | Living Armor      |
+| Water      | Water Jet        | Geyser          | Tidal Wave     | Cyclops           |
 
 - What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
 
@@ -706,6 +707,10 @@ The feats of each god:
 | Floating Shield   | A shield turns around the character and stops the next hit that gets past their own guard                                                | Pushes; hits back; two shields                                                      |
 | Rain of Swords    | Seven swords fall over an area with the damage type of the weapon held                                                                   | Wider; stuns; eleven swords; they stay in the floor and cut                         |
 | Living Armor      | Calls an empty armor with a hammer, which foes turn to                                                                                   | Lasts longer; stops hits for the character; stuns; gives hits back                  |
+| Water Jet         | A burst of water that pushes a little and leaves its foe soaked                                                                          | Soaks for longer; pierces                                                           |
+| Geyser            | The floor bubbles under a foe, and a column of water bursts there, which stuns and soaks                                                 | Soaks for longer; wider; up to three                                                |
+| Tidal Wave        | A wide wave takes foes along until a wall, where they crash                                                                              | Soaks for longer; stuns against walls; wider; a second wave                         |
+| Cyclops           | Calls a slow giant that throws rocks from afar and stamps on whoever is close, whose splash soaks                                        | Soaks for longer; stuns; a wider splash; two rocks                                  |
 
 - **The forge** is called Forging in the game, so nothing confuses it with the stratum of the same name or with the
   smith. Its strength is the weapon in the hands instead of magic: its material, the attribute it trains and the
@@ -717,6 +722,10 @@ The feats of each god:
   a direction takes it from 24 pixels to 140 in 0.9 seconds. Under a foe one goes off after half a second wherever that
   foe goes, and otherwise as soon as somebody steps on it. Three wait for 40 seconds, and the oldest makes room. The
   small ones a roll leaves from level 10 wait apart, two of them for 10 seconds, cost nothing and train nothing.
+- **Water** leaves foes soaked for three seconds, or six from level 5 on. A soaked foe takes 25% more from hits of
+  lightning and ice, 15% more if it is a boss, and neither burns nor catches fire until it dries. Hits of allies and
+  companions count too. A tidal wave carries a foe at its own speed and hurts it again at the wall. Heavy foes and
+  bosses let it pass with a shove, and those fixed to the floor stay put.
 - **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
   Past that it still hurts whoever is around.
 - **Summoned allies** fight by themselves and have their own life. Each spell has one ally at a time:
@@ -763,7 +772,7 @@ The feats of each god:
 - The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
   5,000 for a superior one from floor 12 on and 15,000 for an ancestral one from floor 25 on. The floor is the
   deepest one reached. The branches that have a spell of a rank take turns, so each one has its day in every
-  rank within eight days, and every other day
+  rank within thirteen days, and every other day
   Nina tells which book arrives the next morning. 5% of the chests also hold a grimoire, of any branch.
 - Half of the books in chests are of the branch of the character's god, each of those once, and the rest of any.
 - Whoever worships a god of magic learns more from chests, so a mage does not
@@ -775,10 +784,10 @@ The feats of each god:
 - The bookcase at home is a library: it keeps one grimoire of each spell, takes no room from the bag or the chest,
   and is safe when the character falls. Reading a book there teaches its spell and spends it, and it can go back to
   the bag. A book in it counts as owned, so neither Nina nor the chests offer it again.
-  - One board shows the collection, 12 branches by 4 ranks: the book, its faded cover once it is gone, or a dark gap
+  - One board shows the collection, 13 branches by 4 ranks: the book, its faded cover once it is gone, or a dark gap
     that only tells branch and rank. Each one remembers where the first came from: a chest and its floor, the shop
     or the god.
-  - It gives no coins and no bonus, neither for a branch nor for all 48.
+  - It gives no coins and no bonus, neither for a branch nor for all 52.
   - The button uses whatever is closest, the bookcase as any other thing.
 - The list for fire:
 
@@ -801,7 +810,7 @@ The feats of each god:
 
 **Agreed**
 
-The ancestral spells and the four newest branches are built, and the gods who teach those branches are still to come. Every ally follows the same rules: it grows with the
+The ancestral spells and the five newest branches are built, and the gods who teach those branches are still to come. Every ally follows the same rules: it grows with the
 level of its spell and the character's magic, or their weapon for the living armor, answers hits with the effects of the armor, and takes orders.
 
 - The ancestral spells of the first eight branches:
@@ -818,7 +827,7 @@ level of its spell and the character's magic, or their weapon for the living arm
 | Necromancy | Raise the Fallen  | The last foe beaten rises and fights for the character, never a boss nor its traits as a champion |
 
 - The seven that count as elementals are fire, ice, thunder, air, light, the golem and the shadow.
-- The four newest branches, each with a god who will teach it:
+- The five newest branches, each with a god who will teach it:
 
 | Branch   | God        | Basic          | Advanced        | Superior       | Ancestral     |
 | -------- | ---------- | -------------- | --------------- | -------------- | ------------- |
@@ -826,6 +835,7 @@ level of its spell and the character's magic, or their weapon for the living arm
 | Runes    | Odin       | Blast Rune     | Binding Rune    | Runic Circle   | Rune Guardian |
 | Illusion | Loki       | Decoy          | Invisibility    | Confusion      | Double        |
 | Forge    | Hephaestus | Enchanted Edge | Floating Shield | Rain of Swords | Living Armor  |
+| Water    | Poseidon   | Water Jet      | Geyser          | Tidal Wave     | Cyclops       |
 
 - **Nature** is played with a pack, and its damage is physical, so it works where the elements do not. The wolf
   is fast, cuts, and chases whoever flees or stays far. The hawk pierces from the air, is hard to hit and shows
@@ -1124,14 +1134,14 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 **Proposed**
 
-- Three types come from weapons and seven from magic:
+- Three types come from weapons and eight from magic:
 
-| Type                                               | Comes from                                              |
-| -------------------------------------------------- | ------------------------------------------------------- |
-| Slash                                              | Short, long and heavy swords; the skeleton warrior      |
-| Pierce                                             | Dagger, spear, trident, bow; the skeleton archer        |
-| Blunt                                              | Hammer, sling, cestus, fists, staff, scepter, the golem |
-| Fire, ice, lightning, wind, earth, light, darkness | Their spells; poison counts as darkness                 |
+| Type                                                      | Comes from                                              |
+| --------------------------------------------------------- | ------------------------------------------------------- |
+| Slash                                                     | Short, long and heavy swords; the skeleton warrior      |
+| Pierce                                                    | Dagger, spear, trident, bow; the skeleton archer        |
+| Blunt                                                     | Hammer, sling, cestus, fists, staff, scepter, the golem |
+| Fire, ice, lightning, wind, earth, light, darkness, water | Their spells; poison counts as darkness                 |
 
 | Floors  | Common foes               | Champions, wanderers and guardians | Bosses                                |
 | ------- | ------------------------- | ---------------------------------- | ------------------------------------- |

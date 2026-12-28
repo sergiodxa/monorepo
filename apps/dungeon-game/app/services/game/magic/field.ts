@@ -22,7 +22,7 @@ import type { FallKind, ZoneKind } from "./branches/index";
 import type { SpellEffect, SpellId } from "./spells";
 
 import { nearestTo } from "./aim";
-import { BOUNCE, BURN, EXPLOSION, GEAR_ZONE, OPENING, SLOWED, SPELL_PUSH } from "./balance";
+import { BOUNCE, BURN, EXPLOSION, GEAR_ZONE, OPENING, SLOWED, SOAKED, SPELL_PUSH } from "./balance";
 import { FALLS, ZONES } from "./branches/crafts";
 import { BRANCHES } from "./branches/index";
 import { STORM } from "./branches/lightning/balance";
@@ -155,6 +155,15 @@ export interface SpellBolt extends Vector {
 	bounces: number;
 }
 
+/** What the places of one wave share: the way they go, and the foes they take along. */
+export interface Current {
+	velocity: Vector;
+	/** The place that carries each foe, by its id, since a foe goes with only one of them. */
+	taken: Map<number, SpellZone>;
+	/** The foes it has already thrown against a wall. */
+	crashed: Set<number>;
+}
+
 /** A place that hurts whoever is inside, again and again. */
 export interface SpellZone extends Vector {
 	kind: ZoneKind;
@@ -163,6 +172,7 @@ export interface SpellZone extends Vector {
 	half: Vector;
 	/** How far it reaches from there; infinite for one that fills the room. */
 	radius: number;
+	/** Seconds since it began; under zero for one that has yet to. */
 	time: number;
 	length: number;
 	every: number;
@@ -172,6 +182,8 @@ export interface SpellZone extends Vector {
 	chase: number;
 	/** When each foe can be hit again, by its id. */
 	next: Map<number, number>;
+	/** The wave it is part of, for one that crosses the room. */
+	current?: Current;
 }
 
 /** Something that lands on a point after a moment; the page shows where from the start. */
@@ -239,6 +251,8 @@ function distanceTo(zone: SpellZone, { x, y }: Vector): number {
 /** What stays on a foe after a cast touches it. */
 function lastingOf({ effects, spell }: Cast): HitEffects {
 	let lasting: HitEffects = {};
+	let { damage } = BRANCHES[SPELLBOOK[spell].element];
+	if (damage === "water") lasting.soak = SOAKED[effects.has("soak") ? "long" : "brief"];
 	if (effects.has("burn")) lasting.burn = BURN;
 	if (effects.has("slow")) lasting.slow = SLOWED;
 	let poison = effects.has("poison") ? SPELLBOOK[spell].poison : undefined;
@@ -453,7 +467,7 @@ export class SpellField {
 			return false;
 		}
 		if (zone.chase > 0) this.#follow(world, zone, seconds);
-		this.#listener.restored(rules.tend?.(world, zone, seconds) ?? 0);
+		this.#listener.restored(rules.tend?.(world, zone, seconds, this) ?? 0);
 		if (rules.isQuiet === true) return true;
 		let { foes } = world.room;
 		for (let foe of foes) {

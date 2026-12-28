@@ -107,7 +107,10 @@ describe("a trip that goes on", () => {
 	test("keeps every spell and every ally that stays, whatever their branches", async () => {
 		for (let first = 0; first < SPELLS.length; first += 3) {
 			let known = SPELLS.slice(first, first + 3);
-			let magic = { ...noMagic(), slots: known.map((spell) => ({ spell, level: 21, uses: 4 })) };
+			let slots = noMagic().slots.map((_, index) =>
+				index < known.length ? { spell: known[index]!, level: 21, uses: 4 } : null,
+			);
+			let magic = { ...noMagic(), slots };
 			let game = goTo(27, { magic, deepest: 30 });
 			game.lastBeaten = "wolf";
 			for (let kind of ALLY_KINDS.filter((one) => known.includes(ALLIES[one].spell)))

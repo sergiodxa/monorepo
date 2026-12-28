@@ -29,6 +29,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-runes.png) Las **runas** esperan en el piso y responden a quien tenés encima: [[Runa explosiva]], [[Runa de atadura]], [[Círculo rúnico]] y el [[Guardián rúnico]], que pelea a tu lado.
 - ![](/images/items/branch-illusion.png) La **ilusión** engaña: [[Señuelo]], [[Invisibilidad]], [[Confusión]] y el [[Doble]], que pelea a tu lado.
 - ![](/images/items/branch-forge.png) El **forjado** trabaja con el arma que tenés en las manos: [[Filo encantado]], [[Escudo flotante]], [[Lluvia de espadas]] y la [[Armadura viviente]], que pelea a tu lado.
+- ![](/images/items/branch-water.png) El **agua** moja y arrastra, y después el rayo y el hielo lastiman más: [[Chorro de agua]], [[Géiser]], [[Maremoto]] y el [[Cíclope]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 

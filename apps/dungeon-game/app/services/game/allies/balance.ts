@@ -84,6 +84,8 @@ export const ALLY_EFFECTS = {
 	burn: 1.5,
 	/** Seconds a foe is slowed. */
 	slow: 2,
+	/** Seconds a foe is soaked by any hit of one that has learned to. */
+	soak: 5,
 	/** The second of two leaps in a row: its share of the power and of the wounds, and of the signal. */
 	again: { share: 0.6, windup: 0.5 },
 	/** What the life of an ally that lasts longer is multiplied by. */

@@ -12,6 +12,7 @@ import type { AllyData } from "../ally";
 import { AIR_ELEMENTAL } from "./air-elemental";
 import { ARCHER } from "./archer";
 import { BEAR } from "./bear";
+import { CYCLOPS } from "./cyclops";
 import { DECOY } from "./decoy";
 import { DOUBLE } from "./double";
 import { FIRE_ELEMENTAL } from "./fire-elemental";
@@ -50,6 +51,7 @@ export const ALLIES = {
 	decoy: DECOY,
 	double: DOUBLE,
 	"living-armor": LIVING_ARMOR,
+	cyclops: CYCLOPS,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

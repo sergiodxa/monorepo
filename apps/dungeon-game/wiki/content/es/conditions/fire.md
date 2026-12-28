@@ -22,4 +22,4 @@ El fuego pasa la armadura y les saca vida de a poco: {{fight.KAGUTSUCHI.life}} d
 - Con una pieza de equipo que tenga la propiedad fuego. Mirá [[Propiedades]].
 - Con la bendición de [[Kagutsuchi]]: tus ataques cargados queman, y el fuego salta a los enemigos cercanos.
 
-Un efecto nunca dura más de {{weapons.AILMENTS.most}} segundos, y otro golpe no le suma tiempo: cuenta el más largo de los dos. Salir de la mazmorra lo apaga.
+Un efecto nunca dura más de {{weapons.AILMENTS.most}} segundos, y otro golpe no le suma tiempo: cuenta el más largo de los dos. Salir de la mazmorra lo apaga, y el agua también: un enemigo [[Mojado|mojado]] deja de quemarse y no se prende hasta que se seca.

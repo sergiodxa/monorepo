@@ -172,13 +172,13 @@ function grown(orders: ReadonlyArray<Order>): Order[] {
 	);
 }
 
-/** The sheet of the ally a spell calls, for one that is drawn as a creature. */
+/** The sheets of the ally a spell calls, for one that is drawn as a creature. */
 function alliesIn(spell: SpellId): Order[] {
 	let kind = calledBy(spell);
 	let look: AllyLook | null = kind === null ? null : ALLY_LOOKS[kind];
-	return look?.creature === undefined
-		? []
-		: [orderOf({ id: look.creature, coat: "common", condition: {} })];
+	if (look?.creature === undefined) return [];
+	let { conditions = [], creature: id } = look;
+	return [{}, ...conditions].map((condition) => orderOf({ id, coat: "common", condition }));
 }
 
 /** Where each playthrough was when its orders were last given. */

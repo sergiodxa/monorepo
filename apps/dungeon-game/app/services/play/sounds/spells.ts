@@ -21,6 +21,7 @@ import { lightning } from "./branches/lightning";
 import { nature } from "./branches/nature";
 import { necromancy } from "./branches/necromancy";
 import { runes } from "./branches/runes";
+import { water } from "./branches/water";
 import { wind } from "./branches/wind";
 import { cry, rush } from "./recipe";
 
@@ -48,6 +49,7 @@ const BRANCHES: {
 	runes,
 	illusion,
 	forge,
+	water,
 };
 
 /** The recipes of magic, each given the number of its variant to shift by. */

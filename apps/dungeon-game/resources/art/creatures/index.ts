@@ -15,6 +15,7 @@ import { forerunner } from "./bosses/forerunner";
 import { minotaur, talos } from "./bosses/giants";
 import { arachne, hydra } from "./bosses/monsters";
 import { groveBear, groveHawk, groveStag, groveWolf } from "./companions";
+import { cyclops } from "./cyclops";
 import { airElemental } from "./elementals/air";
 import { fireElemental } from "./elementals/fire";
 import { iceElemental } from "./elementals/ice";
@@ -86,5 +87,6 @@ export const CREATURES = {
 	fenrir,
 	forerunner,
 	"living-armor": livingArmor,
+	cyclops,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

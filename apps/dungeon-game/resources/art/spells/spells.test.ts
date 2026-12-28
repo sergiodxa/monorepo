@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { AllyData } from "~/app/services/game/allies/ally";
 
 import { AIR_ELEMENTAL } from "~/app/services/game/allies/kinds/air-elemental";
+import { STAMP } from "~/app/services/game/allies/kinds/cyclops";
 import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { LIGHT_ELEMENTAL } from "~/app/services/game/allies/kinds/light-elemental";
@@ -28,6 +29,7 @@ import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance
 import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
 import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
 import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
+import { GEYSER } from "~/app/services/game/magic/branches/water/balance";
 import { GALE, HURRICANE, WHIRLWIND } from "~/app/services/game/magic/branches/wind/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
 
@@ -154,6 +156,10 @@ describe("what hurts is as wide as it looks", () => {
 			SPELL_ANIMATIONS["rune-guardian"].explosion,
 			SENTINEL.shot!.burst!.radius,
 		],
+		["floor about to burst", SPELL_ANIMATIONS.geyser.sign, GEYSER.radius],
+		["a geyser", SPELL_ANIMATIONS.geyser.impact, GEYSER.radius],
+		["a wider geyser", SPELL_ANIMATIONS.geyser.wide, GEYSER.wider],
+		["the splash of a cyclops", SPELL_ANIMATIONS.cyclops.slam, STAMP.radius],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

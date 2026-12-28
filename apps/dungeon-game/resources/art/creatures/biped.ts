@@ -32,6 +32,8 @@ export interface Biped {
 	/** How far the middle of the head is over the shoulders. */
 	neck: number;
 	style: Style;
+	/** Whether it lifts a foot as it gathers a blow of its first phase, for one that stamps. */
+	stamps?: boolean;
 	/** Draws the head around its middle. */
 	head: (figure: Figure, at: Point, moment: Moment) => void;
 	/** Draws over the torso, around its middle: a belt, a loincloth, a beard of roots. */
@@ -154,7 +156,7 @@ function gripOf({ isHurt, thrust, view }: Moment, style: Style): Grip {
 /** Draws a creature on two legs in a moment. */
 export function drawBiped(figure: Figure, build: Biped, moment: Moment): Figure {
 	let { arm, feet, leg, neck, style, torso, x } = build;
-	let { isHurt, isTired, sink, step, thrust, view } = moment;
+	let { isHurt, isTired, phase, sink, step, thrust, view } = moment;
 	let isSide = view === "side";
 	/** A blow carries the body with it: back while it gathers and forward as it lands. */
 	let push = isSide ? Math.round(isHurt ? -2 : thrust * 2) : 0;
@@ -211,7 +213,8 @@ export function drawBiped(figure: Figure, build: Biped, moment: Moment): Figure 
 		if (leg.length === 0) return;
 		for (let side of [-1, 1]) {
 			let stride = step * side;
-			let lifted = stride > 0 ? 1.5 : 0;
+			let isStamping = build.stamps === true && phase === 0 && thrust < 0 && side > 0;
+			let lifted = isStamping ? leg.length * -0.6 * thrust : choose(0, [stride > 0, 1.5]);
 			let apart = isSide ? leg.apart * 0.35 * side + stride * leg.apart * 0.9 : leg.apart * side;
 			let wide = thrust > 0 || isHurt ? side * (isSide ? 1.5 : 0.7) : 0;
 			let foot: Point = [x + apart + wide, feet - leg.width - lifted + (isSide ? 0 : stride * 0.5)];

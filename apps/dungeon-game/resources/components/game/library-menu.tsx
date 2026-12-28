@@ -270,7 +270,7 @@ export function LibraryMenu(handle: Handle<LibraryMenu.Props>) {
 								inlineSize: atMost(206),
 								"--place": px(22),
 								"--foot": px(106),
-								"--branches": String(SPELL_ELEMENTS.length / 2),
+								"--branches": String(Math.ceil(SPELL_ELEMENTS.length / 2)),
 							},
 							[SIDEWAYS]: {
 								inlineSize: atMost(400),

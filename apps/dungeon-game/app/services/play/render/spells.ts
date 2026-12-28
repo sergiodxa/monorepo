@@ -45,6 +45,7 @@ const SHOT_LOOKS: Readonly<Record<Exclude<ArrowLook, "arrow">, { name: string; s
 	dart: { name: "venom-dart/flight", size: 1 },
 	bandage: { name: "temple/bandage", size: 1 },
 	spine: { name: "reef/spine", size: 1 },
+	water: { name: "water-jet/flight", size: 0.9 },
 };
 
 /** Draws what a foe shot, or answers false for a plain arrow and for one still being painted. */

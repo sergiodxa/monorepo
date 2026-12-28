@@ -13,6 +13,7 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 - **The raised**: [[Raise the Fallen]] brings back the last enemy you beat, with its own attacks.
 - **Animals**: the [[Wolf (spell)|Wolf]], the [[Hawk]], the [[Bear]] and the [[White Stag]].
 - **The guardian**: the [[Rune Guardian]] stays where it rose and shoots from there.
+- **The cyclops**: the [[Cyclops]] throws rocks from far away and stamps on whoever comes close.
 - **The double**: the [[Double]] fights with the weapon you hold.
 - **The armor**: the [[Living Armor]] takes blows for you.
 
