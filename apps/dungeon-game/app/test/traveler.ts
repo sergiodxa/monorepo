@@ -56,7 +56,7 @@ import {
 import { RARE_METAL } from "../services/game/economy/balance";
 import { keep } from "../services/game/economy/state";
 import { Game, newProgress } from "../services/game/engine";
-import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
+import { isShut, isSolid, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
 import {
 	isHeavy,
@@ -166,6 +166,9 @@ export interface Person {
 	/** The potions for a fight they want on the belt; every other place is for healing, and so are the first two. */
 	belt?: Partial<Record<"mana" | "stamina", number>>;
 }
+
+/** How far from a counter somebody stands to use it from another side, in pixels. */
+const BESIDE = 22;
 
 /** The healing potions somebody buys before any other. */
 const HEALS_FIRST = 2;
@@ -735,11 +738,27 @@ export class Traveler extends Player {
 		return this.#fail(`no way to ${Math.round(to.x)},${Math.round(to.y)}`);
 	}
 
+	/**
+	 * Steps onto a fixture, or goes to another side of one behind a counter, for when something else is nearer
+	 * to the button from here.
+	 */
+	#goAround(fixture: Usable): boolean {
+		let { hero, room } = this.game;
+		if (!isSolid(room, fixture.x, fixture.y)) return this.#walk(fixture, 5);
+		let sides = Object.values(STEPS)
+			.map(({ x, y }) => ({ x: fixture.x + x * BESIDE, y: fixture.y + y * BESIDE }))
+			.filter(({ x, y }) => !isSolid(room, x, y))
+			.sort(
+				(a, b) => Math.hypot(b.x - hero.x, b.y - hero.y) - Math.hypot(a.x - hero.x, a.y - hero.y),
+			);
+		return sides[0] === undefined || this.#walk(sides[0], 5);
+	}
+
 	/** Uses a fixture with the button, from beside it. */
 	#use(fixture: Usable): boolean {
 		if (!this.#walk(fixture, 20)) return false;
 		for (let tries = 0; tries < 120; tries++) {
-			if (tries === 20 && !this.#walk(fixture, 5)) return false;
+			if (tries === 20 && !this.#goAround(fixture)) return false;
 			if (this.game.speech === null && this.game.nearby()?.kind === fixture.kind) {
 				this.step({ dodge: true });
 				this.step();
