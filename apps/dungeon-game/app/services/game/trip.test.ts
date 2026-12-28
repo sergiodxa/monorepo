@@ -22,6 +22,7 @@ import { createFloor, createFoe, isSolid, PASSAGE_IN, SCREEN } from "./floor";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
+import { withoutHall } from "./world/halls";
 import { isCity } from "./world/strata";
 
 /** Runs the game for some seconds with the same buttons held, and answers what happened. */
@@ -451,7 +452,11 @@ describe("a playthrough from before the strata", () => {
 		for (let floor = 1; floor < 9; floor++) {
 			let charted = createFloor(seed, { floor, day: 19 });
 			if (floor <= 7) {
-				expect(game.rooms.map(({ doors }) => doors)).toEqual(charted.map(({ doors }) => doors));
+				let known = withoutHall(game.rooms);
+				let hall = game.rooms.length === known.length ? {} : { down: known.length };
+				expect(known.map(({ doors }) => doors)).toEqual(
+					charted.map(({ doors }, id) => (id === 0 ? { ...doors, ...hall } : doors)),
+				);
 				expect(game.room.world?.stratum).toBe("caves");
 			}
 			if (floor === 4) {

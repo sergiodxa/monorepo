@@ -6,6 +6,8 @@ aliases:
   - Floor spikes
   - Arrow slits
   - Nest
+  - Hall
+  - Halls
 icon: /images/items/open-chest.png
 ---
 
@@ -41,6 +43,10 @@ From floor {{world.ROOMS.champion.from}}, on {{percent world.ROOMS.champion.chan
 ## Shut rooms
 
 From floor {{world.ROOMS.shut.from}}, {{percent world.ROOMS.shut.chance}} of the common rooms also close until the last enemy falls. Do not enter a room you have not looked into when you are running away.
+
+## Halls
+
+Under each [[Safe places|safe zone]], through the door in its near wall, there is a hall: a room as large as four of the others. The view follows you through it, the torches on its walls let you see far, and the map shows it four times larger. The way down never goes through it, so you only enter if you want to.
 
 ## Boss rooms
 

@@ -262,8 +262,8 @@ describe("a shut door", () => {
 	}
 
 	/** Whether any corner of the character's feet is in the opening of a door. */
-	function isOnDoor({ hero }: Game): boolean {
-		return [-5, 5].some((x) => [0, -6].some((y) => isDoorway(hero.x + x, hero.y + y)));
+	function isOnDoor({ hero, room }: Game): boolean {
+		return [-5, 5].some((x) => [0, -6].some((y) => isDoorway(room, hero.x + x, hero.y + y)));
 	}
 
 	test.each(SIDES)("%s takes its place: nobody walks or rolls onto it", (_, [x, y], move) => {

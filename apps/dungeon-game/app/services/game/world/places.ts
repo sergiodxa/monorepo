@@ -74,7 +74,7 @@ const NEAR_SIDE = {
 	keepers: {
 		merchant: { x: 90, y: 160 },
 		shelter: { x: 291, y: 160 },
-		carrier: { x: 154, y: 160 },
+		carrier: { x: 142, y: 161 },
 	},
 	fire: { x: 214, y: 157 },
 	tellers: [

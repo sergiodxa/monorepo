@@ -13,7 +13,7 @@ import type { Artwork } from "~/resources/art/artwork";
 import { arrivalOn } from "~/app/services/game/floor";
 import { bareFloor } from "~/app/services/game/floors";
 
-import { isWide } from "./scene";
+import { isApart } from "./scene";
 
 /** How many rooms away, across and down, one is made ready: a step past what the largest window shows. */
 const REACH = { x: 2, y: 2 } as const;
@@ -46,7 +46,7 @@ export class Errands {
 		if (room !== this.#room) {
 			if (room.world === undefined || artwork.stratumOf(room.world, floor) === null) return;
 			this.#room = room;
-			this.#left = isWide(room) ? [] : this.#listAround(artwork, game, rooms);
+			this.#left = this.#listAround(artwork, game, rooms);
 			if (room.fixtures.some(({ kind }) => kind === "stairs-down")) {
 				this.#left.push(() => this.#lookBelow(artwork, game, floor + 1));
 			}
@@ -65,7 +65,7 @@ export class Errands {
 		let rooms = bareFloor(seed, progress, floor);
 		let first = rooms[arrivalOn(rooms, "above").room];
 		if (first === undefined) return;
-		let around = isWide(first) ? [first] : roomsAround(rooms, first);
+		let around = isApart(first) ? [first] : roomsAround(rooms, first);
 		this.#left.push(...artwork.foresee(around, floor));
 	}
 }

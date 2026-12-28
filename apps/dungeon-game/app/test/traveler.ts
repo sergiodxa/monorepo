@@ -56,7 +56,16 @@ import {
 import { RARE_METAL } from "../services/game/economy/balance";
 import { keep } from "../services/game/economy/state";
 import { Game, newProgress } from "../services/game/engine";
-import { isShut, isSolid, sizeOf, STEPS, TILE } from "../services/game/floor";
+import {
+	doorShift,
+	isHall,
+	isShut,
+	isSolid,
+	SCREEN,
+	sizeOf,
+	STEPS,
+	TILE,
+} from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
 import {
 	isHeavy,
@@ -1108,7 +1117,7 @@ export class Traveler extends Player {
 		let step = STEPS[side];
 		let [width, height] = [columns * TILE, rows * TILE];
 		let door = {
-			up: { x: width / 2, y: 58 },
+			up: { x: isHall(room) ? SCREEN.width / 2 + doorShift(room) : width / 2, y: 58 },
 			down: { x: width / 2, y: height - 20 },
 			left: { x: 24, y: 116 },
 			right: { x: width - 24, y: 116 },

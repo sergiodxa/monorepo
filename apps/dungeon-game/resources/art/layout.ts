@@ -156,11 +156,12 @@ function styleFace(
 	random: SeededRandom,
 ): (column: number, row: number) => string {
 	let niche = random.pick([3, 7, 12, 16]);
-	let styles = Array.from({ length: ROOM.columns }, (_, column) => {
+	let length = place === "floor" ? plan.last.column + 1 : ROOM.columns;
+	let styles = Array.from({ length }, (_, column) => {
 		let plain = `face-${random.bool(0.45) ? random.int(1, VARIANTS.face - 1) : 0}`;
 		if (place === "home") return posts.includes(column) ? "post" : "face-0";
 		if (place !== "floor") return POSTS[building ?? ""]?.includes(column) ? "post" : "face-0";
-		if (column === 5 || column === 14) return "post";
+		if (column % ROOM.columns === 5 || column % ROOM.columns === 14) return "post";
 		return column === niche && random.bool(0.5) ? "niche" : plain;
 	});
 	return (column, row) => {

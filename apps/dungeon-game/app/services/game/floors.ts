@@ -22,6 +22,7 @@ import { BOSS_OF } from "./foes/bosses";
 import { isFuriousOn } from "./foes/fury";
 import { CAST } from "./foes/parties";
 import { stir } from "./stirring";
+import { addHall } from "./world/halls";
 
 /** What names a room among the ones already searched or opened today. */
 export function keyOf(floor: number, room: number): string {
@@ -41,6 +42,7 @@ export function bareFloor(seed: number, { day, world }: Progress, floor: number)
 		let strength = { floor, strong: boss.variant, isFurious };
 		room.foes.push(createFoe(room.foes.length + 1, BOSS_OF[boss.stratum], boss, strength));
 	}
+	addHall(seed, floor, rooms);
 	return rooms;
 }
 

@@ -19,7 +19,7 @@ import { pickTraits, traitsOn } from "../foes/traits";
 import type { Cast, Party, RoomKind, RoomWorld, Stratum } from "./types";
 
 import { BOSS, ROOMS, RULES } from "./balance";
-import { BESIDE, ROOM, TILE, isDeep } from "./geometry";
+import { BESIDE, TILE, isDeep } from "./geometry";
 
 /** The space kept around each spot already taken, in pixels. */
 const SPACING = 40;
@@ -34,8 +34,8 @@ export function findSpot(
 	random: SeededRandom,
 ): Vector {
 	for (let tries = 0; ; tries++) {
-		let column = random.int(3, ROOM.columns - 4);
-		let row = random.int(4, ROOM.rows - 3);
+		let column = random.int(3, tiles[0]!.length - 4);
+		let row = random.int(4, tiles.length - 3);
 		let spot = { x: column * TILE + 8, y: row * TILE + 12 };
 		let nearMiddle = Math.abs(column - 9.5) < 2 && (row < 6 || row > 8);
 		let space = SPACING - Math.floor(tries / 40);
@@ -208,7 +208,7 @@ export function crown(foe: Foe, traits: ReadonlyArray<Trait>): void {
 }
 
 /**
- * The tiles of a one-screen room where only some kinds of ground are left to stand on, among those
+ * The tiles of a room where only some kinds of ground are left to stand on, among those
  * reached from its middle without stepping on a spike.
  */
 export function maskOf(
@@ -216,17 +216,18 @@ export function maskOf(
 	ground: ReadonlyArray<string>,
 	allowed: string,
 ): string[] {
-	let middle = (ROOM.rows / 2) * ROOM.columns + ROOM.columns / 2;
+	let columns = tiles[0]!.length;
+	let middle = (tiles.length / 2) * columns + columns / 2;
 	let reached = new Set([middle]);
 	for (let tile of reached) {
-		for (let next of [tile - 1, tile + 1, tile - ROOM.columns, tile + ROOM.columns]) {
-			let [column, row] = [next % ROOM.columns, Math.floor(next / ROOM.columns)];
+		for (let next of [tile - 1, tile + 1, tile - columns, tile + columns]) {
+			let [column, row] = [next % columns, Math.floor(next / columns)];
 			if (tiles[row]?.[column] === "." && isDry(ground[row]![column]!)) reached.add(next);
 		}
 	}
 	return tiles.map((row, y) =>
 		Array.from(row, (_, x) => {
-			let isFree = reached.has(y * ROOM.columns + x) && allowed.includes(ground[y]![x]!);
+			let isFree = reached.has(y * columns + x) && allowed.includes(ground[y]![x]!);
 			return isFree ? "." : "x";
 		}).join(""),
 	);
@@ -242,6 +243,6 @@ const ROOMY = 12;
 
 /** Whether a masked room has enough free tiles away from its walls to look for a spot in them. */
 export function hasSpots(tiles: ReadonlyArray<string>): boolean {
-	let inner = tiles.slice(4, ROOM.rows - 2).map((row) => row.slice(3, ROOM.columns - 3));
+	let inner = tiles.slice(4, -2).map((row) => row.slice(3, -3));
 	return inner.join("").replaceAll("x", "").length >= ROOMY;
 }

@@ -89,7 +89,8 @@ function fitsIn(game: Game, column: number, row: number): boolean {
 	let { allies, hero, room } = game;
 	for (let y = row - 1; y <= row + 1; y++)
 		for (let x = column - 1; x <= column + 1; x++)
-			if (room.tiles[y]?.[x] !== "." || isDoorway((x + 0.5) * TILE, (y + 0.5) * TILE)) return false;
+			if (room.tiles[y]?.[x] !== "." || isDoorway(room, (x + 0.5) * TILE, (y + 0.5) * TILE))
+				return false;
 	let middle = { x: (column + 0.5) * TILE, y: (row + 0.5) * TILE };
 	let used = [...room.fixtures, ...(room.world?.fixtures ?? [])];
 	if (used.some((one) => Math.hypot(one.x - middle.x, one.y - middle.y) < KEPT.used)) return false;

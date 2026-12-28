@@ -18,6 +18,7 @@ import type { FoeSpecies, GodId, Room, Side, Vector } from "../types";
 import { ATTRIBUTES } from "../progress";
 import { monsterOf } from "../styles/monsters";
 import { isSolid } from "../world/geometry";
+import { withoutHall } from "../world/halls";
 
 import type { FeatName, GrowthProgress, MissionState, Trip } from "./types";
 
@@ -397,8 +398,9 @@ export function spotsAwayFrom(room: Room, { x, y }: Vector, count: number): Vect
  */
 function hidingPlaces(rooms: ReadonlyArray<Room>, random: SeededRandom): Room[] {
 	let isEnd = (room: Room) => room.fixtures.some(({ kind }) => kind === "stairs-down");
-	let free = rooms.filter((room) => room.id !== 0 && !isEnd(room));
-	let places = free.length > 0 ? free : rooms.filter((room) => room.id !== 0);
+	let others = withoutHall(rooms).filter(({ id }) => id !== 0);
+	let free = others.filter((room) => !isEnd(room));
+	let places = free.length > 0 ? free : others;
 	let score = (room: Room) =>
 		(room.depth > 1 ? 2 : 0) + (Object.keys(room.doors).length === 1 ? 1 : 0);
 	return random.shuffle(places).sort((a, b) => score(b) - score(a));

@@ -106,7 +106,7 @@ const WAVES: Craft = {
 /** Whether a swell has met something it breaks on: whatever stops a spell, or a doorway. */
 function breaks({ room }: SpellWorld, { x, y }: SpellZone, { velocity }: Current): boolean {
 	let ahead = { x: x + (velocity.x / TIDE.speed) * 8, y: y + (velocity.y / TIDE.speed) * 8 };
-	return stopsSpell(room, ahead.x, ahead.y) || isDoorway(ahead.x, ahead.y);
+	return stopsSpell(room, ahead.x, ahead.y) || isDoorway(room, ahead.x, ahead.y);
 }
 
 /** Whether a wall is right ahead of a foe that a wave has just failed to move. */

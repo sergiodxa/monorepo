@@ -33,6 +33,8 @@ Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what 
 
 The bank and the forge are always against the far wall, one on each side of the door. The tent and the stall take the two near corners, with the carrier next to the stall, and which one is on which side changes from floor to floor. If you have opened the passage of the floor, its mouth is on the right of the far wall, as on every other floor. Torches, lanterns and fires light the whole room, so you see all of it from the door, whatever the stratum or your skills do to your light.
 
+The door in the near wall leads to a [[Rooms and traps|hall]], the largest room of the floor.
+
 Buying and mending cost {{gain fight.PRICES_BELOW}} more than in town. Selling pays the same, so a full bag can be emptied here. The stall buys the [[Crystals]] you carry too, for {{percent fight.CRYSTALS_BELOW}} of what [[The Guild]] pays.
 
 Who they are is in [[people/merchants-below|Who works below]]. Some days you also meet other adventurers resting here, in the zones near the deepest floor you have reached: see [[People of the town]].

@@ -22,6 +22,14 @@ export const ROOM = { columns: 20, rows: 12 } as const;
 /** A room's size in pixels. */
 export const SCREEN = { width: ROOM.columns * TILE, height: ROOM.rows * TILE } as const;
 
+/** A hall's size in screens and in tiles: two across and two down, over which the view follows the character. */
+export const HALL = {
+	across: 2,
+	down: 2,
+	columns: ROOM.columns * 2,
+	rows: ROOM.rows * 2,
+} as const;
+
 /** The step each side takes on the floor's grid. */
 export const STEPS: Readonly<Record<Side, Vector>> = {
 	up: { x: 0, y: -1 },
@@ -82,6 +90,24 @@ export function sizeOf(room: Room): { columns: number; rows: number } {
 	return { columns: room.tiles[0]!.length, rows: room.tiles.length };
 }
 
+/** How many screens a room takes on the grid of its floor: one, or the four of a hall. */
+export function spanOf({ world }: MaybeWorld): { across: number; down: number } {
+	return world?.kind === "hall" ? HALL : { across: 1, down: 1 };
+}
+
+/** Whether a room is a hall. */
+export function isHall({ world }: MaybeWorld): boolean {
+	return world?.kind === "hall";
+}
+
+/**
+ * How far the door in the far wall of a room is from where a room of one screen has it, in pixels. A hall has it
+ * over one of its two screens, in line with the room it leads to.
+ */
+export function doorShift(room: MaybeWorld): number {
+	return isHall(room) ? (room.tiles[0]!.indexOf(".") - DOORWAYS.up[0]![0]) * TILE : 0;
+}
+
 /** A room that may be one of the dungeon, with a world, or any other. */
 export type MaybeWorld = Room & { world?: RoomWorld };
 
@@ -117,7 +143,7 @@ export function isWall(room: MaybeWorld, x: number, y: number): boolean {
 	let { tiles } = room;
 	let columns = tiles[0]!.length;
 	let isOutside = x < 0 || y < 0 || x >= columns * TILE || y >= tiles.length * TILE;
-	if ((isOutside || isDoorway(x, y)) && isShut(room)) return true;
+	if ((isOutside || isDoorway(room, x, y)) && isShut(room)) return true;
 	let sign = tiles[under(y, tiles.length)]![under(x, columns)];
 	return sign !== "." && sign !== CHEST_TILE;
 }
@@ -147,23 +173,25 @@ export function isSolid(room: MaybeWorld, x: number, y: number): boolean {
 }
 
 /** Whether a point is in a doorway, where foes never step. */
-export function isDoorway(x: number, y: number): boolean {
-	return x < TILE || y < 3 * TILE || x > SCREEN.width - TILE || y > SCREEN.height - TILE;
+export function isDoorway({ tiles }: Pick<Room, "tiles">, x: number, y: number): boolean {
+	let [width, height] = [tiles[0]!.length * TILE, tiles.length * TILE];
+	return x < TILE || y < 3 * TILE || x > width - TILE || y > height - TILE;
 }
 
-/** The box where feet stand clear of every doorway of a screen. */
-const INSIDE = {
-	left: TILE + 5,
-	right: SCREEN.width - TILE - 5,
-	top: 3 * TILE + 6,
-	bottom: SCREEN.height - TILE,
-} as const;
+/** The point nearest to another where feet stand clear of every doorway of a room. */
+export function keepInside({ tiles }: Pick<Room, "tiles">, { x, y }: Vector): Vector {
+	let right = (tiles[0]!.length - 1) * TILE - 5;
+	let bottom = (tiles.length - 1) * TILE;
+	return {
+		x: Math.min(right, Math.max(TILE + 5, x)),
+		y: Math.min(bottom, Math.max(3 * TILE + 6, y)),
+	};
+}
 
 /** Brings whoever stands where a door has shut to the floor in front of it, and leaves everyone else in place. */
 export function clearDoors(room: MaybeWorld, figure: Vector): void {
 	if (!isShut(room)) return;
-	figure.x = Math.min(INSIDE.right, Math.max(INSIDE.left, figure.x));
-	figure.y = Math.min(INSIDE.bottom, Math.max(INSIDE.top, figure.y));
+	Object.assign(figure, keepInside(room, figure));
 }
 
 /** The corners of a figure's feet, from the point it stands on. */
@@ -184,7 +212,7 @@ export function stepOffFurniture(room: MaybeWorld, { x, y }: Vector): Vector {
 		Array.from(line).flatMap((sign, column) => {
 			let at = { x: (column + 0.5) * TILE, y: (row + 0.5) * TILE + 3 };
 			let isFree = sign === "." && !isDeep(world?.ground[row]?.[column]);
-			return isFree && !isDoorway(at.x, at.y) ? [at] : [];
+			return isFree && !isDoorway(room, at.x, at.y) ? [at] : [];
 		}),
 	);
 	let away = (at: Vector) => Math.hypot(at.x - x, at.y - y);

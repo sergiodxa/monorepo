@@ -244,6 +244,17 @@ export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): 
 	return { ...layout, lights: [...layout.lights, blaze], fires: [fire] };
 }
 
+/** The columns of each screen of a hall with a torch over them, two of them beside its door, and the rows with a lantern. */
+const HALL_LIGHTS = { torches: [2, 8, 11, 17], lanterns: [5.3, 11.3, 17.3] } as const;
+
+/** Lights the walls of a hall, so a crowd is seen coming from the far end. */
+export function layHall(columns: number): RefugeLayout {
+	let torches = Array.from({ length: columns / ROOM.columns }, (_, screen) =>
+		HALL_LIGHTS.torches.map((column) => column + screen * ROOM.columns),
+	);
+	return light([], [], lightWalls(torches.flat(), HALL_LIGHTS.lanterns, columns - 1));
+}
+
 /** How each building of a floor city looks. */
 const STYLES: Readonly<Record<CityBuilding["id"], Pick<Style, "height" | "upper" | "wall">>> = {
 	inn: { wall: "stone", upper: "timber", height: 2 },

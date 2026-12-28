@@ -26,6 +26,7 @@ import { findQuietSpot } from "../guildmates/quiet";
 import { standingOn } from "../movement";
 import { RIVALS } from "../rivals/balance";
 import { roomFor, spotFor } from "../rivals/rivals";
+import { withoutHall } from "../world/halls";
 
 import type { Request, RequestGoal, Spot, TakenRequest } from "./state";
 
@@ -91,7 +92,7 @@ export function placeWanted(
 	}
 	for (let request of missing) {
 		let random = luckOf(seed, request).derive("room");
-		let room = roomFor(rooms, random.int(1, Math.max(1, rooms.length - 1)), taken);
+		let room = roomFor(rooms, random.int(1, Math.max(1, withoutHall(rooms).length - 1)), taken);
 		if (room === undefined) continue;
 		taken.add(room.id);
 		room.foes = room.foes.filter(({ rare }) => rare);
@@ -173,7 +174,7 @@ export function spotOf(seed: number, progress: Progress, request: Request): Spot
 			one.floor === floor ? (one.spot?.room ?? []) : [],
 		),
 	];
-	let others = rooms.filter(
+	let others = withoutHall(rooms).filter(
 		({ id, world }) => id !== 0 && !taken.includes(id) && !KEPT.has(world?.kind),
 	);
 	let isQuiet = ({ world }: Room) => world?.kind === "quiet";

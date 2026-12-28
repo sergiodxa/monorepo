@@ -33,6 +33,8 @@ Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que 
 
 El banco y la forja están siempre contra la pared del fondo, uno a cada lado de la puerta. La carpa y el puesto ocupan las dos esquinas de adelante, con el transporte junto al puesto, y el lado de cada uno cambia de un piso a otro. Si ya abriste el pasadizo del piso, su boca está a la derecha de la pared del fondo, como en todos los demás pisos. Las antorchas, los faroles y los fuegos iluminan toda la sala, así que la ves entera desde la puerta, sin importar lo que el estrato o tus habilidades le hagan a tu luz.
 
+La puerta de la pared de adelante lleva a un [[Salas y trampas|salón]], la sala más grande del piso.
+
 Comprar y reparar cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Por lo que vendés te pagan lo mismo, así que acá podés vaciar una bolsa llena. El puesto también compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga [[El Gremio]].
 
 Quiénes son está en [[people/merchants-below|Quienes trabajan abajo]]. Algunos días también te cruzás con otros aventureros descansando, en las zonas cerca del piso más profundo al que llegaste: mirá [[La gente del pueblo]].

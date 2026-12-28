@@ -39,6 +39,7 @@ import {
 	OPPOSITE,
 	sizeOf,
 	PASSAGE_IN,
+	SCREEN,
 	STEPS,
 	TILE,
 	stepOffFurniture,
@@ -142,6 +143,7 @@ export class Ways {
 
 		sweepRoom(game);
 		tellFlight(game);
+		let from = room.at;
 		game.travel = { from: game.current, side, time: 0 };
 		game.current = next;
 		game.arrows = [];
@@ -149,6 +151,7 @@ export class Ways {
 		let step = STEPS[side];
 		if (step.x !== 0)
 			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(game.room).columns * TILE - 14;
+		else hero.x += (from.x - game.room.at.x) * SCREEN.width;
 		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
 		game.room.visited = true;
 		clearDoors(game.room, hero);

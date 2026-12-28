@@ -77,7 +77,7 @@ describe("the prints", () => {
 				let { prints = [] } = laidIn(room, LABYRINTH) ?? {};
 				for (let { x, y } of prints) {
 					expect(room.tiles[Math.floor(y / TILE)]![Math.floor(x / TILE)]).toBe(".");
-					expect(isDoorway(x, y)).toBe(false);
+					expect(isDoorway(room, x, y)).toBe(false);
 					for (let used of [...room.fixtures, ...room.world.fixtures])
 						expect(Math.hypot(used.x - x, used.y - y)).toBeGreaterThan(18);
 				}

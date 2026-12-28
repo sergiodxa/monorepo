@@ -11,6 +11,7 @@ import type { BeltItem, Gear, PotionKind, Room, Slot, Vector } from "~/app/servi
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
+import { doorShift, SCREEN, spanOf } from "~/app/services/game/floor";
 import { otherHand } from "~/app/services/game/gear";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { POTION_COLORS } from "~/resources/art/gear";
@@ -493,27 +494,36 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 	if (area === null) return;
 	let { at, columns, rows } = mapWindow(game, layout);
 	let boxes = knownRooms(game.rooms)
-		.map((room) => ({ room, column: room.at.x - at.x, row: room.at.y - at.y }))
-		.filter(({ column, row }) => column >= 0 && row >= 0 && column < columns && row < rows)
-		.map(({ column, room, row }) => ({
-			room,
-			x: area.left + column * CELL.width,
-			y: area.top + row * CELL.height,
-			width: CELL.width - CELL.gap,
-			height: CELL.height - CELL.gap,
-		}));
+		.map((room) => {
+			let { across, down } = spanOf(room);
+			let left = Math.max(0, room.at.x - at.x);
+			let top = Math.max(0, room.at.y - at.y);
+			let right = Math.min(columns, room.at.x - at.x + across);
+			let bottom = Math.min(rows, room.at.y - at.y + down);
+			return {
+				room,
+				x: area.left + left * CELL.width,
+				y: area.top + top * CELL.height,
+				width: (right - left) * CELL.width - CELL.gap,
+				height: (bottom - top) * CELL.height - CELL.gap,
+				door: (doorShift(room) / SCREEN.width + room.at.x - at.x - left) * CELL.width,
+			};
+		})
+		.filter(({ height, width }) => width > 0 && height > 0);
 	context.fillStyle = MAP.edge;
 	for (let { height, width, x, y } of boxes) {
 		context.fillRect(x - 1, y - 1, width + 2, height + 2);
 	}
-	for (let { height, room, width, x, y } of boxes) {
+	for (let { door, height, room, width, x, y } of boxes) {
 		let isHere = room === game.room;
 		let walked = isWalked(room);
 		context.fillStyle = walked ? MAP.visited : MAP.seen;
 		if (walked && room.doors.right !== undefined) context.fillRect(x + width, y + 2, 1, 1);
 		if (walked && room.doors.left !== undefined) context.fillRect(x - 1, y + 2, 1, 1);
 		if (walked && room.doors.down !== undefined) context.fillRect(x + 3, y + height, 1, 1);
-		if (walked && room.doors.up !== undefined) context.fillRect(x + 3, y - 1, 1, 1);
+		if (walked && room.doors.up !== undefined && door >= 0 && door < width) {
+			context.fillRect(x + door + 3, y - 1, 1, 1);
+		}
 		if (isHere) context.fillStyle = MAP.here;
 		context.fillRect(x, y, width, height);
 		context.fillStyle = walked ? "#c0bbe0" : "#5c567e";

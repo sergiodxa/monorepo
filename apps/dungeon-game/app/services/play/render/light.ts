@@ -462,7 +462,7 @@ function darkenBeyond(brush: Brush, game: Game, sights: Sight[], dark: Night): v
 		walls.rect(x, y, columns * TILE, rows * TILE);
 		if (!isLeft) continue;
 		night.globalAlpha = dark.strength * share;
-		night.fillRect(x, y, SCREEN.width, SCREEN.height);
+		night.fillRect(x, y, columns * TILE, rows * TILE);
 	}
 	night.save();
 	night.clip(walls, "evenodd");

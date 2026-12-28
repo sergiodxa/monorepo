@@ -6,6 +6,8 @@ aliases:
   - Pinchos
   - Saeteras
   - Nido
+  - Salón
+  - Salones
 icon: /images/items/open-chest.png
 ---
 
@@ -41,6 +43,10 @@ Desde el piso {{world.ROOMS.champion.from}}, en el {{percent world.ROOMS.champio
 ## Salas cerradas
 
 Desde el piso {{world.ROOMS.shut.from}}, el {{percent world.ROOMS.shut.chance}} de las salas comunes también se cierra hasta que cae el último enemigo. No entres en una sala que no miraste cuando te estás escapando.
+
+## Salones
+
+Debajo de cada [[Lugares seguros|zona segura]], por la puerta de la pared de adelante, hay un salón: una sala tan grande como cuatro de las otras. La vista te sigue mientras lo recorrés, las antorchas de sus paredes te dejan ver lejos, y el mapa lo muestra cuatro veces más grande. El camino para bajar nunca pasa por ahí, así que entrás solo si querés.
 
 ## Salas de jefe
 

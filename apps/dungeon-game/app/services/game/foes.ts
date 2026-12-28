@@ -16,7 +16,7 @@ import { flyTurned, turnAside } from "./allies/winds";
 import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
 import { slam } from "./favors";
-import { isClear, isInSight, isWall, SCREEN } from "./floor";
+import { isClear, isInSight, isWall, sizeOf, TILE } from "./floor";
 import { styleOf } from "./foes/adventurer";
 import { hasBar, isBoss } from "./foes/bosses";
 import { calm, runAway } from "./foes/fear";
@@ -445,12 +445,14 @@ function landAstray(game: Game, arrow: Arrow, direction: Vector): boolean {
  * character falls the fight is over, and none is left in the air.
  */
 export function stepArrows(game: Game, seconds: number): void {
+	let { columns, rows } = sizeOf(game.room);
+	let [width, height] = [columns * TILE, rows * TILE];
 	let flying = game.arrows.filter((arrow) => {
 		if (arrow.shot !== undefined) return flyShot(game, arrow, seconds);
 		let from = { x: arrow.x, y: arrow.y };
 		arrow.x += arrow.velocity.x * seconds;
 		arrow.y += arrow.velocity.y * seconds;
-		let outside = arrow.x < 0 || arrow.y < 0 || arrow.x > SCREEN.width || arrow.y > SCREEN.height;
+		let outside = arrow.x < 0 || arrow.y < 0 || arrow.x > width || arrow.y > height;
 		if (outside || isWall(game.room, arrow.x, arrow.y)) return false;
 		if (!meetShields(game, arrow, from)) return false;
 		turnAside(game, arrow);

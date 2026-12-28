@@ -181,7 +181,7 @@ export function createAbyss(
 
 export { DOOR_FRAMES, DOOR_PLACES, layDoor, layFrame, SEAL_FRAMES } from "./doors";
 export { SLITS, SPIKES } from "./hazards";
-export { createRefuge, layCity, laySafeZone, REFUGE_SIZES } from "./refuge";
+export { createRefuge, layCity, layHall, laySafeZone, REFUGE_SIZES } from "./refuge";
 export type { CityPlan, RefugeLayout } from "./refuge";
 export { ABYSS_DOOR, beatOf } from "./story";
 export { STRATUM_IDS } from "./stratum";

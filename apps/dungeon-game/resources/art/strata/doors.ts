@@ -326,7 +326,7 @@ export const DOOR_PLACES = {
 	right: { column: 19, row: 6, columns: 1, rows: 2 },
 } as const;
 
-/** Puts the posts of a doorway that is not in the far wall, which has its own. */
+/** Puts the posts of a doorway that is not in the far wall, whose own frame has them. */
 export function layFrame(side: keyof typeof DOOR_PLACES): Placement[] {
 	if (side === "up") return [];
 	let { column, row } = DOOR_PLACES[side];
@@ -340,11 +340,12 @@ export function layFrame(side: keyof typeof DOOR_PLACES): Placement[] {
 	});
 }
 
-/** Puts a door, or the seal over it, in a wall of a room of the dungeon. */
+/** Puts a door, or the seal over it, in a wall of a room of the dungeon, some pixels across from its usual place. */
 export function layDoor(
 	kind: "door" | "seal",
 	side: keyof typeof DOOR_PLACES,
 	frame: number,
+	shift = 0,
 ): Placement[] {
 	let { column, columns, row, rows } = DOOR_PLACES[side];
 	let places: Vector[] = Array.from({ length: columns * rows }, (_, index) => ({
@@ -353,7 +354,7 @@ export function layDoor(
 	}));
 	return places.map(({ x, y }) => ({
 		tile: `${kind}-${side}-${frame}-${x}-${y}`,
-		x: (column + x) * UNITS,
+		x: (column + x) * UNITS + shift,
 		y: (row + y) * UNITS,
 	}));
 }

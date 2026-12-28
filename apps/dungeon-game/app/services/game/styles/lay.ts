@@ -49,7 +49,7 @@ export function freeTilesOf({ doors, fixtures, tiles, world }: WorldRoom): strin
 				tile === "." &&
 				ground !== "^" &&
 				!isDeep(ground) &&
-				!isDoorway(at.x, at.y) &&
+				!isDoorway({ tiles }, at.x, at.y) &&
 				used.every((one) => away(one) >= KEPT.used) &&
 				ways.every((side) => away(DOORS[side]) >= KEPT.door);
 			return isFree ? "." : "x";

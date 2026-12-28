@@ -92,6 +92,8 @@ export type RoomKind =
 	| "nest"
 	| "champion"
 	| "quiet"
+	/** Two screens by two under a safe zone, where a horde gathers. */
+	| "hall"
 	/** The room of the stairs down. */
 	| "stairs"
 	/** The room of the stairs down, with a boss and its minions before them. */

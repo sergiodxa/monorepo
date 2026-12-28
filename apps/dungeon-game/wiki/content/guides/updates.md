@@ -11,6 +11,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- Under each [[Safe places|safe zone]] there is a new room, a hall as large as four of the others, where the view follows you. The rest of each floor is where it was. See [[Rooms and traps]].
 - A new game begins with a single choice: your god. One screen shows the {{facts.gods}} gods, one at a time, with few words: their statue, your character with what they will carry, the branch of magic and how hard the start is. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
 - A new god, [[Poseidon]], which makes {{facts.gods}}. He gives a [[Trident]] and [[Water Jet]], and a hit on a [[Soaked|soaked]] enemy gives you back a little mana. In new games [[people/marina|Marina]] follows him: she is in town by the pond, has a story to tell and can be hired.
 - Every branch of magic has a round emblem, which you see beside its name in **Spells**, in the grimoires and here. See [[Casting spells]].

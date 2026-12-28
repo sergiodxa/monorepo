@@ -22,7 +22,7 @@ function overlaps(room: Room, x: number, y: number, foe: boolean): boolean {
 	let right = x + FEET.half;
 	let top = y - FEET.height;
 	let stops = (cornerX: number, cornerY: number) =>
-		isSolid(room, cornerX, cornerY) || (foe && isDoorway(cornerX, cornerY));
+		isSolid(room, cornerX, cornerY) || (foe && isDoorway(room, cornerX, cornerY));
 	return stops(left, y) || stops(right, y) || stops(left, top) || stops(right, top);
 }
 
@@ -103,6 +103,6 @@ export function wayTo(room: Room, from: Vector, to: Vector): Vector {
 /** Whether nobody but the character can stand somewhere: something solid or a doorway takes it. */
 export function isBlocked({ room }: { room: Room }, { x, y }: Vector): boolean {
 	return [-5, 5].some((side) =>
-		[0, -6].some((up) => isSolid(room, x + side, y + up) || isDoorway(x + side, y + up)),
+		[0, -6].some((up) => isSolid(room, x + side, y + up) || isDoorway(room, x + side, y + up)),
 	);
 }

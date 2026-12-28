@@ -18,6 +18,7 @@ import { takenIn } from "../named/having";
 import { leaveGems, leaveItem } from "../pack";
 import { empower } from "../rivals/power";
 import { roomFor, spotFor } from "../rivals/rivals";
+import { withoutHall } from "../world/halls";
 
 import type { Veteran } from "./state";
 
@@ -67,7 +68,7 @@ export function placeVeteran(
 	if (veteran === null || rooms.length < 2) return;
 	let home = luckOf(seed, floor)
 		.derive("room")
-		.int(1, rooms.length - 1);
+		.int(1, withoutHall(rooms).length - 1);
 	let room = roomFor(rooms, home, takenRooms(seed, progress, at));
 	if (room === undefined) return;
 	room.foes = room.foes.filter(({ rare }) => rare);

@@ -6,7 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { SCREEN } from "~/app/services/game/floor";
+import type { Vector } from "~/app/services/game/types";
+
+import { SCREEN, sizeOf, TILE } from "~/app/services/game/floor";
 
 import type { Brush, Scene } from "../scene";
 
@@ -16,12 +18,26 @@ import type { BranchDrawing } from "./drawing";
 
 import { burstAt, groundOf, signOf } from "./drawing";
 
+/** The corner of the screen the clouds are over: the whole room, or the part of a hall around the character. */
+function cloudsOver({ hero, room }: Scene["game"]): Vector {
+	let { columns, rows } = sizeOf(room);
+	let most = { x: columns * TILE - SCREEN.width, y: rows * TILE - SCREEN.height };
+	return {
+		x: Math.min(most.x, Math.max(0, hero.x - SCREEN.width / 2)),
+		y: Math.min(most.y, Math.max(0, hero.y - SCREEN.height / 2)),
+	};
+}
+
 /** Draws the clouds of a storm while there is one. */
 function drawClouds(brush: Brush, { game, time }: Scene): void {
 	if (game.magic.field.storms.length === 0) return;
+	let over = cloudsOver(game);
 	for (let cloud = 0; cloud < 3; cloud++) {
 		let drift = Math.sin(time * 0.6 + cloud * 2) * 8;
-		let at = { x: (SCREEN.width * (cloud + 0.5)) / 3 + drift, y: 26 + (cloud % 2) * 6 };
+		let at = {
+			x: over.x + (SCREEN.width * (cloud + 0.5)) / 3 + drift,
+			y: over.y + 26 + (cloud % 2) * 6,
+		};
 		drawEffectAt(brush, "storm/clouds", at, { time: time + cloud * 0.4 });
 	}
 }

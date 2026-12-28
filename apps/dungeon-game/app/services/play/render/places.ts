@@ -21,7 +21,7 @@ import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 import { STATUE_SPOT } from "~/app/services/game/church";
 import { namesToday } from "~/app/services/game/companions/board";
 import { offersToday } from "~/app/services/game/companions/hiring";
-import { SCREEN, TILE, WALL_FOOT } from "~/app/services/game/floor";
+import { SCREEN, spanOf, TILE, WALL_FOOT } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { fullnessOf } from "~/app/services/game/library";
@@ -43,7 +43,7 @@ import { drawWaiting } from "./companions/forerunner";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
 import { awaitedStands } from "./requests";
-import { isWide, MARGIN } from "./scene";
+import { isApart, MARGIN } from "./scene";
 import { drawChains, drawWorldGround, marksOf, thicketsOf } from "./world";
 
 /**
@@ -127,19 +127,26 @@ function drawGround(brush: Brush, scene: Scene, { picture, room, x, y }: Sight):
 	context.restore();
 }
 
+/** Whether a room takes a place of the grid of its floor, of which a hall takes four. */
+function covers(room: Room, { x, y }: Vector): boolean {
+	let { across, down } = spanOf(room);
+	let [column, row] = [x - room.at.x, y - room.at.y];
+	return column >= 0 && row >= 0 && column < across && row < down;
+}
+
 /** Fills the window with the rooms of the floor in their places and stone between them. */
 export function drawFloor(brush: Brush, scene: Scene, origin: Vector): Sight[] {
 	let { artwork, game } = scene;
 	let { height, width } = brush.size;
 	let { context } = brush;
 	let stone = artwork.surroundingsOf(game, game.room.world);
-	if (isWide(game.room)) {
+	if (isApart(game.room)) {
 		let sight = { room: game.room, picture: artwork.roomOf(game.room, game), ...origin };
 		surround(brush, stone, origin, sizeOf(sight.picture.ground));
 		drawGround(brush, scene, sight);
 		return [sight];
 	}
-	let sights: Sight[] = [];
+	let sights = new Map<Room, Sight>();
 	let from = {
 		x: Math.floor((-MARGIN - origin.x) / SCREEN.width),
 		y: Math.floor((-MARGIN - origin.y) / SCREEN.height),
@@ -149,18 +156,24 @@ export function drawFloor(brush: Brush, scene: Scene, origin: Vector): Sight[] {
 			let x = origin.x + column * SCREEN.width;
 			let y = origin.y + row * SCREEN.height;
 			let at = { x: game.room.at.x + column, y: game.room.at.y + row };
-			let room = game.rooms.find((one) => one.at.x === at.x && one.at.y === at.y);
+			let room = game.rooms.find((one) => covers(one, at));
 			if (room === undefined) {
 				place(context, stone, x, y);
 				continue;
 			}
-			let sight = { room, picture: artwork.roomOf(room, game), x, y };
-			sights.push(sight);
+			if (sights.has(room)) continue;
+			let sight = {
+				room,
+				picture: artwork.roomOf(room, game),
+				x: x - (at.x - room.at.x) * SCREEN.width,
+				y: y - (at.y - room.at.y) * SCREEN.height,
+			};
+			sights.set(room, sight);
 			drawGround(brush, scene, sight);
 			if (room !== game.room) drawNeighbor(brush, scene, sight);
 		}
 	}
-	return sights;
+	return [...sights.values()];
 }
 
 /** Draws the ground of the town and the light on its water, with bare rock past its wall. */

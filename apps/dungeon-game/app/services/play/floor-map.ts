@@ -9,7 +9,7 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Fixture, Room, Side } from "~/app/services/game/types";
 
-import { STEPS } from "~/app/services/game/floor";
+import { doorShift, SCREEN, spanOf, STEPS } from "~/app/services/game/floor";
 import { isBeaten } from "~/app/services/game/foes";
 import { isGuardian } from "~/app/services/game/foes/guardian";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
@@ -92,11 +92,12 @@ export function mapFloor(
 ): FloorMap {
 	let { room: here, rooms } = game;
 	let known = knownRooms(rooms);
-	let across = known.map(({ at }) => at.x);
-	let down = known.map(({ at }) => at.y);
-	let first = { x: Math.min(...across), y: Math.min(...down) };
-	let columns = Math.max(...across) - first.x + 1;
-	let rows = Math.max(...down) - first.y + 1;
+	let first = {
+		x: Math.min(...known.map(({ at }) => at.x)),
+		y: Math.min(...known.map(({ at }) => at.y)),
+	};
+	let columns = Math.max(...known.map((room) => room.at.x + spanOf(room).across)) - first.x;
+	let rows = Math.max(...known.map((room) => room.at.y + spanOf(room).down)) - first.y;
 	let sizeIn = ({ gap, height, width }: (typeof CELLS)[number]) => ({
 		width: columns * (width + gap) - gap,
 		height: rows * (height + gap) - gap,
@@ -106,28 +107,37 @@ export function mapFloor(
 			let { height, width } = sizeIn(one);
 			return width <= space.width && height <= space.height;
 		}) ?? CELLS[CELLS.length - 1]!;
-	let boxOf = ({ x, y }: { x: number; y: number }): Box => ({
-		x: (x - first.x) * (cell.width + cell.gap),
-		y: (y - first.y) * (cell.height + cell.gap),
-		width: cell.width,
-		height: cell.height,
-	});
+	let boxOf = (room: Room): Box => {
+		let { across, down } = spanOf(room);
+		return {
+			x: (room.at.x - first.x) * (cell.width + cell.gap),
+			y: (room.at.y - first.y) * (cell.height + cell.gap),
+			width: across * (cell.width + cell.gap) - cell.gap,
+			height: down * (cell.height + cell.gap) - cell.gap,
+		};
+	};
 	return {
 		...sizeIn(cell),
 		rooms: known.map((room): MapRoom => {
 			let walked: MapRoom["state"] = room === here ? "here" : "visited";
 			return {
-				...boxOf(room.at),
+				...boxOf(room),
 				id: room.id,
 				state: isWalked(room) ? walked : "seen",
 				marks: marksOf(game, room).slice(0, cell.marks),
 			};
 		}),
-		ways: known
-			.filter(isWalked)
-			.flatMap(({ at, doors }) =>
-				(Object.keys(doors) as Side[]).map((side) => wayFrom(boxOf(at), side, cell.gap)),
-			),
+		ways: known.filter(isWalked).flatMap((room) => {
+			let box = boxOf(room);
+			let door = {
+				...box,
+				x: box.x + (doorShift(room) / SCREEN.width) * (cell.width + cell.gap),
+				width: cell.width,
+			};
+			return (Object.keys(room.doors) as Side[]).map((side) =>
+				wayFrom(side === "up" ? door : box, side, cell.gap),
+			);
+		}),
 	};
 }
 

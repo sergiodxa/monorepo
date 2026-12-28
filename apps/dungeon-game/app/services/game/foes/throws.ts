@@ -15,7 +15,7 @@ import type { HitEffects } from "../weapons/effects";
 import { sweepAllies } from "../allies/hits";
 import { quarryOf } from "../allies/state";
 import { directionTo } from "../combat";
-import { isWall, SCREEN, TILE } from "../floor";
+import { isWall, sizeOf, TILE } from "../floor";
 import { blowOf } from "../last-blow";
 
 import type { ThrowMove } from "./moves";
@@ -140,13 +140,14 @@ function send(thing: Throw, to: Vector, speed: number): void {
  */
 export function hitBack(game: Game, covers: (at: Vector) => boolean, direction: Vector): boolean {
 	let sent = false;
+	let { columns, rows } = sizeOf(game.room);
 	for (let thing of game.room.throws ?? []) {
 		if (thing.turned || heightOf(thing) > BACK.height || !covers(thing)) continue;
 		let thrower = throwerOf(game, thing);
 		let isThere = thrower !== null && !mindOf(thrower).hidden;
 		let ahead = {
-			x: Math.min(SCREEN.width - TILE, Math.max(TILE, thing.x + direction.x * BACK.far)),
-			y: Math.min(SCREEN.height - TILE, Math.max(TILE * 3, thing.y + direction.y * BACK.far)),
+			x: Math.min((columns - 1) * TILE, Math.max(TILE, thing.x + direction.x * BACK.far)),
+			y: Math.min((rows - 1) * TILE, Math.max(TILE * 3, thing.y + direction.y * BACK.far)),
 		};
 		send(thing, isThere ? thrower! : ahead, BACK.speed);
 		thing.turned = true;

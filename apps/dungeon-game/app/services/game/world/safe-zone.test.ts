@@ -88,7 +88,7 @@ function reachedIn(room: MaybeWorld): Vector[] {
 function freeTiles(room: MaybeWorld): Vector[] {
 	return room.tiles.flatMap((line, row) =>
 		Array.from(line, (_, column) => standingOn(column, row)).filter(
-			(at) => fits(room, at) && !isDoorway(at.x, at.y),
+			(at) => fits(room, at) && !isDoorway(room, at.x, at.y),
 		),
 	);
 }

@@ -10,6 +10,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { Belt, BeltItem, Room, Vector } from "~/app/services/game/types";
 
 import { countOf, placesOf, slotsOf } from "~/app/services/game/belt";
+import { spanOf } from "~/app/services/game/floor";
 import { startingBelt } from "~/app/services/game/gear";
 
 /** The screens the status is laid out for: a computer or a tablet, and a phone each way it is held. */
@@ -183,11 +184,12 @@ export function mapWindow(
 	{ room, rooms }: Pick<Game, "room" | "rooms">,
 	{ map: { most } }: HudLayout,
 ): { at: Vector; columns: number; rows: number } {
-	let across = rooms.map(({ at }) => at.x);
-	let down = rooms.map(({ at }) => at.y);
-	let least = { x: Math.min(...across), y: Math.min(...down) };
-	let columns = Math.max(...across) - least.x + 1;
-	let rows = Math.max(...down) - least.y + 1;
+	let least = {
+		x: Math.min(...rooms.map(({ at }) => at.x)),
+		y: Math.min(...rooms.map(({ at }) => at.y)),
+	};
+	let columns = Math.max(...rooms.map((one) => one.at.x + spanOf(one).across)) - least.x;
+	let rows = Math.max(...rooms.map((one) => one.at.y + spanOf(one).down)) - least.y;
 	if (most === null) return { at: least, columns, rows };
 	return {
 		at: {

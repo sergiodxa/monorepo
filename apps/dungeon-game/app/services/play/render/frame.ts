@@ -7,11 +7,11 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Vector } from "~/app/services/game/types";
+import type { Room, Vector } from "~/app/services/game/types";
 
 import { placesOf } from "~/app/services/game/belt";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
-import { SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
+import { isHall, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
 import { stageOf } from "~/app/services/game/homes";
 import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, snap } from "~/resources/art/sprite";
@@ -63,7 +63,7 @@ import {
 	standsInView,
 } from "./places";
 import { drawRequestSigns } from "./requests";
-import { isWide, MARGIN } from "./scene";
+import { isApart, MARGIN } from "./scene";
 import { drawArrows, drawEffects } from "./spells";
 import { spellsOf } from "./spells";
 import { prepareCast } from "./studio";
@@ -261,11 +261,11 @@ export class Renderer {
 	 * Where the current room goes: the middle of the window, or on its way there between two rooms. A
 	 * place larger than the window moves under the character until the view reaches its edge.
 	 */
-	originOf({ building, hero, place: where, room, travel }: Game): Vector {
-		let { height, visible, width } = this.#size;
+	originOf({ building, hero, place: where, room, rooms, travel }: Game): Vector {
+		let { height, visible } = this.#size;
 		let { columns, rows } = extentOf(room);
 		let whole = { width: columns * TILE, height: rows * TILE };
-		if (where === "town" || isWide(room)) {
+		if (where === "town" || isApart(room)) {
 			let middle =
 				building === "church" ? churchMiddleOf(hero.y) : middleOf(hero.y, whole.height, height);
 			return {
@@ -273,23 +273,43 @@ export class Renderer {
 				y: follow(middle, height, whole.height),
 			};
 		}
-		let middle = {
-			x:
-				visible < whole.width
-					? follow(hero.x, visible, whole.width)
-					: Math.floor((width - whole.width) / 2),
-			y:
-				height < whole.height
-					? follow(hero.y - BODY_MIDDLE, height, whole.height)
-					: Math.floor((height - whole.height) / 2),
-		};
+		let middle = this.#restIn(room, hero);
 		if (travel === null) return middle;
 		let share = travel.time / TRAVEL_TIME;
 		let left = 1 - share * share * (3 - 2 * share);
+		let before = rooms[travel.from];
+		if (before !== undefined && (isHall(room) || isHall(before))) {
+			let apart = {
+				x: (room.at.x - before.at.x) * SCREEN.width,
+				y: (room.at.y - before.at.y) * SCREEN.height,
+			};
+			let start = this.#restIn(before, { x: hero.x + apart.x, y: hero.y + apart.y });
+			return {
+				x: middle.x + snap((start.x + apart.x - middle.x) * left),
+				y: middle.y + snap((start.y + apart.y - middle.y) * left),
+			};
+		}
 		let { x, y } = STEPS[travel.side];
 		return {
 			x: middle.x + snap(x * Math.min(visible, SCREEN.width) * left),
 			y: middle.y + snap(y * Math.min(height, SCREEN.height) * left),
+		};
+	}
+
+	/** Where a room of a floor goes once the view has settled on somebody in it. */
+	#restIn(room: Room, { x, y }: Vector): Vector {
+		let { height, visible, width } = this.#size;
+		let { columns, rows } = extentOf(room);
+		let whole = { width: columns * TILE, height: rows * TILE };
+		return {
+			x:
+				visible < whole.width
+					? follow(x, visible, whole.width)
+					: Math.floor((width - whole.width) / 2),
+			y:
+				height < whole.height
+					? follow(y - BODY_MIDDLE, height, whole.height)
+					: Math.floor((height - whole.height) / 2),
 		};
 	}
 

@@ -12,6 +12,7 @@ import type { Foe, Progress } from "../types";
 import type { Verdict } from "../weaknesses";
 
 import { NATURES } from "../weaknesses";
+import { withoutHall } from "../world/halls";
 
 import type { Telling } from "./state";
 
@@ -81,8 +82,9 @@ export function checkFloor(game: Game): void {
 			standing === "rumor" && claim.kind === "floor" && claim.floor === floor,
 	);
 	if (!isNamed) return;
-	let walked = rooms.filter(({ visited }) => visited).length;
-	if (walked < rooms.length * BESTIARY.told.walked) return;
+	let known = withoutHall(rooms);
+	let walked = known.filter(({ visited }) => visited).length;
+	if (walked < known.length * BESTIARY.told.walked) return;
 	settle(game, hero, ({ claim, species }) => {
 		if (claim.kind !== "floor" || claim.floor !== floor) return null;
 		let home = homeOf(

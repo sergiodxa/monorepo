@@ -15,7 +15,7 @@ import type { Artwork } from "~/resources/art/artwork";
 import type { Placement } from "~/resources/art/layout";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
 
-import { isShut, TILE } from "~/app/services/game/floor";
+import { doorShift, isShut, TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isBeaten } from "~/app/services/game/foes/state";
 import { lostIn } from "~/app/services/game/guildmates/lost";
@@ -194,7 +194,7 @@ export function drawWorldGround(
 	let frame = doorFrame(room, time);
 	if (frame === null) return;
 	for (let side of Object.keys(room.doors) as Side[]) {
-		for (let tile of layDoor("door", side, frame)) put(tile);
+		for (let tile of layDoor("door", side, frame, doorShift(room))) put(tile);
 		if (world.kind !== "boss" || frame > 0) continue;
 		for (let tile of layDoor("seal", side, sealFrame(time))) put(tile);
 	}

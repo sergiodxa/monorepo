@@ -146,7 +146,7 @@ describe("a tidal wave", () => {
 			run(game, 3.5);
 			let [foe] = game.room.foes;
 			expect(isBlocked(game, foe!)).toBe(false);
-			expect(isDoorway(foe!.x, foe!.y)).toBe(false);
+			expect(isDoorway(game.room, foe!.x, foe!.y)).toBe(false);
 		}
 	});
 

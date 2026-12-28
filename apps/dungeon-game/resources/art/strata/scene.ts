@@ -29,7 +29,7 @@ import { layRoom } from "../layout";
 import { grain } from "../sketch";
 import { Stack } from "../town/build";
 
-import { layCity, laySafeZone } from "./refuge";
+import { layCity, layHall, laySafeZone } from "./refuge";
 import { layTerrain } from "./terrain";
 
 /** A slit in a side wall. */
@@ -196,6 +196,8 @@ export function layWorld(
 	} else if (world.kind === "safe") {
 		let zone = safeZoneWith(world.fixtures);
 		refuge = laySafeZone(zone, hasOwnFire(room.tiles, zone));
+	} else if (world.kind === "hall") {
+		refuge = layHall(room.tiles[0]!.length);
 	}
 	let terrain = layTerrain(world.bed ?? world.ground);
 	let { moving, still } = splitMoments(terrain.flat);

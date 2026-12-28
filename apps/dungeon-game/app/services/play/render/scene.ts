@@ -10,7 +10,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { PersonId, Room } from "~/app/services/game/types";
 import type { Artwork, Wardrobe } from "~/resources/art/artwork";
 
-import { ROOM } from "~/app/services/game/floor";
+import { isHall, ROOM } from "~/app/services/game/floor";
 
 import type { BossNames } from "../boss-bar";
 import type { Effects } from "../effects";
@@ -73,4 +73,9 @@ export const MARGIN = 8;
 /** Whether a room is larger than the screen of the others, as a floor city is, so the view follows. */
 export function isWide({ tiles }: Room): boolean {
 	return tiles[0]!.length > ROOM.columns || tiles.length > ROOM.rows;
+}
+
+/** Whether a room is a whole place, as a floor city or the church is, with nothing but stone around it. */
+export function isApart(room: Room): boolean {
+	return isWide(room) && !isHall(room);
 }
