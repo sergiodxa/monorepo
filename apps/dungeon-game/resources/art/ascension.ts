@@ -47,6 +47,7 @@ export const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> 
 	odin: ["#f0fcff", "#58a8e8", "#283c78"],
 	loki: ["#fcfff0", "#58d078", "#6c2c78"],
 	hephaestus: ["#fff4d8", "#f88838", "#8c3420"],
+	poseidon: ["#f0ffff", "#48c0d0", "#1c5078"],
 };
 
 /** The night the scene comes out of. */

@@ -189,6 +189,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	reaped: { bits: { count: 9, paints: FAVORS.ogun, speed: 150 } },
 	hunted: { bits: { count: 8, paints: FAVORS.cernunnos, speed: 120 } },
 	tempered: { bits: { count: 10, paints: FAVORS.hephaestus, speed: 90 } },
+	refreshed: { bits: { count: 8, paints: FAVORS.poseidon, speed: 60, weight: -60 } },
 	tricked: { bits: { count: 8, paints: FAVORS.loki, speed: 140 } },
 	read: { bits: { count: 12, paints: FAVORS.odin, speed: 160 } },
 	stolen: {

@@ -22,6 +22,7 @@ const OFFERED = [
 	"illapa",
 	"skadi",
 	"shu",
+	"poseidon",
 	"morrigan",
 	"pachamama",
 	"hephaestus",

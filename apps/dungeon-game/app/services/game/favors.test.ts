@@ -25,13 +25,17 @@ import {
 	MORRIGAN,
 	ODIN,
 	PACHAMAMA,
+	POSEIDON,
 	SHU,
 } from "./balance";
 import { inscribe, runedFor } from "./favors";
 import { mindOf } from "./foes/mind";
 import { plainWeapon } from "./gear";
+import { SOAKED } from "./magic/balance";
 import { bestow } from "./magic/boons";
+import { statsAt } from "./magic/spells";
 import { hurt, strikeFoe, strikeHero } from "./strikes";
+import { soak } from "./weapons/effects";
 
 /** An attack a shield stops. */
 const BLOW = { power: 0.6, direction: { x: 0, y: 1 } } as const;
@@ -343,5 +347,60 @@ describe("Hephaestus", () => {
 		expect(fallen.learned).toBeGreaterThan(struck("tyr", { life: 0.01 }).learned);
 		let cold = struck("hephaestus", { isEnchanted: false, life: 0.01 });
 		expect(cold.happened).not.toContain("tempered");
+	});
+});
+
+describe("Poseidon", () => {
+	/** The mana left after some hits in a row on a foe, soaked or dry. */
+	function drawn(god: GodId, { hits = 1, isWet = true, wait = 0 } = {}) {
+		let { foe, game } = caster("water-jet", god);
+		game.magic.mana = 5;
+		for (let hit = 0; hit < hits; hit++) {
+			if (isWet) soak(foe, 3);
+			strikeFoe(game, foe, { power: 1, direction: { x: 0, y: -1 } });
+			if (wait > 0) game.hero.ebbing = Math.max(0, (game.hero.ebbing ?? 0) - wait);
+		}
+		let happened = game.takeEvents().map((event) => event.kind);
+		let back = game.magic.mana - 5;
+		return { back, happened, learned: game.progress.pending.dexterity };
+	}
+
+	test("a hit on a soaked foe gives mana back, and teaches dexterity", () => {
+		let wet = drawn("poseidon");
+		expect(wet.back).toBeCloseTo(POSEIDON.mana, 5);
+		expect(wet.happened).toContain("refreshed");
+		expect(wet.learned).toBeGreaterThan(drawn("tyr").learned);
+		expect(drawn("poseidon", { isWet: false }).back).toBe(0);
+		expect(drawn("tyr").back).toBe(0);
+	});
+
+	test("many hits at once give it once, until a moment goes by", () => {
+		expect(drawn("poseidon", { hits: 5 }).back).toBeCloseTo(POSEIDON.mana, 5);
+		expect(drawn("poseidon", { hits: 2, wait: POSEIDON.again }).back).toBeCloseTo(
+			POSEIDON.mana * 2,
+			5,
+		);
+	});
+
+	test("the jet that soaks a foe gives nothing, and the next one does", () => {
+		let { foe, game } = caster("water-jet", "poseidon");
+		game.magic.mana = 100;
+		let jet = () => {
+			Object.assign(foe, { x: 160, y: 110, action: { kind: "rest", time: 0, length: 60 } });
+			let cast = run(game, 0.05, { controls: { spells: [true, false, false] } });
+			return [...cast, ...run(game, 1.2)];
+		};
+		expect(jet()).not.toContain("refreshed");
+		expect(jet()).toContain("refreshed");
+	});
+
+	test("all it gives while a foe stays soaked is less than the jet that soaked it cost", () => {
+		for (let [level, seconds] of [
+			[1, SOAKED.brief],
+			[5, SOAKED.long],
+		] as const) {
+			let times = Math.floor((seconds - 0.01) / POSEIDON.again) + 1;
+			expect(times * POSEIDON.mana).toBeLessThan(statsAt("water-jet", level).mana);
+		}
 	});
 });

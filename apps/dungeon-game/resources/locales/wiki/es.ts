@@ -461,6 +461,7 @@ export default {
 			odin: "{$count} golpes con tus runas",
 			loki: "{$count} golpes a un enemigo que está ocupado con alguien más, o que te perdió de vista",
 			hephaestus: "{$count} golpes con un arma encantada",
+			poseidon: "{$count} golpes a un enemigo mojado",
 		},
 	},
 	abyss: {

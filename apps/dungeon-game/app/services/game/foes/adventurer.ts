@@ -242,6 +242,7 @@ const STYLES: Readonly<Record<string, Style>> = {
 	odin: { weapon: "spear", elements: ["runes"], shield: false },
 	loki: { weapon: "dagger", elements: ["illusion"], shield: false },
 	hephaestus: { weapon: "hammer", elements: ["forge"], shield: false },
+	poseidon: { weapon: "trident", elements: ["water"], shield: false },
 };
 
 /** The gods of magic, whose followers cast from the beginning of the fight. */
@@ -255,6 +256,7 @@ const CASTERS: ReadonlySet<string> = new Set([
 	"cernunnos",
 	"odin",
 	"loki",
+	"poseidon",
 ]);
 
 /** How the one who went before fights, by the god the character chose. */

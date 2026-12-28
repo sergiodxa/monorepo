@@ -169,6 +169,8 @@ export interface Hero extends Vector {
 	tireless?: number;
 	/** Seconds left for the next hit to be the one Hermes makes stronger. */
 	primed?: number;
+	/** Seconds left until Poseidon can give mana back again. */
+	ebbing?: number;
 	/** Seconds left for the next earth spell to be the one Pachamama makes stronger. */
 	rooted?: number;
 	/** The earth spell she made stronger, until another one of earth is cast. */
@@ -503,7 +505,8 @@ export type Townsperson =
 	| "adventurer-17"
 	| "adventurer-18"
 	| "adventurer-19"
-	| "adventurer-20";
+	| "adventurer-20"
+	| "adventurer-21";
 
 /** Everyone who walks the town's streets, with the one who went before when they wait for a trip. */
 export type PersonId = Townsperson | "noa";
@@ -944,6 +947,7 @@ export const GODS = [
 	"odin",
 	"loki",
 	"hephaestus",
+	"poseidon",
 ] as const;
 
 /** One of the gods. */
@@ -1164,6 +1168,7 @@ export interface GameEvent extends Vector {
 		| "read"
 		| "tricked"
 		| "tempered"
+		| "refreshed"
 		| "harvested"
 		| "stolen"
 		| "registered"

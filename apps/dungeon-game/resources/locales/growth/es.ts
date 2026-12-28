@@ -102,11 +102,13 @@ export default {
 			written: "Vencer enemigos con tus runas",
 			fooled: "Vencer enemigos que están ocupados con alguien más, o que te perdieron de vista",
 			tempered: "Vencer enemigos con un arma encantada",
+			sunk: "Vencer enemigos mojados",
 			hunted: "Golpear enemigos que están peleando con un animal tuyo",
 			carved: "Alcanzar enemigos con tus runas",
 			read: "Golpear con otra cosa a un enemigo marcado por una runa tuya",
 			tricked: "Golpear enemigos que están ocupados con alguien más, o que te perdieron de vista",
 			enchanted: "Golpear enemigos con un arma encantada",
+			drenched: "Golpear enemigos mojados",
 			cleared: "Dejar salas sin enemigos",
 		},
 		asks: {
@@ -229,6 +231,12 @@ export default {
 				tempered: "Una herramienta está terminada cuando terminó el trabajo. Terminalo con ella.",
 				heavy: "No lo acaricies. Para eso está el martillo.",
 				strong: "La manteca la corta cualquiera. Probalo en algo duro.",
+			},
+			poseidon: {
+				drenched: "Mojalos otra vez, y pegales otra vez. Yo no me canso nunca.",
+				sunk: "Que el último golpe los encuentre chorreando. Así termina una ola.",
+				reaped: "Una ola llega a toda la playa. Hacé lo mismo con tu golpe.",
+				strong: "Con los chiquitos puede cualquier charco. Buscá una ballena.",
 			},
 		},
 		done: {
@@ -674,6 +682,28 @@ export default {
 				cold: "Cayó con el arma fría. Hefesto: «Entonces no probamos nada. Otra vez».",
 				fled: "Dejaste el trabajo a la mitad. Hefesto: «El fuego sigue prendido. Volvé cuando quieras».",
 				left: "Dejaste el trabajo a la mitad. Hefesto: «El fuego sigue prendido. Volvé cuando quieras».",
+			},
+		},
+		poseidon: {
+			title: "Marea alta",
+			offer:
+				"En el piso {$floor} hay cuatro que nunca vieron el mar. ¡No lo soporto! ¿Se lo llevás?",
+			rules:
+				"Vencé a los cuatro. Por lo menos tres tienen que caer mojados. Los hechizos de agua mojan, los lance quien los lance. Si ya no alcanzan para llegar a tres, perdés.",
+			later: "Andá, andá. Igual voy a volver. Yo siempre vuelvo.",
+			accepted: "Piso {$floor}. ¡Llevá mucha agua!",
+			here: "Los cuatro que nunca vieron el mar están en este piso.",
+			began: "¡Ahí están, secos como la sal! ¡Mojalos!",
+			closer:
+				".input {$left :number}\n.match $left\n1 {{¡Splash! Falta uno más.}}\n* {{¡Splash! Faltan {$left} más.}}",
+			won: "¡Qué marea! Rezá en tu casa: Poseidón todavía chorrea de la risa.",
+			now: "Vencé enemigos mojados. Faltan: {$left}",
+			lost: {
+				fallen: "Caíste. Poseidón: «Las olas también se caen, todo el día. Mirá cómo se levantan».",
+				apart:
+					"Demasiados cayeron secos. Poseidón: «¡Secos! ¡En mi nombre! ...Bueno, ya se me pasó. Otra vez».",
+				fled: "Los dejaste secos. Poseidón: «La marea se va. También vuelve».",
+				left: "Los dejaste secos. Poseidón: «La marea se va. También vuelve».",
 			},
 		},
 	},

@@ -40,6 +40,7 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
    - [[Odín]]: {{growth.FEATS.odin.carved}} golpes con tus runas.
    - [[Loki]]: {{growth.FEATS.loki.tricked}} golpes a un enemigo que está ocupado con alguien más, o que te perdió de vista.
    - [[Hefesto]]: {{growth.FEATS.hephaestus.enchanted}} golpes con un arma encantada.
+   - [[Poseidón]]: {{growth.FEATS.poseidon.drenched}} golpes a un enemigo [[Mojado|mojado]].
 
    En los niveles siguientes tu dios te pide otra hazaña, y te la dice apenas subís. Ninguna vuelve hasta que hiciste todas las suyas. La página de cada dios tiene la lista.
 
@@ -70,6 +71,7 @@ Solo cuenta la hazaña del nivel en el que estás, desde que llegás a ese nivel
 - **La de Odín** es un grupo de {{growth.SCRIPT.foes}}, y {{growth.SCRIPT.runes}} tienen que caer por tus runas. Perdés cuando ya no quedan suficientes para llegar.
 - **La de Loki** es un piso para cruzar, con {{growth.ESCAPADE.foes}} enemigos despiertos que dejás atrás antes de tomar la escalera. Perdés si te hieren. Todas las puertas quedan abiertas.
 - **La de Hefesto** es un enemigo fuerte de armadura pesada. Perdés si tu arma no está encantada cuando cae.
+- **La de Poseidón** es un grupo de {{growth.FLOOD.foes}}, y {{growth.FLOOD.soaked}} tienen que estar mojados cuando caen. Perdés cuando ya no quedan suficientes para llegar.
 
 Si perdés no se termina nada: la misión te espera en el mismo piso todo el tiempo que necesites.
 

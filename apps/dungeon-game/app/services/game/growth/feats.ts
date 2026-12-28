@@ -82,6 +82,7 @@ function struckIn(happening: Extract<Happening, { kind: "struck" }>): FeatName[]
 			enchanted: isOfWeapon(harm) && happening.isEnchanted === true,
 			carved: isRune(happening),
 			read: own && happening.isRuned === true && !isRune(happening),
+			drenched: own && happening.isSoaked === true,
 			shone: own && happening.isLit === true,
 			flames: harm === "fire",
 			joined: harm === "ally",
@@ -115,6 +116,7 @@ function felledIn(happening: Extract<Happening, { kind: "felled" }>): FeatName[]
 		cornered: isOwn(happening) && happening.isHunted === true,
 		written: isRune(happening),
 		tempered: isOfWeapon(harm) && happening.isEnchanted === true,
+		sunk: isOwn(happening) && happening.isSoaked === true,
 		fooled: isOwn(happening) && happening.isTricked === true,
 	});
 }

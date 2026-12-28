@@ -22,7 +22,7 @@ import type {
 	Trip,
 } from "./types";
 
-import { CROSSROADS, PREY, REAPING, SCRIPT, SURROUNDED } from "./balance";
+import { CROSSROADS, FLOOD, PREY, REAPING, SCRIPT, SURROUNDED } from "./balance";
 import { amountOf, featAsked, featsIn, isOwn, isRune } from "./feats";
 import { experienceShare, firstFloorOf, levelOf } from "./layers";
 import { MISSION_FOES, MISSIONS, WAVES } from "./missions";
@@ -256,18 +256,24 @@ function begins(happening: Happening): boolean {
 	return "isMission" in happening && happening.isMission;
 }
 
+/** How many of a group have to fall as the god asks, in the missions where the others may fall any way. */
+const CHOSEN: Readonly<Partial<Record<MissionKind, number>>> = {
+	script: SCRIPT.runes,
+	flood: FLOOD.soaked,
+};
+
 /** A mission as it begins: how many have to fall, and how many more of the group there are when only some do. */
 function attemptAt(kind: MissionKind): Attempt {
 	let foes = MISSION_FOES[kind];
-	if (kind !== "script") return { left: foes, escapes: 0 };
-	return { left: SCRIPT.runes, spare: foes - SCRIPT.runes, escapes: 0 };
+	let chosen = CHOSEN[kind];
+	if (chosen === undefined) return { left: foes, escapes: 0 };
+	return { left: chosen, spare: foes - chosen, escapes: 0 };
 }
 
-/** Whether a foe of the group fell some other way than by a rune, when a rune has to do it for some of them. */
-function isUnwritten(happening: Happening, { spare }: Attempt): boolean {
-	return (
-		spare !== undefined && happening.kind === "felled" && happening.isMission && !isRune(happening)
-	);
+/** Whether a foe of the group fell some other way than the one the god asks for some of them. */
+function isUnasked(happening: Happening, { spare }: Attempt, kind: MissionKind): boolean {
+	if (spare === undefined || happening.kind !== "felled" || !happening.isMission) return false;
+	return kind === "flood" ? happening.isSoaked !== true : !isRune(happening);
 }
 
 /** Carries the mission on: it begins, goes on, or is won or lost. */
@@ -298,7 +304,7 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening, known: numbe
 		let { felled } = swingAfter(attempt.swing, happening);
 		if (felled + attempt.left - 1 < REAPING.once) reason ??= "apart";
 	}
-	let isSpared = isUnwritten(happening, attempt);
+	let isSpared = isUnasked(happening, attempt, MISSIONS[god]);
 	if (isSpared && attempt.spare === 0) reason ??= "apart";
 	if (reason !== null) {
 		news.push({ kind: "mission-lost", god, reason });
@@ -315,7 +321,8 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening, known: numbe
 	if (isSpared) attempt = { ...attempt, spare: attempt.spare! - 1 };
 	else if (happening.kind === "felled" && happening.isMission) {
 		attempt = { ...attempt, left: attempt.left - 1 };
-		if (god === "odin" && attempt.left > 0) news.push({ kind: "closer", god, left: attempt.left });
+		if ((god === "odin" || god === "poseidon") && attempt.left > 0)
+			news.push({ kind: "closer", god, left: attempt.left });
 		if (happening.cast !== undefined) attempt.cast = happening.cast;
 		let kind = MISSIONS[god];
 		let waves = kind === "siege" || kind === "field" ? wavesAfter(WAVES[kind], attempt.left) : null;

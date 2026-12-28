@@ -26,12 +26,13 @@ They fight with the style of your own god, so the fight is different for each ch
 - **Odin:** spear and runes, with no shield.
 - **Loki:** dagger and illusion, with no shield.
 - **Hephaestus:** hammer and forge, with no shield.
+- **Poseidon:** trident and water, with no shield.
 
 Without a shield, their armor is a little lighter.
 
 ## Phases
 
-They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, Skadi, Illapa, Hecate, Amaterasu, Hades, Cernunnos, Odin and Loki, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
+They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, Skadi, Illapa, Hecate, Amaterasu, Hades, Cernunnos, Odin, Loki and Poseidon, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
 
 ## How to beat them
 

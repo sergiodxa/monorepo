@@ -215,4 +215,11 @@ export const COMPANIONS: Readonly<Record<GuildmateId, GuildStyle>> = {
 		damage: "fire",
 		touch: "burn",
 	},
+	"adventurer-21": {
+		way: "quick",
+		weapon: "trident",
+		offhand: null,
+		damage: "water",
+		touch: "push",
+	},
 };

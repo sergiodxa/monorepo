@@ -30,6 +30,7 @@ import {
 	CROSSROADS,
 	ESCAPADE,
 	FIELD,
+	FLOOD,
 	GIANT,
 	MISSION_FLOORS,
 	MISSION_SCORE,
@@ -85,6 +86,7 @@ export const MISSIONS = {
 	odin: "script",
 	loki: "escapade",
 	hephaestus: "anvil",
+	poseidon: "flood",
 } as const satisfies Record<GodId, string>;
 
 /** The missions only the character's own hands and spells can win, which an ally would spoil by helping. */
@@ -159,6 +161,7 @@ export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	script: SCRIPT.foes,
 	escapade: ESCAPADE.foes,
 	anvil: 1,
+	flood: FLOOD.foes,
 };
 
 /** Where the character stands with their god's mission, for the statue and the menus. */
@@ -296,6 +299,7 @@ const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
 	proxy: [...UPRIGHT],
 	pack: [...UPRIGHT],
 	script: [...UPRIGHT],
+	flood: [...UPRIGHT],
 	omen: ["guard", "treant", "golem", "crab", "wight", "skeleton"],
 	anvil: ["guard", "golem", "crab", "treant", "wight", "drowned", "skeleton"],
 	champion: ["guard", "treant", "drowned", "golem", "wight", "skeleton"],
@@ -436,6 +440,7 @@ const STATS: Readonly<
 	pack: PACK,
 	script: SCRIPT,
 	anvil: ANVIL,
+	flood: FLOOD,
 };
 
 /** The missions whose first foe is a strong one. */

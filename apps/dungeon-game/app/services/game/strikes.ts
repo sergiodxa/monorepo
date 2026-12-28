@@ -61,7 +61,7 @@ import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { learnFrom, leftToHero, noteTeamBlow, teamPower } from "./companions/blows";
 import { WEAPON_DAMAGE } from "./damage";
-import { dawn, harvest, isAnimal, plightOf, readMark, takeRoot, temper } from "./favors";
+import { dawn, ebb, harvest, isAnimal, plightOf, readMark, takeRoot, temper } from "./favors";
 import {
 	biteOf,
 	endFoe,
@@ -143,6 +143,7 @@ import {
 	leave,
 	push as shove,
 	stepAilments,
+	isSoaked,
 	stun,
 	throughWater,
 } from "./weapons/effects";
@@ -441,7 +442,7 @@ function isHeavyBlow(action: HeroAction): boolean {
 export function showEdge(
 	game: Game,
 	foe: Foe,
-	{ isChilled, isDoomed, isHunted, isRuned, isSwift, isTricked }: Edge,
+	{ isChilled, isDoomed, isDrenched, isHunted, isRuned, isSwift, isTricked }: Edge,
 ): void {
 	if (isSwift) {
 		game.hero.primed = 0;
@@ -453,6 +454,7 @@ export function showEdge(
 		game.emit("doomed", foe);
 	}
 	if (isRuned) readMark(game, foe);
+	if (isDrenched) ebb(game, foe);
 	if (isTricked) {
 		game.train("agility", LOKI.earns, foe);
 		game.emit("tricked", foe);
@@ -663,6 +665,7 @@ function tellStruck(
 		isMission: foe.isMission === true,
 		isSlowed: foe.slowed > 0,
 		isPoisoned: foe.poisoned > 0,
+		isSoaked: isSoaked(foe),
 		...plightOf(game, foe),
 		isEnchanted: isEnchanted(game.hero),
 		...how,
@@ -909,6 +912,7 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		isMission: foe.isMission === true,
 		isSlowed: foe.slowed > 0,
 		isPoisoned,
+		isSoaked: isSoaked(foe),
 		isLit,
 		isBurning,
 		marks: how.blow?.marks ?? [],

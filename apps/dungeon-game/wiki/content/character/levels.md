@@ -40,6 +40,7 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
    - [[Odin]]: {{growth.FEATS.odin.carved}} hits with your runes.
    - [[Loki]]: {{growth.FEATS.loki.tricked}} hits on a foe that is busy with somebody else, or that lost sight of you.
    - [[Hephaestus]]: {{growth.FEATS.hephaestus.enchanted}} hits with an enchanted weapon.
+   - [[Poseidon]]: {{growth.FEATS.poseidon.drenched}} hits on a [[Soaked|soaked]] enemy.
 
    On later levels your god asks for another feat, and says so as soon as you go up. None of them comes back until you have done all of theirs. The page of each god lists them.
 
@@ -70,6 +71,7 @@ Only the feat of your current level counts, from the moment you reach that level
 - **Odin's** is a group of {{growth.SCRIPT.foes}}, and {{growth.SCRIPT.runes}} of them have to fall to your runes. You lose once there are too few left for that.
 - **Loki's** is a floor to cross, with {{growth.ESCAPADE.foes}} awake foes left behind before you take the stairs. You lose if you are wounded. All the doors stay open.
 - **Hephaestus's** is one strong foe in heavy armor. You lose if your weapon is not enchanted when it falls.
+- **Poseidon's** is a group of {{growth.FLOOD.foes}}, and {{growth.FLOOD.soaked}} of them have to be soaked when they fall. You lose once there are too few left for that.
 
 If you lose, nothing is over: the mission waits for you on the same floor for as long as you need.
 

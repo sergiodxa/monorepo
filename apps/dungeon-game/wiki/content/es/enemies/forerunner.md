@@ -26,12 +26,13 @@ Pelea con el estilo de tu propio dios, así que la pelea es distinta para cada p
 - **Odín:** lanza y runas, sin escudo.
 - **Loki:** daga e ilusión, sin escudo.
 - **Hefesto:** martillo y forja, sin escudo.
+- **Poseidón:** tridente y agua, sin escudo.
 
 Sin escudo, su armadura es un poco más liviana.
 
 ## Fases
 
-Aguanta tres heridas. Al principio usa solo el arma; después de la primera herida suma un hechizo básico, y después de la segunda, uno avanzado. Con Kagutsuchi, Skadi, Illapa, Hécate, Amaterasu, Hades, Cernunnos, Odín y Loki, los hechizos llegan una fase antes. En la última fase, si te quedás muy cerca, también gira y pega todo alrededor.
+Aguanta tres heridas. Al principio usa solo el arma; después de la primera herida suma un hechizo básico, y después de la segunda, uno avanzado. Con Kagutsuchi, Skadi, Illapa, Hécate, Amaterasu, Hades, Cernunnos, Odín, Loki y Poseidón, los hechizos llegan una fase antes. En la última fase, si te quedás muy cerca, también gira y pega todo alrededor.
 
 ## Cómo vencer a Noa
 

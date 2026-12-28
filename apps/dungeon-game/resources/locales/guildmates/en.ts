@@ -143,6 +143,14 @@ export default {
 				"Light the edge as they come, not before. Then hurry: it won't stay lit while you admire it.",
 			third: "If it squeaks, it wants oil. If it doesn't squeak, it wants attention. People too.",
 		},
+		"adventurer-21": {
+			name: "Marina",
+			first:
+				"I grew up on a boat. There's no sea in the dungeon, and that scares me. So I bring a fish.",
+			second: "Do as the waves do: in, hit, and back out. Nobody has ever beaten a wave.",
+			third:
+				"When you don't know what to do, float. My grandpa taught me that. It works on land too.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -223,6 +231,10 @@ export default {
 			first: "Hephaestus doesn't answer prayers. He answers questions, if they're about gears.",
 			second:
 				"I showed him the bird. He turned it over, looked for a while, and tightened one screw. I nearly cried.",
+		},
+		"adventurer-21": {
+			first: "I asked Poseidon for a calm sea. He says a calm sea is boring.",
+			second: "I brought him a fish as a gift. He gave it back to me, alive. Now it has a name.",
 		},
 	},
 };

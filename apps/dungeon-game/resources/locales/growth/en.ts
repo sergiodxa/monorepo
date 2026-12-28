@@ -112,11 +112,13 @@ export default {
 			written: "Beat foes with your runes",
 			fooled: "Beat foes that are busy with somebody else, or have lost sight of you",
 			tempered: "Beat foes with an enchanted weapon",
+			sunk: "Beat soaked foes",
 			hunted: "Hit foes that one of your animals is fighting",
 			carved: "Reach foes with your runes",
 			read: "Hit a foe that one of your runes has marked, with anything else",
 			tricked: "Hit foes that are busy with somebody else, or have lost sight of you",
 			enchanted: "Hit foes with an enchanted weapon",
+			drenched: "Hit soaked foes",
 			cleared: "Leave rooms without foes",
 		},
 		asks: {
@@ -239,6 +241,12 @@ export default {
 				tempered: "A tool is finished when the job is. Finish the job with it.",
 				heavy: "Do not caress it. That is what the hammer is for.",
 				strong: "Anything cuts butter. Try it on something hard.",
+			},
+			poseidon: {
+				drenched: "Get them wet again, and hit them again. I never tire of it.",
+				sunk: "Let the last blow find them dripping. That is how a wave ends.",
+				reaped: "One wave reaches everyone on the beach. Do the same with your swing.",
+				strong: "The small ones, any puddle can take. Go for a whale.",
 			},
 		},
 		/** When any but the first feat of the god is done. */
@@ -685,6 +693,28 @@ export default {
 				cold: "It fell to a cold weapon. Hephaestus: “Then we have proved nothing. Again.”",
 				fled: "You left the job half done. Hephaestus: “The fire is still lit. Come back when you like.”",
 				left: "You left the job half done. Hephaestus: “The fire is still lit. Come back when you like.”",
+			},
+		},
+		poseidon: {
+			title: "High tide",
+			offer:
+				"On floor {$floor} there are four who have never seen the sea. I cannot bear it! Will you take it to them?",
+			rules:
+				"Beat the four. At least three of them have to be soaked when they fall. Spells of water soak, whoever casts them. If too few are left to make three, you lose.",
+			later: "Go, go. I will be back anyway. I always come back.",
+			accepted: "Floor {$floor}. Take plenty of water!",
+			here: "The four who have never seen the sea are on this floor.",
+			began: "There they are, dry as salt! Get them wet!",
+			closer:
+				".input {$left :number}\n.match $left\n1 {{Splash! One more to go.}}\n* {{Splash! {$left} more to go.}}",
+			won: "What a tide! Pray at home: Poseidon is still soaked from laughing.",
+			now: "Beat soaked foes. Still needed: {$left}",
+			lost: {
+				fallen: "You fell. Poseidon: “Waves fall too, all day long. Look how they get up.”",
+				apart:
+					"Too many fell dry. Poseidon: “Dry! In my name! ...All right, it has passed. Again.”",
+				fled: "You left them dry. Poseidon: “The tide goes out. It also comes back.”",
+				left: "You left them dry. Poseidon: “The tide goes out. It also comes back.”",
 			},
 		},
 	},

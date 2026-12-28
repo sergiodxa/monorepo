@@ -58,6 +58,7 @@ Con buen nombre, además:
 - [[people/einar|Einar]] sigue a [[Odín]] y talla los mojones.
 - [[people/lope|Lope]] sigue a [[Loki]] y hace teatro.
 - [[people/melina|Melina]] sigue a [[Hefesto]] y hace cosas con engranajes.
+- [[people/marina|Marina]] sigue a [[Poseidón]] y busca un río bajo tierra.
 
 Una partida sigue con la gente con la que empezó, una persona por cada dios que había entonces.
 

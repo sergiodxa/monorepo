@@ -600,6 +600,7 @@ function recover(game: Game, seconds: number): void {
 	hero.primed = Math.max(0, (hero.primed ?? 0) - seconds);
 	hero.unguarded = Math.max(0, (hero.unguarded ?? 0) - seconds);
 	hero.rooted = Math.max(0, (hero.rooted ?? 0) - seconds);
+	hero.ebbing = Math.max(0, (hero.ebbing ?? 0) - seconds);
 	if (hero.link && (hero.link.time -= seconds) <= 0) hero.link = null;
 	if (hero.combo.hits > 0) {
 		hero.combo.time -= seconds;

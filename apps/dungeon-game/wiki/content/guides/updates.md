@@ -12,6 +12,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - A new game begins with a single choice: your god. One screen shows the {{facts.gods}} gods, one at a time, with few words: their statue, your character with what they will carry, the branch of magic and how hard the start is. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- A new god, [[Poseidon]], which makes {{facts.gods}}. He gives a [[Trident]] and [[Water Jet]], and a hit on a [[Soaked|soaked]] enemy gives you back a little mana. In new games [[people/marina|Marina]] follows him: she is in town by the pond, has a story to tell and can be hired.
 - Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
 - Every branch of magic has a round emblem, which you see beside its name in **Spells**, in the grimoires and here. See [[Casting spells]].
 - Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
@@ -20,6 +21,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Three new [[Named pieces|pieces with a name]]: the [[Trident of Amphitrite]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
 - A new branch of magic, **water**: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]], who fights beside you. Their [[Grimoires]] are found and sold like all the others, and the library has a place for them, so there are now 52 spells to collect.
+- Another new branch, **threads**: [[Needle]] slows, [[Web]] holds whoever steps on it, [[Tied Fates]] makes enemies share their wounds, and the [[Giant Spider]] fights beside you.
 - A new condition, [[Soaked]]: water leaves an enemy wet, which puts out its fire and makes lightning and ice hurt it more.
 - Water is also a new [[Weaknesses|type of damage]]. Six enemies have it as their weakness now, instead of the one they had: the [[Salamander]], the [[Magma snail]], the [[Automaton]], the [[Muki]], the [[Spiderling]] and the [[Wisp]]. The [[Eel]], the [[Triton]], the [[Tide priest]], the [[Pufferfish]], the [[Giant toad]] and the [[enemies/hydra|Hydra]] resist it. Your [[Bestiary]] forgets only what stopped being true.
 - You can change the buttons of your spells: in **Spells**, in the pause, choose one and then the button you want it on.

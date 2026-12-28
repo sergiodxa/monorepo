@@ -256,6 +256,7 @@ A hit resolves in order:
 | Odin       | Spear       | Runestone | Blast Rune           | Runes      |
 | Loki       | Dagger      | Mask      | Decoy                | Illusion   |
 | Hephaestus | Hammer      |           | Enchanted Edge       | Forge      |
+| Poseidon   | Trident     |           | Water Jet            | Water      |
 
 - Hecate teaches a second spell, Fireball, and leaves the third slot for one found or bought.
 - Short swords, spears and scepters are still in the hands of more than two gods. Illapa waits for a sling, Amaterasu
@@ -288,6 +289,7 @@ A hit resolves in order:
 | Odin       | Norse     | Rune magic        | Magic     | A foe that a rune has reached takes more damage from the next hit that is not one                      | Beat three foes with runes                                   |
 | Loki       | Norse     | Illusion magic    | Agility   | A foe that is busy with somebody else, or has lost sight of the character, takes more damage from them | Cross a floor leaving three awake foes behind, with no wound |
 | Hephaestus | Greek     | Enchanted weapons | Strength  | An enchanted weapon does not wear, and each foe that falls mends it a little                           | Beat a foe in heavy armor with an enchanted weapon           |
+| Poseidon   | Greek     | Water magic       | Dexterity | A hit on a soaked foe gives back a little mana, at most once every two seconds                         | Beat a group of four, three of them soaked                   |
 
 ### A branch for each god
 
@@ -414,6 +416,7 @@ The feats of each god:
 | Odin       | 15 hits of a rune                                                                    | 10 foes beaten by a rune; 12 hits with anything else on a foe marked by a rune; 10 strong foes or bosses beaten                  |
 | Loki       | 12 hits on a foe that is busy with somebody else, or has lost sight of the character | 8 foes beaten that way; 8 hits on foes that have not noticed; 8 attacks rolled through                                           |
 | Hephaestus | 20 hits with an enchanted weapon                                                     | 10 foes beaten with an enchanted weapon; 25 heavy hits; 10 strong foes or bosses beaten                                          |
+| Poseidon   | 15 hits on a soaked foe                                                              | 10 soaked foes beaten; 15 swings that reach more than one foe; 10 strong foes or bosses beaten                                   |
 
 ### Skills
 
@@ -876,6 +879,7 @@ The three objects and the four gods are built.
 | Odin       | Norse     | Spear and runestone | Blast Rune     | Magic     | A foe that a rune reached takes more from the next hit                     | Beat three foes with runes                          |
 | Loki       | Norse     | Dagger and mask     | Decoy          | Agility   | A hit on a foe busy with somebody else is stronger                         | Reach the stairs with foes left behind and no wound |
 | Hephaestus | Greek     | Hammer              | Enchanted Edge | Strength  | An enchanted weapon does not wear, and mends a little with each foe beaten | Beat a strong armored foe with an enchanted weapon  |
+| Poseidon   | Greek     | Trident             | Water Jet      | Dexterity | A hit on a soaked foe gives back a little mana                             | Beat a group, most of them while soaked             |
 
 - No new weapon is needed. Three of the branches have an object for the other hand, which gives little to the
   spells of any other. The forge has none, since it works on the weapon:

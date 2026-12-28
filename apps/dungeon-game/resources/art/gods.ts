@@ -34,6 +34,7 @@ import { carveMorrigan } from "./statues/morrigan";
 import { carveOdin } from "./statues/odin";
 import { carveOgun } from "./statues/ogun";
 import { carvePachamama } from "./statues/pachamama";
+import { carvePoseidon } from "./statues/poseidon";
 import { carveShu } from "./statues/shu";
 
 /** Tyr: broad and bearded in his cloak, his sword raised, and his other arm ending at the wrist. */
@@ -907,6 +908,7 @@ export const GOD_STATUES: Readonly<Record<GodId, Drawing>> = {
 	odin: { detail: 2, grid: carveOdin().grid(), palette: STATUE_COLORS },
 	loki: { detail: 2, grid: carveLoki().grid(), palette: STATUE_COLORS },
 	hephaestus: { detail: 2, grid: carveHephaestus().grid(), palette: STATUE_COLORS },
+	poseidon: { detail: 2, grid: carvePoseidon().grid(), palette: STATUE_COLORS },
 };
 
 /** The guardian of the church, the same for everybody. */

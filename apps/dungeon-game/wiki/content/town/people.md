@@ -58,6 +58,7 @@ With a good name they also:
 - [[people/einar|Einar]] follows [[Odin]] and carves the milestones.
 - [[people/lope|Lope]] follows [[Loki]] and is an actor.
 - [[people/melina|Melina]] follows [[Hephaestus]] and makes things with gears.
+- [[people/marina|Marina]] follows [[Poseidon]] and looks for a river under the ground.
 
 A playthrough keeps the people it began with, one for each god there was then.
 

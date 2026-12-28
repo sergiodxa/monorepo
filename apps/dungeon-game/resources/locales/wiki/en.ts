@@ -474,6 +474,7 @@ export default {
 			odin: "{$count} hits with your runes",
 			loki: "{$count} hits on a foe that is busy with somebody else, or has lost sight of you",
 			hephaestus: "{$count} hits with an enchanted weapon",
+			poseidon: "{$count} hits on a soaked foe",
 		},
 	},
 	/** The page of the Abyss. */

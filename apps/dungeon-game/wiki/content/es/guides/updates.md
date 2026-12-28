@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Una partida nueva empieza con una sola elección: tu dios. Una pantalla te muestra los {{facts.gods}} dioses, de a uno y con pocas palabras: su estatua, tu personaje con lo que va a llevar, la rama de magia y qué tan difícil es el comienzo. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
+- Un dios nuevo, [[Poseidón]], y con él ya son {{facts.gods}}. Da un [[Tridente]] y [[Chorro de agua]], y golpear a un enemigo [[Mojado|mojado]] te devuelve un poco de maná. En las partidas nuevas lo sigue [[people/marina|Marina]]: está en el pueblo junto al estanque, tiene una historia para contar y se la puede contratar.
 - Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
 - Cada rama de magia tiene un emblema redondo, que ves al lado de su nombre en **Hechizos**, en los grimorios y acá. Mirá [[Lanzar hechizos]].
 - Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
@@ -20,6 +21,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Tres [[Piezas con nombre|piezas con nombre]] nuevas: el [[Tridente de Anfítrite]] y el [[Tridente del reciario]], que son tridentes, y [[Gáe Bulg]], una lanza.
 - Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
 - Una rama de magia nueva, el **agua**: [[Chorro de agua]], [[Géiser]], [[Maremoto]] y el [[Cíclope]], que pelea a tu lado. Sus [[Grimorios]] se encuentran y se compran como todos, y la biblioteca les guarda un lugar, así que ahora hay 52 hechizos para juntar.
+- Otra rama nueva, los **hilos**: [[Aguja]] frena, [[Telaraña]] atrapa a quien la pisa, [[Destinos atados]] hace que los enemigos compartan las heridas, y la [[Araña gigante]] pelea a tu lado.
 - Un estado nuevo, [[Mojado]]: el agua deja mojado a un enemigo, y eso le apaga el fuego y hace que el rayo y el hielo lo lastimen más.
 - El agua también es un [[Debilidades|tipo de daño]] nuevo. Ahora es la debilidad de seis enemigos, en lugar de la que tenían: la [[Salamandra]], el [[Caracol de magma]], el [[Autómata]], el [[Muki]], la [[Cría de araña]] y el [[Fuego fatuo]]. La [[Anguila]], el [[Tritón]], el [[Sacerdote de la marea]], el [[Pez globo]], el [[Sapo gigante]] y la [[enemies/hydra|Hidra]] la resisten. Tu [[Bestiario]] olvida solo lo que dejó de ser cierto.
 - Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.

@@ -48,6 +48,7 @@ export function emptyRecord(): LevelRecord {
 			odin: 0,
 			loki: 0,
 			hephaestus: 0,
+			poseidon: 0,
 		},
 		fights: 0,
 		fled: 0,

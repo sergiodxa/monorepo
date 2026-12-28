@@ -171,6 +171,7 @@ const ORDEALS: ReadonlySet<GodId | null> = new Set<GodId>([
 	"illapa",
 	"hecate",
 	"odin",
+	"poseidon",
 ]);
 
 /** Seconds a follower of a god of magic fights from afar before closing in. */
@@ -637,6 +638,7 @@ export class Player {
 	/** Whether Hecate still waits for a spell to reach the group of her mission. */
 	#isAsked(spell: SpellId): boolean {
 		if (this.#isMissionOf("odin")) return SPELLBOOK[spell].element === "runes";
+		if (this.#isMissionOf("poseidon")) return SPELLBOOK[spell].element === "water";
 		let met = this.game.trip.attempt?.spells ?? [];
 		return this.#isMissionOf("hecate") && !met.includes(spell);
 	}

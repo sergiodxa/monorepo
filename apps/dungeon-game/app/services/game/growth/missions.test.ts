@@ -31,6 +31,7 @@ import {
 	CROSSROADS,
 	ESCAPADE,
 	FIELD,
+	FLOOD,
 	ORDEAL,
 	PACK,
 	PREY,
@@ -154,6 +155,7 @@ const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
 	odin: [SCRIPT.foes],
 	loki: [],
 	hephaestus: [1],
+	poseidon: [FLOOD.foes],
 };
 
 describe("the plan", () => {
@@ -659,6 +661,27 @@ describe("the one in armor of Hephaestus", () => {
 		let end = tell("hephaestus", accepted("hephaestus"), FIGHT, { ...one, isEnchanted: true });
 		expect(end.growth.mission.state).toBe("won");
 		expect(lossOf("hephaestus", FIGHT, { ...one, isEnchanted: false })).toBe("cold");
+	});
+});
+
+describe("the group of Poseidon", () => {
+	/** One of the group falls, soaked or dry. */
+	function falls(isSoaked: boolean): Happening {
+		return { ...(felled() as Extract<Happening, { kind: "felled" }>), isSoaked };
+	}
+
+	test("is won once enough fell soaked, whatever beat them", () => {
+		let end = tell("poseidon", accepted("poseidon"), FIGHT, falls(true), falls(false), falls(true));
+		expect(end.trip.attempt).toMatchObject({ left: 1, spare: 0 });
+		expect(end.news).toContainEqual({ kind: "closer", god: "poseidon", left: 1 });
+		let ally: Happening = { ...falls(true), with: "ally" } as Happening;
+		let all = [falls(true), falls(false), ally, falls(true)];
+		expect(tell("poseidon", accepted("poseidon"), FIGHT, ...all).growth.mission.state).toBe("won");
+	});
+
+	test("is lost when too few are left to soak", () => {
+		expect(lossOf("poseidon", FIGHT, falls(false))).toBeNull();
+		expect(lossOf("poseidon", FIGHT, falls(false), falls(false))).toBe("apart");
 	});
 });
 

@@ -37,6 +37,7 @@ Tu dios te da:
 | [[Odín]]       | arman la trampa primero y pegan después                      | Lanza, piedra rúnica         | [[Runa explosiva]]                    | Runas       |
 | [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | Daga, máscara                | [[Señuelo]]                           | Ilusión     |
 | [[Hefesto]]    | cuidan una sola arma buena y la mejoran                      | Martillo                     | [[Filo encantado]]                    | Forja       |
+| [[Poseidón]]   | mojan a un grupo y después lo aprovechan                     | [[Tridente]]                 | [[Chorro de agua]]                    | Agua        |
 
 ## Qué tan difícil es cada comienzo, y qué hace crecer
 

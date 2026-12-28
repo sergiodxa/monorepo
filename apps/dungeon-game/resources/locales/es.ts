@@ -715,6 +715,8 @@ export default {
 		poseidon: {
 			name: "Poseidón",
 			who: "El dios del mar y de quienes no se quedan quietos. Se enoja rápido, y se le pasa igual de rápido. Como las olas.",
+			blessing:
+				"Empezás con Chorro de agua. Golpear a un enemigo mojado te devuelve un poco de maná, cada tanto.",
 		},
 		back: "Volver",
 	},

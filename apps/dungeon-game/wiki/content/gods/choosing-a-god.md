@@ -37,6 +37,7 @@ Your god gives you:
 | [[Odin]]       | set a trap first and strike after                  | Spear, runestone           | [[Blast Rune]]               | Runes      |
 | [[Loki]]       | trick a foe and strike it while it looks away      | Dagger, mask               | [[Decoy]]                    | Illusion   |
 | [[Hephaestus]] | keep one good weapon and make it better            | Hammer                     | [[Enchanted Edge]]           | Forge      |
+| [[Poseidon]]   | soak a group and then make the most of it          | [[Trident]]                | [[Water Jet]]                | Water      |
 
 ## How hard each start is, and what it makes grow
 

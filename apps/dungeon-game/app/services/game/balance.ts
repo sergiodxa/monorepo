@@ -1245,6 +1245,12 @@ export const LOKI = { power: 0.45, bite: 0.35, earns: 5 } as const;
 export const HEPHAESTUS = { mends: 0.03, earns: 12 } as const;
 
 /**
+ * Poseidon's blessing on a soaked foe: the mana each hit gives back and the dexterity it earns. It waits `again`
+ * seconds between two of them, however many foes are hit, so what one soak gives back is less than the jet cost.
+ */
+export const POSEIDON = { mana: 2.5, again: 2, earns: 5 } as const;
+
+/**
  * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns
  * it makes around them each second and how far, the seconds it waits to see something fall and blinks red
  * over what does not fit, how far behind it comes into a room, and the distance that puts what fits first.

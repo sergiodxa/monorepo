@@ -44,6 +44,7 @@ export const GOD_BRANCHES: Readonly<Record<GodId, SpellElement>> = {
 	odin: "runes",
 	loki: "illusion",
 	hephaestus: "forge",
+	poseidon: "water",
 };
 
 /** The gods of magic, whose followers find more grimoires. The others teach a spell only to help with a weapon. */
@@ -61,6 +62,7 @@ const GODS_OF_MAGIC: ReadonlySet<GodId | null> = new Set<GodId>([
 	"odin",
 	"loki",
 	"hephaestus",
+	"poseidon",
 ]);
 
 /** Whether a god is one of magic. */
@@ -156,5 +158,10 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		right: plainWeapon("gift-right", "iron", "hammer"),
 		left: null,
 		spells: ["enchanted-edge"],
+	},
+	poseidon: {
+		right: plainWeapon("gift-right", "iron", "trident"),
+		left: null,
+		spells: ["water-jet"],
 	},
 };

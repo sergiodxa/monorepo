@@ -30,6 +30,7 @@ import {
 	PACHAMAMA,
 	PARRY,
 	POLLUX,
+	POSEIDON,
 	SHU,
 	SKADI,
 	THOR,
@@ -63,6 +64,7 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	odin: "magic",
 	loki: "agility",
 	hephaestus: "strength",
+	poseidon: "dexterity",
 };
 
 /** How hard the start with a god is for somebody new, from the easiest. */
@@ -96,6 +98,7 @@ export const START_LEVELS: Readonly<Record<GodId, StartLevel>> = {
 	odin: "normal",
 	loki: "hard",
 	hephaestus: "hard",
+	poseidon: "normal",
 };
 
 /** The experience the prayer applies, with more of the attribute the god favors. */
@@ -184,6 +187,7 @@ export interface Edge {
 	isHunted: boolean;
 	isRuned: boolean;
 	isTricked: boolean;
+	isDrenched: boolean;
 }
 
 /** What goes on around a foe, which some gods look at. */
@@ -200,7 +204,7 @@ export interface Plight {
 export function edgeOf(
 	{ god, world }: Progress,
 	{ primed = 0 }: Pick<Hero, "primed">,
-	{ poisoned, slowed }: Pick<Foe, "poisoned" | "slowed">,
+	{ poisoned, slowed, soaked }: Pick<Foe, "poisoned" | "slowed" | "soaked">,
 	{ isHunted, isRuned, isTricked }: Plight,
 ): Edge {
 	let swift = primed > 0 ? favorOf(world, god, "hermes") : 0;
@@ -226,6 +230,7 @@ export function edgeOf(
 		isHunted: pack > 0,
 		isRuned: mark > 0,
 		isTricked: trick > 0,
+		isDrenched: soaked > 0 && favorOf(world, god, "poseidon") > 0,
 	};
 }
 
@@ -292,6 +297,11 @@ export function sproutOf({ god, world }: Progress): { power: number; bite: numbe
 export function dawnOf({ god, world }: Progress): { stamina: number; mana: number } {
 	let favor = favorOf(world, god, "amaterasu");
 	return { stamina: AMATERASU.stamina * favor, mana: AMATERASU.mana * favor };
+}
+
+/** The mana a hit on a soaked foe returns, zero without the favor of Poseidon. */
+export function tideOf({ god, world }: Progress): number {
+	return POSEIDON.mana * favorOf(world, god, "poseidon");
 }
 
 /** The share of its life an ally gets back when a foe falls near it, zero without the favor of Hades. */

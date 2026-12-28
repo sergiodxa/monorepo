@@ -311,6 +311,20 @@ export default {
 		helped: lines("Tic. Tac. Ando. ¡Ando!", "Buen arreglo. Mejor que los míos."),
 		leaving: lines("El pájaro ya canta. Es de día.", "Me sobró un tornillo. ¿Es tuyo?"),
 	},
+	"adventurer-21": {
+		joined: lines("¡A bordo! Vos remás y yo canto.", "Tengo miedo. Vamos antes de que se note."),
+		style: lines(
+			"¿Oís eso? ¿Es agua?",
+			"Huele a humedad. Me encanta.",
+			"Acá no hay olas. ¿Cómo duermen?",
+		),
+		boss: lines("Vi peces más grandes. Uno.", "Con aletas me caería mejor."),
+		"team-blow": lines("¡Ola grande!", "¡Picó! ¡Qué pesca!", "¡Vos por babor, yo por estribor!"),
+		"hero-hurt": lines("¡Te está entrando agua! ¡Atrás!", "¡Aguantá, que voy con la soga!"),
+		kneeling: lines("Me hundo... un poquito.", "Gente al agua... Soy yo."),
+		helped: lines("¡Floto otra vez! Gracias.", "Pescás gente mejor que yo."),
+		leaving: lines("¡Tierra! Digo, ¡cielo!", "Un viaje tranquilo. Hasta me gustó."),
+	},
 	noa: {
 		joined: lines("Vos y yo. Como quedamos.", "Once veces bajé a solas. Esta no."),
 		style: lines(

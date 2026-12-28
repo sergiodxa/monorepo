@@ -1371,7 +1371,6 @@ export type PersonId =
 	| "cobbler"
 	| "ema"
 	| "ilan"
-	| "adventurer-21"
 	| Stranger;
 
 /** Everybody in the town, by the id the rules give them. */

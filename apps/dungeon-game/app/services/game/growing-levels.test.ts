@@ -27,6 +27,7 @@ import { gateAt } from "./growth/prayer";
 import { bestow } from "./magic/boons";
 import { hurt } from "./strikes";
 import { GODS } from "./types";
+import { soak } from "./weapons/effects";
 
 /** The deepest floor reached before the mission, which is where it waits. */
 const FLOOR = 4;
@@ -91,6 +92,10 @@ const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 		if (game.allies.length === 0) {
 			game.allies.push(createAlly("wolf", { x: game.hero.x, y: game.hero.y }, { life: 1e6 }));
 		}
+		wound(game, foe);
+	},
+	poseidon: (game, foe) => {
+		soak(foe, 3);
 		wound(game, foe);
 	},
 	odin: (game, foe) => {

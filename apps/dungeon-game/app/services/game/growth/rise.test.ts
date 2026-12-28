@@ -119,6 +119,7 @@ describe("the record", () => {
 				odin: 0,
 				loki: 0,
 				hephaestus: 0,
+				poseidon: 0,
 			},
 			fights: 1,
 			fled: 1,

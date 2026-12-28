@@ -138,6 +138,14 @@ export default {
 				"Encendé el filo cuando se te vienen encima, no antes. Y apurate: no se queda encendido mientras lo mirás.",
 			third: "Si chilla, quiere aceite. Si no chilla, quiere atención. La gente también.",
 		},
+		"adventurer-21": {
+			name: "Marina",
+			first:
+				"Me crié en un barco. En el dungeon no hay mar, y eso me da miedo. Por eso llevo un pescado.",
+			second: "Hacé como las olas: vas, pegás y volvés. A una ola nunca le ganó nadie.",
+			third:
+				"Cuando no sepas qué hacer, flotá. Me lo enseñó mi abuelo. En tierra también funciona.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -217,6 +225,10 @@ export default {
 			first: "Hefesto no contesta rezos. Contesta preguntas, si son de engranajes.",
 			second:
 				"Le mostré el pájaro. Lo dio vuelta, lo miró un rato, y le ajustó un tornillo. Casi lloro.",
+		},
+		"adventurer-21": {
+			first: "Le pedí a Poseidón un mar tranquilo. Dice que el mar tranquilo es aburrido.",
+			second: "Le traje un pescado de regalo. Me lo devolvió, vivo. Ahora tiene nombre.",
 		},
 	},
 };

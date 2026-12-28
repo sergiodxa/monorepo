@@ -708,6 +708,8 @@ export default {
 		poseidon: {
 			name: "Poseidon",
 			who: "The god of the sea and of those who cannot sit still. He gets angry fast, and it passes just as fast. Like waves.",
+			blessing:
+				"You start with Water Jet. Hitting a soaked foe gives you back a little mana, every so often.",
 		},
 		back: "Go back",
 	},

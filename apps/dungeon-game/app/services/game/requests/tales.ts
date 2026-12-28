@@ -104,6 +104,7 @@ export const TALES = {
 	"adventurer-18": [find("hammer"), deliver("stone", "elvira"), TOGETHER],
 	"adventurer-19": [find("mask"), TOGETHER, MEET],
 	"adventurer-20": [find("bird"), bring("wing"), deliver("bird", "elvira")],
+	"adventurer-21": [find("boots"), deliver("letter", "rufo"), TOGETHER],
 } as const satisfies Readonly<Record<Townsperson, ReadonlyArray<Tale>>>;
 
 /**

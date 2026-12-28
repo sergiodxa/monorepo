@@ -25,6 +25,7 @@ import { amountOf, featAsked } from "./growth/feats";
 import { DEFAULT_LOOK } from "./look";
 import { bestow } from "./magic/boons";
 import { readSave, SAVE_VERSION } from "./save";
+import { soak } from "./weapons/effects";
 
 /** A fight for a follower whose god asks for a feat, with a foe within a sword's reach that one hit fells. */
 function asked(god: GodId, feat: FeatName, others = 0): { foe: Foe; game: Game } {
@@ -169,6 +170,17 @@ describe("a hit counts", () => {
 				if (isLit) bestow(game.hero, { ...boon, length: 9, uses: 9 });
 				tap(game, SWING);
 				expect(count(game, "hephaestus"), `${feat}, enchanted: ${isLit}`).toBe(isLit ? 1 : 0);
+			}
+		}
+	});
+
+	test("on a soaked foe, or when one falls soaked, for Poseidon", () => {
+		for (let feat of ["drenched", "sunk"] as const) {
+			for (let isWet of [true, false]) {
+				let { foe, game } = asked("poseidon", feat);
+				if (isWet) soak(foe, 3);
+				tap(game, SWING);
+				expect(count(game, "poseidon"), `${feat}, soaked: ${isWet}`).toBe(isWet ? 1 : 0);
 			}
 		}
 	});

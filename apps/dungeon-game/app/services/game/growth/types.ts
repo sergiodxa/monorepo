@@ -58,6 +58,8 @@ export type Deed = (typeof DEEDS)[number];
  * - `tempered`: a foe beaten by one.
  * - `tricked`: a hit on a foe that is busy with somebody else, or has lost sight of the character.
  * - `fooled`: a foe beaten that way.
+ * - `drenched`: a hit on a soaked foe.
+ * - `sunk`: a foe beaten while it was soaked.
  * - `carved`: a hit of a rune.
  * - `written`: a foe beaten by a rune.
  * - `read`: a hit with anything else on a foe marked by a rune.
@@ -96,6 +98,7 @@ export const FEAT_NAMES = [
 	"written",
 	"fooled",
 	"tempered",
+	"sunk",
 	"unseen",
 	"heavy",
 	"charged",
@@ -113,6 +116,7 @@ export const FEAT_NAMES = [
 	"read",
 	"tricked",
 	"enchanted",
+	"drenched",
 	"shone",
 	"flames",
 	"joined",
@@ -264,6 +268,8 @@ export type Happening =
 			/** Whether the foe was already slowed or poisoned when it landed. */
 			isSlowed?: boolean;
 			isPoisoned?: boolean;
+			/** Whether it was wet. */
+			isSoaked?: boolean;
 			/** Whether an animal of the character's was fighting it. */
 			isHunted?: boolean;
 			/** Whether it had the mark of a rune, which a rune itself never reads. */
@@ -296,6 +302,8 @@ export type Happening =
 			isMission: boolean;
 			isSlowed?: boolean;
 			isPoisoned?: boolean;
+			/** Whether it was wet. */
+			isSoaked?: boolean;
 			/** Whether the hit that beat it was one of light. */
 			isLit?: boolean;
 			/** The cast it fell by, when a spell did it. */
@@ -375,7 +383,7 @@ export type GrowthNews =
 	/** A wave fell, and the next one is coming, with this many after it. */
 	| { kind: "wave-fell"; left: number }
 	/** One more foe of the group fell as the god asked, with this many still to come. */
-	| { kind: "closer"; god: "odin" | "loki"; left: number }
+	| { kind: "closer"; god: "odin" | "loki" | "poseidon"; left: number }
 	/** One more spell reached the group that has to meet several, with this many still to come. */
 	| { kind: "spell-met"; left: number }
 	/** A secret condition was met; the page only hints that something changed. */

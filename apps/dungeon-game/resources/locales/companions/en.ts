@@ -354,6 +354,20 @@ export default {
 		helped: lines("Tick. Tock. I work. I work!", "Good repair. Better than mine."),
 		leaving: lines("The bird is singing. It's daytime.", "I have a screw left over. Is it yours?"),
 	},
+	"adventurer-21": {
+		joined: lines("All aboard! You row and I sing.", "I'm scared. Let's go before I notice."),
+		style: lines(
+			"Do you hear that? Is it water?",
+			"It smells damp. I love it.",
+			"No waves here. How do they sleep?",
+		),
+		boss: lines("I've seen bigger fish. One.", "If it had fins, I'd like it better."),
+		"team-blow": lines("Big wave!", "Got it! What a catch!", "You from port, me from starboard!"),
+		"hero-hurt": lines("You're taking on water! Get back!", "Hold on, I'm coming with the rope!"),
+		kneeling: lines("I'm sinking... just a little.", "Man overboard... It's me."),
+		helped: lines("I'm floating again! Thank you.", "You fish people better than I do."),
+		leaving: lines("Land! I mean, sky!", "A calm trip. I even liked it."),
+	},
 	noa: {
 		joined: lines("You and me. As we agreed.", "Eleven times I went down alone. Not this one."),
 		style: lines(

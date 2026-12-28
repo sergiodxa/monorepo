@@ -12,11 +12,11 @@ import type { Plight } from "./gods";
 import type { Foe } from "./types";
 
 import { isAlly, quarryOf } from "./allies/state";
-import { AMATERASU, HADES, HEPHAESTUS, ODIN, PACHAMAMA, SHU } from "./balance";
+import { AMATERASU, HADES, HEPHAESTUS, ODIN, PACHAMAMA, POSEIDON, SHU } from "./balance";
 import { mindOf } from "./foes/mind";
 import { isAwake } from "./foes/state";
 import { isSteady, steadyAfter } from "./foes/traits";
-import { dawnOf, forgeOf, harvestOf, markOf, rootOf, slamOf } from "./gods";
+import { dawnOf, forgeOf, harvestOf, markOf, rootOf, slamOf, tideOf } from "./gods";
 import { tell } from "./growing";
 import { isEnchanted } from "./magic/boons";
 import { SPELLBOOK } from "./magic/spells";
@@ -128,6 +128,16 @@ export function dawn(game: Game, foe: Foe): void {
 	game.magic.restore(mana);
 	game.train("magic", AMATERASU.earns, foe);
 	game.emit("dawned", foe);
+}
+
+/** Gives a little mana back for a hit on a soaked foe, and then not again for a moment. */
+export function ebb(game: Game, foe: Foe): void {
+	let { hero, magic, progress } = game;
+	if ((hero.ebbing ?? 0) > 0) return;
+	hero.ebbing = POSEIDON.again;
+	magic.restore(tideOf(progress));
+	game.train("dexterity", POSEIDON.earns, foe);
+	game.emit("refreshed", foe);
 }
 
 /** Gives life back to every ally near a foe that falls. */

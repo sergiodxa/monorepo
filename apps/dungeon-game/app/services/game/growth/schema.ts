@@ -62,6 +62,7 @@ const RECORD = s.object({
 		odin: LATER_FEAT,
 		loki: LATER_FEAT,
 		hephaestus: LATER_FEAT,
+		poseidon: LATER_FEAT,
 	}),
 	fights: s.number(),
 	fled: s.number(),
