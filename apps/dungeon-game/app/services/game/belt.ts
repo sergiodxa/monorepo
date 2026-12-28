@@ -1,12 +1,15 @@
 /**
- * The belt: how many of each thing it carries, which one the item button uses, and what comes next when
- * the player changes it. Everybody who shows, sells or uses something of the belt reads it from here.
+ * The belt: what it carries, the places its potions share, which item the button uses, and what comes next
+ * when the player changes it. Everybody who shows, sells or uses something of the belt reads it from here.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { GrowthEffects } from "./growth/effects";
 import type { Belt, BeltItem, PotionKind } from "./types";
+
+import { BELT } from "./balance";
 
 /** What fits on the belt, in the order the button that changes it follows. */
 export const BELT_ITEMS = [
@@ -15,6 +18,9 @@ export const BELT_ITEMS = [
 	"stamina",
 	"stone",
 ] as const satisfies ReadonlyArray<BeltItem>;
+
+/** Every potion, in the order of the belt. */
+export const POTION_KINDS = BELT_ITEMS.filter(isPotion);
 
 /** Where the belt counts each item. */
 export const SLOT_OF = {
@@ -27,6 +33,26 @@ export const SLOT_OF = {
 /** How many of an item are on the belt. */
 export function countOf(belt: Belt, item: BeltItem): number {
 	return belt[SLOT_OF[item]];
+}
+
+/** The places the belt has for potions of any kind, with what the character's skills add. */
+export function placesOf({ beltPotions }: Pick<GrowthEffects, "beltPotions">): number {
+	return BELT.potions + beltPotions;
+}
+
+/** The places of a belt one by one: the potions it carries, in their order, and then null for each free one. */
+export function slotsOf(belt: Belt, places: number): Array<PotionKind | null> {
+	let carried = POTION_KINDS.flatMap((kind) =>
+		Array.from({ length: countOf(belt, kind) }, () => kind),
+	);
+	let free = Math.max(0, places - carried.length);
+	return [...carried, ...Array.from({ length: free }, () => null)];
+}
+
+/** Puts something on the belt, and chooses it when the belt has none left of what was chosen. */
+export function addItem(belt: Belt, item: PotionKind, count = 1): void {
+	belt[SLOT_OF[item]] += count;
+	if (countOf(belt, belt.selected) <= 0) belt.selected = item;
 }
 
 /** The next item the belt carries after the chosen one, or the chosen one when it carries nothing else. */

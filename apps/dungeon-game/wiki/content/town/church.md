@@ -13,9 +13,10 @@ The door stays shut until you choose. Your god gives you your first weapon or yo
 
 ## Potions for whoever cannot pay
 
-The altar at the far end has no statue. Once you are registered at [[The Guild]], you can take {{fight.ALMS}} potions there when both of these are true:
+The altar at the far end has no statue. Once you are registered at [[The Guild]], you can take {{fight.ALMS}} potions there when all of these are true:
 
 - You have no potions to heal left on your [[Belt|belt]].
+- The belt has a free place. With only one, you take one potion.
 - Your coins, your savings in the bank and the crystals you have not sold are not enough to buy one.
 
 You can come back every time you are in that situation: there is no limit per day.

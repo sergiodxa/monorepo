@@ -13,9 +13,10 @@ La puerta no se abre hasta que elegís. Tu dios te da tu primera arma o tus prim
 
 ## Pociones para quien no puede pagarlas
 
-El altar del fondo no tiene estatua. Una vez que te anotaste en [[El Gremio]], podés agarrar ahí {{fight.ALMS}} pociones cuando se cumplen las dos cosas:
+El altar del fondo no tiene estatua. Una vez que te anotaste en [[El Gremio]], podés agarrar ahí {{fight.ALMS}} pociones cuando se cumplen estas tres cosas:
 
 - No te queda ninguna poción para curarte en el [[Cinturón|cinturón]].
+- Al cinturón le queda un lugar libre. Si es uno solo, agarrás una sola poción.
 - Tus monedas, tus ahorros en el banco y los cristales que no vendiste no alcanzan para comprar una.
 
 Podés volver cada vez que estés en esa situación: no hay límite por día.

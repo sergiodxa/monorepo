@@ -410,17 +410,17 @@ describe("the smith", () => {
 
 describe("the shop", () => {
 	test.each([
-		["potion", "potions"],
-		["mana", "mana"],
-		["stamina", "stamina"],
-		["stone", "stones"],
-	] as const)("sells each %s until the belt is full", (item, slot) => {
+		["potion", "potions", BELT.potions],
+		["mana", "mana", BELT.potions],
+		["stamina", "stamina", BELT.potions],
+		["stone", "stones", BELT.stones],
+	] as const)("sells each %s until the belt is full", (item, slot, most) => {
 		let progress = { ...readyProgress(), coins: 1000 };
-		progress.belt[slot] = 0;
-		for (let i = 0; i < BELT[slot]; i++) buyItem(progress, item);
+		Object.assign(progress.belt, { potions: 0, stones: 0 });
+		for (let i = 0; i < most; i++) buyItem(progress, item);
 
-		expect(progress.belt[slot]).toBe(BELT[slot]);
-		expect(progress.coins).toBe(1000 - BELT[slot] * itemPrice(item, progress));
+		expect(progress.belt[slot]).toBe(most);
+		expect(progress.coins).toBe(1000 - most * itemPrice(item, progress));
 		expect(refusal(progress, (it) => buyItem(it, item))).toBe("full");
 		progress.belt[slot] = 0;
 		progress.coins = itemPrice(item, progress) - 1;

@@ -367,9 +367,10 @@ export default {
 			found: "Somebody found it in a lost bag.",
 			soldOut: "Nothing left for today.",
 			noneSmith: "You carry no weapons, shields or armor to sell.",
-			noneShop: "You carry no parts, rings or amulets to sell.",
+			noneShop: "You carry no parts, rings, amulets or potions to sell.",
+			freesPlace: "You carry {$count}. Selling one frees its place on your belt.",
 		},
-		carried: "You carry {$count} of {$most}.",
+		carried: "You carry {$count}. Free places: {$free} of {$places}.",
 		compare: {
 			swordNone: "You have no sword right now.",
 			armorNone: "You have no armor right now.",
@@ -421,7 +422,7 @@ export default {
 			before: "An altar with no name. The ones who listen stand along the sides.",
 			after:
 				"An altar with no name. Its candles belong to everyone. Its potions, to whoever has none and can't pay.",
-			alms: "Somebody left {$count} potions here. They're for whoever has none and can't pay. Today, that's you.",
+			alms: ".input {$count :number}\n.match $count\none {{Somebody left a potion here. It's for whoever has none and can't pay. Today, that's you.}}\n* {{Somebody left {$count} potions here. They're for whoever has none and can't pay. Today, that's you.}}",
 		},
 		gate: "Nobody goes down until their name is in the book. The Guild is the house right next door, to the right.",
 		/** What each god says with the gift, and how they send a new character to the Guild. */

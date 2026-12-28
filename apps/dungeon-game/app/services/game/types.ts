@@ -1195,6 +1195,8 @@ export interface GameEvent extends Vector {
 	species?: FoeSpecies;
 	/** What was drunk; missing for whoever drinks to heal without a belt. */
 	potion?: PotionKind;
+	/** How many healing potions the church gave. */
+	potions?: number;
 	/** The item an event is about: one that breaks, is picked up or returned, or finds no room in the bag. */
 	item?: Item;
 }

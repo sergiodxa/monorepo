@@ -16,7 +16,7 @@ infobox:
         - label: Tarda
           value: "{{fight.STAMINA_POTION.time}} s"
         - label: Podés llevar
-          value: "{{fight.BELT.stamina}}"
+          value: "Hasta {{fight.BELT.potions}}"
         - label: Primer precio
           value: "{{fight.ITEM_PRICES.stamina}} monedas"
 ---
@@ -34,7 +34,7 @@ Tomala justo antes de un jefe o de una sala llena, no en el medio. Le rinde más
 
 ## Cuántas llevás
 
-{{fight.BELT.stamina}}, en un lugar propio del [[Cinturón|cinturón]]: nunca les sacan lugar a las [[Poción|pociones]] que curan. La [[Habilidades|habilidad]] **{{name growth.names.quick-sip.name}}** también te deja tomar estas más rápido.
+Hasta {{fight.BELT.potions}}, en los lugares del [[Cinturón|cinturón]] que comparten todas las pociones: cada una que llevás es una [[Poción|poción]] para curarte menos. La [[Habilidades|habilidad]] **{{name growth.names.quick-sip.name}}** también te deja tomar estas más rápido.
 
 ## Dónde conseguirlas
 

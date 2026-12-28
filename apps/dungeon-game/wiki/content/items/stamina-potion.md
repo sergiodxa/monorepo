@@ -15,7 +15,7 @@ infobox:
         - label: Takes
           value: "{{fight.STAMINA_POTION.time}} s"
         - label: You can carry
-          value: "{{fight.BELT.stamina}}"
+          value: "Up to {{fight.BELT.potions}}"
         - label: First price
           value: "{{fight.ITEM_PRICES.stamina}} coins"
 ---
@@ -33,7 +33,7 @@ Drink it just before a boss or a full room, not in the middle. It is worth the m
 
 ## How many you carry
 
-{{fight.BELT.stamina}}, in a place of their own on the [[Belt]]: they never take room from the [[Potion|potions]] that heal. The [[Skills|skill]] **{{name growth.names.quick-sip.name}}** lets you drink these faster too.
+Up to {{fight.BELT.potions}}, in the places of the [[Belt]] that every potion shares: each one you carry is one [[Potion|potion]] to heal less. The [[Skills|skill]] **{{name growth.names.quick-sip.name}}** lets you drink these faster too.
 
 ## Where to get them
 

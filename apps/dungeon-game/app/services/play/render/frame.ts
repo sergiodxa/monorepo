@@ -9,6 +9,7 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Vector } from "~/app/services/game/types";
 
+import { placesOf } from "~/app/services/game/belt";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
 import { stageOf } from "~/app/services/game/homes";
@@ -108,8 +109,8 @@ export class Renderer {
 	}
 
 	/** Where the status is for what the belt carries, in its own units. */
-	hudOf({ progress: { belt } }: Pick<Game, "progress">): HudLayout {
-		return layHud(this.#size.hud.shape, this.#across, belt);
+	hudOf({ effects, progress: { belt } }: Pick<Game, "effects" | "progress">): HudLayout {
+		return layHud(this.#size.hud.shape, this.#across, belt, placesOf(effects));
 	}
 
 	/** How many units the status has across. */

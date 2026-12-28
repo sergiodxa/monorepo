@@ -12,7 +12,7 @@ Cada estrato pide algo distinto, y el orden cambia en cada partida. Preguntá en
 
 - **Una armadura** hecha para el piso donde estás, y entera. Si un enemigo común empieza a herirte a través de ella, necesitás una mejor: mirá [[Armadura]].
 - **Un arma** que conozcas bien, reparada, y otra en la bolsa de tus viajes más profundos.
-- **{{fight.BELT.potions}} [[Poción|pociones]] y una [[Piedra de retorno|piedra de retorno]]**, compradas antes de hacer un récord nuevo.
+- **Un [[Cinturón|cinturón]] lleno**: {{fight.BELT.potions}} pociones, la mayoría [[Poción|para curarte]], y una [[Piedra de retorno|piedra de retorno]], compradas antes de hacer un récord nuevo.
 - **Lo que aprendiste, escrito** en tu estatua, y tus monedas en [[El banco]].
 - **El [[Niveles|nivel]]** que lo abre: el Gremio te deja bajar {{growth.FLOORS_PER_LEVEL}} pisos por cada uno.
 

@@ -10,6 +10,7 @@ import type { SpellId } from "./magic/spells";
 import type { GodId, Job, Progress, HeldItem } from "./types";
 
 import { BELT } from "./balance";
+import { addItem } from "./belt";
 import { GIFTS } from "./gifts";
 import { putItem } from "./inventory";
 import { basicJob } from "./jobs";
@@ -91,8 +92,8 @@ export interface Welcome {
 export function register(progress: Progress, seed: number): Welcome {
 	progress.registered = true;
 	let { belt, jobs } = progress;
-	let potions = Math.max(0, Math.min(BELT.start, beltRoom(progress, "potion") - belt.potions));
-	belt.potions += potions;
+	let potions = Math.min(BELT.start, beltRoom(progress, "potion"));
+	addItem(belt, "potion", potions);
 	let job = basicJob(seed, progress);
 	progress.jobs = { ...jobs, taken: { ...job, done: 0 }, closed: [...jobs.closed, job.id] };
 	return { potions, job };

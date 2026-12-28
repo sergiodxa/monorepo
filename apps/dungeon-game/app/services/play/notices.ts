@@ -13,7 +13,6 @@ import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { GameEvent, GearKind, Item, Progress } from "~/app/services/game/types";
 
-import { ALMS } from "~/app/services/game/balance";
 import { isEquipment, isTrophy } from "~/app/services/game/items";
 
 import type { Play } from "./play";
@@ -208,7 +207,7 @@ export class Notices {
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */
-	#textOf({ bill, item, kind, news, piece, rival }: GameEvent): (() => string) | null {
+	#textOf({ bill, item, kind, news, piece, potions, rival }: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
 		if (kind === "arrived") {
@@ -289,7 +288,7 @@ export class Notices {
 			case "barred":
 				return () => t("beginning.barred");
 			case "alms":
-				return () => t("beginning.farAltar.alms", { count: ALMS });
+				return () => t("beginning.farAltar.alms", { count: potions ?? 0 });
 			case "beheld": {
 				let key = engine.progress.god === null ? ("before" as const) : ("after" as const);
 				return () => t(`beginning.farAltar.${key}`);

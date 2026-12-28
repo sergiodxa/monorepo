@@ -20,6 +20,7 @@ import type {
 	GearKind,
 	GearMaterials,
 	Hand,
+	PotionKind,
 	Progress,
 	ShieldItem,
 	Slot,
@@ -34,9 +35,11 @@ import {
 	ITEM_PRICES,
 	PAINT_PRICE,
 	POTION_SHARE,
+	SHOP_PAYS,
+	SURCHARGE,
 	USED,
 } from "./balance";
-import { countOf, isPotion, SLOT_OF } from "./belt";
+import { addItem, countOf, isPotion, placesOf, POTION_KINDS, SLOT_OF, spendItem } from "./belt";
 import { receiveForCrystals } from "./economy/bank";
 import { tripEarnings } from "./economy/expedition";
 import { fundsOf, keep } from "./economy/state";
@@ -45,7 +48,7 @@ import { effectsOf } from "./growth/effects";
 import { displacedBy, findItem } from "./inventory";
 import { HANDS, isDurable, listPrice, mendPrice, mendTo, salePrice } from "./items";
 import { isPriceless, isWanted, stateOf } from "./prices";
-import { hasStanding, surchargeOf } from "./reputation";
+import { hasStanding, standingOf, surchargeOf } from "./reputation";
 import { SLOTS } from "./types";
 
 /** Why a trade could not be done. */
@@ -310,45 +313,73 @@ export function paint(
 	return success({ ...look, paint: color });
 }
 
+/** What an item for the belt is worth before anybody's surcharge, in coins. */
+function itemValue(item: BeltItem, { deepest, jobs }: Progress): number {
+	let share = isPotion(item) ? POTION_SHARE[item] * tripEarnings(jobs.depth ?? deepest) : 0;
+	return Math.max(ITEM_PRICES[item], share);
+}
+
 /**
  * The coins one item for the belt costs. A potion follows what a trip to the deepest floor reached before
  * today earns, so it weighs the same however far the character goes, and only changes overnight. The rate
  * is what the place charges for each coin of the town.
  */
 export function itemPrice(item: BeltItem, progress: Progress, rate = 1): number {
-	let { deepest, jobs } = progress;
-	let share = isPotion(item) ? POTION_SHARE[item] * tripEarnings(jobs.depth ?? deepest) : 0;
-	return Math.round(Math.max(ITEM_PRICES[item], share) * surchargeOf(progress) * rate);
+	return Math.round(itemValue(item, progress) * surchargeOf(progress) * rate);
 }
 
-/** How many of an item the belt holds, with what the character's skills add. */
-export function beltRoom({ attributes, growth }: Progress, item: BeltItem): number {
-	if (item !== "potion") return BELT[SLOT_OF[item]];
-	return BELT.potions + effectsOf(growth, attributes).beltPotions;
+/** The places the belt has for an item: one lot shared by every potion, and another for the stones. */
+export function beltPlaces({ attributes, growth }: Progress, item: BeltItem): number {
+	return isPotion(item) ? placesOf(effectsOf(growth, attributes)) : BELT.stones;
+}
+
+/** How many more of an item fit on the belt now. */
+export function beltRoom(progress: Progress, item: BeltItem): number {
+	let { belt } = progress;
+	let sharing = isPotion(item) ? POTION_KINDS : [item];
+	let taken = sharing.reduce((sum, one) => sum + countOf(belt, one), 0);
+	return Math.max(0, beltPlaces(progress, item) - taken);
 }
 
 /** Buys one item for the belt. Fails with `full` when no more fit, and `no-coins`. */
 export function buyItem(progress: Progress, item: BeltItem, rate = 1): Trade {
-	if (countOf(progress.belt, item) >= beltRoom(progress, item))
-		return failure(new TradeError("full"));
+	if (beltRoom(progress, item) === 0) return failure(new TradeError("full"));
 	let trade = charge(progress, itemPrice(item, progress, rate));
-	if (trade.status === "success") progress.belt[SLOT_OF[item]]++;
+	if (trade.status === "failure") return trade;
+	if (isPotion(item)) addItem(progress.belt, item);
+	else progress.belt[SLOT_OF[item]]++;
 	return trade;
 }
 
+/** The coins a shop pays for a potion of the belt: the share it pays for anything used, the same everywhere. */
+export function potionWorth(potion: PotionKind, progress: Progress): number {
+	let pays = SHOP_PAYS[standingOf(progress.reputation)];
+	return Math.floor(itemValue(potion, progress) * SURCHARGE.excellent * pays);
+}
+
+/** Sells one potion of the belt, which frees its place. Fails with `nothing` when there is none of its kind. */
+export function sellPotion(progress: Progress, potion: PotionKind): Trade {
+	if (countOf(progress.belt, potion) <= 0) return failure(new TradeError("nothing"));
+	let paid = potionWorth(potion, progress);
+	spendItem(progress.belt, potion);
+	progress.coins += paid;
+	return success(paid);
+}
+
 /**
- * Whether the church has potions for the character: registered, with none on the belt, and without enough
- * for one between their coins, their savings and the crystals they could sell.
+ * Whether the church has potions for the character: registered, with none to heal on the belt but a place
+ * for one, and without enough to buy it between their coins, their savings and their crystals.
  */
 export function needsAlms(progress: Progress): boolean {
 	let { belt, registered } = progress;
-	if (!registered || belt.potions > 0) return false;
+	if (!registered || belt.potions > 0 || beltRoom(progress, "potion") === 0) return false;
 	return fundsOf(progress) + crystalsWorth(progress) < itemPrice("potion", progress);
 }
 
-/** Puts the church's potions on the belt of whoever needs them, answering whether it gave any. */
-export function takeAlms(progress: Progress): boolean {
-	if (!needsAlms(progress)) return false;
-	progress.belt.potions = Math.min(ALMS, beltRoom(progress, "potion"));
-	return true;
+/** Puts the church's potions in the free places of whoever needs them, answering how many it gave. */
+export function takeAlms(progress: Progress): number {
+	if (!needsAlms(progress)) return 0;
+	let given = Math.min(ALMS, beltRoom(progress, "potion"));
+	addItem(progress.belt, "potion", given);
+	return given;
 }

@@ -9,7 +9,7 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Belt, BeltItem, Room, Vector } from "~/app/services/game/types";
 
-import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
+import { countOf, placesOf, slotsOf } from "~/app/services/game/belt";
 import { startingBelt } from "~/app/services/game/gear";
 
 /** The screens the status is laid out for: a computer or a tablet, and a phone each way it is held. */
@@ -23,14 +23,16 @@ export interface Area {
 	bottom: number;
 }
 
-/** The place of something on the belt. */
+/** One place of the belt on the status. */
 export interface BeltPlace {
-	item: BeltItem;
-	/** Where it starts across, and how wide it is. */
+	/** What is in it, or what it is for while it is empty; null for a free place of the potions. */
+	item: BeltItem | null;
+	/** Where it starts across, and how wide it is with both its edges, which it shares with the next one. */
 	x: number;
 	width: number;
-	/** Whether there is room for its number, which the chosen one always has. */
-	hasCount: boolean;
+	isFull: boolean;
+	/** Whether the item button uses what is in it; every place of the chosen potion is. */
+	isChosen: boolean;
 }
 
 /** The places of the status. */
@@ -80,8 +82,11 @@ export const CELL = { width: 8, height: 6, gap: 1 } as const;
  */
 export const BAR = { x: 4, width: 56 } as const;
 
-/** The size and the step of the places of the belt, and those of one with only its drawing. */
-export const BELT = { step: 20, width: 18, height: 13, small: { step: 8, width: 9 } } as const;
+/**
+ * The height of the belt, the steps from one place to the next, the widest first, the least a stone needs
+ * and the gap before its place, which is apart from the ones the potions share.
+ */
+export const BELT = { height: 13, steps: [10, 8, 7, 6.5, 6], stone: 9, gap: 1 } as const;
 
 /** Under this many units across, a phone held sideways has room for one room less on its map. */
 const TIGHT = 236;
@@ -98,46 +103,44 @@ const MAP_TOP: Readonly<Record<HudShape, number>> = { sideways: 4, upright: 33, 
 /** The units the numbers of the other side need, beside the map on a phone held sideways. */
 const NUMBERS: Readonly<Record<HudShape, number>> = { sideways: 28, upright: 24, wide: 72 };
 
-/** The potion that heals and the stone always have their places; the rest, once the belt carries them. */
-function shownOn(belt: Belt): BeltItem[] {
-	return BELT_ITEMS.filter(
-		(item) => item === "potion" || item === "stone" || countOf(belt, item) > 0,
-	);
-}
-
-/**
- * Places what the belt shows, always in the same order. Where not all of it fits, what it carries none
- * of goes first, and then the number of everything but the chosen one.
- */
-function placeBelt(belt: Belt, from: number, room: number): BeltPlace[] {
-	let shown = shownOn(belt);
-	let fits = () => shown.length * BELT.step <= room;
-	if (!fits()) {
-		shown = shown.filter(
-			(item) => item === "potion" || item === belt.selected || countOf(belt, item) > 0,
-		);
-	}
-	let isWhole = fits();
-	let x = from;
-	return shown.map((item) => {
-		let hasCount = isWhole || item === belt.selected;
-		let place = { item, x, width: hasCount ? BELT.width : BELT.small.width, hasCount };
-		if (isWhole) x += BELT.step;
-		else x += hasCount ? BELT.width - 1 : BELT.small.step;
-		return place;
+/** Places the belt one place at a time, as wide as the room lets it, with the stone apart at the end. */
+function placeBelt(belt: Belt, count: number, from: number, room: number): BeltPlace[] {
+	let slots = slotsOf(belt, count);
+	let stoneWidth = (step: number) => Math.max(BELT.stone, step + 1);
+	let step =
+		BELT.steps.find((one) => slots.length * one + 1 + BELT.gap + stoneWidth(one) <= room) ??
+		BELT.steps.at(-1)!;
+	let firstFree = slots.indexOf(null);
+	let isMissing = belt.selected !== "stone" && countOf(belt, belt.selected) <= 0;
+	let potions = slots.map((item, index): BeltPlace => {
+		let isChosen = isMissing ? index === firstFree : item !== null && item === belt.selected;
+		return { item, x: from + index * step, width: step + 1, isFull: item !== null, isChosen };
 	});
+	let stone: BeltPlace = {
+		item: "stone",
+		x: from + slots.length * step + 1 + BELT.gap,
+		width: stoneWidth(step),
+		isFull: belt.stones > 0,
+		isChosen: belt.selected === "stone",
+	};
+	return [...potions, stone];
 }
 
-/** Lays the status out over a screen some units wide, with the places of what the belt carries. */
-export function layHud(shape: HudShape, width: number, carried = startingBelt()): HudLayout {
+/** Lays the status out over a screen some units wide, with a belt that has some places for potions. */
+export function layHud(
+	shape: HudShape,
+	width: number,
+	carried = startingBelt(),
+	count = placesOf({ beltPotions: 0 }),
+): HudLayout {
 	let isUpright = shape === "upright";
 	let belt = isUpright ? 36 : 114;
 	let corner = { right: width - 4, top: MAP_TOP[shape] };
 	let columns = shape === "sideways" && width < TIGHT ? 4 : 5;
 	let beside = NUMBERS[shape] + (shape === "sideways" ? columns * CELL.width : 0);
-	let places = placeBelt(carried, belt, width - beside - belt);
+	let places = placeBelt(carried, count, belt, width - beside - belt);
 	let last = places.at(-1)!;
-	let beltEnd = last.x + last.width + BELT.step - BELT.width;
+	let beltEnd = last.x + last.width + 2;
 	return {
 		width,
 		height: isUpright ? 30 : 17,

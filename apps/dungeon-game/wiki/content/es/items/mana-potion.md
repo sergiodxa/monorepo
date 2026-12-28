@@ -13,7 +13,7 @@ infobox:
         - label: Tarda
           value: "{{fight.MANA_POTION.time}} s"
         - label: Podés llevar
-          value: "{{fight.BELT.mana}}"
+          value: "Hasta {{fight.BELT.potions}}"
         - label: Primer precio
           value: "{{fight.ITEM_PRICES.mana}} monedas"
 ---
@@ -29,7 +29,7 @@ Una poción de maná te devuelve la mitad de todo tu maná, para quien gana las 
 
 ## Cuántas llevás
 
-{{fight.BELT.mana}}, en un lugar propio del [[Cinturón|cinturón]]: nunca les sacan lugar a las [[Poción|pociones]] que curan. La [[Habilidades|habilidad]] **{{name growth.names.quick-sip.name}}** también te deja tomar estas más rápido.
+Hasta {{fight.BELT.potions}}, en los lugares del [[Cinturón|cinturón]] que comparten todas las pociones: cada una que llevás es una [[Poción|poción]] para curarte menos. La [[Habilidades|habilidad]] **{{name growth.names.quick-sip.name}}** también te deja tomar estas más rápido.
 
 ## Dónde conseguirlas
 

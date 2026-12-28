@@ -1338,9 +1338,12 @@ champions from floor 5.
   adventurers reach deep floors, so a bag lasts longer there.
 - Each dropped bag empties on its own, so falling again leaves the first one where it was.
 - Money carried on an expedition goes in the bag too.
-- A belt holds up to four healing potions, two of mana, two of stamina and one return item, each kind in
-  places of its own, so nobody gives up healing for the others. It is worn, so it stays with the character
-  when the bag drops.
+- A belt has four places shared by every potion, one place for each, so carrying mana or stamina is a
+  choice against healing; any mix goes, four of a kind included. The return item has a place of its own.
+  The status shows the places one by one, and frames every bottle of the chosen kind. The belt is worn, so
+  it stays with the character when the bag drops.
+- The shop and the merchants below buy potions back at the share they pay for anything used, so a belt
+  full of the wrong ones always has a way out.
 - A mana potion gives back half of the full mana, and cannot be started with the bar full. A stamina potion
   fills the bar and makes every action cost 40% less for 20 seconds, which the bar shows; a second one
   starts the time again and never adds up. Both take 1 second to drink, against 1.5 of the healing one, and
@@ -1430,7 +1433,7 @@ champions from floor 5.
 - The Guild registers a new character at its counter, and gives them the basic bag, two potions and a
   first job, already accepted, that floors 1 to 3 are enough for. Until then the dungeon is closed to
   them, and nothing else in the city is.
-- The altar at the far end of the church gives two healing potions to a registered character who has none and
+- The altar at the far end of the church gives two healing potions, or as many as fit, to a registered character who has none and
   cannot pay for one with their coins, savings and unsold crystals. It gives them again whenever that
   is so.
 - The Guild's board has three jobs each day, decided by the seed and the day: hunt a species, bring

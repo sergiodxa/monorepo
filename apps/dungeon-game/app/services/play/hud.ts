@@ -7,11 +7,10 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Belt, BeltItem, Gear, PotionKind, Slot, Vector } from "~/app/services/game/types";
+import type { BeltItem, Gear, PotionKind, Slot, Vector } from "~/app/services/game/types";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
-import { countOf } from "~/app/services/game/belt";
 import { otherHand } from "~/app/services/game/gear";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { POTION_COLORS } from "~/resources/art/gear";
@@ -573,31 +572,46 @@ function drawGear(
 	}
 }
 
-/** Draws a place of the belt, framed in gold when it is the one the item button uses. */
+/** The edge and the inside of a place of the belt: chosen, with something else, and free. */
+const PLACE_PAINT = {
+	chosen: ["#ffe48a", "#3c3560"],
+	full: ["#1a1624", "#2a2540"],
+	free: ["#1a1624", "#231e34"],
+} as const;
+
+/** Draws a place of the belt with what it holds; a free one has a dot, or the shape of a stone. */
 function drawPlace(
 	context: CanvasRenderingContext2D,
-	belt: Belt,
-	{ hasCount, item, width, x }: BeltPlace,
+	{ isChosen, isFull, item, width, x }: BeltPlace,
 ): void {
-	let count = countOf(belt, item);
-	let isSelected = belt.selected === item;
-	let { grid, palette } = BELT_ICONS[item];
-	context.fillStyle = isSelected ? "#ffe48a" : "#1a1624";
+	let holding = isFull ? ("full" as const) : ("free" as const);
+	let [edge, inside] = PLACE_PAINT[isChosen ? "chosen" : holding];
+	context.fillStyle = edge;
 	context.fillRect(x, 1, width, BELT.height);
-	context.fillStyle = isSelected ? "#3c3560" : "#2a2540";
+	context.fillStyle = inside;
 	context.fillRect(x + 1, 2, width - 2, BELT.height - 2);
-	paint(context, grid, count > 0 ? palette : EMPTY, x + (hasCount ? 2 : 1), 4.5);
-	if (hasCount) drawNumber(context, String(count), x + 12, 5, count > 0 ? "#ffffff" : "#8c84a8");
+	if (item === null) {
+		context.fillStyle = "#5c5480";
+		context.fillRect(x + width / 2 - 1, 6.5, 2, 2);
+		return;
+	}
+	let { grid, palette } = BELT_ICONS[item];
+	paint(context, grid, isFull ? palette : EMPTY, x + width / 2 - 3.5, 4.5);
 }
 
-/** Draws what the belt shows. The chosen place goes last, so its frame is whole beside narrow ones. */
+/**
+ * Draws the belt place by place, each with its bottle or free. The chosen ones go last, so their edges are
+ * whole, and with nothing between them: one frame holds every potion the item button could use.
+ */
 export function drawBelt(
 	context: CanvasRenderingContext2D,
-	belt: Belt,
 	places: ReadonlyArray<BeltPlace>,
 ): void {
-	for (let place of places) if (place.item !== belt.selected) drawPlace(context, belt, place);
-	for (let place of places) if (place.item === belt.selected) drawPlace(context, belt, place);
+	for (let place of places) if (!place.isChosen) drawPlace(context, place);
+	let chosen = places.filter(({ isChosen }) => isChosen);
+	for (let place of chosen) drawPlace(context, place);
+	context.fillStyle = "#585082";
+	for (let { x } of chosen.slice(1)) context.fillRect(x, 2, 1, BELT.height - 2);
 }
 
 /** The colors of the bar of stamina: the usual ones, the ones of a potion, and after being refused. */
@@ -662,7 +676,7 @@ export function drawHud(
 	}
 	drawEnergy(context, game, { isTired: effects.tired > 0, y: layout.energy });
 	drawGear(context, game, layout.gear, time);
-	drawBelt(context, progress.belt, layout.places);
+	drawBelt(context, layout.places);
 
 	place(context, crystal, left - wide - 2, 8 - height / 2);
 	drawNumber(context, count, left, 5);

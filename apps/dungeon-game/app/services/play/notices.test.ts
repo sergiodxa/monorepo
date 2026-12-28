@@ -87,8 +87,10 @@ test("the far altar says who its potions are for, and how many it gave", () => {
 	notices.react([event("beheld")]);
 	expect(notices.current!.text()).toContain("de quien no tiene ninguna");
 
-	notices.react([event("alms")]);
+	notices.react([event("alms", { potions: 2 })]);
 	expect(notices.current!.text()).toContain("2 pociones");
+	notices.react([event("alms", { potions: 1 })]);
+	expect(notices.current!.text()).toContain("una poción");
 });
 
 test("a gem picked up says what it is for, until the smith has explained them", () => {

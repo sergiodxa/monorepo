@@ -747,6 +747,13 @@ export class Game {
 		this.isAtBoard = false;
 	}
 
+	/** Takes what the church's far altar has for the character, or only looks at it. */
+	#beholdAltar(at: Vector): void {
+		let potions = takeAlms(this.progress);
+		if (potions > 0) this.emit("alms", at, { potions });
+		else this.emit("beheld", at);
+	}
+
 	/** Chooses the next item the belt carries, in silence when it carries no other. */
 	#swap(): void {
 		let { belt } = this.progress;
@@ -868,7 +875,7 @@ export class Game {
 				this.choosing = fixture.god ?? null;
 				break;
 			case "high-altar":
-				this.emit(takeAlms(this.progress) ? "alms" : "beheld", fixture);
+				this.#beholdAltar(fixture);
 				break;
 			case "memorial":
 				this.isRemembering = true;

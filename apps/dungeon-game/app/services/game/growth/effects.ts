@@ -58,7 +58,7 @@ export interface Knobs extends Effects {
 	light: number;
 	/** Adds wounds treated at a camp. */
 	camp: number;
-	/** Adds potions that fit on the belt. */
+	/** Adds places for potions of any kind on the belt. */
 	beltPotions: number;
 	/** Multiplies the experience earned. */
 	learning: number;

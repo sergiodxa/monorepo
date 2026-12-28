@@ -1223,7 +1223,7 @@ export default {
 		"open-lungs": { name: "Buenos pulmones", effect: "Tenés más aguante." },
 		"steady-breath": { name: "Respiración pareja", effect: "Tu aguante vuelve más rápido." },
 		"quick-study": { name: "Buen aprendiz", effect: "Aprendés más de cada pelea." },
-		"spare-loop": { name: "Lugar de sobra", effect: "Te entra una poción más en el cinturón." },
+		"spare-loop": { name: "Lugar de sobra", effect: "Un lugar más para pociones en el cinturón." },
 		"last-flame": {
 			name: "Última Llama",
 			effect: "Una vez por viaje, sobrevivís a la herida que te haría caer.",

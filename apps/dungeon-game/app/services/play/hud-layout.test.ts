@@ -8,13 +8,10 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { Room } from "~/app/services/game/types";
+import type { Belt, Room } from "~/app/services/game/types";
 
-import { BELT_ITEMS } from "~/app/services/game/belt";
 import { startingBelt } from "~/app/services/game/gear";
 import { startGame } from "~/app/test/game";
-
-import type { HudLayout } from "./hud-layout";
 
 import { BELT, layHud, mapArea, mapWindow, panelsOf, statusOf } from "./hud-layout";
 
@@ -55,30 +52,27 @@ describe.each(PHONES)("on a phone held %s with %i units", (shape, width) => {
 	test("the belt, the gear and the map are apart, with room for the numbers", () => {
 		let map = mapArea(floorWith(8, 7), layout)!;
 		expect(map.right).toBeLessThan(width);
-		let end = layout.belt + BELT.step + BELT.width;
+		let end = layout.beltEnd - 2;
 		expect((layout.isBeside ? map.left : width) - end).toBeGreaterThanOrEqual(24);
 		if (!layout.isBeside) expect(map.top).toBeGreaterThan(layout.height);
 	});
 
-	test.each(BELT_ITEMS)(
-		"a full belt fits with the %s chosen, whose number always shows",
-		(item) => {
-			let full = { potions: 5, mana: 2, stamina: 2, stones: 1, selected: item };
-			let { beltEnd, places, ...hud } = layHud(shape, width, full);
-			expect(places.map((place) => place.item)).toEqual([...BELT_ITEMS]);
-			expect(places.find((place) => place.item === item)!.hasCount).toBe(true);
-			for (let [index, place] of places.slice(1).entries()) {
-				let before = places[index]!;
-				expect(place.x).toBeGreaterThanOrEqual(before.x + before.width - 1);
-			}
-			let map = mapArea(floorWith(8, 7), hud as typeof layout)!;
-			let last = places.at(-1)!;
-			expect((hud.isBeside ? map.left : width) - last.x - last.width).toBeGreaterThanOrEqual(24);
-			let status = statusOf(floorWith(2, 2), { ...hud, beltEnd, places }, 2.5);
-			expect(status.map!.left).toBeGreaterThanOrEqual(status.belt.right);
-			expect(status.map!.right - status.map!.left).toBeGreaterThanOrEqual(48);
-		},
-	);
+	test.each([4, 5])("a belt of %i places fits whole, with the stone apart", (count) => {
+		let full = { potions: 2, mana: 1, stamina: count - 3, stones: 1, selected: "mana" as const };
+		let { beltEnd, places, ...hud } = layHud(shape, width, full, count);
+		expect(places).toHaveLength(count + 1);
+		for (let [index, place] of places.slice(1).entries()) {
+			let before = places[index]!;
+			let gap = place.item === "stone" ? BELT.gap : -1;
+			expect(place.x - before.x - before.width).toBe(gap);
+		}
+		let map = mapArea(floorWith(8, 7), hud as typeof layout)!;
+		let last = places.at(-1)!;
+		expect((hud.isBeside ? map.left : width) - last.x - last.width).toBeGreaterThanOrEqual(24);
+		let status = statusOf(floorWith(2, 2), { ...hud, beltEnd, places }, 2.5);
+		expect(status.map!.left).toBeGreaterThanOrEqual(status.belt.right);
+		expect(status.map!.right - status.map!.left).toBeGreaterThanOrEqual(48);
+	});
 
 	test("a finger has room on the map and on the belt", () => {
 		let { belt, map } = statusOf(floorWith(2, 2), layout, 2.5);
@@ -90,21 +84,40 @@ describe.each(PHONES)("on a phone held %s with %i units", (shape, width) => {
 	});
 });
 
-test("the belt shows two places until it carries something else", () => {
-	let items = ({ places }: HudLayout) => places.map(({ item }) => item);
-	expect(items(layHud("upright", 106))).toEqual(["potion", "stone"]);
-	let belt = { ...startingBelt(), potions: 0, mana: 1 };
-	expect(items(layHud("wide", 427, belt))).toEqual(["potion", "mana", "stone"]);
-	expect(items(layHud("upright", 106, belt))).toEqual(["potion", "mana"]);
-	expect(items(layHud("upright", 106, { ...belt, selected: "stone" }))).toContain("stone");
+describe("the places of the belt", () => {
+	/** What each place holds with a belt, and which of them are chosen. */
+	function shown(belt: Partial<Belt>) {
+		let { places } = layHud("upright", 117, { ...startingBelt(), potions: 0, ...belt });
+		return {
+			items: places.map(({ isFull, item }) => (isFull ? item : null)),
+			chosen: places.flatMap(({ isChosen }, index) => (isChosen ? [index] : [])),
+		};
+	}
+
+	test("hold a bottle each, by kind, and every one of the chosen kind is marked", () => {
+		expect(shown({ potions: 2, stamina: 1, stones: 1 })).toEqual({
+			items: ["potion", "potion", "stamina", null, "stone"],
+			chosen: [0, 1],
+		});
+		expect(shown({ potions: 1, mana: 3, selected: "mana" }).chosen).toEqual([1, 2, 3]);
+		expect(shown({ potions: 1, stones: 1, selected: "stone" }).chosen).toEqual([4]);
+	});
+
+	test("mark the first free one when nothing is left of what was chosen", () => {
+		expect(shown({ mana: 2 })).toEqual({ items: ["mana", "mana", null, null, null], chosen: [2] });
+	});
+
+	test("show everything carried, even over the places there are", () => {
+		expect(shown({ potions: 6 }).items).toHaveLength(7);
+	});
 });
 
 test("a computer has every part where it was, and the whole floor on its map", () => {
 	let layout = layHud("wide", 427);
-	expect(layout).toMatchObject({ height: 17, gear: { x: 33, y: 2 }, belt: 114, panel: 154 });
+	expect(layout).toMatchObject({ height: 17, gear: { x: 33, y: 2 }, belt: 114, panel: 169 });
 	expect(mapArea(floorWith(8, 7), layout)).toEqual({ left: 359, top: 24, right: 423, bottom: 66 });
 	expect(panelsOf(floorWith(3, 3), layout)).toEqual([
-		{ left: 0, top: 0, right: 154, bottom: 16 },
+		{ left: 0, top: 0, right: 169, bottom: 16 },
 		{ left: 393, top: 0, right: 427, bottom: 44 },
 	]);
 });

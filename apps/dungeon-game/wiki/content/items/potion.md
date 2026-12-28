@@ -30,7 +30,7 @@ Break the line of sight first: a pillar or a room you already cleared gives you 
 
 ## How many you carry
 
-Up to {{fight.BELT.potions}}. The [[Skills|skill]] **{{name growth.names.spare-loop.name}}** makes room for one more, only of these, and **{{name growth.names.quick-sip.name}}** lets you drink faster.
+Up to {{fight.BELT.potions}}, in the places of the [[Belt]] that every potion shares. The [[Skills|skill]] **{{name growth.names.spare-loop.name}}** adds a place, and **{{name growth.names.quick-sip.name}}** lets you drink faster.
 
 ## Where to get them
 
@@ -39,6 +39,6 @@ Up to {{fight.BELT.potions}}. The [[Skills|skill]] **{{name growth.names.spare-l
 - The merchants of the [[Safe places|safe zones]] sell them {{gain fight.PRICES_BELOW}} dearer.
 - If you have none and cannot pay for one, the altar at the back of [[The church]] has {{fight.ALMS}} for you.
 
-For your other two bars there are the [[Mana potion]] and the [[Stamina potion]], with places of their own.
+For your other two bars there are the [[Mana potion]] and the [[Stamina potion]], which take places from these.
 
 The price only changes overnight, so fill your belt before you go for a new record.

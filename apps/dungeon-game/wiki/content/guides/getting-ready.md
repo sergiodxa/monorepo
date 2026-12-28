@@ -12,7 +12,7 @@ Each stratum asks for something different, and their order changes in every game
 
 - **Armor** made for the floor where you are, whole. If a common enemy starts to wound you through it, you need a better one: see [[Armor]].
 - **A weapon** you know well, mended, and another in the bag from your deepest trips.
-- **{{fight.BELT.potions}} [[Potion|potions]] and a [[Return stone]]**, bought before you set a new record.
+- **A full [[Belt]]**: {{fight.BELT.potions}} potions, most of them [[Potion|to heal]], and a [[Return stone]], bought before you set a new record.
 - **What you learned, written down** at your statue, and your coins in [[The bank]].
 - **The [[Levels|level]]** that opens it: the Guild lets you down {{growth.FLOORS_PER_LEVEL}} floors for each one.
 

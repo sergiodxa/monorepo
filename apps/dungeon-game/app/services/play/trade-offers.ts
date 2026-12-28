@@ -30,7 +30,7 @@ import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
 
 import { BAGS, CRYSTAL_PRICE, STAMINA_POTION } from "~/app/services/game/balance";
-import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
+import { BELT_ITEMS, countOf, POTION_KINDS } from "~/app/services/game/belt";
 import { hear } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
@@ -63,9 +63,12 @@ import {
 	repair,
 	repairItem,
 	repairPrice,
+	beltPlaces,
 	beltRoom,
+	potionWorth,
 	pouchWorth,
 	sellCrystals,
+	sellPotion,
 	sellPouch,
 	takeUsed,
 	TradeError,
@@ -424,7 +427,8 @@ function shopOffers(customer: Customer): Deal[] {
 	let { priceRate, progress, t } = customer;
 	let carried = (item: BeltItem) => ({
 		count: countOf(progress.belt, item),
-		most: beltRoom(progress, item),
+		free: beltRoom(progress, item),
+		places: beltPlaces(progress, item),
 	});
 	return BELT_ITEMS.map((item) =>
 		deal(
@@ -586,6 +590,33 @@ function pouchOffers(customer: Customer): Deal[] {
 	];
 }
 
+/** The potions of the belt, which the shop buys back one by one, so a full belt can make room for another. */
+function potionSales({ progress, t, ...customer }: Customer): Deal[] {
+	return POTION_KINDS.filter((kind) => countOf(progress.belt, kind) > 0).map((kind) => {
+		let name = t(`trade.offers.${kind}`);
+		let price = potionWorth(kind, progress);
+		return deal(
+			{ ...customer, progress, t },
+			{
+				id: `sell-potion:${kind}`,
+				icon: kind,
+				name,
+				price,
+				earns: true,
+				note: t("trade.offers.freesPlace", { count: countOf(progress.belt, kind) }),
+				thanks: t("trade.keepers.shop.sold"),
+				ask: {
+					title: t("trade.askSell"),
+					note: t("trade.askSellNote", { name, price }),
+					confirm: t("trade.sell"),
+				},
+				sound: "coins",
+			},
+			(from) => sellPotion(from, kind),
+		);
+	});
+}
+
 /** What a building buys from the bag. A piece is asked about first, since it does not come back. */
 function saleOffers(customer: Customer, building: TradeId): Deal[] {
 	let { priceRate, progress, t } = customer;
@@ -637,6 +668,7 @@ function marketCounters(customer: Customer, building: TradeId): Counter[] {
 			offers: [
 				...(building === "shop" ? pouchOffers(customer) : []),
 				...saleOffers(customer, building),
+				...(building === "shop" ? potionSales(customer) : []),
 			],
 			empty: t(`trade.offers.${building === "smith" ? "noneSmith" : "noneShop"}`),
 		},

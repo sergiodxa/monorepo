@@ -371,9 +371,10 @@ export default {
 			found: "Alguien lo encontró en una bolsa perdida.",
 			soldOut: "Por hoy no queda nada.",
 			noneSmith: "No llevás armas, escudos ni armadura para vender.",
-			noneShop: "No llevás partes, anillos ni amuletos para vender.",
+			noneShop: "No llevás partes, anillos, amuletos ni pociones para vender.",
+			freesPlace: "Llevás {$count}. Vender una deja libre su lugar en el cinturón.",
 		},
-		carried: "Llevás {$count} de {$most}.",
+		carried: "Llevás {$count}. Lugares libres: {$free} de {$places}.",
 		compare: {
 			swordNone: "Ahora no llevás espada.",
 			armorNone: "Ahora no llevás armadura.",
@@ -426,7 +427,7 @@ export default {
 			before: "Un altar sin nombre. Los que escuchan están a los costados.",
 			after:
 				"Un altar sin nombre. Las velas son de todos. Las pociones, de quien no tiene ninguna ni con qué pagarla.",
-			alms: "Alguien dejó {$count} pociones. Son para quien no tiene ninguna ni con qué pagarla. Hoy te toca.",
+			alms: ".input {$count :number}\n.match $count\none {{Alguien dejó una poción. Es para quien no tiene ninguna ni con qué pagarla. Hoy te toca.}}\n* {{Alguien dejó {$count} pociones. Son para quien no tiene ninguna ni con qué pagarla. Hoy te toca.}}",
 		},
 		gate: "Nadie baja sin estar en el registro. El Gremio es la casa de acá al lado, a la derecha.",
 		/** What each god says with the gift, and how they send a new character to the Guild. */

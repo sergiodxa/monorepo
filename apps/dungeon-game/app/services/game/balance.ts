@@ -124,8 +124,11 @@ export const DRINK_TIME: Readonly<Record<PotionKind, number>> = {
 	stamina: STAMINA_POTION.time,
 };
 
-/** What fits on the belt of each thing, and the healing potions a new character has. */
-export const BELT = { potions: 4, mana: 2, stamina: 2, stones: 1, start: POTION.count } as const;
+/**
+ * The places of the belt for potions, shared by every kind, the ones for return stones, which are apart, and
+ * the healing potions a new character has.
+ */
+export const BELT = { potions: 4, stones: 1, start: POTION.count } as const;
 
 /** The potions the church leaves for whoever has none and cannot pay for one. */
 export const ALMS = 2;

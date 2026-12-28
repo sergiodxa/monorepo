@@ -1239,7 +1239,7 @@ export default {
 		"open-lungs": { name: "Open Lungs", effect: "You have more stamina." },
 		"steady-breath": { name: "Steady Breath", effect: "Your stamina comes back faster." },
 		"quick-study": { name: "Quick Study", effect: "You learn more from each fight." },
-		"spare-loop": { name: "Spare Loop", effect: "One more potion fits on your belt." },
+		"spare-loop": { name: "Spare Loop", effect: "One more place for a potion on your belt." },
 		"last-flame": {
 			name: "Last Flame",
 			effect: "Once on each trip, you survive the wound that would make you fall.",

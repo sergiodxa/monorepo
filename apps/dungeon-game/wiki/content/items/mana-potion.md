@@ -13,7 +13,7 @@ infobox:
         - label: Takes
           value: "{{fight.MANA_POTION.time}} s"
         - label: You can carry
-          value: "{{fight.BELT.mana}}"
+          value: "Up to {{fight.BELT.potions}}"
         - label: First price
           value: "{{fight.ITEM_PRICES.mana}} coins"
 ---
@@ -29,7 +29,7 @@ A mana potion gives back half of your full mana, for whoever wins fights with [[
 
 ## How many you carry
 
-{{fight.BELT.mana}}, in a place of their own on the [[Belt]]: they never take room from the [[Potion|potions]] that heal. The [[Skills|skill]] **{{name growth.names.quick-sip.name}}** lets you drink these faster too.
+Up to {{fight.BELT.potions}}, in the places of the [[Belt]] that every potion shares: each one you carry is one [[Potion|potion]] to heal less. The [[Skills|skill]] **{{name growth.names.quick-sip.name}}** lets you drink these faster too.
 
 ## Where to get them
 

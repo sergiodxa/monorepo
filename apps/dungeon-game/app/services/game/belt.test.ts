@@ -27,13 +27,25 @@ import { tripEarnings } from "./economy/expedition";
 import { Game, NO_CONTROLS } from "./engine";
 import { DEFAULT_LOOK } from "./look";
 import { readSave, SAVE_VERSION } from "./save";
-import { beltRoom, itemPrice, needsAlms } from "./trade";
+import {
+	beltPlaces,
+	beltRoom,
+	buyItem,
+	itemPrice,
+	needsAlms,
+	potionWorth,
+	sellPotion,
+	takeAlms,
+} from "./trade";
 
 /** Every potion. */
 const POTIONS = ["potion", "mana", "stamina"] as const satisfies ReadonlyArray<PotionKind>;
 
-/** A belt with everything it holds. */
-const FULL: Belt = { potions: 4, mana: 2, stamina: 2, stones: 1, selected: "potion" };
+/** A full belt with some of everything. */
+const FULL: Belt = { potions: 1, mana: 1, stamina: 2, stones: 1, selected: "potion" };
+
+/** Where the belt counts each potion. */
+const SLOT = { potion: "potions", mana: "mana", stamina: "stamina" } as const;
 
 /** A character on an empty floor 1, with a belt. */
 function below(belt: Partial<Belt> = {}, change: (game: Game) => void = () => undefined): Game {
@@ -129,13 +141,13 @@ describe("drinking", () => {
 		let game = below({ selected: "mana" });
 		press(game, "item");
 		expect(game.hero.action.kind).toBe("free");
-		expect(game.progress.belt.mana).toBe(BELT.mana);
+		expect(game.progress.belt.mana).toBe(FULL.mana);
 
 		game.magic.mana = game.magicStats.mana - 5;
 		press(game, "item");
 		hold(game, {}, 1.1);
 		expect(game.magic.mana).toBe(game.magicStats.mana);
-		expect(game.progress.belt.mana).toBe(BELT.mana - 1);
+		expect(game.progress.belt.mana).toBe(FULL.mana - 1);
 	});
 
 	test("the stamina potion fills the bar and makes every action cost less for a while", () => {
@@ -181,7 +193,7 @@ describe("drinking", () => {
 		drain(game);
 		press(game, "item");
 		expect(hold(game, {}, DRINK_TIME[potion] - 0.1)).toEqual([]);
-		expect(left(game, potion)).toBe(BELT[potion === "potion" ? "potions" : potion]);
+		expect(left(game, potion)).toBe(FULL[SLOT[potion]]);
 		let [event] = hold(game, {}, 0.2);
 		expect(event).toMatchObject({ kind: "drank", potion });
 	});
@@ -193,7 +205,7 @@ describe("drinking", () => {
 		drain(game);
 		press(game, "item");
 		hold(game, {}, DRINK_TIME[potion] * game.effects.drink + 0.05);
-		expect(left(game, potion)).toBe(BELT[potion === "potion" ? "potions" : potion] - 1);
+		expect(left(game, potion)).toBe(FULL[SLOT[potion]] - 1);
 	});
 
 	test.each(POTIONS)("a hit or a roll interrupts the %s without spending it", (potion) => {
@@ -206,7 +218,7 @@ describe("drinking", () => {
 			if (how === "hit") game.strikeHero({ power: 1, direction: { x: 1, y: 0 } });
 			else press(game, "dodge");
 			hold(game, {}, 2);
-			expect(left(game, potion)).toBe(BELT[potion === "potion" ? "potions" : potion]);
+			expect(left(game, potion)).toBe(FULL[SLOT[potion]]);
 			expect(game.hero.tireless ?? 0).toBe(0);
 		}
 	});
@@ -217,7 +229,7 @@ describe("drinking", () => {
 		press(game, "item");
 		press(game, "swap");
 		hold(game, {}, 1.1);
-		expect(game.progress.belt).toEqual({ ...FULL, mana: 1, selected: "stamina" });
+		expect(game.progress.belt).toEqual({ ...FULL, mana: 0, selected: "stamina" });
 		expect(game.hero.tireless ?? 0).toBe(0);
 	});
 });
@@ -231,17 +243,82 @@ describe("beyond the healing one", () => {
 		}
 	});
 
-	test("Spare Loop makes room only for healing ones", () => {
-		let progress = readyProgress();
-		progress.growth.skills = [{ level: 2, skill: "spare-loop", deed: "fought" }];
-		expect(beltRoom(progress, "potion")).toBe(BELT.potions + 1);
-		expect(beltRoom(progress, "mana")).toBe(BELT.mana);
-		expect(beltRoom(progress, "stamina")).toBe(BELT.stamina);
+	test("the church helps whoever has others and none to heal, while there is a free place", () => {
+		let progress = { ...readyProgress(), belt: { ...FULL, potions: 0 } };
+		expect(takeAlms(progress)).toBe(1);
+		expect(progress.belt.potions).toBe(1);
+		progress.belt = { ...FULL, potions: 0, mana: 2 };
+		expect(needsAlms(progress)).toBe(false);
+		expect(takeAlms(progress)).toBe(0);
+		expect(isSuccess(sellPotion(progress, "mana"))).toBe(true);
+		expect(needsAlms(progress)).toBe(true);
+	});
+});
+
+describe("the places the potions share", () => {
+	/** A character with coins for anything and nothing on the belt. */
+	function buyer(selected: BeltItem = "potion") {
+		let belt: Belt = { potions: 0, mana: 0, stamina: 0, stones: 0, selected };
+		return { ...readyProgress(), coins: 1000, belt };
+	}
+
+	test.each(POTIONS)(
+		"four of the %s fill the belt for the others, and not for the stone",
+		(kind) => {
+			let progress = buyer();
+			for (let bought = 0; bought < BELT.potions; bought++)
+				expect(isSuccess(buyItem(progress, kind))).toBe(true);
+			expect(progress.belt[SLOT[kind]]).toBe(BELT.potions);
+			for (let other of POTIONS) expect(isSuccess(buyItem(progress, other))).toBe(false);
+			expect(progress.coins).toBe(1000 - BELT.potions * itemPrice(kind, progress));
+			expect(isSuccess(buyItem(progress, "stone"))).toBe(true);
+		},
+	);
+
+	test("any mix takes one place for each", () => {
+		let progress = buyer();
+		for (let kind of ["potion", "stamina", "potion", "mana"] as const) buyItem(progress, kind);
+		expect(progress.belt).toMatchObject({ potions: 2, mana: 1, stamina: 1 });
+		expect(beltRoom(progress, "potion")).toBe(0);
 	});
 
-	test("the church still helps whoever has the others and none to heal", () => {
-		let progress = { ...readyProgress(), belt: { ...FULL, potions: 0 } };
-		expect(needsAlms(progress)).toBe(true);
+	test("Spare Loop adds one place, for any potion", () => {
+		let progress = { ...readyProgress(), belt: { ...FULL } };
+		progress.growth.skills = [{ level: 2, skill: "spare-loop", deed: "fought" }];
+		for (let potion of POTIONS) expect(beltRoom(progress, potion)).toBe(1);
+		progress.belt.mana++;
+		for (let potion of POTIONS) expect(beltRoom(progress, potion)).toBe(0);
+		expect(beltRoom(progress, "stone")).toBe(0);
+	});
+
+	test("selling one frees its place, for less than it costs with any name", () => {
+		for (let reputation of [0, 50, 100]) {
+			let progress = { ...buyer(), reputation, belt: { ...FULL } };
+			for (let kind of POTIONS) {
+				let { coins } = progress;
+				expect(potionWorth(kind, progress)).toBeLessThan(itemPrice(kind, progress));
+				expect(isSuccess(sellPotion(progress, kind))).toBe(true);
+				expect(progress.coins).toBe(coins + potionWorth(kind, progress));
+			}
+			expect(beltRoom(progress, "potion")).toBe(3);
+			expect(isSuccess(sellPotion(progress, "mana"))).toBe(false);
+		}
+	});
+
+	test("buying chooses the potion when the belt has none of what was chosen", () => {
+		let progress = buyer();
+		buyItem(progress, "stone");
+		expect(progress.belt.selected).toBe("potion");
+		buyItem(progress, "mana");
+		expect(progress.belt.selected).toBe("mana");
+		buyItem(progress, "potion");
+		expect(progress.belt.selected).toBe("mana");
+	});
+
+	test("four of a kind are one press away from the next", () => {
+		let game = below({ potions: 4, mana: 0, stamina: 0 });
+		press(game, "swap");
+		expect(game.progress.belt.selected).toBe("stone");
 	});
 });
 
@@ -266,6 +343,27 @@ describe("the save", () => {
 		});
 		expect(game.progress.belt).toEqual({ ...FULL, mana: 0, stamina: 0 });
 	});
+
+	test.each([
+		[4, []],
+		[5, ["spare-loop"]],
+	] as const)(
+		"from before the places were shared keeps its %i healing ones",
+		async (potions, skills) => {
+			let game = await reopen(
+				below({ potions, mana: 0, stamina: 0 }, ({ progress }) => {
+					progress.growth.skills = skills.map((skill) => ({ level: 2, skill, deed: "fought" }));
+				}),
+				({ progress }) => {
+					delete progress.belt.mana;
+					delete progress.belt.stamina;
+				},
+			);
+			expect(game.progress.belt).toEqual({ ...FULL, potions, mana: 0, stamina: 0 });
+			expect(beltPlaces(game.progress, "potion")).toBe(potions);
+			expect(beltRoom(game.progress, "mana")).toBe(0);
+		},
+	);
 
 	test("keeps what the belt carries, and the seconds left of a stamina potion", async () => {
 		let before = below({ selected: "stamina" });

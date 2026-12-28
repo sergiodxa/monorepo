@@ -30,7 +30,7 @@ Primero salí de la vista de los enemigos: una columna, o una sala que ya limpia
 
 ## Cuántas llevás
 
-Hasta {{fight.BELT.potions}}. La [[Habilidades|habilidad]] **{{name growth.names.spare-loop.name}}** hace lugar para una más, solo de estas, y **{{name growth.names.quick-sip.name}}** te deja tomarlas más rápido.
+Hasta {{fight.BELT.potions}}, en los lugares del [[Cinturón|cinturón]] que comparten todas las pociones. La [[Habilidades|habilidad]] **{{name growth.names.spare-loop.name}}** suma un lugar, y **{{name growth.names.quick-sip.name}}** te deja tomarlas más rápido.
 
 ## Dónde conseguirlas
 
@@ -39,6 +39,6 @@ Hasta {{fight.BELT.potions}}. La [[Habilidades|habilidad]] **{{name growth.names
 - Los mercaderes de las [[Lugares seguros|zonas seguras]] las venden {{gain fight.PRICES_BELOW}} más caras.
 - Si no te queda ninguna y no podés pagar una, el altar del fondo de [[La iglesia]] tiene {{fight.ALMS}} para vos.
 
-Para las otras dos barras están la [[Poción de maná]] y la [[Poción de aguante]], con sus propios lugares.
+Para las otras dos barras están la [[Poción de maná]] y la [[Poción de aguante]], que les sacan lugar a estas.
 
 El precio solo cambia de noche, así que llená el cinturón antes de ir por un récord nuevo.
