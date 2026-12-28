@@ -15,6 +15,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
 - Every branch of magic has a round emblem, which you see beside its name in **Spells**, in the grimoires and here. See [[Casting spells]].
 - Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
+- A new weapon, the [[Trident]]: it goes in one hand, reaches a little less than a [[Spear]] and wounds up to {{weapons.MOVES.trident.chain.0.targets}} enemies with each thrust. Its charged attack is a lunge that pins them for a moment. It can appear anywhere another weapon does, and the [[enemies/triton|tritons]] carry one.
+- Three new [[Named pieces|pieces with a name]]: [[Trishula]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
 - You can change the buttons of your spells: in **Spells**, in the pause, choose one and then the button you want it on.
 - Common enemies have weak points: once you beat {{bestiary.spots.falls}} of one kind, you and whoever goes with you hurt it {{gain bestiary.spots.harm}} more. Every {{world.DEPTHS.stratum}} floors have their own count, and the ones you already beat count. See [[Bestiary]].
@@ -25,6 +27,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue: a winged guardian holding a light. The message there is shorter too. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
 - In new games, Skadi gives a [[Bow]], Morrigan a [[Short sword]], Ogún teaches [[Rock]] and Hecate gives [[Venom Dart]] and [[Fireball]]. No pair of weapon and magic comes twice.
 - Whoever guards the door of the Abyss fights with the branch of magic of your god.
+- The [[Trident of Poseidon]] is a real trident now, rarer and stronger. If you already had it, it is yours as it was, wherever you kept it, and now it is mythic.
 - Letters no longer open by themselves when you wake up. A notice says how many came, and you read them whenever you like in **Letters**, in the pause. They are much shorter, and the last {{economy.LETTERS_KEPT}} are kept.
 - Each [[Chests|chest]] is always in the middle of the same room, and fills up again every day. Once you know where one is, the small map marks it until you open it. On the floors you already knew, chests may have moved one last time.
 - [[Chests]] no longer hold monster parts. They have equipment more often, {{percent fight.DROPS.chest.equipment}} of the time, and {{fight.DROPS.chest.coins.without}} times as many coins otherwise. Parts come from monsters.

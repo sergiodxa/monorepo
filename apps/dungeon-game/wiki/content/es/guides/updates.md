@@ -15,6 +15,8 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Todos los dioses te dan un arma y un hechizo. Ahora también Týr, Neith, Atenea, Thor, Hermes, Pólux y Ogún. Las partidas que ya empezaste no cambian: el hechizo es para las nuevas.
 - Cada rama de magia tiene un emblema redondo, que ves al lado de su nombre en **Hechizos**, en los grimorios y acá. Mirá [[Lanzar hechizos]].
 - Cada dios tiene una rama de magia, y la mitad de los [[Grimorios|grimorios]] de los [[Cofres|cofres]] son de ella, también en las partidas que ya empezaste.
+- Un arma nueva, el [[Tridente]]: va en una mano, llega un poco menos lejos que una [[Lanza]] y lastima hasta a {{weapons.MOVES.trident.chain.0.targets}} enemigos con cada estocada. Su ataque cargado es una embestida que los clava en el lugar por un momento. Puede aparecer donde aparece cualquier otra arma, y los [[enemies/triton|tritones]] llevan uno.
+- Tres [[Piezas con nombre|piezas con nombre]] nuevas: [[Trishula]] y el [[Tridente del reciario]], que son tridentes, y [[Gáe Bulg]], una lanza.
 - Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
 - Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
 - Los enemigos comunes tienen puntos débiles: cuando vencés a {{bestiary.spots.falls}} de una misma clase, vos y quienes te acompañan le hacen {{gain bestiary.spots.harm}} más de daño. Se cuenta aparte cada {{world.DEPTHS.stratum}} pisos, y lo que ya venciste vale. Mirá [[Bestiario]].
@@ -25,6 +27,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua: una figura guardiana con alas que sostiene una luz, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
 - En las partidas nuevas, Skadi da un [[Arco]], Morrigan una [[Espada corta]], Ogún enseña [[Roca]] y Hécate da [[Dardo venenoso]] y [[Bola de fuego]]. Así ninguna combinación de arma y magia se repite.
 - Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.
+- El [[Tridente de Poseidón]] ahora es un tridente de verdad, más raro y más fuerte. Si ya lo tenías, sigue siendo tuyo donde lo hayas guardado, y ahora es mítico.
 - Las cartas ya no se abren solas cuando te despertás. Un aviso te dice cuántas llegaron, y las leés cuando quieras en **Cartas**, en la pausa. Son mucho más cortas, y se guardan las {{economy.LETTERS_KEPT}} últimas.
 - Cada [[Cofres|cofre]] está siempre en el centro de la misma sala, y se llena de nuevo todos los días. Cuando ya sabés dónde hay uno, el mapa chico lo marca hasta que lo abrís. En los pisos que ya conocías, los cofres pueden haberse movido por última vez.
 - Los [[Cofres|cofres]] ya no tienen partes de monstruo. Dejan equipo más seguido, el {{percent fight.DROPS.chest.equipment}} de las veces, y si no, {{fight.DROPS.chest.coins.without}} veces más monedas. Las partes las dejan los monstruos.
