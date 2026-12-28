@@ -32,8 +32,8 @@ interface Body {
 	wide: number;
 }
 
-/** The rows between two names, and the most that the text can near the edge of the screen. */
-const NAMES = { row: 10, edge: 3 } as const;
+/** The rows between two names, how near the edge of the screen they go, and the room left under what the foe is called. */
+const NAMES = { row: 10, edge: 3, clear: 4 } as const;
 
 /** Draws a small square of light by its middle. */
 function dot(context: CanvasRenderingContext2D, x: number, y: number, size: number): void {
@@ -197,6 +197,14 @@ export function drawTraits(
 		drawRim(context, foe, 10, -time);
 	}
 	context.restore();
+}
+
+/** How much room the names of the traits of a foe take over its bubble while they show, in units. */
+export function traitNamesHeight({
+	noticed,
+	traits = [],
+}: Pick<Foe, "noticed" | "traits">): number {
+	return noticed > 0 && traits.length > 0 ? traits.length * NAMES.row + NAMES.clear : 0;
 }
 
 /** Writes the names of the traits of a foe over its bubble, each in its color, inside the screen. */

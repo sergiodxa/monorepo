@@ -44,7 +44,7 @@ import { drawHoldings, drawName, nameArea } from "./rivals";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 import { detailsOf, drawDetailSigns, drawOverFoe } from "./styles/draw";
 import { drawThrowSigns, throwsOf } from "./throws";
-import { drawTraitNames, drawTraits } from "./traits";
+import { drawTraitNames, drawTraits, traitNamesHeight } from "./traits";
 
 /** The row where the head of a skeleton ends. */
 const NECK = 13;
@@ -380,12 +380,17 @@ function signHeight(foe: Foe, isGiant: boolean): number {
 	return (species === "bat" ? SIGNS.bat : SIGNS.others) + (grownBy(foe) - 1) * 24 + over;
 }
 
+/** Where the name of a foe goes by the height of its signs: over the names of its traits while those show. */
+export function nameTop(foe: Foe, top: number): number {
+	return top - traitNamesHeight(foe);
+}
+
 /** The room the names over the foes of a room take, those of rivals and of whoever somebody asked about. */
 export function foeNameAreas(scene: Naming, brush: Pick<Brush, "isGiant" | "size">): Area[] {
 	return foesInSight(scene.game)
 		.filter(({ mind }) => mind?.hidden !== true)
 		.flatMap((foe) => {
-			let top = snap(foe.y - signHeight(foe, brush.isGiant));
+			let top = nameTop(foe, snap(foe.y - signHeight(foe, brush.isGiant)));
 			return [nameArea(scene, brush, foe, top), wantedArea(scene, brush, foe, top)];
 		})
 		.filter((area) => area !== null);
@@ -419,8 +424,8 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 		let top = snap(foe.y - tall);
 		drawTraits(brush, scene, foe, tall - SIGNS.over);
 		let x = snap(foe.x);
-		drawName(brush, scene, foe, top);
-		drawWantedName(brush, scene, foe, top);
+		drawName(brush, scene, foe, nameTop(foe, top));
+		drawWantedName(brush, scene, foe, nameTop(foe, top));
 		if (foe.action.kind === "windup") {
 			let late = (signalOf(foe) ?? 0) > 0.6;
 			context.fillStyle = "#1a1624";

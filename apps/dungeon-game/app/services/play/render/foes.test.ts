@@ -14,7 +14,7 @@ import { readyProgress } from "~/app/test/game";
 
 import type { Scene } from "./scene";
 
-import { foesInSight, shotsOf } from "./foes";
+import { foesInSight, nameTop, shotsOf } from "./foes";
 import { lightsOf } from "./spells";
 
 /** A game in a forest room whose left half is undergrowth. */
@@ -38,6 +38,19 @@ test("undergrowth covers a foe that waits in it until it wakes", () => {
 	expect(foesInSight(game)).toEqual([open]);
 	covered.action = { kind: "hunt", time: 0 };
 	expect(foesInSight(game)).toEqual([covered, open]);
+});
+
+test("a name goes over the names of the traits while those show, and back down after", () => {
+	let foe = createFoe(1, "wolf", { x: 60, y: 100 });
+	foe.noticed = 1;
+	expect(nameTop(foe, 80)).toBe(80);
+	foe.traits = ["ward"];
+	let one = nameTop(foe, 80);
+	foe.traits = ["ward", "thirst"];
+	expect(one).toBeLessThan(80);
+	expect(nameTop(foe, 80)).toBeLessThan(one);
+	foe.noticed = 0;
+	expect(nameTop(foe, 80)).toBe(80);
 });
 
 test("announces every shot of an attack where it will go", () => {
