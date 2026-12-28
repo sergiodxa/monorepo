@@ -68,6 +68,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	wounded: ["wound", 0.8],
 	tired: ["tired", 0.5],
 	noticed: ["noticed", 0.8],
+	"spots-known": ["commission", 0.5],
 	fell: ["fall", 0.6],
 	crystal: ["crystal", 0.5],
 	drank: ["drink", 0.5],

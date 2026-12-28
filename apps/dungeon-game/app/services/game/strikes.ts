@@ -54,6 +54,7 @@ import {
 	THOR,
 } from "./balance";
 import { giveUp, noteFall } from "./below";
+import { insightOn } from "./bestiary/lore";
 import { noteBeaten } from "./bestiary/notes";
 import { checkHit } from "./bestiary/rumors";
 import { enchant } from "./casting";
@@ -679,7 +680,8 @@ export function hurt(
 	}: Strike = {},
 ): boolean {
 	let team = joinFight(game, foe, harm, bite);
-	let landed = meet(game, foe, { ...coming, power: coming.power * team }, harm);
+	let insight = insightOn(game.progress, foe.species, game.floor);
+	let landed = meet(game, foe, { ...coming, power: coming.power * team * insight }, harm);
 	if (landed === null) return false;
 	let verdict = verdictOf(foe, landed.damage, game.floor);
 	let factor = factorOf(verdict, game.floor);
@@ -736,11 +738,11 @@ export function hurt(
 	leaveOn(foe, harm, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
-		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
+		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS * insight);
 	else
 		foe.life = Math.max(
 			harm === "companion" ? leftToHero(foe) : 0,
-			foe.life - biteOf(foe, bite * kept * team, { factor, power: power * factor }),
+			foe.life - biteOf(foe, bite * kept * team * insight, { factor, power: power * factor }),
 		);
 	let ally = harm === "ally" && spell !== undefined ? calledBy(spell) : null;
 	game.emit(outcome.result === "stopped" || kept < 1 ? "stopped" : "hit", foe, {
@@ -808,8 +810,9 @@ export function stepSign(game: Game, foe: Foe): void {
  */
 export function suffer(game: Game, foe: Foe): void {
 	let { isAiledByMate } = mindOf(foe);
-	let fire = factorOf(verdictOf(foe, "fire", game.floor), game.floor);
-	let venom = factorOf(verdictOf(foe, "darkness", game.floor), game.floor);
+	let insight = insightOn(game.progress, foe.species, game.floor);
+	let fire = factorOf(verdictOf(foe, "fire", game.floor), game.floor) * insight;
+	let venom = factorOf(verdictOf(foe, "darkness", game.floor), game.floor) * insight;
 	if (fire === 0) foe.burning = 0;
 	if (venom === 0) foe.poisoned = 0;
 	if (verdictOf(foe, "ice", game.floor) === "immune") foe.slowed = 0;

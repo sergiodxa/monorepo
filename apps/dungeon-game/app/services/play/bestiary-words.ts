@@ -13,7 +13,8 @@ import type { Span } from "~/app/services/game/bestiary/state";
 import type { FoeSpecies, Progress } from "~/app/services/game/types";
 import type { StratumId } from "~/app/services/game/world/types";
 
-import { hasMore, homeOf, natureKnown } from "~/app/services/game/bestiary/lore";
+import { BESTIARY } from "~/app/services/game/bestiary/balance";
+import { hasMore, homeOf, natureKnown, spotsOf } from "~/app/services/game/bestiary/lore";
 import { winsOf } from "~/app/services/game/bestiary/notes";
 import { pageOf } from "~/app/services/game/bestiary/state";
 import { wandererTold } from "~/app/services/game/economy/weekly";
@@ -160,6 +161,12 @@ export interface RumorLine {
 	wrong: string | null;
 }
 
+/** Whether it is known where to hit a kind at some floors, or how many fell there so far. */
+export interface SpotsLine {
+	text: string;
+	isKnown: boolean;
+}
+
 /** What the page of a kind tells. */
 export interface KindPage {
 	species: FoeSpecies;
@@ -171,6 +178,8 @@ export interface KindPage {
 	beaten: string | null;
 	nature: NatureLine[];
 	rumors: RumorLine[];
+	/** What is known of where to hit it, for each depth some fell at. */
+	spots: SpotsLine[];
 	/** What is left to learn. */
 	left: string | null;
 }
@@ -222,6 +231,16 @@ function rumorLines(t: I18n["t"], { bestiary }: Progress, species: FoeSpecies): 
 	});
 }
 
+/** Where it is known how to hit a kind, and how far it is from it elsewhere. */
+function spotsLines(t: I18n["t"], progress: Progress, species: FoeSpecies): SpotsLine[] {
+	return spotsOf(progress, species).map(({ falls, floors, isKnown }) => ({
+		text: isKnown
+			? t("bestiary.page.spots", { ...floors })
+			: t("bestiary.page.spotsSoon", { ...floors, count: falls, all: BESTIARY.spots.falls }),
+		isKnown,
+	}));
+}
+
 /** The page of a kind, as far as the character knows it. */
 export function kindPage(
 	t: I18n["t"],
@@ -230,7 +249,7 @@ export function kindPage(
 	species: FoeSpecies,
 ): KindPage {
 	let known = knownOf(progress, species);
-	let blank = { species, known, beaten: null, nature: [], rumors: [], left: null };
+	let blank = { species, known, beaten: null, nature: [], rumors: [], spots: [], left: null };
 	if (known === "unknown") {
 		return { ...blank, name: t("bestiary.unknown"), about: [t("bestiary.unknownNote")] };
 	}
@@ -259,6 +278,7 @@ export function kindPage(
 		beaten: t("bestiary.page.beaten", { count: page.beaten }),
 		nature,
 		rumors,
+		spots: spotsLines(t, progress, species),
 		left: Number.isFinite(next) ? t("bestiary.page.next", { count: next }) : whole,
 	};
 }

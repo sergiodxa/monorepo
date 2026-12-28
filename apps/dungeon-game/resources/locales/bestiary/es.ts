@@ -62,6 +62,9 @@ export default {
 			darkness: "la oscuridad",
 		},
 		beaten: "Victorias: {$count}",
+		/** Where everybody knows how to hit it harder, and how many fell on the way there. */
+		spots: "Conocés sus puntos débiles entre los pisos {$from} y {$to}.",
+		spotsSoon: "Puntos débiles, pisos {$from} a {$to}: {$count} de {$all}.",
 		weak: "Debilidad: {$type}",
 		resists: "Resistencia: {$type}",
 		immune: "Inmunidad: {$type}",
@@ -73,6 +76,8 @@ export default {
 	},
 	notices: {
 		told: "Hay algo nuevo en el bestiario.",
+		spots:
+			".input {$gender :string}\n.match $gender\nf {{Ya conocés los puntos débiles de la {$one}: entre los pisos {$from} y {$to} le hacés más daño.}}\n* {{Ya conocés los puntos débiles del {$one}: entre los pisos {$from} y {$to} le hacés más daño.}}",
 		right:
 			".input {$gender :string}\n.match $gender\nf {{{$name} tenía razón: la {$one} {$claim}.}}\n* {{{$name} tenía razón: el {$one} {$claim}.}}",
 		wrong:

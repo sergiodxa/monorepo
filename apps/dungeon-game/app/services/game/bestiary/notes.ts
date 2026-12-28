@@ -14,10 +14,12 @@ import { isWanderer, WANDERERS } from "../foes/wanderers";
 import { requestOfFoe } from "../requests/placing";
 import { rivalOf } from "../rivals/rivals";
 
-import type { Bestiary, FallenFoe } from "./state";
+import type { Bestiary, BestiaryPage, FallenFoe } from "./state";
 
+import { BESTIARY } from "./balance";
+import { rarityOf, spotsOf } from "./lore";
 import { checkFloor, checkFoe } from "./rumors";
-import { meetSpecies, noteFallen } from "./state";
+import { addFalls, depthOf, meetSpecies, noteFallen } from "./state";
 
 /** The foes already written down on this trip, so each is looked up once. */
 const SEEN = new WeakSet<Foe>();
@@ -74,6 +76,19 @@ function namedFoe(
 	return isWanderer(foe.species) ? { kind: "wanderer", name: null, wins } : null;
 }
 
+/** Counts a fall for the depth it was at, and tells the one that makes known where to hit a kind there. */
+function learnSpots(game: Game, foe: Foe, page: BestiaryPage): void {
+	let { species } = foe;
+	let { before, now } = addFalls(page, game.floor, foe.strong ? BESTIARY.champion : 1);
+	if (rarityOf(species) !== "common") return;
+	let { falls } = BESTIARY.spots;
+	if (before >= falls || now < falls) return;
+	let floors = spotsOf(game.progress, species).find(
+		(spots) => spots.floors.from === depthOf(game.floor),
+	)!.floors;
+	game.emit("spots-known", foe, { species, floors });
+}
+
 /** Counts a foe that fell, while its name can still be told. One of the yard is no foe. */
 export function noteBeaten(game: Game, foe: Foe): void {
 	if (foe.isDummy === true) return;
@@ -82,6 +97,7 @@ export function noteBeaten(game: Game, foe: Foe): void {
 	let page = meetSpecies(bestiary, foe.species, floor);
 	page.beaten++;
 	if (foe.strong) page.champions++;
+	learnSpots(game, foe, page);
 	checkFoe(game, foe);
 	let named = namedFoe(game, foe);
 	if (named === null) return;

@@ -352,7 +352,7 @@ test("a hunt shows the foe it asks for, and the floors to look on once one was m
 	let { foe, icon, note } = hunt()!;
 	expect(icon).toBeUndefined();
 	expect(note).not.toMatch(/floor/);
-	progress.bestiary.pages = [{ species: foe!, met: [], beaten: 0, champions: 0 }];
+	progress.bestiary.pages = [{ species: foe!, met: [], beaten: 0, champions: 0, depths: [] }];
 	expect(hunt()!.note).toMatch(/^(Found on floors? \d|Not on any floor)/);
 	progress.bestiary.pages = [];
 	expect(isSuccess(hunt()!.run(progress))).toBe(true);

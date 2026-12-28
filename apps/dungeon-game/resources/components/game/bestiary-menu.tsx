@@ -53,7 +53,7 @@ namespace KindDetails {
 export function KindDetails(handle: Handle<KindDetails.Props>) {
 	return () => {
 		let { page, titleId } = handle.props;
-		let { about, beaten, known, left, name, nature, rumors, species } = page;
+		let { about, beaten, known, left, name, nature, rumors, species, spots } = page;
 		return (
 			<div mix={css({ display: "grid", gap: px(3) })}>
 				<div
@@ -79,6 +79,15 @@ export function KindDetails(handle: Handle<KindDetails.Props>) {
 				</h3>
 				<p mix={css({ margin: "0" })}>{about.join(" ")}</p>
 				{beaten === null ? null : <p mix={css({ margin: "0", color: "#ffffff" })}>{beaten}</p>}
+				{spots.map(({ isKnown, text }) => (
+					<p
+						key={text}
+						style={{ color: isKnown ? INK.gold : INK.quiet }}
+						mix={css({ margin: "0" })}
+					>
+						{text}
+					</p>
+				))}
 				{nature.length === 0 ? null : (
 					<ul mix={css({ margin: "0", padding: "0", listStyle: "none" })}>
 						{nature.map(({ note, text, verdict }) => (

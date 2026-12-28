@@ -15,6 +15,12 @@ export const BESTIARY = {
 		lone: { weak: 1, first: 1, second: 2 },
 		boss: { weak: 1, first: 1, immune: 2, second: 3 },
 	},
+	/**
+	 * Where to hit a common kind is known after this many falls at one depth, each run of as many floors as a
+	 * stratum has counting on its own. A whole pass of a stratum meets about 30 of a kind. From then on every
+	 * hit on it there, whoever lands it, takes this much more life and wears its armor this much more.
+	 */
+	spots: { falls: 50, harm: 1.5 },
 	/** The most beaten foes with a name that are kept, the newest ones. */
 	fallen: 30,
 	/** What the people of the town tell. */

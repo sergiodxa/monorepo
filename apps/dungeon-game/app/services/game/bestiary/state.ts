@@ -16,6 +16,7 @@ import { DAMAGE_TYPES } from "../damage";
 import { GUILDMATES } from "../guildmates/cast";
 import { TITLE_SCHEMA } from "../rivals/titles";
 import { SPECIES } from "../types";
+import { DEPTHS } from "../world/balance";
 
 import { BESTIARY } from "./balance";
 
@@ -23,6 +24,12 @@ import { BESTIARY } from "./balance";
 export interface Span {
 	from: number;
 	to: number;
+}
+
+/** The falls of a kind of foe on the floors of one stratum, by the first of them. */
+export interface DepthFalls {
+	from: number;
+	falls: number;
 }
 
 /** What is known of a kind of foe. */
@@ -33,6 +40,8 @@ export interface BestiaryPage {
 	beaten: number;
 	/** How many of those had more to them: champions, rivals, veterans and the ones somebody asked about. */
 	champions: number;
+	/** How many falls each depth has, from the highest; one of those that had more to them counts as several. */
+	depths: DepthFalls[];
 }
 
 /** How a foe came to have a name. */
@@ -103,6 +112,46 @@ export interface Bestiary {
 	told: Telling[];
 }
 
+/** The first floor of the stratum a floor is in, which names its depth. */
+export function depthOf(floor: number): number {
+	return floor - ((floor - 1) % DEPTHS.stratum);
+}
+
+/** Adds falls to the depth of a floor, and answers how many it had before and has now. */
+export function addFalls(
+	page: Pick<BestiaryPage, "depths">,
+	floor: number,
+	falls: number,
+): { before: number; now: number } {
+	let from = depthOf(floor);
+	let before = page.depths.find((depth) => depth.from === from)?.falls ?? 0;
+	let others = page.depths.filter((depth) => depth.from !== from);
+	page.depths = [...others, { from, falls: before + falls }].sort(
+		(one, other) => one.from - other.from,
+	);
+	return { before, now: before + falls };
+}
+
+/**
+ * The falls of a page written before each depth had its own count: shared among the depths its kind was met
+ * at, by how many floors of each it was met on.
+ */
+function sharedFalls({ beaten, champions, met }: Omit<BestiaryPage, "depths">): DepthFalls[] {
+	let falls = beaten + champions * (BESTIARY.champion - 1);
+	let floors = new Map<number, number>();
+	let all = 0;
+	for (let { from, to } of met) {
+		for (let floor = from; floor <= to; floor++) {
+			floors.set(depthOf(floor), (floors.get(depthOf(floor)) ?? 0) + 1);
+			all++;
+		}
+	}
+	return [...floors].flatMap(([from, count]) => {
+		let share = Math.floor((falls * count) / all);
+		return share > 0 ? { from, falls: share } : [];
+	});
+}
+
 const WHOLE = s
 	.number()
 	.refine((value) => Number.isInteger(value) && value >= 0, "Always whole, and never negative");
@@ -123,12 +172,15 @@ const TELLING = s.object({
 /** How the bestiary of a save is read. */
 export const BESTIARY_SCHEMA = s.object({
 	pages: s.array(
-		s.object({
-			species: s.enum_(SPECIES),
-			met: s.array(s.object({ from: WHOLE, to: WHOLE })),
-			beaten: WHOLE,
-			champions: WHOLE,
-		}),
+		s
+			.object({
+				species: s.enum_(SPECIES),
+				met: s.array(s.object({ from: WHOLE, to: WHOLE })),
+				beaten: WHOLE,
+				champions: WHOLE,
+				depths: s.defaulted(s.nullable(s.array(s.object({ from: WHOLE, falls: WHOLE }))), null),
+			})
+			.transform((page) => ({ ...page, depths: page.depths ?? sharedFalls(page) })),
 	),
 	asked: s.array(s.enum_(SPECIES)),
 	fallen: s.array(
@@ -176,7 +228,7 @@ export function meetSpecies(
 ): BestiaryPage {
 	let page = pageOf(bestiary, species);
 	if (page === null) {
-		page = { species, met: [], beaten: 0, champions: 0 };
+		page = { species, met: [], beaten: 0, champions: 0, depths: [] };
 		bestiary.pages.push(page);
 	}
 	if (floor !== null) page.met = withFloor(page.met, floor);

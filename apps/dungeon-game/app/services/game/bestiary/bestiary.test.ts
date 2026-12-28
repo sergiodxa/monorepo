@@ -20,13 +20,14 @@ import { DEFAULT_LOOK } from "../look";
 import { fall } from "../pack";
 import { nothing } from "../rivals/state";
 import { readSave, SAVE_VERSION } from "../save";
+import { hurt } from "../strikes";
 import { bossRuleOf } from "../world/dungeon";
 
 import { BESTIARY } from "./balance";
-import { homeOf, natureKnown, rarityOf } from "./lore";
+import { homeOf, insightOn, natureKnown, rarityOf, spotsOf } from "./lore";
 import { winsOf } from "./notes";
 import { bestiaryFrom } from "./older";
-import { meetSpecies, newBestiary, noteFallen, pageOf, withFloor } from "./state";
+import { addFalls, meetSpecies, newBestiary, noteFallen, pageOf, withFloor } from "./state";
 
 /** Sets a foe on fire with a breath left, so the next steps are what takes it down. */
 function burnDown(foe: Foe): void {
@@ -64,6 +65,7 @@ describe("meeting a foe", () => {
 			met: [{ from: 4, to: 4 }],
 			beaten: 0,
 			champions: 0,
+			depths: [],
 		});
 	});
 
@@ -91,6 +93,85 @@ describe("beating one", () => {
 		let { bestiary } = game.progress;
 		expect(pageOf(bestiary, "skeleton")).toMatchObject({ beaten: 1, champions: 0 });
 		expect(pageOf(bestiary, "bat")).toMatchObject({ beaten: 1, champions: 1 });
+	});
+});
+
+describe("weak points", () => {
+	let { falls, harm } = BESTIARY.spots;
+
+	/** A fight on floor 5 with a skeleton, after some of its kind fell at the depth of a floor. */
+	function after(count: number, floor = 5) {
+		let game = createFight(["skeleton"], { awake: true, floor: 5 });
+		if (count > 0) {
+			addFalls(meetSpecies(game.progress.bestiary, "skeleton", floor), floor, count);
+		}
+		return game;
+	}
+
+	/** The life fire takes from the skeleton in half a second, with nobody's hand in it. */
+	function burnt(game: ReturnType<typeof after>): number {
+		let foe = game.room.foes[0]!;
+		Object.assign(foe, { life: 100, burning: 3 });
+		run(game, 0.5);
+		return 100 - foe.life;
+	}
+
+	test("are known with the last of so many falls, and told that once", () => {
+		let game = after(falls - 1);
+		burnDown(game.room.foes[0]!);
+		for (let steps = 0; steps < 60; steps++) game.step(NO_CONTROLS);
+
+		expect(game.takeEvents().filter(({ kind }) => kind === "spots-known")).toEqual([
+			expect.objectContaining({ species: "skeleton", floors: { from: 1, to: 15 } }),
+		]);
+		expect(insightOn(game.progress, "skeleton", 15)).toBe(harm);
+	});
+
+	test("make everything hurt that kind more, and only at that depth", () => {
+		let plain = burnt(after(falls - 1));
+
+		expect(burnt(after(falls))).toBeCloseTo(plain * harm);
+		expect(burnt(after(falls, 20))).toBeCloseTo(plain);
+		expect(insightOn(after(falls).progress, "skeleton", 16)).toBe(1);
+		expect(insightOn(after(falls).progress, "bat", 5)).toBe(1);
+	});
+
+	test("make a companion or an ally hit as hard as the character", () => {
+		for (let harm of ["returned", "ally", "companion"] as const) {
+			let [plain, sharp] = [after(0), after(falls)].map((game) => {
+				let foe = game.room.foes[0]!;
+				foe.life = 100;
+				foe.armor.condition = 0;
+				hurt(game, foe, { power: 1, direction: { x: 1, y: 0 } }, 0, { harm });
+				return 100 - foe.life;
+			});
+			expect(sharp! / plain!, harm).toBeCloseTo(BESTIARY.spots.harm);
+		}
+	});
+
+	test("get through an armor in fewer hits, even one that stops them all", () => {
+		let [plain, sharp] = [0, falls].map((count) => {
+			let game = createFight(["skeleton"], { awake: true, floor: 100 });
+			if (count > 0) addFalls(meetSpecies(game.progress.bestiary, "skeleton", 100), 100, count);
+			let foe = game.room.foes[0]!;
+			let hits = 0;
+			while (game.room.foes.includes(foe) && hits < 50) {
+				foe.action = { kind: "hunt", time: 0 };
+				hurt(game, foe, { power: 1, direction: { x: 1, y: 0 } }, 0);
+				hits++;
+			}
+			return hits;
+		});
+		expect(sharp!).toBeLessThan(plain!);
+	});
+
+	test("are never known of what is met alone", () => {
+		let progress = readyProgress();
+		for (let species of ["bellringer", "hydra"] as const) {
+			addFalls(meetSpecies(progress.bestiary, species, 59), 59, 999);
+			expect(spotsOf(progress, species)).toEqual([]);
+			expect(insightOn(progress, species, 59)).toBe(1);
+		}
 	});
 });
 
@@ -259,6 +340,18 @@ describe("saves", () => {
 		expect((await read(JSON.stringify(save))).bestiary).toEqual(progress.bestiary);
 	});
 
+	test("one from before each depth had its count shares its falls among the floors of each", async () => {
+		let progress = studied("skeleton", 4, 40, 5);
+		progress.bestiary.pages[0]!.met = [{ from: 13, to: 17 }];
+		let save = { version: SAVE_VERSION, seed: 3, look: DEFAULT_LOOK, progress, trip: null };
+		let older = JSON.stringify(save, (key, value) => (key === "depths" ? undefined : value));
+
+		expect(pageOf((await read(older)).bestiary, "skeleton")!.depths).toEqual([
+			{ from: 1, falls: 30 },
+			{ from: 16, falls: 20 },
+		]);
+	});
+
 	test("an older playthrough gets what its save proves", () => {
 		let progress = readyProgress();
 		let place = { floor: 8, room: 0, x: 0, y: 0, rank: 1 as const, traits: [], holds: nothing() };
@@ -269,7 +362,7 @@ describe("saves", () => {
 		progress.jobs.taken = { id: "job", goal, pay: 1, due: 3, done: 0 };
 		let bestiary = bestiaryFrom(3, progress);
 		expect(bestiary.pages).toEqual([
-			{ species: "bat", met: [], beaten: 0, champions: 0 },
+			{ species: "bat", met: [], beaten: 0, champions: 0, depths: [] },
 			{
 				species: {
 					caves: "minotaur",
@@ -281,8 +374,9 @@ describe("saves", () => {
 				met: [{ from: 14, to: 14 }],
 				beaten: 1,
 				champions: 0,
+				depths: [],
 			},
-			{ species: "wolf", met: [{ from: 8, to: 8 }], beaten: 0, champions: 0 },
+			{ species: "wolf", met: [{ from: 8, to: 8 }], beaten: 0, champions: 0, depths: [] },
 		]);
 		expect(bestiary.asked).toEqual(["berserker"]);
 		expect(bestiary.fallen).toEqual([]);

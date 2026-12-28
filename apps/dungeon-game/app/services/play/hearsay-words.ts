@@ -57,10 +57,15 @@ export function claimText(t: I18n["t"], claim: Claim): string {
 
 /** What a notice says of the bestiary after an event, or null for any other one. */
 export function bestiaryNotice({
+	floors,
 	kind,
+	species: beaten,
 	tellings = [],
-}: Pick<GameEvent, "kind" | "tellings">): ((t: I18n["t"]) => string) | null {
+}: Pick<GameEvent, "floors" | "kind" | "species" | "tellings">): ((t: I18n["t"]) => string) | null {
 	if (kind === "bestiary-told") return (t) => t("bestiary.notices.told");
+	if (kind === "spots-known" && floors !== undefined && beaten !== undefined) {
+		return (t) => t("bestiary.notices.spots", { ...wordsOf(t, beaten), ...floors });
+	}
 	if (kind !== "rumor-ended") return null;
 	return (t) =>
 		tellings

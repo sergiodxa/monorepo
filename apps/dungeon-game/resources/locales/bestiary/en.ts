@@ -62,6 +62,9 @@ export default {
 			darkness: "darkness",
 		},
 		beaten: "Beaten: {$count}",
+		/** Where everybody knows how to hit it harder, and how many fell on the way there. */
+		spots: "You know its weak points between floors {$from} and {$to}.",
+		spotsSoon: "Weak points, floors {$from} to {$to}: {$count} of {$all}.",
 		weak: "Weak to {$type}",
 		resists: "Resists {$type}",
 		immune: "Immune to {$type}",
@@ -73,6 +76,8 @@ export default {
 	},
 	notices: {
 		told: "There is something new in the bestiary.",
+		spots:
+			"You know the weak points of the {$one} now: you hurt it more between floors {$from} and {$to}.",
 		right: "{$name} was right: the {$one} {$claim}.",
 		wrong: "{$name} was wrong: it is not true that the {$one} {$claim}.",
 	},

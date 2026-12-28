@@ -15,13 +15,14 @@ import { BOSS_OF, isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
 import { speciesOn } from "../foes/parties";
 import { NATURES, shownOn } from "../weaknesses";
+import { DEPTHS } from "../world/balance";
 import { bossRuleOf } from "../world/dungeon";
 import { hasBoss, isCity, isThreshold, stratumOf } from "../world/strata";
 
 import type { BestiaryPage, Span } from "./state";
 
 import { BESTIARY } from "./balance";
-import { pageOf, withFloor } from "./state";
+import { depthOf, pageOf, withFloor } from "./state";
 
 /** How often a kind of foe is met, which decides how fast it is learned. */
 export type Rarity = keyof typeof BESTIARY.learns;
@@ -114,6 +115,37 @@ export function natureKnown(
 		let from = shownFrom(species, common, damage);
 		return [{ verdict, damage, isKnown, left, by: word?.by ?? null, from, championsFrom }];
 	});
+}
+
+/** What is known of where to hit a kind of foe at one depth. */
+export interface Spots {
+	/** The floors of that depth. */
+	floors: Span;
+	falls: number;
+	isKnown: boolean;
+}
+
+/** Where a kind of foe is known well enough to hit it harder, and how far the rest of its depths are. */
+export function spotsOf({ bestiary }: Pick<Progress, "bestiary">, species: FoeSpecies): Spots[] {
+	if (rarityOf(species) !== "common") return [];
+	return (pageOf(bestiary, species)?.depths ?? []).map(({ falls, from }) => ({
+		floors: { from, to: from + DEPTHS.stratum - 1 },
+		falls,
+		isKnown: falls >= BESTIARY.spots.falls,
+	}));
+}
+
+/**
+ * What a hit on a kind of foe is worth on a floor, more once it is known where to hit it at that depth. It is
+ * the same for the character and for everybody on their side.
+ */
+export function insightOn(
+	progress: Pick<Progress, "bestiary">,
+	species: FoeSpecies,
+	floor: number,
+): number {
+	let here = spotsOf(progress, species).find(({ floors }) => floors.from === depthOf(floor));
+	return here?.isKnown === true ? BESTIARY.spots.harm : 1;
 }
 
 /** Whether a kind of foe shows something else deeper than it was met. */

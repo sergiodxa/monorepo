@@ -1073,6 +1073,8 @@ export interface GameEvent extends Vector {
 		| "bestiary-told"
 		/** What neighbors said of a kind of foe turned out right or wrong. */
 		| "rumor-ended"
+		/** So many of a kind fell at a depth that everybody knows where to hit it there. */
+		| "spots-known"
 		| "returned"
 		| "counter"
 		| "worn"
@@ -1217,6 +1219,8 @@ export interface GameEvent extends Vector {
 	veteran?: Veteran;
 	/** What neighbors had said, with how each one ended, for `rumor-ended`. */
 	tellings?: ReadonlyArray<Telling>;
+	/** The floors an event is about, for `spots-known`. */
+	floors?: Readonly<{ from: number; to: number }>;
 	/** How the trip of somebody being taken to a floor ended before it. */
 	end?: EscortEnd;
 	/** What the player should hear about their growth, for `growth`. */
