@@ -503,7 +503,7 @@ export default {
 				sends: "Your name has to be in the book on that counter. Not in mine. Mine can wait.",
 			},
 			ogun: {
-				gives: "Iron, and the rock it came from. I forged it for the arms you are going to have.",
+				gives: "Iron for your arms, and a nail for whoever stays far away. I forged them both.",
 				sends: "Go to the counter and register. I already cleared the road.",
 			},
 			cernunnos: {

@@ -21,7 +21,7 @@ Pelea con el estilo de tu propio dios, así que la pelea es distinta para cada p
 - **Amaterasu:** chakram y luz, sin escudo.
 - **Morrigan:** espada corta y oscuridad, sin escudo.
 - **Hades:** tridente y nigromancia, sin escudo.
-- **Ogún:** mandoble y tierra, sin escudo.
+- **Ogún:** mandoble y metal, sin escudo.
 - **Cernunnos:** cetro y naturaleza, sin escudo.
 - **Odín:** lanza y runas, sin escudo.
 - **Loki:** daga e ilusión, sin escudo.

@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Fighter } from "../../../test/foes";
 import type { Game } from "../engine";
-import type { Foe, Vector } from "../types";
+import type { Foe, FoeSpecies, Vector } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
 import { FIXED_STEP } from "../balance";
@@ -186,8 +186,9 @@ describe("Blast Rune", () => {
 
 describe("Binding Rune", () => {
 	/** A foe free to fight that a cast has just caught. */
-	function caught(level: number): Game {
+	function caught(level: number, species: FoeSpecies = "skeleton"): Game {
 		let game = mage("binding-rune", { level, at: [{ x: 160, y: 120 }] });
+		Object.assign(firstFoe(game), { species, life: 1000 });
 		cast(game, "binding-rune");
 		run(game, RUNES.fuse - 0.1);
 		firstFoe(game).action = { kind: "rest", time: 0, length: 60 };
@@ -209,6 +210,11 @@ describe("Binding Rune", () => {
 			return one.takeSpellEvents().some(({ kind }) => kind === "explosion");
 		});
 		expect(bursts).toEqual([false, true]);
+	});
+
+	test("holds a boss for as long as anybody", () => {
+		let { action } = firstFoe(caught(1, "minotaur"));
+		expect(action).toMatchObject({ kind: "stagger", length: BINDING.hold });
 	});
 });
 

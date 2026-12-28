@@ -266,7 +266,7 @@ const STYLES: Readonly<Record<string, Style>> = {
 	amaterasu: { weapon: "chakram", elements: ["light"], shield: false },
 	morrigan: { weapon: "short-sword", elements: ["darkness"], shield: false },
 	hades: { weapon: "trident", elements: ["necromancy"], shield: false },
-	ogun: { weapon: "heavy-sword", elements: ["earth"], shield: false },
+	ogun: { weapon: "heavy-sword", elements: ["metal"], shield: false },
 	cernunnos: { weapon: "scepter", elements: ["nature"], shield: false },
 	odin: { weapon: "spear", elements: ["runes"], shield: false },
 	loki: { weapon: "dagger", elements: ["illusion"], shield: false },

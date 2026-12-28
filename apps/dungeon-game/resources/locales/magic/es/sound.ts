@@ -37,7 +37,7 @@ export default {
 			},
 		},
 		"celestial-llama": {
-			name: "Llama celestial",
+			name: "Llama celeste",
 			about: "Trae a una llama del cielo nocturno. Escupe de lejos y sus pasos aturden.",
 			effects: {
 				reach: "Sus pasos llegan más lejos.",

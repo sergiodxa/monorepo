@@ -15,9 +15,6 @@ import { GIFTS, GOD_BRANCHES } from "./gifts";
 import { SPELLBOOK } from "./magic/spells";
 import { GODS } from "./types";
 
-/** The gods who wait for a branch of their own that the game does not have yet: until then they share one. */
-const WAITING: ReadonlyArray<GodId> = ["ogun"];
-
 /** The weapon a god gives. */
 function weaponOf(god: GodId): string {
 	let { right } = GIFTS[god];
@@ -55,9 +52,8 @@ describe("what a god gives", () => {
 		expect(SPELLBOOK[GIFTS[god].spells[0]!].element).toBe(GOD_BRANCHES[god]);
 	});
 
-	test("is of a branch no other god has, besides the ones who wait for theirs", () => {
-		let settled = GODS.filter((god) => !WAITING.includes(god));
-		expect(crowded(settled, 1, (god) => GOD_BRANCHES[god])).toEqual([]);
+	test("is of a branch no other god has", () => {
+		expect(crowded(GODS, 1, (god) => GOD_BRANCHES[god])).toEqual([]);
 	});
 
 	test("shares a weapon with one other god at most", () => {

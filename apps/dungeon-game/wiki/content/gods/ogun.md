@@ -4,7 +4,7 @@ A heavy sword is slow, it takes both hands, and you have no shield.
 
 ## His gift
 
-A [[Heavy sword]] and the [[Rock]] spell.
+A [[Heavy sword]] and the [[Nail]] spell.
 
 ## His blessing
 
@@ -15,7 +15,7 @@ When one swing reaches several enemies, each one past the first gives it {{perce
 - Do not run from a group: walk back until they are together in front of you, and then swing.
 - A corridor or a door brings them into one place by itself.
 - Hold the attack and release it to strike all around you. It is the answer when they have closed the circle.
-- The [[Rock]] throws the first one off balance, so they arrive together.
+- The [[Nail]] goes through half of the armor, so throw it at whoever wears the most while they come.
 - Against a single enemy the blessing gives nothing. Hit in the pause after their attack, one swing at a time.
 - [[Rolling]] is your defense, so always keep enough [[Stamina]] for one roll.
 

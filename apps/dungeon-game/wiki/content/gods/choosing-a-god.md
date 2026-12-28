@@ -32,7 +32,7 @@ Your god gives you:
 | [[Amaterasu]]  | want to fight from afar with magic that pays for itself | Chakram                    | [[Ray of Light]]             | Light      |
 | [[Morrigan]]   | prepare the end of a fight before it begins             | Short sword                | [[Venom Dart]]               | Darkness   |
 | [[Hades]]      | would rather not fight alone                            | [[Trident]], skull         | [[Skeleton Warrior]]         | Necromancy |
-| [[Ogún]]       | want to meet a whole group with one swing               | [[Heavy sword]]            | [[Rock]]                     | Earth      |
+| [[Ogún]]       | want to meet a whole group with one swing               | [[Heavy sword]]            | [[Nail]]                     | Metal      |
 | [[Cernunnos]]  | want an animal at their side and to strike with it      | Scepter, horn              | [[Wolf]]                     | Nature     |
 | [[Odin]]       | set a trap first and strike after                       | Spear, runestone           | [[Blast Rune]]               | Runes      |
 | [[Loki]]       | trick a foe and strike it while it looks away           | Dagger, mask               | [[Decoy]]                    | Illusion   |

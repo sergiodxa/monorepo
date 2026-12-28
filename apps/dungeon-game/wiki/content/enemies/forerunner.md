@@ -21,7 +21,7 @@ They fight with the style of your own god, so the fight is different for each ch
 - **Amaterasu:** chakram and light, with no shield.
 - **Morrigan:** short sword and darkness, with no shield.
 - **Hades:** trident and necromancy, with no shield.
-- **Ogún:** heavy sword and earth, with no shield.
+- **Ogún:** heavy sword and metal, with no shield.
 - **Cernunnos:** scepter and nature, with no shield.
 - **Odin:** spear and runes, with no shield.
 - **Loki:** dagger and illusion, with no shield.

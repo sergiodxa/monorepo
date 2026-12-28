@@ -32,7 +32,7 @@ Tu dios te da:
 | [[Amaterasu]]  | quieren pelear de lejos, con una magia que se paga sola      | Chakram                      | [[Rayo de luz]]                        | Luz         |
 | [[Morrigan]]   | preparan el final de una pelea antes de que empiece          | Espada corta                 | [[Dardo venenoso]]                     | Oscuridad   |
 | [[Hades]]      | prefieren no pelear a solas                                  | [[Tridente]], calavera       | [[Esqueleto guerrero]]                 | Nigromancia |
-| [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe                | [[Mandoble]]                 | [[Roca]]                               | Tierra      |
+| [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe                | [[Mandoble]]                 | [[Clavo]]                              | Metal       |
 | [[Cernunnos]]  | quieren un animal al lado y pegar junto a él                 | Cetro, cuerno                | [[Lobo]]                               | Naturaleza  |
 | [[Odín]]       | arman la trampa primero y pegan después                      | Lanza, piedra rúnica         | [[Runa explosiva]]                     | Runas       |
 | [[Loki]]       | engañan a un enemigo y le pegan mientras mira para otro lado | Daga, máscara                | [[Señuelo]]                            | Ilusión     |

@@ -39,7 +39,7 @@ export default {
 			},
 		},
 		"standard-bearer": {
-			name: "Portaestandarte",
+			name: "Abanderado",
 			about:
 				"Llama a alguien con un estandarte que casi no pelea. Quienes están cerca pegan más fuerte y se curan.",
 			effects: {
@@ -51,6 +51,6 @@ export default {
 		},
 	},
 	send: {
-		"standard-bearer": "Mandá a tu portaestandarte contra un enemigo",
+		"standard-bearer": "Mandá a tu abanderado contra un enemigo",
 	},
 };

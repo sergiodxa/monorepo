@@ -21,7 +21,7 @@ export interface GodGift {
 
 /**
  * The branch of magic of every god: the first spell they teach is of it, and half of the grimoires their
- * followers find in chests. A branch belongs to one god, besides the ones that wait for theirs.
+ * followers find in chests. A branch belongs to one god.
  */
 export const GOD_BRANCHES: Readonly<Record<GodId, SpellElement>> = {
 	tyr: "war",
@@ -39,7 +39,7 @@ export const GOD_BRANCHES: Readonly<Record<GodId, SpellElement>> = {
 	amaterasu: "light",
 	morrigan: "darkness",
 	hades: "necromancy",
-	ogun: "earth",
+	ogun: "metal",
 	cernunnos: "nature",
 	odin: "runes",
 	loki: "illusion",
@@ -137,7 +137,7 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 	ogun: {
 		right: plainWeapon("gift-right", "iron", "heavy-sword"),
 		left: null,
-		spells: ["rock"],
+		spells: ["nail"],
 	},
 	cernunnos: {
 		right: plainWeapon("gift-right", "wood", "scepter"),

@@ -313,7 +313,9 @@ describe("grimoires", () => {
 		magic.slots[0] = { spell: "spark", level: 1, uses: 0 };
 		let bag = readyProgress().bag;
 		bag.items.push({ type: "grimoire", id: "old", spell: "shard" });
-		let spells = Array.from({ length: 20 }, (_, day) => booksOf({ magic, bag, day })).flat();
+		let spells = Array.from({ length: SPELL_ELEMENTS.length }, (_, day) =>
+			booksOf({ magic, bag, day }),
+		).flat();
 
 		let basic = SPELLS.filter((spell) => SPELLBOOK[spell].rank === "basic");
 		let left = basic.filter((spell) => spell !== "spark" && spell !== "shard");
@@ -364,9 +366,7 @@ describe("grimoires", () => {
 
 	test("wait in some chests, of a rank their floor has opened and any branch", () => {
 		let inChests = (floor: number) =>
-			Array.from({ length: 100000 }, (_, made) =>
-				grimoireIn(3, { ...readyProgress(), made }, floor),
-			);
+			Array.from({ length: 4000 }, (_, made) => grimoireIn(3, { ...readyProgress(), made }, floor));
 		let ranksOf = (books: ReturnType<typeof inChests>) =>
 			new Set(books.flatMap((book) => (book === null ? [] : SPELLBOOK[book.spell].rank)));
 		let deep = inChests(GRIMOIRES.from.ancestral);
@@ -375,7 +375,22 @@ describe("grimoires", () => {
 		expect(ranksOf(inChests(1))).toEqual(new Set(["basic"]));
 		expect(ranksOf(deep)).toEqual(new Set(SPELL_RANKS));
 		expect(found.length / deep.length).toBeCloseTo(GRIMOIRES.chest, 1);
-		expect(new Set(found.map(({ spell }) => spell))).toEqual(new Set(SPELLS));
+	});
+
+	test("teach any spell: whoever has every other book of its rank finds that one", () => {
+		for (let spell of SPELLS) {
+			let { rank } = SPELLBOOK[spell];
+			let progress = readyProgress();
+			progress.bag.items = SPELLS.filter((one) => one !== spell).map((one) => ({
+				type: "grimoire",
+				id: one,
+				spell: one,
+			}));
+			let books = Array.from({ length: 200 }, (_, made) =>
+				grimoireIn(3, { ...progress, made }, GRIMOIRES.from[rank]),
+			);
+			expect(books.find((book) => book !== null)?.spell, spell).toBe(spell);
+		}
 	});
 
 	test("found in a chest lie beside the rest and are picked up like it", () => {

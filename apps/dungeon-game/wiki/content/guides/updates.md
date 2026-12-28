@@ -13,22 +13,22 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - A new game begins with a single choice: your god. One screen shows the {{facts.gods}} gods, one at a time, with few words: their statue, your character with what they will carry, the branch of magic and how hard the start is. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
 - A new god, [[Poseidon]], which makes {{facts.gods}}. He gives a [[Trident]] and [[Water Jet]], and a hit on a [[Soaked|soaked]] enemy gives you back a little mana. In new games [[people/marina|Marina]] follows him: she is in town by the pond, has a story to tell and can be hired.
-- Every god gives you a weapon and a spell. Týr, Neith, Athena, Thor, Hermes, Pollux and Ogún do now as well. The games you have already begun do not change: the spell is for new ones.
 - Every branch of magic has a round emblem, which you see beside its name in **Spells**, in the grimoires and here. See [[Casting spells]].
-- Every god has a branch of magic, and half of the [[Grimoires|grimoires]] in [[Chests]] are of it, in the games you have already begun too.
+- Nine new branches of magic, so every god has one of their own and gives you a weapon and a spell that go with it. Half of the [[Grimoires|grimoires]] in your [[Chests|chests]] are of the branch of your god, in the games you have already begun too:
+  - **Water** soaks and drags: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]].
+  - **War** gives your side strength and scares the other: [[Battle Cry]], [[Banner]], [[Terror]] and the [[Standard-bearer]].
+  - **Threads** slow, hold and share wounds: [[Needle]], [[Web]], [[Tied Fates]] and the [[Giant Spider]].
+  - **Protection** sends shots back and closes the way: [[Barrier]], [[Wall of Shields]], [[Gaze of Medusa]] and the [[Marble Warrior]].
+  - **Portals** take you, your enemies and what flies somewhere else: [[Blink]], [[Swap]], [[Two Doors]] and the [[Winged Messenger]].
+  - **Body** is for whoever fights up close: [[Far Fist]], [[Hard Skin]], [[Frenzy]] and [[Castor]].
+  - **Sound** hurts little and stuns a lot: [[Echo]], [[Boom]], [[Resonance]] and the [[Celestial Llama]].
+  - **Energy** is worth the same against every enemy: [[Energy Orb]] chases its target, [[Energy Beam]] goes on while you hold its button, [[Overflow]] hits harder the more mana you have, and the [[Energy Spirit]] gives a little back.
+  - **Metal** gets through armor and moves enemies around: [[Nail]], [[Chains]], [[Magnet]] and the [[Iron Beast]].
 - A new weapon, the [[Trident]]: it goes in one hand, reaches a little less than a [[Spear]] and wounds up to {{weapons.MOVES.trident.chain.0.targets}} enemies with each thrust. Its charged attack is a lunge that pins them for a moment. It can appear anywhere another weapon does, and the [[enemies/triton|tritons]] carry one.
 - Another new weapon, the [[Sling]]: it hits from afar with one hand, so a [[Shield]] or an orb fits in the other. A tap throws a quick stone. Hold the button to whirl it over your head and throw a heavy one that stuns. Its pieces with a name are the [[Sling of Illapa]], the [[Balearic Sling]] and one much harder to find.
 - And one more, the [[Chakram]]: a sharp ring that cuts every enemy in its line, turns, and comes back to your hand cutting again. Until it is back you have nothing to throw. Hold the button for a far throw that stays turning at the end. Its pieces with a name are the [[Disc of Perseus]], the [[Phaistos Disc]] and one much harder to find.
 - Three new [[Named pieces|pieces with a name]]: the [[Trident of Amphitrite]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
-- A new branch of magic, **water**: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]], who fights beside you. Their [[Grimoires]] are found and sold like all the others, and the library has a place for them.
-- Another new branch, **threads**: [[Needle]] slows, [[Web]] holds whoever steps on it, [[Tied Fates]] makes enemies share their wounds, and the [[Giant Spider]] fights beside you.
-- **War**: [[Battle Cry]] shoves enemies away and strengthens your next blows, [[Banner]] makes your side hit harder near it, [[Terror]] makes enemies run, and the [[Standard-bearer]] comes with you.
-- **Protection**: [[Barrier]] stops hits and sends shots back, [[Wall of Shields]] closes the way, [[Gaze of Medusa]] turns enemies to stone, and the [[Marble Warrior]] stands between the enemies and you.
-- **Portals**: [[Blink]] takes you further ahead, [[Swap]] trades your place with an enemy's, [[Two Doors]] joins two points of a room, and the [[Winged Messenger]] fights beside you.
-- **Body**: [[Far Fist]] throws a punch of light, [[Hard Skin]] takes the strength out of hits, [[Frenzy]] makes your blows faster, and [[Castor]] boxes beside you.
-- **Sound**: [[Echo]] goes through every enemy and comes back off the walls, [[Boom]] stuns everybody around you, [[Resonance]] makes a blow on one ring on the others, and the [[Celestial Llama]] fights beside you.
-- **Energy**, which no enemy is weak to and none resists: [[Energy Orb]] turns after its enemy, [[Energy Beam]] lasts for as long as you hold its button, [[Overflow]] is stronger the more mana you have, and the [[Energy Spirit]] fights beside you and gives you back a little mana.
 - The [[Valkyrie]] takes the place of the Rune Guardian. She serves [[Odin]]: she leaps at enemies with her spear, writes runes that slow them and treats a wound when you are about to fall. If you knew the guardian or have its grimoire, it is now hers, with the same level and the same practice.
 - A new condition, [[Soaked]]: water leaves an enemy wet, which puts out its fire and makes lightning and ice hurt it more.
 - Water is also a new [[Weaknesses|type of damage]]. Six enemies have it as their weakness now, instead of the one they had: the [[Salamander]], the [[Magma snail]], the [[Automaton]], the [[Muki]], the [[Spiderling]] and the [[Wisp]]. The [[Eel]], the [[Triton]], the [[Tide priest]], the [[Pufferfish]], the [[Giant toad]] and the [[enemies/hydra|Hydra]] resist it. Your [[Bestiary]] forgets only what stopped being true.
@@ -39,8 +39,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - You start inside [[The Guild]], in front of the counter, instead of in the church.
 - When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue: a winged guardian holding a light. The message there is shorter too. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
-- In new games most gods give something else. Týr teaches [[Battle Cry]], Neith [[Needle]], Athena [[Barrier]], Hermes [[Blink]] and Pollux [[Far Fist]]. Illapa gives a [[Sling]] and [[Echo]], Shu and Amaterasu a [[Chakram]], Hades a [[Trident]], Skadi a [[Bow]] and Morrigan a [[Short sword]]. Ogún teaches [[Rock]], and Hecate [[Energy Orb]] and [[Fireball]].
-- The branch of a god decides half of the [[Grimoires|grimoires]] of your chests, so in the games you have already begun some gods now bring books of another branch. What you carry and what you know stay the same.
+- In new games most gods give something else. Týr teaches [[Battle Cry]], Neith [[Needle]], Athena [[Barrier]], Hermes [[Blink]] and Pollux [[Far Fist]]. Illapa gives a [[Sling]] and [[Echo]], Shu and Amaterasu a [[Chakram]], Hades a [[Trident]], Skadi a [[Bow]] and Morrigan a [[Short sword]]. Ogún teaches [[Nail]], and Hecate [[Energy Orb]] and [[Fireball]]. In the games you have already begun, what you carry and what you know stay the same.
 - The thunder of [[Illapa]] jumps from an enemy to others with an [[Echo]] too, not only with lightning, and both count for his feats.
 - Whoever guards the door of the Abyss fights with the branch of magic of your god.
 - The [[Trident of Poseidon]] is a real trident now, rarer and stronger. If you already had it, it is yours as it was, wherever you kept it, and now it is mythic.

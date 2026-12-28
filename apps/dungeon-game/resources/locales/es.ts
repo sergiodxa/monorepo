@@ -507,7 +507,7 @@ export default {
 					"Tu nombre tiene que estar en el libro de ese mostrador. En el mío, no. El mío puede esperar.",
 			},
 			ogun: {
-				gives: "Hierro, y la piedra de donde salió. Lo forjé para los brazos que vas a tener.",
+				gives: "Hierro para tus brazos, y un clavo para quien se quede lejos. Los forjé yo.",
 				sends: "Andá al mostrador y registrate. El camino ya te lo abrí.",
 			},
 			cernunnos: {

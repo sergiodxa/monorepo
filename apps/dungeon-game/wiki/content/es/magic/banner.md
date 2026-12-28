@@ -7,4 +7,4 @@ Clavás un estandarte en el piso. Por {{magic.BANNER.time}} segundos, todos los 
 - Hace más fuertes tus golpes, tus flechas y tus hechizos. Lo que cuenta es dónde estás vos, no dónde está el enemigo.
 - Lastima a quien tenga debajo cuando cae.
 - Hay uno solo a la vez. Uno nuevo ocupa el lugar del anterior.
-- Se suma al de un [[Portaestandarte]].
+- Se suma al de un [[Abanderado]].
