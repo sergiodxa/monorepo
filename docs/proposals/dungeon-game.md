@@ -1069,6 +1069,47 @@ Each stratum changes how the player fights, through one rule of its own:
 |                | Ice giant     | Armored  | Stomps, and throws a block of ice that stays as cover                               |
 |                | Raven         | Swarm    | Circles and dives in turns, to the last one; none fly off, as they are underground  |
 
+#### Eleven more styles
+
+**Agreed**
+
+- The monsters to come live in styles of their own, two more for each stratum and one for the Abyss.
+- One playthrough shows every style.
+
+**Proposed**
+
+- A stratum keeps its 15 floors and has five styles of 3 floors instead of three of 5. The change comes right
+  after a camp, which is on every third floor. This replaces "three styles of 5 floors" above once it is built.
+- The first style and the one of the boss stay the ones they are, so each boss keeps its room.
+- Rooms, stairs, passages and chests stay where the seed put them, in games already begun too. There, only the
+  look of a floor and who lives on it change.
+- In the Abyss the style changes every 3 floors, among all those of its two strata and the dragons' lair.
+
+| Stratum           | Floors 1–3        | 4–6           | 7–9            | 10–12              | 13–15          |
+| ----------------- | ----------------- | ------------- | -------------- | ------------------ | -------------- |
+| Caves             | Caves             | Burrow        | Catacombs      | Abandoned mine     | Labyrinth      |
+| Buried forest     | Buried forest     | Wild garden   | Mushroom marsh | Harpies' nest      | Loom           |
+| Flooded ruins     | Flooded ruins     | Swamp         | Sunken temple  | Temple of serpents | Hydra's nest   |
+| Forge of the deep | Forge of the deep | Orc fortress  | Rivers of lava | Gate of demons     | City of bronze |
+| Frozen underworld | Frozen underworld | Cursed castle | Frozen crypt   | Oni mountain       | Wolf's lair    |
+
+| New style          | Who lives there                                                      | Who rules      |
+| ------------------ | -------------------------------------------------------------------- | -------------- |
+| Burrow             | Rats, giant rats, kobolds                                            | Rat king       |
+| Catacombs          | Zombies, ghouls, crawling hands, skeleton mages                      | Lich           |
+| Harpies' nest      | Harpies, griffins, the bear with an owl's head                       | Harpy queen    |
+| Wild garden        | Carnivorous plants, mandrakes, cacti, boars                          | Wasp queen     |
+| Temple of serpents | Lamias, gorgons, basilisks                                           | Lamia queen    |
+| Swamp              | Lizardmen, fishmen, kappas, octopuses                                | Lizardman king |
+| Orc fortress       | Orcs, ogres, cyclopes                                                | Orc king       |
+| Gate of demons     | Succubi, greater demons, cerberi, living bombs                       | Imp king       |
+| Cursed castle      | Vampires, empty armors, headless riders, dark mages, enchanted books | Wight king     |
+| Oni mountain       | Oni, trolls, werewolves, wendigos                                    | Oni king       |
+| Dragons' lair      | Dragons, whelps, wyverns, chimeras, manticores, sphinxes             | The dragon     |
+
+- Slimes, mimics, gelatinous cubes and floating eyes turn up in any stratum. Ordinary minotaurs live in the
+  Labyrinth, ordinary hydras in the Hydra's nest, and goblin mages in the caves.
+
 ### Rooms
 
 **Agreed**
