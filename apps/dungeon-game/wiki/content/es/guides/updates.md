@@ -13,6 +13,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Ya no hace falta que bajes sin nadie. Un tablón nuevo dentro de [[El Gremio]] te deja contratar hasta dos [[Compañeros|compañeros]] para un viaje, por unas monedas y una parte de los cristales. Puede ir cualquiera de los {{facts.gods}} aventureros del Gremio, y cada uno pelea a su manera.
   - Cada acompañante tiene un golpe propio que deja abierto a un enemigo. Pegale antes de que se vayan las marcas y das un golpe en equipo, más fuerte que cualquier otro. Los jefes tienen más vida por cada acompañante que haya en la sala.
+  - Tus acompañantes pelean mientras vos peleás. Pegá primero y se suman; {{companions.JOINS.grace}} segundos después de tu último golpe, solo se defienden.
   - Quien se queda sin vida pone una rodilla en el piso. Mantené el botón a su lado para ayudar. Cuantos más viajes hagan juntos, menos te pide.
 - La gente del pueblo pide cosas todos los días: buscá la señal sobre la cabeza. Hay cinco tipos de [[Trabajos y favores|favor]], y podés tener tres a la vez. Reemplazan a los favores del tablón del Gremio; los que ya habías tomado se siguen cobrando ahí.
   - Algunos aventureros van gratis con vos cuando hacés lo que te pidieron.

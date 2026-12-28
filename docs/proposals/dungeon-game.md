@@ -1101,6 +1101,8 @@ champions from floor 5.
   stronger one counts as 3. Wanderers and guardians tell everything with 2, and bosses with 3. A hit that shows a
   weakness, a resistance or an immunity writes it down at once.
 - A fall counts by the same rule as the Guild's jobs: whoever or whatever takes the foe down.
+- A playthrough from before the bestiary opens with the common kinds of every floor it reached as met there, with
+  none beaten and nothing learned. Bosses and wanderers are in it only when the save proves they were met.
 - A resistance is told only when it shows at the depths where that kind was met, with the floor it starts at.
 - A kind that a job, a request or the news names shows its drawing and its name, and its page says that nothing
   else is known. The job tells the floors to look on only for a kind already met. The jobs, the board in the

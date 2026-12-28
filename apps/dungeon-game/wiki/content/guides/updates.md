@@ -13,6 +13,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - You no longer have to go down alone. A new board inside [[The Guild]] lets you hire up to two [[Companions]] for a trip, for some coins and a share of the crystals. All {{facts.gods}} adventurers of the Guild can come, and each fights in their own way.
   - Companions leave an enemy open with a move of their own. Hit it before the marks go for a team blow, stronger than any other. Bosses have more life for each companion in the room.
+  - Companions fight while you do. Strike first and they join in; {{companions.JOINS.grace}} seconds after your last hit, they only defend themselves.
   - A companion out of life goes down on one knee. Hold the button beside them to help them up. The more trips you make together, the less they ask for.
 - The people of the town ask for things every day: look for the sign over their head. There are five kinds of [[Jobs and favors|favor]], and you can have three at a time. They replace the favors on the board of the Guild; the ones you had already taken are still paid there.
   - Some adventurers come along for free when you do what they asked for.
