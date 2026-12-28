@@ -224,6 +224,15 @@ describe("a trip that goes on", () => {
 		expect(older.lastBeaten).toBeNull();
 	});
 
+	test("what came out of another foe is still one of those that leave nothing", async () => {
+		let game = goTo(3);
+		let foe = createFoe(1000, "skeleton", { x: 100, y: 100 }, {});
+		foe.isSpawned = true;
+		game.room.foes.push(foe);
+		let { room } = await open(write(game));
+		expect(room.foes.find(({ id }) => id === 1000)?.isSpawned).toBe(true);
+	});
+
 	test("a guard of an older save comes back as the archer its spell calls now, in its place", async () => {
 		let game = goTo(3);
 		let { x, y } = game.hero;

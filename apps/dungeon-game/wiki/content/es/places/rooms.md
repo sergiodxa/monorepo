@@ -48,6 +48,17 @@ Desde el piso {{world.ROOMS.shut.from}}, el {{percent world.ROOMS.shut.chance}} 
 
 Debajo de cada [[Lugares seguros|zona segura]], por la puerta de la pared de adelante, hay un salón: una sala tan grande como cuatro de las otras. La vista te sigue mientras lo recorrés, las antorchas de sus paredes te dejan ver lejos, y el mapa lo muestra cuatro veces más grande. El camino para bajar nunca pasa por ahí, así que entrás solo si querés.
 
+Adentro espera una horda. Cuando entrás, el suelo se abre en muchos lugares a la vez y de los pozos salen enemigos: {{hordes.HORDE.most}} al mismo tiempo, y {{hordes.HORDE.total.least}} o más en total.
+
+- Un pozo se ve {{hordes.HORDE.sign}} segundos antes de que salga alguien, y nunca se abre justo al lado tuyo.
+- Casi todos caen de un solo golpe y no llevan escudo. Uno de cada {{hordes.CROWD.strong}} es fuerte, tan resistente como en cualquier otro lado.
+- Te rodean, pero se turnan: solo dos atacan a la vez. Buscá los signos de exclamación, y seguí en movimiento para no darles la espalda a todos.
+- Lo que más rinde acá son las armas que les pegan a muchos juntos, como el [[Mandoble]], y los hechizos que cubren una zona.
+- La barra de arriba es cuántos quedan. Una flecha sobre tu cabeza y una luz a tus pies te muestran dónde estás.
+- La puerta nunca se cierra. Si salís a descansar, los que quedan te esperan.
+- Dejan pocos [[Cristales|cristales]] y ningún objeto, y el último un cristal grande. Lo que da una horda es experiencia, más que un piso entero.
+- Cuando se termina, el salón queda vacío hasta el día siguiente.
+
 ## Salas de jefe
 
 En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante de la escalera con un par de ayudantes, y hay cuatro pilares para poner entre los dos.

@@ -66,10 +66,16 @@ function roomFor(rooms: ReadonlyArray<Room>, current: number, random: SeededRand
 	return best.length === 0 ? null : random.pick(best.slice(0, 2));
 }
 
+/** Whether a foe belongs to the floor; those of a horde are apart, since nobody has to face it. */
+function isOfFloor({ isHorde }: Foe): boolean {
+	return isHorde !== true;
+}
+
 /** Whether the floor of the character has just been left without a foe, and can answer today. */
 function isRoused({ floor, place, progress, rooms }: Game): boolean {
 	if (place !== "floor" || progress.opened.includes(answerOf(floor))) return false;
-	if (rooms.some(({ foes, world }) => foes.length > 0 || SILENT.has(world?.kind))) return false;
+	if (rooms.some(({ foes, world }) => foes.some(isOfFloor) || SILENT.has(world?.kind)))
+		return false;
 	return true;
 }
 

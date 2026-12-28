@@ -299,5 +299,6 @@ export function isSurrounding(game: Game, foe: Foe): boolean {
 export function isCrowded(game: Game, foe: Foe): boolean {
 	let isSudden =
 		!isConfused(foe) && attackersBeside(game, foe).some((time) => time < AT_ONCE.apart);
-	return isSudden || isSurrounding(game, foe);
+	let isResting = foe.isHorde === true && (game.room.horde?.rests ?? 0) > 0;
+	return isResting || isSudden || isSurrounding(game, foe);
 }

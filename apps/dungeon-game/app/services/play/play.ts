@@ -382,6 +382,7 @@ export class Play {
 			signs,
 			names,
 			bosses: bossNames(this.t),
+			horde: this.t("world.horde"),
 			traits: traitNames(this.t),
 			titles: titleWriter(this.t),
 			verdicts: verdictNames(this.t),

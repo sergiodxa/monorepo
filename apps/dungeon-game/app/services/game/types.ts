@@ -24,6 +24,7 @@ import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { Fate } from "./guildmates/lost";
 import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
+import type { Horde } from "./hordes/horde";
 import type { LastBlow } from "./last-blow";
 import type { Library } from "./library";
 import type { Boon } from "./magic/boons";
@@ -313,6 +314,8 @@ export interface Foe extends Vector {
 	 * its experience, and leaves nothing else, so nobody can farm items from it.
 	 */
 	isSpawned?: boolean;
+	/** Whether it came with the horde of a hall, which takes it back when the character leaves. */
+	isHorde?: boolean;
 	/** Whether it is the dummy of the yard, which is hit without being hurt. */
 	isDummy?: boolean;
 	/** What it has on top of its species, as a champion does; missing for a plain one. */
@@ -600,6 +603,8 @@ export interface Room {
 	foes: Foe[];
 	fixtures: Fixture[];
 	crystals: Crystal[];
+	/** The horde of a hall, until it falls. */
+	horde?: Horde;
 	/** What a fallen foe left about to burst. */
 	bursts?: Burst[];
 	/** What foes have thrown: in the air, or lying with its fuse lit. */
@@ -1187,6 +1192,9 @@ export interface GameEvent extends Vector {
 		| "heard"
 		| "morning"
 		| "contained"
+		| "horde"
+		| "horde-came"
+		| "horde-gone"
 		| "dummy"
 		| "beheld"
 		| "alms"

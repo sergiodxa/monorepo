@@ -15,6 +15,7 @@ import type { Foe } from "~/app/services/game/types";
 import { BOSS_BAR } from "~/app/services/game/balance";
 import { barOf, isAwake } from "~/app/services/game/foes";
 import { hasBar } from "~/app/services/game/foes/bosses";
+import { hordeShare } from "~/app/services/game/hordes/horde";
 import { snap } from "~/resources/art/sprite";
 
 import type { Area, HudLayout } from "./hud-layout";
@@ -64,9 +65,14 @@ export function bossShown({ place, room }: Pick<Game, "place" | "room">): Foe | 
 	return room.foes.find((foe) => hasBar(foe.species) && isAwake(foe)) ?? null;
 }
 
-/** Where the bar goes with its name, or null while no boss fights. */
+/** Whether a bar shows now: that of a boss awake, or that of a horde that has begun. */
+function hasBarNow(game: Fight): boolean {
+	return bossShown(game) !== null || (game.place === "floor" && hordeShare(game.room) !== null);
+}
+
+/** Where the bar goes with its name, or null while neither a boss nor a horde fights. */
 export function bossBarArea(game: Fight, layout: HudLayout): Area | null {
-	if (bossShown(game) === null) return null;
+	if (!hasBarNow(game)) return null;
 	let map = mapArea(game, layout);
 	let edge = layout.isBeside && map !== null ? map.left : layout.width;
 	let from = layout.panel + APART.panel;
@@ -153,16 +159,32 @@ function drawName(
 	write(context, name, left, y);
 }
 
-/** Draws the life of the boss that is fighting, or nothing. */
+/** Draws how much is left of a horde: a plain bar with its name, which has no second half to mark. */
+function drawHordeBar(
+	context: CanvasRenderingContext2D,
+	game: Fight,
+	{ area, name }: { area: Area; name: string },
+): void {
+	let share = hordeShare(game.room);
+	if (share === null) return;
+	let width = area.right - area.left;
+	drawBar(context, { x: area.left, y: area.top + ROWS.bar, width }, share, PAINT.life);
+	let middle = area.left + Math.floor(width / 2);
+	drawName(context, name, { middle, paint: "#ffffff", y: area.top + ROWS.name });
+}
+
+/** Draws the life of the boss that is fighting, what is left of a horde, or nothing. */
 export function drawBossBar(
 	context: CanvasRenderingContext2D,
 	game: Fight,
-	naming: Naming & { taken: Area | null },
+	naming: Naming & { horde: string; taken: Area | null },
 ): void {
-	let { layout, names, time } = naming;
+	let { horde, layout, names, time } = naming;
 	let boss = bossShown(game);
 	let area = bossBarArea(game, layout);
-	if (boss === null || area === null || !hasBar(boss.species)) return;
+	if (area === null) return;
+	if (boss === null) return drawHordeBar(context, game, { area, name: horde });
+	if (!hasBar(boss.species)) return;
 	let share = barOf(boss) ?? 0;
 	let width = area.right - area.left;
 	let y = area.top + ROWS.bar;

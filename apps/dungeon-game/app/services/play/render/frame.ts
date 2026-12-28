@@ -195,7 +195,7 @@ export class Renderer {
 	}
 
 	/** Draws the status on its own canvas, whose units have a size of their own. */
-	#drawStatus({ artwork, bosses, effects, game, isTouch, signs, time }: Scene): void {
+	#drawStatus({ artwork, bosses, effects, game, horde, isTouch, signs, time }: Scene): void {
 		let context = this.#status;
 		let layout = this.hudOf(game);
 		context.clearRect(0, 0, context.canvas.width, context.canvas.height);
@@ -212,7 +212,7 @@ export class Renderer {
 		let fellows = fellowsOf(game);
 		let area = this.#companyArea(game);
 		if (area !== null) drawFellows(context, fellows, { area, people: artwork.people, time });
-		drawBossBar(context, game, { layout, names: bosses, taken: area, time });
+		drawBossBar(context, game, { horde, layout, names: bosses, taken: area, time });
 		context.restore();
 	}
 

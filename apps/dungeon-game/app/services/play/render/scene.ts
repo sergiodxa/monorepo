@@ -40,6 +40,8 @@ export interface Scene {
 	verdicts: VerdictNames;
 	/** What somebody is saying over their head, in the player's language, or null in silence. */
 	spoken: { who: PersonId; name: string; text: string } | null;
+	/** What the bar of a horde is called, in the player's language. */
+	horde: string;
 	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
 	isTouch: boolean;
 	/** The cheats of the look, or null while nobody found them on this device. */

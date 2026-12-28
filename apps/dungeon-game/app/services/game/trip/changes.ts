@@ -23,6 +23,7 @@ import { makeOf } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
 import { fullLifeOf, hasName } from "../foes/state";
 import { placeMission } from "../growing";
+import { leftOf, resumeHorde } from "../hordes/horde";
 import { fits } from "../movement";
 import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
@@ -156,7 +157,9 @@ function raiseFoe(
  * one who guards the Abyss goes back to their post, which the room itself remembers.
  */
 function foesOf(room: Room, fresh: Room): Pick<RoomChanges, "gone" | "foes"> {
-	let left = room.foes.filter(({ species }) => species !== "forerunner");
+	let left = room.foes.filter(
+		({ isHorde, species }) => isHorde !== true && species !== "forerunner",
+	);
 	let names = new Set(left.map(nameOf));
 	let known = new Set(fresh.foes.map(nameOf));
 	if (left.some((foe) => !known.has(nameOf(foe)))) return { foes: left.map(describeFoe) };
@@ -174,6 +177,12 @@ function stateOf(room: Room, kind: "chest" | "fallen"): boolean | null {
 	return fallen === undefined ? null : fallen.used === true;
 }
 
+/** How many are left of the horde of a room, once it has begun; 0 once it fell. */
+function hordeOf(room: Room, fresh: Room): Pick<RoomChanges, "horde"> {
+	if (room.horde === undefined) return fresh.horde === undefined ? {} : { horde: 0 };
+	return room.horde.hasBegun ? { horde: leftOf(room) } : {};
+}
+
 /** What a room differs in from the same one of a new floor, or null when it is just like it. */
 function describeRoom(room: Room, fresh: Room): RoomChanges | null {
 	let crystals = room.crystals.map(({ size, x, y }) => ({ size, x, y }));
@@ -186,6 +195,7 @@ function describeRoom(room: Room, fresh: Room): RoomChanges | null {
 	let changes: Omit<RoomChanges, "id"> = {
 		...foesOf(room, fresh),
 		...(room.visited ? { isVisited: true } : {}),
+		...hordeOf(room, fresh),
 		...(crystals.length > 0 ? { crystals } : {}),
 		...(loot.length > 0 ? { loot } : {}),
 		...(room.fixtures.some(({ kind }) => kind === "embers") ? { isBurnt: true } : {}),
@@ -233,6 +243,7 @@ function change(
 		crystals = [],
 		foes,
 		gone = [],
+		horde,
 		isBurnt,
 		isOpen,
 		isSearched,
@@ -246,6 +257,7 @@ function change(
 		room.foes = raiseAll(seed, foes, progress, { floor, fresh: room.foes, room: room.id });
 	if (room.world !== undefined && room.foes.some(hasName)) room.world.shut = false;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
+	if (horde !== undefined) resumeHorde(room, horde);
 	room.visited = isVisited === true;
 	room.crystals = crystals.map((crystal) => ({
 		...crystal,

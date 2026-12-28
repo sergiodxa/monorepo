@@ -48,6 +48,17 @@ From floor {{world.ROOMS.shut.from}}, {{percent world.ROOMS.shut.chance}} of the
 
 Under each [[Safe places|safe zone]], through the door in its near wall, there is a hall: a room as large as four of the others. The view follows you through it, the torches on its walls let you see far, and the map shows it four times larger. The way down never goes through it, so you only enter if you want to.
 
+A horde waits in it. As you walk in, the floor opens in many places at once and enemies come out of the holes: {{hordes.HORDE.most}} at a time, and {{hordes.HORDE.total.least}} or more in all.
+
+- A hole shows for {{hordes.HORDE.sign}} seconds before anybody comes out, and never right beside you.
+- Almost all of them fall to a single hit, and carry no shield. One of every {{hordes.CROWD.strong}} is a strong one, as tough as anywhere else.
+- They surround you, but they take turns: only two attack at once. Look for the exclamation marks, and keep moving so your back is never to all of them.
+- Weapons that hit many at once, like the [[Heavy sword]], and spells that cover an area are worth the most here.
+- The bar at the top is how many are left. An arrow over your head and a light at your feet show where you are.
+- The door never closes. If you leave to rest, the ones that are left wait for you.
+- They leave few [[Crystals|crystals]] and no items, and the last one a large crystal. What you get from a horde is experience, more than from a whole floor.
+- When it is over, the hall stays empty until the next day.
+
 ## Boss rooms
 
 On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in front of the stairs with a couple of helpers, and there are four pillars to put between you.

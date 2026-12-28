@@ -30,6 +30,7 @@ import { gemsIn } from "./gems";
 import { meetAtCamp } from "./glow";
 import { guildmatesHere } from "./guildmates/gathering";
 import { bringHome, giveLostPotion, lostIn } from "./guildmates/lost";
+import { noteHorde, regroup, stepHorde } from "./hordes/horde";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
@@ -108,6 +109,7 @@ export function enterRoom(game: Game): void {
 	if (isShut(game.room)) game.emit("shut", game.hero);
 	if (hasGuard(game.room)) game.emit("boss", game.hero);
 	meetAtCamp(game);
+	for (let room of game.rooms) if (room !== game.room) regroup(room);
 }
 
 /** Runs the doors, the rules and the traps of the room for a step of the fight. */
@@ -126,6 +128,7 @@ export function stepPlace(game: Game): void {
 	game.arrows.push(...slitArrows(room, { floor, from, to }));
 	stepSpikes(game, to);
 	stepDetail(game, { from, to });
+	stepHorde(game);
 }
 
 /**
@@ -162,6 +165,7 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteRival(game, foe);
 	noteWanted(game, foe);
 	noteVeteran(game, foe);
+	noteHorde(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	let taken = takenIn(game);

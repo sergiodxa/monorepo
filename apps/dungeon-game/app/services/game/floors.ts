@@ -21,6 +21,7 @@ import {
 import { BOSS_OF } from "./foes/bosses";
 import { isFuriousOn } from "./foes/fury";
 import { CAST } from "./foes/parties";
+import { placeHorde } from "./hordes/horde";
 import { stir } from "./stirring";
 import { addHall } from "./world/halls";
 
@@ -66,6 +67,7 @@ export function furnishFloor(seed: number, progress: Progress, floor: number): R
 	let { bags, opened, passages } = progress;
 	let rooms = bareFloor(seed, progress, floor);
 	stir(seed, progress, { floor, rooms });
+	placeHorde(seed, progress, { floor, rooms });
 	for (let { fixtures, id, world } of rooms) {
 		for (let fixture of fixtures) if (fixture.kind === "passage") fixture.y = WALL_FOOT;
 		let isSpent = opened.includes(keyOf(floor, id));

@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Debajo de cada [[Lugares seguros|zona segura]] hay una sala nueva, un salón tan grande como cuatro de las otras, donde la vista te sigue. El resto de cada piso está donde estaba. Mirá [[Salas y trampas]].
+- En cada salón espera una horda: {{hordes.HORDE.total.least}} enemigos o más, {{hordes.HORDE.most}} a la vez, que salen del suelo. Casi todos caen de un golpe y solo dos atacan al mismo tiempo. No dejan objetos, pero enseñan más que un piso entero. No hace falta pelear con ninguna: el camino para bajar nunca pasa por un salón.
 - Una partida nueva empieza con una sola elección: tu dios. Una pantalla te muestra los {{facts.gods}} dioses, de a uno y con pocas palabras: su estatua, tu personaje con lo que va a llevar, la rama de magia y qué tan difícil es el comienzo. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
 - Un dios nuevo, [[Poseidón]], y con él ya son {{facts.gods}}. Da un [[Tridente]] y [[Chorro de agua]], y golpear a un enemigo [[Mojado|mojado]] te devuelve un poco de maná. En las partidas nuevas lo sigue [[people/marina|Marina]]: está en el pueblo junto al estanque, tiene una historia para contar y se la puede contratar.
 - Cada rama de magia tiene un emblema redondo, que ves al lado de su nombre en **Hechizos**, en los grimorios y acá. Mirá [[Lanzar hechizos]].

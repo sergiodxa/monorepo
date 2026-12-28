@@ -141,6 +141,27 @@ export const world = {
 		loudness: -13,
 	}),
 	/** The floor answering: the ground gives twice, and something very large stands up far below it. */
+	"horde-rises": (v: number): Recipe => ({
+		blips: [
+			burst(0, 1.1, 0.9, 170 + v * 12, 220),
+			...[0, 0.36, 0.72, 1.08, 1.32, 1.56, 1.74].map((at, index) => ({
+				instrument: thump(0.16, 0.5 + index * 0.08, 8),
+				pitch: 34 + v + (index % 2) * 3,
+				at,
+			})),
+			...crackle(0.2, 14, 1.8, 0.2, 1100, v),
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
+		loudness: -11,
+	}),
+	"horde-digs": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.12, 0.6, 520 + v * 40, 300),
+			{ instrument: thump(0.12, 0.6, 7), pitch: 38 + v, at: 0.04 },
+			...crackle(0.05, 6, 0.5, 0.25, 1500, v),
+		],
+		loudness: -19,
+	}),
 	tremor: (v: number): Recipe => ({
 		blips: [
 			burst(0, 1.6, 1, 170 + v * 15, 160),

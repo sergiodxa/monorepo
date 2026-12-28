@@ -9,9 +9,13 @@
 export default {
 	notices: {
 		guarded: "Ocupa todo el paso. La escalera está atrás.",
+		horde: "Una horda está saliendo del suelo.",
+		hordeGone: "La horda se terminó.",
 		answered: "Todo tiembla. Un monstruo poderoso apareció en el piso.",
 		risen: "El cuerpo se levanta, y no piensa soltar lo que llevaba.",
 	},
+	/** The name over the bar of what is left of a horde. */
+	horde: "Horda",
 	/** What a champion has on top of its species, over its head when it notices the character. */
 	traits: {
 		burst: "Estallido",

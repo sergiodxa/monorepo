@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { FoeSpecies } from "~/app/services/game/types";
 
 import { GUARDS } from "~/app/services/game/foes/bosses";
+import { hordeShare } from "~/app/services/game/hordes/horde";
 import { GLYPHS } from "~/resources/art/pixel-font";
 
 import { createFight } from "../../test/foes";
@@ -32,6 +33,18 @@ test("only a boss that guards stairs shows its life, and only once it is awake",
 	expect(bossShown(meet("forerunner"))).toBeNull();
 	let { room } = meet("minotaur");
 	expect(bossShown({ place: "town", room })).toBeNull();
+});
+
+test("a horde shows how many are left of it from the moment it begins", () => {
+	let game = meet("skeleton");
+	let layout = layHud("wide", 427);
+	expect(bossBarArea(game, layout)).toBeNull();
+	let horde = { total: 100, left: 40, arrivals: [], front: [], back: [] };
+	game.room.horde = { ...horde, hasBegun: false, wait: 0, rests: 0, raised: 0 };
+	expect(bossBarArea(game, layout)).toBeNull();
+	game.room.horde.hasBegun = true;
+	expect(bossBarArea(game, layout)).not.toBeNull();
+	expect(hordeShare(game.room)).toBe(0.4);
 });
 
 describe.each([

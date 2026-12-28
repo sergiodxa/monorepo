@@ -324,6 +324,10 @@ export class Notices {
 			}
 			case "rival-met":
 				return rival === undefined ? null : () => metText(t, rival);
+			case "horde":
+				return () => t("world.notices.horde");
+			case "horde-gone":
+				return () => t("world.notices.hordeGone");
 			case "contained":
 				return () => t("economy.notices.contained");
 			case "growth":

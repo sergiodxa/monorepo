@@ -9,9 +9,13 @@
 export default {
 	notices: {
 		guarded: "It fills the way down. The stairs are behind it.",
+		horde: "A horde is coming out of the ground.",
+		hordeGone: "The horde is over.",
 		answered: "Everything shakes. A powerful monster has appeared on this floor.",
 		risen: "The body gets up, and it still has its hands on what it was carrying.",
 	},
+	/** The name over the bar of what is left of a horde. */
+	horde: "Horde",
 	/** What a champion has on top of its species, over its head when it notices the character. */
 	traits: {
 		burst: "Burst",

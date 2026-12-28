@@ -48,6 +48,8 @@ ones say how the game does it today, which playtesting may still change.
 - A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, as its last room. Whatever
   picks a room of a floor by chance asks `withoutHall` first, so what a seed gave before stays the same, and what
   measures a room asks `sizeOf`, never `ROOM` or `SCREEN`.
+- A horde (`hordes/horde.ts`, its numbers in `hordes/balance.ts`) waits in each hall. Its foes carry `isHorde`, go back under
+  the floor when the character leaves, and count for nothing about the floor: clearing it, its outbreak, its answer.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
   seed stays the one it was; `strikeWithDetail` hurts the character, allies and foes alike.
 - A monster is a file named after it in the engine folder of its style (`defineMonster`: moves, weakness, spoils, kind

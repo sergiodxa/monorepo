@@ -111,8 +111,9 @@ export function noteStirring(game: Game, foe: Foe): void {
 	}
 	let outbreak = outbreakOn(progress.economy, floor);
 	if (outbreak === null || FILLED.get(rooms) !== outbreak.id) return;
-	if (rooms.some(({ foes }) => foes.some((one) => (one.rival ?? one.request) === undefined)))
-		return;
+	let isOfFloor = ({ isHorde, request, rival }: Foe) =>
+		isHorde !== true && (rival ?? request) === undefined;
+	if (rooms.some(({ foes }) => foes.some(isOfFloor))) return;
 	progress.economy = containOutbreak(progress.economy, floor);
 	game.emit("contained", foe);
 }

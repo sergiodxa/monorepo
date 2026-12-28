@@ -109,6 +109,7 @@ import {
 import { nearHero, skilledBlow, tell } from "./growing";
 import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
+import { hasCrystal, isComing } from "./hordes/horde";
 import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
 import { isEnchanted } from "./magic/boons";
@@ -952,11 +953,16 @@ interface Fall {
 	power?: number;
 }
 
+/** Whether nobody is left to fight in the room, nor about to come out in it. */
+function isCleared({ room }: Game): boolean {
+	return room.foes.every(isBeaten) && !isComing(room);
+}
+
 /** Tells the growth about a foe that has just fallen, and about the last one of the room. */
 function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 	if (harm === "companion") {
 		learnFrom(game, foe);
-		if (game.room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
+		if (isCleared(game)) tell(game, { kind: "cleared" });
 		return;
 	}
 	let { cast, isLit = false, isUnseen = false, swing } = how;
@@ -997,7 +1003,7 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 	if (isLit) dawn(game, foe);
 	harvest(game, foe);
 	temper(game);
-	if (game.room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
+	if (isCleared(game)) tell(game, { kind: "cleared" });
 }
 
 /** Leaves the crystal of a foe where it stood, with whatever else its species gives. */
@@ -1032,7 +1038,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	game.room.foes = game.room.foes.filter((other) => other !== foe);
 	leaveBurst(game, foe);
 	craftOf(foe.species)?.fall?.(game, foe);
-	if (!layDown(game, foe)) leaveSpoils(game, foe);
+	if (!layDown(game, foe) && hasCrystal(foe)) leaveSpoils(game, foe);
 	game.emit("fell", foe, { species: foe.species });
 	if (foe.isDummy !== true && canRise(foe.species)) game.lastBeaten = foe.species;
 	game.note({ kind: "hunt", species: foe.species });

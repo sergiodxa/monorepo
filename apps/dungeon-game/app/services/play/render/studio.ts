@@ -146,7 +146,7 @@ function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string
 }
 
 /** The orders for the foes of a room: as they are now, then as each may become. */
-function foesIn({ foes }: Room, god: string | null): Order[] {
+function foesIn({ foes, horde }: Room, god: string | null): Order[] {
 	let now = foes
 		.filter(({ species }) => isCreature(species))
 		.flatMap((foe) => [false, true].map((isOut) => orderOf(lookOf(foe, god, false, isOut))));
@@ -158,7 +158,10 @@ function foesIn({ foes }: Room, god: string | null): Order[] {
 		let all = [...moves, ...phases.flatMap((phase) => phase.moves)];
 		return all.flatMap((move) => (move.kind === "call" ? (move.brings ?? []) : []));
 	});
-	return [...now, ...later, ...called.flatMap((species) => looksOf(species, ["common"], god))];
+	let { back = [], front = [] } = horde ?? {};
+	let crowd = [...front, ...back].flatMap((species) => looksOf(species, ["common", "strong"], god));
+	let summoned = called.flatMap((species) => looksOf(species, ["common"], god));
+	return [...now, ...later, ...summoned, ...crowd];
 }
 
 /** The orders for a floor nobody has seen yet: its species, and its boss where the stratum ends. */

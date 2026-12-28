@@ -29,6 +29,7 @@ import type {
 	HeldItem,
 	PotionKind,
 	Progress,
+	Room,
 	Side,
 	Slot,
 	TradeId,
@@ -115,6 +116,7 @@ import {
 } from "../services/game/trade";
 import { FOCUS_KINDS } from "../services/game/types";
 import { isVeiled } from "../services/game/veil";
+import { withoutHall } from "../services/game/world/halls";
 
 import type { SkillName } from "./player";
 import type { RequestRecord, TeamRecord } from "./teamwork";
@@ -393,6 +395,11 @@ function noCoins(): Ledger {
 		rides: 0,
 		gems: 0,
 	};
+}
+
+/** Whether a room is still to be walked by somebody who leaves the halls alone, whose hordes nobody has to face. */
+function isUnwalked(room: Room): boolean {
+	return !room.visited && !isHall(room);
 }
 
 /** Plays trip after trip in one game. */
@@ -950,26 +957,26 @@ export class Traveler extends Player {
 		}
 		let isStraight = this.#isSlipping || escortBelow(game.progress) !== null;
 		let isNew = game.floor >= game.progress.deepest && !isStraight;
-		let wants = isNew ? Math.ceil(game.rooms.length * this.skill.explores) : 0;
+		let wants = isNew ? Math.ceil(withoutHall(game.rooms).length * this.skill.explores) : 0;
 		while (game.rooms.filter(({ visited }) => visited).length < wants) {
 			if (isDone()) return false;
-			if (!this.#cross((room) => !room.visited)) return false;
+			if (!this.#cross(isUnwalked)) return false;
 		}
 		while (this.#isSearching) {
 			if (isDone()) return false;
-			if (game.rooms.every(({ visited }) => visited)) break;
-			if (!this.#cross((room) => !room.visited)) return false;
+			if (!game.rooms.some(isUnwalked)) break;
+			if (!this.#cross(isUnwalked)) return false;
 		}
 		let { tries } = game.progress.growth.mission;
 		while (this.#isHunting && !this.#isCrossing && game.progress.growth.mission.tries === tries) {
 			if (isDone()) return false;
-			if (game.rooms.every(({ visited }) => visited)) break;
-			if (!this.#cross((room) => !room.visited)) return false;
+			if (!game.rooms.some(isUnwalked)) break;
+			if (!this.#cross(isUnwalked)) return false;
 		}
 		while (!hasDown(game.room)) {
 			if (isDone()) return false;
 			let known = game.rooms.some((room) => room.visited && hasDown(room));
-			if (!this.#cross((room) => (known ? hasDown(room) : !room.visited))) return false;
+			if (!this.#cross((room) => (known ? hasDown(room) : isUnwalked(room)))) return false;
 		}
 		if (this.#isSlipping && !this.#walk(this.#find("stairs-down")!, 14)) return false;
 		let isUnopened = !game.progress.passages.includes(game.floor) && !this.#isSlipping;

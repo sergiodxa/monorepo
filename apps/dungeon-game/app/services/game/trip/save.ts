@@ -64,6 +64,8 @@ export interface RoomChanges {
 	gone?: number[] | undefined;
 	/** Every foe left, when some of them are not the ones of a new floor. */
 	foes?: SavedFoe[] | undefined;
+	/** How many are left of its horde once it has begun; 0 once it fell. */
+	horde?: number | undefined;
 	crystals?: (Vector & { size: number })[] | undefined;
 	/** The items on the floor, and whether the character left each one there on purpose. */
 	loot?: (Vector & { item: Item; isLeft?: boolean | undefined })[] | undefined;
@@ -223,6 +225,7 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		isVisited: FLAG,
 		gone: s.optional(s.array(s.number())),
 		foes: s.optional(s.array(s.object({ ...FOE, risen: s.optional(item) }))),
+		horde: s.optional(WHOLE),
 		crystals: s.optional(s.array(CRYSTAL)),
 		loot: s.optional(s.array(loot)),
 		isBurnt: FLAG,

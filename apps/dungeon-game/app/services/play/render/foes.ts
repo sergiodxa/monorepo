@@ -40,6 +40,7 @@ import { aftermathOf } from "./aftermath";
 import { drawStars, isStunned } from "./blows";
 import { castShadow, drawBody, drawLight, hold, stride } from "./brush";
 import { drawBody as drawFallen, drawCreature, scaleOf } from "./creatures";
+import { drawFinder, drawHordeSigns, haloOf, holesOf, solidityOf } from "./hordes";
 import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
 import { drawWantedName, wantedArea } from "./requests";
@@ -165,6 +166,16 @@ const LEAVING = { lasts: 5, blinks: 6 } as const;
 function isBlinking(foe: Foe, time: number): boolean {
 	let left = secondsLeft(foe);
 	return left !== null && left < LEAVING.lasts && (time * LEAVING.blinks) % 1 < 0.4;
+}
+
+/** Draws a foe, whom the character is seen through when it is one of a horde that stands before them. */
+function drawAmong(brush: Brush, scene: Scene, foe: Foe): void {
+	let solid = solidityOf(scene.game, foe);
+	if (solid === 1) return drawSuffering(brush, scene, foe);
+	brush.context.save();
+	brush.context.globalAlpha = solid;
+	drawSuffering(brush, scene, foe);
+	brush.context.restore();
 }
 
 /** Whether something makes a foe faster now: the song of another one, or its own fury. */
@@ -370,7 +381,9 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 	prepareCast(game, brush.isGiant);
 	let { bodies, bursts } = aftermathOf(scene);
 	return [
-		...foesInSight(game).map((foe) => ({ y: foe.y, draw: () => drawSuffering(brush, scene, foe) })),
+		...foesInSight(game).map((foe) => ({ y: foe.y, draw: () => drawAmong(brush, scene, foe) })),
+		...holesOf(brush, scene),
+		...haloOf(brush, scene),
 		...ailmentsOf(brush, scene),
 		...patchesOf(brush, scene),
 		...detailsOf(brush, scene),
@@ -434,6 +447,8 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 	drawWarnings(brush, scene);
 	drawThrowSigns(brush, scene);
 	drawDetailSigns(brush, scene);
+	drawHordeSigns(brush, scene);
+	drawFinder(brush, scene);
 	for (let foe of foesInSight(game)) {
 		if (foe.mind?.hidden === true) continue;
 		let tall = signHeight(foe, brush.isGiant);
