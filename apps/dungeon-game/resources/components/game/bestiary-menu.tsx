@@ -119,6 +119,9 @@ export function KindDetails(handle: Handle<KindDetails.Props>) {
 	};
 }
 
+/** The frame of a kind whose weak points are known: gold for every depth it fell at, and bronze for some. */
+const SPOTS_FRAMES = { all: "#e8c870", some: "#8a5c34", none: "transparent" } as const;
+
 namespace KindPlace {
 	export interface Props {
 		t: I18n["t"];
@@ -133,7 +136,8 @@ namespace KindPlace {
 function KindPlace(handle: Handle<KindPlace.Props>) {
 	return () => {
 		let { autofocus, entry, isChosen, t } = handle.props;
-		let { known, species } = entry;
+		let { known, species, spots } = entry;
+		let name = known === "unknown" ? t("bestiary.unknown") : kindName(t, species);
 		return (
 			<button
 				type="button"
@@ -141,8 +145,9 @@ function KindPlace(handle: Handle<KindPlace.Props>) {
 				value="bestiary-page"
 				data-species={species}
 				autofocus={autofocus}
-				aria-label={known === "unknown" ? t("bestiary.unknown") : kindName(t, species)}
+				aria-label={spots === "none" ? name : `${name}. ${t(`bestiary.spots.${spots}`)}`}
 				aria-current={isChosen ? "true" : undefined}
+				style={{ boxShadow: `inset 0 0 0 ${px(1)} ${SPOTS_FRAMES[spots]}` }}
 				mix={css({
 					display: "grid",
 					placeItems: "center",

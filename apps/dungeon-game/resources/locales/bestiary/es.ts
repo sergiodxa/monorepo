@@ -28,6 +28,11 @@ export default {
 		span: "{$from} a {$to}",
 		and: "{$first} y {$last}",
 	},
+	/** What a screen reader hears of the frame of a kind in the list. */
+	spots: {
+		all: "Conocés sus puntos débiles.",
+		some: "Conocés sus puntos débiles en algunos pisos.",
+	},
 	page: {
 		met: "Apareció en {$floors}.",
 		metSome: "Ya te cruzaste con esta criatura.",

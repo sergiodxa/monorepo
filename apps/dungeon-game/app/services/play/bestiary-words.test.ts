@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { FoeSpecies, Progress } from "~/app/services/game/types";
 
+import { BESTIARY } from "~/app/services/game/bestiary/balance";
 import { askFor, meetSpecies, noteFallen } from "~/app/services/game/bestiary/state";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOf } from "~/app/services/game/veterans/veterans";
@@ -61,6 +62,24 @@ describe.each(LANGUAGES)("the list in %s", (language) => {
 			bestiaryGroups(t, SEED, reached(deepest)).filter(({ name }) => name === "???").length;
 		expect([0, 1, 16, 75].map(hidden)).toEqual([5, 3, 2, 0]);
 	});
+});
+
+test("the list tells the kinds with known weak points, at every depth they fell at or only at some", () => {
+	let progress = reached(40);
+	let knownIn = () =>
+		bestiaryGroups(translatorFor("en"), SEED, progress)
+			.flatMap(({ entries }) => entries)
+			.find(({ species }) => species === "wolf")?.spots;
+	let { falls } = BESTIARY.spots;
+	let page = meetSpecies(progress.bestiary, "wolf", 3);
+	expect(knownIn()).toBe("none");
+	page.depths = [{ from: 1, falls }];
+	expect(knownIn()).toBe("all");
+	page.depths = [
+		{ from: 1, falls },
+		{ from: 16, falls: 1 },
+	];
+	expect(knownIn()).toBe("some");
 });
 
 describe("the page of a kind", () => {

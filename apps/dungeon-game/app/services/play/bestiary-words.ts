@@ -37,6 +37,8 @@ export type Known = "unknown" | "told" | "met";
 export interface BestiaryEntry {
 	species: FoeSpecies;
 	known: Known;
+	/** Whether it is known where to hit it: at every depth it fell at, only at some, or nowhere yet. */
+	spots: "all" | "some" | "none";
 }
 
 /** The kinds of one place. */
@@ -59,6 +61,13 @@ export function knownOf({ bestiary, economy }: Progress, species: FoeSpecies): K
 	let isExpected = wanderer?.isKnown === true && wanderer.species === species;
 	let isTold = bestiary.told.some((one) => one.species === species);
 	return isExpected || isTold || bestiary.asked.includes(species) ? "told" : "unknown";
+}
+
+/** How far it is known where to hit a kind, for its place in the list. */
+function spotsKnown(progress: Progress, species: FoeSpecies): BestiaryEntry["spots"] {
+	let spots = spotsOf(progress, species);
+	if (!spots.some(({ isKnown }) => isKnown)) return "none";
+	return spots.every(({ isKnown }) => isKnown) ? "all" : "some";
 }
 
 /** How many kinds were met, out of the ones there are. */
@@ -89,7 +98,11 @@ export function bestiaryGroups(t: I18n["t"], seed: number, progress: Progress): 
 	let seen = strataSeen(seed, progress);
 	let listed = SPECIES.filter((species) => isListed(progress, species));
 	let entriesOf = (all: FoeSpecies[]) =>
-		all.map((species) => ({ species, known: knownOf(progress, species) }));
+		all.map((species) => ({
+			species,
+			known: knownOf(progress, species),
+			spots: spotsKnown(progress, species),
+		}));
 	let isAlone = (species: FoeSpecies) => isLone(species) || species === "forerunner";
 	let places = strataOf(seed, progress.world).map((id): BestiaryGroup => {
 		let own = listed.filter((one) => !isAlone(one) && statsOf(one).stratum === id);
