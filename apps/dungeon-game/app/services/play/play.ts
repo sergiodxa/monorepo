@@ -30,6 +30,7 @@ import { bossNames } from "./boss-bar";
 import { CheatDesk } from "./cheat-desk";
 import { speakerOf } from "./company-view";
 import { spokenNow } from "./company-words";
+import { Defeats } from "./defeats";
 import { Dresser } from "./dresser";
 import { Tidings } from "./economy/tidings";
 import { Visit } from "./economy/visit";
@@ -57,6 +58,7 @@ import { Playthrough } from "./playthrough";
 import { noteAllies, noteSpells } from "./render/aftermath";
 import { Renderer } from "./render/frame";
 import { follow } from "./render/settle";
+import { titleWriter } from "./rivals";
 import { Rumble } from "./rumble";
 import { Run } from "./run";
 import { Saving } from "./saving";
@@ -108,6 +110,7 @@ export class Play {
 	readonly playthrough: Playthrough;
 	readonly screens: Screens;
 	readonly notices = new Notices(this);
+	readonly defeats = new Defeats(this);
 	readonly overlay = new Overlay(this);
 	readonly stage = new Stage(this);
 	readonly entrance = new Entrance(this);
@@ -181,6 +184,7 @@ export class Play {
 	/** Opens a playthrough with the look of its character. */
 	openPlaythrough(next: Game, look: Look): void {
 		this.notices.follow(next);
+		this.defeats.clear();
 		void this.playthrough.open(next, look);
 	}
 
@@ -261,6 +265,7 @@ export class Play {
 			this.effects.step(this.engine, seconds);
 			this.signs.step(seconds);
 			this.overlay.refresh(seconds);
+			this.defeats.pass(seconds);
 		}
 		this.sky.step(seconds, this.#darkMode?.matches ?? false);
 		this.#playMusic();
@@ -306,6 +311,7 @@ export class Play {
 		let isOn = wantsVibration(settings.options);
 		this.rumble.react(events, { device: input.device, isOn, pad });
 		notices.react(events);
+		this.defeats.react(events);
 		notices.reactToSpells(spells);
 		noteSpells(engine, spells);
 		noteAllies(engine, events);
@@ -363,6 +369,7 @@ export class Play {
 			names,
 			bosses: bossNames(this.t),
 			traits: traitNames(this.t),
+			titles: titleWriter(this.t),
 			verdicts: verdictNames(this.t),
 			spoken: spokenNow(this.t, speakerOf(engine)),
 			isTouch,

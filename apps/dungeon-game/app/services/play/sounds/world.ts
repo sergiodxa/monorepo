@@ -61,6 +61,18 @@ export const world = {
 	"loot-epic": loot(3),
 	"loot-legendary": loot(4),
 	"loot-mythic": loot(5),
+	"named-fell": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.3, 0.9, 12), pitch: 33 + v },
+			{ instrument: clang(0.18, 0.3), pitch: 62 + v, at: 0.03 },
+			...chime([62 + v, 69 + v, 74 + v, 78 + v], 0.13, 0.6, 0.32).map((blip) => ({
+				...blip,
+				at: blip.at! + 0.16,
+			})),
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.25 }],
+		loudness: -13,
+	}),
 	equip: (v: number): Recipe => ({
 		blips: [
 			rush(0, { attack: 0.03, decay: 0.08, gain: 0.5, cutoff: 900 + v * 90, opens: 700 }),

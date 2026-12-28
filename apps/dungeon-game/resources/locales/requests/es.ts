@@ -37,7 +37,7 @@ export default {
 	},
 	/** What there is to do, in one line. */
 	goals: {
-		foe: "Ganale a {$name}, {$species}, en el piso {$floor}",
+		foe: "Ganale a {$name} en el piso {$floor}. Su especie: {$species}",
 		bring: "Traé {$count} de estas cosas: {$part}. Hay en el piso {$floor}",
 		find: "Encontrá {$thing} en el piso {$floor}",
 		meet: "Encontrá a {$who} en el piso {$floor}",
@@ -79,7 +79,6 @@ export default {
 	},
 	notices: {
 		found: "Tenés {$thing}. {$from} se va a alegrar.",
-		beaten: "{$name} cayó. {$from} va a querer saberlo.",
 		met: "{$who} está bien. {$from} va a querer saberlo.",
 		delivered: "{$who} ya tiene {$thing}. {$from} va a querer saberlo.",
 		paid: "{$from} te paga {$pay} monedas",

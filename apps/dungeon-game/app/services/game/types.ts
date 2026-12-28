@@ -1070,6 +1070,8 @@ export interface GameEvent extends Vector {
 		| "request-done"
 		| "request-paid"
 		| "request-failed"
+		/** A foe somebody asked about fell. */
+		| "wanted-beaten"
 		| "noticed"
 		| "looted"
 		| "full"

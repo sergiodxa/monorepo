@@ -20,6 +20,7 @@ import { calendarOf, whereabouts } from "../guildmates/whereabouts";
 import { partOf } from "../loot";
 import { nameFor } from "../rivals/names";
 import { canBeRival } from "../rivals/state";
+import { settleTitles } from "../rivals/titles";
 import { speciesIn } from "../stirring";
 import { hasBoss, hasSafeZone, isCity, isThreshold } from "../world/strata";
 
@@ -226,10 +227,12 @@ export function askToday(seed: number, progress: Progress): void {
 	ask(random.shuffle(left), count, requests.lately);
 	requests.day = day;
 	requests.asked = asked;
+	settleTitles(seed, progress);
 	requests.lately = [...requests.lately, ...asked.map(nameOf)].slice(-REQUESTS.lately);
 }
 
-/** Has the people ask for something in a playthrough whose day began before it had requests. */
+/** Has the people ask for something in a playthrough whose day began before it had requests, and gives titles to whoever has none yet. */
 export function settleRequests(seed: number, progress: Progress): void {
 	if (progress.requests.day !== progress.day) askToday(seed, progress);
+	settleTitles(seed, progress);
 }

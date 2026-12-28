@@ -78,6 +78,12 @@ describe.each(LANGUAGES)("what there is to do, in %s", (language) => {
 	let t = translatorFor(language);
 	let goals: RequestGoal[] = [
 		{ kind: "foe", species: "skeleton", name: "Dramok" },
+		{
+			kind: "foe",
+			species: "spider",
+			name: "Dramok",
+			title: { id: "known.danger", place: "mine" },
+		},
 		...PARTS.map((part) => ({ kind: "bring", part, count: 3 }) as const),
 		...THINGS.map((thing) => ({ kind: "find", thing }) as const),
 		...STRANGERS.map((who) => ({ kind: "meet", who }) as const),
@@ -96,9 +102,8 @@ describe.each(LANGUAGES)("what there is to do, in %s", (language) => {
 			...(["accepted", "declined", "waiting", "thanks"] as const).map((says) =>
 				requestText(t, { person: "neighbor-5", line: 0, request: { ...request, says } }),
 			),
-			...(["request-done", "request-paid"] as const).map((kind) =>
-				requestNotice({ kind, request })!(t),
-			),
+			requestNotice({ kind: "request-paid", request })!(t),
+			...(goal.kind === "foe" ? [] : [requestNotice({ kind: "request-done", request })!(t)]),
 		];
 		for (let text of told) {
 			expect(text).toBeTruthy();

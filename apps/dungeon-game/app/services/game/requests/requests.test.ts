@@ -28,6 +28,7 @@ import { handIn } from "../jobs";
 import { DEFAULT_LOOK } from "../look";
 import { standingOn } from "../movement";
 import { placeRivals } from "../rivals/rivals";
+import { TITLES } from "../rivals/titles";
 import { readSave, SAVE_VERSION } from "../save";
 import { isCity } from "../world/strata";
 
@@ -541,5 +542,50 @@ describe("whoever wants to be there for their own request", () => {
 		expect(guestFor(game, requestOf(FOE, { from: "adventurer-9" }))).toBeNull();
 		game.progress.requests.taken = [{ ...OWN, spot: null, isDone: true }];
 		expect(guestFor(game, OWN)).toBeNull();
+	});
+});
+
+describe("what a foe is known for", () => {
+	test("comes with every request about one, and never tells of beating anybody", () => {
+		let seen = new Set<string>();
+		for (let day = 1; day < 80; day++) {
+			let progress = on(day, 12);
+			askToday(day, progress);
+			for (let { goal } of progress.requests.asked) {
+				if (goal.kind === "foe") seen.add(goal.title!.id);
+			}
+		}
+		expect([...seen].every((id) => id.startsWith("known."))).toBe(true);
+		expect(seen.size).toBe(TITLES.known.length);
+	});
+
+	test("is given to one asked about before there were titles", () => {
+		let progress = on(5, 4);
+		let taken: TakenRequest = { ...requestOf({ ...FOE }), spot: null, isDone: false };
+		progress.requests = { ...noRequests(), day: 5, taken: [taken] };
+		let game = new Game(7, progress);
+		let { goal } = game.progress.requests.taken[0]!;
+		expect(goal.kind === "foe" && goal.title?.id).toMatch(/^known\./);
+	});
+
+	test("its fall is told where it stood, once", () => {
+		let progress = on(5, 4);
+		let taken: TakenRequest = { ...requestOf({ ...FOE }), spot: null, isDone: false };
+		progress.requests = { ...noRequests(), day: 5, taken: [taken] };
+		let game = new Game(7, progress);
+		game.travelTo(2);
+		let room = game.rooms.find(({ foes }) => foes.some(({ request }) => request !== undefined))!;
+		game.current = room.id;
+		let foe = room.foes.find(({ request }) => request !== undefined)!;
+		Object.assign(game.hero, { x: foe.x, y: foe.y + 40 });
+		game.takeEvents();
+		for (let i = 0; i < 200 && room.foes.includes(foe); i++) {
+			foe.armor.condition = 0;
+			game.strikeFoe(foe, { power: 50, direction: { x: 0, y: 1 } });
+		}
+		game.step(NO_CONTROLS);
+		let told = game.takeEvents().filter(({ kind }) => kind === "wanted-beaten");
+		expect(told).toHaveLength(1);
+		expect(told[0]).toMatchObject({ x: foe.x, y: foe.y, request: { id: "request-900" } });
 	});
 });

@@ -22,7 +22,7 @@ import { REQUESTS } from "~/app/services/game/requests/balance";
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { atMost, SAFE } from "~/app/services/play/page";
 import { goalText, headwayText } from "~/app/services/play/requests";
-import { rivalPage } from "~/app/services/play/rivals";
+import { calledText, rivalPage } from "~/app/services/play/rivals";
 import { lorePage } from "~/app/services/play/verdicts";
 
 import { GameDialog } from "./game-dialog";
@@ -225,7 +225,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 									{rivals.map((rival) => (
 										<Page
 											key={rival.id}
-											from={rival.name}
+											from={calledText(t, rival)}
 											place={t("world.journal.floor", { floor: rival.floor })}
 										>
 											{rivalPage(t, rival)}

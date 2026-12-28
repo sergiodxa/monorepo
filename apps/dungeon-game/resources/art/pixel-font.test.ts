@@ -17,7 +17,7 @@ import { EM, LINE, outlinesOf, writeFont } from "./true-type";
 /** The texts a message can show: one for each of its variants, or the message itself. */
 function variantsOf(message: string): string[] {
 	if (!message.startsWith(".input")) return [message];
-	return [...message.matchAll(/\{\{(.*?)\}\}/g)].map(([, text]) => text!);
+	return [...message.matchAll(/\{\{((?:\{\$\w+\}|[^{}])*)\}\}/g)].map(([, text]) => text!);
 }
 
 /** Every text of a bundle, without the names of what goes in its gaps. */

@@ -37,7 +37,7 @@ export default {
 	},
 	/** What there is to do, in one line. */
 	goals: {
-		foe: "Beat {$name}, {$species}, on floor {$floor}",
+		foe: "Beat {$name} on floor {$floor}. Its kind: {$species}",
 		bring: "Bring {$count} of these: {$part}. There are some on floor {$floor}",
 		find: "Find {$thing} on floor {$floor}",
 		meet: "Find {$who} on floor {$floor}",
@@ -79,7 +79,6 @@ export default {
 	},
 	notices: {
 		found: "You have {$thing}. {$from} will be glad.",
-		beaten: "{$name} is down. {$from} will want to know.",
 		met: "{$who} is all right. {$from} will want to know.",
 		delivered: "{$who} has {$thing}. {$from} will want to know.",
 		paid: "{$from} pays you {$pay} coins",

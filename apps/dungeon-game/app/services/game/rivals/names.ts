@@ -73,13 +73,18 @@ const KINDS: Readonly<Partial<Record<FoeSpecies, NameKind>>> = {
 	turret: "stones",
 };
 
+/** The kind of creature a species is. */
+export function kindOf(species: FoeSpecies): NameKind {
+	return monsterOf(species)?.named ?? KINDS[species] ?? "bones";
+}
+
 /** A name for a foe of a species that none of the others has. */
 export function nameFor(
 	random: SeededRandom,
 	species: FoeSpecies,
 	taken: ReadonlyArray<string>,
 ): string {
-	let endings = ENDINGS[monsterOf(species)?.named ?? KINDS[species] ?? "bones"];
+	let endings = ENDINGS[kindOf(species)];
 	let names = BEGINNINGS.flatMap((beginning) => endings.map((ending) => beginning + ending));
 	return random.pick(names.filter((name) => !taken.includes(name)));
 }

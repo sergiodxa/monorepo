@@ -6,27 +6,40 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import titles from "./titles/es";
+
 export default {
+	titles,
+	/** A foe with its title, before more words and at the end of what is said. */
+	titled: "{$name}, {$title},",
+	called: "{$name}, {$title}",
 	/** What a rival holds, as the end of a sentence. */
 	piece: "tu {$item}",
 	crystals: "parte de tus cristales",
 	and: "{$first} y {$last}",
-	/** After a rescue: a new rival, one that won again, and one that went away. */
+	/** After a rescue: a new rival, one that won again and grew, what it took then, one that could not grow, and one that went away. */
 	stays:
 		".input {$gender :string}\n.match $gender\nf {{{$name}, la {$one} que te venció, tiene {$goods}. Te espera en el piso {$floor}.}}\n* {{{$name}, el {$one} que te venció, tiene {$goods}. Te espera en el piso {$floor}.}}",
-	again: "{$name} te volvió a vencer, y ahora tiene más fuerza. También se llevó {$goods}.",
-	still: "{$name} te volvió a vencer. Sigue esperándote en el piso {$floor}.",
+	again: "{$name} te volvió a vencer, y ahora tiene más fuerza. Se hace llamar {$title}.",
+	took: "También se llevó {$goods}.",
+	still: "{$who} te volvió a vencer. Sigue esperándote en el piso {$floor}.",
 	gone: "{$name} se fue, y lo que tenía quedó en el piso {$floor}.",
-	met: "{$name} se acuerda de vos. Tiene {$goods}.",
-	beaten: "Venciste a {$name}. Recuperaste {$goods}.",
+	met: "{$who} se acuerda de vos. Tiene {$goods}.",
+	/** The message as one falls, and under it, small, what came back or who has to be told. */
+	banner: {
+		fell: "Derrotaste a {$name}",
+		goods: "Recuperaste {$goods}",
+		many: "Recuperaste {$count} cosas",
+		tell: "Contale a {$from}",
+	},
 	/** What the people of the town say of one. */
 	town: {
 		neighbor:
-			".input {$gender :string}\n.match $gender\nf {{Dicen que en el piso {$floor} hay una {$one} que se llama {$name}. Y que tiene {$goods}.}}\n* {{Dicen que en el piso {$floor} hay un {$one} que se llama {$name}. Y que tiene {$goods}.}}",
+			".input {$gender :string}\n.match $gender\nf {{Dicen que hay una {$one} que se llama {$who} en el piso {$floor}. Y que tiene {$goods}.}}\n* {{Dicen que hay un {$one} que se llama {$who} en el piso {$floor}. Y que tiene {$goods}.}}",
 		adventurer:
-			"Vi a {$name} en el piso {$floor}, con {$goods}. Si le ganás, todo vuelve a ser tuyo. Pero antes descansá.",
+			"Vi a {$who} en el piso {$floor}, con {$goods}. Si le ganás, todo vuelve a ser tuyo. Pero antes descansá.",
 		feared:
-			"¿{$name}, en el piso {$floor}? Yo voy para el otro lado. Te venció tres veces, y todavía tiene {$goods}.",
+			"¿{$who} en el piso {$floor}? Yo voy para el otro lado. Te venció tres veces, y todavía tiene {$goods}.",
 	},
 	journal: {
 		title: "Rivales",

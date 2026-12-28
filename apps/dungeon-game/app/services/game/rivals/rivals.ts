@@ -29,6 +29,7 @@ import type { Holding, Rank, Rival, RivalNews } from "./state";
 import { RIVALS } from "./balance";
 import { nameFor } from "./names";
 import { canBeRival, nothing } from "./state";
+import { titleFor } from "./titles";
 
 /** The rooms whose foes belong to them, which a rival leaves alone. */
 const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss"]);
@@ -45,8 +46,8 @@ export function rivalOf({ rivals }: Pick<Progress, "rivals">, foe: Foe): Rival |
 }
 
 /** What the page tells of a rival. */
-function newsOf({ floor, name, rank, species }: Rival, holds: Holding): RivalNews {
-	return { floor, name, rank, species, holds };
+function newsOf({ floor, name, rank, species, title }: Rival, holds: Holding): RivalNews {
+	return { floor, name, rank, species, title, holds };
 }
 
 /** Takes the best piece of equipment out of a bag, or some of its crystals when it has none. */
@@ -93,7 +94,8 @@ export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 			crystals: crystals + taken.crystals,
 			items: [...items, ...taken.items],
 		};
-		return newsOf(known, taken);
+		known.title = titleFor(seed, progress, known);
+		return { ...newsOf(known, taken), hasGrown: true };
 	}
 	let holds = takeFrom(bag);
 	if (holds.count === 0 && holds.items.length === 0) return null;

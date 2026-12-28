@@ -14,6 +14,7 @@ import type { GameEvent, Progress, Speech } from "~/app/services/game/types";
 import { isDue, partsOf } from "~/app/services/game/requests/talking";
 
 import { wordsOf } from "./economy/news";
+import { titleText } from "./rivals";
 
 /** The name each request of a person has in the texts, in the order of the rules. */
 export const TALE_KEYS = ["first", "second", "third"] as const;
@@ -67,7 +68,9 @@ export function goalText(t: I18n["t"], { floor, goal }: Pick<Request, "floor" | 
 	switch (goal.kind) {
 		case "foe": {
 			let { one: species } = wordsOf(t, goal.species);
-			return t("requests.goals.foe", { floor, name: goal.name, species });
+			let title = titleText(t, { ...goal, floor });
+			let name = title === null ? goal.name : t("rivals.titled", { name: goal.name, title });
+			return t("requests.goals.foe", { floor, name, species });
 		}
 		case "bring":
 			return t("requests.goals.bring", {
@@ -109,10 +112,8 @@ export function headwayText(
 }
 
 /** What a notice says of a request that was just done. */
-function doneText(t: I18n["t"], goal: RequestGoal, from: string): string {
+function doneText(t: I18n["t"], goal: Exclude<RequestGoal, { kind: "foe" }>, from: string): string {
 	switch (goal.kind) {
-		case "foe":
-			return t("requests.notices.beaten", { from, name: goal.name });
 		case "bring":
 		case "escort":
 			return t("requests.due", { from });
@@ -129,7 +130,7 @@ function doneText(t: I18n["t"], goal: RequestGoal, from: string): string {
 	}
 }
 
-/** The words for an event about a request, or null for any other and for an answer, which is heard. */
+/** The words for an event about a request, or null for any other, for an answer, which is heard, and for a foe that fell, which has a message of its own. */
 export function requestNotice({
 	end = "returned",
 	kind,
@@ -142,9 +143,10 @@ export function requestNotice({
 	}
 	if (kind !== "request-paid" && kind !== "request-done") return null;
 	let { from, goal, pay } = request;
+	if (kind === "request-done" && goal.kind === "foe") return null;
 	return (t) => {
 		let name = t(`people.${from}.name`);
-		if (kind === "request-done") return doneText(t, goal, name);
+		if (kind === "request-done" && goal.kind !== "foe") return doneText(t, goal, name);
 		return t("requests.notices.paid", { from: name, pay });
 	};
 }

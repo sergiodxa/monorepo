@@ -58,6 +58,7 @@ const FLOOR_SOUNDS: ReadonlyArray<SoundName> = [
 	"loot-epic",
 	"loot-legendary",
 	"loot-mythic",
+	"named-fell",
 	"equip",
 	"poison",
 	"burn",

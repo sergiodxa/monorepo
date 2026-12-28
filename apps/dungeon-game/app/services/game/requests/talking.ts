@@ -193,7 +193,9 @@ function finish(game: Game, request: TakenRequest): void {
 /** Notes the fall of a foe somebody asked about. */
 export function noteWanted(game: Game, foe: Foe): void {
 	let request = requestOfFoe(game.progress, foe);
-	if (request !== null) finish(game, request);
+	if (request === null) return;
+	finish(game, request);
+	game.emit("wanted-beaten", foe, { request });
 }
 
 /** Takes what a request has waiting in a room, or talks with whoever waits there. */

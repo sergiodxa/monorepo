@@ -31,6 +31,7 @@ import { RIVALS } from "./balance";
 import { nameFor } from "./names";
 import { raiseRival } from "./rivals";
 import { canBeRival, nothing } from "./state";
+import { placeOf, settleTitles, titleFor, TITLES } from "./titles";
 
 /** The floor of these tests. */
 const FLOOR = 3;
@@ -525,4 +526,101 @@ describe.each([1, 61])("a rival on floor %i", (floor) => {
 			expect(seconds).toBeLessThan(20);
 		},
 	);
+});
+
+describe("the titles", () => {
+	/** A rival with a rank, waiting on the floor of these tests, that has never had a title. */
+	function untitled(rank: Rank, change: Partial<Rival> = {}): Rival {
+		return {
+			id: "rival-1",
+			name: "Morgrat",
+			species: "skeleton",
+			floor: FLOOR,
+			room: 1,
+			x: 160,
+			y: 100,
+			rank,
+			traits: [],
+			holds: { crystals: 0, count: 0, items: [BEST] },
+			...change,
+		};
+	}
+
+	test("come with the second defeat and grow with the third, and stay from then on", async () => {
+		let game = goDown();
+		expect(lose(game).rival).toMatchObject({ rank: 1, title: undefined });
+		let [rival] = game.progress.rivals.waiting;
+		expect(rival!.title).toBeUndefined();
+
+		let told: (string | undefined)[] = [];
+		for (let step of ["second", "third"]) {
+			game.progress.bag.items = structuredClone([...HELD]);
+			game.travelTo(FLOOR);
+			let news = lose(game, face(game)).rival!;
+			expect(news.hasGrown).toBe(true);
+			expect(news.title).toEqual(rival!.title);
+			expect(rival!.title!.id).toMatch(new RegExp(`^${step}\\.`));
+			told.push(rival!.title!.id);
+		}
+		expect(new Set(told).size).toBe(2);
+
+		game.progress.god = "loki";
+		game.progress.bag.items = structuredClone([...HELD]);
+		game.travelTo(FLOOR);
+		let last = lose(game, face(game)).rival!;
+		expect(last.hasGrown).toBeUndefined();
+		expect(last.title!.id).toBe(told[1]);
+		expect((await reopen(game)).progress.rivals.waiting[0]!.title).toEqual(last.title);
+	});
+
+	test("tell only what is true", () => {
+		let seen = new Set<string>();
+		for (let seed = 0; seed < 200; seed++) {
+			for (let rank of [2, 3] as Rank[]) {
+				let progress = { ...readyProgress(), god: null };
+				let title = titleFor(seed, progress, untitled(rank))!;
+				seen.add(title.id);
+				expect(title.god).toBeUndefined();
+				if (title.goods !== undefined) expect(title.goods).toBe("weapon");
+				if (title.place !== undefined) expect(title.place).toBe(placeOf(seed, FLOOR, progress));
+				let faithful = titleFor(seed, { ...progress, god: "tyr" }, untitled(rank))!;
+				seen.add(faithful.id);
+				if (faithful.god !== undefined) expect(faithful.god).toBe("tyr");
+				expect(titleFor(seed, progress, untitled(rank))).toEqual(title);
+			}
+		}
+		expect(seen.size).toBe(TITLES.second.length + TITLES.third.length);
+	});
+
+	test("are never the same for two rivals that wait", () => {
+		for (let seed = 0; seed < 60; seed++) {
+			let progress = readyProgress();
+			let waiting = [1, 2, 3].map((number) => untitled(2, { id: `rival-${number}` }));
+			progress.rivals = { made: 3, waiting };
+			settleTitles(seed, progress);
+			expect(new Set(waiting.map(({ title }) => title!.id)).size).toBe(3);
+		}
+	});
+
+	test("are given to the rivals saved before there were any, by their rank", async () => {
+		let progress = readyProgress();
+		let waiting = ([1, 2, 3] as Rank[]).map((rank) => untitled(rank, { id: `rival-${rank}` }));
+		progress.rivals = { made: 3, waiting };
+		let game = new Game(3, readyProgress());
+		game.progress.rivals = progress.rivals;
+		let read = await reopen(game);
+		let [one, two, three] = read.progress.rivals.waiting.map(({ title }) => title?.id);
+		expect(one).toBeUndefined();
+		expect(two).toMatch(/^second\./);
+		expect(three).toMatch(/^third\./);
+		let again = await reopen(read);
+		expect(again.progress.rivals).toEqual(read.progress.rivals);
+	});
+
+	test("change nothing of the fight", () => {
+		let rival = untitled(3);
+		let plain = raiseRival(rival, 1, { x: 1, y: 1 });
+		let titled = raiseRival({ ...rival, title: { id: "third.undefeated" } }, 1, { x: 1, y: 1 });
+		expect(titled).toEqual(plain);
+	});
 });

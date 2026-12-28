@@ -16,6 +16,7 @@ import type { BossNames } from "../boss-bar";
 import type { Effects } from "../effects";
 import type { MagicSigns } from "../magic-hud";
 import type { Tricks } from "../options";
+import type { TitleWriter } from "../rivals";
 import type { TraitNames } from "../trait-names";
 import type { VerdictNames } from "../verdicts";
 
@@ -33,6 +34,8 @@ export interface Scene {
 	bosses: BossNames;
 	/** The name of each trait of a champion, in the player's language. */
 	traits: TraitNames;
+	/** Writes the title of a foe with a name, in the player's language. */
+	titles: TitleWriter;
 	/** The word of each verdict of a hit, in the player's language. */
 	verdicts: VerdictNames;
 	/** What somebody is saying over their head, in the player's language, or null in silence. */

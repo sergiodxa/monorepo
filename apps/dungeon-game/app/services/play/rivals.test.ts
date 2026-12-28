@@ -15,7 +15,9 @@ import { plainWeapon } from "~/app/services/game/gear";
 import { createGems } from "~/app/services/game/items";
 import { nameFor } from "~/app/services/game/rivals/names";
 import { canBeRival, nothing } from "~/app/services/game/rivals/state";
-import { SPECIES } from "~/app/services/game/types";
+import { GOODS, TITLE_IDS } from "~/app/services/game/rivals/titles";
+import { GODS, SPECIES } from "~/app/services/game/types";
+import { STYLE_IDS } from "~/app/services/game/world/types";
 import { startGame } from "~/app/test/game";
 import { undrawn } from "~/resources/art/pixel-font";
 
@@ -23,8 +25,9 @@ import type { Play } from "./play";
 
 import { Tidings } from "./economy/tidings";
 import { LANGUAGES, translatorFor } from "./language";
+import { widthOf } from "./lettering";
 import { Notices } from "./notices";
-import { goodsText, nemesisText, rivalPage, rivalText } from "./rivals";
+import { calledText, goodsText, metText, nemesisText, rivalPage, titleLine } from "./rivals";
 
 const SWORD = plainWeapon("mine", "steel", "long-sword");
 
@@ -66,12 +69,11 @@ describe.each(LANGUAGES)("in %s", (language) => {
 				let texts = [
 					nemesisText(t, { ...rival, gone: { floor: 2, name: "Gor" } }),
 					nemesisText(t, { ...rival, holds: nothing() }),
-					rivalText(t, "met", rival),
-					rivalText(t, "beaten", rival),
+					metText(t, rival),
 					rivalPage(t, rival),
 				];
 				for (let text of texts) {
-					expect(text).toContain("Morgrat".slice(0, text === texts[4] ? 0 : undefined));
+					expect(text).toContain("Morgrat".slice(0, text === texts[3] ? 0 : undefined));
 					expect(text).not.toMatch(/rivals\.|\{|\}/);
 					expect(undrawn(text)).toEqual([]);
 				}
@@ -101,14 +103,73 @@ test("the rescue says who has what, and on which floor", () => {
 	expect(notices.current!.text()).toMatch(/Morgrat, la araña que te venció, tiene tu .* piso 7\./);
 });
 
-test("beating one keeps its words in front of the gem picked up right after", () => {
+test("the rescue tells the title it has just earned, and what else it took", () => {
 	let notices = noticesOf();
-	notices.react([event("rival-met", rivalOf())]);
-	expect(notices.current!.text()).toContain("Morgrat se acuerda de vos.");
+	let title = { id: "second.scourge", god: "tyr" } as const;
+	notices.react([event("rescued", { ...rivalOf({ rank: 2, title }), hasGrown: true })]);
+	expect(notices.current!.text()).toMatch(
+		/Morgrat te volvió a vencer, y ahora tiene más fuerza\. Se hace llamar el azote de Týr\. También se llevó/,
+	);
 
+	notices.react([
+		event("rescued", { ...rivalOf({ rank: 2, title }), holds: nothing(), hasGrown: true }),
+	]);
+	expect(notices.current!.text()).not.toContain("se llevó");
+});
+
+test("meeting one says its title, and beating one leaves the notice to what was picked up", () => {
+	let notices = noticesOf();
+	let title = { id: "third.ruler", place: "mine" } as const;
+	notices.react([event("rival-met", rivalOf({ rank: 3, title }))]);
+	expect(notices.current!.text()).toContain("Morgrat, la reina de la mina, se acuerda de vos.");
+
+	notices.clear();
 	notices.react([event("rival-beaten", rivalOf())]);
+	expect(notices.current).toBeNull();
 	notices.react([{ kind: "looted", x: 0, y: 0, item: createGems() }]);
-	expect(notices.current!.text()).toMatch(/^Venciste a Morgrat\. Recuperaste .*Encontraste/);
+	expect(notices.current!.text()).toMatch(/^Encontraste/);
+});
+
+/** The widest a title may be, in units: what a phone held upright shows of the game. */
+const WIDEST = 185;
+
+describe.each(LANGUAGES)("the titles in %s", (language) => {
+	let t = translatorFor(language);
+	let facts = GODS.flatMap((god, index) => ({
+		god,
+		place: STYLE_IDS[index % STYLE_IDS.length]!,
+		goods: GOODS[index % GOODS.length]!,
+	}));
+
+	test.each(TITLE_IDS)("%s is whole, short and in the game's letters for every species", (id) => {
+		for (let [index, species] of SPECIES.filter(canBeRival).entries()) {
+			let title = { id, ...facts[index % facts.length]! };
+			let line = titleLine(t, { name: "Morgrat", floor: 88, species, title })!;
+			expect(line).not.toMatch(/titles|\{|\}|undefined| {2}/);
+			expect(line).toMatch(/^\p{Lu}/u);
+			expect(undrawn(line)).toEqual([]);
+			expect(widthOf(line), line).toBeLessThanOrEqual(WIDEST);
+		}
+	});
+
+	test("the first defeat gives only a name", () => {
+		expect(calledText(t, rivalOf())).toBe("Morgrat");
+		expect(titleLine(t, rivalOf())).toBeNull();
+	});
+});
+
+test("a title in Spanish agrees with the gender of the monster", () => {
+	let t = translatorFor("es");
+	let title = { id: "third.undefeated" } as const;
+	expect(titleLine(t, rivalOf({ species: "spider", title }))).toBe("La Invicta");
+	expect(titleLine(t, rivalOf({ species: "skeleton", title }))).toBe("El Invicto");
+	let thief = { id: "second.thief", goods: "armor" } as const;
+	expect(titleLine(t, rivalOf({ species: "spider", title: thief }))).toBe(
+		"La ladrona de armaduras",
+	);
+	expect(titleLine(t, rivalOf({ species: "wolf", title: { ...thief, goods: "crystals" } }))).toBe(
+		"El ladrón de cristales",
+	);
 });
 
 describe("the town", () => {

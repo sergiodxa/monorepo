@@ -104,11 +104,11 @@ export function dangersOf({ game }: Pick<Scene, "game">, origin: Vector): Area[]
 
 /** The names over foes and the signs over people, where the room is on the screen. */
 export function labelsOf(
-	scene: Pick<Scene, "game">,
+	scene: Pick<Scene, "game" | "time" | "titles">,
 	origin: Vector,
-	{ isGiant }: Pick<Brush, "isGiant">,
+	brush: Pick<Brush, "isGiant" | "size">,
 ): Area[] {
-	return [...foeNameAreas(scene, isGiant), ...signAreas(scene)].map((area) => ({
+	return [...foeNameAreas(scene, brush), ...signAreas(scene)].map((area) => ({
 		left: origin.x + area.left,
 		top: origin.y + area.top,
 		right: origin.x + area.right,

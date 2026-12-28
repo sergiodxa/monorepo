@@ -164,7 +164,7 @@ export function noteFall(game: Game, foe: Foe): void {
 		if (room.world !== undefined) room.world.boss = null;
 		leaveItem(game, findEquipment(seed, progress, { level: floor, luck, isNew: true, taken }), foe);
 		leaveGems(game, isFirst ? GEMS.from.firstBoss : GEMS.from.boss, foe);
-		game.emit("boss-gone", foe);
+		game.emit("boss-gone", foe, { species: foe.species });
 	} else if (
 		room.world?.kind === "champion" &&
 		room.foes.length === 0 &&

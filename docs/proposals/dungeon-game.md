@@ -1214,6 +1214,8 @@ champions from floor 5.
 
 - The foe that defeats the character stays on that floor with a name, stronger, and carrying something of
   theirs.
+- If it defeats them again it earns a title, such as "Gromak, the Scourge of Týr".
+- A special message tells that a foe with a name was defeated.
 
 **Proposed**
 
@@ -1225,6 +1227,14 @@ champions from floor 5.
 - Beating it gives back what it took, with a gem and a larger crystal. Losing to it again makes it stronger,
   up to the third rank, and it takes something else. At the third it takes nothing more, so nobody loses
   piece after piece.
+- The second rank gives a title and the third a greater one that replaces it. A title tells a fact: the god of
+  the character, the place, the floor, what it stole, its wins or its kind. The seed picks it once, the save
+  keeps it, and it changes no number of the fight. Two rivals that wait never share one.
+- The title shows under the name while the foe sleeps and for 4 seconds after it wakes, in the notices, in the
+  journal and in what the town says.
+- The message shows for about 3 seconds over the game, one after another, with what came back or who asked for
+  it. It leaves the character, the status and the prompts in sight, and waits when there is no room. Bosses
+  with a name of their own (Arachne, Talos and Fenrir) get it too.
 - There are three at most. When a fourth appears, the oldest one goes away and leaves what it held where
   it was.
 - The town talks about them, and the journal keeps a list with their floor and what they hold.
@@ -1522,6 +1532,8 @@ champions from floor 5.
 - They ask to beat a foe with a name, bring parts, find something lost, find somebody who is late, or take
   something to somebody below. Each person has three of their own, in their own words. They pay from 0.3 to
   0.5 of a trip to their floor, and 3 points of reputation.
+- A foe people ask about has a title of its own kind, about its place or the harm it does, and never about
+  beating the character.
 - An adventurer who comes along is a guest: free, without a share of the crystals, in one of the two places of
   the companions. With both taken the request can still be done.
 - From floor 3, a neighbor may ask to be taken as far as two floors below the deepest one reached. They do not

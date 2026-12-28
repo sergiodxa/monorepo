@@ -18,6 +18,7 @@ import { Play } from "~/app/services/play/play";
 import { EM, FONT_FAMILY, LINE } from "~/resources/art/pixel-font";
 
 import { Captions } from "./captions";
+import { DefeatBanner } from "./defeat";
 import { ErrandLine } from "./errand";
 import { GaugePanel } from "./gauge-panel";
 import { MissionLine } from "./mission-line";
@@ -218,6 +219,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				{mission === null || status !== "playing" ? null : (
 					<MissionLine covered={covered}>{mission}</MissionLine>
 				)}
+				<DefeatBanner play={play} />
 				<GaugePanel play={play} covered={covered} />
 				<Captions play={play} />
 				{SCREENS.map(({ id, View }) => (

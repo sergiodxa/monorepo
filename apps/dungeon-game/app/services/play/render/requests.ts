@@ -20,9 +20,11 @@ import type { Area } from "../bubbles";
 import { widthOf, writeEdged } from "../lettering";
 
 import type { Brush, Scene, Standing } from "./scene";
+import type { Naming } from "./titles";
 
 import { castShadow } from "./brush";
 import { drawPerson } from "./places";
+import { middleOf, TITLED, titleNow, writeTitle } from "./titles";
 
 /** The sign from the feet of whoever it is over, and how it goes up and down, in units and turns a second. */
 const SIGN = { lift: 28, sway: 1, every: 0.6 } as const;
@@ -93,37 +95,54 @@ export function drawRequestSigns({ context }: Brush, scene: Scene): void {
 
 /** The name of a foe somebody asked about and where it goes, once it is awake or the character is near, or null. */
 function wantedName(
-	{ game: { hero, progress } }: Pick<Scene, "game">,
+	scene: Naming,
+	{ size }: Pick<Brush, "size">,
 	foe: Foe,
 	top: number,
-): (Vector & { name: string }) | null {
+): (Vector & { name: string; title: string | null; middle: number; half: number }) | null {
+	let { game } = scene;
+	let { hero, progress } = game;
 	let request = requestOfFoe(progress, foe);
 	if (request === null) return null;
 	if (!isAwake(foe) && Math.hypot(foe.x - hero.x, foe.y - hero.y) > NAMED.reads) return null;
 	let { name } = request.goal;
+	let title = titleNow(scene, foe, { ...request.goal, floor: request.floor });
+	let wide = Math.max(widthOf(name), title === null ? 0 : widthOf(title));
+	let middle = middleOf(size, game, foe.x, wide);
+	let over = NAMED.over + (title === null ? 0 : TITLED.row);
 	return {
 		name,
-		x: Math.round(foe.x - widthOf(name) / 2),
-		y: Math.max(NAMED.edge, Math.round(top) - NAMED.over),
+		title,
+		middle,
+		half: wide / 2,
+		x: Math.round(middle - widthOf(name) / 2),
+		y: Math.max(NAMED.edge, Math.round(top) - over),
 	};
 }
 
-/** The room that name takes, or null. */
-export function wantedArea(scene: Pick<Scene, "game">, foe: Foe, top: number): Area | null {
-	let at = wantedName(scene, foe, top);
+/** The room that name and its title take, or null. */
+export function wantedArea(
+	scene: Naming,
+	brush: Pick<Brush, "size">,
+	foe: Foe,
+	top: number,
+): Area | null {
+	let at = wantedName(scene, brush, foe, top);
 	if (at === null) return null;
 	return {
-		left: at.x,
+		left: at.middle - at.half,
 		top: at.y - NAMED.letters,
-		right: at.x + widthOf(at.name),
-		bottom: at.y + 3,
+		right: at.middle + at.half,
+		bottom: at.y + (at.title === null ? 0 : TITLED.row) + 3,
 	};
 }
 
-/** Writes the name of a foe somebody asked about over it. */
-export function drawWantedName({ context }: Brush, scene: Scene, foe: Foe, top: number): void {
-	let at = wantedName(scene, foe, top);
-	if (at !== null) writeEdged(context, at.name, at, NAME);
+/** Writes the name of a foe somebody asked about over it, with its title as they meet. */
+export function drawWantedName(brush: Brush, scene: Scene, foe: Foe, top: number): void {
+	let at = wantedName(scene, brush, foe, top);
+	if (at === null) return;
+	if (at.title !== null) writeTitle(brush, at.title, at.middle, at.y + TITLED.row);
+	writeEdged(brush.context, at.name, at, NAME);
 }
 
 /** Who and what the requests have waiting in a room, each to be drawn at its turn. */

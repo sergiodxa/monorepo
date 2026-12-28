@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Rival } from "~/app/services/game/rivals/state";
 import type { Foe } from "~/app/services/game/types";
 
 import { isAwake } from "~/app/services/game/foes";
@@ -19,10 +20,12 @@ import { iconFor } from "../items";
 import { widthOf, write } from "../lettering";
 
 import type { Brush, Scene } from "./scene";
+import type { Naming } from "./titles";
 
 import { scaleOf } from "./creatures";
 import { nameOf } from "./loot";
 import { isCreature } from "./studio";
+import { middleOf, TITLED, titleNow, writeTitle } from "./titles";
 
 /** A skull, one for each time the rival won. */
 const SKULL = [".###.", "#.#.#", "#####", ".#.#."];
@@ -71,42 +74,62 @@ function isNamed({ hero }: Pick<Scene["game"], "hero">, foe: Foe): boolean {
 	return isAwake(foe) || Math.hypot(foe.x - hero.x, foe.y - hero.y) <= READS;
 }
 
-/** The room the name of a rival and its skulls take, or null while they do not show. */
-export function nameArea({ game }: Pick<Scene, "game">, foe: Foe, top: number): Area | null {
+/** The baseline of a name over a foe, higher when its title goes under it. */
+function baselineFor(top: number, title: string | null): number {
+	let over = SKULL.length + ROW.under * 2 + (title === null ? 0 : TITLED.row);
+	return Math.max(EDGE, Math.round(top) - over);
+}
+
+/** Half of the width of all that is over a rival. */
+function halfOf({ name, rank }: Rival, title: string | null): number {
+	return Math.max(widthOf(name), rank * ROW.skull, title === null ? 0 : widthOf(title)) / 2;
+}
+
+/** The room the name of a rival, its title and its skulls take, or null while they do not show. */
+export function nameArea(
+	scene: Naming,
+	{ size }: Pick<Brush, "size">,
+	foe: Foe,
+	top: number,
+): Area | null {
+	let { game } = scene;
 	let rival = rivalOf(game.progress, foe);
 	if (rival === null || !isNamed(game, foe)) return null;
-	let baseline = Math.max(EDGE, Math.round(top) - SKULL.length - ROW.under * 2);
-	let half = Math.max(widthOf(rival.name), rival.rank * ROW.skull) / 2;
+	let title = titleNow(scene, foe, rival);
+	let baseline = baselineFor(top, title);
+	let half = halfOf(rival, title);
+	let middle = middleOf(size, game, foe.x, half * 2);
 	return {
-		left: foe.x - half,
+		left: middle - half,
 		top: baseline - ROW.letters,
-		right: foe.x + half,
-		bottom: baseline + ROW.under + SKULL.length,
+		right: middle + half,
+		bottom: baseline + (title === null ? 0 : TITLED.row) + ROW.under + SKULL.length,
 	};
 }
 
-/** Writes the name of a rival over its head, with its skulls, once it is awake or the character is near. */
-export function drawName({ context }: Brush, { game }: Scene, foe: Foe, top: number): void {
+/** Writes the name of a rival over its head, with its title as they meet and its skulls, once it is awake or the character is near. */
+export function drawName(brush: Brush, scene: Scene, foe: Foe, top: number): void {
+	let { context, size } = brush;
+	let { game } = scene;
 	let rival = rivalOf(game.progress, foe);
 	if (rival === null || !isNamed(game, foe)) return;
 	let { name, rank } = rival;
-	let baseline = Math.max(EDGE, Math.round(top) - SKULL.length - ROW.under * 2);
-	let left = Math.round(foe.x - widthOf(name) / 2);
-	let skulls = Math.round(foe.x - (rank * ROW.skull - 1) / 2);
+	let title = titleNow(scene, foe, rival);
+	let baseline = baselineFor(top, title);
+	let middle = middleOf(size, game, foe.x, halfOf(rival, title) * 2);
+	let left = Math.round(middle - widthOf(name) / 2);
+	let skulls = Math.round(middle - (rank * ROW.skull - 1) / 2);
+	let row = baseline + (title === null ? 0 : TITLED.row);
+	if (title !== null) writeTitle(brush, title, middle, row);
 	let draw = (x: number, y: number) => {
 		write(context, name, left + x, baseline + y);
 	};
 	let mark = (x: number, y: number) => {
 		for (let one = 0; one < rank; one++) {
-			for (let [row, keys] of SKULL.entries()) {
+			for (let [line, keys] of SKULL.entries()) {
 				for (let [column, key] of Array.from(keys).entries()) {
 					if (key !== "#") continue;
-					context.fillRect(
-						skulls + one * ROW.skull + column + x,
-						baseline + ROW.under + row + y,
-						1,
-						1,
-					);
+					context.fillRect(skulls + one * ROW.skull + column + x, row + ROW.under + line + y, 1, 1);
 				}
 			}
 		}

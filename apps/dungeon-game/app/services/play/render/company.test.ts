@@ -106,7 +106,11 @@ test("the sign of a request and the name of its foe stay in sight of whatever is
 	let foe = createFoe(1, "skeleton", { x: 200, y: 120 }, { floor: 1 });
 	game.room.foes = [Object.assign(foe, { request: "request-1", noticed: 1 })];
 	Object.assign(game.hero, { x: 190, y: 120 });
-	let [name, sign] = labelsOf({ game }, { x: 10, y: 5 }, { isGiant: false });
+	let [name, sign] = labelsOf(
+		{ game, time: 0, titles: () => null },
+		{ x: 10, y: 5 },
+		{ isGiant: false, size: { width: 320, height: 180, visible: 320, pixel: 1 } },
+	);
 	expect(name!.left).toBeLessThan(210);
 	expect(name!.right).toBeGreaterThan(210);
 	expect(name!.bottom).toBeLessThan(120);

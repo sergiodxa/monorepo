@@ -100,6 +100,12 @@ const PRAYER: Burst = {
 	ring: "#f8e8a0",
 };
 
+/** A foe with a name falling, whoever wanted it beaten. */
+const NAMED: Burst = {
+	bits: { count: 24, paints: [...SPARK, "#ffc648"], speed: 80, weight: -40 },
+	ring: "#ffd35a",
+};
+
 /** The color of the favor of each god that shows in a fight. */
 const FAVORS = Object.fromEntries(
 	Object.entries(LIGHTS).map(([god, paints]) => [god, [...paints]]),
@@ -195,10 +201,8 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	answered: { bits: { count: 24, paints: DUST, speed: 70, weight: 150 }, tremor: 2 },
 	"rival-met": { ring: "#ff5a48", freeze: 0.18, shake: 3 },
-	"rival-beaten": {
-		bits: { count: 24, paints: [...SPARK, "#ffc648"], speed: 80, weight: -40 },
-		ring: "#ffd35a",
-	},
+	"rival-beaten": NAMED,
+	"wanted-beaten": NAMED,
 	unveiled: {
 		bits: { count: 14, paints: ["#c8fff4", "#ff9cd0", "#ffffff"], speed: 70, weight: -30 },
 		ring: "#ffb0d8",

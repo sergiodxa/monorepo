@@ -8,9 +8,11 @@
 
 import * as s from "remix/data-schema";
 
+import type { Title } from "../rivals/titles";
 import type { FoeSpecies, PartKind, PersonId } from "../types";
 
 import { canBeRival } from "../rivals/state";
+import { TITLE_SCHEMA } from "../rivals/titles";
 import { PARTS, SPECIES } from "../types";
 
 import type { Stranger, Thing, Traveler } from "./tales";
@@ -20,8 +22,8 @@ import { ASKERS, STRANGERS, THINGS, TRAVELERS } from "./tales";
 
 /** What a person wants done. */
 export type RequestGoal =
-	/** A foe with a name of its own, beaten on its floor. */
-	| { kind: "foe"; species: FoeSpecies; name: string }
+	/** A foe with a name of its own and what people know it for, beaten on its floor. */
+	| { kind: "foe"; species: FoeSpecies; name: string; title?: Title | undefined }
 	/** Parts of monsters, brought from anywhere; the floor is one where they are found. */
 	| { kind: "bring"; part: PartKind; count: number }
 	/** Something left on a floor, brought back. */
@@ -97,6 +99,7 @@ const GOAL = s.variant("kind", {
 		kind: s.literal("foe"),
 		species: s.enum_(SPECIES).refine(canBeRival, "Never one with a place of its own"),
 		name: s.string(),
+		title: s.optional(TITLE_SCHEMA),
 	}),
 	bring: s.object({ kind: s.literal("bring"), part: s.enum_(PARTS), count: WHOLE }),
 	find: s.object({ kind: s.literal("find"), thing: THING }),

@@ -14,7 +14,10 @@ import { isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
 import { SPECIES } from "../types";
 
+import type { Title } from "./titles";
+
 import { RIVALS } from "./balance";
+import { TITLE_SCHEMA } from "./titles";
 
 /** How many times a rival has beaten the character, which stops counting at the last rank. */
 export type Rank = 1 | 2 | 3;
@@ -32,6 +35,8 @@ export interface Rival extends Vector {
 	/** The same for as long as it waits, and never used again in the playthrough. */
 	id: string;
 	name: string;
+	/** What it earned by beating the character again; the first time gives it only a name. */
+	title?: Title | undefined;
 	species: FoeSpecies;
 	/** Where the character fell, which it waits as close to as it can. */
 	floor: number;
@@ -51,9 +56,11 @@ export interface RivalLog {
 }
 
 /** What a fall left with a rival, or what beating one gave back, for the page to tell. */
-export interface RivalNews extends Pick<Rival, "floor" | "name" | "rank" | "species"> {
+export interface RivalNews extends Pick<Rival, "floor" | "name" | "rank" | "species" | "title"> {
 	/** What this is about: what it has just taken, everything it holds, or what came back. */
 	holds: Holding;
+	/** Whether it has just beaten the character again and grown, which gives it a new title. */
+	hasGrown?: true;
 	/** The rival that went away to make room for it, and the floor where it left what it held. */
 	gone?: Pick<Rival, "floor" | "name">;
 }
@@ -88,6 +95,7 @@ export function rivalsSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, R
 	let rival = s.object({
 		id: s.string(),
 		name: s.string(),
+		title: s.optional(TITLE_SCHEMA),
 		species: s.enum_(SPECIES).refine(canBeRival, "Never a rival"),
 		floor: whole,
 		room: whole,

@@ -31,6 +31,7 @@ import { grownBy } from "../foe-size";
 
 import type { Brush, Scene, Standing } from "./scene";
 import type { Tone } from "./studio";
+import type { Naming } from "./titles";
 
 import { aftermathOf } from "./aftermath";
 import { drawStars, isStunned } from "./blows";
@@ -380,12 +381,12 @@ function signHeight(foe: Foe, isGiant: boolean): number {
 }
 
 /** The room the names over the foes of a room take, those of rivals and of whoever somebody asked about. */
-export function foeNameAreas(scene: Pick<Scene, "game">, isGiant: boolean): Area[] {
+export function foeNameAreas(scene: Naming, brush: Pick<Brush, "isGiant" | "size">): Area[] {
 	return foesInSight(scene.game)
 		.filter(({ mind }) => mind?.hidden !== true)
 		.flatMap((foe) => {
-			let top = snap(foe.y - signHeight(foe, isGiant));
-			return [nameArea(scene, foe, top), wantedArea(scene, foe, top)];
+			let top = snap(foe.y - signHeight(foe, brush.isGiant));
+			return [nameArea(scene, brush, foe, top), wantedArea(scene, brush, foe, top)];
 		})
 		.filter((area) => area !== null);
 }
