@@ -20,7 +20,7 @@ import { knownSpell } from "../magic/progress";
 import { isBlocked, move, wayTo } from "../movement";
 import { isInSight, isWall } from "../world/geometry";
 
-import type { LeapNumbers, PounceNumbers, ShotNumbers } from "./ally";
+import type { LeapNumbers, PounceNumbers, ShotNumbers, StandNumbers } from "./ally";
 import type { Ally, AllyAction, AllyOrder, Dart, Teammate } from "./state";
 
 import { ALLY_EFFECTS, ALLY_TIMES, ALONE, LEASH, ORDERS, STARTS } from "./balance";
@@ -52,6 +52,9 @@ const CLOSES = 0.6;
 
 /** How far a foe has to get for an ally to drop the blow it prepares, in times its reach. */
 const GIVES_UP = 1.7;
+
+/** How near its place an ally that stands in front of the character stops, in pixels. */
+const POST = 2;
 
 /** What a foe out of sight, behind a pillar or around a corner, counts as further. */
 const AROUND = 60;
@@ -111,6 +114,41 @@ function isAroundSpot(game: Game, ally: Ally, spot: Vector, foe: Foe): boolean {
 	return isInSight(room, spot, foe) || isInSight(room, ally, foe);
 }
 
+/** The nearest foe to the character, for an ally that stands in its way; one that has noticed them goes first. */
+function threatTo(game: Game, ally: Ally, { near }: StandNumbers): Foe | null {
+	let { hero, room } = game;
+	let best: Foe | null = null;
+	let least = Infinity;
+	for (let foe of room.foes) {
+		if (!isFair(game, ally, foe) || isLeftToHero(game, foe)) continue;
+		if (distanceOf(hero, foe) > near) continue;
+		let far = distanceOf(hero, foe) * (foe === ally.target ? STAYS_ON : 1);
+		if (!isAwake(foe)) far += near;
+		if (far >= least) continue;
+		[best, least] = [foe, far];
+	}
+	return best;
+}
+
+/** Takes an ally to its place between the character and a foe, where it waits behind its shield. */
+function standBefore(
+	game: Game,
+	ally: Ally,
+	foe: Foe,
+	{ ahead, seconds }: { ahead: number; seconds: number },
+): void {
+	let { hero, room } = game;
+	let way = directionTo(hero, foe);
+	let far = Math.min(ahead, distanceOf(hero, foe) / 2);
+	let post = { x: hero.x + way.x * far, y: hero.y + way.y * far };
+	let left = distanceOf(ally, post);
+	if (left > POST && !isBlocked(game, post)) {
+		let { speed } = ally.form;
+		walk(game, ally, wayTo(room, ally, post), Math.min(speed, left / seconds), seconds);
+	}
+	ally.facing = facingOf(directionTo(ally, foe));
+}
+
 /**
  * The foe an ally goes for: the one it was sent at, the nearest around the spot it was sent to, or the
  * nearest to it that is not too far from the character.
@@ -118,6 +156,8 @@ function isAroundSpot(game: Game, ally: Ally, spot: Vector, foe: Foe): boolean {
 function chooseTarget(game: Game, ally: Ally): Foe | null {
 	let { room } = game;
 	let { order } = ally;
+	if (ally.form.stands !== undefined && order === null)
+		return threatTo(game, ally, ally.form.stands);
 	let { hunts, roams = Infinity } = ally.form;
 	let sent = order?.foe ?? null;
 	if (sent !== null && isFair(game, ally, sent) && !isLeftToHero(game, sent)) return sent;
@@ -196,6 +236,12 @@ function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
 		return;
 	}
 	if (isNear && isSeen) return;
+	let { stands } = ally.form;
+	let isWaiting = ally.action.kind === "free" && ally.action.time < (stands?.waits ?? 0);
+	if (stands !== undefined && ally.order === null && isAwake(target) && isWaiting) {
+		standBefore(game, ally, target, { ahead: stands.ahead, seconds });
+		return;
+	}
 	let way = wayTo(game.room, ally, target);
 	walk(game, ally, way, speed, seconds);
 	ally.facing = facingOf(way);
@@ -335,8 +381,10 @@ function live(game: Game, ally: Ally, seconds: number): void {
 	let isRooted = form.isRooted === true;
 	if (isRooted && order !== null) riseAt(game, ally, order);
 	if (ally.action.kind === "rise") return;
+	let isNew = ally.target === null;
 	ally.target = isBound(ally) ? null : chooseTarget(game, ally);
 	if (ally.target !== null) {
+		if (isNew && form.stands !== undefined) ally.action.time = 0;
 		if (order !== null) order.idle = 0;
 		fight(game, ally, ally.target, seconds);
 		return;

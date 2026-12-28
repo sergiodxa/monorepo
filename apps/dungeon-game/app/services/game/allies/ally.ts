@@ -177,6 +177,17 @@ export interface AuraNumbers {
 	slows: number;
 }
 
+/** How an ally that stays in front of the character places itself. */
+export interface StandNumbers {
+	/** How far from the character it stands, on the way to the nearest foe, and how near that foe has to be. */
+	ahead: number;
+	near: number;
+	/** The seconds it waits there for a foe to come before it goes out to strike it once. */
+	waits: number;
+	/** The seconds between two blows it takes for the character, once its spell has it cover them. */
+	covers: number;
+}
+
 /** What an ally that carries a standard does for everybody on the side of the character near it. */
 export interface RallyNumbers {
 	/** How far it reaches, and how far once its spell has it reach further. */
@@ -238,6 +249,8 @@ export interface AllyData {
 	tends?: TendNumbers;
 	aura?: AuraNumbers;
 	rallies?: RallyNumbers;
+	/** Where it stands while nobody sends it anywhere, for one that stays in front of the character. */
+	stands?: StandNumbers;
 	/** What it shoots, for one that attacks from far away; the others strike whoever is ahead. */
 	shot?: ShotNumbers;
 	/** How far its blow reaches all around it, once its spell has it cover an area. */

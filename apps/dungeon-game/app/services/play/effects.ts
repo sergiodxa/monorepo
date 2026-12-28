@@ -164,6 +164,12 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	charged: { ring: "#d6f0ff" },
 	linked: { bits: { count: 10, paints: SPARK, speed: 90, weight: -30 }, ring: "#fff6c0" },
+	barriered: { bits: { count: 9, paints: SPARK, speed: 120 }, ring: "#ffe090", freeze: 0.03 },
+	splintered: {
+		bits: { count: 18, paints: ["#f4f0f4", "#b8b0c0", "#78708c"], speed: 170 },
+		ring: "#d8f0b0",
+		freeze: 0.05,
+	},
 	deflected: { bits: { count: 12, paints: SPARK, speed: 140 }, ring: "#ffb060", freeze: 0.05 },
 	covered: { bits: { count: 10, paints: SPARK, speed: 120 }, ring: "#dce4f0", freeze: 0.05 },
 	warded: { bits: { count: 8, paints: FAVORS.athena, speed: 80 }, ring: LIGHTS.athena[1] },

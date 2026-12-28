@@ -28,6 +28,7 @@ import { METEOR } from "~/app/services/game/magic/branches/fire/balance";
 import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance";
 import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
 import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
+import { GAZE } from "~/app/services/game/magic/branches/protection/balance";
 import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
 import { SILK, WEB } from "~/app/services/game/magic/branches/threads/balance";
 import { BANNER, CRY, TERROR } from "~/app/services/game/magic/branches/war/balance";
@@ -171,6 +172,7 @@ describe("what hurts is as wide as it looks", () => {
 		["the ground of a wider banner", SPELL_ANIMATIONS.banner.wide, BANNER.wider],
 		["the landing of a banner", SPELL_ANIMATIONS.banner.impact, BANNER.lands],
 		["a terror", SPELL_ANIMATIONS.terror.impact, TERROR.radius],
+		["what a gaze sees", SPELL_ANIMATIONS["medusa-gaze"].impact, GAZE.places[2].radius],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

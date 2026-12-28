@@ -25,6 +25,7 @@ import { LIGHTNING_DRAWING } from "./lightning";
 import { NATURE_DRAWING } from "./nature";
 import { NECROMANCY_DRAWING } from "./necromancy";
 import { PORTAL_DRAWING } from "./portals";
+import { PROTECTION_DRAWING } from "./protection";
 import { RUNE_DRAWING } from "./runes";
 import { THREAD_DRAWING } from "./threads";
 import { WAR_DRAWING } from "./war";
@@ -49,6 +50,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	threads: THREAD_DRAWING,
 	portals: PORTAL_DRAWING,
 	war: WAR_DRAWING,
+	protection: PROTECTION_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

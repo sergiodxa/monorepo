@@ -46,6 +46,7 @@ import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_DRAWING } from "./light-elemental";
 import { LIVING_ARMOR_DRAWING } from "./living-armor";
 import { MAGE_DRAWING } from "./mage";
+import { MARBLE_WARRIOR_DRAWING } from "./marble-warrior";
 import { RAISED_DRAWING } from "./raised";
 import { SENTINEL_DRAWING } from "./sentinel";
 import { SHADOW_DRAWING } from "./shadow";
@@ -81,6 +82,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	"giant-spider": GIANT_SPIDER_DRAWING,
 	"winged-messenger": WINGED_MESSENGER_DRAWING,
 	"standard-bearer": STANDARD_BEARER_DRAWING,
+	"marble-warrior": MARBLE_WARRIOR_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

@@ -19,6 +19,7 @@ Some spells call somebody who fights beside you. Each spell keeps one ally, so w
 - **The weaver**: the [[Giant Spider]] wraps one enemy after another.
 - **The messenger**: the [[Winged Messenger]] appears beside one enemy after another. No enemy goes after them.
 - **The standard**: the [[Standard-bearer]] hardly fights, and makes everybody near stronger.
+- **The marble warrior**: the [[Marble Warrior]] stays between the enemies and you.
 
 A [[Decoy]] takes the place of an ally too, but it only stands and draws the enemies.
 
@@ -49,7 +50,7 @@ When the ally has about a third of its life left and its spell is ready, the but
 
 ## How they fall
 
-Enemies attack your allies as well as you. They go for whoever is closest, and turn first to the bear and the golem, then to the living armor, and then to the warrior. Bosses pay them less attention. An ally shows a small bar of life for a while after each hit, and its face is beside your mana.
+Enemies attack your allies as well as you. They go for whoever is closest, and turn first to the bear and the golem, then to the marble warrior and the living armor, and then to the warrior. Bosses pay them less attention. An ally shows a small bar of life for a while after each hit, and its face is beside your mana.
 
 - Casting the spell again calls a new ally with its whole life. The one before goes away. During a fight you can do it once the ally is about to fall, and at any time with no enemy around.
 - Life does not come back by itself, except for your animals near a [[White Stag]] and for everybody near a [[Standard-bearer]].

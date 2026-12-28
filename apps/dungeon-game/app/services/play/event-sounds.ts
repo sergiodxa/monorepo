@@ -152,6 +152,8 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	deflected: ["floating-shield-impact", 0.6],
 	covered: ["living-armor-impact", 0.45],
 	tended: ["ready", 0.6],
+	barriered: ["barrier-impact", 0.7],
+	splintered: ["medusa-gaze-impact", 0.7],
 	burst: ["fireball-impact", 0.6],
 	"companion-signal": ["ready", 0.45],
 	"companion-joined": ["company-joined", 0.5],

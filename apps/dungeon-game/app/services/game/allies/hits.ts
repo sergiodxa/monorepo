@@ -24,6 +24,7 @@ import { isGreat } from "../foes/stray";
 import { tell } from "../growing";
 import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE } from "../magic/branches/darkness/balance";
+import { isWalled } from "../magic/branches/protection/fight";
 import { leaveSilk } from "../magic/branches/threads/fight";
 import { dropStandard, noteRally, rallyAt } from "../magic/branches/war/fight";
 import { SPELLBOOK } from "../magic/spells";
@@ -196,7 +197,8 @@ export function stepAnswers({ room }: Game, seconds: number): void {
  * answers too.
  */
 export function strikeAlly(game: Game, ally: Teammate, hit: Hit, from: Foe | null = null): boolean {
-	if (!isOpenToHits(ally) || !game.allies.includes(ally)) return false;
+	if (!isOpenToHits(ally) || !game.allies.includes(ally) || isWalled(game, from, ally))
+		return false;
 	let { guards, isFirm } = ally.form;
 	let front = FACINGS[ally.facing];
 	let isFacing = -(front.x * hit.direction.x + front.y * hit.direction.y) > FRONT;
@@ -244,7 +246,7 @@ export function coverHero(game: Game, hit: Hit): boolean {
 	let spot = { x: hero.x + back.x * ahead, y: hero.y + back.y * ahead };
 	if (!isBlocked({ room }, spot)) Object.assign(ally, spot);
 	ally.facing = facingOf(back);
-	ally.covers = every;
+	ally.covers = ally.form.stands?.covers ?? every;
 	game.emit("covered", ally, eventOf(ally));
 	let { by } = hit;
 	let from = by?.by === "foe" ? room.foes.find(({ id }) => id === by.id) : undefined;

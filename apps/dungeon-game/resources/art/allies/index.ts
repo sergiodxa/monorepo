@@ -23,6 +23,7 @@ import { ICE_ELEMENTAL_LOOK } from "./ice-elemental";
 import { LIGHT_ELEMENTAL_LOOK } from "./light-elemental";
 import { LIVING_ARMOR_LOOK } from "./living-armor";
 import { MAGE_LOOK } from "./mage";
+import { MARBLE_WARRIOR_LOOK } from "./marble-warrior";
 import { RAISED_LOOK } from "./raised";
 import { SENTINEL_LOOK } from "./sentinel";
 import { SHADOW_LOOK } from "./shadow";
@@ -58,6 +59,7 @@ export const ALLY_LOOKS = {
 	"giant-spider": GIANT_SPIDER_LOOK,
 	"winged-messenger": WINGED_MESSENGER_LOOK,
 	"standard-bearer": STANDARD_BEARER_LOOK,
+	"marble-warrior": MARBLE_WARRIOR_LOOK,
 } as const satisfies { readonly [Kind in AllyKind]: AllyLook };
 
 /** The names of what an ally carries; none for one that carries nothing. */

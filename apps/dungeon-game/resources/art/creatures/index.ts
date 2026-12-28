@@ -29,6 +29,7 @@ import { giantSpider } from "./giant-spider";
 import { goblin, goblinArcher } from "./goblins";
 import { guardian } from "./guardian";
 import { livingArmor } from "./living-armor";
+import { marbleWarrior } from "./marble-warrior";
 import { risen } from "./risen";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
 import { standardBearer } from "./standard-bearer";
@@ -94,5 +95,6 @@ export const CREATURES = {
 	"giant-spider": giantSpider,
 	"winged-messenger": wingedMessenger,
 	"standard-bearer": standardBearer,
+	"marble-warrior": marbleWarrior,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

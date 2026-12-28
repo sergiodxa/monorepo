@@ -20,6 +20,7 @@ import { LIGHTNING } from "./lightning/craft";
 import { NATURE } from "./nature/craft";
 import { NECROMANCY } from "./necromancy/craft";
 import { PORTAL_CRAFTS } from "./portals/craft";
+import { PROTECTION } from "./protection/craft";
 import { RUNIC_CRAFTS } from "./runes/craft";
 import { THREAD_CRAFTS } from "./threads/craft";
 import { WAR } from "./war/craft";
@@ -53,6 +54,7 @@ const CRAFTED: { readonly [Id in keyof Branches]: Crafts<Id> } = {
 	threads: THREAD_CRAFTS,
 	portals: PORTAL_CRAFTS,
 	war: WAR,
+	protection: PROTECTION,
 };
 
 /** Joins one part of every branch. */

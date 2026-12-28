@@ -33,6 +33,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - ![](/images/items/branch-threads.png) **Threads** slow and hold, and share wounds: [[Needle]], [[Web]], [[Tied Fates]] and the [[Giant Spider]], which fights beside you.
 - ![](/images/items/branch-portals.png) **Portals** take you, your enemies and what flies somewhere else: [[Blink]], [[Swap]], [[Two Doors]] and the [[Winged Messenger]], who fights beside you.
 - ![](/images/items/branch-war.png) **War** gives strength to your side and takes it from the others: [[Battle Cry]], [[Banner]], [[Terror]] and the [[Standard-bearer]], who comes with you.
+- ![](/images/items/branch-protection.png) **Protection** keeps danger away: [[Barrier]], [[Wall of Shields]], [[Gaze of Medusa]] and the [[Marble Warrior]], who stands in front of you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 

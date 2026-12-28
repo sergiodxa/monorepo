@@ -17,6 +17,7 @@ import { FACINGS } from "~/app/services/game/combat";
 import { isGuarding, isTired, signalOf } from "~/app/services/game/foes";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { moveOf } from "~/app/services/game/foes/state";
+import { isStone } from "~/app/services/game/foes/stone";
 import { furyOf } from "~/app/services/game/styles/lair/craft";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { isHidden as isCovered } from "~/app/services/game/world/conditions";
@@ -175,8 +176,9 @@ function drawRoused({ context }: Brush, foe: Foe, time: number): void {
 	context.globalAlpha = 1;
 }
 
-/** The color a foe of the first floors takes from what slows, poisons or soaks it. */
-function tintOf(foe: Foe): "slowed" | "poisoned" | "soaked" | null {
+/** The color a foe of the first floors takes from what slows, poisons or soaks it, or from being stone. */
+function tintOf(foe: Foe): "slowed" | "poisoned" | "soaked" | "stone" | null {
+	if (isStone(foe)) return "stone";
 	if (foe.slowed > 0) return "slowed";
 	if (foe.poisoned > 0) return "poisoned";
 	return isSoaked(foe) ? "soaked" : null;

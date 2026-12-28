@@ -35,11 +35,13 @@ import {
 	statsOf,
 	turningPointOf,
 } from "./foes/state";
+import { soften, standStill } from "./foes/stone";
 import { canStray, comeRound, land, pickRival } from "./foes/stray";
 import { hasteOf, quench } from "./foes/traits";
 import { isSentry } from "./growing";
 import { THEFT } from "./growth/balance";
 import { VEIL } from "./magic/branches/illusion/balance";
+import { holdBack, landSent, meetShields } from "./magic/branches/protection/fight";
 import { move } from "./movement";
 import { craftOf } from "./styles/crafts";
 import { touchAt, touchDetail } from "./styles/detail";
@@ -369,17 +371,20 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 	if (foe.species === "forerunner") equip(game, foe);
 	if (isGreat) withstand(game, foe, seconds);
 	fade(foe, seconds);
+	soften(foe, step);
 	let { action } = foe;
 	action.time += seconds;
 	let isBusy = action.kind === "windup" || action.kind === "charge" || action.kind === "act";
 	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
 	pickQuarry(game, foe);
 	loseSight(game, foe);
-	if (!runAway(game, foe, seconds)) {
+	let from = { x: foe.x, y: foe.y };
+	if (!standStill(foe) && !runAway(game, foe, seconds)) {
 		if (craftOf(foe.species)?.step?.(game, foe, seconds) !== true) stepAction(game, foe, seconds);
 		stepRites(game, foe, seconds);
 	}
 	if (foe.action.kind !== "yield") separate(game, foe);
+	holdBack(game, foe, from, seconds);
 	if (isGreat && foe.action.kind !== "yield") standClear(game, foe, seconds);
 	stepMarks(game, foe, seconds);
 	if (!isGreat) return;
@@ -441,10 +446,12 @@ function landAstray(game: Game, arrow: Arrow, direction: Vector): boolean {
 export function stepArrows(game: Game, seconds: number): void {
 	let flying = game.arrows.filter((arrow) => {
 		if (arrow.shot !== undefined) return flyShot(game, arrow, seconds);
+		let from = { x: arrow.x, y: arrow.y };
 		arrow.x += arrow.velocity.x * seconds;
 		arrow.y += arrow.velocity.y * seconds;
 		let outside = arrow.x < 0 || arrow.y < 0 || arrow.x > SCREEN.width || arrow.y > SCREEN.height;
 		if (outside || isWall(game.room, arrow.x, arrow.y)) return false;
+		if (!meetShields(game, arrow, from)) return false;
 		turnAside(game, arrow);
 		if (arrow.turned !== undefined) return flyTurned(game, arrow);
 
@@ -454,7 +461,8 @@ export function stepArrows(game: Game, seconds: number): void {
 				(other) => Math.hypot(other.x - arrow.x, other.y - 4 - arrow.y) < SPACE.arrow + 2,
 			);
 			if (foe === undefined) return true;
-			game.returnHit(foe, direction);
+			if (arrow.sent === undefined) game.returnHit(foe, direction);
+			else landSent(game, foe, arrow.sent, direction);
 			return false;
 		}
 

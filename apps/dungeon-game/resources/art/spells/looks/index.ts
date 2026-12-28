@@ -23,6 +23,7 @@ import { LIGHTNING_LOOK } from "./lightning";
 import { NATURE_LOOK } from "./nature";
 import { NECROMANCY_LOOK } from "./necromancy";
 import { PORTAL_LOOK } from "./portals";
+import { PROTECTION_LOOK } from "./protection";
 import { RUNE_LOOK } from "./runes";
 import { THREAD_LOOK } from "./threads";
 import { WAR_LOOK } from "./war";
@@ -47,6 +48,7 @@ export const BRANCH_LOOKS: { readonly [Id in keyof Branches]: BranchLook<Id> } =
 	threads: THREAD_LOOK,
 	portals: PORTAL_LOOK,
 	war: WAR_LOOK,
+	protection: PROTECTION_LOOK,
 };
 
 /** The icon of each spell for its slot and the menus, sixteen pixels wide. */

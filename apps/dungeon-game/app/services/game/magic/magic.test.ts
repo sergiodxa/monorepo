@@ -67,7 +67,7 @@ interface ArenaOptions {
 const CARRIED: ReadonlyArray<SpellId> = ["enchanted-edge", "floating-shield"];
 
 /** The spells that act at once over a place and leave nothing there. */
-const BURSTS: ReadonlyArray<SpellId> = ["battle-cry", "terror"];
+const BURSTS: ReadonlyArray<SpellId> = ["battle-cry", "terror", "barrier", "medusa-gaze"];
 
 /** The spells that do their work themselves; the ones that call an ally are tried with a whole game. */
 const THROWN = SPELLS.filter(

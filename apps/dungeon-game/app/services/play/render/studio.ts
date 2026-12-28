@@ -35,7 +35,7 @@ import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { coatOf } from "~/resources/art/foe";
 import { KEEPER } from "~/resources/art/keeper";
-import { RAISED_TINT, STATE_TINTS } from "~/resources/art/spells/marks";
+import { RAISED_TINT, STATE_TINTS, STONE_TINT } from "~/resources/art/spells/marks";
 import { DETAIL, snap } from "~/resources/art/sprite";
 import { EFFECTS, effectsOf, FOE_EFFECTS } from "~/resources/art/studio/effects";
 import { orderOf } from "~/resources/art/studio/orders";
@@ -50,12 +50,13 @@ import { escortedPicturesOf, picturesOf } from "./companions/pictures";
 export const STUDIO = new Studio();
 
 /** What a figure is colored with: white for a hit, the color of a state, or that of one that rose again. */
-export type Tone = "flash" | "forged" | "raised" | keyof typeof STATE_TINTS;
+export type Tone = "flash" | "forged" | "raised" | "stone" | keyof typeof STATE_TINTS;
 
 /** The colors a figure or what it holds takes for each tone, and how much of it. */
 const TINTS: Readonly<Record<Tone, { color: string; strength: number }>> = {
 	...STATE_TINTS,
 	raised: RAISED_TINT,
+	stone: STONE_TINT,
 	flash: { color: "#ffffff", strength: 1 },
 	forged: { color: "#ffa040", strength: 0.62 },
 };

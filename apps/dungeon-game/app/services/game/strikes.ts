@@ -114,6 +114,7 @@ import { spoilsOf } from "./loot";
 import { isEnchanted } from "./magic/boons";
 import { ECLIPSE } from "./magic/branches/darkness/balance";
 import { forgedHit, isDeflected, noteForged } from "./magic/branches/forge/fight";
+import { chiselOn, isShielded, shatter } from "./magic/branches/protection/fight";
 import { shareFate } from "./magic/branches/threads/fight";
 import { noteRally, noteRoused, rallyAt, rousedHit } from "./magic/branches/war/fight";
 import { takenIn } from "./named/having";
@@ -230,7 +231,7 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 	}
 	hero.stamina = outcome.stamina;
 	let isReached = outcome.result === "stopped" || outcome.result === "wounded";
-	if (isReached && (isDeflected(game, hit) || coverHero(game, landed))) {
+	if (isReached && (isShielded(game, hit) || isDeflected(game, hit) || coverHero(game, landed))) {
 		hero.safe = HURT.safe;
 		return "blocked";
 	}
@@ -728,8 +729,9 @@ export function hurt(
 	let team = joinFight(game, foe, harm, bite);
 	let rally = OWN.has(harm) ? rallyAt(game, game.hero) : 1;
 	let insight = insightOn(game.progress, foe.species, game.floor);
+	let help = rally * chiselOn(foe, marks);
 	let wet = throughWater(foe, coming.damage);
-	let raised = coming.power * team * insight * rally * wet;
+	let raised = coming.power * team * insight * help * wet;
 	let landed = meet(game, foe, { ...unguarded(foe, coming), power: raised }, harm);
 	if (landed === null) return false;
 	let verdict = verdictOf(foe, landed.damage, game.floor);
@@ -776,6 +778,7 @@ export function hurt(
 		return false;
 	}
 	noteTogether(game, foe, { rally, team });
+	shatter(game, foe, marks);
 	tellStruck(game, foe, harm, {
 		near: nearHero(game) + (surprise ? 1 : 0),
 		isUnseen: isStealthy,
@@ -792,7 +795,7 @@ export function hurt(
 		foe.life = Math.max(
 			harm === "companion" ? leftToHero(foe) : 0,
 			foe.life -
-				biteOf(foe, bite * kept * team * insight * rally * wetBite(foe, wet), {
+				biteOf(foe, bite * kept * team * insight * help * wetBite(foe, wet), {
 					factor,
 					power: power * factor,
 				}),

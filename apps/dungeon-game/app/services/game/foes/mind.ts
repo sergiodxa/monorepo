@@ -130,6 +130,10 @@ export interface FoeMind {
 	confused: { left: number; at: Foe | null; blows: Stray; dizzy: number } | null;
 	/** Its fear: the seconds left, whether it leaves its armor open, and whether it passes to others. */
 	afraid: { left: number; isBare: boolean; spreads: boolean } | null;
+	/** The stone it is made of: the seconds left, the power its pieces fly with, and the seconds it is slow after it. */
+	stone: { left: number; shards: number; slows: number } | null;
+	/** Seconds until it can turn to stone again. */
+	supple: number;
 	/** Seconds until a great foe can hesitate again. */
 	firm: number;
 	/** Seconds until the character's gear answers its blows on allies again, and until that can stun it. */
@@ -180,6 +184,8 @@ export function createMind(
 		quarry: null,
 		confused: null,
 		afraid: null,
+		stone: null,
+		supple: 0,
 		firm: 0,
 		answered: { any: 0, stun: 0 },
 		opened: null,

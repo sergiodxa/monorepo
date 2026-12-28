@@ -27,6 +27,7 @@ import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
 import type { Library } from "./library";
 import type { Boon } from "./magic/boons";
+import type { SentBack } from "./magic/branches/protection/fight";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { NoticeLog } from "./notices";
@@ -351,6 +352,8 @@ export interface Arrow extends Vector {
 	power: number;
 	/** Whether a well-timed block sent it back at the foes. */
 	returned: boolean;
+	/** The spell that sent it back, with the power it lands with; a block leaves it out. */
+	sent?: SentBack;
 	/** The ally of wind that turned it, and whether it sent it back at the foes. */
 	turned?: { by: Ally; goesBack: boolean };
 	/** What a foe's shot looks like; a missing one is a plain arrow. */
@@ -1179,6 +1182,8 @@ export interface GameEvent extends Vector {
 		| "warded"
 		| "deflected"
 		| "tended"
+		| "barriered"
+		| "splintered"
 		| "covered"
 		| "thundered"
 		| "primed"

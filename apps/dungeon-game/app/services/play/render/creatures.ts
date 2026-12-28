@@ -15,6 +15,7 @@ import { isBoss } from "~/app/services/game/foes/bosses";
 import { isAshes } from "~/app/services/game/foes/falls";
 import { SPECIES } from "~/app/services/game/foes/species";
 import { isTired, signalOf } from "~/app/services/game/foes/state";
+import { isStone } from "~/app/services/game/foes/stone";
 import { isEmptyHanded } from "~/app/services/game/foes/throws";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { POSES } from "~/resources/art/creatures/creature";
@@ -125,6 +126,7 @@ const STIRS = 0.6;
 export function toneOf(foe: Foe): Tone | null {
 	let { action, burning, poisoned, slowed } = foe;
 	if (action.kind === "stagger" && action.time < FLASH) return "flash";
+	if (isStone(foe)) return "stone";
 	if (burning > 0) return "burning";
 	if (slowed > 0) return "slowed";
 	if (poisoned > 0) return "poisoned";

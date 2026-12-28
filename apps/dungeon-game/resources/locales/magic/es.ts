@@ -18,6 +18,7 @@ import lightning from "./es/lightning";
 import nature from "./es/nature";
 import necromancy from "./es/necromancy";
 import portals from "./es/portals";
+import protection from "./es/protection";
 import runes from "./es/runes";
 import threads from "./es/threads";
 import war from "./es/war";
@@ -42,6 +43,7 @@ const BRANCHES = {
 	threads,
 	portals,
 	war,
+	protection,
 };
 
 export default {
