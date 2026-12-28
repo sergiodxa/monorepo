@@ -1263,6 +1263,96 @@ const CLOCKWORK_BIRD: Pieces = {
 	up: [{ row: 6, column: -6, grid: BRASS_BIRD }],
 };
 
+/** A band around the head, tied at the back with its two ends loose. */
+const HEADBAND: Pieces = {
+	down: [
+		{
+			row: 5,
+			bobs: true,
+			grid: [".oxxxxxxxxxxxXo.", ".oXXxxxxxxXXXXo."],
+		},
+	],
+	side: [
+		{
+			row: 5,
+			column: -3,
+			bobs: true,
+			grid: [
+				"....oxxxxxxxxxxxxo.",
+				"..ooxxXxxxxxxxxXXo.",
+				".oxxXo.............",
+				"oxXooxo............",
+				".oo.oXo............",
+				".....o.............",
+			],
+		},
+	],
+	up: [
+		{
+			row: 5,
+			bobs: true,
+			grid: [
+				".oxxxxxxxxxxxXo.",
+				".oXXxxxxxxxXXXo.",
+				".....oxXXxo.....",
+				".....oxooXo.....",
+				"....oxXo.oXo....",
+				"....ooo...oo....",
+			],
+		},
+	],
+};
+
+/** The stripes of a sailor's shirt. */
+const STRIPES: Pieces = {
+	down: [{ row: 15, grid: ["....qq....qq....", "................", ".....qqqqqq....."] }],
+	side: [{ row: 15, grid: ["........qqqq....", "................", ".........qqq...."] }],
+	up: [{ row: 15, grid: ["....qqqqqqqq....", "................", ".....qqqqqq....."] }],
+};
+
+/** A trident, with the hand that holds it. */
+const TRIDENT: Grid = [
+	"o..o..o",
+	"no.n.on",
+	"no.n.on",
+	"mo.m.om",
+	"moomoom",
+	"ommmmMo",
+	".oomoo.",
+	...Array.from({ length: 10 }, () => "..oko.."),
+	"..osso.",
+	"..osSo.",
+	...Array.from({ length: 8 }, () => "..oko.."),
+	"...o...",
+];
+
+/** The trident, as tall as whoever leans on it. */
+const TRIDENT_IN_HAND: Pieces = {
+	down: [{ row: -4, column: 13, grid: TRIDENT }],
+	side: [{ row: -4, column: 12, grid: TRIDENT }],
+	up: [{ row: -4, column: -4, grid: flip(TRIDENT) }],
+};
+
+/** A fish hung by its tail. */
+const FISH: Grid = [
+	"oo.oo",
+	"oiIIo",
+	".oIo.",
+	"oiIIo",
+	"oiiIo",
+	"oiiIo",
+	"oioIo",
+	".oIo.",
+	"..o..",
+];
+
+/** The catch of the day, at the hand that carries it. */
+const FISH_IN_HAND: Pieces = {
+	down: [{ row: 16, column: -2, grid: FISH }],
+	side: [{ row: 16, column: 2, grid: FISH }],
+	up: [{ row: 16, column: 13, grid: FISH }],
+};
+
 /** The clothes of somebody without armor. */
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
@@ -1281,6 +1371,7 @@ export type PersonId =
 	| "cobbler"
 	| "ema"
 	| "ilan"
+	| "adventurer-21"
 	| Stranger;
 
 /** Everybody in the town, by the id the rules give them. */
@@ -1634,6 +1725,30 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 			J: "#b07828",
 			x: "#e8e0c8",
 		},
+	},
+	"adventurer-21": {
+		look: {
+			hair: "braids",
+			hairColor: "chestnut",
+			skin: "tan",
+			eyes: "blue",
+			cloth: "white",
+			paint: null,
+		},
+		pieces: [STRIPES, HEADBAND, FISH_IN_HAND, TRIDENT_IN_HAND],
+		colors: {
+			x: "#38c0b0",
+			X: "#187878",
+			q: "#305090",
+			d: "#287888",
+			D: "#184858",
+			n: "#f8e0a0",
+			m: "#d0a048",
+			M: "#886028",
+			i: "#d8f0f8",
+			I: "#78a8c8",
+		},
+		hasTrousers: true,
 	},
 	"keeper-guild": {
 		look: {
@@ -2043,6 +2158,8 @@ const CARRIED: ReadonlySet<Pieces> = new Set([
 	MASK_IN_HAND,
 	CLOCKWORK_BIRD,
 	SATCHEL,
+	TRIDENT_IN_HAND,
+	FISH_IN_HAND,
 ]);
 
 /** Folded legs, which take the place of the standing ones of somebody on their knees. */

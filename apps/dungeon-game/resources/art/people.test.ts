@@ -7,7 +7,6 @@
 
 import { expect, test } from "vitest";
 
-import { GUILDMATES } from "~/app/services/game/guildmates/cast";
 import { TRAVELERS } from "~/app/services/game/requests/tales";
 
 import { BONE_HOUND, SHEEPDOG } from "./hounds";
@@ -20,9 +19,9 @@ import {
 	personPalette,
 } from "./people";
 
-test("the town has six neighbors, twenty adventurers, four keepers and a carrier", () => {
+test("the town has six neighbors, twenty-one adventurers, four keepers and a carrier", () => {
 	expect(PERSON_IDS.filter((id) => id.startsWith("neighbor-"))).toHaveLength(6);
-	expect(PERSON_IDS.filter((id) => id.startsWith("adventurer-"))).toHaveLength(20);
+	expect(PERSON_IDS.filter((id) => id.startsWith("adventurer-"))).toHaveLength(21);
 	expect(PERSON_IDS.filter((id) => id.startsWith("keeper-"))).toHaveLength(4);
 	expect(PERSON_IDS).toContain("carrier");
 });
@@ -62,7 +61,10 @@ test("the child is shorter than the rest", () => {
 	}
 });
 
-test.each(GUILDMATES)("%s is whole in every pose of a fight, and shorter on their knees", (id) => {
+/** Everybody of the Guild who fights. */
+const ADVENTURERS = PERSON_IDS.filter((id) => id.startsWith("adventurer-"));
+
+test.each(ADVENTURERS)("%s is whole in every pose of a fight, and shorter on their knees", (id) => {
 	let palette = personPalette(id);
 	let { kneel, walk, ...poses } = fighterFrames(id);
 	let views = [kneel, walk, ...Object.values(poses)].flatMap((sides) => Object.values(sides));
@@ -77,7 +79,7 @@ test.each(GUILDMATES)("%s is whole in every pose of a fight, and shorter on thei
 });
 
 test("whoever wears trousers keeps them on their knees", () => {
-	for (let id of ["adventurer-6"] as const) {
+	for (let id of ["adventurer-6", "adventurer-21"] as const) {
 		let palette = personPalette(id);
 		for (let [frame] of Object.values(fighterFrames(id).kneel)) {
 			let knees = Array.from(frame!.slice(-4).join(""), (key) => palette[key]);
