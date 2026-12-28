@@ -11,10 +11,11 @@ export default {
 	spells: {
 		"battle-cry": {
 			name: "Grito de guerra",
-			about: "Un grito que empuja a quien está cerca. Tus próximos cuatro golpes pegan más fuerte.",
+			about:
+				"Un grito que empuja a quien está cerca. Tus próximos golpes pegan más fuerte, y mientras tanto recibís menos.",
 			effects: {
 				push: "Empuja más lejos.",
-				endure: "Fortalece seis golpes.",
+				endure: "Fortalece ocho golpes.",
 			},
 		},
 		banner: {

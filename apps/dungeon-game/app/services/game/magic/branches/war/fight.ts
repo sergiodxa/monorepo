@@ -47,6 +47,11 @@ export function rousedHit({ hero }: Pick<Game, "hero">, swing?: number): Roused 
 	return { power: 1 + CRY.share * (cry.power - 1), bite: CRY.bite };
 }
 
+/** What the last cry leaves of the power of a hit on the character, while some of its blows wait. */
+export function steadied({ hero }: Pick<Game, "hero">): number {
+	return boonOf(hero, "battle-cry") === null ? 1 : CRY.steady;
+}
+
 /**
  * Spends the cry on a blow that has landed, once for each swing. One that shoved nobody trains its spell with
  * the first of them.

@@ -38,7 +38,7 @@ export const WAR = branch({
 				{ level: 20, effect: "stamina" },
 			],
 			numbers: {
-				power: { from: 2.2, to: 3.6 },
+				power: { from: 2.7, to: 4.3 },
 				mana: { from: 16, to: 22 },
 				cooldown: { from: 13, to: 11 },
 				chant: 0,
@@ -72,7 +72,7 @@ export const WAR = branch({
 				{ level: 35, effect: "area" },
 			],
 			numbers: {
-				power: { from: 1.3, to: 1.6 },
+				power: { from: 1.6, to: 2 },
 				mana: { from: 40, to: 44 },
 				cooldown: { from: 42, to: 36 },
 				chant: 1.5,

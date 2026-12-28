@@ -11,10 +11,11 @@ export default {
 	spells: {
 		"battle-cry": {
 			name: "Battle Cry",
-			about: "A shout that shoves whoever is close. Your next four blows hit harder.",
+			about:
+				"A shout that shoves whoever is close. Your next blows hit harder, and until then you take less.",
 			effects: {
 				push: "It shoves further.",
-				endure: "It strengthens six blows.",
+				endure: "It strengthens eight blows.",
 			},
 		},
 		banner: {

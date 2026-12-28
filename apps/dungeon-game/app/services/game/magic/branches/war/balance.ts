@@ -7,10 +7,18 @@
 
 /**
  * The battle cry: how far it is heard, how many blows it makes stronger, before and after there are more, the
- * seconds they can wait, the share of what its power has over 1 that each of them gains, and the life each
- * takes besides.
+ * seconds they can wait, the share of what its power has over 1 that each of them gains, the life each takes
+ * besides, and what is left of the power of a hit on the character while some of them wait.
  */
-export const CRY = { radius: 48, blows: 4, more: 6, time: 8, share: 0.7, bite: 0.35 } as const;
+export const CRY = {
+	radius: 48,
+	blows: 6,
+	more: 8,
+	time: 10,
+	share: 0.9,
+	bite: 0.5,
+	steady: 0.7,
+} as const;
 
 /**
  * The banner: how near it somebody has to be, before and after it reaches further, its seconds, before and
@@ -26,7 +34,7 @@ export const BANNER = {
 	ahead: 24,
 	aside: 1,
 	lands: 32,
-	gains: 0.3,
+	gains: 0.4,
 	stamina: 14,
 } as const;
 

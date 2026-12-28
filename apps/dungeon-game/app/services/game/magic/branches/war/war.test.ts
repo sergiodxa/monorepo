@@ -20,7 +20,7 @@ import { wither } from "../../../allies/hits";
 import { createAlly } from "../../../allies/state";
 import { NO_CONTROLS } from "../../../engine";
 import { isAfraid, scare } from "../../../foes/fear";
-import { strikeFoe } from "../../../strikes";
+import { strikeFoe, strikeHero } from "../../../strikes";
 import { SPELLBOOK } from "../../spells";
 
 import { BANNER, CRY, TERROR } from "./balance";
@@ -100,7 +100,7 @@ describe("Battle cry", () => {
 		expect(shoved[1]).toBeGreaterThan(shoved[0]!);
 	});
 
-	test("makes four blows stronger, and six from level 10", () => {
+	test("makes some blows stronger, and more from level 10", () => {
 		for (let [level, blows] of [
 			[1, CRY.blows],
 			[10, CRY.more],
@@ -128,6 +128,19 @@ describe("Battle cry", () => {
 			for (let foe of game.room.foes) expect(strike(game, foe, swing)).toBeCloseTo(1 + CRY.bite);
 		}
 		expect(strike(game, firstFoe(game), CRY.blows + 1)).toBeCloseTo(1);
+	});
+
+	test("takes force from what hits the character until its last blow is spent", () => {
+		let suffer = (game: Game) => {
+			let { condition, protection } = game.hero.armor;
+			game.hero.safe = 0;
+			return strikeHero(game, { power: protection * condition * 1.3, direction: { x: 0, y: 1 } });
+		};
+		let game = warrior("battle-cry");
+		cast(game, "battle-cry");
+		expect(suffer(game)).toBe("stopped");
+		run(game, CRY.time);
+		expect(suffer(game)).toBe("wounded");
 	});
 
 	test("ends by itself when no blow comes", () => {
