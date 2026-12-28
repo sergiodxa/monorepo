@@ -36,12 +36,15 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - ![](/images/items/branch-protection.png) **Protection** keeps danger away: [[Barrier]], [[Wall of Shields]], [[Gaze of Medusa]] and the [[Marble Warrior]], who stands in front of you.
 - ![](/images/items/branch-body.png) **Body** is for whoever fights up close: [[Far Fist]], [[Hard Skin]], [[Frenzy]] and [[Castor]], who fights beside you.
 - ![](/images/items/branch-sound.png) **Sound** hurts little and stuns a lot: [[Echo]], [[Boom]], [[Resonance]] and the [[Celestial Llama]], which fights beside you.
+- ![](/images/items/branch-energy.png) **Energy** is magic of no element, worth the same against everybody: [[Energy Orb]], [[Energy Beam]], [[Overflow]] and the [[Energy Spirit]], which fights beside you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 
 ## Mana
 
 You start with {{magic.MANA.full}} points. They return at {{magic.MANA.perSecond}} a second, starting {{magic.MANA.delay}} second after the last spell. The magic attribute gives you more mana and brings it back faster. A night in bed and a camp fill the bar, and a [[Mana potion]] gives back half of it in the middle of a fight.
+
+[[Energy Beam]] is the only spell that is paid by the second: the mana in the table is what it takes for each one you hold it.
 
 Each spell also has a wait before you can cast it again, even with mana to spare. That is why three different spells are better than one.
 

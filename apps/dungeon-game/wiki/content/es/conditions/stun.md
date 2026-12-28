@@ -13,7 +13,7 @@ Un enemigo aturdido no se mueve, no ataca y no se defiende. Es el mejor momento 
 - Con sonido: un [[Estruendo]] y los pasos de una [[Llama celestial]] desde su primer nivel, un [[Eco]] desde el nivel 10 y una [[Resonancia]] desde el nivel 20.
 - Con hechizos de rayo desde el nivel 5: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
 - Con [[Géiser]] desde el primer nivel, y con [[Maremoto]] contra una pared desde el nivel 10.
-- Con [[Roca]], [[Rayo de luz]] y [[Curación]] desde el nivel 5, con [[Frenesí]], [[Huracán]] y [[Lluvia de espadas]] desde el nivel 10, y con [[Terremoto]] y [[Círculo rúnico]] desde el nivel 20.
+- Con [[Roca]], [[Rayo de luz]] y [[Curación]] desde el nivel 5, con [[Frenesí]], [[Huracán]] y [[Lluvia de espadas]] desde el nivel 10, y con [[Terremoto]], [[Círculo rúnico]] y [[Desborde]] desde el nivel 20.
 - Con algunos de tus [[Aliados]], cada tanto: un [[Elemental de trueno]] o [[Cástor]] desde el nivel 5 de su hechizo; un [[Gólem (hechizo)|gólem]], un [[Halcón]], un [[Doble]] o un [[Cíclope|cíclope]] desde el nivel 10; y un [[Esqueleto arquero]], un [[Oso]], un [[Elemental de hielo]] o una [[Armadura viviente]] desde el nivel 20. Una [[Sombra]] y quien traigas con [[Alzar caído]] lo hacen desde el nivel 35.
 - Con el golpe que termina una [[Invisibilidad]] desde el nivel 10, y con [[Confusión]] desde el nivel 20, cuando se les pasa.
 - Con la seda de una [[Telaraña]] o de una [[Araña gigante]], que deja a un enemigo igual de quieto.

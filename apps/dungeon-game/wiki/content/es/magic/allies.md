@@ -9,7 +9,7 @@ icon: /images/items/skeleton-warrior.png
 Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un aliado, así que con tres de ellos andás con una pequeña compañía.
 
 - **Esqueletos**: el [[Esqueleto guerrero]], el [[Esqueleto arquero]] y el [[Esqueleto mago]].
-- **Elementales**: el [[Gólem (hechizo)]], el [[Elemental de fuego]], el [[Elemental de hielo]], el [[Elemental de trueno]], el [[Elemental de aire]], el [[Elemental de luz]] y la [[Sombra]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
+- **Elementales**: el [[Gólem (hechizo)]], el [[Elemental de fuego]], el [[Elemental de hielo]], el [[Elemental de trueno]], el [[Elemental de aire]], el [[Elemental de luz]], la [[Sombra]] y el [[Espíritu de energía]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
 - **Los alzados**: [[Alzar caído]] trae de vuelta al último enemigo que venciste, con sus propios ataques.
 - **Animales**: el [[Lobo (hechizo)|Lobo]], el [[Halcón]], el [[Oso]] y el [[Ciervo blanco]].
 - **La valquiria**: la [[Valquiria]] salta sobre los enemigos con su lanza, y te trata una herida cuando estás por caer.
@@ -90,6 +90,6 @@ El trofeo de un jefe sigue pidiendo un último golpe tuyo.
 - Llamalos antes de abrir la puerta de una sala difícil, y dejá que vuelva el maná.
 - Pegá de vez en cuando, aunque sea de lejos, para que sigan enteros.
 - Mandá al guerrero, al oso, al gólem o a la armadura viviente contra el enemigo más fuerte, y ocupate del resto.
-- Que siempre haya alguien entre los enemigos y quienes pelean de lejos. El arquero, el mago y el halcón tienen poca vida.
+- Que siempre haya alguien entre los enemigos y quienes pelean de lejos. El arquero, el mago, el halcón y el espíritu de energía tienen poca vida.
 - Dejá que abran la pelea. Un enemigo ocupado con un aliado te muestra la espalda.
 - Si vas a elegir uno solo de estos hechizos, llevá al guerrero si te quedás lejos y al arquero si peleás de cerca.

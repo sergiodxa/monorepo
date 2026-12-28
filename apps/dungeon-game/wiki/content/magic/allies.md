@@ -9,7 +9,7 @@ icon: /images/items/skeleton-warrior.png
 Some spells call somebody who fights beside you. Each spell keeps one ally, so with three of them you go around with a small company.
 
 - **Skeletons**: the [[Skeleton Warrior]], the [[Skeleton Archer]] and the [[Skeleton Mage]].
-- **Elementals**: the [[Golem (spell)]], the [[Fire Elemental]], the [[Ice Elemental]], the [[Thunder Elemental]], the [[Air Elemental]], the [[Light Elemental]] and the [[Shadow]]. Only one of them comes with you at a time: calling another sends the first one away.
+- **Elementals**: the [[Golem (spell)]], the [[Fire Elemental]], the [[Ice Elemental]], the [[Thunder Elemental]], the [[Air Elemental]], the [[Light Elemental]], the [[Shadow]] and the [[Energy Spirit]]. Only one of them comes with you at a time: calling another sends the first one away.
 - **The raised**: [[Raise the Fallen]] brings back the last enemy you beat, with its own attacks.
 - **Animals**: the [[Wolf (spell)|Wolf]], the [[Hawk]], the [[Bear]] and the [[White Stag]].
 - **The valkyrie**: the [[Valkyrie]] leaps at enemies with her spear, and treats a wound of yours when you are about to fall.
@@ -90,6 +90,6 @@ The trophy of a boss still asks for a last blow of your own.
 - Call them before opening the door to a hard room, and let the mana come back.
 - Strike now and then, even from far away, so they stay whole.
 - Send the warrior, the bear, the golem or the living armor at the strongest enemy, and take care of the rest yourself.
-- Keep somebody between the enemies and those who fight from far away. The archer, the mage and the hawk have little life.
+- Keep somebody between the enemies and those who fight from far away. The archer, the mage, the hawk and the energy spirit have little life.
 - Let them open the fight. An enemy busy with an ally shows you its back.
 - With only one spell to choose, take the warrior if you stay away and the archer if you fight up close.

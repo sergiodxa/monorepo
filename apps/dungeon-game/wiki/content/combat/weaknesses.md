@@ -14,7 +14,9 @@ Every hit does one type of damage, and every enemy is weak to one type. Hit it w
 
 {{table damage}}
 
-Your fists do blunt damage, and so does [[Far Fist]] with any weapon. [[Enchanted Edge]], [[Floating Shield]] and [[Rain of Swords]] do the damage of the weapon you hold. The type is all that changes: a weapon keeps its power, its reach and its speed.
+Your fists do blunt damage, and so does [[Far Fist]] with any weapon. [[Enchanted Edge]], [[Floating Shield]] and [[Rain of Swords]] do the damage of the weapon you hold. Energy is the only type that no enemy is weak to and none resists: it is worth the same against everybody.
+
+The type is all that changes: a weapon keeps its power, its reach and its speed.
 
 ## What each enemy is weak to
 

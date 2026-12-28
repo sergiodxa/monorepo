@@ -36,12 +36,15 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-protection.png) La **protección** mantiene lejos el peligro: [[Barrera]], [[Muro de escudos]], [[Mirada de Medusa]] y el [[Guerrero de mármol]], que se para delante tuyo.
 - ![](/images/items/branch-body.png) El **cuerpo** es para quien pelea de cerca: [[Puño lejano]], [[Piel dura]], [[Frenesí]] y [[Cástor]], que pelea a tu lado.
 - ![](/images/items/branch-sound.png) El **sonido** lastima poco y aturde mucho: [[Eco]], [[Estruendo]], [[Resonancia]] y la [[Llama celestial]], que pelea a tu lado.
+- ![](/images/items/branch-energy.png) La **energía** es magia sin elemento, que vale lo mismo contra todos: [[Orbe de energía]], [[Rayo de energía]], [[Desborde]] y el [[Espíritu de energía]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 
 ## Maná
 
 Empezás con {{magic.MANA.full}} puntos. Vuelven a {{magic.MANA.perSecond}} por segundo, desde {{magic.MANA.delay}} segundo después del último hechizo. El atributo magia te da más maná y hace que vuelva más rápido. Una noche en la cama y un campamento llenan la barra, y una [[Poción de maná|poción de maná]] te devuelve la mitad en medio de una pelea.
+
+El [[Rayo de energía]] es el único hechizo que se paga por segundo: el maná de la tabla es lo que gasta por cada uno que lo mantenés.
 
 Además, cada hechizo tiene una espera antes de que puedas lanzarlo otra vez, aunque te sobre maná. Por eso tres hechizos distintos son mejores que uno.
 
