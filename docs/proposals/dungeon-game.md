@@ -1340,6 +1340,9 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - A king has a life bar, as bosses do.
 - What a king summons, and what splits off a slime, gives experience and crystals but no items. Leaving a king
   alive to go on fighting is a risk the player chooses.
+- The king of the skeletons is a lich, which is why it can raise them. Goblins and skeletons have mages too.
+- The slime king is huge. Each hit takes slimes off it, and it shrinks until it is the size of any other slime.
+- The rat king leads a great many weak rats, small enough for many to fit in a room.
 
 **Proposed**
 
@@ -1356,6 +1359,26 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   among them. An iPad has not been measured.
 - Each floor with a safe zone has one hall, so there is somewhere to rest and repair near it. It is a room added
   to the floor, and the others stay where its seed put them. A taken floor has no hall of its own.
+
+- There are twelve kings, two for each stratum and two that turn up in any. In the Abyss any of them can come:
+
+| Stratum           | King           | Whom it calls                              | How it fights                                             |
+| ----------------- | -------------- | ------------------------------------------ | --------------------------------------------------------- |
+| Caves             | Goblin king    | Goblins, their archers and mages           | Hides behind its own, and flees when left alone           |
+|                   | Lich           | Skeletons, their archers, guards and mages | Raises again the ones that fell                           |
+| Buried forest     | Wasp queen     | Wasps                                      | Flies, and sends them diving all at once                  |
+|                   | Toad king      | Giant toads                                | Leaps and crushes, and pulls with its tongue              |
+| Flooded ruins     | Triton king    | Tritons and fishmen                        | Throws its trident and pushes with waves                  |
+|                   | Lizardman king | Lizardmen                                  | Fights behind a shield, and makes them advance in a line  |
+| Forge of the deep | Orc king       | Orcs                                       | Fights in front, and its shout makes them furious         |
+|                   | Imp king       | Imps                                       | Vanishes and appears elsewhere, and throws fire from afar |
+| Frozen underworld | Wight king     | Wights and wisps                           | Slow and armored, and chills whoever is close             |
+|                   | Oni king       | Smaller oni                                | Swings a huge club that breaks the floor                  |
+| Any               | Slime king     | Nobody: it sheds slimes                    | Leaps and crushes, less and less as it shrinks            |
+|                   | Rat king       | Rats                                       | Weak by itself, never alone                               |
+
+- Species whose boss already rules them have no king: wolves, spiders, minotaurs and hydras. Neither do machines,
+  dragons, whose grown ones lead the whelps, or foes that live alone.
 
 ### Wanderers
 
