@@ -55,7 +55,7 @@ En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante 
 
 ## Cofres
 
-Cada nido tiene uno. El {{percent world.ROOMS.chest.chance}} de los pisos tiene otro, en una sala común o con trampas. Está siempre en el mismo lugar, y se vuelve a llenar todos los días. Ocupa su lugar en el piso: nadie puede pararse encima, pero las flechas y los hechizos le pasan por arriba. Lo que tienen adentro está en [[items/chests|Cofres]].
+Cada nido tiene uno. El {{percent world.ROOMS.chest.chance}} de los pisos tiene otro, en una sala común o con trampas. Están siempre en el centro de la misma sala, y se vuelven a llenar todos los días. Un cofre ocupa su lugar en el piso: nadie puede pararse encima, pero las flechas y los hechizos le pasan por arriba. Lo que tienen adentro está en [[items/chests|Cofres]].
 
 ## Vetas de cristal
 

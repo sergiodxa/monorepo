@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/fireball.png
 ---
 
-Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a time, each with its own button.
+Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a time, each with its own button. To change their buttons, open **Spells** in the pause, choose one and then the button you want it on.
 
 <sortable>
 

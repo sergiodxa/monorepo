@@ -877,7 +877,7 @@ The three objects and the room for the four gods in the church are built, and th
 
 - A stratum is 15 floors, with its own enemies and rules. Level 1 reaches the city on floor 15,
   level 2 the one on floor 30, and so on.
-- Monsters are back on every trip, and bosses after 5 days. A new day fills the chests again, always in the same place, and the map marks the ones already found until they are opened. Loot uses randomness separate from the floor seed.
+- Monsters are back on every trip, and bosses after 5 days. A new day fills the chests again, always in the middle of the same room, and the map marks the ones already found until they are opened. Loot uses randomness separate from the floor seed.
 
 ### Strata
 

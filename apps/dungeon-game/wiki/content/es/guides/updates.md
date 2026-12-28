@@ -12,11 +12,12 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
+- Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
 - Los enemigos comunes tienen puntos débiles: cuando vencés a {{bestiary.spots.falls}} de una misma clase, vos y quienes te acompañan le hacen {{gain bestiary.spots.harm}} más de daño. Se cuenta aparte cada {{world.DEPTHS.stratum}} pisos, y lo que ya venciste vale. Mirá [[Bestiario]].
 
 **Cambios**
 
-- Cada [[Cofres|cofre]] está siempre en el mismo lugar, y se llena de nuevo todos los días. Cuando ya sabés dónde hay uno, el mapa chico lo marca hasta que lo abrís. En los pisos que ya conocías, los cofres pueden haberse movido por última vez.
+- Cada [[Cofres|cofre]] está siempre en el centro de la misma sala, y se llena de nuevo todos los días. Cuando ya sabés dónde hay uno, el mapa chico lo marca hasta que lo abrís. En los pisos que ya conocías, los cofres pueden haberse movido por última vez.
 - Los [[Cofres|cofres]] ya no tienen partes de monstruo. Dejan equipo más seguido, el {{percent fight.DROPS.chest.equipment}} de las veces, y si no, {{fight.DROPS.chest.coins.without}} veces más monedas. Las partes las dejan los monstruos.
 - Los [[enemies/raven|cuervos]] pelean hasta el último. Antes, cuando caía la mitad de la bandada, el resto se iba volando.
 - La [[Poción de aguante]] hace más: te llena el aguante, y por {{fight.STAMINA_POTION.lasts}} segundos nada de lo que hagas lo gasta. Antes todo costaba menos por 20 segundos.
@@ -28,6 +29,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Arreglado**
 
+- Hechizos y Opciones entran enteras en la pantalla de una computadora. En Hechizos, abajo de la lista está todo lo del que estás mirando.
 - La pausa entra entera en la pantalla: el día, las monedas, los cristales y el piso máximo ahora están debajo de tu personaje.
 - En el bestiario, al bajar con el mando o las flechas pasás por todos los grupos antes de llegar a la salida.
 - El stick derecho mueve cualquier menú que tenga más para leer de lo que muestra.

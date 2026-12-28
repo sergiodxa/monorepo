@@ -12,11 +12,12 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
+- You can change the buttons of your spells: in **Spells**, in the pause, choose one and then the button you want it on.
 - Common enemies have weak points: once you beat {{bestiary.spots.falls}} of one kind, you and whoever goes with you hurt it {{gain bestiary.spots.harm}} more. Every {{world.DEPTHS.stratum}} floors have their own count, and the ones you already beat count. See [[Bestiary]].
 
 **Changed**
 
-- Each [[Chests|chest]] is always in the same place, and fills up again every day. Once you know where one is, the small map marks it until you open it. On the floors you already knew, chests may have moved one last time.
+- Each [[Chests|chest]] is always in the middle of the same room, and fills up again every day. Once you know where one is, the small map marks it until you open it. On the floors you already knew, chests may have moved one last time.
 - [[Chests]] no longer hold monster parts. They have equipment more often, {{percent fight.DROPS.chest.equipment}} of the time, and {{fight.DROPS.chest.coins.without}} times as many coins otherwise. Parts come from monsters.
 - [[enemies/raven|Ravens]] fight to the last one. They used to fly away once half of the flock had fallen.
 - The [[Stamina potion]] does more: it fills your stamina, and for {{fight.STAMINA_POTION.lasts}} seconds nothing you do spends it. It used to make everything cost less for 20 seconds.
@@ -28,6 +29,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Fixed**
 
+- Spells and Options fit whole on the screen of a computer. In Spells, everything about the one you are looking at is under the list.
 - The pause fits whole on the screen: the day, the coins, the crystals and the deepest floor are now under your character.
 - In the bestiary, going down with a gamepad or the arrows takes you through every group before the way out.
 - The right stick moves any menu with more to read than it shows.

@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/fireball.png
 ---
 
-Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}} hechizos a la vez, cada uno con su botón.
+Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}} hechizos a la vez, cada uno con su botón. Para cambiarlos de botón, abrí **Hechizos** en la pausa, elegí uno y después el botón donde lo querés.
 
 <sortable>
 

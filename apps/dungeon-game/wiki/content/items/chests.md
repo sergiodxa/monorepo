@@ -22,7 +22,7 @@ The coins go in your bag with the rest, so you lose them too if you [[Falling|fa
 - Every nest has one: see [[Rooms and traps]].
 - {{percent world.ROOMS.chest.chance}} of the floors have another one, in a common room or one with traps.
 
-Each chest is always in the same place of the same room. You open it once a day, and the next morning it is full again.
+Each chest is always in the middle of the same room. You open it once a day, and the next morning it is full again.
 
 Once you have been in a room with a chest, on this trip or on another, the [[Controls|map]] and the small map mark it until you open it.
 
