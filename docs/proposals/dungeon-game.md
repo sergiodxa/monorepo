@@ -1183,28 +1183,56 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 - A slime splits in two when it is hit. The pieces do not split again until they have grown back, which
   they do when the character leaves the room or after some time.
-- There are variants, each with a color and a power of its own. Each stratum has one color.
+- There are variants, each with a color and a power of its own. Each style of floors has its own.
 - Meeting a golden slime shows a notice, so the player knows to hunt it quickly.
+- A slime that defeats the character becomes a slime king.
 
 **Proposed**
 
-- Besides its color, each variant has a sign inside its body, so it can be told apart without the color.
+- A floor only has the slime of its style, besides the green and the golden ones, so many colors never have to be
+  told apart at once. Each also has a sign or a shape of its own, for whoever does not see the color.
 - The pieces keep the variant of the slime they come from.
+- The powers come from a few shared pieces: what it does on touch, what it leaves behind, how it moves, what
+  protects it and how it splits.
+
+| Stratum           | Style              | Color or look           | Power                                                              |
+| ----------------- | ------------------ | ----------------------- | ------------------------------------------------------------------ |
+| Caves             | Caves              | Yellow                  | Gives a shock back to a metal weapon, unless it has just leapt     |
+|                   | Burrow             | Brown                   | Sinks into the ground and comes up under the character             |
+|                   | Catacombs          | Gray, with bones        | A skeleton comes out of it when it falls                           |
+|                   | Abandoned mine     | Teal, with crystals     | The crystals inside stop some hits, and it leaves more of them     |
+|                   | Labyrinth          | Sand                    | Rushes in a straight line, and splashes against the wall           |
+| Buried forest     | Buried forest      | Purple                  | Leaves a trail that poisons                                        |
+|                   | Wild garden        | Pink, with a flower     | Lets out pollen that slows                                         |
+|                   | Mushroom marsh     | Orange, with a cap      | Bursts in spores as it splits                                      |
+|                   | Harpies' nest      | Sky blue                | Leaps very high, and comes down on its shadow                      |
+|                   | Loom               | Silk                    | Sticks to the character until shaken off                           |
+| Flooded ruins     | Flooded ruins      | Blue                    | Grows back much sooner in water                                    |
+|                   | Swamp              | Olive                   | Hides in the mud, with only its eyes out                           |
+|                   | Sunken temple      | Turquoise               | Pushes with a wave when it lands                                   |
+|                   | Temple of serpents | Striped                 | Spits poison from afar                                             |
+|                   | Hydra's nest       | Indigo                  | Splits in three instead of two                                     |
+| Forge of the deep | Forge of the deep  | Red                     | Leaves fire behind                                                 |
+|                   | Orc fortress       | Rust, with a helmet     | The helmet stops hits until it is knocked off                      |
+|                   | Rivers of lava     | Black, cracked in fire  | Swims in lava, and is hard once it cools                           |
+|                   | Gate of demons     | Crimson, with horns     | Its pieces burst if left alone                                     |
+|                   | City of bronze     | Bronze                  | Metal in front: from behind, or with a blunt weapon                |
+| Frozen underworld | Frozen underworld  | White                   | Slows on touch                                                     |
+|                   | Cursed castle      | Wine                    | Heals with the wounds it makes                                     |
+|                   | Frozen crypt       | Almost clear            | Hardly seen until it moves, and slides on the ice                  |
+|                   | Oni mountain       | Night blue, with a horn | Its landing shakes the ground around it                            |
+|                   | Wolf's lair        | Silver, with fur        | Comes in a pack, faster the more there are                         |
+| Abyss             | Any                | Black                   | Dims the light around it, and its eyes are all that shows          |
+|                   | Dragons' lair      | Changes color           | Changes power with each color                                      |
+| Any               | Any                | Green                   | None: it leaps and splits                                          |
+|                   | Any, very rare     | Golden                  | Never attacks: it flees, does not split, and gives much experience |
+
 - The notice of the golden slime comes with a sound of its own on entering its room. It flees around the room for
   about 20 seconds, blinks during the last 5, and then sinks into the floor. The doors stay open.
-
-| Variant | Where             | Power                                                              | Weakness         |
-| ------- | ----------------- | ------------------------------------------------------------------ | ---------------- |
-| Green   | Any stratum       | None: it leaps and splits                                          | Fire             |
-| Purple  | Buried forest     | Leaves a trail that poisons                                        | Fire             |
-| Blue    | Flooded ruins     | Grows back much sooner in water                                    | Lightning        |
-| Red     | Forge of the deep | Leaves fire behind, and its pieces burst if left alone             | Water            |
-| White   | Frozen underworld | Slows on touch, and is hard until a heavy blow cracks it           | Fire, blunt hits |
-| Yellow  | Caves             | Gives a shock back to a metal weapon, unless it has just leapt     | Earth            |
-| Black   | Abyss             | Dims the light around it, and its eyes are all that shows          | Light            |
-| Golden  | Any, very rare    | Never attacks: it flees, does not split, and gives much experience | None             |
-
-- The slime king takes the variant of its stratum, and so do the slimes it sheds.
+- The slime king takes the variant of its floor, and so do the slimes it sheds.
+- The slime that defeats the character becomes a slime king as a [rival](#rivals): it keeps its variant, has a name,
+  and what it took floats inside its body. Each time it wins again it grows larger. A piece of a slime counts too.
+  A golden one never attacks, so it cannot become one.
 
 ### Weaknesses and resistances
 
