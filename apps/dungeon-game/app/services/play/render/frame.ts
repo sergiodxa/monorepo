@@ -19,7 +19,7 @@ import { DETAIL, snap } from "~/resources/art/sprite";
 import type { Fit } from "../fit";
 import type { Area, HudLayout } from "../hud-layout";
 
-import { bossBarArea, drawBossBar } from "../boss-bar";
+import { bossBarArea, bossTitleArea, drawBossBar } from "../boss-bar";
 import { companyArea, drawFellows } from "../company-hud";
 import { fellowsOf } from "../company-view";
 import { drawHud } from "../hud";
@@ -212,7 +212,7 @@ export class Renderer {
 		let fellows = fellowsOf(game);
 		let area = this.#companyArea(game);
 		if (area !== null) drawFellows(context, fellows, { area, people: artwork.people, time });
-		drawBossBar(context, game, { layout, names: bosses, time });
+		drawBossBar(context, game, { layout, names: bosses, taken: area, time });
 		context.restore();
 	}
 
@@ -249,7 +249,7 @@ export class Renderer {
 		context.translate(-origin.x, -origin.y);
 		drawGuide(brush, scene, origin);
 		drawVerdicts(brush, scene, origin);
-		let panels = this.#panelsOf(game);
+		let panels = this.#panelsOf(scene);
 		drawNotices(brush, scene, origin, panels);
 		drawCalls(brush, scene, origin);
 		let map = mapArea(game, this.hudOf(game));
@@ -299,10 +299,13 @@ export class Renderer {
 	}
 
 	/** The parts of the window the status takes, in units of the game. */
-	#panelsOf(game: Game): Area[] {
-		let boss = bossBarArea(game, this.hudOf(game));
-		let extra = [boss, this.#companyArea(game)].filter((area) => area !== null);
-		return [...panelsOf(game, this.hudOf(game)), ...extra].map((area) => this.#inGame(area));
+	#panelsOf({ bosses: names, game, time }: Scene): Area[] {
+		let layout = this.hudOf(game);
+		let boss = bossBarArea(game, layout);
+		let taken = this.#companyArea(game);
+		let title = bossTitleArea(game, { layout, names, taken, time });
+		let extra = [boss, title, taken].filter((area) => area !== null);
+		return [...panelsOf(game, layout), ...extra].map((area) => this.#inGame(area));
 	}
 
 	/** An area of the status in units of the game. */

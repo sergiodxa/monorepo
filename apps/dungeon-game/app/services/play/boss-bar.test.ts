@@ -10,11 +10,12 @@ import { describe, expect, test } from "vitest";
 
 import type { FoeSpecies } from "~/app/services/game/types";
 
+import { GUARDS } from "~/app/services/game/foes/bosses";
 import { GLYPHS } from "~/resources/art/pixel-font";
 
 import { createFight } from "../../test/foes";
 
-import { bossBarArea, bossNames, bossShown } from "./boss-bar";
+import { bossBarArea, bossNames, bossShown, bossTitleArea } from "./boss-bar";
 import { layHud, panelsOf } from "./hud-layout";
 import { translatorFor } from "./language";
 import { widthOf } from "./lettering";
@@ -64,10 +65,52 @@ describe.each([
 
 	test.each(["en", "es"] as const)("every name fits over it in %s", (language) => {
 		let bar = bossBarArea(game, layout)!;
-		for (let name of Object.values(bossNames(translatorFor(language)))) {
+		for (let { name, title } of Object.values(bossNames(translatorFor(language)))) {
 			expect(widthOf(name) + 2).toBeLessThanOrEqual(bar.right - bar.left);
-			expect(name.charAt(0)).toBe(name.charAt(0).toUpperCase());
-			for (let letter of name) expect(GLYPHS).toHaveProperty([letter]);
+			for (let text of [name, title]) expect(text).toMatch(/^\p{Lu}/u);
+			for (let letter of name + title) expect(GLYPHS).toHaveProperty([letter]);
 		}
+	});
+});
+
+describe("the title under the bar", () => {
+	let layout = layHud("wide", 427);
+	let names = bossNames(translatorFor("es"));
+
+	test("stays for a moment as the boss wakes, in the middle under its bar", () => {
+		let game = meet("hydra");
+		let bar = bossBarArea(game, layout)!;
+		let row = bossTitleArea(game, { layout, names, taken: null, time: 10 })!;
+		expect(row.top).toBe(bar.bottom);
+		expect(Math.abs(row.left + row.right - bar.left - bar.right)).toBeLessThanOrEqual(1);
+		expect(bossTitleArea(game, { layout, names, taken: null, time: 13 })).toEqual(row);
+		expect(bossTitleArea(game, { layout, names, taken: null, time: 15 })).toBeNull();
+	});
+
+	test.each([
+		["wide", 427],
+		["sideways", 316],
+		["upright", 146],
+		["upright", 106],
+	] as const)("every one has room on a %s screen", (shape, width) => {
+		let screen = layHud(shape, width);
+		for (let language of ["en", "es"] as const) {
+			let written = bossNames(translatorFor(language));
+			for (let species of GUARDS) {
+				let game = meet(species);
+				let row = bossTitleArea(game, { layout: screen, names: written, taken: null, time: 1 });
+				expect(row, `${language} ${species}`).not.toBeNull();
+				expect(row!.lines.length).toBeLessThanOrEqual(shape === "upright" ? 2 : 1);
+				expect(row!.left).toBeGreaterThanOrEqual(0);
+				expect(row!.right).toBeLessThanOrEqual(width);
+			}
+		}
+	});
+
+	test("gives way to the faces of the companions", () => {
+		let game = meet("minotaur");
+		let bar = bossBarArea(game, layout)!;
+		let taken = { ...bar, top: bar.bottom, bottom: bar.bottom + 14 };
+		expect(bossTitleArea(game, { layout, names, taken, time: 1 })).toBeNull();
 	});
 });

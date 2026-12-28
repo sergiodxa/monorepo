@@ -1,5 +1,5 @@
 /**
- * The life of a boss over the game: its name, a bar and the mark at half of it, where the boss roars and
+ * The life of a boss over the game: its name, a bar, its title as it wakes and the mark at half of it, where the boss roars and
  * fights another way. It goes at the top between the parts of the status, or under them on a narrow screen.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -20,11 +20,19 @@ import { snap } from "~/resources/art/sprite";
 import type { Area, HudLayout } from "./hud-layout";
 
 import { drawBar } from "./hud";
-import { mapArea } from "./hud-layout";
+import { mapArea, panelsOf } from "./hud-layout";
 import { widthOf, write } from "./lettering";
+import { isMeeting } from "./render/titles";
 
 /** What the bar takes from the game. */
 type Fight = Pick<Game, "place" | "room" | "rooms">;
+
+/** What the names of the bosses are written with. */
+interface Naming {
+	layout: HudLayout;
+	names: BossNames;
+	time: number;
+}
 
 /** The widest and the narrowest the bar is at the top, and how tall it is with its name, in units. */
 const SIZE = { most: 120, least: 70, height: 17 } as const;
@@ -40,6 +48,9 @@ const UNDER = { phone: 7, computer: 13 } as const;
 
 /** Where the bar is from the top of its area, and the letters of the name, by their baseline. */
 const ROWS = { name: 8, bar: 11 } as const;
+
+/** The title under the bar: how tall its line is, its baseline in it, what it leaves at each side, and its color. */
+const TITLE = { height: 11, baseline: 8, apart: 2, paint: "#ffd35a" } as const;
 
 /** The colors of the life left, light and dark, and the ones it blinks in while the boss roars. */
 const PAINT = { life: ["#ff8a6c", "#b8283c"], roar: ["#fff6cc", "#ffd35a"] } as const;
@@ -71,19 +82,74 @@ export function bossBarArea(game: Fight, layout: HudLayout): Area | null {
 	return { left, top, right: left + width, bottom: top + SIZE.height };
 }
 
-/** Writes the name with a dark edge, so it reads over any floor. */
+/** Whether two areas share any of the screen. */
+function areOver(one: Area, other: Area): boolean {
+	let isAcross = one.left < other.right && one.right > other.left;
+	return isAcross && one.top < other.bottom && one.bottom > other.top;
+}
+
+/** A title in one line, or in the two most even ones when it is wider than the room it has. */
+function linesOf(title: string, room: number): string[] {
+	let best = [title];
+	if (widthOf(title) + 2 <= room) return best;
+	let words = title.split(" ");
+	for (let at = 1; at < words.length; at++) {
+		let lines = [words.slice(0, at).join(" "), words.slice(at).join(" ")];
+		if (widestOf(lines) < widestOf(best)) best = lines;
+	}
+	return best;
+}
+
+/** How wide the widest of some lines is. */
+function widestOf(lines: ReadonlyArray<string>): number {
+	return Math.max(...lines.map((line) => widthOf(line)));
+}
+
+/** The place of a title and the lines it is written in. */
+export interface TitlePlace extends Area {
+	lines: string[];
+}
+
+/**
+ * Where the title of the boss goes, under its bar for a moment as it wakes, beside the map or else under it.
+ * It is null after that, and where the title has no room between the parts of the status.
+ */
+export function bossTitleArea(
+	game: Fight,
+	{ layout, names, taken, time }: Naming & { taken: Area | null },
+): TitlePlace | null {
+	let boss = bossShown(game);
+	let bar = bossBarArea(game, layout);
+	if (boss === null || bar === null || !hasBar(boss.species) || !isMeeting(boss, time)) return null;
+	let map = mapArea(game, layout);
+	let whole = layout.width - TITLE.apart;
+	let lines = linesOf(names[boss.species].title, whole - TITLE.apart);
+	let width = widestOf(lines) + 2;
+	let beside = map === null ? whole : map.left - TITLE.apart;
+	let isUnder = map !== null && width + TITLE.apart > beside;
+	let end = isUnder ? whole : beside;
+	let top = isUnder ? Math.max(bar.bottom, map!.bottom + TITLE.apart) : bar.bottom;
+	let middle = Math.floor((bar.left + bar.right - width) / 2);
+	let left = Math.max(TITLE.apart, Math.min(middle, end - width));
+	let area = { left, top, right: left + width, bottom: top + TITLE.height * lines.length };
+	let others = [...panelsOf(game, layout), ...(taken === null ? [] : [taken])];
+	return area.right > end || others.some((other) => areOver(area, other))
+		? null
+		: { ...area, lines };
+}
+
+/** Writes a name or a title with a dark edge, so it reads over any floor. */
 function drawName(
 	context: CanvasRenderingContext2D,
 	name: string,
-	middle: number,
-	y: number,
+	{ middle, paint, y }: { middle: number; paint: string; y: number },
 ): void {
 	let left = middle - Math.floor(widthOf(name) / 2);
 	context.fillStyle = MARK.edge;
 	for (let across of [-1, 0, 1]) {
 		for (let down of [-1, 0, 1]) write(context, name, left + across, y + down);
 	}
-	context.fillStyle = "#ffffff";
+	context.fillStyle = paint;
 	write(context, name, left, y);
 }
 
@@ -91,8 +157,9 @@ function drawName(
 export function drawBossBar(
 	context: CanvasRenderingContext2D,
 	game: Fight,
-	{ layout, names, time }: { layout: HudLayout; names: BossNames; time: number },
+	naming: Naming & { taken: Area | null },
 ): void {
+	let { layout, names, time } = naming;
 	let boss = bossShown(game);
 	let area = bossBarArea(game, layout);
 	if (boss === null || area === null || !hasBar(boss.species)) return;
@@ -106,23 +173,33 @@ export function drawBossBar(
 	context.fillRect(mark - 1, y - 1, 2, 7);
 	context.fillStyle = share > BOSS_BAR.turns ? MARK.ahead : MARK.past;
 	context.fillRect(mark - 0.5, y - 0.5, 1, 6);
-	drawName(context, names[boss.species], area.left + Math.floor(width / 2), area.top + ROWS.name);
+	let middle = area.left + Math.floor(width / 2);
+	let { name } = names[boss.species];
+	drawName(context, name, { middle, paint: "#ffffff", y: area.top + ROWS.name });
+	let row = bossTitleArea(game, naming);
+	if (row === null) return;
+	let center = Math.floor((row.left + row.right) / 2);
+	for (let [index, line] of row.lines.entries()) {
+		let y = row.top + TITLE.height * index + TITLE.baseline;
+		drawName(context, line, { middle: center, paint: TITLE.paint, y });
+	}
 }
 
-/** The name of each boss with a bar. */
-export type BossNames = Readonly<Record<GuardSpecies, string>>;
+/** The name of each boss with a bar, and its title for a line of its own. */
+export type BossNames = Readonly<Record<GuardSpecies, { name: string; title: string }>>;
 
 /** The names of one translator, kept while the language is the same. */
 const WRITTEN = new WeakMap<I18n["t"], BossNames>();
 
-/** What each boss is called, beginning with a capital as a title does. */
+/** What each boss is called. */
 export function bossNames(t: I18n["t"]): BossNames {
 	let names = WRITTEN.get(t);
 	if (names === undefined) {
 		let species = Object.keys(BOSS_BAR.life) as GuardSpecies[];
 		let written = species.map((one) => {
+			let title = t(`economy.guards.${one}`);
 			let name = t(`economy.species.${one}.one`);
-			return [one, name.charAt(0).toUpperCase() + name.slice(1)] as const;
+			return [one, { name, title: title.charAt(0).toUpperCase() + title.slice(1) }] as const;
 		});
 		names = Object.fromEntries(written) as BossNames;
 		WRITTEN.set(t, names);

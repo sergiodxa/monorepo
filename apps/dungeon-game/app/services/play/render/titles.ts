@@ -30,15 +30,20 @@ const PAINT = "#ece3cd";
 /** When each foe was first seen awake, in seconds of the page. */
 const WOKE = new WeakMap<Foe, number>();
 
+/** Whether a foe woke only a moment ago, which is as long as a title stays. Asking about one awake starts its time. */
+export function isMeeting(foe: Foe, time: number): boolean {
+	let since = WOKE.get(foe) ?? time;
+	WOKE.set(foe, since);
+	return time - since < TITLED.stays;
+}
+
 /** The title to write under the name of a foe now, or null once it was read or for one without any. */
 export function titleNow({ time, titles }: Naming, foe: Foe, of: Titled): string | null {
 	if (!isAwake(foe)) {
 		WOKE.delete(foe);
 		return titles(of);
 	}
-	let since = WOKE.get(foe) ?? time;
-	WOKE.set(foe, since);
-	return time - since < TITLED.stays ? titles(of) : null;
+	return isMeeting(foe, time) ? titles(of) : null;
 }
 
 /** The middle of a name over a foe, moved so the whole of it fits in the window. */

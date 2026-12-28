@@ -200,14 +200,22 @@ export default {
 		wanderer:
 			"The {$one} will be on floor {$floor} on day {$day}, and only that day. There is just one of it. Whoever beats it keeps a good piece of equipment and a large crystal.",
 	},
+	/** What each boss is called after its name. It tells the kind of creature, and stays true on any floor. */
+	guards: {
+		minotaur: "the Minotaur of the Labyrinth",
+		arachne: "the Venom Weaver",
+		hydra: "the Hydra of Many Heads",
+		talos: "the Bronze Giant",
+		fenrir: "the Wolf of the Long Winter",
+	},
 	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
 	trophies: {
 		minotaur:
-			"The Minotaur only bows to a blow that was held back first. Charge the last one, and see what it leaves you.",
+			"Asterion, the Minotaur, only bows to a blow that was held back first. Charge the last one, and see what it leaves you.",
 		arachne:
 			"Arachne never lets go of her mantle, except for whoever dances with her. Land the last hit right as you come out of a roll.",
 		hydra:
-			"No blade ever got the best piece of the Hydra. They say it leaves it to magic. Keep some mana for the end.",
+			"No blade ever got the best piece of Lerna, the Hydra. They say she leaves it to magic. Keep some mana for the end.",
 		talos:
 			"Talos has a nail in his heel that holds everything in. From the front you'll never see it. End him from behind.",
 		fenrir:
@@ -216,9 +224,9 @@ export default {
 	/** What an adventurer says of a boss that is back: how it fights from half of its life on. */
 	bosses: {
 		minotaur: {
-			same: "The Minotaur is back on floor {$floor}, as you left it: at half its life it will bring the ceiling down.",
+			same: "Asterion, the Minotaur, is back on floor {$floor}, as you left him: at half his life he will bring the ceiling down.",
 			furious:
-				"The Minotaur is back on floor {$floor}, with an axe this time. At half its life it swings and swings. Wait until it tires.",
+				"Asterion, the Minotaur, is back on floor {$floor}, with an axe this time. At half his life he swings and swings. Wait until he tires.",
 		},
 		arachne: {
 			same: "Arachne is back on floor {$floor}. At half her life she calls her brood and climbs up, like before. Watch the shadow.",
@@ -226,9 +234,9 @@ export default {
 				"Arachne is back on floor {$floor}, and hungrier. At half her life she lunges again and again. Save your stamina for it.",
 		},
 		hydra: {
-			same: "The Hydra is back on floor {$floor}. At half its life it calls its eels and spits three times, like before.",
+			same: "Lerna, the Hydra, is back on floor {$floor}. At half her life she calls her eels and spits three times, like before.",
 			furious:
-				"The Hydra is back on floor {$floor}, with every head awake. At half its life its breath crosses the room. Don't stay in front.",
+				"Lerna, the Hydra, is back on floor {$floor}, with every head awake. At half her life her breath crosses the room. Don't stay in front.",
 		},
 		talos: {
 			same: "They lit Talos again on floor {$floor}. At half his life he calls the imps and his fists burn in a line, like before.",
@@ -322,9 +330,9 @@ export default {
 		"marble-dancer": { one: "marble dancer", many: "marble dancers", gender: "n" },
 		"hollow-shepherd": { one: "hollow shepherd", many: "hollow shepherds", gender: "n" },
 		guardian: { one: "floor guardian", many: "floor guardians", gender: "n" },
-		minotaur: { one: "Minotaur", many: "Minotaurs", gender: "n" },
+		minotaur: { one: "Asterion", many: "Asterions", gender: "n" },
 		arachne: { one: "Arachne", many: "Arachnes", gender: "n" },
-		hydra: { one: "Hydra", many: "Hydras", gender: "n" },
+		hydra: { one: "Lerna", many: "Lernas", gender: "n" },
 		talos: { one: "Talos", many: "Taloses", gender: "n" },
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "n" },
 		forerunner: { one: "forerunner", many: "forerunners", gender: "n" },

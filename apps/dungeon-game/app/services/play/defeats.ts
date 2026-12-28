@@ -9,21 +9,15 @@
 
 import type { I18n } from "@sdxc/i18n";
 
-import type { GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { GameEvent } from "~/app/services/game/types";
+
+import { hasBar } from "~/app/services/game/foes/bosses";
 
 import type { Play } from "./play";
 
 import { bossNames } from "./boss-bar";
 import { statusOf } from "./hud-layout";
 import { goodsText, titleLine } from "./rivals";
-
-/** The bosses whose name is their own; the others are called by what they are, as any of their kind. */
-const NAMED_BOSSES: ReadonlyArray<GameEvent["species"]> = [
-	"arachne",
-	"talos",
-	"fenrir",
-] satisfies GuardSpecies[];
 
 /** How long a message stays, and how long it takes to go, in seconds. */
 export const DEFEAT_TIME = { stays: 3.2, leaves: 0.3 } as const;
@@ -68,12 +62,11 @@ export function defeatWords({
 			note: t("rivals.banner.tell", { from: t(`people.${from}.name`) }),
 		});
 	}
-	if (kind === "boss-gone" && NAMED_BOSSES.includes(species)) {
-		return (t) => ({
-			fell: t("rivals.banner.fell", { name: bossNames(t)[species as GuardSpecies] }),
-			title: null,
-			note: null,
-		});
+	if (kind === "boss-gone" && species !== undefined && hasBar(species)) {
+		return (t) => {
+			let { name, title } = bossNames(t)[species];
+			return { fell: t("rivals.banner.fell", { name }), title, note: null };
+		};
 	}
 	return null;
 }

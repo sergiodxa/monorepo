@@ -82,7 +82,7 @@ describe("in words", () => {
 		expect(lorePage(t, { species: "talos", weak: [], resists: [], immune: ["fire"] })).toEqual({
 			name: "Talos",
 			weakness: "?",
-			about: "Immune to fire damage. You have not found what it is weak to yet.",
+			about: "The Bronze Giant. Immune to fire damage. You have not found what it is weak to yet.",
 		});
 		expect(
 			lorePage(translatorFor("es"), { species: "wasp", weak: ["ice"], resists: [], immune: [] })

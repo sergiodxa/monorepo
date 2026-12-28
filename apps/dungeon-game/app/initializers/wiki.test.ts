@@ -22,8 +22,8 @@ describe("the wiki", () => {
 	test.each([
 		["/wiki", "en", "Dungeon Game Wiki"],
 		["/wiki/es", "es", "Wiki de Dungeon Game"],
-		["/wiki/enemies/hydra", "en", "Hydra"],
-		["/wiki/es/enemies/hydra", "es", "Hidra"],
+		["/wiki/enemies/hydra", "en", "Lerna"],
+		["/wiki/es/enemies/hydra", "es", "Lerna"],
 		["/wiki/places/ruins", "en", "The flooded ruins"],
 	])("answers %s", async (path, language, title) => {
 		let { body, response } = await get(path);

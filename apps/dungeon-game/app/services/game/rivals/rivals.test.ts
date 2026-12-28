@@ -6,18 +6,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRandom } from "@sdxc/random";
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import type { Stirring } from "../economy/state";
 import type { Durable, Foe, FoeSpecies, GameEvent, Progress } from "../types";
 
+import en from "../../../../resources/locales/en";
+import es from "../../../../resources/locales/es";
 import { createFight, run } from "../../../test/foes";
 import { growthAt, readyProgress } from "../../../test/game";
 import { ScriptedPlayer } from "../../../test/scripted-player";
 import { BAGS, CRYSTAL_VALUES, DAY } from "../balance";
 import { newEconomy } from "../economy/state";
 import { Game, NO_CONTROLS } from "../engine";
+import { GUARDS } from "../foes/bosses";
 import { createFoe } from "../foes/create";
 import { plainShield, plainWeapon } from "../gear";
 import { missionRooms } from "../growing";
@@ -623,4 +627,15 @@ describe("the titles", () => {
 		let titled = raiseRival({ ...rival, title: { id: "third.undefeated" } }, 1, { x: 1, y: 1 });
 		expect(titled).toEqual(plain);
 	});
+});
+
+test("no foe is ever given the name of a boss", () => {
+	let bosses = [en, es].flatMap(({ economy }) => GUARDS.map((id) => economy.species[id].one));
+	expect(new Set(bosses).size).toBeGreaterThanOrEqual(GUARDS.length);
+	for (let species of ["skeleton", "wolf", "spider", "goblin", "sprite", "golem"] as const) {
+		let taken: string[] = [];
+		while (taken.length < 120) taken.push(nameFor(createRandom(1), species, taken));
+		expect(new Set(taken).size).toBe(120);
+		expect(taken.filter((name) => bosses.includes(name))).toEqual([]);
+	}
 });

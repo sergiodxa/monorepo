@@ -135,9 +135,11 @@ describe.each(LANGUAGES)("in %s", (language) => {
 	});
 });
 
-test("a boss and a wanderer go by their name alone", () => {
+test("a boss goes by its name and its title, and a wanderer by its name alone", () => {
 	let t = translatorFor("es");
-	expect(blowText(t, blowBy({ species: "hydra", strong: true }))).toBe("Hidra");
+	expect(blowText(t, blowBy({ species: "hydra", strong: true }))).toBe(
+		"Lerna, la hidra de muchas cabezas",
+	);
 	expect(blowText(t, blowBy({ species: "bellringer", strong: true }))).toBe("Campanero");
 	expect(blowText(t, blowBy({ species: "spider", strong: true, isChampion: true }))).toBe(
 		"Araña, al mando de su sala",

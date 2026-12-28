@@ -91,10 +91,19 @@ describe("the words", () => {
 		});
 	});
 
-	test("are for the bosses with a name of their own, and for no other", () => {
-		let words = defeatWords(event("boss-gone", { species: "fenrir" }))!(t);
-		expect(words).toEqual({ fell: "Derrotaste a Fenrir", title: null, note: null });
-		expect(defeatWords(event("boss-gone", { species: "minotaur" }))).toBeNull();
+	test.each([
+		["minotaur", "Derrotaste a Asterión", "El minotauro del laberinto"],
+		["arachne", "Derrotaste a Aracne", "La tejedora de veneno"],
+		["hydra", "Derrotaste a Lerna", "La hidra de muchas cabezas"],
+		["talos", "Derrotaste a Talos", "El gigante de bronce"],
+		["fenrir", "Derrotaste a Fenrir", "El lobo del largo invierno"],
+	] as const)("of %s are its own name and title", (species, fell, title) => {
+		let words = defeatWords(event("boss-gone", { species }))!(t);
+		expect(words).toEqual({ fell, title, note: null });
+	});
+
+	test("are for no other foe", () => {
+		expect(defeatWords(event("boss-gone", { species: "forerunner" }))).toBeNull();
 		expect(defeatWords(event("fell", { species: "skeleton" }))).toBeNull();
 	});
 });

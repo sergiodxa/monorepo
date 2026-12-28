@@ -359,6 +359,11 @@ function categoriesOf(species: FoeSpecies): string[] {
 	return [ENEMIES, ...(home === undefined || home === role ? [] : [home]), role];
 }
 
+/** What kind of creature a boss is, which many people look it up by, when its name does not say it. */
+function kindOf(species: FoeSpecies, { wiki }: Words): string[] {
+	return species === "minotaur" || species === "hydra" ? [wiki.bossKinds[species]] : [];
+}
+
 /**
  * Joins what the game knows of an enemy with the text written about it. The one who waits at the end of the
  * story is a spoiler by name, which keeps them out of the lists.
@@ -373,7 +378,7 @@ export function enemyPage(species: FoeSpecies, language: Language, text: string)
 		title,
 		body: text,
 		categories: categoriesOf(species),
-		aliases: plural === title ? [] : [plural],
+		aliases: [...(plural === title ? [] : [plural]), ...kindOf(species, words)],
 		...(isBoss(species) ? { template: "boss" } : {}),
 		icon: routes.enemyPicture.href({ species, posture: "rest" }),
 		...groupOf(species),

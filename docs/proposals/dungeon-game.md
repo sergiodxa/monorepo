@@ -891,9 +891,9 @@ Each stratum changes how the player fights, through one rule of its own:
 
 | Stratum           | Its rule                                                 | Boss     |
 | ----------------- | -------------------------------------------------------- | -------- |
-| Caves             | Darkness: the character sees only what is near           | Minotaur |
+| Caves             | Darkness: the character sees only what is near           | Asterion |
 | Buried forest     | Enemies hide, and poison drains stamina                  | Arachne  |
-| Flooded ruins     | Shallow water slows movement and spreads lightning       | Hydra    |
+| Flooded ruins     | Shallow water slows movement and spreads lightning       | Lerna    |
 | Forge of the deep | Heat makes heavy armor cost more stamina                 | Talos    |
 | Frozen underworld | Cold slows stamina recovery, and fallen adventurers walk | Fenrir   |
 
@@ -1109,7 +1109,22 @@ champions from floor 5.
 
 ### Bosses
 
+**Agreed**
+
+- Each of the five bosses has a name of its own and a title, always the same.
+
 **Proposed**
+
+- The name goes on the life bar, with the title under it for the first 4 seconds. The title says what creature
+  it is and stays true on any floor, since they all come back in the Abyss.
+
+| Boss     | Title                         |
+| -------- | ----------------------------- |
+| Asterion | the Minotaur of the Labyrinth |
+| Arachne  | the Venom Weaver              |
+| Lerna    | the Hydra of Many Heads       |
+| Talos    | the Bronze Giant              |
+| Fenrir   | the Wolf of the Long Winter   |
 
 - Only the five bosses that guard the stairs show a life bar, with a mark at half. Each hit that gets
   past the armor lowers it by its power, up to a fifth of the bar, and none goes past the mark at once.
@@ -1127,9 +1142,9 @@ champions from floor 5.
 
 | Boss     | Last blow                               | Trophy            | What it does                         |
 | -------- | --------------------------------------- | ----------------- | ------------------------------------ |
-| Minotaur | A charged attack, or a bow fully drawn  | Horns of Asterion | Charged attacks hit harder           |
+| Asterion | A charged attack, or a bow fully drawn  | Horns of Asterion | Charged attacks hit harder           |
 | Arachne  | Within a second of a roll               | Arachne's mantle  | Hits after a roll slow               |
-| Hydra    | A spell, and not what it leaves burning | Staff of Lerna    | Its spells poison                    |
+| Lerna    | A spell, and not what it leaves burning | Staff of Lerna    | Its spells poison                    |
 | Talos    | From behind                             | Nail of Talos     | Short sword, much harder from behind |
 | Fenrir   | His own attack given back               | Gleipnir          | Cestus whose guard gives hits back   |
 
@@ -1239,8 +1254,8 @@ champions from floor 5.
 - The title shows under the name while the foe sleeps and for 4 seconds after it wakes, in the notices, in the
   journal and in what the town says.
 - The message shows for about 3 seconds over the game, one after another, with what came back or who asked for
-  it. It leaves the character, the status and the prompts in sight, and waits when there is no room. Bosses
-  with a name of their own (Arachne, Talos and Fenrir) get it too.
+  it. It leaves the character, the status and the prompts in sight, and waits when there is no room. The five
+  bosses get it too.
 - There are three at most. When a fourth appears, the oldest one goes away and leaves what it held where
   it was.
 - The town talks about them, and the journal keeps a list with their floor and what they hold.

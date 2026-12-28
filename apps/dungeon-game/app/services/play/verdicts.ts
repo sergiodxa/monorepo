@@ -12,6 +12,9 @@ import type { DamageType } from "~/app/services/game/damage";
 import type { GameEvent } from "~/app/services/game/types";
 import type { Lore, Verdict } from "~/app/services/game/weaknesses";
 
+import { hasBar } from "~/app/services/game/foes/bosses";
+
+import { bossNames } from "./boss-bar";
 import { wordsOf } from "./economy/news";
 
 /** The word of each verdict. */
@@ -72,13 +75,14 @@ export interface LorePage {
 	about: string;
 }
 
-/** The journal's page about a species, which only tells what the player has seen. */
+/** The journal's page about a species, which only tells what the player has seen. A boss has its title first. */
 export function lorePage(t: I18n["t"], lore: Lore): LorePage {
 	let name = wordsOf(t, lore.species).one;
 	let known = VERDICTS.filter((verdict) => lore[verdict].length > 0).map((verdict) =>
 		t(`weaknesses.journal.about.${verdict}`, { types: typesText(t, lore[verdict]) }),
 	);
 	if (lore.weak.length === 0) known.push(t("weaknesses.journal.unknown"));
+	if (hasBar(lore.species)) known.unshift(`${bossNames(t)[lore.species].title}.`);
 	return {
 		name: name.charAt(0).toUpperCase() + name.slice(1),
 		weakness: lore.weak.length === 0 ? "?" : typesText(t, lore.weak),

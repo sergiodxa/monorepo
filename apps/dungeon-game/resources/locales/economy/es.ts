@@ -201,14 +201,22 @@ export default {
 		wanderer:
 			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay una sola. Quien la vence se queda con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay uno solo. Quien lo vence se queda con una buena pieza de equipo y un cristal grande.}}",
 	},
+	/** Cómo se llama cada jefe después de su nombre. Dice qué criatura es, y es cierto en cualquier piso. */
+	guards: {
+		minotaur: "el minotauro del laberinto",
+		arachne: "la tejedora de veneno",
+		hydra: "la hidra de muchas cabezas",
+		talos: "el gigante de bronce",
+		fenrir: "el lobo del largo invierno",
+	},
 	/** Cómo insinúa un aventurero el último golpe por el que un jefe deja su trofeo. */
 	trophies: {
 		minotaur:
-			"El Minotauro solo se inclina ante un golpe que primero te guardaste. Cargá el último, y mirá qué te deja.",
+			"Asterión, el minotauro, solo se inclina ante un golpe que primero te guardaste. Cargá el último, y mirá qué te deja.",
 		arachne:
 			"Aracne no suelta su manto, salvo con quien baila con ella. Dale el último golpe apenas salís de rodar.",
 		hydra:
-			"Ningún filo consiguió nunca lo mejor de la Hidra. Dicen que se lo deja a la magia. Guardate maná para el final.",
+			"Ningún filo consiguió nunca lo mejor de Lerna, la hidra. Dicen que se lo deja a la magia. Guardate maná para el final.",
 		talos:
 			"Talos tiene un clavo en el talón que le sostiene todo adentro. De frente no lo vas a ver nunca. Terminalo por la espalda.",
 		fenrir:
@@ -217,9 +225,9 @@ export default {
 	/** Lo que dice un aventurero de un jefe que volvió: cómo pelea desde la mitad de su vida. */
 	bosses: {
 		minotaur: {
-			same: "El Minotauro volvió al piso {$floor}, igual que lo dejaste: a mitad de vida va a tirar el techo abajo.",
+			same: "Asterión, el minotauro, volvió al piso {$floor}, igual que lo dejaste: a mitad de vida va a tirar el techo abajo.",
 			furious:
-				"El Minotauro volvió al piso {$floor}, y esta vez con un hacha. A mitad de vida no para de revolearla. Esperá a que se canse.",
+				"Asterión, el minotauro, volvió al piso {$floor}, y esta vez con un hacha. A mitad de vida no para de revolearla. Esperá a que se canse.",
 		},
 		arachne: {
 			same: "Aracne volvió al piso {$floor}. A mitad de vida llama a sus crías y se trepa, como antes. Mirá la sombra.",
@@ -227,9 +235,9 @@ export default {
 				"Aracne volvió al piso {$floor}, y con más hambre. A mitad de vida se abalanza una y otra vez. Guardate aguante para eso.",
 		},
 		hydra: {
-			same: "La Hidra volvió al piso {$floor}. A mitad de vida llama a sus anguilas y escupe de a tres, como antes.",
+			same: "Lerna, la hidra, volvió al piso {$floor}. A mitad de vida llama a sus anguilas y escupe de a tres, como antes.",
 			furious:
-				"La Hidra volvió al piso {$floor}, con todas las cabezas despiertas. A mitad de vida su aliento cruza la sala. No te quedes enfrente.",
+				"Lerna, la hidra, volvió al piso {$floor}, con todas las cabezas despiertas. A mitad de vida su aliento cruza la sala. No te quedes enfrente.",
 		},
 		talos: {
 			same: "Encendieron de nuevo a Talos en el piso {$floor}. A mitad de vida llama a los diablillos y sus puños queman en línea, como antes.",
@@ -321,9 +329,9 @@ export default {
 		"marble-dancer": { one: "estatua danzante", many: "estatuas danzantes", gender: "f" },
 		"hollow-shepherd": { one: "pastor hueco", many: "pastores huecos", gender: "m" },
 		guardian: { one: "guardián del piso", many: "guardianes del piso", gender: "m" },
-		minotaur: { one: "minotauro", many: "minotauros", gender: "m" },
+		minotaur: { one: "Asterión", many: "Asteriones", gender: "m" },
 		arachne: { one: "Aracne", many: "Aracnes", gender: "f" },
-		hydra: { one: "hidra", many: "hidras", gender: "f" },
+		hydra: { one: "Lerna", many: "Lernas", gender: "f" },
 		talos: { one: "Talos", many: "Talos", gender: "m" },
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "m" },
 		forerunner: { one: "precursor", many: "precursores", gender: "m" },
