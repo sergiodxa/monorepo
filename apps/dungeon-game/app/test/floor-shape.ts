@@ -16,13 +16,16 @@ import { newWorld } from "../services/game/world/memory";
 /** The deepest floor compared, past the first fifteen of the Abyss. */
 export const COMPARED = 90;
 
-/** The playthroughs compared: some new ones, and one from before the strata that had reached floor 12. */
+/**
+ * The playthroughs compared, begun while there were twenty gods, which is who the churches of their cities
+ * are drawn from: some with every floor of the strata, and one from before them that had reached floor 12.
+ */
 export const COMPARED_WORLDS: ReadonlyArray<{ seed: number; world: WorldProgress }> = [
-	{ seed: 1, world: newWorld({ seed: 1, run: "a" }) },
-	{ seed: 3, world: newWorld({ seed: 3, run: "a" }) },
-	{ seed: 42, world: newWorld({ seed: 42, run: "a" }) },
-	{ seed: 481516, world: newWorld({ seed: 481516, run: "a" }) },
-	{ seed: 7, world: { ...newWorld({ seed: 7, run: "a" }), charted: 12 } },
+	{ seed: 1, world: { ...newWorld({ seed: 1, run: "a" }), gods: 20 } },
+	{ seed: 3, world: { ...newWorld({ seed: 3, run: "a" }), gods: 20 } },
+	{ seed: 42, world: { ...newWorld({ seed: 42, run: "a" }), gods: 20 } },
+	{ seed: 481516, world: { ...newWorld({ seed: 481516, run: "a" }), gods: 20 } },
+	{ seed: 7, world: { ...newWorld({ seed: 7, run: "a" }), charted: 12, gods: 20 } },
 ];
 
 /** A number of 32 bits for a text, as five characters. */

@@ -14,9 +14,9 @@ import { PROTECTION } from "../protection";
 import type { BranchLook } from "./look";
 
 const BARRIER: Grid = [
-	".....oooooo.....",
-	"...ooyyyyyyoo...",
-	"..oyyYYYYYYyyo..",
+	".....oooooo..ooo",
+	"...ooyyyyyyooowo",
+	"..oyyYYYYYYyyoo.",
 	".oyYYyyyyyyYYYo.",
 	".oyYyBBBBBByYBo.",
 	"oyYyBwwBBwwByYBo",
@@ -27,9 +27,9 @@ const BARRIER: Grid = [
 	"oyYyBBBBBBBByYBo",
 	".oYYyBBBBBByYBo.",
 	".oYYYyyyyyyYBBo.",
-	"..oYBBYYYYBBBo..",
-	"...ooBBBBBBoo...",
-	".....oooooo.....",
+	".ooYBBYYYYBBBo..",
+	"oMoooBBBBBBoo...",
+	"ooo..oooooo.....",
 ];
 
 const WALL: Grid = [
