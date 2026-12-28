@@ -16,6 +16,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- [[Chests]] no longer hold monster parts. They have equipment more often, {{percent fight.DROPS.chest.equipment}} of the time, and {{fight.DROPS.chest.coins.without}} times as many coins otherwise. Parts come from monsters.
 - [[enemies/raven|Ravens]] fight to the last one. They used to fly away once half of the flock had fallen.
 - The [[Stamina potion]] does more: it fills your stamina, and for {{fight.STAMINA_POTION.lasts}} seconds nothing you do spends it. It used to make everything cost less for 20 seconds.
 - Your games remember the version that saved them. A device that is behind, because it was offline or the connection was slow, asks you to update to open a newer game, and keeps it safe. See [[Saving and versions]].

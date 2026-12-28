@@ -38,7 +38,7 @@ import {
 } from "./items";
 import { namesInUse, objectsInUse } from "./magic/objects";
 import { eachMonster } from "./styles/monsters";
-import { PARTS, RARITIES, WEAPON_KINDS } from "./types";
+import { RARITIES, WEAPON_KINDS } from "./types";
 
 /** The kind of equipment to make. */
 export type Shape =
@@ -412,21 +412,19 @@ export function spoilsOf(
 	return [...items, makeEquipment(random, `found-${number}`, making)];
 }
 
-/** What a chest holds: a piece of equipment or some parts, with a few coins. */
+/** What a chest holds: coins, with a piece of equipment or more of them in its place. */
 export function openChest(
 	seed: number,
 	progress: Progress,
 	{ level, taken }: Pick<Making, "level" | "taken">,
-): { item: Item; coins: number } {
+): { item: Item | null; coins: number } {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`chest-${number}`);
-	let { coins, equipment, parts } = DROPS.chest;
-	let found = Math.round(random.int(coins.from, coins.to) * (1 + (level - 1) * coins.floor));
-	if (!random.bool(equipment)) {
-		return { item: createPart(random.pick(PARTS), random.int(parts.from, parts.to)), coins: found };
-	}
+	let { coins, equipment } = DROPS.chest;
+	let found = random.int(coins.from, coins.to) * (1 + (level - 1) * coins.floor);
+	if (!random.bool(equipment)) return { item: null, coins: Math.round(found * coins.without) };
 	let making = { level, luck: DROPS.luck.chest, taken };
-	return { item: makeEquipment(random, `found-${number}`, making), coins: found };
+	return { item: makeEquipment(random, `found-${number}`, making), coins: Math.round(found) };
 }
 
 /** Whether the chest just opened also has a gem, from luck of its own, so the rest of it is the same. */

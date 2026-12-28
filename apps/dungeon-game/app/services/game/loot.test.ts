@@ -26,7 +26,17 @@ import type {
 } from "./types";
 
 import { keptOn, robBags } from "./bags";
-import { BAG_LOSS, BAGS, FIXED_STEP, LOOT, RARITY, STANDINGS, STOCK, WOUNDS } from "./balance";
+import {
+	DROPS,
+	BAG_LOSS,
+	BAGS,
+	FIXED_STEP,
+	LOOT,
+	RARITY,
+	STANDINGS,
+	STOCK,
+	WOUNDS,
+} from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
 import { createFloor, createFoe } from "./floor";
 import { barOf } from "./foes";
@@ -333,16 +343,39 @@ describe("chests", () => {
 		expect((game.hero.x - chest.x) * x + (game.hero.y - chest.y) * y).toBeLessThanOrEqual(-10);
 	});
 
-	test("open once a day, with coins and something that goes to the bag", () => {
+	test("open once a day, with coins", () => {
 		let game = below();
 		game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
 		let events = [...hold(game, { dodge: true }, 0.02), ...hold(game, {}, 0.1)];
 
-		expect(events.map(({ kind }) => kind)).toEqual(["unlocked", "looted"]);
+		expect(events[0]!.kind).toBe("unlocked");
 		expect(game.progress.coins).toBeGreaterThan(0);
-		expect(game.progress.bag.items).toHaveLength(1);
 		expect(game.progress.opened).toEqual(["1/0"]);
 		expect(game.nearby()).toBeNull();
+	});
+
+	test("hold a piece or many more coins, which it tells, and never a part of a monster", () => {
+		let { coins, equipment } = DROPS.chest;
+		let game = below();
+		let pieces = 0;
+		for (let i = 0; i < 300; i++) {
+			Object.assign(game.hero, { x: 160, y: 130, facing: "up" });
+			game.progress.opened = [];
+			game.progress.coins = 0;
+			game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
+			let events = [...hold(game, { dodge: true }, 0.02), ...hold(game, {}, 0.1)];
+			let found = game.progress.bag.items.splice(0);
+			let hasPiece = found.some((item) => "rarity" in item);
+			let told = events.find(({ kind }) => kind === "unlocked")!.coins;
+
+			expect(found.map(({ type }) => type)).not.toContain("part");
+			expect(told).toBe(hasPiece ? undefined : game.progress.coins);
+			expect(game.progress.coins).toBeGreaterThanOrEqual(
+				coins.from * (hasPiece ? 1 : coins.without),
+			);
+			if (hasPiece) pieces++;
+		}
+		expect(pieces / 300).toBeCloseTo(equipment, 1);
 	});
 
 	test("on a deep floor hold only pieces of steel and orichalcum, none of them common", () => {

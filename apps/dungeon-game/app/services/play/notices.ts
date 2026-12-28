@@ -81,6 +81,12 @@ function morningsOf(events: ReadonlyArray<GameEvent>, isHome: boolean): DayNews[
 	});
 }
 
+/** How many coins a chest had, for one with no piece of equipment to tell about. */
+function chestNotice({ coins, kind }: GameEvent): ((t: I18n["t"]) => string) | null {
+	if (kind !== "unlocked" || coins === undefined) return null;
+	return (t) => t("notices.chest", { coins });
+}
+
 /** The notices of one page, one at a time. */
 export class Notices {
 	/** The one on the page. Its text is written each time it is shown, so it follows a change of language. */
@@ -186,7 +192,7 @@ export class Notices {
 		if (found.length > 0)
 			told.main = () => lootText(this.#play.t, found, this.#play.engine.progress);
 		for (let event of events) {
-			let asked = requestNotice(event) ?? bestiaryNotice(event);
+			let asked = requestNotice(event) ?? bestiaryNotice(event) ?? chestNotice(event);
 			let text = asked === null ? this.#textOf(event) : () => asked(this.#play.t);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}
@@ -203,7 +209,16 @@ export class Notices {
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */
-	#textOf({ bill, item, kind, news, piece, potions, rival }: GameEvent): (() => string) | null {
+	#textOf({
+		bill,
+
+		item,
+		kind,
+		news,
+		piece,
+		potions,
+		rival,
+	}: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
 		if (kind === "arrived") {

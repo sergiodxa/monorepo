@@ -1341,6 +1341,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - Monsters drop a **magic crystal** whose size depends on their strength. Crystals are only good
   for selling to the Guild.
 - Monster parts, such as a fang or a hide, are rarer drops.
+- Chests hold equipment, grimoires, gems and coins, and never a part of a monster, which only its own body leaves.
 - Equipment comes from chests, bosses and fallen adventurers. Monsters that use weapons can drop
   equipment too.
 - Equipment is generated, with ranks from common to mythic.

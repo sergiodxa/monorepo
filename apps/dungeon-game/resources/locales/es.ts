@@ -173,6 +173,7 @@ export default {
 		bag: "Encontraste tu bolsa, con lo que otros dejaron.",
 		floor: "Piso {$floor}",
 		camp: "Piso {$floor}. Alguien dejó un fuego encendido acá.",
+		chest: "El cofre tenía {$coins} monedas.",
 		opened: "El pasaje queda abierto para siempre.",
 		rested: "Curaste una herida y algo de tu equipo.",
 		wornSword: "Tu espada está por romperse.",

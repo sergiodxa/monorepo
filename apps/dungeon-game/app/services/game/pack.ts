@@ -174,10 +174,10 @@ export function unlock(game: Game, chest: Fixture): void {
 	chest.isOpen = true;
 	progress.opened.push(keyOf(floor, game.current));
 	progress.coins += coins;
-	leaveItem(game, item, game.hero);
+	if (item !== null) leaveItem(game, item, game.hero);
 	leaveGems(game, gems, game.hero);
 	if (book !== null) leaveItem(game, book, aside(game, game.hero, 2));
-	game.emit("unlocked", chest);
+	game.emit("unlocked", chest, item === null ? { coins } : {});
 }
 
 /** Moves what fits of a lost bag to the character's: its coins always, crystals up to the pouch and items up to the free slots. */

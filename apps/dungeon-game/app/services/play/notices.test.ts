@@ -137,3 +137,8 @@ test("a trophy keeps its words in front of what is picked up right after it", ()
 	notices.react([event("looted", { item: createGems(1) })]);
 	expect(notices.current!.text()).not.toContain("Clavo de Talos");
 });
+
+test("a chest says how many coins it had when it had no piece of equipment", () => {
+	notices.react([event("unlocked", { coins: 45 })]);
+	expect(notices.current!.text()).toBe("El cofre tenía 45 monedas.");
+});

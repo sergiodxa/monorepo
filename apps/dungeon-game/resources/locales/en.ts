@@ -174,6 +174,7 @@ export default {
 		bag: "You found your bag, with what others left in it.",
 		floor: "Floor {$floor}",
 		camp: "Floor {$floor}. Somebody left a fire burning here.",
+		chest: "The chest had {$coins} coins.",
 		opened: "The passage is open for good.",
 		rested: "You treated a wound and some of your gear.",
 		wornSword: "Your sword is about to break.",

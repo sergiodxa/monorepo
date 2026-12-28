@@ -758,7 +758,8 @@ export const BAG_LOSS = {
 
 /**
  * What foes and chests leave: the chance a foe leaves a part of itself or what it fights with, how much
- * likelier that is on a strong and on a rare one, and what a chest holds.
+ * likelier that is on a strong and on a rare one, and what a chest holds: always coins, and `without`
+ * times as many in one with no piece of equipment.
  */
 export const DROPS = {
 	part: 0.16,
@@ -771,7 +772,7 @@ export const DROPS = {
 	wanderer: { luck: 1.8, least: "rare" },
 	/** So does the guardian of a cleared floor. */
 	guardian: { luck: 1.7, least: "rare" },
-	chest: { equipment: 0.2, parts: { from: 2, to: 4 }, coins: { from: 10, to: 25, floor: 0.12 } },
+	chest: { equipment: 0.35, coins: { from: 10, to: 25, floor: 0.12, without: 3 } },
 } as const;
 
 /**

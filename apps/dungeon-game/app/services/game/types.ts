@@ -1219,6 +1219,8 @@ export interface GameEvent extends Vector {
 	veteran?: Veteran;
 	/** What neighbors had said, with how each one ended, for `rumor-ended`. */
 	tellings?: ReadonlyArray<Telling>;
+	/** The coins of a chest without a piece of equipment, for `unlocked`. */
+	coins?: number;
 	/** The floors an event is about, for `spots-known`. */
 	floors?: Readonly<{ from: number; to: number }>;
 	/** How the trip of somebody being taken to a floor ended before it. */
