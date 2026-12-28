@@ -114,7 +114,7 @@ function Row(handle: Handle<Row.Props>) {
 					alignItems: "center",
 					boxSizing: "border-box",
 					inlineSize: "100%",
-					blockSize: ROW_HEIGHT,
+					minBlockSize: ROW_HEIGHT,
 					margin: "0",
 					padding: `${px(2)} ${px(4)}`,
 					border: "0",
@@ -222,7 +222,7 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 						flex: "1",
 						minInlineSize: "0",
 						marginInlineStart: px(5),
-						[NARROW]: { whiteSpace: "normal" },
+						whiteSpace: "normal",
 					})}
 				>
 					{name}
@@ -239,12 +239,13 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 				)}
 				<span
 					mix={css({
-						[NARROW]: { inlineSize: px(42) },
 						display: "flex",
 						flex: "none",
 						justifyContent: "end",
 						gap: px(3),
-						inlineSize: px(48),
+						minInlineSize: px(44),
+						marginInlineStart: px(4),
+						[NARROW]: { minInlineSize: px(38) },
 					})}
 				>
 					{priceText(t, offer)}
