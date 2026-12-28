@@ -20,7 +20,7 @@ El menú de pausa guarda una página por cada clase de enemigo que te cruzás. S
 | [[Errantes]] y el guardián | {{bestiary.learns.lone.weak}}            | {{bestiary.learns.lone.first}}   | {{bestiary.learns.lone.second}}   | —                               |
 | Jefes                      | {{bestiary.learns.boss.weak}}            | {{bestiary.learns.boss.first}}   | {{bestiary.learns.boss.second}}   | {{bestiary.learns.boss.immune}} |
 
-- Uno de los [[Campeones]], uno de los [[Rivales]] o un enemigo que alguien te pidió vencer vale por {{bestiary.champion}}.
+- Uno de los [[Campeones]], uno de los [[Rivales]], uno de los [[Veteranos]] o un enemigo que alguien te pidió vencer vale por {{bestiary.champion}}.
 - Hay una manera más rápida: pegarle. Lo que dice la palabra arriba del enemigo queda anotado en el momento. Mirá [[Debilidades]].
 - Las resistencias crecen con la profundidad, así que la página solo dice las de la profundidad donde te cruzaste con ese enemigo, y desde qué piso aparecen.
 
@@ -41,7 +41,7 @@ Los rumores falsos quedan tachados.
 
 ## Los que tienen nombre
 
-La segunda parte lista los [[Rivales]] que te esperan, los enemigos que alguien te pidió vencer y el errante del que ya sabés, con su título si tienen uno. Abajo están los últimos {{bestiary.fallen}} que cayeron, con su piso, el día y cuántas veces te habían vencido.
+La segunda parte lista los [[Rivales]] que te esperan, los [[Veteranos]] que viste, los enemigos que alguien te pidió vencer y el errante del que ya sabés, con su título si tienen uno. Abajo están los últimos {{bestiary.fallen}} que cayeron, con su piso, el día y cuántas veces te habían vencido.
 
 ## Dónde más aparece
 

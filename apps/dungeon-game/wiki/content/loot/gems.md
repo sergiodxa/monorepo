@@ -14,6 +14,7 @@ They are nothing like the [[Crystals]] enemies leave: those are blue and for sel
 
 - **A boss** leaves {{fight.GEMS.from.firstBoss}} the first time you beat it, and {{fight.GEMS.from.boss}} each time after that.
 - **[[Champions]]** leave {{fight.GEMS.from.champion}}.
+- **[[Veterans]]** leave {{veterans.gems}}.
 - **[[Wanderers]]** leave {{fight.GEMS.from.wanderer}}.
 - **The [[enemies/guardian|guardian]]** of a floor you cleared leaves {{fight.GEMS.from.guardian}}.
 - **[[Chests]]** have one {{percent fight.GEMS.from.chest}} of the time, besides what they always hold.

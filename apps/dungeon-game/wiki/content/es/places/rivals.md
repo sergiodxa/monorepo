@@ -33,7 +33,7 @@ Como los demás de su especie, pero pega más fuerte y aguanta muchos más golpe
 | Dos                 | Un nombre y un título: Gromak, el azote de Týr                      |
 | Tres                | Un título mayor, que reemplaza al otro: Gromak, la pesadilla de Týr |
 
-El título siempre dice algo cierto: el dios al que seguís, el lugar o el piso donde espera, qué te robó, cuántas veces te venció o qué clase de criatura es. Lo conserva hasta que crece. Lo vas a leer debajo del nombre cuando se crucen, y en tu diario. No cambia nada de la pelea.
+El título siempre dice algo cierto: el dios al que seguís, el lugar o el piso donde espera, qué te robó, cuántas veces te venció o qué clase de criatura es. Lo conserva hasta que crece. Lo vas a leer debajo del nombre cuando se crucen, y en tu diario. No cambia nada de la pelea. Uno de los [[Veteranos]] que te vence ya tenía nombre y título, y los conserva.
 
 ## Qué recuperás
 

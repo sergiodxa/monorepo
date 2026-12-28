@@ -14,6 +14,7 @@ No tienen nada que ver con los [[Cristales]] que dejan los enemigos: esos son az
 
 - **Un jefe** deja {{fight.GEMS.from.firstBoss}} la primera vez que lo vencés, y {{fight.GEMS.from.boss}} cada vez después.
 - **Los [[Campeones|campeones]]** dejan {{fight.GEMS.from.champion}}.
+- **Los [[Veteranos|veteranos]]** dejan {{veterans.gems}}.
 - **Los [[Errantes|errantes]]** dejan {{fight.GEMS.from.wanderer}}.
 - **El [[enemies/guardian|guardián]]** de un piso que limpiaste deja {{fight.GEMS.from.guardian}}.
 - **Los [[Cofres|cofres]]** tienen una el {{percent fight.GEMS.from.chest}} de las veces, además de lo de siempre.

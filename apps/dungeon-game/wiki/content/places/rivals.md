@@ -33,7 +33,7 @@ Like the rest of its kind, but it hits harder and takes many more hits. A hit do
 | Two               | A name and a title: Gromak, the Scourge of Týr                          |
 | Three             | A greater title, which replaces the other: Gromak, the Nightmare of Týr |
 
-A title tells something true: the god you follow, the place or the floor where it waits, what it stole, how many times it won, or the kind of creature it is. Once it has one, it keeps it until it grows. You read it under its name when you meet, and in your journal. It changes nothing of the fight.
+A title tells something true: the god you follow, the place or the floor where it waits, what it stole, how many times it won, or the kind of creature it is. Once it has one, it keeps it until it grows. You read it under its name when you meet, and in your journal. It changes nothing of the fight. One of the [[Veterans]] that beats you already had a name and a title, and keeps them.
 
 ## What you get back
 

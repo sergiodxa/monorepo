@@ -20,7 +20,7 @@ The pause menu keeps a page for each kind of enemy you meet. It fills in as you 
 | [[Wanderers]] and the guardian | {{bestiary.learns.lone.weak}}          | {{bestiary.learns.lone.first}}   | {{bestiary.learns.lone.second}}   | —                               |
 | Bosses                         | {{bestiary.learns.boss.weak}}          | {{bestiary.learns.boss.first}}   | {{bestiary.learns.boss.second}}   | {{bestiary.learns.boss.immune}} |
 
-- One of the [[Champions]], one of the [[Rivals]] or an enemy somebody asked you to beat counts as {{bestiary.champion}}.
+- One of the [[Champions]], one of the [[Rivals]], one of the [[Veterans]] or an enemy somebody asked you to beat counts as {{bestiary.champion}}.
 - There is a faster way: hit it. What the word over the enemy tells you is written down at once. See [[Weaknesses]].
 - Resistances grow with depth, so the page only tells the ones of the depth where you met that enemy, and from which floor they show.
 
@@ -41,7 +41,7 @@ False rumors stay crossed out.
 
 ## The ones with a name
 
-The second part lists the [[Rivals]] that wait for you, the enemies people asked you to beat and the wanderer you know about, with their title if they have one. Below are the last {{bestiary.fallen}} that fell, with their floor, the day and how many times they had beaten you.
+The second part lists the [[Rivals]] that wait for you, the [[Veterans]] you have seen, the enemies people asked you to beat and the wanderer you know about, with their title if they have one. Below are the last {{bestiary.fallen}} that fell, with their floor, the day and how many times they had beaten you.
 
 ## Where else it shows
 
