@@ -723,6 +723,17 @@ export default {
 		done: "Done",
 		count: "{$done} of {$count} so far.",
 		floor: "So far you got to floor {$floor}.",
+		/** The job as the pause shows it, away from the Guild. */
+		page: {
+			open: "Jobs",
+			title: "Jobs and requests",
+			guild: "From the Guild",
+			none: "You have none. The Guild's board changes every day.",
+			stranger: "To take jobs, sign up at the Guild first.",
+			outbreak: "It is for the outbreak on floor {$floor}.",
+			left: ".input {$count :number}\n.match $count\none {{{$count} day left.}}\n* {{{$count} days left.}}",
+			handIn: "It's done: get paid at the Guild's counter.",
+		},
 	},
 	/** What the town thinks of the character, always in words. */
 	standing: {

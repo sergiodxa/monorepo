@@ -45,4 +45,4 @@ La segunda parte lista los [[Rivales]] que te esperan, los [[Veteranos]] que vis
 
 ## Dónde más aparece
 
-Los trabajos del Gremio, el tablón de la calle y la gente que te pide ayuda muestran el dibujo del enemigo que nombran. Desde el diario, un trabajo, un pedido o un rival abre su página.
+Los trabajos del Gremio, el tablón de la calle y la gente que te pide ayuda muestran el dibujo del enemigo que nombran. Desde **Trabajos**, en la pausa, un trabajo o un favor abre su página, y un rival la abre desde el diario.

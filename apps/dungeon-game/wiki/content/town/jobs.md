@@ -18,6 +18,7 @@ The board of [[The Guild]] pays you for things you would do below anyway, and it
 - You can have one at a time, outbreaks included.
 - It only counts what you do after you take it.
 - You have to hand it in at the Guild, in town or in a [[Cities|city]] below, before its last day ends. If you did the work but did not get there in time, you missed it.
+- In the pause, **Jobs** shows the one you have: how much is done, where to find what it asks for, how many days are left and what it pays. The favors you said yes to are there too.
 - If you give one up, the board does not offer it again that day.
 
 ## The three on the board
@@ -38,7 +39,7 @@ When a floor you know fills with one kind of enemy, the Guild adds a job against
 
 ## Favors
 
-Every day somebody in the town asks for something, and a sign over their head shows who. The board outside the Guild lists everyone who asks. Talk to them to say yes or no: saying no costs nothing. You can have {{requests.REQUESTS.most}} under way, they have no last day, and the journal keeps them. When it is done, go back to whoever asked, and they pay you. They are apart from the job of the board.
+Every day somebody in the town asks for something, and a sign over their head shows who. The board outside the Guild lists everyone who asks. Talk to them to say yes or no: saying no costs nothing. You can have {{requests.REQUESTS.most}} under way, and they have no last day. When it is done, go back to whoever asked, and they pay you. They are apart from the job of the board.
 
 | Favor    | What it asks for                                     | Pays, in trips to its floor               |
 | -------- | ---------------------------------------------------- | ----------------------------------------- |

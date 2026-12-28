@@ -42,6 +42,7 @@ import { GOD_SCREEN } from "./screens/god";
 import { GRIMOIRE_SCREEN } from "./screens/grimoire";
 import { GROWTH_SCREEN } from "./screens/growth";
 import { INVENTORY_SCREEN } from "./screens/inventory";
+import { JOBS_SCREEN } from "./screens/jobs";
 import { JOURNAL_SCREEN } from "./screens/journal";
 import { LETTERS_SCREEN } from "./screens/letters";
 import { LEVEL_SCREEN } from "./screens/level";
@@ -74,6 +75,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	MAP_SCREEN,
 	OPTIONS_SCREEN,
 	SPELLS_SCREEN,
+	JOBS_SCREEN,
 	JOURNAL_SCREEN,
 	BESTIARY_SCREEN,
 	OVER_SCREEN,

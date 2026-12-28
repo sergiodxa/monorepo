@@ -239,6 +239,8 @@ namespace PauseMenu {
 		growthId: string;
 		/** The id of the options, which open over this menu. */
 		optionsId: string;
+		/** The id of the job and the favors, which open over this menu. */
+		jobsId: string;
 		/** The id of the journal, which opens over this menu too. */
 		journalId: string;
 		/** How the save the player asked for went, or null before they ask. */
@@ -270,6 +272,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 			hasMap,
 			id,
 			isTouch,
+			jobsId,
 			journalId,
 			leaveId,
 			lettersId = null,
@@ -356,7 +359,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 					>
 						<Panel>
 							<div mix={css({ marginInline: px(-4) })}>
-								<div mix={css({ padding: `0 ${px(4)} ${px(2)}` })}>
+								<div mix={css({ paddingInline: px(4) })}>
 									<Heading id={`${id}-title`}>{t("menu.title")}</Heading>
 								</div>
 								<div data-grid style={{ "--columns": isTouch ? "auto auto" : "auto" }}>
@@ -370,6 +373,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										)}
 										<Choice opens={growthId}>{t("growth.sheet")}</Choice>
 										{hasMap ? <Choice intent="map">{t("map.open")}</Choice> : null}
+										<Choice opens={jobsId}>{t("jobs.page.open")}</Choice>
 										<Choice opens={journalId}>{t("world.journal.open")}</Choice>
 										<Choice intent="bestiary">{t("bestiary.title")}</Choice>
 										{lettersId === null ? null : (
@@ -404,11 +408,6 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 								>
 									{saved === null ? null : t(`menu.saved.${saved}`)}
 								</p>
-								{progress.cheats.used ? (
-									<p mix={css({ margin: "0", paddingInline: px(4), color: "#ffa878" })}>
-										{t("cheats.mark")}
-									</p>
-								) : null}
 							</div>
 						</Panel>
 						{isTouch ? (

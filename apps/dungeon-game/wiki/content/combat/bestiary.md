@@ -45,4 +45,4 @@ The second part lists the [[Rivals]] that wait for you, the [[Veterans]] you hav
 
 ## Where else it shows
 
-The jobs of the Guild, the board in the street and the people who ask you for help show the drawing of the enemy they name. From the journal, a job, a request or a rival opens its page.
+The jobs of the Guild, the board in the street and the people who ask you for help show the drawing of the enemy they name. From **Jobs**, in the pause, a job or a favor opens its page, and a rival opens it from the journal.

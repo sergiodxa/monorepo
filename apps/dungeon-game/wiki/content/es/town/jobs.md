@@ -18,6 +18,7 @@ El tablón de [[El Gremio]] te paga por cosas que igual ibas a hacer abajo, y es
 - Podés tener uno por vez, contando los brotes.
 - Solo cuenta lo que hacés después de tomarlo.
 - Hay que entregarlo en el Gremio, en el del pueblo o en el de una [[Ciudades|ciudad]] de abajo, antes de que termine su último día. Si hiciste el trabajo pero no llegaste a tiempo, lo perdiste.
+- En la pausa, **Trabajos** muestra el que tenés: cuánto llevás, dónde encontrar lo que pide, cuántos días quedan y cuánto paga. También los favores que aceptaste.
 - Si abandonás uno, el tablón no lo vuelve a ofrecer ese día.
 
 ## Los tres del tablón
@@ -38,7 +39,7 @@ Cuando un piso que conocés se llena de un solo tipo de enemigo, el Gremio suma 
 
 ## Favores
 
-Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muestra quién. El tablón de afuera del Gremio dice todo lo que se pide. Hablale para decirle que sí o que no: decir que no no cuesta nada. Podés tener {{requests.REQUESTS.most}} por hacer, no tienen último día y quedan en el diario. Cuando esté, volvé con quien te lo pidió y te paga. Van aparte del trabajo del tablón.
+Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muestra quién. El tablón de afuera del Gremio dice todo lo que se pide. Hablale para decirle que sí o que no: decir que no no cuesta nada. Podés tener {{requests.REQUESTS.most}} por hacer, y no tienen último día. Cuando esté, volvé con quien te lo pidió y te paga. Van aparte del trabajo del tablón.
 
 | Favor     | Qué pide                                            | Paga, en viajes a su piso                 |
 | --------- | --------------------------------------------------- | ----------------------------------------- |

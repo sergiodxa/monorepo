@@ -13,16 +13,13 @@ import { css } from "remix/component";
 
 import type { Goal } from "~/app/services/game/beginning";
 import type { Rival } from "~/app/services/game/rivals/state";
-import type { FoeSpecies, Progress } from "~/app/services/game/types";
+import type { FoeSpecies } from "~/app/services/game/types";
 import type { Stratum } from "~/app/services/game/world/types";
 import type { Journal, StyleAhead } from "~/app/services/play/journal";
 
-import { REQUESTS } from "~/app/services/game/requests/balance";
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { atMost, SAFE } from "~/app/services/play/page";
-import { goalText, headwayText } from "~/app/services/play/requests";
 import { calledText, rivalPage } from "~/app/services/play/rivals";
-import { jobName, jobProgress, jobText } from "~/app/services/play/trade-offers";
 
 import { FoeImage } from "./foe-image";
 import { GameDialog } from "./game-dialog";
@@ -134,8 +131,6 @@ namespace JournalMenu {
 		rivals?: ReadonlyArray<Rival>;
 		/** The number of the dungeon, to tell a friend or to come back to it. */
 		seed: number;
-		/** The playthrough, whose requests under way are told. */
-		progress?: Progress;
 		isHardcore: boolean;
 		/** Whether a cheat was ever used in the playthrough. */
 		hasCheated?: boolean;
@@ -154,7 +149,6 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 			id,
 			isHardcore,
 			journal,
-			progress,
 			rivals = [],
 			seed,
 			t,
@@ -162,7 +156,6 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 		} = handle.props;
 		let { all, found, told } = journal;
 		let about = (species: FoeSpecies) => ({ foe: { species, open: t("bestiary.open") } });
-		let job = progress?.jobs.taken ?? null;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -197,48 +190,6 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 								touchAction: "pan-y",
 							})}
 						>
-							{progress === undefined || job === null ? null : (
-								<Chapter title={t("menu.job")}>
-									<Page
-										from={jobName(t, job.goal)}
-										place={jobProgress(t, job)}
-										{...(job.goal.kind === "hunt" ? about(job.goal.species) : {})}
-									>
-										{jobText(t, seed, progress, job)}
-									</Page>
-								</Chapter>
-							)}
-							{progress === undefined || !progress.registered ? null : (
-								<Chapter
-									title={t("requests.journal.title")}
-									count={t("world.journal.count", {
-										count: progress.requests.taken.length,
-										all: REQUESTS.most,
-									})}
-								>
-									{progress.requests.taken.length === 0 ? (
-										<p mix={css({ margin: `0 ${px(4)}` })}>{t("requests.journal.none")}</p>
-									) : null}
-									{progress.requests.taken.map((request) => (
-										<Page
-											key={request.id}
-											from={t("requests.journal.from", {
-												from: t(`people.${request.from}.name`),
-											})}
-											place={t("world.journal.floor", { floor: request.floor })}
-											{...(request.goal.kind === "foe" ? about(request.goal.species) : {})}
-										>
-											{[
-												goalText(t, request),
-												headwayText(t, progress, request),
-												t("requests.pay", { pay: request.pay }),
-											]
-												.flatMap((text) => (text === null ? [] : `${text}.`))
-												.join(" ")}
-										</Page>
-									))}
-								</Chapter>
-							)}
 							{rivals.length === 0 ? null : (
 								<Chapter
 									title={t("rivals.journal.title")}

@@ -20,6 +20,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The hits of the allies your spells call keep your [[Companions]] in the fight, as yours do. Those allies still wear down when you do not hit anything yourself.
 - The doors that shut in the dungeon look like doors from every side, with leaves, rings and a frame of the stone of each place. The ones of the forge are new: iron, with a wheel of copper.
 - The passage between the two stairs of a floor is now the mouth of a cave in the far wall, and no longer a loose hole in the middle of the floor. In safe zones it is between the bank and the door.
+- The pause has a new choice, **Jobs**: it shows the job of the Guild with its drawing, how much is done, where to find it, how many days are left and what it pays, and the favors you said yes to as well. They used to be in the journal.
 
 **Fixed**
 

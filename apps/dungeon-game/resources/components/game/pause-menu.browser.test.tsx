@@ -77,6 +77,7 @@ async function openPause(locale: "en" | "es"): Promise<HTMLDialogElement> {
 				pictures={null}
 				growthId="growth"
 				optionsId="options"
+				jobsId="jobs"
 				journalId="journal"
 				spellsId="spells"
 				lettersId="letters"

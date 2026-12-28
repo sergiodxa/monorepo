@@ -727,6 +727,17 @@ export default {
 		done: "Hecho",
 		count: "Llevás {$done} de {$count}.",
 		floor: "Por ahora llegaste al piso {$floor}.",
+		/** The job as the pause shows it, away from the Guild. */
+		page: {
+			open: "Trabajos",
+			title: "Trabajos y pedidos",
+			guild: "Del Gremio",
+			none: "No tenés ninguno. El tablón del Gremio cambia todos los días.",
+			stranger: "Para tomar trabajos, primero anotate en el Gremio.",
+			outbreak: "Es por el brote del piso {$floor}.",
+			left: ".input {$count :number}\n.match $count\none {{Queda {$count} día.}}\n* {{Quedan {$count} días.}}",
+			handIn: "Ya está: cobralo en el mostrador del Gremio.",
+		},
 	},
 	/** What the town thinks of the character, always in words. */
 	standing: {

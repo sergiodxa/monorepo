@@ -27,6 +27,7 @@ function pauseWith(saved: Saved | null): Promise<string> {
 			pictures={null}
 			growthId="growth"
 			optionsId="options"
+			jobsId="jobs"
 			journalId="journal"
 			hasMap
 			saved={saved}

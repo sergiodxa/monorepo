@@ -19,6 +19,7 @@ import { Question } from "../game-dialog";
 import { PauseMenu } from "../pause-menu";
 
 import { GROWTH_ID } from "./growth";
+import { JOBS_ID } from "./jobs";
 import { JOURNAL_ID } from "./journal";
 import { LETTERS_ID } from "./letters";
 import { OPTIONS_ID } from "./options";
@@ -47,6 +48,7 @@ export function PauseView(handle: Handle<ScreenProps>) {
 					spellsId={hasSpells(engine.progress.magic) ? SPELLS_ID : null}
 					growthId={GROWTH_ID}
 					optionsId={OPTIONS_ID}
+					jobsId={JOBS_ID}
 					journalId={JOURNAL_ID}
 					cheatsId={settings.tricks === null ? null : CHEATS_ID}
 					lettersId={engine.progress.economy.letters.length > 0 ? LETTERS_ID : null}
