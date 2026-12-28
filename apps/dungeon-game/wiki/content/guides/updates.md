@@ -19,9 +19,13 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Your games remember the version that saved them. A device that is behind, because it was offline or the connection was slow, asks you to update to open a newer game, and keeps it safe. See [[Saving and versions]].
 - The hits of the allies your spells call keep your [[Companions]] in the fight, as yours do. Those allies still wear down when you do not hit anything yourself.
 - The doors that shut in the dungeon look like doors from every side, with leaves, rings and a frame of the stone of each place. The ones of the forge are new: iron, with a wheel of copper.
+- The passage between the two stairs of a floor is now the mouth of a cave in the far wall, and no longer a loose hole in the middle of the floor. In safe zones it is between the bank and the door.
 
 **Fixed**
 
+- The pause fits whole on the screen: the day, the coins, the crystals and the deepest floor are now under your character.
+- In the bestiary, going down with a gamepad or the arrows takes you through every group before the way out.
+- The right stick moves any menu with more to read than it shows.
 - The name and the title of a monster no longer mix with the names of its traits.
 - A door that shuts behind you is solid. You could walk onto it and stand on top, and now you stop in front of it, and so do arrows and spells.
 

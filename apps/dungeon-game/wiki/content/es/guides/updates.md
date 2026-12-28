@@ -19,9 +19,13 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Tus partidas recuerdan la versión que las guardó. Un dispositivo atrasado, porque estaba sin conexión o la conexión era lenta, te pide actualizar para abrir una partida más nueva, y la deja a salvo. Mirá [[Guardado y versiones]].
 - Los golpes de los aliados que llaman tus hechizos mantienen a tus [[Compañeros|compañeros]] en la pelea, igual que los tuyos. Esos aliados se siguen desgastando si vos no le pegás a nada.
 - Las puertas que se cierran en la mazmorra parecen puertas desde todos los lados, con sus hojas, sus argollas y un marco de la piedra de cada lugar. Las de la forja son nuevas: de hierro, con una rueda de cobre.
+- El pasadizo entre las dos escaleras de un piso es ahora la boca de una cueva en la pared del fondo, y ya no un hueco suelto en medio del piso. En las zonas seguras está entre el banco y la puerta.
 
 **Arreglado**
 
+- La pausa entra entera en la pantalla: el día, las monedas, los cristales y el piso máximo ahora están debajo de tu personaje.
+- En el bestiario, al bajar con el mando o las flechas pasás por todos los grupos antes de llegar a la salida.
+- El stick derecho mueve cualquier menú que tenga más para leer de lo que muestra.
 - El nombre y el título de un monstruo ya no se mezclan con los nombres de sus rasgos.
 - La puerta que se cierra detrás de vos es sólida. Podías caminar hasta quedar arriba, y ahora parás delante de ella, igual que las flechas y los hechizos.
 
