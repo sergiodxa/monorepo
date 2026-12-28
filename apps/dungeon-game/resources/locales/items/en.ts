@@ -24,6 +24,7 @@ export default {
 		scepter: "scepter",
 		trident: "trident",
 		sling: "sling",
+		chakram: "chakram",
 		book: "book",
 		orb: "orb",
 		skull: "skull",
@@ -190,5 +191,8 @@ export default {
 		tathlum: "Tathlum",
 		waraka: "Sling of Illapa",
 		balearic: "Balearic Sling",
+		hyacinthus: "Disc of Hyacinthus",
+		acrisius: "Disc of Perseus",
+		phaistos: "Phaistos Disc",
 	},
 };

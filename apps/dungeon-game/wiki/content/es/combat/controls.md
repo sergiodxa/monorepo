@@ -23,7 +23,7 @@ Cada mano tiene su botón, y lo que hace depende de lo que lleve esa mano.
 
 ## Apuntar
 
-Un toque del botón de un hechizo lo lanza derecho. Mantenelo apretado para apuntar, y el hechizo sale cuando lo soltás. Una línea de puntos muestra adónde va. Rodar, o una herida, lo cancela y no gasta maná. Con un [[Arco]] tenso o una [[Honda]] girando se apunta igual.
+Un toque del botón de un hechizo lo lanza derecho. Mantenelo apretado para apuntar, y el hechizo sale cuando lo soltás. Una línea de puntos muestra adónde va. Rodar, o una herida, lo cancela y no gasta maná. Con un [[Arco]] tenso, una [[Honda]] girando o un [[Chakram]] por salir se apunta igual.
 
 El botón de un hechizo que llamó a uno de tus [[Aliados]] lo manda a atacar mientras haya un enemigo.
 

@@ -116,7 +116,7 @@ describe("the character's weapon", () => {
 	test("whirls and lets go with its own sound, and its shot lands with it once the hand is still", () => {
 		let game = gameBelow();
 		let charge = { kind: "charge", time: 0, hand: "right", isHeavy: false } as const;
-		let heard = (["bow", "sling"] as const).map((weapon) => {
+		let heard = (["bow", "sling", "chakram"] as const).map((weapon) => {
 			game.progress.gear.right = plainWeapon("own", "iron", weapon);
 			game.hero.action = { ...charge, weapon };
 			let drawn = nameOf({ kind: "drawn", x: 100, y: 100 }, game);
@@ -128,6 +128,7 @@ describe("the character's weapon", () => {
 		expect(heard).toEqual([
 			["bow-draw", "bow-release", "bow-hit"],
 			["sling-whirl", "swing-sling", "hit-sling"],
+			["chakram-ready", "swing-chakram", "hit-chakram"],
 		]);
 	});
 

@@ -137,6 +137,15 @@ const SLING: Grid = slant((along, aside) => {
 	return aside <= 0 ? "k" : "K";
 });
 
+/** A sharp ring, wrapped in leather where the hand takes it. */
+const CHAKRAM: Grid = slant((along, aside) => {
+	let away = Math.hypot(along - 14, aside);
+	if (away > 11 || away < 7) return null;
+	let isWrapped = along < 8 && Math.abs(aside) < 5;
+	if (isWrapped && away < 10.4) return Math.trunc(aside + 20) % 3 === 0 ? "K" : "k";
+	return blade(Math.trunc((away > 9 ? aside * 2 - along + 14 : along - 14 - aside * 2) / 7));
+});
+
 /** The tone of a round crystal, lit from its upper left corner. */
 function crystal(lean: number): string {
 	if (lean < -1) return "x";
@@ -629,6 +638,7 @@ const WEAPON_GRIDS: Readonly<Record<Exclude<WeaponKind, "long-sword">, Grid>> = 
 	scepter: SCEPTER,
 	trident: TRIDENT,
 	sling: SLING,
+	chakram: CHAKRAM,
 };
 
 /** The weapons with metal at their end and wood of its own color everywhere else. */

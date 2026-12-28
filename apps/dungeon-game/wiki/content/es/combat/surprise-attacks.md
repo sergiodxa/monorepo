@@ -22,6 +22,6 @@ En cuanto uno te nota, avisa a todos los de la sala.
 - Sacate la armadura pesada si te gusta pelear así. Dos piezas pesadas hacen más del doble de ruido al caminar.
 - Empezá con tu golpe más fuerte. Un ataque cargado o un golpe pesado vale acá más que en cualquier otro momento.
 - La [[Invisibilidad]] te esconde de sus ojos y no de sus oídos, y hace más fuerte el primer golpe.
-- El [[Arco]] y la [[Honda]] hacen poco ruido, así que sirven para empezar la pelea de lejos.
+- El [[Arco]], la [[Honda]] y el [[Chakram]] hacen poco ruido, así que sirven para empezar la pelea de lejos.
 
 [[Neith]] es la diosa de esta manera de pelear. Con su bendición el primer golpe es por lo menos {{percent fight.NEITH.power.base}} más fuerte, y crece con tu destreza.

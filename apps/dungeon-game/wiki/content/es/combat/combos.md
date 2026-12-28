@@ -32,6 +32,7 @@ Cuando termina el último golpe de una cadena, tu arma destella durante {{fight.
 | --------------------- | ---------------------- | --------------------------------------------------------------------- |
 | Un arma de una mano   | Su botón               | Su ataque cargado, sin mantener nada                                  |
 | Una [[Honda]]         | Su botón               | Una piedra pesada, sin girar                                          |
+| Un [[Chakram]]        | Su botón               | Un lanzamiento lejano, apenas atajás el último                        |
 | Dos armas de una mano | Cualquiera de los dos  | El ataque cargado de esa mano                                         |
 | Un arma de dos manos  | El botón izquierdo     | Un golpe fuerte, con el arma ya levantada                             |
 | Un [[Arco]]           | El botón izquierdo     | Una flecha pesada, ya tensada hasta el final                          |

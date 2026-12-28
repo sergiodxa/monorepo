@@ -44,6 +44,7 @@ export type CompanionWeapon =
 	| "cestus"
 	| "bow"
 	| "sling"
+	| "chakram"
 	| "staff"
 	| "scepter";
 

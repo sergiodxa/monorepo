@@ -226,7 +226,9 @@ export default {
 		webs: "Telarañas",
 		whirl: "Remolino",
 		...ATTACK_TEXTS,
+		chakram: "Chakram que vuelve",
 		"heavy-stone": "Piedra pesada",
+		punch: "Puñetazo",
 		stone: "Piedra",
 	},
 	yes: "Sí",
@@ -322,7 +324,7 @@ export default {
 	wearers: {
 		all: "Todo",
 		weapons: "Armas",
-		bows: "Arcos y hondas",
+		bows: "Arcos, hondas y chakrams",
 	},
 	focuses: {
 		recovery: "el maná vuelve más rápido",
@@ -342,7 +344,7 @@ export default {
 	deeds: {
 		magic: "Lanzando hechizos",
 		melee: "Pegando con un arma de cerca",
-		bow: "Pegando con flechas o piedras",
+		bow: "Pegando con flechas, piedras o chakrams",
 		hurt: "Recibiendo heridas",
 		surrounded: "Pegando con enemigos alrededor",
 		dodged: "Esquivando ataques justo a tiempo",
@@ -361,14 +363,14 @@ export default {
 	attributes: {
 		strength: {
 			gives: "Más [[Aguante]] y golpes más fuertes",
-			growsWith: "Pegás con espadas, martillos, lanzas, tridentes, hondas y cestos",
+			growsWith: "Pegás con espadas, martillos, lanzas, tridentes, hondas, chakrams y cestos",
 		},
 		endurance: {
 			gives: "Todo te cuesta menos aguante, y vuelve más rápido",
 			growsWith: "Bloqueás o recibís un golpe",
 		},
 		dexterity: {
-			gives: "Dagas, arcos, hondas, lanzas, tridentes y espadas cortas más fuertes",
+			gives: "Dagas, arcos, hondas, chakrams, lanzas, tridentes y espadas cortas más fuertes",
 			growsWith: "Pegás con ellas o bloqueás a tiempo",
 		},
 		agility: {
@@ -409,6 +411,10 @@ export default {
 		lastStone: "Última piedra rápida",
 		heavyStone: "Piedra pesada",
 		lastHeavyStone: "Última piedra pesada",
+		throw: "Lanzamiento",
+		lastThrow: "Último lanzamiento",
+		farThrow: "Lanzamiento lejano",
+		lastFarThrow: "Último lanzamiento lejano",
 		hands: "Manos",
 		attributes: "Se hace más fuerte con",
 		hold: "Mantener para cargar (s)",

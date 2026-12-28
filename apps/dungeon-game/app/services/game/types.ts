@@ -179,6 +179,8 @@ export interface Hero extends Vector {
 	link?: { hand: Hand; time: number } | null;
 	/** Whether something was pressed since the last hit began, which leaves its finisher without a flash. */
 	rushed?: boolean;
+	/** The hand a thrown weapon has just come back to, until it throws again or lets go of its button. */
+	caught?: Hand | undefined;
 	/** The hand and the number of the last swing that landed, and whether it followed one of the other hand. */
 	strikes?: { hand: Hand; swing: number; isOther: boolean };
 	/** The spells cast and the arrows let go, which some pieces with a name count. */
@@ -378,7 +380,27 @@ export interface Arrow extends Vector {
 		held?: number;
 		/** Whether the string was drawn all the way. */
 		isFull?: boolean;
+		/** The way there and back of a weapon that returns to the hand; missing on what is shot for good. */
+		disc?: Disc;
 	};
+}
+
+/** Where a weapon that comes back is on its way. */
+export interface Disc {
+	/** The piece itself, by its id: its flight ends if the hand changes it for another. */
+	item: string;
+	/** Going, turning at the end, going for one more foe, coming back, or circling whoever threw it. */
+	part: "out" | "staying" | "seeking" | "home" | "around";
+	/** Seconds on that part. */
+	time: number;
+	/** Seconds it stays at the end. */
+	stays: number;
+	/** The foes it cut on the way out. */
+	met: Set<number>;
+	/** The foe it goes for. */
+	seeks?: number | undefined;
+	/** The angle its circle begins at. */
+	from?: number;
 }
 
 /** A crystal on the floor, by the index of its size. */
@@ -623,6 +645,7 @@ export const WEAPON_KINDS = [
 	"scepter",
 	"trident",
 	"sling",
+	"chakram",
 ] as const;
 
 /** A kind of weapon. */
@@ -719,6 +742,9 @@ export const UNIQUES = [
 	"tathlum",
 	"waraka",
 	"balearic",
+	"hyacinthus",
+	"acrisius",
+	"phaistos",
 ] as const;
 
 /** A piece with a name of its own. */
@@ -1118,6 +1144,7 @@ export interface GameEvent extends Vector {
 		| "drawn"
 		| "loosed"
 		| "whirled"
+		| "caught"
 		| "called"
 		| "emerged"
 		| "hid"

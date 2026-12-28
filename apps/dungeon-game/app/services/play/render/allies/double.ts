@@ -8,12 +8,15 @@
 
 import type { AllyDrawing } from "./drawing";
 
-import { asTwin } from "./twin";
+import { asTwin, TWIN_SHOT } from "./twin";
 
 /** How a room draws the double. */
-export const DOUBLE_DRAWING: AllyDrawing = asTwin(() => ({
-	edge: "#ff5cac",
-	wash: "#ff70b8",
-	strength: 0.16,
-	opacity: 1,
-}));
+export const DOUBLE_DRAWING: AllyDrawing = {
+	...asTwin(() => ({
+		edge: "#ff5cac",
+		wash: "#ff70b8",
+		strength: 0.16,
+		opacity: 1,
+	})),
+	shot: TWIN_SHOT,
+};

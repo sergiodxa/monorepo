@@ -15,7 +15,7 @@ import { SPIN, STAMINA_COST, WEAPONS } from "../balance";
 export type Fighting = WeaponKind | "fists";
 
 /** The weapons that send something from afar, which are drawn and aimed for as long as their button is held. */
-const SHOOTERS = ["bow", "sling"] as const;
+const SHOOTERS = ["bow", "sling", "chakram"] as const;
 
 /** One of the weapons that shoot. */
 export type Shooting = (typeof SHOOTERS)[number];
@@ -264,6 +264,8 @@ export interface Draw {
 	effects: Swing["effects"];
 	/** What a full draw does besides. */
 	charged?: Swing["effects"];
+	/** How far a full draw sends what comes back to the hand, and the seconds it stays there. */
+	far?: { range: number; stays: number };
 }
 
 /** The shots of a weapon: the ones of its chain, and the heavy ones of what fills both hands. */
@@ -319,6 +321,30 @@ function stones(): Draw[] {
 /** The stones, which are the same from either hand. */
 const STONES = stones();
 
+/** How a chakram is thrown: the seconds a far throw takes, what it gains, and the pause after either. */
+const HURL = { full: 0.6, power: 1.5, rest: 0.18, far: { range: 150, stays: 0.5 } } as const;
+
+/** The throws of the chakram: one for a tap, and a farther one that stays turning at the end. */
+function throws(): Draw[] {
+	let { arrow, chain, stamina } = WEAPONS.chakram;
+	let speed = arrow?.speed ?? 0;
+	return chain.map(({ effects, power, reach, time }) => ({
+		time: { least: time, full: HURL.full },
+		power: { least: power, full: power * HURL.power },
+		grows: false,
+		speed: { least: speed, full: speed },
+		range: reach,
+		rest: HURL.rest,
+		cost: stamina,
+		through: Infinity,
+		effects,
+		far: HURL.far,
+	}));
+}
+
+/** The throws, which are the same from either hand. */
+const THROWS = throws();
+
 /**
  * What each weapon that shoots does. The bow has quick arrows on one button and heavy ones on the other,
  * the third in a row piercing.
@@ -326,6 +352,7 @@ const STONES = stones();
 export const SHOTS: Readonly<Record<Shooting, Shots>> = {
 	bow: { chain: drawsFor(false), heavy: drawsFor(true) },
 	sling: { chain: STONES, heavy: STONES },
+	chakram: { chain: THROWS, heavy: THROWS },
 };
 
 /** What a shot is worth after drawing for some seconds, from a tap to a full draw. */

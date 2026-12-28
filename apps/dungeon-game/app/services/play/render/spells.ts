@@ -13,7 +13,7 @@ import { twoHanderOf, weaponIn } from "~/app/services/game/gear";
 import { needsChant, SPELLBOOK } from "~/app/services/game/magic/spells";
 import { lightningBetween } from "~/resources/art/spells/lightning";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
-import { sizeOf, snap } from "~/resources/art/sprite";
+import { snap } from "~/resources/art/sprite";
 
 import { RING_TIME } from "../effects";
 import { metalOf } from "../outfit";
@@ -29,6 +29,7 @@ import { FADES } from "./magic/drawing";
 import { carriedBy, carriedLights, drawOver, FALLS, SHINES, STANDING, ZONES } from "./magic/index";
 import { drawThread } from "./magic/threads";
 import { FLOOR, shiningMarks } from "./marks";
+import { drawMissile } from "./missiles";
 import { drawEffectAt } from "./studio";
 import { detailLights } from "./styles/draw";
 import { throwLights } from "./throws";
@@ -69,18 +70,14 @@ export function drawArrows(brush: Brush, { artwork, game, time }: Scene): void {
 		castShadow(brush, arrow.x, arrow.y + 6, 0.5);
 		if (arrow.shot !== undefined) {
 			let { hand, weapon } = arrow.shot;
-			let grip = { x: arrow.x, y: arrow.y - 4, turn };
-			let { trail } = artwork.strikes;
-			let isStone = weapon === "sling";
-			let isStrong = isStone ? arrow.shot.isFull === true : arrow.shot.through > 0;
-			if (isStrong) hold(brush, trail[Math.floor(time * 14) % 2]!, { ...grip, from: [15, 1.25] });
+			let isStrong = weapon === "bow" ? arrow.shot.through > 0 : arrow.shot.isFull === true;
 			let piece = twoHanderOf(gear) ?? weaponIn(gear, hand);
 			let metal = piece === null ? "iron" : metalOf(piece);
-			if (isStone) {
-				let stone = artwork.arms.stones[metal][isStrong ? "heavy" : "quick"];
-				let half = sizeOf(stone).width / 2;
-				hold(brush, stone, { ...grip, turn: time * 12, from: [half, half] });
-			} else hold(brush, artwork.arms.arrows[metal], { ...grip, from: [9, 2.5] });
+			drawMissile(
+				brush,
+				{ artwork, time },
+				{ x: arrow.x, y: arrow.y, turn, weapon, metal, isStrong },
+			);
 			continue;
 		}
 		if (drawShot(brush, arrow, turn, time)) continue;

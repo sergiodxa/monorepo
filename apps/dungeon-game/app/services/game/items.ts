@@ -64,6 +64,7 @@ export const WEAPON_MATERIALS: Readonly<Record<WeaponKind, ReadonlyArray<Materia
 	scepter: ["wood", "steel", "orichalcum"],
 	trident: METALS,
 	sling: ["leather", "steel", "orichalcum"],
+	chakram: METALS,
 };
 
 /** The materials the objects made for spells are made of, the same as a staff's. */
@@ -165,6 +166,9 @@ export const UNIQUE_PIECES: Readonly<
 	tathlum: { rarity: "mythic", type: "weapon", weapon: "sling" },
 	waraka: { rarity: "legendary", type: "weapon", weapon: "sling" },
 	balearic: { rarity: "legendary", type: "weapon", weapon: "sling" },
+	hyacinthus: { rarity: "mythic", type: "weapon", weapon: "chakram" },
+	acrisius: { rarity: "legendary", type: "weapon", weapon: "chakram" },
+	phaistos: { rarity: "legendary", type: "weapon", weapon: "chakram" },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */

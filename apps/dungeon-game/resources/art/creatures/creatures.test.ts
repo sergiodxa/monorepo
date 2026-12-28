@@ -56,6 +56,7 @@ const WEAPONS = [
 	"scepter",
 	"trident",
 	"sling",
+	"chakram",
 ] as const;
 
 /** The frames of a creature in every view and pose of a phase, by name. */

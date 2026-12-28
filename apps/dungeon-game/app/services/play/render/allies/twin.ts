@@ -12,6 +12,7 @@ import type { Hand, Hero, HeroAction } from "~/app/services/game/types";
 import type { Fighting } from "~/app/services/game/weapons/moves";
 
 import { handOfTwin, weaponOfTwin } from "~/app/services/game/allies/twin";
+import { twoHanderOf, weaponIn } from "~/app/services/game/gear";
 import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
 import { isShooting, SHOTS } from "~/app/services/game/weapons/moves";
 import { place, snap } from "~/resources/art/sprite";
@@ -19,10 +20,12 @@ import { place, snap } from "~/resources/art/sprite";
 import type { Ghost } from "../ghost";
 import type { Brush, Scene } from "../scene";
 
+import { metalOf } from "../../outfit";
 import { drawArms } from "../arms";
 import { isMoving } from "../creatures";
 import { drawGhost } from "../ghost";
 import { drawFigure } from "../hero";
+import { drawMissile } from "../missiles";
 import { stanceFor } from "../stance";
 
 import type { AllyDrawing } from "./drawing";
@@ -117,3 +120,15 @@ export function asTwin(ghostAt: (ally: Ally, time: number) => Ghost): AllyDrawin
 		draw: (brush, scene, ally) => drawTwin(brush, scene, ally, ghostAt(ally, scene.time)),
 	};
 }
+
+/** What a double lets go of the weapon it shares with the character. */
+export const TWIN_SHOT: NonNullable<AllyDrawing["shot"]> = {
+	light: { glow: "illusion", size: 0.2 },
+	draw: (brush, scene, at) => {
+		let { gear } = scene.game.progress;
+		let weapon = weaponOfTwin(gear);
+		let piece = twoHanderOf(gear) ?? weaponIn(gear, handOfTwin(gear));
+		if (!isShooting(weapon) || piece === null) return;
+		drawMissile(brush, scene, { ...at, weapon, metal: metalOf(piece) });
+	},
+};

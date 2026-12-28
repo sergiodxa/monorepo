@@ -32,6 +32,7 @@ const WEAPONS = [
 	"spear",
 	"trident",
 	"sling",
+	"chakram",
 	"cestus",
 	"staff",
 ] as const;

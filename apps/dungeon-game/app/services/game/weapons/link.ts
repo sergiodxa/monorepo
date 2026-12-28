@@ -29,14 +29,22 @@ function flashAt(action: HeroAction & { kind: "swing" }): number {
 	return timeOf(action) * (blowOf(action)?.edge.to ?? LINK.rest);
 }
 
-/** Opens the link in the step a finisher gets to its flash, unless something was pressed since it began. */
+/**
+ * Opens the link in the step a finisher gets to its flash, unless something was pressed since it began. The
+ * flash of a chakram waits for the hand to catch it.
+ */
 export function openLink(
 	game: Game,
 	action: HeroAction & { kind: "swing" },
 	seconds: number,
 ): void {
 	let { hero } = game;
-	if (hero.rushed === true || !isFinisher(action.weapon, action.step)) return;
+	if (
+		action.weapon === "chakram" ||
+		hero.rushed === true ||
+		!isFinisher(action.weapon, action.step)
+	)
+		return;
 	let at = flashAt(action);
 	if (action.time < at || action.time - seconds >= at) return;
 	hero.link = { hand: action.hand, time: LINK.window };

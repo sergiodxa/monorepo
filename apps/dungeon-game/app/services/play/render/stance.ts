@@ -16,6 +16,7 @@ import { FACINGS } from "~/app/services/game/combat";
 import { isBurdened, otherHand, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
 import { dodgeTime, TURN } from "~/app/services/game/hero";
 import { isFinisher } from "~/app/services/game/weapons/chain";
+import { isAway } from "~/app/services/game/weapons/disc";
 import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
 import { isShooting, isTwoHanded, MOVES, SHOTS } from "~/app/services/game/weapons/moves";
 import { GRIPS, HEAVE_FROM, stanceOf } from "~/resources/art/wield";
@@ -25,7 +26,7 @@ import { stride } from "./brush";
 /** The part of drawing a bow at which its string is as far as it goes, and past it when it is let go. */
 const STRING = { full: 0.45, loose: 0.9 } as const;
 
-/** The part of a swing a sling plays once its stone is gone: its end, loose before the character. */
+/** The part of a swing played once a stone or a disc is gone: its end, loose before the character. */
 const HURLED = { from: 0.45, to: 0.8 } as const;
 
 /** How far from the character's middle a hand turns with the sword all around. */
@@ -35,7 +36,8 @@ const AROUND = 6;
 const THRUSTERS: ReadonlySet<Fighting> = new Set<Fighting>(["dagger", "short-sword"]);
 
 /** Whoever is drawn as the character: what they do, with what gear, and whether it is put away. */
-export type Posing = Pick<Game, "hero" | "progress" | "weaponsAway">;
+export type Posing = Pick<Game, "hero" | "progress" | "weaponsAway"> &
+	Partial<Pick<Game, "arrows">>;
 
 /** An action that strikes, or prepares to. */
 export type Strike = HeroAction & { kind: "swing" | "charge" | "spin" };
@@ -70,6 +72,7 @@ export function actOf(action: Strike): Act {
 	let { kind, weapon } = action;
 	if (weapon === "bow") return "draw";
 	if (weapon === "sling") return kind === "charge" ? "whirl" : "swing";
+	if (weapon === "chakram") return "swing";
 	if (weapon === "cestus" || weapon === "fists") return "punch";
 	if (weapon === "spear" || weapon === "trident") return "thrust";
 	if (weapon === "heavy-sword" || weapon === "staff") return kind === "spin" ? "slam" : "heave";
@@ -112,7 +115,8 @@ function momentShare(action: Strike, act: Act, hero: Hero, ago: number): number 
 	}
 	let share = shareOf(action, ago);
 	if (act === "draw") return STRING.loose;
-	if (action.weapon === "sling") return HURLED.from + share * (HURLED.to - HURLED.from);
+	if (action.weapon === "sling" || action.weapon === "chakram")
+		return HURLED.from + share * (HURLED.to - HURLED.from);
 	if (act === "thrust" && action.kind === "spin") return Math.max(0.4, share);
 	let from = action.kind === "swing" ? (blowOf(action)?.edge.from ?? 0) : 0;
 	if (act !== "heave" || from === 0) return share;
@@ -196,9 +200,17 @@ export function restOf(gear: Gear, facing: Facing): Stance {
 
 /**
  * The character at this moment, or some seconds earlier in the attack it is in the middle of, which is
- * where the light behind a blade comes from. Weapons stay away wherever the game keeps them away.
+ * where the light behind a blade comes from. A hand whose chakram is in the air is empty. Weapons stay away wherever the game keeps them away.
  */
 export function stanceFor(game: Posing, time: number, ago = 0): Stance {
+	let { arrows = [] } = game;
+	let stance = posedAs(game, time, ago);
+	let held = stance.held.filter(({ hand }) => !isAway({ arrows }, hand));
+	return held.length === stance.held.length ? stance : { ...stance, held };
+}
+
+/** The character at a moment with everything they hold in their hands. */
+function posedAs(game: Posing, time: number, ago: number): Stance {
 	let { hero, progress, weaponsAway } = game;
 	let { action, facing } = hero;
 	let { gear } = progress;

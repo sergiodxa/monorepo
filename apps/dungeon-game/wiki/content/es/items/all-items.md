@@ -21,6 +21,7 @@ Todo lo que podés tener, por tipo, y para qué sirve.
 | [[Tridente]]        | Lastimar de a tres, desde no tan lejos                        |
 | [[Arco]]            | Pegar antes de que lleguen                                    |
 | [[Honda]]           | Pegar de lejos, con una mano libre para un escudo             |
+| [[Chakram]]         | Cortar a todos los de una línea, dos veces                    |
 | [[Báculo]]          | Hace más fuertes tus hechizos, y sus golpes te dan maná       |
 | [[Cetro]]           | Medio báculo en una mano, con la otra libre                   |
 | [[Objetos de mago]] | Al lado de un cetro: un libro, un orbe, una calavera…         |

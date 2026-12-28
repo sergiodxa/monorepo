@@ -1245,10 +1245,13 @@ export default {
 			effect: "The last hit of a long combo is critical.",
 		},
 		"kind-edge": { name: "Kind Edge", effect: "Your weapons wear more slowly." },
-		"true-flight": { name: "True Flight", effect: "Your arrows and stones are stronger." },
+		"true-flight": {
+			name: "True Flight",
+			effect: "What you shoot or throw with a weapon is stronger.",
+		},
 		"light-string": {
 			name: "Light String",
-			effect: "You draw a bow faster, and whirl a sling faster.",
+			effect: "You draw a bow, whirl a sling and wind up a chakram faster.",
 		},
 		"gritted-teeth": {
 			name: "Gritted Teeth",

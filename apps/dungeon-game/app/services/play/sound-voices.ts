@@ -167,5 +167,6 @@ export function strikeOf(weapon: Striking, isFinisher: boolean): SoundName {
 export function soundsOfWeapon(weapon: Striking): SoundName[] {
 	let names = [swingOf(weapon), strikeOf(weapon, false), strikeOf(weapon, true)];
 	if (weapon === "sling") return ["sling-whirl", ...names];
+	if (weapon === "chakram") return ["chakram-ready", ...names, "chakram-catch"];
 	return weapon === "bow" ? ["bow-draw", ...names] : names;
 }

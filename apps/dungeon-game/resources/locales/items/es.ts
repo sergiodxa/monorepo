@@ -25,6 +25,7 @@ export default {
 		scepter: "Cetro",
 		trident: "Tridente",
 		sling: "Honda",
+		chakram: "Chakram",
 		book: "Libro",
 		orb: "Orbe",
 		skull: "Calavera",
@@ -191,5 +192,8 @@ export default {
 		tathlum: "Tathlum",
 		waraka: "Honda de Illapa",
 		balearic: "Honda balear",
+		hyacinthus: "Disco de Jacinto",
+		acrisius: "Disco de Perseo",
+		phaistos: "Disco de Festos",
 	},
 };

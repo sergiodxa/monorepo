@@ -68,6 +68,7 @@ const ONE_HANDED = [
 	"scepter",
 	"trident",
 	"sling",
+	"chakram",
 ] as const;
 
 describe("wearing", () => {

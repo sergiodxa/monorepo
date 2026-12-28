@@ -388,6 +388,54 @@ export const weapons = {
 		],
 		loudness: -9,
 	}),
+	/** The rim slides out of the hand's leather. */
+	"chakram-ready": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.05, decay: 0.09, gain: 0.8, cutoff: 3200 + v * 200, opens: 1800 }),
+			{ instrument: clang(0.12, 0.2), pitch: 84 + v, at: 0.03 },
+		],
+		loudness: -17,
+	}),
+	/** A disc that leaves: its edge sings while the air turns around it. */
+	"swing-chakram": (v: number): Recipe => ({
+		blips: [0, 0.07, 0.14].map((at, index) =>
+			rush(at, {
+				attack: 0.02,
+				decay: 0.06,
+				gain: 0.9 - index * 0.22,
+				cutoff: 2600 + index * 300 + v * 160,
+				opens: 1400,
+				resonance: 3,
+			}),
+		),
+		loudness: -13,
+	}),
+	"hit-chakram": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.03, 0.9, 2600 + v * 150, 3200),
+			{ instrument: thump(0.06, 0.6, 10), pitch: 58 + v },
+			{ instrument: clang(0.16, 0.35), pitch: 86 + v, at: 0.005 },
+		],
+		loudness: -11,
+	}),
+	"finish-chakram": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.05, 1, 2200 + v * 120, 3000),
+			{ instrument: thump(0.18, 0.9, 14), pitch: 46 + v },
+			{ instrument: clang(0.4, 0.45), pitch: 81 + v, at: 0.005 },
+			{ instrument: clang(0.3, 0.25), pitch: 88 + v, at: 0.05 },
+		],
+		loudness: -9,
+	}),
+	/** The rim slaps into the hand and goes quiet at once. */
+	"chakram-catch": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.02, 0.8, 1500 + v * 100, 2400),
+			{ instrument: thump(0.05, 0.6, 8), pitch: 60 + v },
+			{ instrument: clang(0.07, 0.3), pitch: 83 + v },
+		],
+		loudness: -14,
+	}),
 	/** Two short blades that slide along each other, higher and drier than a shield's ring. */
 	"parry-short": (v: number): Recipe => ({
 		blips: [

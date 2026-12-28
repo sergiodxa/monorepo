@@ -23,7 +23,7 @@ Each hand has its own button, and what the button does depends on what that hand
 
 ## Aiming
 
-A tap of a spell's button casts it straight ahead. Hold it to aim, and the spell leaves when you let go. A dotted line shows where it goes. Rolling, or a wound, cancels it and spends no mana. A drawn [[Bow]] and a turning [[Sling]] aim the same way.
+A tap of a spell's button casts it straight ahead. Hold it to aim, and the spell leaves when you let go. A dotted line shows where it goes. Rolling, or a wound, cancels it and spends no mana. A drawn [[Bow]], a turning [[Sling]] and a [[Chakram]] about to fly aim the same way.
 
 The button of a spell that called one of your [[Allies]] sends it to attack while there is an enemy.
 

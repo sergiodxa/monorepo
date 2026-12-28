@@ -158,7 +158,7 @@ test("each kind of equipment has one mythic piece and two legendary ones that lu
 		counts[rarity]++;
 		kinds.set(kind, counts);
 	}
-	expect(kinds.size).toBe(24);
+	expect(kinds.size).toBe(25);
 	for (let [kind, counts] of kinds) expect(counts, kind).toEqual({ legendary: 2, mythic: 1 });
 });
 

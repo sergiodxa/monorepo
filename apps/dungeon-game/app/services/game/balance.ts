@@ -174,7 +174,7 @@ export interface WeaponStats {
 	price: number;
 	/** What holding the button does, or null for a weapon that only chains. */
 	charged: "spin" | null;
-	/** The arrow or the stone it shoots, or null for one that strikes. Its hits' reach is the range of the shot. */
+	/** What it shoots or throws, or null for one that strikes. Its hits' reach is the range of the shot. */
 	arrow: { speed: number } | null;
 	/** The strongest hit it guards against with nothing in the other hand. */
 	guards: number;
@@ -372,6 +372,22 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		price: 0.9,
 		charged: null,
 		arrow: { speed: 280 },
+		guards: 0,
+	},
+	chakram: {
+		hands: 1,
+		isShort: false,
+		chain: [
+			{ time: 0.16, power: 0.62, reach: 110, arc: 0 },
+			{ time: 0.16, power: 0.62, reach: 110, arc: 0 },
+			{ time: 0.16, power: 0.9, reach: 110, arc: 0 },
+		],
+		stamina: 10,
+		attributes: { dexterity: 0.7, agility: 0.3 },
+		wear: 0.6,
+		price: 1.1,
+		charged: null,
+		arrow: { speed: 250 },
 		guards: 0,
 	},
 };
@@ -971,6 +987,12 @@ export const UNIQUE = {
 	waraka: { slow: 3, radius: 60 },
 	/** What the Balearic sling adds to its stones for each stretch of pixels to the foe, and the most that count. */
 	balearic: { each: 0.12, most: 6, every: 20 },
+	/** The seconds the disc of Hyacinthus always stays at the end, how far around the wind reaches, and how fast it pulls. */
+	hyacinthus: { stays: 0.45, radius: 48, pulls: 150 },
+	/** How far from its turn the disc of Perseus looks for one more foe. */
+	acrisius: 120,
+	/** The round the disc of Phaistos takes before the hand catches it: its distance and its seconds. */
+	phaistos: { radius: 30, lasts: 0.4 },
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

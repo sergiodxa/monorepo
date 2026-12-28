@@ -78,6 +78,7 @@ export const GRIPS: Readonly<Record<Exclude<WeaponKind, "cestus">, readonly [num
 	scepter: [3.5, 8.5],
 	trident: [4.5, 20],
 	sling: [3.5, 10.5],
+	chakram: [5.5, 9],
 };
 
 /** Where to hold a long shaft to strike with its point, further back so it reaches further. */

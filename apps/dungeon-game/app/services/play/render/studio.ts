@@ -8,7 +8,7 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { SpellId } from "~/app/services/game/magic/spells";
-import type { Foe, FoeSpecies, Room, Vector } from "~/app/services/game/types";
+import type { Foe, FoeSpecies, Room, Vector, WeaponKind } from "~/app/services/game/types";
 import type { AllyLook } from "~/resources/art/allies/look";
 import type { CreatureDrawing, CreaturePose } from "~/resources/art/creatures/creature";
 import type { FoeCoat } from "~/resources/art/foe";
@@ -98,10 +98,19 @@ function throwsItsWeapon(species: FoeSpecies): boolean {
 	return statsOf(species).moves.some((move) => move.kind === "throw" && move.comes === true);
 }
 
+/** What is left in a hand while its weapon is away: nothing for one that is thrown, and the same for the rest. */
+function emptied(weapon: WeaponKind | "fists"): WeaponKind | "fists" {
+	return weapon === "chakram" ? "fists" : weapon;
+}
+
 /** What to ask the studio for to draw a foe as it is now, with its weapon in its hands or out of them. */
 function lookOf(foe: Foe, god: string | null, isGiant: boolean, isUnarmed: boolean): CreatureLook {
 	if (foe.risen !== undefined) {
-		let condition = { phase: foe.risen.who, isBare: !hasShield(foe), weapon: weaponOf(foe) };
+		let condition = {
+			phase: foe.risen.who,
+			isBare: !hasShield(foe),
+			weapon: isUnarmed ? emptied(weaponOf(foe)) : weaponOf(foe),
+		};
 		return { isGiant, id: "risen", coat: "common", condition };
 	}
 	return {
@@ -111,7 +120,7 @@ function lookOf(foe: Foe, god: string | null, isGiant: boolean, isUnarmed: boole
 		condition: {
 			phase: drawnPhase(foe),
 			isBare: throwsItsWeapon(foe.species) ? isUnarmed : !hasShield(foe),
-			weapon: styleOf(god).weapon,
+			weapon: isUnarmed ? emptied(styleOf(god).weapon) : styleOf(god).weapon,
 		},
 	};
 }
@@ -124,8 +133,10 @@ function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string
 	let { weapon } = styleOf(god);
 	let orders = coats.flatMap((coat) =>
 		phases.flatMap((phase) =>
-			(isShielded ? [false, true] : [true]).map((isBare) =>
-				orderOf({ id: species, coat, condition: { phase, isBare, weapon } }),
+			(isShielded ? [false, true] : [true]).flatMap((isBare) =>
+				[weapon, emptied(weapon)].map((held) =>
+					orderOf({ id: species, coat, condition: { phase, isBare, weapon: held } }),
+				),
 			),
 		),
 	);
@@ -136,7 +147,7 @@ function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string
 function foesIn({ foes }: Room, god: string | null): Order[] {
 	let now = foes
 		.filter(({ species }) => isCreature(species))
-		.map((foe) => orderOf(lookOf(foe, god, false, false)));
+		.flatMap((foe) => [false, true].map((isOut) => orderOf(lookOf(foe, god, false, isOut))));
 	let changing = foes.filter(({ species }) => !isGuardian(species));
 	let later = changing.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
 	let called = foes.flatMap((foe) => {

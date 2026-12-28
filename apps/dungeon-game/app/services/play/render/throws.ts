@@ -16,6 +16,7 @@ import type { Brush, Scene, Standing } from "./scene";
 
 import { castShadow } from "./brush";
 import { drawRim, fillCircle } from "./marks";
+import { drawMissile } from "./missiles";
 import { drawEffectAt } from "./studio";
 
 /** What is drawn for a thing no style has a drawing of. */
@@ -41,6 +42,11 @@ export function throwsOf(brush: Brush, scene: Scene): Standing[] {
 			draw: () => {
 				castShadow(brush, x, y, 0.5);
 				let at = { x, y: y - heightOf(thing) - (comes ? 0 : 2) };
+				if (move === "chakram") {
+					let metal = "steel" as const;
+					drawMissile(brush, scene, { x, y: at.y + 4, turn: 0, weapon: "chakram", metal });
+					return;
+				}
 				drawEffectAt(brush, name, at, { time: scene.time, turn: isFlying ? time * 9 : 0 });
 			},
 		};

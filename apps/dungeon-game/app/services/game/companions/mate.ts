@@ -15,6 +15,7 @@ import type { Facing, GodId, PersonId, Vector, WeaponKind } from "../types";
 
 import { standAt } from "../allies/state";
 import { WEAPONS } from "../balance";
+import { isShooting } from "../weapons/moves";
 
 import type { CompanionId, CompanionStyle, CompanionWeapon, Helper } from "./cast";
 
@@ -72,8 +73,10 @@ function formOf(style: CompanionStyle): FighterForm {
 	let shared = { damage, life, guards, isFirm: way === "heavy" };
 	let { arc, reach } = WEAPONS[likenessOf(weapon)].chain[0]!;
 	if (way === "duel") {
-		let bow = weapon === "bow" ? { ...FIGHTS.archer, presses: DUEL.presses, chain: undefined } : {};
-		return { ...shared, reach, arc: Math.max(HOLDS.arc, arc), ...DUEL, life, ...bow };
+		let shots = isShooting(likenessOf(weapon))
+			? { ...FIGHTS.archer, presses: DUEL.presses, chain: undefined }
+			: {};
+		return { ...shared, reach, arc: Math.max(HOLDS.arc, arc), ...DUEL, life, ...shots };
 	}
 	let around = way === "heavy" ? SIGNATURE.around : null;
 	let signature = { windup: SIGNATURE.windup[way], around };

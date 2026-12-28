@@ -95,7 +95,9 @@ export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
 	if (shape.type === "accessory") return GUARDS;
 	if (shape.type === "focus") return STRIKES;
 	if (shape.type !== "weapon") return GUARDS;
-	return isShooting(shape.weapon) ? [...STRIKES, "bounce", "multiply", "chase"] : STRIKES;
+	return isShooting(shape.weapon) && shape.weapon !== "chakram"
+		? [...STRIKES, "bounce", "multiply", "chase"]
+		: STRIKES;
 }
 
 /** Picks one of some options, each as likely as its weight. */

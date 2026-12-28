@@ -98,10 +98,10 @@ function rowsOfChain(
 
 /** The shots of a chain as hits, each let go as soon as it can be or drawn all the way. */
 function shotsOf(draws: ReadonlyArray<Draw>, drawn: "least" | "full"): Hit[] {
-	return draws.map(({ charged = {}, cost, effects, power, range, time }) => ({
+	return draws.map(({ charged = {}, cost, effects, far, power, range, time }) => ({
 		time: time[drawn],
 		power: power[drawn],
-		reach: range,
+		reach: drawn === "full" ? (far?.range ?? range) : range,
 		cost,
 		effects: drawn === "full" ? { ...effects, ...charged } : effects,
 	}));
@@ -146,15 +146,21 @@ function hitsTable(fighting: Fighting, writing: Writing): string {
 		]);
 	}
 	if (isShooting(fighting)) {
-		let { chain: stones } = SHOTS[fighting];
-		let names = { each: weapon.heavyStone, last: weapon.lastHeavyStone };
-		return markdownTable(head, [
-			...rowsOfChain(
-				shotsOf(stones, "least"),
+		let { chain: shots } = SHOTS[fighting];
+		let names: Record<typeof fighting, [HitNames, HitNames]> = {
+			sling: [
 				{ each: weapon.stone, last: weapon.lastStone },
-				rowOf,
-			),
-			...rowsOfChain(shotsOf(stones, "full"), names, rowOf),
+				{ each: weapon.heavyStone, last: weapon.lastHeavyStone },
+			],
+			chakram: [
+				{ each: weapon.throw, last: weapon.lastThrow },
+				{ each: weapon.farThrow, last: weapon.lastFarThrow },
+			],
+		};
+		let [quick, full] = names[fighting];
+		return markdownTable(head, [
+			...rowsOfChain(shotsOf(shots, "least"), quick, rowOf),
+			...rowsOfChain(shotsOf(shots, "full"), full, rowOf),
 		]);
 	}
 	let moves = MOVES[fighting];

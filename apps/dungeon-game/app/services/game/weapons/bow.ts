@@ -1,6 +1,6 @@
 /**
- * What the character shoots: where a bow or a sling points while it is drawn, the arrow or the stone it
- * lets go, and that shot's flight through one foe or several.
+ * What the character shoots: where a bow, a sling or a chakram points while it is drawn, what it lets
+ * go, and the flight of an arrow or a stone through one foe or several.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,6 +23,7 @@ import { touchAt, touchDetail } from "../styles/detail";
 import type { drawn, Draw, Shooting } from "./moves";
 
 import { isFinisher, stepFor } from "./chain";
+import { flyDisc, launched } from "./disc";
 import { amountOf, effectsOfHit, joinEffects } from "./effects";
 import { heldIn, powerWith } from "./hands";
 import { isShooting } from "./moves";
@@ -31,7 +32,7 @@ import { isShooting } from "./moves";
 export const SHOT = { touch: 11, height: 4 } as const;
 
 /** How far the assist of each weapon sees: a little past its range. */
-const ASSIST: Readonly<Record<Shooting, number>> = { bow: 190, sling: 148 };
+const ASSIST: Readonly<Record<Shooting, number>> = { bow: 190, sling: 148, chakram: 150 };
 
 /**
  * What the properties of a weapon do to its shots: the radians between the ones that leave together and
@@ -172,12 +173,15 @@ export function loose(
 				hand,
 				weapon,
 				isLast: isFinisher(weapon, stepFor({ ...hero.chain, time: 1 }, kept, weapon)),
-				range: draw.range,
+				range: isFull ? (draw.far?.range ?? draw.range) : draw.range,
 				through: pierces ? Infinity : draw.through,
 				struck: new Set(),
 				held: hero.held,
 				isFull,
 				effects: effectsOfHit(does, properties),
+				...(draw.far === undefined
+					? {}
+					: { disc: launched(game, hand, isFull ? draw.far.stays : 0) }),
 			},
 		});
 	}
@@ -191,6 +195,7 @@ export function loose(
 export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 	let { shot } = arrow;
 	if (shot === undefined) return false;
+	if (shot.disc !== undefined) return flyDisc(game, arrow, seconds);
 	let properties = propertiesOf(game, shot.hand);
 	let turn = amountOf(properties, "chase") * seconds;
 	if (turn > 0) chase(game, arrow, turn);

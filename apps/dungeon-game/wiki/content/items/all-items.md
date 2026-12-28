@@ -21,6 +21,7 @@ Everything you can own, by kind, with what it is for.
 | [[Trident]]        | Wounding three at a time, from not so far                 |
 | [[Bow]]            | Hitting before they arrive                                |
 | [[Sling]]          | Hitting from afar with a hand free for a shield           |
+| [[Chakram]]        | Cutting everyone in a line, twice                         |
 | [[Staff]]          | Makes your spells stronger, and its hits give you mana    |
 | [[Scepter]]        | Half a staff in one hand, with the other one free         |
 | [[Mage's objects]] | Beside a scepter: a book, an orb, a skull…                |

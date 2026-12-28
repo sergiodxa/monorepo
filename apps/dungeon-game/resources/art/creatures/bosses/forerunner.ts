@@ -243,6 +243,15 @@ function drawSling(figure: Figure, hand: Point, angle: number, shines: boolean):
 	figure.mark(ball(...reach([x, y], angle, 1), 1.8, 1.8, shines ? "78" : "67"));
 }
 
+/** A sharp ring by its rim, with leather where the hand takes it. */
+function drawChakram(figure: Figure, hand: Point, angle: number, shines: boolean): void {
+	let [x, y] = reach(hand, angle, 5);
+	if (shines) figure.mark(ball(x, y, 7.4, 7.4, "8"));
+	let rim = Array.from({ length: 13 }, (_, index) => reach([x, y], angle + 180 + index * 30, 4.8));
+	figure.draw(limb(rim, 1.1, 1.1, shines ? "77" : "667"));
+	figure.mark(ball(...hand, 1.4, 1.4, "45"));
+}
+
 /** A war hammer with a silver band around its head. */
 function drawHammer(figure: Figure, hand: Point, angle: number, shines: boolean): void {
 	let top = reach(hand, angle, 14);
@@ -301,6 +310,7 @@ export function drawWeapon(figure: Figure, hand: Point, angle: number, moment: M
 	if (weapon === "spear") drawSpear(figure, hand, angle, shines);
 	else if (weapon === "trident") drawTrident(figure, hand, angle, shines);
 	else if (weapon === "sling") drawSling(figure, hand, angle, shines);
+	else if (weapon === "chakram") drawChakram(figure, hand, angle, shines);
 	else if (weapon === "hammer") drawHammer(figure, hand, angle, shines);
 	else if (weapon === "dagger") drawDagger(figure, hand, angle, shines);
 	else if (weapon === "short-sword") drawShortSword(figure, hand, angle, shines);

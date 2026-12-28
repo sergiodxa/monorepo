@@ -363,8 +363,8 @@ foe is weak to or resists:
 | --------- | ------------------------------------------------------------- |
 | Strength  | Stamina, swords, hammers, part of spears, tridents and slings |
 | Endurance | Stamina cost and recovery                                     |
-| Dexterity | Bows, slings, daggers, part of spears and tridents            |
-| Agility   | Movement speed and dodging                                    |
+| Dexterity | Bows, slings, chakrams, daggers, part of spears and tridents  |
+| Agility   | Movement speed, dodging and part of chakrams                  |
 | Magic     | Mana and the power of every spell                             |
 
 ### Levels
@@ -475,22 +475,23 @@ The feats of each god:
 **Proposed**
 
 - Each weapon type is complete from the first day and feels different to use. All of them have a
-  charged attack: the bow draws, the sling whirls a heavy stone, the heavy ones strike the ground, and the rest turn or lunge.
+  charged attack: the bow draws, the sling whirls a heavy stone, the chakram goes farther and stays there, the heavy ones strike the ground, and the rest turn or lunge.
 
-| Weapon      | Hands | Handling                                    | Attribute              |
-| ----------- | ----- | ------------------------------------------- | ---------------------- |
-| Dagger      | One   | Very fast, short reach                      | Dexterity              |
-| Short sword | One   | Fast, cheap in stamina                      | Strength and dexterity |
-| Long sword  | One   | Balanced, with a charged turn all around    | Strength               |
-| Heavy sword | Two   | Slow, wide swings that hit several          | Strength               |
-| Hammer      | Two   | Slow, stuns                                 | Strength               |
-| Spear       | One   | Long reach in a line                        | Strength and dexterity |
-| Trident     | One   | Shorter than a spear, wounds up to three    | Strength and dexterity |
-| Bow         | Two   | Ranged                                      | Dexterity              |
-| Sling       | One   | Ranged, shorter and quicker than a bow      | Dexterity and strength |
-| Cestus      | Two   | Fastest and shortest, long combos that push | Strength and agility   |
-| Staff       | Two   | Makes every spell stronger, and gives mana  | Magic                  |
-| Scepter     | One   | Half of what a staff gives to spells        | Magic                  |
+| Weapon      | Hands | Handling                                     | Attribute              |
+| ----------- | ----- | -------------------------------------------- | ---------------------- |
+| Dagger      | One   | Very fast, short reach                       | Dexterity              |
+| Short sword | One   | Fast, cheap in stamina                       | Strength and dexterity |
+| Long sword  | One   | Balanced, with a charged turn all around     | Strength               |
+| Heavy sword | Two   | Slow, wide swings that hit several           | Strength               |
+| Hammer      | Two   | Slow, stuns                                  | Strength               |
+| Spear       | One   | Long reach in a line                         | Strength and dexterity |
+| Trident     | One   | Shorter than a spear, wounds up to three     | Strength and dexterity |
+| Bow         | Two   | Ranged                                       | Dexterity              |
+| Sling       | One   | Ranged, shorter and quicker than a bow       | Dexterity and strength |
+| Chakram     | One   | Thrown through a line of foes, it comes back | Dexterity and agility  |
+| Cestus      | Two   | Fastest and shortest, long combos that push  | Strength and agility   |
+| Staff       | Two   | Makes every spell stronger, and gives mana   | Magic                  |
+| Scepter     | One   | Half of what a staff gives to spells         | Magic                  |
 
 - The hand beside a scepter can hold a shield or an object made for spells. None of them strikes. These
   serve any branch, and three more are [made for one](#the-newest-branches):
@@ -545,6 +546,7 @@ The feats of each god:
 | Cestus      | 6    | An uppercut that pushes        |
 | Bow         | 3    | A piercing arrow               |
 | Sling       | 3    | A stone that pushes            |
+| Chakram     | 3    | A stronger throw               |
 
 - A short weapon beside another weapon adds its strikes to the chain, making it longer.
 
@@ -1140,12 +1142,12 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 - Three types come from weapons and eight from magic:
 
-| Type                                                      | Comes from                                              |
-| --------------------------------------------------------- | ------------------------------------------------------- |
-| Slash                                                     | Short, long and heavy swords; the skeleton warrior      |
-| Pierce                                                    | Dagger, spear, trident, bow; the skeleton archer        |
-| Blunt                                                     | Hammer, sling, cestus, fists, staff, scepter, the golem |
-| Fire, ice, lightning, wind, earth, light, darkness, water | Their spells; poison counts as darkness                 |
+| Type                                                      | Comes from                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| Slash                                                     | Short, long and heavy swords, chakram; the skeleton warrior |
+| Pierce                                                    | Dagger, spear, trident, bow; the skeleton archer            |
+| Blunt                                                     | Hammer, sling, cestus, fists, staff, scepter, the golem     |
+| Fire, ice, lightning, wind, earth, light, darkness, water | Their spells; poison counts as darkness                     |
 
 | Floors  | Common foes               | Champions, wanderers and guardians | Bosses                                |
 | ------- | ------------------------- | ---------------------------------- | ------------------------------------- |
@@ -1435,7 +1437,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - **Gems** raise the rarity of a piece the player already owns, up to epic and never to legendary or
   mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart
   from the crystals monsters leave, and improving a piece never fails.
-- Each of the 21 kinds of equipment (12 weapons, the shield, 3 pieces of armor, 3 objects for spells, the
+- Each of the 22 kinds of equipment (13 weapons, the shield, 3 pieces of armor, 3 objects for spells, the
   ring and the amulet), and of the 3 objects made for a branch of magic, has one mythic piece and two or three legendary ones, each with a power of its own.
 - Each one comes out once in a playthrough: while the character has it, luck never makes another.
 - Mythic pieces cannot be sold. No shop, bank or trade-in takes one, and the counter says why.
@@ -1490,7 +1492,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - A named piece is an object a myth, a legend, a saga or history tells of, of the same kind when there is
   one, or something tied to a figure of a myth. Its power comes from that story, and its wiki page tells it.
   Objects that are sacred to a living religion are left out, and an invented name is the last resort.
-- Luck finds 24 mythic pieces and 48 legendary ones. The trophies of the five bosses are the third legendary
+- Luck finds 25 mythic pieces and 50 legendary ones. The trophies of the five bosses are the third legendary
   piece of their kind. A power changes how somebody fights before it raises a number, and a mythic one does
   more than the legendary ones of its kind without winning alone. The numbers are `UNIQUE` in `balance.ts`,
   and what each piece does is data in `named/powers.ts`.

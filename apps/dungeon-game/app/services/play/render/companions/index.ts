@@ -16,6 +16,7 @@ import type { Stance } from "~/resources/art/wield";
 import { DODGE } from "~/app/services/game/balance";
 import { facingOf } from "~/app/services/game/combat";
 import { ROLL } from "~/app/services/game/companions/balance";
+import { isShooting } from "~/app/services/game/weapons/moves";
 import { place, snap } from "~/resources/art/sprite";
 
 import type { SpellLight } from "../magic/drawing";
@@ -24,8 +25,9 @@ import type { Brush, Scene, Standing } from "../scene";
 import { FLASH, placeOf } from "../allies/drawing";
 import { attackAs } from "../allies/twin";
 import { drawArms } from "../arms";
-import { castShadow, drawBody, hold } from "../brush";
+import { castShadow, drawBody } from "../brush";
 import { isMoving } from "../creatures";
+import { drawMissile } from "../missiles";
 import { stanceFor } from "../stance";
 import { drawEffectAt, toned } from "../studio";
 
@@ -186,9 +188,9 @@ export function drawCompanionShot(
 	{ isOpener, turn, x, y }: Vector & { turn: number; isOpener: boolean },
 ): void {
 	let { damage, way, weapon } = mate.style;
-	if (weapon === "bow") {
+	if (weapon !== "axe" && isShooting(weapon)) {
 		castShadow(brush, x, y + 6, 0.5);
-		hold(brush, artwork.arms.arrows.iron, { x, y: y - 4, turn, from: [9, 2.5] });
+		drawMissile(brush, { artwork, time }, { x, y, turn, weapon, metal: "iron" });
 		return;
 	}
 	let shot = SPELL_SHOTS[damage];

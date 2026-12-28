@@ -42,6 +42,7 @@ import { powerOfPiece } from "./named/named";
 import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
 import { advance, isFinisher, stepFor } from "./weapons/chain";
+import { isAway } from "./weapons/disc";
 import { effectsOfHit } from "./weapons/effects";
 import { blowOf, guardHand, hasPair, heldIn, powerWith, timeOf } from "./weapons/hands";
 import { followingOf, openLink } from "./weapons/link";
@@ -131,7 +132,7 @@ function turn(hero: Hero, { move: { x, y } }: Controls): void {
 function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let { hero } = game;
 	let held = heldIn(game.progress.gear, hand);
-	if (held === null) return;
+	if (held === null || isAway(game, hand)) return;
 	let { isHeavy, kept, weapon } = held;
 	let step = stepFor(hero.chain, kept, weapon);
 	let struck = new Set<number>();
@@ -583,9 +584,20 @@ function startAction(game: Game, controls: Controls): void {
 	if (!isFree(hero)) return;
 	let press = hero.buffer?.press;
 	if (press === undefined || press === "dodge") return;
+	if (press !== "item" && isAway(game, press)) return;
 	hero.buffer = null;
 	if (press === "item") useBelt(game);
 	else startSwing(game, controls, press);
+}
+
+/** Readies again what has just come back to a hand whose button is still held. */
+function goOnThrowing(game: Game, controls: Controls): void {
+	let { hero } = game;
+	let { caught } = hero;
+	if (caught === undefined) return;
+	if (controls[caught] && !isFree(hero)) return;
+	hero.caught = undefined;
+	if (controls[caught]) startSwing(game, controls, caught);
 }
 
 /** Counts down everything that fades with time, and recovers stamina once the character breathes. */
@@ -593,7 +605,8 @@ function recover(game: Game, seconds: number): void {
 	let { hero } = game;
 	hero.safe = Math.max(0, hero.safe - seconds);
 	hero.breath = Math.max(0, hero.breath - seconds);
-	hero.chain.time = Math.max(0, hero.chain.time - seconds);
+	if (!HANDS.some((hand) => isAway(game, hand)))
+		hero.chain.time = Math.max(0, hero.chain.time - seconds);
 	if (hero.evaded !== null) hero.evaded += seconds;
 	if (hero.rolled !== undefined) hero.rolled += seconds;
 	hero.tireless = Math.max(0, (hero.tireless ?? 0) - seconds);
@@ -655,6 +668,7 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 	continueAction(game, controls, seconds);
 	if (isFree(hero)) hero.aim = null;
 	startAction(game, controls);
+	goOnThrowing(game, controls);
 	if (!LINKABLE.has(hero.action.kind)) hero.link = null;
 	let guard = guardHand(game.progress.gear);
 	if (guard !== null && controls[guard] && isFree(hero))

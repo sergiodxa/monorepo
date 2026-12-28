@@ -31,6 +31,7 @@ export const WEAPON_KINDS = [
 	"scepter",
 	"trident",
 	"sling",
+	"chakram",
 ] as const;
 
 /** One of the kinds of weapon. */
@@ -256,6 +257,21 @@ const SLING: Grid = [
 	"...oo..",
 ];
 
+/** A chakram seen flat: a sharp ring, wrapped in leather where the hand takes it. */
+const CHAKRAM: Grid = [
+	"...ooooo...",
+	".oobbbbboo.",
+	".obbbaaaao.",
+	"obbaoooaaAo",
+	"obbo...oaAo",
+	"obao...oaAo",
+	"obao...oAAo",
+	"obaaoooAAAo",
+	".oaakkkAAo.",
+	".ooAkKkAoo.",
+	"...ooooo...",
+];
+
 /** Every weapon held by a handle, in each metal. */
 export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing>>>> = {
 	dagger: inMetals(DAGGER),
@@ -271,6 +287,7 @@ export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing
 	spear: inMetals(SPEAR, { k: "#b07840", K: "#784828" }),
 	trident: inMetals(TRIDENT, { k: "#b07840", K: "#784828" }),
 	sling: inMetals(SLING, { k: "#c08850", K: "#805030" }),
+	chakram: inMetals(CHAKRAM, { k: "#c08850", K: "#805030" }),
 };
 
 /** An object for spells, which goes in the hand beside a scepter. */

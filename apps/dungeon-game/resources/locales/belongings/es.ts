@@ -169,6 +169,10 @@ export default {
 		waraka:
 			"La última piedra de cada cadena trae lluvia, que frena a todos los enemigos de alrededor.",
 		balearic: "Cuanto más lejos está el enemigo, más fuerte pegan sus piedras.",
+		hyacinthus:
+			"Donde da la vuelta, el viento del oeste atrae a los enemigos de alrededor y los corta a todos.",
+		acrisius: "Antes de volver, va a buscar a un enemigo más al que todavía no cortó.",
+		phaistos: "Antes de que lo atajes, da una vuelta alrededor tuyo y corta a quien esté cerca.",
 	},
 	part: "Partes de monstruo. Se venden en la tienda y se usan en encargos.",
 	equip: "Equipar",

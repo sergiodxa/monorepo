@@ -102,6 +102,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	unlocked: ["chest", 0.6],
 	full: ["refuse", 0.4],
 	whirled: ["sling-whirl", 0.45],
+	caught: ["chakram-catch", 0.5],
 	crumbled: ["pillar-break", 0.7],
 	emerged: ["eel-attack", 0.5],
 	hid: ["eel-signal", 0.4],
@@ -294,7 +295,8 @@ function hitOf({ hero: { action }, progress }: Game): Sound {
 function shootingSound({ kind }: GameEvent, { hero: { action } }: Game): Sound {
 	let weapon: Striking = "weapon" in action ? action.weapon : "bow";
 	if (kind === "loosed") return [swingOf(weapon), 0.6];
-	return weapon === "sling" ? ["sling-whirl", 0.4] : ["bow-draw", 0.5];
+	if (weapon === "sling") return ["sling-whirl", 0.4];
+	return weapon === "chakram" ? ["chakram-ready", 0.4] : ["bow-draw", 0.5];
 }
 
 /** The sound of a charged attack let go, which only the long sword turns into a whole circle. */
@@ -350,7 +352,7 @@ function companionSound(
 	let { damage, weapon, way } = styleFor(who, god);
 	if (kind === "ally-dart" && way === "mage") return [`${spellLike(damage)}-impact`, 0.3];
 	if (kind === "ally-cast") {
-		if (weapon === "bow") return ["bow-release", 0.35];
+		if (weapon !== "axe" && isShooting(weapon)) return [swingOf(weapon), 0.35];
 		return way === "mage" ? [`${spellLike(damage)}-flight`, 0.35] : ["swing", 0.3];
 	}
 	if (kind === "ally-slam") return ["golem-attack", 0.35];

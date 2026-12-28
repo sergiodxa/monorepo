@@ -134,6 +134,15 @@ export interface NamedPower {
 	arrows?: { every: number; arrows: number; share: number };
 	/** Whether its arrows go through every foe. */
 	pierces?: boolean;
+	/**
+	 * What a weapon that comes back does on its way: draws foes in where it turns, goes for one more it has
+	 * yet to cut within some pixels, or takes a round about whoever threw it.
+	 */
+	flight?: {
+		gathers?: { stays: number; radius: number; pulls: number };
+		seeks?: number;
+		rounds?: { radius: number; lasts: number };
+	};
 	/** Whether it never wears. */
 	isUnworn?: boolean;
 	/** Whether a hit the armor stops leaves the character on their feet. */
@@ -296,4 +305,7 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	},
 	waraka: { edges: [{ when: ["finisher"], rain: UNIQUE.waraka }] },
 	balearic: { edges: [{ distant: UNIQUE.balearic }] },
+	hyacinthus: { flight: { gathers: UNIQUE.hyacinthus } },
+	acrisius: { flight: { seeks: UNIQUE.acrisius } },
+	phaistos: { flight: { rounds: UNIQUE.phaistos } },
 };
