@@ -308,15 +308,22 @@ borrow one that exists.
 | Hephaestus | Hammer              | Forge            | Living Armor      |
 | Poseidon   | Trident             | Water            | Cyclops           |
 
-- **War**: shouts and standards that strengthen the character or scare foes. The standard-bearer fights little and
-  strengthens whoever is near.
-- **Threads**: nets that hold, and threads that tie two foes so they share the damage.
-- **Protection**: barriers, blows sent back, and the gaze of Medusa, which turns to stone.
-- **Portals**: appearing somewhere else, changing places with a foe, opening two doors.
-- **Body**: magic for whoever fights with their hands: a blow that reaches far, hard skin, more speed.
-- **Sound**: little damage; waves that bounce off walls and stun. Lightning keeps the high damage that jumps.
-- **Energy**: plain magic of no element, which no foe is weak to or resists.
-- **Metal**: spikes from the floor, chains, and a magnet that draws foes.
+**Proposed**
+
+The spells of the eight new branches, whose damage is of the weapon types or, for Energy, of a type of its own that no
+foe is weak to or resists:
+
+| Branch     | Damage | Basic                                                                      | Advanced                                                                | Superior                                                                              | Ancestral                                                              |
+| ---------- | ------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| War        | Slash  | Battle Cry: pushes who is close, and the next blows are stronger           | Banner: whoever is on the character's side hits harder near it          | Terror: the foes of an area run away and do not attack; a boss only hesitates         | Standard-bearer: fights little, strengthens and heals whoever is near  |
+| Threads    | Slash  | Needle: a thread that wounds, slows, and later goes from a foe to the next | Web: a net on the floor holds whoever steps on it                       | Tied Fates: ties several foes, and what wounds one wounds the rest                    | Giant Spider: white and gold, wraps a foe and jumps to the next        |
+| Protection | Blunt  | Barrier: stops what comes from the front and sends shots back              | Wall of Shields: closes the way to foes and shots, not to the character | Gaze of Medusa: turns to stone the foes ahead, who then suffer more from heavy blows  | Marble Warrior: stands between the foes and the character              |
+| Portals    | Pierce | Blink: appears further ahead, wounding whoever is crossed                  | Swap: changes places with a foe, who is left dazed                      | Two Doors: the character, allies and shots go through; a foe who does comes out dazed | Winged Messenger: appears beside each foe in turn, strikes and is gone |
+| Body       | Blunt  | Far Fist: a blow that reaches across the room                              | Hard Skin: for some seconds hits wound less and do not interrupt        | Frenzy: faster blows that spend less stamina                                          | Castor: boxes beside the character, and hits harder on the same foe    |
+| Sound      | Blunt  | Echo: a wave that bounces off walls                                        | Boom: bursts around the character and stuns                             | Resonance: in an area, each blow on a foe rings on the others                         | Celestial Llama: its steps ring and stun, and it spits from afar       |
+| Energy     | Energy | Energy Orb: flies after its foe                                            | Energy Beam: crosses everything in a line while the button is held      | Overflow: a burst that is stronger with more mana left                                | Energy Spirit: shoots without rest and gives a little mana back        |
+| Metal      | Pierce | Nail: a shot that ignores part of the armor                                | Chains: catch a foe and drag it to the character                        | Magnet: draws foes and their shots to a point, and closes on them                     | Iron Beast: charges in a straight line and does not stop for anything  |
+
 - The Valkyrie takes the place of the Rune Guardian, and its grimoire becomes hers for whoever has it.
 
 ## Character progress
