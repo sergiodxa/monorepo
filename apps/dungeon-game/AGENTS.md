@@ -69,7 +69,7 @@ ones say how the game does it today, which playtesting may still change.
   and never drawn as one picture. A light of the town goes in `town/lights.ts`.
 - MUST make every canvas through `KEEPER` in `resources/art/keeper.ts` (`picture` for a drawing others copy from,
   `view` for one on a screen), so it comes back when the browser drops it: Safari does so without an event.
-- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows.
+- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows. Safe zones and floor cities are the exception: they are lit by `gloom.ts`, whatever the character can see.
 - MUST keep hair visible: a headpiece is an open band, never a closed helmet.
 - MUST make every action reachable from the keyboard and from the gamepad, menus included, and keep
   the keyboard's actions together under the left hand with movement on the arrows.
