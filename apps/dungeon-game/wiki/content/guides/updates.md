@@ -61,6 +61,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Fixed**
 
+- In the safe zones, whoever looks after the tent no longer stands on the wall.
 - Spells and Options fit whole on the screen of a computer. In Spells, everything about the one you are looking at is under the list.
 - The pause fits whole on the screen: the day, the coins, the crystals and the deepest floor are now under your character.
 - In the bestiary, going down with a gamepad or the arrows takes you through every group before the way out.

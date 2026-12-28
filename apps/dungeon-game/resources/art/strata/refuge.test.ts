@@ -129,3 +129,15 @@ test("everything that stands in a safe zone is on the solid ground the rules giv
 		expect(laySafeZone(zone, false)).toMatchObject({ fires: [] });
 	}
 });
+
+/** How far what a person carries reaches to their side, past the middle of their feet. */
+const ARM = 12;
+
+test("whoever attends a safe zone stands clear of its walls, with what they carry", () => {
+	for (let isSwapped of [false, true]) {
+		for (let [who, { x }] of Object.entries(layOutSafeZone(isSwapped).keepers)) {
+			expect(x - ARM, who).toBeGreaterThanOrEqual(16);
+			expect(x + ARM, who).toBeLessThanOrEqual(19 * 16);
+		}
+	}
+});

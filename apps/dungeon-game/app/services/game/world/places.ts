@@ -68,15 +68,15 @@ const FAR_SIDE = {
 const NEAR_SIDE = {
 	spots: {
 		merchant: { x: 56, y: 158 },
-		shelter: { x: 264, y: 158 },
+		shelter: { x: 258, y: 158 },
 		carrier: { x: 120, y: 158 },
 	},
 	keepers: {
 		merchant: { x: 90, y: 160 },
-		shelter: { x: 298, y: 160 },
+		shelter: { x: 291, y: 160 },
 		carrier: { x: 154, y: 160 },
 	},
-	fire: { x: 216, y: 157 },
+	fire: { x: 214, y: 157 },
 	tellers: [
 		{ x: 194, y: 172 },
 		{ x: 200, y: 136 },

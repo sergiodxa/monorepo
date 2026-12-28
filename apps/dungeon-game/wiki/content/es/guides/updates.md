@@ -61,6 +61,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Arreglado**
 
+- En las zonas seguras, quien cuida la carpa ya no queda sobre la pared.
 - Hechizos y Opciones entran enteras en la pantalla de una computadora. En Hechizos, abajo de la lista está todo lo del que estás mirando.
 - La pausa entra entera en la pantalla: el día, las monedas, los cristales y el piso máximo ahora están debajo de tu personaje.
 - En el bestiario, al bajar con el mando o las flechas pasás por todos los grupos antes de llegar a la salida.
