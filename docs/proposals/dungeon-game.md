@@ -974,7 +974,7 @@ Each stratum changes how the player fights, through one rule of its own:
 |                | Banshee       | Caller   | Her scream grows in a ring and wakes whoever sleeps; a hit cuts it short            |
 | Wolf's lair    | Berserker     | Rusher   | Faster with each wound, and with each enemy that falls near                         |
 |                | Ice giant     | Armored  | Stomps, and throws a block of ice that stays as cover                               |
-|                | Raven         | Swarm    | Circles and dives in turns; the last ones leave when half have fallen               |
+|                | Raven         | Swarm    | Circles and dives in turns, to the last one; none fly off, as they are underground  |
 
 ### Rooms
 

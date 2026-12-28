@@ -1,6 +1,5 @@
 /**
- * The Raven: a flock that circles the character and dives in turns. They are brave while they are many; once half of
- * the flock has fallen, the rest fly off.
+ * The Raven: a flock that circles the character and dives in turns, and fights to the last one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -39,6 +38,3 @@ export const RAVEN = defineMonster({
 	flies: true,
 	missions: ["prey"],
 });
-
-/** How the last ones leave: their speed in pixels each second, and the seconds until they are gone. */
-export const LEAVES = { speed: 130, after: 1.2 } as const;

@@ -16,7 +16,6 @@ import { isAshes } from "~/app/services/game/foes/falls";
 import { SPECIES } from "~/app/services/game/foes/species";
 import { isTired, signalOf } from "~/app/services/game/foes/state";
 import { isEmptyHanded } from "~/app/services/game/foes/throws";
-import { leavingOf } from "~/app/services/game/styles/lair/craft";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { snap } from "~/resources/art/sprite";
@@ -118,9 +117,6 @@ export function postureOf(foe: Foe, time: number): Posture {
 	return played("idle", time + foe.id * 0.37);
 }
 
-/** How high whoever flies off is when it is gone, in units. */
-const RISES = 40;
-
 /** The share of the time a body lies there after which it begins to move, before it gets up again. */
 const STIRS = 0.6;
 
@@ -160,16 +156,13 @@ export function drawCreature(
 	}
 	let size = scaleOf(foe);
 	let { shadow } = CREATURES[species];
-	let leaving = leavingOf(foe);
-	if (shadow > 0) castShadow(brush, x, y, shadow * size * (1 - leaving));
+	if (shadow > 0) castShadow(brush, x, y, shadow * size);
 	let isStirring = isAshes(foe) && action.time > (action as { length: number }).length * STIRS;
 	let tremble = action.kind === "windup" || isStirring ? snap(Math.sin(time * 70)) : 0;
-	brush.context.save();
-	brush.context.globalAlpha *= Math.min(1, (1 - leaving) * 2);
 	drawCreatureAt(
 		brush,
 		foe,
-		{ x: snap(x) + tremble, y: snap(y - leaving * RISES) },
+		{ x: snap(x) + tremble, y: snap(y) },
 		{
 			...postureOf(foe, time),
 			size,
@@ -178,7 +171,6 @@ export function drawCreature(
 			isUnarmed: isEmptyHanded(game.room, foe),
 		},
 	);
-	brush.context.restore();
 }
 
 /** Draws a creature that has just fallen, which fades from the floor. */

@@ -8,6 +8,6 @@ Los cuervos viven en la [[Guarida del lobo]] porque siempre sobra algo para come
 
 Esperalos con una pared a la espalda, para que ninguno venga de atrás, y pegale a cada uno cuando llega o apenas pasa de largo. Se queda abajo casi un segundo, y suele alcanzar con un buen golpe.
 
-Cuando cae la mitad de la bandada, el resto se va. Levantan vuelo y se alejan de vos, y la sala cuenta como despejada. De los que se van no aprendés nada, así que si los querés a todos, pegales a dos juntos.
+Pelean hasta el último, así que la sala no se despeja hasta que caen todos. El que vuela a tu espalda se tira antes que el que tenés enfrente.
 
-Uno con nombre, o uno que te pide una misión, se queda hasta el final. Lo que más les duele es el rayo.
+Lo que más les duele es el rayo.

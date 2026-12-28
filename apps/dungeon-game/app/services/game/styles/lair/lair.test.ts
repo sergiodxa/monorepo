@@ -163,32 +163,16 @@ describe("the ice giant", () => {
 });
 
 describe("the raven", () => {
-	/** A flock with the character in the middle of the room. */
-	function flock(count: number): Game {
-		return createFight(
-			Array.from({ length: count }, (_, index) => ({
-				species: "raven" as const,
-				at: { x: 60 + index * 50, y: 70 },
-			})),
-			{ awake: true },
-		);
-	}
-
-	test("the last ones fly off once half of the flock has fallen", () => {
-		let game = flock(4);
-		wound(game, firstFoe(game));
-		run(game, 1.6);
-		expect(game.room.foes).toHaveLength(3);
-		wound(game, firstFoe(game));
-		run(game, 1.6);
-		expect(game.room.foes).toHaveLength(0);
-	});
-
-	test("one that a mission asks for stays", () => {
-		let game = flock(2);
-		game.room.foes[1]!.isMission = true;
-		wound(game, firstFoe(game));
-		run(game, 1.6);
-		expect(game.room.foes).toHaveLength(1);
+	test("fights to the last one, however many of its flock have fallen", () => {
+		let flock = Array.from({ length: 4 }, (_, index) => ({
+			species: "raven" as const,
+			at: { x: 60 + index * 50, y: 70 },
+		}));
+		let game = createFight(flock, { awake: true });
+		for (let left = 3; left > 0; left--) {
+			wound(game, firstFoe(game));
+			run(game, 1.6);
+			expect(game.room.foes).toHaveLength(left);
+		}
 	});
 });

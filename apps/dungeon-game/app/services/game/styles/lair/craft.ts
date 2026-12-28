@@ -1,6 +1,6 @@
 /**
- * What the Wolf's Lair does step by step: its berserkers get faster as things go wrong, the blocks its giants throw
- * stay as cover, and its ravens leave once half of the flock is gone.
+ * What the Wolf's Lair does step by step: its berserkers get faster as things go wrong, and the blocks its
+ * giants throw stay as cover.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,14 +14,12 @@ import type { Patches } from "../crypt/patches";
 import { quarryOf } from "../../allies/state";
 import { isDoorway } from "../../floor";
 import { walk } from "../../foes/perform";
-import { fullLifeOf, isBeaten, speedOf } from "../../foes/state";
-import { tell } from "../../growing";
+import { fullLifeOf, speedOf } from "../../foes/state";
 import { wayTo } from "../../movement";
 import { TILE } from "../../world/geometry";
 
 import { FURY } from "./berserker";
 import { BLOCKS } from "./ice-giant";
-import { LEAVES } from "./raven";
 
 /** How close to the character a berserker stops walking faster. */
 const NEAR = 28;
@@ -155,54 +153,7 @@ const giant: MonsterCraft = {
 	},
 };
 
-/** How many ravens have fallen in each room. */
-const FALLEN = new WeakMap<Room, number>();
-
-/** The seconds each raven that flies off has been leaving for. */
-const LEAVING = new WeakMap<Foe, number>();
-
-/** Whether a raven stays to the end: one with a name, or one that a mission or a prize depends on. */
-function isBound({ isMission, rival, strong }: Foe): boolean {
-	return strong || isMission === true || rival !== undefined;
-}
-
-/** Whether at least half of the flock of a room has fallen. */
-function isHalved(room: Room): boolean {
-	let fallen = FALLEN.get(room) ?? 0;
-	let left = room.foes.filter((foe) => foe.species === "raven" && !LEAVING.has(foe)).length;
-	return fallen > 0 && fallen >= left;
-}
-
-/** The raven: it leaves, away from the character, once half of the flock has fallen. */
-const raven: MonsterCraft = {
-	step(game, foe, seconds) {
-		let { room } = game;
-		let isLeaving = LEAVING.has(foe) || (!isBound(foe) && isHalved(room));
-		if (!isLeaving || foe.action.kind === "stagger") return false;
-		let time = (LEAVING.get(foe) ?? 0) + seconds;
-		LEAVING.set(foe, time);
-		let { hero } = game;
-		if (foe.action.kind !== "hunt") foe.action = { kind: "hunt", time: 0 };
-		let side = foe.x < hero.x ? -1 : 1;
-		foe.facing = side < 0 ? "left" : "right";
-		walk(game, foe, { x: side * 0.8, y: -0.6 }, LEAVES.speed, seconds);
-		if (time < LEAVES.after) return true;
-		room.foes = room.foes.filter((other) => other !== foe);
-		if (room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
-		return true;
-	},
-	/** Counts one less in the flock. */
-	fall({ room }) {
-		FALLEN.set(room, (FALLEN.get(room) ?? 0) + 1);
-	},
-};
-
-/** How much of its way out a raven has flown, from 0 to 1, which the page lifts it by. */
-export function leavingOf(foe: Foe): number {
-	return Math.min(1, (LEAVING.get(foe) ?? 0) / LEAVES.after);
-}
-
 /** What the style does. */
 export const LAIR_CRAFT: StyleCraft<Patches> = {
-	monsters: { berserker, "ice-giant": giant, raven },
+	monsters: { berserker, "ice-giant": giant },
 };
