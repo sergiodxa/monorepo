@@ -55,7 +55,7 @@ On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in fro
 
 ## Chests
 
-Each nest has one. {{percent world.ROOMS.chest.chance}} of the time there is one more on the floor, in a plain room or one with traps. It changes places, and it fills up again, every day. It takes its place on the floor: nobody can stand on it, but arrows and spells go over it. What is inside is in [[items/chests|Chests]].
+Each nest has one. {{percent world.ROOMS.chest.chance}} of the floors have one more, in a plain room or one with traps. It is always in the same place, and it fills up again every day. It takes its place on the floor: nobody can stand on it, but arrows and spells go over it. What is inside is in [[items/chests|Chests]].
 
 ## Veins of crystal
 

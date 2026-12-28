@@ -16,6 +16,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
+- Cada [[Cofres|cofre]] está siempre en el mismo lugar, y se llena de nuevo todos los días. Cuando ya sabés dónde hay uno, el mapa chico lo marca hasta que lo abrís. En los pisos que ya conocías, los cofres pueden haberse movido por última vez.
 - Los [[Cofres|cofres]] ya no tienen partes de monstruo. Dejan equipo más seguido, el {{percent fight.DROPS.chest.equipment}} de las veces, y si no, {{fight.DROPS.chest.coins.without}} veces más monedas. Las partes las dejan los monstruos.
 - Los [[enemies/raven|cuervos]] pelean hasta el último. Antes, cuando caía la mitad de la bandada, el resto se iba volando.
 - La [[Poción de aguante]] hace más: te llena el aguante, y por {{fight.STAMINA_POTION.lasts}} segundos nada de lo que hagas lo gasta. Antes todo costaba menos por 20 segundos.
