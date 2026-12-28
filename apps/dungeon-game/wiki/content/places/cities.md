@@ -10,7 +10,7 @@ icon: /images/items/person-carrier.png
 
 Under each boss there is a whole floor where people live. There are no enemies, traps or chests in a city: you arrive by the stairs at one end, and go on down by the stairs at the other.
 
-The first is on floor {{facts.firstCity}}, and there is another every {{world.DEPTHS.stratum}} floors, down to floor {{facts.lastCity}}. They are the only floors without a passage, because you cross them in a few steps.
+The first is on floor {{facts.firstCity}}, and there is another every {{world.DEPTHS.stratum}} floors, down to floor {{facts.lastCity}}. They are the only floors without a passage, because you cross them in a few steps. Lamps, torches and windows keep them lit, with a soft shadow only far from the lights.
 
 ## What you find there
 

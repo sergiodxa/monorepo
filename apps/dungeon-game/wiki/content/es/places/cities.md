@@ -10,7 +10,7 @@ icon: /images/items/person-carrier.png
 
 Debajo de cada jefe hay un piso entero donde vive gente. En una ciudad no hay enemigos, trampas ni cofres: llegás por la escalera de una punta y seguís bajando por la de la otra.
 
-La primera está en el piso {{facts.firstCity}}, y hay otra cada {{world.DEPTHS.stratum}} pisos, hasta el {{facts.lastCity}}. Son los únicos pisos sin pasadizo, porque se cruzan en unos pasos.
+La primera está en el piso {{facts.firstCity}}, y hay otra cada {{world.DEPTHS.stratum}} pisos, hasta el {{facts.lastCity}}. Son los únicos pisos sin pasadizo, porque se cruzan en unos pasos. Faroles, antorchas y ventanas los mantienen iluminados, con una sombra suave solo lejos de las luces.
 
 ## Qué hay
 

@@ -8,6 +8,7 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { GodId, Room, Vector } from "~/app/services/game/types";
+import type { Artwork } from "~/resources/art/artwork";
 import type { Interior } from "~/resources/art/interior/layout";
 import type { Picture } from "~/resources/art/sprite";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
@@ -21,12 +22,14 @@ import { lostIn } from "~/app/services/game/guildmates/lost";
 import { stageOf } from "~/app/services/game/homes";
 import { darknessAt } from "~/app/services/game/time";
 import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
+import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, place, sizeOf } from "~/resources/art/sprite";
 
 import type { Sight } from "./places";
 import type { Brush, Scene } from "./scene";
 
 import { drawLight } from "./brush";
+import { gloomOf } from "./gloom";
 import { burningCandles, insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { MARGIN } from "./scene";
 import { lightsOf } from "./spells";
@@ -200,6 +203,9 @@ const BEAT = 0.55;
 /** How strong the color of a lamp is below, over what it lights, and how strong the one of lava. */
 const GLOWS = { lamp: 0.24, lava: 0.9 } as const;
 
+/** How much of the color of the lights stays over a room that can be seen whole, which would wash its people out. */
+const WARMTH = 0.45;
+
 /** How fast the character's eyes get used to a place that is darker or lighter. */
 const EYES = 0.06;
 
@@ -226,24 +232,100 @@ function sightOf({ game }: Scene): number {
 	return now;
 }
 
-/** Opens the dark around the lamps and the lava of a room, and returns the color each one leaves. */
+/** Opens the dark around a point with a light, at a share of its size. */
+type Opening = (light: Picture, at: Vector, size?: number) => void;
+
+/** The share of the dark in a room now: a lit one lights up while the character walks into it. */
+function duskOf(game: Game, room: Room): number {
+	let gloom = gloomOf(room);
+	if (game.travel === null || room !== game.room) return gloom;
+	return 1 - (1 - gloom) * Math.min(1, game.travel.time / TRAVEL_TIME);
+}
+
+/** Whether the shadow of a room is one that stays, with the light of its lamps in it. */
+function isStill(game: Game, room: Room): boolean {
+	let gloom = gloomOf(room);
+	return gloom > 0 && gloom < 1 && duskOf(game, room) === gloom;
+}
+
+/** The shadow of each lit room with the light of its lamps already in it, which stays the same. */
+const SHADOWS = new WeakMap<WorldPicture, Picture>();
+
+/** The shadow of a lit room, put together the first time so its many lamps cost a frame one picture. */
+function shadowOf(world: WorldPicture, room: Room, { lights }: Artwork): Picture {
+	let known = SHADOWS.get(world);
+	if (known !== undefined) return known;
+	let { columns, rows } = extentOf(room);
+	let [width, height] = [columns * TILE, rows * TILE];
+	let { color, strength } = nightOf(world);
+	let shadow = KEEPER.picture(width * DETAIL, height * DETAIL, (context) => {
+		context.scale(DETAIL, DETAIL);
+		context.imageSmoothingEnabled = false;
+		context.globalAlpha = strength * gloomOf(room);
+		context.fillStyle = color;
+		context.fillRect(0, 0, width, height);
+		context.globalAlpha = 1;
+		context.globalCompositeOperation = "destination-out";
+		for (let lamp of world.layout.lamps) drawLight(context, lights.town[lamp.kind], lamp);
+		let reach = world.stratum.floor?.reach;
+		if (reach === undefined) return;
+		for (let at of world.layout.embers) drawLight(context, reach, at);
+	});
+	SHADOWS.set(world, shadow);
+	return shadow;
+}
+
+/** Fills the window with the dark, less of it in the rooms with a light of their own. */
+function fillDark(
+	night: Brush["night"],
+	{ artwork, game }: Scene,
+	sights: Sight[],
+	dark: Night,
+): void {
+	night.globalCompositeOperation = "copy";
+	night.globalAlpha = dark.strength;
+	night.fillStyle = dark.color;
+	night.fillRect(0, 0, night.canvas.width, night.canvas.height);
+	night.translate(MARGIN, MARGIN);
+	night.globalCompositeOperation = "source-over";
+	for (let { room, x, y } of sights) {
+		if (gloomOf(room) === 1 || (room !== game.room && room.id !== game.travel?.from)) continue;
+		let { columns, rows } = extentOf(room);
+		night.clearRect(x, y, columns * TILE, rows * TILE);
+		let { world } = artwork.roomOf(room, game);
+		if (isStill(game, room) && world !== undefined) {
+			night.globalAlpha = 1;
+			place(night, shadowOf(world, room, artwork), x, y);
+			continue;
+		}
+		night.globalAlpha = dark.strength * duskOf(game, room);
+		night.fillRect(x, y, columns * TILE, rows * TILE);
+	}
+}
+
+/**
+ * Opens the dark around the lamps and the lava of a room, and returns the color each one leaves. A shadow
+ * that stays is open already, and there the many windows leave no color, which nobody would tell.
+ */
 function glowsOf(
-	{ night, size }: Brush,
-	{ artwork, time }: Scene,
+	{ size }: Brush,
+	{ artwork, game, time }: Scene,
 	origin: Vector,
-	{ layout, stratum }: WorldPicture,
+	{ open, world: { layout, stratum } }: { open: Opening; world: WorldPicture },
 ): Shining[] {
 	let glows: Shining[] = [];
+	let isOpen = isStill(game, game.room);
 	let shine = (light: Picture, glow: Picture, { x, y }: Vector, strength: number, pace: number) => {
 		let at = { x: origin.x + x, y: origin.y + y };
 		let radius = sizeOf(light).width / 2;
 		if (at.x < -radius || at.y < -radius) return;
 		if (at.x > size.width + radius || at.y > size.height + radius) return;
-		drawLight(night, light, at);
+		if (!isOpen) open(light, at);
 		let flicker = 0.92 + 0.08 * Math.sin(time * pace + x);
 		glows.push({ glow, at, size: 1, strength: strength * flicker });
 	};
 	for (let { kind, x, y } of layout.lamps) {
+		if (isOpen && kind === "window") continue;
 		let light = artwork.lights.town[kind];
 		shine(light, light, { x, y }, GLOWS.lamp, kind === "forge" ? 9 : 1.4);
 	}
@@ -254,7 +336,7 @@ function glowsOf(
 }
 
 /**
- * Covers everything with the dark, open where there is light. Every light stays inside the walls
+ * Covers everything with the dark the room keeps, open where there is light. Every light stays inside the walls
  * of the room, and the ones of crystals and fires grow as the character comes close.
  */
 export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sight[]): void {
@@ -264,6 +346,10 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	let { context } = brush;
 	let { night } = brush;
 	let glows: Shining[] = [];
+	let isDark = duskOf(game, room) > 0;
+	let open: Opening = (light, at, size = 1) => {
+		if (isDark) drawLight(night, light, at, size);
+	};
 	let kindled = (
 		kind: keyof typeof KINDLING,
 		[light, glow]: [Picture, Picture],
@@ -273,7 +359,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		let size = Math.max(least, kindle(kind, Math.hypot(at.x - hero.x, at.y - hero.y + 8)));
 		if (size === 0) return;
 		let place = { x: origin.x + at.x, y: origin.y + at.y };
-		drawLight(night, light, place, size);
+		open(light, place, size);
 		let strength = 0.85 + 0.15 * Math.sin(time * pace + at.x);
 		glows.push({ glow, at: place, size, strength });
 	};
@@ -282,15 +368,11 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	let dark = nightOf(world);
 	night.setTransform(DETAIL, 0, 0, DETAIL, 0, 0);
 	night.imageSmoothingEnabled = false;
-	night.globalCompositeOperation = "copy";
-	night.globalAlpha = dark.strength;
-	night.fillStyle = dark.color;
-	night.fillRect(0, 0, night.canvas.width, night.canvas.height);
-	night.translate(MARGIN, MARGIN);
+	fillDark(night, scene, sights, dark);
 	night.globalAlpha = 1;
 	night.globalCompositeOperation = "destination-out";
 	let eyes = { x: origin.x + hero.x, y: origin.y + hero.y - 8 };
-	drawLight(night, lights.hero, eyes, sightOf(scene));
+	open(lights.hero, eyes, sightOf(scene));
 	let crystal: [Picture, Picture] = [lights.crystal, lights.crystalGlow];
 	if (world !== undefined) crystal = [world.stratum.vein.reach, world.stratum.vein.glow];
 	let breath = world === undefined ? {} : { pace: world.stratum.vein.pace * Math.PI * 2 };
@@ -300,7 +382,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		for (let { x, y } of world.layout.beating) {
 			kindled("crystal", crystal, { x: x + TILE / 2, y: y + TILE / 2 }, { least });
 		}
-		glows.push(...glowsOf(brush, scene, origin, world));
+		glows.push(...glowsOf(brush, scene, origin, { open, world }));
 	}
 	for (let { x, y } of room.crystals) {
 		kindled("crystal", [lights.crystal, lights.crystalGlow], { x, y: y - 5 });
@@ -315,14 +397,14 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	}
 	for (let { x, y } of game.people) {
 		let at = { x: origin.x + x, y: origin.y + y - 10 };
-		drawLight(night, lights.fire, at, LANTERN);
+		open(lights.fire, at, LANTERN);
 		let strength = 0.7 + 0.1 * Math.sin(time * 7 + x);
 		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
 	}
 	let lost = lostIn(game, room);
 	if (lost?.kind === "lost") {
 		let at = { x: origin.x + lost.x, y: origin.y + lost.y - 6 };
-		drawLight(night, lights.fire, at, LANTERN);
+		open(lights.fire, at, LANTERN);
 		let strength = 0.55 + 0.25 * Math.sin(time * 2.2);
 		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
 	}
@@ -330,7 +412,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		if (burning <= 0) continue;
 		let size = BURN.light * Math.min(1, burning / BURN.fades);
 		let at = { x: origin.x + x, y: origin.y + y - 10 };
-		drawLight(night, lights.fire, at, size);
+		open(lights.fire, at, size);
 		glows.push({
 			glow: lights.fireGlow,
 			at,
@@ -340,7 +422,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	}
 	for (let { glow, size, x, y } of lightsOf(scene)) {
 		let at = { x: origin.x + x, y: origin.y + y };
-		drawLight(night, lights.fire, at, size);
+		open(lights.fire, at, size);
 		let strength = 0.85 + 0.15 * Math.sin(time * 11 + x);
 		glows.push({
 			glow: lights.spells[glow],
@@ -358,8 +440,9 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	context.rect(origin.x, origin.y, columns * TILE, rows * TILE);
 	context.clip();
 	context.globalCompositeOperation = "lighter";
+	let warmth = WARMTH + (1 - WARMTH) * duskOf(game, room);
 	for (let { at, glow, size, strength } of glows) {
-		context.globalAlpha = strength;
+		context.globalAlpha = strength * warmth;
 		drawLight(context, glow, at, size);
 	}
 	context.restore();

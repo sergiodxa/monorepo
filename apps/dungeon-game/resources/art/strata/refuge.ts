@@ -88,7 +88,7 @@ function drawKerb(side: keyof typeof SIDES): Grid {
 
 /** The pieces of the town, of its buildings' insides and of these places that are used below. */
 const USED =
-	/^(lit-)?(wall-(timber|stone|white)|gable|lip|back|roof|brace|window|dormer|door|portal|stained|rose|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|tent|bedroll|lift|shade-e|counter-guild|tray|scale|column-0|hearth|blades|ledger|mat-red|mat-green|lantern-lit)(-|$)/;
+	/^(lit-)?(wall-(timber|stone|white|torch)|gable|lip|back|roof|brace|window|dormer|door|portal|stained|rose|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|tent|bedroll|lift|shade-e|counter-guild|tray|scale|column-0|hearth|blades|ledger|mat-red|mat-green|lantern-lit)(-|$)/;
 
 /** The town's tiles that the places below use, with the kerbs of their streets. */
 const REFUGE_TILES: TileSet = {
@@ -139,6 +139,16 @@ function rowOf({ y }: Vector): number {
 	return Math.floor(y / UNITS);
 }
 
+/** Torches on the far wall, by the column each one is in, and lanterns on both side walls, by their row. */
+function lightWalls(torches: ReadonlyArray<number>, lanterns: ReadonlyArray<number>, end: number) {
+	return [
+		...torches.map((column) => new Stack(2).put("wall-torch", column, 0.9).stand()),
+		...lanterns.flatMap((row) =>
+			[0, end].map((column) => new Stack(row).put("lantern-lit", column, row).stand()),
+		),
+	];
+}
+
 /** A stall with a lantern under its roof, by the spot it is used from. */
 function layStall(name: "stall" | "stall-travel", spot: Vector): Stand {
 	let stack = new Stack(rowOf(spot));
@@ -173,6 +183,7 @@ export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): 
 		flat.tiles,
 		[],
 		[
+			...lightWalls([1.4, 4.2, 8, 18], [4.3, 8.6], ROOM.columns - 1),
 			desk.stand(),
 			new Stack(3).piece("hearth", hearth, 0, 3, 4).stand(),
 			new Stack(4).piece("anvil", hearth + 2.5, 3, 2, 2).stand(),
@@ -271,6 +282,9 @@ function layCityBuilding(building: CityBuilding): Stand {
 	}
 	if (!isGrand) layDoor(stack, { door: column + columns / 2 - 0.5 }, foot, style.wall);
 	decorate(stack, building, foot);
+	for (let corner of [-0.45, columns - 0.55]) {
+		stack.put("lantern-lit", column + corner, foot - 1.35);
+	}
 	return stack.stand();
 }
 
@@ -363,6 +377,7 @@ export function layCity(plan: CityPlan, seed: number): RefugeLayout {
 		})),
 	);
 	let stands = [
+		...lightWalls([1.2, 5.6, 9, 19.5, 30, 33.4, 37.8], [5, 9, 13, 17, 21], columns - 1),
 		...buildings.map(layCityBuilding),
 		new Stack(foot).piece("lift", lift.x / UNITS - 1.5, foot - 3, 3, 4).stand(),
 		...corners.map(({ column, row }) =>

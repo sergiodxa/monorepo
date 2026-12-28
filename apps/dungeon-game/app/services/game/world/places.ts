@@ -45,13 +45,13 @@ const FAR_SIDE = {
 	spots: {
 		banker: { x: 96, y: 84 },
 		shrine: { x: 134, y: 76 },
-		repairer: { x: 216, y: 82 },
+		repairer: { x: 208, y: 82 },
 		carrier: { x: 280, y: 94 },
 	},
 	keepers: {
 		banker: { x: 96, y: 55 },
 		repairer: { x: 232, y: 55 },
-		carrier: { x: 248, y: 94 },
+		carrier: { x: 246, y: 104 },
 	},
 	/** The counter, the forge, the smith's place behind the anvil, the ore and the stall of the trips. */
 	bases: [

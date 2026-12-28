@@ -63,6 +63,10 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 - Rooms are composed from one set of tiles, drawn once with care, and never painted one by one.
 - The dungeon is dark. Outside the character's light almost nothing shows, except what glows:
   crystals, a campfire and the warning of an attack.
+- Safe zones and floor cities are the exception, because people live there. A safe zone can be seen
+  whole from the moment the character comes in, as the town by day, and a floor city keeps only a soft
+  shadow far from its lamps. Torches and lanterns give the reason, each keeps the colors of its
+  stratum, and no skill, spell or rule makes them dark. Camps have only the light of their fire.
 - The game fills the whole window, whatever its shape.
 - Menus are part of the game: drawn letters, drawn windows and a pointer beside the choice.
 

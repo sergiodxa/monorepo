@@ -14,6 +14,7 @@ import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
 
 import type { Brush, Scene, Standing } from "../scene";
 
+import { gloomOf } from "../gloom";
 import { FLOOR } from "../marks";
 import { drawEffectAt } from "../studio";
 
@@ -34,10 +35,10 @@ function shadeOf(zone: SpellZone): number {
 	return (playOf(zone).opacity ?? 1) * Math.min(1, zone.time / FADES);
 }
 
-/** Draws the gloom of an eclipse over the room. */
+/** Draws the gloom of an eclipse over the room; one with a light of its own keeps it. */
 function drawEclipse(brush: Brush, { game }: Scene): void {
 	let zone = game.magic.field.zones.find(({ kind }) => kind === "eclipse");
-	if (zone === undefined) return;
+	if (zone === undefined || gloomOf(game.room) < 1) return;
 	let { context } = brush;
 	let { columns, rows } = sizeOf(game.room);
 	context.globalAlpha = shadeOf(zone) * GLOOM.strength;

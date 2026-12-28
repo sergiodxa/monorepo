@@ -9,7 +9,7 @@ Tu luz llega menos lejos que en cualquier otro lado. En los primeros pisos casi 
 - **Pilares de roca**, que frenan las flechas, las embestidas y a vos.
 - **Nada en el suelo.** Es el más limpio de todos: sin agua, plantas ni lava, solo las [[Trampas|trampas]] que tiene cualquier estrato.
 
-Los campamentos, las zonas seguras y las ciudades tienen la luz de siempre.
+Un campamento tiene la luz de su fuego. Las zonas seguras y las ciudades están iluminadas de punta a punta, acá y en cualquier estrato.
 
 ## Cómo prepararte
 

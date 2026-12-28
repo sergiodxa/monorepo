@@ -9,7 +9,7 @@ Your light reaches less far than anywhere else. On the first floors you barely n
 - **Pillars of rock**, which stop arrows, charges and you.
 - **Nothing on the floor.** It is the plainest ground of all: no water, plants or lava, only the [[Traps]] every stratum has.
 
-Camps, safe zones and cities are lit as usual.
+A camp has the light of its fire. Safe zones and cities are lit from end to end, here as in every stratum.
 
 ## How to prepare
 

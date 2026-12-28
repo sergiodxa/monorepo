@@ -31,7 +31,7 @@ Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what 
 - **A banker** who keeps your savings, the same ones as [[The bank|in town]], for {{percent economy.BANKS.zone.fee}} of what you leave or take out.
 - **A carrier** who takes you home for some coins: see [[Travelling]].
 
-The bank and the forge are always against the far wall, and the carrier beside them, on the right. The tent and the stall take the two near corners, and which one is on which side changes from floor to floor. The lamps and the fires light the way to each.
+The bank and the forge are always against the far wall, and the carrier beside them, on the right. The tent and the stall take the two near corners, and which one is on which side changes from floor to floor. Torches, lanterns and fires light the whole room, so you see all of it from the door, whatever the stratum or your skills do to your light.
 
 Buying and mending cost {{gain fight.PRICES_BELOW}} more than in town. Selling pays the same, so a full bag can be emptied here. The stall buys the [[Crystals]] you carry too, for {{percent fight.CRYSTALS_BELOW}} of what [[The Guild]] pays.
 
@@ -39,4 +39,4 @@ Who they are is in [[people/merchants-below|Who works below]]. Some days you als
 
 ## Cities
 
-Under each boss there is a whole floor in peace, with everything a safe zone has, a counter of [[The Guild]], a lift and a church that takes offerings. See [[Cities]].
+Under each boss there is a whole floor in peace, with everything a safe zone has, a counter of [[The Guild]], a lift and a church that takes offerings. Its lamps are always lit, and you see its streets and doors from far away. See [[Cities]].

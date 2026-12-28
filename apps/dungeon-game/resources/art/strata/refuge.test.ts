@@ -33,6 +33,28 @@ const PLAN = {
 	lift: CITY_LIFT,
 };
 
+/** What hangs on a wall, over no ground of its own. */
+const HUNG = /^(wall-torch|lantern-lit)$/;
+
+test("every light on a wall is on one, and clear of the doors", () => {
+	let safe = laySafeZone(layOutSafeZone(false)).stands;
+	for (let [stands, last] of [
+		[safe, 19],
+		[layCity(PLAN, 5).stands, 39],
+	] as const) {
+		let hung = stands.filter(({ tiles }) => HUNG.test(tiles[0]!.tile));
+		expect(hung.length).toBeGreaterThan(6);
+		for (let { tiles } of hung) {
+			let { x, y } = tiles[0]!;
+			let isFar = y < 32;
+			expect(isFar || x === 0 || x === last * 16, `${x}, ${y}`).toBe(true);
+			if (stands !== safe) continue;
+			if (isFar) expect(x + 16 <= 144 || x >= 176, `${x}`).toBe(true);
+			else expect(y + 16 <= 96 || y >= 128, `${y}`).toBe(true);
+		}
+	}
+});
+
 test.each(STRATUM_IDS)("the safe places are drawn whole in the stone of %s", (id) => {
 	let kit = createRefuge(createStratum(id));
 	let isDrawn = (tile: string) => {
@@ -64,7 +86,8 @@ test("the city covers its whole map, with walls only where the rules have them",
 			expect(isFloor, `${column},${row}`).toBe(kind !== "#");
 		}
 	}
-	expect(stands).toHaveLength(RULES.buildings.length + 5);
+	let hung = stands.filter(({ tiles }) => HUNG.test(tiles[0]!.tile));
+	expect(stands).toHaveLength(RULES.buildings.length + 5 + hung.length);
 	expect(lights.length).toBeGreaterThan(5);
 });
 
@@ -95,18 +118,14 @@ test("everything that stands in a safe zone is on the solid ground the rules giv
 			zone,
 		);
 		let { fires, lights, stands } = laySafeZone(zone);
-		for (let { foot, from, to } of stands) {
+		for (let { foot, from, tiles: pieces, to } of stands) {
+			if (HUNG.test(pieces[0]!.tile)) continue;
 			let middle = Math.floor((from.x + to.x) / 2 / 16);
 			expect(tiles[Math.floor(foot / 16)]![middle]).toBe("x");
 		}
 		expect(fires).toEqual([zone.fire]);
-		expect(lights.map(({ kind }) => kind).sort()).toEqual([
-			"brazier",
-			"forge",
-			"lamp",
-			"lamp",
-			"lamp",
-		]);
+		let kinds = new Set(lights.map(({ kind }) => kind));
+		expect(kinds).toEqual(new Set(["brazier", "forge", "lamp", "torch"]));
 		expect(laySafeZone(zone, false)).toMatchObject({ fires: [] });
 	}
 });
