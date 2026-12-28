@@ -29,20 +29,25 @@ import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 import { BranchEmblem } from "./spell-details";
 
-/** The side of a place, which holds a cover of sixteen pixels. */
-const PLACE = 20;
+/** The side of a place, which holds a cover of sixteen pixels, and the larger one of an upright phone. */
+const PLACE = { side: 18, narrow: 22 } as const;
 
-/** The width of the board with every branch side by side. */
-const BOARD = `calc(var(--place) * ${SPELL_ELEMENTS.length})`;
+/** The width of the board. */
+const BOARD = "calc(var(--place) * var(--branches))";
 
-/** The shortest phones held sideways, where the foot beside the board needs more of the width. */
-const TIGHT = "@media (500px <= width < 600px) and (height < 480px)";
+/** How many branches go side by side when they take some rows. */
+function branchesIn(rows: number): string {
+	return String(Math.ceil(SPELL_ELEMENTS.length / rows));
+}
 
 /** What an upright phone shows around the board, with the foot and the buttons. */
 const AROUND = 202;
 
 /** How tall the board can be on an upright phone before it scrolls by itself. */
 const BOARD_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)})`;
+
+/** The same on a phone held sideways, where the foot goes beside it. */
+const SHORT_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(78)} - var(--finger, 0px))`;
 
 /** The mark of a branch with its four spells got. */
 const STAR = {
@@ -246,8 +251,8 @@ namespace LibraryMenu {
 }
 
 /**
- * Shows the library. The page listens to its bubbling `click` events. What the foot tells goes under the
- * board, or beside it on a phone held sideways.
+ * Shows the library. The page listens to its bubbling `click` events. What the foot tells goes beside
+ * the board, or under it on an upright phone.
  */
 export function LibraryMenu(handle: Handle<LibraryMenu.Props>) {
 	return () => {
@@ -260,32 +265,26 @@ export function LibraryMenu(handle: Handle<LibraryMenu.Props>) {
 						mix={css({
 							position: "relative",
 							boxSizing: "border-box",
-							inlineSize: atMost(286),
-							paddingBlockEnd: "var(--foot)",
-							"--place": px(PLACE),
-							"--foot": px(80),
+							inlineSize: atMost(360),
+							"--place": px(PLACE.side),
+							"--foot": "100%",
 							"--under": "0px",
-							"--branches": String(SPELL_ELEMENTS.length),
+							"--aside": `calc(${BOARD} + ${px(8)})`,
+							"--branches": branchesIn(2),
 							[NARROW]: {
 								inlineSize: atMost(206),
-								"--place": px(22),
+								paddingBlockEnd: "var(--foot)",
+								"--place": px(PLACE.narrow),
 								"--foot": px(106),
-								"--branches": String(Math.ceil(SPELL_ELEMENTS.length / 2)),
+								"--aside": "0px",
+								"--branches": branchesIn(3),
 							},
-							[SIDEWAYS]: {
-								inlineSize: atMost(400),
-								minBlockSize: `min(${px(174)}, 100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(24)})`,
-								paddingBlockEnd: "0",
-								"--foot": "100%",
-								"--aside": `calc(${BOARD} + ${px(8)})`,
-							},
-							[TIGHT]: { "--place": px(18) },
 						})}
 					>
-						<div mix={css({ [SIDEWAYS]: { inlineSize: BOARD } })}>
-							<div mix={css({ display: "flex", justifyContent: "space-between", gap: px(8) })}>
+						<div mix={css({ inlineSize: BOARD, [NARROW]: { inlineSize: "auto" } })}>
+							<div mix={css({ display: "flex", justifyContent: "space-between", gap: px(4) })}>
 								<Heading id={`${id}-title`}>{t("belongings.library.title")}</Heading>
-								<span mix={css({ color: "#ffffff" })}>
+								<span mix={css({ color: "#ffffff", whiteSpace: "nowrap" })}>
 									{t("belongings.library.count", {
 										count: progress.library.got.length,
 										most: SPELLS.length,
@@ -296,9 +295,7 @@ export function LibraryMenu(handle: Handle<LibraryMenu.Props>) {
 								role="status"
 								mix={css({
 									margin: "0",
-									minBlockSize: "1lh",
-									[NARROW]: { minBlockSize: "2lh" },
-									[SIDEWAYS]: { minBlockSize: "2lh" },
+									minBlockSize: "2lh",
 								})}
 							>
 								{says}
@@ -308,10 +305,16 @@ export function LibraryMenu(handle: Handle<LibraryMenu.Props>) {
 									display: "grid",
 									gridTemplateColumns: "repeat(var(--branches), var(--place))",
 									justifyContent: "center",
-									rowGap: px(3),
-									marginBlock: px(2),
+									rowGap: px(1),
+									marginBlock: px(1),
 									[NARROW]: {
 										maxBlockSize: BOARD_HEIGHT,
+										overflowY: "auto",
+										overscrollBehavior: "contain",
+										touchAction: "pan-y",
+									},
+									[SIDEWAYS]: {
+										maxBlockSize: SHORT_HEIGHT,
 										overflowY: "auto",
 										overscrollBehavior: "contain",
 										touchAction: "pan-y",

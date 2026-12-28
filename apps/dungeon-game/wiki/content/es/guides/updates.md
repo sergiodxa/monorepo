@@ -39,6 +39,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Empezás adentro de [[El Gremio]], delante del mostrador, en vez de en la iglesia.
 - Cuando te [[Caer|caés]] te despertás en [[La iglesia]], que ahora es una sala corta con una única estatua: una figura guardiana con alas que sostiene una luz, de ningún dios y de todos. Lo que perdés es lo mismo que antes, y las pociones para quien no puede pagarlas están a un paso.
+- La biblioteca de tu casa muestra sus libros en dos filas, o en tres con el teléfono parado, para que entren los libros de todas las ramas.
 - En las partidas nuevas, casi todos los dioses dan otra cosa. Týr enseña [[Grito de guerra]], Neith [[Aguja]], Atenea [[Barrera]], Hermes [[Parpadeo]] y Pólux [[Puño lejano]]. Illapa da una [[Honda]] y [[Eco]], Shu y Amaterasu un [[Chakram]], Hades un [[Tridente]], Skadi un [[Arco]] y Morrigan una [[Espada corta]]. Ogún enseña [[Clavo]], y Hécate [[Orbe de energía]] y [[Bola de fuego]]. En las partidas que ya empezaste, lo que llevás y lo que sabés sigue igual.
 - El trueno de [[Illapa]] también salta de un enemigo a otros con un [[Eco]], no solo con los rayos, y los dos cuentan para sus hazañas.
 - Quien custodia la puerta del Abismo pelea con la rama de magia de tu dios.

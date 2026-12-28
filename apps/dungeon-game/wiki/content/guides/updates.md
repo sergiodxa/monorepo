@@ -39,6 +39,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - You start inside [[The Guild]], in front of the counter, instead of in the church.
 - When you [[Falling|fall]] you wake up in [[The church]], which is now one short room with a single statue: a winged guardian holding a light. The message there is shorter too. What you lose is the same as before, and the potions for whoever cannot pay are one step away.
+- The library at home shows its books in two rows, or in three on a phone held upright, so the books of every branch fit.
 - In new games most gods give something else. Týr teaches [[Battle Cry]], Neith [[Needle]], Athena [[Barrier]], Hermes [[Blink]] and Pollux [[Far Fist]]. Illapa gives a [[Sling]] and [[Echo]], Shu and Amaterasu a [[Chakram]], Hades a [[Trident]], Skadi a [[Bow]] and Morrigan a [[Short sword]]. Ogún teaches [[Nail]], and Hecate [[Energy Orb]] and [[Fireball]]. In the games you have already begun, what you carry and what you know stay the same.
 - The thunder of [[Illapa]] jumps from an enemy to others with an [[Echo]] too, not only with lightning, and both count for his feats.
 - Whoever guards the door of the Abyss fights with the branch of magic of your god.

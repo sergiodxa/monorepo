@@ -16,6 +16,7 @@ import { page } from "vitest/browser";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
 
+import { newProgress } from "~/app/services/game/engine";
 import { noMagic } from "~/app/services/game/magic/progress";
 import { SPELLS } from "~/app/services/game/magic/spells";
 import { translatorFor } from "~/app/services/play/language";
@@ -24,6 +25,7 @@ import { DEFAULT_OPTIONS } from "~/app/services/play/options";
 import { fitPage } from "~/app/services/play/page";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 
+import { LibraryMenu } from "./library-menu";
 import { OptionsMenu } from "./options-menu";
 import { px } from "./pixel-icon";
 import { SpellsMenu } from "./spells-menu";
@@ -36,7 +38,7 @@ afterEach(() => {
 	mounted = undefined;
 });
 
-/** Opens a menu on the page and answers how much of it is out of sight. */
+/** Opens a menu on the page and answers how much of it is out of sight, down or to a side. */
 async function hiddenOf(menu: RemixNode): Promise<number> {
 	await loadFont();
 	mounted?.cleanup();
@@ -49,7 +51,7 @@ async function hiddenOf(menu: RemixNode): Promise<number> {
 					fontFamily: `"${FONT_FAMILY}", monospace`,
 					fontSize: px(EM),
 					lineHeight: px(LINE.above + LINE.below),
-					"& button": { font: "inherit" },
+					"& :is(h2, button)": { font: "inherit" },
 				}),
 				ref((node: HTMLDivElement) => fitPage(node, false)),
 			]}
@@ -60,7 +62,9 @@ async function hiddenOf(menu: RemixNode): Promise<number> {
 	let dialog = document.querySelector("dialog")!;
 	dialog.showModal();
 	await document.fonts.ready;
-	return Math.max(0, dialog.scrollHeight - dialog.clientHeight);
+	let board = dialog.querySelector("[data-grid]");
+	let aside = board === null ? 0 : board.scrollWidth - board.clientWidth;
+	return Math.max(0, dialog.scrollHeight - dialog.clientHeight, aside);
 }
 
 describe.each([
@@ -69,6 +73,17 @@ describe.each([
 	[1280, 720],
 	[1920, 1080],
 ])("on a page of %i by %i", (width, height) => {
+	test.each(["en", "es"] as const)("the library fits in %s", async (locale) => {
+		await page.viewport(width, height);
+		let t = translatorFor(locale);
+		let progress = newProgress();
+		progress.library.got = SPELLS.map((spell) => ({ spell, from: { kind: "shop" } }));
+		let says = t("belongings.library.greeting");
+		expect(await hiddenOf(<LibraryMenu id="library" t={t} progress={progress} says={says} />)).toBe(
+			0,
+		);
+	});
+
 	test.each(["en", "es"] as const)("the spells fit in %s, longest texts first", async (locale) => {
 		await page.viewport(width, height);
 		let t = translatorFor(locale);
