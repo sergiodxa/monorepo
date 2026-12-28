@@ -1341,7 +1341,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - What a king summons, and what splits off a slime, gives experience and crystals but no items. Leaving a king
   alive to go on fighting is a risk the player chooses.
 - The king of the skeletons is a lich, which is why it can raise them. Goblins and skeletons have mages too.
-- There are lamias, half woman and half snake, and they have a queen.
+- There are lamias, half woman and half snake, and harpies. Both have a queen.
 - The slime king is huge. Each hit takes slimes off it, and it shrinks until it is the size of any other slime.
 - The rat king leads a great many weak rats, small enough for many to fit in a room. Giant rats are another species.
 - No king runs out of servants, the lich included: it goes on calling until it falls. The player chooses between
@@ -1364,23 +1364,24 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - Each floor with a safe zone has one hall, so there is somewhere to rest and repair near it. It is a room added
   to the floor, and the others stay where its seed put them. A taken floor has no hall of its own.
 
-- There are thirteen kings and queens: two for each stratum, one more in the ruins, and two that turn up in any. In the Abyss any of them can come:
+- There are fourteen kings and queens: two for each stratum, one more in the forest and in the ruins, and two that turn up in any. In the Abyss any of them can come:
 
-| Stratum           | King           | Whom it calls                              | How it fights                                             |
-| ----------------- | -------------- | ------------------------------------------ | --------------------------------------------------------- |
-| Caves             | Goblin king    | Goblins, their archers and mages           | Hides behind its own, and flees when left alone           |
-|                   | Lich           | Skeletons, their archers, guards and mages | Raises again the ones that fell                           |
-| Buried forest     | Wasp queen     | Wasps                                      | Flies, and sends them diving all at once                  |
-|                   | Toad king      | Giant toads                                | Leaps and crushes, and pulls with its tongue              |
-| Flooded ruins     | Triton king    | Tritons and fishmen                        | Throws its trident and pushes with waves                  |
-|                   | Lizardman king | Lizardmen                                  | Fights behind a shield, and makes them advance in a line  |
-|                   | Lamia queen    | Lamias                                     | Coils around the character while the others close in      |
-| Forge of the deep | Orc king       | Orcs                                       | Fights in front, and its shout makes them furious         |
-|                   | Imp king       | Imps                                       | Vanishes and appears elsewhere, and throws fire from afar |
-| Frozen underworld | Wight king     | Wights and wisps                           | Slow and armored, and chills whoever is close             |
-|                   | Oni king       | Smaller oni                                | Swings a huge club that breaks the floor                  |
-| Any               | Slime king     | Nobody: it sheds slimes                    | Leaps and crushes, less and less as it shrinks            |
-|                   | Rat king       | Rats                                       | Weak by itself, never alone                               |
+| Stratum           | King           | Whom it calls                              | How it fights                                              |
+| ----------------- | -------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| Caves             | Goblin king    | Goblins, their archers and mages           | Hides behind its own, and flees when left alone            |
+|                   | Lich           | Skeletons, their archers, guards and mages | Raises again the ones that fell                            |
+| Buried forest     | Wasp queen     | Wasps                                      | Flies, and sends them diving all at once                   |
+|                   | Toad king      | Giant toads                                | Leaps and crushes, and pulls with its tongue               |
+|                   | Harpy queen    | Harpies                                    | Her screech pushes away, and then she dives with her claws |
+| Flooded ruins     | Triton king    | Tritons and fishmen                        | Throws its trident and pushes with waves                   |
+|                   | Lizardman king | Lizardmen                                  | Fights behind a shield, and makes them advance in a line   |
+|                   | Lamia queen    | Lamias                                     | Coils around the character while the others close in       |
+| Forge of the deep | Orc king       | Orcs                                       | Fights in front, and its shout makes them furious          |
+|                   | Imp king       | Imps                                       | Vanishes and appears elsewhere, and throws fire from afar  |
+| Frozen underworld | Wight king     | Wights and wisps                           | Slow and armored, and chills whoever is close              |
+|                   | Oni king       | Smaller oni                                | Swings a huge club that breaks the floor                   |
+| Any               | Slime king     | Nobody: it sheds slimes                    | Leaps and crushes, less and less as it shrinks             |
+|                   | Rat king       | Rats                                       | Weak by itself, never alone                                |
 
 - The slime king is faster and hurts less the smaller it is. The slimes it shed stay in the room. It does not grow
   back during the fight, but starts whole again once the character leaves the room.
