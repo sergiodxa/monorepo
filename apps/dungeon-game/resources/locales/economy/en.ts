@@ -277,9 +277,9 @@ export default {
 	notices: {
 		returned: "{$name} gave you back: {$item}.",
 		kept: "{$name} is keeping this until your bag has room: {$item}.",
-		rescuePaid: "The Guild took {$coins} coins from your savings for the rescue.",
-		rescueOwed:
-			"You owe the Guild {$owed} coins for bringing you back. It keeps part of what your crystals pay.",
+		rescuePaid: "The Guild took {$coins} coins from your savings.",
+		rescueOwed: "You owe the Guild {$owed} coins.",
+		rescueBoth: "The Guild took {$coins} coins from your savings, and you owe it {$owed}.",
 		paid: "The bank collected this week's {$coins} coins. You still owe {$left}.",
 		settled: "The bank collected the last payment. That loan is paid.",
 		missed:

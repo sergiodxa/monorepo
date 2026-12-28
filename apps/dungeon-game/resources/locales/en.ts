@@ -165,9 +165,8 @@ export default {
 		chosen: "You worship {$god} now. Pray at home, and what you learned will be written down.",
 		jobReady: "You finished the Guild's job. Hand it in by day {$day}.",
 		jobFailed: "The Guild's job ran out of days. They think less of you now.",
-		rescued: "Somebody carried you to the church. What you had learned is lost.",
-		rescuedBag:
-			"Somebody carried you to the church. What you had learned is lost, and your bag is still down there.",
+		rescued: "You lost what you had learned.",
+		rescuedBag: "You lost what you had learned, and your bag is still down there.",
 		bag: "You found your bag, with what others left in it.",
 		floor: "Floor {$floor}",
 		camp: "Floor {$floor}. Somebody left a fire burning here.",

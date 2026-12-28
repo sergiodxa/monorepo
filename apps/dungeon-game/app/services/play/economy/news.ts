@@ -66,14 +66,14 @@ export function noticeText(t: I18n["t"], news: Exclude<DayNews, { kind: "letter"
 	}
 }
 
-/** What a rescue cost: the coins taken from the savings, and all that is owed for this one and any before. */
+/**
+ * What a rescue cost, in one sentence: the coins taken from the savings, and all that is owed for this one
+ * and any before.
+ */
 export function rescueText(t: I18n["t"], { debt, paid }: { debt: number; paid: number }): string {
-	return [
-		paid > 0 ? t("economy.notices.rescuePaid", { coins: paid }) : "",
-		debt > 0 ? t("economy.notices.rescueOwed", { owed: debt }) : "",
-	]
-		.filter((text) => text !== "")
-		.join(" ");
+	if (paid > 0 && debt > 0) return t("economy.notices.rescueBoth", { coins: paid, owed: debt });
+	if (paid > 0) return t("economy.notices.rescuePaid", { coins: paid });
+	return debt > 0 ? t("economy.notices.rescueOwed", { owed: debt }) : "";
 }
 
 /** The name of a species as a sentence needs it. */

@@ -277,9 +277,9 @@ export default {
 	notices: {
 		returned: "{$name} te devolvió: {$item}.",
 		kept: "{$name} te guarda esto hasta que tengas lugar en la bolsa: {$item}.",
-		rescuePaid: "El Gremio cobró el rescate de tus ahorros: {$coins} monedas.",
-		rescueOwed:
-			"Le debés {$owed} monedas al Gremio por traerte. Se queda con parte de lo que te paguen por los cristales.",
+		rescuePaid: "El Gremio te cobró {$coins} monedas de tus ahorros.",
+		rescueOwed: "Le debés {$owed} monedas al Gremio.",
+		rescueBoth: "El Gremio te cobró {$coins} monedas de tus ahorros, y le debés {$owed}.",
 		paid: "El banco cobró las {$coins} monedas de la semana. Te quedan {$left}.",
 		settled: "El banco cobró el último pago. Ese préstamo está pagado.",
 		missed:

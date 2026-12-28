@@ -164,9 +164,8 @@ export default {
 		chosen: "Ahora le rezás a {$god}. Rezá en tu casa y va a quedar escrito lo que aprendiste.",
 		jobReady: "Terminaste el trabajo del Gremio. Entregalo hasta el día {$day}.",
 		jobFailed: "Se venció el trabajo del Gremio. Ahora se fían menos de vos.",
-		rescued: "Alguien te trajo a la iglesia. Perdiste lo que habías aprendido.",
-		rescuedBag:
-			"Alguien te trajo a la iglesia. Perdiste lo que habías aprendido, y tu bolsa sigue allá abajo.",
+		rescued: "Perdiste lo que habías aprendido.",
+		rescuedBag: "Perdiste lo que habías aprendido, y tu bolsa quedó abajo.",
 		bag: "Encontraste tu bolsa, con lo que otros dejaron.",
 		floor: "Piso {$floor}",
 		camp: "Piso {$floor}. Alguien dejó un fuego encendido acá.",
