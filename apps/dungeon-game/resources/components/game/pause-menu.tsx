@@ -109,12 +109,12 @@ function Tally(handle: Handle<Tally.Props>) {
 	return () => {
 		let { icon, name, value } = handle.props;
 		return (
-			<div mix={css({ display: "flex", gap: px(8) })}>
+			<div mix={css({ display: "flex", flex: "1 0 38%", gap: px(5) })}>
 				<dt
 					mix={css({
 						display: "flex",
 						flex: "1 0 auto",
-						gap: px(5),
+						gap: px(4),
 						color: INK.quiet,
 						whiteSpace: "nowrap",
 					})}
@@ -171,7 +171,7 @@ function Standing(handle: Handle<Standing.Props>) {
 		let { isTouch, progress, t } = handle.props;
 		return (
 			<dl
-				style={{ "--wide": atMost(isTouch ? 130 : 172), "--above": px(isTouch ? 6 : 8) }}
+				style={{ "--wide": atMost(isTouch ? 130 : 168), "--above": px(isTouch ? 6 : 5) }}
 				mix={css({
 					display: "flex",
 					flexWrap: "wrap",
@@ -186,11 +186,37 @@ function Standing(handle: Handle<Standing.Props>) {
 				</Fact>
 				<Fact name={t("standing.label")}>{t(`standing.${standingOf(progress.reputation)}`)}</Fact>
 				<Fact name={t("menu.job")}>{jobText(t, progress)}</Fact>
-				{progress.cheats.used ? (
-					<div mix={css({ color: "#ffa878" })}>
-						<dt>{t("cheats.mark")}</dt>
-					</div>
-				) : null}
+			</dl>
+		);
+	};
+}
+
+namespace Tallies {
+	export interface Props {
+		t: I18n["t"];
+		progress: Progress;
+	}
+}
+
+/** The numbers of the playthrough, two on each line so they take little of a short page. */
+function Tallies(handle: Handle<Tallies.Props>) {
+	return () => {
+		let { progress, t } = handle.props;
+		return (
+			<dl
+				mix={css({
+					display: "flex",
+					flexWrap: "wrap",
+					columnGap: px(8),
+					inlineSize: "0",
+					minInlineSize: "100%",
+					margin: "0",
+				})}
+			>
+				<Tally icon={SUN} name={t("menu.day")} value={progress.day} />
+				<Tally icon={COIN} name={t("trade.coins")} value={progress.coins} />
+				<Tally icon={CRYSTAL} name={t("menu.crystals")} value={progress.crystals} />
+				<Tally icon={STAIRS} name={t("menu.deepest")} value={progress.deepest} />
 			</dl>
 		);
 	};
@@ -231,7 +257,8 @@ namespace PauseMenu {
 }
 
 /**
- * Shows the menu. Its choices keep one order: the character, the world, the save, the options and the way out.
+ * Shows the menu, whole on every page but a phone's: the numbers go with the character, so the choices have
+ * a column of their own. Its choices keep one order: the character, the world, the save, the options and the way out.
  * One with nothing to show leaves the rest as they were. The page listens to its bubbling
  * `click` events.
  */
@@ -259,14 +286,15 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<div mix={css({ display: "flex", gap: px(2), [NARROW]: { flexDirection: "column" } })}>
 					<Panel>
-						<div mix={css({ display: "flex", gap: px(10) })}>
+						<div mix={css({ display: "flex", gap: px(6) })}>
 							{isTouch ? null : (
 								<div
 									mix={css({
 										display: "grid",
 										alignContent: "center",
 										inlineSize: px(80),
-										blockSize: px(124),
+										blockSize: px(108),
+										overflow: "hidden",
 										background: INK.well,
 										boxShadow: `inset ${px(1)} ${px(1)} 0 ${INK.seam}, inset ${px(-1)} ${px(-1)} 0 ${INK.row}`,
 									})}
@@ -284,7 +312,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 								<Heading>{t("growth.level", { level: levelOf(progress.growth) })}</Heading>
 								<dl
 									aria-label={t("attributes.title")}
-									mix={css({ display: "grid", gap: px(8), margin: `${px(10)} 0 0` })}
+									mix={css({ display: "grid", gap: px(6), margin: `${px(8)} 0 0` })}
 								>
 									{ATTRIBUTES.map((name) => (
 										<div key={name} mix={css({ display: "flex" })}>
@@ -311,18 +339,24 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 							</div>
 						</div>
 						<Standing t={t} progress={progress} isTouch={isTouch} />
+						{isTouch ? null : (
+							<div mix={css({ marginBlockStart: px(4) })}>
+								<Tallies t={t} progress={progress} />
+							</div>
+						)}
 					</Panel>
 					<div
+						style={{ "--spread": isTouch ? "space-between" : "normal" }}
 						mix={css({
 							display: "grid",
 							gap: px(2),
-							alignContent: "space-between",
+							alignContent: "var(--spread)",
 							[NARROW]: { order: "-1" },
 						})}
 					>
 						<Panel>
 							<div mix={css({ marginInline: px(-4) })}>
-								<div mix={css({ padding: `0 ${px(4)} ${px(4)}` })}>
+								<div mix={css({ padding: `0 ${px(4)} ${px(2)}` })}>
 									<Heading id={`${id}-title`}>{t("menu.title")}</Heading>
 								</div>
 								<div data-grid style={{ "--columns": isTouch ? "auto auto" : "auto" }}>
@@ -363,31 +397,25 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										minInlineSize: "100%",
 										minBlockSize: "1lh",
 										boxSizing: "border-box",
-										margin: `${px(2)} 0 0`,
+										margin: "0",
 										paddingInline: px(4),
 										color: INK.gold,
 									})}
 								>
 									{saved === null ? null : t(`menu.saved.${saved}`)}
 								</p>
+								{progress.cheats.used ? (
+									<p mix={css({ margin: "0", paddingInline: px(4), color: "#ffa878" })}>
+										{t("cheats.mark")}
+									</p>
+								) : null}
 							</div>
 						</Panel>
-						<Panel>
-							<dl
-								style={{ "--columns": isTouch ? "auto auto" : "auto" }}
-								mix={css({
-									display: "grid",
-									gridTemplateColumns: "var(--columns)",
-									columnGap: px(12),
-									margin: "0",
-								})}
-							>
-								<Tally icon={SUN} name={t("menu.day")} value={progress.day} />
-								<Tally icon={COIN} name={t("trade.coins")} value={progress.coins} />
-								<Tally icon={CRYSTAL} name={t("menu.crystals")} value={progress.crystals} />
-								<Tally icon={STAIRS} name={t("menu.deepest")} value={progress.deepest} />
-							</dl>
-						</Panel>
+						{isTouch ? (
+							<Panel>
+								<Tallies t={t} progress={progress} />
+							</Panel>
+						) : null}
 					</div>
 				</div>
 			</GameDialog>
