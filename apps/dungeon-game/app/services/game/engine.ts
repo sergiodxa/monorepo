@@ -84,6 +84,7 @@ import {
 	useService,
 } from "./below";
 import { nextItem, spendItem } from "./belt";
+import { stepBestiary } from "./bestiary/notes";
 import { createSpellWorld, magicOf, stepMagic } from "./casting";
 import { stepCheats, useCheat } from "./cheats/cheats";
 import { helpUp } from "./companions/kneeling";
@@ -564,6 +565,7 @@ export class Game {
 			for (let foe of this.room.foes) stepSign(this, foe);
 			for (let foe of this.room.foes) stepFoe(this, foe, FIXED_STEP);
 			for (let foe of this.room.foes) suffer(this, foe);
+			stepBestiary(this);
 			stepArrows(this, FIXED_STEP);
 			stepBursts(this, FIXED_STEP);
 			stepThrows(this, FIXED_STEP);

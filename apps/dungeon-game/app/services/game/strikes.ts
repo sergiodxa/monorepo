@@ -54,6 +54,7 @@ import {
 	THOR,
 } from "./balance";
 import { giveUp, noteFall } from "./below";
+import { noteBeaten } from "./bestiary/notes";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { learnFrom, leftToHero, noteTeamBlow, teamPower } from "./companions/blows";
@@ -910,7 +911,10 @@ function leaveSpoils(game: Game, foe: Foe): void {
 function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	let wasBeaten = isBeaten(foe);
 	if (endFoe(game, foe)) {
-		if (!wasBeaten) tellFall(game, foe, harm, how);
+		if (!wasBeaten) {
+			noteBeaten(game, foe);
+			tellFall(game, foe, harm, how);
+		}
 		giveUp(game);
 		return;
 	}
@@ -922,6 +926,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	game.emit("fell", foe, { species: foe.species });
 	if (foe.isDummy !== true && canRise(foe.species)) game.lastBeaten = foe.species;
 	game.note({ kind: "hunt", species: foe.species });
+	noteBeaten(game, foe);
 	tellFall(game, foe, harm, how);
 	noteFall(game, foe);
 	if (how.blow !== undefined) earnTrophy(game, foe, how.blow);

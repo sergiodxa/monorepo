@@ -11,6 +11,7 @@ import type { Controls, Hero, Progress, Vector } from "./types";
 import type { WorldProgress } from "./world/types";
 
 import { DAY, REPUTATION } from "./balance";
+import { newBestiary } from "./bestiary/state";
 import { noCheats } from "./cheats/state";
 import { noCompany } from "./companions/state";
 import { newEconomy } from "./economy/state";
@@ -127,5 +128,6 @@ export function newProgress({
 		company: noCompany(),
 		requests: noRequests(),
 		notices: noNotices(),
+		bestiary: newBestiary(),
 	};
 }

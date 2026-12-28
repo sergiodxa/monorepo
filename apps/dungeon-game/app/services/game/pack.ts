@@ -13,6 +13,7 @@ import type { Crystal, DroppedBag, Fixture, Item, Room, Vector } from "./types";
 import { dismissAll } from "./allies/company";
 import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
+import { noteWin } from "./bestiary/notes";
 import { keepShare } from "./companions/contract";
 import { TILE } from "./floor";
 import { keyOf } from "./floors";
@@ -69,6 +70,7 @@ export function fall(game: Game): void {
 	let count = Math.max(shards, Math.min(crystals, 1));
 	let { coins } = progress;
 	let bag = { floor, room, x, y, crystals, count, coins, items: progress.bag.items };
+	noteWin(game);
 	game.nemesis = rememberFoe(game, bag);
 	if (!isEmpty(bag)) progress.bags.push(bag);
 	progress.coins = 0;

@@ -11,6 +11,7 @@ import type { Foe, Person, PersonId, Progress, Speech } from "../types";
 import type { EncounterAnswer } from "../world/encounter";
 import type { WorldFixture } from "../world/types";
 
+import { askFor } from "../bestiary/state";
 import { bringGuest, guestRefusal, sendGuestBack } from "../companions/guests";
 import { isGuildmate } from "../guildmates/cast";
 import { takeItem } from "../inventory";
@@ -148,6 +149,7 @@ function take(game: Game, request: Request): void {
 	progress.requests.asked = asked.filter(({ id }) => id !== request.id);
 	let isLost = spot === null && kind !== "foe" && kind !== "bring" && kind !== "escort";
 	taken.push({ ...request, spot, isDone: isLost });
+	if (request.goal.kind === "foe") askFor(progress.bestiary, request.goal.species);
 	followWanted(game);
 	placeTraveler(game.people, progress);
 	invite(game, request);

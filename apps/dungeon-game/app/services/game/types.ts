@@ -8,6 +8,7 @@
 
 import type { AllyKind } from "./allies/kinds/index";
 import type { Ally } from "./allies/state";
+import type { Bestiary } from "./bestiary/state";
 import type { CheatProgress } from "./cheats/state";
 import type { CompanyProgress, TrustStep } from "./companions/state";
 import type { SpokenMoment } from "./companions/voice";
@@ -1018,6 +1019,8 @@ export interface Progress {
 	requests: RequestLog;
 	/** What was read on the board in the street. */
 	notices: NoticeLog;
+	/** What the character knows of each kind of foe, and the ones with a name that fell. */
+	bestiary: Bestiary;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */

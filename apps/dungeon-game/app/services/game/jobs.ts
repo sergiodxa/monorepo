@@ -16,6 +16,7 @@ import type { Trade } from "./trade";
 import type { FoeSpecies, Job, JobGoal, JobLog, Progress } from "./types";
 
 import { BOARD, CRYSTAL_PRICE, JOB_GOALS, JOB_PAY, REPUTATION } from "./balance";
+import { askFor } from "./bestiary/state";
 import { speciesOn } from "./foes/parties";
 import { moveReputation } from "./reputation";
 import { TradeError } from "./trade";
@@ -101,6 +102,7 @@ export function takeJob(progress: Progress, job: Job): Result<number, TradeError
 	if (jobs.taken !== null) return failure(new TradeError("busy"));
 	if (jobs.closed.includes(job.id)) return failure(new TradeError("nothing"));
 	progress.jobs = { ...jobs, taken: { ...job, done: 0 }, closed: [...jobs.closed, job.id] };
+	if (job.goal.kind === "hunt") askFor(progress.bestiary, job.goal.species);
 	return success(0);
 }
 

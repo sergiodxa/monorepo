@@ -17,6 +17,7 @@ import type { SavedTrip } from "./trip/save";
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
 import { BELT_ITEMS } from "./belt";
+import { BESTIARY_SCHEMA, bestiaryFrom } from "./bestiary/state";
 import { CHEATS_SCHEMA, noCheats } from "./cheats/state";
 import { COMPANY_SCHEMA, noCompany } from "./companions/state";
 import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
@@ -227,7 +228,7 @@ const GUILDMATES_SCHEMA = s.object({
 	lost: s.defaulted(s.nullable(LOST_GUILDMATE), null),
 });
 
-/** What is saved of a playthrough, with no library when it is from before there was one. */
+/** What is saved of a playthrough, with no library or bestiary when it is from before there was one. */
 const PROGRESS = s.object({
 	god: s.defaulted(s.nullable(s.enum_(GODS)), null),
 	registered: s.defaulted(s.boolean(), true),
@@ -281,18 +282,24 @@ const PROGRESS = s.object({
 	requests: REQUESTS_SCHEMA,
 	notices: s.defaulted(s.object({ read: s.array(s.string()) }), noNotices),
 	library: s.defaulted(s.nullable(LIBRARY_SCHEMA), null),
+	bestiary: s.defaulted(s.nullable(BESTIARY_SCHEMA), null),
 });
 
 /** Everything a playthrough keeps between visits. */
-const SAVE = s.object({
-	version: s.literal(SAVE_VERSION),
-	seed: s.number(),
-	look: LOOK,
-	progress: PROGRESS.transform(({ library, ...progress }) => ({
-		...progress,
-		library: library ?? libraryFrom(progress),
-	})),
-});
+const SAVE = s
+	.object({
+		version: s.literal(SAVE_VERSION),
+		seed: s.number(),
+		look: LOOK,
+		progress: PROGRESS.transform(({ library, ...progress }) => ({
+			...progress,
+			library: library ?? libraryFrom(progress),
+		})),
+	})
+	.transform(({ progress: { bestiary, ...progress }, ...save }) => ({
+		...save,
+		progress: { ...progress, bestiary: bestiary ?? bestiaryFrom(save.seed, progress) },
+	}));
 
 /** The trip in progress, for a playthrough saved on a floor. */
 const TRIP = s.object({ trip: s.defaulted(s.nullable(tripSchema(ITEM)), null) });

@@ -1,0 +1,81 @@
+/**
+ * What a fight writes in the bestiary: a foe the character sees awake, one that falls to them or to whoever
+ * is on their side, and one with a name that beats them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "../engine";
+import type { Foe } from "../types";
+
+import { isAwake, isUnseen } from "../foes/state";
+import { isWanderer, WANDERERS } from "../foes/wanderers";
+import { requestOfFoe } from "../requests/placing";
+import { rivalOf } from "../rivals/rivals";
+
+import type { Bestiary, FallenFoe } from "./state";
+
+import { meetSpecies, noteFallen } from "./state";
+
+/** The foes already written down on this trip, so each is looked up once. */
+const SEEN = new WeakSet<Foe>();
+
+/** Writes down every foe of the room that is awake and in sight. */
+export function stepBestiary({ floor, progress, room }: Game): void {
+	for (let foe of room.foes) {
+		if (SEEN.has(foe) || foe.isDummy === true || !isAwake(foe) || isUnseen(foe)) continue;
+		SEEN.add(foe);
+		meetSpecies(progress.bestiary, foe.species, floor);
+	}
+}
+
+/** The id the wins of a foe with a name are kept under, or null for any other foe. */
+function idOf({ request, rival, species }: Foe): string | null {
+	return rival ?? request ?? (isWanderer(species) ? species : null);
+}
+
+/** How many times a foe with a name has beaten the character. */
+export function winsOf({ wins }: Bestiary, who: string): number {
+	return wins.find((one) => one.who === who)?.times ?? 0;
+}
+
+/** Who a foe with a name is, as it is remembered, or null for any other foe. */
+function namedFoe(game: Game, foe: Foe): Pick<FallenFoe, "kind" | "name" | "wins"> | null {
+	let { progress } = game;
+	let wins = winsOf(progress.bestiary, idOf(foe) ?? "");
+	let rival = rivalOf(progress, foe);
+	if (rival !== null) return { kind: "rival", name: rival.name, wins: Math.max(wins, rival.rank) };
+	let request = requestOfFoe(progress, foe);
+	if (request !== null) return { kind: "wanted", name: request.goal.name, wins };
+	return isWanderer(foe.species) ? { kind: "wanderer", name: null, wins } : null;
+}
+
+/** Counts a foe that fell, while its name can still be told. One of the yard is no foe. */
+export function noteBeaten(game: Game, foe: Foe): void {
+	if (foe.isDummy === true) return;
+	let { floor, progress } = game;
+	let { bestiary, day } = progress;
+	let page = meetSpecies(bestiary, foe.species, floor);
+	page.beaten++;
+	if (foe.strong) page.champions++;
+	let named = namedFoe(game, foe);
+	if (named === null) return;
+	noteFallen(bestiary, { ...named, species: foe.species, floor, day });
+	bestiary.wins = bestiary.wins.filter(({ who }) => who !== idOf(foe));
+}
+
+/** Counts a fall of the character for the foe with a name that caused it, and forgets the ones that left. */
+export function noteWin(game: Game): void {
+	let { lastBlow: blow, progress, room } = game;
+	if (blow?.by !== "foe") return;
+	let foe = room.foes.find(({ id, species }) => id === blow.id && species === blow.species);
+	let who = foe === undefined ? null : idOf(foe);
+	if (foe === undefined || who === null) return;
+	let { bestiary, requests, rivals } = progress;
+	let times = Math.max(winsOf(bestiary, who), rivalOf(progress, foe)?.rank ?? 0) + 1;
+	let here = new Set<string>([...requests.taken, ...rivals.waiting].map(({ id }) => id));
+	for (let wanderer of WANDERERS) here.add(wanderer);
+	let others = bestiary.wins.filter((one) => one.who !== who && here.has(one.who));
+	bestiary.wins = [...others, { who, times }];
+}
