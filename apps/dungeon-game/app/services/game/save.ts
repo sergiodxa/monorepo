@@ -13,6 +13,7 @@ import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
 import type { SavedTrip } from "./trip/save";
+import type { WeaponItem } from "./types";
 
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
@@ -82,9 +83,22 @@ const WORN = {
 	mendedFrom: s.optional(s.number()),
 };
 
+/**
+ * A weapon as the game knows it now: a Trident of Poseidon kept when it was a legendary spear is the mythic
+ * trident, with everything else it had.
+ */
+function asToday<T extends Pick<WeaponItem, "before" | "rarity" | "unique" | "weapon">>(
+	item: T,
+): T {
+	if (item.unique !== "trident" || item.weapon === "trident") return item;
+	let before = item.before === undefined ? {} : { before: { ...item.before, rarity: "mythic" } };
+	return { ...item, ...before, weapon: "trident", rarity: "mythic" };
+}
+
 const WEAPON = s
 	.object({ ...WORN, type: s.literal("weapon"), weapon: s.enum_(WEAPON_KINDS) })
-	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material")
+	.transform(asToday);
 
 const SHIELD = s
 	.object({ ...WORN, type: s.literal("shield") })

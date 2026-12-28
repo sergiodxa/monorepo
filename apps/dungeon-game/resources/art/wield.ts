@@ -76,10 +76,14 @@ export const GRIPS: Readonly<Record<Exclude<WeaponKind, "cestus">, readonly [num
 	bow: [12.5, 8.5],
 	staff: [4.5, 15],
 	scepter: [3.5, 8.5],
+	trident: [4.5, 20],
 };
 
-/** Where to hold the spear to strike with it, further back so it reaches further. */
-const SPEAR_THRUST = [2.5, 20] as const;
+/** Where to hold a long shaft to strike with its point, further back so it reaches further. */
+const THRUST_GRIPS: Readonly<Partial<Record<WeaponKind, readonly [number, number]>>> = {
+	spear: [2.5, 20],
+	trident: [4.5, 21],
+};
 
 /** A place in the hand, before knowing which weapon is in it. */
 type Place = Pick<Held, "x" | "y" | "turn" | "isFront">;
@@ -99,7 +103,7 @@ const BLADES: ReadonlySet<WeaponKind> = new Set<WeaponKind>([
 const SHOULDERED: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["heavy-sword", "hammer"]);
 
 /** The long shafts, upright at rest with their end by the feet. */
-const UPRIGHT: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["spear", "staff"]);
+const UPRIGHT: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["spear", "staff", "trident"]);
 
 /** A light weapon at rest in the right hand. From the side, in the hand nearer to whoever looks. */
 const REST: Readonly<Record<View, Place>> = {
@@ -315,7 +319,7 @@ function move(moment: Moment, view: View): Body {
 			let places = view === "up" && BLADES.has(weapon) ? BESIDE.thrust : THRUST[view];
 			let place = places[frame]!;
 			let held = hold("right", weapon, { ...place, turn: aim + place.turn });
-			if (weapon === "spear") held.from = SPEAR_THRUST;
+			held.from = THRUST_GRIPS[weapon] ?? held.from;
 			return { pose: "thrust", frame, held: [held, ...waiting(moment, view)] };
 		}
 		case "draw": {

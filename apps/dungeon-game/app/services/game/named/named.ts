@@ -20,7 +20,7 @@ import { directionTo } from "../combat";
 import { isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
-import { isAwake, isBeaten, isLost, isStronger } from "../foes/state";
+import { fullLifeOf, isAwake, isBeaten, isLost, isStronger } from "../foes/state";
 import { isSteady, steadyAfter } from "../foes/traits";
 import { joinEffects } from "../gear";
 import { weaveOf } from "../gods";
@@ -89,6 +89,8 @@ export interface NamedStrike {
 	isOther?: boolean;
 	/** Whether it is part of the first swing or shot since the last spell. */
 	isCarved?: boolean;
+	/** The foes the same swing has reached, with this one. */
+	reached?: number;
 }
 
 /** Everything the pieces in use give one hit. */
@@ -188,6 +190,8 @@ function meets(game: Game, foe: Foe, strike: NamedStrike, condition: Condition):
 			return STRUCK.get(foe) === (strike.harm === "spell" ? "weapon" : "spell");
 		case "carved":
 			return strike.isCarved === true;
+		case "failing":
+			return foe.life <= fullLifeOf(foe) * FAILING;
 		case "basic":
 			return strike.spell !== undefined && SPELLBOOK[strike.spell].rank === "basic";
 	}
@@ -203,17 +207,25 @@ export function namedHit(game: Game, foe: Foe, strike: NamedStrike): NamedHit {
 			if (edge.damage !== undefined && !edge.damage.some((one) => one === strike.damage)) continue;
 			if (edge.every !== undefined && (hits === 0 || hits % edge.every !== 0)) continue;
 			if (edge.when?.some((one) => !meets(game, foe, strike, one)) === true) continue;
-			addEdge(sum, edge, hits);
+			addEdge(sum, edge, { hits, others: (strike.reached ?? 1) - 1 });
 		}
 	}
 	return sum;
 }
 
+/** What multiplies a hit that grows with a count, or one for a piece that does not count it. */
+function grownBy(growth: { each: number; most: number } | undefined, count: number): number {
+	return growth === undefined ? 1 : 1 + growth.each * Math.min(growth.most, count);
+}
+
 /** Adds what a piece gives to a hit to what the others do. */
-function addEdge(sum: NamedHit, edge: NamedEdge, hits: number): void {
-	let { bite = 0, blast, blind = 0, leaps = 0, mana = 0, power = 1, rising, stamina = 0 } = edge;
-	let grown = rising === undefined ? 1 : 1 + rising.each * Math.min(rising.most, hits);
-	sum.power *= power * grown;
+function addEdge(
+	sum: NamedHit,
+	edge: NamedEdge,
+	{ hits, others }: { hits: number; others: number },
+): void {
+	let { bite = 0, blast, blind = 0, leaps = 0, mana = 0, power = 1, stamina = 0 } = edge;
+	sum.power *= power * grownBy(edge.rising, hits) * grownBy(edge.gathering, others);
 	sum.bite += bite;
 	sum.leaps += leaps;
 	sum.blind = Math.max(sum.blind, blind);
@@ -226,6 +238,9 @@ function addEdge(sum: NamedHit, edge: NamedEdge, hits: number): void {
 
 /** Seconds after rolling through an attack during which a hit still answers it. */
 const EVADED = 1.5;
+
+/** The share of its life at which a foe is failing. */
+const FAILING = 0.5;
 
 /** The foes a hit has already got to, with what the last one was made with. */
 const STRUCK = new WeakMap<Foe, "other" | "spell" | "weapon">();

@@ -22,7 +22,7 @@ import { HANDS, powerOf } from "../items";
 import { blowOf, guardHand, hasPair, heldIn, powerWith } from "./hands";
 
 /** The weapons for one hand. */
-const ONE_HANDED = ["long-sword", "short-sword", "dagger", "spear"] as const;
+const ONE_HANDED = ["long-sword", "short-sword", "dagger", "spear", "trident"] as const;
 
 /** An attack that comes from the right, where the character of an arena looks. */
 const HIT = { power: 1.2, direction: { x: -1, y: 0 } };

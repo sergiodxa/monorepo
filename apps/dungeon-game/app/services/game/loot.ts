@@ -108,6 +108,17 @@ function weighted<T>(random: SeededRandom, options: ReadonlyArray<readonly [T, n
 	return options.at(-1)![0];
 }
 
+/**
+ * A kind of weapon, each as likely as the others. The last one takes an equal part of what each of the rest had,
+ * so a seed leaves the same kinds it did before that one was in the world, but for the few that turn into it.
+ */
+export function pickWeapon(random: SeededRandom): WeaponKind {
+	let before = WEAPON_KINDS.length - 1;
+	let place = random.next() * before;
+	let isLast = place % 1 >= before / WEAPON_KINDS.length;
+	return WEAPON_KINDS[isLast ? before : Math.floor(place)]!;
+}
+
 /** A kind of piece, with weapons the likeliest and accessories the rarest. */
 export function rollShape(
 	random: SeededRandom,
@@ -116,7 +127,7 @@ export function rollShape(
 	let type = weighted(random, Object.entries(types) as [Shape["type"], number][]);
 	switch (type) {
 		case "weapon":
-			return { type, weapon: random.pick(WEAPON_KINDS) };
+			return { type, weapon: pickWeapon(random) };
 		case "shield":
 			return { type };
 		case "focus":
@@ -380,7 +391,7 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 	guardian: {},
 	minotaur: { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
 	arachne: { part: "fang", arms: [{ type: "weapon", weapon: "dagger" }] },
-	hydra: { part: "fang", arms: [{ type: "weapon", weapon: "spear" }] },
+	hydra: { part: "fang", arms: [{ type: "weapon", weapon: "trident" }] },
 	talos: { part: "bone", arms: [{ type: "shield" }, { type: "weapon", weapon: "cestus" }] },
 	fenrir: { part: "fang", arms: [{ type: "weapon", weapon: "long-sword" }] },
 	forerunner: {},

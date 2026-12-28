@@ -168,6 +168,22 @@ const HANDLING: Readonly<Record<Exclude<Fighting, "bow">, Handling>> = {
 			effects: { push: 1.8, stun: 0.3 },
 		},
 	},
+	trident: {
+		each: { lane: 18, targets: 3 },
+		last: { lane: 19, targets: 3 },
+		charged: {
+			hold: 0.5,
+			time: 0.42,
+			power: 2,
+			reach: 44,
+			arc: 0.6,
+			lane: 19,
+			cost: 27,
+			targets: 3,
+			lunge: 200,
+			effects: { stun: 0.8 },
+		},
+	},
 	fists: BOXING,
 };
 
@@ -211,6 +227,7 @@ export const MOVES: Readonly<Record<Exclude<Fighting, "bow">, Moves>> = {
 	cestus: movesFor("cestus"),
 	staff: movesFor("staff"),
 	scepter: movesFor("scepter"),
+	trident: movesFor("trident"),
 	fists: movesFor("fists"),
 };
 

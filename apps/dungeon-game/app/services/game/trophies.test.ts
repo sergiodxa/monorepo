@@ -196,7 +196,7 @@ describe("the last blow of fenrir", () => {
 		rollAndHit(game, boss, toward(game, boss));
 	};
 
-	test.each(["dagger", "short-sword", "long-sword", "spear"] as const)(
+	test.each(["dagger", "short-sword", "long-sword", "spear", "trident"] as const)(
 		"is its bite given back by the shield beside a %s",
 		(weapon) => {
 			let hands = { ...only(weapon), left: plainShield("shield", "iron") };

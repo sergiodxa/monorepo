@@ -608,6 +608,7 @@ export const WEAPON_KINDS = [
 	"cestus",
 	"staff",
 	"scepter",
+	"trident",
 ] as const;
 
 /** A kind of weapon. */
@@ -698,6 +699,9 @@ export const UNIQUES = [
 	"dionysus",
 	"agamemnon",
 	"tutankhamun",
+	"trishula",
+	"retiarius",
+	"gaebulg",
 ] as const;
 
 /** A piece with a name of its own. */

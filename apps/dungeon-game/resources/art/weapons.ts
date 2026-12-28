@@ -29,6 +29,7 @@ export const WEAPON_KINDS = [
 	"cestus",
 	"staff",
 	"scepter",
+	"trident",
 ] as const;
 
 /** One of the kinds of weapon. */
@@ -162,6 +163,23 @@ const SPEAR: Grid = [
 	"..o..",
 ];
 
+/** Three prongs on a bar as wide as the hand, the middle one the longest, over the shaft of a spear. */
+const TRIDENT: Grid = [
+	"....o....",
+	"...obo...",
+	".o.obo.o.",
+	"oboobaobo",
+	"obaobaobA",
+	"obaobaobA",
+	"obaobaobA",
+	"obaababAA",
+	"ogggrgggo",
+	".ooogooo.",
+	...Array.from({ length: 4 }, () => ["...oko...", "...oko...", "...oko...", "...oKo..."]).flat(),
+	"...ogo...",
+	"....o....",
+];
+
 /** A fork of wood around a crystal, with a ring of the metal of the weapon. */
 const STAFF: Grid = [
 	"....o....",
@@ -234,6 +252,7 @@ export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing
 	staff: channels(STAFF),
 	scepter: channels(SCEPTER),
 	spear: inMetals(SPEAR, { k: "#b07840", K: "#784828" }),
+	trident: inMetals(TRIDENT, { k: "#b07840", K: "#784828" }),
 };
 
 /** An object for spells, which goes in the hand beside a scepter. */

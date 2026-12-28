@@ -23,6 +23,7 @@ export default {
 		cestus: "Cesto",
 		staff: "Báculo",
 		scepter: "Cetro",
+		trident: "Tridente",
 		book: "Libro",
 		orb: "Orbe",
 		skull: "Calavera",
@@ -183,5 +184,8 @@ export default {
 		dionysus: "Máscara de Dioniso",
 		agamemnon: "Máscara de Agamenón",
 		tutankhamun: "Máscara de Tutankamón",
+		trishula: "Trishula",
+		retiarius: "Tridente del reciario",
+		gaebulg: "Gáe Bulg",
 	},
 };

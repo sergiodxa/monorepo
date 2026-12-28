@@ -45,7 +45,9 @@ export type Condition =
 	/** It is the first of a weapon since the last spell. */
 	| "carved"
 	/** The hit is one of the basic spells. */
-	| "basic";
+	| "basic"
+	/** The foe has half of its life left, or less. */
+	| "failing";
 
 /**
  * What a hit has to be made with: the piece itself, any weapon, a spell, an ally, or anything the character
@@ -65,6 +67,8 @@ export interface NamedEdge {
 	power?: number;
 	/** Adds this to its power for each hit in a row, up to some of them. */
 	rising?: { each: number; most: number };
+	/** Adds this to its power for each other foe the same swing has reached, up to some of them. */
+	gathering?: { each: number; most: number };
 	/** Life it takes besides its own. */
 	bite?: number;
 	effects?: HitEffects;
@@ -192,7 +196,15 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	ascalon: { edges: [{ when: ["stronger"], power: UNIQUE.ascalon }] },
 	hercules: { edges: [{ when: ["open"], power: UNIQUE.hercules }] },
 	hephaestus: { on: { kill: { mends: UNIQUE.hephaestus } } },
-	trident: { edges: [{ when: ["finisher"], effects: trident }] },
+	trident: {
+		edges: [
+			{
+				when: ["finisher"],
+				power: trident.power,
+				effects: { push: trident.push, slow: trident.slow },
+			},
+		],
+	},
 	lugh: { edges: [{ when: ["attacking"], power: UNIQUE.lugh }] },
 	houyi: { arrows: UNIQUE.houyi },
 	odysseus: { pierces: true },
@@ -266,4 +278,7 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	},
 	agamemnon: { edges: [{ when: ["fooled"], power: UNIQUE.agamemnon }] },
 	tutankhamun: { on: { wound: { around: UNIQUE.tutankhamun } } },
+	trishula: { edges: [{ gathering: UNIQUE.trishula }] },
+	retiarius: { edges: [{ when: ["untouched"], effects: { stun: UNIQUE.retiarius } }] },
+	gaebulg: { edges: [{ when: ["failing"], power: UNIQUE.gaebulg }] },
 };

@@ -18,6 +18,7 @@ Todo lo que podés tener, por tipo, y para qué sirve.
 | [[Mandoble]]        | Las dos manos, para alcanzar a todos los que tenés adelante   |
 | [[Martillo]]        | Lento y fuerte, y aturde                                      |
 | [[Lanza]]           | Pegar desde más lejos                                         |
+| [[Tridente]]        | Lastimar de a tres, desde no tan lejos                        |
 | [[Arco]]            | Pegar antes de que lleguen                                    |
 | [[Báculo]]          | Hace más fuertes tus hechizos, y sus golpes te dan maná       |
 | [[Cetro]]           | Medio báculo en una mano, con la otra libre                   |

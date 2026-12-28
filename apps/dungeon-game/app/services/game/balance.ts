@@ -342,6 +342,22 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		arrow: null,
 		guards: 0,
 	},
+	trident: {
+		hands: 1,
+		isShort: false,
+		chain: [
+			{ time: 0.31, power: 1, reach: 35, arc: 0.55 },
+			{ time: 0.31, power: 1, reach: 35, arc: 0.55 },
+			{ time: 0.46, power: 1.65, reach: 41, arc: 0.5 },
+		],
+		stamina: 13,
+		attributes: { strength: 0.5, dexterity: 0.5 },
+		wear: 1,
+		price: 1.1,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
 };
 
 /** What a thing made for spells gives: shares of the power its material is worth, and the mana of a hit. */
@@ -841,8 +857,8 @@ export const UNIQUE = {
 	hercules: 1.4,
 	/** The condition each piece in use recovers with a kill. */
 	hephaestus: 0.01,
-	/** How much further a finisher of the trident pushes, and the seconds it slows for. */
-	trident: { push: 1.2, slow: 3 },
+	/** The power of the finishers of the trident, how much further they push, and the seconds they slow for. */
+	trident: { power: 1.35, push: 1.6, slow: 4 },
 	/** The power of its hits on a foe about to attack. */
 	lugh: 1.4,
 	/** The shots of the bow of Hou Yi between the ones with more arrows, how many it adds, and the share of the power each has. */
@@ -927,6 +943,12 @@ export const UNIQUE = {
 	agamemnon: 1.5,
 	/** Seconds the foes around freeze when they wound the character, and how far that reaches, in pixels. */
 	tutankhamun: { stun: 1.5, radius: 90 },
+	/** What each foe after the first adds to a thrust of Trishula that reaches several, and the most that count. */
+	trishula: { each: 0.25, most: 2 },
+	/** Seconds the first thrust a foe takes from the trident of the Retiarius holds it in a net. */
+	retiarius: 2.5,
+	/** The power of the hits of Gáe Bulg on a foe with half of its life or less. */
+	gaebulg: 1.6,
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

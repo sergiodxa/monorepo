@@ -67,7 +67,7 @@ export function actOf(action: Strike): Act {
 	let { kind, weapon } = action;
 	if (weapon === "bow") return "draw";
 	if (weapon === "cestus" || weapon === "fists") return "punch";
-	if (weapon === "spear") return "thrust";
+	if (weapon === "spear" || weapon === "trident") return "thrust";
 	if (weapon === "heavy-sword" || weapon === "staff") return kind === "spin" ? "slam" : "heave";
 	if (weapon === "hammer") {
 		if (action.kind === "charge") return "heave";

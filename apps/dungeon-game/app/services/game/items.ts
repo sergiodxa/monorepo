@@ -62,6 +62,7 @@ export const WEAPON_MATERIALS: Readonly<Record<WeaponKind, ReadonlyArray<Materia
 	cestus: ["leather", "steel", "orichalcum"],
 	staff: ["wood", "steel", "orichalcum"],
 	scepter: ["wood", "steel", "orichalcum"],
+	trident: METALS,
 };
 
 /** The materials the objects made for spells are made of, the same as a staff's. */
@@ -111,7 +112,7 @@ export const UNIQUE_PIECES: Readonly<
 	ascalon: { rarity: "legendary", type: "weapon", weapon: "heavy-sword" },
 	hercules: { rarity: "legendary", type: "weapon", weapon: "hammer" },
 	hephaestus: { rarity: "legendary", type: "weapon", weapon: "hammer" },
-	trident: { rarity: "legendary", type: "weapon", weapon: "spear" },
+	trident: { rarity: "mythic", type: "weapon", weapon: "trident" },
 	lugh: { rarity: "legendary", type: "weapon", weapon: "spear" },
 	houyi: { rarity: "mythic", type: "weapon", weapon: "bow" },
 	odysseus: { rarity: "legendary", type: "weapon", weapon: "bow" },
@@ -157,6 +158,9 @@ export const UNIQUE_PIECES: Readonly<
 	dionysus: { rarity: "mythic", type: "focus", focus: "mask" },
 	agamemnon: { rarity: "legendary", type: "focus", focus: "mask" },
 	tutankhamun: { rarity: "legendary", type: "focus", focus: "mask" },
+	trishula: { rarity: "legendary", type: "weapon", weapon: "trident" },
+	retiarius: { rarity: "legendary", type: "weapon", weapon: "trident" },
+	gaebulg: { rarity: "legendary", type: "weapon", weapon: "spear" },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */

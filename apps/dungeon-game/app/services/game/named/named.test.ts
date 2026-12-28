@@ -158,7 +158,7 @@ test("each kind of equipment has one mythic piece and two legendary ones that lu
 		counts[rarity]++;
 		kinds.set(kind, counts);
 	}
-	expect(kinds.size).toBe(22);
+	expect(kinds.size).toBe(23);
 	for (let [kind, counts] of kinds) expect(counts, kind).toEqual({ legendary: 2, mythic: 1 });
 });
 
@@ -276,15 +276,62 @@ describe("on a hit", () => {
 		expect(gain("hercules", (game) => tap(game, "right", 0.6))).toBeCloseTo(1);
 	});
 
-	test("the last hit of a chain of the trident slows and pushes", () => {
-		let { foe, game } = fight(pieceNamed("trident"));
+	test("the last hit of a chain of the trident is a wave that slows and pushes everyone it reaches", () => {
+		let { foe, game, rest } = fight(pieceNamed("trident"), { others: [{ x: 172, y: 107 }] });
 		tap(game, "right", 0.3);
 		expect(foe.slowed).toBe(0);
 		for (let one = 0; one < 4 && foe.slowed === 0; one++) {
 			Object.assign(foe, AHEAD);
+			Object.assign(rest[0]!, { x: 172, y: 107 });
 			tap(game, "right", 0.3);
 		}
 		expect(foe.slowed).toBeGreaterThan(0);
+		expect(rest[0]!.slowed).toBeGreaterThan(0);
+	});
+
+	test("the wave of the trident hits harder than the rest of its chain", () => {
+		let strike = (step: number) => (game: Game, boss: Foe) => {
+			game.hero.chain = { right: step, left: 0, time: 9 };
+			run(game, 0.05, { controls: { right: true } });
+			game.strikeFoe(boss, { power: 9, direction: { x: 0, y: -1 }, hand: "right" });
+		};
+		expect(gain("trident", strike(0))).toBeCloseTo(1);
+		expect(gain("trident", strike(2))).toBeCloseTo(UNIQUE.trident.power);
+	});
+
+	test("Trishula hits harder each foe a thrust reaches after the first", () => {
+		let strike = (reached: number) => (game: Game, boss: Foe) =>
+			game.strikeFoe(boss, { power: 9, direction: { x: 0, y: -1 }, hand: "right", reached });
+		let { each, most } = UNIQUE.trishula;
+		expect(gain("trishula", strike(1))).toBeCloseTo(1);
+		expect(gain("trishula", strike(2))).toBeCloseTo(1 + each);
+		expect(gain("trishula", strike(3))).toBeCloseTo(1 + each * most);
+		expect(gain("trishula", strike(9))).toBeCloseTo(1 + each * most);
+	});
+
+	test("the first hit a foe takes from the trident of the Retiarius holds it, and the next ones do not", () => {
+		let { foe, game } = fight(pieceNamed("retiarius"));
+		tap(game);
+		expect(foe.action).toMatchObject({ kind: "stagger" });
+		run(game, UNIQUE.retiarius - 0.8);
+		expect(foe.action.kind).toBe("stagger");
+		run(game, 1.2);
+		still(foe);
+		Object.assign(foe, AHEAD);
+		tap(game, "right", UNIQUE.retiarius - 0.8);
+		expect(foe.action.kind).not.toBe("stagger");
+	});
+
+	test("Gáe Bulg hits harder a foe with half of its life or less", () => {
+		let strike = (share: number) => (game: Game, boss: Foe) => {
+			let start = boss.life;
+			let life = turningPointOf(boss) * share;
+			boss.life = life;
+			game.strikeFoe(boss, { power: 9, direction: { x: 0, y: -1 }, hand: "right" });
+			boss.life += start - life;
+		};
+		expect(gain("gaebulg", strike(1.5))).toBeCloseTo(1);
+		expect(gain("gaebulg", strike(1))).toBeCloseTo(UNIQUE.gaebulg);
 	});
 
 	test("the spear of Lugh hits harder a foe about to attack", () => {

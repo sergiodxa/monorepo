@@ -52,7 +52,7 @@ export const TRITON = defineMonster({
 		],
 	},
 	nature: { weak: "lightning", resists: ["ice", "pierce"] },
-	spoils: { part: "fang", arms: [{ type: "weapon", weapon: "spear" }] },
+	spoils: { part: "fang", arms: [{ type: "weapon", weapon: "trident" }] },
 	named: "folk",
 	avoids: ["shadow"],
 });

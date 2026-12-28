@@ -26,6 +26,7 @@ const CHAINS = [
 	["heavy-sword", 2],
 	["hammer", 2],
 	["spear", 3],
+	["trident", 3],
 	["cestus", 6],
 	["staff", 3],
 ] as const satisfies ReadonlyArray<readonly [WeaponKind, number]>;
@@ -158,6 +159,35 @@ describe("finishers", () => {
 
 		expect(hits(0)).toBe(1);
 		expect(hits(2)).toBe(2);
+	});
+
+	test("the trident wounds three foes side by side with any thrust, and never a fourth", () => {
+		let row = () => [
+			...[-16, 0, 16].map((y, id) => sturdy(dummy(id, 20, y))),
+			sturdy(dummy(3, 32)),
+		];
+		let hits = (kind: WeaponKind, step: number) => {
+			let game = arena({ right: weapon(kind) }, row());
+			ready(game, step);
+			press(game, "right", 0.6);
+			return game.hero.combo.hits;
+		};
+
+		expect([0, 1, 2].map((step) => hits("trident", step))).toEqual([3, 3, 3]);
+		expect(hits("spear", 0)).toBe(1);
+	});
+
+	test("the trident's lunge carries the character forward and pins up to three foes", () => {
+		let row = [-16, 0, 16].map((y, id) => sturdy(dummy(id, 40, y)));
+		row.push(sturdy(dummy(3, 52)));
+		for (let foe of row) foe.action = { kind: "rest", time: 0, length: 99 };
+		let game = arena({ right: weapon("trident") });
+		hold(game, { right: true }, 1);
+		game.room.foes = row;
+		hold(game, {}, 0.3);
+
+		expect(game.hero.x).toBeGreaterThan(CENTER.x + 5);
+		expect(row.filter(({ action }) => action.kind === "stagger")).toHaveLength(3);
 	});
 
 	test("the spear points at a foe a little to one side", () => {

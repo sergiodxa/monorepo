@@ -261,6 +261,47 @@ test("keeps what a friend has for the character, what a piece was mended from an
 	expect(isSuccess(read) && read.data.progress.market).toEqual(market);
 });
 
+test("a Trident of Poseidon from when it was a legendary spear is the mythic one, wherever it is kept", async () => {
+	let trident = (id: string) => ({
+		...plainWeapon(id, "steel", "spear"),
+		rarity: "legendary" as const,
+		unique: "trident" as const,
+		level: 14,
+		condition: 0.4,
+		properties: [{ effect: "slow" as const, amount: 0.2 }],
+		before: { rarity: "legendary" as const, level: 12 },
+	});
+	let now = (id: string) => ({
+		...trident(id),
+		weapon: "trident",
+		rarity: "mythic",
+		before: { rarity: "mythic", level: 12 },
+	});
+	let progress = {
+		...SAVE.progress,
+		gear: { ...SAVE.progress.gear, right: trident("hand") },
+		bag: { ...SAVE.progress.bag, items: [trident("bag"), plainWeapon("own", "iron", "spear")] },
+		chest: { items: [trident("chest")], coins: 0 },
+		bags: [{ ...SAVE.progress.bags[0]!, items: [trident("below")] }],
+		market: {
+			bought: [],
+			found: [trident("shop")],
+			lost: [{ bag: "1/2/40/80", items: ["kept"], friend: "adventurer-2", kept: trident("kept") }],
+		},
+	};
+	let read = await readSave(JSON.stringify({ ...SAVE, progress }));
+	if (!isSuccess(read)) throw read.error;
+
+	let { bag, bags, chest, gear, market } = read.data.progress;
+	expect(gear.right).toEqual(now("hand"));
+	expect(bag.items).toEqual([now("bag"), plainWeapon("own", "iron", "spear")]);
+	expect(chest.items).toEqual([now("chest")]);
+	expect(bags[0]!.items).toEqual([now("below")]);
+	expect(market.found).toEqual([now("shop")]);
+	expect(market.lost[0]!.kept).toEqual(now("kept"));
+	expect(await readSave(JSON.stringify(read.data))).toEqual(read);
+});
+
 test("a save from before the gems has none and has not heard of them, and one with them keeps them", async () => {
 	let { knowsGems: _, ...old } = SAVE.progress;
 	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));

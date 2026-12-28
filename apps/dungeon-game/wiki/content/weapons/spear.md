@@ -6,4 +6,5 @@ The longest of the weapons for one hand. It hits in a thin line, from further th
 - The first hits reach one enemy. The last one, and the charged attack, go through everyone in the line.
 - Line enemies up in a corridor and end the chain there.
 - Whoever gets past the tip is a problem: roll away to make room again.
+- When they come side by side and not in a line, a [[Trident]] does it better.
 - With a [[Shield]] in the other hand it is the safest way to fight.

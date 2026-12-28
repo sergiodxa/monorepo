@@ -60,7 +60,7 @@ function inBag({ bag }: Progress): string[] {
 }
 
 /** The weapons for one hand. */
-const ONE_HANDED = ["long-sword", "short-sword", "dagger", "spear", "scepter"] as const;
+const ONE_HANDED = ["long-sword", "short-sword", "dagger", "spear", "scepter", "trident"] as const;
 
 describe("wearing", () => {
 	test("puts a piece in its slot and what was there in its place", () => {

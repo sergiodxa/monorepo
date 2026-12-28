@@ -53,17 +53,22 @@ function widest(
 }
 
 describe(settle, () => {
-	it.each(["dagger", "short-sword", "long-sword", "heavy-sword", "hammer", "spear"] as const)(
-		"never lets a %s jump to another angle",
-		(kind) => {
-			for (let facing of FACINGS) {
-				let chain = (frame: number) => ({ right: frame < 200 && frame % 8 < 4 });
-				let charged = (frame: number) => ({ right: frame < 150 });
-				expect(widest({ right: weapon(kind) }, facing, chain)).toBeLessThan(1.3);
-				expect(widest({ right: weapon(kind) }, facing, charged)).toBeLessThan(1.4);
-			}
-		},
-	);
+	it.each([
+		"dagger",
+		"short-sword",
+		"long-sword",
+		"heavy-sword",
+		"hammer",
+		"spear",
+		"trident",
+	] as const)("never lets a %s jump to another angle", (kind) => {
+		for (let facing of FACINGS) {
+			let chain = (frame: number) => ({ right: frame < 200 && frame % 8 < 4 });
+			let charged = (frame: number) => ({ right: frame < 150 });
+			expect(widest({ right: weapon(kind) }, facing, chain)).toBeLessThan(1.3);
+			expect(widest({ right: weapon(kind) }, facing, charged)).toBeLessThan(1.4);
+		}
+	});
 
 	it("never lets a weapon jump when the hands take turns", () => {
 		let gear = { right: weapon("long-sword"), left: weapon("dagger", "left") };

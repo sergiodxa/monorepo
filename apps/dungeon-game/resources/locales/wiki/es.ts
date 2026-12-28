@@ -359,14 +359,14 @@ export default {
 	attributes: {
 		strength: {
 			gives: "Más [[Aguante]] y golpes más fuertes",
-			growsWith: "Pegás con espadas, martillos, lanzas y cestos",
+			growsWith: "Pegás con espadas, martillos, lanzas, tridentes y cestos",
 		},
 		endurance: {
 			gives: "Todo te cuesta menos aguante, y vuelve más rápido",
 			growsWith: "Bloqueás o recibís un golpe",
 		},
 		dexterity: {
-			gives: "Dagas, arcos, lanzas y espadas cortas más fuertes",
+			gives: "Dagas, arcos, lanzas, tridentes y espadas cortas más fuertes",
 			growsWith: "Pegás con ellas o bloqueás a tiempo",
 		},
 		agility: {

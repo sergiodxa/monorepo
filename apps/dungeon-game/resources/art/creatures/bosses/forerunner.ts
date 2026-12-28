@@ -221,6 +221,17 @@ function drawSpear(figure: Figure, hand: Point, angle: number, shines: boolean):
 	figure.draw(rod(tip, angle + 90, -2.6, 2.6, 0.7, "45"));
 }
 
+/** A trident as tall as its owner: three points on a wide bar, the middle one the longest. */
+function drawTrident(figure: Figure, hand: Point, angle: number, shines: boolean): void {
+	let neck = reach(hand, angle, 9);
+	if (shines) figure.mark(rod(neck, angle, 0, 8, 5.4, "8"));
+	figure.draw(rod(hand, angle, -11, 9, 0.8, "45"), rod(neck, angle + 90, -4.6, 4.6, 0.9, "45"));
+	for (let side of [-1, 0, 1]) {
+		let foot = reach(neck, angle + 90, side * 4);
+		figure.draw(rod(foot, angle, 1, side === 0 ? 8 : 6, 0.7, shines ? "7" : "6"));
+	}
+}
+
 /** A war hammer with a silver band around its head. */
 function drawHammer(figure: Figure, hand: Point, angle: number, shines: boolean): void {
 	let top = reach(hand, angle, 14);
@@ -277,6 +288,7 @@ export function drawWeapon(figure: Figure, hand: Point, angle: number, moment: M
 	let { phase, thrust, weapon } = moment;
 	let shines = phase === 2;
 	if (weapon === "spear") drawSpear(figure, hand, angle, shines);
+	else if (weapon === "trident") drawTrident(figure, hand, angle, shines);
 	else if (weapon === "hammer") drawHammer(figure, hand, angle, shines);
 	else if (weapon === "dagger") drawDagger(figure, hand, angle, shines);
 	else if (weapon === "short-sword") drawShortSword(figure, hand, angle, shines);

@@ -37,6 +37,7 @@ export type CompanionWeapon =
 	| "long-sword"
 	| "heavy-sword"
 	| "spear"
+	| "trident"
 	| "hammer"
 	| "dagger"
 	| "axe"

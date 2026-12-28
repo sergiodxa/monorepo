@@ -20,7 +20,7 @@ import { SPELLBOOK } from "../magic/spells";
 import { BOW, MOVES } from "./moves";
 
 /** The weapons for one hand. */
-const ONE_HANDED = ["dagger", "short-sword", "long-sword", "spear"] as const;
+const ONE_HANDED = ["dagger", "short-sword", "long-sword", "spear", "trident"] as const;
 
 /** The weapons that strike with both hands. */
 const TWO_HANDED = ["heavy-sword", "hammer", "cestus", "staff"] as const;

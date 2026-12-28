@@ -367,14 +367,14 @@ export default {
 	attributes: {
 		strength: {
 			gives: "More [[Stamina]] and stronger hits",
-			growsWith: "Hit with swords, hammers, spears and cestus",
+			growsWith: "Hit with swords, hammers, spears, tridents and cestus",
 		},
 		endurance: {
 			gives: "Everything costs less stamina, and it returns faster",
 			growsWith: "Block, or take a hit",
 		},
 		dexterity: {
-			gives: "Stronger daggers, bows, spears and short swords",
+			gives: "Stronger daggers, bows, spears, tridents and short swords",
 			growsWith: "Hit with them, or block just in time",
 		},
 		agility: {

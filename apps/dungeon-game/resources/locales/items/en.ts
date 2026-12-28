@@ -22,6 +22,7 @@ export default {
 		cestus: "cestus",
 		staff: "staff",
 		scepter: "scepter",
+		trident: "trident",
 		book: "book",
 		orb: "orb",
 		skull: "skull",
@@ -182,5 +183,8 @@ export default {
 		dionysus: "Mask of Dionysus",
 		agamemnon: "Mask of Agamemnon",
 		tutankhamun: "Mask of Tutankhamun",
+		trishula: "Trishula",
+		retiarius: "Trident of the Retiarius",
+		gaebulg: "Gáe Bulg",
 	},
 };

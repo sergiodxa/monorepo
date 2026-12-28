@@ -112,6 +112,16 @@ const SPEAR: Grid = slant((along, aside) => {
 	return off <= Math.min(3, 28 - along) ? blade(aside) : null;
 });
 
+/** Three prongs with room between them, on a bar as wide as the icon lets it be. */
+const TRIDENT: Grid = slant((along, aside) => {
+	let off = Math.abs(aside);
+	if (along < 2 || along > 28) return null;
+	if (along < 12) return grip(off, aside <= 0);
+	if (along < 14) return off <= 7 ? "g" : null;
+	if (off <= 1) return along === 28 && off === 1 ? null : blade(aside);
+	return off >= 6 && off <= 7 && along <= 22 ? blade(off - 6 - Number(aside < 0)) : null;
+});
+
 /** The tone of a round crystal, lit from its upper left corner. */
 function crystal(lean: number): string {
 	if (lean < -1) return "x";
@@ -602,13 +612,17 @@ const WEAPON_GRIDS: Readonly<Record<Exclude<WeaponKind, "long-sword">, Grid>> = 
 	cestus: CESTUS,
 	staff: STAFF,
 	scepter: SCEPTER,
+	trident: TRIDENT,
 };
+
+/** The weapons with metal at their end and wood of its own color everywhere else. */
+const WOODEN: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["spear", "bow", "trident"]);
 
 /** The icon of a weapon in a metal. */
 export function weaponIcon(kind: WeaponKind, metal: Metal): Drawing {
 	if (kind === "long-sword") return ICONS[`sword-${metal}`];
 	let palette = metalColors(metal);
-	if (kind === "spear" || kind === "bow") palette = { ...palette, k: "#c08850", K: "#805030" };
+	if (WOODEN.has(kind)) palette = { ...palette, k: "#c08850", K: "#805030" };
 	if (kind === "staff" || kind === "scepter") {
 		palette = { ...palette, k: "#c08850", K: "#805030", ...FOCUS_COLORS[metal] };
 	}

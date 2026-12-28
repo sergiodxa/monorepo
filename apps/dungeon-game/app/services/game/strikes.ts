@@ -337,6 +337,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isFinisher: isFinal,
 		isOther: alternates(game, hit.hand ?? "right", hit.swing),
 		isCarved: isCarved(game, hit.swing),
+		reached,
 	});
 	let gifts = ambush.power * edge.power * forged.power * named.power * (reaping?.power ?? 1);
 	let thunder = isHeavy ? thunderOf(progress) : 0;

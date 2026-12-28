@@ -310,6 +310,45 @@ export const weapons = {
 		],
 		loudness: -9.5,
 	}),
+	"swing-trident": (v: number): Recipe => ({
+		blips: [
+			rush(0, {
+				attack: 0.05,
+				decay: 0.08,
+				gain: 0.9,
+				cutoff: 950 + v * 120,
+				opens: 3000,
+				resonance: 0.7,
+			}),
+			...[0, 0.018, 0.036].map((at, index) => ({
+				instrument: clang(0.05, 0.05),
+				pitch: 76 + v + index * 3,
+				at: at + 0.03,
+			})),
+		],
+		loudness: -13,
+	}),
+	"hit-trident": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.16, 0.9, 20), pitch: 43 + v },
+			...[0, 0.022, 0.044].flatMap((at, index) => [
+				burst(at, 0.04, 0.8 - index * 0.15, 1700 + index * 350, 2800),
+				{ instrument: clang(0.07, 0.12), pitch: 77 + v + index * 4, at },
+			]),
+		],
+		loudness: -10.5,
+	}),
+	"finish-trident": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.1, decay: 0.12, gain: 0.8, cutoff: 850 + v * 100, opens: 3900 }),
+			{ instrument: thump(0.32, 1, 21), pitch: 36 + v, at: 0.2 },
+			...[0.2, 0.225, 0.25].flatMap((at, index) => [
+				burst(at, 0.09, 0.8 - index * 0.12, 1300 + index * 400, 3400),
+				{ instrument: clang(0.3, 0.22), pitch: 70 + v + index * 5, at },
+			]),
+		],
+		loudness: -9,
+	}),
 	/** Two short blades that slide along each other, higher and drier than a shield's ring. */
 	"parry-short": (v: number): Recipe => ({
 		blips: [

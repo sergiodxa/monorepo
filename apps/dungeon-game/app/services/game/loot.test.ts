@@ -52,11 +52,11 @@ import {
 	SHIELD_MATERIALS,
 	WEAPON_MATERIALS,
 } from "./items";
-import { makeEquipment, materialWeights, rarityWeights } from "./loot";
+import { makeEquipment, materialWeights, pickWeapon, rarityWeights } from "./loot";
 import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "./market";
 import { pricesOf } from "./prices";
 import { repair, repairItem } from "./trade";
-import { RARITIES } from "./types";
+import { RARITIES, WEAPON_KINDS } from "./types";
 
 /** Runs the game for some seconds with the same buttons held, and answers what happened. */
 function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEvent[] {
@@ -116,6 +116,23 @@ describe("making equipment", () => {
 			);
 			expect(item.unique !== null).toBe(item.rarity === "legendary" || item.rarity === "mythic");
 			if (item.type === "accessory") expect(item.rarity).not.toBe("common");
+		}
+	});
+
+	test("every kind of weapon is as likely, and the last one takes its part from all the others", () => {
+		let draws = 6600;
+		let before = WEAPON_KINDS.slice(0, -1);
+		let counts = new Map<string, number>();
+		for (let seed = 0; seed < draws; seed++) {
+			let weapon = pickWeapon(createRandom(seed));
+			let once = createRandom(seed).pick(before);
+			expect([once, WEAPON_KINDS.at(-1)]).toContain(weapon);
+			counts.set(weapon, (counts.get(weapon) ?? 0) + 1);
+		}
+		let share = draws / WEAPON_KINDS.length;
+		for (let kind of WEAPON_KINDS) {
+			expect(counts.get(kind)! / share, kind).toBeGreaterThan(0.85);
+			expect(counts.get(kind)! / share, kind).toBeLessThan(1.15);
 		}
 	});
 

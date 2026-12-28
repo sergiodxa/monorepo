@@ -24,7 +24,7 @@ import { RIVALS } from "~/app/services/game/rivals/balance";
 import { STYLES } from "~/app/services/game/styles/index";
 import { VETERANS } from "~/app/services/game/veterans/balance";
 import { AILMENTS } from "~/app/services/game/weapons/effects";
-import { HEAVY } from "~/app/services/game/weapons/moves";
+import { HEAVY, MOVES } from "~/app/services/game/weapons/moves";
 import { HITS, NOISE } from "~/app/services/game/weapons/noise";
 import * as world from "~/app/services/game/world/balance";
 import { NEW_STYLES } from "~/app/services/game/world/types";
@@ -46,7 +46,7 @@ const NUMBERS = {
 	veterans: VETERANS,
 	requests,
 	world,
-	weapons: { AILMENTS, HEAVY, HITS, NOISE },
+	weapons: { AILMENTS, HEAVY, HITS, MOVES, NOISE },
 	styles: Object.fromEntries(NEW_STYLES.map((id) => [id, STYLES[id].numbers ?? {}])),
 	facts: FACTS,
 };

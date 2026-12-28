@@ -18,6 +18,7 @@ Everything you can own, by kind, with what it is for.
 | [[Heavy sword]]    | Both hands, to reach everyone in front of you             |
 | [[Hammer]]         | Slow and hard, and it stuns                               |
 | [[Spear]]          | Hitting from further away                                 |
+| [[Trident]]        | Wounding three at a time, from not so far                 |
 | [[Bow]]            | Hitting before they arrive                                |
 | [[Staff]]          | Makes your spells stronger, and its hits give you mana    |
 | [[Scepter]]        | Half a staff in one hand, with the other one free         |

@@ -99,6 +99,11 @@ const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> =
 		{ reach: 46, arc: 0.4, windup: 0.44, quick: 0.3, cost: 13, step: 60 },
 		{ power: 1.6, arc: 0.4, windup: 0.46 },
 	),
+	trident: chain(
+		3,
+		{ reach: 40, arc: 0.6, windup: 0.46, quick: 0.32, cost: 14, step: 70 },
+		{ power: 1.5, arc: 0.6, windup: 0.5 },
+	),
 	dagger: chain(
 		5,
 		{ reach: 26, arc: 0.9, windup: 0.42, quick: 0.26, cost: 9, step: 150 },
