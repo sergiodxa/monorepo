@@ -11,10 +11,11 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { SpellId } from "~/app/services/game/magic/spells";
+import type { SpellElement, SpellId } from "~/app/services/game/magic/spells";
 
 import { SPELLBOOK, statsAt } from "~/app/services/game/magic/spells";
 import { effectText, spellName } from "~/app/services/play/magic-texts";
+import { BRANCH_EMBLEMS } from "~/resources/art/spells/emblems";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 
 import { INK } from "./panel";
@@ -52,6 +53,24 @@ export function SpellIcon(handle: Handle<SpellIcon.Props>) {
 	};
 }
 
+namespace BranchEmblem {
+	export interface Props {
+		branch: SpellElement;
+	}
+}
+
+/** The emblem of a branch, for beside its name: it takes the height of a line, over the rows around it. */
+export function BranchEmblem(handle: Handle<BranchEmblem.Props>) {
+	return () => {
+		let { grid, palette } = BRANCH_EMBLEMS[handle.props.branch];
+		return (
+			<span mix={css({ flex: "none", marginBlock: px(-3) })}>
+				<PixelIcon grid={grid} palette={palette} />
+			</span>
+		);
+	};
+}
+
 namespace SpellFacts {
 	export interface Props {
 		t: I18n["t"];
@@ -76,7 +95,10 @@ export function SpellFacts(handle: Handle<SpellFacts.Props>) {
 					color: INK.quiet,
 				})}
 			>
-				<span>{`${t(`magic.elements.${element}`)}, ${t(`magic.ranks.${rank}`)}`}</span>
+				<span mix={css({ display: "flex", alignItems: "center", gap: px(4) })}>
+					<BranchEmblem branch={element} />
+					{`${t(`magic.elements.${element}`)}, ${t(`magic.ranks.${rank}`)}`}
+				</span>
 				<span>{t("magic.cost", { mana: Math.round(mana) })}</span>
 				<span>{t("magic.cooldown", { seconds: short(cooldown) })}</span>
 			</p>

@@ -31,6 +31,15 @@ const MENU = [
 	"guides/updates",
 ];
 
+/** A picture that opens a point of a list is an icon beside its words, so it stands as tall as their line. */
+const LIST_ICONS = `.wiki .wiki-content li > p:first-child > img:first-child {
+	display: inline-block;
+	inline-size: 2rem;
+	margin-block: -0.25rem;
+	margin-inline-end: 0.25rem;
+	vertical-align: middle;
+}`;
+
 /** The wiki the router maps. */
 export const wiki = new Wiki({
 	name: WIKI_NAME,
@@ -43,6 +52,9 @@ export const wiki = new Wiki({
 	menu: MENU,
 	navBoxes: { [ENEMIES]: { groups: STRATA.map(stratumCategory) } },
 	version: BUILD ?? undefined,
-	theme: bestiary({ accent: "#e9b44c", logo: routes.wikiLogo.href(), pixelated: true }),
+	theme: bestiary(
+		{ accent: "#e9b44c", logo: routes.wikiLogo.href(), pixelated: true },
+		{ "theme.css": LIST_ICONS },
+	),
 	render: renderWiki,
 });

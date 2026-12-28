@@ -27,6 +27,7 @@ import { Slot } from "./item-slot";
 import { Choice } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
+import { BranchEmblem } from "./spell-details";
 
 /** The side of a place, which holds a cover of sixteen pixels. */
 const PLACE = 20;
@@ -99,7 +100,10 @@ export function PlaceDetails(handle: Handle<PlaceDetails.Props>) {
 		if (state === "never") {
 			return (
 				<span mix={css({ display: "grid" })}>
-					<span mix={css({ color: "#ffffff" })}>{kind}</span>
+					<span mix={css({ display: "flex", alignItems: "center", gap: px(4), color: "#ffffff" })}>
+						<BranchEmblem branch={element} />
+						{kind}
+					</span>
 					<span mix={css({ color: INK.quiet })}>{t("belongings.library.never")}</span>
 				</span>
 			);
@@ -109,7 +113,10 @@ export function PlaceDetails(handle: Handle<PlaceDetails.Props>) {
 			<span mix={css({ display: "grid" })}>
 				<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(8) })}>
 					<span mix={css({ color: "#ffffff" })}>{spellName(t, spell)}</span>
-					<span mix={css({ color: INK.quiet })}>{kind}</span>
+					<span mix={css({ display: "flex", alignItems: "center", gap: px(4), color: INK.quiet })}>
+						<BranchEmblem branch={element} />
+						{kind}
+					</span>
 					{isKnown ? (
 						<span mix={css({ color: INK.rise })}>{t("belongings.library.known")}</span>
 					) : null}

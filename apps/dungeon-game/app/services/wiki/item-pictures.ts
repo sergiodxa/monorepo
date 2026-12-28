@@ -9,7 +9,7 @@
 import type { Drawing } from "~/resources/art/item";
 import type { Pixels } from "~/resources/art/sprite";
 
-import { SPELLS } from "~/app/services/game/magic/spells";
+import { SPELL_ELEMENTS, SPELLS } from "~/app/services/game/magic/spells";
 import { FOCUS_KINDS, GODS, WEAPON_KINDS } from "~/app/services/game/types";
 import { drawPortrait } from "~/resources/art/creatures/portraits";
 import { fistIcon } from "~/resources/art/gear";
@@ -19,18 +19,20 @@ import { BAG, BED, CAMPFIRE_1, PASSAGE } from "~/resources/art/item";
 import { CHESTS } from "~/resources/art/loot";
 import { focusIcon, LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
 import { PERSON_IDS, personFrames, personPalette } from "~/resources/art/people";
+import { BRANCH_EMBLEMS } from "~/resources/art/spells/emblems";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { TROPHY_ICONS } from "~/resources/art/trophies";
 
 import { paintLayers } from "./paint";
 
-/** The drawings by their names; every weapon is the steel one, and every spell and god has its own. */
+/** The drawings by their names; every weapon is the steel one, and every spell, branch and god has its own. */
 const DRAWINGS: ReadonlyMap<string, Drawing> = new Map<string, Drawing>([
 	...Object.entries(LOOT_ICONS),
 	...WEAPON_KINDS.map((kind) => [kind, weaponIcon(kind, "steel")] as const),
 	...FOCUS_KINDS.map((kind) => [kind, focusIcon(kind, "steel")] as const),
 	...SPELLS.map((spell) => [spell, SPELL_ICONS[spell]] as const),
 	...GODS.map((god) => [god, GOD_STATUES[god]] as const),
+	...SPELL_ELEMENTS.map((branch) => [`branch-${branch}`, BRANCH_EMBLEMS[branch]] as const),
 	["fists", fistIcon("tan")],
 	["armor", wearIcon("body", "steel")],
 	["armor-leather", wearIcon("body", "leather")],
