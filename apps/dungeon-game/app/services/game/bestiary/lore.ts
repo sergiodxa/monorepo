@@ -103,6 +103,15 @@ export function natureKnown(
 	});
 }
 
+/** Whether a kind of foe shows something else deeper than it was met. */
+export function hasMore({ bestiary }: Pick<Progress, "bestiary">, species: FoeSpecies): boolean {
+	let deepest = deepestOf(pageOf(bestiary, species));
+	let tier = { common: "champion", lone: "champion", boss: "boss" } as const;
+	let here = shownOn(species, tier[rarityOf(species)], deepest);
+	let { immune, resists } = NATURES[species];
+	return here.resists.length < resists.length || (here.immune ?? undefined) !== immune;
+}
+
 /** The floors of a playthrough each kind of foe can be found on, until it reaches a new one. */
 const HOMES = new Map<string, Map<FoeSpecies, Span[]>>();
 

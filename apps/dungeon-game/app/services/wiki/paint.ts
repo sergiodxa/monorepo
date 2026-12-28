@@ -6,14 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Drawing } from "~/resources/art/item";
+import type { Piece } from "~/resources/art/creatures/likeness";
 import type { Pixels } from "~/resources/art/sprite";
-
-/** A drawing and the place of its upper left corner. */
-export interface Layer extends Drawing {
-	x: number;
-	y: number;
-}
 
 /** The longest side a picture can have, in pixels, which fits the box beside an article. */
 export const LONGEST = 264;
@@ -25,7 +19,7 @@ function bytesOf(color: string): number[] {
 }
 
 /** Every pixel the layers cover by its place, the later layers over the earlier. */
-function pixelsOf(layers: ReadonlyArray<Layer>): Array<{ x: number; y: number; color: number[] }> {
+function pixelsOf(layers: ReadonlyArray<Piece>): Array<{ x: number; y: number; color: number[] }> {
 	let placed = new Map<string, { x: number; y: number; color: number[] }>();
 	for (let { grid, palette, x: left, y: top } of layers) {
 		let colors = new Map(Object.entries(palette).map(([key, color]) => [key, bytesOf(color)]));
@@ -41,7 +35,7 @@ function pixelsOf(layers: ReadonlyArray<Layer>): Array<{ x: number; y: number; c
 }
 
 /** Paints layers over each other, as large as whole pixels let them be within {@link LONGEST}. */
-export function paintLayers(layers: ReadonlyArray<Layer>): Pixels {
+export function paintLayers(layers: ReadonlyArray<Piece>): Pixels {
 	let pixels = pixelsOf(layers);
 	let left = Math.min(...pixels.map(({ x }) => x));
 	let top = Math.min(...pixels.map(({ y }) => y));

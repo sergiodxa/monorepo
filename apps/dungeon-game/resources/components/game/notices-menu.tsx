@@ -15,6 +15,7 @@ import type { NoticeWords } from "~/app/services/play/notice-board";
 
 import { atMost, SAFE } from "~/app/services/play/page";
 
+import { FoeImage } from "./foe-image";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer } from "./menu";
 import { More } from "./more";
@@ -60,6 +61,11 @@ function Paper(handle: Handle<Paper.Props>) {
 				})}
 			>
 				<Pointer />
+				{paper.foe === null ? null : (
+					<span mix={css({ paddingInlineEnd: px(5) })}>
+						<FoeImage species={paper.foe} width={28} height={28} />
+					</span>
+				)}
 				<span mix={css({ flex: "1", minInlineSize: "0" })}>
 					<span mix={css({ display: "flex", justifyContent: "space-between", gap: px(8) })}>
 						<span mix={css({ color: INK.gold })}>{paper.title}</span>

@@ -1,0 +1,158 @@
+/**
+ * What the bestiary tells: which kinds show and under which place, what each page says as more is known,
+ * and who is among the ones with a name.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { FoeSpecies, Progress } from "~/app/services/game/types";
+
+import { askFor, meetSpecies, noteFallen } from "~/app/services/game/bestiary/state";
+import { SPECIES } from "~/app/services/game/types";
+import { findOut } from "~/app/services/game/weaknesses";
+import { readyProgress } from "~/app/test/game";
+
+import {
+	bestiaryCount,
+	bestiaryGroups,
+	floorsText,
+	kindPage,
+	namedEntries,
+	whereText,
+} from "./bestiary-words";
+import { LANGUAGES, translatorFor } from "./language";
+
+/** The dungeon every page of these tests is about. */
+const SEED = 7;
+
+/** A playthrough that reached a floor. */
+function reached(deepest: number): Progress {
+	return Object.assign(readyProgress(), { deepest });
+}
+
+/** Has a kind met on some floors, with some of them beaten. */
+function study(progress: Progress, species: FoeSpecies, floors: number[], beaten: number): void {
+	for (let floor of floors) meetSpecies(progress.bestiary, species, floor);
+	meetSpecies(progress.bestiary, species, floors[0]!).beaten = beaten;
+}
+
+describe.each(LANGUAGES)("the list in %s", (language) => {
+	let t = translatorFor(language);
+
+	test("has every kind once, and says nothing of the end of the story until it is met", () => {
+		let progress = reached(3);
+		let listed = () =>
+			bestiaryGroups(t, SEED, progress).flatMap(({ entries }) =>
+				entries.map(({ species }) => species),
+			);
+		expect(listed().sort()).toEqual(SPECIES.filter((one) => one !== "forerunner").sort());
+		expect(bestiaryCount(progress)).toEqual({ count: 0, all: SPECIES.length - 1 });
+		meetSpecies(progress.bestiary, "forerunner", null);
+		expect(listed()).toContain("forerunner");
+		expect(bestiaryCount(progress)).toEqual({ count: 1, all: SPECIES.length });
+	});
+
+	test("names a place once the character is about to reach it", () => {
+		let hidden = (deepest: number) =>
+			bestiaryGroups(t, SEED, reached(deepest)).filter(({ name }) => name === "???").length;
+		expect([0, 1, 16, 75].map(hidden)).toEqual([5, 3, 2, 0]);
+	});
+});
+
+describe("the page of a kind", () => {
+	let t = translatorFor("en");
+
+	test("hides the name of one nobody met", () => {
+		let page = kindPage(t, SEED, reached(5), "wolf");
+		expect(page).toMatchObject({ known: "unknown", name: "???", beaten: null, nature: [] });
+		expect(JSON.stringify(page.about)).not.toMatch(/wolf/i);
+	});
+
+	test("shows one asked for with its name and where to look, and nothing it was not told", () => {
+		let progress = reached(5);
+		askFor(progress.bestiary, "skeleton");
+		let page = kindPage(t, SEED, progress, "skeleton");
+		expect(page).toMatchObject({ known: "told", name: "Skeleton", beaten: null, nature: [] });
+		expect(page.about.at(-1)).toBe(whereText(t, SEED, progress, "skeleton"));
+		expect(bestiaryCount(progress).count).toBe(0);
+	});
+
+	test("says that a wanderer has no floor of its own", () => {
+		expect(whereText(t, SEED, reached(40), "bellringer")).toBe("It has no floor of its own.");
+		expect(whereText(t, SEED, reached(1), "wolf")).toMatch(/^Not on any floor/);
+	});
+
+	test("fills in with the ones that fall", () => {
+		let progress = reached(5);
+		study(progress, "skeleton", [1, 2, 3], 4);
+		let page = kindPage(t, SEED, progress, "skeleton");
+		expect(page.about).toEqual(["Seen on floors 1 to 3."]);
+		expect(page.beaten).toBe("Beaten: 4");
+		expect(page.nature).toEqual([]);
+		expect(page.left).toBe("Beat 1 more to learn something else.");
+		study(progress, "skeleton", [1], 5);
+		page = kindPage(t, SEED, progress, "skeleton");
+		expect(page.nature).toMatchObject([{ verdict: "weak", text: "Weak to blunt" }]);
+	});
+
+	test("tells what a hit already showed", () => {
+		let progress = reached(5);
+		study(progress, "skeleton", [1], 0);
+		findOut(progress.findings, "skeleton", "blunt");
+		expect(kindPage(t, SEED, progress, "skeleton").nature).toHaveLength(1);
+	});
+
+	test("says from where a resistance shows, and that champions have it before", () => {
+		let progress = reached(60);
+		study(progress, "skeleton", [3], 20);
+		let notes = () => kindPage(t, SEED, progress, "skeleton").nature.map(({ note }) => note);
+		expect(notes()).toEqual([null, "only champions"]);
+		study(progress, "skeleton", [50], 20);
+		expect(notes()).toEqual([null, "from floor 16", "from floor 46"]);
+		expect(kindPage(t, SEED, progress, "skeleton").left).toBe("You know all there is to know.");
+	});
+});
+
+test("floors in a row are joined, and the rest told one by one", () => {
+	let spans = [
+		{ from: 1, to: 1 },
+		{ from: 4, to: 5 },
+		{ from: 8, to: 12 },
+	];
+	expect(floorsText(translatorFor("en"), spans)).toBe("floors 1, 4, 5 and 8 to 12");
+	expect(floorsText(translatorFor("es"), spans.slice(0, 1))).toBe("el piso 1");
+	expect(floorsText(translatorFor("es"), [])).toBe("");
+});
+
+describe("the ones with a name", () => {
+	let t = translatorFor("en");
+
+	test("tell how many times they won and when they fell, the latest first", () => {
+		let { bestiary, ...rest } = reached(9);
+		noteFallen(bestiary, {
+			kind: "rival",
+			name: "Grash",
+			species: "goblin",
+			floor: 4,
+			wins: 2,
+			day: 6,
+		});
+		noteFallen(bestiary, {
+			kind: "wanderer",
+			name: null,
+			species: "bellringer",
+			floor: 8,
+			wins: 0,
+			day: null,
+		});
+		let { fallen, waiting } = namedEntries(t, { bestiary, ...rest });
+		expect(waiting).toEqual([]);
+		expect(fallen.map(({ about, name, story }) => [name, about, story])).toEqual([
+			["Bellringer", "Floor 8", "Never beat you."],
+			["Grash", "Goblin, floor 4", "Fell on day 6. Beat you 2 times."],
+		]);
+	});
+});

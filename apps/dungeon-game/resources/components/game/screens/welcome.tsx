@@ -12,6 +12,7 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Welcome } from "~/app/services/game/beginning";
+import type { FoeSpecies, JobGoal } from "~/app/services/game/types";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 import type { Drawing } from "~/resources/art/item";
 
@@ -55,6 +56,12 @@ const HOME_KEY: Drawing = {
 /** The dialog of the welcome. */
 const WELCOME_ID = "welcome-window";
 
+/** What shows beside the first job: the foe it asks for, or the drawing of its kind. */
+function pictureOf(goal: JobGoal): Drawing | FoeSpecies {
+	if (goal.kind === "hunt") return goal.species;
+	return goal.kind === "depth" ? TOUCH_ICONS.down : drawingOf(JOB_ICONS[goal.kind], null);
+}
+
 namespace WelcomeWindow {
 	export interface Props {
 		id: string;
@@ -68,7 +75,6 @@ export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 	return () => {
 		let { id, t, welcome } = handle.props;
 		let { job, potions } = welcome;
-		let icon = JOB_ICONS[job.goal.kind];
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
 				<Panel>
@@ -101,12 +107,7 @@ export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 										{t("beginning.welcome.belt")}
 									</Given>
 								)}
-								<Given
-									icon={icon === "stairs" ? TOUCH_ICONS.down : drawingOf(icon, null)}
-									name={jobName(t, job.goal)}
-									order={2}
-									isWide
-								>
+								<Given icon={pictureOf(job.goal)} name={jobName(t, job.goal)} order={2} isWide>
 									<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(8) })}>
 										<span mix={css({ display: "flex", alignItems: "center", gap: px(4) })}>
 											<Token of="coin" label={t("trade.coins")} />

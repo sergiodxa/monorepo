@@ -19,6 +19,7 @@ import { REQUESTS } from "~/app/services/game/requests/balance";
 import { atMost } from "~/app/services/play/page";
 import { answerText, askText, goalText, headwayText } from "~/app/services/play/requests";
 
+import { FoeImage } from "./foe-image";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
 import { Heading, INK, Panel } from "./panel";
@@ -54,7 +55,21 @@ export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 							<p mix={css({ margin: "0" })}>
 								{isTaken ? answerText(t, request, "waiting") : askText(t, request)}
 							</p>
-							<p mix={css({ margin: `${px(5)} 0 0`, color: INK.gold })}>{goalText(t, request)}</p>
+							<div
+								mix={css({
+									display: "flex",
+									alignItems: "center",
+									gap: px(6),
+									margin: `${px(5)} 0 0`,
+								})}
+							>
+								{request.goal.kind === "foe" ? (
+									<FoeImage species={request.goal.species} width={32} height={32} />
+								) : null}
+								<p mix={css({ flex: "1", minInlineSize: "0", margin: "0", color: INK.gold })}>
+									{goalText(t, request)}
+								</p>
+							</div>
 							{headway === null ? null : <p mix={css({ margin: "0" })}>{headway}</p>}
 							<p mix={css({ margin: "0", color: INK.quiet })}>
 								{t("requests.pay", { pay: request.pay })}

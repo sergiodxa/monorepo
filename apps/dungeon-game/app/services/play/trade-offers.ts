@@ -17,6 +17,7 @@ import type { TradeReason } from "~/app/services/game/trade";
 import type {
 	BeltItem,
 	Durable,
+	FoeSpecies,
 	GearKind,
 	GearMaterials,
 	Hand,
@@ -76,6 +77,7 @@ import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import type { PriceWords } from "./item-words";
 
+import { whereText } from "./bestiary-words";
 import { HAND_ORDER, noteOf, priceWords, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
 
@@ -87,6 +89,8 @@ export interface Offer {
 	icon?: Item | "stairs";
 	/** Its drawing when it is one of the many pieces without an icon of their own name. */
 	drawing?: Drawing;
+	/** The kind of foe it is about, whose drawing goes in the place of an icon. */
+	foe?: FoeSpecies;
 	/** The dye an armor is shown in. */
 	dye?: Dye | null;
 	name: string;
@@ -266,20 +270,36 @@ export function jobProgress(t: I18n["t"], taken: NonNullable<JobLog["taken"]>): 
 }
 
 /** The last day of a job. */
-function dueText({ progress, t }: Customer, { due }: Job): string {
-	return due <= progress.day ? t("jobs.dueToday") : t("jobs.due", { day: due });
+function dueText(t: I18n["t"], { day }: Progress, { due }: Pick<Job, "due">): string {
+	return due <= day ? t("jobs.dueToday") : t("jobs.due", { day: due });
 }
 
-/** The drawing of each kind of job. */
+/** What a job is about: the kind of foe it asks for, with where to find it, and its last day. */
+export function jobText(
+	t: I18n["t"],
+	seed: number,
+	progress: Progress,
+	job: Pick<Job, "due" | "goal">,
+): string {
+	let { goal } = job;
+	let last = dueText(t, progress, job);
+	return goal.kind === "hunt" ? `${whereText(t, seed, progress, goal.species)} ${last}` : last;
+}
+
+/** What shows beside a job: the foe it asks for, or the drawing of its kind. */
+function jobPicture(goal: JobGoal): Pick<Offer, "foe" | "icon"> {
+	return goal.kind === "hunt" ? { foe: goal.species } : { icon: JOB_ICONS[goal.kind] };
+}
+
+/** The drawing of each kind of job that asks for no foe. */
 export const JOB_ICONS = {
-	hunt: "sword-iron",
 	crystals: "crystal",
 	depth: "stairs",
-} as const satisfies Record<JobGoal["kind"], Offer["icon"]>;
+} as const satisfies Record<Exclude<JobGoal["kind"], "hunt">, Offer["icon"]>;
 
 /** The job taken, which is handed in by pressing it, and the way to give it up. */
 function takenOffers(customer: Customer, taken: NonNullable<JobLog["taken"]>): Deal[] {
-	let { t } = customer;
+	let { progress, seed, t } = customer;
 	let { done, goal, pay } = taken;
 	let state = iife(() => {
 		if (isDone(taken)) return t("trade.jobs.handIn");
@@ -291,12 +311,12 @@ function takenOffers(customer: Customer, taken: NonNullable<JobLog["taken"]>): D
 			customer,
 			{
 				id: "hand-in",
-				icon: JOB_ICONS[goal.kind],
+				...jobPicture(goal),
 				name: jobName(t, goal),
 				price: pay,
 				earns: true,
 				progress: jobProgress(t, taken),
-				note: `${state} ${dueText(customer, taken)}`.trim(),
+				note: `${state} ${jobText(t, seed, progress, taken)}`.trim(),
 				thanks: t("trade.keepers.guild.paid"),
 				sound: "coins",
 			},
@@ -329,13 +349,14 @@ function boardOffer(
 	job: Job,
 	{ about = "", name = jobName(customer.t, job.goal) }: { about?: string; name?: string } = {},
 ): Deal {
-	let { t } = customer;
-	let note = `${about} ${dueText(customer, job)}`.trim();
+	let { progress, seed, t } = customer;
+	let note =
+		about === "" ? jobText(t, seed, progress, job) : `${about} ${dueText(t, progress, job)}`;
 	return deal(
 		customer,
 		{
 			id: `job:${job.id}`,
-			icon: JOB_ICONS[job.goal.kind],
+			...jobPicture(job.goal),
 			name,
 			price: null,
 			pays: job.pay,

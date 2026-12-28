@@ -16,8 +16,8 @@ import type { NoticePaper } from "./notices-menu";
 import { NoticesMenu } from "./notices-menu";
 
 const PAPERS: NoticePaper[] = [
-	{ id: "wanderer-7", floor: 4, title: "One", text: "First." },
-	{ id: "request-1", floor: 7, title: "Two", text: "Second." },
+	{ id: "wanderer-7", floor: 4, title: "One", text: "First.", foe: "wolf" },
+	{ id: "request-1", floor: 7, title: "Two", text: "Second.", foe: null },
 ];
 
 describe.each(LANGUAGES)("in %s", (language) => {

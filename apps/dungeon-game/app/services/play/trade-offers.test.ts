@@ -343,3 +343,16 @@ describe("below ground", () => {
 		expect(greetingOf(t, "shop", "shop")).not.toMatch(/costs more/);
 	});
 });
+
+test("a hunt shows the foe it asks for and the floors to look on, and taking it is told to the bestiary", () => {
+	let progress = progressWith({ deepest: 20 });
+	let board = () => countersFor("guild", progress).flatMap(({ offers }) => offers);
+	let hunt = () => board().find(({ foe }) => foe !== undefined);
+	while (hunt() === undefined) progress.day++;
+	let { foe, icon, note } = hunt()!;
+	expect(icon).toBeUndefined();
+	expect(note).toMatch(/^(Found on floors? \d|Not on any floor)/);
+	expect(isSuccess(hunt()!.run(progress))).toBe(true);
+	expect(progress.bestiary.asked).toEqual([foe]);
+	expect(board().find(({ id }) => id === "hand-in")!.foe).toBe(foe);
+});

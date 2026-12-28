@@ -10,7 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Notice } from "~/app/services/game/notices";
 import type { Request } from "~/app/services/game/requests/state";
-import type { Progress } from "~/app/services/game/types";
+import type { FoeSpecies, Progress } from "~/app/services/game/types";
 
 import { outbreakOfJob } from "~/app/services/game/economy/outbreaks";
 
@@ -20,6 +20,8 @@ import { wordsOf } from "./economy/news";
 export interface NoticeWords {
 	title: string;
 	text: string;
+	/** The kind of foe it is about, or null for none. */
+	foe: FoeSpecies | null;
 }
 
 /** What somebody wants, in a few words. */
@@ -45,18 +47,27 @@ function wishText(t: I18n["t"], { goal }: Request): string {
 	}
 }
 
+/** The kind of foe a notice is about. */
+function foeOf(notice: Notice): FoeSpecies | null {
+	if (notice.kind !== "request") return notice.stirring.species;
+	let { goal } = notice.request;
+	return goal.kind === "foe" ? goal.species : null;
+}
+
 /** The words of a notice today. The Guild's pay for an outbreak is told while its job can still be taken. */
 export function noticeWords(
 	t: I18n["t"],
 	notice: Notice,
 	{ day, economy, jobs }: Pick<Progress, "day" | "economy" | "jobs">,
 ): NoticeWords {
+	let foe = foeOf(notice);
 	if (notice.kind === "request") {
 		let { isAtGuild, request } = notice;
 		let wish = wishText(t, request);
 		return {
 			title: t("board.request.title", { from: t(`people.${request.from}.name`) }),
 			text: isAtGuild ? `${wish} ${t("board.request.inside")}` : wish,
+			foe,
 		};
 	}
 	let { stirring } = notice;
@@ -66,10 +77,11 @@ export function noticeWords(
 		return {
 			title: t(since <= day ? "board.wanderer.today" : "board.wanderer.tomorrow"),
 			text: t("board.wanderer.text", { day: since, ...words }),
+			foe,
 		};
 	}
 	if (stirring.kind === "rare") {
-		return { title: t("board.rare.title"), text: t("board.rare.text", words) };
+		return { title: t("board.rare.title"), text: t("board.rare.text", words), foe };
 	}
 	let isTaken = jobs.taken !== null && outbreakOfJob(economy, jobs.taken)?.id === stirring.id;
 	let job = [
@@ -79,5 +91,6 @@ export function noticeWords(
 	return {
 		title: t("board.outbreak.title"),
 		text: [t("board.outbreak.text", words), ...job].join(" "),
+		foe,
 	};
 }

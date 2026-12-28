@@ -7,6 +7,7 @@
  */
 
 import belongings from "./belongings/en";
+import bestiary from "./bestiary/en";
 import board from "./board/en";
 import cheats from "./cheats/en";
 import companions from "./companions/en";
@@ -26,6 +27,7 @@ import world from "./world/en";
 
 export default {
 	belongings,
+	bestiary,
 	board,
 	cheats,
 	company,

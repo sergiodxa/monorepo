@@ -21,6 +21,7 @@ import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
 
 import { Condition } from "./condition";
 import { Figure } from "./figure";
+import { FoeImage } from "./foe-image";
 import { GameDialog } from "./game-dialog";
 import { ItemIcon, Token } from "./item-icon";
 import { PaintChoice } from "./look-editor";
@@ -40,6 +41,9 @@ const ROW = { height: 17, most: 5 } as const;
 
 /** What the window takes besides its list and its note: the frame, the keeper and the parts. */
 const AROUND = 96;
+
+/** The side of the drawing of a foe, which every offer beside one leaves room for. */
+const PICTURE = 20;
 
 /** The height of a line of the note about an offer. */
 const NOTE_LINE = 12;
@@ -182,8 +186,21 @@ function priceText(t: I18n["t"], { earns = false, mark = "", pays, price }: Offe
 function OfferRow(handle: Handle<OfferRow.Props>) {
 	return () => {
 		let { autofocus, offer, t } = handle.props;
-		let { condition, drawing, dye, icon, id, name, note, pays, price, prices, progress, reason } =
-			offer;
+		let {
+			condition,
+			drawing,
+			dye,
+			foe,
+			icon,
+			id,
+			name,
+			note,
+			pays,
+			price,
+			prices,
+			progress,
+			reason,
+		} = offer;
 		let hasCoins = pays !== undefined || (price !== null && price > 0);
 		return (
 			<Row
@@ -208,10 +225,11 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 						display: "grid",
 						flex: "none",
 						placeItems: "center",
-						inlineSize: px(16),
+						inlineSize: `var(--picture, ${px(16)})`,
 						marginBlock: px(-2),
 					})}
 				>
+					{foe === undefined ? null : <FoeImage species={foe} width={PICTURE} height={PICTURE} />}
 					{icon === undefined ? null : <ItemIcon item={icon} paint={dye} />}
 					{drawing === undefined ? null : (
 						<PixelIcon grid={drawing.grid} palette={drawing.palette} />
@@ -313,6 +331,7 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 							"--wide-lines": isPriced ? PRICED_LINES.wide : lines,
 							"--upright-lines": isPriced ? PRICED_LINES.upright : lines,
 							"--sideways-lines": isPriced ? PRICED_LINES.sideways : lines,
+							"--picture": px(open.offers.some(({ foe }) => foe !== undefined) ? PICTURE : 16),
 						}}
 						mix={css({
 							position: "relative",
