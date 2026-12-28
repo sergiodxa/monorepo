@@ -1234,6 +1234,80 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   and what it took floats inside its body. Each time it wins again it grows larger. A piece of a slime counts too.
   A golden one never attacks, so it cannot become one.
 
+### The monsters still missing
+
+**Agreed**
+
+- The game gets the monsters any fantasy player expects to meet and that it does not have yet.
+- A slime splits in two when it is hit. The pieces do not split again, but left alone they grow back and can: it can be
+  farmed.
+- A mimic looks like a chest until somebody is near. It never stands where a real chest goes, and the map never marks it.
+- Whelps are met in ordinary rooms and grown dragons only in the Abyss. A dragon can also be a boss.
+- Ordinary minotaurs are met once Asterion has fallen for the first time, and ordinary hydras once Lerna has.
+- Goblins and orcs can be led by a king later on, which is a design of its own.
+- Nothing gory, no sacred beings of a living religion, and no design or name that belongs to another game.
+
+**Proposed**
+
+- There are 48. Each of the fifteen styles gets two or three, and the first caves five, so no floor changes its character.
+  They take the roles their style lacked, and between the new ones of a style there are always two weaknesses at least.
+- Floors are counted inside the fifteen of the stratum. As with every other monster, the first time they come alone or
+  with their own kind.
+- The warning is the time between the first sign of the attack and its blow.
+- In place of the tengu, still venerated in shrines, there is a cat with two tails. The floating eye has no smaller eyes
+  around it, and the bear with feathers has a face and a name of its own.
+
+| Monster        | Where, from floor             | Role     | How it fights, and its warning                                             | Weak to; resists            | What only it does                                                               |
+| -------------- | ----------------------------- | -------- | -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------- |
+| Slime          | Caves, 1                      | Swarm    | Squashes flat and hops, 0.5 s                                              | Ice; slash, water           | Splits in two with any hit but one of ice; the pieces grow back when left alone |
+| Giant rat      | Caves, 1                      | Swarm    | Lifts its tail and darts, 0.4 s                                            | Fire; darkness, wind        | When one falls, the others run off for a moment                                 |
+| Kobold         | Caves, 2                      | Ambusher | Its eyes shine behind a stone; jabs, 0.45 s, or lays a snare, 0.6 s        | Water; earth, fire          | The snare stays on the floor and slows whoever steps on it, foes too            |
+| Zombie         | Caves, 3                      | Armored  | Raises both arms and falls forward, 0.8 s                                  | Light; darkness, ice        | A hit never stops its attack: step aside instead of trading blows               |
+| Wandering eye  | Caves, 4                      | Shooter  | Opens wide and a thin line shows where the ray goes, 0.9 s                 | Pierce; light, darkness     | Its lid stops most of a hit while it is shut                                    |
+| Mimic          | Any stratum, 3                | Ambusher | A tooth shows under the lid; bites, 0.5 s, and leaps, 0.55 s               | Fire; slash, earth          | A false chest, with better loot than its floor                                  |
+| Orc            | Mine, 6                       | Armored  | Shoulders its shield and pushes, 0.5 s, then chops, 0.5 s                  | Lightning; blunt, fire      | The push opens the way for the chop, so it is the push that has to be dodged    |
+| Orc crossbow   | Mine, 7                       | Shooter  | Kneels and winds the string, 0.9 s                                         | Slash; fire, wind           | One heavy bolt that pushes back; then it reloads in the open                    |
+| Troll          | Mine, 7                       | Armored  | Drags its arm behind and sweeps, 0.7 s; stomps, 0.85 s                     | Fire; earth, slash          | Its wounds close when nobody hits it, unless it burns                           |
+| Empty armor    | Labyrinth, 11                 | Shooter  | Aims a gauntlet, 0.7 s, and it flies there and back                        | Water; slash, pierce        | Without its gauntlet it can only push                                           |
+| Minotaur       | Labyrinth, 11, after Asterion | Rusher   | Scrapes the floor and charges up to three times, 0.55 s each               | Pierce; ice, earth          | Breaks pillars; the third charge always ends in a long rest                     |
+| Boar           | Buried forest, 1              | Rusher   | Lowers its tusks and paws the ground, 0.5 s                                | Ice; earth, blunt           | Cannot turn: past its target it goes on to the wall                             |
+| Mandrake       | Buried forest, 2              | Caller   | A tuft of leaves; swells and screams in a ring, 0.9 s                      | Fire; earth, darkness       | Buried until somebody passes; its scream wakes the room                         |
+| Harpy          | Buried forest, 4              | Shooter  | Beats its wings and throws three feathers, 0.65 s; swoops, 0.55 s          | Lightning; wind, light      | Shoots on the wing, and lands to rest                                           |
+| Snapping plant | Mushroom marsh, 6             | Ambusher | Its head bends back and bites, 0.5 s; a vine pulls, 0.7 s                  | Slash; water, earth         | Rooted: it is as dangerous as it is close                                       |
+| Lizardman      | Mushroom marsh, 7             | Rusher   | Draws its spear back and lunges, 0.5 s; turns and sweeps its tail, 0.5 s   | Ice; water, slash           | The tail answers whoever goes around it                                         |
+| Basilisk       | Mushroom marsh, 8             | Shooter  | Its crest rises and its eyes light, 1 s                                    | Light; earth, darkness      | Its look turns to stone only whoever is looking at it                           |
+| Feathered bear | Loom, 11                      | Armored  | Stands up and brings both paws down, 0.7 s; runs, 0.55 s                   | Lightning; ice, darkness    | Turns its head all the way around: nobody takes it from behind                  |
+| Griffin        | Loom, 12                      | Rusher   | A gust that pushes away, 0.6 s, then dives where the character ends, 0.9 s | Pierce; wind, light         | The gust comes first and decides where the dive lands                           |
+| Ogre           | Loom, 13                      | Armored  | Lifts a trunk with both hands, 0.95 s                                      | Darkness; blunt, earth      | The trunk gets stuck, and a ring runs from it along the floor                   |
+| Fishman        | Flooded ruins, 1              | Rusher   | Crouches and leaps with a harpoon, 0.45 s                                  | Lightning; water, ice       | Faster in water, slower out of it                                               |
+| Octopus        | Flooded ruins, 2              | Shooter  | Its head swells and spits, 0.7 s                                           | Slash; water, darkness      | The ink stays as a dark pool that slows                                         |
+| Kappa          | Flooded ruins, 4              | Armored  | Slaps the floor with both hands, 0.6 s; rolls in its shell, 0.55 s         | Blunt; water, slash         | Spilling the water on its head leaves it weak until it finds more               |
+| Gorgon         | Sunken temple, 6              | Shooter  | Her snakes stand up and her eyes light, 1 s                                | Slash; earth, darkness      | A raised shield sends her look back and turns her to stone                      |
+| Sphinx         | Sunken temple, 7              | Rusher   | Three signs light on the floor, 1.1 s, and one stays dark                  | Wind; light, fire           | The dark sign is the only safe place                                            |
+| Spellbook      | Sunken temple, 6              | Swarm    | Opens at a page and its color says what comes, 0.6 s                       | Fire; lightning, darkness   | Fire, ice or wind by the page; shut, it only flutters                           |
+| Jelly cube     | Hydra's nest, 11              | Ambusher | Shakes, stretches and falls forward, 0.75 s                                | Ice; slash, pierce          | Almost clear: only what it swallowed is seen, and it leaves it                  |
+| Wyvern         | Hydra's nest, 12              | Rusher   | Its tail curls over its back, 0.55 s; flies over and stings                | Pierce; darkness, fire      | Poison from its tail, never from its mouth: the front is the safe side          |
+| Hydra          | Hydra's nest, 13, after Lerna | Armored  | Bites with one head after another, 0.5 s each                              | Fire; darkness, water       | A bite for each head it has left; fire takes one away for good                  |
+| Whelp          | Forge of the deep, 1          | Shooter  | Breathes in with a puffed chest, 0.6 s, and breathes a short fan           | Ice; fire, darkness         | Sneezes after each breath, and that is the time to hit it                       |
+| Cactus         | Forge of the deep, 2          | Ambusher | Looks like a plant; its spines stand up, 0.7 s                             | Slash; pierce, earth        | Spines all around, and none left for a moment                                   |
+| Living bomb    | Forge of the deep, 3          | Swarm    | Lights its fuse when close, 1.2 s                                          | Water; fire, blunt          | A blow sends it rolling, and it bursts among the others                         |
+| Oni            | Rivers of lava, 6             | Armored  | Swings an iron club, 0.65 s, and jumps, 0.9 s                              | Ice; blunt, darkness        | Red with rage once hurt: hits harder and rests longer                           |
+| Great demon    | Rivers of lava, 8             | Caller   | Opens a ring of fire that imps come from, 0.8 s; claws, 0.55 s             | Light; fire, darkness       | Hitting the ring closes it before anybody comes                                 |
+| Nightmare      | Rivers of lava, 7             | Rusher   | A dark horse with a burning mane; rears, 0.6 s, and gallops                | Water; fire, wind           | Leaves a wall of fire behind that ends by itself                                |
+| Cyclops        | City of bronze, 11            | Shooter  | Tears a stone from the floor, 0.95 s; stomps, 0.8 s                        | Pierce; earth, lightning    | An arrow or a blow from the front while it aims blinds it                       |
+| Manticore      | City of bronze, 12            | Shooter  | Its tail points and shoots three times, 0.7 s                              | Lightning; darkness, pierce | Each volley opens wider than the one before                                     |
+| Chimera        | City of bronze, 13            | Rusher   | The lion bites, 0.5 s; the goat charges, 0.6 s; the snake spits, 0.6 s     | Wind; fire, slash           | The head that shines says which attack comes                                    |
+| Ghoul          | Frozen underworld, 1          | Rusher   | Drops to all fours and jumps, 0.45 s                                       | Fire; darkness, ice         | Faster the more wounds the character has                                        |
+| Crawling hand  | Frozen underworld, 2          | Ambusher | Fingers come out of the snow; grabs, 0.45 s                                | Slash; ice, earth           | Holds on for a moment, and a roll shakes it off                                 |
+| Dark mage      | Frozen underworld, 4          | Shooter  | Draws a circle and throws two slow bolts, 0.7 s                            | Pierce; darkness, lightning | Goes up in smoke when somebody comes close, and the smoke shows where it lands  |
+| Vampire        | Frozen crypt, 6               | Rusher   | Opens its cape and glides, 0.55 s                                          | Light; darkness, slash      | Gets life back with each hit it lands; turns to mist when badly hurt, once      |
+| Lich           | Frozen crypt, 8               | Caller   | Raises its staff over one who fell, 1 s; three bolts, 0.75 s               | Blunt; ice, darkness        | Raises the foes that fell in the room, each once                                |
+| Headless rider | Frozen crypt, 7               | Rusher   | Rides across the room, 0.6 s; throws its lantern head, 0.7 s               | Lightning; pierce, wind     | The head comes back to its hand, and without it, it rides blind                 |
+| Werewolf       | Wolf's lair, 11               | Rusher   | Claws twice, 0.45 s                                                        | Pierce; darkness, slash     | Fights as a hunter first, and howls and changes when hurt                       |
+| Cerberus       | Wolf's lair, 13               | Armored  | Three heads: bites, 0.5 s, breathes fire, 0.75 s, and howls, 0.8 s         | Water; fire, darkness       | The three take turns, always in the same order                                  |
+| Two-tailed cat | Wolf's lair, 12               | Shooter  | Two blue flames grow on its tails, 0.7 s                                   | Wind; fire, light           | Leaves a copy of itself that vanishes with one hit                              |
+| Dragon         | Abyss                         | Armored  | Breathes in and burns a line, 1 s; tail, 0.6 s; flies up and lands, 1.2 s  | Ice; fire, wind             | The largest of the common ones, and always alone                                |
+
 ### Weaknesses and resistances
 
 **Agreed**
