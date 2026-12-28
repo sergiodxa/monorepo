@@ -276,6 +276,49 @@ A hit resolves in order:
 | Loki       | Norse     | Illusion magic    | Agility   | A foe that is busy with somebody else, or has lost sight of the character, takes more damage from them | Cross a floor leaving three awake foes behind, with no wound |
 | Hephaestus | Greek     | Enchanted weapons | Strength  | An enchanted weapon does not wear, and each foe that falls mends it a little                           | Beat a foe in heavy armor with an enchanted weapon           |
 
+### A branch for each god
+
+**Agreed**
+
+Every god has a weapon and a branch of magic of their own, and gives both at the start. No weapon belongs to more than
+two gods and no branch to more than one. Until the eight branches marked as new are built, two by two, their gods
+borrow one that exists.
+
+| God        | Equipment           | Branch           | Ancestral ally    |
+| ---------- | ------------------- | ---------------- | ----------------- |
+| Týr        | Long sword, shield  | War (new)        | Standard-bearer   |
+| Neith      | Bow                 | Threads (new)    | Giant spider      |
+| Kagutsuchi | Short sword, shield | Fire             | Fire Elemental    |
+| Athena     | Spear, shield       | Protection (new) | Marble warrior    |
+| Thor       | Hammer              | Lightning        | Thunder Elemental |
+| Hermes     | Two daggers         | Portals (new)    | Winged messenger  |
+| Pollux     | Cestus              | Body (new)       | Castor, his twin  |
+| Skadi      | Bow                 | Ice              | Ice Elemental     |
+| Illapa     | Sling               | Sound (new)      | Celestial llama   |
+| Hecate     | Staff               | Energy (new)     | Energy spirit     |
+| Shu        | Chakram             | Wind             | Air Elemental     |
+| Pachamama  | Scepter, shield     | Earth            | Golem             |
+| Amaterasu  | Chakram             | Light            | Light Elemental   |
+| Morrigan   | Short sword         | Darkness         | Shadow            |
+| Hades      | Trident, skull      | Necromancy       | Raise the Fallen  |
+| Ogún       | Heavy sword         | Metal (new)      | Iron beast        |
+| Cernunnos  | Scepter, horn       | Nature           | White Stag        |
+| Odin       | Spear, runestone    | Runes            | Valkyrie          |
+| Loki       | Dagger, mask        | Illusion         | Double            |
+| Hephaestus | Hammer              | Forge            | Living Armor      |
+| Poseidon   | Trident             | Water            | Cyclops           |
+
+- **War**: shouts and standards that strengthen the character or scare foes. The standard-bearer fights little and
+  strengthens whoever is near.
+- **Threads**: nets that hold, and threads that tie two foes so they share the damage.
+- **Protection**: barriers, blows sent back, and the gaze of Medusa, which turns to stone.
+- **Portals**: appearing somewhere else, changing places with a foe, opening two doors.
+- **Body**: magic for whoever fights with their hands: a blow that reaches far, hard skin, more speed.
+- **Sound**: little damage; waves that bounce off walls and stun. Lightning keeps the high damage that jumps.
+- **Energy**: plain magic of no element, which no foe is weak to or resists.
+- **Metal**: spikes from the floor, chains, and a magnet that draws foes.
+- The Valkyrie takes the place of the Rune Guardian, and its grimoire becomes hers for whoever has it.
+
 ## Character progress
 
 ### Attributes
