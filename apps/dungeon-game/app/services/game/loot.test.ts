@@ -300,6 +300,39 @@ describe("on the floor", () => {
 });
 
 describe("chests", () => {
+	/** A trip with its character in the first room that has a chest, with nobody else there. */
+	function besideChest() {
+		for (let seed = 1; ; seed++) {
+			let game = new Game(seed, { ...readyProgress(), deepest: 9, growth: growthAt(9) });
+			game.travelTo(9);
+			game.closeMeeting();
+			let room = game.rooms.find(({ fixtures }) => fixtures.some(({ kind }) => kind === "chest"));
+			if (room === undefined) continue;
+			game.current = room.id;
+			room.foes = [];
+			return { game, chest: room.fixtures.find(({ kind }) => kind === "chest")! };
+		}
+	}
+
+	test.each([
+		["above", 0, 1],
+		["below", 0, -1],
+		["the left", 1, 0],
+		["the right", -1, 0],
+	])("stop whoever walks into them from %s, still within reach", (_, x, y) => {
+		let { chest, game } = besideChest();
+		Object.assign(game.hero, { x: chest.x - x * 20, y: chest.y - y * 20 });
+		hold(game, { move: { x, y } }, 1);
+		let along = (game.hero.x - chest.x) * x + (game.hero.y - chest.y) * y;
+
+		expect(along).toBeLessThanOrEqual(-10);
+		expect(game.nearby()).toBe(chest);
+		hold(game, { dodge: true }, 0.02);
+		expect(chest.isOpen).toBe(true);
+		hold(game, { move: { x, y } }, 1);
+		expect((game.hero.x - chest.x) * x + (game.hero.y - chest.y) * y).toBeLessThanOrEqual(-10);
+	});
+
 	test("open once a day, with coins and something that goes to the bag", () => {
 		let game = below();
 		game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];

@@ -101,6 +101,9 @@ export function isDeep(ground: string | undefined): boolean {
 	return ground === "w" || ground === "l";
 }
 
+/** The sign of the tile a chest takes: drawn as floor under it, and too low to stop a shot, a spell or a look. */
+export const CHEST_TILE = "c";
+
 /** The tile of a line of them that holds a place along it, or the closest one when it is past the edge. */
 function under(place: number, count: number): number {
 	return Math.min(count - 1, Math.max(0, Math.floor(place / TILE)));
@@ -115,7 +118,8 @@ export function isWall(room: MaybeWorld, x: number, y: number): boolean {
 	let columns = tiles[0]!.length;
 	let isOutside = x < 0 || y < 0 || x >= columns * TILE || y >= tiles.length * TILE;
 	if (isOutside && isShut(room)) return true;
-	return tiles[under(y, tiles.length)]![under(x, columns)] !== ".";
+	let sign = tiles[under(y, tiles.length)]![under(x, columns)];
+	return sign !== "." && sign !== CHEST_TILE;
 }
 
 /** The dummy whose own solid tile holds a point, which an arrow or a spell hits instead of a wall. */
@@ -126,12 +130,20 @@ export function dummyAt({ foes }: Pick<Room, "foes">, x: number, y: number): Foe
 	);
 }
 
-/** Whether nobody can stand on a point: a wall, a pillar, deep water or lava. */
+/** The sign of the tile under a point, and that of its ground. */
+function signsAt({ tiles, world }: MaybeWorld, x: number, y: number): (string | undefined)[] {
+	let [row, column] = [under(y, tiles.length), under(x, tiles[0]!.length)];
+	return [tiles[row]![column], world?.ground[row]?.[column]];
+}
+
+/** Whether a point stops a spell: a wall, a pillar, deep water or lava. A chest is low enough to go over. */
+export function stopsSpell(room: MaybeWorld, x: number, y: number): boolean {
+	return isWall(room, x, y) || isDeep(signsAt(room, x, y)[1]);
+}
+
+/** Whether nobody can stand on a point: a wall, a pillar, a chest, deep water or lava. */
 export function isSolid(room: MaybeWorld, x: number, y: number): boolean {
-	if (isWall(room, x, y)) return true;
-	let { tiles, world } = room;
-	if (world === undefined) return false;
-	return isDeep(world.ground[under(y, tiles.length)]?.[under(x, tiles[0]!.length)]);
+	return stopsSpell(room, x, y) || signsAt(room, x, y)[0] === CHEST_TILE;
 }
 
 /** Whether a point is in a doorway, where foes never step. */
@@ -143,20 +155,21 @@ export function isDoorway(x: number, y: number): boolean {
 const FOOTPRINT: ReadonlyArray<Vector> = [-5, 5].flatMap((x) => [0, -6].map((y) => ({ x, y })));
 
 /**
- * The closest place to stand for whatever was left where a safe zone has furniture today, as in a trip
- * saved before it was moved. Anywhere else, and in any other room, a point stays as it is.
+ * The closest place to stand for whatever was left where today there is a chest, or the furniture of a safe
+ * zone, as in a trip saved before it was there. Anywhere else a point stays as it is.
  */
 export function stepOffFurniture(room: MaybeWorld, { x, y }: Vector): Vector {
 	let { tiles, world } = room;
-	let isOnFurniture = FOOTPRINT.some(
-		(corner) =>
-			tiles[Math.floor((y + corner.y) / TILE)]?.[Math.floor((x + corner.x) / TILE)] === "x",
-	);
-	if (world?.kind !== "safe" || !isOnFurniture) return { x, y };
+	let isOnFurniture = FOOTPRINT.some((corner) => {
+		let sign = tiles[Math.floor((y + corner.y) / TILE)]?.[Math.floor((x + corner.x) / TILE)];
+		return sign === CHEST_TILE || (world?.kind === "safe" && sign === "x");
+	});
+	if (!isOnFurniture) return { x, y };
 	let free = tiles.flatMap((line, row) =>
 		Array.from(line).flatMap((sign, column) => {
 			let at = { x: (column + 0.5) * TILE, y: (row + 0.5) * TILE + 3 };
-			return sign === "." && !isDoorway(at.x, at.y) ? [at] : [];
+			let isFree = sign === "." && !isDeep(world?.ground[row]?.[column]);
+			return isFree && !isDoorway(at.x, at.y) ? [at] : [];
 		}),
 	);
 	let away = (at: Vector) => Math.hypot(at.x - x, at.y - y);
@@ -182,6 +195,11 @@ function isFree(
 /** Whether nothing solid stands between two points, so a figure can walk straight. */
 export function isClear(room: MaybeWorld, from: Vector, to: Vector): boolean {
 	return isFree(room, from, to, isSolid);
+}
+
+/** Whether nothing between two points stops a spell. */
+export function isSpellClear(room: MaybeWorld, from: Vector, to: Vector): boolean {
+	return isFree(room, from, to, stopsSpell);
 }
 
 /** Whether a shot or a look goes straight from one point to another, over deep water and lava. */

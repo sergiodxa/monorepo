@@ -14,7 +14,7 @@ import type { Foe, Hero, Room, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
 import { directionTo } from "../combat";
-import { dummyAt, isClear, isSolid, sizeOf, TILE } from "../floor";
+import { dummyAt, isSpellClear, sizeOf, stopsSpell, TILE } from "../floor";
 import { isUnseen, swayOf } from "../foes/state";
 
 import type { Branch } from "./branch";
@@ -414,7 +414,7 @@ export class SpellField {
 		if (outside) return false;
 		let dummy = dummyAt(world.room, bolt.x, bolt.y);
 		if (dummy !== undefined) this.strike(world, cast, dummy, { away: velocity });
-		if (isSolid(world.room, bolt.x, bolt.y)) {
+		if (stopsSpell(world.room, bolt.x, bolt.y)) {
 			this.#impact(world, bolt);
 			return rebound(world.room, bolt, seconds);
 		}
@@ -541,8 +541,8 @@ function rebound(room: Room, bolt: SpellBolt, seconds: number): boolean {
 	bolt.bounces--;
 	let { velocity, x, y } = bolt;
 	let before = { x: x - velocity.x * seconds, y: y - velocity.y * seconds };
-	let isAcross = isSolid(room, x, before.y);
-	let isAlong = isSolid(room, before.x, y);
+	let isAcross = stopsSpell(room, x, before.y);
+	let isAlong = stopsSpell(room, before.x, y);
 	let isCorner = isAcross === isAlong;
 	bolt.velocity = {
 		x: isAcross || isCorner ? -velocity.x : velocity.x,
@@ -557,7 +557,7 @@ function rebound(room: Room, bolt: SpellBolt, seconds: number): boolean {
 function leapOn(room: Room, bolt: SpellBolt): boolean {
 	if (bolt.bounces <= 0) return false;
 	let next = nearestTo(bolt, room.foes).find(
-		(foe) => !bolt.struck.has(foe.id) && !isUnseen(foe) && isClear(room, bolt, foe),
+		(foe) => !bolt.struck.has(foe.id) && !isUnseen(foe) && isSpellClear(room, bolt, foe),
 	);
 	if (next === undefined || Math.hypot(next.x - bolt.x, next.y - bolt.y) > BOUNCE.reach)
 		return false;

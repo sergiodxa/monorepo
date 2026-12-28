@@ -22,7 +22,17 @@ import type { Cast, RoomKind, WorldProgress, WorldRoom } from "./types";
 import { BOSS } from "./balance";
 import { conditionsAt } from "./conditions";
 import { arrivalOn, connect, createFloor, endOf, roomsOn } from "./dungeon";
-import { BESIDE, isInSight, isShut, isSolid, isWall, OPPOSITE, sizeOf, TILE } from "./geometry";
+import {
+	BESIDE,
+	CHEST_TILE,
+	isInSight,
+	isShut,
+	isSolid,
+	isWall,
+	OPPOSITE,
+	sizeOf,
+	TILE,
+} from "./geometry";
 import { newWorld, noteBoss, settleWorld, oldWorld } from "./memory";
 import { CITY_LIFT, createCity, furnishSafeZone, layOutSafeZone, safeZoneOn } from "./places";
 import { beatGuardian } from "./story";
@@ -120,10 +130,16 @@ function cross(rooms: WorldRoom[]): boolean {
 	return false;
 }
 
+/** The tiles of a room without today's chest. */
+function emptied({ tiles }: Pick<MaybeWorld, "tiles">): string[] {
+	return tiles.map((line) => line.replaceAll(CHEST_TILE, "."));
+}
+
 /** What stays the same on every trip: everything but the foes and the chests, and a style's detail, which keeps away from today's chests. */
 function layoutOf(rooms: MaybeWorld[]): unknown[] {
 	return rooms.map((room) => ({
 		...room,
+		tiles: emptied(room),
 		world: { ...room.world, detail: null },
 		foes: [],
 		fixtures: room.fixtures.filter(({ kind }) => kind !== "chest"),
@@ -169,7 +185,7 @@ describe("crossing", () => {
 });
 
 /** What stands on solid ground and is used from the tile in front of it. */
-const FURNITURE = new Set(["merchant", "repairer", "carrier", "shelter", "barricade"]);
+const FURNITURE = new Set(["chest", "merchant", "repairer", "carrier", "shelter", "barricade"]);
 
 /** The pairs of things to use that are too close to each other in a room. */
 function crowdIn(room: WorldRoom, floor: number): string[] {
@@ -193,13 +209,42 @@ describe("what stands in a floor", () => {
 				for (let point of [...room.foes, ...fixtures, ...ways, boss, guardian]) {
 					if (point === null || walked.has(tileOf(point))) continue;
 					let isFurniture = "kind" in point && FURNITURE.has(point.kind as string);
-					if (isFurniture && walked.has(tileOf({ x: point.x, y: point.y + TILE }))) continue;
+					let isBeside = [TILE, -TILE].some(
+						(by) =>
+							walked.has(tileOf({ x: point.x, y: point.y + by })) ||
+							walked.has(tileOf({ x: point.x + by, y: point.y })),
+					);
+					let isInFront = walked.has(tileOf({ x: point.x, y: point.y + TILE }));
+					if (isFurniture && ((point as { kind?: string }).kind === "chest" ? isBeside : isInFront))
+						continue;
 					stuck.push(`${seed}/${floor}/${room.id} at ${tileOf(point)}`);
 				}
 			}
 		}
 
 		expect(stuck).toEqual([]);
+	});
+
+	test("a chest takes its tile, with free floor over and under it, and closes no way", () => {
+		let count = 0;
+		for (let { floor, rooms, seed } of EVERY) {
+			for (let room of rooms) {
+				let chest = room.fixtures.find(({ kind }) => kind === "chest");
+				if (chest === undefined) continue;
+				count++;
+				let before = walkable({ ...room, tiles: emptied(room) }, chest).size;
+
+				expect(isSolid(room, chest.x, chest.y)).toBe(true);
+				expect(isWall(room, chest.x, chest.y)).toBe(false);
+				for (let by of [TILE, -TILE]) expect(isWall(room, chest.x, chest.y + by)).toBe(false);
+				for (let foe of room.foes) {
+					expect(Math.hypot(foe.x - chest.x, foe.y - chest.y)).toBeGreaterThan(20);
+				}
+				expect(walkable(room, insideOf(room)).size, `${seed}/${floor}`).toBe(before - 1);
+			}
+		}
+
+		expect(count).toBeGreaterThan(200);
 	});
 
 	test("everything to use is far enough from the rest to choose one", () => {
@@ -277,7 +322,10 @@ describe("floors charted as caves", () => {
 				}
 
 				expect(
-					now.map(({ at, depth, doors, id, tiles }) => ({ at, depth, doors, id, tiles })),
+					now.map((room) => {
+						let { at, depth, doors, id } = room;
+						return { at, depth, doors, id, tiles: emptied(room) };
+					}),
 				).toEqual(old.map(({ at, depth, doors, id, tiles }) => ({ at, depth, doors, id, tiles })));
 				for (let [id, room] of old.entries()) {
 					expect(now[id]!.fixtures).toEqual(expect.arrayContaining(room.fixtures));

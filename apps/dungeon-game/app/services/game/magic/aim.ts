@@ -10,7 +10,7 @@
 import type { Foe, Room, Vector } from "../types";
 
 import { directionTo } from "../combat";
-import { isClear, isSolid } from "../floor";
+import { isSpellClear, stopsSpell } from "../floor";
 import { isBeaten, isUnseen } from "../foes/state";
 
 import { AIM_ASSIST, AIM_GROWS, AIM_LINGER, KEYS_LIFT, TAP } from "./balance";
@@ -210,7 +210,7 @@ export function aimAt(
 		if (distance > range || ahead < Math.cos(widest)) continue;
 		let aside = by === "move" ? 1 + (2 * Math.acos(Math.min(1, ahead))) / widest : 1;
 		let far = (distance / ahead) * aside;
-		if (far >= closest || !isClear(room, from, foe)) continue;
+		if (far >= closest || !isSpellClear(room, from, foe)) continue;
 		[found, closest] = [foe, far];
 	}
 	return {
@@ -225,7 +225,7 @@ export function pointAhead(room: Room, from: Vector, direction: Vector, distance
 	let point = { x: from.x, y: from.y };
 	for (let gone = 4; gone <= distance; gone += 4) {
 		let next = { x: from.x + direction.x * gone, y: from.y + direction.y * gone };
-		if (isSolid(room, next.x, next.y)) break;
+		if (stopsSpell(room, next.x, next.y)) break;
 		point = next;
 	}
 	return point;

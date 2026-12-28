@@ -22,7 +22,7 @@ import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { damageOfSpell, WEAPON_DAMAGE } from "./damage";
 import { inscribe, plightOf } from "./favors";
-import { isClear } from "./floor";
+import { isSpellClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { reflects, throwBack } from "./foes/traits";
 import {
@@ -266,7 +266,7 @@ function leap(
 		let distanceTo = ({ x, y }: Vector) => Math.hypot(x - from.x, y - from.y);
 		let [next] = game.room.foes
 			.filter((foe) => !struck.includes(foe) && !isBeaten(foe) && !isDodging(foe) && !isHiding(foe))
-			.filter((foe) => distanceTo(foe) <= ILLAPA.reach && isClear(game.room, from, foe))
+			.filter((foe) => distanceTo(foe) <= ILLAPA.reach && isSpellClear(game.room, from, foe))
 			.sort((a, b) => distanceTo(a) - distanceTo(b));
 		if (next === undefined) return;
 		struck.push(next);

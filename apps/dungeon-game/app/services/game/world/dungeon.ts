@@ -33,6 +33,7 @@ import { BOSS, CHARTED, COVER, FLOOR, ROOMS, SLITS, VEINS } from "./balance";
 import {
 	BESIDE,
 	buildTiles,
+	CHEST_TILE,
 	LANDINGS,
 	OPPOSITE,
 	SCREEN,
@@ -527,6 +528,84 @@ function digGrave(rooms: WorldRoom[], end: number, { floor, world }: Setting): v
 	});
 }
 
+/** The tiles of a room that can be walked to unharmed from one of them, by their place along the rows. */
+function reachedFrom({ tiles, world }: WorldRoom, from: number, without: number): Set<number> {
+	let columns = tiles[0]!.length;
+	let reached = new Set([from]);
+	for (let at of reached) {
+		for (let next of [at - 1, at + 1, at - columns, at + columns]) {
+			let [row, column] = [Math.floor(next / columns), next % columns];
+			let isFree = tiles[row]?.[column] === "." && !"^wl".includes(world.ground[row]![column]!);
+			if (isFree && next !== without) reached.add(next);
+		}
+	}
+	return reached;
+}
+
+/** Whether every way through a room stays open around a chest, which can be walked up to. */
+function leavesWay(room: WorldRoom, { x, y }: Vector): boolean {
+	let columns = room.tiles[0]!.length;
+	let at = Math.floor(y / TILE) * columns + Math.floor(x / TILE);
+	let before = reachedFrom(room, at, -1);
+	let [beside] = [at - 1, at + 1, at - columns, at + columns].filter((next) => before.has(next));
+	return beside !== undefined && reachedFrom(room, beside, at).size === before.size - 1;
+}
+
+/** How far a chest that moves keeps from whoever waits and whatever is used, in pixels; less in a full room. */
+const CHEST_SPACES = [28, 21] as const;
+
+/** Whether a chest can be seen whole and walked around: free floor over and under it, and no way closed. */
+function suitsChest(room: WorldRoom, spot: Vector): boolean {
+	let column = Math.floor(spot.x / TILE);
+	let row = Math.floor(spot.y / TILE);
+	let isOpen = [-1, 0, 1].every((down) => room.tiles[row + down]?.[column] === ".");
+	return isOpen && leavesWay(room, spot);
+}
+
+/** The spot of a chest, or the closest one that suits it when that is behind a pillar or in the way. */
+function chestSpot(room: WorldRoom, chest: Vector): Vector {
+	if (suitsChest(room, chest)) return chest;
+	let others = [...room.foes, ...room.fixtures, ...room.world.fixtures].filter(
+		(one) => one !== chest,
+	);
+	let away = (spot: Vector) => Math.hypot(spot.x - chest.x, spot.y - chest.y);
+	let spots = room.tiles.flatMap((line, row) =>
+		Array.from(line).flatMap((_, column) => {
+			let spot = { x: column * TILE + 8, y: row * TILE + 12 };
+			let isInside = column > 2 && column < line.length - 3 && row > 3 && row < 10;
+			let isAside = Math.abs(column - 9.5) >= 2 || (row >= 6 && row <= 8);
+			let isSafe = SAFE_GROUND.includes(room.world.ground[row]![column]!);
+			return isInside && isAside && isSafe ? [spot] : [];
+		}),
+	);
+	spots.sort((one, other) => away(one) - away(other));
+	for (let space of CHEST_SPACES) {
+		let apart = spots.filter((spot) =>
+			others.every(({ x, y }) => Math.hypot(x - spot.x, y - spot.y) >= space),
+		);
+		let found = apart.find((spot) => suitsChest(room, spot));
+		if (found !== undefined) return found;
+	}
+	return chest;
+}
+
+/**
+ * Gives each chest the tile it stands on, once everybody else has their place, so they wait where they
+ * always did.
+ */
+function settleChests(rooms: WorldRoom[]): void {
+	for (let room of rooms) {
+		for (let chest of room.fixtures) {
+			if (chest.kind !== "chest") continue;
+			Object.assign(chest, chestSpot(room, chest));
+			let [row, column] = [Math.floor(chest.y / TILE), Math.floor(chest.x / TILE)];
+			room.tiles = room.tiles.map((line, index) =>
+				index === row ? line.slice(0, column) + CHEST_TILE + line.slice(column + 1) : line,
+			);
+		}
+	}
+}
+
 /** Puts today's chests in the rooms: one in each nest, and sometimes one more, never in the same place. */
 function leaveChests(rooms: WorldRoom[], { day, floor, seed }: Setting): void {
 	let random = createRandom(seed).derive(`chests-${floor}-${day}`);
@@ -589,6 +668,7 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 			world: own,
 		});
 	}
+	settleChests(rooms);
 	layDetails(rooms, { end, floor, seed, stratum });
 	return rooms;
 }

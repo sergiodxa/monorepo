@@ -10,7 +10,7 @@ import type { Release } from "../../craft";
 import type { Crafts } from "../crafts";
 
 import { directionTo } from "../../../combat";
-import { isClear } from "../../../floor";
+import { isSpellClear } from "../../../floor";
 import { isUnseen } from "../../../foes/state";
 import { nearestTo, pointAhead } from "../../aim";
 import { LEFTOVER } from "../../balance";
@@ -41,7 +41,7 @@ function jumpBetween(release: Release, restore: (mana: number) => void): void {
 			(other) =>
 				!struck.has(other) &&
 				Math.hypot(other.x - to.x, other.y - to.y) <= CHAIN.jump &&
-				isClear(world.room, to, other),
+				isSpellClear(world.room, to, other),
 		);
 		from = to;
 		foe = next ?? null;

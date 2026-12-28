@@ -10,7 +10,7 @@ import type { Aimed, Circle, Craft } from "../../craft";
 import type { SpellField, SpellWorld, SpellZone } from "../../field";
 import type { Crafts } from "../crafts";
 
-import { isSolid } from "../../../floor";
+import { stopsSpell } from "../../../floor";
 import { aimedOf, calling, openZone, throwBolts } from "../../craft";
 
 import { CRACKS, EARTHQUAKE, SPIKES } from "./balance";
@@ -22,7 +22,7 @@ function spikesOf({ effects, hero, room, target }: Aimed): Circle[] {
 	for (let index = 1; index <= (effects.has("reach") ? SPIKES.more : SPIKES.count); index++) {
 		let far = index * SPIKES.apart;
 		let at = { x: hero.x + direction.x * far, y: hero.y + direction.y * far };
-		if (isSolid(room, at.x, at.y)) break;
+		if (stopsSpell(room, at.x, at.y)) break;
 		spikes.push({ ...at, radius: SPIKES.radius });
 	}
 	return spikes;

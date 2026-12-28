@@ -9,7 +9,7 @@
 import type { Room } from "../services/game/types";
 import type { WorldProgress } from "../services/game/world/types";
 
-import { createFloor } from "../services/game/floor";
+import { CHEST_TILE, createFloor } from "../services/game/floor";
 import { CAST } from "../services/game/foes/parties";
 import { newWorld } from "../services/game/world/memory";
 
@@ -43,7 +43,8 @@ function roomsOf(seed: number, world: WorldProgress, floor: number): Room[] {
 export function shapesOf(seed: number, world: WorldProgress): string {
 	return Array.from({ length: COMPARED }, (_, index) => {
 		let rooms = roomsOf(seed, world, index + 1).map((room) => {
-			let { at, crystals, depth, doors, fixtures, id, tiles, world: own } = room;
+			let { at, crystals, depth, doors, fixtures, id, world: own } = room;
+			let tiles = room.tiles.map((line) => line.replaceAll(CHEST_TILE, "."));
 			let { boss, buildings, fixtures: things, ground, guardian } = own!;
 			let { harshness, kind, rules, shut, slits, stratum, veins } = own!;
 			let held = { boss, buildings, things, ground, guardian, harshness, kind };

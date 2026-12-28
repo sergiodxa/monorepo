@@ -26,6 +26,7 @@ import { tell } from "../growing";
 import { DEFAULT_LOOK } from "../look";
 import { learnSpell, noMagic } from "../magic/progress";
 import { SPELLS } from "../magic/spells";
+import { isBlocked } from "../movement";
 import { readSave, SAVE_VERSION } from "../save";
 import { isOutbreakHere } from "../stirring";
 import { newWorld } from "../world/memory";
@@ -321,6 +322,22 @@ describe("a trip that goes on", () => {
 
 		expect(seen(next.rooms).map(({ foes }) => foes)).toEqual(before.map(({ foes }) => foes));
 		expect(seen(next.rooms)).toEqual(seen(game.rooms));
+	});
+
+	test("whoever was saved on top of a chest goes on beside it", async () => {
+		let game = goTo(9);
+		for (let seed = 4; ; seed++) {
+			if (game.rooms.some((room) => room.fixtures.some(({ kind }) => kind === "chest"))) break;
+			game = goTo(9, {}, seed);
+		}
+		let room = game.rooms.find(({ fixtures }) => fixtures.some(({ kind }) => kind === "chest"))!;
+		let { x, y } = room.fixtures.find(({ kind }) => kind === "chest")!;
+		let next = await open(write(game, (trip) => Object.assign(trip, { room: room.id, x, y })));
+
+		expect(next.place).toBe("floor");
+		expect(next.current).toBe(room.id);
+		expect(isBlocked(next, next.hero)).toBe(false);
+		expect(Math.hypot(next.hero.x - x, next.hero.y - y)).toBeLessThan(24);
 	});
 
 	test("an outbreak that came later neither fills the floor nor ends with it", async () => {
