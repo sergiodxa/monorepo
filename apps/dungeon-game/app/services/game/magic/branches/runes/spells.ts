@@ -66,7 +66,7 @@ export const RUNIC = branch({
 			stun: 0.9,
 			push: { plain: 240, strong: 240 },
 		},
-		"rune-guardian": {
+		valkyrie: {
 			rank: "ancestral",
 			improvements: [
 				{ level: 5, effect: "pierce" },
@@ -75,7 +75,7 @@ export const RUNIC = branch({
 				{ level: 35, effect: "explode" },
 			],
 			numbers: {
-				power: { from: 1.3, to: 1.55 },
+				power: { from: 1.1, to: 1.25 },
 				mana: { from: 40, to: 44 },
 				cooldown: { from: 40, to: 34 },
 				chant: 1.5,

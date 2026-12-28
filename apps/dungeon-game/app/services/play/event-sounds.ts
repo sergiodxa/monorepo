@@ -221,6 +221,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"ally-turned",
 	"ally-flash",
 	"ally-step",
+	"ally-mended",
 	"ally-fell",
 	"covered",
 	"shook",
@@ -372,6 +373,7 @@ function allySound({ ally, kind, who }: GameEvent, god: GodId | null): Sound | u
 	if (who !== undefined) return companionSound(kind, { who, god });
 	if (ally === undefined) return undefined;
 	let { spell } = ALLIES[ally];
+	if (kind === "ally-mended") return ["ready", 0.6];
 	if (kind === "ally-sent") return [`${spell}-flight`, 0.6];
 	if (kind === "ally-step") return ["echo-wave-flight", 0.5];
 	if (["ally-ready", "ally-leap", "ally-turned"].includes(kind)) return [`${spell}-flight`, 0.3];
@@ -422,6 +424,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "ally-turned":
 		case "ally-flash":
 		case "ally-step":
+		case "ally-mended":
 			return allySound(event, game.progress.god);
 		case "ally-fell":
 			return fallOf(event);

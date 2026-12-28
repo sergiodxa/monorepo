@@ -26,7 +26,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - ![](/images/items/branch-darkness.png) **Darkness** poisons and weakens: [[Venom Dart]], [[Mist]], [[Eclipse]] and the [[Shadow]], which strikes from behind.
 - ![](/images/items/branch-necromancy.png) **Necromancy** calls [[Allies]]: [[Skeleton Warrior]], [[Skeleton Archer]], [[Skeleton Mage]] and [[Raise the Fallen]], which brings back the last enemy you beat.
 - ![](/images/items/branch-nature.png) **Nature** calls animals, stronger as a pack: [[Wolf (spell)|Wolf]], [[Hawk]], [[Bear]] and [[White Stag]].
-- ![](/images/items/branch-runes.png) **Runes** wait on the floor and answer whoever is on top of you: [[Blast Rune]], [[Binding Rune]], [[Runic Circle]] and the [[Rune Guardian]], which fights beside you.
+- ![](/images/items/branch-runes.png) **Runes** wait on the floor and answer whoever is on top of you: [[Blast Rune]], [[Binding Rune]], [[Runic Circle]] and the [[Valkyrie]], who fights beside you.
 - ![](/images/items/branch-illusion.png) **Illusion** deceives: [[Decoy]], [[Invisibility]], [[Confusion]] and the [[Double]], which fights beside you.
 - ![](/images/items/branch-forge.png) **Forging** works with the weapon in your hands: [[Enchanted Edge]], [[Floating Shield]], [[Rain of Swords]] and the [[Living Armor]], which fights beside you.
 - ![](/images/items/branch-water.png) **Water** soaks and drags, and lightning and ice hurt more after it: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]], which fights beside you.

@@ -26,7 +26,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-darkness.png) La **oscuridad** envenena y debilita: [[Dardo venenoso]], [[Niebla]], [[Eclipse]] y la [[Sombra]], que pega por la espalda.
 - ![](/images/items/branch-necromancy.png) La **nigromancia** llama [[Aliados]]: [[Esqueleto guerrero]], [[Esqueleto arquero]], [[Esqueleto mago]] y [[Alzar caído]], que trae de vuelta al último enemigo que venciste.
 - ![](/images/items/branch-nature.png) La **naturaleza** llama animales, más fuertes en manada: [[Lobo (hechizo)|Lobo]], [[Halcón]], [[Oso]] y [[Ciervo blanco]].
-- ![](/images/items/branch-runes.png) Las **runas** esperan en el piso y responden a quien tenés encima: [[Runa explosiva]], [[Runa de atadura]], [[Círculo rúnico]] y el [[Guardián rúnico]], que pelea a tu lado.
+- ![](/images/items/branch-runes.png) Las **runas** esperan en el piso y responden a quien tenés encima: [[Runa explosiva]], [[Runa de atadura]], [[Círculo rúnico]] y la [[Valquiria]], que pelea a tu lado.
 - ![](/images/items/branch-illusion.png) La **ilusión** engaña: [[Señuelo]], [[Invisibilidad]], [[Confusión]] y el [[Doble]], que pelea a tu lado.
 - ![](/images/items/branch-forge.png) El **forjado** trabaja con el arma que tenés en las manos: [[Filo encantado]], [[Escudo flotante]], [[Lluvia de espadas]] y la [[Armadura viviente]], que pelea a tu lado.
 - ![](/images/items/branch-water.png) El **agua** moja y arrastra, y después el rayo y el hielo lastiman más: [[Chorro de agua]], [[Géiser]], [[Maremoto]] y el [[Cíclope]], que pelea a tu lado.

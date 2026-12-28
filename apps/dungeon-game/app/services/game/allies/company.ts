@@ -32,6 +32,8 @@ export interface SavedAlly extends Vector {
 	/** What is left of its life, from 1 to 0. */
 	life: number;
 	isWoven?: boolean | undefined;
+	/** Whether it has already looked after the character. */
+	hasRescued?: boolean | undefined;
 	/** The species it was, for a foe that rose again. */
 	species?: FoeSpecies | undefined;
 }
@@ -149,27 +151,35 @@ export function bringAllies(game: Game): void {
 /** What a save keeps of the allies: the ones that stay until they fall. */
 export function describeAllies({ allies }: Pick<Game, "allies">): SavedAlly[] {
 	let lasting = allies.filter((ally): ally is Ally => ally.mate === null && ally.left === Infinity);
-	return lasting.map(({ isWoven, kind, level, life, species, x, y }) => ({
+	return lasting.map(({ hasRescued, isWoven, kind, level, life, species, x, y }) => ({
 		kind,
 		level,
 		life,
 		x,
 		y,
 		...(isWoven ? { isWoven } : {}),
+		...(hasRescued ? { hasRescued } : {}),
 		...(species === null ? {} : { species }),
 	}));
 }
 
 /** Brings back the allies of a save, one of each kind and a single elemental, beside the character when their place is not free. */
 export function restoreAllies(game: Game, saved: ReadonlyArray<SavedAlly>): void {
-	for (let { isWoven = false, kind, level, life, species = null, x, y } of saved) {
+	for (let one of saved) {
+		let { hasRescued = false, isWoven = false, kind, level, life, species = null, x, y } = one;
 		if (
 			life <= 0 ||
 			game.allies.some((ally) => ally.mate === null && takesPlaceOf(kind, ally.kind))
 		)
 			continue;
 		let spot = isBlocked(game, { x, y }) ? placeBeside(game, game.hero) : { x, y };
-		let ally = createAlly(kind, spot, { isWoven, level, life: Math.min(1, life), species });
+		let ally = createAlly(kind, spot, {
+			hasRescued,
+			isWoven,
+			level,
+			life: Math.min(1, life),
+			species,
+		});
 		ally.action = { kind: "free", time: 0 };
 		game.allies.push(ally);
 	}

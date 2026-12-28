@@ -1,7 +1,7 @@
 /**
- * What an ally does by being there, besides its blows: the embers it leaves, the cold and the wind around it,
- * the light it lets go, what it gives whoever stands near, and the hidden foes it finds. None of it needs a
- * signal, since foes only have to step away from it.
+ * What an ally does by being there, besides its blows: the embers and the runes it leaves, the cold and the
+ * wind around it, the light it lets go, what it gives whoever stands near, and the hidden foes it finds. None
+ * of it needs a signal, since foes only have to step away from it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -26,13 +26,14 @@ import type {
 	FlashNumbers,
 	GatherNumbers,
 	HoofNumbers,
+	RuneNumbers,
 	TendNumbers,
 	TrailNumbers,
 } from "./ally";
 import type { Ally } from "./state";
 
 import { ALLY_EFFECTS, ALONE } from "./balance";
-import { hitFoe } from "./hits";
+import { burstAround, hitFoe } from "./hits";
 import { auraOn, hasEffect } from "./state";
 
 /** The foes that fight within a distance of a point, for what reaches them with no blow. */
@@ -155,11 +156,42 @@ function chill(game: Game, ally: Ally, radius: number, lasts: number): void {
 	for (let foe of foesAround(game, ally, radius)) slow(foe, lasts);
 }
 
+/**
+ * Writes a rune under the foe an ally strikes, once the one before is some seconds old. It slows whoever stands
+ * on it while it shines, and bursts as it goes out when its spell has learned to.
+ */
+function inscribe(
+	game: Game,
+	ally: Ally,
+	{ every, lasts, radius, share, slows }: RuneNumbers,
+	seconds: number,
+): void {
+	let [rune] = ally.embers;
+	if (rune === undefined) {
+		let { action, target } = ally;
+		if (action.kind !== "strike" || target === null) return;
+		ally.embers = [{ x: target.x, y: target.y, time: 0 }];
+		return;
+	}
+	let wasLit = rune.time < lasts;
+	rune.time += seconds;
+	if (rune.time >= every) ally.embers = [];
+	if (!wasLit) return;
+	if (rune.time < lasts) {
+		for (let foe of foesAround(game, rune, radius)) slow(foe, slows);
+		return;
+	}
+	if (!hasEffect(ally, "explode")) return;
+	game.emit("ally-slam", rune, { ally: ally.kind, radius });
+	burstAround(game, ally, { x: rune.x, y: rune.y, radius, share });
+}
+
 /** Runs for a step what an ally that has risen does by being there. */
 export function stepPresence(game: Game, ally: Ally, seconds: number): void {
 	if (ally.action.kind === "rise") return;
-	let { aura, chill: cold, finds, gathers, tends, trail } = ally.form;
+	let { aura, chill: cold, finds, gathers, rune, tends, trail } = ally.form;
 	if (trail !== undefined) smoulder(game, ally, trail, seconds);
+	if (rune !== undefined) inscribe(game, ally, rune, seconds);
 	if (tends !== undefined) tend(game, ally, tends, seconds);
 	if (gathers !== undefined && ally.action.kind === "windup") gather(game, ally, gathers, seconds);
 	if (cold !== undefined) chill(game, ally, spreadOf(ally, cold), cold.slows);

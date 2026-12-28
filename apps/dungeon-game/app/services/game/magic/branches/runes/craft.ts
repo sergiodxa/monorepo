@@ -196,7 +196,7 @@ export const RUNIC_CRAFTS: Crafts<"runes"> = {
 			shapes: (aimed) => ({ circles: [ringOf(aimed)], foes: [], reach: 0 }),
 			release: closeRing,
 		},
-		"rune-guardian": calling("sentinel"),
+		valkyrie: calling("valkyrie"),
 	},
 	zones: {
 		"blast-rune": waiting(explode),

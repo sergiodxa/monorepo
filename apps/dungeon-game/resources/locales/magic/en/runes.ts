@@ -37,19 +37,19 @@ export default {
 				explode: "The ring bursts as it ends.",
 			},
 		},
-		"rune-guardian": {
-			name: "Rune Guardian",
+		valkyrie: {
+			name: "Valkyrie",
 			about:
-				"Raises a stone that stays in its place and shoots whoever comes near. An order moves it.",
+				"Calls a warrior of Odin who leaps at foes with her spear, writes runes that slow, and heals you once when you are about to fall.",
 			effects: {
-				pierce: "Its shots go through a foe and reach the one behind.",
+				pierce: "Her leap goes through every foe on the way.",
 				endure: "Takes more hits, and rolling leaves a small rune.",
-				multiply: "Shoots twice at once.",
-				explode: "Its shots explode.",
+				multiply: "Leaps twice in a row.",
+				explode: "Her runes burst as they go out.",
 			},
 		},
 	},
 	send: {
-		sentinel: "Move your guardian to a foe",
+		valkyrie: "Send your valkyrie at a foe",
 	},
 };

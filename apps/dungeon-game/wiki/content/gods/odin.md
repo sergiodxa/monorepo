@@ -15,6 +15,7 @@ A foe that one of your runes reaches keeps its mark for {{fight.ODIN.time}} seco
 - Another rune leaves the mark in place, so throw as many as you like before you strike.
 - A spell of any other branch spends the mark too.
 - The spear reaches far. Strike from the edge of the rune and stay out of theirs.
+- The last spell of his branch calls the [[Valkyrie]], who serves him. Her rune holds enemies in place for your spear.
 
 ## His feats
 

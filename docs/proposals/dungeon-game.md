@@ -663,7 +663,7 @@ The feats of each god:
 | Darkness   | Venom Dart       | Mist            | Eclipse        | Shadow            |
 | Necromancy | Skeleton Warrior | Skeleton Archer | Skeleton Mage  | Raise the Fallen  |
 | Nature     | Wolf             | Hawk            | Bear           | White Stag        |
-| Runes      | Blast Rune       | Binding Rune    | Runic Circle   | Rune Guardian     |
+| Runes      | Blast Rune       | Binding Rune    | Runic Circle   | Valkyrie          |
 | Illusion   | Decoy            | Invisibility    | Confusion      | Double            |
 | Forge      | Enchanted Edge   | Floating Shield | Rain of Swords | Living Armor      |
 | Water      | Water Jet        | Geyser          | Tidal Wave     | Cyclops           |
@@ -702,7 +702,7 @@ The feats of each god:
 | Blast Rune        | A rune on the floor that bursts under a foe                                                                                              | Pushes; reaches further                                                             |
 | Binding Rune      | A rune on the floor that hurts and holds for 2 seconds                                                                                   | Slows; reaches further; its chains burst                                            |
 | Runic Circle      | A ring around the character that hurts and throws out whoever is in it, for seven seconds                                                | Slows; grows; stuns; bursts at its end                                              |
-| Rune Guardian     | A stone that stays put and shoots whoever comes near                                                                                     | Goes through a foe; takes more hits; two shots; explodes                            |
+| Valkyrie          | Calls a warrior who leaps with a spear, writes runes that slow, and treats a wound once when the character is about to fall              | Her leap goes through; takes more hits; leaps twice; her runes burst                |
 | Decoy             | Leaves a copy of the character that stands for 8 seconds and draws the foes; blows for it reach others                                   | Lasts longer; bursts when it is gone                                                |
 | Invisibility      | Foes lose the character for 7 seconds; the first hit ends it and is stronger                                                             | Bursts; stuns; lasts longer                                                         |
 | Confusion         | The foes of a place fight each other for 6 seconds; a boss hesitates for 1.1                                                             | Lasts longer; grows; leaves them stunned; the place stays                           |
@@ -752,8 +752,10 @@ The feats of each god:
     renewed in the middle of a fight.
   - The skeleton warrior is the wall of its branch: its shield leaves 70% of a hit from the front and keeps it on its
     feet, and foes turn to it a little before others. The golem of the earth branch is the big wall.
-  - The guardian of runes never walks. An order has it sink and come out beside the foe or the spot, unless it can
-    already shoot that foe, and in each room it comes out beside the character.
+  - The valkyrie of runes walks as any other, leaps from up to 104 pixels and thrusts from 38. Every 7 seconds she
+    writes a rune under her foe, which slows for 3.5. When the character is one wound from falling she goes to them and
+    treats one, once in each call and only where the floor has not treated one yet: she shares that limit with the
+    spell of healing, so calling her again and again heals nobody.
   - The archer and the mage fight from afar with little life. The archer reaches further, shoots more often, pierces and
     steps back while it draws; each arrow is weaker than a dart. Both need to see their target, and what they shoot
     passes by the character and the other allies.
@@ -833,13 +835,13 @@ level of its spell and the character's magic, or their weapon for the living arm
 - The seven that count as elementals are fire, ice, thunder, air, light, the golem and the shadow.
 - The five newest branches, each with a god who will teach it:
 
-| Branch   | God        | Basic          | Advanced        | Superior       | Ancestral     |
-| -------- | ---------- | -------------- | --------------- | -------------- | ------------- |
-| Nature   | Cernunnos  | Wolf           | Hawk            | Bear           | White Stag    |
-| Runes    | Odin       | Blast Rune     | Binding Rune    | Runic Circle   | Rune Guardian |
-| Illusion | Loki       | Decoy          | Invisibility    | Confusion      | Double        |
-| Forge    | Hephaestus | Enchanted Edge | Floating Shield | Rain of Swords | Living Armor  |
-| Water    | Poseidon   | Water Jet      | Geyser          | Tidal Wave     | Cyclops       |
+| Branch   | God        | Basic          | Advanced        | Superior       | Ancestral    |
+| -------- | ---------- | -------------- | --------------- | -------------- | ------------ |
+| Nature   | Cernunnos  | Wolf           | Hawk            | Bear           | White Stag   |
+| Runes    | Odin       | Blast Rune     | Binding Rune    | Runic Circle   | Valkyrie     |
+| Illusion | Loki       | Decoy          | Invisibility    | Confusion      | Double       |
+| Forge    | Hephaestus | Enchanted Edge | Floating Shield | Rain of Swords | Living Armor |
+| Water    | Poseidon   | Water Jet      | Geyser          | Tidal Wave     | Cyclops      |
 
 - **Nature** is played with a pack, and its damage is physical, so it works where the elements do not. The wolf
   is fast, cuts, and chases whoever flees or stays far. The hawk pierces from the air, is hard to hit and shows
@@ -849,7 +851,7 @@ level of its spell and the character's magic, or their weapon for the living arm
   far as wanted, also under a foe, where they go off after half a second. With nobody there they wait for a
   step. From level 10 of a rune spell, a dodge leaves a small one behind. Up to three wait at once. The blast rune
   is blunt, the binding rune holds whoever steps on it, the runic circle hurts and pushes out whoever enters
-  it around the character, and the rune guardian is an ally of stone that stays put and pierces from afar.
+  it around the character, and the valkyrie, who serves Odin, fights with a spear and writes runes of her own.
 - **Illusion** deceives more than it hits, for going down without fighting. The decoy stands and draws the foes, whose blows
   for it can reach each other. Invisibility makes them lose the character for some seconds, and the first
   hit ends it and is stronger. Confusion makes the foes of an area fight each other, and a boss only hesitate. The double

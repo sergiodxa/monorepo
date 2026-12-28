@@ -25,10 +25,10 @@ import type { Ally, AllyAction, AllyOrder, Dart, Teammate } from "./state";
 
 import { ALLY_EFFECTS, ALLY_TIMES, ALONE, LEASH, ORDERS, STARTS } from "./balance";
 import { chooseForm, goThrough, isLasting } from "./blows";
-import { placeBeside } from "./company";
 import { burstAround, hitFoe, isPaired, stepAnswers, wither } from "./hits";
 import { trample, trot } from "./hooves";
 import { flash, stepPresence } from "./presence";
+import { goTend, isNeeded, tendHero } from "./rescue";
 import { comeOut, goOn, shareOn } from "./stalks";
 import { eventOf, hasEffect } from "./state";
 import { numbersFor } from "./twin";
@@ -92,7 +92,7 @@ function isHolding({ form, order }: Ally): boolean {
 	return order !== null && order.foe === null && form.shot?.holds === true;
 }
 
-/** Whether an ally that stays where it rose has a foe at the distance it shoots from, and in sight. */
+/** Whether an ally has a foe at the distance it shoots from, and in sight. */
 function isInShot(game: Game, ally: Ally, foe: Foe): boolean {
 	return distanceOf(ally, foe) <= ally.form.reach && canReach(game, ally, foe);
 }
@@ -167,7 +167,6 @@ function chooseTarget(game: Game, ally: Ally): Foe | null {
 	let least = Infinity;
 	for (let foe of room.foes) {
 		if (!isFair(game, ally, foe) || isLeftToHero(game, foe)) continue;
-		if (ally.form.isRooted === true && !isInShot(game, ally, foe)) continue;
 		let isNear =
 			spot === null ? isWithinReach(game, ally, foe) : isAroundSpot(game, ally, spot, foe);
 		if (!isNear || (spot === null && distanceOf(ally, foe) > roams)) continue;
@@ -197,19 +196,6 @@ function goTo(game: Game, ally: Ally, order: AllyOrder, seconds: number): void {
 	}
 	if (isThere) order.idle += seconds;
 	if (order.idle >= ORDERS.waits) ally.order = null;
-}
-
-/**
- * Has an ally that never walks answer an order: it comes out of the ground beside the spot or the foe it
- * was sent at, unless it can already shoot that foe from where it is.
- */
-function riseAt(game: Game, ally: Ally, { foe, spot }: AllyOrder): void {
-	if (foe !== null && isInShot(game, ally, foe)) return;
-	game.emit("ally-left", ally, { ally: ally.kind });
-	Object.assign(ally, placeBeside(game, foe ?? spot));
-	turnTo(ally, { kind: "rise", time: 0 });
-	if (foe === null) ally.order = null;
-	game.emit("ally-rose", ally, { ally: ally.kind });
 }
 
 /** Ends the order of an ally once the foe it was sent at has fallen, given up or gone. */
@@ -384,9 +370,10 @@ function land(game: Game, ally: Ally, aim: Vector, part = 1): void {
 function live(game: Game, ally: Ally, seconds: number): void {
 	let { form, order } = ally;
 	if (form.isStill === true) return;
-	let isRooted = form.isRooted === true;
-	if (isRooted && order !== null) riseAt(game, ally, order);
-	if (ally.action.kind === "rise") return;
+	if (isNeeded(game, ally)) {
+		goTend(game, ally, seconds);
+		return;
+	}
 	let isNew = ally.target === null;
 	ally.target = isBound(ally) ? null : chooseTarget(game, ally);
 	if (ally.target !== null) {
@@ -395,7 +382,6 @@ function live(game: Game, ally: Ally, seconds: number): void {
 		fight(game, ally, ally.target, seconds);
 		return;
 	}
-	if (isRooted) return;
 	if (order !== null && order.foe === null) goTo(game, ally, order, seconds);
 	else {
 		follow(game, ally, seconds);
@@ -491,6 +477,9 @@ function stepAction(game: Game, ally: Ally, seconds: number): void {
 			else trot(game, ally, ally.form.hooves, seconds);
 			stepAside(game, ally, seconds);
 			if (action.time >= rest) turnTo(ally, { kind: "free", time: 0 });
+			return;
+		case "tend":
+			tendHero(game, ally);
 			return;
 		case "stagger": {
 			let fading = Math.max(0, 1 - action.time / 0.16) * seconds;
@@ -625,8 +614,7 @@ export function stepAllies(game: Game, seconds: number): void {
 		if (ally.action.kind !== "rise") ally.left -= seconds;
 		if (ally.left <= 0) wither(game, ally, 1);
 		let isOnItsWay = ally.action.kind === "free" && ally.target !== null;
-		let { isRooted, isStill } = ally.form;
-		let isStanding = ally.action.kind === "rise" || isRooted === true || isStill === true;
+		let isStanding = ally.action.kind === "rise" || ally.form.isStill === true;
 		if (!isStanding && !isOnItsWay) separate(game, ally);
 	}
 	game.darts = game.darts.filter((dart) => fly(game, dart, seconds));

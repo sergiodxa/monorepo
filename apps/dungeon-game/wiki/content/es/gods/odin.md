@@ -15,6 +15,7 @@ Un enemigo al que alcanza una de tus runas guarda su marca por {{fight.ODIN.time
 - Otra runa deja la marca en su lugar, así que tirá todas las que quieras antes de pegar.
 - Un hechizo de cualquier otra rama también gasta la marca.
 - La lanza llega lejos. Pegá desde el borde de la runa y no te acerques más.
+- El último hechizo de su rama llama a la [[Valquiria]], que lo sirve. La runa de ella frena a los enemigos para tu lanza.
 
 ## Sus hazañas
 

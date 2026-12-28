@@ -12,7 +12,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **Elementales**: el [[Gólem (hechizo)]], el [[Elemental de fuego]], el [[Elemental de hielo]], el [[Elemental de trueno]], el [[Elemental de aire]], el [[Elemental de luz]] y la [[Sombra]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
 - **Los alzados**: [[Alzar caído]] trae de vuelta al último enemigo que venciste, con sus propios ataques.
 - **Animales**: el [[Lobo (hechizo)|Lobo]], el [[Halcón]], el [[Oso]] y el [[Ciervo blanco]].
-- **El guardián**: el [[Guardián rúnico]] se queda donde salió y tira desde ahí.
+- **La valquiria**: la [[Valquiria]] salta sobre los enemigos con su lanza, y te trata una herida cuando estás por caer.
 - **El cíclope**: el [[Cíclope]] tira rocas de lejos y le da un pisotón a quien se acerca.
 - **El doble**: el [[Doble]] pelea con el arma que tenés en las manos.
 - **La armadura**: la [[Armadura viviente]] recibe golpes por vos.
@@ -33,7 +33,7 @@ Tus animales llevan una guirnalda de hojas, así que vas a distinguir a tu lobo 
 
 ## Cómo pelean
 
-Un aliado te sigue, salvo el guardián, que se queda donde salió, y ataca por su cuenta, con un aviso antes de cada golpe como los enemigos. Va por cualquier enemigo que esté peleando, y empieza la pelea con uno que todavía no te notó cuando está cerca tuyo y a la vista. Deja a quien se aleja demasiado de vos y vuelve a tu lado. Si queda atrás, aparece junto a vos.
+Un aliado te sigue y ataca por su cuenta, con un aviso antes de cada golpe como los enemigos. Va por cualquier enemigo que esté peleando, y empieza la pelea con uno que todavía no te notó cuando está cerca tuyo y a la vista. Deja a quien se aleja demasiado de vos y vuelve a tu lado. Si queda atrás, aparece junto a vos.
 
 No ve a los enemigos que se esconden, salvo el halcón, que los descubre para todos. Espera a que empieces vos mientras la presa de [[Neith]] o los guardias de [[Hermes]] no te notaron.
 
@@ -44,7 +44,7 @@ Tus ataques y tus hechizos nunca lastiman a tus aliados, y ellos nunca te cierra
 Mientras un aliado está en pie y hay un enemigo con quien pelear, el botón de su hechizo lo manda en lugar de lanzar. Una flecha sobre el hechizo te lo avisa.
 
 - **Tocalo** para mandar al aliado contra el enemigo que tenés adelante, o contra el más cercano.
-- **Mantenelo** para apuntar, y soltalo para mandarlo contra el enemigo que está en la línea. Si no hay nadie, va a ese lugar, pelea con quien tenga cerca y vuelve después de {{allies.ORDERS.waits}} segundos sin nadie con quien pelear. El arquero se queda en ese lugar y desde ahí le tira a quien vea, y el guardián sale del piso ahí.
+- **Mantenelo** para apuntar, y soltalo para mandarlo contra el enemigo que está en la línea. Si no hay nadie, va a ese lugar, pelea con quien tenga cerca y vuelve después de {{allies.ORDERS.waits}} segundos sin nadie con quien pelear. El arquero se queda en ese lugar y desde ahí le tira a quien vea.
 
 Mandarlo no gasta maná ni tiene espera, y mientras tanto podés seguir caminando, cubriéndote o atacando. Un anillo del color del aliado muestra adónde va. El aliado sigue con ese enemigo en cualquier parte de la sala, aunque todavía no te haya notado, hasta que cae, lo mandás a otro lado o salís de la sala.
 

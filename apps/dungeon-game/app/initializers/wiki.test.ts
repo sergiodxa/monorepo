@@ -51,6 +51,16 @@ describe("the wiki", () => {
 		},
 	);
 
+	test.each(["/wiki", "/wiki/es"])(
+		"leads from the page of the guardian of runes, under %s, to the valkyrie's",
+		async (base) => {
+			let { response } = await get(`${base}/magic/rune-guardian`);
+
+			expect(response.status).toBe(308);
+			expect(response.headers.get("location")).toBe(`${base}/magic/valkyrie`);
+		},
+	);
+
 	test("allows its script without a nonce, so its pages can be shared", async () => {
 		let { body, response } = await get("/wiki/enemies/skeleton");
 

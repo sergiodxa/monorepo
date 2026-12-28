@@ -1,11 +1,12 @@
 /**
  * The spells of runes: the signs that wait on the floor and light up, their blasts, the chains that hold,
- * the ring around the character, and what comes and goes with the guardian.
+ * the ring around the character, and what comes and goes with the valkyrie.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { VALKYRIE } from "~/app/services/game/allies/kinds/valkyrie";
 import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
 
 import type { Point, Shape } from "../creatures/figure";
@@ -15,7 +16,7 @@ import { ball, limb } from "../creatures/figure";
 
 import type { Animation } from "./effect";
 
-import { animate, around, patch, puffs, rays, ring, scatter, splinter } from "./effect";
+import { animate, around, puffs, rays, ring, scatter, splinter } from "./effect";
 
 /** The colors of runes: carved stone, and the deep blue that shines in its cuts. */
 export const RUNE: Palette = {
@@ -247,113 +248,126 @@ function circling(radius: number): Animation {
 	);
 }
 
-/** The small light of what touches a foe: a sign that opens and goes. */
-const touches: Animation = animate(
-	{ width: 30, height: 30, anchor: [15, 15], frames: 5, rate: 20, loops: false },
+/** A feather that falls or flies, by its middle, its turn in radians and half of its length. */
+function feather([x, y]: Point, turn: number, long: number, key: string): Shape {
+	let [across, down] = [Math.cos(turn) * long, Math.sin(turn) * long];
+	return limb(
+		[
+			[x - across, y - down],
+			[x + across, y + down],
+		],
+		0.5,
+		1.3,
+		key,
+	);
+}
+
+/** The light of a bridge from the sky, which the valkyrie comes down with a ring of signs at its foot. */
+const descends: Animation = animate(
+	{ width: 76, height: 116, anchor: [38, 96], frames: 10, rate: 13, loops: false },
 	RUNE,
 	(effect, frame) => {
-		let share = frame / 4;
-		effect.mark(...rays(7, 3 + share * 6, 6 + share * 7, 1.4 * (1.1 - share), "b", share));
-		if (frame < 3) effect.mark(ball(0, 0, 5 - frame * 1.4, 5 - frame * 1.4, "wib"));
-		effect.mark(ring(5 + share * 8, 1.3, share < 0.5 ? "i" : "g"));
+		let share = frame / 9;
+		let open = Math.sin(Math.min(1, share * 0.85 + 0.15) * Math.PI);
+		let wide = 14 * open;
+		let column = (width: number, key: string): Shape =>
+			limb(
+				[
+					[0, -92],
+					[0, 0],
+				],
+				width * 0.55 + 0.6,
+				width + 0.6,
+				key,
+			);
+		effect.mark(column(wide, "D"), column(wide * 0.66, "G"), column(wide * 0.28, "g"));
+		effect.mark(
+			ring(12 + share * 14, 2 * (1.1 - share), share > 0.6 ? "g" : "b", 0.6),
+			...glyph("elk", [0, 0], 8 * (0.6 + open * 0.4), 1.5, share > 0.75 ? "g" : "i"),
+		);
+		for (let index = 0; index < 9; index++) {
+			let fall = (share * 1.2 + scatter(index, 91)) % 1;
+			let sway = Math.sin(fall * 6 + index) * 5;
+			let x = (scatter(index, 92) - 0.5) * 40 + sway;
+			if (share > 0.9 && index % 2 === 0) continue;
+			effect.draw(feather([x, -64 + fall * 62], sway * 0.2, 2.8, index % 3 === 0 ? "i" : "w"));
+		}
 	},
 );
 
-/** The floor that opens in signs as the guardian rises, and closes as it goes somewhere else. */
-const rises: Animation = animate(
-	{ width: 72, height: 64, anchor: [36, 44], frames: 9, rate: 12, loops: false },
+/** The valkyrie going back: her light goes up, and feathers are left on the way down. */
+const departs: Animation = animate(
+	{ width: 68, height: 92, anchor: [34, 76], frames: 10, rate: 13, loops: false },
 	RUNE,
 	(effect, frame) => {
-		let share = frame / 8;
-		let open = Math.sin(Math.min(1, share * 1.15) * Math.PI);
-		let wide = 10 + 14 * Math.min(1, share * 2);
-		effect.mark(
-			patch(wide, "d", "D"),
-			ring(wide + 3, 1.8, share > 0.7 ? "g" : "b", 0.6, 10, share / 5),
-			...glyph("elk", [0, 0], 9 * (0.5 + open * 0.5), 1.6, open > 0.4 ? "w" : "b"),
-		);
-		for (let index = 0; index < 8; index++) {
-			let [x, y] = around(index / 8, wide * 0.95, 0.6);
-			let tall = 20 * open * (0.5 + scatter(index, 91) * 0.5);
-			effect.mark(
+		let share = frame / 9;
+		let rises = share ** 1.4 * 46;
+		if (share < 0.85) {
+			let beam = (width: number, key: string): Shape =>
 				limb(
 					[
-						[x, y],
-						[x, y - tall],
+						[0, -rises],
+						[0, -rises - 26],
 					],
-					1.1,
-					0.3,
-					index % 2 === 0 ? "h" : "g",
-				),
+					width * (1 - share),
+					width * 0.4 * (1 - share) + 0.4,
+					key,
+				);
+			effect.mark(beam(13, "D"), beam(9, "g"), beam(5, "i"), beam(2.6, "w"));
+		}
+		effect.mark(ring(8 + share * 14, 1.8 * (1.1 - share), share < 0.5 ? "b" : "g", 0.6));
+		for (let index = 0; index < 11; index++) {
+			let turn = index / 11 + scatter(index, 94) * 0.2;
+			let [outX, outY] = around(turn, (8 + scatter(index, 95) * 15) * Math.sqrt(share), 0.5);
+			let up = -20 - scatter(index, 96) * 12 * Math.sin(share * Math.PI) + share ** 2 * 22;
+			let sway = Math.sin(share * 7 + index);
+			if (share > 0.8 && index % 2 === frame % 2) continue;
+			effect.draw(feather([outX + sway * 2, outY + up], sway, 3, index % 3 === 0 ? "i" : "w"));
+		}
+	},
+);
+
+/** The rune the valkyrie writes under a foe, which shines as far as it slows. */
+function writes(radius: number): Animation {
+	let size = Math.ceil(radius * 2 + 6);
+	return animate(
+		{ width: size, height: size, anchor: [size / 2, size / 2], frames: 8, rate: 8, loops: true },
+		RUNE,
+		(effect, frame) => {
+			let breath = Math.sin((frame / 8) * Math.PI * 2);
+			effect.mark(
+				ball(0, 0, radius, radius, "D"),
+				ring(radius, 1.6, breath > 0 ? "i" : "b"),
+				ring(radius - 3.4, 0.9, "g", 1, 16, frame / 128),
+				...glyph("elk", [0, 0], radius * 0.56, 2.2, "G"),
+				...glyph("elk", [0, 0], radius * 0.56, 1.1, breath > -0.4 ? "i" : "b"),
 			);
-			let size = 1.2 + scatter(index, 92) * 1.8;
-			effect.draw(ball(x * 0.8, y * 0.8 - open * 9 * scatter(index, 93), size, size, "sSK"));
-		}
-	},
-);
+			for (let index = 0; index < 4; index++) {
+				let at = around(index / 4 + 0.125, radius * 0.76);
+				effect.mark(...glyph("torch", at, 2.6, 0.7, breath > 0 ? "b" : "B"));
+			}
+		},
+	);
+}
 
-/** The guardian breaking: its stones fall where it stood, and its light leaves. */
-const crumbles: Animation = animate(
-	{ width: 64, height: 60, anchor: [32, 44], frames: 9, rate: 13, loops: false },
+/** What the valkyrie gives back: signs and feathers of light that go up around the character. */
+const mended: Animation = animate(
+	{ width: 48, height: 60, anchor: [24, 46], frames: 10, rate: 12, loops: false },
 	RUNE,
 	(effect, frame) => {
-		let share = frame / 8;
-		effect.mark(patch(16, "D", "D"));
-		if (share < 0.8) effect.mark(...puffs(7, 8 + share * 12, 5 * (1.1 - share), "hgG", share));
-		for (let index = 0; index < 13; index++) {
-			let start: Point = [(scatter(index, 94) - 0.5) * 13, -2 - scatter(index, 95) * 22];
-			let [x, y] = around(index / 13, 13 * scatter(index, 96) + 5, 0.5);
-			let fall = Math.min(1, share * 1.4) ** 2;
-			let at: Point = [start[0] + x * Math.min(1, share * 1.3), start[1] * (1 - fall) + y * fall];
-			let size = (2.2 + scatter(index, 97) * 2.6) * (share > 0.75 ? 1.5 - share : 1);
-			effect.draw(ball(at[0], at[1], size, size * 0.85, "sSK"));
+		let share = frame / 9;
+		effect.mark(ring(10 + share * 9, 2.2 * (1 - share) + 0.4, share < 0.6 ? "i" : "g", 0.6));
+		for (let index = 0; index < 8; index++) {
+			let life = share * 1.4 - index * 0.05;
+			if (life <= 0 || life >= 1) continue;
+			let x = Math.cos(index * 2.4) * 14;
+			let y = Math.sin(index * 2.4) * 5 - life * 32;
+			if (index % 2 === 0) {
+				effect.draw(...glyph("elk", [x, y], 3.6 * Math.sin(life * Math.PI) + 0.6, 0.8, "w"));
+				continue;
+			}
+			effect.draw(feather([x, y], Math.sin(life * 5 + index), 2.6, "i"));
 		}
-		if (frame < 6)
-			effect.mark(...glyph("elk", [0, -16 - share * 16], 5, 1.1, frame < 3 ? "w" : "b"));
-	},
-);
-
-/** What the guardian shoots: a splinter of its stone in a point of light, flying to the right. */
-const flight: Animation = animate(
-	{ width: 32, height: 16, anchor: [22, 8], frames: 4, rate: 14, loops: true },
-	RUNE,
-	(effect, frame) => {
-		let shake = frame % 2 === 0 ? 0.6 : -0.6;
-		effect.mark(
-			limb(
-				[
-					[-18 + frame, shake],
-					[2, 0],
-				],
-				0.4,
-				3.4,
-				"g",
-			),
-			limb(
-				[
-					[-13 + frame, -shake],
-					[2, 0],
-				],
-				0.3,
-				1.9,
-				"b",
-			),
-		);
-		effect.draw(...splinter([2, 0], 0, 6.5, 2.4, "w", "b"));
-	},
-);
-
-/** The light the guardian gathers in the sign of its chest before each shot. */
-const gathers: Animation = animate(
-	{ width: 28, height: 28, anchor: [14, 14], frames: 6, rate: 13, loops: false },
-	RUNE,
-	(effect, frame) => {
-		let share = (frame + 1) / 6;
-		for (let index = 0; index < 7; index++) {
-			let [x, y] = around(index / 7 + share * 0.2, 12 * (1 - share) + 2);
-			effect.mark(ball(x, y, 1.1, 1.1, "i"));
-		}
-		effect.mark(ball(0, 0, 5 * share, 5 * share, "g"), ball(0, 0, 3 * share, 3 * share, "wib"));
 	},
 );
 
@@ -381,12 +395,11 @@ export const RUNE_ANIMATIONS = {
 		wide: circling(RING.wider),
 		impact: blast("elk", RING.wider, 18),
 	},
-	"rune-guardian": {
-		rise: rises,
-		falls: crumbles,
-		impact: touches,
-		explosion: blast("elk", 26, 9),
-		flight,
-		gathers,
+	valkyrie: {
+		rise: descends,
+		falls: departs,
+		embers: writes(VALKYRIE.rune!.radius),
+		explosion: blast("elk", VALKYRIE.rune!.radius, 11),
+		mended,
 	},
 } as const;

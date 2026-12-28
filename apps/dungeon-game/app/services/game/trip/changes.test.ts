@@ -252,6 +252,34 @@ describe("a trip that goes on", () => {
 		);
 	});
 
+	test("a stone of runes of an older save comes back as the valkyrie, who still has her help to give", async () => {
+		let game = goTo(3);
+		let { x, y } = game.hero;
+		callAlly(game, "valkyrie", { x, y }, { isWoven: false, level: 12 });
+		game.allies[0]!.life = 0.6;
+		game.trip = {
+			...game.trip,
+			attempt: { left: 2, escapes: 0, spare: 1, spells: ["valkyrie"] },
+		};
+		let older = write(game)
+			.replace('"kind":"valkyrie"', '"kind":"sentinel"')
+			.replaceAll('"valkyrie"', '"rune-guardian"');
+		expect(older).toContain('"kind":"sentinel"');
+		let next = await open(older);
+		expect(next.allies).toMatchObject([
+			{ kind: "valkyrie", level: 12, life: 0.6, hasRescued: false },
+		]);
+		expect(next.trip.attempt?.spells).toEqual(["valkyrie"]);
+	});
+
+	test("a valkyrie who already helped has nothing left to give after a save", async () => {
+		let game = goTo(3);
+		let { x, y } = game.hero;
+		callAlly(game, "valkyrie", { x, y }, { isWoven: false, level: 1 });
+		Object.assign(game.allies[0]!, { hasRescued: true });
+		expect((await open(write(game))).allies).toMatchObject([{ hasRescued: true }]);
+	});
+
 	test.each([1, 3, 5, 9, 15, 16, 31, 45, 50, 75])("floor %i is as it was left", async (floor) => {
 		for (let seed = 1; seed <= 4; seed++) {
 			let game = goTo(floor, {}, seed);

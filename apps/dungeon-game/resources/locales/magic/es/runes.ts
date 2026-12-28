@@ -37,19 +37,19 @@ export default {
 				explode: "El anillo estalla al terminar.",
 			},
 		},
-		"rune-guardian": {
-			name: "Guardián rúnico",
+		valkyrie: {
+			name: "Valquiria",
 			about:
-				"Levanta una piedra que se queda en su lugar y le tira a quien se acerque. Una orden la mueve.",
+				"Llama a una guerrera de Odín que salta sobre los enemigos con su lanza, traza runas que frenan y te cura una vez cuando estás por caer.",
 			effects: {
-				pierce: "Sus tiros atraviesan a un enemigo y le pegan al de atrás.",
+				pierce: "Su salto atraviesa a todos los enemigos del camino.",
 				endure: "Aguanta más golpes, y rodar deja una runa chica.",
-				multiply: "Tira dos veces a la vez.",
-				explode: "Sus tiros explotan.",
+				multiply: "Salta dos veces seguidas.",
+				explode: "Sus runas estallan al apagarse.",
 			},
 		},
 	},
 	send: {
-		sentinel: "Mové a tu guardián hacia un enemigo",
+		valkyrie: "Mandá a tu valquiria contra un enemigo",
 	},
 };

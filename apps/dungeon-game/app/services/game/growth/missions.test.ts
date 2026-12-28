@@ -616,7 +616,7 @@ describe("the group of Odin", () => {
 	test("a spell of another branch, and an ally's blow, are not runes", () => {
 		let one = felled() as Extract<Happening, { kind: "felled" }>;
 		let spark: Happening = { ...one, with: "spell", spell: "spark" };
-		let guardian: Happening = { ...one, with: "ally", spell: "rune-guardian" };
+		let guardian: Happening = { ...one, with: "ally", spell: "valkyrie" };
 		expect(lossOf("odin", FIGHT, spark, guardian, falls(false))).toBe("apart");
 	});
 });

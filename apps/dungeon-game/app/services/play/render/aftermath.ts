@@ -103,6 +103,7 @@ function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burs
 	if (kind === "ally-leap" || kind === "ally-turned") return play("impact");
 	if (kind === "ally-dart") return play(radius > 0 ? "explosion" : "impact");
 	if (kind === "ally-appear") return play("appear");
+	if (kind === "ally-mended") return play("mended");
 	if (kind === "ally-flash") return play("flash", radius / (flashes?.radius ?? radius));
 	if (kind === "ally-step") return play("ring", radius / (hooves?.radius ?? radius));
 	if (kind !== "ally-slam") return null;

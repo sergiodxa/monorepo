@@ -1228,6 +1228,7 @@ export interface GameEvent extends Vector {
 		| "ally-flash"
 		| "ally-step"
 		| "ally-appear"
+		| "ally-mended"
 		| "ally-fell"
 		| "notice-board"
 		/** The character reads the board in the street. */

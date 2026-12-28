@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyData } from "~/app/services/game/allies/ally";
 import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Ally, Teammate } from "~/app/services/game/allies/state";
 
@@ -50,11 +51,11 @@ import { LLAMA_DRAWING } from "./llama";
 import { MAGE_DRAWING } from "./mage";
 import { MARBLE_WARRIOR_DRAWING } from "./marble-warrior";
 import { RAISED_DRAWING } from "./raised";
-import { SENTINEL_DRAWING } from "./sentinel";
 import { SHADOW_DRAWING } from "./shadow";
 import { STAG_DRAWING } from "./stag";
 import { STANDARD_BEARER_DRAWING } from "./standard-bearer";
 import { THUNDER_ELEMENTAL_DRAWING } from "./thunder-elemental";
+import { VALKYRIE_DRAWING } from "./valkyrie";
 import { WARRIOR_DRAWING } from "./warrior";
 import { WINGED_MESSENGER_DRAWING } from "./winged-messenger";
 import { WOLF_DRAWING } from "./wolf";
@@ -76,7 +77,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	hawk: HAWK_DRAWING,
 	bear: BEAR_DRAWING,
 	stag: STAG_DRAWING,
-	sentinel: SENTINEL_DRAWING,
+	valkyrie: VALKYRIE_DRAWING,
 	decoy: DECOY_DRAWING,
 	double: DOUBLE_DRAWING,
 	"living-armor": LIVING_ARMOR_DRAWING,
@@ -124,13 +125,14 @@ function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
 /** How embers show: the seconds they take to go out, the light of one, and how many share each light. */
 const EMBERS = { fades: 0.8, light: 0.22, each: 3 } as const;
 
-/** How much an ember still glows, from 0 to 1. */
+/** How much an ember or a rune still glows, from 0 to 1. */
 function glowOf(kind: AllyKind, time: number): number {
-	let { trail } = ALLIES[kind];
-	return Math.min(1, Math.max(0, ((trail?.lasts ?? 0) - time) / EMBERS.fades));
+	let { rune, trail }: AllyData = ALLIES[kind];
+	let lasts = trail?.lasts ?? rune?.lasts ?? 0;
+	return Math.min(1, Math.max(0, (lasts - time) / EMBERS.fades));
 }
 
-/** The embers an ally has left on the floor. */
+/** The embers an ally has left on the floor, or the rune it wrote there. */
 function embersOf(brush: Brush, { kind, embers }: Ally): Standing[] {
 	let name = `${ALLIES[kind].spell}/embers`;
 	return embers.map((ember) => ({

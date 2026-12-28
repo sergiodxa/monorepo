@@ -11,8 +11,11 @@ import type { Figure, Point, Shape, Tones } from "./figure";
 
 import { ball, choose, limb, reach } from "./figure";
 
-/** How the arms attack: a weapon swung from above, a bow, a staff raised, both hands, or a fist while the other guards. */
-export type Style = "swing" | "shoot" | "cast" | "claw" | "box";
+/**
+ * How the arms attack: a weapon swung from above, a bow, a staff raised, both hands, a fist while the other guards, or a
+ * spear drawn back.
+ */
+export type Style = "swing" | "shoot" | "cast" | "claw" | "box" | "thrust";
 
 /** Something in a hand, at an angle in degrees from the top, drawn as far as `thrust` says. */
 export type Held = (figure: Figure, hand: Point, angle: number, moment: Moment) => void;
@@ -34,6 +37,8 @@ export interface Biped {
 	style: Style;
 	/** Whether it lifts a foot as it gathers a blow of its first phase, for one that stamps. */
 	stamps?: boolean;
+	/** The phase whose blow it strikes from the air, with its legs behind it. */
+	trails?: number;
 	/** Draws the head around its middle. */
 	head: (figure: Figure, at: Point, moment: Moment) => void;
 	/** Draws over the torso, around its middle: a belt, a loincloth, a beard of roots. */
@@ -120,6 +125,26 @@ const GRIPS: Readonly<Record<Style, Readonly<Record<Moment["view"], readonly Gri
 			{ at: [0.75, -0.7], angle: 0 },
 			{ at: [0.7, -0.2], angle: 4 },
 			{ at: [0.6, -0.5], angle: 6 },
+		],
+	},
+	thrust: {
+		down: [
+			{ at: [-0.75, 0.55], angle: 0 },
+			{ at: [-0.55, -0.35], angle: 180 },
+			{ at: [-0.4, 0.6], angle: 180 },
+			{ at: [-0.1, 1.15], angle: 180 },
+		],
+		side: [
+			{ at: [1.15, 0.45], angle: 0 },
+			{ at: [-0.85, 0.1], angle: 90 },
+			{ at: [0.6, 0.15], angle: 90 },
+			{ at: [1.25, 0.2], angle: 90 },
+		],
+		up: [
+			{ at: [0.75, 0.55], angle: 0 },
+			{ at: [0.6, 0.5], angle: 0 },
+			{ at: [0.4, -0.5], angle: 0 },
+			{ at: [0.15, -1.25], angle: 0 },
 		],
 	},
 	claw: {
@@ -239,10 +264,17 @@ export function drawBiped(figure: Figure, build: Biped, moment: Moment): Figure 
 		for (let side of [-1, 1]) {
 			let stride = step * side;
 			let isStamping = build.stamps === true && phase === 0 && thrust < 0 && side > 0;
-			let lifted = isStamping ? leg.length * -0.6 * thrust : choose(0, [stride > 0, 1.5]);
+			let isTrailing = build.trails === phase && thrust > 0;
+			let lifted = isStamping
+				? leg.length * -0.6 * thrust
+				: choose(0, [isTrailing, side > 0 ? 4 : 1.5], [stride > 0, 1.5]);
 			let apart = isSide ? leg.apart * 0.35 * side + stride * leg.apart * 0.9 : leg.apart * side;
 			let wide = thrust > 0 || isHurt ? side * (isSide ? 1.5 : 0.7) : 0;
-			let foot: Point = [x + apart + wide, feet - leg.width - lifted + (isSide ? 0 : stride * 0.5)];
+			let back = isTrailing && isSide ? leg.length * 0.55 : 0;
+			let foot: Point = [
+				x + apart + wide - back,
+				feet - leg.width - lifted + (isSide ? 0 : stride * 0.5),
+			];
 			let start: Point = [middle[0] + (isSide ? side * 0.5 : leg.apart * side), hip - 0.5];
 			let toe = isSide ? 0.8 : 0;
 			let sole: Shape = ball(foot[0] + toe, feet - 1.3 - lifted, leg.width + 0.8, 1.4, leg.foot);

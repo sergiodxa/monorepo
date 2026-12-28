@@ -88,32 +88,34 @@ export const runes = {
 		],
 		loudness: -9,
 	}),
-	"rune-guardian-cast": (v: number): Recipe => ({
+	"valkyrie-cast": (v: number): Recipe => ({
 		blips: [
 			{
-				instrument: growl({ attack: 0.3, decay: 0.8, gain: 0.45, from: -5, time: 0.5 }),
-				pitch: 31 + v,
+				instrument: growl({ attack: 0.18, decay: 0.9, gain: 0.35, from: -7, time: 0.35 }),
+				pitch: 45 + v,
 			},
-			...crackle(0, 9, 1, 0.35, 1000, v),
-			{ instrument: thump(0.4, 0.9, 14), pitch: 33 + v, at: 0.7 },
-			...after(0.7, chime([50 + v, 57 + v, 62 + v], 0.09, 0.8, 0.28)),
+			rush(0.1, { attack: 0.35, decay: 0.4, gain: 0.35, cutoff: 700, opens: 2400 }),
+			...after(0.35, chime([57 + v, 64 + v, 69 + v, 76 + v], 0.09, 0.9, 0.3)),
+			{ instrument: clang(0.2, 0.25), pitch: 81 + v, at: 0.75 },
 		],
-		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
-		loudness: -9.5,
+		effects: [{ type: "reverb", size: 0.75, mix: 0.35 }],
+		loudness: -10,
 	}),
-	"rune-guardian-flight": (v: number): Recipe => ({
+	"valkyrie-flight": (v: number): Recipe => ({
 		blips: [
-			{ instrument: clang(0.05, 0.2), pitch: 76 + v },
-			rush(0, { attack: 0.02, decay: 0.16, gain: 0.4, cutoff: 1400, opens: -600 }),
+			rush(0, { attack: 0.05, decay: 0.16, gain: 0.45, cutoff: 700, opens: 1500 }),
+			rush(0.14, { attack: 0.04, decay: 0.14, gain: 0.3, cutoff: 900, opens: 900 }),
+			{ instrument: clang(0.06, 0.12), pitch: 83 + v, at: 0.05 },
 		],
-		loudness: -17,
+		loudness: -18,
 	}),
-	"rune-guardian-impact": (v: number): Recipe => ({
+	"valkyrie-impact": (v: number): Recipe => ({
 		blips: [
-			{ instrument: thump(0.12, 0.8, 12), pitch: 43 + v },
-			{ instrument: clang(0.08, 0.25), pitch: 71 + v },
-			...crackle(0.03, 5, 0.25, 0.3, 1400, v),
+			rush(0, { attack: 0.01, decay: 0.1, gain: 0.5, cutoff: 1800, opens: -900 }),
+			{ instrument: clang(0.12, 0.3), pitch: 78 + v, at: 0.02 },
+			{ instrument: thump(0.1, 0.6, 10), pitch: 45 + v, at: 0.02 },
+			...after(0.04, chime([69 + v, 76 + v], 0.04, 0.25, 0.14)),
 		],
-		loudness: -11.5,
+		loudness: -12,
 	}),
 } as const;

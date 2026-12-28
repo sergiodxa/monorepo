@@ -16,7 +16,7 @@ import { ICE_ELEMENTAL } from "~/app/services/game/allies/kinds/ice-elemental";
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { LIGHT_ELEMENTAL } from "~/app/services/game/allies/kinds/light-elemental";
 import { LLAMA } from "~/app/services/game/allies/kinds/llama";
-import { SENTINEL } from "~/app/services/game/allies/kinds/sentinel";
+import { VALKYRIE } from "~/app/services/game/allies/kinds/valkyrie";
 import { EXPLOSION } from "~/app/services/game/magic/balance";
 import { MIST } from "~/app/services/game/magic/branches/darkness/balance";
 import {
@@ -156,11 +156,8 @@ describe("what hurts is as wide as it looks", () => {
 		["a ring of runes", SPELL_ANIMATIONS["runic-circle"].area, RING.radius],
 		["a wider ring of runes", SPELL_ANIMATIONS["runic-circle"].wide, RING.wider],
 		["the burst of the ring", SPELL_ANIMATIONS["runic-circle"].impact, RING.wider],
-		[
-			"a shot of the guardian that explodes",
-			SPELL_ANIMATIONS["rune-guardian"].explosion,
-			SENTINEL.shot!.burst!.radius,
-		],
+		["the rune of a valkyrie", SPELL_ANIMATIONS.valkyrie.embers, VALKYRIE.rune!.radius],
+		["the burst of that rune", SPELL_ANIMATIONS.valkyrie.explosion, VALKYRIE.rune!.radius],
 		["floor about to burst", SPELL_ANIMATIONS.geyser.sign, GEYSER.radius],
 		["a geyser", SPELL_ANIMATIONS.geyser.impact, GEYSER.radius],
 		["a wider geyser", SPELL_ANIMATIONS.geyser.wide, GEYSER.wider],

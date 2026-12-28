@@ -81,6 +81,27 @@ export interface ChillNumbers {
 	slows: number;
 }
 
+/** The rune an ally writes under its foe as it strikes, which slows whoever stands on it. */
+export interface RuneNumbers {
+	/** Seconds from one to the next, seconds each one stays, and how far it reaches. */
+	every: number;
+	lasts: number;
+	radius: number;
+	/** Seconds a foe stays slowed after it gets out. */
+	slows: number;
+	/** The share of the ally's power it bursts with as it goes out, once its spell has it explode. */
+	share: number;
+}
+
+/** How an ally looks after a character who is one wound from falling, once in each call. */
+export interface RescueNumbers {
+	/** How near them it stands, and the seconds it takes, in which it stays open to any hit. */
+	near: number;
+	takes: number;
+	/** The wounds it treats, where the floor still has them to give. */
+	treats: number;
+}
+
 /** The leaps of an ally from one foe to the next after a blow. */
 export interface LeapNumbers {
 	/** How many follow each blow, and how many once its spell has it bounce. */
@@ -248,8 +269,6 @@ export interface AllyData {
 	guards: { front: number; rest: number };
 	/** Whether a hit from any side leaves what it is doing as it was. */
 	isFirm: boolean;
-	/** Whether it stays where it rose, and an order has it come out of the ground somewhere else. */
-	isRooted?: boolean;
 	/** What foes multiply their distance to it by when they choose whom to attack: under 1 calls them. */
 	draws: number;
 	/** The distance it attacks from, and half of the arc its blow covers, in radians. */
@@ -295,6 +314,9 @@ export interface AllyData {
 	hooves?: HoofNumbers;
 	/** The embers it leaves where it walks, for one made of fire. */
 	trail?: TrailNumbers;
+	/** The rune it writes under its foe, and how it looks after the character. */
+	rune?: RuneNumbers;
+	rescues?: RescueNumbers;
 	/** The cold around it, for one made of ice. */
 	chill?: ChillNumbers;
 	/** How it goes from foe to foe, for one made of lightning. */

@@ -48,12 +48,13 @@ export interface MagicProgress {
 }
 
 /**
- * A spell as a save names it. One written when the second skeleton was a guard reads it as the archer that
- * took its place, so whoever knew the spell, or had its book, keeps it with all its practice.
+ * A spell as a save names it. The skeleton guard and the guardian of runes of older saves read as the archer
+ * and the valkyrie that took their places, so whoever knew one, or had its book, keeps it with all its practice.
  */
 export const SAVED_SPELL = s.union([
 	s.enum_(SPELLS),
 	s.literal("skeleton-guard").transform((): SpellId => "skeleton-archer"),
+	s.literal("rune-guardian").transform((): SpellId => "valkyrie"),
 ]);
 
 /** A slot as the save keeps it. */

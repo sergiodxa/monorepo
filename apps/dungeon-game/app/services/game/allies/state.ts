@@ -35,6 +35,8 @@ export type AllyAction =
 	| { kind: "strike"; time: number; aim: Vector; isAgain?: boolean; struck: Set<Foe> }
 	| { kind: "rest"; time: number }
 	| { kind: "stagger"; time: number; push: Vector }
+	/** An ally that looks after the character, beside them. */
+	| { kind: "tend"; time: number }
 	/** A companion rolling out of the way, when nothing reaches them. */
 	| { kind: "roll"; time: number; way: Vector }
 	/** A companion who cannot go on, for as long as they hold out. */
@@ -92,7 +94,7 @@ interface Beside extends Vector {
 	readonly met: WeakSet<Foe>;
 	/** The foes of this room its hits have given the effects of the character's gear to, by id. */
 	readonly given: Set<number>;
-	/** The embers it has left in this room, from the oldest. */
+	/** The embers it has left in this room, from the oldest, or the last rune it wrote on its floor. */
 	embers: Ember[];
 	/** The foes it has gone for since its last signal, each once. */
 	leapt: Foe[];
@@ -105,6 +107,8 @@ export interface Ally extends Beside {
 	/** What it fights as, and the one it fights as now, which for a double follows the weapon the character holds. */
 	readonly forms: readonly AllyData[];
 	form: AllyData;
+	/** Whether it has already looked after the character since it was called. */
+	hasRescued: boolean;
 }
 
 /** What a companion fights as: the numbers of an ally, with no spell behind them. */
@@ -196,11 +200,12 @@ export function createAlly(
 	kind: AllyKind,
 	at: Vector,
 	{
+		hasRescued = false,
 		isWoven = false,
 		level = 1,
 		life = 1,
 		species = null,
-	}: Partial<Pick<Ally, "isWoven" | "level" | "life" | "species">> = {},
+	}: Partial<Pick<Ally, "hasRescued" | "isWoven" | "level" | "life" | "species">> = {},
 ): Ally {
 	let forms = numbersOf(kind, species);
 	return {
@@ -213,6 +218,7 @@ export function createAlly(
 		level,
 		life,
 		isWoven,
+		hasRescued,
 		action: { kind: "rise", time: 0 },
 	};
 }

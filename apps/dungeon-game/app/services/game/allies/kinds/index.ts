@@ -27,11 +27,11 @@ import { LLAMA } from "./llama";
 import { MAGE } from "./mage";
 import { MARBLE_WARRIOR } from "./marble-warrior";
 import { RAISED } from "./raised";
-import { SENTINEL } from "./sentinel";
 import { SHADOW } from "./shadow";
 import { STAG } from "./stag";
 import { STANDARD_BEARER } from "./standard-bearer";
 import { THUNDER_ELEMENTAL } from "./thunder-elemental";
+import { VALKYRIE } from "./valkyrie";
 import { WARRIOR } from "./warrior";
 import { WINGED_MESSENGER } from "./winged-messenger";
 import { WOLF } from "./wolf";
@@ -53,7 +53,7 @@ export const ALLIES = {
 	hawk: HAWK,
 	bear: BEAR,
 	stag: STAG,
-	sentinel: SENTINEL,
+	valkyrie: VALKYRIE,
 	decoy: DECOY,
 	double: DOUBLE,
 	"living-armor": LIVING_ARMOR,

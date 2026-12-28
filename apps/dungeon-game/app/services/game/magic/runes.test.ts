@@ -1,6 +1,6 @@
 /**
  * Runes played with the buttons of the game: how they go off under a foe or wait for one, how many wait,
- * what a roll leaves, the ring around the character and the guardian that never walks.
+ * what a roll leaves and the ring around the character.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,9 +13,6 @@ import type { Game } from "../engine";
 import type { Foe, Vector } from "../types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
-import { ALLY_TIMES } from "../allies/balance";
-import { bringAllies } from "../allies/company";
-import { createAlly } from "../allies/state";
 import { FIXED_STEP } from "../balance";
 import { NO_CONTROLS } from "../engine";
 import { plainFocus } from "../gear";
@@ -256,7 +253,7 @@ describe("the rune of a roll", () => {
 		run(game, FIXED_STEP, { controls: { dodge: true, move: { x: 1, y: 0 } } });
 	}
 
-	test.each(["blast-rune", "binding-rune", "runic-circle", "rune-guardian"] as const)(
+	test.each(["blast-rune", "binding-rune", "runic-circle", "valkyrie"] as const)(
 		"is left by whoever has %s at level 10",
 		(spell) => {
 			let [novice, trained] = [mage(spell, { level: 9 }), mage(spell, { level: TRACE.level })];
@@ -289,57 +286,5 @@ describe("the rune of a roll", () => {
 		let kinds = kindsIn(game);
 		expect(kinds.filter((kind) => kind === "blast-rune")).toHaveLength(RUNES.most);
 		expect(kinds.filter((kind) => kind === "trace")).toHaveLength(TRACE.most);
-	});
-});
-
-describe("the guardian of runes", () => {
-	/** A guardian on its feet, and a foe that stays where it is put. */
-	function guarded(foe: Vector, at: Vector = { x: 160, y: 140 }, level = 1): Game {
-		let game = mage("rune-guardian", { level, at: [foe] });
-		let ally = createAlly("sentinel", at, { level });
-		ally.action = { kind: "free", time: 0 };
-		game.allies.push(ally);
-		return game;
-	}
-
-	test("shoots whoever comes near and never walks", () => {
-		let game = guarded({ x: 160, y: 70 });
-		run(game, 4);
-		expect(isHurt(firstFoe(game))).toBe(true);
-		expect(game.allies[0]).toMatchObject({ x: 160, y: 140, walked: 0 });
-	});
-
-	test("leaves a foe out of its reach alone, and stays when the character goes", () => {
-		let game = guarded({ x: 290, y: 180 }, { x: 40, y: 80 });
-		Object.assign(game.hero, { x: 280, y: 100 });
-		run(game, 4);
-		expect(isHurt(firstFoe(game))).toBe(false);
-		expect(game.allies[0]).toMatchObject({ x: 40, y: 80 });
-	});
-
-	test("an order has it come out of the ground near a foe it could not reach", () => {
-		let game = guarded({ x: 280, y: 160 }, { x: 40, y: 80 });
-		game.step({ ...NO_CONTROLS, spells: [true] });
-		run(game, FIXED_STEP * 2);
-		expect(game.allies[0]!.action.kind).toBe("rise");
-		expect(Math.hypot(game.allies[0]!.x - 280, game.allies[0]!.y - 160)).toBeLessThan(60);
-		run(game, ALLY_TIMES.rise + 3);
-		expect(isHurt(firstFoe(game))).toBe(true);
-	});
-
-	test("comes out beside the character in the next room", () => {
-		let game = guarded({ x: 160, y: 70 }, { x: 40, y: 80 });
-		bringAllies(game);
-		let [ally] = game.allies;
-		expect(Math.hypot(ally!.x - game.hero.x, ally!.y - game.hero.y)).toBeLessThan(40);
-	});
-
-	test("shoots two at once from level 20", () => {
-		let shots = [10, 20].map((level) => {
-			let game = guarded({ x: 160, y: 60 }, { x: 160, y: 140 }, level);
-			for (let step = 0; step < 120 && game.darts.length === 0; step++) game.step(NO_CONTROLS);
-			return game.darts.length;
-		});
-		expect(shots).toEqual([1, 2]);
 	});
 });

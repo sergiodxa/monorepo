@@ -35,6 +35,7 @@ import { marbleWarrior } from "./marble-warrior";
 import { risen } from "./risen";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
 import { standardBearer } from "./standard-bearer";
+import { valkyrie } from "./valkyrie";
 import { bellringer, lanternMoth, quarryRam } from "./wanderers";
 import { dialTortoise, geodeMole, prismHeron } from "./wanderers-beasts";
 import { hollowShepherd, marbleDancer } from "./wanderers-figures";
@@ -100,5 +101,6 @@ export const CREATURES = {
 	"marble-warrior": marbleWarrior,
 	castor,
 	"celestial-llama": celestialLlama,
+	valkyrie,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

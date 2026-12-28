@@ -388,3 +388,38 @@ test("whoever knew the skeleton guard gets the archer with all its practice, and
 		expect(items).toMatchObject([{ type: "grimoire", spell: "skeleton-archer" }]);
 	}
 });
+
+test("whoever had the guardian of runes gets the valkyrie with the same practice, wherever its book was", async () => {
+	let book = (id: string) => ({ type: "grimoire" as const, id, spell: "rune-guardian" });
+	let progress = {
+		...SAVE.progress,
+		god: "odin",
+		magic: {
+			slots: [
+				{ spell: "blast-rune", level: 12, uses: 3 },
+				{ spell: "rune-guardian", level: 21, uses: 7 },
+				null,
+			],
+			gifted: true,
+			chests: { dry: 1, found: ["rune-guardian", "mist"] },
+		},
+		library: {
+			books: [book("shelf-book")],
+			got: [{ spell: "rune-guardian", from: { kind: "chest", floor: 9 } }],
+		},
+		bag: { ...SAVE.progress.bag, items: [book("bag-book")] },
+		chest: { items: [book("chest-book")], coins: 0 },
+		bags: [{ ...SAVE.progress.bags[0], items: [book("lost-book")] }],
+	};
+
+	let read = await readSave(JSON.stringify({ ...SAVE, progress }));
+	if (isFailure(read)) throw read.error;
+	let { bag, bags, chest, library, magic } = read.data.progress;
+	expect(magic.slots[1]).toEqual({ spell: "valkyrie", level: 21, uses: 7 });
+	expect(magic.chests.found).toEqual(["valkyrie", "mist"]);
+	expect(library.got.map(({ spell }) => spell)).toEqual(["valkyrie"]);
+	for (let items of [bag.items, chest.items, bags[0]!.items, library.books]) {
+		expect(items).toMatchObject([{ type: "grimoire", spell: "valkyrie" }]);
+	}
+	expect(JSON.stringify(read.data)).not.toContain("rune-guardian");
+});

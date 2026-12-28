@@ -153,8 +153,15 @@ const CRYSTAL = s.object({
 	size: WHOLE.refine((size) => size < CRYSTAL_VALUES.length, "Not the size of a crystal"),
 });
 
-/** Which ally one is; a guard of an older save comes back as the archer its spell calls now. */
-const KIND = s.union([s.enum_(ALLY_KINDS), s.literal("guard").transform((): AllyKind => "archer")]);
+/**
+ * Which ally one is. A guard or a stone of runes of an older save comes back as the archer or the valkyrie its
+ * spell calls now.
+ */
+const KIND = s.union([
+	s.enum_(ALLY_KINDS),
+	s.literal("guard").transform((): AllyKind => "archer"),
+	s.literal("sentinel").transform((): AllyKind => "valkyrie"),
+]);
 
 const ALLY = s.object({
 	kind: KIND,
@@ -163,6 +170,7 @@ const ALLY = s.object({
 	x: s.number(),
 	y: s.number(),
 	isWoven: FLAG,
+	hasRescued: FLAG,
 	species: s.optional(s.enum_(SPECIES)),
 });
 

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Grid } from "../../sprite";
+import type { Grid, Palette } from "../../sprite";
 
 import { wide } from "../glows";
 import { RUNE } from "../runes";
@@ -70,24 +70,47 @@ const RUNIC_CIRCLE: Grid = [
 	".....oooooo.....",
 ];
 
-const RUNE_GUARDIAN: Grid = [
-	"....oooooooo....",
-	"...osssssSSSo...",
-	"..ossssssSSSSo..",
-	"..osssssSSSSSo..",
-	"..oKKKKKKKKKKo..",
-	"..oKowbKKowbKo..",
-	"..osobbssobbSo..",
-	"..osssssSSSSKo..",
-	"..ossssKKSSSKo..",
-	"..osssssSSSSKo..",
-	"..osooooooooKo..",
-	"..osssssSSSSKo..",
-	".oosswsbbSwSKoo.",
-	"ossoSswbbwSKoSKo",
-	"osSoSSSbbSSKoKKo",
-	"oooooooooooooooo",
+/** Her face under the winged helmet, with the braid on her shoulder. */
+const VALKYRIE: Grid = [
+	"oo............oo",
+	"owoo........oowo",
+	"owuwo.oooo.owuwo",
+	".ouwoonyynoowuo.",
+	".owuonmyynNouwo.",
+	"..ouomnyynNouo..",
+	"..oYonnyynNoYo..",
+	"..oyyyyyyyyyyo..",
+	"..ooYYYyyYYYoo..",
+	"...ohskyyksho...",
+	"...ohsessesho...",
+	"...ohssssSshoo..",
+	"...oosSrrSohHo..",
+	"..obbosssoyhHo..",
+	".obacbyyybcohHo.",
+	".oooooooooooooo.",
 ];
+
+/** The colors of the valkyrie, whose blue is the one of runes. */
+const HERS: Palette = {
+	o: "#141c3c",
+	w: "#ffffff",
+	u: "#c4d0f4",
+	m: "#f4f7ff",
+	n: "#b4c0dc",
+	N: "#7480a8",
+	y: "#ffd860",
+	Y: "#c8883c",
+	h: "#f09850",
+	H: "#b05c30",
+	s: "#ffd8b8",
+	S: "#dc9c80",
+	r: "#c0605c",
+	k: "#1c1830",
+	e: "#3c6cd8",
+	a: "#7ca4ff",
+	b: "#4468d0",
+	c: "#2c3c8c",
+};
 
 /** The look of runes. */
 export const RUNE_LOOK: BranchLook<"runes"> = {
@@ -95,7 +118,7 @@ export const RUNE_LOOK: BranchLook<"runes"> = {
 		"blast-rune": { grid: BLAST_RUNE, palette: RUNE },
 		"binding-rune": { grid: BINDING_RUNE, palette: RUNE },
 		"runic-circle": { grid: RUNIC_CIRCLE, palette: RUNE },
-		"rune-guardian": { grid: RUNE_GUARDIAN, palette: RUNE },
+		valkyrie: { grid: VALKYRIE, palette: HERS },
 	},
 	circle: { palette: RUNE, floor: "D", line: "b", light: "w", corners: 8, skip: 3 },
 	glow: wide("#5878ff", 0.8),

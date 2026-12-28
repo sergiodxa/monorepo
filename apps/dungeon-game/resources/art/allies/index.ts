@@ -27,11 +27,11 @@ import { LLAMA_LOOK } from "./llama";
 import { MAGE_LOOK } from "./mage";
 import { MARBLE_WARRIOR_LOOK } from "./marble-warrior";
 import { RAISED_LOOK } from "./raised";
-import { SENTINEL_LOOK } from "./sentinel";
 import { SHADOW_LOOK } from "./shadow";
 import { STAG_LOOK } from "./stag";
 import { STANDARD_BEARER_LOOK } from "./standard-bearer";
 import { THUNDER_ELEMENTAL_LOOK } from "./thunder-elemental";
+import { VALKYRIE_LOOK } from "./valkyrie";
 import { WARRIOR_LOOK } from "./warrior";
 import { WINGED_MESSENGER_LOOK } from "./winged-messenger";
 import { WOLF_LOOK } from "./wolf";
@@ -53,7 +53,7 @@ export const ALLY_LOOKS = {
 	hawk: HAWK_LOOK,
 	bear: BEAR_LOOK,
 	stag: STAG_LOOK,
-	sentinel: SENTINEL_LOOK,
+	valkyrie: VALKYRIE_LOOK,
 	decoy: DECOY_LOOK,
 	double: DOUBLE_LOOK,
 	"living-armor": LIVING_ARMOR_LOOK,

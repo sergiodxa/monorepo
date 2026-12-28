@@ -31,6 +31,7 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	risen: ["phase", "isBare", "weapon"],
 	guardian: ["phase"],
 	cyclops: ["phase"],
+	valkyrie: ["phase"],
 	minotaur: ["phase"],
 	arachne: ["phase"],
 	hydra: ["phase"],
