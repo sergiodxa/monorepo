@@ -20,13 +20,15 @@ import { isBoss } from "../foes/bosses";
 import { WITHIN_REACH } from "../foes/marks";
 import { mindOf } from "../foes/mind";
 import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
+import { isGreat } from "../foes/stray";
 import { tell } from "../growing";
 import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE } from "../magic/branches/darkness/balance";
+import { leaveSilk } from "../magic/branches/threads/fight";
 import { SPELLBOOK } from "../magic/spells";
 import { isBlocked } from "../movement";
 import { followHit, happen, namedHit } from "../named/named";
-import { joinEffects } from "../weapons/effects";
+import { AILMENTS, joinEffects, slow, wrap } from "../weapons/effects";
 
 import type { Ally, Teammate } from "./state";
 
@@ -69,6 +71,20 @@ function stunOf(ally: Ally): number {
 	return hasEffect(ally, "stun") && ally.stuns <= 0 ? ALLY_EFFECTS.stun : 0;
 }
 
+/** Seconds the silk of an ally holds a foe, which is none while the last one is recent. */
+function holdOf({ form }: Ally, foe: Foe): number {
+	let { wraps } = form;
+	if (wraps === undefined || foe.wrapped !== undefined) return 0;
+	return isGreat(foe) ? wraps.brief : wraps.holds;
+}
+
+/** Leaves silk around a foe a blow has just held, and on the floor under it once the spell has learned to. */
+function weave(game: Game, ally: Ally, foe: Foe, held: number): void {
+	wrap(foe, ally.form.wraps?.again);
+	if (hasEffect(ally, "slow")) slow(foe, held / AILMENTS.slow + ALLY_EFFECTS.slow);
+	if (hasEffect(ally, "area")) leaveSilk(game, foe);
+}
+
 /** Lands a hit of an ally on a foe, and answers whether it got past its shield. */
 export function hitFoe(
 	game: Game,
@@ -87,12 +103,15 @@ export function hitFoe(
 	let part = share * (ally.form.share ?? 1);
 	let power = powerOfAlly(game, ally) * part * named.power;
 	let hit: Hit = { power, direction, damage, effects };
-	let landed = landingWith(game, ally.given, stunOf(ally))(foe, hit, {
+	let held = holdOf(ally, foe);
+	let open = Math.max(stunOf(ally), held);
+	let landed = landingWith(game, ally.given, open)(foe, hit, {
 		bite: bite * part,
 		harm: "ally",
 		spell,
 	});
 	if (!landed) return false;
+	if (held > 0) weave(game, ally, foe, held);
 	followHit(game, foe, named, { damage, power });
 	game.train("magic", ALLY_EARNS, foe);
 	if (ally.met.has(foe)) return true;

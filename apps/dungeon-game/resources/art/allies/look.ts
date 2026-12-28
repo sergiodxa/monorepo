@@ -29,6 +29,8 @@ export interface AllyLook {
 	walk?: { palette: Palette; frames: ReadonlyArray<Grid> };
 	/** What flies off it at a hit, for one that is not of bone or stone. */
 	bits?: ReadonlyArray<string>;
+	/** The color of the thread it leaps along, for one that goes from foe to foe on it instead of as lightning. */
+	thread?: string;
 	/**
 	 * What it carries, by name: what it points with looks to the right, and the rest stands. An ally that
 	 * never walks is drawn whole here, by the side it looks at.

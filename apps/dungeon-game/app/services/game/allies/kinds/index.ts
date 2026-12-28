@@ -16,6 +16,7 @@ import { CYCLOPS } from "./cyclops";
 import { DECOY } from "./decoy";
 import { DOUBLE } from "./double";
 import { FIRE_ELEMENTAL } from "./fire-elemental";
+import { GIANT_SPIDER } from "./giant-spider";
 import { GOLEM } from "./golem";
 import { HAWK } from "./hawk";
 import { ICE_ELEMENTAL } from "./ice-elemental";
@@ -52,6 +53,7 @@ export const ALLIES = {
 	double: DOUBLE,
 	"living-armor": LIVING_ARMOR,
 	cyclops: CYCLOPS,
+	"giant-spider": GIANT_SPIDER,
 } as const satisfies Readonly<Record<string, AllyData>>;
 
 /** One of the allies. */

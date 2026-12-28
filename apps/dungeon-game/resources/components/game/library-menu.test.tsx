@@ -71,7 +71,7 @@ test("tells where the first one came from and where its book is", async () => {
 	expect(placeIn(html, "spark")).toMatch(/floor 12.*chest stays/);
 	expect(placeIn(html, "shard")).toMatch(/shop.*don(&#39;|&#x27;|')t have its book/);
 	expect(placeIn(html, "gust")).toMatch(/Nobody wrote.*in your bag/);
-	expect(html).toContain("3 of 52 collected");
+	expect(html).toContain(`3 of ${SPELLS.length} collected`);
 });
 
 test("marks a branch once its four spells were got", async () => {

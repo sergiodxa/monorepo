@@ -137,6 +137,15 @@ export interface StalkNumbers {
 	veils: number;
 }
 
+/** The silk an ally wraps a foe in with its blow. */
+export interface WrapNumbers {
+	/** Seconds it holds a foe, and a boss or one that fights alone. */
+	holds: number;
+	brief: number;
+	/** Seconds until the same foe can be wrapped again. */
+	again: number;
+}
+
 /** A strike that leaps: how fast it goes at its foe, and how close it passes to a foe to hit. */
 export interface PounceNumbers {
 	/** Pixels each second, for as long as the strike lasts. */
@@ -234,6 +243,8 @@ export interface AllyData {
 	turns?: TurnNumbers;
 	/** How it hides and where it strikes from, for one made of shadow. */
 	stalks?: StalkNumbers;
+	/** How its blows hold a foe, for one that weaves. */
+	wraps?: WrapNumbers;
 	/** How far from the character a foe can be for it to go for one, for an ally that never leaves them. */
 	stays?: number;
 	/** What it does instead of a blow, for one made of light. */

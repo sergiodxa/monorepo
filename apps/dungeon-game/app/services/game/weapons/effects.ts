@@ -149,13 +149,28 @@ export function leave(foe: Foe, effects: HitEffects): void {
 	if (effects.poison !== undefined) poison(foe, effects.poison);
 }
 
+/** Leaves silk around a foe that has just been thrown off balance, for as long as it stays so. */
+export function wrap(foe: Foe, again = 0): void {
+	foe.wrapped = { isHeld: foe.action.kind === "stagger", again };
+}
+
+/** Takes the silk off a foe that moves again, and forgets it once it can be wrapped anew. */
+function unwrap(foe: Foe, seconds: number): void {
+	let { wrapped } = foe;
+	if (wrapped === undefined) return;
+	wrapped.again -= seconds;
+	wrapped.isHeld &&= foe.action.kind === "stagger";
+	if (wrapped.again <= 0 && !wrapped.isHeld) delete foe.wrapped;
+}
+
 /** How much of a step a foe lives through, which is less while it is slowed. */
 export function paceOf(foe: Foe): number {
 	return foe.slowed > 0 ? AILMENTS.slow : 1;
 }
 
-/** Runs the slow, the water and the poison of a foe for a step. The caller removes one left without life. */
+/** Runs the slow, the water, the poison and the silk of a foe for a step. The caller removes one left without life. */
 export function stepAilments(foe: Foe, seconds: number): void {
+	unwrap(foe, seconds);
 	foe.slowed = Math.max(0, foe.slowed - seconds);
 	foe.soaked = Math.max(0, foe.soaked - seconds);
 	if (foe.poisoned <= 0) return;

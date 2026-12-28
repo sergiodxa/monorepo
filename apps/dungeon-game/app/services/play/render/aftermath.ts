@@ -11,8 +11,10 @@ import type { Game } from "~/app/services/game/engine";
 import type { Mark } from "~/app/services/game/foes/mind";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Foe, GameEvent, Room, Vector } from "~/app/services/game/types";
+import type { AllyLook } from "~/resources/art/allies/look";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
+import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 import { EFFECTS } from "~/resources/art/studio/effects";
 
@@ -35,11 +37,12 @@ export interface Burst extends SpellBurst {
 	since: number;
 }
 
-/** A line of lightning between two places. */
+/** A line between two places: of lightning, or a thread for an ally that leaps along one. */
 export interface Line {
 	from: Vector;
 	to: Vector;
 	since: number;
+	isThread?: boolean;
 }
 
 /** What is left of what happened in a room. */
@@ -139,9 +142,10 @@ function show(memory: Memory, time: number): void {
 	for (let event of memory.acts) {
 		let burst = actOf(event, time);
 		if (burst !== null) memory.bursts.push(burst);
-		let { kind, to, x, y } = event;
-		if (kind === "ally-leap" && to !== undefined)
-			memory.lines.push({ from: { x, y }, to, since: time });
+		let { ally, kind, to, x, y } = event;
+		if (kind !== "ally-leap" || to === undefined || ally === undefined) continue;
+		let { thread }: AllyLook = ALLY_LOOKS[ally];
+		memory.lines.push({ from: { x, y }, to, since: time, isThread: thread !== undefined });
 	}
 	memory.acts = [];
 }

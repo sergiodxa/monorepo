@@ -15,6 +15,7 @@ A stunned enemy cannot move, attack or defend itself. It is the best moment to h
 - [[Rock]], [[Ray of Light]] and [[Healing]] once they reach level 5, [[Hurricane]] and [[Rain of Swords]] once they reach level 10, and [[Earthquake]] and [[Runic Circle]] once they reach level 20.
 - Some of your [[Allies]], now and then: a [[Thunder Elemental]] once its spell reaches level 5; a [[Golem (spell)|golem]], a [[Hawk]], a [[Double]] or a [[Cyclops|cyclops]] at level 10; and a [[Skeleton Archer]], a [[Bear]], an [[Ice Elemental]] or a [[Living Armor]] at level 20. A [[Shadow]] and whoever you [[Raise the Fallen|raise]] do it at level 35.
 - The hit that ends an [[Invisibility]] at level 10, and a [[Confusion]] at level 20 as it wears off.
+- The silk of a [[Web]] or of a [[Giant Spider]], which holds an enemy just as still.
 - Heavy hits with the blessing of [[Thor]]: {{fight.THOR.stun}} seconds.
 - Breaking a shield: {{fight.SHIELD_BEARER.broken}} seconds.
 - Letting an enemy that charges run into a wall. Its page says how long it stays there.

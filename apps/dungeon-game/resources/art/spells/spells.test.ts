@@ -29,6 +29,7 @@ import { BLIZZARD, PRISON } from "~/app/services/game/magic/branches/ice/balance
 import { HEALING, SANCTUARY } from "~/app/services/game/magic/branches/light/balance";
 import { STORM } from "~/app/services/game/magic/branches/lightning/balance";
 import { BINDING, BLAST, RING, TRACE } from "~/app/services/game/magic/branches/runes/balance";
+import { SILK, WEB } from "~/app/services/game/magic/branches/threads/balance";
 import { GEYSER } from "~/app/services/game/magic/branches/water/balance";
 import { GALE, HURRICANE, WHIRLWIND } from "~/app/services/game/magic/branches/wind/balance";
 import { SPELLS } from "~/app/services/game/magic/spells";
@@ -160,6 +161,10 @@ describe("what hurts is as wide as it looks", () => {
 		["a geyser", SPELL_ANIMATIONS.geyser.impact, GEYSER.radius],
 		["a wider geyser", SPELL_ANIMATIONS.geyser.wide, GEYSER.wider],
 		["the splash of a cyclops", SPELL_ANIMATIONS.cyclops.slam, STAMP.radius],
+		["a net", SPELL_ANIMATIONS.web.area, WEB.radius],
+		["a wider net", SPELL_ANIMATIONS.web.wide, WEB.wider],
+		["a net that opens", SPELL_ANIMATIONS.web.opens, WEB.radius],
+		["the silk of a giant spider", SPELL_ANIMATIONS["giant-spider"].silk, SILK.radius],
 	])("%s", (_name, animation, radius) => {
 		let share = reachOf(animation) / radius;
 		expect(share).toBeGreaterThan(0.88);

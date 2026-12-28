@@ -19,6 +19,7 @@ They walk slower, take longer to attack and longer to recover, so every opening 
 ## How to slow
 
 - With ice spells once they reach level 5: [[Shard]], [[Blizzard]] and [[Ice Prison]]. With the blessing of [[Skadi]], from their first level.
+- With a [[Needle]] and on a [[Web]], from their first level, and with [[Tied Fates]] and the silk of a [[Giant Spider]] from level 5.
 - With [[Whirlwind]], [[Spikes]], [[Earthquake]], [[Venom Dart]], [[Mist]], [[Eclipse]], [[Binding Rune]] and [[Runic Circle]], also from level 5.
 - By keeping an [[Ice Elemental]] near them, or with the claws of a [[Shadow]] from level 10.
 - With the bites of your [[Wolf (spell)|wolf]] from level 5, and near a [[White Stag]] from level 35.

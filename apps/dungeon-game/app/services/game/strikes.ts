@@ -113,6 +113,7 @@ import { spoilsOf } from "./loot";
 import { isEnchanted } from "./magic/boons";
 import { ECLIPSE } from "./magic/branches/darkness/balance";
 import { forgedHit, isDeflected, noteForged } from "./magic/branches/forge/fight";
+import { shareFate } from "./magic/branches/threads/fight";
 import { takenIn } from "./named/having";
 import {
 	alternates,
@@ -775,6 +776,7 @@ export function hurt(
 					power: power * factor,
 				}),
 		);
+	if (outcome.result !== "stopped") shareFate(game, foe, coming, { bite, harm, spell });
 	let ally = harm === "ally" && spell !== undefined ? calledBy(spell) : null;
 	game.emit(outcome.result === "stopped" || kept < 1 ? "stopped" : "hit", foe, {
 		...(isCritical ? { isCritical } : {}),

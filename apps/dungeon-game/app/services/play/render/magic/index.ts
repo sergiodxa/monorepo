@@ -25,6 +25,7 @@ import { LIGHTNING_DRAWING } from "./lightning";
 import { NATURE_DRAWING } from "./nature";
 import { NECROMANCY_DRAWING } from "./necromancy";
 import { RUNE_DRAWING } from "./runes";
+import { THREAD_DRAWING } from "./threads";
 import { WATER_DRAWING } from "./water";
 import { WIND_DRAWING } from "./wind";
 
@@ -43,6 +44,7 @@ const DRAWINGS: { readonly [Id in keyof Branches]: BranchDrawing<Id> } = {
 	illusion: ILLUSION_DRAWING,
 	forge: FORGE_DRAWING,
 	water: WATER_DRAWING,
+	threads: THREAD_DRAWING,
 };
 
 /** The same drawings, for whoever asks for the parts every branch may have. */

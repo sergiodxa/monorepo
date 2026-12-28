@@ -25,6 +25,7 @@ import { thunderElemental } from "./elementals/thunder";
 import { hunter, spider, sprite, treant, wasp } from "./forest";
 import { golem, imp, salamander, smithShade, stoneGolem, turret } from "./forge";
 import { fallen, frostArcher, wight, wisp } from "./frozen";
+import { giantSpider } from "./giant-spider";
 import { goblin, goblinArcher } from "./goblins";
 import { guardian } from "./guardian";
 import { livingArmor } from "./living-armor";
@@ -88,5 +89,6 @@ export const CREATURES = {
 	forerunner,
 	"living-armor": livingArmor,
 	cyclops,
+	"giant-spider": giantSpider,
 	...STYLE_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

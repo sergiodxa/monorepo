@@ -39,6 +39,7 @@ import { CYCLOPS_DRAWING } from "./cyclops";
 import { DECOY_DRAWING } from "./decoy";
 import { DOUBLE_DRAWING } from "./double";
 import { FIRE_ELEMENTAL_DRAWING } from "./fire-elemental";
+import { GIANT_SPIDER_DRAWING } from "./giant-spider";
 import { GOLEM_DRAWING } from "./golem";
 import { HAWK_DRAWING } from "./hawk";
 import { ICE_ELEMENTAL_DRAWING } from "./ice-elemental";
@@ -75,6 +76,7 @@ export const ALLY_DRAWINGS: { readonly [Kind in AllyKind]: AllyDrawing } = {
 	double: DOUBLE_DRAWING,
 	"living-armor": LIVING_ARMOR_DRAWING,
 	cyclops: CYCLOPS_DRAWING,
+	"giant-spider": GIANT_SPIDER_DRAWING,
 };
 
 /** The size of the bar of life over an ally, in units, and the colors of its light and its edge. */

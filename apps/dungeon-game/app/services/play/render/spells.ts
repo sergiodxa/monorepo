@@ -27,6 +27,7 @@ import { castShadow, hold } from "./brush";
 import { BURN } from "./light";
 import { FADES } from "./magic/drawing";
 import { carriedBy, carriedLights, drawOver, FALLS, SHINES, STANDING, ZONES } from "./magic/index";
+import { drawThread } from "./magic/threads";
 import { FLOOR, shiningMarks } from "./marks";
 import { drawEffectAt } from "./studio";
 import { detailLights } from "./styles/draw";
@@ -146,7 +147,12 @@ function drawMagic(brush: Brush, scene: Scene): void {
 		if (!name.startsWith("blow/") && STANDING[name] === undefined)
 			drawEffectAt(brush, name, { x, y }, { time: time - since, size });
 	}
-	for (let { from, since, to } of lines) {
+	for (let { from, isThread = false, since, to } of lines) {
+		if (isThread) {
+			let at = ({ x, y }: Vector) => ({ x, y: y - 10 });
+			drawThread(brush, at(from), at(to), { isLit: true, sag: 0.3, time });
+			continue;
+		}
 		let step = Math.floor(time * 20);
 		context.globalAlpha = 1 - ((time - since) / LINE_TIME) * 0.5;
 		for (let stroke of lightningBetween([from.x, from.y - 10], [to.x, to.y - 10], step)) {
@@ -209,7 +215,12 @@ export function lightsOf(scene: Scene): SpellLight[] {
 		let size = needsChant(known[0] as SpellId) ? 1 : 0.8;
 		lights.push({ glow: SHINES[name] ?? element, x, y, size });
 	}
-	for (let { to } of lines) lights.push({ glow: "lightning", x: to.x, y: to.y - 10, size: 0.8 });
+	for (let { isThread = false, to } of lines) {
+		let line = isThread
+			? { glow: "threads" as const, size: 0.5 }
+			: ({ glow: "lightning", size: 0.8 } as const);
+		lights.push({ ...line, x: to.x, y: to.y - 10 });
+	}
 	let { chant, field } = game.magic;
 	if (chant !== null) {
 		let glow = SPELLBOOK[chant.spell].element;

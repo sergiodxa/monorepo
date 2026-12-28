@@ -148,3 +148,10 @@ export const TWIN = {
 		shot: { speed: 270, radius: 8, range: 230, spread: 0.1, keeps: 84, holds: true },
 	},
 } as const;
+
+/**
+ * The silk of the giant spider: the seconds it holds a foe, the ones it holds a boss or one that fights
+ * alone, and the
+ * ones until the same foe can be held whole again.
+ */
+export const WRAPS = { holds: 1, brief: 0.5, again: 4 } as const;

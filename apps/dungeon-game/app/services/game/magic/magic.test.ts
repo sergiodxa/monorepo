@@ -677,6 +677,7 @@ describe("every spell", () => {
 		let level = lastLevelOf(spell);
 		let foes = (): Foe[] => [dummy(1, 160, 90), dummy(2, 200, 80), dummy(3, 120, 70)];
 		let [one, other] = [castOnce(spell, level, foes()), castOnce(spell, level, foes())];
+		for (let arena of [one, other]) arena.run(4);
 
 		expect(one.blows).toEqual(other.blows);
 		expect(one.magic.field).toMatchObject({ bolts: [], zones: [], falls: [], storms: [] });

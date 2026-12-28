@@ -16,6 +16,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **El cíclope**: el [[Cíclope]] tira rocas de lejos y le da un pisotón a quien se acerca.
 - **El doble**: el [[Doble]] pelea con el arma que tenés en las manos.
 - **La armadura**: la [[Armadura viviente]] recibe golpes por vos.
+- **La tejedora**: la [[Araña gigante]] envuelve a un enemigo tras otro.
 
 Un [[Señuelo]] también ocupa el lugar de un aliado, pero solo se queda quieto y atrae a los enemigos.
 

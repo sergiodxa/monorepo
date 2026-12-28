@@ -290,6 +290,8 @@ export interface Foe extends Vector {
 	poisoned: number;
 	/** Seconds left until it is dry; `isSoaked` answers whether it is wet now. */
 	soaked: number;
+	/** The silk around it: whether it still holds it, and the seconds until a spider can wrap it again. */
+	wrapped?: { isHeld: boolean; again: number };
 	/** Seconds left of the sign that it has noticed the character; zero while it shows none. */
 	noticed: number;
 	/** Whether a hit it never saw coming woke it, until it turns to the character and shows its sign. */
