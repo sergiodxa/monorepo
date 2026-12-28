@@ -344,14 +344,17 @@ describe("below ground", () => {
 	});
 });
 
-test("a hunt shows the foe it asks for and the floors to look on, and taking it is told to the bestiary", () => {
+test("a hunt shows the foe it asks for, and the floors to look on once one was met", () => {
 	let progress = progressWith({ deepest: 20 });
 	let board = () => countersFor("guild", progress).flatMap(({ offers }) => offers);
 	let hunt = () => board().find(({ foe }) => foe !== undefined);
 	while (hunt() === undefined) progress.day++;
 	let { foe, icon, note } = hunt()!;
 	expect(icon).toBeUndefined();
-	expect(note).toMatch(/^(Found on floors? \d|Not on any floor)/);
+	expect(note).not.toMatch(/floor/);
+	progress.bestiary.pages = [{ species: foe!, met: [], beaten: 0, champions: 0 }];
+	expect(hunt()!.note).toMatch(/^(Found on floors? \d|Not on any floor)/);
+	progress.bestiary.pages = [];
 	expect(isSuccess(hunt()!.run(progress))).toBe(true);
 	expect(progress.bestiary.asked).toEqual([foe]);
 	expect(board().find(({ id }) => id === "hand-in")!.foe).toBe(foe);

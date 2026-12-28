@@ -77,7 +77,7 @@ import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import type { PriceWords } from "./item-words";
 
-import { whereText } from "./bestiary-words";
+import { knownOf, whereText } from "./bestiary-words";
 import { HAND_ORDER, noteOf, priceWords, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
 
@@ -274,7 +274,7 @@ function dueText(t: I18n["t"], { day }: Progress, { due }: Pick<Job, "due">): st
 	return due <= day ? t("jobs.dueToday") : t("jobs.due", { day: due });
 }
 
-/** What a job is about: the kind of foe it asks for, with where to find it, and its last day. */
+/** What a job is about: where to find the kind of foe it asks for, once one was met, and its last day. */
 export function jobText(
 	t: I18n["t"],
 	seed: number,
@@ -283,7 +283,8 @@ export function jobText(
 ): string {
 	let { goal } = job;
 	let last = dueText(t, progress, job);
-	return goal.kind === "hunt" ? `${whereText(t, seed, progress, goal.species)} ${last}` : last;
+	if (goal.kind !== "hunt" || knownOf(progress, goal.species) !== "met") return last;
+	return `${whereText(t, seed, progress, goal.species)} ${last}`;
 }
 
 /** What shows beside a job: the foe it asks for, or the drawing of its kind. */
