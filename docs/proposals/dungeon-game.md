@@ -1327,6 +1327,32 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   notice counts them, and they wait in the pause. Each adventurer knows certain floors.
 - The Guild can post jobs to contain an outbreak.
 
+### Kings and taken floors
+
+**Agreed**
+
+- Some species have a king, as the goblins and the orcs do. Kings turn up now and then, and summon ordinary
+  foes of their species to serve them.
+- Some floors are taken by one species. Every room holds it, and its king waits at the stairs down.
+- While the king stands, the rooms that were cleared fill again. Once it falls, no more come.
+- Some rooms bring far more foes than now, some of which multiply, so they are a place to gain experience.
+
+**Proposed**
+
+- A taken floor stays taken until its king falls. An outbreak is different: it ends by itself, and has no king.
+- The rooms fill again when the character leaves them, as only the room the character is in moves.
+- The king calls with a horn, which is the warning, and a hit cuts the call short. It keeps up to ten servants
+  at once, and is open to blows right after calling.
+- What a king summons gives experience, but no crystals, parts or equipment, so the economy holds. The king
+  leaves a good piece of equipment, a gem and a large crystal.
+- The stairs down open when the king falls, as a boss's do. The stairs up are always open.
+- Hordes come in halls, rooms of two screens by two where the view follows the character, as it does in the
+  cities. About 30 foes are in sight at once and more keep arriving, up to 100 or more in all.
+- Most foes of a horde fall to one hit, and only a few of them attack at the same time.
+- A room of today holds 100 foes at 60 frames a second on a computer, but past 30 the character cannot be seen
+  among them. An iPad has not been measured.
+- Halls come only on taken floors, so the other floors stay as their seed made them.
+
 ### Wanderers
 
 **Agreed**
