@@ -73,9 +73,10 @@ export function onMouseDown(event: MouseEvent, { input }: Play): void {
 	}
 }
 
-/** Sounds the pointer of a menu as it moves, and tells its screen which button it is on. */
+/** Sounds the pointer of a menu as it moves, and tells its screen which control it is on. */
 export function onFocus(event: Event, { screens, sounds }: Play): void {
 	if (!(event.target instanceof Element) || !event.target.matches("dialog *")) return;
 	sounds.play("cursor", 0.3);
-	if (event.target instanceof HTMLButtonElement) screens.point(event.target);
+	if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement)
+		screens.point(event.target);
 }

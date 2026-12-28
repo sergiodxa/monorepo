@@ -10,18 +10,20 @@ import { isFailure, wrap } from "@sdxc/result";
 
 import type { Look } from "~/app/services/game/look";
 import type { Facing } from "~/app/services/game/types";
-import type { Wardrobe } from "~/resources/art/artwork";
+import type { StandPictures } from "~/resources/art/artwork";
 
 import { Game } from "~/app/services/game/engine";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { newProgress } from "~/app/services/game/start";
-import { createWardrobe } from "~/resources/art/artwork";
+import { createStand } from "~/resources/art/artwork";
 
+import type { LookPart } from "./look-parts";
 import type { Play } from "./play";
 import type { Slot } from "./slots";
 
 import { GAMES_ID } from "./games";
 import { LESSONS } from "./lessons";
+import { isSameLook, pickLook } from "./look-parts";
 import { randomLook } from "./random-look";
 import { STYLES_ID, TITLE_ID } from "./screen";
 import { isOpenable, lastSlot, rememberSlot } from "./slots";
@@ -31,8 +33,16 @@ export const CREATION_ID = "character-creation";
 
 /** A character being created. */
 interface Draft {
+	/** The look the player keeps, which the game begins with. */
 	look: Look;
-	wardrobe: Wardrobe;
+	/** The look with the option under the frame in it, while the player has not kept it. */
+	tried: Look | null;
+	/** The character in the one tried on, or else in the one kept. */
+	pictures: StandPictures;
+	/** The part of the look the pointer is on in the list, whose options are in sight. */
+	part: LookPart;
+	/** Whether the pointer is among those options instead of on the list. */
+	isOpen: boolean;
 	/** The side the player turned them to, or null while they turn on their own. */
 	facing: Facing | null;
 	/** The looks that random ones took the place of, the last one at the end. */
@@ -44,6 +54,8 @@ export class Entrance {
 	/** The character being created, apart from the saved one until the player begins. */
 	draft: Draft | null = null;
 	#play: Play;
+	/** The look drawn last, or on its way. */
+	#drawn: Look = DEFAULT_LOOK;
 
 	/** Leads to the game of a page. */
 	constructor(play: Play) {
@@ -97,20 +109,60 @@ export class Entrance {
 	 */
 	async prepare(): Promise<boolean> {
 		if (this.draft !== null) return false;
-		let dressed = await wrap(() => createWardrobe(DEFAULT_LOOK));
+		let dressed = await wrap(() => createStand(DEFAULT_LOOK));
 		if (isFailure(dressed) || this.draft !== null) return false;
-		this.draft = { look: DEFAULT_LOOK, wardrobe: dressed.data, facing: null, past: [] };
+		this.#drawn = DEFAULT_LOOK;
+		this.draft = {
+			look: DEFAULT_LOOK,
+			tried: null,
+			pictures: dressed.data,
+			part: "hair",
+			isOpen: false,
+			facing: null,
+			past: [],
+		};
 		await this.#play.update();
 		return true;
 	}
 
-	/** Gives the character being created another look. */
+	/** Gives the character being created another look, in place of whatever was tried on. */
 	async change(look: Look): Promise<void> {
-		if (this.draft === null || look === this.draft.look) return;
-		this.draft = { ...this.draft, look };
-		let wardrobe = await this.#play.dresser.dress(() => createWardrobe(look));
-		if (wardrobe === null || this.draft === null) return;
-		this.draft = { ...this.draft, look, wardrobe };
+		if (this.draft === null) return;
+		this.draft = { ...this.draft, look, tried: null };
+		await this.#dress();
+	}
+
+	/**
+	 * Takes the pointer to the list, on one of its parts or on none, which leaves the options of the last one
+	 * in sight. What was only tried on is dropped.
+	 */
+	async point(part: LookPart | null): Promise<void> {
+		if (this.draft === null) return;
+		this.draft = { ...this.draft, part: part ?? this.draft.part, isOpen: false, tried: null };
+		await this.#dress();
+	}
+
+	/** Takes the pointer to the options of a part, trying on the one it is on, if it is on any. */
+	async tryOn(part: LookPart, value: string | null): Promise<void> {
+		if (this.draft === null) return;
+		let tried = value === null ? null : pickLook(this.draft.look, part, value);
+		this.draft = { ...this.draft, part, isOpen: true, tried };
+		await this.#dress();
+	}
+
+	/**
+	 * Shows the choices at once, and the character in what they wear now as soon as it is drawn, unless it
+	 * already is. The look drawn before stays meanwhile.
+	 */
+	async #dress(): Promise<void> {
+		void this.#play.update();
+		if (this.draft === null) return;
+		let look = this.draft.tried ?? this.draft.look;
+		if (isSameLook(look, this.#drawn)) return;
+		this.#drawn = look;
+		let pictures = await this.#play.dresser.dress(() => createStand(look));
+		if (pictures === null || this.draft === null) return;
+		this.draft = { ...this.draft, pictures };
 		void this.#play.update();
 	}
 

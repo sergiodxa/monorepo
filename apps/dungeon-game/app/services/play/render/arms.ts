@@ -7,7 +7,7 @@
  */
 
 import type { Facing, Gear, Hero, Vector } from "~/app/services/game/types";
-import type { Arms, HeroPictures } from "~/resources/art/artwork";
+import type { Arms, StandPictures } from "~/resources/art/artwork";
 import type { Picture } from "~/resources/art/sprite";
 import type { Held, Stance } from "~/resources/art/wield";
 
@@ -90,7 +90,7 @@ function drawObject(
 
 /** What a portrait shows. */
 export interface Portrait {
-	pictures: HeroPictures;
+	pictures: StandPictures;
 	/** What it holds with the drawings of it, or nothing for empty hands. */
 	held?: { arms: Arms; gear: Gear } | undefined;
 	/** The side it faces. */

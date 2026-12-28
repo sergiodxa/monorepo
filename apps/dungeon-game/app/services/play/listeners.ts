@@ -36,7 +36,7 @@ function onKeyDown(event: KeyboardEvent, play: Play): void {
 		let isHeld = event.repeat && event.key === "Enter";
 		let isUsed = !isWriting(event) && screens.holdByKey(dialog, event.code, event.repeat);
 		if (isHeld || isBack || isUsed || steerMenuWithKey(dialog, event.code)) event.preventDefault();
-		if (isBack && !event.repeat) screens.goBack(dialog);
+		if (isBack && !event.repeat) screens.retreat(dialog);
 		return;
 	}
 	if (screens.openByKey(event.code, event.repeat)) event.preventDefault();

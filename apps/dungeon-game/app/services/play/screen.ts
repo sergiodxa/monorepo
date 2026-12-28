@@ -49,6 +49,9 @@ export interface ScreenButton {
 	touch: TouchTarget;
 }
 
+/** What the pointer of a menu can be on. */
+export type Control = HTMLButtonElement | HTMLInputElement;
+
 /** A screen of the game. */
 export interface Screen {
 	/** The id of its dialog. */
@@ -61,6 +64,8 @@ export interface Screen {
 	isCalled?(play: Play): boolean;
 	/** Gets it ready, right before it is on the page. */
 	opened?(play: Play): void;
+	/** Goes back to what was before inside it, answering false when only leaving it is left. */
+	stepBack?(play: Play): boolean;
 	/** Answers the player going back from it, once its dialog is closed. */
 	left?(play: Play): void;
 	/** What each `intent` of its buttons does, the ones of its questions included. No two screens share one. */
@@ -69,8 +74,8 @@ export interface Screen {
 	offer?(play: Play, id: string): void;
 	/** Takes the offer under the pointer with the button of a hand, which holds it there at once. */
 	hold?(play: Play, id: string, hand: Hand): void;
-	/** Answers the pointer moving to one of its buttons. */
-	point?(play: Play, button: HTMLButtonElement): void;
+	/** Answers the pointer moving to one of its controls. */
+	point?(play: Play, control: Control): void;
 	/** Answers a change of one of its fields. */
 	change?(play: Play, field: HTMLInputElement): void;
 	/** Whether there is nothing behind it to go back to. */

@@ -48,3 +48,37 @@ test("keeps the side the player turned the character to while the look changes",
 
 	expect(entrance.draft).toMatchObject({ facing: "up", look: { hair: "braids" } });
 });
+
+test("draws the character in what it tries on, and in the look kept once the pointer leaves", async () => {
+	let entrance = await creating();
+	let plain = entrance.draft!.pictures;
+	await entrance.tryOn("hair", "braids");
+	let tried = entrance.draft!.pictures;
+
+	expect(entrance.draft).toMatchObject({
+		look: DEFAULT_LOOK,
+		tried: { hair: "braids" },
+		isOpen: true,
+	});
+	expect(tried).not.toBe(plain);
+	await entrance.point("hairColor");
+	expect(entrance.draft).toMatchObject({
+		look: DEFAULT_LOOK,
+		tried: null,
+		part: "hairColor",
+		isOpen: false,
+	});
+	expect(entrance.draft!.pictures).not.toBe(tried);
+});
+
+test("shows the last option of several tried on in a row", async () => {
+	let entrance = await creating();
+	void entrance.tryOn("hair", "braids");
+	void entrance.tryOn("hair", "afro");
+	await entrance.tryOn("hair", "tousled");
+	let last = entrance.draft!.pictures;
+	await entrance.change({ ...DEFAULT_LOOK, hair: "tousled" });
+
+	expect(entrance.draft).toMatchObject({ look: { hair: "tousled" }, tried: null });
+	expect(entrance.draft!.pictures).toBe(last);
+});

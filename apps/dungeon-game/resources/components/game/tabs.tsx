@@ -20,15 +20,13 @@ namespace Tabs {
 		label: string;
 		sections: ReadonlyArray<{ id: string; name: string }>;
 		value: string;
-		/** Whether the screen opens with the focus here, on the part that is open. */
-		autofocus?: boolean;
 	}
 }
 
 /** Shows the names of the parts, side by side. Left and right move between them. */
 export function Tabs(handle: Handle<Tabs.Props>) {
 	return () => {
-		let { autofocus = false, label, sections, value } = handle.props;
+		let { label, sections, value } = handle.props;
 		return (
 			<fieldset
 				data-tabs
@@ -70,7 +68,6 @@ export function Tabs(handle: Handle<Tabs.Props>) {
 							name="section"
 							value={section.id}
 							checked={section.id === value}
-							autofocus={autofocus && section.id === value}
 							mix={css({
 								position: "absolute",
 								inset: "0",

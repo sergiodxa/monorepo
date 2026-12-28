@@ -60,6 +60,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The passage between the two stairs of a floor is now the mouth of a cave in the far wall, and no longer a loose hole in the middle of the floor. It is in the same place on every floor, safe zones included.
 - Leaving is a straight walk again: hold left, and you go through the passage and up the stairs of one floor after another, without going up to the wall. Hold right to go down the same way. To make room for the passage, the carrier of the safe zones is now next to the stall.
 - The pause has a new choice, **Jobs**: it shows the job of the Guild with its drawing, how much is done, where to find it, how many days are left and what it pays, and the favors you said yes to as well. They used to be in the journal.
+- The screen where you create a character has a list with every part of its look. Go down it to see what each one offers, press one to choose, and your character tries on whatever you go over before you keep it. See [[Your character]].
 
 **Fixed**
 

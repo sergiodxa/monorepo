@@ -88,11 +88,15 @@ export function frontMenu(): HTMLDialogElement | null {
 	return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1) ?? null;
 }
 
-/** The controls the focus stops at; of each list of radio buttons, only the one picked. */
+/**
+ * The controls the focus stops at; of each list of radio buttons, only the one picked. What is inside
+ * `data-resting` is on show for now, and only a press or a finger reaches it.
+ */
 function stopsOf(root: HTMLElement): HTMLElement[] {
 	let controls = root.querySelectorAll<HTMLElement>("button, input, summary, select, a[href]");
 	return [...controls].filter((control) => {
-		if (control.matches("[data-beside]")) return false;
+		if (control.matches("[data-beside]") || control.closest("[data-resting]") !== null)
+			return false;
 		if (control.closest("[hidden]") !== null || control.matches(":disabled")) return false;
 		if (control.matches("details:not([open]) :not(summary)")) return false;
 		return !(control instanceof HTMLInputElement) || control.type !== "radio" || control.checked;
@@ -277,6 +281,13 @@ export function settleFocus(selector: string): void {
 	let next = menu.querySelector<HTMLElement>(selector);
 	if (next === null) moveFocus(menu, 0);
 	else next.focus({ focusVisible: true });
+}
+
+/** Puts the pointer on the control of the menu in front that matches. */
+export function pointTo(selector: string): void {
+	let control = frontMenu()?.querySelector<HTMLElement>(selector);
+	control?.focus({ focusVisible: true });
+	control?.scrollIntoView({ block: "nearest" });
 }
 
 /** How fast the right stick moves what does not fit in a menu, in heights of it for each second. */

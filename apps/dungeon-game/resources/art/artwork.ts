@@ -96,6 +96,9 @@ export interface HeroPictures extends Readonly<
 	fist: Picture;
 }
 
+/** What a character needs to stand in a window, on each of its sides. */
+export type StandPictures = Pick<HeroPictures, "walk" | "fist">;
+
 /** A character as dressed, without body armor, and in one flat color for the instant of a hit. */
 export interface Wardrobe {
 	armored: HeroPictures;
@@ -153,6 +156,19 @@ export async function createWardrobe(look: Look, outfit: Outfit = FIRST_OUTFIT):
 		renderHero(look, outfit, white),
 	]);
 	return { armored, bare, flash };
+}
+
+/**
+ * Renders only a new character standing, from each side. It takes a small part of what a whole wardrobe does,
+ * so a look can be tried on as fast as the player goes from one to the next.
+ */
+export async function createStand(look: Look): Promise<StandPictures> {
+	let { walk } = heroFrames(look, FIRST_OUTFIT);
+	let palette = heroPalette(look, FIRST_OUTFIT);
+	let [down, side, up, fist] = await Promise.all(
+		[walk.down[0]!, walk.side[0]!, walk.up[0]!, FIST].map((grid) => render({ grid, palette })),
+	);
+	return { walk: { down: [down!], side: [side!], up: [up!] }, fist: fist! };
 }
 
 /** How many floors share a set of colors before the next one. */

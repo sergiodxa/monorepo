@@ -8,13 +8,19 @@
 
 import type { Handle } from "remix/component";
 
-import type { Screen, ScreenProps } from "~/app/services/play/screen";
+import type { Look } from "~/app/services/game/look";
+import type { Entrance } from "~/app/services/play/entrance";
+import type { LookPart } from "~/app/services/play/look-parts";
+import type { Play } from "~/app/services/play/play";
+import type { Control, Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { CREATION_ID } from "~/app/services/play/entrance";
+import { pointTo } from "~/app/services/play/focus";
+import { LOOK_PARTS, partNamed, pickLook } from "~/app/services/play/look-parts";
 import { RUN_ID } from "~/app/services/play/run";
 
-import { CharacterCreation } from "../character-creation";
-import { pickLook } from "../look-editor";
+import { CharacterCreation, PART_INTENT } from "../character-creation";
+import { KEEP_INTENT, LIST_INTENT } from "../look-editor";
 import { SIDES } from "../turntable";
 
 /** Shows the character being created, while there is one. */
@@ -28,31 +34,89 @@ export function CreationView(handle: Handle<ScreenProps>) {
 				id={id}
 				t={play.t}
 				look={draft.look}
-				wardrobe={draft.wardrobe}
+				tried={draft.tried}
+				pictures={draft.pictures}
+				part={draft.part}
+				isOpen={draft.isOpen}
 				facing={draft.facing}
+				device={play.overlay.shown.device}
 				hasPast={draft.past.length > 0}
 			/>
 		);
 	};
 }
 
+/** Goes into the options of a part, with the pointer on the one in use. */
+async function openPart(play: Play, part: LookPart): Promise<void> {
+	void play.entrance.tryOn(part, null);
+	await play.update();
+	pointTo(`[data-part="${part}"][aria-checked="true"]`);
+}
+
+/** Goes back to the row of the part that is open, answering whether one was. */
+function closePart(play: Play): boolean {
+	let { draft } = play.entrance;
+	if (draft === null || !draft.isOpen) return false;
+	let { part } = draft;
+	void play.entrance.point(part);
+	void play.update().then(() => pointTo(`button[value="${PART_INTENT}${part}"]`));
+	return true;
+}
+
+/** Follows the pointer: an option is tried on, and the rest of what is beside the list tries on nothing. */
+function followPointer({ entrance }: Play, control: Control): void {
+	if (entrance.draft === null || control.name === "facing") return;
+	let part = partNamed(control.dataset.part);
+	if (part !== null) void entrance.tryOn(part, control.dataset.value ?? null);
+	else if (control.type === "checkbox" || control.value === LIST_INTENT)
+		void entrance.tryOn(entrance.draft.part, null);
+	else void entrance.point(partNamed(control.value.slice(PART_INTENT.length)));
+}
+
+/** Keeps the option of a button, with the pointer on it whatever pressed it. */
+function keep({ entrance }: Play, button: HTMLButtonElement): void {
+	if (button !== document.activeElement) button.focus();
+	let { part, value } = button.dataset;
+	if (entrance.draft === null || part === undefined || value === undefined) return;
+	void entrance.change(pickLook(entrance.draft.look, part, value));
+}
+
+/** Changes the whole look at once from the list, so no option stays under the frame. */
+function redraw({ entrance }: Play, button: HTMLButtonElement, how: "shuffle" | "restore"): void {
+	if (button !== document.activeElement) button.focus();
+	void entrance[how]();
+}
+
+/**
+ * Puts on or takes off one of the details that go with anything. It goes by the look and not by the switch,
+ * which the page may have written again since it was pressed.
+ */
+function flip(entrance: Entrance, name: string): void {
+	if (entrance.draft === null) return;
+	let { look } = entrance.draft;
+	void entrance.change(pickLook(look, name, look[name as keyof Look] !== true));
+}
+
 /** The creation of a character. */
 export const CREATION_SCREEN: Screen = {
 	id: CREATION_ID,
 	View: CreationView,
+	stepBack: closePart,
 	left: ({ entrance }) => entrance.forget(),
-	change: ({ entrance }, { checked, name, type, value }) => {
-		if (entrance.draft === null) return;
-		let side = SIDES.find((one) => name === "facing" && one === value);
+	point: followPointer,
+	change: ({ entrance }, field) => {
+		let side = SIDES.find((one) => field.name === "facing" && one === field.value);
 		if (side !== undefined) entrance.turn(side);
-		else {
-			let picked = type === "checkbox" ? checked : value;
-			void entrance.change(pickLook(entrance.draft.look, name, picked));
-		}
+		else if (field.type === "checkbox") flip(entrance, field.name);
 	},
 	intents: {
-		shuffle: ({ entrance }) => void entrance.shuffle(),
-		restore: ({ entrance }) => void entrance.restore(),
+		...Object.fromEntries(
+			LOOK_PARTS.map((part) => [PART_INTENT + part, (play: Play) => void openPart(play, part)]),
+		),
+		[KEEP_INTENT]: keep,
+		[LIST_INTENT]: closePart,
+		shuffle: (play, button) => redraw(play, button, "shuffle"),
+		restore: (play, button) => redraw(play, button, "restore"),
 		begin: ({ run, screens }) => {
 			run.choose();
 			void screens.open(RUN_ID);

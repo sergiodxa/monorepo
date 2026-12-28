@@ -60,6 +60,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El pasadizo entre las dos escaleras de un piso es ahora la boca de una cueva en la pared del fondo, y ya no un hueco suelto en medio del piso. Está en el mismo lugar en todos los pisos, también en las zonas seguras.
 - Salir vuelve a ser caminar derecho: mantené la izquierda y pasás por el pasadizo y por la escalera de un piso tras otro, sin subir hasta la pared. Para bajar es igual, hacia la derecha. Para hacerle lugar al pasadizo, el transporte de las zonas seguras está ahora junto al puesto.
 - La pausa tiene una opción nueva, **Trabajos**: muestra el trabajo del Gremio con su dibujo, cuánto llevás, dónde encontrarlo, cuántos días quedan y cuánto paga, y también los favores que aceptaste. Antes estaban en el diario.
+- La pantalla donde creás tu personaje tiene una lista con cada parte de su aspecto. Recorrela para ver qué ofrece cada una, apretá una para elegir, y tu personaje se prueba cada opción por la que pasás antes de que te la quedes. Mirá [[Tu personaje]].
 
 **Arreglado**
 

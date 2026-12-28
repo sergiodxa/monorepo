@@ -12,7 +12,7 @@ import { css, ref } from "remix/component";
 
 import type { Facing } from "~/app/services/game/types";
 import type { Portrait } from "~/app/services/play/render/arms";
-import type { HeroPictures } from "~/resources/art/artwork";
+import type { StandPictures } from "~/resources/art/artwork";
 
 import { drawPortrait } from "~/app/services/play/render/arms";
 import { KEEPER } from "~/resources/art/keeper";
@@ -36,7 +36,7 @@ const STONE = ["#0a0818", "#2c3270", "#3c4690"] as const;
 
 namespace Figure {
 	export interface Props {
-		pictures: HeroPictures;
+		pictures: StandPictures;
 		/** What it holds, with the drawings of it. Without them its hands are empty. */
 		held?: Portrait["held"];
 		/**
@@ -96,7 +96,7 @@ export function Figure(handle: Handle<Figure.Props>) {
 
 	handle.signal.addEventListener("abort", () => clearTimeout(timer));
 
-	let shown: HeroPictures | null = null;
+	let shown: StandPictures | null = null;
 	return () => {
 		let { pictures, scale } = handle.props;
 		handle.queueTask(() => {

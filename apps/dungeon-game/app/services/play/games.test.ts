@@ -24,6 +24,7 @@ import { Run } from "./run";
 
 vi.mock("~/resources/art/artwork", () => ({
 	createArtwork: async () => ({ stratumOf: () => null }),
+	createStand: async () => ({ walk: { down: [] } }),
 	createWardrobe: async () => ({
 		armored: { walk: { down: [] } },
 		bare: { walk: { down: [] } },

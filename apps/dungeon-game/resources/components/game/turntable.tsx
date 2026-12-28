@@ -1,6 +1,7 @@
 /**
  * The character on a stone that turns, as large as the screen lets it be. It turns on its own until the
- * player does it: left and right turn it by a quarter, and so does pressing either half of it.
+ * player does it: left and right turn it by a quarter from any button of the screen, and so does pressing
+ * either half of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,7 +13,7 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Facing } from "~/app/services/game/types";
-import type { HeroPictures } from "~/resources/art/artwork";
+import type { StandPictures } from "~/resources/art/artwork";
 
 import { NARROW, SIDEWAYS } from "~/app/services/play/page";
 
@@ -34,7 +35,7 @@ const UNDER = 5;
 
 namespace Turntable {
 	export interface Props {
-		pictures: HeroPictures;
+		pictures: StandPictures;
 		/** The side it stays on, or null while it turns on its own. */
 		facing: Facing | null;
 		t: I18n["t"];
@@ -48,6 +49,7 @@ export function Turntable(handle: Handle<Turntable.Props>) {
 		let at = SIDES.indexOf(facing ?? "down");
 		return (
 			<fieldset
+				data-tabs
 				aria-label={t("create.turn")}
 				mix={css({
 					position: "relative",
@@ -65,7 +67,7 @@ export function Turntable(handle: Handle<Turntable.Props>) {
 					"&:focus-within": { background: INK.row, color: "#ffffff" },
 					"& > canvas": { marginBlockEnd: px(-UNDER * 3) },
 					[NARROW]: { "--figure-scale": "2.5", "& > canvas": { marginBlockEnd: px(-UNDER * 2) } },
-					[SIDEWAYS]: { "--figure-scale": "2", "& > canvas": { marginBlockEnd: px(-UNDER * 2) } },
+					[SIDEWAYS]: { "--figure-scale": "2.5", "& > canvas": { marginBlockEnd: px(-UNDER * 2) } },
 				})}
 			>
 				<Figure pictures={pictures} scale={3} turns facing={facing ?? undefined} />

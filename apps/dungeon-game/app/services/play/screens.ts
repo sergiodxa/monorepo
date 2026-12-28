@@ -9,7 +9,7 @@
 import type { Hand } from "~/app/services/game/types";
 
 import type { Play } from "./play";
-import type { Screen } from "./screen";
+import type { Control, Screen } from "./screen";
 
 import { frontMenu, OFFER_INTENT, steerMenu } from "./focus";
 import { HAND_BUTTONS, isMenuKey, PAD } from "./input";
@@ -105,6 +105,11 @@ export class Screens {
 		screen?.left?.(this.#play);
 	}
 
+	/** Answers the button that goes back: a step inside the screen when there is one, or else out of it. */
+	retreat(dialog: HTMLDialogElement): void {
+		if (this.#of(dialog)?.stepBack?.(this.#play) !== true) this.goBack(dialog);
+	}
+
 	/** Whether a key goes back from a dialog: the ones of every menu, and the one that opened it. */
 	isWayBack(dialog: HTMLDialogElement, code: string): boolean {
 		return isMenuKey(code) || this.#of(dialog)?.button?.keys.includes(code) === true;
@@ -116,7 +121,7 @@ export class Screens {
 		let isStart = moves.has(PAD.options);
 		let isOwn = screen?.button !== undefined && moves.has(screen.button.pad);
 		let isBack = moves.has(PAD.circle) || isOwn || (isStart && screen?.isPause === true);
-		if (isBack) this.goBack(dialog);
+		if (isBack) this.retreat(dialog);
 		else if (isStart && screen?.isFirst === true) steerMenu(dialog, new Set([PAD.cross]));
 		else {
 			steerMenu(dialog, moves);
@@ -148,9 +153,9 @@ export class Screens {
 		this.#of(dialog)?.offer?.(this.#play, id);
 	}
 
-	/** Tells a screen that the pointer moved to one of its buttons. */
-	point(button: HTMLButtonElement): void {
-		this.#of(button.closest("dialog"))?.point?.(this.#play, button);
+	/** Tells a screen that the pointer moved to one of its controls. */
+	point(control: Control): void {
+		this.#of(control.closest("dialog"))?.point?.(this.#play, control);
 	}
 
 	/** Passes on a change of a field to the screen it is on. */

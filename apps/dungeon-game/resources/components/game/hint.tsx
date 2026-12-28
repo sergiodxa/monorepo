@@ -399,3 +399,37 @@ export function Hint(handle: Handle<Hint.Props>) {
 		);
 	};
 }
+
+/** What a menu understands on every device: pressing what the pointer is on, and going back. */
+const MENU_BUTTONS = {
+	accept: { key: "Enter", pad: { grid: CROSS, palette: PAD_PAINT, label: "✕" } },
+	back: { key: "Esc", pad: SPELL_CAPS[2] },
+} as const;
+
+namespace MenuHint {
+	export interface Props {
+		does: keyof typeof MENU_BUTTONS;
+		device: Device;
+		/** What it does here. */
+		children: RemixNode;
+	}
+}
+
+/** Shows a button of the menus and its use, or nothing under a finger, which presses things themselves. */
+export function MenuHint(handle: Handle<MenuHint.Props>) {
+	return () => {
+		let { children, device, does } = handle.props;
+		if (device === "touch") return null;
+		let { key, pad } = MENU_BUTTONS[does];
+		return (
+			<span mix={css({ display: "flex", gap: px(4) })}>
+				{device === "keyboard" ? (
+					<Cap>{key}</Cap>
+				) : (
+					<PixelIcon grid={pad.grid} palette={pad.palette} label={pad.label} />
+				)}
+				<span>{children}</span>
+			</span>
+		);
+	};
+}
