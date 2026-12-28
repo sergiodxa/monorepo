@@ -22,6 +22,7 @@ They walk slower, take longer to attack and longer to recover, so every opening 
 - With a [[Needle]] and on a [[Web]], from their first level, and with [[Tied Fates]] and the silk of a [[Giant Spider]] from level 5.
 - With [[Two Doors]] from level 5, for whoever comes out of one.
 - With [[Whirlwind]], [[Spikes]], [[Earthquake]], [[Venom Dart]], [[Mist]], [[Eclipse]], [[Binding Rune]] and [[Runic Circle]], also from level 5.
+- With a [[Magnet]] that closes, from level 10.
 - By keeping an [[Ice Elemental]] near them, or with the claws of a [[Shadow]] from level 10.
 - With the bites of your [[Wolf (spell)|wolf]] from level 5, and near a [[White Stag]] from level 35.
 - With the spit and the steps of a [[Celestial Llama]] from level 10.

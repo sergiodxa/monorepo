@@ -37,6 +37,7 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 - ![](/images/items/branch-body.png) **Body** is for whoever fights up close: [[Far Fist]], [[Hard Skin]], [[Frenzy]] and [[Castor]], who fights beside you.
 - ![](/images/items/branch-sound.png) **Sound** hurts little and stuns a lot: [[Echo]], [[Boom]], [[Resonance]] and the [[Celestial Llama]], which fights beside you.
 - ![](/images/items/branch-energy.png) **Energy** is magic of no element, worth the same against everybody: [[Energy Orb]], [[Energy Beam]], [[Overflow]] and the [[Energy Spirit]], which fights beside you.
+- ![](/images/items/branch-metal.png) **Metal** gets through armor and moves enemies around: [[Nail]], [[Chains]], [[Magnet]] and the [[Iron Beast]], which fights beside you.
 
 You can mix branches as you like: knowing one spell of a branch asks nothing of the others.
 

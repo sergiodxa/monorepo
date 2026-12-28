@@ -22,6 +22,7 @@ Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un 
 - **El guerrero de mármol**: el [[Guerrero de mármol]] se queda entre los enemigos y vos.
 - **El boxeador**: [[Cástor]] pelea contra el enemigo que vos golpeás.
 - **La llama**: la [[Llama celestial]] escupe de lejos y aturde con sus pasos.
+- **La bestia**: la [[Bestia de hierro]] embiste en línea recta y le pega a todo el que está en el camino.
 
 Un [[Señuelo]] también ocupa el lugar de un aliado, pero solo se queda quieto y atrae a los enemigos.
 
@@ -52,7 +53,7 @@ Cuando al aliado le queda más o menos un tercio de la vida y su hechizo está l
 
 ## Cómo caen
 
-Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cerca, y se vuelven primero hacia el oso y el gólem, después hacia el guerrero de mármol y la armadura viviente y después hacia el guerrero. Los jefes les prestan menos atención. Un aliado muestra una pequeña barra de vida por un rato después de cada golpe, y su cara está al lado de tu maná.
+Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cerca, y se vuelven primero hacia el oso y el gólem, después hacia el guerrero de mármol, la armadura viviente y la bestia de hierro, y después hacia el guerrero. Los jefes les prestan menos atención. Un aliado muestra una pequeña barra de vida por un rato después de cada golpe, y su cara está al lado de tu maná.
 
 - Si lanzás el hechizo otra vez, llega un aliado nuevo con toda la vida. El anterior se va. Durante una pelea podés hacerlo cuando el aliado está por caer, y en cualquier momento si no hay enemigos.
 - La vida no vuelve sola, salvo la de tus animales cerca de un [[Ciervo blanco]] y la de todos cerca de un [[Portaestandarte]].

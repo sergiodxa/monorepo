@@ -37,6 +37,7 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - ![](/images/items/branch-body.png) El **cuerpo** es para quien pelea de cerca: [[Puño lejano]], [[Piel dura]], [[Frenesí]] y [[Cástor]], que pelea a tu lado.
 - ![](/images/items/branch-sound.png) El **sonido** lastima poco y aturde mucho: [[Eco]], [[Estruendo]], [[Resonancia]] y la [[Llama celestial]], que pelea a tu lado.
 - ![](/images/items/branch-energy.png) La **energía** es magia sin elemento, que vale lo mismo contra todos: [[Orbe de energía]], [[Rayo de energía]], [[Desborde]] y el [[Espíritu de energía]], que pelea a tu lado.
+- ![](/images/items/branch-metal.png) El **metal** pasa la armadura y mueve a los enemigos: [[Clavo]], [[Cadenas]], [[Imán]] y la [[Bestia de hierro]], que pelea a tu lado.
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 
