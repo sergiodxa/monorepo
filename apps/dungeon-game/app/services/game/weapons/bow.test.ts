@@ -16,7 +16,7 @@ import { arena, CENTER, dummy, hold, press, sturdy, weapon } from "../../../test
 import { TAP } from "../magic/balance";
 
 import { aimedShot } from "./bow";
-import { BOW } from "./moves";
+import { SHOTS } from "./moves";
 
 /** An archer in an empty room, with the given foes. */
 function archer(foes: Foe[] = []): Game {
@@ -53,7 +53,7 @@ describe("drawing", () => {
 		hold(game, {}, 0.02);
 
 		expect(game.arrows[0]!.power).toBeGreaterThan(quick.power);
-		expect(BOW.heavy[0]!.time.full).toBeGreaterThan(BOW.chain[0]!.time.full);
+		expect(SHOTS.bow.heavy[0]!.time.full).toBeGreaterThan(SHOTS.bow.chain[0]!.time.full);
 	});
 
 	test("a dodge lets go of the string without shooting", () => {
@@ -253,7 +253,7 @@ describe("arrows", () => {
 			hold(game, {}, 0.25);
 		}
 
-		expect(through).toEqual([0, 0, BOW.chain[2]!.through, 0]);
+		expect(through).toEqual([0, 0, SHOTS.bow.chain[2]!.through, 0]);
 	});
 
 	test("pass by the character who shot them, and end at a wall", () => {

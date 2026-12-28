@@ -17,14 +17,14 @@ import type { Fighting } from "./moves";
 import { isFinisher } from "./chain";
 import { blowOf, heldIn, timeOf } from "./hands";
 
-/** A press that goes on from a finisher: a heavy hit or arrow, or a charged attack that needs no holding. */
+/** A press that goes on from a finisher: a heavy hit or shot, or a charged attack that needs no holding. */
 export interface Following {
 	kind: "heavy" | "charged";
 	hand: Hand;
 	weapon: Fighting;
 }
 
-/** The second of a finisher its weapon flashes at: the end of its cut, or a moment after an arrow leaves. */
+/** The second of a finisher its weapon flashes at: the end of its cut, or a moment after a shot leaves. */
 function flashAt(action: HeroAction & { kind: "swing" }): number {
 	return timeOf(action) * (blowOf(action)?.edge.to ?? LINK.rest);
 }

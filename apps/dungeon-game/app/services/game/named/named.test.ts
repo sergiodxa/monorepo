@@ -158,7 +158,7 @@ test("each kind of equipment has one mythic piece and two legendary ones that lu
 		counts[rarity]++;
 		kinds.set(kind, counts);
 	}
-	expect(kinds.size).toBe(23);
+	expect(kinds.size).toBe(24);
 	for (let [kind, counts] of kinds) expect(counts, kind).toEqual({ legendary: 2, mythic: 1 });
 });
 
@@ -332,6 +332,53 @@ describe("on a hit", () => {
 		};
 		expect(gain("gaebulg", strike(1.5))).toBeCloseTo(1);
 		expect(gain("gaebulg", strike(1))).toBeCloseTo(UNIQUE.gaebulg);
+	});
+
+	test("the Tathlum cuts short a foe about to attack, holds it and hurts the ones beside it", () => {
+		let results = [
+			{ isAttacking: true, isFull: true },
+			{ isAttacking: true, isFull: false },
+			{ isAttacking: false, isFull: true },
+		].map(({ isAttacking, isFull }) => {
+			let beside = { x: AHEAD.x + 16, y: AHEAD.y };
+			let { foe, game, rest } = fight(pieceNamed("tathlum"), { others: [beside] });
+			if (isAttacking) foe.action = { kind: "windup", time: 0, aim: { x: 0, y: 1 } };
+			let before = rest[0]!.life;
+			let hit = { power: 3, direction: { x: 0, y: -1 }, hand: "right", isFull } as const;
+			game.strikeFoe(foe, hit);
+			let isHeld = foe.action.kind === "stagger" && foe.action.length >= UNIQUE.tathlum.stun;
+			return [isHeld, rest[0]!.life < before];
+		});
+		expect(results).toEqual([
+			[true, true],
+			[false, false],
+			[false, false],
+		]);
+	});
+
+	test("the last stone of the sling of Illapa slows everyone around the foe, and no other one does", () => {
+		let slowed = [false, true].map((isLast) => {
+			let { radius } = UNIQUE.waraka;
+			let others = [radius - 5, radius + 5].map((far) => ({ x: AHEAD.x + far, y: AHEAD.y }));
+			let { foe, game, rest } = fight(pieceNamed("waraka"), { others });
+			game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 }, hand: "right", isLast });
+			return [foe, ...rest].map((one) => one.slowed > 0);
+		});
+		expect(slowed).toEqual([
+			[false, false, false],
+			[true, true, false],
+		]);
+	});
+
+	test("the Balearic sling hits harder the farther the foe is, up to a limit", () => {
+		let { each, every, most } = UNIQUE.balearic;
+		let strike = (far: number) => (game: Game, boss: Foe) => {
+			Object.assign(game.hero, { x: boss.x, y: boss.y + far });
+			game.strikeFoe(boss, { power: 9, direction: { x: 0, y: -1 }, hand: "right" });
+		};
+		expect(gain("balearic", strike(every - 1))).toBeCloseTo(1);
+		expect(gain("balearic", strike(every * 3 + 1))).toBeCloseTo(1 + each * 3);
+		expect(gain("balearic", strike(every * 9))).toBeCloseTo(1 + each * most);
 	});
 
 	test("the spear of Lugh hits harder a foe about to attack", () => {

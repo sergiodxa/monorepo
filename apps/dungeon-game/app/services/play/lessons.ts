@@ -16,13 +16,15 @@ import type { GameEvent, Progress } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
+import { HANDS } from "~/app/services/game/items";
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { needsChant } from "~/app/services/game/magic/spells";
-import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
+import { guardHand } from "~/app/services/game/weapons/hands";
 
 import type { Device } from "./input";
 
 import { hasSpells, sendsOf } from "./magic-view";
+import { shoots } from "./touch-view";
 
 /** Every lesson, with the ones that matter most at a given moment first. */
 export const LESSONS = [
@@ -76,11 +78,6 @@ export function allyTaught(game: Game): (TaughtSpell & { ally: AllyKind }) | nul
 	return null;
 }
 
-/** Whether the character holds a bow, which aims as the spells do. */
-export function hasBow({ gear }: Progress): boolean {
-	return heldIn(gear, "right")?.weapon === "bow";
-}
-
 /** Whether the bag has a grimoire of a spell the character has yet to learn. */
 function hasBookToRead({ bag, magic }: Progress): boolean {
 	return bag.items.some(
@@ -106,7 +103,10 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 		case "send":
 			return !weaponsAway && allyTaught(game) !== null;
 		case "hold":
-			return !weaponsAway && (hasSpells(magic.progress) || hasBow(progress));
+			return (
+				!weaponsAway &&
+				(hasSpells(magic.progress) || HANDS.some((hand) => shoots(progress.gear, hand)))
+			);
 		case "aim":
 			return isTimely("hold", game, device) && device === "gamepad";
 		case "block":

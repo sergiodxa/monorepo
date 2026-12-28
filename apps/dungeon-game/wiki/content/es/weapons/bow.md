@@ -9,4 +9,4 @@ La única arma que pega desde la otra punta de la sala. Mantené el botón para 
 - Caminás despacio mientras tensás, así que tirá desde atrás de una columna y movete entre flecha y flecha.
 - Apuntá con el stick derecho, o dejá que la flecha busque a quien tengas adelante.
 - Es el arma que menos ruido hace al pegar, así que la primera flecha puede ser un [[Ataques por sorpresa|ataque por sorpresa]].
-- Se hace de madera, acero u oricalco, nunca de hierro, y algunas [[Propiedades]] existen solo para los arcos.
+- Se hace de madera, acero u oricalco, nunca de hierro, y algunas [[Propiedades]] existen solo para los arcos y las [[Honda|hondas]].

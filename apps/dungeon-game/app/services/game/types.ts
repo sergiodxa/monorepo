@@ -38,6 +38,7 @@ import type { Veil } from "./veil";
 import type { Veteran, VeteranLog } from "./veterans/state";
 import type { Finding } from "./weaknesses";
 import type { HitEffects } from "./weapons/effects";
+import type { Shooting } from "./weapons/moves";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
 import { STYLE_SPECIES } from "./styles/species";
@@ -358,6 +359,10 @@ export interface Arrow extends Vector {
 	/** What the character's own arrows have besides; missing on a foe's. */
 	shot?: {
 		hand: Hand;
+		/** What shot it, which it keeps after the hand changes weapons. */
+		weapon: Shooting;
+		/** Whether it is the one that ends its chain. */
+		isLast: boolean;
 		range: number;
 		through: number;
 		struck: Set<number>;
@@ -609,6 +614,7 @@ export const WEAPON_KINDS = [
 	"staff",
 	"scepter",
 	"trident",
+	"sling",
 ] as const;
 
 /** A kind of weapon. */
@@ -702,6 +708,9 @@ export const UNIQUES = [
 	"amphitrite",
 	"retiarius",
 	"gaebulg",
+	"tathlum",
+	"waraka",
+	"balearic",
 ] as const;
 
 /** A piece with a name of its own. */
@@ -1099,6 +1108,7 @@ export interface GameEvent extends Vector {
 		| "unlocked"
 		| "drawn"
 		| "loosed"
+		| "whirled"
 		| "called"
 		| "emerged"
 		| "hid"

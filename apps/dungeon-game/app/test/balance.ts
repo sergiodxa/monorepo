@@ -94,6 +94,7 @@ const WEAPONS: ReadonlyArray<WeaponKind> = [
 	"staff",
 	"scepter",
 	"trident",
+	"sling",
 ];
 
 /** What somebody holds, whoever they are. */
@@ -1751,6 +1752,7 @@ const SMITHS: ReadonlyArray<Hands & { name: string; own: SpellId[] }> = [
 	{ name: "hammer", weapon: "hammer", own: [] },
 	{ name: "spear", weapon: "spear", own: [] },
 	{ name: "trident", weapon: "trident", own: [] },
+	{ name: "sling", weapon: "sling", own: [] },
 	{ name: "dagger", weapon: "dagger", own: [] },
 	{ name: "cestus", weapon: "cestus", own: [] },
 	{ name: "bow", weapon: "bow", own: [] },

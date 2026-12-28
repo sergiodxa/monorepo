@@ -15,7 +15,7 @@ import { FACINGS } from "~/app/services/game/combat";
 import { twoHanderOf } from "~/app/services/game/gear";
 import { isFinisher } from "~/app/services/game/weapons/chain";
 import { blowOf } from "~/app/services/game/weapons/hands";
-import { MOVES } from "~/app/services/game/weapons/moves";
+import { isShooting, MOVES } from "~/app/services/game/weapons/moves";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 import { SLAM_AT } from "~/resources/art/wield";
 
@@ -93,7 +93,7 @@ function drawPoint(brush: Brush, { game }: Scene, stance: Stance, share: number)
 export function drawTrail(brush: Brush, scene: Scene, stance: Stance): void {
 	let { action } = scene.game.hero;
 	if (action.kind !== "swing" && action.kind !== "spin") return;
-	if (action.weapon === "bow") return;
+	if (isShooting(action.weapon)) return;
 	let act = actOf(action);
 	let isPoint = act === "punch" || act === "thrust";
 	let isStill = act === "slam" || (act === "heave" && stance.frame === 0);
@@ -146,7 +146,7 @@ export function drawFlash(brush: Brush, { artwork, game }: Scene): void {
 	let { hero, room } = game;
 	let { action } = hero;
 	if (action.kind !== "swing" && action.kind !== "spin") return;
-	if (action.weapon === "bow" || action.struck.size === 0) return;
+	if (isShooting(action.weapon) || action.struck.size === 0) return;
 	if (action.kind === "swing" && !isFinisher(action.weapon, action.step)) return;
 	let blow = action.kind === "swing" ? blowOf(action) : MOVES[action.weapon].charged;
 	if (blow === null) return;

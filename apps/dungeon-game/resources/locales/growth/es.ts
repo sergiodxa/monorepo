@@ -65,7 +65,7 @@ export default {
 			borne: "Recibir ataques sin heridas, con tu defensa o tu armadura",
 			unseen: "Golpear enemigos que todavía no te vieron",
 			ambushed: "Vencer enemigos antes de que te vean",
-			charged: "Acertar ataques cargados, o flechas con el arco bien tensado",
+			charged: "Acertar ataques cargados, o tiros con el arco bien tensado o la honda a pleno",
 			untouched: "Limpiar salas sin que ningún ataque pase tu defensa",
 			magic: "Vencer enemigos con fuego, hechizos o aliados",
 			burning: "Vencer enemigos que estén ardiendo",
@@ -1194,8 +1194,11 @@ export default {
 			effect: "El último golpe de un combo largo es crítico.",
 		},
 		"kind-edge": { name: "Filo cuidado", effect: "Tus armas se gastan más despacio." },
-		"true-flight": { name: "Vuelo certero", effect: "Tus flechas son más fuertes." },
-		"light-string": { name: "Cuerda liviana", effect: "Tensás el arco más rápido." },
+		"true-flight": { name: "Vuelo certero", effect: "Tus flechas y tus piedras son más fuertes." },
+		"light-string": {
+			name: "Cuerda liviana",
+			effect: "Tensás el arco y girás la honda más rápido.",
+		},
 		"gritted-teeth": {
 			name: "Dientes apretados",
 			effect: "Con una herida encima, todo te cuesta menos aguante.",

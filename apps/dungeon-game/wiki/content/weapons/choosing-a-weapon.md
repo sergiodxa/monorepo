@@ -24,7 +24,7 @@ Every weapon is good, and each one asks you to fight in its own way. The numbers
 - **To learn:** a [[Long sword]] and a shield. Your first weapon depends on your god: see [[Choosing a god]].
 - **Against groups:** a [[Heavy sword]], whose arc reaches everyone in front of you, or a [[Trident]], which wounds three at a time and leaves a hand free.
 - **Against armor:** a [[Hammer]] for its stuns, or a [[Dagger]], whose last hit ignores half the armor.
-- **To stay safe:** a [[Spear]] or a [[Bow]].
+- **To stay safe:** a [[Spear]], a [[Bow]], or a [[Sling]] with a shield beside it.
 - **To cast [[Casting spells|spells]]:** a [[Staff]], which makes all of them stronger, or a [[Scepter]] with one of the [[Mage's objects]] or a shield beside it.
 - **To never stop hitting:** two short weapons, or a [[Cestus]].
 

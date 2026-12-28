@@ -138,6 +138,7 @@ import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, push as shove, stepAilments, stun } from "./weapons/effects";
 import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
+import { isShooting } from "./weapons/moves";
 import { hitDummy } from "./yard";
 
 /** What became of an attack on the character: `missed` while they are still safe from the last one. */
@@ -301,11 +302,11 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let { hero, progress } = game;
 	let { gear } = progress;
 	let { action } = hero;
-	let isFinal = action.kind === "swing" && isFinisher(action.weapon, action.step);
 	let held = heldIn(gear, hit.hand ?? "right") ?? heldIn(gear, "left");
 	let weapon = held?.item ?? null;
 	let shares = WEAPONS[weapon?.weapon ?? "cestus"].attributes;
-	let harm = weapon?.weapon === "bow" ? ("bow" as const) : ("melee" as const);
+	let harm = harmOf(weapon);
+	let isFinal = isLastHit(action, hit, harm);
 	let { isCritical, power: skill } = skilledBlow(game, foe, {
 		with: harm,
 		isFinisher: harm === "melee" && isFinal,
@@ -377,7 +378,8 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		game.emit("flowed", hero);
 	}
 	if (ambush !== PLAIN_HIT) game.train("dexterity", NEITH.earns, foe);
-	if (hero.action.kind === "spin") foe.burning = Math.max(foe.burning, flameOf(progress));
+	if (harm === "melee" && hero.action.kind === "spin")
+		foe.burning = Math.max(foe.burning, flameOf(progress));
 	let properties = [...worn, ...(weapon?.properties ?? [])];
 	let returns = amountOf(properties, "stamina");
 	breathe(game, returns + breath);
@@ -387,6 +389,17 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (blast > 0) explode(game, foe, { damage, power: power * Math.min(1, blast) }, hit);
 	if (unseen?.bursts === true) explode(game, foe, { power: unseen.power }, hit);
 	followHit(game, foe, named, { damage, power, about: hit });
+}
+
+/** What a weapon hurts with: a shot from afar, or a blow. */
+function harmOf(weapon: WeaponItem | null): "bow" | "melee" {
+	return weapon !== null && isShooting(weapon.weapon) ? "bow" : "melee";
+}
+
+/** Whether a hit is the one that ends its chain: a shot knows it since it left the hand. */
+function isLastHit(action: HeroAction, { isLast = false }: Hit, harm: "bow" | "melee"): boolean {
+	if (harm === "bow") return isLast;
+	return action.kind === "swing" && isFinisher(action.weapon, action.step);
 }
 
 /** The marks of a hit out of the ones it may have. */

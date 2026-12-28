@@ -15,9 +15,9 @@ export type Facing = "down" | "up" | "left" | "right";
 
 /**
  * What the character does with a weapon. `swing` is for one hand, `heave` and `slam` for two, and
- * `guard` stands behind the other hand's shield.
+ * `whirl` turns a sling over the head, once for a whole share.
  */
-export type Act = "rest" | "swing" | "heave" | "slam" | "thrust" | "draw" | "punch";
+export type Act = "rest" | "swing" | "heave" | "slam" | "thrust" | "draw" | "punch" | "whirl";
 
 /** What a hand holds and how. Places are in units from the point between the character's feet. */
 export interface Held {
@@ -77,6 +77,7 @@ export const GRIPS: Readonly<Record<Exclude<WeaponKind, "cestus">, readonly [num
 	staff: [4.5, 15],
 	scepter: [3.5, 8.5],
 	trident: [4.5, 20],
+	sling: [3.5, 10.5],
 };
 
 /** Where to hold a long shaft to strike with its point, further back so it reaches further. */
@@ -127,6 +128,20 @@ const REST_SPEAR: Readonly<Record<View, Place>> = {
 	down: { x: -7, y: -5, turn: -0.08, isFront: true },
 	side: { x: 0.5, y: -4.5, turn: 1.2, isFront: true },
 	up: { x: 7, y: -5, turn: 0.08, isFront: false },
+};
+
+/** A sling at rest, hanging from the hand. */
+const REST_SLING: Readonly<Record<View, Place>> = {
+	down: { x: -6.5, y: -6.5, turn: Math.PI + 0.3, isFront: true },
+	side: { x: 0.5, y: -6, turn: Math.PI + 0.15, isFront: true },
+	up: { x: 6.5, y: -6.5, turn: Math.PI - 0.3, isFront: false },
+};
+
+/** The hand that turns a sling, over the head. */
+const WHIRL: Readonly<Record<View, Omit<Place, "turn">>> = {
+	down: { x: -7.5, y: -19, isFront: true },
+	side: { x: -1, y: -23, isFront: true },
+	up: { x: 7.5, y: -19, isFront: true },
 };
 
 /** A bow at rest, in the other hand. */
@@ -268,6 +283,7 @@ function rest(moment: Moment, view: View): Body {
 	let bob = stride % 2 === 1 ? 1 : 0;
 	let place = REST[view];
 	if (SHOULDERED.has(weapon)) place = REST_HEAVY[view];
+	else if (weapon === "sling") place = REST_SLING[view];
 	else if (UPRIGHT.has(weapon) && moment.facing !== "left") place = REST_SPEAR[view];
 	else if (weapon === "bow") {
 		place = { ...REST_BOW[view], isFront: REST_BOW[view].isFront || moment.facing === "left" };
@@ -321,6 +337,10 @@ function move(moment: Moment, view: View): Body {
 			let held = hold("right", weapon, { ...place, turn: aim + place.turn });
 			held.from = THRUST_GRIPS[weapon] ?? held.from;
 			return { pose: "thrust", frame, held: [held, ...waiting(moment, view)] };
+		}
+		case "whirl": {
+			let held = hold("right", weapon, { ...WHIRL[view], turn: aim + share * Math.PI * 2 });
+			return { pose: "heave", frame: 0, held: [held, ...waiting(moment, view)] };
 		}
 		case "draw": {
 			let place = DRAW[view];

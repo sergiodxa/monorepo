@@ -39,6 +39,7 @@ import {
 import { namesInUse, objectsInUse } from "./magic/objects";
 import { eachMonster } from "./styles/monsters";
 import { RARITIES, WEAPON_KINDS } from "./types";
+import { isShooting } from "./weapons/moves";
 
 /** The kind of equipment to make. */
 export type Shape =
@@ -94,7 +95,7 @@ export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
 	if (shape.type === "accessory") return GUARDS;
 	if (shape.type === "focus") return STRIKES;
 	if (shape.type !== "weapon") return GUARDS;
-	return shape.weapon === "bow" ? [...STRIKES, "bounce", "multiply", "chase"] : STRIKES;
+	return isShooting(shape.weapon) ? [...STRIKES, "bounce", "multiply", "chase"] : STRIKES;
 }
 
 /** Picks one of some options, each as likely as its weight. */
@@ -108,15 +109,23 @@ function weighted<T>(random: SeededRandom, options: ReadonlyArray<readonly [T, n
 	return options.at(-1)![0];
 }
 
+/** How many kinds of weapon there were at first, at the start of their list. */
+const FIRST_KINDS = 10;
+
 /**
- * A kind of weapon, each as likely as the others. The last one takes an equal part of what each of the rest had,
- * so a seed leaves the same kinds it did before that one was in the world, but for the few that turn into it.
+ * A kind of weapon, each as likely as the others. Every one after the first takes an equal part of what those
+ * before it had, so a seed leaves the kinds it did without it, but for the few that turn into it.
  */
 export function pickWeapon(random: SeededRandom): WeaponKind {
-	let before = WEAPON_KINDS.length - 1;
-	let place = random.next() * before;
-	let isLast = place % 1 >= before / WEAPON_KINDS.length;
-	return WEAPON_KINDS[isLast ? before : Math.floor(place)]!;
+	let place = random.next() * FIRST_KINDS;
+	let kind = Math.floor(place);
+	let part = place % 1;
+	for (let before = FIRST_KINDS; before < WEAPON_KINDS.length; before++) {
+		let kept = before / (before + 1);
+		if (part < kept) part /= kept;
+		else [kind, part] = [before, (part - kept) / (1 - kept)];
+	}
+	return WEAPON_KINDS[kind]!;
 }
 
 /** A kind of piece, with weapons the likeliest and accessories the rarest. */

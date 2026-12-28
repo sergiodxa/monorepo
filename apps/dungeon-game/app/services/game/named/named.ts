@@ -31,7 +31,7 @@ import { breathe, explode } from "../strikes";
 import { hasRolled, isBehind } from "../trophies";
 import { SLOTS } from "../types";
 import { verdictOf } from "../weaknesses";
-import { push as shove, stun } from "../weapons/effects";
+import { push as shove, slow, stun } from "../weapons/effects";
 
 import type { Answer, Around, Condition, Moment, NamedEdge, NamedPower, Scope } from "./powers";
 
@@ -104,6 +104,8 @@ export interface NamedHit {
 	leaps: number;
 	/** Seconds the foe loses sight of the character. */
 	blind: number;
+	/** What falls on everyone around the foe. */
+	rain: NonNullable<NamedEdge["rain"]> | null;
 	stamina: number;
 	mana: number;
 }
@@ -118,6 +120,7 @@ function plainHit(): NamedHit {
 		blasts: [],
 		leaps: 0,
 		blind: 0,
+		rain: null,
 		stamina: 0,
 		mana: 0,
 	};
@@ -207,7 +210,8 @@ export function namedHit(game: Game, foe: Foe, strike: NamedStrike): NamedHit {
 			if (edge.damage !== undefined && !edge.damage.some((one) => one === strike.damage)) continue;
 			if (edge.every !== undefined && (hits === 0 || hits % edge.every !== 0)) continue;
 			if (edge.when?.some((one) => !meets(game, foe, strike, one)) === true) continue;
-			addEdge(sum, edge, { hits, others: (strike.reached ?? 1) - 1 });
+			let distance = Math.hypot(foe.x - game.hero.x, foe.y - game.hero.y);
+			addEdge(sum, edge, { hits, others: (strike.reached ?? 1) - 1, distance });
 		}
 	}
 	return sum;
@@ -222,10 +226,14 @@ function grownBy(growth: { each: number; most: number } | undefined, count: numb
 function addEdge(
 	sum: NamedHit,
 	edge: NamedEdge,
-	{ hits, others }: { hits: number; others: number },
+	{ distance, hits, others }: { distance: number; hits: number; others: number },
 ): void {
 	let { bite = 0, blast, blind = 0, leaps = 0, mana = 0, power = 1, stamina = 0 } = edge;
 	sum.power *= power * grownBy(edge.rising, hits) * grownBy(edge.gathering, others);
+	if (edge.distant !== undefined) {
+		sum.power *= grownBy(edge.distant, Math.floor(distance / edge.distant.every));
+	}
+	sum.rain = edge.rain ?? sum.rain;
 	sum.bite += bite;
 	sum.leaps += leaps;
 	sum.blind = Math.max(sum.blind, blind);
@@ -271,17 +279,26 @@ function isGreat({ rival, species }: Foe): boolean {
 export function followHit(
 	game: Game,
 	foe: Foe,
-	{ blasts, blind, leaps, mana, stamina }: NamedHit,
+	{ blasts, blind, leaps, mana, rain, stamina }: NamedHit,
 	{ about = {}, damage, power }: NamedBlow,
 ): Foe | null {
 	breathe(game, stamina);
 	game.magic.restore(mana);
 	if (blind > 0 && !isGreat(foe)) blindFoe(foe, blind);
+	if (rain !== null) wet(game, foe, rain);
 	for (let blast of blasts) {
 		let share = { damage: blast.damage ?? damage, power: power * blast.share };
 		explode(game, foe, share, about);
 	}
 	return leaps > 0 ? closestTo(game, foe) : null;
+}
+
+/** Slows a foe and everyone around it. */
+function wet({ room }: Game, from: Foe, { radius, slow: seconds }: NonNullable<NamedEdge["rain"]>) {
+	for (let foe of room.foes) {
+		if (isBeaten(foe) || Math.hypot(foe.x - from.x, foe.y - from.y) > radius) continue;
+		slow(foe, seconds);
+	}
 }
 
 /** A hit that got through, as what follows from it needs it. */

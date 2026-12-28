@@ -15,7 +15,7 @@ import { UNIQUE } from "../balance";
 
 /** Something true of a foe, of the character or of the hit between them. */
 export type Condition =
-	/** The hit is a charged attack, or an arrow drawn all the way. */
+	/** The hit is a charged attack, or a shot drawn all the way. */
 	| "charged"
 	/** It is the last of the weapon's chain. */
 	| "finisher"
@@ -69,6 +69,8 @@ export interface NamedEdge {
 	rising?: { each: number; most: number };
 	/** Adds this to its power for each other foe the same swing has reached, up to some of them. */
 	gathering?: { each: number; most: number };
+	/** Adds this to its power for each stretch of `every` pixels between the character and the foe, up to some of them. */
+	distant?: { each: number; most: number; every: number };
 	/** Life it takes besides its own. */
 	bite?: number;
 	effects?: HitEffects;
@@ -79,6 +81,8 @@ export interface NamedEdge {
 	leaps?: number;
 	/** Seconds the foe loses sight of the character. */
 	blind?: number;
+	/** The seconds everyone within some pixels of the foe is slowed, itself too. */
+	rain?: { slow: number; radius: number };
 	/** What the character gets back. */
 	stamina?: number;
 	mana?: number;
@@ -146,7 +150,7 @@ export interface NamedPower {
 
 const { ajax, eryx, draupnir, excalibur, gyges, harpe, muramasa } = UNIQUE;
 const { carnwennan, magatama, andvari, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
-const { dionysus, sigrdrifa } = UNIQUE;
+const { dionysus, sigrdrifa, tathlum } = UNIQUE;
 
 /** What every piece with a name does. Gleipnir's is how it is held, so the hands know it. */
 export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
@@ -281,4 +285,15 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	amphitrite: { edges: [{ gathering: UNIQUE.amphitrite }] },
 	retiarius: { edges: [{ when: ["untouched"], effects: { stun: UNIQUE.retiarius } }] },
 	gaebulg: { edges: [{ when: ["failing"], power: UNIQUE.gaebulg }] },
+	tathlum: {
+		edges: [
+			{
+				when: ["charged", "attacking"],
+				effects: { stun: tathlum.stun },
+				blast: { share: tathlum.share },
+			},
+		],
+	},
+	waraka: { edges: [{ when: ["finisher"], rain: UNIQUE.waraka }] },
+	balearic: { edges: [{ distant: UNIQUE.balearic }] },
 };

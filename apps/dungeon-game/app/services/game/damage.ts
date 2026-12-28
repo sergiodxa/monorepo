@@ -50,6 +50,7 @@ export const WEAPON_DAMAGE: Readonly<Record<WeaponKind | "fists", DamageType>> =
 	staff: "blunt",
 	scepter: "blunt",
 	trident: "pierce",
+	sling: "blunt",
 	fists: "blunt",
 };
 

@@ -30,6 +30,7 @@ export const WEAPON_KINDS = [
 	"staff",
 	"scepter",
 	"trident",
+	"sling",
 ] as const;
 
 /** One of the kinds of weapon. */
@@ -239,6 +240,22 @@ function inMetals(grid: Grid, handle: Palette = {}): Readonly<Record<Metal, Draw
 	};
 }
 
+/** A sling hanging from the hand, seen the other way around: two cords up to a pouch with a stone in it. */
+const SLING: Grid = [
+	"..ooo..",
+	".obbao.",
+	"obaaAAo",
+	"okaAAKo",
+	".okKKo.",
+	".ko.oK.",
+	".k...K.",
+	"..k.K..",
+	"..k.K..",
+	"..okK..",
+	"..okKo.",
+	"...oo..",
+];
+
 /** Every weapon held by a handle, in each metal. */
 export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing>>>> = {
 	dagger: inMetals(DAGGER),
@@ -253,6 +270,7 @@ export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing
 	scepter: channels(SCEPTER),
 	spear: inMetals(SPEAR, { k: "#b07840", K: "#784828" }),
 	trident: inMetals(TRIDENT, { k: "#b07840", K: "#784828" }),
+	sling: inMetals(SLING, { k: "#c08850", K: "#805030" }),
 };
 
 /** An object for spells, which goes in the hand beside a scepter. */
@@ -453,5 +471,27 @@ function arrow(metal: Metal, feathers: string): Drawing {
 			"oo.........oo..",
 		],
 		palette: { ...METAL_COLORS[metal], k: "#b88850", w: feathers },
+	};
+}
+
+/** How heavy a stone of a sling is. */
+export type Heft = "quick" | "heavy";
+
+/** The stones of a sling in each metal: the ones for quick throws, and the ones worth a full whirl. */
+export const STONES: Readonly<Record<Metal, Readonly<Record<Heft, Drawing>>>> = {
+	iron: stonesOf("iron"),
+	steel: stonesOf("steel"),
+	orichalcum: stonesOf("orichalcum"),
+};
+
+/** The two stones of a metal. */
+function stonesOf(metal: Metal): Readonly<Record<Heft, Drawing>> {
+	let palette = METAL_COLORS[metal];
+	return {
+		quick: { grid: [".ooo.", "obbao", "obaAo", "oaAAo", ".ooo."], palette },
+		heavy: {
+			grid: ["..ooo..", ".obbao.", "obbaaAo", "obaaaAo", "oaaaAAo", ".oAAAo.", "..ooo.."],
+			palette,
+		},
 	};
 }

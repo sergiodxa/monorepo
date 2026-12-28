@@ -9,4 +9,4 @@ The only weapon that hits from the other side of the room. Hold the button to dr
 - You walk slowly while you draw, so shoot from behind a pillar and move between arrows.
 - Aim with the right stick, or let the arrow look for whoever is in front of you.
 - It is the quietest weapon when it shoots, so the first arrow can be a [[Surprise attacks|surprise attack]].
-- It is made of wood, steel or orichalcum, never of iron, and some [[Properties]] exist only for bows.
+- It is made of wood, steel or orichalcum, never of iron, and some [[Properties]] exist only for bows and [[Sling|slings]].

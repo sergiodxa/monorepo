@@ -9,11 +9,11 @@
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Arrow, ArrowLook, Vector } from "~/app/services/game/types";
 
-import { twoHanderOf } from "~/app/services/game/gear";
+import { twoHanderOf, weaponIn } from "~/app/services/game/gear";
 import { needsChant, SPELLBOOK } from "~/app/services/game/magic/spells";
 import { lightningBetween } from "~/resources/art/spells/lightning";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
-import { snap } from "~/resources/art/sprite";
+import { sizeOf, snap } from "~/resources/art/sprite";
 
 import { RING_TIME } from "../effects";
 import { metalOf } from "../outfit";
@@ -61,16 +61,24 @@ export function drawShot(
 
 /** Draws what is in the air, turned to where it goes: arrows and shots with their shadow, and spells. */
 export function drawArrows(brush: Brush, { artwork, game, time }: Scene): void {
-	let bow = twoHanderOf(game.progress.gear);
+	let { gear } = game.progress;
 	for (let arrow of game.arrows) {
 		let turn = Math.atan2(arrow.velocity.y, arrow.velocity.x);
 		castShadow(brush, arrow.x, arrow.y + 6, 0.5);
-		if (arrow.shot !== undefined && bow !== null) {
+		if (arrow.shot !== undefined) {
+			let { hand, weapon } = arrow.shot;
 			let grip = { x: arrow.x, y: arrow.y - 4, turn };
 			let { trail } = artwork.strikes;
-			let isPiercing = arrow.shot.through > 0;
-			if (isPiercing) hold(brush, trail[Math.floor(time * 14) % 2]!, { ...grip, from: [15, 1.25] });
-			hold(brush, artwork.arms.arrows[metalOf(bow)], { ...grip, from: [9, 2.5] });
+			let isStone = weapon === "sling";
+			let isStrong = isStone ? arrow.shot.isFull === true : arrow.shot.through > 0;
+			if (isStrong) hold(brush, trail[Math.floor(time * 14) % 2]!, { ...grip, from: [15, 1.25] });
+			let piece = twoHanderOf(gear) ?? weaponIn(gear, hand);
+			let metal = piece === null ? "iron" : metalOf(piece);
+			if (isStone) {
+				let stone = artwork.arms.stones[metal][isStrong ? "heavy" : "quick"];
+				let half = sizeOf(stone).width / 2;
+				hold(brush, stone, { ...grip, turn: time * 12, from: [half, half] });
+			} else hold(brush, artwork.arms.arrows[metal], { ...grip, from: [9, 2.5] });
 			continue;
 		}
 		if (drawShot(brush, arrow, turn, time)) continue;

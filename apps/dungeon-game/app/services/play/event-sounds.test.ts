@@ -15,6 +15,7 @@ import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/kinds/index";
 import { createFloor, createFoe } from "~/app/services/game/floor";
+import { plainWeapon } from "~/app/services/game/gear";
 import { RARITIES, SPECIES, WEAPON_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 
@@ -110,6 +111,24 @@ describe("the character's weapon", () => {
 		game.hero.action = swinging("spear");
 		expect(nameOf({ kind: "swing", x: 100, y: 100 }, game)).toBe("swing-spear");
 		expect(nameOf({ kind: "swing", x: 118, y: 100 }, game)).toBe("wolf-attack");
+	});
+
+	test("whirls and lets go with its own sound, and its shot lands with it once the hand is still", () => {
+		let game = gameBelow();
+		let charge = { kind: "charge", time: 0, hand: "right", isHeavy: false } as const;
+		let heard = (["bow", "sling"] as const).map((weapon) => {
+			game.progress.gear.right = plainWeapon("own", "iron", weapon);
+			game.hero.action = { ...charge, weapon };
+			let drawn = nameOf({ kind: "drawn", x: 100, y: 100 }, game);
+			game.hero.action = swinging(weapon);
+			let loosed = nameOf({ kind: "loosed", x: 100, y: 100 }, game);
+			game.hero.action = { kind: "free" };
+			return [drawn, loosed, nameOf({ kind: "hit", x: 150, y: 100 }, game)];
+		});
+		expect(heard).toEqual([
+			["bow-draw", "bow-release", "bow-hit"],
+			["sling-whirl", "swing-sling", "hit-sling"],
+		]);
 	});
 
 	test("keeps the whole circle for the long sword", () => {

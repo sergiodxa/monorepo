@@ -41,8 +41,9 @@ export function arena(gear: Partial<Gear>, foes: Foe[] = [], seed = 3): Game {
 /** The starting version of a weapon. */
 export function weapon(kind: WeaponKind, hand = "right"): ReturnType<typeof plainWeapon> {
 	let material =
-		({ bow: "wood", cestus: "leather", scepter: "wood", staff: "wood" } as const)[kind as "bow"] ??
-		"iron";
+		({ bow: "wood", cestus: "leather", sling: "leather", scepter: "wood", staff: "wood" } as const)[
+			kind as "bow"
+		] ?? "iron";
 	return plainWeapon(`${hand}-${kind}`, material, kind);
 }
 

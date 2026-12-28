@@ -10,7 +10,7 @@ import type { Game } from "./engine";
 import type { GrowthEffects } from "./growth/effects";
 import type { Controls, Hand, Hero, HeroAction, Vector } from "./types";
 import type { Following } from "./weapons/link";
-import type { Blow, Edge, Fighting } from "./weapons/moves";
+import type { Blow, Draw, Edge, Melee } from "./weapons/moves";
 
 import {
 	BUFFER,
@@ -45,7 +45,7 @@ import { advance, isFinisher, stepFor } from "./weapons/chain";
 import { effectsOfHit } from "./weapons/effects";
 import { blowOf, guardHand, hasPair, heldIn, powerWith, timeOf } from "./weapons/hands";
 import { followingOf, openLink } from "./weapons/link";
-import { BOW, drawn, MOVES } from "./weapons/moves";
+import { drawn, isShooting, MOVES, SHOTS } from "./weapons/moves";
 
 /** Which buttons went down in this step. */
 export interface Presses {
@@ -68,6 +68,9 @@ const SHORT_STEP = 0.75;
 
 /** Pixels between two sounds of a step. */
 const STRIDE = 22;
+
+/** Seconds a sling takes to go around the head. */
+export const TURN = 0.24;
 
 /** What the character can be doing while a link waits: ending the finisher, or nothing since. */
 const LINKABLE: ReadonlySet<HeroAction["kind"]> = new Set(["swing", "charge", "free"] as const);
@@ -124,7 +127,7 @@ function turn(hero: Hero, { move: { x, y } }: Controls): void {
 	if (x !== 0 || y !== 0) hero.facing = facingOf({ x, y });
 }
 
-/** Starts a hand's next hit toward where the player is pointing, or begins to draw the bow. */
+/** Starts a hand's next hit toward where the player is pointing, or begins to draw what shoots. */
 function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let { hero } = game;
 	let held = heldIn(game.progress.gear, hand);
@@ -134,12 +137,14 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let struck = new Set<number>();
 	let action = { kind: "swing", time: 0, step, struck, hand, weapon, isHeavy } as const;
 	let blow = blowOf(action);
-	let cost = blow?.cost ?? BOW[isHeavy ? "heavy" : "chain"][step]!.cost;
+	let cost = isShooting(weapon)
+		? SHOTS[weapon][isHeavy ? "heavy" : "chain"][step]!.cost
+		: (blow?.cost ?? 0);
 	if (!spend(game, hasPair(game.progress.gear) ? cost * PAIR.stamina : cost)) return;
 	hero.link = null;
 	hero.rushed = false;
 	turn(hero, controls);
-	if (weapon === "bow") {
+	if (isShooting(weapon)) {
 		if (hero.chain.time <= 0) hero.chain = { right: 0, left: 0, time: 0 };
 		hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
 		game.emit("drawn", hero);
@@ -210,7 +215,7 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 	}
 }
 
-/** The speed the character walks at while doing something, before agility. It is zero while the arrows aim. */
+/** The speed the character walks at while doing something, before agility. It is zero while the keys aim. */
 function speedDuring({ aim, hero }: Pick<Game, "aim" | "hero">, running: boolean): number {
 	switch (hero.action.kind) {
 		case "free":
@@ -219,7 +224,7 @@ function speedDuring({ aim, hero }: Pick<Game, "aim" | "hero">, running: boolean
 		case "swing":
 			return SPEED.swing;
 		case "charge":
-			return hero.action.weapon === "bow" && aim.bow.isStill ? 0 : SPEED.charge;
+			return isShooting(hero.action.weapon) && aim.bow.isStill ? 0 : SPEED.charge;
 		case "drink":
 			return SPEED.drink;
 		default:
@@ -267,7 +272,7 @@ function followsAt({ from, to }: Edge, isOther: boolean): number {
 
 /**
  * Lets a hit play out. Either hand's next one can start early, and holding the button begins a charge,
- * or draws the bow again, unless the hand raises a guard or another press is waiting.
+ * or draws again what shoots, unless the hand raises a guard or another press is waiting.
  */
 function swing(
 	game: Game,
@@ -293,13 +298,13 @@ function swing(
 	let { hand, isHeavy, weapon } = action;
 	let isGuard = guardHand(game.progress.gear) === hand;
 	if (!controls[hand] || chained || waits !== undefined || isGuard) return;
-	if (weapon === "bow") startSwing(game, controls, hand);
+	if (isShooting(weapon)) startSwing(game, controls, hand);
 	else hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
 }
 
 /**
- * Draws the bow for as long as the button is held, and lets the arrow go after at least a tap. A finger
- * back on the button it aims from puts the arrow away instead.
+ * Draws what shoots for as long as the button is held, and lets it go after at least a tap. A finger
+ * back on the button it aims from puts the shot away instead.
  */
 function draw(
 	game: Game,
@@ -308,7 +313,7 @@ function draw(
 	seconds: number,
 ): void {
 	let { hero } = game;
-	let shot = BOW[action.isHeavy ? "heavy" : "chain"][stepOfDraw(hero)]!;
+	let shot = drawOf(game, action);
 	hero.breath = Math.max(hero.breath, STAMINA.delay);
 	let { bow } = game.aim;
 	let isHeld = controls[action.hand];
@@ -319,19 +324,43 @@ function draw(
 	}
 	aimBow(game, controls, isHeld ? seconds : 0);
 	let { least, full } = shot.time;
+	turnAround(game, action, seconds);
 	steady(hero, action.time >= full, bow.isStill || isAtRest(controls), seconds);
 	if (action.time >= full && action.time - seconds < full) game.emit("charged", hero);
 	if (isHeld || action.time < least) return;
-	loose(game, action.hand, shot, drawn(shot, action.time));
-	let step = stepOfDraw(hero);
+	let step = stepOfDraw(game, action);
+	loose(game, action, shot, drawn(shot, action.time));
 	hero.action = { ...action, kind: "swing", time: 0, step, struck: new Set() };
-	hero.chain = advance({ ...hero.chain, time: 1 }, "right", "bow");
+	let { hand, weapon } = action;
+	let { kept = hand } = heldIn(game.progress.gear, hand) ?? {};
+	hero.chain = advance({ ...hero.chain, time: 1 }, kept, weapon);
 	game.emit("loosed", hero);
 }
 
-/** The arrow of the chain being drawn; the chain waits for as long as the string is held. */
-function stepOfDraw(hero: Hero): number {
-	return stepFor({ ...hero.chain, time: 1 }, "right", "bow");
+/** The shot of the chain being drawn; the chain waits for as long as the button is held. */
+function stepOfDraw(
+	{ hero, progress }: Game,
+	{ hand, weapon }: HeroAction & { kind: "charge" },
+): number {
+	let { kept = hand } = heldIn(progress.gear, hand) ?? {};
+	return stepFor({ ...hero.chain, time: 1 }, kept, weapon);
+}
+
+/** The numbers of the shot being drawn. */
+function drawOf(game: Game, action: HeroAction & { kind: "charge" }): Draw {
+	let shots = SHOTS[isShooting(action.weapon) ? action.weapon : "bow"];
+	return shots[action.isHeavy ? "heavy" : "chain"][stepOfDraw(game, action)]!;
+}
+
+/** Lets each turn of a sling over the head be heard, from the end of a quick throw on. */
+function turnAround(
+	game: Game,
+	{ time, weapon }: HeroAction & { kind: "charge" },
+	seconds: number,
+): void {
+	if (weapon !== "sling") return;
+	if (Math.floor(time / TURN) > Math.floor((time - seconds) / TURN))
+		game.emit("whirled", game.hero);
 }
 
 /** Whether nothing asks the character to move. */
@@ -353,7 +382,7 @@ function hold(
 ): void {
 	let { hero } = game;
 	let { hand, weapon } = action;
-	if (weapon === "bow") return draw(game, action, controls, seconds);
+	if (isShooting(weapon)) return draw(game, action, controls, seconds);
 	let { charged } = MOVES[weapon];
 	let ready = action.time >= charged.hold;
 	steady(hero, ready, isAtRest(controls), seconds);
@@ -364,7 +393,7 @@ function hold(
 }
 
 /** Lets a charged attack go, if there is stamina for it. */
-function unleash(game: Game, hand: Hand, weapon: Exclude<Fighting, "bow">): boolean {
+function unleash(game: Game, hand: Hand, weapon: Melee): boolean {
 	let { hero } = game;
 	let { charged } = MOVES[weapon];
 	if (!spend(game, charged.cost)) return false;
@@ -375,7 +404,7 @@ function unleash(game: Game, hand: Hand, weapon: Exclude<Fighting, "bow">): bool
 	return true;
 }
 
-/** Begins a heavy hit with its weapon already raised, or a heavy arrow with the string already drawn. */
+/** Begins a heavy hit with its weapon already raised, or a shot already drawn. */
 function goOnHeavy(game: Game, controls: Controls, hand: Hand): boolean {
 	let { hero } = game;
 	let before = hero.action;
@@ -384,14 +413,14 @@ function goOnHeavy(game: Game, controls: Controls, hand: Hand): boolean {
 	if (action === before) return false;
 	if (action.kind === "swing") action.time = timeOf(action) * (blowOf(action)?.edge.from ?? 0);
 	if (action.kind !== "charge") return true;
-	action.time = BOW.heavy[stepOfDraw(hero)]!.time.full;
+	action.time = drawOf(game, action).time.full;
 	game.aim.bow.begin();
 	return true;
 }
 
 /** Links what a hand's button goes on to, answering whether there was stamina for it. */
 function linkHand(game: Game, controls: Controls, { hand, kind, weapon }: Following): boolean {
-	if (kind === "heavy" || weapon === "bow") return goOnHeavy(game, controls, hand);
+	if (kind === "heavy" || isShooting(weapon)) return goOnHeavy(game, controls, hand);
 	turn(game.hero, controls);
 	return unleash(game, hand, weapon);
 }
@@ -430,7 +459,7 @@ function follow(game: Game, controls: Controls, presses: Presses): void {
 
 /** Plays a charged attack out. */
 function release(game: Game, action: HeroAction & { kind: "spin" }, seconds: number): void {
-	if (action.weapon === "bow") return;
+	if (isShooting(action.weapon)) return;
 	let { charged } = MOVES[action.weapon];
 	let share = action.time / charged.time;
 	if (charged.lunge !== 0) lunge(game, charged, share, seconds);
@@ -495,7 +524,7 @@ function paceWith(
 ): number {
 	if (action.kind === "drink") return 1 / drinking;
 	if (action.kind !== "swing" && action.kind !== "spin" && action.kind !== "charge") return 1;
-	if (action.weapon === "bow") return drawing;
+	if (isShooting(action.weapon)) return drawing;
 	return action.kind === "charge" ? 1 : swinging;
 }
 

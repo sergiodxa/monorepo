@@ -10,7 +10,7 @@ import type { Hand } from "../types";
 
 import type { Fighting } from "./moves";
 
-import { BOW, MOVES } from "./moves";
+import { isShooting, MOVES, SHOTS } from "./moves";
 
 /**
  * The next step of each hand, and the time left to press it. The hits of what fills both hands count in
@@ -24,7 +24,7 @@ export interface Chain {
 
 /** How many hits a weapon's chain has, its finisher included. */
 export function lengthOf(weapon: Fighting): number {
-	return weapon === "bow" ? BOW.chain.length : MOVES[weapon].chain.length;
+	return (isShooting(weapon) ? SHOTS[weapon] : MOVES[weapon]).chain.length;
 }
 
 /** Whether a step is the hit that ends a weapon's chain. */

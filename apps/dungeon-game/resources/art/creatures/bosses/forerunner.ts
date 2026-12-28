@@ -232,6 +232,17 @@ function drawTrident(figure: Figure, hand: Point, angle: number, shines: boolean
 	}
 }
 
+/** Two cords from the hand to a leather pouch, with the stone looking out of it. */
+function drawSling(figure: Figure, hand: Point, angle: number, shines: boolean): void {
+	let [x, y] = reach(hand, angle, 10);
+	if (shines) figure.mark(ball(x, y, 4.6, 4.6, "8"));
+	for (let side of [-1, 1]) {
+		figure.draw(limb([hand, reach([x, y], angle + 90, side * 2.2)], 0.6, 0.6, "45"));
+	}
+	figure.draw(ball(x, y, 3, 3, "45"));
+	figure.mark(ball(...reach([x, y], angle, 1), 1.8, 1.8, shines ? "78" : "67"));
+}
+
 /** A war hammer with a silver band around its head. */
 function drawHammer(figure: Figure, hand: Point, angle: number, shines: boolean): void {
 	let top = reach(hand, angle, 14);
@@ -289,6 +300,7 @@ export function drawWeapon(figure: Figure, hand: Point, angle: number, moment: M
 	let shines = phase === 2;
 	if (weapon === "spear") drawSpear(figure, hand, angle, shines);
 	else if (weapon === "trident") drawTrident(figure, hand, angle, shines);
+	else if (weapon === "sling") drawSling(figure, hand, angle, shines);
 	else if (weapon === "hammer") drawHammer(figure, hand, angle, shines);
 	else if (weapon === "dagger") drawDagger(figure, hand, angle, shines);
 	else if (weapon === "short-sword") drawShortSword(figure, hand, angle, shines);

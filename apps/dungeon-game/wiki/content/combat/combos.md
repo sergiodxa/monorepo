@@ -31,6 +31,7 @@ When the last hit of a chain ends, your weapon flashes for {{fight.LINK.window}}
 | In your hands          | Press            | What comes out                                                   |
 | ---------------------- | ---------------- | ---------------------------------------------------------------- |
 | A one-handed weapon    | Its button       | Its charged attack, without holding                              |
+| A [[Sling]]            | Its button       | A heavy stone, with no whirl                                     |
 | Two one-handed weapons | Either button    | The charged attack of that hand                                  |
 | A two-handed weapon    | The left button  | A heavy hit, with the weapon already raised                      |
 | A [[Bow]]              | The left button  | A heavy arrow, already fully drawn                               |

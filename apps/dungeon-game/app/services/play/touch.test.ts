@@ -49,11 +49,11 @@ function layoutOf(
 	peaceful = false,
 	spells = [true, true, true],
 	density = 3,
-	hasBow = false,
+	aims: ReadonlyArray<"attack" | "block"> = [],
 ) {
 	let status = statusAt(width, height, density);
 	let upright = isUpright(width, height);
-	return layTouch({ width, height, upright, peaceful, status, spells, hasBow });
+	return layTouch({ width, height, upright, peaceful, status, spells, aims });
 }
 
 /** Fingers on a phone held sideways, with everything in its place. */
@@ -200,9 +200,9 @@ describe("dragging from a button that aims", () => {
 		expect(pad.controls).toMatchObject({ aim: { x: 0, y: 0 }, cancel: false });
 	});
 
-	test("aims the bow from the buttons of both hands, and nothing with another weapon", () => {
-		let aimed = (hasBow: boolean) => {
-			let layout = layoutOf(667, 375, false, undefined, 3, hasBow);
+	test("aims from the button of each hand that shoots, and from no other", () => {
+		let aimed = (aims: ReadonlyArray<"attack" | "block">) => {
+			let layout = layoutOf(667, 375, false, undefined, 3, aims);
 			let pad = new TouchPad();
 			pad.arrange(layout);
 			let { x, y } = layout.buttons.get("attack")!;
@@ -210,8 +210,8 @@ describe("dragging from a button that aims", () => {
 			pad.move(1, { x: x - 200, y });
 			return pad.controls;
 		};
-		expect(aimed(true)).toMatchObject({ right: true, aim: { x: -1, y: 0 } });
-		expect(aimed(false).aim).toEqual({ x: 0, y: 0 });
+		expect(aimed(["attack", "block"])).toMatchObject({ right: true, aim: { x: -1, y: 0 } });
+		expect(aimed(["block"]).aim).toEqual({ x: 0, y: 0 });
 	});
 });
 

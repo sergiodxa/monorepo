@@ -75,7 +75,7 @@ export default {
 			borne: "Take attacks without a wound, on your guard or your armor",
 			unseen: "Hit foes that have not seen you",
 			ambushed: "Beat foes before they see you",
-			charged: "Land charged attacks, or arrows drawn all the way",
+			charged: "Land charged attacks, or shots readied all the way",
 			untouched: "Clear rooms without any attack getting past your guard",
 			magic: "Beat foes with fire, spells or allies",
 			burning: "Beat foes that are on fire",
@@ -1215,8 +1215,11 @@ export default {
 			effect: "The last hit of a long combo is critical.",
 		},
 		"kind-edge": { name: "Kind Edge", effect: "Your weapons wear more slowly." },
-		"true-flight": { name: "True Flight", effect: "Your arrows are stronger." },
-		"light-string": { name: "Light String", effect: "You draw the bow faster." },
+		"true-flight": { name: "True Flight", effect: "Your arrows and stones are stronger." },
+		"light-string": {
+			name: "Light String",
+			effect: "You draw a bow faster, and whirl a sling faster.",
+		},
 		"gritted-teeth": {
 			name: "Gritted Teeth",
 			effect: "While you are wounded, everything costs you less stamina.",

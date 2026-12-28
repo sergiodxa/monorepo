@@ -1,6 +1,6 @@
 /**
- * The bow in the character's hands: where it points while it is drawn, the arrow it lets go, and that
- * arrow's flight through one foe or several.
+ * What the character shoots: where a bow or a sling points while it is drawn, the arrow or the stone it
+ * lets go, and that shot's flight through one foe or several.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,7 +8,7 @@
 
 import type { Game } from "../engine";
 import type { Pointing, Target } from "../magic/aim";
-import type { Arrow, Controls, Foe, Hand, Property, Vector } from "../types";
+import type { Arrow, Controls, Foe, Hand, HeroAction, Property, Vector } from "../types";
 
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { WEAPON_DAMAGE } from "../damage";
@@ -20,16 +20,21 @@ import { aimAt } from "../magic/aim";
 import { powerOfPiece } from "../named/named";
 import { touchAt, touchDetail } from "../styles/detail";
 
-import type { drawn, Draw } from "./moves";
+import type { drawn, Draw, Shooting } from "./moves";
 
-import { amountOf, effectsOfHit } from "./effects";
+import { isFinisher, stepFor } from "./chain";
+import { amountOf, effectsOfHit, joinEffects } from "./effects";
 import { heldIn, powerWith } from "./hands";
+import { isShooting } from "./moves";
 
-/** How close an arrow has to pass to hit a foe, how high it flies, and how far the assist sees. */
-export const SHOT = { touch: 11, height: 4, assist: 190 } as const;
+/** How close a shot has to pass to hit a foe, and how high it flies. */
+export const SHOT = { touch: 11, height: 4 } as const;
+
+/** How far the assist of each weapon sees: a little past its range. */
+const ASSIST: Readonly<Record<Shooting, number>> = { bow: 190, sling: 148 };
 
 /**
- * What the properties of a bow do to its arrows: the radians between the ones that leave together and
+ * What the properties of a weapon do to its shots: the radians between the ones that leave together and
  * the share of the power the added ones have, how far one bounces to another foe, and how far and how
  * wide it looks for one to chase.
  */
@@ -39,7 +44,7 @@ const SPECIAL = {
 	chase: { range: 120, arc: Math.PI / 3 },
 } as const;
 
-/** The properties of the bow a hand shoots with. */
+/** The properties of the weapon a hand shoots with. */
 function propertiesOf({ progress }: Game, hand: Hand): ReadonlyArray<Property> {
 	return heldIn(progress.gear, hand)?.item?.properties ?? [];
 }
@@ -91,7 +96,7 @@ function bounce(game: Game, arrow: Arrow): boolean {
 }
 
 /**
- * Points the bow while it is drawn, as a spell in hand: ahead for a tap, and from then on with the right
+ * Points what is being drawn, as a spell in hand: ahead for a tap, and from then on with the right
  * stick, a finger, or whatever moves the character. With no time to read them, the aim stays as it was.
  */
 export function aimBow(game: Game, { cancel, move }: Controls, seconds: number): void {
@@ -107,16 +112,18 @@ export function aimBow(game: Game, { cancel, move }: Controls, seconds: number):
 	else if (isMoving) hero.facing = facingOf(front);
 }
 
-/** Where an arrow would go from here, and the foe it is for. */
+/** Where a shot would go from here, and the foe it is for. */
 function targetOf({ hero, room }: Game, pointing: Pointing): Target {
-	return aimAt({ foes: room.foes, from: hero, room }, { ...pointing, range: SHOT.assist });
+	let { action } = hero;
+	let weapon = action.kind === "charge" && isShooting(action.weapon) ? action.weapon : "bow";
+	return aimAt({ foes: room.foes, from: hero, room }, { ...pointing, range: ASSIST[weapon] });
 }
 
-/** Where the arrow on the string would go, while the player aims it; null at any other time. */
+/** Where the shot in hand would go, while the player aims it; null at any other time. */
 export function aimedShot(game: Game): Target | null {
 	let { aim, hero } = game;
 	let { action } = hero;
-	let isDrawn = action.kind === "charge" && action.weapon === "bow";
+	let isDrawn = action.kind === "charge" && isShooting(action.weapon);
 	if (!isDrawn || !aim.bow.isAiming) return null;
 	return targetOf(game, aim.bow.pointing(FACINGS[hero.facing]));
 }
@@ -131,9 +138,18 @@ function shareOf(
 	return index <= own ? power : share;
 }
 
-/** Lets an arrow go toward where the bow points, with weaker ones beside it from a bow that multiplies. */
-export function loose(game: Game, hand: Hand, draw: Draw, arrow: ReturnType<typeof drawn>): void {
+/** Lets a shot go toward where the character points, with weaker ones beside it from a weapon that multiplies. */
+export function loose(
+	game: Game,
+	{ hand, weapon }: HeroAction & { kind: "charge" },
+	draw: Draw,
+	arrow: ReturnType<typeof drawn>,
+): void {
+	if (!isShooting(weapon)) return;
 	let { hero } = game;
+	let isFull = arrow.share >= 1;
+	let does = joinEffects(draw.effects, isFull ? draw.charged : {});
+	let { kept = hand } = heldIn(game.progress.gear, hand) ?? {};
 	let aim = hero.aim ?? FACINGS[hero.facing];
 	hero.aim = null;
 	game.aim.spend();
@@ -154,12 +170,14 @@ export function loose(game: Game, hand: Hand, draw: Draw, arrow: ReturnType<type
 			returned: false,
 			shot: {
 				hand,
+				weapon,
+				isLast: isFinisher(weapon, stepFor({ ...hero.chain, time: 1 }, kept, weapon)),
 				range: draw.range,
 				through: pierces ? Infinity : draw.through,
 				struck: new Set(),
 				held: hero.held,
-				isFull: arrow.share >= 1,
-				effects: effectsOfHit(draw.effects, properties),
+				isFull,
+				effects: effectsOfHit(does, properties),
 			},
 		});
 	}
@@ -189,7 +207,7 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 	if (shot.range <= 0 || isOutside || isWall(game.room, arrow.x, arrow.y)) return false;
 	let direction = directionTo({ x: 0, y: 0 }, arrow.velocity);
 	let shadow = { x: arrow.x, y: arrow.y + SHOT.height };
-	let touch = touchAt(shadow, SHOT.touch, WEAPON_DAMAGE.bow);
+	let touch = touchAt(shadow, SHOT.touch, WEAPON_DAMAGE[shot.weapon]);
 	touchDetail(game, touch);
 	if (hitBack(game, touch.covers, direction)) return false;
 	for (let foe of game.room.foes) {
@@ -200,7 +218,7 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 			return true;
 		}
 		shot.struck.add(foe.id);
-		let { effects, hand, held = 0, isFull = false } = shot;
+		let { effects, hand, held = 0, isFull = false, isLast } = shot;
 		game.strikeFoe(foe, {
 			power: powerWith(game, hand, arrow.power),
 			direction,
@@ -208,6 +226,7 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 			effects,
 			held,
 			isFull,
+			isLast,
 		});
 		if (shot.struck.size <= shot.through) continue;
 		let bounces = shot.struck.size - shot.through;

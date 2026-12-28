@@ -3,7 +3,7 @@ Tu arma brilla por {{magic.EDGE.time}} segundos, y por {{magic.EDGE.longer}} cua
 ## Cómo usarlo
 
 - Sale en el momento, sin conjuro. Lanzalo cuando empieza la pelea y seguí pegando.
-- Solo sirve para los golpes de tu arma, y para tus flechas si llevás un [[Arco]]. Cuanto más pegás, más vale, así que a quien pelea le rinde mucho más que a un mago.
+- Solo sirve para los golpes de tu arma, y para tus flechas si llevás un [[Arco]] o tus piedras si llevás una [[Honda]]. Cuanto más pegás, más vale, así que a quien pelea le rinde mucho más que a un mago.
 - Funciona con cualquier arma, y también con los puños.
 - Llevalo contra enemigos con armadura gruesa. Un arma rápida, como la [[Daga]], es la que más gana, y el [[Martillo]] el que menos, porque ya vence a casi todos de un golpe.
 - Aprende una vez por lanzamiento, con el primer golpe que llega.

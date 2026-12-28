@@ -14,16 +14,19 @@ import type { Act, Moment, Stance } from "~/resources/art/wield";
 
 import { FACINGS } from "~/app/services/game/combat";
 import { isBurdened, otherHand, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
-import { dodgeTime } from "~/app/services/game/hero";
+import { dodgeTime, TURN } from "~/app/services/game/hero";
 import { isFinisher } from "~/app/services/game/weapons/chain";
 import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
-import { BOW, isTwoHanded, MOVES } from "~/app/services/game/weapons/moves";
+import { isShooting, isTwoHanded, MOVES, SHOTS } from "~/app/services/game/weapons/moves";
 import { GRIPS, HEAVE_FROM, stanceOf } from "~/resources/art/wield";
 
 import { stride } from "./brush";
 
 /** The part of drawing a bow at which its string is as far as it goes, and past it when it is let go. */
 const STRING = { full: 0.45, loose: 0.9 } as const;
+
+/** The part of a swing a sling plays once its stone is gone: its end, loose before the character. */
+const HURLED = { from: 0.45, to: 0.8 } as const;
 
 /** How far from the character's middle a hand turns with the sword all around. */
 const AROUND = 6;
@@ -66,6 +69,7 @@ function tiltOf({ aim, facing }: Hero): number {
 export function actOf(action: Strike): Act {
 	let { kind, weapon } = action;
 	if (weapon === "bow") return "draw";
+	if (weapon === "sling") return kind === "charge" ? "whirl" : "swing";
 	if (weapon === "cestus" || weapon === "fists") return "punch";
 	if (weapon === "spear" || weapon === "trident") return "thrust";
 	if (weapon === "heavy-sword" || weapon === "staff") return kind === "spin" ? "slam" : "heave";
@@ -82,7 +86,7 @@ export function actOf(action: Strike): Act {
 export function shareOf(action: Strike & { kind: "swing" | "spin" }, ago = 0): number {
 	let whole = 0;
 	if (action.kind === "swing") whole = timeOf(action);
-	else if (action.weapon !== "bow") whole = MOVES[action.weapon].charged.time;
+	else if (!isShooting(action.weapon)) whole = MOVES[action.weapon].charged.time;
 	return whole === 0 ? 1 : Math.min(1, Math.max(0, (action.time - ago) / whole));
 }
 
@@ -91,22 +95,24 @@ export function isReady(hero: Hero): boolean {
 	return hero.action.kind === "charge" && chargeOf(hero, hero.action) >= 1;
 }
 
-/** How charged an attack is, or how drawn the bow, from 0 to 1. */
+/** How charged an attack is, or how drawn a shot, from 0 to 1. */
 export function chargeOf(hero: Hero, action: HeroAction & { kind: "charge" }): number {
-	let { isHeavy, time, weapon } = action;
-	if (weapon !== "bow") return Math.min(1, time / MOVES[weapon].charged.hold);
-	let shots = BOW[isHeavy ? "heavy" : "chain"];
-	let step = Math.min(hero.chain.right, shots.length - 1);
+	let { hand, isHeavy, time, weapon } = action;
+	if (!isShooting(weapon)) return Math.min(1, time / MOVES[weapon].charged.hold);
+	let shots = SHOTS[weapon][isHeavy ? "heavy" : "chain"];
+	let step = Math.min(hero.chain[isTwoHanded(weapon) ? "right" : hand], shots.length - 1);
 	return Math.min(1, time / shots[step]!.time.full);
 }
 
 /** The share of its drawing a hit is at. A heavy weapon stays raised until its edge begins to cut. */
 function momentShare(action: Strike, act: Act, hero: Hero, ago: number): number {
 	if (action.kind === "charge") {
+		if (act === "whirl") return (action.time / TURN) % 1;
 		return act === "draw" ? chargeOf(hero, action) * STRING.full : 0.04;
 	}
 	let share = shareOf(action, ago);
 	if (act === "draw") return STRING.loose;
+	if (action.weapon === "sling") return HURLED.from + share * (HURLED.to - HURLED.from);
 	if (act === "thrust" && action.kind === "spin") return Math.max(0.4, share);
 	let from = action.kind === "swing" ? (blowOf(action)?.edge.from ?? 0) : 0;
 	if (act !== "heave" || from === 0) return share;

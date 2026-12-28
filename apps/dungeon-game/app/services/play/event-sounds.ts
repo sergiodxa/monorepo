@@ -24,12 +24,12 @@ import { isCompanion } from "~/app/services/game/companions/cast";
 import { styleFor } from "~/app/services/game/companions/forerunner";
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
-import { twoHanderOf } from "~/app/services/game/gear";
-import { isEquipment } from "~/app/services/game/items";
+import { weaponIn } from "~/app/services/game/gear";
+import { HANDS, isEquipment } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { TOWN_GROUND } from "~/app/services/game/town";
 import { hasPair } from "~/app/services/game/weapons/hands";
-import { BOW, MOVES } from "~/app/services/game/weapons/moves";
+import { isShooting, MOVES, SHOTS } from "~/app/services/game/weapons/moves";
 import { groundAt } from "~/app/services/game/world/conditions";
 
 import type { Striking } from "./sound-voices";
@@ -101,8 +101,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"job-failed": ["refuse", 0.5],
 	unlocked: ["chest", 0.6],
 	full: ["refuse", 0.4],
-	drawn: ["bow-draw", 0.5],
-	loosed: ["bow-release", 0.6],
+	whirled: ["sling-whirl", 0.45],
 	crumbled: ["pillar-break", 0.7],
 	emerged: ["eel-attack", 0.5],
 	hid: ["eel-signal", 0.4],
@@ -259,7 +258,7 @@ function isAttacking({ action }: Foe): boolean {
 /** Whether a hit is the last one of its weapon's chain. A weapon with a single hit has no last one. */
 function isLastHit({ isHeavy, step, weapon }: Hero["action"] & { kind: "swing" }): boolean {
 	let way: "chain" | "heavy" = isHeavy ? "heavy" : "chain";
-	let hits = weapon === "bow" ? BOW[way] : (MOVES[weapon][way] ?? MOVES[weapon].chain);
+	let hits = isShooting(weapon) ? SHOTS[weapon][way] : (MOVES[weapon][way] ?? MOVES[weapon].chain);
 	return hits.length > 1 && step >= hits.length - 1;
 }
 
@@ -277,13 +276,23 @@ function swingAt(event: GameEvent, { hero, room }: Game): Sound {
 }
 
 /**
- * The sound of a hit that wounds a foe, by what the character is striking with. With a bow in hand and
- * no swing, it is the arrow that arrived; anything else that hurts sounds like a plain hit.
+ * The sound of a hit that wounds a foe, by what the character is striking with. With no swing, it is the
+ * shot of what they hold that arrived; anything else that hurts sounds like a plain hit.
  */
 function hitOf({ hero: { action }, progress }: Game): Sound {
 	if (action.kind === "swing") return [strikeOf(action.weapon, isLastHit(action)), 0.6];
 	if (action.kind === "spin") return [strikeOf(action.weapon, true), 0.7];
-	return twoHanderOf(progress.gear)?.weapon === "bow" ? ["bow-hit", 0.6] : ["hit", 0.6];
+	let shooter = HANDS.map((hand) => weaponIn(progress.gear, hand)?.weapon).find(
+		(weapon) => weapon !== undefined && isShooting(weapon),
+	);
+	return [shooter === undefined ? "hit" : strikeOf(shooter, false), 0.6];
+}
+
+/** The sound of getting a shot ready and of letting it go, by what shoots it. */
+function shootingSound({ kind }: GameEvent, { hero: { action } }: Game): Sound {
+	let weapon: Striking = "weapon" in action ? action.weapon : "bow";
+	if (kind === "loosed") return [swingOf(weapon), 0.6];
+	return weapon === "sling" ? ["sling-whirl", 0.4] : ["bow-draw", 0.5];
 }
 
 /** The sound of a charged attack let go, which only the long sword turns into a whole circle. */
@@ -386,6 +395,9 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 			return event.ally === undefined && event.who === undefined ? hitOf(game) : ["hit", 0.35];
 		case "dummy":
 			return hitOf(game);
+		case "drawn":
+		case "loosed":
+			return shootingSound(event, game);
 		case "drank":
 			return SIP_SOUNDS[event.potion ?? "potion"];
 		case "ally-sent":

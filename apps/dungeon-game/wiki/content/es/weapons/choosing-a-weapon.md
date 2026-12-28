@@ -24,7 +24,7 @@ Todas las armas son buenas, y cada una te pide pelear a su manera. Los números 
 - **Para aprender:** una [[Espada larga]] y un escudo. Tu primera arma depende de tu dios: mirá [[Elegir un dios]].
 - **Contra grupos:** un [[Mandoble]], que alcanza a todos los que tengas adelante, o un [[Tridente]], que lastima de a tres y te deja una mano libre.
 - **Contra armaduras:** un [[Martillo]] por sus aturdimientos, o una [[Daga]], cuyo último golpe ignora la mitad de la armadura.
-- **Para mantenerte lejos:** una [[Lanza]] o un [[Arco]].
+- **Para mantenerte lejos:** una [[Lanza]], un [[Arco]], o una [[Honda]] con un escudo al lado.
 - **Para lanzar [[Lanzar hechizos|hechizos]]:** un [[Báculo]], que los hace más fuertes a todos, o un [[Cetro]] con uno de los [[Objetos de mago]] o un escudo al lado.
 - **Para no dejar de pegar:** dos armas cortas, o un [[Cesto]].
 

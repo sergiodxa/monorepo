@@ -14,7 +14,7 @@ import { directionTo } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
 import { signalOf } from "../services/game/foes/state";
 import { heldIn } from "../services/game/weapons/hands";
-import { MOVES } from "../services/game/weapons/moves";
+import { isShooting, MOVES } from "../services/game/weapons/moves";
 
 import { arena, CENTER } from "./arena";
 
@@ -65,7 +65,7 @@ function decide(game: Game, style: Style, time: number, answered: Set<object>): 
 	let turn: Hand = Math.floor(beat / 2) % 2 === 1 ? "left" : "right";
 	let button = style === "both" ? turn : style;
 	let held = heldIn(game.progress.gear, button) ?? { weapon: "fists" as const };
-	if (held.weapon === "bow") {
+	if (isShooting(held.weapon)) {
 		let isDrawing = hero.action.kind === "charge";
 		let move = distance < 50 && !isDrawing ? { x: -way.x, y: -way.y } : { x: 0, y: 0 };
 		let pulls = isDrawing && hero.action.kind === "charge" ? hero.action.time < 0.5 : isDown;

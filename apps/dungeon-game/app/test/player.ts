@@ -61,7 +61,7 @@ import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { isVeiled } from "../services/game/veil";
 import { SHOT } from "../services/game/weapons/bow";
 import { guardHand, heldIn } from "../services/game/weapons/hands";
-import { BOW, isTwoHanded, MOVES } from "../services/game/weapons/moves";
+import { isShooting, isTwoHanded, MOVES, SHOTS } from "../services/game/weapons/moves";
 import { HITS } from "../services/game/weapons/noise";
 import { groundAt } from "../services/game/world/conditions";
 
@@ -233,7 +233,7 @@ function castReach(spell: SpellId): number {
 
 /** How far the first hit of a weapon reaches. */
 function reachOf(weapon: WeaponKind | "fists"): number {
-	return weapon === "bow" ? Infinity : MOVES[weapon].chain[0]!.reach;
+	return isShooting(weapon) ? Infinity : MOVES[weapon].chain[0]!.reach;
 }
 
 /** How somebody has decided to answer an attack. */
@@ -471,7 +471,8 @@ export class Player {
 		let full = game.effects.stamina;
 		if (hero.stamina < reserve) this.#isResting = true;
 		if (hero.stamina > Math.min(full * 0.9, reserve + 36)) this.#isResting = false;
-		let isArcher = heldIn(game.progress.gear, this.#own)?.weapon === "bow";
+		let held = heldIn(game.progress.gear, this.#own)?.weapon;
+		let isArcher = held !== undefined && isShooting(held);
 		if (this.#isResting && (isArcher || !this.#isOpen(target))) {
 			this.#charging = null;
 			return distance < 70 ? { move: directionTo(target, hero) } : {};
@@ -916,7 +917,7 @@ export class Player {
 		let { hero, progress } = this.game;
 		let own = this.#own;
 		let held = heldIn(progress.gear, own)!;
-		if (held.weapon === "bow") return {};
+		if (isShooting(held.weapon)) return {};
 		let { charged } = MOVES[held.weapon];
 		let front = FACINGS[target.facing];
 		let away = directionTo(target, hero);
@@ -948,7 +949,7 @@ export class Player {
 		let { hero, progress } = this.game;
 		let own = this.#own;
 		let weapon = heldIn(progress.gear, own)?.weapon;
-		if (!this.#isMissionOf("ogun") || weapon === undefined || weapon === "bow") return null;
+		if (!this.#isMissionOf("ogun") || weapon === undefined || isShooting(weapon)) return null;
 		let { arc, reach } = MOVES[weapon].chain[0]!;
 		let near = this.foes()
 			.filter(({ isMission, x, y }) => isMission && Math.hypot(x - hero.x, y - hero.y) < reach)
@@ -962,7 +963,7 @@ export class Player {
 	#gather(target: Foe): Partial<Controls> {
 		let { hero, progress } = this.game;
 		let { weapon } = heldIn(progress.gear, this.#own)!;
-		if (weapon === "bow") return {};
+		if (isShooting(weapon)) return {};
 		let { reach } = MOVES[weapon].chain[0]!;
 		let foes = this.foes();
 		let sum = foes.reduce((all, { x, y }) => ({ x: all.x + x, y: all.y + y }), { x: 0, y: 0 });
@@ -991,7 +992,7 @@ export class Player {
 		let to = directionTo(hero, target);
 		let own = this.#own;
 		let { weapon } = heldIn(progress.gear, own)!;
-		if (weapon === "bow") return {};
+		if (isShooting(weapon)) return {};
 		let { chain, charged } = MOVES[weapon];
 		let pair = weaponsOf(progress.gear);
 		let reach = Math.min(...[weapon, ...pair.map((item) => item.weapon)].map(reachOf)) - 1;
@@ -1032,27 +1033,31 @@ export class Player {
 	}
 
 	/**
-	 * Keeps away from a foe and shoots at it, drawing for as long as it is worth. It walks with the string
-	 * drawn until nothing covers the foe, and out of a doorway unless the foe is already beside it.
+	 * Keeps away from a foe and shoots at it, drawing for as long as it is worth. It walks with the shot
+	 * ready until nothing covers the foe, and out of a doorway unless the foe is already beside it.
 	 */
 	#shoot(target: Foe, distance: number): Partial<Controls> {
-		let { hero } = this.game;
-		let { chain } = hero;
+		let { hero, progress } = this.game;
+		let own = this.#own;
+		let held = heldIn(progress.gear, own)!;
+		let weapon = isShooting(held.weapon) ? held.weapon : "bow";
+		let shots = SHOTS[weapon].chain;
+		let { grows, range, time } = shots[hero.chain[own]] ?? shots[0]!;
 		let aim = directionTo(hero, target);
 		let isSeen = this.#hasShot(target);
 		if (hero.action.kind === "charge") {
-			let { full } = (BOW.chain[chain.right] ?? BOW.chain[0]!).time;
-			let whole = this.#isAskedToCharge ? full + FIRMLY : full;
-			let isEnough = hero.action.time >= (distance < 45 ? full * 0.4 : whole);
-			if (!isSeen) return { aim, move: this.#way(target), right: true };
-			return { aim, right: !isEnough };
+			let whole = this.#isAskedToCharge ? time.full + FIRMLY : time.full;
+			if (!grows && !this.#isAskedToCharge && !this.#isOpen(target)) whole = time.least;
+			let isEnough = hero.action.time >= (distance < 45 && grows ? time.full * 0.4 : whole);
+			if (!isSeen) return { aim, move: this.#way(target), [own]: true };
+			return { aim, [own]: !isEnough };
 		}
 		let isLeaving = this.#isInDoorway && distance > 40;
-		if (!isSeen || distance > 170 || isLeaving) return { move: this.#way(target) };
+		if (!isSeen || distance > range || isLeaving) return { move: this.#way(target) };
 		if (distance < 50 && !this.#isOpen(target)) {
 			return { move: this.#wayOut(target), run: hero.stamina > 50 };
 		}
-		return { aim, right: this.#isAskedToCharge || this.tick % 6 < 3 };
+		return { aim, [own]: this.#isAskedToCharge || this.tick % 6 < 3 };
 	}
 
 	/** Whether an arrow has room to reach a foe, at the height it flies and past the edges of a pillar. */

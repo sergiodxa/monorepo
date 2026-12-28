@@ -13,7 +13,7 @@ import { markdownTable } from "@sdxc/wiki";
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { GodId, WeaponKind } from "~/app/services/game/types";
 import type { HitEffects } from "~/app/services/game/weapons/effects";
-import type { Fighting } from "~/app/services/game/weapons/moves";
+import type { Draw, Fighting } from "~/app/services/game/weapons/moves";
 
 import { AFFINITY, BLADE, FISTS, GRIMOIRES, WEAPONS, WEAR } from "~/app/services/game/balance";
 import { plainWeapon } from "~/app/services/game/gear";
@@ -26,7 +26,7 @@ import { usesFor } from "~/app/services/game/magic/progress";
 import { SPELLBOOK, SPELLS, statsAt } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { GODS, WEAPON_KINDS } from "~/app/services/game/types";
-import { BOW, MOVES } from "~/app/services/game/weapons/moves";
+import { isShooting, MOVES, SHOTS } from "~/app/services/game/weapons/moves";
 import { HITS } from "~/app/services/game/weapons/noise";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { stratumOf } from "~/app/services/game/world/strata";
@@ -96,6 +96,23 @@ function rowsOfChain(
 	return [rowOf(name, first), rowOf(names.last, last)];
 }
 
+/** The shots of a chain as hits, each let go as soon as it can be or drawn all the way. */
+function shotsOf(draws: ReadonlyArray<Draw>, drawn: "least" | "full"): Hit[] {
+	return draws.map(({ charged = {}, cost, effects, power, range, time }) => ({
+		time: time[drawn],
+		power: power[drawn],
+		reach: range,
+		cost,
+		effects: drawn === "full" ? { ...effects, ...charged } : effects,
+	}));
+}
+
+/** The seconds a weapon's button is held for its strongest attack; null for a bow, whose arrows grow all the while. */
+function holdOf(kind: WeaponKind): number | null {
+	if (kind === "bow") return null;
+	return isShooting(kind) ? SHOTS[kind].chain[0]!.time.full : MOVES[kind].charged.hold;
+}
+
 /** Every hit of a way to fight, as a table: its chain, the heavy one and the charged attack. */
 function hitsTable(fighting: Fighting, writing: Writing): string {
 	let { language, words } = writing;
@@ -117,21 +134,27 @@ function hitsTable(fighting: Fighting, writing: Writing): string {
 	let chain: HitNames = { each: weapon.hit, last: weapon.last };
 	let heavy: HitNames = { each: weapon.heavy, last: weapon.heavyLast };
 	if (fighting === "bow") {
-		let shots = (draws: (typeof BOW)["chain"]): Hit[] =>
-			draws.map((draw) => ({
-				time: draw.time.full,
-				power: draw.power.full,
-				reach: draw.range,
-				cost: draw.cost,
-				effects: draw.effects,
-			}));
+		let { chain: arrows, heavy: heavier } = SHOTS.bow;
+		let names = { each: weapon.heavyArrow, last: weapon.heavyLastArrow };
 		return markdownTable(head, [
-			...rowsOfChain(shots(BOW.chain), { each: weapon.arrow, last: weapon.lastArrow }, rowOf),
 			...rowsOfChain(
-				shots(BOW.heavy),
-				{ each: weapon.heavyArrow, last: weapon.heavyLastArrow },
+				shotsOf(arrows, "full"),
+				{ each: weapon.arrow, last: weapon.lastArrow },
 				rowOf,
 			),
+			...rowsOfChain(shotsOf(heavier, "full"), names, rowOf),
+		]);
+	}
+	if (isShooting(fighting)) {
+		let { chain: stones } = SHOTS[fighting];
+		let names = { each: weapon.heavyStone, last: weapon.lastHeavyStone };
+		return markdownTable(head, [
+			...rowsOfChain(
+				shotsOf(stones, "least"),
+				{ each: weapon.stone, last: weapon.lastStone },
+				rowOf,
+			),
+			...rowsOfChain(shotsOf(stones, "full"), names, rowOf),
 		]);
 	}
 	let moves = MOVES[fighting];
@@ -152,10 +175,8 @@ function weaponEntry(kind: WeaponKind, writing: Writing): Entry {
 	let named = (label: string) =>
 		label.replace("{$material}", words.game.items.stuffs[material].toLowerCase());
 	let trained = ATTRIBUTES.filter((name) => (attributes[name] ?? 0) > 0);
-	let charge =
-		kind === "bow"
-			? []
-			: [{ id: "hold", label: weapon.hold, value: rounded(MOVES[kind].charged.hold) }];
+	let hold = holdOf(kind);
+	let charge = hold === null ? [] : [{ id: "hold", label: weapon.hold, value: rounded(hold) }];
 	return {
 		title,
 		...boxOf(kind, title, [

@@ -25,6 +25,7 @@ import { NO_CONTROLS } from "../../../engine";
 import { mindOf } from "../../../foes/mind";
 import { plainFocus, plainWeapon } from "../../../gear";
 import { WEAPON_KINDS } from "../../../types";
+import { isShooting } from "../../../weapons/moves";
 import { SPELLBOOK } from "../../spells";
 
 import { CONFUSION, VEIL } from "./balance";
@@ -389,9 +390,8 @@ describe("the double", () => {
 		expect(new Set(reaches.map(({ reach, windup }) => `${reach}/${windup}`)).size).toBeGreaterThan(
 			5,
 		);
-		let bow = reaches[WEAPON_KINDS.indexOf("bow")]!;
-		expect(bow.shot).toBeDefined();
-		expect(reaches.filter(({ shot }) => shot !== undefined)).toEqual([bow]);
+		let shooters = WEAPON_KINDS.filter((_, index) => reaches[index]!.shot !== undefined);
+		expect(shooters).toEqual(WEAPON_KINDS.filter(isShooting));
 	});
 
 	test.each(WEAPON_KINDS)("beats a skeleton with a %s", (weapon) => {

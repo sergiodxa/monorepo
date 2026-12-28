@@ -159,6 +159,10 @@ export default {
 		amphitrite: "The more foes a single thrust reaches, the harder it hits them.",
 		retiarius: "The first hit each foe takes throws a net over it, and holds it still for a while.",
 		gaebulg: "Hits much harder a foe with half of its life left, or less.",
+		tathlum:
+			"A heavy stone that finds a foe about to attack cuts it short, stuns it for long and hurts everyone beside it.",
+		waraka: "The last stone of each chain brings rain, which slows every foe around.",
+		balearic: "The farther the foe, the harder its stones hit.",
 	},
 	part: "Monster parts. Sold in the shop, and used in commissions.",
 	equip: "Equip",

@@ -13,7 +13,7 @@ import type { Fighting } from "~/app/services/game/weapons/moves";
 
 import { handOfTwin, weaponOfTwin } from "~/app/services/game/allies/twin";
 import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
-import { BOW } from "~/app/services/game/weapons/moves";
+import { isShooting, SHOTS } from "~/app/services/game/weapons/moves";
 import { place, snap } from "~/resources/art/sprite";
 
 import type { Ghost } from "../ghost";
@@ -50,8 +50,8 @@ export function attackAs(
 	if (action.kind !== "windup" && action.kind !== "strike") return { kind: "free" };
 	let isWaiting = action.kind === "windup";
 	let share = Math.min(1, action.time / (isWaiting ? windup : strike));
-	if (weapon === "bow" && isWaiting) {
-		let { full } = BOW[isHeavy ? "heavy" : "chain"][0]!.time;
+	if (isShooting(weapon) && isWaiting) {
+		let { full } = SHOTS[weapon][isHeavy ? "heavy" : "chain"][0]!.time;
 		return { kind: "charge", time: share * full, hand, weapon, isHeavy };
 	}
 	let swing = { kind: "swing", time: 0, step, struck: new Set<number>(), hand, weapon } as const;

@@ -12,6 +12,7 @@ import type { Fighting } from "../weapons/moves";
 import { WEAPONS } from "../balance";
 import { WEAPON_DAMAGE } from "../damage";
 import { guardOf, twoHanderOf, weaponIn } from "../gear";
+import { isShooting } from "../weapons/moves";
 
 import type { AllyData } from "./ally";
 import type { AllyKind } from "./kinds/index";
@@ -37,7 +38,7 @@ function armedWith(weapon: Fighting, isCovered: boolean): AllyData {
 	let plain = ALLIES.double;
 	let damage = WEAPON_DAMAGE[weapon];
 	let guards = isCovered ? { ...plain.guards, front: TWIN.covered } : plain.guards;
-	if (weapon === "bow") return { ...plain, ...TWIN.bow, damage, guards };
+	if (isShooting(weapon)) return { ...plain, ...TWIN.bow, damage, guards };
 	let { arc, reach, time } = weapon === "fists" ? TWIN.fists : WEAPONS[weapon].chain[0]!;
 	let windup = TWIN.windup.least + time * TWIN.windup.each;
 	let rest = TWIN.rest.least + time * TWIN.rest.each;

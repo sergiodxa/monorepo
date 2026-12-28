@@ -54,8 +54,9 @@ export interface Hit {
 	by?: LastBlow;
 	/** Seconds its full charge was held standing still. */
 	held?: number;
-	/** Whether it is an arrow whose string was drawn all the way. */
+	/** Whether it is a shot drawn all the way, or the last one of its chain. */
 	isFull?: boolean;
+	isLast?: boolean;
 	/** The foes the same swing has reached, with this one; missing for what is not a swing. */
 	reached?: number;
 	/** The number of its swing, the same for every foe that one swing reaches. */

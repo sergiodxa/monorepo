@@ -225,6 +225,8 @@ export default {
 		webs: "Webs",
 		whirl: "Whirl",
 		...ATTACK_TEXTS,
+		"heavy-stone": "Heavy stone",
+		stone: "Stone",
 	} as Readonly<Record<string, string>>,
 	yes: "Yes",
 	fists: "Fists",
@@ -322,7 +324,7 @@ export default {
 	wearers: {
 		all: "Everything",
 		weapons: "Weapons",
-		bows: "Bows",
+		bows: "Bows and slings",
 	},
 	/** What an object of a mage gives besides power. */
 	focuses: {
@@ -346,7 +348,7 @@ export default {
 	deeds: {
 		magic: "Casting spells",
 		melee: "Hitting with a weapon in hand",
-		bow: "Hitting with arrows",
+		bow: "Hitting with arrows or stones",
 		hurt: "Being wounded",
 		surrounded: "Hitting while surrounded",
 		dodged: "Rolling out of attacks in time",
@@ -367,14 +369,14 @@ export default {
 	attributes: {
 		strength: {
 			gives: "More [[Stamina]] and stronger hits",
-			growsWith: "Hit with swords, hammers, spears, tridents and cestus",
+			growsWith: "Hit with swords, hammers, spears, tridents, slings and cestus",
 		},
 		endurance: {
 			gives: "Everything costs less stamina, and it returns faster",
 			growsWith: "Block, or take a hit",
 		},
 		dexterity: {
-			gives: "Stronger daggers, bows, spears, tridents and short swords",
+			gives: "Stronger daggers, bows, slings, spears, tridents and short swords",
 			growsWith: "Hit with them, or block just in time",
 		},
 		agility: {
@@ -414,6 +416,10 @@ export default {
 		heavyArrow: "Heavy arrow",
 		lastArrow: "Last arrow",
 		heavyLastArrow: "Last heavy arrow",
+		stone: "Quick stone",
+		lastStone: "Last quick stone",
+		heavyStone: "Heavy stone",
+		lastHeavyStone: "Last heavy stone",
 		hands: "Hands",
 		attributes: "Gets stronger with",
 		hold: "Hold to charge (s)",

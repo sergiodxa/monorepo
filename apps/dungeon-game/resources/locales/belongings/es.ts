@@ -164,6 +164,11 @@ export default {
 		retiarius:
 			"El primer golpe que recibe cada enemigo le tira una red encima, que lo deja quieto un rato.",
 		gaebulg: "Pega mucho más fuerte a quien le queda la mitad de la vida o menos.",
+		tathlum:
+			"Una piedra pesada que encuentra a un enemigo por atacar le corta el ataque, lo aturde un buen rato y lastima a los que tenga al lado.",
+		waraka:
+			"La última piedra de cada cadena trae lluvia, que frena a todos los enemigos de alrededor.",
+		balearic: "Cuanto más lejos está el enemigo, más fuerte pegan sus piedras.",
 	},
 	part: "Partes de monstruo. Se venden en la tienda y se usan en encargos.",
 	equip: "Equipar",

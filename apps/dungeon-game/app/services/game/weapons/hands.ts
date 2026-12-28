@@ -18,7 +18,7 @@ import { powerOf, skillWith } from "../items";
 
 import type { Blow, Fighting } from "./moves";
 
-import { BOW, MOVES } from "./moves";
+import { isShooting, MOVES, SHOTS } from "./moves";
 
 /** What a hand strikes with. */
 export interface Held {
@@ -62,19 +62,19 @@ export function skillOf(item: WeaponItem | null, attributes: Attributes): number
 	return skillWith(item?.weapon ?? "long-sword", attributes);
 }
 
-/** The hit a swing is in the middle of; null while a bow recovers from a shot. */
+/** The hit a swing is in the middle of; null for the pause after a shot. */
 export function blowOf({ isHeavy, step, weapon }: HeroAction & { kind: "swing" }): Blow | null {
-	if (weapon === "bow") return null;
+	if (isShooting(weapon)) return null;
 	let { chain, heavy } = MOVES[weapon];
 	let hits = isHeavy && heavy !== null ? heavy : chain;
 	return hits[Math.min(step, hits.length - 1)]!;
 }
 
-/** Seconds a swing lasts, or the pause after an arrow. */
+/** Seconds a swing lasts, or the pause after a shot. */
 export function timeOf(action: HeroAction & { kind: "swing" }): number {
-	let blow = blowOf(action);
-	if (blow !== null) return blow.time;
-	return BOW[action.isHeavy ? "heavy" : "chain"][action.step]?.rest ?? 0;
+	let { isHeavy, step, weapon } = action;
+	if (isShooting(weapon)) return SHOTS[weapon][isHeavy ? "heavy" : "chain"][step]?.rest ?? 0;
+	return blowOf(action)?.time ?? 0;
 }
 
 /** Whether each hand has a weapon of its own. */

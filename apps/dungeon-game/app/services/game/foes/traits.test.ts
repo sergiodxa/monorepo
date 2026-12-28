@@ -44,7 +44,15 @@ function shootUp(game: Game, x: number, y: number): void {
 		velocity: { x: 0, y: -240 },
 		power: 5000,
 		returned: false,
-		shot: { hand: "right", range: 200, through: 0, struck: new Set(), effects: {} },
+		shot: {
+			hand: "right",
+			weapon: "bow",
+			isLast: false,
+			range: 200,
+			through: 0,
+			struck: new Set(),
+			effects: {},
+		},
 	});
 }
 

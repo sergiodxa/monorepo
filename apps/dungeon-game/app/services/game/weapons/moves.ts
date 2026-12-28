@@ -1,6 +1,6 @@
 /**
  * How each weapon moves: its chain with when and whom each hit touches, the heavy hits of the weapons
- * for two hands, its charged attack, and how a bow is drawn. Powers are against the starting sword's.
+ * for two hands, its charged attack, and how one that shoots is drawn. Powers are against the starting sword's.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,6 +13,21 @@ import { SPIN, STAMINA_COST, WEAPONS } from "../balance";
 
 /** Anything the character hits with: a weapon, or bare fists. */
 export type Fighting = WeaponKind | "fists";
+
+/** The weapons that send something from afar, which are drawn and aimed for as long as their button is held. */
+const SHOOTERS = ["bow", "sling"] as const;
+
+/** One of the weapons that shoot. */
+export type Shooting = (typeof SHOOTERS)[number];
+
+/** Anything that strikes in the hand that holds it. */
+export type Melee = Exclude<Fighting, Shooting>;
+
+/** Whether a weapon shoots, instead of striking in the hand. */
+export function isShooting(weapon: Fighting): weapon is Shooting {
+	let known: ReadonlyArray<Fighting> = SHOOTERS;
+	return known.includes(weapon);
+}
 
 /** The share of a hit during which it can touch something. */
 export interface Edge {
@@ -78,7 +93,7 @@ const BOXING: Handling = {
 };
 
 /** How each weapon is handled, besides the numbers of its chain. */
-const HANDLING: Readonly<Record<Exclude<Fighting, "bow">, Handling>> = {
+const HANDLING: Readonly<Record<Melee, Handling>> = {
 	dagger: {
 		each: { targets: 1, lunge: 100 },
 		charged: {
@@ -202,7 +217,7 @@ function heavier(blow: Blow): Blow {
 }
 
 /** Puts a weapon's chain and its handling together. */
-function movesFor(weapon: Exclude<Fighting, "bow">): Moves {
+function movesFor(weapon: Melee): Moves {
 	let stats = WEAPONS[weapon === "fists" ? "cestus" : weapon];
 	let { charged, each, last } = HANDLING[weapon];
 	let chain = stats.chain.map((swing, step): Blow => {
@@ -217,7 +232,7 @@ function movesFor(weapon: Exclude<Fighting, "bow">): Moves {
 }
 
 /** The moves of every weapon held in the hand. */
-export const MOVES: Readonly<Record<Exclude<Fighting, "bow">, Moves>> = {
+export const MOVES: Readonly<Record<Melee, Moves>> = {
 	dagger: movesFor("dagger"),
 	"short-sword": movesFor("short-sword"),
 	"long-sword": movesFor("long-sword"),
@@ -231,20 +246,30 @@ export const MOVES: Readonly<Record<Exclude<Fighting, "bow">, Moves>> = {
 	fists: movesFor("fists"),
 };
 
-/** One way of shooting the bow. The arrow gains from its weakest to its strongest while it is drawn. */
+/** One shot of a weapon, from its shortest draw to the one that gives it everything. */
 export interface Draw {
-	/** Seconds of the shortest draw, and of the one that gives the arrow everything. */
+	/** Seconds of the shortest draw, and of the one that gives the shot everything. */
 	time: { least: number; full: number };
 	power: { least: number; full: number };
-	/** Pixels per second at full draw. */
-	speed: number;
+	/** Whether it gains while it is drawn; otherwise it has the least until the draw is full. */
+	grows: boolean;
+	/** Pixels per second. */
+	speed: { least: number; full: number };
 	range: number;
 	/** The pause after letting go. */
 	rest: number;
 	cost: number;
-	/** The foes an arrow goes through besides the one it stops in. */
+	/** The foes a shot goes through besides the one it stops in. */
 	through: number;
 	effects: Swing["effects"];
+	/** What a full draw does besides. */
+	charged?: Swing["effects"];
+}
+
+/** The shots of a weapon: the ones of its chain, and the heavy ones of what fills both hands. */
+export interface Shots {
+	chain: ReadonlyArray<Draw>;
+	heavy: ReadonlyArray<Draw>;
 }
 
 /** How a bow is drawn: what a tap keeps of a full arrow's power and speed, and the pause after it. */
@@ -253,13 +278,15 @@ const DRAWING = { least: 0.16, power: 0.4, speed: 0.7, rest: 0.2, through: 3 } a
 /** The arrows of the bow, whose power belongs to a full draw. */
 function drawsFor(heavy: boolean): Draw[] {
 	let { arrow, chain, stamina } = WEAPONS.bow;
+	let speed = arrow?.speed ?? 0;
 	return chain.map(({ effects, power, reach, time }, step) => ({
 		time: { least: DRAWING.least * (heavy ? 2 : 1), full: time * (heavy ? HEAVY.time : 1) },
 		power: {
 			least: power * DRAWING.power * (heavy ? HEAVY.power : 1),
 			full: power * (heavy ? HEAVY.power : 1),
 		},
-		speed: arrow?.speed ?? 0,
+		grows: true,
+		speed: { least: speed * DRAWING.speed, full: speed },
 		range: reach,
 		rest: DRAWING.rest * (heavy ? HEAVY.time : 1),
 		cost: stamina * (heavy ? HEAVY.cost : 1),
@@ -268,23 +295,51 @@ function drawsFor(heavy: boolean): Draw[] {
 	}));
 }
 
-/** The bow: quick arrows on one button and heavy ones on the other, the third in a row piercing. */
-export const BOW: Readonly<Record<"chain" | "heavy", ReadonlyArray<Draw>>> = {
-	chain: drawsFor(false),
-	heavy: drawsFor(true),
+/** How a sling is whirled: the seconds a heavy stone takes, how much more power it has, and the pause after either. */
+const WHIRL = { full: 0.72, power: 2.35, rest: 0.22, stun: 0.6 } as const;
+
+/** The stones of the sling: a quick one from the shortest whirl, and a heavy one that stuns from a full one. */
+function stones(): Draw[] {
+	let { arrow, chain, stamina } = WEAPONS.sling;
+	let speed = arrow?.speed ?? 0;
+	return chain.map(({ effects, power, reach, time }) => ({
+		time: { least: time, full: WHIRL.full },
+		power: { least: power, full: power * WHIRL.power },
+		grows: false,
+		speed: { least: speed, full: speed },
+		range: reach,
+		rest: WHIRL.rest,
+		cost: stamina,
+		through: 0,
+		effects,
+		charged: { stun: WHIRL.stun },
+	}));
+}
+
+/** The stones, which are the same from either hand. */
+const STONES = stones();
+
+/**
+ * What each weapon that shoots does. The bow has quick arrows on one button and heavy ones on the other,
+ * the third in a row piercing.
+ */
+export const SHOTS: Readonly<Record<Shooting, Shots>> = {
+	bow: { chain: drawsFor(false), heavy: drawsFor(true) },
+	sling: { chain: STONES, heavy: STONES },
 };
 
-/** What an arrow is worth after drawing for some seconds, from a tap to a full draw. */
+/** What a shot is worth after drawing for some seconds, from a tap to a full draw. */
 export function drawn(
 	draw: Draw,
 	seconds: number,
 ): { share: number; power: number; speed: number } {
 	let { full, least } = draw.time;
 	let share = Math.min(1, Math.max(0, (seconds - least) / (full - least)));
+	let gained = draw.grows ? share : Math.floor(share);
 	return {
 		share,
-		power: draw.power.least + (draw.power.full - draw.power.least) * share,
-		speed: draw.speed * (DRAWING.speed + (1 - DRAWING.speed) * share),
+		power: draw.power.least + (draw.power.full - draw.power.least) * gained,
+		speed: draw.speed.least + (draw.speed.full - draw.speed.least) * gained,
 	};
 }
 

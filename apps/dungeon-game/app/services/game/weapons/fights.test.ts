@@ -41,6 +41,7 @@ const WAYS: Readonly<Record<string, { gear: () => Partial<Gear>; style: Style }>
 	"hammer, heavy": { gear: () => ({ right: weapon("hammer") }), style: "left" },
 	spear: { gear: () => ({ right: weapon("spear") }), style: "right" },
 	trident: { gear: () => ({ right: weapon("trident") }), style: "right" },
+	sling: { gear: () => ({ right: weapon("sling") }), style: "right" },
 	"bow, quick": { gear: () => ({ right: weapon("bow") }), style: "right" },
 	"bow, heavy": { gear: () => ({ right: weapon("bow") }), style: "left" },
 	"cestus, quick": { gear: () => ({ right: weapon("cestus") }), style: "right" },

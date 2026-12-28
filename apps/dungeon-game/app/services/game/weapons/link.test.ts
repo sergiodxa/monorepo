@@ -17,7 +17,7 @@ import { FIXED_STEP, LINK } from "../balance";
 import { plainShield } from "../gear";
 import { SPELLBOOK } from "../magic/spells";
 
-import { BOW, MOVES } from "./moves";
+import { isShooting, MOVES, SHOTS } from "./moves";
 
 /** The weapons for one hand. */
 const ONE_HANDED = ["dagger", "short-sword", "long-sword", "spear", "trident"] as const;
@@ -27,7 +27,7 @@ const TWO_HANDED = ["heavy-sword", "hammer", "cestus", "staff"] as const;
 
 /** Presses the finisher of a weapon, as the player who has just played the rest of its chain. */
 function finish(game: Game, kind: WeaponKind, button: "right" | "left" = "right"): void {
-	let step = (kind === "bow" ? BOW.chain : MOVES[kind].chain).length - 1;
+	let step = (isShooting(kind) ? SHOTS[kind].chain : MOVES[kind].chain).length - 1;
 	game.hero.chain = { right: 0, left: 0, time: 9, [button]: step };
 	hold(game, { [button]: true }, FIXED_STEP);
 	hold(game, {}, FIXED_STEP);
@@ -123,7 +123,7 @@ describe("a link in time", () => {
 		game.arrows = [];
 
 		expect(press(game, "left", 0.05)).toEqual(["drawn", "linked", "loosed"]);
-		expect(game.arrows[0]!.power).toBeCloseTo(BOW.heavy[0]!.power.full);
+		expect(game.arrows[0]!.power).toBeCloseTo(SHOTS.bow.heavy[0]!.power.full);
 	});
 
 	test("still works once the finisher is over, until the flash goes out", () => {

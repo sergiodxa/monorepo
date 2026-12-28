@@ -349,6 +349,45 @@ export const weapons = {
 		],
 		loudness: -9,
 	}),
+	/** One turn of the cords over the head: air that comes close and goes away. */
+	"sling-whirl": (v: number): Recipe => ({
+		blips: [
+			rush(0, {
+				attack: 0.09,
+				decay: 0.11,
+				gain: 0.9,
+				cutoff: 620 + v * 70,
+				opens: 1500,
+				resonance: 0.8,
+			}),
+		],
+		loudness: -16,
+	}),
+	"swing-sling": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.03, 0.7, 1500 + v * 120, 2600),
+			{ instrument: thump(0.06, 0.4, 10), pitch: 56 + v },
+			rush(0.015, { attack: 0.01, decay: 0.12, gain: 0.7, cutoff: 1900 + v * 160, opens: 900 }),
+		],
+		loudness: -13,
+	}),
+	"hit-sling": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.025, 1, 1100 + v * 90, 2600),
+			{ instrument: thump(0.08, 0.9, 9), pitch: 57 + v },
+			burst(0.07, 0.02, 0.35, 1900, 2800),
+			{ instrument: thump(0.04, 0.25, 6), pitch: 66 + v, at: 0.07 },
+		],
+		loudness: -11,
+	}),
+	"finish-sling": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.06, 1, 700 + v * 60, 2400),
+			{ instrument: thump(0.26, 1, 17), pitch: 40 + v },
+			...[0.09, 0.15, 0.2].map((at, index) => burst(at, 0.025, 0.4 - index * 0.1, 1500, 2600)),
+		],
+		loudness: -9,
+	}),
 	/** Two short blades that slide along each other, higher and drier than a shield's ring. */
 	"parry-short": (v: number): Recipe => ({
 		blips: [

@@ -122,6 +122,21 @@ const TRIDENT: Grid = slant((along, aside) => {
 	return off >= 6 && off <= 7 && along <= 22 ? blade(off - 6 - Number(aside < 0)) : null;
 });
 
+/** A stone in a leather pouch, with its two cords down to the loop the finger goes through. */
+const SLING: Grid = slant((along, aside) => {
+	let off = Math.abs(aside);
+	let away = Math.hypot(along - 22, aside);
+	if (away <= 3.6) return blade(Math.trunc((aside * 2 - along + 22) / 4));
+	if (away <= 5.6 && along <= 23) return aside <= 0 ? "k" : "K";
+	if (along <= 6) {
+		let ring = Math.hypot(along - 4, aside);
+		return ring > 1 && ring <= 3 ? "k" : null;
+	}
+	if (along > 18) return null;
+	if (Math.abs(off - 1 - (along - 6) / 4) >= 0.8) return null;
+	return aside <= 0 ? "k" : "K";
+});
+
 /** The tone of a round crystal, lit from its upper left corner. */
 function crystal(lean: number): string {
 	if (lean < -1) return "x";
@@ -613,10 +628,11 @@ const WEAPON_GRIDS: Readonly<Record<Exclude<WeaponKind, "long-sword">, Grid>> = 
 	staff: STAFF,
 	scepter: SCEPTER,
 	trident: TRIDENT,
+	sling: SLING,
 };
 
 /** The weapons with metal at their end and wood of its own color everywhere else. */
-const WOODEN: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["spear", "bow", "trident"]);
+const WOODEN: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["spear", "bow", "trident", "sling"]);
 
 /** The icon of a weapon in a metal. */
 export function weaponIcon(kind: WeaponKind, metal: Metal): Drawing {

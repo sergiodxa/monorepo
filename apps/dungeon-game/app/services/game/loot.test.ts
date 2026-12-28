@@ -119,14 +119,14 @@ describe("making equipment", () => {
 		}
 	});
 
-	test("every kind of weapon is as likely, and the last one takes its part from all the others", () => {
+	test("every kind of weapon is as likely, and those added later take their part from all the others", () => {
 		let draws = 6600;
-		let before = WEAPON_KINDS.slice(0, -1);
+		let first = WEAPON_KINDS.slice(0, 10);
 		let counts = new Map<string, number>();
 		for (let seed = 0; seed < draws; seed++) {
 			let weapon = pickWeapon(createRandom(seed));
-			let once = createRandom(seed).pick(before);
-			expect([once, WEAPON_KINDS.at(-1)]).toContain(weapon);
+			let once = createRandom(seed).pick(first);
+			expect([once, ...WEAPON_KINDS.slice(10)]).toContain(weapon);
 			counts.set(weapon, (counts.get(weapon) ?? 0) + 1);
 		}
 		let share = draws / WEAPON_KINDS.length;

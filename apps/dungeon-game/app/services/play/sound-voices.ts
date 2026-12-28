@@ -148,7 +148,7 @@ export function soundsOfSpecies(species: FoeSpecies): SoundName[] {
 	return names.filter((name) => name !== null);
 }
 
-/** A weapon cutting the air; for a bow, the string let go. */
+/** A weapon cutting the air; for what shoots, the shot let go. */
 export function swingOf(weapon: Striking): SoundName {
 	if (weapon === "long-sword") return "swing";
 	if (weapon === "bow") return "bow-release";
@@ -166,5 +166,6 @@ export function strikeOf(weapon: Striking, isFinisher: boolean): SoundName {
 /** Every sound a weapon can make in the character's hands. */
 export function soundsOfWeapon(weapon: Striking): SoundName[] {
 	let names = [swingOf(weapon), strikeOf(weapon, false), strikeOf(weapon, true)];
+	if (weapon === "sling") return ["sling-whirl", ...names];
 	return weapon === "bow" ? ["bow-draw", ...names] : names;
 }

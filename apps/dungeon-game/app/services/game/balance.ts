@@ -174,7 +174,7 @@ export interface WeaponStats {
 	price: number;
 	/** What holding the button does, or null for a weapon that only chains. */
 	charged: "spin" | null;
-	/** The arrow it shoots, or null for one that strikes. Its hits' reach is the arrow's range. */
+	/** The arrow or the stone it shoots, or null for one that strikes. Its hits' reach is the range of the shot. */
 	arrow: { speed: number } | null;
 	/** The strongest hit it guards against with nothing in the other hand. */
 	guards: number;
@@ -356,6 +356,22 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		price: 1.1,
 		charged: null,
 		arrow: null,
+		guards: 0,
+	},
+	sling: {
+		hands: 1,
+		isShort: false,
+		chain: [
+			{ time: 0.2, power: 0.8, reach: 130, arc: 0 },
+			{ time: 0.2, power: 0.8, reach: 130, arc: 0 },
+			{ time: 0.2, power: 1.15, reach: 130, arc: 0, effects: { push: 0.8 } },
+		],
+		stamina: 7,
+		attributes: { strength: 0.3, dexterity: 0.7 },
+		wear: 0.8,
+		price: 0.9,
+		charged: null,
+		arrow: { speed: 280 },
 		guards: 0,
 	},
 };
@@ -949,6 +965,12 @@ export const UNIQUE = {
 	retiarius: 2.5,
 	/** The power of the hits of Gáe Bulg on a foe with half of its life or less. */
 	gaebulg: 1.6,
+	/** Seconds a heavy stone of the Tathlum stuns a foe about to attack for, and the share that reaches the ones around. */
+	tathlum: { stun: 1.4, share: 0.8 },
+	/** The seconds the last stone of the sling of Illapa slows for, and how far around the foe its rain falls. */
+	waraka: { slow: 3, radius: 60 },
+	/** What the Balearic sling adds to its stones for each stretch of pixels to the foe, and the most that count. */
+	balearic: { each: 0.12, most: 6, every: 20 },
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

@@ -42,7 +42,7 @@ import type { TileSet } from "./tiles";
 import type { TownLightKind } from "./town/lights";
 import type { TownPicture } from "./town/pictures";
 import type { HeldTrophy } from "./trophies";
-import type { FocusKind, HeldWeapon, Metal, Pull } from "./weapons";
+import type { FocusKind, Heft, HeldWeapon, Metal, Pull } from "./weapons";
 
 import { ALLY_LOOKS } from "./allies/index";
 import { breathe } from "./breathe";
@@ -80,7 +80,7 @@ import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./til
 import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
 import { HELD_TROPHIES } from "./trophies";
-import { ARROWS, BOWS, FIST, FOCUSES, WEAPONS } from "./weapons";
+import { ARROWS, BOWS, FIST, FOCUSES, STONES, WEAPONS } from "./weapons";
 
 /** The pictures of an ally: the four frames of its walk, and what it carries. */
 export interface AllyPictures<Held extends string> {
@@ -201,6 +201,7 @@ export interface Arms {
 	weapons: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Picture>>>>;
 	bows: Readonly<Record<Metal, Readonly<Record<Pull, Picture>>>>;
 	arrows: Readonly<Record<Metal, Picture>>;
+	stones: Readonly<Record<Metal, Readonly<Record<Heft, Picture>>>>;
 	shields: Readonly<Record<ShieldMaterial, Picture>>;
 	focuses: Readonly<Record<FocusKind, Readonly<Record<Metal, Picture>>>>;
 	trophies: Readonly<Record<HeldTrophy, Picture>>;
@@ -296,6 +297,11 @@ async function renderArms(): Promise<Arms> {
 		weapons: Object.fromEntries(await Promise.all(weapons)) as Arms["weapons"],
 		bows: Object.fromEntries(await Promise.all(bows)) as Arms["bows"],
 		arrows: await renderAll(ARROWS),
+		stones: {
+			iron: await renderAll(STONES.iron),
+			steel: await renderAll(STONES.steel),
+			orichalcum: await renderAll(STONES.orichalcum),
+		},
 		shields: await renderAll(SHIELDS),
 		focuses: {
 			book: await renderAll(FOCUSES.book),

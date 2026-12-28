@@ -26,6 +26,7 @@ const WEAPONS: readonly WeaponKind[] = [
 	"hammer",
 	"spear",
 	"trident",
+	"sling",
 	"bow",
 	"cestus",
 ];

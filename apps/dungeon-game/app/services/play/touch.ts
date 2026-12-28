@@ -66,8 +66,8 @@ export interface Ground {
 	peaceful: boolean;
 	/** What a finger can touch of the status at the top. */
 	status: Status;
-	/** Whether the character holds a bow, whose buttons aim as those of the spells do. */
-	hasBow?: boolean;
+	/** The buttons of the hands that hold something that shoots, which aim as those of the spells do. */
+	aims?: ReadonlyArray<"attack" | "block"> | undefined;
 	/** Which places have a spell, whose buttons are the only ones of magic on the screen. */
 	spells?: ReadonlyArray<boolean>;
 }
@@ -169,7 +169,7 @@ function placeSpells(attack: Vector, pixel: number, upright: boolean): Vector[] 
 
 /** Puts every control where the thumbs reach it, off the sides and off the game's status. */
 export function layTouch({
-	hasBow = false,
+	aims = [],
 	height,
 	peaceful,
 	spells = [],
@@ -216,7 +216,7 @@ export function layTouch({
 		width,
 		height,
 		buttons,
-		aiming: new Set([...SPELL_CONTROLS, ...(hasBow ? (["attack", "block"] as const) : [])]),
+		aiming: new Set([...SPELL_CONTROLS, ...aims]),
 		zones,
 		rest: { x: Math.max(ring + MARGIN.side, width * 0.25), y: height - below - ring - pixel * 6 },
 		ring,

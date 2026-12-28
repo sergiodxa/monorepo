@@ -14,7 +14,7 @@ import { isBurdened } from "../gear";
 import type { Fighting } from "./moves";
 
 import { blowOf } from "./hands";
-import { MOVES } from "./moves";
+import { isShooting, MOVES } from "./moves";
 
 /** How far each thing is heard, in art pixels. Heavy armor adds to every step. */
 export const NOISE = {
@@ -38,6 +38,7 @@ export const HITS: Readonly<Record<Fighting, number>> = {
 	staff: 64,
 	scepter: 62,
 	trident: 76,
+	sling: 48,
 	fists: 50,
 };
 
@@ -52,7 +53,7 @@ export function noiseOf(game: Game): number {
  */
 function isCutting(action: HeroAction): action is HeroAction & { kind: "swing" | "spin" } {
 	if (action.kind !== "swing" && action.kind !== "spin") return false;
-	if (action.weapon === "bow") return true;
+	if (isShooting(action.weapon)) return true;
 	let blow = action.kind === "spin" ? MOVES[action.weapon].charged : blowOf(action);
 	return blow === null || action.time >= blow.time * blow.edge.from;
 }

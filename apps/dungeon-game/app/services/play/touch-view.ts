@@ -22,6 +22,7 @@ import type { TOUCH_ICONS } from "~/resources/art/touch";
 import { countOf } from "~/app/services/game/belt";
 import { twoHanderOf } from "~/app/services/game/gear";
 import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
+import { isShooting } from "~/app/services/game/weapons/moves";
 import { CHARGE_STEPS } from "~/resources/art/touch";
 
 import type { Status } from "./hud-layout";
@@ -85,8 +86,8 @@ export interface TouchView {
 	/** What each hand does, or null while it has nothing to do. */
 	right: HandView | null;
 	left: HandView | null;
-	/** Whether they hold a bow, whose arrows a finger aims by dragging from its button. */
-	hasBow: boolean;
+	/** The buttons of the hands that hold something that shoots, which a finger aims by dragging from them. */
+	aims: ReadonlyArray<"attack" | "block">;
 	skin: Look["skin"];
 	item: BeltItem;
 	/** How many of the chosen item are left. */
@@ -106,6 +107,20 @@ export function useOf(game: Game): Use {
 	return isOfWorld(fixture) ? WORLD_USES[fixture.kind] : USES[fixture.kind];
 }
 
+/** Whether a hand holds something that shoots. */
+export function shoots(gear: Gear, hand: Hand): boolean {
+	let held = heldIn(gear, hand);
+	return held !== null && isShooting(held.weapon);
+}
+
+/** The buttons that aim: the ones of the hands with something that shoots. */
+function aimsOf(gear: Gear): TouchView["aims"] {
+	return [
+		...(shoots(gear, "right") ? (["attack"] as const) : []),
+		...(shoots(gear, "left") ? (["block"] as const) : []),
+	];
+}
+
 /** What the buttons show at this moment of the game. */
 export function viewOf(game: Game, { skin }: Look): TouchView {
 	let { hero, progress, weaponsAway } = game;
@@ -117,7 +132,7 @@ export function viewOf(game: Game, { skin }: Look): TouchView {
 		use: useOf(game),
 		right: handOf(progress.gear, "right"),
 		left: handOf(progress.gear, "left"),
-		hasBow: heldIn(progress.gear, "right")?.weapon === "bow",
+		aims: aimsOf(progress.gear),
 		skin,
 		item: belt.selected,
 		count: countOf(belt, belt.selected),

@@ -63,6 +63,7 @@ export const WEAPON_MATERIALS: Readonly<Record<WeaponKind, ReadonlyArray<Materia
 	staff: ["wood", "steel", "orichalcum"],
 	scepter: ["wood", "steel", "orichalcum"],
 	trident: METALS,
+	sling: ["leather", "steel", "orichalcum"],
 };
 
 /** The materials the objects made for spells are made of, the same as a staff's. */
@@ -161,6 +162,9 @@ export const UNIQUE_PIECES: Readonly<
 	amphitrite: { rarity: "legendary", type: "weapon", weapon: "trident" },
 	retiarius: { rarity: "legendary", type: "weapon", weapon: "trident" },
 	gaebulg: { rarity: "legendary", type: "weapon", weapon: "spear" },
+	tathlum: { rarity: "mythic", type: "weapon", weapon: "sling" },
+	waraka: { rarity: "legendary", type: "weapon", weapon: "sling" },
+	balearic: { rarity: "legendary", type: "weapon", weapon: "sling" },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */
