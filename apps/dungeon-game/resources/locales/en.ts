@@ -84,8 +84,10 @@ export default {
 		deepest: "Best floor {$floor}",
 		empty: "Free place",
 		emptyNote: "Start a game",
+		newer: "From a newer version",
+		newerNote: "Choose it while online to update.",
 		broken: "Cannot be read",
-		brokenNote: "It is from another version of the game, or damaged.",
+		brokenNote: "It is damaged, or from another version of the game.",
 		delete: "Delete game {$number}",
 		replaceTitle: "Replace game {$number}?",
 		replaceNote:

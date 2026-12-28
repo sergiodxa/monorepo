@@ -24,7 +24,7 @@ import { GAMES_ID } from "./games";
 import { LESSONS } from "./lessons";
 import { randomLook } from "./random-look";
 import { ARRIVAL_ID, TITLE_ID } from "./screen";
-import { lastSlot, rememberSlot } from "./slots";
+import { isOpenable, lastSlot, rememberSlot } from "./slots";
 
 /** The dialog that creates a character. */
 export const CREATION_ID = "character-creation";
@@ -174,7 +174,7 @@ export class Entrance {
 	#open(slot: Slot): boolean {
 		let { games, playthrough, settings } = this.#play;
 		let saved = games.at(slot);
-		if (saved === null || saved === "broken") return false;
+		if (!isOpenable(saved)) return false;
 		if (saved.progress === playthrough.engine.progress) return true;
 		playthrough.slot = slot;
 		playthrough.hasSave = true;

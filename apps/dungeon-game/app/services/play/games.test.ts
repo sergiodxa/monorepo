@@ -267,6 +267,52 @@ describe("a new game", () => {
 	});
 });
 
+describe("a game from a later version", () => {
+	const BUILD = Date.UTC(2026, 11, 27, 22, 0);
+
+	/** A game saved by the version built that many minutes after the one of this page. */
+	function savedBy(minutes: number, seed: number): string {
+		let build = (BUILD + minutes * 60_000).toString(36);
+		return JSON.stringify({ ...(JSON.parse(savedGame(seed)) as object), build });
+	}
+
+	beforeEach(() => {
+		vi.stubGlobal("document", {
+			querySelectorAll: () => [],
+			activeElement: null,
+			documentElement: { dataset: { version: BUILD.toString(36) } },
+		});
+	});
+
+	test("is told apart, and neither opened nor offered to be replaced", async () => {
+		keep(savedBy(1, 1), savedBy(0, 2), savedBy(-1, 3));
+		let before = stored();
+		let { games, playthrough, screens } = await openPage();
+
+		expect(games.at(1)).toBe("newer");
+		expect([2, 3].map((slot) => games.at(slot as 2 | 3))).toEqual([
+			expect.objectContaining({ seed: 2 }),
+			expect.objectContaining({ seed: 3 }),
+		]);
+		expect(playthrough.engine.seed).toBe(2);
+
+		await games.pick(1);
+		expect(screens.show).not.toHaveBeenCalledWith(REPLACE_ID);
+		await games.startNew();
+		await games.pick(1);
+		expect(screens.show).not.toHaveBeenCalledWith(REPLACE_ID);
+		expect(stored()).toEqual(before);
+	});
+
+	test("opens once the page has that version, and saving writes the build that played it", async () => {
+		keep(savedBy(-5, 7));
+		let { playthrough } = await openPage();
+		playthrough.save();
+
+		expect(JSON.parse(stored()[0]!)).toMatchObject({ seed: 7, build: BUILD.toString(36) });
+	});
+});
+
 describe("deleting a game", () => {
 	test("asks first, and leaves the others", async () => {
 		keep(savedGame(1), savedGame(2));

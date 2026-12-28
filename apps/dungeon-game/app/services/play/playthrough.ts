@@ -20,7 +20,8 @@ import type { KeptGame, Slot } from "./slots";
 
 import { isAlive } from "./graveyard";
 import { outfitOf } from "./outfit";
-import { eraseSlot, readSlot, writeSlot } from "./slots";
+import { eraseSlot, isOpenable, readSlot, writeSlot } from "./slots";
+import { runningBuild } from "./version";
 
 /** The part of the page it needs: to render, and to know when it is gone. */
 export interface Page {
@@ -109,15 +110,17 @@ export class Playthrough {
 	}
 
 	/**
-	 * Writes the playthrough, with the trip in progress on a floor, answering whether the browser kept it.
-	 * One that cannot be saved now leaves the save before it, and one whose only life ended stays erased.
+	 * Writes the playthrough with its build and the trip in progress on a floor, answering whether the browser
+	 * kept it. One that cannot be saved now leaves the save before it, and one whose only life ended stays
+	 * erased.
 	 */
 	save(): boolean {
 		let { engine, look } = this;
 		let { progress, seed } = engine;
 		if (engine.unsavable !== null || !isAlive(progress.world)) return false;
 		let trip = engine.describeTrip();
-		let stored = JSON.stringify({ version: SAVE_VERSION, seed, look, progress, trip });
+		let build = runningBuild() ?? undefined;
+		let stored = JSON.stringify({ version: SAVE_VERSION, build, seed, look, progress, trip });
 		let isKept = writeSlot(this.slot, stored);
 		this.hasSave = true;
 		if (isKept) this.hasTrip = trip !== null;
@@ -145,6 +148,6 @@ export class Playthrough {
 	/** The playthrough its place keeps, or null when there is none it can read or its only life ended. */
 	async stored(): Promise<KeptGame | null> {
 		let kept = await readSlot(this.slot);
-		return kept === "broken" ? null : kept;
+		return isOpenable(kept) ? kept : null;
 	}
 }

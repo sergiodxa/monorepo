@@ -14,6 +14,7 @@ import type { Progress } from "~/app/services/game/types";
 import { readSave } from "~/app/services/game/save";
 
 import { isAlive } from "./graveyard";
+import { isLater } from "./version";
 
 /** The places, in the order the player sees them. */
 export const SLOTS = [1, 2, 3] as const;
@@ -37,15 +38,27 @@ export interface KeptGame extends Pick<Save, "seed" | "look" | "trip"> {
 }
 
 /**
- * What a place holds: a game, nothing, or something this version cannot read, which stays until the
- * player agrees to lose it. A game whose only life ended leaves its place free.
+ * What a place holds: a game, nothing, one from a later version of the game, or something nobody can read,
+ * which stays until the player agrees to lose it. A game whose only life ended leaves its place free.
  */
-export type Kept = KeptGame | "broken" | null;
+export type Kept = KeptGame | "newer" | "broken" | null;
+
+/** Whether a place has a game this page can open. */
+export function isOpenable(kept: Kept): kept is KeptGame {
+	return kept !== null && kept !== "newer" && kept !== "broken";
+}
+
+/** Whether a later version wrote a game. Opening it here would lose whatever this one does not know. */
+function isFromLater(stored: string): boolean {
+	let game = wrap(() => JSON.parse(stored) as { build?: unknown } | null);
+	return isSuccess(game) && isLater(game.data?.build);
+}
 
 /** Reads what a place holds now. */
 export async function readSlot(slot: Slot): Promise<Kept> {
 	let kept = wrap(() => localStorage.getItem(KEYS[slot]));
 	if (isFailure(kept) || kept.data === null) return null;
+	if (isFromLater(kept.data)) return "newer";
 	let saved = await readSave(kept.data);
 	if (isFailure(saved)) return "broken";
 	return isAlive(saved.data.progress.world) ? saved.data : null;
@@ -82,6 +95,6 @@ export function rememberSlot(slot: Slot): void {
  * the game goes on, so a place that changed hands in another tab is noticed.
  */
 export function nameOf(kept: Kept): string | null {
-	if (kept === null || kept === "broken") return kept;
+	if (!isOpenable(kept)) return kept;
 	return `${kept.seed}:${kept.progress.world?.run ?? ""}`;
 }

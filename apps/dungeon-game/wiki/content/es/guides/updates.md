@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Cambios**
 
 - La [[Poción de aguante]] hace más: te llena el aguante, y por {{fight.STAMINA_POTION.lasts}} segundos nada de lo que hagas lo gasta. Antes todo costaba menos por 20 segundos.
+- Tus partidas recuerdan la versión que las guardó. Un dispositivo atrasado, porque estaba sin conexión o la conexión era lenta, te pide actualizar para abrir una partida más nueva, y la deja a salvo. Mirá [[Guardado y versiones]].
 
 ## 27 de diciembre de 2026, a la noche
 

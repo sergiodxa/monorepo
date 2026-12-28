@@ -65,4 +65,6 @@ A corner of the title screen shows the version you have, made of the date and th
 - **{{name title.updated}}** appears on the title the first time you open the game after a change. It takes you to [[What's new]], and it is gone once you play.
 - If you leave the game open, it asks every half hour whether there is a newer version. When there is one, it tells you in town, and the title shows **{{name title.behind}}** with a choice to update. Choosing it loads the page again with the new version.
 
+- Each game remembers the version that saved it. An older version of the game, like the copy of a device that was offline, shows a newer one as **{{name games.newer}}** and does not open it, so nothing of it is lost. Choose it to load the page again with the new version.
+
 Nothing updates by itself in the middle of a trip.

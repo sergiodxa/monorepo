@@ -18,7 +18,7 @@ import type { Kept, Slot } from "./slots";
 import { CREATION_ID } from "./entrance";
 import { settleFocus } from "./focus";
 import { outfitOf } from "./outfit";
-import { eraseSlot, nameOf, readSlot, SLOTS } from "./slots";
+import { eraseSlot, isOpenable, nameOf, readSlot, SLOTS } from "./slots";
 
 /** The list of the games. */
 export const GAMES_ID = "games-menu";
@@ -71,8 +71,7 @@ export class Games {
 
 	/** The game to continue: the one of a place, or the first there is when that one has none. */
 	nextFrom(slot: Slot): Slot | null {
-		let isGame = ({ kept }: Place) => kept !== null && kept !== "broken";
-		let found = this.places.filter(isGame);
+		let found = this.places.filter(({ kept }) => isOpenable(kept));
 		return (found.find((place) => place.slot === slot) ?? found[0])?.slot ?? null;
 	}
 
@@ -109,10 +108,11 @@ export class Games {
 
 	/**
 	 * Takes a place of the list: plays its game, or begins one where there is none. A game that would be
-	 * lost is asked about first.
+	 * lost is asked about first, and one from a later version is never offered to be lost.
 	 */
 	async pick(slot: Slot): Promise<void> {
 		let kept = this.at(slot);
+		if (kept === "newer") return;
 		if (kept === null) await this.#create(slot);
 		else if (this.isReplacing || kept === "broken") await this.#ask(slot, REPLACE_ID);
 		else if (!(await this.#play.entrance.resume(slot))) void this.#play.update();
@@ -183,7 +183,7 @@ export class Games {
 
 	/** Draws the character of a place, unless they already look like that. */
 	async #draw({ kept, slot }: Place): Promise<void> {
-		if (kept === null || kept === "broken") return;
+		if (!isOpenable(kept)) return;
 		let { look, progress } = kept;
 		let outfit = outfitOf(progress.gear);
 		let from = JSON.stringify([look, outfit]);

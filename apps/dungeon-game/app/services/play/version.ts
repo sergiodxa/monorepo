@@ -30,6 +30,17 @@ function madeAt(build: string): number {
 	return Number.parseInt(build, 36);
 }
 
+/** The build a page runs, or null on the dev server, which names none. */
+export function runningBuild(): string | null {
+	return globalThis.document?.documentElement?.dataset.version ?? null;
+}
+
+/** Whether something was written by a later build than the one of this page. */
+export function isLater(build: unknown): boolean {
+	let running = runningBuild();
+	return typeof build === "string" && running !== null && madeAt(build) > madeAt(running);
+}
+
 /**
  * The name players read for a build, made of when it was built in UTC, so a later build always reads as
  * a later one: `2026.12.24.0935`.
@@ -61,7 +72,7 @@ export class Version {
 
 	/** Reads the build the server wrote on the document, and the one played last on this browser. */
 	read(): void {
-		this.#build = document.documentElement.dataset.version ?? null;
+		this.#build = runningBuild();
 		let kept = wrap(() => localStorage.getItem(VERSION_KEY));
 		this.#played = isSuccess(kept) ? kept.data : null;
 	}

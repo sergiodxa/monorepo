@@ -83,8 +83,10 @@ export default {
 		deepest: "Piso máximo {$floor}",
 		empty: "Lugar libre",
 		emptyNote: "Empezar una partida",
+		newer: "De una versión más nueva",
+		newerNote: "Elegila con conexión para actualizar.",
 		broken: "No se puede leer",
-		brokenNote: "Es de otra versión del juego, o está dañada.",
+		brokenNote: "Está dañada, o es de otra versión del juego.",
 		delete: "Borrar la partida {$number}",
 		replaceTitle: "¿Reemplazar la partida {$number}?",
 		replaceNote:

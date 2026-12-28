@@ -12,6 +12,7 @@ import type { Screen, ScreenProps } from "~/app/services/play/screen";
 import type { Slot } from "~/app/services/play/slots";
 
 import { DELETE_ID, GAMES_ID, REPLACE_ID } from "~/app/services/play/games";
+import { loadAgain } from "~/app/services/play/page";
 import { slotOf } from "~/app/services/play/slots";
 
 import { Question } from "../game-dialog";
@@ -65,7 +66,11 @@ export const GAMES_SCREEN: Screen = {
 	id: GAMES_ID,
 	View: GamesView,
 	intents: {
-		"pick-game": ({ games }, button) => withSlot(button, (slot) => games.pick(slot)),
+		"pick-game": ({ games }, button) =>
+			withSlot(button, async (slot) => {
+				if (games.at(slot) === "newer") loadAgain();
+				else await games.pick(slot);
+			}),
 		"ask-delete": ({ games }, button) => withSlot(button, (slot) => games.askDelete(slot)),
 		"replace-game": ({ games }) => void games.replace(),
 		"delete-game": ({ games }) => void games.delete(),

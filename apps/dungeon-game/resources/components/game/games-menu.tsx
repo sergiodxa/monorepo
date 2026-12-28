@@ -17,6 +17,7 @@ import type { Picture } from "~/resources/art/sprite";
 
 import { levelOf } from "~/app/services/game/growth/layers";
 import { atMost, NARROW } from "~/app/services/play/page";
+import { isOpenable } from "~/app/services/play/slots";
 import { KEEPER } from "~/resources/art/keeper";
 
 import { GameDialog } from "./game-dialog";
@@ -182,13 +183,13 @@ function PlaceRow(handle: Handle<PlaceRow.Props>) {
 					<Bust picture={kept === null ? null : picture} />
 					<span mix={css({ flex: "none", inlineSize: px(12) })}>{slot}</span>
 					<span mix={css({ flex: "1", minInlineSize: "0" })}>
-						{kept === null || kept === "broken" ? (
-							<>
-								<Line>{t(kept === null ? "games.empty" : "games.broken")}</Line>
-								<Line>{t(kept === null ? "games.emptyNote" : "games.brokenNote")}</Line>
-							</>
-						) : (
+						{isOpenable(kept) ? (
 							<Summary t={t} game={kept} />
+						) : (
+							<>
+								<Line>{t(`games.${kept ?? "empty"}`)}</Line>
+								<Line>{t(`games.${kept ?? "empty"}Note`)}</Line>
+							</>
 						)}
 					</span>
 				</button>

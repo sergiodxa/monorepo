@@ -63,6 +63,21 @@ describe.each(LANGUAGES)("in %s", (language) => {
 			expect(html).toContain(words);
 	});
 
+	test("says how to open a game from a later version", async () => {
+		let html = await renderToString(
+			<GamesMenu
+				id="games"
+				t={t}
+				places={[{ slot: 1, kept: "newer" }]}
+				portraitOf={() => null}
+				isReplacing={false}
+			/>,
+		);
+
+		expect(html).toContain(t("games.newer"));
+		expect(html).toContain(t("games.newerNote"));
+	});
+
 	test("deletes only what is there, and nothing while choosing what to replace", async () => {
 		let bins = (html: string) => [...html.matchAll(/data-erases="(\d)"/g)].map(([, slot]) => slot);
 

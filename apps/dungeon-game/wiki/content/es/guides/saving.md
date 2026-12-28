@@ -65,4 +65,6 @@ En una esquina de la pantalla de título está la versión que tenés, hecha con
 - **{{name title.updated}}** aparece en el título la primera vez que abrís el juego después de un cambio. Te lleva a [[Novedades]], y desaparece cuando jugás.
 - Si dejás el juego abierto, pregunta cada media hora si hay una versión más nueva. Cuando la hay, te avisa en el pueblo, y el título muestra **{{name title.behind}}** con la opción de actualizar. Elegirla carga la página de nuevo con la versión nueva.
 
+- Cada partida recuerda la versión que la guardó. Una versión más vieja del juego, como la copia de un dispositivo que estaba sin conexión, muestra una más nueva como **{{name games.newer}}** y no la abre, así no se pierde nada de ella. Elegila para cargar la página de nuevo con la versión nueva.
+
 Nada se actualiza solo en medio de un viaje.
