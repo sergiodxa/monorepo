@@ -24,6 +24,7 @@ import { SPECIES } from "~/app/services/game/types";
 import { nextStratum, strataOf, stratumOf } from "~/app/services/game/world/strata";
 
 import { wordsOf } from "./economy/news";
+import { titleLine } from "./rivals";
 
 /** How much is known of a kind: only its shape, its name because somebody told of it, or its page. */
 export type Known = "unknown" | "told" | "met";
@@ -229,16 +230,18 @@ export function namedEntries(
 	let aboutOf = (species: FoeSpecies, floor: number) =>
 		t("bestiary.names.about", { floor, species: kindName(t, species) });
 	let winsText = (count: number) => t("bestiary.names.wins", { count });
-	let waiting = rivals.waiting.map(({ floor, id, name, rank, species }): NamedEntry => {
+	let waiting = rivals.waiting.map((rival): NamedEntry => {
+		let { floor, id, name, rank, species } = rival;
 		let story = winsText(Math.max(rank, winsOf(bestiary, id)));
-		return { id, species, name, title: null, about: aboutOf(species, floor), story };
+		return { id, species, name, title: titleLine(t, rival), about: aboutOf(species, floor), story };
 	});
 	for (let { floor, from, goal, id, isDone } of requests.taken) {
 		if (goal.kind !== "foe" || isDone) continue;
 		let { name, species } = goal;
+		let title = titleLine(t, { ...goal, floor });
 		let asks = t("bestiary.names.asks", { from: t(`people.${from}.name`) });
 		let story = `${asks} ${winsText(winsOf(bestiary, id))}`;
-		waiting.push({ id, species, name, title: null, about: aboutOf(species, floor), story });
+		waiting.push({ id, species, name, title, about: aboutOf(species, floor), story });
 	}
 	let told = wandererTold(economy);
 	if (told !== null && (told.isKnown || (told.since === day && isMetOn(bestiary, told)))) {
@@ -250,11 +253,11 @@ export function namedEntries(
 		let about = t("world.journal.floor", { floor });
 		waiting.push({ id: told.id, species, name, title: null, about, story });
 	}
-	let fallen = bestiary.fallen.map(({ day: fell, floor, name, species, wins }, index) => ({
+	let fallen = bestiary.fallen.map(({ day: fell, floor, name, species, title, wins }, index) => ({
 		id: `fallen-${index}`,
 		species,
 		name: name ?? kindName(t, species),
-		title: null,
+		title: name === null ? null : titleLine(t, { floor, name, species, title }),
 		about: name === null ? t("world.journal.floor", { floor }) : aboutOf(species, floor),
 		story: [
 			...(fell === null ? [] : [t("bestiary.names.day", { day: fell })]),

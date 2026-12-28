@@ -172,12 +172,13 @@ describe("the ones with a name", () => {
 		let { bestiary, rivals } = game.progress;
 		let place = { floor: 3, room: 0, x: 160, y: 100 };
 		let rival = { id: "rival-1", name: "Gromak", species: "wolf" as const, rank: 2 as const };
-		rivals.waiting = [{ ...rival, ...place, traits: [], holds: nothing() }];
+		let title = { id: "second.twice" } as const;
+		rivals.waiting = [{ ...rival, ...place, title, traits: [], holds: nothing() }];
 		game.room.foes[0]!.rival = "rival-1";
 		burnDown(game.room.foes[0]!);
 		run(game, 4);
 		expect(bestiary.fallen).toEqual([
-			{ kind: "rival", name: "Gromak", species: "wolf", floor: 3, wins: 2, day: 1 },
+			{ kind: "rival", name: "Gromak", title, species: "wolf", floor: 3, wins: 2, day: 1 },
 		]);
 	});
 

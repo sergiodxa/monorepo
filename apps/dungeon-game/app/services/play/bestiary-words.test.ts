@@ -135,6 +135,7 @@ describe("the ones with a name", () => {
 		noteFallen(bestiary, {
 			kind: "rival",
 			name: "Grash",
+			title: { id: "second.twice" },
 			species: "goblin",
 			floor: 4,
 			wins: 2,
@@ -153,6 +154,12 @@ describe("the ones with a name", () => {
 		expect(fallen.map(({ about, name, story }) => [name, about, story])).toEqual([
 			["Bellringer", "Floor 8", "Never beat you."],
 			["Grash", "Goblin, floor 4", "Fell on day 6. Beat you 2 times."],
+		]);
+		expect(fallen.map(({ title }) => title)).toEqual([
+			null,
+			translatorFor("en")("rivals.titles.second.twice").replace(/^./, (first) =>
+				first.toUpperCase(),
+			),
 		]);
 	});
 });

@@ -8,10 +8,12 @@
 
 import * as s from "remix/data-schema";
 
+import type { Title } from "../rivals/titles";
 import type { FoeSpecies, Progress } from "../types";
 import type { WorldProgress } from "../world/types";
 
 import { BOSS_OF } from "../foes/bosses";
+import { TITLE_SCHEMA } from "../rivals/titles";
 import { SPECIES } from "../types";
 import { DEPTHS } from "../world/balance";
 import { bossRuleOf } from "../world/dungeon";
@@ -45,6 +47,8 @@ export interface FallenFoe {
 	kind: NamedKind;
 	/** Its name, or null for a wanderer, whose species is its name. */
 	name: string | null;
+	/** What it was called besides its name, when it had earned that. */
+	title?: Title | undefined;
 	species: FoeSpecies;
 	floor: number;
 	/** How many times it had beaten the character. */
@@ -84,6 +88,7 @@ export const BESTIARY_SCHEMA = s.object({
 		s.object({
 			kind: s.enum_(NAMED_KINDS),
 			name: s.nullable(s.string()),
+			title: s.optional(TITLE_SCHEMA),
 			species: s.enum_(SPECIES),
 			floor: WHOLE,
 			wins: WHOLE,
@@ -176,13 +181,13 @@ export function bestiaryFrom(
 	}
 	for (let { floor, goal, isDone } of requests.taken) {
 		if (goal.kind !== "foe") continue;
-		let { name, species } = goal;
+		let { name, species, title } = goal;
 		askFor(bestiary, species);
 		if (!isDone) continue;
 		let page = meetSpecies(bestiary, species, floor);
 		page.beaten++;
 		page.champions++;
-		noteFallen(bestiary, { kind: "wanted", name, species, floor, wins: 0, day: null });
+		noteFallen(bestiary, { kind: "wanted", name, title, species, floor, wins: 0, day: null });
 	}
 	return bestiary;
 }

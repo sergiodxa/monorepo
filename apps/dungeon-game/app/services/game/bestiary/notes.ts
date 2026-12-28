@@ -41,13 +41,22 @@ export function winsOf({ wins }: Bestiary, who: string): number {
 }
 
 /** Who a foe with a name is, as it is remembered, or null for any other foe. */
-function namedFoe(game: Game, foe: Foe): Pick<FallenFoe, "kind" | "name" | "wins"> | null {
+function namedFoe(
+	game: Game,
+	foe: Foe,
+): Pick<FallenFoe, "kind" | "name" | "title" | "wins"> | null {
 	let { progress } = game;
 	let wins = winsOf(progress.bestiary, idOf(foe) ?? "");
 	let rival = rivalOf(progress, foe);
-	if (rival !== null) return { kind: "rival", name: rival.name, wins: Math.max(wins, rival.rank) };
+	if (rival !== null) {
+		let { name, rank, title } = rival;
+		return { kind: "rival", name, title, wins: Math.max(wins, rank) };
+	}
 	let request = requestOfFoe(progress, foe);
-	if (request !== null) return { kind: "wanted", name: request.goal.name, wins };
+	if (request !== null) {
+		let { name, title } = request.goal;
+		return { kind: "wanted", name, title, wins };
+	}
 	return isWanderer(foe.species) ? { kind: "wanderer", name: null, wins } : null;
 }
 
