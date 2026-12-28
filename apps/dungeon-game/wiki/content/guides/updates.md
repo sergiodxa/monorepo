@@ -17,6 +17,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- Letters no longer open by themselves when you wake up. A notice says how many came, and you read them whenever you like in **Letters**, in the pause. They are much shorter, and the last {{economy.LETTERS_KEPT}} are kept.
 - Each [[Chests|chest]] is always in the middle of the same room, and fills up again every day. Once you know where one is, the small map marks it until you open it. On the floors you already knew, chests may have moved one last time.
 - [[Chests]] no longer hold monster parts. They have equipment more often, {{percent fight.DROPS.chest.equipment}} of the time, and {{fight.DROPS.chest.coins.without}} times as many coins otherwise. Parts come from monsters.
 - [[enemies/raven|Ravens]] fight to the last one. They used to fly away once half of the flock had fallen.

@@ -28,5 +28,5 @@ What the town thinks of you, from 0 to 100. The game never shows the number, onl
 - One of your lost pieces back for free now and then: see [[Falling]].
 - A second place for [[Companions]].
 - Larger loans.
-- Letters from other adventurers.
+- Letters from other adventurers, which you read in the pause.
 - Things the Guild only tells to those it trusts: see [[What the Guild knows]].

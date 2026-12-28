@@ -1230,7 +1230,8 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   an accepted job lasts until the job's last day. Its groups are larger than usual, and its
   randomness is separate from the floor seed.
 - They begin from day 3, near the deepest floor reached, with two at most at the same time.
-- Good reputation brings warnings by letter to the base. Each adventurer knows certain floors.
+- Good reputation brings warnings by letter, one short line each. They never open by themselves: a
+  notice counts them, and they wait in the pause. Each adventurer knows certain floors.
 - The Guild can post jobs to contain an outbreak.
 
 ### Wanderers

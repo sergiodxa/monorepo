@@ -28,5 +28,5 @@ Lo que el pueblo piensa de vos, de 0 a 100. El juego nunca muestra el número, s
 - Alguna de las piezas que perdiste, gratis, cada tanto: mirá [[Caer]].
 - Un segundo lugar para llevar [[Compañeros|compañeros]].
 - Préstamos más grandes.
-- Cartas de otros aventureros.
+- Cartas de otros aventureros, que leés en la pausa.
 - Cosas que el Gremio solo les cuenta a quienes les tiene confianza: mirá [[Lo que sabe el Gremio]].

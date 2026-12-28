@@ -17,6 +17,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
+- Las cartas ya no se abren solas cuando te despertás. Un aviso te dice cuántas llegaron, y las leés cuando quieras en **Cartas**, en la pausa. Son mucho más cortas, y se guardan las {{economy.LETTERS_KEPT}} últimas.
 - Cada [[Cofres|cofre]] está siempre en el centro de la misma sala, y se llena de nuevo todos los días. Cuando ya sabés dónde hay uno, el mapa chico lo marca hasta que lo abrís. En los pisos que ya conocías, los cofres pueden haberse movido por última vez.
 - Los [[Cofres|cofres]] ya no tienen partes de monstruo. Dejan equipo más seguido, el {{percent fight.DROPS.chest.equipment}} de las veces, y si no, {{fight.DROPS.chest.coins.without}} veces más monedas. Las partes las dejan los monstruos.
 - Los [[enemies/raven|cuervos]] pelean hasta el último. Antes, cuando caía la mitad de la bandada, el resto se iba volando.

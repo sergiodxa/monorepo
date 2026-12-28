@@ -19,7 +19,6 @@ Empezás en una pieza prestada y podés terminar en una mansión. [[people/leono
 - **El cofre.** Lo que guardás ahí no se pierde nunca.
 - **La biblioteca.** Guarda uno de cada uno de tus [[Grimorios|grimorios]], que no se pierden nunca, y muestra los que conseguiste. Se va llenando a medida que guardás libros.
 - **El patio**, desde la primera casa propia. Tiene un muñeco para probar armas y combos, y pegarle no las gasta.
-- **Las cartas** que te mandan otros aventureros, si tenés una buena [[Reputación|reputación]].
 
 ## Las habitaciones
 
