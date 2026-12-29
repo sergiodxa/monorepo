@@ -25,6 +25,8 @@ export const LABYRINTH = defineStyle<Maze>({
 		{ from: 3, species: ["gargoyle", "skeleton", "skeleton"] },
 		{ from: 3, species: ["bull-devotee", "young-bull"] },
 		{ from: 3, species: ["bull-devotee", "gargoyle", "young-bull"] },
+		{ from: 1, species: ["common-minotaur"], after: "caves" },
+		{ from: 3, species: ["common-minotaur", "bull-devotee"], after: "caves" },
 	],
 	numbers: MAZE,
 	lay: layMaze,

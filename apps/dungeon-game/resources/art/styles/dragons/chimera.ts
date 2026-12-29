@@ -374,6 +374,7 @@ function drawChimera(moment: Moment): Figure {
 
 /** The Chimera. */
 export const CHIMERA: StyleCreature = {
+	phases: 3,
 	head: 48,
 	drawing: {
 		...FRAME,

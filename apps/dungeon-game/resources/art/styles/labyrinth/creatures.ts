@@ -10,6 +10,7 @@ import type { LABYRINTH_SPECIES } from "~/app/services/game/styles/labyrinth/spe
 import type { StyleCreature } from "../look";
 
 import { BULL_DEVOTEE } from "./bull-devotee";
+import { COMMON_MINOTAUR } from "./common-minotaur";
 import { GARGOYLE } from "./gargoyle";
 import { YOUNG_BULL } from "./young-bull";
 
@@ -18,4 +19,5 @@ export const LABYRINTH_CREATURES = {
 	"young-bull": YOUNG_BULL,
 	"bull-devotee": BULL_DEVOTEE,
 	gargoyle: GARGOYLE,
+	"common-minotaur": COMMON_MINOTAUR,
 } as const satisfies Record<(typeof LABYRINTH_SPECIES)[number], StyleCreature>;

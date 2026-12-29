@@ -19,10 +19,15 @@ export default {
 		"labrys-fall": "Overhead blow",
 		"stone-dive": "From above",
 		"stone-claw": "Stone claw",
+		"minotaur-charge": "Charge",
+		"minotaur-again": "Second charge",
+		"minotaur-last": "Third charge",
+		"minotaur-horns": "Swing of the horns",
 	},
 	species: {
 		"young-bull": { one: "young bull", many: "young bulls", gender: "m" },
 		"bull-devotee": { one: "bull devotee", many: "bull devotees", gender: "m" },
 		gargoyle: { one: "gargoyle", many: "gargoyles", gender: "f" },
+		"common-minotaur": { one: "minotaur", many: "minotaurs", gender: "m" },
 	},
 } satisfies StyleTexts<"labyrinth">;

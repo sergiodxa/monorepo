@@ -136,17 +136,32 @@ const ANYWHERE: ReadonlyArray<Party> = [
 /** The cubes of jelly, the largest of those that turn up anywhere, and the first floor of a stratum with any. */
 const CUBES: Party = { from: 7, species: ["gel-cube"] };
 
+/** The whelp of each stratum, which comes alone, and the first of its fifteen floors with one. */
+const WHELPS: Readonly<Record<StratumId, Party>> = {
+	caves: { from: 10, species: ["black-whelp"] },
+	forest: { from: 10, species: ["green-whelp"] },
+	ruins: { from: 10, species: ["blue-whelp"] },
+	forge: { from: 10, species: ["red-whelp"] },
+	frozen: { from: 10, species: ["white-whelp"] },
+};
+
 /** The groups of the ones that belong to no stratum on one of its fifteen floors: the slimes and the latest of the rest. */
-function roamingOn({ style }: Stratum, floor: number): ReadonlyArray<Party> {
+function roamingOn(stratum: Stratum, floor: number): ReadonlyArray<Party> {
+	let { id } = stratum;
+	let whelps = id === "abyss" ? [] : [WHELPS[id]];
 	let others = ANYWHERE.filter(({ from }) => from <= floor).slice(-1);
-	let known = [...slimesOn(style), CUBES].filter(({ from }) => from <= floor);
+	let known = [...slimesOn(stratum), CUBES, ...whelps].filter(({ from }) => from <= floor);
 	return [...known, ...others];
 }
 
 /** The groups of a style by one of its three floors, counted from 1; none for one still without monsters. */
-function styledOn({ style }: Stratum, floor: number): ReadonlyArray<Party> {
+function styledOn({ dragons, fallen, style }: Stratum, floor: number): ReadonlyArray<Party> {
 	let parties = styleNamed(style)?.parties ?? [];
-	return parties.filter(({ from }) => from <= floor).slice(-OF_STYLE);
+	let isMet = (party: Party) =>
+		party.from <= floor &&
+		(party.after === undefined || fallen.includes(party.after)) &&
+		(party.dragons === undefined || party.dragons === dragons);
+	return parties.filter(isMet).slice(-OF_STYLE);
 }
 
 /** Groups led by one stratum with the back row of another: they never fight alike. */
@@ -167,6 +182,16 @@ function abyssOf([one, other]: ReadonlyArray<StratumId>, from: number): Readonly
 	let second = PARTIES[other ?? one ?? "caves"].slice(-FROM_EACH);
 	let whole = [...first, ...second].map(({ species }) => ({ from, species }));
 	return [...whole, ...mix(first, second, from), ...mix(second, first, from)];
+}
+
+/** How many of the groups of the rules around a lair of dragons still come into it. */
+const AT_LAIR = 3;
+
+/** The groups of a lair of dragons, where nearly everybody is one of its own, its slimes included. */
+function lairOf(stratum: Stratum, styled: ReadonlyArray<Party>): ReadonlyArray<Party> {
+	let { from, rules } = stratum;
+	let own = [...styled, ...slimesOn(stratum)].map(({ species }) => ({ species, from }));
+	return [...own, ...abyssOf(rules, from).slice(0, AT_LAIR)];
 }
 
 /** The species that can wait on a floor, each once, for the jobs, the outbreaks and the rumors. */
@@ -203,10 +228,11 @@ export function habitatOf(species: FoeSpecies): Ground {
 /** The inhabitants of every stratum, for the generator of the floors. */
 export const CAST: Cast = {
 	partiesOf(stratum: Stratum, floor: number): ReadonlyArray<Party> {
-		let { from, id, rules } = stratum;
+		let { dragons, from, id, rules } = stratum;
 		let begins = floor - ((floor - 1) % DEPTHS.style);
 		let styled = styledOn(stratum, floor - begins + 1);
 		if (id === "abyss") {
+			if (dragons !== undefined) return lairOf(stratum, styled);
 			let own = styled.slice(-FROM_EACH).map(({ species }) => ({ from, species }));
 			let around = abyssOf(rules, from);
 			let roaming = roamingOn(stratum, DEPTHS.stratum).map(({ species }) => ({ species, from }));

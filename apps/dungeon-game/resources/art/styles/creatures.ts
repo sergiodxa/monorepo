@@ -19,6 +19,7 @@ import { CASTLE_CREATURES } from "./castle/creatures";
 import { CATACOMBS_CREATURES } from "./catacombs/creatures";
 import { CAVES_CREATURES } from "./caves/creatures";
 import { CRYPT_CREATURES } from "./crypt/creatures";
+import { DRAGONS_CREATURES } from "./dragons/creatures";
 import { FORTRESS_CREATURES } from "./fortress/creatures";
 import { GARDEN_CREATURES } from "./garden/creatures";
 import { GATE_CREATURES } from "./gate/creatures";
@@ -58,6 +59,7 @@ const STYLE_CREATURES: Readonly<Record<StyleSpecies, StyleCreature>> = {
 	...GARDEN_CREATURES,
 	...CATACOMBS_CREATURES,
 	...BURROW_CREATURES,
+	...DRAGONS_CREATURES,
 	...CAVES_CREATURES,
 	...WILD_CREATURES,
 	...SLIMES_CREATURES,
@@ -76,6 +78,13 @@ export const STYLE_DRAWINGS: Readonly<Record<StyleSpecies, CreatureDrawing>> = e
 
 /** How high the head of each one is. */
 export const STYLE_HEADS: Readonly<Record<StyleSpecies, number>> = each(({ head }) => head);
+
+/** What changes the look of each one, for those that have more than one. */
+export const STYLE_CHANGES: Readonly<Record<StyleSpecies, ReadonlyArray<"phase" | "isBare">>> =
+	each(({ isBared = false, phases = 1 }) => [
+		...(phases > 1 ? (["phase"] as const) : []),
+		...(isBared ? (["isBare"] as const) : []),
+	]);
 
 /** The monster of a style by its species, or null for any other. */
 export function styleCreatureOf(species: FoeSpecies): StyleCreature | null {

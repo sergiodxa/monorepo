@@ -10,6 +10,7 @@ import type { Animation } from "../spells/effect";
 import { BLOWS, PATCHES } from "../spells/blows";
 import { CHANT_CIRCLES } from "../spells/chant";
 import { SPELL_ANIMATIONS } from "../spells/index";
+import { LEFT_BEHIND } from "../spells/leavings";
 import { BOSS_MARKS, STATE_MARKS } from "../spells/marks";
 import { SHOTS } from "../spells/shots";
 import { HIDING_SIGNS } from "../spells/signs";
@@ -31,6 +32,7 @@ export const EFFECTS: ReadonlyMap<string, Animation> = new Map([
 	...named("sign", HIDING_SIGNS),
 	...named("blow", BLOWS),
 	...named("patch", PATCHES),
+	...named("left", LEFT_BEHIND),
 	...Object.entries(CHANT_CIRCLES).flatMap(([element, parts]) => named(`chant/${element}`, parts)),
 	...Object.entries(SPELL_ANIMATIONS).flatMap(([spell, parts]) => named(spell, parts)),
 	...Object.entries(STYLE_EFFECTS),
@@ -39,7 +41,7 @@ export const EFFECTS: ReadonlyMap<string, Animation> = new Map([
 /** The names of the effects that foes use, whatever the character knows. */
 export const FOE_EFFECTS: ReadonlyArray<string> = [...EFFECTS.keys()].filter(
 	(name) =>
-		/^(shot|state|boss-state|sign|blow|patch)\//.test(name) ||
+		/^(shot|state|boss-state|sign|blow|patch|left)\//.test(name) ||
 		["fireball/flight", "shard/flight", "spark/flight"].includes(name),
 );
 

@@ -187,6 +187,7 @@ function drawOrc(moment: Moment): Figure {
 
 /** The Orc. */
 export const ORC: StyleCreature = {
+	isBared: true,
 	head: 32,
 	drawing: {
 		...ORC_FRAME,

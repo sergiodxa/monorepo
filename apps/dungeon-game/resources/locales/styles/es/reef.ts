@@ -17,10 +17,15 @@ export default {
 		spines: "Ráfaga de púas",
 		trident: "Tridente",
 		"tail-slap": "Coletazo",
+		"hydra-left": "Mordida de la izquierda",
+		"hydra-right": "Mordida de la derecha",
+		"hydra-middle": "Mordida del medio",
+		"hydra-spit": "Escupida de veneno",
 	},
 	species: {
 		"hydra-spawn": { one: "cría de hidra", many: "crías de hidra", gender: "f" },
 		puffer: { one: "pez globo", many: "peces globo", gender: "m" },
 		triton: { one: "tritón", many: "tritones", gender: "m" },
+		"common-hydra": { one: "hidra", many: "hidras", gender: "f" },
 	},
 } satisfies StyleTexts<"reef">;

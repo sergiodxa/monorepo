@@ -8,14 +8,16 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { FoeSpecies } from "../types";
 import type { Stratum } from "../world/types";
 
+import { DRAGON_COLORS } from "../styles/dragons/colors";
 import { isRoaming } from "../styles/monsters";
 import { SPECIES as NAMES } from "../types";
 import { createFloor } from "../world/dungeon";
 import { newWorld } from "../world/memory";
 import { stratumAt, stratumOf } from "../world/strata";
-import { STRATA } from "../world/types";
+import { LAIR_STYLE, STRATA } from "../world/types";
 
 import { isBoss } from "./bosses";
 import { isHomeless } from "./guardian";
@@ -73,6 +75,7 @@ describe.each(STRATA)("%s", (id) => {
 test("the Abyss has groups of both of its strata, and some of the two together", () => {
 	let abyss: Stratum = {
 		index: 5,
+		fallen: [],
 		id: "abyss",
 		rules: ["forge", "ruins"],
 		style: "forge",
@@ -93,15 +96,20 @@ test("those that hide wait where something covers them", () => {
 	expect(habitatOf("golem")).toBe(".");
 });
 
+/** The whelps, which have a stratum of their own and also live in the lair of the dragons, whatever its rules are. */
+const WHELPS_KNOWN = new Set<string>(DRAGON_COLORS.map((color) => `${color}-whelp`));
+
 test("the generator fills whole floors with them, whatever the seed", () => {
 	for (let floor of [1, 9, 14, 38, 74, 81]) {
 		for (let seed of [1, 2, 3, 4]) {
 			let world = newWorld({ seed, run: "a" });
 			let rooms = createFloor(seed, { cast: CAST, day: 1, floor, world });
 			let foes = rooms.flatMap((room) => room.foes);
-			let settled = foes.filter(({ species }) => !isRoaming(species));
+			let { rules, style } = stratumOf(seed, floor, world);
+			let isVisiting = (species: FoeSpecies) =>
+				isRoaming(species) || (style === LAIR_STYLE && WHELPS_KNOWN.has(species));
+			let settled = foes.filter(({ species }) => !isVisiting(species));
 			let strata = new Set(settled.map(({ species }) => SPECIES[species].stratum));
-			let { rules } = stratumOf(seed, floor, world);
 
 			expect(foes.length).toBeGreaterThan(0);
 			for (let id of strata) expect(rules).toContain(id);

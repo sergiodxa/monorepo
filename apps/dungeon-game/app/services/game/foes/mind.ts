@@ -11,6 +11,7 @@ import type { CompanionId } from "../companions/cast";
 import type { SpellId } from "../magic/spells";
 import type { Foe, FoeAction, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
+import type { LeavingKind } from "../world/leavings";
 
 /** What a mark on the floor looks like. */
 export type MarkKind =
@@ -25,6 +26,7 @@ export type MarkKind =
 	| "ice"
 	| "bite"
 	| "wave"
+	| "shade"
 	| "beam"
 	| "burst";
 
@@ -50,6 +52,8 @@ export interface Mark extends Vector {
 	isRing?: boolean;
 	/** Whether it goes along the walls nearest to the character. */
 	hugs?: boolean;
+	/** What it leaves on the floor where it lands, and for how many seconds. */
+	leaves?: { kind: LeavingKind; lasts: number };
 	/** The speed it goes at, for the crack over one that travels under the floor. */
 	speed?: number;
 }

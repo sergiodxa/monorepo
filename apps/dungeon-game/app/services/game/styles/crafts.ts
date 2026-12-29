@@ -22,6 +22,7 @@ import { CASTLE_CRAFT } from "./castle/craft";
 import { CATACOMBS_CRAFT } from "./catacombs/craft";
 import { CAVES_CRAFT } from "./caves/craft";
 import { CRYPT_CRAFT } from "./crypt/craft";
+import { DRAGONS_CRAFT } from "./dragons/craft";
 import { FORTRESS_CRAFT } from "./fortress/craft";
 import { GARDEN_CRAFT } from "./garden/craft";
 import { GATE_CRAFT } from "./gate/craft";
@@ -61,6 +62,7 @@ const CRAFTS: Readonly<Record<NewStyleId | "caves" | "slimes" | "wild", () => St
 	garden: () => GARDEN_CRAFT,
 	catacombs: () => CATACOMBS_CRAFT,
 	burrow: () => BURROW_CRAFT,
+	dragons: () => DRAGONS_CRAFT,
 	caves: () => CAVES_CRAFT,
 	wild: () => WILD_CRAFT,
 	slimes: () => SLIMES_CRAFT,
@@ -85,6 +87,15 @@ export function craftOf(species: FoeSpecies): MonsterCraft | null {
 		KING_CRAFTS,
 	) as Partial<Record<FoeSpecies, MonsterCraft>>;
 	return known[species] ?? null;
+}
+
+/** What is left of a hit on the character after what the foe that lands it has to say, or null for nothing. */
+export function landedHit(game: Game, hit: Hit): Hit | null {
+	let { by } = hit;
+	if (by?.by !== "foe") return hit;
+	let craft = craftOf(by.species);
+	let foe = game.room.foes.find(({ id }) => id === by.id);
+	return craft?.land === undefined || foe === undefined ? hit : craft.land(game, foe, hit);
 }
 
 /** What is left of a hit after everything the monsters of any style have put on a foe, or null when they stop it. */

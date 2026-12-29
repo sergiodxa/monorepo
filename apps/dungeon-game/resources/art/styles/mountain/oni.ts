@@ -441,6 +441,7 @@ function drawOni(moment: Moment): Figure {
 
 /** The Oni. */
 export const ONI: StyleCreature = {
+	phases: 2,
 	head: 46,
 	drawing: {
 		...FRAME,

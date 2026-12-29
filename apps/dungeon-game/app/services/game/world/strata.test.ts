@@ -8,6 +8,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import { DRAGON_COLORS } from "../styles/dragons/colors";
+
 import { newWorld, oldWorld, settleWorld } from "./memory";
 import {
 	harshnessOf,
@@ -16,11 +18,12 @@ import {
 	isCity,
 	nextStratum,
 	strataOf,
+	stratumAt,
 	stratumOf,
 	stratumOfStyle,
 	styleSpan,
 } from "./strata";
-import { STRATA, STYLE_IDS, STYLES_OF, wornIn } from "./types";
+import { LAIR_STYLE, STRATA, STYLE_IDS, STYLES_OF, wornIn } from "./types";
 
 const SEEDS = Array.from({ length: 60 }, (_, index) => index + 1);
 
@@ -133,11 +136,23 @@ describe("styles", () => {
 		}
 	});
 
-	test("a floor charted as caves stays as it was", () => {
-		let world = { ...FRESH, charted: 12 };
+	test("a floor charted as caves stays one, dressed by its place among the fifteen", () => {
+		let world = { ...FRESH, charted: 33 };
+		let styleOn = (floor: number) => stratumOf(7, floor, world);
 
-		expect(stratumOf(7, 8, world).style).toBe("caves");
-		expect(stratumOf(7, 12, world).style).toBe("caves");
+		for (let floor = 1; floor <= 33; floor++) {
+			let { id, rules, style } = styleOn(floor);
+			expect([id, rules]).toEqual(["caves", ["caves"]]);
+			expect(style).toBe(stratumAt("caves", 0, ((floor - 1) % 15) + 1).style);
+		}
+		expect([2, 5, 8, 11, 14, 20].map((floor) => styleOn(floor).style)).toEqual([
+			"caves",
+			"burrow",
+			"catacombs",
+			"mine",
+			"labyrinth",
+			"burrow",
+		]);
 	});
 
 	test("the Abyss changes every three floors to another of its two rules", () => {
@@ -146,7 +161,7 @@ describe("styles", () => {
 			for (let from = 76; from <= 136; from += 3) {
 				let { rules, style } = stratumOf(seed, from, FRESH);
 				expect(style).not.toBe(before);
-				expect(rules).toContain(stratumOfStyle(style));
+				if (style !== LAIR_STYLE) expect(rules).toContain(stratumOfStyle(style));
 				expect(stratumOf(seed, from + 2, FRESH).style).toBe(style);
 				expect(styleSpan(from + 1)).toEqual({ from, to: from + 2 });
 				before = style;
@@ -154,8 +169,27 @@ describe("styles", () => {
 		}
 	});
 
+	test("each fifteen floors of the Abyss have one lair of dragons, of one color, before the floors of the boss", () => {
+		let colors = new Set<string>();
+		for (let seed of SEEDS) {
+			for (let from of [76, 91, 106]) {
+				let floors = Array.from({ length: 15 }, (_, index) => stratumOf(seed, from + index, FRESH));
+				let lair = floors.filter(({ style }) => style === LAIR_STYLE);
+
+				expect(lair).toHaveLength(3);
+				expect(floors.slice(12).some(({ style }) => style === LAIR_STYLE)).toBe(false);
+				expect(new Set(lair.map(({ dragons }) => dragons)).size).toBe(1);
+				expect(floors.filter(({ dragons }) => dragons !== undefined)).toEqual(lair);
+				colors.add(lair[0]!.dragons!);
+			}
+		}
+		expect(colors).toEqual(new Set(DRAGON_COLORS));
+	});
+
 	test("over many games, every style of its two rules comes to the Abyss", () => {
-		let met = new Set(SEEDS.map((seed) => stratumOf(seed, 76, FRESH).style));
+		let met = new Set(
+			SEEDS.flatMap((seed) => [76, 79].map((floor) => stratumOf(seed, floor, FRESH).style)),
+		);
 
 		expect(met).toEqual(new Set(STYLE_IDS));
 	});

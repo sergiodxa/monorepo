@@ -9,6 +9,7 @@
 import type { Condition } from "../creatures/creature";
 
 import { CREATURES } from "../creatures/index";
+import { STYLE_CHANGES } from "../styles/creatures";
 
 import type { CreatureId, CreatureLook, PaintedSheet } from "./sheet";
 
@@ -27,8 +28,6 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	drowned: ["isBare"],
 	golem: ["isBare"],
 	fallen: ["isBare"],
-	"bull-devotee": ["isBare"],
-	orc: ["isBare"],
 	risen: ["phase", "isBare", "weapon"],
 	guardian: ["phase"],
 	"slime-king": ["phase", "variant"],
@@ -43,6 +42,12 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	forerunner: ["phase", "isBare", "weapon"],
 };
 
+/** What changes the look of a creature, whether it is a monster of a style or not. */
+function changesOf(id: CreatureId): ReadonlyArray<keyof Condition> {
+	let styled: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition>>>> = STYLE_CHANGES;
+	return CHANGES[id] ?? styled[id] ?? [];
+}
+
 /** What the names of every sheet of a creature begin with, whose frames all share one size. */
 export function familyOf({ id, isGiant = false }: Pick<CreatureLook, "id" | "isGiant">): string {
 	return isGiant ? `${id}-giant` : id;
@@ -51,7 +56,7 @@ export function familyOf({ id, isGiant = false }: Pick<CreatureLook, "id" | "isG
 /** Asks for a creature, keeping only the part of its condition that changes how it looks. */
 export function orderOf({ coat, condition, id, isGiant = false }: CreatureLook): Order {
 	let kept = Object.fromEntries(
-		(CHANGES[id] ?? [])
+		changesOf(id)
 			.filter((key) => condition[key] !== undefined)
 			.map((key) => [key, condition[key]]),
 	);

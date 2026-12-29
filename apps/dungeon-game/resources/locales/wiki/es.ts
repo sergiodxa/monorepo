@@ -13,7 +13,6 @@ import type en from "./en";
 export default {
 	pictures: { rest: "En reposo", signal: "Por atacar" },
 	/** The creature each boss is, for whoever looks it up without its name. */
-	bossKinds: { minotaur: "Minotauro", hydra: "Hidra" },
 	roles: {
 		rusher: "Embestidor",
 		shooter: "Tirador",

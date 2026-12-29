@@ -1,6 +1,6 @@
 /**
- * The orc: it puts its shoulder to its shield and pushes, and the chop comes right behind whoever was thrown off
- * balance. The push is the one to dodge.
+ * The Orc: it comes behind its shield, and its push only opens the way for the chop that follows. Whoever steps out of the
+ * push has it with its side open.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,22 +12,22 @@ import { defineMonster } from "../monster";
 export const ORC = defineMonster({
 	species: {
 		role: "armored",
-		stratum: "caves",
+		stratum: "forge",
 		manner: "approach",
 		speed: 42,
-		sight: 128,
-		power: 1.9,
+		sight: 130,
+		power: 1.8,
 		protection: 1.5,
 		life: 1,
-		shield: 1.1,
-		turn: { shielded: 0.55, bare: 0.2 },
+		shield: 1.2,
+		turn: { shielded: 0.6, bare: 0.2 },
 		patience: { base: 0.3, each: 0.35 },
 		moves: [
 			{
 				id: "shove",
 				kind: "run",
 				windup: 0.5,
-				rest: 0.9,
+				rest: 1,
 				cost: 22,
 				range: { from: 0, to: 66 },
 				time: 0.3,
@@ -40,7 +40,7 @@ export const ORC = defineMonster({
 				id: "chop",
 				kind: "sweep",
 				windup: 0.5,
-				rest: 1.15,
+				rest: 1.2,
 				cost: 26,
 				range: { from: 0, to: 62 },
 				reach: 34,

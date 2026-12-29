@@ -454,6 +454,7 @@ function drawBook(moment: Moment): Figure {
 
 /** The Spellbook. */
 export const SPELL_BOOK: StyleCreature = {
+	phases: 3,
 	head: 33,
 	drawing: {
 		...SIZE,

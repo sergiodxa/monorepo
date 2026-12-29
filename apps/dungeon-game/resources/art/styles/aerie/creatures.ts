@@ -9,8 +9,13 @@ import type { AERIE_SPECIES } from "~/app/services/game/styles/aerie/species";
 
 import type { StyleCreature } from "../look";
 
+import { FEATHERED_BEAR } from "./feathered-bear";
+import { GRIFFIN } from "./griffin";
+import { HARPY } from "./harpy";
+
 /** The monsters by species. */
-export const AERIE_CREATURES = {} as const satisfies Record<
-	(typeof AERIE_SPECIES)[number],
-	StyleCreature
->;
+export const AERIE_CREATURES = {
+	harpy: HARPY,
+	griffin: GRIFFIN,
+	"feathered-bear": FEATHERED_BEAR,
+} as const satisfies Record<(typeof AERIE_SPECIES)[number], StyleCreature>;

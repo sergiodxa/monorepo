@@ -554,6 +554,7 @@ function drawWerewolf(moment: Moment): Figure {
 
 /** The Werewolf. */
 export const WEREWOLF: StyleCreature = {
+	phases: 2,
 	head: 36,
 	drawing: {
 		...SIZE,

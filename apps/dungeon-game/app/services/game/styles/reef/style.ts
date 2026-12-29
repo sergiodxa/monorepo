@@ -25,6 +25,8 @@ export const REEF = defineStyle<Pools>({
 		{ from: 3, species: ["hydra-spawn", "hydra-spawn"] },
 		{ from: 3, species: ["triton", "drowned"] },
 		{ from: 3, species: ["triton", "hydra-spawn", "puffer"] },
+		{ from: 1, species: ["common-hydra"], after: "ruins" },
+		{ from: 3, species: ["common-hydra", "hydra-spawn"], after: "ruins" },
 	],
 	numbers: POOLS,
 	lay: layPools,

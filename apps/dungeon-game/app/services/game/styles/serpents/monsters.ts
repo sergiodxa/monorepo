@@ -9,8 +9,13 @@ import type { Monster } from "../monster";
 
 import type { SERPENTS_SPECIES } from "./species";
 
+import { BASILISK } from "./basilisk";
+import { GORGON } from "./gorgon";
+import { LAMIA } from "./lamia";
+
 /** What each monster of the style is. */
-export const SERPENTS_MONSTERS = {} as const satisfies Record<
-	(typeof SERPENTS_SPECIES)[number],
-	Monster
->;
+export const SERPENTS_MONSTERS = {
+	lamia: LAMIA,
+	basilisk: BASILISK,
+	gorgon: GORGON,
+} as const satisfies Record<(typeof SERPENTS_SPECIES)[number], Monster>;

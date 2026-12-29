@@ -1,16 +1,17 @@
 /**
- * The Dragon: as large as the lords of the deep, crimson with a golden belly, four legs under it and two wings over its
- * back. It draws its long neck back to breathe in, and stretches all of it to burn.
+ * The Dragon: as large as the lords of the deep, four legs under it and two wings over its back, in five colors with
+ * parts of their own. It draws its long neck back to breathe in, and stretches all of it to let the breath out.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DragonColor } from "~/app/services/game/styles/dragons/colors";
+
 import type { Moment } from "../../creatures/creature";
 import type { Box, Point, Shape } from "../../creatures/figure";
 import type { StyleCreature } from "../look";
 
-import { coatsOf } from "../../creatures/creature";
 import {
 	ball,
 	choose,
@@ -24,9 +25,13 @@ import {
 	paint,
 } from "../../creatures/figure";
 
+import type { Breed, Place } from "./breeds";
+
+import { BREEDS } from "./breeds";
+
 /** The measures its parts are written in, the place of its feet in them, and how many pixels one of them takes. */
-const FRAME = { width: 128, height: 105 } as const;
-const FLOOR: Point = [60, 97];
+const FRAME = { width: 128, height: 114 } as const;
+const FLOOR: Point = [60, 106];
 const SCALE = 1.4;
 
 /** The size of its picture and the place of its feet, in pixels. */
@@ -61,6 +66,14 @@ function boxOf(shapes: ReadonlyArray<Shape>): Box {
 class LargeFigure extends Figure {
 	#pieces: Piece[] = [];
 	#neck: Point | null = null;
+	/** The parts that change with its color. */
+	readonly breed: Breed;
+
+	/** Starts empty, for a dragon of one color. */
+	constructor(breed: Breed) {
+		super(SIZE.width, SIZE.height);
+		this.breed = breed;
+	}
 
 	/** Draws shapes as one piece with an outline. */
 	override draw(...shapes: ReadonlyArray<Shape>): this {
@@ -146,9 +159,9 @@ function effortOf({ isHurt, thrust }: Moment): { drawn: number; struck: number }
 	return { drawn: isHurt ? 0 : Math.max(0, -thrust), struck: Math.max(0, thrust) };
 }
 
-/** A wing: one sheet of amber between thick bones, with a claw at its wrist. */
+/** A wing: one sheet of skin between thick bones, with a claw at its wrist. */
 function drawWing(
-	figure: Figure,
+	figure: LargeFigure,
 	{ end, fingers, root, wrist }: Wing,
 	skin: string,
 	bone: string,
@@ -156,7 +169,11 @@ function drawWing(
 	let edge = [...fingers, end];
 	let hem = edge.flatMap((tip, index) => {
 		let next = edge[index + 1];
-		return next === undefined ? [tip] : [tip, between(between(tip, next, 0.5), wrist, 0.3)];
+		if (next === undefined) return [tip];
+		let folds = figure.breed.hem.map(([along, inward]) =>
+			between(between(tip, next, along), wrist, inward),
+		);
+		return [tip, ...folds];
 	});
 	figure.draw(
 		flat([root, wrist, ...hem], skin),
@@ -182,18 +199,12 @@ function bendOf(places: ReadonlyArray<Point>): Point[] {
 }
 
 /** Large plates that stand along its back, as many as places. */
-function drawSpines(figure: Figure, places: ReadonlyArray<Point>, lean: number): void {
+function drawSpines(figure: LargeFigure, places: ReadonlyArray<Point>, lean: number): void {
 	figure.draw(
-		...places.map(([x, y]) =>
-			flat(
-				[
-					[x - 4.4, y + 3],
-					[x - lean, y - 7],
-					[x + 4.4, y + 3],
-				],
-				"e",
-			),
-		),
+		...places.flatMap(([x, y]) => {
+			let on: Place = (along, out) => [x + along, y + 3 - out];
+			return figure.breed.plate(on, { half: 4.4, tall: 10, lean });
+		}),
 	);
 }
 
@@ -209,7 +220,7 @@ const LEGS: Readonly<Record<Limb, { out: readonly [number, number]; radii: reado
 
 /** A leg with a heavy thigh, a thin joint and a wide paw with three claws. */
 function drawLeg(
-	figure: Figure,
+	figure: LargeFigure,
 	hip: Point,
 	foot: Point,
 	[kind, side]: readonly [Limb, number],
@@ -249,7 +260,7 @@ function drawLeg(
 	);
 }
 
-/** The golden front of its belly or its throat, whose plates are only a few wide lines. */
+/** The pale front of its belly or its throat, whose plates are only a few wide lines. */
 function bellyOf(line: ReadonlyArray<Point>, from: number, to: number): Shape[] {
 	let plates = line.slice(1, -1).map(([x, y], index) => {
 		let [before, next] = [line[index]!, line[index + 2]!];
@@ -287,7 +298,7 @@ function jawsOf({ isHurt, isTired, thrust }: Moment): Jaws {
 }
 
 /** The head from the side: a great skull with one swept horn on each side and a jaw as long as a person. */
-function drawSideHead(figure: Figure, [x, y]: Point, moment: Moment): void {
+function drawSideHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void {
 	let { gape, pitch } = jawsOf(moment);
 	let isShut = moment.isHurt || moment.isTired;
 	let angle = (-pitch * Math.PI) / 180;
@@ -296,14 +307,9 @@ function drawSideHead(figure: Figure, [x, y]: Point, moment: Moment): void {
 		x + ahead * cos - down * sin,
 		y + ahead * sin + down * cos,
 	];
-	let horn = (ahead: number, tones: string): Shape =>
-		limb(
-			[on(ahead, -6), on(ahead - 7, -9), on(ahead - 13, -14), on(ahead - 15, -22)],
-			4.6,
-			0.9,
-			tones,
-		);
-	figure.draw(horn(4, "I"));
+	let horn = (ahead: number, tones: string): Shape[] =>
+		figure.breed.horn((along, down) => on(ahead + along, down - 6), tones);
+	figure.draw(...horn(4, "I"));
 	let mouth =
 		gape > 0
 			? [
@@ -323,7 +329,7 @@ function drawSideHead(figure: Figure, [x, y]: Point, moment: Moment): void {
 		),
 		ball(...on(21.4, -2.6), 1.2, 1, "o"),
 	);
-	figure.draw(flat([on(-4, 0), on(-15, 3), on(-10, 6), on(-13, 12), on(-2, 9)], "e"));
+	figure.draw(...figure.breed.frill(on));
 	figure.mark(
 		...(isShut
 			? [limb([on(3.4, -1.6), on(9, -0.8)], 0.8, 0.8, "o")]
@@ -333,7 +339,7 @@ function drawSideHead(figure: Figure, [x, y]: Point, moment: Moment): void {
 					ball(...on(7.4, -0.8), 0.9, 1.5, "o"),
 				]),
 	);
-	figure.draw(horn(-4, "iI"));
+	figure.draw(...horn(-4, "iI"));
 }
 
 /** Where the neck goes from the side: a raised S, folded back as it breathes in, and straight as it burns. */
@@ -384,8 +390,8 @@ function wingsOf(moment: Moment, sunk: number): readonly [far: Wing, near: Wing]
 	return [far, near];
 }
 
-/** Its tail along some places, as thick as a leg, with a golden blade at its end. */
-function drawTail(figure: Figure, places: ReadonlyArray<Point>): void {
+/** Its tail along some places, as thick as a leg, with the end of its breed. */
+function drawTail(figure: LargeFigure, places: ReadonlyArray<Point>): void {
 	let line = curve(places).filter((_, index) => index % 3 === 0);
 	let [before, end] = [line.at(-2)!, line.at(-1)!];
 	let [dx, dy] = [end[0] - before[0], end[1] - before[1]];
@@ -393,21 +399,16 @@ function drawTail(figure: Figure, places: ReadonlyArray<Point>): void {
 	let [aheadX, aheadY] = [dx / long, dy / long];
 	let last = line.length - 1;
 	figure.draw(
-		...finsOf(line, 16, end[0] < line[0]![0] ? -1 : 1),
+		...finsOf(figure.breed, line, 16, end[0] < line[0]![0] ? -1 : 1),
 		shaped(
 			line,
 			line.map((_, index) => 10.4 - 8 * (index / last) ** 0.8),
 			"abc",
 		),
-		flat(
-			[
-				[end[0] - aheadX * 2, end[1] - aheadY * 2],
-				[end[0] - aheadY * 7.4, end[1] + aheadX * 7.4],
-				[end[0] + aheadX * 13, end[1] + aheadY * 13],
-				[end[0] + aheadY * 7.4, end[1] - aheadX * 7.4],
-			],
-			"e",
-		),
+		...figure.breed.tip((ahead, across) => [
+			end[0] + aheadX * ahead - aheadY * across,
+			end[1] + aheadY * ahead + aheadX * across,
+		]),
 	);
 }
 
@@ -419,25 +420,21 @@ function bonesOf(line: ReadonlyArray<Point>, radii: ReadonlyArray<number>, tones
 }
 
 /** Plates that stand along a line of joints, on the side its back is on. */
-function finsOf(line: ReadonlyArray<Point>, tall: number, way: number): Shape[] {
-	return line.slice(1, -1).map(([x, y], index) => {
+function finsOf(breed: Breed, line: ReadonlyArray<Point>, tall: number, way: number): Shape[] {
+	return line.slice(1, -1).flatMap(([x, y], index) => {
 		let [before, next] = [line[index]!, line[index + 2]!];
 		let [dx, dy] = [next[0] - before[0], next[1] - before[1]];
 		let long = Math.hypot(dx, dy) || 1;
-		let up = (tall - index * 1.4) * way;
-		return flat(
-			[
-				[x - dx * 0.36, y - dy * 0.36],
-				[x + (dy / long) * up - dx * 0.24, y - (dx / long) * up - dy * 0.24],
-				[x + dx * 0.36, y + dy * 0.36],
-			],
-			"e",
-		);
+		let on: Place = (along, out) => [
+			x + (dx * along + dy * out * way) / long,
+			y + (dy * along - dx * out * way) / long,
+		];
+		return breed.plate(on, { half: long * 0.36, tall: tall - index * 1.4, lean: long * 0.24 });
 	});
 }
 
-/** The neck from the side: as thick as the chest it leaves, and thin under the jaw, with its throat in gold. */
-function drawNeck(figure: Figure, places: ReadonlyArray<Point>): void {
+/** The neck from the side: as thick as the chest it leaves, and thin under the jaw, with plates down its throat. */
+function drawNeck(figure: LargeFigure, places: ReadonlyArray<Point>): void {
 	let line = bendOf(places);
 	let last = line.length - 1;
 	let front = line.slice(0, -1).map(([x, y], index): Point => {
@@ -446,7 +443,7 @@ function drawNeck(figure: Figure, places: ReadonlyArray<Point>): void {
 		return [x - ((toY - y) / long) * 4.6, y + ((toX - x) / long) * 4.6];
 	});
 	figure.draw(
-		...finsOf(line, 17, 1),
+		...finsOf(figure.breed, line, 17, 1),
 		...bonesOf(
 			line,
 			line.map((_, index) => 12.6 - 6 * (index / last) ** 0.7),
@@ -456,8 +453,8 @@ function drawNeck(figure: Figure, places: ReadonlyArray<Point>): void {
 	);
 }
 
-/** The trunk from the side: a barrel of a chest that swells as it breathes in, over a golden belly. */
-function drawTrunk(figure: Figure, push: number, y: number, drawn: number): void {
+/** The trunk from the side: a barrel of a chest that swells as it breathes in, over a plated belly. */
+function drawTrunk(figure: LargeFigure, push: number, y: number, drawn: number): void {
 	let belly = [at(-10, 14 - y), at(0, 13.6 - y), at(9, 15 - y), at(16, 20 - y), at(18, 27 - y)];
 	let glow = drawn > 0 ? [ball(...at(15 + push, 28 - y), 5 * drawn, 5 * drawn, "y")] : [];
 	drawSpines(figure, [at(-20 + push, 33 - y), at(-9 + push, 37 - y)], 3);
@@ -474,7 +471,7 @@ function drawTrunk(figure: Figure, push: number, y: number, drawn: number): void
 }
 
 /** It from the side. */
-function drawSide(figure: Figure, moment: Moment): void {
+function drawSide(figure: LargeFigure, moment: Moment): void {
 	let { isHurt, isTired, sink, step } = moment;
 	let { drawn, struck } = effortOf(moment);
 	let y = sink + (isTired ? 2 : 0);
@@ -500,7 +497,7 @@ function drawSide(figure: Figure, moment: Moment): void {
 }
 
 /** Both wings from the front or from behind, open and mirrored. */
-function drawWings(figure: Figure, moment: Moment, sunk: number): void {
+function drawWings(figure: LargeFigure, moment: Moment, sunk: number): void {
 	let { struck } = effortOf(moment);
 	let isBack = moment.view === "up";
 	let lift = liftOf(moment);
@@ -518,35 +515,14 @@ function drawWings(figure: Figure, moment: Moment, sunk: number): void {
 }
 
 /** The horn and the frill of one side of its head, from the front or from behind. */
-function drawCrest(figure: Figure, [x, y]: Point, side: number): void {
-	figure.draw(
-		flat(
-			[
-				[x + side * 7, y - 3],
-				[x + side * 19, y - 4],
-				[x + side * 14.6, y + 2],
-				[x + side * 17, y + 8],
-				[x + side * 7, y + 7],
-			],
-			"e",
-		),
-	);
-	figure.draw(
-		limb(
-			[
-				[x + side * 6, y - 6],
-				[x + side * 13, y - 13],
-				[x + side * 13, y - 24],
-			],
-			4.4,
-			0.9,
-			side < 0 ? "iI" : "I",
-		),
-	);
+function drawCrest(figure: LargeFigure, [x, y]: Point, side: number): void {
+	let on: Place = (across, down) => [x + side * across, y + down];
+	figure.draw(...figure.breed.ruff(on));
+	figure.draw(...figure.breed.lyre(on, side < 0 ? "iI" : "I"));
 }
 
-/** The jaw from the front, with the fire already in the throat when it burns. */
-function drawMaw(figure: Figure, [x, y]: Point, gape: number, isLit: boolean): void {
+/** The jaw from the front, with the breath already in the throat when it lets it out. */
+function drawMaw(figure: LargeFigure, [x, y]: Point, gape: number, isLit: boolean): void {
 	figure.draw(
 		ball(x, y + 9 + gape * 0.7, 8, 4 + gape * 0.5, "bc"),
 		ball(x, y + 8.6 + gape * 0.6, 6, 2 + gape * 0.5, "r"),
@@ -555,7 +531,7 @@ function drawMaw(figure: Figure, [x, y]: Point, gape: number, isLit: boolean): v
 }
 
 /** The head from the front: a broad brow and a heavy snout between horns that open like a lyre. */
-function drawFrontHead(figure: Figure, [x, y]: Point, moment: Moment): void {
+function drawFrontHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void {
 	let { gape } = jawsOf(moment);
 	let isShut = moment.isHurt || moment.isTired;
 	for (let side of [-1, 1]) drawCrest(figure, [x, y], side);
@@ -590,8 +566,8 @@ function drawFrontHead(figure: Figure, [x, y]: Point, moment: Moment): void {
 	}
 }
 
-/** The chest and the throat from the front, all gold, which swell and shine as it breathes in. */
-function drawChest(figure: Figure, head: Point, sunk: number, drawn: number): void {
+/** The chest and the throat from the front, plated, which swell and shine as it breathes in. */
+function drawChest(figure: LargeFigure, head: Point, sunk: number, drawn: number): void {
 	let puff = drawn * 2;
 	let base = at(0, 31 - sunk);
 	let plates = [12, 18, 24, 30, 36, 42].map((up) => at(0, up - sunk));
@@ -608,8 +584,8 @@ function drawChest(figure: Figure, head: Point, sunk: number, drawn: number): vo
 	);
 }
 
-/** It from the front: the gold of its throat and belly under a head that hangs over whoever looks. */
-function drawDown(figure: Figure, moment: Moment): void {
+/** It from the front: the plates of its throat and belly under a head that hangs over whoever looks. */
+function drawDown(figure: LargeFigure, moment: Moment): void {
 	let { isTired, sink, step } = moment;
 	let { drawn, struck } = effortOf(moment);
 	let y = sink + (isTired ? 2 : 0);
@@ -638,7 +614,7 @@ function drawDown(figure: Figure, moment: Moment): void {
 }
 
 /** The head from behind; its snout shows past it when it burns. */
-function drawBackHead(figure: Figure, [x, y]: Point, { thrust }: Moment): void {
+function drawBackHead(figure: LargeFigure, [x, y]: Point, { thrust }: Moment): void {
 	if (thrust > 0)
 		figure.draw(
 			limb(
@@ -656,7 +632,7 @@ function drawBackHead(figure: Figure, [x, y]: Point, { thrust }: Moment): void {
 }
 
 /** It from behind: the wings on its back, a row of plates, and the tail coming toward whoever looks. */
-function drawUp(figure: Figure, moment: Moment): void {
+function drawUp(figure: LargeFigure, moment: Moment): void {
 	let { isTired, sink, step } = moment;
 	let { drawn, struck } = effortOf(moment);
 	let y = sink + (isTired ? 2 : 0);
@@ -693,7 +669,7 @@ function drawUp(figure: Figure, moment: Moment): void {
 }
 
 /** It on the floor: its neck laid ahead of it, its eyes shut, and a wing over its side like a tent come down. */
-function drawFallen(figure: Figure, moment: Moment): void {
+function drawFallen(figure: LargeFigure, moment: Moment): void {
 	let still: Moment = { ...moment, isHurt: false, isTired: true, thrust: 0 };
 	let far: Wing = {
 		root: at(4, 20),
@@ -721,36 +697,34 @@ function drawFallen(figure: Figure, moment: Moment): void {
 }
 
 /** Draws it in a moment. */
-function drawDragon(moment: Moment): Figure {
-	let figure = new LargeFigure(SIZE.width, SIZE.height);
+function drawDragon(moment: Moment, color: DragonColor): Figure {
+	let figure = new LargeFigure(BREEDS[color]);
 	let isDown = moment.pose === "fall" && moment.frame === 1;
 	let draw = isDown ? drawFallen : { down: drawDown, side: drawSide, up: drawUp }[moment.view];
 	draw(figure, moment);
 	return figure;
 }
 
-/** The Dragon. */
-export const DRAGON: StyleCreature = {
-	head: 100,
-	drawing: {
-		...SIZE,
-		feet: FEET,
-		shadow: 4.6,
-		rest: null,
-		draw: drawDragon,
-		palettes: coatsOf({
-			a: "#f0604c",
-			b: "#c02c38",
-			c: "#701830",
-			d: "#ffd878",
-			e: "#e89838",
-			f: "#a05028",
-			i: "#fff4d8",
-			I: "#c8a888",
-			r: "#7c1c30",
-			w: "#ffffff",
-			y: "#fff0a0",
-			x: "#ffe860",
-		}),
-	},
+/** The dragon of a color. */
+function dragonOf(color: DragonColor): StyleCreature {
+	return {
+		head: BREEDS[color].head,
+		drawing: {
+			...SIZE,
+			feet: FEET,
+			shadow: 4.6,
+			rest: null,
+			draw: (moment) => drawDragon(moment, color),
+			palettes: BREEDS[color].palettes,
+		},
+	};
+}
+
+/** The dragons by color. */
+export const DRAGONS: Readonly<Record<DragonColor, StyleCreature>> = {
+	red: dragonOf("red"),
+	blue: dragonOf("blue"),
+	white: dragonOf("white"),
+	black: dragonOf("black"),
+	green: dragonOf("green"),
 };

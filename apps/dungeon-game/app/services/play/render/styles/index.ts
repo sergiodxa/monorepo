@@ -15,6 +15,7 @@ import { BURROW_STAGE } from "./burrow";
 import { CASTLE_STAGE } from "./castle";
 import { CATACOMBS_STAGE } from "./catacombs";
 import { CRYPT_STAGE } from "./crypt";
+import { DRAGONS_STAGE } from "./dragons";
 import { FORTRESS_STAGE } from "./fortress";
 import { GARDEN_STAGE } from "./garden";
 import { GATE_STAGE } from "./gate";
@@ -52,4 +53,5 @@ export const STAGES: Readonly<Record<NewStyleId, StyleStage>> = {
 	garden: GARDEN_STAGE,
 	catacombs: CATACOMBS_STAGE,
 	burrow: BURROW_STAGE,
+	dragons: DRAGONS_STAGE,
 };

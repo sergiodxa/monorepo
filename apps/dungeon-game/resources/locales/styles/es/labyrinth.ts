@@ -19,10 +19,15 @@ export default {
 		"labrys-fall": "Hachazo desde arriba",
 		"stone-dive": "Desde lo alto",
 		"stone-claw": "Garra de piedra",
+		"minotaur-charge": "Embestida",
+		"minotaur-again": "Segunda embestida",
+		"minotaur-last": "Tercera embestida",
+		"minotaur-horns": "Golpe de cuernos",
 	},
 	species: {
 		"young-bull": { one: "toro joven", many: "toros jóvenes", gender: "m" },
 		"bull-devotee": { one: "devoto del toro", many: "devotos del toro", gender: "m" },
 		gargoyle: { one: "gárgola", many: "gárgolas", gender: "f" },
+		"common-minotaur": { one: "minotauro", many: "minotauros", gender: "m" },
 	},
 } satisfies StyleTexts<"labyrinth">;

@@ -14,6 +14,8 @@ The Abyss has no rule of its own. It takes two from the strata above, and change
 
 Its look changes sooner, every {{world.DEPTHS.style}} floors. Each time it takes the look of some floors of those two strata, in the colors of the Abyss, with whatever is in their rooms and the monsters that live there. It is never the same one twice in a row. The rails of the [[Abandoned Mine]], for example, go on down here.
 
+The [[Dragons' Lair]] is only down here: three floors out of every {{world.DEPTHS.stratum}}, with dragons of one color, never among the last three.
+
 The enemies of both live together, and some groups mix them. Every floor is a little harsher than the one before, until the rules are {{gain world.HARSHNESS.most}} stronger than on floor {{world.DEPTHS.last}}. [[The Guild]] tells you which two come next.
 
 ## What is there

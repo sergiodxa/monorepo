@@ -13,8 +13,8 @@ import type { Room, Variant, Within } from "../../styles/slimes/slime";
 import type { Moment } from "../creature";
 import type { Figure } from "../figure";
 
+import { VARIANT_OF } from "../../styles/slimes/by-species";
 import { drawSlime, PLAIN, roomOf } from "../../styles/slimes/slime";
-import { VARIANTS } from "../../styles/slimes/variants";
 import { ball, flat } from "../figure";
 
 /** How many times a common slime each of its drawings is, from the largest to the smallest. */
@@ -63,18 +63,18 @@ function drawCrown(figure: Figure, at: Within, { isTired, thrust }: Moment): voi
 			"Y",
 		),
 	);
-	figure.mark(ball(x, y - 1.4, 1.1, 1.2, "r"));
+	figure.mark(ball(x, y - 1.4, 1.1, 1.2, "R"));
 	for (let [across, up] of [
 		[-6.8, 5 + tilt],
 		[0.4, 6.8],
 		[7, 4.4 - tilt],
 	] as const) {
-		figure.mark(ball(x + across, y - up, 0.8, 0.8, "r"));
+		figure.mark(ball(x + across, y - up, 0.8, 0.8, "R"));
 	}
 }
 
 /** The colors of the crown, over those of a variant. */
-const GOLD = { y: "#ffd850", Y: "#c08020", r: "#e04858" } as const;
+const GOLD = { y: "#ffd850", Y: "#c08020", R: "#e04858" } as const;
 
 /** A variant with the crown on. */
 function crowned(variant: Variant): Variant {
@@ -99,7 +99,7 @@ const CROWNED = new Map<SlimeSpecies, Variant>();
 
 /** A variant as a king. */
 function kingOf(id: SlimeSpecies): Variant {
-	let known = CROWNED.get(id) ?? crowned(id === "slime" ? PLAIN : VARIANTS[id]);
+	let known = CROWNED.get(id) ?? crowned(id === "slime" ? PLAIN : VARIANT_OF[id]);
 	CROWNED.set(id, known);
 	return known;
 }

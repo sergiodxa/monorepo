@@ -415,6 +415,7 @@ function drawCerberus(moment: Moment): Figure {
 
 /** Cerberus. */
 export const CERBERUS: StyleCreature = {
+	phases: 3,
 	head: 44,
 	drawing: {
 		...SIZE,

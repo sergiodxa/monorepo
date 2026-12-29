@@ -9,8 +9,13 @@ import type { SERPENTS_SPECIES } from "~/app/services/game/styles/serpents/speci
 
 import type { StyleCreature } from "../look";
 
+import { BASILISK } from "./basilisk";
+import { GORGON } from "./gorgon";
+import { LAMIA } from "./lamia";
+
 /** The monsters by species. */
-export const SERPENTS_CREATURES = {} as const satisfies Record<
-	(typeof SERPENTS_SPECIES)[number],
-	StyleCreature
->;
+export const SERPENTS_CREATURES = {
+	lamia: LAMIA,
+	basilisk: BASILISK,
+	gorgon: GORGON,
+} as const satisfies Record<(typeof SERPENTS_SPECIES)[number], StyleCreature>;

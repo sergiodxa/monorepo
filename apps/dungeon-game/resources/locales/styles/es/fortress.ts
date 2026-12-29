@@ -9,13 +9,20 @@ import type { StyleTexts } from "../texts";
 
 export default {
 	name: "Fortaleza de los orcos",
-	note: "",
-	wound: "",
+	note: "Un brasero cae para el lado al que lo empuja el golpe.",
+	wound: "las brasas de un brasero",
 	attacks: {
 		chop: "Hachazo",
 		shove: "Empujón de escudo",
+		"heavy-bolt": "Virote pesado",
+		"trunk-slam": "Golpe de tronco",
+		"torn-stone": "Piedra arrancada",
+		"smith-stomp": "Pisotón",
 	},
 	species: {
 		orc: { one: "orco", many: "orcos", gender: "m" },
+		"orc-crossbow": { one: "orco ballestero", many: "orcos ballesteros", gender: "m" },
+		ogre: { one: "ogro", many: "ogros", gender: "m" },
+		"common-cyclops": { one: "cíclope de la forja", many: "cíclopes de la forja", gender: "m" },
 	},
 } satisfies StyleTexts<"fortress">;

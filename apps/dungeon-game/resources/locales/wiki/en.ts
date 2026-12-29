@@ -11,7 +11,6 @@ import { ATTACK_TEXTS } from "../styles/en";
 export default {
 	pictures: { rest: "At rest", signal: "About to attack" },
 	/** The creature each boss is, for whoever looks it up without its name. */
-	bossKinds: { minotaur: "Minotaur", hydra: "Hydra" },
 	roles: {
 		rusher: "Rusher",
 		shooter: "Shooter",

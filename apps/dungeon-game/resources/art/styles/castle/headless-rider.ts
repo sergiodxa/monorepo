@@ -709,6 +709,7 @@ function drawHeadlessRider(moment: Moment): Figure {
 
 /** The Headless Rider. */
 export const HEADLESS_RIDER: StyleCreature = {
+	isBared: true,
 	head: 50,
 	thrown: { "lantern-head": "castle/headless-rider-lantern" },
 	drawing: {

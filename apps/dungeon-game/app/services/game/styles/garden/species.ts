@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const GARDEN_SPECIES = [] as const;
+export const GARDEN_SPECIES = ["snap-plant", "mandrake", "cactus", "boar"] as const;

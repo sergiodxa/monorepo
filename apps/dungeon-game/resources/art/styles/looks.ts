@@ -15,6 +15,7 @@ import { BURROW_LOOK } from "./burrow/look";
 import { CASTLE_LOOK } from "./castle/look";
 import { CATACOMBS_LOOK } from "./catacombs/look";
 import { CRYPT_LOOK } from "./crypt/look";
+import { DRAGONS_LOOK } from "./dragons/look";
 import { FORTRESS_LOOK } from "./fortress/look";
 import { GARDEN_LOOK } from "./garden/look";
 import { GATE_LOOK } from "./gate/look";
@@ -52,4 +53,5 @@ export const STYLE_LOOKS: Readonly<Record<NewStyleId, StyleLook | null>> = {
 	garden: GARDEN_LOOK,
 	catacombs: CATACOMBS_LOOK,
 	burrow: BURROW_LOOK,
+	dragons: DRAGONS_LOOK,
 };

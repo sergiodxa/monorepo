@@ -11,6 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 
 import type { GuardSpecies } from "../foes/bosses";
 import type { CandidateId } from "../guildmates/stories";
+import type { DragonColor } from "../styles/dragons/colors";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
 /** The strata of floors 1 to 75, each with one rule of its own. */
@@ -31,23 +32,17 @@ export const STYLES_OF = {
 	frozen: ["frozen", "castle", "crypt", "mountain", "lair"],
 } as const satisfies Record<StratumId, readonly [StratumId, string, string, string, string]>;
 
+/** The style of no stratum: the lair of the dragons, which only the Abyss has. */
+export const LAIR_STYLE = "dragons";
+
 /** What three floors in a row are dressed in. */
-export type StyleId = (typeof STYLES_OF)[StratumId][number];
+export type StyleId = (typeof STYLES_OF)[StratumId][number] | typeof LAIR_STYLE;
 
 /** A style besides the five that are how a stratum always looked. */
 export type NewStyleId = Exclude<StyleId, StratumId>;
 
 /** The styles still being made, whose floors go on in the style before them. */
-export const UNFINISHED: ReadonlyArray<NewStyleId> = [
-	"garden",
-	"aerie",
-	"swamp",
-	"serpents",
-	"fortress",
-	"gate",
-	"castle",
-	"mountain",
-];
+export const UNFINISHED: ReadonlyArray<NewStyleId> = [];
 
 /** The styles of a stratum a floor can wear, from its first floors to its last. */
 export function wornIn(id: StratumId): StyleId[] {
@@ -55,11 +50,14 @@ export function wornIn(id: StratumId): StyleId[] {
 	return STYLES_OF[id].filter((style) => !unfinished.includes(style));
 }
 
-/** Every style, stratum by stratum from its first floors to its last. */
-export const STYLE_IDS: ReadonlyArray<StyleId> = STRATA.flatMap(wornIn);
+/** Every style, stratum by stratum from its first floors to its last, and the one of the Abyss. */
+export const STYLE_IDS: ReadonlyArray<StyleId> = [...STRATA.flatMap(wornIn), LAIR_STYLE];
 
 /** Every style besides the five that are how a stratum always looked. */
-export const NEW_STYLES = STRATA.flatMap((id) => wornIn(id).slice(1)) as ReadonlyArray<NewStyleId>;
+export const NEW_STYLES = [
+	...STRATA.flatMap((id) => wornIn(id).slice(1)),
+	LAIR_STYLE,
+] as ReadonlyArray<NewStyleId>;
 
 /** Fifteen floors in a row, as one of them sees it. */
 export interface Stratum {
@@ -71,10 +69,14 @@ export interface Stratum {
 	rules: ReadonlyArray<StratumId>;
 	/** What the three floors around the one asked for are dressed in. */
 	style: StyleId;
+	/** The color of its dragons, in a lair of them. */
+	dragons?: DragonColor;
 	/** Its first floor. */
 	from: number;
 	/** Its last floor, where the city is. */
 	to: number;
+	/** The strata whose boss has already fallen once, after which others of its kind turn up. */
+	fallen: ReadonlyArray<StratumId>;
 }
 
 /** What a room is for. */
@@ -227,6 +229,10 @@ export interface WorldRoom extends Room {
 export interface Party {
 	from: number;
 	species: ReadonlyArray<FoeSpecies>;
+	/** The stratum whose boss has to have fallen once before it turns up. */
+	after?: StratumId;
+	/** The color of the lair it lives in; missing for one that lives in all of them. */
+	dragons?: DragonColor;
 }
 
 /** Who lives in the dungeon, which the generator asks to fill its rooms. */

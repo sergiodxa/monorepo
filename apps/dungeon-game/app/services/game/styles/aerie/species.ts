@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const AERIE_SPECIES = [] as const;
+export const AERIE_SPECIES = ["harpy", "griffin", "feathered-bear"] as const;

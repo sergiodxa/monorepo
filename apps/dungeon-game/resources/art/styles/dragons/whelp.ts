@@ -1,35 +1,53 @@
 /**
  * The Whelp: a baby dragon as round as it is tall, with wings too small to carry it and a head too large for
- * its horns. Its chest fills before it breathes, and every breath ends in a sneeze.
+ * its horns, in the five colors of the grown ones. Its chest fills before it breathes, and every breath ends in a sneeze.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DragonColor } from "~/app/services/game/styles/dragons/colors";
+
 import type { Moment } from "../../creatures/creature";
 import type { Point } from "../../creatures/figure";
 import type { StyleCreature } from "../look";
 
-import { coatsOf } from "../../creatures/creature";
 import { ball, choose, curve, Figure, flat, limb, pixels, shaped } from "../../creatures/figure";
 import { drawEyes } from "../../creatures/human";
+
+import type { Place } from "./breeds";
+import type { WhelpBreed } from "./whelp-breeds";
+
+import { WHELP_BREEDS } from "./whelp-breeds";
 
 /** The size of its picture, the middle of it, and where it stands. */
 const SIZE = { width: 44, height: 38 } as const;
 const MIDDLE = 22;
 const FEET = 34;
 
-/** A wing as stubby as its owner, with two scallops, that beats as it moves. */
-function drawWing(figure: Figure, [x, y]: Point, side: number, up: number): void {
+/** A whelp of one breed, which its parts are asked of. */
+class SmallFigure extends Figure {
+	readonly breed: WhelpBreed;
+
+	/** Starts empty, for a whelp of one breed. */
+	constructor(breed: WhelpBreed) {
+		super(SIZE.width, SIZE.height);
+		this.breed = breed;
+	}
+}
+
+/** A wing as stubby as its owner, with the edge of its breed, that beats as it moves. */
+function drawWing(figure: SmallFigure, [x, y]: Point, side: number, up: number): void {
 	let tip: Point = [x + side * 8.4, y - 5 - up * 2];
 	figure.draw(
 		flat(
 			[
 				[x, y - 1.6],
 				tip,
-				[x + side * 7.6, y + 1.4 - up],
-				[x + side * 5, y + 0.6 - up * 0.5],
-				[x + side * 4, y + 4],
+				...figure.breed.hem.map(([out, down], index): Point => [
+					x + side * out,
+					y + down - up / (index * 2 + 1),
+				]),
 				[x, y + 3],
 			],
 			side < 0 ? "d" : "e",
@@ -38,20 +56,19 @@ function drawWing(figure: Figure, [x, y]: Point, side: number, up: number): void
 	figure.mark(limb([[x, y], tip], 0.7, 0.5, side < 0 ? "w" : "d"));
 }
 
-/** Its tail, as fat as its owner at the root and thin before the knob with two bumps. */
-function drawTail(figure: Figure, [x, y]: Point, side: number, wag: number): void {
+/** Its tail, as fat as its owner at the root and thin before the end of its breed. */
+function drawTail(figure: SmallFigure, [x, y]: Point, side: number, wag: number): void {
 	let tip: Point = [x + side * 9.6, y - 2.6 - wag];
 	let path = curve([[x, y], [x + side * 6, y + 3], tip]);
 	let radii = path.map((_, index) => 4 - (3 * index) / (path.length - 1));
 	figure.draw(
 		shaped(path, radii, "abc"),
-		ball(tip[0] - 1.8, tip[1] - 1.4, 1.9, 1.9, "de"),
-		ball(tip[0] + 1.8, tip[1] - 1.4, 1.9, 1.9, "de"),
+		...figure.breed.tip((out, up) => [tip[0] + side * out, tip[1] - 0.6 - up]),
 	);
 }
 
 /** Its two legs, each a round thigh over a flat foot of three toes, lifted one at a time. */
-function drawFeet(figure: Figure, { step, view }: Moment): void {
+function drawFeet(figure: SmallFigure, { step, view }: Moment): void {
 	let isSide = view === "side";
 	for (let side of [-1, 1]) {
 		let lift = side === step ? 1.8 : 0;
@@ -77,7 +94,7 @@ function drawFeet(figure: Figure, { step, view }: Moment): void {
 }
 
 /** One of its arms: a round shoulder, a thin wrist and a hand of two stubby claws that close together. */
-function drawArm(figure: Figure, shoulder: Point, hand: Point, way: number): void {
+function drawArm(figure: SmallFigure, shoulder: Point, hand: Point, way: number): void {
 	let elbow: Point = [shoulder[0] + way * 1.6, (shoulder[1] + hand[1]) / 2 + 0.6];
 	figure.draw(
 		shaped([shoulder, elbow, hand], [2.6, 1.5, 1.1], "ab"),
@@ -87,7 +104,7 @@ function drawArm(figure: Figure, shoulder: Point, hand: Point, way: number): voi
 }
 
 /** The small plates that run down its back. */
-function drawPlates(figure: Figure, x: number, y: number): void {
+function drawPlates(figure: SmallFigure, x: number, y: number): void {
 	for (let down of [-3, 0.6, 4.2])
 		figure.mark(
 			flat(
@@ -102,7 +119,7 @@ function drawPlates(figure: Figure, x: number, y: number): void {
 }
 
 /** Its round body, with a pale belly that the breath fills. */
-function drawBody(figure: Figure, y: number, { thrust, view }: Moment): void {
+function drawBody(figure: SmallFigure, y: number, { thrust, view }: Moment): void {
 	let puff = Math.max(0, -thrust);
 	let isSide = view === "side";
 	let wide = 7.4 + puff * 1.6;
@@ -132,41 +149,24 @@ function drawBody(figure: Figure, y: number, { thrust, view }: Moment): void {
 	}
 }
 
-/** Its horns, which are still two buttons, and the frill of its cheeks. */
-function drawHorns(figure: Figure, [x, y]: Point, { isHurt, view }: Moment): void {
+/** Its horns, which are only starting, and the frill of its cheeks. */
+function drawHorns(figure: SmallFigure, [x, y]: Point, { isHurt, view }: Moment): void {
 	let isSide = view === "side";
 	let droop = isHurt ? 2.4 : 0;
 	for (let side of isSide ? [-0.7, 0.1] : [-1, 1]) {
-		let root = x + side * 5.4;
-		let lean = isSide ? -2.4 : side * 2;
-		figure.draw(
-			flat(
-				[
-					[root - 2, y - 3.6],
-					[root + lean, y - 9.4 + droop],
-					[root + 2, y - 3.6],
-				],
-				"y",
-			),
-		);
+		let root: Point = [x + side * 5.4, y - 3.6];
+		let way = isSide ? -1 : side;
+		let on: Place = (out, up) => [root[0] + way * out, root[1] - up * (1 - droop * 0.2)];
+		figure.draw(...figure.breed.horn(on));
 	}
-	for (let side of isSide ? [-1] : [-1, 1])
-		figure.draw(
-			flat(
-				[
-					[x + side * 6, y - 2],
-					[x + side * 11, y - 2.6 + droop],
-					[x + side * 8.6, y + 0.8],
-					[x + side * 10, y + 3.4],
-					[x + side * 5, y + 4],
-				],
-				"e",
-			),
-		);
+	for (let side of isSide ? [-1] : [-1, 1]) {
+		let on: Place = (out, up) => [x + side * (6 + out), y - 2 - up + (out > 4 ? droop : 0)];
+		figure.draw(...figure.breed.frill(on));
+	}
 }
 
-/** Its muzzle: shut over full cheeks, wide open with the fire behind its teeth, or wrinkled by a sneeze. */
-function drawMuzzle(figure: Figure, [x, y]: Point, { isTired, thrust, view }: Moment): void {
+/** Its muzzle: shut over full cheeks, wide open with the breath behind its teeth, or wrinkled by a sneeze. */
+function drawMuzzle(figure: SmallFigure, [x, y]: Point, { isTired, thrust, view }: Moment): void {
 	let isSide = view === "side";
 	let open = Math.max(0, thrust);
 	let puff = Math.max(0, -thrust);
@@ -192,7 +192,7 @@ function drawMuzzle(figure: Figure, [x, y]: Point, { isTired, thrust, view }: Mo
 }
 
 /** Its head, as large as the rest of it. */
-function drawHead(figure: Figure, [x, y]: Point, moment: Moment): void {
+function drawHead(figure: SmallFigure, [x, y]: Point, moment: Moment): void {
 	drawHorns(figure, [x, y], moment);
 	figure.draw(ball(x, y, 8, 6.4, "abc"));
 	if (moment.view === "up") {
@@ -206,7 +206,7 @@ function drawHead(figure: Figure, [x, y]: Point, moment: Moment): void {
 }
 
 /** Its wings, its feet and its body, in the order each side covers them. */
-function drawRest(figure: Figure, y: number, moment: Moment): void {
+function drawRest(figure: SmallFigure, y: number, moment: Moment): void {
 	let { frame, isTired, step, thrust, view } = moment;
 	let up = choose(frame % 2, [thrust < 0, 2.4], [isTired, -2.4], [thrust > 0, 1.6]);
 	let wings = (sides: ReadonlyArray<number>, apart: number) => {
@@ -224,9 +224,9 @@ function drawRest(figure: Figure, y: number, moment: Moment): void {
 }
 
 /** Draws it in a moment: it leans back as it fills, throws its head out with the breath, and hangs it to sneeze. */
-function drawWhelp(moment: Moment): Figure {
+function drawWhelp(moment: Moment, color: DragonColor): Figure {
 	let { isHurt, isTired, sink, thrust, view } = moment;
-	let figure = new Figure(SIZE.width, SIZE.height);
+	let figure = new SmallFigure(WHELP_BREEDS[color]);
 	let puff = Math.max(0, -thrust);
 	let breath = Math.max(0, thrust);
 	let y = FEET - 8.4 + sink * 0.6;
@@ -240,28 +240,26 @@ function drawWhelp(moment: Moment): Figure {
 	return figure;
 }
 
-/** The Whelp. */
-export const WHELP: StyleCreature = {
-	head: 28,
-	drawing: {
-		...SIZE,
-		feet: [MIDDLE, FEET],
-		shadow: 0.9,
-		rest: "side",
-		draw: drawWhelp,
-		palettes: coatsOf({
-			a: "#ff9060",
-			b: "#dc4830",
-			c: "#8c2438",
-			d: "#b48ce8",
-			e: "#7450b0",
-			f: "#443070",
-			y: "#ffe4c8",
-			Y: "#d8a08c",
-			W: "#b8b4c4",
-			r: "#8c1c38",
-			z: "#ffd850",
-			x: "#2c8c5c",
-		}),
-	},
+/** The whelp of a color. */
+function whelpOf(color: DragonColor): StyleCreature {
+	return {
+		head: 28,
+		drawing: {
+			...SIZE,
+			feet: [MIDDLE, FEET],
+			shadow: 0.9,
+			rest: "side",
+			draw: (moment) => drawWhelp(moment, color),
+			palettes: WHELP_BREEDS[color].palettes,
+		},
+	};
+}
+
+/** The whelps by color. */
+export const WHELPS: Readonly<Record<DragonColor, StyleCreature>> = {
+	red: whelpOf("red"),
+	blue: whelpOf("blue"),
+	white: whelpOf("white"),
+	black: whelpOf("black"),
+	green: whelpOf("green"),
 };

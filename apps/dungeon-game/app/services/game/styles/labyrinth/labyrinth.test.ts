@@ -206,3 +206,38 @@ describe("the gargoyle", () => {
 		expect(foe.action).toMatchObject({ kind: "stagger", length: TOPPLED });
 	});
 });
+
+describe("the minotaur of the halls", () => {
+	test("charges up to three times in a row, and the third leaves it out of breath", () => {
+		let game = createFight([{ species: "common-minotaur", at: { x: 160, y: 66 } }], {
+			awake: true,
+			at: { x: 160, y: 150 },
+		});
+		let foe = firstFoe(game);
+		let moves: string[] = [];
+		run(game, 8, {
+			until: () => {
+				game.hero.safe = 99;
+				let { action } = foe;
+				if (action.kind === "windup" && action.move !== moves.at(-1)) moves.push(action.move!);
+				return action.kind === "rest" || action.kind === "stagger";
+			},
+		});
+		expect(moves[0]).toBe("minotaur-charge");
+		expect(moves.length).toBeLessThanOrEqual(3);
+	});
+
+	test("breaks the pillar it runs into, and lies stunned", () => {
+		let game = createFight([{ species: "common-minotaur", at: { x: 60, y: 100 } }], {
+			awake: true,
+			at: { x: 200, y: 100 },
+		});
+		let foe = firstFoe(game);
+		let row = Math.floor(97 / 16);
+		run(game, 4, { until: () => foe.action.kind === "charge" });
+		let tiles = game.room.tiles[row]!;
+		game.room.tiles[row] = `${tiles.slice(0, 7)}o${tiles.slice(8)}`;
+		expect(run(game, 1, { until: () => foe.action.kind === "stagger" })).toContain("crumbled");
+		expect(game.room.tiles[row]).not.toContain("o");
+	});
+});

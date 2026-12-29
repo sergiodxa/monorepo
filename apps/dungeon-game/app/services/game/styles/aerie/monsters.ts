@@ -9,5 +9,13 @@ import type { Monster } from "../monster";
 
 import type { AERIE_SPECIES } from "./species";
 
+import { FEATHERED_BEAR } from "./feathered-bear";
+import { GRIFFIN } from "./griffin";
+import { HARPY } from "./harpy";
+
 /** What each monster of the style is. */
-export const AERIE_MONSTERS = {} as const satisfies Record<(typeof AERIE_SPECIES)[number], Monster>;
+export const AERIE_MONSTERS = {
+	harpy: HARPY,
+	griffin: GRIFFIN,
+	"feathered-bear": FEATHERED_BEAR,
+} as const satisfies Record<(typeof AERIE_SPECIES)[number], Monster>;

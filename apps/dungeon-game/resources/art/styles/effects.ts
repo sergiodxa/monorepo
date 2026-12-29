@@ -14,6 +14,7 @@ import { CASTLE_EFFECTS } from "./castle/effects";
 import { CATACOMBS_EFFECTS } from "./catacombs/effects";
 import { CAVES_EFFECTS } from "./caves/effects";
 import { CRYPT_EFFECTS } from "./crypt/effects";
+import { DRAGONS_EFFECTS } from "./dragons/effects";
 import { FORTRESS_EFFECTS } from "./fortress/effects";
 import { GARDEN_EFFECTS } from "./garden/effects";
 import { GATE_EFFECTS } from "./gate/effects";
@@ -52,6 +53,7 @@ export const STYLE_EFFECTS: StyleEffects = {
 	...GARDEN_EFFECTS,
 	...CATACOMBS_EFFECTS,
 	...BURROW_EFFECTS,
+	...DRAGONS_EFFECTS,
 	...CAVES_EFFECTS,
 	...WILD_EFFECTS,
 };

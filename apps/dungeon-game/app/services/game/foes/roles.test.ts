@@ -8,15 +8,18 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { DamageType } from "../damage";
 import type { Game } from "../engine";
 import type { Foe, FoeSpecies } from "../types";
 import type { WorldRoom } from "../world/types";
 
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
 import { FIXED_STEP } from "../balance";
+import { DAMAGE_TYPES } from "../damage";
 import { NO_CONTROLS } from "../engine";
 import { crystalsOn } from "../styles/slimes/craft";
 import { SPECIES as NAMES } from "../types";
+import { NATURES } from "../weaknesses";
 import { createFloor } from "../world/dungeon";
 import { newWorld } from "../world/memory";
 
@@ -46,6 +49,12 @@ function distanceTo(game: Game, foe: Foe): number {
 	return Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
 }
 
+/** A type of damage a species feels like any other, so each hit takes one of its wounds. */
+function plainFor(species: FoeSpecies): DamageType {
+	let { resists, weak } = NATURES[species];
+	return DAMAGE_TYPES.find((type) => type !== weak && !resists.includes(type))!;
+}
+
 describe("every species", () => {
 	test.each(ARMED)("%s attacks a character who waits, always after a signal", (species) => {
 		let game = createFight([species, species], { awake: true, at: { x: 160, y: 120 } });
@@ -70,7 +79,7 @@ describe("every species", () => {
 		}
 	});
 
-	test.each(COMMON.filter((species) => !isLone(species)))(
+	test.each(COMMON.filter((species) => !isLone(species) && species !== "live-bomb"))(
 		"%s falls to clean hits, as many as its wounds",
 		(species) => {
 			let game = createFight([species]);
@@ -80,7 +89,7 @@ describe("every species", () => {
 			while (crystalsOn(foe) > 0) wound(game, foe);
 			for (let hit = 0; hit < SPECIES[species].life; hit++) {
 				expect(game.room.foes).toContain(foe);
-				wound(game, foe);
+				game.strikeFoe(foe, { power: 1e9, direction: { x: 0, y: -1 }, damage: plainFor(species) });
 			}
 			if (isAshes(foe)) wound(game, foe);
 

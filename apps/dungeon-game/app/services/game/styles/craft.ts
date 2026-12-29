@@ -39,6 +39,12 @@ export interface MonsterCraft {
 	step?(game: Game, foe: Foe, seconds: number): boolean;
 	/** Changes a hit about to land on it, or answers null when nothing of it does. */
 	take?(game: Game, foe: Foe, hit: Hit): Hit | null;
+	/** Changes a hit of its own about to reach the character, or answers null when it does nothing to them. */
+	land?(game: Game, foe: Foe, hit: Hit): Hit | null;
+	/** Whether it is drawn without what covers it, for one that loses something other than a shield or a weapon. */
+	isBare?(foe: Foe): boolean;
+	/** How many times its usual size it is drawn now, for one that grows in a fight. */
+	grows?(foe: Foe): number;
 	/** Runs when the character comes into its room, however long they were away. */
 	meet?(game: Game, foe: Foe): void;
 	/** Runs once it has fallen and is out of the room. */

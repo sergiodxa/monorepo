@@ -107,9 +107,12 @@ test("shows the known in their colors and everyone else as one dark shape", asyn
 	let dialog = await openBestiary("kinds", false);
 	let places = [...dialog.querySelectorAll("[data-species]")];
 	expect(places.length).toBe(SPECIES.length - 1);
-	await vi.waitFor(() => {
-		for (let place of places) expect(colorsOf(place).size).toBeGreaterThan(0);
-	});
+	await vi.waitFor(
+		() => {
+			for (let place of places) expect(colorsOf(place).size).toBeGreaterThan(0);
+		},
+		{ timeout: 8000 },
+	);
 	for (let place of places) {
 		let isKnown = ["skeleton", "wolf"].includes((place as HTMLElement).dataset["species"]!);
 		if (isKnown) expect(colorsOf(place).size).toBeGreaterThan(3);

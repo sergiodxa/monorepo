@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const SERPENTS_SPECIES = [] as const;
+export const SERPENTS_SPECIES = ["lamia", "basilisk", "gorgon"] as const;

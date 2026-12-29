@@ -47,6 +47,8 @@ export interface StyleStage<Laid extends object = object> {
 	 * its turn: a tongue, a thread, the silk around it.
 	 */
 	over?(brush: Brush, scene: Scene, foe: Foe): void;
+	/** Draws over the dark what a foe of any species shows that has to be read at a glance, in every room. */
+	tells?(brush: Brush, scene: Scene, foe: Foe): void;
 	/** What gives light. */
 	lights?(shown: Omit<Shown<Laid>, "put">): SpellLight[];
 	/** The sounds of what happened since the last frame, each with its volume at the character's ears. */

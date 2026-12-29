@@ -105,4 +105,30 @@ export const reef = {
 		],
 		loudness: -11.5,
 	}),
+	"common-hydra-signal": (v: number): Recipe => ({
+		blips: [0, 0.12, 0.26].flatMap((at, index) => [
+			rush(at, { attack: 0.06, decay: 0.24, gain: 0.5, cutoff: 3200 + index * 700 }),
+			{
+				instrument: growl({
+					attack: 0.06,
+					decay: 0.3,
+					gain: 0.7,
+					from: -4,
+					time: 0.3,
+					cutoff: 620,
+				}),
+				pitch: 38 + v + index * 3,
+				at,
+			},
+		]),
+		loudness: -13,
+	}),
+	"common-hydra-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.16, gain: 0.8, cutoff: 1300, opens: 1900 }),
+			burst(0.09, 0.06, 0.9, 2300),
+			{ instrument: thump(0.14, 0.8, 8), pitch: 36 + v, at: 0.09 },
+		],
+		loudness: -11.5,
+	}),
 } as const satisfies Recipes<(typeof REEF_SPECIES)[number]>;

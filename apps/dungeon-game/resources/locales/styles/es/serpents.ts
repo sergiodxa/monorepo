@@ -9,8 +9,17 @@ import type { StyleTexts } from "../texts";
 
 export default {
 	name: "Templo de las serpientes",
-	note: "",
-	wound: "",
-	attacks: {},
-	species: {},
+	note: "Si se encienden los ojos de una cabeza de piedra, salí de su fila.",
+	wound: "el veneno del templo",
+	attacks: {
+		"lamia-tail": "Coletazo",
+		"lamia-coil": "Abrazo",
+		"basilisk-gaze": "Mirada",
+		"gorgon-gaze": "Mirada",
+	},
+	species: {
+		lamia: { one: "lamia", many: "lamias", gender: "f" },
+		basilisk: { one: "basilisco", many: "basiliscos", gender: "m" },
+		gorgon: { one: "gorgona", many: "gorgonas", gender: "f" },
+	},
 } satisfies StyleTexts<"serpents">;

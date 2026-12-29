@@ -12,14 +12,14 @@ import { defineMonster } from "../monster";
 export const TROLL = defineMonster({
 	species: {
 		role: "armored",
-		stratum: "caves",
+		stratum: "frozen",
 		manner: "approach",
-		speed: 30,
-		sight: 128,
+		speed: 28,
+		sight: 132,
 		power: 2.2,
 		protection: 1.7,
 		life: 2,
-		shield: 1.1,
+		shield: 1,
 		turn: { shielded: 0.7, bare: 0.35 },
 		patience: { base: 0.4, each: 0.3 },
 		moves: [
@@ -53,6 +53,7 @@ export const TROLL = defineMonster({
 	nature: { weak: "fire", resists: ["earth", "slash"] },
 	spoils: { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
 	named: "folk",
+	missions: ["giant", "anvil", "champion"],
 });
 
 /**

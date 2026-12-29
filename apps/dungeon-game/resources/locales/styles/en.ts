@@ -13,6 +13,7 @@ import castle from "./en/castle";
 import catacombs from "./en/catacombs";
 import caves from "./en/caves";
 import crypt from "./en/crypt";
+import dragons from "./en/dragons";
 import fortress from "./en/fortress";
 import garden from "./en/garden";
 import gate from "./en/gate";
@@ -51,6 +52,7 @@ export default {
 	gate,
 	castle,
 	mountain,
+	dragons,
 };
 
 /** The name of each monster of a style, for the list with those of every species. */
@@ -75,6 +77,7 @@ export const SPECIES_TEXTS = {
 	...garden.species,
 	...catacombs.species,
 	...burrow.species,
+	...dragons.species,
 	...caves.species,
 	...wild.species,
 	...slimes.species,
@@ -102,6 +105,7 @@ export const ATTACK_TEXTS = {
 	...garden.attacks,
 	...catacombs.attacks,
 	...burrow.attacks,
+	...dragons.attacks,
 	...caves.attacks,
 	...wild.attacks,
 	...slimes.attacks,

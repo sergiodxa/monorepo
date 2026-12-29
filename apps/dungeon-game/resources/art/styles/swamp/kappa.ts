@@ -383,6 +383,7 @@ function drawKappa(moment: Moment): Figure {
 
 /** The Kappa. */
 export const KAPPA: StyleCreature = {
+	isBared: true,
 	head: 28,
 	drawing: {
 		width: 52,

@@ -416,6 +416,7 @@ function drawArmor(moment: Moment): Figure {
 
 /** The Empty Armor. */
 export const EMPTY_ARMOR: StyleCreature = {
+	isBared: true,
 	head: 35,
 	thrown: { gauntlet: "castle/empty-armor-gauntlet" },
 	drawing: {

@@ -19,8 +19,30 @@ The green one is the common one, and it shares each place with a slime that took
 - The [[Yellow slime]] of [[The caves]]
 - The [[Brown slime]] of the [[Burrow]]
 - The [[Gray slime]] of the [[Catacombs]]
-- The [[Crystal slime]] of the mine
-- The [[Sand slime]] of the labyrinth
+- The [[Crystal slime]] of the [[Abandoned Mine]]
+- The [[Sand slime]] of the [[Labyrinth]]
+- The [[Pink slime]] of the [[Wild Garden]]
+- The [[Sky slime]] of the [[Harpies' Nest]]
+- The [[Wine slime]] of the [[Cursed Castle]]
+- The [[Indigo slime]] of the [[Oni Mountain]]
+- The [[Olive slime]] of the [[Swamp]]
+- The [[Striped slime]] of the [[Temple of Serpents]]
+- The [[Purple slime]] of [[The buried forest]]
+- The [[Orange slime]] of the [[Mushroom Marsh]]
+- The [[Silk slime]] of the [[Loom]]
+- The [[Blue slime]] of [[The flooded ruins]]
+- The [[Turquoise slime]] of the [[Sunken Temple]]
+- The [[Coral slime]] of the [[Hydra's Nest]]
+- The [[Red slime]] of [[The forge of the deep]]
+- The [[Rust slime]] of the [[Orc Fortress]]
+- The [[Lava slime]] of the [[Rivers of Lava]]
+- The [[Crimson slime]] of the [[Gate of Demons]]
+- The [[Bronze slime]] of the [[City of Bronze]]
+- The [[White slime]] of [[The frozen underworld]]
+- The [[Clear slime]] of the [[Frozen Crypt]]
+- The [[Silver slime]] of the [[Wolf's Lair]]
+- The [[Black slime]] of [[The Abyss]]
+- The [[Shifting slime]] of the [[Dragons' Lair]]
 - The [[Golden slime]], which you may see once in many trips
 
 ## When it beats you

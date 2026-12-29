@@ -7,5 +7,11 @@
 
 import type { StyleEffects } from "../look";
 
+import { GHOST_FLAME_EFFECTS } from "./ghost-flame-effects";
+import { WAR_DRUM_EFFECTS } from "./war-drum-effects";
+
 /** The effects. */
-export const MOUNTAIN_EFFECTS: StyleEffects = {};
+export const MOUNTAIN_EFFECTS: StyleEffects = {
+	...GHOST_FLAME_EFFECTS,
+	...WAR_DRUM_EFFECTS,
+};

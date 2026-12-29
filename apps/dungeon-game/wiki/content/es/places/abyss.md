@@ -14,6 +14,8 @@ El Abismo no tiene una regla propia. Toma dos de los estratos de arriba, y las c
 
 Su aspecto cambia antes, cada {{world.DEPTHS.style}} pisos. Cada vez toma el de algunos pisos de esos dos estratos, con los colores del Abismo, lo que haya en sus salas y los monstruos que viven ahí. Nunca es el mismo dos veces seguidas. Los rieles de la [[Mina abandonada]], por ejemplo, siguen acá abajo.
 
+La [[Guarida de los dragones]] solo está acá abajo: tres pisos de cada {{world.DEPTHS.stratum}}, con dragones de un solo color, nunca entre los últimos tres.
+
 Los enemigos de las dos viven juntos, y algunos grupos los mezclan. Cada piso es un poco más duro que el anterior, hasta que las reglas son un {{gain world.HARSHNESS.most}} más fuertes que en el piso {{world.DEPTHS.last}}. [[El Gremio]] te dice cuáles son las dos que siguen.
 
 ## Qué hay ahí

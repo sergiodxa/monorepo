@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const SWAMP_SPECIES = [] as const;
+export const SWAMP_SPECIES = ["lizardman", "fishman", "octopus", "kappa"] as const;

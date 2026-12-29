@@ -16,3 +16,6 @@ export const PLACE_COLORS: Readonly<Record<StratumId, string>> = {
 	forge: "#ea8350",
 	frozen: "#a3b9ea",
 };
+
+/** The color of the Abyss, which has no rule of its own to take one from. */
+export const ABYSS_COLOR = "#a884e0";

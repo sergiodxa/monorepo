@@ -8,6 +8,7 @@
 
 import type { ArrowLook, FoeSpecies } from "../types";
 import type { HitEffects } from "../weapons/effects";
+import type { LeavingKind } from "../world/leavings";
 
 import type { MarkKind } from "./mind";
 
@@ -95,7 +96,11 @@ export interface SlamMove extends MoveBase {
 	shape?: "line" | "ring" | "chase";
 	/** The distance between them. */
 	apart?: number;
+	/** How much wider each one is than the one before, which opens a line into a cone. */
+	widens?: number;
 	lasts?: number;
+	/** What stays on the floor where each one lands, and for how many seconds. */
+	leaves?: { kind: LeavingKind; lasts: number };
 }
 
 /**

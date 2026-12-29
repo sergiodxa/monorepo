@@ -47,7 +47,7 @@ import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
 import { drawWantedName, wantedArea } from "./requests";
 import { drawHoldings, drawName, nameArea } from "./rivals";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
-import { detailsOf, drawDetailSigns, drawOverFoe } from "./styles/draw";
+import { detailsOf, drawDetailSigns, drawFoeTells, drawOverFoe } from "./styles/draw";
 import { drawThrowSigns, throwsOf } from "./throws";
 import { drawTraitNames, drawTraits, traitNamesHeight } from "./traits";
 
@@ -453,6 +453,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 	drawFinder(brush, scene);
 	for (let foe of foesInSight(game)) {
 		if (foe.mind?.hidden === true) continue;
+		drawFoeTells(brush, scene, foe);
 		let tall = signHeight(foe, brush.isGiant);
 		let top = snap(foe.y - tall);
 		drawTraits(brush, scene, foe, tall - SIGNS.over);

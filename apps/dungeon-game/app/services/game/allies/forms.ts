@@ -68,6 +68,20 @@ function slamOf({ apart = 24, at, count = 1, gap = 0, radius, shape }: SlamMove)
 	return { at, radius, count, gap, apart, shape: shape ?? "chase" };
 }
 
+/** How far from the one who makes it the last blow of a slam lands, for one that goes out from them. */
+function farthestOf(move: SlamMove): number {
+	let { apart, count, shape } = slamOf(move);
+	if (shape === "line") return apart * count;
+	return move.at === "self" && count === 1 ? move.radius : Infinity;
+}
+
+/** How near its foe an attack starts from, so its blows get to it. */
+function reachOf(move: Blow, least: number): number {
+	if (move.kind === "sweep") return move.reach;
+	let far = move.kind === "slam" ? farthestOf(move) : Infinity;
+	return Math.max(least, Math.min(RAISES.far, move.range.to, far));
+}
+
 /**
  * One attack of a species as an ally's. A slow attack hits harder and a quick one softer, and one that lands
  * several times shares its power out, so no species is worth much more than another.
@@ -91,8 +105,7 @@ function formOf(species: Species, move: Blow): AllyData {
 		strike,
 		rest,
 		share: within((pace * might) / hitsOf(move), RAISES.shares),
-		reach:
-			move.kind === "sweep" ? move.reach : Math.max(reach, Math.min(RAISES.far, move.range.to)),
+		reach: reachOf(move, reach),
 		...(move.effects === undefined ? {} : { carries: move.effects }),
 		...(move.kind === "sweep" ? { arc: move.arc } : { presses: 0 }),
 		...(move.kind === "shoot" ? { shot: shotOf(species, move)! } : {}),

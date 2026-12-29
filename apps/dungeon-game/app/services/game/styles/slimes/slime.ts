@@ -6,9 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DamageType } from "../../damage";
+import type { Blast } from "../../foes/blasts";
+import type { MarkKind } from "../../foes/mind";
 import type { Species } from "../../foes/species";
 import type { FoeSpecies } from "../../types";
 import type { Nature } from "../../weaknesses";
+import type { HitEffects } from "../../weapons/effects";
+import type { LeavingKind } from "../../world/leavings";
 import type { Monster } from "../monster";
 
 import { defineMonster } from "../monster";
@@ -28,6 +33,15 @@ export const HOP = {
 	speed: 180,
 } as const;
 
+/** What spreads around a slime where it lands. */
+export interface Quake {
+	radius: number;
+	power: number;
+	kind?: MarkKind;
+	damage?: DamageType;
+	effects?: HitEffects;
+}
+
 /** What a slime does besides hopping and splitting. Several can go together. */
 export interface SlimePowers {
 	/** The power, on the first floor, of the shock it gives back to a weapon of metal, unless it is resting. */
@@ -40,6 +54,30 @@ export interface SlimePowers {
 	raises?: FoeSpecies;
 	/** How far it splashes when it runs into a wall, and the share of its power that lands. */
 	splashes?: { radius: number; power: number };
+	/** The pollen around it after each hop: how far, the seconds it takes to open and lasts, and how long it slows for. */
+	pollen?: { radius: number; opens: number; lasts: number; slows: number };
+	/** The life each blow it lands gives it, which also makes a half whole at once. */
+	drinks?: number;
+	/** What spreads around it where it lands from a hop: how far, the share of its power, and what it is and does if not a quake. */
+	quakes?: Quake;
+	/** What it leaves on the floor where it lands from a hop. */
+	leaves?: { kind: LeavingKind; radius: number; lasts: number };
+	/** The spores that burst where it splits: how far, the share of its power and the seconds of poison. */
+	spores?: { radius: number; power: number; poison: number };
+	/** How many times faster a half grows back in water. */
+	soaks?: number;
+	/** The seconds it sticks to whoever it reaches, unless they roll or hit it, and the ones it rests for after that. */
+	clings?: { holds: number; rests: number };
+	/** The seconds it stays soft after coming up from below; later it is hard, and no cut or thrust gets through. */
+	cools?: { after: number };
+	/** Whether metal covers its front, which only a blunt blow or magic goes through; it is open while it rests. */
+	plated?: boolean;
+	/** What each other one of its own in the room adds to its speed, and the most that it all comes to. */
+	packs?: { each: number; most: number };
+	/** The powers it goes through, one after another, and the seconds it stays with each. */
+	turns?: { each: number; coats: ReadonlyArray<Pick<SlimePowers, "leaves" | "quakes">> };
+	/** How a half goes off when nobody touches it: after how many seconds, how long it swells for first, and its blast. */
+	bursts?: Blast & { after: number; swells: number };
 	/** The seconds it flees for before it sinks into the floor. */
 	flees?: number;
 }
@@ -52,7 +90,10 @@ export interface Slime {
 
 /** Declares a slime by what it has different from the common one. */
 export function defineSlime(
-	{ species = {}, ...rest }: { species?: Partial<Species>; nature: Nature; roams?: "anywhere" },
+	{
+		species = {},
+		...rest
+	}: { species?: Partial<Species>; nature: Nature; roams?: "anywhere" | "abyss" },
 	powers: SlimePowers = {},
 ): Slime {
 	return {

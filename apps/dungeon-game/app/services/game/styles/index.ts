@@ -15,6 +15,7 @@ import { BURROW } from "./burrow/style";
 import { CASTLE } from "./castle/style";
 import { CATACOMBS } from "./catacombs/style";
 import { CRYPT } from "./crypt/style";
+import { DRAGONS } from "./dragons/style";
 import { FORTRESS } from "./fortress/style";
 import { GARDEN } from "./garden/style";
 import { GATE } from "./gate/style";
@@ -52,6 +53,7 @@ export const STYLES: Readonly<Record<NewStyleId, Style>> = {
 	garden: GARDEN,
 	catacombs: CATACOMBS,
 	burrow: BURROW,
+	dragons: DRAGONS,
 };
 
 /** What a style adds to its stratum, or null for the look a stratum always had. */

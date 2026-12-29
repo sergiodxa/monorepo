@@ -9,8 +9,19 @@ import type { StyleTexts } from "../texts";
 
 export default {
 	name: "Nido de las arpías",
-	note: "",
-	wound: "",
-	attacks: {},
-	species: {},
+	note: "Después del silbido, el viento arrastra a quien pise la paja peinada.",
+	wound: "el viento del nido",
+	attacks: {
+		"harpy-feathers": "Plumas",
+		"harpy-swoop": "Picada",
+		"griffin-gust": "Ráfaga",
+		"griffin-dive": "Caída",
+		"bear-paws": "Zarpazo",
+		"bear-run": "Embestida",
+	},
+	species: {
+		harpy: { one: "arpía", many: "arpías", gender: "f" },
+		griffin: { one: "grifo", many: "grifos", gender: "m" },
+		"feathered-bear": { one: "oso emplumado", many: "osos emplumados", gender: "m" },
+	},
 } satisfies StyleTexts<"aerie">;

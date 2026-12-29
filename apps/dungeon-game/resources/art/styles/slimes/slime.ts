@@ -92,6 +92,8 @@ export interface Sign {
 /** A variant: its colors, with `a`, `b` and `c` for the jelly, and its sign. */
 export interface Variant extends Sign {
 	palettes: CreatureDrawing["palettes"];
+	/** The three keys its jelly takes now, from the lightest, for one that changes color. */
+	tones?: (moment: Moment) => string;
 	/** Whether its core shows; one with something else inside has none. */
 	isEmpty?: boolean;
 }
@@ -166,6 +168,15 @@ function drawInside(figure: Figure, mass: Mass, moment: Moment): void {
 	figure.mark(ball(...bubble, 1.2, 1.2, "a"));
 }
 
+/** A shape of the jelly in the keys a variant has now, in the place of the usual three. */
+function toned(shape: Shape, tones: string): Shape {
+	let painted: Shape = (x, y) => {
+		let key = shape(x, y);
+		return key === null ? null : (tones["abc".indexOf(key)] ?? key);
+	};
+	return shape.box === undefined ? painted : Object.assign(painted, { box: shape.box });
+}
+
 /** Draws it in a moment: flat on the floor as it gathers, and long in the air as it hops. */
 export function drawSlime(
 	moment: Moment,
@@ -177,6 +188,7 @@ export function drawSlime(
 	let mass = massOf(moment);
 	let { foot, lean, tall, wide } = mass;
 	let isFlying = moment.thrust > 0;
+	let tones = variant.tones?.(moment) ?? "abc";
 	if (!isFlying)
 		figure.draw(
 			limb(
@@ -186,7 +198,7 @@ export function drawSlime(
 				],
 				1.3,
 				1.3,
-				"c",
+				tones[2]!,
 			),
 		);
 	figure.head([MIDDLE, foot], () => {
@@ -194,8 +206,8 @@ export function drawSlime(
 		variant.behind?.(figure, at, moment);
 		let lump: Point = [MIDDLE + lean * 0.9 - wide * 0.24, foot - tall * 0.95];
 		figure.draw(
-			ball(...lump, wide * 0.46, Math.min(2.6, tall * 0.16), "ab"),
-			jelly(mass, isFlying),
+			toned(ball(...lump, wide * 0.46, Math.min(2.6, tall * 0.16), "ab"), tones),
+			toned(jelly(mass, isFlying), tones),
 		);
 		if (variant.isEmpty !== true) drawInside(figure, mass, moment);
 		variant.inside?.(figure, at, moment);

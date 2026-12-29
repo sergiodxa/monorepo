@@ -6,4 +6,4 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const MOUNTAIN_SPECIES = ["troll"] as const;
+export const MOUNTAIN_SPECIES = ["oni", "werewolf", "two-tailed-cat", "wendigo", "troll"] as const;

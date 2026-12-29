@@ -17,14 +17,14 @@ import { MONSTERS } from "~/app/services/game/styles/monsters";
 import { STYLE_SPECIES } from "~/app/services/game/styles/species";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { stratumOfStyle } from "~/app/services/game/world/strata";
-import { NEW_STYLES, STYLES_OF } from "~/app/services/game/world/types";
+import { LAIR_STYLE, NEW_STYLES, STYLES_OF } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 import routes from "~/routes/web";
 
 import type { Words } from "./words";
 
 import { CATEGORIES, stratumCategory } from "./families";
-import { PLACE_COLORS } from "./place-colors";
+import { ABYSS_COLOR, PLACE_COLORS } from "./place-colors";
 import { capitalized, WORDS } from "./words";
 
 /** The styles that are finished, stratum by stratum from their first floors to their last. */
@@ -48,8 +48,14 @@ export function nativesOf(id: NewStyleId): FoeSpecies[] {
 	return STYLE_SPECIES.filter((one) => met.has(one) && one in MONSTERS);
 }
 
-/** The floors of its stratum a style is on, as a page writes them. */
+/** The stratum a style is in; null for the lair of the dragons, which is only in the Abyss. */
+function stratumWith(id: NewStyleId): StratumId | null {
+	return id === LAIR_STYLE ? null : stratumOfStyle(id);
+}
+
+/** The floors of its stratum a style is on, as a page writes them; the lair takes any three of the Abyss. */
 function floorsOf(id: NewStyleId): string {
+	if (id === LAIR_STYLE) return `${DEPTHS.last + 1}+`;
 	let place = STYLES_OF[stratumOfStyle(id)].findIndex((one) => one === id);
 	let from = place * DEPTHS.style;
 	return `${from + 1}–${from + DEPTHS.style}`;
@@ -63,7 +69,7 @@ export function styleLink({ game }: Words, id: NewStyleId): string {
 /** The part of a stratum's page about the floors that change, or nothing while none of them does. */
 export function changingFloors(stratum: StratumId, words: Words): string {
 	let { places } = words.wiki;
-	let changed = FINISHED.filter((id) => stratumOfStyle(id) === stratum);
+	let changed = FINISHED.filter((id) => stratumWith(id) === stratum);
 	if (changed.length === 0) return "";
 	let lines = changed.map((id) => `- ${places.floors} ${floorsOf(id)}: ${styleLink(words, id)}`);
 	return `## ${places.changing}\n\n${lines.join("\n")}\n\n`;
@@ -73,7 +79,7 @@ export function changingFloors(stratum: StratumId, words: Words): string {
 export function stylePage(id: NewStyleId, language: Language, text: string): Page {
 	let words = WORDS[language];
 	let { places } = words.wiki;
-	let stratum = stratumOfStyle(id);
+	let stratum = stratumWith(id);
 	let { name, wound } = words.game.styles[id];
 	let natives = nativesOf(id);
 	let cards = JSON.stringify(natives.map((species) => `enemies/${species}`));
@@ -81,7 +87,7 @@ export function stylePage(id: NewStyleId, language: Language, text: string): Pag
 		{
 			id: "stratum",
 			label: words.wiki.rows.stratum,
-			value: `[[${words.game.story.strata[stratum].name}]]`,
+			value: `[[${words.game.story.strata[stratum ?? "abyss"].name}]]`,
 		},
 		{ id: "floors", label: places.floorsWithin, value: floorsOf(id) },
 		{ id: "danger", label: places.danger, value: capitalized(wound) },
@@ -93,10 +99,10 @@ export function stylePage(id: NewStyleId, language: Language, text: string): Pag
 		body: `${text}\n\n## ${places.enemies}\n\n<cards pages={${cards}} />\n`,
 		categories: [CATEGORIES.places],
 		aliases: [],
-		color: PLACE_COLORS[stratum],
-		group: stratumCategory(stratum),
+		color: stratum === null ? ABYSS_COLOR : PLACE_COLORS[stratum],
+		group: stratum === null ? CATEGORIES.places : stratumCategory(stratum),
 		icon: routes.enemyPicture.href({ species: natives[0]!, posture: "rest" }),
-		spoiler: false,
+		spoiler: stratum === null,
 		infobox: { groups: [{ rows }] },
 	};
 }

@@ -6,4 +6,10 @@
  */
 
 /** The monsters of the style, in the order they are met. */
-export const CASTLE_SPECIES = [] as const;
+export const CASTLE_SPECIES = [
+	"empty-armor",
+	"spell-book",
+	"vampire",
+	"dark-mage",
+	"headless-rider",
+] as const;

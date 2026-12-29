@@ -29,6 +29,7 @@ import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
 import { hasTrait } from "~/app/services/game/foes/traits";
 import { kingOf } from "~/app/services/game/kings/kings";
 import { weaponOf } from "~/app/services/game/risen";
+import { craftOf } from "~/app/services/game/styles/crafts";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { STRATA } from "~/app/services/game/world/types";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
@@ -43,6 +44,7 @@ import { EFFECTS, effectsOf, FOE_EFFECTS } from "~/resources/art/studio/effects"
 import { orderOf } from "~/resources/art/studio/orders";
 import { placeOf } from "~/resources/art/studio/sheet";
 import { Studio } from "~/resources/art/studio/studio";
+import { styleCreatureOf } from "~/resources/art/styles/creatures";
 
 import type { Brush } from "./scene";
 
@@ -108,6 +110,13 @@ function emptied(weapon: WeaponKind | "fists"): WeaponKind | "fists" {
 	return weapon === "chakram" ? "fists" : weapon;
 }
 
+/** Whether a foe is drawn without what covers it: what its own craft says, the weapon it threw or its shield. */
+function isBared(foe: Foe, isUnarmed: boolean): boolean {
+	let craft = craftOf(foe.species);
+	if (craft?.isBare !== undefined) return craft.isBare(foe);
+	return throwsItsWeapon(foe.species) ? isUnarmed : !hasShield(foe);
+}
+
 /** What to ask the studio for to draw a foe as it is now, with its weapon in its hands or out of them. */
 function lookOf(foe: Foe, god: string | null, isGiant: boolean, isUnarmed: boolean): CreatureLook {
 	if (foe.risen !== undefined) {
@@ -125,7 +134,7 @@ function lookOf(foe: Foe, god: string | null, isGiant: boolean, isUnarmed: boole
 		condition: {
 			phase: drawnPhase(foe),
 			...(foe.slime === undefined ? {} : { variant: foe.slime.variant }),
-			isBare: throwsItsWeapon(foe.species) ? isUnarmed : !hasShield(foe),
+			isBare: isBared(foe, isUnarmed),
 			weapon: isUnarmed ? emptied(styleOf(god).weapon) : styleOf(god).weapon,
 		},
 	};
@@ -134,8 +143,11 @@ function lookOf(foe: Foe, god: string | null, isGiant: boolean, isUnarmed: boole
 /** Every look a species can have on a floor: a boss changes with each phase and loses its shield. */
 function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string | null): Order[] {
 	if (!isCreature(species)) return [];
-	let phases = isBoss(species) ? [0, 1, 2] : [0];
-	let isShielded = statsOf(species).shield !== undefined || throwsItsWeapon(species);
+	let styled = styleCreatureOf(species);
+	let most = isBoss(species) ? 3 : (styled?.phases ?? 1);
+	let phases = Array.from({ length: most }, (_, phase) => phase);
+	let isCovered = statsOf(species).shield !== undefined || styled?.isBared === true;
+	let isShielded = isCovered || throwsItsWeapon(species);
 	let { weapon } = styleOf(god);
 	let orders = coats.flatMap((coat) =>
 		phases.flatMap((phase) =>

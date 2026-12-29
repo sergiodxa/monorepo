@@ -130,13 +130,13 @@ function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	if (stratum !== null && !isHomeless(species)) {
 		rows.push(row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`));
 		if (!isKing(species)) rows.push(row(words, "floor", firstFloorOf(species, stratum)));
-		let home = homeOf(species);
-		if (home !== null) rows.push(row(words, "home", styleLink(words, home)));
 		let company = companyOf(species, stratum);
 		if (company.length > 0) {
 			rows.push(row(words, "company", company.map((other) => linkTo(words, other)).join(", ")));
 		}
 	}
+	let home = homeOf(species);
+	if (home !== null) rows.push(row(words, "home", styleLink(words, home)));
 	let part = partOf(species, words);
 	return { rows: part === null ? rows : [...rows, row(words, "part", part)] };
 }
@@ -363,11 +363,6 @@ function categoriesOf(species: FoeSpecies): string[] {
 	return [ENEMIES, ...(home === undefined || home === role ? [] : [home]), role];
 }
 
-/** What kind of creature a boss is, which many people look it up by, when its name does not say it. */
-function kindOf(species: FoeSpecies, { wiki }: Words): string[] {
-	return species === "minotaur" || species === "hydra" ? [wiki.bossKinds[species]] : [];
-}
-
 /**
  * Joins what the game knows of an enemy with the text written about it. The one who waits at the end of the
  * story is a spoiler by name, which keeps them out of the lists.
@@ -382,7 +377,7 @@ export function enemyPage(species: FoeSpecies, language: Language, text: string)
 		title,
 		body: text,
 		categories: categoriesOf(species),
-		aliases: [...(plural === title ? [] : [plural]), ...kindOf(species, words)],
+		aliases: plural === title ? [] : [plural],
 		...(isBoss(species) ? { template: "boss" } : {}),
 		icon: routes.enemyPicture.href({ species, posture: "rest" }),
 		...groupOf(species),

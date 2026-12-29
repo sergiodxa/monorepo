@@ -16,6 +16,7 @@ import type { Ground, RoomWorld, StratumId } from "./types";
 
 import { RULES } from "./balance";
 import { sizeOf, TILE } from "./geometry";
+import { isIn, LEAVINGS } from "./leavings";
 
 /** What a place changes for the character. Every number but `poison` multiplies the usual one. */
 export interface Conditions {
@@ -56,8 +57,9 @@ function applies(world: RoomWorld, rule: StratumId): boolean {
 	return !isPeaceful(world) && world.rules.includes(rule);
 }
 
-/** What covers the floor under a point; nothing past the edge of the room. */
+/** What covers the floor under a point, puddles included; nothing past the edge of the room. */
 export function groundAt(room: MaybeWorld, { x, y }: Vector): Ground {
+	if (isIn(room, "puddle", { x, y })) return "~";
 	let row = room.world?.ground[Math.floor(y / TILE)];
 	return (row?.[Math.floor(x / TILE)] ?? ".") as Ground;
 }
@@ -81,12 +83,14 @@ export function conditionsAt(
 	let ground = groundAt(room, at);
 	let { cost = 1, noise = 1, recovery = 1, slide = 1 } = changeAt(room, at);
 	return {
-		sight: applies(world, "caves") ? 1 - RULES.dark * harshness : 1,
+		sight:
+			(applies(world, "caves") ? 1 - RULES.dark * harshness : 1) *
+			(isIn(room, "shade", at) ? LEAVINGS.shade : 1),
 		speed: wade(room, at),
 		cost: cost * (isHeavy && applies(world, "forge") ? 1 + RULES.heat * harshness : 1),
 		recovery: recovery * (applies(world, "frozen") ? 1 - RULES.cold * harshness : 1),
 		noise,
-		slide,
+		slide: slide * (isIn(room, "frost", at) ? LEAVINGS.slide : 1),
 		poison: ground === "%" ? RULES.poison.time : 0,
 	};
 }
@@ -94,7 +98,9 @@ export function conditionsAt(
 /** The share of its speed that a figure on foot keeps where it stands; what flies ignores it. */
 export function wade(room: MaybeWorld, at: Vector): number {
 	if (room.world === undefined) return 1;
-	let { speed = 1 } = changeAt(room, at);
+	let { speed: walks = 1 } = changeAt(room, at);
+	let grabs = (kind: "ink" | "sprouts") => (isIn(room, kind, at) ? LEAVINGS[kind] : 1);
+	let speed = walks * grabs("sprouts") * grabs("ink");
 	return groundAt(room, at) === "~" ? speed * (1 - RULES.water.slow * room.world.harshness) : speed;
 }
 
@@ -140,7 +146,7 @@ function isWater(ground: string | undefined): boolean {
 
 /** The tiles of the water a point is in. */
 function poolAt(room: MaybeWorld, at: Vector): Set<number> {
-	let { columns } = sizeOf(room);
+	let { columns, rows } = sizeOf(room);
 	let pool = new Set([tileOf(room, at)]);
 	for (let tile of pool) {
 		let [column, row] = [tile % columns, Math.floor(tile / columns)];
@@ -150,7 +156,9 @@ function poolAt(room: MaybeWorld, at: Vector): Set<number> {
 			[column, row + 1],
 			[column, row - 1],
 		] as const) {
-			if (isWater(room.world?.ground[y]?.[x])) pool.add(y * columns + x);
+			let middle = { x: (x + 0.5) * TILE, y: (y + 0.5) * TILE };
+			let isInside = x >= 0 && y >= 0 && x < columns && y < rows;
+			if (isInside && isWater(groundAt(room, middle))) pool.add(y * columns + x);
 		}
 	}
 	return pool;

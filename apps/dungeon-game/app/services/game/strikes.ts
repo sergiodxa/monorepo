@@ -145,7 +145,7 @@ import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
-import { craftOf, guardedHit } from "./styles/crafts";
+import { craftOf, guardedHit, landedHit } from "./styles/crafts";
 import { earnTrophy } from "./trophies";
 import { strikeUnseen } from "./veil";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
@@ -224,7 +224,13 @@ function cutShort(game: Game, isBroken: boolean): void {
  * Lands an attack on the character and answers what became of it, or `missed` while they are
  * still safe from the last one.
  */
-export function strikeHero(game: Game, landed: Hit): Landed {
+export function strikeHero(game: Game, sent: Hit): Landed {
+	let landed = landedHit(game, sent);
+	return landed === null ? "missed" : takeHit(game, landed);
+}
+
+/** Lands on the character what is left of an attack. */
+function takeHit(game: Game, landed: Hit): Landed {
 	let { hero } = game;
 	let borne = dimOf(game, landed) * hardened(game) * steadied(game);
 	let hit = { ...landed, power: landed.power * borne };

@@ -457,6 +457,7 @@ function drawLamia(moment: Moment): Figure {
 
 /** The Lamia. */
 export const LAMIA: StyleCreature = {
+	phases: 2,
 	head: 44,
 	drawing: {
 		...SIZE,

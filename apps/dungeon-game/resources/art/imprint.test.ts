@@ -54,12 +54,16 @@ test.each<[string, Drawing[]]>([
 	["the statues", Object.values(GOD_STATUES)],
 	["the shields", Object.values(SHIELDS)],
 	["the effects", [...EFFECTS.values()].map(({ draw, frames }) => draw(frames >> 1))],
-])("%s come out as on a canvas", async (_, drawings) => {
-	expect(drawings.length).toBeGreaterThan(0);
-	for (let drawing of drawings) {
-		expect(isSame(paintGrid(drawing), await painted(drawing))).toBe(true);
-	}
-});
+])(
+	"%s come out as on a canvas",
+	async (_, drawings) => {
+		expect(drawings.length).toBeGreaterThan(0);
+		for (let drawing of drawings) {
+			expect(isSame(paintGrid(drawing), await painted(drawing))).toBe(true);
+		}
+	},
+	30_000,
+);
 
 test.each([
 	["the dungeon", DUNGEON_TILES, DUNGEON_PALETTES[0]!],

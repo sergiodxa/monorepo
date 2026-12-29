@@ -247,6 +247,7 @@ const BUILD: Biped = {
 
 /** The Bull Devotee. */
 export const BULL_DEVOTEE: StyleCreature = {
+	isBared: true,
 	head: 40,
 	drawing: {
 		width: 68,

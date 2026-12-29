@@ -17,10 +17,15 @@ export default {
 		spines: "Burst of spines",
 		trident: "Trident",
 		"tail-slap": "Tail slap",
+		"hydra-left": "Bite from the left",
+		"hydra-right": "Bite from the right",
+		"hydra-middle": "Bite from the middle",
+		"hydra-spit": "Spit of venom",
 	},
 	species: {
 		"hydra-spawn": { one: "hydra spawn", many: "hydra spawn", gender: "f" },
 		puffer: { one: "pufferfish", many: "pufferfish", gender: "m" },
 		triton: { one: "triton", many: "tritons", gender: "m" },
+		"common-hydra": { one: "hydra", many: "hydras", gender: "f" },
 	},
 } satisfies StyleTexts<"reef">;

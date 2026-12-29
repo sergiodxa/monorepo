@@ -52,6 +52,9 @@ const SHOT_LOOKS: Readonly<Record<Exclude<ArrowLook, "arrow">, { name: string; s
 	wave: { name: "echo-wave/flight", size: 0.9 },
 	energy: { name: "energy-spirit/flight", size: 1.1 },
 	nail: { name: "nail/flight", size: 1 },
+	gloom: { name: "castle/gloom", size: 1 },
+	"ghost-flame": { name: "mountain/ghost-flame", size: 1 },
+	feather: { name: "aerie/feather", size: 1 },
 };
 
 /** Draws what a foe shot, or answers false for a plain arrow and for one still being painted. */

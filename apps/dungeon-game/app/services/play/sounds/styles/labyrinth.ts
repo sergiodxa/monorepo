@@ -91,4 +91,36 @@ export const labyrinth = {
 		],
 		loudness: -11,
 	}),
+	"common-minotaur-signal": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.3, 0.55].map((at) => ({ instrument: thump(0.12, 0.8, 7), pitch: 34 + v, at })),
+			{
+				instrument: growl({ attack: 0.1, decay: 0.4, gain: 0.8, from: 4, time: 0.3, cutoff: 460 }),
+				pitch: 34 + v,
+				at: 0.12,
+			},
+		],
+		loudness: -13,
+	}),
+	"common-minotaur-attack": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.03,
+					decay: 0.4,
+					gain: 0.9,
+					from: -5,
+					time: 0.2,
+					cutoff: 700,
+				}),
+				pitch: 36 + v,
+			},
+			...Array.from({ length: 4 }, (_, index) => ({
+				instrument: thump(0.09, 0.8, 9),
+				pitch: 32 + v + (index % 2) * 3,
+				at: 0.06 + index * 0.17,
+			})),
+		],
+		loudness: -11,
+	}),
 } as const satisfies Recipes<(typeof LABYRINTH_SPECIES)[number]>;

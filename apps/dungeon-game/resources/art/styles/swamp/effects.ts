@@ -7,5 +7,8 @@
 
 import type { StyleEffects } from "../look";
 
+import { BUBBLE_EFFECTS } from "./bubble-effects";
+import { SWAMP_MONSTER_EFFECTS } from "./monster-effects";
+
 /** The effects. */
-export const SWAMP_EFFECTS: StyleEffects = {};
+export const SWAMP_EFFECTS: StyleEffects = { ...BUBBLE_EFFECTS, ...SWAMP_MONSTER_EFFECTS };

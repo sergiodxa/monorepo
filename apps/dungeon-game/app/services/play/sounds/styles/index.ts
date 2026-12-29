@@ -12,6 +12,7 @@ import { castle } from "./castle";
 import { catacombs } from "./catacombs";
 import { caves } from "./caves";
 import { crypt } from "./crypt";
+import { dragons } from "./dragons";
 import { fortress } from "./fortress";
 import { garden } from "./garden";
 import { gate } from "./gate";
@@ -51,6 +52,7 @@ export const styles = {
 	...garden,
 	...catacombs,
 	...burrow,
+	...dragons,
 	...caves,
 	...wild,
 	...slimes,

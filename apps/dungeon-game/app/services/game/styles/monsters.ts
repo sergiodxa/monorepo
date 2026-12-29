@@ -17,6 +17,7 @@ import { CASTLE_MONSTERS } from "./castle/monsters";
 import { CATACOMBS_MONSTERS } from "./catacombs/monsters";
 import { CAVES_MONSTERS } from "./caves/monsters";
 import { CRYPT_MONSTERS } from "./crypt/monsters";
+import { DRAGONS_MONSTERS } from "./dragons/monsters";
 import { FORTRESS_MONSTERS } from "./fortress/monsters";
 import { GARDEN_MONSTERS } from "./garden/monsters";
 import { GATE_MONSTERS } from "./gate/monsters";
@@ -56,6 +57,7 @@ export const MONSTERS: Readonly<Record<StyleSpecies, Monster>> = {
 	...GARDEN_MONSTERS,
 	...CATACOMBS_MONSTERS,
 	...BURROW_MONSTERS,
+	...DRAGONS_MONSTERS,
 	...CAVES_MONSTERS,
 	...WILD_MONSTERS,
 	...SLIMES_MONSTERS,

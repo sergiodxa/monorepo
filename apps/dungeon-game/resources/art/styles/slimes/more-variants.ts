@@ -24,6 +24,11 @@ const DROP: Grid = [".g.", "ghg", "ggg", ".g."];
 /** A shell that curls. */
 const SHELL: Grid = ["..pppp.", ".pqppqp", "pqpqpqp", "pqpppqp", ".pqqqp."];
 
+/** The signs of the three breaths the one of the dragons goes through. */
+const FLAME: Grid = ["..p..", ".pp..", ".ppp.", "ppppp", "ppppp", ".ppp."];
+const FLAKE: Grid = ["p.p.p", ".ppp.", "ppppp", ".ppp.", "p.p.p"];
+const LEAF: Grid = ["...pp", "..ppp", ".pppp", ".ppp.", "p.p..", "p...."];
+
 /** Draws two points of the same thing at both sides of the top. */
 function drawPair(
 	figure: Figure,
@@ -186,7 +191,7 @@ export const MORE_VARIANTS = {
 		},
 	},
 	reef: {
-		palettes: dyed({ a: "#b4b0ff", b: "#6058d0", c: "#302c80" }, { b: "#c050a8" }),
+		palettes: dyed({ a: "#ffd4c4", b: "#f88070", c: "#a43c58" }, { b: "#a080f0" }),
 		isEmpty: true,
 		inside(figure, at, moment) {
 			if (isFlat(moment)) return;
@@ -242,7 +247,8 @@ export const MORE_VARIANTS = {
 			{ a: "#e8a880", b: "#b4603c", c: "#6c3430", p: "#d8dce8", q: "#9094a8", r: "#585c74" },
 			{ b: "#6c9c50" },
 		),
-		inside(figure, at) {
+		inside(figure, at, { isBare }) {
+			if (isBare) return;
 			drawDome(figure, at, { wide: 10, tall: 8, tones: "pqr" });
 			let [x, y] = at(0, 0.84);
 			figure.mark(
@@ -283,13 +289,14 @@ export const MORE_VARIANTS = {
 			{ b: "#54406c", q: "#60c0ff" },
 		),
 		isEmpty: true,
-		inside(figure, at) {
+		inside(figure, at, { isBare }) {
+			let [edge, core] = isBare ? ["c", "c"] : ["q", "p"];
 			for (let line of [
 				[at(-0.8, 0.3), at(-0.3, 0.5), at(-0.1, 0.24), at(0.4, 0.4), at(0.8, 0.2)],
 				[at(-0.3, 0.5), at(-0.12, 0.86)],
 				[at(0.4, 0.4), at(0.36, 0.8)],
 			])
-				figure.mark(limb(line, 1.2, 1.2, "q"), limb(line, 0.5, 0.5, "p"));
+				figure.mark(limb(line, 1.2, 1.2, edge), limb(line, 0.5, 0.5, core));
 		},
 	},
 	gate: {
@@ -346,68 +353,12 @@ export const MORE_VARIANTS = {
 			}
 		},
 	},
-	castle: {
-		palettes: dyed({ a: "#e87890", b: "#902848", c: "#501838", p: "#f8d068" }, { b: "#385890" }),
-		isEmpty: true,
-		inside(figure, at, moment) {
-			if (isFlat(moment)) return;
-			let [x, y] = at(0.1, 0.44);
-			figure.mark(
-				flat(
-					[
-						[x - 3.4, y],
-						[x, y - 4.6],
-						[x + 3.4, y],
-						[x, y + 4.6],
-					],
-					"p",
-				),
-				flat(
-					[
-						[x - 1.8, y],
-						[x, y - 2.6],
-						[x + 1.8, y],
-						[x, y + 2.6],
-					],
-					"a",
-				),
-			);
-		},
-	},
+
 	crypt: {
 		palettes: dyed({ a: "#f4fcff", b: "#4c6484", c: "#a8d0ec" }, { b: "#6c5088" }),
 		isEmpty: true,
 	},
-	mountain: {
-		palettes: dyed(
-			{ a: "#8c9cf0", b: "#3c4498", c: "#20245c", p: "#fff0c8", q: "#d0a870" },
-			{ b: "#983c50" },
-		),
-		behind(figure, at) {
-			let [x, y] = at(0.06, 0.86);
-			figure.draw(
-				flat(
-					[
-						[x - 4, y + 3],
-						[x + 2, y - 11],
-						[x + 4, y + 3],
-					],
-					"p",
-				),
-			);
-			figure.mark(
-				limb(
-					[
-						[x - 2.6, y - 0.6],
-						[x + 3.4, y - 2],
-					],
-					0.6,
-					0.6,
-					"q",
-				),
-			);
-		},
-	},
+
 	lair: {
 		palettes: dyed({ a: "#f0f4fc", b: "#a4acc0", c: "#5c6480" }, { b: "#b08860" }),
 		isEmpty: true,
@@ -458,13 +409,27 @@ export const MORE_VARIANTS = {
 		},
 	},
 	dragons: {
-		palettes: dyed({ a: "#ffe890", b: "#f07060", c: "#6c3ca0", p: "#58c8b0", q: "#5888e8" }, {}),
+		palettes: dyed(
+			{
+				a: "#ffd890",
+				b: "#f0683c",
+				c: "#a02838",
+				i: "#f4fcff",
+				j: "#a8d8f4",
+				k: "#5c84c0",
+				m: "#d0f090",
+				n: "#58b060",
+				l: "#286050",
+				p: "#fff4c0",
+			},
+			{ b: "#e060b0", j: "#d0b0f8", n: "#c0b048" },
+		),
 		isEmpty: true,
-		inside(figure, at) {
-			figure.mark(
-				limb([at(-0.7, 0.5), at(0, 0.6), at(0.7, 0.46)], 1.6, 1.6, "p"),
-				limb([at(-0.76, 0.26), at(0, 0.36), at(0.76, 0.22)], 1.6, 1.6, "q"),
-			);
+		tones: ({ phase }) => ["abc", "ijk", "mnl"][phase % 3]!,
+		inside(figure, at, moment) {
+			if (isFlat(moment)) return;
+			let sign = [FLAME, FLAKE, LEAF][moment.phase % 3]!;
+			set(figure, sign, at(0.14, 0.44));
 		},
 	},
 } as const satisfies Readonly<Record<string, Variant>>;

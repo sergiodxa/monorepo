@@ -42,6 +42,7 @@ import type { Veteran, VeteranLog } from "./veterans/state";
 import type { Finding } from "./weaknesses";
 import type { HitEffects } from "./weapons/effects";
 import type { Shooting } from "./weapons/moves";
+import type { Leaving } from "./world/leavings";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
 import { KINGS } from "./kings/kinds";
@@ -363,7 +364,10 @@ export type ArrowLook =
 	| "fist"
 	| "wave"
 	| "energy"
-	| "nail";
+	| "nail"
+	| "gloom"
+	| "ghost-flame"
+	| "feather";
 
 /** An arrow in flight. */
 export interface Arrow extends Vector {
@@ -616,6 +620,8 @@ export interface Room {
 	bursts?: Burst[];
 	/** What foes have thrown: in the air, or lying with its fuse lit. */
 	throws?: Throw[];
+	/** What lies on the floor for a while: puddles, frost, shadow and sprouts. */
+	leavings?: Leaving[];
 	visited: boolean;
 	/** Whether an earlier trip walked it, so the map shows it from the start. */
 	known?: boolean;

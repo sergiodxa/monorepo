@@ -70,7 +70,7 @@ function run(
 	return met;
 }
 
-/** Where the blow of a slam with this number lands. */
+/** Where the blow of a slam with this number lands. A line starts ahead of it. */
 function spotOf(
 	ally: Ally,
 	{ apart, at, count, shape }: SlamNumbers,
@@ -78,7 +78,7 @@ function spotOf(
 ): Vector {
 	let foe = ally.target;
 	let ahead = foe === null ? { x: ally.x + aim.x * apart, y: ally.y + aim.y * apart } : foe;
-	if (at === "self" && index === 0) return { x: ally.x, y: ally.y };
+	if (at === "self" && index === 0 && shape !== "line") return { x: ally.x, y: ally.y };
 	if (shape === "line")
 		return { x: ally.x + aim.x * apart * (index + 1), y: ally.y + aim.y * apart * (index + 1) };
 	if (shape === "ring") {

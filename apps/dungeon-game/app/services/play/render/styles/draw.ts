@@ -59,6 +59,11 @@ export function drawOverFoe(brush: Brush, scene: Scene, foe: Foe): void {
 	for (let stage of Object.values(STAGES)) stage.over?.(brush, scene, foe);
 }
 
+/** Draws over the dark what the monsters of every style warn of with a foe. */
+export function drawFoeTells(brush: Brush, scene: Scene, foe: Foe): void {
+	for (let stage of Object.values(STAGES)) stage.tells?.(brush, scene, foe);
+}
+
 /** Draws over the dark what warns of the detail. */
 export function drawDetailSigns(brush: Brush, scene: Scene): void {
 	let { room } = scene.game;

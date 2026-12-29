@@ -12,6 +12,8 @@ import type { Room, Vector } from "../types";
 import type { Conditions } from "../world/conditions";
 import type { NewStyleId, Party, RoomKind, RoomWorld } from "../world/types";
 
+import type { DragonColor } from "./dragons/colors";
+
 /** What a style knows of a room when it lays its detail. */
 export interface Laying {
 	/** The number of the room, and the one that has the stairs down. */
@@ -28,6 +30,8 @@ export interface Laying {
 	 * everything else that is used there. Any other tile is `x`.
 	 */
 	free: ReadonlyArray<string>;
+	/** The color of the dragons of the floor, in a lair of them. */
+	dragons?: DragonColor;
 }
 
 /** What a place of a style changes for whoever stands on it, each number multiplying the usual one. */

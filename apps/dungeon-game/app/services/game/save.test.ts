@@ -13,9 +13,11 @@ import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { Look } from "./look";
 import type { Save } from "./save";
+import type { WorldRoom } from "./world/types";
 
 import { newEconomy } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
+import { CAST } from "./foes/parties";
 import { plainArmor, plainFocus, plainShield, plainWeapon, protectionOf } from "./gear";
 import { createGems, createPart } from "./items";
 import { DEFAULT_LOOK, PLAIN } from "./look";
@@ -23,6 +25,7 @@ import { noMagic } from "./magic/progress";
 import { standingOf } from "./reputation";
 import { readSave, SAVE_VERSION } from "./save";
 import { FOCUS_KINDS } from "./types";
+import { createFloor } from "./world/dungeon";
 
 const SAVE: Save = {
 	version: SAVE_VERSION,
@@ -161,6 +164,29 @@ test("a save from before the strata, the bank and magic gets them, and its floor
 	expect(economy).toEqual(newEconomy());
 	expect(magic).toEqual(noMagic());
 	expect(new Game(read.data.seed, read.data.progress).progress.world.charted).toBe(7);
+});
+
+test("a save from before the strata sees the styles of the caves on the floors it had already charted", async () => {
+	let read = await readSave(BEFORE_ITEMS);
+	if (!isSuccess(read)) throw read.error;
+	let { progress } = new Game(read.data.seed, read.data.progress);
+	let roomsOn = (floor: number) =>
+		createFloor(read.data.seed, {
+			cast: CAST,
+			day: 1,
+			floor,
+			world: progress.world,
+		}) as WorldRoom[];
+
+	for (let [floor, style] of [
+		[2, "caves"],
+		[5, "burrow"],
+		[7, "catacombs"],
+	] as const) {
+		expect(new Set(roomsOn(floor).map(({ world }) => world.style))).toEqual(new Set([style]));
+	}
+	let laid = [4, 5, 7].flatMap(roomsOn).map(({ world }) => world.detail?.style);
+	expect(laid).toEqual(expect.arrayContaining(["burrow", "catacombs"]));
 });
 
 test("a save from when one hand was the main one keeps each piece on its side, all the rest untouched", async () => {

@@ -16,6 +16,7 @@ import { directionTo } from "../combat";
 import { blowOf } from "../last-blow";
 import { isBlocked, standingOn } from "../movement";
 import { touchAt, touchDetail } from "../styles/detail";
+import { leave } from "../world/leavings";
 
 import type { Mark, MarkKind } from "./mind";
 import type { DiveMove, RunMove, SlamMove } from "./moves";
@@ -85,7 +86,7 @@ export function markSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): voi
 		...spotsOf(foe, move, quarryOf(game, foe), aim).map((spot, index) =>
 			createMark(foe, spot, {
 				kind: move.mark,
-				radius: move.radius,
+				radius: move.radius + index * (move.widens ?? 0),
 				time: isChase ? -index * gap : 0,
 				lands: move.windup + (isChase ? 0 : index * gap),
 				lasts: move.lasts ?? 0,
@@ -93,6 +94,7 @@ export function markSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): voi
 				effects: move.effects ?? null,
 				tied: true,
 				follows: move.at === "hero" && move.shape !== "ring",
+				...(move.leaves === undefined ? {} : { leaves: move.leaves }),
 			}),
 		),
 	);
@@ -264,7 +266,11 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 			Object.assign(mark, { x: foe.x, y: foe.y });
 		if (mark.time < mark.lands || mark.isWay === true) continue;
 		let isLanding = before < mark.lands;
-		if (isLanding) game.emit("slam", mark);
+		if (isLanding) {
+			game.emit("slam", mark);
+			let { leaves, radius, x, y } = mark;
+			if (leaves !== undefined) leave(game.room, { x, y, radius, ...leaves });
+		}
 		if (!isLanding && mark.lasts === 0) continue;
 		strayBlow(game, foe, mark, {
 			covers: (one) => Math.hypot(one.x - mark.x, one.y - mark.y) <= mark.radius,

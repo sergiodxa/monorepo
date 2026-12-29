@@ -1,4 +1,4 @@
-Un trol es una loma que aprendió a caminar. Este vive en la [[Mina abandonada]], y tiene el brazo izquierdo tan largo que lo arrastra por el piso.
+Un trol es una loma que aprendió a caminar. Este vive en la [[Montaña de los oni]], y tiene el brazo izquierdo tan largo que lo arrastra por el piso.
 
 ## Ataques
 

@@ -1,4 +1,4 @@
-A troll is a hill that learned to walk. This one lives in the [[Abandoned Mine]], and its left arm is so long that it drags along the floor.
+A troll is a hill that learned to walk. This one lives in the [[Oni Mountain]], and its left arm is so long that it drags along the floor.
 
 ## Attacks
 

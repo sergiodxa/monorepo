@@ -453,6 +453,7 @@ function drawHydra(moment: Moment): Figure {
 
 /** The Hydra. */
 export const COMMON_HYDRA: StyleCreature = {
+	phases: 3,
 	head: 48,
 	drawing: {
 		...SIZE,

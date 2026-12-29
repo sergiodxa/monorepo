@@ -59,6 +59,7 @@ import {
 	visitAtHome,
 	yieldAtDoor,
 } from "./world/encounter";
+import { stepLeavings } from "./world/leavings";
 import { isFirstDefeat, noteBoss } from "./world/memory";
 import { isGuardianHome, nextTruth } from "./world/story";
 import { slitArrows, spikeHit } from "./world/traps";
@@ -131,6 +132,7 @@ export function stepPlace(game: Game): void {
 	}
 	game.arrows.push(...slitArrows(room, { floor, from, to }));
 	stepSpikes(game, to);
+	stepLeavings(room, FIXED_STEP);
 	stepDetail(game, { from, to });
 	stepHorde(game);
 }

@@ -13,6 +13,7 @@ import type { RoomWorld } from "../../world/types";
 import { createFight, firstFoe, run } from "../../../../test/foes";
 import { floorWearing } from "../../../../test/styled-floors";
 import { outlive } from "../../foes/falls";
+import { mindOf } from "../../foes/mind";
 import { CAST } from "../../foes/parties";
 import { isEmptyHanded } from "../../foes/throws";
 import { createFloor } from "../../world/dungeon";
@@ -164,5 +165,38 @@ describe("its monsters", () => {
 		});
 		expect(isEmptyHanded(game.room, foe)).toBe(false);
 		expect([...moves].filter((move) => move !== "tail-slap")).toEqual([]);
+	});
+});
+
+describe("the hydra of the nest", () => {
+	/** The bites of the first volley of a hydra that has lost some heads to fire. */
+	function volleyAfter(burns: number): string[] {
+		let game = createFight([{ species: "common-hydra", at: { x: 160, y: 80 } }], {
+			awake: true,
+			at: { x: 160, y: 130 },
+		});
+		let foe = firstFoe(game);
+		for (let index = 0; index < burns; index++) {
+			game.strikeFoe(foe, { power: 0.01, direction: { x: 0, y: -1 }, damage: "fire" });
+			run(game, 1.1, { until: () => foe.action.kind === "windup" });
+		}
+		expect(mindOf(foe).phase).toBe(Math.min(2, burns));
+		foe.action = { kind: "hunt", time: 0 };
+		let bites: string[] = [];
+		run(game, 6, {
+			until: () => {
+				game.hero.safe = 99;
+				let { action } = foe;
+				if (action.kind === "windup" && action.move !== bites.at(-1)) bites.push(action.move!);
+				return action.kind === "rest";
+			},
+		});
+		return bites;
+	}
+
+	test("bites once with each head it has, and fire takes them until one is left", () => {
+		expect(volleyAfter(0)).toEqual(["hydra-left", "hydra-right", "hydra-middle"]);
+		expect(volleyAfter(1)).toEqual(["hydra-right", "hydra-middle"]);
+		expect(volleyAfter(2)).toEqual(["hydra-middle"]);
 	});
 });

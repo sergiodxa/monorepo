@@ -27,6 +27,10 @@ export interface StyleCreature {
 	drawing: CreatureDrawing;
 	/** The height of the top of its head over its feet, in units of the game, where its signs go. */
 	head: number;
+	/** How many drawings it goes through as its own craft moves its phase, for one that changes in a fight. */
+	phases?: number;
+	/** Whether it is drawn another way without its shield or the weapon it throws. */
+	isBared?: boolean;
 	/** The effect that gives it away while it waits hidden, when a player can find it. */
 	hint?: string;
 	/** The effect each thing it throws is drawn with, by the id of the move. */

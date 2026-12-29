@@ -38,6 +38,7 @@ const PAINTS: Readonly<Record<MarkKind, string>> = {
 	snare: "#d8b078",
 	ice: "#80dcff",
 	wave: "#58b8f0",
+	shade: "#b080ff",
 	beam: "#ffe9a0",
 	burst: "#ff7a3c",
 };
@@ -95,7 +96,11 @@ const WAVES = [
 ] as const;
 
 /** Draws a ring that grows: the edge that hurts, and two fainter waves inside it. */
-function drawRing(context: CanvasRenderingContext2D, { x, y }: Vector, radius: number): void {
+export function drawRing(
+	context: CanvasRenderingContext2D,
+	{ x, y }: Vector,
+	radius: number,
+): void {
 	for (let [behind, opacity] of WAVES) {
 		let far = radius - behind;
 		if (far <= 0) continue;
@@ -227,6 +232,18 @@ export function drawWarnings(brush: Brush, scene: Scene): void {
 	}
 }
 
+/** The puddles, frost, shadow and sprouts that lie in the room. */
+function leavingsOf(brush: Brush, { game }: Scene): Standing[] {
+	return (game.room.leavings ?? []).map(({ kind, lasts, radius, time, x, y }): Standing => {
+		let play = {
+			time,
+			size: radius / BLOW_RADIUS,
+			opacity: Math.max(0, Math.min(1, (lasts - time) / FADES)),
+		};
+		return { y: FLOOR, draw: () => void drawEffectAt(brush, `left/${kind}`, { x, y }, play) };
+	});
+}
+
 /** What the marks that have landed leave on the floor, and the cracks of whoever goes under it. */
 export function patchesOf(brush: Brush, scene: Scene): Standing[] {
 	let patches = marksIn(scene).flatMap((mark): Standing[] => {
@@ -240,7 +257,7 @@ export function patchesOf(brush: Brush, scene: Scene): Standing[] {
 		};
 		return [{ y: FLOOR, draw: () => void drawEffectAt(brush, left.name, mark, play) }];
 	});
-	return [...patches, ...cracksOf(brush, scene)];
+	return [...leavingsOf(brush, scene), ...patches, ...cracksOf(brush, scene)];
 }
 
 /** Where the marks shine: the ones of fire, ice and lightning that are still there. */

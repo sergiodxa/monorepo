@@ -70,7 +70,9 @@ export function layDetails(
 		let random = createRandom(seed).derive(`style-${floor}-${id}`);
 		let { ground, kind } = world;
 		let free = freeTilesOf(room);
-		let laid = style.lay({ id, end, kind, floor, rooms, tiles, ground, free }, random);
+		let { dragons } = stratum;
+		let laying = { id, end, kind, floor, rooms, tiles, ground, free };
+		let laid = style.lay(dragons === undefined ? laying : { ...laying, dragons }, random);
 		if (laid !== null) world.detail = { style: style.id, laid, spent: [] };
 	}
 }

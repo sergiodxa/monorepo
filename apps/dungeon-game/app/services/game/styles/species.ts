@@ -12,6 +12,7 @@ import { CASTLE_SPECIES } from "./castle/species";
 import { CATACOMBS_SPECIES } from "./catacombs/species";
 import { CAVES_SPECIES } from "./caves/species";
 import { CRYPT_SPECIES } from "./crypt/species";
+import { DRAGONS_SPECIES } from "./dragons/species";
 import { FORTRESS_SPECIES } from "./fortress/species";
 import { GARDEN_SPECIES } from "./garden/species";
 import { GATE_SPECIES } from "./gate/species";
@@ -51,6 +52,7 @@ export const STYLE_SPECIES = [
 	...GARDEN_SPECIES,
 	...CATACOMBS_SPECIES,
 	...BURROW_SPECIES,
+	...DRAGONS_SPECIES,
 	...CAVES_SPECIES,
 	...WILD_SPECIES,
 	...SLIMES_SPECIES,

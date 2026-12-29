@@ -112,8 +112,8 @@ function drawBands(figure: Figure, at: Within): void {
 		);
 }
 
-/** The slimes that are not the common one. */
-export const VARIANTS: Readonly<Record<Exclude<SlimeSpecies, "slime">, Variant>> = {
+/** The slimes of the first styles, and the golden one. */
+export const VARIANTS = {
 	"yellow-slime": {
 		palettes: dyed(
 			{ a: "#fff6a0", b: "#ecc830", c: "#a47818", z: "#fffef0" },
@@ -173,6 +173,64 @@ export const VARIANTS: Readonly<Record<Exclude<SlimeSpecies, "slime">, Variant>>
 		isEmpty: true,
 		inside: drawBands,
 	},
+	"wine-slime": {
+		palettes: dyed({ a: "#e87890", b: "#902848", c: "#501838", p: "#f8d068" }, { b: "#385890" }),
+		isEmpty: true,
+		inside(figure, at, moment) {
+			if (isFlat(moment)) return;
+			let [x, y] = at(0.1, 0.44);
+			figure.mark(
+				flat(
+					[
+						[x - 3.4, y],
+						[x, y - 4.6],
+						[x + 3.4, y],
+						[x, y + 4.6],
+					],
+					"p",
+				),
+				flat(
+					[
+						[x - 1.8, y],
+						[x, y - 2.6],
+						[x + 1.8, y],
+						[x, y + 2.6],
+					],
+					"a",
+				),
+			);
+		},
+	},
+	"indigo-slime": {
+		palettes: dyed(
+			{ a: "#8c9cf0", b: "#3c4498", c: "#20245c", p: "#fff0c8", q: "#d0a870" },
+			{ b: "#983c50" },
+		),
+		behind(figure, at) {
+			let [x, y] = at(0.06, 0.86);
+			figure.draw(
+				flat(
+					[
+						[x - 6, y + 4],
+						[x + 2, y - 9],
+						[x + 6, y + 4],
+					],
+					"p",
+				),
+			);
+			figure.mark(
+				limb(
+					[
+						[x - 3.6, y - 0.4],
+						[x + 4, y - 1.8],
+					],
+					0.6,
+					0.6,
+					"q",
+				),
+			);
+		},
+	},
 	"golden-slime": {
 		palettes: dyed({ a: "#fffcd0", b: "#ffd848", c: "#d08818", z: "#fffef0" }, {}),
 		isEmpty: true,
@@ -186,4 +244,4 @@ export const VARIANTS: Readonly<Record<Exclude<SlimeSpecies, "slime">, Variant>>
 			figure.mark(ball(x, y, 0.7, 2.2, "z"), ball(x, y, 2.2, 0.7, "z"));
 		},
 	},
-};
+} as const satisfies Readonly<Partial<Record<SlimeSpecies, Variant>>>;

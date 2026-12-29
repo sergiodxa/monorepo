@@ -18,6 +18,7 @@ import { isTired, signalOf } from "~/app/services/game/foes/state";
 import { isStone } from "~/app/services/game/foes/stone";
 import { isEmptyHanded } from "~/app/services/game/foes/throws";
 import { isKing } from "~/app/services/game/kings/kinds";
+import { craftOf } from "~/app/services/game/styles/crafts";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
@@ -146,7 +147,8 @@ export function toneOf(foe: Foe): Tone | null {
 /** How large a creature is; a boss is already as large as it gets, but for a slime king, which shrinks. */
 export function scaleOf(foe: Foe): number {
 	if (foe.slime !== undefined) return foe.slime.size / SIZES[0];
-	return isBoss(foe.species) ? 1 : grownBy(foe);
+	let grows = craftOf(foe.species)?.grows?.(foe) ?? 1;
+	return isBoss(foe.species) ? 1 : grownBy(foe) * grows;
 }
 
 /** How much larger or smaller its pictures are drawn, where a slime king has one close to each of its sizes. */
