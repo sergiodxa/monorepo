@@ -1454,7 +1454,7 @@ collar of glazed brick, and one horned crown for the five heads.
   he falls and leaves its key (Sergio's decision). It has five seals, one of the color of each of her children, dark
   at first, and each lights when that dragon falls. With the five lit, whoever has the key opens it, so the six have to
   fall (Sergio's decision). It is no floor, so the floors of a seed stay as they are, and the key is never lost or sold.
-- **The door** (drawn, proposed). An arch set in the wall, of the same stone as the room it is in, so it never looks
+- **The door** (drawn; Sergio's decision). An arch set in the wall, of the same stone as the room it is in, so it never looks
   brought from another place: a wall of its own, in blue brick and gold, clashed with the rooms (Sergio). One blue stone
   at the top of the arch is all that is left of it. Its two dark leaves carry her likeness: five round seals with the
   head of each child, and a neck from each one down to the lock, under her crown. A dark seal is stone and old bronze.
