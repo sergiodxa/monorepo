@@ -1493,13 +1493,25 @@ warrior without magic can win:
 
 What she leaves follows the rules of the sets:
 
-- **A set of four**, at the level of a god's (Sergio's decision), where the other dragons have three: Corona, Coraza and
-  Botas de Tiamat, and a jewel, the Tabla de los destinos, an amulet named after the tablet she gives away in the tale.
-  She leaves one missing piece each time she falls, so four victories complete it.
+- **A set of five**, one piece for each head and at the level of a god's (Sergio's decision), where the other dragons
+  have three:
+
+| Head  | Piece                 | Where it goes                                               |
+| ----- | --------------------- | ----------------------------------------------------------- |
+| White | Corona de Tiamat      | Head                                                        |
+| Red   | Coraza de Tiamat      | Body                                                        |
+| Green | Botas de Tiamat       | Feet                                                        |
+| Blue  | Tabla de los destinos | The jewel, an amulet named after the tablet she gives away  |
+| Black | Colmillo de Tiamat    | The hand, as the kind of weapon the character uses the most |
+
+- **How it is won.** The last head to fall leaves its piece, so the player chooses which one to go for. If they have it
+  already, the head that fell before it does. Five victories complete the set.
 - **Complete**, the last blow of each chain takes an element, and the five take turns: fire, water, ice, shadow and
   poison. Once the five have landed, her five heads rise in light around the character and strike whoever is near.
-- **A trophy**, the Colmillo de Tiamat, a long sword, since the set already takes the place of the jewel. It asks for the
-  last head to fall by its own weakness. Its blows that find a weakness hurt a quarter more.
+- **The weapon** is the one exception to the rule that no set has any: there are four places to wear something besides
+  the hands. It takes the shape of what each character fights with, so the set is of use to all of them.
+- **A trophy**, the Escama de Tiamat, a shield for the other hand. It asks for the last head to fall by its own weakness.
+  Whoever carries it hurts a quarter more with the blows that find a weakness.
 
 A picture of all of her for each pose, as the others are kept, would not fit: five heads that fall in any order would
 take hundreds of MB. Drawn in layers (the body, each neck with its head, the crown) she takes about 6 MB for the first
@@ -2024,7 +2036,7 @@ What all sets share:
   shops.
 - Loose good pieces stay worth wearing: a set is one way to play and never the only one.
 - A set adds to the blessing of a god and never repeats it, so it is of use to who follows another.
-- A set is made of what is worn, never of weapons (Sergio's decision), so the hands stay free for any piece.
+- A set is made of what is worn, never of weapons, but for the one of Tiamat (Sergio's decision; the exception is proposed), so the hands stay free for any piece.
 - There is one place for a ring or an amulet, so no set asks for both.
 - The smith improves its pieces like any other, so a set found early is not left behind.
 - The inventory says which pieces are owned, which are missing and what the complete set gives. A complete outfit
@@ -2032,7 +2044,7 @@ What all sets share:
 
 **By god.** Head, body, feet and a jewel, a ring or an amulet (the jewel is proposed, after Sergio asked for it). It
 takes the four. No other piece stands in for one of them.
-A god's set is the longest and the strongest, a dragon's leaves the jewel free, and a king's is the shortest. Tiamat's is the only other of four, as strong as a god's.
+A god's set is the longest and the strongest, a dragon's leaves the jewel free, and a king's is the shortest. Tiamat's is the only one of five, as strong as a god's.
 
 They fall from monsters, rarely, from floor 10 on (the floor is proposed). The stronger the monster, the more likely,
 and the pieces of the character's own god fall more often than those of the rest (Sergio's decision; three times as
