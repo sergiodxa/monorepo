@@ -11,7 +11,7 @@ Algunas clases de enemigos tienen un rey o una reina. Tiene una barra de vida, c
 
 ## Cómo pelean
 
-- Casi todos los reyes se quedan detrás de sus sirvientes; el [[Rey orco]] y el [[Rey tumulario]] vienen por vos. Un rey tiene hasta {{kings.COURT.most}} a la vez, y los que puede llamar no se terminan nunca.
+- Casi todos los reyes se quedan detrás de sus sirvientes; el [[Rey orco]], el [[Rey tumulario]], la [[Reina lamia]], el [[Rey lagarto]] y el [[Rey oni]] vienen por vos. Un rey tiene hasta {{kings.COURT.most}} a la vez, y los que puede llamar no se terminan nunca.
 - **Su llamado te avisa.** Cualquier golpe lo corta, por liviano que sea, así que alcanza con una flecha o un hechizo rápido. El rey queda sin defensa, y tarda un rato en volver a llamar.
 - **Descansa después de llamar.** Si no llegaste a tiempo, ese es tu momento: casi no tiene armadura.
 - A la mitad de su vida cambia su manera de pelear.
@@ -43,11 +43,17 @@ Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo 
 
 ## Quiénes son
 
-- [[Rey goblin]]
-- [[Liche]]
-- [[Rey rata]]
-- [[Reina avispa]] y [[Rey sapo]], en [[El bosque enterrado]]
-- [[Rey tritón]], en [[Las ruinas inundadas]]
-- [[Rey orco]] y [[Rey diablillo]], en [[La forja de lo profundo]]
-- [[Rey tumulario]], en [[El inframundo helado]]
-- [[Rey limo]], que no llama a nadie: cada golpe le saca limos
+- [[Rey goblin]], en [[places/caves|las cavernas]]
+- [[Liche]], en las [[Catacumbas]]
+- [[Rey rata]], en la [[Madriguera]]
+- [[Rey sapo]], en cualquier parte de [[El bosque enterrado]]
+- [[Reina avispa]], en el [[Jardín salvaje]]
+- [[Reina arpía]], en el [[Nido de las arpías]]
+- [[Rey tritón]], en cualquier parte de [[Las ruinas inundadas]]
+- [[Rey lagarto]], en la [[Ciénaga]]
+- [[Reina lamia]], en el [[Templo de las serpientes]]
+- [[Rey orco]], en la [[Fortaleza de los orcos]]
+- [[Rey diablillo]], en la [[Puerta de los demonios]]
+- [[Rey tumulario]], en el [[Castillo maldito]]
+- [[Rey oni]], en la [[Montaña de los oni]]
+- [[Rey limo]], en cualquier lugar, que no llama a nadie: cada golpe le saca limos

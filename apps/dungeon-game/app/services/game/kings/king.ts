@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Coil } from "../foes/coil";
 import type { Species } from "../foes/species";
 import type { FoeSpecies } from "../types";
 import type { Nature } from "../weaknesses";
@@ -36,6 +37,8 @@ export interface King {
 	flies?: boolean;
 	/** Whether the cold around it slows whoever stands near. */
 	chills?: boolean;
+	/** The coil it holds whoever it catches in. */
+	coils?: Coil;
 }
 
 /** What the attacks of every king share: it sees whoever comes in, and never waits long. */

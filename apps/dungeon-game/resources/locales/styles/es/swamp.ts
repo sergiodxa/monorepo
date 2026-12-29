@@ -13,6 +13,7 @@ export default {
 	wound: "el gas de la ciénaga",
 	attacks: {
 		"lizardman-lunge": "Estocada de lanza",
+		"lizardman-advance": "Avance",
 		"lizardman-tail": "Coletazo",
 		"fishman-leap": "Salto con arpón",
 		"octopus-ink": "Tinta",

@@ -1115,6 +1115,466 @@ export const kings = {
 		effects: [{ type: "reverb", size: 0.9, mix: 0.28 }],
 		loudness: -10,
 	}),
+	"harpy-queen-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({
+					attack: 0.06,
+					decay: 0.2,
+					gain: 0.7,
+					from: -4,
+					time: 0.14,
+					cutoff: 2600,
+				}),
+				pitch: 74 + v,
+			},
+			rush(0.05, { attack: 0.1, decay: 0.16, gain: 0.5, cutoff: 1500, opens: 900 }),
+		],
+		loudness: -14,
+	}),
+	"harpy-queen-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.2, gain: 0.9, cutoff: 1500, opens: 2600 }),
+			{
+				instrument: cry({ attack: 0.01, decay: 0.16, gain: 0.6, from: 7, time: 0.1, cutoff: 3200 }),
+				pitch: 81 + v,
+				at: 0.04,
+			},
+		],
+		loudness: -12,
+	}),
+	"harpy-queen-call": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({
+					attack: 0.08,
+					decay: 0.4,
+					gain: 0.9,
+					from: -5,
+					time: 0.16,
+					cutoff: 2800,
+				}),
+				pitch: 76 + v,
+			},
+			{
+				instrument: cry({ attack: 0.06, decay: 0.34, gain: 0.9, from: 5, time: 0.2, cutoff: 3000 }),
+				pitch: 81 + v,
+				at: 0.38,
+			},
+			{
+				instrument: cry({ attack: 0.08, decay: 0.9, gain: 0.9, from: 8, time: 0.5, cutoff: 3200 }),
+				pitch: 88 + v,
+				at: 0.7,
+			},
+			rush(0.2, { attack: 0.3, decay: 0.8, gain: 0.4, cutoff: 1200, opens: 1400 }),
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.28 }],
+		loudness: -12.5,
+	}),
+	"harpy-queen-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.05, decay: 1, gain: 1, from: 10, time: 0.6, cutoff: 3400 }),
+				pitch: 84 + v,
+			},
+			{
+				instrument: buzz({
+					attack: 0.05,
+					decay: 0.8,
+					gain: 0.35,
+					from: 8,
+					time: 0.5,
+					cutoff: 3000,
+				}),
+				pitch: 72 + v,
+				at: 0.05,
+			},
+			rush(0, { attack: 0.1, decay: 0.8, gain: 0.6, cutoff: 1400, opens: 2400 }),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.28 }],
+		loudness: -12,
+	}),
+	"harpy-queen-phase": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({
+					attack: 0.04,
+					decay: 0.7,
+					gain: 0.9,
+					from: -12,
+					time: 0.4,
+					cutoff: 3000,
+				}),
+				pitch: 72 + v,
+			},
+			{
+				instrument: cry({ attack: 0.03, decay: 0.9, gain: 1, from: 6, time: 0.4, cutoff: 3400 }),
+				pitch: 84 + v,
+				at: 0.4,
+			},
+			rush(0.3, { attack: 0.1, decay: 0.7, gain: 0.8, cutoff: 1100, opens: 2600 }),
+			{ instrument: thump(0.3, 0.9, 10), pitch: 36 + v, at: 0.4 },
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.28 }],
+		loudness: -11.5,
+	}),
+	"harpy-queen-tired": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.14, decay: 0.2, gain: 0.7, cutoff: 1300, opens: 300 }),
+			rush(0.4, { attack: 0.14, decay: 0.22, gain: 0.6, cutoff: 1200, opens: 300 }),
+			{
+				instrument: cry({ attack: 0.1, decay: 0.2, gain: 0.25, from: 3, time: 0.2, cutoff: 1500 }),
+				pitch: 67 + v,
+				at: 0.1,
+			},
+		],
+		loudness: -16,
+	}),
+	"harpy-queen-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.03, decay: 1.1, gain: 0.9, from: 14, time: 0.9, cutoff: 3000 }),
+				pitch: 84 + v,
+			},
+			rush(0.5, { attack: 0.2, decay: 0.6, gain: 0.7, cutoff: 1400, opens: 600 }),
+			{ instrument: thump(0.3, 0.9, 10), pitch: 34 + v, at: 1.05 },
+			...chime([91 + v, 86 + v, 81 + v], 0.1, 0.4, 0.35),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.28 }],
+		loudness: -11.5,
+	}),
+	"lamia-queen-signal": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.16, decay: 0.2, gain: 0.8, cutoff: 4200, opens: 1600 }),
+			...crackle(0.05, 9, 0.22, 0.6, 4800, v),
+		],
+		loudness: -14,
+	}),
+	"lamia-queen-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.2, gain: 0.9, cutoff: 1000, opens: 1900 }),
+			{ instrument: thump(0.26, 0.9, 10), pitch: 38 + v, at: 0.08 },
+			burst(0.09, 0.12, 0.7, 1500, 700),
+		],
+		loudness: -11.5,
+	}),
+	"lamia-queen-call": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.3, decay: 0.8, gain: 0.9, cutoff: 4600, opens: 2000 }),
+			...crackle(0, 30, 1.1, 0.7, 5200, v),
+			{
+				instrument: cry({ attack: 0.2, decay: 0.9, gain: 0.5, from: -3, time: 0.5, cutoff: 1600 }),
+				pitch: 64 + v,
+				at: 0.2,
+			},
+			{
+				instrument: cry({ attack: 0.2, decay: 0.8, gain: 0.4, from: -4, time: 0.4, cutoff: 1700 }),
+				pitch: 67 + v,
+				at: 0.6,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.28 }],
+		loudness: -13,
+	}),
+	"lamia-queen-roar": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.12, decay: 1, gain: 1, cutoff: 3800, opens: 2400 }),
+			{
+				instrument: growl({ attack: 0.1, decay: 0.8, gain: 0.7, from: -6, time: 0.4, cutoff: 700 }),
+				pitch: 45 + v,
+				at: 0.1,
+			},
+			...crackle(0.1, 18, 0.7, 0.6, 5000, v),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.28 }],
+		loudness: -11.5,
+	}),
+	"lamia-queen-phase": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.08, decay: 0.6, gain: 1, cutoff: 3400, opens: 2600 }),
+			...crackle(0, 34, 0.9, 0.9, 5400, v),
+			{ instrument: thump(0.4, 0.9, 10), pitch: 33 + v, at: 0.5 },
+			{
+				instrument: growl({
+					attack: 0.05,
+					decay: 0.7,
+					gain: 0.8,
+					from: -8,
+					time: 0.3,
+					cutoff: 760,
+				}),
+				pitch: 43 + v,
+				at: 0.5,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.28 }],
+		loudness: -11,
+	}),
+	"lamia-queen-tired": (): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.2, decay: 0.3, gain: 0.6, cutoff: 3000, opens: 300 }),
+			rush(0.56, { attack: 0.2, decay: 0.3, gain: 0.5, cutoff: 2800, opens: 300 }),
+		],
+		effects: [{ type: "reverb", size: 0.3, mix: 0.28 }],
+		loudness: -15.5,
+	}),
+	"lamia-queen-fall": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.05, decay: 1.2, gain: 0.9, cutoff: 3800, opens: 500 }),
+			{
+				instrument: cry({ attack: 0.05, decay: 1, gain: 0.6, from: 12, time: 0.8, cutoff: 1700 }),
+				pitch: 62 + v,
+			},
+			{ instrument: thump(0.4, 1, 10), pitch: 31 + v, at: 1 },
+			{ instrument: clang(0.4, 0.4), pitch: 66 + v, at: 1.1 },
+			...crackle(1.1, 16, 0.7, 0.5, 4600, v),
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.28 }],
+		loudness: -11,
+	}),
+	"lizardman-king-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.1,
+					decay: 0.22,
+					gain: 0.8,
+					from: -4,
+					time: 0.16,
+					cutoff: 760,
+				}),
+				pitch: 43 + v,
+			},
+			...crackle(0.04, 6, 0.16, 0.5, 2400, v),
+		],
+		loudness: -13,
+	}),
+	"lizardman-king-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.15, gain: 0.9, cutoff: 1300, opens: 2000 }),
+			{ instrument: thump(0.2, 0.9, 10), pitch: 37 + v, at: 0.06 },
+			{ instrument: clang(0.16, 0.4), pitch: 68 + v, at: 0.06 },
+		],
+		loudness: -11.5,
+	}),
+	"lizardman-king-call": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.16, decay: 0.9, gain: 1, from: -5, time: 0.4, cutoff: 620 }),
+				pitch: 36 + v,
+			},
+			{
+				instrument: growl({
+					attack: 0.16,
+					decay: 0.8,
+					gain: 0.6,
+					from: -5,
+					time: 0.4,
+					cutoff: 820,
+				}),
+				pitch: 43 + v,
+				at: 0.12,
+			},
+			{ instrument: thump(0.3, 0.9, 10), pitch: 34 + v, at: 0.55 },
+			{ instrument: thump(0.3, 0.9, 10), pitch: 34 + v, at: 0.75 },
+			{ instrument: thump(0.3, 1, 10), pitch: 34 + v, at: 0.95 },
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.28 }],
+		loudness: -11.5,
+	}),
+	"lizardman-king-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.08, decay: 1, gain: 1, from: -6, time: 0.4, cutoff: 820 }),
+				pitch: 38 + v,
+			},
+			{
+				instrument: growl({
+					attack: 0.08,
+					decay: 0.8,
+					gain: 0.6,
+					from: -6,
+					time: 0.4,
+					cutoff: 960,
+				}),
+				pitch: 45 + v,
+				at: 0.06,
+			},
+			...crackle(0.2, 16, 0.6, 0.6, 2600, v),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.28 }],
+		loudness: -10.5,
+	}),
+	"lizardman-king-phase": (v: number): Recipe => ({
+		blips: [
+			{ instrument: clang(0.4, 0.7), pitch: 60 + v, at: 0 },
+			{ instrument: clang(0.4, 0.7), pitch: 60 + v, at: 0.22 },
+			{
+				instrument: growl({ attack: 0.05, decay: 0.9, gain: 1, from: -9, time: 0.4, cutoff: 900 }),
+				pitch: 40 + v,
+				at: 0.4,
+			},
+			{ instrument: thump(0.5, 1, 10), pitch: 30 + v, at: 0.4 },
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.28 }],
+		loudness: -10.5,
+	}),
+	"lizardman-king-tired": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.18,
+					decay: 0.24,
+					gain: 0.5,
+					from: 2,
+					time: 0.2,
+					cutoff: 480,
+				}),
+				pitch: 36 + v,
+			},
+			{
+				instrument: growl({
+					attack: 0.18,
+					decay: 0.26,
+					gain: 0.5,
+					from: 2,
+					time: 0.2,
+					cutoff: 460,
+				}),
+				pitch: 34 + v,
+				at: 0.54,
+			},
+		],
+		loudness: -15,
+	}),
+	"lizardman-king-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.04,
+					decay: 1.2,
+					gain: 0.9,
+					from: 12,
+					time: 0.9,
+					cutoff: 760,
+				}),
+				pitch: 43 + v,
+			},
+			{ instrument: clang(0.5, 0.6), pitch: 62 + v, at: 0.95 },
+			{ instrument: thump(0.5, 1, 10), pitch: 29 + v, at: 1 },
+			{ instrument: clang(0.3, 0.4), pitch: 67 + v, at: 1.2 },
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.28 }],
+		loudness: -10.5,
+	}),
+	"oni-king-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({
+					attack: 0.16,
+					decay: 0.28,
+					gain: 0.9,
+					from: -5,
+					time: 0.22,
+					cutoff: 520,
+				}),
+				pitch: 35 + v,
+			},
+			rush(0.1, { attack: 0.16, decay: 0.12, gain: 0.5, cutoff: 700, opens: 500 }),
+		],
+		loudness: -12.5,
+	}),
+	"oni-king-attack": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.2, gain: 0.9, cutoff: 700, opens: 1500 }),
+			{ instrument: thump(0.5, 1, 10), pitch: 27 + v, at: 0.09 },
+			burst(0.09, 0.26, 1, 900, 700),
+			...crackle(0.12, 12, 0.4, 0.7, 1700, v),
+		],
+		effects: [{ type: "reverb", size: 0.3, mix: 0.28 }],
+		loudness: -10,
+	}),
+	"oni-king-call": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.03, decay: 0.2, gain: 1, from: 4, time: 0.12, cutoff: 760 }),
+				pitch: 42 + v,
+			},
+			{
+				instrument: growl({ attack: 0.03, decay: 0.2, gain: 1, from: 4, time: 0.12, cutoff: 740 }),
+				pitch: 41 + v,
+				at: 0.26,
+			},
+			{
+				instrument: growl({ attack: 0.03, decay: 0.2, gain: 1, from: 4, time: 0.12, cutoff: 720 }),
+				pitch: 39 + v,
+				at: 0.52,
+			},
+			{
+				instrument: growl({ attack: 0.04, decay: 0.8, gain: 1, from: 5, time: 0.5, cutoff: 680 }),
+				pitch: 36 + v,
+				at: 0.78,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.5, mix: 0.28 }],
+		loudness: -11,
+	}),
+	"oni-king-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.12, decay: 1.3, gain: 1, from: -7, time: 0.5, cutoff: 640 }),
+				pitch: 33 + v,
+			},
+			{
+				instrument: growl({ attack: 0.12, decay: 1, gain: 0.6, from: -7, time: 0.5, cutoff: 820 }),
+				pitch: 40 + v,
+				at: 0.08,
+			},
+			{ instrument: thump(0.6, 0.9, 10), pitch: 26 + v, at: 0.1 },
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.28 }],
+		loudness: -10,
+	}),
+	"oni-king-phase": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.4, 1, 10), pitch: 26 + v, at: 0 },
+			{ instrument: thump(0.4, 1, 10), pitch: 26 + v, at: 0.3 },
+			{ instrument: thump(0.7, 1, 10), pitch: 24 + v, at: 0.6 },
+			{
+				instrument: growl({ attack: 0.05, decay: 1, gain: 1, from: -9, time: 0.4, cutoff: 860 }),
+				pitch: 38 + v,
+				at: 0.6,
+			},
+			...crackle(0.62, 22, 0.8, 0.8, 1800, v),
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.28 }],
+		loudness: -9.5,
+	}),
+	"oni-king-tired": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.24, decay: 0.34, gain: 0.8, cutoff: 800, opens: 200 }),
+			rush(0.66, { attack: 0.24, decay: 0.36, gain: 0.8, cutoff: 760, opens: 200 }),
+			{
+				instrument: growl({ attack: 0.2, decay: 0.3, gain: 0.35, from: 2, time: 0.2, cutoff: 420 }),
+				pitch: 31 + v,
+				at: 0.1,
+			},
+		],
+		loudness: -14,
+	}),
+	"oni-king-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.05, decay: 1.4, gain: 1, from: 12, time: 1.1, cutoff: 620 }),
+				pitch: 38 + v,
+			},
+			{ instrument: thump(0.8, 1, 10), pitch: 24 + v, at: 1.1 },
+			burst(1.1, 0.5, 1, 700, 600),
+			...crackle(1.15, 26, 1, 0.8, 1700, v),
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.28 }],
+		loudness: -9.5,
+	}),
 } satisfies Record<
 	Exclude<`${KingSpecies}-${Moment}`, "slime-king-call">,
 	(variant: number) => Recipe

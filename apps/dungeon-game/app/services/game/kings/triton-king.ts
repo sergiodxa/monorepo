@@ -99,7 +99,7 @@ export const TRITON_KING: King = {
 				manner: "court",
 				speed: 46,
 				moves: [
-					{ ...HORN, id: "conch", brings: ["triton", "drowned", "drowned"], cooldown: 12 },
+					{ ...HORN, id: "conch", brings: ["triton", "drowned", "fishman"], cooldown: 12 },
 					TRIDENT,
 					WAVE,
 					TAIL,
@@ -113,7 +113,7 @@ export const TRITON_KING: King = {
 					{
 						...HORN,
 						id: "conch",
-						brings: ["triton", "drowned", "drowned", "triton"],
+						brings: ["triton", "drowned", "fishman", "triton"],
 						cooldown: 12,
 					},
 					SURGE,
@@ -125,6 +125,6 @@ export const TRITON_KING: King = {
 		],
 	},
 	nature: { weak: "lightning", resists: ["water", "darkness"] },
-	court: ["triton", "drowned", "drowned"],
+	court: ["triton", "drowned", "fishman"],
 	realm: { strata: ["ruins"] },
 };

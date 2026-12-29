@@ -1,4 +1,4 @@
-La reina avispa vuela sobre [[El bosque enterrado]] con una corona de cera y un panal por cetro. Es una de los [[Reyes de la mazmorra]].
+La reina avispa vuela sobre el [[Jardín salvaje]] con una corona de cera y un panal por cetro. Es una de los [[Reyes de la mazmorra]].
 
 ## Ataques
 

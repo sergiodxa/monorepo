@@ -1,4 +1,4 @@
-El rey diablillo es flaco, educado y nunca está donde lo dejaste. Su corona es un fuego que arde entre los cuernos. Es uno de los [[Reyes de la mazmorra]], y manda en [[La forja de lo profundo]].
+El rey diablillo es flaco, educado y nunca está donde lo dejaste. Su corona es un fuego que arde entre los cuernos. Es uno de los [[Reyes de la mazmorra]], y manda en la [[Puerta de los demonios]].
 
 ## Ataques
 

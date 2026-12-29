@@ -7,12 +7,14 @@
  */
 
 import type { Game } from "../engine";
+import type { Coil } from "../foes/coil";
 import type { CallMove } from "../foes/moves";
 import type { MonsterCraft } from "../styles/craft";
 import type { Foe, FoeSpecies, Room, Vector } from "../types";
 
 import { sicken } from "../ailing";
 import { quarryOf } from "../allies/state";
+import { openCoil, stepCoil } from "../foes/coil";
 import { mindOf } from "../foes/mind";
 import { bring, placesAround, walk } from "../foes/perform";
 import { companyOf, speedOf } from "../foes/state";
@@ -211,10 +213,24 @@ const CHILLING_CRAFT: MonsterCraft = {
 	},
 };
 
+/** Holds whoever a king catches in its coil until they roll out of it or hit it. */
+function coilingCraft(coil: Coil): MonsterCraft {
+	return {
+		step: (game, foe, seconds) => stepCoil(game, foe, coil, seconds),
+		take(game, foe, hit) {
+			openCoil(foe);
+			cut(game, foe);
+			return hit;
+		},
+	};
+}
+
 /** What a king does on its own. */
 function craftFor(name: KingSpecies): MonsterCraft {
 	if (name === "slime-king") return MELTING_CRAFT;
-	return kingOf(name)?.chills === true ? CHILLING_CRAFT : CRAFT;
+	let { chills = false, coils } = kingOf(name)!;
+	if (coils !== undefined) return coilingCraft(coils);
+	return chills ? CHILLING_CRAFT : CRAFT;
 }
 
 /** What each king does on its own. */

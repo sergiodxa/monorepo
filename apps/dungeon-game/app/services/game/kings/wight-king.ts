@@ -99,6 +99,6 @@ export const WIGHT_KING: King = {
 	},
 	nature: { weak: "light", resists: ["ice", "darkness"] },
 	court: ["wisp", "wight", "wisp"],
-	realm: { strata: ["frozen"] },
+	realm: { styles: ["castle"] },
 	chills: true,
 };

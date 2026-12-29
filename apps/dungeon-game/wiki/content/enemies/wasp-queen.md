@@ -1,4 +1,4 @@
-The wasp queen flies over [[The buried forest]] with a crown of wax and a comb of honey for a scepter. She is one of the [[Kings of the dungeon]].
+The wasp queen flies over the [[Wild Garden]] with a crown of wax and a comb of honey for a scepter. She is one of the [[Kings of the dungeon]].
 
 ## Attacks
 

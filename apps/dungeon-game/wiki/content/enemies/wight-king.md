@@ -1,4 +1,4 @@
-The wight king is a suit of black iron with a cold light inside. It is the slowest of the [[Kings of the dungeon]] and the best armored, and winter goes with it wherever it walks in [[The frozen underworld]].
+The wight king is a suit of black iron with a cold light inside. It is the slowest of the [[Kings of the dungeon]] and the best armored, and winter goes with it wherever it walks in the [[Cursed Castle]].
 
 ## Attacks
 

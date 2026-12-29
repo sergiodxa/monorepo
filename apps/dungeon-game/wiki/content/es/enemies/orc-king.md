@@ -1,8 +1,8 @@
-Todos los demás reyes se esconden. El rey orco camina adelante, con un hacha de dos filos y un lobo sobre los hombros. Es uno de los [[Reyes de la mazmorra]], y manda en [[La forja de lo profundo]].
+Todos los demás reyes se esconden. El rey orco camina adelante, con un hacha de dos filos y un lobo sobre los hombros. Es uno de los [[Reyes de la mazmorra]], y manda en la [[Fortaleza de los orcos]].
 
 ## Ataques
 
-- **Grito de guerra:** tira la cabeza para atrás y llama a sus [[Orco|orcos]]. Cualquier golpe lo corta, y siempre está cerca para recibir uno.
+- **Grito de guerra:** tira la cabeza para atrás y llama a sus [[Orco|orcos]], algunos con [[enemies/orc-crossbow|ballesta]]. Cualquier golpe lo corta, y siempre está cerca para recibir uno.
 - **Hachazo:** un golpe amplio con un paso detrás.
 - **Embestida de hombro:** corre con el hombro por delante, de una pared a la otra si hace falta.
 

@@ -9,8 +9,8 @@
 import type { StoneHeads } from "~/app/services/game/styles/serpents/stone-heads";
 import type { Foe, Room, Vector } from "~/app/services/game/types";
 
+import { squeezeOf } from "~/app/services/game/foes/coil";
 import { moveOf } from "~/app/services/game/foes/state";
-import { squeezeOf } from "~/app/services/game/styles/serpents/craft";
 import { stoneOf } from "~/app/services/game/styles/serpents/gaze";
 import { lightOf, spitsBetween } from "~/app/services/game/styles/serpents/stone-heads";
 import { isWall } from "~/app/services/game/world/geometry";

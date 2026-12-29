@@ -6,15 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Game } from "../../engine";
-import type { Foe } from "../../types";
 import type { TrapArrow } from "../../world/traps";
 import type { MonsterCraft, StyleCraft } from "../craft";
 
-import { hold, isHolding, stepHold } from "../../foes/grip";
+import { openCoil, stepCoil } from "../../foes/coil";
 import { mindOf } from "../../foes/mind";
-import { isAwake, powerOf } from "../../foes/state";
-import { blowOf, trapBlow } from "../../last-blow";
+import { isAwake } from "../../foes/state";
+import { trapBlow } from "../../last-blow";
 import { trapPower } from "../../world/traps";
 
 import type { StoneHeads } from "./stone-heads";
@@ -22,29 +20,6 @@ import type { StoneHeads } from "./stone-heads";
 import { landGaze, setInStone } from "./gaze";
 import { COIL } from "./lamia";
 import { rouseHeads, spitsBetween, STONE_HEADS } from "./stone-heads";
-
-/** The seconds each lamia has been squeezing for since the last time it hurt. */
-const SQUEEZED = new WeakMap<Foe, number>();
-
-/** How near the next squeeze of a lamia that holds the character is, from 0 to 1, or null while she holds nobody. */
-export function squeezeOf(foe: Foe): number | null {
-	if (!isHolding(foe)) return null;
-	return Math.min(1, (SQUEEZED.get(foe) ?? 0) / COIL.squeezes);
-}
-
-/** Hurts whoever a lamia holds each time she squeezes. */
-function squeeze(game: Game, foe: Foe, seconds: number): void {
-	let since = (SQUEEZED.get(foe) ?? 0) + seconds;
-	SQUEEZED.set(foe, since);
-	if (since < COIL.squeezes) return;
-	SQUEEZED.set(foe, 0);
-	game.strikeHero({
-		power: powerOf(foe, { power: COIL.power }),
-		direction: { x: 0, y: 0 },
-		damage: "blunt",
-		by: blowOf(game.room, foe),
-	});
-}
 
 /** What whoever turns to stone with a look does. */
 const GAZER: MonsterCraft = {
@@ -80,18 +55,11 @@ export const SERPENTS_CRAFT: StyleCraft<StoneHeads> = {
 				let isCoil =
 					(action.kind === "windup" || action.kind === "charge") && action.move === COIL.move;
 				mindOf(foe).phase = isCoil ? 1 : 0;
-				let isCaught = isCoil && action.kind === "charge" && action.struck && game.hero.slowed > 0;
-				if (isCaught && !isHolding(foe)) {
-					SQUEEZED.set(foe, 0);
-					hold(foe, COIL.holds);
-				}
-				if (!stepHold(game, foe, { rests: COIL.rests, seconds })) return false;
-				squeeze(game, foe, seconds);
-				return true;
+				return stepCoil(game, foe, COIL, seconds);
 			},
 			/** Opens her coil with any hit, even one her scales stop. */
 			take(_game, foe, hit) {
-				if (isHolding(foe)) hold(foe, 0);
+				openCoil(foe);
 				return hit;
 			},
 		},

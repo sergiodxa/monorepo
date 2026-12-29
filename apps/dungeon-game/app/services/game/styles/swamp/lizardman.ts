@@ -1,6 +1,6 @@
 /**
  * The Lizardman: a hunter of the reeds that lunges behind its spear, and whose tail answers whoever goes around it while
- * it gets its breath back.
+ * it gets its breath back. At the order of its king it advances with all the others.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -48,6 +48,17 @@ export const LIZARDMAN = defineMonster({
 				cooldown: TAIL.again,
 				follow: true,
 				effects: { push: 0.7 },
+			},
+			{
+				id: "lizardman-advance",
+				kind: "run",
+				windup: 0.7,
+				rest: 1.3,
+				cost: 20,
+				range: { from: 0, to: 400 },
+				time: 0.9,
+				speed: 130,
+				follow: true,
 			},
 		],
 	},

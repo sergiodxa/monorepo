@@ -11,7 +11,7 @@ Some kinds of enemies have a king or a queen of their own. It has a life bar, as
 
 ## How they fight
 
-- Most kings stay behind their servants; the [[Orc king]] and the [[Wight king]] come for you. A king keeps up to {{kings.COURT.most}} at once, and there is no end to the ones it can call.
+- Most kings stay behind their servants; the [[Orc king]], the [[Wight king]], the [[Lamia queen]], the [[Lizardman king]] and the [[Oni king]] come for you. A king keeps up to {{kings.COURT.most}} at once, and there is no end to the ones it can call.
 - **Its call warns you.** Any hit cuts it short, however light, so an arrow or a quick spell is enough. The king then stands open, and takes a while to call again.
 - **It rests after calling.** If you did not get there in time, that is your moment: most of its armor is down.
 - At half of its life it changes the way it fights.
@@ -43,11 +43,17 @@ Always a new piece of equipment, rare or better, a gem, and a crystal of the lar
 
 ## Who they are
 
-- [[Goblin king]]
-- [[Lich]]
-- [[Rat king]]
-- [[Wasp queen]] and [[Toad king]], in [[The buried forest]]
-- [[Triton king]], in [[The flooded ruins]]
-- [[Orc king]] and [[Imp king]], in [[The forge of the deep]]
-- [[Wight king]], in [[The frozen underworld]]
-- [[Slime king]], which calls nobody: each blow takes slimes off it
+- [[Goblin king]], in the [[The caves|caves]]
+- [[Lich]], in the [[Catacombs]]
+- [[Rat king]], in the [[Burrow]]
+- [[Toad king]], in any part of [[The buried forest]]
+- [[Wasp queen]], in the [[Wild Garden]]
+- [[Harpy queen]], in the [[Harpies' Nest]]
+- [[Triton king]], in any part of [[The flooded ruins]]
+- [[Lizardman king]], in the [[Swamp]]
+- [[Lamia queen]], in the [[Temple of Serpents]]
+- [[Orc king]], in the [[Orc Fortress]]
+- [[Imp king]], in the [[Gate of Demons]]
+- [[Wight king]], in the [[Cursed Castle]]
+- [[Oni king]], in the [[Oni Mountain]]
+- [[Slime king]], anywhere, which calls nobody: each blow takes slimes off it

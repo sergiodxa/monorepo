@@ -90,7 +90,7 @@ export const WASP_QUEEN: King = {
 	},
 	nature: { weak: "ice", resists: ["earth", "darkness"] },
 	court: ["wasp"],
-	realm: { strata: ["forest"] },
+	realm: { styles: ["garden"] },
 	waits: 4,
 	flies: true,
 };

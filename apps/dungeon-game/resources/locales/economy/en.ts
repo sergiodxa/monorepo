@@ -222,6 +222,10 @@ export default {
 		"orc-king": "who walks ahead of everybody",
 		"imp-king": "who laughs from the other side of the room",
 		"wight-king": "who brings the winter along",
+		"harpy-queen": "who screams before the dive",
+		"lamia-queen": "who never lets go",
+		"lizardman-king": "who hides behind a shell",
+		"oni-king": "who breaks the floor with a laugh",
 	},
 	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
 	trophies: {
@@ -373,5 +377,9 @@ export default {
 		"orc-king": { one: "orc king", many: "orc kings", gender: "n" },
 		"imp-king": { one: "imp king", many: "imp kings", gender: "n" },
 		"wight-king": { one: "wight king", many: "wight kings", gender: "n" },
+		"harpy-queen": { one: "harpy queen", many: "harpy queens", gender: "n" },
+		"lamia-queen": { one: "lamia queen", many: "lamia queens", gender: "n" },
+		"lizardman-king": { one: "lizardman king", many: "lizardman kings", gender: "n" },
+		"oni-king": { one: "oni king", many: "oni kings", gender: "n" },
 	},
 };

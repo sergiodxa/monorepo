@@ -2,7 +2,7 @@ The triton king has a beard to its belt, a crown of coral and a [[Trident]] tall
 
 ## Attacks
 
-- **Conch:** it blows a shell as long as its arm, and [[Triton|tritons]] and [[Drowned soldier|drowned soldiers]] come. Any hit cuts it short.
+- **Conch:** it blows a shell as long as its arm, and [[Triton|tritons]], [[Drowned soldier|drowned soldiers]] and [[Fishman|fishmen]] come. Any hit cuts it short.
 - **Trident:** it throws it across the room, and it comes back to its hand. It can hit you on both ways.
 - **Wave:** a line of water that runs from it to you and pushes you away.
 - **Tail slap:** all it has while the trident is away.

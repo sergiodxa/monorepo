@@ -18,6 +18,10 @@ export const KINGS = [
 	"orc-king",
 	"imp-king",
 	"wight-king",
+	"harpy-queen",
+	"lamia-queen",
+	"lizardman-king",
+	"oni-king",
 ] as const;
 
 /** One of the kings. */

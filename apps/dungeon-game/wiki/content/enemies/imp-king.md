@@ -1,4 +1,4 @@
-The imp king is thin, polite and never where you left it. Its crown is a fire that burns between its horns. It is one of the [[Kings of the dungeon]], and rules in [[The forge of the deep]].
+The imp king is thin, polite and never where you left it. Its crown is a fire that burns between its horns. It is one of the [[Kings of the dungeon]], and rules the [[Gate of Demons]].
 
 ## Attacks
 

@@ -424,6 +424,13 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 		part: "bone",
 		arms: [{ type: "weapon", weapon: "long-sword" }, { type: "shield" }],
 	},
+	"harpy-queen": { part: "wing", arms: [{ type: "weapon", weapon: "bow" }] },
+	"lamia-queen": { part: "hide", arms: [{ type: "accessory", shape: "amulet" }] },
+	"lizardman-king": {
+		part: "hide",
+		arms: [{ type: "shield" }, { type: "weapon", weapon: "spear" }],
+	},
+	"oni-king": { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
 };
 
 /** The part a species may leave, or null for one that leaves none. */

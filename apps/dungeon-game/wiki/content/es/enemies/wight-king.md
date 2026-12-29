@@ -1,4 +1,4 @@
-El rey tumulario es una armadura de hierro negro con una luz fría adentro. Es el más lento de los [[Reyes de la mazmorra]] y el mejor protegido, y el invierno lo acompaña por donde camina en [[El inframundo helado]].
+El rey tumulario es una armadura de hierro negro con una luz fría adentro. Es el más lento de los [[Reyes de la mazmorra]] y el mejor protegido, y el invierno lo acompaña por donde camina en el [[Castillo maldito]].
 
 ## Ataques
 

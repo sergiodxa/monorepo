@@ -1,8 +1,8 @@
-Every other king hides. The orc king walks in front, with an axe of two blades and a wolf over its shoulders. It is one of the [[Kings of the dungeon]], and rules in [[The forge of the deep]].
+Every other king hides. The orc king walks in front, with an axe of two blades and a wolf over its shoulders. It is one of the [[Kings of the dungeon]], and rules the [[Orc Fortress]].
 
 ## Attacks
 
-- **War shout:** it throws its head back and calls its [[Orc|orcs]]. Any hit cuts it short, and it is always close enough to get one.
+- **War shout:** it throws its head back and calls its [[Orc|orcs]], some of them with a [[enemies/orc-crossbow|crossbow]]. Any hit cuts it short, and it is always close enough to get one.
 - **Cleave:** a wide swing with a step behind it.
 - **Shoulder charge:** it runs with its shoulder first, across the room if it has to.
 

@@ -224,6 +224,10 @@ export default {
 		"orc-king": "quien camina delante de todos",
 		"imp-king": "quien se ríe desde la otra punta de la sala",
 		"wight-king": "quien trae el invierno consigo",
+		"harpy-queen": "quien grita antes de caer en picada",
+		"lamia-queen": "quien abraza y no suelta",
+		"lizardman-king": "quien espera detrás de un caparazón",
+		"oni-king": "quien parte el suelo a carcajadas",
 	},
 	/** Cómo insinúa un aventurero el último golpe por el que un jefe deja su trofeo. */
 	trophies: {
@@ -373,5 +377,9 @@ export default {
 		"orc-king": { one: "rey orco", many: "reyes orco", gender: "m" },
 		"imp-king": { one: "rey diablillo", many: "reyes diablillo", gender: "m" },
 		"wight-king": { one: "rey tumulario", many: "reyes tumulario", gender: "m" },
+		"harpy-queen": { one: "reina arpía", many: "reinas arpía", gender: "f" },
+		"lamia-queen": { one: "reina lamia", many: "reinas lamia", gender: "f" },
+		"lizardman-king": { one: "rey lagarto", many: "reyes lagarto", gender: "m" },
+		"oni-king": { one: "rey oni", many: "reyes oni", gender: "m" },
 	},
 };

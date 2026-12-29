@@ -101,5 +101,5 @@ export const IMP_KING: King = {
 	},
 	nature: { weak: "wind", resists: ["fire", "darkness"] },
 	court: ["imp"],
-	realm: { strata: ["forge"] },
+	realm: { styles: ["gate"] },
 };

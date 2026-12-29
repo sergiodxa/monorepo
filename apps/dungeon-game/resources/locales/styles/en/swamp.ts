@@ -13,6 +13,7 @@ export default {
 	wound: "the gas of the swamp",
 	attacks: {
 		"lizardman-lunge": "Spear lunge",
+		"lizardman-advance": "Advance",
 		"lizardman-tail": "Tail",
 		"fishman-leap": "Harpoon leap",
 		"octopus-ink": "Ink",

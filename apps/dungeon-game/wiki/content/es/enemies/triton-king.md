@@ -2,7 +2,7 @@ El rey tritón tiene la barba hasta el cinturón, una corona de coral y un [[Tri
 
 ## Ataques
 
-- **Caracola:** sopla un caracol tan largo como su brazo, y vienen [[Tritón|tritones]] y [[Ahogado|ahogados]]. Cualquier golpe lo corta.
+- **Caracola:** sopla un caracol tan largo como su brazo, y vienen [[Tritón|tritones]], [[Ahogado|ahogados]] y [[Hombre pez|hombres pez]]. Cualquier golpe lo corta.
 - **Tridente:** lo tira de una punta a la otra de la sala, y le vuelve a la mano. Te puede pegar a la ida y a la vuelta.
 - **Ola:** una línea de agua que corre desde él hasta vos y te empuja.
 - **Coletazo:** todo lo que le queda mientras no tiene el tridente.

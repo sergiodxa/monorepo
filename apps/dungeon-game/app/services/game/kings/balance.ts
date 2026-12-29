@@ -21,6 +21,12 @@ export const CUT = { open: 1.4, again: 7 } as const;
 /** How far the cold of a king that chills reaches, in pixels, and the seconds it goes on slowing whoever leaves it. */
 export const CHILL = { reach: 58, slow: 0.4 } as const;
 
+/**
+ * The coil of the lamia queen: the seconds it holds for at most, the ones between two squeezes, the power of each, and
+ * the seconds she rests for once it is open.
+ */
+export const EMBRACE = { holds: 3.2, squeezes: 1, power: 0.4, rests: 1.8 } as const;
+
 /** Where a king that owns no floor turns up: the first floor, the chance of each floor on each day, and how far before the stairs one that owns it stands. */
 export const VISIT = { from: 4, chance: 0.05, before: 46 } as const;
 

@@ -1,6 +1,6 @@
 /**
- * What each king below the caves does that no other one does, played through the steps of the game: the order of
- * the wasp queen, the leaps, the waves, the shout, the way out of the imp king and the cold of the wight king.
+ * What each king below the caves does that no other one does, played through the steps of the game: the orders,
+ * the leaps, the waves, the shout, the way out of the imp king, the cold, the screech, the coil and the club.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,17 +10,19 @@ import { describe, expect, test } from "vitest";
 
 import type { Game } from "../engine";
 import type { Foe, FoeSpecies } from "../types";
+import type { StratumId, StyleId } from "../world/types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
 import { flies } from "../foes/flight";
+import { isHolding } from "../foes/grip";
 import { mindOf } from "../foes/mind";
 import { begin } from "../foes/perform";
-import { moveOf } from "../foes/state";
+import { hasShield, moveOf } from "../foes/state";
 
 import type { KingSpecies } from "./kinds";
 
-import { CHILL, CUT } from "./balance";
-import { kingsIn } from "./kings";
+import { CHILL, CUT, EMBRACE } from "./balance";
+import { kingOf, kingsIn } from "./kings";
 
 /** A fight with a king and some of its own, in one of its phases. */
 function facing(
@@ -52,16 +54,25 @@ function wait(game: Game, seconds: number, until: () => boolean = () => false): 
 	return events;
 }
 
-test("each one rules a stratum below the caves", () => {
-	let kings = (["forest", "ruins", "forge", "frozen"] as const).map((id) => {
-		return kingsIn({ id, rules: [id], style: id }).filter((name) => name !== "slime-king");
-	});
-	expect(kings).toEqual([
-		["wasp-queen", "toad-king"],
-		["triton-king"],
-		["orc-king", "imp-king"],
-		["wight-king"],
-	]);
+/** Whether something reached the character among what a stretch of a fight told, through the armor or not. */
+function isReached(kinds: ReadonlyArray<string>): boolean {
+	return ["blocked", "stopped", "wounded", "broken"].some((kind) => kinds.includes(kind));
+}
+
+test("each one rules a stratum below the caves or one of its styles", () => {
+	let rulersOf = (id: StratumId, style: StyleId): string[] => {
+		return kingsIn({ id, rules: [id], style }).filter((name) => name !== "slime-king");
+	};
+	expect(rulersOf("forest", "forest")).toEqual(["toad-king"]);
+	expect(rulersOf("forest", "garden")).toEqual(["wasp-queen", "toad-king"]);
+	expect(rulersOf("forest", "aerie")).toEqual(["toad-king", "harpy-queen"]);
+	expect(rulersOf("ruins", "ruins")).toEqual(["triton-king"]);
+	expect(rulersOf("ruins", "serpents")).toEqual(["triton-king", "lamia-queen"]);
+	expect(rulersOf("ruins", "swamp")).toEqual(["triton-king", "lizardman-king"]);
+	expect(rulersOf("forge", "fortress")).toEqual(["orc-king"]);
+	expect(rulersOf("forge", "gate")).toEqual(["imp-king"]);
+	expect(rulersOf("frozen", "castle")).toEqual(["wight-king"]);
+	expect(rulersOf("frozen", "mountain")).toEqual(["oni-king"]);
 });
 
 describe("the wasp queen", () => {
@@ -214,4 +225,93 @@ test("the cold of the wight king slows whoever stands in it, and soon lets go of
 	Object.assign(game.hero, { x: king.x, y: king.y + CHILL.reach + 12 });
 	run(game, CHILL.slow + 0.1);
 	expect(game.hero.slowed).toBe(0);
+});
+
+describe("the harpy queen", () => {
+	test("throws the character with her screech and dives right after it", () => {
+		let { game, king } = facing("harpy-queen");
+		expect(flies("harpy-queen")).toBe(true);
+		Object.assign(game.hero, { x: king.x, y: king.y + 30 });
+		use(game, king, "screech");
+		wait(game, 1.2);
+		expect(game.hero.y - king.y).toBeGreaterThan(55);
+		wait(game, 1, () => king.action.kind === "charge");
+		expect(king.action).toMatchObject({ kind: "charge", move: "royal-talons" });
+	});
+});
+
+describe("the lamia queen", () => {
+	/** A fight in which she has just closed her coil. */
+	function held(): { game: Game; king: Foe } {
+		let { game, king } = facing("lamia-queen");
+		Object.assign(game.hero, { x: king.x, y: king.y + 40 });
+		use(game, king, "queen-coil");
+		wait(game, 2, () => isHolding(king));
+		expect(isHolding(king)).toBe(true);
+		return { game, king };
+	}
+
+	test("holds and squeezes whoever she catches, and rests once it is over", () => {
+		let { game, king } = held();
+		expect(isReached(wait(game, EMBRACE.squeezes + 0.2))).toBe(true);
+		wait(game, EMBRACE.holds, () => !isHolding(king));
+		expect(isHolding(king)).toBe(false);
+		expect(king.action.kind).toBe("rest");
+	});
+
+	test("opens her coil with any hit", () => {
+		let { game, king } = held();
+		game.strikeFoe(king, { power: 0.01, direction: { x: 0, y: -1 } });
+		run(game, 0.05);
+		expect(isHolding(king)).toBe(false);
+	});
+});
+
+describe("the lizardman king", () => {
+	/** Whether a lizardman is on its way at the order. */
+	let advances = ({ action }: Foe) => "move" in action && action.move === "lizardman-advance";
+
+	/** A fight in which it gives the order to its own, who were resting. */
+	function ordered(): { game: Game; king: Foe; others: Foe[] } {
+		let { game, king } = facing("lizardman-king", { with: ["lizardman", "lizardman"] });
+		let others = game.room.foes.slice(1);
+		for (let one of others) {
+			one.action = { kind: "rest", time: 0, length: 9 };
+			mindOf(one).cooldowns.set("lizardman-tail", 99);
+		}
+		use(game, king, "advance");
+		return { game, king, others };
+	}
+
+	test("fights behind a shield, and has all of its own advance together", () => {
+		let { game, king, others } = ordered();
+		expect(hasShield(king)).toBe(true);
+		wait(game, 2, () => others.some(advances));
+		expect(others.every(advances)).toBe(true);
+	});
+
+	test("has nobody advance when a hit cuts the order", () => {
+		let { game, king, others } = ordered();
+		wait(game, 0.4);
+		game.strikeFoe(king, { power: 0.01, direction: { x: 0, y: -1 } });
+		expect(run(game, 0.02)).toContain("call-cut");
+		wait(game, 1.2);
+		expect(others.some(advances)).toBe(false);
+	});
+});
+
+test("the oni king breaks the floor toward the character, wider with each step", () => {
+	let { game, king } = facing("oni-king");
+	Object.assign(game.hero, { x: king.x, y: 160 });
+	use(game, king, "floor-break");
+	wait(game, 1, () => mindOf(king).marks.length > 0);
+	let radii = mindOf(king).marks.map(({ radius }) => radius);
+	expect(radii.length).toBeGreaterThan(3);
+	expect(radii.at(-1)).toBeGreaterThan(radii[0]!);
+	expect(mindOf(king).marks.at(-1)!.y).toBeGreaterThan(king.y + 60);
+});
+
+test("the triton king brings fishmen, and the orc king orcs with crossbows", () => {
+	expect(kingOf("triton-king")!.court).toContain("fishman");
+	expect(kingOf("orc-king")!.court).toContain("orc-crossbow");
 });

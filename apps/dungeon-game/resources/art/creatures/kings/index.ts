@@ -15,8 +15,12 @@ import type { StyleCreature } from "../../styles/look";
 import { styleCreatureOf } from "../../styles/creatures";
 
 import { GOBLIN_KING } from "./goblin-king";
+import { HARPY_QUEEN } from "./harpy-queen";
 import { IMP_KING } from "./imp-king";
+import { LAMIA_QUEEN } from "./lamia-queen";
 import { LICH } from "./lich";
+import { LIZARDMAN_KING } from "./lizardman-king";
+import { ONI_KING } from "./oni-king";
 import { ORC_KING } from "./orc-king";
 import { RAT_KING } from "./rat-king";
 import { SLIME_KING } from "./slime-king";
@@ -37,6 +41,10 @@ export const KING_CREATURES: Readonly<Record<KingSpecies, StyleCreature>> = {
 	"orc-king": ORC_KING,
 	"imp-king": IMP_KING,
 	"wight-king": WIGHT_KING,
+	"harpy-queen": HARPY_QUEEN,
+	"lamia-queen": LAMIA_QUEEN,
+	"lizardman-king": LIZARDMAN_KING,
+	"oni-king": ONI_KING,
 };
 
 /** How a king or a monster of a style looks, or null for any other species. */
