@@ -170,7 +170,10 @@ export const GATE_CRAFT: StyleCraft<Glyphs> = {
 				if (hasMet || lit.time + seconds >= lit.lands) blowUp(game, foe, LIVE_BOMB_FUSE.blast);
 				return true;
 			},
-			/** Only water puts it out; fire makes it burn faster, and any other blow lights it and sends it rolling. */
+			/**
+			 * Only water puts it out; fire makes it burn faster, and any other blow lights it and sends it rolling. Only the
+			 * first blow gives it more time, so it always goes off.
+			 */
 			take(_game, foe, hit) {
 				if (isBlown(foe)) return wholeHit(hit);
 				if (hit.damage === "water" || hit.damage === "ice") {
@@ -182,7 +185,7 @@ export const GATE_CRAFT: StyleCraft<Glyphs> = {
 					light(foe, { least: 0, most: caught });
 					return null;
 				}
-				light(foe, { least: rolled, most: fuse });
+				light(foe, { least: ROLLING.has(foe) ? 0 : rolled, most: fuse });
 				let length = Math.hypot(hit.direction.x, hit.direction.y);
 				if (length === 0) return null;
 				let way = { x: hit.direction.x / length, y: hit.direction.y / length };

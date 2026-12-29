@@ -187,6 +187,17 @@ describe("the live bomb", () => {
 		);
 	});
 
+	test("goes off however often it is hit once its fuse is lit", () => {
+		let game = createFight([{ species: "live-bomb", at: { x: 80, y: 70 } }]);
+		let bomb = firstFoe(game);
+		let seen: string[] = [];
+		for (let blow = 0; blow < 12 && !seen.includes("burst"); blow++) {
+			strikeFrom(game, bomb, { from: { x: 160, y: 70 }, power: 1e9, damage: "slash" });
+			seen.push(...run(game, 0.4));
+		}
+		expect(seen).toContain("burst");
+	});
+
 	test("falls to water without a blast", () => {
 		let game = createFight([{ species: "live-bomb", at: { x: 80, y: 70 } }]);
 		strikeFrom(game, firstFoe(game), { from: { x: 160, y: 70 }, power: 1e9, damage: "water" });
