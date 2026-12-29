@@ -22,7 +22,7 @@ It gets smaller and quicker with each blow. Near the end it is no larger than an
 
 ## How to beat it
 
-Hit it after a leap, while it is flat on the floor. Do not let the small ones pile up: a swing that takes two or three of them is worth more than one more blow to the king. Ice hurts it more, and water less.
+Hit it after a leap, while it is flat on the floor. Do not let the small ones pile up: a swing that takes two or three of them is worth more than one more blow to the king. Ice hurts it more, and water and earth less.
 
 ## The slimes that beat you
 

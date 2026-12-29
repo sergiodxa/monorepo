@@ -22,7 +22,7 @@ Con cada golpe se vuelve más chico y más rápido. Cerca del final no es más g
 
 ## Cómo vencerlo
 
-Pegale después de un salto, mientras está aplastado contra el suelo. No dejes que se junten los chicos: un golpe que se lleva dos o tres vale más que otro golpe al rey. El hielo lo lastima más, y el agua menos.
+Pegale después de un salto, mientras está aplastado contra el suelo. No dejes que se junten los chicos: un golpe que se lleva dos o tres vale más que otro golpe al rey. El hielo lo lastima más, y el agua y la tierra menos.
 
 ## Los limos que te vencen
 

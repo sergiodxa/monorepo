@@ -64,7 +64,7 @@ export const SLIME_KING: King = {
 			},
 		],
 	},
-	nature: { weak: "ice", resists: ["water"] },
+	nature: { weak: "ice", resists: ["water", "earth"] },
 	court: [],
 	waits: 0,
 	realm: {},
