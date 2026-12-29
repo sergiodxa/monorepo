@@ -30,10 +30,10 @@ export const GOLEM_OF: Readonly<Partial<Record<StyleId, { kind: Golem; beside: F
 	crypt: { kind: "crystal-golem", beside: "haunted-sword" },
 };
 
-/** The groups of the Abyss: the one that breaks before the one that does not, and the soft one with the one of stone. */
+/** The groups of the Abyss: the one that breaks with the one that does not, and with the soft one. */
 const DEEP: ReadonlyArray<Party> = [
 	{ from: 1, species: ["iron-golem", "crystal-golem"] },
-	{ from: 1, species: ["golem", "mud-golem"] },
+	{ from: 1, species: ["mud-golem", "crystal-golem"] },
 ];
 
 /** The groups of golems of a floor by its style, with the floor of the stratum they are first met on. */
