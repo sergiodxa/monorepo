@@ -23,7 +23,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 
 ## Los que cambian el juego
 
-- **{{name cheats.lasting.life}}** te cura todo el tiempo, y **{{name cheats.lasting.mana}}** no se acaba nunca.
+- **{{name cheats.lasting.life}}** te cura todo el tiempo. Con **{{name cheats.lasting.stamina}}** nada de lo que hacés te cansa, y **{{name cheats.lasting.mana}}** no se acaba nunca.
 - **{{name cheats.lasting.rare}}**: todos son de otro color, con lo que eso deja. Mirá [[Cómo conseguir botín]].
 - Monedas y cristales.
 - **{{name cheats.floor.title}}**, el que quieras.

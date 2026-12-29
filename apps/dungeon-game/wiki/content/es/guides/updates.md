@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, a la noche
+
+**Nuevo**
+
+- Para quien haya encontrado los [[Trucos|trucos]], hay uno más que dura: {{name cheats.lasting.stamina}}. Correr, rodar, los golpes fuertes y aguantar con el escudo no cuestan nada, y la barra se pone dorada para avisarte.
+
 ## 29 de diciembre de 2026, a la tarde
 
 **Nuevo**

@@ -26,6 +26,7 @@ export default {
 	},
 	lasting: {
 		life: "Endless life",
+		stamina: "Endless stamina",
 		mana: "Endless mana",
 		rare: "Every foe is rare",
 	},

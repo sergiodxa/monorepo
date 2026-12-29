@@ -657,15 +657,16 @@ const ENDING = 3;
 
 /**
  * Draws the stamina as the share left of all the character can have, in red after being refused. While
- * a stamina potion lasts it is golden, over a line that gets shorter with the time left.
+ * nothing costs any it is golden, over a line that gets shorter with the time left of a potion.
  */
 export function drawEnergy(
 	context: CanvasRenderingContext2D,
-	{ effects: { stamina: full }, hero }: Pick<Game, "effects" | "hero">,
+	{ effects: { cost, stamina: full }, hero }: Pick<Game, "effects" | "hero">,
 	{ isTired, y }: { isTired: boolean; y: number },
 ): void {
 	let { stamina, tireless = 0 } = hero;
-	let isGolden = tireless > ENDING || (tireless > 0 && isBlinkOn(tireless));
+	let isEndless = tireless <= 0 && cost === 0;
+	let isGolden = isEndless || tireless > ENDING || (tireless > 0 && isBlinkOn(tireless));
 	let paints = isGolden ? ENERGY.tireless : ENERGY.usual;
 	drawBar(context, { ...BAR, y }, stamina / full, isTired ? ENERGY.tired : paints);
 	if (tireless <= 0) return;

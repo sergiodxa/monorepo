@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, at night
+
+**New**
+
+- For whoever found the [[Cheats|cheats]], there is one more that lasts: {{name cheats.lasting.stamina}}. Running, rolling, heavy blows and holding the shield cost nothing, and the bar turns golden to say so.
+
 ## 29 December 2026, in the afternoon
 
 **New**

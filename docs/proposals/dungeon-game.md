@@ -2336,7 +2336,7 @@ mythic.
   down, left, right, left, right, B, A. A gamepad ends it with its right and lower buttons, and a touch
   screen takes swipes and two taps.
 - Going to any floor, coins and crystals, attributes and level, changing god, learning any spell, endless
-  life, endless mana and only rare foes mark the playthrough for good. Hardcore does not allow them.
+  life, endless stamina, endless mana and only rare foes mark the playthrough for good. Hardcore does not allow them.
 - Giant heads and Game Boy colors only change how the game looks, and mark nothing.
 
 ## Economy

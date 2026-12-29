@@ -67,6 +67,21 @@ test.each(["wide", "sideways", "upright"] as const)(
 	},
 );
 
+test("the bar is golden and has no line under it while nothing ever costs stamina", () => {
+	let game = startGame(7);
+	let colors = () => {
+		let used = new Set<string>();
+		let context = { fillRect: () => used.add(context.fillStyle), fillStyle: "" };
+		drawEnergy(context as unknown as CanvasRenderingContext2D, game, { isTired: false, y: 0 });
+		return used;
+	};
+	let usual = colors();
+	game.cheat({ kind: "lasting", cheat: "stamina", isOn: true });
+	expect(colors()).not.toEqual(usual);
+	game.cheat({ kind: "lasting", cheat: "stamina", isOn: false });
+	expect(colors()).toEqual(usual);
+});
+
 test("the bar shows how long a stamina potion lasts, with a line that gets shorter", () => {
 	let { effects, hero } = startGame(7);
 	let lineAt = (tireless: number) => {

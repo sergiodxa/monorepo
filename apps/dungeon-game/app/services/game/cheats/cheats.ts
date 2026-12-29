@@ -39,9 +39,9 @@ export type Cheat =
 	| { kind: "purse"; of: keyof typeof PURSES }
 	/** Raises an attribute of the current level by a letter. */
 	| { kind: "attribute"; attribute: Attribute }
-	/** Goes up a level, as the god grants it after a mission. */
 	/** Every attribute at once, by a letter or up to the last one. */
 	| { kind: "attributes"; to: "next" | "top" }
+	/** Goes up a level, as the god grants it after a mission. */
 	| { kind: "level" }
 	| { kind: "god"; god: GodId }
 	/** Puts a spell in a slot, at a level. */
@@ -187,10 +187,11 @@ function teach(game: Game, { level, slot, spell }: Extract<Cheat, { kind: "spell
 	noteSpell(library, spell, { kind: "code" });
 }
 
-/** Keeps the lasting cheats working for a step: wounds close, the mana is full and every foe is rare. */
+/** Keeps the lasting cheats working for a step: wounds close, stamina and mana are full and every foe is rare. */
 export function stepCheats(game: Game): void {
-	let { life, mana, rare } = game.progress.cheats;
+	let { life, mana, rare, stamina } = game.progress.cheats;
 	if (life && game.hero.action.kind !== "fallen") game.hero.wounds = 0;
+	if (stamina) game.hero.stamina = game.effects.stamina;
 	if (mana) game.magic.restore(Infinity);
 	if (!rare || game.place !== "floor") return;
 	for (let { foes } of game.rooms) for (let foe of foes) makeRare(foe, game.floor);

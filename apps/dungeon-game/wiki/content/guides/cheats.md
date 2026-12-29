@@ -23,7 +23,7 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 
 ## The ones that change the game
 
-- **{{name cheats.lasting.life}}** heals you all the time, and **{{name cheats.lasting.mana}}** never runs out.
+- **{{name cheats.lasting.life}}** heals you all the time. With **{{name cheats.lasting.stamina}}** nothing you do tires you, and **{{name cheats.lasting.mana}}** never runs out.
 - **{{name cheats.lasting.rare}}**, with all they leave: see [[Finding loot]].
 - Coins and crystals.
 - **{{name cheats.floor.title}}**, whichever you want.

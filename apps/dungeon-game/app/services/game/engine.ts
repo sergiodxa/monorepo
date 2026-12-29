@@ -324,13 +324,13 @@ export class Game {
 		return this.place === "floor" ? this.#ways.describe() : null;
 	}
 
-	/** What the attributes, the armor, a foe's slowness, a potion and the place change right now. */
+	/** What the attributes, the armor, a foe's slowness, a potion, a cheat and the place change right now. */
 	get effects(): GrowthEffects {
 		let fitness = this.#fitness;
 		let { cost, recovery, speed } = conditionsOf(this);
 		let { slowed: slowness, tireless = 0 } = this.hero;
 		let slowed = slowness > 0 ? AILMENTS.slow : 1;
-		let effort = tireless > 0 ? 0 : 1;
+		let effort = tireless > 0 || this.progress.cheats.stamina ? 0 : 1;
 		return {
 			...fitness,
 			speed: fitness.speed * slowed * speed,

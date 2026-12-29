@@ -26,6 +26,7 @@ export default {
 	},
 	lasting: {
 		life: "Vida infinita",
+		stamina: "Estamina infinita",
 		mana: "Maná infinito",
 		rare: "Enemigos raros",
 	},

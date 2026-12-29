@@ -14,6 +14,7 @@ import { goHome, growthAt, readyProgress, startGame } from "~/app/test/game";
 import type { Game } from "../engine";
 import type { GodId } from "../types";
 
+import { FACINGS } from "../combat";
 import { newProgress, NO_CONTROLS } from "../engine";
 import { isBoss } from "../foes/bosses";
 import { levelOf } from "../growth/layers";
@@ -89,6 +90,18 @@ describe("the mark", () => {
 			progress: old,
 		});
 		expect(unwrap(await readSave(text)).progress.cheats).toEqual(noCheats());
+	});
+});
+
+test("a game saved before endless stamina has it off, and keeps the rest as it was", async () => {
+	let progress = readyProgress();
+	let { stamina: _, ...older } = { ...progress.cheats, used: true, life: true };
+	let old = { ...progress, cheats: older };
+	let text = JSON.stringify({ version: SAVE_VERSION, seed: 1, look: DEFAULT_LOOK, progress: old });
+	expect(unwrap(await readSave(text)).progress.cheats).toEqual({
+		...noCheats(),
+		used: true,
+		life: true,
 	});
 });
 
@@ -282,6 +295,52 @@ describe("the ones that last", () => {
 		}
 		expect(game.hero.action.kind).not.toBe("fallen");
 		expect(game.hero.wounds).toBe(0);
+	});
+
+	test.each([
+		["running", { ...NO_CONTROLS, run: true, move: { x: 1, y: 0 } }],
+		["heavy blows", { ...NO_CONTROLS, right: true }],
+		["the shield", { ...NO_CONTROLS, left: true }],
+	])("endless stamina: %s takes none of it", (_, controls) => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 1 });
+		for (let { foes } of game.rooms) foes.length = 0;
+		game.cheat({ kind: "lasting", cheat: "stamina", isOn: true });
+		for (let step = 0; step < 400; step++) {
+			let isPressed = step % 40 < 30;
+			game.step({ ...controls, right: controls.right && isPressed });
+			expect(game.hero.stamina).toBe(game.effects.stamina);
+		}
+	});
+
+	test("endless stamina: rolling over and over never tires", () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 1 });
+		for (let { foes } of game.rooms) foes.length = 0;
+		game.cheat({ kind: "lasting", cheat: "stamina", isOn: true });
+		game.takeEvents();
+		for (let step = 0; step < 400; step++) {
+			game.step({ ...NO_CONTROLS, dodge: step % 2 === 0, move: { x: 0, y: 1 } });
+		}
+		expect(game.takeEvents().map(({ kind }) => kind)).not.toContain("tired");
+		expect(game.hero.stamina).toBe(game.effects.stamina);
+	});
+
+	test("endless stamina: the shield holds the strongest blow, which breaks the guard without it", () => {
+		let blowOn = (isOn: boolean) => {
+			let game = play();
+			game.cheat({ kind: "floor", floor: 1 });
+			game.cheat({ kind: "lasting", cheat: "stamina", isOn });
+			for (let { foes } of game.rooms) foes.length = 0;
+			for (let step = 0; step < 60; step++) game.step({ ...NO_CONTROLS, left: true });
+			expect(game.hero.guard).not.toBeNull();
+			let { x, y } = FACINGS[game.hero.facing];
+			let landed = strikeHero(game, { power: 9999, direction: { x: -x, y: -y } });
+			return { landed, stamina: game.hero.stamina, full: game.effects.stamina };
+		};
+		let held = blowOn(true);
+		expect(held).toMatchObject({ landed: "blocked", stamina: held.full });
+		expect(blowOn(false).landed).not.toBe("blocked");
 	});
 
 	test("endless mana fills the bar at every step", () => {
