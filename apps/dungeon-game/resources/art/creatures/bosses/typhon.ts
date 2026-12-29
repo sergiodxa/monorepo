@@ -130,6 +130,106 @@ function drawMountain(
 	figure.mark(ball(x, y + 1.6, 7, 1.6, hot));
 }
 
+/**
+ * The mountain from the side, over the skin it grows out of: its slopes go down to the back without a step, and its
+ * foot ends in tongues of rock with the same light and shadow as the slopes over them.
+ */
+function drawSlopes(
+	figure: LargeFigure,
+	{ left, right, top: [x, y] }: Record<"left" | "right" | "top", Point>,
+	moment: Moment,
+): void {
+	/** A place of the foot, by how far it is from the left of it and how far the rock goes under that line. */
+	let foot = (share: number, under: number): Point => [
+		left[0] + (right[0] - left[0]) * share,
+		left[1] + (right[1] - left[1]) * share + under,
+	];
+	/** A place of a slope, by how far down it is. */
+	let down = (from: Point, to: Point, share: number, out = 0): Point => [
+		from[0] + (to[0] - from[0]) * share + out,
+		from[1] + (to[1] - from[1]) * share,
+	];
+	let [near, far]: [Point, Point] = [
+		[x - 9, y],
+		[x + 9, y],
+	];
+	let [lit, dark]: [Point, Point] = [
+		[x - 5, y + 3],
+		[x + 3, y + 3],
+	];
+	drawPlume(figure, [x, y + 1], moment);
+	figure.draw(
+		flat(
+			[
+				near,
+				lit,
+				dark,
+				far,
+				down(far, right, 0.45, -1.4),
+				down(far, right, 0.55, 0.6),
+				right,
+				foot(0.92, 7),
+				foot(0.82, 2),
+				foot(0.68, 11),
+				foot(0.54, 3),
+				foot(0.42, 9),
+				foot(0.3, 2),
+				foot(0.16, 8),
+				left,
+				down(near, left, 0.62, -0.8),
+				down(near, left, 0.52, 1.4),
+			],
+			"k",
+		),
+		flat(
+			[
+				dark,
+				far,
+				down(far, right, 0.45, -1.4),
+				down(far, right, 0.55, 0.6),
+				right,
+				foot(0.92, 7),
+				foot(0.82, 2),
+				foot(0.68, 11),
+				foot(0.6, 6),
+				down(dark, foot(0.6, 0), 0.6, 2.4),
+			],
+			"K",
+		),
+		flat(
+			[
+				near,
+				lit,
+				down(lit, foot(0.24, 0), 0.5, -1.6),
+				foot(0.24, 0),
+				foot(0.16, 8),
+				left,
+				down(near, left, 0.62, -0.8),
+				down(near, left, 0.52, 1.4),
+			],
+			"l",
+		),
+	);
+	let hot = moment.phase === 0 ? "e" : "d";
+	let runs: ReadonlyArray<ReadonlyArray<Point>> = [
+		[
+			[x - 1, y + 3],
+			down([x - 1, y], foot(0.42, 0), 0.4, -2),
+			down([x - 1, y], foot(0.42, 0), 0.62, 2),
+			foot(0.42, 0),
+		],
+		[
+			[x + 4, y + 3],
+			down([x + 4, y], foot(0.7, 0), 0.4, 2),
+			down([x + 4, y], foot(0.7, 0), 0.66, -1),
+		],
+		[down([x - 2, y], foot(0.34, 0), 0.6), down([x - 3, y], foot(0.24, 0), 0.76), foot(0.22, 0)],
+	];
+	for (let run of runs.slice(0, moment.isTired ? 1 : 2 + moment.phase))
+		figure.mark(limb(run, 2.2, 1.1, "f"), limb(run, 1.1, 0.5, hot));
+	figure.mark(ball(x, y + 1.6, 7, 1.6, hot));
+}
+
 /** Scales on the skin of a limb between two joints, in two rows. */
 function scalesOn([x, y]: Point, [toX, toY]: Point, wide: number): Shape[] {
 	let long = Math.hypot(toX - x, toY - y) || 1;
@@ -240,14 +340,18 @@ function drawLeg(figure: LargeFigure, hip: Point, [x, y]: Point, tones: string):
 	figure.mark(...[-4, 2, 8].map((across) => ball(x + across, y - 1.2, 1.9, 1.7, "i")));
 }
 
-/** Its tail, thick and short, which ends in a mace of rock. */
-function drawTail(figure: LargeFigure, places: ReadonlyArray<Point>): void {
+/** Its tail, thick and short, which ends in a mace of rock, with its spikes on one side of it or on the other. */
+function drawTail(figure: LargeFigure, places: ReadonlyArray<Point>, over: -1 | 1): void {
 	let line = lineOf(places);
 	let on = endOf(line);
 	figure.draw(
 		...alongOf(line, 1, (on, share, long) => [
 			flat(
-				[on(-long * 0.4, 6 - share * 4), on(-long * 0.6, 17 - share * 6), on(long * 0.4, 5)],
+				[
+					on(-long * 0.4, (6 - share * 4) * over),
+					on(-long * 0.6, (17 - share * 6) * over),
+					on(long * 0.4, 5 * over),
+				],
 				"k",
 			),
 		]),
@@ -336,21 +440,24 @@ function drawSide(figure: LargeFigure, moment: Moment): void {
 	let near = poised(at(16 - step * 5, -1), at(-24, 96), at(38, -2), moment);
 	let elbow = (fist: Point, out: number): Point =>
 		poised([fist[0] - 3 + out, fist[1] - 26], put(8 + out * 5, 76), put(34, 30), moment);
-	drawTail(figure, [
-		put(-32, 24),
-		at(-48, 13),
-		at(-60, 12 + struck * 4),
-		at(-67, 24 + step * 2 - (isTired ? 12 : 0)),
-	]);
+	drawTail(
+		figure,
+		[
+			put(-32, 24),
+			at(-48, 13),
+			at(-60, 12 + struck * 4),
+			at(-67, 24 + step * 2 - (isTired ? 12 : 0)),
+		],
+		-1,
+	);
 	drawLeg(figure, put(-22, 24), at(-14 + step * 4, 2), "bc");
-	drawMountain(figure, { top: put(-5, 98), foot: put(0, 42)[1], wide: [33, 29] }, moment);
 	drawArm(figure, [put(22, 52), elbow(far, 4), far], "bc", moment.phase > 0);
 	figure.draw(
 		ball(...put(-20, 30), 21, 18, "abc"),
 		ball(...put(-7, 38), 27, 18, "abc"),
 		ball(...put(8, 40), 25, 22, "abc"),
 	);
-	drawRoots(figure, [put(-28, 46), put(-15, 52), put(-3, 55), put(11, 58)]);
+	drawSlopes(figure, { top: put(-3, 98), left: put(-26, 47), right: put(17, 57) }, moment);
 	figure.mark(
 		...[
 			[-34, 32],
@@ -554,7 +661,7 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 	if (isBack) {
 		mountain();
 		drawRoots(figure, [put(-25, 34), put(-13, 32), put(0, 32), put(13, 32), put(25, 34)]);
-		drawTail(figure, [put(0, 22), put(4 + step, 10), at(18, 3), at(30 + struck * 5, 8 + step)]);
+		drawTail(figure, [put(0, 22), put(4 + step, 10), at(18, 3), at(30 + struck * 5, 8 + step)], 1);
 	}
 	if (!isBack || struck === 0) for (let side of [-1, 1]) arm(side);
 	if (!isBack) figure.head([still[0], still[1] + 6], () => drawFrontHead(figure, still, moment));
@@ -563,10 +670,9 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 /** It on the floor: the mountain is what stays, gone cold, over arms that no longer hold it. */
 function drawFallen(figure: LargeFigure, moment: Moment): void {
 	let still: Moment = { ...moment, isHurt: false, isTired: true, phase: 0, thrust: 0 };
-	drawTail(figure, [at(-26, 12), at(-44, 8), at(-56, 8), at(-66, 6)]);
-	drawMountain(figure, { top: at(-8, 68), foot: at(0, 16)[1], wide: [28, 27] }, still);
+	drawTail(figure, [at(-26, 12), at(-44, 8), at(-56, 8), at(-66, 6)], -1);
 	figure.draw(ball(...at(-16, 13), 24, 14, "abc"), ball(...at(12, 15), 22, 15, "abc"));
-	drawRoots(figure, [at(-29, 22), at(-17, 25), at(-4, 25), at(9, 27)]);
+	drawSlopes(figure, { top: at(-5, 68), left: at(-28, 21), right: at(15, 26) }, still);
 	drawArm(figure, [at(4, 16), at(-6, 6), at(-20, -3)], "abc", false);
 	figure.head(at(28, 10), () => drawSideHead(figure, at(35, 13), still));
 	drawArm(figure, [at(20, 14), at(30, 2), at(48, -4)], "abc", false);
