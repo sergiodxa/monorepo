@@ -1927,6 +1927,9 @@ What all sets share:
 - "Set" is a rarity of its own, beside legendary and mythic, with its own color and mark (Sergio's decision). As a
   mythic piece, one of a set never breaks and is never sold, so a set, once complete, is kept for good. A worn one
   loses some strength until it is repaired.
+- "Trophy" is one too (Sergio's decision): what a boss leaves once in a playthrough for the last blow it asks for.
+  It keeps its power and never breaks, as today, with a color and a mark of its own. The 11 of today stop being
+  legendary, and those a save holds change with it.
 - Alone, a piece of a set has no power: it is worth what a common piece of orichalcum is (Sergio's decision). A jewel,
   which stops no blow, has two simple properties instead (proposed).
 - Pieces of a set always fall from monsters (Sergio's decision). A god never gives one away, and neither do chests or
@@ -2010,33 +2013,33 @@ mythic, with the trophies apart: 75 found by luck, 11 trophies and 25 mythic one
 amulet are approved; the rest are proposed. As sets are a rarity of their own, no legendary piece has to become
 mythic.
 
-| Kind        | Piece                         | What it does                                                                                       |
-| ----------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
-| Dagger      | Daga de Medea                 | Hits harder whoever is poisoned, burning or slowed                                                 |
-| Short sword | Espada de Espartaco           | The more foes are around, the harder it hits                                                       |
-| Long sword  | Espada de Nuada               | The last blow of each chain dazzles whoever is around                                              |
-| Heavy sword | Joyosa                        | After it fells a foe, the next heavy blow costs no stamina                                         |
-| Hammer      | Maza del Dagda                | Every third foe it fells heals a little                                                            |
-| Spear       | Lanza de Don Quijote          | A blow at a run hits harder the longer the run was                                                 |
-| Trident     | Tridente de Tritón            | The last blow of each chain leaves a puddle that slows foes                                        |
-| Bow         | Arco de Robin Hood            | The second arrow in a row on the same foe splits the first and hits twice as hard                  |
-| Sling       | Honda de Ayar Cachi           | The last stone of each chain opens a crack ahead, which hurts whoever is on it                     |
-| Chakram     | Disco del Discóbolo           | The longer the throw is charged, the more foes it cuts                                             |
-| Cestus      | Puños de Enkidu               | A foe pushed into another one hurts it too                                                         |
-| Staff       | Bastón de Merlín              | After a great spell, the basic ones are free for some seconds                                      |
-| Scepter     | Cetro de Midas                | The last blow of each chain turns a foe into gold for a moment, and it leaves coins if it falls so |
-| Shield      | Escudo de Arturo              | After a timely block, the next blow is much stronger                                               |
-| Book        | Libro de las mil y una noches | When mana runs short, spells take stamina                                                          |
-| Orb         | Orbe de Morgana               | A spell goes through the first foe and carries on                                                  |
-| Skull       | Calavera de cristal           | An ally is born with a shield that stops the first blow                                            |
-| Horn        | Cuerno de Oberón              | A blow of an ally sometimes makes the foe dance                                                    |
-| Runestone   | Piedra de Rosetta             | The mark of a rune goes to a foe nearby too                                                        |
-| Mask        | Máscara de hierro             | Mana comes back faster while an illusion distracts a foe                                           |
-| Head        | Penacho de Moctezuma          | Without wounds, everything costs less stamina                                                      |
-| Body        | Cota de Beowulf               | Whoever wounds the character takes more from them for some seconds                                 |
-| Feet        | Botas del gato con botas      | The second of two rolls in a row costs no stamina                                                  |
-| Ring        | Anillo de Aladino             | The first potion of each floor is not spent                                                        |
-| Amulet      | Collar de Freya               | The first spell in each room costs nothing                                                         |
+| Kind        | Piece                         | What it does                                                                                                       |
+| ----------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Dagger      | Daga de Medea                 | Hits harder whoever is poisoned, burning or slowed                                                                 |
+| Short sword | Espada de Espartaco           | The more foes are around, the harder it hits                                                                       |
+| Long sword  | Espada de Nuada               | The last blow of each chain dazzles whoever is around                                                              |
+| Heavy sword | Joyosa                        | After it fells a foe, the next heavy blow costs no stamina for five seconds. If that one fells another, it goes on |
+| Hammer      | Maza del Dagda                | Every third foe it fells heals a little                                                                            |
+| Spear       | Lanza de Don Quijote          | A blow at a run hits harder the longer the run was                                                                 |
+| Trident     | Tridente de Tritón            | The last blow of each chain leaves a puddle that slows foes                                                        |
+| Bow         | Arco de Robin Hood            | The second arrow in a row on the same foe splits the first and hits twice as hard                                  |
+| Sling       | Honda de Ayar Cachi           | The last stone of each chain opens a crack ahead, which hurts whoever is on it                                     |
+| Chakram     | Disco del Discóbolo           | The longer the throw is charged, the more foes it cuts                                                             |
+| Cestus      | Puños de Enkidu               | A foe pushed into another one hurts it too                                                                         |
+| Staff       | Bastón de Merlín              | After a great spell, the basic ones are free for some seconds                                                      |
+| Scepter     | Cetro de Midas                | The last blow of each chain turns a foe into gold for a moment, and it leaves coins if it falls so                 |
+| Shield      | Escudo de Arturo              | After a timely block, the next blow is much stronger                                                               |
+| Book        | Libro de las mil y una noches | When mana runs short, spells take stamina                                                                          |
+| Orb         | Orbe de Morgana               | A spell goes through the first foe and carries on                                                                  |
+| Skull       | Calavera de cristal           | An ally is born with a shield that stops the first blow                                                            |
+| Horn        | Cuerno de Oberón              | A blow of an ally sometimes makes the foe dance                                                                    |
+| Runestone   | Piedra de Rosetta             | The mark of a rune goes to a foe nearby too                                                                        |
+| Mask        | Máscara de hierro             | Mana comes back faster while an illusion distracts a foe                                                           |
+| Head        | Penacho de Moctezuma          | Without wounds, everything costs less stamina                                                                      |
+| Body        | Cota de Beowulf               | Whoever wounds the character takes more from them for some seconds                                                 |
+| Feet        | Botas del gato con botas      | The second of two rolls in a row costs no stamina                                                                  |
+| Ring        | Anillo de Aladino             | The first potion of each floor is not spent                                                                        |
+| Amulet      | Collar de Freya               | The first spell in each room costs nothing                                                                         |
 
 ## Carrying things
 
