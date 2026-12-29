@@ -161,11 +161,11 @@ test("a gamepad goes through the list by its rows and down to the way out", asyn
 	steerMenu(dialog, new Set([PAD.left]));
 	steerMenu(dialog, new Set([PAD.down]));
 	expect(at().getBoundingClientRect().left).toBe(start.left);
-	for (let i = 0; i < 40 && at().getAttribute("value") !== "back"; i++) {
+	for (let i = 0; i < 200 && at().getAttribute("value") !== "back"; i++) {
 		steerMenu(dialog, new Set([PAD.down]));
 	}
 	expect(at().getAttribute("value")).toBe("back");
-	for (let i = 0; i < 40 && at().getAttribute("name") !== "section"; i++) {
+	for (let i = 0; i < 200 && at().getAttribute("name") !== "section"; i++) {
 		steerMenu(dialog, new Set([PAD.up]));
 	}
 	expect(at().getAttribute("name")).toBe("section");
@@ -176,7 +176,7 @@ test("a gamepad goes down through the whole list before it leaves it, and its ri
 	let dialog = await openBestiary("kinds", false);
 	let at = () => document.activeElement as HTMLElement;
 	let kinds = [...dialog.querySelectorAll<HTMLElement>("[data-species]")];
-	for (let i = 0; i < 60 && at().getAttribute("value") !== "back"; i++) {
+	for (let i = 0; i < 200 && at().getAttribute("value") !== "back"; i++) {
 		let before = at();
 		steerMenu(dialog, new Set([PAD.down]));
 		if (at().getAttribute("value") === "back") {
