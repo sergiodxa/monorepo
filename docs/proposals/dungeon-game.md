@@ -1931,7 +1931,7 @@ They fall from monsters, rarely, from floor 10 on (the floor is proposed). The s
 and the pieces of the character's own god fall more often than those of the rest (Sergio's decision; three times as
 often, proposed).
 
-The three that leave the legendary ones leave a place each, and Sergio asked for new pieces to fill them (proposed):
+The three that leave the legendary ones leave a place each, and Sergio asked for new pieces to fill them, and approved these:
 
 | Kind   | New legendary piece | From                                                                      | What it does                                                                   |
 | ------ | ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
