@@ -1886,7 +1886,8 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 ### Sets
 
 Sergio's idea, on 2026-12-29: pieces that belong together and give something more when they are worn at once. They
-want one for each god, so every way of playing has its own, one for each dragon and one for each king. What follows is
+want one for each god, so every way of playing has its own, one for each dragon and one for each king. Sets by legend, made of pieces with a name from the same tale, were
+proposed and left out by them. What follows is
 the whole design, proposed and waiting for their changes. Names are the Spanish ones; the English come once they are
 settled.
 
@@ -1895,17 +1896,21 @@ What all sets share:
 - A set gives its power only when it is complete (Sergio's decision), and that power changes how the character plays.
 - Every piece of a set is mythic (Sergio's decision), so none ever breaks and a set, once complete, is kept for good.
   As any mythic piece, a worn one loses some strength until it is repaired.
+- Pieces of a set always fall from monsters (Sergio's decision). A god never gives one away, and neither do chests
+  or shops.
 - Loose good pieces stay worth wearing: a set is one way to play and never the only one.
 - A set adds to the blessing of a god and never repeats it, so it is of use to who follows another.
 - There is one place for a ring or an amulet, so no set asks for both.
 - Its pieces have properties and a material like any other, and the smith improves them, so a set found early is not
   left behind.
-- The inventory says which pieces are owned, which are missing and what each step gives. A complete outfit shows on
+- The inventory says which pieces are owned, which are missing and what the complete set gives. A complete outfit shows on
   the character.
 
 **By god.** Head, body and feet. Three complete it, and a piece with a name that belongs to the god counts as any one
-of them. The character's own god gives the three, one at a time, as they rise in level; those of the other gods turn
-up in chests from floor 10.
+of them. Three of the named ones are legendary now and become mythic, also in a save that already holds one: the Hammer of
+Hephaestus, the Sling of Illapa and the Magatama.
+
+They fall from monsters, rarely, from floor 10 on (the floor is proposed). The stronger the monster, the more likely.
 
 | God        | Set             | Head, body and feet                                                    | Also counts                      | Complete                                                                                   |
 | ---------- | --------------- | ---------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -1931,8 +1936,9 @@ up in chests from floor 10.
 | Illapa     | El relámpago    | Vincha del relámpago, Túnica brillante, Sandalias de la lluvia         | Sling of Illapa                  | The last leap comes back to the first foe                                                  |
 | Amaterasu  | El amanecer     | Diadema del amanecer, Manto del sol, Sandalias de la mañana            | Magatama                         | A foe that falls by light bursts into a flash that blinds the rest                         |
 
-**By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three
-victories complete it.
+**By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three victories complete it. For Fafnir, the
+helm is the Helm of Fafnir that exists today (its set is proposed, as the treasure of Fafnir went away with the
+legends).
 
 | Dragon    | Pieces                            | Complete                                                         |
 | --------- | --------------------------------- | ---------------------------------------------------------------- |
@@ -1941,6 +1947,7 @@ victories complete it.
 | Lindorm   | Casco, Coraza y Botas de Lindorm  | Blows slow                                                       |
 | Nidhogg   | Casco, Coraza y Botas de Nidhogg  | A foe hit in the dark loses sight of the character for a moment  |
 | Ladon     | Casco, Coraza y Botas de Ladón    | The last blow of each chain brings up sprouts that hold the feet |
+| Fafnir    | Yelmo, Coraza y Botas de Fafnir   | Now and then a charged attack breathes fire as the dragon does   |
 
 **By king.** The crown, worn on the head, and a jewel. The two are the whole set, so it goes together with the body and
 the feet of a god or a dragon. A king leaves the crown the first time it falls and the jewel in a later one.
@@ -1961,17 +1968,6 @@ the feet of a god or a dragon. A king leaves the crown the first time it falls a
 | Imp king       | Corona de llamas, Anillo de humo         | After a wound, the character comes out on the other side of the room |
 | Wight king     | Corona helada, Amuleto del invierno      | A cold around the character slows whoever comes near                 |
 | Oni king       | Corona de cuernos, Amuleto del garrote   | A charged attack splits the ground ahead                             |
-
-**By legend.** Pieces with a name that exist today and are found as always. Seven that are legendary now become mythic,
-since they belong to a set: Gram, the Scepter of Osiris, the Crown of Ra, the Shield of Ajax, the Hammer of
-Hephaestus, the Sling of Illapa and the Magatama. One that a save already holds becomes mythic too.
-
-| Set                    | Pieces                                                      | Complete                                                       |
-| ---------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
-| Perseus                | Harpe, Aegis, Talaria                                       | A timely block turns the attacker to stone for a moment        |
-| The treasure of Fafnir | Gram, Helm of Fafnir, Scale of Fafnir                       | Now and then a charged attack breathes fire as the dragon does |
-| The sun of Egypt       | Scepter of Osiris, Book of Thoth, Crown of Ra, Eye of Horus | The first ally that falls on each floor comes back             |
-| Troy                   | Armor of Achilles, Shield of Ajax                           | Blocking leaves the character standing firm against any push   |
 
 ## Carrying things
 
