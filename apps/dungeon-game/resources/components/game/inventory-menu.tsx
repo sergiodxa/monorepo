@@ -22,6 +22,7 @@ import { BAGS } from "~/app/services/game/balance";
 import { isBurdened, twoHanderOf } from "~/app/services/game/gear";
 import { capacityOf } from "~/app/services/game/inventory";
 import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
+import { setsBegun } from "~/app/services/play/set-book";
 
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
@@ -181,6 +182,18 @@ export function InventoryMenu(handle: Handle<InventoryMenu.Props>) {
 						{isBurdened(gear) ? (
 							<p mix={css({ margin: "0", color: INK.quiet })}>{t("belongings.burden")}</p>
 						) : null}
+						{setsBegun(progress).length === 0 ? null : (
+							<div
+								mix={css({
+									position: "absolute",
+									insetInlineEnd: "0",
+									insetBlockEnd: px(16),
+									[NARROW]: { insetInline: "0 auto", insetBlockEnd: "0" },
+								})}
+							>
+								<Choice intent="sets">{t("sets.title")}</Choice>
+							</div>
+						)}
 						<Back>{t("belongings.back")}</Back>
 						<Rule />
 					</div>

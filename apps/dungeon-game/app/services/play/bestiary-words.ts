@@ -24,6 +24,7 @@ import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { isHomeless } from "~/app/services/game/foes/guardian";
 import { statsOf } from "~/app/services/game/foes/state";
 import { isKing } from "~/app/services/game/kings/kinds";
+import { piecesOf } from "~/app/services/game/sets/kinds";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOn } from "~/app/services/game/veterans/veterans";
 import { nextStratum, strataOf, stratumOf } from "~/app/services/game/world/strata";
@@ -276,6 +277,13 @@ function spotsLines(t: I18n["t"], progress: Progress, species: FoeSpecies): Spot
 	}));
 }
 
+/** What a kind leaves of its set, told once one of them has fallen. */
+function keepsText(t: I18n["t"], beaten: number, species: FoeSpecies): string[] {
+	if (beaten === 0 || !isKing(species)) return [];
+	let pieces = piecesOf(species).map((piece) => t(`items.uniques.${piece}`));
+	return [t("sets.drops", { pieces: pieces.join(", ") })];
+}
+
 /** The page of a kind, as far as the character knows it. */
 export function kindPage(
 	t: I18n["t"],
@@ -309,7 +317,7 @@ export function kindPage(
 		species,
 		known,
 		name,
-		about: [...bossTitle(t, species), ...seen, ...said],
+		about: [...bossTitle(t, species), ...seen, ...said, ...keepsText(t, page.beaten, species)],
 		beaten: t("bestiary.page.beaten", { count: page.beaten }),
 		nature,
 		rumors,

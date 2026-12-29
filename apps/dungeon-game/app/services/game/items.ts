@@ -8,6 +8,7 @@
 
 import type { OwnShares } from "./balance";
 import type { Attributes } from "./progress";
+import type { SetPieceId } from "./sets/kinds";
 import type {
 	AccessoryItem,
 	ArmorSlot,
@@ -46,6 +47,7 @@ import {
 } from "./balance";
 import { SPELLBOOK } from "./magic/spells";
 import { ATTRIBUTES, powerFrom } from "./progress";
+import { jewelOf, partsOf, pieceIn, SETS } from "./sets/kinds";
 import { BRANCH_OBJECTS } from "./types";
 
 /** The materials of the blades and heads of most weapons, from the starting one to the best. */
@@ -77,11 +79,17 @@ export const SHIELD_MATERIALS = ["wood", ...METALS] as const;
 /** The materials armor is made of. */
 export const ARMOR_MATERIALS = ["leather", ...METALS] as const;
 
+/** What a piece of a set is. */
+type SetShape = { rarity: "set" } & (
+	| { type: "armor"; slot: ArmorSlot }
+	| { type: "accessory"; shape: AccessoryItem["shape"] }
+);
+
 /** What each piece with a name is, and its rarity. */
 export const UNIQUE_PIECES: Readonly<
 	Record<
 		UniqueId,
-		{ rarity: "legendary" | "mythic" | "trophy" } & (
+		{ rarity: "legendary" | "mythic" | "set" | "trophy" } & (
 			| { type: "weapon"; weapon: WeaponKind }
 			| { type: "shield" }
 			| { type: "armor"; slot: ArmorSlot }
@@ -201,7 +209,21 @@ export const UNIQUE_PIECES: Readonly<
 	puss: { rarity: "legendary", type: "armor", slot: "feet" },
 	aladdin: { rarity: "legendary", type: "accessory", shape: "ring" },
 	freya: { rarity: "legendary", type: "accessory", shape: "amulet" },
+	...setShapes(),
 };
+
+/** What each piece of a set is. */
+function setShapes(): Record<SetPieceId, SetShape> {
+	let shapes = SETS.flatMap((set) =>
+		partsOf(set).map((part): [SetPieceId, SetShape] => [
+			pieceIn(set, part),
+			part === "jewel"
+				? { rarity: "set", type: "accessory", shape: jewelOf(set) }
+				: { rarity: "set", type: "armor", slot: part },
+		]),
+	);
+	return Object.fromEntries(shapes) as Record<SetPieceId, SetShape>;
+}
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */
 export function isTrophy({ unique }: Pick<Equipment, "unique">): boolean {

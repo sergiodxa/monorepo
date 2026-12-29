@@ -41,7 +41,7 @@ import { rhythmOf } from "./magic/branches/body/fight";
 import { leaveTrace } from "./magic/branches/runes/craft";
 import { move } from "./movement";
 import { featsOf, isBlowFree, isPotionKept, isRollFree, noteRun } from "./named/feats";
-import { powerOfPiece } from "./named/named";
+import { happen, powerOfPiece } from "./named/named";
 import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
 import { advance, isFinisher, stepFor } from "./weapons/chain";
@@ -339,6 +339,10 @@ function draw(
 	if (isHeld || action.time < least) return;
 	let step = stepOfDraw(game, action);
 	loose(game, action, shot, drawn(shot, action.time));
+	if (action.time >= full) {
+		let power = powerWith(game, action.hand, shot.power.full);
+		happen(game, "charged", { power, way: hero.aim ?? FACINGS[hero.facing] });
+	}
 	hero.action = { ...action, kind: "swing", time: 0, step, struck: new Set() };
 	let { hand, weapon } = action;
 	let { kept = hand } = heldIn(game.progress.gear, hand) ?? {};
@@ -411,6 +415,10 @@ function unleash(game: Game, hand: Hand, weapon: Melee): boolean {
 	hero.action = action;
 	game.swings++;
 	aimThrust(game, charged);
+	happen(game, "charged", {
+		power: powerWith(game, hand, charged.power),
+		way: hero.aim ?? FACINGS[hero.facing],
+	});
 	game.emit("spin", hero);
 	return true;
 }
@@ -562,7 +570,9 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 			let by: Vector = { x: action.direction.x * distance, y: action.direction.y * distance };
 			move(game.room, hero, by);
 			hero.rolled = 0;
-			if (action.time >= dodgeTime(game)) hero.action = { kind: "free" };
+			if (action.time < dodgeTime(game)) break;
+			hero.action = { kind: "free" };
+			happen(game, "landing", { power: powerWith(game, "right", 1) });
 			break;
 		}
 		case "drink":

@@ -13,7 +13,7 @@ import type { Hand, Item, Progress, Slot } from "~/app/services/game/types";
 
 import { otherHand } from "~/app/services/game/gear";
 import { canEquip, equip, findItem, swapHands, unequip } from "~/app/services/game/inventory";
-import { isStack, isTwoHanded, needsHand, slotsOf } from "~/app/services/game/items";
+import { isEquipment, isStack, isTwoHanded, needsHand, slotsOf } from "~/app/services/game/items";
 
 import type { HandChoice } from "./hand-choice";
 import type { Play } from "./play";
@@ -23,6 +23,7 @@ import { improveOption } from "./gem-words";
 import { handChoices, handOf } from "./hand-choice";
 import { holdingOf } from "./item-words";
 import { itemName } from "./items";
+import { setNotes } from "./set-book";
 
 /** Something that can be done with the item chosen: the `intent` of its button, and what it says. */
 export interface ItemAction {
@@ -81,6 +82,7 @@ export class Belongings {
 		let { item, place } = found;
 		let gems = improveOption(t, engine, item);
 		notes.push(...gems.notes);
+		if (isEquipment(item)) notes.push(...setNotes(t, progress, item.unique));
 		if ("slot" in place) {
 			let reason = canTakeOff(progress, place.slot, isCalm);
 			if (reason === null) actions.push({ intent: "take-off", text: t("belongings.takeOff") });

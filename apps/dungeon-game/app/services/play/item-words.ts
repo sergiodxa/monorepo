@@ -34,7 +34,9 @@ import {
 	slotsOf,
 	worthOfOwn,
 } from "~/app/services/game/items";
+import { isLone } from "~/app/services/game/named/powers";
 import { isPriceless, isWanted, pricesOf } from "~/app/services/game/prices";
+import { setOf } from "~/app/services/game/sets/kinds";
 
 import { itemName } from "./items";
 
@@ -109,7 +111,11 @@ function factsOf(t: I18n["t"], item: Item): string {
 	if (focus !== null) {
 		facts.push(...focusFacts(t, focus));
 	}
-	if (item.unique !== null) facts.push(t(`belongings.uniques.${item.unique}`));
+	let set = setOf(item.unique);
+	if (set !== null) {
+		facts.push(t("sets.part", { set: t(`sets.names.${set}`) }));
+		facts.push(t("sets.whole", { gives: t(`sets.gives.${set}`) }));
+	} else if (isLone(item.unique)) facts.push(t(`belongings.uniques.${item.unique}`));
 	if (isPriceless(item)) facts.push(t("belongings.priceless"));
 	else if (!isWanted(item)) facts.push(t("belongings.gift"));
 	return facts.join(" ");

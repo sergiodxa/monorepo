@@ -13,7 +13,7 @@ import type { Hand, Hero } from "../types";
 import { UNIQUE } from "../balance";
 import { SPELLBOOK } from "../magic/spells";
 
-import { inUse, powerOfPiece, powerWith } from "./using";
+import { powerOfPiece, powerWith } from "./using";
 
 /** What the powers in use remember. */
 export interface Feats {
@@ -37,6 +37,10 @@ export interface Feats {
 	isRollFree: boolean;
 	/** The last swing that left something on the floor, which it does once however many foes it reaches. */
 	placed: number | null;
+	/** Seconds until each answer that needs a rest is ready again, by who gives it. */
+	rests: Map<string, number>;
+	/** The foes that fell without coins since the last that left some. */
+	unpaid: number;
 }
 
 /** What the powers remember of the character, which begins empty. */
@@ -52,6 +56,8 @@ export function featsOf(hero: Hero): Feats {
 		beats: 0,
 		isRollFree: false,
 		placed: null,
+		rests: new Map(),
+		unpaid: 0,
 	};
 	return hero.feats;
 }
@@ -61,6 +67,7 @@ export function stepFeats({ hero }: Game, seconds: number): void {
 	let feats = featsOf(hero);
 	feats.eased = Math.max(0, feats.eased - seconds);
 	feats.flowing = Math.max(0, feats.flowing - seconds);
+	for (let [name, left] of feats.rests) feats.rests.set(name, Math.max(0, left - seconds));
 	if (feats.countering !== null && (feats.countering.left -= seconds) <= 0) feats.countering = null;
 }
 
@@ -142,11 +149,6 @@ export function closeWound(
 	feats.closed = 0;
 	hero.wounds--;
 	return true;
-}
-
-/** Whether some piece in use does something with the hits of the allies. */
-export function hasBeat({ progress }: Game): boolean {
-	return inUse(progress.gear).some(({ power }) => power.edges?.some(({ beat }) => beat) === true);
 }
 
 /** The seconds a blow has to answer a well-timed block. */

@@ -20,7 +20,7 @@ import { hurt } from "../strikes";
 import { leave, stun } from "../weapons/effects";
 
 /** What each one looks like. */
-export type WorkingKind = "puddle" | "crack" | "wave";
+export type WorkingKind = "puddle" | "crack" | "wave" | "splash";
 
 /** The numbers of what a power leaves. */
 export interface Leaves {

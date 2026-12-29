@@ -272,6 +272,7 @@ function fade(foe: Foe, seconds: number): void {
 	mind.lost = Math.max(0, mind.lost - seconds);
 	mind.gilded = Math.max(0, mind.gilded - seconds);
 	mind.dancing = Math.max(0, mind.dancing - seconds);
+	mind.bound = Math.max(0, mind.bound - seconds);
 	comeRound(foe, seconds);
 	calm(foe, seconds);
 	for (let [move, left] of mind.cooldowns) mind.cooldowns.set(move, Math.max(0, left - seconds));
@@ -399,6 +400,7 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 		stepRites(game, foe, seconds);
 	}
 	if (foe.action.kind !== "yield") separate(game, foe);
+	if (mindOf(foe).bound > 0) Object.assign(foe, from);
 	holdBack(game, foe, from, seconds);
 	if (isGreat && foe.action.kind !== "yield") standClear(game, foe, seconds);
 	stepMarks(game, foe, seconds);

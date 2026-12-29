@@ -161,6 +161,8 @@ export interface FoeMind {
 	/** Seconds left turned to gold, and seconds left dancing. */
 	gilded: number;
 	dancing: number;
+	/** Seconds left without leaving the place it stands on. */
+	bound: number;
 }
 
 /** A mind with nothing in it yet. */
@@ -217,6 +219,7 @@ export function createMind(
 		faced: 0,
 		gilded: 0,
 		dancing: 0,
+		bound: 0,
 	};
 }
 

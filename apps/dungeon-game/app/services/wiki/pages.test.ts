@@ -14,7 +14,9 @@ import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { SKILL_IDS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
 import { SPELLS } from "~/app/services/game/magic/spells";
-import { GODS, WEAPON_KINDS } from "~/app/services/game/types";
+import { isLone } from "~/app/services/game/named/powers";
+import { SET_PIECES } from "~/app/services/game/sets/kinds";
+import { GODS, UNIQUES, WEAPON_KINDS } from "~/app/services/game/types";
 import { RULES } from "~/app/services/game/world/balance";
 import { stratumOfStyle } from "~/app/services/game/world/strata";
 import { LAIR_STYLE, STRATA } from "~/app/services/game/world/types";
@@ -119,9 +121,10 @@ test("everybody with a name and every named piece of the game has a page", () =>
 	let { economy, items, people, story, trade } = WORDS.es.game;
 	let keepers = [...Object.values(trade.keepers), ...Object.values(economy.keepers)];
 	let names = [...Object.values(people), ...keepers].map(({ name }) => name);
-	for (let name of [...names, story.name, ...Object.values(items.uniques)]) {
-		expect(titles, name).toContain(name);
-	}
+	let lone = UNIQUES.filter(isLone).map((id) => items.uniques[id]);
+	for (let name of [...names, story.name, ...lone]) expect(titles, name).toContain(name);
+	let sets = pageAt("equipment/sets", "es").body;
+	for (let piece of SET_PIECES) expect(sets, piece).toContain(items.uniques[piece]);
 });
 
 test("every fragment and every secret of the Guild is told in the wiki", () => {

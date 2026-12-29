@@ -14,7 +14,7 @@ infobox:
           value: "×{{fight.RARITY.legendary.price}} lo que una común"
 ---
 
-Esta pieza legendaria es un par de [[Cestus|cestus]]. Empuja más lejos, y un enemigo empujado contra otro también lo lastima.
+Esta pieza legendaria es un par de [[Cesto|cestos]]. Empuja más lejos, y un enemigo empujado contra otro también lo lastima.
 
 Quien está en el camino recibe el {{percent fight.UNIQUE.enkidu.flings.share}} del golpe.
 

@@ -52,6 +52,7 @@ export default {
 		fury: "Desde la mitad de su vida, a veces, cuando ya volvió",
 	},
 	rows: {
+		set: "Su conjunto",
 		weak: "Débil a",
 		resists: "Resiste",
 		immune: "Inmune a",
@@ -373,6 +374,9 @@ export default {
 	yes: "Sí",
 	fists: "Puños",
 	columns: {
+		owner: "De quién",
+		pieces: "Piezas",
+		complete: "Completo",
 		feat: "Hazaña",
 		times: "Veces",
 		damage: "Tipo",

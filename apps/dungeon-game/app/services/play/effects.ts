@@ -200,6 +200,13 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: "#ffd35a",
 	},
 	dancing: { bits: { count: 8, paints: ["#ffe070", "#ff9cd0"], speed: 60, weight: -50 } },
+	bound: {
+		bits: { count: 9, paints: ["#c8f07c", "#5c9c3c", "#2c5428"], speed: 50 },
+		ring: "#8cc850",
+	},
+	escaped: {
+		bits: { count: 14, paints: ["#e8dce8", "#a08ca8", "#5c4c68"], speed: 80, weight: -40 },
+	},
 	coins: {
 		bits: { count: 16, paints: ["#fff4c0", "#f4c44c", "#b87c28"], speed: 130, weight: 200 },
 	},

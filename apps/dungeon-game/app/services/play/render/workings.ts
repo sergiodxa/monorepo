@@ -98,6 +98,23 @@ function drawWave({ context }: Brush, working: Working): void {
 	context.restore();
 }
 
+/** Draws the water that jumps in a ring from where the character lands. */
+function drawSplash({ context }: Brush, working: Working): void {
+	let { leaves, time, x, y } = working;
+	let share = Math.min(1, time / leaves.lasts);
+	context.save();
+	context.globalAlpha = 1 - share * 0.7;
+	for (let drop = 0; drop < 18; drop++) {
+		let turn = (drop / 18) * Math.PI * 2;
+		let far = leaves.radius * (0.35 + 0.65 * share) - (drop % 3) * 2;
+		let rise = Math.sin(share * Math.PI) * (5 + (drop % 3) * 3);
+		let at = { x: x + Math.cos(turn) * far, y: y + Math.sin(turn) * far * 0.7 - rise };
+		context.fillStyle = WATER[drop % 3]!;
+		context.fillRect(snap(at.x) - 1, snap(at.y) - 1, 2, drop % 2 === 0 ? 3 : 2);
+	}
+	context.restore();
+}
+
 /** What the powers left in the room, each to draw at its turn. */
 export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
 	return game.workings.map((working): Standing => {
@@ -111,6 +128,8 @@ export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
 				return { y: FLOOR, draw: () => drawCrack(brush, working) };
 			case "wave":
 				return { y, draw: () => drawWave(brush, working) };
+			case "splash":
+				return { y: FLOOR, draw: () => drawSplash(brush, working) };
 		}
 	});
 }

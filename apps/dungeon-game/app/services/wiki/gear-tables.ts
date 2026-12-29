@@ -8,6 +8,7 @@
 
 import { markdownTable } from "@sdxc/wiki";
 
+import type { LoneId } from "~/app/services/game/named/powers";
 import type { EffectId, PartKind, Rarity, UniqueId } from "~/app/services/game/types";
 
 import {
@@ -43,6 +44,7 @@ import {
 	SHIELD_MATERIALS,
 	UNIQUE_PIECES,
 } from "~/app/services/game/items";
+import { KINGS } from "~/app/services/game/kings/kinds";
 import {
 	effectsFor,
 	kindOf,
@@ -52,7 +54,9 @@ import {
 } from "~/app/services/game/loot";
 import { namesInUse, objectsInUse } from "~/app/services/game/magic/objects";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
+import { isLone } from "~/app/services/game/named/powers";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
+import { piecesOf } from "~/app/services/game/sets/kinds";
 import { newProgress } from "~/app/services/game/start";
 import { itemPrice } from "~/app/services/game/trade";
 import {
@@ -326,6 +330,11 @@ const KIND_ORDER = [
 	"amulet",
 ] as const;
 
+/** The pieces that have a power by themselves, which are all but the ones of a set. */
+function loneNames(): LoneId[] {
+	return namesInUse().filter(isLone);
+}
+
 /** Puts the pieces with a name in the order of their kinds. */
 function byKind(one: UniqueId, other: UniqueId): number {
 	let placeOf = (id: UniqueId) => KIND_ORDER.indexOf(kindOf(UNIQUE_PIECES[id]));
@@ -333,12 +342,12 @@ function byKind(one: UniqueId, other: UniqueId): number {
 }
 
 /** The pieces with a name. The mythic ones and the trophies have tables of their own, which a text can hide. */
-function namedTable(belongs: (id: UniqueId) => boolean, { words }: Writing): string {
+function namedTable(belongs: (id: LoneId) => boolean, { words }: Writing): string {
 	let { columns } = words.wiki;
 	let { kinds, uniques } = words.game.items;
 	return markdownTable(
 		[columns.name, columns.piece, columns.does],
-		namesInUse()
+		loneNames()
 			.filter(belongs)
 			.sort(byKind)
 			.map((id) => {
@@ -361,6 +370,22 @@ export function mythicTable(writing: Writing): string {
 /** The trophies of the bosses. */
 export function trophiesTable(writing: Writing): string {
 	return namedTable((unique) => isTrophy({ unique }), writing);
+}
+
+/** The sets of the kings and queens: whose each one is, its pieces and what it does complete. */
+export function kingSetsTable({ words }: Writing): string {
+	let { columns } = words.wiki;
+	let { items, sets } = words.game;
+	return markdownTable(
+		[columns.owner, columns.pieces, columns.complete],
+		KINGS.map((king) => [
+			linkTo(words, king),
+			piecesOf(king)
+				.map((piece) => items.uniques[piece])
+				.join(", "),
+			sets.gives[king],
+		]),
+	);
 }
 
 /** The bags the Guild sells. */

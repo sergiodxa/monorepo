@@ -195,6 +195,11 @@ export class Notices {
 		if (trophy !== undefined)
 			this.#won = () =>
 				this.#play.t("story.notices.trophy", { item: itemName(this.#play.t, trophy) });
+		let piece = events.find(({ kind }) => kind === "set-piece")?.item;
+		if (piece !== undefined) {
+			this.#won = () =>
+				this.#play.t("story.notices.setPiece", { item: itemName(this.#play.t, piece) });
+		}
 		let isAnswered = events.some(({ kind }) => kind === "answered");
 		if (isAnswered) this.#won = () => this.#play.t("world.notices.answered");
 		let found = events
@@ -213,7 +218,7 @@ export class Notices {
 			let mornings = morningTexts(this.#play.t, events);
 			return [told.main(), ...mornings, told.job()].filter((text) => text !== "");
 		};
-		if (trophy === undefined && !isAnswered && news().length === 0) return;
+		if (trophy === undefined && piece === undefined && !isAnswered && news().length === 0) return;
 		let won = this.#won;
 		this.say(() => {
 			let texts = won === null ? news() : [won(), ...news()];

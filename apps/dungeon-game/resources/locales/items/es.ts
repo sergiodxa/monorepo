@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { SET_PIECE_NAMES } from "../sets/es";
+
 export default {
 	/** How the material and the kind of a piece make its name. */
 	made: "{$kind} de {$material}",
@@ -221,5 +223,6 @@ export default {
 		puss: "Botas del gato con botas",
 		aladdin: "Anillo de Aladino",
 		freya: "Collar de Freya",
+		...SET_PIECE_NAMES,
 	},
 };

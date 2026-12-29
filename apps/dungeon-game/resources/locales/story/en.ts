@@ -71,6 +71,7 @@ export default {
 		golden: "A golden slime! Hunt it down before it sinks.",
 		bossGone: "The stairs are free. It will be back in some days.",
 		trophy: "That was the blow it was waiting for. It left you its trophy: {$item}.",
+		setPiece: "It left a piece of its set: {$item}.",
 		sheltered: "You rested. Not a wound left.",
 		blessed: "{$god} walks with you until you are home.",
 		blessedOwn: "{$god} knew you at once. The blessing is stronger until you are home.",

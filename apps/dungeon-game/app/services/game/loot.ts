@@ -37,6 +37,7 @@ import {
 	WEAPON_MATERIALS,
 } from "./items";
 import { namesInUse, objectsInUse } from "./magic/objects";
+import { JEWEL_PROPERTIES } from "./sets/balance";
 import { eachMonster } from "./styles/monsters";
 import { RARITIES, WEAPON_KINDS } from "./types";
 import { isShooting } from "./weapons/moves";
@@ -367,6 +368,28 @@ export function makeNamed(
 export function makeTrophy(seed: number, unique: UniqueId, level: number): Equipment {
 	let random = createRandom(seed).derive(`trophy-${unique}`);
 	return makeNamed(random, `trophy-${unique}`, unique, { level });
+}
+
+/**
+ * Makes a piece of a set, new. Armor is as good as a common piece of its metal and a jewel has two properties; it
+ * takes nothing from the luck of what is found later.
+ */
+export function makeSetPiece(seed: number, unique: UniqueId, level: number): Equipment {
+	let id = `set-${unique}`;
+	let random = createRandom(seed).derive(id);
+	let shape = UNIQUE_PIECES[unique];
+	let made = { id, rarity: "set" as const, level: Math.max(1, level), unique };
+	if (shape.type === "armor") {
+		let worn = { ...made, properties: [], material: "orichalcum" as const, condition: 1 };
+		return { ...worn, type: "armor", slot: shape.slot };
+	}
+	let properties = rollProperties(random, JEWEL_PROPERTIES, { level }, shape);
+	return {
+		...made,
+		properties,
+		type: "accessory",
+		shape: shape.type === "accessory" ? shape.shape : "ring",
+	};
 }
 
 /** What a species leaves: a part of its body, and what it is seen fighting with. */

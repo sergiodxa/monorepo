@@ -100,6 +100,28 @@ export function callAlly(
 	happen(game, "ally-called", { at: ally });
 }
 
+/** An ally that comes by itself for a while, beside those the spells call and without taking the place of any. */
+export function callHelper(
+	game: Game,
+	{ kind, level, seconds, species = null }: Helper,
+	at: Vector = placeBeside(game, game.hero),
+): void {
+	if (game.place !== "floor") return;
+	game.allies = game.allies.filter(({ helps }) => helps !== kind);
+	let ally = createAlly(kind, at, { level, species });
+	Object.assign(ally, { helps: kind, left: seconds });
+	game.allies = [...game.allies, ally];
+	game.emit("ally-rose", ally, { ally: kind });
+}
+
+/** Who comes to help: as strong as its spell at a level, for some seconds, as the species it was. */
+interface Helper {
+	kind: AllyKind;
+	level: number;
+	seconds: number;
+	species?: FoeSpecies | null;
+}
+
 /** Seconds a new ally stands: more once its spell endures, and with the object of its branch in the hands. */
 function timeOf({ magicStats }: Game, ally: Ally): number {
 	let { lasts = Infinity, spell } = ally.form;
@@ -112,7 +134,9 @@ function timeOf({ magicStats }: Game, ally: Ally): number {
 function dismiss(game: Game, kind: AllyKind): void {
 	letGo(
 		game,
-		game.allies.filter((ally) => ally.mate === null && takesPlaceOf(kind, ally.kind)),
+		game.allies.filter(
+			(ally) => ally.mate === null && ally.helps === undefined && takesPlaceOf(kind, ally.kind),
+		),
 	);
 }
 

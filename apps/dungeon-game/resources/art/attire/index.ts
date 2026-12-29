@@ -8,10 +8,11 @@
 
 import type { BodyAttire, FeetAttire, HeadAttire, Tones } from "./attire";
 
+import { CROWNS, crownOf } from "./crowns";
 import { HERO_BODIES, HERO_FEET, HERO_HANDS, HERO_HEADS } from "./heroes";
 
 /** A piece with a look of its own on the head. */
-export type HeadLook = keyof typeof HERO_HEADS;
+export type HeadLook = keyof typeof HERO_HEADS | `${keyof typeof CROWNS}-head`;
 
 /** A piece with a look of its own on the body. */
 export type BodyLook = keyof typeof HERO_BODIES;
@@ -23,13 +24,18 @@ export type FeetLook = keyof typeof HERO_FEET;
 export type HandsLook = keyof typeof HERO_HANDS;
 
 /** What each piece looks like on the head. */
-export const HEADS: Readonly<Record<HeadLook, HeadAttire>> = { ...HERO_HEADS };
+export const HEADS = {
+	...HERO_HEADS,
+	...Object.fromEntries(
+		Object.entries(CROWNS).map(([king, shape]) => [`${king}-head`, crownOf(shape)] as const),
+	),
+} as Readonly<Record<HeadLook, HeadAttire>>;
 
 /** What each piece looks like on the body. */
-export const BODIES: Readonly<Record<BodyLook, BodyAttire>> = { ...HERO_BODIES };
+export const BODIES = { ...HERO_BODIES } as Readonly<Record<BodyLook, BodyAttire>>;
 
 /** What each piece looks like on the feet. */
-export const FEET: Readonly<Record<FeetLook, FeetAttire>> = { ...HERO_FEET };
+export const FEET = { ...HERO_FEET } as Readonly<Record<FeetLook, FeetAttire>>;
 
 /** The colors of each pair of cestuses. */
 export const HANDS: Readonly<Record<HandsLook, Tones>> = { ...HERO_HANDS };

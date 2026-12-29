@@ -51,6 +51,7 @@ export default {
 		fury: "From half of its life on, at times, once it is back",
 	},
 	rows: {
+		set: "Its set",
 		weak: "Weak to",
 		resists: "Resists",
 		immune: "Immune to",
@@ -373,6 +374,9 @@ export default {
 	fists: "Fists",
 	/** The heads of the tables. */
 	columns: {
+		owner: "Whose",
+		pieces: "Pieces",
+		complete: "Complete",
 		feat: "Feat",
 		times: "Times",
 		damage: "Type",

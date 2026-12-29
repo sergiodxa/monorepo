@@ -58,6 +58,7 @@ import { OPTIONS_SCREEN } from "./screens/options";
 import { PAUSE_SCREEN } from "./screens/pause";
 import { RISE_SCREEN } from "./screens/rise";
 import { OVER_SCREEN, RUN_SCREEN } from "./screens/run";
+import { SETS_SCREEN } from "./screens/sets";
 import { SKILL_SCREEN } from "./screens/skill";
 import { SPELLS_SCREEN } from "./screens/spells";
 import { STATUE_SCREEN } from "./screens/statue";
@@ -79,6 +80,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	CHEAT_MARK_SCREEN,
 	GROWTH_SCREEN,
 	INVENTORY_SCREEN,
+	SETS_SCREEN,
 	MAP_SCREEN,
 	OPTIONS_SCREEN,
 	SPELLS_SCREEN,

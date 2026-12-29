@@ -20,6 +20,7 @@ import items from "./items/en";
 import magic from "./magic/en";
 import requests from "./requests/en";
 import rivals from "./rivals/en";
+import sets from "./sets/en";
 import story from "./story/en";
 import styles from "./styles/en";
 import weaknesses from "./weaknesses/en";
@@ -40,6 +41,7 @@ export default {
 	rivals,
 	guildmates: { lost: guildmates.lost, stories: guildmates.stories, without: guildmates.without },
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
+	sets,
 	story,
 	styles,
 	world,

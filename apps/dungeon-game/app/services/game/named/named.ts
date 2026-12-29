@@ -14,9 +14,11 @@ import type { SpellId } from "../magic/spells";
 import type { Equipment, Foe, Gear, Hand, Vector, WeaponItem } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
+import { callHelper } from "../allies/company";
 import { PUSH, UNIQUE } from "../balance";
 import { mend } from "../casting";
-import { directionTo } from "../combat";
+import { directionTo, FACINGS } from "../combat";
+import { TILE } from "../floor";
 import { isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
@@ -24,12 +26,15 @@ import { fullLifeOf, isAwake, isBeaten, isLost, isStronger } from "../foes/state
 import { isSteady, steadyAfter } from "../foes/traits";
 import { joinEffects } from "../gear";
 import { isDurable, isForSpells } from "../items";
+import { groundOf } from "../kings/placing";
 import { SPELLBOOK } from "../magic/spells";
+import { isBlocked } from "../movement";
 import { breathe, explode } from "../strikes";
 import { hasRolled, isBehind } from "../trophies";
 import { SLOTS } from "../types";
 import { verdictOf } from "../weaknesses";
 import { push as shove, slow, stun } from "../weapons/effects";
+import { SAFE_GROUND } from "../world/groups";
 
 import type { Answer, Around, Condition, Moment, NamedEdge, Scope } from "./powers";
 import type { Leaves } from "./workings";
@@ -41,7 +46,11 @@ import { inUse, powerWith } from "./using";
 import { leaveWorking } from "./workings";
 
 /** The effects of the character with what the pieces in use change of them, some only while they have no wound. */
-export function withNamed<E extends GrowthEffects>(effects: E, gear: Gear, wounds = 0): E {
+export function withNamed<E extends GrowthEffects>(
+	effects: E,
+	gear: Gear,
+	{ near = 0, wounds = 0 } = {},
+): E {
 	let used = inUse(gear);
 	if (used.length === 0) return effects;
 	let changed = { ...effects };
@@ -54,6 +63,10 @@ export function withNamed<E extends GrowthEffects>(effects: E, gear: Gear, wound
 			let before: number = changed[name];
 			Object.assign(changed, { [name]: name === "echo" ? before + amount : before * amount });
 		}
+		let harder = 1 + (power.hurting ?? 0) * wounds;
+		changed.power *= harder;
+		changed.spellPower *= harder;
+		changed.speed *= grownBy(power.swift, near);
 	}
 	return changed;
 }
@@ -98,6 +111,8 @@ export interface NamedHit {
 	/** Seconds the foe turns to gold, and those it dances. */
 	gilds: number;
 	dances: number;
+	/** Seconds it cannot leave its place. */
+	binds: number;
 	/** What a foe thrown against another one does to it. */
 	flings: NonNullable<NamedEdge["flings"]> | null;
 	stamina: number;
@@ -119,6 +134,7 @@ function plainHit(): NamedHit {
 		leaves: [],
 		gilds: 0,
 		dances: 0,
+		binds: 0,
 		flings: null,
 		stamina: 0,
 		mana: 0,
@@ -267,6 +283,7 @@ function addEdge(
 	sum.flings = edge.flings ?? sum.flings;
 	sum.gilds = Math.max(sum.gilds, edge.gilds ?? 0);
 	sum.dances = Math.max(sum.dances, edge.dances ?? 0);
+	sum.binds = Math.max(sum.binds, edge.binds ?? 0);
 	if (edge.around !== undefined) sum.arounds.push(edge.around);
 	if (edge.leaves !== undefined) sum.leaves.push(edge.leaves);
 	sum.bite += bite;
@@ -327,6 +344,7 @@ export function followHit(
 	if (flings !== null) fling(game, foe, { ...flings, damage, power: power * flings.share });
 	if (gilds > 0) hold(game, foe, "gilded", gilds);
 	if (dances > 0) hold(game, foe, "dancing", dances);
+	if (hit.binds > 0) bind(game, foe, hit.binds);
 	for (let blast of blasts) {
 		let share = { damage: blast.damage ?? damage, power: power * blast.share };
 		explode(game, foe, share, about);
@@ -357,10 +375,21 @@ function hold(game: Game, foe: Foe, how: "dancing" | "gilded", seconds: number):
 	game.emit(how, foe);
 }
 
+/** Holds a common foe where it stands for some seconds, from where it can still strike whoever is near. */
+function bind(game: Game, foe: Foe, seconds: number): void {
+	if (isBeaten(foe) || isGreat(foe)) return;
+	mindOf(foe).bound = Math.max(mindOf(foe).bound, seconds);
+	game.emit("bound", foe);
+}
+
 /** The coins a foe that falls in gold leaves; one that came out of the fight leaves none. */
 export function payGold(game: Game, foe: Foe): void {
-	if (mindOf(foe).gilded <= 0 || foe.isSpawned === true || foe.isHorde === true) return;
-	let { each, from } = UNIQUE.midas.coins;
+	if (mindOf(foe).gilded > 0) leaveCoins(game, foe, UNIQUE.midas.coins);
+}
+
+/** Leaves the coins of a foe, more the deeper it falls; one that came out of the fight has none. */
+function leaveCoins(game: Game, foe: Foe, { each, from }: { each: number; from: number }): void {
+	if (foe.isSpawned === true || foe.isHorde === true) return;
 	let coins = Math.round(from + each * game.floor);
 	game.progress.coins += coins;
 	game.emit("coins", foe, { coins });
@@ -431,8 +460,10 @@ interface Happening {
 	/** What a kill was made with. An ally or what ailed the foe count as the spell behind them. */
 	harm?: Harm;
 	weapon?: WeaponItem | null | undefined;
-	/** The power of the hit that did it. */
+	/** The power of the hit that did it, or of what the character let go. */
 	power?: number;
+	/** The way it went. */
+	way?: Vector;
 }
 
 /** Tells the pieces in use that something happened, and does what they answer. */
@@ -445,21 +476,30 @@ export function happen(game: Game, moment: Moment, about: Happening = {}): void 
 			let isBySpell = harm === "fire" || harm === "ally";
 			if (!isWith({ harm: isBySpell ? "spell" : harm, weapon }, piece)) continue;
 		}
+		if (answer.rests !== undefined) {
+			let { rests } = featsOf(game.hero);
+			if ((rests.get(piece.id) ?? 0) > 0) continue;
+			rests.set(piece.id, answer.rests);
+		}
 		give(game, answer, about);
 	}
 }
 
 /** Does what a piece answers to a moment. */
-function give(game: Game, answer: Answer, { at, foe, power = 0 }: Happening): void {
+function give(game: Game, answer: Answer, { at, foe, power = 0, way }: Happening): void {
 	let { hero } = game;
 	let {
 		around,
 		burst,
+		calls,
 		closes,
+		coins,
 		counters = false,
 		eases = 0,
+		escapes = 0,
 		feeds = 0,
 		heals = false,
+		leaves,
 		mana = 0,
 		mends = 0,
 		safe = 0,
@@ -478,8 +518,51 @@ function give(game: Game, answer: Answer, { at, foe, power = 0 }: Happening): vo
 	}
 	if (mends > 0) mendGear(game.progress.gear, mends);
 	if (around !== undefined) reachAround(game, at ?? hero, around);
+	if (leaves !== undefined) {
+		leaveWorking(game, leaves, { at: at ?? hero, power, way: way ?? FACINGS[hero.facing] });
+	}
+	if (calls !== undefined) callHelper(game, calls);
+	if (escapes > 0) escape(game, escapes);
+	if (coins !== undefined && foe !== undefined && ++feats.unpaid % coins.every === 0) {
+		leaveCoins(game, foe, coins);
+	}
 	if (burst !== undefined && foe !== undefined && power > 0) {
 		explode(game, foe, { damage: burst.damage, power: power * burst.share });
+	}
+}
+
+/** Takes the character to the free place of the room farthest from the foes and from where they stood. */
+function escape(game: Game, seconds: number): void {
+	let { hero, room } = game;
+	let awake = room.foes.filter((foe) => !isBeaten(foe));
+	let farOf = (at: Vector) => {
+		let near = awake.map((foe) => Math.hypot(foe.x - at.x, foe.y - at.y));
+		return Math.min(FAR, ...near) + Math.hypot(hero.x - at.x, hero.y - at.y);
+	};
+	let spots = groundOf(room).flatMap((row, y) =>
+		Array.from(row).flatMap((tile, x) => {
+			let spot = { x: (x + 0.5) * TILE, y: (y + 0.75) * TILE };
+			return SAFE_GROUND.includes(tile) && !isBlocked(game, spot) ? [spot] : [];
+		}),
+	);
+	let [best] = spots.sort((one, other) => farOf(other) - farOf(one));
+	hero.safe = Math.max(hero.safe, seconds);
+	if (best === undefined) return;
+	let from = { x: hero.x, y: hero.y };
+	Object.assign(hero, best);
+	game.emit("escaped", hero, { to: from });
+}
+
+/** The distance to the closest foe past which any place is as good as another, in pixels. */
+const FAR = 90;
+
+/** Slows whoever is near the character, with a set whose cold does it. */
+export function chillAround({ hero, progress, room }: Game): void {
+	let cold = powerWith(progress.gear, "chills");
+	if (cold === null) return;
+	for (let foe of room.foes) {
+		if (isBeaten(foe) || !isAwake(foe)) continue;
+		if (Math.hypot(foe.x - hero.x, foe.y - hero.y) <= cold.radius) slow(foe, cold.slow);
 	}
 }
 

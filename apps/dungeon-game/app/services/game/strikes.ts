@@ -144,10 +144,12 @@ import {
 	powerOfPiece,
 	stareAt,
 } from "./named/named";
+import { powerWith as powerInUse } from "./named/using";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
+import { earnSetPiece } from "./sets/drops";
 import { craftOf, guardedHit, landedHit } from "./styles/crafts";
 import { earnTrophy } from "./trophies";
 import { strikeUnseen } from "./veil";
@@ -245,6 +247,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 	let guard = raised === null ? null : { ...raised, window };
 	let { armor, stamina } = hero;
 	let ward = wardOf(game.progress, hero);
+	let toughness = powerInUse(game.progress.gear, "toughens") ?? 1;
 	let cost = effects.cost * effects.guardCost * (hit.strong === true ? effects.strongGuardCost : 1);
 	let outcome = resolveHit(
 		{
@@ -252,7 +255,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 			guard,
 			stamina,
 			cost: cost * (ward?.guard ?? 1),
-			armor: { ...armor, protection: armor.protection * (ward?.armor ?? 1) },
+			armor: { ...armor, protection: armor.protection * (ward?.armor ?? 1) * toughness },
 		},
 		hit,
 	);
@@ -1069,6 +1072,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	tellFall(game, foe, harm, how);
 	noteFall(game, foe);
 	if (how.blow !== undefined) earnTrophy(game, foe, how.blow);
+	earnSetPiece(game, foe);
 }
 
 /** Agility grows once per roll that something passed through. */

@@ -44,6 +44,16 @@ export function namesHad(
 	return names;
 }
 
+/** The names the character has at hand: worn, in the bag or in the chest at home. */
+export function namesKept({ bag, chest, gear }: Progress): ReadonlySet<UniqueId> {
+	let items = [...Object.values(gear), ...bag.items, ...chest.items];
+	return new Set(
+		items.flatMap((item) =>
+			item !== null && isEquipment(item) && item.unique !== null ? [item.unique] : [],
+		),
+	);
+}
+
 /** What a piece found in a game takes into account: the names it has at the moment luck asks. */
 export function takenIn(game: Game): () => ReadonlySet<UniqueId> {
 	return () => namesHad(game.progress, game.roomsWalked);

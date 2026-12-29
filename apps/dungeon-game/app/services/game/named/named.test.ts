@@ -41,18 +41,21 @@ import { bestow } from "../magic/boons";
 import { UNIQUES } from "../types";
 import { noiseOf } from "../weapons/noise";
 
+import type { LoneId } from "./powers";
+
 import { NAMED } from "./powers";
 
 test("every piece with a name does something of its own", () => {
 	for (let unique of UNIQUES) {
-		if (unique !== "gleipnir") expect(Object.keys(NAMED[unique]), unique).not.toHaveLength(0);
+		if (unique === "gleipnir" || !(unique in NAMED)) continue;
+		expect(Object.keys(NAMED[unique as LoneId]), unique).not.toHaveLength(0);
 	}
 });
 
 test("each kind of equipment has one mythic piece and three legendary ones that luck finds", () => {
 	let kinds = new Map<string, { legendary: number; mythic: number }>();
 	for (let { rarity, ...piece } of Object.values(UNIQUE_PIECES)) {
-		if (rarity === "trophy") continue;
+		if (rarity === "trophy" || rarity === "set") continue;
 		let { type, ...rest } = piece;
 		let kind = [type, ...Object.values(rest)].join(" ");
 		let counts = kinds.get(kind) ?? { legendary: 0, mythic: 0 };

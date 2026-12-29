@@ -19,6 +19,7 @@ import type { GuardSpecies } from "../services/game/foes/bosses";
 import type { KingSpecies } from "../services/game/kings/kinds";
 import type { LordSpecies } from "../services/game/lords/kinds";
 import type { Rank } from "../services/game/rivals/state";
+import type { SetId } from "../services/game/sets/kinds";
 import type { Controls, Foe, FoeSpecies, GameEvent, Progress, Room } from "../services/game/types";
 import type { StyleId } from "../services/game/world/types";
 
@@ -35,11 +36,13 @@ import { KINGS } from "../services/game/kings/kinds";
 import { kingsIn } from "../services/game/kings/kings";
 import { variantOf } from "../services/game/kings/melting";
 import { seat } from "../services/game/kings/placing";
+import { makeSetPiece } from "../services/game/loot";
 import { CIRCLE } from "../services/game/lords/balance";
 import { LORDS } from "../services/game/lords/kinds";
 import { noAttributes } from "../services/game/progress";
 import { raiseRival } from "../services/game/rivals/rivals";
 import { canBeRival } from "../services/game/rivals/state";
+import { piecesOf, SETS } from "../services/game/sets/kinds";
 import { speciesIn } from "../services/game/stirring";
 import { raiseVeteran } from "../services/game/veterans/placing";
 import {
@@ -53,6 +56,7 @@ import {
 import type { Life } from "./lives";
 import type { SkillName } from "./player";
 
+import { wearing } from "./named";
 import { Player } from "./player";
 import { Traveler } from "./traveler";
 
@@ -87,6 +91,19 @@ interface Bout {
 	skill: SkillName;
 	turn: number;
 }
+
+/** A life whose character has a whole set on, made for the depth it reached. */
+function wearingSet({ life, ...bout }: Bout, set: SetId | null): Bout {
+	if (set === null) return { life, ...bout };
+	let progress = structuredClone(life.progress);
+	for (let piece of piecesOf(set)) {
+		Object.assign(progress.gear, wearing(makeSetPiece(bout.turn, piece, life.depth)));
+	}
+	return { ...bout, life: { ...life, progress } };
+}
+
+/** What a report of the sets compares: the character as it was, and with each set. */
+const WORN_SETS: ReadonlyArray<SetId | null> = [null, ...SETS];
 
 /** The floor of common rooms closest to a depth. */
 function plainFloor(depth: number): number {
@@ -444,6 +461,13 @@ const REPORTS: Readonly<Record<string, () => [string, (bout: Bout) => Outcome][]
 	dragons: () => ABYSS_GUARDS.map((dragon) => [dragon, (bout) => fightDragon(dragon, bout)]),
 	lords: () => LORDS.map((lord) => [lord, (bout) => fightLord(lord, bout)]),
 	hordes: () => [["horde", fightHorde]],
+	"set-floors": () =>
+		WORN_SETS.map((set) => [set ?? "none", (bout) => walkFloor(null, wearingSet(bout, set))]),
+	"set-kings": () =>
+		WORN_SETS.map((set) => [
+			set ?? "none",
+			(bout) => fightKing(KINGS[bout.turn % KINGS.length]!, wearingSet(bout, set)),
+		]),
 	farm: () => KINGS.map((king) => [king, (bout) => fightKing(king, bout, true)]),
 	rivals: () => [1, 3, 5].map((wins) => [`rival-${wins}`, (bout) => fightCrowned(wins, bout)]),
 	paces: () => KINGS.map((king) => [king, (bout) => walkFloor(king, bout, true)]),

@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "../allies/kinds/index";
 import type { DamageType } from "../damage";
 import type { GrowthEffects } from "../growth/effects";
-import type { UniqueId } from "../types";
+import type { SetPieceId } from "../sets/kinds";
+import type { FoeSpecies, UniqueId } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
 import { UNIQUE } from "../balance";
@@ -95,6 +97,8 @@ export interface NamedEdge {
 	gilds?: number;
 	/** Seconds the foe dances. */
 	dances?: number;
+	/** Seconds the foe cannot leave the place it stands on. */
+	binds?: number;
 	/** What the foe does to the ones it is thrown against, for some seconds: the share of the hit, from how close. */
 	flings?: { share: number; radius: number; time: number };
 	/** Life it takes besides its own. */
@@ -147,12 +151,31 @@ export interface Answer {
 	eases?: number;
 	/** Whether the next blow is the one that answers it. */
 	counters?: boolean;
+	/** What it leaves on the floor, with the power of what the character does. */
+	leaves?: Leaves;
+	/** An ally that comes for some seconds, as strong as its spell at a level, besides the ones the spells call. */
+	calls?: { kind: AllyKind; species?: FoeSpecies; seconds: number; level: number };
+	/** Takes the character to the other side of the room, out of harm for these seconds. */
+	escapes?: number;
+	/** The coins one of every few foes that fall leaves: some, and more on each floor. */
+	coins?: { every: number; from: number; each: number };
+	/** Seconds until it can answer again. */
+	rests?: number;
 	/** The share of the last hit that bursts out of who fell to it. */
 	burst?: { share: number; damage: DamageType };
 }
 
-/** The moments a piece can answer. A kill counts when it was made with what the piece goes with. */
-export type Moment = "kill" | "parry" | "block" | "evade" | "wound" | "ally-called" | "ally-fell";
+/** The moments a piece can answer. A charged attack counts as it is let go, and a landing is the end of a roll. A kill counts when it was made with what the piece goes with. */
+export type Moment =
+	| "charged"
+	| "landing"
+	| "kill"
+	| "parry"
+	| "block"
+	| "evade"
+	| "wound"
+	| "ally-called"
+	| "ally-fell";
 
 /** Everything a piece with a name does. */
 export interface NamedPower {
@@ -177,6 +200,14 @@ export interface NamedPower {
 		seeks?: number;
 		rounds?: { radius: number; lasts: number };
 	};
+	/** Adds this to the speed of the character for each foe near them, up to some of them. */
+	swift?: { each: number; most: number };
+	/** Adds this to the power of everything they do for each wound they have. */
+	hurting?: number;
+	/** Seconds the foes within some pixels of the character are slowed for, again and again. */
+	chills?: { radius: number; slow: number };
+	/** Multiplies the blow the armor stops. */
+	toughens?: number;
 	/** Whether it never wears. */
 	isUnworn?: boolean;
 	/** Whether a hit the armor stops leaves the character on their feet. */
@@ -217,8 +248,16 @@ const { ajax, eryx, draupnir, excalibur, gyges, harpe, muramasa } = UNIQUE;
 const { carnwennan, magatama, andvari, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
 const { dionysus, enkidu, etna, oberon, sigrdrifa, tathlum } = UNIQUE;
 
+/** A piece with a name that has a power by itself. */
+export type LoneId = Exclude<UniqueId, SetPieceId>;
+
+/** Whether a name has a power by itself, which only those of a set lack. */
+export function isLone(unique: UniqueId | null): unique is LoneId {
+	return unique !== null && unique in NAMED;
+}
+
 /** What every piece with a name does. Gleipnir's is how it is held, so the hands know it. */
-export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
+export const NAMED: Readonly<Record<LoneId, NamedPower>> = {
 	gram: { edges: [{ bite: UNIQUE.gram }] },
 	fenrir: { on: { kill: { stamina: UNIQUE.fenrir } } },
 	svalinn: { effects: { guardCost: 0 } },

@@ -20,6 +20,7 @@ import { CHESTS } from "~/resources/art/loot";
 import { focusIcon, LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
 import { PERSON_IDS, personFrames, personPalette } from "~/resources/art/people";
 import { PIECE_ICONS } from "~/resources/art/pieces/icons";
+import { SET_ICONS } from "~/resources/art/pieces/sets";
 import { BRANCH_EMBLEMS } from "~/resources/art/spells/emblems";
 import { SPELL_ICONS } from "~/resources/art/spells/looks/index";
 import { TROPHY_ICONS } from "~/resources/art/trophies";
@@ -48,6 +49,7 @@ const DRAWINGS: ReadonlyMap<string, Drawing> = new Map<string, Drawing>([
 	["glow", GLOW_ICON],
 	...Object.entries(TROPHY_ICONS),
 	...Object.entries(PIECE_ICONS),
+	...Object.entries(SET_ICONS),
 	["open-chest", CHESTS.open],
 	["chest", CHESTS.closed],
 	...PERSON_IDS.map(

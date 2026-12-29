@@ -71,6 +71,7 @@ export default {
 		golden: "¡Un limo dorado! Cazalo antes de que se hunda.",
 		bossGone: "La escalera quedó libre. En unos días va a volver.",
 		trophy: "Ese era el golpe que esperaba. Te dejó su trofeo: {$item}.",
+		setPiece: "Dejó una pieza de su conjunto: {$item}.",
 		sheltered: "Descansaste. No te queda ninguna herida.",
 		blessed: "{$god} te acompaña hasta que vuelvas a casa.",
 		blessedOwn:

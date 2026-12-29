@@ -6,33 +6,43 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Equipment, Gear } from "../types";
+import type { Equipment, Gear, UniqueId } from "../types";
 
+import { SET_POWERS } from "../sets/powers";
+import { completeSet } from "../sets/sets";
 import { SLOTS } from "../types";
 
 import type { NamedPower } from "./powers";
 
-import { NAMED } from "./powers";
+import { isLone, NAMED } from "./powers";
 
-/** A piece with a name in use, with what it does. */
+/** A piece with a name in use, with what it does. A complete set counts as one, through what is on the head. */
 export interface InUse {
 	piece: Equipment;
 	power: NamedPower;
 }
 
-/** The pieces with a name in use, from the right hand to the ring or the amulet. */
+/** What a name does by itself, which for a piece of a set is nothing. */
+function powerNamed(unique: UniqueId): NamedPower {
+	return isLone(unique) ? NAMED[unique] : {};
+}
+
+/** The pieces with a name in use, from the right hand to the ring or the amulet, and the set worn whole after them. */
 export function inUse(gear: Gear): InUse[] {
 	let used: InUse[] = [];
 	for (let slot of SLOTS) {
 		let piece = gear[slot];
-		if (piece !== null && piece.unique !== null) used.push({ piece, power: NAMED[piece.unique] });
+		if (piece !== null && piece.unique !== null)
+			used.push({ piece, power: powerNamed(piece.unique) });
 	}
+	let set = completeSet(gear);
+	if (set !== null) used.push({ piece: gear.head!, power: SET_POWERS[set] });
 	return used;
 }
 
 /** What the piece itself does, or nothing for one without a name. */
 export function powerOfPiece(piece: Equipment | null | undefined): NamedPower {
-	return piece?.unique === null || piece?.unique === undefined ? {} : NAMED[piece.unique];
+	return piece?.unique === null || piece?.unique === undefined ? {} : powerNamed(piece.unique);
 }
 
 /** One of the things a power may do, from the first piece in use that does it. */

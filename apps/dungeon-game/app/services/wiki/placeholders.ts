@@ -24,6 +24,7 @@ import * as magic from "~/app/services/game/magic/balance";
 import { SHAPES } from "~/app/services/game/magic/branches/index";
 import * as requests from "~/app/services/game/requests/balance";
 import { RIVALS } from "~/app/services/game/rivals/balance";
+import * as sets from "~/app/services/game/sets/balance";
 import { STYLES } from "~/app/services/game/styles/index";
 import * as monsters from "~/app/services/game/styles/numbers";
 import { VETERANS } from "~/app/services/game/veterans/balance";
@@ -44,6 +45,7 @@ const NUMBERS = {
 	growth,
 	hordes,
 	kings,
+	sets,
 	lords,
 	magic: { ...magic, ...SHAPES },
 	allies: { ...company, ALLIES },

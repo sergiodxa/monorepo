@@ -121,7 +121,7 @@ import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
 import { stepFeats } from "./named/feats";
-import { withNamed } from "./named/named";
+import { chillAround, withNamed } from "./named/named";
 import { purseOf } from "./named/purse";
 import { stepThrown } from "./named/thrown";
 import { powerWith } from "./named/using";
@@ -420,7 +420,7 @@ export class Game {
 		let worth = worthOf(growth, attributes);
 		let skilled = effects.power / powerFrom(worth.strength);
 		let power = skillOf(strongestOf(gear, worth), worth) * skilled;
-		let whole = withNamed(weigh({ ...effects, power }, gear), gear, moment.wounds);
+		let whole = withNamed(weigh({ ...effects, power }, gear), gear, moment);
 		return this.floor === 0 ? whole : helped(whole, this.progress, this.#ways.elapsed);
 	}
 
@@ -590,6 +590,7 @@ export class Game {
 		stepMagic(this, this.#spells, controls);
 		stepVeil(this, FIXED_STEP);
 		stepFeats(this, FIXED_STEP);
+		chillAround(this);
 		if (this.hero.action.kind !== "fallen") {
 			stepAllies(this, FIXED_STEP);
 			for (let foe of this.room.foes) stepSign(this, foe);

@@ -49,6 +49,7 @@ import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/ty
 
 import { KINGS } from "./kings/kinds";
 import { LORDS } from "./lords/kinds";
+import { SET_PIECES } from "./sets/kinds";
 import { STYLE_SPECIES } from "./styles/species";
 
 /** A point or a direction. */
@@ -831,6 +832,7 @@ export const UNIQUES = [
 	"puss",
 	"aladdin",
 	"freya",
+	...SET_PIECES,
 ] as const;
 
 /** A piece with a name of its own. */
@@ -1247,6 +1249,8 @@ export interface GameEvent extends Vector {
 		| "guarded"
 		| "boss-gone"
 		| "trophy"
+		/** A piece of a set that whoever fell has just left. */
+		| "set-piece"
 		| "spores"
 		| "sheltered"
 		| "searched"
@@ -1290,6 +1294,9 @@ export interface GameEvent extends Vector {
 		| "gilded"
 		| "dancing"
 		| "coins"
+		/** A foe a set holds in place, and the character taken away from whoever wounded them. */
+		| "bound"
+		| "escaped"
 		| "primed"
 		| "swift"
 		| "flowed"

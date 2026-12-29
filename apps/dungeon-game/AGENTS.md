@@ -79,6 +79,9 @@ ones say how the game does it today, which playtesting may still change.
 - A piece with a name is its id at the end of `UNIQUES` (`types.ts`), its line in `UNIQUE_PIECES`, its power in `NAMED` (`named/powers.ts`, numbers in
   `UNIQUE`), its name, its text and a wiki page in both languages, its icon in `PIECE_ICONS` and what it looks like held (`art/pieces/held.ts`) or worn
   (`art/attire/`). A power is data: a new kind of effect is a field that `named.ts` or `feats.ts` runs, a price goes in `purse.ts`, and what stays on the floor in `workings.ts`.
+- A set is its name and its jewel in `app/services/game/sets/kinds.ts`, what it does whole in `SET_POWERS` (a power like those of `named/`, its numbers in
+  `sets/balance.ts`), who leaves it in `sets/drops.ts`, how it looks worn in `art/attire/`, its jewel in `art/pieces/jewels.ts` and its names and text in
+  `resources/locales/sets/`. A set works only whole and nothing stands in for a piece; `isLone` tells the pieces with a name that belong to none.
 - A room of a home is a plan in `PLANS` of `resources/art/interior/rooms.ts` (its walls, furniture and where its things
   are) and its entry in `HOME_ROOMS` of `app/services/game/homes.ts` (its place, its openings and the tiles the rules
   walk through). The first one is the entrance and every other is one opening from it. A test compares the tiles of

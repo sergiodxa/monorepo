@@ -66,6 +66,7 @@ import { Run } from "./run";
 import { Saving } from "./saving";
 import { TITLE_ID } from "./screen";
 import { Screens } from "./screens";
+import { SetBook } from "./set-book";
 import { Settings } from "./settings";
 import { Sky } from "./sky";
 import { SoundPlayer } from "./sound-player";
@@ -135,6 +136,8 @@ export class Play {
 	readonly spells = new SpellPlaces(this);
 	readonly run = new Run(this);
 	readonly memorial = new Memorial(this);
+	/** The sets of equipment, as the player reads them. */
+	readonly setBook = new SetBook(this);
 	readonly saving = new Saving(this);
 	readonly encounters = new Encounters(this);
 	readonly visit = new Visit(this);

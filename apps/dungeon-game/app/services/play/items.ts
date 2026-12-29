@@ -10,6 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Dye } from "~/app/services/game/look";
 import type { Shape } from "~/app/services/game/loot";
+import type { SetPieceId } from "~/app/services/game/sets/kinds";
 import type { Item, Material } from "~/app/services/game/types";
 import type { Drawing } from "~/resources/art/item";
 import type en from "~/resources/locales/en";
@@ -18,6 +19,7 @@ import { isEquipment } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { focusIcon, LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
 import { PIECE_ICONS } from "~/resources/art/pieces/icons";
+import { SET_ICONS } from "~/resources/art/pieces/sets";
 import { TROPHY_ICONS } from "~/resources/art/trophies";
 
 import { spellName } from "./magic-texts";
@@ -87,7 +89,12 @@ export function drawingFor(piece: Shape, material: Material | null): Drawing {
 }
 
 /** The icons of the pieces with a drawing of their own. */
-const OWN_ICONS = { ...TROPHY_ICONS, ...PIECE_ICONS };
+const OWN_ICONS = { ...TROPHY_ICONS, ...PIECE_ICONS, ...SET_ICONS };
+
+/** The drawing of a piece of a set by its name, for one the character is still missing. */
+export function iconOfPiece(piece: SetPieceId): Drawing {
+	return SET_ICONS[piece];
+}
 
 /** The drawing of an item, with the armor of the body in the dye it is painted. */
 export function iconFor(item: Item, paint: Dye | null = null): Drawing {

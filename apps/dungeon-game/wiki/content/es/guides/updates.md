@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Veinticinco piezas legendarias nuevas, una de cada tipo, desde la [[Daga de Medea]] y [[Joyosa]] hasta las [[Botas del gato con botas]] y el [[Anillo de Aladino]]. Cada una tiene un poder propio y un dibujo propio, en la bolsa y puesta. Salen como las otras, desde el piso {{fight.LOOT.named}}. Mirá [[Piezas con nombre]].
+- [[Conjuntos]]: piezas que van juntas y te dan un poder mientras las llevás todas. Cada uno de los [[Reyes de la mazmorra]] deja la corona que le ves puesta y, más adelante, un anillo o un amuleto. El del rey goblin trae más monedas, el de la reina arpía grita cuando te hieren y el del rey diablillo te lleva al otro lado de la sala. El inventario muestra qué tenés y qué falta.
 
 **Cambió**
 

@@ -42,6 +42,8 @@ Letting a king live to go on fighting its servants is up to you. It is a risk: i
 
 Always a new piece of equipment, rare or better, a gem, and a crystal of the largest kind. See [[Rarity]], [[Gems]] and [[Crystals]].
 
+It also leaves its crown the first time it falls, and its ring or its amulet the next. Wear both and they give you something of its power: see [[Sets]].
+
 ## Who they are
 
 - [[Goblin king]], in the [[The caves|caves]]

@@ -2127,7 +2127,9 @@ its own).
 | Fafnir    | Yelmo, Coraza y Botas de Fafnir   | Now and then a charged attack breathes fire as the dragon does   |
 
 **By king.** The crown, worn on the head, and a jewel. The two are the whole set, and the body and the feet stay free for
-any other good piece. A king leaves the crown the first time it falls and the jewel in a later one.
+any other good piece. A king leaves the crown the first time it falls and the jewel in a later one. Which one comes is worked out from what the
+character still has, wherever it is kept, so a piece lost for good falls again, and with nothing missing the king leaves two
+more gems. Played by an average hand on floors 20 and 50, no set of a king changes how often a floor or a king is won.
 
 | King           | Pieces                                   | Complete                                                             |
 | -------------- | ---------------------------------------- | -------------------------------------------------------------------- |

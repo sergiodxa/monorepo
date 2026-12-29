@@ -42,6 +42,8 @@ Dejar vivo a un rey para seguir peleando con sus sirvientes es decisión tuya. E
 
 Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo más grande. Mirá [[Rareza]], [[Gemas]] y [[Cristales]].
 
+También deja su corona la primera vez que cae, y su anillo o su amuleto la siguiente. Si llevás los dos, te dan algo de su poder: mirá [[Conjuntos]].
+
 ## Quiénes son
 
 - [[Rey goblin]], en [[places/caves|las cavernas]]
