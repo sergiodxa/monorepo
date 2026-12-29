@@ -71,7 +71,7 @@ import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
 import { renderPeople } from "./people";
-import { BOW_PIECES, HELD_PIECES } from "./pieces/held";
+import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
 import { DETAIL, drawGrid, enlarge, showPixels, toPicture } from "./sprite";
@@ -273,6 +273,8 @@ export interface Arms {
 	focuses: Readonly<Record<FocusKind, Readonly<Record<Metal, Picture>>>>;
 	/** The pieces with a drawing of their own, whatever they are made of. */
 	pieces: Readonly<Record<HeldTrophy | keyof typeof HELD_PIECES, Picture>>;
+	/** The pieces that are thin seen by their rim. */
+	rims: Readonly<Record<keyof typeof RIMS, Picture>>;
 	/** The bow with a drawing of its own, at each moment of drawing it. */
 	longbow: Readonly<Record<Pull, Picture>>;
 }
@@ -382,6 +384,7 @@ async function renderArms(): Promise<Arms> {
 			mask: await renderAll(FOCUSES.mask),
 		},
 		pieces: await renderAll({ ...HELD_TROPHIES, ...HELD_PIECES }),
+		rims: await renderAll(RIMS),
 		longbow: await renderAll(BOW_PIECES.robin),
 	};
 }

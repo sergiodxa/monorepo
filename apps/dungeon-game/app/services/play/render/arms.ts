@@ -48,15 +48,21 @@ function gripOn(
 	return [x + right, y + down];
 }
 
+/** Whether a piece hangs upright from the hand: a disc, which looks round only while it does not turn. */
+function hangs({ unique }: Pick<HeldItem, "unique">, { pose }: Stance): boolean {
+	return unique === "discobolus" && pose === "walk";
+}
+
 /** What a hand holds, as it is drawn: the weapon of that hand in its material. */
-function pictureOf(arms: Arms, gear: Gear, held: Held, { pull }: Stance) {
+function pictureOf(arms: Arms, gear: Gear, held: Held, stance: Stance) {
 	let piece = twoHanderOf(gear) ?? weaponIn(gear, held.hand);
 	if (piece === null || piece.weapon === "cestus") return null;
+	if (hangs(piece, stance) && stance.view === "side") return arms.rims.discobolus;
 	let own = ownPicture(arms, piece);
 	if (own !== null) return own;
-	if (piece.unique === "robin") return arms.longbow[pull];
+	if (piece.unique === "robin") return arms.longbow[stance.pull];
 	let metal = metalOf(piece);
-	return piece.weapon === "bow" ? arms.bows[metal][pull] : arms.weapons[piece.weapon][metal];
+	return piece.weapon === "bow" ? arms.bows[metal][stance.pull] : arms.weapons[piece.weapon][metal];
 }
 
 /** Draws what the hands hold on one side of the body, with the arrow on the string of a drawn bow. */
@@ -83,6 +89,10 @@ export function drawArms(
 		let bow = twoHanderOf(gear);
 		let piece = bow ?? weaponIn(gear, held.hand);
 		let own = piece === null ? held.from : gripOn(piece, held.from);
+		if (picture !== null && piece !== null && hangs(piece, stance)) {
+			own = [sizeOf(picture).width / 2, own[1]];
+			grip.turn = 0;
+		}
 		hold(brush, picture === null ? null : tone(picture), { ...grip, from: own });
 		if (bow?.weapon !== "bow" || stance.pull === "rest") continue;
 		let from = [4.5 + PULLS[stance.pull], 2.5] as const;

@@ -44,7 +44,7 @@ import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
-import { BOW_PIECES, HELD_PIECES } from "./pieces/held";
+import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
 import { PIECE_ICONS } from "./pieces/icons";
 import { SET_ICONS } from "./pieces/sets";
 import { EMBLEMS } from "./spells/emblems";
@@ -309,6 +309,7 @@ test("every trophy is whole in the hand and in the menus", () => {
 
 test("every legendary piece with a drawing of its own is whole in the hand and in the menus", () => {
 	for (let { grid, palette } of Object.values(HELD_PIECES)) expectWhole(grid, palette);
+	for (let { grid, palette } of Object.values(RIMS)) expectWhole(grid, palette);
 	for (let { grid, palette } of Object.values(BOW_PIECES.robin)) expectWhole(grid, palette);
 	for (let { grid, palette } of Object.values({ ...PIECE_ICONS, ...SET_ICONS }))
 		expectWhole(grid, palette, { width: 16, height: 16 });

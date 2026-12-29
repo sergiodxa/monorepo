@@ -194,16 +194,31 @@ const AYAR: Grid = [
 /** The disc of the thrower: whole bronze, with rings and a star cut in its middle. */
 const DISCOBOLUS: Grid = [
 	"...ooooo...",
-	".oobbbaaoo.",
-	".obgggggao.",
-	"obgbbaaagAo",
-	"obgbagaagAo",
-	"obgagggagAo",
-	"obgaagaAgAo",
-	"oagaaaAAgAo",
-	".oagggggAo.",
-	".ooaAAAAoo.",
+	"..obbbaao..",
+	".obbbaaaao.",
+	"obbaggaaaAo",
+	"obbgaaGaaAo",
+	"obagaGGgaAo",
+	"oaaaGGgaaAo",
+	"oaaaaggaAAo",
+	".oaaaaaAAo.",
+	"..oaAAAAo..",
 	"...ooooo...",
+];
+
+/** The disc of the Discobolus by its rim, as it hangs from the hand of someone who walks to a side. */
+const DISCOBOLUS_RIM: Grid = [
+	"..o..",
+	".oGo.",
+	".oGo.",
+	"obGao",
+	"obGao",
+	"obGao",
+	"obGAo",
+	"oaGAo",
+	".oGo.",
+	".oGo.",
+	"..o..",
 ];
 
 /** The staff of Merlin: a root that curls around a star of blue light. */
@@ -515,6 +530,11 @@ export const HELD_PIECES = {
 	rosetta: drawn(ROSETTA, PIECE_COLORS.rosetta),
 	ironmask: drawn(IRON_MASK, PIECE_COLORS.ironmask),
 } as const satisfies Readonly<Record<string, Drawing>>;
+
+/** What is thin enough to look like something else by its rim, which is how it is seen from the side at rest. */
+export const RIMS = {
+	discobolus: drawn(DISCOBOLUS_RIM, PIECE_COLORS.discobolus),
+} as const satisfies Readonly<Partial<Record<keyof typeof HELD_PIECES, Drawing>>>;
 
 /** The longbow of Robin Hood: a plain bow of yew wrapped in green, with a feather tied near each tip. */
 const LONGBOW: Grid = [

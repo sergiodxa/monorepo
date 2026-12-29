@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { BodyAttire, FeetAttire, HeadAttire, Tones } from "./attire";
+import type { BodyAttire, FeetAttire, HandsAttire, HeadAttire } from "./attire";
 
 import { shaped } from "./attire";
 
@@ -108,31 +108,28 @@ const BEOWULF: BodyAttire = {
 	},
 	front: {
 		down: linked(21, [
-			"....ooo..........ooo....",
-			"...offfo.*oooo*.offFo...",
-			"...ofFff*yYyYy*ffFFFo...",
-			"....oFo**yyYyY**MoFo....",
-			"......o**Y**Y***Mo......",
+			"......offf....fffo......",
+			".....offFf****fFFFo.....",
+			"....oF**o*yyyy*o*MFo....",
+			".....***..YyyY..*MM.....",
 			".......kkkkyykkkk.......",
 			".......******MMM........",
 			".......*****MMM.........",
 		]),
 		side: linked(21, [
-			"........................",
-			".........ooooooo........",
-			"........offfffFo........",
-			"........offfFFyYo.......",
-			"........o*FF**YMo.......",
+			".........ooffffo........",
+			"........offffF**o.......",
+			"........o*fF**yyo.......",
+			"........o*****YYo.......",
 			"........kkk..kyk........",
 			"........***..*M*........",
 			"........o*****Mo........",
 		]),
 		up: linked(21, [
-			"....ooo..........ooo....",
-			"...offfoffffffffoffFo...",
-			"...ofFfffffffffFffFFo...",
-			"....oFo*FfFfFfF*MoFo....",
-			"......o*********Mo......",
+			"......offffffffFFo......",
+			".....offF*fFFf*FFFo.....",
+			"....oF**o**FF**o*MFo....",
+			".....***..****..*MM.....",
 			".......kkkkkkkkkk.......",
 			".......******MMM........",
 			".......*****MMM.........",
@@ -151,7 +148,7 @@ export const HERO_FEET = {
 	puss: { tones: ["#f07858", "#d03c38", "#842030"], edge: "#fff0d8" },
 } as const satisfies Record<string, FeetAttire>;
 
-/** The tones of the hands, by the id of the pair they wear. */
+/** The looks of the hands, by the id of the pair they wear. */
 export const HERO_HANDS = {
-	enkidu: ["#d88850", "#a45830", "#5c2c18"],
-} as const satisfies Record<string, Tones>;
+	enkidu: { tones: ["#c87848", "#8c4424", "#54281c"], cuff: "#50d070", claws: "#fff8e8" },
+} as const satisfies Record<string, HandsAttire>;

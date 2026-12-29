@@ -8,7 +8,7 @@
 
 import type { GodId } from "~/app/services/game/types";
 
-import type { BodyAttire, FeetAttire, HeadAttire, Tones } from "./attire";
+import type { BodyAttire, FeetAttire, HandsAttire, HeadAttire } from "./attire";
 
 import { coatOf } from "./coats";
 import { CROWNS, crownOf } from "./crowns";
@@ -71,5 +71,5 @@ export const FEET = {
 	),
 } as Readonly<Record<FeetLook, FeetAttire>>;
 
-/** The colors of each pair of cestuses. */
-export const HANDS: Readonly<Record<HandsLook, Tones>> = { ...HERO_HANDS };
+/** What each pair of cestuses looks like. */
+export const HANDS: Readonly<Record<HandsLook, HandsAttire>> = { ...HERO_HANDS };

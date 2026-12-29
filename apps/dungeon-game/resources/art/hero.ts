@@ -1006,6 +1006,39 @@ function finishFeet(grid: Grid, first: number, { edge, wings }: FeetAttire): str
 	});
 }
 
+/** The four sides of a pixel. */
+const SIDES = [
+	[0, 1],
+	[1, 0],
+	[-1, 0],
+	[0, -1],
+] as const;
+
+/** The hands of a drawing with cloth tied at the wrist, and claws on the side away from it. */
+function finishHands(grid: Grid): string[] {
+	let at = (x: number, y: number) => grid[y]?.[x] ?? ".";
+	let isHand = (key: string) => key === "f" || key === "F";
+	let isCuff = (x: number, y: number) =>
+		!".o".includes(at(x, y)) &&
+		!isHand(at(x, y)) &&
+		SIDES.some(([across, down]) => isHand(at(x + across, y + down)));
+	let isClaw = (x: number, y: number) =>
+		at(x, y) === "o" &&
+		SIDES.some(([across, down]) => {
+			let steps = 1;
+			while (isHand(at(x - across * steps, y - down * steps))) steps++;
+			return steps > 1 && isCuff(x - across * steps, y - down * steps);
+		});
+	return grid.map((row, y) =>
+		Array.from(row, (key, x) => {
+			if (isCuff(x, y)) return "\u{e210}";
+			if (isClaw(x, y)) return "\u{e211}";
+			let isPastClaws = key === "." && SIDES.some(([across, down]) => isClaw(x + across, y + down));
+			return isPastClaws ? "o" : key;
+		}).join(""),
+	);
+}
+
 /** Prepares the parts that stay the same in every pose of a character. */
 function builderOf(look: Likeness, outfit: Outfit): Builder {
 	let style = STYLES[look.hair];
@@ -1086,6 +1119,7 @@ function builderOf(look: Likeness, outfit: Outfit): Builder {
 			let arm = before[1].map((row) => markHands(row, false));
 			grid = ink(grid, before[0] + top, wide(arm));
 		}
+		if (hasLook(HANDS, outfit.hands)) grid = finishHands(grid);
 		let behind = coat?.behind?.[view];
 		if (behind !== undefined) grid = under(grid, layerIn("body", behind));
 		return [...grid];
@@ -1189,19 +1223,21 @@ function tonesOf(
 	if (hasLook(HEADS, worn)) return materials.steel;
 	if (hasLook(BODIES, worn)) return BODIES[worn].tones;
 	if (hasLook(FEET, worn)) return FEET[worn].tones;
-	return hasLook(HANDS, worn) ? HANDS[worn] : materials[worn];
+	return hasLook(HANDS, worn) ? HANDS[worn].tones : materials[worn];
 }
 
 /** The colors of the looks that are worn, by the keys their layers have. */
-function lookColors({ body, feet, head }: Outfit): Palette {
+function lookColors({ body, feet, hands, head }: Outfit): Palette {
 	let named = (place: keyof typeof LOOK_KEYS, colors: Palette) =>
 		Object.entries(colors).map(([key, color]) => [keyIn(place, key), color] as const);
 	let boots = hasLook(FEET, feet) ? FEET[feet] : null;
+	let pair = hasLook(HANDS, hands) ? HANDS[hands] : null;
 	return Object.fromEntries([
 		...(hasLook(HEADS, head) ? named("head", HEADS[head].colors) : []),
 		...(hasLook(BODIES, body) ? named("body", BODIES[body].colors) : []),
 		...(boots?.edge === undefined ? [] : [["\u{e200}", boots.edge] as const]),
 		...(boots?.wings === undefined ? [] : [["\u{e201}", boots.wings] as const]),
+		...(pair === null ? [] : [["\u{e210}", pair.cuff] as const, ["\u{e211}", pair.claws] as const]),
 	]);
 }
 

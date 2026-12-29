@@ -47,6 +47,15 @@ export interface FeetAttire {
 	wings?: string;
 }
 
+/** What covers the hands, whose shape is that of the fists in each pose. */
+export interface HandsAttire {
+	tones: Tones;
+	/** The color of the cloth tied at each wrist. */
+	cuff: string;
+	/** The color of the claws past the knuckles, which make each hand a pixel longer. */
+	claws: string;
+}
+
 /** Draws by asking for the key of each pixel of the tall frame, and gives it an outline. */
 export function shaped(pick: (x: number, y: number) => string | null): string[] {
 	let { height, width } = TALL;
