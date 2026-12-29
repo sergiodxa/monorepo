@@ -1528,7 +1528,7 @@ What she leaves follows the rules of the sets:
 | Blue  | Tabla de los destinos | The jewel, an amulet named after the tablet she gives away |
 | Black | Colmillo de Tiamat    | The hand, as the weapon of the character's god             |
 
-- **How it looks** (drawn, proposed). Each piece has the color and something of the head that leaves it, and the gold of
+- **How it looks** (drawn; Sergio likes it). Each piece has the color and something of the head that leaves it, and the gold of
   Tiamat joins them: a crown with ice standing on it, open so the hair shows; a red breastplate with a golden belly and horns
   on its shoulders; green boots with claws; a tablet of blue clay with signs and fins; and a fang of ivory and violet, with
   a plum grip, in each of the 13 shapes. The five heads of light have a neck each, which comes out of the character.
