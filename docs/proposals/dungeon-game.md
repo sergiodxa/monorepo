@@ -1496,20 +1496,42 @@ What she leaves follows the rules of the sets:
 - **A set of five**, one piece for each head and at the level of a god's (Sergio's decision), where the other dragons
   have three:
 
-| Head  | Piece                 | Where it goes                                               |
-| ----- | --------------------- | ----------------------------------------------------------- |
-| White | Corona de Tiamat      | Head                                                        |
-| Red   | Coraza de Tiamat      | Body                                                        |
-| Green | Botas de Tiamat       | Feet                                                        |
-| Blue  | Tabla de los destinos | The jewel, an amulet named after the tablet she gives away  |
-| Black | Colmillo de Tiamat    | The hand, as the kind of weapon the character uses the most |
+| Head  | Piece                 | Where it goes                                              |
+| ----- | --------------------- | ---------------------------------------------------------- |
+| White | Corona de Tiamat      | Head                                                       |
+| Red   | Coraza de Tiamat      | Body                                                       |
+| Green | Botas de Tiamat       | Feet                                                       |
+| Blue  | Tabla de los destinos | The jewel, an amulet named after the tablet she gives away |
+| Black | Colmillo de Tiamat    | The hand, as the weapon of the character's god             |
 
 - **How it is won.** The last head to fall leaves its piece, so the player chooses which one to go for. If they have it
   already, the head that fell before it does. Five victories complete the set.
 - **Complete**, the last blow of each chain takes an element, and the five take turns: fire, water, ice, shadow and
   poison. Once the five have landed, her five heads rise in light around the character and strike whoever is near.
-- **The weapon** is the one exception to the rule that no set has any: there are four places to wear something besides
-  the hands. It takes the shape of what each character fights with, so the set is of use to all of them.
+- **The weapon** is the one exception to the rule that no set has any (Sergio's decision): there are four places to wear
+  something besides the hands. Its shape is the weapon of the character's god (Sergio's idea), the one each playthrough
+  begins with:
+
+| Shape       | Gods                 |
+| ----------- | -------------------- |
+| Long sword  | Týr                  |
+| Heavy sword | Ogun                 |
+| Short sword | Kagutsuchi, Morrigan |
+| Dagger      | Hermes, Loki         |
+| Spear       | Athena, Odin         |
+| Trident     | Hades, Poseidon      |
+| Hammer      | Thor, Hephaestus     |
+| Cestus      | Pollux               |
+| Bow         | Neith, Skadi         |
+| Sling       | Illapa               |
+| Chakram     | Shu, Amaterasu       |
+| Staff       | Hecate               |
+| Scepter     | Pachamama, Cernunnos |
+
+- For Hermes it is a pair of daggers, one for each hand, which count as one piece (proposed).
+- It is always the weapon of the god, also for whoever fights with another by then (proposed): to complete the set they
+  go back to the one they began with.
+
 - **A trophy**, the Escama de Tiamat, a shield for the other hand. It asks for the last head to fall by its own weakness.
   Whoever carries it hurts a quarter more with the blows that find a weakness.
 
@@ -2036,7 +2058,7 @@ What all sets share:
   shops.
 - Loose good pieces stay worth wearing: a set is one way to play and never the only one.
 - A set adds to the blessing of a god and never repeats it, so it is of use to who follows another.
-- A set is made of what is worn, never of weapons, but for the one of Tiamat (Sergio's decision; the exception is proposed), so the hands stay free for any piece.
+- A set is made of what is worn, never of weapons, but for the one of Tiamat (Sergio's decision), so the hands stay free for any piece.
 - There is one place for a ring or an amulet, so no set asks for both.
 - The smith improves its pieces like any other, so a set found early is not left behind.
 - The inventory says which pieces are owned, which are missing and what the complete set gives. A complete outfit
