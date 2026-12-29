@@ -33,6 +33,10 @@ const FOLLOWS = 0.55;
 /** How far from the character, at least, somebody walks out of a wall. */
 const BESIDE = 14;
 
+/** How far from the character somebody who gets away comes out, and how many places that far are used in turn. */
+const AWAY = 128;
+const SIDES = 9;
+
 /** How close a foe has to be to a blow of its own for a well-timed block to throw it off balance. */
 export const WITHIN_REACH = 42;
 
@@ -107,14 +111,16 @@ export function aimSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): void
 export function markDive(game: Game, foe: Foe, move: DiveMove): Mark {
 	let quarry = quarryOf(game, foe);
 	let isTravel = move.travels !== undefined;
-	let start = move.at === "wall" ? besideWall(game, quarry) : quarry;
+	let start: Vector = quarry;
+	if (move.at === "wall") start = besideWall(game, quarry);
+	if (move.at === "away") start = awayFrom(game, quarry, mindOf(foe).attacks);
 	let mark = createMark(foe, isTravel ? foe : start, {
 		kind: move.mark,
 		radius: move.radius,
 		lands: move.time,
 		power: powerOf(foe, move),
 		effects: move.effects ?? null,
-		follows: true,
+		follows: move.at !== "away",
 		...(move.radius === 0 ? { isWay: true } : {}),
 		...(move.at === "wall" ? { hugs: true } : {}),
 		...(isTravel ? { speed: move.travels! } : {}),
@@ -147,6 +153,21 @@ export function besideWall(game: Game, near: Vector): Vector {
 		}
 	}
 	return best;
+}
+
+/**
+ * A free place as far as `AWAY` from a point, on another side of it at each turn; the point itself in a room so
+ * full that there is none.
+ */
+export function awayFrom(game: Game, from: Vector, turn: number): Vector {
+	let { room } = game;
+	let places = room.tiles.flatMap((row, index) =>
+		Array.from(row).flatMap((tile, column) => (tile === "." ? [standingOn(column, index)] : [])),
+	);
+	let free = places.filter((at) => !isBlocked(game, at));
+	let off = (at: Vector): number => Math.abs(Math.hypot(at.x - from.x, at.y - from.y) - AWAY);
+	let best = free.sort((one, other) => off(one) - off(other)).slice(0, SIDES);
+	return best[(turn * 5) % Math.max(1, best.length)] ?? { x: from.x, y: from.y };
 }
 
 /** Moves a mark with whoever its foe goes for: over them, along the walls, or as fast as it digs. */

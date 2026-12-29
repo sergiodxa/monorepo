@@ -11,7 +11,7 @@ Some kinds of enemies have a king or a queen of their own. It has a life bar, as
 
 ## How they fight
 
-- A king stays behind its servants. It keeps up to {{kings.COURT.most}} at once, and there is no end to the ones it can call.
+- Most kings stay behind their servants; the [[Orc king]] and the [[Wight king]] come for you. A king keeps up to {{kings.COURT.most}} at once, and there is no end to the ones it can call.
 - **Its call warns you.** Any hit cuts it short, however light, so an arrow or a quick spell is enough. The king then stands open, and takes a while to call again.
 - **It rests after calling.** If you did not get there in time, that is your moment: most of its armor is down.
 - At half of its life it changes the way it fights.
@@ -46,4 +46,8 @@ Always a new piece of equipment, rare or better, a gem, and a crystal of the lar
 - [[Goblin king]]
 - [[Lich]]
 - [[Rat king]]
+- [[Wasp queen]] and [[Toad king]], in [[The buried forest]]
+- [[Triton king]], in [[The flooded ruins]]
+- [[Orc king]] and [[Imp king]], in [[The forge of the deep]]
+- [[Wight king]], in [[The frozen underworld]]
 - [[Slime king]], which calls nobody: each blow takes slimes off it

@@ -1619,7 +1619,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - They come on days 7, 14, 21 and so on, to the deepest floor reached or one of the two above it, which the
   Guild always lets the character enter. They never come to a city, a boss's floor or floor 75.
 - They choose a floor without an outbreak or a rare foe, and share one only when all of them have
-  something. While one is announced, nothing else begins on its floor.
+  something, but never the floor of a king. While one is announced, nothing else begins on its floor.
 - It takes the place of the foes of one ordinary room, away from the stairs down when it can. It sleeps
   until the character comes close, so nobody has to fight it. The rest of the floor stays the same.
 - A fight that has begun goes on when the day ends, and still pays. Leaving the room ends it. Sleeping

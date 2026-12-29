@@ -215,6 +215,12 @@ export default {
 		lich: "who never lets the bones rest",
 		"rat-king": "who squeals and is never alone",
 		"slime-king": "who is many at once",
+		"wasp-queen": "who sends the whole swarm at once",
+		"toad-king": "who falls from above",
+		"triton-king": "who gives the waves their orders",
+		"orc-king": "who walks ahead of everybody",
+		"imp-king": "who laughs from the other side of the room",
+		"wight-king": "who brings the winter along",
 	},
 	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
 	trophies: {
@@ -352,5 +358,11 @@ export default {
 		lich: { one: "lich", many: "liches", gender: "n" },
 		"rat-king": { one: "rat king", many: "rat kings", gender: "n" },
 		"slime-king": { one: "slime king", many: "slime kings", gender: "n" },
+		"wasp-queen": { one: "wasp queen", many: "wasp queens", gender: "n" },
+		"toad-king": { one: "toad king", many: "toad kings", gender: "n" },
+		"triton-king": { one: "triton king", many: "triton kings", gender: "n" },
+		"orc-king": { one: "orc king", many: "orc kings", gender: "n" },
+		"imp-king": { one: "imp king", many: "imp kings", gender: "n" },
+		"wight-king": { one: "wight king", many: "wight kings", gender: "n" },
 	},
 };

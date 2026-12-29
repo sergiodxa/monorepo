@@ -11,7 +11,7 @@ Algunas clases de enemigos tienen un rey o una reina. Tiene una barra de vida, c
 
 ## Cómo pelean
 
-- Un rey se queda detrás de sus sirvientes. Tiene hasta {{kings.COURT.most}} a la vez, y los que puede llamar no se terminan nunca.
+- Casi todos los reyes se quedan detrás de sus sirvientes; el [[Rey orco]] y el [[Rey tumulario]] vienen por vos. Un rey tiene hasta {{kings.COURT.most}} a la vez, y los que puede llamar no se terminan nunca.
 - **Su llamado te avisa.** Cualquier golpe lo corta, por liviano que sea, así que alcanza con una flecha o un hechizo rápido. El rey queda sin defensa, y tarda un rato en volver a llamar.
 - **Descansa después de llamar.** Si no llegaste a tiempo, ese es tu momento: casi no tiene armadura.
 - A la mitad de su vida cambia su manera de pelear.
@@ -46,4 +46,8 @@ Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo 
 - [[Rey goblin]]
 - [[Liche]]
 - [[Rey rata]]
+- [[Reina avispa]] y [[Rey sapo]], en [[El bosque enterrado]]
+- [[Rey tritón]], en [[Las ruinas inundadas]]
+- [[Rey orco]] y [[Rey diablillo]], en [[La forja de lo profundo]]
+- [[Rey tumulario]], en [[El inframundo helado]]
 - [[Rey limo]], que no llama a nadie: cada golpe le saca limos

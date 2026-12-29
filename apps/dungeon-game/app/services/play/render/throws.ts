@@ -9,7 +9,7 @@
 import type { Throw } from "~/app/services/game/foes/throws";
 
 import { heightOf } from "~/app/services/game/foes/throws";
-import { styleCreatureOf } from "~/resources/art/styles/creatures";
+import { lookOf } from "~/resources/art/creatures/kings/index";
 
 import type { SpellLight } from "./magic/drawing";
 import type { Brush, Scene, Standing } from "./scene";
@@ -35,7 +35,7 @@ export function throwsOf(brush: Brush, scene: Scene): Standing[] {
 	return throwsIn(scene).map((thing) => {
 		let { by, comes, flies, move, time, x, y } = thing;
 		let species = "species" in by ? by.species : null;
-		let name = (species === null ? null : styleCreatureOf(species)?.thrown?.[move]) ?? USUAL;
+		let name = (species === null ? null : lookOf(species)?.thrown?.[move]) ?? USUAL;
 		let isFlying = comes || time < flies;
 		return {
 			y,

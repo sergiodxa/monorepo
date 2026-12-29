@@ -217,6 +217,12 @@ export default {
 		lich: "quien no deja descansar a los huesos",
 		"rat-king": "quien chilla y nunca está solo",
 		"slime-king": "quien es muchos a la vez",
+		"wasp-queen": "quien manda todo el enjambre a la vez",
+		"toad-king": "quien cae desde arriba",
+		"triton-king": "quien les da órdenes a las olas",
+		"orc-king": "quien camina delante de todos",
+		"imp-king": "quien se ríe desde la otra punta de la sala",
+		"wight-king": "quien trae el invierno consigo",
 	},
 	/** Cómo insinúa un aventurero el último golpe por el que un jefe deja su trofeo. */
 	trophies: {
@@ -352,5 +358,11 @@ export default {
 		lich: { one: "liche", many: "liches", gender: "m" },
 		"rat-king": { one: "rey rata", many: "reyes rata", gender: "m" },
 		"slime-king": { one: "rey limo", many: "reyes limo", gender: "m" },
+		"wasp-queen": { one: "reina avispa", many: "reinas avispa", gender: "f" },
+		"toad-king": { one: "rey sapo", many: "reyes sapo", gender: "m" },
+		"triton-king": { one: "rey tritón", many: "reyes tritón", gender: "m" },
+		"orc-king": { one: "rey orco", many: "reyes orco", gender: "m" },
+		"imp-king": { one: "rey diablillo", many: "reyes diablillo", gender: "m" },
+		"wight-king": { one: "rey tumulario", many: "reyes tumulario", gender: "m" },
 	},
 };

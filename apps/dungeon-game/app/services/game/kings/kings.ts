@@ -14,10 +14,16 @@ import type { KingSpecies } from "./kinds";
 import type { King } from "./king";
 
 import { GOBLIN_KING } from "./goblin-king";
+import { IMP_KING } from "./imp-king";
 import { isKing, KINGS } from "./kinds";
 import { LICH } from "./lich";
+import { ORC_KING } from "./orc-king";
 import { RAT_KING } from "./rat-king";
 import { SLIME_KING } from "./slime-king";
+import { TOAD_KING } from "./toad-king";
+import { TRITON_KING } from "./triton-king";
+import { WASP_QUEEN } from "./wasp-queen";
+import { WIGHT_KING } from "./wight-king";
 
 /** What each king is. */
 export const KING_RECORDS: Readonly<Record<KingSpecies, King>> = {
@@ -25,6 +31,12 @@ export const KING_RECORDS: Readonly<Record<KingSpecies, King>> = {
 	lich: LICH,
 	"rat-king": RAT_KING,
 	"slime-king": SLIME_KING,
+	"wasp-queen": WASP_QUEEN,
+	"toad-king": TOAD_KING,
+	"triton-king": TRITON_KING,
+	"orc-king": ORC_KING,
+	"imp-king": IMP_KING,
+	"wight-king": WIGHT_KING,
 };
 
 /** One field of every king, by name, for a list of the game that goes by species. */

@@ -411,6 +411,18 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 	lich: { part: "bone", arms: [{ type: "weapon", weapon: "staff" }] },
 	"slime-king": { part: "ear", arms: [{ type: "weapon", weapon: "cestus" }] },
 	"rat-king": { part: "fang", arms: [{ type: "weapon", weapon: "dagger" }] },
+	"wasp-queen": { part: "wing", arms: [{ type: "weapon", weapon: "dagger" }] },
+	"toad-king": { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
+	"triton-king": { part: "fang", arms: [{ type: "weapon", weapon: "trident" }] },
+	"orc-king": {
+		part: "fang",
+		arms: [{ type: "shield" }, { type: "weapon", weapon: "long-sword" }],
+	},
+	"imp-king": { part: "wing", arms: [{ type: "weapon", weapon: "staff" }] },
+	"wight-king": {
+		part: "bone",
+		arms: [{ type: "weapon", weapon: "long-sword" }, { type: "shield" }],
+	},
 };
 
 /** The part a species may leave, or null for one that leaves none. */

@@ -71,9 +71,9 @@ interface Look {
 
 /** Whether a call makes sense now: to somebody, by one that is alone, or with room for more. */
 function canCall(game: Game, foe: Foe, move: Move & { kind: "call" }): boolean {
-	if (isKing(foe.species)) return canSummon(game);
-	let mind = mindOf(foe);
 	let company = companyOf(game, foe).length;
+	if (isKing(foe.species)) return move.brings === undefined ? company > 0 : canSummon(game);
+	let mind = mindOf(foe);
 	if (move.when === "together" && company === 0) return false;
 	if (move.when === "alone" && (company > 0 || mind.fleeing < FLIGHT)) return false;
 	let brings = move.brings !== undefined && mind.calls < (move.most ?? 1);

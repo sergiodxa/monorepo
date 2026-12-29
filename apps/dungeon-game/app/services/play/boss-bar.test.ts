@@ -87,6 +87,17 @@ describe.each([
 	});
 });
 
+test("the bar goes under a wide map that leaves the longest name no room beside it", () => {
+	let layout = layHud("upright", 106);
+	let game = meet("wight-king");
+	let beside = bossBarArea(game, layout)!;
+	let { room } = game;
+	game.rooms = Array.from({ length: 8 }, (_, id) => ({ ...room, id, at: { x: id, y: 0 } }));
+	let under = bossBarArea(game, layout)!;
+	expect(under.top).toBeGreaterThanOrEqual(beside.top);
+	expect(under.right - under.left).toBeGreaterThan(90);
+});
+
 describe("the title under the bar", () => {
 	let layout = layHud("wide", 427);
 	let names = bossNames(translatorFor("es"));

@@ -61,6 +61,14 @@ describe("a look", () => {
 			"forerunner/common/2/true/bow",
 		);
 	});
+
+	test("shows the hand of the triton king empty while its trident is away", () => {
+		let [full, empty] = [false, true].map((isBare) =>
+			orderOf({ id: "triton-king", coat: "common", condition: { isBare } }),
+		);
+		expect(empty!.name).not.toBe(full!.name);
+		expect(paintOrder(empty!).pixels.data).not.toEqual(paintOrder(full!).pixels.data);
+	});
 });
 
 test("a giant head is a sheet of its own, with larger frames", () => {

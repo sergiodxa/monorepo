@@ -377,6 +377,18 @@ const COMMON = {
 				speed: 210,
 				effects: { poison: 2.5 },
 			},
+			{
+				id: "swoop",
+				kind: "run",
+				follow: true,
+				windup: 0.7,
+				rest: 1.3,
+				cost: 30,
+				range: { from: 0, to: 150 },
+				time: 0.6,
+				speed: 230,
+				effects: { poison: 1.5 },
+			},
 		],
 	},
 	hunter: {

@@ -11,13 +11,17 @@ import type { CallMove } from "../foes/moves";
 import type { MonsterCraft } from "../styles/craft";
 import type { Foe, FoeSpecies, Room, Vector } from "../types";
 
+import { sicken } from "../ailing";
 import { quarryOf } from "../allies/state";
 import { mindOf } from "../foes/mind";
 import { bring, placesAround, walk } from "../foes/perform";
 import { companyOf, speedOf } from "../foes/state";
 import { isBlocked, wayTo } from "../movement";
+import { eased } from "../named/named";
 
-import { COURT, CUT, FLIGHT } from "./balance";
+import type { KingSpecies } from "./kinds";
+
+import { CHILL, COURT, CUT, FLIGHT } from "./balance";
 import { isKing, KINGS } from "./kinds";
 import { kingOf } from "./kings";
 import { MELTING_CRAFT } from "./melting";
@@ -196,7 +200,22 @@ const CRAFT: MonsterCraft = {
 	},
 };
 
+/** Slows the character while they stand in the cold around a king. */
+const CHILLING_CRAFT: MonsterCraft = {
+	...CRAFT,
+	step(game, foe) {
+		let { hero } = game;
+		let isNear = Math.hypot(hero.x - foe.x, hero.y - foe.y) < CHILL.reach;
+		if (isNear) sicken(hero, eased(game, { slow: CHILL.slow }));
+		return false;
+	},
+};
+
+/** What a king does on its own. */
+function craftFor(name: KingSpecies): MonsterCraft {
+	if (name === "slime-king") return MELTING_CRAFT;
+	return kingOf(name)?.chills === true ? CHILLING_CRAFT : CRAFT;
+}
+
 /** What each king does on its own. */
-export const KING_CRAFTS = Object.fromEntries(
-	KINGS.map((name) => [name, name === "slime-king" ? MELTING_CRAFT : CRAFT]),
-);
+export const KING_CRAFTS = Object.fromEntries(KINGS.map((name) => [name, craftFor(name)]));

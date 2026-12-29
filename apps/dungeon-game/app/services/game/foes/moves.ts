@@ -109,8 +109,8 @@ export interface DiveMove extends MoveBase {
 	time: number;
 	/** How far its landing hits; zero for one that only comes out there and hurts nobody by it. */
 	radius: number;
-	/** Whether it comes out of the wall or the pillar nearest to the character instead of under them. */
-	at?: "wall";
+	/** Whether it comes out of the wall or the pillar nearest to the character, or on the far side of the room, instead of under them. */
+	at?: "wall" | "away";
 	/** The speed it goes under the floor at, from where it went in; without one it comes out anywhere. */
 	travels?: number;
 }
@@ -151,6 +151,8 @@ export interface CallMove extends MoveBase {
 	crowd?: number;
 	/** Seconds the others are roused for. */
 	rouses?: number;
+	/** The attack that the others who have it begin at once, all together. */
+	orders?: string;
 	/** The share of armor and shield it gives back to the others. */
 	mends?: number;
 	/** Whether it is used only by one that is alone, or only by one that has company. */

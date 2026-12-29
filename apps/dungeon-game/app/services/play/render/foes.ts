@@ -39,6 +39,7 @@ import type { Naming } from "./titles";
 import { aftermathOf } from "./aftermath";
 import { drawStars, isStunned } from "./blows";
 import { castShadow, drawBody, drawLight, hold, stride } from "./brush";
+import { drawChills } from "./chill";
 import { drawBody as drawFallen, drawCreature, scaleOf } from "./creatures";
 import { drawFinder, drawHordeSigns, haloOf, holesOf, solidityOf } from "./hordes";
 import { BURN } from "./light";
@@ -444,6 +445,7 @@ export function shotsOf(game: Scene["game"], foe: Foe): Vector[] {
 export function drawFoeSigns(brush: Brush, scene: Scene): void {
 	let { game, time } = scene;
 	let { context } = brush;
+	drawChills(brush, scene);
 	drawWarnings(brush, scene);
 	drawThrowSigns(brush, scene);
 	drawDetailSigns(brush, scene);

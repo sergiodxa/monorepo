@@ -208,6 +208,69 @@ describe.each(KINGS)("a floor the %s has taken", (species) => {
 	});
 });
 
+/** Fells every foe of the room at once, a king included. */
+function clear(game: Game): string[] {
+	let kinds: string[] = [];
+	for (let turn = 0; turn < 80 && game.room.foes.length > 0; turn++) {
+		game.hero.wounds = 0;
+		for (let foe of game.room.foes.slice()) {
+			if (isKing(foe.species)) wound(game, foe);
+			else game.trapFoe(foe, { power: 99, direction: { x: 1, y: 0 } });
+		}
+		kinds.push(...run(game, 0.2));
+	}
+	expect(game.room.foes).toEqual([]);
+	return kinds;
+}
+
+/** Stands the character before the stairs down of the room and presses the button. */
+function tryStairs(game: Game): string[] {
+	let { x, y } = game.room.fixtures.find(({ kind }) => kind === "stairs-down")!;
+	Object.assign(game.hero, { x, y: y + 14, wounds: 0 });
+	run(game, 0.05);
+	return run(game, 0.05, { controls: { dodge: true } });
+}
+
+test("a taken floor from beginning to end: a day takes it, its rooms fill again, and its king frees it", () => {
+	let progress = { ...readyProgress(), deepest: 9, day: 10, growth: growthAt(12) };
+	let taken = passDays(newEconomy(), 40, 7).find(({ stirrings }) =>
+		stirrings.some(({ kind }) => kind === "king"),
+	)!;
+	let { floor, species } = taken.stirrings.find(({ kind }) => kind === "king")!;
+	progress.economy = { ...progress.economy, stirrings: taken.stirrings };
+	let game = new Game(7, progress);
+	game.travelTo(floor);
+	let { king, room: throne } = throneOf(game.rooms);
+	expect(king.species).toBe(species);
+
+	let [held, other] = heldIn(game);
+	enter(game, held!.id);
+	let count = held!.foes.length;
+	expect(count).toBeGreaterThanOrEqual(3);
+	clear(game);
+	enter(game, other!.id);
+	expect(held!.foes).toHaveLength(count);
+	enter(game, held!.id);
+	clear(game);
+
+	enter(game, throne.id);
+	expect(hasGuard(throne)).toBe(true);
+	tryStairs(game);
+	expect(game.floor).toBe(floor);
+
+	expect(clear(game)).toContain("freed");
+	expect(takenOn(progress.economy, floor)).toBeNull();
+	for (let room of [held!, other!]) {
+		enter(game, room.id);
+		clear(game);
+	}
+	enter(game, throne.id);
+	expect([held!, other!, throne].flatMap(({ foes }) => foes)).toEqual([]);
+
+	tryStairs(game);
+	expect(game.floor).toBe(floor + 1);
+});
+
 test("a floor walked before the king came does not fill", () => {
 	let game = visit("goblin-king");
 	let { room } = throneOf(game.rooms);

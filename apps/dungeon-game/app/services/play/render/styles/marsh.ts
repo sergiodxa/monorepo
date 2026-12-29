@@ -1,15 +1,15 @@
 /**
  * The puffballs of the marsh in a room as they wait, swell and lie empty, with the faint light of the whole ones,
- * and the tongue of the Giant Toad.
+ * and the tongues of the Giant Toad and its king.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Puffs } from "~/app/services/game/styles/marsh/puffs";
-import type { Foe, Room, Vector } from "~/app/services/game/types";
+import type { Foe, FoeSpecies, Room, Vector } from "~/app/services/game/types";
 
-import { TOAD } from "~/app/services/game/styles/marsh/toad";
+import { SPECIES } from "~/app/services/game/foes/species";
 import { snap } from "~/resources/art/sprite";
 
 import type { Brush } from "../scene";
@@ -22,8 +22,14 @@ import type { StyleStage } from "./stage";
 /** How far the light of a whole puffball reaches, and of one about to burst, as shares of that of a fire. */
 const SHINE = { whole: 0.1, swelling: 0.3 } as const;
 
-/** The tongue: how high over its feet it comes out, how thick it is, and its colors. */
-const TONGUE = { lift: 9, thick: 2, edge: "#5c1830", skin: "#f07090", shine: "#ffc0c8" } as const;
+/** The tongue of each one: the move it goes out in, how high over its feet it comes out, and how thick it is. */
+const TONGUES: Partial<Record<FoeSpecies, { move: string; lift: number; thick: number }>> = {
+	toad: { move: "toad-tongue", lift: 9, thick: 2 },
+	"toad-king": { move: "king-tongue", lift: 27, thick: 4 },
+};
+
+/** The colors of a tongue. */
+const TONGUE = { edge: "#5c1830", skin: "#f07090", shine: "#ffc0c8" } as const;
 
 /** Whether a burst puffball is still about to let its spores out. */
 function isSwelling({ bursts = [] }: Room, { x, y }: Vector): boolean {
@@ -33,16 +39,17 @@ function isSwelling({ bursts = [] }: Room, { x, y }: Vector): boolean {
 /** Draws the tongue of a toad from its mouth to as far as it has gone, out and back. */
 function drawTongue({ context }: Brush, foe: Foe): void {
 	let { action } = foe;
-	if (action.kind !== "act" || action.move !== "toad-tongue") return;
-	let move = TOAD.species.moves.find(({ id }) => id === "toad-tongue");
+	let tongue = TONGUES[foe.species];
+	if (tongue === undefined || action.kind !== "act" || action.move !== tongue.move) return;
+	let move = SPECIES[foe.species].moves.find(({ id }) => id === tongue.move);
 	if (move?.kind !== "sweep") return;
 	let share = Math.min(1, action.time / action.length);
 	let far = move.reach * Math.sin(Math.min(1, share * 1.15 + 0.1) * Math.PI * 0.86);
 	let { aim } = action;
 	context.save();
 	for (let [paint, thick] of [
-		[TONGUE.edge, TONGUE.thick + 1],
-		[TONGUE.skin, TONGUE.thick],
+		[TONGUE.edge, tongue.thick + 1],
+		[TONGUE.skin, tongue.thick],
 	] as const) {
 		context.fillStyle = paint;
 		for (let along = 8; along <= far; along++) {
@@ -51,7 +58,7 @@ function drawTongue({ context }: Brush, foe: Foe): void {
 			let sag = Math.sin((along / far) * Math.PI) * 2;
 			context.fillRect(
 				snap(foe.x + aim.x * along - half / 2),
-				snap(foe.y - TONGUE.lift + aim.y * along + sag - half / 2),
+				snap(foe.y - tongue.lift + aim.y * along + sag - half / 2),
 				half,
 				half,
 			);
@@ -60,7 +67,7 @@ function drawTongue({ context }: Brush, foe: Foe): void {
 	context.fillStyle = TONGUE.shine;
 	context.fillRect(
 		snap(foe.x + aim.x * far - 1),
-		snap(foe.y - TONGUE.lift + aim.y * far - 1),
+		snap(foe.y - tongue.lift + aim.y * far - 1),
 		1,
 		1,
 	);
@@ -90,7 +97,7 @@ export const MARSH_STAGE: StyleStage<Puffs> = {
 	},
 	/** The tongue of a toad, from its mouth. */
 	over(brush, _scene, foe) {
-		if (foe.species === "toad") drawTongue(brush, foe);
+		drawTongue(brush, foe);
 	},
 	/** The light of the ones that still hold their spores. */
 	lights({ laid, room, spent }) {

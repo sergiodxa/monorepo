@@ -6,13 +6,24 @@
  */
 
 import type { KingSpecies } from "~/app/services/game/kings/kinds";
+import type { FoeSpecies } from "~/app/services/game/types";
+
+import { isKing } from "~/app/services/game/kings/kinds";
 
 import type { StyleCreature } from "../../styles/look";
 
+import { styleCreatureOf } from "../../styles/creatures";
+
 import { GOBLIN_KING } from "./goblin-king";
+import { IMP_KING } from "./imp-king";
 import { LICH } from "./lich";
+import { ORC_KING } from "./orc-king";
 import { RAT_KING } from "./rat-king";
 import { SLIME_KING } from "./slime-king";
+import { TOAD_KING } from "./toad-king";
+import { TRITON_KING } from "./triton-king";
+import { WASP_QUEEN } from "./wasp-queen";
+import { WIGHT_KING } from "./wight-king";
 
 /** How each one looks. */
 export const KING_CREATURES: Readonly<Record<KingSpecies, StyleCreature>> = {
@@ -20,7 +31,18 @@ export const KING_CREATURES: Readonly<Record<KingSpecies, StyleCreature>> = {
 	lich: LICH,
 	"rat-king": RAT_KING,
 	"slime-king": SLIME_KING,
+	"wasp-queen": WASP_QUEEN,
+	"toad-king": TOAD_KING,
+	"triton-king": TRITON_KING,
+	"orc-king": ORC_KING,
+	"imp-king": IMP_KING,
+	"wight-king": WIGHT_KING,
 };
+
+/** How a king or a monster of a style looks, or null for any other species. */
+export function lookOf(species: FoeSpecies): StyleCreature | null {
+	return isKing(species) ? KING_CREATURES[species] : styleCreatureOf(species);
+}
 
 /** One part of every king, by species. */
 export function eachKingLook<Part>(pick: (king: StyleCreature) => Part): Record<KingSpecies, Part> {

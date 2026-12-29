@@ -38,6 +38,7 @@ import {
 	isStronger,
 	isSurrounding,
 	moveOf,
+	movesOf,
 	powerOf,
 } from "./state";
 import { strayBlow, strayOf } from "./stray";
@@ -320,17 +321,25 @@ export function placesAround(game: Game, foe: Foe): Vector[] {
 	);
 }
 
+/** Has a foe begin an attack it was ordered to, unless it lacks it or is in the middle of something. */
+function obey(game: Game, foe: Foe, ordered: string): void {
+	let own = movesOf(game, foe).find(({ id }) => id === ordered);
+	if (own === undefined || !["hunt", "rest"].includes(foe.action.kind)) return;
+	begin(game, foe, own);
+}
+
 /** Brings others, awake and about to attack, and strengthens or mends the ones already there. */
 function call(game: Game, foe: Foe, move: CallMove): void {
 	let mind = mindOf(foe);
 	game.emit("called", foe);
 	for (let other of companyOf(game, foe)) {
 		if (move.rouses !== undefined) mindOf(other).roused = move.rouses;
+		if (move.orders !== undefined) obey(game, other, move.orders);
 		if (move.mends === undefined) continue;
 		if (other.shield !== null) other.shield = Math.min(1, other.shield + move.mends);
 		other.armor.condition = Math.min(1, other.armor.condition + move.mends);
 	}
-	if (isKing(foe.species)) return summon(game, foe, move);
+	if (isKing(foe.species) && move.brings !== undefined) return summon(game, foe, move);
 	if (move.brings === undefined || mind.calls >= (move.most ?? 1)) return;
 	mind.calls++;
 	let places = placesAround(game, foe);

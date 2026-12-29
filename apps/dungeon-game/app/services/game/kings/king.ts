@@ -32,6 +32,10 @@ export interface King {
 	flees?: boolean;
 	/** Whether its call raises the ones that fell, where they fell. */
 	raises?: boolean;
+	/** Whether it never touches the ground, so nothing on the floor reaches it. */
+	flies?: boolean;
+	/** Whether the cold around it slows whoever stands near. */
+	chills?: boolean;
 }
 
 /** What the attacks of every king share: it sees whoever comes in, and never waits long. */

@@ -40,6 +40,12 @@ interface Naming {
 /** The widest and the narrowest the bar is at the top, and how tall it is with its name, in units. */
 const SIZE = { most: 120, least: 70, height: 17 } as const;
 
+/**
+ * The least it is beside the map, in units, so the longest name of a king fits over it. With less room than this
+ * it goes under the map, as wide as the screen lets it.
+ */
+const NAMED = 72;
+
 /** What stays free beside it: around the panel of the character, the map, and the numbers beside each. */
 const APART = { panel: 8, crystals: 40, numbers: 32, map: 8, edge: 4 } as const;
 
@@ -84,6 +90,10 @@ export function bossBarArea(game: Fight, layout: HudLayout): Area | null {
 		from = APART.edge;
 		to = (map?.left ?? layout.width) - (layout.isBeside ? APART.numbers : APART.map);
 		top = layout.mana + (layout.map.most === null ? UNDER.computer : UNDER.phone);
+		if (map !== null && to - from < NAMED) {
+			to = layout.width - APART.edge;
+			top = Math.max(top, map.bottom + 2);
+		}
 	}
 	let width = Math.min(SIZE.most, to - from);
 	let left = Math.min(to - width, Math.max(from, Math.floor((layout.width - width) / 2)));

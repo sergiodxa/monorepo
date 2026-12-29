@@ -21,7 +21,7 @@ import { isKing } from "~/app/services/game/kings/kinds";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
-import { KING_CREATURES } from "~/resources/art/creatures/kings/index";
+import { lookOf } from "~/resources/art/creatures/kings/index";
 import { SIZES, stepOf } from "~/resources/art/creatures/kings/slime-king";
 import { snap } from "~/resources/art/sprite";
 import { styleCreatureOf } from "~/resources/art/styles/creatures";
@@ -75,7 +75,7 @@ export function isMoving(foe: Walker, time: number): boolean {
 
 /** The poses only one species has, by the id of what it does. */
 function posesOf(species: FoeSpecies): Readonly<Record<string, CreaturePose>> | undefined {
-	return (isKing(species) ? KING_CREATURES[species] : styleCreatureOf(species))?.poses;
+	return lookOf(species)?.poses;
 }
 
 /** What a foe does as an attack goes on: a roar, a roll and a drink have poses of their own. */
