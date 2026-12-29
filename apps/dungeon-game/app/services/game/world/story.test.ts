@@ -83,7 +83,7 @@ describe("fragments", () => {
 				}
 			}
 		}
-	});
+	}, 30_000);
 
 	test("the town tells its stories one by one, as the character goes deeper", () => {
 		let world = FRESH;

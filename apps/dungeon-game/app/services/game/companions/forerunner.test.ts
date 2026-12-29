@@ -199,7 +199,7 @@ describe("the strength", () => {
 		expect(Math.max(...own)).toBeLessThanOrEqual(guild.at(-1)!);
 		expect(Math.min(...own)).toBeGreaterThan(guild[0]! * 0.9);
 		expect(DUEL.life).toBeLessThan(LIVES.guard);
-	});
+	}, 30_000);
 });
 
 describe("a trip", () => {

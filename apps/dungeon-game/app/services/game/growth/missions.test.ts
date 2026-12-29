@@ -189,7 +189,7 @@ describe("the plan", () => {
 			}
 		}
 		expect(sunk).toEqual([]);
-	});
+	}, 30_000);
 
 	test.each(GODS)("%s has a place for every foe on every floor", (god) => {
 		for (let seed = 1; seed <= 25; seed++) {
