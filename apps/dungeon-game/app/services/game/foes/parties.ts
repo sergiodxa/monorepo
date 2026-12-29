@@ -10,6 +10,7 @@
 import type { FoeSpecies } from "../types";
 import type { BossRule, Cast, Ground, Party, Stratum, StratumId } from "../world/types";
 
+import { elementalsOn } from "../styles/elementals/groups";
 import { STYLES, styleNamed } from "../styles/index";
 import { monsterOf } from "../styles/monsters";
 import { slimesOn } from "../styles/slimes/groups";
@@ -145,12 +146,14 @@ const WHELPS: Readonly<Record<StratumId, Party>> = {
 	frozen: { from: 10, species: ["white-whelp"] },
 };
 
-/** The groups of the ones that belong to no stratum on one of its fifteen floors: the slimes and the latest of the rest. */
+/** The groups of the ones that belong to no stratum on one of its fifteen floors: slimes, elementals and the latest of the rest. */
 function roamingOn(stratum: Stratum, floor: number): ReadonlyArray<Party> {
 	let { id } = stratum;
 	let whelps = id === "abyss" ? [] : [WHELPS[id]];
 	let others = ANYWHERE.filter(({ from }) => from <= floor).slice(-1);
-	let known = [...slimesOn(stratum), CUBES, ...whelps].filter(({ from }) => from <= floor);
+	let known = [...slimesOn(stratum), ...elementalsOn(stratum), CUBES, ...whelps].filter(
+		({ from }) => from <= floor,
+	);
 	return [...known, ...others];
 }
 

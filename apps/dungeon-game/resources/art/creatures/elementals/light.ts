@@ -14,6 +14,7 @@ import { ball, curve, Figure, flat, limb, pixels } from "../figure";
 import { drawEyes } from "../human";
 
 import { handOf } from "./gesture";
+import { drawHollow, drawHorns } from "./wild";
 
 /** The feathers of a wing from the top: where each one points, in turns from the side, and how long it is. */
 const FEATHERS = [
@@ -61,8 +62,8 @@ function drawRing(figure: Figure, [x, y]: Point, wide: number): void {
 	figure.draw(limb(points, 0.8, 0.8, "Y"));
 }
 
-/** Draws the being of light in a moment. */
-function drawGrace(moment: Moment): Figure {
+/** Draws the being of light in a moment, with the horns and the hollow of a wild one when nobody called it. */
+export function drawGrace(moment: Moment, isWild = false): Figure {
 	let { frame, isHurt, isTired, pose, sink, step, thrust, view } = moment;
 	let figure = new Figure(54, 54);
 	let [x, floor] = [27, 50];
@@ -141,7 +142,9 @@ function drawGrace(moment: Moment): Figure {
 		for (let side of [-1, 1]) drawWing(figure, [chest[0] + side * 2, chest[1] - 3], side, spread);
 
 	let head: Point = [chest[0] + (isSide ? 1.6 : 0), chest[1] - 11.5];
+	if (isWild && moment.view !== "up") drawHollow(figure, chest, 3.2, moment);
 	figure.head([head[0], head[1] + 5], () => {
+		if (isWild) drawHorns(figure, [head[0], head[1] - 2], 4, moment.view);
 		let [hx, hy] = head;
 		figure.draw(ball(hx, hy, 5, 5, "wyY"));
 		figure.mark(
@@ -173,6 +176,6 @@ export const lightElemental: CreatureDrawing = {
 	feet: [27, 50],
 	shadow: 0.7,
 	rest: null,
-	draw: drawGrace,
+	draw: (moment) => drawGrace(moment),
 	palettes: coatsOf({ w: "#ffffff", y: "#fff2c0", Y: "#ffcc60", a: "#a85c20" }),
 };

@@ -14,6 +14,7 @@ import { ball, curve, Figure, limb, pixels } from "../figure";
 import { drawEyes } from "../human";
 
 import { handOf } from "./gesture";
+import { drawHollow, drawHorns } from "./wild";
 
 /** The rings of the funnel from its foot up, and how far apart they are. */
 const RINGS = { count: 7, apart: 3.4 } as const;
@@ -24,8 +25,8 @@ function leafAt([x, y]: Point, turn: number, far: number): Shape {
 	return pixels(["L.", "lL"], x + Math.cos(angle) * far - 1, y + Math.sin(angle) * far * 0.35);
 }
 
-/** Draws the being of air in a moment. */
-function drawGale(moment: Moment): Figure {
+/** Draws the being of air in a moment, with the horns and the hollow of a wild one when nobody called it. */
+export function drawGale(moment: Moment, isWild = false): Figure {
 	let { frame, isHurt, isTired, pose, sink, step, thrust, view } = moment;
 	let figure = new Figure(48, 50);
 	let [x, floor] = [24, 46];
@@ -100,7 +101,9 @@ function drawGale(moment: Moment): Figure {
 	);
 
 	let head: Point = [chest[0] + (isSide ? 3 : 0), chest[1] - 9];
+	if (isWild && moment.view !== "up") drawHollow(figure, chest, 4.4, moment);
 	figure.head([head[0], head[1] + 5], () => {
+		if (isWild) drawHorns(figure, [head[0], head[1] - 2], 5, moment.view);
 		let [hx, hy] = head;
 		let sway = (frame % 2 === 0 ? 1.6 : -1.6) + step;
 		let back = isSide ? -9 - Math.max(0, thrust) * 3 : 0;
@@ -136,7 +139,7 @@ export const airElemental: CreatureDrawing = {
 	feet: [24, 46],
 	shadow: 0.9,
 	rest: null,
-	draw: drawGale,
+	draw: (moment) => drawGale(moment),
 	palettes: coatsOf({
 		w: "#ffffff",
 		a: "#e0fff0",

@@ -14,6 +14,7 @@ import { ball, Figure, flat, limb, pixels } from "../figure";
 import { drawEyes } from "../human";
 
 import { handOf } from "./gesture";
+import { drawHollow, drawHorns } from "./wild";
 
 /** A crystal from its foot to its tip, lit on its left side. */
 function spike([x, y]: Point, [dx, dy]: Point, wide: number): Shape[] {
@@ -35,8 +36,8 @@ function drawPieces(figure: Figure, x: number, floor: number): Figure {
 	return figure;
 }
 
-/** Draws the being of ice in a moment. */
-function drawGlacier(moment: Moment): Figure {
+/** Draws the being of ice in a moment, with the horns and the hollow of a wild one when nobody called it. */
+export function drawGlacier(moment: Moment, isWild = false): Figure {
 	let { frame, isHurt, isTired, pose, sink, step, thrust, view } = moment;
 	let figure = new Figure(54, 50);
 	let [x, floor] = [27, 46];
@@ -150,7 +151,9 @@ function drawGlacier(moment: Moment): Figure {
 	else back();
 
 	let head: Point = [cx + (isSide ? 4 : 0), cy - 11 + droop * 0.5];
+	if (isWild && moment.view !== "up") drawHollow(figure, chest, 4.4, moment);
 	figure.head([head[0], head[1] + 5], () => {
+		if (isWild) drawHorns(figure, [head[0], head[1] - 2], 5, moment.view);
 		let [hx, hy] = head;
 		for (let index of [-1, 1, 0]) {
 			figure.draw(
@@ -210,7 +213,7 @@ export const iceElemental: CreatureDrawing = {
 	feet: [27, 46],
 	shadow: 1.4,
 	rest: null,
-	draw: drawGlacier,
+	draw: (moment) => drawGlacier(moment),
 	palettes: coatsOf({
 		w: "#ffffff",
 		a: "#c8f0ff",

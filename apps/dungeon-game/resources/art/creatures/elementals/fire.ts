@@ -15,6 +15,7 @@ import { drawFlame } from "../forge";
 import { drawEyes } from "../human";
 
 import { handOf } from "./gesture";
+import { drawHollow, drawHorns } from "./wild";
 
 /** A tongue that rises from a foot and bends at its tip. */
 function tongue([x, y]: Point, tall: number, wide: number, bend: number, tones: string): Shape {
@@ -42,8 +43,8 @@ function drawAshes(figure: FigureOf, x: number, floor: number): Figure {
 	return figure;
 }
 
-/** Draws the being of fire in a moment. */
-function drawBlaze(moment: Moment): Figure {
+/** Draws the being of fire in a moment, with the horns and the hollow of a wild one when nobody called it. */
+export function drawBlaze(moment: Moment, isWild = false): Figure {
 	let { frame, isHurt, isTired, pose, sink, step, thrust, view } = moment;
 	let figure = new Figure(46, 50);
 	let [x, floor] = [23, 46];
@@ -97,7 +98,9 @@ function drawBlaze(moment: Moment): Figure {
 		);
 
 	let head: Point = [chest[0] + (isSide ? 2 : 0), chest[1] - 12 + (isTired ? 2 : 0)];
+	if (isWild && moment.view !== "up") drawHollow(figure, chest, 4.2, moment);
 	figure.head([head[0], head[1] + 5], () => {
+		if (isWild) drawHorns(figure, [head[0], head[1] - 2], 5.4, moment.view);
 		let crown = (scale: number, key: string): Shape[] => [
 			tongue(
 				[head[0] - 4 * scale, head[1]],
@@ -139,7 +142,7 @@ export const fireElemental: CreatureDrawing = {
 	feet: [23, 46],
 	shadow: 1.2,
 	rest: null,
-	draw: drawBlaze,
+	draw: (moment) => drawBlaze(moment),
 	palettes: coatsOf({
 		w: "#fff8d0",
 		y: "#ffd048",

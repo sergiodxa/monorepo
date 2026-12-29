@@ -20,6 +20,7 @@ import { CATACOMBS_CREATURES } from "./catacombs/creatures";
 import { CAVES_CREATURES } from "./caves/creatures";
 import { CRYPT_CREATURES } from "./crypt/creatures";
 import { DRAGONS_CREATURES } from "./dragons/creatures";
+import { ELEMENTALS_CREATURES } from "./elementals/creatures";
 import { FORTRESS_CREATURES } from "./fortress/creatures";
 import { GARDEN_CREATURES } from "./garden/creatures";
 import { GATE_CREATURES } from "./gate/creatures";
@@ -63,6 +64,7 @@ const STYLE_CREATURES: Readonly<Record<StyleSpecies, StyleCreature>> = {
 	...CAVES_CREATURES,
 	...WILD_CREATURES,
 	...SLIMES_CREATURES,
+	...ELEMENTALS_CREATURES,
 };
 
 /** One part of every monster, by species. */

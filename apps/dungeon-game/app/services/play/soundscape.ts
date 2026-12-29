@@ -63,6 +63,7 @@ const FLOOR_SOUNDS: ReadonlyArray<SoundName> = [
 	"named-fell",
 	"eel-signal",
 	"eel-attack",
+	"golem-attack",
 	"equip",
 	"poison",
 	"burn",

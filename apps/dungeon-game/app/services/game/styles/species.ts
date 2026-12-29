@@ -13,6 +13,7 @@ import { CATACOMBS_SPECIES } from "./catacombs/species";
 import { CAVES_SPECIES } from "./caves/species";
 import { CRYPT_SPECIES } from "./crypt/species";
 import { DRAGONS_SPECIES } from "./dragons/species";
+import { ELEMENTALS_SPECIES } from "./elementals/species";
 import { FORTRESS_SPECIES } from "./fortress/species";
 import { GARDEN_SPECIES } from "./garden/species";
 import { GATE_SPECIES } from "./gate/species";
@@ -56,6 +57,7 @@ export const STYLE_SPECIES = [
 	...CAVES_SPECIES,
 	...WILD_SPECIES,
 	...SLIMES_SPECIES,
+	...ELEMENTALS_SPECIES,
 ] as const;
 
 /** A monster that came with a style. */

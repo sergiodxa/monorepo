@@ -47,7 +47,7 @@ export function titleOf({ game }: Words, species: FoeSpecies): string {
 export function spellTitleOf(words: Words, id: SpellId): string {
 	let { name } = words.game.magic.spells[id];
 	let isShared = Object.values(words.game.economy.species).some(
-		({ one }) => capitalized(one) === name,
+		({ one }) => one.toLowerCase() === name.toLowerCase(),
 	);
 	return isShared ? words.wiki.spell.titled.replace("{name}", name) : name;
 }

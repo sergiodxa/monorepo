@@ -14,7 +14,7 @@ A stunned enemy cannot move, attack or defend itself. It is the best moment to h
 - Lightning spells once they reach level 5: [[Spark]], [[Chain Lightning]] and [[Storm]].
 - [[Geyser]] from its first level, and [[Tidal Wave]] against a wall once it reaches level 10.
 - [[Rock]], [[Ray of Light]] and [[Healing]] once they reach level 5, [[Frenzy]], [[Hurricane]], [[Rain of Swords]] and [[Chains]] once they reach level 10, and [[Earthquake]], [[Runic Circle]], [[Overflow]] and [[Magnet]] once they reach level 20.
-- Some of your [[Allies]], now and then: a [[Thunder Elemental]] or [[Castor]] once its spell reaches level 5; a [[Golem (spell)|golem]], a [[Hawk]], a [[Double]] or a [[Cyclops|cyclops]] at level 10; and a [[Skeleton Archer]], a [[Bear]], an [[Ice Elemental]], a [[Living Armor]] or an [[Iron Beast]] at level 20. A [[Shadow]] and whoever you [[Raise the Fallen|raise]] do it at level 35.
+- Some of your [[Allies]], now and then: a [[magic/thunder-elemental|Thunder Elemental]] or [[Castor]] once its spell reaches level 5; a [[Golem (spell)|golem]], a [[Hawk]], a [[Double]] or a [[Cyclops|cyclops]] at level 10; and a [[Skeleton Archer]], a [[Bear]], an [[magic/ice-elemental|Ice Elemental]], a [[Living Armor]] or an [[Iron Beast]] at level 20. A [[Shadow]] and whoever you [[Raise the Fallen|raise]] do it at level 35.
 - The hit that ends an [[Invisibility]] at level 10, and a [[Confusion]] at level 20 as it wears off.
 - The silk of a [[Web]] or of a [[Giant Spider]], which holds an enemy just as still.
 - [[Swap]] and [[Two Doors]], which leave an enemy dazed where it comes out, and the blows of a [[Winged Messenger]], now and then, once its spell reaches level 35.

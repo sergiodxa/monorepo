@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026
+
+**New**
+
+- The elementals you can call are now enemies too: [[enemies/wild-fire|fire]], [[enemies/wild-ice|ice]], [[enemies/wild-thunder|thunder]], [[enemies/wild-air|air]] and [[enemies/wild-light|light]]. Three more join them: [[enemies/wild-earth|earth]], [[enemies/wild-water|water]] and [[enemies/wild-shadow|shadow]]. Each lives in the places that suit it, and all of them in [[The Abyss]]. Dark horns and a black hollow in the chest tell them from the one that fights beside you.
+
 ## 29 December 2026
 
 **New**

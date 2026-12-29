@@ -17,12 +17,12 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 
 ## Ramas
 
-- ![](/images/items/branch-fire.png) El **fuego** quema y explota: [[Bola de fuego]], [[Muro de llamas]], [[Meteoro]] y el [[Elemental de fuego]], que pelea a tu lado.
-- ![](/images/items/branch-ice.png) El **hielo** frena y retiene: [[Esquirla]], [[Ventisca]], [[Prisión de hielo]] y el [[Elemental de hielo]], que pelea a tu lado.
-- ![](/images/items/branch-lightning.png) El **rayo** es rápido y aturde: [[Chispa]], [[Cadena de rayos]], [[Tormenta]] y el [[Elemental de trueno]], que pelea a tu lado.
-- ![](/images/items/branch-wind.png) El **viento** mueve a los enemigos: [[Ráfaga]], [[Torbellino]], [[Huracán]] y el [[Elemental de aire]], que pelea a tu lado.
+- ![](/images/items/branch-fire.png) El **fuego** quema y explota: [[Bola de fuego]], [[Muro de llamas]], [[Meteoro]] y el [[magic/fire-elemental|Elemental de fuego]], que pelea a tu lado.
+- ![](/images/items/branch-ice.png) El **hielo** frena y retiene: [[Esquirla]], [[Ventisca]], [[Prisión de hielo]] y el [[magic/ice-elemental|Elemental de hielo]], que pelea a tu lado.
+- ![](/images/items/branch-lightning.png) El **rayo** es rápido y aturde: [[Chispa]], [[Cadena de rayos]], [[Tormenta]] y el [[magic/thunder-elemental|Elemental de trueno]], que pelea a tu lado.
+- ![](/images/items/branch-wind.png) El **viento** mueve a los enemigos: [[Ráfaga]], [[Torbellino]], [[Huracán]] y el [[magic/air-elemental|Elemental de aire]], que pelea a tu lado.
 - ![](/images/items/branch-earth.png) La **tierra** pega fuerte de cerca: [[Roca]], [[Púas]], [[Terremoto]] y el [[Gólem (hechizo)]], que pelea a tu lado.
-- ![](/images/items/branch-light.png) La **luz** te cuida: [[Rayo de luz]], [[Santuario]], [[Curación]] y el [[Elemental de luz]], que se queda a tu lado.
+- ![](/images/items/branch-light.png) La **luz** te cuida: [[Rayo de luz]], [[Santuario]], [[Curación]] y el [[magic/light-elemental|Elemental de luz]], que se queda a tu lado.
 - ![](/images/items/branch-darkness.png) La **oscuridad** envenena y debilita: [[Dardo venenoso]], [[Niebla]], [[Eclipse]] y la [[Sombra]], que pega por la espalda.
 - ![](/images/items/branch-necromancy.png) La **nigromancia** llama [[Aliados]]: [[Esqueleto guerrero]], [[Esqueleto arquero]], [[Esqueleto mago]] y [[Alzar caído]], que trae de vuelta al último enemigo que venciste.
 - ![](/images/items/branch-nature.png) La **naturaleza** llama animales, más fuertes en manada: [[Lobo (hechizo)|Lobo]], [[Halcón]], [[Oso]] y [[Ciervo blanco]].

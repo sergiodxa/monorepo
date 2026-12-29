@@ -17,12 +17,12 @@ Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a t
 
 ## Branches
 
-- ![](/images/items/branch-fire.png) **Fire** burns and explodes: [[Fireball]], [[Wall of Flames]], [[Meteor]] and the [[Fire Elemental]], which fights beside you.
-- ![](/images/items/branch-ice.png) **Ice** slows and holds: [[Shard]], [[Blizzard]], [[Ice Prison]] and the [[Ice Elemental]], which fights beside you.
-- ![](/images/items/branch-lightning.png) **Lightning** is quick and stuns: [[Spark]], [[Chain Lightning]], [[Storm]] and the [[Thunder Elemental]], which fights beside you.
-- ![](/images/items/branch-wind.png) **Wind** moves enemies: [[Gust]], [[Whirlwind]], [[Hurricane]] and the [[Air Elemental]], which fights beside you.
+- ![](/images/items/branch-fire.png) **Fire** burns and explodes: [[Fireball]], [[Wall of Flames]], [[Meteor]] and the [[magic/fire-elemental|Fire Elemental]], which fights beside you.
+- ![](/images/items/branch-ice.png) **Ice** slows and holds: [[Shard]], [[Blizzard]], [[Ice Prison]] and the [[magic/ice-elemental|Ice Elemental]], which fights beside you.
+- ![](/images/items/branch-lightning.png) **Lightning** is quick and stuns: [[Spark]], [[Chain Lightning]], [[Storm]] and the [[magic/thunder-elemental|Thunder Elemental]], which fights beside you.
+- ![](/images/items/branch-wind.png) **Wind** moves enemies: [[Gust]], [[Whirlwind]], [[Hurricane]] and the [[magic/air-elemental|Air Elemental]], which fights beside you.
 - ![](/images/items/branch-earth.png) **Earth** hits hard from close: [[Rock]], [[Spikes]], [[Earthquake]] and the [[Golem (spell)]], which fights beside you.
-- ![](/images/items/branch-light.png) **Light** looks after you: [[Ray of Light]], [[Sanctuary]], [[Healing]] and the [[Light Elemental]], which stays by your side.
+- ![](/images/items/branch-light.png) **Light** looks after you: [[Ray of Light]], [[Sanctuary]], [[Healing]] and the [[magic/light-elemental|Light Elemental]], which stays by your side.
 - ![](/images/items/branch-darkness.png) **Darkness** poisons and weakens: [[Venom Dart]], [[Mist]], [[Eclipse]] and the [[Shadow]], which strikes from behind.
 - ![](/images/items/branch-necromancy.png) **Necromancy** calls [[Allies]]: [[Skeleton Warrior]], [[Skeleton Archer]], [[Skeleton Mage]] and [[Raise the Fallen]], which brings back the last enemy you beat.
 - ![](/images/items/branch-nature.png) **Nature** calls animals, stronger as a pack: [[Wolf (spell)|Wolf]], [[Hawk]], [[Bear]] and [[White Stag]].

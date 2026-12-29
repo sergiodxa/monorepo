@@ -19,6 +19,7 @@ import { reflects, throwBack } from "../foes/traits";
 import { aimAt } from "../magic/aim";
 import { powerOfPiece } from "../named/named";
 import { touchAt, touchDetail } from "../styles/detail";
+import { bendAround } from "../styles/elementals/draft";
 
 import type { drawn, Draw, Shooting } from "./moves";
 
@@ -210,6 +211,7 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 		return false;
 	}
 	if (shot.range <= 0 || isOutside || isWall(game.room, arrow.x, arrow.y)) return false;
+	bendAround(game, arrow);
 	let direction = directionTo({ x: 0, y: 0 }, arrow.velocity);
 	let shadow = { x: arrow.x, y: arrow.y + SHOT.height };
 	let touch = touchAt(shadow, SHOT.touch, WEAPON_DAMAGE[shot.weapon]);

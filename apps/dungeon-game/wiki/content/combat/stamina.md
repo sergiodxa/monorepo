@@ -29,7 +29,7 @@ Running is free where nobody fights: in the [[The town|town]], inside its buildi
 
 - Strength makes the bar larger. Endurance makes everything cheaper and brings stamina back faster. See [[Attributes]].
 - Wear light armor. Two heavy pieces make every action cost {{gain fight.WEIGHT.cost}} more.
-- Call a [[Light Elemental]]: stamina comes back faster near it.
+- Call a [[magic/light-elemental|Light Elemental]]: stamina comes back faster near it.
 - Drink a [[Stamina potion]]: it fills the bar, and nothing you do spends it for {{fight.STAMINA_POTION.lasts}} seconds.
 - Keep enough for one roll. It is the best habit you can have.
 - [[Poison]] drains it, the cold of [[The frozen underworld]] slows its return, and the heat of [[The forge of the deep]] makes heavy armor cost more.

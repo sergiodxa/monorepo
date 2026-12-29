@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026
+
+**Nuevo**
+
+- Los elementales que podés llamar ahora también son enemigos: el de [[enemies/wild-fire|fuego]], el de [[enemies/wild-ice|hielo]], el de [[enemies/wild-thunder|trueno]], el de [[enemies/wild-air|aire]] y el de [[enemies/wild-light|luz]]. Se les suman tres más: el de [[enemies/wild-earth|tierra]], el de [[enemies/wild-water|agua]] y el de [[enemies/wild-shadow|sombra]]. Cada uno vive en los lugares que le quedan bien, y todos en [[El Abismo]]. Los cuernos oscuros y el hueco negro en el pecho los distinguen del que pelea con vos.
+
 ## 29 de diciembre de 2026
 
 **Nuevo**

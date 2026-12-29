@@ -14,6 +14,7 @@ import catacombs from "./es/catacombs";
 import caves from "./es/caves";
 import crypt from "./es/crypt";
 import dragons from "./es/dragons";
+import elementals from "./es/elementals";
 import fortress from "./es/fortress";
 import garden from "./es/garden";
 import gate from "./es/gate";
@@ -80,6 +81,7 @@ export const SPECIES_TEXTS = {
 	...dragons.species,
 	...caves.species,
 	...wild.species,
+	...elementals.species,
 	...slimes.species,
 };
 
@@ -108,5 +110,6 @@ export const ATTACK_TEXTS = {
 	...dragons.attacks,
 	...caves.attacks,
 	...wild.attacks,
+	...elementals.attacks,
 	...slimes.attacks,
 };

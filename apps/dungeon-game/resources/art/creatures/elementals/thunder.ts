@@ -15,6 +15,7 @@ import { ball, Figure, flat, limb, pixels } from "../figure";
 import { drawEyes } from "../human";
 
 import { handOf } from "./gesture";
+import { drawHollow, drawHorns } from "./wild";
 
 /** Draws a jagged line with its light around it and its heart inside. */
 function drawBolt(figure: Figure, joints: ReadonlyArray<Point>, wide: number): void {
@@ -22,8 +23,8 @@ function drawBolt(figure: Figure, joints: ReadonlyArray<Point>, wide: number): v
 	figure.mark(limb(joints, wide, wide * 0.55, "y"), limb(joints, wide * 0.45, 0.3, "w"));
 }
 
-/** Draws the being of thunder in a moment. */
-function drawBolts(moment: Moment): Figure {
+/** Draws the being of thunder in a moment, with the horns and the hollow of a wild one when nobody called it. */
+export function drawBolts(moment: Moment, isWild = false): Figure {
 	let { frame, isHurt, isTired, pose, sink, step, thrust, view } = moment;
 	let figure = new Figure(46, 50);
 	let [x, floor] = [23, 46];
@@ -91,7 +92,9 @@ function drawBolts(moment: Moment): Figure {
 	);
 
 	let head: Point = [chest[0] + (isSide ? 2.4 : 0), chest[1] - 12];
+	if (isWild && moment.view !== "up") drawHollow(figure, chest, 3, moment);
 	figure.head([head[0], head[1] + 5], () => {
+		if (isWild) drawHorns(figure, [head[0], head[1] - 2], 4.6, moment.view);
 		let [hx, hy] = head;
 		for (let index of [-2, -1, 1, 2, 0]) {
 			let sway = (frame % 2 === 0 ? 1 : -1) * (index % 2 === 0 ? 1.4 : -1.2);
@@ -121,6 +124,6 @@ export const thunderElemental: CreatureDrawing = {
 	feet: [23, 46],
 	shadow: 0.7,
 	rest: null,
-	draw: drawBolts,
+	draw: (moment) => drawBolts(moment),
 	palettes: coatsOf({ w: "#ffffff", y: "#fff078", Y: "#f0b838", v: "#8c68e8" }),
 };

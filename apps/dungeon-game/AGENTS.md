@@ -45,6 +45,10 @@ ones say how the game does it today, which playtesting may still change.
   in the one before it. `catacombs` is the complete example.
 - A slime is a line in `SLIMES` of `app/services/game/styles/slimes/kinds.ts`, put together from the powers all of them
   share, with its colors and its sign in `resources/art/styles/slimes/variants.ts` and its style in `groups.ts`.
+- A family that lives in many styles (`elementals`) is a folder of `styles/` without floors: its `groups.ts` says which
+  styles have each one and whom it comes with. The first style of each stratum never gets any, since who waits on its
+  floors stays as published. A wild elemental that an ally shares its drawing with is that drawing with `isWild`, and the
+  horns, eyes and hollow that tell them apart are in `resources/art/creatures/elementals/wild.ts`.
 - A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, as its last room. Whatever
   picks a room of a floor by chance asks `withoutHall` first, so what a seed gave before stays the same, and what
   measures a room asks `sizeOf`, never `ROOM` or `SCREEN`.

@@ -13,6 +13,7 @@ import { catacombs } from "./catacombs";
 import { caves } from "./caves";
 import { crypt } from "./crypt";
 import { dragons } from "./dragons";
+import { elementals } from "./elementals";
 import { fortress } from "./fortress";
 import { garden } from "./garden";
 import { gate } from "./gate";
@@ -56,4 +57,5 @@ export const styles = {
 	...caves,
 	...wild,
 	...slimes,
+	...elementals,
 };

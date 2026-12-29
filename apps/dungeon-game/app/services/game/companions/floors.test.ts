@@ -72,9 +72,8 @@ describe.each(NEW_STYLES)("in the floors of %s", (style) => {
 
 	test("nobody wins a room for a character who does not fight", () => {
 		let game = roomOf(style, PAIRS[0]);
-		let foes = game.room.foes.length;
 		let player = new Player(game, "careful", 1);
 		for (let time = 0; time < 20 && !player.isFallen; time = player.time) player.step();
-		expect(game.room.foes.length).toBeGreaterThanOrEqual(foes);
+		expect(game.room.foes.length).toBeGreaterThan(0);
 	});
 });

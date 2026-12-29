@@ -1361,7 +1361,22 @@ water and shadow join them as foes, since the ally of those elements is another 
 turned against the character: the one of fire leaves embers, the one of ice slows whoever is near, the one of thunder
 leaps from one target to another, the one of air turns shots aside and pulls, and the one of light blinds. Each
 resists its own element and is weak to the opposite one. They live in the styles that fit them, and all meet in the
-Abyss. A color or an outline tells a foe from an ally of the same kind at a glance (proposed).
+Abyss.
+
+The game has them now. A wild one wears darker colors, horns of dark rock, red eyes and a black hollow in the chest where
+an ally has its light. They wait in some styles, alone or with one of the place, and in pairs of opposites in the
+Abyss. The first three floors of a stratum have none. What each does besides its blows:
+
+| Element | Where                                    | What sets it apart                                        |
+| ------- | ---------------------------------------- | --------------------------------------------------------- |
+| Fire    | Orc Fortress, Rivers of Lava             | Leaves embers, and bursts a moment after it falls         |
+| Ice     | Frozen Crypt, Wolf's Lair                | Slows whoever is near, always                             |
+| Thunder | City of Bronze, Oni Mountain             | Leaps twice in a row                                      |
+| Air     | Harpies' Nest                            | Turns shots aside while it hovers, and draws in and blows |
+| Light   | Abandoned Mine, Sunken Temple            | Mends the others from behind                              |
+| Earth   | Labyrinth, Wild Garden                   | No blow interrupts it, under a crust that breaks          |
+| Water   | Swamp, Hydra's Nest                      | Comes up underfoot, and is fast over water                |
+| Shadow  | Catacombs, Gate of Demons, Cursed Castle | Waits in a dark stain, and comes out with its claws ready |
 
 **Lords of the elements.** One elemental of each kind has a name and is a boss, with a drawing of its own and nothing
 taken from the games that use the same names. The four classic ones come from old books and tales:

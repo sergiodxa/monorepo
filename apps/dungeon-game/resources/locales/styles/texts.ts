@@ -14,6 +14,7 @@ import type { CATACOMBS_SPECIES } from "~/app/services/game/styles/catacombs/spe
 import type { CAVES_SPECIES } from "~/app/services/game/styles/caves/species";
 import type { CRYPT_SPECIES } from "~/app/services/game/styles/crypt/species";
 import type { DRAGONS_SPECIES } from "~/app/services/game/styles/dragons/species";
+import type { ELEMENTALS_SPECIES } from "~/app/services/game/styles/elementals/species";
 import type { FORTRESS_SPECIES } from "~/app/services/game/styles/fortress/species";
 import type { GARDEN_SPECIES } from "~/app/services/game/styles/garden/species";
 import type { GATE_SPECIES } from "~/app/services/game/styles/gate/species";
@@ -57,6 +58,7 @@ interface SpeciesOf {
 	dragons: (typeof DRAGONS_SPECIES)[number];
 	caves: (typeof CAVES_SPECIES)[number];
 	slimes: (typeof SLIMES_SPECIES)[number];
+	elementals: (typeof ELEMENTALS_SPECIES)[number];
 	wild: (typeof WILD_SPECIES)[number];
 }
 
