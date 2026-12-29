@@ -7,13 +7,14 @@
  */
 
 import type { CreatureDrawing, Moment } from "../creature";
-import type { Figure, Point } from "../figure";
+import type { Figure, Point, Shape } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
 import { coatsOf } from "../creature";
 import { ball, choose, flat, limb, shaped } from "../figure";
 
 import {
+	alongOf,
 	canvasOf,
 	effortOf,
 	endOf,
@@ -25,7 +26,7 @@ import {
 	turned,
 } from "./great";
 
-const CANVAS = { width: 168, height: 136, feet: [86, 126], scale: 1.2 } as const;
+const CANVAS = { width: 176, height: 136, feet: [86, 126], scale: 1.2 } as const;
 const { figure, size } = canvasOf(CANVAS);
 
 /** A place by how far it is from the feet: ahead of them, and over the floor. */
@@ -129,6 +130,66 @@ function drawMountain(
 	figure.mark(ball(x, y + 1.6, 7, 1.6, hot));
 }
 
+/** Scales on the skin of a limb between two joints, in two rows. */
+function scalesOn([x, y]: Point, [toX, toY]: Point, wide: number): Shape[] {
+	let long = Math.hypot(toX - x, toY - y) || 1;
+	let across: Point = [(-(toY - y) / long) * wide, ((toX - x) / long) * wide];
+	return [0.24, 0.42, 0.6, 0.78].map((share, index) => {
+		let side = index % 2 === 0 ? 0.5 : -0.4;
+		return scaleAt([
+			x + (toX - x) * share + across[0] * side,
+			y + (toY - y) * share + across[1] * side,
+		]);
+	});
+}
+
+/** One scale. */
+function scaleAt([x, y]: Point): Shape {
+	return limb(
+		[
+			[x - 3, y - 1.6],
+			[x, y + 1.4],
+			[x + 3, y - 1.6],
+		],
+		0.9,
+		0.9,
+		"c",
+	);
+}
+
+/** Tongues of rock that go from the foot of the mountain into the skin, so both are one body. */
+function drawRoots(figure: LargeFigure, feet: ReadonlyArray<Point>): void {
+	figure.draw(
+		...feet.map(([x, y], index) => {
+			let long = index % 2 === 0 ? 10 : 15;
+			return flat(
+				[
+					[x - 9, y - 6],
+					[x + 9, y - 6],
+					[x + 6, y + long * 0.3],
+					[x + 2, y + long * 0.4],
+					[x, y + long],
+					[x - 4, y + long * 0.45],
+				],
+				index * 2 < feet.length ? "k" : "K",
+			);
+		}),
+	);
+	figure.mark(
+		...feet.map(([x, y], index) =>
+			flat(
+				[
+					[x - 9.4, y - 10],
+					[x + 9.4, y - 10],
+					[x + 7.4, y - 1],
+					[x - 7.4, y - 1],
+				],
+				index * 2 < feet.length ? "k" : "K",
+			),
+		),
+	);
+}
+
 /** An arm as thick as a tree, from its shoulder to a fist of black rock with cracks of fire. */
 function drawArm(
 	figure: LargeFigure,
@@ -140,6 +201,7 @@ function drawArm(
 		shaped([shoulder, elbow, [fist[0], fist[1] - 9]], [13, 9.4, 8], tones),
 		ball(fist[0], fist[1] - 9, 12.4, 10, "lkK"),
 	);
+	figure.mark(...scalesOn(shoulder, elbow, 9), ...scalesOn(elbow, [fist[0], fist[1] - 12], 7));
 	figure.mark(
 		...[-6, 0, 6].map((across) =>
 			limb(
@@ -182,6 +244,14 @@ function drawLeg(figure: LargeFigure, hip: Point, [x, y]: Point, tones: string):
 function drawTail(figure: LargeFigure, places: ReadonlyArray<Point>): void {
 	let line = lineOf(places);
 	let on = endOf(line);
+	figure.draw(
+		...alongOf(line, 1, (on, share, long) => [
+			flat(
+				[on(-long * 0.4, 6 - share * 4), on(-long * 0.6, 17 - share * 6), on(long * 0.4, 5)],
+				"k",
+			),
+		]),
+	);
 	figure.draw(...lengthOf(line, (share) => 11 - share * 6, "abc"));
 	figure.draw(
 		flat([on(-5, 0), on(-2, 10), on(2, 5)], "K"),
@@ -191,45 +261,66 @@ function drawTail(figure: LargeFigure, places: ReadonlyArray<Point>): void {
 	);
 }
 
-/** Its head from the side: a jaw that juts out, a beard of fire and two horns of a bull. */
+/** Its head from the side: a long snout, a beard of fire, a frill of spikes and two horns that sweep back. */
 function drawSideHead(figure: LargeFigure, place: Point, moment: Moment): void {
 	let { gape, pitch } = jawsOf(moment);
 	let on = turned(place, pitch);
 	let sway = moment.frame % 2;
 	let horn = (ahead: number, tones: string) =>
-		limb([on(ahead, -7), on(ahead - 2, -15), on(ahead + 8, -21), on(ahead + 17, -18)], 5, 1, tones);
-	figure.draw(horn(6, "I"));
+		limb(
+			[on(ahead, -7), on(ahead - 8, -16), on(ahead - 18, -20), on(ahead - 27, -19)],
+			4.6,
+			1,
+			tones,
+		);
+	figure.draw(horn(5, "I"));
 	figure.draw(
-		...[-3, 3, 9, 15].map((ahead, index) =>
+		...[2, 8, 14, 20].map((ahead, index) =>
 			flat(
 				[
 					on(ahead - 3, 8 + gape * 0.6),
-					on(ahead - 3 - sway, 17 + gape * 0.7 - Math.abs(index - 1.4) * 1.6),
+					on(ahead - 5 - sway, 18 + gape * 0.7 - Math.abs(index - 1) * 1.8),
 					on(ahead + 4, 9 + gape * 0.8),
 				],
 				index % 2 === 0 ? "f" : "e",
 			),
 		),
+		flat(
+			[on(-6, -4), on(-21, -5), on(-12, 1), on(-22, 7), on(-10, 7), on(-14, 15), on(-1, 9)],
+			"c",
+		),
 	);
 	figure.draw(
-		limb([on(-2, 5), on(8, 8 + gape * 0.7), on(20, 5 + gape)], 6, 5, "bc"),
+		limb([on(-2, 5), on(11, 8 + gape * 0.7), on(27, 6 + gape)], 5.6, 3.6, "bc"),
 		...(gape > 0
 			? [
-					flat([on(2, 3), on(22, 2), on(20, 4 + gape * 0.8), on(6, 6 + gape * 0.6)], "r"),
-					ball(...on(9, 4 + gape * 0.36), 4.4, 1 + gape * 0.24, moment.thrust > 0 ? "d" : "r"),
+					flat([on(3, 3), on(30, 3), on(27, 5 + gape * 0.86), on(7, 7 + gape * 0.6)], "r"),
+					ball(...on(13, 5 + gape * 0.36), 4.4, 1 + gape * 0.24, moment.thrust > 0 ? "d" : "r"),
 				]
 			: []),
 	);
 	figure.mark(
-		...[14, 21].map((ahead) =>
-			flat([on(ahead - 2.2, 4 + gape), on(ahead + 2.2, 4 + gape), on(ahead, -2 + gape)], "w"),
+		...[15, 21, 26].map((ahead) =>
+			flat([on(ahead - 1.8, 5 + gape), on(ahead + 1.8, 5 + gape), on(ahead, gape)], "w"),
 		),
 	);
-	figure.draw(ball(...on(0, -1), 13, 11, "abc"), limb([on(6, 0), on(17, 0.4)], 7.4, 5.6, "abc"));
-	figure.draw(limb([on(3, -7), on(16, -3.4)], 3, 2.4, "lk"));
+	figure.draw(
+		ball(...on(0, -1), 12, 10.4, "abc"),
+		limb([on(6, -0.4), on(18, 1), on(28, 1)], 7.4, 4.8, "abc"),
+	);
+	figure.draw(
+		limb([on(2, -8), on(14, -4.6)], 3, 2.4, "lk"),
+		flat([on(24, -3), on(27, -8), on(30, -2)], "k"),
+	);
 	figure.mark(
-		ball(...on(20, -1.4), 1.3, 1.1, "o"),
-		...eyeOf(turned(on(9, -1.2), pitch + 8), moment, 0.9),
+		ball(...on(30, -0.6), 1.3, 1.1, "o"),
+		...[12, 19, 25].map((ahead) =>
+			flat([on(ahead - 1.6, 5), on(ahead + 1.6, 5), on(ahead, 9.4)], "w"),
+		),
+		scaleAt(on(-5, 1)),
+		scaleAt(on(1, 5)),
+		scaleAt(on(17, -1.4)),
+		...eyeOf(turned(on(8, -2), pitch + 8), moment, 0.9),
 	);
 	figure.draw(horn(-3, "iI"));
 }
@@ -241,10 +332,10 @@ function drawSide(figure: LargeFigure, moment: Moment): void {
 	let low = sink + (isTired ? 5 : 0) - drawn * 5;
 	let push = struck * 5 - drawn * 4 - (isHurt ? 3 : 0);
 	let put = (across: number, up: number): Point => at(across + push, up - low);
-	let far = poised(at(32 + step * 5, 2), at(24, 82), at(50, 1), moment);
-	let near = poised(at(16 - step * 5, -1), at(-6, 88), at(38, -2), moment);
+	let far = poised(at(32 + step * 5, 2), at(40, 92), at(50, 1), moment);
+	let near = poised(at(16 - step * 5, -1), at(-24, 96), at(38, -2), moment);
 	let elbow = (fist: Point, out: number): Point =>
-		poised([fist[0] - 3 + out, fist[1] - 26], put(26, 62), put(34, 30), moment);
+		poised([fist[0] - 3 + out, fist[1] - 26], put(8 + out * 5, 76), put(34, 30), moment);
 	drawTail(figure, [
 		put(-32, 24),
 		at(-48, 13),
@@ -252,9 +343,23 @@ function drawSide(figure: LargeFigure, moment: Moment): void {
 		at(-67, 24 + step * 2 - (isTired ? 12 : 0)),
 	]);
 	drawLeg(figure, put(-22, 24), at(-14 + step * 4, 2), "bc");
-	drawMountain(figure, { top: put(-10, 96), foot: put(0, 34)[1], wide: [34, 36] }, moment);
+	drawMountain(figure, { top: put(-5, 98), foot: put(0, 42)[1], wide: [33, 29] }, moment);
 	drawArm(figure, [put(22, 52), elbow(far, 4), far], "bc", moment.phase > 0);
-	figure.draw(ball(...put(-20, 30), 21, 18, "abc"), ball(...put(8, 40), 25, 22, "abc"));
+	figure.draw(
+		ball(...put(-20, 30), 21, 18, "abc"),
+		ball(...put(-7, 38), 27, 18, "abc"),
+		ball(...put(8, 40), 25, 22, "abc"),
+	);
+	drawRoots(figure, [put(-28, 46), put(-15, 52), put(-3, 55), put(11, 58)]);
+	figure.mark(
+		...[
+			[-34, 32],
+			[-24, 30],
+			[-29, 24],
+			[-4, 34],
+			[4, 28],
+		].map(([across, up]) => scaleAt(put(across!, up!))),
+	);
 	figure.mark(
 		limb([put(12, 20), put(18, 28), put(12, 34), put(20, 42)], 1.6, 0.8, "f"),
 		limb([put(12, 20), put(18, 28), put(12, 34), put(20, 42)], 0.7, 0.4, "d"),
@@ -276,34 +381,47 @@ function drawFrontHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void
 		figure.draw(
 			limb(
 				[
-					[x + side * 9, y - 5],
-					[x + side * 20, y - 7],
-					[x + side * 25, y - 17],
-					[x + side * 20, y - 25],
+					[x + side * 8, y - 7],
+					[x + side * 16, y - 14],
+					[x + side * 21, y - 25],
+					[x + side * 18, y - 36],
 				],
 				5.4,
 				1,
 				side < 0 ? "iI" : "I",
 			),
 		);
-	figure.draw(
-		...[-10, -5, 0, 5, 10].map((across, index) =>
+	for (let side of [-1, 1])
+		figure.draw(
 			flat(
 				[
-					[x + across - 4, y + 9 + gape * 0.6],
-					[x + across + sway, y + 23 + gape * 0.7 - Math.abs(across) * 0.7],
-					[x + across + 4, y + 9 + gape * 0.6],
+					[x + side * 8, y - 5],
+					[x + side * 23, y - 6],
+					[x + side * 16, y],
+					[x + side * 23, y + 7],
+					[x + side * 9, y + 8],
+				],
+				"c",
+			),
+		);
+	figure.draw(
+		...[-8, -4, 0, 4, 8].map((across, index) =>
+			flat(
+				[
+					[x + across - 4, y + 12 + gape * 0.6],
+					[x + across + sway, y + 27 + gape * 0.7 - Math.abs(across) * 0.8],
+					[x + across + 4, y + 12 + gape * 0.6],
 				],
 				index % 2 === 0 ? "f" : "e",
 			),
 		),
 	);
 	figure.draw(
-		ball(x, y + 8 + gape * 0.7, 12, 6 + gape * 0.3, "bc"),
+		ball(x, y + 12 + gape * 0.7, 9.6, 5 + gape * 0.3, "bc"),
 		...(gape > 0
 			? [
-					ball(x, y + 6 + gape * 0.5, 9, 3 + gape * 0.4, "r"),
-					ball(x, y + 7 + gape * 0.5, 5.4, 1 + gape * 0.3, moment.thrust > 0 ? "d" : "r"),
+					ball(x, y + 10 + gape * 0.5, 7.4, 3 + gape * 0.4, "r"),
+					ball(x, y + 11 + gape * 0.5, 4.6, 1 + gape * 0.3, moment.thrust > 0 ? "d" : "r"),
 				]
 			: []),
 	);
@@ -311,16 +429,32 @@ function drawFrontHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void
 		...[-1, 1].map((side) =>
 			flat(
 				[
-					[x + side * 7 - 2.4, y + 9 + gape * 0.8],
-					[x + side * 7 + 2.4, y + 9 + gape * 0.8],
-					[x + side * 8, y + 2 + gape * 0.8],
+					[x + side * 5 - 2, y + 13 + gape * 0.8],
+					[x + side * 5 + 2, y + 13 + gape * 0.8],
+					[x + side * 6, y + 6 + gape * 0.8],
 				],
 				"w",
 			),
 		),
 	);
-	figure.draw(ball(x, y - 2, 13.6, 10.4, "abc"), ball(x, y + 3, 8.4, 4.6, "abc"));
-	figure.mark(ball(x - 3, y + 2.6, 1.3, 1, "o"), ball(x + 3, y + 2.6, 1.3, 1, "o"));
+	figure.draw(
+		ball(x, y - 2, 12.6, 10.4, "abc"),
+		limb(
+			[
+				[x, y],
+				[x, y + 7],
+			],
+			8,
+			7.4,
+			"abc",
+		),
+	);
+	figure.mark(
+		ball(x - 3.4, y + 8, 1.4, 1.1, "o"),
+		ball(x + 3.4, y + 8, 1.4, 1.1, "o"),
+		scaleAt([x, y - 7]),
+		scaleAt([x, y + 0.6]),
+	);
 	for (let side of [-1, 1]) {
 		figure.draw(
 			limb(
@@ -340,6 +474,13 @@ function drawFrontHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void
 /** The breadth of its chest from the front or from behind, with the fire that shows through. */
 function drawBreadth(figure: LargeFigure, put: Place2, moment: Moment): void {
 	figure.draw(ball(...put(0, 24), 25, 17, "abc"), ball(...put(0, 42), 32, 19, "abc"));
+	figure.mark(
+		...[-1, 1].flatMap((side) => [
+			scaleAt(put(side * 20, 22)),
+			scaleAt(put(side * 21, 32)),
+			scaleAt(put(side * 14, 40)),
+		]),
+	);
 	if (moment.view === "up") return;
 	let hot = moment.phase === 0 ? "e" : "d";
 	for (let side of [-1, 1])
@@ -383,7 +524,7 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 	let mountain = (): void =>
 		drawMountain(
 			figure,
-			{ top: put(0, 98), foot: put(0, isBack ? 28 : 40)[1], wide: [46, 46] },
+			{ top: put(0, 98), foot: put(0, isBack ? 32 : 42)[1], wide: isBack ? [32, 32] : [34, 34] },
 			moment,
 		);
 	let head = poised(put(0, 56), put(0, 66), put(0, 48), moment);
@@ -396,8 +537,8 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 					limb(
 						[
 							[still[0] + side * 12, still[1] - 12],
-							[still[0] + side * 34, still[1] - 16],
-							[still[0] + side * 38, still[1] - 30],
+							[still[0] + side * 25, still[1] - 20],
+							[still[0] + side * 28, still[1] - 42],
 						],
 						5,
 						1,
@@ -412,6 +553,7 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 	drawBreadth(figure, put, moment);
 	if (isBack) {
 		mountain();
+		drawRoots(figure, [put(-25, 34), put(-13, 32), put(0, 32), put(13, 32), put(25, 34)]);
 		drawTail(figure, [put(0, 22), put(4 + step, 10), at(18, 3), at(30 + struck * 5, 8 + step)]);
 	}
 	if (!isBack || struck === 0) for (let side of [-1, 1]) arm(side);
@@ -422,10 +564,11 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 function drawFallen(figure: LargeFigure, moment: Moment): void {
 	let still: Moment = { ...moment, isHurt: false, isTired: true, phase: 0, thrust: 0 };
 	drawTail(figure, [at(-26, 12), at(-44, 8), at(-56, 8), at(-66, 6)]);
-	drawMountain(figure, { top: at(-10, 64), foot: at(0, 12)[1], wide: [40, 34] }, still);
-	figure.draw(ball(...at(-16, 13), 24, 13, "abc"), ball(...at(12, 15), 22, 15, "abc"));
+	drawMountain(figure, { top: at(-8, 68), foot: at(0, 16)[1], wide: [28, 27] }, still);
+	figure.draw(ball(...at(-16, 13), 24, 14, "abc"), ball(...at(12, 15), 22, 15, "abc"));
+	drawRoots(figure, [at(-29, 22), at(-17, 25), at(-4, 25), at(9, 27)]);
 	drawArm(figure, [at(4, 16), at(-6, 6), at(-20, -3)], "abc", false);
-	figure.head(at(28, 10), () => drawSideHead(figure, at(36, 13), still));
+	figure.head(at(28, 10), () => drawSideHead(figure, at(35, 13), still));
 	drawArm(figure, [at(20, 14), at(30, 2), at(48, -4)], "abc", false);
 }
 

@@ -11,7 +11,7 @@ import type { Figure, Point } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
 import { coatsOf } from "../creature";
-import { ball, choose, flat, limb } from "../figure";
+import { ball, flat, limb } from "../figure";
 
 import {
 	alongOf,
@@ -104,54 +104,49 @@ function drawSpines(figure: LargeFigure, line: ReadonlyArray<Point>, moment: Mom
 	);
 }
 
-/** Its head from the side, most of it jaw, with fangs that cross outside of it. */
+/** Its head from the side: a skull with a heavy brow, horns that point back and two tusks from its upper jaw. */
 function drawSideHead(figure: LargeFigure, place: Point, moment: Moment): void {
 	let { gape, pitch } = jawsOf(moment);
 	let on = turned(place, pitch);
-	let wide = gape * 1.25;
+	figure.draw(limb([on(2, -9), on(-6, -20), on(-19, -27)], 4, 0.8, "I"));
 	figure.draw(
-		limb([on(-4, -7), on(-15, -13), on(-27, -11)], 4.6, 0.8, "I"),
-		limb([on(-6, 5), on(-17, 6), on(-25, 13)], 3.8, 0.8, "I"),
-	);
-	figure.draw(
-		limb([on(-3, 6), on(12, 11 + wide * 0.7), on(33, 7 + wide)], 7.4, 4.4, "bc"),
+		limb([on(-3, 6), on(7, 9 + gape * 0.6), on(20, 8 + gape)], 5, 3.4, "bc"),
 		...(gape > 0
 			? [
-					flat([on(1, 2), on(36, 2), on(33, 6 + wide * 0.9), on(5, 9 + wide * 0.5)], "r"),
-					ball(...on(12, 6 + wide * 0.4), 6, 1 + wide * 0.2, moment.thrust > 0 ? "g" : "r"),
+					flat([on(0, 4), on(23, 4), on(20, 7 + gape * 0.9), on(5, 9 + gape * 0.5)], "r"),
+					ball(...on(10, 6 + gape * 0.4), 4.6, 1 + gape * 0.24, moment.thrust > 0 ? "g" : "r"),
 				]
 			: []),
 	);
-	figure.mark(
-		...[14, 21, 28].map((ahead) =>
-			flat(
-				[
-					on(ahead - 1.6, 7 + wide * 0.9),
-					on(ahead + 1.6, 7 + wide * 0.9),
-					on(ahead + 0.6, 1.6 + wide * 0.9),
-				],
-				"i",
+	if (gape > 0)
+		figure.mark(
+			...[11, 16, 21].map((ahead) =>
+				flat(
+					[on(ahead - 1.6, 7 + gape), on(ahead + 1.6, 7 + gape), on(ahead + 0.4, 2.4 + gape)],
+					"i",
+				),
 			),
-		),
-	);
-	figure.draw(flat([on(31, 9 + wide), on(36, 8 + wide), on(36.6, -4 + wide)], "i"));
+		);
 	figure.draw(
-		ball(...on(0, -1), 14, 12, "abc"),
-		limb([on(7, -1.4), on(22, 0), on(35, -1)], 9, 5.4, "abc"),
+		ball(...on(0, -2), 13, 11, "abc"),
+		limb([on(7, 1), on(15, 2.4), on(21, 2.4)], 7, 6, "abc"),
 	);
 	figure.mark(
-		...[12, 19].map((ahead) => flat([on(ahead - 1.8, 6), on(ahead + 1.8, 6), on(ahead, 12)], "i")),
-		ball(...on(37, -3.4), 1.4, 1.1, "o"),
-		limb([on(16, -5), on(20, -3), on(26, -4.4)], 0.7, 0.7, "c"),
+		ball(...on(24.6, 0), 1.5, 1.2, "o"),
+		limb([on(12, -1.4), on(17, -0.4), on(21, -1.6)], 0.7, 0.7, "c"),
 	);
 	figure.draw(
-		flat([on(25, 3.6), on(31, 3.6), on(29, 19)], "i"),
-		limb([on(2, -8), on(14, -5.4)], 3.4, 2.4, "ab"),
+		flat([on(8, 6), on(12, 7), on(10.6, 14)], "i"),
+		flat([on(16, 7), on(21.6, 7), on(19.6, 20)], "i"),
+		limb([on(0, -9), on(13, -5.6)], 3.2, 2.6, "ab"),
 	);
-	figure.mark(...eyeOf(turned(on(10, -2.6), pitch + 6), moment, 1));
+	figure.mark(...eyeOf(turned(on(8, -2.4), pitch + 8), moment, 1));
 	if (moment.phase > 1 && !moment.isTired && !moment.isHurt)
-		figure.mark(limb([on(6, -4), on(-5, -7), on(-12, -6)], 1.5, 0.5, "x"));
-	figure.draw(limb([on(-6, -5), on(-17, -8), on(-28, -3)], 5, 0.8, "iI"));
+		figure.mark(limb([on(4, -4), on(-5, -7), on(-12, -6)], 1.5, 0.5, "x"));
+	figure.draw(
+		limb([on(-4, -9), on(-14, -17), on(-29, -20)], 4.4, 0.8, "iI"),
+		limb([on(-9, 2), on(-17, 4), on(-26, 1)], 3.2, 0.8, "iI"),
+	);
 }
 
 /** It from the side, crawling with its jaw close to the floor. */
@@ -161,15 +156,19 @@ function drawSide(figure: LargeFigure, moment: Moment): void {
 	let low = sink + (isTired ? 7 : 0);
 	let push = struck * 8 - drawn * 7 - (isHurt ? 4 : 0);
 	let put = (across: number, up: number): Point => at(across + push, up - low);
-	let head = poised(put(40, 27), put(30, 46), put(48, 24), moment);
-	if (isTired) head = put(42, 20);
+	let head = poised(put(51, 32), put(37, 50), put(58, 27), moment);
+	if (isTired) head = put(50, 19);
 	let back = lineOf([
 		at(-76, 5 + struck * 6),
 		at(-58, 9),
 		at(-34, 17 - low * 0.4),
-		put(-8, 29),
-		put(16, 32),
-		head,
+		put(-8, 28),
+		put(14, 31),
+	]);
+	let neck = lineOf([
+		put(12, 32),
+		[(put(12, 0)[0] + head[0]) / 2, Math.min(put(0, 38)[1], (put(0, 32)[1] + head[1]) / 2 - 5)],
+		[head[0] - 5, head[1] + 1],
 	]);
 	drawWing(
 		figure,
@@ -183,16 +182,14 @@ function drawSide(figure: LargeFigure, moment: Moment): void {
 		"bc",
 	);
 	drawSpines(figure, back, moment);
+	drawSpines(figure, neck, moment);
 	figure.draw(
-		...lengthOf(
-			back,
-			(share) => choose(4 + share * 19, [share > 0.62, 17 - (share - 0.62) * 14]),
-			"abc",
-		),
+		...lengthOf(back, (share) => 4 + Math.min(1, share * 1.3) * 13, "abc"),
+		...lengthOf(neck, (share) => 14 - share * 6.4, "abc"),
 	);
 	figure.mark(
 		...alongOf(back, -1, (on, share) =>
-			share < 0.24 || share > 0.8
+			share < 0.24 || share > 0.92
 				? []
 				: [limb([on(-4, 8 * share + 3), on(0, 13 * share + 2)], 1, 0.8, "c")],
 		),
@@ -388,7 +385,7 @@ function drawFallen(figure: LargeFigure, moment: Moment): void {
 	let back = lineOf([at(-74, 4), at(-48, 8), at(-16, 14), at(14, 14), at(38, 11)]);
 	drawSpines(figure, back, still);
 	figure.draw(...lengthOf(back, (share) => 5 + Math.sin(share * Math.PI) * 10, "abc"));
-	figure.head(at(32, 8), () => drawSideHead(figure, at(40, 11), still));
+	figure.head(at(32, 8), () => drawSideHead(figure, at(47, 12), still));
 	drawWing(
 		figure,
 		{

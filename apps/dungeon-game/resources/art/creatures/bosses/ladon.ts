@@ -1,6 +1,6 @@
 /**
  * Ladon, the keeper of the golden apples: one heavy body on four legs, with a tree on its back and five long necks that
- * come out of its leaves. Every head looks another way, so nobody has ever reached the fruit unseen.
+ * come out of its leaves. One head or another is always awake, so nobody has ever reached the fruit unseen.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -188,32 +188,58 @@ function drawNeck(figure: LargeFigure, { base, bend, head, way }: Neck, tones: s
 	);
 }
 
-/** Its necks from the side: the first two behind and the rest before them, those that bite reaching far ahead. */
+/** Its necks from the side, every one with its head where the body looks: two behind the tree and three before it. */
 function necksOf(moment: Moment, put: Place2): Neck[] {
 	let { frame, isTired } = moment;
 	let { drawn, struck } = effortOf(moment);
 	let sway = frame % 2 === 0 ? 1 : -1;
-	let fall = isTired ? 0.42 : 1;
 	let places = [
-		{ bend: [-30, 82], head: [-46, 98], way: -1, turn: 4, far: [-46, 98] },
-		{ bend: [-4, 92], head: [8, 113], way: 1, turn: -4, far: [42, 100] },
-		{ bend: [16, 80], head: [34, 94], way: 1, turn: 2, far: [64, 64] },
-		{ bend: [40, 54], head: [50, 71], way: 1, turn: 6, far: [58, 74] },
-		{ bend: [34, 36], head: [54, 46], way: 1, turn: 10, far: [68, 34] },
+		{
+			bend: [-34, 88],
+			head: [-27, 105],
+			turn: 0,
+			far: [-24, 110],
+			low: [
+				[-40, 78],
+				[-30, 91],
+			],
+		},
+		{
+			bend: [2, 92],
+			head: [16, 114],
+			turn: -4,
+			far: [42, 100],
+			low: [
+				[2, 74],
+				[16, 80],
+			],
+		},
+		{ bend: [18, 78], head: [37, 91], turn: 2, far: [64, 64], low: null },
+		{ bend: [40, 52], head: [51, 68], turn: 6, far: [58, 74], low: null },
+		{ bend: [34, 34], head: [55, 43], turn: 10, far: [68, 34], low: null },
 	] as const;
-	return places.map(({ bend, far, head, turn, way }, index) => {
+	return places.map(({ bend, far, head, low, turn }, index) => {
+		if (isTired && low !== null)
+			return {
+				index,
+				base: put(4, 40),
+				bend: put(low[0][0], low[0][1]),
+				head: put(low[1][0], low[1][1]),
+				turn,
+				way: 1,
+			};
 		let isBiting = struck > 0 && index % 2 === 0;
 		let mix = (axis: 0 | 1): number =>
 			head[axis] + (far[axis] - head[axis]) * (isBiting ? struck : 0);
-		let across = mix(0) + sway * (index % 2 === 0 ? 1.4 : -1.4) - drawn * 9 * way;
-		let up = mix(1) * fall + (isTired ? 8 : 0) + drawn * (index === 1 ? 0 : 5);
+		let across = mix(0) + sway * (index % 2 === 0 ? 1.4 : -1.4) - drawn * 9;
+		let up = mix(1) * (isTired ? 0.42 : 1) + (isTired ? 8 : 0) + drawn * (index === 1 ? 0 : 5);
 		return {
 			index,
 			base: put(4 + index * 3.4, 42 - index * 2.4),
-			bend: put(bend[0] - drawn * 5 * way + (isBiting ? 8 : 0), bend[1] * (isTired ? 0.62 : 1)),
+			bend: put(bend[0] - drawn * 5 + (isBiting ? 8 : 0), bend[1] * (isTired ? 0.62 : 1)),
 			head: put(across, up),
 			turn,
-			way,
+			way: 1,
 		};
 	});
 }
@@ -388,15 +414,23 @@ function drawFallen(figure: LargeFigure, moment: Moment): void {
 	drawTail(figure, [at(-32, 12), at(-46, 8), at(-56, 7), at(-60, 9)], still);
 	drawTree(figure, put, -18, still);
 	figure.draw(ball(...at(-16, 15), 25, 15, "abc"), ball(...at(8, 16), 20, 15, "abc"));
-	let laid: { bend: Point; head: Point; way: 1 | -1 }[] = [
-		{ bend: [-26, 12], head: [-42, 8], way: -1 },
-		{ bend: [22, 32], head: [36, 32], way: 1 },
-		{ bend: [32, 20], head: [50, 20], way: 1 },
-		{ bend: [26, 4], head: [44, 7], way: 1 },
+	let laid: { bend: Point; head: Point }[] = [
+		{ bend: [8, 44], head: [20, 52] },
+		{ bend: [24, 32], head: [40, 36] },
+		{ bend: [36, 24], head: [58, 20] },
+		{ bend: [28, 12], head: [52, 3] },
+		{ bend: [8, 6], head: [22, 2] },
 	];
-	for (let [index, { bend, head, way }] of laid.entries()) {
-		let neck: Neck = { index, base: at(6, 18), bend: at(...bend), head: at(...head), way, turn: 0 };
-		drawNeck(figure, neck, index === 1 ? "bc" : "abc");
+	for (let [index, { bend, head }] of laid.entries()) {
+		let neck: Neck = {
+			index,
+			base: at(6, 18),
+			bend: at(...bend),
+			head: at(...head),
+			way: 1,
+			turn: 0,
+		};
+		drawNeck(figure, neck, index < 2 ? "bc" : "abc");
 		figure.head(neck.bend, () => drawHead(figure, neck.head, still, neck));
 	}
 }

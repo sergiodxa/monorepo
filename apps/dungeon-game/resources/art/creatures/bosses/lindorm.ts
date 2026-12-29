@@ -109,14 +109,14 @@ function drawMane(figure: LargeFigure, line: ReadonlyArray<Point>, moment: Momen
 	);
 }
 
-/** A thin strong arm with three claws of ice. */
+/** A strong arm with three claws of ice, which hangs from a round shoulder. */
 function drawArm(
 	figure: LargeFigure,
 	[shoulder, elbow, hand]: readonly [Point, Point, Point],
 	tones: string,
 ): void {
 	let on = endOf([elbow, hand]);
-	figure.draw(limb([shoulder, elbow, hand], 6, 3.6, tones));
+	figure.draw(limb([shoulder, elbow, hand], 5.6, 3.6, tones), ball(...shoulder, 7.4, 7, tones));
 	figure.draw(
 		...[-4, 0, 4].map((out) =>
 			flat([on(-1, out * 0.6 - 1.8), on(-1, out * 0.6 + 1.8), on(11, out * 1.5)], "y"),
@@ -326,7 +326,7 @@ function drawSide(figure: LargeFigure, moment: Moment): void {
 	let hand = (out: number): Point =>
 		poised(
 			[chest[0] + 23 + out, chest[1] + 8 + step * 2],
-			[chest[0] + 12 + out, chest[1] - 24],
+			[chest[0] + 25 + out, chest[1] - 15],
 			[chest[0] + 34 + out, chest[1] + 10],
 			moment,
 		);
@@ -357,19 +357,19 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 	let head = poised(at(0, 90 - low), at(0, 99), at(0, isBack ? 98 : 62), moment);
 	if (isTired) head = at(0, 58);
 	let line = lineOf([at(-3, 28), at(5, 44), at(-3, 64 - low), head]);
-	let chest = at(3, 54 - low);
+	let chest = at(1, 55 - low);
 	let arm = (side: number): void => {
 		let hand = poised(
-			[chest[0] + side * 29, chest[1] + 9 + step * side * 2],
-			[chest[0] + side * 26, chest[1] - 24],
+			[chest[0] + side * 33, chest[1] + 12 + step * side * 2],
+			[chest[0] + side * 31, chest[1] - 24],
 			[chest[0] + side * 11, chest[1] + (isBack ? -22 : 26)],
 			moment,
 		);
 		drawArm(
 			figure,
 			[
-				[chest[0] + side * 6, chest[1]],
-				[chest[0] + side * 19, chest[1] + (hand[1] < chest[1] ? 4 : -3)],
+				[chest[0] + side * 16, chest[1] - 3],
+				[chest[0] + side * 27, chest[1] + (hand[1] < chest[1] ? 4 : 7)],
 				hand,
 			],
 			side < 0 ? "abc" : "bc",
@@ -377,7 +377,23 @@ function drawFacing(figure: LargeFigure, moment: Moment): void {
 	};
 	drawCoils(figure, moment, () => {
 		if (isBack) for (let side of [-1, 1]) arm(side);
-		figure.draw(...lengthOf(line, (share) => 12.4 - share * 5.6, "abc"));
+		let [x, y] = chest;
+		if (isBack)
+			figure.draw(
+				limb(
+					[
+						[x - 13, y - 2],
+						[x + 13, y - 2],
+					],
+					8,
+					8,
+					"abc",
+				),
+			);
+		figure.draw(
+			...lengthOf(line, (share) => 12.4 - share * 5.6, "abc"),
+			...(isBack ? [] : [ball(x, y + 2, 17, 12, "abc")]),
+		);
 		if (isBack) {
 			figure.head([head[0], head[1] + 6], () => drawBackHead(figure, head, moment));
 			return;

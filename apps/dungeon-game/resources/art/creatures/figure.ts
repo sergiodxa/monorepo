@@ -189,10 +189,14 @@ export function flat(corners: ReadonlyArray<Point>, key: string): Shape {
 
 /** A small grid of keys, by its upper left corner. */
 export function pixels(grid: Grid, x: number, y: number): Shape {
-	return (column, row) => {
+	let corners: Point[] = [
+		[x, y],
+		[x + (grid[0]?.length ?? 0), y + grid.length],
+	];
+	return within(corners, 0, (column, row) => {
 		let key = grid[Math.floor(row - y)]?.[Math.floor(column - x)];
 		return key === undefined || key === "." ? null : key;
-	};
+	});
 }
 
 /** A straight piece from a hand outwards: where it starts, its angle in turns of a clock's hand, and its length. */
