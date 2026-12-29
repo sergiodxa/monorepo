@@ -67,7 +67,7 @@ namespace Purse {
 	export interface Props {
 		of: "coin" | "crystal";
 		label: string;
-		count: number;
+		count: string;
 	}
 }
 
@@ -176,10 +176,11 @@ namespace OfferRow {
 
 /** What the price column says: some things are free, and a piece in use says so instead. */
 function priceText(t: I18n["t"], { earns = false, mark = "", pays, price }: Offer): string {
-	if (pays !== undefined) return `+${pays}`;
+	if (pays !== undefined) return `+${t("amounts.whole", { count: pays })}`;
 	if (price === null) return mark;
 	if (price === 0 && !earns) return t("trade.free");
-	return earns && price > 0 ? `+${price}` : `${price}`;
+	let amount = t("amounts.whole", { count: price });
+	return earns && price > 0 ? `+${amount}` : amount;
 }
 
 /** One offer: its drawing, its name, the state of the piece and the price. */
@@ -365,9 +366,17 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 							)}
 							<div mix={css({ display: "flex", gap: px(12) })}>
 								{crystals === undefined ? null : (
-									<Purse of="crystal" label={t("trade.crystals")} count={crystals} />
+									<Purse
+										of="crystal"
+										label={t("trade.crystals")}
+										count={t("amounts.whole", { count: crystals })}
+									/>
 								)}
-								<Purse of="coin" label={t("trade.coins")} count={coins} />
+								<Purse
+									of="coin"
+									label={t("trade.coins")}
+									count={t("amounts.whole", { count: coins })}
+								/>
 							</div>
 						</div>
 						<p

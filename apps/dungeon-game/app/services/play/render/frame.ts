@@ -195,13 +195,13 @@ export class Renderer {
 	}
 
 	/** Draws the status on its own canvas, whose units have a size of their own. */
-	#drawStatus({ artwork, bosses, effects, game, horde, isTouch, signs, time }: Scene): void {
+	#drawStatus({ artwork, bosses, effects, game, horde, isTouch, signs, time, write }: Scene): void {
 		let context = this.#status;
 		let layout = this.hudOf(game);
 		context.clearRect(0, 0, context.canvas.width, context.canvas.height);
 		context.save();
 		context.scale(DETAIL, DETAIL);
-		drawHud(context, game, effects, { crystal: artwork.crystals[0]!, layout, time });
+		drawHud(context, game, effects, { crystal: artwork.crystals[0]!, layout, time, write });
 		if (!game.weaponsAway) {
 			let full = game.magicStats.mana;
 			let sends = isTouch ? [] : sendsOf(game);

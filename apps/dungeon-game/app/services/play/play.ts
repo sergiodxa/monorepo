@@ -383,6 +383,7 @@ export class Play {
 			names,
 			bosses: namesIn(this.t, engine),
 			horde: this.t("world.horde"),
+			write: (count) => this.t("amounts.whole", { count }),
 			traits: traitNames(this.t),
 			titles: titleWriter(this.t),
 			verdicts: verdictNames(this.t),

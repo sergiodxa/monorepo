@@ -273,6 +273,8 @@ export default {
 			failing: "Por romperse",
 		},
 	},
+	/** An amount with the marks the language writes in it. */
+	amounts: { whole: "{$count}" },
 	trade: {
 		coins: "Monedas",
 		crystals: "Cristales",

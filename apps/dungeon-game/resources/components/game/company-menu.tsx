@@ -116,7 +116,7 @@ function Paper(handle: Handle<Paper.Props>) {
 				<span mix={css({ flex: "1", minInlineSize: "0" })}>
 					<span mix={css({ display: "flex", justifyContent: "space-between", gap: px(6) })}>
 						<span>{t(`people.${who}.name`)}</span>
-						<span style={{ color }}>{isHired ? hired : `${price}`}</span>
+						<span style={{ color }}>{isHired ? hired : t("amounts.whole", { count: price })}</span>
 					</span>
 					<span mix={css({ display: "block", color: INK.quiet })}>
 						{t(`company.ways.${way}.name`)}

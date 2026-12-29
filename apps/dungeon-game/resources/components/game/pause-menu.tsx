@@ -100,7 +100,7 @@ namespace Tally {
 	export interface Props {
 		icon: Grid;
 		name: string;
-		value: number;
+		value: number | string;
 	}
 }
 
@@ -215,8 +215,16 @@ function Tallies(handle: Handle<Tallies.Props>) {
 			>
 				<Tally icon={SUN} name={t("menu.day")} value={progress.day} />
 				<Tally icon={STAIRS} name={t("menu.deepest")} value={progress.deepest} />
-				<Tally icon={COIN} name={t("trade.coins")} value={progress.coins} />
-				<Tally icon={CRYSTAL} name={t("menu.crystals")} value={progress.crystals} />
+				<Tally
+					icon={COIN}
+					name={t("trade.coins")}
+					value={t("amounts.whole", { count: progress.coins })}
+				/>
+				<Tally
+					icon={CRYSTAL}
+					name={t("menu.crystals")}
+					value={t("amounts.whole", { count: progress.crystals })}
+				/>
 			</dl>
 		);
 	};

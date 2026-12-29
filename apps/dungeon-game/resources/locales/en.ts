@@ -274,6 +274,8 @@ export default {
 			failing: "About to break",
 		},
 	},
+	/** An amount with the marks the language writes in it. */
+	amounts: { whole: "{$count}" },
 	trade: {
 		coins: "Coins",
 		crystals: "Crystals",

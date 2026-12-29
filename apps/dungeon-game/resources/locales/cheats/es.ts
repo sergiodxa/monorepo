@@ -45,7 +45,7 @@ export default {
 		coins: "Monedas: {$count}",
 		crystals: "Cristales: {$count}",
 		more: { coins: "{$count} monedas más", crystals: "{$count} cristales más" },
-		thousands: "+{$count} mil",
+		thousands: "+{$count}k",
 	},
 	floor: {
 		title: "Ir a un piso",

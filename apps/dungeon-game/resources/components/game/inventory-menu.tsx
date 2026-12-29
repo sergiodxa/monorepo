@@ -122,7 +122,7 @@ export function InventoryMenu(handle: Handle<InventoryMenu.Props>) {
 									<span mix={css({ paddingBlockStart: px(2) })}>
 										<Token of="coin" label={t("trade.coins")} />
 									</span>
-									{coins}
+									{t("amounts.whole", { count: coins })}
 								</span>
 							</span>
 						</div>

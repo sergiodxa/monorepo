@@ -20,12 +20,13 @@ import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 import type { Effects } from "./effects";
 import type { BeltPlace, HudLayout } from "./hud-layout";
 
+import { shortAmount } from "./amounts";
 import { hasGuardian } from "./floor-map";
 import { BAR, BELT, CELL, isWalked, knownRooms, mapArea, mapWindow } from "./hud-layout";
 import { iconFor } from "./items";
 import { WORN, wornView } from "./worn-view";
 
-/** Digits and the sign before a combo, three units wide. */
+/** Digits, what goes with them in a short amount and the sign before a combo, three units wide. */
 const GLYPHS: Readonly<Record<string, Grid>> = {
 	"0": [
 		".####.",
@@ -158,6 +159,54 @@ const GLYPHS: Readonly<Record<string, Grid>> = {
 		"##..##",
 		"##..##",
 		"......",
+	],
+	k: [
+		"##....",
+		"##....",
+		"##....",
+		"##..##",
+		"##.##.",
+		"####..",
+		"####..",
+		"##.##.",
+		"##..##",
+		"##..##",
+	],
+	M: [
+		"#....#",
+		"##..##",
+		"######",
+		"######",
+		"#.##.#",
+		"#.##.#",
+		"#....#",
+		"#....#",
+		"#....#",
+		"#....#",
+	],
+	".": [
+		"......",
+		"......",
+		"......",
+		"......",
+		"......",
+		"......",
+		"......",
+		"......",
+		"..##..",
+		"..##..",
+	],
+	",": [
+		"......",
+		"......",
+		"......",
+		"......",
+		"......",
+		"......",
+		"......",
+		"..##..",
+		"..##..",
+		".##...",
 	],
 };
 
@@ -675,17 +724,26 @@ export function drawEnergy(
 	context.fillRect(BAR.x + 0.5, y + 4, snap((BAR.width - 1) * left), 0.5);
 }
 
+/** What the status is drawn with, besides the game. */
+interface HudView {
+	crystal: Picture;
+	layout: HudLayout;
+	/** Writes a number as the player's language does. */
+	write: (count: number) => string;
+	time: number;
+}
+
 /** Draws the whole status in its places. */
 export function drawHud(
 	context: CanvasRenderingContext2D,
 	game: Game,
 	effects: Effects,
-	{ crystal, layout, time }: { crystal: Picture; layout: HudLayout; time: number },
+	{ crystal, layout, time, write }: HudView,
 ): void {
 	let { hero, progress } = game;
 	let isBelow = game.place === "floor";
-	let count = String(isBelow ? game.carried : progress.crystals);
-	let coins = String(progress.coins);
+	let count = shortAmount(isBelow ? game.carried : progress.crystals, write);
+	let coins = shortAmount(progress.coins, write);
 	let map = layout.isBeside ? mapArea(game, layout) : null;
 	let edge = map === null ? layout.width : map.left;
 	let left = edge - 5 - count.length * 4;

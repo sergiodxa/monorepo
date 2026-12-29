@@ -16,6 +16,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Los trucos dan monedas y cristales en cantidades más grandes, hasta cien mil por vez.
 - Los trucos también crean equipo, a medida o con nombre, incluidas las piezas legendarias, las míticas y los trofeos. Ves cada pieza con sus números antes de crearla.
 
+**Cambios**
+
+- La barra de arriba abrevia los montos grandes de monedas y cristales, desde cien mil: 125k, 12,3M. En la pausa siempre está el número exacto, y también lo tenés para las monedas en la mochila, el cofre de tu casa, las tiendas y [[El banco|el banco]], ahora con puntos de miles.
+
 ## 29 de diciembre de 2026, a la tarde
 
 **Nuevo**

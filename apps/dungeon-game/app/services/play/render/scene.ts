@@ -32,6 +32,8 @@ export interface Scene {
 	names: Readonly<Record<string, string>>;
 	/** The name over the life of each boss, in the player's language. */
 	bosses: BossNames;
+	/** Writes a number as the player's language does. */
+	write: (count: number) => string;
 	/** The name of each trait of a champion, in the player's language. */
 	traits: TraitNames;
 	/** Writes the title of a foe with a name, in the player's language. */

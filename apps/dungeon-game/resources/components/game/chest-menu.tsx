@@ -92,6 +92,7 @@ export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 							{SIDES.map(({ all, coins, store }) => {
 								let { items } = progress[store];
 								let held = store === "bag" ? progress.coins : progress.chest.coins;
+								let amount = t("amounts.whole", { count: held });
 								let size = capacityOf(progress, store);
 								let name = t(`belongings.${TEXTS[store].name}`);
 								return (
@@ -142,13 +143,13 @@ export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 											</Choice>
 											<Choice intent={coins}>
 												<span
-													aria-label={`${t(`belongings.${TEXTS[store].coins}`)}: ${held}`}
+													aria-label={`${t(`belongings.${TEXTS[store].coins}`)}: ${amount}`}
 													mix={css({ display: "flex", gap: px(4) })}
 												>
 													<span mix={css({ paddingBlockStart: px(2) })}>
 														<Token of="coin" label={t("trade.coins")} />
 													</span>
-													{held}
+													{amount}
 												</span>
 											</Choice>
 										</div>

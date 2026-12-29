@@ -16,6 +16,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The cheats give coins and crystals in larger amounts, up to a hundred thousand each time.
 - The cheats make equipment too, as you want it or with a name, legendary and mythic pieces and trophies included. You see each piece with its numbers before you make it.
 
+**Changed**
+
+- The bar at the top shortens large amounts of coins and crystals, from a hundred thousand on: 125k, 12.3M. The pause always has the exact number, and so do the bag, the chest at home, the shops and [[The bank|the bank]] for your coins, now with a mark between the thousands.
+
 ## 29 December 2026, in the afternoon
 
 **New**
