@@ -40,6 +40,7 @@ import { ironBeast } from "./iron-beast";
 import { eachKingLook } from "./kings/index";
 import { livingArmor } from "./living-armor";
 import { celestialLlama } from "./llama";
+import { eachLordLook } from "./lords/index";
 import { marbleWarrior } from "./marble-warrior";
 import { risen } from "./risen";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
@@ -121,4 +122,5 @@ export const CREATURES = {
 	"iron-beast": ironBeast,
 	...STYLE_DRAWINGS,
 	...eachKingLook(({ drawing }) => drawing),
+	...eachLordLook(({ drawing }) => drawing),
 } as const satisfies Record<string, CreatureDrawing>;

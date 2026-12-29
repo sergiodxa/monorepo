@@ -31,7 +31,13 @@ import { withoutHall } from "../world/halls";
 import type { Request, RequestGoal, Spot, TakenRequest } from "./state";
 
 /** The rooms nobody loses anything in. */
-const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss", "threshold", "court"]);
+const KEPT: ReadonlySet<string | undefined> = new Set([
+	"champion",
+	"boss",
+	"threshold",
+	"court",
+	"sanctuary",
+]);
 
 /** A request about a foe. */
 type Hunt = TakenRequest & { goal: Extract<RequestGoal, { kind: "foe" }> };

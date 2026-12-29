@@ -28,6 +28,9 @@ import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { isKing } from "~/app/services/game/kings/kinds";
 import { kingOf } from "~/app/services/game/kings/kings";
 import { spoilsOf } from "~/app/services/game/loot";
+import { SANCTUARIES } from "~/app/services/game/lords/balance";
+import { isLord } from "~/app/services/game/lords/kinds";
+import { lordOf } from "~/app/services/game/lords/lords";
 import { newProgress } from "~/app/services/game/start";
 import { GODS, SPECIES } from "~/app/services/game/types";
 import { NATURES, shownOn, tierOf } from "~/app/services/game/weaknesses";
@@ -101,7 +104,7 @@ function row(words: Words, id: keyof Words["wiki"]["rows"], value: string | numb
 /** The stratum an enemy lives in; null for the one who waits at the end of them all. */
 export function stratumOf(species: FoeSpecies): StratumId | null {
 	let { stratum } = STATS[species];
-	if (isKing(species)) return stratum;
+	if (isKing(species) || isLord(species)) return stratum;
 	return isBoss(species) && BOSS_OF[stratum] !== species ? null : stratum;
 }
 
@@ -113,6 +116,8 @@ function firstFloorOf(species: FoeSpecies, stratum: StratumId): number {
 
 /** Who waits with a boss. The company of the others is on the page of their stratum. */
 function companyOf(species: FoeSpecies, stratum: StratumId): FoeSpecies[] {
+	let lord = lordOf(species);
+	if (lord !== null) return [lord.servant];
 	let king = kingOf(species);
 	if (king !== null) return [...new Set(king.court)];
 	if (!isBoss(species)) return [];
@@ -132,13 +137,14 @@ function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	let rows = [row(words, "role", words.wiki.roles[STATS[species].role])];
 	if (stratum !== null && !isHomeless(species)) {
 		rows.push(row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`));
-		if (!isKing(species)) rows.push(row(words, "floor", firstFloorOf(species, stratum)));
+		if (!isKing(species) && !isLord(species))
+			rows.push(row(words, "floor", firstFloorOf(species, stratum)));
 		let company = companyOf(species, stratum);
 		if (company.length > 0) {
 			rows.push(row(words, "company", company.map((other) => linkTo(words, other)).join(", ")));
 		}
 	}
-	let home = homeOf(species);
+	let home = isLord(species) ? SANCTUARIES[species].style : homeOf(species);
 	if (home !== null) rows.push(row(words, "home", styleLink(words, home)));
 	let part = partOf(species, words);
 	return { rows: part === null ? rows : [...rows, row(words, "part", part)] };

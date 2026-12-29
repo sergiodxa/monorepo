@@ -22,6 +22,7 @@ import { isFuriousOn } from "./foes/fury";
 import { guardOf, partyOf } from "./foes/guards";
 import { CAST } from "./foes/parties";
 import { placeHorde } from "./hordes/horde";
+import { addSanctuary, darkenCircle } from "./lords/sanctuaries";
 import { stir } from "./stirring";
 import { addHall } from "./world/halls";
 
@@ -46,6 +47,7 @@ export function bareFloor(seed: number, { day, world }: Progress, floor: number)
 		room.foes.push(createFoe(room.foes.length + 1, guard, boss, strength));
 	}
 	addHall(seed, floor, rooms);
+	addSanctuary(seed, { floor, world }, rooms);
 	return rooms;
 }
 
@@ -70,6 +72,7 @@ export function furnishFloor(seed: number, progress: Progress, floor: number): R
 	let rooms = bareFloor(seed, progress, floor);
 	stir(seed, progress, { floor, rooms });
 	placeHorde(seed, progress, { floor, rooms });
+	darkenCircle(progress, { floor, rooms });
 	for (let { fixtures, id, world } of rooms) {
 		for (let fixture of fixtures) if (fixture.kind === "passage") fixture.y = WALL_FOOT;
 		let isSpent = opened.includes(keyOf(floor, id));

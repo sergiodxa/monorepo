@@ -17,6 +17,7 @@ import { barOf, isAwake } from "~/app/services/game/foes";
 import { hasBar } from "~/app/services/game/foes/bosses";
 import { hordeShare } from "~/app/services/game/hordes/horde";
 import { KINGS } from "~/app/services/game/kings/kinds";
+import { LORDS } from "~/app/services/game/lords/kinds";
 import { rivalOf } from "~/app/services/game/rivals/rivals";
 import { snap } from "~/resources/art/sprite";
 
@@ -234,7 +235,7 @@ function titled(name: string): string {
 export function bossNames(t: I18n["t"]): BossNames {
 	let names = WRITTEN.get(t);
 	if (names === undefined) {
-		let species = [...(Object.keys(BOSS_BAR.life) as GuardSpecies[]), ...KINGS];
+		let species = [...(Object.keys(BOSS_BAR.life) as GuardSpecies[]), ...KINGS, ...LORDS];
 		let written = species.map((one) => {
 			let title = t(`economy.guards.${one}`);
 			let name = t(`economy.species.${one}.one`);

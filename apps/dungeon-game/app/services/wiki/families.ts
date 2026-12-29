@@ -48,6 +48,7 @@ export const ROLE_CATEGORIES = {
 	guardian: "Guardians",
 	boss: "Bosses",
 	king: "Kings",
+	lord: "Lords of the elements",
 } as const;
 
 /** The category of everyone who lives in a stratum. */

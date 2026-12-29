@@ -11,6 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 
 import type { GuardSpecies } from "../foes/bosses";
 import type { CandidateId } from "../guildmates/stories";
+import type { LordSpecies } from "../lords/kinds";
 import type { DragonColor } from "../styles/dragons/colors";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
@@ -101,6 +102,8 @@ export type RoomKind =
 	| "hall"
 	/** Where a king stands with its own. */
 	| "court"
+	/** Where the lord of an element waits, behind a door that leads nowhere else. */
+	| "sanctuary"
 	/** The room of the stairs down. */
 	| "stairs"
 	/** The room of the stairs down, with a boss and its minions before them. */
@@ -157,7 +160,9 @@ export interface WorldFixture extends Vector {
 		| "lost"
 		| "remains"
 		/** Something or somebody a person of the town asked the character to find. */
-		| "awaited";
+		| "awaited"
+		/** The circle of a sanctuary, which calls its lord; it is used from the touch until the lord is back in it. */
+		| "circle";
 	/** Which adventurer of the Guild it is, for one who did not come back. */
 	who?: CandidateId;
 	/** The request that has it here, by its id. */
@@ -306,6 +311,8 @@ export interface WorldProgress {
 	bosses: { floor: number; day: number }[];
 	/** The bosses that already left their trophy, which each does once. */
 	trophies: GuardSpecies[];
+	/** Every lord of an element that fell, with its floor and the day it last did there. */
+	lords: { lord: LordSpecies; floor: number; day: number }[];
 	/** The grave of an earlier character on this seed. */
 	grave: Grave | null;
 	story: StoryProgress;

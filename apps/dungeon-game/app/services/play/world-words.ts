@@ -38,6 +38,7 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	lost: "talk",
 	remains: "use",
 	awaited: "use",
+	circle: "use",
 };
 
 /** Whether something to use is of the dungeon's own, instead of what every place has. */

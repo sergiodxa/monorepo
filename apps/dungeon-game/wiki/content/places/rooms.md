@@ -59,6 +59,10 @@ A horde waits in it. As you walk in, the floor opens in many places at once and 
 - They leave few [[Crystals|crystals]] and no items, and the last one a large crystal. What you get from a horde is experience, more than from a whole floor.
 - When it is over, the hall stays empty until the next day.
 
+## Sanctuaries
+
+On some floors a door leads to a room with torches and a circle on the floor, and to nowhere else. It is empty until you touch the circle, which calls the lord of an element. The door never closes, and nobody has to go in. See [[Lords of the elements]].
+
 ## Boss rooms
 
 On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in front of the stairs with a couple of helpers, and there are four pillars to put between you.

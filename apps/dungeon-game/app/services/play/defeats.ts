@@ -70,7 +70,8 @@ export function defeatWords({
 			note: null,
 		});
 	}
-	if ((kind === "boss-gone" || kind === "king-gone") && species !== undefined && hasBar(species)) {
+	let isOfBar = kind === "boss-gone" || kind === "king-gone" || kind === "lord-gone";
+	if (isOfBar && species !== undefined && hasBar(species)) {
 		return (t) => {
 			let { name, title } = bossNames(t)[species];
 			return { fell: t("rivals.banner.fell", { name }), title, note: null };

@@ -8,7 +8,7 @@
 import type { Animation } from "../spells/effect";
 
 import { BLOWS, PATCHES } from "../spells/blows";
-import { CHANT_CIRCLES } from "../spells/chant";
+import { CHANT_CIRCLES, SANCTUARY_CIRCLES } from "../spells/chant";
 import { SPELL_ANIMATIONS } from "../spells/index";
 import { LEFT_BEHIND } from "../spells/leavings";
 import { BOSS_MARKS, STATE_MARKS } from "../spells/marks";
@@ -34,6 +34,7 @@ export const EFFECTS: ReadonlyMap<string, Animation> = new Map([
 	...named("patch", PATCHES),
 	...named("left", LEFT_BEHIND),
 	...Object.entries(CHANT_CIRCLES).flatMap(([element, parts]) => named(`chant/${element}`, parts)),
+	...named("sanctuary", SANCTUARY_CIRCLES),
 	...Object.entries(SPELL_ANIMATIONS).flatMap(([spell, parts]) => named(spell, parts)),
 	...Object.entries(STYLE_EFFECTS),
 ]);

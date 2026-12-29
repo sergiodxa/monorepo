@@ -25,6 +25,7 @@ import { fullLifeOf, hasName } from "../foes/state";
 import { placeMission } from "../growing";
 import { leftOf, resumeHorde } from "../hordes/horde";
 import { shape } from "../kings/melting";
+import { isLord } from "../lords/kinds";
 import { fits } from "../movement";
 import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
@@ -35,6 +36,7 @@ import { placeMimic } from "../styles/wild/false-chest";
 import { placeVeteran, raiseVeteran } from "../veterans/placing";
 import { veteranOn } from "../veterans/veterans";
 import { placeWanderer } from "../wandering";
+import { isSanctuary } from "../world/geometry";
 
 import type { RoomChanges, SavedFloor, SavedFoe, SavedTrip } from "./save";
 
@@ -160,13 +162,16 @@ function raiseFoe(
 
 /**
  * What happened to the foes of a room: the ones that fell, or all that are left when some came later. The
- * one who guards the Abyss goes back to their post, which the room itself remembers.
+ * one who guards the Abyss goes back to their post, which the room itself remembers, and a lord to its circle.
  */
 function foesOf(room: Room, fresh: Room): Pick<RoomChanges, "gone" | "foes"> {
-	let isCourt = room.world?.kind === "court";
+	let isCourt = room.world?.kind === "court" || isSanctuary(room);
 	let left = room.foes.filter(
 		({ isHorde, serves, species }) =>
-			isHorde !== true && !(isCourt && serves === true) && species !== "forerunner",
+			isHorde !== true &&
+			!(isCourt && serves === true) &&
+			!isLord(species) &&
+			species !== "forerunner",
 	);
 	let names = new Set(left.map(nameOf));
 	let known = new Set(fresh.foes.map(nameOf));

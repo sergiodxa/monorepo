@@ -11,6 +11,7 @@ import type { CreatureId } from "../studio/sheet";
 import { STYLE_HEADS } from "../styles/creatures";
 
 import { eachKingLook } from "./kings/index";
+import { eachLordLook } from "./lords/index";
 
 /** The height of each creature standing, in units of the game, whatever way it looks. */
 export const HEADS: Readonly<Record<CreatureId, number>> = {
@@ -83,4 +84,5 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	"iron-beast": 34,
 	...STYLE_HEADS,
 	...eachKingLook(({ head }) => head),
+	...eachLordLook(({ head }) => head),
 };

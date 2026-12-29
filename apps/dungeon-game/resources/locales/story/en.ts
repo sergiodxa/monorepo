@@ -58,6 +58,7 @@ export default {
 		lost: "Go to them",
 		remains: "Look closer",
 		awaited: "Talk to them",
+		circle: "Touch the circle",
 		pick: "Pick it up",
 	},
 	notices: {

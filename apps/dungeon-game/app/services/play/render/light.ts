@@ -37,6 +37,7 @@ import { drawLight } from "./brush";
 import { scaleOf } from "./creatures";
 import { gloomOf } from "./gloom";
 import { insideOf, LANTERN_TURN, roomsInside } from "./places";
+import { circleGlowOf } from "./sanctuaries";
 import { MARGIN } from "./scene";
 import { lightsOf } from "./spells";
 import { beatNow } from "./world";
@@ -458,6 +459,12 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		let at = { x: origin.x + x, y: origin.y + y };
 		open(lights.fire, at, CROWN.light);
 		glows.push({ glow: lights.fireGlow, at, size: CROWN.light, strength: CROWN.gold });
+	}
+	let circle = circleGlowOf(scene, room);
+	if (circle !== null) {
+		let at = { x: origin.x + circle.x, y: origin.y + circle.y };
+		open(circle.glow, at, circle.size);
+		glows.push({ ...circle, at });
 	}
 	for (let { glow, size, x, y } of lightsOf(scene)) {
 		let at = { x: origin.x + x, y: origin.y + y };

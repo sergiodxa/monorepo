@@ -9,6 +9,7 @@
 import type { FoeSpecies } from "../types";
 
 import { kingOf } from "../kings/kings";
+import { lordOf } from "../lords/lords";
 import { monsterOf } from "../styles/monsters";
 
 /** The ones that came before the styles, whose monsters say it themselves, as kings do. */
@@ -23,6 +24,7 @@ const FLYING: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
 /** Whether a species never touches the ground. */
 export function flies(species: FoeSpecies): boolean {
 	return (
-		FLYING.has(species) || monsterOf(species)?.flies === true || kingOf(species)?.flies === true
+		FLYING.has(species) ||
+		[monsterOf(species), kingOf(species), lordOf(species)].some((one) => one?.flies === true)
 	);
 }

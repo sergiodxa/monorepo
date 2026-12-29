@@ -46,6 +46,7 @@ import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
 import { drawWantedName, wantedArea } from "./requests";
 import { drawHoldings, drawName, nameArea } from "./rivals";
+import { risingOf } from "./sanctuaries";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 import { detailsOf, drawDetailSigns, drawFoeTells, drawOverFoe } from "./styles/draw";
 import { drawThrowSigns, throwsOf } from "./throws";
@@ -383,6 +384,7 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 	let { bodies, bursts } = aftermathOf(scene);
 	return [
 		...foesInSight(game).map((foe) => ({ y: foe.y, draw: () => drawAmong(brush, scene, foe) })),
+		...risingOf(brush, scene),
 		...holesOf(brush, scene),
 		...haloOf(brush, scene),
 		...ailmentsOf(brush, scene),

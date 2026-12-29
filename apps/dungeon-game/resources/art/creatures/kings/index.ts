@@ -9,10 +9,12 @@ import type { KingSpecies } from "~/app/services/game/kings/kinds";
 import type { FoeSpecies } from "~/app/services/game/types";
 
 import { isKing } from "~/app/services/game/kings/kinds";
+import { isLord } from "~/app/services/game/lords/kinds";
 
 import type { StyleCreature } from "../../styles/look";
 
 import { styleCreatureOf } from "../../styles/creatures";
+import { LORD_CREATURES } from "../lords/index";
 
 import { GOBLIN_KING } from "./goblin-king";
 import { HARPY_QUEEN } from "./harpy-queen";
@@ -47,8 +49,9 @@ export const KING_CREATURES: Readonly<Record<KingSpecies, StyleCreature>> = {
 	"oni-king": ONI_KING,
 };
 
-/** How a king or a monster of a style looks, or null for any other species. */
+/** How a king, a lord of an element or a monster of a style looks, or null for any other species. */
 export function lookOf(species: FoeSpecies): StyleCreature | null {
+	if (isLord(species)) return LORD_CREATURES[species];
 	return isKing(species) ? KING_CREATURES[species] : styleCreatureOf(species);
 }
 

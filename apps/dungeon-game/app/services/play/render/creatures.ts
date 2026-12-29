@@ -18,6 +18,7 @@ import { isTired, signalOf } from "~/app/services/game/foes/state";
 import { isStone } from "~/app/services/game/foes/stone";
 import { isEmptyHanded } from "~/app/services/game/foes/throws";
 import { isKing } from "~/app/services/game/kings/kinds";
+import { isLord } from "~/app/services/game/lords/kinds";
 import { craftOf } from "~/app/services/game/styles/crafts";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { POSES } from "~/resources/art/creatures/creature";
@@ -114,7 +115,8 @@ export function postureOf(foe: Foe, time: number): Posture {
 	if (action.kind === "windup") {
 		let share = signalOf(foe) ?? 0;
 		let { move = "" } = action;
-		let call = isKing(foe.species) ? posesOf(foe.species)?.[move] : undefined;
+		let call =
+			isKing(foe.species) || isLord(foe.species) ? posesOf(foe.species)?.[move] : undefined;
 		return { pose: call ?? "signal", frame: share < 0.25 ? 0 : 1 };
 	}
 	if (action.kind === "charge") return played("attack", action.time);

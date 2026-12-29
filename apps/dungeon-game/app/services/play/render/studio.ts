@@ -23,13 +23,18 @@ import { escortedOf } from "~/app/services/game/companions/escorts";
 import { styleFor } from "~/app/services/game/companions/forerunner";
 import { styleOf } from "~/app/services/game/foes/adventurer";
 import { isBoss } from "~/app/services/game/foes/bosses";
+import { createFoe } from "~/app/services/game/foes/create";
 import { isGuardian } from "~/app/services/game/foes/guardian";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
 import { hasTrait } from "~/app/services/game/foes/traits";
 import { kingOf } from "~/app/services/game/kings/kings";
+import { CIRCLE } from "~/app/services/game/lords/balance";
+import { circleOf } from "~/app/services/game/lords/circle";
+import { lordOn } from "~/app/services/game/lords/sanctuaries";
 import { weaponOf } from "~/app/services/game/risen";
 import { craftOf } from "~/app/services/game/styles/crafts";
+import { isSanctuary } from "~/app/services/game/world/geometry";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { STRATA } from "~/app/services/game/world/types";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
@@ -230,6 +235,13 @@ function alliesIn(spell: SpellId): Order[] {
 	return [{}, ...conditions].map((condition) => orderOf({ id, coat: "common", condition }));
 }
 
+/** The orders for the lord a circle can call, so it is painted before anybody touches it. */
+function lordIn({ floor, progress, seed }: Game, room: Room): Order[] {
+	let lord = isSanctuary(room) ? lordOn(seed, floor, progress.world) : null;
+	if (lord === null || circleOf(room)?.used === true) return [];
+	return foesIn({ ...room, foes: [createFoe(1, lord, CIRCLE, { floor })] }, progress.god);
+}
+
 /** Where each playthrough was when its orders were last given. */
 const PREPARED = new WeakMap<
 	Game,
@@ -265,10 +277,14 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	}
 	let chants = [...EFFECTS.keys()].filter((name) => name.startsWith("chant/"));
 	if (place === "floor") {
-		STUDIO.hurry(sized(foesIn(room, progress.god)));
+		STUDIO.hurry(sized([...foesIn(room, progress.god), ...lordIn(game, room)]));
 		STUDIO.prepare(effects(slots.some((slot) => slot !== null) ? [...known, ...chants] : []));
 		STUDIO.prepare(effects([...FOE_EFFECTS, ...effectsOf(room.world?.style ?? "")]));
-		STUDIO.prepare(sized(game.rooms.flatMap((other) => foesIn(other, progress.god))));
+		STUDIO.prepare(
+			sized(
+				game.rooms.flatMap((other) => [...foesIn(other, progress.god), ...lordIn(game, other)]),
+			),
+		);
 		STUDIO.prepare(sized(foesOn(game, floor + 1)));
 		return;
 	}

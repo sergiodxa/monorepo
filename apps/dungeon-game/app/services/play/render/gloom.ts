@@ -15,6 +15,7 @@ const GLOOMS: Readonly<Partial<Record<RoomWorld["kind"], number>>> = {
 	safe: 0,
 	hall: 0.4,
 	court: 0.4,
+	sanctuary: 0.4,
 	city: 0.36,
 };
 

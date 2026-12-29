@@ -62,6 +62,12 @@ ones say how the game does it today, which playtesting may still change.
   Texts say "who rules", so they fit a queen as well.
 - A floor a king has taken is one more thing that stirs (`economy/taken.ts` says when, `kings/taken.ts` who holds its rooms and how they
   fill again), with no end but the fall of its king. Whatever else stirs asks for floors where nothing does.
+- A sanctuary is a room that `lords/sanctuaries.ts` adds to a finished floor, after its hall, behind a wall it opens. `lordOn` says which floors have
+  one, `withoutHall` leaves it out with the hall, and clearing a floor, its outbreak and its answer ignore it. Its places, days and gifts are in `lords/balance.ts`.
+  It is empty until the character touches its circle (`lords/circle.ts`): the lord is in `room.rising` while it comes out and in `room.foes` after, and neither is ever saved.
+- The lord of an element is a file in `app/services/game/lords/` (how it fights in three phases, its `servant` and the spell it `teaches`), its name at
+  the end of `kinds.ts` and its line in `lords.ts`, a drawing in `resources/art/creatures/lords/`, its voice in `play/sounds/lords.ts`, its place in
+  `SANCTUARIES`, its name and title in the economy locales and a wiki page in both languages.
 - A dragon that guards the stairs of the Abyss has its fight in `foes/named-dragons.ts` and its drawing in `resources/art/creatures/bosses/`,
   put together from `great.ts`. `ABYSS_GUARDS` in `foes/guards.ts` lists them and says who waits on each boss floor: ask `guardOf` and `partyOf`, never `BOSS_OF.abyss`.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
@@ -92,7 +98,7 @@ ones say how the game does it today, which playtesting may still change.
   and never drawn as one picture. A light of the town goes in `town/lights.ts`.
 - MUST make every canvas through `KEEPER` in `resources/art/keeper.ts` (`picture` for a drawing others copy from,
   `view` for one on a screen), so it comes back when the browser drops it: Safari does so without an event.
-- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows. Safe zones, halls, courts of kings and floor cities are the exception: they are lit by `gloom.ts`, whatever the character can see. The largest monsters carry a light of their own shape, listed in `render/body-light.ts`, so they are seen whole.
+- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows. Safe zones, halls, sanctuaries, courts of kings and floor cities are the exception: they are lit by `gloom.ts`, whatever the character can see. The largest monsters carry a light of their own shape, listed in `render/body-light.ts`, so they are seen whole.
 - MUST keep hair visible: a headpiece is an open band, never a closed helmet.
 - MUST make every action reachable from the keyboard and from the gamepad, menus included, and keep
   the keyboard's actions together under the left hand with movement on the arrows.

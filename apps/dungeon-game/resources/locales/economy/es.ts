@@ -233,6 +233,14 @@ export default {
 		"lamia-queen": "quien abraza y no suelta",
 		"lizardman-king": "quien espera detrás de un caparazón",
 		"oni-king": "quien parte el suelo a carcajadas",
+		ifrit: "el Señor del Fuego",
+		gnome: "el Señor de la Tierra",
+		sylph: "la Señora del Aire",
+		undine: "la Señora del Agua",
+		jokul: "el Señor del Hielo",
+		raiju: "la Bestia del Trueno",
+		erebus: "el Señor de la Sombra",
+		lucero: "la Estrella de la Mañana",
 	},
 	/** Cómo insinúa un aventurero el último golpe por el que un jefe deja su trofeo. */
 	trophies: {
@@ -426,5 +434,13 @@ export default {
 		"lamia-queen": { one: "reina lamia", many: "reinas lamia", gender: "f" },
 		"lizardman-king": { one: "rey lagarto", many: "reyes lagarto", gender: "m" },
 		"oni-king": { one: "rey oni", many: "reyes oni", gender: "m" },
+		ifrit: { one: "Ifrit", many: "Ifrits", gender: "m" },
+		gnome: { one: "Gnomo", many: "Gnomos", gender: "m" },
+		sylph: { one: "Sílfide", many: "Sílfides", gender: "f" },
+		undine: { one: "Ondina", many: "Ondinas", gender: "f" },
+		jokul: { one: "Jokul", many: "Jokules", gender: "m" },
+		raiju: { one: "Raiju", many: "Raijus", gender: "m" },
+		erebus: { one: "Érebo", many: "Érebos", gender: "m" },
+		lucero: { one: "Lucero", many: "Luceros", gender: "m" },
 	},
 };

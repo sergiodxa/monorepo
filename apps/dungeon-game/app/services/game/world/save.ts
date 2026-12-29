@@ -11,6 +11,7 @@ import * as s from "remix/data-schema";
 import type { Equipment } from "../types";
 
 import { GUARDS } from "../foes/bosses";
+import { LORDS } from "../lords/kinds";
 import { GODS } from "../types";
 
 import type { Grave, WorldProgress } from "./types";
@@ -59,6 +60,10 @@ export function worldSchema(item: s.Schema<unknown, Equipment>): s.Schema<unknow
 			blessing: s.nullable(s.object({ god: s.enum_(GODS) })),
 			bosses: s.array(s.object({ floor: s.number(), day: s.number() })),
 			trophies: s.defaulted(s.array(s.enum_(GUARDS)), []),
+			lords: s.defaulted(
+				s.array(s.object({ lord: s.enum_(LORDS), floor: s.number(), day: s.number() })),
+				[],
+			),
 			grave: s.nullable(graveSchema(item)),
 			story: STORY,
 		}),

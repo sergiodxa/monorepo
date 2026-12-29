@@ -255,6 +255,15 @@ export function layHall(columns: number): RefugeLayout {
 	return light([], [], lightWalls(torches.flat(), HALL_LIGHTS.lanterns, columns - 1));
 }
 
+/** The columns of a sanctuary with a torch over them, clear of its door, and the rows with a lantern. */
+const SANCTUARY_LIGHTS = { torches: [4, 15], lanterns: [4.3, 9.3] } as const;
+
+/** Lights the walls of a sanctuary, so its circle and whoever stands in it are seen from the door. */
+export function laySanctuary(): RefugeLayout {
+	let { lanterns, torches } = SANCTUARY_LIGHTS;
+	return light([], [], lightWalls([...torches], [...lanterns], ROOM.columns - 1));
+}
+
 /** How each building of a floor city looks. */
 const STYLES: Readonly<Record<CityBuilding["id"], Pick<Style, "height" | "upper" | "wall">>> = {
 	inn: { wall: "stone", upper: "timber", height: 2 },

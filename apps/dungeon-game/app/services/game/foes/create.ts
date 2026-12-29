@@ -13,6 +13,8 @@ import { FOE_SHIELD, STRONG } from "../balance";
 import { MELTING } from "../kings/balance";
 import { isKing } from "../kings/kinds";
 import { reignAt } from "../kings/reign";
+import { powerAt } from "../lords/balance";
+import { isLord } from "../lords/kinds";
 
 import type { Trait } from "./traits";
 
@@ -44,6 +46,7 @@ const LASTING_WEAR = 0.3;
 /** What one that waits deep multiplies its power by and how its bar gives way, or null for one its floor alone decides. */
 function weightOf(species: FoeSpecies, floor: number): (BarLimits & { might: number }) | null {
 	if (isKing(species)) return reignAt(floor);
+	if (isLord(species)) return powerAt(floor);
 	return isNamedDragon(species) ? WEIGHT : null;
 }
 

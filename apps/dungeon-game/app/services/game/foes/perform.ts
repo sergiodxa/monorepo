@@ -17,6 +17,8 @@ import { summon } from "../kings/court";
 import { isKing } from "../kings/kinds";
 import { reignAt } from "../kings/reign";
 import { blowOf } from "../last-blow";
+import { isLord } from "../lords/kinds";
+import { callServants } from "../lords/servants";
 import { move as shift } from "../movement";
 import { isBlocked } from "../movement";
 import { touchDetail } from "../styles/detail";
@@ -344,13 +346,13 @@ function call(game: Game, foe: Foe, move: CallMove): void {
 	if (isKing(foe.species) && move.brings !== undefined) return summon(game, foe, move);
 	if (move.brings === undefined || mind.calls >= (move.most ?? 1)) return;
 	mind.calls++;
-	let places = placesAround(game, foe);
 	let vacancies = Math.max(0, (move.crowd ?? Infinity) - game.room.foes.length);
+	let coming = move.brings.slice(0, vacancies);
+	if (isLord(foe.species)) return callServants(game, foe, coming);
+	let places = placesAround(game, foe);
 	bring(
 		game,
-		move.brings
-			.slice(0, vacancies)
-			.map((species, index) => ({ at: places[index] ?? foe, species })),
+		coming.map((species, index) => ({ at: places[index] ?? foe, species })),
 	);
 }
 

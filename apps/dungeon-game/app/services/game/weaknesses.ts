@@ -16,6 +16,7 @@ import { DAMAGE_TYPES } from "./damage";
 import { isBoss } from "./foes/bosses";
 import { isLone } from "./foes/guardian";
 import { eachKing } from "./kings/kings";
+import { eachLord } from "./lords/lords";
 import { eachMonster } from "./styles/monsters";
 import { SPECIES } from "./types";
 
@@ -108,6 +109,7 @@ export const NATURES: Readonly<Record<FoeSpecies, Nature>> = {
 	...BOSS_NATURES,
 	...eachMonster("nature"),
 	...eachKing("nature"),
+	...eachLord("nature"),
 };
 
 /** Every species is one of these, which decides how much of its nature each depth reveals. */

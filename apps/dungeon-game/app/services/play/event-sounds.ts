@@ -26,6 +26,7 @@ import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { weaponIn } from "~/app/services/game/gear";
 import { HANDS, isEquipment } from "~/app/services/game/items";
+import { isLord } from "~/app/services/game/lords/kinds";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { TOWN_GROUND } from "~/app/services/game/town";
 import { hasPair } from "~/app/services/game/weapons/hands";
@@ -120,6 +121,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"horde-came": ["horde-digs", 0.4],
 	"horde-gone": ["named-fell", 0.7],
 	"king-gone": ["named-fell", 0.7],
+	"lord-gone": ["named-fell", 0.7],
 	"call-cut": ["stone-cut", 0.8],
 	blessed: ["prayer", 0.7],
 	warded: ["block", 0.35],
@@ -352,6 +354,12 @@ function lifeSound({ kind, species }: GameEvent): Sound | undefined {
 	return roar === null ? EVENT_SOUNDS[kind] : [roar, 0.8];
 }
 
+/** The sound of a lord on its way out of its circle: its call when the circle is touched, and its roar once it is out. */
+function lordSound({ kind, species }: GameEvent): Sound | undefined {
+	if (species === undefined || !isLord(species)) return undefined;
+	return [`${species}-${kind === "circle-lit" ? "call" : "roar"}`, 0.8];
+}
+
 /** The spell a mage among the companions sounds like, by the element of their god. */
 function spellLike(damage: DamageType): SpellId {
 	if (damage === "wind") return "gust";
@@ -447,6 +455,9 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "fell":
 		case "noticed":
 			return lifeSound(event);
+		case "circle-lit":
+		case "lord-came":
+			return lordSound(event);
 		case "emerged":
 		case "hid":
 			return divingSound(

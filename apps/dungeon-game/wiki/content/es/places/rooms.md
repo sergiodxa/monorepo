@@ -59,6 +59,10 @@ Adentro espera una horda. Cuando entrás, el suelo se abre en muchos lugares a l
 - Dejan pocos [[Cristales|cristales]] y ningún objeto, y el último un cristal grande. Lo que da una horda es experiencia, más que un piso entero.
 - Cuando se termina, el salón queda vacío hasta el día siguiente.
 
+## Santuarios
+
+En algunos pisos hay una puerta que lleva a una sala con antorchas y un círculo en el suelo, y a ningún otro lado. Está vacía hasta que tocás el círculo, que llama al señor de un elemento. La puerta nunca se cierra, y nadie está obligado a entrar. Mirá [[Señores de los elementos]].
+
 ## Salas de jefe
 
 En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante de la escalera con un par de ayudantes, y hay cuatro pilares para poner entre los dos.

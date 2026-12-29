@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { LORDS } from "~/app/services/game/lords/kinds";
 import { SLIMES_SPECIES } from "~/app/services/game/styles/slimes/species";
 import { STRATA } from "~/app/services/game/world/types";
 
@@ -40,6 +41,7 @@ const BOSSES = [
 	"lindorm",
 	"nidhogg",
 	"ladon",
+	...LORDS,
 	"forerunner",
 ] as const;
 
@@ -57,8 +59,8 @@ const ARMORED = [
 /** The creatures without a head to grow. */
 const HEADLESS: ReadonlyArray<string> = ["crab", "haunted-sword", "jelly", "wisp"];
 
-/** The dragons that carry their heads forward or aside, whose signs go over the tallest of their views. */
-const LONG_NECKED: ReadonlyArray<string> = ["leviathan", "nidhogg", "ladon"];
+/** The ones that carry their heads forward or aside, or something over them, whose signs go over the tallest of their views. */
+const LONG_NECKED: ReadonlyArray<string> = ["leviathan", "nidhogg", "ladon", "raiju"];
 
 /** The weapons the one who went before can have. */
 const WEAPONS = [

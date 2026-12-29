@@ -73,16 +73,18 @@ const DOORWAYS: Readonly<Record<Side, ReadonlyArray<readonly [column: number, ro
 	],
 };
 
+/** The tiles of a room of one screen with the opening of a door in one of its walls. */
+export function openWall(tiles: ReadonlyArray<string>, side: Side): string[] {
+	let rows = tiles.map((row) => row.split(""));
+	for (let [column, row] of DOORWAYS[side]) rows[row]![column] = ".";
+	return rows.map((row) => row.join(""));
+}
+
 /** The tiles of a room: walls all around, the interior, and an opening for each door. */
 export function buildTiles(interior: ReadonlyArray<string>, doors: Room["doors"]): string[] {
 	let wall = "#".repeat(ROOM.columns);
 	let rows = [wall, wall, wall, ...interior.map((row) => `#${row}#`), wall];
-	let tiles = rows.map((row) => row.split(""));
-	for (let side of SIDES) {
-		if (doors[side] === undefined) continue;
-		for (let [column, row] of DOORWAYS[side]) tiles[row]![column] = ".";
-	}
-	return tiles.map((row) => row.join(""));
+	return SIDES.filter((side) => doors[side] !== undefined).reduce(openWall, rows);
 }
 
 /** A room's size in tiles: a screen, or more in the town. */
@@ -98,6 +100,11 @@ export function spanOf({ world }: MaybeWorld): { across: number; down: number } 
 /** Whether a room is a hall. */
 export function isHall({ world }: MaybeWorld): boolean {
 	return world?.kind === "hall";
+}
+
+/** Whether a room is the sanctuary of an element. */
+export function isSanctuary({ world }: MaybeWorld): boolean {
+	return world?.kind === "sanctuary";
 }
 
 /**

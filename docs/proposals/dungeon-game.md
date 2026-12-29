@@ -1393,7 +1393,28 @@ taken from the games that use the same names. The four classic ones come from ol
 | Shadow  | Erebus (proposed: the darkness of the Greeks)            |
 
 Where they are met is proposed: a sanctuary of their element, an optional room on a floor of a fitting style, so they
-take the place of no boss there is now. The first time one falls it leaves the grimoire of its elemental.
+take the place of no boss there is now. The first time one falls it leaves the grimoire of its elemental, or a gem for
+whoever has it already.
+
+The game does it this way today, all of it proposed. One of the three floors of the style has the sanctuary, always the
+same in a playthrough, as one room more with a door that leads only there and never closes; nothing else of the floor
+moves. Nobody is in it when the
+character enters: touching the circle calls the lord, which is Sergio's idea and is settled. Its lines light up one
+after another, and the lord comes out in a second and a half, in which nobody can be hurt. A lord left behind goes back
+into its circle, whole, and a save made at any moment loads with the circle waiting. From half of its life on it fights in another way
+and calls two of its wild elementals, one at each side, twice at most. It leaves a piece of equipment, a gem and a large crystal every
+time, comes back after seven days in which its circle is dark, and fights harder once it has fallen.
+
+| Lord   | Style          | Weak to   |
+| ------ | -------------- | --------- |
+| Ifrit  | Rivers of lava | Ice       |
+| Gnome  | Abandoned mine | Wind      |
+| Sylph  | Harpies' nest  | Earth     |
+| Undine | Swamp          | Lightning |
+| Jokul  | Frozen crypt   | Fire      |
+| Raiju  | Oni mountain   | Earth     |
+| Erebus | Cursed castle  | Light     |
+| Lucero | Sunken temple  | Darkness  |
 
 **Dragons with a name.** Fafnir stops being the only one: each color has a dragon with a name, older and larger than
 the others of its color. They are bosses, and only of the Abyss: they guard the stairs of its boss floors, as Fafnir

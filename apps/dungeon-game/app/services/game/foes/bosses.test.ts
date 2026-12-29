@@ -14,6 +14,7 @@ import type { Foe, FoeSpecies } from "../types";
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
 import { BOSS_BAR } from "../balance";
 import { isKing, KINGS } from "../kings/kinds";
+import { isLord, LORDS } from "../lords/kinds";
 import { GODS } from "../types";
 
 import type { BossSpecies } from "./bosses";
@@ -48,7 +49,7 @@ function inPhase(species: BossSpecies, phase: number): { boss: Foe; game: Game }
 
 describe.each(NAMES.filter((name) => !isKing(name)))("%s", (species) => {
 	test("has three ways to fight", () => {
-		expect(BOSSES[species].role).toBe("boss");
+		expect(BOSSES[species].role).toBe(isLord(species) ? "lord" : "boss");
 		expect(BOSSES[species].phases).toHaveLength(3);
 	});
 
@@ -139,7 +140,7 @@ test("no other foe has a life bar", () => {
 	let barred = SPECIES_NAMES.filter((species) => {
 		return barOf(createFoe(1, species, { x: 0, y: 0 })) !== null;
 	});
-	expect(new Set(barred)).toEqual(new Set([...GUARDS, ...KINGS]));
+	expect(new Set(barred)).toEqual(new Set([...GUARDS, ...KINGS, ...LORDS]));
 });
 
 describe("the Minotaur", () => {

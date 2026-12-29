@@ -34,6 +34,8 @@ import { noteHorde, regroup, stepHorde } from "./hordes/horde";
 import { leaveCourts, noteKing } from "./kings/placing";
 import { refill } from "./kings/taken";
 import { findEquipment, findMythic } from "./loot";
+import { leaveSanctuaries, stepCircle, touchCircle } from "./lords/circle";
+import { noteLord } from "./lords/sanctuaries";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
 import { eased } from "./named/named";
@@ -114,6 +116,7 @@ export function enterRoom(game: Game): void {
 	meetAtCamp(game);
 	for (let room of game.rooms) if (room !== game.room) regroup(room);
 	leaveCourts(game);
+	leaveSanctuaries(game);
 	refill(game);
 }
 
@@ -135,6 +138,7 @@ export function stepPlace(game: Game): void {
 	stepLeavings(room, FIXED_STEP);
 	stepDetail(game, { from, to });
 	stepHorde(game);
+	stepCircle(game);
 }
 
 /**
@@ -173,6 +177,7 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteVeteran(game, foe);
 	noteHorde(game, foe);
 	noteKing(game, foe);
+	noteLord(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	let taken = takenIn(game);
@@ -242,6 +247,9 @@ export function useService(game: Game, fixture: WorldFixture): void {
 		case "shrine":
 			if (progress.god === null) game.pray(fixture);
 			else game.encounter = encounterWith(fixture, partyOf(game));
+			break;
+		case "circle":
+			touchCircle(game, fixture);
 			break;
 		case "fallen":
 			search(game, fixture);

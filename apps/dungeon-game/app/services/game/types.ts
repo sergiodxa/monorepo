@@ -27,6 +27,7 @@ import type { VisitId } from "./homes";
 import type { Horde } from "./hordes/horde";
 import type { LastBlow } from "./last-blow";
 import type { Library } from "./library";
+import type { Rising } from "./lords/circle";
 import type { Boon } from "./magic/boons";
 import type { SentBack } from "./magic/branches/protection/fight";
 import type { MagicProgress } from "./magic/progress";
@@ -46,6 +47,7 @@ import type { Leaving } from "./world/leavings";
 import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
 import { KINGS } from "./kings/kinds";
+import { LORDS } from "./lords/kinds";
 import { STYLE_SPECIES } from "./styles/species";
 
 /** A point or a direction. */
@@ -255,6 +257,7 @@ export const SPECIES = [
 	"forerunner",
 	...STYLE_SPECIES,
 	...KINGS,
+	...LORDS,
 ] as const;
 
 /** A species of foe. */
@@ -622,6 +625,8 @@ export interface Room {
 	crystals: Crystal[];
 	/** The horde of a hall, until it falls. */
 	horde?: Horde;
+	/** The lord coming out of the circle of a sanctuary. */
+	rising?: Rising;
 	/** What a fallen foe left about to burst. */
 	bursts?: Burst[];
 	/** What foes have thrown: in the air, or lying with its fuse lit. */
@@ -1222,6 +1227,11 @@ export interface GameEvent extends Vector {
 		| "horde-gone"
 		/** A king that fell, and one whose call was cut short. */
 		| "king-gone"
+		/** The circle of a sanctuary the character touched, and its lord once it is out. */
+		| "circle-lit"
+		| "lord-came"
+		/** The lord of an element that fell in its sanctuary. */
+		| "lord-gone"
 		/** The floor a king had taken, free again. */
 		| "freed"
 		| "call-cut"

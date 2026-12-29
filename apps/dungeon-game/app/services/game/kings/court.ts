@@ -18,6 +18,7 @@ import { openCoil, stepCoil } from "../foes/coil";
 import { mindOf } from "../foes/mind";
 import { bring, placesAround, walk } from "../foes/perform";
 import { companyOf, speedOf } from "../foes/state";
+import { lordOf } from "../lords/lords";
 import { isBlocked, wayTo } from "../movement";
 import { eased } from "../named/named";
 
@@ -53,11 +54,12 @@ export function gravesOf(king: Foe): ReadonlyArray<Grave> {
 	return GRAVES.get(king) ?? [];
 }
 
-/** Whether a king is calling its own, from the warning until they come. */
+/** Whether a king or a lord of an element is calling its own, from the warning until they come. */
 export function isCalling(foe: Foe): boolean {
 	let { action, species } = foe;
-	if (!isKing(species) || (action.kind !== "windup" && action.kind !== "act")) return false;
-	let { moves, phases = [] } = kingOf(species)!.species;
+	let ruler = kingOf(species) ?? lordOf(species);
+	if (ruler === null || (action.kind !== "windup" && action.kind !== "act")) return false;
+	let { moves, phases = [] } = ruler.species;
 	let all = [...moves, ...phases.flatMap((phase) => phase.moves)];
 	return all.some(({ id, kind }) => id === action.move && kind === "call");
 }

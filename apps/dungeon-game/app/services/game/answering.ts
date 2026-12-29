@@ -21,6 +21,7 @@ import { findEquipment } from "./loot";
 import { takenIn } from "./named/having";
 import { leaveGems, leaveItem } from "./pack";
 import { findSpot, hasSpots, isFight, maskOf, SAFE_GROUND } from "./world/groups";
+import { withoutHall } from "./world/halls";
 import { stratumOf } from "./world/strata";
 
 /** The kinds of room of a floor that never answers: where people live, and where a boss stands. */
@@ -74,7 +75,8 @@ function isOfFloor({ isHorde }: Foe): boolean {
 /** Whether the floor of the character has just been left without a foe, and can answer today. */
 function isRoused({ floor, place, progress, rooms }: Game): boolean {
 	if (place !== "floor" || progress.opened.includes(answerOf(floor))) return false;
-	if (rooms.some(({ foes, world }) => foes.some(isOfFloor) || SILENT.has(world?.kind)))
+	let common = withoutHall(rooms);
+	if (common.some(({ foes, world }) => foes.some(isOfFloor) || SILENT.has(world?.kind)))
 		return false;
 	return true;
 }

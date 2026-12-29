@@ -58,6 +58,7 @@ export default {
 		lost: "Acercarte",
 		remains: "Mirar de cerca",
 		awaited: "Hablarle",
+		circle: "Tocar el círculo",
 		pick: "Levantar",
 	},
 	notices: {

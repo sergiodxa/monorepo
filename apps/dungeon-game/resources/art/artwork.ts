@@ -21,6 +21,7 @@ import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { SCREEN } from "~/app/services/game/floor";
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
 import { homeRoomOf, stageOf } from "~/app/services/game/homes";
+import { SANCTUARIES } from "~/app/services/game/lords/balance";
 
 import type { HeldBy } from "./allies/index";
 import type { AllyLook } from "./allies/look";
@@ -122,6 +123,17 @@ async function createSheet(tiles: TileSet, palette: Palette): Promise<Tilesheet>
 	return await Tilesheet.create(tiles, palette);
 }
 
+/** The elements that have a sanctuary. */
+export type SanctuaryElement = (typeof SANCTUARIES)[keyof typeof SANCTUARIES]["element"];
+
+/** The light of the circle of a sanctuary, which goes a little past the pillars around it. */
+const CIRCLE_RINGS: ReadonlyArray<Ring> = [
+	[44, 0.3],
+	[62, 0.2],
+	[82, 0.12],
+	[104, 0.06],
+];
+
 /** Renders a light when it is its turn. */
 async function createLight(rings: ReadonlyArray<Ring>, tint?: string): Promise<Picture> {
 	await breathe();
@@ -214,6 +226,8 @@ export interface Lights {
 	embersGlow: Picture;
 	/** The color each branch of magic leaves. */
 	spells: Readonly<Record<SpellElement, Picture>>;
+	/** The color the circle of each sanctuary leaves on what is around it. */
+	circles: Readonly<Record<SanctuaryElement, Picture>>;
 	/** The lights of the town, each in its color, which add to the light of the sky. */
 	town: Readonly<Record<TownLightKind, Picture>>;
 }
@@ -456,7 +470,13 @@ async function renderLights(): Promise<Lights> {
 		]) => [element, await createLight(rings, tint)],
 	);
 	let spells = Object.fromEntries(await Promise.all(glows)) as Lights["spells"];
-	return { hero, crystal, fire, body, embers, crystalGlow, fireGlow, embersGlow, spells, town };
+	let sanctuaries = Object.values(SANCTUARIES).map(async ({ element }) => {
+		let { line, palette } = BRANCH_LOOKS[element].circle;
+		return [element, await createLight(CIRCLE_RINGS, palette[line])];
+	});
+	let circles = Object.fromEntries(await Promise.all(sanctuaries)) as Lights["circles"];
+	let glowing = { crystalGlow, fireGlow, embersGlow };
+	return { hero, crystal, fire, body, embers, ...glowing, spells, circles, town };
 }
 
 /** Renders the furniture of the home on a picture the size of its room. */

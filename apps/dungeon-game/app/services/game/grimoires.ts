@@ -23,14 +23,18 @@ import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 type Reader = Pick<Progress, "bag" | "chest" | "deepest" | "jobs" | "library" | "magic">;
 
 /** The spells of a rank the character neither knows nor has a book about, in the bag, in the chest or in the bookcase. */
-function newTo({ bag, chest, library, magic }: Reader, rank: SpellRank): SpellId[] {
-	let owned = [...bag.items, ...chest.items, ...library.books].flatMap((item) =>
-		item.type === "grimoire" ? [item.spell] : [],
-	);
-	return SPELLS.filter(
-		(spell) =>
-			SPELLBOOK[spell].rank === rank && !owned.includes(spell) && knownSpell(magic, spell) === null,
-	);
+function newTo(reader: Reader, rank: SpellRank): SpellId[] {
+	return SPELLS.filter((spell) => SPELLBOOK[spell].rank === rank && teachesNew(reader, spell));
+}
+
+/** Whether the book of a spell would teach the character something no other of their books does. */
+export function teachesNew(
+	{ bag, chest, library, magic }: Pick<Reader, "bag" | "chest" | "library" | "magic">,
+	spell: SpellId,
+): boolean {
+	let books = [...bag.items, ...chest.items, ...library.books];
+	let isOwned = books.some((item) => item.type === "grimoire" && item.spell === spell);
+	return !isOwned && knownSpell(magic, spell) === null;
 }
 
 /** The ranks a depth has opened, from the simplest. */

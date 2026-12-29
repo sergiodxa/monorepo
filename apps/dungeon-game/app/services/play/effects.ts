@@ -12,6 +12,7 @@ import type { FoeSpecies, GameEvent, GodId } from "~/app/services/game/types";
 import type { Verdict } from "~/app/services/game/weaknesses";
 import type { AllyLook } from "~/resources/art/allies/look";
 
+import { APPEARS } from "~/app/services/game/lords/balance";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { LIGHTS } from "~/resources/art/ascension";
 import { POTION_COLORS } from "~/resources/art/gear";
@@ -218,6 +219,9 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	horde: { tremor: 1.4 },
 	"horde-gone": NAMED,
 	"king-gone": NAMED,
+	"lord-gone": NAMED,
+	"circle-lit": { tremor: APPEARS.time },
+	"lord-came": { ring: "#ffffff", shake: 3 },
 	"call-cut": {
 		ring: "#ffe48a",
 		freeze: 0.06,

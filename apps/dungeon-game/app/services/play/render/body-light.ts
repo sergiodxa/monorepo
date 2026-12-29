@@ -8,6 +8,7 @@
 
 import type { Foe, FoeSpecies, Vector } from "~/app/services/game/types";
 
+import { APPEARS } from "~/app/services/game/lords/balance";
 import { isHidden as isCovered } from "~/app/services/game/world/conditions";
 import { isIn } from "~/app/services/game/world/leavings";
 
@@ -38,6 +39,14 @@ const LARGEST: Readonly<Partial<Record<FoeSpecies, Extent>>> = {
 	lindorm: { aside: 68, up: 136 },
 	nidhogg: { aside: 103, up: 105 },
 	ladon: { aside: 83, up: 140 },
+	ifrit: { aside: 34, up: 96 },
+	gnome: { aside: 52, up: 72 },
+	sylph: { aside: 48, up: 86 },
+	undine: { aside: 46, up: 82 },
+	jokul: { aside: 62, up: 96 },
+	raiju: { aside: 76, up: 92 },
+	erebus: { aside: 50, up: 100 },
+	lucero: { aside: 48, up: 106 },
 	hydra: { aside: 44, up: 62 },
 	"common-hydra": { aside: 36, up: 50 },
 	cerberus: { aside: 34, up: 50 },
@@ -72,6 +81,8 @@ function isUnseen({ room }: Scene["game"], foe: Foe): boolean {
 export function bodyLightsOf(scene: Scene): BodyLight[] {
 	let { game, time } = scene;
 	let standing = game.room.foes.filter((foe) => !isUnseen(game, foe)).map((foe) => lightOf(foe, 1));
+	let { rising } = game.room;
+	if (rising !== undefined) standing.push(lightOf(rising.lord, rising.time / APPEARS.time));
 	let fallen = aftermathOf(scene).bodies.map(({ foe, since }) =>
 		lightOf(foe, Math.min(1, Math.max(0, (BODY.stays - (time - since)) / BODY.fades))),
 	);

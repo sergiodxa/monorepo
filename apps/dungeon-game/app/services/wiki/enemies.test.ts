@@ -180,7 +180,9 @@ describe("the lists of enemies", () => {
 			let inside = PAGES.filter(({ categories }) => categories.includes(name));
 			let guards = inside.filter(
 				({ categories, template }) =>
-					template === "boss" && !categories.includes(ROLE_CATEGORIES.king),
+					template === "boss" &&
+					!categories.includes(ROLE_CATEGORIES.king) &&
+					!categories.includes(ROLE_CATEGORIES.lord),
 			);
 			expect(guards).toHaveLength(LANGUAGES.length);
 		}

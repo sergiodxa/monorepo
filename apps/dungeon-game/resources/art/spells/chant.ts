@@ -77,3 +77,24 @@ function circleOf(element: SpellElement): { opens: Animation; turns: Animation }
 export const CHANT_CIRCLES = Object.fromEntries(
 	SPELL_ELEMENTS.map((element) => [element, circleOf(element)]),
 ) as Readonly<Record<SpellElement, { opens: Animation; turns: Animation }>>;
+
+/** How many times larger than the one of a chant the circle of a sanctuary is, and how many moments it takes to turn. */
+const SANCTUARY = { size: 2.7, frames: 12, rate: 5 } as const;
+
+/** The circles on the floor of the sanctuaries, by element, which never stop turning. */
+export const SANCTUARY_CIRCLES = Object.fromEntries(
+	SPELL_ELEMENTS.map((element) => {
+		let { frames, rate, size } = SANCTUARY;
+		let { light, palette } = BRANCH_LOOKS[element].circle;
+		let base = { width: 120, height: 78, anchor: [60, 42] as const };
+		let turning = animate({ ...base, frames, rate, loops: true }, palette, (effect, frame) => {
+			drawCircle(effect, element, size, frame / frames);
+			for (let index = 0; index < 9; index++) {
+				let up = ((frame / frames + index * 0.382) % 1) * 16;
+				let [x, y] = around(index / 9 + 0.05, 50, FLATNESS);
+				effect.mark(ball(x, y - up, 0.8, 0.8, light));
+			}
+		});
+		return [element, turning];
+	}),
+) as Readonly<Record<SpellElement, Animation>>;

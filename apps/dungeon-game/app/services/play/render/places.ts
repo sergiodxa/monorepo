@@ -43,6 +43,7 @@ import { drawWaiting } from "./companions/forerunner";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
 import { awaitedStands } from "./requests";
+import { drawCircleOf } from "./sanctuaries";
 import { isApart, MARGIN } from "./scene";
 import { drawChains, drawWorldGround, marksOf, thicketsOf } from "./world";
 
@@ -124,6 +125,7 @@ function drawGround(brush: Brush, scene: Scene, { picture, room, x, y }: Sight):
 	context.save();
 	context.translate(x, y);
 	drawWorldGround(brush, scene, room, picture.world);
+	drawCircleOf(brush, scene, room);
 	context.restore();
 }
 

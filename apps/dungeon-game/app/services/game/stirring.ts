@@ -26,10 +26,11 @@ import { habitatOf, speciesOn } from "./foes/parties";
 import { placeVisit } from "./kings/placing";
 import { occupy } from "./kings/taken";
 import { findSpot, hasSpots, maskOf, SAFE_GROUND } from "./world/groups";
+import { withoutHall } from "./world/halls";
 import { stratumOf } from "./world/strata";
 
 /** The kinds of room whose foes belong to it, which nothing that stirs takes away. */
-const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss", "court"]);
+const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss", "court", "sanctuary"]);
 
 /** The outbreak each floor was filled with, which clearing the floor ends. */
 const FILLED = new WeakMap<ReadonlyArray<Room>, string>();
@@ -120,7 +121,7 @@ export function noteStirring(game: Game, foe: Foe): void {
 	if (outbreak === null || FILLED.get(rooms) !== outbreak.id) return;
 	let isOfFloor = ({ isHorde, request, rival }: Foe) =>
 		isHorde !== true && (rival ?? request) === undefined;
-	if (rooms.some(({ foes }) => foes.some(isOfFloor))) return;
+	if (withoutHall(rooms).some(({ foes }) => foes.some(isOfFloor))) return;
 	progress.economy = containOutbreak(progress.economy, floor);
 	game.emit("contained", foe);
 }

@@ -15,6 +15,7 @@ import { isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
 import { guardOf } from "../foes/guards";
 import { speciesOn } from "../foes/parties";
+import { lordOn } from "../lords/sanctuaries";
 import { NATURES, shownOn } from "../weaknesses";
 import { DEPTHS } from "../world/balance";
 import { hasBoss, isCity, isThreshold, stratumOf } from "../world/strata";
@@ -171,6 +172,8 @@ function homesOf(seed: number, { deepest, world }: Pick<Progress, "deepest" | "w
 	for (let floor = 1; floor <= deepest; floor++) {
 		if (isCity(floor) || isThreshold(floor)) continue;
 		for (let species of speciesOn(stratumOf(seed, floor, world), floor)) add(species, floor);
+		let lord = lordOn(seed, floor, world);
+		if (lord !== null) add(lord, floor);
 		if (hasBoss(floor)) add(guardOf(seed, floor, world), floor);
 	}
 	HOMES.clear();

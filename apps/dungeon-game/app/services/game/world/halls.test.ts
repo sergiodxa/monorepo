@@ -9,6 +9,8 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import type { Room } from "../types";
+
 import { growthAt, readyProgress } from "../../../test/game";
 import { mapFloor } from "../../play/floor-map";
 import { layHud, mapWindow } from "../../play/hud-layout";
@@ -20,7 +22,17 @@ import { fits, standingOn, wayTo } from "../movement";
 import { readSave, SAVE_VERSION } from "../save";
 
 import { createFloor } from "./dungeon";
-import { doorShift, HALL, isDoorway, isHall, SCREEN, sizeOf, spanOf, TILE } from "./geometry";
+import {
+	doorShift,
+	HALL,
+	isDoorway,
+	isHall,
+	isSanctuary,
+	SCREEN,
+	sizeOf,
+	spanOf,
+	TILE,
+} from "./geometry";
 import { withoutHall } from "./halls";
 import { hasSafeZone } from "./strata";
 
@@ -46,6 +58,11 @@ function enter(game: Game): void {
 	expect(isHall(game.room)).toBe(true);
 }
 
+/** The room whose wall opens to the sanctuary of a floor, or null on one without. */
+function beside(rooms: ReadonlyArray<Room>): number | null {
+	return Object.values(rooms.find(isSanctuary)?.doors ?? {})[0] ?? null;
+}
+
 describe("halls", () => {
 	test.each(SEEDS)("are on every floor with a safe zone and on no other, on seed %i", (seed) => {
 		let progress = readyProgress();
@@ -62,7 +79,9 @@ describe("halls", () => {
 			let before = createFloor(seed, { day, floor, world, cast: CAST });
 			let [, ...others] = withoutHall(bareFloor(seed, progress, floor));
 			let still = (room: object) => JSON.parse(JSON.stringify(room));
-			expect(others.map(still)).toEqual(before.slice(1).map(still));
+			let aside = beside(bareFloor(seed, progress, floor));
+			let common = ({ id }: { id: number }) => id !== aside;
+			expect(others.filter(common).map(still)).toEqual(before.slice(1).filter(common).map(still));
 		}
 	});
 

@@ -8,11 +8,13 @@
 
 import type { GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { KingSpecies } from "~/app/services/game/kings/kinds";
+import type { LordSpecies } from "~/app/services/game/lords/kinds";
 import type { StyleSpecies } from "~/app/services/game/styles/species";
 import type { FoeSpecies, WeaponKind } from "~/app/services/game/types";
 
 import { GUARDS } from "~/app/services/game/foes/bosses";
 import { isKing, KINGS } from "~/app/services/game/kings/kinds";
+import { isLord, LORDS } from "~/app/services/game/lords/kinds";
 import { STYLE_SPECIES } from "~/app/services/game/styles/species";
 
 import type { SoundName } from "./sounds";
@@ -40,7 +42,7 @@ type Voice =
 	| "crook";
 
 /** The bosses that roar; whoever went before is a person, and sounds like their weapon. */
-type Roarer = GuardSpecies | KingSpecies;
+type Roarer = GuardSpecies | KingSpecies | LordSpecies;
 
 /** What the character strikes with, a bare fist included. */
 export type Striking = WeaponKind | "fists";
@@ -101,7 +103,7 @@ const ARCHERS: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
 ]);
 
 /** The bosses with a roar. */
-const ROARERS: ReadonlySet<FoeSpecies> = new Set<Roarer>([...GUARDS, ...KINGS]);
+const ROARERS: ReadonlySet<FoeSpecies> = new Set<Roarer>([...GUARDS, ...KINGS, ...LORDS]);
 
 /** Whether a species is a boss with a roar. */
 function isRoarer(species: FoeSpecies): species is Roarer {
@@ -114,22 +116,27 @@ export function hasOwnVoice(species: FoeSpecies): species is StyleSpecies {
 	return known.includes(species);
 }
 
+/** Whether a species calls others that serve it, and has seven sounds named after it. */
+function isRuler(species: FoeSpecies): species is KingSpecies | LordSpecies {
+	return isKing(species) || isLord(species);
+}
+
 /** What warns of a species' attack, or null for one whose body alone gives the warning. */
 export function warningOf(species: FoeSpecies): SoundName | null {
-	if (hasOwnVoice(species) || isKing(species)) return `${species}-signal`;
+	if (hasOwnVoice(species) || isRuler(species)) return `${species}-signal`;
 	let voice = VOICES[species];
 	return voice === undefined ? null : `${voice}-signal`;
 }
 
-/** The sound of a king as it calls its own, or null for anybody else and for the one that calls nobody. */
+/** The sound of a king or a lord as it calls its own, or null for anybody else and for the one that calls nobody. */
 export function callOf(species: FoeSpecies): SoundName | null {
-	return isKing(species) && species !== "slime-king" ? `${species}-call` : null;
+	return isRuler(species) && species !== "slime-king" ? `${species}-call` : null;
 }
 
 /** What the attack of a species sounds like. */
 export function attackOf(species: FoeSpecies): SoundName {
 	if (species === "bat") return "flap";
-	if (hasOwnVoice(species) || isKing(species)) return `${species}-attack`;
+	if (hasOwnVoice(species) || isRuler(species)) return `${species}-attack`;
 	let voice = VOICES[species];
 	return voice === undefined ? "swing" : `${voice}-attack`;
 }

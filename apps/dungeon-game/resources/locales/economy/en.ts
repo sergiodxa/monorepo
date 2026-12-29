@@ -231,6 +231,14 @@ export default {
 		"lamia-queen": "who never lets go",
 		"lizardman-king": "who hides behind a shell",
 		"oni-king": "who breaks the floor with a laugh",
+		ifrit: "the Lord of Fire",
+		gnome: "the Lord of Earth",
+		sylph: "the Lady of the Air",
+		undine: "the Lady of the Water",
+		jokul: "the Lord of Ice",
+		raiju: "the Beast of the Thunder",
+		erebus: "the Lord of Shadow",
+		lucero: "the Star of the Morning",
 	},
 	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
 	trophies: {
@@ -426,5 +434,13 @@ export default {
 		"lamia-queen": { one: "lamia queen", many: "lamia queens", gender: "n" },
 		"lizardman-king": { one: "lizardman king", many: "lizardman kings", gender: "n" },
 		"oni-king": { one: "oni king", many: "oni kings", gender: "n" },
+		ifrit: { one: "Ifrit", many: "Ifrits", gender: "n" },
+		gnome: { one: "Gnome", many: "Gnomes", gender: "n" },
+		sylph: { one: "Sylph", many: "Sylphs", gender: "n" },
+		undine: { one: "Undine", many: "Undines", gender: "n" },
+		jokul: { one: "Jokul", many: "Jokuls", gender: "n" },
+		raiju: { one: "Raiju", many: "Raijus", gender: "n" },
+		erebus: { one: "Erebus", many: "Erebuses", gender: "n" },
+		lucero: { one: "Lucero", many: "Luceros", gender: "n" },
 	},
 };
