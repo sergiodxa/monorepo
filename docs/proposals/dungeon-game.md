@@ -1379,15 +1379,15 @@ Where they are met is proposed: a sanctuary of their element, an optional room o
 take the place of no boss there is now. The first time one falls it leaves the grimoire of its elemental.
 
 **Dragons with a name.** Fafnir stops being the only one: each color has a dragon with a name, older and larger than
-the others of its color, that is met now and then in a lair of it. The names are proposed, each from an old tale:
+the others of its color, that is met now and then in a lair of it. Sergio chose the names, each from an old tale:
 
-| Color | Name     | From                                                             |
-| ----- | -------- | ---------------------------------------------------------------- |
-| Red   | Zmey     | The fire dragon of the Slavic tales                              |
-| Blue  | Cuelebre | The dragon of the springs and caves of Asturias                  |
-| White | Lindorm  | The pale serpent dragon of the Scandinavian tales                |
-| Black | Nidhogg  | The dragon of the Norse tales that gnaws the roots of the world  |
-| Green | Ladon    | The dragon of the Greeks that guards the garden of golden apples |
+| Color | Name      | From                                                                    |
+| ----- | --------- | ----------------------------------------------------------------------- |
+| Red   | Typhon    | The giant of the Greeks that breathed fire, shut under the volcano Etna |
+| Blue  | Leviathan | The great monster of the sea                                            |
+| White | Lindorm   | The pale serpent dragon of the Scandinavian tales                       |
+| Black | Nidhogg   | The dragon of the Norse tales that gnaws the roots of the world         |
+| Green | Ladon     | The dragon of the Greeks that guards the garden of golden apples        |
 
 **Golems.** The golem of the Forge becomes a family, where the material decides what it stands and what breaks it:
 
