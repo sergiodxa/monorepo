@@ -35,7 +35,9 @@ export function noNotices(): NoticeLog {
 }
 
 /** The order the kinds are pinned up in. */
-const ORDER = ["wanderer", "outbreak", "rare"] as const satisfies ReadonlyArray<Stirring["kind"]>;
+const ORDER = ["wanderer", "king", "outbreak", "rare"] as const satisfies ReadonlyArray<
+	Stirring["kind"]
+>;
 
 /** Where everyone was the last time it was asked for each list of requests, which the page does on every frame. */
 const PLACES = new WeakMap<Request[], { moment: string; places: ReadonlyMap<string, Place> }>();
@@ -65,7 +67,7 @@ function askedToday(seed: number, progress: Progress): Notice[] {
 }
 
 /**
- * What the board says now, the wanderer first. The Guild knows of an outbreak or a rare foe only on the floors
+ * What the board says now, the wanderer first. The Guild knows of a king, an outbreak or a rare foe only on the floors
  * the character has reached, as it does for its jobs.
  */
 export function noticesToday(seed: number, progress: Progress): Notice[] {

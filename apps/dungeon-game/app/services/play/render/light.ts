@@ -20,7 +20,9 @@ import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { lostIn } from "~/app/services/game/guildmates/lost";
 import { stageOf } from "~/app/services/game/homes";
+import { isKing } from "~/app/services/game/kings/kinds";
 import { darknessAt } from "~/app/services/game/time";
+import { HEADS } from "~/resources/art/creatures/heads";
 import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
 import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, place, sizeOf } from "~/resources/art/sprite";
@@ -29,6 +31,7 @@ import type { Sight } from "./places";
 import type { Brush, Scene } from "./scene";
 
 import { drawLight } from "./brush";
+import { scaleOf } from "./creatures";
 import { gloomOf } from "./gloom";
 import { insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { MARGIN } from "./scene";
@@ -56,6 +59,20 @@ const LANTERN = 0.45;
 
 /** How large the light of a foe on fire is, as a share of a campfire's, and the seconds it fades in. */
 export const BURN = { light: 0.5, fades: 0.6 } as const;
+
+/**
+ * How the crown of a king shines, so it reads as one from across a dark room: its light as a share of a
+ * campfire's, how strong its gold is, and how far under the top of the head it sits, in units.
+ */
+const CROWN = { light: 0.62, gold: 0.4, under: 6 } as const;
+
+/** Where the crown of each king of a room is, while it can be seen. */
+function crownsIn({ foes }: Room): Vector[] {
+	return foes.flatMap((foe) => {
+		if (!isKing(foe.species) || foe.mind?.hidden === true) return [];
+		return [{ x: foe.x, y: foe.y - HEADS[foe.species] * scaleOf(foe) + CROWN.under }];
+	});
+}
 
 /**
  * Leaves the light of the hour on the town or on the home: its color over everything, and the lights
@@ -418,6 +435,11 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 			size,
 			strength: 0.85 + 0.15 * Math.sin(time * 11 + x),
 		});
+	}
+	for (let { x, y } of crownsIn(room)) {
+		let at = { x: origin.x + x, y: origin.y + y };
+		open(lights.fire, at, CROWN.light);
+		glows.push({ glow: lights.fireGlow, at, size: CROWN.light, strength: CROWN.gold });
 	}
 	for (let { glow, size, x, y } of lightsOf(scene)) {
 		let at = { x: origin.x + x, y: origin.y + y };

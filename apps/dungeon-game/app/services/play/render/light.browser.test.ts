@@ -10,7 +10,10 @@ import { expect, test, vi } from "vitest";
 
 import { Game, newProgress, TRAVEL_TIME } from "~/app/services/game/engine";
 import { sizeOf } from "~/app/services/game/floor";
+import { createFoe } from "~/app/services/game/foes/create";
+import { KINGS } from "~/app/services/game/kings/kinds";
 import { createArtwork } from "~/resources/art/artwork";
+import { HEADS } from "~/resources/art/creatures/heads";
 import { DETAIL } from "~/resources/art/sprite";
 
 import type { Brush, Scene } from "./scene";
@@ -41,8 +44,8 @@ async function arriveAt(floor: number): Promise<Scene> {
 	return scene;
 }
 
-/** How bright the darkest point of the room is once the dark is over a white picture, from 0 to 255. */
-function darkestOf(scene: Scene): number {
+/** The room with its dark over a white picture. */
+function darkened(scene: Scene): CanvasRenderingContext2D {
 	let { room } = scene.game;
 	let { columns, rows } = sizeOf(room);
 	let [width, height] = [columns * 16, rows * 16];
@@ -59,7 +62,13 @@ function darkestOf(scene: Scene): number {
 	};
 	let sight = { room, picture: scene.artwork.roomOf(room, scene.game), x: 0, y: 0 };
 	drawDark(brush, scene, { x: 0, y: 0 }, [sight]);
-	let { data } = context.getImageData(0, 0, width * DETAIL, height * DETAIL);
+	return context;
+}
+
+/** How bright the darkest point of the room is, from 0 to 255. */
+function darkestOf(scene: Scene): number {
+	let context = darkened(scene);
+	let { data } = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
 	let darkest = 255;
 	for (let at = 0; at < data.length; at += 4) darkest = Math.min(darkest, data[at + 1]!);
 	return darkest;
@@ -102,3 +111,23 @@ test("lights a safe zone up while the character walks into it", async () => {
 	expect(entering(0.6)).toBeGreaterThan(entering(0.3));
 	expect(entering(1)).toBe(255);
 });
+
+test.each(KINGS)(
+	"shows the crown of the %s far from the character, and little around it",
+	async (species) => {
+		let scene = await arriveAt(3);
+		let { room } = scene.game;
+		room.fixtures = [];
+		Object.assign(scene.game.hero, { x: 40, y: 200 });
+		let king = createFoe(1, species, { x: 240, y: 110 }, { floor: 3 });
+		let brightAt = (x: number, y: number) =>
+			darkened(scene).getImageData(x * DETAIL, y * DETAIL, 1, 1).data[1]!;
+		let crown = { x: king.x, y: king.y - HEADS[species] + 6 };
+		let dark = brightAt(crown.x, crown.y);
+		room.foes = [king];
+
+		expect(dark).toBeLessThan(60);
+		expect(brightAt(crown.x, crown.y)).toBeGreaterThan(dark + 90);
+		expect(brightAt(crown.x - 70, crown.y)).toBeLessThan(60);
+	},
+);

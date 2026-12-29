@@ -24,6 +24,12 @@ export default {
 		pays: "Evaristo pays for clearing it: ask at the counter of the Guild.",
 		taken: "You have the job of clearing it.",
 	},
+	king: {
+		title: "A floor taken",
+		text: "The {$one} took the floor. Its rooms fill again until it falls, and it stands before the stairs down.",
+		pays: "Evaristo pays for bringing it down: ask at the counter of the Guild.",
+		taken: "You have the job of bringing it down.",
+	},
 	rare: {
 		title: "Rare foe",
 		text: "There's one {$one} of another color. It always leaves a part and a good crystal.",

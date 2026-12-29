@@ -21,6 +21,9 @@ export const CUT = { open: 1.4, again: 7 } as const;
 /** Where a king that owns no floor turns up: the first floor, the chance of each floor on each day, and how far before the stairs one that owns it stands. */
 export const VISIT = { from: 4, chance: 0.05, before: 46 } as const;
 
+/** How many hold each room of a floor a king has taken; a king that waits with more has as many more in each. */
+export const GARRISON = { least: 3, most: 5 } as const;
+
 /** What a king leaves besides a large crystal: a new piece of this rarity or better, and its gems. */
 export const TRIBUTE = { luck: 1.8, least: "rare", gems: 1 } as const;
 

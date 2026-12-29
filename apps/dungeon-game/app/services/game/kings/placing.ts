@@ -14,6 +14,7 @@ import type { Game } from "../engine";
 import type { Foe, Progress, Room, Vector } from "../types";
 import type { StyleId } from "../world/types";
 
+import { freeFloor, takenOn } from "../economy/taken";
 import { createFoe } from "../foes/create";
 import { habitatOf } from "../foes/parties";
 import { findEquipment } from "../loot";
@@ -36,7 +37,7 @@ function visitOf(floor: number): string {
 }
 
 /** The part of a room somebody can stand on. */
-function groundOf(room: Room, habitat = "."): ReadonlyArray<string> {
+export function groundOf(room: Room, habitat = "."): ReadonlyArray<string> {
 	let ground = room.world?.ground ?? room.tiles.map((row) => ".".repeat(row.length));
 	let home = maskOf(room.tiles, ground, habitat);
 	if (hasSpots(home)) return home;
@@ -107,6 +108,10 @@ export function noteKing(game: Game, foe: Foe): void {
 	leaveItem(game, findEquipment(seed, progress, making), foe);
 	leaveGems(game, gems, foe);
 	progress.opened.push(visitOf(floor));
+	if (takenOn(progress.economy, floor) !== null) {
+		progress.economy = freeFloor(progress.economy, floor, progress.day);
+		game.emit("freed", foe);
+	}
 	game.emit("king-gone", foe, { species: foe.species });
 }
 

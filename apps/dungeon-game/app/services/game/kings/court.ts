@@ -111,10 +111,11 @@ export function noteGrave({ room }: Game, { species, x, y }: Foe): void {
 	GRAVES.set(king, [...gravesOf(king), { species, x, y }].slice(-BONES));
 }
 
-/** Sends away whoever a king called, once the character leaves its room. */
+/** Sends away whoever a king called, once the character leaves its room. The garrison of any other room stays. */
 export function dismiss(room: Room): void {
 	let king = kingHere(room);
 	if (king !== null) GRAVES.delete(king);
+	if (king === null && room.world?.kind !== "court") return;
 	if (room.foes.some(({ serves }) => serves === true))
 		room.foes = room.foes.filter(({ serves }) => serves !== true);
 }

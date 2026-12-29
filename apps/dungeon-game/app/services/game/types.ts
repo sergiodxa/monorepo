@@ -319,7 +319,7 @@ export interface Foe extends Vector {
 	isSpawned?: boolean;
 	/** Whether it came with the horde of a hall, which takes it back when the character leaves. */
 	isHorde?: boolean;
-	/** Whether a king called it, so it goes away once the character leaves the room. */
+	/** Whether it serves a king: one it called goes away once the character leaves the room, and one that holds a room of its floor stays. */
 	serves?: boolean;
 	/** What a slime king is made of: its variant, how large it was whole as a share of the largest one, and how many times a common slime it is now. */
 	slime?: { variant: SlimeSpecies; girth: number; size: number };
@@ -1204,6 +1204,8 @@ export interface GameEvent extends Vector {
 		| "horde-gone"
 		/** A king that fell, and one whose call was cut short. */
 		| "king-gone"
+		/** The floor a king had taken, free again. */
+		| "freed"
 		| "call-cut"
 		| "dummy"
 		| "beheld"

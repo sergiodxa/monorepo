@@ -24,6 +24,12 @@ export default {
 		pays: "Evaristo paga por limpiarlo: preguntá en el mostrador del Gremio.",
 		taken: "Ya tenés el trabajo de limpiarlo.",
 	},
+	king: {
+		title: "Un piso tomado",
+		text: ".input {$gender :string}\n.match $gender\nf {{La {$one} tomó el piso. Las salas se vuelven a llenar hasta que caiga, y espera frente a la escalera para bajar.}}\n* {{El {$one} tomó el piso. Las salas se vuelven a llenar hasta que caiga, y espera frente a la escalera para bajar.}}",
+		pays: "Evaristo paga por esa corona: preguntá en el mostrador del Gremio.",
+		taken: "Ya tenés el trabajo de recuperar el piso.",
+	},
 	rare: {
 		title: "Enemigo raro",
 		text: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color. Siempre deja una parte y un buen cristal.}}\n* {{Hay un {$one} de otro color. Siempre deja una parte y un buen cristal.}}",

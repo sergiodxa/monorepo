@@ -86,6 +86,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		isMission,
 		isSmall,
 		isSpawned,
+		serves,
 		might,
 		rare,
 		request,
@@ -112,6 +113,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(isGiant === true ? { isGiant } : {}),
 		...(isSmall === true ? { isSmall } : {}),
 		...(isSpawned === true ? { isSpawned } : {}),
+		...(serves === true ? { serves } : {}),
 		...(foe.shield === null ? { isBare: true } : {}),
 		...(traits === undefined ? {} : { traits: [...traits] }),
 		...(risen === undefined ? {} : { risen: risen.item }),
@@ -150,6 +152,7 @@ function raiseFoe(
 	if (isGiant === true) foe.isGiant = true;
 	if (saved.isSmall === true) foe.isSmall = true;
 	if (saved.isSpawned === true) foe.isSpawned = true;
+	if (saved.serves === true) foe.serves = true;
 	if (isBare === true) foe.shield = null;
 	if (saved.stratum !== undefined) makeOf(foe, saved.stratum);
 	return saved.risen === undefined ? foe : wakeWith(foe, saved.risen, whoFell(floor, room));
@@ -160,9 +163,10 @@ function raiseFoe(
  * one who guards the Abyss goes back to their post, which the room itself remembers.
  */
 function foesOf(room: Room, fresh: Room): Pick<RoomChanges, "gone" | "foes"> {
+	let isCourt = room.world?.kind === "court";
 	let left = room.foes.filter(
 		({ isHorde, serves, species }) =>
-			isHorde !== true && serves !== true && species !== "forerunner",
+			isHorde !== true && !(isCourt && serves === true) && species !== "forerunner",
 	);
 	let names = new Set(left.map(nameOf));
 	let known = new Set(fresh.foes.map(nameOf));

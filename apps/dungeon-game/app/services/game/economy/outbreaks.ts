@@ -11,6 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
+import type { KingSpecies } from "../kings/kinds";
 import type { FoeSpecies, Job } from "../types";
 
 import { mostTogether } from "../foes/parties";
@@ -18,8 +19,9 @@ import { hasBoss, isCity } from "../world/strata";
 
 import type { Account, EconomyProgress, Stirring } from "./state";
 
-import { CONTAINMENT, OUTBREAK_GROUP, STIRRINGS } from "./balance";
+import { BOUNTY, CONTAINMENT, OUTBREAK_GROUP, STIRRINGS } from "./balance";
 import { expeditions } from "./expedition";
+import { takeToday } from "./taken";
 import { wanderToday } from "./weekly";
 
 /** What the economy asks of the dungeon. */
@@ -28,6 +30,8 @@ export interface Dungeon {
 	seed: number;
 	/** The species that can wait on a floor. */
 	speciesAt: (floor: number) => ReadonlyArray<FoeSpecies>;
+	/** The kings that can take a floor; none without it. */
+	kingsAt?: (floor: number) => ReadonlyArray<KingSpecies>;
 	/** What multiplies the chance of an outbreak; 1 until the door to the Abyss opens. */
 	unrest?: number;
 	/** Whether an outbreak can reach any floor, as it does once the door is open. */
@@ -52,23 +56,23 @@ function jobIdOf({ id }: Stirring): string {
 /**
  * Whether something ends today by itself. A rare foe somebody has reported waits for the character, and an
  * outbreak waits through the last day of the job accepted against it, so the job can always be done. A
- * wanderer has a calendar of its own.
+ * wanderer has a calendar of its own, and a king stays until it falls.
  */
 function endsToday(
 	stirring: Stirring,
 	{ day, job, random }: { day: number; job: Dungeon["job"]; random: SeededRandom },
 ): boolean {
-	if (stirring.kind === "wanderer") return false;
+	if (stirring.kind === "wanderer" || stirring.kind === "king") return false;
 	let ends = random.bool(STIRRINGS[stirring.kind].ends);
 	if (stirring.kind === "rare" && stirring.isKnown) return false;
 	if (job?.id === jobIdOf(stirring) && day <= job.due) return false;
 	return ends && day - stirring.since >= STIRRINGS.least;
 }
 
-/** Passes a day: what is over fades, and something new may begin, away from the floor of a wanderer. */
+/** Passes a day: what is over fades, and something new may begin, away from the floor of a wanderer or of a king. */
 export function stirToday(
 	account: Account,
-	{ isAnywhere = false, job = null, seed, speciesAt, unrest = 1 }: Dungeon,
+	{ isAnywhere = false, job = null, kingsAt = () => [], seed, speciesAt, unrest = 1 }: Dungeon,
 ): { stirrings: Stirring[]; begun: Stirring[] } {
 	let { day, deepest } = account;
 	let stream = createRandom(seed).derive(`stirrings-${day}`);
@@ -76,7 +80,9 @@ export function stirToday(
 	let left = stirrings.filter(
 		(one) => !endsToday(one, { day, job, random: stream.derive(one.id) }),
 	);
-	let calm = left.filter(({ kind }) => kind === "wanderer").map(({ floor }) => floor);
+	let calm = left
+		.filter(({ kind }) => kind === "wanderer" || kind === "king")
+		.map(({ floor }) => floor);
 	if (day < STIRRINGS.first || deepest < 1) return { stirrings: left, begun };
 	for (let kind of ["outbreak", "rare"] as const) {
 		let random = stream.derive(kind);
@@ -93,7 +99,10 @@ export function stirToday(
 		let id = `${kind}-${day}`;
 		begun.push({ id, kind, floor, species, since: day, isKnown: false, isPosted: false });
 	}
-	return { stirrings: [...left, ...begun.filter((one) => !left.includes(one))], begun };
+	let all = [...left, ...begun.filter((one) => !left.includes(one))];
+	let taken = takeToday(account, { kingsAt, random: stream.derive("king"), stirrings: all });
+	if (taken === null) return { stirrings: all, begun };
+	return { stirrings: [...all, taken], begun: [...begun, taken] };
 }
 
 /** The outbreak on a floor, or null; the dungeon fills its rooms with that species. */
@@ -139,19 +148,26 @@ export function preyCount(
 	return count + Math.floor(floor / moreEvery);
 }
 
-/** The Guild's jobs against the outbreaks it knows of, one for each, beside the ones of its board. */
+/** The Guild's jobs against the outbreaks and the king it knows of, one for each, beside the ones of its board. */
 export function containmentJobs({ day, deepest, economy }: Account): Job[] {
 	return economy.stirrings
-		.filter((one) => one.kind === "outbreak" && !one.isPosted && one.floor <= Math.max(1, deepest))
+		.filter(({ floor, isPosted, kind }) => {
+			let isUrgent = kind === "outbreak" || kind === "king";
+			return isUrgent && !isPosted && floor <= Math.max(1, deepest);
+		})
 		.map((one) => ({
 			id: jobIdOf(one),
-			goal: { kind: "hunt", species: one.species, count: preyCount(one.floor, CONTAINMENT) },
-			pay: expeditions(CONTAINMENT.pay, one.floor),
+			goal: {
+				kind: "hunt",
+				species: one.species,
+				count: one.kind === "king" ? 1 : preyCount(one.floor, CONTAINMENT),
+			},
+			pay: expeditions(one.kind === "king" ? BOUNTY.pay : CONTAINMENT.pay, one.floor),
 			due: day + CONTAINMENT.days,
 		}));
 }
 
-/** The outbreak a job of {@link containmentJobs} is against, or null for any other job. */
+/** The outbreak, or the king, a job of {@link containmentJobs} is against, or null for any other job. */
 export function outbreakOfJob(
 	{ stirrings }: EconomyProgress,
 	job: Pick<Job, "id">,

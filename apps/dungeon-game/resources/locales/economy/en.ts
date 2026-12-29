@@ -122,6 +122,9 @@ export default {
 		payDebt: "Pay your debt",
 		debtNote: "They take it from your crystals.",
 		contain: "Outbreak on floor {$floor}: {$name}",
+		king: "Floor {$floor}, taken: {$name}",
+		kingNote:
+			"It took the whole floor, and won't leave by itself. It waits before the stairs down, and its rooms fill again until it falls.",
 		containNote:
 			"Too many of them, all on that floor. Take the job, and they'll be there until its last day unless you clear them.",
 	},
@@ -197,6 +200,7 @@ export default {
 		/** Beside the letters in the pause. */
 		unreadCount: "{$count} new",
 		outbreak: "Floor {$floor}: outbreak of {$many}.",
+		king: "Floor {$floor}: taken by a {$one}.",
 		rare: "Floor {$floor}: {$one} of another color.",
 		wanderer: "Floor {$floor}, only on day {$day}: {$one}.",
 	},
@@ -257,6 +261,7 @@ export default {
 	news: {
 		outbreak:
 			"I saw {$many} on floor {$floor}. Too many of them. The Guild may pay you to clear it, but hurry: nobody knows how long it will last.",
+		king: "Don't expect a quiet walk on floor {$floor}: a {$one} took it. The rooms fill again behind you, and nobody gets to the stairs down without beating it.",
 		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal.",
 		wanderer:
 			"The {$one} will be on floor {$floor} on day {$day}, and only that day. Beat it and you keep a good piece of equipment and a large crystal.",
@@ -295,6 +300,7 @@ export default {
 		ready: "{$name} finished your commission. Pick it up at the workshop.",
 		letters:
 			".input {$count :number}\n.match $count\none {{You have a new letter in the pause.}}\n* {{You have {$count} new letters in the pause.}}",
+		freed: "The floor is free. Nobody else comes, and the stairs down are open.",
 		contained: "You ended the outbreak. This floor is quiet again.",
 	},
 	/** The name of every species, alone and in a group, with its gender where the language has one. */

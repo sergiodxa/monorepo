@@ -123,6 +123,9 @@ export default {
 		payDebt: "Pagar tu deuda",
 		debtNote: "La va cobrando de tus cristales.",
 		contain: "Brote en el piso {$floor}: {$name}",
+		king: "Piso {$floor}, tomado: {$name}",
+		kingNote:
+			"Tomó el piso entero, y no se va por su cuenta. Espera frente a la escalera para bajar, y las salas se vuelven a llenar hasta que caiga.",
 		containNote:
 			"Hay demasiados, todos en ese piso. Si aceptás el trabajo, siguen ahí hasta el último día, salvo que los limpies.",
 	},
@@ -199,6 +202,7 @@ export default {
 		unreadCount:
 			".input {$count :number}\n.match $count\none {{{$count} nueva}}\n* {{{$count} nuevas}}",
 		outbreak: "Piso {$floor}: brote de {$many}.",
+		king: ".input {$gender :string}\n.match $gender\nf {{Piso {$floor}: lo tomó una {$one}.}}\n* {{Piso {$floor}: lo tomó un {$one}.}}",
 		rare: "Piso {$floor}: {$one} de otro color.",
 		wanderer: "Piso {$floor}, solo el día {$day}: {$one}.",
 	},
@@ -259,6 +263,7 @@ export default {
 	news: {
 		outbreak:
 			".input {$gender :string}\n.match $gender\nf {{Vi {$many} en el piso {$floor}. Demasiadas. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}\n* {{Vi {$many} en el piso {$floor}. Demasiados. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}",
+		king: ".input {$gender :string}\n.match $gender\nf {{No esperes un paseo tranquilo en el piso {$floor}: lo tomó una {$one}. Las salas se vuelven a llenar detrás tuyo, y nadie llega a la escalera para bajar sin vencerla.}}\n* {{No esperes un paseo tranquilo en el piso {$floor}: lo tomó un {$one}. Las salas se vuelven a llenar detrás tuyo, y nadie llega a la escalera para bajar sin vencerlo.}}",
 		rare: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}\n* {{Hay un {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}",
 		wanderer:
 			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si la vencés, te quedás con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si lo vencés, te quedás con una buena pieza de equipo y un cristal grande.}}",
@@ -295,6 +300,7 @@ export default {
 		ready: "{$name} terminó tu encargo. Pasá a buscarlo por el taller.",
 		letters:
 			".input {$count :number}\n.match $count\none {{Tenés una carta nueva en la pausa.}}\n* {{Tenés {$count} cartas nuevas en la pausa.}}",
+		freed: "El piso es libre. No viene nadie más, y la escalera para bajar está abierta.",
 		contained: "Terminaste con el brote. Este piso volvió a estar tranquilo.",
 	},
 	/** The name of every species, alone and in a group, with its gender where the language has one. */
@@ -343,7 +349,7 @@ export default {
 		forerunner: { one: "precursor", many: "precursores", gender: "m" },
 		...SPECIES_TEXTS,
 		"goblin-king": { one: "rey goblin", many: "reyes goblin", gender: "m" },
-		lich: { one: "lich", many: "liches", gender: "m" },
+		lich: { one: "liche", many: "liches", gender: "m" },
 		"rat-king": { one: "rey rata", many: "reyes rata", gender: "m" },
 		"slime-king": { one: "rey limo", many: "reyes limo", gender: "m" },
 	},

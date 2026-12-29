@@ -734,6 +734,7 @@ export default {
 			none: "You have none. The Guild's board changes every day.",
 			stranger: "To take jobs, sign up at the Guild first.",
 			outbreak: "It is for the outbreak on floor {$floor}.",
+			king: "It is to win back floor {$floor}.",
 			left: ".input {$count :number}\n.match $count\none {{{$count} day left.}}\n* {{{$count} days left.}}",
 			handIn: "It's done: get paid at the Guild's counter.",
 		},

@@ -25,7 +25,9 @@ export function jobLines(
 	let outbreak = outbreakOfJob(progress.economy, taken);
 	let left = taken.due - progress.day;
 	return [
-		outbreak === null ? [] : t("jobs.page.outbreak", { floor: outbreak.floor }),
+		outbreak === null
+			? []
+			: t(`jobs.page.${outbreak.kind === "king" ? "king" : "outbreak"}`, { floor: outbreak.floor }),
 		taken.goal.kind === "depth" && taken.done > 0 && !isDone(taken)
 			? t("jobs.floor", { floor: taken.done })
 			: [],

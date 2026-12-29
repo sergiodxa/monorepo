@@ -150,6 +150,15 @@ export const OUTBREAK_GROUP = { more: 2, most: 6, times: 2 } as const;
  */
 export const WANDERING = { every: 7, above: 2 } as const;
 
+/**
+ * The floors kings take: the first day one can, the chance of each day while none is taken, the days that go by
+ * after one falls, and how far above the deepest floor reached it can be.
+ */
+export const TAKING = { first: 5, begins: 0.3, rests: 4, above: 5 } as const;
+
+/** The Guild's job against a king that took a floor: its pay in expeditions. Its days are those of an outbreak's. */
+export const BOUNTY = { pay: 0.8 } as const;
+
 /** The Guild's job against an outbreak: its foes, one more every few floors, its pay in expeditions and its days. */
 export const CONTAINMENT = { count: 10, moreEvery: 6, pay: 0.5, days: 3 } as const;
 

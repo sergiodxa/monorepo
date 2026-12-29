@@ -17,11 +17,13 @@ import { keep } from "./economy/state";
 import { payRescue } from "./economy/travel";
 import { absentNews, passLostMorning } from "./guildmates/lost";
 import { findItem, takeItem } from "./inventory";
+import { kingsIn } from "./kings/kings";
 import { isPriceless } from "./prices";
 import { askToday } from "./requests/asking";
 import { speciesIn } from "./stirring";
 import { followWanderer } from "./wandering";
 import { outbreaksUnder } from "./world/story";
+import { stratumOf } from "./world/strata";
 
 /** Takes back an item the bank has claimed, wherever the character keeps it. */
 function seize(progress: Progress, id: string): void {
@@ -44,6 +46,7 @@ export function passMorning(game: Game): void {
 	let { account, news } = passDay(progress, {
 		seed,
 		speciesAt: speciesIn(seed, progress),
+		kingsAt: (floor) => kingsIn(stratumOf(seed, floor, progress.world)),
 		unrest: often,
 		isAnywhere: anyFloor,
 		isInTown: place !== "floor",

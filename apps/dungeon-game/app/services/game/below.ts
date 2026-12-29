@@ -32,6 +32,7 @@ import { guildmatesHere } from "./guildmates/gathering";
 import { bringHome, giveLostPotion, lostIn } from "./guildmates/lost";
 import { noteHorde, regroup, stepHorde } from "./hordes/horde";
 import { leaveCourts, noteKing } from "./kings/placing";
+import { refill } from "./kings/taken";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
@@ -112,6 +113,7 @@ export function enterRoom(game: Game): void {
 	meetAtCamp(game);
 	for (let room of game.rooms) if (room !== game.room) regroup(room);
 	leaveCourts(game);
+	refill(game);
 }
 
 /** Runs the doors, the rules and the traps of the room for a step of the fight. */

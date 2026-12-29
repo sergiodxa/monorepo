@@ -32,7 +32,8 @@ export function wandererOfWeek(seed: number, week: number): WandererSpecies {
 
 /**
  * The floors a wanderer can stand on: near the deepest one reached, so the Guild never stops anyone on the
- * way, without a floor city, a boss or the end of the story, and quiet unless none of them is.
+ * way, without a floor city, a boss or the end of the story, and quiet unless none of them is. The floor a
+ * king has taken is never one.
  */
 export function floorsFor(deepest: number, stirrings: ReadonlyArray<Stirring>): number[] {
 	let from = Math.max(1, deepest - WANDERING.above);
@@ -40,7 +41,9 @@ export function floorsFor(deepest: number, stirrings: ReadonlyArray<Stirring>): 
 		(floor) => !isCity(floor) && !hasBoss(floor) && !isThreshold(floor),
 	);
 	let quiet = near.filter((floor) => stirrings.every((one) => one.floor !== floor));
-	return quiet.length > 0 ? quiet : near;
+	if (quiet.length > 0) return quiet;
+	let taken = stirrings.filter(({ kind }) => kind === "king").map(({ floor }) => floor);
+	return near.filter((floor) => !taken.includes(floor));
 }
 
 /**

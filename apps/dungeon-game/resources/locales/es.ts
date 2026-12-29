@@ -739,6 +739,7 @@ export default {
 			none: "No tenés ninguno. El tablón del Gremio cambia todos los días.",
 			stranger: "Para tomar trabajos, primero anotate en el Gremio.",
 			outbreak: "Es por el brote del piso {$floor}.",
+			king: "Es para recuperar el piso {$floor}.",
 			left: ".input {$count :number}\n.match $count\none {{Queda {$count} día.}}\n* {{Quedan {$count} días.}}",
 			handIn: "Ya está: cobralo en el mostrador del Gremio.",
 		},

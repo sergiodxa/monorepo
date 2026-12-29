@@ -88,6 +88,19 @@ function chestNotice({ coins, kind }: GameEvent): ((t: I18n["t"]) => string) | n
 	return (t) => t("notices.chest", { coins });
 }
 
+/** What is told of a whole floor, or of its hall, which is the same every time. */
+const OF_FLOORS = {
+	horde: "world.notices.horde",
+	"horde-gone": "world.notices.hordeGone",
+	contained: "economy.notices.contained",
+	freed: "economy.notices.freed",
+} as const;
+
+/** Whether something happened to a whole floor, or to its hall. */
+function isOfFloor(kind: GameEvent["kind"]): kind is keyof typeof OF_FLOORS {
+	return Object.hasOwn(OF_FLOORS, kind);
+}
+
 /** The notices of one page, one at a time. */
 export class Notices {
 	/** The one on the page. Its text is written each time it is shown, so it follows a change of language. */
@@ -236,6 +249,7 @@ export class Notices {
 			};
 		}
 		if (ofWorld !== null) return () => ofWorld(t);
+		if (isOfFloor(kind)) return () => t(OF_FLOORS[kind]);
 		switch (kind) {
 			case "worn":
 			case "lost": {
@@ -324,12 +338,6 @@ export class Notices {
 			}
 			case "rival-met":
 				return rival === undefined ? null : () => metText(t, rival);
-			case "horde":
-				return () => t("world.notices.horde");
-			case "horde-gone":
-				return () => t("world.notices.hordeGone");
-			case "contained":
-				return () => t("economy.notices.contained");
 			case "growth":
 				this.#lostMission ||= news?.kind === "mission-lost" && news.reason === "fallen";
 				if (news === undefined || newsText(t, news) === null) return null;

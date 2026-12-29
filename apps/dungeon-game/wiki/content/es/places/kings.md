@@ -18,11 +18,22 @@ Algunas clases de enemigos tienen un rey o una reina. Tiene una barra de vida, c
 
 ## Dónde están
 
-Desde el piso {{kings.VISIT.from}}, un rey puede aparecer por un día en una sala de cualquier piso: el {{percent kings.VISIT.chance}} de las veces. Nunca está en el camino de la escalera, así que podés dejarlo en paz. La sala donde tiene su corte está iluminada de pared a pared.
+En cualquier otro piso desde el {{kings.VISIT.from}}, un rey puede aparecer por un día en una sala de cualquier piso: el {{percent kings.VISIT.chance}} de las veces. Nunca está en el camino de la escalera, así que podés dejarlo en paz. La sala donde tiene su corte está iluminada de pared a pared.
+
+## Los pisos que toman
+
+Desde el día {{economy.TAKING.first}}, un rey puede tomar un piso entero al que ya llegaste, hasta {{economy.TAKING.above}} más arriba del más profundo. Los suyos ocupan todas las salas, y él espera frente a la escalera para bajar.
+
+- **La escalera para bajar está cerrada hasta que cae el rey.** La escalera para subir siempre está abierta, y ninguna puerta se te cierra.
+- **Las salas que dejás se vuelven a llenar** mientras el rey está en pie. Los primeros que encontrás dejan lo de siempre. Los que vienen después dejan un cristal chico y ningún objeto.
+- No termina por su cuenta: sigue por días y viajes hasta que vencés al rey. Ahí el piso vuelve a ser el de antes, y pasan al menos {{economy.TAKING.rests}} días hasta que toman otro.
+- Hay uno solo a la vez. Nunca es una ciudad, el piso de un jefe ni uno con [[Lugares seguros|zona segura]], y nunca comparte el piso con [[Brotes|un brote]] ni con [[Errantes|un errante]].
+
+Te enterás igual que de los brotes: por el tablón de afuera de [[El Gremio]], por los aventureros y por las cartas. El Gremio también tiene un trabajo para quien venza al rey.
 
 ## Sus sirvientes
 
-Te enseñan tanto como cualquier otro enemigo y dejan un cristal chico, pero ningún objeto. Se van cuando salís de la sala, y cuando el rey cae no viene nadie más.
+Te enseñan tanto como cualquier otro enemigo y dejan un cristal chico, pero ningún objeto. Los que llama se van cuando salís de la sala, y cuando el rey cae no viene nadie más.
 
 Dejar vivo a un rey para seguir peleando con sus sirvientes es decisión tuya. Es un riesgo: él también sigue peleando.
 
@@ -33,6 +44,6 @@ Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo 
 ## Quiénes son
 
 - [[Rey goblin]]
-- [[Lich]]
+- [[Liche]]
 - [[Rey rata]]
 - [[Rey limo]], que no llama a nadie: cada golpe le saca limos

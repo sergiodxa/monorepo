@@ -378,18 +378,20 @@ function boardOffer(
 	);
 }
 
-/** The jobs against the outbreaks the Guild knows of. */
+/** The jobs against the outbreaks and the king the Guild knows of. */
 function urgentOffers(customer: Customer): Deal[] {
 	let { progress, t } = customer;
-	return containmentJobs(progress).map((job) =>
-		boardOffer(customer, job, {
-			about: t("economy.guild.containNote"),
-			name: t("economy.guild.contain", {
-				floor: outbreakOfJob(progress.economy, job)?.floor ?? 1,
+	return containmentJobs(progress).map((job) => {
+		let against = outbreakOfJob(progress.economy, job);
+		let isKing = against?.kind === "king";
+		return boardOffer(customer, job, {
+			about: t(isKing ? "economy.guild.kingNote" : "economy.guild.containNote"),
+			name: t(isKing ? "economy.guild.king" : "economy.guild.contain", {
+				floor: against?.floor ?? 1,
 				name: jobName(t, job.goal),
 			}),
-		}),
-	);
+		});
+	});
 }
 
 /** The job taken, if there is one, and what the Guild's board still has today, the urgent first. */

@@ -93,7 +93,7 @@ const LOAN = s.object({
 });
 
 /** What can stir on a floor. */
-export const STIRRING_KINDS = ["outbreak", "rare", "wanderer"] as const;
+export const STIRRING_KINDS = ["outbreak", "rare", "wanderer", "king"] as const;
 
 const STIRRING = s.object({
 	id: s.string(),
@@ -126,6 +126,8 @@ export const ECONOMY = s.object({
 	artisans: s.object({ smith: ARTISAN, armorer: ARTISAN, jeweler: ARTISAN }),
 	stirrings: s.array(STIRRING),
 	letters: s.array(LETTER),
+	/** The day the last king that took a floor fell; 0 before any has. */
+	freed: s.defaulted(s.number(), () => 0),
 });
 
 /** The money, the home and the news of a playthrough. */
@@ -143,7 +145,7 @@ export type Loan = s.InferOutput<typeof LOAN>;
 /** What a loan paid for: a piece of equipment, by its id, or the home. */
 export type LoanPurpose = Loan["purpose"];
 
-/** Something happening on a floor: an outbreak of a species, a rare one of it, or a wanderer on its day. */
+/** Something happening on a floor: an outbreak of a species, a rare one of it, a wanderer on its day, or a king that took it. */
 export type Stirring = s.InferOutput<typeof STIRRING>;
 
 /** A warning sent to the character's home. */
@@ -165,6 +167,7 @@ export function newEconomy(): EconomyProgress {
 		},
 		stirrings: [],
 		letters: [],
+		freed: 0,
 	};
 }
 

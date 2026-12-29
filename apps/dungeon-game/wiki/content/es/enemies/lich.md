@@ -1,4 +1,4 @@
-El lich es un rey de huesos bajo una corona de hierro, y ningún [[Esqueleto|esqueleto]] descansa mucho tiempo cerca de él. Es uno de los [[Reyes de la mazmorra]], y manda en las [[Catacumbas]].
+El liche es un rey de huesos bajo una corona de hierro, y ningún [[Esqueleto|esqueleto]] descansa mucho tiempo cerca de él. Es uno de los [[Reyes de la mazmorra]], y manda en las [[Catacumbas]].
 
 ## Ataques
 
@@ -8,7 +8,7 @@ El lich es un rey de huesos bajo una corona de hierro, y ningún [[Esqueleto|esq
 
 ## Cómo vencerlo
 
-Sus esqueletos no se terminan nunca, así que limpiar la sala solo te da tiempo. Andá por el lich: es lento, y no huye. Cortale el llamado, o pegale mientras descansa después de hacerlo.
+Sus esqueletos no se terminan nunca, así que limpiar la sala solo te da tiempo. Andá por el liche: es lento, y no huye. Cortale el llamado, o pegale mientras descansa después de hacerlo.
 
 Ninguno de los caídos se levanta justo al lado tuyo. Sus huesos ceden ante las armas contundentes, y la oscuridad no le hace nada.
 

@@ -20,9 +20,11 @@ import {
 	outbreakOn,
 	rareOn,
 } from "./economy/outbreaks";
+import { takenOn } from "./economy/taken";
 import { createFoe } from "./foes/create";
 import { habitatOf, speciesOn } from "./foes/parties";
 import { placeVisit } from "./kings/placing";
+import { occupy } from "./kings/taken";
 import { findSpot, hasSpots, maskOf, SAFE_GROUND } from "./world/groups";
 import { stratumOf } from "./world/strata";
 
@@ -74,7 +76,7 @@ function add(
 
 /**
  * Changes a new floor for what stirs on it. Its own stream of chance leaves the rest of the floor as it
- * would be on a quiet day.
+ * would be on a quiet day. One a king has taken holds nothing else.
  */
 export function stir(
 	seed: number,
@@ -82,6 +84,8 @@ export function stir(
 	{ floor, rooms }: { floor: number; rooms: Room[] },
 ): void {
 	let { day, economy } = progress;
+	let taken = takenOn(economy, floor);
+	if (taken !== null) return occupy(seed, progress, { floor, rooms, taken });
 	let random = createRandom(seed).derive(`stirred-${floor}-${day}`);
 	let fights = rooms.filter(({ foes, id, world }) => {
 		return id !== 0 && foes.length > 0 && !KEPT.has(world?.kind);

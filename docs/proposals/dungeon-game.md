@@ -1559,6 +1559,10 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 - A taken floor is an event. It stays taken over days and trips until its king falls, and then goes back to
   normal; days later another floor is taken. An outbreak is different: it ends by itself, and has no king.
+- One floor is taken at a time, always one the character has already reached, without a safe zone and where nothing
+  else is going on. The Guild pays for its king. Whoever comes back to a room leaves the smallest crystal and no
+  items, so going on pays more than clearing the same rooms again.
+- The crown of a king shines a little, so it can be told apart in the dark.
 - The king calls with a horn, which is the warning, and a hit cuts the call short. It keeps up to ten servants
   at once, and is open to blows right after calling.
 - The king itself leaves a good piece of equipment, a gem and a large crystal.

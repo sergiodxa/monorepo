@@ -54,7 +54,7 @@ function foeOf(notice: Notice): FoeSpecies | null {
 	return goal.kind === "foe" ? goal.species : null;
 }
 
-/** The words of a notice today. The Guild's pay for an outbreak is told while its job can still be taken. */
+/** The words of a notice today. The Guild's pay for an outbreak or a king is told while its job can still be taken. */
 export function noticeWords(
 	t: I18n["t"],
 	notice: Notice,
@@ -83,14 +83,15 @@ export function noticeWords(
 	if (stirring.kind === "rare") {
 		return { title: t("board.rare.title"), text: t("board.rare.text", words), foe };
 	}
+	let about = stirring.kind === "king" ? ("king" as const) : ("outbreak" as const);
 	let isTaken = jobs.taken !== null && outbreakOfJob(economy, jobs.taken)?.id === stirring.id;
 	let job = [
-		...(isTaken ? [t("board.outbreak.taken")] : []),
-		...(stirring.isPosted ? [] : [t("board.outbreak.pays")]),
+		...(isTaken ? [t(`board.${about}.taken`)] : []),
+		...(stirring.isPosted ? [] : [t(`board.${about}.pays`)]),
 	];
 	return {
-		title: t("board.outbreak.title"),
-		text: [t("board.outbreak.text", words), ...job].join(" "),
+		title: t(`board.${about}.title`),
+		text: [t(`board.${about}.text`, words), ...job].join(" "),
 		foe,
 	};
 }
