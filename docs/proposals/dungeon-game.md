@@ -1473,9 +1473,9 @@ collar of glazed brick, and one horned crown for the five heads.
   one of her children, its light and its seal, in the order of the door. From each nest a neck of flat scales goes along the
   floor to the magic circle in the middle, as the necks of the door go to its lock. Columns and tall crystals of salt stand
   only by the sides, for cover, so the middle is hers.
-- **How far the view is** (open). At the distance of the rest of the game, whoever fights at her feet does not see her three
-  upper heads whole, and those also warn before they strike. Drawn a third farther away, only in her lair, all of her fits
-  with the character, who looks smaller.
+- **How far the view is** (Sergio's decision). A third farther away than in the rest of the game, only in her lair, so all of
+  her fits with the character, who looks smaller. At the usual distance, whoever fights at her feet would not see her three
+  upper heads whole, and those also warn before they strike.
 - **Coming back.** She returns 5 days after she falls, as the other bosses do. No whelps wait with her.
 
 **She comes out as she is beaten** (Sergio's idea). The lair is empty but for a magic circle on the floor. She has three
@@ -1528,6 +1528,10 @@ What she leaves follows the rules of the sets:
 | Blue  | Tabla de los destinos | The jewel, an amulet named after the tablet she gives away |
 | Black | Colmillo de Tiamat    | The hand, as the weapon of the character's god             |
 
+- **How it looks** (drawn, proposed). Each piece has the color and something of the head that leaves it, and the gold of
+  Tiamat joins them: a crown with ice standing on it, open so the hair shows; a red breastplate with a golden belly and horns
+  on its shoulders; green boots with claws; a tablet of blue clay with signs and fins; and a fang of ivory and violet, with
+  a plum grip, in each of the 13 shapes. The five heads of light have a neck each, which comes out of the character.
 - **How it is won.** The last head to fall leaves its piece, so the player chooses which one to go for. If they have it
   already, the head that fell before it does. Five victories complete the set.
 - **Complete**, the last blow of each chain takes an element, and the five take turns: fire, water, ice, shadow and
