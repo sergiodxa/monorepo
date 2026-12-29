@@ -1643,7 +1643,7 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - The king calls with a horn, which is the warning, and a hit cuts the call short. It keeps up to three servants
   at once on floor 5 and ten from floor 20 on, and is open to blows right after calling.
 - A king weighs more the deeper it is: it hits harder and rests less, and its bar loses less with each hit, 16% on
-  floor 5 and 4.5% from floor 20 on. The fight lasts from 10 to 20 seconds, longer than a champion or a veteran.
+  floor 5 and 4.5% from floor 20 on. The fight lasts from 8 to 16 seconds, longer than a champion or a veteran.
 - A style with no king of its own can be taken by any king of its stratum.
 - The king itself leaves a good piece of equipment, a gem and a large crystal.
 - The stairs down open when the king falls, as a boss's do. The stairs up are always open.
