@@ -10,6 +10,8 @@ import type { Foe, FoeSpecies, Vector } from "../types";
 
 import { FOE_SHIELD, STRONG } from "../balance";
 import { MELTING } from "../kings/balance";
+import { isKing } from "../kings/kinds";
+import { reignAt } from "../kings/reign";
 
 import type { Trait } from "./traits";
 
@@ -58,12 +60,13 @@ export function createFoe(
 	let armor = { protection, condition: 1, ...(FIRST.has(species) ? {} : { wear }) };
 	let wounds = stats.life + (strong && !isSteady ? STRONG.wounds - 1 : 0);
 	let life = hasBar(species) ? stats.life * tougher : wounds;
+	let reign = isKing(species) ? reignAt(floor) : null;
 	let foe: Foe = {
 		id,
 		species,
 		strong,
 		rare,
-		might: (strong ? STRONG.power : 1) * mightAt(floor),
+		might: (strong ? STRONG.power : 1) * mightAt(floor) * (reign?.might ?? 1),
 		shield: stats.shield === undefined ? null : 1,
 		shieldWear: FOE_SHIELD.wear / Math.min(FOE_SHIELD.most, lasts) / (stats.shield ?? 1),
 		turning: 0,
@@ -82,7 +85,11 @@ export function createFoe(
 		surprised: false,
 		walked: 0,
 	};
-	foe.mind = createMind(foe, { hidden: stats.hides === true, toughness: toughnessAt(floor) });
+	foe.mind = createMind(foe, {
+		hidden: stats.hides === true,
+		toughness: toughnessAt(floor),
+		...(reign === null ? {} : { limits: reign }),
+	});
 	if (traits.length > 0) foe.traits = traits;
 	if (isFurious) foe.mind.second = 2;
 	if (species === "fallen") foe.mind.potions = 1;

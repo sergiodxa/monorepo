@@ -26,10 +26,11 @@ import { hasBoss, isCity, isThreshold, stratumOf } from "../world/strata";
 import type { KingSpecies } from "./kinds";
 
 import { COURT, TRIBUTE, VISIT } from "./balance";
-import { dismiss, noteGrave } from "./court";
+import { dismiss, enlist, noteGrave } from "./court";
 import { isKing } from "./kinds";
 import { KING_RECORDS, kingsIn } from "./kings";
 import { shape, variantOf } from "./melting";
+import { reignAt } from "./reign";
 
 /** What names the king that visited a floor among what is over today, which every morning forgets. */
 function visitOf(floor: number): string {
@@ -61,10 +62,11 @@ export function seat(
 	room.foes = [createFoe(1, king, spot, { floor })];
 	if (king === "slime-king") shape(room.foes[0]!, variantOf(style));
 	let { court, waits = COURT.waits } = KING_RECORDS[king];
-	for (let index = 0; index < waits; index++) {
+	let most = Math.min(waits, reignAt(floor).court - 1);
+	for (let index = 0; index < most; index++) {
 		let species = court[index % court.length]!;
 		let place = findSpot(groundOf(room, habitatOf(species)), [...taken, ...room.foes], random);
-		room.foes.push(createFoe(index + 2, species, place, { floor }));
+		room.foes.push(enlist(createFoe(index + 2, species, place, { floor }), floor));
 	}
 	if (room.world === undefined) return;
 	room.world.kind = "court";

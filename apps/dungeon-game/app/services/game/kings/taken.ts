@@ -28,6 +28,7 @@ import { isKing } from "./kinds";
 import { KING_RECORDS } from "./kings";
 import { variantOf } from "./melting";
 import { groundOf, seat } from "./placing";
+import { reignAt } from "./reign";
 
 /** The kinds of room that hold a garrison, and fill again with it. */
 const HELD: ReadonlySet<RoomKind | undefined> = new Set<RoomKind>(["combat", "hazard", "nest"]);
@@ -42,8 +43,8 @@ function garrisonOf(
 	let { style } = stratumOf(seed, floor, world);
 	let kinds = court.length > 0 ? court : [variantOf(style), "slime" as const];
 	let random = createRandom(seed).derive(`garrison-${floor}-${room}`);
-	let more = Math.max(0, waits - COURT.waits);
-	let count = random.int(GARRISON.least, GARRISON.most) + more;
+	let more = court.length > 0 ? waits - COURT.waits : 0;
+	let count = Math.max(GARRISON.few, random.int(GARRISON.least, GARRISON.most) + more);
 	return Array.from({ length: count }, (_, index) => kinds[index % kinds.length]!);
 }
 
@@ -54,6 +55,7 @@ function post(room: Room, species: FoeSpecies, at: { floor: number; seed: number
 	let taken = [...room.foes, ...room.fixtures, ...(room.world?.fixtures ?? [])];
 	let spot = findSpot(groundOf(room, habitatOf(species)), taken, random);
 	let foe = createFoe(id, species, spot, { floor: at.floor });
+	foe.might *= reignAt(at.floor).garrison;
 	room.foes.push(foe);
 	return foe;
 }

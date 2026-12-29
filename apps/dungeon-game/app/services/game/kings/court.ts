@@ -27,6 +27,7 @@ import { CHILL, COURT, CUT, FLIGHT } from "./balance";
 import { isKing, KINGS } from "./kinds";
 import { kingOf } from "./kings";
 import { MELTING_CRAFT } from "./melting";
+import { reignAt } from "./reign";
 
 /** Where a servant of a king fell, and who it was. */
 export interface Grave extends Vector {
@@ -62,8 +63,8 @@ export function isCalling(foe: Foe): boolean {
 }
 
 /** Whether there is room for one more beside a king. */
-export function canSummon({ room }: Game): boolean {
-	return room.foes.length - 1 < COURT.most;
+export function canSummon({ floor, room }: Game): boolean {
+	return room.foes.length - 1 < reignAt(floor).court;
 }
 
 /** Takes the last of the fallen that can get up, away from the character, out of the bones of a king. */
@@ -89,7 +90,10 @@ export function summon(game: Game, king: Foe, { brings = [] }: CallMove): void {
 	let { court, raises = false } = kingOf(king.species)!;
 	let { room } = game;
 	let mind = mindOf(king);
-	let count = Math.max(0, Math.min(brings.length, COURT.most - (room.foes.length - 1)));
+	let count = Math.max(
+		0,
+		Math.min(brings.length, reignAt(game.floor).court - (room.foes.length - 1)),
+	);
 	let coming = raises ? wake(game, king, count) : [];
 	let places = placesAround(game, king);
 	for (let index = 0; coming.length < count; index++) {
@@ -105,8 +109,15 @@ export function summon(game: Game, king: Foe, { brings = [] }: CallMove): void {
 	for (let servant of room.foes.slice(before)) {
 		servant.isSpawned = true;
 		servant.serves = true;
+		enlist(servant, game.floor);
 		game.emit("emerged", servant);
 	}
+}
+
+/** Has a foe fight for a king: gently on the first floors, where so many at once would be a wall, and harder than its species below. */
+export function enlist(foe: Foe, floor: number): Foe {
+	foe.might *= reignAt(floor).serving;
+	return foe;
 }
 
 /** Notes where a foe fell beside a king that can get it up again. */

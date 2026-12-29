@@ -101,5 +101,5 @@ export const ONI_KING: King = {
 	nature: { weak: "light", resists: ["fire", "darkness"] },
 	court: ["oni"],
 	realm: { styles: ["mountain"] },
-	waits: 2,
+	waits: 1,
 };

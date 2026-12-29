@@ -59,10 +59,12 @@ function isReached(kinds: ReadonlyArray<string>): boolean {
 	return ["blocked", "stopped", "wounded", "broken"].some((kind) => kinds.includes(kind));
 }
 
+/** Every king but the one of the slimes that can rule a style. */
+function rulersOf(id: StratumId, style: StyleId): string[] {
+	return kingsIn({ id, rules: [id], style }).filter((name) => name !== "slime-king");
+}
+
 test("each one rules a stratum below the caves or one of its styles", () => {
-	let rulersOf = (id: StratumId, style: StyleId): string[] => {
-		return kingsIn({ id, rules: [id], style }).filter((name) => name !== "slime-king");
-	};
 	expect(rulersOf("forest", "forest")).toEqual(["toad-king"]);
 	expect(rulersOf("forest", "garden")).toEqual(["wasp-queen", "toad-king"]);
 	expect(rulersOf("forest", "aerie")).toEqual(["toad-king", "harpy-queen"]);
@@ -73,6 +75,18 @@ test("each one rules a stratum below the caves or one of its styles", () => {
 	expect(rulersOf("forge", "gate")).toEqual(["imp-king"]);
 	expect(rulersOf("frozen", "castle")).toEqual(["wight-king"]);
 	expect(rulersOf("frozen", "mountain")).toEqual(["oni-king"]);
+});
+
+test("a style with no king of its own is open to the ones of its stratum", () => {
+	for (let style of ["forge", "rivers", "bronze"] as const) {
+		expect(rulersOf("forge", style)).toEqual(["orc-king", "imp-king"]);
+	}
+	for (let style of ["frozen", "crypt", "lair"] as const) {
+		expect(rulersOf("frozen", style)).toEqual(["wight-king", "oni-king"]);
+	}
+	for (let style of ["mine", "labyrinth"] as const) {
+		expect(rulersOf("caves", style)).toEqual(["goblin-king", "lich", "rat-king"]);
+	}
 });
 
 describe("the wasp queen", () => {

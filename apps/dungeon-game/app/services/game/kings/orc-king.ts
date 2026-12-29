@@ -98,4 +98,5 @@ export const ORC_KING: King = {
 	nature: { weak: "lightning", resists: ["fire", "earth"] },
 	court: ["orc", "orc", "orc-crossbow"],
 	realm: { styles: ["fortress"] },
+	waits: 2,
 };

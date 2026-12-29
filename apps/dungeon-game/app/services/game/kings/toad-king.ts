@@ -76,4 +76,5 @@ export const TOAD_KING: King = {
 	nature: { weak: "lightning", resists: ["water", "earth"] },
 	court: ["toad"],
 	realm: { strata: ["forest"] },
+	waits: 2,
 };

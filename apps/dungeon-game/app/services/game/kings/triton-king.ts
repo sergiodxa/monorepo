@@ -127,4 +127,5 @@ export const TRITON_KING: King = {
 	nature: { weak: "lightning", resists: ["water", "darkness"] },
 	court: ["triton", "drowned", "fishman"],
 	realm: { strata: ["ruins"] },
+	waits: 2,
 };

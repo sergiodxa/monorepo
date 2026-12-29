@@ -15,6 +15,7 @@ import { directionTo, FACINGS, facingOf } from "../combat";
 import { TILE } from "../floor";
 import { summon } from "../kings/court";
 import { isKing } from "../kings/kinds";
+import { reignAt } from "../kings/reign";
 import { blowOf } from "../last-blow";
 import { move as shift } from "../movement";
 import { isBlocked } from "../movement";
@@ -122,7 +123,8 @@ function finish(game: Game, foe: Foe, move: Move, length = move.rest): void {
 			return;
 		}
 	}
-	foe.action = { kind: "rest", time: 0, length };
+	let rests = isKing(foe.species) ? reignAt(game.floor).rests : 1;
+	foe.action = { kind: "rest", time: 0, length: length * rests };
 }
 
 /** Sends the shots of an attack, spread around where it aims. */

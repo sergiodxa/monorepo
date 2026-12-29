@@ -96,6 +96,7 @@ import {
 	WEAPON_MATERIALS,
 } from "../services/game/items";
 import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
+import { isKing } from "../services/game/kings/kinds";
 import { knownSpell, learnSpell } from "../services/game/magic/progress";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "../services/game/market";
@@ -371,6 +372,9 @@ export const FIRST: Readonly<Plan> = { seconds: Infinity, floor: 3 };
 /** Down until the character falls, to compare weapons. */
 export const TRIAL: Readonly<Plan> = { seconds: Infinity, floor: Infinity, isTrial: true };
 
+/** The seconds after which somebody who walks a single floor gives up. */
+const LONGEST_FLOOR = 1200;
+
 /** The coins kept aside when buying something better, against a bad trip. */
 const SAVINGS = 1.25;
 
@@ -540,6 +544,47 @@ export class Traveler extends Player {
 			stuck: this.#stuck,
 			ended: this.#ended,
 		};
+	}
+
+	/** Walks a single floor as a trip does, from its way in to the room of its stairs down, and says how it went. */
+	crossOne(floor: number): FloorRecord & { won: boolean } {
+		let { game } = this;
+		this.#floors.clear();
+		this.#stuck = null;
+		game.travelTo(floor);
+		let start = this.time;
+		let isLate = () => this.time - start > LONGEST_FLOOR;
+		for (;;) {
+			this.#isLost = false;
+			this.#crossFloor(isLate, true);
+			if (!this.#isLost || isLate() || this.isFallen || game.floor !== floor) break;
+		}
+		let isThere = game.floor === floor && this.#find("stairs-down") !== undefined;
+		if (this.#stuck !== null) this.#ended = this.#stuck;
+		let record = this.#floors.get(floor)!;
+		return { ...record, won: isThere && !this.isFallen && this.foes().length === 0 };
+	}
+
+	/** Why the last floor was not crossed, when it was the script that found no way. */
+	get lostWay(): string | null {
+		return this.#stuck === null ? null : String(this.#stuck);
+	}
+
+	/** Goes back and forth for some seconds between the rooms of a floor that somebody holds, as one who only wants their crystals. */
+	paceFloor(floor: number, seconds: number): FloorRecord & { won: boolean } {
+		let { game } = this;
+		this.#floors.clear();
+		this.#stuck = null;
+		game.travelTo(floor);
+		let start = this.time;
+		let isHeld = ({ foes }: Game["room"]) =>
+			foes.length > 0 && !foes.some(({ species }) => isKing(species));
+		let goesOn = this.#clear();
+		while (goesOn && this.time - start < seconds) {
+			this.#isLost = false;
+			goesOn = this.#cross(isHeld) || this.#isLost;
+		}
+		return { ...this.#floors.get(floor)!, won: !this.isFallen && game.floor === floor };
 	}
 
 	override get isFallen(): boolean {

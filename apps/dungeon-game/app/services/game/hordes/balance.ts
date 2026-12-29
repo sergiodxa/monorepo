@@ -23,11 +23,18 @@ export const HORDE = {
 	apart: 18,
 } as const;
 
-/** What each foe of a horde is: its life in wounds, its share of the power of its species, and how many are whole and strong, one of every so many. */
-export const CROWD = { life: 0.5, might: 0.5, strong: 14, shooters: 0.15 } as const;
+/** What each foe of a horde is: its life in wounds, and how many are whole and strong, or shoot, one of every so many. */
+export const CROWD = { life: 0.5, strong: 14, shooters: 0.15 } as const;
 
-/** The least seconds between two attacks of a horde, longer than in any other fight, since the next one is always there. */
-export const TURNS = 0.55;
+/**
+ * How hard a horde presses on its first floor and from the one where it no longer grows: the share of the power of
+ * its species each one hits with, and the least seconds between two attacks. Early armor wears out long before the last one.
+ */
+export const PRESSING = {
+	floors: { from: 5, to: 20 },
+	might: { first: 0.15, last: 0.45 },
+	turns: { first: 0.9, last: 0.55 },
+} as const;
 
 /** What a horde leaves: one crystal of every so many foes, and the size of the one the last foe drops. */
 export const HOARD = { every: 6, last: 2 } as const;

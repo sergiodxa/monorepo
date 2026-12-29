@@ -24,6 +24,7 @@ import { missionRooms } from "../growing";
 import { isEquipment } from "../items";
 import { CROWNED } from "../kings/balance";
 import { shape } from "../kings/melting";
+import { reignAt } from "../kings/reign";
 import { leaveGems, takeBack } from "../pack";
 import { worthOf } from "../prices";
 import { isSlime } from "../styles/slimes/species";
@@ -145,7 +146,10 @@ export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 	return { ...newsOf(rival, holds), ...(gone === null ? {} : { gone }) };
 }
 
-/** A slime that beat the character, which comes back as a king of its own variant, larger with each rank. */
+/**
+ * A slime that beat the character, which comes back as a king of its own variant, larger with each rank. Deep down
+ * it hits as its rank says and never as a king of that floor, since the character has just lost to it.
+ */
 function crown(
 	id: number,
 	variant: SlimeSpecies,
@@ -155,7 +159,7 @@ function crown(
 	let { girth, life } = CROWNED[rank - 1]!;
 	let foe = createFoe(id, "slime-king", at, { floor });
 	foe.life *= life;
-	foe.might *= power.might * CROWNED[0].girth;
+	foe.might *= (power.might * CROWNED[0].girth) / Math.max(1, reignAt(floor).might);
 	Object.assign(mindOf(foe), { life: foe.life, whole: foe.life });
 	return shape(foe, variant, girth);
 }

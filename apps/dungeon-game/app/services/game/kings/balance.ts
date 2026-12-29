@@ -12,6 +12,21 @@
  */
 export const COURT = { most: 10, waits: 3, near: 84, far: 150, behind: 42 } as const;
 
+/**
+ * What changes in a king between two floors, as `Reign` names it. The numbers grow faster than the floors do, since
+ * the armor of a character stops most of the hits of a deep foe.
+ */
+export const BY_DEPTH = {
+	floors: { from: 5, to: 20 },
+	court: { first: 3, last: COURT.most },
+	might: { first: 0.85, last: 3 },
+	serving: { first: 0.45, last: 3 },
+	garrison: { first: 0.3, last: 1 },
+	rests: { first: 1, last: 0.6 },
+	most: { first: 0.16, last: 0.045 },
+	ailing: { first: 0.05, last: 0.015 },
+} as const;
+
 /** Seconds a king that is alone runs before it stops to breathe, and the ones it stands open then. */
 export const FLIGHT = { runs: 2.6, breath: 1.7 } as const;
 
@@ -30,8 +45,11 @@ export const EMBRACE = { holds: 3.2, squeezes: 1, power: 0.4, rests: 1.8 } as co
 /** Where a king that owns no floor turns up: the first floor, the chance of each floor on each day, and how far before the stairs one that owns it stands. */
 export const VISIT = { from: 4, chance: 0.05, before: 46 } as const;
 
-/** How many hold each room of a floor a king has taken; a king that waits with more has as many more in each. */
-export const GARRISON = { least: 3, most: 5 } as const;
+/**
+ * How many hold each room of a floor a king has taken. A king that waits with more or fewer servants than the rest has
+ * as many more or fewer in each, down to `few`.
+ */
+export const GARRISON = { few: 2, least: 3, most: 5 } as const;
 
 /** What a king leaves besides a large crystal: a new piece of this rarity or better, and its gems. */
 export const TRIBUTE = { luck: 1.8, least: "rare", gems: 1 } as const;

@@ -27,6 +27,7 @@ import { hasBoss, hasSafeZone, isCity, stratumOf } from "../world/strata";
 
 import type { KingSpecies } from "./kinds";
 
+import { GARRISON } from "./balance";
 import { isKing, KINGS } from "./kinds";
 import { KING_RECORDS, kingsIn } from "./kings";
 
@@ -162,7 +163,7 @@ describe.each(KINGS)("a floor the %s has taken", (species) => {
 			expect(hasGuard(room)).toBe(true);
 			let { court } = KING_RECORDS[species];
 			for (let held of heldIn(game)) {
-				expect(held.foes.length).toBeGreaterThanOrEqual(3);
+				expect(held.foes.length).toBeGreaterThanOrEqual(GARRISON.few);
 				expect(held.world!.shut).toBe(false);
 				for (let foe of held.foes.filter(({ species }) => !PASSING.has(species))) {
 					if (court.length > 0) expect(court).toContain(foe.species);

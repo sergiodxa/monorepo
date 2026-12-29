@@ -8,10 +8,13 @@
 
 import type { Teammate } from "../allies/state";
 import type { CompanionId } from "../companions/cast";
+import type { BarLimits } from "../kings/reign";
 import type { SpellId } from "../magic/spells";
 import type { Foe, FoeAction, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 import type { LeavingKind } from "../world/leavings";
+
+import { BOSS_BAR } from "../balance";
 
 /** What a mark on the floor looks like. */
 export type MarkKind =
@@ -113,6 +116,8 @@ export interface FoeMind {
 	struck: number;
 	/** What every hit on it is divided by, which grows below the first stratum. */
 	toughness: number;
+	/** What its life bar loses at most, for one that has it. */
+	limits: BarLimits;
 	/** Its protection when it is not open, and its armor's condition at the end of the last step. */
 	protection: number;
 	condition: number;
@@ -158,11 +163,16 @@ export interface FoeMind {
 /** A mind with nothing in it yet. */
 export function createMind(
 	foe: Pick<Foe, "life" | "armor">,
-	{ hidden = false, toughness = 1 }: Partial<Pick<FoeMind, "hidden" | "toughness">> = {},
+	{
+		hidden = false,
+		limits = BOSS_BAR,
+		toughness = 1,
+	}: Partial<Pick<FoeMind, "hidden" | "limits" | "toughness">> = {},
 ): FoeMind {
 	return {
 		hidden,
 		toughness,
+		limits,
 		phase: 0,
 		second: 1,
 		whole: foe.life,

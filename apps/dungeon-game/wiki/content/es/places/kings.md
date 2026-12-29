@@ -11,9 +11,10 @@ Algunas clases de enemigos tienen un rey o una reina. Tiene una barra de vida, c
 
 ## Cómo pelean
 
-- Casi todos los reyes se quedan detrás de sus sirvientes; el [[Rey orco]], el [[Rey tumulario]], la [[Reina lamia]], el [[Rey lagarto]] y el [[Rey oni]] vienen por vos. Un rey tiene hasta {{kings.COURT.most}} a la vez, y los que puede llamar no se terminan nunca.
+- Casi todos los reyes se quedan detrás de sus sirvientes; el [[Rey orco]], el [[Rey tumulario]], la [[Reina lamia]], el [[Rey lagarto]] y el [[Rey oni]] vienen por vos. En el piso {{kings.BY_DEPTH.floors.from}} un rey tiene hasta {{kings.BY_DEPTH.court.first}} a la vez, y desde el piso {{kings.BY_DEPTH.floors.to}} hasta {{kings.COURT.most}}, y los que puede llamar no se terminan nunca.
 - **Su llamado te avisa.** Cualquier golpe lo corta, por liviano que sea, así que alcanza con una flecha o un hechizo rápido. El rey queda sin defensa, y tarda un rato en volver a llamar.
 - **Descansa después de llamar.** Si no llegaste a tiempo, ese es tu momento: casi no tiene armadura.
+- **La pelea es larga, y más abajo más larga.** Por fuerte que pegues, un golpe le saca a lo sumo el {{percent kings.BY_DEPTH.most.first}} de la barra en el piso {{kings.BY_DEPTH.floors.from}}, y cada vez menos hasta el piso {{kings.BY_DEPTH.floors.to}}. También pega más fuerte y descansa menos.
 - A la mitad de su vida cambia su manera de pelear.
 
 ## Dónde están
@@ -57,3 +58,5 @@ Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo 
 - [[Rey tumulario]], en el [[Castillo maldito]]
 - [[Rey oni]], en la [[Montaña de los oni]]
 - [[Rey limo]], en cualquier lugar, que no llama a nadie: cada golpe le saca limos
+
+En los lugares que no tienen un rey propio, como la [[Mina abandonada]] o la [[Cripta helada]], puede mandar cualquiera de los que viven en la misma región.

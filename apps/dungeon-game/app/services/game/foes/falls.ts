@@ -28,10 +28,14 @@ const SMALL = { might: 0.6, life: 0.5, protection: 0.5, apart: 14, rest: 0.8 } a
 /** The life ashes have: any hit scatters them. */
 const EMBER = 0.01;
 
-/** How a foe outlives its first fall, or null once it has, for a small one and for most species. */
+/**
+ * How a foe outlives its first fall, or null once it has, for a small one and for most species. One that serves a
+ * king falls whole, since another comes in its place and each half would leave a crystal every time.
+ */
 export function fallsOf(foe: Foe): Falls | null {
 	if (foe.isSmall === true || mindOf(foe).hasFallen) return null;
-	return foe.falls ?? statsOf(foe.species).falls ?? null;
+	let falls = foe.falls ?? statsOf(foe.species).falls ?? null;
+	return falls?.kind === "split" && foe.serves === true ? null : falls;
 }
 
 /** Leaves a foe in its ashes for some seconds, where any hit ends it. */

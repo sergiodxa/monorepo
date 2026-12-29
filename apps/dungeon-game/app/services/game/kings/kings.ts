@@ -8,7 +8,9 @@
 
 import type { Species } from "../foes/species";
 import type { FoeSpecies } from "../types";
-import type { Stratum } from "../world/types";
+import type { Stratum, StyleId } from "../world/types";
+
+import { STYLES_OF } from "../world/types";
 
 import type { KingSpecies } from "./kinds";
 import type { King } from "./king";
@@ -61,16 +63,21 @@ export function kingOf(species: FoeSpecies): King | null {
 	return isKing(species) ? KING_RECORDS[species] : null;
 }
 
-/** The kings that can rule a floor of a stratum, by its rules and its style; in the Abyss, all of them. */
-export function kingsIn({
-	id,
-	rules,
-	style,
-}: Pick<Stratum, "id" | "rules" | "style">): KingSpecies[] {
-	if (id === "abyss") return [...KINGS];
-	return KINGS.filter((name) => {
-		let { strata, styles } = KING_RECORDS[name].realm;
-		if (strata === undefined && styles === undefined) return true;
-		return rules.some((rule) => strata?.includes(rule)) || styles?.includes(style) === true;
-	});
+/** Whether a king lives on the floors of a stratum with a style; the one with no realm lives on all of them. */
+function livesIn(name: KingSpecies, { rules, style }: Pick<Stratum, "rules" | "style">): boolean {
+	let { strata, styles } = KING_RECORDS[name].realm;
+	if (strata === undefined && styles === undefined) return true;
+	return rules.some((rule) => strata?.includes(rule)) || styles?.includes(style) === true;
+}
+
+/**
+ * The kings that can rule a floor of a stratum, by its rules and its style; in the Abyss, all of them. A style where
+ * only the slime king lives is open to the kings of the rest of its stratum, so it can be anybody's.
+ */
+export function kingsIn(at: Pick<Stratum, "id" | "rules" | "style">): KingSpecies[] {
+	if (at.id === "abyss") return [...KINGS];
+	let own = KINGS.filter((name) => livesIn(name, at));
+	if (own.length > 1) return own;
+	let near = at.rules.flatMap((rule): ReadonlyArray<StyleId> => STYLES_OF[rule]);
+	return KINGS.filter((name) => near.some((style) => livesIn(name, { rules: at.rules, style })));
 }

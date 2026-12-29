@@ -22,6 +22,15 @@ export function toughnessAt(floor: number): number {
 	return TOUGHER.each ** Math.max(0, floor - TOUGHER.from);
 }
 
+/** What a number that changes with depth is on a floor: its first value up to `from`, its last from `to` on, and the way between them. */
+export function between(
+	{ from, to }: { from: number; to: number },
+	{ first, last }: { first: number; last: number },
+	floor: number,
+): number {
+	return first + (last - first) * Math.min(1, Math.max(0, (floor - from) / (to - from)));
+}
+
 /** What a floor multiplies the power of a foe's attacks by. */
 export function mightAt(floor: number): number {
 	return 1 + (floor - 1) * DEPTH.power;

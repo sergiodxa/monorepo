@@ -11,9 +11,10 @@ Some kinds of enemies have a king or a queen of their own. It has a life bar, as
 
 ## How they fight
 
-- Most kings stay behind their servants; the [[Orc king]], the [[Wight king]], the [[Lamia queen]], the [[Lizardman king]] and the [[Oni king]] come for you. A king keeps up to {{kings.COURT.most}} at once, and there is no end to the ones it can call.
+- Most kings stay behind their servants; the [[Orc king]], the [[Wight king]], the [[Lamia queen]], the [[Lizardman king]] and the [[Oni king]] come for you. On floor {{kings.BY_DEPTH.floors.from}} a king keeps up to {{kings.BY_DEPTH.court.first}} at once, and from floor {{kings.BY_DEPTH.floors.to}} on up to {{kings.COURT.most}}, and there is no end to the ones it can call.
 - **Its call warns you.** Any hit cuts it short, however light, so an arrow or a quick spell is enough. The king then stands open, and takes a while to call again.
 - **It rests after calling.** If you did not get there in time, that is your moment: most of its armor is down.
+- **The fight is long, and longer the deeper you are.** However hard you hit, one blow takes at most {{percent kings.BY_DEPTH.most.first}} of the bar on floor {{kings.BY_DEPTH.floors.from}}, and less and less down to floor {{kings.BY_DEPTH.floors.to}}. A king also hits harder there and rests less.
 - At half of its life it changes the way it fights.
 
 ## Where they are
@@ -57,3 +58,5 @@ Always a new piece of equipment, rare or better, a gem, and a crystal of the lar
 - [[Wight king]], in the [[Cursed Castle]]
 - [[Oni king]], in the [[Oni Mountain]]
 - [[Slime king]], anywhere, which calls nobody: each blow takes slimes off it
+
+In the places with no king of their own, like the [[Abandoned Mine]] or the [[Frozen Crypt]], any of the ones that live in the same region can rule.

@@ -15,13 +15,14 @@ import { FIXED_STEP } from "../balance";
 import { directionTo, facingOf } from "../combat";
 import { isDoorway, isHall, TILE } from "../floor";
 import { createFoe } from "../foes/create";
+import { between } from "../foes/depth";
 import { mindOf } from "../foes/mind";
 import { habitatOf, speciesOn } from "../foes/parties";
 import { statsOf } from "../foes/state";
 import { maskOf, SAFE_GROUND } from "../world/groups";
 import { stratumOf } from "../world/strata";
 
-import { CROWD, HOARD, HORDE, TURNS } from "./balance";
+import { CROWD, HOARD, HORDE, PRESSING } from "./balance";
 
 /** A foe about to come out of the floor, and the seconds its sign has shown. */
 export interface Arrival extends Vector {
@@ -181,6 +182,12 @@ function announce({ floor, hero, progress, room, seed }: Game, horde: Horde): Ar
 	return coming;
 }
 
+/** How hard the horde of a floor presses: the share of the power of its species, and the seconds between two attacks. */
+export function pressingOn(floor: number): { might: number; turns: number } {
+	let { floors, might, turns } = PRESSING;
+	return { might: between(floors, might, floor), turns: between(floors, turns, floor) };
+}
+
 /** Brings one out of the floor: bare and weak, but one of every so many, which is a strong one of its species. */
 function comeOut(game: Game, horde: Horde, { species, ...at }: Arrival): void {
 	horde.raised++;
@@ -188,7 +195,7 @@ function comeOut(game: Game, horde: Horde, { species, ...at }: Arrival): void {
 	let foe = createFoe(FIRST_ID + horde.raised, species, at, { floor: game.floor, strong });
 	let mind = mindOf(foe);
 	Object.assign(foe, { isHorde: true, isSpawned: true });
-	foe.might *= CROWD.might;
+	foe.might *= pressingOn(game.floor).might;
 	if (!strong) {
 		foe.life = CROWD.life;
 		foe.armor.protection = 0;
@@ -217,7 +224,7 @@ export function stepHorde(game: Game): void {
 	let hasAttacked = standing(room).some(
 		({ action }) => action.kind === "windup" && action.time <= FIXED_STEP * 2,
 	);
-	horde.rests = hasAttacked ? TURNS : Math.max(0, horde.rests - FIXED_STEP);
+	horde.rests = hasAttacked ? pressingOn(game.floor).turns : Math.max(0, horde.rests - FIXED_STEP);
 	if (horde.wait <= 0 && horde.left > 0) {
 		horde.wait = HORDE.every;
 		let coming = announce(game, horde);

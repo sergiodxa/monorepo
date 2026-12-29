@@ -94,7 +94,7 @@ describe.each(NAMES.filter(hasBar))("the life bar of %s", (species) => {
 		let [weak, twice] = [hit(0.3), hit(0.6)];
 		expect(weak).toBeGreaterThan(0);
 		expect(twice).toBeCloseTo(weak * 2);
-		expect(hit(1e9)).toBeCloseTo(BOSS_BAR.most);
+		expect(hit(1e9)).toBeCloseTo(mindOf(boss).limits.most);
 	});
 
 	test.each([
@@ -123,7 +123,7 @@ describe.each(NAMES.filter(hasBar))("the life bar of %s", (species) => {
 	test("ends the fight when it is empty, with one change only", () => {
 		let { boss, game } = inPhase(species, 1);
 		let events: string[] = [];
-		for (let hit = 0; hit < 9 && boss.life > 0; hit++) {
+		for (let hit = 0; hit < 20 && boss.life > 0; hit++) {
 			boss.shield = null;
 			wound(game, boss);
 			game.hero.wounds = 0;

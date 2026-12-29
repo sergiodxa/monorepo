@@ -21,8 +21,8 @@ import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
 import { hasSafeZone } from "../world/strata";
 
-import { CROWD, HORDE, TURNS } from "./balance";
-import { crowdOn, hordeShare, leftOf } from "./horde";
+import { CROWD, HORDE, PRESSING } from "./balance";
+import { crowdOn, hordeShare, leftOf, pressingOn } from "./horde";
 
 /** The floors with a hall, past the first strata of the Abyss. */
 const FLOORS = Array.from({ length: 95 }, (_, index) => index + 1).filter(hasSafeZone);
@@ -129,7 +129,7 @@ describe("a horde", () => {
 			expect(now.length).toBeLessThanOrEqual(2);
 			for (let { id } of now) {
 				if (before.has(id)) continue;
-				expect(time - last).toBeGreaterThan(TURNS - 0.1);
+				expect(time - last).toBeGreaterThan(PRESSING.turns.last - 0.1);
 				last = time;
 			}
 			before = new Set(now.map(({ id }) => id));
@@ -210,4 +210,11 @@ describe("a horde", () => {
 		game.trapFoe(foe, { power: 20, direction: { x: 1, y: 0 } });
 		expect(game.takeEvents().map(({ kind }) => kind)).toContain("answered");
 	});
+});
+
+test("a horde presses less on the first floors, where armor would not last until its end", () => {
+	let [first, last] = [pressingOn(PRESSING.floors.from), pressingOn(PRESSING.floors.to)];
+	expect(first.might).toBeLessThan(last.might);
+	expect(first.turns).toBeGreaterThan(last.turns);
+	expect(pressingOn(90)).toEqual(last);
 });

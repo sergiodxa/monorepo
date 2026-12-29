@@ -10,7 +10,7 @@ import { createRandom } from "@sdxc/random";
 import { describe, expect, test } from "vitest";
 
 import type { Game } from "../engine";
-import type { Foe, GameEvent } from "../types";
+import type { Foe, GameEvent, Vector } from "../types";
 
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
 import { growthAt, readyProgress } from "../../../test/game";
@@ -18,20 +18,24 @@ import { BOSS_BAR } from "../balance";
 import { Game as Playing } from "../engine";
 import { furnishFloor } from "../floors";
 import { mindOf } from "../foes/mind";
-import { moveOf } from "../foes/state";
+import { barOf, moveOf } from "../foes/state";
 import { hasBoss, isCity, isThreshold, stratumOf } from "../world/strata";
 
 import type { KingSpecies } from "./kinds";
 
-import { COURT, CUT, VISIT } from "./balance";
+import { BY_DEPTH, COURT, CUT, VISIT } from "./balance";
 import { gravesOf, isCalling } from "./court";
 import { isKing, KINGS } from "./kinds";
 import { KING_RECORDS, kingsIn } from "./kings";
 import { leaveCourts, seat } from "./placing";
+import { reignAt } from "./reign";
 
 /** A fight with a king alone, which has just seen the character. */
-function facing(species: KingSpecies, at = { x: 160, y: 60 }): { game: Game; king: Foe } {
-	let game = createFight([{ species, at }], { awake: true, floor: 5 });
+function facing(
+	species: KingSpecies,
+	{ at = { x: 160, y: 60 }, floor = 5 }: { at?: Vector; floor?: number } = {},
+): { game: Game; king: Foe } {
+	let game = createFight([{ species, at }], { awake: true, floor });
 	let king = firstFoe(game);
 	return { game, king };
 }
@@ -61,19 +65,23 @@ function servantsOf({ room }: Game): Foe[] {
 const CALLERS = KINGS.filter((species) => KING_RECORDS[species].court.length > 0);
 
 describe.each(CALLERS)("the %s", (species) => {
-	test("calls its own again and again, never more than its court holds", () => {
-		let { game } = facing(species);
-		let most = 0;
-		wait(game, 90, () => {
-			most = Math.max(most, servantsOf(game).length);
-			return false;
-		});
+	test.each([5, 20])(
+		"calls its own again and again on floor %i, never more than its court holds",
+		(floor) => {
+			let { game } = facing(species, { floor });
+			let holds = reignAt(floor).court;
+			let most = 0;
+			wait(game, 90, () => {
+				most = Math.max(most, servantsOf(game).length);
+				return false;
+			});
 
-		expect(most).toBeGreaterThan(COURT.most - 4);
-		expect(most).toBeLessThanOrEqual(COURT.most);
-		let { court } = KING_RECORDS[species];
-		for (let servant of servantsOf(game)) expect(court).toContain(servant.species);
-	});
+			expect(most).toBeGreaterThan(holds - 4);
+			expect(most).toBeLessThanOrEqual(holds);
+			let { court } = KING_RECORDS[species];
+			for (let servant of servantsOf(game)) expect(court).toContain(servant.species);
+		},
+	);
 
 	test("goes on calling for as long as they fall", () => {
 		let { game, king } = facing(species);
@@ -153,7 +161,7 @@ describe.each(KINGS)("the %s, once it falls,", (species) => {
 });
 
 test("the goblin king keeps its own between it and the character", () => {
-	let { game, king } = facing("goblin-king", { x: 160, y: 90 });
+	let { game, king } = facing("goblin-king", { at: { x: 160, y: 90 } });
 	untilCall(game, king);
 	wait(game, 4, () => servantsOf(game).length > 0);
 	let far: number[] = [];
@@ -292,9 +300,27 @@ test("the rats of their king hold their ground when one of them falls", () => {
 	expect(ratsBeside(["rat-king"])).toBe(0);
 });
 
+test("a king deeper down keeps more servants, hits harder for its floor and has a bar that lasts longer", () => {
+	let [first, last] = [reignAt(BY_DEPTH.floors.from), reignAt(BY_DEPTH.floors.to)];
+	expect(last.court).toBe(COURT.most);
+	expect(first.court).toBeLessThan(last.court);
+	expect(first.might).toBeLessThan(last.might);
+	expect(first.most).toBeGreaterThan(last.most);
+	expect(reignAt(90)).toEqual(last);
+	let bar = (floor: number) => {
+		let { game, king } = facing("orc-king", { floor });
+		king.armor.condition = 0;
+		king.action = { kind: "rest", time: 0, length: 9 };
+		game.strikeFoe(king, { power: 1e9, direction: { x: 0, y: -1 } });
+		return barOf(king)!;
+	};
+	expect(bar(5)).toBeCloseTo(1 - first.most);
+	expect(bar(20)).toBeCloseTo(1 - last.most);
+});
+
 test("the rat king starts with more beside it than the others, and digs once it is past half", () => {
 	let room = createFight([]).room;
-	seat(room, "rat-king", { floor: 5, random: createRandom(3) });
+	seat(room, "rat-king", { floor: 20, random: createRandom(3) });
 	expect(room.foes.map(({ species }) => species)).toEqual([
 		"rat-king",
 		...Array.from({ length: 6 }, () => "rat"),

@@ -54,7 +54,7 @@ ones say how the game does it today, which playtesting may still change.
   or styles it can take), its name at the end of `kinds.ts` and its line in `kings.ts`, a drawing in
   `resources/art/creatures/kings/`, seven sounds in `play/sounds/kings.ts`, its name and title in the economy locales and a wiki page
   in both languages. `court.ts` has what all of them do: the call, which any hit cuts short, and never more than ten servants at
-  once. A call with `orders` sends the servants to one of their own moves, and `flies`, `chills` and `coils` are marks of a king.
+  once. What a king weighs on each floor (its power, its servants, its bar) is `reignAt` in `reign.ts`, from `BY_DEPTH`. A call with `orders` sends the servants to one of their own moves, and `flies`, `chills` and `coils` are marks of a king.
   Texts say "who rules", so they fit a queen as well.
 - A floor a king has taken is one more thing that stirs (`economy/taken.ts` says when, `kings/taken.ts` who holds its rooms and how they
   fill again), with no end but the fall of its king. Whatever else stirs asks for floors where nothing does.

@@ -193,12 +193,12 @@ function isBeforeHalf(foe: Foe): boolean {
 
 /** What a hit takes from a life bar, by its power, or what an ailment does when it has none. */
 function drainOf(foe: Foe, bite: number, power: number | null): number {
-	let { whole } = mindOf(foe);
+	let { limits, whole } = mindOf(foe);
 	let drain =
 		power === null
-			? bite * BOSS_BAR.ailing * whole
+			? bite * limits.ailing * whole
 			: Math.min(
-					BOSS_BAR.most * whole,
+					limits.most * whole,
 					power * (Math.min(1, bite) + Math.max(0, bite - 1) * BOSS_BAR.finer),
 				);
 	if (!isBeforeHalf(foe)) return drain;

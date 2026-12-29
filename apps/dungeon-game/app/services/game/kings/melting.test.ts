@@ -213,5 +213,22 @@ test("a slime that became a king gives back what it took, and leaves the floor a
 	expect(king.life).toBeLessThanOrEqual(0);
 	expect(game.progress.rivals.waiting).toHaveLength(0);
 	expect(game.progress.opened.slice(before)).not.toContain("5/king");
-	expect(game.room.fixtures.filter(({ kind }) => kind === "loot")).toHaveLength(0);
+	let left = game.room.fixtures.flatMap((one) => (one.kind === "loot" ? [one.item?.type] : []));
+	expect(left.filter((type) => type !== "part")).toEqual([]);
+});
+
+test("a slime that comes to fill a room again falls whole, and leaves one crystal", () => {
+	let crystalsOf = (serves: boolean) => {
+		let game = createFight(["slime"], { awake: true, floor: 5 });
+		let slime = firstFoe(game);
+		slime.serves = serves;
+		for (let hit = 0; hit < 60 && game.room.foes.length > 0; hit++) {
+			wound(game, firstFoe(game));
+			game.hero.wounds = 0;
+			run(game, 0.1);
+		}
+		return game.room.crystals.length + game.carried;
+	};
+	expect(crystalsOf(true)).toBe(1);
+	expect(crystalsOf(false)).toBeGreaterThan(1);
 });
