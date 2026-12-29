@@ -22,7 +22,7 @@ export const KING_POWERS = {
 	"slime-king": {
 		on: { wound: { calls: { kind: "raised", species: "slime", seconds: 14, level: 4 } } },
 	},
-	"wasp-queen": { edges: [{ scope: "weapons", every: 5, effects: { poison: 5 } }] },
+	"wasp-queen": { edges: [{ scope: "weapons", every: 3, effects: { poison: 5 } }] },
 	"toad-king": {
 		effects: { roll: 1.25 },
 		on: {
@@ -52,12 +52,12 @@ export const KING_POWERS = {
 			},
 		},
 	},
-	"orc-king": { hurting: 0.18 },
+	"orc-king": { hurting: 0.25 },
 	"imp-king": { on: { wound: { escapes: 0.8 } } },
 	"wight-king": { chills: { radius: 52, slow: 0.5 } },
 	"harpy-queen": { on: { wound: { around: { radius: 110, push: 6, stun: 0.5 } } } },
 	"lamia-queen": { edges: [{ scope: "weapons", when: ["finisher"], binds: 1.8 }] },
-	"lizardman-king": { toughens: 1.3 },
+	"lizardman-king": { toughens: 1.6 },
 	"oni-king": {
 		on: {
 			charged: {
@@ -108,25 +108,25 @@ export const GOD_POWERS = {
 			},
 		},
 	},
-	athena: { guards: 10, stands: 0.6 },
+	athena: { guards: 8, stands: 0.6, keeps: 6 },
 	thor: {
 		edges: [
 			{
 				scope: "weapons",
 				when: ["heavy", "open"],
-				leaves: { kind: "bolt", lasts: 0.35, radius: 26, share: 0.6, damage: "lightning" },
+				leaves: { kind: "bolt", lasts: 0.35, radius: 32, share: 1, damage: "lightning" },
 			},
 		],
 	},
 	hermes: {
 		on: {
-			evade: { calls: { kind: "decoy", seconds: 4, level: 1 }, isBehind: true, rests: 6 },
+			evade: { calls: { kind: "decoy", seconds: 4, level: 1 }, isBehind: true, rests: 3 },
 		},
 	},
 	pollux: {
-		on: { combo: { hits: 10, calls: { kind: "castor", seconds: 8, level: 6 }, rests: 16 } },
+		on: { combo: { hits: 6, calls: { kind: "castor", seconds: 8, level: 6 }, rests: 12 } },
 	},
-	skadi: { edges: [{ scope: "all", when: ["slowed"], insists: 4, freezes: 1.8 }] },
+	skadi: { edges: [{ scope: "all", when: ["slowed"], insists: 3, freezes: 1.8 }] },
 	illapa: { returns: 0.5 },
 	hecate: { weaves: { spells: 3, power: 1.5 } },
 	shu: {
@@ -135,8 +135,8 @@ export const GOD_POWERS = {
 				leaves: {
 					kind: "gust",
 					lasts: 0.35,
-					radius: 44,
-					share: 0.6,
+					radius: 50,
+					share: 0.9,
 					damage: "wind",
 					effects: { push: 0.5 },
 				},
@@ -186,7 +186,7 @@ export const GOD_POWERS = {
 					lasts: 0.6,
 					radius: 22,
 					speed: 210,
-					share: 0.6,
+					share: 0.9,
 					isAhead: true,
 				},
 			},
@@ -198,7 +198,7 @@ export const GOD_POWERS = {
 		ravens: { every: 1.1, share: 0.35, reach: 170 },
 	},
 	loki: {
-		guards: 40,
+		guards: 25,
 		on: { guarded: { calls: { kind: "decoy", seconds: 3, level: 1 }, isBehind: true } },
 	},
 	hephaestus: {

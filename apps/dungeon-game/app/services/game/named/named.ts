@@ -665,8 +665,8 @@ export function isGuarded(game: Game): boolean {
 
 /** The seconds a piece will need to stop another wound once it stops the next one, or null while none is ready. */
 export function guardReady({ hero, progress }: Game): number | null {
-	let stands = powerWith(progress.gear, "stands") ?? 0;
-	if ((hero.unguarded ?? 0) > 0 || (hero.firm ?? 0) < stands) return null;
+	let isWaiting = powerWith(progress.gear, "stands") !== null && featsOf(hero).warded <= 0;
+	if ((hero.unguarded ?? 0) > 0 || isWaiting) return null;
 	return powerWith(progress.gear, "guards");
 }
 

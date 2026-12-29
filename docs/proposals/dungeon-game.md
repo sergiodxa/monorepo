@@ -2094,7 +2094,7 @@ often, proposed).
 | Týr        | La promesa      | Vincha del juramento, Cota del juez, Botas del firme, Anillo de la palabra                 | After a timely block, the next blow stuns                                                  |
 | Neith      | La cazadora     | Velo de la cazadora, Manto de hilos, Sandalias silenciosas, Amuleto de la lanzadera        | A foe that falls without seeing the character hides them from the rest again               |
 | Kagutsuchi | Las brasas      | Vincha de brasas, Armadura de ceniza, Botas de carbón, Amuleto de la brasa viva            | A foe that falls burning bursts into flames                                                |
-| Athena     | La lechuza      | Casco de la lechuza, Coraza de la guardiana, Sandalias de la estratega, Amuleto del olivo  | While standing still, now and then a shield of light stops a blow                          |
+| Athena     | La lechuza      | Casco de la lechuza, Coraza de la guardiana, Sandalias de la estratega, Amuleto del olivo  | Standing still for a moment, a shield of light that lasts a few seconds and stops a blow   |
 | Thor       | La tormenta     | Casco del trueno, Cota de la tormenta, Botas del gigante, Amuleto de las dos cabras        | A heavy blow to a stunned foe calls a bolt of lightning                                    |
 | Pollux     | Los gemelos     | Vincha de los gemelos, Chaleco del luchador, Botas del luchador, Anillo del hermano        | A long combo brings a twin of light that strikes along for a few seconds                   |
 | Hermes     | El mensajero    | Sombrero alado, Capa del viajero, Sandalias del mensajero, Amuleto de la tortuga           | Rolling through an attack leaves a copy that distracts                                     |
@@ -2126,6 +2126,12 @@ How the game does them:
   one does.
 - Measured on floor 50 by a clumsy and by an average hand, 84 floors and 84 kings each, none changes how often either is
   won: 93 to 100% with a set and 99 to 100% without.
+- Each power was compared with the same pieces without it, 48 floors and 48 hordes by an average hand, each god with a
+  follower of their own on floor 20, 35 or 50. Kagutsuchi, Morrigan and Hephaestus change a horde the most. Those of Athena, Thor, Hermes,
+  Pollux, Skadi, Shu, Ogun and Loki hardly acted and were raised. Athena's shield, lost at the first step, now stays six
+  seconds: on floor 50, whoever fights only with weapons takes 0.9 wounds a floor instead of 1.5, and 1.1 with Loki.
+- Hermes, Skadi, Thor and Ogun still act less than once a floor in those hands, which seldom roll through a blow, look for
+  slowed or stunned foes, or gather three. They ask for a way of fighting that the measure does not have.
 - Illapa's comes back to the first foe for his followers and for whoever casts chain lightning.
 - The cub of Cernunnos stays forty seconds, and the shadow of Hades eighteen, one of every four foes that fall and can rise.
 
@@ -2149,13 +2155,17 @@ any other good piece. A king leaves the crown the first time it falls and the je
 character still has, wherever it is kept, so a piece lost for good falls again, and with nothing missing the king leaves two
 more gems. Played by an average hand on floors 20 and 50, no set of a king changes how often a floor or a king is won.
 
+Fighting only with weapons on floor 50, the lich, the toad, the wight and the wasp act many times a floor, and those that wait for
+a wound or a charged attack once or twice. The wasp poisons at the third blow, no longer the fifth, the orc king gives 25% for each
+wound and the lizardman's armor stops blows 60% stronger. The lizardman's is still the one least noticed.
+
 | King           | Pieces                                   | Complete                                                             |
 | -------------- | ---------------------------------------- | -------------------------------------------------------------------- |
 | Goblin king    | Corona de lata, Anillo del tesoro        | More coins turn up                                                   |
 | Lich           | Corona de huesos, Amuleto del liche      | Each foe that falls gives back some mana                             |
 | Rat king       | Corona mordida, Anillo de queso          | The more foes are near, the faster the character moves               |
 | Slime king     | Corona gelatinosa, Anillo pegajoso       | A wound lets out a small slime that fights for the character         |
-| Wasp queen     | Corona de panal, Amuleto de miel         | Every fifth blow in a row poisons                                    |
+| Wasp queen     | Corona de panal, Amuleto de miel         | Every third blow in a row poisons                                    |
 | Toad king      | Corona de la laguna, Anillo de burbuja   | Rolling reaches further and hurts at the end                         |
 | Harpy queen    | Corona de plumas, Amuleto del chillido   | A wound lets out a screech that pushes everyone away                 |
 | Triton king    | Corona de perlas, Anillo de caracola     | A charged attack throws a wave                                       |

@@ -37,6 +37,8 @@ export interface Feats {
 	isRollFree: boolean;
 	/** The last swing that left something on the floor, which it does once however many foes it reaches. */
 	placed: number | null;
+	/** Seconds left of what the character earned by holding their ground. */
+	warded: number;
 	/** Seconds until each answer that needs a rest is ready again, by who gives it. */
 	rests: Map<string, number>;
 	/** The foes that fell without coins since the last that left some. */
@@ -62,6 +64,7 @@ export function featsOf(hero: Hero): Feats {
 		beats: 0,
 		isRollFree: false,
 		placed: null,
+		warded: 0,
 		rests: new Map(),
 		unpaid: 0,
 		unraised: 0,
@@ -72,8 +75,11 @@ export function featsOf(hero: Hero): Feats {
 }
 
 /** Runs out what lasts some seconds. */
-export function stepFeats({ hero }: Game, seconds: number): void {
+export function stepFeats({ hero, progress }: Game, seconds: number): void {
 	let feats = featsOf(hero);
+	let stands = powerWith(progress.gear, "stands") ?? Infinity;
+	feats.warded = Math.max(0, feats.warded - seconds);
+	if ((hero.firm ?? 0) >= stands) feats.warded = powerWith(progress.gear, "keeps") ?? seconds;
 	feats.eased = Math.max(0, feats.eased - seconds);
 	feats.flowing = Math.max(0, feats.flowing - seconds);
 	for (let [name, left] of feats.rests) feats.rests.set(name, Math.max(0, left - seconds));

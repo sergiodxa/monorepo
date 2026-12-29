@@ -202,7 +202,7 @@ export default {
 		lich: "Cada enemigo que derribás te devuelve algo de maná.",
 		"rat-king": "Cuantos más enemigos hay cerca, más rápido te movés.",
 		"slime-king": "Una herida suelta un limo chico que pelea por vos un rato.",
-		"wasp-queen": "Cada quinto golpe seguido envenena.",
+		"wasp-queen": "Cada tercer golpe seguido envenena.",
 		"toad-king": "Rodás más lejos y, donde caés, lastimás a quien esté cerca.",
 		"triton-king": "Cada ataque cargado lanza una ola hacia adelante.",
 		"orc-king": "Cuantas más heridas tenés, más fuerte pegás.",
@@ -222,7 +222,8 @@ export default {
 		tyr: "Después de un bloqueo justo a tiempo, tu próximo golpe aturde.",
 		neith: "Cuando derribás a alguien que no te vio, los demás te pierden de vista.",
 		kagutsuchi: "Quien cae en llamas estalla, y el fuego quema a quienes tiene cerca.",
-		athena: "Mientras te quedás en tu lugar, cada tanto un escudo de luz frena un golpe.",
+		athena:
+			"Si te quedás un momento en tu lugar, un escudo de luz te cubre unos segundos y frena un golpe.",
 		thor: "Tus golpes fuertes llaman un rayo sobre los enemigos aturdidos.",
 		hermes: "Cuando rodás a través de un ataque, dejás una copia que distrae a tus enemigos.",
 		pollux: "Un combo largo trae a un gemelo de luz que pelea a tu lado unos segundos.",

@@ -202,7 +202,7 @@ export default {
 		lich: "Each foe you bring down gives you back some mana.",
 		"rat-king": "The more foes are near, the faster you move.",
 		"slime-king": "A wound lets out a small slime that fights for you for a while.",
-		"wasp-queen": "Every fifth hit in a row poisons.",
+		"wasp-queen": "Every third hit in a row poisons.",
 		"toad-king": "You roll further, and where you land you hurt whoever is near.",
 		"triton-king": "Each charged attack throws a wave ahead.",
 		"orc-king": "The more wounds you have, the harder you hit.",
@@ -221,7 +221,8 @@ export default {
 		tyr: "After a well-timed block, your next blow stuns.",
 		neith: "When you bring down a foe that never saw you, the rest lose sight of you.",
 		kagutsuchi: "A foe that falls on fire bursts into flames that burn the ones around it.",
-		athena: "While you stand still, a shield of light stops a blow now and then.",
+		athena:
+			"Stand still for a moment, and a shield of light covers you for a few seconds and stops a blow.",
 		thor: "Your heavy blows call a bolt of lightning on stunned foes.",
 		hermes: "When you roll through an attack, you leave a copy behind that distracts your foes.",
 		pollux: "A long combo brings a twin of light that fights beside you for a few seconds.",

@@ -252,7 +252,7 @@ describe("the power of a king", () => {
 		expect(game.allies).toHaveLength(0);
 	});
 
-	test("wasp: the fifth hit in a row poisons", () => {
+	test("wasp: the third hit in a row poisons", () => {
 		let poisoned = (hits: number) => {
 			let { foe, game } = wear("wasp-queen");
 			for (let hit = 0; hit < hits; hit++) {
@@ -260,8 +260,8 @@ describe("the power of a king", () => {
 			}
 			return foe.poisoned > 0;
 		};
-		expect(poisoned(4)).toBe(false);
-		expect(poisoned(5)).toBe(true);
+		expect(poisoned(2)).toBe(false);
+		expect(poisoned(3)).toBe(true);
 	});
 
 	test("toad: a roll goes further and hurts where it ends", () => {
@@ -306,8 +306,8 @@ describe("the power of a king", () => {
 			return whole / game.effects.spellPower;
 		};
 		expect(powerAt(0)).toBeCloseTo(1);
-		expect(powerAt(1)).toBeCloseTo(1.18);
-		expect(powerAt(WOUNDS - 1)).toBeCloseTo(1.36);
+		expect(powerAt(1)).toBeCloseTo(1.25);
+		expect(powerAt(WOUNDS - 1)).toBeCloseTo(1.5);
 	});
 
 	test("imp: a wound takes the character far from the foes, safe for a moment", () => {
@@ -521,20 +521,24 @@ describe("the power of a god", () => {
 		).toBe(0);
 	});
 
-	test("Athena: standing still stops one blow, and moving none", () => {
-		let hurtAfter = (still: boolean) => {
+	test("Athena: standing still stops one blow, also a few seconds after moving again", () => {
+		let hurtAfter = (stood: number, moved: number) => {
 			let { game } = wear("athena");
 			game.room.foes = [];
-			run(game, 1);
-			if (!still) run(game, 0.2, { controls: { move: { x: 1, y: 0 } } });
+			run(game, stood);
+			for (let turn = 0; turn < moved * 2; turn++) {
+				run(game, 0.5, { controls: { move: { x: turn % 2 === 0 ? 1 : -1, y: 0 } } });
+			}
 			wounded(game);
 			let first = game.hero.wounds;
 			run(game, 1);
 			wounded(game);
 			return [first, game.hero.wounds];
 		};
-		expect(hurtAfter(true)).toEqual([0, 1]);
-		expect(hurtAfter(false)[0]).toBe(1);
+		expect(hurtAfter(1, 0)).toEqual([0, 1]);
+		expect(hurtAfter(1, 3)).toEqual([0, 1]);
+		expect(hurtAfter(1, 8)[0]).toBe(1);
+		expect(hurtAfter(0.2, 0)[0]).toBe(1);
 	});
 
 	test("Thor: a heavy blow calls lightning on a stunned foe", () => {
@@ -559,9 +563,9 @@ describe("the power of a god", () => {
 		expect(less).toEqual([]);
 	});
 
-	test("Pollux: the tenth hit in a row brings the twin, who leaves after a while", () => {
+	test("Pollux: the sixth hit in a row brings the twin, who leaves after a while", () => {
 		let { game, foe } = wear("pollux");
-		for (let hit = 0; hit < 9; hit++) strike(game, foe);
+		for (let hit = 0; hit < 5; hit++) strike(game, foe);
 		expect(game.allies).toEqual([]);
 		strike(game, foe);
 		expect(game.allies.map(({ kind }) => kind)).toEqual(["castor"]);
@@ -569,16 +573,16 @@ describe("the power of a god", () => {
 		expect(game.allies).toEqual([]);
 	});
 
-	test("Skadi: a slowed foe freezes at the fourth hit", () => {
+	test("Skadi: a slowed foe freezes at the third hit", () => {
 		let frozen = (hits: number, slowed: number) => {
 			let { foe, game } = wear("skadi");
 			foe.slowed = slowed;
 			for (let hit = 0; hit < hits; hit++) strike(game, foe);
 			return mindOf(foe).frozen;
 		};
-		expect(frozen(3, 9)).toBe(0);
-		expect(frozen(4, 9)).toBeGreaterThan(1);
-		expect(frozen(4, 0)).toBe(0);
+		expect(frozen(2, 9)).toBe(0);
+		expect(frozen(3, 9)).toBeGreaterThan(1);
+		expect(frozen(3, 0)).toBe(0);
 	});
 
 	test.each(["illapa", "tyr"] as const)(

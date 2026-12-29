@@ -254,6 +254,8 @@ export interface NamedPower {
 	guards?: number;
 	/** Seconds the character has to hold their ground for it to stop one. */
 	stands?: number;
+	/** Seconds it stays ready once they moved again. */
+	keeps?: number;
 	/** Two ravens that peck a marked foe: the seconds between two pecks, and the share of the character's power each has. */
 	ravens?: { every: number; share: number; reach: number };
 	/** The share of its power with which the last leap of lightning comes back to the first foe. */
