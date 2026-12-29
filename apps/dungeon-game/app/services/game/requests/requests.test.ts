@@ -548,7 +548,7 @@ describe("whoever wants to be there for their own request", () => {
 describe("what a foe is known for", () => {
 	test("comes with every request about one, and never tells of beating anybody", () => {
 		let seen = new Set<string>();
-		for (let day = 1; day < 80; day++) {
+		for (let day = 1; day < 240; day++) {
 			let progress = on(day, 12);
 			askToday(day, progress);
 			for (let { goal } of progress.requests.asked) {

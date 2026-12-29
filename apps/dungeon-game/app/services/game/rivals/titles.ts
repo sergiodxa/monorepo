@@ -30,13 +30,111 @@ export type Goods = (typeof GOODS)[number];
 
 /**
  * The titles of each step: `second` and `third` are the ranks of a rival, `known` is what people say of
- * a foe they ask about, and `old` what a veteran is after so many years. The one named `kind` has other words for each kind of creature.
+ * a foe they ask about, and `old` what a veteran is after so many years. The ones of `KINDRED` have other words for each
+ * kind of creature.
  */
 export const TITLES = {
-	second: ["scourge", "torment", "terror", "owner", "thief", "twice", "kind"],
-	third: ["nightmare", "fearless", "ruler", "last", "hoarder", "thrice", "undefeated", "kind"],
-	known: ["danger", "plague", "shadow", "avoided", "chaser", "kind"],
-	old: ["unseen", "ancient", "elder", "alone", "memory", "before", "sunless", "kind"],
+	second: [
+		"scourge",
+		"torment",
+		"terror",
+		"owner",
+		"thief",
+		"twice",
+		"stronger",
+		"lesson",
+		"news",
+		"waits",
+		"boaster",
+		"talk",
+		"pebble",
+		"kind",
+	],
+	third: [
+		"nightmare",
+		"fearless",
+		"ruler",
+		"last",
+		"hoarder",
+		"thrice",
+		"undefeated",
+		"wall",
+		"storm",
+		"debt",
+		"song",
+		"proud",
+		"ten",
+		"settled",
+		"kind",
+	],
+	known: [
+		"danger",
+		"plague",
+		"shadow",
+		"avoided",
+		"chaser",
+		"fright",
+		"infamous",
+		"torches",
+		"home",
+		"sudden",
+		"guest",
+		"noise",
+		"bags",
+		"corner",
+		"headache",
+		"kind",
+	],
+	old: [
+		"unseen",
+		"ancient",
+		"elder",
+		"alone",
+		"memory",
+		"before",
+		"sunless",
+		"uncounted",
+		"torch",
+		"stones",
+		"kings",
+		"sleeper",
+		"walls",
+		"adventurer",
+		"unhurried",
+		"footsteps",
+		"farewell",
+		"silence",
+		"legend",
+		"story",
+		"patience",
+		"secret",
+		"root",
+		"key",
+		"already",
+		"stairs",
+		"waiting",
+		"tricks",
+		"last",
+		"dust",
+		"time",
+		"nights",
+		"echoes",
+		"mornings",
+		"remembers",
+		"relic",
+		"first",
+		"guards",
+		"always",
+		"witness",
+		"forgotten",
+		"drips",
+		"river",
+		"grandparent",
+		"jokes",
+		"habit",
+		"tale",
+		"kind",
+	],
 } as const;
 
 /** The steps a title can be of. */
@@ -51,6 +149,16 @@ export type TitleId = {
 export const TITLE_IDS = (Object.keys(TITLES) as TitleStep[]).flatMap((step) =>
 	TITLES[step].map((name) => `${step}.${name}` as TitleId),
 );
+
+/** The titles that say something else of each kind of creature. */
+const KINDRED: ReadonlySet<TitleId> = new Set<TitleId>([
+	"second.kind",
+	"third.kind",
+	"known.kind",
+	"old.kind",
+	"old.habit",
+	"old.tale",
+]);
 
 /** A title, with the facts it tells as they were on the day it was earned. */
 export interface Title {
@@ -84,6 +192,20 @@ const NEEDS: Readonly<Partial<Record<TitleId, keyof Deeds>>> = {
 	"old.elder": "place",
 	"second.thief": "goods",
 	"third.hoarder": "goods",
+	"second.news": "place",
+	"second.talk": "place",
+	"second.pebble": "god",
+	"third.storm": "place",
+	"third.debt": "god",
+	"known.fright": "place",
+	"known.infamous": "place",
+	"known.noise": "place",
+	"known.headache": "place",
+	"old.legend": "place",
+	"old.story": "place",
+	"old.root": "place",
+	"old.relic": "place",
+	"old.grandparent": "place",
 };
 
 /** How a title is read from a save. */
@@ -101,11 +223,28 @@ function goodsOf({ count, items }: Holding): Goods | null {
 	return count > 0 ? "crystals" : null;
 }
 
-/** Chooses a title of a step from what is true of its owner, one nobody else has while there is another. */
+/** A title with the fact it tells, if it tells one. */
+function tell(id: TitleId, deeds: Deeds): Title {
+	let need = NEEDS[id];
+	return { id, ...(need === undefined ? {} : { [need]: deeds[need] }) };
+}
+
+/**
+ * Chooses a title of a step from what is true of its owner. Nobody else has it while there is another, and
+ * the ones in `heard`, from the latest, stay out until half of the others have been told.
+ */
 export function pickTitle(
 	luck: { seed: number; name: string },
 	step: TitleStep,
-	{ deeds, taken = [] }: { deeds: Deeds; taken?: ReadonlyArray<Title | undefined> },
+	{
+		deeds,
+		heard = [],
+		taken = [],
+	}: {
+		deeds: Deeds;
+		heard?: ReadonlyArray<Title | undefined>;
+		taken?: ReadonlyArray<Title | undefined>;
+	},
 ): Title {
 	let all = TITLES[step].map((name) => `${step}.${name}` as TitleId);
 	let earned = all.filter((id) => {
@@ -113,11 +252,20 @@ export function pickTitle(
 		return need === undefined || deeds[need] !== null;
 	});
 	let free = earned.filter((id) => taken.every((title) => title?.id !== id));
-	let id = createRandom(luck.seed)
-		.derive(`title-${luck.name}`)
-		.pick(free.length > 0 ? free : earned);
-	let need = NEEDS[id];
-	return { id, ...(need === undefined ? {} : { [need]: deeds[need] }) };
+	if (free.length === 0) free = earned;
+	let told = new Set(heard.flatMap((title) => (title !== undefined ? [title.id] : [])));
+	let latest = [...told].filter((id) => free.includes(id)).slice(0, Math.floor(free.length / 2));
+	let fresh = free.filter((id) => !latest.includes(id));
+	return tell(createRandom(luck.seed).derive(`title-${luck.name}`).pick(fresh), deeds);
+}
+
+/**
+ * The title of the oldest foe of a floor, always the same for a seed. Each floor takes another one until all
+ * were given, so whoever goes down hears none twice before that.
+ */
+export function oldTitleFor(seed: number, floor: number, place: StyleId): Title {
+	let names = createRandom(seed).derive("veteran-titles").shuffle(TITLES.old);
+	return tell(`old.${names[floor % names.length]!}`, { god: null, goods: null, place });
 }
 
 /** The place a floor is dressed as. */
@@ -128,26 +276,34 @@ export function placeOf(seed: number, floor: number, { world }: Pick<Progress, "
 /** The title a rank gives a rival, or undefined at the first one, which only has a name. */
 export function titleFor(
 	seed: number,
-	progress: Pick<Progress, "god" | "rivals" | "world">,
+	progress: Pick<Progress, "bestiary" | "god" | "rivals" | "world">,
 	{ floor, holds, id, rank }: Pick<Rival, "floor" | "holds" | "id" | "rank">,
 ): Title | undefined {
 	let step = ([undefined, "second", "third"] as const)[rank - 1];
 	if (step === undefined) return undefined;
 	let deeds = { god: progress.god, place: placeOf(seed, floor, progress), goods: goodsOf(holds) };
 	let taken = progress.rivals.waiting.flatMap((other) => (other.id === id ? [] : other.title));
-	return pickTitle({ seed, name: `${id}-${rank}` }, step, { deeds, taken });
+	return pickTitle({ seed, name: `${id}-${rank}` }, step, {
+		deeds,
+		heard: progress.bestiary.fallen.map(({ title }) => title),
+		taken,
+	});
 }
 
 /** What people know a foe they ask about for: the harm it does where it lives. */
 export function fameFor(
 	seed: number,
-	progress: Pick<Progress, "requests" | "world">,
+	progress: Pick<Progress, "bestiary" | "requests" | "world">,
 	{ floor, id }: { floor: number; id: string },
 ): Title {
 	let { asked, taken } = progress.requests;
 	let others = [...asked, ...taken].flatMap(({ goal }) => (goal.kind === "foe" ? goal.title : []));
 	let deeds = { god: null, place: placeOf(seed, floor, progress), goods: null };
-	return pickTitle({ seed, name: id }, "known", { deeds, taken: others });
+	return pickTitle({ seed, name: id }, "known", {
+		deeds,
+		heard: progress.bestiary.fallen.map(({ title }) => title),
+		taken: others,
+	});
 }
 
 /** Gives a title to every foe with a name of a playthrough from before there were any. */
@@ -163,5 +319,5 @@ export function settleTitles(seed: number, progress: Progress): void {
 
 /** The name in the texts of a title, which for the ones of a kind of creature ends in that kind. */
 export function titleKey({ id }: Title, species: FoeSpecies): string {
-	return id.endsWith(".kind") ? `${id}.${kindOf(species)}` : id;
+	return KINDRED.has(id) ? `${id}.${kindOf(species)}` : id;
 }

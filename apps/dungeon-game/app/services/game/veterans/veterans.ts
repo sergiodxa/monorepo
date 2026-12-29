@@ -17,7 +17,7 @@ import type { Progress } from "../types";
 import { pickTraits, traitsOn } from "../foes/traits";
 import { oldNameFor } from "../rivals/names";
 import { canBeRival } from "../rivals/state";
-import { pickTitle, placeOf } from "../rivals/titles";
+import { oldTitleFor, placeOf } from "../rivals/titles";
 import { speciesIn } from "../stirring";
 import { isCity, isThreshold } from "../world/strata";
 
@@ -52,11 +52,10 @@ export function veteranOf(
 	if (kinds.length === 0) return null;
 	let species = random.derive("species").pick(kinds);
 	let id = `veteran-${floor}`;
-	let deeds = { god: null, place: placeOf(seed, floor, progress), goods: null };
 	return {
 		id,
 		name: oldNameFor(createRandom(seed).derive("veterans"), species, floor),
-		title: pickTitle({ seed, name: id }, "old", { deeds }),
+		title: oldTitleFor(seed, floor, placeOf(seed, floor, progress)),
 		species,
 		floor,
 		traits: pickTraits(random.derive("traits"), species, traitsOn(floor)),

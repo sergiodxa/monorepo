@@ -138,8 +138,23 @@ describe("a veteran", () => {
 
 	test("has a title of its own step, and all of them come up", () => {
 		let seen = new Set<string>();
-		for (let seed of SEEDS) seen.add(veteranOf(seed, readyProgress(), 80)!.title.id);
+		for (let seed of SEEDS) {
+			for (let floor = 76; floor < 90; floor++) {
+				let veteran = veteranOf(seed, readyProgress(), floor);
+				if (veteran !== null) seen.add(veteran.title.id);
+			}
+		}
 		expect(seen.size).toBe(TITLES.old.length);
+	});
+
+	test("shares its title with none of the floors near it", () => {
+		let progress = readyProgress();
+		for (let seed of SEEDS.slice(0, 12)) {
+			let titles = Array.from({ length: TITLES.old.length }, (_, index) => {
+				return veteranOf(seed, progress, 76 + index)?.title.id ?? `none-${index}`;
+			});
+			expect(new Set(titles).size).toBe(titles.length);
+		}
 	});
 
 	test("shares its name with no other of its playthrough down to floor 100", () => {

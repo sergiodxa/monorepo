@@ -1958,6 +1958,8 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - It leaves a rare piece or better and a gem, and is gone for the rest of the playthrough.
 - Its title tells a fact about its long life, such as "the One Nobody Saw Arrive": how many centuries (one for
   every ten floors), the place, the floor or its kind.
+- There are 48 titles, and each floor takes another one until all were given, so none comes up twice nearby (Sergio
+  found that eight repeated too much). Rivals and foes somebody asks about keep away from the titles of the last to fall.
 - When it beats the character it becomes a rival with its own name, title and traits, and leaves its floor. It
   keeps that title and gets stronger with each win. With nothing to take, it stays as it was.
 - Its name shows over it, in the message of its defeat and in the bestiary once it has been seen.

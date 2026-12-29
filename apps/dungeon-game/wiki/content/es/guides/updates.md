@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Cambios**
 
 - El [[Bestiario|bestiario]] también tiene un grupo para los limos: el verde, el de cada lugar, el dorado y su rey.
+- Los monstruos con nombre tienen muchos más títulos: los [[Veteranos]] pasan de 8 a 48, y ninguno se repite en pisos cercanos. Los [[Rivales]] y los enemigos que te piden vencer también tienen más, y evitan los de los últimos que cayeron.
 
 **Arreglado**
 

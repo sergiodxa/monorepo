@@ -607,6 +607,26 @@ describe("the titles", () => {
 		}
 	});
 
+	test("are other than the ones of the foes that fell last", () => {
+		for (let seed = 0; seed < 60; seed++) {
+			let progress = readyProgress();
+			let told: string[] = [];
+			for (let number = 1; number <= 7; number++) {
+				let title = titleFor(seed, progress, untitled(2, { id: `rival-${number}` }))!;
+				expect(told.slice(-4)).not.toContain(title.id);
+				told.push(title.id);
+				let fall = {
+					kind: "rival",
+					name: "Morgrat",
+					species: "wolf",
+					floor: FLOOR,
+					wins: 2,
+				} as const;
+				progress.bestiary.fallen.unshift({ ...fall, title, day: number });
+			}
+		}
+	});
+
 	test("are given to the rivals saved before there were any, by their rank", async () => {
 		let progress = readyProgress();
 		let waiting = ([1, 2, 3] as Rank[]).map((rank) => untitled(rank, { id: `rival-${rank}` }));
