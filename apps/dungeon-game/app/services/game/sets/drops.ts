@@ -71,11 +71,15 @@ function godFor(game: Game, random: Random, missing: ReadonlyMap<GodId, UniqueId
 	return random.pick([...others, ...own]);
 }
 
-/** Leaves a piece of the sets of the gods now and then, of those the character does not have. */
+/**
+ * Leaves a piece of the sets of the gods now and then, of those the character does not have. Each room counts its foes
+ * from one, so the room is part of what each foe's luck comes from.
+ */
 function leaveOfGods(game: Game, foe: Foe): void {
 	let { floor, progress, seed } = game;
 	if (floor < GOD_DROPS.from || !isOfTheFloor(foe)) return;
-	let random = createRandom(seed).derive(`god-piece-${progress.made}-${floor}-${foe.id}`);
+	let who = `${progress.made}-${floor}-${game.current}-${foe.id}`;
+	let random = createRandom(seed).derive(`god-piece-${who}`);
 	if (!random.bool(chanceOf(foe))) return;
 	let had = takenIn(game)();
 	let missing = new Map(

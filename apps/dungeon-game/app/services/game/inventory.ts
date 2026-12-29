@@ -54,9 +54,20 @@ export function newChest(): Chest {
 	return { items: [], coins: 0 };
 }
 
-/** How many items fit in the bag or the chest. There is no bag until the Guild gives it. */
-export function capacityOf({ bag, economy, registered }: Progress, store: Store): number {
-	if (store === "chest") return chestSlots(economy);
+/** Whether an item takes a slot of where it is kept. At home the pieces of the sets, which nobody buys, take none. */
+function takesSlot(item: Item, store: Store): boolean {
+	return store !== "chest" || !isEquipment(item) || item.rarity !== "set";
+}
+
+/**
+ * How many items fit in the bag or the chest, with one more for each piece of a set that the chest keeps. There is no
+ * bag until the Guild gives it.
+ */
+export function capacityOf(progress: Progress, store: Store): number {
+	let { bag, chest, economy, registered } = progress;
+	if (store === "chest") {
+		return chestSlots(economy) + chest.items.filter((item) => !takesSlot(item, store)).length;
+	}
 	return registered ? BAGS[bag.size].slots : 0;
 }
 
@@ -81,7 +92,7 @@ export function findItem(progress: Progress, id: string): { item: Item; place: P
 /** Whether an item fits in the bag or the chest: a free slot, or a stack of the same. */
 export function hasRoomFor(progress: Progress, store: Store, item: Item): boolean {
 	let isStacked = isStack(item) && progress[store].items.some(({ id }) => id === item.id);
-	return isStacked || roomIn(progress, store) > 0;
+	return isStacked || !takesSlot(item, store) || roomIn(progress, store) > 0;
 }
 
 /** Puts an item in the bag or the chest, and answers whether it fit. Equal parts always fit together, and so do gems. */
@@ -94,7 +105,7 @@ export function putItem(progress: Progress, store: Store, item: Item): boolean {
 			return true;
 		}
 	}
-	if (roomIn(progress, store) === 0) return false;
+	if (!hasRoomFor(progress, store, item)) return false;
 	items.push(item);
 	return true;
 }
@@ -235,8 +246,7 @@ export function moveItem(
 	let from: Store = to === "bag" ? "chest" : "bag";
 	let item = progress[from].items.find((one) => one.id === id);
 	if (item === undefined || count <= 0) return failure(new ItemError("missing"));
-	let stacks = isStack(item) && progress[to].items.some((one) => one.id === id);
-	if (!stacks && roomIn(progress, to) === 0) return failure(new ItemError("full"));
+	if (!hasRoomFor(progress, to, item)) return failure(new ItemError("full"));
 	let moved = takeItem(progress, from, id, count)!;
 	putItem(progress, to, moved);
 	return success(moved);

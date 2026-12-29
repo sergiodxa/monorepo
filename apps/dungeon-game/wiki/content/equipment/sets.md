@@ -21,13 +21,13 @@ In the inventory, **Sets** shows the ones you have begun: the pieces you own, wh
 
 They only fall from enemies, never from a chest, and no shop sells them. The ones of a king or a dragon fall from their owner. The ones of the gods can fall from anyone.
 
-A piece you have does not fall again, wherever you keep it. If you lose one for good, it can fall another time.
+A piece you have does not fall again, wherever you keep it. If you lose one for good, it can fall another time. They take no room in the chest at home, so you can keep them all.
 
 ## Of the gods
 
 Something for the head, the body and the feet, and a ring or an amulet: they take every place but your hands. There is one for each god, and any follower can wear it. **Its power adds to the blessing you already have.**
 
-From floor {{sets.GOD_DROPS.from}} on, any enemy may leave one when it falls. It is rare, and strong ones do it more often. Pieces of your own god are {{sets.GOD_DROPS.own}} times as likely as those of any other, and after {{sets.GOD_DROPS.strays}} in a row from other gods the next is always theirs. Completing your own takes about fifty floors, if you leave no enemy standing.
+From floor {{sets.GOD_DROPS.from}} on, any enemy may leave one when it falls. It is rare, and strong ones do it more often. Pieces of your own god are {{sets.GOD_DROPS.own}} times as likely as those of any other, and after {{sets.GOD_DROPS.strays}} in a row from other gods the next is always theirs. Completing your own takes about thirty floors, if you leave no enemy standing.
 
 Enemies that were called and the ones of a [[places/rooms|horde]] leave none.
 

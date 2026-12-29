@@ -21,6 +21,7 @@ import { createFoe } from "../foes/create";
 import { mindOf } from "../foes/mind";
 import { turningPointOf } from "../foes/state";
 import { plainWeapon } from "../gear";
+import { capacityOf, moveItem, putItem, roomIn } from "../inventory";
 import { isEquipment, isLasting, UNIQUE_PIECES } from "../items";
 import { KINGS } from "../kings/kinds";
 import { makeSetPiece } from "../loot";
@@ -796,6 +797,45 @@ describe("the pieces of the gods", () => {
 		expect(
 			fallen(20, 400, (_, foe) => Object.assign(foe, { strong: true, isSpawned: true })).found,
 		).toEqual([]);
+	});
+
+	test("fall one by one, though every room counts its foes from one", () => {
+		let { game } = fight(plainWeapon("w", "steel", "long-sword"));
+		game.floor = 20;
+		let [room] = game.rooms;
+		let left = Array.from({ length: 300 }, (_, current) => {
+			game.current = current;
+			game.rooms[current] = { ...room!, id: current, foes: [], fixtures: [] };
+			let foe = createFoe(1, "skeleton", { x: 160, y: 80 }, { floor: 1, strong: true });
+			foe.life = 0.01;
+			game.room.foes = [foe];
+			game.strikeFoe(foe, { power: 99, direction: { x: 0, y: -1 }, hand: "right" });
+			return lying(game).filter((name) => setOf(name) !== null).length;
+		});
+		let fell = left.reduce((sum, one) => sum + one, 0);
+		expect(fell).toBeGreaterThan(3);
+		expect(fell).toBeLessThan(40);
+	});
+
+	test("take no room in the chest at home, and some in the bag", () => {
+		let { game } = fight(plainWeapon("w", "steel", "long-sword"));
+		let { progress } = game;
+		let full = capacityOf(progress, "chest");
+		progress.chest.items = Array.from({ length: full }, (_, index) =>
+			plainWeapon(`w-${index}`, "steel", "dagger"),
+		);
+		let [head, body] = piecesOf("thor").map((name) => pieceNamed(name));
+		expect(putItem(progress, "chest", plainWeapon("more", "steel", "dagger"))).toBe(false);
+		expect(putItem(progress, "chest", head!)).toBe(true);
+		expect(putItem(progress, "chest", body!)).toBe(true);
+		expect(capacityOf(progress, "chest")).toBe(full + 2);
+		expect(putItem(progress, "chest", plainWeapon("more", "steel", "dagger"))).toBe(false);
+
+		progress.registered = true;
+		progress.bag.items = [];
+		let bag = capacityOf(progress, "bag");
+		expect(moveItem(progress, head!.id, "bag").status).toBe("success");
+		expect(roomIn(progress, "bag")).toBe(bag - 1);
 	});
 
 	test("are of the own god sooner, and one always comes after eight of others", () => {

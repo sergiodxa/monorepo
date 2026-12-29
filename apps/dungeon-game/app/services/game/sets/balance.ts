@@ -81,7 +81,7 @@ export const KING_POWERS = {
  */
 export const GOD_DROPS = {
 	from: 10,
-	chance: { common: 0.006, strong: 0.025 },
+	chance: { common: 0.012, strong: 0.05 },
 	own: 3,
 	strays: 8,
 } as const;

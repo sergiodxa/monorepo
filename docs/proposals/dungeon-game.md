@@ -2115,11 +2115,13 @@ often, proposed).
 
 How the game does them:
 
-- A common foe leaves a piece 0.6% of the time and a strong or rare one, or a boss, 2.5%. The character's own god is three
+- One's own god's set takes about 31 floors (Sergio's decision, among 52, 44 and 31), since it gives nothing until it is
+  complete. So a common foe leaves a piece 1.2% of the time and a strong or rare one, or a boss, 5%. The character's own god is three
   times as likely as any other, and after eight pieces of other gods in a row the next is theirs, so no luck goes on
   without end. Only pieces still missing fall. Called foes and hordes leave none.
-- With every foe of each floor beaten from floor 10 on, half the characters complete the set of their god in 52 floors, nine
-  in ten in 67 and the slowest of sixty in 75, with some 17 pieces of other gods by then.
+- With every foe of each floor beaten from floor 10 on, one character in ten completes the set of their god
+  in 15 floors, half in 30, nine in ten in 43 and the slowest of sixty in 49, with 9, 20 and 27 pieces of other gods by then.
+- Nobody buys a piece of a set, so at home they take no slot of the chest, whose first one has 24. In the bag they do.
 - Frozen by Skadi, held as gold by Midas and dancing by Oberon only work on foes that are not great, as anything that stops
   one does.
 - Measured on floor 50 by a clumsy and by an average hand, 84 floors and 84 kings each, none changes how often either is
