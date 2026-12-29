@@ -82,7 +82,7 @@ export default {
 	},
 	uniques: {
 		gram: "Wounds deeper than any other sword.",
-		fenrir: "Every foe you bring down gives you stamina.",
+		fenrir: "Each foe it brings down gives you stamina.",
 		svalinn: "Blocking never tires you.",
 		tarnhelm: "Foes hear you from half as far.",
 		mjolnir: "Its hits explode.",

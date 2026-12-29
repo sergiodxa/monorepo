@@ -83,7 +83,7 @@ export default {
 	},
 	uniques: {
 		gram: "Hiere más hondo que cualquier otra espada.",
-		fenrir: "Cada enemigo que derribás te da aguante.",
+		fenrir: "Cada enemigo que derriba te da aguante.",
 		svalinn: "Bloquear nunca te cansa.",
 		tarnhelm: "Los enemigos te oyen desde la mitad de lejos.",
 		mjolnir: "Sus golpes explotan.",
