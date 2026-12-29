@@ -1442,21 +1442,35 @@ the adventurers, as with the others (all of this is built and proposed):
 | Ladon     | Five heads that bite in turn, venom like a fan, golden apples and a garden       | Slash; earth     | An amulet that gives stamina and mana with each enemy down; while he is about to attack     |
 
 **Tiamat, the queen of dragons** (proposed, nothing built). Sergio's idea, on 2026-12-29: a queen with five heads, a
-mix of the five dragons. Tiamat is the salt sea of the Babylonian tales, which gave birth to the first dragons, and the
-game takes its own way from there: she is a beast of the sea, with flippers, a fluke and scales like waves. Her body is
-the blue of the night sea, and the five colors run from her necks down to the water like rivers. She wears a collar of
-glazed brick, and one horned crown for the five heads.
+mix of the five dragons, and the strongest monster of the game (Sergio's decision). Tiamat is the mother of the first
+dragons in the Babylonian tales, and the game takes its own way from there. Her body is plum, on four legs, with no
+wings. The five colors run from her necks down her chest and come back in the five plumes of her tail. She wears a
+collar of glazed brick, and one horned crown for the five heads.
 
-- **Where.** A lair of her own under the Abyss: a shore of salt with a pool in the middle, reached by a stair of water
-  that opens once Fafnir and the five dragons with a name have all fallen. It opens in the last room of the floor where
-  the sixth fell, and stays there. It is no floor, so the floors of a seed stay as they are. Out of 300 games, whoever
-  goes straight down opens it on floor 194 as a rule, on 164 at the soonest and on 314 at the latest.
-- **Room.** She is as tall as a whole screen, so her lair has the size of a hall and the view follows the character.
-- **Order.** She comes back 5 days after she falls, as the other bosses do. No whelps wait with her.
+- **Where.** A lair of her own under the Abyss, reached by a stair that opens once Fafnir and the five dragons with a
+  name have all fallen. It opens in the last room of the floor where the sixth fell, and stays there. It is no floor, so
+  the floors of a seed stay as they are. Out of 300 games, whoever goes straight down opens it on floor 194 as a rule,
+  on 164 at the soonest and on 314 at the latest.
+- **Room.** She is taller than a whole screen, so her lair has the size of a hall and the view follows the character.
+- **Coming back.** She returns 5 days after she falls, as the other bosses do. No whelps wait with her.
 
-Each head has a life of its own, a fifth of the bar, which shows five parts in their colors. A blow counts for the head
-it reaches. Each is weak to what its dragon with a name is weak to, resists its own element and is immune to nothing,
-so a warrior without magic can win:
+**She comes out as she is beaten** (Sergio's idea). The lair is empty but for a magic circle on the floor. She has three
+life bars, one under the other, and each one that empties brings out more of her:
+
+| Bar    | What is out              | How she fights                                                                                     |
+| ------ | ------------------------ | -------------------------------------------------------------------------------------------------- |
+| First  | The five heads           | One head attacks at a time. Now and then they sink, and the circle opens somewhere else            |
+| Second | Her chest and claws too  | She stays in place. Two heads attack one after another, and her claws strike whoever is close      |
+| Third  | All of her, on four legs | The circle closes and she walks. The bar splits in five, one part for each head, and they can fall |
+
+- During the first two bars a blow to any head lowers the bar, and none of them falls.
+- When a bar empties the heads draw back, the circle shines and pushes everyone away, and she rises. Nothing hurts her
+  or the character while she does, which gives a moment to breathe. What is left of a blow never goes on to the next bar.
+- Each bar weighs as much as the whole one of a dragon with a name, so the fight is about three times as long.
+- Whoever leaves or falls finds her again as at the start, with only the circle and the three bars full.
+
+Each head is weak to what its dragon with a name is weak to, resists its own element and is immune to nothing, so a
+warrior without magic can win:
 
 | Head  | Attack                                                  | Weakness  |
 | ----- | ------------------------------------------------------- | --------- |
@@ -1471,12 +1485,11 @@ so a warrior without magic can win:
   only sign.
 - **When to strike.** After an attack the head stays low for a moment, within reach of any weapon. Bows and spells reach
   the raised ones too.
-- **A head that falls** turns to salt and sleeps, and its attack goes with it. Nothing is cut and nothing bleeds, and it
-  never grows back, which is what the Hydra does. The player chooses the order.
-- **Anger.** With five or four heads they attack one at a time. With three or two, a second head follows the first, its
-  mark already on the floor. The last one attacks without pause between, raises the sea in a ring with a gap to go
-  through, and rests longer after it.
-- **The end.** She goes back to sleep in the water, and the crown stays floating.
+- **A head that falls**, during the third bar, turns to salt and sleeps, and its attack goes with it. Nothing is cut and
+  nothing bleeds, and it never grows back, which is what the Hydra does. The player chooses the order.
+- **Anger.** Fewer heads never make it easier: those left attack closer together, and the last one strikes without pause
+  between and rests longer after it.
+- **The end.** The circle opens once more and takes her away asleep, and the crown stays on the floor.
 
 What she leaves follows the rules of the sets:
 
@@ -1486,11 +1499,10 @@ What she leaves follows the rules of the sets:
   the last head to fall by its own weakness. Blows that find a weakness hurt a quarter more. It leaves the head, the
   body and the feet free, so it goes with her set.
 
-Her drawing does not fit the way the others are kept, a picture of all of her for each pose: with five heads that fall
-in any order it would take about 350 MB. Drawn in layers (the body, each neck with its head, the crown) it takes 126
-small pictures and about 6 MB, as much as one phase of Fafnir (6 MB) and less than Leviathan (8 MB). These are sizes
-worked out from the drawings; an iPad has to confirm them. The pieces go in one sheet, painted ahead in the background
-when the stair opens.
+A picture of all of her for each pose, as the others are kept, would not fit: five heads that fall in any order would
+take hundreds of MB. Drawn in layers (the body, each neck with its head, the crown) she takes about 6 MB for the first
+bar, 6 for the second and 8 for the third, 20 in all. The three phases of Leviathan take 25. These are sizes worked out
+from the drawings; an iPad has to confirm them. Each phase is painted in the background during the one before it.
 
 Still to decide: whether so deep a place is right, or a few of the six are enough to open it.
 
