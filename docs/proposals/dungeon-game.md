@@ -1493,11 +1493,13 @@ warrior without magic can win:
 
 What she leaves follows the rules of the sets:
 
-- **A set**, by the rule of the dragons: Corona, Coraza and Botas de Tiamat, one missing piece each time she falls.
-  Complete, the last blow of each chain takes an element, and the five take turns: fire, water, ice, shadow and poison.
-- **A trophy**, the Tabla de los destinos, an amulet named after the tablet she gives away in the tale. It asks for
-  the last head to fall by its own weakness. Blows that find a weakness hurt a quarter more. It leaves the head, the
-  body and the feet free, so it goes with her set.
+- **A set of four**, at the level of a god's (Sergio's decision), where the other dragons have three: Corona, Coraza and
+  Botas de Tiamat, and a jewel, the Tabla de los destinos, an amulet named after the tablet she gives away in the tale.
+  She leaves one missing piece each time she falls, so four victories complete it.
+- **Complete**, the last blow of each chain takes an element, and the five take turns: fire, water, ice, shadow and
+  poison. Once the five have landed, her five heads rise in light around the character and strike whoever is near.
+- **A trophy**, the Colmillo de Tiamat, a long sword, since the set already takes the place of the jewel. It asks for the
+  last head to fall by its own weakness. Its blows that find a weakness hurt a quarter more.
 
 A picture of all of her for each pose, as the others are kept, would not fit: five heads that fall in any order would
 take hundreds of MB. Drawn in layers (the body, each neck with its head, the crown) she takes about 6 MB for the first
@@ -2030,7 +2032,7 @@ What all sets share:
 
 **By god.** Head, body, feet and a jewel, a ring or an amulet (the jewel is proposed, after Sergio asked for it). It
 takes the four. No other piece stands in for one of them.
-A god's set is the longest and the strongest, a dragon's leaves the jewel free, and a king's is the shortest.
+A god's set is the longest and the strongest, a dragon's leaves the jewel free, and a king's is the shortest. Tiamat's is the only other of four, as strong as a god's.
 
 They fall from monsters, rarely, from floor 10 on (the floor is proposed). The stronger the monster, the more likely,
 and the pieces of the character's own god fall more often than those of the rest (Sergio's decision; three times as
