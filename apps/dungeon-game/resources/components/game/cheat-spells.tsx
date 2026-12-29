@@ -103,6 +103,12 @@ export function SpellShelves(handle: Handle<SpellShelves.Props>) {
 	};
 }
 
+/** The place the pointer starts on: the one with the spell, or the first with none, or the first of all. */
+function placeFor({ slots }: MagicProgress, spell: SpellId): number {
+	let own = slots.findIndex((held) => held?.spell === spell);
+	return Math.max(0, own === -1 ? slots.indexOf(null) : own);
+}
+
 namespace SpellWindow {
 	export interface Props {
 		id: string;
@@ -119,6 +125,7 @@ export function SpellWindow(handle: Handle<SpellWindow.Props>) {
 	return () => {
 		let { id, level, magic, spell, t } = handle.props;
 		let known = knownSpell(magic, spell);
+		let first = placeFor(magic, spell);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
 				<Panel>
@@ -153,11 +160,6 @@ export function SpellWindow(handle: Handle<SpellWindow.Props>) {
 								[SIDEWAYS]: { position: "sticky", insetBlockStart: "0" },
 							})}
 						>
-							<Menu>
-								<Choice closes={id} autofocus>
-									{t("cheats.spells.leave")}
-								</Choice>
-							</Menu>
 							<Value>{t("cheats.spells.level", { level })}</Value>
 							<Steps>
 								{STEPS.level.map((by) => (
@@ -178,7 +180,7 @@ export function SpellWindow(handle: Handle<SpellWindow.Props>) {
 							<div mix={css({ "& button": { whiteSpace: "normal" } })}>
 								<Menu>
 									{magic.slots.map((held, slot) => (
-										<Choice key={slot} intent={`cheat-slot-${slot}`}>
+										<Choice key={slot} intent={`cheat-slot-${slot}`} autofocus={slot === first}>
 											{held?.spell === spell
 												? t("cheats.spells.set", { level })
 												: t("cheats.spells.into", {
@@ -193,6 +195,11 @@ export function SpellWindow(handle: Handle<SpellWindow.Props>) {
 													})}
 										</Choice>
 									))}
+								</Menu>
+							</div>
+							<div mix={css({ marginBlockStart: px(3) })}>
+								<Menu>
+									<Choice closes={id}>{t("cheats.spells.leave")}</Choice>
 								</Menu>
 							</div>
 						</div>
