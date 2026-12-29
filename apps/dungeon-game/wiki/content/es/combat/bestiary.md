@@ -7,7 +7,7 @@ El menú de pausa guarda una página por cada clase de enemigo que te cruzás. S
 
 ## Qué se ve
 
-- Una clase que nunca te cruzaste es una silueta con **???**. La lista va por lugar, con cuántas conocés de cada uno. Los dragones, los elementales y los limos tienen su propio grupo, vivan donde vivan.
+- Una clase que nunca te cruzaste es una silueta con **???**. La lista va por lugar, con cuántas conocés de cada uno. Los dragones, los elementales, los limos, los muertos vivientes, los fantasmas, los gólems, los goblins y los orcos tienen su propio grupo, vivan donde vivan.
 - La primera vez que ves a un enemigo despierto, aparecen su dibujo, su nombre y el piso.
 - Se suma cada piso nuevo donde aparece, y se cuenta cada uno que cae. No importa si lo venciste vos, un [[Aliados|aliado]], alguien que te acompaña, el fuego o una trampa.
 - Si alguien te pide una clase que no conocés, solo se ven su dibujo y su nombre. Dónde encontrarla y qué le duele lo averiguás abajo o preguntando en el pueblo.

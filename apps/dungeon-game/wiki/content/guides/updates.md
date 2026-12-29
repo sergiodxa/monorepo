@@ -12,6 +12,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **Changed**
 
 - The [[Bestiary|bestiary]] has a group for the slimes too: the green one, the one of each place, the golden one and their king.
+- The undead, the ghosts, the golems, the goblins and the orcs have a group each as well. Where there is a king, he comes last.
 - The monsters with a name have many more titles: the [[Veterans]] go from 8 to 48, and none comes up twice on floors near each other. The [[Rivals]] and the foes you are asked to beat have more too, and keep away from the ones of those that fell last.
 
 **Fixed**

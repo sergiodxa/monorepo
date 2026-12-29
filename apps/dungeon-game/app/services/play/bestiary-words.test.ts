@@ -8,11 +8,14 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { KindredId } from "~/app/services/game/bestiary/families";
 import type { FoeSpecies, Progress } from "~/app/services/game/types";
 
 import { BESTIARY } from "~/app/services/game/bestiary/balance";
+import { KINDRED, kindredOf, kindredWith } from "~/app/services/game/bestiary/families";
 import { askFor, meetSpecies, noteFallen } from "~/app/services/game/bestiary/state";
 import { ELEMENTALS_SPECIES } from "~/app/services/game/styles/elementals/species";
+import { monsterOf } from "~/app/services/game/styles/monsters";
 import { SLIMES_SPECIES } from "~/app/services/game/styles/slimes/species";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOf } from "~/app/services/game/veterans/veterans";
@@ -59,7 +62,7 @@ describe.each(LANGUAGES)("the list in %s", (language) => {
 		expect(bestiaryCount(progress)).toEqual({ count: 1, all: SPECIES.length });
 	});
 
-	test("keeps the dragons, the elementals and the slimes together, under names that always show", () => {
+	test("keeps each family together, under names that always show", () => {
 		let groups = bestiaryGroups(t, SEED, reached(0));
 		let inside = (id: string) => groups.find((group) => group.id === id)!;
 		let colors = ["red", "blue", "white", "black", "green"];
@@ -102,15 +105,41 @@ describe.each(LANGUAGES)("the list in %s", (language) => {
 			"slime-king",
 		]);
 		expect([...slimes].sort()).toEqual([...SLIMES_SPECIES, "slime-king"].sort());
-		for (let id of ["dragons", "elementals", "slimes"]) {
+		for (let id of KINDRED) {
 			expect(inside(id).name).not.toBe("???");
 			expect(inside(id).entries.every(({ known }) => known === "unknown")).toBe(true);
 		}
 		let others = groups.flatMap(({ entries, id }) =>
-			["dragons", "elementals", "slimes"].includes(id) ? [] : entries.map(({ species }) => species),
+			KINDRED.some((one) => one === id) ? [] : entries.map(({ species }) => species),
 		);
 		expect(others).toEqual(expect.arrayContaining(["wyvern", "hydra", "common-hydra", "gel-cube"]));
-		expect(others.filter((species) => species.includes("slime"))).toEqual([]);
+		let named = /slime|skeleton|ghost|golem|goblin|^orc/;
+		expect(others.filter((species) => named.test(species))).toEqual([]);
+	});
+
+	test("lists everyone once, in one family at most", () => {
+		let all = bestiaryGroups(t, SEED, reached(0)).flatMap(({ entries }) => entries);
+		let related = KINDRED.flatMap(kindredOf);
+		expect(new Set(related).size).toBe(related.length);
+		expect(all.map(({ species }) => species).sort()).toEqual(
+			SPECIES.filter((species) => species !== "forerunner").sort(),
+		);
+	});
+
+	test("puts everyone who got up after dying with the undead or the ghosts", () => {
+		let risen = SPECIES.filter((species) => monsterOf(species)?.isUndead === true);
+		expect(risen.length).toBeGreaterThan(0);
+		for (let species of risen) expect(["undead", "ghosts"]).toContain(kindredWith(species));
+	});
+
+	test("ends the families that have a king with them", () => {
+		let last = (id: KindredId) => kindredOf(id).at(-1);
+		expect(kindredOf("undead").slice(-2)).toEqual(["lich", "wight-king"]);
+		expect([last("slimes"), last("goblins"), last("orcs")]).toEqual([
+			"slime-king",
+			"goblin-king",
+			"orc-king",
+		]);
 	});
 
 	test("names a place once the character is about to reach it", () => {

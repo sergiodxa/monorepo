@@ -683,6 +683,26 @@ export default {
 			title: "Limos",
 			about: "Uno por cada lugar, con un poder propio, y el rey de todos.",
 		},
+		undead: {
+			title: "Muertos vivientes",
+			about: "Todos los que se levantaron después de morir, desde los esqueletos hasta sus reyes.",
+		},
+		ghosts: {
+			title: "Fantasmas",
+			about: "Lo que queda de alguien que ya no tiene cuerpo.",
+		},
+		golems: {
+			title: "Gólems",
+			about: "Barro, piedra, hierro y cristal que se levantaron y caminan.",
+		},
+		goblins: {
+			title: "Goblins",
+			about: "Son chicos, son muchos y siempre tienen un amigo cerca. También está su rey.",
+		},
+		orcs: {
+			title: "Orcos",
+			about: "Cada uno tiene un oficio en la guerra, y todos responden a un rey.",
+		},
 
 		caves: {
 			title: "Las cuevas",

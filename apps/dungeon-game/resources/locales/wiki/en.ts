@@ -697,6 +697,26 @@ export default {
 			title: "Slimes",
 			about: "One for each place, with a power of its own, and the king of them all.",
 		},
+		undead: {
+			title: "Undead",
+			about: "Everyone who got up after dying, from the skeletons to their kings.",
+		},
+		ghosts: {
+			title: "Ghosts",
+			about: "What stays of somebody without a body to go with it.",
+		},
+		golems: {
+			title: "Golems",
+			about: "Earth, stone, iron and crystal that got up and walk.",
+		},
+		goblins: {
+			title: "Goblins",
+			about: "Small, many and never far from a friend, with the king they answer to.",
+		},
+		orcs: {
+			title: "Orcs",
+			about: "Each has a trade in the war, and all of them answer to a king.",
+		},
 
 		caves: {
 			title: "The caves",

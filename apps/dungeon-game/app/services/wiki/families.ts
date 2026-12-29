@@ -57,6 +57,11 @@ export const KINDRED_CATEGORIES: Readonly<Record<KindredId, string>> = {
 	dragons: "Dragons",
 	elementals: "Elementals",
 	slimes: "Slimes",
+	undead: "Undead",
+	ghosts: "Ghosts",
+	golems: "Golems",
+	goblins: "Goblins",
+	orcs: "Orcs",
 };
 
 /** The category of everyone who lives in a stratum and is of no family. */

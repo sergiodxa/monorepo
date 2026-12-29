@@ -171,7 +171,7 @@ describe.each(SPECIES)("the numbers of %s", (species) => {
 describe("the lists of enemies", () => {
 	test("group every enemy by its stratum and its role, in English on every page", () => {
 		for (let { categories, slug } of PAGES) expect(categories, slug).toContain(ENEMIES);
-		expect(pageOf("golem", "es").categories).toEqual([
+		expect(pageOf("automaton", "es").categories).toEqual([
 			ENEMIES,
 			WORDS.en.game.story.strata.forge.name,
 			ROLE_CATEGORIES.armored,
