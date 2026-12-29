@@ -1,6 +1,6 @@
 /**
- * The cold around a king that chills and around an elemental of ice: the frost on the floor as far as it reaches, with flakes that turn around
- * its owner, so whoever walks in has seen where it begins.
+ * The cold around a king that chills and around an elemental of ice: the frost on the floor as far as it reaches, with
+ * flakes that turn around its owner, so whoever walks in has seen where it begins.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

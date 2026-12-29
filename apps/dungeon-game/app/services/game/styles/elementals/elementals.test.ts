@@ -91,6 +91,14 @@ describe("an elemental of air", () => {
 		expect(other.velocity).toEqual({ x: 0, y: -200 });
 	});
 
+	test("is hit by a shot from afar while it has noticed nobody", () => {
+		let game = createFight([{ species: "wild-air", at: { x: 160, y: 60 } }]);
+		expect(firstFoe(game).action.kind).toBe("idle");
+		let arrow = arrowAt(158, 75);
+		bendAround(game, arrow);
+		expect(arrow.velocity).toEqual({ x: 0, y: -200 });
+	});
+
 	test("draws the character in before it blows", () => {
 		let game = createFight([{ species: "wild-air", at: { x: 160, y: 90 } }], {
 			awake: true,

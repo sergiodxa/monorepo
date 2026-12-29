@@ -16,9 +16,9 @@ import { DRAFT } from "./wild-air";
 /** The shots a wild elemental of air has already bent, each once. */
 const BENT = new WeakSet<Arrow>();
 
-/** Whether the wind around a foe holds, which is only while it hovers. */
+/** Whether the wind around a foe holds: only while it hovers awake, so a shot from afar can always wake it. */
 export function isWindy({ action, species }: Pick<Foe, "action" | "species">): boolean {
-	return species === "wild-air" && (action.kind === "hunt" || action.kind === "idle");
+	return species === "wild-air" && action.kind === "hunt";
 }
 
 /** Bends a shot of the character that comes at a wild elemental of air, once. */
