@@ -29,7 +29,19 @@ import { HEADS } from "./heads";
 import { CREATURES } from "./index";
 
 const COATS = ["common", "strong", "rare", "rare-strong"] as const;
-const BOSSES = ["minotaur", "arachne", "hydra", "talos", "fenrir", "forerunner"] as const;
+const BOSSES = [
+	"minotaur",
+	"arachne",
+	"hydra",
+	"talos",
+	"fenrir",
+	"typhon",
+	"leviathan",
+	"lindorm",
+	"nidhogg",
+	"ladon",
+	"forerunner",
+] as const;
 
 /** The creatures whose look changes once their armor breaks. */
 const ARMORED = [
@@ -44,6 +56,9 @@ const ARMORED = [
 
 /** The creatures without a head to grow. */
 const HEADLESS: ReadonlyArray<string> = ["crab", "haunted-sword", "jelly", "wisp"];
+
+/** The dragons that carry their heads forward or aside, whose signs go over the tallest of their views. */
+const LONG_NECKED: ReadonlyArray<string> = ["leviathan", "nidhogg", "ladon"];
 
 /** The weapons the one who went before can have. */
 const WEAPONS = [
@@ -226,5 +241,6 @@ test.each(Object.entries(CREATURES))("the head of a %s is where its signs go", (
 		return y + (creature.lift ?? 0) - grid.findIndex((row) => /[^.]/.test(row.slice(x - 3, x + 4)));
 	});
 	let head = HEADS[id as keyof typeof HEADS];
+	if (LONG_NECKED.includes(id)) tops = [Math.max(...tops)];
 	for (let top of tops) expect(Math.abs(top - head)).toBeLessThanOrEqual(8);
 });

@@ -245,6 +245,7 @@ describe("the sounds a place needs", () => {
 		let last = game.rooms.at(-1)!;
 		let post = { stratum: "forest", variant: false, x: 100, y: 100 } as const;
 		last.world = { ...EMPTY, kind: "boss", boss: post };
+		last.foes = [createFoe(1, "arachne", post, { floor: 14 })];
 		expect(soundsFor(game)).toEqual(expect.arrayContaining(["arachne-roar", "spider-signal"]));
 		expect(soundsFor(game)).not.toContain("great-door");
 		last.world = { ...EMPTY, kind: "threshold" };

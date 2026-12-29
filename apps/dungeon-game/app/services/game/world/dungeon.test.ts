@@ -713,14 +713,14 @@ describe("bosses", () => {
 		}
 	});
 
-	test("the Abyss has one of its own, which always guards the end of its first stratum", () => {
+	test("the Abyss has its own, which always guard the end of its first stratum", () => {
 		let seeds = Array.from({ length: 60 }, (_, seed) => seed);
 		let guardedBy = (floor: number) => seeds.map((seed) => bossRuleOf(seed, floor, fresh(seed)));
 
 		expect(new Set(guardedBy(89))).toEqual(new Set(["abyss"]));
 		let deeper = guardedBy(104).filter((rule) => rule === "abyss").length;
-		expect(deeper).toBeGreaterThan(8);
-		expect(deeper).toBeLessThan(35);
+		expect(deeper).toBeGreaterThan(30);
+		expect(deeper).toBeLessThan(52);
 		for (let floor of [14, 29, 44, 59, 74]) expect(guardedBy(floor)).not.toContain("abyss");
 	});
 

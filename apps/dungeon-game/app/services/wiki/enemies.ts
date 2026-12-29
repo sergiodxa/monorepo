@@ -21,6 +21,7 @@ import { phasesOf, styleOf } from "~/app/services/game/foes/adventurer";
 import { BOSS_OF, hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
 import { isHomeless, isLone } from "~/app/services/game/foes/guardian";
+import { isOfAbyss } from "~/app/services/game/foes/guards";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
@@ -67,6 +68,7 @@ export function slugOf(species: FoeSpecies): string {
 /** The floor the numbers of an enemy are told for: the first, or the first it waits on for those who are only deeper. */
 export function floorOf(species: FoeSpecies): number {
 	if (species === BOSS_OF.abyss) return DEPTHS.last + BOSS_FLOOR;
+	if (isOfAbyss(species)) return DEPTHS.last + DEPTHS.stratum + BOSS_FLOOR;
 	return stratumOf(species) === null ? DEPTHS.last : 1;
 }
 

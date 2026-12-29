@@ -151,6 +151,9 @@ export const HELD_TROPHIES: Readonly<Record<HeldTrophy, Drawing>> = {
 /** The outline of the icons, which also stand on dark windows. */
 const EDGE = "#0a0818";
 
+/** The trophies with an icon of their own. The ones that look like any other of their kind in use have only that. */
+type TrophyIcon = WornTrophy | HeldTrophy | "scale" | "etna" | "hide" | "slough" | "root" | "apple";
+
 /** The colors of the icon of a trophy that is worn. */
 function wornColors(trophy: WornTrophy): Palette {
 	let [n, m, M, q] = TROPHY_TONES[trophy];
@@ -158,7 +161,7 @@ function wornColors(trophy: WornTrophy): Palette {
 }
 
 /** The icon of each trophy, the one that hangs from the neck too. */
-export const TROPHY_ICONS: Readonly<Record<WornTrophy | HeldTrophy | "scale", Drawing>> = {
+export const TROPHY_ICONS: Readonly<Record<TrophyIcon, Drawing>> = {
 	scale: {
 		grid: [
 			"..oo........oo..",
@@ -186,6 +189,147 @@ export const TROPHY_ICONS: Readonly<Record<WornTrophy | HeldTrophy | "scale", Dr
 			m: "#d8942c",
 			M: "#84481c",
 			q: "#50f0d0",
+		},
+	},
+	etna: {
+		grid: [
+			".......oo.......",
+			"......oywo......",
+			".....oyrrro.....",
+			"....onnyrMMo....",
+			"...onnmryMMMo...",
+			"..onnmmyrmMMMo..",
+			".onnmmmmrymmMMo.",
+			".onnmmmmmrmmMMo.",
+			".onmmmmmmymmMMo.",
+			"..ooooohHoooooo.",
+			"......ohHo......",
+			"......ohHo......",
+			"......obbo......",
+			"......ohHo......",
+			"......ohHo......",
+			".......oo.......",
+		],
+		palette: {
+			o: EDGE,
+			w: "#fff4b8",
+			y: "#ffc040",
+			r: "#f06028",
+			n: "#a89098",
+			m: "#6c5864",
+			M: "#40323e",
+			h: "#c88850",
+			H: "#7c4c2c",
+			b: "#e04838",
+		},
+	},
+	hide: {
+		grid: [
+			"................",
+			"..ooo......ooo..",
+			".otTooo..oootTo.",
+			".oTonnmoomnmoTo.",
+			"oTonnmMmmMnmmoTo",
+			"oonnmMnmmnMnmMoo",
+			".oomMnnccnnMmoo.",
+			"...onnmccmnmo...",
+			"...onmMccMnmo...",
+			"...omMnccnMmo...",
+			"...onnmccmnmo...",
+			"...onmMccMnmo...",
+			"...omMnccnMMo...",
+			"....oonmmnoo....",
+			"......oooo......",
+			"................",
+		],
+		palette: {
+			o: EDGE,
+			t: "#a0fff0",
+			T: "#30b8b0",
+			n: "#68b8ff",
+			m: "#2c70d0",
+			M: "#184088",
+			c: "#c8fff0",
+		},
+	},
+	slough: {
+		grid: [
+			"................",
+			"..ooo....ooo....",
+			".owbo...owbo....",
+			".onmo...onmo....",
+			".owmo...owmo....",
+			".onmo...onmo....",
+			".owmo...owmo....",
+			".onmoo..onmoo...",
+			".owwnmo.owwnmo..",
+			".onwwnmoonwwnmo.",
+			".omnnwnoomnnwno.",
+			"..oommmo.oommmo.",
+			"....ooo....ooo..",
+			"................",
+			"................",
+			"................",
+		],
+		palette: { o: EDGE, w: "#ffffff", n: "#e0e8ff", m: "#98a8d8", b: "#70c8ff" },
+	},
+	root: {
+		grid: [
+			"..........oooo..",
+			".........opppPo.",
+			"......oo.opwpPo.",
+			".....obo.oppPPo.",
+			".....oBboobPPo..",
+			"......oBbbBoo...",
+			".......obBo..oo.",
+			"......obBoooobo.",
+			".....obBobbbBo..",
+			"....obBooooooo..",
+			"...obBo.........",
+			"..obBo..........",
+			".obBoo..........",
+			"obBobbo.........",
+			"oBo.oBo.........",
+			".o...o..........",
+		],
+		palette: {
+			o: EDGE,
+			b: "#b07848",
+			B: "#64402c",
+			p: "#c060e0",
+			P: "#6c2c98",
+			w: "#ffd8ff",
+		},
+	},
+	apple: {
+		grid: [
+			"..o..........o..",
+			".oco........oco.",
+			"..oco......oco..",
+			"...oco....oco...",
+			"....ocooooco....",
+			".....oobgGo.....",
+			"....ooobgoo.....",
+			"...onnnbmmmo....",
+			"..onwwnnmmmMo...",
+			"..onwnnmmmmMo...",
+			"..onnnmmmmMMo...",
+			"..onnmmmmmMMo...",
+			"...onmmmmMMo....",
+			"...oommmMMoo....",
+			".....ooooo......",
+			"................",
+		],
+		palette: {
+			o: EDGE,
+			c: "#e0c890",
+			b: "#7c4c2c",
+			g: "#88e060",
+			G: "#38883c",
+			w: "#fffce0",
+			n: "#ffe068",
+			m: "#f0a828",
+			M: "#a86018",
 		},
 	},
 	asterion: {

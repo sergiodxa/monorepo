@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Puts the characters `lives.ts` keeps before the crowds of the dungeon at the depth they reached: every king beside
- * a champion, a veteran and the boss of the same floor, the hordes, the floors a king has taken, a king let live and
+ * a champion, a veteran and the boss of the same floor, the dragons of the Abyss, the hordes, the floors a king has taken, a king let live and
  * the slime king of a rival. Run it with `bun app/test/crowds.ts --lives /tmp/lives --of kings --depths 5,35`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -15,6 +15,7 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
+import type { GuardSpecies } from "../services/game/foes/bosses";
 import type { KingSpecies } from "../services/game/kings/kinds";
 import type { Rank } from "../services/game/rivals/state";
 import type { Controls, Foe, FoeSpecies, GameEvent, Progress, Room } from "../services/game/types";
@@ -25,6 +26,7 @@ import { Game } from "../services/game/engine";
 import { isHall } from "../services/game/floor";
 import { BOSS_OF } from "../services/game/foes/bosses";
 import { createFoe } from "../services/game/foes/create";
+import { ABYSS_GUARDS } from "../services/game/foes/guards";
 import { mindOf } from "../services/game/foes/mind";
 import { barOf, isBeaten } from "../services/game/foes/state";
 import { pickTraits, traitsOn } from "../services/game/foes/traits";
@@ -269,6 +271,16 @@ const MARKS = {
 	},
 };
 
+/** Fights one of the dragons of the Abyss, alone, on the floor a character reached, where every one of them can be told apart. */
+function fightDragon(species: GuardSpecies, bout: Bout): Outcome {
+	let floor = plainFloor(bout.life.depth);
+	let game = goTo(bout, bout.turn * 97 + 1, floor);
+	let room = ring(game);
+	let foe = createFoe(1, species, APART.foe, { floor, isFurious: bout.turn % 2 === 1 });
+	room.foes = [foe];
+	return duel(game, bout, foe);
+}
+
 /** The species of a floor that can have a name. */
 function namedOn(seed: number, progress: Progress, floor: number): FoeSpecies[] {
 	return speciesIn(seed, progress)(floor).filter(canBeRival);
@@ -415,6 +427,7 @@ const REPORTS: Readonly<Record<string, () => [string, (bout: Bout) => Outcome][]
 			mark,
 			(bout) => fightMark(mark, bout),
 		]),
+	dragons: () => ABYSS_GUARDS.map((dragon) => [dragon, (bout) => fightDragon(dragon, bout)]),
 	hordes: () => [["horde", fightHorde]],
 	farm: () => KINGS.map((king) => [king, (bout) => fightKing(king, bout, true)]),
 	rivals: () => [1, 3, 5].map((wins) => [`rival-${wins}`, (bout) => fightCrowned(wins, bout)]),

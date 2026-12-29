@@ -14,12 +14,22 @@ import { isKing } from "../kings/kinds";
 import { KING_SPECIES } from "../kings/kings";
 import { COATS } from "../styles/dragons/colors";
 
+import type { NamedDragon } from "./named-dragons";
 import type { Phase, Species } from "./species";
 
 import { FORERUNNER } from "./adventurer";
+import { NAMED_DRAGONS, NAMED_FIGHTS } from "./named-dragons";
 
 /** The species that guard a floor city's stairs, which have a life bar. */
-export const GUARDS = ["minotaur", "arachne", "hydra", "talos", "fenrir", "fafnir"] as const;
+export const GUARDS = [
+	"minotaur",
+	"arachne",
+	"hydra",
+	"talos",
+	"fenrir",
+	"fafnir",
+	...NAMED_DRAGONS,
+] as const;
 
 /** One of the species that guard stairs. */
 export type GuardSpecies = (typeof GUARDS)[number];
@@ -657,6 +667,12 @@ function boss(
 	return { ...BOSS, ...numbers, life, manner, moves, speed, phases };
 }
 
+/** One of the dragons with a name, from its fight. */
+function named(species: NamedDragon): Species {
+	let { numbers, phases } = NAMED_FIGHTS[species];
+	return boss(species, numbers, phases);
+}
+
 /** The bosses. */
 export const BOSSES: Readonly<Record<BossSpecies, Species>> = {
 	minotaur: boss("minotaur", { stratum: "caves", power: 2.4, protection: 2.2 }, MINOTAUR),
@@ -679,11 +695,16 @@ export const BOSSES: Readonly<Record<BossSpecies, Species>> = {
 	),
 	fenrir: boss("fenrir", { stratum: "frozen", power: 2.3, protection: 2.8 }, FENRIR),
 	fafnir: boss("fafnir", { stratum: "forge", power: 2, protection: 3, commits: true }, FAFNIR),
+	typhon: named("typhon"),
+	leviathan: named("leviathan"),
+	lindorm: named("lindorm"),
+	nidhogg: named("nidhogg"),
+	ladon: named("ladon"),
 	forerunner: FORERUNNER,
 	...KING_SPECIES,
 };
 
-/** Who guards the stairs at the end of each stratum, and the one only the Abyss has. */
+/** Who guards the stairs at the end of each stratum, and the first stairs of the Abyss; `guardOf` says who does on a floor. */
 export const BOSS_OF = {
 	caves: "minotaur",
 	forest: "arachne",

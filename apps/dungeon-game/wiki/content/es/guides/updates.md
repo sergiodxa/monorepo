@@ -13,6 +13,11 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Los elementales que podés llamar ahora también son enemigos: el de [[enemies/wild-fire|fuego]], el de [[enemies/wild-ice|hielo]], el de [[enemies/wild-thunder|trueno]], el de [[enemies/wild-air|aire]] y el de [[enemies/wild-light|luz]]. Se les suman tres más: el de [[enemies/wild-earth|tierra]], el de [[enemies/wild-water|agua]] y el de [[enemies/wild-shadow|sombra]]. Cada uno vive en los lugares que le quedan bien, y todos en [[El Abismo]]. Los cuernos oscuros y el hueco negro en el pecho los distinguen del que pelea con vos.
 - Tres gólems se suman al de piedra. El [[enemies/mud-golem|de barro]] te frena, el agua lo ablanda y el fuego lo endurece. El [[enemies/iron-golem|de hierro]] es el más duro de todos, hasta que un rayo le atraviesa las placas. El [[enemies/crystal-golem|de cristal]] te devuelve los hechizos y se rompe con cualquier arma.
+- En [[El Abismo]] viven cinco dragones con nombre más, uno de cada color, y todos son más grandes que los comunes. Cuidan escaleras, y se turnan debajo de los primeros {{world.DEPTHS.stratum}} pisos, así que los conocés a todos antes de que vuelva alguno. Cada uno pelea a su manera y guarda un trofeo que no da nadie más. Preguntales a los aventureros cómo conseguirlo.
+
+**Cambió**
+
+- Debajo de los primeros {{world.DEPTHS.stratum}} pisos de [[El Abismo]], unas dos de cada tres escaleras las cuida un dragón. Antes era una de cada tres. Las salas, las escaleras y los cofres de tus pisos siguen donde estaban.
 
 ## 29 de diciembre de 2026
 

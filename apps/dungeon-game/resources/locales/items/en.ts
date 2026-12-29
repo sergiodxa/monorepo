@@ -188,5 +188,10 @@ export default {
 		acrisius: "Disc of Perseus",
 		phaistos: "Phaistos Disc",
 		scale: "Scale of Fafnir",
+		etna: "Hammer of Etna",
+		hide: "Hide of Leviathan",
+		slough: "Skin of Lindorm",
+		root: "Root of Nidhogg",
+		apple: "Golden Apple of Ladon",
 	},
 };

@@ -795,4 +795,309 @@ export const bosses = {
 		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
 		loudness: -10.5,
 	}),
+	"typhon-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.2, decay: 1.7, gain: 1, from: -8, time: 0.6, cutoff: 560 }),
+				pitch: 27 + v,
+			},
+			{ instrument: thump(0.6, 1, 14), pitch: 24 + v, at: 0.35 },
+			{ instrument: thump(0.6, 1, 14), pitch: 23 + v, at: 0.8 },
+			burst(0.8, 0.5, 0.9, 420, 700),
+			...crackle(0.9, 14, 1.2, 0.4, 3200, v),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10,
+	}),
+	"typhon-phase": (v: number): Recipe => ({
+		blips: [
+			burst(0, 0.9, 1, 300, 1400),
+			{
+				instrument: growl({ attack: 0.1, decay: 1.4, gain: 1, from: 9, time: 0.5, cutoff: 760 }),
+				pitch: 30 + v,
+				at: 0.15,
+			},
+			{ instrument: thump(0.8, 1, 16), pitch: 22 + v, at: 0.1 },
+			...crackle(0.2, 22, 1.5, 0.45, 5200, v),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.35 }],
+		loudness: -10,
+	}),
+	"typhon-tired": (v: number): Recipe => ({
+		blips: [0, 0.6, 1.2].map((at) =>
+			rush(at, {
+				attack: 0.2,
+				decay: 0.24,
+				gain: 0.9,
+				cutoff: 340 + v * 30,
+				opens: 360,
+				resonance: 0.25,
+			}),
+		),
+		loudness: -15,
+	}),
+	"typhon-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.1, decay: 1.8, gain: 1, from: 10, time: 1, cutoff: 520 }),
+				pitch: 25 + v,
+			},
+			{ instrument: thump(0.9, 1, 16), pitch: 21 + v, at: 1.5 },
+			burst(1.5, 0.8, 1, 360, 800),
+			...crackle(1.7, 18, 1.6, 0.45, 3000, v),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10.5,
+	}),
+	"leviathan-roar": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.7, decay: 0.5, gain: 0.8, cutoff: 300, opens: 1500, resonance: 0.15 }),
+			{
+				instrument: cry({ attack: 0.35, decay: 1.5, gain: 0.8, from: -14, time: 0.9, cutoff: 760 }),
+				pitch: 43 + v,
+				at: 0.5,
+			},
+			{
+				instrument: cry({ attack: 0.4, decay: 1.2, gain: 0.4, from: 9, time: 0.8, cutoff: 1000 }),
+				pitch: 55 + v,
+				at: 1,
+			},
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.5 }],
+		loudness: -10,
+	}),
+	"leviathan-phase": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.4, 0.8].map((at) =>
+				rush(at, {
+					attack: 0.25,
+					decay: 0.3,
+					gain: 0.8,
+					cutoff: 500 + at * 400,
+					opens: 900,
+					resonance: 0.3,
+				}),
+			),
+			{
+				instrument: cry({ attack: 0.1, decay: 1.4, gain: 0.9, from: 16, time: 0.5, cutoff: 900 }),
+				pitch: 40 + v,
+				at: 0.3,
+			},
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.45 }],
+		loudness: -10,
+	}),
+	"leviathan-tired": (v: number): Recipe => ({
+		blips: [0, 0.55, 1.1].map((at) =>
+			rush(at, {
+				attack: 0.12,
+				decay: 0.26,
+				gain: 0.8,
+				cutoff: 1100 + v * 50,
+				opens: -500,
+				resonance: 0.35,
+			}),
+		),
+		loudness: -15,
+	}),
+	"leviathan-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.1, decay: 1.9, gain: 0.8, from: 19, time: 1.2, cutoff: 800 }),
+				pitch: 38 + v,
+			},
+			rush(1.4, { attack: 0.08, decay: 1, gain: 1, cutoff: 1800, opens: -1300, resonance: 0.15 }),
+			{ instrument: thump(0.6, 0.9, 12), pitch: 27 + v, at: 1.45 },
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.5 }],
+		loudness: -10.5,
+	}),
+	"lindorm-roar": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.3, decay: 0.9, gain: 0.7, cutoff: 5200, opens: 1200, resonance: 0.4 }),
+			{
+				instrument: cry({ attack: 0.05, decay: 1, gain: 0.8, from: -6, time: 0.15, cutoff: 1700 }),
+				pitch: 62 + v,
+				at: 0.4,
+			},
+			{
+				instrument: growl({ attack: 0.1, decay: 1, gain: 0.7, from: 5, time: 0.3, cutoff: 1100 }),
+				pitch: 43 + v,
+				at: 0.45,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -10.5,
+	}),
+	"lindorm-phase": (v: number): Recipe => ({
+		blips: [
+			...chime([83 + v, 78 + v, 74 + v, 69 + v], 0.09, 0.7, 0.35),
+			rush(0.2, { attack: 0.2, decay: 0.9, gain: 0.8, cutoff: 6000, opens: -3000, resonance: 0.4 }),
+			{
+				instrument: cry({ attack: 0.04, decay: 0.9, gain: 0.7, from: 8, time: 0.2, cutoff: 1900 }),
+				pitch: 60 + v,
+				at: 0.45,
+			},
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -10.5,
+	}),
+	"lindorm-tired": (v: number): Recipe => ({
+		blips: [0, 0.4, 0.8].map((at) =>
+			rush(at, {
+				attack: 0.08,
+				decay: 0.2,
+				gain: 0.7,
+				cutoff: 3600 + v * 100,
+				opens: 800,
+				resonance: 0.35,
+			}),
+		),
+		loudness: -16,
+	}),
+	"lindorm-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.05, decay: 1.5, gain: 0.8, from: 14, time: 0.8, cutoff: 1500 }),
+				pitch: 56 + v,
+			},
+			rush(0.4, { attack: 0.4, decay: 1.1, gain: 0.6, cutoff: 5000, opens: -3600, resonance: 0.3 }),
+			{ instrument: thump(0.5, 0.8, 10), pitch: 31 + v, at: 1.5 },
+			...chime([74 + v, 69 + v, 62 + v], 0.14, 0.9, 0.3),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10.5,
+	}),
+	"nidhogg-roar": (v: number): Recipe => ({
+		blips: [
+			...crackle(0, 9, 0.6, 0.5, 1400, v),
+			{
+				instrument: growl({ attack: 0.05, decay: 1.3, gain: 1, from: -4, time: 0.12, cutoff: 900 }),
+				pitch: 35 + v,
+				at: 0.5,
+			},
+			{
+				instrument: growl({
+					attack: 0.05,
+					decay: 1.1,
+					gain: 0.7,
+					from: -5,
+					time: 0.2,
+					cutoff: 700,
+				}),
+				pitch: 34.4 + v,
+				at: 0.55,
+			},
+			burst(0.5, 0.3, 0.7, 900, 300),
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.35 }],
+		loudness: -10,
+	}),
+	"nidhogg-phase": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.8, decay: 0.3, gain: 0.8, cutoff: 1800, opens: -1500, resonance: 0.3 }),
+			{
+				instrument: growl({ attack: 0.4, decay: 1.2, gain: 1, from: 12, time: 0.8, cutoff: 480 }),
+				pitch: 28 + v,
+				at: 0.3,
+			},
+			{ instrument: thump(0.7, 0.9, 10), pitch: 24 + v, at: 0.9 },
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.5 }],
+		loudness: -10,
+	}),
+	"nidhogg-tired": (v: number): Recipe => ({
+		blips: [0, 0.35, 0.8, 1.15].map((at, index) =>
+			rush(at, {
+				attack: 0.07,
+				decay: 0.18,
+				gain: index % 2 === 0 ? 0.9 : 0.6,
+				cutoff: 620 + v * 40,
+				opens: 300,
+				resonance: 0.45,
+			}),
+		),
+		loudness: -15,
+	}),
+	"nidhogg-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.05, decay: 1.5, gain: 1, from: 14, time: 1.1, cutoff: 640 }),
+				pitch: 30 + v,
+			},
+			{ instrument: thump(0.6, 1, 13), pitch: 25 + v, at: 1.6 },
+			...crackle(0.7, 16, 1.5, 0.5, 1500, v),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10.5,
+	}),
+	"ladon-roar": (v: number): Recipe => ({
+		blips: [0, 0.16, 0.32, 0.46, 0.6].map((at, index) => ({
+			instrument: growl({
+				attack: 0.05,
+				decay: 1 - at * 0.5,
+				gain: 0.65,
+				from: index % 2 === 0 ? 6 : -6,
+				time: 0.2,
+				cutoff: 800 + index * 130,
+			}),
+			pitch: 35 + v + [0, 5, 10, 3, 14][index]!,
+			at,
+		})),
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10,
+	}),
+	"ladon-phase": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.12, 0.24].map((at, index) => ({
+				instrument: cry({
+					attack: 0.05,
+					decay: 0.9,
+					gain: 0.6,
+					from: -7,
+					time: 0.25,
+					cutoff: 1300,
+				}),
+				pitch: 48 + v + index * 4,
+				at,
+			})),
+			rush(0.3, { attack: 0.5, decay: 0.6, gain: 0.6, cutoff: 1500, opens: 2200, resonance: 0.2 }),
+			...chime([72 + v, 76 + v, 79 + v], 0.12, 0.6, 0.25),
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.35 }],
+		loudness: -10.5,
+	}),
+	"ladon-tired": (v: number): Recipe => ({
+		blips: [0, 0.14, 0.6, 0.76, 1.2].map((at, index) =>
+			rush(at, {
+				attack: 0.09,
+				decay: 0.18,
+				gain: 0.65,
+				cutoff: 700 + index * 130 + v * 40,
+				opens: 420,
+				resonance: 0.3,
+			}),
+		),
+		loudness: -15,
+	}),
+	"ladon-fall": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.3, 0.6, 0.9, 1.2].map((at, index) => ({
+				instrument: growl({
+					attack: 0.05,
+					decay: 0.8,
+					gain: 0.8,
+					from: 9,
+					time: 0.5,
+					cutoff: 900 - index * 90,
+				}),
+				pitch: 42 + v - index * 3,
+				at,
+			})),
+			{ instrument: thump(0.7, 1, 13), pitch: 25 + v, at: 1.8 },
+			burst(1.8, 0.4, 0.8, 600, 800),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10.5,
+	}),
 };

@@ -20,6 +20,7 @@ import { phasesOf } from "~/app/services/game/foes/adventurer";
 import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
 import { isLone } from "~/app/services/game/foes/guardian";
+import { ABYSS_GUARDS } from "~/app/services/game/foes/guards";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { WANDERERS } from "~/app/services/game/foes/wanderers";
@@ -202,7 +203,9 @@ describe("the lists of enemies", () => {
 
 	test("leave out the one who waits at the end of the story and the boss of the Abyss", () => {
 		let hidden = PAGES.filter(({ spoiler }) => spoiler).map(({ slug }) => slug);
-		expect(new Set(hidden)).toEqual(new Set(["enemies/fafnir", "enemies/forerunner"]));
+		expect(new Set(hidden)).toEqual(
+			new Set([...ABYSS_GUARDS.map((one) => `enemies/${one}`), "enemies/forerunner"]),
+		);
 	});
 
 	test("keep the later phases of the bosses behind a spoiler", () => {

@@ -247,6 +247,11 @@ export const SPECIES = [
 	"talos",
 	"fenrir",
 	"fafnir",
+	"typhon",
+	"leviathan",
+	"lindorm",
+	"nidhogg",
+	"ladon",
 	"forerunner",
 	...STYLE_SPECIES,
 	...KINGS,
@@ -777,6 +782,11 @@ export const UNIQUES = [
 	"acrisius",
 	"phaistos",
 	"scale",
+	"etna",
+	"hide",
+	"slough",
+	"root",
+	"apple",
 ] as const;
 
 /** A piece with a name of its own. */

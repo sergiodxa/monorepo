@@ -1251,7 +1251,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   other common foes.
 - The dragons' lair has dragons of one color each time.
 - The dragon that is a boss is Fafnir, gold all over, and lives only in the Abyss. It guards the end of its first stratum
-  always, and one in three of the rest. It breathes fire and flies; from half of its bar on it calls two whelps and
+  always, and takes turns with the five dragons with a name further down, where they guard about two of every three. It breathes fire and flies; from half of its bar on it calls two whelps and
   breathes cold and venom, or, once it has come back, chains three breaths and then rests. Its trophy, an amulet, asks
   for a last blow that lands while it is about to attack.
 
@@ -1397,7 +1397,8 @@ take the place of no boss there is now. The first time one falls it leaves the g
 
 **Dragons with a name.** Fafnir stops being the only one: each color has a dragon with a name, older and larger than
 the others of its color. They are bosses, and only of the Abyss: they guard the stairs of its boss floors, as Fafnir
-does. Fafnir keeps floor 89, and the five take turns with it further down (proposed). A lair and a normal room only
+does. Fafnir keeps floor 89, and the six take turns further down in an order of each game, all of them once before any
+comes back (proposed). A lair and a normal room only
 have the common dragons. Sergio chose the names, each from an old tale:
 
 | Color | Name      | From                                                                    |
@@ -1407,6 +1408,17 @@ have the common dragons. Sergio chose the names, each from an old tale:
 | White | Lindorm   | The pale serpent dragon of the Scandinavian tales                       |
 | Black | Nidhogg   | The dragon of the Norse tales that gnaws the roots of the world         |
 | Green | Ladon     | The dragon of the Greeks that guards the garden of golden apples        |
+
+Each fights in a way of its own and waits with two whelps of its color. The last blow each trophy asks for is told by
+the adventurers, as with the others (all of this is built and proposed):
+
+| Dragon    | How it fights                                                                    | Weakness; immune | Trophy, and the last blow it asks for                                                       |
+| --------- | -------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| Typhon    | Slow, with fists that reach the whole room, rocks and the stones of his volcano  | Water; fire      | A hammer whose last hit of a chain bursts into fire; a charged attack                       |
+| Leviathan | Dives and comes up below, sends a tide and turns the water into a whirl          | Lightning; water | Armor that pushes everyone away when the character is wounded; right after a roll           |
+| Lindorm   | Slithers across the room over the ice it leaves, bites and breathes cold         | Fire; ice        | Boots that keep the character safe for 1.2 s after a roll through an attack; from behind it |
+| Nidhogg   | Runs through the pillars until a wall stuns him, calls roots, breathes the night | Light; darkness  | A scepter whose spells hit harder on whoever has half of their life or less; a spell        |
+| Ladon     | Five heads that bite in turn, venom like a fan, golden apples and a garden       | Slash; earth     | An amulet that gives stamina and mana with each enemy down; while he is about to attack     |
 
 **Golems.** The golem of the Forge becomes a family, where the material decides what it stands and what breaks it:
 

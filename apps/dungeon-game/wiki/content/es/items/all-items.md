@@ -53,14 +53,19 @@ Hay otras, todavía más difíciles de encontrar.
 
 <spoiler title="Trofeos de los jefes">
 
-| Objeto                  | Qué es                                  |
-| ----------------------- | --------------------------------------- |
-| [[Cuernos de Asterión]] | Una vincha para los ataques cargados    |
-| [[Manto de Aracne]]     | Una armadura que frena después de rodar |
-| [[Báculo de Lerna]]     | Un báculo cuyos hechizos envenenan      |
-| [[Clavo de Talos]]      | Una espada corta para la espalda        |
-| [[Gleipnir]]            | Un cesto que devuelve los golpes        |
-| [[Escama de Fafnir]]    | Un amuleto para quien rueda             |
+| Objeto                      | Qué es                                  |
+| --------------------------- | --------------------------------------- |
+| [[Cuernos de Asterión]]     | Una vincha para los ataques cargados    |
+| [[Manto de Aracne]]         | Una armadura que frena después de rodar |
+| [[Báculo de Lerna]]         | Un báculo cuyos hechizos envenenan      |
+| [[Clavo de Talos]]          | Una espada corta para la espalda        |
+| [[Gleipnir]]                | Un cesto que devuelve los golpes        |
+| [[Escama de Fafnir]]        | Un amuleto para quien rueda             |
+| [[Martillo del Etna]]       | Un martillo con un final que estalla    |
+| [[Cuero de Leviatán]]       | Una armadura que responde a una herida  |
+| [[Piel de Lindorm]]         | Unas botas para quien rueda             |
+| [[Raíz de Nidhogg]]         | Un cetro para terminar peleas           |
+| [[Manzana de oro de Ladón]] | Un amuleto para peleas largas           |
 
 </spoiler>
 

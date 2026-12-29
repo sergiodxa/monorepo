@@ -11,12 +11,12 @@ import type { FoeSpecies, PersonId, Progress } from "../types";
 import type { Tier } from "../weaknesses";
 
 import { WEAKNESS } from "../balance";
-import { BOSS_OF, isBoss } from "../foes/bosses";
+import { isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
+import { guardOf } from "../foes/guards";
 import { speciesOn } from "../foes/parties";
 import { NATURES, shownOn } from "../weaknesses";
 import { DEPTHS } from "../world/balance";
-import { bossRuleOf } from "../world/dungeon";
 import { hasBoss, isCity, isThreshold, stratumOf } from "../world/strata";
 
 import type { BestiaryPage, Span } from "./state";
@@ -171,7 +171,7 @@ function homesOf(seed: number, { deepest, world }: Pick<Progress, "deepest" | "w
 	for (let floor = 1; floor <= deepest; floor++) {
 		if (isCity(floor) || isThreshold(floor)) continue;
 		for (let species of speciesOn(stratumOf(seed, floor, world), floor)) add(species, floor);
-		if (hasBoss(floor)) add(BOSS_OF[bossRuleOf(seed, floor, world)], floor);
+		if (hasBoss(floor)) add(guardOf(seed, floor, world), floor);
 	}
 	HOMES.clear();
 	HOMES.set(key, homes);

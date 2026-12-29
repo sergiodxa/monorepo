@@ -159,7 +159,7 @@ export interface NamedPower {
 
 const { ajax, eryx, draupnir, excalibur, gyges, harpe, muramasa } = UNIQUE;
 const { carnwennan, magatama, andvari, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
-const { dionysus, sigrdrifa, tathlum } = UNIQUE;
+const { dionysus, etna, sigrdrifa, tathlum } = UNIQUE;
 
 /** What every piece with a name does. Gleipnir's is how it is held, so the hands know it. */
 export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
@@ -309,4 +309,17 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	acrisius: { flight: { seeks: UNIQUE.acrisius } },
 	phaistos: { flight: { rounds: UNIQUE.phaistos } },
 	scale: { on: { evade: { around: UNIQUE.scale } } },
+	etna: {
+		edges: [
+			{
+				when: ["finisher"],
+				blast: { share: etna.share, damage: "fire" },
+				effects: { burn: etna.burn },
+			},
+		],
+	},
+	hide: { on: { wound: { around: UNIQUE.hide } } },
+	slough: { on: { evade: { safe: UNIQUE.slough } } },
+	root: { edges: [{ when: ["failing"], power: UNIQUE.root }] },
+	apple: { on: { kill: UNIQUE.apple } },
 };

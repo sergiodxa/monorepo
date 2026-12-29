@@ -170,6 +170,11 @@ export const UNIQUE_PIECES: Readonly<
 	acrisius: { rarity: "legendary", type: "weapon", weapon: "chakram" },
 	phaistos: { rarity: "legendary", type: "weapon", weapon: "chakram" },
 	scale: { rarity: "legendary", type: "accessory", shape: "amulet", isTrophy: true },
+	etna: { rarity: "legendary", type: "weapon", weapon: "hammer", isTrophy: true },
+	hide: { rarity: "legendary", type: "armor", slot: "body", isTrophy: true },
+	slough: { rarity: "legendary", type: "armor", slot: "feet", isTrophy: true },
+	root: { rarity: "legendary", type: "weapon", weapon: "scepter", isTrophy: true },
+	apple: { rarity: "legendary", type: "accessory", shape: "amulet", isTrophy: true },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */

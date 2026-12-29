@@ -53,14 +53,19 @@ There are others, even harder to find.
 
 <spoiler title="Trophies of the bosses">
 
-| Item                  | What it is                    |
-| --------------------- | ----------------------------- |
-| [[Horns of Asterion]] | A band for charged attacks    |
-| [[Arachne's mantle]]  | Armor that slows after a roll |
-| [[Staff of Lerna]]    | A staff whose spells poison   |
-| [[Nail of Talos]]     | A short sword for the back    |
-| [[Gleipnir]]          | A cestus that gives hits back |
-| [[Scale of Fafnir]]   | An amulet for those who roll  |
+| Item                      | What it is                     |
+| ------------------------- | ------------------------------ |
+| [[Horns of Asterion]]     | A band for charged attacks     |
+| [[Arachne's mantle]]      | Armor that slows after a roll  |
+| [[Staff of Lerna]]        | A staff whose spells poison    |
+| [[Nail of Talos]]         | A short sword for the back     |
+| [[Gleipnir]]              | A cestus that gives hits back  |
+| [[Scale of Fafnir]]       | An amulet for those who roll   |
+| [[Hammer of Etna]]        | A hammer whose last hit bursts |
+| [[Hide of Leviathan]]     | Armor that answers a wound     |
+| [[Skin of Lindorm]]       | Boots for those who roll       |
+| [[Root of Nidhogg]]       | A scepter to finish a fight    |
+| [[Golden Apple of Ladon]] | An amulet for long fights      |
 
 </spoiler>
 

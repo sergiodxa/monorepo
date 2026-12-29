@@ -150,6 +150,11 @@ async function besides(species: FoeSpecies) {
 
 test.each([
 	["fafnir", 70, 110],
+	["typhon", 78, 112],
+	["leviathan", 100, 90],
+	["lindorm", 56, 118],
+	["nidhogg", 86, 92],
+	["ladon", 70, 122],
 	["red-dragon", 70, 110],
 	["black-dragon", 70, 110],
 	["hydra", 38, 56],

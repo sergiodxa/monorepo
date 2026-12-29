@@ -214,6 +214,11 @@ export default {
 		talos: "el gigante de bronce",
 		fenrir: "el lobo del largo invierno",
 		fafnir: "el dragón del tesoro",
+		typhon: "el dragón que carga un volcán",
+		leviathan: "el dragón del mar profundo",
+		lindorm: "la serpiente de la primera nieve",
+		nidhogg: "el dragón que roe la raíz",
+		ladon: "el guardián de las manzanas de oro",
 		"goblin-king": "quien manda con un cuerno",
 		lich: "quien no deja descansar a los huesos",
 		"rat-king": "quien chilla y nunca está solo",
@@ -243,6 +248,16 @@ export default {
 			"Nada muerde más fuerte a Fenrir que su propia mordida. Devolvele la última. Y si no tenés con qué, rodá a través de ella y pegale enseguida.",
 		fafnir:
 			"Fafnir no respeta a quien espera a que termine. Pegale la última vez mientras toma aire, y mirá qué te deja.",
+		typhon:
+			"Tifón carga un volcán en la espalda desde que se lo tiraron encima. Dale un golpe tan pesado como ese: cargá el último.",
+		leviathan:
+			"Nadie agarró nunca a Leviatán quieto. Dale el último golpe apenas salís de rodar, así mojado como estás.",
+		lindorm:
+			"Lindorm deja la piel vieja atrás, y solo se abre por el lomo. Terminá la pelea desde ahí.",
+		nidhogg:
+			"Nidhogg roe esa raíz hace tanto que ningún acero lo asusta. La magia sí. Guardate maná para el final.",
+		ladon:
+			"Siempre hay una cabeza de Ladón que te mira. Pegale la última vez cuando estén todas ocupadas, a punto de morder.",
 	},
 	/** Lo que dice un aventurero de un jefe que volvió: cómo pelea desde la mitad de su vida. */
 	bosses: {
@@ -275,6 +290,31 @@ export default {
 			same: "Fafnir volvió al piso {$floor}. A mitad de vida llama a dos crías y sopla frío y veneno, como antes.",
 			furious:
 				"Fafnir volvió al piso {$floor}, y furioso. A mitad de vida sus alientos salen uno atrás del otro. Esperá a que se canse.",
+		},
+		typhon: {
+			same: "Tifón volvió al piso {$floor}. A mitad de vida se le despierta el volcán de la espalda, como antes.",
+			furious:
+				"Tifón volvió al piso {$floor}, y furioso. A mitad de vida sus puños caen de a tres, y el último es el más ancho. Pegale después de ese.",
+		},
+		leviathan: {
+			same: "Leviatán volvió al piso {$floor}. A mitad de vida el agua gira y te arrastra hasta su boca, como antes.",
+			furious:
+				"Leviatán volvió al piso {$floor}, y furioso. A mitad de vida sale dos veces seguidas del agua y manda la marea. Después descansa.",
+		},
+		lindorm: {
+			same: "Lindorm volvió al piso {$floor}. A mitad de vida cierra un anillo de hielo alrededor tuyo, como antes. Salí del medio.",
+			furious:
+				"Lindorm volvió al piso {$floor}, con más furia. A mitad de vida cruza la sala tres veces sin parar. Esperá a la tercera.",
+		},
+		nidhogg: {
+			same: "Nidhogg volvió al piso {$floor}. A mitad de vida trae la noche, como antes. La luz ayuda.",
+			furious:
+				"Nidhogg volvió al piso {$floor}, y furioso. A mitad de vida muerde dos veces y las raíces te siguen. No te quedes quieto hasta que terminen.",
+		},
+		ladon: {
+			same: "Ladón volvió al piso {$floor}. A mitad de vida crece un jardín alrededor tuyo y caen las manzanas, como antes.",
+			furious:
+				"Ladón volvió al piso {$floor}, y furioso. A mitad de vida muerden cinco cabezas una atrás de la otra, y después se enredan. Ese es tu momento.",
 		},
 	},
 	/** What an adventurer says about a floor they know. */
@@ -365,6 +405,11 @@ export default {
 		talos: { one: "Talos", many: "Talos", gender: "m" },
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "m" },
 		fafnir: { one: "Fafnir", many: "Fafnirs", gender: "m" },
+		typhon: { one: "Tifón", many: "Tifones", gender: "m" },
+		leviathan: { one: "Leviatán", many: "Leviatanes", gender: "m" },
+		lindorm: { one: "Lindorm", many: "Lindorms", gender: "f" },
+		nidhogg: { one: "Nidhogg", many: "Nidhoggs", gender: "m" },
+		ladon: { one: "Ladón", many: "Ladones", gender: "m" },
 		forerunner: { one: "precursor", many: "precursores", gender: "m" },
 		...SPECIES_TEXTS,
 		"goblin-king": { one: "rey goblin", many: "reyes goblin", gender: "m" },

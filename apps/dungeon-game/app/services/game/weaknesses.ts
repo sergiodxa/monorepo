@@ -38,7 +38,7 @@ interface BossNature extends MagicalNature {
 	immune: MagicDamageType;
 }
 
-/** The bosses, by what they are: a beast of the maze, two of venom, one of bronze, one of ice, one of fire. */
+/** The bosses, by what they are: a beast of the maze, two of venom, one of bronze, one of ice, one of fire, and the great dragons. */
 const BOSS_NATURES = {
 	minotaur: { weak: "pierce", resists: ["darkness", "ice"], immune: "earth" },
 	arachne: { weak: "fire", resists: ["earth", "wind"], immune: "darkness" },
@@ -46,6 +46,11 @@ const BOSS_NATURES = {
 	talos: { weak: "blunt", resists: ["wind", "ice"], immune: "fire" },
 	fenrir: { weak: "fire", resists: ["wind", "darkness"], immune: "ice" },
 	fafnir: { weak: "pierce", resists: ["earth", "wind"], immune: "fire" },
+	typhon: { weak: "water", resists: ["earth", "wind"], immune: "fire" },
+	leviathan: { weak: "lightning", resists: ["ice", "wind"], immune: "water" },
+	lindorm: { weak: "fire", resists: ["water", "wind"], immune: "ice" },
+	nidhogg: { weak: "light", resists: ["earth", "ice"], immune: "darkness" },
+	ladon: { weak: "slash", resists: ["water", "darkness"], immune: "earth" },
 	forerunner: { weak: "light", resists: ["wind", "earth"], immune: "darkness" },
 } as const satisfies Partial<Record<FoeSpecies, BossNature>>;
 

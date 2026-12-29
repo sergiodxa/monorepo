@@ -917,6 +917,64 @@ describe("the objects of a branch of magic", () => {
 		expect(plain.foe.action.kind).not.toBe("stagger");
 	});
 
+	test("the hammer of Etna bursts into fire with the last hit of its chain, and with no other", () => {
+		let around = (hits: number) => {
+			let { foe, game, rest } = fight(pieceNamed("etna"), { others: [{ x: 178, y: 90 }] });
+			for (let one = 0; one < hits; one++) tap(game, "right", 0.45);
+			return { burns: foe.burning > 0, reached: 500 - rest[0]!.life };
+		};
+		expect(around(1)).toEqual({ burns: false, reached: 0 });
+		expect(around(4).reached).toBeGreaterThan(0);
+		expect(around(4).burns).toBe(true);
+	});
+
+	test("the hide of Leviathan pushes everyone around whoever is wounded", () => {
+		let gone = (piece: Equipment) => {
+			let { foe, game } = fight(piece);
+			wounded(game);
+			run(game, 0.3);
+			return Math.hypot(foe.x - AHEAD.x, foe.y - AHEAD.y);
+		};
+		expect(gone(pieceNamed("hide"))).toBeGreaterThan(gone(unnamed("hide")) + 5);
+	});
+
+	test("the skin of Lindorm keeps whoever rolls through an attack from harm for a moment", () => {
+		let wounds = (piece: Equipment, seconds: number) => {
+			let { game } = fight(piece);
+			evade(game);
+			run(game, seconds);
+			game.strikeHero({ power: 999, direction: { x: 0, y: 1 } });
+			return game.hero.wounds;
+		};
+		expect(wounds(pieceNamed("slough"), 0.4)).toBe(0);
+		expect(wounds(unnamed("slough"), 0.4)).toBe(1);
+		expect(wounds(pieceNamed("slough"), UNIQUE.slough + 0.5)).toBe(1);
+	});
+
+	test("the root of Nidhogg makes spells harder on whoever has half of their life left", () => {
+		let left = (share: number) => (game: Game, boss: Foe) => {
+			boss.life = mindOf(boss).whole * share;
+			cast(game);
+		};
+		expect(gain("root", (game) => cast(game), { spell: "fireball" })).toBeCloseTo(UNIQUE.root);
+		let { foe, game } = fight(pieceNamed("root"), { spell: "fireball" });
+		left(1)(game, foe);
+		expect(foe.life).toBeLessThan(mindOf(foe).whole);
+	});
+
+	test("the golden apple of Ladon gives stamina and mana with each foe that falls", () => {
+		let after = (piece: Equipment) => {
+			let { foe, game } = fight(piece);
+			game.magic.mana = 1;
+			game.hero.stamina = 30;
+			fell(game, foe);
+			return { mana: game.magic.mana, stamina: game.hero.stamina };
+		};
+		let [apple, plain] = [after(pieceNamed("apple")), after(unnamed("apple"))];
+		expect(apple.mana - plain.mana).toBeCloseTo(UNIQUE.apple.mana);
+		expect(apple.stamina - plain.stamina).toBeCloseTo(UNIQUE.apple.stamina);
+	});
+
 	test("the mask of Agamemnon is for whoever does not see the character", () => {
 		let hidden = (game: Game, boss: Foe) => {
 			mindOf(boss).lost = 9;

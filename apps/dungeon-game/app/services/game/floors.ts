@@ -18,8 +18,8 @@ import {
 	stepOffFurniture,
 	TILE,
 } from "./floor";
-import { BOSS_OF } from "./foes/bosses";
 import { isFuriousOn } from "./foes/fury";
+import { guardOf, partyOf } from "./foes/guards";
 import { CAST } from "./foes/parties";
 import { placeHorde } from "./hordes/horde";
 import { stir } from "./stirring";
@@ -35,13 +35,15 @@ export function keyOf(floor: number, room: number): string {
  * playthrough, so a floor may be looked at before anybody walks it.
  */
 export function bareFloor(seed: number, { day, world }: Progress, floor: number): Room[] {
-	let rooms: Room[] = createFloor(seed, { day, floor, world, cast: CAST });
+	let guard = guardOf(seed, floor, world);
+	let cast = { ...CAST, bossPartyOf: () => partyOf(guard) };
+	let rooms: Room[] = createFloor(seed, { day, floor, world, cast });
 	for (let room of rooms) {
 		let boss = room.world?.boss ?? null;
 		if (boss === null) continue;
 		let isFurious = isFuriousOn(seed, world, floor);
 		let strength = { floor, strong: boss.variant, isFurious };
-		room.foes.push(createFoe(room.foes.length + 1, BOSS_OF[boss.stratum], boss, strength));
+		room.foes.push(createFoe(room.foes.length + 1, guard, boss, strength));
 	}
 	addHall(seed, floor, rooms);
 	return rooms;

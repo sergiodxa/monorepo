@@ -1,6 +1,6 @@
 <spoiler>
 
-Fafnir, the Dragon of the Treasure, only lives in [[The Abyss]]. It always guards the stairs at the end of its first {{world.DEPTHS.stratum}} floors, and some of those further down, with two [[enemies/red-whelp|red whelps]]. It has a life bar, and at half of it it roars and changes the way it fights.
+Fafnir, the Dragon of the Treasure, only lives in [[The Abyss]]. It always guards the stairs at the end of its first {{world.DEPTHS.stratum}} floors, and takes turns with five other dragons to guard those further down, with two [[enemies/red-whelp|red whelps]]. It has a life bar, and at half of it it roars and changes the way it fights.
 
 ## Attacks
 

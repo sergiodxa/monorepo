@@ -6,10 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { KingSpecies } from "~/app/services/game/kings/kinds";
 import type { StyleSpecies } from "~/app/services/game/styles/species";
 import type { FoeSpecies, WeaponKind } from "~/app/services/game/types";
 
+import { GUARDS } from "~/app/services/game/foes/bosses";
 import { isKing, KINGS } from "~/app/services/game/kings/kinds";
 import { STYLE_SPECIES } from "~/app/services/game/styles/species";
 
@@ -38,7 +40,7 @@ type Voice =
 	| "crook";
 
 /** The bosses that roar; whoever went before is a person, and sounds like their weapon. */
-type Roarer = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir" | "fafnir" | KingSpecies;
+type Roarer = GuardSpecies | KingSpecies;
 
 /** What the character strikes with, a bare fist included. */
 export type Striking = WeaponKind | "fists";
@@ -81,6 +83,11 @@ const VOICES: Readonly<Partial<Record<FoeSpecies, Voice>>> = {
 	talos: "golem",
 	fenrir: "wolf",
 	fafnir: "salamander",
+	typhon: "golem",
+	leviathan: "eel",
+	lindorm: "wolf",
+	nidhogg: "salamander",
+	ladon: "spider",
 };
 
 /** The species whose shot is an arrow, which sounds like one whoever lets it go. */
@@ -94,15 +101,7 @@ const ARCHERS: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
 ]);
 
 /** The bosses with a roar. */
-const ROARERS: ReadonlySet<FoeSpecies> = new Set<Roarer>([
-	"minotaur",
-	"arachne",
-	"hydra",
-	"talos",
-	"fenrir",
-	"fafnir",
-	...KINGS,
-]);
+const ROARERS: ReadonlySet<FoeSpecies> = new Set<Roarer>([...GUARDS, ...KINGS]);
 
 /** Whether a species is a boss with a roar. */
 function isRoarer(species: FoeSpecies): species is Roarer {

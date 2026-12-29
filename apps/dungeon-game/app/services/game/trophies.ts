@@ -16,14 +16,14 @@ import type { WorldProgress } from "./world/types";
 import { LAST_BLOW } from "./balance";
 import { FACINGS } from "./combat";
 import { isSolid } from "./floor";
-import { BOSS_OF, isGuard } from "./foes/bosses";
+import { isGuard } from "./foes/bosses";
 import { whoFollows } from "./foes/fury";
+import { guardOf } from "./foes/guards";
 import { signalOf } from "./foes/state";
 import { makeTrophy } from "./loot";
 import { leaveItem } from "./pack";
 import { canReturn } from "./weapons/hands";
 import { DEPTHS } from "./world/balance";
-import { bossRuleOf } from "./world/dungeon";
 
 /** What the last blow on a boss can be asked to be. */
 export type BlowKind = "charged" | "rolled" | "spell" | "behind" | "returned" | "daring";
@@ -44,6 +44,11 @@ export const TROPHIES: Readonly<Record<GuardSpecies, { blow: BlowKind; piece: Un
 	talos: { blow: "behind", piece: "nail" },
 	fenrir: { blow: "returned", piece: "gleipnir" },
 	fafnir: { blow: "daring", piece: "scale" },
+	typhon: { blow: "charged", piece: "etna" },
+	leviathan: { blow: "rolled", piece: "hide" },
+	lindorm: { blow: "behind", piece: "slough" },
+	nidhogg: { blow: "spell", piece: "root" },
+	ladon: { blow: "daring", piece: "apple" },
 };
 
 /** Whether the character has just finished a roll. */
@@ -121,7 +126,7 @@ export function trophyHintedBy(
 	let last = Math.max(0, deepest - 1);
 	for (let start = last - (last % DEPTHS.stratum); start >= 0; start -= DEPTHS.stratum) {
 		let floor = start + DEPTHS.stratum - 1;
-		let species = BOSS_OF[bossRuleOf(seed, floor, world)];
+		let species = guardOf(seed, floor, world);
 		if (whoFollows(floor, away) === adventurer && !world.trophies.includes(species)) return species;
 	}
 	return null;

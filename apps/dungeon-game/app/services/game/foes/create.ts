@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { BarLimits } from "../kings/reign";
 import type { Foe, FoeSpecies, Vector } from "../types";
 
 import { FOE_SHIELD, STRONG } from "../balance";
@@ -19,6 +20,7 @@ import { hasBar, isBoss } from "./bosses";
 import { mightAt, protectionAt, toughnessAt } from "./depth";
 import { isLone } from "./guardian";
 import { createMind } from "./mind";
+import { isNamedDragon, WEIGHT } from "./named-dragons";
 import { SPECIES } from "./species";
 
 /** What makes a foe different from the rest of its species. */
@@ -38,6 +40,12 @@ const FIRST: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>(["skeleton", "archer"
 
 /** How much the armor of a boss, a wanderer and a guardian wears, against a common foe's: only a long fight wears it out. */
 const LASTING_WEAR = 0.3;
+
+/** What one that waits deep multiplies its power by and how its bar gives way, or null for one its floor alone decides. */
+function weightOf(species: FoeSpecies, floor: number): (BarLimits & { might: number }) | null {
+	if (isKing(species)) return reignAt(floor);
+	return isNamedDragon(species) ? WEIGHT : null;
+}
 
 /**
  * A foe standing where it waits. Armor of the species met after the first ones wears by the share of it
@@ -60,7 +68,7 @@ export function createFoe(
 	let armor = { protection, condition: 1, ...(FIRST.has(species) ? {} : { wear }) };
 	let wounds = stats.life + (strong && !isSteady ? STRONG.wounds - 1 : 0);
 	let life = hasBar(species) ? stats.life * tougher : wounds;
-	let reign = isKing(species) ? reignAt(floor) : null;
+	let reign = weightOf(species, floor);
 	let foe: Foe = {
 		id,
 		species,

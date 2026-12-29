@@ -41,7 +41,7 @@ Tampoco se rompen nunca: como una pieza mítica, gastada solo pierde fuerza.
 
 {{table trophies}}
 
-Cada una tiene su página, con el golpe que pide: [[Cuernos de Asterión]], [[Manto de Aracne]], [[Báculo de Lerna]], [[Clavo de Talos]], [[Gleipnir]] y [[Escama de Fafnir]].
+Cada una tiene su página, con el golpe que pide: [[Cuernos de Asterión]], [[Manto de Aracne]], [[Báculo de Lerna]], [[Clavo de Talos]], [[Gleipnir]], [[Escama de Fafnir]], [[Martillo del Etna]], [[Cuero de Leviatán]], [[Piel de Lindorm]], [[Raíz de Nidhogg]] y [[Manzana de oro de Ladón]].
 
 </spoiler>
 

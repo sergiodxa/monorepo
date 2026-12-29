@@ -410,12 +410,12 @@ export function isBossBack(world: WorldProgress, floor: number, day: number): bo
 	return fallen === undefined || day - fallen.day >= BOSS.away;
 }
 
-/** The share of the strata of the Abyss, after the first one, that its own boss guards. */
-const OWN_BOSS = 1 / 3;
+/** The share of the strata of the Abyss, after the first one, that one of its own bosses guards. */
+const OWN_BOSS = 2 / 3;
 
 /**
- * The rule whose boss guards a floor: its stratum's, or one of the two an Abyss floor mixes. The Abyss has a boss of its
- * own as well, which always guards the end of its first stratum and some of the rest.
+ * The rule whose boss guards a floor: its stratum's, or one of the two an Abyss floor mixes. The Abyss has bosses of its
+ * own as well, which always guard the end of its first stratum and most of the rest.
  */
 export function bossRuleOf(seed: number, floor: number, world: WorldProgress): BossRule {
 	let { id, rules } = stratumOf(seed, floor, world);

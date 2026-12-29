@@ -212,6 +212,11 @@ export default {
 		talos: "the Bronze Giant",
 		fenrir: "the Wolf of the Long Winter",
 		fafnir: "the Dragon of the Treasure",
+		typhon: "the Dragon Who Carries a Volcano",
+		leviathan: "the Dragon of the Deep Sea",
+		lindorm: "the Serpent of the First Snow",
+		nidhogg: "the Dragon Who Gnaws the Root",
+		ladon: "the Keeper of the Golden Apples",
 		"goblin-king": "who rules with a horn",
 		lich: "who never lets the bones rest",
 		"rat-king": "who squeals and is never alone",
@@ -241,6 +246,16 @@ export default {
 			"Nothing bites Fenrir harder than his own bite. Give him the last one back. And if you hold nothing to do it with, roll through it and hit at once.",
 		fafnir:
 			"Fafnir never fears whoever waits for him to finish. Hit him the last time while he breathes in, and he will respect you.",
+		typhon:
+			"Typhon has carried a volcano on his back since they threw it at him. Give him a blow as heavy as that one: charge the last.",
+		leviathan:
+			"Nobody ever caught Leviathan standing still. Land the last hit right as you come out of a roll, wet as you are.",
+		lindorm:
+			"Lindorm leaves the old skin behind, and it only opens along the back. End it from there.",
+		nidhogg:
+			"Nidhogg has gnawed that root for so long that no steel scares him. Magic does. Keep some mana for the end.",
+		ladon:
+			"One of Ladon's heads always watches you. Hit it the last time when they are all busy, about to bite.",
 	},
 	/** What an adventurer says of a boss that is back: how it fights from half of its life on. */
 	bosses: {
@@ -273,6 +288,31 @@ export default {
 			same: "Fafnir is back on floor {$floor}. At half his life he calls two whelps, and breathes cold and venom, like before.",
 			furious:
 				"Fafnir is back on floor {$floor}, and in a rage. At half his life his breaths come one after another. Wait until he tires.",
+		},
+		typhon: {
+			same: "Typhon is back on floor {$floor}. At half his life the volcano on his back wakes up, like before.",
+			furious:
+				"Typhon is back on floor {$floor}, and in a rage. At half his life his fists come three in a row, the last one the widest. Hit him after it.",
+		},
+		leviathan: {
+			same: "Leviathan is back on floor {$floor}. At half its life the water turns and pulls you to its jaws, like before.",
+			furious:
+				"Leviathan is back on floor {$floor}, and in a rage. At half its life it comes up twice in a row and sends the tide. After that, it rests.",
+		},
+		lindorm: {
+			same: "Lindorm is back on floor {$floor}. At half its life it closes a ring of ice around you, like before. Get out of the middle.",
+			furious:
+				"Lindorm is back on floor {$floor}, and in a rage. At half its life it crosses the room three times without a stop. Wait for the third.",
+		},
+		nidhogg: {
+			same: "Nidhogg is back on floor {$floor}. At half his life he brings the night, like before. Light helps.",
+			furious:
+				"Nidhogg is back on floor {$floor}, and in a rage. At half his life he bites twice and the roots go after you. Keep moving until they end.",
+		},
+		ladon: {
+			same: "Ladon is back on floor {$floor}. At half his life a garden grows around you and the apples fall, like before.",
+			furious:
+				"Ladon is back on floor {$floor}, and in a rage. At half his life five heads bite one after another, and then they tangle. That is your moment.",
 		},
 	},
 	/** What an adventurer says about a floor they know. */
@@ -365,6 +405,11 @@ export default {
 		talos: { one: "Talos", many: "Taloses", gender: "n" },
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "n" },
 		fafnir: { one: "Fafnir", many: "Fafnirs", gender: "n" },
+		typhon: { one: "Typhon", many: "Typhons", gender: "n" },
+		leviathan: { one: "Leviathan", many: "Leviathans", gender: "n" },
+		lindorm: { one: "Lindorm", many: "Lindorms", gender: "n" },
+		nidhogg: { one: "Nidhogg", many: "Nidhoggs", gender: "n" },
+		ladon: { one: "Ladon", many: "Ladons", gender: "n" },
 		forerunner: { one: "forerunner", many: "forerunners", gender: "n" },
 		...SPECIES_TEXTS,
 		"goblin-king": { one: "goblin king", many: "goblin kings", gender: "n" },

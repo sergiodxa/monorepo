@@ -744,7 +744,19 @@ export const WEAKNESS = {
  * cost another foe. `finer` is what each wound past the first adds to a hit, for what takes several.
  */
 export const BOSS_BAR = {
-	life: { minotaur: 9, arachne: 9, hydra: 9, talos: 11, fenrir: 9, fafnir: 12 },
+	life: {
+		minotaur: 9,
+		arachne: 9,
+		hydra: 9,
+		talos: 11,
+		fenrir: 9,
+		fafnir: 12,
+		typhon: 11.5,
+		leviathan: 12,
+		lindorm: 11,
+		nidhogg: 12,
+		ladon: 12,
+	},
 	turns: 0.5,
 	most: 0.2,
 	ailing: 0.07,
@@ -995,6 +1007,16 @@ export const UNIQUE = {
 	phaistos: { radius: 30, lasts: 0.4 },
 	/** Seconds the foes around freeze when the character rolls through an attack, and how far that reaches, in pixels. */
 	scale: { stun: 0.9, radius: 80 },
+	/** The share of the last hit of a chain of the hammer of Etna that reaches everyone around as fire, and the seconds it burns for. */
+	etna: { share: 1, burn: 2 },
+	/** How hard whoever wounds the hide of Leviathan and everyone around is pushed, against a plain hit, and how far that reaches, in pixels. */
+	hide: { push: 2, radius: 90 },
+	/** Seconds nothing can hurt the character for after rolling through an attack in the skin Lindorm shed. */
+	slough: 1.2,
+	/** The power of a spell on a foe with half of its life or less, with the root Nidhogg gnawed. */
+	root: 1.4,
+	/** The stamina and the mana each foe the character takes down gives back with the apple of Ladon. */
+	apple: { stamina: 15, mana: 3 },
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

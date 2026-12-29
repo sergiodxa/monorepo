@@ -41,7 +41,7 @@ They never break either: like a mythic piece, a worn one only gets weaker.
 
 {{table trophies}}
 
-Each one has its page, with the blow it asks for: [[Horns of Asterion]], [[Arachne's mantle]], [[Staff of Lerna]], [[Nail of Talos]], [[Gleipnir]] and [[Scale of Fafnir]].
+Each one has its page, with the blow it asks for: [[Horns of Asterion]], [[Arachne's mantle]], [[Staff of Lerna]], [[Nail of Talos]], [[Gleipnir]], [[Scale of Fafnir]], [[Hammer of Etna]], [[Hide of Leviathan]], [[Skin of Lindorm]], [[Root of Nidhogg]] and [[Golden Apple of Ladon]].
 
 </spoiler>
 

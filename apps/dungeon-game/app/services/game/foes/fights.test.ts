@@ -19,6 +19,8 @@ import { STRATA } from "../world/types";
 
 import { BOSS_OF, isBoss } from "./bosses";
 import { isHomeless, isLone, makeOf } from "./guardian";
+import { partyOf } from "./guards";
+import { NAMED_DRAGONS } from "./named-dragons";
 import { bossPartyOf } from "./parties";
 import { SPECIES as STATS } from "./species";
 import { WANDERERS } from "./wanderers";
@@ -34,6 +36,9 @@ const PATIENCE = 30_000;
 
 /** The first floor of the first and the last stratum, and one of the Abyss. */
 const FLOORS = [1, 61, 80];
+
+/** The floors of the Abyss a dragon with a name can guard first. */
+const DEEP_FLOORS = [104, 134];
 
 /** The first and the last floor a boss guards before the Abyss. */
 const BOSS_FLOORS = [14, 74];
@@ -104,6 +109,20 @@ describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {
 
 		expect(play(party, floor).won).toBeGreaterThanOrEqual(0.5);
 	});
+});
+
+describe.each(DEEP_FLOORS)("at the end of floor %i", (floor) => {
+	test.each(NAMED_DRAGONS)(
+		"%s is beaten most of the time, alone and with its whelps",
+		(species) => {
+			let { seconds, won } = play([species], floor, { count: FIGHTS.boss });
+
+			expect(won).toBeGreaterThanOrEqual(0.75);
+			expect(seconds).toBeGreaterThan(8);
+			expect(play(partyOf(species), floor).won).toBeGreaterThanOrEqual(0.5);
+		},
+		PATIENCE,
+	);
 });
 
 describe("the guardian of a cleared floor", () => {

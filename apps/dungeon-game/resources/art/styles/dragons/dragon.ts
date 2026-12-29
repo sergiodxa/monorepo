@@ -9,21 +9,11 @@
 import type { DragonColor } from "~/app/services/game/styles/dragons/colors";
 
 import type { Moment } from "../../creatures/creature";
-import type { Box, Point, Shape } from "../../creatures/figure";
+import type { Figure, Point, Shape } from "../../creatures/figure";
 import type { StyleCreature } from "../look";
 
-import {
-	ball,
-	choose,
-	curve,
-	Figure,
-	flat,
-	limb,
-	shaped,
-	GIANT,
-	marginOf,
-	paint,
-} from "../../creatures/figure";
+import { ball, choose, curve, flat, limb, shaped } from "../../creatures/figure";
+import { LargeFigure } from "../../creatures/large-figure";
 
 import type { Breed, Place } from "./breeds";
 
@@ -41,99 +31,15 @@ const SIZE = {
 } as const;
 const FEET: Point = [Math.round(FLOOR[0] * SCALE), Math.round(FLOOR[1] * SCALE)];
 
-/** Shapes painted together, the key of their outline, and the neck they grow from as part of the head. */
-interface Piece {
-	shapes: ReadonlyArray<Shape>;
-	edge: string | null;
-	neck: Point | null;
-}
-
-/** The space that holds every one of some shapes, in measures. */
-function boxOf(shapes: ReadonlyArray<Shape>): Box {
-	let boxes = shapes.flatMap(({ box }) => box ?? []);
-	return {
-		left: Math.min(...boxes.map(({ left }) => left)),
-		top: Math.min(...boxes.map(({ top }) => top)),
-		right: Math.max(...boxes.map(({ right }) => right)),
-		bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-	};
-}
-
-/**
- * A figure that takes its shapes in measures and paints them large. Each piece is painted in a window as small as itself,
- * which is what keeps something of this size quick to draw.
- */
-class LargeFigure extends Figure {
-	#pieces: Piece[] = [];
-	#neck: Point | null = null;
-	/** The parts that change with its color. */
+/** The figure of a dragon, which carries the parts that change with its color. */
+class DragonFigure extends LargeFigure {
 	readonly breed: Breed;
 
 	/** Starts empty, for a dragon of one color. */
 	constructor(breed: Breed) {
-		super(SIZE.width, SIZE.height);
+		super({ ...SIZE, scale: SCALE });
 		this.breed = breed;
 	}
-
-	/** Draws shapes as one piece with an outline. */
-	override draw(...shapes: ReadonlyArray<Shape>): this {
-		this.#pieces.push({ shapes, edge: "o", neck: this.#neck });
-		return this;
-	}
-
-	/** Draws shapes that lie on a surface. */
-	override mark(...shapes: ReadonlyArray<Shape>): this {
-		this.#pieces.push({ shapes, edge: null, neck: this.#neck });
-		return this;
-	}
-
-	/** Takes what is drawn inside as the head, which grows from its neck. */
-	override head(neck: Point, draw: () => void): this {
-		this.#neck = neck;
-		draw();
-		this.#neck = null;
-		return this;
-	}
-
-	/** The whole drawing with its margin. */
-	override grid(isGiant = false): string[] {
-		let margin = marginOf(isGiant);
-		let keys = Array.from({ length: this.height + margin * 2 }, () =>
-			Array.from({ length: this.width + margin * 2 }, () => "."),
-		);
-		for (let piece of this.#pieces) paintPiece(keys, piece, margin, isGiant);
-		return keys.map((row) => row.join(""));
-	}
-}
-
-/** Paints a piece over the rows of a picture, through a window that leaves one pixel around it for its outline. */
-function paintPiece(
-	keys: string[][],
-	{ edge, neck, shapes }: Piece,
-	margin: number,
-	isGiant: boolean,
-): void {
-	let size = SCALE * (isGiant && neck !== null ? GIANT : 1);
-	let [neckX, neckY] = neck ?? [0, 0];
-	let [startX, startY] = [margin + neckX * (SCALE - size), margin + neckY * (SCALE - size)];
-	let box = boxOf(shapes);
-	let left = Math.max(0, Math.floor(startX + box.left * size) - 1);
-	let top = Math.max(0, Math.floor(startY + box.top * size) - 1);
-	let right = Math.min(keys[0]!.length, Math.ceil(startX + box.right * size) + 1);
-	let bottom = Math.min(keys.length, Math.ceil(startY + box.bottom * size) + 1);
-	if (right <= left || bottom <= top) return;
-	let part = Array.from({ length: bottom - top }, () =>
-		Array.from({ length: right - left }, () => ""),
-	);
-	paint(part, shapes, {
-		edge,
-		placeOf: (column, row) => [
-			(left + column + 0.5 - startX) / size,
-			(top + row + 0.5 - startY) / size,
-		],
-	});
-	for (let [row, line] of part.entries())
-		for (let [column, key] of line.entries()) if (key !== "") keys[top + row]![left + column] = key;
 }
 
 /** The bones of a wing: where it grows from, its wrist, the ends of its fingers, and where it joins the body again. */
@@ -161,7 +67,7 @@ function effortOf({ isHurt, thrust }: Moment): { drawn: number; struck: number }
 
 /** A wing: one sheet of skin between thick bones, with a claw at its wrist. */
 function drawWing(
-	figure: LargeFigure,
+	figure: DragonFigure,
 	{ end, fingers, root, wrist }: Wing,
 	skin: string,
 	bone: string,
@@ -199,7 +105,7 @@ function bendOf(places: ReadonlyArray<Point>): Point[] {
 }
 
 /** Large plates that stand along its back, as many as places. */
-function drawSpines(figure: LargeFigure, places: ReadonlyArray<Point>, lean: number): void {
+function drawSpines(figure: DragonFigure, places: ReadonlyArray<Point>, lean: number): void {
 	figure.draw(
 		...places.flatMap(([x, y]) => {
 			let on: Place = (along, out) => [x + along, y + 3 - out];
@@ -220,7 +126,7 @@ const LEGS: Readonly<Record<Limb, { out: readonly [number, number]; radii: reado
 
 /** A leg with a heavy thigh, a thin joint and a wide paw with three claws. */
 function drawLeg(
-	figure: LargeFigure,
+	figure: DragonFigure,
 	hip: Point,
 	foot: Point,
 	[kind, side]: readonly [Limb, number],
@@ -298,7 +204,7 @@ function jawsOf({ isHurt, isTired, thrust }: Moment): Jaws {
 }
 
 /** The head from the side: a great skull with one swept horn on each side and a jaw as long as a person. */
-function drawSideHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void {
+function drawSideHead(figure: DragonFigure, [x, y]: Point, moment: Moment): void {
 	let { gape, pitch } = jawsOf(moment);
 	let isShut = moment.isHurt || moment.isTired;
 	let angle = (-pitch * Math.PI) / 180;
@@ -391,7 +297,7 @@ function wingsOf(moment: Moment, sunk: number): readonly [far: Wing, near: Wing]
 }
 
 /** Its tail along some places, as thick as a leg, with the end of its breed. */
-function drawTail(figure: LargeFigure, places: ReadonlyArray<Point>): void {
+function drawTail(figure: DragonFigure, places: ReadonlyArray<Point>): void {
 	let line = curve(places).filter((_, index) => index % 3 === 0);
 	let [before, end] = [line.at(-2)!, line.at(-1)!];
 	let [dx, dy] = [end[0] - before[0], end[1] - before[1]];
@@ -434,7 +340,7 @@ function finsOf(breed: Breed, line: ReadonlyArray<Point>, tall: number, way: num
 }
 
 /** The neck from the side: as thick as the chest it leaves, and thin under the jaw, with plates down its throat. */
-function drawNeck(figure: LargeFigure, places: ReadonlyArray<Point>): void {
+function drawNeck(figure: DragonFigure, places: ReadonlyArray<Point>): void {
 	let line = bendOf(places);
 	let last = line.length - 1;
 	let front = line.slice(0, -1).map(([x, y], index): Point => {
@@ -454,7 +360,7 @@ function drawNeck(figure: LargeFigure, places: ReadonlyArray<Point>): void {
 }
 
 /** The trunk from the side: a barrel of a chest that swells as it breathes in, over a plated belly. */
-function drawTrunk(figure: LargeFigure, push: number, y: number, drawn: number): void {
+function drawTrunk(figure: DragonFigure, push: number, y: number, drawn: number): void {
 	let belly = [at(-10, 14 - y), at(0, 13.6 - y), at(9, 15 - y), at(16, 20 - y), at(18, 27 - y)];
 	let glow = drawn > 0 ? [ball(...at(15 + push, 28 - y), 5 * drawn, 5 * drawn, "y")] : [];
 	drawSpines(figure, [at(-20 + push, 33 - y), at(-9 + push, 37 - y)], 3);
@@ -471,7 +377,7 @@ function drawTrunk(figure: LargeFigure, push: number, y: number, drawn: number):
 }
 
 /** It from the side. */
-function drawSide(figure: LargeFigure, moment: Moment): void {
+function drawSide(figure: DragonFigure, moment: Moment): void {
 	let { isHurt, isTired, sink, step } = moment;
 	let { drawn, struck } = effortOf(moment);
 	let y = sink + (isTired ? 2 : 0);
@@ -497,7 +403,7 @@ function drawSide(figure: LargeFigure, moment: Moment): void {
 }
 
 /** Both wings from the front or from behind, open and mirrored. */
-function drawWings(figure: LargeFigure, moment: Moment, sunk: number): void {
+function drawWings(figure: DragonFigure, moment: Moment, sunk: number): void {
 	let { struck } = effortOf(moment);
 	let isBack = moment.view === "up";
 	let lift = liftOf(moment);
@@ -515,14 +421,14 @@ function drawWings(figure: LargeFigure, moment: Moment, sunk: number): void {
 }
 
 /** The horn and the frill of one side of its head, from the front or from behind. */
-function drawCrest(figure: LargeFigure, [x, y]: Point, side: number): void {
+function drawCrest(figure: DragonFigure, [x, y]: Point, side: number): void {
 	let on: Place = (across, down) => [x + side * across, y + down];
 	figure.draw(...figure.breed.ruff(on));
 	figure.draw(...figure.breed.lyre(on, side < 0 ? "iI" : "I"));
 }
 
 /** The jaw from the front, with the breath already in the throat when it lets it out. */
-function drawMaw(figure: LargeFigure, [x, y]: Point, gape: number, isLit: boolean): void {
+function drawMaw(figure: DragonFigure, [x, y]: Point, gape: number, isLit: boolean): void {
 	figure.draw(
 		ball(x, y + 9 + gape * 0.7, 8, 4 + gape * 0.5, "bc"),
 		ball(x, y + 8.6 + gape * 0.6, 6, 2 + gape * 0.5, "r"),
@@ -531,7 +437,7 @@ function drawMaw(figure: LargeFigure, [x, y]: Point, gape: number, isLit: boolea
 }
 
 /** The head from the front: a broad brow and a heavy snout between horns that open like a lyre. */
-function drawFrontHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void {
+function drawFrontHead(figure: DragonFigure, [x, y]: Point, moment: Moment): void {
 	let { gape } = jawsOf(moment);
 	let isShut = moment.isHurt || moment.isTired;
 	for (let side of [-1, 1]) drawCrest(figure, [x, y], side);
@@ -567,7 +473,7 @@ function drawFrontHead(figure: LargeFigure, [x, y]: Point, moment: Moment): void
 }
 
 /** The chest and the throat from the front, plated, which swell and shine as it breathes in. */
-function drawChest(figure: LargeFigure, head: Point, sunk: number, drawn: number): void {
+function drawChest(figure: DragonFigure, head: Point, sunk: number, drawn: number): void {
 	let puff = drawn * 2;
 	let base = at(0, 31 - sunk);
 	let plates = [12, 18, 24, 30, 36, 42].map((up) => at(0, up - sunk));
@@ -585,7 +491,7 @@ function drawChest(figure: LargeFigure, head: Point, sunk: number, drawn: number
 }
 
 /** It from the front: the plates of its throat and belly under a head that hangs over whoever looks. */
-function drawDown(figure: LargeFigure, moment: Moment): void {
+function drawDown(figure: DragonFigure, moment: Moment): void {
 	let { isTired, sink, step } = moment;
 	let { drawn, struck } = effortOf(moment);
 	let y = sink + (isTired ? 2 : 0);
@@ -614,7 +520,7 @@ function drawDown(figure: LargeFigure, moment: Moment): void {
 }
 
 /** The head from behind; its snout shows past it when it burns. */
-function drawBackHead(figure: LargeFigure, [x, y]: Point, { thrust }: Moment): void {
+function drawBackHead(figure: DragonFigure, [x, y]: Point, { thrust }: Moment): void {
 	if (thrust > 0)
 		figure.draw(
 			limb(
@@ -632,7 +538,7 @@ function drawBackHead(figure: LargeFigure, [x, y]: Point, { thrust }: Moment): v
 }
 
 /** It from behind: the wings on its back, a row of plates, and the tail coming toward whoever looks. */
-function drawUp(figure: LargeFigure, moment: Moment): void {
+function drawUp(figure: DragonFigure, moment: Moment): void {
 	let { isTired, sink, step } = moment;
 	let { drawn, struck } = effortOf(moment);
 	let y = sink + (isTired ? 2 : 0);
@@ -669,7 +575,7 @@ function drawUp(figure: LargeFigure, moment: Moment): void {
 }
 
 /** It on the floor: its neck laid ahead of it, its eyes shut, and a wing over its side like a tent come down. */
-function drawFallen(figure: LargeFigure, moment: Moment): void {
+function drawFallen(figure: DragonFigure, moment: Moment): void {
 	let still: Moment = { ...moment, isHurt: false, isTired: true, thrust: 0 };
 	let far: Wing = {
 		root: at(4, 20),
@@ -698,7 +604,7 @@ function drawFallen(figure: LargeFigure, moment: Moment): void {
 
 /** Draws it in a moment. */
 function drawDragon(moment: Moment, breed: Breed): Figure {
-	let figure = new LargeFigure(breed);
+	let figure = new DragonFigure(breed);
 	let isDown = moment.pose === "fall" && moment.frame === 1;
 	let draw = isDown ? drawFallen : { down: drawDown, side: drawSide, up: drawUp }[moment.view];
 	draw(figure, moment);

@@ -14,7 +14,12 @@ import { fafnir } from "./bosses/fafnir";
 import { fenrir } from "./bosses/fenrir";
 import { forerunner } from "./bosses/forerunner";
 import { minotaur, talos } from "./bosses/giants";
+import { ladon } from "./bosses/ladon";
+import { leviathan } from "./bosses/leviathan";
+import { lindorm } from "./bosses/lindorm";
 import { arachne, hydra } from "./bosses/monsters";
+import { nidhogg } from "./bosses/nidhogg";
+import { typhon } from "./bosses/typhon";
 import { castor } from "./castor";
 import { groveBear, groveHawk, groveStag, groveWolf } from "./companions";
 import { cyclops } from "./cyclops";
@@ -97,6 +102,11 @@ export const CREATURES = {
 	talos,
 	fenrir,
 	fafnir,
+	typhon,
+	leviathan,
+	lindorm,
+	nidhogg,
+	ladon,
 	forerunner,
 	"living-armor": livingArmor,
 	cyclops,

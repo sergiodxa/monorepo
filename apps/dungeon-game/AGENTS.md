@@ -62,6 +62,8 @@ ones say how the game does it today, which playtesting may still change.
   Texts say "who rules", so they fit a queen as well.
 - A floor a king has taken is one more thing that stirs (`economy/taken.ts` says when, `kings/taken.ts` who holds its rooms and how they
   fill again), with no end but the fall of its king. Whatever else stirs asks for floors where nothing does.
+- A dragon that guards the stairs of the Abyss has its fight in `foes/named-dragons.ts` and its drawing in `resources/art/creatures/bosses/`,
+  put together from `great.ts`. `ABYSS_GUARDS` in `foes/guards.ts` lists them and says who waits on each boss floor: ask `guardOf` and `partyOf`, never `BOSS_OF.abyss`.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
   seed stays the one it was; `strikeWithDetail` hurts the character, allies and foes alike.
 - A monster is a file named after it in the engine folder of its style (`defineMonster`: moves, weakness, spoils, kind

@@ -1,6 +1,6 @@
 <spoiler>
 
-Fafnir, el dragón del tesoro, vive solo en [[El Abismo]]. Siempre cuida la escalera al final de sus primeros {{world.DEPTHS.stratum}} pisos, y algunas de las que hay más abajo, con dos [[enemies/red-whelp|crías rojas]]. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
+Fafnir, el dragón del tesoro, vive solo en [[El Abismo]]. Siempre cuida la escalera al final de sus primeros {{world.DEPTHS.stratum}} pisos, y más abajo se turna con otros cinco dragones para cuidar las demás, con dos [[enemies/red-whelp|crías rojas]]. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 

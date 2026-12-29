@@ -8,10 +8,9 @@
 
 import type { Progress } from "../types";
 
-import { BOSS_OF } from "../foes/bosses";
+import { guardOf } from "../foes/guards";
 import { SPECIES } from "../types";
 import { DEPTHS } from "../world/balance";
-import { bossRuleOf } from "../world/dungeon";
 
 import type { Bestiary } from "./state";
 
@@ -36,7 +35,7 @@ export function bestiaryFrom(seed: number, progress: Proof): Bestiary {
 	}
 	for (let { species } of findings) meetSpecies(bestiary, species, null);
 	for (let { floor } of world.bosses) {
-		meetSpecies(bestiary, BOSS_OF[bossRuleOf(seed, floor, world)], floor).beaten++;
+		meetSpecies(bestiary, guardOf(seed, floor, world), floor).beaten++;
 	}
 	for (let species of world.trophies) {
 		let page = meetSpecies(bestiary, species, null);

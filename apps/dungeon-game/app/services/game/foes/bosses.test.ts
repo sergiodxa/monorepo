@@ -19,7 +19,7 @@ import { GODS } from "../types";
 import type { BossSpecies } from "./bosses";
 
 import { phasesOf, styleOf } from "./adventurer";
-import { BOSS_OF, BOSSES, hasBar, isBoss } from "./bosses";
+import { BOSS_OF, BOSSES, GUARDS, hasBar, isBoss } from "./bosses";
 import { createFoe } from "./create";
 import { mindOf } from "./mind";
 import { SPECIES } from "./species";
@@ -106,7 +106,7 @@ describe.each(NAMES.filter(hasBar))("the life bar of %s", (species) => {
 		let boss = firstFoe(game);
 		run(game, 0.1);
 		boss.shield = null;
-		for (let hit = 0; hit < 9; hit++) wound(game, boss);
+		for (let hit = 0; hit < 12; hit++) wound(game, boss);
 		expect(barOf(boss)).toBe(BOSS_BAR.turns);
 		expect(phaseOf(boss)).toBe(0);
 
@@ -139,7 +139,7 @@ test("no other foe has a life bar", () => {
 	let barred = SPECIES_NAMES.filter((species) => {
 		return barOf(createFoe(1, species, { x: 0, y: 0 })) !== null;
 	});
-	expect(new Set(barred)).toEqual(new Set([...Object.values(BOSS_OF), ...KINGS]));
+	expect(new Set(barred)).toEqual(new Set([...GUARDS, ...KINGS]));
 });
 
 describe("the Minotaur", () => {

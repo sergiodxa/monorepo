@@ -189,5 +189,10 @@ export default {
 		acrisius: "Disco de Perseo",
 		phaistos: "Disco de Festos",
 		scale: "Escama de Fafnir",
+		etna: "Martillo del Etna",
+		hide: "Cuero de Leviatán",
+		slough: "Piel de Lindorm",
+		root: "Raíz de Nidhogg",
+		apple: "Manzana de oro de Ladón",
 	},
 };

@@ -10,12 +10,13 @@
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent, SpellField, SpellZone } from "~/app/services/game/magic/field";
 import type { SpellId } from "~/app/services/game/magic/spells";
-import type { Foe, GameEvent, Room, Vector } from "~/app/services/game/types";
+import type { Foe, FoeSpecies, GameEvent, Room, Vector } from "~/app/services/game/types";
 import type { SpikeState } from "~/app/services/game/world/traps";
 
 import { TILE } from "~/app/services/game/floor";
 import { isTired } from "~/app/services/game/foes";
-import { bossPartyOf } from "~/app/services/game/foes/parties";
+import { isGuard } from "~/app/services/game/foes/bosses";
+import { partyOf } from "~/app/services/game/foes/guards";
 import { HANDS } from "~/app/services/game/items";
 import { isCalling } from "~/app/services/game/kings/court";
 import { isLit } from "~/app/services/game/magic/branches/runes/craft";
@@ -97,16 +98,16 @@ function weaponSounds({ progress: { gear } }: Game): SoundName[] {
 	return hasPair(gear) ? [...names, "parry-short"] : names;
 }
 
+/** The bosses that break the pillars of their room. */
+const BREAKERS: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>(["minotaur", "nidhogg"]);
+
 /** The sounds of whoever is in a room, and of those a boss can call to it. */
 function roomSounds(room: Room): SoundName[] {
 	let { foes, world } = room;
-	let boss = world?.boss ?? null;
-	let species = [
-		...foes.map((foe) => foe.species),
-		...(boss === null ? [] : bossPartyOf(boss.stratum)),
-	];
+	let present = foes.map((foe) => foe.species);
+	let species = [...present, ...present.filter(isGuard).flatMap(partyOf)];
 	let names = [...new Set(species)].flatMap(soundsOfSpecies);
-	if (boss?.stratum === "caves") names.push("pillar-break");
+	if (species.some((one) => BREAKERS.has(one))) names.push("pillar-break");
 	if (world?.kind === "threshold") names.push("great-door");
 	names.push(...detailSounds(room));
 	return names;

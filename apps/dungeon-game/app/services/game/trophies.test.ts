@@ -140,6 +140,17 @@ const BLOWS: Readonly<Record<Exclude<GuardSpecies, "fenrir">, (game: Game, boss:
 		boss.action = { kind: "windup", move: "fafnir-fire", time: 0, aim: { x: 0, y: 1 } };
 		press(game, "right", 0.05);
 	},
+	typhon: charge,
+	leviathan: (game, boss) => rollAndHit(game, boss),
+	lindorm: (game, boss) => {
+		boss.facing = "up";
+		press(game, "right", 0.05);
+	},
+	nidhogg: (game) => cast(game),
+	ladon: (game, boss) => {
+		boss.action = { kind: "windup", move: "ladon-spit", time: 0, aim: { x: 0, y: 1 } };
+		press(game, "right", 0.05);
+	},
 };
 
 /** The species whose blow stands still for the character. */
@@ -395,7 +406,7 @@ describe("the hint of an adventurer", () => {
 	test("reaches every boss between all of them", () => {
 		let told = new Set<string>();
 		for (let trophies: GuardSpecies[] = []; told.size < GUARDS.length;) {
-			let now = hints(200, trophies).filter((species) => species !== null);
+			let now = hints(600, trophies).filter((species) => species !== null);
 			expect(now.length).toBeGreaterThan(0);
 			trophies = [...trophies, ...now];
 			for (let one of now) told.add(one);

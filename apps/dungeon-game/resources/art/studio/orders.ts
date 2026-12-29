@@ -40,6 +40,11 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	hydra: ["phase"],
 	fenrir: ["phase"],
 	fafnir: ["phase"],
+	typhon: ["phase"],
+	leviathan: ["phase"],
+	lindorm: ["phase"],
+	nidhogg: ["phase"],
+	ladon: ["phase"],
 	talos: ["phase", "isBare"],
 	forerunner: ["phase", "isBare", "weapon"],
 };

@@ -13,11 +13,11 @@ import type { WorldProgress } from "../world/types";
 
 import { inTurn } from "../economy/state";
 import { DEPTHS } from "../world/balance";
-import { bossRuleOf, isBossBack } from "../world/dungeon";
+import { isBossBack } from "../world/dungeon";
 
 import type { GuardSpecies } from "./bosses";
 
-import { BOSS_OF } from "./bosses";
+import { guardOf } from "./guards";
 
 /** How often a boss that is back is furious. */
 const FURY = 0.5;
@@ -59,7 +59,7 @@ export function returnKnownBy(
 	let floor = Math.max(...floors);
 	return {
 		floor,
-		species: BOSS_OF[bossRuleOf(seed, floor, world)],
+		species: guardOf(seed, floor, world),
 		isFurious: isFuriousOn(seed, world, floor),
 	};
 }
