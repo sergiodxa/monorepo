@@ -1441,6 +1441,59 @@ the adventurers, as with the others (all of this is built and proposed):
 | Nidhogg   | Runs through the pillars until a wall stuns him, calls roots, breathes the night | Light; darkness  | A scepter whose spells hit harder on whoever has half of their life or less; a spell        |
 | Ladon     | Five heads that bite in turn, venom like a fan, golden apples and a garden       | Slash; earth     | An amulet that gives stamina and mana with each enemy down; while he is about to attack     |
 
+**Tiamat, the queen of dragons** (proposed, nothing built). Sergio's idea, on 2026-12-29: a queen with five heads, a
+mix of the five dragons. Tiamat is the salt sea of the Babylonian tales, which gave birth to the first dragons, and the
+game takes its own way from there: she is a beast of the sea, with flippers, a fluke and scales like waves. Her body is
+the blue of the night sea, and the five colors run from her necks down to the water like rivers. She wears a collar of
+glazed brick, and one horned crown for the five heads.
+
+- **Where.** A lair of her own under the Abyss: a shore of salt with a pool in the middle, reached by a stair of water
+  that opens once Fafnir and the five dragons with a name have all fallen. It opens in the last room of the floor where
+  the sixth fell, and stays there. It is no floor, so the floors of a seed stay as they are. Out of 300 games, whoever
+  goes straight down opens it on floor 194 as a rule, on 164 at the soonest and on 314 at the latest.
+- **Room.** She is as tall as a whole screen, so her lair has the size of a hall and the view follows the character.
+- **Order.** She comes back 5 days after she falls, as the other bosses do. No whelps wait with her.
+
+Each head has a life of its own, a fifth of the bar, which shows five parts in their colors. A blow counts for the head
+it reaches. Each is weak to what its dragon with a name is weak to, resists its own element and is immune to nothing,
+so a warrior without magic can win:
+
+| Head  | Attack                                                  | Weakness  |
+| ----- | ------------------------------------------------------- | --------- |
+| Red   | A cone of fire that leaves the floor burning            | Water     |
+| Blue  | A jet that sweeps the room and leaves puddles           | Lightning |
+| White | A cold wind that slows and freezes the floor            | Fire      |
+| Black | A bite out of a cloud of shadow                         | Light     |
+| Green | A fan of spores that poisons, with plants on the ground | Slash     |
+
+- **Who attacks.** Her crown goes to the head that is about to strike. That head draws back and its breath lights inside
+  its mouth, while its neighbor leans away; the mark on the floor and a call of its own say the same. Color is never the
+  only sign.
+- **When to strike.** After an attack the head stays low for a moment, within reach of any weapon. Bows and spells reach
+  the raised ones too.
+- **A head that falls** turns to salt and sleeps, and its attack goes with it. Nothing is cut and nothing bleeds, and it
+  never grows back, which is what the Hydra does. The player chooses the order.
+- **Anger.** With five or four heads they attack one at a time. With three or two, a second head follows the first, its
+  mark already on the floor. The last one attacks without pause between, raises the sea in a ring with a gap to go
+  through, and rests longer after it.
+- **The end.** She goes back to sleep in the water, and the crown stays floating.
+
+What she leaves follows the rules of the sets:
+
+- **A set**, by the rule of the dragons: Corona, Coraza and Botas de Tiamat, one missing piece each time she falls.
+  Complete, the last blow of each chain takes an element, and the five take turns: fire, water, ice, shadow and poison.
+- **A trophy**, the Tabla de los destinos, an amulet named after the tablet she gives away in the tale. It asks for
+  the last head to fall by its own weakness. Blows that find a weakness hurt a quarter more. It leaves the head, the
+  body and the feet free, so it goes with her set.
+
+Her drawing does not fit the way the others are kept, a picture of all of her for each pose: with five heads that fall
+in any order it would take about 350 MB. Drawn in layers (the body, each neck with its head, the crown) it takes 126
+small pictures and about 6 MB, as much as one phase of Fafnir (6 MB) and less than Leviathan (8 MB). These are sizes
+worked out from the drawings; an iPad has to confirm them. The pieces go in one sheet, painted ahead in the background
+when the stair opens.
+
+Still to decide: whether so deep a place is right, or a few of the six are enough to open it.
+
 **Golems.** The golem of the Forge becomes a family, where the material decides what it stands and what breaks it:
 
 | Material | Toughness | What sets it apart                                       |
