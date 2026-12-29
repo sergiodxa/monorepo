@@ -1528,10 +1528,10 @@ What she leaves follows the rules of the sets:
 | Staff       | Hecate               |
 | Scepter     | Pachamama, Cernunnos |
 
-- For Hermes it is a pair of daggers, one for each hand, which count as one piece (proposed).
-- It is always the weapon of the god, also for whoever fights with another by then (proposed): to complete the set they
-  go back to the one they began with.
-
+- For Hermes it is a single dagger (Sergio's decision), and the other hand is free for any other.
+- Not everyone still fights with the weapon of their god by then (Sergio's concern). It falls in that shape, and the smith
+  of the city can forge it again into any other of the table, for gold and as often as wanted (proposed). It stays the
+  same piece of the set, with its improvements.
 - **A trophy**, the Escama de Tiamat, a shield for the other hand. It asks for the last head to fall by its own weakness.
   Whoever carries it hurts a quarter more with the blows that find a weakness.
 
