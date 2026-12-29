@@ -1468,6 +1468,14 @@ collar of glazed brick, and one horned crown for the five heads.
 - **When.** Out of 300 games, whoever goes straight down has the six on floor 194 as a rule, on 164 at the soonest and
   on 314 at the latest. A save counts the dragons it had already beaten, and whoever had beaten Fafnir has the key.
 - **Room.** She is taller than a whole screen, so her lair has the size of a hall and the view follows the character.
+- **Her lair** (drawn, proposed). The stair of salt behind the door comes out in the near wall of a hall of violet stone
+  covered in salt, with no water and no gold. Five nests are open in the far wall, each with the broken shell of
+  one of her children, its light and its seal, in the order of the door. From each nest a neck of flat scales goes along the
+  floor to the magic circle in the middle, as the necks of the door go to its lock. Columns and tall crystals of salt stand
+  only by the sides, for cover, so the middle is hers.
+- **How far the view is** (open). At the distance of the rest of the game, whoever fights at her feet does not see her three
+  upper heads whole, and those also warn before they strike. Drawn a third farther away, only in her lair, all of her fits
+  with the character, who looks smaller.
 - **Coming back.** She returns 5 days after she falls, as the other bosses do. No whelps wait with her.
 
 **She comes out as she is beaten** (Sergio's idea). The lair is empty but for a magic circle on the floor. She has three
