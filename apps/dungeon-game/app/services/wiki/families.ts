@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { KindredId } from "~/app/services/game/bestiary/families";
 import type { StratumId } from "~/app/services/game/world/types";
 
 import { STRATA } from "~/app/services/game/world/types";
@@ -51,18 +52,30 @@ export const ROLE_CATEGORIES = {
 	lord: "Lords of the elements",
 } as const;
 
-/** The category of everyone who lives in a stratum. */
+/** The category of each family the bestiary keeps together. */
+export const KINDRED_CATEGORIES: Readonly<Record<KindredId, string>> = {
+	dragons: "Dragons",
+	elementals: "Elementals",
+};
+
+/** The category of everyone who lives in a stratum and is of no family. */
 export function stratumCategory(stratum: StratumId): string {
 	return WORDS.en.game.story.strata[stratum].name;
 }
 
 /** What names a category in the words of the wiki. */
-export type CategoryId = FamilyId | StratumId | "enemies" | keyof typeof ROLE_CATEGORIES;
+export type CategoryId =
+	| FamilyId
+	| StratumId
+	| KindredId
+	| "enemies"
+	| keyof typeof ROLE_CATEGORIES;
 
 /** The name every category has on the pages, by its id. */
 export const CATEGORIES: Readonly<Record<CategoryId, string>> = {
 	enemies: ENEMIES,
 	...ROLE_CATEGORIES,
+	...KINDRED_CATEGORIES,
 	...(Object.fromEntries(STRATA.map((id) => [id, stratumCategory(id)])) as Record<
 		StratumId,
 		string

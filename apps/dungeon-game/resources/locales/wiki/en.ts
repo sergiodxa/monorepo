@@ -684,6 +684,15 @@ export default {
 			title: "Lords of the elements",
 			about: "One rules each element, in a sanctuary of its own that nobody has to enter.",
 		},
+		dragons: {
+			title: "Dragons",
+			about:
+				"The young, the grown and the ones with a name. Each color breathes something different.",
+		},
+		elementals: {
+			title: "Elementals",
+			about: "The eight wild ones, one for each element, and the lords they serve.",
+		},
 
 		caves: {
 			title: "The caves",

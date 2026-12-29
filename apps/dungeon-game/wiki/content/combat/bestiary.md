@@ -7,7 +7,7 @@ The pause menu keeps a page for each kind of enemy you meet. It fills in as you 
 
 ## What shows
 
-- A kind you never met is a dark shape with **???**. The list goes by place, with how many you know of each.
+- A kind you never met is a dark shape with **???**. The list goes by place, with how many you know of each. Dragons and elementals have a group of their own, wherever they live.
 - The first time you see one awake, you get its drawing, its name and the floor.
 - Every new floor you meet it on is added, and every one that falls is counted. It does not matter whether it fell to you, to an [[Allies|ally]], to a companion, to fire or to a trap.
 - If somebody asks you for a kind you do not know, only its drawing and its name show. Where to find it and what hurts it, you learn below or by asking around the town.

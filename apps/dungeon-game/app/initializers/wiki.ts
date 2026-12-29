@@ -12,7 +12,7 @@ import { bestiary } from "@sdxc/wiki/theme/bestiary";
 
 import { BUILD } from "~/app/initializers/build";
 import { STRATA } from "~/app/services/game/world/types";
-import { ENEMIES, stratumCategory } from "~/app/services/wiki/families";
+import { ENEMIES, KINDRED_CATEGORIES, stratumCategory } from "~/app/services/wiki/families";
 import { WIKI_BASE, WIKI_NAME } from "~/config/constants";
 import { renderWiki } from "~/resources/layouts/wiki-document";
 import routes from "~/routes/web";
@@ -50,7 +50,11 @@ export const wiki = new Wiki({
 		language: en.code,
 	}),
 	menu: MENU,
-	navBoxes: { [ENEMIES]: { groups: STRATA.map(stratumCategory) } },
+	navBoxes: {
+		[ENEMIES]: {
+			groups: [...STRATA.map(stratumCategory), ...Object.values(KINDRED_CATEGORIES)],
+		},
+	},
 	version: BUILD ?? undefined,
 	theme: bestiary(
 		{ accent: "#e9b44c", logo: routes.wikiLogo.href(), pixelated: true },

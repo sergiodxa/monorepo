@@ -670,6 +670,15 @@ export default {
 			about:
 				"Cada uno manda en un elemento, desde un santuario propio al que nadie está obligado a entrar.",
 		},
+		dragons: {
+			title: "Dragones",
+			about:
+				"Los jóvenes, los grandes y los que tienen nombre. Cada color echa por la boca algo distinto.",
+		},
+		elementals: {
+			title: "Elementales",
+			about: "Los ocho salvajes, uno por elemento, y los señores a los que sirven.",
+		},
 
 		caves: {
 			title: "Las cuevas",

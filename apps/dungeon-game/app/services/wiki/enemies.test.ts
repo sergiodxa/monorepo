@@ -16,6 +16,7 @@ import type { FoeSpecies } from "~/app/services/game/types";
 import type { Language } from "~/app/services/play/language";
 
 import { WEAKNESS } from "~/app/services/game/balance";
+import { KINDRED, kindredOf } from "~/app/services/game/bestiary/families";
 import { phasesOf } from "~/app/services/game/foes/adventurer";
 import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
@@ -31,7 +32,7 @@ import { LANGUAGES } from "~/app/services/play/language";
 
 import { isHarmless } from "./attacks";
 import { enemyPages, floorOf, stratumOf } from "./enemies";
-import { ENEMIES, ROLE_CATEGORIES } from "./families";
+import { ENEMIES, KINDRED_CATEGORIES, ROLE_CATEGORIES } from "./families";
 import { rounded, WORDS } from "./words";
 
 /** Where the texts of each language are. */
@@ -185,6 +186,20 @@ describe("the lists of enemies", () => {
 					!categories.includes(ROLE_CATEGORIES.lord),
 			);
 			expect(guards).toHaveLength(LANGUAGES.length);
+		}
+	});
+
+	test("keep the dragons and the elementals together as the bestiary does, and out of the places", () => {
+		for (let id of KINDRED) {
+			let name = KINDRED_CATEGORIES[id];
+			let inside = PAGES.filter(({ categories }) => categories.includes(name));
+			expect(new Set(inside.map(({ slug }) => slug))).toEqual(
+				new Set(kindredOf(id).map((species) => `enemies/${species}`)),
+			);
+			for (let { categories, group } of inside) {
+				expect(group).toBe(name);
+				expect(categories).toHaveLength(3);
+			}
 		}
 	});
 

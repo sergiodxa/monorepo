@@ -12,6 +12,7 @@ import type { FoeSpecies, Progress } from "~/app/services/game/types";
 
 import { BESTIARY } from "~/app/services/game/bestiary/balance";
 import { askFor, meetSpecies, noteFallen } from "~/app/services/game/bestiary/state";
+import { ELEMENTALS_SPECIES } from "~/app/services/game/styles/elementals/species";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOf } from "~/app/services/game/veterans/veterans";
 import { findOut } from "~/app/services/game/weaknesses";
@@ -55,6 +56,43 @@ describe.each(LANGUAGES)("the list in %s", (language) => {
 		meetSpecies(progress.bestiary, "forerunner", null);
 		expect(listed()).toContain("forerunner");
 		expect(bestiaryCount(progress)).toEqual({ count: 1, all: SPECIES.length });
+	});
+
+	test("keeps the dragons and the elementals together, under names that always show", () => {
+		let groups = bestiaryGroups(t, SEED, reached(0));
+		let inside = (id: string) => groups.find((group) => group.id === id)!;
+		let colors = ["red", "blue", "white", "black", "green"];
+		expect(inside("dragons").entries.map(({ species }) => species)).toEqual([
+			...colors.map((color) => `${color}-whelp`),
+			...colors.map((color) => `${color}-dragon`),
+			"typhon",
+			"leviathan",
+			"lindorm",
+			"nidhogg",
+			"ladon",
+			"fafnir",
+		]);
+		let wild = ["fire", "earth", "air", "water", "ice", "thunder", "shadow", "light"];
+		expect(inside("elementals").entries.map(({ species }) => species)).toEqual([
+			...wild.map((element) => `wild-${element}`),
+			"ifrit",
+			"gnome",
+			"sylph",
+			"undine",
+			"jokul",
+			"raiju",
+			"erebus",
+			"lucero",
+		]);
+		expect(ELEMENTALS_SPECIES).toHaveLength(wild.length);
+		for (let id of ["dragons", "elementals"]) {
+			expect(inside(id).name).not.toBe("???");
+			expect(inside(id).entries.every(({ known }) => known === "unknown")).toBe(true);
+		}
+		let others = groups.flatMap(({ entries, id }) =>
+			["dragons", "elementals"].includes(id) ? [] : entries.map(({ species }) => species),
+		);
+		expect(others).toEqual(expect.arrayContaining(["wyvern", "hydra", "common-hydra"]));
 	});
 
 	test("names a place once the character is about to reach it", () => {

@@ -17,6 +17,7 @@ import type { StratumId } from "~/app/services/game/world/types";
 import type { Language } from "~/app/services/play/language";
 
 import { WEAKNESS } from "~/app/services/game/balance";
+import { kindredWith } from "~/app/services/game/bestiary/families";
 import { phasesOf, styleOf } from "~/app/services/game/foes/adventurer";
 import { BOSS_OF, hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
@@ -42,8 +43,8 @@ import routes from "~/routes/web";
 import type { Words } from "./words";
 
 import { nameOf, rowsOfAttack } from "./attacks";
-import { ENEMIES, ROLE_CATEGORIES, stratumCategory } from "./families";
-import { PLACE_COLORS } from "./place-colors";
+import { ENEMIES, KINDRED_CATEGORIES, ROLE_CATEGORIES, stratumCategory } from "./families";
+import { ABYSS_COLOR, PLACE_COLORS } from "./place-colors";
 import { posturesOf } from "./portraits";
 import { homeOf, styleLink } from "./styles";
 import { linkTo, pluralOf, rounded, titleOf, WORDS } from "./words";
@@ -355,17 +356,26 @@ export function infoboxOf(species: FoeSpecies, language: Language): Infobox {
 	};
 }
 
-/** What an enemy is listed under, with its color: its stratum, or its role for one with no home. */
+/**
+ * What an enemy is listed under, as in the bestiary, with its color: its family, its stratum, or its role for
+ * one with neither. The color stays the one of where it lives.
+ */
 function groupOf(species: FoeSpecies): { color: string; group: string } | null {
+	let kindred = kindredWith(species);
+	let stratum = stratumOf(species);
+	if (kindred !== null) {
+		let place = stratum === null ? ABYSS_COLOR : PLACE_COLORS[stratum];
+		let color = isHomeless(species) ? LONE_COLOR : place;
+		return { color, group: KINDRED_CATEGORIES[kindred] };
+	}
 	if (isHomeless(species))
 		return { color: LONE_COLOR, group: ROLE_CATEGORIES[STATS[species].role] };
-	let stratum = stratumOf(species);
 	return stratum === null
 		? null
 		: { color: PLACE_COLORS[stratum], group: stratumCategory(stratum) };
 }
 
-/** The categories of an enemy: all of them, its stratum's when it has a home, and its role's. */
+/** The categories of an enemy: all of them, the one it is listed under, and its role's. */
 function categoriesOf(species: FoeSpecies): string[] {
 	let home = groupOf(species)?.group;
 	let role = ROLE_CATEGORIES[STATS[species].role];

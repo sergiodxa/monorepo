@@ -8,12 +8,14 @@
 
 import type { I18n } from "@sdxc/i18n";
 
+import type { KindredId } from "~/app/services/game/bestiary/families";
 import type { Trait } from "~/app/services/game/bestiary/lore";
 import type { Span } from "~/app/services/game/bestiary/state";
 import type { FoeSpecies, Progress } from "~/app/services/game/types";
 import type { StratumId } from "~/app/services/game/world/types";
 
 import { BESTIARY } from "~/app/services/game/bestiary/balance";
+import { KINDRED, kindredOf, kindredWith } from "~/app/services/game/bestiary/families";
 import { hasMore, homeOf, natureKnown, spotsOf } from "~/app/services/game/bestiary/lore";
 import { winsOf } from "~/app/services/game/bestiary/notes";
 import { pageOf } from "~/app/services/game/bestiary/state";
@@ -42,10 +44,10 @@ export interface BestiaryEntry {
 	spots: "all" | "some" | "none";
 }
 
-/** The kinds of one place. */
+/** The kinds of one place, or of one family. */
 export interface BestiaryGroup {
-	id: StratumId | "alone";
-	/** The name of the place, hidden until the character is close to it. */
+	id: StratumId | KindredId | "alone";
+	/** Its name. The one of a place is hidden until the character is close to it. */
 	name: string;
 	entries: BestiaryEntry[];
 }
@@ -94,10 +96,15 @@ function strataSeen(seed: number, { deepest, world }: Progress): Set<StratumId> 
 	return id === "abyss" ? seen : seen.add(id);
 }
 
-/** Every kind by the place it is from, in the order of the dungeon of this playthrough, with its boss last. */
+/**
+ * Every kind once: by the place it is from, in the order of the dungeon of this playthrough and with its boss
+ * last, then the families, whose names always show, and whoever travels alone.
+ */
 export function bestiaryGroups(t: I18n["t"], seed: number, progress: Progress): BestiaryGroup[] {
 	let seen = strataSeen(seed, progress);
-	let listed = SPECIES.filter((species) => isListed(progress, species));
+	let listed = SPECIES.filter(
+		(species) => isListed(progress, species) && kindredWith(species) === null,
+	);
 	let entriesOf = (all: FoeSpecies[]) =>
 		all.map((species) => ({
 			species,
@@ -114,8 +121,15 @@ export function bestiaryGroups(t: I18n["t"], seed: number, progress: Progress): 
 			entries: entriesOf(own.sort((one, two) => Number(isBoss(one)) - Number(isBoss(two)))),
 		};
 	});
+	let families = KINDRED.map((id): BestiaryGroup => {
+		return { id, name: t(`bestiary.groups.${id}`), entries: entriesOf(kindredOf(id)) };
+	});
 	let alone = entriesOf(listed.filter(isAlone));
-	return [...places, { id: "alone", name: t("bestiary.groups.alone"), entries: alone }];
+	return [
+		...places,
+		...families,
+		{ id: "alone", name: t("bestiary.groups.alone"), entries: alone },
+	];
 }
 
 /** A name with a capital, to stand alone. */

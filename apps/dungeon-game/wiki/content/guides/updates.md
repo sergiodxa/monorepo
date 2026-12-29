@@ -18,6 +18,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- The [[Bestiary|bestiary]] has a group for the dragons, from the young ones to the ones with a name, and another for the elementals and their lords.
 - The bar at the top shortens large amounts of coins and crystals, from a hundred thousand on: 125k, 12.3M. The pause always has the exact number, and so do the bag, the chest at home, the shops and [[The bank|the bank]] for your coins, now with a mark between the thousands.
 
 ## 29 December 2026, in the afternoon

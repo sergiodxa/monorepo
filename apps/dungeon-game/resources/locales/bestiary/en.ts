@@ -16,7 +16,12 @@ export default {
 	kinds: "Creatures",
 	named: "With a name",
 	/** The heads of the list, besides the names of the places. */
-	groups: { unknown: "???", alone: "They travel alone" },
+	groups: {
+		unknown: "???",
+		dragons: "Dragons",
+		elementals: "Elementals",
+		alone: "They travel alone",
+	},
 	unknown: "???",
 	unknownNote: "You have not met this creature yet.",
 	back: "Back",

@@ -18,6 +18,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Cambios**
 
+- El [[Bestiario|bestiario]] tiene un grupo para los dragones, desde los jóvenes hasta los que tienen nombre, y otro para los elementales y sus señores.
 - La barra de arriba abrevia los montos grandes de monedas y cristales, desde cien mil: 125k, 12,3M. En la pausa siempre está el número exacto, y también lo tenés para las monedas en la mochila, el cofre de tu casa, las tiendas y [[El banco|el banco]], ahora con puntos de miles.
 
 ## 29 de diciembre de 2026, a la tarde
