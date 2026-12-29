@@ -1447,10 +1447,15 @@ dragons in the Babylonian tales, and the game takes its own way from there. Her 
 wings. The five colors run from her necks down her chest and come back in the five plumes of her tail. She wears a
 collar of glazed brick, and one horned crown for the five heads.
 
-- **Where.** A lair of her own under the Abyss, reached by a stair that opens once Fafnir and the five dragons with a
-  name have all fallen (Sergio's decision). It opens in the last room of the floor where the sixth fell, and stays there. It is no floor, so
-  the floors of a seed stay as they are. Out of 300 games, whoever goes straight down opens it on floor 194 as a rule,
-  on 164 at the soonest and on 314 at the latest.
+- **Her children, and Fafnir** (Sergio agreed). There are six dragons with a name and five heads. Typhon, Leviathan,
+  Lindorm, Nidhogg and Ladon are her children, one for each head. Fafnir is not: he was the son of a king who became a
+  dragon to guard a treasure, so he is gold and no head is his. The key to her lair is in that treasure.
+- **Where.** A lair of her own under the Abyss. Its door is on floor 89, in the room where Fafnir waits, and shows once
+  he falls and leaves its key (the place is proposed). It has five seals, one of the color of each of her children, dark
+  at first, and each lights when that dragon falls. With the five lit, whoever has the key opens it, so the six have to
+  fall (Sergio's decision). It is no floor, so the floors of a seed stay as they are, and the key is never lost or sold.
+- **When.** Out of 300 games, whoever goes straight down has the six on floor 194 as a rule, on 164 at the soonest and
+  on 314 at the latest. A save counts the dragons it had already beaten, and whoever had beaten Fafnir has the key.
 - **Room.** She is taller than a whole screen, so her lair has the size of a hall and the view follows the character.
 - **Coming back.** She returns 5 days after she falls, as the other bosses do. No whelps wait with her.
 
