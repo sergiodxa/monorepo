@@ -1886,31 +1886,40 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 ### Sets
 
 Sergio's idea, on 2026-12-29: pieces that belong together and give something more when they are worn at once. They
-want one for each god, so every way of playing has its own, one for each dragon and one for each king. Sets by legend, made of pieces with a name from the same tale, were
-proposed and left out by them. What follows is
-the whole design, proposed and waiting for their changes. Names are the Spanish ones; the English come once they are
-settled.
+want one for each god, so every way of playing has its own, one for each dragon and one for each king. Sets by legend,
+made of pieces with a name from the same tale, were proposed and left out by them. What follows is the whole design,
+proposed and waiting for their changes. Names are the Spanish ones; the English come once they are settled.
 
 What all sets share:
 
 - A set gives its power only when it is complete (Sergio's decision), and that power changes how the character plays.
 - Every piece of a set is mythic (Sergio's decision), so none ever breaks and a set, once complete, is kept for good.
   As any mythic piece, a worn one loses some strength until it is repaired.
-- Pieces of a set always fall from monsters (Sergio's decision). A god never gives one away, and neither do chests
-  or shops.
+- Pieces of a set always fall from monsters (Sergio's decision). A god never gives one away, and neither do chests or
+  shops.
 - Loose good pieces stay worth wearing: a set is one way to play and never the only one.
 - A set adds to the blessing of a god and never repeats it, so it is of use to who follows another.
 - There is one place for a ring or an amulet, so no set asks for both.
 - Its pieces have properties and a material like any other, and the smith improves them, so a set found early is not
   left behind.
-- The inventory says which pieces are owned, which are missing and what the complete set gives. A complete outfit shows on
-  the character.
+- The inventory says which pieces are owned, which are missing and what the complete set gives. A complete outfit
+  shows on the character.
 
 **By god.** Head, body and feet. Three complete it, and a piece with a name that belongs to the god counts as any one
-of them. Three of the named ones are legendary now and become mythic, also in a save that already holds one: the Hammer of
-Hephaestus, the Sling of Illapa and the Magatama.
+of them. Three of the named ones are legendary now and become mythic, also in a save that already holds one: the
+Hammer of Hephaestus, the Sling of Illapa and the Magatama.
 
-They fall from monsters, rarely, from floor 10 on (the floor is proposed). The stronger the monster, the more likely.
+They fall from monsters, rarely, from floor 10 on (the floor is proposed). The stronger the monster, the more likely,
+and the pieces of the character's own god fall more often than those of the rest (Sergio's decision; three times as
+often, proposed).
+
+The three that leave the legendary ones leave a place each, and Sergio asked for new pieces to fill them (proposed):
+
+| Kind   | New legendary piece | From                                                                      | What it does                                                                   |
+| ------ | ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Hammer | Maza del Dagda      | The Irish club that kills with one end and gives life back with the other | Every third foe it fells heals a little                                        |
+| Sling  | Honda de Ayar Cachi | The Inca brother whose stones opened ravines in the hills                 | The last stone of each chain opens a crack ahead, which hurts whoever is on it |
+| Amulet | Collar de Freya     | The Norse goddess who taught magic to the gods                            | The first spell in each room costs nothing                                     |
 
 | God        | Set             | Head, body and feet                                                    | Also counts                      | Complete                                                                                   |
 | ---------- | --------------- | ---------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -1936,9 +1945,9 @@ They fall from monsters, rarely, from floor 10 on (the floor is proposed). The s
 | Illapa     | El relámpago    | Vincha del relámpago, Túnica brillante, Sandalias de la lluvia         | Sling of Illapa                  | The last leap comes back to the first foe                                                  |
 | Amaterasu  | El amanecer     | Diadema del amanecer, Manto del sol, Sandalias de la mañana            | Magatama                         | A foe that falls by light bursts into a flash that blinds the rest                         |
 
-**By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three victories complete it. For Fafnir, the
-helm is the Helm of Fafnir that exists today (its set is proposed, as the treasure of Fafnir went away with the
-legends).
+**By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three
+victories complete it. For Fafnir, the helm is the Helm of Fafnir that exists today (Sergio likes that it has a set of
+its own).
 
 | Dragon    | Pieces                            | Complete                                                         |
 | --------- | --------------------------------- | ---------------------------------------------------------------- |
@@ -1949,8 +1958,8 @@ legends).
 | Ladon     | Casco, Coraza y Botas de Ladón    | The last blow of each chain brings up sprouts that hold the feet |
 | Fafnir    | Yelmo, Coraza y Botas de Fafnir   | Now and then a charged attack breathes fire as the dragon does   |
 
-**By king.** The crown, worn on the head, and a jewel. The two are the whole set, so it goes together with the body and
-the feet of a god or a dragon. A king leaves the crown the first time it falls and the jewel in a later one.
+**By king.** The crown, worn on the head, and a jewel. The two are the whole set, so it goes together with the body
+and the feet of a god or a dragon. A king leaves the crown the first time it falls and the jewel in a later one.
 
 | King           | Pieces                                   | Complete                                                             |
 | -------------- | ---------------------------------------- | -------------------------------------------------------------------- |
