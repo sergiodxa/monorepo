@@ -34,7 +34,7 @@ import { noCheats } from "./state";
 /** One of each kind, for what holds for all of them. */
 const EVERY: ReadonlyArray<Cheat> = [
 	{ kind: "floor", floor: 9 },
-	{ kind: "purse", of: "coins" },
+	{ kind: "purse", of: "coins", amount: 1000 },
 	{ kind: "attribute", attribute: "strength" },
 	{ kind: "attributes", to: "next" },
 	{ kind: "level" },
@@ -185,11 +185,27 @@ describe("going to a floor", () => {
 });
 
 describe("coins, attributes and level", () => {
-	test("gives coins and crystals", () => {
+	test.each(PURSES)("gives %i coins or crystals, over what there is", (amount) => {
 		let game = play();
-		game.cheat({ kind: "purse", of: "coins" });
-		game.cheat({ kind: "purse", of: "crystals" });
-		expect(game.progress).toMatchObject(PURSES);
+		game.progress.coins = 7;
+		game.cheat({ kind: "purse", of: "coins", amount });
+		expect(game.progress).toMatchObject({ coins: 7 + amount, crystals: 0 });
+		game.cheat({ kind: "purse", of: "crystals", amount });
+		game.cheat({ kind: "purse", of: "crystals", amount });
+		expect(game.progress).toMatchObject({ coins: 7 + amount, crystals: 2 * amount });
+	});
+
+	test("a fortune is still whole after the game is saved", async () => {
+		let game = play();
+		for (let time = 0; time < 500; time++) {
+			game.cheat({ kind: "purse", of: "coins", amount: 100_000 });
+			game.cheat({ kind: "purse", of: "crystals", amount: 100_000 });
+		}
+		let { progress, seed } = game;
+		let { coins, crystals } = progress;
+		expect(coins).toBeGreaterThanOrEqual(50_000_000);
+		let text = JSON.stringify({ version: SAVE_VERSION, seed, look: DEFAULT_LOOK, progress });
+		expect(unwrap(await readSave(text)).progress).toMatchObject({ coins, crystals });
 	});
 
 	test("raises an attribute one letter, up to the last", () => {

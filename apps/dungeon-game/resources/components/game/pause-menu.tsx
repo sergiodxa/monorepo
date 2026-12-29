@@ -109,7 +109,7 @@ function Tally(handle: Handle<Tally.Props>) {
 	return () => {
 		let { icon, name, value } = handle.props;
 		return (
-			<div mix={css({ display: "flex", flex: "1 0 38%", gap: px(5) })}>
+			<div mix={css({ display: "flex", flex: "1 0 auto", minInlineSize: "38%", gap: px(5) })}>
 				<dt
 					mix={css({
 						display: "flex",
@@ -214,9 +214,9 @@ function Tallies(handle: Handle<Tallies.Props>) {
 				})}
 			>
 				<Tally icon={SUN} name={t("menu.day")} value={progress.day} />
+				<Tally icon={STAIRS} name={t("menu.deepest")} value={progress.deepest} />
 				<Tally icon={COIN} name={t("trade.coins")} value={progress.coins} />
 				<Tally icon={CRYSTAL} name={t("menu.crystals")} value={progress.crystals} />
-				<Tally icon={STAIRS} name={t("menu.deepest")} value={progress.deepest} />
 			</dl>
 		);
 	};

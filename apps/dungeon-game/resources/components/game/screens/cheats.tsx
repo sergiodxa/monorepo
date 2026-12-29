@@ -10,6 +10,7 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { PURSES } from "~/app/services/game/cheats/balance";
 import { refusalOf } from "~/app/services/game/cheats/cheats";
 import { LASTING } from "~/app/services/game/cheats/state";
 import { ATTRIBUTES } from "~/app/services/game/progress";
@@ -18,7 +19,14 @@ import { stratumOf } from "~/app/services/game/world/strata";
 import { CHEAT_SHELF_ID, CHEAT_WINDOWS, CHEATS_ID } from "~/app/services/play/cheat-ids";
 import { placeText } from "~/app/services/play/world-words";
 
-import { FloorWindow, GodWindow, GrowthWindow, LANDMARKS, STEPS } from "../cheat-windows";
+import {
+	FloorWindow,
+	GodWindow,
+	GrowthWindow,
+	LANDMARKS,
+	PurseWindow,
+	STEPS,
+} from "../cheat-windows";
 import { CHEAT_OPENERS, CheatsMenu } from "../cheats-menu";
 
 import type { Answer } from "./cheat-answers";
@@ -48,6 +56,7 @@ export function CheatsView(handle: Handle<ScreenProps>) {
 					floor={desk.floor}
 					place={placeText(t, stratumOf(engine.seed, desk.floor, progress.world))}
 				/>
+				<PurseWindow id={CHEAT_WINDOWS.purse} t={t} progress={progress} />
 				<GrowthWindow id={CHEAT_WINDOWS.growth} t={t} progress={progress} />
 				<GodWindow id={CHEAT_WINDOWS.god} t={t} god={progress.god} />
 			</>
@@ -68,8 +77,10 @@ const ANSWERS: ReadonlyArray<readonly [string, Answer]> = [
 	[CHEAT_OPENERS.spells, ({ screens }) => void screens.open(CHEAT_SHELF_ID)],
 	["trick-heads", flips("heads")],
 	["trick-greens", flips("greens")],
-	["cheat-coins", uses(() => ({ kind: "purse", of: "coins" }))],
-	["cheat-crystals", uses(() => ({ kind: "purse", of: "crystals" }))],
+	...PURSES.flatMap((amount): Array<[string, Answer]> => [
+		[`cheat-coins-${amount}`, uses(() => ({ kind: "purse", of: "coins", amount }))],
+		[`cheat-crystals-${amount}`, uses(() => ({ kind: "purse", of: "crystals", amount }))],
+	]),
 	["cheat-floor", uses(({ desk }) => ({ kind: "floor", floor: desk.floor }))],
 	["cheat-attributes-next", uses(() => ({ kind: "attributes", to: "next" }))],
 	["cheat-attributes-top", uses(() => ({ kind: "attributes", to: "top" }))],

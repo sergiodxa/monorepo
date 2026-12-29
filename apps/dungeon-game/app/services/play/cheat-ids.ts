@@ -19,6 +19,7 @@ export const CHEAT_SHELF_ID = "cheats-shelf";
 export const CHEAT_WINDOWS = {
 	floor: "cheats-floor",
 	growth: "cheats-growth",
+	purse: "cheats-purse",
 	god: "cheats-god",
 	spell: "cheats-spell",
 } as const;

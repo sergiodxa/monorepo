@@ -8,8 +8,8 @@
 /** The deepest floor a cheat reaches. */
 export const DEEPEST = 999;
 
-/** What a purse holds, in coins and in the value of the crystals. */
-export const PURSES = { coins: 10_000, crystals: 1000 } as const;
+/** What a purse can hold, in coins or in the value of the crystals. */
+export const PURSES = [1000, 10_000, 100_000] as const;
 
 /** What an attribute rises by, in points of its layer: one letter. */
 export const LETTER = 100;

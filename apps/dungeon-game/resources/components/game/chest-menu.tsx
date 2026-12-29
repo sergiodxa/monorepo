@@ -130,7 +130,13 @@ export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 												)}
 											</SlotGrid>
 										</div>
-										<div mix={css({ display: "flex", justifyContent: "space-between" })}>
+										<div
+											mix={css({
+												display: "flex",
+												flexWrap: "wrap",
+												justifyContent: "space-between",
+											})}
+										>
 											<Choice intent={all} autofocus={first === undefined && store === "chest"}>
 												{t(`belongings.${TEXTS[store].all}`)}
 											</Choice>

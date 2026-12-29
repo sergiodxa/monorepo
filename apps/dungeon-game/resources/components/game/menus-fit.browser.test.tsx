@@ -25,14 +25,19 @@ import { translatorFor } from "~/app/services/play/language";
 import { nextText, spellName } from "~/app/services/play/magic-texts";
 import { DEFAULT_OPTIONS } from "~/app/services/play/options";
 import { fitPage } from "~/app/services/play/page";
+import { readyProgress } from "~/app/test/game";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 
 import { SpellShelves, SpellWindow } from "./cheat-spells";
+import { PurseWindow } from "./cheat-windows";
 import { CheatsMenu } from "./cheats-menu";
+import { ChestMenu } from "./chest-menu";
+import { InventoryMenu } from "./inventory-menu";
 import { LibraryMenu } from "./library-menu";
 import { OptionsMenu } from "./options-menu";
 import { px } from "./pixel-icon";
 import { SpellsMenu } from "./spells-menu";
+import { TradeMenu } from "./trade-menu";
 
 /** The window the current test mounted, unmounted after it. */
 let mounted: RenderResult | undefined;
@@ -183,6 +188,16 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 		}
 	});
 
+	test.each(["en", "es"] as const)("the coins and crystals fit in %s", async (locale) => {
+		await page.viewport(width, height);
+		let progress = { coins: 123_456_789, crystals: 123_456_789 };
+		let purse = <PurseWindow id="purse" t={translatorFor(locale)} progress={progress} />;
+		expect(await mount(purse, isTouch)).toEqual({ down: 0, aside: 0 });
+		for (let button of document.querySelectorAll('#purse button[name="intent"]')) {
+			expect(button.scrollWidth, button.textContent).toBeLessThanOrEqual(button.clientWidth);
+		}
+	});
+
 	test.each(["en", "es"] as const)("the spells fit in %s", async (locale) => {
 		await page.viewport(width, height);
 		let t = translatorFor(locale);
@@ -210,3 +225,41 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 		}
 	});
 });
+
+test.each(CHEAT_PAGES)(
+	"a fortune fits in the bag, the chest and the counter on %s",
+	async (_, width, height, isTouch) => {
+		await page.viewport(width, height);
+		let progress = { ...readyProgress(), coins: 12_345_678, crystals: 1_234_567 };
+		progress.chest.coins = 12_345_678;
+		for (let locale of ["en", "es"] as const) {
+			let t = translatorFor(locale);
+			let menus = [
+				<InventoryMenu
+					id="bag"
+					t={t}
+					progress={progress}
+					shards={0}
+					pictures={null}
+					paint={null}
+				/>,
+				<ChestMenu id="chest" t={t} progress={progress} says="" />,
+				<TradeMenu
+					id="counter"
+					t={t}
+					keeper="Evaristo"
+					says=""
+					standing={t("economy.bank.saved", { coins: progress.coins })}
+					coins={progress.coins}
+					crystals={progress.crystals}
+					sections={[{ id: "bank", name: "Evaristo", offers: [] }]}
+					section="bank"
+					isTouch={isTouch}
+				/>,
+			];
+			for (let [index, menu] of menus.entries()) {
+				expect((await mount(menu, isTouch)).aside, `${locale} ${index}`).toBe(0);
+			}
+		}
+	},
+);

@@ -2340,6 +2340,9 @@ mythic.
 - The menu goes in groups, by what each cheat changes: character, magic, equipment, dungeon and looks. A new
   cheat goes in the group it belongs to, never at the end of a list.
 - Learning a spell is the library with every book in it, whatever the god or the level, with no price and no wait.
+- Coins and crystals come by the thousand, the ten thousand or the hundred thousand, in a window that says how
+  many there are and stays open to give more.
+- A window that teaches a spell starts on what it is for.
 - Giant heads and Game Boy colors only change how the game looks, and mark nothing.
 
 ## Economy

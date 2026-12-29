@@ -28,15 +28,17 @@ import { ATTRIBUTES, MAX_SCORE } from "../progress";
 import { DEPTHS } from "../world/balance";
 import { beatGuardian, isDoorOpen } from "../world/story";
 
+import type { PURSES } from "./balance";
 import type { LastingCheat } from "./state";
 
-import { DEEPEST, LETTER, PURSES, SPELL_LEVEL } from "./balance";
+import { DEEPEST, LETTER, SPELL_LEVEL } from "./balance";
 
 /** A change to the playthrough, with what it needs to know. */
 export type Cheat =
 	/** Goes to the entrance of a floor. */
 	| { kind: "floor"; floor: number }
-	| { kind: "purse"; of: keyof typeof PURSES }
+	/** Gives one of the purses, of coins or of crystals. */
+	| { kind: "purse"; of: "coins" | "crystals"; amount: (typeof PURSES)[number] }
 	/** Raises an attribute of the current level by a letter. */
 	| { kind: "attribute"; attribute: Attribute }
 	/** Every attribute at once, by a letter or up to the last one. */
@@ -81,7 +83,7 @@ function apply(game: Game, cheat: Cheat): void {
 			goTo(game, between(cheat.floor, 1, DEEPEST));
 			break;
 		case "purse":
-			progress[cheat.of] += PURSES[cheat.of];
+			progress[cheat.of] += cheat.amount;
 			break;
 		case "attribute":
 			raise(game, cheat.attribute, LETTER);

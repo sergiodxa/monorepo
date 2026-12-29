@@ -15,7 +15,6 @@ import type { Refusal } from "~/app/services/game/cheats/cheats";
 import type { CheatProgress, LastingCheat } from "~/app/services/game/cheats/state";
 import type { Tricks } from "~/app/services/play/options";
 
-import { PURSES } from "~/app/services/game/cheats/balance";
 import { LASTING } from "~/app/services/game/cheats/state";
 import { atMost, NARROW } from "~/app/services/play/page";
 
@@ -60,7 +59,7 @@ namespace CheatsMenu {
 		/** Why the playthrough takes no cheat now, or only some of them, or null when it takes all. */
 		refusal: Refusal | null;
 		/** The ids of the windows that open over this one. */
-		windows: Readonly<Record<"floor" | "growth" | "god", string>>;
+		windows: Readonly<Record<"floor" | "growth" | "god" | "purse", string>>;
 	}
 }
 
@@ -114,12 +113,7 @@ export function CheatsMenu(handle: Handle<CheatsMenu.Props>) {
 										<Choice intent={CHEAT_OPENERS.spells}>{t("cheats.spells.title")}</Choice>
 									</Group>
 									<Group title={t("cheats.groups.gear")}>
-										<Choice intent="cheat-coins">
-											{t("cheats.coins", { count: `+${PURSES.coins}` })}
-										</Choice>
-										<Choice intent="cheat-crystals">
-											{t("cheats.crystals", { count: `+${PURSES.crystals}` })}
-										</Choice>
+										<Choice opens={windows.purse}>{t("cheats.purse.title")}</Choice>
 									</Group>
 									<Group title={t("cheats.groups.dungeon")}>
 										{lasting("rare")}

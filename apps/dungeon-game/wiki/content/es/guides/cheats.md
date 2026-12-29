@@ -25,7 +25,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 
 - **{{name cheats.lasting.life}}** te cura todo el tiempo. Con **{{name cheats.lasting.stamina}}** nada de lo que hacés te cansa, y **{{name cheats.lasting.mana}}** no se acaba nunca.
 - **{{name cheats.lasting.rare}}**: todos son de otro color, con lo que eso deja. Mirá [[Cómo conseguir botín]].
-- Monedas y cristales.
+- **{{name cheats.purse.title}}**, de a mil, de a diez mil o de a cien mil.
 - **{{name cheats.floor.title}}**, el que quieras.
 - **{{name cheats.growth.title}}**: subí tus [[Atributos|atributos]] de a uno o todos a la vez, una letra cada uno o directo a S. También podés subir de [[Niveles|nivel]], y elegís su [[Habilidades|habilidad]] en el momento.
 - **{{name cheats.spells.title}}** abre una biblioteca con todos los hechizos del juego. Agarrá cualquier libro para ver qué hace su hechizo, aprenderlo en el lugar que quieras y elegirle el nivel, para arriba o para abajo: mirá [[Lanzar hechizos]].

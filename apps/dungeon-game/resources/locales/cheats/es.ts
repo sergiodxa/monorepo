@@ -38,8 +38,13 @@ export default {
 	},
 	heads: "Cabezas gigantes",
 	greens: "Colores de Game Boy",
-	coins: "{$count} monedas",
-	crystals: "{$count} cristales",
+	purse: {
+		title: "Monedas y cristales",
+		coins: "Monedas: {$count}",
+		crystals: "Cristales: {$count}",
+		more: { coins: "{$count} monedas más", crystals: "{$count} cristales más" },
+		thousands: "+{$count} mil",
+	},
 	floor: {
 		title: "Ir a un piso",
 		pick: "Piso {$floor}",

@@ -1,5 +1,5 @@
 /**
- * The windows of the cheats that need to know more, which floor, which attribute and which god, and the
+ * The windows of the cheats that need to know more, which floor, how much, which attribute and which god, and the
  * frame and the numbers every window of the cheats shares.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -13,6 +13,7 @@ import { css } from "remix/component";
 
 import type { Progress } from "~/app/services/game/types";
 
+import { PURSES } from "~/app/services/game/cheats/balance";
 import { levelOf } from "~/app/services/game/growth/layers";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
@@ -144,6 +145,41 @@ export function FloorWindow(handle: Handle<FloorWindow.Props>) {
 						</Step>
 					))}
 				</Steps>
+			</Window>
+		);
+	};
+}
+
+namespace PurseWindow {
+	export interface Props {
+		id: string;
+		t: I18n["t"];
+		progress: Pick<Progress, "coins" | "crystals">;
+	}
+}
+
+/** Gives coins and crystals, saying how many there are, and stays open to give more. */
+export function PurseWindow(handle: Handle<PurseWindow.Props>) {
+	return () => {
+		let { id, progress, t } = handle.props;
+		return (
+			<Window id={id} title={t("cheats.purse.title")} back={t("cheats.back")} width={190}>
+				{(["coins", "crystals"] as const).map((of) => (
+					<div key={of}>
+						<Value>{t(`cheats.purse.${of}`, { count: progress[of] })}</Value>
+						<Steps>
+							{PURSES.map((amount) => (
+								<Step
+									key={amount}
+									intent={`cheat-${of}-${amount}`}
+									label={t(`cheats.purse.more.${of}`, { count: amount })}
+								>
+									{t("cheats.purse.thousands", { count: amount / 1000 })}
+								</Step>
+							))}
+						</Steps>
+					</div>
+				))}
 			</Window>
 		);
 	};

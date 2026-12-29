@@ -41,8 +41,8 @@ async function openPause(locale: "en" | "es"): Promise<HTMLDialogElement> {
 	let longest = [...SPECIES].sort((a, b) => nameOf(b).length - nameOf(a).length)[0]!;
 	let progress = Object.assign(newProgress(), {
 		day: 365,
-		coins: 123_456,
-		crystals: 4321,
+		coins: 12_345_678,
+		crystals: 1_234_567,
 		deepest: 100,
 		god: "hephaestus",
 	});
@@ -107,6 +107,10 @@ test.each([
 		expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth + 1);
 		expect(box.top).toBeGreaterThanOrEqual(0);
 		expect(box.right).toBeLessThanOrEqual(width);
+		for (let told of dialog.querySelectorAll("dd")) {
+			let edge = told.closest("dl")!.getBoundingClientRect().right;
+			expect(told.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 1);
+		}
 		mounted?.cleanup();
 	}
 });

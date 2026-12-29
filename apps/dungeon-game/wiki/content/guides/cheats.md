@@ -25,7 +25,7 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 
 - **{{name cheats.lasting.life}}** heals you all the time. With **{{name cheats.lasting.stamina}}** nothing you do tires you, and **{{name cheats.lasting.mana}}** never runs out.
 - **{{name cheats.lasting.rare}}**, with all they leave: see [[Finding loot]].
-- Coins and crystals.
+- **{{name cheats.purse.title}}**, by the thousand, the ten thousand or the hundred thousand.
 - **{{name cheats.floor.title}}**, whichever you want.
 - **{{name cheats.growth.title}}**: raise your [[Attributes]] one by one, or all of them at once, by a letter each or straight to S. You can also go up a [[Levels|level]], and choose its [[Skills|skill]] right there.
 - **{{name cheats.spells.title}}** opens a bookcase with every spell of the game. Take any book to see what its spell does, learn it in the place you want and choose its level, up or down: see [[Casting spells]].
