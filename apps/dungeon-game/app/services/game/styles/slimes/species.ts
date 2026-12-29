@@ -18,3 +18,8 @@ export const SLIMES_SPECIES = [
 
 /** A slime. */
 export type SlimeSpecies = (typeof SLIMES_SPECIES)[number];
+
+/** Whether a species is a slime of any variant. */
+export function isSlime(species: string): species is SlimeSpecies {
+	return (SLIMES_SPECIES as ReadonlyArray<string>).includes(species);
+}

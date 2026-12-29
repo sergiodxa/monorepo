@@ -10,22 +10,28 @@
 import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../engine";
+import type { SlimeSpecies } from "../styles/slimes/species";
 import type { DroppedBag, Foe, PersonId, Progress, Room, Vector } from "../types";
 
 import { isEmpty, splitCrystals } from "../bags";
 import { NEIGHBORS } from "../bestiary/state";
 import { ADVENTURERS } from "../economy/state";
 import { createFoe } from "../foes/create";
+import { mindOf } from "../foes/mind";
 import { habitatOf } from "../foes/parties";
 import { TRAITS } from "../foes/traits";
 import { missionRooms } from "../growing";
 import { isEquipment } from "../items";
+import { CROWNED } from "../kings/balance";
+import { shape } from "../kings/melting";
 import { leaveGems, takeBack } from "../pack";
 import { worthOf } from "../prices";
+import { isSlime } from "../styles/slimes/species";
 import { veteranPower, wasVeteran } from "../veterans/veterans";
 import { ROOM, TILE } from "../world/geometry";
 import { hasSpots, isFight, maskOf, SAFE_GROUND } from "../world/groups";
 
+import type { RankPower } from "./balance";
 import type { Holding, Rank, Rival, RivalNews } from "./state";
 
 import { RIVALS } from "./balance";
@@ -76,6 +82,12 @@ function makeRoom({ bags, rivals }: Progress): Rival | null {
 	return gone;
 }
 
+/** Who beat the character: the foe of the last blow, or the rival it came off when it is a slime of one. */
+function winnerOf({ foes }: Room, foe: Foe | undefined): Foe | undefined {
+	if (foe?.serves !== true) return foe;
+	return foes.find(({ rival, slime }) => rival !== undefined && slime !== undefined) ?? foe;
+}
+
 /**
  * Has the foe that has just beaten the character take its share out of the bag they left, and answers what
  * became of it. A rival grows by a rank and takes something else, until its hands are full at the last one.
@@ -83,9 +95,13 @@ function makeRoom({ bags, rivals }: Progress): Rival | null {
  */
 export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 	let { lastBlow: blow, progress, room, seed } = game;
-	if (blow?.by !== "foe" || progress.world.hardcore || !canBeRival(blow.species)) return null;
-	let foe = room.foes.find(({ id, species }) => id === blow.id && species === blow.species);
-	if (foe === undefined || foe.risen !== undefined || foe.request !== undefined) return null;
+	if (blow?.by !== "foe" || progress.world.hardcore) return null;
+	let foe = winnerOf(
+		room,
+		room.foes.find(({ id, species }) => id === blow.id && species === blow.species),
+	);
+	if (foe === undefined || (foe.rival === undefined && !canBeRival(foe.species))) return null;
+	if (foe.risen !== undefined || foe.request !== undefined) return null;
 	let known = rivalOf(progress, foe);
 	if (known !== null) {
 		if (known.rank === RIVALS.ranks.length) return newsOf(known, nothing());
@@ -129,9 +145,24 @@ export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 	return { ...newsOf(rival, holds), ...(gone === null ? {} : { gone }) };
 }
 
+/** A slime that beat the character, which comes back as a king of its own variant, larger with each rank. */
+function crown(
+	id: number,
+	variant: SlimeSpecies,
+	at: Vector,
+	{ floor, power, rank }: { floor: number; power: RankPower; rank: Rank },
+): Foe {
+	let { girth, life } = CROWNED[rank - 1]!;
+	let foe = createFoe(id, "slime-king", at, { floor });
+	foe.life *= life;
+	foe.might *= power.might * CROWNED[0].girth;
+	Object.assign(mindOf(foe), { life: foe.life, whole: foe.life });
+	return shape(foe, variant, girth);
+}
+
 /**
  * A rival as a foe of its floor: a strong one of its species, with what its rank adds. One that was a veteran
- * keeps its traits and grows from the strength it already had.
+ * keeps its traits and grows from the strength it already had. A slime comes back as a king.
  */
 export function raiseRival(
 	{ floor, id: rival, rank, species, title, traits }: Rival,
@@ -140,9 +171,11 @@ export function raiseRival(
 ): Foe {
 	let isOld = wasVeteran({ title });
 	let has = (trait: string) => traits.includes(trait);
+	let power = isOld ? veteranPower(floor, rank) : RIVALS.ranks[rank - 1]!;
+	if (isSlime(species)) return { ...crown(id, species, at, { floor, rank, power }), rival };
 	let foe = createFoe(id, species, at, { floor, strong: true, traits: TRAITS.filter(has) });
 	foe.rival = rival;
-	return empower(foe, isOld ? veteranPower(floor, rank) : RIVALS.ranks[rank - 1]!);
+	return empower(foe, power);
 }
 
 /**
@@ -189,7 +222,7 @@ export function spotFor(room: Room, { species, x, y }: Pick<Rival, "species" | "
 /**
  * Puts the rivals of a floor on it, each in the place of the common foes of one room, whose doors stay open
  * so the character can always leave. A rare foe keeps its place beside it, since somebody may be after it,
- * and the rooms of the god's mission and of champions and bosses stay theirs.
+ * and the rooms of the god's mission and of champions and bosses stay theirs. A slime holds court, as a king does.
  */
 export function placeRivals(
 	seed: number,
@@ -204,7 +237,10 @@ export function placeRivals(
 		if (room === undefined) continue;
 		taken.add(room.id);
 		room.foes = room.foes.filter(({ rare }) => rare);
-		if (room.world !== undefined) room.world.shut = false;
+		if (room.world !== undefined) {
+			room.world.shut = false;
+			if (isSlime(rival.species)) room.world.kind = "court";
+		}
 		let id = room.foes.reduce((most, foe) => Math.max(most, foe.id), 0) + 1;
 		room.foes.push(raiseRival(rival, id, spotFor(room, rival)));
 	}

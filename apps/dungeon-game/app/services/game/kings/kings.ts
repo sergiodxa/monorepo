@@ -17,12 +17,14 @@ import { GOBLIN_KING } from "./goblin-king";
 import { isKing, KINGS } from "./kinds";
 import { LICH } from "./lich";
 import { RAT_KING } from "./rat-king";
+import { SLIME_KING } from "./slime-king";
 
 /** What each king is. */
 export const KING_RECORDS: Readonly<Record<KingSpecies, King>> = {
 	"goblin-king": GOBLIN_KING,
 	lich: LICH,
 	"rat-king": RAT_KING,
+	"slime-king": SLIME_KING,
 };
 
 /** One field of every king, by name, for a list of the game that goes by species. */

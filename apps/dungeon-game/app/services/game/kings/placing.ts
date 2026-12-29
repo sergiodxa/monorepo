@@ -12,6 +12,7 @@ import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../engine";
 import type { Foe, Progress, Room, Vector } from "../types";
+import type { StyleId } from "../world/types";
 
 import { createFoe } from "../foes/create";
 import { habitatOf } from "../foes/parties";
@@ -27,6 +28,7 @@ import { COURT, TRIBUTE, VISIT } from "./balance";
 import { dismiss, noteGrave } from "./court";
 import { isKing } from "./kinds";
 import { KING_RECORDS, kingsIn } from "./kings";
+import { shape, variantOf } from "./melting";
 
 /** What names the king that visited a floor among what is over today, which every morning forgets. */
 function visitOf(floor: number): string {
@@ -46,11 +48,17 @@ function groundOf(room: Room, habitat = "."): ReadonlyArray<string> {
 export function seat(
 	room: Room,
 	king: KingSpecies,
-	{ at = null, floor, random }: { at?: Vector | null; floor: number; random: SeededRandom },
+	{
+		at = null,
+		floor,
+		random,
+		style,
+	}: { at?: Vector | null; floor: number; random: SeededRandom; style?: StyleId },
 ): void {
 	let taken: Vector[] = [...room.fixtures, ...(room.world?.fixtures ?? [])];
 	let spot = at ?? findSpot(groundOf(room), taken, random);
 	room.foes = [createFoe(1, king, spot, { floor })];
+	if (king === "slime-king") shape(room.foes[0]!, variantOf(style));
 	let { court, waits = COURT.waits } = KING_RECORDS[king];
 	for (let index = 0; index < waits; index++) {
 		let species = court[index % court.length]!;
@@ -79,16 +87,20 @@ export function placeVisit(
 	if (!isOpenTo(floor) || opened.includes(visitOf(floor))) return;
 	let random = createRandom(seed).derive(`king-${floor}-${day}`);
 	if (!random.bool(VISIT.chance)) return;
-	let kings = kingsIn(stratumOf(seed, floor, world));
+	let stratum = stratumOf(seed, floor, world);
+	let kings = kingsIn(stratum);
 	let places = rooms.filter(({ id, world }) => id !== 0 && world?.kind === "combat");
 	if (kings.length === 0 || places.length === 0) return;
-	seat(random.pick(places), random.pick(kings), { floor, random });
+	seat(random.pick(places), random.pick(kings), { floor, random, style: stratum.style });
 }
 
-/** Leaves what a king always gives, a good piece and a gem besides its crystal, and frees the floor. */
+/**
+ * Leaves what a king always gives, a good piece and a gem besides its crystal, and frees the floor. A slime that
+ * became one by beating the character gives back what it took instead.
+ */
 export function noteKing(game: Game, foe: Foe): void {
 	noteGrave(game, foe);
-	if (!isKing(foe.species)) return;
+	if (!isKing(foe.species) || foe.rival !== undefined) return;
 	let { floor, progress, seed } = game;
 	let { gems, least, luck } = TRIBUTE;
 	let making = { level: floor, luck, least, isNew: true, taken: takenIn(game) };

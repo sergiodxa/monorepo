@@ -23,6 +23,10 @@ The green one is the common one, and it shares each place with a slime that took
 - The [[Sand slime]] of the labyrinth
 - The [[Golden slime]], which you may see once in many trips
 
+## When it beats you
+
+It keeps something of yours, as any of your [[Rivals]], and comes back as a [[Slime king]].
+
 ## How to beat it
 
 Finish the halves before you go on to anybody else. With ice it falls whole. If you want to train, leave one half alone, stay away until it grows, and begin again.

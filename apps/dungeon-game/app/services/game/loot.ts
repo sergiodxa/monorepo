@@ -409,6 +409,7 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 	...eachMonster("spoils"),
 	"goblin-king": { part: "ear", arms: [{ type: "weapon", weapon: "hammer" }] },
 	lich: { part: "bone", arms: [{ type: "weapon", weapon: "staff" }] },
+	"slime-king": { part: "ear", arms: [{ type: "weapon", weapon: "cestus" }] },
 	"rat-king": { part: "fang", arms: [{ type: "weapon", weapon: "dagger" }] },
 };
 

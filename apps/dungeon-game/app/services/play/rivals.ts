@@ -14,6 +14,7 @@ import type { PersonId } from "~/app/services/game/types";
 
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { titleKey } from "~/app/services/game/rivals/titles";
+import { isSlime } from "~/app/services/game/styles/slimes/species";
 import { VETERANS } from "~/app/services/game/veterans/balance";
 
 import { wordsOf } from "./economy/news";
@@ -98,7 +99,10 @@ export function nemesisText(t: I18n["t"], news: RivalNews): string {
 	let { gone, hasGrown = false, holds, rank } = news;
 	let again = hasGrown ? ("again" as const) : ("still" as const);
 	let details = detailsOf(t, news);
-	let told = [t(`rivals.${rank === 1 ? "stays" : again}`, details)];
+	let isKing = isSlime(news.species) && (rank === 1 || hasGrown);
+	let told = isKing
+		? [t(rank === 1 ? "rivals.crowned" : "rivals.larger", details)]
+		: [t(`rivals.${rank === 1 ? "stays" : again}`, details)];
 	if (hasGrown && (holds.count > 0 || holds.items.length > 0)) told.push(t("rivals.took", details));
 	if (gone !== undefined) told.push(t("rivals.gone", gone));
 	return told.join(" ");

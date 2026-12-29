@@ -24,6 +24,10 @@ export default {
 	still: "{$who} beat you again. It still waits on floor {$floor}.",
 	gone: "{$name} went away, and what it had was left on floor {$floor}.",
 	met: "{$who} remembers you. It has {$goods}.",
+	/** The same for a slime, which comes back as a king: the first time, and each time it grows. */
+	crowned:
+		"{$name}, the {$one} that beat you, grew into a slime king with {$goods} inside. It waits on floor {$floor}.",
+	larger: "{$name} beat you again, and is larger than before. It goes by {$title}.",
 	/** The message as one falls, and under it, small, what came back or who has to be told. */
 	banner: {
 		fell: "You defeated {$name}",

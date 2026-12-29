@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { SlimeSpecies } from "~/app/services/game/styles/slimes/species";
 import type { WeaponKind } from "~/app/services/game/types";
 
 import type { FoeCoat } from "../foe";
@@ -73,10 +74,12 @@ export interface Moment {
 	isBare: boolean;
 	/** The weapon of someone who can have several, or their bare hands. */
 	weapon: WeaponKind | "fists";
+	/** The slime a slime king is made of. */
+	variant: SlimeSpecies;
 }
 
 /** What makes the same creature look another way for a whole fight. */
-export type Condition = Partial<Pick<Moment, "phase" | "isBare" | "weapon">>;
+export type Condition = Partial<Pick<Moment, "phase" | "isBare" | "variant" | "weapon">>;
 
 /** The numbers of each frame of each pose. */
 const MOMENTS: Readonly<Record<CreaturePose, ReadonlyArray<Partial<Moment>>>> = {
@@ -119,6 +122,7 @@ export function momentOf(
 		phase: 0,
 		isBare: false,
 		weapon: "long-sword",
+		variant: "slime",
 		step: 0,
 		sink: 0,
 		thrust: 0,
@@ -170,6 +174,17 @@ export interface CreatureDrawing {
 	extras?: ReadonlyArray<RarePose>;
 	draw: (moment: Moment) => Figure;
 	palettes: Readonly<Record<FoeCoat, Palette>>;
+	/** Its colors in a condition, for one that changes them with it. */
+	paletteFor?: (condition: Condition, coat: FoeCoat) => Palette;
+}
+
+/** The colors of a creature in a condition. */
+export function paletteOf(
+	{ paletteFor, palettes }: Pick<CreatureDrawing, "paletteFor" | "palettes">,
+	condition: Condition,
+	coat: FoeCoat,
+): Palette {
+	return paletteFor?.(condition, coat) ?? palettes[coat];
 }
 
 /** The size of every picture of a creature, in units of the game. */
@@ -197,7 +212,7 @@ export function drawMoment(creature: CreatureDrawing, moment: Moment, isGiant = 
 
 /** One frame of a creature in one of its coats, ready to render. */
 export function drawCreature(creature: CreatureDrawing, moment: Moment, coat: FoeCoat): Drawing {
-	return { grid: drawMoment(creature, moment), palette: creature.palettes[coat] };
+	return { grid: drawMoment(creature, moment), palette: paletteOf(creature, moment, coat) };
 }
 
 /** The outline every creature shares. */

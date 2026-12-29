@@ -103,6 +103,19 @@ test("the rescue says who has what, and on which floor", () => {
 	expect(notices.current!.text()).toMatch(/Morgrat, la araña que te venció, tiene tu .* piso 7\./);
 });
 
+test("the rescue says that a slime has become a king, and that it grew", () => {
+	let notices = noticesOf();
+	notices.react([event("rescued", rivalOf({ species: "slime" }))]);
+	expect(notices.current!.text()).toMatch(
+		/Morgrat, el limo verde que te venció, creció hasta ser un rey/,
+	);
+
+	let title = { id: "second.scourge", god: "tyr" } as const;
+	let grown = { ...rivalOf({ rank: 2, species: "slime", title }), hasGrown: true as const };
+	notices.react([event("rescued", grown)]);
+	expect(notices.current!.text()).toContain("ahora es más grande");
+});
+
 test("the rescue tells the title it has just earned, and what else it took", () => {
 	let notices = noticesOf();
 	let title = { id: "second.scourge", god: "tyr" } as const;

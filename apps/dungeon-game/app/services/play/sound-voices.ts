@@ -120,9 +120,9 @@ export function warningOf(species: FoeSpecies): SoundName | null {
 	return voice === undefined ? null : `${voice}-signal`;
 }
 
-/** The sound of a king as it calls its own, or null for anybody else. */
+/** The sound of a king as it calls its own, or null for anybody else and for the one that calls nobody. */
 export function callOf(species: FoeSpecies): SoundName | null {
-	return isKing(species) ? `${species}-call` : null;
+	return isKing(species) && species !== "slime-king" ? `${species}-call` : null;
 }
 
 /** What the attack of a species sounds like. */

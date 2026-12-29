@@ -7,7 +7,7 @@
  */
 
 /** Every king and queen, a new one always at the end. */
-export const KINGS = ["goblin-king", "lich", "rat-king"] as const;
+export const KINGS = ["goblin-king", "lich", "rat-king", "slime-king"] as const;
 
 /** One of the kings. */
 export type KingSpecies = (typeof KINGS)[number];

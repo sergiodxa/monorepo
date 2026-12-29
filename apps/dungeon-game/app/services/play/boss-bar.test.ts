@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { Rival } from "~/app/services/game/rivals/state";
 import type { FoeSpecies } from "~/app/services/game/types";
 
 import { GUARDS } from "~/app/services/game/foes/bosses";
@@ -16,7 +17,7 @@ import { GLYPHS } from "~/resources/art/pixel-font";
 
 import { createFight } from "../../test/foes";
 
-import { bossBarArea, bossNames, bossShown, bossTitleArea } from "./boss-bar";
+import { bossBarArea, bossNames, bossShown, bossTitleArea, namesIn } from "./boss-bar";
 import { layHud, panelsOf } from "./hud-layout";
 import { translatorFor } from "./language";
 import { widthOf } from "./lettering";
@@ -98,6 +99,15 @@ describe("the title under the bar", () => {
 		expect(Math.abs(row.left + row.right - bar.left - bar.right)).toBeLessThanOrEqual(1);
 		expect(bossTitleArea(game, { layout, names, taken: null, time: 13 })).toEqual(row);
 		expect(bossTitleArea(game, { layout, names, taken: null, time: 15 })).toBeNull();
+	});
+
+	test("says what a slime that beat the character has become, under the name it took", () => {
+		let game = meet("slime-king");
+		game.room.foes[0]!.rival = "rival-1";
+		let rival = { id: "rival-1", name: "Blub" } as Rival;
+		game.progress = { ...game.progress, rivals: { made: 1, waiting: [rival] } };
+		let own = namesIn(translatorFor("es"), game)["slime-king"];
+		expect(own).toEqual({ name: "Blub", title: "Rey limo" });
 	});
 
 	test.each([

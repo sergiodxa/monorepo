@@ -10,6 +10,7 @@ import type { Game } from "../engine";
 import type { Foe, FoeSpecies, HeroAction, Vector } from "../types";
 
 import { BOSS_BAR } from "../balance";
+import { MELTING } from "../kings/balance";
 import { SWAY } from "../magic/balance";
 
 import type { Move } from "./moves";
@@ -42,9 +43,14 @@ export function statsOf(species: FoeSpecies): Species {
 	return SPECIES[species];
 }
 
+/** How far from its feet the body of a foe with a size of its own goes, in pixels; zero for the rest. */
+export function bulkOf({ slime }: Pick<Foe, "slime">): number {
+	return slime === undefined ? 0 : slime.size * MELTING.body;
+}
+
 /** How far beyond the feet of a foe a hit of the character still lands, in pixels; zero for most. */
-export function graceOf({ species }: Pick<Foe, "species">): number {
-	return statsOf(species).grace ?? 0;
+export function graceOf(foe: Pick<Foe, "slime" | "species">): number {
+	return Math.max(statsOf(foe.species).grace ?? 0, bulkOf(foe) * 0.8);
 }
 
 /** Whether a blow that covers some places reaches a foe, by where it stands or by any side of its grace. */
@@ -266,7 +272,8 @@ export function speedOf(foe: Foe): number {
 /** The power of an attack of a foe, with what its depth, its strength and a song give it. */
 export function powerOf(foe: Foe, move: Pick<Move, "power"> = {}): number {
 	let roused = (foe.mind?.roused ?? 0) > 0 ? ROUSED.power : 1;
-	return SPECIES[foe.species].power * foe.might * (move.power ?? 1) * roused;
+	let { force = 1 } = foe.mind ?? {};
+	return SPECIES[foe.species].power * foe.might * (move.power ?? 1) * roused * force;
 }
 
 /** The others a foe fights beside right now. */

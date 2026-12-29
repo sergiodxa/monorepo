@@ -9,6 +9,7 @@
 import type { Foe, FoeSpecies, Vector } from "../types";
 
 import { FOE_SHIELD, STRONG } from "../balance";
+import { MELTING } from "../kings/balance";
 
 import type { Trait } from "./traits";
 
@@ -85,5 +86,6 @@ export function createFoe(
 	if (traits.length > 0) foe.traits = traits;
 	if (isFurious) foe.mind.second = 2;
 	if (species === "fallen") foe.mind.potions = 1;
+	if (species === "slime-king") foe.slime = { variant: "slime", girth: 1, size: MELTING.largest };
 	return foe;
 }

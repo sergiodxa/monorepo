@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Rival } from "~/app/services/game/rivals/state";
+import type { Holding, Rival } from "~/app/services/game/rivals/state";
 import type { Foe } from "~/app/services/game/types";
 
 import { isAwake } from "~/app/services/game/foes";
@@ -52,10 +52,43 @@ const EDGE = 10;
 /** The dark around the letters, one unit to each side. */
 const AROUND = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => ({ x, y })));
 
+/** Where the things a slime king took float in it, by shares of the largest one: across, up, and how they bob. */
+const AFLOAT = [
+	{ x: -14, y: 20, turn: 0 },
+	{ x: 13, y: 26, turn: 2.1 },
+	{ x: 1, y: 13, turn: 4.2 },
+] as const;
+
+/** Draws all that a slime king took inside of it, floating in its jelly, which leaves them a little pale. */
+function drawAfloat({ context }: Brush, { artwork, time }: Scene, foe: Foe, holds: Holding): void {
+	if (foe.mind?.hidden === true) return;
+	let pictures = holds.items.map((item) => artwork.dropped(nameOf(item), () => iconFor(item)));
+	if (holds.count > 0) pictures.push(artwork.crystals[1] ?? null);
+	let size = scaleOf(foe);
+	context.save();
+	context.globalAlpha = 0.82;
+	for (let [index, { turn, x, y }] of AFLOAT.entries()) {
+		let picture = pictures[index] ?? null;
+		if (picture === null) continue;
+		let { height, width } = sizeOf(picture);
+		let bob = Math.sin(time * 1.7 + turn) * 1.6;
+		place(
+			context,
+			picture,
+			snap(foe.x + x * size - width / 2),
+			snap(foe.y - y * size + bob - height / 2),
+		);
+	}
+	context.restore();
+}
+
 /** Draws what a rival took at its shoulder, away from where it looks, so its attacks never cover it. */
-export function drawHoldings({ context }: Brush, { artwork, game }: Scene, foe: Foe): void {
+export function drawHoldings(brush: Brush, scene: Scene, foe: Foe): void {
+	let { context } = brush;
+	let { artwork, game } = scene;
 	let holds = rivalOf(game.progress, foe)?.holds;
 	if (holds === undefined) return;
+	if (foe.slime !== undefined) return drawAfloat(brush, scene, foe, holds);
 	let [item] = holds.items;
 	let picture =
 		item === undefined

@@ -30,7 +30,16 @@ import { ASHES, riseAgain } from "./falls";
 import { flies } from "./flight";
 import { aimSlam, leaveTrail, markDive, markSlam, strike } from "./marks";
 import { mindOf } from "./mind";
-import { companyOf, hasShield, isLost, isStronger, isSurrounding, moveOf, powerOf } from "./state";
+import {
+	bulkOf,
+	companyOf,
+	hasShield,
+	isLost,
+	isStronger,
+	isSurrounding,
+	moveOf,
+	powerOf,
+} from "./state";
 import { strayBlow, strayOf } from "./stray";
 import { throwAt } from "./throws";
 
@@ -230,7 +239,7 @@ export function stepRun(
 	let met = walk(game, foe, action.aim, speed, seconds);
 	if (move.trail !== undefined) leaveTrail(foe, move.trail, move);
 	let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
-	let touch = move.touch ?? TOUCH;
+	let touch = Math.max(move.touch ?? TOUCH, bulkOf(foe));
 	strayBlow(game, foe, action, {
 		covers: (one) => Math.hypot(one.x - foe.x, one.y - foe.y) < Math.max(touch, REACHES),
 		way: () => action.aim,

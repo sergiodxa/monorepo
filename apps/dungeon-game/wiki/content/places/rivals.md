@@ -25,6 +25,10 @@ You will know it by the name over its head, with a skull for each time it beat y
 
 Like the rest of its kind, but it hits harder and takes many more hits. A hit does not interrupt it unless you break its armor or stun it. If it beats you again, it grows and takes something else. That happens twice at most: after the third time it takes nothing more.
 
+## If it is a slime
+
+A slime of any color that beats you, half of one too, grows into a [[Slime king]] of its own color, with a crown and with your things floating inside of it. It has a life bar and sheds slimes with each blow you give it. Each time it beats you again it is larger. As it falls you get back everything it took, but not what the other kings leave.
+
 ## Its title
 
 | Times it beat you | What it is called                                                       |
@@ -49,4 +53,4 @@ Your journal lists them, with their floor and what each one has. The [[Bestiary]
 
 ## Who never becomes one
 
-Bosses, [[Wanderers]] and traps. An enemy that fell before its arrow reached you does not either. With an only life there are no rivals, because the game ends there.
+Bosses, the other kings, [[Wanderers]], the [[Golden slime]] and traps. An enemy that fell before its arrow reached you does not either. With an only life there are no rivals, because the game ends there.

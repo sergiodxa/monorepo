@@ -26,6 +26,7 @@ import { mindOf } from "./foes/mind";
 import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
 import { stepRites } from "./foes/rites";
 import {
+	bulkOf,
 	hasShield,
 	isCrowded,
 	isLost,
@@ -125,22 +126,33 @@ function separate(game: Game, foe: Foe): void {
 	for (let other of game.room.foes) {
 		if (other === foe || mindOf(other).hidden) continue;
 		let distance = Math.hypot(foe.x - other.x, foe.y - other.y);
-		if (distance >= SPACE.foes) continue;
+		let apart = Math.max(SPACE.foes, bulkOf(foe), bulkOf(other));
+		if (distance >= apart) continue;
 		let away = directionTo(other, foe);
-		let share = (SPACE.foes - distance) / 4;
+		let share = (apart - distance) / 4;
 		move(game.room, foe, { x: away.x * share, y: away.y * share }, { foe: true });
 	}
 }
 
-/** Moves a boss that has ended on top of the character aside, little by little, so both can be seen. */
+/**
+ * Moves a boss that has ended on top of the character aside, little by little, so both can be seen: away from
+ * them, or along the wall it has at its back.
+ */
 function standClear(game: Game, foe: Foe, seconds: number): void {
 	let { hero, room } = game;
 	let isAttacking = foe.action.kind === "charge" || foe.action.kind === "act";
 	let distance = Math.hypot(foe.x - hero.x, foe.y - hero.y);
-	if (isAttacking || mindOf(foe).hidden || distance >= SPACE.boss) return;
+	let apart = Math.max(SPACE.boss, bulkOf(foe));
+	if (isAttacking || mindOf(foe).hidden || distance >= apart) return;
 	let away = directionTo(hero, foe);
-	let far = Math.min(SPACE.boss - distance, CLEARS * seconds);
+	let far = Math.min(apart - distance, CLEARS * seconds);
+	let { x, y } = foe;
 	move(room, foe, { x: away.x * far, y: away.y * far }, { foe: true });
+	let left = far - Math.hypot(foe.x - x, foe.y - y);
+	if (left < far / 10) return;
+	let middle = (sizeOf(room).columns * TILE) / 2;
+	let side = Math.sign(away.x) || (x > middle ? -1 : 1);
+	move(room, foe, { x: side * left, y: 0 }, { foe: true });
 }
 
 /** Turns a foe toward the character; a slow one takes a moment, which is the way around it. */

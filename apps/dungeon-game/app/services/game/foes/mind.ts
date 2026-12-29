@@ -117,6 +117,8 @@ export interface FoeMind {
 	doing: FoeAction | null;
 	/** What multiplies its walk, for one that something of the fight makes faster or slower. */
 	haste: number;
+	/** What multiplies the power of its attacks, for one that grows weaker as the fight goes on. */
+	force: number;
 	/** Whether it has already split or turned to ashes, which it does once. */
 	hasFallen: boolean;
 	/** Whether it has given up. */
@@ -179,6 +181,7 @@ export function createMind(
 		life: foe.life,
 		doing: null,
 		haste: 1,
+		force: 1,
 		hasFallen: false,
 		beaten: false,
 		rite: null,

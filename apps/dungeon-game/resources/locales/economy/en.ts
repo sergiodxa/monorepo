@@ -210,6 +210,7 @@ export default {
 		"goblin-king": "who rules with a horn",
 		lich: "who never lets the bones rest",
 		"rat-king": "who squeals and is never alone",
+		"slime-king": "who is many at once",
 	},
 	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
 	trophies: {
@@ -344,5 +345,6 @@ export default {
 		"goblin-king": { one: "goblin king", many: "goblin kings", gender: "n" },
 		lich: { one: "lich", many: "liches", gender: "n" },
 		"rat-king": { one: "rat king", many: "rat kings", gender: "n" },
+		"slime-king": { one: "slime king", many: "slime kings", gender: "n" },
 	},
 };

@@ -35,3 +35,4 @@ Siempre una pieza de equipo nueva, rara o mejor, una gema y un cristal del tipo 
 - [[Rey goblin]]
 - [[Lich]]
 - [[Rey rata]]
+- [[Rey limo]], que no llama a nadie: cada golpe le saca limos

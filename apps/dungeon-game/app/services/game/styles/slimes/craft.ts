@@ -60,9 +60,9 @@ export function secondsLeft(foe: Foe): number | null {
 	return flees === undefined ? null : (LEFT.get(foe) ?? flees);
 }
 
-/** Grows a half back once nobody has touched it for long enough. */
+/** Grows a half back once nobody has touched it for long enough; what fell off a king never does. */
 function regrow(game: Game, foe: Foe, seconds: number): void {
-	if (foe.isSmall !== true) return;
+	if (foe.isSmall !== true || foe.serves === true) return;
 	let alone = foe.action.kind === "stagger" ? 0 : (ALONE.get(foe) ?? 0) + seconds;
 	ALONE.set(foe, alone);
 	if (alone >= REGROWTH.after && foe.action.kind === "hunt") growBack(game, foe);

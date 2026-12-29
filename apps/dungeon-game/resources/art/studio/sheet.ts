@@ -14,7 +14,15 @@ import type { Drawing } from "../item";
 import type { Animation } from "../spells/effect";
 import type { Palette, Pixels } from "../sprite";
 
-import { drawMoment, momentOf, poseFor, POSES, posesOf, VIEWS } from "../creatures/creature";
+import {
+	drawMoment,
+	momentOf,
+	paletteOf,
+	poseFor,
+	POSES,
+	posesOf,
+	VIEWS,
+} from "../creatures/creature";
 import { clearPixels, imprint } from "../imprint";
 
 /** The name of a creature that has its drawings here. */
@@ -60,7 +68,7 @@ export function paintCreature(
 	creature: CreatureDrawing,
 	{ coat, condition, isGiant }: Omit<CreatureLook, "id">,
 ): PaintedSheet {
-	let palette: Palette = creature.palettes[coat];
+	let palette: Palette = paletteOf(creature, condition, coat);
 	let drawings = posesOf(creature).flatMap((pose) =>
 		VIEWS.flatMap((view) =>
 			Array.from({ length: POSES[pose].frames }, (_, frame) => ({

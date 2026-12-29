@@ -300,7 +300,8 @@ describe("the ones that last", () => {
 		for (let floor of [4, 6, 8]) {
 			game.cheat({ kind: "floor", floor });
 			wait(game);
-			let foes = game.rooms.flatMap((room) => room.foes);
+			let all = game.rooms.flatMap((room) => room.foes);
+			let foes = all.filter(({ species }) => !isBoss(species));
 			expect(foes).not.toHaveLength(0);
 			expect(foes.every(({ rare }) => rare)).toBe(true);
 		}

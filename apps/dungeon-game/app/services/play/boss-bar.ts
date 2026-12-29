@@ -17,6 +17,7 @@ import { barOf, isAwake } from "~/app/services/game/foes";
 import { hasBar } from "~/app/services/game/foes/bosses";
 import { hordeShare } from "~/app/services/game/hordes/horde";
 import { KINGS } from "~/app/services/game/kings/kinds";
+import { rivalOf } from "~/app/services/game/rivals/rivals";
 import { snap } from "~/resources/art/sprite";
 
 import type { Area, HudLayout } from "./hud-layout";
@@ -233,4 +234,16 @@ export function bossNames(t: I18n["t"]): BossNames {
 		WRITTEN.set(t, names);
 	}
 	return names;
+}
+
+/**
+ * What the boss that fights is called: by the name it took when it is a slime that beat the character, with
+ * what it has become as its title.
+ */
+export function namesIn(t: I18n["t"], game: Pick<Game, "place" | "progress" | "room">): BossNames {
+	let names = bossNames(t);
+	let boss = bossShown(game);
+	let rival = boss === null ? null : rivalOf(game.progress, boss);
+	if (rival === null) return names;
+	return { ...names, "slime-king": { name: rival.name, title: names["slime-king"].name } };
 }

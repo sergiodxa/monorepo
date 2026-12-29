@@ -34,6 +34,7 @@ import { STRATA } from "~/app/services/game/world/types";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
+import { SIZES, stepOf } from "~/resources/art/creatures/kings/slime-king";
 import { coatOf } from "~/resources/art/foe";
 import { KEEPER } from "~/resources/art/keeper";
 import { RAISED_TINT, STATE_TINTS, STONE_TINT } from "~/resources/art/spells/marks";
@@ -91,8 +92,9 @@ export function toned(picture: Picture, tone: Tone | null): Picture {
 	return copy;
 }
 
-/** Which of its drawings a foe wears: the phase of a boss, and the stratum a guardian is made of. */
+/** Which of its drawings a foe wears: the size of a slime king, the phase of a boss, and the stratum a guardian is made of. */
 function drawnPhase(foe: Foe): number {
+	if (foe.slime !== undefined) return stepOf(foe.slime.size);
 	return foe.stratum === undefined ? phaseOf(foe) : STRATA.indexOf(foe.stratum);
 }
 
@@ -122,6 +124,7 @@ function lookOf(foe: Foe, god: string | null, isGiant: boolean, isUnarmed: boole
 		coat: coatOf(foe),
 		condition: {
 			phase: drawnPhase(foe),
+			...(foe.slime === undefined ? {} : { variant: foe.slime.variant }),
 			isBare: throwsItsWeapon(foe.species) ? isUnarmed : !hasShield(foe),
 			weapon: isUnarmed ? emptied(styleOf(god).weapon) : styleOf(god).weapon,
 		},
@@ -146,13 +149,28 @@ function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string
 	return [...new Map(orders.map((order) => [order.name, order])).values()];
 }
 
+/** The orders for every size a slime king goes through from the one it has, and for the slimes it sheds. */
+function meltingOf({ slime }: Foe, god: string | null): Order[] {
+	if (slime === undefined) return [];
+	let { size, variant } = slime;
+	let steps = SIZES.map((_, phase) => phase).slice(stepOf(size));
+	return [
+		...steps.map((phase) =>
+			orderOf({ id: "slime-king", coat: "common", condition: { phase, variant } }),
+		),
+		...looksOf(variant, ["common"], god),
+	];
+}
+
 /** The orders for the foes of a room: as they are now, then as each may become. */
 function foesIn({ foes, horde }: Room, god: string | null): Order[] {
 	let now = foes
 		.filter(({ species }) => isCreature(species))
 		.flatMap((foe) => [false, true].map((isOut) => orderOf(lookOf(foe, god, false, isOut))));
 	let changing = foes.filter(({ species }) => !isGuardian(species));
-	let later = changing.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
+	let later = changing.flatMap((foe) =>
+		foe.slime === undefined ? looksOf(foe.species, [coatOf(foe)], god) : meltingOf(foe, god),
+	);
 	let called = foes.flatMap((foe) => {
 		if (hasTrait(foe, "call")) return [foe.species];
 		let court = kingOf(foe.species)?.court;

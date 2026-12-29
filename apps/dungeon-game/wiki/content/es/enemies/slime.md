@@ -23,6 +23,10 @@ El verde es el común, y comparte cada lugar con un limo que sacó algo de ahí.
 - El [[Limo de arena]] del laberinto
 - El [[Limo dorado]], que quizá veas una vez en muchos viajes
 
+## Cuando te vence
+
+Se queda con algo tuyo, como cualquiera de tus [[Rivales]], y vuelve como un [[Rey limo]].
+
 ## Cómo vencerlo
 
 Terminá con las mitades antes de ir por otro. Con hielo cae entero. Si querés entrenar, dejá una mitad tranquila, mantenete lejos hasta que crezca y empezá de nuevo.

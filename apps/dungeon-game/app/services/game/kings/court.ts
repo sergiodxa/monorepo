@@ -20,6 +20,7 @@ import { isBlocked, wayTo } from "../movement";
 import { COURT, CUT, FLIGHT } from "./balance";
 import { isKing, KINGS } from "./kinds";
 import { kingOf } from "./kings";
+import { MELTING_CRAFT } from "./melting";
 
 /** Where a servant of a king fell, and who it was. */
 export interface Grave extends Vector {
@@ -195,4 +196,6 @@ const CRAFT: MonsterCraft = {
 };
 
 /** What each king does on its own. */
-export const KING_CRAFTS = Object.fromEntries(KINGS.map((name) => [name, CRAFT]));
+export const KING_CRAFTS = Object.fromEntries(
+	KINGS.map((name) => [name, name === "slime-king" ? MELTING_CRAFT : CRAFT]),
+);

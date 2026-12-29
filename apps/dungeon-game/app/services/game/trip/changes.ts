@@ -24,6 +24,7 @@ import { mindOf } from "../foes/mind";
 import { fullLifeOf, hasName } from "../foes/state";
 import { placeMission } from "../growing";
 import { leftOf, resumeHorde } from "../hordes/horde";
+import { shape } from "../kings/melting";
 import { fits } from "../movement";
 import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
@@ -138,6 +139,8 @@ function raiseFoe(
 		isFurious,
 		traits: saved.traits ?? [],
 	});
+	let { slime } = fresh.find((one) => one.id === id && one.species === species) ?? {};
+	if (slime !== undefined) shape(foe, slime.variant, slime.girth);
 	if (hasBar(species))
 		return Object.assign(foe, { might, ...(isBare === true ? { shield: null } : {}) });
 	Object.assign(foe, { life, might });

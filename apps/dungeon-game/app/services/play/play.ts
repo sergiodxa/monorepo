@@ -26,7 +26,7 @@ import type { Screen } from "./screen";
 import { Bargain } from "./bargain";
 import { Belongings } from "./belongings";
 import { Bookcase } from "./bookcase";
-import { bossNames } from "./boss-bar";
+import { namesIn } from "./boss-bar";
 import { CheatDesk } from "./cheat-desk";
 import { speakerOf } from "./company-view";
 import { spokenNow } from "./company-words";
@@ -381,7 +381,7 @@ export class Play {
 			effects,
 			signs,
 			names,
-			bosses: bossNames(this.t),
+			bosses: namesIn(this.t, engine),
 			horde: this.t("world.horde"),
 			traits: traitNames(this.t),
 			titles: titleWriter(this.t),

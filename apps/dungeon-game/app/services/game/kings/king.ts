@@ -23,7 +23,7 @@ export interface King {
 	species: Species;
 	/** What it is weak to and what it resists. */
 	nature: Nature;
-	/** Whom it calls, as many times each as it is likely. */
+	/** Whom it calls, as many times each as it is likely; nobody for one that brings others in a way of its own. */
 	court: ReadonlyArray<FoeSpecies>;
 	/** How many wait with it before it calls anybody, for one with another number than the rest. */
 	waits?: number;

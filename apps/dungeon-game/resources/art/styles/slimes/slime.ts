@@ -64,14 +64,14 @@ class Sized extends Figure {
 }
 
 /** The room a slime needs, and the place of its feet in it. */
-interface Room {
+export interface Room {
 	width: number;
 	height: number;
 	feet: Point;
 }
 
 /** The room of a size, with more of it over a large one, whose giant head outgrows the margin. */
-function roomOf(size: number): Room {
+export function roomOf(size: number): Room {
 	let over = Math.ceil((size - 1) * 10);
 	return {
 		width: Math.round(FRAME.width * size),
@@ -167,8 +167,13 @@ function drawInside(figure: Figure, mass: Mass, moment: Moment): void {
 }
 
 /** Draws it in a moment: flat on the floor as it gathers, and long in the air as it hops. */
-function drawSlime(moment: Moment, size: number, variant: Variant): Figure {
-	let figure = new Sized(roomOf(size), size);
+export function drawSlime(
+	moment: Moment,
+	size: number,
+	variant: Variant,
+	room: Room = roomOf(size),
+): Figure {
+	let figure = new Sized(room, size);
 	let mass = massOf(moment);
 	let { foot, lean, tall, wide } = mass;
 	let isFlying = moment.thrust > 0;
@@ -201,7 +206,7 @@ function drawSlime(moment: Moment, size: number, variant: Variant): Figure {
 }
 
 /** The common one, green and with nothing inside but its core. The rare one is pink, since the rare coat is the color of a common one. */
-const PLAIN: Variant = {
+export const PLAIN: Variant = {
 	palettes: coatsOf(
 		{
 			a: "#90ecc8",

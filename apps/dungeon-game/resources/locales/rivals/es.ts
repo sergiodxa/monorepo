@@ -25,6 +25,10 @@ export default {
 	still: "{$who} te volvió a vencer. Sigue esperándote en el piso {$floor}.",
 	gone: "{$name} se fue, y lo que tenía quedó en el piso {$floor}.",
 	met: "{$who} se acuerda de vos. Tiene {$goods}.",
+	/** The same for a slime, which comes back as a king: the first time, and each time it grows. */
+	crowned:
+		"{$name}, el {$one} que te venció, creció hasta ser un rey limo, y tiene {$goods} adentro. Te espera en el piso {$floor}.",
+	larger: "{$name} te volvió a vencer, y ahora es más grande. Se hace llamar {$title}.",
 	/** The message as one falls, and under it, small, what came back or who has to be told. */
 	banner: {
 		fell: "Derrotaste a {$name}",

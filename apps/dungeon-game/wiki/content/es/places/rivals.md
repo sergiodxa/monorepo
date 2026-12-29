@@ -25,6 +25,10 @@ Lo vas a reconocer por el nombre sobre la cabeza, con una calavera por cada vez 
 
 Como los demás de su especie, pero pega más fuerte y aguanta muchos más golpes. Un golpe no lo interrumpe, salvo que le rompas la armadura o lo aturdas. Si te vuelve a vencer, crece y se lleva algo más. Eso pasa dos veces como mucho: después de la tercera ya no se lleva nada.
 
+## Si es un limo
+
+Un limo de cualquier color que te vence, aunque sea una mitad, crece hasta ser un [[Rey limo]] de su mismo color, con una corona y con tus cosas flotando adentro. Tiene una barra de vida y suelta limos con cada golpe que le das. Cada vez que te vuelve a vencer es más grande. Cuando cae recuperás todo lo que se llevó, pero no lo que dejan los otros reyes.
+
 ## Su título
 
 | Veces que te venció | Cómo se llama                                                       |
@@ -49,4 +53,4 @@ Tu diario los lista, con su piso y lo que tiene cada uno. El [[Bestiario]] tambi
 
 ## Quiénes nunca lo son
 
-Los jefes, los [[Errantes]] y las trampas. Tampoco un enemigo que cayó antes de que te llegara su flecha. Con una sola vida no hay rivales, porque la partida termina ahí.
+Los jefes, los otros reyes, los [[Errantes]], el [[Limo dorado]] y las trampas. Tampoco un enemigo que cayó antes de que te llegara su flecha. Con una sola vida no hay rivales, porque la partida termina ahí.

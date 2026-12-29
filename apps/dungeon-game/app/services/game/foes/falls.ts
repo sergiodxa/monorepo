@@ -8,7 +8,7 @@
 
 import type { DamageType } from "../damage";
 import type { Game } from "../engine";
-import type { Foe } from "../types";
+import type { Foe, FoeSpecies } from "../types";
 
 import { directionTo, facingOf } from "../combat";
 import { isBlocked } from "../movement";
@@ -60,15 +60,23 @@ export function riseAgain(game: Game, foe: Foe): void {
 	game.emit("emerged", foe);
 }
 
-/** Puts the small ones a foe splits into on both sides of where it stood. */
-export function split(game: Game, foe: Foe, into: number): void {
+/**
+ * Puts the small ones a foe splits into around where it stands, of its own species and close to it unless it
+ * says otherwise.
+ */
+export function split(
+	game: Game,
+	foe: Foe,
+	into: number,
+	{ apart = SMALL.apart, species = foe.species }: { apart?: number; species?: FoeSpecies } = {},
+): void {
 	let { room } = game;
 	let id = Math.max(foe.id, ...room.foes.map((other) => other.id));
 	for (let index = 0; index < into; index++) {
 		let angle = (index / into) * Math.PI * 2;
-		let at = { x: foe.x + Math.cos(angle) * SMALL.apart, y: foe.y + Math.sin(angle) * SMALL.apart };
+		let at = { x: foe.x + Math.cos(angle) * apart, y: foe.y + Math.sin(angle) * apart };
 		let place = isBlocked(game, at) ? { x: foe.x, y: foe.y } : at;
-		let small = createFoe(id + index + 1, foe.species, place, {
+		let small = createFoe(id + index + 1, species, place, {
 			floor: Math.max(1, game.floor),
 			rare: foe.rare,
 		});

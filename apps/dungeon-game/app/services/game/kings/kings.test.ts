@@ -57,7 +57,10 @@ function servantsOf({ room }: Game): Foe[] {
 	return room.foes.filter(({ species }) => !isKing(species));
 }
 
-describe.each(KINGS)("the %s", (species) => {
+/** The kings that call others; the slime king sheds them instead. */
+const CALLERS = KINGS.filter((species) => KING_RECORDS[species].court.length > 0);
+
+describe.each(CALLERS)("the %s", (species) => {
 	test("calls its own again and again, never more than its court holds", () => {
 		let { game } = facing(species);
 		let most = 0;
@@ -126,13 +129,16 @@ describe.each(KINGS)("the %s", (species) => {
 		leaveCourts({ room: { ...room }, rooms: [room] } as Game);
 		expect(room.foes).toEqual([king]);
 	});
+});
 
+describe.each(KINGS)("the %s, once it falls,", (species) => {
 	test("leaves a good piece and a gem, and nobody else comes", () => {
 		let { game, king } = facing(species);
 		let events: GameEvent["kind"][] = [];
 		for (let hit = 0; hit < 40 && king.life > 0; hit++) {
+			let side = king.x < 160 ? 290 : 30;
+			Object.assign(game.hero, { x: side, y: 170, wounds: 0 });
 			wound(game, king);
-			game.hero.wounds = 0;
 			events.push(...(run(game, 0.2) as GameEvent["kind"][]));
 		}
 		expect(events).toContain("king-gone");

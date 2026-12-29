@@ -313,4 +313,98 @@ export const kings = {
 		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
 		loudness: -11.5,
 	}),
-} satisfies Record<`${KingSpecies}-${Moment}`, (variant: number) => Recipe>;
+	"slime-king-signal": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.2, decay: 0.3, gain: 0.7, from: 8, time: 0.4, cutoff: 480 }),
+				pitch: 36 + v,
+			},
+			rush(0.05, { attack: 0.2, decay: 0.2, gain: 0.5, cutoff: 420, opens: 200 }),
+		],
+		loudness: -12.5,
+	}),
+	"slime-king-attack": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.34, 1, 14), pitch: 32 + v },
+			rush(0.02, { attack: 0.01, decay: 0.22, gain: 0.8, cutoff: 700, opens: -500 }),
+			{
+				instrument: cry({
+					attack: 0.02,
+					decay: 0.16,
+					gain: 0.35,
+					from: -14,
+					time: 0.12,
+					cutoff: 900,
+				}),
+				pitch: 55 + v,
+				at: 0.08,
+			},
+		],
+		loudness: -11.5,
+	}),
+	"slime-king-roar": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.2, decay: 0.9, gain: 0.9, from: -9, time: 0.6, cutoff: 420 }),
+				pitch: 33 + v,
+			},
+			...[0.1, 0.24, 0.35, 0.52, 0.6].map((at, index) => ({
+				instrument: cry({
+					attack: 0.01,
+					decay: 0.09,
+					gain: 0.35,
+					from: -10,
+					time: 0.06,
+					cutoff: 1200,
+				}),
+				pitch: 58 + v + index * 2,
+				at,
+			})),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -11,
+	}),
+	"slime-king-phase": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.5, 1, 12), pitch: 30 + v },
+			rush(0, { attack: 0.02, decay: 0.5, gain: 0.8, cutoff: 900, opens: -700 }),
+			...[0.12, 0.2, 0.3, 0.36, 0.48, 0.56].map((at, index) => ({
+				instrument: cry({
+					attack: 0.01,
+					decay: 0.08,
+					gain: 0.4,
+					from: -12,
+					time: 0.05,
+					cutoff: 1400,
+				}),
+				pitch: 62 + v + (index % 3) * 3,
+				at,
+			})),
+		],
+		loudness: -11,
+	}),
+	"slime-king-tired": (v: number): Recipe => ({
+		blips: [0, 0.4].map((at) => ({
+			instrument: growl({ attack: 0.14, decay: 0.2, gain: 0.5, from: 3, time: 0.2, cutoff: 380 }),
+			pitch: 38 + v,
+			at,
+		})),
+		loudness: -16,
+	}),
+	"slime-king-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: cry({ attack: 0.02, decay: 0.9, gain: 0.6, from: 16, time: 0.7, cutoff: 900 }),
+				pitch: 46 + v,
+			},
+			{ instrument: thump(0.4, 0.9, 12), pitch: 32 + v, at: 0.5 },
+			rush(0.5, { attack: 0.01, decay: 0.6, gain: 0.7, cutoff: 800, opens: -600 }),
+			{ instrument: clang(0.5, 0.35), pitch: 72 + v, at: 0.9 },
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -10.5,
+	}),
+} satisfies Record<
+	Exclude<`${KingSpecies}-${Moment}`, "slime-king-call">,
+	(variant: number) => Recipe
+>;

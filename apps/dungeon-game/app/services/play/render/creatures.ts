@@ -22,6 +22,7 @@ import { isSoaked } from "~/app/services/game/weapons/effects";
 import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { KING_CREATURES } from "~/resources/art/creatures/kings/index";
+import { SIZES, stepOf } from "~/resources/art/creatures/kings/slime-king";
 import { snap } from "~/resources/art/sprite";
 import { styleCreatureOf } from "~/resources/art/styles/creatures";
 
@@ -142,9 +143,35 @@ export function toneOf(foe: Foe): Tone | null {
 	return isSoaked(foe) ? "soaked" : null;
 }
 
-/** How large a creature is drawn; a boss is already as large as it gets. */
+/** How large a creature is; a boss is already as large as it gets, but for a slime king, which shrinks. */
 export function scaleOf(foe: Foe): number {
+	if (foe.slime !== undefined) return foe.slime.size / SIZES[0];
 	return isBoss(foe.species) ? 1 : grownBy(foe);
+}
+
+/** How much larger or smaller its pictures are drawn, where a slime king has one close to each of its sizes. */
+function stretchOf(foe: Foe): number {
+	return foe.slime === undefined ? scaleOf(foe) : foe.slime.size / SIZES[stepOf(foe.slime.size)]!;
+}
+
+/** The leap of a slime king: how high it goes, in units, and the shares of its time it rises and falls for. */
+const LEAP = { height: 190, rises: 0.34, falls: 0.24 } as const;
+
+/** Draws a slime king that leaps, up from where it was and down on the ring that marks where it lands. */
+function drawLeap(brush: Brush, { game }: Scene, foe: Foe): void {
+	if (foe.action.kind !== "act") return;
+	let share = foe.action.time / foe.action.length;
+	let rises = share < LEAP.rises;
+	if (!rises && share < 1 - LEAP.falls) return;
+	let left = rises ? share / LEAP.rises : (1 - share) / LEAP.falls;
+	let mark = foe.mind?.marks.find(({ kind }) => kind === "slam") ?? foe;
+	let { x, y } = rises ? foe : mark;
+	drawCreatureAt(
+		brush,
+		foe,
+		{ x: snap(x), y: snap(y - LEAP.height * left ** 2) },
+		{ pose: "attack", frame: 1, size: stretchOf(foe), tone: null, god: game.progress.god },
+	);
 }
 
 /**
@@ -153,13 +180,15 @@ export function scaleOf(foe: Foe): number {
  */
 export function drawCreature(
 	brush: Brush,
-	{ game, time }: Scene,
+	scene: Scene,
 	foe: Foe,
 	tone: Tone | null = toneOf(foe),
 ): void {
+	let { game, time } = scene;
 	let { action, mind, species, x, y } = foe;
 	if (!isCreature(species) || isLying(foe)) return;
 	if (mind?.hidden === true) {
+		if (foe.slime !== undefined) return drawLeap(brush, scene, foe);
 		let hint = iife(() => {
 			if (action.kind !== "idle" && action.kind !== "hunt") return null;
 			if (species === "spider" || species === "eel") return `sign/${species}`;
@@ -179,7 +208,7 @@ export function drawCreature(
 		{ x: snap(x) + tremble, y: snap(y) },
 		{
 			...postureOf(foe, time),
-			size,
+			size: stretchOf(foe),
 			tone,
 			god: game.progress.god,
 			isUnarmed: isEmptyHanded(game.room, foe),
@@ -199,7 +228,7 @@ export function drawBody(brush: Brush, { game }: Scene, foe: Foe, seconds: numbe
 		{ x: snap(foe.x), y: snap(foe.y) },
 		{
 			...played("fall", seconds),
-			size: scaleOf(foe),
+			size: stretchOf(foe),
 			tone: seconds < FLASH ? "flash" : null,
 			god: game.progress.god,
 		},

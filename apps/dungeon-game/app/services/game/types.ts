@@ -36,6 +36,7 @@ import type { Attributes } from "./progress";
 import type { EscortEnd } from "./requests/escorts";
 import type { Request, RequestLog } from "./requests/state";
 import type { RivalLog, RivalNews } from "./rivals/state";
+import type { SlimeSpecies } from "./styles/slimes/species";
 import type { Veil } from "./veil";
 import type { Veteran, VeteranLog } from "./veterans/state";
 import type { Finding } from "./weaknesses";
@@ -320,6 +321,8 @@ export interface Foe extends Vector {
 	isHorde?: boolean;
 	/** Whether a king called it, so it goes away once the character leaves the room. */
 	serves?: boolean;
+	/** What a slime king is made of: its variant, how large it was whole as a share of the largest one, and how many times a common slime it is now. */
+	slime?: { variant: SlimeSpecies; girth: number; size: number };
 	/** Whether it is the dummy of the yard, which is hit without being hurt. */
 	isDummy?: boolean;
 	/** What it has on top of its species, as a champion does; missing for a plain one. */
