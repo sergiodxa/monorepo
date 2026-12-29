@@ -1241,6 +1241,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 - Dragons come in five colors: red, blue, white, black and green, each with a breath of its own.
 - Whelps are met in ordinary rooms and grown dragons only in the Abyss. A dragon can also be a boss.
 - A grown dragon is one of the largest monsters of the game.
+- In a dark room the largest monsters are seen whole, each by a soft light of its own shape that moves with it.
 
 **Proposed**
 

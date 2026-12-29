@@ -8,10 +8,14 @@
 
 import { expect, test, vi } from "vitest";
 
+import type { FoeSpecies } from "~/app/services/game/types";
+
 import { Game, newProgress, TRAVEL_TIME } from "~/app/services/game/engine";
 import { sizeOf } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
+import { mindOf } from "~/app/services/game/foes/mind";
 import { KINGS } from "~/app/services/game/kings/kinds";
+import { leave } from "~/app/services/game/world/leavings";
 import { createArtwork } from "~/resources/art/artwork";
 import { HEADS } from "~/resources/art/creatures/heads";
 import { DETAIL } from "~/resources/art/sprite";
@@ -131,3 +135,58 @@ test.each(KINGS)(
 		expect(brightAt(crown.x - 70, crown.y)).toBeLessThan(60);
 	},
 );
+
+/** A monster on its own at the far side of a camp, and how bright the room is at a point from its feet. */
+async function besides(species: FoeSpecies) {
+	let scene = await arriveAt(3);
+	let { room } = scene.game;
+	room.fixtures = [];
+	Object.assign(scene.game.hero, { x: 30, y: 220 });
+	let foe = createFoe(1, species, { x: 210, y: 180 }, { floor: 3 });
+	let brightAt = (x: number, y: number) =>
+		darkened(scene).getImageData((foe.x + x) * DETAIL, (foe.y + y) * DETAIL, 1, 1).data[1]!;
+	return { brightAt, foe, scene, show: () => (room.foes = [foe]) };
+}
+
+test.each([
+	["fafnir", 70, 110],
+	["red-dragon", 70, 110],
+	["black-dragon", 70, 110],
+	["hydra", 38, 56],
+	["cerberus", 28, 42],
+	["greater-demon", 26, 54],
+] as const)(
+	"lights the whole body of a %s, and nothing far from it",
+	async (species, aside, up) => {
+		let { brightAt, foe, show } = await besides(species);
+		expect(brightAt(-aside, -up / 2)).toBeLessThan(60);
+		show();
+
+		let body = [
+			[0, -4],
+			[0, -up],
+			[-aside, -up / 2],
+			[aside, -up / 2],
+		] as const;
+		for (let [x, y] of body) expect(brightAt(x, y), `${x}, ${y}`).toBeGreaterThan(200);
+		expect(brightAt(-aside * 1.9, -up)).toBeLessThan(60);
+
+		foe.x -= 20;
+		expect(brightAt(0, -up / 2)).toBeGreaterThan(200);
+	},
+);
+
+test("leaves in the dark a dragon out of reach, a black one in its shade, and a small foe", async () => {
+	let { brightAt, foe, scene, show } = await besides("black-dragon");
+	show();
+	expect(brightAt(0, -60)).toBeGreaterThan(200);
+	mindOf(foe).hidden = true;
+	expect(brightAt(0, -60)).toBeLessThan(60);
+	mindOf(foe).hidden = false;
+	leave(scene.game.room, { kind: "shade", x: foe.x, y: foe.y, radius: 30, lasts: 9 });
+	expect(brightAt(0, -60)).toBeLessThan(60);
+
+	let small = await besides("red-whelp");
+	small.show();
+	expect(small.brightAt(0, -12)).toBeLessThan(60);
+});

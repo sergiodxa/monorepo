@@ -206,6 +206,8 @@ export interface Lights {
 	hero: Picture;
 	crystal: Picture;
 	fire: Picture;
+	/** What the largest monsters light, stretched to the shape of each: whole until its last fifth. */
+	body: Picture;
 	embers: Picture;
 	crystalGlow: Picture;
 	fireGlow: Picture;
@@ -226,6 +228,17 @@ const SIGHT = [
 	[92, 0.5],
 	[100, 0.24],
 ] as const;
+
+/** The light of a body, and how much of it is whole: what stands inside of that share is seen as by day. */
+const BODY_LIGHT = [
+	[80, 1],
+	[86, 0.78],
+	[92, 0.5],
+	[98, 0.24],
+] as const;
+
+/** How far the light of a body goes past what it lights whole. */
+export const BODY_REACH = 98 / 80;
 
 /** The rooms of the buildings that can be entered: the furniture of each, and the sheet it is drawn from. */
 export interface Interiors {
@@ -384,7 +397,7 @@ async function renderFinds(): Promise<
 
 /** Renders the lights. */
 async function renderLights(): Promise<Lights> {
-	let [hero, crystal, fire, embers, crystalGlow, fireGlow, embersGlow] = await Promise.all([
+	let [hero, crystal, fire, body, embers, crystalGlow, fireGlow, embersGlow] = await Promise.all([
 		createLight(SIGHT),
 		createLight([
 			[28, 1],
@@ -398,6 +411,7 @@ async function renderLights(): Promise<Lights> {
 			[76, 0.45],
 			[88, 0.2],
 		]),
+		createLight(BODY_LIGHT),
 		createLight([
 			[18, 1],
 			[24, 0.6],
@@ -442,7 +456,7 @@ async function renderLights(): Promise<Lights> {
 		]) => [element, await createLight(rings, tint)],
 	);
 	let spells = Object.fromEntries(await Promise.all(glows)) as Lights["spells"];
-	return { hero, crystal, fire, embers, crystalGlow, fireGlow, embersGlow, spells, town };
+	return { hero, crystal, fire, body, embers, crystalGlow, fireGlow, embersGlow, spells, town };
 }
 
 /** Renders the furniture of the home on a picture the size of its room. */

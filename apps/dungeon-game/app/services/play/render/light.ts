@@ -22,14 +22,17 @@ import { lostIn } from "~/app/services/game/guildmates/lost";
 import { stageOf } from "~/app/services/game/homes";
 import { isKing } from "~/app/services/game/kings/kinds";
 import { darknessAt } from "~/app/services/game/time";
+import { BODY_REACH } from "~/resources/art/artwork";
 import { HEADS } from "~/resources/art/creatures/heads";
 import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
 import { KEEPER } from "~/resources/art/keeper";
-import { DETAIL, place, sizeOf } from "~/resources/art/sprite";
+import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
+import type { BodyLight } from "./body-light";
 import type { Sight } from "./places";
 import type { Brush, Scene } from "./scene";
 
+import { bodyLightsOf } from "./body-light";
 import { drawLight } from "./brush";
 import { scaleOf } from "./creatures";
 import { gloomOf } from "./gloom";
@@ -251,6 +254,18 @@ function sightOf({ game }: Scene): number {
 /** Opens the dark around a point with a light, at a share of its size. */
 type Opening = (light: Picture, at: Vector, size?: number) => void;
 
+/** Opens the dark around a whole body, in the shape of it. */
+function openBody(
+	night: Brush["night"],
+	light: Picture,
+	{ across, down, strength, x, y }: BodyLight,
+): void {
+	let [wide, high] = [snap(across * BODY_REACH), snap(down * BODY_REACH)];
+	night.globalAlpha = strength;
+	night.drawImage(light, snap(x) - wide, snap(y) - high, wide * 2, high * 2);
+	night.globalAlpha = 1;
+}
+
 /** The share of the dark in a room now: a lit one lights up while the character walks into it. */
 function duskOf(game: Game, room: Room): number {
 	let gloom = gloomOf(room);
@@ -389,6 +404,9 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	night.globalCompositeOperation = "destination-out";
 	let eyes = { x: origin.x + hero.x, y: origin.y + hero.y - 8 };
 	open(lights.hero, eyes, sightOf(scene));
+	for (let body of isDark ? bodyLightsOf(scene) : []) {
+		openBody(night, lights.body, { ...body, x: origin.x + body.x, y: origin.y + body.y });
+	}
 	let crystal: [Picture, Picture] = [lights.crystal, lights.crystalGlow];
 	if (world !== undefined) crystal = [world.stratum.vein.reach, world.stratum.vein.glow];
 	let breath = world === undefined ? {} : { pace: world.stratum.vein.pace * Math.PI * 2 };
