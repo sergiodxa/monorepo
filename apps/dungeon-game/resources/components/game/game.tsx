@@ -27,6 +27,8 @@ import { px } from "./pixel-icon";
 import { ARRIVAL_SCREEN } from "./screens/arrival";
 import { BESTIARY_SCREEN } from "./screens/bestiary";
 import { BLESSING_SCREEN } from "./screens/blessing";
+import { CHEAT_MARK_SCREEN } from "./screens/cheat-mark";
+import { CHEAT_SPELLS_SCREEN } from "./screens/cheat-spells";
 import { CHEATS_SCREEN } from "./screens/cheats";
 import { CHEST_SCREEN } from "./screens/chest";
 import { COMPANY_SCREEN } from "./screens/company";
@@ -71,6 +73,8 @@ const SCREENS: ReadonlyArray<Screen> = [
 	STYLES_SCREEN,
 	PAUSE_SCREEN,
 	CHEATS_SCREEN,
+	CHEAT_SPELLS_SCREEN,
+	CHEAT_MARK_SCREEN,
 	GROWTH_SCREEN,
 	INVENTORY_SCREEN,
 	MAP_SCREEN,

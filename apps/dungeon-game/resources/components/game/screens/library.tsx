@@ -10,11 +10,10 @@ import type { Handle } from "remix/component";
 import type { Play } from "~/app/services/play/play";
 import type { Control, Screen, ScreenProps } from "~/app/services/play/screen";
 
-import { SPELL_ELEMENTS, SPELLS } from "~/app/services/game/magic/spells";
-import { BRANCH_INTENT } from "~/app/services/play/bookcase";
-import { OFFER_INTENT } from "~/app/services/play/focus";
+import { SPELL_ELEMENTS } from "~/app/services/game/magic/spells";
+import { BRANCH_INTENT, SHELVES_INTENT } from "~/app/services/play/bookcase";
 
-import { LibraryMenu, SHELVES_INTENT } from "../library-menu";
+import { LibraryMenu } from "../library-menu";
 
 import { GRIMOIRE_SCREEN } from "./grimoire";
 
@@ -33,21 +32,17 @@ export function LibraryView(handle: Handle<ScreenProps>) {
 				t={t}
 				progress={engine.progress}
 				says={bookcase.says()}
-				branch={bookcase.branch}
-				spell={bookcase.spell}
+				branch={bookcase.shelves.branch}
+				spell={bookcase.shelves.spell}
 				device={play.overlay.shown.device}
 			/>
 		);
 	};
 }
 
-/** Tells the library which branch or book the pointer moved to; the rest of its buttons are on the shelves. */
+/** Tells the library where the pointer moved to; the way back to the shelves keeps the books in sight. */
 function followPointer({ bookcase }: Play, { value }: Control): void {
-	if (value === SHELVES_INTENT) return;
-	bookcase.point(
-		SPELL_ELEMENTS.find((element) => value === `${BRANCH_INTENT}${element}`) ?? null,
-		SPELLS.find((spell) => value === `${OFFER_INTENT}${spell}`) ?? null,
-	);
+	if (value !== SHELVES_INTENT) bookcase.shelves.follow(value);
 }
 
 /** The library. A book opens over it, and closing the book comes back to the shelves. */
@@ -56,7 +51,7 @@ export const LIBRARY_SCREEN: Screen = {
 	View: LibraryView,
 	isCalled: ({ engine }) => engine.browsing,
 	opened: ({ bookcase }) => bookcase.open(),
-	stepBack: ({ bookcase }) => bookcase.stepOut(),
+	stepBack: ({ bookcase }) => bookcase.shelves.stepOut(),
 	left: ({ bookcase }) => bookcase.leave(),
 	point: followPointer,
 	offer: ({ bookcase, screens }, id) => {
@@ -66,10 +61,10 @@ export const LIBRARY_SCREEN: Screen = {
 		...Object.fromEntries(
 			SPELL_ELEMENTS.map((element) => [
 				BRANCH_INTENT + element,
-				({ bookcase }: Play) => void bookcase.enter(element),
+				({ bookcase }: Play) => void bookcase.shelves.enter(element),
 			]),
 		),
-		[SHELVES_INTENT]: ({ bookcase }) => void bookcase.stepOut(),
+		[SHELVES_INTENT]: ({ bookcase }) => void bookcase.shelves.stepOut(),
 		"shelve-all": ({ bookcase }) => bookcase.storeAll(),
 	},
 };

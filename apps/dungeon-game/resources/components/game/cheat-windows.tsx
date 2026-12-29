@@ -1,6 +1,6 @@
 /**
- * The windows of the cheats that need to know more: which floor, which attribute, which god, and which
- * spell with its level and its place.
+ * The windows of the cheats that need to know more, which floor, which attribute and which god, and the
+ * frame and the numbers every window of the cheats shares.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,21 +11,18 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Progress } from "~/app/services/game/types";
 
 import { levelOf } from "~/app/services/game/growth/layers";
-import { SPELL_RANKS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
 import { DEPTHS } from "~/app/services/game/world/balance";
-import { spellName } from "~/app/services/play/magic-texts";
-import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
+import { atMost, SIDEWAYS } from "~/app/services/play/page";
 
-import { Step, Steps, Switch } from "./cheat-buttons";
+import { Step, Steps } from "./cheat-buttons";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
-import { Heading, INK, Panel } from "./panel";
+import { Heading, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
 /** How far each step moves the floor, and the level of a spell. */
@@ -35,7 +32,7 @@ export const STEPS = { floor: [-10, -1, 1, 10], level: [-5, -1, 1, 5] } as const
 export const LANDMARKS = [1, 15, 30, 45, 60, DEPTHS.last, DEPTHS.last + 1] as const;
 
 /** A step as it is written, with its sign. */
-function signed(by: number): string {
+export function signed(by: number): string {
 	return by > 0 ? `+${by}` : `−${-by}`;
 }
 
@@ -53,7 +50,7 @@ namespace Window {
 }
 
 /** One of the windows, with its name above and the way back below. */
-function Window(handle: Handle<Window.Props>) {
+export function Window(handle: Handle<Window.Props>) {
 	return () => {
 		let { back, children, id, sideways, title, width } = handle.props;
 		return (
@@ -91,7 +88,7 @@ namespace Value {
 }
 
 /** The number the steps under it move. */
-function Value(handle: Handle<Value.Props>) {
+export function Value(handle: Handle<Value.Props>) {
 	return () => (
 		<p role="status" mix={css({ margin: `${px(2)} ${px(4)}`, color: "#ffffff" })}>
 			{handle.props.children}
@@ -225,130 +222,6 @@ export function GodWindow(handle: Handle<GodWindow.Props>) {
 							</Choice>
 						))}
 					</Menu>
-				</div>
-			</Window>
-		);
-	};
-}
-
-namespace SpellsWindow {
-	export interface Props {
-		id: string;
-		t: I18n["t"];
-		/** The spell picked, and the level it would be learned at. */
-		spell: SpellId;
-		level: number;
-		slots: Progress["magic"]["slots"];
-	}
-}
-
-/** The column of a spell by its rank, with every rank side by side and with two in each row. */
-function placeOf(spell: SpellId) {
-	let rank = SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
-	return { "--rank": rank + 1, "--half": (rank % 2) + 1 };
-}
-
-/**
- * Picks a spell and its level, and learns it in one of the places. Each branch is a row and each rank a
- * column, or two rows of two on a phone held upright. On one held sideways the list scrolls beside the
- * level and the places, which stay in sight.
- */
-export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
-	return () => {
-		let { id, level, slots, spell, t } = handle.props;
-		return (
-			<Window
-				id={id}
-				title={t("cheats.spells.title")}
-				back={t("cheats.back")}
-				width={300}
-				sideways={620}
-			>
-				<div
-					mix={css({
-						[SIDEWAYS]: {
-							display: "grid",
-							gridTemplateColumns: "minmax(0, 3fr) minmax(0, 1fr)",
-							columnGap: px(8),
-						},
-					})}
-				>
-					<div
-						mix={css({
-							"--columns": `repeat(${SPELL_RANKS.length}, minmax(0, 1fr))`,
-							[NARROW]: { "--columns": "repeat(2, minmax(0, 1fr))" },
-						})}
-					>
-						<Menu>
-							{SPELLS.map((one, index) => (
-								<div
-									key={one}
-									mix={css({
-										display: "grid",
-										gridColumn: "var(--rank)",
-										[NARROW]: { gridColumn: "var(--half)" },
-									})}
-									style={placeOf(one)}
-								>
-									<Switch
-										intent={`cheat-spell-${one}`}
-										isOn={one === spell}
-										isPick
-										autofocus={index === 0}
-									>
-										{spellName(t, one)}
-									</Switch>
-								</div>
-							))}
-						</Menu>
-					</div>
-					<div
-						mix={css({
-							[SIDEWAYS]: { position: "sticky", insetBlockStart: 0, alignSelf: "start" },
-						})}
-					>
-						<Value>{t("cheats.spells.level", { level })}</Value>
-						<Steps>
-							{STEPS.level.map((by) => (
-								<Step
-									key={by}
-									intent={`cheat-spell-by-${by}`}
-									label={t(by < 0 ? "cheats.spells.less" : "cheats.spells.more", {
-										count: Math.abs(by),
-									})}
-								>
-									{signed(by)}
-								</Step>
-							))}
-						</Steps>
-						<p mix={css({ margin: `${px(5)} ${px(4)} ${px(1)}`, color: INK.faint })}>
-							{t("cheats.spells.choose")}
-						</p>
-						<div
-							mix={css({
-								"--columns": "repeat(3, minmax(0, 1fr))",
-								[NARROW]: { "--columns": "auto" },
-								[SIDEWAYS]: { "--columns": "auto" },
-							})}
-						>
-							<Menu>
-								{slots.map((known, slot) => (
-									<Choice key={slot} intent={`cheat-slot-${slot}`}>
-										{t("cheats.spells.slot", {
-											slot: slot + 1,
-											spell:
-												known === null
-													? t("cheats.spells.empty")
-													: t("cheats.spells.known", {
-															spell: spellName(t, known.spell),
-															level: known.level,
-														}),
-										})}
-									</Choice>
-								))}
-							</Menu>
-						</div>
-					</div>
 				</div>
 			</Window>
 		);

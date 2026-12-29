@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
-import { CHEATS_ID } from "~/app/services/play/cheat-desk";
+import { CHEATS_ID } from "~/app/services/play/cheat-ids";
 import { PAD } from "~/app/services/play/input";
 import { hasSpells } from "~/app/services/play/magic-view";
 import { PAUSE_ID } from "~/app/services/play/screen";

@@ -15,36 +15,43 @@ import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spe
 
 import type { Play } from "./play";
 
-import { pointAt, pointTo } from "./focus";
+import { OFFER_INTENT, pointAt, pointTo } from "./focus";
 import { spellName } from "./magic-texts";
 
 /** What starts the value of the button of a branch. The rest of it is the branch. */
 export const BRANCH_INTENT = "branch:";
 
-/** The library of one page. */
-export class Bookcase {
-	/** What just happened, written each time it is shown so it follows a change of language. */
-	says: () => string = () => "";
+/** What the button that goes back to the shelves says to the page. */
+export const SHELVES_INTENT = "library-shelves";
+
+/** Where the pointer is on a bookcase: along its shelves, or among the books of a branch. */
+export class Shelves {
 	/** The branch whose books are in sight. */
 	branch: SpellElement = SPELL_ELEMENTS[0]!;
 	/** The book the pointer is on, or null while it is on the shelves. */
 	spell: SpellId | null = null;
-	#play: Play;
+	readonly #play: Play;
+	readonly #intent: string;
 
-	/** Opens the library of the character of a page. */
-	constructor(play: Play) {
+	/** Moves around a bookcase of a page, whose buttons of a branch start with an `intent` of its own. */
+	constructor(play: Play, intent: string) {
 		this.#play = play;
+		this.#intent = intent;
 	}
 
-	/** Steps up to the shelves. */
-	open(): void {
+	/** Stands before the first branch, with the pointer on the shelves. */
+	reset(): void {
 		this.branch = SPELL_ELEMENTS[0]!;
 		this.spell = null;
-		this.says = () => this.#play.t("belongings.library.greeting");
 	}
 
-	/** Follows the pointer: over a branch its books are in sight, and over a book what is told of it. */
-	point(branch: SpellElement | null, spell: SpellId | null): void {
+	/**
+	 * Follows the pointer to a button: over a branch its books are in sight, and over a book what is told of
+	 * it. Any other button leaves the bookcase as it is on the shelves.
+	 */
+	follow(value: string): void {
+		let branch = SPELL_ELEMENTS.find((element) => value === `${this.#intent}${element}`) ?? null;
+		let spell = SPELLS.find((one) => value === `${OFFER_INTENT}${one}`) ?? null;
 		let next = spell === null ? (branch ?? this.branch) : SPELLBOOK[spell].element;
 		if (next === this.branch && spell === this.spell) return;
 		this.branch = next;
@@ -65,8 +72,28 @@ export class Bookcase {
 	stepOut(): boolean {
 		if (this.spell === null) return false;
 		this.spell = null;
-		void this.#play.update().then(() => pointTo(`button[value="${BRANCH_INTENT}${this.branch}"]`));
+		void this.#play.update().then(() => pointTo(`button[value="${this.#intent}${this.branch}"]`));
 		return true;
+	}
+}
+
+/** The library of one page. */
+export class Bookcase {
+	/** What just happened, written each time it is shown so it follows a change of language. */
+	says: () => string = () => "";
+	readonly shelves: Shelves;
+	#play: Play;
+
+	/** Opens the library of the character of a page. */
+	constructor(play: Play) {
+		this.#play = play;
+		this.shelves = new Shelves(play, BRANCH_INTENT);
+	}
+
+	/** Steps up to the shelves. */
+	open(): void {
+		this.shelves.reset();
+		this.says = () => this.#play.t("belongings.library.greeting");
 	}
 
 	/** Steps away, and lets the game go on. */

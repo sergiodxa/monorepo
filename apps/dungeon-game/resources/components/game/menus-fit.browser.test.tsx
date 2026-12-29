@@ -1,6 +1,6 @@
 /**
- * The menus of the pause with the most to tell, on the pages of a laptop and of a monitor: they fit whole, with
- * their longest texts, whatever the player holds.
+ * The menus of the pause with the most to tell, on the pages of a laptop and of a monitor, and the cheats on
+ * those of a tablet and a phone too: they fit whole, with their longest texts, whatever the player holds.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -16,15 +16,19 @@ import { page } from "vitest/browser";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
 
+import { noCheats } from "~/app/services/game/cheats/state";
 import { newProgress } from "~/app/services/game/engine";
 import { noMagic } from "~/app/services/game/magic/progress";
-import { SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
+import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
+import { CHEAT_WINDOWS } from "~/app/services/play/cheat-ids";
 import { translatorFor } from "~/app/services/play/language";
 import { nextText, spellName } from "~/app/services/play/magic-texts";
 import { DEFAULT_OPTIONS } from "~/app/services/play/options";
 import { fitPage } from "~/app/services/play/page";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 
+import { SpellShelves, SpellWindow } from "./cheat-spells";
+import { CheatsMenu } from "./cheats-menu";
 import { LibraryMenu } from "./library-menu";
 import { OptionsMenu } from "./options-menu";
 import { px } from "./pixel-icon";
@@ -38,8 +42,8 @@ afterEach(() => {
 	mounted = undefined;
 });
 
-/** Opens a menu on the page and answers how much of it is out of sight, down or to a side. */
-async function hiddenOf(menu: RemixNode): Promise<number> {
+/** Opens a menu on the page, with room for fingers or not, and answers how much is out of sight each way. */
+async function mount(menu: RemixNode, isTouch: boolean): Promise<{ down: number; aside: number }> {
 	await loadFont();
 	mounted?.cleanup();
 	mounted = render(
@@ -53,7 +57,7 @@ async function hiddenOf(menu: RemixNode): Promise<number> {
 					lineHeight: px(LINE.above + LINE.below),
 					"& :is(h2, button)": { font: "inherit" },
 				}),
-				ref((node: HTMLDivElement) => fitPage(node, false)),
+				ref((node: HTMLDivElement) => fitPage(node, isTouch)),
 			]}
 		>
 			{menu}
@@ -63,8 +67,18 @@ async function hiddenOf(menu: RemixNode): Promise<number> {
 	dialog.showModal();
 	await document.fonts.ready;
 	let board = dialog.querySelector("[data-grid]");
-	let aside = board === null ? 0 : board.scrollWidth - board.clientWidth;
-	return Math.max(0, dialog.scrollHeight - dialog.clientHeight, aside);
+	let beside = board === null ? 0 : board.scrollWidth - board.clientWidth;
+	let sides = [beside, dialog.scrollWidth - dialog.clientWidth];
+	return {
+		down: Math.max(0, dialog.scrollHeight - dialog.clientHeight),
+		aside: Math.max(0, ...sides),
+	};
+}
+
+/** Opens a menu on the page and answers how much of it is out of sight, down or to a side. */
+async function hiddenOf(menu: RemixNode): Promise<number> {
+	let { aside, down } = await mount(menu, false);
+	return Math.max(down, aside);
 }
 
 describe.each([
@@ -135,4 +149,64 @@ describe.each([
 			}
 		},
 	);
+});
+
+/** The pages the cheats are laid out for, and whether a finger presses them. */
+const CHEAT_PAGES = [
+	["a laptop", 1440, 789, false],
+	["a small window", 1280, 720, false],
+	["an iPad", 1180, 820, true],
+	["an iPad held upright", 820, 1180, true],
+	["an iPhone held sideways", 844, 390, true],
+	["an iPhone", 390, 844, true],
+] as const;
+
+describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
+	let isPhone = Math.min(width, height) < 500;
+
+	test.each(["en", "es"] as const)("the menu fits in %s", async (locale) => {
+		await page.viewport(width, height);
+		for (let refusal of [null, "errand", "hardcore", "fallen"] as const) {
+			let menu = (
+				<CheatsMenu
+					id="cheats"
+					t={translatorFor(locale)}
+					cheats={noCheats()}
+					tricks={{ heads: true, greens: false }}
+					refusal={refusal}
+					windows={CHEAT_WINDOWS}
+				/>
+			);
+			let { aside, down } = await mount(menu, isTouch);
+			expect(aside, String(refusal)).toBe(0);
+			if (refusal === null) expect(down).toBe(0);
+		}
+	});
+
+	test.each(["en", "es"] as const)("the spells fit in %s", async (locale) => {
+		await page.viewport(width, height);
+		let t = translatorFor(locale);
+		let magic = noMagic();
+		let lengthOf = (spell: SpellId) => spellName(t, spell).length;
+		let longest = [...SPELLS].sort((one, other) => lengthOf(other) - lengthOf(one)).slice(0, 3);
+		magic.slots = longest.map((spell) => ({ spell, level: 30, uses: 0 }));
+		for (let spell of [null, ...SPELLS]) {
+			let shelves = (
+				<SpellShelves
+					id="shelves"
+					t={t}
+					magic={magic}
+					branch={spell === null ? SPELL_ELEMENTS[0]! : SPELLBOOK[spell].element}
+					spell={spell}
+					device={isTouch ? "touch" : "keyboard"}
+				/>
+			);
+			expect(await mount(shelves, isTouch), String(spell)).toEqual({ down: 0, aside: 0 });
+			if (spell === null) continue;
+			let book = <SpellWindow id="book" t={t} spell={spell} level={30} magic={magic} />;
+			let { aside, down } = await mount(book, isTouch);
+			expect(aside, spell).toBe(0);
+			if (!isPhone) expect(down, spell).toBe(0);
+		}
+	});
 });

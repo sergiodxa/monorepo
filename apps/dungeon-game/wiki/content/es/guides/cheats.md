@@ -28,7 +28,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 - Monedas y cristales.
 - **{{name cheats.floor.title}}**, el que quieras.
 - **{{name cheats.growth.title}}**: subí tus [[Atributos|atributos]] de a uno o todos a la vez, una letra cada uno o directo a S. También podés subir de [[Niveles|nivel]], y elegís su [[Habilidades|habilidad]] en el momento.
-- Aprender cualquier hechizo, con el nivel que elijas: mirá [[Lanzar hechizos]].
+- **{{name cheats.spells.title}}** abre una biblioteca con todos los hechizos del juego. Agarrá cualquier libro para ver qué hace su hechizo, aprenderlo en el lugar que quieras y elegirle el nivel, para arriba o para abajo: mirá [[Lanzar hechizos]].
 - Cambiar de dios, la única manera de hacerlo en una partida empezada.
 
 Para ir a un piso y para cambiar de dios primero tenés que anotarte en [[El Gremio]].

@@ -8,30 +8,17 @@
  */
 
 import type { Cheat } from "~/app/services/game/cheats/cheats";
-import type { SpellId } from "~/app/services/game/magic/spells";
 
-import { DEEPEST, SPELL_LEVEL } from "~/app/services/game/cheats/balance";
-import { SPELLS } from "~/app/services/game/magic/spells";
+import { DEEPEST } from "~/app/services/game/cheats/balance";
+import { refusalOf } from "~/app/services/game/cheats/cheats";
 
 import type { CodePress } from "./cheat-code";
 import type { Play } from "./play";
 
 import { CheatCode, GAUGE_CODE } from "./cheat-code";
+import { CHEAT_WINDOWS, CHEATS_ID, MARK_ID } from "./cheat-ids";
+import { CheatShelf } from "./cheat-shelf";
 import { FEAT_ID, PAUSE_ID, SKILL_ID } from "./screen";
-
-/** The menu of the cheats. */
-export const CHEATS_ID = "cheats-menu";
-
-/** The question before the first cheat of a playthrough. */
-export const MARK_ID = "cheats-mark";
-
-/** The windows that open over the menu, one for each cheat that needs to know more. */
-export const CHEAT_WINDOWS = {
-	floor: "cheats-floor",
-	growth: "cheats-growth",
-	god: "cheats-god",
-	spells: "cheats-spells",
-} as const;
 
 /** The cheats of one page. */
 export class CheatDesk {
@@ -41,15 +28,15 @@ export class CheatDesk {
 	/** The cheat that waits for the answer of the question. */
 	#waiting: Cheat | null = null;
 	#floor: number | null = null;
-	/** The spell to learn, and at which level. */
-	spell: SpellId = SPELLS[0];
-	level = 1;
+	/** Every spell, to learn any of them. */
+	readonly shelf: CheatShelf;
 	/** What the last code entered did, for the title to say it. */
 	news: "cheats" | "shown" | "hidden" | null = null;
 
 	/** Serves the game of a page. */
 	constructor(play: Play) {
 		this.#play = play;
+		this.shelf = new CheatShelf(play);
 	}
 
 	/** The floor to go to, from the deepest one reached until the player picks another. */
@@ -101,21 +88,16 @@ export class CheatDesk {
 		void this.#play.update();
 	}
 
-	/** Picks the spell to learn. */
-	pickSpell(spell: SpellId): void {
-		this.spell = spell;
-		void this.#play.update();
-	}
-
-	/** Moves the level the spell is learned at. */
-	moveLevel(by: number): void {
-		this.level = Math.min(SPELL_LEVEL, Math.max(1, this.level + by));
-		void this.#play.update();
-	}
-
-	/** Uses a cheat, after a question when it would be the first one of the playthrough. */
+	/**
+	 * Uses a cheat, after a question when it would be the first one of the playthrough. One that cannot be
+	 * used only sounds, since its menu says why.
+	 */
 	use(cheat: Cheat): void {
-		let { engine, screens } = this.#play;
+		let { engine, screens, sounds } = this.#play;
+		if (refusalOf(engine, cheat.kind) !== null) {
+			sounds.play("refuse", 0.4);
+			return;
+		}
 		if (engine.progress.cheats.used) {
 			this.#apply(cheat);
 			return;

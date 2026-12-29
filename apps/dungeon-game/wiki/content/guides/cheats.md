@@ -28,7 +28,7 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 - Coins and crystals.
 - **{{name cheats.floor.title}}**, whichever you want.
 - **{{name cheats.growth.title}}**: raise your [[Attributes]] one by one, or all of them at once, by a letter each or straight to S. You can also go up a [[Levels|level]], and choose its [[Skills|skill]] right there.
-- Learn any spell, with the level you choose: see [[Casting spells]].
+- **{{name cheats.spells.title}}** opens a bookcase with every spell of the game. Take any book to see what its spell does, learn it in the place you want and choose its level, up or down: see [[Casting spells]].
 - Change your god, the only way to do it in a game that has begun.
 
 Going to a floor and changing god wait until you register at [[The Guild]].
