@@ -31,6 +31,7 @@ import { SERPENTS_SPECIES } from "./serpents/species";
 import { SLIMES_SPECIES } from "./slimes/species";
 import { SWAMP_SPECIES } from "./swamp/species";
 import { TEMPLE_SPECIES } from "./temple/species";
+import { TRADES_SPECIES } from "./trades/species";
 import { WILD_SPECIES } from "./wild/species";
 
 /** The monsters of every style, style by style. */
@@ -62,6 +63,7 @@ export const STYLE_SPECIES = [
 	...ELEMENTALS_SPECIES,
 	...GOLEMS_SPECIES,
 	...GHOSTS_SPECIES,
+	...TRADES_SPECIES,
 ] as const;
 
 /** A monster that came with a style. */

@@ -2,7 +2,7 @@ Every other king hides. The orc king walks in front, with an axe of two blades a
 
 ## Attacks
 
-- **War shout:** it throws its head back and calls its [[Orc|orcs]], some of them with a [[enemies/orc-crossbow|crossbow]]. Any hit cuts it short, and it is always close enough to get one.
+- **War shout:** it throws its head back and calls its [[Orc|orcs]], some of them with a [[enemies/orc-crossbow|crossbow]] or a [[enemies/orc-lancer|spear]]. Any hit cuts it short, and it is always close enough to get one.
 - **Cleave:** a wide swing with a step behind it.
 - **Shoulder charge:** it runs with its shoulder first, across the room if it has to.
 

@@ -161,7 +161,13 @@ export function drawOrcFist(figure: Figure, wrist: Point, angle: number, thumb: 
 }
 
 /** A strong arm: a round shoulder, a narrow elbow, and a forearm inside a bracer with an iron rim. */
-function drawArm(figure: Figure, from: Point, wrist: Point, side: number, isSide: boolean): void {
+export function drawOrcArm(
+	figure: Figure,
+	from: Point,
+	wrist: Point,
+	side: number,
+	isSide: boolean,
+): void {
 	let middle = halfway(from, wrist);
 	let elbow: Point = isSide
 		? [middle[0] - 2.4, middle[1] + 1.6]
@@ -267,7 +273,7 @@ export function drawOrcBody(figure: Figure, build: OrcBuild, moment: Moment): Fi
 		let from: Point = [middle[0] + (isSide ? 0 : side * 7), shoulder];
 		let wrist: Point = [from[0] + at[0], from[1] + at[1]];
 		held?.(figure, wrist, angle, moment);
-		drawArm(figure, from, wrist, side, isSide);
+		drawOrcArm(figure, from, wrist, side, isSide);
 	};
 	let strike = (): void => arm(turn, build.strike, build.held);
 	if (build.layer === "under") strike();

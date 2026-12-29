@@ -38,6 +38,7 @@ import { SERPENTS_CREATURES } from "./serpents/creatures";
 import { SLIMES_CREATURES } from "./slimes/creatures";
 import { SWAMP_CREATURES } from "./swamp/creatures";
 import { TEMPLE_CREATURES } from "./temple/creatures";
+import { TRADES_CREATURES } from "./trades/creatures";
 import { WILD_CREATURES } from "./wild/creatures";
 
 /** The monsters of every style. */
@@ -69,6 +70,7 @@ const STYLE_CREATURES: Readonly<Record<StyleSpecies, StyleCreature>> = {
 	...ELEMENTALS_CREATURES,
 	...GOLEMS_CREATURES,
 	...GHOSTS_CREATURES,
+	...TRADES_CREATURES,
 };
 
 /** One part of every monster, by species. */

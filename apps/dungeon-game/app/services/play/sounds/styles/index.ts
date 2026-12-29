@@ -31,6 +31,7 @@ import { serpents } from "./serpents";
 import { slimes } from "./slimes";
 import { swamp } from "./swamp";
 import { temple } from "./temple";
+import { trades } from "./trades";
 import { wild } from "./wild";
 
 /** The recipes, each given the number of its variant to shift by. */
@@ -62,4 +63,5 @@ export const styles = {
 	...elementals,
 	...golems,
 	...ghosts,
+	...trades,
 };

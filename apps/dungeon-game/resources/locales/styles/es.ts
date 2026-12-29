@@ -32,6 +32,7 @@ import serpents from "./es/serpents";
 import slimes from "./es/slimes";
 import swamp from "./es/swamp";
 import temple from "./es/temple";
+import trades from "./es/trades";
 import wild from "./es/wild";
 
 export default {
@@ -86,6 +87,7 @@ export const SPECIES_TEXTS = {
 	...elementals.species,
 	...golems.species,
 	...ghosts.species,
+	...trades.species,
 	...slimes.species,
 };
 
@@ -117,5 +119,6 @@ export const ATTACK_TEXTS = {
 	...elementals.attacks,
 	...golems.attacks,
 	...ghosts.attacks,
+	...trades.attacks,
 	...slimes.attacks,
 };

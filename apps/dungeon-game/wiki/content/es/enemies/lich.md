@@ -2,7 +2,7 @@ El liche es un rey de huesos bajo una corona de hierro, y ningún [[Esqueleto|es
 
 ## Ataques
 
-- **Levantar:** alza el bastón, y los esqueletos que cayeron se paran donde están. Si no cayó ninguno, vienen otros, con [[Esqueleto mago|magos]] entre ellos. Cualquier golpe lo corta.
+- **Levantar:** alza el bastón, y los esqueletos que cayeron se paran donde están. Si no cayó ninguno, vienen otros, con [[Esqueleto mago|magos]] y [[enemies/skeleton-lancer|lanzas]] entre ellos. Cualquier golpe lo corta.
 - **Rayos:** tres a la vez, con lugar para pasar entre ellos.
 - **Bastón:** un golpe amplio para quien se le acerca.
 

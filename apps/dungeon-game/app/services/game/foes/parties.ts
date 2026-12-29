@@ -16,6 +16,7 @@ import { golemsOn } from "../styles/golems/groups";
 import { STYLES, styleNamed } from "../styles/index";
 import { monsterOf } from "../styles/monsters";
 import { slimesOn } from "../styles/slimes/groups";
+import { tradesOn } from "../styles/trades/groups";
 import { DEPTHS } from "../world/balance";
 
 import { BOSS_OF } from "./bosses";
@@ -158,6 +159,7 @@ function roamingOn(stratum: Stratum, floor: number): ReadonlyArray<Party> {
 		...elementalsOn(stratum),
 		...golemsOn(stratum),
 		...ghostsOn(stratum),
+		...tradesOn(stratum),
 		CUBES,
 		...whelps,
 	].filter(({ from }) => from <= floor);

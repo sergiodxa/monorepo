@@ -32,6 +32,7 @@ import type { SERPENTS_SPECIES } from "~/app/services/game/styles/serpents/speci
 import type { SLIMES_SPECIES } from "~/app/services/game/styles/slimes/species";
 import type { SWAMP_SPECIES } from "~/app/services/game/styles/swamp/species";
 import type { TEMPLE_SPECIES } from "~/app/services/game/styles/temple/species";
+import type { TRADES_SPECIES } from "~/app/services/game/styles/trades/species";
 import type { WILD_SPECIES } from "~/app/services/game/styles/wild/species";
 import type { NewStyleId } from "~/app/services/game/world/types";
 
@@ -63,6 +64,7 @@ interface SpeciesOf {
 	elementals: (typeof ELEMENTALS_SPECIES)[number];
 	golems: (typeof GOLEMS_SPECIES)[number];
 	ghosts: (typeof GHOSTS_SPECIES)[number];
+	trades: (typeof TRADES_SPECIES)[number];
 	wild: (typeof WILD_SPECIES)[number];
 }
 

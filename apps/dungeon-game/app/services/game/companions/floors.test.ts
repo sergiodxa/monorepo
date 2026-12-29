@@ -29,14 +29,19 @@ const PAIRS = [
 	["adventurer-6", "adventurer-14"],
 ] as const satisfies ReadonlyArray<readonly GuildmateId[]>;
 
-/** A room with a fight in a style, with two companions beside the character and everybody awake. */
+/**
+ * A room with a fight in a style, with two companions beside the character and everybody awake. It holds
+ * more than slimes, since two companions can clear a pair of weak ones on their own.
+ */
 function roomOf(style: NewStyleId, pair: readonly GuildmateId[]): Game {
 	let floor = floorWearing(style, 7);
 	let progress = { ...readyProgress(), deepest: floor, growth: growthAt(Math.ceil(floor / 2)) };
 	progress.company = { ...noCompany(), hired: pair.map((who) => ({ who, paid: 0, day: 1 })) };
 	let game = new Game(7, progress);
 	game.travelTo(floor);
-	let index = game.rooms.findIndex(({ foes }) => foes.length > 1);
+	let index = game.rooms.findIndex(
+		({ foes }) => foes.length > 1 && foes.some(({ species }) => !species.endsWith("slime")),
+	);
 	if (index === -1) throw new Error(`Floor ${floor} has no fight`);
 	game.current = index;
 	let { foes, tiles } = game.room;

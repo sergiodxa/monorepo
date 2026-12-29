@@ -2,7 +2,7 @@ Todos los demás reyes se esconden. El rey orco camina adelante, con un hacha de
 
 ## Ataques
 
-- **Grito de guerra:** tira la cabeza para atrás y llama a sus [[Orco|orcos]], algunos con [[enemies/orc-crossbow|ballesta]]. Cualquier golpe lo corta, y siempre está cerca para recibir uno.
+- **Grito de guerra:** tira la cabeza para atrás y llama a sus [[Orco|orcos]], algunos con [[enemies/orc-crossbow|ballesta]] o con [[enemies/orc-lancer|lanza]]. Cualquier golpe lo corta, y siempre está cerca para recibir uno.
 - **Hachazo:** un golpe amplio con un paso detrás.
 - **Embestida de hombro:** corre con el hombro por delante, de una pared a la otra si hace falta.
 

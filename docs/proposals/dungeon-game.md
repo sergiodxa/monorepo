@@ -1451,13 +1451,19 @@ one people recognizes it on another by its weapon:
 
 | Trade   | Skeletons | Goblins  | Orcs     | What it does                    |
 | ------- | --------- | -------- | -------- | ------------------------------- |
-| Fighter | There is  | There is | New      | Comes close and strikes         |
+| Fighter | There is  | There is | There is | Comes close and strikes         |
 | Shooter | There is  | There is | There is | Keeps its distance and shoots   |
-| Mage    | There is  | There is | New      | Casts, and helps the others     |
-| Shield  | New       | New      | There is | Covers the ones behind it       |
-| Spear   | New       | New      | New      | Strikes from further, in a line |
+| Mage    | There is  | There is | There is | Casts, and helps the others     |
+| Shield  | There is  | There is | There is | Covers the ones behind it       |
+| Spear   | There is  | There is | There is | Strikes from further, in a line |
 
 Groups are put together from trades, such as a shield in front of a mage, and a king calls those of its people.
+
+The game has them all now. The skeleton with a shield is the guard there already was. The new ones wait where their
+people live, from the fourth floor of a stratum: skeletons in the Catacombs and the Labyrinth, goblins in the Burrow and
+the Abandoned Mine, orcs in the Orc Fortress and the Gate of Demons, and groups of each people in the Abyss. Everybody
+with a spear keeps its length away and thrusts in a narrow line. The goblin with a shield runs once it breaks, and the
+chant of the orc mage mends and rouses the others.
 
 **The world outside.** There is no world to explore out of the town: the game is about going down. Proposed instead,
 the outside comes to the town: travelers, caravans and letters with requests that are settled in the dungeon.

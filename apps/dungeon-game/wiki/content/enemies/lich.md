@@ -2,7 +2,7 @@ The lich is a king of bones under a crown of iron, and no [[Skeleton|skeleton]] 
 
 ## Attacks
 
-- **Raise:** it lifts its staff, and the skeletons that fell get up where they lie. If none fell, new ones come, [[Skeletal mage|mages]] among them. Any hit cuts it short.
+- **Raise:** it lifts its staff, and the skeletons that fell get up where they lie. If none fell, new ones come, [[Skeletal mage|mages]] and [[enemies/skeleton-lancer|spears]] among them. Any hit cuts it short.
 - **Bolts:** three at a time, with room to step between them.
 - **Staff:** a sweep for whoever gets close.
 

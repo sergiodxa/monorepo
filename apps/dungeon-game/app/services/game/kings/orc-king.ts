@@ -77,7 +77,7 @@ export const ORC_KING: King = {
 				manner: "approach",
 				speed: 44,
 				moves: [
-					{ ...HORN, id: "war-shout", brings: ["orc", "orc"], rouses: 5, cooldown: 13 },
+					{ ...HORN, id: "war-shout", brings: ["orc", "orc-lancer"], rouses: 5, cooldown: 13 },
 					CLEAVE,
 					CHARGE,
 				],
@@ -87,7 +87,13 @@ export const ORC_KING: King = {
 				speed: 52,
 				opens: "war-shout",
 				moves: [
-					{ ...HORN, id: "war-shout", brings: ["orc", "orc", "orc"], rouses: 7, cooldown: 13 },
+					{
+						...HORN,
+						id: "war-shout",
+						brings: ["orc", "orc-warrior", "orc-lancer"],
+						rouses: 7,
+						cooldown: 13,
+					},
 					CLEAVE,
 					CHARGE,
 					QUAKE,
@@ -96,7 +102,7 @@ export const ORC_KING: King = {
 		],
 	},
 	nature: { weak: "lightning", resists: ["fire", "earth"] },
-	court: ["orc", "orc", "orc-crossbow"],
+	court: ["orc", "orc-warrior", "orc-crossbow", "orc-mage"],
 	realm: { styles: ["fortress"] },
 	waits: 2,
 };

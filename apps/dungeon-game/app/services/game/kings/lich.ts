@@ -57,7 +57,12 @@ export const LICH: King = {
 				manner: "court",
 				speed: 36,
 				moves: [
-					{ ...HORN, id: "raise", brings: ["skeleton", "skeleton", "skeleton"], cooldown: 11 },
+					{
+						...HORN,
+						id: "raise",
+						brings: ["skeleton", "skeleton-lancer", "skeleton"],
+						cooldown: 11,
+					},
 					BOLTS,
 					STAFF,
 				],
@@ -70,7 +75,7 @@ export const LICH: King = {
 					{
 						...HORN,
 						id: "raise",
-						brings: ["skeleton", "skeleton", "skeleton", "skeleton"],
+						brings: ["skeleton", "skeleton-lancer", "skeleton", "skeleton-lancer"],
 						cooldown: 11,
 					},
 					BOLTS,
@@ -97,7 +102,7 @@ export const LICH: King = {
 		],
 	},
 	nature: { weak: "blunt", resists: ["ice", "earth"], immune: "darkness" },
-	court: ["skeleton", "skeleton-mage", "skeleton", "archer", "skeleton", "guard"],
+	court: ["skeleton", "skeleton-mage", "skeleton", "archer", "skeleton-lancer", "guard"],
 	realm: { styles: ["catacombs"] },
 	raises: true,
 };

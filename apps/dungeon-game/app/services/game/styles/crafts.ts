@@ -41,12 +41,13 @@ import { SERPENTS_CRAFT } from "./serpents/craft";
 import { SLIMES_CRAFT } from "./slimes/craft";
 import { SWAMP_CRAFT } from "./swamp/craft";
 import { TEMPLE_CRAFT } from "./temple/craft";
+import { TRADES_CRAFT } from "./trades/craft";
 import { WILD_CRAFT } from "./wild/craft";
 
 /** What each style does, what the monsters of each stratum outside them do, and what those of no stratum do. */
 const CRAFTS: Readonly<
 	Record<
-		NewStyleId | "caves" | "elementals" | "golems" | "ghosts" | "slimes" | "wild",
+		NewStyleId | "caves" | "elementals" | "golems" | "ghosts" | "trades" | "slimes" | "wild",
 		() => StyleCraft
 	>
 > = {
@@ -77,6 +78,7 @@ const CRAFTS: Readonly<
 	elementals: () => ELEMENTALS_CRAFT,
 	golems: () => GOLEMS_CRAFT,
 	ghosts: () => GHOSTS_CRAFT,
+	trades: () => TRADES_CRAFT,
 };
 
 /** What a style does, or null for the look a stratum always had. */

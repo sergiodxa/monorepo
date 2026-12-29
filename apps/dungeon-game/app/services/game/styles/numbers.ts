@@ -27,3 +27,4 @@ export { INK } from "./swamp/octopus";
 export { MIMICS } from "./wild/mimic";
 export { MUD } from "./golems/mud-golem";
 export { ASHES } from "./ghosts/cinder-ghost";
+export { LID } from "./trades/goblin-shield";

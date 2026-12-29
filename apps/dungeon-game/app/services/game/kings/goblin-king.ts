@@ -42,7 +42,7 @@ export const GOBLIN_KING: King = {
 				manner: "court",
 				speed: 50,
 				moves: [
-					{ ...HORN, id: "horn", brings: ["goblin", "goblin", "goblin"], cooldown: 11 },
+					{ ...HORN, id: "horn", brings: ["goblin", "goblin-lancer", "goblin"], cooldown: 11 },
 					CLUB,
 				],
 			},
@@ -54,7 +54,7 @@ export const GOBLIN_KING: King = {
 					{
 						...HORN,
 						id: "horn",
-						brings: ["goblin", "goblin", "goblin", "goblin"],
+						brings: ["goblin", "goblin-shield", "goblin-lancer", "goblin"],
 						rouses: 5,
 						cooldown: 12,
 					},
@@ -77,7 +77,7 @@ export const GOBLIN_KING: King = {
 		],
 	},
 	nature: { weak: "slash", resists: ["earth", "darkness"] },
-	court: ["goblin", "goblin-archer", "goblin", "goblin-mage"],
+	court: ["goblin", "goblin-archer", "goblin-lancer", "goblin-mage", "goblin-shield"],
 	realm: { styles: ["caves"] },
 	flees: true,
 };
