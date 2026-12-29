@@ -14,7 +14,7 @@ import type { SpellId } from "../magic/spells";
 import type { Equipment, Foe, Gear, Hand, Vector, WeaponItem } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
-import { PUSH } from "../balance";
+import { PUSH, UNIQUE } from "../balance";
 import { mend } from "../casting";
 import { directionTo } from "../combat";
 import { isBoss } from "../foes/bosses";
@@ -23,48 +23,31 @@ import { mindOf } from "../foes/mind";
 import { fullLifeOf, isAwake, isBeaten, isLost, isStronger } from "../foes/state";
 import { isSteady, steadyAfter } from "../foes/traits";
 import { joinEffects } from "../gear";
-import { weaveOf } from "../gods";
 import { isDurable, isForSpells } from "../items";
-import { knownSpell } from "../magic/progress";
-import { SPELLBOOK, statsAt } from "../magic/spells";
+import { SPELLBOOK } from "../magic/spells";
 import { breathe, explode } from "../strikes";
 import { hasRolled, isBehind } from "../trophies";
 import { SLOTS } from "../types";
 import { verdictOf } from "../weaknesses";
 import { push as shove, slow, stun } from "../weapons/effects";
 
-import type { Answer, Around, Condition, Moment, NamedEdge, NamedPower, Scope } from "./powers";
+import type { Answer, Around, Condition, Moment, NamedEdge, Scope } from "./powers";
+import type { Leaves } from "./workings";
 
-import { NAMED } from "./powers";
+import { closeWound, COUNTER_TIME, featsOf, isSecondArrow } from "./feats";
+import { noteCast } from "./purse";
+import { fling } from "./thrown";
+import { inUse, powerWith } from "./using";
+import { leaveWorking } from "./workings";
 
-/** A piece with a name in use, with what it does. */
-interface InUse {
-	piece: Equipment;
-	power: NamedPower;
-}
-
-/** The pieces with a name in use, from the right hand to the ring or the amulet. */
-function inUse(gear: Gear): InUse[] {
-	let used: InUse[] = [];
-	for (let slot of SLOTS) {
-		let piece = gear[slot];
-		if (piece !== null && piece.unique !== null) used.push({ piece, power: NAMED[piece.unique] });
-	}
-	return used;
-}
-
-/** What the piece itself does, or nothing for one without a name. */
-export function powerOfPiece(piece: Equipment | null | undefined): NamedPower {
-	return piece?.unique === null || piece?.unique === undefined ? {} : NAMED[piece.unique];
-}
-
-/** The effects of the character with what the pieces in use change of them. */
-export function withNamed<E extends GrowthEffects>(effects: E, gear: Gear): E {
+/** The effects of the character with what the pieces in use change of them, some only while they have no wound. */
+export function withNamed<E extends GrowthEffects>(effects: E, gear: Gear, wounds = 0): E {
 	let used = inUse(gear);
 	if (used.length === 0) return effects;
 	let changed = { ...effects };
 	for (let { power } of used) {
-		for (let [name, amount] of Object.entries(power.effects ?? {}) as [
+		let unhurt = wounds === 0 ? Object.entries(power.unhurt ?? {}) : [];
+		for (let [name, amount] of [...Object.entries(power.effects ?? {}), ...unhurt] as [
 			keyof GrowthEffects,
 			number,
 		][]) {
@@ -89,6 +72,8 @@ export interface NamedStrike {
 	isOther?: boolean;
 	/** Whether it is part of the first swing or shot since the last spell. */
 	isCarved?: boolean;
+	/** Whether it is part of the first swing after a well-timed block. */
+	isCounter?: boolean;
 	/** The foes the same swing has reached, with this one. */
 	reached?: number;
 }
@@ -106,6 +91,15 @@ export interface NamedHit {
 	blind: number;
 	/** What falls on everyone around the foe. */
 	rain: NonNullable<NamedEdge["rain"]> | null;
+	/** What it does to everyone around the foe. */
+	arounds: Around[];
+	/** What it leaves on the floor. */
+	leaves: Leaves[];
+	/** Seconds the foe turns to gold, and those it dances. */
+	gilds: number;
+	dances: number;
+	/** What a foe thrown against another one does to it. */
+	flings: NonNullable<NamedEdge["flings"]> | null;
 	stamina: number;
 	mana: number;
 }
@@ -121,6 +115,11 @@ function plainHit(): NamedHit {
 		leaps: 0,
 		blind: 0,
 		rain: null,
+		arounds: [],
+		leaves: [],
+		gilds: 0,
+		dances: 0,
+		flings: null,
 		stamina: 0,
 		mana: 0,
 	};
@@ -195,6 +194,14 @@ function meets(game: Game, foe: Foe, strike: NamedStrike, condition: Condition):
 			return strike.isCarved === true;
 		case "failing":
 			return foe.life <= fullLifeOf(foe) * FAILING;
+		case "ailing":
+			return foe.poisoned > 0 || foe.burning > 0 || foe.slowed > 0;
+		case "countering":
+			return strike.isCounter === true;
+		case "second":
+			return isSecondArrow(game, foe.id);
+		case "owing":
+			return (mindOf(foe).cooldowns.get(OWES) ?? 0) > 0;
 		case "basic":
 			return strike.spell !== undefined && SPELLBOOK[strike.spell].rank === "basic";
 	}
@@ -210,11 +217,34 @@ export function namedHit(game: Game, foe: Foe, strike: NamedStrike): NamedHit {
 			if (edge.damage !== undefined && !edge.damage.some((one) => one === strike.damage)) continue;
 			if (edge.every !== undefined && (hits === 0 || hits % edge.every !== 0)) continue;
 			if (edge.when?.some((one) => !meets(game, foe, strike, one)) === true) continue;
+			if (edge.beat !== undefined && ++featsOf(game.hero).beats % edge.beat !== 0) continue;
 			let distance = Math.hypot(foe.x - game.hero.x, foe.y - game.hero.y);
 			addEdge(sum, edge, { hits, others: (strike.reached ?? 1) - 1, distance });
+			sum.power *= grownBy(edge.crowd, edge.crowd === undefined ? 0 : crowdOf(game, edge.crowd));
+			if (edge.rushing === undefined) continue;
+			let { ran } = featsOf(game.hero);
+			sum.power *= grownBy(edge.rushing, Math.floor(ran / edge.rushing.every));
 		}
 	}
 	return sum;
+}
+
+/** The foes awake around the character. */
+function crowdOf({ hero, room }: Game, { radius }: { radius: number }): number {
+	let near = room.foes.filter(
+		(foe) => !isBeaten(foe) && isAwake(foe) && Math.hypot(foe.x - hero.x, foe.y - hero.y) <= radius,
+	);
+	return near.length;
+}
+
+/** The name a foe remembers what it owes by, among what it has to wait for. */
+const OWES = "owes";
+
+/** Notes who has just wounded the character, for a piece that makes them pay for it. */
+export function noteWound({ progress, room }: Game, by: number | undefined): void {
+	let seconds = powerWith(progress.gear, "avenges");
+	let foe = room.foes.find(({ id }) => id === by);
+	if (seconds !== null && foe !== undefined) mindOf(foe).cooldowns.set(OWES, seconds);
 }
 
 /** What multiplies a hit that grows with a count, or one for a piece that does not count it. */
@@ -234,6 +264,11 @@ function addEdge(
 		sum.power *= grownBy(edge.distant, Math.floor(distance / edge.distant.every));
 	}
 	sum.rain = edge.rain ?? sum.rain;
+	sum.flings = edge.flings ?? sum.flings;
+	sum.gilds = Math.max(sum.gilds, edge.gilds ?? 0);
+	sum.dances = Math.max(sum.dances, edge.dances ?? 0);
+	if (edge.around !== undefined) sum.arounds.push(edge.around);
+	if (edge.leaves !== undefined) sum.leaves.push(edge.leaves);
 	sum.bite += bite;
 	sum.leaps += leaps;
 	sum.blind = Math.max(sum.blind, blind);
@@ -279,18 +314,56 @@ function isGreat({ rival, species }: Foe): boolean {
 export function followHit(
 	game: Game,
 	foe: Foe,
-	{ blasts, blind, leaps, mana, rain, stamina }: NamedHit,
-	{ about = {}, damage, power }: NamedBlow,
+	hit: NamedHit,
+	{ about = {}, damage, direction, power }: NamedBlow,
 ): Foe | null {
+	let { arounds, blasts, blind, dances, flings, gilds, leaps, mana, rain, stamina } = hit;
 	breathe(game, stamina);
 	game.magic.restore(mana);
 	if (blind > 0 && !isGreat(foe)) blindFoe(foe, blind);
 	if (rain !== null) wet(game, foe, rain);
+	for (let around of arounds) reachAround(game, foe, around);
+	if (hit.leaves.length > 0) leaveBehind(game, foe, hit.leaves, { about, direction, power });
+	if (flings !== null) fling(game, foe, { ...flings, damage, power: power * flings.share });
+	if (gilds > 0) hold(game, foe, "gilded", gilds);
+	if (dances > 0) hold(game, foe, "dancing", dances);
 	for (let blast of blasts) {
 		let share = { damage: blast.damage ?? damage, power: power * blast.share };
 		explode(game, foe, share, about);
 	}
 	return leaps > 0 ? closestTo(game, foe) : null;
+}
+
+/** Leaves on the floor what a hit leaves there, once for each swing. */
+function leaveBehind(
+	game: Game,
+	foe: Foe,
+	leaves: ReadonlyArray<Leaves>,
+	{ about = {}, direction, power }: Omit<NamedBlow, "damage">,
+): void {
+	let feats = featsOf(game.hero);
+	if (about.swing !== undefined && feats.placed === about.swing) return;
+	feats.placed = about.swing ?? null;
+	let way = direction ?? directionTo(game.hero, foe);
+	for (let left of leaves) leaveWorking(game, left, { at: foe, power, way });
+}
+
+/** Has a common foe stand in gold, or dance, for some seconds. */
+function hold(game: Game, foe: Foe, how: "dancing" | "gilded", seconds: number): void {
+	if (isBeaten(foe) || isGreat(foe) || isSteady(foe)) return;
+	stun(foe, seconds);
+	steadyAfter(foe, seconds);
+	mindOf(foe)[how] = seconds;
+	game.emit(how, foe);
+}
+
+/** The coins a foe that falls in gold leaves; one that came out of the fight leaves none. */
+export function payGold(game: Game, foe: Foe): void {
+	if (mindOf(foe).gilded <= 0 || foe.isSpawned === true || foe.isHorde === true) return;
+	let { each, from } = UNIQUE.midas.coins;
+	let coins = Math.round(from + each * game.floor);
+	game.progress.coins += coins;
+	game.emit("coins", foe, { coins });
 }
 
 /** Slows a foe and everyone around it. */
@@ -307,6 +380,8 @@ interface NamedBlow {
 	power: number;
 	/** The numbers of the cast or the swing it came from. */
 	about?: { cast?: number | undefined; swing?: number | undefined };
+	/** The way it came. */
+	direction?: Vector;
 }
 
 /** How far a spell leaps from the foe it hit, in pixels. */
@@ -380,6 +455,9 @@ function give(game: Game, answer: Answer, { at, foe, power = 0 }: Happening): vo
 	let {
 		around,
 		burst,
+		closes,
+		counters = false,
+		eases = 0,
 		feeds = 0,
 		heals = false,
 		mana = 0,
@@ -391,6 +469,10 @@ function give(game: Game, answer: Answer, { at, foe, power = 0 }: Happening): vo
 	game.magic.restore(mana);
 	hero.safe = Math.max(hero.safe, safe);
 	if (heals && mend(game, 1) > 0) game.emit("drank", hero);
+	if (closes !== undefined && closeWound(game, closes)) game.emit("drank", hero);
+	let feats = featsOf(hero);
+	feats.eased = Math.max(feats.eased, eases);
+	if (counters) feats.countering = { left: COUNTER_TIME };
 	for (let ally of game.allies) {
 		if (ally.mate === null) ally.life = Math.min(1, ally.life + feeds);
 	}
@@ -437,21 +519,10 @@ export function stareAt(game: Game, foe: Foe): void {
 	if (seconds > 0 && !isGreat(foe)) stun(foe, seconds);
 }
 
-/** Counts a spell cast, which marks the weapon for its next hit, and gives its mana back when it is the one that costs none. */
-export function countCast(
-	game: Game,
-	{ isWoven = false, spell }: { isWoven?: boolean | undefined; spell: SpellId },
-): void {
-	let { hero, magic, progress } = game;
-	hero.carved = true;
-	let every = inUse(progress.gear).find(({ power }) => power.freeCast !== undefined)?.power
-		.freeCast;
-	if (every === undefined) return;
-	hero.casts = (hero.casts ?? 0) + 1;
-	let known = knownSpell(progress.magic, spell);
-	if (known === null || hero.casts % every !== 0) return;
-	let saved = isWoven ? (weaveOf(progress)?.mana ?? 1) : 1;
-	magic.restore(statsAt(spell, known.level).mana * saved);
+/** Counts a spell cast, which marks the weapon for its next hit and may make the ones after it free. */
+export function countCast(game: Game, { spell }: { spell: SpellId }): void {
+	game.hero.carved = true;
+	noteCast(game, spell);
 }
 
 /** Notes the swing a hit came from, and answers whether it follows one from the other hand. */
@@ -472,3 +543,5 @@ export function isCarved({ hero }: Game, swing: number | undefined): boolean {
 	}
 	return swing !== undefined && hero.carved === swing;
 }
+
+export { powerOfPiece } from "./using";

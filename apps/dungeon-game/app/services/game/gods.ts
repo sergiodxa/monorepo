@@ -37,6 +37,7 @@ import {
 	TYR,
 } from "./balance";
 import { masteryOf } from "./growth/layers";
+import { powerWith } from "./named/using";
 import { favorOf } from "./world/memory";
 
 /** A hit no god adds anything to. */
@@ -202,7 +203,7 @@ export interface Plight {
 
 /** What the gods add to a hit of any kind, by the last roll of the character, and what the foe is going through. */
 export function edgeOf(
-	{ god, world }: Progress,
+	{ gear, god, world }: Progress,
 	{ primed = 0 }: Pick<Hero, "primed">,
 	{ poisoned, slowed, soaked }: Pick<Foe, "poisoned" | "slowed" | "soaked">,
 	{ isHunted, isRuned, isTricked }: Plight,
@@ -211,7 +212,7 @@ export function edgeOf(
 	let cold = slowed > 0 ? favorOf(world, god, "skadi") : 0;
 	let venom = poisoned > 0 ? favorOf(world, god, "morrigan") : 0;
 	let pack = isHunted ? favorOf(world, god, "cernunnos") : 0;
-	let mark = isRuned ? favorOf(world, god, "odin") : 0;
+	let mark = isRuned ? runesOf({ gear, god, world }) : 0;
 	let trick = isTricked ? favorOf(world, god, "loki") : 0;
 	let shares = [
 		[HERMES, swift],
@@ -243,9 +244,15 @@ export function forgeOf(
 	return { mends: HEPHAESTUS.mends * favor, wear: Math.max(0, 1 - favor) };
 }
 
-/** Seconds the mark of a rune stays on the foe it reached, zero without the favor of Odin. */
-export function markOf({ god, world }: Progress): number {
-	return favorOf(world, god, "odin") > 0 ? ODIN.time : 0;
+/** Seconds the mark of a rune stays on the foe it reached, zero for whoever leaves none. */
+export function markOf(progress: Progress): number {
+	return runesOf(progress) > 0 ? ODIN.time : 0;
+}
+
+/** The favor the marks of the runes have: Odin's, or as much as his with the stone that writes them for anybody. */
+function runesOf({ gear, god, world }: Pick<Progress, "gear" | "god" | "world">): number {
+	let stone = powerWith(gear, "marksNear") === null ? 0 : 1;
+	return Math.max(favorOf(world, god, "odin"), stone);
 }
 
 /** Seconds the ice of a spell slows a foe, zero without the favor of Skadi. */

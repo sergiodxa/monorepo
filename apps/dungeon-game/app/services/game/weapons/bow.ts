@@ -140,10 +140,18 @@ function shareOf(
 	return index <= own ? power : share;
 }
 
+/** How much further and wider a throw goes for the time it was held, with a piece that gains by it. */
+function windOf({ progress }: Game, hand: Hand, held: number): { range: number; wide: number } {
+	let { winds } = powerOfPiece(heldIn(progress.gear, hand)?.item);
+	if (winds === undefined) return { range: 1, wide: 1 };
+	let share = Math.min(1, Math.max(0, held) / winds.seconds);
+	return { range: 1 + winds.range * share, wide: 1 + winds.wide * share };
+}
+
 /** Lets a shot go toward where the character points, with weaker ones beside it from a weapon that multiplies. */
 export function loose(
 	game: Game,
-	{ hand, weapon }: HeroAction & { kind: "charge" },
+	{ hand, time, weapon }: HeroAction & { kind: "charge" },
 	draw: Draw,
 	arrow: ReturnType<typeof drawn>,
 ): void {
@@ -158,6 +166,7 @@ export function loose(
 	let properties = propertiesOf(game, hand);
 	let { power, spread } = SPECIAL.multiply;
 	let { arrows, pierces = false } = powerOfPiece(heldIn(game.progress.gear, hand)?.item);
+	let wound = windOf(game, hand, time - draw.time.least);
 	let own = amountOf(properties, "multiply");
 	hero.shots = (hero.shots ?? 0) + 1;
 	let more = arrows !== undefined && hero.shots % arrows.every === 0 ? arrows.arrows : 0;
@@ -174,7 +183,7 @@ export function loose(
 				hand,
 				weapon,
 				isLast: isFinisher(weapon, stepFor({ ...hero.chain, time: 1 }, kept, weapon)),
-				range: isFull ? (draw.far?.range ?? draw.range) : draw.range,
+				range: (isFull ? (draw.far?.range ?? draw.range) : draw.range) * wound.range,
 				through: pierces ? Infinity : draw.through,
 				struck: new Set(),
 				held: hero.held,
@@ -182,7 +191,7 @@ export function loose(
 				effects: effectsOfHit(does, properties),
 				...(draw.far === undefined
 					? {}
-					: { disc: launched(game, hand, isFull ? draw.far.stays : 0) }),
+					: { disc: { ...launched(game, hand, isFull ? draw.far.stays : 0), wide: wound.wide } }),
 			},
 		});
 	}

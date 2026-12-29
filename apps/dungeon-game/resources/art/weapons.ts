@@ -441,8 +441,8 @@ const BOW_COLORS: Readonly<Record<Metal, Palette>> = {
 };
 
 /** Draws a bow aimed to the right with its string at a distance from the wood. */
-function bow(metal: Metal, pull: number): Drawing {
-	let wood = [...LIMB, ...LIMB.slice(0, -1).reverse()];
+function bow(palette: Palette, pull: number, limb: Grid = LIMB): Drawing {
+	let wood = [...limb, ...limb.slice(0, -1).reverse()];
 	let middle = (wood.length - 1) / 2;
 	let grid = wood.map((row, y) => {
 		let back = Math.round((1 - Math.abs(y - middle) / middle) * pull);
@@ -451,7 +451,7 @@ function bow(metal: Metal, pull: number): Drawing {
 			line[STRING_AT - back] = "w";
 		return line.join("");
 	});
-	return { grid, palette: BOW_COLORS[metal] };
+	return { grid, palette };
 }
 
 /** The bow of each metal at each moment of drawing it. */
@@ -463,10 +463,15 @@ export const BOWS: Readonly<Record<Metal, Readonly<Record<Pull, Drawing>>>> = {
 
 /** A bow at every moment. */
 function bowOf(metal: Metal): Readonly<Record<Pull, Drawing>> {
+	return bowWith(BOW_COLORS[metal]);
+}
+
+/** A bow in some colors at every moment, with an upper limb of its own when it has one, as long as any other. */
+export function bowWith(palette: Palette, limb?: Grid): Readonly<Record<Pull, Drawing>> {
 	return {
-		rest: bow(metal, PULLS.rest),
-		half: bow(metal, PULLS.half),
-		full: bow(metal, PULLS.full),
+		rest: bow(palette, PULLS.rest, limb),
+		half: bow(palette, PULLS.half, limb),
+		full: bow(palette, PULLS.full, limb),
 	};
 }
 

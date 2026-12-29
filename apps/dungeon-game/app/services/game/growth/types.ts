@@ -224,6 +224,8 @@ export interface Trip {
 	isFlameSpent: boolean;
 	/** The floors where the light of Healing already treated a wound. */
 	healed: ReadonlyArray<number>;
+	/** The floors where the ring of Aladdin already kept a potion on the belt. */
+	wished: ReadonlyArray<number>;
 }
 
 /**

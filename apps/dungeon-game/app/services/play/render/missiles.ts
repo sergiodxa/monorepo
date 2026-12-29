@@ -8,6 +8,7 @@
 
 import type { Vector } from "~/app/services/game/types";
 import type { Shooting } from "~/app/services/game/weapons/moves";
+import type { Picture } from "~/resources/art/sprite";
 import type { Metal } from "~/resources/art/weapons";
 
 import { sizeOf } from "~/resources/art/sprite";
@@ -22,13 +23,16 @@ interface Missile extends Vector {
 	weapon: Shooting;
 	metal: Metal;
 	isStrong?: boolean;
+	/** The drawing of its own a disc may have, and how many times larger it flies. */
+	own?: Picture | null;
+	size?: number;
 }
 
 /** Draws an arrow along its way, or a stone or a disc turning on itself. */
 export function drawMissile(
 	brush: Brush,
 	{ artwork, time }: Pick<Scene, "artwork" | "time">,
-	{ isStrong = false, metal, turn, weapon, x, y }: Missile,
+	{ isStrong = false, metal, own = null, size = 1, turn, weapon, x, y }: Missile,
 ): void {
 	let { arms, strikes } = artwork;
 	let grip = { x, y: y - 4, turn };
@@ -37,8 +41,13 @@ export function drawMissile(
 	if (weapon === "bow") return hold(brush, arms.arrows[metal], { ...grip, from: [9, 2.5] });
 	let spins = weapon === "chakram";
 	let picture = spins
-		? arms.weapons.chakram[metal]
+		? (own ?? arms.weapons.chakram[metal])
 		: arms.stones[metal][isStrong ? "heavy" : "quick"];
 	let half = sizeOf(picture).width / 2;
-	hold(brush, picture, { ...grip, turn: time * (spins ? 20 : 12), from: [half, half] });
+	let { context } = brush;
+	context.save();
+	context.translate(grip.x, grip.y);
+	context.scale(size, size);
+	hold(brush, picture, { x: 0, y: 0, turn: time * (spins ? 20 : 12), from: [half, half] });
+	context.restore();
 }

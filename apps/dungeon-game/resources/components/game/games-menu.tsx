@@ -28,6 +28,9 @@ import { PixelIcon, px } from "./pixel-icon";
 /** The part of a character's drawing that shows, from the hair to the chest, in its own pixels. */
 const BUST = { width: 28, height: 26, x: 2, y: 4 } as const;
 
+/** The size of a figure without what stands around its head, in pixels of its drawing. */
+const FIGURE = { width: 32, height: 48 } as const;
+
 /** The bin that deletes a game. */
 const BIN = [
 	"...ooo...",
@@ -58,7 +61,9 @@ function Bust(handle: Handle<Bust.Props>) {
 		if (context === undefined || context === null) return;
 		context.clearRect(0, 0, BUST.width, BUST.height);
 		let { picture } = handle.props;
-		if (picture !== null) context.drawImage(picture, -BUST.x, -BUST.y);
+		if (picture === null) return;
+		let [left, top] = [(picture.width - FIGURE.width) / 2, picture.height - FIGURE.height];
+		context.drawImage(picture, -BUST.x - left, -BUST.y - top);
 	}
 
 	return () => {

@@ -46,6 +46,7 @@ import { comboOf, goOnWith, isBoxing } from "./magic/branches/body/fight";
 import { knownSpell, magicStatsOf } from "./magic/progress";
 import { SPELLBOOK, statsAt } from "./magic/spells";
 import { countCast, followHit, namedHit } from "./named/named";
+import { powerWith } from "./named/using";
 import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
 import { sendsBack } from "./styles/golems/prism";
 import { strikeUnseen, veilHero } from "./veil";
@@ -179,7 +180,12 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	if (isSprouting) game.emit("sprouted", foe);
 	for (let other of others) land(other, landing, about);
 	if (named !== null && isFirstTouch(blow.given, foe)) {
-		let next = followHit(game, foe, named, { damage: landing.damage, power: landing.power, about });
+		let next = followHit(game, foe, named, {
+			damage: landing.damage,
+			direction: hit.direction,
+			power: landing.power,
+			about,
+		});
 		if (next !== null)
 			leapTo(game, { from, power: landing.power * named.leaps, to: next }, { cast, spell }, note);
 	}
@@ -351,6 +357,9 @@ export function createSpellWorld(
 			Object.assign(hero, { x, y, safe: Math.max(hero.safe, safe) });
 		},
 		random,
+		get threads() {
+			return powerWith(game.progress.gear, "threads") ?? 0;
+		},
 		strike: (foe, blow) => strike(game, foe, blow, note),
 		refresh(stamina) {
 			game.hero.stamina = Math.min(game.effects.stamina, game.hero.stamina + stamina);

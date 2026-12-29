@@ -1,0 +1,179 @@
+/**
+ * Draws what the powers of the pieces with a name leave in a room: the puddle, the crack that opens ahead and
+ * the wave that runs, the shield an ally comes with, and what a foe that dances or a blow that waits shows.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Working } from "~/app/services/game/named/workings";
+import type { Vector } from "~/app/services/game/types";
+
+import { featsOf } from "~/app/services/game/named/feats";
+import { BLOW_RADIUS } from "~/resources/art/spells/blows";
+import { snap } from "~/resources/art/sprite";
+
+import type { Brush, Scene, Standing } from "./scene";
+
+import { drawRim, FLOOR } from "./marks";
+import { drawEffectAt } from "./studio";
+
+/** The seconds something on the floor takes to fade at its end. */
+const FADES = 0.4;
+
+/** The crack: the dark inside it, its broken edge, and what jumps out of it. */
+const EARTH = { deep: "#140e14", edge: "#7a5a3c", light: "#c89a60" } as const;
+
+/** The water of a wave, from its foam to its back. */
+const WATER = ["#e8fcff", "#58b8f0", "#2468b0"] as const;
+
+/** The gold of a blow that waits, and its light. */
+const GOLD = ["#fff6c0", "#ffc648"] as const;
+
+/** The shield around an ally, and its glint. */
+const BUBBLE = ["#ffffff", "#9ce0ff"] as const;
+
+/** The notes over a foe that dances. */
+const NOTES = ["#ffe070", "#ff9cd0"] as const;
+
+/** How visible something that lasts is: whole until it is about to go. */
+function opacityOf({ leaves: { lasts, waits = 0 }, time }: Working): number {
+	return Math.max(0, Math.min(1, (waits + lasts - time) / FADES));
+}
+
+/** How far a crack leaves its line at one of its steps, always the same for the same place. */
+function jagOf({ x, y }: Vector, step: number): number {
+	return snap(Math.sin(step * 2.4 + x) * 3 + Math.sin(step * 5.1 + y) * 2);
+}
+
+/** Draws a crack that opens from its beginning, wider in the middle, with clods that jump as it does. */
+function drawCrack({ context }: Brush, working: Working): void {
+	let { leaves, time, way, x, y } = working;
+	let { length = 0, waits = 0 } = leaves;
+	let opened = length * Math.min(1, time / Math.max(0.01, waits + 0.12));
+	context.save();
+	context.globalAlpha = opacityOf(working);
+	let steps = Math.floor(opened / 3);
+	for (let [color, wider] of [
+		[EARTH.edge, 1.5],
+		[EARTH.deep, 0],
+	] as const) {
+		context.fillStyle = color;
+		for (let step = 0; step <= steps; step++) {
+			let along = step * 3;
+			let side = jagOf(working, step);
+			let wide = 1 + 2.2 * Math.sin((along / length) * Math.PI) + wider;
+			let at = { x: x + way.x * along - way.y * side, y: y + way.y * along + way.x * side };
+			context.fillRect(snap(at.x - wide), snap(at.y - wide), snap(wide * 2), snap(wide * 2));
+		}
+	}
+	context.fillStyle = EARTH.light;
+	for (let clod = 0; clod < 9; clod++) {
+		let along = ((clod + 0.5) / 9) * length;
+		let since = time - (along / length) * 0.15;
+		if (since < 0 || since > 0.45 || along > opened) continue;
+		let rise = 60 * since - 133 * since * since;
+		let side = (clod % 2 === 0 ? 1 : -1) * (5 + since * 24);
+		let at = { x: x + way.x * along - way.y * side, y: y + way.y * along + way.x * side - rise };
+		context.fillRect(snap(at.x) - 1, snap(at.y) - 1, 2, 2);
+	}
+	context.restore();
+}
+
+/** Draws a wave as wide as it reaches, curved toward where it runs, with foam that breaks at its edge. */
+function drawWave({ context }: Brush, working: Working): void {
+	let { leaves, time, way, x, y } = working;
+	context.save();
+	context.globalAlpha = opacityOf(working);
+	for (let across = -leaves.radius; across <= leaves.radius; across++) {
+		let bend = (across / leaves.radius) ** 2 * leaves.radius * 0.7;
+		let foam = Math.sin(across * 0.9 + time * 22);
+		for (let [index, color] of [...WATER.entries()].reverse()) {
+			let back = bend + index * 3 - (index === 0 ? Math.max(0, foam) : 0);
+			let at = { x: x - way.x * back - way.y * across, y: y - way.y * back + way.x * across };
+			context.fillStyle = color;
+			context.fillRect(snap(at.x) - 1, snap(at.y) - 1, index === 0 ? 2 : 3, index === 0 ? 2 : 3);
+		}
+	}
+	context.restore();
+}
+
+/** What the powers left in the room, each to draw at its turn. */
+export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
+	return game.workings.map((working): Standing => {
+		let { leaves, time, x, y } = working;
+		switch (leaves.kind) {
+			case "puddle": {
+				let play = { time, size: leaves.radius / BLOW_RADIUS, opacity: opacityOf(working) };
+				return { y: FLOOR, draw: () => void drawEffectAt(brush, "left/puddle", { x, y }, play) };
+			}
+			case "crack":
+				return { y: FLOOR, draw: () => drawCrack(brush, working) };
+			case "wave":
+				return { y, draw: () => drawWave(brush, working) };
+		}
+	});
+}
+
+/** Draws the shield some allies come with: a ring of light at their feet, with a glint that goes around. */
+export function drawWards({ context }: Brush, { effects, game, time }: Scene): void {
+	context.save();
+	for (let ally of game.allies) {
+		if (ally.isShielded !== true) continue;
+		let turn = effects.calm ? 0 : time * 2;
+		context.globalAlpha = 0.8;
+		context.fillStyle = BUBBLE[1];
+		drawRim(context, { x: ally.x, y: ally.y - 8 }, 13, turn * 0.3);
+		context.globalAlpha = 1;
+		context.fillStyle = BUBBLE[0];
+		let left = snap(ally.x + Math.cos(turn) * 13);
+		let top = snap(ally.y - 8 + Math.sin(turn) * 13);
+		context.fillRect(left - 1, top - 1, 3, 3);
+	}
+	context.restore();
+}
+
+/** The pixels of a note, row by row. */
+const NOTE = ["..##", "..#.", "..#.", "###.", "###."] as const;
+
+/** Draws the notes that climb over each foe that dances. */
+export function drawNotes({ context }: Brush, { effects, game, time }: Scene): void {
+	context.save();
+	for (let foe of game.room.foes) {
+		if ((foe.mind?.dancing ?? 0) <= 0) continue;
+		for (let [index, paint] of NOTES.entries()) {
+			let up = effects.calm ? 0.4 : (time * 1.1 + index * 0.5) % 1;
+			let from = {
+				x: snap(foe.x + (index === 0 ? -11 : 7) + Math.sin(up * 6) * 2),
+				y: snap(foe.y - 24 - up * 12),
+			};
+			context.globalAlpha = Math.min(1, (1 - up) * 2);
+			context.fillStyle = paint;
+			for (let [down, row] of NOTE.entries()) {
+				for (let across = 0; across < row.length; across++) {
+					if (row[across] === "#") context.fillRect(from.x + across, from.y + down, 1, 1);
+				}
+			}
+		}
+	}
+	context.restore();
+}
+
+/** Draws a glint that circles the character while a blow that is free or stronger waits to be used. */
+export function drawReady({ context }: Brush, { effects, game, time }: Scene): void {
+	let { countering, eased } = featsOf(game.hero);
+	let left = Math.max(eased, countering?.swing === undefined ? (countering?.left ?? 0) : 0);
+	if (left <= 0) return;
+	context.save();
+	context.globalAlpha = Math.min(1, left);
+	for (let side of [0, Math.PI]) {
+		let turn = (effects.calm ? 0 : -time * 5) + side;
+		let across = snap(game.hero.x + Math.cos(turn) * 12);
+		let down = snap(game.hero.y - 8 + Math.sin(turn) * 5);
+		context.fillStyle = GOLD[1];
+		context.fillRect(across - 1, down - 3, 3, 7);
+		context.fillStyle = GOLD[0];
+		context.fillRect(across, down - 2, 1, 5);
+	}
+	context.restore();
+}

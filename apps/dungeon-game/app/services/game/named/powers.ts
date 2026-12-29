@@ -13,6 +13,8 @@ import type { HitEffects } from "../weapons/effects";
 
 import { UNIQUE } from "../balance";
 
+import type { Leaves } from "./workings";
+
 /** Something true of a foe, of the character or of the hit between them. */
 export type Condition =
 	/** The hit is a charged attack, or a shot drawn all the way. */
@@ -47,7 +49,15 @@ export type Condition =
 	/** The hit is one of the basic spells. */
 	| "basic"
 	/** The foe has half of its life left, or less. */
-	| "failing";
+	| "failing"
+	/** It is poisoned, on fire or slowed. */
+	| "ailing"
+	/** It wounded the character a moment ago. */
+	| "owing"
+	/** The hit is of the first swing after a well-timed block. */
+	| "countering"
+	/** It is the second arrow in a row on the same foe. */
+	| "second";
 
 /**
  * What a hit has to be made with: the piece itself, any weapon, a spell, an ally, or anything the character
@@ -71,6 +81,22 @@ export interface NamedEdge {
 	gathering?: { each: number; most: number };
 	/** Adds this to its power for each stretch of `every` pixels between the character and the foe, up to some of them. */
 	distant?: { each: number; most: number; every: number };
+	/** Adds this to its power for each foe awake around the character, up to some of them. */
+	crowd?: { each: number; most: number; radius: number };
+	/** Adds this to its power for each stretch of `every` pixels of the run it came out of, up to some of them. */
+	rushing?: { each: number; most: number; every: number };
+	/** The hit it goes with, of all that meet its conditions: one of this many. */
+	beat?: number;
+	/** What it does to the foes around the one it reached, itself too. */
+	around?: Around;
+	/** What it leaves on the floor, where the foe is and along the way of the hit. */
+	leaves?: Leaves;
+	/** Seconds the foe stands turned to gold, and leaves coins if it falls so. */
+	gilds?: number;
+	/** Seconds the foe dances. */
+	dances?: number;
+	/** What the foe does to the ones it is thrown against, for some seconds: the share of the hit, from how close. */
+	flings?: { share: number; radius: number; time: number };
 	/** Life it takes besides its own. */
 	bite?: number;
 	effects?: HitEffects;
@@ -115,6 +141,12 @@ export interface Answer {
 	/** The share of its life every ally recovers. */
 	feeds?: number;
 	around?: Around;
+	/** Closes a share of a wound with one of every few. */
+	closes?: { every: number; share: number };
+	/** Seconds the next heavy blow of the piece costs nothing for. */
+	eases?: number;
+	/** Whether the next blow is the one that answers it. */
+	counters?: boolean;
 	/** The share of the last hit that bursts out of who fell to it. */
 	burst?: { share: number; damage: DamageType };
 }
@@ -126,6 +158,8 @@ export type Moment = "kill" | "parry" | "block" | "evade" | "wound" | "ally-call
 export interface NamedPower {
 	/** What it changes of the character's effects while it is in use: `echo` adds, and the rest multiply. */
 	effects?: Partial<GrowthEffects>;
+	/** The same, only while the character has no wound. */
+	unhurt?: Partial<GrowthEffects>;
 	edges?: ReadonlyArray<NamedEdge>;
 	on?: Partial<Record<Moment, Answer>>;
 	/** Multiplies how far its own hits reach. */
@@ -155,11 +189,33 @@ export interface NamedPower {
 	stares?: number;
 	/** The cast in a row that costs no mana. */
 	freeCast?: number;
+	/** Whether the first spell in each room costs none. */
+	freeFirst?: boolean;
+	/** Seconds the basic spells cost none for after a great one. */
+	flows?: number;
+	/** The stamina that pays for each point of mana a spell lacks. */
+	staminaForMana?: number;
+	/** How many foes a bolt of a spell goes through, besides what the spell has learned. */
+	threads?: number;
+	/** Whether the mark of a rune goes to the closest foe too, as far as this many pixels. */
+	marksNear?: number;
+	/** What multiplies how fast mana returns while an illusion has some foe busy. */
+	fooling?: number;
+	/** Whether an ally comes with a shield that stops the first blow. */
+	wards?: boolean;
+	/** Seconds after a roll during which the next one costs nothing. */
+	doubleRoll?: number;
+	/** Whether the first potion on each floor stays on the belt. */
+	keepsPotion?: boolean;
+	/** Seconds whoever wounds the character owes it for. */
+	avenges?: number;
+	/** What a throw gains by being held: the seconds it takes, and how much further and wider it goes by then. */
+	winds?: { seconds: number; range: number; wide: number };
 }
 
 const { ajax, eryx, draupnir, excalibur, gyges, harpe, muramasa } = UNIQUE;
 const { carnwennan, magatama, andvari, orpheus, pearl, ra, surt, tizona, trident, wukong } = UNIQUE;
-const { dionysus, etna, sigrdrifa, tathlum } = UNIQUE;
+const { dionysus, enkidu, etna, oberon, sigrdrifa, tathlum } = UNIQUE;
 
 /** What every piece with a name does. Gleipnir's is how it is held, so the hands know it. */
 export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
@@ -322,4 +378,38 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	slough: { on: { evade: { safe: UNIQUE.slough } } },
 	root: { edges: [{ when: ["failing"], power: UNIQUE.root }] },
 	apple: { on: { kill: UNIQUE.apple } },
+	medea: { edges: [{ when: ["ailing"], power: UNIQUE.medea }] },
+	spartacus: { edges: [{ crowd: UNIQUE.spartacus }] },
+	nuada: { edges: [{ when: ["finisher"], around: UNIQUE.nuada }] },
+	joyeuse: { on: { kill: { eases: UNIQUE.joyeuse } } },
+	dagda: { on: { kill: { closes: UNIQUE.dagda } } },
+	quixote: { edges: [{ rushing: UNIQUE.quixote }] },
+	triton: { edges: [{ when: ["finisher"], leaves: UNIQUE.triton }] },
+	robin: { edges: [{ when: ["second"], power: UNIQUE.robin }] },
+	ayar: { edges: [{ when: ["finisher"], leaves: UNIQUE.ayar }] },
+	discobolus: { winds: UNIQUE.discobolus },
+	enkidu: { edges: [{ flings: enkidu.flings, effects: { push: enkidu.push } }] },
+	merlin: { flows: UNIQUE.merlin },
+	midas: { edges: [{ scope: "own", when: ["finisher"], gilds: UNIQUE.midas.lasts }] },
+	arthur: {
+		on: { parry: { counters: true } },
+		edges: [{ scope: "weapons", when: ["countering"], power: UNIQUE.arthur.power }],
+	},
+	nights: { staminaForMana: UNIQUE.nights },
+	morgana: { threads: UNIQUE.morgana },
+	crystal: { wards: true },
+	oberon: { edges: [{ scope: "allies", beat: oberon.every, dances: oberon.lasts }] },
+	rosetta: { marksNear: UNIQUE.rosetta },
+	ironmask: { fooling: UNIQUE.ironmask },
+	moctezuma: { unhurt: { cost: UNIQUE.moctezuma } },
+	beowulf: {
+		avenges: UNIQUE.beowulf.lasts,
+		edges: [
+			{ when: ["owing"], power: UNIQUE.beowulf.power },
+			{ scope: "allies", when: ["owing"], power: UNIQUE.beowulf.power },
+		],
+	},
+	puss: { doubleRoll: UNIQUE.puss },
+	aladdin: { keepsPotion: true },
+	freya: { freeFirst: true },
 };

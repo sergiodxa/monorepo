@@ -218,6 +218,7 @@ const MEMORY = s.object({
 	),
 	isFlameSpent: s.boolean(),
 	healed: s.defaulted(s.array(WHOLE), []),
+	wished: s.defaulted(s.array(WHOLE), []),
 });
 
 /** A trip in a save, with items in the shape the rest of the save gives them. */

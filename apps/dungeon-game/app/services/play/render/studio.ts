@@ -59,7 +59,14 @@ import { escortedPicturesOf, picturesOf } from "./companions/pictures";
 export const STUDIO = new Studio();
 
 /** What a figure is colored with: white for a hit, the color of a state, or that of one that rose again. */
-export type Tone = "flash" | "forged" | "hardened" | "raised" | "stone" | keyof typeof STATE_TINTS;
+export type Tone =
+	| "flash"
+	| "forged"
+	| "gilded"
+	| "hardened"
+	| "raised"
+	| "stone"
+	| keyof typeof STATE_TINTS;
 
 /** The colors a figure or what it holds takes for each tone, and how much of it. */
 const TINTS: Readonly<Record<Tone, { color: string; strength: number }>> = {
@@ -67,6 +74,7 @@ const TINTS: Readonly<Record<Tone, { color: string; strength: number }>> = {
 	raised: RAISED_TINT,
 	stone: STONE_TINT,
 	flash: { color: "#ffffff", strength: 1 },
+	gilded: { color: "#f8c440", strength: 0.78 },
 	forged: { color: "#ffa040", strength: 0.62 },
 	hardened: { color: "#c8583c", strength: 0.36 },
 };

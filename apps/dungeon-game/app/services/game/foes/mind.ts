@@ -158,6 +158,9 @@ export interface FoeMind {
 	isAiledByMate: boolean;
 	/** How many companions its life already counts. */
 	faced: number;
+	/** Seconds left turned to gold, and seconds left dancing. */
+	gilded: number;
+	dancing: number;
 }
 
 /** A mind with nothing in it yet. */
@@ -212,6 +215,8 @@ export function createMind(
 		opened: null,
 		isAiledByMate: false,
 		faced: 0,
+		gilded: 0,
+		dancing: 0,
 	};
 }
 

@@ -71,6 +71,7 @@ import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
 import { renderPeople } from "./people";
+import { BOW_PIECES, HELD_PIECES } from "./pieces/held";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
 import { DETAIL, drawGrid, enlarge, showPixels, toPicture } from "./sprite";
@@ -270,7 +271,10 @@ export interface Arms {
 	stones: Readonly<Record<Metal, Readonly<Record<Heft, Picture>>>>;
 	shields: Readonly<Record<ShieldMaterial, Picture>>;
 	focuses: Readonly<Record<FocusKind, Readonly<Record<Metal, Picture>>>>;
-	trophies: Readonly<Record<HeldTrophy, Picture>>;
+	/** The pieces with a drawing of their own, whatever they are made of. */
+	pieces: Readonly<Record<HeldTrophy | keyof typeof HELD_PIECES, Picture>>;
+	/** The bow with a drawing of its own, at each moment of drawing it. */
+	longbow: Readonly<Record<Pull, Picture>>;
 }
 
 /** Everything that stays the same during a playthrough, and the rooms as they are needed. */
@@ -377,7 +381,8 @@ async function renderArms(): Promise<Arms> {
 			runestone: await renderAll(FOCUSES.runestone),
 			mask: await renderAll(FOCUSES.mask),
 		},
-		trophies: await renderAll(HELD_TROPHIES),
+		pieces: await renderAll({ ...HELD_TROPHIES, ...HELD_PIECES }),
+		longbow: await renderAll(BOW_PIECES.robin),
 	};
 }
 

@@ -98,6 +98,19 @@ export interface SlotStatus {
 	isWoven: boolean;
 }
 
+/** Who pays for the spells, which may ask less than their mana, and lend what is missing. */
+export interface Purse {
+	/** The mana a spell costs now, of all it would. */
+	priceOf(spell: SpellId, mana: number): number;
+	/** The mana it could pay for from somewhere else. */
+	readonly lends: number;
+	/** Pays for some of it. */
+	take(mana: number): void;
+}
+
+/** The one that asks for all of the mana and lends none. */
+const PLAIN_PURSE: Purse = { priceOf: (_spell, mana) => mana, lends: 0, take: () => {} };
+
 /** The magic of one character. */
 export class Magic {
 	/** The points of mana left. */
@@ -114,6 +127,8 @@ export class Magic {
 	readonly orders = new Orders();
 	/** The spells known; the same object the playthrough saves. */
 	readonly progress: MagicProgress;
+	/** Who pays for the spells. */
+	purse = PLAIN_PURSE;
 	/** Seconds the page still shows that Hecate helped a spell. */
 	woven = 0;
 	#stats: MagicStats;
@@ -163,15 +178,27 @@ export class Magic {
 		let known = this.progress.slots[slot] ?? null;
 		if (known === null) return null;
 		let weave = this.#weaveOf(known.spell);
-		let mana = statsAt(known.spell, known.level).mana * (weave?.mana ?? 1);
+		let mana = this.#priceOf(known, weave);
 		let cooldown = this.#cooldowns.get(known.spell);
 		return {
 			known,
 			mana,
 			cooling: cooldown === undefined ? 0 : cooldown.left / cooldown.length,
-			affordable: this.mana >= mana,
+			affordable: this.mana + this.purse.lends >= mana,
 			isWoven: weave !== null,
 		};
+	}
+
+	/** The mana a spell costs now, or all it would without anybody's favor. */
+	#priceOf({ level, spell }: KnownSpell, weave: Weave | null): number {
+		return this.purse.priceOf(spell, statsAt(spell, level).mana * (weave?.mana ?? 1));
+	}
+
+	/** Spends mana, and has the purse pay for what is missing. */
+	#pay(mana: number): void {
+		let missing = mana - this.mana;
+		this.mana = Math.max(0, this.mana - mana);
+		if (missing > 0 && this.purse.lends > 0) this.purse.take(missing);
 	}
 
 	/** The slot of the spell that goes on while its button is held, or null. */
@@ -314,7 +341,9 @@ export class Magic {
 		let pointer = new Pointer();
 		pointer.step(input, 0);
 		if (SPELLBOOK[spell].held !== undefined) {
-			this.#setGoing(world, { slot, known: status.known, pointer, price: status.mana }, input);
+			let weave = this.#weaveOf(spell)?.mana ?? 1;
+			let price = statsAt(spell, status.known.level).mana * weave;
+			this.#setGoing(world, { slot, known: status.known, pointer, price }, input);
 			return;
 		}
 		this.#inHand = { slot, spell, pointer, isHeld: true };
@@ -375,13 +404,13 @@ export class Magic {
 	#goOn(world: SpellWorld, input: MagicInput, going: GoingSpell, seconds: number): void {
 		let { cast, known, pointer, price, slot } = going;
 		let isKept = input.free && input.spells[slot] === true && this.progress.slots[slot] === known;
-		if (!isKept || this.#waiting !== null || this.mana <= 0) {
+		if (!isKept || this.#waiting !== null || this.mana + this.purse.lends <= 0) {
 			this.#letGo();
 			return;
 		}
 		going.time += seconds;
 		let { held, numbers } = SPELLBOOK[known.spell];
-		if (going.time > held!.least) this.mana = Math.max(0, this.mana - price * seconds);
+		if (going.time > held!.least) this.#pay(price * seconds);
 		this.#breath = MANA.delay;
 		pointer.step(input, seconds);
 		let { hero, room } = world;
@@ -414,12 +443,12 @@ export class Magic {
 	#cast(world: SpellWorld, known: KnownSpell, pointing: Pointing): Cast {
 		let { hero } = world;
 		let { level, spell } = known;
-		let { cooldown, mana } = statsAt(spell, level);
+		let { cooldown } = statsAt(spell, level);
 		let { held } = SPELLBOOK[spell];
 		let weave = this.#weaveOf(spell);
 		let release = { known, weave, brim: Math.min(1, this.mana / this.#stats.mana) };
 		this.#casts++;
-		this.mana = Math.max(0, this.mana - mana * (held?.least ?? 1) * (weave?.mana ?? 1));
+		this.#pay(this.#priceOf(known, weave) * (held?.least ?? 1));
 		this.#last = spell;
 		if (weave !== null) this.woven = HECATE.shows;
 		if (held === undefined) this.#cooldowns.set(spell, { left: cooldown, length: cooldown });

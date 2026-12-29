@@ -120,6 +120,8 @@ export interface SpellWorld {
 	bestow(
 		boon: Pick<Cast, "effects" | "isWoven" | "spell"> & { length: number; uses: number },
 	): void;
+	/** How many foes a bolt goes through by what the character holds. */
+	readonly threads: number;
 	/** A number from 0 up to 1, which decides whether a spell echoes. */
 	random(): number;
 	/** Gives stamina back to the character, up to all of it. */
@@ -169,6 +171,8 @@ export interface SpellBolt extends Vector {
 	struck: Set<number>;
 	/** How many times it can still bounce, off a wall or to another foe. */
 	bounces: number;
+	/** How many foes the gear of whoever cast it has already taken it through. */
+	threaded?: number;
 	/** Whether it goes through everybody and comes back off the walls, to hit each foe again after every one. */
 	isEcho?: boolean;
 }
@@ -467,7 +471,13 @@ export class SpellField {
 		let passed = this.strike(world, cast, foe, { direction });
 		this.#impact(world, bolt);
 		if (bolt.isEcho === true) return true;
-		return (passed && cast.effects.has("pierce")) || leapOn(world.room, bolt);
+		if (passed && cast.effects.has("pierce")) return true;
+		let { threaded = 0 } = bolt;
+		if (passed && threaded < world.threads) {
+			bolt.threaded = threaded + 1;
+			return true;
+		}
+		return leapOn(world.room, bolt);
 	}
 
 	/** What a bolt does where it hits something. */

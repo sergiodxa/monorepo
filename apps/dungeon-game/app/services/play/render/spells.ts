@@ -23,6 +23,7 @@ import type { Brush, Scene, Standing } from "./scene";
 
 import { aftermathOf, LINE_TIME } from "./aftermath";
 import { alliesLights } from "./allies/index";
+import { ownPicture } from "./arms";
 import { castShadow, hold } from "./brush";
 import { BURN } from "./light";
 import { FADES } from "./magic/drawing";
@@ -83,7 +84,16 @@ export function drawArrows(brush: Brush, { artwork, game, time }: Scene): void {
 			drawMissile(
 				brush,
 				{ artwork, time },
-				{ x: arrow.x, y: arrow.y, turn, weapon, metal, isStrong },
+				{
+					x: arrow.x,
+					y: arrow.y,
+					turn,
+					weapon,
+					metal,
+					isStrong,
+					own: piece === null ? null : ownPicture(artwork.arms, piece),
+					size: 1 + ((arrow.shot.disc?.wide ?? 1) - 1) * 0.6,
+				},
 			);
 			continue;
 		}

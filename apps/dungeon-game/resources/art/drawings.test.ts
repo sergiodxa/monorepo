@@ -23,10 +23,13 @@ import {
 } from "~/app/services/game/look";
 
 import type { AllyLook } from "./allies/look";
+import type { BodyLook, FeetLook, HandsLook, HeadLook } from "./attire/index";
 import type { Material, Outfit } from "./hero";
 import type { Grid, Palette } from "./sprite";
 
 import { ALLY_LOOKS } from "./allies/index";
+import { TALL } from "./attire/attire";
+import { BODIES, FEET, HANDS, HEADS } from "./attire/index";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
 	BAT_FRAMES,
@@ -41,6 +44,8 @@ import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
+import { BOW_PIECES, HELD_PIECES } from "./pieces/held";
+import { PIECE_ICONS } from "./pieces/icons";
 import { EMBLEMS } from "./spells/emblems";
 import { SPELL_ICONS } from "./spells/looks/index";
 import { flip, ink } from "./sprite";
@@ -95,6 +100,29 @@ describe("the character", () => {
 			}
 		}
 	});
+
+	test.each(HAIRSTYLES)(
+		"%s hair is whole with everything that has a drawing of its own",
+		(hair) => {
+			let look = { ...DEFAULT_LOOK, hair };
+			let plain: Outfit = { head: null, body: "leather", feet: null };
+			let outfits: Outfit[] = [
+				...Object.keys(HEADS).map((head) => ({ ...plain, head: head as HeadLook })),
+				...Object.keys(BODIES).map((body) => ({ ...plain, body: body as BodyLook })),
+				...Object.keys(FEET).map((feet) => ({ ...plain, feet: feet as FeetLook })),
+				...Object.keys(HANDS).map((hands) => ({ ...plain, hands: hands as HandsLook })),
+			];
+			for (let outfit of outfits) {
+				let palette = heroPalette(look, outfit);
+				let frames = Object.values(heroFrames(look, outfit)).flatMap((views) =>
+					Object.values(views).flat(),
+				);
+				let isTall = frames[0]!.length > 24;
+				let size = isTall ? { width: TALL.width, height: TALL.height } : { width: 16, height: 24 };
+				for (let frame of frames) expectWhole(frame, palette, size);
+			}
+		},
+	);
 
 	test.each(FACES)("the %s face is whole with every beard and everything it can carry", (face) => {
 		let extras = { earrings: true, pointedEars: true, streak: true };
@@ -275,6 +303,13 @@ test("every item is whole", () => {
 test("every trophy is whole in the hand and in the menus", () => {
 	for (let { grid, palette } of Object.values(HELD_TROPHIES)) expectWhole(grid, palette);
 	for (let { grid, palette } of Object.values(TROPHY_ICONS))
+		expectWhole(grid, palette, { width: 16, height: 16 });
+});
+
+test("every legendary piece with a drawing of its own is whole in the hand and in the menus", () => {
+	for (let { grid, palette } of Object.values(HELD_PIECES)) expectWhole(grid, palette);
+	for (let { grid, palette } of Object.values(BOW_PIECES.robin)) expectWhole(grid, palette);
+	for (let { grid, palette } of Object.values(PIECE_ICONS))
 		expectWhole(grid, palette, { width: 16, height: 16 });
 });
 

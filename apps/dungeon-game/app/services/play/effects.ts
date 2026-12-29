@@ -195,6 +195,14 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		freeze: 0.08,
 		shake: 2,
 	},
+	gilded: {
+		bits: { count: 14, paints: ["#fff6c0", "#ffc648", "#b87c28"], speed: 80, weight: -30 },
+		ring: "#ffd35a",
+	},
+	dancing: { bits: { count: 8, paints: ["#ffe070", "#ff9cd0"], speed: 60, weight: -50 } },
+	coins: {
+		bits: { count: 16, paints: ["#fff4c0", "#f4c44c", "#b87c28"], speed: 130, weight: 200 },
+	},
 	primed: { bits: { count: 8, paints: FAVORS.hermes, speed: 60, weight: -40 } },
 	swift: { bits: { count: 14, paints: FAVORS.hermes, speed: 160 }, ring: LIGHTS.hermes[1] },
 	flowed: {

@@ -9,6 +9,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 ## Próxima actualización
 
+**Nuevo**
+
+- Veinticinco piezas legendarias nuevas, una de cada tipo, desde la [[Daga de Medea]] y [[Joyosa]] hasta las [[Botas del gato con botas]] y el [[Anillo de Aladino]]. Cada una tiene un poder propio y un dibujo propio, en la bolsa y puesta. Salen como las otras, desde el piso {{fight.LOOT.named}}. Mirá [[Piezas con nombre]].
+
 **Cambió**
 
 - Los trofeos son una [[Rareza]] propia, con un marco de cobre y un par de cuernos abajo. Hacen lo mismo que antes, y los que tenés también cambian.

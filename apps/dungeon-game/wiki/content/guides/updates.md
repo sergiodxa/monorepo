@@ -9,6 +9,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 ## Next update
 
+**New**
+
+- Twenty-five new legendary pieces, one of each kind, from the [[Dagger of Medea]] and [[Joyeuse]] to the [[Boots of Puss in Boots]] and the [[Ring of Aladdin]]. Each has a power of its own and a drawing of its own, in the bag and on you. They turn up like the others, from floor {{fight.LOOT.named}} on. See [[Named pieces]].
+
 **Changed**
 
 - Trophies are a [[Rarity]] of their own, with a copper frame and a pair of horns under it. They do what they did, and the ones you have change too.

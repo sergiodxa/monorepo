@@ -1,0 +1,153 @@
+/**
+ * What the powers in use remember of the character from one step to the next: the blow a kill made free, the one
+ * a block made stronger, how far they have just run. None of it outlives the page, so a save knows nothing of it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "../engine";
+import type { SpellId } from "../magic/spells";
+import type { Hand, Hero } from "../types";
+
+import { UNIQUE } from "../balance";
+import { SPELLBOOK } from "../magic/spells";
+
+import { inUse, powerOfPiece, powerWith } from "./using";
+
+/** What the powers in use remember. */
+export interface Feats {
+	/** Seconds left for a heavy blow that costs nothing. */
+	eased: number;
+	/** Seconds left for the blow that answers a well-timed block, and the swing it is part of once it began. */
+	countering: { left: number; swing?: number } | null;
+	/** Seconds left of basic spells that cost nothing. */
+	flowing: number;
+	/** Pixels of the run that goes on, or of the one the swing in progress came out of. */
+	ran: number;
+	/** The share of a wound that has already closed. */
+	closed: number;
+	/** The foes brought down with the piece that counts them. */
+	felled: number;
+	/** The foe the last arrow reached and the shot it was part of; null once two of them made a pair. */
+	arrow: { foe: number; shot: number } | null;
+	/** The hits of the allies, for what one in every few of them does. */
+	beats: number;
+	/** Whether the last roll was the one that cost nothing. */
+	isRollFree: boolean;
+	/** The last swing that left something on the floor, which it does once however many foes it reaches. */
+	placed: number | null;
+}
+
+/** What the powers remember of the character, which begins empty. */
+export function featsOf(hero: Hero): Feats {
+	hero.feats ??= {
+		eased: 0,
+		countering: null,
+		flowing: 0,
+		ran: 0,
+		closed: 0,
+		felled: 0,
+		arrow: null,
+		beats: 0,
+		isRollFree: false,
+		placed: null,
+	};
+	return hero.feats;
+}
+
+/** Runs out what lasts some seconds. */
+export function stepFeats({ hero }: Game, seconds: number): void {
+	let feats = featsOf(hero);
+	feats.eased = Math.max(0, feats.eased - seconds);
+	feats.flowing = Math.max(0, feats.flowing - seconds);
+	if (feats.countering !== null && (feats.countering.left -= seconds) <= 0) feats.countering = null;
+}
+
+/**
+ * Answers whether a heavy blow of a hand costs nothing, which spends it: the next one has to be earned with
+ * another foe.
+ */
+export function isBlowFree({ hero, progress }: Game, hand: Hand): boolean {
+	let feats = featsOf(hero);
+	if (feats.eased <= 0) return false;
+	let piece = progress.gear[hand] ?? progress.gear.right;
+	if (powerOfPiece(piece).on?.kill?.eases === undefined) return false;
+	feats.eased = 0;
+	return true;
+}
+
+/** Notes how far the character has run in a row; standing or walking begins it again. */
+export function noteRun({ hero, running }: Game, pixels: number): void {
+	let feats = featsOf(hero);
+	if (running) feats.ran += pixels;
+	else if (hero.action.kind === "free") feats.ran = 0;
+}
+
+/** Answers whether a roll costs nothing, for being the second of two in a row, and remembers it. */
+export function isRollFree({ hero, progress }: Game): boolean {
+	let feats = featsOf(hero);
+	let within = powerWith(progress.gear, "doubleRoll");
+	let isSecond = within !== null && hero.rolled !== undefined && hero.rolled <= within;
+	feats.isRollFree = isSecond && !feats.isRollFree;
+	return feats.isRollFree;
+}
+
+/** Has the potion just drunk stay on the belt, once on each floor of a trip, and answers whether it did. */
+export function isPotionKept(game: Game): boolean {
+	let { floor, progress, trip } = game;
+	if (powerWith(progress.gear, "keepsPotion") !== true || game.place !== "floor") return false;
+	if (trip.wished.includes(floor)) return false;
+	game.trip = { ...trip, wished: [...trip.wished, floor] };
+	return true;
+}
+
+/** Whether a weapon's hit is part of the first swing after a well-timed block, whoever it reaches. */
+export function isCounter({ hero }: Game, swing: number | undefined): boolean {
+	let { countering } = featsOf(hero);
+	if (countering === null) return false;
+	if (countering.swing !== undefined) return countering.swing === swing;
+	if (swing === undefined) countering.left = 0;
+	else countering.swing = swing;
+	return true;
+}
+
+/** Notes an arrow that reaches a foe, and answers whether it is the second one in a row on it. */
+export function isSecondArrow({ hero }: Game, foe: number): boolean {
+	let feats = featsOf(hero);
+	let shot = hero.shots ?? 0;
+	let { arrow } = feats;
+	if (arrow !== null && arrow.foe === foe && arrow.shot === shot) return false;
+	let isSecond = arrow?.foe === foe;
+	feats.arrow = isSecond ? null : { foe, shot };
+	return isSecond;
+}
+
+/** Whether a spell is one of the great ones, which take a chant. */
+export function isGreatSpell(spell: SpellId): boolean {
+	return SPELLBOOK[spell].numbers.chant > 0;
+}
+
+/** Closes a part of a wound with every few foes a piece brings down while the character has one, and answers whether it was whole. */
+export function closeWound(
+	{ hero }: Game,
+	{ every, share }: { every: number; share: number },
+): boolean {
+	if (hero.wounds === 0) return false;
+	let feats = featsOf(hero);
+	feats.felled++;
+	if (feats.felled % every !== 0) return false;
+	feats.closed += share;
+	if (feats.closed < 0.99) return false;
+	feats.closed = 0;
+	hero.wounds--;
+	return true;
+}
+
+/** Whether some piece in use does something with the hits of the allies. */
+export function hasBeat({ progress }: Game): boolean {
+	return inUse(progress.gear).some(({ power }) => power.edges?.some(({ beat }) => beat) === true);
+}
+
+/** The seconds a blow has to answer a well-timed block. */
+export const COUNTER_TIME = UNIQUE.arthur.time;

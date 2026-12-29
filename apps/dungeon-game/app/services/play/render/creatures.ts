@@ -139,6 +139,7 @@ const STIRS = 0.6;
 export function toneOf(foe: Foe): Tone | null {
 	let { action, burning, poisoned, slowed } = foe;
 	if (action.kind === "stagger" && action.time < FLASH) return "flash";
+	if ((foe.mind?.gilded ?? 0) > 0) return "gilded";
 	if (isStone(foe)) return "stone";
 	if (burning > 0) return "burning";
 	if (slowed > 0) return "slowed";

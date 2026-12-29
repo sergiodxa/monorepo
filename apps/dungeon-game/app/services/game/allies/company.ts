@@ -18,6 +18,7 @@ import { ownOf } from "../magic/objects";
 import { knownSpell } from "../magic/progress";
 import { isBlocked } from "../movement";
 import { happen } from "../named/named";
+import { powerWith } from "../named/using";
 import { isClear } from "../world/geometry";
 
 import type { AllyKind } from "./kinds/index";
@@ -93,6 +94,7 @@ export function callAlly(
 	let species = kind === "raised" ? game.lastBeaten : null;
 	let ally = createAlly(kind, spot, { ...of, species });
 	ally.left = timeOf(game, ally);
+	ally.isShielded = powerWith(game.progress.gear, "wards") === true;
 	game.allies = [...game.allies, ally];
 	game.emit("ally-rose", ally, { ally: kind });
 	happen(game, "ally-called", { at: ally });

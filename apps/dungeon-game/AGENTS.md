@@ -76,6 +76,9 @@ ones say how the game does it today, which playtesting may still change.
   of name, habitat, missions) and one in its art folder, with its name and its attacks in the locales of the style, two
   sounds (`<id>-signal` and `<id>-attack`) and a wiki page in both languages. What only it does goes under `monsters`
   in the `craft.ts` of its style; what two share is a kind of move in `foes/moves.ts`.
+- A piece with a name is its id at the end of `UNIQUES` (`types.ts`), its line in `UNIQUE_PIECES`, its power in `NAMED` (`named/powers.ts`, numbers in
+  `UNIQUE`), its name, its text and a wiki page in both languages, its icon in `PIECE_ICONS` and what it looks like held (`art/pieces/held.ts`) or worn
+  (`art/attire/`). A power is data: a new kind of effect is a field that `named.ts` or `feats.ts` runs, a price goes in `purse.ts`, and what stays on the floor in `workings.ts`.
 - A room of a home is a plan in `PLANS` of `resources/art/interior/rooms.ts` (its walls, furniture and where its things
   are) and its entry in `HOME_ROOMS` of `app/services/game/homes.ts` (its place, its openings and the tiles the rules
   walk through). The first one is the entrance and every other is one opening from it. A test compares the tiles of

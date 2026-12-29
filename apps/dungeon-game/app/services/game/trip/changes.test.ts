@@ -211,6 +211,16 @@ describe("a trip that goes on", () => {
 		expect((await open(old)).trip.healed).toEqual([]);
 	});
 
+	test("the floors where a potion stayed on the belt go on, and a save from before them has none", async () => {
+		let game = goTo(3);
+		game.trip = { ...game.trip, wished: [2, 3] };
+		let saved = write(game);
+		expect((await open(saved)).trip.wished).toEqual([2, 3]);
+		let old = saved.replaceAll(',"wished":[2,3]', "");
+		expect(old).not.toContain("wished");
+		expect((await open(old)).trip.wished).toEqual([]);
+	});
+
 	test("the allies come back as they were, and a save from before them has none", async () => {
 		let game = goTo(3);
 		callKnown(game, "archer", { x: game.hero.x, y: game.hero.y }, { isWoven: true, level: 7 });

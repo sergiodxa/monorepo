@@ -106,6 +106,7 @@ class Arena implements SpellWorld {
 	blows: { foe: number; blow: Blow; time: number }[] = [];
 	earned = 0;
 	stamina = 0;
+	readonly threads = 0;
 	time = 0;
 	#god: GodId | null;
 

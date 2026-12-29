@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/grimoire-lightning.png
 ---
 
-Algunas piezas tienen nombre, y cada una tiene un poder que ninguna propiedad da. Aparecen desde el piso {{fight.LOOT.named}}, y muy de vez en cuando. Cada tipo de equipo tiene una mítica y dos legendarias.
+Algunas piezas tienen nombre, y cada una tiene un poder que ninguna propiedad da. Aparecen desde el piso {{fight.LOOT.named}}, y muy de vez en cuando. Cada tipo de equipo tiene una mítica y tres legendarias.
 
 ## Una sola vez cada una
 

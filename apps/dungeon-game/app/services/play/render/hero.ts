@@ -18,7 +18,7 @@ import { boonOf, isEnchanted } from "~/app/services/game/magic/boons";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { POTION_COLORS } from "~/resources/art/gear";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
-import { place, snap } from "~/resources/art/sprite";
+import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import { drawNumber } from "../hud";
 
@@ -36,6 +36,9 @@ import { toned } from "./studio";
 
 /** How far the neck of the character is from the top of its pictures, in units. */
 const NECK = 13;
+
+/** How tall the figure is without what stands over its head, in units. */
+const FIGURE = 24;
 
 /** How many times its size the character is curled up in a roll with a giant head. */
 const TUMBLE = 1.25;
@@ -56,6 +59,7 @@ export function drawFigure(
 	let pictures = struck ? wardrobe.flash : wardrobe.armored;
 	let shown = pictures[stance.pose][stance.view][stance.frame]!;
 	let isHard = !struck && boonOf(hero, "hard-skin") !== null;
+	let neck = NECK + sizeOf(shown).height - FIGURE;
 	let picture = toned(shown, isHard ? "hardened" : null);
 	context.save();
 	context.translate(snap(hero.x), snap(hero.y));
@@ -67,13 +71,14 @@ export function drawFigure(
 		if (stance.view === "side") context.rotate((turn * Math.PI) / 2);
 		else if (turn === 1 || turn === 2) context.scale(1, -1);
 		if (brush.isGiant) context.scale(TUMBLE, TUMBLE);
-		place(context, picture, -8, -15);
+		let { height, width } = sizeOf(picture);
+		place(context, picture, -width / 2, FIGURE - 15 - height);
 	} else if (action.kind === "fallen") {
 		context.translate(0, -6);
 		context.rotate(-Math.PI / 2);
-		drawBody(brush, picture, 0, 12, 1, NECK);
+		drawBody(brush, picture, 0, 12, 1, neck);
 	} else {
-		drawBody(brush, picture, 0, 0, 1, NECK);
+		drawBody(brush, picture, 0, 0, 1, neck);
 	}
 	context.restore();
 }

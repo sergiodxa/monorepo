@@ -14,12 +14,13 @@ import type { Foe } from "./types";
 import { isAlly, quarryOf } from "./allies/state";
 import { AMATERASU, HADES, HEPHAESTUS, ODIN, PACHAMAMA, POSEIDON, SHU } from "./balance";
 import { mindOf } from "./foes/mind";
-import { isAwake } from "./foes/state";
+import { isAwake, isBeaten, isUnseen } from "./foes/state";
 import { isSteady, steadyAfter } from "./foes/traits";
 import { dawnOf, forgeOf, harvestOf, markOf, rootOf, slamOf, tideOf } from "./gods";
 import { tell } from "./growing";
 import { isEnchanted } from "./magic/boons";
 import { SPELLBOOK } from "./magic/spells";
+import { powerWith } from "./named/using";
 
 /** Whether an ally is one of the animals that nature calls. */
 export function isAnimal({ form }: Pick<Teammate, "form">): boolean {
@@ -27,7 +28,7 @@ export function isAnimal({ form }: Pick<Teammate, "form">): boolean {
 }
 
 /** Whether a foe that is up and about has its mind on an ally, on another foe or on nobody, and so off the character. */
-function isTricked(game: Pick<Game, "allies" | "hero">, foe: Foe): boolean {
+export function isTricked(game: Pick<Game, "allies" | "hero">, foe: Foe): boolean {
 	if (!isAwake(foe)) return false;
 	let { confused, lost } = mindOf(foe);
 	let quarry = quarryOf(game, foe);
@@ -48,6 +49,18 @@ export function inscribe(game: Game, foe: Foe): void {
 	if (time === 0) return;
 	if (runedFor(foe) === 0) game.emit("inscribed", foe);
 	mindOf(foe).cooldowns.set(RUNED, time);
+	let near = powerWith(game.progress.gear, "marksNear");
+	if (near === null) return;
+	let far = (other: Foe) => Math.hypot(other.x - foe.x, other.y - foe.y);
+	let [next] = game.room.foes
+		.filter(
+			(other) => other !== foe && !isBeaten(other) && !isUnseen(other) && runedFor(other) === 0,
+		)
+		.filter((other) => far(other) <= near)
+		.sort((one, other) => far(one) - far(other));
+	if (next === undefined) return;
+	game.emit("inscribed", next);
+	mindOf(next).cooldowns.set(RUNED, time);
 }
 
 /** Spends the mark a hit has just read. */

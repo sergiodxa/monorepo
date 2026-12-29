@@ -1022,6 +1022,59 @@ export const UNIQUE = {
 	root: 1.4,
 	/** The stamina and the mana each foe the character takes down gives back with the apple of Ladon. */
 	apple: { stamina: 15, mana: 3 },
+	/** The power of the hits of the dagger of Medea on whoever is poisoned, on fire or slowed. */
+	medea: 1.35,
+	/** What each foe awake around adds to the sword of Spartacus, the most that count, and how far around, in pixels. */
+	spartacus: { each: 0.08, most: 5, radius: 90 },
+	/** Seconds the last hit of a chain of the sword of Nuada dazzles for, and how far around the foe, in pixels. */
+	nuada: { blind: 1.6, radius: 60 },
+	/** Seconds a heavy blow with Joyeuse costs no stamina for after it brings a foe down. */
+	joyeuse: 5,
+	/** The foes the club of the Dagda brings down, with a wound open, for each part of it that closes, and how large that part is. */
+	dagda: { every: 3, share: 1 / 3 },
+	/** What each stretch of a run adds to the blow it ends in with the lance of Don Quixote, in pixels, and the most that count. */
+	quixote: { each: 0.12, most: 6, every: 20 },
+	/** The puddle the last hit of a chain of the trident of Triton leaves: its seconds, how far it reaches, and how long it slows. */
+	triton: { kind: "puddle", lasts: 4, radius: 26, every: 0.4, effects: { slow: 0.8 } },
+	/** The power of the second arrow in a row of Robin Hood on the same foe. */
+	robin: 2,
+	/** The crack the last stone of a chain of Ayar Cachi opens ahead: its seconds, its size in pixels, and its share of the stone. */
+	ayar: {
+		kind: "crack",
+		waits: 0.12,
+		lasts: 1.2,
+		radius: 13,
+		length: 74,
+		share: 0.55,
+		every: 0.6,
+		damage: "earth",
+	},
+	/** The seconds the disc of the Discobolus takes to gain all it can, and how much further and wider it flies by then. */
+	discobolus: { seconds: 1.4, range: 0.45, wide: 0.9 },
+	/** How much further the fists of Enkidu push, and what a foe does to the ones it is thrown against: its share, from how close, and for how long. */
+	enkidu: { push: 0.8, flings: { share: 0.7, radius: 17, time: 0.25 } },
+	/** Seconds the basic spells cost no mana for after a great one, with the staff of Merlin. */
+	merlin: 4,
+	/** Seconds the last hit of a chain of the scepter of Midas turns a foe into gold for, and the coins one that falls so leaves: some, and more on each floor. */
+	midas: { lasts: 1.6, coins: { from: 3, each: 0.4 } },
+	/** The power of the first swing after a well-timed block with the shield of Arthur, and the seconds there are for it. */
+	arthur: { power: 2, time: 4 },
+	/** The stamina each point of mana a spell lacks costs with the book of the nights. */
+	nights: 2.5,
+	/** How many foes more a bolt goes through with the orb of Morgana. */
+	morgana: 1,
+	/** The hit of an ally, of all of them, that has a foe dance with the horn of Oberon, and for how many seconds. */
+	oberon: { every: 7, lasts: 1.8 },
+	/** How far the Rosetta Stone takes the mark of a rune to one foe more, in pixels. */
+	rosetta: 90,
+	/** How many times faster mana returns with the iron mask while an illusion has a foe busy. */
+	ironmask: 2.5,
+	/** What the stamina of everything costs without wounds, under the headdress of Moctezuma. */
+	moctezuma: 0.75,
+	/** The power of every hit on whoever wounded the character in the mail of Beowulf, and the seconds it lasts. */
+	beowulf: { power: 1.3, lasts: 6 },
+	/** Seconds after a roll for the next one to cost nothing in the boots of Puss in Boots. */
+	puss: 0.45,
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

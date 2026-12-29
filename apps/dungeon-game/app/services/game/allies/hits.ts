@@ -134,7 +134,7 @@ export function hitFoe(
 	if (!landed) return false;
 	if (held > 0) weave(game, ally, foe, held);
 	noteRally(game, ally, foe);
-	followHit(game, foe, named, { damage, power });
+	followHit(game, foe, named, { damage, direction, power });
 	feed(game, ally);
 	game.train("magic", ALLY_EARNS, foe);
 	if (ally.met.has(foe)) return true;
@@ -219,6 +219,12 @@ export function stepAnswers({ room }: Game, seconds: number): void {
 export function strikeAlly(game: Game, ally: Teammate, hit: Hit, from: Foe | null = null): boolean {
 	if (!isOpenToHits(ally) || !game.allies.includes(ally) || isWalled(game, from, ally))
 		return false;
+	if (ally.isShielded === true) {
+		ally.isShielded = false;
+		ally.safe = ALLY_TIMES.safe;
+		game.emit("splintered", ally, eventOf(ally));
+		return true;
+	}
 	let { guards, isFirm } = ally.form;
 	let front = FACINGS[ally.facing];
 	let isFacing = -(front.x * hit.direction.x + front.y * hit.direction.y) > FRONT;

@@ -152,7 +152,7 @@ describe("the bank", () => {
 		progress.bag.items = [pieceNamed("mjolnir")];
 		let offer = bank(progress).find(({ id }) => id === "sell")!.offers[0];
 		expect(offer).toMatchObject({ price: null });
-		expect(offer?.reason).toMatch(/mythic/i);
+		expect(offer?.reason).toMatch(/only one/i);
 		expect(offer?.note).not.toContain("buys anything");
 		expect(run(offer, progress)).not.toBeNull();
 		expect(progress.bag.items).toHaveLength(1);

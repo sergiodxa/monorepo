@@ -32,6 +32,7 @@ import type { Boon } from "./magic/boons";
 import type { SentBack } from "./magic/branches/protection/fight";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
+import type { Feats } from "./named/feats";
 import type { NoticeLog } from "./notices";
 import type { Attributes } from "./progress";
 import type { EscortEnd } from "./requests/escorts";
@@ -199,6 +200,8 @@ export interface Hero extends Vector {
 	shots?: number;
 	/** What spells left on the character for a while, each until its own time or its uses end. */
 	boons?: ReadonlyArray<Boon>;
+	/** What the powers of the pieces in use remember; missing until one of them needs it. */
+	feats?: Feats;
 	/** Seconds left until the eye of Horus can stop another wound. */
 	unguarded?: number;
 	/** What drags them along: the way with its speed, in pixels each second, and the seconds left. */
@@ -430,6 +433,8 @@ export interface Disc {
 	time: number;
 	/** Seconds it stays at the end. */
 	stays: number;
+	/** How many times wider than any other it cuts; missing for one as wide. */
+	wide?: number;
 	/** The foes it cut on the way out. */
 	met: Set<number>;
 	/** The foe it goes for. */
@@ -801,6 +806,31 @@ export const UNIQUES = [
 	"slough",
 	"root",
 	"apple",
+	"medea",
+	"spartacus",
+	"nuada",
+	"joyeuse",
+	"dagda",
+	"quixote",
+	"triton",
+	"robin",
+	"ayar",
+	"discobolus",
+	"enkidu",
+	"merlin",
+	"midas",
+	"arthur",
+	"nights",
+	"morgana",
+	"crystal",
+	"oberon",
+	"rosetta",
+	"ironmask",
+	"moctezuma",
+	"beowulf",
+	"puss",
+	"aladdin",
+	"freya",
 ] as const;
 
 /** A piece with a name of its own. */
@@ -1256,6 +1286,10 @@ export interface GameEvent extends Vector {
 		| "hardened"
 		| "shook"
 		| "thundered"
+		/** A foe turned to gold, one that dances, and the coins one that falls so leaves. */
+		| "gilded"
+		| "dancing"
+		| "coins"
 		| "primed"
 		| "swift"
 		| "flowed"
@@ -1342,7 +1376,7 @@ export interface GameEvent extends Vector {
 	veteran?: Veteran;
 	/** What neighbors had said, with how each one ended, for `rumor-ended`. */
 	tellings?: ReadonlyArray<Telling>;
-	/** The coins of a chest without a piece of equipment, for `unlocked`. */
+	/** The coins of a chest without a piece of equipment, for `unlocked`, or of a foe in gold, for `coins`. */
 	coins?: number;
 	/** The floors an event is about, for `spots-known`. */
 	floors?: Readonly<{ from: number; to: number }>;

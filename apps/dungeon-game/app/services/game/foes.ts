@@ -270,6 +270,8 @@ function fade(foe: Foe, seconds: number): void {
 	let mind = mindOf(foe);
 	mind.roused = Math.max(0, mind.roused - seconds);
 	mind.lost = Math.max(0, mind.lost - seconds);
+	mind.gilded = Math.max(0, mind.gilded - seconds);
+	mind.dancing = Math.max(0, mind.dancing - seconds);
 	comeRound(foe, seconds);
 	calm(foe, seconds);
 	for (let [move, left] of mind.cooldowns) mind.cooldowns.set(move, Math.max(0, left - seconds));

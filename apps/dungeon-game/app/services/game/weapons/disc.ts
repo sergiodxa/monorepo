@@ -77,9 +77,10 @@ function shareOf({ part }: Disc): number {
 function cut(game: Game, arrow: Arrow, disc: Disc, way: Vector): boolean {
 	let shot = arrow.shot!;
 	let isOut = disc.part === "out";
+	let { wide = 1 } = disc;
 	let touch = touchAt(
 		{ x: arrow.x, y: arrow.y + DISC.height },
-		DISC.touch,
+		DISC.touch * wide,
 		WEAPON_DAMAGE[shot.weapon],
 	);
 	touchDetail(game, touch);
@@ -88,7 +89,7 @@ function cut(game: Game, arrow: Arrow, disc: Disc, way: Vector): boolean {
 	for (let foe of game.room.foes.slice()) {
 		if (shot.struck.has(foe.id)) continue;
 		let isNear =
-			Math.hypot(foe.x - arrow.x, foe.y - DISC.height - arrow.y) < DISC.touch + graceOf(foe);
+			Math.hypot(foe.x - arrow.x, foe.y - DISC.height - arrow.y) < DISC.touch * wide + graceOf(foe);
 		if (!isNear && foe !== dummy) continue;
 		shot.struck.add(foe.id);
 		if (reflects(foe, way)) {

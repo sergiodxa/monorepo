@@ -51,6 +51,7 @@ import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 import { detailsOf, drawDetailSigns, drawFoeTells, drawOverFoe } from "./styles/draw";
 import { drawThrowSigns, throwsOf } from "./throws";
 import { drawTraitNames, drawTraits, traitNamesHeight } from "./traits";
+import { workingsOf } from "./workings";
 
 /** The row where the head of a skeleton ends. */
 const NECK = 13;
@@ -173,8 +174,13 @@ function isBlinking(foe: Foe, time: number): boolean {
 /** Draws a foe, whom the character is seen through when it is one of a horde that stands before them. */
 function drawAmong(brush: Brush, scene: Scene, foe: Foe): void {
 	let solid = solidityOf(scene.game, foe);
-	if (solid === 1) return drawSuffering(brush, scene, foe);
+	let sways = (foe.mind?.dancing ?? 0) > 0 && !scene.effects.calm;
+	if (solid === 1 && !sways) return drawSuffering(brush, scene, foe);
 	brush.context.save();
+	if (sways) {
+		let hop = Math.abs(Math.sin(scene.time * 9)) * 2.5;
+		brush.context.translate(snap(Math.sin(scene.time * 9) * 3), -snap(hop));
+	}
 	brush.context.globalAlpha = solid;
 	drawSuffering(brush, scene, foe);
 	brush.context.restore();
@@ -201,7 +207,8 @@ function drawRoused({ context }: Brush, foe: Foe, time: number): void {
 }
 
 /** The color a foe of the first floors takes from what slows, poisons or soaks it, or from being stone. */
-function tintOf(foe: Foe): "slowed" | "poisoned" | "soaked" | "stone" | null {
+function tintOf(foe: Foe): "gilded" | "slowed" | "poisoned" | "soaked" | "stone" | null {
+	if ((foe.mind?.gilded ?? 0) > 0) return "gilded";
 	if (isStone(foe)) return "stone";
 	if (foe.slowed > 0) return "slowed";
 	if (foe.poisoned > 0) return "poisoned";
@@ -389,6 +396,7 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 		...haloOf(brush, scene),
 		...ailmentsOf(brush, scene),
 		...patchesOf(brush, scene),
+		...workingsOf(brush, scene),
 		...detailsOf(brush, scene),
 		...throwsOf(brush, scene),
 		...bodies.map(({ foe, since }) => ({

@@ -69,6 +69,7 @@ import { spellsOf } from "./spells";
 import { prepareCast } from "./studio";
 import { drawTrail, drawTrailGlint } from "./trail";
 import { drawVerdicts } from "./verdicts";
+import { drawNotes, drawReady, drawWards } from "./workings";
 import { isPainted, paintAhead } from "./world";
 
 /** How high over the feet the middle of a body is, which a view closer than a room follows. */
@@ -242,6 +243,9 @@ export class Renderer {
 		drawFoeSigns(brush, scene);
 		drawInscribed(brush, scene);
 		drawPrimed(brush, scene);
+		drawReady(brush, scene);
+		drawWards(brush, scene);
+		drawNotes(brush, scene);
 		drawRooted(brush, scene);
 		drawWoven(brush, scene);
 		drawAimed(brush, scene);

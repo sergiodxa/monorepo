@@ -8,10 +8,14 @@
 
 import type { Dye, EyeColor, HairColor, Hairstyle, Likeness, Skin } from "~/app/services/game/look";
 
+import type { FeetAttire } from "./attire/attire";
+import type { BodyLook, FeetLook, HandsLook, HeadLook } from "./attire/index";
 import type { Style } from "./hairstyles";
 import type { Grid, Palette } from "./sprite";
 import type { WornTrophy } from "./trophies";
 
+import { TALL } from "./attire/attire";
+import { BODIES, FEET, HANDS, HEADS } from "./attire/index";
 import { beardBelow, faceOf, featureColors } from "./features";
 import { NEWER_STYLES } from "./hairstyles";
 import { flip, ink } from "./sprite";
@@ -888,11 +892,11 @@ export const HEADBANDS: typeof MATERIALS = {
 
 /** What the character is wearing, which changes as armor breaks. */
 export interface Outfit {
-	head: Material | "asterion" | null;
-	body: Material | "mantle" | null;
-	feet: Material | null;
+	head: Material | "asterion" | HeadLook | null;
+	body: Material | "mantle" | BodyLook | null;
+	feet: Material | FeetLook | null;
 	/** What a pair of cestuses is made of, or nothing for bare hands. */
-	hands?: Material | "gleipnir" | null;
+	hands?: Material | "gleipnir" | HandsLook | null;
 }
 
 /** The rows of the body armor covers: from the collar to above the belt. */
@@ -950,21 +954,81 @@ const BAND_SHADOWS: Readonly<Partial<Record<Hairstyle, string>>> = {
 
 /** Puts a character together from its parts. */
 interface Builder {
-	head: (view: View) => Grid;
+	/** Draws a body curled up for a roll. */
+	curl: (view: View) => string[];
 	/** Draws a body with the head some rows down, and what passes before the face. */
 	build: (view: View, body: Grid, dip: number, before?: Layer) => string[];
+}
+
+/** Whether a piece has a look of its own among some. */
+function hasLook<Look extends string>(
+	looks: Readonly<Record<Look, unknown>>,
+	worn: string | null | undefined,
+): worn is Look {
+	return typeof worn === "string" && Object.hasOwn(looks, worn);
+}
+
+/** Where the keys of the look of the head and of the body start, so no letter of theirs is one of the character. */
+const LOOK_KEYS = { head: 0xe000, body: 0xe100 } as const;
+
+/** The key a letter of a look has in the drawing of the character, whose outline is the same. */
+function keyIn(place: keyof typeof LOOK_KEYS, key: string): string {
+	if (key === "." || key === "o") return key;
+	return String.fromCodePoint(LOOK_KEYS[place] + key.codePointAt(0)!);
+}
+
+/** A layer of a look with its keys as the drawing of the character has them. */
+function layerIn(
+	place: keyof typeof LOOK_KEYS,
+	[from, grid]: Layer,
+	shadow: string | null = null,
+): Layer {
+	let named = (key: string) => (shadow !== null && key === "H" ? shadow : keyIn(place, key));
+	return [from, grid.map((row) => Array.from(row, named).join(""))];
+}
+
+/** Draws a layer only where nothing else is. */
+function under(grid: Grid, [from, layer]: Layer): string[] {
+	return cover(grid, layer, from, (key) => key === ".");
+}
+
+/** The boots of a drawing with their upper edge in a color of its own, and a small wing beside each heel. */
+function finishFeet(grid: Grid, first: number, { edge, wings }: FeetAttire): string[] {
+	let isBoot = (x: number, y: number) => "kK".includes(grid[y]?.[x] ?? ".");
+	return grid.map((row, y) => {
+		if (y < first - 1) return row;
+		return Array.from(row, (key, x) => {
+			let isOver = !".o".includes(key) && isBoot(x, y + 1) && !isBoot(x, y);
+			if (edge !== undefined && isOver) return "\u{e200}";
+			let isHeel = key === "." && grid[y]?.[x + 1] === "o" && isBoot(x + 2, y);
+			return wings !== undefined && isHeel ? "\u{e201}" : key;
+		}).join("");
+	});
 }
 
 /** Prepares the parts that stay the same in every pose of a character. */
 function builderOf(look: Likeness, outfit: Outfit): Builder {
 	let style = STYLES[look.hair];
-	let plates = outfit.body === null || outfit.body === "leather" ? null : PLATES[outfit.body];
+	let crown = hasLook(HEADS, outfit.head) ? HEADS[outfit.head] : null;
+	let coat = hasLook(BODIES, outfit.body) ? BODIES[outfit.body] : null;
+	let boots = hasLook(FEET, outfit.feet) ? FEET[outfit.feet] : null;
+	let isPlain = outfit.body === null || outfit.body === "leather" || hasLook(BODIES, outfit.body);
+	let plates = isPlain ? null : PLATES[outfit.body as keyof typeof PLATES];
+	let isTall = crown !== null || coat !== null;
+	let top = isTall ? TALL.top : 0;
+	let shadow = BAND_SHADOWS[look.hair] ?? "H";
+
+	/** Gives rows of the figure the width of the frame. */
+	function wide(grid: Grid): Grid {
+		if (!isTall) return grid;
+		let [left, right] = [TALL.left, TALL.width - TALL.left - 16].map((room) => ".".repeat(room));
+		return grid.map((row) => `${left}${row}${right}`);
+	}
 
 	function head(view: View): Grid {
 		let bare = faceOf(look, style.head[view], view);
-		if (outfit.head === null) return bare;
+		if (outfit.head === null || hasLook(HEADS, outfit.head)) return bare;
 		let [from, band] = (outfit.head === "asterion" ? HORNS : HEADBAND)[view];
-		let shadow = BAND_SHADOWS[look.hair] ?? "H";
 		return ink(
 			bare,
 			from,
@@ -972,38 +1036,70 @@ function builderOf(look: Likeness, outfit: Outfit): Builder {
 		);
 	}
 
+	/** Puts the beard and the hair that hang over a drawing. */
+	function hung(drawn: Grid, view: View, dip: number): Grid {
+		let grid = drawn;
+		let below = beardBelow(look, view);
+		if (below !== undefined) {
+			grid = cover(grid, wide(below[1]), below[0] + dip + top, (key) => !"fF".includes(key));
+		}
+		let hang = style.hang?.[view];
+		return hang === undefined ? grid : ink(grid, hang[0] + dip + top, wide(hang[1]));
+	}
+
+	/** Puts what the head wears over a drawing, and what shows behind it. */
+	function crowned(grid: Grid, view: View, dip: number): Grid {
+		if (crown === null) return grid;
+		let [from, layer] = layerIn("head", crown.front[view], shadow);
+		let worn = ink(grid, from + dip, layer);
+		let behind = crown.behind?.[view];
+		if (behind === undefined) return worn;
+		let [first, back] = layerIn("head", behind);
+		return under(worn, [first + dip, back]);
+	}
+
 	function build(view: View, body: Grid, dip: number, before?: Layer): string[] {
 		let bare = body.map((row, y) => markHands(row, y === 0));
-		let grid = [...Array.from({ length: TORSO.from }, () => EMPTY_ROW), ...bare].map((row, y) => {
+		let figure = [...Array.from({ length: TORSO.from }, () => EMPTY_ROW), ...bare].map((row, y) => {
 			if (y < TORSO.from || y > TORSO.to) return row;
 			return Array.from(row)
 				.map((key) => ARMOR_KEYS[key] ?? key)
 				.join("");
 		});
-		if (plates !== null) {
-			grid = cover(grid, plates.layers[view], plates.from, (key) => !"sSfFkK".includes(key));
+		let isCloth = (key: string) => !"sSfFkK".includes(key);
+		if (plates !== null) figure = cover(figure, plates.layers[view], plates.from, isCloth);
+		if (outfit.body !== null && coat === null && look.paint !== null) {
+			figure = cover(figure, PAINT[view], TORSO.from, (key) => "uvVtT".includes(key));
 		}
-		if (outfit.body !== null && look.paint !== null) {
-			grid = cover(grid, PAINT[view], TORSO.from, (key) => "uvVtT".includes(key));
+		let above = Array.from({ length: top }, () => ".".repeat(TALL.width));
+		let grid: Grid = [...above, ...wide(figure)];
+		if (coat !== null) {
+			let [from, layer] = layerIn("body", coat.front[view]);
+			grid = cover(grid, layer, from, isCloth);
 		}
-		grid = ink(grid, dip, head(view));
 		if (outfit.feet !== null && outfit.feet !== "leather") {
-			grid = grid.map((row, y) => (y < FEET_FROM ? row : row.replaceAll("ok", "oj")));
+			grid = grid.map((row, y) => (y < FEET_FROM + top ? row : row.replaceAll("ok", "oj")));
 		}
-		let below = beardBelow(look, view);
-		if (below !== undefined)
-			grid = cover(grid, below[1], below[0] + dip, (key) => !"fF".includes(key));
-		let hang = style.hang?.[view];
-		if (hang !== undefined) grid = ink(grid, hang[0] + dip, hang[1]);
-		if (before === undefined) return grid;
-		return ink(
-			grid,
-			before[0],
-			before[1].map((row) => markHands(row, false)),
-		);
+		if (boots !== null) grid = finishFeet(grid, FEET_FROM + top, boots);
+		grid = crowned(hung(ink(grid, dip + top, wide(head(view))), view, dip), view, dip);
+		if (before !== undefined) {
+			let arm = before[1].map((row) => markHands(row, false));
+			grid = ink(grid, before[0] + top, wide(arm));
+		}
+		let behind = coat?.behind?.[view];
+		if (behind !== undefined) grid = under(grid, layerIn("body", behind));
+		return [...grid];
 	}
 
-	return { build, head };
+	function curl(view: View): string[] {
+		let empty = Array.from({ length: 24 + top }, () =>
+			isTall ? ".".repeat(TALL.width) : EMPTY_ROW,
+		);
+		let curled = ink(ink(empty, 20 + top, wide(ROLL_LEGS)), 6 + top, wide(head(view)));
+		return [...crowned(curled, view, 6)];
+	}
+
+	return { build, curl };
 }
 
 /** Draws the poses of the weapons other than the long sword. */
@@ -1048,7 +1144,7 @@ export function fightFrames(look: Likeness, outfit: Outfit): FightFrames {
 
 /** Draws the poses every character has from its look and what it wears. */
 export function heroFrames(look: Likeness, outfit: Outfit): HeroFrames {
-	let { build, head } = builderOf(look, outfit);
+	let { build, curl } = builderOf(look, outfit);
 
 	function walk(view: View, idle: Grid, first: Grid, second: Grid): string[][] {
 		return [
@@ -1057,11 +1153,6 @@ export function heroFrames(look: Likeness, outfit: Outfit): HeroFrames {
 			build(view, idle, 0),
 			build(view, second, 1),
 		];
-	}
-
-	function roll(view: View): string[][] {
-		let empty = Array.from({ length: 24 }, () => EMPTY_ROW);
-		return [ink(ink(empty, 20, ROLL_LEGS), 6, head(view))];
 	}
 
 	return {
@@ -1085,14 +1176,33 @@ export function heroFrames(look: Likeness, outfit: Outfit): HeroFrames {
 			side: [build("side", SIDE_IDLE, 1)],
 			up: [build("up", BACK_IDLE, 1)],
 		},
-		roll: { down: roll("down"), side: roll("side"), up: roll("up") },
+		roll: { down: [curl("down")], side: [curl("side")], up: [curl("up")] },
 	};
 }
 
-/** The tones of something worn: those of a trophy, or those of its material. */
-function tonesOf(worn: Material | WornTrophy, materials = MATERIALS) {
+/** The tones of something worn: those of its own look, or those of its material. */
+function tonesOf(
+	worn: Material | WornTrophy | HeadLook | BodyLook | FeetLook | HandsLook,
+	materials = MATERIALS,
+): readonly [light: string, middle: string, dark: string, band?: string] {
 	if (worn === "asterion" || worn === "mantle" || worn === "gleipnir") return TROPHY_TONES[worn];
-	return materials[worn];
+	if (hasLook(HEADS, worn)) return materials.steel;
+	if (hasLook(BODIES, worn)) return BODIES[worn].tones;
+	if (hasLook(FEET, worn)) return FEET[worn].tones;
+	return hasLook(HANDS, worn) ? HANDS[worn] : materials[worn];
+}
+
+/** The colors of the looks that are worn, by the keys their layers have. */
+function lookColors({ body, feet, head }: Outfit): Palette {
+	let named = (place: keyof typeof LOOK_KEYS, colors: Palette) =>
+		Object.entries(colors).map(([key, color]) => [keyIn(place, key), color] as const);
+	let boots = hasLook(FEET, feet) ? FEET[feet] : null;
+	return Object.fromEntries([
+		...(hasLook(HEADS, head) ? named("head", HEADS[head].colors) : []),
+		...(hasLook(BODIES, body) ? named("body", BODIES[body].colors) : []),
+		...(boots?.edge === undefined ? [] : [["\u{e200}", boots.edge] as const]),
+		...(boots?.wings === undefined ? [] : [["\u{e201}", boots.wings] as const]),
+	]);
 }
 
 /** The colors of a character. Armor covers the details of the clothes, except the belt. */
@@ -1101,13 +1211,14 @@ export function heroPalette(look: Likeness, outfit: Outfit): Palette {
 	let [skin, skinDark] = SKIN_TONES[look.skin];
 	let { detail, tones } = DYE_TONES[look.cloth];
 	let body = outfit.body === null ? tones : tonesOf(outfit.body);
-	let feet = outfit.feet === null ? undefined : MATERIALS[outfit.feet];
+	let feet = outfit.feet === null ? undefined : tonesOf(outfit.feet);
 	let hands = outfit.hands ? tonesOf(outfit.hands) : undefined;
 	let band = tonesOf(outfit.head ?? "steel", HEADBANDS);
 	let coat = DYE_TONES[look.paint ?? look.cloth];
 	let trim = outfit.body === null ? detail : undefined;
 	return {
 		...IVORY,
+		...lookColors(outfit),
 		...featureColors([skin, skinDark], [hair, hairDark]),
 		o: "#28222c",
 		w: "#f8f8f8",
@@ -1142,6 +1253,6 @@ export function heroPalette(look: Likeness, outfit: Outfit): Palette {
 		n: band[0],
 		m: band[1],
 		M: band[2],
-		q: band[3],
+		q: band[3] ?? band[2],
 	};
 }

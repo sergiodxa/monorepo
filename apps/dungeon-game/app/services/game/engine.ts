@@ -33,6 +33,8 @@ import type { LastBlow } from "./last-blow";
 import type { SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
+import type { Thrown } from "./named/thrown";
+import type { Working } from "./named/workings";
 import type { Attribute } from "./progress";
 import type { Usable } from "./reach";
 import type { RivalNews } from "./rivals/state";
@@ -93,6 +95,7 @@ import { helpUp } from "./companions/kneeling";
 import { noVoices, stepVoices } from "./companions/voice";
 import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
+import { isTricked } from "./favors";
 import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { stepBursts } from "./foes/marks";
@@ -117,7 +120,12 @@ import { learnFromGod, shelvedBook, spendBook } from "./library";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
+import { stepFeats } from "./named/feats";
 import { withNamed } from "./named/named";
+import { purseOf } from "./named/purse";
+import { stepThrown } from "./named/thrown";
+import { powerWith } from "./named/using";
+import { stepWorkings } from "./named/workings";
 import { readNotices } from "./notices";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { stepPeople } from "./people";
@@ -186,6 +194,9 @@ export class Game {
 	arrows: Arrow[] = [];
 	/** Who fights beside the character: the companions hired, and whoever their spells called, one of each kind at most. */
 	allies: Teammate[] = [];
+	/** What the powers of the pieces in use left in the room, and the foes they have just thrown. */
+	workings: Working[] = [];
+	thrown: Thrown[] = [];
 	/** What the allies threw. */
 	darts: Dart[] = [];
 	/** The last foe beaten in this trip that a spell can raise, or null before there is one. */
@@ -289,6 +300,7 @@ export class Game {
 		this.rooms = createHomeOf(progress.economy.home);
 		this.progress = progress;
 		this.magic = new Magic(progress.magic, magicOf(progress, this.#fitnessIn(CALM)));
+		this.magic.purse = purseOf(this);
 		let echoes = createRandom(`${seed}/echoes`);
 		this.#spells = createSpellWorld(this, {
 			note: (event) => this.#spellEvents.push(event),
@@ -408,7 +420,7 @@ export class Game {
 		let worth = worthOf(growth, attributes);
 		let skilled = effects.power / powerFrom(worth.strength);
 		let power = skillOf(strongestOf(gear, worth), worth) * skilled;
-		let whole = withNamed(weigh({ ...effects, power }, gear), gear);
+		let whole = withNamed(weigh({ ...effects, power }, gear), gear, moment.wounds);
 		return this.floor === 0 ? whole : helped(whole, this.progress, this.#ways.elapsed);
 	}
 
@@ -470,7 +482,10 @@ export class Game {
 
 	/** What the character's magic is capable of right now. */
 	get magicStats(): MagicStats {
-		return magicOf(this.progress, this.#fitness);
+		let stats = magicOf(this.progress, this.#fitness);
+		let quicker = powerWith(this.progress.gear, "fooling");
+		if (quicker === null || !this.room.foes.some((foe) => isTricked(this, foe))) return stats;
+		return { ...stats, recovery: stats.recovery * quicker };
 	}
 
 	/** Everything the spells did since the last call, in order, apart from {@link takeEvents}. */
@@ -574,6 +589,7 @@ export class Game {
 		rollThrough(this);
 		stepMagic(this, this.#spells, controls);
 		stepVeil(this, FIXED_STEP);
+		stepFeats(this, FIXED_STEP);
 		if (this.hero.action.kind !== "fallen") {
 			stepAllies(this, FIXED_STEP);
 			for (let foe of this.room.foes) stepSign(this, foe);
@@ -583,6 +599,8 @@ export class Game {
 			stepArrows(this, FIXED_STEP);
 			stepBursts(this, FIXED_STEP);
 			stepThrows(this, FIXED_STEP);
+			stepWorkings(this, FIXED_STEP);
+			stepThrown(this, FIXED_STEP);
 			stepPlace(this);
 			stepVoices(this, FIXED_STEP);
 			stepMission(this);

@@ -127,6 +127,7 @@ import { chiselOn, isShielded, shatter } from "./magic/branches/protection/fight
 import { hearBlow } from "./magic/branches/sound/ringing";
 import { shareFate } from "./magic/branches/threads/fight";
 import { noteRally, noteRoused, rallyAt, rousedHit, steadied } from "./magic/branches/war/fight";
+import { isCounter } from "./named/feats";
 import { takenIn } from "./named/having";
 import {
 	alternates,
@@ -137,6 +138,8 @@ import {
 	isGuarded,
 	namedHit,
 	noteHit,
+	noteWound,
+	payGold,
 	isCarved,
 	powerOfPiece,
 	stareAt,
@@ -318,6 +321,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 		game.trip = saved;
 		game.emit("saved", hero);
 	}
+	noteWound(game, hit.by?.by === "foe" ? hit.by.id : undefined);
 	game.emit("wounded", hero);
 	if (hero.wounds >= WOUNDS) fall(game);
 	else happen(game, "wound");
@@ -382,6 +386,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		isFinisher: isFinal,
 		isOther: alternates(game, hit.hand ?? "right", hit.swing),
 		isCarved: isCarved(game, hit.swing),
+		isCounter: isCounter(game, hit.swing),
 		reached,
 	});
 	let gifts =
@@ -442,7 +447,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let blast = amountOf(properties, "explode");
 	if (blast > 0) explode(game, foe, { damage, power: power * Math.min(1, blast) }, hit);
 	if (unseen?.bursts === true) explode(game, foe, { power: unseen.power }, hit);
-	followHit(game, foe, named, { damage, power, about: hit });
+	followHit(game, foe, named, { damage, direction: hit.direction, power, about: hit });
 }
 
 /** What a weapon hurts with: a shot from afar, or a blow. */
@@ -1006,6 +1011,7 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		...(cast === undefined ? {} : { cast }),
 		...(swing === undefined ? {} : { swing }),
 	});
+	payGold(game, foe);
 	happen(game, "kill", {
 		foe,
 		harm: how.blow === undefined ? "fire" : harm,

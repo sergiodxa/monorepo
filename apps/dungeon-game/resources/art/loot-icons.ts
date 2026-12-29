@@ -18,44 +18,11 @@ import type { FocusKind, Metal, WeaponKind } from "./weapons";
 
 import { armorIcon, ICONS } from "./gear";
 import { DYE_TONES, HEADBANDS, MATERIALS } from "./hero";
+import { EDGE, outline, slant, trace } from "./icon-lines";
 import { BRANCH_LOOKS } from "./spells/looks/index";
 import { FOCUS_COLORS, METAL_COLORS, objectColors } from "./weapons";
 
-/** The width and height of an icon, in pixels. */
-export const ICON_SIZE = 16;
-
-/** The outline of the icons, which also stand on dark windows. */
-const EDGE = "#0a0818";
-
-/** Draws an icon by asking for the key of each pixel, and gives it an outline. */
-function trace(pick: (x: number, y: number) => string | null): string[] {
-	let at = (x: number, y: number) =>
-		x < 1 || y < 1 || x > ICON_SIZE - 2 || y > ICON_SIZE - 2 ? null : pick(x, y);
-	return Array.from({ length: ICON_SIZE }, (_row, y) =>
-		Array.from({ length: ICON_SIZE }, (_key, x) => {
-			let key = at(x, y);
-			if (key !== null) return key;
-			let isEdge = at(x - 1, y) ?? at(x + 1, y) ?? at(x, y - 1) ?? at(x, y + 1);
-			return isEdge === null ? "." : "o";
-		}).join(""),
-	);
-}
-
-/** Gives an outline to a grid drawn without one. */
-function outline(grid: Grid): string[] {
-	return trace((x, y) => {
-		let key = grid[y]?.[x] ?? ".";
-		return key === "." ? null : key;
-	});
-}
-
-/**
- * Draws something long from the lower left corner to the upper right one. The rule receives how far a
- * pixel is along it, from 0 to 30, and how far to its lower side.
- */
-function slant(pick: (along: number, aside: number) => string | null): string[] {
-	return trace((x, y) => pick(x + 15 - y, x - 15 + y));
-}
+export { ICON_SIZE } from "./icon-lines";
 
 /** The tone of a blade: light on its upper side and dark on the lower one. */
 function blade(aside: number): string {
@@ -177,7 +144,7 @@ const SCEPTER: Grid = slant((along, aside) => {
 	return null;
 });
 
-const BOW: Grid = trace((x, y) => {
+export const BOW_ICON: Grid = trace((x, y) => {
 	if (x === y && x > 1 && x < 14) return "w";
 	if (x <= y) return null;
 	let radius = Math.hypot(x - 5, y - 10);
@@ -359,7 +326,7 @@ const SKULL: Grid = outline([
 ]);
 
 /** The horn of an animal: a wide mouth of metal, a curve that ends in a point, two rings and a crystal. */
-const HORN: Grid = trace((x, y) => {
+export const HORN_ICON: Grid = trace((x, y) => {
 	let [across, down] = [x - 8.6, y - 3.4];
 	let turn = Math.atan2(down, -across) / Math.PI;
 	if (turn < -0.08 || turn > 0.98) return null;
@@ -419,7 +386,7 @@ const OBJECTS: Readonly<Record<FocusKind, Grid>> = {
 	book: stamped(STONE),
 	orb: ORB,
 	skull: SKULL,
-	horn: HORN,
+	horn: HORN_ICON,
 	runestone: RUNESTONE,
 	mask: MASK,
 };
@@ -632,7 +599,7 @@ const WEAPON_GRIDS: Readonly<Record<Exclude<WeaponKind, "long-sword">, Grid>> = 
 	"heavy-sword": sword({ pommel: 2, guard: 10, guardWidth: 5, tip: 28, width: 3 }),
 	hammer: HAMMER,
 	spear: SPEAR,
-	bow: BOW,
+	bow: BOW_ICON,
 	cestus: CESTUS,
 	staff: STAFF,
 	scepter: SCEPTER,

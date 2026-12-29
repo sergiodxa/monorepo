@@ -2181,6 +2181,12 @@ mythic.
 | Ring        | Anillo de Aladino             | The first potion of each floor is not spent                                                                                                   |
 | Amulet      | Collar de Freya               | The first spell in each room costs nothing                                                                                                    |
 
+How the game does three of them, since what they asked for did not fit as written:
+
+- A wound is whole, so the club of the Dagda closes a third of one with every third foe felled while there is one: nine foes for a wound.
+- A chakram already cuts everyone in its way, so a longer charge makes the disc of the Discobolus fly further and wider, and it reaches more.
+- Only Odin leaves the mark of a rune, so with the Rosetta Stone the runes of anybody leave it, and it reaches one foe more.
+
 ## Carrying things
 
 **Agreed**

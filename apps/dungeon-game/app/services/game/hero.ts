@@ -40,6 +40,7 @@ import { HANDS } from "./items";
 import { rhythmOf } from "./magic/branches/body/fight";
 import { leaveTrace } from "./magic/branches/runes/craft";
 import { move } from "./movement";
+import { featsOf, isBlowFree, isPotionKept, isRollFree, noteRun } from "./named/feats";
 import { powerOfPiece } from "./named/named";
 import { touchDetail } from "./styles/detail";
 import { aimBow, loose } from "./weapons/bow";
@@ -144,6 +145,8 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 		? SHOTS[weapon][isHeavy ? "heavy" : "chain"][step]!.cost
 		: (blow?.cost ?? 0);
 	let cost = whole * rhythmOf(game, action).cost;
+	if (isHeavy && isBlowFree(game, hand)) cost = 0;
+	if (!game.running) featsOf(hero).ran = 0;
 	if (!spend(game, hasPair(game.progress.gear) ? cost * PAIR.stamina : cost)) return;
 	hero.link = null;
 	hero.rushed = false;
@@ -165,7 +168,8 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 /** Starts a roll in the direction held, or straight ahead. It gives the combo time to go on. */
 function startDodge(game: Game, controls: Controls): void {
 	let { hero } = game;
-	if (!spend(game, STAMINA_COST.dodge * game.effects.rollCost)) return;
+	let cost = isRollFree(game) ? 0 : STAMINA_COST.dodge * game.effects.rollCost;
+	if (!spend(game, cost)) return;
 	let { x, y } = controls.move;
 	let length = Math.hypot(x, y);
 	let direction = length > 0 ? { x: x / length, y: y / length } : FACINGS[hero.facing];
@@ -253,6 +257,7 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	let speed = (limit === null ? base : Math.min(base, limit)) * pace;
 	game.running = running;
 	hero.moving = wants && speed > 0;
+	noteRun(game, hero.moving ? speed * seconds : 0);
 	let turns = (isFree(hero) && hero.guard === null) || hero.action.kind === "drink";
 	let { stick } = game.aim;
 	if (game.magic.chant !== null && stick !== null) hero.facing = facingOf(stick);
@@ -401,7 +406,8 @@ function unleash(game: Game, hand: Hand, weapon: Melee): boolean {
 	let { hero } = game;
 	let { charged } = MOVES[weapon];
 	let action = { kind: "spin", time: 0, struck: new Set<number>(), hand, weapon } as const;
-	if (!spend(game, charged.cost * rhythmOf(game, action).cost)) return false;
+	let cost = isBlowFree(game, hand) ? 0 : charged.cost * rhythmOf(game, action).cost;
+	if (!spend(game, cost)) return false;
 	hero.action = action;
 	game.swings++;
 	aimThrust(game, charged);
@@ -477,7 +483,7 @@ function drink(game: Game, action: HeroAction & { kind: "drink" }): void {
 	let { hero } = game;
 	let { potion } = action;
 	if (action.time < DRINK_TIME[potion]) return;
-	spendItem(game.progress.belt, potion);
+	if (!isPotionKept(game)) spendItem(game.progress.belt, potion);
 	if (potion === "potion") hero.wounds = Math.max(0, hero.wounds - 1);
 	if (potion === "mana") game.magic.restore(game.magicStats.mana * MANA_POTION.share);
 	if (potion === "stamina") {

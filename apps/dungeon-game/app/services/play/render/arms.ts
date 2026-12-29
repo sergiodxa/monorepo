@@ -6,12 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Facing, Gear, Hero, Vector } from "~/app/services/game/types";
+import type { Facing, Gear, HeldItem, Hero, Vector } from "~/app/services/game/types";
 import type { Arms, StandPictures } from "~/resources/art/artwork";
 import type { Picture } from "~/resources/art/sprite";
 import type { Held, Stance } from "~/resources/art/wield";
 
 import { guardOf, heldFocus, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
+import { GRIP_SHIFTS } from "~/resources/art/pieces/held";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 import { PULLS } from "~/resources/art/weapons";
 
@@ -32,11 +33,28 @@ interface Arming {
 	tone?: (picture: Picture) => Picture;
 }
 
+/** The drawing of its own a piece is held with, or null for one that looks like the rest of its kind. */
+export function ownPicture(arms: Arms, { unique }: Pick<HeldItem, "unique">): Picture | null {
+	if (unique === null || !Object.hasOwn(arms.pieces, unique)) return null;
+	return arms.pieces[unique as keyof typeof arms.pieces];
+}
+
+/** Where a hand takes a piece: a drawing of its own may be longer than the others of its kind. */
+function gripOn(
+	{ unique }: Pick<HeldItem, "unique">,
+	[x, y]: readonly [number, number],
+): readonly [number, number] {
+	let [right, down] = GRIP_SHIFTS[unique as keyof typeof GRIP_SHIFTS] ?? [0, 0];
+	return [x + right, y + down];
+}
+
 /** What a hand holds, as it is drawn: the weapon of that hand in its material. */
 function pictureOf(arms: Arms, gear: Gear, held: Held, { pull }: Stance) {
 	let piece = twoHanderOf(gear) ?? weaponIn(gear, held.hand);
 	if (piece === null || piece.weapon === "cestus") return null;
-	if (piece.unique === "lerna" || piece.unique === "nail") return arms.trophies[piece.unique];
+	let own = ownPicture(arms, piece);
+	if (own !== null) return own;
+	if (piece.unique === "robin") return arms.longbow[pull];
 	let metal = metalOf(piece);
 	return piece.weapon === "bow" ? arms.bows[metal][pull] : arms.weapons[piece.weapon][metal];
 }
@@ -52,14 +70,20 @@ export function drawArms(
 	let at = hand === null || hero.shield <= 0 ? null : shieldPlace(hero, stance, hand);
 	if (shield?.type === "shield" && at !== null && at.isFront === isFront) {
 		let material = shield.material === "leather" ? "wood" : shield.material;
-		hold(brush, arms.shields[material], { x: hero.x + at.x, y: hero.y + at.y, from: [5, 9] });
+		hold(brush, ownPicture(arms, shield) ?? arms.shields[material], {
+			x: hero.x + at.x,
+			y: hero.y + at.y,
+			from: [5, 9],
+		});
 	}
 	drawObject(brush, { arms, gear, hero, stance }, isFront);
 	for (let held of stance.held.filter((one) => one.isFront === isFront)) {
 		let grip = { x: hero.x + held.x, y: hero.y + held.y, turn: held.turn };
 		let picture = pictureOf(arms, gear, held, stance);
-		hold(brush, picture === null ? null : tone(picture), { ...grip, from: held.from });
 		let bow = twoHanderOf(gear);
+		let piece = bow ?? weaponIn(gear, held.hand);
+		let own = piece === null ? held.from : gripOn(piece, held.from);
+		hold(brush, picture === null ? null : tone(picture), { ...grip, from: own });
 		if (bow?.weapon !== "bow" || stance.pull === "rest") continue;
 		let from = [4.5 + PULLS[stance.pull], 2.5] as const;
 		hold(brush, arms.arrows[metalOf(bow)], { ...grip, from });
@@ -79,7 +103,7 @@ function drawObject(
 	if (item === null) return;
 	let at = shieldPlace(hero, stance, gear.left === item ? "left" : "right");
 	if (at === null || at.isFront !== isFront) return;
-	let picture = arms.focuses[item.focus][metalOf(item)];
+	let picture = ownPicture(arms, item) ?? arms.focuses[item.focus][metalOf(item)];
 	let x = hero.x + at.x + (isFront ? 0 : Math.sign(at.x) * PEEK);
 	hold(brush, picture, {
 		x,
@@ -127,7 +151,9 @@ export function drawPortrait(
 	context.save();
 	context.translate(x, y);
 	if (facing === "left") context.scale(-1, 1);
-	place(context, pictures.walk[view][0]!, -8, -24);
+	let figure = pictures.walk[view][0]!;
+	let { height, width } = sizeOf(figure);
+	place(context, figure, -width / 2, -height);
 	context.restore();
 	draw(true);
 	for (let fist of stance?.fists ?? []) {
