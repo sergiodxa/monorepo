@@ -1448,7 +1448,7 @@ wings. The five colors run from her necks down her chest and come back in the fi
 collar of glazed brick, and one horned crown for the five heads.
 
 - **Where.** A lair of her own under the Abyss, reached by a stair that opens once Fafnir and the five dragons with a
-  name have all fallen. It opens in the last room of the floor where the sixth fell, and stays there. It is no floor, so
+  name have all fallen (Sergio's decision). It opens in the last room of the floor where the sixth fell, and stays there. It is no floor, so
   the floors of a seed stay as they are. Out of 300 games, whoever goes straight down opens it on floor 194 as a rule,
   on 164 at the soonest and on 314 at the latest.
 - **Room.** She is taller than a whole screen, so her lair has the size of a hall and the view follows the character.
@@ -1538,8 +1538,6 @@ A picture of all of her for each pose, as the others are kept, would not fit: fi
 take hundreds of MB. Drawn in layers (the body, each neck with its head, the crown) she takes about 6 MB for the first
 bar, 6 for the second and 8 for the third, 20 in all. The three phases of Leviathan take 25. These are sizes worked out
 from the drawings; an iPad has to confirm them. Each phase is painted in the background during the one before it.
-
-Still to decide: whether so deep a place is right, or a few of the six are enough to open it.
 
 **Golems.** The golem of the Forge becomes a family, where the material decides what it stands and what breaks it:
 
