@@ -1454,11 +1454,13 @@ collar of glazed brick, and one horned crown for the five heads.
   he falls and leaves its key (Sergio's decision). It has five seals, one of the color of each of her children, dark
   at first, and each lights when that dragon falls. With the five lit, whoever has the key opens it, so the six have to
   fall (Sergio's decision). It is no floor, so the floors of a seed stay as they are, and the key is never lost or sold.
-- **The door** (drawn; Sergio likes it). A wall of blue glazed brick with gold, as her collar, around two dark leaves that carry
-  her likeness: five round seals with the head of each child, and a neck from each one down to the lock, under her
-  crown. A dark seal is stone. A lit one takes its color, with its neck, and shines in the dark, so nobody needs to
-  tell what is missing. The horns, fins and antlers tell the heads apart without the color. The key makes the lock
-  shine, the leaves slide apart, and a stair goes down behind them.
+- **The door** (drawn, proposed). An arch set in the wall, of the same stone as the room it is in, so it never looks
+  brought from another place: a wall of its own, in blue brick and gold, clashed with the rooms (Sergio). One blue stone
+  at the top of the arch is all that is left of it. Its two dark leaves carry her likeness: five round seals with the
+  head of each child, and a neck from each one down to the lock, under her crown. A dark seal is stone and old bronze.
+  A lit one takes its color, with its neck, and shines in the dark, so nobody needs to tell what is missing. The horns,
+  fins and antlers tell the heads apart without the color. The key makes the lock shine, the leaves slide apart, and a
+  stair goes down behind them.
 - **Its place in the room.** Four tiles wide and three high, against the far wall, in the middle. In 43 of 300 games
   that wall already has a way out there, and the door goes to its left.
 - **When.** Out of 300 games, whoever goes straight down has the six on floor 194 as a rule, on 164 at the soonest and
