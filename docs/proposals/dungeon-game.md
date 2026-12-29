@@ -1430,14 +1430,21 @@ the adventurers, as with the others (all of this is built and proposed):
 | Crystal  | Low       | Breaks under physical blows and resists or returns magic |
 
 The game has them now. Mud waits in the Burrow, the Mushroom Marsh and the Swamp, iron in the Orc Fortress, the Cursed
-Castle and the City of Bronze, crystal in the Abandoned Mine, the Sunken Temple and the Frozen Crypt, and the four
-together in the Abyss. Water leaves the mud one soft for some seconds and fire leaves it baked, harder and with
+Castle and the City of Bronze, crystal in the Abandoned Mine, the Sunken Temple and the Frozen Crypt, and
+the three together in the Abyss. Water leaves the mud one soft for some seconds and fire leaves it baked, harder and with
 stronger blows, until a blunt one cracks it. Lightning leaves the plates of the iron one hanging. The crystal one sends
 back a spell that comes from its front while it is on the watch, and little of any other gets in.
 
-**Ghosts.** One for each way of falling: the drowned who soaks, the burnt who leaves flames, the knight who still keeps
-guard (proposed). They go through walls and their light says where they come out, as the ghost miner does. Nothing
+**Ghosts.** One for each way of falling: the drowned who leaves water, the burnt who leaves flames, the knight who still keeps
+guard. They go through walls and their light says where they come out, as the ghost miner does. Nothing
 gory: they are sad or stubborn, never wounded.
+
+The game has them now. The castaway waits in the Swamp, the Sunken Temple and the Hydra's Nest, and leaves a
+puddle where it comes out; its oar leaves the character
+slow, heavy with water. The cinder ghost waits in the Rivers of Lava and the Gate of Demons, leaves a
+fire where it comes out and throws three flames, until water puts them out for some seconds. The ghost knight waits in the
+Cursed Castle, the Frozen Crypt and the Wolf's Lair, salutes before a cut, and answers a blow to its front while it
+keeps guard. In front of somebody far from every wall they walk.
 
 **Armed folk by trade.** Skeletons, goblins and orcs each have the same few trades, so a player who learns a trade on
 one people recognizes it on another by its weapon:

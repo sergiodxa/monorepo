@@ -18,6 +18,7 @@ import type { ELEMENTALS_SPECIES } from "~/app/services/game/styles/elementals/s
 import type { FORTRESS_SPECIES } from "~/app/services/game/styles/fortress/species";
 import type { GARDEN_SPECIES } from "~/app/services/game/styles/garden/species";
 import type { GATE_SPECIES } from "~/app/services/game/styles/gate/species";
+import type { GHOSTS_SPECIES } from "~/app/services/game/styles/ghosts/species";
 import type { GOLEMS_SPECIES } from "~/app/services/game/styles/golems/species";
 import type { LABYRINTH_SPECIES } from "~/app/services/game/styles/labyrinth/species";
 import type { LAIR_SPECIES } from "~/app/services/game/styles/lair/species";
@@ -61,6 +62,7 @@ interface SpeciesOf {
 	slimes: (typeof SLIMES_SPECIES)[number];
 	elementals: (typeof ELEMENTALS_SPECIES)[number];
 	golems: (typeof GOLEMS_SPECIES)[number];
+	ghosts: (typeof GHOSTS_SPECIES)[number];
 	wild: (typeof WILD_SPECIES)[number];
 }
 

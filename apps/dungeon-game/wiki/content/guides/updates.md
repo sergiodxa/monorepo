@@ -13,6 +13,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The elementals you can call are now enemies too: [[enemies/wild-fire|fire]], [[enemies/wild-ice|ice]], [[enemies/wild-thunder|thunder]], [[enemies/wild-air|air]] and [[enemies/wild-light|light]]. Three more join them: [[enemies/wild-earth|earth]], [[enemies/wild-water|water]] and [[enemies/wild-shadow|shadow]]. Each lives in the places that suit it, and all of them in [[The Abyss]]. Dark horns and a black hollow in the chest tell them from the one that fights beside you.
 - Three golems join the one of stone. The [[enemies/mud-golem|mud golem]] slows you, water softens it and fire bakes it hard. The [[enemies/iron-golem|iron golem]] is the toughest of all, until lightning goes through its plates. The [[enemies/crystal-golem|crystal golem]] sends your spells back and breaks under any weapon.
+- Three ghosts come out of the walls, where a pale light says so first. The [[enemies/castaway|castaway]] leaves you slow with water, the [[enemies/cinder-ghost|cinder ghost]] throws the last flame it has, until water puts it out, and the [[enemies/ghost-knight|ghost knight]] never cuts without a salute.
 - Five more dragons with a name live in [[The Abyss]], one of each color, and each of them is larger than the common ones. They guard stairs, and take turns below the first {{world.DEPTHS.stratum}} floors, so you meet all of them before any comes back. Each fights in a way of its own and keeps a trophy that nothing else gives. Ask the adventurers how to get it.
 
 **Changed**

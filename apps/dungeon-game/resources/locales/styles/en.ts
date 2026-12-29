@@ -18,6 +18,7 @@ import elementals from "./en/elementals";
 import fortress from "./en/fortress";
 import garden from "./en/garden";
 import gate from "./en/gate";
+import ghosts from "./en/ghosts";
 import golems from "./en/golems";
 import labyrinth from "./en/labyrinth";
 import lair from "./en/lair";
@@ -84,6 +85,7 @@ export const SPECIES_TEXTS = {
 	...wild.species,
 	...elementals.species,
 	...golems.species,
+	...ghosts.species,
 	...slimes.species,
 };
 
@@ -114,5 +116,6 @@ export const ATTACK_TEXTS = {
 	...wild.attacks,
 	...elementals.attacks,
 	...golems.attacks,
+	...ghosts.attacks,
 	...slimes.attacks,
 };

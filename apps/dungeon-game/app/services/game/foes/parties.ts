@@ -11,6 +11,7 @@ import type { FoeSpecies } from "../types";
 import type { BossRule, Cast, Ground, Party, Stratum, StratumId } from "../world/types";
 
 import { elementalsOn } from "../styles/elementals/groups";
+import { ghostsOn } from "../styles/ghosts/groups";
 import { golemsOn } from "../styles/golems/groups";
 import { STYLES, styleNamed } from "../styles/index";
 import { monsterOf } from "../styles/monsters";
@@ -156,6 +157,7 @@ function roamingOn(stratum: Stratum, floor: number): ReadonlyArray<Party> {
 		...slimesOn(stratum),
 		...elementalsOn(stratum),
 		...golemsOn(stratum),
+		...ghostsOn(stratum),
 		CUBES,
 		...whelps,
 	].filter(({ from }) => from <= floor);

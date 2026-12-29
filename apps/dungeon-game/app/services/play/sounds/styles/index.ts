@@ -17,6 +17,7 @@ import { elementals } from "./elementals";
 import { fortress } from "./fortress";
 import { garden } from "./garden";
 import { gate } from "./gate";
+import { ghosts } from "./ghosts";
 import { golems } from "./golems";
 import { labyrinth } from "./labyrinth";
 import { lair } from "./lair";
@@ -60,4 +61,5 @@ export const styles = {
 	...slimes,
 	...elementals,
 	...golems,
+	...ghosts,
 };

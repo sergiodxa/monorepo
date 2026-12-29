@@ -13,6 +13,7 @@ import type { StyleCraft } from "../craft";
 
 import { sicken } from "../../ailing";
 import { directionTo } from "../../combat";
+import { hasSurfaced } from "../../foes/haunting";
 import { mindOf } from "../../foes/mind";
 import { powerOf } from "../../foes/state";
 import { blowOf } from "../../last-blow";
@@ -26,18 +27,6 @@ import { LAST_BLAZE } from "./wild-fire";
 import { COLD } from "./wild-ice";
 import { GLOOM } from "./wild-shadow";
 import { WAKE } from "./wild-water";
-
-/** The elementals that were out of sight at the last step. */
-const UNDER = new WeakSet<Foe>();
-
-/** Whether a foe has come back from a dive in this step. */
-function hasSurfaced(foe: Foe): boolean {
-	let isUnder = mindOf(foe).hidden;
-	let hasRisen = !isUnder && UNDER.has(foe);
-	if (isUnder) UNDER.add(foe);
-	else UNDER.delete(foe);
-	return hasRisen;
-}
 
 /** Draws the character toward an elemental of air as it breathes in. */
 function breatheIn({ hero, room }: Game, foe: Foe, seconds: number): void {
