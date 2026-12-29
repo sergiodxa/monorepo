@@ -1451,7 +1451,7 @@ collar of glazed brick, and one horned crown for the five heads.
   Lindorm, Nidhogg and Ladon are her children, one for each head. Fafnir is not: he was the son of a king who became a
   dragon to guard a treasure, so he is gold and no head is his. The key to her lair is in that treasure.
 - **Where.** A lair of her own under the Abyss. Its door is on floor 89, in the room where Fafnir waits, and shows once
-  he falls and leaves its key (the place is proposed). It has five seals, one of the color of each of her children, dark
+  he falls and leaves its key (Sergio's decision). It has five seals, one of the color of each of her children, dark
   at first, and each lights when that dragon falls. With the five lit, whoever has the key opens it, so the six have to
   fall (Sergio's decision). It is no floor, so the floors of a seed stay as they are, and the key is never lost or sold.
 - **When.** Out of 300 games, whoever goes straight down has the six on floor 194 as a rule, on 164 at the soonest and
