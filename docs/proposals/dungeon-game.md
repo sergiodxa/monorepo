@@ -1417,6 +1417,12 @@ have the common dragons. Sergio chose the names, each from an old tale:
 | Iron     | Most      | Slow and armored; thunder goes through it                |
 | Crystal  | Low       | Breaks under physical blows and resists or returns magic |
 
+The game has them now. Mud waits in the Burrow, the Mushroom Marsh and the Swamp, iron in the Orc Fortress, the Cursed
+Castle and the City of Bronze, crystal in the Abandoned Mine, the Sunken Temple and the Frozen Crypt, and the four
+together in the Abyss. Water leaves the mud one soft for some seconds and fire leaves it baked, harder and with
+stronger blows, until a blunt one cracks it. Lightning leaves the plates of the iron one hanging. The crystal one sends
+back a spell that comes from its front while it is on the watch, and little of any other gets in.
+
 **Ghosts.** One for each way of falling: the drowned who soaks, the burnt who leaves flames, the knight who still keeps
 guard (proposed). They go through walls and their light says where they come out, as the ghost miner does. Nothing
 gory: they are sad or stubborn, never wounded.

@@ -17,6 +17,7 @@ import { ELEMENTALS_SPECIES } from "./elementals/species";
 import { FORTRESS_SPECIES } from "./fortress/species";
 import { GARDEN_SPECIES } from "./garden/species";
 import { GATE_SPECIES } from "./gate/species";
+import { GOLEMS_SPECIES } from "./golems/species";
 import { LABYRINTH_SPECIES } from "./labyrinth/species";
 import { LAIR_SPECIES } from "./lair/species";
 import { LOOM_SPECIES } from "./loom/species";
@@ -58,6 +59,7 @@ export const STYLE_SPECIES = [
 	...WILD_SPECIES,
 	...SLIMES_SPECIES,
 	...ELEMENTALS_SPECIES,
+	...GOLEMS_SPECIES,
 ] as const;
 
 /** A monster that came with a style. */

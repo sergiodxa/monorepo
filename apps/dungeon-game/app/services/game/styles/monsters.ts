@@ -22,6 +22,7 @@ import { ELEMENTALS_MONSTERS } from "./elementals/monsters";
 import { FORTRESS_MONSTERS } from "./fortress/monsters";
 import { GARDEN_MONSTERS } from "./garden/monsters";
 import { GATE_MONSTERS } from "./gate/monsters";
+import { GOLEMS_MONSTERS } from "./golems/monsters";
 import { LABYRINTH_MONSTERS } from "./labyrinth/monsters";
 import { LAIR_MONSTERS } from "./lair/monsters";
 import { LOOM_MONSTERS } from "./loom/monsters";
@@ -63,6 +64,7 @@ export const MONSTERS: Readonly<Record<StyleSpecies, Monster>> = {
 	...WILD_MONSTERS,
 	...SLIMES_MONSTERS,
 	...ELEMENTALS_MONSTERS,
+	...GOLEMS_MONSTERS,
 };
 
 /** One field of every monster, by name, for a list of the game that goes by species. */

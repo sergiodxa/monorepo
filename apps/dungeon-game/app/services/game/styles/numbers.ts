@@ -25,3 +25,4 @@ export { SWIM } from "./swamp/fishman";
 export { SPILL } from "./swamp/kappa";
 export { INK } from "./swamp/octopus";
 export { MIMICS } from "./wild/mimic";
+export { MUD } from "./golems/mud-golem";

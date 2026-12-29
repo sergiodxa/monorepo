@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Los elementales que podés llamar ahora también son enemigos: el de [[enemies/wild-fire|fuego]], el de [[enemies/wild-ice|hielo]], el de [[enemies/wild-thunder|trueno]], el de [[enemies/wild-air|aire]] y el de [[enemies/wild-light|luz]]. Se les suman tres más: el de [[enemies/wild-earth|tierra]], el de [[enemies/wild-water|agua]] y el de [[enemies/wild-shadow|sombra]]. Cada uno vive en los lugares que le quedan bien, y todos en [[El Abismo]]. Los cuernos oscuros y el hueco negro en el pecho los distinguen del que pelea con vos.
+- Tres gólems se suman al de piedra. El [[enemies/mud-golem|de barro]] te frena, el agua lo ablanda y el fuego lo endurece. El [[enemies/iron-golem|de hierro]] es el más duro de todos, hasta que un rayo le atraviesa las placas. El [[enemies/crystal-golem|de cristal]] te devuelve los hechizos y se rompe con cualquier arma.
 
 ## 29 de diciembre de 2026
 

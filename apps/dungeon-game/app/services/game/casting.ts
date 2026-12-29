@@ -47,6 +47,7 @@ import { knownSpell, magicStatsOf } from "./magic/progress";
 import { SPELLBOOK, statsAt } from "./magic/spells";
 import { countCast, followHit, namedHit } from "./named/named";
 import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
+import { sendsBack } from "./styles/golems/prism";
 import { strikeUnseen, veilHero } from "./veil";
 import { effectsOfHit } from "./weapons/effects";
 import { strongestOf } from "./weapons/hands";
@@ -112,7 +113,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 		return true;
 	}
 	let { cast, hit, push, spell, stagger } = blow;
-	if (reflects(foe, hit.direction)) {
+	if (reflects(foe, hit.direction) || sendsBack(foe, hit.direction)) {
 		throwBack(game, foe);
 		return false;
 	}
