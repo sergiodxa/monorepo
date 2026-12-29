@@ -169,7 +169,14 @@ export function ForgeMenu(handle: Handle<ForgeMenu.Props>) {
 							>
 								{groups.map((group) => (
 									<section key={group.id} mix={css({ marginBlockEnd: px(4) })}>
-										<h3 mix={css({ margin: "0", font: "inherit", color: INK.quiet })}>
+										<h3
+											mix={css({
+												margin: "0",
+												font: "inherit",
+												color: INK.quiet,
+												"&::first-letter": { textTransform: "uppercase" },
+											})}
+										>
 											{group.name}
 										</h3>
 										<div
