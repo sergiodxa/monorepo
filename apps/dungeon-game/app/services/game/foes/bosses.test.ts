@@ -299,3 +299,12 @@ test("every stratum has a boss of its own, and the Abyss as well", () => {
 	expect(new Set(guards).size).toBe(6);
 	for (let species of guards) expect(isBoss(species)).toBe(true);
 });
+
+test("the fire of Fafnir is gone from the floor before anybody it caught could burn twice", () => {
+	let fires = (SPECIES.fafnir.phases ?? [])
+		.flatMap(({ moves }) => moves)
+		.filter((move) => move.kind === "slam" && move.mark === "fire");
+
+	expect(fires).toHaveLength(2);
+	for (let fire of fires) expect(fire).toHaveProperty("lasts", 0.5);
+});

@@ -369,7 +369,8 @@ export class Player {
 
 	/**
 	 * Fights until nobody in sight is left; answers whether the character is still up. What it decides
-	 * reaches the buttons a moment later, as it does for a person; their feet follow what they see.
+	 * reaches the buttons a moment later, as it does for a person; their feet follow what they see, and roll
+	 * through what holds them in one spot.
 	 */
 	fight(seconds = 120): boolean {
 		let ends = this.time + seconds;
@@ -383,7 +384,9 @@ export class Player {
 			waiting.push(now);
 			let late = waiting.shift()!;
 			let isAnswer = late.dodge === true || late.left === true || late.right === true;
-			this.step(isAnswer ? late : { ...late, move: this.#footing(now) });
+			let move = this.#footing(now);
+			let isHeld = !isAnswer && this.tick % 60 === 0 && this.isCaught(move);
+			this.step(isAnswer ? late : { ...late, move, dodge: isHeld });
 		}
 		return !this.isFallen && this.time < ends;
 	}
@@ -395,7 +398,7 @@ export class Player {
 	#footing({ left, move = NO_CONTROLS.move, right }: Partial<Controls>): Vector {
 		let { hero, room } = this.game;
 		let isStill = move.x === 0 && move.y === 0;
-		if (this.#isCaught(move)) return move;
+		if (this.isCaught(move)) return move;
 		if (isStill || left === true || right === true || isNasty(room, hero)) return move;
 		let turned = TURNS.map((angle) => ({
 			x: move.x * Math.cos(angle) - move.y * Math.sin(angle),
@@ -719,7 +722,7 @@ export class Player {
 	 * Whether they have been trying to get somewhere for a while without leaving a spot, after which anybody goes
 	 * over what they were keeping off.
 	 */
-	#isCaught(move: Vector): boolean {
+	protected isCaught(move: Vector): boolean {
 		let { hero } = this.game;
 		let { since, x, y } = this.#spot;
 		let isAway = Math.hypot(hero.x - x, hero.y - y) > CAUGHT.around;

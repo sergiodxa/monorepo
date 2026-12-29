@@ -72,7 +72,7 @@ export const CERBERUS = defineMonster({
 		manner: "approach",
 		speed: 52,
 		sight: 150,
-		power: 2,
+		power: 1.7,
 		protection: 1.5,
 		life: 1,
 		shield: 0.8,

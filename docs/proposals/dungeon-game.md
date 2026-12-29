@@ -1247,6 +1247,8 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 
 - Their shapes, names and powers are the game's own. Horns, crest, wings and tail tell them apart as well as the color.
 - Every breath warns before it comes. A whelp breathes a small version of the one of its color.
+- A grown dragon keeps its footing as a veteran does, takes as long to beat as one, and leaves a larger crystal than
+  other common foes.
 - The dragons' lair has dragons of one color each time.
 - The dragon that is a boss is Fafnir, gold all over, and lives only in the Abyss. It guards the end of its first stratum
   always, and one in three of the rest. It breathes fire and flies; from half of its bar on it calls two whelps and

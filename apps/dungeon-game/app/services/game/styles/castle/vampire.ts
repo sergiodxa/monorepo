@@ -18,7 +18,7 @@ export const VAMPIRE = defineMonster({
 		sight: 146,
 		power: 1.6,
 		protection: 0.7,
-		life: 2,
+		life: 1.6,
 		patience: { base: 0.45, each: 0.35 },
 		moves: [
 			{

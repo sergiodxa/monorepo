@@ -16,6 +16,7 @@ import { createFight, firstFoe, run } from "../../../../test/foes";
 import { floorWearing } from "../../../../test/styled-floors";
 import { mindOf } from "../../foes/mind";
 import { CAST } from "../../foes/parties";
+import { empower } from "../../rivals/power";
 import { createFloor } from "../../world/dungeon";
 import { TILE } from "../../world/geometry";
 import { leave } from "../../world/leavings";
@@ -226,4 +227,30 @@ test("a lair has the slime that changes color among whoever can wait in it", () 
 		expect(known).toContain("shifting-slime");
 		expect(known).toContain(`${stratum.dragons!}-dragon`);
 	}
+});
+
+test.each(DRAGON_COLORS)(
+	"a grown %s dragon goes on with what it began while blows land on it",
+	(color) => {
+		let game = createFight([{ species: `${color}-dragon`, at: { x: 100, y: 80 } }], {
+			at: { x: 200, y: 80 },
+			awake: true,
+		});
+		let dragon = firstFoe(game);
+		dragon.armor.condition = 0;
+		for (let blow = 0; blow < 6; blow++) {
+			game.strikeFoe(dragon, { power: 1, direction: { x: -1, y: 0 } });
+			expect(dragon.action.kind).not.toBe("stagger");
+			run(game, 0.3);
+		}
+		expect(game.room.foes).toContain(dragon);
+	},
+);
+
+test("a dragon with a name has at least the life of any other", () => {
+	let game = createFight([{ species: "red-dragon", at: { x: 100, y: 80 } }]);
+	let dragon = firstFoe(game);
+	let { life } = dragon;
+	empower(dragon, { life: { near: 1, far: 1 }, might: 1, protection: 1 });
+	expect(dragon.life).toBe(life);
 });

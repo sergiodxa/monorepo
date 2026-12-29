@@ -520,6 +520,9 @@ const BREATH = {
 /** A breath that only comes right after another one, since no room is long enough to begin it. */
 const CHAINED = { ...BREATH, range: { from: 400, to: 400 } } as const;
 
+/** The seconds the fire of Fafnir stays on the floor: short, since it fills most of the room. */
+const EMBERS = 0.5;
+
 /** The tail of Fafnir, for whoever stays beside it. */
 const FAFNIR_TAIL = {
 	id: "fafnir-tail",
@@ -561,6 +564,7 @@ const FAFNIR: ReadonlyArray<Phase> = [
 				...BREATH,
 				...COATS.red.breath,
 				id: "fafnir-fire",
+				lasts: EMBERS,
 				windup: 1,
 				rest: 1.2,
 				cost: 32,
@@ -618,6 +622,7 @@ const FAFNIR: ReadonlyArray<Phase> = [
 				...BREATH,
 				...COATS.red.breath,
 				id: "fafnir-first",
+				lasts: EMBERS,
 				windup: 0.95,
 				rest: 0.5,
 				cost: 28,
@@ -673,7 +678,7 @@ export const BOSSES: Readonly<Record<BossSpecies, Species>> = {
 		TALOS,
 	),
 	fenrir: boss("fenrir", { stratum: "frozen", power: 2.3, protection: 2.8 }, FENRIR),
-	fafnir: boss("fafnir", { stratum: "forge", power: 2.5, protection: 3, commits: true }, FAFNIR),
+	fafnir: boss("fafnir", { stratum: "forge", power: 2, protection: 3, commits: true }, FAFNIR),
 	forerunner: FORERUNNER,
 	...KING_SPECIES,
 };

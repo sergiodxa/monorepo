@@ -16,7 +16,7 @@ export const ONI = defineMonster({
 		manner: "approach",
 		speed: 33,
 		sight: 134,
-		power: 1.9,
+		power: 1.55,
 		protection: 1.5,
 		life: 2,
 		shield: 1,

@@ -19,7 +19,7 @@ export const CACTUS = defineMonster({
 		manner: "approach",
 		speed: 26,
 		sight: 128,
-		power: 1.3,
+		power: 1.15,
 		protection: 1.1,
 		life: 1,
 		patience: { base: 0.3, each: 0.4 },

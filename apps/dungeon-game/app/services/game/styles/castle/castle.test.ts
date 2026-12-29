@@ -130,10 +130,10 @@ describe("a vampire", () => {
 	test("gets life back with a blow that lands", () => {
 		let game = createFight([{ species: "vampire", at: { x: 160, y: 110 } }], { awake: true });
 		let vampire = firstFoe(game);
-		vampire.life = 1.2;
+		vampire.life = 1;
 		untilHit(game, 12);
 		run(game, 0.1);
-		expect(vampire.life).toBeCloseTo(1.2 + BLOOD.gives, 5);
+		expect(vampire.life).toBeCloseTo(1 + BLOOD.gives, 5);
 	});
 
 	test("gets nothing from one that was dodged", () => {
@@ -156,8 +156,9 @@ describe("a vampire", () => {
 		run(game, 3, { until: () => mindOf(vampire).hidden });
 		expect(mindOf(vampire).hidden).toBe(true);
 		let [sign] = mindOf(vampire).marks;
+		let { life } = vampire;
 		wound(game, vampire);
-		expect(vampire.life).toBe(1);
+		expect(vampire.life).toBe(life);
 		run(game, 3, { until: () => !mindOf(vampire).hidden });
 		expect(Math.hypot(vampire.x - sign!.x, vampire.y - sign!.y)).toBeLessThan(16);
 		run(game, 4, { until: () => mindOf(vampire).hidden });

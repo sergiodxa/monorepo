@@ -744,7 +744,7 @@ export const WEAKNESS = {
  * cost another foe. `finer` is what each wound past the first adds to a hit, for what takes several.
  */
 export const BOSS_BAR = {
-	life: { minotaur: 9, arachne: 9, hydra: 9, talos: 11, fenrir: 9, fafnir: 14 },
+	life: { minotaur: 9, arachne: 9, hydra: 9, talos: 11, fenrir: 9, fafnir: 12 },
 	turns: 0.5,
 	most: 0.2,
 	ailing: 0.07,

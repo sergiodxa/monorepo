@@ -850,7 +850,7 @@ export function hurt(
 	alert(game, foe);
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";
-		let isFirm = (isLone(foe.species) || isRenowned(foe)) && !outcome.broken;
+		let isFirm = isRooted(foe) && !outcome.broken;
 		let isSet = outcome.result === "stopped" || statsOf(foe.species).commits === true;
 		let steady = stagger < 1 && (isFirm || (attacking && isSet));
 		let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
@@ -873,6 +873,11 @@ export function hurt(
 		...(spell === undefined ? {} : { spell }),
 	});
 	return true;
+}
+
+/** Whether only a broken shield or a long stun makes a foe lose its footing. */
+function isRooted(foe: Foe): boolean {
+	return statsOf(foe.species).stands === true || isLone(foe.species) || isRenowned(foe);
 }
 
 /** The shield of a foe as a hit meets it, or null for one that is down. */
@@ -1019,7 +1024,11 @@ function leaveSpoils(game: Game, foe: Foe): void {
 	let worth =
 		isLone(foe.species) || isKing(foe.species)
 			? Infinity
-			: (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + (isRenowned(foe) ? 1 : 0) + deep;
+			: (foe.rare ? 2 : 0) +
+				(foe.strong ? 1 : 0) +
+				(isRenowned(foe) ? 1 : 0) +
+				(statsOf(foe.species).stands === true ? 1 : 0) +
+				deep;
 	if (foe.isSmall === true || foe.serves === true) {
 		game.room.crystals.push({ x: foe.x, y: foe.y, size: 0, time: 0 });
 		return;

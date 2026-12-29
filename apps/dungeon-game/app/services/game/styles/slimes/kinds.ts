@@ -15,7 +15,7 @@ import { defineSlime, HOP } from "./slime";
 export const CRYSTAL_SLIME = { stops: 2, sheds: 2 } as const;
 
 /** The blows the helmet of a rust slime stops before it falls off, which a blunt one knocks off at once. */
-export const RUST_SLIME = { stops: 3 } as const;
+export const RUST_SLIME = { stops: 2 } as const;
 
 /** How each half of a crimson slime goes off: the seconds alone, the ones it swells for, and its blast. */
 export const CRIMSON_SLIME = {
@@ -191,7 +191,7 @@ export const SLIMES: Readonly<Record<SlimeSpecies, Slime>> = {
 	/** The one of the fortress, with a helmet some orc lost. */
 	"rust-slime": defineSlime(
 		{
-			species: { stratum: "forge", speed: 36, protection: 0.5, power: 1.3 },
+			species: { stratum: "forge", speed: 36, protection: 0.4, power: 1.05 },
 			nature: { weak: "lightning", resists: ["slash", "earth"] },
 		},
 		RUST_SLIME,

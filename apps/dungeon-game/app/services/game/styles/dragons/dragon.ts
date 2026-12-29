@@ -16,7 +16,7 @@ import { COATS } from "./colors";
 
 /** The dragon of a color, as every list of species reads it. */
 export function dragonOf(color: DragonColor): Monster {
-	let { breath, nature } = COATS[color];
+	let { breath, life, nature } = COATS[color];
 	return defineMonster({
 		species: {
 			role: "rusher",
@@ -26,9 +26,10 @@ export function dragonOf(color: DragonColor): Monster {
 			sight: 190,
 			power: 2.1,
 			protection: 1.8,
-			life: 3.5,
+			life,
 			grace: 20,
 			commits: true,
+			stands: true,
 			patience: { base: 0.5, each: 0.2 },
 			moves: [
 				{

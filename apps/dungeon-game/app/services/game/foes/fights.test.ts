@@ -63,16 +63,28 @@ function play(
 	};
 }
 
+/** Whether a species is met in pairs or more. */
+function isCommon(species: FoeSpecies): boolean {
+	return !isBoss(species) && !isLone(species) && STATS[species].stands !== true;
+}
+
 describe.each(FLOORS)("on floor %i", (floor) => {
-	test.each(NAMES.filter((species) => !isBoss(species) && !isLone(species)))(
-		"two of %s are beaten",
+	test.each(NAMES.filter((species) => STATS[species].stands === true))(
+		"one %s is beaten, since two are never together",
 		(species) => {
-			let { seconds, won } = play([species, species], floor);
+			let { seconds, won } = play([species], floor);
 
 			expect(won).toBeGreaterThanOrEqual(0.85);
-			expect(seconds).toBeLessThan(30);
+			expect(seconds).toBeLessThan(40);
 		},
 	);
+
+	test.each(NAMES.filter(isCommon))("two of %s are beaten", (species) => {
+		let { seconds, won } = play([species, species], floor);
+
+		expect(won).toBeGreaterThanOrEqual(0.85);
+		expect(seconds).toBeLessThan(30);
+	});
 });
 
 describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {

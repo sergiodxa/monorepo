@@ -16,7 +16,7 @@ export const GEL_CUBE = defineMonster({
 		manner: "approach",
 		speed: 26,
 		sight: 96,
-		power: 1.7,
+		power: 1.35,
 		protection: 0.6,
 		life: 2.5,
 		patience: { base: 0.4, each: 0.3 },

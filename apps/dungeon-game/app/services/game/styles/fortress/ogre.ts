@@ -27,7 +27,7 @@ export const OGRE = defineMonster({
 		manner: "approach",
 		speed: 28,
 		sight: 120,
-		power: 2.3,
+		power: 1.8,
 		protection: 1.7,
 		life: 1,
 		shield: 0.9,

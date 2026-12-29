@@ -244,10 +244,10 @@ describe("its monsters", () => {
 });
 
 describe("the rust slime", () => {
-	test("has a helmet that stops three blows, or one from something blunt", () => {
+	test("has a helmet that stops two blows, or one from something blunt", () => {
 		let game = createFight([{ species: "rust-slime", at: { x: 60, y: 70 } }]);
 		let slime = firstFoe(game);
-		for (let left of [2, 1, 0]) {
+		for (let left of [1, 0]) {
 			strikeFrom(game, slime, { from: { x: 160, y: 70 }, power: 1e9, damage: "pierce" });
 			expect(crystalsOn(slime)).toBe(left);
 			expect(game.room.foes).toHaveLength(1);

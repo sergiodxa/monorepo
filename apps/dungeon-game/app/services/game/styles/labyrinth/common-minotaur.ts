@@ -33,7 +33,7 @@ export const COMMON_MINOTAUR = defineMonster({
 		manner: "approach",
 		speed: 44,
 		sight: 170,
-		power: 2,
+		power: 1.7,
 		protection: 1.3,
 		life: 1.7,
 		grace: 6,

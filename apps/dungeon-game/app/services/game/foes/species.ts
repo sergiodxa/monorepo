@@ -101,6 +101,8 @@ export interface Species {
 	hides?: boolean;
 	/** Whether no hit short of a stun stops an attack it has begun. */
 	commits?: boolean;
+	/** Whether a hit only makes it lose its footing by breaking its shield or stunning it for long, as one with a name. */
+	stands?: boolean;
 	/** What it does when it runs out of life for the first time, instead of falling. */
 	falls?: Falls;
 	moves: ReadonlyArray<Move>;

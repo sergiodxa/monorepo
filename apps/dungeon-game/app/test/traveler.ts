@@ -769,8 +769,8 @@ export class Traveler extends Player {
 	}
 
 	/**
-	 * Walks to a point around whatever stands between, fighting whoever wakes up. Answers whether it got
-	 * there, or `isOver` became true on the way.
+	 * Walks to a point around whatever stands between, fighting whoever wakes up, and rolls through what holds it
+	 * in one spot. Answers whether it got there, or `isOver` became true on the way.
 	 */
 	#walk(to: Vector, near: number, isOver: () => boolean = () => false): boolean {
 		let { game } = this;
@@ -799,7 +799,9 @@ export class Traveler extends Player {
 			let runs =
 				game.place === "town" || (this.#isSlipping && !isVeiled(hero) && room.foes.some(isAwake));
 			let escape = this.#isSlipping ? (this.evade() ?? this.#hidden()) : null;
-			this.step(escape ?? this.treading({ move: way, run: isFar && runs && hero.stamina > 30 }));
+			let isHeld = escape === null && this.isCaught(way) && steps % 60 === 0;
+			let walks = this.treading({ move: way, run: isFar && runs && hero.stamina > 30 });
+			this.step(escape ?? (isHeld ? { move: way, dodge: true } : walks));
 		}
 		return this.#fail(`no way to ${Math.round(to.x)},${Math.round(to.y)}`);
 	}

@@ -30,10 +30,11 @@ export type Breath = Pick<
 	| "widens"
 >;
 
-/** What a color is: its breath, and what hurts it. */
+/** What a color is: its breath, what hurts it, and the life of a grown one, less for the ones an edge hurts little. */
 export interface Coat {
 	breath: Breath & Required<Pick<Breath, "apart" | "count" | "radius" | "widens">>;
 	nature: Nature;
+	life: number;
 }
 
 /** The coats by color. */
@@ -51,6 +52,7 @@ export const COATS: Readonly<Record<DragonColor, Coat>> = {
 			effects: { burn: 1.2 },
 		},
 		nature: { weak: "ice", resists: ["fire", "slash"] },
+		life: 12,
 	},
 	/** A long and narrow jet of water that pushes, and leaves puddles that lightning runs through. */
 	blue: {
@@ -65,6 +67,7 @@ export const COATS: Readonly<Record<DragonColor, Coat>> = {
 			leaves: { kind: "puddle", lasts: 8 },
 		},
 		nature: { weak: "lightning", resists: ["water", "blunt"] },
+		life: 18,
 	},
 	/** A cold wind that slows, and leaves the floor so frozen that a roll goes farther than it should. */
 	white: {
@@ -80,6 +83,7 @@ export const COATS: Readonly<Record<DragonColor, Coat>> = {
 			leaves: { kind: "frost", lasts: 8 },
 		},
 		nature: { weak: "fire", resists: ["ice", "pierce"] },
+		life: 18,
 	},
 	/** A cloud of shadow that lets little light through for as long as it hangs there. */
 	black: {
@@ -94,6 +98,7 @@ export const COATS: Readonly<Record<DragonColor, Coat>> = {
 			leaves: { kind: "shade", lasts: 8 },
 		},
 		nature: { weak: "light", resists: ["darkness", "slash"] },
+		life: 15,
 	},
 	/** A cloud of spores that poisons, and has sprouts come out of the floor that grab the feet. */
 	green: {
@@ -109,5 +114,6 @@ export const COATS: Readonly<Record<DragonColor, Coat>> = {
 			leaves: { kind: "sprouts", lasts: 7 },
 		},
 		nature: { weak: "slash", resists: ["earth", "water"] },
+		life: 18,
 	},
 };
