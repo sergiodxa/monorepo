@@ -18,6 +18,9 @@ import { drawEffectAt } from "./studio";
 /** Where a ray begins over the feet of its owner and toward its mark, half its width there, its color and how solid it is. */
 const RAY = { up: 52, ahead: 8, thin: 2, paint: "#ffe9a0", opacity: 0.26 } as const;
 
+/** The radius the circle of light is drawn for, so it covers what its mark reaches. */
+const LIGHT_RADIUS = 21;
+
 /** Draws the ray between its owner and its mark, a row or a column at a time so its edge stays in pixels. */
 function drawRay({ context }: Brush, from: Vector, to: Vector, radius: number): void {
 	let [dx, dy] = [to.x - from.x, to.y - from.y];
@@ -51,5 +54,5 @@ export function drawBeam(brush: Brush, scene: Scene, mark: Mark): void {
 		drawRay(brush, from, mark, mark.radius);
 	}
 	context.restore();
-	drawEffectAt(brush, "bronze/light", mark, { time: scene.time });
+	drawEffectAt(brush, "bronze/light", mark, { time: scene.time, size: mark.radius / LIGHT_RADIUS });
 }

@@ -152,10 +152,10 @@ function show(memory: Memory, time: number): void {
 	memory.acts = [];
 }
 
-/** Whether an effect that started at a moment is still playing. */
+/** Whether an effect that started at a moment is still playing. One nobody drew is over at once. */
 function isPlaying({ name, since }: Burst, time: number): boolean {
-	let { frames, rate } = EFFECTS.get(name)!;
-	return time - since < frames / rate;
+	let animation = EFFECTS.get(name);
+	return animation !== undefined && time - since < animation.frames / animation.rate;
 }
 
 /**

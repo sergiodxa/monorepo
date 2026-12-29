@@ -241,12 +241,13 @@ export class Play {
 		let last = performance.now();
 		let loop = (now: number) => {
 			if (signal.aborted) return;
+			requestAnimationFrame(loop);
 			this.settings.gauge?.begin(now);
 			KEEPER.look(now);
-			this.#frame(Math.min(LONGEST_FRAME, (now - last) / 1000), now / 1000);
-			this.settings.gauge?.end();
+			let seconds = Math.min(LONGEST_FRAME, (now - last) / 1000);
 			last = now;
-			requestAnimationFrame(loop);
+			this.#frame(seconds, now / 1000);
+			this.settings.gauge?.end();
 		};
 		requestAnimationFrame(loop);
 	}

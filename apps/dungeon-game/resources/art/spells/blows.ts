@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { MarkKind } from "~/app/services/game/foes/mind";
+
 import type { Shape } from "../creatures/figure";
 import type { Palette } from "../sprite";
 
@@ -78,6 +80,18 @@ const FANGS: Palette = {
 	D: "#40102850",
 };
 
+/** The colors of light that comes down. */
+const DAYLIGHT: Palette = {
+	o: "#a06820",
+	w: "#ffffff",
+	a: "#fff4c8",
+	b: "#ffe08c",
+	c: "#f0b850",
+	d: "#ffe9a080",
+	D: "#ffe9a040",
+	l: "#fff8dc78",
+};
+
 /** Pieces thrown up around a blow, higher at its middle and lower as they fall. */
 function debris(count: number, share: number, tones: string): Shape[] {
 	return Array.from({ length: count }, (_, index) => {
@@ -109,7 +123,7 @@ function pound(effect: Effect, frame: number, count: number): void {
 	if (frame > 0) effect.draw(...debris(count, share, "abc"));
 }
 
-/** Each kind of mark as it lands. */
+/** Each kind of mark as it lands. Every kind has one, since the room plays it at that moment. */
 export const BLOWS = {
 	slam: animate(BLOW, STONE, (effect, frame) => pound(effect, frame, 9)),
 	rubble: animate(BLOW, STONE, (effect, frame) => {
@@ -218,6 +232,26 @@ export const BLOWS = {
 		effect.mark(ring(BLOW_RADIUS * (0.7 + share * 0.3), 1.6 - share, "w", 0.9, 9, share));
 		if (frame > 0) effect.mark(...debris(9, share, "wab"));
 	}),
+	/** A column that comes down on the mark and opens over the floor in rays. */
+	beam: animate(BLOW, DAYLIGHT, (effect, frame) => {
+		let share = frame / (BLOW.frames - 1);
+		effect.mark(ball(0, 0, BLOW_RADIUS * 0.95, BLOW_RADIUS * 0.9, frame < 2 ? "d" : "D"));
+		if (frame < 4) {
+			effect.mark(...rays(10, 6 + frame * 3, 15 + frame, 1.6 - share, frame < 2 ? "w" : "b"));
+			let half = [10, 7, 4, 1.6][frame]!;
+			effect.mark(limb([[0, -28] as const, [0, 0] as const], half, half, "d"));
+			effect.mark(limb([[0, -28] as const, [0, 0] as const], half * 0.55, half * 0.55, "l"));
+		}
+		effect.mark(ring(BLOW_RADIUS * (0.6 + share * 0.38), 2.8 - share * 2, "b", 1));
+	}),
+	/** A rope that falls open on the floor, with the dust it lifts. */
+	snare: animate(BLOW, EARTH, (effect, frame) => {
+		let share = frame / (BLOW.frames - 1);
+		let far = BLOW_RADIUS * (0.35 + share * 0.55);
+		effect.mark(ring(far, 2.4 - share * 1.6, share < 0.6 ? "d" : "D", 0.8));
+		if (frame < 3) effect.draw(ring(BLOW_RADIUS * (0.8 - share * 0.4), 1.8, "w", 0.7, 12, share));
+		if (frame > 0) effect.draw(...debris(6, share, "ab"));
+	}),
 	/** Shadow that spills out of the middle and closes over the mark. */
 	shade: animate(BLOW, DARKNESS, (effect, frame) => {
 		let share = frame / (BLOW.frames - 1);
@@ -248,7 +282,7 @@ export const BLOWS = {
 			effect.draw(...teeth);
 		}
 	}),
-} as const satisfies Readonly<Record<string, Animation>>;
+} as const satisfies Readonly<Record<MarkKind, Animation>>;
 
 /** Threads from the middle and the rings that join them. */
 function drawWeb(effect: Effect, far: number, key: string): void {

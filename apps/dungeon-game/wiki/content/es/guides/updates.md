@@ -7,6 +7,17 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, más tarde a la noche
+
+**Cambios**
+
+- El [[Bestiario|bestiario]] tiene un grupo para los dragones, desde los jóvenes hasta los que tienen nombre, y otro para los elementales y sus señores.
+- La barra de arriba abrevia los montos grandes de monedas y cristales, desde cien mil: 125k, 12,3M. En la pausa siempre está el número exacto, y también lo tenés para las monedas en la mochila, el cofre de tu casa, las tiendas y [[El banco|el banco]], ahora con puntos de miles.
+
+**Arreglado**
+
+- El juego se congelaba cuando la luz caía al piso, la de los [[enemies/wild-light|elementales de luz]] y la de [[enemies/lucero|Lucero]], y cuando un [[enemies/kobold|kobold]] tiraba su trampa de cuerda. Ya no pasa, y el círculo del destello ahora muestra todo lo que alcanza.
+
 ## 29 de diciembre de 2026, a la noche
 
 **Nuevo**
@@ -15,11 +26,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El menú de los trucos ahora está ordenado por grupos, y aprender un hechizo se parece a la [[Biblioteca|biblioteca]], pero siempre llena: todos los libros del juego, con lo que hace cada hechizo, el nivel que quieras y el lugar donde va.
 - Los trucos dan monedas y cristales en cantidades más grandes, hasta cien mil por vez.
 - Los trucos también crean equipo, a medida o con nombre, incluidas las piezas legendarias, las míticas y los trofeos. Ves cada pieza con sus números antes de crearla.
-
-**Cambios**
-
-- El [[Bestiario|bestiario]] tiene un grupo para los dragones, desde los jóvenes hasta los que tienen nombre, y otro para los elementales y sus señores.
-- La barra de arriba abrevia los montos grandes de monedas y cristales, desde cien mil: 125k, 12,3M. En la pausa siempre está el número exacto, y también lo tenés para las monedas en la mochila, el cofre de tu casa, las tiendas y [[El banco|el banco]], ahora con puntos de miles.
 
 ## 29 de diciembre de 2026, a la tarde
 

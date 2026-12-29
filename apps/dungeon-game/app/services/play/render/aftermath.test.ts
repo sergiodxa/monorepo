@@ -14,6 +14,8 @@ import type { FoeSpecies } from "~/app/services/game/types";
 import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/kinds/index";
 import { createFoe } from "~/app/services/game/floor";
 import { mindOf } from "~/app/services/game/foes/mind";
+import { statsOf } from "~/app/services/game/foes/state";
+import { SPECIES } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 
@@ -81,6 +83,23 @@ test("a mark leaves its blow when it lands, once, as wide as it is", () => {
 	expect(aftermathOf({ game, time: 1.1 }).bursts).toEqual([burst]);
 	expect(aftermathOf({ game, time: 1.2 }).bursts).toEqual([burst]);
 	expect(aftermathOf({ game, time: 3 }).bursts).toEqual([]);
+});
+
+test("whatever a foe lands on the floor has a drawing for that moment", () => {
+	let kinds = SPECIES.flatMap((species) => {
+		let { moves, phases = [] } = statsOf(species);
+		let all = [...moves, ...phases.flatMap((phase) => phase.moves)];
+		return all.flatMap((move) => ("mark" in move && move.mark !== undefined ? [move.mark] : []));
+	});
+	expect(kinds).toEqual(expect.arrayContaining(["beam", "snare", "slam"]));
+	for (let kind of new Set(kinds)) {
+		let { foe, game } = facing("wolf");
+		let landing = { ...mark(0.3), kind };
+		mindOf(foe).marks = [landing];
+		aftermathOf({ game, time: 0.3 });
+		landing.time = landing.lands;
+		expect(aftermathOf({ game, time: 0.5 }).bursts).toMatchObject([{ name: `blow/${kind}` }]);
+	}
 });
 
 test("a mark that is called off leaves nothing", () => {

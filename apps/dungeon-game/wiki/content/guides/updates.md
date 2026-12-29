@@ -7,6 +7,17 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, later at night
+
+**Changed**
+
+- The [[Bestiary|bestiary]] has a group for the dragons, from the young ones to the ones with a name, and another for the elementals and their lords.
+- The bar at the top shortens large amounts of coins and crystals, from a hundred thousand on: 125k, 12.3M. The pause always has the exact number, and so do the bag, the chest at home, the shops and [[The bank|the bank]] for your coins, now with a mark between the thousands.
+
+**Fixed**
+
+- The game froze when light came down to the floor, from an [[enemies/wild-light|elemental of light]] or from [[enemies/lucero|Lucero]], and when a [[enemies/kobold|kobold]] threw its rope snare. It no longer does, and the circle of the flash now shows all it reaches.
+
 ## 29 December 2026, at night
 
 **New**
@@ -15,11 +26,6 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The menu of the cheats is in groups now, and learning a spell looks like the [[Library|library]], always full: every book of the game, with what its spell does, the level you want and the place it goes in.
 - The cheats give coins and crystals in larger amounts, up to a hundred thousand each time.
 - The cheats make equipment too, as you want it or with a name, legendary and mythic pieces and trophies included. You see each piece with its numbers before you make it.
-
-**Changed**
-
-- The [[Bestiary|bestiary]] has a group for the dragons, from the young ones to the ones with a name, and another for the elementals and their lords.
-- The bar at the top shortens large amounts of coins and crystals, from a hundred thousand on: 125k, 12.3M. The pause always has the exact number, and so do the bag, the chest at home, the shops and [[The bank|the bank]] for your coins, now with a mark between the thousands.
 
 ## 29 December 2026, in the afternoon
 
