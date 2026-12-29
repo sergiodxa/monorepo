@@ -21,6 +21,7 @@ export const FONT_FAMILY = "Dungeon Game Pixels";
 /** Letters that stand on the baseline, by their rows from the top down. */
 const STANDING: Readonly<Record<string, Grid>> = {
 	" ": ["..."],
+	"\u00a0": ["..."],
 	A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
 	B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
 	C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
