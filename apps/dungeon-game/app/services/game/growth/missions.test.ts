@@ -10,7 +10,7 @@ import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import type { SpellId } from "../magic/spells";
-import type { GodId, Room, Side } from "../types";
+import type { FoeSpecies, GodId, Room, Side } from "../types";
 
 import { landingBy, planHeist, vaultOf } from "../../../test/heist";
 import { createFloor, isSolid, speciesAt } from "../floor";
@@ -168,6 +168,17 @@ describe("the plan", () => {
 		);
 		return { rooms, plan: plan! };
 	}
+
+	test("casts a champion that waits in plain sight before one that hides", () => {
+		let rooms: Room[] = createFloor(1, { floor: 5 });
+		let castFrom = (species: ReadonlyArray<FoeSpecies>) =>
+			planMission({ state: "taken", tries: 0, god: "tyr", floor: 5 }, { rooms, seed: 1, species })!
+				.stages.flatMap(({ foes }) => foes)
+				.map((foe) => foe.species);
+		expect(SPECIES.spider.hides).toBe(true);
+		expect(castFrom(["spider", "bat"])).not.toContain("spider");
+		expect(castFrom(["spider"])).toContain("spider");
+	});
 
 	test("puts nobody and nothing in deep water or lava, whoever the god is", () => {
 		let sunk: string[] = [];

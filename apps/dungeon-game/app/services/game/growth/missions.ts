@@ -15,6 +15,7 @@ import { failure, success } from "@sdxc/result";
 import type { Attributes } from "../progress";
 import type { FoeSpecies, GodId, Room, Side, Vector } from "../types";
 
+import { SPECIES } from "../foes/species";
 import { ATTRIBUTES } from "../progress";
 import { monsterOf } from "../styles/monsters";
 import { isSolid } from "../world/geometry";
@@ -333,9 +334,20 @@ function fits(species: FoeSpecies, kind: MissionKind): boolean {
 	return missions.includes(kind) || isForUpright;
 }
 
-/** The species of a mission's foe: a fitting one, or each of the floor's in turn when any will do. */
+/** Whether a species waits in plain sight, so whoever looks for it in a room finds it. */
+function isInSight(species: FoeSpecies): boolean {
+	let { hides, role } = SPECIES[species];
+	return hides !== true && role !== "ambusher";
+}
+
+/**
+ * The species of a mission's foe: a fitting one, or each of the floor's in turn when any will do, those in plain sight
+ * before any that hides.
+ */
 function cast(kind: MissionKind, species: ReadonlyArray<FoeSpecies>, index: number): FoeSpecies {
-	let any = species[index % species.length] ?? "skeleton";
+	let seen = species.filter(isInSight);
+	let folk = seen.length > 0 ? seen : species;
+	let any = folk[index % folk.length] ?? "skeleton";
 	let fitting = CASTING[kind]?.find((name) => species.some((one) => one === name));
 	return species.find((one) => one === fitting) ?? species.find((one) => fits(one, kind)) ?? any;
 }
