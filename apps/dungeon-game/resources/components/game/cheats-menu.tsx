@@ -25,7 +25,7 @@ import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
 /** The buttons that open the cheats with a screen of their own. */
-export const CHEAT_OPENERS = { spells: "cheat-spells" } as const;
+export const CHEAT_OPENERS = { spells: "cheat-spells", forge: "cheat-forge" } as const;
 
 /** The styles of a page with room for two columns of groups instead of three: a tablet held upright. */
 const TALL = "@media (width >= 500px) and (height >= 480px) and (max-aspect-ratio: 1/1)";
@@ -113,6 +113,9 @@ export function CheatsMenu(handle: Handle<CheatsMenu.Props>) {
 										<Choice intent={CHEAT_OPENERS.spells}>{t("cheats.spells.title")}</Choice>
 									</Group>
 									<Group title={t("cheats.groups.gear")}>
+										{refusal === null ? (
+											<Choice intent={CHEAT_OPENERS.forge}>{t("cheats.forge.title")}</Choice>
+										) : null}
 										<Choice opens={windows.purse}>{t("cheats.purse.title")}</Choice>
 									</Group>
 									<Group title={t("cheats.groups.dungeon")}>

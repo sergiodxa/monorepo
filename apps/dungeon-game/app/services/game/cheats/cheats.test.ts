@@ -41,6 +41,17 @@ const EVERY: ReadonlyArray<Cheat> = [
 	{ kind: "god", god: "athena" },
 	{ kind: "spell", spell: "storm", slot: 0, level: 4 },
 	{ kind: "lasting", cheat: "life", isOn: true },
+	{
+		kind: "craft",
+		request: {
+			piece: { type: "shield" },
+			material: "steel",
+			level: 9,
+			properties: 2,
+			chosen: [],
+		},
+	},
+	{ kind: "named", request: { unique: "gram", level: 9, material: null } },
 ];
 
 /** A playthrough at home whose god is chosen. */
@@ -115,7 +126,7 @@ describe("who cannot use them", () => {
 		expect(game.place).toBe("home");
 	});
 
-	test("floors and gods wait until a new character is registered", () => {
+	test("floors, gods and equipment wait until a new character is registered", () => {
 		let game = startGame(5, newProgress());
 		expect(EVERY.map(({ kind }) => refusalOf(game, kind))).toEqual([
 			"errand",
@@ -126,6 +137,8 @@ describe("who cannot use them", () => {
 			"errand",
 			null,
 			null,
+			"errand",
+			"errand",
 		]);
 	});
 });

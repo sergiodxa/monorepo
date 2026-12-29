@@ -29,9 +29,12 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 - **{{name cheats.floor.title}}**, whichever you want.
 - **{{name cheats.growth.title}}**: raise your [[Attributes]] one by one, or all of them at once, by a letter each or straight to S. You can also go up a [[Levels|level]], and choose its [[Skills|skill]] right there.
 - **{{name cheats.spells.title}}** opens a bookcase with every spell of the game. Take any book to see what its spell does, learn it in the place you want and choose its level, up or down: see [[Casting spells]].
+- **{{name cheats.forge.title}}** puts a new piece in your bag, and shows it with its numbers before you make it:
+  - Made to measure: the kind, the material, the rarity, the floor it is for and the properties you want. Luck gives the ones you leave free.
+  - With a name: any of the [[Named pieces|named pieces]] and trophies. There is only one of each, so one you already have cannot be made again. If you sell it or lose it, it can. While you have a trophy, its boss keeps the other.
 - Change your god, the only way to do it in a game that has begun.
 
-Going to a floor and changing god wait until you register at [[The Guild]].
+Going to a floor, changing god and making equipment wait until you register at [[The Guild]].
 
 <notice kind="warning" title="They leave a mark">
 

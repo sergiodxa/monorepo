@@ -71,6 +71,8 @@ export interface Making {
 	isNew?: boolean;
 	/** Tells the names that cannot come out again, asked only when a piece with a name is due. */
 	taken?: Taken;
+	/** What it is made of, or what its floor gives. */
+	material?: Material | null;
 }
 
 /** The effects a weapon that strikes can have. */
@@ -304,7 +306,8 @@ function finish(
 	let made = { id, rarity, level: Math.max(1, making.level), properties, unique };
 	if (shape.type === "accessory") return { ...made, type: "accessory", shape: shape.shape };
 	let condition = making.isNew ? 1 : random.int(FOUND.from * 100, FOUND.to * 100) / 100;
-	let material = weighted(random, materialWeights(materialsFor(shape), making.level));
+	let found = weighted(random, materialWeights(materialsFor(shape), making.level));
+	let material = making.material ?? found;
 	if (shape.type === "weapon") {
 		return { ...made, type: "weapon", weapon: shape.weapon, material, condition };
 	}
@@ -315,8 +318,9 @@ function finish(
 	return { ...made, type: "armor", slot: shape.slot, material, condition };
 }
 
-/** The materials a kind of piece is made of. */
-function materialsFor(shape: Exclude<Shape, { type: "accessory" }>): ReadonlyArray<Material> {
+/** The materials a kind of piece can be made of, from the plainest; none for an accessory. */
+export function materialsFor(shape: Shape): ReadonlyArray<Material> {
+	if (shape.type === "accessory") return [];
 	if (shape.type === "weapon") return WEAPON_MATERIALS[shape.weapon];
 	if (shape.type === "focus") return FOCUS_MATERIALS;
 	return shape.type === "shield" ? SHIELD_MATERIALS : ARMOR_MATERIALS;
@@ -339,21 +343,30 @@ export function findMythic(
 ): Equipment {
 	let id = `found-${++progress.made}`;
 	let random = createRandom(seed).derive("mythic-gift");
-	let making = { level, isNew: true };
 	let names = namesLeft("mythic", { taken });
 	let weapons = names.filter((name) => UNIQUE_PIECES[name].type === "weapon");
 	if (names.length === 0)
-		return makeEquipment(random, id, { ...making, least: "epic", most: "epic" });
+		return makeEquipment(random, id, { level, isNew: true, least: "epic", most: "epic" });
 	let unique = random.pick(weapons.length > 0 ? weapons : names);
-	return finish(random, id, making, { rarity: "mythic", shape: UNIQUE_PIECES[unique], unique });
+	return makeNamed(random, id, unique, { level });
+}
+
+/** Makes a piece with a name, new. The rarity is the one its name has. */
+export function makeNamed(
+	random: SeededRandom,
+	id: string,
+	unique: UniqueId,
+	making: Pick<Making, "level" | "material">,
+): Equipment {
+	let shape = UNIQUE_PIECES[unique];
+	let { rarity } = shape;
+	return finish(random, id, { ...making, isNew: true }, { rarity, shape, unique });
 }
 
 /** Makes the trophy of a boss, new. It takes nothing from the luck of what is found later. */
 export function makeTrophy(seed: number, unique: UniqueId, level: number): Equipment {
 	let random = createRandom(seed).derive(`trophy-${unique}`);
-	let { rarity } = UNIQUE_PIECES[unique];
-	let shape = UNIQUE_PIECES[unique];
-	return finish(random, `trophy-${unique}`, { level, isNew: true }, { rarity, shape, unique });
+	return makeNamed(random, `trophy-${unique}`, unique, { level });
 }
 
 /** What a species leaves: a part of its body, and what it is seen fighting with. */

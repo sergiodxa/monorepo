@@ -14,6 +14,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Para quien haya encontrado los [[Trucos|trucos]], hay uno más que dura: {{name cheats.lasting.stamina}}. Correr, rodar, los golpes fuertes y aguantar con el escudo no cuestan nada, y la barra se pone dorada para avisarte.
 - El menú de los trucos ahora está ordenado por grupos, y aprender un hechizo se parece a la [[Biblioteca|biblioteca]], pero siempre llena: todos los libros del juego, con lo que hace cada hechizo, el nivel que quieras y el lugar donde va.
 - Los trucos dan monedas y cristales en cantidades más grandes, hasta cien mil por vez.
+- Los trucos también crean equipo, a medida o con nombre, incluidas las piezas legendarias, las míticas y los trofeos. Ves cada pieza con sus números antes de crearla.
 
 ## 29 de diciembre de 2026, a la tarde
 

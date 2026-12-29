@@ -32,7 +32,7 @@ import { askedFrom, tripEarnings } from "./expedition";
 import { refuse, spend, withEconomy } from "./state";
 
 /** The rarities an artisan can reach; the ones above are only found in the dungeon. */
-const MADE = ["common", "uncommon", "rare", "epic"] as const satisfies ReadonlyArray<Rarity>;
+export const MADE = ["common", "uncommon", "rare", "epic"] as const satisfies ReadonlyArray<Rarity>;
 
 /** Parts of monsters, counted by kind. */
 export type Parts = Partial<Record<PartKind, number>>;

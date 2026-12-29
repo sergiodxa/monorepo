@@ -2335,14 +2335,19 @@ mythic.
 - A sequence on the title screen unlocks a menu of cheats, from then on in the pause menu: up, up, down,
   down, left, right, left, right, B, A. A gamepad ends it with its right and lower buttons, and a touch
   screen takes swipes and two taps.
-- Going to any floor, coins and crystals, attributes and level, changing god, learning any spell, endless
+- Going to any floor, coins and crystals, attributes and level, changing god, learning any spell, making equipment, endless
   life, endless stamina, endless mana and only rare foes mark the playthrough for good. Hardcore does not allow them.
 - The menu goes in groups, by what each cheat changes: character, magic, equipment, dungeon and looks. A new
   cheat goes in the group it belongs to, never at the end of a list.
 - Learning a spell is the library with every book in it, whatever the god or the level, with no price and no wait.
 - Coins and crystals come by the thousand, the ten thousand or the hundred thousand, in a window that says how
   many there are and stays open to give more.
-- A window that teaches a spell starts on what it is for.
+- A window that teaches a spell or makes a piece starts on what it is for.
+- Equipment is made to measure, through what artisans use, or with a name, through what the dungeon uses, so
+  the game itself could have made any of it. The lists come from the data: a new piece, kind or rarity shows
+  up by itself. It goes to the bag, and a full bag takes nothing.
+- A piece with a name the playthrough already has is not made again; one sold or lost is. A boss keeps its trophy
+  while the character has one.
 - Giant heads and Game Boy colors only change how the game looks, and mark nothing.
 
 ## Economy

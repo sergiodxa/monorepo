@@ -10,12 +10,13 @@
 import type { Cheat } from "~/app/services/game/cheats/cheats";
 
 import { DEEPEST } from "~/app/services/game/cheats/balance";
-import { refusalOf } from "~/app/services/game/cheats/cheats";
+import { objectionTo } from "~/app/services/game/cheats/cheats";
 
 import type { CodePress } from "./cheat-code";
 import type { Play } from "./play";
 
 import { CheatCode, GAUGE_CODE } from "./cheat-code";
+import { CheatForge } from "./cheat-forge";
 import { CHEAT_WINDOWS, CHEATS_ID, MARK_ID } from "./cheat-ids";
 import { CheatShelf } from "./cheat-shelf";
 import { FEAT_ID, PAUSE_ID, SKILL_ID } from "./screen";
@@ -30,6 +31,8 @@ export class CheatDesk {
 	#floor: number | null = null;
 	/** Every spell, to learn any of them. */
 	readonly shelf: CheatShelf;
+	/** The equipment to make. */
+	readonly forge: CheatForge;
 	/** What the last code entered did, for the title to say it. */
 	news: "cheats" | "shown" | "hidden" | null = null;
 
@@ -37,6 +40,7 @@ export class CheatDesk {
 	constructor(play: Play) {
 		this.#play = play;
 		this.shelf = new CheatShelf(play);
+		this.forge = new CheatForge(play);
 	}
 
 	/** The floor to go to, from the deepest one reached until the player picks another. */
@@ -94,7 +98,7 @@ export class CheatDesk {
 	 */
 	use(cheat: Cheat): void {
 		let { engine, screens, sounds } = this.#play;
-		if (refusalOf(engine, cheat.kind) !== null) {
+		if (objectionTo(engine, cheat) !== null) {
 			sounds.play("refuse", 0.4);
 			return;
 		}
@@ -121,7 +125,8 @@ export class CheatDesk {
 	#apply(cheat: Cheat): void {
 		let { engine, playthrough, screens, sounds } = this.#play;
 		if (engine.cheat(cheat) !== null) return;
-		sounds.play("ready", 0.4);
+		let isPiece = cheat.kind === "craft" || cheat.kind === "named";
+		sounds.play(isPiece ? "equip" : "ready", 0.4);
 		if (engine.place !== "floor") playthrough.save();
 		if (cheat.kind === "floor" || cheat.kind === "god") {
 			for (let id of [...Object.values(CHEAT_WINDOWS), CHEATS_ID, PAUSE_ID]) screens.close(id);

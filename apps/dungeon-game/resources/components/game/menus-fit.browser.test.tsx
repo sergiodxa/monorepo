@@ -15,17 +15,19 @@ import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
+import type { Play } from "~/app/services/play/play";
 
 import { noCheats } from "~/app/services/game/cheats/state";
 import { newProgress } from "~/app/services/game/engine";
 import { noMagic } from "~/app/services/game/magic/progress";
 import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
+import { CheatForge, FORGE_PARTS } from "~/app/services/play/cheat-forge";
 import { CHEAT_WINDOWS } from "~/app/services/play/cheat-ids";
 import { translatorFor } from "~/app/services/play/language";
 import { nextText, spellName } from "~/app/services/play/magic-texts";
 import { DEFAULT_OPTIONS } from "~/app/services/play/options";
 import { fitPage } from "~/app/services/play/page";
-import { readyProgress } from "~/app/test/game";
+import { readyProgress, startGame } from "~/app/test/game";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 
 import { SpellShelves, SpellWindow } from "./cheat-spells";
@@ -36,6 +38,7 @@ import { InventoryMenu } from "./inventory-menu";
 import { LibraryMenu } from "./library-menu";
 import { OptionsMenu } from "./options-menu";
 import { px } from "./pixel-icon";
+import { CheatForgeView } from "./screens/cheat-forge";
 import { SpellsMenu } from "./spells-menu";
 import { TradeMenu } from "./trade-menu";
 
@@ -222,6 +225,37 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 			let { aside, down } = await mount(book, isTouch);
 			expect(aside, spell).toBe(0);
 			if (!isPhone) expect(down, spell).toBe(0);
+		}
+	});
+
+	test.each(["en", "es"] as const)("the equipment fits in %s", async (locale) => {
+		await page.viewport(width, height);
+		let play = { engine: startGame(7, readyProgress()), t: translatorFor(locale) };
+		let forge = new CheatForge({ ...play, update: async () => {} } as unknown as Play);
+		play.engine.progress.deepest = 998;
+		let desk = { forge };
+		let view = () => <CheatForgeView id="forge" play={{ ...play, desk } as unknown as Play} />;
+		forge.open();
+		for (let part of FORGE_PARTS) {
+			await forge.turnTo(part);
+			for (let { entries } of forge.groups) {
+				for (let { id } of entries) {
+					forge.follow(`trade:${id}`);
+					if (part === "measure") forge.pickRarity("epic");
+					expect(await mount(view(), isTouch), id).toEqual({ down: 0, aside: 0 });
+					let piece = document.querySelector<HTMLDialogElement>(`#${CHEAT_WINDOWS.piece}`)!;
+					piece.showModal();
+					expect(document.activeElement?.getAttribute("value"), id).toBe("cheat-forge-make");
+					if (height < 480) {
+						expect(piece.scrollHeight - piece.clientHeight, id).toBeLessThanOrEqual(0);
+						let { bottom, top } = document.activeElement!.getBoundingClientRect();
+						expect(top, id).toBeGreaterThanOrEqual(0);
+						expect(bottom, id).toBeLessThanOrEqual(height);
+					}
+					expect(piece.scrollWidth - piece.clientWidth, id).toBe(0);
+					if (!isPhone) expect(piece.scrollHeight - piece.clientHeight, id).toBeLessThanOrEqual(0);
+				}
+			}
 		}
 	});
 });

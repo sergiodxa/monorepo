@@ -16,7 +16,12 @@ import { LASTING } from "~/app/services/game/cheats/state";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
 import { stratumOf } from "~/app/services/game/world/strata";
-import { CHEAT_SHELF_ID, CHEAT_WINDOWS, CHEATS_ID } from "~/app/services/play/cheat-ids";
+import {
+	CHEAT_FORGE_ID,
+	CHEAT_SHELF_ID,
+	CHEAT_WINDOWS,
+	CHEATS_ID,
+} from "~/app/services/play/cheat-ids";
 import { placeText } from "~/app/services/play/world-words";
 
 import {
@@ -75,6 +80,7 @@ function flips(trick: "heads" | "greens"): Answer {
 /** What each button does, by its `intent`. */
 const ANSWERS: ReadonlyArray<readonly [string, Answer]> = [
 	[CHEAT_OPENERS.spells, ({ screens }) => void screens.open(CHEAT_SHELF_ID)],
+	[CHEAT_OPENERS.forge, ({ screens }) => void screens.open(CHEAT_FORGE_ID)],
 	["trick-heads", flips("heads")],
 	["trick-greens", flips("greens")],
 	...PURSES.flatMap((amount): Array<[string, Answer]> => [

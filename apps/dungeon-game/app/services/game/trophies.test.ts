@@ -175,12 +175,33 @@ describe.each(STILL)("the last blow of %s", (species) => {
 	});
 });
 
+test("a boss keeps its trophy while the character has one, and leaves it the next time", () => {
+	let { boss, game } = lastBreath("minotaur", only("long-sword"));
+	let { piece } = TROPHIES.minotaur;
+	game.progress.chest.items = [makeTrophy(1, piece, 14)];
+	charge(game, boss);
+	expect(game.room.foes).toEqual([]);
+	expect(left(game)).toEqual([]);
+	expect(game.progress.world.trophies).toEqual([]);
+
+	let next = lastBreath("minotaur", only("long-sword"));
+	charge(next.game, next.boss);
+	expect(left(next.game)).toEqual([piece]);
+});
+
+/** How the attacks of the wolf are answered, and what tells that an answer worked. */
+interface Answering {
+	god?: GodId;
+	isFurious?: boolean;
+	isWon?: (game: Game, boss: Foe) => boolean;
+}
+
 describe("the last blow of fenrir", () => {
 	/** Answers each attack of one kind the same moment after it is seen coming, trying every moment. */
 	function answers(
 		hands: Hands,
 		answer: (game: Game, boss: Foe) => void,
-		{ god, isFurious = false }: { god?: GodId; isFurious?: boolean } = {},
+		{ god, isFurious = false, isWon = hasTrophy }: Answering = {},
 	): boolean {
 		let [move, from] = isFurious ? ["rage", 0.2] : ["vanish", 1.4];
 		for (let wait = from; wait < from + 0.5; wait += 0.02) {
@@ -195,9 +216,14 @@ describe("the last blow of fenrir", () => {
 				game.hero.wounds = 0;
 				run(game, 1);
 			}
-			if (left(game).includes("gleipnir")) return true;
+			if (isWon(game, boss)) return true;
 		}
 		return false;
+	}
+
+	/** Whether the wolf left its trophy. */
+	function hasTrophy(game: Game): boolean {
+		return left(game).includes("gleipnir");
 	}
 
 	/** Raises the guard of a hand, or strikes with the short weapon it holds. */
@@ -230,9 +256,10 @@ describe("the last blow of fenrir", () => {
 		expect(answers(only("long-sword"), rollThrough, { isFurious: true })).toBe(true);
 	});
 
-	test("or by the guard of Gleipnir", () => {
+	test("or by the guard of Gleipnir, which leaves no second one", () => {
 		let right = { ...plainWeapon("wraps", "iron", "cestus"), unique: "gleipnir" } as const;
-		expect(answers({ right, left: null }, raise("left"))).toBe(true);
+		let isWon = (game: Game, boss: Foe) => boss.life <= 0 && left(game).length === 0;
+		expect(answers({ right, left: null }, raise("left"), { isWon })).toBe(true);
 	});
 
 	test.each([...WEAPON_KINDS])(

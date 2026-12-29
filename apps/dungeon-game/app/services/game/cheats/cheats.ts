@@ -8,10 +8,11 @@
 
 import { isFailure } from "@sdxc/result";
 
+import type { CommissionRequest } from "../economy/state";
 import type { Game } from "../engine";
 import type { SpellId } from "../magic/spells";
 import type { Attribute } from "../progress";
-import type { Foe, GodId } from "../types";
+import type { Equipment, Foe, GodId } from "../types";
 
 import { isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
@@ -19,6 +20,7 @@ import { isLone } from "../foes/guardian";
 import { isRenowned } from "../foes/state";
 import { askingOf, choosingOf } from "../growth/prayer";
 import { rise } from "../growth/rise";
+import { putItem, roomIn } from "../inventory";
 import { noteSpell } from "../library";
 import { findMythic } from "../loot";
 import { swapSpells } from "../magic/progress";
@@ -29,9 +31,11 @@ import { DEPTHS } from "../world/balance";
 import { beatGuardian, isDoorOpen } from "../world/story";
 
 import type { PURSES } from "./balance";
+import type { NamedRequest } from "./forge";
 import type { LastingCheat } from "./state";
 
 import { DEEPEST, LETTER, SPELL_LEVEL } from "./balance";
+import { craftedFor, isHad, namedFor } from "./forge";
 
 /** A change to the playthrough, with what it needs to know. */
 export type Cheat =
@@ -48,26 +52,41 @@ export type Cheat =
 	| { kind: "god"; god: GodId }
 	/** Puts a spell in a slot, at a level. */
 	| { kind: "spell"; spell: SpellId; slot: number; level: number }
+	/** Puts in the bag a piece made to measure. */
+	| { kind: "craft"; request: CommissionRequest }
+	/** Puts in the bag a piece with a name. */
+	| { kind: "named"; request: NamedRequest }
 	/** Turns one that lasts on or off. */
 	| { kind: "lasting"; cheat: LastingCheat; isOn: boolean };
 
 /**
  * Why a cheat cannot be used now: the only life of the playthrough forbids all of them, and some wait for
- * a character who has begun, or who is on their feet.
+ * a character who has begun, or who is on their feet. A piece also waits for room in the bag, and a name the
+ * playthrough has comes out only once.
  */
-export type Refusal = "hardcore" | "errand" | "fallen";
+export type Refusal = "hardcore" | "errand" | "fallen" | "full" | "had";
+
+/** The kinds of cheat that wait until the Guild has registered the character, who gets their bag there. */
+const WAITING: ReadonlySet<Cheat["kind"]> = new Set(["floor", "god", "craft", "named"] as const);
 
 /** Why a kind of cheat cannot be used now, or null when it can. */
 export function refusalOf(game: Game, kind: Cheat["kind"]): Refusal | null {
 	if (game.progress.world.hardcore) return "hardcore";
 	if (game.hero.action.kind === "fallen") return "fallen";
-	let isEarly = game.errand !== null && (kind === "floor" || kind === "god");
-	return isEarly ? "errand" : null;
+	return game.errand !== null && WAITING.has(kind) ? "errand" : null;
+}
+
+/** Why one cheat, with all it asks for, cannot be used now, or null when it can. */
+export function objectionTo(game: Game, cheat: Cheat): Refusal | null {
+	let refusal = refusalOf(game, cheat.kind);
+	if (refusal !== null || (cheat.kind !== "craft" && cheat.kind !== "named")) return refusal;
+	if (cheat.kind === "named" && isHad(game, cheat.request.unique)) return "had";
+	return roomIn(game.progress, "bag") === 0 ? "full" : null;
 }
 
 /** Uses a cheat and marks the playthrough, answering why not when it cannot be used. */
 export function useCheat(game: Game, cheat: Cheat): Refusal | null {
-	let refusal = refusalOf(game, cheat.kind);
+	let refusal = objectionTo(game, cheat);
 	if (refusal !== null) return refusal;
 	game.progress.cheats = { ...game.progress.cheats, used: true };
 	apply(game, cheat);
@@ -102,11 +121,23 @@ function apply(game: Game, cheat: Cheat): void {
 		case "spell":
 			teach(game, cheat);
 			break;
+		case "craft":
+			pack(game, craftedFor(game, cheat.request));
+			break;
+		case "named":
+			pack(game, namedFor(game, cheat.request));
+			break;
 		case "lasting":
 			progress.cheats = { ...progress.cheats, [cheat.cheat]: cheat.isOn };
 			stepCheats(game);
 			break;
 	}
+}
+
+/** Puts a new piece in the bag, and counts it, so the next one has another id. */
+function pack({ progress }: Game, piece: Equipment): void {
+	progress.made++;
+	putItem(progress, "bag", piece);
 }
 
 /** Raises an attribute by some points, as far as the last letter goes. */

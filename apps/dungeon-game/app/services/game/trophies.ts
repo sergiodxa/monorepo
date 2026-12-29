@@ -21,6 +21,7 @@ import { whoFollows } from "./foes/fury";
 import { guardOf } from "./foes/guards";
 import { signalOf } from "./foes/state";
 import { makeTrophy } from "./loot";
+import { takenIn } from "./named/having";
 import { leaveItem } from "./pack";
 import { canReturn } from "./weapons/hands";
 import { DEPTHS } from "./world/balance";
@@ -96,13 +97,17 @@ export function isBlow(
 	}
 }
 
-/** Leaves the trophy of a boss that falls to the blow it asks for, once in a playthrough. */
+/**
+ * Leaves the trophy of a boss that falls to the blow it asks for, once in a playthrough. The boss keeps it
+ * while the character already has one, which only a cheat gives.
+ */
 export function earnTrophy(game: Game, foe: Foe, blow: Blow): void {
 	let { species } = foe;
 	if (!isGuard(species)) return;
 	let { world } = game.progress;
 	let trophy = TROPHIES[species];
 	if (world.trophies.includes(species) || !isBlow(game, foe, trophy.blow, blow)) return;
+	if (takenIn(game)().has(trophy.piece)) return;
 	game.progress.world = { ...world, trophies: [...world.trophies, species] };
 	let item = makeTrophy(game.seed, trophy.piece, game.floor);
 	let isFree = !isSolid(game.room, foe.x, foe.y + BESIDE);

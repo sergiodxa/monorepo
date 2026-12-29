@@ -16,6 +16,7 @@ import type {
 	Hand,
 	Item,
 	Progress,
+	Property,
 	Slot,
 } from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
@@ -129,10 +130,17 @@ function focusFacts(
 	return facts;
 }
 
-/** The names of the effects of an item after what they go with, or nothing. */
-function propertiesOf(t: I18n["t"], item: Item): string {
+/**
+ * The effects of an item after what they go with, or nothing. Each is told by its name, unless `say` tells
+ * more of it.
+ */
+export function propertiesOf(
+	t: I18n["t"],
+	item: Item,
+	say = ({ effect }: Property): string => t(`items.effects.${effect}`),
+): string {
 	if (!isEquipment(item) || item.properties.length === 0) return "";
-	let effects = item.properties.map(({ effect }) => t(`items.effects.${effect}`)).join(", ");
+	let effects = item.properties.map(say).join(", ");
 	let rule = ruleOf(item);
 	let isHalf = rule === "spells" && !isTwoHanded(item);
 	return t(`items.rules.${isHalf ? "half" : rule}`, { effects });

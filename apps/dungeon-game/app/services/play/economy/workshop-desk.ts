@@ -11,7 +11,7 @@ import { isFailure } from "@sdxc/result";
 import type { Parts } from "~/app/services/game/economy/artisans";
 import type { ArtisanId, CommissionRequest } from "~/app/services/game/economy/state";
 import type { Shape } from "~/app/services/game/loot";
-import type { EffectId, Material, PartKind, Progress } from "~/app/services/game/types";
+import type { EffectId, PartKind, Progress } from "~/app/services/game/types";
 
 import {
 	collectOrder,
@@ -24,13 +24,7 @@ import {
 import { COMMISSION, SKILL } from "~/app/services/game/economy/balance";
 import { ARTISANS, keep } from "~/app/services/game/economy/state";
 import { putItem, takeItem } from "~/app/services/game/inventory";
-import {
-	ARMOR_MATERIALS,
-	FOCUS_MATERIALS,
-	SHIELD_MATERIALS,
-	WEAPON_MATERIALS,
-} from "~/app/services/game/items";
-import { effectsFor } from "~/app/services/game/loot";
+import { effectsFor, materialsFor } from "~/app/services/game/loot";
 import { objectsInUse } from "~/app/services/game/magic/objects";
 import { PARTS, WEAPON_KINDS } from "~/app/services/game/types";
 
@@ -67,22 +61,6 @@ const FLOORS = [1, 0.75, 0.5, 0.25, 0] as const;
 
 /** The commissions being prepared, one for each artisan. */
 export type Drafts = Record<ArtisanId, CommissionRequest>;
-
-/** The materials a piece can be made of; none for an accessory. */
-function materialsFor(piece: Shape): ReadonlyArray<Material> {
-	switch (piece.type) {
-		case "weapon":
-			return WEAPON_MATERIALS[piece.weapon];
-		case "focus":
-			return FOCUS_MATERIALS;
-		case "shield":
-			return SHIELD_MATERIALS;
-		case "armor":
-			return ARMOR_MATERIALS;
-		case "accessory":
-			return [];
-	}
-}
 
 /** A commission for another piece, which keeps every choice the new one can have too. */
 function changePiece(draft: CommissionRequest, piece: Shape): CommissionRequest {

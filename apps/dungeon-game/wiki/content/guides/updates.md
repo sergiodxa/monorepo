@@ -14,6 +14,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - For whoever found the [[Cheats|cheats]], there is one more that lasts: {{name cheats.lasting.stamina}}. Running, rolling, heavy blows and holding the shield cost nothing, and the bar turns golden to say so.
 - The menu of the cheats is in groups now, and learning a spell looks like the [[Library|library]], always full: every book of the game, with what its spell does, the level you want and the place it goes in.
 - The cheats give coins and crystals in larger amounts, up to a hundred thousand each time.
+- The cheats make equipment too, as you want it or with a name, legendary and mythic pieces and trophies included. You see each piece with its numbers before you make it.
 
 ## 29 December 2026, in the afternoon
 
