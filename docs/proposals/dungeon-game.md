@@ -1349,6 +1349,64 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 | Chimera        | Dragons' lair                           | Rusher   | The lion pounces, 0.6 s; the goat breathes fire, 0.85 s; the snake spits, 0.7 s                               | Water; fire, darkness               | The head that shines says which attack comes                                    |
 | Dragon         | Dragons' lair, in the Abyss             | Rusher   | Breathes in and lets out the breath of its color, 1.05 s; tail, 0.75 s; flies up and lands, 0.7 s on the ring | By its color                        | The largest of the common ones, and always alone                                |
 
+### The families for the next update
+
+Sergio chose these on 2026-12-29, for the update after the one with the kings. What says "proposed" is still to
+confirm.
+
+**Elementals.** The same beings a character can call are also met as foes: fire, ice, thunder, air and light. Earth,
+water and shadow join them as foes, since the ally of those elements is another being. Each fights as its ally does,
+turned against the character: the one of fire leaves embers, the one of ice slows whoever is near, the one of thunder
+leaps from one target to another, the one of air turns shots aside and pulls, and the one of light blinds. Each
+resists its own element and is weak to the opposite one. They live in the styles that fit them, and all meet in the
+Abyss. A color or an outline tells a foe from an ally of the same kind at a glance (proposed).
+
+**Lords of the elements.** One elemental of each kind has a name and is a boss, with a drawing of its own and nothing
+taken from the games that use the same names. The four classic ones come from old books and tales:
+
+| Element | Lord                                           |
+| ------- | ---------------------------------------------- |
+| Fire    | Ifrit                                          |
+| Earth   | Gnome                                          |
+| Air     | Sylph                                          |
+| Water   | Undine                                         |
+| Ice     | Jokul (proposed: the frost of the Norse tales) |
+| Thunder | Raiju (proposed: the thunder beast of Japan)   |
+| Light   | To choose                                      |
+| Shadow  | Erebus (proposed: the darkness of the Greeks)  |
+
+Where they are met is proposed: a sanctuary of their element, an optional room on a floor of a fitting style, so they
+take the place of no boss there is now. The first time one falls it leaves the grimoire of its elemental.
+
+**Golems.** The golem of the Forge becomes a family, where the material decides what it stands and what breaks it:
+
+| Material | Toughness | What sets it apart                                       |
+| -------- | --------- | -------------------------------------------------------- |
+| Mud      | Least     | Water softens it, fire hardens it; its blows slow        |
+| Stone    | Middle    | The one there is now                                     |
+| Iron     | Most      | Slow and armored; thunder goes through it                |
+| Crystal  | Low       | Breaks under physical blows and resists or returns magic |
+
+**Ghosts.** One for each way of falling: the drowned who soaks, the burnt who leaves flames, the knight who still keeps
+guard (proposed). They go through walls and their light says where they come out, as the ghost miner does. Nothing
+gory: they are sad or stubborn, never wounded.
+
+**Armed folk by trade.** Skeletons, goblins and orcs each have the same few trades, so a player who learns a trade on
+one people recognizes it on another by its weapon:
+
+| Trade   | Skeletons | Goblins  | Orcs     | What it does                    |
+| ------- | --------- | -------- | -------- | ------------------------------- |
+| Fighter | There is  | There is | New      | Comes close and strikes         |
+| Shooter | There is  | There is | There is | Keeps its distance and shoots   |
+| Mage    | There is  | There is | New      | Casts, and helps the others     |
+| Shield  | New       | New      | There is | Covers the ones behind it       |
+| Spear   | New       | New      | New      | Strikes from further, in a line |
+
+Groups are put together from trades, such as a shield in front of a mage, and a king calls those of its people.
+
+**The world outside.** There is no world to explore out of the town: the game is about going down. Proposed instead,
+the outside comes to the town: travelers, caravans and letters with requests that are settled in the dungeon.
+
 ### Weaknesses and resistances
 
 **Agreed**
