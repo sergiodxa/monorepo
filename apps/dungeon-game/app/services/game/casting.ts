@@ -288,16 +288,12 @@ function leap(
 	{ spell, ...about }: Strike & { bite: number; spell: SpellId },
 	note: (event: SpellEvent) => void,
 ): void {
-	let { count, kept } = jumpsOf(game.progress);
+	let returns = powerWith(game.progress.gear, "returns") ?? 0;
+	let jumps = jumpsOf(game.progress);
+	let count = Math.max(jumps.count, returns > 0 ? 1 : 0);
+	let kept = Math.max(jumps.kept, returns);
 	let from = first;
-	for (let jump = 0; jump < count; jump++) {
-		let distanceTo = ({ x, y }: Vector) => Math.hypot(x - from.x, y - from.y);
-		let [next] = game.room.foes
-			.filter((foe) => !struck.includes(foe) && !isBeaten(foe) && !isDodging(foe) && !isHiding(foe))
-			.filter((foe) => distanceTo(foe) <= ILLAPA.reach && isSpellClear(game.room, from, foe))
-			.sort((a, b) => distanceTo(a) - distanceTo(b));
-		if (next === undefined) return;
-		struck.push(next);
+	let leapOn = (next: Foe) => {
 		let to = { x: next.x, y: next.y };
 		note({ kind: "bolt", spell, ...from, to });
 		land(
@@ -306,7 +302,21 @@ function leap(
 			{ ...about, spell, bite: about.bite * kept, marks: ["jump"] },
 		);
 		from = to;
+	};
+	let last: Foe | null = null;
+	for (let jump = 0; jump < count; jump++) {
+		let distanceTo = ({ x, y }: Vector) => Math.hypot(x - from.x, y - from.y);
+		let [next] = game.room.foes
+			.filter((foe) => !struck.includes(foe) && !isBeaten(foe) && !isDodging(foe) && !isHiding(foe))
+			.filter((foe) => distanceTo(foe) <= ILLAPA.reach && isSpellClear(game.room, from, foe))
+			.sort((a, b) => distanceTo(a) - distanceTo(b));
+		if (next === undefined) break;
+		struck.push(next);
+		last = next;
+		leapOn(next);
 	}
+	let [origin] = struck;
+	if (returns > 0 && last !== null && origin !== undefined && !isBeaten(origin)) leapOn(origin);
 }
 
 /** Whether a spell can treat a wound here: once on each floor of a trip, however often it is visited. */
@@ -359,6 +369,9 @@ export function createSpellWorld(
 		random,
 		get threads() {
 			return powerWith(game.progress.gear, "threads") ?? 0;
+		},
+		get returns() {
+			return powerWith(game.progress.gear, "returns") ?? 0;
 		},
 		strike: (foe, blow) => strike(game, foe, blow, note),
 		refresh(stamina) {

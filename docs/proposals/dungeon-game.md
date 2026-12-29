@@ -2113,6 +2113,20 @@ often, proposed).
 | Illapa     | El relámpago    | Vincha del relámpago, Túnica brillante, Sandalias de la lluvia, Amuleto del granizo        | The last leap comes back to the first foe                                                  |
 | Amaterasu  | El amanecer     | Diadema del amanecer, Manto del sol, Sandalias de la mañana, Amuleto del alba              | A foe that falls by light bursts into a flash that blinds the rest                         |
 
+How the game does them:
+
+- A common foe leaves a piece 0.6% of the time and a strong or rare one, or a boss, 2.5%. The character's own god is three
+  times as likely as any other, and after eight pieces of other gods in a row the next is theirs, so no luck goes on
+  without end. Only pieces still missing fall. Called foes and hordes leave none.
+- With every foe of each floor beaten from floor 10 on, half the characters complete the set of their god in 52 floors, nine
+  in ten in 67 and the slowest of sixty in 75, with some 17 pieces of other gods by then.
+- Frozen by Skadi, held as gold by Midas and dancing by Oberon only work on foes that are not great, as anything that stops
+  one does.
+- Measured on floor 50 by a clumsy and by an average hand, 84 floors and 84 kings each, none changes how often either is
+  won: 93 to 100% with a set and 99 to 100% without.
+- Illapa's comes back to the first foe for his followers and for whoever casts chain lightning.
+- The cub of Cernunnos stays forty seconds, and the shadow of Hades eighteen, one of every four foes that fall and can rise.
+
 **By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three
 victories complete it. For Fafnir, the helm is the Helm of Fafnir that exists today (Sergio likes that it has a set of
 its own). It stays mythic and keeps its power, and luck can still find it, so Fafnir only leaves it to who lacks it. With nothing

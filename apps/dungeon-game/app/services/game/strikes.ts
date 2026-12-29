@@ -359,6 +359,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let edge = edgeOf(progress, hero, foe, plightOf(game, foe));
 	hero.combo.hits++;
 	hero.combo.time = COMBO.window;
+	happen(game, "combo");
 	for (let name of ATTRIBUTES) game.train(name, (shares[name] ?? 0) * (foe.strong ? 6 : 4), foe);
 
 	let blade = bladeOf(weapon);
@@ -386,6 +387,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		damage: hit.damage ?? damage,
 		direction: hit.direction,
 		isCharged,
+		isHeavy,
 		isFinisher: isFinal,
 		isOther: alternates(game, hit.hand ?? "right", hit.swing),
 		isCarved: isCarved(game, hit.swing),
@@ -1020,6 +1022,7 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 		harm: how.blow === undefined ? "fire" : harm,
 		weapon: how.weapon ?? null,
 		power: how.power ?? 0,
+		fallen: { unseen: isUnseen, burning: isBurning, poisoned: isPoisoned, lit: isLit },
 	});
 	if (isLit) dawn(game, foe);
 	harvest(game, foe);

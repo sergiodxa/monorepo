@@ -10,27 +10,30 @@ import { describe, expect, test } from "vitest";
 
 import type { Setting } from "../../../test/named-fights";
 import type { Game } from "../engine";
-import type { Foe, UniqueId, WeaponKind } from "../types";
+import type { SpellEffect } from "../magic/spells";
+import type { Foe, GodId, UniqueId, WeaponKind } from "../types";
 
 import { run } from "../../../test/foes";
 import { pieceNamed, wearing } from "../../../test/named";
-import { fell, fight, HERO, tap, wounded } from "../../../test/named-fights";
+import { cast, evade, fell, fight, guard, HERO, tap, wounded } from "../../../test/named-fights";
 import { WOUNDS } from "../balance";
 import { createFoe } from "../foes/create";
 import { mindOf } from "../foes/mind";
+import { turningPointOf } from "../foes/state";
 import { plainWeapon } from "../gear";
 import { isEquipment, isLasting, UNIQUE_PIECES } from "../items";
 import { KINGS } from "../kings/kinds";
 import { makeSetPiece } from "../loot";
+import { bestow } from "../magic/boons";
 import { namedHit } from "../named/named";
 import { inUse } from "../named/using";
 import { isPriceless } from "../prices";
-import { UNIQUES } from "../types";
+import { GODS, UNIQUES } from "../types";
 
 import type { SetId } from "./kinds";
 
-import { SET_GEMS } from "./balance";
-import { DRAGON_SETS, piecesOf, SET_PIECES, setOf, SETS } from "./kinds";
+import { GOD_DROPS, SET_GEMS } from "./balance";
+import { DRAGON_SETS, GOD_SETS, piecesOf, SET_PIECES, setOf, SETS } from "./kinds";
 import { SET_POWERS } from "./powers";
 import { completeSet, missingOf } from "./sets";
 
@@ -78,7 +81,10 @@ function gemsOn(game: Game): number {
 }
 
 /** Brings a king down and answers what it leaves of its set, and how many gems. */
-function beatKing(game: Game, king: SetId): { pieces: UniqueId[]; gems: number } {
+function beatKing(
+	game: Game,
+	king: (typeof DRAGON_SETS)[number] | (typeof KINGS)[number],
+): { pieces: UniqueId[]; gems: number } {
 	let before = { pieces: lying(game), gems: gemsOn(game) };
 	let foe = createFoe(90, king, { x: 160, y: 60 }, { floor: 20 });
 	game.room.foes = [foe];
@@ -427,5 +433,377 @@ describe("the power of a dragon", () => {
 		run(game, 3);
 		game.room.foes = [foe];
 		expect(burnt()).toBeGreaterThan(0);
+	});
+});
+
+describe("the power of a god", () => {
+	/** Where a second foe stands, close to the first. */
+	let BESIDE = { x: 178, y: 100 };
+
+	/** Whether what happens with a set complete leaves someone near worse than with one piece less. */
+	let compare = <Told>(
+		set: GodId,
+		act: (fought: ReturnType<typeof wear>) => Told,
+		setting: Setting & { weapon?: WeaponKind } = {},
+	) => ({
+		whole: act(wear(set, { others: [BESIDE], ...setting })),
+		less: act(wear(set, { others: [BESIDE], ...setting, less: 1 })),
+	});
+
+	/** Hits a foe once with the weapon, as hard as asked. */
+	let strike = (game: Game, foe: Foe, power = 1) =>
+		game.strikeFoe(foe, { power, direction: { x: 0, y: -1 }, hand: "right", damage: "slash" });
+
+	/** The seconds a foe is open for. */
+	let openFor = ({ action }: Foe) => (action.kind === "stagger" ? action.length : 0);
+
+	/** Enchants the weapon of the character. */
+	let enchantBlade = ({ hero }: Game) =>
+		bestow(hero, {
+			spell: "enchanted-edge",
+			effects: new Set<SpellEffect>(),
+			length: 30,
+			uses: 9,
+			power: 1,
+		});
+
+	/** Brings a foe down in the state asked for, and tells of the one beside it. */
+	let fall = (change: (foe: Foe) => void, damage: "light" | "slash" = "slash") => {
+		return ({ foe, game, rest }: ReturnType<typeof wear>) => {
+			change(foe);
+			foe.life = 0.01;
+			game.strikeFoe(foe, { power: 9, direction: { x: 0, y: -1 }, hand: "right", damage });
+			run(game, 0.3);
+			return rest[0]!;
+		};
+	};
+
+	test("there is one for each god", () => {
+		expect([...GOD_SETS].sort()).toEqual([...GODS].sort());
+	});
+
+	test("Týr: a blow after a timely block stuns", () => {
+		let { less, whole } = compare("tyr", ({ foe, game }) => {
+			guard(game, "early");
+			run(game, 0.5);
+			foe.action = { kind: "rest", time: 0, length: 99 };
+			strike(game, foe);
+			return openFor(foe);
+		});
+		expect(whole).toBeGreaterThan(1);
+		expect(less).toBeLessThan(1);
+	});
+
+	test("Neith: whoever falls without noticing leaves the rest without the character", () => {
+		let { less, whole } = compare("neith", ({ foe, game, rest }) => {
+			foe.life = 0.01;
+			foe.action = { kind: "idle", time: 0 };
+			strike(game, foe, 9);
+			return mindOf(rest[0]!).lost;
+		});
+		expect(less).toBe(0);
+		expect(whole).toBeGreaterThan(0);
+	});
+
+	test("Kagutsuchi: whoever falls on fire burns the ones near", () => {
+		let { less, whole } = compare(
+			"kagutsuchi",
+			fall((foe) => (foe.burning = 2)),
+		);
+		expect(whole.burning).toBeGreaterThan(0);
+		expect(less.burning).toBe(0);
+		expect(
+			compare(
+				"kagutsuchi",
+				fall(() => {}),
+			).whole.burning,
+		).toBe(0);
+	});
+
+	test("Athena: standing still stops one blow, and moving none", () => {
+		let hurtAfter = (still: boolean) => {
+			let { game } = wear("athena");
+			game.room.foes = [];
+			run(game, 1);
+			if (!still) run(game, 0.2, { controls: { move: { x: 1, y: 0 } } });
+			wounded(game);
+			let first = game.hero.wounds;
+			run(game, 1);
+			wounded(game);
+			return [first, game.hero.wounds];
+		};
+		expect(hurtAfter(true)).toEqual([0, 1]);
+		expect(hurtAfter(false)[0]).toBe(1);
+	});
+
+	test("Thor: a heavy blow calls lightning on a stunned foe", () => {
+		let bolts = (open: boolean) =>
+			compare("thor", ({ foe, game }) => {
+				if (open) foe.action = { kind: "stagger", time: 0, length: 99, push: { x: 0, y: 0 } };
+				charge(game);
+				return foe.life;
+			});
+		let { less, whole } = bolts(true);
+		expect(whole).toBeLessThan(less);
+		let awake = bolts(false);
+		expect(awake.whole).toBeCloseTo(awake.less);
+	});
+
+	test("Hermes: rolling through an attack leaves a copy where it was", () => {
+		let { less, whole } = compare("hermes", ({ game }) => {
+			evade(game);
+			return game.allies.map(({ kind }) => kind);
+		});
+		expect(whole).toEqual(["decoy"]);
+		expect(less).toEqual([]);
+	});
+
+	test("Pollux: the tenth hit in a row brings the twin, who leaves after a while", () => {
+		let { game, foe } = wear("pollux");
+		for (let hit = 0; hit < 9; hit++) strike(game, foe);
+		expect(game.allies).toEqual([]);
+		strike(game, foe);
+		expect(game.allies.map(({ kind }) => kind)).toEqual(["castor"]);
+		run(game, 12);
+		expect(game.allies).toEqual([]);
+	});
+
+	test("Skadi: a slowed foe freezes at the fourth hit", () => {
+		let frozen = (hits: number, slowed: number) => {
+			let { foe, game } = wear("skadi");
+			foe.slowed = slowed;
+			for (let hit = 0; hit < hits; hit++) strike(game, foe);
+			return mindOf(foe).frozen;
+		};
+		expect(frozen(3, 9)).toBe(0);
+		expect(frozen(4, 9)).toBeGreaterThan(1);
+		expect(frozen(4, 0)).toBe(0);
+	});
+
+	test.each(["illapa", "tyr"] as const)(
+		"Illapa: the last leap of a spell comes back to the first foe, for a follower of %s",
+		(god) => {
+			let { less, whole } = compare(
+				"illapa",
+				({ foe, game }) => {
+					game.progress.god = god;
+					let { life } = foe;
+					cast(game);
+					return life - foe.life;
+				},
+				{ spell: "chain-lightning" },
+			);
+			expect(whole).toBeGreaterThan(less * 1.1);
+		},
+	);
+
+	test("Hecate: the fourth spell after three different ones is free and stronger", () => {
+		let costsWith = (less: number) => {
+			let { foe, game } = wear("hecate", { less, species: "talos" });
+			Object.assign(mindOf(foe), { phase: mindOf(foe).second, toughness: 90, protection: 0 });
+			foe.life = turningPointOf(foe) - 0.01;
+			let { slots } = game.progress.magic;
+			return (["spark", "fireball", "shard", "spark"] as const).map((spell) => {
+				slots[0] = { spell, level: 1, uses: 0 };
+				game.room.foes = [];
+				run(game, 3);
+				game.room.foes = [foe];
+				Object.assign(foe, { x: 160, y: 107 });
+				foe.action = { kind: "rest", time: 0, length: 99 };
+				game.magic.mana = 30;
+				let paid = game.magic.purse.priceOf(spell, 5);
+				let { life } = foe;
+				cast(game);
+				return { paid, lost: life - foe.life };
+			});
+		};
+		let costs = costsWith(0);
+		let plain = costsWith(1);
+		expect(costs.map(({ paid }) => paid)).toEqual([5, 5, 5, 0]);
+		expect(plain.map(({ paid }) => paid)).toEqual([5, 5, 5, 5]);
+		expect(costs[0]!.lost).toBeCloseTo(plain[0]!.lost);
+		expect(costs[3]!.lost / plain[3]!.lost).toBeCloseTo(1.5);
+	});
+
+	test("Shu: whoever hits a wall hurts the ones near", () => {
+		let { less, whole } = compare(
+			"shu",
+			({ foe, game, rest }) => {
+				Object.assign(foe, { x: 160, y: 40 });
+				let { life } = rest[0]!;
+				game.strikeFoe(foe, { power: 12, direction: { x: 0, y: -1 }, hand: "right" });
+				run(game, 0.6);
+				return life - rest[0]!.life;
+			},
+			{ others: [{ x: 186, y: 50 }] },
+		);
+		expect(whole).toBeGreaterThan(0);
+		expect(less).toBe(0);
+	});
+
+	test("Pachamama: a block raises stones that hurt", () => {
+		let { less, whole } = compare("pachamama", ({ foe, game }) => {
+			let { life } = foe;
+			guard(game, "late");
+			run(game, 0.2);
+			return life - foe.life;
+		});
+		expect(whole).toBeGreaterThan(0);
+		expect(less).toBe(0);
+	});
+
+	test("Amaterasu: whoever falls by light blinds the ones near", () => {
+		let { less, whole } = compare(
+			"amaterasu",
+			fall(() => {}, "light"),
+		);
+		expect(mindOf(whole).lost).toBeGreaterThan(0);
+		expect(mindOf(less).lost).toBe(0);
+	});
+
+	test("Morrigan: whoever falls poisoned passes the poison on", () => {
+		let { less, whole } = compare(
+			"morrigan",
+			fall((foe) => (foe.poisoned = 3)),
+		);
+		expect(whole.poisoned).toBeGreaterThan(0);
+		expect(less.poisoned).toBe(0);
+	});
+
+	test("Hades: the fourth foe that falls gets up on the side of the character", () => {
+		let { foe, game, rest } = wear("hades", {
+			others: [BESIDE, { x: 140, y: 100 }, { x: 160, y: 80 }],
+		});
+		for (let one of [foe, ...rest]) {
+			expect(game.allies).toEqual([]);
+			one.life = 0.01;
+			strike(game, one, 9);
+		}
+		expect(game.allies.map(({ kind, species }) => [kind, species])).toEqual([
+			["raised", "skeleton"],
+		]);
+	});
+
+	test("Ogún: a blow that reaches three foes sends a wave ahead", () => {
+		let reached = (others: Setting["others"]) => {
+			let { game } = wear("ogun", { others: others ?? [], weapon: "long-sword" });
+			tap(game, "right", 0.2);
+			return game.workings.length;
+		};
+		expect(
+			reached([
+				{ x: 148, y: 108 },
+				{ x: 172, y: 108 },
+			]),
+		).toBe(1);
+		expect(reached([{ x: 148, y: 108 }])).toBe(0);
+	});
+
+	test("Cernunnos: an animal that is called brings a cub, and nobody else does", () => {
+		let called = (spell: "wolf" | "skeleton-warrior") => {
+			let { game } = wear("cernunnos", { spell });
+			cast(game, 0.2);
+			return game.allies.map(({ isCub = false }) => isCub);
+		};
+		expect(called("wolf")).toEqual([false, true]);
+		expect(called("skeleton-warrior")).toEqual([false]);
+	});
+
+	test("Odin: the ravens peck whoever was hit, and leave the rest alone", () => {
+		let { less, whole } = compare("odin", ({ foe, game, rest }) => {
+			strike(game, foe);
+			let { life } = foe;
+			run(game, 3);
+			return { hit: life - foe.life, other: 500 - rest[0]!.life };
+		});
+		expect(whole.hit).toBeGreaterThan(0);
+		expect(whole.other).toBe(0);
+		expect(less.hit).toBe(0);
+	});
+
+	test("Loki: a copy takes one wound, and the next one lands", () => {
+		let { game } = wear("loki");
+		wounded(game);
+		expect(game.hero.wounds).toBe(0);
+		expect(game.allies.map(({ kind }) => kind)).toEqual(["decoy"]);
+		game.allies = [];
+		run(game, 1);
+		wounded(game);
+		expect(game.hero.wounds).toBe(1);
+	});
+
+	test("Hephaestus: an enchanted weapon throws sparks at the ones near", () => {
+		let near = (isLit: boolean) =>
+			compare("hephaestus", ({ foe, game, rest }) => {
+				if (isLit) enchantBlade(game);
+				strike(game, foe);
+				run(game, 0.2);
+				return 500 - rest[0]!.life;
+			});
+		expect(near(true).whole).toBeGreaterThan(0);
+		expect(near(true).less).toBe(0);
+		expect(near(false).whole).toBe(0);
+	});
+
+	test("Poseidon: hitting a soaked foe raises a wave, and the next one has to wait", () => {
+		let { foe, game } = wear("poseidon");
+		strike(game, foe);
+		expect(game.workings).toHaveLength(0);
+		foe.soaked = 9;
+		strike(game, foe);
+		strike(game, foe);
+		expect(game.workings.map(({ leaves }) => leaves.kind)).toEqual(["wave"]);
+	});
+});
+
+describe("the pieces of the gods", () => {
+	/** Has many foes fall on a floor, and answers the pieces they leave. */
+	let fallen = (
+		floor: number,
+		falls: number,
+		change: (game: Game, foe: Foe) => void = () => {},
+	) => {
+		let { game } = fight(plainWeapon("w", "steel", "long-sword"));
+		game.floor = floor;
+		game.progress.god = "hades";
+		let found: UniqueId[] = [];
+		for (let fall = 0; fall < falls; fall++) {
+			let foe = createFoe(fall, "skeleton", { x: 160, y: 80 }, { floor: 1 });
+			foe.life = 0.01;
+			game.room.foes = [foe];
+			change(game, foe);
+			game.strikeFoe(foe, { power: 99, direction: { x: 0, y: -1 }, hand: "right" });
+			let here = lying(game).filter((name) => setOf(name) !== null);
+			found.push(...here);
+			game.progress.chest.items.push(...here.map((name) => pieceNamed(name)));
+			game.room.fixtures = [];
+		}
+		return { found, game };
+	};
+
+	test("fall from the tenth floor on, each only once, and nothing once all are owned", () => {
+		expect(fallen(GOD_DROPS.from - 1, 400).found).toEqual([]);
+		let { found } = fallen(GOD_DROPS.from, 6000, (_, foe) => (foe.strong = true));
+		expect(new Set(found).size).toBe(found.length);
+		expect(found).toHaveLength(GOD_SETS.length * 4);
+	});
+
+	test("fall more often from a strong foe, and never from one that was called", () => {
+		let common = fallen(20, 1500).found.length;
+		let strong = fallen(20, 1500, (_, foe) => (foe.strong = true)).found.length;
+		expect(common).toBeGreaterThan(0);
+		expect(strong).toBeGreaterThan(common * 2);
+		expect(
+			fallen(20, 400, (_, foe) => Object.assign(foe, { strong: true, isSpawned: true })).found,
+		).toEqual([]);
+	});
+
+	test("are of the own god sooner, and one always comes after eight of others", () => {
+		let { found } = fallen(20, 6000, (_, foe) => (foe.strong = true));
+		let own = found.flatMap((name, index) => (setOf(name) === "hades" ? [index] : []));
+		expect(own).toHaveLength(4);
+		for (let [turn, index] of own.entries()) {
+			expect(index - (own[turn - 1] ?? -1)).toBeLessThanOrEqual(GOD_DROPS.strays + 1);
+		}
 	});
 });

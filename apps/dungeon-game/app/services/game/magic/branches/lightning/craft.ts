@@ -11,7 +11,7 @@ import type { Crafts } from "../crafts";
 
 import { directionTo } from "../../../combat";
 import { isSpellClear } from "../../../floor";
-import { isUnseen } from "../../../foes/state";
+import { isBeaten, isUnseen } from "../../../foes/state";
 import { nearestTo, pointAhead } from "../../aim";
 import { LEFTOVER } from "../../balance";
 import { calling, throwBolts } from "../../craft";
@@ -30,6 +30,7 @@ function jumpBetween(release: Release, restore: (mana: number) => void): void {
 		return;
 	}
 	let struck = new Set<Foe>();
+	let first = foe;
 	let most = cast.effects.has("reach") ? CHAIN.more : CHAIN.foes;
 	for (let power = cast.power; foe !== null && struck.size < most; power *= CHAIN.kept) {
 		struck.add(foe);
@@ -46,6 +47,13 @@ function jumpBetween(release: Release, restore: (mana: number) => void): void {
 		from = to;
 		foe = next ?? null;
 	}
+	if (world.returns === 0 || struck.size < 2 || isBeaten(first)) return;
+	let back: Vector = { x: first.x, y: first.y };
+	world.emit({ kind: "bolt", spell, ...from, to: back });
+	field.strike(world, cast, first, {
+		power: cast.power * world.returns,
+		direction: directionTo(from, back),
+	});
 }
 
 /** What the branch of lightning does. */

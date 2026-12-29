@@ -62,6 +62,7 @@ export const STUDIO = new Studio();
 export type Tone =
 	| "flash"
 	| "forged"
+	| "frozen"
 	| "gilded"
 	| "hardened"
 	| "raised"
@@ -74,6 +75,7 @@ const TINTS: Readonly<Record<Tone, { color: string; strength: number }>> = {
 	raised: RAISED_TINT,
 	stone: STONE_TINT,
 	flash: { color: "#ffffff", strength: 1 },
+	frozen: { color: "#b8ecff", strength: 0.72 },
 	gilded: { color: "#f8c440", strength: 0.78 },
 	forged: { color: "#ffa040", strength: 0.62 },
 	hardened: { color: "#c8583c", strength: 0.36 },

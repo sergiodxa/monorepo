@@ -8,9 +8,8 @@
 
 import { markdownTable } from "@sdxc/wiki";
 
-import type { KingSpecies } from "~/app/services/game/kings/kinds";
 import type { LoneId } from "~/app/services/game/named/powers";
-import type { DragonSet } from "~/app/services/game/sets/kinds";
+import type { SetId } from "~/app/services/game/sets/kinds";
 import type { EffectId, PartKind, Rarity, UniqueId } from "~/app/services/game/types";
 
 import {
@@ -58,7 +57,7 @@ import { namesInUse, objectsInUse } from "~/app/services/game/magic/objects";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { isLone } from "~/app/services/game/named/powers";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
-import { DRAGON_SETS, piecesOf } from "~/app/services/game/sets/kinds";
+import { DRAGON_SETS, GOD_SETS, piecesOf } from "~/app/services/game/sets/kinds";
 import { newProgress } from "~/app/services/game/start";
 import { itemPrice } from "~/app/services/game/trade";
 import {
@@ -374,14 +373,18 @@ export function trophiesTable(writing: Writing): string {
 	return namedTable((unique) => isTrophy({ unique }), writing);
 }
 
-/** Some sets: whose each one is, its pieces and what it does complete. */
-function setsTable(all: ReadonlyArray<KingSpecies | DragonSet>, { words }: Writing): string {
+/** Some sets: whose each one is, as a page names them, its pieces and what it does complete. */
+function setsTable<Id extends SetId>(
+	all: ReadonlyArray<Id>,
+	{ words }: Writing,
+	nameOf: (set: Id) => string,
+): string {
 	let { columns } = words.wiki;
 	let { items, sets } = words.game;
 	return markdownTable(
 		[columns.owner, columns.pieces, columns.complete],
 		all.map((set) => [
-			linkTo(words, set),
+			nameOf(set),
 			piecesOf(set)
 				.map((piece) => items.uniques[piece])
 				.join(", "),
@@ -392,12 +395,18 @@ function setsTable(all: ReadonlyArray<KingSpecies | DragonSet>, { words }: Writi
 
 /** The sets of the kings and queens. */
 export function kingSetsTable(writing: Writing): string {
-	return setsTable(KINGS, writing);
+	return setsTable(KINGS, writing, (king) => linkTo(writing.words, king));
 }
 
 /** The sets of the dragons that guard the stairs of the Abyss. */
 export function dragonSetsTable(writing: Writing): string {
-	return setsTable(DRAGON_SETS, writing);
+	return setsTable(DRAGON_SETS, writing, (dragon) => linkTo(writing.words, dragon));
+}
+
+/** The sets of the gods, by the name of each, which begins with whose it is. */
+export function godSetsTable(writing: Writing): string {
+	let { sets } = writing.words.game;
+	return setsTable(GOD_SETS, writing, (god) => `[[gods/${god}|${sets.names[god]}]]`);
 }
 
 /** The bags the Guild sells. */

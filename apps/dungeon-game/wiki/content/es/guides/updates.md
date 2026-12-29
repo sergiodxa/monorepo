@@ -13,6 +13,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Veinticinco piezas legendarias nuevas, una de cada tipo, desde la [[Daga de Medea]] y [[Joyosa]] hasta las [[Botas del gato con botas]] y el [[Anillo de Aladino]]. Cada una tiene un poder propio y un dibujo propio, en la bolsa y puesta. Salen como las otras, desde el piso {{fight.LOOT.named}}. Mirá [[Piezas con nombre]].
 - [[Conjuntos]]: piezas que van juntas y te dan un poder mientras las llevás todas. Cada uno de los [[Reyes de la mazmorra]] deja la corona que le ves puesta y, más adelante, un anillo o un amuleto. El del rey goblin trae más monedas, el de la reina arpía grita cuando te hieren y el del rey diablillo te lleva al otro lado de la sala. Los dragones de [[El Abismo]] dejan una armadura entera cada uno, de a una pieza por vez. El inventario muestra qué tenés y qué falta.
+- Cada dios tiene también su conjunto, de cuatro piezas, y podés llevar cualquiera, sigas a quien sigas. Desde el piso {{sets.GOD_DROPS.from}} cualquier enemigo puede dejar una, y las de tu dios aparecen más seguido. Con el de Odín dos cuervos atacan a quien golpeás, con el de Hermes dejás una copia cuando rodás a través de un ataque, y con el de Hades algunos de los enemigos que derribás se levantan a pelear por vos. Mirá [[Conjuntos de los dioses]].
 
 **Cambió**
 

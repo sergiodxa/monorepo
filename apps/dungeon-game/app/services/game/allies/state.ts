@@ -72,6 +72,8 @@ interface Beside extends Vector {
 	left: number;
 	/** What it came by itself as, for one that no spell called. */
 	helps?: AllyKind;
+	/** Whether it is the cub of an animal a spell called. */
+	isCub?: boolean;
 	/** Whether it still has a shield that stops the next blow whole. */
 	isShielded?: boolean;
 	/** Whether the favor of Hecate was in the spell that called it. */

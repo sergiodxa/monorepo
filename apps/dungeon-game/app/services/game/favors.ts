@@ -20,6 +20,7 @@ import { dawnOf, forgeOf, harvestOf, markOf, rootOf, slamOf, tideOf } from "./go
 import { tell } from "./growing";
 import { isEnchanted } from "./magic/boons";
 import { SPELLBOOK } from "./magic/spells";
+import { happen } from "./named/named";
 import { powerWith } from "./named/using";
 
 /** Whether an ally is one of the animals that nature calls. */
@@ -96,6 +97,7 @@ export function slam(game: Game, foe: Foe, fading: number): boolean {
 	if (Math.hypot(x, y) * fading < SHU.speed || (cooldowns.get(SLAM) ?? 0) > 0) return false;
 	cooldowns.set(SLAM, SHU.again);
 	tell(game, { kind: "slammed" });
+	happen(game, "slam", { at: { x: foe.x, y: foe.y } });
 	let stunned = slamOf(game.progress);
 	if (stunned === 0 || isSteady(foe)) return false;
 	let left = action.length - action.time;

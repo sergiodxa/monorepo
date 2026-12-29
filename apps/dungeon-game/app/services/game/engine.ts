@@ -123,6 +123,7 @@ import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
 import { stepFeats } from "./named/feats";
 import { chillAround, withNamed } from "./named/named";
 import { purseOf } from "./named/purse";
+import { stepRavens } from "./named/ravens";
 import { stepThrown } from "./named/thrown";
 import { powerWith } from "./named/using";
 import { stepWorkings } from "./named/workings";
@@ -591,6 +592,7 @@ export class Game {
 		stepVeil(this, FIXED_STEP);
 		stepFeats(this, FIXED_STEP);
 		chillAround(this);
+		stepRavens(this, FIXED_STEP);
 		if (this.hero.action.kind !== "fallen") {
 			stepAllies(this, FIXED_STEP);
 			for (let foe of this.room.foes) stepSign(this, foe);

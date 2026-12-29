@@ -71,6 +71,8 @@ interface SpellInHand {
 interface Released {
 	known: KnownSpell;
 	weave: Weave | null;
+	/** What multiplies its power for the spells before it. */
+	might: number;
 	brim: number;
 }
 
@@ -102,6 +104,8 @@ export interface SlotStatus {
 export interface Purse {
 	/** The mana a spell costs now, of all it would. */
 	priceOf(spell: SpellId, mana: number): number;
+	/** What multiplies the power of the next spell. */
+	readonly might: number;
 	/** The mana it could pay for from somewhere else. */
 	readonly lends: number;
 	/** Pays for some of it. */
@@ -109,7 +113,7 @@ export interface Purse {
 }
 
 /** The one that asks for all of the mana and lends none. */
-const PLAIN_PURSE: Purse = { priceOf: (_spell, mana) => mana, lends: 0, take: () => {} };
+const PLAIN_PURSE: Purse = { priceOf: (_spell, mana) => mana, might: 1, lends: 0, take: () => {} };
 
 /** The magic of one character. */
 export class Magic {
@@ -446,7 +450,12 @@ export class Magic {
 		let { cooldown } = statsAt(spell, level);
 		let { held } = SPELLBOOK[spell];
 		let weave = this.#weaveOf(spell);
-		let release = { known, weave, brim: Math.min(1, this.mana / this.#stats.mana) };
+		let release = {
+			known,
+			weave,
+			might: this.purse.might,
+			brim: Math.min(1, this.mana / this.#stats.mana),
+		};
 		this.#casts++;
 		this.#pay(this.#priceOf(known, weave) * (held?.least ?? 1));
 		this.#last = spell;
@@ -465,7 +474,7 @@ export class Magic {
 	/** Lets a spell out where the character aims. */
 	#release(
 		world: SpellWorld,
-		{ brim, known: { level, spell }, weave }: Released,
+		{ brim, known: { level, spell }, might, weave }: Released,
 		pointing: Pointing,
 	): Cast {
 		let { hero, room } = world;
@@ -482,6 +491,7 @@ export class Magic {
 				mightOf(this.#stats, spell) *
 				dark *
 				power *
+				might *
 				(weave?.power ?? 1),
 			effects: effectsAt(spell, level),
 			reached: new Set(),

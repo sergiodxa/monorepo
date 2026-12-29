@@ -1148,6 +1148,8 @@ export interface Progress {
 	cheats: CheatProgress;
 	/** Whether the smith already told the character what the gems are for. */
 	knowsGems: boolean;
+	/** The pieces of the sets of other gods found since the last one of their own. */
+	strayPieces: number;
 	/** What the player found out about the weaknesses of each species, by hitting them. */
 	findings: Finding[];
 	/** What the character has lived with the other adventurers of the Guild. */
@@ -1293,6 +1295,10 @@ export interface GameEvent extends Vector {
 		/** A foe turned to gold, one that dances, and the coins one that falls so leaves. */
 		| "gilded"
 		| "dancing"
+		/** A foe that froze, one the ravens have just pecked, and a blow a piece took for the character. */
+		| "frozen"
+		| "pecked"
+		| "guarding"
 		| "coins"
 		/** A foe a set holds in place, and the character taken away from whoever wounded them. */
 		| "bound"

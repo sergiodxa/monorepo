@@ -6,23 +6,31 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { GodId } from "~/app/services/game/types";
+
 import type { BodyAttire, FeetAttire, HeadAttire, Tones } from "./attire";
 
+import { coatOf } from "./coats";
 import { CROWNS, crownOf } from "./crowns";
-import { coatOf, DRAGON_BOOTS, DRAGON_COATS, DRAGON_HELMS } from "./dragons";
+import { DRAGON_BOOTS, DRAGON_COATS, DRAGON_HELMS } from "./dragons";
+import { GOD_COATS, GOD_SHOES } from "./god-coats";
+import { GOD_HEADS } from "./god-heads";
 import { HERO_BODIES, HERO_FEET, HERO_HANDS, HERO_HEADS } from "./heroes";
 
 /** The dragons whose helm belongs to a set, but the one whose helm had a name before its set. */
 type NewHelm = Exclude<keyof typeof DRAGON_HELMS, "fafnir">;
 
 /** A piece with a look of its own on the head. */
-export type HeadLook = keyof typeof HERO_HEADS | `${keyof typeof CROWNS | NewHelm}-head` | "fafnir";
+export type HeadLook =
+	| keyof typeof HERO_HEADS
+	| `${keyof typeof CROWNS | NewHelm | GodId}-head`
+	| "fafnir";
 
 /** A piece with a look of its own on the body. */
-export type BodyLook = keyof typeof HERO_BODIES | `${keyof typeof DRAGON_COATS}-body`;
+export type BodyLook = keyof typeof HERO_BODIES | `${keyof typeof DRAGON_COATS | GodId}-body`;
 
 /** A piece with a look of its own on the feet. */
-export type FeetLook = keyof typeof HERO_FEET | `${keyof typeof DRAGON_BOOTS}-feet`;
+export type FeetLook = keyof typeof HERO_FEET | `${keyof typeof DRAGON_BOOTS | GodId}-feet`;
 
 /** A pair of cestuses with colors of its own. */
 export type HandsLook = keyof typeof HERO_HANDS;
@@ -31,7 +39,9 @@ export type HandsLook = keyof typeof HERO_HANDS;
 export const HEADS = {
 	...HERO_HEADS,
 	...Object.fromEntries(
-		Object.entries(CROWNS).map(([king, shape]) => [`${king}-head`, crownOf(shape)] as const),
+		Object.entries({ ...CROWNS, ...GOD_HEADS }).map(
+			([who, shape]) => [`${who}-head`, crownOf(shape)] as const,
+		),
 	),
 	...Object.fromEntries(
 		Object.entries(DRAGON_HELMS).map(
@@ -45,8 +55,8 @@ export const HEADS = {
 export const BODIES = {
 	...HERO_BODIES,
 	...Object.fromEntries(
-		Object.entries(DRAGON_COATS).map(
-			([dragon, shape]) => [`${dragon}-body`, coatOf(shape)] as const,
+		Object.entries({ ...DRAGON_COATS, ...GOD_COATS }).map(
+			([who, shape]) => [`${who}-body`, coatOf(shape)] as const,
 		),
 	),
 } as Readonly<Record<BodyLook, BodyAttire>>;
@@ -55,7 +65,9 @@ export const BODIES = {
 export const FEET = {
 	...HERO_FEET,
 	...Object.fromEntries(
-		Object.entries(DRAGON_BOOTS).map(([dragon, boots]) => [`${dragon}-feet`, boots] as const),
+		Object.entries({ ...DRAGON_BOOTS, ...GOD_SHOES }).map(
+			([who, boots]) => [`${who}-feet`, boots] as const,
+		),
 	),
 } as Readonly<Record<FeetLook, FeetAttire>>;
 

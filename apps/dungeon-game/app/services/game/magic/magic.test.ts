@@ -107,6 +107,7 @@ class Arena implements SpellWorld {
 	earned = 0;
 	stamina = 0;
 	readonly threads = 0;
+	readonly returns = 0;
 	time = 0;
 	#god: GodId | null;
 

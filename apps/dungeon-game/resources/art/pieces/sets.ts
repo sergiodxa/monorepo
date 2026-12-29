@@ -11,16 +11,18 @@ import type { SetId, SetPart, SetMember } from "~/app/services/game/sets/kinds";
 import { pieceIn } from "~/app/services/game/sets/kinds";
 
 import type { FeetAttire } from "../attire/attire";
+import type { CoatShape } from "../attire/coats";
 import type { CrownShape } from "../attire/crowns";
-import type { CoatShape } from "../attire/dragons";
 import type { Drawing } from "../item";
 import type { Grid, Palette } from "../sprite";
 
 import { CROWNS, wholeOf } from "../attire/crowns";
 import { DRAGON_BOOTS, DRAGON_COATS, DRAGON_HELMS } from "../attire/dragons";
+import { GOD_COATS, GOD_SHOES } from "../attire/god-coats";
+import { GOD_HEADS } from "../attire/god-heads";
 import { EDGE, outline } from "../icon-lines";
 
-import { KING_JEWELS } from "./jewels";
+import { GOD_JEWELS, KING_JEWELS } from "./jewels";
 
 /** The pixels of an icon inside its outline. */
 const INSIDE = 14;
@@ -85,6 +87,40 @@ function bootsIcon({ edge, tones: [a, b, c] }: FeetAttire): Drawing {
 	return centered(BOOTS, { a, b, c, e: edge ?? a, E: edge ?? b });
 }
 
+/** A pair of sandals: the straps over the sole, in the color of their edge. */
+const SANDALS: Grid = [
+	"..e.......e...",
+	".eee.....eee..",
+	".e.e.....e.e..",
+	".eee.....eee..",
+	"aeeae...aeeae.",
+	"abebea..abebea",
+	"abbebb..abbebb",
+	"cccccc..cccccc",
+];
+
+/** The gods whose set has sandals, open and lighter than boots. */
+const BAREFOOT: ReadonlySet<FeetAttire> = new Set(
+	(["neith", "athena", "hermes", "shu", "pachamama", "illapa", "amaterasu"] as const).map(
+		(god) => GOD_SHOES[god],
+	),
+);
+
+/** The icon of what a god's set puts on the feet, with a wing at the heel for the one that has them. */
+function shoesIcon(shoes: FeetAttire): Drawing {
+	if (!BAREFOOT.has(shoes)) return bootsIcon(shoes);
+	let {
+		edge,
+		tones: [a, b, c],
+		wings,
+	} = shoes;
+	let grid = wings === undefined ? SANDALS : [...WINGS, ...SANDALS.slice(2)];
+	return centered(grid, { a, b, c, e: edge ?? a, ...(wings === undefined ? {} : { w: wings }) });
+}
+
+/** What the winged sandals have over their straps. */
+const WINGS: Grid = ["ww......ww....", "wwe.....wwe...", ".wwee....wwee."];
+
 /** The icons of some pieces, by the id of the set and the place each goes in. */
 function iconsOf<Shape>(
 	shapes: Readonly<Record<string, Shape>>,
@@ -101,4 +137,8 @@ export const SET_ICONS = Object.fromEntries([
 	...iconsOf(DRAGON_HELMS, "head", crownIcon),
 	...iconsOf(DRAGON_COATS, "body", coatIcon),
 	...iconsOf(DRAGON_BOOTS, "feet", bootsIcon),
+	...iconsOf(GOD_HEADS, "head", crownIcon),
+	...iconsOf(GOD_COATS, "body", coatIcon),
+	...iconsOf(GOD_SHOES, "feet", shoesIcon),
+	...iconsOf(GOD_JEWELS, "jewel", (drawing) => drawing),
 ]) as Readonly<Record<SetMember, Drawing>>;

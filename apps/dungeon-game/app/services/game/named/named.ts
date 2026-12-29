@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Ally } from "../allies/state";
 import type { DamageType } from "../damage";
 import type { Game } from "../engine";
 import type { GrowthEffects } from "../growth/effects";
@@ -15,9 +16,11 @@ import type { Equipment, Foe, Gear, Hand, Vector, WeaponItem } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
 import { callHelper } from "../allies/company";
+import { canRise } from "../allies/forms";
 import { PUSH, UNIQUE } from "../balance";
 import { mend } from "../casting";
 import { directionTo, FACINGS } from "../combat";
+import { isAnimal } from "../favors";
 import { TILE } from "../floor";
 import { isBoss } from "../foes/bosses";
 import { isLone } from "../foes/guardian";
@@ -27,6 +30,7 @@ import { isSteady, steadyAfter } from "../foes/traits";
 import { joinEffects } from "../gear";
 import { isDurable, isForSpells } from "../items";
 import { groundOf } from "../kings/placing";
+import { isEnchanted } from "../magic/boons";
 import { SPELLBOOK } from "../magic/spells";
 import { isBlocked } from "../movement";
 import { breathe, explode } from "../strikes";
@@ -34,14 +38,16 @@ import { hasRolled, isBehind } from "../trophies";
 import { SLOTS } from "../types";
 import { verdictOf } from "../weaknesses";
 import { isSoaked, push as shove, slow, stun } from "../weapons/effects";
+import { powerWith as mightWith } from "../weapons/hands";
 import { SAFE_GROUND } from "../world/groups";
 import { isLitRoom } from "../world/lit";
 
-import type { Answer, Around, Condition, Moment, NamedEdge, Scope } from "./powers";
+import type { Answer, Around, Condition, FallenAs, Moment, NamedEdge, Scope } from "./powers";
 import type { Leaves } from "./workings";
 
 import { closeWound, COUNTER_TIME, featsOf, isSecondArrow } from "./feats";
 import { noteCast } from "./purse";
+import { mark } from "./ravens";
 import { fling } from "./thrown";
 import { inUse, powerWith } from "./using";
 import { bind, leaveWorking } from "./workings";
@@ -82,6 +88,7 @@ export interface NamedStrike {
 	damage: DamageType | undefined;
 	direction: Vector;
 	isCharged?: boolean;
+	isHeavy?: boolean;
 	isFinisher?: boolean;
 	isOther?: boolean;
 	/** Whether it is part of the first swing or shot since the last spell. */
@@ -112,7 +119,9 @@ export interface NamedHit {
 	/** Seconds the foe turns to gold, and those it dances. */
 	gilds: number;
 	dances: number;
-	/** Seconds it cannot leave its place. */
+	/** Seconds it freezes, those it is marked and those it cannot leave its place. */
+	freezes: number;
+	marks: number;
 	binds: number;
 	/** What a foe thrown against another one does to it. */
 	flings: NonNullable<NamedEdge["flings"]> | null;
@@ -135,6 +144,8 @@ function plainHit(): NamedHit {
 		leaves: [],
 		gilds: 0,
 		dances: 0,
+		freezes: 0,
+		marks: 0,
 		binds: 0,
 		flings: null,
 		stamina: 0,
@@ -221,6 +232,14 @@ function meets(game: Game, foe: Foe, strike: NamedStrike, condition: Condition):
 			return strike.isCounter === true;
 		case "second":
 			return isSecondArrow(game, foe.id);
+		case "heavy":
+			return strike.isHeavy === true;
+		case "enchanted":
+			return isEnchanted(hero);
+		case "third":
+			return strike.reached === 3;
+		case "slowed":
+			return foe.slowed > 0;
 		case "owing":
 			return (mindOf(foe).cooldowns.get(OWES) ?? 0) > 0;
 		case "basic":
@@ -239,6 +258,8 @@ export function namedHit(game: Game, foe: Foe, strike: NamedStrike): NamedHit {
 			if (edge.every !== undefined && (hits === 0 || hits % edge.every !== 0)) continue;
 			if (edge.when?.some((one) => !meets(game, foe, strike, one)) === true) continue;
 			if (edge.beat !== undefined && ++featsOf(game.hero).beats % edge.beat !== 0) continue;
+			if (edge.insists !== undefined && !isInsistent(foe, edge.insists)) continue;
+			if (edge.rests !== undefined && !isRested(game, `${piece.id}/hit`, edge.rests)) continue;
 			let distance = Math.hypot(foe.x - game.hero.x, foe.y - game.hero.y);
 			addEdge(sum, edge, { hits, others: (strike.reached ?? 1) - 1, distance });
 			sum.power *= grownBy(edge.crowd, edge.crowd === undefined ? 0 : crowdOf(game, edge.crowd));
@@ -248,6 +269,24 @@ export function namedHit(game: Game, foe: Foe, strike: NamedStrike): NamedHit {
 		}
 	}
 	return sum;
+}
+
+/** The hits each foe has taken in the way a piece asks for. */
+const INSISTED = new WeakMap<Foe, number>();
+
+/** Counts one of those hits on a foe, and answers whether it is one of every few. */
+function isInsistent(foe: Foe, every: number): boolean {
+	let count = (INSISTED.get(foe) ?? 0) + 1;
+	INSISTED.set(foe, count % every);
+	return count === every;
+}
+
+/** Whether something that needs a rest is ready, which begins its next one. */
+function isRested({ hero }: Game, name: string, seconds: number): boolean {
+	let { rests } = featsOf(hero);
+	if ((rests.get(name) ?? 0) > 0) return false;
+	rests.set(name, seconds);
+	return true;
 }
 
 /** The foes awake around the character. */
@@ -288,6 +327,8 @@ function addEdge(
 	sum.flings = edge.flings ?? sum.flings;
 	sum.gilds = Math.max(sum.gilds, edge.gilds ?? 0);
 	sum.dances = Math.max(sum.dances, edge.dances ?? 0);
+	sum.freezes = Math.max(sum.freezes, edge.freezes ?? 0);
+	sum.marks = Math.max(sum.marks, edge.marks ?? 0);
 	sum.binds = Math.max(sum.binds, edge.binds ?? 0);
 	if (edge.around !== undefined) sum.arounds.push(edge.around);
 	if (edge.leaves !== undefined) sum.leaves.push(edge.leaves);
@@ -349,6 +390,8 @@ export function followHit(
 	if (flings !== null) fling(game, foe, { ...flings, damage, power: power * flings.share });
 	if (gilds > 0) hold(game, foe, "gilded", gilds);
 	if (dances > 0) hold(game, foe, "dancing", dances);
+	if (hit.freezes > 0) hold(game, foe, "frozen", hit.freezes);
+	if (hit.marks > 0) mark(foe, hit.marks);
 	if (hit.binds > 0) bind(game, foe, hit.binds);
 	for (let blast of blasts) {
 		let share = { damage: blast.damage ?? damage, power: power * blast.share };
@@ -367,12 +410,17 @@ function leaveBehind(
 	let feats = featsOf(game.hero);
 	if (about.swing !== undefined && feats.placed === about.swing) return;
 	feats.placed = about.swing ?? null;
-	let way = direction ?? directionTo(game.hero, foe);
-	for (let left of leaves) leaveWorking(game, left, { at: foe, power, way });
+	let { hero } = game;
+	let toFoe = direction ?? directionTo(hero, foe);
+	for (let left of leaves) {
+		let from =
+			left.isAhead === true ? { at: hero, way: FACINGS[hero.facing] } : { at: foe, way: toFoe };
+		leaveWorking(game, left, { ...from, power });
+	}
 }
 
-/** Has a common foe stand in gold, or dance, for some seconds. */
-function hold(game: Game, foe: Foe, how: "dancing" | "gilded", seconds: number): void {
+/** Has a common foe stand in gold, dance or freeze for some seconds. */
+function hold(game: Game, foe: Foe, how: "dancing" | "frozen" | "gilded", seconds: number): void {
 	if (isBeaten(foe) || isGreat(foe) || isSteady(foe)) return;
 	stun(foe, seconds);
 	steadyAfter(foe, seconds);
@@ -462,6 +510,10 @@ interface Happening {
 	power?: number;
 	/** The way it went. */
 	way?: Vector;
+	/** How the foe fell. */
+	fallen?: Readonly<Record<FallenAs, boolean>>;
+	/** The ally that was called. */
+	ally?: Ally;
 }
 
 /** Tells the pieces in use that something happened, and does what they answer. */
@@ -474,17 +526,20 @@ export function happen(game: Game, moment: Moment, about: Happening = {}): void 
 			let isBySpell = harm === "fire" || harm === "ally";
 			if (!isWith({ harm: isBySpell ? "spell" : harm, weapon }, piece)) continue;
 		}
-		if (answer.rests !== undefined) {
-			let { rests } = featsOf(game.hero);
-			if ((rests.get(piece.id) ?? 0) > 0) continue;
-			rests.set(piece.id, answer.rests);
-		}
+		if (answer.when !== undefined && about.fallen?.[answer.when] !== true) continue;
+		let { hits } = game.hero.combo;
+		if (answer.hits !== undefined && (hits === 0 || hits % answer.hits !== 0)) continue;
+		if (answer.rests !== undefined && !isRested(game, piece.id, answer.rests)) continue;
 		give(game, answer, about);
 	}
 }
 
 /** Does what a piece answers to a moment. */
-function give(game: Game, answer: Answer, { at, foe, power = 0, way }: Happening): void {
+function give(
+	game: Game,
+	answer: Answer,
+	{ ally: called, at, foe, power = 0, way }: Happening,
+): void {
 	let { hero } = game;
 	let {
 		around,
@@ -493,13 +548,16 @@ function give(game: Game, answer: Answer, { at, foe, power = 0, way }: Happening
 		closes,
 		coins,
 		counters = false,
+		cubs,
 		eases = 0,
 		escapes = 0,
 		feeds = 0,
 		heals = false,
+		isBehind = false,
 		leaves,
 		mana = 0,
 		mends = 0,
+		raises,
 		safe = 0,
 		stamina = 0,
 	} = answer;
@@ -515,11 +573,17 @@ function give(game: Game, answer: Answer, { at, foe, power = 0, way }: Happening
 		if (ally.mate === null) ally.life = Math.min(1, ally.life + feeds);
 	}
 	if (mends > 0) mendGear(game.progress.gear, mends);
-	if (around !== undefined) reachAround(game, at ?? hero, around);
+	let where = at ?? foe ?? hero;
+	if (around !== undefined) reachAround(game, where, around);
 	if (leaves !== undefined) {
-		leaveWorking(game, leaves, { at: at ?? hero, power, way: way ?? FACINGS[hero.facing] });
+		let own = power > 0 ? power : mightWith(game, "right", 1);
+		leaveWorking(game, leaves, { at: where, power: own, way: way ?? FACINGS[hero.facing] });
 	}
-	if (calls !== undefined) callHelper(game, calls);
+	if (calls !== undefined) callHelper(game, calls, isBehind ? { x: hero.x, y: hero.y } : undefined);
+	if (cubs !== undefined && called !== undefined && isAnimal(called)) {
+		callHelper(game, { ...cubs, kind: called.kind, isCub: true });
+	}
+	if (raises !== undefined && foe !== undefined) raise(game, foe, raises);
 	if (escapes > 0) escape(game, escapes);
 	if (coins !== undefined && foe !== undefined && ++feats.unpaid % coins.every === 0) {
 		leaveCoins(game, foe, coins);
@@ -527,6 +591,16 @@ function give(game: Game, answer: Answer, { at, foe, power = 0, way }: Happening
 	if (burst !== undefined && foe !== undefined && power > 0) {
 		explode(game, foe, { damage: burst.damage, power: power * burst.share });
 	}
+}
+
+/** Has a foe that fell get up as an ally, one of every few of those that can. */
+function raise(
+	game: Game,
+	{ species, x, y }: Foe,
+	{ every, ...how }: NonNullable<Answer["raises"]>,
+): void {
+	if (!canRise(species) || ++featsOf(game.hero).unraised % every !== 0) return;
+	callHelper(game, { ...how, kind: "raised", species }, { x, y });
 }
 
 /** Takes the character to the free place of the room farthest from the foes and from where they stood. */
@@ -579,11 +653,21 @@ export function isFirmFooted({ progress }: Game): boolean {
 }
 
 /** Has a piece stop a wound, when there is one ready for it, and answers whether it did. */
-export function isGuarded({ hero, progress }: Game): boolean {
-	let guard = inUse(progress.gear).find(({ power }) => power.guards !== undefined);
-	if (guard === undefined || (hero.unguarded ?? 0) > 0) return false;
-	hero.unguarded = guard.power.guards!;
+export function isGuarded(game: Game): boolean {
+	let { hero, progress } = game;
+	let guard = guardReady(game);
+	if (guard === null) return false;
+	hero.unguarded = guard;
+	if (powerWith(progress.gear, "stands") !== null) game.emit("guarding", hero);
+	happen(game, "guarded");
 	return true;
+}
+
+/** The seconds a piece will need to stop another wound once it stops the next one, or null while none is ready. */
+export function guardReady({ hero, progress }: Game): number | null {
+	let stands = powerWith(progress.gear, "stands") ?? 0;
+	if ((hero.unguarded ?? 0) > 0 || (hero.firm ?? 0) < stands) return null;
+	return powerWith(progress.gear, "guards");
 }
 
 /** What ails the character from a hit or a place, with the seconds the pieces in use leave of it. */

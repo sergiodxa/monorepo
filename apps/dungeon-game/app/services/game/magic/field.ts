@@ -122,6 +122,8 @@ export interface SpellWorld {
 	): void;
 	/** How many foes a bolt goes through by what the character holds. */
 	readonly threads: number;
+	/** The share of its power with which the last leap of lightning comes back, or zero when it does not. */
+	readonly returns: number;
 	/** A number from 0 up to 1, which decides whether a spell echoes. */
 	random(): number;
 	/** Gives stamina back to the character, up to all of it. */

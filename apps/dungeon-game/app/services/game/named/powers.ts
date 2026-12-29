@@ -62,7 +62,18 @@ export type Condition =
 	/** The hit is of the first swing after a well-timed block. */
 	| "countering"
 	/** It is the second arrow in a row on the same foe. */
-	| "second";
+	| "second"
+	/** It is a charged attack, the last of a chain or the slow one of a large weapon. */
+	| "heavy"
+	/** The weapon is enchanted. */
+	| "enchanted"
+	/** The foe is the third the same swing reaches. */
+	| "third"
+	/** The foe is slowed. */
+	| "slowed";
+
+/** How a foe fell: before it noticed, on fire, poisoned, or to light. */
+export type FallenAs = "unseen" | "burning" | "poisoned" | "lit";
 
 /**
  * What a hit has to be made with: the piece itself, any weapon, a spell, an ally, or anything the character
@@ -92,6 +103,10 @@ export interface NamedEdge {
 	rushing?: { each: number; most: number; every: number };
 	/** The hit it goes with, of all that meet its conditions: one of this many. */
 	beat?: number;
+	/** The hit it goes with, of those the same foe takes while they meet its conditions: every one of this many. */
+	insists?: number;
+	/** Seconds until it can go with another hit. */
+	rests?: number;
 	/** What it does to the foes around the one it reached, itself too. */
 	around?: Around;
 	/** What it leaves on the floor, where the foe is and along the way of the hit. */
@@ -100,6 +115,10 @@ export interface NamedEdge {
 	gilds?: number;
 	/** Seconds the foe dances. */
 	dances?: number;
+	/** Seconds the foe stands frozen. */
+	freezes?: number;
+	/** Seconds the foe is marked, for the ravens to know it. */
+	marks?: number;
 	/** Seconds the foe cannot leave the place it stands on. */
 	binds?: number;
 	/** What the foe does to the ones it is thrown against, for some seconds: the share of the hit, from how close. */
@@ -137,6 +156,10 @@ export interface Around {
 
 /** What follows from something that happened. */
 export interface Answer {
+	/** How the foe has to have fallen. */
+	when?: FallenAs;
+	/** The hits in a row it takes. */
+	hits?: number;
 	stamina?: number;
 	mana?: number;
 	/** Seconds nothing can hurt the character for. */
@@ -158,6 +181,12 @@ export interface Answer {
 	leaves?: Leaves;
 	/** An ally that comes for some seconds, as strong as its spell at a level, besides the ones the spells call. */
 	calls?: { kind: AllyKind; species?: FoeSpecies; seconds: number; level: number };
+	/** Whether whoever comes stands where the character is, as a copy they leave behind. */
+	isBehind?: boolean;
+	/** The foe that fell gets up on the side of the character, one of every few. */
+	raises?: { every: number; seconds: number; level: number };
+	/** A cub of the animal that was called, for some seconds and as strong as its spell at a level. */
+	cubs?: { seconds: number; level: number };
 	/** Takes the character to the other side of the room, out of harm for these seconds. */
 	escapes?: number;
 	/** The coins one of every few foes that fall leaves: some, and more on each floor. */
@@ -178,7 +207,13 @@ export type Moment =
 	| "evade"
 	| "wound"
 	| "ally-called"
-	| "ally-fell";
+	| "ally-fell"
+	/** A hit in a row landed. */
+	| "combo"
+	/** A foe was pushed against something solid. */
+	| "slam"
+	/** A piece stopped a wound. */
+	| "guarded";
 
 /** Everything a piece with a name does. */
 export interface NamedPower {
@@ -217,6 +252,14 @@ export interface NamedPower {
 	isSteady?: boolean;
 	/** Seconds it needs before it stops another wound. */
 	guards?: number;
+	/** Seconds the character has to hold their ground for it to stop one. */
+	stands?: number;
+	/** Two ravens that peck a marked foe: the seconds between two pecks, and the share of the character's power each has. */
+	ravens?: { every: number; share: number; reach: number };
+	/** The share of its power with which the last leap of lightning comes back to the first foe. */
+	returns?: number;
+	/** What multiplies the spell after some different ones in a row, which costs no mana. */
+	weaves?: { spells: number; power: number };
 	/** The share of the time that what ails the character lasts. */
 	ailing?: number;
 	/** Seconds a foe freezes when it first sees the character. */

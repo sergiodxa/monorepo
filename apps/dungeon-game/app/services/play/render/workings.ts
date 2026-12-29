@@ -80,15 +80,22 @@ function drawCrack({ context }: Brush, working: Working): void {
 	context.restore();
 }
 
+/** The wave of a blow, from its edge to its back. */
+const STEEL = ["#ffffff", "#a8f0b0", "#3c9058"] as const;
+
 /** Draws a wave as wide as it reaches, curved toward where it runs, with foam that breaks at its edge. */
-function drawWave({ context }: Brush, working: Working): void {
+function drawWave(
+	{ context }: Brush,
+	working: Working,
+	colors: ReadonlyArray<string> = WATER,
+): void {
 	let { leaves, time, way, x, y } = working;
 	context.save();
 	context.globalAlpha = opacityOf(working);
 	for (let across = -leaves.radius; across <= leaves.radius; across++) {
 		let bend = (across / leaves.radius) ** 2 * leaves.radius * 0.7;
 		let foam = Math.sin(across * 0.9 + time * 22);
-		for (let [index, color] of [...WATER.entries()].reverse()) {
+		for (let [index, color] of [...colors.entries()].reverse()) {
 			let back = bend + index * 3 - (index === 0 ? Math.max(0, foam) : 0);
 			let at = { x: x - way.x * back - way.y * across, y: y - way.y * back + way.x * across };
 			context.fillStyle = color;
@@ -143,6 +150,11 @@ function drawSprouts({ context }: Brush, working: Working): void {
 	context.restore();
 }
 
+/** Draws one of the marks of a blow as wide as what a power leaves reaches. */
+function drawBlow(brush: Brush, name: string, { leaves, time, x, y }: Working): void {
+	drawEffectAt(brush, name, { x, y }, { time, size: leaves.radius / BLOW_RADIUS });
+}
+
 /** The bursts of a breath, the seconds between each and the next, and those each one burns. */
 const BREATH = { bursts: 6, apart: 0.09, burns: 0.28 } as const;
 
@@ -159,6 +171,124 @@ function drawBreath(brush: Brush, { leaves, time, way, x, y }: Working): void {
 	}
 }
 
+/** The light of a bolt that falls, from its heart to its edge. */
+const BOLT = [
+	["#ffd84c", 3],
+	["#fff8c8", 1],
+] as const;
+
+/** Draws a bolt that falls from above on a place, broken in another way each instant. */
+function drawBolt({ context }: Brush, working: Working): void {
+	let { time, x, y } = working;
+	let shape = Math.floor(time * 16);
+	let bendAt = (joint: number) => (joint === 0 ? 0 : Math.sin(joint * 3.7 + shape * 2.1) * 8);
+	context.save();
+	context.globalAlpha = Math.min(1, (working.leaves.lasts - time) * 8);
+	for (let [color, wide] of BOLT) {
+		context.fillStyle = color;
+		for (let up = 0; up < 80; up++) {
+			let joint = Math.floor(up / 9);
+			let share = (up % 9) / 9;
+			let across = x + bendAt(joint) * (1 - share) + bendAt(joint + 1) * share;
+			context.fillRect(snap(across - wide / 2), snap(y - up), wide, 1);
+		}
+		drawRim(context, { x, y }, 5 + time * 50 + wide, shape);
+	}
+	context.restore();
+}
+
+/** The light of a flash and the air of a gust, from the inside out. */
+const SUN = ["#ffffff", "#ffe48c", "#ffa850"] as const;
+const AIR = ["#ffffff", "#c0ecff", "#74b8e8"] as const;
+
+/** Draws rays that leave a place at once and fade as they go. */
+function drawFlash({ context }: Brush, { leaves, time, x, y }: Working): void {
+	let share = Math.min(1, time / leaves.lasts);
+	context.save();
+	context.globalAlpha = 1 - share * 0.8;
+	for (let ray = 0; ray < 16; ray++) {
+		let turn = (ray / 16) * Math.PI * 2;
+		let long = leaves.radius * share * (ray % 2 === 0 ? 1 : 0.65);
+		for (let along = long * 0.45; along < long; along += 2) {
+			context.fillStyle = SUN[Math.min(2, Math.floor((along / leaves.radius) * 3))]!;
+			context.fillRect(
+				snap(x + Math.cos(turn) * along) - 1,
+				snap(y - 8 + Math.sin(turn) * along * 0.8) - 1,
+				2,
+				2,
+			);
+		}
+	}
+	context.restore();
+}
+
+/** Draws a gust that opens in rings around a place, each behind the last one. */
+function drawGust({ context }: Brush, { leaves, time, x, y }: Working): void {
+	let share = Math.min(1, time / leaves.lasts);
+	context.save();
+	context.globalAlpha = 1 - share * 0.7;
+	for (let [behind, color] of AIR.entries()) {
+		let far = leaves.radius * (0.25 + 0.75 * share) - behind * 6;
+		if (far <= 2) continue;
+		context.fillStyle = color;
+		drawRim(context, { x, y: y - 4 }, far, share * 2 + behind);
+	}
+	context.restore();
+}
+
+/** The sparks of a forge, from the hottest. */
+const SPARKS = ["#fffbd8", "#ffc048", "#f06428"] as const;
+
+/** Draws sparks that jump from a blow and fall. */
+function drawSparks({ context }: Brush, { leaves, time, x, y }: Working): void {
+	let share = Math.min(1, time / leaves.lasts);
+	context.save();
+	context.globalAlpha = 1 - share * 0.5;
+	for (let spark = 0; spark < 20; spark++) {
+		let turn = spark * 2.4;
+		let far = leaves.radius * share * (0.55 + (spark % 4) * 0.15);
+		let rise = 9 + Math.sin(share * Math.PI) * 7;
+		context.fillStyle = SPARKS[spark % 3]!;
+		let size = spark % 3 < 2 && share < 0.7 ? 2 : 1;
+		context.fillRect(
+			snap(x + Math.cos(turn) * far),
+			snap(y - rise + Math.sin(turn) * far * 0.8),
+			size,
+			size,
+		);
+	}
+	context.restore();
+}
+
+/** The stone that comes up: its edge, its light side and its shade. */
+const STONE = ["#1c1418", "#c09870", "#7c5840"] as const;
+
+/** Draws stones that come up in a ring around a place and sink again. */
+function drawStones({ context }: Brush, { leaves, time, x, y }: Working): void {
+	let up = Math.sin(Math.min(1, time / leaves.lasts) * Math.PI);
+	let stones = Array.from({ length: 11 }, (_, stone) => {
+		let turn = (stone / 11) * Math.PI * 2;
+		let far = leaves.radius * 0.72;
+		let tall = Math.round((8 + (stone % 3) * 3) * Math.min(1, up * 1.6));
+		return { x: x + Math.cos(turn) * far, y: y + Math.sin(turn) * far * 0.75, tall };
+	}).sort((one, other) => one.y - other.y);
+	context.save();
+	for (let { tall, x: left, y: foot } of stones) {
+		for (let row = 0; row < tall; row++) {
+			let half = 1 + Math.min(3, Math.floor(row / 2));
+			let top = snap(foot) - tall + row;
+			context.fillStyle = STONE[0];
+			context.fillRect(snap(left) - half - 1, top, half * 2 + 2, 1);
+			if (row === 0) continue;
+			context.fillStyle = STONE[1];
+			context.fillRect(snap(left) - half, top, half, 1);
+			context.fillStyle = STONE[2];
+			context.fillRect(snap(left), top, half, 1);
+		}
+	}
+	context.restore();
+}
+
 /** What the powers left in the room, each to draw at its turn. */
 export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
 	return game.workings.map((working): Standing => {
@@ -172,6 +302,22 @@ export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
 				return { y: FLOOR, draw: () => drawCrack(brush, working) };
 			case "wave":
 				return { y, draw: () => drawWave(brush, working) };
+			case "gale":
+				return { y, draw: () => drawWave(brush, working, STEEL) };
+			case "blaze":
+				return { y: y + 1, draw: () => drawBlow(brush, "blow/burst", working) };
+			case "miasma":
+				return { y: y + 1, draw: () => drawBlow(brush, "blow/venom", working) };
+			case "bolt":
+				return { y: y + 1, draw: () => drawBolt(brush, working) };
+			case "flash":
+				return { y: y + 1, draw: () => drawFlash(brush, working) };
+			case "gust":
+				return { y: y + 1, draw: () => drawGust(brush, working) };
+			case "sparks":
+				return { y: y + 1, draw: () => drawSparks(brush, working) };
+			case "stones":
+				return { y, draw: () => drawStones(brush, working) };
 			case "splash":
 				return { y: FLOOR, draw: () => drawSplash(brush, working) };
 			case "sprouts":

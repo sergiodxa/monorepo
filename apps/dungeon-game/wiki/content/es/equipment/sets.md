@@ -3,6 +3,7 @@ title: Conjuntos
 aliases:
   - Conjunto
   - Pieza de conjunto
+  - Conjuntos de los dioses
   - Conjuntos de los reyes
   - Conjuntos de los dragones
 icon: /images/items/goblin-king-head.png
@@ -18,9 +19,19 @@ En el inventario, **Conjuntos** muestra los que empezaste: las piezas que tenés
 
 ## Cómo encontrarlos
 
-Solo caen del enemigo al que pertenecen, nunca de un cofre, y ninguna tienda los vende.
+Solo caen de los enemigos, nunca de un cofre, y ninguna tienda los vende. Las piezas de un rey o de un dragón las deja quien las lleva. Las de los dioses las puede dejar cualquiera.
 
 Una pieza que tenés no vuelve a caer, la guardes donde la guardes. Si perdés una para siempre, puede caer otra vez.
+
+## De los dioses
+
+Algo para la cabeza, el cuerpo y los pies, y un anillo o un amuleto: ocupan todo menos las manos. Hay uno por cada dios, y lo puede llevar quien siga a cualquier otro. **Su poder se suma a la bendición que ya tenés.**
+
+Desde el piso {{sets.GOD_DROPS.from}}, cualquier enemigo puede dejar una pieza cuando cae. Es raro, y los fuertes lo hacen más seguido. Las de tu dios son {{sets.GOD_DROPS.own}} veces más probables que las de cualquier otro, y después de {{sets.GOD_DROPS.strays}} seguidas de otros dioses la próxima es siempre del tuyo. Completar el de tu dios lleva unos cincuenta pisos, si no dejás ningún enemigo en pie.
+
+Los enemigos que alguien llamó y los de una [[places/rooms|horda]] no dejan ninguna.
+
+{{table god-sets}}
 
 ## De los reyes
 

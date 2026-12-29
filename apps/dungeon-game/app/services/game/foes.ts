@@ -272,6 +272,7 @@ function fade(foe: Foe, seconds: number): void {
 	mind.lost = Math.max(0, mind.lost - seconds);
 	mind.gilded = Math.max(0, mind.gilded - seconds);
 	mind.dancing = Math.max(0, mind.dancing - seconds);
+	mind.frozen = Math.max(0, mind.frozen - seconds);
 	mind.bound = Math.max(0, mind.bound - seconds);
 	comeRound(foe, seconds);
 	calm(foe, seconds);

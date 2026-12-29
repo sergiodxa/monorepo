@@ -8,6 +8,7 @@
 
 import type { NamedDragon } from "../foes/named-dragons";
 import type { KingSpecies } from "../kings/kinds";
+import type { GodId } from "../types";
 
 import { NAMED_DRAGONS } from "../foes/named-dragons";
 import { KINGS } from "../kings/kinds";
@@ -33,8 +34,33 @@ const KING_JEWELS: Readonly<Record<KingSpecies, "ring" | "amulet">> = {
 	"oni-king": "amulet",
 };
 
+/** What the jewel of each god is, in the order of the gods. */
+const GOD_JEWELS: Readonly<Record<GodId, "ring" | "amulet">> = {
+	tyr: "ring",
+	neith: "amulet",
+	kagutsuchi: "amulet",
+	athena: "amulet",
+	thor: "amulet",
+	hermes: "amulet",
+	pollux: "ring",
+	skadi: "amulet",
+	illapa: "amulet",
+	hecate: "amulet",
+	shu: "ring",
+	pachamama: "amulet",
+	amaterasu: "amulet",
+	morrigan: "ring",
+	hades: "amulet",
+	ogun: "ring",
+	cernunnos: "ring",
+	odin: "amulet",
+	loki: "ring",
+	hephaestus: "ring",
+	poseidon: "amulet",
+};
+
 /** One of the sets, which goes by the name of whoever it belongs to. */
-export type SetId = KingSpecies | DragonSet;
+export type SetId = KingSpecies | DragonSet | GodId;
 
 /** A dragon with a set: the ones that guard the stairs of the Abyss. */
 export type DragonSet = NamedDragon | "fafnir";
@@ -46,7 +72,8 @@ const OLD_HELM = "fafnir";
 export type SetPieceId =
 	| `${KingSpecies}-${"head" | "jewel"}`
 	| `${NamedDragon}-head`
-	| `${DragonSet}-${"body" | "feet"}`;
+	| `${DragonSet}-${"body" | "feet"}`
+	| `${GodId}-${SetPart}`;
 
 /** The name of anything a set is made of. */
 export type SetMember = SetPieceId | typeof OLD_HELM;
@@ -54,12 +81,20 @@ export type SetMember = SetPieceId | typeof OLD_HELM;
 /** The dragons with a set. */
 export const DRAGON_SETS: ReadonlyArray<DragonSet> = [...NAMED_DRAGONS, "fafnir"];
 
+/** The gods, every one with a set. */
+export const GOD_SETS = Object.keys(GOD_JEWELS) as unknown as ReadonlyArray<GodId>;
+
 /** Every set, in the order the menus and the wiki show them, a new one always at the end of its group. */
-export const SETS: ReadonlyArray<SetId> = [...KINGS, ...DRAGON_SETS];
+export const SETS: ReadonlyArray<SetId> = [...KINGS, ...DRAGON_SETS, ...GOD_SETS];
 
 /** Whether a set belongs to a dragon. */
 export function isDragonSet(set: string): set is DragonSet {
 	return (DRAGON_SETS as ReadonlyArray<string>).includes(set);
+}
+
+/** Whether a set belongs to a god. */
+export function isGodSet(set: string): set is GodId {
+	return set in GOD_JEWELS;
 }
 
 /** Whether somebody has a set of their own. */
@@ -69,6 +104,7 @@ export function isSetId(name: string): name is SetId {
 
 /** The places a set fills, from the head down. */
 export function partsOf(set: SetId): ReadonlyArray<SetPart> {
+	if (isGodSet(set)) return ["head", "body", "feet", "jewel"];
 	return isDragonSet(set) ? ["head", "body", "feet"] : ["head", "jewel"];
 }
 
@@ -90,6 +126,7 @@ export const SET_PIECES: ReadonlyArray<SetPieceId> = SETS.flatMap(piecesOf).filt
 
 /** What the jewel of a set is worn as. */
 export function jewelOf(set: SetId): "ring" | "amulet" {
+	if (isGodSet(set)) return GOD_JEWELS[set];
 	return isDragonSet(set) ? "ring" : KING_JEWELS[set];
 }
 

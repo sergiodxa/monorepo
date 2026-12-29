@@ -41,6 +41,12 @@ export interface Feats {
 	rests: Map<string, number>;
 	/** The foes that fell without coins since the last that left some. */
 	unpaid: number;
+	/** The foes that fell since the last that got up again. */
+	unraised: number;
+	/** The last spells, each different from the ones before it. */
+	woven: SpellId[];
+	/** Seconds until the next peck of the ravens, and how many there were. */
+	ravens: { next: number; pecks: number };
 }
 
 /** What the powers remember of the character, which begins empty. */
@@ -58,6 +64,9 @@ export function featsOf(hero: Hero): Feats {
 		placed: null,
 		rests: new Map(),
 		unpaid: 0,
+		unraised: 0,
+		woven: [],
+		ravens: { next: 0, pecks: 0 },
 	};
 	return hero.feats;
 }

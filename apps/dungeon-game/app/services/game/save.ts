@@ -306,6 +306,7 @@ const PROGRESS = s.object({
 	growth: GROWTH,
 	cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
 	knowsGems: s.defaulted(s.boolean(), false),
+	strayPieces: s.defaulted(s.number(), 0),
 	findings: s.defaulted(FINDINGS_SCHEMA, noFindings),
 	guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
 	company: s.defaulted(COMPANY_SCHEMA, noCompany),

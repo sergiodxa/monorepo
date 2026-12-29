@@ -106,13 +106,16 @@ const VEILED = 0.38;
 /** How high over its place an ally that comes from the air appears, in units. */
 const FALLS = 90;
 
+/** The size of a cub beside whoever it was born of. */
+const CUB = 0.6;
+
 /** Draws an ally, or the part of it that is already out of the ground. */
 function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
 	let { context } = brush;
 	let { action, kind, x, y } = ally;
 	let { comesFrom = "ground", draw, shadow, tall } = ALLY_DRAWINGS[kind];
 	let share = action.kind === "rise" ? Math.min(1, action.time / ALLY_TIMES.rise) : 1;
-	if (!isInHiding(ally)) castShadow(brush, x, y, shadow * share);
+	if (!isInHiding(ally)) castShadow(brush, x, y, shadow * share * (ally.isCub === true ? CUB : 1));
 	context.save();
 	if (isInHiding(ally)) context.globalAlpha = VEILED;
 	if (share < 1 && comesFrom === "air") context.translate(0, -snap((1 - share) ** 2 * FALLS));
@@ -121,6 +124,11 @@ function drawAlly(brush: Brush, scene: Scene, ally: Ally): void {
 		context.rect(snap(x) - 40, snap(y) - 60, 80, 61);
 		context.clip();
 		context.translate(0, snap((1 - share) ** 2 * tall));
+	}
+	if (ally.isCub === true) {
+		context.translate(snap(x), snap(y));
+		context.scale(CUB, CUB);
+		context.translate(-snap(x), -snap(y));
 	}
 	draw(brush, scene, ally);
 	context.restore();

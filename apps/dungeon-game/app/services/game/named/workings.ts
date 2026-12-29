@@ -21,7 +21,21 @@ import { hurt } from "../strikes";
 import { leave, stun } from "../weapons/effects";
 
 /** What each one looks like. */
-export type WorkingKind = "puddle" | "crack" | "wave" | "splash" | "sprouts" | "breath";
+export type WorkingKind =
+	| "puddle"
+	| "crack"
+	| "wave"
+	| "splash"
+	| "sprouts"
+	| "breath"
+	| "bolt"
+	| "blaze"
+	| "miasma"
+	| "flash"
+	| "gust"
+	| "stones"
+	| "sparks"
+	| "gale";
 
 /** The numbers of what a power leaves. */
 export interface Leaves {
@@ -45,6 +59,8 @@ export interface Leaves {
 	stun?: number;
 	/** Seconds it holds the feet of a foe. */
 	binds?: number;
+	/** Whether it begins at the character and goes where they look. */
+	isAhead?: boolean;
 }
 
 /** One of them in a room. */

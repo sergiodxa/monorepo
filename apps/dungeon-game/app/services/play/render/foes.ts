@@ -207,8 +207,9 @@ function drawRoused({ context }: Brush, foe: Foe, time: number): void {
 }
 
 /** The color a foe of the first floors takes from what slows, poisons or soaks it, or from being stone. */
-function tintOf(foe: Foe): "gilded" | "slowed" | "poisoned" | "soaked" | "stone" | null {
+function tintOf(foe: Foe): "frozen" | "gilded" | "slowed" | "poisoned" | "soaked" | "stone" | null {
 	if ((foe.mind?.gilded ?? 0) > 0) return "gilded";
+	if ((foe.mind?.frozen ?? 0) > 0) return "frozen";
 	if (isStone(foe)) return "stone";
 	if (foe.slowed > 0) return "slowed";
 	if (foe.poisoned > 0) return "poisoned";

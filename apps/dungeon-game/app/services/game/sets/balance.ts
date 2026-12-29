@@ -6,6 +6,7 @@
  */
 
 import type { NamedPower } from "../named/powers";
+import type { GodId } from "../types";
 
 /** The gems a king or a dragon leaves in place of a piece once the character has its whole set. */
 export const SET_GEMS = 2;
@@ -73,6 +74,162 @@ export const KING_POWERS = {
 		},
 	},
 } as const satisfies Readonly<Record<string, NamedPower>>;
+
+/**
+ * The pieces of the gods: the floor they begin to fall on, the chance of a common foe and of a harder one, how many
+ * times likelier the character's own god is than any other, and the pieces of others before one of theirs is sure.
+ */
+export const GOD_DROPS = {
+	from: 10,
+	chance: { common: 0.006, strong: 0.025 },
+	own: 3,
+	strays: 8,
+} as const;
+
+/** What each set of a god does, whoever the character follows. */
+export const GOD_POWERS = {
+	tyr: {
+		edges: [{ scope: "weapons", when: ["countering"], around: { radius: 2, stun: 1.5 } }],
+		on: { parry: { counters: true }, block: { counters: true } },
+	},
+	neith: { on: { kill: { when: "unseen", around: { radius: Infinity, blind: 4 } } } },
+	kagutsuchi: {
+		on: {
+			kill: {
+				when: "burning",
+				leaves: {
+					kind: "blaze",
+					lasts: 0.45,
+					radius: 38,
+					share: 0.6,
+					damage: "fire",
+					effects: { burn: 3 },
+				},
+			},
+		},
+	},
+	athena: { guards: 10, stands: 0.6 },
+	thor: {
+		edges: [
+			{
+				scope: "weapons",
+				when: ["heavy", "open"],
+				leaves: { kind: "bolt", lasts: 0.35, radius: 26, share: 0.6, damage: "lightning" },
+			},
+		],
+	},
+	hermes: {
+		on: {
+			evade: { calls: { kind: "decoy", seconds: 4, level: 1 }, isBehind: true, rests: 6 },
+		},
+	},
+	pollux: {
+		on: { combo: { hits: 10, calls: { kind: "castor", seconds: 8, level: 6 }, rests: 16 } },
+	},
+	skadi: { edges: [{ scope: "all", when: ["slowed"], insists: 4, freezes: 1.8 }] },
+	illapa: { returns: 0.5 },
+	hecate: { weaves: { spells: 3, power: 1.5 } },
+	shu: {
+		on: {
+			slam: {
+				leaves: {
+					kind: "gust",
+					lasts: 0.35,
+					radius: 44,
+					share: 0.6,
+					damage: "wind",
+					effects: { push: 0.5 },
+				},
+			},
+		},
+	},
+	pachamama: {
+		on: {
+			block: {
+				rests: 1.5,
+				leaves: {
+					kind: "stones",
+					lasts: 0.6,
+					radius: 40,
+					share: 0.8,
+					damage: "earth",
+					effects: { push: 0.4 },
+				},
+			},
+		},
+	},
+	amaterasu: {
+		on: {
+			kill: {
+				when: "lit",
+				around: { radius: 100, blind: 3 },
+				leaves: { kind: "flash", lasts: 0.4, radius: 60 },
+			},
+		},
+	},
+	morrigan: {
+		on: {
+			kill: {
+				when: "poisoned",
+				leaves: { kind: "miasma", lasts: 0.8, radius: 54, effects: { poison: 6 } },
+			},
+		},
+	},
+	hades: { on: { kill: { raises: { every: 4, seconds: 18, level: 6 } } } },
+	ogun: {
+		edges: [
+			{
+				scope: "weapons",
+				when: ["third"],
+				leaves: {
+					kind: "gale",
+					lasts: 0.6,
+					radius: 22,
+					speed: 210,
+					share: 0.6,
+					isAhead: true,
+				},
+			},
+		],
+	},
+	cernunnos: { on: { "ally-called": { cubs: { seconds: 40, level: 3 } } } },
+	odin: {
+		edges: [{ scope: "all", marks: 6 }],
+		ravens: { every: 1.1, share: 0.35, reach: 170 },
+	},
+	loki: {
+		guards: 40,
+		on: { guarded: { calls: { kind: "decoy", seconds: 3, level: 1 }, isBehind: true } },
+	},
+	hephaestus: {
+		edges: [
+			{
+				scope: "weapons",
+				when: ["enchanted"],
+				rests: 0.5,
+				leaves: { kind: "sparks", lasts: 0.3, radius: 32, share: 0.35, damage: "fire" },
+			},
+		],
+	},
+	poseidon: {
+		edges: [
+			{
+				scope: "all",
+				when: ["soaked"],
+				rests: 4,
+				leaves: {
+					kind: "wave",
+					lasts: 0.7,
+					radius: 22,
+					speed: 190,
+					share: 0.7,
+					damage: "water",
+					effects: { soak: 3, push: 0.6 },
+				},
+			},
+		],
+	},
+} as const satisfies Readonly<Record<GodId, NamedPower>>;
 
 /** What each set of a dragon does. */
 export const DRAGON_POWERS = {

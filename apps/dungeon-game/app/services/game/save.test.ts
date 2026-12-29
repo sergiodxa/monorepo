@@ -382,6 +382,17 @@ test("a save from before the gems has none and has not heard of them, and one wi
 	expect(isSuccess(again) && again.data.progress).toEqual(progress);
 });
 
+test("a save from before the sets of the gods has found no piece of theirs, and a count is kept", async () => {
+	let { strayPieces: _, ...old } = SAVE.progress;
+	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));
+	if (!isSuccess(read)) throw read.error;
+	expect(read.data.progress.strayPieces).toBe(0);
+
+	let progress = { ...SAVE.progress, strayPieces: 5 };
+	let again = await readSave(JSON.stringify({ ...SAVE, progress }));
+	expect(isSuccess(again) && again.data.progress).toEqual(progress);
+});
+
 test("a save from before the weaknesses has found out nothing, and one with findings keeps them", async () => {
 	let { findings: _, ...old } = SAVE.progress;
 	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));
