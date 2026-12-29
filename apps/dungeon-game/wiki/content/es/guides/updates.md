@@ -7,39 +7,17 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
-## 28 de diciembre de 2026
+## 29 de diciembre de 2026
 
 **Nuevo**
 
 - Debajo de cada [[Lugares seguros|zona segura]] hay una sala nueva, un salón tan grande como cuatro de las otras, donde la vista te sigue. El resto de cada piso está donde estaba. Mirá [[Salas y trampas]].
 - En cada salón espera una horda: {{hordes.HORDE.total.least}} enemigos o más, {{hordes.HORDE.most}} a la vez, que salen del suelo. Casi todos caen de un golpe y solo dos atacan al mismo tiempo. No dejan objetos, pero enseñan más que un piso entero. No hace falta pelear con ninguna: el camino para bajar nunca pasa por un salón.
-- Una partida nueva empieza con una sola elección: tu dios. Una pantalla te muestra los {{facts.gods}} dioses, de a uno y con pocas palabras: su estatua, tu personaje con lo que va a llevar, la rama de magia y qué tan difícil es el comienzo. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
 - Los primeros reyes de la mazmorra, el [[Rey goblin]], el [[Rey rata]], el [[Rey limo]] y el [[Liche]], pueden aparecer por un día en una sala de cualquier piso desde el piso {{kings.VISIT.from}}. Tienen una barra de vida y llaman a los suyos una y otra vez, nunca más de {{kings.COURT.most}} a la vez. Cualquier golpe corta el llamado. El rey limo no llama a nadie: cada golpe le saca limos, y termina tan chico como ellos. Sus coronas brillan un poco, así los distinguís en la oscuridad. Siempre dejan una pieza buena, una gema y un cristal grande. Mirá [[Reyes de la mazmorra]].
 - Más abajo de las cavernas mandan diez más. Seis son la [[Reina avispa]], que tira a todo su enjambre a la vez, el [[Rey sapo]], que cae desde arriba, el [[Rey tritón]] y sus olas, el [[Rey orco]], el único que camina adelante de los suyos, el [[Rey diablillo]], que desaparece cuando te acercás, y el [[Rey tumulario]], con un frío que frena a quien se le acerca.
 - Los otros cuatro son la [[Reina arpía]], con un chillido que te tira lejos justo antes de caer en picada, la [[Reina lamia]], que te agarra con la cola mientras las demás se acercan, el [[Rey lagarto]], que pelea detrás de un caparazón y hace avanzar a todos los suyos a la vez, y el [[Rey oni]], con un garrote que parte el suelo. Casi todos los reyes mandan en uno de los lugares nuevos, y [[Reyes de la mazmorra]] dice en cuál.
 - Un rey también puede tomar un piso entero al que ya llegaste. Los suyos ocupan todas las salas y vuelven a las que dejás, y la escalera para bajar está cerrada hasta que cae, tarde los días que tarde. Te avisan el tablón, los aventureros y las cartas, y [[El Gremio]] paga por eso.
 - Un limo que te vence ahora vuelve como un [[Rey limo]] de su color, con tus cosas flotando adentro, y más grande cada vez que gana. Los limos que ya estaban entre tus [[Rivales]] también se convirtieron en uno.
-- Un dios nuevo, [[Poseidón]], y con él ya son {{facts.gods}}. Da un [[Tridente]] y [[Chorro de agua]], y golpear a un enemigo [[Mojado|mojado]] te devuelve un poco de maná. En las partidas nuevas lo sigue [[people/marina|Marina]]: está en el pueblo junto al estanque, tiene una historia para contar y se la puede contratar.
-- Cada rama de magia tiene un emblema redondo, que ves al lado de su nombre en **Hechizos**, en los grimorios y acá. Mirá [[Lanzar hechizos]].
-- Nueve ramas de magia nuevas, así que cada dios tiene la suya y te da un arma y un hechizo que van con ella. La mitad de los [[Grimorios|grimorios]] de tus [[Cofres|cofres]] son de la rama de tu dios, también en las partidas que ya empezaste:
-  - El **agua** moja y arrastra: [[Chorro de agua]], [[Géiser]], [[Maremoto]] y el [[Cíclope]].
-  - La **guerra** les da fuerza a los tuyos y asusta a los demás: [[Grito de guerra]], [[Estandarte]], [[Terror]] y el [[Abanderado]].
-  - Los **hilos** frenan, sujetan y reparten heridas: [[Aguja]], [[Telaraña]], [[Destinos atados]] y la [[Araña gigante]].
-  - La **protección** devuelve los disparos y cierra el paso: [[Barrera]], [[Muro de escudos]], [[Mirada de Medusa]] y el [[Guerrero de mármol]].
-  - Los **portales** llevan a otro lado a vos, a tus enemigos y a lo que vuela: [[Parpadeo]], [[Intercambio]], [[Dos puertas]] y el [[Mensajero alado]].
-  - El **cuerpo** es para quien pelea de cerca: [[Puño lejano]], [[Piel dura]], [[Frenesí]] y [[Cástor]].
-  - El **sonido** lastima poco y aturde mucho: [[Eco]], [[Estruendo]], [[Resonancia]] y la [[Llama celeste]].
-  - La **energía** vale lo mismo contra todos los enemigos: [[Orbe de energía]] persigue a su blanco, [[Rayo de energía]] sigue mientras mantenés su botón, [[Desborde]] pega más fuerte cuanto más maná tenés, y el [[Espíritu de energía]] te devuelve un poco.
-  - El **metal** pasa la armadura y mueve a los enemigos: [[Clavo]], [[Cadenas]], [[Imán]] y la [[Bestia de hierro]].
-- Un arma nueva, el [[Tridente]]: va en una mano, llega un poco menos lejos que una [[Lanza]] y lastima hasta a {{weapons.MOVES.trident.chain.0.targets}} enemigos con cada estocada. Su ataque cargado es una embestida que los clava en el lugar por un momento. Puede aparecer donde aparece cualquier otra arma, y los [[enemies/triton|tritones]] llevan uno.
-- Otra arma nueva, la [[Honda]]: pega de lejos con una sola mano, así que en la otra entra un [[Escudo]] o un orbe. Un toque tira una piedra rápida. Mantené el botón para girarla sobre tu cabeza y tirar una pesada que aturde. Sus piezas con nombre son la [[Honda de Illapa]], la [[Honda balear]] y una mucho más difícil de encontrar.
-- Y una más, el [[Chakram]]: un aro filoso que corta a todos los enemigos de su línea, da la vuelta y regresa a tu mano cortando otra vez. Hasta que vuelve no tenés nada que lanzar. Mantené el botón para un lanzamiento lejano que se queda girando al final. Sus piezas con nombre son el [[Disco de Perseo]], el [[Disco de Festos]] y una mucho más difícil de encontrar.
-- Tres [[Piezas con nombre|piezas con nombre]] nuevas: el [[Tridente de Anfítrite]] y el [[Tridente del reciario]], que son tridentes, y [[Gáe Bulg]], una lanza.
-- Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
-- La [[Valquiria]] ocupa el lugar del Guardián rúnico. Sirve a [[Odín]]: salta sobre los enemigos con su lanza, traza runas que los frenan y te trata una herida cuando estás por caer. Si ya sabías el guardián o tenés su grimorio, ahora es el de ella, con el mismo nivel y la misma práctica.
-- Un estado nuevo, [[Mojado]]: el agua deja mojado a un enemigo, y eso le apaga el fuego y hace que el rayo y el hielo lo lastimen más.
-- El agua también es un [[Debilidades|tipo de daño]] nuevo. Ahora es la debilidad de seis enemigos, en lugar de la que tenían: la [[Salamandra]], el [[Caracol de magma]], el [[Autómata]], el [[Muki]], la [[Cría de araña]] y el [[Fuego fatuo]]. La [[Anguila]], el [[Tritón]], el [[Sacerdote de la marea]], el [[Pez globo]], el [[Sapo gigante]] y la [[enemies/hydra|Hidra]] la resisten. Tu [[Bestiario]] olvida solo lo que dejó de ser cierto.
-- Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
 - La mazmorra ahora cambia de aspecto cada {{world.DEPTHS.style}} pisos en vez de cinco, y cada región tiene lugar para cinco estilos. Las salas, las escaleras y los cofres de tus pisos siguen donde estaban.
 - Dos lugares nuevos en [[Las cuevas]]:
   - En la [[Madriguera]] la tierra floja se hunde si te quedás en el lugar. Ahí viven la [[enemies/rat|rata]], la [[enemies/giant-rat|rata gigante]] y el [[enemies/kobold|kobold]].
@@ -62,6 +40,33 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El [[enemies/goblin-mage|goblin mago]] vive en [[Las cuevas]], y el [[enemies/wandering-eye|ojo errante]] y el [[enemies/gel-cube|cubo de gelatina]] pueden aparecer en cualquier estrato.
 - Desde el piso {{monsters.MIMICS.from}}, no todo cofre es un cofre: algunos son un [[enemies/mimic|mímico]].
 - Los enemigos más chicos son más fáciles de golpear: les llega un golpe que les pasa al lado.
+
+## 28 de diciembre de 2026
+
+**Nuevo**
+
+- Una partida nueva empieza con una sola elección: tu dios. Una pantalla te muestra los {{facts.gods}} dioses, de a uno y con pocas palabras: su estatua, tu personaje con lo que va a llevar, la rama de magia y qué tan difícil es el comienzo. Con izquierda y derecha pasás de uno a otro, y elegir te lo pregunta de nuevo, porque dura toda la partida. Mirá [[Elegir un dios]].
+- Un dios nuevo, [[Poseidón]], y con él ya son {{facts.gods}}. Da un [[Tridente]] y [[Chorro de agua]], y golpear a un enemigo [[Mojado|mojado]] te devuelve un poco de maná. En las partidas nuevas lo sigue [[people/marina|Marina]]: está en el pueblo junto al estanque, tiene una historia para contar y se la puede contratar.
+- Cada rama de magia tiene un emblema redondo, que ves al lado de su nombre en **Hechizos**, en los grimorios y acá. Mirá [[Lanzar hechizos]].
+- Nueve ramas de magia nuevas, así que cada dios tiene la suya y te da un arma y un hechizo que van con ella. La mitad de los [[Grimorios|grimorios]] de tus [[Cofres|cofres]] son de la rama de tu dios, también en las partidas que ya empezaste:
+  - El **agua** moja y arrastra: [[Chorro de agua]], [[Géiser]], [[Maremoto]] y el [[Cíclope]].
+  - La **guerra** les da fuerza a los tuyos y asusta a los demás: [[Grito de guerra]], [[Estandarte]], [[Terror]] y el [[Abanderado]].
+  - Los **hilos** frenan, sujetan y reparten heridas: [[Aguja]], [[Telaraña]], [[Destinos atados]] y la [[Araña gigante]].
+  - La **protección** devuelve los disparos y cierra el paso: [[Barrera]], [[Muro de escudos]], [[Mirada de Medusa]] y el [[Guerrero de mármol]].
+  - Los **portales** llevan a otro lado a vos, a tus enemigos y a lo que vuela: [[Parpadeo]], [[Intercambio]], [[Dos puertas]] y el [[Mensajero alado]].
+  - El **cuerpo** es para quien pelea de cerca: [[Puño lejano]], [[Piel dura]], [[Frenesí]] y [[Cástor]].
+  - El **sonido** lastima poco y aturde mucho: [[Eco]], [[Estruendo]], [[Resonancia]] y la [[Llama celeste]].
+  - La **energía** vale lo mismo contra todos los enemigos: [[Orbe de energía]] persigue a su blanco, [[Rayo de energía]] sigue mientras mantenés su botón, [[Desborde]] pega más fuerte cuanto más maná tenés, y el [[Espíritu de energía]] te devuelve un poco.
+  - El **metal** pasa la armadura y mueve a los enemigos: [[Clavo]], [[Cadenas]], [[Imán]] y la [[Bestia de hierro]].
+- Un arma nueva, el [[Tridente]]: va en una mano, llega un poco menos lejos que una [[Lanza]] y lastima hasta a {{weapons.MOVES.trident.chain.0.targets}} enemigos con cada estocada. Su ataque cargado es una embestida que los clava en el lugar por un momento. Puede aparecer donde aparece cualquier otra arma, y los [[enemies/triton|tritones]] llevan uno.
+- Otra arma nueva, la [[Honda]]: pega de lejos con una sola mano, así que en la otra entra un [[Escudo]] o un orbe. Un toque tira una piedra rápida. Mantené el botón para girarla sobre tu cabeza y tirar una pesada que aturde. Sus piezas con nombre son la [[Honda de Illapa]], la [[Honda balear]] y una mucho más difícil de encontrar.
+- Y una más, el [[Chakram]]: un aro filoso que corta a todos los enemigos de su línea, da la vuelta y regresa a tu mano cortando otra vez. Hasta que vuelve no tenés nada que lanzar. Mantené el botón para un lanzamiento lejano que se queda girando al final. Sus piezas con nombre son el [[Disco de Perseo]], el [[Disco de Festos]] y una mucho más difícil de encontrar.
+- Tres [[Piezas con nombre|piezas con nombre]] nuevas: el [[Tridente de Anfítrite]] y el [[Tridente del reciario]], que son tridentes, y [[Gáe Bulg]], una lanza.
+- Desde el piso 10, algunos monstruos tienen nombre porque llevan muchísimo tiempo vivos: los [[Veteranos]]. Cuanto más bajás, más hay, y en el Abismo casi cada piso tiene el suyo. Son más difíciles que un campeón, dejan una pieza rara o mejor y una gema, y caen una sola vez.
+- La [[Valquiria]] ocupa el lugar del Guardián rúnico. Sirve a [[Odín]]: salta sobre los enemigos con su lanza, traza runas que los frenan y te trata una herida cuando estás por caer. Si ya sabías el guardián o tenés su grimorio, ahora es el de ella, con el mismo nivel y la misma práctica.
+- Un estado nuevo, [[Mojado]]: el agua deja mojado a un enemigo, y eso le apaga el fuego y hace que el rayo y el hielo lo lastimen más.
+- El agua también es un [[Debilidades|tipo de daño]] nuevo. Ahora es la debilidad de seis enemigos, en lugar de la que tenían: la [[Salamandra]], el [[Caracol de magma]], el [[Autómata]], el [[Muki]], la [[Cría de araña]] y el [[Fuego fatuo]]. La [[Anguila]], el [[Tritón]], el [[Sacerdote de la marea]], el [[Pez globo]], el [[Sapo gigante]] y la [[enemies/hydra|Hidra]] la resisten. Tu [[Bestiario]] olvida solo lo que dejó de ser cierto.
+- Podés cambiar tus hechizos de botón: en **Hechizos**, en la pausa, elegí uno y después el botón donde lo querés.
 - Los enemigos comunes tienen puntos débiles: cuando vencés a {{bestiary.spots.falls}} de una misma clase, vos y quienes te acompañan le hacen {{gain bestiary.spots.harm}} más de daño. Se cuenta aparte cada {{world.DEPTHS.stratum}} pisos, y lo que ya venciste vale. Mirá [[Bestiario]].
 
 **Cambios**

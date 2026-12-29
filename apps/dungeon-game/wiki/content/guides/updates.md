@@ -7,39 +7,17 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
-## 28 December 2026
+## 29 December 2026
 
 **New**
 
 - Under each [[Safe places|safe zone]] there is a new room, a hall as large as four of the others, where the view follows you. The rest of each floor is where it was. See [[Rooms and traps]].
 - A horde waits in every hall: {{hordes.HORDE.total.least}} enemies or more, {{hordes.HORDE.most}} at a time, that come out of the floor. Almost all of them fall to one hit and only two attack at once. They leave no items, but they teach you more than a whole floor. Nobody has to fight one: the way down never goes through a hall.
-- A new game begins with a single choice: your god. One screen shows the {{facts.gods}} gods, one at a time, with few words: their statue, your character with what they will carry, the branch of magic and how hard the start is. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
 - The first kings of the dungeon, the [[Goblin king]], the [[Rat king]], the [[Slime king]] and the [[Lich]], can turn up for a day in a room of any floor from floor {{kings.VISIT.from}} on. They have a life bar and call their own again and again, never more than {{kings.COURT.most}} at once. Any hit cuts the call short. The slime king calls nobody: each blow takes slimes off it, and it ends up as small as they are. Their crowns shine a little, so you can tell them apart in the dark. They always leave a good piece, a gem and a large crystal. See [[Kings of the dungeon]].
 - Below the caves rule ten more. Six of them are the [[Wasp queen]], who sends her whole swarm diving at once, the [[Toad king]], who falls from above, the [[Triton king]] and its waves, the [[Orc king]], the only one that walks ahead of its own, the [[Imp king]], who vanishes as you get close, and the [[Wight king]], whose cold slows whoever stands near.
 - The other four are the [[Harpy queen]], whose screech throws you away right before she dives, the [[Lamia queen]], who holds you in her coil while the others come, the [[Lizardman king]], who fights behind a shell and has all of its own advance at once, and the [[Oni king]], whose club breaks the floor. Most kings rule one of the new places, and [[Kings of the dungeon]] says which.
 - A king can also take a whole floor you have already reached. Its own hold every room and come back to the ones you leave, and the stairs down stay shut until it falls, whatever days that takes. The board, the adventurers and the letters tell you, and [[The Guild]] pays for it.
 - A slime that beats you now comes back as a [[Slime king]] of its color, with your things floating inside, and larger each time it wins. The slimes that are already among your [[Rivals]] turned into one too.
-- A new god, [[Poseidon]], which makes {{facts.gods}}. He gives a [[Trident]] and [[Water Jet]], and a hit on a [[Soaked|soaked]] enemy gives you back a little mana. In new games [[people/marina|Marina]] follows him: she is in town by the pond, has a story to tell and can be hired.
-- Every branch of magic has a round emblem, which you see beside its name in **Spells**, in the grimoires and here. See [[Casting spells]].
-- Nine new branches of magic, so every god has one of their own and gives you a weapon and a spell that go with it. Half of the [[Grimoires|grimoires]] in your [[Chests|chests]] are of the branch of your god, in the games you have already begun too:
-  - **Water** soaks and drags: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]].
-  - **War** gives your side strength and scares the other: [[Battle Cry]], [[Banner]], [[Terror]] and the [[Standard-bearer]].
-  - **Threads** slow, hold and share wounds: [[Needle]], [[Web]], [[Tied Fates]] and the [[Giant Spider]].
-  - **Protection** sends shots back and closes the way: [[Barrier]], [[Wall of Shields]], [[Gaze of Medusa]] and the [[Marble Warrior]].
-  - **Portals** take you, your enemies and what flies somewhere else: [[Blink]], [[Swap]], [[Two Doors]] and the [[Winged Messenger]].
-  - **Body** is for whoever fights up close: [[Far Fist]], [[Hard Skin]], [[Frenzy]] and [[Castor]].
-  - **Sound** hurts little and stuns a lot: [[Echo]], [[Boom]], [[Resonance]] and the [[Celestial Llama]].
-  - **Energy** is worth the same against every enemy: [[Energy Orb]] chases its target, [[Energy Beam]] goes on while you hold its button, [[Overflow]] hits harder the more mana you have, and the [[Energy Spirit]] gives a little back.
-  - **Metal** gets through armor and moves enemies around: [[Nail]], [[Chains]], [[Magnet]] and the [[Iron Beast]].
-- A new weapon, the [[Trident]]: it goes in one hand, reaches a little less than a [[Spear]] and wounds up to {{weapons.MOVES.trident.chain.0.targets}} enemies with each thrust. Its charged attack is a lunge that pins them for a moment. It can appear anywhere another weapon does, and the [[enemies/triton|tritons]] carry one.
-- Another new weapon, the [[Sling]]: it hits from afar with one hand, so a [[Shield]] or an orb fits in the other. A tap throws a quick stone. Hold the button to whirl it over your head and throw a heavy one that stuns. Its pieces with a name are the [[Sling of Illapa]], the [[Balearic Sling]] and one much harder to find.
-- And one more, the [[Chakram]]: a sharp ring that cuts every enemy in its line, turns, and comes back to your hand cutting again. Until it is back you have nothing to throw. Hold the button for a far throw that stays turning at the end. Its pieces with a name are the [[Disc of Perseus]], the [[Phaistos Disc]] and one much harder to find.
-- Three new [[Named pieces|pieces with a name]]: the [[Trident of Amphitrite]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
-- From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
-- The [[Valkyrie]] takes the place of the Rune Guardian. She serves [[Odin]]: she leaps at enemies with her spear, writes runes that slow them and treats a wound when you are about to fall. If you knew the guardian or have its grimoire, it is now hers, with the same level and the same practice.
-- A new condition, [[Soaked]]: water leaves an enemy wet, which puts out its fire and makes lightning and ice hurt it more.
-- Water is also a new [[Weaknesses|type of damage]]. Six enemies have it as their weakness now, instead of the one they had: the [[Salamander]], the [[Magma snail]], the [[Automaton]], the [[Muki]], the [[Spiderling]] and the [[Wisp]]. The [[Eel]], the [[Triton]], the [[Tide priest]], the [[Pufferfish]], the [[Giant toad]] and the [[enemies/hydra|Hydra]] resist it. Your [[Bestiary]] forgets only what stopped being true.
-- You can change the buttons of your spells: in **Spells**, in the pause, choose one and then the button you want it on.
 - The dungeon now changes its look every {{world.DEPTHS.style}} floors instead of five, and each region has room for five styles. The rooms, stairs and chests of your floors stay where they were.
 - Two new places in [[The caves]]:
   - In the [[Burrow]] the loose earth gives way under anyone who stands still. The [[enemies/rat|rat]], the [[enemies/giant-rat|giant rat]] and the [[enemies/kobold|kobold]] live there.
@@ -62,6 +40,33 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The [[enemies/goblin-mage|goblin mage]] lives in [[The caves]], and the [[enemies/wandering-eye|wandering eye]] and the [[enemies/gel-cube|jelly cube]] can turn up in any stratum.
 - From floor {{monsters.MIMICS.from}} on, not every chest is a chest: some are a [[enemies/mimic|mimic]].
 - The smallest enemies are easier to hit: a blow that passes beside one of them reaches it.
+
+## 28 December 2026
+
+**New**
+
+- A new game begins with a single choice: your god. One screen shows the {{facts.gods}} gods, one at a time, with few words: their statue, your character with what they will carry, the branch of magic and how hard the start is. Left and right go from one to the next, and choosing asks you again, since it lasts the whole game. See [[Choosing a god]].
+- A new god, [[Poseidon]], which makes {{facts.gods}}. He gives a [[Trident]] and [[Water Jet]], and a hit on a [[Soaked|soaked]] enemy gives you back a little mana. In new games [[people/marina|Marina]] follows him: she is in town by the pond, has a story to tell and can be hired.
+- Every branch of magic has a round emblem, which you see beside its name in **Spells**, in the grimoires and here. See [[Casting spells]].
+- Nine new branches of magic, so every god has one of their own and gives you a weapon and a spell that go with it. Half of the [[Grimoires|grimoires]] in your [[Chests|chests]] are of the branch of your god, in the games you have already begun too:
+  - **Water** soaks and drags: [[Water Jet]], [[Geyser]], [[Tidal Wave]] and the [[Cyclops]].
+  - **War** gives your side strength and scares the other: [[Battle Cry]], [[Banner]], [[Terror]] and the [[Standard-bearer]].
+  - **Threads** slow, hold and share wounds: [[Needle]], [[Web]], [[Tied Fates]] and the [[Giant Spider]].
+  - **Protection** sends shots back and closes the way: [[Barrier]], [[Wall of Shields]], [[Gaze of Medusa]] and the [[Marble Warrior]].
+  - **Portals** take you, your enemies and what flies somewhere else: [[Blink]], [[Swap]], [[Two Doors]] and the [[Winged Messenger]].
+  - **Body** is for whoever fights up close: [[Far Fist]], [[Hard Skin]], [[Frenzy]] and [[Castor]].
+  - **Sound** hurts little and stuns a lot: [[Echo]], [[Boom]], [[Resonance]] and the [[Celestial Llama]].
+  - **Energy** is worth the same against every enemy: [[Energy Orb]] chases its target, [[Energy Beam]] goes on while you hold its button, [[Overflow]] hits harder the more mana you have, and the [[Energy Spirit]] gives a little back.
+  - **Metal** gets through armor and moves enemies around: [[Nail]], [[Chains]], [[Magnet]] and the [[Iron Beast]].
+- A new weapon, the [[Trident]]: it goes in one hand, reaches a little less than a [[Spear]] and wounds up to {{weapons.MOVES.trident.chain.0.targets}} enemies with each thrust. Its charged attack is a lunge that pins them for a moment. It can appear anywhere another weapon does, and the [[enemies/triton|tritons]] carry one.
+- Another new weapon, the [[Sling]]: it hits from afar with one hand, so a [[Shield]] or an orb fits in the other. A tap throws a quick stone. Hold the button to whirl it over your head and throw a heavy one that stuns. Its pieces with a name are the [[Sling of Illapa]], the [[Balearic Sling]] and one much harder to find.
+- And one more, the [[Chakram]]: a sharp ring that cuts every enemy in its line, turns, and comes back to your hand cutting again. Until it is back you have nothing to throw. Hold the button for a far throw that stays turning at the end. Its pieces with a name are the [[Disc of Perseus]], the [[Phaistos Disc]] and one much harder to find.
+- Three new [[Named pieces|pieces with a name]]: the [[Trident of Amphitrite]] and the [[Trident of the Retiarius]], which are tridents, and [[Gáe Bulg]], a spear.
+- From floor 10 on, some monsters have a name because they have lived for a very long time: the [[Veterans]]. The deeper you go, the more there are, and almost every floor of the Abyss has one. They are harder than a champion, leave a rare piece or better and a gem, and fall only once.
+- The [[Valkyrie]] takes the place of the Rune Guardian. She serves [[Odin]]: she leaps at enemies with her spear, writes runes that slow them and treats a wound when you are about to fall. If you knew the guardian or have its grimoire, it is now hers, with the same level and the same practice.
+- A new condition, [[Soaked]]: water leaves an enemy wet, which puts out its fire and makes lightning and ice hurt it more.
+- Water is also a new [[Weaknesses|type of damage]]. Six enemies have it as their weakness now, instead of the one they had: the [[Salamander]], the [[Magma snail]], the [[Automaton]], the [[Muki]], the [[Spiderling]] and the [[Wisp]]. The [[Eel]], the [[Triton]], the [[Tide priest]], the [[Pufferfish]], the [[Giant toad]] and the [[enemies/hydra|Hydra]] resist it. Your [[Bestiary]] forgets only what stopped being true.
+- You can change the buttons of your spells: in **Spells**, in the pause, choose one and then the button you want it on.
 - Common enemies have weak points: once you beat {{bestiary.spots.falls}} of one kind, you and whoever goes with you hurt it {{gain bestiary.spots.harm}} more. Every {{world.DEPTHS.stratum}} floors have their own count, and the ones you already beat count. See [[Bestiary]].
 
 **Changed**
