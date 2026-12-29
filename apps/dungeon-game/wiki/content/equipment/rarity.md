@@ -7,6 +7,7 @@ aliases:
   - Epic
   - Legendary
   - Mythic
+  - Trophy
 icon: /images/items/open-chest.png
 ---
 
@@ -22,6 +23,10 @@ The rarity of a piece says how many [[Properties]] it has and how much it is wor
 - Improve the ones you have with [[Gems]], up to epic.
 
 Legendary and mythic pieces have a name and a power of their own, and appear from floor {{fight.LOOT.named}}: see [[Named pieces]].
+
+A trophy never comes from luck: it is what a boss leaves once in a playthrough, for the last blow it asks for. The frame around a piece shows its rarity: a gem for each step up to mythic and a pair of horns for a trophy.
+
+Mythic pieces and trophies never break: a worn-out one stays, weaker, until you mend it.
 
 ## How often you find each one
 

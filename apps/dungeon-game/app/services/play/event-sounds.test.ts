@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Game } from "~/app/services/game/engine";
-import type { Foe, FoeSpecies, GameEvent, Hero, Item } from "~/app/services/game/types";
+import type { Foe, FoeSpecies, GameEvent, Hero, Item, Rarity } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/kinds/index";
@@ -196,7 +196,8 @@ describe("a foe", () => {
 	});
 });
 
-test.each(RARITIES)("loot of rarity %s has its own sound", (rarity) => {
+test.each(RARITIES)("loot of rarity %s sounds as solemn as it is", (rarity) => {
+	let shared: Partial<Record<Rarity, string>> = { trophy: "legendary", set: "mythic" };
 	let item: Item = {
 		id: "one",
 		type: "accessory",
@@ -206,7 +207,9 @@ test.each(RARITIES)("loot of rarity %s has its own sound", (rarity) => {
 		properties: [],
 		unique: null,
 	};
-	expect(nameOf({ kind: "looted", x: 100, y: 100, item }, gameBelow())).toBe(`loot-${rarity}`);
+	expect(nameOf({ kind: "looted", x: 100, y: 100, item }, gameBelow())).toBe(
+		`loot-${shared[rarity] ?? rarity}`,
+	);
 });
 
 test("a step in the water of a floor splashes", () => {

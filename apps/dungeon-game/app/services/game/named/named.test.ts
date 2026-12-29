@@ -150,8 +150,8 @@ test("every piece with a name does something of its own", () => {
 
 test("each kind of equipment has one mythic piece and two legendary ones that luck finds", () => {
 	let kinds = new Map<string, { legendary: number; mythic: number }>();
-	for (let { isTrophy = false, rarity, ...piece } of Object.values(UNIQUE_PIECES)) {
-		if (isTrophy) continue;
+	for (let { rarity, ...piece } of Object.values(UNIQUE_PIECES)) {
+		if (rarity === "trophy") continue;
 		let { type, ...rest } = piece;
 		let kind = [type, ...Object.values(rest)].join(" ");
 		let counts = kinds.get(kind) ?? { legendary: 0, mythic: 0 };

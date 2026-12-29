@@ -60,6 +60,8 @@ export default {
 		epic: "Epic",
 		legendary: "Legendary",
 		mythic: "Mythic",
+		trophy: "Trophy",
+		set: "Set",
 	},
 	parts: {
 		wing: "Wings",

@@ -144,7 +144,7 @@ describe("what the bag has to sell", () => {
 		progress.bag.items = [pieceNamed("mjolnir", "hammer"), pieceNamed("gram", "sword")];
 		let offer = find("smith", progress, "sell:hammer");
 		expect(offer.price).toBeNull();
-		expect(offer.reason).toMatch(/mythic/i);
+		expect(offer.reason).toMatch(/only one/i);
 		expect(find("smith", progress, "sell:sword")).toMatchObject({ reason: null });
 	});
 

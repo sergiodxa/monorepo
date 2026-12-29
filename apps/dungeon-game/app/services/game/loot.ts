@@ -271,7 +271,7 @@ function namesLeft(rarity: Rarity, { shape, taken }: Pick<Making, "shape" | "tak
 	let had = taken?.();
 	return namesInUse().filter((name) => {
 		let piece = UNIQUE_PIECES[name];
-		if (piece.rarity !== rarity || piece.isTrophy === true || had?.has(name) === true) return false;
+		if (piece.rarity !== rarity || had?.has(name) === true) return false;
 		return shape === undefined || kindOf(piece) === kindOf(shape);
 	});
 }

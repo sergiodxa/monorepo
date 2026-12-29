@@ -7,6 +7,7 @@ aliases:
   - Épico
   - Legendario
   - Mítico
+  - Trofeo
 icon: /images/items/open-chest.png
 ---
 
@@ -22,6 +23,10 @@ La rareza de una pieza dice cuántas [[Propiedades]] tiene y cuánto vale. No ca
 - Mejorá las que tenés con [[Gemas]], hasta épico.
 
 Las piezas legendarias y míticas tienen un nombre y un poder propio, y aparecen desde el piso {{fight.LOOT.named}}: mirá [[Piezas con nombre]].
+
+Un trofeo nunca sale por suerte: es lo que un jefe deja una vez por partida, por el último golpe que pide. El marco de cada pieza muestra su rareza: una gema por cada escalón hasta mítico y un par de cuernos para un trofeo.
+
+Las piezas míticas y los trofeos nunca se rompen: una gastada se queda con vos, más débil, hasta que la reparás.
 
 ## Cada cuánto aparece cada una
 

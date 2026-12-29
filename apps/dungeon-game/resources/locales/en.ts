@@ -395,7 +395,7 @@ export default {
 			owned: "It's what you're wearing.",
 			nothing: "You have nothing for this.",
 			hand: "Choose a hand.",
-			mythic: "It's mythic: there is only one in the world, and no coins are worth it.",
+			mythic: "There is only one like it in the world, and no coins are worth it.",
 			busy: "You already have a job.",
 			unfinished: "It isn't finished yet.",
 			standing: "Only for people with a good name in town.",

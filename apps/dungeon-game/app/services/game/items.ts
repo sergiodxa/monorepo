@@ -21,6 +21,7 @@ import type {
 	Material,
 	PartItem,
 	PartKind,
+	Rarity,
 	Slot,
 	StackItem,
 	UniqueId,
@@ -80,7 +81,7 @@ export const ARMOR_MATERIALS = ["leather", ...METALS] as const;
 export const UNIQUE_PIECES: Readonly<
 	Record<
 		UniqueId,
-		{ rarity: "legendary" | "mythic"; isTrophy?: boolean } & (
+		{ rarity: "legendary" | "mythic" | "trophy" } & (
 			| { type: "weapon"; weapon: WeaponKind }
 			| { type: "shield" }
 			| { type: "armor"; slot: ArmorSlot }
@@ -97,11 +98,11 @@ export const UNIQUE_PIECES: Readonly<
 	gungnir: { rarity: "mythic", type: "weapon", weapon: "spear" },
 	aegis: { rarity: "mythic", type: "shield" },
 	talaria: { rarity: "mythic", type: "armor", slot: "feet" },
-	asterion: { rarity: "legendary", type: "armor", slot: "head", isTrophy: true },
-	mantle: { rarity: "legendary", type: "armor", slot: "body", isTrophy: true },
-	lerna: { rarity: "legendary", type: "weapon", weapon: "staff", isTrophy: true },
-	nail: { rarity: "legendary", type: "weapon", weapon: "short-sword", isTrophy: true },
-	gleipnir: { rarity: "legendary", type: "weapon", weapon: "cestus", isTrophy: true },
+	asterion: { rarity: "trophy", type: "armor", slot: "head" },
+	mantle: { rarity: "trophy", type: "armor", slot: "body" },
+	lerna: { rarity: "trophy", type: "weapon", weapon: "staff" },
+	nail: { rarity: "trophy", type: "weapon", weapon: "short-sword" },
+	gleipnir: { rarity: "trophy", type: "weapon", weapon: "cestus" },
 	harpe: { rarity: "mythic", type: "weapon", weapon: "dagger" },
 	carnwennan: { rarity: "legendary", type: "weapon", weapon: "dagger" },
 	muramasa: { rarity: "mythic", type: "weapon", weapon: "short-sword" },
@@ -169,22 +170,25 @@ export const UNIQUE_PIECES: Readonly<
 	hyacinthus: { rarity: "mythic", type: "weapon", weapon: "chakram" },
 	acrisius: { rarity: "legendary", type: "weapon", weapon: "chakram" },
 	phaistos: { rarity: "legendary", type: "weapon", weapon: "chakram" },
-	scale: { rarity: "legendary", type: "accessory", shape: "amulet", isTrophy: true },
-	etna: { rarity: "legendary", type: "weapon", weapon: "hammer", isTrophy: true },
-	hide: { rarity: "legendary", type: "armor", slot: "body", isTrophy: true },
-	slough: { rarity: "legendary", type: "armor", slot: "feet", isTrophy: true },
-	root: { rarity: "legendary", type: "weapon", weapon: "scepter", isTrophy: true },
-	apple: { rarity: "legendary", type: "accessory", shape: "amulet", isTrophy: true },
+	scale: { rarity: "trophy", type: "accessory", shape: "amulet" },
+	etna: { rarity: "trophy", type: "weapon", weapon: "hammer" },
+	hide: { rarity: "trophy", type: "armor", slot: "body" },
+	slough: { rarity: "trophy", type: "armor", slot: "feet" },
+	root: { rarity: "trophy", type: "weapon", weapon: "scepter" },
+	apple: { rarity: "trophy", type: "accessory", shape: "amulet" },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */
 export function isTrophy({ unique }: Pick<Equipment, "unique">): boolean {
-	return unique !== null && UNIQUE_PIECES[unique].isTrophy === true;
+	return unique !== null && UNIQUE_PIECES[unique].rarity === "trophy";
 }
 
-/** Whether a piece stays, weaker, once it is fully worn: the mythic ones, and the trophies nobody finds twice. */
-export function isLasting(item: Equipment): boolean {
-	return item.rarity === "mythic" || isTrophy(item);
+/** The rarities of the pieces that stay, weaker, once they are fully worn, since nobody finds them twice. */
+const LASTING: ReadonlySet<Rarity> = new Set<Rarity>(["mythic", "trophy", "set"]);
+
+/** Whether a piece stays, weaker, once it is fully worn. */
+export function isLasting({ rarity }: Pick<Equipment, "rarity">): boolean {
+	return LASTING.has(rarity);
 }
 
 /** The materials an item can be made of; empty for an accessory, which has none. */

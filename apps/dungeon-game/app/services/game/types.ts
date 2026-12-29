@@ -667,7 +667,16 @@ export interface Property {
 }
 
 /** The ranks of equipment, from the plainest to the rarest. */
-export const RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "mythic"] as const;
+export const RARITIES = [
+	"common",
+	"uncommon",
+	"rare",
+	"epic",
+	"legendary",
+	"mythic",
+	"trophy",
+	"set",
+] as const;
 
 /** How rare a piece of equipment is, which sets how many properties it has. */
 export type Rarity = (typeof RARITIES)[number];
@@ -805,7 +814,7 @@ interface Made {
 	/** The floor it is made for, which sets its power. */
 	level: number;
 	properties: Property[];
-	/** The name of a legendary or mythic piece. */
+	/** The name of a piece that has one of its own. */
 	unique: UniqueId | null;
 	/** Whether it was given for free, so nobody buys it. */
 	isGift?: boolean;
@@ -816,7 +825,7 @@ interface Made {
 /** What wears down with use. */
 interface Worn extends Made {
 	material: Material;
-	/** From 1, whole, down to 0, when it breaks; a mythic one or a trophy stays, weaker. */
+	/** From 1, whole, down to 0, when it breaks; a mythic one, a trophy or a piece of a set stays, weaker. */
 	condition: number;
 	/** The lowest condition it was ever mended from, which its price keeps; missing until the first time. */
 	mendedFrom?: number;

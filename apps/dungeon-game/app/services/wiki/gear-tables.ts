@@ -8,7 +8,7 @@
 
 import { markdownTable } from "@sdxc/wiki";
 
-import type { EffectId, PartKind, UniqueId } from "~/app/services/game/types";
+import type { EffectId, PartKind, Rarity, UniqueId } from "~/app/services/game/types";
 
 import {
 	ARMOR,
@@ -193,20 +193,27 @@ export function repairsTable({ language, words }: Writing): string {
 	);
 }
 
+/** Whether any piece of a rarity can be in the game: one that luck finds, or one with a name. */
+function isInUse(rarity: Rarity): boolean {
+	return (
+		RARITY[rarity].weight > 0 || namesInUse().some((id) => UNIQUE_PIECES[id].rarity === rarity)
+	);
+}
+
 /** The ranks of equipment, with how often each is found on the first floor. */
 export function raritiesTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
 	let all = RARITIES.reduce((sum, rarity) => sum + RARITY[rarity].weight, 0);
 	return markdownTable(
 		[columns.rarity, columns.properties, columns.price, columns.chance],
-		RARITIES.map((rarity) => {
+		RARITIES.filter(isInUse).map((rarity) => {
 			let { price, properties, weight } = RARITY[rarity];
 			let { from, to } = properties;
 			return [
 				words.game.items.rarities[rarity],
 				from === to ? `${from}` : `${from}–${to}`,
 				`× ${written(price, language)}`,
-				`${written((weight / all) * 100, language)}%`,
+				weight === 0 ? "—" : `${written((weight / all) * 100, language)}%`,
 			];
 		}),
 	);
@@ -250,10 +257,11 @@ export function materialsByFloorTable(writing: Writing): string {
 /** How often a piece of each rarity is found on some floors, without the luck of a chest or a boss. */
 export function raritiesByFloorTable(writing: Writing): string {
 	let { rarities } = writing.words.game.items;
-	let heads = RARITIES.map((rarity) => rarities[rarity]);
+	let found = RARITIES.filter((rarity) => RARITY[rarity].weight > 0);
+	let heads = found.map((rarity) => rarities[rarity]);
 	return sharesByFloor(writing, heads, (level) => {
 		let weights = new Map(rarityWeights({ level }));
-		return RARITIES.map((rarity) => [rarity, weights.get(rarity) ?? 0]);
+		return found.map((rarity) => [rarity, weights.get(rarity) ?? 0]);
 	});
 }
 
@@ -342,10 +350,7 @@ function namedTable(belongs: (id: UniqueId) => boolean, { words }: Writing): str
 
 /** The legendary pieces. */
 export function legendaryTable(writing: Writing): string {
-	return namedTable(
-		(unique) => UNIQUE_PIECES[unique].rarity === "legendary" && !isTrophy({ unique }),
-		writing,
-	);
+	return namedTable((unique) => UNIQUE_PIECES[unique].rarity === "legendary", writing);
 }
 
 /** The mythic pieces. */

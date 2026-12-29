@@ -17,6 +17,7 @@ import type {
 	PersonId,
 	PotionKind,
 	Vector,
+	Rarity,
 } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
@@ -412,6 +413,18 @@ const SIP_SOUNDS: Readonly<Record<PotionKind, Sound>> = {
 	stamina: ["drink-stamina", 0.5],
 };
 
+/** The sound of a piece the character takes, more solemn the rarer it is. */
+const LOOT_SOUNDS: Readonly<Record<Rarity, SoundName>> = {
+	common: "loot-common",
+	uncommon: "loot-uncommon",
+	rare: "loot-rare",
+	epic: "loot-epic",
+	legendary: "loot-legendary",
+	mythic: "loot-mythic",
+	trophy: "loot-legendary",
+	set: "loot-mythic",
+};
+
 /** The sound of an event as it is next to it. */
 function soundAt(event: GameEvent, game: Game): Sound | undefined {
 	let { gear } = game.progress;
@@ -450,7 +463,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "looted": {
 			let { item } = event;
 			let rarity = item === undefined || !isEquipment(item) ? "common" : item.rarity;
-			return [`loot-${rarity}`, 0.6];
+			return [LOOT_SOUNDS[rarity], 0.6];
 		}
 		case "fell":
 		case "noticed":

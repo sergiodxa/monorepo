@@ -9,10 +9,10 @@ infobox:
           value: "{{upper items.kinds.body}}"
           spoiler: true
         - label: Rareza
-          value: "{{name items.rarities.legendary}}"
+          value: "{{name items.rarities.trophy}}"
           spoiler: true
         - label: Precio
-          value: "×{{fight.RARITY.legendary.price}} lo que una común"
+          value: "×{{fight.RARITY.trophy.price}} lo que una común"
           spoiler: true
 ---
 

@@ -61,6 +61,8 @@ export default {
 		epic: "Épico",
 		legendary: "Legendario",
 		mythic: "Mítico",
+		trophy: "Trofeo",
+		set: "Conjunto",
 	},
 	parts: {
 		wing: "Alas",

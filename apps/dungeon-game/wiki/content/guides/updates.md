@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## Next update
+
+**Changed**
+
+- Trophies are a [[Rarity]] of their own, with a copper frame and a pair of horns under it. They do what they did, and the ones you have change too.
+
 ## 29 December 2026, at night
 
 **Fixed**

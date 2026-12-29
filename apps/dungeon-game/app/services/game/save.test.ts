@@ -328,6 +328,46 @@ test("a Trident of Poseidon from when it was a legendary spear is the mythic one
 	expect(await readSave(JSON.stringify(read.data))).toEqual(read);
 });
 
+test("the trophies of a save from when they were legendary have a rarity of their own, wherever they are kept", async () => {
+	let common = { level: 60, properties: [], condition: 0.4, rarity: "legendary" as const };
+	let trophies = [
+		{ ...plainArmor("horns", "iron", "head"), ...common, unique: "asterion" as const },
+		{ ...plainArmor("mantle", "leather", "body"), ...common, unique: "mantle" as const },
+		{ ...plainArmor("slough", "leather", "feet"), ...common, unique: "slough" as const },
+		{ ...plainWeapon("nail", "steel", "short-sword"), ...common, unique: "nail" as const },
+	];
+	let apple = {
+		type: "accessory" as const,
+		id: "apple",
+		shape: "amulet" as const,
+		rarity: "legendary" as const,
+		level: 60,
+		properties: [],
+		unique: "apple" as const,
+		before: { rarity: "legendary" as const, level: 40 },
+	};
+	let luck = { ...plainWeapon("luck", "steel", "short-sword"), ...common, unique: null };
+	let progress = {
+		...SAVE.progress,
+		gear: { ...SAVE.progress.gear, head: trophies[0]!, accessory: apple },
+		bag: { ...SAVE.progress.bag, items: [trophies[1]!, luck] },
+		chest: { items: [trophies[2]!, trophies[3]!], coins: 0 },
+	};
+	let read = await readSave(JSON.stringify({ ...SAVE, progress }));
+	if (!isSuccess(read)) throw read.error;
+	let kept = read.data.progress;
+	expect(kept.gear.head).toEqual({ ...trophies[0], rarity: "trophy" });
+	expect(kept.gear.accessory).toEqual({
+		...apple,
+		rarity: "trophy",
+		before: { rarity: "trophy", level: 40 },
+	});
+	expect(kept.bag.items).toEqual([{ ...trophies[1], rarity: "trophy" }, luck]);
+	expect(kept.chest.items).toEqual(
+		trophies.slice(2).map((trophy) => ({ ...trophy, rarity: "trophy" })),
+	);
+});
+
 test("a save from before the gems has none and has not heard of them, and one with them keeps them", async () => {
 	let { knowsGems: _, ...old } = SAVE.progress;
 	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));

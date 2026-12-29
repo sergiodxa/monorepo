@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## Próxima actualización
+
+**Cambió**
+
+- Los trofeos son una [[Rareza]] propia, con un marco de cobre y un par de cuernos abajo. Hacen lo mismo que antes, y los que tenés también cambian.
+
 ## 29 de diciembre de 2026, a la noche
 
 **Arreglado**

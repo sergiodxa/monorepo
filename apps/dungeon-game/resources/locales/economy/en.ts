@@ -23,7 +23,7 @@ export default {
 		level: "You have never reached that floor.",
 		material: "That isn't made of this.",
 		unvisited: "You have to get there on foot first.",
-		mythic: "It's mythic: there is only one in the world, and no coins are worth it.",
+		mythic: "There is only one like it in the world, and no coins are worth it.",
 		full: "Your bag is full.",
 	},
 	keepers: {

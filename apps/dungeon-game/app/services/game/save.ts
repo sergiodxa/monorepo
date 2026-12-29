@@ -13,7 +13,7 @@ import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
 import type { SavedTrip } from "./trip/save";
-import type { WeaponItem } from "./types";
+import type { Equipment, WeaponItem } from "./types";
 
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
@@ -30,7 +30,7 @@ import { GROWTH } from "./growth/schema";
 import { GUILDMATES } from "./guildmates/cast";
 import { CANDIDATES, newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
-import { createGems, createPart, materialsOf } from "./items";
+import { createGems, createPart, isTrophy, materialsOf } from "./items";
 import { noJobs } from "./jobs";
 import { LIBRARY_SCHEMA, libraryFrom, SAVED_GRIMOIRE } from "./library";
 import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
@@ -97,10 +97,18 @@ function asToday<T extends Pick<WeaponItem, "before" | "rarity" | "unique" | "we
 	return { ...item, ...before, weapon: "trident", rarity: "mythic" };
 }
 
+/** A piece as the game knows it now: a trophy kept when they were legendary pieces has a rarity of its own. */
+function asTrophy<T extends Pick<Equipment, "before" | "rarity" | "unique">>(item: T): T {
+	if (!isTrophy(item) || item.rarity === "trophy") return item;
+	let before = item.before === undefined ? {} : { before: { ...item.before, rarity: "trophy" } };
+	return { ...item, ...before, rarity: "trophy" };
+}
+
 const WEAPON = s
 	.object({ ...WORN, type: s.literal("weapon"), weapon: s.enum_(WEAPON_KINDS) })
 	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material")
-	.transform(asToday);
+	.transform(asToday)
+	.transform(asTrophy);
 
 const SHIELD = s
 	.object({ ...WORN, type: s.literal("shield") })
@@ -112,13 +120,16 @@ const FOCUS = s
 
 const ARMOR = s
 	.object({ ...WORN, type: s.literal("armor"), slot: s.enum_(["head", "body", "feet"] as const) })
-	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material")
+	.transform(asTrophy);
 
-const ACCESSORY = s.object({
-	...MADE,
-	type: s.literal("accessory"),
-	shape: s.enum_(["ring", "amulet"] as const),
-});
+const ACCESSORY = s
+	.object({
+		...MADE,
+		type: s.literal("accessory"),
+		shape: s.enum_(["ring", "amulet"] as const),
+	})
+	.transform(asTrophy);
 
 const PART = s
 	.object({ type: s.literal("part"), part: s.enum_(PARTS), count: s.number() })

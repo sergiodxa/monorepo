@@ -48,9 +48,9 @@ export function isTraded(item: Item): boolean {
 	return item.isGift !== true || FIRST_PIECES.includes(item.id);
 }
 
-/** Whether an item is beyond what anybody can pay: there is one of each mythic piece, and it stays. */
+/** Whether an item is beyond what anybody can pay: there is one of each mythic piece and of each piece of a set, and it stays. */
 export function isPriceless(item: Item): boolean {
-	return isEquipment(item) && item.rarity === "mythic";
+	return isEquipment(item) && (item.rarity === "mythic" || item.rarity === "set");
 }
 
 /** Whether somebody buys an item from the character, and so whether it can ever become coins. */

@@ -64,14 +64,19 @@ test.each(Object.entries(LOOT_ICONS))("the icon of %s is whole", (_, icon) => {
 	expectWhole(icon, ICON_SIZE);
 });
 
-test("a frame has one gem for each rank over the common one", () => {
-	let gems = RARITIES.map((rarity) => {
+test("a frame has one gem for each rank over the common one, and a mark for a trophy and a set", () => {
+	let gems = RARITIES.slice(0, 6).map((rarity) => {
 		let { grid } = RARITY_FRAMES[rarity];
 		expectWhole(RARITY_FRAMES[rarity], FRAME.size);
 		return grid.at(-3)!.match(/w+/g)?.length ?? 0;
 	});
 
 	expect(gems).toEqual([0, 1, 2, 3, 4, 5]);
+	let marks = (["common", "trophy", "set"] as const).map((rarity) => {
+		expectWhole(RARITY_FRAMES[rarity], FRAME.size);
+		return RARITY_FRAMES[rarity].grid.slice(-4).join("");
+	});
+	expect(new Set(marks).size).toBe(3);
 });
 
 test("a chest stays in its place as it opens and empties", () => {

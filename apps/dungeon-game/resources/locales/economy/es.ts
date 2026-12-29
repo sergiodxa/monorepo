@@ -23,7 +23,7 @@ export default {
 		level: "Nunca llegaste a ese piso.",
 		material: "Eso no se hace con este material.",
 		unvisited: "La primera vez hay que llegar a pie.",
-		mythic: "Es mítica: hay una sola en el mundo y no hay monedas que la valgan.",
+		mythic: "No hay otra igual en el mundo ni monedas que la valgan.",
 		full: "No te entra nada más en la bolsa.",
 	},
 	keepers: {

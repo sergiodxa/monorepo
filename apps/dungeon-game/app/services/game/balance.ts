@@ -477,10 +477,13 @@ export const HEAVY_FROM = 2;
 /** What each floor below the first adds to the power or protection of equipment made for it. */
 export const LEVEL_POWER = 0.02;
 
-/** The share of its power a mythic piece keeps once it is fully worn. */
+/** The share of its power a piece that never breaks keeps once it is fully worn. */
 export const MYTHIC_WORN = 0.6;
 
-/** The properties of each rarity, what it multiplies a price by, and how often it is found on floor 1. */
+/**
+ * The properties of each rarity, what it multiplies a price by, and how often it is found on floor 1. Luck alone never
+ * finds a trophy or a piece of a set.
+ */
 export const RARITY: Readonly<
 	Record<Rarity, { properties: { from: number; to: number }; price: number; weight: number }>
 > = {
@@ -490,6 +493,8 @@ export const RARITY: Readonly<
 	epic: { properties: { from: 4, to: 5 }, price: 3.5, weight: 1.4 },
 	legendary: { properties: { from: 4, to: 4 }, price: 6, weight: 0.15 },
 	mythic: { properties: { from: 5, to: 5 }, price: 12, weight: 0.015 },
+	trophy: { properties: { from: 4, to: 4 }, price: 6, weight: 0 },
+	set: { properties: { from: 0, to: 2 }, price: 12, weight: 0 },
 };
 
 /**
