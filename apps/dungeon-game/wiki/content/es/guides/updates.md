@@ -17,6 +17,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Arreglado**
 
 - El juego se congelaba cuando la luz caía al piso, la de los [[enemies/wild-light|elementales de luz]] y la de [[enemies/lucero|Lucero]], y cuando un [[enemies/kobold|kobold]] tiraba su trampa de cuerda. Ya no pasa, y el círculo del destello ahora muestra todo lo que alcanza.
+- En el [[Bestiario|bestiario]], el marco blanco de la criatura elegida vuelve a verse entero en la primera columna, donde le faltaba el lado izquierdo.
 
 ## 29 de diciembre de 2026, a la noche
 

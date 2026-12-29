@@ -164,6 +164,7 @@ function KindPlace(handle: Handle<KindPlace.Props>) {
 					"&:focus": {
 						zIndex: "1",
 						outline: `${px(1)} solid #ffffff`,
+						outlineOffset: "0",
 						background: INK.row,
 					},
 				})}

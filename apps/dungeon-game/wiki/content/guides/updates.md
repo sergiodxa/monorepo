@@ -17,6 +17,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **Fixed**
 
 - The game froze when light came down to the floor, from an [[enemies/wild-light|elemental of light]] or from [[enemies/lucero|Lucero]], and when a [[enemies/kobold|kobold]] threw its rope snare. It no longer does, and the circle of the flash now shows all it reaches.
+- In the [[Bestiary|bestiary]], the white frame of the creature you are on is whole again in the first column, where it lost its left side.
 
 ## 29 December 2026, at night
 

@@ -8,6 +8,7 @@
 
 import type { RenderResult } from "remix/component/test";
 
+import RESET from "@sdxc/ui/reset.css?inline";
 import { css, ref } from "remix/component";
 import { render } from "remix/component/test";
 import { afterEach, expect, test, vi } from "vitest";
@@ -147,6 +148,27 @@ test.each([
 		);
 		if (part === "kinds") expect(beaten!.checkVisibility()).toBe(width > height);
 		mounted?.cleanup();
+	}
+});
+
+test("the border of the chosen kind of the first column is whole", async () => {
+	await page.viewport(1180, 820);
+	let sheet = document.createElement("style");
+	sheet.textContent = RESET;
+	document.head.appendChild(sheet);
+	try {
+		let dialog = await openBestiary("kinds", true);
+		let list = dialog.querySelector("[data-grid]")!;
+		let place = list.querySelector<HTMLElement>("[data-species]")!;
+		place.focus({ focusVisible: true } as FocusOptions);
+		expect(place.matches(":focus-visible")).toBe(true);
+		let { outlineOffset, outlineWidth } = getComputedStyle(place);
+		let border = Number.parseFloat(outlineWidth) + Number.parseFloat(outlineOffset);
+		expect(border).toBeGreaterThan(0);
+		let { left } = place.getBoundingClientRect();
+		expect(left - border).toBeGreaterThanOrEqual(list.getBoundingClientRect().left);
+	} finally {
+		sheet.remove();
 	}
 });
 
