@@ -1868,6 +1868,28 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - The bank never takes back a mythic piece for a loan, so the loan stays until it is paid.
 - Copies from saves before this rule stay, and every copy of a legendary piece can be sold.
 
+### Sets
+
+Sergio's idea, on 2026-12-29: pieces that belong together and give something more when they are worn at once, from
+sets of two pieces to a whole outfit. Sergio wants one for each god, so every way of playing has its own, and likes
+one for each dragon and one for each king. The rest of this section is proposed.
+
+- **By god.** One for each god, made for the weapon and the magic it gives: its head, body and feet, and the pieces
+  with a name that are already its own, such as Gungnir and Draupnir for Odin. Any character can wear any of them.
+- **By dragon.** One for each named dragon and one for Fafnir, from what they leave: head, body and feet. It protects
+  from the breath of its color, and complete it adds that element to the blows.
+- **By king.** A small one of two pieces for each king, easier to complete, with something of how the king fights.
+- **By legend.** Pieces with a name that belong together in the old tales and to no god of the game: Harpe, the Aegis
+  and Talaria for Perseus; Gram, the helm of Fafnir and the ring of Andvari for the treasure of Fafnir.
+
+What they all share:
+
+- Two pieces already give something small, and the complete set something that changes how the character plays.
+- Loose good pieces stay worth wearing: a set is one way to play and never the only one.
+- There is one place for a ring or an amulet, so no set asks for both.
+- The inventory says which pieces of a set are owned, which are missing and what each step gives.
+- A complete outfit shows on the character.
+
 ## Carrying things
 
 **Agreed**
