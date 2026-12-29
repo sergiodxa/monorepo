@@ -2115,7 +2115,9 @@ often, proposed).
 
 **By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three
 victories complete it. For Fafnir, the helm is the Helm of Fafnir that exists today (Sergio likes that it has a set of
-its own).
+its own). It stays mythic and keeps its power, and luck can still find it, so Fafnir only leaves it to who lacks it. With nothing
+missing, a dragon leaves two more gems. "In the dark" is any room without a light of its own (`world/lit.ts`). Measured on
+floor 50 by a clumsy and by an average hand, none changes how often a floor or a king is won.
 
 | Dragon    | Pieces                            | Complete                                                         |
 | --------- | --------------------------------- | ---------------------------------------------------------------- |

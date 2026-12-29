@@ -10,7 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Dye } from "~/app/services/game/look";
 import type { Shape } from "~/app/services/game/loot";
-import type { SetPieceId } from "~/app/services/game/sets/kinds";
+import type { SetMember } from "~/app/services/game/sets/kinds";
 import type { Item, Material } from "~/app/services/game/types";
 import type { Drawing } from "~/resources/art/item";
 import type en from "~/resources/locales/en";
@@ -92,7 +92,7 @@ export function drawingFor(piece: Shape, material: Material | null): Drawing {
 const OWN_ICONS = { ...TROPHY_ICONS, ...PIECE_ICONS, ...SET_ICONS };
 
 /** The drawing of a piece of a set by its name, for one the character is still missing. */
-export function iconOfPiece(piece: SetPieceId): Drawing {
+export function iconOfPiece(piece: SetMember): Drawing {
 	return SET_ICONS[piece];
 }
 

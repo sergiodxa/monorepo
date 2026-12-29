@@ -36,4 +36,6 @@ A cualquiera: cada pelea empieza con un golpe gratis. Funciona una vez con cada 
 
 Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. Sale una sola vez en cada partida, no se rompe nunca y no se puede vender. Mirá [[Piezas con nombre]].
 
+[[enemies/fafnir|Fafnir]] también lo deja, si no lo tenés: es la cabeza de su conjunto. Mirá [[Conjuntos]].
+
 </spoiler>

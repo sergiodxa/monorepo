@@ -12,7 +12,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - Twenty-five new legendary pieces, one of each kind, from the [[Dagger of Medea]] and [[Joyeuse]] to the [[Boots of Puss in Boots]] and the [[Ring of Aladdin]]. Each has a power of its own and a drawing of its own, in the bag and on you. They turn up like the others, from floor {{fight.LOOT.named}} on. See [[Named pieces]].
-- [[Sets]]: pieces that belong together and give you a power while you wear all of them. Each of the [[Kings of the dungeon]] leaves the crown you see on its head, and later a ring or an amulet. The goblin king's brings more coins, the harpy queen's screams when you are wounded, and the imp king's takes you across the room. The inventory shows what you have and what is missing.
+- [[Sets]]: pieces that belong together and give you a power while you wear all of them. Each of the [[Kings of the dungeon]] leaves the crown you see on its head, and later a ring or an amulet. The goblin king's brings more coins, the harpy queen's screams when you are wounded, and the imp king's takes you across the room. The dragons of [[The Abyss]] leave a whole suit of armor each, a piece at a time. The inventory shows what you have and what is missing.
 
 **Changed**
 

@@ -9,16 +9,20 @@
 import type { BodyAttire, FeetAttire, HeadAttire, Tones } from "./attire";
 
 import { CROWNS, crownOf } from "./crowns";
+import { coatOf, DRAGON_BOOTS, DRAGON_COATS, DRAGON_HELMS } from "./dragons";
 import { HERO_BODIES, HERO_FEET, HERO_HANDS, HERO_HEADS } from "./heroes";
 
+/** The dragons whose helm belongs to a set, but the one whose helm had a name before its set. */
+type NewHelm = Exclude<keyof typeof DRAGON_HELMS, "fafnir">;
+
 /** A piece with a look of its own on the head. */
-export type HeadLook = keyof typeof HERO_HEADS | `${keyof typeof CROWNS}-head`;
+export type HeadLook = keyof typeof HERO_HEADS | `${keyof typeof CROWNS | NewHelm}-head` | "fafnir";
 
 /** A piece with a look of its own on the body. */
-export type BodyLook = keyof typeof HERO_BODIES;
+export type BodyLook = keyof typeof HERO_BODIES | `${keyof typeof DRAGON_COATS}-body`;
 
 /** A piece with a look of its own on the feet. */
-export type FeetLook = keyof typeof HERO_FEET;
+export type FeetLook = keyof typeof HERO_FEET | `${keyof typeof DRAGON_BOOTS}-feet`;
 
 /** A pair of cestuses with colors of its own. */
 export type HandsLook = keyof typeof HERO_HANDS;
@@ -29,13 +33,31 @@ export const HEADS = {
 	...Object.fromEntries(
 		Object.entries(CROWNS).map(([king, shape]) => [`${king}-head`, crownOf(shape)] as const),
 	),
+	...Object.fromEntries(
+		Object.entries(DRAGON_HELMS).map(
+			([dragon, shape]) =>
+				[dragon === "fafnir" ? dragon : `${dragon}-head`, crownOf(shape)] as const,
+		),
+	),
 } as Readonly<Record<HeadLook, HeadAttire>>;
 
 /** What each piece looks like on the body. */
-export const BODIES = { ...HERO_BODIES } as Readonly<Record<BodyLook, BodyAttire>>;
+export const BODIES = {
+	...HERO_BODIES,
+	...Object.fromEntries(
+		Object.entries(DRAGON_COATS).map(
+			([dragon, shape]) => [`${dragon}-body`, coatOf(shape)] as const,
+		),
+	),
+} as Readonly<Record<BodyLook, BodyAttire>>;
 
 /** What each piece looks like on the feet. */
-export const FEET = { ...HERO_FEET } as Readonly<Record<FeetLook, FeetAttire>>;
+export const FEET = {
+	...HERO_FEET,
+	...Object.fromEntries(
+		Object.entries(DRAGON_BOOTS).map(([dragon, boots]) => [`${dragon}-feet`, boots] as const),
+	),
+} as Readonly<Record<FeetLook, FeetAttire>>;
 
 /** The colors of each pair of cestuses. */
 export const HANDS: Readonly<Record<HandsLook, Tones>> = { ...HERO_HANDS };

@@ -115,7 +115,8 @@ function factsOf(t: I18n["t"], item: Item): string {
 	if (set !== null) {
 		facts.push(t("sets.part", { set: t(`sets.names.${set}`) }));
 		facts.push(t("sets.whole", { gives: t(`sets.gives.${set}`) }));
-	} else if (isLone(item.unique)) facts.push(t(`belongings.uniques.${item.unique}`));
+	}
+	if (isLone(item.unique)) facts.push(t(`belongings.uniques.${item.unique}`));
 	if (isPriceless(item)) facts.push(t("belongings.priceless"));
 	else if (!isWanted(item)) facts.push(t("belongings.gift"));
 	return facts.join(" ");

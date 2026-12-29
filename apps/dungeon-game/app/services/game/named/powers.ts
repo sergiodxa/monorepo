@@ -54,6 +54,9 @@ export type Condition =
 	| "failing"
 	/** It is poisoned, on fire or slowed. */
 	| "ailing"
+	/** It is soaked, or the room keeps its dark. */
+	| "soaked"
+	| "dark"
 	/** It wounded the character a moment ago. */
 	| "owing"
 	/** The hit is of the first swing after a well-timed block. */

@@ -36,4 +36,6 @@ Everyone: each fight begins with a free hit. It works once with each enemy.
 
 From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. It comes out once in each game, never breaks and can never be sold. See [[Named pieces]].
 
+[[enemies/fafnir|Fafnir]] leaves it too, if you do not have it: it is the head of its set. See [[Sets]].
+
 </spoiler>

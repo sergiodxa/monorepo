@@ -20,15 +20,18 @@ import { createFoe } from "../foes/create";
 import { mindOf } from "../foes/mind";
 import { plainWeapon } from "../gear";
 import { isEquipment, isLasting, UNIQUE_PIECES } from "../items";
+import { KINGS } from "../kings/kinds";
 import { makeSetPiece } from "../loot";
+import { namedHit } from "../named/named";
 import { inUse } from "../named/using";
 import { isPriceless } from "../prices";
 import { UNIQUES } from "../types";
 
 import type { SetId } from "./kinds";
 
-import { KING_POWERS, SET_GEMS } from "./balance";
-import { piecesOf, SETS } from "./kinds";
+import { SET_GEMS } from "./balance";
+import { DRAGON_SETS, piecesOf, SET_PIECES, setOf, SETS } from "./kinds";
+import { SET_POWERS } from "./powers";
 import { completeSet, missingOf } from "./sets";
 
 /** A character with a common weapon and a set, or some of its pieces, in front of foes that stand still. */
@@ -101,12 +104,12 @@ describe("a set", () => {
 			let whole = wear(set).game.progress.gear;
 			expect(completeSet(whole), set).toBe(set);
 			expect(
-				inUse(whole).some(({ power }) => power === KING_POWERS[set]),
+				inUse(whole).some(({ power }) => power === SET_POWERS[set]),
 				set,
 			).toBe(true);
 			for (let piece of piecesOf(set)) {
 				let less = { ...whole };
-				for (let slot of ["head", "accessory"] as const) {
+				for (let slot of ["head", "body", "feet", "accessory"] as const) {
 					if (less[slot]?.unique === piece) less[slot] = null;
 				}
 				expect(completeSet(less), piece).toBeNull();
@@ -121,9 +124,8 @@ describe("a set", () => {
 	});
 
 	test("has names of its own, of pieces that never break and are never sold", () => {
-		let pieces = SETS.flatMap(piecesOf);
-		expect(new Set(pieces).size).toBe(pieces.length);
-		for (let piece of pieces) {
+		expect(new Set(SET_PIECES).size).toBe(SET_PIECES.length);
+		for (let piece of SET_PIECES) {
 			expect(UNIQUES).toContain(piece);
 			expect(UNIQUE_PIECES[piece].rarity).toBe("set");
 			let made = makeSetPiece(1, piece, 20);
@@ -140,7 +142,7 @@ describe("a set", () => {
 });
 
 describe("a king that falls", () => {
-	test.each(SETS)("%s leaves its crown, then its jewel, and gems once both are owned", (king) => {
+	test.each(KINGS)("%s leaves its crown, then its jewel, and gems once both are owned", (king) => {
 		let game = fight(plainWeapon("w", "steel", "long-sword")).game;
 		game.floor = 20;
 		expect(beatKing(game, king).pieces).toEqual([`${king}-head`]);
@@ -157,6 +159,33 @@ describe("a king that falls", () => {
 		beatKing(game, "lich");
 		game.room.fixtures = [];
 		expect(beatKing(game, "lich").pieces).toEqual(["lich-head"]);
+	});
+});
+
+describe("a dragon with a name that falls", () => {
+	test.each(DRAGON_SETS)("%s leaves one that is missing each time, and then gems", (dragon) => {
+		let game = fight(plainWeapon("w", "steel", "long-sword")).game;
+		game.floor = 100;
+		let leaves = () => {
+			let { gems, pieces } = beatKing(game, dragon);
+			return { gems, pieces: pieces.filter((piece) => setOf(piece) === dragon) };
+		};
+		let falls = [1, 2, 3].map(leaves);
+		expect(falls.map(({ pieces }) => pieces.length)).toEqual([1, 1, 1]);
+		expect(new Set(falls.flatMap(({ pieces }) => pieces))).toEqual(new Set(piecesOf(dragon)));
+		let last = leaves();
+		expect(last.pieces).toEqual([]);
+		expect(last.gems).toBeGreaterThanOrEqual(SET_GEMS);
+	});
+
+	test("counts the helm of Fafnir found before, which stays mythic", () => {
+		let game = fight(plainWeapon("w", "steel", "long-sword")).game;
+		game.floor = 100;
+		game.progress.chest.items.push(pieceNamed("fafnir"));
+		let pieces = [1, 2].flatMap(() => beatKing(game, "fafnir").pieces);
+		expect(pieces).toEqual(expect.arrayContaining(["fafnir-body", "fafnir-feet"]));
+		expect(pieces).not.toContain("fafnir");
+		expect(pieceNamed("fafnir").rarity).toBe("mythic");
 	});
 });
 
@@ -326,5 +355,77 @@ describe("the power of a king", () => {
 			return Infinity;
 		};
 		expect(woundsFrom("lizardman-king")).toBeGreaterThan(woundsFrom("lizardman-king", 1) * 1.1);
+	});
+});
+
+describe("the power of a dragon", () => {
+	/** Hits the foe once with the weapon. */
+	let hit = (set: SetId | null) => {
+		let { foe, game } = wear(set);
+		game.strikeFoe(foe, { power: 5, direction: { x: 0, y: -1 }, hand: "right" });
+		return { foe };
+	};
+
+	/** What the set gives to a hit about to land. */
+	let gives = (set: SetId, change: (game: Game, foe: Foe) => void) => {
+		let { foe, game } = wear(set);
+		change(game, foe);
+		let direction = { x: 0, y: -1 };
+		return namedHit(game, foe, { harm: "melee", damage: "slash", direction });
+	};
+
+	test("Typhon: a blow sets on fire", () => {
+		expect(hit("typhon").foe.burning).toBeGreaterThan(0);
+		expect(hit(null).foe.burning).toBe(0);
+	});
+
+	test("Leviathan: a blow soaks, and hurts more whoever is soaked already", () => {
+		expect(hit("leviathan").foe.soaked).toBeGreaterThan(0);
+		expect(gives("leviathan", () => {}).power).toBe(1);
+		expect(gives("leviathan", (_, foe) => (foe.soaked = 3)).power).toBeGreaterThan(1.1);
+	});
+
+	test("Lindorm: a blow slows", () => {
+		expect(hit("lindorm").foe.slowed).toBeGreaterThan(0);
+		expect(hit(null).foe.slowed).toBe(0);
+	});
+
+	test("Nidhogg: whoever is hit in the dark loses sight of the character, and nobody does in the light", () => {
+		expect(mindOf(hit("nidhogg").foe).lost).toBeGreaterThan(0);
+		expect(mindOf(hit(null).foe).lost).toBe(0);
+		let lit = (game: Game) => Object.assign(game.room, { world: { kind: "hall" } });
+		expect(gives("nidhogg", lit).blind).toBe(0);
+	});
+
+	test("Ladon: the last hit of a chain holds whoever is around where they stand", () => {
+		let held = (set: SetId | null) => {
+			let { foe, game, rest } = wear(set, { others: [{ x: 176, y: 95 }] });
+			for (let blow = 0; blow < 4 && mindOf(foe).bound === 0; blow++) tap(game, "right", 0.3);
+			return [foe, ...rest].every((one) => mindOf(one).bound > 0);
+		};
+		expect(held("ladon")).toBe(true);
+		expect(held(null)).toBe(false);
+	});
+
+	test("Fafnir: a charged attack breathes fire, and the next one has to wait", () => {
+		let { foe, game } = wear("fafnir");
+		let burnt = () => {
+			Object.assign(game.hero, HERO, { facing: "up" });
+			Object.assign(foe, { x: 160, y: 60, burning: 0 });
+			foe.action = { kind: "rest", time: 0, length: 99 };
+			let { life } = foe;
+			charge(game);
+			return life - foe.life;
+		};
+		expect(burnt()).toBeGreaterThan(0);
+		expect(foe.burning).toBeGreaterThan(0);
+		game.room.foes = [];
+		run(game, 3);
+		game.room.foes = [foe];
+		expect(burnt()).toBe(0);
+		game.room.foes = [];
+		run(game, 3);
+		game.room.foes = [foe];
+		expect(burnt()).toBeGreaterThan(0);
 	});
 });

@@ -8,7 +8,9 @@
 
 import { markdownTable } from "@sdxc/wiki";
 
+import type { KingSpecies } from "~/app/services/game/kings/kinds";
 import type { LoneId } from "~/app/services/game/named/powers";
+import type { DragonSet } from "~/app/services/game/sets/kinds";
 import type { EffectId, PartKind, Rarity, UniqueId } from "~/app/services/game/types";
 
 import {
@@ -56,7 +58,7 @@ import { namesInUse, objectsInUse } from "~/app/services/game/magic/objects";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { isLone } from "~/app/services/game/named/powers";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
-import { piecesOf } from "~/app/services/game/sets/kinds";
+import { DRAGON_SETS, piecesOf } from "~/app/services/game/sets/kinds";
 import { newProgress } from "~/app/services/game/start";
 import { itemPrice } from "~/app/services/game/trade";
 import {
@@ -372,20 +374,30 @@ export function trophiesTable(writing: Writing): string {
 	return namedTable((unique) => isTrophy({ unique }), writing);
 }
 
-/** The sets of the kings and queens: whose each one is, its pieces and what it does complete. */
-export function kingSetsTable({ words }: Writing): string {
+/** Some sets: whose each one is, its pieces and what it does complete. */
+function setsTable(all: ReadonlyArray<KingSpecies | DragonSet>, { words }: Writing): string {
 	let { columns } = words.wiki;
 	let { items, sets } = words.game;
 	return markdownTable(
 		[columns.owner, columns.pieces, columns.complete],
-		KINGS.map((king) => [
-			linkTo(words, king),
-			piecesOf(king)
+		all.map((set) => [
+			linkTo(words, set),
+			piecesOf(set)
 				.map((piece) => items.uniques[piece])
 				.join(", "),
-			sets.gives[king],
+			sets.gives[set],
 		]),
 	);
+}
+
+/** The sets of the kings and queens. */
+export function kingSetsTable(writing: Writing): string {
+	return setsTable(KINGS, writing);
+}
+
+/** The sets of the dragons that guard the stairs of the Abyss. */
+export function dragonSetsTable(writing: Writing): string {
+	return setsTable(DRAGON_SETS, writing);
 }
 
 /** The bags the Guild sells. */

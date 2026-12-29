@@ -47,7 +47,7 @@ import {
 } from "./balance";
 import { SPELLBOOK } from "./magic/spells";
 import { ATTRIBUTES, powerFrom } from "./progress";
-import { jewelOf, partsOf, pieceIn, SETS } from "./sets/kinds";
+import { jewelOf, partsOf, pieceIn, SETS, SET_PIECES } from "./sets/kinds";
 import { BRANCH_OBJECTS } from "./types";
 
 /** The materials of the blades and heads of most weapons, from the starting one to the best. */
@@ -215,14 +215,18 @@ export const UNIQUE_PIECES: Readonly<
 /** What each piece of a set is. */
 function setShapes(): Record<SetPieceId, SetShape> {
 	let shapes = SETS.flatMap((set) =>
-		partsOf(set).map((part): [SetPieceId, SetShape] => [
+		partsOf(set).map((part): [string, SetShape] => [
 			pieceIn(set, part),
 			part === "jewel"
 				? { rarity: "set", type: "accessory", shape: jewelOf(set) }
 				: { rarity: "set", type: "armor", slot: part },
 		]),
 	);
-	return Object.fromEntries(shapes) as Record<SetPieceId, SetShape>;
+	let own = new Set<string>(SET_PIECES);
+	return Object.fromEntries(shapes.filter(([piece]) => own.has(piece))) as Record<
+		SetPieceId,
+		SetShape
+	>;
 }
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */

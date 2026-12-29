@@ -8,10 +8,15 @@
  */
 
 import type { Room } from "~/app/services/game/types";
-import type { RoomWorld } from "~/app/services/game/world/types";
+import type { LIT } from "~/app/services/game/world/lit";
+
+import { isLitRoom } from "~/app/services/game/world/lit";
+
+/** One of the kinds of room with a light of its own. */
+type LitKind = (typeof LIT)[number];
 
 /** The share of the dark that is left in each place with a light of its own. */
-const GLOOMS: Readonly<Partial<Record<RoomWorld["kind"], number>>> = {
+const GLOOMS: Readonly<Record<LitKind, number>> = {
 	safe: 0,
 	hall: 0.4,
 	court: 0.4,
@@ -21,5 +26,5 @@ const GLOOMS: Readonly<Partial<Record<RoomWorld["kind"], number>>> = {
 
 /** The share of the dark a room keeps, from 0 when all of it can be seen to 1. */
 export function gloomOf({ world }: Pick<Room, "world">): number {
-	return world === undefined ? 1 : (GLOOMS[world.kind] ?? 1);
+	return world !== undefined && isLitRoom({ world }) ? GLOOMS[world.kind as LitKind] : 1;
 }

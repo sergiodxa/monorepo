@@ -4,6 +4,7 @@ aliases:
   - Conjunto
   - Pieza de conjunto
   - Conjuntos de los reyes
+  - Conjuntos de los dragones
 icon: /images/items/goblin-king-head.png
 ---
 
@@ -26,3 +27,17 @@ Una pieza que tenés no vuelve a caer, la guardes donde la guardes. Si perdés u
 La corona y una joya, así que el cuerpo, los pies y las dos manos quedan libres. Cada uno de los [[Reyes de la mazmorra]] deja su corona la primera vez que lo vencés y su joya la siguiente. Cuando ya tenés las dos, deja {{sets.SET_GEMS}} [[Gemas]] más en su lugar.
 
 {{table king-sets}}
+
+## De los dragones
+
+<spoiler>
+
+Un casco, una coraza y un par de botas, así que el anillo o el amuleto queda libre. Cada uno de los seis dragones que cuidan las escaleras de [[El Abismo]] deja una de las suyas que te falte cada vez que cae, sin un orden fijo. Con tres victorias completás un conjunto, y desde ahí el dragón deja {{sets.SET_GEMS}} gemas más.
+
+El casco del conjunto de Fafnir es el [[Yelmo de Fafnir]], que conserva el poder que tiene solo y sigue siendo una pieza mítica. Si ya lo tenés, Fafnir deja solo las otras dos.
+
+{{table dragon-sets}}
+
+Todas las salas son oscuras menos las que tienen luz propia: zonas seguras, ciudades, salones, santuarios y las salas de un rey.
+
+</spoiler>

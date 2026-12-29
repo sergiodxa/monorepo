@@ -115,6 +115,50 @@ function drawSplash({ context }: Brush, working: Working): void {
 	context.restore();
 }
 
+/** The green of the sprouts, from their tips to their feet. */
+const LEAF = ["#d0f888", "#68c048", "#2c7038"] as const;
+
+/** Draws the sprouts that come up around a place and curl over whoever stands there. */
+function drawSprouts({ context }: Brush, working: Working): void {
+	let { leaves, time, x, y } = working;
+	let grown = Math.min(1, time / 0.18);
+	context.save();
+	context.globalAlpha = opacityOf(working);
+	for (let sprout = 0; sprout < 17; sprout++) {
+		let turn = sprout * 2.4;
+		let far = leaves.radius * Math.sqrt((sprout + 0.5) / 17) * 0.9;
+		let at = { x: x + Math.cos(turn) * far, y: y + Math.sin(turn) * far * 0.7 };
+		let tall = Math.round((7 + (sprout % 3) * 2) * grown);
+		let leans = sprout % 2 === 0 ? 1 : -1;
+		for (let up = 0; up < tall; up++) {
+			let share = up / tall;
+			context.fillStyle = LEAF[Math.min(2, Math.floor((1 - share) * 3))]!;
+			let bend = share * share * 3 * leans;
+			context.fillRect(snap(at.x + bend) - 1, snap(at.y) - up, share > 0.8 ? 1 : 2, 1);
+		}
+		if (grown < 1) continue;
+		context.fillStyle = LEAF[1];
+		context.fillRect(snap(at.x) - (leans > 0 ? 3 : -1), snap(at.y) - 3, 2, 1);
+	}
+	context.restore();
+}
+
+/** The bursts of a breath, the seconds between each and the next, and those each one burns. */
+const BREATH = { bursts: 6, apart: 0.09, burns: 0.28 } as const;
+
+/** Draws the fire a dragon breathes: bursts that open one after another, each further and larger. */
+function drawBreath(brush: Brush, { leaves, time, way, x, y }: Working): void {
+	let { length = 0, radius } = leaves;
+	for (let burst = BREATH.bursts - 1; burst >= 0; burst--) {
+		let since = time - burst * BREATH.apart;
+		if (since < 0 || since > BREATH.burns) continue;
+		let share = (burst + 1) / BREATH.bursts;
+		let at = { x: x + way.x * length * share, y: y - 6 + way.y * length * share };
+		let size = ((0.45 + 0.75 * share) * radius) / BLOW_RADIUS;
+		drawEffectAt(brush, "blow/fire", at, { time: since, size });
+	}
+}
+
 /** What the powers left in the room, each to draw at its turn. */
 export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
 	return game.workings.map((working): Standing => {
@@ -130,6 +174,10 @@ export function workingsOf(brush: Brush, { game }: Scene): Standing[] {
 				return { y, draw: () => drawWave(brush, working) };
 			case "splash":
 				return { y: FLOOR, draw: () => drawSplash(brush, working) };
+			case "sprouts":
+				return { y, draw: () => drawSprouts(brush, working) };
+			case "breath":
+				return { y: y + 1, draw: () => drawBreath(brush, working) };
 		}
 	});
 }

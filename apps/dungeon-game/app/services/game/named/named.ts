@@ -33,8 +33,9 @@ import { breathe, explode } from "../strikes";
 import { hasRolled, isBehind } from "../trophies";
 import { SLOTS } from "../types";
 import { verdictOf } from "../weaknesses";
-import { push as shove, slow, stun } from "../weapons/effects";
+import { isSoaked, push as shove, slow, stun } from "../weapons/effects";
 import { SAFE_GROUND } from "../world/groups";
+import { isLitRoom } from "../world/lit";
 
 import type { Answer, Around, Condition, Moment, NamedEdge, Scope } from "./powers";
 import type { Leaves } from "./workings";
@@ -43,7 +44,7 @@ import { closeWound, COUNTER_TIME, featsOf, isSecondArrow } from "./feats";
 import { noteCast } from "./purse";
 import { fling } from "./thrown";
 import { inUse, powerWith } from "./using";
-import { leaveWorking } from "./workings";
+import { bind, leaveWorking } from "./workings";
 
 /** The effects of the character with what the pieces in use change of them, some only while they have no wound. */
 export function withNamed<E extends GrowthEffects>(
@@ -212,6 +213,10 @@ function meets(game: Game, foe: Foe, strike: NamedStrike, condition: Condition):
 			return foe.life <= fullLifeOf(foe) * FAILING;
 		case "ailing":
 			return foe.poisoned > 0 || foe.burning > 0 || foe.slowed > 0;
+		case "soaked":
+			return isSoaked(foe);
+		case "dark":
+			return !isLitRoom(game.room);
 		case "countering":
 			return strike.isCounter === true;
 		case "second":
@@ -373,13 +378,6 @@ function hold(game: Game, foe: Foe, how: "dancing" | "gilded", seconds: number):
 	steadyAfter(foe, seconds);
 	mindOf(foe)[how] = seconds;
 	game.emit(how, foe);
-}
-
-/** Holds a common foe where it stands for some seconds, from where it can still strike whoever is near. */
-function bind(game: Game, foe: Foe, seconds: number): void {
-	if (isBeaten(foe) || isGreat(foe)) return;
-	mindOf(foe).bound = Math.max(mindOf(foe).bound, seconds);
-	game.emit("bound", foe);
 }
 
 /** The coins a foe that falls in gold leaves; one that came out of the fight leaves none. */

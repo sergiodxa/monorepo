@@ -36,6 +36,23 @@ export const SET_PIECE_NAMES = {
 	"lizardman-king-jewel": "Amuleto de caparazón",
 	"oni-king-head": "Corona de cuernos",
 	"oni-king-jewel": "Amuleto del garrote",
+	"typhon-head": "Casco de Tifón",
+	"typhon-body": "Coraza de Tifón",
+	"typhon-feet": "Botas de Tifón",
+	"leviathan-head": "Casco de Leviatán",
+	"leviathan-body": "Coraza de Leviatán",
+	"leviathan-feet": "Botas de Leviatán",
+	"lindorm-head": "Casco de Lindorm",
+	"lindorm-body": "Coraza de Lindorm",
+	"lindorm-feet": "Botas de Lindorm",
+	"nidhogg-head": "Casco de Nidhogg",
+	"nidhogg-body": "Coraza de Nidhogg",
+	"nidhogg-feet": "Botas de Nidhogg",
+	"ladon-head": "Casco de Ladón",
+	"ladon-body": "Coraza de Ladón",
+	"ladon-feet": "Botas de Ladón",
+	"fafnir-body": "Coraza de Fafnir",
+	"fafnir-feet": "Botas de Fafnir",
 };
 
 export default {
@@ -67,6 +84,12 @@ export default {
 		"lamia-queen": "La reina lamia",
 		"lizardman-king": "El rey hombre lagarto",
 		"oni-king": "El rey oni",
+		typhon: "Tifón",
+		leviathan: "Leviatán",
+		lindorm: "Lindorm",
+		nidhogg: "Nidhogg",
+		ladon: "Ladón",
+		fafnir: "Fafnir",
 	},
 	/** What each one does while it is worn whole. */
 	gives: {
@@ -84,5 +107,12 @@ export default {
 		"lamia-queen": "El último golpe de cada cadena deja al enemigo sin poder moverse del lugar.",
 		"lizardman-king": "Tu armadura para golpes más fuertes.",
 		"oni-king": "Cada ataque cargado abre el suelo hacia adelante.",
+		typhon: "Tus golpes prenden fuego a quien alcanzan.",
+		leviathan: "Tus golpes empapan, y lastiman más a quien ya está empapado.",
+		lindorm: "Tus golpes hacen más lento a quien alcanzan.",
+		nidhogg: "En la oscuridad, a quien le pegás te pierde de vista un momento.",
+		ladon:
+			"El último golpe de cada cadena hace crecer brotes que sujetan los pies de los enemigos.",
+		fafnir: "Cada tanto, un ataque cargado lanza el fuego del dragón hacia adelante.",
 	},
 };

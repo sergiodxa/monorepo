@@ -8,7 +8,7 @@
 
 import type { I18n } from "@sdxc/i18n";
 
-import type { SetId, SetPieceId } from "~/app/services/game/sets/kinds";
+import type { SetId, SetMember } from "~/app/services/game/sets/kinds";
 import type { Progress } from "~/app/services/game/types";
 
 import { namesKept } from "~/app/services/game/named/having";
@@ -19,7 +19,7 @@ import type { Play } from "./play";
 
 /** A piece of a set in the list: on the character, kept somewhere at hand, or still to be found. */
 export interface SetPieceLine {
-	id: SetPieceId;
+	id: SetMember;
 	name: string;
 	state: "worn" | "owned" | "missing";
 }

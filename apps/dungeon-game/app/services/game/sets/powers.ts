@@ -10,7 +10,10 @@ import type { NamedPower } from "../named/powers";
 
 import type { SetId } from "./kinds";
 
-import { KING_POWERS } from "./balance";
+import { DRAGON_POWERS, KING_POWERS } from "./balance";
 
 /** The power of each set, complete. */
-export const SET_POWERS: Readonly<Record<SetId, NamedPower>> = { ...KING_POWERS };
+export const SET_POWERS: Readonly<Record<SetId, NamedPower>> = {
+	...KING_POWERS,
+	...DRAGON_POWERS,
+};

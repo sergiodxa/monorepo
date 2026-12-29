@@ -36,6 +36,23 @@ export const SET_PIECE_NAMES = {
 	"lizardman-king-jewel": "Shell amulet",
 	"oni-king-head": "Crown of horns",
 	"oni-king-jewel": "Amulet of the club",
+	"typhon-head": "Helm of Typhon",
+	"typhon-body": "Breastplate of Typhon",
+	"typhon-feet": "Boots of Typhon",
+	"leviathan-head": "Helm of Leviathan",
+	"leviathan-body": "Breastplate of Leviathan",
+	"leviathan-feet": "Boots of Leviathan",
+	"lindorm-head": "Helm of Lindorm",
+	"lindorm-body": "Breastplate of Lindorm",
+	"lindorm-feet": "Boots of Lindorm",
+	"nidhogg-head": "Helm of Nidhogg",
+	"nidhogg-body": "Breastplate of Nidhogg",
+	"nidhogg-feet": "Boots of Nidhogg",
+	"ladon-head": "Helm of Ladon",
+	"ladon-body": "Breastplate of Ladon",
+	"ladon-feet": "Boots of Ladon",
+	"fafnir-body": "Breastplate of Fafnir",
+	"fafnir-feet": "Boots of Fafnir",
 };
 
 export default {
@@ -67,6 +84,12 @@ export default {
 		"lamia-queen": "The lamia queen",
 		"lizardman-king": "The lizardman king",
 		"oni-king": "The oni king",
+		typhon: "Typhon",
+		leviathan: "Leviathan",
+		lindorm: "Lindorm",
+		nidhogg: "Nidhogg",
+		ladon: "Ladon",
+		fafnir: "Fafnir",
 	},
 	/** What each one does while it is worn whole. */
 	gives: {
@@ -84,5 +107,11 @@ export default {
 		"lamia-queen": "The last hit of each chain holds the foe in place.",
 		"lizardman-king": "Your armor stops stronger blows.",
 		"oni-king": "Each charged attack splits the ground ahead.",
+		typhon: "Your blows set fire to whoever they reach.",
+		leviathan: "Your blows soak, and hurt more whoever is already soaked.",
+		lindorm: "Your blows slow whoever they reach.",
+		nidhogg: "In the dark, whoever you hit loses sight of you for a moment.",
+		ladon: "The last hit of each chain brings up sprouts that hold the feet of your foes.",
+		fafnir: "Now and then, a charged attack breathes the fire of the dragon ahead.",
 	},
 };

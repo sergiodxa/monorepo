@@ -13,6 +13,7 @@ import type { Item, Property } from "~/app/services/game/types";
 import { plainArmor, plainWeapon, startingGear } from "~/app/services/game/gear";
 import { createGems, createPart } from "~/app/services/game/items";
 import { readyProgress } from "~/app/test/game";
+import { pieceNamed } from "~/app/test/named";
 
 import { changesOf, noteOf, priceWords, sheetOf } from "./item-words";
 import { translatorFor } from "./language";
@@ -113,4 +114,13 @@ test("a spell object says in one line what its effects do, at half strength with
 		"On every spell, at half strength: Fire, Slowness.",
 	);
 	expect(tell(staff)).toContain("On every spell: Fire, Slowness.");
+});
+
+test("the helm of Fafnir tells its own power and that of its set", () => {
+	let words = noteOf(t, sheetOf(t, startingGear(), pieceNamed("fafnir")));
+	expect(words).toContain(t("belongings.uniques.fafnir"));
+	expect(words).toContain(t("sets.gives.fafnir"));
+	expect(noteOf(t, sheetOf(t, startingGear(), pieceNamed("typhon-body")))).toContain(
+		t("sets.gives.typhon"),
+	);
 });

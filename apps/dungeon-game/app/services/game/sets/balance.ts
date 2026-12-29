@@ -7,7 +7,7 @@
 
 import type { NamedPower } from "../named/powers";
 
-/** The gems a king leaves in place of a piece once the character has its whole set. */
+/** The gems a king or a dragon leaves in place of a piece once the character has its whole set. */
 export const SET_GEMS = 2;
 
 /** The properties of the jewel of a set, which stops no blow. */
@@ -68,6 +68,45 @@ export const KING_POWERS = {
 					length: 84,
 					share: 0.6,
 					damage: "earth",
+				},
+			},
+		},
+	},
+} as const satisfies Readonly<Record<string, NamedPower>>;
+
+/** What each set of a dragon does. */
+export const DRAGON_POWERS = {
+	typhon: { edges: [{ scope: "weapons", effects: { burn: 2 } }] },
+	leviathan: {
+		edges: [
+			{ scope: "weapons", when: ["soaked"], power: 1.15 },
+			{ scope: "weapons", effects: { soak: 4 } },
+		],
+	},
+	lindorm: { edges: [{ scope: "weapons", effects: { slow: 1.5 } }] },
+	nidhogg: { edges: [{ scope: "all", when: ["dark"], blind: 0.8 }] },
+	ladon: {
+		edges: [
+			{
+				scope: "weapons",
+				when: ["finisher"],
+				leaves: { kind: "sprouts", lasts: 1.6, radius: 28, binds: 1.2, every: 1 },
+			},
+		],
+	},
+	fafnir: {
+		on: {
+			charged: {
+				rests: 8,
+				leaves: {
+					kind: "breath",
+					lasts: 0.7,
+					radius: 15,
+					length: 78,
+					share: 0.35,
+					every: 0.25,
+					damage: "fire",
+					effects: { burn: 3 },
 				},
 			},
 		},

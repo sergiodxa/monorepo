@@ -13,6 +13,7 @@ import type { HitEffects } from "../weapons/effects";
 
 import { directionTo } from "../combat";
 import { isWall } from "../floor";
+import { mindOf } from "../foes/mind";
 import { isBeaten, isUnseen } from "../foes/state";
 import { isGreat } from "../foes/stray";
 import { isSteady, steadyAfter } from "../foes/traits";
@@ -20,7 +21,7 @@ import { hurt } from "../strikes";
 import { leave, stun } from "../weapons/effects";
 
 /** What each one looks like. */
-export type WorkingKind = "puddle" | "crack" | "wave" | "splash";
+export type WorkingKind = "puddle" | "crack" | "wave" | "splash" | "sprouts" | "breath";
 
 /** The numbers of what a power leaves. */
 export interface Leaves {
@@ -42,6 +43,8 @@ export interface Leaves {
 	effects?: HitEffects;
 	/** Seconds it leaves a foe open. */
 	stun?: number;
+	/** Seconds it holds the feet of a foe. */
+	binds?: number;
 }
 
 /** One of them in a room. */
@@ -82,12 +85,21 @@ export function distanceTo({ leaves, way, x, y }: Working, at: Vector): number {
 	return Math.hypot(at.x - x - way.x * share, at.y - y - way.y * share);
 }
 
+/** Holds a common foe where it stands for some seconds, from where it can still strike whoever is near. */
+export function bind(game: Game, foe: Foe, seconds: number): void {
+	if (isBeaten(foe) || isGreat(foe)) return;
+	let mind = mindOf(foe);
+	if (mind.bound <= 0) game.emit("bound", foe);
+	mind.bound = Math.max(mind.bound, seconds);
+}
+
 /** Does to a foe what the place it stands on does. */
 function touch(game: Game, working: Working, foe: Foe): void {
 	let { leaves, power, time } = working;
 	let { damage, effects = {}, every = Infinity, share = 0, stun: seconds = 0 } = leaves;
 	if (time < (working.next.get(foe.id) ?? 0)) return;
 	working.next.set(foe.id, time + every);
+	if (leaves.binds !== undefined) bind(game, foe, leaves.binds);
 	let held = isSteady(foe) || isGreat(foe) ? 0 : seconds;
 	if (share > 0) {
 		let direction = leaves.speed === undefined ? directionTo(working, foe) : working.way;
