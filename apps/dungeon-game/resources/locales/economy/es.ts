@@ -213,6 +213,7 @@ export default {
 		hydra: "la hidra de muchas cabezas",
 		talos: "el gigante de bronce",
 		fenrir: "el lobo del largo invierno",
+		fafnir: "el dragón del tesoro",
 		"goblin-king": "quien manda con un cuerno",
 		lich: "quien no deja descansar a los huesos",
 		"rat-king": "quien chilla y nunca está solo",
@@ -236,6 +237,8 @@ export default {
 			"Talos tiene un clavo en el talón que le sostiene todo adentro. De frente no lo vas a ver nunca. Terminalo por la espalda.",
 		fenrir:
 			"Nada muerde más fuerte a Fenrir que su propia mordida. Devolvele la última. Y si no tenés con qué, rodá a través de ella y pegale enseguida.",
+		fafnir:
+			"Fafnir no respeta a quien espera a que termine. Pegale la última vez mientras toma aire, y mirá qué te deja.",
 	},
 	/** Lo que dice un aventurero de un jefe que volvió: cómo pelea desde la mitad de su vida. */
 	bosses: {
@@ -263,6 +266,11 @@ export default {
 			same: "Fenrir volvió al piso {$floor}. A mitad de vida aúlla para llamar a la manada y se esconde en la oscuridad, como antes.",
 			furious:
 				"Fenrir volvió al piso {$floor}, con la cadena rota. A mitad de vida muerde sin parar y su aliento congela.",
+		},
+		fafnir: {
+			same: "Fafnir volvió al piso {$floor}. A mitad de vida llama a dos crías y sopla frío y veneno, como antes.",
+			furious:
+				"Fafnir volvió al piso {$floor}, y furioso. A mitad de vida sus alientos salen uno atrás del otro. Esperá a que se canse.",
 		},
 	},
 	/** What an adventurer says about a floor they know. */
@@ -352,6 +360,7 @@ export default {
 		hydra: { one: "Lerna", many: "Lernas", gender: "f" },
 		talos: { one: "Talos", many: "Talos", gender: "m" },
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "m" },
+		fafnir: { one: "Fafnir", many: "Fafnirs", gender: "m" },
 		forerunner: { one: "precursor", many: "precursores", gender: "m" },
 		...SPECIES_TEXTS,
 		"goblin-king": { one: "rey goblin", many: "reyes goblin", gender: "m" },

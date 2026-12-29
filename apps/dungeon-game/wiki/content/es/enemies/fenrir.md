@@ -1,4 +1,4 @@
-Fenrir, el lobo del largo invierno, espera al final de [[El inframundo helado]] con dos [[Lobo de hielo|lobos de hielo]]. Es el más rápido de los cinco jefes que cuidan las escaleras. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
+Fenrir, el lobo del largo invierno, espera al final de [[El inframundo helado]] con dos [[Lobo de hielo|lobos de hielo]]. Es el más rápido de los cinco jefes de las regiones. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 

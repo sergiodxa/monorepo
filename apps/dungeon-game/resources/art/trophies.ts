@@ -157,8 +157,37 @@ function wornColors(trophy: WornTrophy): Palette {
 	return { ...IVORY, o: EDGE, n, m, M, q };
 }
 
-/** The icon of each trophy. */
-export const TROPHY_ICONS: Readonly<Record<WornTrophy | HeldTrophy, Drawing>> = {
+/** The icon of each trophy, the one that hangs from the neck too. */
+export const TROPHY_ICONS: Readonly<Record<WornTrophy | HeldTrophy | "scale", Drawing>> = {
+	scale: {
+		grid: [
+			"..oo........oo..",
+			".oNo........oNo.",
+			".oIo........oIo.",
+			"..oNo......oNo..",
+			"...oIo....oIo...",
+			"....oNooooNo....",
+			"...oonnnnmmoo...",
+			"..onnnwnmmmmMo..",
+			"..onnwnmmmmMMo..",
+			"..onnnmmmmmMMo..",
+			"..onnmmqqmmMMo..",
+			"...onmmqqmMMo...",
+			"...onmmmmmMMo...",
+			"....onmmmMMo....",
+			".....oomMoo.....",
+			".......oo.......",
+		],
+		palette: {
+			...IVORY,
+			o: EDGE,
+			w: "#fff8e0",
+			n: "#ffd850",
+			m: "#d8942c",
+			M: "#84481c",
+			q: "#50f0d0",
+		},
+	},
 	asterion: {
 		grid: [
 			"................",

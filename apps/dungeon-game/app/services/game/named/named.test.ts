@@ -908,6 +908,15 @@ describe("the objects of a branch of magic", () => {
 		expect(gain("dionysus", (one) => cast(one), setting)).toBeCloseTo(1);
 	});
 
+	test("the scale of Fafnir freezes the foes around whoever rolls through an attack", () => {
+		let { foe, game } = fight(pieceNamed("scale"));
+		evade(game);
+		expect(foe.action.kind).toBe("stagger");
+		let plain = fight(unnamed("scale"));
+		evade(plain.game);
+		expect(plain.foe.action.kind).not.toBe("stagger");
+	});
+
 	test("the mask of Agamemnon is for whoever does not see the character", () => {
 		let hidden = (game: Game, boss: Foe) => {
 			mindOf(boss).lost = 9;

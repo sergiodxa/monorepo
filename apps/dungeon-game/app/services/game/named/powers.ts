@@ -308,4 +308,5 @@ export const NAMED: Readonly<Record<UniqueId, NamedPower>> = {
 	hyacinthus: { flight: { gathers: UNIQUE.hyacinthus } },
 	acrisius: { flight: { seeks: UNIQUE.acrisius } },
 	phaistos: { flight: { rounds: UNIQUE.phaistos } },
+	scale: { on: { evade: { around: UNIQUE.scale } } },
 };

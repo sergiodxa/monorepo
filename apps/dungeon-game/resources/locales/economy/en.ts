@@ -211,6 +211,7 @@ export default {
 		hydra: "the Hydra of Many Heads",
 		talos: "the Bronze Giant",
 		fenrir: "the Wolf of the Long Winter",
+		fafnir: "the Dragon of the Treasure",
 		"goblin-king": "who rules with a horn",
 		lich: "who never lets the bones rest",
 		"rat-king": "who squeals and is never alone",
@@ -234,6 +235,8 @@ export default {
 			"Talos has a nail in his heel that holds everything in. From the front you'll never see it. End him from behind.",
 		fenrir:
 			"Nothing bites Fenrir harder than his own bite. Give him the last one back. And if you hold nothing to do it with, roll through it and hit at once.",
+		fafnir:
+			"Fafnir never fears whoever waits for him to finish. Hit him the last time while he breathes in, and he will respect you.",
 	},
 	/** What an adventurer says of a boss that is back: how it fights from half of its life on. */
 	bosses: {
@@ -261,6 +264,11 @@ export default {
 			same: "Fenrir is back on floor {$floor}. At half his life he howls for his pack and hides in the dark, like before.",
 			furious:
 				"Fenrir is back on floor {$floor}, with the chain broken. At half his life he bites without a pause and breathes ice.",
+		},
+		fafnir: {
+			same: "Fafnir is back on floor {$floor}. At half his life he calls two whelps, and breathes cold and venom, like before.",
+			furious:
+				"Fafnir is back on floor {$floor}, and in a rage. At half his life his breaths come one after another. Wait until he tires.",
 		},
 	},
 	/** What an adventurer says about a floor they know. */
@@ -352,6 +360,7 @@ export default {
 		hydra: { one: "Lerna", many: "Lernas", gender: "n" },
 		talos: { one: "Talos", many: "Taloses", gender: "n" },
 		fenrir: { one: "Fenrir", many: "Fenrirs", gender: "n" },
+		fafnir: { one: "Fafnir", many: "Fafnirs", gender: "n" },
 		forerunner: { one: "forerunner", many: "forerunners", gender: "n" },
 		...SPECIES_TEXTS,
 		"goblin-king": { one: "goblin king", many: "goblin kings", gender: "n" },

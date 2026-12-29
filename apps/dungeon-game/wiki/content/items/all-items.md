@@ -60,6 +60,7 @@ There are others, even harder to find.
 | [[Staff of Lerna]]    | A staff whose spells poison   |
 | [[Nail of Talos]]     | A short sword for the back    |
 | [[Gleipnir]]          | A cestus that gives hits back |
+| [[Scale of Fafnir]]   | An amulet for those who roll  |
 
 </spoiler>
 

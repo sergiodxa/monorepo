@@ -697,34 +697,34 @@ function drawFallen(figure: LargeFigure, moment: Moment): void {
 }
 
 /** Draws it in a moment. */
-function drawDragon(moment: Moment, color: DragonColor): Figure {
-	let figure = new LargeFigure(BREEDS[color]);
+function drawDragon(moment: Moment, breed: Breed): Figure {
+	let figure = new LargeFigure(breed);
 	let isDown = moment.pose === "fall" && moment.frame === 1;
 	let draw = isDown ? drawFallen : { down: drawDown, side: drawSide, up: drawUp }[moment.view];
 	draw(figure, moment);
 	return figure;
 }
 
-/** The dragon of a color. */
-function dragonOf(color: DragonColor): StyleCreature {
+/** The dragon of a breed. */
+export function dragonOf(breed: Breed): StyleCreature {
 	return {
-		head: BREEDS[color].head,
+		head: breed.head,
 		drawing: {
 			...SIZE,
 			feet: FEET,
 			shadow: 4.6,
 			rest: null,
-			draw: (moment) => drawDragon(moment, color),
-			palettes: BREEDS[color].palettes,
+			draw: (moment) => drawDragon(moment, breed),
+			palettes: breed.palettes,
 		},
 	};
 }
 
 /** The dragons by color. */
 export const DRAGONS: Readonly<Record<DragonColor, StyleCreature>> = {
-	red: dragonOf("red"),
-	blue: dragonOf("blue"),
-	white: dragonOf("white"),
-	black: dragonOf("black"),
-	green: dragonOf("green"),
+	red: dragonOf(BREEDS.red),
+	blue: dragonOf(BREEDS.blue),
+	white: dragonOf(BREEDS.white),
+	black: dragonOf(BREEDS.black),
+	green: dragonOf(BREEDS.green),
 };

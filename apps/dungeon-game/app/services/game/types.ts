@@ -246,6 +246,7 @@ export const SPECIES = [
 	"hydra",
 	"talos",
 	"fenrir",
+	"fafnir",
 	"forerunner",
 	...STYLE_SPECIES,
 	...KINGS,
@@ -775,6 +776,7 @@ export const UNIQUES = [
 	"hyacinthus",
 	"acrisius",
 	"phaistos",
+	"scale",
 ] as const;
 
 /** A piece with a name of its own. */

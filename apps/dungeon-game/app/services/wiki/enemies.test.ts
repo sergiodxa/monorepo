@@ -29,7 +29,7 @@ import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
 import { isHarmless } from "./attacks";
-import { enemyPages, floorOf } from "./enemies";
+import { enemyPages, floorOf, stratumOf } from "./enemies";
 import { ENEMIES, ROLE_CATEGORIES } from "./families";
 import { rounded, WORDS } from "./words";
 
@@ -131,7 +131,7 @@ describe.each(SPECIES)("the numbers of %s", (species) => {
 		expect(valueOf(page, "strong-life")).toBe(isCommon ? strong.life : undefined);
 		expect(valueOf(page, "strong-power")).toBe(isCommon ? rounded(powerOf(strong)) : undefined);
 		let deep = rounded(powerOf(createFoe(1, species, at, { floor: 44 })));
-		expect(valueOf(page, "power-44")).toBe(species === "forerunner" ? undefined : deep);
+		expect(valueOf(page, "power-44")).toBe(stratumOf(species) === null ? undefined : deep);
 	});
 
 	test("tell every attack of its fight", () => {
@@ -200,9 +200,9 @@ describe("the lists of enemies", () => {
 		expect(valueOf(page, "stratum")).toBeUndefined();
 	});
 
-	test("leave out the one who waits at the end of the story", () => {
+	test("leave out the one who waits at the end of the story and the boss of the Abyss", () => {
 		let hidden = PAGES.filter(({ spoiler }) => spoiler).map(({ slug }) => slug);
-		expect(new Set(hidden)).toEqual(new Set(["enemies/forerunner"]));
+		expect(new Set(hidden)).toEqual(new Set(["enemies/fafnir", "enemies/forerunner"]));
 	});
 
 	test("keep the later phases of the bosses behind a spoiler", () => {

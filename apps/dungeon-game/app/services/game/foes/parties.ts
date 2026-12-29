@@ -8,7 +8,7 @@
  */
 
 import type { FoeSpecies } from "../types";
-import type { Cast, Ground, Party, Stratum, StratumId } from "../world/types";
+import type { BossRule, Cast, Ground, Party, Stratum, StratumId } from "../world/types";
 
 import { STYLES, styleNamed } from "../styles/index";
 import { monsterOf } from "../styles/monsters";
@@ -200,16 +200,17 @@ export function speciesOn(stratum: Stratum, floor: number): FoeSpecies[] {
 }
 
 /** Who waits with each boss: few, of the kind its own fight leaves room for. */
-const MINIONS: Readonly<Record<StratumId, ReadonlyArray<FoeSpecies>>> = {
+const MINIONS: Readonly<Record<BossRule, ReadonlyArray<FoeSpecies>>> = {
 	caves: ["skeleton", "skeleton"],
 	forest: ["spider", "spider"],
 	ruins: ["jelly", "jelly"],
 	forge: ["imp", "imp"],
 	frozen: ["ice-wolf", "ice-wolf"],
+	abyss: ["red-whelp", "red-whelp"],
 };
 
 /** The boss of a stratum, first, and the minions that wait with it. */
-export function bossPartyOf(stratum: StratumId): FoeSpecies[] {
+export function bossPartyOf(stratum: BossRule): FoeSpecies[] {
 	return [BOSS_OF[stratum], ...MINIONS[stratum]];
 }
 

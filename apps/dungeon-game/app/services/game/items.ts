@@ -169,6 +169,7 @@ export const UNIQUE_PIECES: Readonly<
 	hyacinthus: { rarity: "mythic", type: "weapon", weapon: "chakram" },
 	acrisius: { rarity: "legendary", type: "weapon", weapon: "chakram" },
 	phaistos: { rarity: "legendary", type: "weapon", weapon: "chakram" },
+	scale: { rarity: "legendary", type: "accessory", shape: "amulet", isTrophy: true },
 };
 
 /** Whether a piece is one only a boss leaves, once, which luck never finds. */

@@ -64,8 +64,9 @@ export function slugOf(species: FoeSpecies): string {
 	return `enemies/${species}`;
 }
 
-/** The floor the numbers of an enemy are told for: the first, or the last for the one who waits there. */
+/** The floor the numbers of an enemy are told for: the first, or the first it waits on for those who are only deeper. */
 export function floorOf(species: FoeSpecies): number {
+	if (species === BOSS_OF.abyss) return DEPTHS.last + BOSS_FLOOR;
 	return stratumOf(species) === null ? DEPTHS.last : 1;
 }
 

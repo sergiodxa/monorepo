@@ -735,4 +735,64 @@ export const bosses = {
 		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
 		loudness: -10.5,
 	}),
+	"fafnir-roar": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.5, decay: 0.2, gain: 0.5, cutoff: 400, opens: 900, resonance: 0.2 }),
+			{
+				instrument: growl({ attack: 0.12, decay: 1.5, gain: 1, from: 7, time: 0.4, cutoff: 700 }),
+				pitch: 31 + v,
+				at: 0.6,
+			},
+			{
+				instrument: cry({ attack: 0.2, decay: 1.1, gain: 0.5, from: -9, time: 0.3, cutoff: 900 }),
+				pitch: 55 + v,
+				at: 0.7,
+			},
+			{ instrument: thump(0.5, 1, 12), pitch: 26 + v, at: 0.6 },
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10,
+	}),
+	"fafnir-phase": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.05, decay: 1.2, gain: 1, from: -7, time: 0.3, cutoff: 820 }),
+				pitch: 34 + v,
+			},
+			{
+				instrument: growl({ attack: 0.3, decay: 0.9, gain: 0.7, from: 5, time: 0.2, cutoff: 1000 }),
+				pitch: 41 + v,
+				at: 0.5,
+			},
+			...crackle(0.2, 12, 1.2, 0.35, 4200, v),
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.35 }],
+		loudness: -10,
+	}),
+	"fafnir-tired": (v: number): Recipe => ({
+		blips: [0, 0.5, 1].map((at) =>
+			rush(at, {
+				attack: 0.14,
+				decay: 0.2,
+				gain: 0.8,
+				cutoff: 500 + v * 40,
+				opens: 500,
+				resonance: 0.25,
+			}),
+		),
+		loudness: -15,
+	}),
+	"fafnir-fall": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.08, decay: 1.6, gain: 1, from: 12, time: 0.9, cutoff: 700 }),
+				pitch: 29 + v,
+			},
+			{ instrument: thump(0.7, 1, 14), pitch: 25 + v, at: 1.8 },
+			burst(1.8, 0.5, 0.9, 500, 900),
+			...crackle(1.95, 14, 1.4, 0.4, 6200, v),
+		],
+		effects: [{ type: "reverb", size: 1, mix: 0.4 }],
+		loudness: -10.5,
+	}),
 };

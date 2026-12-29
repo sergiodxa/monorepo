@@ -21,7 +21,7 @@ The enemies of both live together, and some groups mix them. Every floor is a li
 ## What is there
 
 - Everything keeps its place: camps, safe zones, a boss at the end of every {{world.DEPTHS.stratum}} floors and a city under it, with its statue.
-- **The bosses** are the ones you know, from one of the two rules of the stratum, in a stronger version.
+- **The bosses** are the ones you know, from one of the two rules of the stratum, in a stronger version. There is one more that lives only here: the dragon [[enemies/fafnir|Fafnir]], who always guards the first of those stairs.
 - **The [[Levels|level]]** still counts: each one opens {{growth.FLOORS_PER_LEVEL}} floors more, with no last one.
 - **Floor {{world.DEPTHS.last}}** is a safe zone now, and the [[Travelling|carrier]] takes you there.
 

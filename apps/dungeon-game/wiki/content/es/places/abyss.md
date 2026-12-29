@@ -21,7 +21,7 @@ Los enemigos de las dos viven juntos, y algunos grupos los mezclan. Cada piso es
 ## Qué hay ahí
 
 - Todo sigue en su lugar: campamentos, zonas seguras, un jefe al final de cada {{world.DEPTHS.stratum}} pisos y una ciudad debajo, con su estatua.
-- **Los jefes** son los que ya conocés, de una de las dos reglas del estrato, en una versión más fuerte.
+- **Los jefes** son los que ya conocés, de una de las dos reglas del estrato, en una versión más fuerte. Hay uno más que vive solo acá: el dragón [[enemies/fafnir|Fafnir]], que siempre cuida la primera de esas escaleras.
 - **El [[Niveles|nivel]]** sigue contando: cada uno abre {{growth.FLOORS_PER_LEVEL}} pisos más, y no hay un último.
 - **El piso {{world.DEPTHS.last}}** ahora es una zona segura, y el [[Viajar|transportista]] te lleva hasta ahí.
 

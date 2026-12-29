@@ -188,5 +188,6 @@ export default {
 		hyacinthus: "Disco de Jacinto",
 		acrisius: "Disco de Perseo",
 		phaistos: "Disco de Festos",
+		scale: "Escama de Fafnir",
 	},
 };

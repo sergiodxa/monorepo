@@ -21,7 +21,7 @@ import type { Cast, RoomKind, WorldProgress, WorldRoom } from "./types";
 
 import { BOSS } from "./balance";
 import { conditionsAt } from "./conditions";
-import { arrivalOn, connect, createFloor, endOf, roomsOn } from "./dungeon";
+import { arrivalOn, bossRuleOf, connect, createFloor, endOf, roomsOn } from "./dungeon";
 import {
 	BESIDE,
 	CHEST_TILE,
@@ -707,10 +707,21 @@ describe("bosses", () => {
 			expect(posts[0]!.foes.length).toBeLessThanOrEqual(BOSS.minions);
 			expect(posts[0]!.tiles.join("").replaceAll(/[^o]/g, "")).toHaveLength(4);
 			expect(posts[0]!.world.boss).toMatchObject({
-				stratum: expect.toBeOneOf([...rooms[0]!.world.rules]),
+				stratum: expect.toBeOneOf([...rooms[0]!.world.rules, ...(floor > 75 ? ["abyss"] : [])]),
 				variant: floor > 75,
 			});
 		}
+	});
+
+	test("the Abyss has one of its own, which always guards the end of its first stratum", () => {
+		let seeds = Array.from({ length: 60 }, (_, seed) => seed);
+		let guardedBy = (floor: number) => seeds.map((seed) => bossRuleOf(seed, floor, fresh(seed)));
+
+		expect(new Set(guardedBy(89))).toEqual(new Set(["abyss"]));
+		let deeper = guardedBy(104).filter((rule) => rule === "abyss").length;
+		expect(deeper).toBeGreaterThan(8);
+		expect(deeper).toBeLessThan(35);
+		for (let floor of [14, 29, 44, 59, 74]) expect(guardedBy(floor)).not.toContain("abyss");
 	});
 
 	test("it comes back some days after falling", () => {

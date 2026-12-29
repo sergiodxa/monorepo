@@ -127,13 +127,17 @@ function cast(game: Game): void {
 	}
 }
 
-/** The four blows that need nothing of the boss, each as a player lands it. */
+/** The blows that need no answer to an attack, each as a player lands it. */
 const BLOWS: Readonly<Record<Exclude<GuardSpecies, "fenrir">, (game: Game, boss: Foe) => void>> = {
 	minotaur: charge,
 	arachne: (game, boss) => rollAndHit(game, boss),
 	hydra: (game) => cast(game),
 	talos: (game, boss) => {
 		boss.facing = "up";
+		press(game, "right", 0.05);
+	},
+	fafnir: (game, boss) => {
+		boss.action = { kind: "windup", move: "fafnir-fire", time: 0, aim: { x: 0, y: 1 } };
 		press(game, "right", 0.05);
 	},
 };
@@ -388,7 +392,7 @@ describe("the hint of an adventurer", () => {
 		expect(hints(3, [first!])).toEqual([null, null, null]);
 	});
 
-	test("reaches the five bosses between all of them", () => {
+	test("reaches every boss between all of them", () => {
 		let told = new Set<string>();
 		for (let trophies: GuardSpecies[] = []; told.size < GUARDS.length;) {
 			let now = hints(200, trophies).filter((species) => species !== null);

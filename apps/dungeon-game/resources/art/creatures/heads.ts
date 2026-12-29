@@ -63,6 +63,7 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	hydra: 58,
 	talos: 65,
 	fenrir: 57,
+	fafnir: 117,
 	forerunner: 24,
 	"living-armor": 38,
 	cyclops: 58,

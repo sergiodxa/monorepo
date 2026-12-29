@@ -393,6 +393,7 @@ describe("saves", () => {
 					ruins: "hydra",
 					forge: "talos",
 					frozen: "fenrir",
+					abyss: "fafnir",
 				}[bossRuleOf(3, 14, progress.world)],
 				met: [{ from: 14, to: 14 }],
 				beaten: 1,

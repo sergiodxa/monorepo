@@ -744,7 +744,7 @@ export const WEAKNESS = {
  * cost another foe. `finer` is what each wound past the first adds to a hit, for what takes several.
  */
 export const BOSS_BAR = {
-	life: { minotaur: 9, arachne: 9, hydra: 9, talos: 11, fenrir: 9 },
+	life: { minotaur: 9, arachne: 9, hydra: 9, talos: 11, fenrir: 9, fafnir: 14 },
 	turns: 0.5,
 	most: 0.2,
 	ailing: 0.07,
@@ -993,6 +993,8 @@ export const UNIQUE = {
 	acrisius: 120,
 	/** The round the disc of Phaistos takes before the hand catches it: its distance and its seconds. */
 	phaistos: { radius: 30, lasts: 0.4 },
+	/** Seconds the foes around freeze when the character rolls through an attack, and how far that reaches, in pixels. */
+	scale: { stun: 0.9, radius: 80 },
 } as const;
 
 /** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */

@@ -10,6 +10,7 @@ import { STYLE_DRAWINGS } from "../styles/creatures";
 import type { CreatureDrawing } from "./creature";
 
 import { iceWolf, wolf } from "./beast";
+import { fafnir } from "./bosses/fafnir";
 import { fenrir } from "./bosses/fenrir";
 import { forerunner } from "./bosses/forerunner";
 import { minotaur, talos } from "./bosses/giants";
@@ -95,6 +96,7 @@ export const CREATURES = {
 	hydra,
 	talos,
 	fenrir,
+	fafnir,
 	forerunner,
 	"living-armor": livingArmor,
 	cyclops,

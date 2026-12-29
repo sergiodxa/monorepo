@@ -405,6 +405,7 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 	hydra: { part: "fang", arms: [{ type: "weapon", weapon: "trident" }] },
 	talos: { part: "bone", arms: [{ type: "shield" }, { type: "weapon", weapon: "cestus" }] },
 	fenrir: { part: "fang", arms: [{ type: "weapon", weapon: "long-sword" }] },
+	fafnir: { part: "fang", arms: [{ type: "accessory", shape: "ring" }] },
 	forerunner: {},
 	...eachMonster("spoils"),
 	"goblin-king": { part: "ear", arms: [{ type: "weapon", weapon: "hammer" }] },

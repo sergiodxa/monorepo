@@ -187,5 +187,6 @@ export default {
 		hyacinthus: "Disc of Hyacinthus",
 		acrisius: "Disc of Perseus",
 		phaistos: "Phaistos Disc",
+		scale: "Scale of Fafnir",
 	},
 };

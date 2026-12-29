@@ -18,6 +18,7 @@ import { FACINGS } from "./combat";
 import { isSolid } from "./floor";
 import { BOSS_OF, isGuard } from "./foes/bosses";
 import { whoFollows } from "./foes/fury";
+import { signalOf } from "./foes/state";
 import { makeTrophy } from "./loot";
 import { leaveItem } from "./pack";
 import { canReturn } from "./weapons/hands";
@@ -25,7 +26,7 @@ import { DEPTHS } from "./world/balance";
 import { bossRuleOf } from "./world/dungeon";
 
 /** What the last blow on a boss can be asked to be. */
-export type BlowKind = "charged" | "rolled" | "spell" | "behind" | "returned";
+export type BlowKind = "charged" | "rolled" | "spell" | "behind" | "returned" | "daring";
 
 /** The hit that took the last of a foe's life. */
 export interface Blow {
@@ -42,6 +43,7 @@ export const TROPHIES: Readonly<Record<GuardSpecies, { blow: BlowKind; piece: Un
 	hydra: { blow: "spell", piece: "lerna" },
 	talos: { blow: "behind", piece: "nail" },
 	fenrir: { blow: "returned", piece: "gleipnir" },
+	fafnir: { blow: "daring", piece: "scale" },
 };
 
 /** Whether the character has just finished a roll. */
@@ -57,7 +59,8 @@ export function isBehind({ facing }: Pick<Foe, "facing">, { x, y }: Vector): boo
 }
 
 /**
- * Whether a hit is a kind of blow. Only what the character lands counts, so a trap or fire never do. An
+ * Whether a hit is a kind of blow. Only what the character lands counts, so a trap or fire never do. A daring one lands
+ * on a foe that is about to attack. An
  * attack is also given back by a hit right after rolling through it, for hands that hold nothing to return
  * it with.
  */
@@ -78,6 +81,8 @@ export function isBlow(
 			return harm === "spell";
 		case "behind":
 			return isBehind(foe, direction);
+		case "daring":
+			return signalOf(foe) !== null;
 		case "returned": {
 			let { evaded } = game.hero;
 			if (canReturn(game.progress.gear)) return false;

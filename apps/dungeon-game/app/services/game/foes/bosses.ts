@@ -12,13 +12,14 @@ import type { FoeSpecies } from "../types";
 import { BOSS_BAR } from "../balance";
 import { isKing } from "../kings/kinds";
 import { KING_SPECIES } from "../kings/kings";
+import { COATS } from "../styles/dragons/colors";
 
 import type { Phase, Species } from "./species";
 
 import { FORERUNNER } from "./adventurer";
 
 /** The species that guard a floor city's stairs, which have a life bar. */
-export const GUARDS = ["minotaur", "arachne", "hydra", "talos", "fenrir"] as const;
+export const GUARDS = ["minotaur", "arachne", "hydra", "talos", "fenrir", "fafnir"] as const;
 
 /** One of the species that guard stairs. */
 export type GuardSpecies = (typeof GUARDS)[number];
@@ -507,6 +508,136 @@ const FENRIR: ReadonlyArray<Phase> = [
 	},
 ];
 
+/** What all the breaths of Fafnir share: a line that opens from its mouth. */
+const BREATH = {
+	kind: "slam",
+	at: "self",
+	shape: "line",
+	range: { from: 0, to: 400 },
+	blind: true,
+} as const;
+
+/** A breath that only comes right after another one, since no room is long enough to begin it. */
+const CHAINED = { ...BREATH, range: { from: 400, to: 400 } } as const;
+
+/** The tail of Fafnir, for whoever stays beside it. */
+const FAFNIR_TAIL = {
+	id: "fafnir-tail",
+	kind: "sweep",
+	windup: 0.7,
+	rest: 1,
+	cost: 26,
+	range: { from: 0, to: 46 },
+	reach: 54,
+	arc: 2.5,
+	time: 0.35,
+	power: 0.85,
+	effects: { push: 1 },
+	cooldown: 4,
+} as const;
+
+/** The flight of Fafnir, which comes down where its ring stops. */
+const FAFNIR_LANDING = {
+	id: "fafnir-landing",
+	kind: "dive",
+	mark: "slam",
+	windup: 0.7,
+	rest: 1.4,
+	cost: 34,
+	range: { from: 30, to: 400 },
+	time: 1.5,
+	radius: 42,
+	blind: true,
+	cooldown: 7,
+} as const;
+
+/** Fire and wings, then its whelps with the cold and the venom, then one breath after another until it tires. */
+const FAFNIR: ReadonlyArray<Phase> = [
+	{
+		manner: "approach",
+		speed: 34,
+		moves: [
+			{
+				...BREATH,
+				...COATS.red.breath,
+				id: "fafnir-fire",
+				windup: 1,
+				rest: 1.2,
+				cost: 32,
+				cooldown: 3,
+			},
+			FAFNIR_TAIL,
+			FAFNIR_LANDING,
+		],
+	},
+	{
+		manner: "approach",
+		speed: 38,
+		opens: "fafnir-brood",
+		moves: [
+			{
+				id: "fafnir-brood",
+				kind: "call",
+				windup: 0.8,
+				rest: 0.7,
+				cost: 20,
+				range: { from: 0, to: 400 },
+				blind: true,
+				time: 0.8,
+				brings: ["white-whelp", "green-whelp"],
+				most: 1,
+				crowd: 3,
+			},
+			{
+				...BREATH,
+				...COATS.white.breath,
+				id: "fafnir-cold",
+				windup: 0.95,
+				rest: 1.3,
+				cost: 32,
+				cooldown: 5,
+			},
+			{
+				...BREATH,
+				...COATS.green.breath,
+				id: "fafnir-venom",
+				windup: 0.95,
+				rest: 1.3,
+				cost: 32,
+				cooldown: 5,
+			},
+			FAFNIR_TAIL,
+			FAFNIR_LANDING,
+		],
+	},
+	{
+		manner: "approach",
+		speed: 42,
+		moves: [
+			{
+				...BREATH,
+				...COATS.red.breath,
+				id: "fafnir-first",
+				windup: 0.95,
+				rest: 0.5,
+				cost: 28,
+				next: "fafnir-second",
+			},
+			{
+				...CHAINED,
+				...COATS.blue.breath,
+				id: "fafnir-second",
+				windup: 0.75,
+				rest: 0.5,
+				cost: 28,
+				next: "fafnir-third",
+			},
+			{ ...CHAINED, ...COATS.black.breath, id: "fafnir-third", windup: 0.75, rest: 1.8, cost: 28 },
+			FAFNIR_TAIL,
+		],
+	},
+];
+
 /**
  * A boss from its phases: the one it begins with, the one it changes to at half of its life the first
  * time it is met, and the one it may change to instead once it has come back.
@@ -542,17 +673,19 @@ export const BOSSES: Readonly<Record<BossSpecies, Species>> = {
 		TALOS,
 	),
 	fenrir: boss("fenrir", { stratum: "frozen", power: 2.3, protection: 2.8 }, FENRIR),
+	fafnir: boss("fafnir", { stratum: "forge", power: 2.5, protection: 3, commits: true }, FAFNIR),
 	forerunner: FORERUNNER,
 	...KING_SPECIES,
 };
 
-/** Who guards the stairs at the end of each stratum. */
+/** Who guards the stairs at the end of each stratum, and the one only the Abyss has. */
 export const BOSS_OF = {
 	caves: "minotaur",
 	forest: "arachne",
 	ruins: "hydra",
 	forge: "talos",
 	frozen: "fenrir",
+	abyss: "fafnir",
 } as const satisfies Record<string, FoeSpecies>;
 
 /** Whether a species is a boss. */

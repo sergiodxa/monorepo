@@ -173,6 +173,7 @@ export default {
 			"Donde da la vuelta, el viento del oeste atrae a los enemigos de alrededor y los corta a todos.",
 		acrisius: "Antes de volver, va a buscar a un enemigo más al que todavía no cortó.",
 		phaistos: "Antes de que lo atajes, da una vuelta alrededor tuyo y corta a quien esté cerca.",
+		scale: "Cuando rodás a través de un ataque, los enemigos de alrededor se quedan duros.",
 	},
 	part: "Partes de monstruo. Se venden en la tienda y se usan en encargos.",
 	equip: "Equipar",

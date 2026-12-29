@@ -38,7 +38,7 @@ type Voice =
 	| "crook";
 
 /** The bosses that roar; whoever went before is a person, and sounds like their weapon. */
-type Roarer = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir" | KingSpecies;
+type Roarer = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir" | "fafnir" | KingSpecies;
 
 /** What the character strikes with, a bare fist included. */
 export type Striking = WeaponKind | "fists";
@@ -80,6 +80,7 @@ const VOICES: Readonly<Partial<Record<FoeSpecies, Voice>>> = {
 	hydra: "eel",
 	talos: "golem",
 	fenrir: "wolf",
+	fafnir: "salamander",
 };
 
 /** The species whose shot is an arrow, which sounds like one whoever lets it go. */
@@ -99,6 +100,7 @@ const ROARERS: ReadonlySet<FoeSpecies> = new Set<Roarer>([
 	"hydra",
 	"talos",
 	"fenrir",
+	"fafnir",
 	...KINGS,
 ]);
 

@@ -1,4 +1,4 @@
-Fenrir, the Wolf of the Long Winter, waits at the end of [[The frozen underworld]] with two [[Ice wolf|ice wolves]]. It is the fastest of the five bosses that guard the stairs. It has a life bar, and at half of it it roars and changes the way it fights.
+Fenrir, the Wolf of the Long Winter, waits at the end of [[The frozen underworld]] with two [[Ice wolf|ice wolves]]. It is the fastest of the five bosses at the end of the regions. It has a life bar, and at half of it it roars and changes the way it fights.
 
 ## Attacks
 

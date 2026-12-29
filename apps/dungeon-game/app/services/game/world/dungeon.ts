@@ -23,13 +23,13 @@ import type {
 	RoomKind,
 	RoomWorld,
 	Stratum,
-	StratumId,
+	BossRule,
 	WorldFixture,
 	WorldProgress,
 	WorldRoom,
 } from "./types";
 
-import { BOSS, CHARTED, COVER, FLOOR, ROOMS, SLITS, VEINS } from "./balance";
+import { BOSS, CHARTED, COVER, DEPTHS, FLOOR, ROOMS, SLITS, VEINS } from "./balance";
 import {
 	BESIDE,
 	BESIDE_END,
@@ -410,11 +410,21 @@ export function isBossBack(world: WorldProgress, floor: number, day: number): bo
 	return fallen === undefined || day - fallen.day >= BOSS.away;
 }
 
-/** The rule whose boss guards a floor: its stratum's, or one of the two an Abyss floor mixes. */
-export function bossRuleOf(seed: number, floor: number, world: WorldProgress): StratumId {
-	return createRandom(seed)
-		.derive(`boss-${floor}`)
-		.pick(stratumOf(seed, floor, world).rules);
+/** The share of the strata of the Abyss, after the first one, that its own boss guards. */
+const OWN_BOSS = 1 / 3;
+
+/**
+ * The rule whose boss guards a floor: its stratum's, or one of the two an Abyss floor mixes. The Abyss has a boss of its
+ * own as well, which always guards the end of its first stratum and some of the rest.
+ */
+export function bossRuleOf(seed: number, floor: number, world: WorldProgress): BossRule {
+	let { id, rules } = stratumOf(seed, floor, world);
+	let isFirst = floor <= DEPTHS.last + DEPTHS.stratum;
+	let random = createRandom(seed);
+	if (id === "abyss" && (isFirst || random.derive(`own-boss-${floor}`).bool(OWN_BOSS))) {
+		return "abyss";
+	}
+	return random.derive(`boss-${floor}`).pick(rules);
 }
 
 /** The boss of a floor, in the middle of its last room, or null while it is away. */

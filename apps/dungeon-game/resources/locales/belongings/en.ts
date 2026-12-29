@@ -166,6 +166,7 @@ export default {
 		hyacinthus: "Where it turns, the west wind draws every foe around it in, and it cuts them all.",
 		acrisius: "Before it comes back, it goes for one more foe it has yet to cut.",
 		phaistos: "Before you catch it, it goes once around you and cuts everyone close.",
+		scale: "When you roll through an attack, the foes around you freeze.",
 	},
 	part: "Monster parts. Sold in the shop, and used in commissions.",
 	equip: "Equip",

@@ -60,6 +60,7 @@ Hay otras, todavía más difíciles de encontrar.
 | [[Báculo de Lerna]]     | Un báculo cuyos hechizos envenenan      |
 | [[Clavo de Talos]]      | Una espada corta para la espalda        |
 | [[Gleipnir]]            | Un cesto que devuelve los golpes        |
+| [[Escama de Fafnir]]    | Un amuleto para quien rueda             |
 
 </spoiler>
 

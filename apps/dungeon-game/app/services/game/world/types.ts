@@ -20,6 +20,9 @@ export const STRATA = ["caves", "forest", "ruins", "forge", "frozen"] as const;
 /** One of the strata of floors 1 to 75, which also names its rule. */
 export type StratumId = (typeof STRATA)[number];
 
+/** Whose boss guards a floor: that of a stratum, or the one that is only met in the Abyss. */
+export type BossRule = StratumId | "abyss";
+
 /**
  * The five styles of each stratum, three floors each, from its first floor to its last. The first one has the
  * name of the stratum and is how it always looked.
@@ -169,8 +172,8 @@ export interface WorldFixture extends Vector {
 
 /** The boss that guards the stairs of a room. */
 export interface BossPost extends Vector {
-	/** The stratum whose boss it is. */
-	stratum: StratumId;
+	/** The stratum whose boss it is, or the Abyss for its own. */
+	stratum: BossRule;
 	/** Whether it is one of the Abyss, stronger and with another color. */
 	variant: boolean;
 }
@@ -244,7 +247,7 @@ export interface Cast {
 	/** Who can be a champion, the first of them; the first of a group when missing. */
 	championOf?(stratum: Stratum, floor: number, random: SeededRandom): ReadonlyArray<FoeSpecies>;
 	/** The boss of a stratum and then its minions; a group of the floor when missing. */
-	bossPartyOf?(stratum: StratumId): ReadonlyArray<FoeSpecies>;
+	bossPartyOf?(stratum: BossRule): ReadonlyArray<FoeSpecies>;
 	/** The ground a species waits on when the room has it. */
 	habitatOf?(species: FoeSpecies): Ground;
 }

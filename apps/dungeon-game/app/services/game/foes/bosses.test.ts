@@ -293,9 +293,9 @@ describe("the one who went before", () => {
 	});
 });
 
-test("every stratum has a boss of its own", () => {
+test("every stratum has a boss of its own, and the Abyss as well", () => {
 	let guards = Object.values(BOSS_OF);
 
-	expect(new Set(guards).size).toBe(5);
+	expect(new Set(guards).size).toBe(6);
 	for (let species of guards) expect(isBoss(species)).toBe(true);
 });
