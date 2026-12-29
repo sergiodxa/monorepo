@@ -1364,22 +1364,24 @@ Abyss. A color or an outline tells a foe from an ally of the same kind at a glan
 **Lords of the elements.** One elemental of each kind has a name and is a boss, with a drawing of its own and nothing
 taken from the games that use the same names. The four classic ones come from old books and tales:
 
-| Element | Lord                                           |
-| ------- | ---------------------------------------------- |
-| Fire    | Ifrit                                          |
-| Earth   | Gnome                                          |
-| Air     | Sylph                                          |
-| Water   | Undine                                         |
-| Ice     | Jokul (proposed: the frost of the Norse tales) |
-| Thunder | Raiju (proposed: the thunder beast of Japan)   |
-| Light   | To choose                                      |
-| Shadow  | Erebus (proposed: the darkness of the Greeks)  |
+| Element | Lord                                                     |
+| ------- | -------------------------------------------------------- |
+| Fire    | Ifrit                                                    |
+| Earth   | Gnome                                                    |
+| Air     | Sylph                                                    |
+| Water   | Undine                                                   |
+| Ice     | Jokul (proposed: the frost of the Norse tales)           |
+| Thunder | Raiju (proposed: the thunder beast of Japan)             |
+| Light   | Lucero (the bright star of the morning; Sergio chose it) |
+| Shadow  | Erebus (proposed: the darkness of the Greeks)            |
 
 Where they are met is proposed: a sanctuary of their element, an optional room on a floor of a fitting style, so they
 take the place of no boss there is now. The first time one falls it leaves the grimoire of its elemental.
 
 **Dragons with a name.** Fafnir stops being the only one: each color has a dragon with a name, older and larger than
-the others of its color, that is met now and then in a lair of it. Sergio chose the names, each from an old tale:
+the others of its color. They are bosses, and only of the Abyss: they guard the stairs of its boss floors, as Fafnir
+does. Fafnir keeps floor 89, and the five take turns with it further down (proposed). A lair and a normal room only
+have the common dragons. Sergio chose the names, each from an old tale:
 
 | Color | Name      | From                                                                    |
 | ----- | --------- | ----------------------------------------------------------------------- |
