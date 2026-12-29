@@ -7,6 +7,16 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, close to midnight
+
+**Changed**
+
+- The [[Bestiary|bestiary]] has a group for the slimes too: the green one, the one of each place, the golden one and their king.
+
+**Fixed**
+
+- In the [[Bestiary|bestiary]], the white frame of the creature you are on is whole again in the first column, where it lost its left side.
+
 ## 29 December 2026, later at night
 
 **Changed**
@@ -17,7 +27,6 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **Fixed**
 
 - The game froze when light came down to the floor, from an [[enemies/wild-light|elemental of light]] or from [[enemies/lucero|Lucero]], and when a [[enemies/kobold|kobold]] threw its rope snare. It no longer does, and the circle of the flash now shows all it reaches.
-- In the [[Bestiary|bestiary]], the white frame of the creature you are on is whole again in the first column, where it lost its left side.
 
 ## 29 December 2026, at night
 

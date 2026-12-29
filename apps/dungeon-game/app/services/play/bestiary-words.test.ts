@@ -13,6 +13,7 @@ import type { FoeSpecies, Progress } from "~/app/services/game/types";
 import { BESTIARY } from "~/app/services/game/bestiary/balance";
 import { askFor, meetSpecies, noteFallen } from "~/app/services/game/bestiary/state";
 import { ELEMENTALS_SPECIES } from "~/app/services/game/styles/elementals/species";
+import { SLIMES_SPECIES } from "~/app/services/game/styles/slimes/species";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOf } from "~/app/services/game/veterans/veterans";
 import { findOut } from "~/app/services/game/weaknesses";
@@ -58,7 +59,7 @@ describe.each(LANGUAGES)("the list in %s", (language) => {
 		expect(bestiaryCount(progress)).toEqual({ count: 1, all: SPECIES.length });
 	});
 
-	test("keeps the dragons and the elementals together, under names that always show", () => {
+	test("keeps the dragons, the elementals and the slimes together, under names that always show", () => {
 		let groups = bestiaryGroups(t, SEED, reached(0));
 		let inside = (id: string) => groups.find((group) => group.id === id)!;
 		let colors = ["red", "blue", "white", "black", "green"];
@@ -85,14 +86,31 @@ describe.each(LANGUAGES)("the list in %s", (language) => {
 			"lucero",
 		]);
 		expect(ELEMENTALS_SPECIES).toHaveLength(wild.length);
-		for (let id of ["dragons", "elementals"]) {
+		let slimes = inside("slimes").entries.map(({ species }) => species);
+		expect(slimes.slice(0, 6)).toEqual([
+			"slime",
+			"yellow-slime",
+			"brown-slime",
+			"gray-slime",
+			"crystal-slime",
+			"sand-slime",
+		]);
+		expect(slimes.slice(-4)).toEqual([
+			"black-slime",
+			"shifting-slime",
+			"golden-slime",
+			"slime-king",
+		]);
+		expect([...slimes].sort()).toEqual([...SLIMES_SPECIES, "slime-king"].sort());
+		for (let id of ["dragons", "elementals", "slimes"]) {
 			expect(inside(id).name).not.toBe("???");
 			expect(inside(id).entries.every(({ known }) => known === "unknown")).toBe(true);
 		}
 		let others = groups.flatMap(({ entries, id }) =>
-			["dragons", "elementals"].includes(id) ? [] : entries.map(({ species }) => species),
+			["dragons", "elementals", "slimes"].includes(id) ? [] : entries.map(({ species }) => species),
 		);
-		expect(others).toEqual(expect.arrayContaining(["wyvern", "hydra", "common-hydra"]));
+		expect(others).toEqual(expect.arrayContaining(["wyvern", "hydra", "common-hydra", "gel-cube"]));
+		expect(others.filter((species) => species.includes("slime"))).toEqual([]);
 	});
 
 	test("names a place once the character is about to reach it", () => {

@@ -679,6 +679,10 @@ export default {
 			title: "Elementales",
 			about: "Los ocho salvajes, uno por elemento, y los señores a los que sirven.",
 		},
+		slimes: {
+			title: "Limos",
+			about: "Uno por cada lugar, con un poder propio, y el rey de todos.",
+		},
 
 		caves: {
 			title: "Las cuevas",

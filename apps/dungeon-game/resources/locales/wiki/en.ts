@@ -693,6 +693,10 @@ export default {
 			title: "Elementals",
 			about: "The eight wild ones, one for each element, and the lords they serve.",
 		},
+		slimes: {
+			title: "Slimes",
+			about: "One for each place, with a power of its own, and the king of them all.",
+		},
 
 		caves: {
 			title: "The caves",

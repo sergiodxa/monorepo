@@ -189,7 +189,7 @@ describe("the lists of enemies", () => {
 		}
 	});
 
-	test("keep the dragons and the elementals together as the bestiary does, and out of the places", () => {
+	test("keep each family together as the bestiary does, and out of the places", () => {
 		for (let id of KINDRED) {
 			let name = KINDRED_CATEGORIES[id];
 			let inside = PAGES.filter(({ categories }) => categories.includes(name));

@@ -56,6 +56,7 @@ export const ROLE_CATEGORIES = {
 export const KINDRED_CATEGORIES: Readonly<Record<KindredId, string>> = {
 	dragons: "Dragons",
 	elementals: "Elementals",
+	slimes: "Slimes",
 };
 
 /** The category of everyone who lives in a stratum and is of no family. */

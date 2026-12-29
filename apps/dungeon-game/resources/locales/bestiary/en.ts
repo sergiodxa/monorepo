@@ -20,6 +20,7 @@ export default {
 		unknown: "???",
 		dragons: "Dragons",
 		elementals: "Elementals",
+		slimes: "Slimes",
 		alone: "They travel alone",
 	},
 	unknown: "???",
