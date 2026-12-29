@@ -1870,25 +1870,89 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 
 ### Sets
 
-Sergio's idea, on 2026-12-29: pieces that belong together and give something more when they are worn at once, from
-sets of two pieces to a whole outfit. Sergio wants one for each god, so every way of playing has its own, and likes
-one for each dragon and one for each king. The rest of this section is proposed.
+Sergio's idea, on 2026-12-29: pieces that belong together and give something more when they are worn at once. They
+want one for each god, so every way of playing has its own, one for each dragon and one for each king. What follows is
+the whole design, proposed and waiting for their changes. Names are the Spanish ones; the English come once they are
+settled.
 
-- **By god.** One for each god, made for the weapon and the magic it gives: its head, body and feet, and the pieces
-  with a name that are already its own, such as Gungnir and Draupnir for Odin. Any character can wear any of them.
-- **By dragon.** One for each named dragon and one for Fafnir, from what they leave: head, body and feet. It protects
-  from the breath of its color, and complete it adds that element to the blows.
-- **By king.** A small one of two pieces for each king, easier to complete, with something of how the king fights.
-- **By legend.** Pieces with a name that belong together in the old tales and to no god of the game: Harpe, the Aegis
-  and Talaria for Perseus; Gram, the helm of Fafnir and the ring of Andvari for the treasure of Fafnir.
-
-What they all share:
+What all sets share:
 
 - Two pieces already give something small, and the complete set something that changes how the character plays.
 - Loose good pieces stay worth wearing: a set is one way to play and never the only one.
+- A set adds to the blessing of a god and never repeats it, so it is of use to who follows another.
 - There is one place for a ring or an amulet, so no set asks for both.
-- The inventory says which pieces of a set are owned, which are missing and what each step gives.
-- A complete outfit shows on the character.
+- Its pieces have properties and a material like any other, and the smith improves them, so a set found early is not
+  left behind.
+- The inventory says which pieces are owned, which are missing and what each step gives. A complete outfit shows on
+  the character.
+
+**By god.** Head, body and feet. Three complete it, and a piece with a name that belongs to the god counts as any one
+of them. The character's own god gives the three, one at a time, as they rise in level; those of the other gods turn
+up in chests from floor 10.
+
+| God        | Set             | Head, body and feet                                                    | Also counts                                | Two pieces                                          | Complete                                                                                   |
+| ---------- | --------------- | ---------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Týr        | La promesa      | Vincha del juramento, Cota del juez, Botas del firme                   | Gleipnir                                   | Blocking costs less stamina                         | After a timely block, the next blow stuns                                                  |
+| Neith      | La cazadora     | Velo de la cazadora, Manto de hilos, Sandalias silenciosas             |                                            | Foes hear the character from closer                 | A foe that falls without seeing the character hides them from the rest again               |
+| Kagutsuchi | Las brasas      | Vincha de brasas, Armadura de ceniza, Botas de carbón                  |                                            | Fire on the character lasts half                    | A foe that falls burning bursts into flames                                                |
+| Athena     | La lechuza      | Casco de la lechuza, Coraza de la guardiana, Sandalias de la estratega | Aegis                                      | Stamina comes back faster while standing still      | While standing still, now and then a shield of light stops a blow                          |
+| Thor       | La tormenta     | Casco del trueno, Cota de la tormenta, Botas del gigante               | Mjolnir                                    | Heavy blows push further                            | A heavy blow to a stunned foe calls a bolt of lightning                                    |
+| Pollux     | Los gemelos     | Vincha de los gemelos, Chaleco del luchador, Botas del luchador        |                                            | A combo takes longer to break                       | A long combo brings a twin of light that strikes along for a few seconds                   |
+| Hermes     | El mensajero    | Sombrero alado, Capa del viajero, Sandalias del mensajero              | Talaria                                    | Rolling costs less                                  | Rolling through an attack leaves a copy that distracts                                     |
+| Hephaestus | La fragua       | Vincha de la fragua, Delantal del herrero, Botas de hierro negro       | Hammer of Hephaestus                       | All that is worn wears out half as fast             | With an enchanted weapon, blows let out sparks that hurt whoever is near                   |
+| Hecate     | La encrucijada  | Corona de tres lunas, Túnica de la encrucijada, Zapatos de medianoche  | Wand of Circe                              | Spells are ready sooner                             | After three different spells in a row, the fourth is free and stronger                     |
+| Hades      | El inframundo   | Casco de sombras, Manto del inframundo, Botas del barquero             |                                            | Allies have more life                               | Now and then a foe that falls gets up as a shadow and fights for the character for a while |
+| Cernunnos  | El bosque       | Cuernos del ciervo, Manto de hojas, Botas de musgo                     |                                            | The character's animals move and attack faster      | An animal that is called brings a cub that fights too                                      |
+| Odin       | Los cuervos     | Sombrero del caminante, Manto de los cuervos, Botas del caminante      | Gungnir, Draupnir, Head of Mimir           | The mark of a rune lasts twice as long              | Two ravens attack whoever is marked                                                        |
+| Loki       | El engaño       | Vincha del embustero, Capa de mil caras, Zapatos sin huellas           |                                            | Decoys last longer                                  | Once in a while, a copy takes the wound that was coming                                    |
+| Skadi      | El invierno     | Gorro de piel, Abrigo de nieve, Botas de nieve                         |                                            | Neither ice nor slowness holds the character back   | A slowed foe that keeps being hit freezes                                                  |
+| Shu        | El cielo        | Pluma del cielo, Túnica del viento, Sandalias de nube                  |                                            | Every push goes further                             | A foe that hits a wall lets out a gust that hurts those near it                            |
+| Poseidon   | La marea        | Corona de coral, Armadura de escamas, Botas de la marea                | Trident of Poseidon, Trident of Amphitrite | Water does not slow the character                   | A blow to a soaked foe raises a wave, every few seconds                                    |
+| Morrigan   | El cuervo negro | Vincha de plumas negras, Capa del cuervo, Botas de la bruma            |                                            | Poison lasts longer on foes                         | A foe that falls poisoned passes its poison to those near it                               |
+| Ogun       | El camino       | Casco del camino, Coraza del camino, Botas del camino                  |                                            | A blow that reaches several foes costs less stamina | A blow that reaches three or more sends a wave ahead                                       |
+| Pachamama  | La tierra       | Chullo de colores, Poncho de la tierra, Ojotas del sendero             |                                            | Earth spells stun                                   | Blocking a blow raises stones around that hurt whoever is near                             |
+| Illapa     | El relámpago    | Vincha del relámpago, Túnica brillante, Sandalias de la lluvia         | Sling of Illapa                            | Thunder leaps to one more foe                       | The last leap comes back to the first foe                                                  |
+| Amaterasu  | El amanecer     | Diadema del amanecer, Manto del sol, Sandalias de la mañana            | Magatama                                   | The character's light reaches further               | A foe that falls by light bursts into a flash that blinds the rest                         |
+
+**By dragon.** Head, body and feet. A named dragon leaves one that is still missing each time it falls, so three
+victories complete it.
+
+| Dragon    | Pieces                            | Two pieces                             | Complete                                                         |
+| --------- | --------------------------------- | -------------------------------------- | ---------------------------------------------------------------- |
+| Typhon    | Casco, Coraza y Botas de Tifón    | Fire hurts half                        | Blows burn                                                       |
+| Leviathan | Casco, Coraza y Botas de Leviatán | No water or wave drags the character   | Blows soak, and hurt more whoever is soaked                      |
+| Lindorm   | Casco, Coraza y Botas de Lindorm  | Cold and frost do not slow             | Blows slow                                                       |
+| Nidhogg   | Casco, Coraza y Botas de Nidhogg  | The character sees further in the dark | A foe hit in the dark loses sight of the character for a moment  |
+| Ladon     | Casco, Coraza y Botas de Ladón    | Poison lasts half                      | The last blow of each chain brings up sprouts that hold the feet |
+
+**By king.** The crown, worn on the head, and a jewel. The two are the whole set, so it goes together with the body and
+the feet of a god or a dragon. A king leaves the crown the first time it falls and the jewel in a later one.
+
+| King           | Pieces                                   | Complete                                                             |
+| -------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| Goblin king    | Corona de lata, Anillo del tesoro        | More coins turn up                                                   |
+| Lich           | Corona de huesos, Amuleto del liche      | Each foe that falls gives back some mana                             |
+| Rat king       | Corona mordida, Anillo de queso          | The more foes are near, the faster the character moves               |
+| Slime king     | Corona gelatinosa, Anillo pegajoso       | A wound lets out a small slime that fights for the character         |
+| Wasp queen     | Corona de panal, Amuleto de miel         | Every fifth blow in a row poisons                                    |
+| Toad king      | Corona de la laguna, Anillo de burbuja   | Rolling reaches further and hurts at the end                         |
+| Harpy queen    | Corona de plumas, Amuleto del chillido   | A wound lets out a screech that pushes everyone away                 |
+| Triton king    | Corona de perlas, Anillo de caracola     | A charged attack throws a wave                                       |
+| Lizardman king | Corona del pantano, Amuleto de caparazón | Armor stops stronger blows                                           |
+| Lamia queen    | Corona de la serpiente, Anillo enroscado | The last blow of each chain holds the foe in place                   |
+| Orc king       | Corona de hierro, Amuleto del colmillo   | The more wounds the character has, the harder they hit               |
+| Imp king       | Corona de llamas, Anillo de humo         | After a wound, the character comes out on the other side of the room |
+| Wight king     | Corona helada, Amuleto del invierno      | A cold around the character slows whoever comes near                 |
+| Oni king       | Corona de cuernos, Amuleto del garrote   | A charged attack splits the ground ahead                             |
+
+**By legend.** Pieces with a name that exist today and are found as always.
+
+| Set                    | Pieces                                                       | Two pieces                                                   | Complete                                                       |
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------- |
+| Perseus                | Harpe, Aegis, Talaria                                        | Foes lose sight of the character sooner                      | A timely block turns the attacker to stone for a moment        |
+| The treasure of Fafnir | Gram, Helm of Fafnir, and Scale of Fafnir or Ring of Andvari | More coins and crystals turn up                              | Now and then a charged attack breathes fire as the dragon does |
+| The sun of Egypt       | Scepter of Osiris, Book of Thoth, Crown of Ra, Eye of Horus  | Allies last longer                                           | The first ally that falls on each floor comes back             |
+| Troy                   | Armor of Achilles, Shield of Ajax                            | Blocking leaves the character standing firm against any push | The same: two are the whole set                                |
 
 ## Carrying things
 
