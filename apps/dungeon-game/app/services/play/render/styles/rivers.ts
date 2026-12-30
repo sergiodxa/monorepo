@@ -16,6 +16,7 @@ import type { Sound } from "../../event-sounds";
 import { nearness } from "../../event-sounds";
 import { drawRim, fillCircle } from "../marks";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -48,12 +49,13 @@ export const RIVERS_STAGE: StyleStage<Cracks> = {
 		});
 	},
 	/** The circle a jet will burn, which fills up until it does. */
-	signs({ context }, { clock, laid }) {
+	signs({ context, warnings }, { clock, laid }) {
 		for (let [index, at] of laid.at.entries()) {
 			let crack = crackAt(laid, index, clock);
 			if (crack.kind !== "swelling") continue;
 			context.save();
-			context.fillStyle = crack.share > WARNING.from ? WARNING.late : WARNING.paint;
+			let isLate = crack.share > WARNING.from;
+			context.fillStyle = warningPaint(warnings, isLate ? WARNING.late : WARNING.paint, isLate);
 			context.globalAlpha = 0.14 + crack.share * 0.16;
 			fillCircle(context, at, Math.round(JET.radius * crack.share));
 			context.globalAlpha = crack.share > WARNING.from ? 1 : 0.7;

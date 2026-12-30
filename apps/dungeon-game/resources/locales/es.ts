@@ -136,7 +136,12 @@ export default {
 		title: "Ayudas",
 		warnings: "Avisos más largos",
 		fires: "Fogatas sanadoras",
+		words: "Textos",
+		colors: "Avisos",
+		choices: { usual: "Normal", large: "Grande", blue: "Azul", white: "Blanco" },
 		about: {
+			words: "Los que leés mientras jugás.",
+			colors: "El color de lo que va a pegar.",
 			warnings: "Medio segundo más para esquivar.",
 			fires: "Descansar sana todas tus heridas.",
 		},

@@ -17,6 +17,7 @@ import { layTerrain } from "~/resources/art/strata/terrain";
 
 import { nearness } from "../../event-sounds";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -103,12 +104,13 @@ export const TEMPLE_STAGE: StyleStage<Basin> = {
 		if (state.kind === "coming") drawEffectAt(brush, "temple/leak", mouth, { time: clock });
 	},
 	/** A light that runs along the rim of the basin, whole and white right before the water. */
-	signs({ context }, { clock, laid }) {
+	signs({ context, warnings }, { clock, laid }) {
 		let state = floodAt(laid, clock);
 		if (state.kind !== "coming") return;
 		let { share } = state;
 		context.save();
-		context.fillStyle = share > 0.7 ? WARNING.late : WARNING.paint;
+		let isLate = share > 0.7;
+		context.fillStyle = warningPaint(warnings, isLate ? WARNING.late : WARNING.paint, isLate);
 		for (let { column, row, side } of edgesOf(laid)) {
 			let pulse = Math.sin(clock * (8 + share * 8) - (column + row) * 0.9);
 			context.globalAlpha = Math.max(0.12, 0.3 + share * 0.45 + pulse * 0.25);

@@ -15,7 +15,7 @@ import { isHall, ROOM } from "~/app/services/game/floor";
 import type { BossNames } from "../boss-bar";
 import type { Effects } from "../effects";
 import type { MagicSigns } from "../magic-hud";
-import type { Tricks } from "../options";
+import type { Tricks, WarningColor } from "../options";
 import type { TitleWriter } from "../rivals";
 import type { TraitNames } from "../trait-names";
 import type { VerdictNames } from "../verdicts";
@@ -48,6 +48,8 @@ export interface Scene {
 	isTouch: boolean;
 	/** The cheats of the look, or null while nobody found them on this device. */
 	tricks: Tricks | null;
+	/** The color of what warns of a blow. */
+	warnings: WarningColor;
 	/** Seconds since the page opened, which pace what moves on its own. */
 	time: number;
 	/** The hour the sky shows, from 0 up to 24. */
@@ -63,6 +65,8 @@ export interface Brush {
 	size: { width: number; height: number; visible: number; pixel: number };
 	/** Whether heads are giant. */
 	isGiant: boolean;
+	/** The color the player picked for what warns of a blow; missing for the usual ones. */
+	warnings?: WarningColor;
 }
 
 /** Something that stands, drawn at its turn: whatever has its foot further down covers it. */

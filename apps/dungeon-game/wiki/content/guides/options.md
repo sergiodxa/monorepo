@@ -23,10 +23,15 @@ The list of buttons is in [[Controls]].
 
 ## Assists
 
-Two switches for whoever wants an easier time. They are off until you turn them on, you can change them in the middle of a game, and you lose nothing by using them: the same finds, the same levels, the same feats.
+The window has two switches for whoever wants an easier time. They are off until you turn them on, you can change them in the middle of a game, and you lose nothing by using them: the same finds, the same levels, the same feats.
 
 - **{{name aids.warnings}}**: every enemy, bosses included, holds its attack for half a second more once it has settled where it goes.
 - **{{name aids.fires}}**: a rest at a campfire heals all your wounds, not only one. Your armor and shield mend the same as always.
+
+Two more change how it looks:
+
+- **{{name aids.words}}**: makes larger what you read while you play: what people say, the notices, what each button does and the job in hand. The windows keep their size, since they already fill the smallest screens.
+- **{{name aids.colors}}**: gives one color, blue or white, to everything that warns of a hit: the circles on the floor, the lines of the shots and the sign over an enemy. It is pale while the hit is coming and strong right before it lands.
 
 ## If there is no sound
 

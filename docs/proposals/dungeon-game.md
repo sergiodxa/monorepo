@@ -2718,6 +2718,10 @@ The mode is chosen when a playthrough starts.
   foe holds its attack half a second more once its aim is settled, and its marks on the floor wait with it. With
   **fires that heal everything**, a rest at a camp treats every wound and mends the same as ever. Nothing is lost by
   using them and nothing in the game mentions it.
+- The same window has the size of the texts and the color of the warnings. The size is only for what is read while
+  playing, about 1.4 times larger: letters a quarter larger in the windows overflow more than a third of them,
+  since they are laid out to fill the smallest screens. The color is the usual one of each warning, or blue or white for
+  all of them, pale while a hit is coming and strong right before it lands.
 - From the options of the title, a game goes to a JSON file and comes back from one, into the place the player
   chooses. A file is read with
   the same validation as a save and opened once before it replaces anything, and editing it is fine.

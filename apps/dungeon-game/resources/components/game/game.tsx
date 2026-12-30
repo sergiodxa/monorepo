@@ -13,7 +13,7 @@ import { clientEntry, css, on, ref } from "remix/component";
 import type { Screen } from "~/app/services/play/screen";
 
 import { onChange, onClick, onFocus, onInput, onMouseDown } from "~/app/services/play/menu-events";
-import { fitPage, SAFE } from "~/app/services/play/page";
+import { SAFE } from "~/app/services/play/page";
 import { Play } from "~/app/services/play/play";
 import { EM, FONT_FAMILY, LINE } from "~/resources/art/pixel-font";
 
@@ -69,6 +69,7 @@ import { STYLES_SCREEN } from "./screens/styles";
 import { TITLE_SCREEN } from "./screens/title";
 import { TRADE_SCREEN } from "./screens/trade";
 import { WELCOME_SCREEN } from "./screens/welcome";
+import { Spoken } from "./spoken";
 import { TouchControls } from "./touch-controls";
 
 /** Every screen, in the order they can cover each other: one that opens over another goes after it. */
@@ -160,7 +161,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						stage.root = node;
 						let observer = new ResizeObserver(() => {
 							input.touch.clear();
-							fitPage(node, input.device === "touch");
+							play.fit();
 						});
 						observer.observe(node);
 						signal.addEventListener("abort", () => observer.disconnect());
@@ -233,13 +234,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						</Notice>
 					)}
 				</div>
-				<ErrandLine t={t} errand={overlay.shown.errand} />
-				{mission === null || status !== "playing" ? null : (
-					<MissionLine covered={covered}>{mission}</MissionLine>
-				)}
+				<Spoken>
+					<ErrandLine t={t} errand={overlay.shown.errand} />
+					{mission === null || status !== "playing" ? null : (
+						<MissionLine covered={covered}>{mission}</MissionLine>
+					)}
+					<Captions play={play} />
+				</Spoken>
 				<DefeatBanner play={play} />
 				<GaugePanel play={play} covered={covered} />
-				<Captions play={play} />
 				{SCREENS.map(({ id, View }) => (
 					<View key={id} id={id} play={play} />
 				))}

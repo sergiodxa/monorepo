@@ -31,6 +31,12 @@ Prices are the same.
 **New**
 
 - Every kind of floor has a background sound, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]], and so on for all of them. It fades during a fight, so you can still hear the warnings. It follows the volume of the sounds: see [[Options]].
+## 30 December 2026, larger texts and warnings in another color
+
+**New**
+
+- **{{name aids.title}}**, in **{{name title.options}}**, can make larger the texts you read while you play, and paint everything that warns of a hit blue or white, for whoever finds the usual colors hard to tell apart. See [[Options]].
+
 ## 30 December 2026, two assists
 
 **New**

@@ -209,11 +209,18 @@ export class Play {
 		void this.playthrough.open(next, look);
 	}
 
+	/** Gives the menus and the words over the game the size of the page, the device and the options. */
+	fit(): void {
+		let { input, settings, stage } = this;
+		if (stage.root === null) return;
+		fitPage(stage.root, input.device === "touch", settings.options.words === "large");
+	}
+
 	/** Changes the device in use, which a menu shows at once: its rows are taller for a finger. */
 	useDevice(device: Device): void {
 		if (this.input.device === device && this.overlay.shown.device === device) return;
 		this.input.device = device;
-		if (this.stage.root !== null) fitPage(this.stage.root, device === "touch");
+		this.fit();
 	}
 
 	/** Takes the whole screen or gives it back, and says so when the browser refuses. */
@@ -236,6 +243,7 @@ export class Play {
 		holdStill(signal);
 		listen(this, signal);
 		await this.settings.read();
+		this.fit();
 		this.version.read();
 		if (this.version.name !== null) void keepOffline();
 		this.version.watch(signal, () => {
@@ -407,6 +415,7 @@ export class Play {
 			spoken: spokenNow(this.t, speakerOf(engine)),
 			isTouch,
 			tricks,
+			warnings: this.settings.options.colors ?? "usual",
 			time,
 			hour: this.sky.hour,
 		});

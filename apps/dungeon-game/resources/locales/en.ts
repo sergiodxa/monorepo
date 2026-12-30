@@ -137,7 +137,12 @@ export default {
 		title: "Assists",
 		warnings: "Longer warnings",
 		fires: "Healing fires",
+		words: "Texts",
+		colors: "Warnings",
+		choices: { usual: "Normal", large: "Large", blue: "Blue", white: "White" },
 		about: {
+			words: "What you read while you play.",
+			colors: "The color of what will hit.",
 			warnings: "Half a second more to dodge.",
 			fires: "Resting heals all your wounds.",
 		},

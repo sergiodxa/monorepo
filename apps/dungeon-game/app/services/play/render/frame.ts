@@ -183,10 +183,10 @@ export class Renderer {
 	draw(scene: Scene): void {
 		this.#size = isLair(scene.game.room) ? this.#fits.far : this.#fits.near;
 		this.#fit();
-		let { artwork, effects, game, time, tricks } = scene;
+		let { artwork, effects, game, time, tricks, warnings } = scene;
 		let context = this.#context;
 		let isGiant = tricks?.heads === true;
-		let brush: Brush = { context, night: this.#night, size: this.#size, isGiant };
+		let brush: Brush = { context, night: this.#night, size: this.#size, isGiant, warnings };
 		let origin = this.originOf(game);
 		context.save();
 		context.scale(DETAIL, DETAIL);

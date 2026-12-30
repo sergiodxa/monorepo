@@ -14,6 +14,7 @@ import type { Sound } from "../../event-sounds";
 import { nearness } from "../../event-sounds";
 import { drawRim, drawRing } from "../marks";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -34,12 +35,12 @@ export const MOUNTAIN_STAGE: StyleStage<Drums> = {
 		});
 	},
 	/** How far the beat will reach, from the blow on, and the ring as it runs. */
-	signs({ context }, { clock, laid }) {
+	signs({ context, warnings }, { clock, laid }) {
 		for (let [index, drum] of laid.things.entries()) {
 			let beat = beatsOf(laid).get(index);
 			if (beat === undefined || beat.since > DRUMS.shakes + DRUMS.runs) continue;
 			context.save();
-			context.fillStyle = PAINT;
+			context.fillStyle = warningPaint(warnings, PAINT);
 			context.globalAlpha = 0.7;
 			drawRim(context, drum, DRUMS.radius, clock * 0.8);
 			let ring = ringOf(beat);

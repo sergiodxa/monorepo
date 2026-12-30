@@ -22,6 +22,7 @@ import type { Sound } from "../../event-sounds";
 import { nearness } from "../../event-sounds";
 import { drawRim, fillCircle } from "../marks";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -58,12 +59,12 @@ export const DRAGONS_STAGE: StyleStage<Vents> = {
 		});
 	},
 	/** The circle a puff will reach, which fills up until it does. */
-	signs({ context }, { clock, laid }) {
+	signs({ context, warnings }, { clock, laid }) {
 		for (let [index, at] of laid.at.entries()) {
 			let { kind, share } = ventAt(laid, index, clock);
 			if (kind !== "glowing") continue;
 			context.save();
-			context.fillStyle = HUES[laid.color].paint;
+			context.fillStyle = warningPaint(warnings, HUES[laid.color].paint, share > 0.7);
 			context.globalAlpha = 0.14 + share * 0.16;
 			fillCircle(context, at, Math.round(VENTS.radius * share));
 			context.globalAlpha = share > 0.7 ? 1 : 0.7;

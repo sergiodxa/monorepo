@@ -17,6 +17,7 @@ import { nearness } from "../../event-sounds";
 import { castShadow } from "../brush";
 import { drawRim } from "../marks";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -57,9 +58,9 @@ export const SWAMP_STAGE: StyleStage<Vents> = {
 		});
 	},
 	/** How far each one about to burst will reach. */
-	signs({ context }, { clock, laid }) {
+	signs({ context, warnings }, { clock, laid }) {
 		context.save();
-		context.fillStyle = CLOUD.paint;
+		context.fillStyle = warningPaint(warnings, CLOUD.paint);
 		for (let index of laid.things.keys()) {
 			let bubble = bubbleAt(laid, index, clock);
 			if (bubble === null || !isTrembling(bubble)) continue;

@@ -31,6 +31,12 @@ Los precios son los mismos.
 **Nuevo**
 
 - Cada tipo de piso tiene un sonido de fondo, muy bajito, debajo de la música: gotas en [[Las cuevas]], brasas en [[La forja de lo profundo]], viento en [[El inframundo helado]], y así en todos. En una pelea se aparta, para que sigas escuchando los avisos. Sigue el volumen de los sonidos: mirá [[Opciones]].
+## 30 de diciembre de 2026, textos más grandes y avisos de otro color
+
+**Nuevo**
+
+- **{{name aids.title}}**, en **{{name title.options}}**, puede agrandar los textos que leés mientras jugás, y pintar de azul o de blanco todo lo que avisa un golpe, para quien no distingue bien los colores de siempre. Mirá [[Opciones]].
+
 ## 30 de diciembre de 2026, dos ayudas
 
 **Nuevo**

@@ -20,6 +20,7 @@ import type { Sound } from "../../event-sounds";
 import { nearness } from "../../event-sounds";
 import { drawRim, fillCircle, FLOOR } from "../marks";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -63,14 +64,14 @@ export const CASTLE_STAGE: StyleStage<Chandeliers> = {
 		});
 	},
 	/** The circle a loose one is about to land on, which fills up until it does. */
-	signs({ context }, { clock, laid, spent }) {
+	signs({ context, warnings }, { clock, laid, spent }) {
 		for (let [index, thing] of laid.things.entries()) {
 			let state = chandelierState(laid, spent, index);
 			if (state !== "creaking" && state !== "falling") continue;
 			let since = looseIn(laid).get(index) ?? 0;
 			let share = Math.min(1, since / (CHANDELIERS.creaks + CHANDELIERS.falls));
 			context.save();
-			context.fillStyle = "#ffb040";
+			context.fillStyle = warningPaint(warnings, "#ffb040", share > 0.7);
 			context.globalAlpha = 0.16 + share * 0.16;
 			fillCircle(context, thing, Math.round(CHANDELIERS.radius * share));
 			context.globalAlpha = 0.9;

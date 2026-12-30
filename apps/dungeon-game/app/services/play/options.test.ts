@@ -171,6 +171,20 @@ test("the panel of how well the game runs is off until it is kept on, and a dama
 	});
 });
 
+test("the size of the texts and the color of the warnings are each kept apart", async () => {
+	let picked = pickOption(DEFAULT_OPTIONS, { name: "words", value: "large" });
+	picked = pickOption(picked, { name: "colors", value: "blue" });
+
+	expect(await readOptions(JSON.stringify(picked))).toMatchObject({
+		words: "large",
+		colors: "blue",
+	});
+	expect(pickOption(picked, { name: "colors", value: "plaid" })).toBe(picked);
+	let read = await readOptions(JSON.stringify({ ...picked, colors: "plaid" }));
+	expect(read.colors).toBeUndefined();
+	expect(read.words).toBe("large");
+});
+
 test("the aids are off until they are turned on, one by one, and a damaged list costs only itself", async () => {
 	expect(aidsOf(await readOptions('{"volume":3,"music":2}'))).toEqual({
 		warnings: false,

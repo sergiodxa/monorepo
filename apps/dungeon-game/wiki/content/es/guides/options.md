@@ -23,10 +23,15 @@ La lista de botones está en [[Controles]].
 
 ## Ayudas
 
-Dos interruptores para quien quiera jugar más tranquilo. Están apagados hasta que los prendas, los podés cambiar en medio de una partida y no perdés nada por usarlos: los mismos hallazgos, los mismos niveles, las mismas hazañas.
+La ventana tiene dos interruptores para quien quiera jugar más tranquilo. Están apagados hasta que los prendas, los podés cambiar en medio de una partida y no perdés nada por usarlos: los mismos hallazgos, los mismos niveles, las mismas hazañas.
 
 - **{{name aids.warnings}}**: cada enemigo, los jefes también, demora su ataque medio segundo más cuando ya decidió adónde va.
 - **{{name aids.fires}}**: descansar en una fogata cura todas tus heridas, no solo una. La armadura y el escudo se arreglan igual que siempre.
+
+Otras dos cambian cómo se ve:
+
+- **{{name aids.words}}**: agranda lo que leés mientras jugás: lo que dice la gente, las novedades, qué hace cada botón y el trabajo que llevás. Las ventanas quedan del mismo tamaño, porque ya llenan las pantallas más chicas.
+- **{{name aids.colors}}**: le da un solo color, azul o blanco, a todo lo que avisa un golpe: los círculos del piso, las líneas de los disparos y el signo sobre un enemigo. Es pálido mientras el golpe se acerca y fuerte justo antes de que pegue.
 
 ## Si no hay sonido
 

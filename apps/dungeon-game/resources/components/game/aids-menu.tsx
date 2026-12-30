@@ -12,8 +12,10 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Aids } from "~/app/services/game/engine";
+import type { WarningColor, WordSize } from "~/app/services/play/options";
 
-import { atMost } from "~/app/services/play/page";
+import { WARNING_COLORS, WORD_SIZES } from "~/app/services/play/options";
+import { atMost, SIDEWAYS } from "~/app/services/play/page";
 
 import { ChoiceRow } from "./choice-row";
 import { GameDialog } from "./game-dialog";
@@ -29,19 +31,27 @@ namespace AidsMenu {
 		id: string;
 		t: I18n["t"];
 		aids: Aids;
+		words: WordSize;
+		colors: WarningColor;
 	}
 }
 
 /** Shows the window. The page listens to the changes of its rows as to any other option. */
 export function AidsMenu(handle: Handle<AidsMenu.Props>) {
 	return () => {
-		let { aids, id, t } = handle.props;
+		let { aids, colors, id, t, words } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
-					<div mix={css({ inlineSize: atMost(206) })}>
+					<div mix={css({ inlineSize: atMost(206), [SIDEWAYS]: { inlineSize: atMost(400) } })}>
 						<Heading id={`${id}-title`}>{t("aids.title")}</Heading>
-						<div mix={css({ marginBlock: `${px(3)} ${px(5)}`, marginInline: px(4) })}>
+						<div
+							mix={css({
+								marginBlock: `${px(3)} ${px(5)}`,
+								marginInline: px(4),
+								[SIDEWAYS]: { display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: px(14) },
+							})}
+						>
 							{(["warnings", "fires"] as const).map((name) => (
 								<div key={name} mix={css({ marginBlockEnd: px(4) })}>
 									<ChoiceRow
@@ -53,6 +63,22 @@ export function AidsMenu(handle: Handle<AidsMenu.Props>) {
 											{ value: "on", text: t("options.on") },
 											{ value: "off", text: t("options.off") },
 										]}
+									/>
+									<p mix={css({ margin: `0 0 0 ${px(POINTER_WIDTH)}`, color: INK.quiet })}>
+										{t(`aids.about.${name}`)}
+									</p>
+								</div>
+							))}
+							{[
+								{ name: "words" as const, value: words, all: WORD_SIZES },
+								{ name: "colors" as const, value: colors, all: WARNING_COLORS },
+							].map(({ all, name, value }) => (
+								<div key={name} mix={css({ marginBlockEnd: px(4) })}>
+									<ChoiceRow
+										name={name}
+										label={t(`aids.${name}`)}
+										value={value}
+										choices={all.map((one) => ({ value: one, text: t(`aids.choices.${one}`) }))}
 									/>
 									<p mix={css({ margin: `0 0 0 ${px(POINTER_WIDTH)}`, color: INK.quiet })}>
 										{t(`aids.about.${name}`)}

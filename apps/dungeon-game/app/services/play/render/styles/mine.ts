@@ -15,6 +15,7 @@ import { snap } from "~/resources/art/sprite";
 
 import { nearness } from "../../event-sounds";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -68,13 +69,14 @@ export const MINE_STAGE: StyleStage<Rails> = {
 		return [{ y: at.y + 1, draw }];
 	},
 	/** Lights that run along the rail toward the other end, faster and redder as the cart comes. */
-	signs({ context }, { clock, laid }) {
+	signs({ context, warnings }, { clock, laid }) {
 		let cart = cartAt(laid, clock);
 		if (cart.kind !== "coming") return;
 		let { share, way } = cart;
 		let length = (laid.to + 1 - laid.from) * TILE;
 		context.save();
-		context.fillStyle = share > 0.62 ? WARNING.late : WARNING.paint;
+		let isLate = share > 0.62;
+		context.fillStyle = warningPaint(warnings, isLate ? WARNING.late : WARNING.paint, isLate);
 		for (let light = 0; light * WARNING.gap < length; light++) {
 			let run = (light * WARNING.gap + clock * 70) % length;
 			let at = pointOf(laid, laid.from * TILE + (way === 1 ? run : length - run));

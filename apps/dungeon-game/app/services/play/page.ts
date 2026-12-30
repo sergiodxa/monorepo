@@ -80,11 +80,21 @@ export function menuSpace(isTouch: boolean): { width: number; height: number } {
 	};
 }
 
-/** Sets the size of the menus' pixels on an element, with rows as tall as a finger needs. */
-export function fitPage(box: HTMLElement, isTouch: boolean): void {
+/** How much larger what is read while playing gets for whoever asks for it, to the nearest whole pixel of the device. */
+const LARGER = 1.4;
+
+/**
+ * Sets the size of the menus' pixels on an element, with rows as tall as a finger needs, and the size of the
+ * pixels of what is read while playing, which can be larger.
+ */
+export function fitPage(box: HTMLElement, isTouch: boolean, isLarge = false): void {
 	let size = { width: box.clientWidth, height: box.clientHeight };
 	let { style } = box;
-	style.setProperty("--pixel", `${pixelOf(size, window.devicePixelRatio, isTouch)}px`);
+	let density = window.devicePixelRatio;
+	let pixel = pixelOf(size, density, isTouch);
+	let words = isLarge ? Math.max(Math.round(pixel * density * LARGER) / density, pixel) : pixel;
+	style.setProperty("--pixel", `${pixel}px`);
+	style.setProperty("--words", `${words}px`);
 	style.setProperty("--finger", `${isTouch ? FINGER.row : 0}px`);
 	style.setProperty("--swatch", `${isTouch ? FINGER.swatch : 0}px`);
 }

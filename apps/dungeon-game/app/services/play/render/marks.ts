@@ -18,6 +18,7 @@ import type { Brush, Scene, Standing } from "./scene";
 
 import { drawBeam } from "./beam";
 import { drawEffectAt } from "./studio";
+import { warningPaint } from "./warning-paint";
 
 /** Below everything that stands, for what lies on the floor. */
 export const FLOOR = -1000;
@@ -178,7 +179,7 @@ function cracksOf({ context }: Brush, scene: Scene): Standing[] {
 const AIM = { far: 260, gap: 5, paint: "#ffd8f0" } as const;
 
 /** Draws a thin line from each foe that shows where its shot will go, up to the first wall, brighter as it nears. */
-function drawAims({ context }: Brush, { game }: Scene): void {
+function drawAims({ context, warnings }: Brush, { game }: Scene): void {
 	for (let foe of game.room.foes) {
 		let { action, x, y } = foe;
 		if (action.kind !== "windup") continue;
@@ -186,7 +187,7 @@ function drawAims({ context }: Brush, { game }: Scene): void {
 		if (move.kind !== "shoot" || move.shows !== true) continue;
 		let share = Math.min(1, action.time / move.windup);
 		context.save();
-		context.fillStyle = AIM.paint;
+		context.fillStyle = warningPaint(warnings, AIM.paint, share > 0.7);
 		context.globalAlpha = 0.3 + share * 0.6;
 		for (let far = 12; far < AIM.far; far += share > 0.6 ? 1 : AIM.gap) {
 			let at = { x: x + action.aim.x * far, y: y + action.aim.y * far };
@@ -199,7 +200,7 @@ function drawAims({ context }: Brush, { game }: Scene): void {
 
 /** Draws every warning over the dark: a rim as wide as the blow, which fills up until it lands. */
 export function drawWarnings(brush: Brush, scene: Scene): void {
-	let { context } = brush;
+	let { context, warnings } = brush;
 	drawAims(brush, scene);
 	for (let mark of marksIn(scene)) {
 		let { kind, lands, lasts, radius, time } = mark;
@@ -214,7 +215,7 @@ export function drawWarnings(brush: Brush, scene: Scene): void {
 			continue;
 		}
 		context.save();
-		context.fillStyle = PAINTS[kind];
+		context.fillStyle = warningPaint(warnings, PAINTS[kind], share > 0.7);
 		if (mark.isRing === true) {
 			drawRing(context, mark, radius * share);
 			context.globalAlpha = 0.5;

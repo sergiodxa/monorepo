@@ -21,6 +21,7 @@ import type { Brush, Scene } from "../scene";
 import { nearness } from "../../event-sounds";
 import { drawRim } from "../marks";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -48,7 +49,7 @@ function endOf(room: Room, { x, y }: Vector, angle: number, reach: number): Vect
 }
 
 /** Draws the place a look covers on the floor: it opens as it comes, and is full of light as it lands. */
-function drawCone({ context }: Brush, { game }: Scene, foe: Foe): void {
+function drawCone({ context, warnings }: Brush, { game }: Scene, foe: Foe): void {
 	let { action } = foe;
 	if (action.kind !== "windup" && action.kind !== "act") return;
 	let move = moveOf(game, foe, action.move);
@@ -61,7 +62,8 @@ function drawCone({ context }: Brush, { game }: Scene, foe: Foe): void {
 		return endOf(game.room, foe, angle, move.reach * (0.35 + share * 0.65));
 	});
 	context.save();
-	let warning = share > 0.7 ? CONE.late : CONE.coming;
+	let isLate = share > 0.7;
+	let warning = warningPaint(warnings, isLate ? CONE.late : CONE.coming, isLate);
 	context.fillStyle = isLanding ? CONE.lands : warning;
 	context.globalAlpha = isLanding ? 0.5 : 0.1 + share * 0.16;
 	context.beginPath();
@@ -127,7 +129,7 @@ export const SERPENTS_STAGE: StyleStage<StoneHeads> = {
 		if (squeeze === null) return;
 		let { context } = brush;
 		context.save();
-		context.fillStyle = RIM.paint;
+		context.fillStyle = warningPaint(brush.warnings, RIM.paint);
 		context.globalAlpha = 0.5 + squeeze * 0.5;
 		drawRim(context, hero, RIM.radius + (1 - squeeze) * 9, scene.time);
 		context.restore();

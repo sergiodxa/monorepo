@@ -21,6 +21,7 @@ import type { Brush } from "../scene";
 import { nearness } from "../../event-sounds";
 import { drawRim, fillCircle } from "../marks";
 import { drawEffectAt } from "../studio";
+import { warningPaint } from "../warning-paint";
 
 import type { StyleStage } from "./stage";
 
@@ -113,12 +114,13 @@ export const GATE_STAGE: StyleStage<Glyphs> = {
 		});
 	},
 	/** The circle a column will burn, which fills up until it comes. */
-	signs({ context }, { clock, laid }) {
+	signs({ context, warnings }, { clock, laid }) {
 		for (let [index, at] of laid.things.entries()) {
 			let { kind, share } = glyphAt(laid, index, clock);
 			if (kind !== "lit") continue;
 			context.save();
-			context.fillStyle = share > WARNING.from ? WARNING.late : WARNING.paint;
+			let isLate = share > WARNING.from;
+			context.fillStyle = warningPaint(warnings, isLate ? WARNING.late : WARNING.paint, isLate);
 			context.globalAlpha = 0.14 + share * 0.18;
 			fillCircle(context, at, Math.round(GLYPHS.radius * share));
 			context.globalAlpha = share > WARNING.from ? 1 : 0.7;

@@ -21,7 +21,9 @@ const AIDS_ID = "aids-menu";
 export function AidsView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		return <AidsMenu id={id} t={play.t} aids={aidsOf(play.settings.options)} />;
+		let { options } = play.settings;
+		let { colors = "usual", words = "usual" } = options;
+		return <AidsMenu id={id} t={play.t} aids={aidsOf(options)} words={words} colors={colors} />;
 	};
 }
 

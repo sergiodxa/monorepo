@@ -19,6 +19,7 @@ export { OFFER_INTENT };
 export function onInput(event: Event, play: Play): void {
 	let field = event.target;
 	if (!(field instanceof HTMLInputElement) || !play.settings.change(field)) return;
+	if (field.name === "words") play.fit();
 	if (field.name !== "music") play.sounds.play("ready", 0.4);
 	void play.update();
 }

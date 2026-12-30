@@ -33,7 +33,7 @@ namespace ChoiceRow {
 		/** How wide its label is, in pixels of the menus. */
 		width?: number;
 		/** The option it changes. */
-		name: "fires" | "language" | "vibration" | "warnings";
+		name: "colors" | "fires" | "language" | "vibration" | "warnings" | "words";
 		/** The choice in use. */
 		value: string;
 		choices: ReadonlyArray<RowChoice>;

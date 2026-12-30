@@ -53,6 +53,7 @@ import { detailsOf, drawDetailSigns, drawFoeTells, drawOverFoe } from "./styles/
 import { drawThrowSigns, throwsOf } from "./throws";
 import { queenOf } from "./tiamat";
 import { drawTraitNames, drawTraits, traitNamesHeight } from "./traits";
+import { warningPaint } from "./warning-paint";
 import { workingsOf } from "./workings";
 
 /** The row where the head of a skeleton ends. */
@@ -351,7 +352,7 @@ export function drawNotices(
 
 /** The line a shot is about to follow. */
 function drawAim(brush: Brush, foe: Foe, aim: Vector, late: boolean): void {
-	brush.context.fillStyle = late ? "#ff5040a0" : "#ffd35a50";
+	brush.context.fillStyle = `${warningPaint(brush.warnings, late ? "#ff5040" : "#ffd35a", late)}${late ? "a0" : "50"}`;
 	for (let distance = 16; distance < 130; distance += 6) {
 		let x = snap(foe.x + aim.x * distance);
 		brush.context.fillRect(x, snap(foe.y - 8 + aim.y * distance), 2, 1);
@@ -486,7 +487,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 			let late = (signalOf(foe) ?? 0) > 0.6;
 			context.fillStyle = "#1a1624";
 			context.fillRect(x - 2, top - 1, 4, 9);
-			context.fillStyle = late ? "#ff5040" : "#ffd35a";
+			context.fillStyle = warningPaint(brush.warnings, late ? "#ff5040" : "#ffd35a", late);
 			context.fillRect(x - 1, top, 2, 4);
 			context.fillRect(x - 1, top + 5, 2, 2);
 			for (let way of shotsOf(game, foe)) drawAim(brush, foe, way, late);

@@ -18,6 +18,7 @@ import { castShadow } from "./brush";
 import { drawRim, fillCircle } from "./marks";
 import { drawMissile } from "./missiles";
 import { drawEffectAt } from "./studio";
+import { warningPaint } from "./warning-paint";
 
 /** What is drawn for a thing no style has a drawing of. */
 const USUAL = "shot/stone";
@@ -54,12 +55,12 @@ export function throwsOf(brush: Brush, scene: Scene): Standing[] {
 }
 
 /** Draws over the dark the place where each one bursts, which fills up until it does. */
-export function drawThrowSigns({ context }: Brush, scene: Scene): void {
+export function drawThrowSigns({ context, warnings }: Brush, scene: Scene): void {
 	for (let { comes, flies, fuse, radius, time, to, turned } of throwsIn(scene)) {
 		if (comes) continue;
 		let share = Math.min(1, time / (flies + (turned ? 0 : fuse)));
 		context.save();
-		context.fillStyle = turned ? PAINTS.back : PAINTS.coming;
+		context.fillStyle = turned ? PAINTS.back : warningPaint(warnings, PAINTS.coming, share > 0.7);
 		context.globalAlpha = 0.16 + share * 0.16;
 		if (!turned) fillCircle(context, to, Math.round(radius * share));
 		context.globalAlpha = share > 0.7 ? 1 : 0.75;

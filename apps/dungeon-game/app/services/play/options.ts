@@ -66,6 +66,22 @@ const HELPED = s.object({
 	}),
 });
 
+/** The colors a player can give to everything that warns of a blow. */
+export const WARNING_COLORS = ["usual", "blue", "white"] as const;
+
+/** The color of what warns of a blow. */
+export type WarningColor = (typeof WARNING_COLORS)[number];
+
+/** The sizes of what is read while playing. The windows keep theirs, which fills the smallest screens already. */
+export const WORD_SIZES = ["usual", "large"] as const;
+
+/** The size of what is read while playing. */
+export type WordSize = (typeof WORD_SIZES)[number];
+
+/** Each read apart too, so a color this version does not have never costs the size of the texts. */
+const COLORED = s.object({ colors: s.enum_(WARNING_COLORS) });
+const SIZED = s.object({ words: s.enum_(WORD_SIZES) });
+
 /** What only changes how the game looks, for whoever found the cheats on this device. */
 export interface Tricks {
 	/** Giant heads. */
@@ -90,6 +106,10 @@ export interface Options {
 	tricks?: Tricks;
 	/** The aids the player has on; missing until they turn one on, which is none. */
 	aids?: Aids;
+	/** The color of what warns of a blow; missing until the player picks one, which is the usual. */
+	colors?: WarningColor;
+	/** The size of what is read while playing; missing until they pick one, which is the usual. */
+	words?: WordSize;
 	/** Whether the panel of how well the game runs shows; missing until its code, which is a no. */
 	gauge?: boolean;
 }
@@ -105,16 +125,19 @@ export async function readOptions(stored: string | null): Promise<Options> {
 	if (stored === null) return DEFAULT_OPTIONS;
 	let parsed = wrap(() => JSON.parse(stored) as Record<string, unknown>);
 	if (isFailure(parsed)) return DEFAULT_OPTIONS;
-	let [read, heard, shaken, chosen, taught, tricked, gauged, helped] = await Promise.all([
-		validate(parsed.data, OPTIONS),
-		validate(parsed.data, MUSIC),
-		validate(parsed.data, SHAKEN),
-		validate(parsed.data, CHOSEN),
-		validate(parsed.data, TAUGHT),
-		validate(parsed.data, TRICKS),
-		validate(parsed.data, GAUGED),
-		validate(parsed.data, HELPED),
-	]);
+	let [read, heard, shaken, chosen, taught, tricked, gauged, helped, colored, sized] =
+		await Promise.all([
+			validate(parsed.data, OPTIONS),
+			validate(parsed.data, MUSIC),
+			validate(parsed.data, SHAKEN),
+			validate(parsed.data, CHOSEN),
+			validate(parsed.data, TAUGHT),
+			validate(parsed.data, TRICKS),
+			validate(parsed.data, GAUGED),
+			validate(parsed.data, HELPED),
+			validate(parsed.data, COLORED),
+			validate(parsed.data, SIZED),
+		]);
 	let { volume } = isSuccess(read) ? read.data : DEFAULT_OPTIONS;
 	return {
 		volume,
@@ -125,6 +148,8 @@ export async function readOptions(stored: string | null): Promise<Options> {
 		...(isSuccess(tricked) && { tricks: tricked.data.tricks }),
 		...(isSuccess(gauged) && { gauge: gauged.data.gauge }),
 		...(isSuccess(helped) && { aids: helped.data.aids }),
+		...(isSuccess(colored) && { colors: colored.data.colors }),
+		...(isSuccess(sized) && { words: sized.data.words }),
 	};
 }
 
@@ -156,6 +181,14 @@ export function pickOption(
 		return language === undefined ? options : { ...options, language };
 	}
 	if (field.name === "vibration") return { ...options, vibration: field.value === "on" };
+	if (field.name === "colors") {
+		let colors = WARNING_COLORS.find((one) => one === field.value);
+		return colors === undefined ? options : { ...options, colors };
+	}
+	if (field.name === "words") {
+		let words = WORD_SIZES.find((one) => one === field.value);
+		return words === undefined ? options : { ...options, words };
+	}
 	if (field.name === "warnings" || field.name === "fires")
 		return { ...options, aids: { ...aidsOf(options), [field.name]: field.value === "on" } };
 	if (field.name !== "volume" && field.name !== "music") return options;

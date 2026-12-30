@@ -15,6 +15,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
+import type { PersonId } from "~/app/services/game/types";
 import type { EffectId, Equipment, Progress } from "~/app/services/game/types";
 import type { FloorMap } from "~/app/services/play/floor-map";
 import type { Play } from "~/app/services/play/play";
@@ -40,6 +41,8 @@ import { fitPage } from "~/app/services/play/page";
 import { readyProgress, startGame } from "~/app/test/game";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 
+import en from "../../locales/en";
+
 import { AidsMenu } from "./aids-menu";
 import { SpellShelves, SpellWindow } from "./cheat-spells";
 import { PurseWindow } from "./cheat-windows";
@@ -54,7 +57,9 @@ import { CheatForgeView } from "./screens/cheat-forge";
 import { EncounterView } from "./screens/encounter";
 import { StartView } from "./screens/start";
 import { WelcomeWindow } from "./screens/welcome";
+import { SpeechWindow } from "./speech";
 import { SpellsMenu } from "./spells-menu";
+import { Spoken } from "./spoken";
 import { TradeMenu } from "./trade-menu";
 
 /** The window the current test mounted, unmounted after it. */
@@ -195,7 +200,9 @@ describe.each([
 	test.each(["en", "es"] as const)("the aids fit in %s", async (locale) => {
 		await page.viewport(width, height);
 		let aids = { warnings: true, fires: false };
-		let menu = <AidsMenu id="menu" t={translatorFor(locale)} aids={aids} />;
+		let menu = (
+			<AidsMenu id="menu" t={translatorFor(locale)} aids={aids} words="usual" colors="white" />
+		);
 		expect(await mount(menu, isTouch)).toEqual({ down: 0, aside: 0 });
 	});
 });
@@ -429,6 +436,50 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 		},
 		EVERY_PIECE_MS,
 	);
+});
+
+describe.each([
+	["a laptop", 1280, 720, false],
+	["an iPhone held sideways", 844, 390, true],
+	["an iPhone", 390, 844, true],
+] as const)("what is read while playing, large, on %s", (_, width, height, isTouch) => {
+	test.each(["en", "es"] as const)("fits whatever they say in %s", async (locale) => {
+		await page.viewport(width, height);
+		await loadFont();
+		let t = translatorFor(locale);
+		let tall = 0;
+		for (let person of Object.keys(en.people) as PersonId[]) {
+			for (let line of [0, 1, 2]) {
+				mounted?.cleanup();
+				mounted = render(
+					<div
+						mix={[
+							css({
+								position: "fixed",
+								inset: "0",
+								fontFamily: `"${FONT_FAMILY}", monospace`,
+								"& h2": { font: "inherit" },
+							}),
+							ref((node: HTMLDivElement) => fitPage(node, isTouch, true)),
+						]}
+					>
+						<Spoken>
+							<SpeechWindow
+								t={t}
+								speech={{ person, line }}
+								raised={false}
+								device={isTouch ? "touch" : "keyboard"}
+							/>
+						</Spoken>
+					</div>,
+				);
+				let box = document.querySelector("[aria-atomic]")!.getBoundingClientRect();
+				expect(box.width, person).toBeLessThanOrEqual(width);
+				tall = Math.max(tall, box.height);
+			}
+		}
+		expect(tall, "it leaves the character in sight").toBeLessThan(height * 0.55);
+	});
 });
 
 test.each(CHEAT_PAGES)(
