@@ -56,13 +56,15 @@ const KEPT = 0.93;
 /** The floors that keep less light, because their dye or their few tones come closer to the color of a warning. */
 const DIMMED: Readonly<Partial<Record<StyleId, number>>> = {
 	aerie: 0.91,
-	bronze: 0.87,
+	bronze: 0.88,
 	burrow: 0.9,
 	caves: 0.91,
 	dragons: 0.91,
 	forest: 0.84,
+	forge: 0.89,
 	frozen: 0.86,
 	garden: 0.84,
+	gate: 0.87,
 	marsh: 0.86,
 	mine: 0.89,
 	mountain: 0.86,
