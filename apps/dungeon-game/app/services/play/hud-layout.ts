@@ -180,11 +180,12 @@ function startOf(here: number, least: number, count: number, most: number): numb
 	return Math.min(least + count - most, Math.max(least, here - Math.floor(most / 2)));
 }
 
-/** The rooms the map of the status shows: where they start on the floor, and how many fit. */
+/** The rooms the map of the status shows: where they start on the floor, and how many fit; the lair of Tiamat is apart from them all. */
 export function mapWindow(
-	{ room, rooms }: Pick<Game, "room" | "rooms">,
+	{ room, rooms: all }: Pick<Game, "room" | "rooms">,
 	{ map: { most } }: HudLayout,
 ): { at: Vector; columns: number; rows: number } {
+	let rooms = all.filter((one) => !isLair(one));
 	let least = {
 		x: Math.min(...rooms.map(({ at }) => at.x)),
 		y: Math.min(...rooms.map(({ at }) => at.y)),

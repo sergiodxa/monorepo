@@ -11,6 +11,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Fixed**
 
+- The small map is back on a deep floor of the Abyss, usually 89. On a computer or an iPad it was drawn outside the screen.
 - Pieces on the floor show their own drawing. A ring found after one of a set, for example, could be drawn as that one, and a book as an orb. The bag always showed the right one.
 
 ## 30 December 2026, rarer treasures

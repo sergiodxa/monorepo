@@ -11,6 +11,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Arreglado**
 
+- Vuelve a verse el mapa chico en un piso hondo del Abismo, casi siempre el 89. En la computadora o el iPad se dibujaba fuera de la pantalla.
 - Las piezas que están en el piso muestran su propio dibujo. Por ejemplo, un anillo que encontrabas después de uno de un conjunto podía verse igual que ese, y un libro como un orbe. En la bolsa siempre se vieron bien.
 
 ## 30 de diciembre de 2026, tesoros más raros

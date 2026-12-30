@@ -9,6 +9,8 @@
 import { describe, expect, test } from "vitest";
 
 import type { Belt, Room } from "~/app/services/game/types";
+import type { MaybeWorld } from "~/app/services/game/world/geometry";
+import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { startingBelt } from "~/app/services/game/gear";
 import { startGame } from "~/app/test/game";
@@ -82,6 +84,21 @@ describe.each(PHONES)("on a phone held %s with %i units", (shape, width) => {
 		}
 		expect(map!.left).toBeGreaterThanOrEqual(belt.right);
 	});
+});
+
+describe("the map of the floor with the lair of Tiamat", () => {
+	test.each([["wide", 480] as const, ...PHONES])(
+		"is the one it has without it, %s with %i units",
+		(shape, width) => {
+			let layout = layHud(shape, width);
+			let game = floorWith(4, 3, 5);
+			let world = { kind: "lair" } as RoomWorld;
+			let lair: MaybeWorld = { ...game.room, id: 12, at: { x: -64, y: -64 }, world };
+			let withLair = { ...game, rooms: [...game.rooms, lair] };
+			expect(mapWindow(withLair, layout)).toEqual(mapWindow(game, layout));
+			expect(mapArea(withLair, layout)).toEqual(mapArea(game, layout));
+		},
+	);
 });
 
 describe("the places of the belt", () => {
