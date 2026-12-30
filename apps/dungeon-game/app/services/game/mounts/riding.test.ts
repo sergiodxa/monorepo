@@ -13,17 +13,21 @@ import type { Foe, Gear } from "../types";
 import type { RoomWorld } from "../world/types";
 
 import { arena, dummy, hold, press, sturdy, weapon } from "../../../test/arena";
-import { SPEED } from "../balance";
+import { FIXED_STEP, SPEED, STONE } from "../balance";
 import { Game } from "../engine";
 import { createFoe } from "../floor";
 import { plainShield } from "../gear";
 import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
+import { isFinisher } from "../weapons/chain";
 import { noiseOf } from "../weapons/noise";
 
 import type { Mount } from "./riding";
 
 import { HEARTS, HOOVES, RIDING_SPEED, VIGOR } from "./balance";
+
+/** The weapons that fill both hands, with a set of hits for each button. */
+const LARGE = ["heavy-sword", "hammer", "cestus", "staff"] as const;
 
 /** A character with an animal waiting to be called, among some foes. */
 function rider(gear: Partial<Gear> = {}, foes: Foe[] = []): Game {
@@ -164,6 +168,98 @@ describe("fighting on it", () => {
 		expect(game.hero.action.kind).toBe("free");
 		expect(game.hero.stamina).toBeLessThanOrEqual(stamina);
 		expect(mountOf(game).vigor).toBe(VIGOR.full);
+	});
+
+	test.each([
+		"dagger",
+		"short-sword",
+		"long-sword",
+		"spear",
+		"trident",
+		"scepter",
+		...LARGE,
+	] as const)("strikes over and over with a %s, and never with its last hit", (kind) => {
+		for (let button of ["right", "left"] as const) {
+			let game = mounted({ right: weapon(kind) }, [sturdy(dummy(1, 90))]);
+			let steps = new Set<number>();
+			for (let count = 0; count < 10; count++) {
+				game.hero.stamina = 100;
+				for (let step = 0; step < 40; step++) {
+					hold(game, { [button]: step < 2 }, FIXED_STEP);
+					let { action } = game.hero;
+					if (action.kind === "swing") steps.add(action.step);
+					expect(["free", "swing"]).toContain(action.kind);
+				}
+			}
+			let isUsed = button === "right" || LARGE.some((large) => large === kind);
+			expect(steps.size > 0).toBe(isUsed);
+			expect([...steps].some((step) => isFinisher(kind, step))).toBe(false);
+		}
+	});
+
+	test("a thrust stays where the animal stands", () => {
+		let game = mounted({ right: weapon("spear") }, [sturdy(dummy(1, 90))]);
+		let { x } = game.hero;
+		press(game, "right", 0.5);
+		expect(game.hero.x).toBe(x);
+	});
+
+	test("the last shot of a sling leads to no charged hit of the other hand", () => {
+		for (let isRiding of [true, false]) {
+			let gear = { right: weapon("sling"), left: weapon("dagger", "left") };
+			let game = isRiding ? mounted(gear) : arena(gear);
+			game.room.foes = [sturdy(dummy(1, 120))];
+			game.hero.link = { hand: "right", time: 1 };
+			game.hero.stamina = 100;
+			hold(game, { left: true }, FIXED_STEP);
+			expect(game.hero.action.kind).toBe(isRiding ? "swing" : "spin");
+		}
+	});
+
+	test.each(["bow", "sling", "chakram"] as const)("draws a %s all the way, slowly", (kind) => {
+		let game = mounted({ right: weapon(kind) }, [sturdy(dummy(1, 90))]);
+		let { x } = game.hero;
+		let heard = hold(game, { right: true, move: { x: -1, y: 0 } }, 1.5);
+		expect(heard).toContain("charged");
+		expect(x - game.hero.x).toBeLessThan(RIDING_SPEED.charge * 1.55);
+		expect(hold(game, {}, 0.3)).toContain("loosed");
+	});
+});
+
+describe("using things on it", () => {
+	test("drinks at a slow walk, and stays on", () => {
+		let game = mounted();
+		game.hero.wounds = 1;
+		Object.assign(game.progress.belt, { potions: 1, selected: "potion" });
+		press(game, "item");
+		let { x } = game.hero;
+		hold(game, { move: { x: -1, y: 0 } }, 0.2);
+		expect(game.hero.action.kind).toBe("drink");
+		expect((x - game.hero.x) / 0.2).toBeLessThan(RIDING_SPEED.drink * 1.2);
+		hold(game, {}, 2);
+		expect(game.hero.wounds).toBe(0);
+		expect(mountOf(game).isRidden).toBe(true);
+	});
+
+	test("the stone takes both home, where the animal stays out of sight", () => {
+		let game = mounted();
+		Object.assign(game.progress.belt, { stones: 1, selected: "stone" });
+		press(game, "item");
+		expect(game.hero.action.kind).toBe("recall");
+		hold(game, {}, STONE.time + 1);
+		expect(game.place).not.toBe("floor");
+		expect(game.hero.mount ?? null).toBeNull();
+	});
+
+	test("a spell that moves the character moves both", () => {
+		let game = mounted();
+		game.progress.magic.slots[0] = { spell: "blink", level: 1, uses: 0 };
+		game.magic.restore(100);
+		let { x } = game.hero;
+		hold(game, { spells: [true] }, 0.05);
+		hold(game, {}, 1);
+		expect(game.hero.x).not.toBe(x);
+		expect(mountOf(game)).toMatchObject({ isRidden: true, vigor: VIGOR.full });
 	});
 });
 

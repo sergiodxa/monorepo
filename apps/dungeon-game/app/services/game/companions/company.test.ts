@@ -70,6 +70,21 @@ describe("a trip", () => {
 		expect(game.progress.company.resting).toMatchObject([{ who: "adventurer-1" }]);
 	});
 
+	test("keeps near a character who runs on an animal, with nobody left behind", () => {
+		let game = withHired("adventurer-1", "adventurer-14");
+		goDown(game);
+		for (let room of game.rooms) room.foes = [];
+		game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
+		game.step(NO_CONTROLS);
+		game.hero.mount!.isRidden = true;
+		game.takeEvents();
+		for (let step = 0; step < 480; step++) {
+			let way = step % 180 < 90 ? 1 : -1;
+			game.step({ ...NO_CONTROLS, run: true, move: { x: way, y: 0 } });
+		}
+		expect(game.takeEvents().map(({ kind }) => kind)).not.toContain("ally-back");
+	});
+
 	test("goes on where it was saved, with each of them as they were", async () => {
 		let game = withHired("adventurer-1", "adventurer-2");
 		goDown(game);

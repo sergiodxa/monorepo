@@ -119,6 +119,8 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	let { action } = hero;
 	let { context } = brush;
 	let ride = rideOf(game, scene.wardrobe);
+	context.save();
+	context.translate(ride?.aside ?? 0, 0);
 	castShadow(brush, hero.x, hero.y, shadowOf(ride));
 	drawRing(brush, scene);
 	let blinks = hero.safe > 0 && action.kind !== "stagger" && Math.floor(time * 18) % 2 === 0;
@@ -155,6 +157,7 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	if (ride !== null) context.translate(ride.seat.x, ride.seat.y);
 	drawGlint(brush, scene, stance);
 	drawLink(brush, scene, stance);
+	context.restore();
 	context.restore();
 	context.globalAlpha = 1;
 }

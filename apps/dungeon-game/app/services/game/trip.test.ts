@@ -105,6 +105,24 @@ function fall(game: Game): void {
 	expect(hold(game, {}, 2.5)).toContain("rescued");
 }
 
+describe("on an animal", () => {
+	test("goes through doors and down the stairs, and stays on with the bar it had", () => {
+		let game = reach(1);
+		game.room.foes = [];
+		game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
+		Object.assign(game.hero, { x: 160, y: 120 });
+		hold(game, {}, 0.05);
+		hold(game, { dodge: true }, 0.03);
+		hold(game, {}, 0.05);
+		expect(game.hero.mount?.isRidden).toBe(true);
+		game.hero.mount!.hearts = 2;
+		crossFloor(game, "stairs-down");
+		use(game, "stairs-down");
+		expect(game.floor).toBe(2);
+		expect(game.hero.mount).toMatchObject({ isRidden: true, hearts: 2 });
+	});
+});
+
 describe("walking onto the stairs", () => {
 	test("goes down once, and up again after letting go", () => {
 		let game = reach(1);

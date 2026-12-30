@@ -159,7 +159,7 @@ body has to do on the ground.
 - **The shield hangs on the back.** Neither block nor parry works. It stops by itself what common foes land from behind, for
   no stamina, wearing twice as fast as in the hand; the blows of strong foes and bosses go through. Its button does nothing but show the shield crossed out. A
   weapon in the left hand works.
-- **Spells all work.** One that moves the character moves both. One that changes their body gets them off first.
+- **Spells all work.** One that moves the character moves both. None changes their body today; one that did would get them off first.
 - **Potions and the return stone all work**, at 40 while drinking.
 - **An attack in progress is never cut** by getting on or off, since both need the character free.
 
@@ -193,14 +193,13 @@ Against a boss, riding is for dodging and foot is for finishing. The rider dodge
 attacks, but has neither shield, charged blow nor last hit of a chain. Whoever gets off or loses the
 animal in the middle of that fight stays on foot until it ends, as in any other. Every boss is measured riding, because their blows were made for a character on foot.
 
-The picture is wider than the feet: up to 47 pixels from nose to tail, against 16. From the side, the nose could go over
-a wall. While riding, side walls stop the character 8 pixels earlier, except in a doorway. If that gets the player stuck
-somewhere, the nose over the wall is the lesser harm and the rule goes away.
+The picture is wider than the feet: up to 47 pixels from nose to tail, against 16. By a side wall all of it is drawn up to
+12 pixels away from it, so the nose stays off the wall. The rules know nothing of it, so nobody gets stuck.
 
 ## With everybody else
 
 - **Companions and allies**: the animal takes none of their places. They already hurry and catch up when they are left behind, and a
-  rider at 138 would leave them behind more often. The first measure is how many seconds they spend out of the fight.
+  rider at 138 would leave them behind, so they hurry more while the animal runs. The first measure is how many seconds they spend out of the fight.
 - **The glow**: it turns around the rider at the new height, and gathers as always.
 - **Sleeping foes**: a mount is heard from 30 pixels at a walk and 95 running, against 19 and 80. A character who wants to
   catch them asleep goes on foot, or rides the fox.
@@ -258,10 +257,11 @@ What still needs an eye on each piece: the longest coats, seen from the front, a
 
 ## The parts to build
 
-**Built, to try**: the capybara of parts 1 to 3. The button gets the character on and off, the animal has its bar and its
+**Built, to try**: the capybara of parts 1 to 5. The button gets the character on and off, the animal has its bar and its
 hearts, it runs away and comes back, and the line of the status, the button of a phone and the drawing are in. It is
-only given by a switch of the cheats, "Capybara to ride", until it can be found in the dungeon. A rider already
-strikes without charged hits or the last blow of a chain, has the shield on the back, and is heard from further; the rest of parts 4 and 5 waits.
+only given by a switch of the cheats, "Capybara to ride", until it can be found in the dungeon. A rider
+strikes without charged hits or the last blow of a chain, has the shield on the back, and is heard from further.
+Each weapon, spell, potion and way between rooms has been tried from the saddle. The measures come next.
 
 Each one can be played before the next.
 

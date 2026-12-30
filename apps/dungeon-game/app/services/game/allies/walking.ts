@@ -11,6 +11,7 @@ import type { Foe, Vector } from "../types";
 
 import { directionTo, facingOf } from "../combat";
 import { isAwake, isBeaten, isUnseen } from "../foes/state";
+import { riddenBy } from "../mounts/riding";
 import { move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
 import { isInSight } from "../world/geometry";
@@ -72,6 +73,11 @@ export function catchUp(game: Game, ally: Teammate): void {
 	game.emit("ally-back", ally, eventOf(ally));
 }
 
+/** How many times faster somebody left behind goes, more while the character runs on an animal. */
+function haste({ hero, running }: Game): number {
+	return running && riddenBy(hero) !== null ? LEASH.gallops : LEASH.runs;
+}
+
 /** Goes after the character, faster the further they are, and waits near them. */
 export function follow(
 	game: Game,
@@ -87,7 +93,7 @@ export function follow(
 	}
 	let way = findWay(room, ally, hero);
 	let { speed } = ally.form;
-	let hurry = distance > LEASH.far ? LEASH.runs : 1;
+	let hurry = distance > LEASH.far ? haste(game) : 1;
 	walk(game, ally, way, speed * hurry, seconds);
 	ally.facing = facingOf(way);
 	let isCloser = distanceOf(ally, hero) < distance - speed * seconds * 0.2;

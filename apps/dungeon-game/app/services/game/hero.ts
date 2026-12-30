@@ -502,7 +502,8 @@ function linkSpell({ hero, magic, progress }: Game, controls: Controls, slot: nu
 
 /**
  * Goes straight on from a finisher with what is pressed while its weapon flashes. The first press takes
- * the only chance there is, and one that comes before the flash leaves the finisher without it.
+ * the only chance there is, and one that comes before the flash leaves the finisher without it. From a saddle
+ * the charged attacks of blades stay out of reach, so their press is an ordinary hit.
  */
 function follow(game: Game, controls: Controls, presses: Presses): void {
 	let { hero } = game;
@@ -516,7 +517,8 @@ function follow(game: Game, controls: Controls, presses: Presses): void {
 	}
 	hero.link = null;
 	let following = hand === undefined ? null : followingOf(gear, hand);
-	if (hand !== undefined && following === null) return;
+	let isGrounded = following?.kind === "charged" && !isShooting(following.weapon);
+	if (hand !== undefined && (following === null || (isGrounded && riddenBy(hero) !== null))) return;
 	let isLinked =
 		following === null ? linkSpell(game, controls, spell) : linkHand(game, controls, following);
 	if (isLinked || following !== null) hero.buffer = null;

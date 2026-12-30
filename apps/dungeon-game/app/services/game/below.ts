@@ -39,6 +39,7 @@ import { findEquipment, findMythic } from "./loot";
 import { leaveSanctuaries, stepCircle, touchCircle } from "./lords/circle";
 import { noteLord } from "./lords/sanctuaries";
 import { chanceIn } from "./luck";
+import { getOff } from "./mounts/riding";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
 import { eased } from "./named/named";
@@ -265,11 +266,13 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			game.emit("counter", fixture);
 			break;
 		case "shelter":
+			getOff(game);
 			hero.wounds = 0;
 			hero.stamina = game.effects.stamina;
 			game.emit("sheltered", hero);
 			break;
 		case "inn":
+			getOff(game);
 			game.lodge(fixture);
 			break;
 		case "shrine":

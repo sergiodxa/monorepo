@@ -7,13 +7,14 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Hero, Vector } from "~/app/services/game/types";
+import type { Hero, Room, Vector } from "~/app/services/game/types";
 import type { MountPictures, Wardrobe } from "~/resources/art/artwork";
 import type { View } from "~/resources/art/hero";
 import type { Picture } from "~/resources/art/sprite";
 
 import { dodgeTime } from "~/app/services/game/hero";
 import { riddenBy } from "~/app/services/game/mounts/riding";
+import { isWall } from "~/app/services/game/world/geometry";
 import { MARGIN } from "~/resources/art/creatures/figure";
 import { MOUNT_LOOKS } from "~/resources/art/mounts/index";
 import { FRAME, GAITS, MOMENTS } from "~/resources/art/mounts/mount";
@@ -30,8 +31,13 @@ const STEP = { walk: 9, run: 12 } as const;
 /** How high a dodge lifts the animal, in pixels. */
 const LEAP_HEIGHT = 5;
 
+/** How far an animal goes past the feet of its rider from the side, and the most its drawing moves off a wall. */
+const LENGTH = { reach: 22, gives: 12 } as const;
+
 /** The character on an animal at this moment. */
 export interface Ride {
+	/** How far to the side all of it is drawn, so an animal by a wall stands beside it. */
+	aside: number;
 	pictures: MountPictures;
 	view: View;
 	isMirrored: boolean;
@@ -52,6 +58,23 @@ function momentOf({ hero, running }: Pick<Game, "hero" | "running">): number {
 	return GAITS[gait][Math.floor(hero.walked / STEP[gait]) % GAITS[gait].length]!;
 }
 
+/** The pixels of an animal seen from the side that a wall would cover on one side of its rider. */
+function coveredBy(room: Room, { x, y }: Vector, side: -1 | 1): number {
+	for (let far = 0; far < LENGTH.reach; far++) {
+		if (isWall(room, x + far * side, y - 4)) return LENGTH.reach - far;
+	}
+	return 0;
+}
+
+/**
+ * How far to the side an animal is drawn to keep its nose and tail off the walls. The rules know nothing of
+ * it: its rider walks as close to a wall as on foot, and never gets stuck by turning.
+ */
+export function asideOf(room: Room, at: Vector): number {
+	let given = coveredBy(room, at, -1) - coveredBy(room, at, 1);
+	return Math.max(-LENGTH.gives, Math.min(LENGTH.gives, given));
+}
+
 /** The ride of the character, or null on foot. */
 export function rideOf(game: Game, wardrobe: Wardrobe): Ride | null {
 	let { hero } = game;
@@ -68,6 +91,7 @@ export function rideOf(game: Game, wardrobe: Wardrobe): Ride | null {
 	let lean = 0;
 	if (isSide) lean = facing === "left" ? 2 : -2;
 	return {
+		aside: isSide ? asideOf(game.room, hero) : 0,
 		pictures: pictures.mounts[mount.kind],
 		view,
 		isMirrored: facing === "left",

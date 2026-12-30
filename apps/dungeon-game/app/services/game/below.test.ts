@@ -337,6 +337,18 @@ describe("a boss", () => {
 });
 
 describe("whoever is met below", () => {
+	test("a rider gets off to rest, and buys from the saddle", () => {
+		let game = goTo(5);
+		game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
+		hold(game, {}, 0.05);
+		game.hero.mount!.isRidden = true;
+		expect(visit(game, "merchant")).toContain("counter");
+		expect(game.hero.mount?.isRidden).toBe(true);
+		game.closeTrade();
+		expect(visit(game, "shelter")).toContain("dismounted");
+		expect(game.hero.mount?.isRidden).toBe(false);
+	});
+
 	test("in a safe zone things are sold, mended and treated", () => {
 		let game = goTo(5);
 		game.hero.wounds = 2;
