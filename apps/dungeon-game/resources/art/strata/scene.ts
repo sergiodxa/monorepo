@@ -27,6 +27,7 @@ import type { LitTile, TownLight } from "../town/lights";
 
 import { clearOf, layEnormous } from "../enormous/index";
 import { layRoom } from "../layout";
+import { dressOddity, isUnderOddity } from "../oddities/index";
 import { growCrystals, LAIR_LIGHTS, openWay } from "../tiamat/lair";
 import { Stack } from "../town/build";
 
@@ -208,8 +209,11 @@ export function layWorld(
 	let { world } = room;
 	let isCity = world.kind === "city";
 	let isLair = world.kind === "lair";
-	let base = isCity ? { ground: [], pillars: [], veins: [] } : layBase(room, place);
-	let crystals = crystalsOf(room, base, place.seed).filter(({ from }) =>
+	let bare = isCity ? { ground: [], pillars: [], veins: [] } : layBase(room, place);
+	let { base, flat, stands } = dressOddity(bare, world);
+	let { oddity } = world;
+	let free = base.ground.filter((at) => oddity === undefined || !isUnderOddity(at, oddity));
+	let crystals = crystalsOf(room, { ground: free }, place.seed).filter(({ from }) =>
 		isBeside(world, from.x + TILE * 1.5),
 	);
 	let isBare = (at: Placement) => !at.tile.startsWith("vein") || !isUnder(at, crystals);
@@ -245,6 +249,7 @@ export function layWorld(
 			...still,
 			...layEnormous(room),
 			...crystals.flatMap(({ asleep }) => asleep),
+			...flat,
 			...notesOf(world.fixtures),
 		],
 		pillars: isLair ? growCrystals(base.pillars) : base.pillars,
@@ -259,7 +264,12 @@ export function layWorld(
 			offset,
 		})),
 		crystals,
-		stands: [...(refuge?.stands ?? []), ...barricadesOf(room, world), ...gravesOf(world.fixtures)],
+		stands: [
+			...stands,
+			...(refuge?.stands ?? []),
+			...barricadesOf(room, world),
+			...gravesOf(world.fixtures),
+		],
 		lamps: [
 			...(refuge?.lights ?? []),
 			...(isLair ? LAIR_LIGHTS : []),

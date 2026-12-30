@@ -27,6 +27,7 @@ import { stir } from "./stirring";
 import { addLair, darkenLair } from "./tiamat/lair";
 import { leaveEnormous } from "./world/enormous";
 import { addHall, hangsBelow } from "./world/halls";
+import { leaveOddities } from "./world/oddities";
 
 /** What names a room among the ones already searched or opened today. */
 export function keyOf(floor: number, room: number): string {
@@ -55,6 +56,7 @@ export function bareFloor(seed: number, { day, world }: Progress, floor: number)
 	if (!isKnown) addHall(seed, { floor, world }, rooms);
 	addLair(seed, { floor, world }, rooms);
 	leaveEnormous(seed, { floor, world }, rooms);
+	leaveOddities(seed, { floor, world }, rooms);
 	return rooms;
 }
 

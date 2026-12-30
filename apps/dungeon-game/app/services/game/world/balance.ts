@@ -132,3 +132,10 @@ export const SHAPES = {
  * screens where they fit instead of two, and the most foes that wait in one.
  */
 export const LARGE = { most: 4, chance: 0.75, four: 0.7, foes: 9 } as const;
+
+/**
+ * The small wrong details: one floor of every few has one, never on the first, one safe zone of each
+ * `table` floors has the table, and how far each keeps from whatever is used
+ * in its room and from what the style of the floor laid there.
+ */
+export const ODDITIES = { every: 4, from: 2, table: 35, used: 40, laid: 20 } as const;

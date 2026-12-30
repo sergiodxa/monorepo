@@ -18,6 +18,7 @@ import type { DragonColor } from "../styles/dragons/colors";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
 import type { Enormous } from "./enormous";
+import type { Oddity } from "./oddities";
 
 /** The strata of floors 1 to 75, each with one rule of its own. */
 export const STRATA = ["caves", "forest", "ruins", "forge", "frozen"] as const;
@@ -248,6 +249,8 @@ export interface RoomWorld {
 	enormous?: Enormous;
 	/** Whether the room has big scenery of its own, so nothing else decorates it. */
 	adorned?: true;
+	/** The one little thing in it that is not as it should be, which is only a drawing. */
+	oddity?: Oddity;
 }
 
 /** A room of the dungeon with what its world holds. */

@@ -11,6 +11,7 @@ import type { NewStyleId } from "~/app/services/game/world/types";
 import type { Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
+import { drawOddities } from "../oddities/index";
 import { STYLE_LOOKS } from "../styles/looks";
 import { DUNGEON_PALETTES, DUNGEON_TILES } from "../tiles";
 
@@ -103,6 +104,7 @@ function complete(
 		drawStory(),
 		drawCrystal(),
 		drawRemains(),
+		drawOddities(),
 	);
 	return { ...kit, light, terrains, ways: drawWays(palette) };
 }
