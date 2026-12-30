@@ -482,6 +482,7 @@ export interface Fixture extends Vector {
 		| "memorial"
 		| "chest"
 		| "bookcase"
+		| "showcase"
 		| "notice-board"
 		| "street-board"
 		| "loot"

@@ -222,6 +222,9 @@ export const SHELVES: ReadonlyArray<Drawing> = FULLNESS.map((fullness) => ({
 /** Where the upper left corner of the shelf is in the first room, in units of the game. */
 export const SHELF_CORNER = { x: 223, y: 74 } as const;
 
+/** Where the upper left corner of the showcase is in the first room, under its window. */
+export const SHOWCASE_CORNER = { x: 117, y: 74 } as const;
+
 /** The chest where crystals are kept: a rounded lid of boards held by golden bands. */
 function drawChest(): Sketch {
 	let sketch = new Sketch(28, 36)

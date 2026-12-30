@@ -1,6 +1,6 @@
 /**
  * The chest at home under way: moving items and coins between it and the bag. Everything that moves can
- * move back, so nothing here is asked about.
+ * move back, so nothing here is asked about; what belongs in the Collection goes to its showcase.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,15 +9,47 @@
 import { isFailure } from "@sdxc/result";
 
 import type { Store } from "~/app/services/game/inventory";
-import type { Hand } from "~/app/services/game/types";
+import type { Hand, Item, Progress } from "~/app/services/game/types";
 
+import { isCollected } from "~/app/services/game/collection";
 import { equip, findItem, moveItem, storeCoins, takeCoins } from "~/app/services/game/inventory";
 import { isTwoHanded, needsHand } from "~/app/services/game/items";
 
 import type { Play } from "./play";
 
-import { pointAt } from "./focus";
+import { pointAt, settleFocus } from "./focus";
 import { itemName } from "./items";
+
+/** The items the chest shows, which are the ones of its slots. */
+export function ordinaryIn({ chest }: Progress): Item[] {
+	return chest.items.filter((item) => !isCollected(item));
+}
+
+/** Holds an item of the bag or of the chest in a hand, answering what to say and whether it did; null for something no hand holds. */
+export function holdItem(
+	{ engine, sounds, t }: Play,
+	id: string,
+	hand: Hand,
+): { did: boolean; says: () => string } | null {
+	let { progress } = engine;
+	let item = findItem(progress, id)?.item;
+	if (item === undefined || !(needsHand(item) || isTwoHanded(item))) {
+		sounds.play("refuse", 0.4);
+		return null;
+	}
+	let done = equip(progress, id, {
+		hand: needsHand(item) ? hand : undefined,
+		isCalm: engine.isCalm,
+	});
+	if (isFailure(done)) {
+		let { reason } = done.error;
+		sounds.play("refuse", 0.4);
+		return { did: false, says: () => t(`belongings.reasons.${reason}`) };
+	}
+	let into = isTwoHanded(done.data) ? ("both" as const) : hand;
+	let name = itemName(t, done.data);
+	return { did: true, says: () => t(`belongings.hands.held.${into}`, { item: name }) };
+}
 
 /** The chest of one page. */
 export class Stash {
@@ -41,59 +73,50 @@ export class Stash {
 		void this.#play.update();
 	}
 
-	/** Moves an item to the other side, with the pointer on the one that takes its place. */
+	/** Moves an item to the other side, with the pointer on what takes its place. */
 	move(id: string): void {
 		let { engine, t } = this.#play;
 		let { progress } = engine;
 		let from: Store = progress.bag.items.some((item) => item.id === id) ? "bag" : "chest";
 		let to: Store = from === "bag" ? "chest" : "bag";
-		let index = progress[from].items.findIndex((item) => item.id === id);
+		let before = this.#stopsBeside(id);
 		let moved = moveItem(progress, id, to);
 		if (isFailure(moved)) {
 			this.#answer(to === "chest" ? "full" : "bagFull", false);
 			return;
 		}
 		let name = itemName(t, moved.data);
-		let { items } = progress[from];
-		this.says = () => t(`belongings.chest.${to === "chest" ? "stored" : "taken"}`, { item: name });
-		this.#keep(items[Math.min(index, items.length - 1)]?.id ?? null);
+		let isKept = to === "chest" && isCollected(moved.data);
+		this.says = () => {
+			if (isKept) return t("belongings.collection.stored", { item: name });
+			return t(`belongings.chest.${to === "chest" ? "stored" : "taken"}`, { item: name });
+		};
+		this.#keep(this.#after(before));
 	}
 
 	/** Holds an item of either side in a hand. What comes off goes where the item was. */
 	hold(id: string, hand: Hand): void {
-		let { engine, sounds, t } = this.#play;
-		let { progress } = engine;
-		let item = findItem(progress, id)?.item;
-		if (item === undefined || !(needsHand(item) || isTwoHanded(item))) {
-			sounds.play("refuse", 0.4);
-			return;
-		}
-		let done = equip(progress, id, {
-			hand: needsHand(item) ? hand : undefined,
-			isCalm: engine.isCalm,
-		});
-		if (isFailure(done)) {
-			let { reason } = done.error;
-			this.says = () => t(`belongings.reasons.${reason}`);
-			sounds.play("refuse", 0.4);
-			void this.#play.update();
-			return;
-		}
-		let into = isTwoHanded(done.data) ? ("both" as const) : hand;
-		let name = itemName(t, done.data);
-		this.says = () => t(`belongings.hands.held.${into}`, { item: name });
-		this.#keep(null);
+		let before = this.#stopsBeside(id);
+		let held = holdItem(this.#play, id, hand);
+		if (held === null) return;
+		this.says = held.says;
+		if (held.did) this.#keep(this.#after(before));
+		else void this.#play.update();
 	}
 
-	/** Moves everything that fits to one side. */
+	/** Stores everything that fits, the best in the Collection, or takes out of the chest what fits. */
 	moveAll(to: Store): void {
 		let { progress } = this.#play.engine;
 		let from: Store = to === "bag" ? "chest" : "bag";
-		let items = [...progress[from].items];
+		let items = from === "bag" ? [...progress.bag.items] : ordinaryIn(progress);
 		let moved = items.filter(({ id }) => !isFailure(moveItem(progress, id, to)));
+		let isKept = to === "chest" && moved.some(isCollected);
 		if (items.length === 0) this.#answer(from === "bag" ? "noneCarried" : "noneStored", false);
 		else if (moved.length === 0) this.#answer(to === "chest" ? "full" : "bagFull", false);
-		else this.#answer(to === "chest" ? "storedAll" : "takenAll", true);
+		else if (isKept) {
+			this.says = () => this.#play.t("belongings.collection.storedAll");
+			this.#keep();
+		} else this.#answer(to === "chest" ? "storedAll" : "takenAll", true);
 	}
 
 	/** Moves all the coins to one side. */
@@ -124,12 +147,32 @@ export class Stash {
 		}
 	}
 
-	/** Sounds and keeps a change, and moves the pointer when it says where. */
+	/** The ids of what the pointer goes along on one side. */
+	#stopsOn(side: Store): string[] {
+		let { progress } = this.#play.engine;
+		return (side === "bag" ? progress.bag.items : ordinaryIn(progress)).map(({ id }) => id);
+	}
+
+	/** The side an item is on, and its place there. */
+	#stopsBeside(id: string): { side: Store; index: number } {
+		let { bag } = this.#play.engine.progress;
+		let side: Store = bag.items.some((item) => item.id === id) ? "bag" : "chest";
+		return { side, index: this.#stopsOn(side).indexOf(id) };
+	}
+
+	/** What is now where an item was, or the last thing before it; null once that side has nothing. */
+	#after({ index, side }: { side: Store; index: number }): string | null {
+		let stops = this.#stopsOn(side);
+		return stops[Math.min(index, stops.length - 1)] ?? null;
+	}
+
+	/** Sounds and keeps a change, and moves the pointer when it says where. With nothing left anywhere it goes to a button. */
 	#keep(id?: string | null): void {
 		this.#play.sounds.play("equip", 0.4);
 		this.#play.playthrough.save();
 		void this.#play.update().then(() => {
 			if (id !== undefined) pointAt(id);
+			settleFocus('button[value="store-all"]');
 		});
 	}
 }

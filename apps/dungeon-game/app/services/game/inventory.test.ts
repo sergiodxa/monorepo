@@ -12,6 +12,7 @@ import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { readyProgress } from "../../test/game";
+import { pieceNamed, wearing } from "../../test/named";
 
 import type { ItemError } from "./inventory";
 import type { Item, Progress } from "./types";
@@ -283,6 +284,21 @@ describe("armor", () => {
 });
 
 describe("the bag and the chest", () => {
+	test("what comes off for a piece of the Collection still needs a slot of a full chest", () => {
+		let progress = carrying();
+		progress.gear.right = plainWeapon("worn", "iron", "long-sword");
+		progress.gear.left = null;
+		progress.chest.items = Array.from({ length: chestSlots(progress.economy) }, (_, index) =>
+			plainShield(`kept-${index}`, "wood"),
+		);
+		progress.chest.items.push(pieceNamed("gram"));
+		expect(refusal(progress, (it) => equip(it, "gram", { hand: "right" }))).toBe("full");
+
+		progress.gear = { ...progress.gear, ...wearing(pieceNamed("excalibur")) };
+		expect(isFailure(equip(progress, "gram", { hand: "right" }))).toBe(false);
+		expect(progress.chest.items.at(-1)?.id).toBe("excalibur");
+	});
+
 	test("move things both ways, and gems in one stack", () => {
 		let progress = carrying(createGems(5), plainShield("shield", "iron"));
 		moveItem(progress, "gem", "chest", 2);

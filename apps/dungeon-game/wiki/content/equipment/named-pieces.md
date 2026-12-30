@@ -11,7 +11,7 @@ Some pieces have a name, and each one has a power that no property gives. They a
 
 ## Once each
 
-While you have a piece with a name, the same one does not come out again. It counts wherever it is: on you, in the bag, in the chest at home, on the floor of this trip, or lost and waiting for you to find it or buy it back. A legendary one can come out again after you sell it. Once you have every piece luck could give, an epic one takes its place.
+While you have a piece with a name, the same one does not come out again. It counts wherever it is: on you, in the bag, in the [[Home|Collection]] at home, on the floor of this trip, or lost and waiting for you to find it or buy it back. A legendary one can come out again after you sell it. Once you have every piece luck could give, an epic one takes its place.
 
 ## Legendary
 

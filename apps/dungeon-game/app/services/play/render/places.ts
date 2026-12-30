@@ -19,6 +19,7 @@ import type { WorldPicture } from "~/resources/art/strata/pictures";
 import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
 import { STATUE_SPOT } from "~/app/services/game/church";
+import { collectionFullness } from "~/app/services/game/collection";
 import { namesToday } from "~/app/services/game/companions/board";
 import { offersToday } from "~/app/services/game/companions/hiring";
 import { cornerOf, isDen, SCREEN, spanOf, TILE, WALL_FOOT } from "~/app/services/game/floor";
@@ -244,23 +245,25 @@ function idolOf({ context }: Brush, { artwork, game }: Scene): Standing[] {
 	return [{ y, draw: () => place(context, picture, snap(x - width / 2), y - height) }];
 }
 
-/** The bookcase of a room of the home, as full as the library of the character. */
-function bookcaseOf({ context }: Brush, scene: Scene, room: Room): Standing[] {
+/** The bookcase and the showcase of a room of the home, as full as the library and the Collection of the character. */
+function casesOf({ context }: Brush, scene: Scene, room: Room): Standing[] {
 	let { artwork, game } = scene;
 	if (game.place !== "home") return [];
-	let { sheet, shelf } = artwork.interiors;
-	let inside = insideOf(scene, room);
-	let steps = inside === null ? shelf : inside.bookcase;
-	let piece = steps?.[fullnessOf(game.progress.library)];
-	if (piece === undefined) return [];
-	return [
-		{
-			y: piece.foot,
-			draw: () => {
-				for (let tile of piece.tiles) sheet.draw(context, tile);
-			},
-		},
+	let { sheet, shelf, showcase } = artwork.interiors;
+	let inside = insideOf(scene, room) ?? { bookcase: shelf, showcase };
+	let { chest, library } = game.progress;
+	let pieces = [
+		inside.bookcase?.[fullnessOf(library)],
+		inside.showcase?.[collectionFullness(chest.items)],
 	];
+	return pieces
+		.filter((piece) => piece !== undefined)
+		.map(({ foot, tiles }) => ({
+			y: foot,
+			draw: () => {
+				for (let tile of tiles) sheet.draw(context, tile);
+			},
+		}));
 }
 
 /**
@@ -269,9 +272,9 @@ function bookcaseOf({ context }: Brush, scene: Scene, room: Room): Standing[] {
  */
 export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room): Standing[] {
 	let { artwork, game, hour, time } = scene;
-	let bookcase = bookcaseOf(brush, scene, room);
+	let cases = casesOf(brush, scene, room);
 	let inside = insideOf(scene, room);
-	if (inside === null) return bookcase;
+	if (inside === null) return cases;
 	let { context } = brush;
 	let { sheet } = artwork.interiors;
 	let { candles, flat, lanterns, standing, sunbeams } = inside;
@@ -296,7 +299,7 @@ export function furnitureOf(brush: Brush, scene: Scene, room = scene.game.room):
 			for (let tile of tiles) sheet.draw(context, { ...tile, tile: boardTile(tile.tile, papers) });
 		},
 	}));
-	return [...idolOf(brush, scene), ...pieces, ...bookcase, ...flames];
+	return [...idolOf(brush, scene), ...pieces, ...cases, ...flames];
 }
 
 /** Things that stand in a place, with the sheet of what is lit on them and how dark it is there. */
@@ -479,6 +482,7 @@ function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: World
 	if (kind === "door" || kind === "dungeon" || kind === "counter") return;
 	if (kind === "lair-stairs") return;
 	if (kind === "high-altar" || kind === "memorial" || kind === "bookcase") return;
+	if (kind === "showcase") return;
 	if (kind === "notice-board" || kind === "street-board") return;
 	if (kind === "bed" && stageOf(game.room) !== "room") return;
 	if (kind === "chest" && game.place === "home") return;

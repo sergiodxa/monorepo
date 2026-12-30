@@ -70,6 +70,7 @@ const USES: Readonly<Record<Fixture["kind"], Use>> = {
 	embers: "dodge",
 	chest: "open",
 	bookcase: "open",
+	showcase: "open",
 	loot: "use",
 };
 

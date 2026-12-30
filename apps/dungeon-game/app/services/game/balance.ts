@@ -613,6 +613,9 @@ export const GRIMOIRES = {
 /** The grimoires in the bookcase at home from which it looks fuller, one step for each number. */
 export const LIBRARY = { steps: [1, 6, 14, 28] } as const;
 
+/** The pieces of the Collection from which its showcase looks fuller, one step for each number. */
+export const COLLECTION = { steps: [1, 4, 10, 20] } as const;
+
 /** The share of an item's real price a shop pays for it, by how the town sees the character. */
 export const SHOP_PAYS = { bad: 0.25, neutral: 0.275, good: 0.31, excellent: 0.35 } as const;
 

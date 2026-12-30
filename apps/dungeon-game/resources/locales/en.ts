@@ -195,6 +195,7 @@ export default {
 		bag: "Take back your bag",
 		chest: "Open the chest",
 		bookcase: "Look at your books",
+		showcase: "Look at your Collection",
 		loot: "Pick up: {$item}",
 		wear: "Put it on now: {$item}",
 		passage: "Take the passage to the other stairs",

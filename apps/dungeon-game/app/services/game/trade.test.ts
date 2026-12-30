@@ -38,6 +38,7 @@ import { HANDS } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
+import { HOME_SPOT } from "./start";
 import {
 	buyGear,
 	buyItem,
@@ -233,7 +234,7 @@ describe("doors and beds", () => {
 		gear.body!.condition = 0.3;
 		belt.potions = 0;
 		game.hero.wounds = 2;
-		Object.assign(game.hero, { x: 122, y: 112 });
+		Object.assign(game.hero, HOME_SPOT.bed);
 		expect(press(game, "dodge")).toContain("slept");
 
 		expect(game.hero.wounds).toBe(0);
@@ -699,7 +700,7 @@ describe("between trips", () => {
 		Object.assign(game.hero, { x: stairs.x, y: stairs.y + 8 });
 		press(game, "dodge");
 		goHome(game);
-		Object.assign(game.hero, { x: 122, y: 112 });
+		Object.assign(game.hero, HOME_SPOT.bed);
 		press(game, "dodge");
 
 		expect(game.progress).toMatchObject({ day: 2, gear: left, belt: { potions: 1 } });

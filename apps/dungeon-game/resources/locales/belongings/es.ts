@@ -272,6 +272,32 @@ export default {
 		noneCarried: "Tu bolsa está vacía.",
 		leave: "Cerrar",
 	},
+	/** The showcase at home for the pieces kept for good. */
+	collection: {
+		name: "Colección",
+		title: "Tu Colección",
+		greeting: "Son tuyas para siempre.",
+		empty:
+			"Acá van las piezas de conjuntos, las que tienen nombre, los trofeos y las piezas legendarias y míticas. Vienen solas cuando las guardás en el cofre, por más lleno que esté.",
+		storeAll: "Guardar las de tu bolsa",
+		noneCarried: "No llevás nada que vaya acá.",
+		allIn: "Tus mejores piezas ya están en la Colección.",
+		leave: "Cerrar",
+		stored: "En la Colección: {$item}.",
+		storedAll: "Guardaste lo que entra. Lo mejor, en la Colección.",
+		groups: {
+			named: "Con nombre",
+			trophy: "Trofeos",
+			mythic: "Míticas",
+			legendary: "Legendarias",
+		},
+		/** Where a piece of a set is while its place is empty. */
+		places: {
+			worn: "La llevás puesta: {$item}.",
+			bag: "En tu bolsa, para guardar acá: {$item}.",
+			missing: "Te falta encontrar: {$item}.",
+		},
+	},
 	library: {
 		title: "Tu biblioteca",
 		/** How many of the spells were ever got. */

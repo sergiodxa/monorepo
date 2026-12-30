@@ -14,8 +14,9 @@ import { css } from "remix/component";
 import type { Store } from "~/app/services/game/inventory";
 import type { Progress } from "~/app/services/game/types";
 
-import { capacityOf } from "~/app/services/game/inventory";
+import { capacityOf, slotsTaken } from "~/app/services/game/inventory";
 import { atMost, NARROW, SAFE } from "~/app/services/play/page";
+import { ordinaryIn } from "~/app/services/play/stash";
 
 import { GameDialog } from "./game-dialog";
 import { Back, Rule } from "./inventory-menu";
@@ -63,7 +64,8 @@ namespace ChestMenu {
 export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 	return () => {
 		let { id, progress, says, t } = handle.props;
-		let first = progress.bag.items[0] ?? progress.chest.items[0];
+		let stored = ordinaryIn(progress);
+		let first = progress.bag.items[0] ?? stored[0];
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -90,7 +92,7 @@ export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 							})}
 						>
 							{SIDES.map(({ all, coins, store }) => {
-								let { items } = progress[store];
+								let items = store === "bag" ? progress.bag.items : stored;
 								let held = store === "bag" ? progress.coins : progress.chest.coins;
 								let amount = t("amounts.whole", { count: held });
 								let size = capacityOf(progress, store);
@@ -106,7 +108,9 @@ export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 											})}
 										>
 											<span>{name}</span>
-											<span>{t("belongings.room", { count: items.length, most: size })}</span>
+											<span>
+												{t("belongings.room", { count: slotsTaken(progress, store), most: size })}
+											</span>
 										</div>
 										<div
 											mix={css({

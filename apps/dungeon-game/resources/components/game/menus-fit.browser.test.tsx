@@ -48,6 +48,7 @@ import { SpellShelves, SpellWindow } from "./cheat-spells";
 import { PurseWindow } from "./cheat-windows";
 import { CheatsMenu } from "./cheats-menu";
 import { ChestMenu } from "./chest-menu";
+import { CollectionMenu } from "./collection-menu";
 import { InventoryMenu } from "./inventory-menu";
 import { LibraryMenu } from "./library-menu";
 import { MapMenu } from "./map-menu";
@@ -520,6 +521,35 @@ test.each(CHEAT_PAGES)(
 		}
 	},
 );
+
+describe.each([
+	["a laptop", 1440, 789, false],
+	["an iPad", 1180, 820, true],
+	["an iPad held upright", 820, 1180, true],
+	["an iPhone held sideways", 844, 390, true],
+	["an iPhone", 390, 844, true],
+	["a small iPhone", 375, 667, true],
+] as const)("the chest and the Collection on %s", (_, width, height, isTouch) => {
+	test.each(["en", "es"] as const)("fit whole, in %s", async (locale) => {
+		await page.viewport(width, height);
+		let t = translatorFor(locale);
+		let progress = { ...readyProgress(), coins: 12_345_678 };
+		for (let kept of [[], SETS.flatMap(piecesOf).map((unique) => makeSetPiece(1, unique, 20))]) {
+			progress.chest = { coins: 12_345_678, items: kept };
+			let chest = t("belongings.chest.greeting");
+			let menu = <ChestMenu id="chest" t={t} progress={progress} says={chest} />;
+			expect(await mount(menu, isTouch), `chest ${kept.length}`).toEqual({ down: 0, aside: 0 });
+			let greeting = t("belongings.collection.greeting");
+			let shelves = <CollectionMenu id="shelves" t={t} progress={progress} says={greeting} />;
+			expect(await mount(shelves, isTouch), `${kept.length}`).toEqual({ down: 0, aside: 0 });
+		}
+		let last = [...document.querySelectorAll<HTMLElement>("[data-offer]")].at(-1)!;
+		last.scrollIntoView({ block: "nearest" });
+		last.focus();
+		let foot = last.querySelector("[data-foot]")!.getBoundingClientRect();
+		expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(foot.top);
+	});
+});
 
 /** A small floor with everything the map can mark, which makes its legend the longest there is. */
 const MARKED: FloorMap = {

@@ -13,16 +13,22 @@ import type { Item, Progress } from "~/app/services/game/types";
 
 import { plainArmor, plainShield, plainWeapon } from "~/app/services/game/gear";
 import { gemsIn } from "~/app/services/game/gems";
+import { roomIn } from "~/app/services/game/inventory";
 import { createGems } from "~/app/services/game/items";
 import { startGame } from "~/app/test/game";
+import { pieceNamed } from "~/app/test/named";
 
 import type { Play } from "./play";
 
 import { translatorFor } from "./language";
 
-vi.doMock("./focus", () => ({ pointAt: () => {} }));
+/** Where the pointer was sent. */
+const pointedAt = vi.fn<(id: string | null) => void>();
+
+vi.doMock("./focus", () => ({ pointAt: pointedAt, settleFocus: () => {} }));
 
 const { Belongings } = await import("./belongings");
+const { Showcase } = await import("./showcase");
 const { Improving } = await import("./improving");
 const { Stash } = await import("./stash");
 
@@ -170,6 +176,80 @@ describe("the chest", () => {
 		expect(progress.bag.items).toHaveLength(12);
 		expect(stash.says()).not.toBe("");
 		expect(saved).not.toHaveBeenCalled();
+	});
+});
+
+describe("the Collection", () => {
+	test("gets what belongs in it from the bag, and says so, with the pointer on the next thing", async () => {
+		let things = [pieceNamed("gram"), plainArmor("cap", "iron", "head")];
+		let { page, progress } = pageWith(things);
+		let stash = new Stash(page);
+		stash.open();
+
+		stash.move("gram");
+		expect(stash.says()).toContain("In the Collection");
+		await Promise.resolve();
+		expect(pointedAt).toHaveBeenLastCalledWith("cap");
+		stash.move("cap");
+		expect(stash.says()).toContain("In the chest");
+		expect(progress.chest.items).toHaveLength(2);
+	});
+
+	test("takes everything of its own with the rest, and stays when the rest is taken out", () => {
+		let things = [pieceNamed("gram"), createGems(2), pieceNamed("thor-head")];
+		let { page, progress } = pageWith(things);
+		let stash = new Stash(page);
+		stash.moveAll("chest");
+		expect(progress.bag.items).toEqual([]);
+		stash.moveAll("bag");
+		expect(progress.bag.items).toEqual([createGems(2)]);
+		expect(progress.chest.items.map(({ id }) => id)).toEqual(["gram", "thor-head"]);
+	});
+
+	test("keeps the pointer in the place of what was taken out", async () => {
+		let { page, progress } = pageWith([]);
+		progress.chest.items = ["gram", "ajax", "thor-head"].map((id) =>
+			pieceNamed(id as "gram" | "ajax" | "thor-head"),
+		);
+		let showcase = new Showcase(page);
+		showcase.open();
+
+		showcase.use("thor-head");
+		await Promise.resolve();
+		expect(pointedAt).toHaveBeenLastCalledWith("place:thor-head");
+		showcase.use("gram");
+		await Promise.resolve();
+		expect(pointedAt).toHaveBeenLastCalledWith("ajax");
+		expect(progress.bag.items.map(({ id }) => id)).toEqual(["thor-head", "gram"]);
+
+		showcase.use("place:thor-head");
+		await Promise.resolve();
+		expect(pointedAt).toHaveBeenLastCalledWith("thor-head");
+		expect(progress.bag.items.map(({ id }) => id)).toEqual(["gram"]);
+		showcase.use("place:thor-body");
+		expect(progress.chest.items.map(({ id }) => id)).toEqual(["ajax", "thor-head"]);
+	});
+
+	test("takes in what belongs there from the bag, and only that", () => {
+		let { page, progress } = pageWith([pieceNamed("gram"), createGems(2)]);
+		let showcase = new Showcase(page);
+		showcase.storeAll();
+		expect(progress.bag.items).toEqual([createGems(2)]);
+		expect(showcase.says()).toContain("in the Collection");
+		showcase.storeAll();
+		expect(showcase.says()).toContain("nothing that belongs");
+	});
+
+	test("keeps a piece the bag has no room for", () => {
+		let { page, progress } = pageWith([]);
+		progress.chest.items = [pieceNamed("gram")];
+		for (let id = 0; roomIn(progress, "bag") > 0; id++) {
+			progress.bag.items.push({ ...plainArmor("cap", "iron", "head"), id: `cap-${id}` });
+		}
+		let showcase = new Showcase(page);
+		showcase.use("gram");
+		expect(progress.chest.items.map(({ id }) => id)).toEqual(["gram"]);
+		expect(showcase.says()).toContain("bag");
 	});
 });
 

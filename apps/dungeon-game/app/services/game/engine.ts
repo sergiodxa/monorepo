@@ -290,6 +290,8 @@ export class Game {
 	storing = false;
 	/** Whether the bookcase at home is open; the game waits until {@link closeLibrary}. */
 	browsing = false;
+	/** Whether the showcase of the Collection at home is open; the game waits until {@link closeCollection}. */
+	admiring = false;
 	/** The grimoire being read, from the bag or the bookcase; the game waits until its spell is learned or it is closed. */
 	reading: { id: string; spell: SpellId; isShelved?: boolean } | null = null;
 	/** The step of a prayer the player is reading; the game waits until {@link answerPrayer}. */
@@ -414,6 +416,7 @@ export class Game {
 			this.isChoosing ||
 			storing ||
 			this.browsing ||
+			this.admiring ||
 			this.isRemembering ||
 			this.isAtBoard ||
 			this.isAtNotices ||
@@ -825,6 +828,11 @@ export class Game {
 		this.browsing = false;
 	}
 
+	/** Steps away from the showcase, and lets the game go on. */
+	closeCollection(): void {
+		this.admiring = false;
+	}
+
 	/** Leaves the counter of the bank, and lets the game go on. */
 	closeVisit(): void {
 		this.visiting = null;
@@ -1040,6 +1048,9 @@ export class Game {
 				break;
 			case "bookcase":
 				this.browsing = true;
+				break;
+			case "showcase":
+				this.admiring = true;
 				break;
 		}
 		this.#ways.settle();

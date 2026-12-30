@@ -72,6 +72,7 @@ import { TITLE_ID } from "./screen";
 import { Screens } from "./screens";
 import { SetBook } from "./set-book";
 import { Settings } from "./settings";
+import { Showcase } from "./showcase";
 import { Sky } from "./sky";
 import { SoundPlayer } from "./sound-player";
 import { Soundscape } from "./soundscape";
@@ -141,6 +142,7 @@ export class Play {
 	readonly improving = new Improving(this);
 	readonly stash = new Stash(this);
 	readonly bookcase = new Bookcase(this);
+	readonly showcase = new Showcase(this);
 	readonly hiring = new HiringDesk(this);
 	/** The list of spells, where they change buttons. */
 	readonly spells = new SpellPlaces(this);

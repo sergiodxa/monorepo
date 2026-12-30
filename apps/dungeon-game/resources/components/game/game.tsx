@@ -34,6 +34,7 @@ import { CHEAT_MARK_SCREEN } from "./screens/cheat-mark";
 import { CHEAT_SPELLS_SCREEN } from "./screens/cheat-spells";
 import { CHEATS_SCREEN } from "./screens/cheats";
 import { CHEST_SCREEN } from "./screens/chest";
+import { COLLECTION_SCREEN } from "./screens/collection";
 import { COMPANY_SCREEN } from "./screens/company";
 import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
@@ -99,6 +100,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	TRADE_SCREEN,
 	CHEST_SCREEN,
 	LIBRARY_SCREEN,
+	COLLECTION_SCREEN,
 	ARRIVAL_SCREEN,
 	MEMORIAL_SCREEN,
 	COMPANY_SCREEN,

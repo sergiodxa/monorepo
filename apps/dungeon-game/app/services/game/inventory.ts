@@ -14,6 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import type { Bag, Chest, Equipment, Gear, Hand, Item, Progress, Slot, StackItem } from "./types";
 
 import { BAGS, WEAPONS } from "./balance";
+import { isCollected } from "./collection";
 import { chestSlots } from "./economy/home";
 import { otherHand } from "./gear";
 import { isEquipment, isStack, isTwoHanded, needsHand, slotsOf } from "./items";
@@ -54,26 +55,26 @@ export function newChest(): Chest {
 	return { items: [], coins: 0 };
 }
 
-/** Whether an item takes a slot of where it is kept. At home the pieces of the sets, which nobody buys, take none. */
+/** Whether an item takes a slot of where it is kept. At home the pieces of the Collection take none. */
 function takesSlot(item: Item, store: Store): boolean {
-	return store !== "chest" || !isEquipment(item) || item.rarity !== "set";
+	return store !== "chest" || !isCollected(item);
 }
 
-/**
- * How many items fit in the bag or the chest, with one more for each piece of a set that the chest keeps. There is no
- * bag until the Guild gives it.
- */
+/** How many items take a slot of the bag or the chest. */
+export function slotsTaken(progress: Progress, store: Store): number {
+	return progress[store].items.filter((item) => takesSlot(item, store)).length;
+}
+
+/** The slots of the bag or the chest. There is no bag until the Guild gives it. */
 export function capacityOf(progress: Progress, store: Store): number {
-	let { bag, chest, economy, registered } = progress;
-	if (store === "chest") {
-		return chestSlots(economy) + chest.items.filter((item) => !takesSlot(item, store)).length;
-	}
+	let { bag, economy, registered } = progress;
+	if (store === "chest") return chestSlots(economy);
 	return registered ? BAGS[bag.size].slots : 0;
 }
 
-/** The free slots of the bag or the chest. */
+/** The free slots of the bag or of the chest. */
 export function roomIn(progress: Progress, store: Store): number {
-	return Math.max(0, capacityOf(progress, store) - progress[store].items.length);
+	return Math.max(0, capacityOf(progress, store) - slotsTaken(progress, store));
 }
 
 /** Finds an item worn, in the bag or in the chest, or null for one the character does not have. */
@@ -201,9 +202,13 @@ export function equip(
 	}
 	if (isArmorSlot(into) && !isCalm) return failure(new ItemError("danger"));
 	let off = displacedBy(progress.gear, item, into);
-	if (off.length > roomIn(progress, store) + 1) return failure(new ItemError("full"));
-	takeItem(progress, store, id);
 	let removed = off.map((one) => progress.gear[one]!);
+	let needed = removed.filter((one) => takesSlot(one, store)).length;
+	let freed = takesSlot(item, store) ? 1 : 0;
+	if (needed > 0 && needed > roomIn(progress, store) + freed) {
+		return failure(new ItemError("full"));
+	}
+	takeItem(progress, store, id);
 	progress.gear = gearWith(progress.gear, item, into);
 	progress[store].items.push(...removed);
 	return success(item);

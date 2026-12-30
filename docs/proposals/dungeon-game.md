@@ -2370,7 +2370,7 @@ How the game does them:
   the fourth is as hard to find as the first (Sergio's decision; the numbers are proposed).
 - With every one of them beaten from floor 10 to 69, simulated 600 times, a character finds 20 pieces of the gods where they
   found 55, of 8 sets where they were of 20. Half have a first whole set by floor 59 and their own god's by floor 64, once 36 and 38.
-- Nobody buys a piece of a set, so at home they take no slot of the chest, whose first one has 24. In the bag they do.
+- Nobody buys a piece of a set, and at home they are kept in the Collection, which has no limit. In the bag they take a slot.
 - Frozen by Skadi, held as gold by Midas and dancing by Oberon only work on foes that are not great, as anything that stops
   one does.
 - Measured on floor 50 by a clumsy and by an average hand, 84 floors and 84 kings each, none changes how often either is
@@ -2492,6 +2492,8 @@ How the game does three of them, since what they asked for did not fit as writte
 - Armor can be changed only with no enemies nearby.
 - The chest at home fills up, and improving the home enlarges it. The library beside it only takes grimoires, one of
   each, and has a place for every one. The bank has no limit.
+- The Collection at home keeps the pieces of sets, the ones with a name, the trophies and whatever is legendary or mythic, with
+  no limit and no slot of the chest. It is a part of the home of its own, apart from the chest (Sergio's decision, on 2026-12-30).
 
 **Proposed**
 
@@ -2942,6 +2944,10 @@ What has a price of its own is in coins:
 
 - **Rest**: a better home gives a temporary stamina and mana bonus at the start of an expedition.
 - **Chest**: more storage, from 24 slots to 120.
+- **Collection**: a showcase in every home, which fills up as pieces come. What belongs there goes by itself when it is stored in
+  the chest, however full it is. Its window has each set begun with a place for every piece, an empty one in the shape of what
+  is missing, and then the pieces with a name, the trophies, the mythic and the legendary ones, each in one place only. Taking a piece
+  out needs room in the bag, and nothing takes them all out at once.
 - **Statue**: applies pending experience, and offers a blessing for the next expedition. A better
   statue offers more and stronger ones.
 - **Yard**: a dummy for testing weapons and spells, from the cottage on.
@@ -2950,12 +2956,12 @@ What has a price of its own is in coins:
   every other room is one opening away from it. They work as the rooms of the dungeon do: walking through an
   opening moves the view, and a window wider than a room shows the ones beside it.
 
-  | Stage                     | Entrance            | Left          | Right | Back     |
-  | ------------------------- | ------------------- | ------------- | ----- | -------- |
-  | Borrowed room and cottage | Everything          |               |       |          |
-  | House                     | Statue and bookcase | Bed and chest |       |          |
-  | Large house               | Statue and bookcase | Bed           | Chest |          |
-  | Mansion                   | Statue              | Bed           | Chest | Bookcase |
+  | Stage                     | Entrance                      | Left          | Right | Back     |
+  | ------------------------- | ----------------------------- | ------------- | ----- | -------- |
+  | Borrowed room and cottage | Everything                    |               |       |          |
+  | House                     | Statue, bookcase and showcase | Bed and chest |       |          |
+  | Large house               | Statue, bookcase and showcase | Bed           | Chest |          |
+  | Mansion                   | Statue and showcase           | Bed           | Chest | Bookcase |
   - What is tall stands against the far wall, so nothing hides the character.
   - The character always wakes up beside the bed, and the arrow leads through the openings.
 

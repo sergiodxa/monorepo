@@ -45,10 +45,11 @@ interface HomeRoom {
 	statue?: Vector;
 	chest?: Vector;
 	bookcase?: Vector;
+	showcase?: Vector;
 }
 
 /** What can be used in a home, in the order its fixtures are listed. */
-const HOME_FIXTURES = ["bed", "statue", "chest", "bookcase"] as const;
+const HOME_FIXTURES = ["bed", "statue", "chest", "bookcase", "showcase"] as const;
 
 /** The inside of a building with a counter: its rows, where it is used and where its keeper stands. */
 interface VisitRoom {
@@ -72,7 +73,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			doors: {},
 			rows: [
 				"####################",
-				"####xx...xx.xxx.####",
+				"####xx.x.xx.xxx.####",
 				"####xx..........####",
 				"####.........xxx####",
 				"####.........xxx####",
@@ -82,6 +83,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			statue: { x: 160, y: 99 },
 			chest: { x: 198, y: 104 },
 			bookcase: { x: 227, y: 104 },
+			showcase: { x: 122, y: 104 },
 		},
 	],
 	house: [
@@ -91,7 +93,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			doors: { left: 1 },
 			rows: [
 				"####################",
-				"#...xxx..xx.xx..####",
+				"#...xxx..xx.xxxx####",
 				"................####",
 				"............xxx.####",
 				"#...........xxx.####",
@@ -99,6 +101,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			],
 			statue: { x: 160, y: 95 },
 			bookcase: { x: 208, y: 104 },
+			showcase: { x: 240, y: 104 },
 		},
 		{
 			id: "house-bedroom",
@@ -123,7 +126,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			doors: { left: 1, right: 2 },
 			rows: [
 				"####################",
-				"#...xxx.xxxx.xx....#",
+				"#...xxx.xxxx.xx..xx#",
 				"....................",
 				"....................",
 				"#..................#",
@@ -131,6 +134,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			],
 			statue: { x: 160, y: 95 },
 			bookcase: { x: 224, y: 104 },
+			showcase: { x: 280, y: 104 },
 		},
 		{
 			id: "large-house-bedroom",
@@ -168,13 +172,14 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			doors: { left: 1, right: 2, up: 3 },
 			rows: [
 				"##############..####",
-				"#x.....x.xx.xx..x.x#",
+				"#x..xx.x.xx.xx..x.x#",
 				"....................",
 				"....................",
 				"#..................#",
 				"#x.xx..........xx.x#",
 			],
 			statue: { x: 160, y: 95 },
+			showcase: { x: 80, y: 104 },
 		},
 		{
 			id: "mansion-bedroom",

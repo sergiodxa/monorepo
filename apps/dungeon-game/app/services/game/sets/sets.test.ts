@@ -1031,7 +1031,7 @@ describe("the pieces of the gods", () => {
 		expect(putItem(progress, "chest", plainWeapon("more", "steel", "dagger"))).toBe(false);
 		expect(putItem(progress, "chest", head!)).toBe(true);
 		expect(putItem(progress, "chest", body!)).toBe(true);
-		expect(capacityOf(progress, "chest")).toBe(full + 2);
+		expect([capacityOf(progress, "chest"), roomIn(progress, "chest")]).toEqual([full, 0]);
 		expect(putItem(progress, "chest", plainWeapon("more", "steel", "dagger"))).toBe(false);
 
 		progress.registered = true;

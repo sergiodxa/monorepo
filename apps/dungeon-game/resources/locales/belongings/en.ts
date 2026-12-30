@@ -267,6 +267,32 @@ export default {
 		noneCarried: "Your bag is empty.",
 		leave: "Close",
 	},
+	/** The showcase at home for the pieces kept for good. */
+	collection: {
+		name: "Collection",
+		title: "Your Collection",
+		greeting: "Yours to keep for good.",
+		empty:
+			"Pieces of sets, pieces with a name, trophies, and legendary and mythic pieces are kept here. They come by themselves when you store them in the chest, however full it is.",
+		storeAll: "Put in what you carry",
+		noneCarried: "You carry nothing that belongs here.",
+		allIn: "All your best pieces are in the Collection.",
+		leave: "Close",
+		stored: "In the Collection: {$item}.",
+		storedAll: "Everything that fits is stored, the best in the Collection.",
+		groups: {
+			named: "With a name",
+			trophy: "Trophies",
+			mythic: "Mythic",
+			legendary: "Legendary",
+		},
+		/** Where a piece of a set is while its place is empty. */
+		places: {
+			worn: "You are wearing it: {$item}.",
+			bag: "In your bag, ready to put in here: {$item}.",
+			missing: "Still to be found: {$item}.",
+		},
+	},
 	library: {
 		title: "Your library",
 		/** How many of the spells were ever got. */

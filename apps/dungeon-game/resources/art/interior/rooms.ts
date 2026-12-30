@@ -18,7 +18,7 @@ import type { Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { GOD_STATUES, UNCARVED } from "../gods";
-import { FULLNESS, SHELF_CORNER } from "../home";
+import { FULLNESS, SHELF_CORNER, SHOWCASE_CORNER } from "../home";
 import { HOME_PALETTE } from "../tiles";
 
 import type { Furniture, Interior } from "./layout";
@@ -55,7 +55,7 @@ interface Plan {
 }
 
 /** Something a person uses in a room, by where its feet are or where one stands to use it. */
-export type Spot = "bed" | "statue" | "chest" | "bookcase" | "counter" | "keeper";
+export type Spot = "bed" | "statue" | "chest" | "bookcase" | "showcase" | "counter" | "keeper";
 
 /** The last row of floor of every room; the door to the street is in the middle of its lower wall. */
 const BOTTOM = 9;
@@ -193,12 +193,13 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		top: 5,
 		posts: [10],
 		flat: [
-			["window", 6.6, 3.1],
+			["window", 5.1, 3.1],
 			["window", 11.4, 3.1],
 			["rug", 8.12, 7],
 		],
 		standing: [
 			["bed", 4.2, 5, 7, 2, 2],
+			["showcase-small", 7.1, 4.2, 6, 1, 1],
 			["shelf", 13.7, 4.2, 6, 1, 1],
 			["chest", 11.8, 5, 6, 2, 1],
 			["table", 12.6, 7, 9, 3, 2],
@@ -209,6 +210,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			statue: { x: 160, y: 99 },
 			chest: { x: 198, y: 104 },
 			bookcase: { x: 227, y: 104 },
+			showcase: { x: 122, y: 104 },
 		},
 	},
 	house: {
@@ -219,7 +221,6 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["window", 1.8, 3.1],
 			["lantern-out", 8.1, 3.1],
 			["lantern-out", 10.9, 3.1],
-			["shield-blue", 14.4, 3.1],
 			["dais", 9, 5.25],
 			...layRunner(7),
 		],
@@ -228,11 +229,16 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["offering-e", 10, 5.2, 6, 1, 1],
 			["hearth", 4, 3, 6, 3, 1],
 			["bookcase", 12, 3, 6, 2, 1],
+			["showcase", 14, 3, 6, 2, 1],
 			["table", 12, 7.2, 9, 3, 2],
 			["plant", 1.1, 8.6, 10, 1, 1],
 			["plant", 15.05, 8.6, 10, 1, 1],
 		],
-		spots: { statue: { x: 160, y: 95 }, bookcase: { x: 208, y: 104 } },
+		spots: {
+			statue: { x: 160, y: 95 },
+			bookcase: { x: 208, y: 104 },
+			showcase: { x: 240, y: 104 },
+		},
 	},
 	"house-bedroom": {
 		columns: [6, 18],
@@ -261,7 +267,6 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		flat: [
 			["niche", 9, 3],
 			["window", 1.8, 3.1],
-			["window", 16.2, 3.1],
 			["banner", 8.1, 3],
 			["banner", 10.9, 3],
 			["dais", 9, 5.25],
@@ -274,12 +279,17 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["candles", 11.4, 4, 6, 1, 1],
 			["hearth", 4, 3, 6, 3, 1],
 			["bookcase", 13, 3, 6, 2, 1],
+			["showcase", 16.5, 3, 6, 2, 1],
 			["desk", 14, 8.2, 10, 3, 1],
 			["bench", 3.4, 8.9, 10, 2, 1],
 			["plant", 1.1, 8.6, 10, 1, 1],
 			["plant", 18, 8.6, 10, 1, 1],
 		],
-		spots: { statue: { x: 160, y: 95 }, bookcase: { x: 224, y: 104 } },
+		spots: {
+			statue: { x: 160, y: 95 },
+			bookcase: { x: 224, y: 104 },
+			showcase: { x: 280, y: 104 },
+		},
 	},
 	"large-house-bedroom": {
 		columns: [6, 18],
@@ -328,14 +338,14 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		top: 5,
 		flat: [
 			["bay", 8, 1.5],
-			["glass", 3, 3],
-			["glass", 5.6, 3],
+			["glass", 2.6, 3],
+			["glass", 6.2, 3],
 			["glass", 12.4, 3],
 			["glass", 16.8, 3],
 			["dais", 9, 5.25],
 			...layRunner(7),
-			["sunbeam", 3, 5.6],
-			["sunbeam", 5.6, 5.6],
+			["sunbeam", 2.6, 5.6],
+			["sunbeam", 6.2, 5.6],
 			["sunbeam", 12.4, 5.6],
 			["sunbeam", 16.8, 5.6],
 		],
@@ -344,6 +354,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["offering-e", 10, 5.2, 6, 1, 1],
 			["candles", 7.4, 4, 6, 1, 1],
 			["candles", 11.6, 4, 6, 1, 1],
+			["showcase", 4, 3, 6, 2, 1],
 			["armor-stand", 13, 4.2, 6, 1, 1],
 			["armor-stand", 16, 4.2, 6, 1, 1],
 			["bench", 3.4, 8.9, 10, 2, 1],
@@ -353,7 +364,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["plant", 1.1, 8.6, 10, 1, 1],
 			["plant", 18, 8.6, 10, 1, 1],
 		],
-		spots: { statue: { x: 160, y: 95 } },
+		spots: { statue: { x: 160, y: 95 }, showcase: { x: 80, y: 104 } },
 	},
 	"mansion-bedroom": {
 		columns: [5, 18],
@@ -615,8 +626,13 @@ function isBookcase([name]: Standing): boolean {
 	return name === "shelf" || name === "bookcase";
 }
 
-/** The cases of a bookcase by their upper left corner in tiles, side by side, at each fullness. */
-function placeBookcase(
+/** Whether a standing piece is the showcase of the Collection, small or wide. */
+function isShowcase([name]: Standing): boolean {
+	return name === "showcase-small" || name === "showcase";
+}
+
+/** What fills up at home, by the cases it is made of and their upper left corner in tiles, at each fullness. */
+function placeCases(
 	cases: ReadonlyArray<readonly [...piece: Flat, foot: number]>,
 	sheet: TileSet,
 ): Furniture[] {
@@ -630,7 +646,15 @@ function placeBookcase(
 
 /** The shelf of the first room at each fullness; the rest of that room is in its picture. */
 export function firstShelf(sheet: TileSet): Furniture[] {
-	return placeBookcase([["shelf", SHELF_CORNER.x / TILE, SHELF_CORNER.y / TILE, 6]], sheet);
+	return placeCases([["shelf", SHELF_CORNER.x / TILE, SHELF_CORNER.y / TILE, 6]], sheet);
+}
+
+/** The showcase of the first room at each fullness. */
+export function firstShowcase(sheet: TileSet): Furniture[] {
+	return placeCases(
+		[["showcase-small", SHOWCASE_CORNER.x / TILE, SHOWCASE_CORNER.y / TILE, 6]],
+		sheet,
+	);
 }
 
 /** Furnishes a room with the pieces of the sheet that `createFurniture` draws. */
@@ -641,9 +665,15 @@ export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
 			.filter(([name]) => name === kind)
 			.map(([, column, row]) => ({ x: Math.round(column * TILE), y: Math.round(row * TILE) }));
 	let hearth = standing.find(([name]) => name === "hearth");
-	let cases = standing.filter(isBookcase);
+	let casesOf = (isCase: (piece: Standing) => boolean) =>
+		placeCases(
+			standing
+				.filter(isCase)
+				.map(([name, column, row, foot]) => [name, column, row, foot] as const),
+			sheet,
+		);
 	let pieces = standing
-		.filter((piece) => !isBookcase(piece))
+		.filter((piece) => !isBookcase(piece) && !isShowcase(piece))
 		.map(([name, column, row, foot]) => ({
 			foot: foot * TILE,
 			tiles: placePiece(name, column, row, sheet),
@@ -666,14 +696,8 @@ export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
 				.filter(([name]) => name !== "sunbeam")
 				.flatMap(([name, column, row]) => placePiece(name, column, row, sheet)),
 			standing: pieces,
-			...(cases.length === 0
-				? {}
-				: {
-						bookcase: placeBookcase(
-							cases.map(([name, column, row, foot]) => [name, column, row, foot] as const),
-							sheet,
-						),
-					}),
+			...(standing.some(isBookcase) ? { bookcase: casesOf(isBookcase) } : {}),
+			...(standing.some(isShowcase) ? { showcase: casesOf(isShowcase) } : {}),
 			windows: placesOf("window"),
 			lanterns: placesOf("lantern-out"),
 			fire:

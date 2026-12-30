@@ -37,6 +37,8 @@ export interface Interior {
 	standing: Furniture[];
 	/** The bookcase of a home at each fullness, from empty to full. */
 	bookcase?: ReadonlyArray<Furniture>;
+	/** The showcase of the Collection in the same steps. */
+	showcase?: ReadonlyArray<Furniture>;
 	/** Where the windows and the lanterns are, by their upper left corner, in units. */
 	windows: ReadonlyArray<{ x: number; y: number }>;
 	lanterns: ReadonlyArray<{ x: number; y: number }>;

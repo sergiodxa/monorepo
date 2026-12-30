@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { CounterId } from "~/app/services/game/homes";
 import type { Side } from "~/app/services/game/types";
 
-import { LIBRARY } from "~/app/services/game/balance";
+import { COLLECTION, LIBRARY } from "~/app/services/game/balance";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { TILE } from "~/app/services/game/floor";
 import {
@@ -93,19 +93,32 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 		expect(new Set(looks).size).toBe(looks.length);
 	});
 
+	test.runIf(spots.showcase !== undefined)("has a showcase that fills up in steps", () => {
+		let looks = interior.showcase!.map(({ tiles: pieces }) =>
+			pieces.flatMap(({ tile }) => KIT.tiles[tile]!).join(),
+		);
+		expect(looks).toHaveLength(COLLECTION.steps.length + 1);
+		expect(new Set(looks).size).toBe(looks.length);
+	});
+
 	test("keeps its tall pieces against the far wall", () => {
 		let tall = interior.standing.filter(
 			({ foot, tiles: pieces }) => foot - Math.min(...pieces.map(({ y }) => y)) > 40,
 		);
-		for (let { foot } of [...tall, ...(interior.bookcase ?? [])]) {
+		for (let { foot } of [...tall, ...(interior.bookcase ?? []), ...(interior.showcase ?? [])]) {
 			expect(foot).toBeLessThanOrEqual(8 * 16);
 		}
 	});
 
 	test("shows its beams whole, with nothing before them", () => {
 		if (isVisit(id) || id === "cottage") return;
-		let { bookcase = [], flat, standing } = interior;
-		let pieces = [...flat, ...standing.flatMap((one) => one.tiles), ...(bookcase[0]?.tiles ?? [])];
+		let { bookcase = [], flat, showcase = [], standing } = interior;
+		let pieces = [
+			...flat,
+			...standing.flatMap((one) => one.tiles),
+			...(bookcase[0]?.tiles ?? []),
+			...(showcase[0]?.tiles ?? []),
+		];
 		for (let column of postsOf(id)) {
 			let left = column * TILE + 4;
 			let covered = pieces.filter(({ tile, x, y }) =>
@@ -151,7 +164,7 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 			let edge = { left: "0,6", right: "19,6", up: "14,0", down: "14,11" }[side];
 			expect(places, side).toContain(edge);
 		}
-		for (let spot of ["bed", "statue", "chest", "bookcase", "counter"] as const) {
+		for (let spot of ["bed", "statue", "chest", "bookcase", "showcase", "counter"] as const) {
 			let at = spots[spot];
 			if (at === undefined) continue;
 			let near = [...places].some((place) => {

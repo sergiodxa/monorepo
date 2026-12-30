@@ -27,14 +27,14 @@ import { HOME_SPOT } from "./start";
 
 /** What is in each room of each home, from the entrance on. */
 const LAYOUT = {
-	room: [["bed", "statue", "chest", "bookcase", "door"]],
-	cottage: [["bed", "statue", "chest", "bookcase", "door"]],
+	room: [["bed", "statue", "chest", "bookcase", "showcase", "door"]],
+	cottage: [["bed", "statue", "chest", "bookcase", "showcase", "door"]],
 	house: [
-		["statue", "bookcase", "door"],
+		["statue", "bookcase", "showcase", "door"],
 		["bed", "chest"],
 	],
-	"large-house": [["statue", "bookcase", "door"], ["bed"], ["chest"]],
-	mansion: [["statue", "door"], ["bed"], ["chest"], ["bookcase"]],
+	"large-house": [["statue", "bookcase", "showcase", "door"], ["bed"], ["chest"]],
+	mansion: [["statue", "showcase", "door"], ["bed"], ["chest"], ["bookcase"]],
 } as const satisfies Record<(typeof HOME_STAGES)[number], Fixture["kind"][][]>;
 
 /** A game inside a home, by the door to the street. */
@@ -92,7 +92,7 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 	});
 
 	test("lead on foot from the street to everything, and back out", () => {
-		for (let kind of ["statue", "bed", "chest", "bookcase"] as const) {
+		for (let kind of ["statue", "bed", "chest", "bookcase", "showcase"] as const) {
 			let game = inside(stage);
 			walkHomeTo(game, kind);
 			walkHomeTo(game, "door");
@@ -150,12 +150,21 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 		expect(game.isPaused).toBe(false);
 	});
 
+	test("open the showcase of the Collection, which holds the game until it is closed", () => {
+		let game = inside(stage);
+		walkHomeTo(game, "showcase");
+		use(game);
+		expect(game).toMatchObject({ admiring: true, browsing: false, storing: false, isPaused: true });
+		game.closeCollection();
+		expect(game.isPaused).toBe(false);
+	});
+
 	test("use what the character stands in front of", () => {
 		for (let room of createHomeOf(stage)) {
 			let game = inside(stage);
 			game.current = room.id;
 			for (let { kind, x } of room.fixtures) {
-				if (kind !== "chest" && kind !== "bookcase") continue;
+				if (kind !== "chest" && kind !== "bookcase" && kind !== "showcase") continue;
 				for (let aside = -8; aside <= 8; aside += 2) {
 					Object.assign(game.hero, { x: x + aside, y: 104 });
 					expect(game.nearby()?.kind, `${kind} ${aside}`).toBe(kind);

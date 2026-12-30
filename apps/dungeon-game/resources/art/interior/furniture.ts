@@ -20,6 +20,7 @@ import { SERVICE_TILES } from "../town/services";
 
 import { SUNBEAM_COLORS } from "./church";
 import { beam, HOUSEHOLD_TILES } from "./household";
+import { SHOWCASES } from "./showcase";
 import { INTERIOR_TILES } from "./tiles";
 
 /** A wide bed with posts, a carved headboard with gold, and a quilt with a border. */
@@ -234,6 +235,7 @@ export function createFurniture(): Kit {
 		asKit("bed", BED),
 		asKit("chest", CHEST),
 		...SHELVES.map((shelf, fullness) => asKit(`shelf-${fullness}`, shelf)),
+		...SHOWCASES.map(([name, drawing]) => asKit(name, drawing)),
 		asKit("plant", PLANT),
 		asKit("rug", RUG),
 	);

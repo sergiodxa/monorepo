@@ -7,6 +7,20 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, una vitrina para tus mejores piezas
+
+**Nuevo**
+
+- Todas las casas tienen una vitrina con tu [[Casa|Colección]]: las piezas de conjuntos, las que tienen nombre, los trofeos y todo lo legendario o mítico. Entran todas, y no ocupan lugar en el cofre.
+- Guardá una de esas piezas en el cofre, o guardá todo, y va sola a la vitrina, aunque el cofre esté lleno.
+- Los conjuntos que empezaste se ven enteros ahí, con la forma de cada pieza que te falta.
+
+**Cambios**
+
+- **Sacar todo**, en el cofre, deja tu Colección donde está.
+
+Lo que ya tenías en el cofre está en su lugar, sin que tengas que hacer nada.
+
 ## 30 de diciembre de 2026, diez animales y un rancho
 
 **Nuevo**

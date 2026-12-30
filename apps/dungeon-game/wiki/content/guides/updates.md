@@ -7,6 +7,20 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, a showcase for your best pieces
+
+**New**
+
+- Every home has a showcase with your [[Home|Collection]]: the pieces of sets, the pieces with a name, the trophies, and everything legendary or mythic. It has room for all of them, and they take no room in the chest.
+- Store one of those pieces in the chest, or store everything, and it goes to the showcase by itself, even when the chest is full.
+- The sets you have begun are seen whole there, with the shape of each piece you are missing.
+
+**Changed**
+
+- **Take all**, in the chest, leaves your Collection where it is.
+
+What you already had in the chest is in its place, with nothing for you to do.
+
 ## 30 December 2026, ten animals and a ranch
 
 **New**
