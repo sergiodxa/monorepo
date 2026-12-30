@@ -383,6 +383,7 @@ export default {
 	yes: "Sí",
 	fists: "Puños",
 	columns: {
+		eats: "Come",
 		owner: "De quién",
 		pieces: "Piezas",
 		complete: "Completo",

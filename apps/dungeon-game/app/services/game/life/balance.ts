@@ -1,6 +1,6 @@
 /**
- * The numbers of how foes live while nobody bothers them: how many rooms have somebody asleep or busy, and how often one
- * that practices strikes at the air.
+ * The numbers of how foes live while nobody bothers them: how many rooms have somebody asleep or busy, how a hunt goes,
+ * and what it leaves of the winner.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,4 +15,42 @@ export const LIFE = {
 	beside: 26,
 	/** The seconds between two blows of one that practices. */
 	practice: 1.7,
+} as const;
+
+/** How one foe hunts another. Distances are in pixels, times in seconds and speeds in pixels a second. */
+export const HUNT = {
+	/** The share of the rooms with a hunter alone, or with only its own kind, where its food is there as well. */
+	rooms: 0.3,
+	/** How much of its sight a foe has left for the character while it hunts or runs. */
+	heeds: 0.45,
+	/** The share of its speed each one goes at. */
+	chases: 0.8,
+	flees: 0.72,
+	/** The slowest any of them runs, so a hunt always moves. */
+	least: 34,
+	/** From how near a hunter leaps, and one that never leaves its place strikes. */
+	reach: { leaps: 44, still: 62 },
+	signal: 0.42,
+	leap: { time: 0.26, speed: 190 },
+	/** How near a leap has to pass, and the seconds after it. */
+	touch: 20,
+	rests: 1.1,
+	/** The bites the whole hunt takes, shared out among the food, of which each one stands one at least. */
+	bites: 4,
+	/** How long the food is thrown back and at what speed. */
+	thrown: { time: 0.28, speed: 120 },
+	/**
+	 * How far the food stays from its hunter: it runs from nearer and comes back from further by some more. It
+	 * grows tired, so every second it lets the hunter closer, down to some distance.
+	 */
+	apart: { from: 62, more: 16, tires: 2.8, least: 22 },
+	/** From when a leap that begins near enough always lands, and when both give up. */
+	sure: 24,
+	ends: 60,
+	/** What each blow the food gives back takes from the armor of the hunter, and what is always left of it. */
+	wears: 0.14,
+	armor: 0.35,
+	/** The stamina of the winner, which it does not get back while it eats, and the seconds it eats for. */
+	winded: 22,
+	meal: 40,
 } as const;

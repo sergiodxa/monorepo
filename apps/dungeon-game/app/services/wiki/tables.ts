@@ -33,6 +33,7 @@ import { BLOWS } from "~/app/services/game/growth/balance";
 import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { SKILL_IDS, SKILLS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
+import { foodOf } from "~/app/services/game/life/chains";
 import { statsAt, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
@@ -68,6 +69,7 @@ import {
 	standingsTable,
 	weaponsTable,
 } from "./gear-tables";
+import { homeOf, styleLink } from "./styles";
 import { capitalized, linkTo, spellTitleOf, written } from "./words";
 
 /** What a skill about certain blows multiplies their power by, which its entry in the engine leaves out. */
@@ -203,6 +205,26 @@ function listed(): { species: FoeSpecies; stratum: StratumId | null }[] {
 	return [...byStratum, ...known.filter(({ species }) => isHomeless(species))];
 }
 
+/** Who eats whom, by who hunts, with the floors where that hunter lives. */
+function huntsTable({ words }: Writing): string {
+	let { columns, rows } = words.wiki;
+	let hunters = listed().filter(({ species }) => foodOf(species).length > 0);
+	return markdownTable(
+		[columns.enemy, columns.eats, rows.stratum],
+		hunters.map(({ species, stratum }) => {
+			let home = homeOf(species);
+			let place = `[[${words.game.story.strata[stratum ?? "abyss"].name}]]`;
+			return [
+				linkTo(words, species),
+				foodOf(species)
+					.map((one) => linkTo(words, one))
+					.join(", "),
+				home === null ? place : styleLink(words, home),
+			];
+		}),
+	);
+}
+
 /** What every enemy is weak to, resists and is immune to, as its own page says. */
 function weaknessesTable({ words }: Writing): string {
 	let { columns, rows } = words.wiki;
@@ -284,6 +306,7 @@ export const TABLES: Readonly<Record<string, (writing: Writing) => string>> = {
 	"materials-by-floor": materialsByFloorTable,
 	mythic: mythicTable,
 	trophies: trophiesTable,
+	hunts: huntsTable,
 	noise: noiseTable,
 	parts: partsTable,
 	prices: depthPricesTable,

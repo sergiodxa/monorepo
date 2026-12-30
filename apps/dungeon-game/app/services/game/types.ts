@@ -1251,6 +1251,9 @@ export interface GameEvent extends Vector {
 		/** A golden slime is in the room the character has just come into. */
 		| "golden"
 		| "emerged"
+		/** A foe was hit by the one that hunts it, or is gone after the last of its bites. */
+		| "mauled"
+		| "eaten"
 		| "hid"
 		| "slam"
 		| "burst"

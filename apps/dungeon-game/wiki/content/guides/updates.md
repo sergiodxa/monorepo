@@ -88,6 +88,7 @@ Prices are the same.
 **New**
 
 - In some rooms nobody is waiting for you. Some enemies sleep, and others eat, sit by a small fire, practice or talk, each kind in its own way. One that sleeps cannot see you, but it can hear you: go slowly and your first hit is a surprise. See [[How enemies live]].
+- Some enemies are food for others, and you may find a hunt already under way. Wait, and you meet one tired winner. Step in, and both come after you. What a hunter eats leaves you nothing.
 
 ## 30 December 2026, rarer treasures
 

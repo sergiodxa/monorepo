@@ -1,5 +1,5 @@
 /**
- * Decides who is asleep or busy on a new floor. It has a stream of chance of its own, so
+ * Decides who is asleep or busy on a new floor and where a hunt is under way. It has a stream of chance of its own, so
  * the rooms, the groups and the chests of a seed stay as they were, and it never touches whoever has a part of their own.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -10,26 +10,39 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
-import type { Foe, Progress, Room, Vector } from "../types";
+import type { Foe, FoeSpecies, Progress, Room, Vector } from "../types";
 import type { RoomKind } from "../world/types";
 
 import { FACINGS } from "../combat";
 import { outbreakOn } from "../economy/outbreaks";
 import { takenOn } from "../economy/taken";
 import { hasBar, isBoss } from "../foes/bosses";
+import { createFoe } from "../foes/create";
 import { isLone } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
+import { habitatOf } from "../foes/parties";
 import { hasName } from "../foes/state";
 import { fits } from "../movement";
+import { speciesIn } from "../stirring";
 import { isClear } from "../world/geometry";
+import { findSpot, hasSpots, maskOf, SAFE_GROUND } from "../world/groups";
 
 import type { Pastime } from "./state";
 
-import { LIFE } from "./balance";
+import { HUNT, LIFE } from "./balance";
+import { eats, foodOf } from "./chains";
 import { habitsOf } from "./habits";
 
 /** The rooms where somebody may be asleep or busy. */
 const CALM: ReadonlySet<RoomKind | undefined> = new Set<RoomKind>(["combat", "hazard"]);
+
+/** The rooms where those who eat each other are found at it. */
+const WILD: ReadonlySet<RoomKind | undefined> = new Set<RoomKind>([
+	"combat",
+	"hazard",
+	"nest",
+	"stairs",
+]);
 
 /** The tries to find a place beside somebody before leaving them where they stand. */
 const TRIES = 12;
@@ -39,6 +52,65 @@ function isCommon(foe: Foe): boolean {
 	let { isHorde, isMission, isSpawned, rare, serves, species, traits } = foe;
 	if (isBoss(species) || hasBar(species) || isLone(species) || hasName(foe)) return false;
 	return !rare && traits === undefined && !(isHorde ?? isMission ?? isSpawned ?? serves ?? false);
+}
+
+/** Gives the hunters nobody hunts their food, shared out between them, and answers whether there was any hunt. */
+export function beginHunts(foes: ReadonlyArray<Foe>): boolean {
+	let isEaten = ({ species }: Foe) => foes.some((one) => eats(one.species, species));
+	let hunters = foes
+		.filter((one) => !isEaten(one) && foes.some((other) => eats(one.species, other.species)))
+		.map((hunter): { hunter: Foe; food: Foe[] } => ({ hunter, food: [] }));
+	for (let one of foes) {
+		let [least] = hunters
+			.filter(({ hunter }) => eats(hunter.species, one.species))
+			.sort((first, second) => first.food.length - second.food.length);
+		least?.food.push(one);
+	}
+	let way = { x: 0, y: 1 };
+	for (let { food, hunter } of hunters) {
+		if (food.length === 0) continue;
+		let mind = mindOf(hunter);
+		mind.hidden = false;
+		mind.hunt = {
+			role: "hunter",
+			food,
+			step: "chase",
+			time: 0,
+			total: 0,
+			way,
+			hasLanded: false,
+		};
+		let left = Math.ceil(HUNT.bites / food.length);
+		for (let one of food) {
+			mindOf(one).hidden = false;
+			mindOf(one).hunt = { role: "food", hunter, left, tired: 0, thrown: 0, way };
+		}
+	}
+	return hunters.length > 0;
+}
+
+/** Has the food of a hunter in its room, in the place of the others of its own kind or beside one that is alone. */
+function bringFood(
+	room: Room,
+	hunter: Foe,
+	{ floor, known, random }: { floor: number; known: ReadonlySet<FoeSpecies>; random: SeededRandom },
+): void {
+	let menu = foodOf(hunter.species).filter((one) => known.has(one));
+	if (menu.length === 0) return;
+	let species = random.pick(menu);
+	let others = room.foes.filter((one) => one !== hunter);
+	let ids =
+		others.length > 0
+			? others.map(({ id }) => id)
+			: [Math.max(...room.foes.map(({ id }) => id)) + 1];
+	let ground = room.world!.ground;
+	let home = maskOf(room.tiles, ground, habitatOf(species));
+	let free = hasSpots(home) ? home : maskOf(room.tiles, ground, SAFE_GROUND);
+	room.foes = [hunter];
+	for (let id of ids) {
+		let spot = findSpot(free, [...room.foes, ...room.fixtures], random);
+		room.foes.push(createFoe(id, species, spot, { floor }));
+	}
 }
 
 /** A place beside somebody where another one can stand with nothing between them, or null. */
@@ -123,11 +195,34 @@ export function placeLife(
 ): void {
 	let { day, economy } = progress;
 	if (outbreakOn(economy, floor) !== null || takenOn(economy, floor) !== null) return;
+	let known = new Set(speciesIn(seed, progress)(floor));
 	let stream = createRandom(seed).derive(`life-${floor}-${day}`);
 	for (let room of rooms) {
-		if (room.foes.length === 0 || !CALM.has(room.world?.kind) || !room.foes.every(isCommon))
-			continue;
+		let kind = room.world?.kind;
+		if (room.foes.length === 0 || !WILD.has(kind) || !room.foes.every(isCommon)) continue;
 		let random = stream.derive(`room-${room.id}`);
-		if (random.bool(LIFE.rooms)) settle(room, random);
+		if (kind === "combat") {
+			let [first] = room.foes;
+			let isOneKind = room.foes.every(({ species }) => species === first!.species);
+			if (isOneKind && room.foes.length < 4 && random.bool(HUNT.rooms)) {
+				bringFood(room, first!, { floor, known, random });
+			}
+		}
+		if (beginHunts(room.foes)) continue;
+		if (CALM.has(kind) && random.bool(LIFE.rooms)) settle(room, random);
+	}
+}
+
+/** Leaves out of a hunt whoever is no longer in the room, which ends the hunts of those left alone. */
+export function settleLife(room: Room): void {
+	for (let foe of room.foes) {
+		let mind = mindOf(foe);
+		if (mind.hunt === null) continue;
+		let { hunt } = mind;
+		let isOn =
+			hunt.role === "food"
+				? room.foes.includes(hunt.hunter)
+				: hunt.food.some((one) => room.foes.includes(one));
+		if (!isOn) mind.hunt = null;
 	}
 }

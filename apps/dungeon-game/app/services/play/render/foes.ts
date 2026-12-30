@@ -18,6 +18,7 @@ import { isGuarding, isTired, signalOf } from "~/app/services/game/foes";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { moveOf } from "~/app/services/game/foes/state";
 import { isStone } from "~/app/services/game/foes/stone";
+import { huntOf } from "~/app/services/game/life/living";
 import { furyOf } from "~/app/services/game/styles/lair/craft";
 import { secondsLeft } from "~/app/services/game/styles/slimes/craft";
 import { isHead } from "~/app/services/game/tiamat/kinds";
@@ -289,7 +290,7 @@ export function drawFoe(
 	let isBehind = isOut || foe.facing === "up";
 	if (aim.y < 0) arm();
 	if (shielded && isBehind) drawBoneShield(brush, artwork, foe, { x, y }, size);
-	let frame = action.kind === "idle" ? 0 : stride(foe.walked);
+	let frame = action.kind === "idle" && huntOf(foe) === null ? 0 : stride(foe.walked);
 	let bodies = isOut ? artwork.guards[SHIELD_ARM[foe.facing]] : artwork.skeletons;
 	drawBody(brush, toned(bodies[coat][frame]!, tint), x, y, size, NECK);
 	if (aim.y >= 0) arm();

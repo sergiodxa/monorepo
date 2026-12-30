@@ -295,7 +295,7 @@ function stepAction(game: Game, foe: Foe, seconds: number): void {
 		case "idle":
 			if (mindOf(foe).hidden) lurk(game, foe);
 			else if (notices(game, foe)) game.alert();
-			else live(foe, seconds);
+			else live(game, foe, seconds);
 			break;
 		case "hunt": {
 			if (mindOf(foe).hidden) {

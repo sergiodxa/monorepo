@@ -1,5 +1,5 @@
 /**
- * Who is found asleep or busy on a new floor: only some rooms, the same ones for a seed, and never anybody
+ * Who is found asleep, busy or in a hunt on a new floor: only some rooms, the same ones for a seed, and never anybody
  * with a part of their own.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -16,6 +16,7 @@ import { hasBar, isBoss } from "../foes/bosses";
 import { mindOf } from "../foes/mind";
 import { hasName } from "../foes/state";
 
+import { eats } from "./chains";
 import { habitsOf } from "./habits";
 import { placeLife } from "./placing";
 
@@ -36,11 +37,13 @@ const FLOORS = [3, 8, 21].flatMap((seed) => floorsOf(seed));
 /** Every foe of those floors, once life is in them. */
 const FOES = FLOORS.flatMap(({ after }) => after.flatMap(({ foes }) => foes));
 
-test("only some rooms have somebody asleep or busy", () => {
+test("only some rooms have somebody asleep or busy, and fewer have a hunt", () => {
 	let rooms = FLOORS.flatMap(({ after }) => after).filter(({ foes }) => foes.length > 0);
 	let busy = rooms.filter(({ foes }) => foes.some((foe) => mindOf(foe).busy !== null));
+	let hunts = rooms.filter(({ foes }) => foes.some((foe) => mindOf(foe).hunt !== null));
 	expect(busy.length).toBeGreaterThan(0);
-	expect(busy.length).toBeLessThan(rooms.length / 2);
+	expect(hunts.length).toBeGreaterThan(0);
+	expect(busy.length + hunts.length).toBeLessThan(rooms.length / 2);
 });
 
 test("each one does only what its kind does", () => {
@@ -53,7 +56,16 @@ test("each one does only what its kind does", () => {
 test("whoever has a part of their own waits as always", () => {
 	for (let foe of FOES) {
 		if (!isBoss(foe.species) && !hasBar(foe.species) && !hasName(foe) && !foe.rare) continue;
-		expect(mindOf(foe)).toMatchObject({ busy: null });
+		expect(mindOf(foe)).toMatchObject({ busy: null, hunt: null });
+	}
+});
+
+test("both sides of a hunt know each other, and one eats the other", () => {
+	for (let foe of FOES) {
+		let { hunt } = mindOf(foe);
+		if (hunt?.role !== "food") continue;
+		expect(eats(hunt.hunter.species, foe.species)).toBe(true);
+		expect(mindOf(hunt.hunter).hunt).toMatchObject({ role: "hunter" });
 	}
 });
 
@@ -68,7 +80,13 @@ test("the same seed and day give the same life", () => {
 	let tell = (floors: typeof FLOORS) =>
 		floors.map(({ after }) =>
 			after.map(({ foes }) =>
-				foes.map((foe) => [foe.species, foe.x, foe.y, mindOf(foe).busy?.doing]),
+				foes.map((foe) => [
+					foe.species,
+					foe.x,
+					foe.y,
+					mindOf(foe).busy?.doing,
+					mindOf(foe).hunt?.role,
+				]),
 			),
 		);
 	expect(tell(floorsOf(3, 6))).toEqual(tell(FLOORS.slice(0, 6)));

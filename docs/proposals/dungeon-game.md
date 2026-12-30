@@ -1185,6 +1185,11 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   practice or talk, by what fits their kind: the dead neither sleep nor eat, and machines rest in their own way.
   One asleep sees nothing and hears as ever, so going slowly gives a surprise. A sign shows who sleeps.
 - Bosses, champions, kings, rivals, and whoever has a name or is wanted for a job are always on guard.
+- Some foes eat others, by the [food chain of each style](../research/dungeon-game/food-chain.md). In a room with a
+  hunter and its food, the hunt is under way when the character enters, and those groups no longer fight side by side.
+  It lasts about ten seconds and leaves one winner, out of breath and with its armor worn.
+- Whoever steps into a hunt is noticed by both sides, though each pays them less attention than usual. What falls to a
+  hunter leaves no experience, crystals or loot and counts for no job, so waiting is safer and pays less.
 - Each stratum has its own species, plus stronger versions with another color and size. Those of the
   caves:
 

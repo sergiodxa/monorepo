@@ -25,7 +25,7 @@ import { fullLifeOf, hasName } from "../foes/state";
 import { placeMission } from "../growing";
 import { leftOf, resumeHorde } from "../hordes/horde";
 import { shape } from "../kings/melting";
-import { placeLife } from "../life/placing";
+import { placeLife, settleLife } from "../life/placing";
 import { isLord } from "../lords/kinds";
 import { fits } from "../movement";
 import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
@@ -46,7 +46,7 @@ import type { RoomChanges, SavedFloor, SavedFoe, SavedTrip } from "./save";
 export interface WalkedFloor {
 	day: number;
 	rooms: Room[];
-	/** Whether its foes sleep and keep themselves busy; not on one walked before they did. */
+	/** Whether its foes sleep, hunt and keep themselves busy; not on one walked before they did. */
 	isLively: boolean;
 }
 
@@ -371,6 +371,7 @@ function build(
 			if (!isPossible(rooms[changes.id], changes)) return null;
 			change(rooms[changes.id]!, changes, { floor, progress, seed });
 		}
+		for (let one of rooms) settleLife(one);
 		walked.set(floor, { day, rooms, isLively: saved.isLively === true });
 	}
 	let around = walked.get(here)?.rooms[room];

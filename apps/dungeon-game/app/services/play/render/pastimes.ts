@@ -1,6 +1,6 @@
 /**
- * Shows what foes do before they notice the character: how each one holds itself as it sleeps or
- * practices, what it has beside it, and the signs over its head.
+ * Shows what foes do before they notice the character: how each one holds itself as it sleeps, practices or
+ * hunts, what it has beside it, and the signs over its head.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,7 +10,7 @@ import type { FoeSpecies, Foe, Room, Vector } from "~/app/services/game/types";
 import type { Grid } from "~/resources/art/sprite";
 
 import { LIFE } from "~/app/services/game/life/balance";
-import { busyOf } from "~/app/services/game/life/living";
+import { busyOf, huntOf } from "~/app/services/game/life/living";
 import {
 	FIRES,
 	GREENS,
@@ -57,6 +57,13 @@ export function practiceOf(foe: Foe): "gathers" | "strikes" | null {
 
 /** How a creature holds itself for what it does by itself, or null for one that only stands or walks. */
 export function restingPosture(foe: Foe): Posture | null {
+	let hunt = huntOf(foe);
+	if (hunt?.role === "food") return hunt.thrown > 0 ? { pose: "stagger", frame: 0 } : null;
+	if (hunt !== null) {
+		if (hunt.step === "signal") return { pose: "signal", frame: hunt.time < 0.2 ? 0 : 1 };
+		if (hunt.step === "leap") return { pose: "attack", frame: hunt.time < 0.1 ? 0 : 1 };
+		return hunt.step === "rest" ? { pose: "tired", frame: Math.floor(hunt.time * 3) % 2 } : null;
+	}
 	let busy = busyOf(foe);
 	switch (busy?.doing) {
 		case "asleep":

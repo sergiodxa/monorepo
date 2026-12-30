@@ -29,6 +29,21 @@ Todos te oyen. Cuando uno te nota, te notan todos los de la sala, y la pelea es 
 
 Los jefes, los [[Campeones|campeones]], los reyes, los [[Rivales|rivales]] y cualquiera que tenga nombre están siempre en guardia. También los enemigos que fuiste a buscar por un encargo.
 
+## Quién come a quién
+
+Algunos enemigos son la comida de otros. Cuando un cazador y su comida comparten una sala, no están del mismo lado: podés encontrar la cacería ya empezada.
+
+{{table hunts}}
+
+Un cazador también come lo que come su comida: un lobo va detrás de los murciélagos también. Los dragones son la excepción, porque cazan al guiverno que viene por sus crías.
+
+- **Si esperás**, la cacería termina sola en unos diez segundos. El cazador queda solo, sin aliento y con la armadura gastada, comiendo.
+- **Si te metés**, los dos te notan y los dos te atacan.
+- Lo que se come un cazador no te deja nada: ni experiencia, ni cristales, ni botín. Esperar es más seguro y rinde menos.
+- En medio de una cacería casi no te prestan atención, así que podés acercarte más que de costumbre.
+
+Los que trabajan juntos nunca se comen entre ellos, y los muertos, las máquinas y los limos quedan afuera.
+
 ## Para qué sirve
 
 Una sala dormida es el mejor lugar para los [[Ataques por sorpresa]]: caminá, nunca corras, y empezá con tu golpe más fuerte.

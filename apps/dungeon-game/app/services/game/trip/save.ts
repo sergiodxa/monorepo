@@ -87,7 +87,7 @@ export interface SavedFloor {
 	day: number;
 	/** Whether the outbreak of today came after it was walked, so clearing it ends nothing. */
 	isQuiet?: boolean | undefined;
-	/** Whether its foes sleep and keep themselves busy; missing for a floor walked before they did. */
+	/** Whether its foes sleep, hunt and keep themselves busy; missing for a floor walked before they did. */
 	isLively?: boolean | undefined;
 	rooms: RoomChanges[];
 }

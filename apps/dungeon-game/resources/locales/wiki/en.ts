@@ -383,6 +383,7 @@ export default {
 	fists: "Fists",
 	/** The heads of the tables. */
 	columns: {
+		eats: "Eats",
 		owner: "Whose",
 		pieces: "Pieces",
 		complete: "Complete",
