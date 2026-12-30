@@ -7,6 +7,18 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, los dioses de abajo
+
+**Nuevo**
+
+- Algunas salas de la mazmorra tienen estatuas de los dioses, tapadas de plantas, rotas o hechas pedazos, en el lugar de un pilar. Están solo para mirarlas. Mirá [[Salas y trampas]].
+
+## 30 de diciembre de 2026, un presentimiento
+
+**Nuevo**
+
+- Cuando llegás a un piso con algo fuera de lo común que nadie te contó, una frase corta te lo insinúa. Nunca dice dónde está. Mirá [[Pisos]].
+
 ## 30 de diciembre de 2026, un nivel nuevo
 
 **Nuevo**
@@ -54,17 +66,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El último golpe de una [[Combos|cadena]] se mueve a su manera con la espada larga, el cetro, el mandoble, el báculo y el martillo: el arma va hacia atrás, corta bien abierto y se frena.
 
 Los ataques duran lo mismo que antes, llegan igual de lejos y lastiman lo mismo, y avisan igual.
-## 30 de diciembre de 2026, los dioses de abajo
-
-**Nuevo**
-
-- Algunas salas de la mazmorra tienen estatuas de los dioses, tapadas de plantas, rotas o hechas pedazos, en el lugar de un pilar. Están solo para mirarlas. Mirá [[Salas y trampas]].
-
-## 30 de diciembre de 2026, un presentimiento
-
-**Nuevo**
-
-- Cuando llegás a un piso con algo fuera de lo común que nadie te contó, una frase corta te lo insinúa. Nunca dice dónde está. Mirá [[Pisos]].
 
 ## 30 de diciembre de 2026, el botín en tus manos
 
