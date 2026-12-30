@@ -101,11 +101,7 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 	if (world !== undefined) {
 		let isWaiting = world.guardian !== null && room.foes.length === 0;
 		let lost = lostIn(game, room);
-		let awaited = [
-			...awaitedIn(game, room),
-			...othersIn(game, room),
-			...keepsakesIn(game, room),
-		];
+		let awaited = [...awaitedIn(game, room), ...othersIn(game, room), ...keepsakesIn(game, room)];
 		if (lost !== null) awaited.push(lost);
 		else if (isWaiting) awaited.push({ kind: "guardian", ...world.guardian! });
 		return awaited.length === 0 ? world.fixtures : [...world.fixtures, ...awaited];

@@ -13,6 +13,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The small map is back on a deep floor of the Abyss, usually 89. On a computer or an iPad it was drawn outside the screen.
 - Pieces on the floor show their own drawing. A ring found after one of a set, for example, could be drawn as that one, and a book as an orb. The bag always showed the right one.
+
 ## 30 December 2026, the counters
 
 **New**
@@ -26,11 +27,13 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Mythic pieces and pieces of a set have a padlock at the counters and cannot be marked to be sold.
 
 Prices are the same.
+
 ## 30 December 2026, the sound of each place
 
 **New**
 
 - Every kind of floor has a background sound, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]], and so on for all of them. It fades during a fight, so you can still hear the warnings. It follows the volume of the sounds: see [[Options]].
+
 ## 30 December 2026, larger texts and warnings in another color
 
 **New**
@@ -56,6 +59,7 @@ Prices are the same.
 - You can save a copy of a game to a file, and bring a game from a file, also on another device. Both are in **{{name title.options}}**, on the title screen. A file that cannot be read changes nothing, and you are asked before a game is replaced. See [[Saving and versions]].
 - A game with an only life shares it with its copies: after a fall, none of them opens on that browser.
 - The game asks your browser to keep your games when it makes room.
+
 ## 30 December 2026, a dark with color
 
 **Changed**
@@ -66,6 +70,7 @@ Prices are the same.
 **New**
 
 - The walls have crystal in them that slowly lights up and fades, more brightly the deeper you go. See [[Rooms and traps]].
+
 ## 30 December 2026, cracks
 
 **New**
@@ -83,6 +88,7 @@ Prices are the same.
 **New**
 
 - You can tell who is speaking by the frame around the words, before you read them. A god has a golden frame with a sun, your glow a round one with sparks, a person a word balloon, [[The Guild]] a steel plate with a shield, and the notices of the game a thin plain line.
+
 ## 30 December 2026, the life of enemies
 
 **New**
@@ -91,6 +97,7 @@ Prices are the same.
 - Some enemies are food for others, and you may find a hunt already under way. Wait, and you meet one tired winner. Step in, and both come after you. What a hunter eats leaves you nothing.
 - If you hunt one kind a lot, the rest keep away for a few days and what they ate multiplies, which can bring one of the [[Outbreaks]]. Somebody in town tells you, and it goes back to normal by itself.
 - The bestiary tells what each kind hunts and whether it sleeps, once you have beaten one.
+
 ## 30 December 2026, others below
 
 **New**
@@ -98,6 +105,7 @@ Prices are the same.
 - You are not the only one who goes down. On some floors you find what somebody from the Guild left behind: a cold fire, a bundle or a signed note.
 - Sometimes one of them is in the middle of a fight when you come in. You can help or go on. Whoever you help thanks you and remembers it.
 - Sometimes one of them is hurt and asks you to take them home. Climb floor by floor, use a [[Return stone]] or pay for the trip: the Guild pays you what it charges for a rescue. See [[People of the town]].
+
 ## 30 December 2026, a town that changes
 
 **New**

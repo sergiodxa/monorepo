@@ -18,6 +18,8 @@ import { escortedOf, joinEscort } from "../../companions/escorts";
 import { tripsWith } from "../../companions/state";
 import { speak } from "../../companions/voice";
 import { rescueFee } from "../../economy/travel";
+import { thankInn } from "../../inn";
+import { noteHelped } from "../../neighborhood/feast";
 import { moveReputation } from "../../reputation";
 import { DEPTHS } from "../../world/balance";
 import { isGuildmate } from "../cast";
@@ -155,6 +157,8 @@ export function comeBack(game: Game, from: number, hasFallen: boolean): void {
 	let coins = payFor(sighting, from);
 	progress.coins += coins;
 	others.saved++;
+	thankInn(progress);
+	noteHelped(progress, who);
 	moveReputation(progress, EARNS.home);
 	remember(progress, who, "home");
 	growTrust(game, who);

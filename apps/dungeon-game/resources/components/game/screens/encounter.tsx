@@ -132,7 +132,13 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 			case "trace": {
 				let { from, note, text } = traceText(t, current);
 				return (
-					<Reader id={id} from={from} close={close} {...(note === undefined ? {} : { note })}>
+					<Reader
+						id={id}
+						voice={current.trace === "note" ? "person" : "game"}
+						from={from}
+						close={close}
+						{...(note === undefined ? {} : { note })}
+					>
 						{text}
 					</Reader>
 				);
@@ -146,6 +152,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 				return (
 					<Reader
 						id={id}
+						voice="person"
 						from={t(`people.${who}.name`)}
 						note={t("guildmates.below.paid", { coins: pay })}
 						close={close}

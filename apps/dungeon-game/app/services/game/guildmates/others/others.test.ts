@@ -284,6 +284,8 @@ describe("somebody hurt", () => {
 		expect(progress.coins).toBe(before + pay);
 		expect(game.encounter).toEqual({ kind: "home", who, pay });
 		expect(others.saved).toBe(1);
+		expect(progress.inn).toBe(1);
+		expect(progress.neighborhood.helped).toContainEqual({ who, day: progress.day });
 		expect(isResting(progress, who)).toBe(true);
 		expect(rememberedBy(progress, who)).toBe("home");
 		expect(escortedOf(game)).toBeNull();
@@ -362,6 +364,7 @@ describe("somebody hurt", () => {
 		fallen.rescue();
 		expect(fallen.encounter).toBeNull();
 		expect(fallen.progress.guildmates.others.saved).toBe(0);
+		expect(fallen.progress.inn).toBe(0);
 		expect(othersBelow(fallen.progress)).toEqual([]);
 	});
 

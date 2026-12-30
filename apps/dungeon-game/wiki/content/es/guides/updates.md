@@ -13,6 +13,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Vuelve a verse el mapa chico en un piso hondo del Abismo, casi siempre el 89. En la computadora o el iPad se dibujaba fuera de la pantalla.
 - Las piezas que están en el piso muestran su propio dibujo. Por ejemplo, un anillo que encontrabas después de uno de un conjunto podía verse igual que ese, y un libro como un orbe. En la bolsa siempre se vieron bien.
+
 ## 30 de diciembre de 2026, los mostradores
 
 **Nuevo**
@@ -26,11 +27,13 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Las piezas míticas y las de un conjunto tienen un candado en los mostradores y no se pueden marcar para vender.
 
 Los precios son los mismos.
+
 ## 30 de diciembre de 2026, el sonido de cada lugar
 
 **Nuevo**
 
 - Cada tipo de piso tiene un sonido de fondo, muy bajito, debajo de la música: gotas en [[Las cuevas]], brasas en [[La forja de lo profundo]], viento en [[El inframundo helado]], y así en todos. En una pelea se aparta, para que sigas escuchando los avisos. Sigue el volumen de los sonidos: mirá [[Opciones]].
+
 ## 30 de diciembre de 2026, textos más grandes y avisos de otro color
 
 **Nuevo**
@@ -56,6 +59,7 @@ Los precios son los mismos.
 - Podés guardar una copia de una partida en un archivo, y traer una partida de un archivo, también en otro dispositivo. Las dos cosas están en **{{name title.options}}**, en la pantalla de título. Un archivo que no se puede leer no cambia nada, y el juego te pregunta antes de reemplazar una partida. Mirá [[Guardado y versiones]].
 - Una partida con una sola vida la comparte con sus copias: después de una caída, ninguna se abre en ese navegador.
 - El juego le pide a tu navegador que cuide tus partidas cuando haga lugar.
+
 ## 30 de diciembre de 2026, una oscuridad con color
 
 **Cambió**
@@ -66,6 +70,7 @@ Los precios son los mismos.
 **Nuevo**
 
 - Las paredes tienen cristal que se prende y se apaga despacio, y brilla más cuanto más bajás. Mirá [[Salas y trampas]].
+
 ## 30 de diciembre de 2026, grietas
 
 **Nuevo**
@@ -83,6 +88,7 @@ Los precios son los mismos.
 **Nuevo**
 
 - Se sabe quién habla por el marco del texto, antes de leerlo. Los dioses tienen un marco dorado con un sol, tu brillo uno redondo con chispas, las personas un globo de diálogo, [[El Gremio]] una placa de acero con un escudo, y los avisos del juego una línea fina y simple.
+
 ## 30 de diciembre de 2026, la vida de los enemigos
 
 **Nuevo**
@@ -91,6 +97,7 @@ Los precios son los mismos.
 - Algunos enemigos son la comida de otros, y podés encontrar una cacería ya empezada. Si esperás, te queda un solo ganador, cansado. Si te metés, los dos te atacan. Lo que se come un cazador no te deja nada.
 - Si cazás mucho de una especie, los demás se alejan por unos días y lo que comían se multiplica, y eso puede traer uno de los [[Brotes]]. Alguien del pueblo te lo cuenta, y se termina solo.
 - El bestiario cuenta qué caza cada especie y si duerme, cuando ya derrotaste a uno.
+
 ## 30 de diciembre de 2026, hay más gente abajo
 
 **Nuevo**
@@ -98,6 +105,7 @@ Los precios son los mismos.
 - No sos la única persona que baja. En algunos pisos encontrás lo que dejó alguien del Gremio: un fuego apagado, un atado o una nota con su firma.
 - A veces alguien está en plena pelea cuando entrás. Podés ayudar o seguir de largo. Si ayudás, te lo agradece y se acuerda.
 - A veces alguien se lastimó y te pide volver a casa con vos. Suban piso por piso, usá una [[Piedra de retorno|piedra de retorno]] o pagá el viaje: el Gremio te paga lo mismo que cobra por un rescate. Mirá [[La gente del pueblo]].
+
 ## 30 de diciembre de 2026, un pueblo que cambia
 
 **Nuevo**
