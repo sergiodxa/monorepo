@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, the secrets of Evaristo
+
+**Changed**
+
+- The 8 secrets Evaristo tells you at [[The Guild]] are written again, clearer. The window says who is talking, which of the 8 it is and that it stays in your journal. See [[What the Guild knows]].
+
 ## 29 December 2026, Tiamat
 
 **New**

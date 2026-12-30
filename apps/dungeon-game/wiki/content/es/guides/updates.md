@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, los secretos de Evaristo
+
+**Cambió**
+
+- Los 8 secretos que Evaristo te cuenta en [[El Gremio]] están escritos de nuevo, más claros. La ventana dice quién habla, cuál de los 8 es y que queda en tu diario. Mirá [[Lo que sabe el Gremio]].
+
 ## 29 de diciembre de 2026, Tiamat
 
 **Nuevo**

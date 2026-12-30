@@ -11,6 +11,7 @@ import type { Handle } from "remix/component";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { fundsOf } from "~/app/services/game/economy/state";
+import { TRUTHS } from "~/app/services/game/world/types";
 import { ENCOUNTER_ID, isChoice, visitText } from "~/app/services/play/encounters";
 import { itemName } from "~/app/services/play/items";
 import { metText } from "~/app/services/play/requests";
@@ -39,12 +40,20 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 					</Reader>
 				);
 			}
-			case "truth":
+			case "truth": {
+				let { truth } = current;
+				let number = TRUTHS.indexOf(truth) + 1;
 				return (
-					<Reader id={id} from={t("world.reading.guild")} close={close}>
-						{t("story.truthsPrompt")} {t(`story.truths.${current.truth}`)}
+					<Reader
+						id={id}
+						from={t("story.telling.title", { number, all: TRUTHS.length })}
+						note={t("story.telling.note")}
+						close={close}
+					>
+						{t(`story.truths.${truth}`)}
 					</Reader>
 				);
+			}
 			case "visit":
 				return (
 					<Reader id={id} from={t("story.name")} close={close}>

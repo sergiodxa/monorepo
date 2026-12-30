@@ -27,6 +27,7 @@ import { makeSetPiece } from "~/app/services/game/loot";
 import { noMagic } from "~/app/services/game/magic/progress";
 import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { piecesOf, SETS } from "~/app/services/game/sets/kinds";
+import { TRUTHS } from "~/app/services/game/world/types";
 import { CheatForge, FORGE_PARTS } from "~/app/services/play/cheat-forge";
 import { CHEAT_WINDOWS } from "~/app/services/play/cheat-ids";
 import { MARKS } from "~/app/services/play/floor-map";
@@ -47,6 +48,7 @@ import { MapMenu } from "./map-menu";
 import { OptionsMenu } from "./options-menu";
 import { px } from "./pixel-icon";
 import { CheatForgeView } from "./screens/cheat-forge";
+import { EncounterView } from "./screens/encounter";
 import { SpellsMenu } from "./spells-menu";
 import { TradeMenu } from "./trade-menu";
 
@@ -204,6 +206,26 @@ describe.each([
 			cut.push(...cutFeet());
 		}
 		expect(cut).toEqual([]);
+	});
+});
+
+describe.each([
+	["an iPhone held sideways", 844, 390],
+	["an iPhone", 390, 844],
+] as const)("the secrets of the Guild on %s", (_, width, height) => {
+	test.each(["en", "es"] as const)("each one fits, with its number, in %s", async (locale) => {
+		await page.viewport(width, height);
+		let t = translatorFor(locale);
+		for (let [index, truth] of TRUTHS.entries()) {
+			let encounters = { current: { kind: "truth", truth }, isRefused: false, line: 0 };
+			let play = { encounters, t } as unknown as Play;
+			expect(await mount(<EncounterView id="told" play={play} />, true)).toEqual({
+				down: 0,
+				aside: 0,
+			});
+			let title = document.querySelector("#told h2")!.textContent;
+			expect(title).toContain(`(${index + 1} ${locale === "es" ? "de" : "of"} ${TRUTHS.length})`);
+		}
 	});
 });
 

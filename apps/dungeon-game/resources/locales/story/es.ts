@@ -269,18 +269,26 @@ export default {
 	/** What the Guild tells, in this order, once it trusts the character. */
 	truths: {
 		hearts:
-			"Un cristal es un corazón. Un monstruo chico tiene uno chico. Los compramos todos, y no nos gusta decir por qué.",
-		defenders: "Limpiás un piso, y a los días está lleno otra vez. No entra nadie. Los hace.",
-		depth: "Cuanto más bajás, más fuerte pelea. Me parece que te acercás a algo que le importa.",
+			"Ya confío en vos, así que te voy a contar lo que sabemos. Los cristales que nos vendés son los corazones de los monstruos. Cuanto más fuerte es el monstruo, más grande es su cristal. Los compramos todos, pero no nos gusta contar qué son.",
+		defenders:
+			"¿Te fijaste que limpiás un piso y a los días está lleno otra vez? Nadie vio entrar a ningún monstruo. La mazmorra los hace ahí adentro, para defenderse de nosotros.",
+		depth:
+			"Los monstruos son más fuertes cuanto más bajás, y no es casualidad. La mazmorra guarda a sus mejores defensores para el fondo. Me parece que ahí abajo hay algo que quiere proteger.",
 		dreams:
-			"Un bosque, una forja, hielo. Todo en el mismo pozo. Nuestro libro más viejo los llama sueños. Antes me reía.",
-		outbreaks: "¿Viste esos días en que un piso se llena? El mismo libro dice: «se movió».",
-		calm: "Las ciudades de abajo no están ahí por casualidad. En esos pisos nunca se formó nada. Ahí duerme demasiado hondo.",
-		armed: "Algunos llevan espada. Nadie se las dio. Me parece que sueña con nosotros.",
+			"¿Nunca te llamó la atención que haya un bosque, una forja y un piso de hielo, todo en el mismo pozo? Nuestro libro más viejo dice que la mazmorra duerme, y que cada zona es uno de sus sueños. Antes me reía. Ahora no.",
+		outbreaks:
+			"¿Viste esos días en que un piso se llena de monstruos? Nosotros lo llamamos brote. El libro viejo dice otra cosa: que la mazmorra se movió mientras dormía.",
+		calm: "¿Sabés por qué hay ciudades ahí abajo, y nadie las ataca? En esos pisos la mazmorra duerme tan profundo que no sueña, y sin sueños no se forman monstruos. Por eso la gente pudo quedarse a vivir.",
+		armed:
+			"Algunos monstruos llevan espada y escudo, y nadie se los dio. Creo que la mazmorra vio a la gente que bajó a pelear, y ahora también sueña con nosotros.",
 		sleeper:
-			"Para eso son los niveles. Poca gente, de a poco, sin hacer ruido. Si está vivo, vivimos encima. Ahora sabés lo mismo que yo.",
+			"Esto es lo último que sé. La mazmorra está viva, y nuestra ciudad está construida encima. Por eso el Gremio usa niveles y deja bajar a poca gente: para no despertarla. Ahora sabés lo mismo que yo.",
 	},
-	truthsPrompt: "Esto te lo ganaste. Cerrá la puerta.",
+	/** The window where one of them is told. */
+	telling: {
+		title: "Evaristo te cuenta un secreto ({$number} de {$all})",
+		note: "Queda anotado en tu diario.",
+	},
 	/** The conversations of floor 75. `story.ts` says who speaks each line. */
 	scenes: {
 		meeting: {

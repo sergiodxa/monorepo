@@ -261,7 +261,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 									{told.map((page, index) => (
 										<Page
 											key={page}
-											from={t("world.reading.guild")}
+											from={t("trade.keepers.guild.name")}
 											place={t("world.journal.truth", { number: index + 1 })}
 										>
 											{t(`story.truths.${page}`)}

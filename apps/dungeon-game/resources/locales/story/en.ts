@@ -268,20 +268,26 @@ export default {
 	/** What the Guild tells, in this order, once it trusts the character. */
 	truths: {
 		hearts:
-			"A crystal is a heart. A small monster has a small one. We buy them all, and we do not like to say why.",
+			"I trust you now, so I will tell you what we know. The crystals you sell us are the hearts of the monsters. The stronger the monster, the larger its crystal. We buy them all, but we do not like to say what they are.",
 		defenders:
-			"You clear a floor, and in some days it is full again. Nobody comes in. It makes them.",
+			"Have you noticed that you clear a floor, and some days later it is full again? Nobody has ever seen a monster go in. The dungeon makes them in there, to defend itself from us.",
 		depth:
-			"The deeper you go, the harder it fights. I think you are getting close to something it cares about.",
+			"Monsters are stronger the deeper you go, and it is no accident. The dungeon keeps its best defenders for the bottom. I think there is something down there it wants to protect.",
 		dreams:
-			"A forest, a forge, ice. All in the same hole. Our oldest book calls them dreams. I used to laugh.",
-		outbreaks: 'You know those days when a floor fills up? The same book says: "it stirred".',
-		calm: "The cities down there are where they are for a reason. Nothing has ever formed on those floors. It sleeps too deeply.",
-		armed: "Some of them carry swords. Nobody gave them any. I think it dreams of us.",
+			"Did you ever wonder why there is a forest, a forge and a floor of ice, all in the same hole? Our oldest book says that the dungeon sleeps, and that each zone is one of its dreams. I used to laugh. Not any more.",
+		outbreaks:
+			"You know those days when a floor fills up with monsters? We call it an outbreak. The old book says something else: that the dungeon stirred in its sleep.",
+		calm: "Do you know why there are cities down there, and nothing attacks them? On those floors the dungeon sleeps so deeply that it does not dream, and without dreams no monsters form. That is why people could stay and live there.",
+		armed:
+			"Some monsters carry a sword and a shield, and nobody gave them any. I think the dungeon saw the people who went down to fight, and now it dreams of us too.",
 		sleeper:
-			"That is what the ranks are for. Few people, step by step, without noise. If it is alive, we live on top of it. Now you know as much as I do.",
+			"This is the last thing I know. The dungeon is alive, and our city is built on top of it. That is why the Guild has ranks and lets few people go down: so as not to wake it. Now you know as much as I do.",
 	},
-	truthsPrompt: "You have earned this. Close the door.",
+	/** The window where one of them is told. */
+	telling: {
+		title: "Evaristo tells you a secret ({$number} of {$all})",
+		note: "It is written down in your journal.",
+	},
 	/** The conversations of floor 75. `story.ts` says who speaks each line. */
 	scenes: {
 		meeting: {
