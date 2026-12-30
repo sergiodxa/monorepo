@@ -43,6 +43,15 @@ interface Voice {
 	end: number;
 }
 
+/** Where and how a small sound of a place falls. */
+export interface Scattered {
+	volume: number;
+	/** From -1, all to the left, to 1, all to the right. */
+	pan: number;
+	/** How fast it goes, which also makes it higher. */
+	rate: number;
+}
+
 /** A sound asked for before it was ready. */
 interface Latecomer {
 	volume: number;
@@ -50,6 +59,13 @@ interface Latecomer {
 	/** How to cut it short once it sounds; set to silence it before that. */
 	hush: (() => void) | null;
 	isCancelled: boolean;
+}
+
+/** A sound about to be heard, in the middle and at its own speed unless it says otherwise. */
+interface Heard extends Partial<Scattered> {
+	volume: number;
+	buffer: AudioBuffer;
+	name: SoundName;
 }
 
 /** Nothing to cut short. */
@@ -255,6 +271,20 @@ export class SoundPlayer {
 		};
 	}
 
+	/**
+	 * Plays a small sound of the place, somewhere to the sides. One that is not ready is left out, so what
+	 * the player must hear never waits behind it.
+	 *
+	 * @returns What cuts the sound short.
+	 */
+	scatter(name: SoundName, { pan, rate, volume }: Scattered): () => void {
+		let context = this.#context;
+		if (context === null || context.state !== "running" || this.volume === 0) return silence;
+		this.#next = (this.#next + 1) % VARIANTS;
+		let buffer = this.#ready(name);
+		return buffer === null ? silence : this.#sound(context, { buffer, name, volume, pan, rate });
+	}
+
 	/** Plays a sound that has just become ready, if it was asked for a moment ago. */
 	#playLate(name: SoundName): void {
 		let late = this.#late.get(name);
@@ -281,10 +311,7 @@ export class SoundPlayer {
 	 * Lets a sound be heard among its equals. Two at the same moment are one, as loud as the loudest;
 	 * after that each new one is softer, and past the limit it is left out.
 	 */
-	#sound(
-		context: AudioContext,
-		{ buffer, name, volume }: { buffer: AudioBuffer; name: SoundName; volume: number },
-	): () => void {
+	#sound(context: AudioContext, { buffer, name, pan = 0, rate = 1, volume }: Heard): () => void {
 		let now = context.currentTime;
 		let crowd = (this.#voices.get(name) ?? []).filter(({ end }) => end > now);
 		this.#voices.set(name, crowd);
@@ -300,9 +327,10 @@ export class SoundPlayer {
 		let gain = context.createGain();
 		source.buffer = buffer;
 		gain.gain.value = level * (this.volume / LOUDEST);
-		source.connect(gain).connect(context.destination);
+		if (rate !== 1) source.playbackRate.value = rate;
+		source.connect(gain).connect(pan === 0 ? context.destination : this.#aside(context, pan));
 		source.start();
-		let voice: Voice = { source, gain, level, start: now, end: now + buffer.duration };
+		let voice: Voice = { source, gain, level, start: now, end: now + buffer.duration / rate };
 		crowd.push(voice);
 		return () => {
 			let end = context.currentTime + HUSH;
@@ -311,6 +339,14 @@ export class SoundPlayer {
 			gain.gain.setTargetAtTime(0, context.currentTime, HUSH / 4);
 			source.stop(end);
 		};
+	}
+
+	/** A way out to one side. */
+	#aside(context: AudioContext, pan: number): AudioNode {
+		let panner = context.createStereoPanner();
+		panner.pan.value = pan;
+		panner.connect(context.destination);
+		return panner;
 	}
 
 	/** The samples of a sound, rendered here when they are missing. */

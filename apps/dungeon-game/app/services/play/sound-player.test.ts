@@ -40,10 +40,21 @@ class FakeContext extends EventTarget {
 		return { gain, connect() {} };
 	}
 
+	/** How far to the sides each sound that falls apart is. */
+	sides: { value: number }[] = [];
+
+	/** A way out to one side. */
+	createStereoPanner() {
+		let pan = { value: 0 };
+		this.sides.push(pan);
+		return { pan, connect() {} };
+	}
+
 	/** Something to play a sound with. */
 	createBufferSource() {
 		return {
 			buffer: null,
+			playbackRate: { value: 1 },
 			connect: (next: unknown) => next,
 			start() {},
 			stop: (when: number) => this.cuts.push(when),
@@ -321,5 +332,21 @@ describe("with a thread of its own", () => {
 		let { worker } = playing();
 		page.abort();
 		expect(worker.isEnded).toBe(true);
+	});
+
+	test("a small sound of the place falls to one side, and is left out while it is not ready", () => {
+		let { context, player, worker } = playing();
+		let how = { volume: 0.2, pan: -0.5, rate: 0.8 };
+		player.scatter("air-drop", how);
+		worker.finish();
+		expect(context.levels).toHaveLength(0);
+		expect(worker.asked.some(({ name }) => name === "air-drop")).toBe(false);
+
+		player.prepare(["air-drop"]);
+		worker.finish();
+		player.volume = 5;
+		player.scatter("air-drop", how);
+		expect(context.levels.map(({ value }) => value)).toEqual([0.1]);
+		expect(context.sides.map(({ value }) => value)).toEqual([-0.5]);
 	});
 });

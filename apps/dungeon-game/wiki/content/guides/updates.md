@@ -26,6 +26,11 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Mythic pieces and pieces of a set have a padlock at the counters and cannot be marked to be sold.
 
 Prices are the same.
+## 30 December 2026, the sound of each place
+
+**New**
+
+- Every kind of floor has a background sound, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]], and so on for all of them. It fades during a fight, so you can still hear the warnings. It follows the volume of the sounds: see [[Options]].
 
 ## 30 December 2026, rarer treasures
 

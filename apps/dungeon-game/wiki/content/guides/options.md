@@ -11,7 +11,7 @@ You open them from the title or from the pause menu. They are kept apart from yo
 
 | Option                      | What it does                                                                                                                       |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| {{name options.volume}}     | The volume of hits, steps and warnings. At zero there are none                                                                     |
+| {{name options.volume}}     | The volume of hits, steps, warnings and the background of each place. At zero there are none                                       |
 | {{name options.music}}      | The volume of the music                                                                                                            |
 | {{name options.vibration}}  | The gamepad shakes when you are wounded and with each [[Well-timed block]]. You only see this option with a gamepad that can do it |
 | {{name options.language}}   | English or Spanish. Until you choose, the game follows your browser                                                                |

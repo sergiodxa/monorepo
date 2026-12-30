@@ -43,6 +43,8 @@ ones say how the game does it today, which playtesting may still change.
   `resources/locales/styles/{en,es}/` and `wiki/content/{,es/}places/`. The lists beside them already have every one,
   so filling one in changes no shared file but `UNFINISHED` in `world/types.ts`: the floors of a style named there go on
   in the one before it. `catacombs` is the complete example.
+- The air of a style is its line in `AIRS` of `app/services/play/air/airs.ts`: beds from `air/beds.ts` and small sounds from `sounds/air.ts`, shared with
+  the styles like it. It stays about 8 dB under the calm music (-40 LUFS at the first volumes), and uses nothing close to a warning of its own style.
 - A slime is a line in `SLIMES` of `app/services/game/styles/slimes/kinds.ts`, put together from the powers all of them
   share, with its colors and its sign in `resources/art/styles/slimes/variants.ts` and its style in `groups.ts`.
 - A family that lives in many styles (`elementals`, `golems`, `ghosts`, `trades`) is a folder of `styles/` without floors: its `groups.ts` says which

@@ -23,6 +23,8 @@ import type { Device } from "./input";
 import type { Page } from "./playthrough";
 import type { Screen } from "./screen";
 
+import { airOf } from "./air/air-mood";
+import { AirPlayer } from "./air/air-player";
 import { Bargain } from "./bargain";
 import { Belongings } from "./belongings";
 import { Bookcase } from "./bookcase";
@@ -108,6 +110,7 @@ export class Play {
 	readonly sounds = new SoundPlayer();
 	readonly soundscape = new Soundscape(this.sounds);
 	readonly music = new MusicPlayer();
+	readonly air = new AirPlayer(this.sounds);
 	readonly effects = new Effects();
 	readonly signs = new MagicSigns();
 	readonly rumble = new Rumble();
@@ -358,12 +361,18 @@ export class Play {
 		};
 	}
 
-	/** Plays what goes with this moment, lower while the game is paused. No fight is heard once an only life ended. */
+	/**
+	 * Plays the music and the air of this moment, lower while the game is paused. No fight is heard once an
+	 * only life ended, and no air under its last scene.
+	 */
 	#playMusic(): void {
-		let { music, run, screens, sounds } = this;
+		let { air, engine, music, run, screens, sounds } = this;
 		let page = { hour: this.sky.hour, isTitle: screens.isOpen(TITLE_ID) };
-		let mood = moodOf(this.engine, run.ending === null ? this.#calm : Infinity, page);
-		music.play(sounds.context, mood, { isPaused: screens.isPaused, signal: this.#page.signal });
+		let mood = moodOf(engine, run.ending === null ? this.#calm : Infinity, page);
+		let how = { isPaused: screens.isPaused, signal: this.#page.signal };
+		music.play(sounds.context, mood, how);
+		let isCovered = page.isTitle || run.ending !== null;
+		air.play(airOf(engine, this.#calm, { isCovered }), how);
 	}
 
 	/** Draws the game, except behind the title, which covers all of it. */

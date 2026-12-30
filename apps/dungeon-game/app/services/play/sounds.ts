@@ -11,6 +11,7 @@ import { renderScore } from "@sdxc/synth";
 
 import type { Recipe } from "./sounds/recipe";
 
+import { air } from "./sounds/air";
 import { company } from "./sounds/company";
 import { everyday } from "./sounds/everyday";
 import { bosses, foes } from "./sounds/foes";
@@ -53,6 +54,7 @@ const recipes = {
 	...styles,
 	...company,
 	...tiamat,
+	...air,
 };
 
 /** The name of a sound. */
@@ -86,6 +88,7 @@ export const SOUND_SETS = {
 	styles: namesOf(styles),
 	company: namesOf(company),
 	tiamat: namesOf(tiamat),
+	air: namesOf(air),
 };
 
 /** How much of the way to its input a one-pole filter goes in each sample. */

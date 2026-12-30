@@ -26,6 +26,11 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Las piezas míticas y las de un conjunto tienen un candado en los mostradores y no se pueden marcar para vender.
 
 Los precios son los mismos.
+## 30 de diciembre de 2026, el sonido de cada lugar
+
+**Nuevo**
+
+- Cada tipo de piso tiene un sonido de fondo, muy bajito, debajo de la música: gotas en [[Las cuevas]], brasas en [[La forja de lo profundo]], viento en [[El inframundo helado]], y así en todos. En una pelea se aparta, para que sigas escuchando los avisos. Sigue el volumen de los sonidos: mirá [[Opciones]].
 
 ## 30 de diciembre de 2026, tesoros más raros
 

@@ -11,7 +11,7 @@ Se abren desde el título o desde el menú de pausa. Se guardan aparte de tu par
 
 | Opción                      | Qué hace                                                                                                                               |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| {{name options.volume}}     | El volumen de los golpes, los pasos y los avisos. En cero no hay ninguno                                                               |
+| {{name options.volume}}     | El volumen de los golpes, los pasos, los avisos y el fondo de cada lugar. En cero no hay ninguno                                       |
 | {{name options.music}}      | El volumen de la música                                                                                                                |
 | {{name options.vibration}}  | El mando vibra cuando te hieren y con cada [[Bloqueo a tiempo\|bloqueo a tiempo]]. Solo ves esta opción con un mando que pueda hacerlo |
 | {{name options.language}}   | Español o inglés. Hasta que elegís, el juego sigue a tu navegador                                                                      |

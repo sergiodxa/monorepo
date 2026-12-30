@@ -28,6 +28,7 @@ import type { Sound } from "./event-sounds";
 import type { SoundPlayer } from "./sound-player";
 import type { SoundName } from "./sounds";
 
+import { detailsOfAir } from "./air/airs";
 import { fellowsOf } from "./company-view";
 import { nearness, soundOf } from "./event-sounds";
 import { detailSounds, hearDetail } from "./render/styles/draw";
@@ -136,6 +137,7 @@ export function soundsFor(game: Game, spells: ReadonlyArray<SpellId> = []): Soun
 		...(isBelow ? FLOOR_SOUNDS : TOWN_SOUNDS),
 		...(game.building === "guild" ? (["company-hired"] as const) : []),
 		...(hasCompany ? COMPANY_SOUNDS : []),
+		...(isBelow ? detailsOfAir(game.room.world?.style ?? "caves") : []),
 	];
 }
 

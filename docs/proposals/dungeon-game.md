@@ -90,6 +90,18 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
   repeated hits do not sound the same.
 - Each stratum has its own music, with more tracks joining in when a fight starts. The slow rhythm
   of the dungeon is heard in it more clearly on deeper floors.
+- Each style of floors has an **air**: a quiet background under the music, such as drops in the caves, embers in the
+  forge or wind in the ice, so a player knows where they are without looking. Similar styles share sounds.
+
+**Proposed**
+
+- An air is one or two beds, which never stop, and small sounds that fall at random moments and places. The beds are
+  noise that keeps changing its level and its speed, so no turn of them is heard twice.
+- It stays about 8 dB under the calm music. In a fight, and before a boss, it drops to a third of that and the small
+  sounds stop, so nothing competes with a warning. It comes back once the fight has been over for a few seconds.
+- No air uses a sound close to a warning of its own style: no whistle in the aerie, no rattle in the catacombs, no
+  bubbles in the lava rivers. Nothing in it beats like a heart or hums.
+- It follows the volume of the sounds, with no control of its own. The town and the title have none.
 
 ### Controls
 
