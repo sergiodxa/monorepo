@@ -129,6 +129,75 @@ export default {
 				"They're lit, on the apple trees. I walked over there last night. Slowly. It was nice.",
 		},
 	},
+	/** The places somebody opens after being helped below. */
+	places: {
+		kitchen: {
+			owner: "Teo",
+			planned:
+				"Teo came back with an idea: he wants to cook. In a few days he will open something in the town.",
+			opened: "Teo has opened a kitchen, in the upper left of the town.",
+			door: {
+				"ready-soon": "Pots, and somebody saying “ow”. It is not open yet.",
+				away: "A note on the door: “Back in a while. I think. Teo”.",
+			},
+			note: "It treats one wound. One dish a day.",
+			eat: "Eat ({$price} coins)",
+			leave: "Not now",
+			eaten: "You ate well. One wound less.",
+			refusals: {
+				whole: "You have no wounds. Teo will keep the dish for when you need it.",
+				eaten: "You already ate today. There will be another dish tomorrow.",
+				"no-coins": "It costs {$price} coins, more than you have. No hurry.",
+			},
+			dishes: {
+				"1": {
+					name: "Lost stew",
+					says: "I made it up below, going in circles. It has everything I had in my backpack, except the backpack.",
+				},
+				"2": {
+					name: "Onion soup",
+					says: "I was a greengrocer's apprentice for two weeks. I cried through both. But I kept the soup.",
+				},
+				"3": {
+					name: "Potato pie",
+					says: "The crust is hard because I was a bricklayer too. Go in from the side.",
+				},
+				"4": {
+					name: "Fish in salt",
+					says: "I was a fisherman for one day. This is the fish. I'm joking. It's today's.",
+				},
+				"5": {
+					name: "Omelette on a sword",
+					says: "Bruno threw me out of the smithy for making this in the forge. Then he asked for another.",
+				},
+				"6": {
+					name: "Staircase lentils",
+					says: "They cook for as long as it takes to climb five floors. I measured it. Not on purpose.",
+				},
+				"7": {
+					name: "Noodles in a knot",
+					says: "When I was a sailor I only learned one knot. This is it.",
+				},
+				"8": {
+					name: "Rice with whatever there is",
+					says: "Today there is pumpkin. Yesterday too. Whoever grows the pumpkins is fond of me.",
+				},
+			},
+		},
+		barber: {
+			planned:
+				"Ulises looks at his hands: they have stopped shaking. He says he can do something with hands like these. In a few days he will open something in the town.",
+			opened: "Ulises has opened a barber's, in the lower left of the town.",
+			door: {
+				"ready-soon": "A pair of scissors, practicing on the air. It is not open yet.",
+				away: "The barber's is closed. Ulises went out, and left a light on.",
+			},
+			title: "Ulises, the barber",
+			note: "He won't take your coins. His hand won't shake either.",
+			keep: "I like it",
+			leave: "Leave it as it was",
+		},
+	},
 	/** What each neighbor says of how a fight was won, once each. */
 	remarks: {
 		"neighbor-1": {

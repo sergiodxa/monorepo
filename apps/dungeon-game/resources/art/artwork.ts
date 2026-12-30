@@ -674,8 +674,10 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 			return picture;
 		},
 		town(look) {
-			let { feast, home, inn, whole } = look;
-			let key = [home, inn, feast?.join("+") ?? "no-feast", whole.join("+")].join("/");
+			let { feast, home, inn, places, whole } = look;
+			let key = [home, inn, feast?.join("+") ?? "no-feast", whole.join("+"), places.join("+")].join(
+				"/",
+			);
 			if (town?.key !== key) town = { picture: assembleTown(streets, seed, look), key };
 			return town.picture;
 		},

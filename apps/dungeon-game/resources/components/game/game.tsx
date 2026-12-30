@@ -26,6 +26,7 @@ import { Notice } from "./notice";
 import { px } from "./pixel-icon";
 import { AIDS_SCREEN } from "./screens/aids";
 import { ARRIVAL_SCREEN } from "./screens/arrival";
+import { BARBER_SCREEN } from "./screens/barber";
 import { BESTIARY_SCREEN } from "./screens/bestiary";
 import { BLESSING_SCREEN } from "./screens/blessing";
 import { CHEAT_FORGE_SCREEN } from "./screens/cheat-forge";
@@ -119,6 +120,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	BLESSING_SCREEN,
 	START_SCREEN,
 	CREATION_SCREEN,
+	BARBER_SCREEN,
 	RUN_SCREEN,
 ];
 

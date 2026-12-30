@@ -170,6 +170,8 @@ export default {
 		shop: "Tienda",
 		bank: "Banco",
 		workshop: "Taller",
+		"house-1": "Cocina",
+		"house-5": "Barbería",
 		dungeon: "Dungeon",
 	},
 	prompts: {
@@ -201,6 +203,8 @@ export default {
 		dungeon: "Entrar al dungeon",
 		talk: "Hablar",
 		counter: "Hablar con {$name}",
+		kitchen: "Preguntar qué hay de comer",
+		barber: "Sentarse a que te corten el pelo",
 		artisans: "Hablar con los artesanos",
 	},
 	notices: {

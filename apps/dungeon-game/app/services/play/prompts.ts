@@ -11,6 +11,7 @@ import type { Game } from "~/app/services/game/engine";
 
 import { wearable } from "~/app/services/game/finds";
 import { isLair } from "~/app/services/game/floor";
+import { HOUSES, isHouse } from "~/app/services/game/neighborhood/places";
 import { needsAlms } from "~/app/services/game/trade";
 
 import { helpableOf } from "./company-view";
@@ -44,6 +45,8 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 		if (building === "bank") {
 			return t("prompts.counter", { name: t("economy.keepers.bank.name") });
 		}
+		if (isHouse(building))
+			return t(building === HOUSES.kitchen ? "prompts.kitchen" : "prompts.barber");
 		if (building === "workshop") return t("prompts.artisans");
 		return building === null || building === "church"
 			? null

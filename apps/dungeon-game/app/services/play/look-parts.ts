@@ -20,6 +20,13 @@ export const LOOK_PARTS = [
 	"cloth",
 ] as const satisfies ReadonlyArray<keyof Look>;
 
+/** The parts a barber can change. */
+export const BARBER_PARTS = [
+	"hair",
+	"hairColor",
+	"beard",
+] as const satisfies ReadonlyArray<LookPart>;
+
 /** One of those parts. */
 export type LookPart = (typeof LOOK_PARTS)[number];
 

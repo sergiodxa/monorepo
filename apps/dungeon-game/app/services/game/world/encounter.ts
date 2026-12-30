@@ -13,6 +13,7 @@ import type { Account } from "../economy/state";
 import type { GuildmateId } from "../guildmates/cast";
 import type { Trace } from "../guildmates/others/state";
 import type { CandidateId } from "../guildmates/stories";
+import type { DishId, NoDish } from "../neighborhood/places";
 import type { KeepsakeId } from "../neighborhood/state";
 import type { Request } from "../requests/state";
 import type { GuestNews } from "../requests/talking";
@@ -77,6 +78,8 @@ export type Encounter =
 	  }
 	/** What a neighbor collects, for the character to say whether they look for it. */
 	| { kind: "keepsake"; set: KeepsakeId }
+	/** The dish of the day at the kitchen, what it costs, and why there is none for the character, if anything. */
+	| { kind: "kitchen"; dish: DishId; price: number; refusal: NoDish | null }
 	/** What somebody met below because of a request says, or whoever was taken to their floor. */
 	| { kind: "met"; request: Request };
 

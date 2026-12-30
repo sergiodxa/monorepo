@@ -13,6 +13,7 @@ import { isEscortReady, joinEscort, partWithEscort } from "../companions/escorts
 import { isAwake } from "../foes";
 import { standingOn } from "../movement";
 import { noteHelped } from "../neighborhood/feast";
+import { planPlace } from "../neighborhood/places";
 import { moveReputation } from "../reputation";
 import { POSTS } from "../town";
 
@@ -113,6 +114,7 @@ export function arriveWithEscort(game: Game): boolean {
 	if (encounter !== null || room.foes.some(isAwake) || !isEscortReady(game)) return false;
 	close(progress, escort);
 	partWithEscort(game);
+	planPlace(game, escort);
 	progress.coins += escort.pay;
 	moveReputation(progress, REQUESTS.reputation);
 	noteHelped(progress, escort.from);

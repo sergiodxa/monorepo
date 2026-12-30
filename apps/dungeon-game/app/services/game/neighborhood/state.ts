@@ -21,6 +21,21 @@ export const KEEPSAKE_IDS = ["bells", "plates", "lamps"] as const;
 /** A set of things of one kind. */
 export type KeepsakeId = (typeof KEEPSAKE_IDS)[number];
 
+/** The places somebody opens in the town. */
+export const PLACE_IDS = ["kitchen", "barber"] as const;
+
+/** One of those places. */
+export type PlaceId = (typeof PLACE_IDS)[number];
+
+/** A place somebody decided to open. */
+export interface TownPlace {
+	id: PlaceId;
+	/** The day it opens. */
+	day: number;
+	/** Whether the character was told that it did. */
+	isTold: boolean;
+}
+
 /** How a fight was won, from what is told first to what is told last. */
 export const MANNERS = ["barely", "unhurt", "together", "quick"] as const;
 
@@ -73,6 +88,9 @@ export interface NeighborhoodProgress {
 	fall: Fall | null;
 	/** The last things people had to say after a fall, the newest last. */
 	consoled: string[];
+	places: TownPlace[];
+	/** The day of the last dish of the kitchen, or 0. */
+	dined: number;
 	/** The stages of the inn already told. */
 	inn: (typeof INN_NEWS)[number][];
 }
@@ -89,6 +107,8 @@ export function newNeighborhood(): NeighborhoodProgress {
 		remarks: [],
 		fall: null,
 		consoled: [],
+		places: [],
+		dined: 0,
 		inn: [],
 	};
 }
@@ -127,6 +147,11 @@ export const NEIGHBORHOOD_SCHEMA = s.defaulted(
 			null,
 		),
 		consoled: s.defaulted(s.array(s.string()), () => []),
+		places: s.defaulted(
+			s.array(s.object({ id: s.enum_(PLACE_IDS), day: WHOLE, isTold: s.boolean() })),
+			() => [],
+		),
+		dined: s.defaulted(WHOLE, 0),
 		inn: s.array(s.enum_(INN_NEWS)),
 	}),
 	newNeighborhood,

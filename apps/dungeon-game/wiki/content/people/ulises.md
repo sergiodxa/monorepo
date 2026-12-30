@@ -18,6 +18,8 @@ Ulises needs two lamps to go down to a cellar, and cannot understand why you go 
 
 Some day Ulises asks you for four lamps that ended up below: see [[Things for the town]].
 
+If you take him to a floor and he gets there safe, he opens a barber's in the town: see [[The kitchen and the barber]].
+
 ## What to learn from Ulises
 
 - [[Bat|Bats]] appear soon and in groups, so do not look at only one of them.

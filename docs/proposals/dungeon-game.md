@@ -2574,6 +2574,8 @@ How the game does three of them, since what they asked for did not fit as writte
   each, in their own voice, said once.
 - After a fall some people, not all, have something to say about it, with an icon over their head that is not the one of
   whoever has a request.
+- Somebody helped below opens a place in a house that stood empty, some days later. Each has one small use of its own
+  and nothing to look after.
 
 **Proposed**
 
@@ -2588,6 +2590,12 @@ How the game does three of them, since what they asked for did not fit as writte
 - After a fall three people at most speak: up to two about what beat the character, with advice that is true in the rules or a
   piece of story, and another with something of their own. The icon is round, blue and with a heart. It goes away once heard or
   after 3 days, and none of the last 30 things said comes back. Nobody gives anything, so falling is never worth it.
+- There are two places, one for each house that stood empty, and both come from requests that already existed. They open
+  3 days after. The doors are shut on the day of a feast and while a request has whoever runs them somewhere else.
+- Teo, once found and told of, opens a kitchen, and nobody asks for him again. It has one dish a day, of eight, that treats
+  one wound for half the price of a healing potion. The bed at home still treats them all for free, at the cost of a day.
+- Ulises, once taken to his floor, opens a barber's. The character changes their hairstyle, the color of their hair and their
+  beard there, for free. The rest of the look is still chosen once, when the character is made.
 
 ### The Guild
 

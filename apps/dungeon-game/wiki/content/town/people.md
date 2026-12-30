@@ -104,7 +104,7 @@ They live here and do not go down on their own, though some days one of them ask
 - [[people/tome|Tomé]], by the well.
 - [[people/ramona|Ramona]], in front of Nina's shop.
 - [[people/pipa|Pipa]], near the clotheslines.
-- [[people/ulises|Ulises]], beside the pond.
+- [[people/ulises|Ulises]], beside the pond, or by the door of [[The kitchen and the barber|the barber's]] once it is open.
 - [[people/berta|Berta]], south of the church.
 - [[people/flora|Flora]], between the Guild and the workshop.
 

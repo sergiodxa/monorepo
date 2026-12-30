@@ -18,6 +18,8 @@ Ulises baja al sótano con dos lámparas, y no entiende que vos bajes por gusto.
 
 Algún día Ulises te pide cuatro faroles que terminaron abajo: mirá [[Cosas para el pueblo]].
 
+Si lo llevás a un piso y llega a salvo, abre una barbería en el pueblo: mirá [[La cocina y la barbería]].
+
 ## Qué aprender de Ulises
 
 - Los [[Murciélago|murciélagos]] aparecen pronto y en grupo, así que no mires a uno solo.

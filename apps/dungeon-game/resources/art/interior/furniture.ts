@@ -207,6 +207,53 @@ function drawArmorStand(): Sketch {
 	return ground(outline(sketch), 16, 58, 13, 4);
 }
 
+/** The chair of a barber, of red leather on an iron foot, seen from behind. */
+function drawBarberChair(): Sketch {
+	let sketch = new Sketch(TILE * 2, TILE);
+	sketch.fill(8, 54, 16, 5, "7").fill(8, 54, 16, 1, "g").fill(14, 44, 4, 10, "6");
+	sketch.fill(3, 34, 26, 10, "4").fill(3, 34, 26, 2, "3");
+	for (let left of [2, 26]) sketch.fill(left, 28, 4, 9, "F").fill(left, 28, 4, 1, "E");
+	sketch.each((x, y) => {
+		if (x < 7 || x > 24 || y < 10 || y > 38 || (y < 12 && (x < 9 || x > 22))) return null;
+		if (y < 13) return "2";
+		return x < 10 || (x - 7) % 6 === 0 ? "3" : "4";
+	});
+	sketch.fill(11, 4, 10, 6, "3").fill(11, 4, 10, 1, "2");
+	return ground(outline(sketch), 16, 59, 12, 4);
+}
+
+/** A mirror in a golden frame. */
+function drawMirror(): Sketch {
+	return new Sketch(TILE, TILE * 2).each((x, y) => {
+		let [across, down] = [(x - 31.5) / 27, (y - 15.5) / 14];
+		let far = Math.hypot(across, down);
+		if (far > 1) return null;
+		if (far > 0.95 || (far > 0.76 && far < 0.8)) return "0";
+		if (far >= 0.8) return down < 0 ? "u" : "v";
+		let glint = (x + y * 1.4) % 40;
+		return glint < 5 || (glint > 9 && glint < 11) ? "g" : "α";
+	});
+}
+
+/** A large pot of stew on its trivet, with what it smells like. */
+function drawPot(): string[] {
+	let sketch = new Sketch();
+	sketch.each((x, y) => {
+		if (y < 13 || y > 28 || Math.hypot((x - 15.5) / 11, (y - 17) / 12) > 1) return null;
+		if (y < 16) return y === 13 ? "6" : "v";
+		return band(
+			(x - 15.5) / 11,
+			[
+				[-0.5, "6"],
+				[0.4, "7"],
+			],
+			"8",
+		);
+	});
+	sketch.fill(2, 17, 3, 3, "7").fill(27, 17, 3, 3, "7").fill(20, 6, 2, 9, "E");
+	return outline(sketch).tile();
+}
+
 /** A loom with cloth on it. */
 function drawLoom(): Sketch {
 	let sketch = new Sketch(TILE * 3, TILE * 2);
@@ -249,9 +296,12 @@ const PIECES: TileSet = {
 	...drawTools().cut("tools"),
 	...drawArmorStand().cut("armor-stand"),
 	...drawLoom().cut("loom"),
+	...drawBarberChair().cut("barber-chair"),
+	...drawMirror().cut("mirror"),
+	stew: drawPot(),
 };
 
-/** Joins every piece that a home, the bank or the workshop can hold. */
+/** Joins every piece that a home or a building made with them can hold. */
 export function createFurniture(): Kit {
 	return joinKits(
 		{

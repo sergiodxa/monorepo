@@ -21,5 +21,6 @@ Después de un golpe perdés el control por {{fight.HURT.stagger}} segundos, y n
 - Descansá en un campamento, que cura {{fight.CAMP.wounds}} herida una vez por viaje. Mirá [[Lugares seguros]].
 - Descansá en el refugio de una zona segura, que las cura todas.
 - Dormí en tu [[Casa|casa]].
+- Comé en la cocina del pueblo, cuando ya abrió. Cura {{neighborhood.KITCHEN.wounds}} herida, una vez por día. Mirá [[La cocina y la barbería]].
 
 Tus enemigos funcionan igual: sus páginas dicen cuántas heridas aguantan y cuánta potencia frena su armadura. Los jefes que cuidan las escaleras tienen en cambio una barra de vida: mirá [[Salas y trampas]].

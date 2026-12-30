@@ -18,6 +18,7 @@ import { GROUND_TILES } from "./ground";
 import { INN_TILES } from "./inn";
 import { KEEPSAKE_TILES } from "./keepsakes";
 import { litTiles } from "./lights";
+import { PLACE_TILES } from "./places";
 import { PROP_TILES } from "./props";
 import { ROCK_TILES } from "./rock";
 import { SERVICE_TILES } from "./services";
@@ -48,6 +49,7 @@ const UNLIT: TileSet = {
 	...INN_TILES,
 	...FEAST_TILES,
 	...KEEPSAKE_TILES,
+	...PLACE_TILES,
 };
 
 /** The tiles of the town, by name, with the ones that show its windows and lamps lit. */

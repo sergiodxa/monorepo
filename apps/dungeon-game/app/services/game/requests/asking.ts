@@ -18,6 +18,7 @@ import { isGuildmate } from "../guildmates/cast";
 import { fateOf } from "../guildmates/lost";
 import { calendarOf, whereabouts } from "../guildmates/whereabouts";
 import { partOf } from "../loot";
+import { hasPlace } from "../neighborhood/places";
 import { nameFor } from "../rivals/names";
 import { canBeRival } from "../rivals/state";
 import { settleTitles } from "../rivals/titles";
@@ -38,6 +39,8 @@ interface Morning {
 	/** The safe zones and cities among those within reach. */
 	havens: ReadonlyArray<number>;
 	speciesAt: (floor: number) => FoeSpecies[];
+	/** Whether Teo has a kitchen to look after, so nobody has to look for him. */
+	isTeoHome: boolean;
 	/** The names somebody already has. */
 	names: string[];
 }
@@ -75,8 +78,9 @@ function havensFor(progress: Progress): number[] {
 /** What a request of a kind is about today, and its floor, or null when no floor within reach has it. */
 function goalFor(
 	tale: Tale,
-	{ floors, havens, names, random, speciesAt }: Morning,
+	morning: Morning,
 ): { floor: number; goal: Exclude<RequestGoal, { kind: "escort" }> } | null {
+	let { floors, havens, names, random, speciesAt } = morning;
 	switch (tale.kind) {
 		case "foe": {
 			let floor = random.pick(floors);
@@ -97,6 +101,8 @@ function goalFor(
 		}
 		case "deliver":
 			return havens.length === 0 ? null : { floor: random.pick(havens), goal: { ...tale } };
+		case "meet":
+			return morning.isTeoHome ? null : { floor: random.pick(floors), goal: { ...tale } };
 		default:
 			return { floor: random.pick(floors), goal: { ...tale } };
 	}
@@ -207,6 +213,7 @@ export function askToday(seed: number, progress: Progress): void {
 		floors: floorsFor(progress),
 		havens: havensFor(progress),
 		speciesAt: speciesIn(seed, progress),
+		isTeoHome: hasPlace(progress, "kitchen"),
 		names,
 	};
 	let { below, town } = askersToday(seed, progress);

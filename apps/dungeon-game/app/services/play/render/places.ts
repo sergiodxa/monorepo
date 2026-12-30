@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { VisitId } from "~/app/services/game/homes";
+import type { CounterId } from "~/app/services/game/homes";
 import type { Fixture, Person, Room, Vector } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
 import type { View } from "~/resources/art/hero";
@@ -23,8 +23,9 @@ import { namesToday } from "~/app/services/game/companions/board";
 import { offersToday } from "~/app/services/game/companions/hiring";
 import { SCREEN, spanOf, TILE, WALL_FOOT } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
-import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
+import { homeRoomOf, hasVisitRoom, keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { fullnessOf } from "~/app/services/game/library";
+import { OWNERS } from "~/app/services/game/neighborhood/places";
 import { lookOf } from "~/app/services/game/neighborhood/town";
 import { noticesToday } from "~/app/services/game/notices";
 import { darknessAt } from "~/app/services/game/time";
@@ -512,19 +513,21 @@ function visitorsOf(brush: Brush, scene: Scene): Standing[] {
 	});
 }
 
-/** Who attends the bank and the workshop, by how far each one stands from the middle of the counter. */
-const VISITS: Readonly<Record<VisitId, ReadonlyArray<{ id: PersonId; step: number }>>> = {
+/** Who attends each building with a counter of its own, by how far each one stands from the middle of the counter. */
+const VISITS: Readonly<Record<CounterId, ReadonlyArray<{ id: PersonId; step: number }>>> = {
 	bank: [{ id: "keeper-bank", step: 0 }],
 	workshop: [
 		{ id: "armorer", step: -26 },
 		{ id: "keeper-smith", step: 0 },
 		{ id: "jeweler", step: 26 },
 	],
+	"house-1": [{ id: OWNERS.kitchen, step: 0 }],
+	"house-5": [{ id: OWNERS.barber, step: 0 }],
 };
 
 /** Whoever stands behind the counter of the building the character is in. */
 function keepersOf({ building, keeper }: Game): (Vector & { id: PersonId })[] {
-	if (building === "bank" || building === "workshop") {
+	if (hasVisitRoom(building)) {
 		let { x, y } = keeperSpotOf(building);
 		return VISITS[building].map(({ id, step }) => ({ id, x: x + step, y }));
 	}

@@ -1,6 +1,6 @@
 /**
- * The screen a new playthrough opens with, the only place where the character's looks are chosen: the
- * character, a list of the parts of its look, and beside it the options of the part the pointer is on. A part
+ * The screen where the character's looks are chosen, all of them for a new playthrough and only some at the
+ * barber's: the character, a list of the parts of its look, and beside it the options of the part the pointer is on. A part
  * opens to choose in it, and going back from it drops whatever was only tried on.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,7 +8,7 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { css, on } from "remix/component";
 
@@ -24,7 +24,7 @@ import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { GameDialog } from "./game-dialog";
 import { MenuHint } from "./hint";
 import { LookOptions, optionName, PartSwatch } from "./look-editor";
-import { Choice, Pointer } from "./menu";
+import { Pointer } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 import { Turntable } from "./turntable";
@@ -36,6 +36,12 @@ namespace CharacterCreation {
 	export interface Props {
 		id: string;
 		t: I18n["t"];
+		title: string;
+		note: string;
+		/** The parts that can be chosen, in the order of the list. */
+		parts: ReadonlyArray<LookPart>;
+		/** The choices that leave the screen, under the list. */
+		children: RemixNode;
 		/** The look the player keeps, and the one they are trying on, if any. */
 		look: Look;
 		tried: Look | null;
@@ -45,8 +51,6 @@ namespace CharacterCreation {
 		isOpen: boolean;
 		/** The side the player turned the character to, or null while it turns on its own on the list. */
 		facing: Facing | null;
-		/** Whether there is a look to go back to from a random one. */
-		hasPast: boolean;
 		/** The device whose buttons the foot shows. */
 		device: Device;
 	}
@@ -73,6 +77,8 @@ namespace PartRow {
 		part: LookPart;
 		/** Whether its options are the ones the pointer is among. */
 		isOpen: boolean;
+		/** Whether the pointer starts on it. */
+		isFirst: boolean;
 		/** The id of the options. */
 		controls: string;
 		t: I18n["t"];
@@ -82,14 +88,14 @@ namespace PartRow {
 /** The row of a part, with its color when it is about one. It stays marked while its options are open. */
 function PartRow(handle: Handle<PartRow.Props>) {
 	return () => {
-		let { controls, isOpen, look, part, t } = handle.props;
+		let { controls, isFirst, isOpen, look, part, t } = handle.props;
 		let label = t(part === "mark" ? "look.details" : `look.${part}`);
 		return (
 			<button
 				type="button"
 				name="intent"
 				value={`${PART_INTENT}${part}`}
-				autofocus={part === LOOK_PARTS[0]}
+				autofocus={isFirst}
 				aria-label={`${label}: ${optionName(t, look, part)}`}
 				aria-expanded={isOpen ? "true" : "false"}
 				aria-controls={controls}
@@ -136,7 +142,21 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 	}
 
 	return () => {
-		let { device, facing, hasPast, id, isOpen, look, part, pictures, t, tried } = handle.props;
+		let {
+			children,
+			device,
+			facing,
+			id,
+			isOpen,
+			look,
+			note,
+			part,
+			parts,
+			pictures,
+			t,
+			title,
+			tried,
+		} = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`} covers>
 				<Panel>
@@ -180,7 +200,7 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 								[NARROW]: { whiteSpace: "normal" },
 							})}
 						>
-							<Heading id={`${id}-title`}>{t("create.title")}</Heading>
+							<Heading id={`${id}-title`}>{title}</Heading>
 						</div>
 						<p
 							id={`${id}-note`}
@@ -193,7 +213,7 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 								[SIDEWAYS]: { gridArea: "title", marginBlockEnd: px(2) },
 							})}
 						>
-							{t("create.note")}
+							{note}
 						</p>
 						<div
 							data-resting
@@ -220,17 +240,19 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 									[SIDEWAYS]: {
 										display: "var(--closed)",
 										gridTemplateColumns: "1fr 1fr",
+										minBlockSize: px(84),
 										columnGap: px(4),
 									},
 								}),
 								on<HTMLDivElement, "pointermove">("pointermove", follow),
 							]}
 						>
-							{LOOK_PARTS.map((one) => (
+							{parts.map((one, index) => (
 								<PartRow
 									key={one}
 									look={look}
 									part={one}
+									isFirst={index === 0}
 									isOpen={isOpen && one === part}
 									controls={`${id}-options`}
 									t={t}
@@ -262,12 +284,7 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 								on<HTMLDivElement, "pointermove">("pointermove", follow),
 							]}
 						>
-							<Choice intent="shuffle">{t("create.random")}</Choice>
-							<Choice intent="restore" isIdle={!hasPast}>
-								{t("create.previous")}
-							</Choice>
-							<Choice intent="begin">{t("create.begin")}</Choice>
-							<Choice intent="back">{t("title.cancel")}</Choice>
+							{children}
 						</div>
 						<div
 							mix={css({

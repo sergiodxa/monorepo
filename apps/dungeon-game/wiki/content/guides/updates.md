@@ -66,6 +66,15 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The last hit of a [[Combos|chain]] moves in its own way with a long sword, a scepter, a heavy sword, a staff or a hammer: the weapon goes back, cuts wide and stops.
 
 Attacks take as long as before, reach as far and hurt as much, and their warnings are the same.
+## 30 December 2026, two new places in the town
+
+**New**
+
+- Two empty houses of the town can open now. Find Teo below for whoever is looking for him, and some days later he opens a kitchen: one dish a day that treats a wound for a few coins. Take [[people/ulises|Ulises]] safely to the floor he asks for, and he opens a barber's. See [[The kitchen and the barber]].
+- At the barber's you can change your hairstyle, the color of your hair and your beard, for free and as often as you like.
+
+If you had already helped them before this update, it counts from the next time.
+
 ## 30 December 2026, a word after a fall
 
 **New**

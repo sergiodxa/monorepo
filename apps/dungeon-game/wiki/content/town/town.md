@@ -17,6 +17,7 @@ The dungeon opens beside a small town that lives from it. Nothing can hurt you h
 - [[The church]]: where you wake up if you [[Falling|fall]], and potions if you cannot pay for them.
 - [[Home]]: sleep, pray and keep your things.
 - [[The inn]]: closed at first. It opens as you bring lost adventurers home.
+- [[The kitchen and the barber]]: two empty houses, until somebody you help below opens them.
 
 ## What to do between trips
 

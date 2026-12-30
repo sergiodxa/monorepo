@@ -1,6 +1,7 @@
 /**
  * The numbers of how the town changes with time: what the inn needs to grow, when there is a feast, how the
- * things somebody collects are spread, what counts as a fight worth a comment, and who talks about a fall.
+ * things somebody collects are spread, what counts as a fight worth a comment, who talks about a fall, and the
+ * places somebody opens.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -55,4 +56,20 @@ export const FALLS = {
 	days: 3,
 	/** How many of the last things said wait before they are said again. */
 	lately: 30,
+} as const;
+
+/** The places somebody opens in the town after being helped below. */
+export const PLACES = {
+	/** The days it takes them to get the house ready. */
+	after: 3,
+} as const;
+
+/** The kitchen. */
+export const KITCHEN = {
+	/** The share of the price of a healing potion that a dish costs. */
+	price: 0.5,
+	/** The wounds a dish treats. */
+	wounds: 1,
+	/** The dishes, by their number, one each day. */
+	dishes: [1, 2, 3, 4, 5, 6, 7, 8],
 } as const;

@@ -137,6 +137,7 @@ import { stepThrown } from "./named/thrown";
 import { powerWith } from "./named/using";
 import { stepWorkings } from "./named/workings";
 import { newsOfFall, rememberFall } from "./neighborhood/falls";
+import { placeIn, placeState } from "./neighborhood/places";
 import { readNotices } from "./notices";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { stepPeople } from "./people";
@@ -204,6 +205,8 @@ export class Game {
 	trading: TradeId | null = null;
 	/** The bank or the workshop the character is at the counter of; the game waits until {@link closeVisit}. */
 	visiting: VisitId | null = null;
+	/** Whether the character sits at the barber's, choosing how their hair is cut. */
+	isGrooming = false;
 	/** What the character practices with in the yard of their home, or null anywhere else. */
 	practice: Practice | null = null;
 	/** The floor of the dungeon the character is on, or 0 outside it. */
@@ -404,6 +407,7 @@ export class Game {
 			this.isAtBoard ||
 			this.isAtNotices ||
 			this.isTaught ||
+			this.isGrooming ||
 			[gate, gift, prayer, reading, trading, visiting, welcome].some((open) => open !== null)
 		);
 	}
@@ -720,6 +724,8 @@ export class Game {
 
 	/** Whether the character can go in through a building's door. */
 	opens(building: BuildingId): boolean {
+		let place = placeIn(building);
+		if (place !== null) return placeState(this.progress, place) === "open";
 		return building === "home" || isInterior(building);
 	}
 
@@ -802,6 +808,11 @@ export class Game {
 	/** Leaves the counter of the bank or the workshop, and lets the game go on. */
 	closeVisit(): void {
 		this.visiting = null;
+	}
+
+	/** Gets up from the chair of the barber, and lets the game go on. */
+	closeBarber(): void {
+		this.isGrooming = false;
 	}
 
 	/** Ends the trade at the counter, and lets the game go on. */

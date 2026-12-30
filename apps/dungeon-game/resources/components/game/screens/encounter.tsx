@@ -24,6 +24,7 @@ import { NAMED } from "~/resources/art/strata/residents";
 import { Conversation } from "../conversation";
 import { HurtMenu } from "../hurt-menu";
 import { KeepsakeMenu } from "../keepsake-menu";
+import { KitchenMenu } from "../kitchen-menu";
 import { LostMenu } from "../lost-menu";
 import { OfferingMenu } from "../offering-menu";
 import { Reader } from "../reader";
@@ -191,6 +192,16 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 			}
 			case "keepsake":
 				return <KeepsakeMenu id={id} t={t} set={current.set} pay={keepsakePay(engine.progress)} />;
+			case "kitchen":
+				return (
+					<KitchenMenu
+						id={id}
+						t={t}
+						dish={current.dish}
+						price={current.price}
+						refusal={current.refusal}
+					/>
+				);
 			case "met": {
 				let { request } = current;
 				let { from, goal, pay } = request;

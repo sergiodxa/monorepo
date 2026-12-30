@@ -9,7 +9,18 @@
 import type { I18n } from "@sdxc/i18n";
 
 /** The places of the town with a name on them. */
-const PLACES = ["home", "guild", "church", "smith", "shop", "bank", "workshop", "dungeon"] as const;
+const PLACES = [
+	"home",
+	"guild",
+	"church",
+	"smith",
+	"shop",
+	"bank",
+	"workshop",
+	"house-1",
+	"house-5",
+	"dungeon",
+] as const;
 
 /** The names of one translator, written once and kept while the language is the same. */
 const WRITTEN = new WeakMap<I18n["t"], Readonly<Record<string, string>>>();

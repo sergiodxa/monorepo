@@ -15,6 +15,7 @@ import type { GameEvent, Speech } from "~/app/services/game/types";
 import { innStage } from "~/app/services/game/inn";
 import { KEEPSAKES } from "~/app/services/game/neighborhood/balance";
 import { COLLECTORS } from "~/app/services/game/neighborhood/keepsakes";
+import { placeIn, placeState } from "~/app/services/game/neighborhood/places";
 
 /** The name of whoever collects a set. */
 export function collectorName(t: I18n["t"], set: KeepsakeId): string {
@@ -59,10 +60,15 @@ function foundText(t: I18n["t"], { found, next, set }: KeepsakeHunt): string {
 /** The words for an event of the town, or null for any other. */
 export function neighborhoodNotice(
 	{ progress }: Pick<Game, "progress">,
-	{ building, coins = 0, keepsakes, kind }: GameEvent,
+	{ building, coins = 0, keepsakes, kind, opens }: GameEvent,
 ): ((t: I18n["t"]) => string) | null {
 	switch (kind) {
 		case "closed": {
+			let shop = placeIn(building);
+			let state = shop === null ? "none" : placeState(progress, shop);
+			if (shop !== null && (state === "ready-soon" || state === "away")) {
+				return (t) => t(`neighborhood.places.${shop}.door.${state}`);
+			}
 			if (building !== "inn") return null;
 			let stage = innStage(progress);
 			return (t) => t(`neighborhood.inn.door.${stage}`);
@@ -82,6 +88,12 @@ export function neighborhoodNotice(
 			return (t) =>
 				t(`neighborhood.keepsakes.${set}.whole`, { coins, from: collectorName(t, set) });
 		}
+		case "place-planned":
+			return opens === undefined ? null : (t) => t(`neighborhood.places.${opens}.planned`);
+		case "place-opened":
+			return opens === undefined ? null : (t) => t(`neighborhood.places.${opens}.opened`);
+		case "dined":
+			return (t) => t("neighborhood.places.kitchen.eaten");
 		default:
 			return null;
 	}

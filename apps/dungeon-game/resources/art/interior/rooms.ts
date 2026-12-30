@@ -1,13 +1,14 @@
 /**
- * The rooms still to come: the home of the character at each stage, the bank and the workshop. Each one
- * says its tiles, its colors, its furniture and where a person can use something in it.
+ * The rooms still to come: the home of the character at each stage, the bank, the workshop, the kitchen
+ * and the barber's. Each one says its tiles, its colors, its furniture and where a person can use
+ * something in it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { HomeStage } from "~/app/services/game/economy/state";
-import type { HomeRoomId, VisitId } from "~/app/services/game/homes";
+import type { CounterId, HomeRoomId } from "~/app/services/game/homes";
 import type { GodId, Side, Vector } from "~/app/services/game/types";
 
 import { ROOM, TILE } from "~/app/services/game/floor";
@@ -26,7 +27,7 @@ import { INTERIOR_PALETTES } from "./colors";
 import { placePiece } from "./layout";
 
 /** The rooms this module furnishes. */
-export type RoomId = HomeRoomId | VisitId;
+export type RoomId = HomeRoomId | CounterId;
 
 /** A piece that hangs or lies: its name and its upper left corner, in tiles. */
 type Flat = readonly [name: string, column: number, row: number];
@@ -69,7 +70,7 @@ function layRunner(from: number): Flat[] {
 }
 
 /** The home or the building whose walls and floor have colors of their own. */
-export type WallsId = Exclude<HomeStage, "room"> | VisitId;
+export type WallsId = Exclude<HomeStage, "room"> | CounterId;
 
 /** The colors of the walls and the floor of each home, the same in all its rooms, and of each building. */
 export const WALLS: Readonly<Record<WallsId, Palette>> = {
@@ -167,6 +168,36 @@ export const WALLS: Readonly<Record<WallsId, Palette>> = {
 		D: "#a07e5c",
 		E: "#745844",
 		G: "#b0906a",
+	},
+	"house-1": {
+		...HOME_PALETTE,
+		a: "#b0744a",
+		b: "#c68a5a",
+		c: "#98623e",
+		d: "#6c442e",
+		e: "#a46a44",
+		f: "#d8a070",
+		A: "#fbe6b4",
+		B: "#f0d498",
+		C: "#e0bc7c",
+		D: "#c0965c",
+		E: "#8a6440",
+		G: "#d0a86c",
+	},
+	"house-5": {
+		...HOME_PALETTE,
+		a: "#8c8494",
+		b: "#a49cac",
+		c: "#787080",
+		d: "#544e60",
+		e: "#827a8a",
+		f: "#bcb4c4",
+		A: "#d8f0e8",
+		B: "#c4e2d8",
+		C: "#aed0c6",
+		D: "#8aaea8",
+		E: "#5e8484",
+		G: "#9cc0b8",
 	},
 };
 
@@ -454,6 +485,45 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		],
 		spots: { counter: { x: 160, y: 104 }, keeper: { x: 160, y: 90 } },
 	},
+	"house-1": {
+		columns: [3, 16],
+		top: 4,
+		flat: [
+			["window", 9, 2.1],
+			["herbs", 7.6, 2.1],
+			["herbs", 11.2, 2.1],
+			["mat-green", 8.5, 7],
+		],
+		standing: [
+			["hearth", 13, 2, 5, 3, 1],
+			["bottles", 3.1, 2, 5, 3, 1],
+			["table", 3.2, 7, 9, 2, 2],
+			["table", 14.6, 7, 9, 2, 2],
+			["sack", 6, 3.4, 5, 1, 1],
+			["barrel", 3, 5, 6, 1, 1],
+		],
+		spots: { counter: { x: 160, y: 104 }, keeper: { x: 160, y: 90 } },
+	},
+	"house-5": {
+		columns: [3, 16],
+		top: 4,
+		flat: [
+			["mirror", 4, 2.3],
+			["mirror", 14, 2.3],
+			["window", 7.2, 2.1],
+			["window", 10.8, 2.1],
+			["lantern-out", 9.5, 2.1],
+			["mat-red", 8.5, 7],
+		],
+		standing: [
+			["barber-chair", 4.5, 4.6, 6, 1, 1],
+			["barber-chair", 14.5, 4.6, 6, 1, 1],
+			["plant", 3.1, 8.6, 10, 1, 1],
+			["plant", 16, 8.6, 10, 1, 1],
+			["bench", 14.6, 6.9, 8, 2, 1],
+		],
+		spots: { counter: { x: 160, y: 104 }, keeper: { x: 160, y: 90 } },
+	},
 };
 
 /** The columns of the far wall of a room of a home where a beam shows; the first home has one in its middle. */
@@ -484,12 +554,35 @@ const COUNTERS = {
 			["ledger", 11],
 		],
 	},
+	"house-1": {
+		cloth: "shop",
+		from: 7,
+		to: 12,
+		goods: [
+			["stew", 7.3],
+			["tray", 11.2],
+		],
+	},
+	"house-5": {
+		cloth: "guild",
+		from: 7,
+		to: 12,
+		goods: [
+			["tray", 7.2],
+			["ledger", 11.2],
+		],
+	},
 } as const;
 
 /** The row the front of a counter ends on. */
 const COUNTER_FOOT = 7;
 
-/** The counter of the bank or the workshop, with bars over the bank's. */
+/** Whether a room has one of those counters. */
+function hasCounter(id: RoomId): id is keyof typeof COUNTERS {
+	return id in COUNTERS;
+}
+
+/** The counter of a building, with bars over the bank's. */
 function placeCounter(id: keyof typeof COUNTERS, sheet: TileSet): Furniture {
 	let { cloth, from, goods, to } = COUNTERS[id];
 	let tiles = Array.from({ length: to - from + 1 }, (_, index) =>
@@ -556,7 +649,7 @@ function tilesOf(id: RoomId): string[] {
 		fill(Math.round(column), foot, width, depth);
 	if (spots.statue !== undefined) fill(9, top + 1, 2, 1);
 	for (let side of OPENINGS[id] ?? []) open(rows, side, columns);
-	if (id === "bank" || id === "workshop") {
+	if (hasCounter(id)) {
 		let { from, to } = COUNTERS[id];
 		fill(from, COUNTER_FOOT, to - from + 1, COUNTER_FOOT - top);
 	}
@@ -601,7 +694,7 @@ export function furnishRoom(id: RoomId, sheet: TileSet): FurnishedRoom {
 			foot: foot * TILE,
 			tiles: placePiece(name, column, row, sheet),
 		}));
-	if (id === "bank" || id === "workshop") pieces.push(placeCounter(id, sheet));
+	if (hasCounter(id)) pieces.push(placeCounter(id, sheet));
 	let candles = standing
 		.filter(([name]) => name === "candles")
 		.flatMap(([, column, row, foot]) =>

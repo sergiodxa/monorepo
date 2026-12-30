@@ -104,6 +104,7 @@ const SAVED_AFTER: ReadonlyArray<GameEvent["kind"]> = [
 	"request-failed",
 	"feasted",
 	"keepsakes-whole",
+	"dined",
 ];
 
 /** The ones that save it below too, where a save is otherwise up to the player: what a city offers for the night. */

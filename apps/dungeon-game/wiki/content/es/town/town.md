@@ -18,6 +18,7 @@ La mazmorra se abre al lado de un pueblo chico que vive de ella. Acá nada te pu
 - [[La iglesia]]: donde te despertás si te [[Caer|caés]], y pociones si no podés pagarlas.
 - [[Casa]]: dormir, rezar y guardar tus cosas.
 - [[La posada]]: al principio está cerrada. Abre a medida que traés a salvo a los aventureros perdidos.
+- [[La cocina y la barbería]]: dos casas vacías, hasta que las abre alguien que ayudaste abajo.
 
 ## Qué hacer entre viajes
 

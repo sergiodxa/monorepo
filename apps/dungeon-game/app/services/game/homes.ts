@@ -8,7 +8,7 @@
  */
 
 import type { HomeStage } from "./economy/state";
-import type { Room, Side, Vector } from "./types";
+import type { BuildingId, HouseId, Room, Side, Vector } from "./types";
 
 import { createHome, HOME_DOOR, ROOM, SIDES, STEPS, TILE } from "./floor";
 import { standingOn } from "./movement";
@@ -16,6 +16,9 @@ import { HOME_SPOT } from "./start";
 
 /** The buildings of the town with a counter and a screen of their own. */
 export type VisitId = "bank" | "workshop";
+
+/** The buildings with a counter whose inside is made here. */
+export type CounterId = VisitId | HouseId;
 
 /** Every room of the homes after the borrowed one, whose first room is named after its home. */
 export type HomeRoomId =
@@ -218,8 +221,8 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 	],
 };
 
-/** The bank and the workshop. */
-const VISIT_ROOMS: Readonly<Record<VisitId, VisitRoom>> = {
+/** The bank, the workshop, and the kitchen and the barber's in their houses. */
+const VISIT_ROOMS: Readonly<Record<CounterId, VisitRoom>> = {
 	bank: {
 		rows: [
 			"###xxxxxxxxxxxxxx###",
@@ -240,6 +243,30 @@ const VISIT_ROOMS: Readonly<Record<VisitId, VisitRoom>> = {
 			"###..........xx..###",
 			"###.............x###",
 			"###xxxx........xx###",
+		],
+		counter: { x: 160, y: 104 },
+		keeper: { x: 160, y: 90 },
+	},
+	"house-1": {
+		rows: [
+			"###xxxxxxxxxxxxx.###",
+			"###x...xxxxxx....###",
+			"###....xxxxxx....###",
+			"###xx..........xx###",
+			"###xx..........xx###",
+			"###..............###",
+		],
+		counter: { x: 160, y: 104 },
+		keeper: { x: 160, y: 90 },
+	},
+	"house-5": {
+		rows: [
+			"###....xxxxxx....###",
+			"###..x.xxxxxx..x.###",
+			"###....xxxxxx....###",
+			"###............xx###",
+			"###..............###",
+			"###x............x###",
 		],
 		counter: { x: 160, y: 104 },
 		keeper: { x: 160, y: 90 },
@@ -269,7 +296,7 @@ function tilesWith(rows: ReadonlyArray<string>, doors: Room["doors"] = {}): stri
 /** A building of one room, with a door to the street. */
 function roomWith(
 	rows: ReadonlyArray<string>,
-	building: "home" | VisitId,
+	building: "home" | CounterId,
 	fixtures: Room["fixtures"],
 ): Room {
 	return {
@@ -361,13 +388,18 @@ export function openingOf({ tiles }: Room, side: Side): Vector {
 		: { x: along, y: y < 0 ? 0 : rows * TILE };
 }
 
-/** The inside of the bank or of the workshop: its counter, and the door back to the street. */
-export function createVisitRoom(building: VisitId): Room {
+/** Whether a building is one of the ones whose inside is made here. */
+export function hasVisitRoom(building: BuildingId | null): building is CounterId {
+	return building !== null && building in VISIT_ROOMS;
+}
+
+/** The inside of one of those buildings: its counter, and the door back to the street. */
+export function createVisitRoom(building: CounterId): Room {
 	let { counter, rows } = VISIT_ROOMS[building];
 	return roomWith(rows, building, [{ kind: "counter", building, ...counter }]);
 }
 
-/** Where the one who attends the bank or the workshop stands, behind the counter. */
-export function keeperSpotOf(building: VisitId): Vector {
+/** Where whoever attends one of those buildings stands, behind the counter. */
+export function keeperSpotOf(building: CounterId): Vector {
 	return VISIT_ROOMS[building].keeper;
 }

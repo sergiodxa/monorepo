@@ -35,7 +35,7 @@ export const START_ID = "new-game";
 /** The dialog that creates a character. */
 export const CREATION_ID = "character-creation";
 
-/** A character being created. */
+/** A character being created, or having their hair done. */
 interface Draft {
 	/** The look the player keeps, which the game begins with. */
 	look: Look;
@@ -51,6 +51,8 @@ interface Draft {
 	facing: Facing | null;
 	/** The looks that random ones took the place of, the last one at the end. */
 	past: ReadonlyArray<Look>;
+	/** Whether it is the character of the playthrough, in the chair of the barber and in their own clothes. */
+	isSeated: boolean;
 }
 
 /** The entrance of one page. */
@@ -132,6 +134,7 @@ export class Entrance {
 			isOpen: false,
 			facing: null,
 			past: [],
+			isSeated: false,
 		};
 		await this.#play.update();
 		return true;
@@ -172,9 +175,48 @@ export class Entrance {
 		let look = this.draft.tried ?? this.draft.look;
 		if (isSameLook(look, this.#drawn)) return;
 		this.#drawn = look;
-		let pictures = await this.#play.dresser.dress(() => createStand(look));
+		let pictures = await this.#picture(look, this.draft.isSeated);
 		if (pictures === null || this.draft === null) return;
 		this.draft = { ...this.draft, pictures };
+		void this.#play.update();
+	}
+
+	/** Draws a look: by itself for somebody new, and in what they wear for the character of the playthrough. */
+	async #picture(look: Look, isSeated: boolean): Promise<StandPictures | null> {
+		let { dresser, playthrough } = this.#play;
+		if (!isSeated) return await dresser.dress(() => createStand(look));
+		return playthrough.picturesOf(await dresser.dress(() => playthrough.dress(look)));
+	}
+
+	/** Sits the character of the playthrough in the chair of the barber, as they are. */
+	sit(): void {
+		let { look, pictures } = this.#play.playthrough;
+		if (pictures === null) return;
+		this.#drawn = look;
+		this.draft = {
+			look,
+			tried: null,
+			pictures,
+			part: "hair",
+			isOpen: false,
+			facing: null,
+			past: [],
+			isSeated: true,
+		};
+	}
+
+	/** Keeps the hair and the beard just chosen, saves them, and has the game draw them as soon as it can. */
+	async keepCut(): Promise<void> {
+		if (this.draft === null) return;
+		let { look } = this.draft;
+		let { dresser, playthrough } = this.#play;
+		this.forget();
+		if (isSameLook(look, playthrough.look)) return;
+		playthrough.look = look;
+		playthrough.save();
+		let wardrobe = await dresser.dress(() => playthrough.dress(look));
+		if (wardrobe === null || playthrough.look !== look) return;
+		playthrough.wardrobe = wardrobe;
 		void this.#play.update();
 	}
 

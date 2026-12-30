@@ -123,6 +123,75 @@ export default {
 			thanks: "Ya están prendidas en los manzanos. Anoche caminé hasta ahí. Despacio. Fue lindo.",
 		},
 	},
+	/** The places somebody opens after being helped below. */
+	places: {
+		kitchen: {
+			owner: "Teo",
+			planned:
+				"Teo volvió con una idea: quiere cocinar. En unos días va a abrir algo en el pueblo.",
+			opened: "Teo abrió una cocina, arriba a la izquierda del pueblo.",
+			door: {
+				"ready-soon": "Se oyen ollas y un «ay». Todavía no abrió.",
+				away: "Un papel en la puerta: «Vuelvo en un rato. Creo. Teo».",
+			},
+			note: "Cura una herida. Un plato por día.",
+			eat: "Comer ({$price} monedas)",
+			leave: "Ahora no",
+			eaten: "Comiste bien. Una herida menos.",
+			refusals: {
+				whole: "No tenés ninguna herida. Teo te guarda el plato para cuando te haga falta.",
+				eaten: "Ya comiste hoy. Mañana hay otro plato.",
+				"no-coins": "Cuesta {$price} monedas y no te alcanza. Hoy no tenés que apurarte.",
+			},
+			dishes: {
+				"1": {
+					name: "Guiso perdido",
+					says: "Lo inventé abajo, dando vueltas. Lleva todo lo que tenía en la mochila, menos la mochila.",
+				},
+				"2": {
+					name: "Sopa de cebolla",
+					says: "Fui aprendiz de verdulero dos semanas. Lloré las dos. Pero la sopa me quedó.",
+				},
+				"3": {
+					name: "Pastel de papas",
+					says: "La costra es dura porque también fui albañil. Entrale por el costado.",
+				},
+				"4": {
+					name: "Pescado a la sal",
+					says: "Fui pescador un día. Este es el pescado. Es broma. Es de hoy.",
+				},
+				"5": {
+					name: "Tortilla a la espada",
+					says: "Bruno me echó de la herrería por hacer esto en la fragua. Después pidió otra.",
+				},
+				"6": {
+					name: "Lentejas de escalera",
+					says: "Se cocinan lo que se tarda en subir cinco pisos. Lo medí. Sin querer.",
+				},
+				"7": {
+					name: "Fideos con nudo",
+					says: "Cuando fui marinero solo aprendí un nudo. Es este.",
+				},
+				"8": {
+					name: "Arroz con lo que hay",
+					says: "Hoy hay zapallo. Ayer también. La persona de los zapallos me tiene cariño.",
+				},
+			},
+		},
+		barber: {
+			planned:
+				"Ulises se mira las manos: ya no le tiemblan. Dice que con esas manos puede hacer algo. En unos días va a abrir algo en el pueblo.",
+			opened: "Ulises abrió una barbería, abajo a la izquierda del pueblo.",
+			door: {
+				"ready-soon": "Se oyen unas tijeras que practican en el aire. Todavía no abrió.",
+				away: "La barbería está cerrada. Ulises salió, y dejó una luz prendida.",
+			},
+			title: "La barbería de Ulises",
+			note: "No te cobra. Tampoco le tiembla la mano.",
+			keep: "Me gusta así",
+			leave: "Dejarlo como estaba",
+		},
+	},
 	/** What each neighbor says of how a fight was won, once each. */
 	remarks: {
 		"neighbor-1": {

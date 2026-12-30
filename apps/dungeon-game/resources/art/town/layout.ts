@@ -34,6 +34,7 @@ import { CORNERS, TOWN_VARIANTS } from "./ground";
 import { layLot, layYard } from "./homes";
 import { layInn } from "./inn";
 import { layKeepsakes } from "./keepsakes";
+import { layPlace } from "./places";
 import { ROCK_REPEAT } from "./rock";
 import { WALL_VARIANTS } from "./wall";
 
@@ -521,7 +522,12 @@ function isUntouched(map: Ground, column: number, row: number): boolean {
 }
 
 /** The town before anything in it has changed. */
-const PLAIN_LOOK: Omit<TownLook, "home"> = { inn: "closed", feast: null, whole: [] };
+const PLAIN_LOOK: Omit<TownLook, "home"> = {
+	inn: "closed",
+	feast: null,
+	whole: [],
+	places: [],
+};
 
 /**
  * Lays out the whole town with one of the homes, always the same one for a playthrough. What is away
@@ -530,7 +536,7 @@ const PLAIN_LOOK: Omit<TownLook, "home"> = { inn: "closed", feast: null, whole: 
 export function layTown(
 	seed: number,
 	stage: HomeStage = "room",
-	{ feast, inn, whole }: Omit<TownLook, "home"> = PLAIN_LOOK,
+	{ feast, inn, places, whole }: Omit<TownLook, "home"> = PLAIN_LOOK,
 ): TownLayout {
 	let { buildings, ground: map, lot, props } = townMap(stage, feast !== null);
 	let random = createRandom(seed).derive("town");
@@ -568,6 +574,7 @@ export function layTown(
 		}
 	}
 	if (feast !== null) layout.stands.push(...layFeast(feast));
+	for (let place of places) layout.stands.push(layPlace(place));
 	layout.stands.push(...layKeepsakes(whole, props));
 	layout.stands.sort((a, b) => a.foot - b.foot);
 	return layout;

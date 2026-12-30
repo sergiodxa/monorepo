@@ -44,6 +44,7 @@ import { takenIn } from "./named/having";
 import { eased } from "./named/named";
 import { eat, seatsOf } from "./neighborhood/feast";
 import { answerKeepsake, keepsakesIn, takeKeepsake } from "./neighborhood/keepsakes";
+import { dine, isHouse, visitPlace } from "./neighborhood/places";
 import { noteDeed, watchBout } from "./neighborhood/remarks";
 import { giveItem, leaveGems, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
@@ -352,6 +353,10 @@ function search(game: Game, fixture: WorldFixture): void {
 export function openCounter(game: Game): void {
 	let { building, progress } = game;
 	if (building === null || building === "church") return;
+	if (isHouse(building)) {
+		visitPlace(game, building);
+		return;
+	}
 	if (building === "bank" || building === "workshop") {
 		game.visiting = building;
 		return;
@@ -390,6 +395,11 @@ export function answer(game: Game, by: EncounterAnswer): void {
 	}
 	if (before.kind === "keepsake") {
 		answerKeepsake(game, by === "accept");
+		return;
+	}
+	if (before.kind === "kitchen") {
+		if (by === "accept") dine(game);
+		else game.encounter = null;
 		return;
 	}
 	let { hero, progress } = game;

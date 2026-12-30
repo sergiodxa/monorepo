@@ -13,6 +13,7 @@ import type { Grid } from "~/resources/art/sprite";
 
 import { STEPS } from "~/app/services/game/floor";
 import { openingOf, sideTowards } from "~/app/services/game/homes";
+import { placeIn, placesOpened } from "~/app/services/game/neighborhood/places";
 import { snap } from "~/resources/art/sprite";
 
 import { widthOf, write } from "../lettering";
@@ -24,6 +25,9 @@ const HANGS = 47;
 
 /** How high over the threshold of the dungeon its board hangs, on the stone of the arch. */
 const HANGS_AT_DUNGEON = 58;
+
+/** How high over its threshold the board of the kitchen hangs, over the plates on the wall of that house. */
+const HANGS_AT_KITCHEN = 65;
 
 /** The highest place in the window for the middle of a board, right under the status, in units. */
 const BOARD_TOP = 41;
@@ -88,11 +92,16 @@ function drawBoard(
  */
 export function drawBoards({ context }: Brush, { game, names }: Scene, origin: Vector): void {
 	if (game.place !== "town") return;
+	let opened = placesOpened(game.progress);
 	for (let { building, kind, x, y } of game.room.fixtures) {
 		let id = kind === "dungeon" ? "dungeon" : building;
 		let name = id === undefined ? undefined : names[id];
+		let shop = placeIn(building);
+		if (shop !== null && !opened.includes(shop)) continue;
 		if (name === undefined) continue;
-		let hangs = kind === "dungeon" ? HANGS_AT_DUNGEON : HANGS;
+		let hangs = HANGS;
+		if (kind === "dungeon") hangs = HANGS_AT_DUNGEON;
+		if (shop === "kitchen") hangs = HANGS_AT_KITCHEN;
 		let height = Math.min(y - DOOR, Math.max(y - hangs, BOARD_TOP - origin.y));
 		drawBoard(context, name, { x, y: height }, id === "home");
 	}

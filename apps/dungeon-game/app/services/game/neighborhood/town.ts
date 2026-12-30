@@ -16,9 +16,10 @@ import { standingOn } from "../movement";
 import { escortOf } from "../requests/escorts";
 import { BUILDINGS, POSTS } from "../town";
 
-import type { KeepsakeId } from "./state";
+import type { KeepsakeId, PlaceId } from "./state";
 
 import { hostsOf, isFeast } from "./feast";
+import { HOUSES, OWNERS, placesOpened, placeState } from "./places";
 import { INNKEEPER } from "./sayings";
 import { FEAST_PLACES } from "./square";
 
@@ -30,6 +31,8 @@ export interface TownLook {
 	feast: ReadonlyArray<Townsperson> | null;
 	/** The sets in sight. */
 	whole: ReadonlyArray<KeepsakeId>;
+	/** The places somebody opened. */
+	places: ReadonlyArray<PlaceId>;
 }
 
 /** The look of the town the character is in. */
@@ -39,6 +42,7 @@ export function lookOf({ progress, room }: { progress: Progress; room: Room }): 
 		inn: innStage(progress),
 		feast: room.isFeast === true ? hostsOf(progress) : null,
 		whole: progress.neighborhood.whole,
+		places: placesOpened(progress),
 	};
 }
 
@@ -65,6 +69,16 @@ function closestTo(people: ReadonlyArray<Person>, { column, row }: typeof DOOR):
 	return people.filter(({ id }) => id.startsWith("adventurer-")).sort((a, b) => away(a) - away(b));
 }
 
+/** Where the barber waits for somebody to come in, from the door of the shop, in tiles. */
+const AT_THE_SHOP = { x: 2, y: 1 } as const;
+
+/** Where the barber spends a day the shop is open, or null on any other. */
+function besideTheShop(progress: Progress): Vector | null {
+	if (placeState(progress, "barber") !== "open") return null;
+	let { door, row, rows } = BUILDINGS.find(({ id }) => id === HOUSES.barber)!;
+	return standingOn(door + AT_THE_SHOP.x, row + rows - 1 + AT_THE_SHOP.y);
+}
+
 /** Where today has people away from their own corner. */
 function placesToday(
 	people: ReadonlyArray<Person>,
@@ -80,6 +94,8 @@ function placesToday(
 		}
 		return places;
 	}
+	let shop = besideTheShop(progress);
+	if (shop !== null) places.set(OWNERS.barber, shop);
 	let count = VISITORS[innStage(progress)];
 	if (count === 0) return places;
 	let innkeeper = people.filter(({ id }) => id === INNKEEPER);

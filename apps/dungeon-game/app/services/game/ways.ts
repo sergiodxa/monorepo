@@ -58,11 +58,12 @@ import { meetFighter } from "./guildmates/others/fighting";
 import { comeBack } from "./guildmates/others/meeting";
 import { placeOthers } from "./guildmates/others/placing";
 import { calendarOf } from "./guildmates/whereabouts";
-import { createHomeOf, createVisitRoom, stageOf } from "./homes";
+import { createHomeOf, createVisitRoom, hasVisitRoom, stageOf } from "./homes";
 import { placeLife } from "./life/placing";
 import { scarceFor } from "./life/wild";
 import { settleLuck } from "./luck";
 import { isFeast } from "./neighborhood/feast";
+import { tellPlaces } from "./neighborhood/places";
 import { settlePlaces } from "./neighborhood/town";
 import { isLoot, isSmall } from "./pack";
 import { createPeople } from "./people";
@@ -97,9 +98,11 @@ const INTERIORS: ReadonlySet<BuildingId | undefined> = new Set<BuildingId>([
 	"church",
 	"bank",
 	"workshop",
+	"house-1",
+	"house-5",
 ]);
 
-/** Whether the character can go inside a building of the town, besides their home. */
+/** Whether a building of the town has an inside, besides their home. The door may still be shut today. */
 export function isInterior(building: BuildingId | undefined): building is InteriorId {
 	return INTERIORS.has(building);
 }
@@ -225,7 +228,7 @@ export class Ways {
 		let { building } = door;
 		if (game.place !== "town") this.goToTown(building!);
 		else if (building === "home") this.goHome();
-		else if (isInterior(building)) this.goInside(building);
+		else if (isInterior(building) && game.opens(building)) this.goInside(building);
 		else {
 			game.emit("closed", door, { building: door.building });
 			return;
@@ -529,6 +532,7 @@ export class Ways {
 		placeTraveler(people, game.progress, { isAtOnce: true });
 		game.people = [...strollers, ...waitingOutside(game)];
 		if (room.isFeast === true && from === "home") game.emit("feast", game.hero);
+		tellPlaces(game);
 		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
 		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
 	}
@@ -545,7 +549,7 @@ export class Ways {
 			let { day } = game.progress;
 			let calendar = calendarOf(game.seed, game.progress);
 			game.people = createWorshippers(game.seed, day, calendar);
-		} else if (building === "bank" || building === "workshop") {
+		} else if (hasVisitRoom(building)) {
 			this.#leaveDungeon(createVisitRoom(building));
 		} else {
 			game.keeper = createKeeper(building);

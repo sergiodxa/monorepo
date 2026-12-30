@@ -21,6 +21,7 @@ import { RUN_ID } from "~/app/services/play/run";
 
 import { CharacterCreation, PART_INTENT } from "../character-creation";
 import { KEEP_INTENT, LIST_INTENT } from "../look-editor";
+import { Choice } from "../menu";
 import { SIDES } from "../turntable";
 
 /** Shows the character being created, while there is one. */
@@ -28,11 +29,15 @@ export function CreationView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
 		let { draft } = play.entrance;
-		if (draft === null) return null;
+		if (draft === null || draft.isSeated) return null;
+		let { t } = play;
 		return (
 			<CharacterCreation
 				id={id}
-				t={play.t}
+				t={t}
+				title={t("create.title")}
+				note={t("create.note")}
+				parts={LOOK_PARTS}
 				look={draft.look}
 				tried={draft.tried}
 				pictures={draft.pictures}
@@ -40,8 +45,14 @@ export function CreationView(handle: Handle<ScreenProps>) {
 				isOpen={draft.isOpen}
 				facing={draft.facing}
 				device={play.overlay.shown.device}
-				hasPast={draft.past.length > 0}
-			/>
+			>
+				<Choice intent="shuffle">{t("create.random")}</Choice>
+				<Choice intent="restore" isIdle={draft.past.length === 0}>
+					{t("create.previous")}
+				</Choice>
+				<Choice intent="begin">{t("create.begin")}</Choice>
+				<Choice intent="back">{t("title.cancel")}</Choice>
+			</CharacterCreation>
 		);
 	};
 }
@@ -54,7 +65,7 @@ async function openPart(play: Play, part: LookPart): Promise<void> {
 }
 
 /** Goes back to the row of the part that is open, answering whether one was. */
-function closePart(play: Play): boolean {
+export function closePart(play: Play): boolean {
 	let { draft } = play.entrance;
 	if (draft === null || !draft.isOpen) return false;
 	let { part } = draft;
@@ -64,7 +75,7 @@ function closePart(play: Play): boolean {
 }
 
 /** Follows the pointer: an option is tried on, and the rest of what is beside the list tries on nothing. */
-function followPointer({ entrance }: Play, control: Control): void {
+export function followPointer({ entrance }: Play, control: Control): void {
 	if (entrance.draft === null || control.name === "facing") return;
 	let part = partNamed(control.dataset.part);
 	if (part !== null) void entrance.tryOn(part, control.dataset.value ?? null);
@@ -97,6 +108,13 @@ function flip(entrance: Entrance, name: string): void {
 	void entrance.change(pickLook(look, name, look[name as keyof Look] !== true));
 }
 
+/** Turns the character to a side, or puts one of the details on or off. */
+export function changeField({ entrance }: Play, field: HTMLInputElement): void {
+	let side = SIDES.find((one) => field.name === "facing" && one === field.value);
+	if (side !== undefined) entrance.turn(side);
+	else if (field.type === "checkbox") flip(entrance, field.name);
+}
+
 /** The creation of a character. */
 export const CREATION_SCREEN: Screen = {
 	id: CREATION_ID,
@@ -104,11 +122,7 @@ export const CREATION_SCREEN: Screen = {
 	stepBack: closePart,
 	left: ({ entrance }) => entrance.forget(),
 	point: followPointer,
-	change: ({ entrance }, field) => {
-		let side = SIDES.find((one) => field.name === "facing" && one === field.value);
-		if (side !== undefined) entrance.turn(side);
-		else if (field.type === "checkbox") flip(entrance, field.name);
-	},
+	change: changeField,
 	intents: {
 		...Object.fromEntries(
 			LOOK_PARTS.map((part) => [PART_INTENT + part, (play: Play) => void openPart(play, part)]),

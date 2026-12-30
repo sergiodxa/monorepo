@@ -134,6 +134,9 @@ ones say how the game does it today, which playtesting may still change.
 - What changes in the town with time is in `app/services/game/neighborhood/` (the feast, the sets neighbors collect, what they say of a fight and of a fall) and
   `inn.ts`, where whatever brings an adventurer home safe calls `thankInn`. Whoever helps somebody of the town calls `noteHelped`, so they bring something
   to the next feast. `lookOf` in `neighborhood/town.ts` is everything the picture of the town depends on, and `settlePlaces` says who stands away from their corner.
+- A place somebody opens in the town is its id at the end of `PLACE_IDS` (`neighborhood/state.ts`), its house and who runs it in `neighborhood/places.ts`
+  (`planPlace` promises it when the request about them ends, `visitPlace` is its counter), its front in `resources/art/town/places.ts`, its room in `VISIT_ROOMS`
+  and in `PLANS` of `interior/rooms.ts`, and its texts under `places` in both languages. It needs a house that stands empty, and `game.opens` says whether its door is.
 - What somebody says after a fall is a line in `FALL_WORDS` of `neighborhood/falls.ts` (who, and what beat the character) and its text under the same name in both
   languages. Advice has to be true: what it is about goes in `FALL_FOES`, and `falls.test.ts` checks it against the rules.
 - `balance.ts` holds every number that changes how a fight feels.

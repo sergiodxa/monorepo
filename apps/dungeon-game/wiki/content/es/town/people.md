@@ -104,7 +104,7 @@ Viven acá y no bajan por su cuenta, aunque algunos días alguien te pide [[Trab
 - [[people/tome|Tomé]], junto al pozo.
 - [[people/ramona|Ramona]], frente a la tienda de Nina.
 - [[people/pipa|Pipa]], cerca de los tendederos.
-- [[people/ulises|Ulises]], al lado de la laguna.
+- [[people/ulises|Ulises]], al lado de la laguna, o en la puerta de [[La cocina y la barbería|la barbería]] cuando ya abrió.
 - [[people/berta|Berta]], al sur de la iglesia.
 - [[people/flora|Flora]], entre el Gremio y el taller.
 

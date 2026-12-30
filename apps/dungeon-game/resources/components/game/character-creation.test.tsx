@@ -19,6 +19,7 @@ import { LANGUAGES, translatorFor } from "~/app/services/play/language";
 import { LOOK_PARTS, pickLook } from "~/app/services/play/look-parts";
 
 import { CharacterCreation } from "./character-creation";
+import { Choice } from "./menu";
 
 const LOOK: Look = {
 	...PLAIN,
@@ -43,19 +44,29 @@ interface Shown {
 /** The page as it is written. */
 function write(shown: Shown = {}): Promise<string> {
 	let { device = "gamepad", isOpen = false, language = "en", look = LOOK, part = "hair" } = shown;
+	let t = translatorFor(language);
 	return renderToString(
 		<CharacterCreation
 			id="creation"
-			t={translatorFor(language)}
+			t={t}
+			title={t("create.title")}
+			note={t("create.note")}
+			parts={LOOK_PARTS}
 			look={look}
 			tried={shown.tried ?? null}
 			pictures={{} as StandPictures}
 			part={part}
 			isOpen={isOpen}
 			facing={null}
-			hasPast={false}
 			device={device}
-		/>,
+		>
+			<Choice intent="shuffle">{t("create.random")}</Choice>
+			<Choice intent="restore" isIdle>
+				{t("create.previous")}
+			</Choice>
+			<Choice intent="begin">{t("create.begin")}</Choice>
+			<Choice intent="back">{t("title.cancel")}</Choice>
+		</CharacterCreation>,
 	);
 }
 

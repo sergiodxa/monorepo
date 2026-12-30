@@ -8,13 +8,19 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { VisitId } from "~/app/services/game/homes";
+import type { CounterId } from "~/app/services/game/homes";
 import type { Side } from "~/app/services/game/types";
 
 import { LIBRARY } from "~/app/services/game/balance";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { TILE } from "~/app/services/game/floor";
-import { createHomeOf, createVisitRoom, homeRoomOf, keeperSpotOf } from "~/app/services/game/homes";
+import {
+	createHomeOf,
+	createVisitRoom,
+	hasVisitRoom,
+	homeRoomOf,
+	keeperSpotOf,
+} from "~/app/services/game/homes";
 
 import { layRoom } from "../layout";
 import { HOME_TILES } from "../tiles";
@@ -34,9 +40,14 @@ const CHAMBERS = new Map(
 	}),
 );
 
+/** Whether a room is the inside of a building that opens for its counter. */
+function isVisit(id: RoomId): id is CounterId {
+	return hasVisitRoom(id as CounterId);
+}
+
 /** The room the rules walk through under a furnished one. */
 function roomUnder(id: RoomId) {
-	return id === "bank" || id === "workshop" ? createVisitRoom(id) : CHAMBERS.get(id)!;
+	return isVisit(id) ? createVisitRoom(id) : CHAMBERS.get(id)!;
 }
 
 /** Every place a person reaches from a tile, as column and row. */
@@ -61,7 +72,9 @@ test("the sheet of furniture has whole tiles and a color for each key", () => {
 });
 
 test("every room of every home is furnished, and nothing else is", () => {
-	expect([...CHAMBERS.keys(), "bank", "workshop"].sort()).toEqual([...ROOM_IDS].sort());
+	expect([...CHAMBERS.keys(), "bank", "workshop", "house-1", "house-5"].sort()).toEqual(
+		[...ROOM_IDS].sort(),
+	);
 });
 
 describe.each(ROOM_IDS)("%s", (id: RoomId) => {
@@ -92,7 +105,7 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 	});
 
 	test("shows its beams whole, with nothing before them", () => {
-		if (id === "bank" || id === "workshop" || id === "cottage") return;
+		if (isVisit(id) || id === "cottage") return;
 		let { bookcase = [], flat, standing } = interior;
 		let pieces = [...flat, ...standing.flatMap((one) => one.tiles), ...(bookcase[0]?.tiles ?? [])];
 		for (let column of postsOf(id)) {
@@ -114,7 +127,7 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 	});
 
 	test("has walls and a floor with colors", () => {
-		let palette = WALLS[id === "bank" || id === "workshop" ? id : (roomUnder(id).home as WallsId)];
+		let palette = WALLS[isVisit(id) ? id : (roomUnder(id).home as WallsId)];
 		let { ground } = layRoom({ id: 0, tiles }, { place: "home", seed: 1, floor: 0, posts: [10] });
 		let keys = new Set(ground.flatMap(({ tile }) => Array.from(HOME_TILES[tile]!.join(""))));
 		expect([...keys].filter((key) => key !== "." && palette[key] === undefined)).toEqual([]);
@@ -129,8 +142,8 @@ describe.each(ROOM_IDS)("%s", (id: RoomId) => {
 		}
 	});
 
-	test.runIf(id === "bank" || id === "workshop")("keeps who attends it behind the counter", () => {
-		expect(keeperSpotOf(id as VisitId)).toEqual(spots.keeper);
+	test.runIf(isVisit(id))("keeps who attends it behind the counter", () => {
+		expect(keeperSpotOf(id as CounterId)).toEqual(spots.keeper);
 	});
 
 	test("lets a person walk to everything they use and to every opening", () => {

@@ -36,7 +36,7 @@ import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Feats } from "./named/feats";
 import type { TownSaying } from "./neighborhood/sayings";
-import type { KeepsakeHunt, NeighborhoodProgress } from "./neighborhood/state";
+import type { KeepsakeHunt, NeighborhoodProgress, PlaceId } from "./neighborhood/state";
 import type { NoticeLog } from "./notices";
 import type { Attributes } from "./progress";
 import type { EscortEnd } from "./requests/escorts";
@@ -503,11 +503,14 @@ export type BuildingId =
 	| "inn"
 	| "house-5";
 
+/** The houses that stand empty until somebody opens a place in them. */
+export type HouseId = "house-1" | "house-5";
+
 /** The buildings that trade, each with a keeper behind a counter. */
 export type TradeId = "guild" | "smith" | "shop";
 
 /** The buildings of the town the character can go inside of, besides their home. */
-export type InteriorId = TradeId | VisitId | "church";
+export type InteriorId = TradeId | VisitId | HouseId | "church";
 
 /** The keeper of a building that trades, who stays behind the counter and faces down. */
 export interface Keeper extends Vector {
@@ -1256,6 +1259,10 @@ export interface GameEvent extends Vector {
 		/** One more of the things a neighbor collects, and the whole set handed over. */
 		| "keepsake"
 		| "keepsakes-whole"
+		/** Somebody decided to open a place, a place opened, and the character ate at the kitchen. */
+		| "place-planned"
+		| "place-opened"
+		| "dined"
 		/** A foe somebody asked about fell. */
 		| "wanted-beaten"
 		/** A foe with a name for its many years fell. */
@@ -1456,6 +1463,8 @@ export interface GameEvent extends Vector {
 	building?: BuildingId | undefined;
 	/** The things a neighbor collects, for `keepsake`, once one more was found. */
 	keepsakes?: KeepsakeHunt;
+	/** The place somebody opens, for `place-planned` and `place-opened`. */
+	opens?: PlaceId;
 	/** The veteran that fell, for `veteran-beaten`. */
 	veteran?: Veteran;
 	/** What neighbors had said, with how each one ended, for `rumor-ended`. */
