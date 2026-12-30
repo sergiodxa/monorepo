@@ -7,13 +7,17 @@
  */
 
 import type { Foe, FoeSpecies, Vector } from "~/app/services/game/types";
+import type { CreatureDrawing } from "~/resources/art/creatures/creature";
 import type { Picture } from "~/resources/art/sprite";
+import type { Sheet } from "~/resources/art/studio/studio";
 
 import { fullLifeOf } from "~/app/services/game/foes/state";
 import { CRACK_STEPS, CRACKED, drawCracks } from "~/resources/art/creatures/cracks";
+import { feetOf, momentOf, POSES, posesOf, VIEWS } from "~/resources/art/creatures/creature";
 import { paintGrid } from "~/resources/art/imprint";
 import { KEEPER } from "~/resources/art/keeper";
 import { showPixels } from "~/resources/art/sprite";
+import { placeOf } from "~/resources/art/studio/sheet";
 
 /** Shares of life under which each step opens. The second one comes with the roar of a boss at half its bar. */
 const OPENS = [0.76, 0.51, 0.26] as const satisfies { length: typeof CRACK_STEPS };
@@ -61,16 +65,6 @@ function picturesOf({ species, step }: Cracks): Pictures | null {
 	return made;
 }
 
-/** The frame of a sheet a body shows, in pixels of the sheet, and where the feet are in it. */
-export interface Frame {
-	picture: Picture;
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-	feet: Vector;
-}
-
 /** The ways a body is moved to leave out its edge, so the outline stays whole under the cracks. */
 const INSIDE = [
 	[1, 0],
@@ -79,42 +73,73 @@ const INSIDE = [
 	[0, -1],
 ] as const;
 
-/** Where the cracks take the shape of the body, the same canvas for everybody. */
-let scratch: CanvasRenderingContext2D | null = null;
+/** The cracks over every frame of a sheet, without their light and the light by itself. */
+export interface CrackedSheet {
+	body: Picture;
+	light: Picture | null;
+}
 
-/**
- * The cracks over one frame of a body, in the corner of a canvas the next one takes, or null for whoever has none.
- * Only what falls on the body stays, so they follow every pose.
- */
-export function crackedFrame(cracks: Cracks, frame: Frame): Picture | null {
+/** The cracks of each sheet at each step, made the first time it opens. */
+const SHEETS = new WeakMap<Picture, Map<string, CrackedSheet | null>>();
+
+/** Lays a drawing of the cracks on every frame of a sheet, and leaves only what falls on the body. */
+function layOver(sheet: Sheet, cracks: Picture, feet: Vector, creature: CreatureDrawing): Picture {
+	let { columns, frame, picture } = sheet;
+	let { width } = picture;
+	return KEEPER.picture(width, picture.height, (context) => {
+		for (let pose of posesOf(creature)) {
+			for (let view of VIEWS) {
+				for (let at = 0; at < POSES[pose].frames; at++) {
+					let index = placeOf(creature, pose, view, at);
+					let [x, y] = [
+						(index % columns) * frame.width,
+						Math.floor(index / columns) * frame.height,
+					];
+					let top = feet.y + momentOf(pose, at, view).sink;
+					context.save();
+					context.beginPath();
+					context.rect(x, y, frame.width, frame.height);
+					context.clip();
+					context.drawImage(cracks, x + feet.x, y + top);
+					context.restore();
+				}
+			}
+		}
+		context.globalCompositeOperation = "destination-in";
+		for (let [across, down] of INSIDE) context.drawImage(picture, across, down);
+		context.globalCompositeOperation = "source-over";
+	});
+}
+
+/** The cracks of a foe over the sheet it is drawn from, so they follow every pose it has. */
+export function crackedSheet(
+	cracks: Cracks,
+	sheet: Sheet,
+	creature: CreatureDrawing,
+	isGiant: boolean,
+): CrackedSheet | null {
+	let known = SHEETS.get(sheet.picture) ?? new Map<string, CrackedSheet | null>();
+	SHEETS.set(sheet.picture, known);
+	let key = `${cracks.species} ${cracks.step}`;
+	let made = known.get(key);
+	if (made !== undefined) return made;
 	let pictures = picturesOf(cracks);
-	if (pictures === null) return null;
-	if (scratch === null) {
-		let made = document.createElement("canvas");
-		KEEPER.view(made);
-		scratch = made.getContext("2d")!;
+	made = null;
+	if (pictures !== null) {
+		let [x, y] = feetOf(creature, isGiant);
+		let { body, feet, light } = pictures;
+		let corner = { x: Math.round(x - feet.x), y: Math.round(y - feet.y) };
+		made = {
+			body: layOver(sheet, body, corner, creature),
+			light: light === null ? null : layOver(sheet, light, corner, creature),
+		};
 	}
-	let { canvas } = scratch;
-	let { feet, height, picture, width, x, y } = frame;
-	if (canvas.width < width || canvas.height < height) {
-		canvas.width = Math.max(canvas.width, width);
-		canvas.height = Math.max(canvas.height, height);
-	}
-	scratch.globalCompositeOperation = "copy";
-	scratch.globalAlpha = 1;
-	scratch.drawImage(picture, x, y, width, height, 0, 0, width, height);
-	scratch.globalCompositeOperation = "destination-in";
-	for (let [across, down] of INSIDE) {
-		scratch.drawImage(picture, x, y, width, height, across, down, width, height);
-	}
-	scratch.globalCompositeOperation = "source-in";
-	let [left, top] = [Math.round(feet.x - pictures.feet.x), Math.round(feet.y - pictures.feet.y)];
-	scratch.drawImage(pictures.body, left, top);
-	if (pictures.light === null) return canvas;
+	known.set(key, made);
+	return made;
+}
+
+/** How strong the light inside is at a moment, as a share. */
+export function glowAt(time: number): number {
 	let { least, most, rate } = BREATHES;
-	let share = (Math.sin(cracks.time * rate) + 1) / 2;
-	scratch.globalCompositeOperation = "source-atop";
-	scratch.globalAlpha = least + (most - least) * share;
-	scratch.drawImage(pictures.light, left, top);
-	return canvas;
+	return least + (most - least) * ((Math.sin(time * rate) + 1) / 2);
 }
