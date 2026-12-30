@@ -25,7 +25,7 @@ const DEAL_ID = "economy-question";
 export function CounterView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { engine, overlay, t, visit } = play;
+		let { engine, t, visit } = play;
 		let { current, question } = visit;
 		let { coins, economy } = engine.progress;
 		return (
@@ -39,9 +39,10 @@ export function CounterView(handle: Handle<ScreenProps>) {
 						standing={t("economy.bank.saved", { coins: economy.savings })}
 						coins={coins}
 						sections={visit.desks}
-						section={current.section}
-						isTouch={overlay.shown.device === "touch"}
-						leave={current.step === null ? undefined : t("economy.commissions.back")}
+						section={current.browsing.section}
+						isInside={current.browsing.isInside}
+						marks={current.browsing.marks}
+						hasStep={current.step !== null}
 					/>
 				)}
 				<Question
@@ -63,16 +64,23 @@ export const COUNTER_SCREEN: Screen = {
 	View: CounterView,
 	isCalled: ({ engine }) => visitOf(engine) !== null,
 	opened: ({ visit }) => visit.open(),
-	left: ({ visit }) => visit.leave(COUNTER_ID),
+	stepBack: ({ visit }) => visit.stepBack(),
+	left: ({ visit }) => visit.leave(),
+	point: ({ visit }, control) => visit.current?.browsing.follow(control),
 	offer: async (play, id) => {
 		if (play.visit.press(id) === "done") return;
 		await play.update();
 		play.screens.show(DEAL_ID);
 	},
-	change: ({ visit }, { name, value }) => {
-		if (name === "section") void visit.openSection(value);
-	},
 	intents: {
+		[`${COUNTER_ID}-part`]: ({ visit }, { dataset }) =>
+			void visit.current?.browsing.enter(dataset.part ?? ""),
+		[`${COUNTER_ID}-back`]: ({ visit }) => void visit.stepBack(),
+		[`${COUNTER_ID}-sell`]: async (play) => {
+			if (play.visit.sellMarked() === "done") return;
+			await play.update();
+			play.screens.show(DEAL_ID);
+		},
 		deal: ({ screens, visit }) => {
 			screens.close(DEAL_ID);
 			visit.confirm();

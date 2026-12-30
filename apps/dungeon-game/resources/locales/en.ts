@@ -331,6 +331,16 @@ export default {
 			sold: "Heavy ones. Good for you, bad for my back.",
 			names: { guild: "The Guild", shop: "The stall", smith: "The forge" },
 		},
+		/** Several things sold at once. */
+		together: {
+			pick: "Mark what you want to sell",
+			sell: ".input {$count :number}\n.match $count\none {{Sell {$count} thing for {$price}}}\n* {{Sell {$count} things for {$price}}}",
+			ask: ".input {$count :number}\n.match $count\none {{Sell it?}}\n* {{Sell these {$count} things?}}",
+			askNote: "{$list}. All for {$price} coins. What you sell doesn't come back.",
+			more: "and {$count} more",
+			kept: "Not for sale",
+		},
+		back: "Go back",
 		sell: "Sell",
 		askBuyNote: "{$name} for {$price} coins. It goes in your bag.",
 		askSell: "Sell it?",
@@ -345,14 +355,14 @@ export default {
 			largest: "There is no larger bag than yours.",
 		},
 		tabs: {
-			sell: "Crystals",
+			sell: "Sell crystals",
 			jobs: "Jobs",
 			repair: "Repair",
 			paint: "Paint",
 			buy: "Buy",
 			sale: "Sell",
 			belt: "Belt",
-			bag: "Bags",
+			bag: "Bigger bag",
 		},
 		offers: {
 			sell: "Sell all your crystals",

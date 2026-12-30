@@ -26,6 +26,7 @@ import type {
 	JobLog,
 	Progress,
 	TradeId,
+	Item as Thing,
 } from "~/app/services/game/types";
 import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
@@ -75,10 +76,11 @@ import {
 import { SLOTS } from "~/app/services/game/types";
 import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
-import type { PriceWords } from "./item-words";
+import type { ItemSheet, PriceWords } from "./item-words";
 
 import { knownOf, whereText } from "./bestiary-words";
-import { HAND_ORDER, noteOf, priceWords, sheetOf } from "./item-words";
+import { askTogether, totalOf } from "./economy/selling";
+import { briefSheetOf, HAND_ORDER, noteOf, priceWords, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
 
 /** One thing the keeper sells, mends or buys. */
@@ -112,6 +114,12 @@ export interface Offer {
 	condition?: number;
 	/** Both prices of the piece it is about, and why they are low. */
 	prices?: PriceWords | null;
+	/** The thing it is about, which a slot shows in the frame of its rank, with how many and how worn. */
+	item?: Thing;
+	/** What the thing is like, for the detail of a slot. Without it the detail is the note. */
+	sheet?: ItemSheet;
+	/** What the detail adds to the sheet. */
+	about?: string;
 }
 
 /** One of the parts a keeper's work is split in. */
@@ -121,6 +129,20 @@ export interface Section {
 	offers: ReadonlyArray<Offer>;
 	/** What the list says while it has nothing. */
 	empty?: string;
+	/** Whether its offers are things to look at, which go in slots with the detail below, or lines to read. */
+	isGrid?: boolean;
+	/** Whether pressing its offers marks them, to be sold together. */
+	isSale?: boolean;
+	/** Whether it is one thing to do, which the bar does by itself while it has a single offer. */
+	isDirect?: boolean;
+}
+
+/** The offer a part does right from the bar, or undefined for one to go inside of. */
+export function directOf<T extends Offer>({
+	isDirect = false,
+	offers,
+}: Pick<Section, "isDirect"> & { offers: ReadonlyArray<T> }): T | undefined {
+	return isDirect && offers.length === 1 ? offers[0] : undefined;
 }
 
 /** An offer the page can carry out. */
@@ -224,7 +246,14 @@ function debtOffers(customer: Customer): Deal[] {
 	];
 }
 
-/** What the Guild offers. */
+/** The part that pays the Guild back, there only while something is owed. */
+function debtCounters(customer: Customer): Counter[] {
+	let offers = debtOffers(customer);
+	if (offers.length === 0) return [];
+	return [{ id: "debt", name: customer.t("economy.guild.payDebt"), offers, isDirect: true }];
+}
+
+/** What the Guild pays for the crystals. */
 function guildOffers(customer: Customer): Deal[] {
 	let { pouch, progress, t } = customer;
 	let kept = keptBySale(progress, pouch);
@@ -245,7 +274,6 @@ function guildOffers(customer: Customer): Deal[] {
 			},
 			(from) => sellCrystals(from, pouch),
 		),
-		...debtOffers(customer),
 	];
 }
 
@@ -442,6 +470,7 @@ function repairOffer(customer: Customer, item: Durable): Deal {
 		customer,
 		{
 			id: `repair:${item.id}`,
+			item,
 			drawing: iconFor(item, isWorn ? look.paint : null),
 			name: itemName(t, item),
 			price: mendingPrice(progress, item, priceRate) || null,
@@ -523,18 +552,23 @@ function stockOffers(customer: Customer, building: TradeId): Deal[] {
 	let { priceRate, progress, seed, t } = customer;
 	return stockToday(seed, progress, building, priceRate).map(({ isFound, item, price }) => {
 		let name = itemName(t, item);
-		let note = noteOf(t, sheetOf(t, progress.gear, item));
+		let sheet = sheetOf(t, progress.gear, item);
+		let note = noteOf(t, sheet);
+		let found = isFound ? t("trade.offers.found") : undefined;
 		let prices = priceWords(t, progress, item, { rate: priceRate, pays: "sell" });
 		return deal(
 			customer,
 			{
 				id: `buy:${item.id}`,
+				item,
+				sheet: briefSheetOf(t, sheet, item),
+				about: found,
 				drawing: iconFor(item),
 				name,
 				price,
 				condition: wearsDown(item) && item.condition < 1 ? item.condition : undefined,
 				prices,
-				note: isFound ? `${note} ${t("trade.offers.found")}` : note,
+				note: found === undefined ? note : `${note} ${found}`,
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.bought`),
 				ask: {
 					title: t("trade.askNew"),
@@ -558,7 +592,7 @@ function pouchOffers(customer: Customer): Deal[] {
 			{
 				id: "sell-pouch",
 				icon: "crystal",
-				name: t("trade.offers.sell"),
+				name: t("items.stack", { name: t("trade.crystals"), count: pouch }),
 				price,
 				earns: true,
 				note: t("trade.offers.pouchNote", { coins: pouch * CRYSTAL_PRICE }),
@@ -576,15 +610,18 @@ function pouchOffers(customer: Customer): Deal[] {
 	];
 }
 
-/** The potions of the belt, which the shop buys back one by one, so a full belt can make room for another. */
+/** The potions of the belt, which the shop buys back one by one, so a full belt can make room for another. Each one is an offer of its own. */
 function potionSales({ progress, t, ...customer }: Customer): Deal[] {
-	return POTION_KINDS.filter((kind) => countOf(progress.belt, kind) > 0).map((kind) => {
+	let potions = POTION_KINDS.flatMap((kind) =>
+		Array.from({ length: countOf(progress.belt, kind) }, (_, place) => ({ kind, place })),
+	);
+	return potions.map(({ kind, place }) => {
 		let name = t(`trade.offers.${kind}`);
 		let price = potionWorth(kind, progress);
 		return deal(
 			{ ...customer, progress, t },
 			{
-				id: `sell-potion:${kind}`,
+				id: `sell-potion:${kind}:${place}`,
 				icon: kind,
 				name,
 				price,
@@ -611,18 +648,21 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 		let name = itemName(t, item);
 		let price = isPriceless(item) ? null : pricesOf(progress, item).sell;
 		let isPart = item.type === "part";
+		let sheet = sheetOf(t, progress.gear, item);
 		let prices = priceWords(t, progress, item, { rate: priceRate, pays: "sell" });
 		return deal(
 			customer,
 			{
 				id: `sell:${item.id}`,
+				item,
+				sheet: briefSheetOf(t, sheet, item),
 				drawing: iconFor(item),
 				name,
 				price,
 				earns: true,
 				condition: wearsDown(item) ? item.condition : undefined,
 				prices,
-				note: isPart ? "" : noteOf(t, sheetOf(t, progress.gear, item)),
+				note: isPart ? "" : noteOf(t, sheet),
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.sold`),
 				ask: isPart
 					? undefined
@@ -638,6 +678,37 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 	});
 }
 
+/**
+ * Some sales as a single deal: either all of them go through or nothing changes. One alone keeps its own
+ * question, which tells more of it; there is always a question, since nothing sold comes back.
+ */
+export function sellTogether(customer: Customer, sales: ReadonlyArray<Deal>): Deal | undefined {
+	let { t } = customer;
+	let [first] = sales;
+	if (first === undefined) return undefined;
+	return deal(
+		customer,
+		{
+			id: "together",
+			name: "",
+			price: totalOf(sales),
+			earns: true,
+			note: "",
+			thanks: first.thanks,
+			ask: sales.length === 1 && first.ask !== undefined ? first.ask : askTogether(t, sales),
+			emptiesPouch: sales.some(({ emptiesPouch }) => emptiesPouch === true),
+			sound: "coins",
+		},
+		(from) => {
+			let copy = structuredClone(from);
+			let failed = sales.map(({ run }) => run(copy)).find(isFailure);
+			if (failed !== undefined) return failed;
+			for (let { run } of sales) run(from);
+			return success(totalOf(sales));
+		},
+	);
+}
+
 /** The parts of a building that buys and sells, after its own work. */
 function marketCounters(customer: Customer, building: TradeId): Counter[] {
 	let { t } = customer;
@@ -645,12 +716,15 @@ function marketCounters(customer: Customer, building: TradeId): Counter[] {
 		{
 			id: "stock",
 			name: t("trade.tabs.buy"),
+			isGrid: true,
 			offers: stockOffers(customer, building),
 			empty: t("trade.offers.soldOut"),
 		},
 		{
 			id: "sale",
 			name: t("trade.tabs.sale"),
+			isGrid: true,
+			isSale: true,
 			offers: [
 				...(building === "shop" ? pouchOffers(customer) : []),
 				...saleOffers(customer, building),
@@ -704,7 +778,12 @@ function smithCounters(customer: Customer): Counter[] {
 		(from) => paint(from, look, color, priceRate),
 	);
 	return [
-		{ id: "repair", name: t("trade.tabs.repair"), offers: repairOffers(customer) },
+		{
+			id: "repair",
+			name: t("trade.tabs.repair"),
+			offers: repairOffers(customer),
+			isGrid: true,
+		},
 		...marketCounters(customer, "smith"),
 		{ id: "paint", name: t("trade.tabs.paint"), offers: [painting] },
 	];
@@ -715,7 +794,13 @@ export function countersOf(building: TradeId, customer: Customer): Counter[] {
 	switch (building) {
 		case "guild":
 			return [
-				{ id: "guild", name: customer.t("trade.tabs.sell"), offers: guildOffers(customer) },
+				{
+					id: "guild",
+					name: customer.t("trade.tabs.sell"),
+					offers: guildOffers(customer),
+					isDirect: true,
+				},
+				...debtCounters(customer),
 				{
 					id: "jobs",
 					name: customer.t("trade.tabs.jobs"),
@@ -726,12 +811,18 @@ export function countersOf(building: TradeId, customer: Customer): Counter[] {
 					id: "bag",
 					name: customer.t("trade.tabs.bag"),
 					offers: bagOffers(customer),
+					isDirect: true,
 					empty: customer.t("trade.bags.largest"),
 				},
 			];
 		case "shop":
 			return [
-				{ id: "shop", name: customer.t("trade.tabs.belt"), offers: shopOffers(customer) },
+				{
+					id: "shop",
+					name: customer.t("trade.tabs.belt"),
+					offers: shopOffers(customer),
+					isGrid: true,
+				},
 				...marketCounters(customer, "shop"),
 			];
 		case "smith":

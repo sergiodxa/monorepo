@@ -20,4 +20,10 @@ Rings, amulets, [[Monster parts]], grimoires and the potions of your belt, for {
 
 Weapons, shields and armor go to [[Bruno's smithy]], and crystals to [[The Guild]]. Below ground, the stall of a [[Safe places|safe zone]] takes them for less.
 
+## Selling several things
+
+Choose **Sell** and press each thing you want to let go of. A button adds up what is marked, and before anything leaves your hands you see the names and the total. [[Bruno's smithy]], [[The bank]] and the merchants below work the same way.
+
+What you wear is never on the list. Mythic pieces and pieces of the [[Sets]] show a padlock, and nobody buys them.
+
 The price of the potions follows the deepest floor you have reached, and changes only overnight. Before you go for a new record, buy yours at today's price. The shop only takes the coins you carry, so stop at [[The bank]] first if they are there.

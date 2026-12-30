@@ -36,7 +36,8 @@ async function read(offer: Offer): Promise<string> {
 			coins={5}
 			sections={[{ id: "sale", name: "Sell", offers: [offer] }]}
 			section="sale"
-			isTouch={false}
+			isInside
+			marks={new Set()}
 		/>,
 	);
 	return html

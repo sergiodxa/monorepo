@@ -1,6 +1,6 @@
 /**
- * The counter of a keeper, which opens when the character uses it. A purchase that costs a lot is asked
- * about first.
+ * The counter of a keeper, which opens when the character uses it. A purchase that costs a lot, and
+ * anything sold, is asked about first.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -20,14 +20,14 @@ import { TradeMenu } from "../trade-menu";
 /** The dialog of the counter. */
 const TRADE_ID = "trade-menu";
 
-/** The question before a purchase that costs a lot. */
+/** The question before a deal that costs a lot or takes something for good. */
 const BUY_ID = "trade-question";
 
 /** Shows the trade under way, while there is one, with its question. */
 export function TradeView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { bargain, engine, overlay, t } = play;
+		let { bargain, engine, t } = play;
 		let { counters, question, trade } = bargain;
 		let { priceRate, progress } = engine;
 		/** The crystals on show at a counter that buys them: those at home, or those of the pouch. */
@@ -46,10 +46,11 @@ export function TradeView(handle: Handle<ScreenProps>) {
 						coins={progress.coins}
 						crystals={crystalsShown(trade.building)}
 						sections={counters}
-						isTouch={overlay.shown.device === "touch"}
-						section={trade.section}
+						section={trade.browsing.section}
+						isInside={trade.browsing.isInside}
+						marks={trade.browsing.marks}
 						paint={
-							trade.section === "paint"
+							trade.browsing.section === "paint"
 								? { value: trade.color, pictures: trade.pictures }
 								: undefined
 						}
@@ -80,11 +81,20 @@ export const TRADE_SCREEN: Screen = {
 		await play.update();
 		play.screens.show(BUY_ID);
 	},
+	stepBack: ({ bargain }) => bargain.trade?.browsing.stepOut() ?? false,
+	point: ({ bargain }, control) => bargain.trade?.browsing.follow(control),
 	change: ({ bargain }, { name, value }) => {
-		if (name === "section") void bargain.openSection(value);
 		if (name === "paint") void bargain.tryColor(value as Dye);
 	},
 	intents: {
+		[`${TRADE_ID}-part`]: ({ bargain }, { dataset }) =>
+			void bargain.trade?.browsing.enter(dataset.part ?? ""),
+		[`${TRADE_ID}-back`]: ({ bargain }) => bargain.trade?.browsing.stepOut(),
+		[`${TRADE_ID}-sell`]: async (play) => {
+			if (play.bargain.sellMarked() === "done") return;
+			await play.update();
+			play.screens.show(BUY_ID);
+		},
 		buy: ({ bargain, screens }) => {
 			screens.close(BUY_ID);
 			bargain.confirm();

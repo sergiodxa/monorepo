@@ -1,5 +1,5 @@
 /**
- * The trade under way at a counter: the part of the keeper's work that is open, the color being tried
+ * The trade under way at a counter: where the pointer is among the parts of the keeper's work, the color being tried
  * on the armor, what the keeper just said, and the purchase waiting for an answer.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -15,23 +15,25 @@ import type { HeroPictures } from "~/resources/art/artwork";
 import { isDone } from "~/app/services/game/jobs";
 
 import type { Play } from "./play";
-import type { Counter, Deal } from "./trade-offers";
+import type { Counter, Customer, Deal } from "./trade-offers";
 
-import { keepOffer, startOffers } from "./focus";
+import { Browsing } from "./economy/browsing";
+import { markedOf } from "./economy/selling";
 import { bookWord } from "./magic-texts";
 import { guildWord } from "./story-words";
-import { countersOf, greetingOf, refusalOf } from "./trade-offers";
+import { countersOf, greetingOf, refusalOf, sellTogether } from "./trade-offers";
 
 /** What is on the counter now. */
 interface Trade {
 	building: TradeId;
-	section: string;
+	/** Where the pointer is, and what is marked to be sold. */
+	browsing: Browsing;
 	color: Dye | null;
 	pictures: HeroPictures | null;
 	/** Written each time it is shown, so it follows a change of language. */
 	says: () => string;
-	/** The purchase waiting for an answer. */
-	asked: string | null;
+	/** The deal waiting for an answer. */
+	asked: Deal | null;
 }
 
 /** The counter of one page, with a trade on it while the character is at one. */
@@ -53,18 +55,26 @@ export class Bargain {
 
 	/** What the keeper offers now, by the parts of their work. */
 	get counters(): Counter[] {
-		if (this.trade === null) return [];
-		let { building, color } = this.trade;
+		let customer = this.#customer;
+		return this.trade === null || customer === null
+			? []
+			: countersOf(this.trade.building, customer);
+	}
+
+	/** Who the offers are worked out for, or null away from any counter. */
+	get #customer(): Customer | null {
+		if (this.trade === null) return null;
+		let { color } = this.trade;
 		let { engine, playthrough, t } = this.#play;
 		let { pouch } = this;
 		let { progress, priceRate, seed } = engine;
 		let { look } = playthrough;
-		return countersOf(building, { t, seed, progress, look, color, pouch, priceRate });
+		return { t, seed, progress, look, color, pouch, priceRate };
 	}
 
 	/** What is asked before the purchase waiting for an answer. */
 	get question(): Deal["ask"] {
-		return this.#dealOf(this.trade?.asked ?? null)?.ask;
+		return this.trade?.asked?.ask;
 	}
 
 	/** Goes to the counter the character is at, where the keeper greets. */
@@ -77,7 +87,7 @@ export class Bargain {
 		let section = isReady ? "jobs" : first;
 		this.trade = {
 			building,
-			section,
+			browsing: new Browsing(this.#play, section, () => this.#greetAgain()),
 			color: playthrough.look.paint,
 			pictures: playthrough.pictures,
 			says: () => this.#greet(building, section, priceRate),
@@ -100,12 +110,33 @@ export class Bargain {
 		void this.#play.update();
 	}
 
-	/** Does an offer at once, or answers that it costs too much not to ask first. */
+	/** Does an offer at once, marks one that is sold with others, or answers that it asks first. */
 	press(id: string): "asks" | "done" {
-		let deal = this.#dealOf(id);
+		let { counter } = this;
+		let deal = counter?.offers.find((offer) => offer.id === id);
 		if (this.trade === null || deal === undefined) return "done";
-		if (deal.ask !== undefined && deal.reason === null) {
-			this.trade.asked = id;
+		if (counter?.isSale === true && deal.reason === null) {
+			this.trade.browsing.toggle(id);
+			return "done";
+		}
+		return this.#consider(deal);
+	}
+
+	/** Asks before selling everything that is marked, all at once. */
+	sellMarked(): "asks" | "done" {
+		let customer = this.#customer;
+		if (this.trade === null || customer === null) return "done";
+		let marked = markedOf(this.counter?.offers ?? [], this.trade.browsing.marks);
+		let sale = sellTogether(customer, marked);
+		if (sale !== undefined) return this.#consider(sale);
+		this.#play.sounds.play("refuse", 0.5);
+		return "done";
+	}
+
+	/** Leaves a deal waiting for an answer, or does it at once when it asks nothing. */
+	#consider(deal: Deal): "asks" | "done" {
+		if (this.trade !== null && deal.ask !== undefined && deal.reason === null) {
+			this.trade.asked = deal;
 			return "asks";
 		}
 		void this.#carryOut(deal);
@@ -114,24 +145,21 @@ export class Bargain {
 
 	/** Goes ahead with the purchase that was waiting for an answer. */
 	confirm(): void {
-		let deal = this.#dealOf(this.trade?.asked ?? null);
-		if (deal !== undefined) void this.#carryOut(deal);
+		let deal = this.trade?.asked ?? null;
+		if (deal !== null) void this.#carryOut(deal);
 	}
 
-	/**
-	 * Opens another part of the counter, where the keeper greets again since the last answer was about
-	 * the part before, with the pointer on its first offer unless the arrows are moving through the parts.
-	 */
-	async openSection(section: string): Promise<void> {
+	/** The part of the counter in sight. */
+	get counter(): Counter | undefined {
+		return this.counters.find(({ id }) => id === this.trade?.browsing.section);
+	}
+
+	/** Greets again when another part comes in sight, since the last answer was about the one before. */
+	#greetAgain(): void {
 		if (this.trade === null) return;
-		let { building } = this.trade;
-		let { engine, input, sounds } = this.#play;
-		this.trade.section = section;
-		this.trade.says = () => this.#greet(building, section, engine.priceRate);
-		sounds.play("cursor", 0.3);
-		await this.#play.update();
-		let isOnParts = document.activeElement?.closest("[data-tabs]") !== null;
-		if (!isOnParts || input.device === "touch") startOffers();
+		let { building, browsing } = this.trade;
+		let { section } = browsing;
+		this.trade.says = () => this.#greet(building, section, this.#play.engine.priceRate);
 	}
 
 	/** Shows the armor in a color before paying for it. */
@@ -147,16 +175,12 @@ export class Bargain {
 		void this.#play.update();
 	}
 
-	/** The offer with an id, whichever part of the counter it is in. */
-	#dealOf(id: string | null): Deal | undefined {
-		return this.counters.flatMap(({ offers }) => offers).find((offer) => offer.id === id);
-	}
-
 	/** Does an offer and keeps the playthrough, or has the keeper say why it cannot be done. */
 	async #carryOut(deal: Deal): Promise<void> {
 		if (this.trade === null) return;
 		let { dresser, engine, playthrough, sounds } = this.#play;
-		let { building } = this.trade;
+		let { browsing, building } = this.trade;
+		this.trade.asked = null;
 		let worn = engine.progress.gear.body?.material;
 		let done = deal.run(engine.progress);
 		if (isFailure(done)) {
@@ -167,12 +191,13 @@ export class Bargain {
 			return;
 		}
 		if (deal.emptiesPouch === true) engine.emptyPouch();
+		if (this.counter?.isSale === true) browsing.marks.clear();
 		sounds.play(deal.sound, 0.6);
 		this.trade.says = () => deal.thanks;
 		let isDressed = done.data === playthrough.look && worn === engine.progress.gear.body?.material;
 		playthrough.look = done.data;
 		playthrough.save();
-		void this.#play.update().then(keepOffer);
+		void this.#play.update().then(() => browsing.settle());
 		if (isDressed) return;
 		let wardrobe = await dresser.dress(() => playthrough.dress(playthrough.look));
 		if (wardrobe === null) return;

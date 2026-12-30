@@ -69,7 +69,8 @@ async function openCounter(isTouch: boolean): Promise<HTMLDialogElement> {
 				coins={900}
 				sections={[{ id: "jobs", name: "Trabajos", offers: [...OFFERS] }]}
 				section="jobs"
-				isTouch={isTouch}
+				isInside
+				marks={new Set()}
 			/>
 		</div>,
 	);

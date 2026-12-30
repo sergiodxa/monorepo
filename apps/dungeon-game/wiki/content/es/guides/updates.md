@@ -13,6 +13,19 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Vuelve a verse el mapa chico en un piso hondo del Abismo, casi siempre el 89. En la computadora o el iPad se dibujaba fuera de la pantalla.
 - Las piezas que están en el piso muestran su propio dibujo. Por ejemplo, un anillo que encontrabas después de uno de un conjunto podía verse igual que ese, y un libro como un orbe. En la bolsa siempre se vieron bien.
+## 30 de diciembre de 2026, los mostradores
+
+**Nuevo**
+
+- Podés vender varias cosas juntas en la tienda, la herrería, el banco y con los mercaderes de abajo. Apretá cada una para marcarla, y vas a ver los nombres y el total antes de aceptar. Mirá [[La tienda de Nina]].
+
+**Cambió**
+
+- Cada mostrador tiene a la izquierda una barra con lo que podés hacer ahí. Lo que hay en cada opción aparece al lado, con íconos como los de tu bolsa, y el detalle del que estás mirando abajo.
+- El Gremio te compra los cristales, te cobra lo que debés y te vende una bolsa más grande directo desde la barra.
+- Las piezas míticas y las de un conjunto tienen un candado en los mostradores y no se pueden marcar para vender.
+
+Los precios son los mismos.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

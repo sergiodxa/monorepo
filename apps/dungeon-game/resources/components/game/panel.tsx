@@ -54,6 +54,17 @@ const FRAME_SHADOW = BANDS.flatMap(({ distance, lit, shaded }) => {
 	return shadows;
 }).join(", ");
 
+/** The looks of a window, for a box that is one without being a panel. */
+export const FRAMED = {
+	border: `${px(1)} solid ${INK.seam}`,
+	background: INK.window,
+	boxShadow: FRAME_SHADOW,
+	color: INK.text,
+} as const;
+
+/** The room between the frame of a window and what it holds, for a menu and for a line or two. */
+export const PADDING = { menu: `${px(7)} ${px(8)}`, snug: `${px(3)} ${px(6)}` } as const;
+
 namespace Panel {
 	export interface Props {
 		/** Whether it holds a line or two instead of a menu. */
@@ -66,14 +77,11 @@ namespace Panel {
 export function Panel(handle: Handle<Panel.Props>) {
 	return () => (
 		<div
-			style={{ padding: handle.props.snug === true ? `${px(3)} ${px(6)}` : `${px(7)} ${px(8)}` }}
+			style={{ padding: handle.props.snug === true ? PADDING.snug : PADDING.menu }}
 			mix={css({
 				boxSizing: "border-box",
 				margin: px(FRAME),
-				border: `${px(1)} solid ${INK.seam}`,
-				background: INK.window,
-				boxShadow: FRAME_SHADOW,
-				color: INK.text,
+				...FRAMED,
 			})}
 		>
 			{handle.props.children}

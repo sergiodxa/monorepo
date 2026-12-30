@@ -13,6 +13,19 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The small map is back on a deep floor of the Abyss, usually 89. On a computer or an iPad it was drawn outside the screen.
 - Pieces on the floor show their own drawing. A ring found after one of a set, for example, could be drawn as that one, and a book as an orb. The bag always showed the right one.
+## 30 December 2026, the counters
+
+**New**
+
+- You can sell several things at once in the shop, the smithy, the bank and with the merchants below. Press each one to mark it, and see the names and the total before you agree. See [[Nina's shop]].
+
+**Changed**
+
+- Every counter shows what you can do there in a bar on the left. What each option has comes up beside it, as icons like those of your bag, with the detail of the one you are on below.
+- The Guild buys your crystals, takes what you owe and sells you a larger bag right from the bar.
+- Mythic pieces and pieces of a set have a padlock at the counters and cannot be marked to be sold.
+
+Prices are the same.
 
 ## 30 December 2026, rarer treasures
 

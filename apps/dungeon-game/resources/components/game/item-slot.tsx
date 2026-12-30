@@ -14,9 +14,10 @@ import { css } from "remix/component";
 import type { Dye } from "~/app/services/game/look";
 import type { Gear, Item } from "~/app/services/game/types";
 import type { ItemSheet } from "~/app/services/play/item-words";
+import type { Drawing } from "~/resources/art/item";
 
 import { isWorn } from "~/app/services/game/gear";
-import { isEquipment, isStack } from "~/app/services/game/items";
+import { isEquipment, isStack, wearsDown } from "~/app/services/game/items";
 import { OFFER_INTENT } from "~/app/services/play/focus";
 import { handLine, briefSheetOf, noteOf, sheetOf } from "~/app/services/play/item-words";
 import { iconFor } from "~/app/services/play/items";
@@ -53,13 +54,15 @@ namespace ItemDetails {
 	export interface Props {
 		t: I18n["t"];
 		sheet: ItemSheet;
+		/** What goes right under its name, such as its price at a counter. */
+		children?: RemixNode;
 	}
 }
 
 /** What an item is like: its name and rank, how worn it is, what it does and what changes with it. */
 export function ItemDetails(handle: Handle<ItemDetails.Props>) {
 	return () => {
-		let { sheet, t } = handle.props;
+		let { children, sheet, t } = handle.props;
 		let { better, condition, facts, hands, name, properties, rarity, worse } = sheet;
 		return (
 			<span mix={css({ display: "grid", justifyItems: "start" })}>
@@ -70,6 +73,7 @@ export function ItemDetails(handle: Handle<ItemDetails.Props>) {
 					)}
 					{condition === null ? null : <Condition t={t} value={condition} />}
 				</span>
+				{children}
 				<span mix={css({ color: INK.quiet })}>{`${facts} ${properties}`.trim()}</span>
 				<span mix={css({ color: INK.rise })}>{better}</span>
 				<span mix={css({ color: "#ffa878" })}>{worse}</span>
@@ -90,6 +94,8 @@ namespace Slot {
 		/** Whether pressing it does nothing. */
 		isEmpty?: boolean;
 		autofocus?: boolean;
+		/** Whether it is marked, for one that a press marks and another lets go of. */
+		isMarked?: boolean;
 		/** What the foot of the window says while the pointer is here. */
 		foot: RemixNode;
 		children: RemixNode;
@@ -102,7 +108,7 @@ namespace Slot {
  */
 export function Slot(handle: Handle<Slot.Props>) {
 	return () => {
-		let { autofocus = false, children, foot, id, isEmpty = false, label } = handle.props;
+		let { autofocus = false, children, foot, id, isEmpty = false, isMarked, label } = handle.props;
 		return (
 			<button
 				type="button"
@@ -111,6 +117,8 @@ export function Slot(handle: Handle<Slot.Props>) {
 				autofocus={autofocus}
 				aria-label={label}
 				aria-disabled={isEmpty ? "true" : undefined}
+				aria-pressed={isMarked}
+				data-marks={isMarked === undefined ? undefined : ""}
 				data-offer
 				mix={css({
 					display: "grid",
@@ -149,6 +157,43 @@ export function Slot(handle: Handle<Slot.Props>) {
 	};
 }
 
+namespace ItemFace {
+	export interface Props {
+		item: Item;
+		icon: Drawing;
+	}
+}
+
+/** An item as its slot shows it: its drawing in the frame of its rank, how many there are, and a sign when it is about to break. */
+export function ItemFace(handle: Handle<ItemFace.Props>) {
+	return () => {
+		let { icon, item } = handle.props;
+		let frame = isEquipment(item) ? RARITY_FRAMES[item.rarity] : null;
+		return (
+			<>
+				{frame === null ? null : (
+					<span mix={css({ gridArea: "1 / 1" })}>
+						<PixelIcon grid={frame.grid} palette={frame.palette} />
+					</span>
+				)}
+				<span mix={css({ gridArea: "1 / 1", padding: px(FRAME.inset) })}>
+					<PixelIcon grid={icon.grid} palette={icon.palette} />
+				</span>
+				{!isStack(item) || item.count < 2 ? null : (
+					<span mix={css({ gridArea: "1 / 1", placeSelf: "end", paddingInlineEnd: px(2) })}>
+						{item.count}
+					</span>
+				)}
+				{!wearsDown(item) || !isWorn(item.condition) ? null : (
+					<span mix={css({ gridArea: "1 / 1", placeSelf: "start end", padding: px(1) })}>
+						<PixelIcon grid={CRACK.grid} palette={CRACK.palette} />
+					</span>
+				)}
+			</>
+		);
+	};
+}
+
 namespace ItemSlot {
 	export interface Props {
 		t: I18n["t"];
@@ -166,8 +211,6 @@ export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 	return () => {
 		let { autofocus, gear, item, paint = null, t } = handle.props;
 		let sheet = sheetOf(t, gear, item);
-		let frame = !isEquipment(item) ? null : RARITY_FRAMES[item.rarity];
-		let icon = iconFor(item, paint);
 		return (
 			<Slot
 				id={item.id}
@@ -175,24 +218,7 @@ export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 				autofocus={autofocus}
 				foot={<ItemDetails t={t} sheet={briefSheetOf(t, sheet, item)} />}
 			>
-				{frame === null ? null : (
-					<span mix={css({ gridArea: "1 / 1" })}>
-						<PixelIcon grid={frame.grid} palette={frame.palette} />
-					</span>
-				)}
-				<span mix={css({ gridArea: "1 / 1", padding: px(FRAME.inset) })}>
-					<PixelIcon grid={icon.grid} palette={icon.palette} />
-				</span>
-				{!isStack(item) || item.count < 2 ? null : (
-					<span mix={css({ gridArea: "1 / 1", placeSelf: "end", paddingInlineEnd: px(2) })}>
-						{item.count}
-					</span>
-				)}
-				{sheet.condition === null || !isWorn(sheet.condition) ? null : (
-					<span mix={css({ gridArea: "1 / 1", placeSelf: "start end", padding: px(1) })}>
-						<PixelIcon grid={CRACK.grid} palette={CRACK.palette} />
-					</span>
-				)}
+				<ItemFace item={item} icon={iconFor(item, paint)} />
 			</Slot>
 		);
 	};

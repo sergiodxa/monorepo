@@ -2425,6 +2425,15 @@ How the game does three of them, since what they asked for did not fit as writte
 **Agreed**
 
 - Shops buy and sell. Artisans take commissions, which cost more than buying.
+- Every counter, in town and below, is a set of cards: whoever attends and the coins there are, a vertical bar
+  of options, what the option in sight has, and the detail of what the pointer is on. Things to look at go in
+  slots with icons, as in the bag. Payments, savings, loans, jobs, homes and the steps of a commission stay as
+  lines, since they are names and numbers, and paint keeps its colors beside the character.
+- An option with a single thing in it by nature, such as selling the crystals or the next bag, is done from the
+  bar without going inside.
+- Several things are sold together: each press marks one, a button adds up the total, and a question names them
+  before they are gone. Each one pays what it pays alone. What is worn is never listed, and mythic and set
+  pieces show a padlock, say why and take no mark.
 - An artisan improves only through the commissions they receive, and gives loyal customers better
   prices. The player cannot become an artisan.
 - The bank keeps money safe, buys items without selling any, and gives loans for buying items.

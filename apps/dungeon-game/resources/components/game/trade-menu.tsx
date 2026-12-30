@@ -1,67 +1,117 @@
 /**
- * The menu of the Guild, the smithy and the shop: what the keeper says, what the character has to
- * spend, and what is on offer, with a line about the offer in focus. It shows the prices and the
- * reasons it is given, and the page answers its buttons.
+ * The counter of every building that trades: what the keeper says, what the character has to spend, a bar of
+ * what can be done there, and the part it opens, in slots or in lines, with the detail of the chosen offer
+ * below. It shows the prices and the reasons it is given, and the page answers its buttons.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { I18n } from "@sdxc/i18n";
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle } from "remix/component";
 
-import { css } from "remix/component";
+import { css, on } from "remix/component";
 
 import type { Dye } from "~/app/services/game/look";
 import type { Offer, Section } from "~/app/services/play/trade-offers";
 import type { HeroPictures } from "~/resources/art/artwork";
 
+import { askTogether, markedOf, totalOf } from "~/app/services/play/economy/selling";
 import { OFFER_INTENT } from "~/app/services/play/menu-events";
 import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
+import { directOf } from "~/app/services/play/trade-offers";
 
 import { Condition } from "./condition";
+import { CounterBar } from "./counter-bar";
 import { Figure } from "./figure";
-import { FoeImage } from "./foe-image";
 import { GameDialog } from "./game-dialog";
-import { ItemIcon, Token } from "./item-icon";
+import { Token } from "./item-icon";
 import { PaintChoice } from "./look-editor";
-import { Pointer, POINTER_WIDTH } from "./menu";
-import { Heading, INK, Panel } from "./panel";
-import { PixelIcon, px } from "./pixel-icon";
-import { Tabs } from "./tabs";
+import { Choice, Pointer } from "./menu";
+import {
+	OfferDetails,
+	OfferPicture,
+	OfferSlot,
+	OfferSlots,
+	Price,
+	REFUSAL,
+	SLOT_STEP,
+} from "./offer-slots";
+import { FRAME, FRAMED, Heading, INK, PADDING, Panel } from "./panel";
+import { px } from "./pixel-icon";
 
-/** The room inside the window, which stays the same in the three buildings. */
-const WIDTH = 288;
+/** How many slots go side by side on each page. */
+const COLUMNS = { wide: 12, upright: 8, sideways: 6 } as const;
 
-/** The room inside the window on a phone held sideways, where the note is wide and low. */
-const LOW_WIDTH = 480;
+/** The most width the cards take together, where the page has it. */
+const WIDTH = { wide: 412, sideways: 480 } as const;
 
-/** The height of an offer, and how many the list leaves room for. */
-const ROW = { height: 17, most: 5 } as const;
+/** What a card takes around what it holds: its frame and the room inside it. */
+const CARD = { menu: 24, snug: 16 } as const;
 
-/** What the window takes besides its list and its note: the frame, the keeper and the parts. */
-const AROUND = 96;
+/** The most room the detail gets, under the slots or, on a phone held sideways, beside them. */
+const DETAIL = { wide: 100, upright: 148, width: 166 } as const;
+
+/** What the card of the keeper takes from the height of a page, with what they say. */
+const KEEPER = { wide: 46, upright: 76, sideways: 44 } as const;
+
+/** The height of a line of the list, which grows for a finger. */
+const ROW_HEIGHT = `max(${px(17)}, var(--finger, 0px))`;
+
+/** The height of a button under or over the slots, with the room it keeps from them. */
+const BUTTON = `max(${px(16)}, var(--finger, 0px) + ${px(2)})`;
 
 /** The side of the drawing of a foe, which every offer beside one leaves room for. */
 const PICTURE = 20;
 
-/** The height of a line of the note about an offer. */
-const NOTE_LINE = 12;
+/** The room the colors of the paint are given. They scroll past it. */
+const PAINT_HEIGHT = 130;
 
-/** The lines of that note: three, or four where the window is narrower. */
-const LINES = { wide: 3, touch: 4 } as const;
+/** The least height kept, so the detail has room beside a few slots. */
+const LEAST = 126;
 
-/** Its lines where pieces say both prices too, with the ones of a phone held each way. */
-const PRICED_LINES = { wide: 6, upright: 8, sideways: 4 } as const;
+/** The room for what an option of the bar does by itself. */
+const DIRECT_HEIGHT = 62;
 
-/** The room the way out takes beside the note. */
-const BESIDE = 62;
+/** A width in pixels of the game that gives way on a page too narrow for it. */
+function widthUpTo(count: number): string {
+	return `min(${px(count)}, 100vw - ${SAFE.left} - ${SAFE.right} - ${px(4)})`;
+}
 
-/** How tall a row of the list is, which grows for a finger. */
-const ROW_HEIGHT = `max(${px(ROW.height)}, var(--finger, 0px))`;
+/** How tall what a part holds is, with some slots side by side. */
+function heightOf(section: Section, columns: number): string {
+	let { id, isGrid = false, isSale = false, offers } = section;
+	if (directOf(section) !== undefined) return px(DIRECT_HEIGHT);
+	if (id === "paint") return px(PAINT_HEIGHT);
+	let rows = Math.max(1, isGrid ? Math.ceil(offers.length / columns) : offers.length);
+	let list = isGrid ? px(rows * SLOT_STEP + 3) : `${rows} * ${ROW_HEIGHT}`;
+	return isSale ? `${list} + ${BUTTON}` : list;
+}
 
-/** How tall the list can be before it scrolls, so the note about an offer is always in sight. */
-const LIST_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} - var(--note) - var(--finger, 0px))`;
+/**
+ * The height kept for the cards under the keeper: what the bar or the tallest part of the counter needs, so none
+ * of them moves the others when it comes in sight, and at most what the page has left.
+ */
+function roomFor(
+	sections: ReadonlyArray<Section>,
+	{ around, columns, keeper }: { around: string; columns: number; keeper: number },
+): string {
+	let bar = `${sections.length + 1} * max(${px(14)}, var(--finger, 0px)) + ${px(CARD.menu + 4)}`;
+	let tallest = [
+		bar,
+		px(LEAST),
+		...sections.map((section) => `${heightOf(section, columns)} + ${around}`),
+	];
+	let page = `100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(keeper)}`;
+	return `min(max(${tallest.join(", ")}), ${page})`;
+}
+
+/** Takes the pointer to the offer under a mouse that moves, so its detail is read before it is pressed. */
+function followMouse(event: PointerEvent): void {
+	if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
+	let offer = event.target.closest<HTMLElement>("[data-offer]");
+	if (offer !== document.activeElement) offer?.focus({ preventScroll: true });
+}
 
 namespace Purse {
 	export interface Props {
@@ -86,32 +136,27 @@ function Purse(handle: Handle<Purse.Props>) {
 	};
 }
 
-namespace Row {
+namespace OfferRow {
 	export interface Props {
-		intent: string;
-		autofocus?: boolean;
-		/** Whether pressing it only gets a reason. */
-		isRefused?: boolean;
-		/** What the foot of the window says while the pointer is here. */
-		note?: RemixNode;
-		children: RemixNode;
+		t: I18n["t"];
+		offer: Offer;
 	}
 }
 
 /**
- * One line of the list. Its note is inside the button, so a screen reader reads all of it with the name.
- * It shows at the foot of the window only while the pointer is on the line, cut where its room ends.
+ * One offer as a line: its drawing, its name, the state of the piece and the price. Its note is inside the
+ * button, so a screen reader reads all of it with the name; it shows at the foot while the pointer is here.
  */
-function Row(handle: Handle<Row.Props>) {
+function OfferRow(handle: Handle<OfferRow.Props>) {
 	return () => {
-		let { autofocus = false, children, intent, isRefused = false, note } = handle.props;
+		let { offer, t } = handle.props;
+		let { condition, id, name, note, prices, progress, reason } = offer;
 		return (
 			<button
 				type="button"
 				name="intent"
-				value={intent}
-				autofocus={autofocus}
-				aria-disabled={isRefused ? "true" : undefined}
+				value={`${OFFER_INTENT}${id}`}
+				aria-disabled={reason === null ? undefined : "true"}
 				data-offer
 				mix={css({
 					display: "flex",
@@ -130,97 +175,10 @@ function Row(handle: Handle<Row.Props>) {
 					"&[aria-disabled]": { color: INK.faint },
 					"&:focus": { outline: "none", color: "#ffffff", background: INK.row },
 					"&[aria-disabled]:focus": { color: INK.quiet },
-					"&:focus > [data-pointer], &:focus > [data-note]": { visibility: "visible" },
+					"&:focus > [data-pointer], &:focus > [data-foot]": { visibility: "visible" },
 				})}
 			>
 				<Pointer />
-				{children}
-				{note === undefined ? null : (
-					<span
-						data-note
-						mix={css({
-							position: "absolute",
-							insetInline: `${px(POINTER_WIDTH + 4)} var(--beside, 0px)`,
-							insetBlockEnd: "0",
-							blockSize: "var(--note)",
-							visibility: "hidden",
-							color: INK.text,
-							whiteSpace: "normal",
-							pointerEvents: "none",
-						})}
-					>
-						<span
-							mix={css({
-								display: "-webkit-box",
-								WebkitBoxOrient: "vertical",
-								WebkitLineClamp: "var(--lines)",
-								overflow: "hidden",
-							})}
-						>
-							{note}
-						</span>
-					</span>
-				)}
-			</button>
-		);
-	};
-}
-
-namespace OfferRow {
-	export interface Props {
-		t: I18n["t"];
-		offer: Offer;
-		autofocus: boolean;
-	}
-}
-
-/** What the price column says: some things are free, and a piece in use says so instead. */
-function priceText(t: I18n["t"], { earns = false, mark = "", pays, price }: Offer): string {
-	if (pays !== undefined) return `+${t("amounts.whole", { count: pays })}`;
-	if (price === null) return mark;
-	if (price === 0 && !earns) return t("trade.free");
-	let amount = t("amounts.whole", { count: price });
-	return earns && price > 0 ? `+${amount}` : amount;
-}
-
-/** One offer: its drawing, its name, the state of the piece and the price. */
-function OfferRow(handle: Handle<OfferRow.Props>) {
-	return () => {
-		let { autofocus, offer, t } = handle.props;
-		let {
-			condition,
-			drawing,
-			dye,
-			foe,
-			icon,
-			id,
-			name,
-			note,
-			pays,
-			price,
-			prices,
-			progress,
-			reason,
-		} = offer;
-		let hasCoins = pays !== undefined || (price !== null && price > 0);
-		return (
-			<Row
-				intent={`${OFFER_INTENT}${id}`}
-				autofocus={autofocus}
-				isRefused={reason !== null}
-				note={
-					<>
-						{prices == null ? null : (
-							<>
-								<span mix={css({ color: INK.gold })}>{prices.both}</span> {prices.wear}
-								<br />
-							</>
-						)}
-						{reason === null ? null : <span mix={css({ color: "#ffa878" })}>{reason} </span>}
-						{note}
-					</>
-				}
-			>
 				<span
 					mix={css({
 						display: "grid",
@@ -230,11 +188,7 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 						marginBlock: px(-2),
 					})}
 				>
-					{foe === undefined ? null : <FoeImage species={foe} width={PICTURE} height={PICTURE} />}
-					{icon === undefined ? null : <ItemIcon item={icon} paint={dye} />}
-					{drawing === undefined ? null : (
-						<PixelIcon grid={drawing.grid} palette={drawing.palette} />
-					)}
+					<OfferPicture offer={offer} size={PICTURE} />
 				</span>
 				<span
 					mix={css({
@@ -262,19 +216,75 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 						flex: "none",
 						justifyContent: "end",
 						gap: px(3),
-						minInlineSize: px(44),
+						minInlineSize: px(38),
 						marginInlineStart: px(4),
-						[NARROW]: { minInlineSize: px(38) },
 					})}
 				>
-					{priceText(t, offer)}
-					{!hasCoins ? null : (
-						<span mix={css({ paddingBlockStart: px(2) })}>
-							<Token of="coin" label={t("trade.coins")} />
-						</span>
-					)}
+					<Price t={t} offer={offer} />
 				</span>
-			</Row>
+				<span
+					data-foot
+					mix={css({ visibility: "hidden", whiteSpace: "normal", pointerEvents: "none" })}
+				>
+					{prices == null ? null : (
+						<>
+							<span mix={css({ color: INK.gold })}>{prices.both}</span> {prices.wear}
+							<br />
+						</>
+					)}
+					{reason === null ? null : <span mix={css({ color: REFUSAL })}>{reason} </span>}
+					{note}
+				</span>
+			</button>
+		);
+	};
+}
+
+namespace SellButton {
+	export interface Props {
+		t: I18n["t"];
+		intent: string;
+		/** What is marked, which it sells after a question. */
+		marked: ReadonlyArray<Offer>;
+		/** Whether the pointer is in the part. From the bar the arrows go to the slots first. */
+		isInside: boolean;
+	}
+}
+
+/** Sells what is marked, with how many there are and what they add up to always in sight. */
+function SellButton(handle: Handle<SellButton.Props>) {
+	return () => {
+		let { intent, isInside, marked, t } = handle.props;
+		let count = marked.length;
+		return (
+			<div
+				data-resting={isInside && count > 0 ? undefined : ""}
+				mix={css({
+					flex: "none",
+					marginBlockStart: px(2),
+					"&:focus-within > [data-foot]": { visibility: "visible" },
+				})}
+			>
+				<div
+					role="status"
+					mix={css({
+						display: "grid",
+						background: INK.well,
+						"& button": { justifyContent: "start" },
+					})}
+				>
+					<Choice intent={intent} isIdle={count === 0}>
+						{count === 0
+							? t("trade.together.pick")
+							: t("trade.together.sell", { count, price: totalOf(marked) })}
+					</Choice>
+				</div>
+				{count === 0 ? null : (
+					<span data-foot mix={css({ visibility: "hidden", pointerEvents: "none" })}>
+						{askTogether(t, marked).note}
+					</span>
+				)}
+			</div>
 		);
 	};
 }
@@ -292,63 +302,78 @@ namespace TradeMenu {
 		/** The crystals the character has, for the keeper who buys them. */
 		crystals?: number;
 		sections: ReadonlyArray<Section>;
-		/** The part of the keeper's work that is open. */
+		/** The part of the keeper's work that is in sight. */
 		section: string;
-		/** Whether a finger plays, which keeps the way out in sight beside the note. */
-		isTouch: boolean;
-		/** What the way back says, for a list inside the menu. Without it, it leaves the counter. */
-		leave?: string;
+		/** Whether the pointer is inside that part. On a phone held upright only the bar or the part shows. */
+		isInside: boolean;
+		/** What is marked to be sold. */
+		marks: ReadonlySet<string>;
+		/** Whether the part is on one of its own lists, which has a way back of its own. */
+		hasStep?: boolean;
 		/** The color being tried on the armor and how it looks, in the part that paints. */
 		paint?: { value: Dye | null; pictures: HeroPictures | null };
 	}
 }
 
-/** Shows the menu. The page listens to its bubbling `click` and `change` events. */
+/**
+ * Shows the counter. The page listens to its bubbling `click`, `change` and `focusin` events. Its buttons
+ * answer with the id of the window and `-part`, `-back` and `-sell`.
+ */
 export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 	return () => {
-		let {
-			coins,
-			crystals,
-			id,
-			isTouch,
-			keeper,
-			leave = handle.props.t("trade.leave"),
-			paint,
-			says,
-			section,
-			sections,
-			standing,
-			t,
-		} = handle.props;
-		let isPriced = sections.some(({ offers }) => offers.some(({ prices }) => prices != null));
-		let lines = isTouch ? LINES.touch : LINES.wide;
+		let { coins, crystals, hasStep = false, id, isInside, keeper, marks } = handle.props;
+		let { paint, says, section, sections, standing, t } = handle.props;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
+		let { isGrid = false, isSale = false, offers } = open;
+		let direct = directOf(open);
+		let lines = direct === undefined ? offers : [];
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
-				<Panel>
-					<div
-						style={{
-							"--touch-beside": isTouch ? px(BESIDE) : "0px",
-							"--wide-lines": isPriced ? PRICED_LINES.wide : lines,
-							"--upright-lines": isPriced ? PRICED_LINES.upright : lines,
-							"--sideways-lines": isPriced ? PRICED_LINES.sideways : lines,
-							"--picture": px(open.offers.some(({ foe }) => foe !== undefined) ? PICTURE : 16),
-						}}
-						mix={css({
-							position: "relative",
-							inlineSize: atMost(WIDTH),
-							paddingBlockEnd: `calc(var(--note) + ${px(4)})`,
-							"--beside": "var(--touch-beside)",
-							"--lines": "var(--wide-lines)",
-							"--note": `calc(var(--lines) * ${px(NOTE_LINE)})`,
-							[NARROW]: { "--beside": "0px", "--lines": "var(--upright-lines)" },
-							[SIDEWAYS]: { "--lines": "var(--sideways-lines)", inlineSize: atMost(LOW_WIDTH) },
-						})}
-					>
+				<div
+					style={{
+						"--shown-bar": isInside ? "none" : "block",
+						"--shown-head": isInside ? "flex" : "none",
+						"--shown-part": isInside || direct !== undefined ? "block" : "none",
+						"--shown-top": hasStep ? "flex" : "none",
+						"--picture": px(offers.some(({ foe }) => foe !== undefined) ? PICTURE : 16),
+						"--room-wide": roomFor(sections, {
+							around: px(CARD.menu + DETAIL.wide),
+							columns: COLUMNS.wide,
+							keeper: KEEPER.wide,
+						}),
+						"--room-upright": roomFor(sections, {
+							around: `${px(CARD.menu + DETAIL.upright)} + ${BUTTON}`,
+							columns: COLUMNS.upright,
+							keeper: KEEPER.upright,
+						}),
+						"--room-sideways": roomFor(sections, {
+							around: px(CARD.menu),
+							columns: COLUMNS.sideways,
+							keeper: KEEPER.sideways,
+						}),
+					}}
+					mix={css({
+						inlineSize: widthUpTo(WIDTH.wide),
+						"--room": "var(--room-wide)",
+						"--detail": px(DETAIL.wide),
+						[NARROW]: {
+							inlineSize: `calc(${atMost(206)} + ${px(CARD.menu)})`,
+							"--room": "var(--room-upright)",
+							"--detail": px(DETAIL.upright),
+						},
+						[SIDEWAYS]: {
+							inlineSize: widthUpTo(WIDTH.sideways),
+							"--room": "var(--room-sideways)",
+							"--detail": "0px",
+						},
+					})}
+				>
+					<Panel snug>
 						<div
 							mix={css({
 								display: "flex",
 								justifyContent: "space-between",
+								columnGap: px(12),
 								[NARROW]: { flexWrap: "wrap" },
 							})}
 						>
@@ -381,91 +406,171 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 						</div>
 						<p
 							role="status"
-							mix={css({
-								margin: `${px(2)} 0 ${px(6)}`,
-								minBlockSize: px(24),
-								[SIDEWAYS]: { marginBlock: px(2), minBlockSize: px(12) },
-							})}
+							mix={css({ contain: "inline-size", margin: `${px(2)} 0 0`, minBlockSize: "1lh" })}
 						>
 							{says}
 						</p>
-						{sections.length < 2 ? null : (
-							<Tabs label={t("trade.sections")} sections={sections} value={open.id} />
-						)}
-						<div
-							mix={css({
-								display: "flex",
-								gap: px(8),
-								minBlockSize: `min(${px(ROW.height * ROW.most)}, ${LIST_HEIGHT})`,
-								maxBlockSize: `max(${LIST_HEIGHT}, ${ROW_HEIGHT} * 2)`,
-								marginBlock: px(4),
-								overflowY: "auto",
-								overscrollBehavior: "contain",
-								touchAction: "pan-y",
-							})}
+					</Panel>
+					<div
+						mix={css({
+							display: "grid",
+							gridTemplateColumns: "max-content minmax(0, 1fr)",
+							alignItems: "start",
+							alignContent: "start",
+							blockSize: "var(--room)",
+							[NARROW]: { gridTemplateColumns: "minmax(0, 1fr)" },
+							[SIDEWAYS]: { paddingInlineEnd: px(DETAIL.width) },
+						})}
+					>
+						<div mix={css({ [NARROW]: { display: "var(--shown-bar)" } })}>
+							<Panel>
+								<CounterBar
+									label={t("trade.sections")}
+									intent={`${id}-part`}
+									parts={sections.map((one) => ({ ...one, direct: directOf(one) }))}
+									value={open.id}
+									isInside={isInside}
+									leave={t("trade.leave")}
+								/>
+							</Panel>
+						</div>
+						<section
+							aria-label={open.name}
+							data-part-open
+							data-grid={paint === undefined ? "apart" : undefined}
+							mix={[
+								css({
+									position: "relative",
+									minInlineSize: "0",
+									[NARROW]: { display: "var(--shown-part)" },
+									"& [data-foot]": {
+										position: "absolute",
+										insetInline: px(FRAME),
+										insetBlock: `calc(100% + ${px(FRAME)}) auto`,
+										boxSizing: "border-box",
+										blockSize: "auto",
+										maxBlockSize: `calc(var(--room) - 100% - ${px(FRAME * 2)})`,
+										padding: PADDING.snug,
+										overflow: "hidden",
+										textAlign: "start",
+										...FRAMED,
+									},
+									"&:not(:focus-within) [data-first] [data-foot]": { visibility: "visible" },
+									[SIDEWAYS]: {
+										"& [data-foot]": {
+											insetInline: `calc(100% + ${px(FRAME)}) auto`,
+											insetBlock: `${px(FRAME)} auto`,
+											inlineSize: px(DETAIL.width - FRAME * 2),
+											maxBlockSize: `calc(var(--room) - ${px(FRAME * 2)})`,
+										},
+									},
+								}),
+								on<HTMLElement, "pointermove">("pointermove", followMouse),
+							]}
 						>
-							{paint === undefined ? null : (
+							<Panel>
 								<div
 									mix={css({
-										position: "sticky",
-										insetBlockStart: "0",
-										display: "grid",
-										flex: "none",
-										alignContent: "end",
-										blockSize: px(ROW.height * ROW.most),
-										background: INK.well,
-										overflow: "hidden",
+										display: "flex",
+										flexDirection: "column",
+										maxBlockSize: `calc(var(--room) - var(--detail) - ${px(CARD.menu)})`,
 									})}
 								>
-									{paint.pictures === null ? null : <Figure pictures={paint.pictures} scale={1} />}
+									<div
+										data-back
+										mix={css({
+											display: "var(--shown-top)",
+											flex: "none",
+											alignItems: "center",
+											justifyContent: "space-between",
+											marginBlockEnd: px(2),
+											color: INK.gold,
+											[NARROW]: { display: "var(--shown-head)" },
+										})}
+									>
+										{open.name}
+										<span data-resting={isInside ? undefined : ""}>
+											<Choice intent={`${id}-back`}>{t("trade.back")}</Choice>
+										</span>
+									</div>
+									<div
+										mix={css({
+											display: "flex",
+											gap: px(8),
+											minBlockSize: "0",
+											paddingBlockEnd: px(1),
+											overflowY: "auto",
+											overscrollBehavior: "contain",
+											touchAction: "pan-y",
+										})}
+									>
+										{paint === undefined || paint.pictures === null ? null : (
+											<div
+												mix={css({
+													position: "sticky",
+													insetBlockStart: "0",
+													display: "grid",
+													flex: "none",
+													alignContent: "center",
+													alignSelf: "start",
+													background: INK.well,
+													overflow: "hidden",
+												})}
+											>
+												<Figure pictures={paint.pictures} scale={1} />
+											</div>
+										)}
+										<div mix={css({ flex: "1", minInlineSize: "0" })}>
+											{paint === undefined ? null : (
+												<PaintChoice label={t("look.paint")} value={paint.value} t={t} />
+											)}
+											{direct === undefined ? null : (
+												<div mix={css({ display: "flex", gap: px(6) })}>
+													<span mix={css({ flex: "none" })}>
+														<OfferPicture offer={direct} size={PICTURE} />
+													</span>
+													<OfferDetails t={t} offer={direct} />
+												</div>
+											)}
+											{offers.length > 0 || open.empty === undefined ? null : (
+												<p mix={css({ margin: "0", color: INK.quiet })}>{open.empty}</p>
+											)}
+											{isGrid && offers.length > 0 ? (
+												<OfferSlots label={open.name} offers={offers} isInside={isInside}>
+													{(offer) => (
+														<OfferSlot
+															t={t}
+															offer={offer}
+															isMarked={isSale ? marks.has(offer.id) : undefined}
+														/>
+													)}
+												</OfferSlots>
+											) : (
+												lines.map((offer, index) => (
+													<div
+														key={offer.id}
+														data-first={index === 0 ? "" : undefined}
+														data-resting={isInside || index === 0 ? undefined : ""}
+													>
+														<OfferRow t={t} offer={offer} />
+													</div>
+												))
+											)}
+										</div>
+									</div>
+									{!isSale || offers.length === 0 ? null : (
+										<SellButton
+											t={t}
+											intent={`${id}-sell`}
+											marked={markedOf(offers, marks)}
+											isInside={isInside}
+										/>
+									)}
 								</div>
-							)}
-							<div mix={css({ flex: "1", minInlineSize: "0" })}>
-								{paint === undefined ? null : (
-									<PaintChoice label={t("look.paint")} value={paint.value} t={t} />
-								)}
-								{open.offers.length > 0 || open.empty === undefined ? null : (
-									<p mix={css({ margin: `${px(4)} ${px(4)} ${px(8)}`, color: INK.quiet })}>
-										{open.empty}
-									</p>
-								)}
-								{open.offers.map((offer, index) => (
-									<OfferRow key={offer.id} t={t} offer={offer} autofocus={index === 0} />
-								))}
-								<div
-									key="leave"
-									style={{ "--leave": isTouch ? "none" : "block" }}
-									mix={css({ display: "var(--leave)", [NARROW]: { display: "block" } })}
-								>
-									<Row intent="back">{leave}</Row>
-								</div>
-							</div>
-						</div>
-						{isTouch ? (
-							<div
-								mix={css({
-									position: "absolute",
-									insetInlineEnd: "0",
-									insetBlockEnd: px(2),
-									inlineSize: px(BESIDE - 6),
-									[NARROW]: { display: "none" },
-								})}
-							>
-								<Row intent="back">{leave}</Row>
-							</div>
-						) : null}
-						<div
-							aria-hidden="true"
-							mix={css({
-								position: "absolute",
-								insetInline: "0",
-								insetBlockEnd: `calc(var(--note) + ${px(3)})`,
-								blockSize: px(1),
-								background: INK.row,
-							})}
-						/>
+							</Panel>
+						</section>
 					</div>
-				</Panel>
+				</div>
 			</GameDialog>
 		);
 	};

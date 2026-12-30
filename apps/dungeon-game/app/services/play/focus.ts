@@ -174,14 +174,18 @@ function listOf(root: HTMLElement, element: Element | null): Element | null {
 
 /**
  * The slot a direction leads to. Up and down go through all of a list that scrolls, the part out of sight
- * included, before they leave it for what stands on the page beyond it.
+ * included, before they leave it for what stands on the page beyond it. They stay in a board set `apart`.
  */
 function slotAt(
 	root: HTMLElement,
 	current: Element,
 	direction: Direction,
 ): HTMLElement | undefined {
-	let stops = stopsOf(root).filter((stop) => stop !== current && stop.offsetParent !== null);
+	let isUpright = direction === PAD.up || direction === PAD.down;
+	let board = isUpright ? current.closest('[data-grid="apart"]') : null;
+	let stops = stopsOf(board instanceof HTMLElement ? board : root).filter(
+		(stop) => stop !== current && stop.offsetParent !== null,
+	);
 	let from = current.getBoundingClientRect();
 	let closest = (among: HTMLElement[]) =>
 		among[
@@ -191,7 +195,7 @@ function slotAt(
 				direction,
 			)
 		];
-	let list = direction === PAD.up || direction === PAD.down ? listOf(root, current) : null;
+	let list = isUpright ? listOf(root, current) : null;
 	let inside = list === null ? undefined : closest(stops.filter((stop) => list.contains(stop)));
 	return inside ?? closest(stops);
 }

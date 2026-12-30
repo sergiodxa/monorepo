@@ -328,6 +328,16 @@ export default {
 			sold: "Pesan. Bien por vos, mal por mi espalda.",
 			names: { guild: "El Gremio", shop: "El puesto", smith: "La forja" },
 		},
+		/** Several things sold at once. */
+		together: {
+			pick: "Marcá lo que querés vender",
+			sell: ".input {$count :number}\n.match $count\none {{Vender {$count} cosa por {$price}}}\n* {{Vender {$count} cosas por {$price}}}",
+			ask: ".input {$count :number}\n.match $count\none {{¿Venderlo?}}\n* {{¿Vender estas {$count} cosas?}}",
+			askNote: "{$list}. Todo por {$price} monedas. Lo que vendés no vuelve.",
+			more: "y {$count} más",
+			kept: "No se vende",
+		},
+		back: "Volver",
 		sell: "Vender",
 		askBuyNote: "{$name} por {$price} monedas. Va a tu bolsa.",
 		askSell: "¿Venderlo?",
@@ -342,14 +352,14 @@ export default {
 			largest: "No hay bolsa más grande que la tuya.",
 		},
 		tabs: {
-			sell: "Cristales",
+			sell: "Vender cristales",
 			jobs: "Trabajos",
 			repair: "Arreglar",
 			paint: "Pintura",
 			buy: "Comprar",
 			sale: "Vender",
 			belt: "Cinturón",
-			bag: "Bolsas",
+			bag: "Bolsa más grande",
 		},
 		offers: {
 			sell: "Vender todos los cristales",

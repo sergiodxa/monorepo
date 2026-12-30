@@ -30,7 +30,7 @@ export function onChange(event: Event, play: Play): void {
 
 /**
  * Answers the buttons. The first touch of an offer only shows what it is, as moving the pointer to it
- * does, and the next one takes it. It also moves the focus to what the mouse presses, which Safari
+ * does, and the next one takes it; one that is only marked, which another touch undoes, is marked by the first. It also moves the focus to what the mouse presses, which Safari
  * leaves where it was, and counts a double click once, so its second half never answers another screen.
  * The buttons to the sides of a row answer every press, however fast, and leave the focus where it is.
  */
@@ -47,7 +47,7 @@ export function onClick(event: Event, { input, screens, sounds }: Play): void {
 	if (input.device === "touch" && isFirst) button.focus({ preventScroll: true });
 	if (event instanceof MouseEvent && event.detail > 1) return;
 	if (button.value.startsWith(OFFER_INTENT)) {
-		if (input.device === "touch" && isFirst) return;
+		if (input.device === "touch" && isFirst && button.dataset.marks === undefined) return;
 		screens.offer(button.value.slice(OFFER_INTENT.length), button.closest("dialog"));
 		return;
 	}

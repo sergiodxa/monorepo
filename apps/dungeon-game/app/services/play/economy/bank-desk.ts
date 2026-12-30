@@ -32,13 +32,14 @@ import { wearsDown } from "~/app/services/game/items";
 import { buyOffer, stockToday } from "~/app/services/game/market";
 import { isPriceless, isTraded, pricesOf } from "~/app/services/game/prices";
 
-import { priceWords } from "../item-words";
+import { briefSheetOf, priceWords, sheetOf } from "../item-words";
 import { iconFor, itemName, qualityText } from "../items";
 import { priceNote } from "../trade-offers";
 
 import type { Dealing, Desk, Refusal, Visitor } from "./dealing";
 
 import { carry, dealing } from "./dealing";
+import { askTogether, totalOf } from "./selling";
 
 /** What an offer of the savings says: that they are safe, and what the bank keeps where it has a fee. */
 function savingsNote({ bank = "town", t }: Visitor, isDeposit: boolean, amount: number): string {
@@ -90,6 +91,8 @@ function saleOffer(visitor: Visitor, item: Item): Dealing {
 		visitor,
 		{
 			id: `sell:${item.id}`,
+			item,
+			sheet: briefSheetOf(t, sheetOf(t, visitor.patron.gear, item), item),
 			drawing: iconFor(item),
 			name,
 			price,
@@ -112,6 +115,34 @@ function saleOffer(visitor: Visitor, item: Item): Dealing {
 				confirm: t("economy.bank.sell"),
 				cancel: t("trade.cancel"),
 			},
+		},
+	);
+}
+
+/** Some sales as a single deal: either the bank takes everything or nothing changes. One alone keeps its own question. */
+export function sellAllToBank(
+	visitor: Visitor,
+	sales: ReadonlyArray<Dealing>,
+): Dealing | undefined {
+	let { t } = visitor;
+	let [first] = sales;
+	if (first?.action.kind !== "do") return undefined;
+	let { ask, sound, thanks } = first.action;
+	let runAll = (from: Progress): Refusal | null => {
+		for (let { action } of sales) {
+			let refusal = action.kind === "do" ? action.run(from) : null;
+			if (refusal !== null) return refusal;
+		}
+		return null;
+	};
+	return dealing(
+		visitor,
+		{ id: "together", name: "", price: totalOf(sales), earns: true, note: "" },
+		{
+			run: (from) => runAll(structuredClone(from)) ?? runAll(from),
+			thanks,
+			sound,
+			ask: sales.length === 1 ? ask : askTogether(t, sales),
 		},
 	);
 }
@@ -310,6 +341,8 @@ export function bankDesks(visitor: Visitor): Desk[] {
 			name: t("economy.bank.tabs.sell"),
 			offers: patron.bag.items.filter(isTraded).map((item) => saleOffer(visitor, item)),
 			empty: t("economy.bank.nothingToSell"),
+			isGrid: true,
+			isSale: true,
 		},
 		{
 			id: "debts",
@@ -325,6 +358,7 @@ export function bankDesks(visitor: Visitor): Desk[] {
 			id: "home",
 			name: t("economy.bank.tabs.home"),
 			offers: homeOffers(visitor),
+			isDirect: true,
 			empty: t("economy.homes.best"),
 		},
 	];

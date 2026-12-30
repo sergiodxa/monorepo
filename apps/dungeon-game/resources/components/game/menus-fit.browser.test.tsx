@@ -419,7 +419,8 @@ test.each(CHEAT_PAGES)(
 					crystals={progress.crystals}
 					sections={[{ id: "bank", name: "Evaristo", offers: [] }]}
 					section="bank"
-					isTouch={isTouch}
+					isInside
+					marks={new Set()}
 				/>,
 			];
 			for (let [index, menu] of menus.entries()) {
