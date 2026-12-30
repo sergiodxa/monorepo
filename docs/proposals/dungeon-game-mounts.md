@@ -17,6 +17,9 @@ follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section
 - The design stays small: the character is only a little taller than on foot.
 - The first animal is the capybara. It gives nothing special, because it is the first.
 - There are several, and each of the others has something different: one is faster, another has more energy, and so on.
+- They are eleven: capybara, hare, armadillo, lizard, otter, llama, fox, glowing beetle, boar, porcupine and skunk. The
+  hare and the armadillo are opposites, and so are the lizard and the otter.
+- The skunk makes a sound when it lets its smell go.
 - A rider cannot use the shield.
 - The mount goes into the room of a boss, where it helps to dodge.
 - Some animals may help in a fight. Sergio suggested it, and how is still proposed.
@@ -41,64 +44,49 @@ chain, they are heard from further away, and too many hits send the animal away 
 - **It lives in the town.** The workshop closes when artisans go away, so that house can become the stable. The
   animals already found stand there, and the use button beside one chooses who comes along. Until the stable exists,
   it is only seen when it is called.
-- **One comes down at a time.** The capybara is first. The others come one by one, each found in a deeper stratum, so there
-  is always one more to look forward to.
+- **One comes down at a time.** The capybara is first. The other ten make five pairs, one pair for each stratum, found on
+  different floors of it. There is always one more to look forward to, and two to compare.
 - **It costs no coins, food or upkeep.** The home has none either, and a daily expense would punish whoever plays little.
 
-Six animals are drawn. The capybara has the plain numbers of this plan, and each of the others changes them in one way. What
-they gain costs them a little of something else, so the capybara stays a fair choice:
+The capybara has the plain numbers of this plan, and each of the others changes them in one way. What they gain costs them
+a little of something else, so the capybara stays a fair choice. Every number starts from this table and is settled by measuring:
 
-| Animal    | Name   | What is different                       | What it costs               | Taller than on foot |
-| --------- | ------ | --------------------------------------- | --------------------------- | ------------------- |
-| Capybara  | Siesta | Nothing: it is the measure of the rest  | Nothing                     | 25%                 |
-| Hare      | Pampa  | Runs the fastest                        | Shorter bar, one heart less | 25%                 |
-| Armadillo | Nuez   | Has the longest bar, and one more heart | Runs slower                 | 29%                 |
-| Fox       | Brasa  | Quiet, almost like walking on foot      | Shorter bar                 | 25%                 |
-| Lizard    | Lima   | Its bar comes back soonest              | Shorter dodge               | 17%                 |
-| Boar      | Trufa  | Its dodge pushes small foes aside       | Heard furthest              | 25%                 |
+| Animal         | Name   | What is different                                | What it costs                        | Drawn |
+| -------------- | ------ | ------------------------------------------------ | ------------------------------------ | ----- |
+| Capybara       | Siesta | Nothing: it is the measure of the rest           | Nothing                              | Yes   |
+| Hare           | Pampa  | Runs the fastest                                 | Shorter bar, one heart less          | Yes   |
+| Armadillo      | Nuez   | Longest bar, one heart more                      | Runs slower                          | Yes   |
+| Lizard         | Lima   | Its bar comes back soonest                       | Dodges shorter                       | Yes   |
+| Otter          | Perla  | Dodges further                                   | Each dodge spends more               | No    |
+| Llama          | Nube   | Two hearts more                                  | Runs slower                          | No    |
+| Skunk          | Menta  | Its smell drives foes away when the rider is hit | Shorter bar                          | No    |
+| Fox            | Brasa  | Quiet, almost like walking on foot               | Shorter bar                          | Yes   |
+| Glowing beetle | Farol  | Lights further in the dark                       | Foes see the rider from further away | No    |
+| Boar           | Trufa  | Its dodge pushes small foes aside                | Heard furthest                       | Yes   |
+| Porcupine      | Cardo  | Whoever hits the rider from up close is pricked  | Runs slower                          | No    |
 
-After the capybara, the hare and the armadillo come first: faster and with more energy are the two differences anybody
-notices at once. The boar is the last one, because wild boars are already foes. The cloth on every mount has the colors
-of the character, which tells it apart from anything wild.
+- The pairs are hare and armadillo, lizard and otter, llama and skunk, fox and glowing beetle, boar and porcupine. Two that
+  answer the same wish in opposite ways are found close to each other.
+- In Spanish the armadillo is called "armadillo" and not "mulita", which can be read as a small mule.
+- A summoned ally is already a llama made of stars. This one is small, with plain wool, and keeps its neck low when it runs.
+- Wild boars are already foes, so the boar is found late.
+- The cloth on every mount has the colors of the character, which tells it apart from anything wild or summoned.
+- The hearts of the llama, five of them, still fit in the line on a computer, with a shorter bar.
 
 ### Animals that help in a fight
 
-Some animals fight a little and the rest do not, so this is one more difference between them. The help is the same
-in kind for all of them:
+The boar, the porcupine and the skunk fight a little, and the rest do not. The help is the same in kind for the three:
 
 - It only happens while riding, and needs no button.
-- Its hits are weak: a push, a pinch or a small wound. The character still wins the fight.
-- Hitting never costs it a heart. Only a hit on the rider does.
-- An animal that fights gives up more speed or energy than one that does not.
+- It is weak: a push, a prick or a moment of peace. The character still wins the fight.
+- Hitting never costs the animal a heart. Only a hit on the rider does.
 - It never wakes a foe who is asleep.
 
-| Animal    | How it helps                                                  |
-| --------- | ------------------------------------------------------------- |
-| Boar      | Its dodge pushes small foes aside                             |
-| Goat      | Its dodge ends in a butt, which stops a foe for a moment      |
-| Badger    | Bites a foe beside it now and then                            |
-| Porcupine | Whoever hits the rider from up close is pricked               |
-| Kangaroo  | Its dodge jumps over foes, and landing pushes those around it |
+The skunk lets out a small green cloud with a funny puff, which ordinary foes near it back away from for a moment. It
+happens at most once every few seconds. Bosses do not mind the smell. The sound follows the volume of the game, and nothing about the cloud
+is needed to play without sound.
 
 The measures of balance add one: with the character still, the animal alone never wins a room.
-
-### More animals, not drawn
-
-Ideas to choose from. About eight animals in all is enough for each to be known by name.
-
-| Animal          | What is different                                     | What it costs                                    |
-| --------------- | ----------------------------------------------------- | ------------------------------------------------ |
-| Goat            | Helps in a fight; water, mud and plants never slow it | Runs a little slower                             |
-| Badger          | Helps in a fight; smells hidden things in the room    | Runs slower                                      |
-| Kangaroo        | Helps in a fight; dodges over foes                    | Each dodge spends more                           |
-| Porcupine       | Helps in a fight; pricks                              | Runs slower                                      |
-| Glowing beetle  | Lights further in the dark                            | Foes see it from further away                    |
-| Otter           | Dodges further                                        | Each dodge spends more                           |
-| Rhea            | Starts and turns faster                               | Shorter bar, and long legs                       |
-| Anteater        | Warns of traps and hidden foes                        | Shorter bar                                      |
-| Penguin         | Slides fast on ice                                    | Slow anywhere else                               |
-| Sloth           | Never gets tired                                      | The slowest of all                               |
-| Giant armadillo | Dodges as a ball, safe for longer                     | Its bar comes back later; close to the armadillo |
 
 ## Getting on and off
 
@@ -295,15 +283,16 @@ Parts 1 to 3 are enough for Sergio to try on a real device whether riding feels 
 
 They are in the folder `mounts` of the notes shared by the sessions, outside of the repository:
 
-- `01-animales.png`: the six from every side, standing and running, beside the character on foot.
+- `01-animales.png`: six of the eleven from every side, standing and running, beside the character on foot.
 - `02-armaduras-y-armas.png`: from plain cloth to the crown of Tiamat, with small and large weapons.
 - `03-en-la-mazmorra.png`: in the dark, beside foes, over five kinds of floor.
 - `04-la-barra.png`: its face, bar and hearts in one line, on a computer and on a phone held both ways.
-- `05-corriendo.gif`: the six running.
+- `05-corriendo.gif`: the same six running.
 
 They are drawings put together outside of the game, and several still show the shield on the arm. In the
 game it hangs on the back. How riding feels, and how the dodge looks, is still to be tried.
 
 ## Open questions
 
+- How the otter, the llama, the glowing beetle, the porcupine and the skunk look.
 - How riding feels, which parts 1 to 3 answer on a real device.
