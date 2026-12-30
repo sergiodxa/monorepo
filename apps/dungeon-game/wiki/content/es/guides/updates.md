@@ -7,6 +7,21 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, dos lugares nuevos en el pueblo
+
+**Nuevo**
+
+- Dos casas vacías del pueblo ahora se pueden abrir. Encontrá a Teo abajo para quien lo está buscando, y unos días después abre una cocina: un plato por día que cura una herida por unas monedas. Llevá a salvo a [[people/ulises|Ulises]] al piso que te pide, y abre una barbería. Mirá [[La cocina y la barbería]].
+- En la barbería podés cambiarte el peinado, el color de pelo y la barba, gratis y todas las veces que quieras.
+
+Si ya los habías ayudado antes de esta actualización, cuenta desde la próxima vez.
+
+## 30 de diciembre de 2026, unas palabras después de caer
+
+**Nuevo**
+
+- Cuando te caés, algunas personas del pueblo tienen algo para decirte cuando te despertás. Buscá un cartel azul y redondo con un corazón sobre su cabeza. A veces es un consejo sobre lo que te venció, y a veces una historia suya. Mirá [[Caer]].
+
 ## 30 de diciembre de 2026, los dioses de abajo
 
 **Nuevo**
@@ -66,20 +81,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El último golpe de una [[Combos|cadena]] se mueve a su manera con la espada larga, el cetro, el mandoble, el báculo y el martillo: el arma va hacia atrás, corta bien abierto y se frena.
 
 Los ataques duran lo mismo que antes, llegan igual de lejos y lastiman lo mismo, y avisan igual.
-## 30 de diciembre de 2026, dos lugares nuevos en el pueblo
-
-**Nuevo**
-
-- Dos casas vacías del pueblo ahora se pueden abrir. Encontrá a Teo abajo para quien lo está buscando, y unos días después abre una cocina: un plato por día que cura una herida por unas monedas. Llevá a salvo a [[people/ulises|Ulises]] al piso que te pide, y abre una barbería. Mirá [[La cocina y la barbería]].
-- En la barbería podés cambiarte el peinado, el color de pelo y la barba, gratis y todas las veces que quieras.
-
-Si ya los habías ayudado antes de esta actualización, cuenta desde la próxima vez.
-
-## 30 de diciembre de 2026, unas palabras después de caer
-
-**Nuevo**
-
-- Cuando te caés, algunas personas del pueblo tienen algo para decirte cuando te despertás. Buscá un cartel azul y redondo con un corazón sobre su cabeza. A veces es un consejo sobre lo que te venció, y a veces una historia suya. Mirá [[Caer]].
 
 ## 30 de diciembre de 2026, el botín en tus manos
 
