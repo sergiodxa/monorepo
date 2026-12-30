@@ -112,6 +112,7 @@ import { worthOf } from "./growth/layers";
 import { hasCrystal, isComing } from "./hordes/horde";
 import { armorOf, focusOf, wearsDown } from "./items";
 import { isKing } from "./kings/kinds";
+import { noteHunted } from "./life/wild";
 import { spoilsOf } from "./loot";
 import { chanceIn } from "./luck";
 import { isEnchanted } from "./magic/boons";
@@ -1101,6 +1102,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	}
 	if (foe.isDummy !== true && canRise(foe.species)) game.lastBeaten = foe.species;
 	game.note({ kind: "hunt", species: foe.species });
+	noteHunted(game, foe);
 	noteBeaten(game, foe);
 	tellFall(game, foe, harm, how);
 	noteFall(game, foe);

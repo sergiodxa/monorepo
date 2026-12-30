@@ -35,7 +35,6 @@ import { findHurt, othersIn, readTrace, takeAlong } from "./guildmates/others/me
 import { noteHorde, regroup, stepHorde } from "./hordes/horde";
 import { leaveCourts, noteKing } from "./kings/placing";
 import { refill } from "./kings/taken";
-import { noteHunted } from "./life/wild";
 import { findEquipment, findMythic } from "./loot";
 import { leaveSanctuaries, stepCircle, touchCircle } from "./lords/circle";
 import { noteLord } from "./lords/sanctuaries";
@@ -182,7 +181,6 @@ export function trapFoe(game: Game, foe: Foe, hit: Hit): void {
 
 /** What follows the fall of a foe: a boss opens its stairs, and the last foe of a room its doors. */
 export function noteFall(game: Game, foe: Foe): void {
-	noteHunted(game, foe);
 	noteStirring(game, foe);
 	noteDeed(game, foe);
 	noteWanderer(game, foe);
