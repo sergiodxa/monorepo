@@ -17,6 +17,7 @@ import {
 	BAGS,
 	BLADE,
 	CRYSTAL_PRICE,
+	DROPS,
 	CRYSTAL_VALUES,
 	EFFECT_AMOUNTS,
 	FOCUS,
@@ -259,13 +260,13 @@ export function materialsByFloorTable(writing: Writing): string {
 	return sharesByFloor(writing, heads, (floor) => materialWeights(ARMOR_MATERIALS, floor));
 }
 
-/** How often a piece of each rarity is found on some floors, without the luck of a chest or a boss. */
+/** How often a champion leaves a piece of each rarity on some floors, to a character with no luck of their own. */
 export function raritiesByFloorTable(writing: Writing): string {
 	let { rarities } = writing.words.game.items;
 	let found = RARITIES.filter((rarity) => RARITY[rarity].weight > 0);
 	let heads = found.map((rarity) => rarities[rarity]);
 	return sharesByFloor(writing, heads, (level) => {
-		let weights = new Map(rarityWeights({ level }));
+		let weights = new Map(rarityWeights({ level, luck: DROPS.luck.champion }));
 		return found.map((rarity) => [rarity, weights.get(rarity) ?? 0]);
 	});
 }

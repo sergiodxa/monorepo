@@ -85,13 +85,15 @@ export const KING_POWERS = {
 } as const satisfies Readonly<Record<string, NamedPower>>;
 
 /**
- * The pieces of the gods: the floor they begin to fall on, the chance of a common foe and of a harder one, how many
- * times likelier the character's own god is than any other, and the pieces of others before one of theirs is sure.
+ * The pieces of the gods: the floor they begin to fall on, the chance of a champion and of a boss or one with a name,
+ * how many times likelier the character's own god is than any other, how many times likelier a set is with each number
+ * of its pieces, from none to all but one, and the pieces of others before one of theirs is sure.
  */
 export const GOD_DROPS = {
 	from: 10,
-	chance: { common: 0.012, strong: 0.05 },
+	chance: { champion: 0.2, great: 0.4 },
 	own: 3,
+	begun: [1, 20, 10, 1],
 	strays: 8,
 } as const;
 

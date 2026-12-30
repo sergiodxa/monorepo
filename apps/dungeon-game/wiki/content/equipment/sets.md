@@ -20,7 +20,7 @@ In the inventory, **Sets** shows the ones you have begun: the pieces you own, wh
 
 ## How to find them
 
-They only fall from enemies, never from a chest, and no shop sells them. The ones of a king or a dragon fall from their owner. The ones of the gods can fall from anyone.
+They only fall from enemies, never from a chest, and no shop sells them. The ones of a king or a dragon fall from their owner. The ones of the gods fall from champions, bosses and enemies with a name.
 
 A piece you have does not fall again, wherever you keep it. If you lose one for good, it can fall another time. They take no room in the chest at home, so you can keep them all.
 
@@ -28,7 +28,11 @@ A piece you have does not fall again, wherever you keep it. If you lose one for 
 
 Something for the head, the body and the feet, and a ring or an amulet: they take every place but your hands. There is one for each god, and any follower can wear it. **Its power adds to the blessing you already have.**
 
-From floor {{sets.GOD_DROPS.from}} on, any enemy may leave one when it falls. It is rare, and strong ones do it more often. Pieces of your own god are {{sets.GOD_DROPS.own}} times as likely as those of any other, and after {{sets.GOD_DROPS.strays}} in a row from other gods the next is always theirs. Completing your own takes about thirty floors, if you leave no enemy standing.
+From floor {{sets.GOD_DROPS.from}} on, a champion leaves one {{percent sets.GOD_DROPS.chance.champion}} of the time, and a boss or an enemy with a name {{percent sets.GOD_DROPS.chance.great}}. Common enemies never do, not even the strong ones.
+
+**A set you have begun comes sooner.** With one piece of it, the second is much more likely than one of a new set, and with two the third still is, though less. The last one is as hard to find as the first.
+
+Pieces of your own god are {{sets.GOD_DROPS.own}} times as likely as those of any other, and after {{sets.GOD_DROPS.strays}} in a row from other gods the next is always theirs. Completing your own takes between fifty and sixty floors, if you leave none of them standing.
 
 Enemies that were called and the ones of a [[places/rooms|horde]] leave none.
 

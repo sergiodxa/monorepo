@@ -9,6 +9,7 @@ import type { Game } from "../../engine";
 import type { Foe } from "../../types";
 import type { StyleCraft } from "../craft";
 
+import { DROPS } from "../../balance";
 import { findEquipment } from "../../loot";
 import { chanceIn } from "../../luck";
 import { leaveItem } from "../../pack";
@@ -25,7 +26,12 @@ export function isLidShut({ action }: Pick<Foe, "action">): boolean {
 /** Leaves the piece a monster had inside, as good as its luck says. */
 function giveBack(game: Game, foe: Foe, { luck }: { luck: number }): void {
 	if (foe.isSpawned === true) return;
-	let making = { level: Math.max(1, game.floor), luck, ...chanceIn(game) };
+	let making = {
+		level: Math.max(1, game.floor),
+		luck,
+		most: DROPS.most,
+		...chanceIn(game),
+	};
 	leaveItem(game, findEquipment(game.seed, game.progress, making), foe);
 }
 

@@ -11,19 +11,20 @@ import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import type { Trade } from "../trade";
-import type { Equipment, Fixture, Item, Progress, UniqueId } from "../types";
+import type { Equipment, Fixture, Item, Progress, Rarity, UniqueId } from "../types";
 
 import { goDown, readyProgress, startGame } from "../../../test/game";
 import { pieceNamed } from "../../../test/named";
 import { robBags } from "../bags";
 import { WOUNDS } from "../balance";
+import { noteFall } from "../below";
 import { passMorning } from "../days";
 import { sellToBank } from "../economy/bank";
-import { Game, NO_CONTROLS } from "../engine";
+import { Game } from "../engine";
 import { createFoe } from "../foes/create";
 import { isEquipment, isTrophy, UNIQUE_PIECES } from "../items";
 import { DEFAULT_LOOK } from "../look";
-import { findMythic, makeEquipment } from "../loot";
+import { findMythic, makeEquipment, openChest, spoilsOf } from "../loot";
 import { namesInUse } from "../magic/objects";
 import { buyOffer, sellItem, stockToday } from "../market";
 import { readSave, SAVE_VERSION } from "../save";
@@ -46,42 +47,59 @@ function reasonOf(trade: Trade): string | null {
 	return isFailure(trade) ? trade.error.reason : null;
 }
 
-/** The names found in many chests of a floor, opened one after the other with the button. */
-function openMany(progress: Progress, count: number, floor = 80): UniqueId[] {
+/** The names many champions of a deep floor leave, each one kept at home before the next falls. */
+function beatMany(progress: Progress, count: number): UniqueId[] {
 	let game = new Game(3, progress);
 	goDown(game);
-	game.floor = floor;
+	game.floor = 80;
+	game.room.world!.kind = "champion";
 	let found: UniqueId[] = [];
 	for (let one = 0; one < count; one++) {
-		let chest = { kind: "chest", x: 160, y: 120, isOpen: false } as Fixture;
 		game.room.foes = [];
-		game.room.fixtures = [chest];
-		progress.opened = [];
-		Object.assign(game.hero, { x: 160, y: 132, facing: "up" });
-		game.step(NO_CONTROLS);
-		game.step({ ...NO_CONTROLS, dodge: true });
-		expect(chest.isOpen).toBe(true);
+		game.room.fixtures = [];
+		noteFall(game, createFoe(1, "skeleton", { x: 160, y: 120 }));
 		for (let { item } of game.room.fixtures) {
 			if (item === undefined || !isEquipment(item) || item.unique === null) continue;
 			found.push(item.unique);
 			progress.chest.items.push(item);
 		}
-		progress.bag.items = [];
 	}
 	return found;
 }
 
+/** The rarities of what many chests, bodies or common foes of the deepest floors hold, for somebody with much luck. */
+function plainFinds(find: (progress: Progress) => ReadonlyArray<Item>): Set<Rarity> {
+	let progress = readyProgress();
+	let finds = Array.from({ length: 6000 }, () => find(progress)).flat();
+	return new Set(finds.filter(isEquipment).map(({ rarity }) => rarity));
+}
+
 describe("a piece with a name", () => {
-	test("comes out of chests once, until every one was found, and epic ones after that", () => {
-		let found = openMany(readyProgress(), 6000);
+	test("is never in a chest or left by a foe like any other", () => {
+		let making = { level: 100, fortune: 0.4 };
+		let chests = plainFinds((progress) => [openChest(3, progress, making).item ?? []].flat());
+		expect(chests).toContain("epic");
+		expect(chests).not.toContain("legendary");
+		expect(chests).not.toContain("mythic");
+
+		let foe = createFoe(1, "goblin", { x: 0, y: 0 }, { floor: 100, strong: true });
+		foe.rare = true;
+		let foes = plainFinds((progress) => spoilsOf(3, progress, foe, making));
+		expect(foes).toContain("epic");
+		expect(foes).not.toContain("legendary");
+		expect(foes).not.toContain("mythic");
+	});
+
+	test("comes from champions once, until every one was found, and epic ones after that", () => {
+		let found = beatMany(readyProgress(), 6000);
 		expect(found.length).toBeGreaterThan(20);
 		expect(new Set(found).size).toBe(found.length);
-		expect(openMany(keeping(FINDABLE), 1500)).toEqual([]);
+		expect(beatMany(keeping(FINDABLE), 1500)).toEqual([]);
 	});
 
 	test("comes out again once the one before it was sold", () => {
 		let all = keeping(FINDABLE.filter((name) => name !== "gram"));
-		expect(new Set(openMany(all, 3000))).toEqual(new Set(["gram"]));
+		expect(new Set(beatMany(all, 3000))).toEqual(new Set(["gram"]));
 	});
 
 	test("counts wherever it is", () => {

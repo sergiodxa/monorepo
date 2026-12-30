@@ -533,6 +533,8 @@ export const LOOT = {
 	types: { weapon: 45, shield: 15, armor: 30, accessory: 10, focus: 8 },
 	luckier: 0.02,
 	named: 6,
+	/** The floor from which depth makes a legendary or a mythic piece no likelier. */
+	settles: 45,
 	fades: { common: { from: 15, to: 60 }, uncommon: { from: 45, to: 110 } },
 	materials: {
 		wood: { from: 1, weight: 10, grows: 0, quickens: 0, fades: { from: 15, to: 40 } },
@@ -836,6 +838,8 @@ export const DROPS = {
 	arms: 0.003,
 	strong: 2,
 	rare: 6,
+	/** The best a common foe, a chest or a body can hold: pieces with a name are for whoever stands out. */
+	most: "epic",
 	/** A champion and a boss always leave a piece; the first time a boss falls, a much better one. */
 	luck: { strong: 1.2, rare: 1.6, chest: 1.3, champion: 1.6, boss: 1.8, firstBoss: 3.5 },
 	/** A wanderer always leaves a new piece, of this rarity or better. */

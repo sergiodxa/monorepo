@@ -7,6 +7,16 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, tesoros más raros
+
+**Cambió**
+
+- Las piezas legendarias y míticas solo las dejan los enemigos que se destacan: jefes, reyes, [[Campeones|campeones]], guardianes, señores, errantes y [[Veteranos|veteranos]]. En los pisos profundos también son más raras que antes. Los cofres, los cuerpos y los enemigos comunes dejan épicas como mucho. Mirá [[Piezas con nombre]].
+- Las piezas de los [[Conjuntos]] de los dioses solo las dejan los campeones, los jefes y los enemigos con nombre, más o menos un tercio de las veces que antes.
+- Un conjunto que ya empezaste aparece más seguido. Con una o dos de sus piezas, es más probable que la próxima sea de ese conjunto que de uno nuevo. La última cuesta tanto como la primera.
+
+Todo lo que ya tenés sigue con vos.
+
 ## 30 de diciembre de 2026, los colores de los dragones
 
 **Arreglado**

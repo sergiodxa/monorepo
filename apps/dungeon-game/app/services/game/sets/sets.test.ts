@@ -893,6 +893,10 @@ describe("the power of a god", () => {
 });
 
 describe("the pieces of the gods", () => {
+	/** Makes a foe one somebody asked about, which has a name, or a champion. */
+	let great = (_: Game, foe: Foe) => void (foe.request = "somebody");
+	let champion = (_: Game, foe: Foe) => void (foe.traits = []);
+
 	/** Has many foes fall on a floor, and answers the pieces they leave. */
 	let fallen = (
 		floor: number,
@@ -918,20 +922,58 @@ describe("the pieces of the gods", () => {
 	};
 
 	test("fall from the tenth floor on, each only once, and nothing once all are owned", () => {
-		expect(fallen(GOD_DROPS.from - 1, 400).found).toEqual([]);
-		let { found } = fallen(GOD_DROPS.from, 6000, (_, foe) => (foe.strong = true));
+		expect(fallen(GOD_DROPS.from - 1, 400, great).found).toEqual([]);
+		let { found } = fallen(GOD_DROPS.from, 1500, great);
 		expect(new Set(found).size).toBe(found.length);
 		expect(found).toHaveLength(GOD_SETS.length * 4);
 	});
 
-	test("fall more often from a strong foe, and never from one that was called", () => {
-		let common = fallen(20, 1500).found.length;
-		let strong = fallen(20, 1500, (_, foe) => (foe.strong = true)).found.length;
-		expect(common).toBeGreaterThan(0);
-		expect(strong).toBeGreaterThan(common * 2);
-		expect(
-			fallen(20, 400, (_, foe) => Object.assign(foe, { strong: true, isSpawned: true })).found,
-		).toEqual([]);
+	test("fall more often from one with a name than from a champion, and never from any other foe", () => {
+		let some = fallen(20, 100, champion).found.length;
+		expect(some).toBeGreaterThan(0);
+		expect(fallen(20, 100, great).found.length).toBeGreaterThan(some);
+		let others: Partial<Foe>[] = [
+			{},
+			{ strong: true },
+			{ rare: true },
+			{ request: "somebody", isSpawned: true },
+		];
+		for (let other of others) {
+			expect(fallen(20, 1500, (_, foe) => void Object.assign(foe, other)).found).toEqual([]);
+		}
+	});
+
+	test("are of a set already begun sooner for its second and its third, and no sooner for its last", () => {
+		/** How many of the first pieces of many playthroughs are of a set the character has some of. */
+		let sharing = (count: number) => {
+			let falls = Array.from({ length: 300 }, (_, seed) => {
+				let { game } = fight(plainWeapon("w", "steel", "long-sword"));
+				Object.assign(game, { floor: 20, seed });
+				game.progress.chest.items.push(
+					...piecesOf("thor")
+						.slice(0, count)
+						.map((name) => pieceNamed(name)),
+				);
+				let foe = createFoe(1, "skeleton", { x: 160, y: 80 }, { floor: 1 });
+				Object.assign(foe, { life: 0.01, request: "somebody" });
+				game.room.foes = [foe];
+				game.strikeFoe(foe, { power: 99, direction: { x: 0, y: -1 }, hand: "right" });
+				return lying(game).map((name) => setOf(name));
+			}).flat();
+			expect(falls.length).toBeGreaterThan(80);
+			return falls.filter((set) => set === "thor").length / falls.length;
+		};
+		let [first, second, third, last] = [0, 1, 2, 3].map(sharing) as [
+			number,
+			number,
+			number,
+			number,
+		];
+		expect(first).toBeLessThan(0.15);
+		expect(second).toBeGreaterThan(0.35);
+		expect(third).toBeGreaterThan(0.2);
+		expect(third).toBeLessThan(second);
+		expect(last).toBeLessThan(0.15);
 	});
 
 	test("fall one by one, though every room counts its foes from one", () => {
@@ -941,15 +983,15 @@ describe("the pieces of the gods", () => {
 		let left = Array.from({ length: 300 }, (_, current) => {
 			game.current = current;
 			game.rooms[current] = { ...room!, id: current, foes: [], fixtures: [] };
-			let foe = createFoe(1, "skeleton", { x: 160, y: 80 }, { floor: 1, strong: true });
-			foe.life = 0.01;
+			let foe = createFoe(1, "skeleton", { x: 160, y: 80 }, { floor: 1 });
+			Object.assign(foe, { life: 0.01, traits: [] });
 			game.room.foes = [foe];
 			game.strikeFoe(foe, { power: 99, direction: { x: 0, y: -1 }, hand: "right" });
 			return lying(game).filter((name) => setOf(name) !== null).length;
 		});
 		let fell = left.reduce((sum, one) => sum + one, 0);
-		expect(fell).toBeGreaterThan(3);
-		expect(fell).toBeLessThan(40);
+		expect(fell).toBeGreaterThan(30);
+		expect(fell).toBeLessThan(90);
 	});
 
 	test("take no room in the chest at home, and some in the bag", () => {
@@ -974,7 +1016,7 @@ describe("the pieces of the gods", () => {
 	});
 
 	test("are of the own god sooner, and one always comes after eight of others", () => {
-		let { found } = fallen(20, 6000, (_, foe) => (foe.strong = true));
+		let { found } = fallen(20, 1500, great);
 		let own = found.flatMap((name, index) => (setOf(name) === "hades" ? [index] : []));
 		expect(own).toHaveLength(4);
 		for (let [turn, index] of own.entries()) {

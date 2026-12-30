@@ -7,6 +7,16 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, rarer treasures
+
+**Changed**
+
+- Legendary and mythic pieces only fall from enemies that stand out: bosses, kings, [[Champions]], guardians, lords, wanderers and [[Veterans]]. On deep floors they are rarer than before too. Chests, bodies and common enemies leave epic ones at best. See [[Named pieces]].
+- Pieces of the [[Sets]] of the gods only fall from champions, bosses and enemies with a name, about a third as often as before.
+- A set you have begun comes sooner. With one or two of its pieces, the next is more likely to be of that set than of a new one. The last piece is as hard to find as the first.
+
+Everything you already have stays with you.
+
 ## 30 December 2026, the colors of the dragons
 
 **Fixed**

@@ -309,7 +309,11 @@ export function useService(game: Game, fixture: WorldFixture): void {
 /** Searches somebody who fell here, once a day. Some get up instead, and keep what they had until they fall again. */
 function search(game: Game, fixture: WorldFixture): void {
 	let { current, floor, hero, progress, seed } = game;
-	let item = findEquipment(seed, progress, { level: floor, ...chanceIn(game) });
+	let item = findEquipment(seed, progress, {
+		level: floor,
+		most: DROPS.most,
+		...chanceIn(game),
+	});
 	if (isRestless(seed, { day: progress.day, floor, room: current })) {
 		rise(game, fixture, item);
 		return;

@@ -20,7 +20,7 @@ En el inventario, **Conjuntos** muestra los que empezaste: las piezas que tenés
 
 ## Cómo encontrarlos
 
-Solo caen de los enemigos, nunca de un cofre, y ninguna tienda los vende. Las piezas de un rey o de un dragón las deja quien las lleva. Las de los dioses las puede dejar cualquiera.
+Solo caen de los enemigos, nunca de un cofre, y ninguna tienda los vende. Las piezas de un rey o de un dragón las deja quien las lleva. Las de los dioses las dejan los campeones, los jefes y los enemigos con nombre.
 
 Una pieza que tenés no vuelve a caer, la guardes donde la guardes. Si perdés una para siempre, puede caer otra vez. En el cofre de tu casa no ocupan lugar, así que podés guardarlas todas.
 
@@ -28,7 +28,11 @@ Una pieza que tenés no vuelve a caer, la guardes donde la guardes. Si perdés u
 
 Algo para la cabeza, el cuerpo y los pies, y un anillo o un amuleto: ocupan todo menos las manos. Hay uno por cada dios, y lo puede llevar quien siga a cualquier otro. **Su poder se suma a la bendición que ya tenés.**
 
-Desde el piso {{sets.GOD_DROPS.from}}, cualquier enemigo puede dejar una pieza cuando cae. Es raro, y los fuertes lo hacen más seguido. Las de tu dios son {{sets.GOD_DROPS.own}} veces más probables que las de cualquier otro, y después de {{sets.GOD_DROPS.strays}} seguidas de otros dioses la próxima es siempre del tuyo. Completar el de tu dios lleva unos treinta pisos, si no dejás ningún enemigo en pie.
+Desde el piso {{sets.GOD_DROPS.from}}, un campeón deja una pieza el {{percent sets.GOD_DROPS.chance.champion}} de las veces, y un jefe o un enemigo con nombre, el {{percent sets.GOD_DROPS.chance.great}}. Los enemigos comunes no dejan ninguna, ni siquiera los fuertes.
+
+**Un conjunto que ya empezaste aparece más seguido.** Con una pieza, la segunda es mucho más probable que una de un conjunto nuevo, y con dos, la tercera también, aunque menos. La última cuesta tanto como la primera.
+
+Las de tu dios son {{sets.GOD_DROPS.own}} veces más probables que las de cualquier otro, y después de {{sets.GOD_DROPS.strays}} seguidas de otros dioses la próxima es siempre del tuyo. Completar el de tu dios lleva entre cincuenta y sesenta pisos, si no dejás a ninguno de ellos en pie.
 
 Los enemigos que alguien llamó y los de una [[places/rooms|horda]] no dejan ninguna.
 

@@ -116,7 +116,7 @@ function play(
 		for (let pass = 0; pass < passes; pass++) {
 			let isFirst = pass === 0;
 			for (let i = 0; i < chests; i++) take(floor, openChest(seed, progress, chance).item);
-			for (let i = 0; i < bodies; i++) find();
+			for (let i = 0; i < bodies; i++) find({ most: DROPS.most });
 			for (let i = 0; i < champions; i++) find({ luck: DROPS.luck.champion });
 			if (holds.hasBoss) find({ luck: isFirst ? DROPS.luck.firstBoss : DROPS.luck.boss });
 			if (holds.hasVeteran && isFirst) find({ luck: VETERANS.luck, least: VETERANS.least });

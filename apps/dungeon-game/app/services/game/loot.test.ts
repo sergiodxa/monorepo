@@ -214,10 +214,14 @@ describe("making equipment", () => {
 		expect(on(100).rare + on(100).epic).toBeGreaterThan(0.85);
 	});
 
-	test("depth makes legendary and mythic pieces no likelier than the weights they begin with", () => {
-		for (let level of [6, 30, 60, 100]) {
-			let step = 1 + (level - 1) * LOOT.luckier;
-			let plain = RARITIES.map((rarity, index) => RARITY[rarity].weight * step ** index);
+	test("what fades makes no legendary or mythic piece likelier, and depth stops doing so where they settle", () => {
+		for (let level of [6, 30, LOOT.settles, 60, 100]) {
+			let stepOn = (floor: number) => 1 + (floor - 1) * LOOT.luckier;
+			let settled = stepOn(Math.min(level, LOOT.settles));
+			let plain = RARITIES.map((rarity, index) => {
+				let isNamed = rarity === "legendary" || rarity === "mythic";
+				return RARITY[rarity].weight * (isNamed ? settled : stepOn(level)) ** index;
+			});
 			let all = plain.reduce((sum, weight) => sum + weight, 0);
 			let { legendary, mythic } = sharesOf(rarityWeights({ level }));
 			expect(legendary).toBeCloseTo(plain[4]! / all);

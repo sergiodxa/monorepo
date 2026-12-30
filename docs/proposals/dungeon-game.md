@@ -2031,7 +2031,11 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 | Legendary | 4 and a unique effect             | Dungeon, mostly bosses   |
 | Mythic    | 5 and an effect that changes play | Dungeon, extremely rare  |
 
-- Legendary and mythic items appear from floor 6 on.
+- Legendary and mythic items appear from floor 6 on, and only from who stands out: bosses, kings, champions,
+  guardians, lords, wanderers and veterans (Sergio's decision, on 2026-12-30, after finding far too many). Chests,
+  bodies and common foes leave epic ones at best.
+- Depth makes them likelier down to floor 45 and no further, so the deep floors do not fill the chest at home. One descent to
+  floor 89 with the character's own luck finds 7.5 legendary and 3.1 mythic pieces, half of what it did.
 - Floors 1 to 15 give the first materials and common pieces. Below, what is weak fades out:
 
 | What fades       | From floor | Gone by floor |
@@ -2049,8 +2053,8 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   gift of the guardian, what Tiamat and Noa give, the shops and the artisans do without it.
 - Gems can offer luck. Artisans cannot work it in: six pieces ordered with luck would make it a purchase.
 - A piece that luck made better falls with golden rays and a burst of light, whether or not it is legendary.
-- In one descent to floor 89, simulated, the character finds 5 mythic pieces without luck, 6 with their own
-  and 10 with six lucky pieces on, out of 25. Six lucky pieces cost about twice the wounds in a fight.
+- In one descent to floor 89, simulated, the character finds 2.6 mythic pieces without luck, 3.1 with their own
+  and 4.9 with six lucky pieces on, out of 25. Six lucky pieces cost about twice the wounds in a fight.
 - Orichalcum grows faster with every floor. It passes steel before floor 60 and is about 7 of every 10
   pieces on floor 100. It is light, so light armor is about as common on every floor.
 - What common and uncommon pieces leave goes to rare and epic ones, never to legendary or mythic.
@@ -2115,7 +2119,7 @@ What all sets share:
 takes the four. No other piece stands in for one of them.
 A god's set is the longest and the strongest, a dragon's leaves the jewel free, and a king's is the shortest. Tiamat's is the only one of five, as strong as a god's.
 
-They fall from monsters, rarely, from floor 10 on (the floor is proposed). The stronger the monster, the more likely,
+They fall from who stands out, rarely, from floor 10 on (the floor is proposed),
 and the pieces of the character's own god fall more often than those of the rest (Sergio's decision; three times as
 often, proposed).
 
@@ -2145,12 +2149,14 @@ often, proposed).
 
 How the game does them:
 
-- One's own god's set takes about 31 floors (Sergio's decision, among 52, 44 and 31), since it gives nothing until it is
-  complete. So a common foe leaves a piece 1.2% of the time and a strong or rare one, or a boss, 5%. The character's own god is three
-  times as likely as any other, and after eight pieces of other gods in a row the next is theirs, so no luck goes on
-  without end. Only pieces still missing fall. Called foes and hordes leave none.
-- With every foe of each floor beaten from floor 10 on, one character in ten completes the set of their god
-  in 15 floors, half in 30, nine in ten in 43 and the slowest of sixty in 49, with 9, 20 and 27 pieces of other gods by then.
+- Pieces of the gods fall only from who stands out: a champion leaves one 20% of the time, and a boss or a foe with a
+  name 40% (Sergio's decision, on 2026-12-30: any foe could leave one, almost one a floor, and three or more on one of every four from 76 on, and they came from too many sets).
+  The character's own god is three times as likely as any other, and after eight pieces of other gods in a row the next is
+  theirs. Only pieces still missing fall. Called foes and hordes leave none.
+- A set with one piece is 20 times as likely as one not begun, and with two 10 times. With three it is as likely as a new one, so
+  the fourth is as hard to find as the first (Sergio's decision; the numbers are proposed).
+- With every one of them beaten from floor 10 to 69, simulated 600 times, a character finds 20 pieces of the gods where they
+  found 55, of 8 sets where they were of 20. Half have a first whole set by floor 59 and their own god's by floor 64, once 36 and 38.
 - Nobody buys a piece of a set, so at home they take no slot of the chest, whose first one has 24. In the bag they do.
 - Frozen by Skadi, held as gold by Midas and dancing by Oberon only work on foes that are not great, as anything that stops
   one does.

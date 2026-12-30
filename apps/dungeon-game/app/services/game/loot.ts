@@ -112,7 +112,7 @@ export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
 }
 
 /** The one of some options a draw from 0 to 1 falls on, each as likely as its weight. */
-function weighted<T>(draw: number, options: ReadonlyArray<readonly [T, number]>): T {
+export function weighted<T>(draw: number, options: ReadonlyArray<readonly [T, number]>): T {
 	let total = options.reduce((sum, [, weight]) => sum + weight, 0);
 	let left = draw * total;
 	for (let [option, weight] of options) {
@@ -173,8 +173,9 @@ const FADING = ["common", "uncommon"] as const;
 const HEIRS: ReadonlySet<Rarity> = new Set<Rarity>(["rare", "epic"]);
 
 /**
- * How likely each rarity is next to the others. Deeper floors and more luck make each step up likelier, and
- * what fades goes to rare and epic. A piece that can be neither leaves it to the best rarity it can have.
+ * How likely each rarity is next to the others. More luck and depth make each step up likelier, depth only down to
+ * where they settle for those with a name. What fades goes to rare and epic, or to the best rarity a piece can have
+ * when it can be neither.
  */
 export function rarityWeights({
 	fortune = 0,
@@ -183,12 +184,17 @@ export function rarityWeights({
 	luck = 1,
 	most = "mythic",
 }: Making): [Rarity, number][] {
-	let step = luck * (1 + fortune) * (1 + (level - 1) * LOOT.luckier);
+	let stepOn = (floor: number) => luck * (1 + fortune) * (1 + (floor - 1) * LOOT.luckier);
+	let step = stepOn(level);
+	let named = stepOn(Math.min(level, LOOT.settles));
 	let known = RARITIES.slice(RARITIES.indexOf(least), RARITIES.indexOf(most) + 1).filter(
 		(rarity) => level >= LOOT.named || (rarity !== "legendary" && rarity !== "mythic"),
 	);
 	let weights = new Map(
-		known.map((rarity, index) => [rarity, RARITY[rarity].weight * step ** index]),
+		known.map((rarity, index) => [
+			rarity,
+			RARITY[rarity].weight * (isNamed(rarity) ? named : step) ** index,
+		]),
 	);
 	for (let rarity of FADING) {
 		let weight = weights.get(rarity);
@@ -553,7 +559,7 @@ export function spoilsOf(
 	seed: number,
 	progress: Progress,
 	foe: Foe,
-	{ fortune, level, taken }: Pick<Making, "fortune" | "level" | "taken">,
+	{ fortune, level }: Pick<Making, "fortune" | "level">,
 ): Item[] {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`spoils-${number}`);
@@ -564,7 +570,7 @@ export function spoilsOf(
 	let items: Item[] = part !== undefined && hasPart ? [createPart(part)] : [];
 	if (arms === undefined || !hasArms) return items;
 	let luck = (foe.strong ? DROPS.luck.strong : 1) * (foe.rare ? DROPS.luck.rare : 1);
-	let making = { level, luck, fortune, shape: random.pick(arms), taken };
+	let making = { level, luck, fortune, shape: random.pick(arms), most: DROPS.most };
 	return [...items, makeEquipment(random, `found-${number}`, making)];
 }
 
@@ -572,14 +578,14 @@ export function spoilsOf(
 export function openChest(
 	seed: number,
 	progress: Progress,
-	{ fortune, level, taken }: Pick<Making, "fortune" | "level" | "taken">,
+	{ fortune, level }: Pick<Making, "fortune" | "level">,
 ): { item: Item | null; coins: number } {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`chest-${number}`);
 	let { coins, equipment } = DROPS.chest;
 	let found = random.int(coins.from, coins.to) * (1 + (level - 1) * coins.floor);
 	if (!random.bool(equipment)) return { item: null, coins: Math.round(found * coins.without) };
-	let making = { level, luck: DROPS.luck.chest, fortune, taken };
+	let making = { level, luck: DROPS.luck.chest, fortune, most: DROPS.most };
 	return { item: makeEquipment(random, `found-${number}`, making), coins: Math.round(found) };
 }
 

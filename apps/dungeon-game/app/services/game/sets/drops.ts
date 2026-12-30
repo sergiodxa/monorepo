@@ -1,6 +1,7 @@
 /**
- * What the falls of monsters leave of the sets: a king and a dragon always one of theirs, and any monster of the deep
- * floors one of the gods now and then. Only what the character is still missing falls, wherever they keep the rest.
+ * What the falls of monsters leave of the sets: a king and a dragon always one of theirs, and whoever stands out
+ * on the deep floors one of the gods now and then. Only what the character is missing falls, wherever they keep
+ * the rest.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,9 +14,10 @@ import { createRandom } from "@sdxc/random";
 import type { Game } from "../engine";
 import type { Equipment, Foe, GodId, UniqueId } from "../types";
 
-import { isStronger } from "../foes/state";
+import { isBoss } from "../foes/bosses";
+import { hasName } from "../foes/state";
 import { weaponOfGod } from "../gifts";
-import { makeSetPiece, makeTrophy } from "../loot";
+import { makeSetPiece, makeTrophy, weighted } from "../loot";
 import { takenIn } from "../named/having";
 import { isLone } from "../named/powers";
 import { leaveGems, leaveItem } from "../pack";
@@ -25,7 +27,7 @@ import { depthOf } from "../tiamat/seals";
 import type { SetId } from "./kinds";
 
 import { GOD_DROPS, SET_GEMS } from "./balance";
-import { GOD_SETS, isDragonSet, isSetId, piecesLeftBy, QUEEN_SET, setOf } from "./kinds";
+import { GOD_SETS, isDragonSet, isSetId, piecesLeftBy, piecesOf, QUEEN_SET, setOf } from "./kinds";
 import { missingOf } from "./sets";
 
 /**
@@ -62,20 +64,28 @@ function leaveNext(game: Game, foe: Foe, set: SetId): void {
 	else leavePiece(game, foe, next);
 }
 
-/** How often a foe leaves a piece of the gods: a common one, or one that is harder to bring down. */
+/** How often a foe leaves a piece of the gods: never one like the rest, and a boss or one with a name the most. */
 function chanceOf(foe: Foe): number {
-	let { common, strong } = GOD_DROPS.chance;
-	return isStronger(foe) || foe.rare ? strong : common;
+	let { champion, great } = GOD_DROPS.chance;
+	if (isBoss(foe.species) || hasName(foe)) return great;
+	return foe.traits === undefined ? 0 : champion;
 }
 
-/** The god whose piece falls: their own more often, and always once too many of the others came before. */
+/**
+ * The god whose piece falls: their own more often, and always once too many of the others came before. A set already
+ * begun comes sooner for its second piece and its third, while its last is as hard to find as its first.
+ */
 function godFor(game: Game, random: Random, missing: ReadonlyMap<GodId, UniqueId[]>): GodId {
 	let { god, strayPieces } = game.progress;
 	let isOwnMissing = god !== null && missing.has(god);
 	if (isOwnMissing && strayPieces >= GOD_DROPS.strays) return god!;
-	let others = [...missing.keys()];
-	let own = isOwnMissing ? Array.from({ length: GOD_DROPS.own - 1 }, () => god!) : [];
-	return random.pick([...others, ...own]);
+	return weighted(
+		random.next(),
+		[...missing].map(([one, left]) => {
+			let begun = GOD_DROPS.begun[piecesOf(one).length - left.length] ?? 1;
+			return [one, begun * (one === god ? GOD_DROPS.own : 1)] as const;
+		}),
+	);
 }
 
 /**
