@@ -240,6 +240,26 @@ describe("the power of a king", () => {
 		expect(ran("rat-king")).toBeGreaterThan(ran(null));
 	});
 
+	test.each(["long-sword", "bow"] as const)(
+		"rat: the more foes are near, the sooner an attack with a %s ends",
+		(weapon) => {
+			let others = [
+				{ x: 140, y: 125 },
+				{ x: 180, y: 125 },
+			];
+			let takes = (setting: Setting & { less?: number }) => {
+				let { game } = wear("rat-king", { ...setting, weapon });
+				run(game, 0.05, { controls: { right: true } });
+				let steps = 0;
+				for (; game.hero.action.kind !== "free" && steps < 300; steps++) run(game, 1 / 60);
+				return steps;
+			};
+			expect(takes({})).toBeGreaterThan(0);
+			expect(takes({ others })).toBeLessThan(takes({ less: 1, others }));
+			expect(takes({ others })).toBeLessThan(takes({}));
+		},
+	);
+
 	test("slime: a wound lets out a slime that fights, stays a while and leaves the other allies be", () => {
 		let { game } = wear("slime-king");
 		wounded(game);
@@ -362,6 +382,18 @@ describe("the power of a king", () => {
 			return Infinity;
 		};
 		expect(woundsFrom("lizardman-king")).toBeGreaterThan(woundsFrom("lizardman-king", 1) * 1.1);
+	});
+
+	test("lizardman: a blow the armor stops leaves the attack going, and one that wounds cuts it", () => {
+		let after = (power: number, less = 0) => {
+			let { game } = wear("lizardman-king", { less });
+			run(game, 0.05, { controls: { right: true } });
+			game.strikeHero({ power, direction: { x: 0, y: 1 } });
+			return game.hero.action.kind;
+		};
+		expect(after(0.5)).toBe("swing");
+		expect(after(0.5, 1)).not.toBe("swing");
+		expect(after(50)).not.toBe("swing");
 	});
 });
 

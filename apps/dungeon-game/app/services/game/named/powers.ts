@@ -240,6 +240,8 @@ export interface NamedPower {
 	};
 	/** Adds this to the speed of the character for each foe near them, up to some of them. */
 	swift?: { each: number; most: number };
+	/** Adds this to how fast they swing, draw and shoot for each foe near them, up to some of them. */
+	frenzy?: { each: number; most: number };
 	/** Adds this to the power of everything they do for each wound they have. */
 	hurting?: number;
 	/** Seconds the foes within some pixels of the character are slowed for, again and again. */

@@ -2157,24 +2157,29 @@ more gems. Played by an average hand on floors 20 and 50, no set of a king chang
 
 Fighting only with weapons on floor 50, the lich, the toad, the wight and the wasp act many times a floor, and those that wait for
 a wound or a charged attack once or twice. The wasp poisons at the third blow, no longer the fifth, the orc king gives 25% for each
-wound and the lizardman's armor stops blows 60% stronger. The lizardman's is still the one least noticed.
+wound and the lizardman's armor stops blows 60% stronger.
 
-| King           | Pieces                                   | Complete                                                             |
-| -------------- | ---------------------------------------- | -------------------------------------------------------------------- |
-| Goblin king    | Corona de lata, Anillo del tesoro        | More coins turn up                                                   |
-| Lich           | Corona de huesos, Amuleto del liche      | Each foe that falls gives back some mana                             |
-| Rat king       | Corona mordida, Anillo de queso          | The more foes are near, the faster the character moves               |
-| Slime king     | Corona gelatinosa, Anillo pegajoso       | A wound lets out a small slime that fights for the character         |
-| Wasp queen     | Corona de panal, Amuleto de miel         | Every third blow in a row poisons                                    |
-| Toad king      | Corona de la laguna, Anillo de burbuja   | Rolling reaches further and hurts at the end                         |
-| Harpy queen    | Corona de plumas, Amuleto del chillido   | A wound lets out a screech that pushes everyone away                 |
-| Triton king    | Corona de perlas, Anillo de caracola     | A charged attack throws a wave                                       |
-| Lizardman king | Corona del pantano, Amuleto de caparazón | Armor stops stronger blows                                           |
-| Lamia queen    | Corona de la serpiente, Anillo enroscado | The last blow of each chain holds the foe in place                   |
-| Orc king       | Corona de hierro, Amuleto del colmillo   | The more wounds the character has, the harder they hit               |
-| Imp king       | Corona de llamas, Anillo de humo         | After a wound, the character comes out on the other side of the room |
-| Wight king     | Corona helada, Amuleto del invierno      | A cold around the character slows whoever comes near                 |
-| Oni king       | Corona de cuernos, Amuleto del garrote   | A charged attack splits the ground ahead                             |
+Those of the lizardman and of the rat were still the least noticed, so Sergio agreed to give them more on 2026-12-29. A blow the
+lizardman's armor stops no longer knocks the character back, which happens twice a floor and five times a horde. The rat king's also
+quickens swings, draws and shots, by 8% for each foe near and up to 40%: an average hand beats 60% of the hordes of floor 50 with it and
+48% without, 60 of them each.
+
+| King           | Pieces                                   | Complete                                                              |
+| -------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| Goblin king    | Corona de lata, Anillo del tesoro        | More coins turn up                                                    |
+| Lich           | Corona de huesos, Amuleto del liche      | Each foe that falls gives back some mana                              |
+| Rat king       | Corona mordida, Anillo de queso          | The more foes are near, the faster the character moves and attacks    |
+| Slime king     | Corona gelatinosa, Anillo pegajoso       | A wound lets out a small slime that fights for the character          |
+| Wasp queen     | Corona de panal, Amuleto de miel         | Every third blow in a row poisons                                     |
+| Toad king      | Corona de la laguna, Anillo de burbuja   | Rolling reaches further and hurts at the end                          |
+| Harpy queen    | Corona de plumas, Amuleto del chillido   | A wound lets out a screech that pushes everyone away                  |
+| Triton king    | Corona de perlas, Anillo de caracola     | A charged attack throws a wave                                        |
+| Lizardman king | Corona del pantano, Amuleto de caparazón | Armor stops stronger blows, and those do not knock the character back |
+| Lamia queen    | Corona de la serpiente, Anillo enroscado | The last blow of each chain holds the foe in place                    |
+| Orc king       | Corona de hierro, Amuleto del colmillo   | The more wounds the character has, the harder they hit                |
+| Imp king       | Corona de llamas, Anillo de humo         | After a wound, the character comes out on the other side of the room  |
+| Wight king     | Corona helada, Amuleto del invierno      | A cold around the character slows whoever comes near                  |
+| Oni king       | Corona de cuernos, Amuleto del garrote   | A charged attack splits the ground ahead                              |
 
 ### A third legendary piece of each kind
 

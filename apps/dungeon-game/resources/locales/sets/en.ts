@@ -200,7 +200,7 @@ export default {
 	gives: {
 		"goblin-king": "One of every three foes you bring down leaves coins.",
 		lich: "Each foe you bring down gives you back some mana.",
-		"rat-king": "The more foes are near, the faster you move.",
+		"rat-king": "The more foes are near, the faster you move and attack.",
 		"slime-king": "A wound lets out a small slime that fights for you for a while.",
 		"wasp-queen": "Every third hit in a row poisons.",
 		"toad-king": "You roll further, and where you land you hurt whoever is near.",
@@ -210,7 +210,8 @@ export default {
 		"wight-king": "The cold around you slows whoever comes near.",
 		"harpy-queen": "When you are wounded, a screech pushes everyone away.",
 		"lamia-queen": "The last hit of each chain holds the foe in place.",
-		"lizardman-king": "Your armor stops stronger blows.",
+		"lizardman-king":
+			"Your armor stops stronger blows, and the ones it stops don't knock you back.",
 		"oni-king": "Each charged attack splits the ground ahead.",
 		typhon: "Your blows set fire to whoever they reach.",
 		leviathan: "Your blows soak, and hurt more whoever is already soaked.",

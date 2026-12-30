@@ -18,7 +18,7 @@ export const JEWEL_PROPERTIES = 2;
 export const KING_POWERS = {
 	"goblin-king": { on: { kill: { coins: { every: 3, from: 4, each: 0.4 } } } },
 	lich: { on: { kill: { mana: 3 } } },
-	"rat-king": { swift: { each: 0.05, most: 6 } },
+	"rat-king": { swift: { each: 0.05, most: 6 }, frenzy: { each: 0.08, most: 5 } },
 	"slime-king": {
 		on: { wound: { calls: { kind: "raised", species: "slime", seconds: 14, level: 4 } } },
 	},
@@ -57,7 +57,7 @@ export const KING_POWERS = {
 	"wight-king": { chills: { radius: 52, slow: 0.5 } },
 	"harpy-queen": { on: { wound: { around: { radius: 110, push: 6, stun: 0.5 } } } },
 	"lamia-queen": { edges: [{ scope: "weapons", when: ["finisher"], binds: 1.8 }] },
-	"lizardman-king": { toughens: 1.6 },
+	"lizardman-king": { toughens: 1.6, isSteady: true },
 	"oni-king": {
 		on: {
 			charged: {

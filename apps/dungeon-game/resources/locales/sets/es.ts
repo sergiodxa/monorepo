@@ -200,7 +200,7 @@ export default {
 	gives: {
 		"goblin-king": "Uno de cada tres enemigos que derribás deja monedas.",
 		lich: "Cada enemigo que derribás te devuelve algo de maná.",
-		"rat-king": "Cuantos más enemigos hay cerca, más rápido te movés.",
+		"rat-king": "Cuantos más enemigos hay cerca, más rápido te movés y atacás.",
 		"slime-king": "Una herida suelta un limo chico que pelea por vos un rato.",
 		"wasp-queen": "Cada tercer golpe seguido envenena.",
 		"toad-king": "Rodás más lejos y, donde caés, lastimás a quien esté cerca.",
@@ -210,7 +210,7 @@ export default {
 		"wight-king": "El frío que te rodea hace más lento a quien se acerca.",
 		"harpy-queen": "Cuando te hieren, un chillido empuja a todos lejos.",
 		"lamia-queen": "El último golpe de cada cadena deja al enemigo sin poder moverse del lugar.",
-		"lizardman-king": "Tu armadura para golpes más fuertes.",
+		"lizardman-king": "Tu armadura para golpes más fuertes, y los que para no te hacen retroceder.",
 		"oni-king": "Cada ataque cargado abre el suelo hacia adelante.",
 		typhon: "Tus golpes prenden fuego a quien alcanzan.",
 		leviathan: "Tus golpes empapan, y lastiman más a quien ya está empapado.",

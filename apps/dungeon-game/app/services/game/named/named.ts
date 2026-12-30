@@ -74,6 +74,9 @@ export function withNamed<E extends GrowthEffects>(
 		changed.power *= harder;
 		changed.spellPower *= harder;
 		changed.speed *= grownBy(power.swift, near);
+		let quicker = grownBy(power.frenzy, near);
+		changed.swing *= quicker;
+		changed.draw *= quicker;
 	}
 	return changed;
 }
