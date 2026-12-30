@@ -275,8 +275,9 @@ function change(
 	} = changes;
 	let detail = room.world?.detail ?? null;
 	if (detail !== null) detail.spent = [...spent];
+	let settled = (foes ?? []).map((foe) => ({ ...foe, ...stepOffFurniture(room, foe) }));
 	if (foes !== undefined)
-		room.foes = raiseAll(seed, foes, progress, { floor, fresh: room.foes, room: room.id });
+		room.foes = raiseAll(seed, settled, progress, { floor, fresh: room.foes, room: room.id });
 	if (room.world !== undefined && room.foes.some(hasName)) room.world.shut = false;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
 	if (horde !== undefined) resumeHorde(room, horde);

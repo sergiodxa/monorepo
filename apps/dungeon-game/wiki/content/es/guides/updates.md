@@ -37,6 +37,12 @@ Las partidas que ya empezaste también lo pueden encontrar, en su próximo viaje
 - Muchas ramas de un piso se vuelven a juntar más adelante, así que hay menos salas sin salida y muchas veces podés volver por otro camino. La escalera para bajar queda igual de lejos que antes. En una partida que ya habías empezado, es así en los pisos a los que todavía no habías llegado. Mirá [[Salas y trampas]].
 - Hay cosas nuevas para encontrar en esos pisos.
 
+## 30 de diciembre de 2026, más lugar para los dragones
+
+**Cambios**
+
+- [[Fafnir]], [[enemies/typhon|Tifón]], [[enemies/leviathan|Leviatán]], [[enemies/lindorm|Lindorm]], [[enemies/nidhogg|Nidhogg]] y [[enemies/ladon|Ladón]] ahora esperan en salas más grandes, y la vista te muestra a vos y al dragón a la vez. Sus ataques llegan más lejos para acompañar, así que las peleas son tan difíciles como antes.
+
 ## 30 de diciembre de 2026, pisos con color
 
 **Cambió**

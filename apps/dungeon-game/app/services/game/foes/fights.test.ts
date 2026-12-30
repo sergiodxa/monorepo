@@ -15,6 +15,7 @@ import type { StratumId } from "../world/types";
 import { createFight } from "../../../test/foes";
 import { ScriptedPlayer } from "../../../test/scripted-player";
 import { GODS, SPECIES as NAMES } from "../types";
+import { tilesOfDen } from "../world/dens";
 import { STRATA } from "../world/types";
 
 import { BOSS_OF, isBoss } from "./bosses";
@@ -51,10 +52,21 @@ function play(
 		count = FIGHTS.count,
 		god = null,
 		stratum,
-	}: { count?: number; god?: string | null; stratum?: StratumId } = {},
+		tiles,
+	}: {
+		count?: number;
+		god?: string | null;
+		stratum?: StratumId;
+		tiles?: ReadonlyArray<string>;
+	} = {},
 ) {
 	let players = Array.from({ length: count }, (_, index) => {
-		let game = createFight(fighters, { floor, god, seed: index + 1 });
+		let game = createFight(fighters, {
+			floor,
+			god,
+			seed: index + 1,
+			...(tiles === undefined ? {} : { tiles }),
+		});
 		if (stratum !== undefined) makeOf(game.room.foes[0]!, stratum);
 		let player = new ScriptedPlayer(game, index + 1);
 		return { won: player.fight(FIGHTS.seconds), player };
@@ -115,11 +127,12 @@ describe.each(DEEP_FLOORS)("at the end of floor %i", (floor) => {
 	test.each(NAMED_DRAGONS)(
 		"%s is beaten most of the time, alone and with its whelps",
 		(species) => {
-			let { seconds, won } = play([species], floor, { count: FIGHTS.boss });
+			let tiles = tilesOfDen({ down: 0 });
+			let { seconds, won } = play([species], floor, { count: FIGHTS.boss, tiles });
 
 			expect(won).toBeGreaterThanOrEqual(0.75);
 			expect(seconds).toBeGreaterThan(8);
-			expect(play(partyOf(species), floor).won).toBeGreaterThanOrEqual(0.5);
+			expect(play(partyOf(species), floor, { tiles }).won).toBeGreaterThanOrEqual(0.5);
 		},
 		PATIENCE,
 	);

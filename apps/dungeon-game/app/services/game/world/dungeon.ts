@@ -32,7 +32,7 @@ import type {
 import { BOSS, CHARTED, COVER, DEPTHS, FLOOR, LARGE, ROOMS, SLITS, VEINS } from "./balance";
 import {
 	BESIDE,
-	BESIDE_END,
+	besideEnd,
 	buildTiles,
 	CHEST_TILE,
 	doorAt,
@@ -872,5 +872,6 @@ export function arrivalOn(
 ): Vector & { room: number } {
 	if (rooms[0]?.world?.kind === "city") return { room: 0, ...CITY_ARRIVALS[from] };
 	if (from !== "below") return { room: 0, ...BESIDE.left };
-	return { room: endOf(rooms), ...BESIDE_END.right };
+	let room = endOf(rooms);
+	return { room, ...besideEnd(rooms[room]!).right };
 }

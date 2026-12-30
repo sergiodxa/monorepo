@@ -1591,6 +1591,24 @@ the adventurers, as with the others (all of this is built and proposed):
 | Nidhogg   | Runs through the pillars until a wall stuns him, calls roots, breathes the night | Light; darkness  | A scepter whose spells hit harder on whoever has half of their life or less; a spell        |
 | Ladon     | Five heads that bite in turn, venom like a fan, golden apples and a garden       | Slash; earth     | An amulet that gives stamina and mana with each enemy down; while he is about to attack     |
 
+**Their rooms are larger** (Sergio's decision, on 2026-12-30): larger than the room of any other boss, and clearly smaller
+than the lair of Tiamat. Fafnir has one too. All six are the same size, halfway between the two (proposed):
+
+| Room                 | Tiles    | Pixels     |
+| -------------------- | -------- | ---------- |
+| Any other boss       | 20 by 12 | 320 by 192 |
+| A dragon with a name | 30 by 18 | 480 by 288 |
+| The lair of Tiamat   | 40 by 24 | 640 by 384 |
+
+- The four pillars stand halfway to the walls, so the dragon has the middle for itself. The only door is in the middle of
+  its side, and the way down and the passage keep their distance to the corners.
+- The view leans toward the dragon while it fights, so a warning is seen before the blow comes, on an upright phone too.
+- The fight is as long and as hard as it was (measured with the scripted player). Attacks that cover the room begin from any
+  corner. Typhon's crack, Leviathan's tide, Lindorm's breath and Nidhogg's root reach as much of the room as before.
+  Lindorm slithers a little farther and rests a little longer. Nidhogg's run is shorter, so it seldom carries him out of
+  reach, and a wall stuns him for longer, since he meets one less often. Ladon walks faster.
+- The rest of a floor stays the one of its seed, and a trip saved in one of these rooms goes on in the larger one.
+
 **Tiamat, the queen of dragons** (built, with her set). Sergio's idea, on 2026-12-29: a queen with five heads, a
 mix of the five dragons, and the strongest monster of the game (Sergio's decision). Tiamat is the mother of the first
 dragons in the Babylonian tales, and the game takes its own way from there. Her body is plum, on four legs, with no

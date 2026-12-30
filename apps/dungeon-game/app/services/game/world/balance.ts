@@ -87,6 +87,12 @@ export const ROOMS = {
 export const BOSS = { away: 5, minions: 3 } as const;
 
 /**
+ * The room of a dragon with a name, in tiles: a screen and a half each way, halfway between the room of any other boss
+ * and the lair of Tiamat.
+ */
+export const DEN = { columns: 30, rows: 18 } as const;
+
+/**
  * How strongly a god favors the character: with nothing but their own blessing, with an offering to
  * that same god, and with an offering to another one, which only trips saved long ago still have.
  */

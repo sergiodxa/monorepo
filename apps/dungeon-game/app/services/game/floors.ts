@@ -19,12 +19,13 @@ import {
 	TILE,
 } from "./floor";
 import { isFuriousOn } from "./foes/fury";
-import { guardOf, partyOf } from "./foes/guards";
+import { guardOf, isOfAbyss, partyOf } from "./foes/guards";
 import { CAST } from "./foes/parties";
 import { placeHorde } from "./hordes/horde";
 import { addSanctuary, darkenCircle } from "./lords/sanctuaries";
 import { stir } from "./stirring";
 import { addLair, darkenLair } from "./tiamat/lair";
+import { openDen } from "./world/dens";
 import { leaveEnormous } from "./world/enormous";
 import { addHall, hangsBelow } from "./world/halls";
 import { leaveIdols } from "./world/idols";
@@ -44,6 +45,7 @@ export function bareFloor(seed: number, { day, world }: Progress, floor: number)
 	let guard = guardOf(seed, floor, world);
 	let cast = { ...CAST, bossPartyOf: () => partyOf(guard) };
 	let rooms: Room[] = createFloor(seed, { day, floor, world, cast });
+	if (isOfAbyss(guard)) openDen(rooms, { floor, grave: world.grave });
 	for (let room of rooms) {
 		let boss = room.world?.boss ?? null;
 		if (boss === null) continue;

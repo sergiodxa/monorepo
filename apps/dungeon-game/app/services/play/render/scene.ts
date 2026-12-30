@@ -10,7 +10,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { PersonId, Room } from "~/app/services/game/types";
 import type { Artwork, Wardrobe } from "~/resources/art/artwork";
 
-import { ROOM, spanOf } from "~/app/services/game/floor";
+import { isDen, ROOM, spanOf } from "~/app/services/game/floor";
 
 import type { BossNames } from "../boss-bar";
 import type { Effects } from "../effects";
@@ -86,5 +86,5 @@ export function isWide({ tiles }: Room): boolean {
 /** Whether a room is a whole place, as a floor city or the church is, with nothing but stone around it. */
 export function isApart(room: Room): boolean {
 	let { across, down } = spanOf(room);
-	return isWide(room) && across * down === 1;
+	return isWide(room) && across * down === 1 && !isDen(room);
 }

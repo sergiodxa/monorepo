@@ -10,6 +10,8 @@ import type { BarLimits } from "../kings/reign";
 import type { DragonColor } from "../styles/dragons/colors";
 import type { FoeSpecies } from "../types";
 
+import { DEN_FIGHT } from "../balance";
+
 import type { Phase, Species } from "./species";
 
 /** The dragons with a name of their own, one for each color, in the order of the colors. */
@@ -31,7 +33,7 @@ export const COLOR_OF: Readonly<Record<NamedDragon, DragonColor>> = {
 export const WEIGHT: BarLimits & { might: number } = { might: 2.2, most: 0.055, ailing: 0.02 };
 
 /** Anywhere in the room, with the pillars in between or not. */
-const ANYWHERE = { range: { from: 0, to: 400 }, blind: true } as const;
+const ANYWHERE = { range: { from: 0, to: DEN_FIGHT.reach }, blind: true } as const;
 
 /** An attack that only comes right after another. */
 const CHAINED = { ...ANYWHERE, follow: true } as const;
@@ -109,7 +111,7 @@ const ROCKS = {
 	windup: 0.8,
 	rest: 1,
 	cost: 28,
-	range: { from: 70, to: 400 },
+	range: { from: 70, to: DEN_FIGHT.reach },
 	speed: 170,
 	count: 3,
 	spread: 0.34,
@@ -138,7 +140,7 @@ const TYPHON: ReadonlyArray<Phase> = [
 				cost: 30,
 				radius: 15,
 				widens: 1,
-				count: 9,
+				count: DEN_FIGHT.marks.crack,
 				gap: 0.07,
 				apart: 26,
 				lasts: 0.9,
@@ -200,7 +202,7 @@ const TIDE = {
 	cost: 30,
 	radius: 18,
 	widens: 3,
-	count: 9,
+	count: DEN_FIGHT.marks.tide,
 	gap: 0.09,
 	apart: 25,
 	effects: { drag: -70, soak: 3 },
@@ -294,10 +296,10 @@ const SLITHER = {
 	id: "lindorm-slither",
 	kind: "run",
 	windup: 0.75,
-	rest: 1,
+	rest: 1.2,
 	cost: 28,
-	range: { from: 44, to: 400 },
-	time: 0.95,
+	range: { from: 44, to: DEN_FIGHT.reach },
+	time: DEN_FIGHT.runs.slither,
 	speed: 250,
 	touch: 17,
 	effects: { slow: 1.2 },
@@ -366,7 +368,7 @@ const COLD = {
 	cost: 30,
 	radius: 15,
 	widens: 5,
-	count: 6,
+	count: DEN_FIGHT.marks.cold,
 	gap: 0.09,
 	apart: 25,
 	power: 0.85,
@@ -411,13 +413,13 @@ const GNAW = {
 	id: "nidhogg-gnaw",
 	kind: "run",
 	windup: 0.75,
-	rest: 0.9,
+	rest: 1.4,
 	cost: 28,
-	range: { from: 40, to: 400 },
-	time: 1.1,
+	range: { from: 40, to: DEN_FIGHT.reach },
+	time: DEN_FIGHT.runs.gnaw,
 	speed: 265,
 	touch: 18,
-	stun: 1.8,
+	stun: DEN_FIGHT.stun,
 	breaks: true,
 } as const;
 
@@ -486,7 +488,7 @@ const DEEP_ROOT = {
 	cost: 28,
 	radius: 17,
 	widens: 1,
-	count: 9,
+	count: DEN_FIGHT.marks.root,
 	gap: 0.07,
 	apart: 26,
 	effects: { slow: 1 },
@@ -566,7 +568,7 @@ const SPIT = {
 	windup: 0.75,
 	rest: 1,
 	cost: 28,
-	range: { from: 50, to: 400 },
+	range: { from: 50, to: DEN_FIGHT.reach },
 	speed: 135,
 	count: 5,
 	spread: 0.3,
@@ -614,16 +616,16 @@ const GARDEN = {
 
 /** One head after another, then the garden and its apples, then every head without a pause until they tangle. */
 const LADON: ReadonlyArray<Phase> = [
-	{ manner: "approach", speed: 30, moves: [HEAD, SECOND_HEAD, THIRD_HEAD, SPIT, APPLES] },
+	{ manner: "approach", speed: 38, moves: [HEAD, SECOND_HEAD, THIRD_HEAD, SPIT, APPLES] },
 	{
 		manner: "approach",
-		speed: 34,
+		speed: 43,
 		opens: "ladon-garden",
 		moves: [GARDEN, APPLES, HEAD, SECOND_HEAD, THIRD_HEAD, SPIT],
 	},
 	{
 		manner: "approach",
-		speed: 40,
+		speed: 50,
 		moves: [
 			{ ...HEAD, windup: 0.55 },
 			{ ...SECOND_HEAD, windup: 0.4 },

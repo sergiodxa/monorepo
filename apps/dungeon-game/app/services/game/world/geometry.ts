@@ -128,9 +128,17 @@ const APART: ReadonlySet<RoomWorld["kind"] | undefined> = new Set<RoomWorld["kin
 	undefined,
 ]);
 
+/**
+ * Whether a room is the den of a dragon with a name: the room of a boss, a screen and a half each way. The grid of its
+ * floor gives it one place, and it reaches past it on every side but the one of its only door.
+ */
+export function isDen({ tiles, world }: Tiled & Pick<MaybeWorld, "world">): boolean {
+	return world?.kind === "boss" && tiles[0]!.length > ROOM.columns;
+}
+
 /** How many screens a room takes on the grid of its floor: one, two in a row, or four as a hall does. */
 export function spanOf({ tiles, world }: MaybeWorld): { across: number; down: number } {
-	if (APART.has(world?.kind)) return { across: 1, down: 1 };
+	if (APART.has(world?.kind) || isDen({ tiles, world })) return { across: 1, down: 1 };
 	return { across: tiles[0]!.length / ROOM.columns, down: tiles.length / ROOM.rows };
 }
 
@@ -190,6 +198,31 @@ export function doorAt(room: Tiled, side: Side): Vector {
 		down: { x: SCREEN.width / 2 + shift, y: height - TILE / 2 },
 		left: { x: TILE / 2, y: 7 * TILE + shift },
 		right: { x: width - TILE / 2, y: 7 * TILE + shift },
+	}[side];
+}
+
+/** How far along the box of a room on a map its door is, in pixels of the floor: in the middle of it for a den. */
+export function wayShift(room: MaybeWorld, side: Side): number {
+	return isDen(room) ? 0 : doorShift(room, side);
+}
+
+/**
+ * Where the upper left corner of a room is on its whole floor, in pixels. A den is moved so its door meets the one of
+ * the room before it, and every other is in its place of the grid.
+ */
+export function cornerOf(rooms: ReadonlyArray<MaybeWorld>, room: MaybeWorld): Vector {
+	let grid = { x: room.at.x * SCREEN.width, y: room.at.y * SCREEN.height };
+	let [side] = Object.keys(room.doors) as Side[];
+	let before = side === undefined ? undefined : rooms[room.doors[side]!];
+	if (!isDen(room) || side === undefined || before === undefined) return grid;
+	let from = cornerOf(rooms, before);
+	let [mine, theirs] = [doorAt(room, side), doorAt(before, OPPOSITE[side])];
+	let [own, other] = [sizeOf(room), sizeOf(before)];
+	return {
+		up: { x: from.x + theirs.x - mine.x, y: from.y + other.rows * TILE },
+		down: { x: from.x + theirs.x - mine.x, y: from.y - own.rows * TILE },
+		left: { x: from.x + other.columns * TILE, y: from.y + theirs.y - mine.y },
+		right: { x: from.x - own.columns * TILE, y: from.y + theirs.y - mine.y },
 	}[side];
 }
 
@@ -283,15 +316,16 @@ export function clearDoors(room: MaybeWorld, figure: Vector): void {
 const FOOTPRINT: ReadonlyArray<Vector> = [-5, 5].flatMap((x) => [0, -6].map((y) => ({ x, y })));
 
 /**
- * The closest place to stand for whatever was left where today there is a chest, the furniture of a safe
- * zone or the scenery of a room made by hand, as in a trip saved before it was there. Anywhere else a point stays as it is.
+ * The closest place to stand for whatever was left where today there is a chest, the furniture of a safe zone, the scenery
+ * of a room made by hand or a pillar of a den, as in a trip saved before it was there. Anywhere else a point stays as it is.
  */
 export function stepOffFurniture(room: MaybeWorld, { x, y }: Vector): Vector {
 	let { tiles, world } = room;
 	let isOnFurniture = FOOTPRINT.some((corner) => {
 		let sign = tiles[Math.floor((y + corner.y) / TILE)]?.[Math.floor((x + corner.x) / TILE)];
 		let isFurnished = world?.kind === "safe" || world?.adorned === true;
-		return sign === CHEST_TILE || (isFurnished && sign === "x");
+		let isPiece = (isFurnished && sign === "x") || (sign === "o" && isDen(room));
+		return sign === CHEST_TILE || isPiece;
 	});
 	return isOnFurniture ? closestFloor(room, { x, y }) : { x, y };
 }
@@ -303,7 +337,7 @@ export function stepOutOfRock(room: MaybeWorld, { x, y }: Vector): Vector {
 }
 
 /** The closest place to a point of a room where feet have floor under them. */
-function closestFloor(room: MaybeWorld, { x, y }: Vector): Vector {
+export function closestFloor(room: MaybeWorld, { x, y }: Vector): Vector {
 	let { tiles, world } = room;
 	let free = tiles.flatMap((line, row) =>
 		Array.from(line).flatMap((sign, column) => {
@@ -367,3 +401,10 @@ export const PASSAGE_IN = {
 
 /** Where they stand in the room at the end of a floor, on a row no pillar of a boss room cuts, so the way out is straight. */
 export const BESIDE_END = { left: { x: 80, y: 78 }, right: { x: 240, y: 78 } } as const;
+
+/** Where they stand in the room at the end of a floor whatever it measures: its stairs keep their distance to the corner. */
+export function besideEnd(room: Tiled): { left: Vector; right: Vector } {
+	let { left, right } = BESIDE_END;
+	let more = (room.tiles[0]!.length - ROOM.columns) * TILE;
+	return { left: { ...left }, right: { x: right.x + more, y: right.y } };
+}

@@ -69,12 +69,21 @@ interface Setting {
 	seed?: number;
 	/** Whether the foes have already noticed the character. */
 	awake?: boolean;
+	/** The room, when it is another one than that of every fight. */
+	tiles?: ReadonlyArray<string>;
 }
 
 /** A character of the level of a floor in front of some foes. */
 export function createFight(
 	fighters: ReadonlyArray<Fighter>,
-	{ at = { x: 160, y: 165 }, awake = false, floor = 1, god = null, seed = 1 }: Setting = {},
+	{
+		at = { x: 160, y: 165 },
+		awake = false,
+		floor = 1,
+		god = null,
+		seed = 1,
+		tiles = ROOM_TILES,
+	}: Setting = {},
 ): Game {
 	let progress = readyProgress();
 	progress.god = god as typeof progress.god;
@@ -88,7 +97,7 @@ export function createFight(
 		{
 			id: 0,
 			at: { x: 0, y: 0 },
-			tiles: [...ROOM_TILES],
+			tiles: [...tiles],
 			doors: {},
 			depth: 1,
 			foes: [],

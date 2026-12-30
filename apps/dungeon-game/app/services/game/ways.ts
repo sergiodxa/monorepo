@@ -31,7 +31,8 @@ import { endTrip } from "./economy/home";
 import { greatIn } from "./finds";
 import {
 	arrivalOn,
-	BESIDE_END,
+	besideEnd,
+	cornerOf,
 	createChurch,
 	createInterior,
 	createKeeper,
@@ -41,7 +42,6 @@ import {
 	OPPOSITE,
 	sizeOf,
 	PASSAGE_IN,
-	SCREEN,
 	STEPS,
 	TILE,
 	stepOffFurniture,
@@ -161,16 +161,17 @@ export class Ways {
 
 		sweepRoom(game);
 		tellFlight(game);
-		let from = room.at;
+		let from = cornerOf(game.rooms, room);
 		game.travel = { from: game.current, side, time: 0 };
 		game.current = next;
 		game.arrows = [];
 		game.magic.leave();
 		let step = STEPS[side];
+		let to = cornerOf(game.rooms, game.room);
 		if (step.x !== 0) {
 			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(game.room).columns * TILE - 14;
-			hero.y += (from.y - game.room.at.y) * SCREEN.height;
-		} else hero.x += (from.x - game.room.at.x) * SCREEN.width;
+			hero.y += from.y - to.y;
+		} else hero.x += from.x - to.x;
 		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
 		game.room.visited = true;
 		clearDoors(game.room, hero);
@@ -418,7 +419,7 @@ export class Ways {
 		let { floor, progress, rooms } = game;
 		sweepRoom(game);
 		if (game.current === 0) {
-			this.#stand(endOf(rooms), BESIDE_END.left);
+			this.#stand(endOf(rooms), besideEnd(rooms[endOf(rooms)]!).left);
 			skipCrossing(game);
 			return;
 		}

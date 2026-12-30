@@ -37,6 +37,12 @@ Games you already started can find it too, on their next trip.
 - Many branches of a floor meet again further on, so there are fewer dead ends and you can often come back by another way. The stairs down are as far as before. In a game you had begun, this is so on the floors you had not reached yet. See [[Rooms and traps]].
 - There are new things to find on those floors.
 
+## 30 December 2026, more room for the dragons
+
+**Changed**
+
+- [[Fafnir]], [[enemies/typhon|Typhon]], [[enemies/leviathan|Leviathan]], [[enemies/lindorm|Lindorm]], [[enemies/nidhogg|Nidhogg]] and [[enemies/ladon|Ladon]] now wait in larger rooms, with the view on you and on the dragon at once. Their attacks reach farther to match, so the fights are as hard as before.
+
 ## 30 December 2026, floors with color
 
 **Changed**

@@ -9,8 +9,8 @@
 /** The days her circle stays dark once she falls. */
 export const RETURNS = 5;
 
-/** The middle of her door in the far wall, by whether a door of the room already takes the middle of it, in pixels. */
-export const DOOR = { usual: 160, aside: 104 } as const;
+/** How far to the left of the middle of the far wall her door is where another door already takes the middle, in pixels. */
+export const DOOR = { aside: 56 } as const;
 
 /** Where the character stands after coming up from the lair, in front of its door. */
 export const DOORSTEP = 78;

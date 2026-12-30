@@ -93,6 +93,8 @@ ones say how the game does it today, which playtesting may still change.
   drawings in `creatures/bosses/tiamat.ts` are for the bestiary and the wiki.
 - A dragon that guards the stairs of the Abyss has its fight in `foes/named-dragons.ts` and its drawing in `resources/art/creatures/bosses/`,
   put together from `great.ts`. `ABYSS_GUARDS` in `foes/guards.ts` lists them and says who waits on each boss floor: ask `guardOf` and `partyOf`, never `BOSS_OF.abyss`.
+  It waits in a den (`world/dens.ts`, its size in `DEN`), which `openDen` makes of the finished room of the boss, so the rest of the floor never changes. A den takes one place of the
+  map and is larger than it: ask `isDen`, and `cornerOf` for where a room is on its floor. What its size asks of the fights is `DEN_FIGHT`, and `bun app/test/dens.ts` compares them with those in one screen.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
   seed stays the one it was; `strikeWithDetail` hurts the character, allies and foes alike.
 - A monster is a file named after it in the engine folder of its style (`defineMonster`: moves, weakness, spoils, kind

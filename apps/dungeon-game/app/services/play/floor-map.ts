@@ -9,7 +9,7 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Fixture, Room, Side } from "~/app/services/game/types";
 
-import { doorShift, SCREEN, spanOf, STEPS } from "~/app/services/game/floor";
+import { SCREEN, spanOf, STEPS, wayShift } from "~/app/services/game/floor";
 import { isBeaten } from "~/app/services/game/foes";
 import { isGuardian } from "~/app/services/game/foes/guardian";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
@@ -139,7 +139,7 @@ export function mapFloor(
 		ways: known.filter(isWalked).flatMap((room) => {
 			let box = boxOf(room);
 			return (Object.keys(room.doors) as Side[]).map((side) => {
-				let shift = doorShift(room, side);
+				let shift = wayShift(room, side);
 				let isLying = side === "up" || side === "down";
 				let along = isLying
 					? { x: box.x + (shift / SCREEN.width) * (cell.width + cell.gap), width: cell.width }

@@ -15,13 +15,13 @@ import { press } from "../../../test/arena";
 import { growthAt, readyProgress } from "../../../test/game";
 import { noteFall } from "../below";
 import { Game, NO_CONTROLS } from "../engine";
-import { endOf, isLair } from "../floor";
+import { endOf, isLair, TILE } from "../floor";
 import { bareFloor } from "../floors";
 import { createFoe } from "../foes/create";
 import { FIRST_GUARDED, guardOf } from "../foes/guards";
 import { fits } from "../movement";
 import { fixtureNear } from "../reach";
-import { DEPTHS } from "../world/balance";
+import { DEN, DEPTHS } from "../world/balance";
 import { withoutHall } from "../world/halls";
 
 import { DOOR, STAIRS } from "./balance";
@@ -56,7 +56,7 @@ function atDoor(guards: number, seed = 3): { game: Game; host: Room } {
 	game.current = host.id;
 	host.visited = true;
 	host.foes = [];
-	Object.assign(game.hero, { x: doorOf(host)?.x ?? DOOR.usual, y: 70 });
+	Object.assign(game.hero, { x: doorOf(host)?.x ?? (DEN.columns * TILE) / 2, y: 70 });
 	game.step(NO_CONTROLS);
 	game.takeEvents();
 	return { game, host };
@@ -110,7 +110,8 @@ describe("the lair", () => {
 			let host = rooms[endOf(rooms)]!;
 			return { hasWay: host.doors.up !== undefined, x: doorOf(host)!.x };
 		});
-		for (let { hasWay, x } of doors) expect(x).toBe(hasWay ? DOOR.aside : DOOR.usual);
+		for (let { hasWay, x } of doors)
+			expect(x).toBe((DEN.columns * TILE) / 2 - (hasWay ? DOOR.aside : 0));
 		expect(new Set(doors.map(({ x }) => x)).size).toBe(2);
 	});
 

@@ -11,7 +11,15 @@ import type { Room, Vector } from "~/app/services/game/types";
 
 import { placesOf } from "~/app/services/game/belt";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
-import { isLair, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
+import {
+	cornerOf,
+	isDen,
+	isLair,
+	SCREEN,
+	sizeOf as extentOf,
+	STEPS,
+	TILE,
+} from "~/app/services/game/floor";
 import { lookOf } from "~/app/services/game/neighborhood/town";
 import { tiamatIn } from "~/app/services/game/tiamat/tiamat";
 import { KEEPER } from "~/resources/art/keeper";
@@ -23,6 +31,7 @@ import type { Area, HudLayout } from "../hud-layout";
 import { drawBossBar, hasBarNow, queenRoom } from "../boss-bar";
 import { companyArea, drawFellows } from "../company-hud";
 import { partyOf } from "../company-view";
+import { Lean, leanFor } from "../den-view";
 import { drawHud } from "../hud";
 import { layHud, mapArea, panelsOf } from "../hud-layout";
 import { drawCompany, drawMagic } from "../magic-hud";
@@ -112,6 +121,9 @@ export class Renderer {
 
 	/** What the home bar of a phone takes from the foot of the window, in CSS pixels. */
 	#home = 0;
+
+	/** How far toward the dragon of a den the view is. */
+	readonly #lean = new Lean();
 
 	/** What is made ready for the rooms the character may go to next. */
 	readonly #errands = new Errands();
@@ -215,6 +227,8 @@ export class Renderer {
 		let context = this.#context;
 		let isGiant = tricks?.heads === true;
 		let brush: Brush = { context, night: this.#night, size: this.#size, isGiant, warnings };
+		let { height, visible } = this.#size;
+		this.#lean.follow(leanFor(game.room, game.hero, { width: visible, height }), time);
 		let origin = this.originOf(game);
 		context.save();
 		context.scale(DETAIL, DETAIL);
@@ -345,10 +359,8 @@ export class Renderer {
 		let left = 1 - share * share * (3 - 2 * share);
 		let before = rooms[travel.from];
 		if (before !== undefined && (isWide(room) || isWide(before))) {
-			let apart = {
-				x: (room.at.x - before.at.x) * SCREEN.width,
-				y: (room.at.y - before.at.y) * SCREEN.height,
-			};
+			let [from, to] = [cornerOf(rooms, before), cornerOf(rooms, room)];
+			let apart = { x: to.x - from.x, y: to.y - from.y };
 			let start = this.#restIn(before, { x: hero.x + apart.x, y: hero.y + apart.y });
 			return {
 				x: middle.x + snap((start.x + apart.x - middle.x) * left),
@@ -362,8 +374,10 @@ export class Renderer {
 		};
 	}
 
-	/** Where a room of a floor goes once the view has settled on somebody in it. */
-	#restIn(room: Room, { x, y }: Vector): Vector {
+	/** Where a room of a floor goes once the view has settled on somebody in it, and on its dragon in a den. */
+	#restIn(room: Room, hero: Vector): Vector {
+		let lean = isDen(room) ? this.#lean.at : { x: 0, y: 0 };
+		let { x, y } = { x: hero.x + lean.x, y: hero.y + lean.y };
 		let { height, visible, width } = this.#size;
 		let { columns, rows } = extentOf(room);
 		let whole = { width: columns * TILE, height: rows * TILE };

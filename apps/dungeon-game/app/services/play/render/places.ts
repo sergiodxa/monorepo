@@ -21,7 +21,7 @@ import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 import { STATUE_SPOT } from "~/app/services/game/church";
 import { namesToday } from "~/app/services/game/companions/board";
 import { offersToday } from "~/app/services/game/companions/hiring";
-import { SCREEN, spanOf, TILE, WALL_FOOT } from "~/app/services/game/floor";
+import { cornerOf, isDen, SCREEN, spanOf, TILE, WALL_FOOT } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { homeRoomOf, hasVisitRoom, keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { fullnessOf } from "~/app/services/game/library";
@@ -142,6 +142,23 @@ function covers(room: Room, { x, y }: Vector): boolean {
 	return column >= 0 && row >= 0 && column < across && row < down;
 }
 
+/** Whether any of a room is in the window. */
+function isInView({ size }: Brush, { tiles }: Room, { x, y }: Vector): boolean {
+	let [right, bottom] = [x + tiles[0]!.length * TILE, y + tiles.length * TILE];
+	return right > -MARGIN && bottom > -MARGIN && x < size.width + MARGIN && y < size.height + MARGIN;
+}
+
+/**
+ * The rooms in sight in the order they are drawn, with the den of the floor: it reaches past its place of the grid, so
+ * it is under the others until the character goes in, and over them from its door on.
+ */
+function withDen({ game: { room: here, rooms, travel } }: Scene, seen: Room[]): Room[] {
+	let den = rooms.find(isDen);
+	if (den === undefined) return seen;
+	let isInside = here === den || travel?.from === den.id;
+	return isInside ? [...seen, den] : [den, ...seen];
+}
+
 /** Fills the window with the rooms of the floor in their places and stone between them. */
 export function drawFloor(brush: Brush, scene: Scene, origin: Vector): Sight[] {
 	let { artwork, game } = scene;
@@ -154,34 +171,29 @@ export function drawFloor(brush: Brush, scene: Scene, origin: Vector): Sight[] {
 		drawGround(brush, scene, sight);
 		return [sight];
 	}
-	let sights = new Map<Room, Sight>();
+	let corner = cornerOf(game.rooms, game.room);
+	let zero = { x: origin.x - corner.x, y: origin.y - corner.y };
+	let seen = new Set<Room>();
 	let from = {
-		x: Math.floor((-MARGIN - origin.x) / SCREEN.width),
-		y: Math.floor((-MARGIN - origin.y) / SCREEN.height),
+		x: Math.floor((-MARGIN - zero.x) / SCREEN.width),
+		y: Math.floor((-MARGIN - zero.y) / SCREEN.height),
 	};
-	for (let row = from.y; origin.y + row * SCREEN.height < height + MARGIN; row++) {
-		for (let column = from.x; origin.x + column * SCREEN.width < width + MARGIN; column++) {
-			let x = origin.x + column * SCREEN.width;
-			let y = origin.y + row * SCREEN.height;
-			let at = { x: game.room.at.x + column, y: game.room.at.y + row };
-			let room = game.rooms.find((one) => covers(one, at));
-			if (room === undefined) {
-				place(context, stone, x, y);
-				continue;
-			}
-			if (sights.has(room)) continue;
-			let sight = {
-				room,
-				picture: artwork.roomOf(room, game),
-				x: x - (at.x - room.at.x) * SCREEN.width,
-				y: y - (at.y - room.at.y) * SCREEN.height,
-			};
-			sights.set(room, sight);
-			drawGround(brush, scene, sight);
-			if (room !== game.room) drawNeighbor(brush, scene, sight);
+	for (let row = from.y; zero.y + row * SCREEN.height < height + MARGIN; row++) {
+		for (let column = from.x; zero.x + column * SCREEN.width < width + MARGIN; column++) {
+			let room = game.rooms.find((one) => covers(one, { x: column, y: row }));
+			if (room !== undefined && !isDen(room)) seen.add(room);
+			else place(context, stone, zero.x + column * SCREEN.width, zero.y + row * SCREEN.height);
 		}
 	}
-	return [...sights.values()];
+	return withDen(scene, [...seen]).flatMap((room) => {
+		let { x, y } = cornerOf(game.rooms, room);
+		let at = { x: zero.x + x, y: zero.y + y };
+		if (isDen(room) && !isInView(brush, room, at)) return [];
+		let sight = { room, picture: artwork.roomOf(room, game), ...at };
+		drawGround(brush, scene, sight);
+		if (room !== game.room) drawNeighbor(brush, scene, sight);
+		return [sight];
+	});
 }
 
 /** Draws the ground of the town and the light on its water, with bare rock past its wall. */

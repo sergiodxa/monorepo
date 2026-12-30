@@ -11,7 +11,7 @@ import type { LordSpecies } from "../lords/kinds";
 import type { HeadSpecies } from "../tiamat/kinds";
 import type { FoeSpecies } from "../types";
 
-import { BOSS_BAR } from "../balance";
+import { BOSS_BAR, DEN_FIGHT } from "../balance";
 import { isKing } from "../kings/kinds";
 import { KING_SPECIES } from "../kings/kings";
 import { isLord } from "../lords/kinds";
@@ -529,12 +529,12 @@ const BREATH = {
 	kind: "slam",
 	at: "self",
 	shape: "line",
-	range: { from: 0, to: 400 },
+	range: { from: 0, to: DEN_FIGHT.reach },
 	blind: true,
 } as const;
 
 /** A breath that only comes right after another one, since no room is long enough to begin it. */
-const CHAINED = { ...BREATH, range: { from: 400, to: 400 } } as const;
+const CHAINED = { ...BREATH, range: { from: DEN_FIGHT.reach, to: DEN_FIGHT.reach } } as const;
 
 /** The seconds the fire of Fafnir stays on the floor: short, since it fills most of the room. */
 const EMBERS = 0.5;
@@ -563,7 +563,7 @@ const FAFNIR_LANDING = {
 	windup: 0.7,
 	rest: 1.4,
 	cost: 34,
-	range: { from: 30, to: 400 },
+	range: { from: 30, to: DEN_FIGHT.reach },
 	time: 1.5,
 	radius: 42,
 	blind: true,
@@ -601,7 +601,7 @@ const FAFNIR: ReadonlyArray<Phase> = [
 				windup: 0.8,
 				rest: 0.7,
 				cost: 20,
-				range: { from: 0, to: 400 },
+				range: { from: 0, to: DEN_FIGHT.reach },
 				blind: true,
 				time: 0.8,
 				brings: ["white-whelp", "green-whelp"],

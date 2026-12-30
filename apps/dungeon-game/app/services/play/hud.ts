@@ -19,7 +19,7 @@ import type {
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
-import { doorShift, SCREEN, spanOf } from "~/app/services/game/floor";
+import { SCREEN, spanOf, wayShift } from "~/app/services/game/floor";
 import { otherHand } from "~/app/services/game/gear";
 import { HEARTS, VIGOR } from "~/app/services/game/mounts/balance";
 import { riddenBy } from "~/app/services/game/mounts/riding";
@@ -648,7 +648,7 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 		context.fillStyle = walked ? MAP.visited : MAP.seen;
 		for (let side of walked ? (Object.keys(room.doors) as Side[]) : []) {
 			let isLying = side === "up" || side === "down";
-			let shift = doorShift(room, side);
+			let shift = wayShift(room, side);
 			let along = isLying
 				? whole.x + (shift / SCREEN.width) * CELL.width
 				: whole.y + (shift / SCREEN.height) * CELL.height;

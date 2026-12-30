@@ -17,7 +17,7 @@ import type { Controls, Foe, Vector } from "../services/game/types";
 
 import { FIXED_STEP } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
-import { isClear, SCREEN } from "../services/game/floor";
+import { isClear, sizeOf, TILE } from "../services/game/floor";
 import { mindOf } from "../services/game/foes/mind";
 import {
 	isAwake,
@@ -55,9 +55,10 @@ interface Danger {
 }
 
 /** A direction at right angles to another, toward the middle of the room. */
-function aside(hero: Vector, direction: Vector): Vector {
+function aside({ hero, room }: Game, direction: Vector): Vector {
 	let way = { x: -direction.y, y: direction.x };
-	let middle = { x: SCREEN.width / 2 - hero.x, y: SCREEN.height / 2 + 20 - hero.y };
+	let { columns, rows } = sizeOf(room);
+	let middle = { x: (columns * TILE) / 2 - hero.x, y: (rows * TILE) / 2 + 20 - hero.y };
 	return way.x * middle.x + way.y * middle.y >= 0 ? way : { x: -way.x, y: -way.y };
 }
 
@@ -216,7 +217,7 @@ export class ScriptedPlayer {
 		if (mark.time < 0 || distance > mark.radius + 6) return [];
 		if (mark.follows && mark.time < mark.lands * 0.55) return [];
 		let left = Math.max(0, mark.lands - mark.time);
-		let way = distance < 3 ? aside(hero, FACINGS[hero.facing]) : directionTo(mark, hero);
+		let way = distance < 3 ? aside(this.game, FACINGS[hero.facing]) : directionTo(mark, hero);
 		return [{ source: mark, left, way }];
 	}
 
@@ -236,7 +237,11 @@ export class ScriptedPlayer {
 			if (action.kind === "charge" && action.struck) return null;
 			if (along < -touch || off > touch || along > move.time * move.speed + touch) return null;
 			let left = signal + Math.max(0, along - touch) / move.speed;
-			return { source: `${foe.id}/${mindOf(foe).attacks}`, left, way: aside(hero, action.aim) };
+			return {
+				source: `${foe.id}/${mindOf(foe).attacks}`,
+				left,
+				way: aside(this.game, action.aim),
+			};
 		}
 		if (move.kind !== "sweep") return null;
 		let reach = move.reach + (move.step ?? 0) * move.time;

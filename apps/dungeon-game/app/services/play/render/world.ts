@@ -208,7 +208,7 @@ export function drawWorldGround(
 	for (let side of Object.keys(room.doors) as Side[]) {
 		for (let tile of layDoor("door", side, frame, doorOffset(room, side))) put(tile);
 		if (world.kind !== "boss" || frame > 0) continue;
-		for (let tile of layDoor("seal", side, sealFrame(time))) put(tile);
+		for (let tile of layDoor("seal", side, sealFrame(time), doorOffset(room, side))) put(tile);
 	}
 }
 

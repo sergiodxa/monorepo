@@ -739,6 +739,17 @@ export const WEAKNESS = {
 } as const;
 
 /**
+ * What the size of a den asks of the dragon in it: how far the attacks that cover the whole room begin, in pixels, more
+ * than from corner to corner; how many marks the lines that cross it have; and the seconds of the runs that end in a wall.
+ */
+export const DEN_FIGHT = {
+	reach: 540,
+	marks: { cold: 8, crack: 13, root: 13, tide: 12 },
+	runs: { gnaw: 0.9, slither: 1.1 },
+	stun: 3,
+} as const;
+
+/**
  * The life bar of the bosses. `life` is the power of the hits past its armor that empty it on the first
  * floor, and grows with depth as the armor does. The rest are shares of the whole bar: where it roars and
  * fights another way, the most one hit takes, and what fire and poison take for each wound they would

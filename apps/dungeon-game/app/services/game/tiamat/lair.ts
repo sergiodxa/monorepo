@@ -16,7 +16,7 @@ import { findEquipment } from "../loot";
 import { takenIn } from "../named/having";
 import { leaveGems, leaveItem } from "../pack";
 import { endOf } from "../world/dungeon";
-import { isLair, WALL_FOOT } from "../world/geometry";
+import { isLair, sizeOf, TILE, WALL_FOOT } from "../world/geometry";
 
 import { CIRCLE, DOOR, LAIR_SIZE, PRIZE, RETURNS, STAIRS } from "./balance";
 import { isHead } from "./kinds";
@@ -85,10 +85,11 @@ function lairOf(host: WorldRoom, id: number): WorldRoom {
 }
 
 /** The door of the lair in the far wall of a room, beside its middle when another door already opens there. */
-function doorIn({ doors }: Room): WorldFixture {
+function doorIn(room: Room): WorldFixture {
+	let middle = (sizeOf(room).columns * TILE) / 2;
 	return {
 		kind: "lair-door",
-		x: doors.up === undefined ? DOOR.usual : DOOR.aside,
+		x: room.doors.up === undefined ? middle : middle - DOOR.aside,
 		y: WALL_FOOT,
 	};
 }
