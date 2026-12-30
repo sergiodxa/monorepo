@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, los jefes desde la montura
+
+**Cambió**
+
+- Pegar montado frena al carpincho tanto como te frena a vos a pie. Antes te llevaba detrás del enemigo mientras pegabas, y jefes como el [[enemies/minotaur|minotauro]] caían en la mitad del tiempo. Mirá [[Montar]].
+
 ## 30 de diciembre de 2026, más lugar para los dragones
 
 **Cambios**

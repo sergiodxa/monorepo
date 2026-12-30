@@ -153,7 +153,7 @@ body has to do on the ground.
 | Staff and scepter           | Everything they cast; hits as a sword                           |
 | Bow, sling and chakram      | Everything, charged too, at the speed of someone aiming on foot |
 
-- **A melee swing slows a mount to 45**, against 20 on foot. Hitting while passing by is the pleasure of riding.
+- **A melee swing slows a mount to 20**, as on foot. At 45 a good player beat the minotaur in half the time, 11 seconds against 21, by staying on it through every opening.
 - **Aiming slows it to 42, as on foot.** Shooting while running away would win every fight.
 - **No charged melee blow and no last hit of a chain.** They are the strongest hits, and they stay as the reason to fight on foot.
 - **The shield hangs on the back.** Neither block nor parry works. It stops by itself what common foes land from behind, for

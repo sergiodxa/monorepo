@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, bosses from the saddle
+
+**Changed**
+
+- Hitting from the capybara slows it as much as hitting on foot slows you. Before, it carried you along with the enemy as you struck, and bosses such as the [[enemies/minotaur|minotaur]] fell in half the time. See [[Riding]].
+
 ## 30 December 2026, more room for the dragons
 
 **Changed**

@@ -141,6 +141,16 @@ describe("dodging on it", () => {
 		expect(mountOf(game).hearts).toBe(HEARTS);
 	});
 
+	test("goes no further through a blow than someone on foot", () => {
+		let game = mounted({}, [sturdy(dummy(1, 90))]);
+		hold(game, { right: true }, FIXED_STEP);
+		let { x } = game.hero;
+		hold(game, { move: { x: -1, y: 0 } }, 0.15);
+		expect(game.hero.action.kind).toBe("swing");
+		expect(x - game.hero.x).toBeGreaterThan(0);
+		expect(x - game.hero.x).toBeLessThanOrEqual(SPEED.swing * 0.17);
+	});
+
 	test("with the bar empty, rolls off its back with the stamina of the character", () => {
 		let game = mounted({}, [sturdy(dummy(1, 90))]);
 		let { stamina } = game.hero;

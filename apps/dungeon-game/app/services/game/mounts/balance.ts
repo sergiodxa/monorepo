@@ -6,8 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-/** Pixels per second of a mount, by what the character does on it. */
-export const RIDING_SPEED = { walk: 76, run: 138, swing: 45, charge: 42, drink: 40 } as const;
+/**
+ * Pixels per second of a mount, by what the character does on it. A blow slows it to what it slows someone on
+ * foot, so a boss out of breath gets the same number of blows from both.
+ */
+export const RIDING_SPEED = { walk: 76, run: 138, swing: 20, charge: 42, drink: 40 } as const;
 
 /** How much further a mount's dodge goes than a roll. */
 export const LEAP = 1.12;
