@@ -7,7 +7,7 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
-## Next update
+## 29 December 2026, the sets
 
 **New**
 
