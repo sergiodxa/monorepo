@@ -71,6 +71,9 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
   whole from the moment the character comes in, as the town by day, and a floor city keeps only a soft
   shadow far from its lamps. Torches and lanterns give the reason, each keeps the colors of its
   stratum, and no skill, spell or rule makes them dark. Camps have only the light of their fire.
+- The room of a boss is dark until the boss sees the character. Then it lights up whole, in every stratum, and stays
+  lit after the boss falls. Two bosses fight with the dark and keep it: the light goes out while Fenrir hides, and dims
+  for whoever stands in the night Nidhogg breathes. For the powers that work "in the dark" the room still counts as dark.
 - The game fills the whole window, whatever its shape.
 - Menus are part of the game: drawn letters, drawn windows and a pointer beside the choice.
 

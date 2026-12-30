@@ -14,7 +14,7 @@ Bring the whelps down first. Stand before a wall and step aside when he runs: th
 
 ## From half of the bar on
 
-**The first time** he breathes the night around himself, and little of your light gets through it. A deep root also breaks the floor in a line toward you.
+**The first time** he breathes the night around himself, and little of your light gets through it. While you stand in it, the light of the room dims too. A deep root also breaks the floor in a line toward you.
 
 **Once it has come back,** he runs twice in a row and then sends more roots than ever. When they end, he rests for longer than ever.
 

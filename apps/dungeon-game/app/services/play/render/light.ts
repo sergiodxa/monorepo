@@ -38,7 +38,7 @@ import type { Brush, Scene } from "./scene";
 import { bodyLightsOf } from "./body-light";
 import { drawLight } from "./brush";
 import { scaleOf } from "./creatures";
-import { gloomOf } from "./gloom";
+import { gloomNow, gloomOf } from "./gloom";
 import { sealLightsOf } from "./lair";
 import { isLucky } from "./loot";
 import { smallFiresOf } from "./pastimes";
@@ -291,16 +291,17 @@ function openBody(
 }
 
 /** The share of the dark in a room now: a lit one lights up while the character walks into it. */
-function duskOf(game: Game, room: Room): number {
-	let gloom = gloomOf(room);
+function duskOf(scene: Scene, room: Room): number {
+	let { game } = scene;
+	let gloom = gloomNow(scene, room);
 	if (game.travel === null || room !== game.room) return gloom;
 	return 1 - (1 - gloom) * Math.min(1, game.travel.time / TRAVEL_TIME);
 }
 
 /** Whether the shadow of a room is one that stays, with the light of its lamps in it. */
-function isStill(game: Game, room: Room): boolean {
+function isStill(scene: Scene, room: Room): boolean {
 	let gloom = gloomOf(room);
-	return gloom > 0 && gloom < 1 && duskOf(game, room) === gloom;
+	return gloom > 0 && gloom < 1 && duskOf(scene, room) === gloom;
 }
 
 /** The shadow of each lit room with the light of its lamps already in it, which stays the same. */
@@ -331,12 +332,8 @@ function shadowOf(world: WorldPicture, room: Room, { lights }: Artwork): Picture
 }
 
 /** Fills the window with the dark, less of it in the rooms with a light of their own. */
-function fillDark(
-	night: Brush["night"],
-	{ artwork, game }: Scene,
-	sights: Sight[],
-	dark: Night,
-): void {
+function fillDark(night: Brush["night"], scene: Scene, sights: Sight[], dark: Night): void {
+	let { artwork, game } = scene;
 	night.globalCompositeOperation = "copy";
 	night.globalAlpha = dark.strength;
 	night.fillStyle = dark.color;
@@ -344,16 +341,18 @@ function fillDark(
 	night.translate(MARGIN, MARGIN);
 	night.globalCompositeOperation = "source-over";
 	for (let { room, x, y } of sights) {
-		if (gloomOf(room) === 1 || (room !== game.room && room.id !== game.travel?.from)) continue;
+		if (room !== game.room && room.id !== game.travel?.from) continue;
+		let dusk = duskOf(scene, room);
+		if (dusk === 1) continue;
 		let { columns, rows } = extentOf(room);
 		night.clearRect(x, y, columns * TILE, rows * TILE);
 		let { world } = artwork.roomOf(room, game);
-		if (isStill(game, room) && world !== undefined) {
+		if (isStill(scene, room) && world !== undefined) {
 			night.globalAlpha = 1;
 			place(night, shadowOf(world, room, artwork), x, y);
 			continue;
 		}
-		night.globalAlpha = dark.strength * duskOf(game, room);
+		night.globalAlpha = dark.strength * dusk;
 		night.fillRect(x, y, columns * TILE, rows * TILE);
 	}
 }
@@ -364,12 +363,13 @@ function fillDark(
  */
 function glowsOf(
 	{ size }: Brush,
-	{ artwork, game, time }: Scene,
+	scene: Scene,
 	origin: Vector,
 	{ open, world: { layout, stratum } }: { open: Opening; world: WorldPicture },
 ): Shining[] {
+	let { artwork, game, time } = scene;
 	let glows: Shining[] = [];
-	let isOpen = isStill(game, game.room);
+	let isOpen = isStill(scene, game.room);
 	let shine = (light: Picture, glow: Picture, { x, y }: Vector, strength: number, pace: number) => {
 		let at = { x: origin.x + x, y: origin.y + y };
 		let radius = sizeOf(light).width / 2;
@@ -428,7 +428,8 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	let { context } = brush;
 	let { night } = brush;
 	let glows: Shining[] = [];
-	let isDark = duskOf(game, room) > 0;
+	let dusk = duskOf(scene, room);
+	let isDark = dusk > 0;
 	let open: Opening = (light, at, size = 1) => {
 		if (isDark) drawLight(night, light, at, size);
 	};
@@ -550,7 +551,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	context.rect(origin.x, origin.y, columns * TILE, rows * TILE);
 	context.clip();
 	context.globalCompositeOperation = "lighter";
-	let warmth = WARMTH + (1 - WARMTH) * duskOf(game, room);
+	let warmth = WARMTH + (1 - WARMTH) * dusk;
 	for (let { at, glow, size, strength } of glows) {
 		context.globalAlpha = strength * warmth;
 		drawLight(context, glow, at, size);

@@ -76,6 +76,7 @@ On some floors a door leads to a room with torches and a circle on the floor, an
 
 On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in front of the stairs with a couple of helpers, and there are four pillars to put between you.
 
+- The room is dark until the boss sees you. Then all of it lights up, and it stays lit after the boss falls.
 - The life of the boss is a bar at the bottom of the screen, with its name. Every hit that gets past its [[Armor|armor]] lowers it by its power, up to {{percent fight.BOSS_BAR.most}} of the bar for each hit.
 - Each of the [[Companions]] in the room gives it {{percent companions.BOSS_LIFE}} more life.
 - At the mark, at {{percent fight.BOSS_BAR.turns}} of the bar, the boss roars and fights another way. No hit goes past the mark at once, and nothing hurts it while it roars.

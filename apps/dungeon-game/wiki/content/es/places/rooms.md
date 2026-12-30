@@ -76,6 +76,7 @@ En algunos pisos hay una puerta que lleva a una sala con antorchas y un círculo
 
 En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante de la escalera con un par de ayudantes, y hay cuatro pilares para poner entre los dos.
 
+- La sala está a oscuras hasta que el jefe te ve. Ahí se ilumina entera, y queda iluminada cuando el jefe cae.
 - La vida del jefe es una barra abajo en la pantalla, con su nombre. Cada golpe que pasa su [[Armadura|armadura]] la baja según su potencia, hasta el {{percent fight.BOSS_BAR.most}} de la barra por golpe.
 - Cada uno de tus [[Compañeros|compañeros]] en la sala le da {{percent companions.BOSS_LIFE}} más de vida.
 - En la marca, al {{percent fight.BOSS_BAR.turns}} de la barra, el jefe ruge y pelea de otra manera. Ningún golpe pasa de largo la marca, y nada lo lastima mientras ruge.

@@ -12,7 +12,7 @@ Bring the wolves down first. Then stand with a wall behind you, wait for the tre
 
 ## From half of the bar on
 
-**The first time** it howls, once, and up to two more ice wolves come. Then it vanishes in the dark: nothing can hit it, and a mark follows you. Leave the mark when it stops, and use the long pause after it comes back.
+**The first time** it howls, once, and up to two more ice wolves come. Then it vanishes in the dark and the light of the room goes out with it: nothing can hit it, and a mark follows you. Leave the mark when it stops, and use the long pause after it comes back.
 
 **Once it has come back,** at times it fights another way instead: it bites again and again, with [[Slowness]] in each bite, and from afar it breathes a line of ice. Dodge until it is tired and only then attack.
 

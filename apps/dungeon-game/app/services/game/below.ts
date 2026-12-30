@@ -70,6 +70,7 @@ import {
 	yieldAtDoor,
 } from "./world/encounter";
 import { stepLeavings } from "./world/leavings";
+import { passLight, rouseLight } from "./world/lit";
 import { isFirstDefeat, noteBoss } from "./world/memory";
 import { isGuardianHome, nextTruth } from "./world/story";
 import { slitArrows, spikeHit } from "./world/traps";
@@ -134,6 +135,7 @@ export function enterRoom(game: Game): void {
 export function stepPlace(game: Game): void {
 	let { floor, hero, room } = game;
 	if (room.world === undefined) return;
+	rouseLight(room);
 	for (let figure of [hero, ...game.allies]) clearDoors(room, figure);
 	let from = clockOf(room);
 	let to = from + FIXED_STEP;
@@ -439,6 +441,7 @@ function openDoor(game: Game): void {
 	opened.crystals = room.crystals;
 	opened.foes = [];
 	opened.visited = true;
+	passLight(room, opened);
 	rooms[current] = opened;
 	game.emit("unshut", game.hero);
 }

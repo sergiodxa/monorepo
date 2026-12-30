@@ -14,6 +14,7 @@ import type { Foe, Vector } from "~/app/services/game/types";
 import { isUnseen } from "~/app/services/game/foes/state";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { aimedShot } from "~/app/services/game/weapons/bow";
+import { bossLightAt } from "~/app/services/game/world/lit";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
 import { sizeOf, snap } from "~/resources/art/sprite";
@@ -135,8 +136,9 @@ function markFoe({ context }: Brush, foe: Foe, light: string, time: number): voi
 	}
 }
 
-/** Whether a foe stands in the character's own light, so a mark on it gives nothing away. */
+/** Whether a foe stands in the character's own light or in the one of a boss's room, so a mark on it gives nothing away. */
 function isInLight({ artwork, game }: Scene, { x, y }: Foe): boolean {
+	if (bossLightAt(game.room, game.hero) === "lit") return true;
 	let reach = (sizeOf(artwork.lights.hero).width / 2) * game.conditions.sight;
 	return Math.hypot(x - game.hero.x, y - game.hero.y) <= reach;
 }

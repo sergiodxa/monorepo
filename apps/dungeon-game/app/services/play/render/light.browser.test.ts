@@ -17,6 +17,7 @@ import { mindOf } from "~/app/services/game/foes/mind";
 import { KINGS } from "~/app/services/game/kings/kinds";
 import { VEIN_GLOW } from "~/app/services/game/world/balance";
 import { leave } from "~/app/services/game/world/leavings";
+import { rouseLight } from "~/app/services/game/world/lit";
 import { createArtwork } from "~/resources/art/artwork";
 import { HEADS } from "~/resources/art/creatures/heads";
 import { DETAIL } from "~/resources/art/sprite";
@@ -231,4 +232,29 @@ test("leaves in the dark a dragon out of reach, a black one in its shade, and a 
 	let small = await besides("red-whelp");
 	small.show();
 	expect(small.brightAt(0, -12)).toBeLessThan(60);
+});
+
+test("lights the room of a boss up little by little once it sees the character", async () => {
+	let scene = await arriveAt(14);
+	let { game } = scene;
+	Object.assign(game, { current: game.rooms.findIndex(({ world }) => world?.kind === "boss") });
+	await vi.waitUntil(() => isPainted(scene), 20_000);
+	Object.assign(game.hero, { x: 40, y: 200 });
+	let boss = createFoe(1, "fenrir", { x: 160, y: 80 }, { floor: 14 });
+	Object.assign(game.room, { foes: [boss], fixtures: [] });
+	let at = (time: number) => {
+		let { data } = darkened({ ...scene, time }).getImageData(280 * DETAIL, 170 * DETAIL, 1, 1);
+		return data[1]!;
+	};
+	expect(at(0)).toBeLessThan(60);
+
+	boss.action = { kind: "hunt", time: 0 };
+	rouseLight(game.room);
+	let [begun, later, whole] = [at(0.1), at(0.4), at(3)];
+	expect(begun).toBeLessThan(later);
+	expect(later).toBeLessThan(whole);
+	expect(whole).toBeGreaterThan(140);
+
+	mindOf(boss).hidden = true;
+	expect(at(4.5)).toBeLessThan(60);
 });

@@ -144,7 +144,7 @@ ones say how the game does it today, which playtesting may still change.
 - MUST make every canvas through `KEEPER` in `resources/art/keeper.ts` (`picture` for a drawing others copy from,
   `view` for one on a screen), so it comes back when the browser drops it: Safari does so without an event.
 - MUST give the dark of a stratum or a style a color of its own (`night` in its `light`), as deep as the others and never plain black; `strata.test.ts` measures it. What it hides depends on its strength, not on its color.
-- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows. Safe zones, halls, sanctuaries, courts of kings and floor cities are the exception: they are lit by `gloom.ts`, whatever the character can see. The largest monsters carry a light of their own shape, listed in `render/body-light.ts`, so they are seen whole.
+- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows. Safe zones, halls, sanctuaries, courts of kings and floor cities are the exception: they are lit by `gloom.ts`, whatever the character can see. So is the room of a boss once it sees them; a boss that fights with the dark says in `bossLightAt` (`world/lit.ts`) when its light goes out. The largest monsters carry a light of their own shape, listed in `render/body-light.ts`, so they are seen whole.
 - MUST keep hair visible: a headpiece is an open band, never a closed helmet.
 - MUST make every action reachable from the keyboard and from the gamepad, menus included, and keep
   the keyboard's actions together under the left hand with movement on the arrows.

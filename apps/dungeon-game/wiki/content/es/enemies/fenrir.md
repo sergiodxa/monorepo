@@ -12,7 +12,7 @@ Primero derribá a los lobos. Después ponete con una pared detrás, esperá el 
 
 ## Desde la mitad de la barra
 
-**La primera vez** aúlla, una sola vez, y vienen hasta dos lobos de hielo más. Después desaparece en la oscuridad: nada le puede pegar, y una marca te sigue. Salí de la marca cuando se detenga y aprovechá la pausa larga que hace al volver.
+**La primera vez** aúlla, una sola vez, y vienen hasta dos lobos de hielo más. Después desaparece en la oscuridad y la luz de la sala se apaga con él: nada le puede pegar, y una marca te sigue. Salí de la marca cuando se detenga y aprovechá la pausa larga que hace al volver.
 
 **Cuando ya volvió,** a veces pelea de otra manera: muerde una y otra vez, con [[Lentitud]] en cada mordida, y de lejos suelta un aliento de hielo en línea. Esquivá hasta que se canse y recién ahí atacá.
 

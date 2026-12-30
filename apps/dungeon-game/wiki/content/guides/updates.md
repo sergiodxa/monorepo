@@ -26,6 +26,11 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - Now and then, a room of the dungeon has something that is not quite as it should be.
+## 30 December 2026, light on the bosses
+
+**New**
+
+- The room of a boss lights up whole when the boss sees you, and stays lit. See [[Rooms and traps]].
 
 ## 30 December 2026, loot in your hands
 

@@ -14,7 +14,7 @@ Primero derribá a las crías. Ponete delante de una pared y corréte cuando sal
 
 ## Desde la mitad de la barra
 
-**La primera vez** sopla la noche a su alrededor, y tu luz casi no la atraviesa. Además, una raíz profunda parte el suelo en línea hacia vos.
+**La primera vez** sopla la noche a su alrededor, y tu luz casi no la atraviesa. Mientras estás adentro, la luz de la sala también baja. Además, una raíz profunda parte el suelo en línea hacia vos.
 
 **Cuando ya volvió,** corre dos veces seguidas y después manda más raíces que nunca. Cuando terminan, descansa más que nunca.
 
