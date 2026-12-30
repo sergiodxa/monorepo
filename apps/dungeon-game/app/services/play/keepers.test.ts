@@ -12,7 +12,7 @@ import { attending } from "./keepers";
 test("each building of the town has its keeper", () => {
 	expect(attending("guild", "town")).toBe("keeper-guild");
 	expect(attending("shop", "town")).toBe("keeper-shop");
-	expect(attending("jeweler", "town")).toBe("jeweler");
+	expect(attending("bank", "town")).toBe("keeper-bank");
 });
 
 test("below ground somebody else attends the same trades", () => {
