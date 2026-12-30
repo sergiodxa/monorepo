@@ -22,7 +22,7 @@ import { ally, cast, fight, tap } from "../../../test/named-fights";
 import { weaponOfGod } from "../gifts";
 import { capacityOf } from "../inventory";
 import { isEquipment, isTwoHanded, materialsOf } from "../items";
-import { createPart } from "../items";
+import { createGems } from "../items";
 import { makeSetPiece } from "../loot";
 import { featsOf } from "../named/feats";
 import { EQUIPMENT } from "../save";
@@ -237,7 +237,7 @@ describe("the smith", () => {
 		let progress = owner("dagger");
 		progress.gear.left = pieceNamed("aegis", "beside") as NonNullable<typeof progress.gear.left>;
 		let full = structuredClone(progress);
-		full.bag.items = Array.from({ length: capacityOf(full, "bag") }, () => createPart("hide"));
+		full.bag.items = Array.from({ length: capacityOf(full, "bag") }, () => createGems());
 		let before = structuredClone(full);
 		let refused = reforge(full, "heavy-sword");
 		expect(isFailure(refused) && refused.error.reason).toBe("full");

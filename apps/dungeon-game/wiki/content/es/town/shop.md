@@ -16,7 +16,7 @@ icon: /images/items/potion.png
 
 ## Qué compra
 
-Anillos, amuletos, [[Partes de monstruo|partes de monstruo]], grimorios y las pociones de tu cinturón, por entre el {{percent fight.SHOP_PAYS.bad}} y el {{percent fight.SHOP_PAYS.excellent}} de su precio, según tu [[Reputación|reputación]]. Los anillos y los amuletos de pisos más profundos valen más. Una parte vale lo mismo venga de donde venga.
+Anillos, amuletos, grimorios y las pociones de tu cinturón, por entre el {{percent fight.SHOP_PAYS.bad}} y el {{percent fight.SHOP_PAYS.excellent}} de su precio, según tu [[Reputación|reputación]]. Los anillos y los amuletos de pisos más profundos valen más.
 
 Las armas, los escudos y las armaduras van a [[La herrería de Bruno]], y los cristales a [[El Gremio]]. Bajo tierra, el puesto de una [[Lugares seguros|zona segura]] los compra por menos.
 

@@ -210,7 +210,6 @@ export default {
 		aladdin: "La primera poción que tomás en cada piso no se gasta.",
 		freya: "Tu primer hechizo en cada sala no gasta maná.",
 	},
-	part: "Partes de monstruo. Se venden en la tienda y se usan en encargos.",
 	equip: "Equipar",
 	/** The choice of a hand, and what is in each. */
 	hands: {

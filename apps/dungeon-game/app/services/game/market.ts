@@ -103,22 +103,17 @@ export function buyOffer(
 }
 
 /**
- * Sells an item from the bag, or some of a stack of parts, to a building that trades in it. Fails with
+ * Sells an item from the bag to a building that trades in it. Fails with
  * `nothing` when it is not in the bag or the building does not want it, and `mythic` for what has no price.
  */
-export function sellItem(
-	progress: Progress,
-	building: TradeId,
-	id: string,
-	count = Infinity,
-): Trade {
+export function sellItem(progress: Progress, building: TradeId, id: string): Trade {
 	let item = progress.bag.items.find((one) => one.id === id);
-	if (item === undefined || !trades(building, item) || count <= 0) {
+	if (item === undefined || !trades(building, item)) {
 		return failure(new TradeError("nothing"));
 	}
 	if (isPriceless(item)) return failure(new TradeError("mythic"));
-	let paid = pricesOf(progress, item, { count }).sell;
-	takeItem(progress, "bag", id, count);
+	let paid = pricesOf(progress, item).sell;
+	takeItem(progress, "bag", id);
 	progress.coins += paid;
 	return success(paid);
 }

@@ -21,7 +21,7 @@ import { Game, NO_CONTROLS } from "./engine";
 import { GIFTS } from "./gifts";
 import { grimoireIn, grimoiresOn } from "./grimoires";
 import { capacityOf } from "./inventory";
-import { createPart } from "./items";
+import { createGems } from "./items";
 import {
 	fullnessOf,
 	isBranchComplete,
@@ -83,11 +83,11 @@ describe("putting books in", () => {
 
 	test("puts in all of them at once, and counts the ones that stay", () => {
 		let progress = carrying(book("spark", "a"), book("spark", "b"), book("shard"));
-		progress.bag.items.push(createPart("wing", 2));
+		progress.bag.items.push(createGems(2));
 		progress.chest.items = [book("storm")];
 
 		expect(shelveAll(progress)).toEqual({ stored: 3, stayed: 1 });
-		expect(progress.bag.items).toEqual([book("spark", "b"), createPart("wing", 2)]);
+		expect(progress.bag.items).toEqual([book("spark", "b"), createGems(2)]);
 		expect(progress.chest.items).toEqual([]);
 	});
 

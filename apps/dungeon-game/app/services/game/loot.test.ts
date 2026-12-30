@@ -44,7 +44,7 @@ import { createFoe as createSpecies } from "./foes/create";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
 import {
 	ARMOR_MATERIALS,
-	createPart,
+	createGems,
 	isDurable,
 	listPrice,
 	materialsOf,
@@ -249,19 +249,18 @@ describe("making equipment", () => {
 });
 
 describe("on the floor", () => {
-	test("a rare foe leaves its part, which the character picks up by walking over it", () => {
-		let foe = { ...dummy(1, { x: 160, y: 100 }), rare: true };
-		let game = below(readyProgress(), [foe]);
-		game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 } });
-		expect(game.room.fixtures.some(({ item }) => item?.id === "part-bone")).toBe(true);
-		let events = hold(game, { move: { x: 0, y: -1 } }, 0.6);
-
-		expect(events).toContainEqual(expect.objectContaining({ kind: "looted" }));
-		expect(game.progress.bag.items).toContainEqual(createPart("bone"));
-		expect(game.room.fixtures.some(({ item }) => item?.id === "part-bone")).toBe(false);
+	test("a rare foe leaves a larger crystal and nothing of its body", () => {
+		let crystalOf = (rare: boolean) => {
+			let foe = { ...dummy(1, { x: 160, y: 100 }), rare };
+			let game = below(readyProgress(), [foe]);
+			game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 } });
+			expect(game.room.fixtures.filter(({ item }) => item !== undefined)).toEqual([]);
+			return game.room.crystals.reduce((sum, { size }) => sum + size, 0);
+		};
+		expect(crystalOf(true)).toBeGreaterThan(crystalOf(false));
 	});
 
-	test("armed foes leave what they fight with, and bats only a wing", () => {
+	test("armed foes leave what they fight with, and bats nothing", () => {
 		let found = new Map<string, Set<string>>();
 		for (let species of ["archer", "bat", "guard"] as const) {
 			let game = below();
@@ -272,15 +271,14 @@ describe("on the floor", () => {
 			}
 			let kinds = game.room.fixtures.flatMap(({ item }) => {
 				if (item === undefined) return [];
-				if (item.type === "part") return [item.part];
 				return [item.type === "weapon" ? item.weapon : item.type];
 			});
 			found.set(species, new Set(kinds));
 		}
 
-		expect(found.get("archer")).toEqual(new Set(["bone", "bow"]));
-		expect(found.get("bat")).toEqual(new Set(["wing"]));
-		expect(found.get("guard")).toEqual(new Set(["bone", "shield", "short-sword"]));
+		expect(found.get("archer")).toEqual(new Set(["bow"]));
+		expect(found.get("bat")).toEqual(new Set());
+		expect(found.get("guard")).toEqual(new Set(["shield", "short-sword"]));
 	});
 
 	test("a full bag leaves the item there, says so, and takes it once there is room", () => {
@@ -380,7 +378,7 @@ describe("chests", () => {
 		expect(game.nearby()).toBeNull();
 	});
 
-	test("hold a piece or many more coins, which it tells, and never a part of a monster", () => {
+	test("hold a piece or many more coins, which it tells", () => {
 		let { coins, equipment } = DROPS.chest;
 		let game = below();
 		let pieces = 0;
@@ -394,7 +392,6 @@ describe("chests", () => {
 			let hasPiece = found.some((item) => "rarity" in item);
 			let told = events.find(({ kind }) => kind === "unlocked")!.coins;
 
-			expect(found.map(({ type }) => type)).not.toContain("part");
 			expect(told).toBe(hasPiece ? undefined : game.progress.coins);
 			expect(game.progress.coins).toBeGreaterThanOrEqual(
 				coins.from * (hasPiece ? 1 : coins.without),
@@ -485,7 +482,7 @@ describe("a bag left below", () => {
 	test("holds the crystals, the coins and the items, but not what is worn nor the bag itself", () => {
 		let progress = readyProgress();
 		progress.coins = 90;
-		progress.bag = { size: "good", items: [plainShield("shield", "iron"), createPart("wing", 2)] };
+		progress.bag = { size: "good", items: [plainShield("shield", "iron"), createGems(2)] };
 		let game = below(progress);
 		Object.assign(game, { carried: 60, shards: 20 });
 		fall(game);
@@ -518,7 +515,7 @@ describe("a bag left below", () => {
 
 	test("loses crystals first, then coins, then items, until it is gone", () => {
 		let progress = readyProgress();
-		let items = [plainShield("a", "iron"), plainShield("b", "iron"), createPart("wing", 3)];
+		let items = [plainShield("a", "iron"), plainShield("b", "iron"), createGems(3)];
 		progress.bags = [lost({ crystals: 40, count: 20, coins: 100, items })];
 		let stages: string[] = [];
 		for (let day = 0; day < 60 && progress.bags.length > 0; day++) {
@@ -654,29 +651,26 @@ describe("the shops", () => {
 		}
 	});
 
-	test("the shop takes parts, some or all, and the smith does not", () => {
+	test("the shop takes a grimoire, and the smith does not", () => {
 		let progress = seen(STANDINGS.neutral);
-		progress.bag.items = [createPart("hide", 5)];
-		expect(isFailure(sellItem(progress, "smith", "part-hide"))).toBe(true);
-		sellItem(progress, "shop", "part-hide", 2);
-		let first = progress.coins;
-		sellItem(progress, "shop", "part-hide");
+		progress.bag.items = [{ type: "grimoire", id: "book", spell: "spark" }];
+		expect(isFailure(sellItem(progress, "smith", "book"))).toBe(true);
+		expect(isFailure(sellItem(progress, "shop", "book"))).toBe(false);
 
-		expect(first).toBeGreaterThan(0);
-		expect(progress.coins).toBeGreaterThan(first * 2);
+		expect(progress.coins).toBeGreaterThan(0);
 		expect(progress.bag.items).toEqual([]);
 	});
 
 	test("the Guild sells each larger bag once, and what is inside stays", () => {
 		let progress = seen(STANDINGS.neutral, 20_000);
-		progress.bag.items = [createPart("hide")];
+		progress.bag.items = [createGems()];
 		expect(nextBag(progress)).toBe("good");
 		buyBag(progress, "good");
 		expect(progress).toMatchObject({ coins: 20_000 - BAGS.good.price, bag: { size: "good" } });
 		expect(isFailure(buyBag(progress, "good"))).toBe(true);
 		buyBag(progress, "master");
 
-		expect(progress.bag).toEqual({ size: "master", items: [createPart("hide")] });
+		expect(progress.bag).toEqual({ size: "master", items: [createGems()] });
 		expect(nextBag(progress)).toBeNull();
 	});
 });

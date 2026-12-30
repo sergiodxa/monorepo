@@ -20,7 +20,7 @@ import { Game, NO_CONTROLS } from "./engine";
 import { OPPOSITE, STEPS } from "./floor";
 import { bedsideOf, createHomeOf, openingOf } from "./homes";
 import { capacityOf, moveItem } from "./inventory";
-import { createPart } from "./items";
+import { createGems } from "./items";
 import { fits } from "./movement";
 import { readSave } from "./save";
 import { HOME_SPOT } from "./start";
@@ -167,7 +167,7 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 	test("open a playthrough saved before they were several, with all it had", async () => {
 		let old = JSON.parse(BEFORE_LIBRARY) as { progress: Progress };
 		old.progress.economy.home = stage;
-		old.progress.chest.items = [createPart("wing", 3)];
+		old.progress.chest.items = [createGems(3)];
 		let read = await readSave(JSON.stringify(old));
 		if (isFailure(read)) throw read.error;
 		let { progress, seed } = read.data;
@@ -177,7 +177,7 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 		expect(progress).toMatchObject({
 			coins: old.progress.coins,
 			economy: { home: stage },
-			chest: { items: [createPart("wing", 3)] },
+			chest: { items: [createGems(3)] },
 		});
 		expect(progress.bag.items).toHaveLength(old.progress.bag.items.length);
 	});
@@ -195,13 +195,13 @@ test("walking from one room to the next holds the way of the direction and goes 
 
 test("what is put in the chest stays home through a trip", () => {
 	let game = inside("room");
-	game.progress.bag.items = [createPart("wing", 3)];
+	game.progress.bag.items = [createGems(3)];
 	walkHomeTo(game, "chest");
 	use(game);
-	expect(isFailure(moveItem(game.progress, "part-wing", "chest"))).toBe(false);
+	expect(isFailure(moveItem(game.progress, "gem", "chest"))).toBe(false);
 	game.closeChest();
 	goDown(game);
 
 	expect(game.progress.bag.items).toEqual([]);
-	expect(game.progress.chest.items).toEqual([createPart("wing", 3)]);
+	expect(game.progress.chest.items).toEqual([createGems(3)]);
 });

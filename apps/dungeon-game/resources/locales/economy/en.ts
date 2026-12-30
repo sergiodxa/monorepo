@@ -278,7 +278,7 @@ export default {
 		outbreak:
 			"I saw {$many} on floor {$floor}. Too many of them. The Guild may pay you to clear it, but hurry: nobody knows how long it will last.",
 		king: "Don't expect a quiet walk on floor {$floor}: a {$one} took it. The rooms fill again behind you, and nobody gets to the stairs down without beating it.",
-		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal.",
+		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a good crystal.",
 		wanderer:
 			"The {$one} will be on floor {$floor} on day {$day}, and only that day. Beat it and you keep a good piece of equipment and a large crystal.",
 	},
@@ -306,6 +306,8 @@ export default {
 		ask: "Leave now for {$price} coins?",
 	},
 	notices: {
+		partsPaid:
+			"Nobody buys monster parts any more. For the ones you had, {$coins} coins wait in the chest at home.",
 		finished:
 			".input {$count :number}\n.match $count\none {{The workshop closed. The piece you had ordered is finished, in the chest at home.}}\n* {{The workshop closed. The {$count} pieces you had ordered are finished, in the chest at home.}}",
 		returned: "{$name} gave you back: {$item}.",

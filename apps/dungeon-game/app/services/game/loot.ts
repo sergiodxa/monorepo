@@ -31,7 +31,6 @@ import { DROPS, EFFECT_AMOUNTS, FOUND, GEMS, LEVEL_POWER, LOOT, RARITY } from ".
 import {
 	isLasting,
 	ARMOR_MATERIALS,
-	createPart,
 	FOCUS_MATERIALS,
 	SHIELD_MATERIALS,
 	UNIQUE_PIECES,
@@ -454,7 +453,7 @@ export function makeSetPiece(
 	};
 }
 
-/** What a species leaves: a part of its body, and what it is seen fighting with. */
+/** What a species is good for: the part of its body a neighbor may ask for, and what it is seen fighting with. */
 const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArray<Shape> }>> = {
 	skeleton: { part: "bone", arms: [{ type: "weapon", weapon: "short-sword" }] },
 	archer: { part: "bone", arms: [{ type: "weapon", weapon: "bow" }] },
@@ -549,12 +548,15 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: ReadonlyArra
 	"oni-king": { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
 };
 
-/** The part a species may leave, or null for one that leaves none. */
+/** The part of a species a neighbor may ask for, or null for one that has none. */
 export function partOf(species: FoeSpecies): PartKind | null {
 	return SPOILS[species].part ?? null;
 }
 
-/** What a foe leaves besides its crystal, which most of them do not. A rare one always leaves its part. */
+/**
+ * What a foe leaves besides its crystal, which most of them do not. The draw before the one for the arms is spent on
+ * nothing, so the pieces of a seed stay the ones they were.
+ */
 export function spoilsOf(
 	seed: number,
 	progress: Progress,
@@ -563,15 +565,14 @@ export function spoilsOf(
 ): Item[] {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`spoils-${number}`);
-	let { arms, part } = SPOILS[foe.species];
+	let { arms } = SPOILS[foe.species];
 	let likelier = (foe.strong ? DROPS.strong : 1) * (foe.rare ? DROPS.rare : 1);
-	let hasPart = random.bool(Math.min(1, DROPS.part * likelier)) || foe.rare;
+	random.bool();
 	let hasArms = random.bool(Math.min(1, DROPS.arms * likelier));
-	let items: Item[] = part !== undefined && hasPart ? [createPart(part)] : [];
-	if (arms === undefined || !hasArms) return items;
+	if (arms === undefined || !hasArms) return [];
 	let luck = (foe.strong ? DROPS.luck.strong : 1) * (foe.rare ? DROPS.luck.rare : 1);
 	let making = { level, luck, fortune, shape: random.pick(arms), most: DROPS.most };
-	return [...items, makeEquipment(random, `found-${number}`, making)];
+	return [makeEquipment(random, `found-${number}`, making)];
 }
 
 /** What a chest holds: coins, with a piece of equipment or more of them in its place. */

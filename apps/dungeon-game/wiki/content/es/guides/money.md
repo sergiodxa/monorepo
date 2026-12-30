@@ -16,7 +16,6 @@ Las monedas salen de bajar y volver. Lo que deja un viaje normal crece con cada 
 - **Quien se lastimó abajo**, si llega a casa con vos. El Gremio paga lo mismo que cobra por un rescate: el {{percent economy.RESCUE.fee}} de un viaje. Mirá [[La gente del pueblo]].
 - **El equipo** que no vas a usar: armas, escudos y armaduras a [[La herrería de Bruno|Bruno]], anillos y amuletos a [[La tienda de Nina|Nina]].
 - **Los [[Cofres|cofres]]**, que siempre tienen algunas monedas.
-- **Las [[Partes de monstruo|partes de monstruo]]** que te sobran.
 
 ## Ganar más en cada viaje
 

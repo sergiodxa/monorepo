@@ -20,7 +20,7 @@ Nina vende lo que va en el cinturón o en un dedo, y compra casi todo lo que bri
 
 - **Vende** [[items/potion|pociones]] que curan, de [[items/mana-potion|maná]] y de [[items/stamina-potion|aguante]], y [[items/return-stone|piedras de retorno]] todos los días, tantas como entren en tu [[Cinturón|cinturón]].
 - **Vende** {{fight.STOCK.shop}} [[Anillos y amuletos|anillos o amuletos]] y algunos [[Grimorios|grimorios]], distintos cada día.
-- **Compra** anillos, amuletos, grimorios, [[Partes de monstruo|partes de monstruo]] y las pociones de tu cinturón. Las armas, los escudos y las armaduras son para [[people/bruno|Bruno]], y los cristales, para [[people/evaristo|Evaristo]].
+- **Compra** anillos, amuletos, grimorios y las pociones de tu cinturón. Las armas, los escudos y las armaduras son para [[people/bruno|Bruno]], y los cristales, para [[people/evaristo|Evaristo]].
 
 ## Qué cambia
 

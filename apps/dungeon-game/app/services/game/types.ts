@@ -942,21 +942,12 @@ export const PARTS = ["wing", "bone", "fang", "hide", "ear"] as const;
 /** A part of a monster. */
 export type PartKind = (typeof PARTS)[number];
 
-/** Equal monster parts, together in one slot of the bag. */
+/** The book of a spell. */
 export interface GrimoireItem {
 	type: "grimoire";
 	id: string;
 	/** The spell it teaches to whoever reads it, which spends it. */
 	spell: SpellId;
-}
-
-/** Equal parts of a monster, kept together. */
-export interface PartItem {
-	type: "part";
-	/** One for each kind of part, since equal ones are always one stack. */
-	id: `part-${PartKind}`;
-	part: PartKind;
-	count: number;
 }
 
 /** Gems of the dungeon, which improve equipment and are always one stack. */
@@ -967,7 +958,7 @@ export interface GemItem {
 }
 
 /** Equal things kept together in one slot, however many there are. */
-export type StackItem = GemItem | PartItem;
+export type StackItem = GemItem;
 
 /** Equipment that wears down and can be mended. */
 export type Durable = HeldItem | ArmorItem;
@@ -976,7 +967,7 @@ export type Durable = HeldItem | ArmorItem;
 export type Equipment = Durable | AccessoryItem;
 
 /** Anything the bag and the chest can hold, told apart by `type`. */
-export type Item = Equipment | GemItem | GrimoireItem | PartItem;
+export type Item = Equipment | GemItem | GrimoireItem;
 
 /** What the character wears; null for an empty slot. */
 export interface Gear {

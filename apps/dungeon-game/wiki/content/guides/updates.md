@@ -95,6 +95,20 @@ If you had already helped them before this update, it counts from the next time.
 - The last hit of a [[Combos|chain]] moves in its own way with a long sword, a scepter, a heavy sword, a staff or a hammer: the weapon goes back, cuts wide and stops.
 
 Attacks take as long as before, reach as far and hurt as much, and their warnings are the same.
+## 30 December 2026, a lighter bag
+
+**Changed**
+
+- Enemies no longer leave bones, hides, fangs, wings or ears to collect and sell. Everything you pick up now is for fighting or is money.
+- When somebody in the town asks for something of one kind of enemy, it is a hunt: each one you beat counts one, on any floor, and takes no room in the bag. See [[Monster parts]].
+- The workshop closed, and pieces are no longer made to order. If you have the Fang, Bruno forges it again in [[Bruno's smithy|the smithy]].
+- [[Celina]] and [[Anselmo]] are out in the street now, with favors to ask you.
+
+**Your saved game**
+
+- The parts you had became coins, at their full price, and wait in the chest at home.
+- If you had ordered a piece, it is finished, in the same chest.
+- If you were gathering parts for somebody, the favor goes on and the ones you had count.
 
 ## 30 December 2026, loot in your hands
 
@@ -108,7 +122,7 @@ Attacks take as long as before, reach as far and hurt as much, and their warning
 
 - Weapons, shields, armor, accessories and grimoires stay on the floor until you pick them up with the button. Walking over them does not take them any more. See [[Finding loot]].
 - Epic and legendary pieces that break stay with you, and do nothing until a smith mends them. See [[Wear and repairs]].
-- [[The glow]] still brings crystals, gems and monster parts, and leaves equipment for you to pick up.
+- [[The glow]] still brings crystals and gems, and leaves equipment for you to pick up.
 
 ## 30 December 2026, the pieces of the dragons
 

@@ -15,7 +15,6 @@ Coins come from going down and coming back. How much a normal trip earns grows w
 - **Somebody hurt below**, brought home. The Guild pays what it charges for a rescue: {{percent economy.RESCUE.fee}} of a trip. See [[People of the town]].
 - **Equipment** you will not use: weapons, shields and armor to [[Bruno's smithy|Bruno]], rings and amulets to [[Nina's shop|Nina]].
 - **[[Chests]]**, which always have some coins.
-- **[[Monster parts]]** you have too many of.
 
 ## Earn more on each trip
 

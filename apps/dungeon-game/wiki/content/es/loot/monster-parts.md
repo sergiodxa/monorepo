@@ -11,19 +11,20 @@ aliases:
 icon: /images/items/bone.png
 ---
 
-Pedazos de los enemigos que vencés. [[La tienda de Nina|Nina]] los compra.
+Lo que algunos vecinos te piden: unos huesos, alas, pieles, colmillos u orejas de un tipo de enemigo. Nadie los compra, y solo los encontrás mientras alguien los espera.
+
+## Cómo juntarlas
+
+1. Decile que sí a quien te pida algunas: mirá [[Trabajos y favores]]. Te cuenta qué enemigo las deja, siempre uno que vive en los pisos a los que llegaste.
+2. Vencé enemigos de ese tipo, en cualquier piso. Cada uno deja lo que te pidieron, y te llega solo. Una línea chiquita dice cuántas tenés.
+3. Volvé a ver a esa persona cuando las tengas todas.
+
+No ocupan lugar en tu [[Bolsas|bolsa]], y las conservás si te [[Caer|caés]]. Los enemigos que otro llama a su lado no cuentan, y los de una horda tampoco.
+
+## Qué enemigos tienen cada una
 
 <sortable>
 
 {{table parts}}
 
 </sortable>
-
-Las partes iguales van juntas y ocupan un solo lugar en tu [[Bolsas|bolsa]].
-
-## Qué necesitan los artesanos
-
-- Huesos para un arma, pieles para un [[Escudo]] o una [[Armadura]], alas para un anillo o un amuleto.
-- Más partes por cada propiedad. Los colmillos, por ejemplo, traen fuego y veneno. La lista completa está en [[Propiedades]].
-
-Guardá algunas de cada tipo en el cofre de tu [[Casa|casa]] antes de empezar a venderlas.

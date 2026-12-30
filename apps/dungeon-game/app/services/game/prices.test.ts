@@ -18,13 +18,13 @@ import { PRICES_BELOW, STANDINGS } from "./balance";
 import { sellToBank } from "./economy/bank";
 import { GIFTS } from "./gifts";
 import { takeItem } from "./inventory";
-import { createPart, isDurable, materialsOf } from "./items";
+import { isDurable, materialsOf } from "./items";
 import { SPELLS } from "./magic/spells";
 import { buyOffer, sellItem, stockToday, trades } from "./market";
 import { pricesOf } from "./prices";
 import { newProgress } from "./start";
 import { mendingPrice, repairItem, takeUsed } from "./trade";
-import { PARTS, RARITIES, WEAPON_KINDS } from "./types";
+import { RARITIES, WEAPON_KINDS } from "./types";
 
 /** A score of reputation of each standing. */
 const REPUTATIONS = Object.values(STANDINGS);
@@ -69,10 +69,9 @@ function everyState(item: Equipment): Equipment[] {
 }
 
 /** Everything that is only carried. */
-const CARRIED: ReadonlyArray<Item> = [
-	...PARTS.flatMap((part) => [createPart(part), createPart(part, 7)]),
-	...SPELLS.map((spell) => ({ type: "grimoire", id: spell, spell }) as const),
-];
+const CARRIED: ReadonlyArray<Item> = SPELLS.map(
+	(spell) => ({ type: "grimoire", id: spell, spell }) as const,
+);
 
 /** A playthrough seen with a reputation, with coins and some things in the bag. */
 function seen(reputation: number, ...items: Item[]): Progress {

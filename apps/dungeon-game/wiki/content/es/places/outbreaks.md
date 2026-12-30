@@ -19,11 +19,11 @@ Un piso entero se llena de un solo tipo de enemigo, en grupos más grandes que l
 - Los campeones y las salas tranquilas siguen como estaban.
 - Cazar mucho de una especie puede traer un brote de lo que comía: mirá [[Cómo viven los enemigos]].
 
-Como ya sabés quién te espera, preparate solo para ese enemigo: leé su página y llevá el arma que peor le cae. También es la mejor manera de juntar un tipo de parte: mirá [[Partes de monstruo]].
+Como ya sabés quién te espera, preparate solo para ese enemigo: leé su página y llevá el arma que peor le cae. También es la mejor manera de juntar lo que alguien te pidió de ese tipo: mirá [[Partes de monstruo]].
 
 ## Enemigos de otro color
 
-El {{percent economy.STIRRINGS.rare.begins}} de los días alguien ve un enemigo raro en un piso. Siempre deja una parte y un buen cristal, y es mucho más probable que deje equipo. Una vez que te enteraste, se queda ahí hasta que lo encuentres.
+El {{percent economy.STIRRINGS.rare.begins}} de los días alguien ve un enemigo raro en un piso. Siempre deja un buen cristal, y es mucho más probable que deje equipo. Una vez que te enteraste, se queda ahí hasta que lo encuentres.
 
 ## Pisos tomados
 

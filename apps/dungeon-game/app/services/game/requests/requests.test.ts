@@ -367,12 +367,13 @@ describe("the rest", () => {
 		return game.takeEvents().filter(({ kind }) => ["gathered", "request-done"].includes(kind));
 	}
 
-	test("every foe of the kind counts one on any floor, and each is told of", () => {
+	test("every foe of the kind counts one on any floor, each is told of, and the bag takes nothing", () => {
 		let goal = { kind: "bring", part: "bone", species: "skeleton", count: 3 } as const;
 		let game = meeting(requestOf(goal, { floor: 2 }));
 		beat(game, "skeleton");
 		let request = accept(game);
 		expect(request).toMatchObject({ isDone: false, spot: null });
+		let bag = structuredClone(game.progress.bag.items);
 		for (let [index, floor] of [1, 3, 2].entries()) {
 			game.travelTo(floor);
 			expect(beat(game, "bat")).toEqual([]);
@@ -383,6 +384,7 @@ describe("the rest", () => {
 			expect(request.isDone).toBe(isLast);
 		}
 		expect(beat(game, "skeleton")).toEqual([]);
+		expect(game.progress.bag.items).toEqual(bag);
 		stand(game, "neighbor-2");
 		expect(signOver(game.progress, "neighbor-2")).toBe("due");
 		press(game);

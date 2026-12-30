@@ -8,8 +8,8 @@
 
 import type { FoeSpecies, Progress } from "../types";
 
+import { isLoose } from "../loose";
 import { partOf } from "../loot";
-import { isLoose } from "../older";
 import { speciesIn } from "../stirring";
 import { SPECIES } from "../types";
 

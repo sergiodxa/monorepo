@@ -14,7 +14,7 @@ import { createAlly } from "~/app/services/game/allies/state";
 import { Game, NO_CONTROLS } from "~/app/services/game/engine";
 import { createFoe } from "~/app/services/game/foes/create";
 import { plainWeapon } from "~/app/services/game/gear";
-import { createPart } from "~/app/services/game/items";
+import { createGems } from "~/app/services/game/items";
 import { learnSpell } from "~/app/services/game/magic/progress";
 import { weapon } from "~/app/test/arena";
 import { startGame } from "~/app/test/game";
@@ -257,7 +257,7 @@ test("teaches to pick up once something waits in a calm room, until the player d
 	let sword = plainWeapon("one", "iron", "long-sword");
 	game.room.fixtures.push({ kind: "loot", ...game.hero, item: sword });
 	expect(teacher.next(game)).toBe("pick");
-	teacher.watch(game, [{ kind: "looted", x: 0, y: 0, item: createPart("bone") }]);
+	teacher.watch(game, [{ kind: "looted", x: 0, y: 0, item: createGems() }]);
 	expect(teacher.learned).not.toContain("pick");
 	teacher.watch(game, [{ kind: "looted", x: 0, y: 0, item: sword }]);
 	expect(teacher.learned).toContain("pick");

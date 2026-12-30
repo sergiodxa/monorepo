@@ -32,7 +32,7 @@ export default {
 	},
 	rare: {
 		title: "Enemigo raro",
-		text: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color. Siempre deja una parte y un buen cristal.}}\n* {{Hay un {$one} de otro color. Siempre deja una parte y un buen cristal.}}",
+		text: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color. Siempre deja un buen cristal.}}\n* {{Hay un {$one} de otro color. Siempre deja un buen cristal.}}",
 	},
 	request: {
 		title: "{$from} pide ayuda",

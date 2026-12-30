@@ -70,7 +70,7 @@ function inState(item: Item, least: number, priceAt: (state: number) => number):
 }
 
 /**
- * Both prices of an item, or of some of a stack of parts. What is paid is always under what is charged,
+ * Both prices of an item. What is paid is always under what is charged,
  * and goes by what the piece was before any gem.
  *
  * @param rate - What the place charges for each coin of the town; what it pays stays the same.
@@ -78,19 +78,18 @@ function inState(item: Item, least: number, priceAt: (state: number) => number):
 export function pricesOf(
 	{ reputation }: Pick<Progress, "reputation">,
 	item: Item,
-	{ count = Infinity, rate = 1 }: { count?: number; rate?: number } = {},
+	{ rate = 1 }: { rate?: number } = {},
 ): Prices {
-	let some = item.type === "part" ? { ...item, count: Math.min(count, item.count) } : item;
-	let list = listPrice(some);
-	let real = salePrice(some) * SURCHARGE.excellent;
+	let list = listPrice(item);
+	let real = salePrice(item) * SURCHARGE.excellent;
 	let standing = standingOf(reputation);
 	let pays = SHOP_PAYS[standing];
 	let charges = SURCHARGE[standing] * rate;
 	return {
-		buy: inState(some, Math.ceil(LEAST_PRICE.buy * rate), (state) =>
+		buy: inState(item, Math.ceil(LEAST_PRICE.buy * rate), (state) =>
 			Math.round(list * state * charges),
 		),
-		sell: inState(some, LEAST_PRICE.sell, (state) => Math.floor(real * state * pays)),
-		bank: inState(some, LEAST_PRICE.sell, (state) => Math.floor(real * state * BANK_PAYS)),
+		sell: inState(item, LEAST_PRICE.sell, (state) => Math.floor(real * state * pays)),
+		bank: inState(item, LEAST_PRICE.sell, (state) => Math.floor(real * state * BANK_PAYS)),
 	};
 }

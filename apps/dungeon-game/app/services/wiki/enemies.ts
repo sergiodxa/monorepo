@@ -28,12 +28,11 @@ import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { isKing } from "~/app/services/game/kings/kinds";
 import { kingOf } from "~/app/services/game/kings/kings";
-import { spoilsOf } from "~/app/services/game/loot";
+import { partOf } from "~/app/services/game/loot";
 import { SANCTUARIES } from "~/app/services/game/lords/balance";
 import { isLord } from "~/app/services/game/lords/kinds";
 import { lordOf } from "~/app/services/game/lords/lords";
 import { piecesLeftBy } from "~/app/services/game/sets/kinds";
-import { newProgress } from "~/app/services/game/start";
 import { isHead } from "~/app/services/game/tiamat/kinds";
 import { GODS, SPECIES } from "~/app/services/game/types";
 import { NATURES, shownOn, tierOf } from "~/app/services/game/weaknesses";
@@ -127,13 +126,6 @@ function companyOf(species: FoeSpecies, stratum: StratumId): FoeSpecies[] {
 	return [...new Set(bossPartyOf(stratum).filter((other) => other !== species))];
 }
 
-/** The part of its body an enemy can leave, which a rare one always does; null for one that leaves none. */
-function partOf(species: FoeSpecies, { game }: Words): string | null {
-	let rare = createFoe(1, species, { x: 0, y: 0 }, { rare: true });
-	let part = spoilsOf(1, newProgress(), rare, { level: 1 }).find((item) => item.type === "part");
-	return part === undefined ? null : game.items.parts[part.part];
-}
-
 /** The pieces of its set an enemy leaves, one at a time. */
 function piecesLeft(species: FoeSpecies, { game }: Words): string {
 	return piecesLeftBy(species)
@@ -157,8 +149,9 @@ function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	let home = isLord(species) ? SANCTUARIES[species].style : homeOf(species);
 	if (home !== null) rows.push(row(words, "home", styleLink(words, home)));
 	if (piecesLeftBy(species).length > 0) rows.push(row(words, "set", piecesLeft(species, words)));
-	let part = partOf(species, words);
-	return { rows: part === null ? rows : [...rows, row(words, "part", part)] };
+	let part = partOf(species);
+	if (part !== null) rows.push(row(words, "part", words.game.items.parts[part]));
+	return { rows };
 }
 
 /** What it takes to bring an enemy down. */

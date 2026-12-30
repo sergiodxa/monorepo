@@ -64,7 +64,7 @@ export default {
 		floor: "Aparece desde (piso de su estrato)",
 		home: "En los pisos de",
 		company: "Aparece junto a",
-		part: "Deja",
+		part: "Para favores",
 		life: "Vida (heridas)",
 		bar: "Barra de vida (potencia de los golpes que la vacían)",
 		protection: "Armadura (poder que frena)",

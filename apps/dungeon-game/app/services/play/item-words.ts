@@ -97,7 +97,6 @@ export function changesOf(from: Item, to: Item): { better: StatId[]; worse: Stat
 
 /** Whether armor is light or heavy, whether a weapon takes both hands, what a unique piece does and if it was a gift. */
 function factsOf(t: I18n["t"], item: Item): string {
-	if (item.type === "part") return t("belongings.part");
 	if (item.type === "gem") return t("gems.about");
 	if (item.type === "grimoire") {
 		return `${t(`magic.spells.${item.spell}.about`)} ${t("magic.toRead")}`;

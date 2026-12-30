@@ -22,7 +22,7 @@ import { isAwake } from "./foes";
 import { plainShield } from "./gear";
 import { orbitOf } from "./glow";
 import { prizeOn } from "./growing";
-import { createGems, createPart } from "./items";
+import { createGems } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { openChest } from "./loot";
 import { fall } from "./pack";
@@ -285,7 +285,7 @@ describe("a bag with no room", () => {
 	test("it goes to a gem, blinks red, leaves it and tells it once in the room", () => {
 		let game = below({ bag: fullBag() });
 		lay(game, createGems(), { x: 220, y: 130 });
-		lay(game, createPart("bone"), { x: 100, y: 130 });
+		lay(game, createGems(), { x: 100, y: 130 });
 		let events: GameEvent[] = [];
 		let wasRed = false;
 		for (let step = 0; step < 4 / FIXED_STEP; step++) {

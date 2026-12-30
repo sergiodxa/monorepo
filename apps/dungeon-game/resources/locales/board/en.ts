@@ -32,7 +32,7 @@ export default {
 	},
 	rare: {
 		title: "Rare foe",
-		text: "There's one {$one} of another color. It always leaves a part and a good crystal.",
+		text: "There's one {$one} of another color. It always leaves a good crystal.",
 	},
 	request: {
 		title: "{$from} asks for help",

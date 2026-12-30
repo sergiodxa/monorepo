@@ -202,7 +202,6 @@ export default {
 		aladdin: "The first potion you drink on each floor is not used up.",
 		freya: "Your first spell in each room costs no mana.",
 	},
-	part: "Monster parts. Sold in the shop, and used in commissions.",
 	equip: "Equip",
 	/** The choice of a hand, and what is in each. */
 	hands: {

@@ -37,7 +37,7 @@ import {
 	takeCoins,
 	unequip,
 } from "./inventory";
-import { compareItems, createPart, HANDS } from "./items";
+import { compareItems, createGems, HANDS } from "./items";
 
 /** A new character with some items in the bag. */
 function carrying(...items: Item[]): Progress {
@@ -251,10 +251,10 @@ describe("wearing", () => {
 		expect(progress.bag.items).toHaveLength(BAGS.basic.slots);
 	});
 
-	test("parts, and what is not there, cannot be worn", () => {
-		let progress = carrying(createPart("wing"));
+	test("gems, and what is not there, cannot be worn", () => {
+		let progress = carrying(createGems());
 
-		expect(refusal(progress, (it) => equip(it, "part-wing"))).toBe("slot");
+		expect(refusal(progress, (it) => equip(it, "gem"))).toBe("slot");
 		expect(refusal(progress, (it) => equip(it, "nothing"))).toBe("missing");
 		expect(refusal(progress, (it) => unequip(it, "head"))).toBe("missing");
 	});
@@ -283,27 +283,27 @@ describe("armor", () => {
 });
 
 describe("the bag and the chest", () => {
-	test("move things both ways, and equal parts in one stack", () => {
-		let progress = carrying(createPart("wing", 5), plainShield("shield", "iron"));
-		moveItem(progress, "part-wing", "chest", 2);
-		moveItem(progress, "part-wing", "chest", 1);
+	test("move things both ways, and gems in one stack", () => {
+		let progress = carrying(createGems(5), plainShield("shield", "iron"));
+		moveItem(progress, "gem", "chest", 2);
+		moveItem(progress, "gem", "chest", 1);
 		moveItem(progress, "shield", "chest");
 
-		expect(progress.bag.items).toEqual([createPart("wing", 2)]);
-		expect(progress.chest.items.map(({ id }) => id)).toEqual(["part-wing", "shield"]);
+		expect(progress.bag.items).toEqual([createGems(2)]);
+		expect(progress.chest.items.map(({ id }) => id)).toEqual(["gem", "shield"]);
 		expect(progress.chest.items[0]).toMatchObject({ count: 3 });
-		moveItem(progress, "part-wing", "bag");
-		expect(progress.bag.items).toEqual([createPart("wing", 5)]);
+		moveItem(progress, "gem", "bag");
+		expect(progress.bag.items).toEqual([createGems(5)]);
 	});
 
-	test("a full chest takes no more, except parts it already has", () => {
-		let progress = carrying(createPart("wing"), plainShield("shield", "iron"));
-		progress.chest.items = [createPart("wing")];
+	test("a full chest takes no more, except gems when it has some", () => {
+		let progress = carrying(createGems(), plainShield("shield", "iron"));
+		progress.chest.items = [createGems()];
 		for (let i = 1; i < chestSlots(progress.economy); i++) {
 			progress.chest.items.push(plainShield(`kept-${i}`, "wood"));
 		}
 		expect(refusal(progress, (it) => moveItem(it, "shield", "chest"))).toBe("full");
-		moveItem(progress, "part-wing", "chest");
+		moveItem(progress, "gem", "chest");
 
 		expect(inBag(progress)).toEqual(["shield"]);
 	});

@@ -648,7 +648,6 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 	return wanted.map((item) => {
 		let name = itemName(t, item);
 		let price = isPriceless(item) ? null : pricesOf(progress, item).sell;
-		let isPart = item.type === "part";
 		let sheet = sheetOf(t, progress.gear, item);
 		let prices = priceWords(t, progress, item, { rate: priceRate, pays: "sell" });
 		return deal(
@@ -663,15 +662,13 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 				earns: true,
 				condition: wearsDown(item) ? item.condition : undefined,
 				prices,
-				note: isPart ? "" : noteOf(t, sheet),
+				note: noteOf(t, sheet),
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.sold`),
-				ask: isPart
-					? undefined
-					: {
-							title: t("trade.askSell"),
-							note: `${t("trade.askSellNote", { name, price: price ?? 0 })} ${priceNote(prices)}`.trim(),
-							confirm: t("trade.sell"),
-						},
+				ask: {
+					title: t("trade.askSell"),
+					note: `${t("trade.askSellNote", { name, price: price ?? 0 })} ${priceNote(prices)}`.trim(),
+					confirm: t("trade.sell"),
+				},
 				sound: "coins",
 			},
 			(from) => sellItem(from, building, item.id),

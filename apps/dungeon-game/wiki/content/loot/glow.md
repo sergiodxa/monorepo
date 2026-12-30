@@ -12,7 +12,7 @@ It comes out of the fire of the first camp, on floor {{fight.GLOW.joins}}, and s
 
 ## What it does
 
-- It flies to every crystal, gem and monster part on the floor, also in the middle of a fight, and brings them to your [[Bags|bag]].
+- It flies to every crystal and gem on the floor, also in the middle of a fight, and brings them to your [[Bags|bag]].
 - If you leave the room first, it takes what is left and catches up with you. You never have to wait for it.
 - It brings the gems that come out of a [[Chests|chest]], but you open the chest.
 

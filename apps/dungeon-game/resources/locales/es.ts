@@ -461,7 +461,7 @@ export default {
 			found: "Alguien lo encontró en una bolsa perdida.",
 			soldOut: "Por hoy no queda nada.",
 			noneSmith: "No llevás armas, escudos ni armadura para vender.",
-			noneShop: "No llevás partes, anillos, amuletos ni pociones para vender.",
+			noneShop: "No llevás anillos, amuletos ni pociones para vender.",
 			freesPlace: "Llevás {$count}. Vender una deja libre su lugar en el cinturón.",
 		},
 		carried: "Llevás {$count}. Lugares libres: {$free} de {$places}.",

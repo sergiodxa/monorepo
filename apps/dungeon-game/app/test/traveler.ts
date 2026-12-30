@@ -1613,7 +1613,7 @@ export class Traveler extends Player {
 		}
 	}
 
-	/** Sells the parts, fills the belt, and buys the larger bag once it can. */
+	/** Sells what it does not use, fills the belt, and buys the larger bag once it can. */
 	#dealWithShop(): void {
 		let { progress } = this.game;
 		if (this.person.isMundane !== true) this.#readFound();
@@ -1672,25 +1672,11 @@ export class Traveler extends Player {
 		}
 	}
 
-	/** How many of something in the bag nobody is waiting for, as somebody may have asked for parts. */
-	#spare(id: string): number {
-		let { bag, requests } = this.game.progress;
-		let asked = requests.taken.reduce(
-			(sum, { goal }) =>
-				sum + (goal.kind === "bring" && id === `part-${goal.part}` ? goal.count : 0),
-			0,
-		);
-		if (asked === 0) return Infinity;
-		let held = bag.items.find((item) => item.id === id);
-		return (held?.type === "part" ? held.count : 0) - asked;
-	}
-
-	/** Sells everything in the bag a building buys, but for the parts somebody asks for. */
+	/** Sells everything in the bag a building buys. */
 	#sellAll(building: TradeId): void {
 		let { progress } = this.game;
 		for (let { id } of progress.bag.items) {
-			let count = this.#spare(id);
-			let sold = sellItem(progress, building, id, count);
+			let sold = sellItem(progress, building, id);
 			this.#pay("items", sold);
 			if (sold.status === "success" && id.startsWith("grimoire")) this.#soldBooks += sold.data;
 		}

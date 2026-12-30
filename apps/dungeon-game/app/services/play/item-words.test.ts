@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Item, Property } from "~/app/services/game/types";
 
 import { plainArmor, plainWeapon, startingGear } from "~/app/services/game/gear";
-import { createGems, createPart } from "~/app/services/game/items";
+import { createGems } from "~/app/services/game/items";
 import { readyProgress } from "~/app/test/game";
 import { pieceNamed } from "~/app/test/named";
 
@@ -61,7 +61,7 @@ test("weight, hands and properties are told, and never a number", () => {
 		/^Rare\. Takes both hands\. On its own hits: Fire\./,
 	);
 	expect(noteOf(t, sheetOf(t, gear, rare as never))).not.toMatch(/\d/);
-	expect(sheetOf(t, gear, createPart("wing", 4)).rarity).toBeNull();
+	expect(sheetOf(t, gear, createGems(4)).rarity).toBeNull();
 });
 
 test("the state of a mythic piece is not told, since it never changes", () => {
@@ -84,10 +84,10 @@ describe("both prices of an item", () => {
 		expect(say({ ...whole, mendedFrom: 0.5 }).wear).toMatch(/mended.*846/);
 	});
 
-	test("follow the place, and leave out the parts, which nobody sells", () => {
+	test("follow the place, and leave out the gems, which nobody sells", () => {
 		let below = priceWords(t, progress, whole, { pays: "sell", rate: 1.5 })!;
 		expect(below.both).toBe("Costs 6,000 and sells for 846.");
-		expect(priceWords(t, progress, createPart("bone", 2), { pays: "sell" })).toBeNull();
+		expect(priceWords(t, progress, createGems(2), { pays: "sell" })).toBeNull();
 	});
 });
 

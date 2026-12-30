@@ -311,7 +311,7 @@ describe("a boss", () => {
 		expect(game.isGuarded).toBe(false);
 		expect(game.progress.world.bosses).toEqual([{ floor: 14, day: 1 }]);
 		let loot = game.room.fixtures.filter(({ kind }) => kind === "loot");
-		expect(loot.some(({ item }) => item !== undefined && item.type !== "part")).toBe(true);
+		expect(loot.some(({ item }) => item !== undefined)).toBe(true);
 
 		let foesOn = (day: number) => {
 			let later = goTo(14, { ...game.progress, day });

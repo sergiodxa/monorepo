@@ -19,11 +19,11 @@ A whole floor fills with a single kind of enemy, in larger groups than usual, up
 - Champions and quiet rooms stay as they are.
 - Hunting one kind a lot can bring one of what it ate: see [[How enemies live]].
 
-Since you know who is waiting, prepare for that enemy alone: read its page and take the weapon it hates. It is also the best way to gather one kind of part: see [[Monster parts]].
+Since you know who is waiting, prepare for that enemy alone: read its page and take the weapon it hates. It is also the best way to gather what a neighbor asked of that kind: see [[Monster parts]].
 
 ## Enemies of another color
 
-{{percent economy.STIRRINGS.rare.begins}} of the days somebody sees a rare enemy on a floor. It always leaves a part and a good crystal, and it is much more likely to leave equipment. Once you have heard about it, it stays there until you find it.
+{{percent economy.STIRRINGS.rare.begins}} of the days somebody sees a rare enemy on a floor. It always leaves a good crystal, and it is much more likely to leave equipment. Once you have heard about it, it stays there until you find it.
 
 ## Taken floors
 

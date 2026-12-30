@@ -12,7 +12,7 @@ Sale del fuego del primer campamento, en el piso {{fight.GLOW.joins}}, y se qued
 
 ## Qué hace
 
-- Vuela hasta cada cristal, cada gema y cada parte de monstruo que haya en el piso, también en medio de una pelea, y los trae a tu [[Bolsas|bolsa]].
+- Vuela hasta cada cristal y cada gema que haya en el piso, también en medio de una pelea, y los trae a tu [[Bolsas|bolsa]].
 - Si te vas antes de la sala, se lleva lo que queda y te alcanza. Nunca tenés que esperarla.
 - Trae las gemas que salen de un [[Cofres|cofre]], pero el cofre lo abrís vos.
 

@@ -1,5 +1,5 @@
 /**
- * The bag on a trip: crystals, gems and parts go in as the character walks over them, equipment and
+ * The bag on a trip: crystals and gems go in as the character walks over them, equipment and
  * grimoires wait for the button, chests and lost bags add to it, and a fall leaves all of it below.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -117,7 +117,7 @@ export function pocketOf(lying: Lying): Pocket {
 
 /**
  * Whether something is small loot, which the glow brings and the character takes by walking over it:
- * crystals, gems and parts of monsters. Everything else waits for the button.
+ * crystals and gems. Everything else waits for the button.
  */
 export function isSmall(lying: Lying): boolean {
 	return !isItem(lying) || isStack(lying.item);

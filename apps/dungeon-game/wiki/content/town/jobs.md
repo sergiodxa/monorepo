@@ -41,14 +41,14 @@ When a floor you know fills with one kind of enemy, the Guild adds a job against
 
 Every day somebody in the town asks for something, and a sign over their head shows who. The board outside the Guild lists everyone who asks. Talk to them to say yes or no: saying no costs nothing. You can have {{requests.REQUESTS.most}} under way, and they have no last day. When it is done, go back to whoever asked, and they pay you. They are apart from the job of the board.
 
-| Favor    | What it asks for                                     | Pays, in trips to its floor               |
-| -------- | ---------------------------------------------------- | ----------------------------------------- |
-| Beat     | An enemy with a name of its own, which shows over it | {{percent requests.REQUESTS.pay.foe}}     |
-| Bring    | [[Monster parts]] of one kind                        | {{percent requests.REQUESTS.pay.bring}}   |
-| Find     | Something they lost                                  | {{percent requests.REQUESTS.pay.find}}    |
-| Look for | Somebody who is late                                 | {{percent requests.REQUESTS.pay.meet}}    |
-| Deliver  | Something for somebody in one of the [[Safe places]] | {{percent requests.REQUESTS.pay.deliver}} |
-| Take     | The person who asks, down to a floor                 | {{percent requests.ESCORTS.pay}}          |
+| Favor    | What it asks for                                          | Pays, in trips to its floor               |
+| -------- | --------------------------------------------------------- | ----------------------------------------- |
+| Beat     | An enemy with a name of its own, which shows over it      | {{percent requests.REQUESTS.pay.foe}}     |
+| Bring    | Something one kind of enemy leaves: see [[Monster parts]] | {{percent requests.REQUESTS.pay.bring}}   |
+| Find     | Something they lost                                       | {{percent requests.REQUESTS.pay.find}}    |
+| Look for | Somebody who is late                                      | {{percent requests.REQUESTS.pay.meet}}    |
+| Deliver  | Something for somebody in one of the [[Safe places]]      | {{percent requests.REQUESTS.pay.deliver}} |
+| Take     | The person who asks, down to a floor                      | {{percent requests.ESCORTS.pay}}          |
 
 The map marks the room where the enemy, the lost thing or the person is.
 

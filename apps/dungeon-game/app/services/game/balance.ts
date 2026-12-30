@@ -16,7 +16,6 @@ import type {
 	FoeSpecies,
 	FocusKind,
 	Material,
-	PartKind,
 	PotionKind,
 	Rarity,
 	WeaponKind,
@@ -614,15 +613,6 @@ export const GRIMOIRES = {
 /** The grimoires in the bookcase at home from which it looks fuller, one step for each number. */
 export const LIBRARY = { steps: [1, 6, 14, 28] } as const;
 
-/** Coins for each part of a monster. */
-export const PART_PRICES: Readonly<Record<PartKind, number>> = {
-	wing: 12,
-	bone: 15,
-	ear: 15,
-	fang: 25,
-	hide: 40,
-};
-
 /** The share of an item's real price a shop pays for it, by how the town sees the character. */
 export const SHOP_PAYS = { bad: 0.25, neutral: 0.275, good: 0.31, excellent: 0.35 } as const;
 
@@ -829,12 +819,11 @@ export const BAG_LOSS = {
 } as const;
 
 /**
- * What foes and chests leave: the chance a foe leaves a part of itself or what it fights with, how much
+ * What foes and chests leave: the chance a foe leaves what it fights with, how much
  * likelier that is on a strong and on a rare one, and what a chest holds: always coins, and `without`
  * times as many in one with no piece of equipment.
  */
 export const DROPS = {
-	part: 0.16,
 	arms: 0.003,
 	strong: 2,
 	rare: 6,

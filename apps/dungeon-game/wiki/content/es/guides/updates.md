@@ -95,6 +95,20 @@ Si ya los habías ayudado antes de esta actualización, cuenta desde la próxima
 - El último golpe de una [[Combos|cadena]] se mueve a su manera con la espada larga, el cetro, el mandoble, el báculo y el martillo: el arma va hacia atrás, corta bien abierto y se frena.
 
 Los ataques duran lo mismo que antes, llegan igual de lejos y lastiman lo mismo, y avisan igual.
+## 30 de diciembre de 2026, una bolsa más liviana
+
+**Cambió**
+
+- Los enemigos ya no dejan huesos, pieles, colmillos, alas ni orejas para juntar y vender. Todo lo que levantás ahora sirve para pelear o es dinero.
+- Cuando alguien del pueblo te pide algo de un tipo de enemigo, es una cacería: cada uno que vencés cuenta uno, en cualquier piso, y no ocupa lugar en la bolsa. Mirá [[Partes de monstruo]].
+- El taller cerró, y ya no se hacen piezas por encargo. Si tenés el Colmillo, Bruno lo reforja en [[La herrería de Bruno|la herrería]].
+- [[Celina]] y [[Anselmo]] ahora están en la calle, con favores para pedirte.
+
+**Tu partida**
+
+- Las partes que tenías se convirtieron en monedas, a su precio completo, y te esperan en el cofre de tu casa.
+- Si habías encargado una pieza, está terminada en el mismo cofre.
+- Si estabas juntando partes para alguien, el favor sigue y las que tenías cuentan.
 
 ## 30 de diciembre de 2026, el botín en tus manos
 
@@ -108,7 +122,7 @@ Los ataques duran lo mismo que antes, llegan igual de lejos y lastiman lo mismo,
 
 - Las armas, los escudos, las armaduras, los accesorios y los grimorios se quedan en el piso hasta que los levantás con el botón. Pasar por encima ya no los levanta. Mirá [[Cómo conseguir botín]].
 - Las piezas épicas y legendarias que se rompen se quedan con vos, y no sirven hasta que alguien las repara. Mirá [[Desgaste y reparaciones]].
-- [[La lucecita]] sigue trayendo los cristales, las gemas y las partes de monstruo, y te deja el equipo para que lo levantes vos.
+- [[La lucecita]] sigue trayendo los cristales y las gemas, y te deja el equipo para que lo levantes vos.
 
 ## 30 de diciembre de 2026, las piezas de los dragones
 

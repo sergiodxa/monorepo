@@ -13,7 +13,7 @@ import type { Item, Progress } from "~/app/services/game/types";
 
 import { plainArmor, plainShield, plainWeapon } from "~/app/services/game/gear";
 import { gemsIn } from "~/app/services/game/gems";
-import { createGems, createPart } from "~/app/services/game/items";
+import { createGems } from "~/app/services/game/items";
 import { startGame } from "~/app/test/game";
 
 import type { Play } from "./play";
@@ -110,14 +110,14 @@ describe("an item of the bag", () => {
 	});
 
 	test("is asked about before it is gone for good, and only there", () => {
-		let town = new Belongings(pageWith([createPart("wing", 3)]).page);
-		town.choose("part-wing");
+		let town = new Belongings(pageWith([createGems(3)]).page);
+		town.choose("gem");
 		expect(town.options.actions.map(({ intent }) => intent)).toEqual(["drop-one", "drop"]);
 		expect(town.drop(true)).toBe("asks");
 		expect(town.discarded).toMatchObject({ count: 1 });
 
-		let floor = new Belongings(pageWith([createPart("wing", 3)], { place: "floor" }).page);
-		floor.choose("part-wing");
+		let floor = new Belongings(pageWith([createGems(3)], { place: "floor" }).page);
+		floor.choose("gem");
 		expect(floor.drop(false)).toBe("done");
 	});
 
@@ -130,7 +130,7 @@ describe("an item of the bag", () => {
 
 describe("the chest", () => {
 	test("takes and gives back one item, everything, and the coins", () => {
-		let things = [createPart("wing", 3), plainArmor("cap", "iron", "head")];
+		let things = [createGems(3), plainArmor("cap", "iron", "head")];
 		let { page, progress, saved } = pageWith(things);
 		progress.coins = 70;
 		let stash = new Stash(page);

@@ -458,7 +458,7 @@ export default {
 			found: "Somebody found it in a lost bag.",
 			soldOut: "Nothing left for today.",
 			noneSmith: "You carry no weapons, shields or armor to sell.",
-			noneShop: "You carry no parts, rings, amulets or potions to sell.",
+			noneShop: "You carry no rings, amulets or potions to sell.",
 			freesPlace: "You carry {$count}. Selling one frees its place on your belt.",
 		},
 		carried: "You carry {$count}. Free places: {$free} of {$places}.",
@@ -502,7 +502,7 @@ export default {
 		title: "A small golden glow",
 		joins: "It comes up to you, circles you once and stays.",
 		gathers:
-			"It gathers the crystals, gems and parts that fall, so you can keep fighting. Equipment is yours to pick up.",
+			"It gathers the crystals and gems that fall, so you can keep fighting. Equipment is yours to pick up.",
 		full: "If something does not fit in your bag, it blinks red and leaves it there.",
 		go: "Go on together",
 	},

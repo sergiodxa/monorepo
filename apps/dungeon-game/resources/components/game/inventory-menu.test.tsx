@@ -9,7 +9,7 @@ import { renderToString } from "remix/component/server";
 import { expect, test } from "vitest";
 
 import { plainWeapon } from "~/app/services/game/gear";
-import { createPart } from "~/app/services/game/items";
+import { createGems } from "~/app/services/game/items";
 import { translatorFor } from "~/app/services/play/language";
 import { startGame } from "~/app/test/game";
 
@@ -21,7 +21,7 @@ test.each(["en", "es"] as const)("every place has a name, in %s", async (locale)
 	let progress = startGame(7).progress;
 	progress.bag.items = [
 		{ ...plainWeapon("knife", "iron", "dagger"), rarity: "rare", condition: 0.1 },
-		createPart("wing", 12),
+		createGems(12),
 	];
 	let inventory = await renderToString(
 		<InventoryMenu id="inv" t={t} progress={progress} shards={40} pictures={null} paint={null} />,

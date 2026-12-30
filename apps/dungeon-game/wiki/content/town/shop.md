@@ -16,7 +16,7 @@ icon: /images/items/potion.png
 
 ## What she buys
 
-Rings, amulets, [[Monster parts]], grimoires and the potions of your belt, for {{percent fight.SHOP_PAYS.bad}} to {{percent fight.SHOP_PAYS.excellent}} of their price, depending on your [[Reputation]]. Rings and amulets from deeper floors are worth more. A part is worth the same wherever it comes from.
+Rings, amulets, grimoires and the potions of your belt, for {{percent fight.SHOP_PAYS.bad}} to {{percent fight.SHOP_PAYS.excellent}} of their price, depending on your [[Reputation]]. Rings and amulets from deeper floors are worth more.
 
 Weapons, shields and armor go to [[Bruno's smithy]], and crystals to [[The Guild]]. Below ground, the stall of a [[Safe places|safe zone]] takes them for less.
 

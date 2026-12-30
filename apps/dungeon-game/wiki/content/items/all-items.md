@@ -92,11 +92,11 @@ There are others, even harder to find.
 
 ## What you bring home
 
-| Item              | What it is for       | Who wants it    |
-| ----------------- | -------------------- | --------------- |
-| [[Crystals]]      | Coins, and some jobs | [[The Guild]]   |
-| [[Monster parts]] | Orders               | [[Nina's shop]] |
-| Coins             | Everything else      | Everybody       |
+| Item              | What it is for       | Who wants it  |
+| ----------------- | -------------------- | ------------- |
+| [[Crystals]]      | Coins, and some jobs | [[The Guild]] |
+| [[Monster parts]] | Favors               | Who asked     |
+| Coins             | Everything else      | Everybody     |
 
 Parts come in five kinds: bones, hides, fangs, wings and ears.
 
@@ -111,7 +111,7 @@ Parts come in five kinds: bones, hides, fangs, wings and ears.
 | ------------------ | ----------------------------------- |
 | [[The Guild]]      | Crystals                            |
 | [[Bruno's smithy]] | Weapons, shields and armor          |
-| [[Nina's shop]]    | Rings, amulets, grimoires and parts |
+| [[Nina's shop]]    | Rings, amulets and grimoires        |
 | [[The bank]]       | All of it except crystals, for less |
 
 Your god's gift and the armor you begin with sell as any common piece. Nobody buys the used pieces Bruno gives away for free.

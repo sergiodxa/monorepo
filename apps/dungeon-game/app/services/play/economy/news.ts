@@ -75,8 +75,12 @@ export function noticeText(t: I18n["t"], news: Exclude<DayNews, { kind: "letter"
 }
 
 /** What was given back for what an older save had and the game no longer does, and where it waits. */
-export function settledText(t: I18n["t"], { pieces }: Settled): string {
-	return t("economy.notices.finished", { count: pieces });
+export function settledText(t: I18n["t"], { coins, pieces }: Settled): string {
+	let texts = [
+		pieces > 0 ? t("economy.notices.finished", { count: pieces }) : "",
+		coins > 0 ? t("economy.notices.partsPaid", { coins }) : "",
+	];
+	return texts.filter((text) => text !== "").join(" ");
 }
 
 /**

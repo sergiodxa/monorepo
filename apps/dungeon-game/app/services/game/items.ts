@@ -20,8 +20,6 @@ import type {
 	Hand,
 	Item,
 	Material,
-	PartItem,
-	PartKind,
 	Rarity,
 	Slot,
 	StackItem,
@@ -38,7 +36,6 @@ import {
 	FOCUS,
 	GRIMOIRES,
 	LEVEL_POWER,
-	PART_PRICES,
 	PRICE_SHARE,
 	RARITY,
 	SHIELD,
@@ -262,12 +259,12 @@ export function materialsOf(item: Equipment): ReadonlyArray<Material> {
 
 /** Whether something is worn, and not only carried. */
 export function isEquipment(item: Item): item is Equipment {
-	return item.type !== "part" && item.type !== "grimoire" && item.type !== "gem";
+	return item.type !== "grimoire" && item.type !== "gem";
 }
 
 /** Whether equal ones are kept together in one slot, with their count. */
 export function isStack(item: Item): item is StackItem {
-	return item.type === "part" || item.type === "gem";
+	return item.type === "gem";
 }
 
 /** Whether something is of a kind that wears down: a weapon, a shield, an object for spells or armor. */
@@ -319,15 +316,9 @@ export function slotsOf(item: Item): ReadonlyArray<Slot> {
 		case "accessory":
 			return ["accessory"];
 		case "gem":
-		case "part":
 		case "grimoire":
 			return [];
 	}
-}
-
-/** Equal parts of a monster, together. */
-export function createPart(part: PartKind, count = 1): PartItem {
-	return { type: "part", id: `part-${part}`, part, count };
 }
 
 /** Gems, together. */
@@ -455,12 +446,11 @@ function levelPrice({ level }: Equipment): number {
 }
 
 /**
- * The coins an item costs new in a town that sees the character as neutral; a stack costs all its parts, and
- * gems have no price.
+ * The coins an item costs new in a town that sees the character as neutral; gems have
+ * no price.
  */
 export function listPrice(item: Item): number {
 	if (item.type === "gem") return 0;
-	if (item.type === "part") return PART_PRICES[item.part] * item.count;
 	if (item.type === "grimoire") return GRIMOIRES.prices[SPELLBOOK[item.spell].rank];
 	let base = item.type === "accessory" ? ACCESSORY_PRICE : basePrices(item).buy;
 	return Math.round(base * RARITY[item.rarity].price * levelPrice(item));
@@ -553,7 +543,6 @@ export function statsOf(item: Item): Partial<Record<StatId, number>> {
 		case "accessory":
 			return { properties: item.properties.length };
 		case "gem":
-		case "part":
 		case "grimoire":
 			return {};
 	}

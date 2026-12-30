@@ -12,7 +12,6 @@ import { describe, expect, test } from "vitest";
 import type { Progress } from "~/app/services/game/types";
 
 import { plainShield, plainWeapon } from "~/app/services/game/gear";
-import { createPart } from "~/app/services/game/items";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { makeSetPiece } from "~/app/services/game/loot";
 import { startGame } from "~/app/test/game";
@@ -127,16 +126,20 @@ describe("selling them together", () => {
 		expect(progress).toEqual(before);
 	});
 
-	test("takes monster parts with the rest", () => {
+	test("takes the grimoires of a trip together", () => {
 		let progress = traveler();
-		progress.bag.items = [createPart("wing", 3), createPart("bone", 2)];
+		progress.bag.items = (["spark", "mist"] as const).map((spell) => ({
+			type: "grimoire" as const,
+			id: `book-${spell}`,
+			spell,
+		}));
 		let { offers } = saleAt("shop", progress);
-		let parts = offers.filter(({ id }) => id.startsWith("sell:part-"));
+		let books = offers.filter(({ id }) => id.startsWith("sell:book-"));
 		let before = progress.coins;
 
-		expect(parts).toHaveLength(2);
-		expect(isSuccess(sellTogether(customerOf(progress), parts)!.run(progress))).toBe(true);
-		expect(progress.coins - before).toBe(totalOf(parts));
+		expect(books).toHaveLength(2);
+		expect(isSuccess(sellTogether(customerOf(progress), books)!.run(progress))).toBe(true);
+		expect(progress.coins - before).toBe(totalOf(books));
 		expect(progress.bag.items).toEqual([]);
 	});
 

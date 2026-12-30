@@ -9,7 +9,7 @@ Everything you find goes in your [[Bags|bag]] and stays at risk until you walk o
 
 ## Small loot
 
-Walk over crystals, gems and monster parts to take them. From floor {{fight.GLOW.joins}} on, [[The glow]] brings them to you, also in the middle of a fight. Coins go straight in your bag. If your bag or your pouch is full, the rest waits on the floor.
+Walk over crystals and gems to take them. From floor {{fight.GLOW.joins}} on, [[The glow]] brings them to you, also in the middle of a fight. Coins go straight in your bag. If your bag or your pouch is full, the rest waits on the floor.
 
 ## What you pick up
 
@@ -30,7 +30,7 @@ What stays on a floor is still there if you come back during the same trip. It i
 ## Where it comes from
 
 - **Every enemy** leaves a crystal, worth more if the enemy is bigger. See [[Crystals]].
-- **Its body** leaves a part about {{percent fight.DROPS.part}} of the time. See [[Monster parts]].
+- **Its body** leaves something only when a neighbor asked for it: see [[Monster parts]].
 - **What it fights with** can fall too, but almost never: {{percent fight.DROPS.arms}} of the time.
 - **[[Chests]]** hold a piece of equipment with some coins, or many more coins. Sometimes there is a gem or a grimoire too. They fill up again every day.
 - **Those who did not make it back** always have a piece on them: see the quiet rooms of [[Rooms and traps]].
@@ -38,10 +38,9 @@ What stays on a floor is still there if you come back during the same trip. It i
 
 ## The ones worth chasing
 
-- **Strong enemies** leave parts and equipment {{fight.DROPS.strong}} times as often.
-- **Enemies of another color** always leave a part, and a piece of equipment {{fight.DROPS.rare}} times as often.
+- **Strong enemies** leave equipment {{fight.DROPS.strong}} times as often.
+- **Enemies of another color** leave a larger crystal, and a piece of equipment {{fight.DROPS.rare}} times as often.
 - **A boss you beat for the first time** gives the best piece you can hope for.
-- **The enemies of an [[Outbreaks|outbreak]]** are the quickest way to gather one kind of part.
 
 ## Tips
 

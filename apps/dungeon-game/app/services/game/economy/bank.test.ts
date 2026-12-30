@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Item } from "../types";
 
-import { createPart } from "../items";
+import { plainShield } from "../gear";
 import { worthOf } from "../prices";
 
 import type { Account, Loan } from "./state";
@@ -96,10 +96,10 @@ describe("savings", () => {
 });
 
 describe("buying items", () => {
-	test("pays 20% of what anything is worth, parts too", () => {
-		let hides = createPart("hide", 10);
-		let paid = Math.floor(worthOf(hides) * 0.2);
-		expect(done(sellToBank(accountWith(), hides))).toMatchObject({ coins: paid });
+	test("pays 20% of what anything is worth", () => {
+		let shield = plainShield("shield", "steel");
+		let paid = Math.floor(worthOf(shield) * 0.2);
+		expect(done(sellToBank(accountWith(), shield))).toMatchObject({ coins: paid });
 	});
 
 	test("a worn piece is worth less, and nobody pays for a gift", () => {

@@ -12,7 +12,7 @@ import { isFailure, success, wrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
-import type { Loose } from "./older";
+import type { Loose } from "./loose";
 import type { SavedTrip } from "./trip/save";
 import type { Durable, Equipment, WeaponItem } from "./types";
 
@@ -32,16 +32,17 @@ import { GUILDMATES } from "./guildmates/cast";
 import { noOthers, OTHERS_SCHEMA } from "./guildmates/others/state";
 import { CANDIDATES, newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
-import { createGems, createPart, isLasting, isTrophy, materialsOf } from "./items";
+import { createGems, isLasting, isTrophy, materialsOf } from "./items";
 import { noJobs } from "./jobs";
 import { LIBRARY_SCHEMA, libraryFrom, SAVED_GRIMOIRE } from "./library";
 import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
+import { isLoose } from "./loose";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { NEIGHBORHOOD_SCHEMA } from "./neighborhood/state";
 import { noNotices } from "./notices";
-import { isLoose, settle, SETTLED } from "./older";
-import { countGathered, withQuarry } from "./requests/older";
+import { settle, SETTLED, tidyTrip } from "./older";
+import { withQuarry } from "./requests/older";
 import { REQUESTS_SCHEMA } from "./requests/state";
 import { rivalsSchema } from "./rivals/state";
 import { tripSchema } from "./trip/save";
@@ -50,7 +51,6 @@ import {
 	EFFECTS,
 	FOCUS_KINDS,
 	GODS,
-	PARTS,
 	RARITIES,
 	SPECIES,
 	UNIQUES,
@@ -146,10 +146,6 @@ const ACCESSORY = s
 	})
 	.transform(asTrophy);
 
-const PART = s
-	.object({ type: s.literal("part"), part: s.enum_(PARTS), count: s.number() })
-	.transform(({ count, part }) => createPart(part, count));
-
 const GEM = s
 	.object({ type: s.literal("gem"), count: s.number() })
 	.transform(({ count }) => createGems(count));
@@ -170,7 +166,6 @@ const ITEM = s.variant("type", {
 	armor: ARMOR,
 	accessory: ACCESSORY,
 	focus: FOCUS,
-	part: PART,
 	gem: GEM,
 	grimoire: SAVED_GRIMOIRE,
 });
@@ -371,29 +366,15 @@ export interface Save extends s.InferOutput<typeof SAVE> {
  */
 function modernize(save: unknown): unknown {
 	if (!isLoose(save) || !isLoose(save.progress)) return save;
-	let { bags, gear, requests, ...progress } = settle(save.seed, save.progress);
+	let { bags, gear, ...progress } = settle(save.seed, save.progress);
 	let kept = Array.isArray(bags)
 		? bags.map((bag: unknown) => (isLoose(bag) ? { count: countOf(bag.crystals), ...bag } : bag))
 		: bags;
-	let gathered = countGathered(requests, partsHeld(progress));
 	return {
 		...save,
-		progress: { ...progress, bags: kept, gear: modernizeGear(gear), requests: gathered },
+		progress: { ...progress, bags: kept, gear: modernizeGear(gear) },
+		trip: tidyTrip(save.trip),
 	};
-}
-
-/** How many parts of monsters of each kind a save has in the bag and the chest. */
-function partsHeld({ bag, chest }: Loose): Map<unknown, number> {
-	let held = new Map<unknown, number>();
-	for (let store of [bag, chest]) {
-		let items: unknown = isLoose(store) ? store.items : [];
-		if (!Array.isArray(items)) continue;
-		for (let item of items as unknown[]) {
-			if (!isLoose(item) || item.type !== "part" || typeof item.count !== "number") continue;
-			held.set(item.part, (held.get(item.part) ?? 0) + item.count);
-		}
-	}
-	return held;
 }
 
 /** How many crystals a value of them counts as, for a save that only kept the value: a pouch at most. */

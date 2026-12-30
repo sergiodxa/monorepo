@@ -18,13 +18,13 @@ import { goalOf } from "./beginning";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { isSolid } from "./floor";
 import { speciesOn } from "./foes/parties";
+import { plainShield } from "./gear";
 import { GIFTS } from "./gifts";
 import { capacityOf, roomIn } from "./inventory";
-import { createPart } from "./items";
 import { isDone } from "./jobs";
 import { DEFAULT_LOOK } from "./look";
 import { readSave, SAVE_VERSION } from "./save";
-import { GODS, PARTS } from "./types";
+import { GODS } from "./types";
 import { newWorld } from "./world/memory";
 import { stratumOf } from "./world/strata";
 
@@ -330,7 +330,7 @@ describe("someone who began before", () => {
 	test("finds in the chest what the bag has no room for", async () => {
 		let progress = await saved({ day: 9 });
 		let more = Array.from({ length: roomIn(progress, "bag") - 1 }, (_, i) =>
-			createPart(PARTS[i]!, 1),
+			plainShield(`more-${i}`, "wood"),
 		);
 		progress.bag.items.push(...more);
 		let game = new Game(3, progress);

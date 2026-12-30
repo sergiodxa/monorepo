@@ -41,14 +41,14 @@ Cuando un piso que conocés se llena de un solo tipo de enemigo, el Gremio suma 
 
 Todos los días alguien del pueblo pide algo, y una señal sobre la cabeza muestra quién. El tablón de afuera del Gremio dice todo lo que se pide. Hablale para decirle que sí o que no: decir que no no cuesta nada. Podés tener {{requests.REQUESTS.most}} por hacer, y no tienen último día. Cuando esté, volvé con quien te lo pidió y te paga. Van aparte del trabajo del tablón.
 
-| Favor     | Qué pide                                            | Paga, en viajes a su piso                 |
-| --------- | --------------------------------------------------- | ----------------------------------------- |
-| Vencer    | A un enemigo con nombre propio, que se ve sobre él  | {{percent requests.REQUESTS.pay.foe}}     |
-| Traer     | [[Partes de monstruo]] de un tipo                   | {{percent requests.REQUESTS.pay.bring}}   |
-| Buscar    | Algo que perdió                                     | {{percent requests.REQUESTS.pay.find}}    |
-| Encontrar | A alguien que tarda en volver                       | {{percent requests.REQUESTS.pay.meet}}    |
-| Llevar    | Algo para alguien de uno de los [[Lugares seguros]] | {{percent requests.REQUESTS.pay.deliver}} |
-| Acompañar | A la persona que te lo pide, hasta un piso          | {{percent requests.ESCORTS.pay}}          |
+| Favor     | Qué pide                                                      | Paga, en viajes a su piso                 |
+| --------- | ------------------------------------------------------------- | ----------------------------------------- |
+| Vencer    | A un enemigo con nombre propio, que se ve sobre él            | {{percent requests.REQUESTS.pay.foe}}     |
+| Traer     | Algo que deja un tipo de enemigo: mirá [[Partes de monstruo]] | {{percent requests.REQUESTS.pay.bring}}   |
+| Buscar    | Algo que perdió                                               | {{percent requests.REQUESTS.pay.find}}    |
+| Encontrar | A alguien que tarda en volver                                 | {{percent requests.REQUESTS.pay.meet}}    |
+| Llevar    | Algo para alguien de uno de los [[Lugares seguros]]           | {{percent requests.REQUESTS.pay.deliver}} |
+| Acompañar | A la persona que te lo pide, hasta un piso                    | {{percent requests.ESCORTS.pay}}          |
 
 El mapa marca la sala donde está el enemigo, lo perdido o la persona.
 

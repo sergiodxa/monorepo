@@ -13,7 +13,6 @@ import type { Progress } from "~/app/services/game/types";
 
 import { CRYSTAL_PRICE, CRYSTALS_BELOW, STANDINGS } from "~/app/services/game/balance";
 import { plainShield, plainWeapon } from "~/app/services/game/gear";
-import { createPart } from "~/app/services/game/items";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { makeSetPiece } from "~/app/services/game/loot";
 import { WEAPON_KINDS } from "~/app/services/game/types";
@@ -27,6 +26,9 @@ import { translatorFor } from "./language";
 import { countersOf, greetingOf, keeperName, refusalOf, standingText } from "./trade-offers";
 
 const t = translatorFor("en");
+
+/** A grimoire, which only the shop buys. */
+const BOOK = { type: "grimoire", id: "book", spell: "spark" } as const;
 
 /** The progress of a new character, with some of it changed. */
 function progressWith(change: Partial<Progress>): Progress {
@@ -127,17 +129,17 @@ describe("what is on sale", () => {
 });
 
 describe("what the bag has to sell", () => {
-	/** A character with a spare sword and some wings. */
+	/** A character with a spare spear and a grimoire. */
 	function loaded(): Progress {
 		let progress = progressWith({ coins: 0 });
-		progress.bag.items = [plainWeapon("spare", "steel", "spear"), createPart("wing", 3)];
+		progress.bag.items = [plainWeapon("spare", "steel", "spear"), BOOK];
 		return progress;
 	}
 
 	test("goes to whoever trades in it", () => {
 		expect(find("smith", loaded(), "sell:spare")).toMatchObject({ earns: true, reason: null });
-		expect(find("smith", loaded(), "sell:part-wing")).toBeUndefined();
-		expect(find("shop", loaded(), "sell:part-wing")).toMatchObject({ name: "Wings x3" });
+		expect(find("smith", loaded(), "sell:book")).toBeUndefined();
+		expect(find("shop", loaded(), "sell:book")).toMatchObject({ earns: true });
 		expect(find("shop", loaded(), "sell:spare")).toBeUndefined();
 	});
 
@@ -270,7 +272,7 @@ describe("below ground", () => {
 		"the $building charges more and pays the same with a $standing name",
 		(visit) => {
 			let { building, reputation } = visit;
-			let items = [createPart("wing", 4), plainShield("mine", "steel")];
+			let items = [BOOK, plainShield("mine", "steel")];
 			let progress = progressWith({ coins: 1_000_000, reputation });
 			progress.bag.items = items;
 			progress.belt = { ...progress.belt, potions: 0, stones: 0 };

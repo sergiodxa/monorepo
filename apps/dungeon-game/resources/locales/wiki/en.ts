@@ -63,7 +63,7 @@ export default {
 		floor: "First met (floor of its stratum)",
 		home: "On the floors of",
 		company: "Seen with",
-		part: "Leaves",
+		part: "For favors",
 		life: "Life (wounds)",
 		bar: "Life bar (power of the hits that empty it)",
 		protection: "Armor (power it stops)",

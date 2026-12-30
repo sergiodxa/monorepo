@@ -19,7 +19,7 @@ import { newEconomy } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { CAST } from "./foes/parties";
 import { plainArmor, plainFocus, plainShield, plainWeapon, protectionOf } from "./gear";
-import { createGems, createPart } from "./items";
+import { createGems } from "./items";
 import { DEFAULT_LOOK, PLAIN } from "./look";
 import { noMagic } from "./magic/progress";
 import { newNeighborhood } from "./neighborhood/state";
@@ -246,7 +246,7 @@ test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag
 	progress.gear.accessory = { ...ring, properties: [...ring.properties] };
 	progress.bag = {
 		size: "fine",
-		items: [plainWeapon("b", "wood", "scepter"), createPart("wing", 4)],
+		items: [plainWeapon("b", "wood", "scepter"), createGems(4)],
 	};
 	progress.chest = {
 		items: [

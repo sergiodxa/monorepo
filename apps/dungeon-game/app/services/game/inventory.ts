@@ -95,7 +95,7 @@ export function hasRoomFor(progress: Progress, store: Store, item: Item): boolea
 	return isStacked || !takesSlot(item, store) || roomIn(progress, store) > 0;
 }
 
-/** Puts an item in the bag or the chest, and answers whether it fit. Equal parts always fit together, and so do gems. */
+/** Puts an item in the bag or the chest, and answers whether it fit. Gems always fit together. */
 export function putItem(progress: Progress, store: Store, item: Item): boolean {
 	let { items } = progress[store];
 	if (isStack(item)) {

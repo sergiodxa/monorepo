@@ -20,7 +20,7 @@ Nina sells what goes in a belt or on a finger, and buys almost anything that shi
 
 - **Sells** [[items/potion|potions]] that heal, of [[items/mana-potion|mana]] and of [[items/stamina-potion|stamina]], and [[items/return-stone|return stones]] every day, as many as fit on your [[Belt]].
 - **Sells** {{fight.STOCK.shop}} [[Rings and amulets|rings or amulets]] and some [[Grimoires|grimoires]], different every day.
-- **Buys** rings, amulets, grimoires, [[Monster parts]] and the potions of your belt. Weapons, shields and armor go to [[people/bruno|Bruno]], and crystals to [[people/evaristo|Evaristo]].
+- **Buys** rings, amulets, grimoires and the potions of your belt. Weapons, shields and armor go to [[people/bruno|Bruno]], and crystals to [[people/evaristo|Evaristo]].
 
 ## What changes
 

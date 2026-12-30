@@ -92,11 +92,11 @@ Hay otras, todavía más difíciles de encontrar.
 
 ## Lo que traés a casa
 
-| Objeto                 | Para qué sirve              | Quién lo quiere       |
-| ---------------------- | --------------------------- | --------------------- |
-| [[Cristales]]          | Monedas, y algunos trabajos | [[El Gremio]]         |
-| [[Partes de monstruo]] | Los encargos                | [[La tienda de Nina]] |
-| Monedas                | Todo lo demás               | Todos                 |
+| Objeto                 | Para qué sirve              | Quién lo quiere |
+| ---------------------- | --------------------------- | --------------- |
+| [[Cristales]]          | Monedas, y algunos trabajos | [[El Gremio]]   |
+| [[Partes de monstruo]] | Los favores                 | Quien las pidió |
+| Monedas                | Todo lo demás               | Todos           |
 
 Las partes son de cinco tipos: huesos, pieles, colmillos, alas y orejas.
 
@@ -107,11 +107,11 @@ Las partes son de cinco tipos: huesos, pieles, colmillos, alas y orejas.
 
 ## Quién compra qué
 
-|                          | Compra                                |
-| ------------------------ | ------------------------------------- |
-| [[El Gremio]]            | Cristales                             |
-| [[La herrería de Bruno]] | Armas, escudos y armaduras            |
-| [[La tienda de Nina]]    | Anillos, amuletos, grimorios y partes |
-| [[El banco]]             | Todo menos los cristales, por menos   |
+|                          | Compra                              |
+| ------------------------ | ----------------------------------- |
+| [[El Gremio]]            | Cristales                           |
+| [[La herrería de Bruno]] | Armas, escudos y armaduras          |
+| [[La tienda de Nina]]    | Anillos, amuletos y grimorios       |
+| [[El banco]]             | Todo menos los cristales, por menos |
 
 El regalo de tu dios y la armadura con la que empezás se venden como cualquier pieza común. Nadie compra las piezas usadas que Bruno da gratis.

@@ -280,7 +280,7 @@ export default {
 		outbreak:
 			".input {$gender :string}\n.match $gender\nf {{Vi {$many} en el piso {$floor}. Demasiadas. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}\n* {{Vi {$many} en el piso {$floor}. Demasiados. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}",
 		king: ".input {$gender :string}\n.match $gender\nf {{No esperes un paseo tranquilo en el piso {$floor}: lo tomó una {$one}. Las salas se vuelven a llenar detrás tuyo, y nadie llega a la escalera para bajar sin vencerla.}}\n* {{No esperes un paseo tranquilo en el piso {$floor}: lo tomó un {$one}. Las salas se vuelven a llenar detrás tuyo, y nadie llega a la escalera para bajar sin vencerlo.}}",
-		rare: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}\n* {{Hay un {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}",
+		rare: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color en el piso {$floor}. Siempre dejan un buen cristal.}}\n* {{Hay un {$one} de otro color en el piso {$floor}. Siempre dejan un buen cristal.}}",
 		wanderer:
 			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si la vencés, te quedás con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si lo vencés, te quedás con una buena pieza de equipo y un cristal grande.}}",
 	},
@@ -305,6 +305,8 @@ export default {
 		ask: "¿Salir ahora por {$price} monedas?",
 	},
 	notices: {
+		partsPaid:
+			"Ya nadie compra partes de monstruo. Por las que tenías, hay {$coins} monedas en el cofre de tu casa.",
 		finished:
 			".input {$count :number}\n.match $count\none {{El taller cerró. La pieza que habías encargado está terminada, en el cofre de tu casa.}}\n* {{El taller cerró. Las {$count} piezas que habías encargado están terminadas, en el cofre de tu casa.}}",
 		returned: "{$name} te devolvió: {$item}.",

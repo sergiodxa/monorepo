@@ -10,7 +10,7 @@ import { markdownTable } from "@sdxc/wiki";
 
 import type { LoneId } from "~/app/services/game/named/powers";
 import type { SetId } from "~/app/services/game/sets/kinds";
-import type { EffectId, PartKind, Rarity, UniqueId } from "~/app/services/game/types";
+import type { EffectId, Rarity, UniqueId } from "~/app/services/game/types";
 
 import {
 	ARMOR,
@@ -24,7 +24,6 @@ import {
 	GEAR_PRICES,
 	GRIMOIRES,
 	LOOT,
-	PART_PRICES,
 	RARITY,
 	SHIELD,
 	SHOP_PAYS,
@@ -37,7 +36,6 @@ import { HOMES } from "~/app/services/game/economy/balance";
 import { expeditions, tripEarnings } from "~/app/services/game/economy/expedition";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { rescueFee, transportPrice, tripHomePrice } from "~/app/services/game/economy/travel";
-import { createFoe } from "~/app/services/game/foes/create";
 import {
 	ARMOR_MATERIALS,
 	FOCUS_MATERIALS,
@@ -50,9 +48,9 @@ import { KINGS } from "~/app/services/game/kings/kinds";
 import {
 	effectsFor,
 	kindOf,
+	partOf,
 	materialWeights,
 	rarityWeights,
-	spoilsOf,
 } from "~/app/services/game/loot";
 import { namesInUse, objectsInUse } from "~/app/services/game/magic/objects";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
@@ -442,28 +440,16 @@ export function crystalsTable({ language, words }: Writing): string {
 	);
 }
 
-/** Every enemy that leaves a part, without the one whose name is a spoiler. */
-function leftBy(part: PartKind, { words }: Writing): string {
-	return SPECIES.filter((species) => {
-		if (stratumOf(species) === null) return false;
-		let rare = createFoe(1, species, { x: 0, y: 0 }, { rare: true });
-		let items = spoilsOf(1, newProgress(), rare, { level: 1 });
-		return items.some((item) => item.type === "part" && item.part === part);
-	})
-		.map((species) => linkTo(words, species))
-		.join(", ");
-}
-
-/** The parts of monsters: what a shop pays for one at its full price, and who leaves it. */
-export function partsTable(writing: Writing): string {
-	let { language, words } = writing;
+/** The parts of monsters a neighbor may ask for, and the enemies each comes from but for the one whose name is a spoiler. */
+export function partsTable({ words }: Writing): string {
 	let { columns } = words.wiki;
 	return markdownTable(
-		[columns.part, columns.worth, columns.leftBy],
+		[columns.part, columns.leftBy],
 		PARTS.map((part) => [
 			words.game.items.parts[part],
-			written(PART_PRICES[part], language),
-			leftBy(part, writing),
+			SPECIES.filter((species) => stratumOf(species) !== null && partOf(species) === part)
+				.map((species) => linkTo(words, species))
+				.join(", "),
 		]),
 	);
 }

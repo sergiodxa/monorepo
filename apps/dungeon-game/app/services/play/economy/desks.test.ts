@@ -13,7 +13,8 @@ import type { Progress } from "~/app/services/game/types";
 
 import { newEconomy } from "~/app/services/game/economy/state";
 import { fundsOf } from "~/app/services/game/economy/state";
-import { createPart } from "~/app/services/game/items";
+import { plainShield } from "~/app/services/game/gear";
+import { createGems } from "~/app/services/game/items";
 import { SPECIES } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 import { pieceNamed } from "~/app/test/named";
@@ -42,7 +43,7 @@ function bank(patron: Progress, language: "en" | "es" = "en"): Desk[] {
 	return bankDesks({ t: translatorFor(language), seed: SEED, patron });
 }
 
-/** One offer of some parts, by its id. */
+/** One offer of some desks, by its id. */
 function find(desks: Desk[], id: string): Dealing | undefined {
 	return desks.flatMap(({ offers }) => offers).find((offer) => offer.id === id);
 }
@@ -53,10 +54,10 @@ function run(offer: Dealing | undefined, patron: Progress): string | null {
 	return offer.action.run(patron);
 }
 
-/** A playthrough with money, debts, a full bag of parts and a home to buy. */
+/** A playthrough with money, debts, some things in the bag and a home to buy. */
 function busyProgress(): Progress {
 	let progress = progressWith({ coins: 900 });
-	progress.bag.items.push(createPart("bone", 9), createPart("hide", 9));
+	progress.bag.items.push(plainShield("one", "steel"), plainShield("other", "iron"));
 	progress.economy.savings = 400;
 	progress.economy.guildDebt = 100;
 	progress.economy.loans = [
@@ -134,10 +135,10 @@ describe("the bank", () => {
 
 	test("takes the item it buys, and pays what it said", () => {
 		let progress = busyProgress();
-		let offer = find(bank(progress), "sell:part-bone");
+		let offer = find(bank(progress), "sell:one");
 		expect(run(offer, progress)).toBeNull();
 		expect(progress.coins).toBe(900 + offer!.price!);
-		expect(progress.bag.items.map(({ id }) => id)).toEqual(["part-hide"]);
+		expect(progress.bag.items.map(({ id }) => id)).toEqual(["other"]);
 	});
 
 	test("shows a mythic piece without a price, and says why it stays", () => {
@@ -167,7 +168,7 @@ describe("the bank", () => {
 
 	test("refuses to lend for a piece when the bag has no room, and lends nothing", () => {
 		let progress = progressWith({ coins: 40, deepest: 12 });
-		progress.bag.items = Array.from({ length: 200 }, () => createPart("bone"));
+		progress.bag.items = Array.from({ length: 200 }, () => createGems());
 		let offer = bank(progress)
 			.flatMap(({ offers }) => offers)
 			.find(({ id }) => id.startsWith("borrow:"));
