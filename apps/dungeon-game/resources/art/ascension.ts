@@ -8,6 +8,7 @@
 
 import type { Result } from "@sdxc/result";
 
+import { iife } from "@sdxc/iife";
 import { isFailure, success } from "@sdxc/result";
 
 import type { GodId } from "~/app/services/game/types";
@@ -56,6 +57,9 @@ export const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> 
 	hephaestus: ["#fff4d8", "#f88838", "#8c3420"],
 	poseidon: ["#f0ffff", "#48c0d0", "#1c5078"],
 };
+
+/** The light of a character without a god. */
+export const PLAIN_LIGHT = ["#ffffff", "#cdb8ff", "#44387c"] as const;
 
 /** The night the scene comes out of. */
 const NIGHT = "#0b0a26";
@@ -114,12 +118,12 @@ function disc(context: CanvasRenderingContext2D, x: number, y: number, radius: n
 /** The rays that turn slowly behind the statue, longer than the screen, in bands of one color. */
 function drawRays(
 	context: CanvasRenderingContext2D,
-	{ god, size, time }: Ascension,
+	{ color, size, time }: { color: string; size: Ascension["size"]; time: number },
 	heart: { x: number; y: number },
 ): void {
 	let strength = progressOf(time, CUES.light, 1.2);
 	let reach = Math.hypot(size.width, size.height) * strength;
-	context.fillStyle = LIGHTS[god][2];
+	context.fillStyle = color;
 	context.globalAlpha = 0.34 * strength;
 	for (let ray = 0; ray < COUNTS.rays; ray++) {
 		let middle = (ray / COUNTS.rays) * Math.PI * 2 + time * 0.06;
@@ -257,7 +261,7 @@ export function drawAscension(context: CanvasRenderingContext2D, scene: Ascensio
 	context.imageSmoothingEnabled = false;
 	context.fillStyle = NIGHT;
 	context.fillRect(0, 0, size.width, size.height);
-	drawRays(context, scene, heart);
+	drawRays(context, { color: deep, size, time }, heart);
 	for (let [index, color] of [deep, middle].entries()) {
 		context.fillStyle = color;
 		context.globalAlpha = lit * (0.22 + index * 0.1);
@@ -286,4 +290,86 @@ export function drawAscension(context: CanvasRenderingContext2D, scene: Ascensio
 	context.globalAlpha = flash * 0.85;
 	context.fillRect(0, 0, size.width, size.height);
 	context.globalAlpha = 1;
+}
+
+/** How a statue stands behind the cards of the new skills. */
+export interface Backdrop {
+	/** The god, or null for a character without one, who only gets the light. */
+	god: GodId | null;
+	statue: Picture | null;
+	size: Ascension["size"];
+	frame: FramePictures | null;
+	frameBox: Box;
+	/** How many cards there are, and whether they go one under the other. */
+	cards: number;
+	isStacked: boolean;
+	/** Seconds since it began. */
+	time: number;
+}
+
+/** The room the backdrop leaves: the title over the statue, the frame under it, and the sides. */
+const MARGINS = { title: 48, low: 38, foot: 14, side: 18 } as const;
+
+/** How far down a statue behind three cards is still seen, in rows of its drawing. */
+const HEAD_ROWS = 54;
+
+/** How much of the width a whole statue takes at most, so the cards stay clear of it. */
+const WHOLE_SHARE = 0.42;
+
+/**
+ * Where a statue goes and how many times larger it is drawn: whole when the cards leave it room, beside
+ * the only one or between two, and otherwise as large as the screen, for its head to show over three.
+ */
+export function placeStatue(
+	statue: { width: number; height: number },
+	{ cards, frameBox: box, isStacked }: Pick<Backdrop, "cards" | "frameBox" | "isStacked">,
+): { x: number; y: number; scale: number } {
+	let isWhole = cards < 3;
+	let most = iife(() => {
+		if (isStacked) {
+			let share = isWhole ? 0.62 : 0.55;
+			let across = (box.width - MARGINS.side * 2) / statue.width;
+			return Math.min(across, (box.height * share) / statue.height);
+		}
+		if (!isWhole) return (box.height - MARGINS.title + MARGINS.foot) / HEAD_ROWS;
+		let up = Math.round((box.height - MARGINS.title - MARGINS.foot) / statue.height);
+		return Math.min(up, (box.width * WHOLE_SHARE) / statue.width);
+	});
+	let scale = Math.max(1, Math.floor(most));
+	let center = box.width * (cards === 1 && !isStacked ? 0.31 : 0.5);
+	let top = iife(() => {
+		if (isStacked) return MARGINS.low;
+		if (!isWhole) return MARGINS.title;
+		return Math.max(MARGINS.low, box.height - MARGINS.foot - statue.height * scale);
+	});
+	return { x: Math.round(box.x + center - (statue.width * scale) / 2), y: box.y + top, scale };
+}
+
+/** Draws the statue in its light behind the cards, dimmer where they go over it, and the frame around. */
+export function drawBackdrop(context: CanvasRenderingContext2D, scene: Backdrop): void {
+	let { cards, frame, frameBox, god, isStacked, size, statue, time } = scene;
+	let [, middle, deep] = god === null ? PLAIN_LIGHT : LIGHTS[god];
+	let heart = { x: size.width / 2, y: size.height * 0.4 };
+	let place = statue === null ? null : placeStatue(statue, scene);
+	if (statue !== null && place !== null) {
+		heart.x = place.x + (statue.width * place.scale) / 2;
+		heart.y = place.y + statue.height * place.scale * 0.35;
+	}
+	context.imageSmoothingEnabled = false;
+	context.globalAlpha = 1;
+	context.fillStyle = NIGHT;
+	context.fillRect(0, 0, size.width, size.height);
+	drawRays(context, { color: deep, size, time: time + STILL }, heart);
+	for (let [index, color] of [deep, middle].entries()) {
+		context.fillStyle = color;
+		context.globalAlpha = 0.3 - index * 0.08;
+		disc(context, heart.x, heart.y, (isStacked ? 100 : 130) - index * 30);
+	}
+	if (statue !== null && place !== null) {
+		context.globalAlpha = cards < 3 ? 0.95 : 0.68;
+		let [width, height] = [statue.width * place.scale, statue.height * place.scale];
+		context.drawImage(statue, place.x, place.y, width, height);
+	}
+	context.globalAlpha = 1;
+	if (frame !== null) drawFrame(context, frame, frameBox, 1);
 }

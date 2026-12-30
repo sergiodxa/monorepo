@@ -765,11 +765,11 @@ export default {
 		confirm: "Go up a level",
 		later: "Keep growing here",
 		done: "The Guild lets you go down to floor {$floor} now.",
-		choose: "Choose your skill for level {$level}",
-		chooseNote:
-			"It stays with you for the whole game. If you would rather think about it, it will be offered again when you pray.",
-		chooseLater: "Choose later",
-		unique: "{$name} (unique)",
+		choose: "Level {$level} Skill",
+		chooseNote: "It is yours for the whole game.",
+		pick: "Choose",
+		chooseLater: "Choose the next time you pray",
+		unique: "Unique",
 		noSkill: "Your god has no skill left to give you. You have them all.",
 	},
 	/** What was done to earn each unique skill, told only to whoever did it. */

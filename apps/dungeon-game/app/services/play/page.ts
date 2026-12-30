@@ -22,6 +22,17 @@ const NARROW_WIDTH = 500;
 /** The styles of a page that narrow. */
 export const NARROW = `@media (width < ${NARROW_WIDTH}px)`;
 
+/** What makes a page upright: a narrow one, or a tablet taller than it is wide. */
+const IS_UPRIGHT = `(width < ${NARROW_WIDTH}px) or (orientation: portrait)`;
+
+/** The styles of an upright page, where a full screen puts its picture over its choices. */
+export const UPRIGHT = `@media ${IS_UPRIGHT}`;
+
+/** Whether the page is upright now, for what is laid out by code. */
+export function isUpright(): boolean {
+	return matchMedia(IS_UPRIGHT).matches;
+}
+
 /** The tallest page that counts as a phone held sideways, which has more room beside than below. */
 const SHORT_HEIGHT = 480;
 

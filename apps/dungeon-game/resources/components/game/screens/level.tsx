@@ -18,6 +18,7 @@ import type { Picture } from "~/resources/art/sprite";
 
 import { deepestAllowed } from "~/app/services/game/growth/layers";
 import { SAFE } from "~/app/services/play/page";
+import { playScene } from "~/app/services/play/scene";
 import { answerGod, prayerAt } from "~/app/services/play/worship";
 import {
 	ALTAR,
@@ -29,7 +30,6 @@ import {
 } from "~/resources/art/ascension";
 import { FRAME_TILE } from "~/resources/art/god-frames";
 import { GOD_STATUES } from "~/resources/art/gods";
-import { KEEPER } from "~/resources/art/keeper";
 import { EM, LINE } from "~/resources/art/pixel-font";
 import { drawGrid } from "~/resources/art/sprite";
 
@@ -91,71 +91,38 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 	async function play(canvas: HTMLCanvasElement): Promise<void> {
 		if (isBegun) return;
 		isBegun = true;
-		KEEPER.view(canvas);
 		let { grid, palette } = GOD_STATUES[handle.props.god];
 		let [statue, frame] = await Promise.all([
 			wrap(() => drawGrid(grid, palette)),
 			pictureFrame(handle.props.god),
 		]);
-		let screen = canvas.closest("dialog");
-		let altar = screen?.querySelector<HTMLElement>("[data-altar]");
-		let context = canvas.getContext("2d");
-		if (isFailure(statue) || isFailure(statue.data) || !screen || !altar || context === null) {
+		let altar = canvas.closest("dialog")?.querySelector<HTMLElement>("[data-altar]");
+		if (isFailure(statue) || isFailure(statue.data) || !altar) {
 			reveal();
 			return;
 		}
 		let picture = statue.data.data;
 		let isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-		let start: number | null = null;
-		let loop = (now: number) => {
-			if (handle.signal.aborted) return;
-			requestAnimationFrame(loop);
-			let { hero, god } = handle.props;
-			if (!screen.open || hero === null) return;
-			start ??= now;
-			let passed = (now - start) / 1000;
-			let time = isCalm ? STILL : passed;
-			if (passed >= (isCalm ? CALM_WAIT : REVEALED)) reveal();
-			let look = getComputedStyle(screen);
-			let pixel = Number.parseFloat(look.getPropertyValue("--pixel")) || 1;
-			let size = {
-				width: Math.ceil(screen.clientWidth / pixel),
-				height: Math.ceil(screen.clientHeight / pixel),
-			};
-			arrange(size);
-			if (canvas.width !== size.width || canvas.height !== size.height) {
-				Object.assign(canvas, size);
-				canvas.style.inlineSize = px(size.width);
-				canvas.style.blockSize = px(size.height);
-			}
-			let [box, room] = [screen.getBoundingClientRect(), altar.getBoundingClientRect()];
-			let corner = {
-				x: Math.round((room.left - box.left) / pixel),
-				y: Math.round((room.top - box.top) / pixel),
-			};
-			let [top, right, bottom, left] = [
-				look.paddingTop,
-				look.paddingRight,
-				look.paddingBottom,
-				look.paddingLeft,
-			].map((length) => Math.ceil((Number.parseFloat(length) || 0) / pixel));
-			drawAscension(context, {
-				god,
-				statue: picture,
-				hero,
-				size,
-				corner,
-				frame: isFailure(frame) ? null : frame.data,
-				frameBox: {
-					x: left!,
-					y: top!,
-					width: size.width - left! - right!,
-					height: size.height - top! - bottom!,
-				},
-				time,
-			});
-		};
-		requestAnimationFrame(loop);
+		let canPlay = playScene(
+			canvas,
+			handle.signal,
+			() => handle.props.hero !== null,
+			(context, { cornerOf, inside, size }, passed) => {
+				if (passed >= (isCalm ? CALM_WAIT : REVEALED)) reveal();
+				arrange(size);
+				drawAscension(context, {
+					god: handle.props.god,
+					statue: picture,
+					hero: handle.props.hero!,
+					size,
+					corner: cornerOf(altar),
+					frame: isFailure(frame) ? null : frame.data,
+					frameBox: inside,
+					time: isCalm ? STILL : passed,
+				});
+			},
+		);
+		if (!canPlay) reveal();
 	}
 
 	return () => {

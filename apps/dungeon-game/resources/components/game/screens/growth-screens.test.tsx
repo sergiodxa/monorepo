@@ -124,8 +124,9 @@ test("the skills of a level say what they do, and one of a kind says so", async 
 		<SkillWindow id="w" t={t} god="neith" choice={{ level: 3, options: [...options] }} />,
 	);
 
-	expect(words).toContain("level 3");
-	expect(words).toContain("Echo (unique)");
+	expect(words).toContain("Level 3 Skill");
+	expect(words).toMatch(/Unique .*Echo/);
+	expect(words.match(/Unique/g)).toHaveLength(1);
 	expect(words).toContain(t("growth.names.quick-hands.effect"));
 	expect(buttons).toEqual(["skill-0", "skill-1", "back"]);
 });

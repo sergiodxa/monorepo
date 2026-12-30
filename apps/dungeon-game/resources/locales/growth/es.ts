@@ -749,11 +749,11 @@ export default {
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
 		done: "Ahora el Gremio te deja bajar hasta el piso {$floor}.",
-		choose: "Elegí tu habilidad del nivel {$level}",
-		chooseNote:
-			"Se queda con vos toda la partida. Si preferís pensarlo, podés elegir la próxima vez que reces.",
-		chooseLater: "Elegir después",
-		unique: "{$name} (única)",
+		choose: "Habilidad de Nivel {$level}",
+		chooseNote: "Te queda para toda la partida.",
+		pick: "Elegir",
+		chooseLater: "Elegir la próxima vez que reces",
+		unique: "Única",
 		noSkill: "A tu dios no le queda ninguna habilidad para darte. Ya las tenés todas.",
 	},
 	/** What was done to earn each unique skill, told only to whoever did it. */

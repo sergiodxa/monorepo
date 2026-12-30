@@ -96,6 +96,7 @@ Prices are the same.
 **New**
 
 - The screen of a new [[Levels|level]] is in the color of your god and has a frame of theirs. There are 21, one for each god: chains, waves, icicles, runes, crows and more.
+- You choose your [[Skills|skill]] on a new screen, with the statue of your god behind, large, and a card for each skill. Unique ones stand out in the color of your god.
 - When a [[Unique skills|unique skill]] is offered to you, the game says what you did to earn it. You can read it again in **Level and skills**, in the pause menu. Until you earn one, its condition is still a secret.
 
 ## 30 December 2026, cracks

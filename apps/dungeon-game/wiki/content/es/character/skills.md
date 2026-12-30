@@ -9,7 +9,7 @@ Cada vez que subís de [[Niveles|nivel]] elegís una habilidad entre tres, y te 
 
 ## Cómo se elige
 
-Las tres habilidades aparecen en una ventana apenas subís. Si todavía no te convence ninguna, **Elegir después** deja la elección para la próxima vez que reces, en tu [[Casa|casa]] o en una [[Ciudades|ciudad]].
+Las tres habilidades aparecen en una pantalla propia apenas subís, cada una en una carta y con la estatua de tu dios atrás. Una [[Habilidades únicas|única]] se destaca. Si todavía no te convence ninguna, **Elegir la próxima vez que reces** deja la elección para la próxima vez que reces, en tu [[Casa|casa]] o en una [[Ciudades|ciudad]].
 
 Si algún nivel de tu partida nunca trajo su habilidad, esa elección también te espera en tu próximo rezo.
 

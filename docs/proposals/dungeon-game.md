@@ -463,6 +463,10 @@ The feats of each god:
   of that god (the chain of Týr, the waves of Poseidon) and a seal in each corner. The 21 frames differ in shape, so they
   are told apart without color. The frame grows from its corners with the light and the scene lasts the same as without it;
   with reduced motion everything is in place from the start. There is no nickname and no sound for it.
+- The choice of a skill is a screen of its own: "Level 5 Skill" large on top, the statue of the god behind, and a card for
+  each skill with a medal, its name and what it does. Unique ones stand out with a border in the light of the god, a ribbon
+  and what earned them. With two cards the statue stands whole between them, and with one beside it. On an upright phone the
+  statue is on top and the cards are rows under it.
 - A unique skill says what was done to earn it ("You beat a boss while on the brink") when it is offered, and from then on
   in the skills of the character. Until then it is a secret, and the hints of the god stay vague.
 - Unique skills have secret conditions. Meeting one puts that skill among the three of the next level,

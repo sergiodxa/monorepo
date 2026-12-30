@@ -1,6 +1,6 @@
 /**
  * The line that says what was done to earn a unique skill, with a star in the light of the god. The
- * condition stays secret until it is met, so only the choice of the skill and the skills learned show it.
+ * condition stays secret until it is met, so of the skills learned only that one has it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,7 +14,7 @@ import { css } from "remix/component";
 import type { UniqueSkill } from "~/app/services/game/growth/types";
 import type { GodId } from "~/app/services/game/types";
 
-import { LIGHTS } from "~/resources/art/ascension";
+import { LIGHTS, PLAIN_LIGHT } from "~/resources/art/ascension";
 
 import { PixelIcon, px } from "./pixel-icon";
 
@@ -31,9 +31,6 @@ const STAR = [
 	".kkk.kkk.",
 ];
 
-/** The bright and the middle color of the star of a character without a god. */
-const PLAIN = ["#ffffff", "#cdb8ff"] as const;
-
 namespace EarnedLine {
 	export interface Props {
 		t: I18n["t"];
@@ -46,7 +43,7 @@ namespace EarnedLine {
 export function EarnedLine(handle: Handle<EarnedLine.Props>) {
 	return () => {
 		let { god, skill, t } = handle.props;
-		let [b, m] = god === null ? PLAIN : LIGHTS[god];
+		let [b, m] = god === null ? PLAIN_LIGHT : LIGHTS[god];
 		return (
 			<span mix={css({ display: "flex", alignItems: "center", gap: px(3), color: "#ffffff" })}>
 				<PixelIcon grid={STAR} palette={{ b, m, k: "#0a0818" }} />
