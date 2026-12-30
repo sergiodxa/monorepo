@@ -47,6 +47,7 @@ import {
 	drawWoven,
 	prizeOf,
 } from "./favors";
+import { drawFinds } from "./finds";
 import { drawFoeSigns, drawNotices, foesOf } from "./foes";
 import { drawGlow, glowOf } from "./glow";
 import { curveOf, Greens, HUD_CURVE } from "./greens";
@@ -280,6 +281,7 @@ export class Renderer {
 		context.translate(origin.x, origin.y);
 		drawBoards(brush, scene, origin);
 		drawGlow(brush, scene);
+		drawFinds(brush, scene);
 		drawTrailGlint(brush, scene);
 		drawSights(brush, scene);
 		drawPrizeGlint(brush, scene);

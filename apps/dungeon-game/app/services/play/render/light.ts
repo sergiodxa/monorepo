@@ -17,11 +17,13 @@ import type { TownLightKind } from "~/resources/art/town/lights";
 
 import { STATUE_SPOT } from "~/app/services/game/church";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
+import { isGreat } from "~/app/services/game/finds";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { lostIn } from "~/app/services/game/guildmates/lost";
 import { othersIn } from "~/app/services/game/guildmates/others/meeting";
 import { isKing } from "~/app/services/game/kings/kinds";
 import { lookOf } from "~/app/services/game/neighborhood/town";
+import { waitingIn } from "~/app/services/game/pack";
 import { darknessAt } from "~/app/services/game/time";
 import { BODY_REACH } from "~/resources/art/artwork";
 import { HEADS } from "~/resources/art/creatures/heads";
@@ -479,6 +481,9 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		let at = { x: origin.x + fixture.x, y: origin.y + fixture.y - 6 };
 		open(lights.fire, at, LUCKY.light);
 		glows.push({ glow: lights.fireGlow, at, size: LUCKY.light, strength: LUCKY.gold });
+	}
+	for (let { item, x, y } of waitingIn(room)) {
+		if (isGreat(item)) open(lights.fire, { x: origin.x + x, y: origin.y + y - 6 }, LUCKY.light);
 	}
 	for (let { x, y } of game.people) {
 		let at = { x: origin.x + x, y: origin.y + y - 10 };
