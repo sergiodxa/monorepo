@@ -11,7 +11,7 @@ import type { DragonColor } from "~/app/services/game/styles/dragons/colors";
 import type { CreatureDrawing } from "../../creatures/creature";
 import type { Point, Shape } from "../../creatures/figure";
 
-import { coatsOf } from "../../creatures/creature";
+import { ownCoatsOf } from "../../creatures/creature";
 import { ball, flat, limb } from "../../creatures/figure";
 
 /** A place told from the part being drawn: first along it, or away from the middle, and then down or out of it. */
@@ -42,7 +42,7 @@ export const BREEDS: Readonly<Record<DragonColor, Breed>> = {
 	/** Swept horns, plates like flames and a blade at the end of the tail. */
 	red: {
 		head: 100,
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			a: "#f0604c",
 			b: "#c02c38",
 			c: "#701830",
@@ -67,7 +67,7 @@ export const BREEDS: Readonly<Record<DragonColor, Breed>> = {
 	/** Fins where the others have horns, a sail along the back and the tail of a fish. */
 	blue: {
 		head: 100,
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			a: "#5cb0f0",
 			b: "#2c68c0",
 			c: "#1c3474",
@@ -120,7 +120,7 @@ export const BREEDS: Readonly<Record<DragonColor, Breed>> = {
 	/** A crown of straight ice, shards along the back and a star of them at the end of the tail. */
 	white: {
 		head: 100,
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			a: "#f8fcff",
 			b: "#b4cce8",
 			c: "#6478a8",
@@ -161,7 +161,7 @@ export const BREEDS: Readonly<Record<DragonColor, Breed>> = {
 	/** The horns of a ram, a back worn smooth, torn wings and a tail that ends in two. */
 	black: {
 		head: 100,
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			a: "#6c6484",
 			b: "#3c3450",
 			c: "#201c30",
@@ -201,7 +201,7 @@ export const BREEDS: Readonly<Record<DragonColor, Breed>> = {
 	/** Horns that branch like a tree, leaves along the back and a pod full of spores for a tail. */
 	green: {
 		head: 102,
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			a: "#94d050",
 			b: "#4c9440",
 			c: "#245038",

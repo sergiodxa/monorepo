@@ -1431,6 +1431,9 @@ have the common dragons. Sergio chose the names, each from an old tale:
 | Black | Nidhogg   | The dragon of the Norse tales that gnaws the roots of the world         |
 | Green | Ladon     | The dragon of the Greeks that guards the garden of golden apples        |
 
+Every dragon, whelps included, keeps its own colors when it is strong or rare (Sergio's decision); its eyes and its
+size tell it apart.
+
 Each fights in a way of its own and waits with two whelps of its color. The last blow each trophy asks for is told by
 the adventurers, as with the others (all of this is built and proposed):
 

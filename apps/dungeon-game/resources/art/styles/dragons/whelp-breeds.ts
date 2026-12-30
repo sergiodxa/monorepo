@@ -11,7 +11,7 @@ import type { DragonColor } from "~/app/services/game/styles/dragons/colors";
 import type { CreatureDrawing } from "../../creatures/creature";
 import type { Shape } from "../../creatures/figure";
 
-import { coatsOf } from "../../creatures/creature";
+import { ownCoatsOf } from "../../creatures/creature";
 import { ball, flat, limb } from "../../creatures/figure";
 
 import type { Place } from "./breeds";
@@ -36,7 +36,7 @@ const SHARED = { w: "#ffffff", W: "#b8b4c4", o: "#181018" } as const;
 export const WHELP_BREEDS: Readonly<Record<DragonColor, WhelpBreed>> = {
 	/** Two points for horns and a small blade. */
 	red: {
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			...SHARED,
 			a: "#ff8058",
 			b: "#dc4030",
@@ -60,7 +60,7 @@ export const WHELP_BREEDS: Readonly<Record<DragonColor, WhelpBreed>> = {
 	},
 	/** Two fins on its head and the tail of a tadpole. */
 	blue: {
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			...SHARED,
 			a: "#78c4f8",
 			b: "#3c80d4",
@@ -84,7 +84,7 @@ export const WHELP_BREEDS: Readonly<Record<DragonColor, WhelpBreed>> = {
 	},
 	/** Three short crystals and a snowball with points. */
 	white: {
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			...SHARED,
 			a: "#ffffff",
 			b: "#c4d8f0",
@@ -115,7 +115,7 @@ export const WHELP_BREEDS: Readonly<Record<DragonColor, WhelpBreed>> = {
 	},
 	/** Two buns that will be the horns of a ram, and a forked tail. */
 	black: {
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			...SHARED,
 			a: "#847ca0",
 			b: "#4c4464",
@@ -144,7 +144,7 @@ export const WHELP_BREEDS: Readonly<Record<DragonColor, WhelpBreed>> = {
 	},
 	/** Two shoots with a bud each, and a bud for a tail. */
 	green: {
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			...SHARED,
 			a: "#acdc68",
 			b: "#60a848",

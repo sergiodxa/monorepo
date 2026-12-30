@@ -10,7 +10,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Figure, Point } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
-import { coatsOf } from "../creature";
+import { ownCoatsOf } from "../creature";
 import { ball, choose, flat, limb } from "../figure";
 
 import {
@@ -436,7 +436,7 @@ export const lindorm: CreatureDrawing = {
 	shadow: 4.4,
 	rest: null,
 	draw: drawLindorm,
-	palettes: coatsOf({
+	palettes: ownCoatsOf({
 		a: "#fffcf4",
 		b: "#ccc8e0",
 		c: "#807ca8",

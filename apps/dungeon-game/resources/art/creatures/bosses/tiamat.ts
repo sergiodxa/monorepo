@@ -14,7 +14,7 @@ import type { Figure, Point } from "../figure";
 
 import { drawAlong } from "../../tiamat/queen/necks";
 import { COLORS } from "../../tiamat/queen/parts";
-import { coatsOf } from "../creature";
+import { ownCoatsOf } from "../creature";
 import { flat, limb } from "../figure";
 
 import { canvasOf } from "./great";
@@ -90,7 +90,7 @@ function alone(index: number): CreatureDrawing {
 		shadow: 0,
 		rest: null,
 		draw: (moment) => drawHeadAlone(index, moment),
-		palettes: coatsOf(COLORS),
+		palettes: ownCoatsOf(COLORS),
 	};
 }
 

@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, los colores de los dragones
+
+**Arreglado**
+
+- Los dragones fuertes y los raros conservan su color, y se distinguen por los ojos. Antes se pintaban del mismo gris o verde que cualquier otro monstruo fuerte o raro, así que a Fafnir nunca se lo veía dorado.
+
 ## 29 de diciembre de 2026, la última luz
 
 **Cambió**

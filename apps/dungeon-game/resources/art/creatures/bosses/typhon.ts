@@ -10,7 +10,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Figure, Point, Shape } from "../figure";
 import type { LargeFigure } from "../large-figure";
 
-import { coatsOf } from "../creature";
+import { ownCoatsOf } from "../creature";
 import { ball, choose, flat, limb, shaped } from "../figure";
 
 import {
@@ -693,7 +693,7 @@ export const typhon: CreatureDrawing = {
 	shadow: 5,
 	rest: null,
 	draw: drawTyphon,
-	palettes: coatsOf({
+	palettes: ownCoatsOf({
 		a: "#e86048",
 		b: "#b02c38",
 		c: "#661830",

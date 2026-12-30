@@ -10,7 +10,7 @@ import type { Moment } from "../../creatures/creature";
 import type { Point } from "../../creatures/figure";
 import type { StyleCreature } from "../look";
 
-import { coatsOf } from "../../creatures/creature";
+import { ownCoatsOf } from "../../creatures/creature";
 import { ball, choose, curve, Figure, flat, limb, pixels, shaped } from "../../creatures/figure";
 
 /** The size of its picture, the middle of it, and the floor under it as it flies. */
@@ -523,7 +523,7 @@ export const WYVERN: StyleCreature = {
 		lift: LIFT,
 		rest: null,
 		draw: drawWyvern,
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			a: "#c4bcf0",
 			b: "#7c70b8",
 			c: "#423874",

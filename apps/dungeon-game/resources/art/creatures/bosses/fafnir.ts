@@ -10,14 +10,14 @@ import type { Breed } from "../../styles/dragons/breeds";
 import type { CreatureDrawing } from "../creature";
 
 import { dragonOf } from "../../styles/dragons/dragon";
-import { coatsOf } from "../creature";
+import { ownCoatsOf } from "../creature";
 import { ball, flat, limb } from "../figure";
 
 /** What only it has, with its plates of a color, which is what changes as the fight goes on. */
 function breedOf(plates: string): Breed {
 	return {
 		head: 104,
-		palettes: coatsOf({
+		palettes: ownCoatsOf({
 			a: "#ffd850",
 			b: "#d8942c",
 			c: "#84481c",

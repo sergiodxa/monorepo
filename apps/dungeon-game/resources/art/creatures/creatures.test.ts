@@ -246,3 +246,25 @@ test.each(Object.entries(CREATURES))("the head of a %s is where its signs go", (
 	if (LONG_NECKED.includes(id)) tops = [Math.max(...tops)];
 	for (let top of tops) expect(Math.abs(top - head)).toBeLessThanOrEqual(8);
 });
+
+test.each([
+	"typhon",
+	"leviathan",
+	"lindorm",
+	"nidhogg",
+	"ladon",
+	"fafnir",
+	"wyvern",
+	...["red", "blue", "white", "black", "green"].flatMap((color) => [
+		`${color}-dragon`,
+		`${color}-whelp`,
+		`tiamat-${color}`,
+	]),
+])("%s keeps its own colors when it is strong or rare, and changes its eyes", (id) => {
+	let { palettes } = CREATURES[id as keyof typeof CREATURES];
+	let { x: eyes, ...colors } = palettes.common;
+	for (let coat of ["strong", "rare", "rare-strong"] as const) {
+		expect(palettes[coat]).toMatchObject(colors);
+		expect(palettes[coat].x).not.toBe(eyes);
+	}
+});

@@ -272,3 +272,16 @@ export function coatsOf(
 		"rare-strong": coat("rare-strong"),
 	};
 }
+
+/**
+ * The palettes of a species whose color says what it is, such as a dragon. A strong or a rare one keeps every color of
+ * its own, and only its eyes tell it apart.
+ */
+export function ownCoatsOf(common: Palette): Readonly<Record<FoeCoat, Palette>> {
+	let eyed = (name: Exclude<FoeCoat, "common">): Palette => ({ ...common, x: COATS[name].eye });
+	return coatsOf(common, {
+		strong: eyed("strong"),
+		rare: eyed("rare"),
+		"rare-strong": eyed("rare-strong"),
+	});
+}

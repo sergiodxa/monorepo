@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, the colors of the dragons
+
+**Fixed**
+
+- Strong and rare dragons keep their own colors, and their eyes tell them apart. They used to wear the same gray or green as any other strong or rare monster, so Fafnir was never seen in gold.
+
 ## 29 December 2026, the last light
 
 **Changed**
