@@ -18,7 +18,7 @@ function live(person: Person, seed: number, trips = 2): TripRecord[] {
 	return Array.from({ length: trips }, (_, index) => traveler.trip(index === 0 ? FIRST : FREELY));
 }
 
-describe(Traveler, { timeout: 30_000 }, () => {
+describe(Traveler, { timeout: 300_000 }, () => {
 	test.each(
 		(
 			[

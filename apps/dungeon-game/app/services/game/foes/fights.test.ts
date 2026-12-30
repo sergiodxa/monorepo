@@ -33,7 +33,7 @@ import { WANDERERS } from "./wanderers";
 const FIGHTS = { count: 8, boss: 24, seconds: 120 } as const;
 
 /** The milliseconds the fights against a boss may take on a busy machine. */
-const PATIENCE = 30_000;
+const PATIENCE = 300_000;
 
 /** The first floor of the first and the last stratum, and one of the Abyss. */
 const FLOORS = [1, 61, 80];

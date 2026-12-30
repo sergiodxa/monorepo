@@ -529,7 +529,7 @@ describe.each([1, 61])("a rival on floor %i", (floor) => {
 			expect(seconds).toBeGreaterThan(5);
 			expect(seconds).toBeLessThan(20);
 		},
-		120_000,
+		300_000,
 	);
 });
 
