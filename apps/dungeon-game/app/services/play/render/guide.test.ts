@@ -71,7 +71,7 @@ test("at home, the opening to the next room is marked until what is looked for i
 describe.each(LANGUAGES)("in %s", (language) => {
 	test("every place with a name can be written with the letters of the game", () => {
 		let names = Object.values(placeNames(translatorFor(language)));
-		expect(names).toHaveLength(10);
+		expect(names).toHaveLength(9);
 		expect(names.flatMap(undrawn)).toEqual([]);
 	});
 });

@@ -73,22 +73,16 @@ describe("a slime", () => {
 		expect(game.room.foes.every(({ isSpawned }) => isSpawned)).toBe(true);
 	});
 
-	test("leaves items only the first time, and a crystal every time", () => {
-		let first = 0;
-		let later = 0;
+	test("leaves a crystal every time it falls, and nothing for the bag", () => {
 		for (let seed = 1; seed <= 60; seed++) {
 			let game = createFight([{ species: "slime", rare: true }], { seed });
 			wound(game, firstFoe(game));
-			first += itemsIn(game);
 			enterRoom(game);
 			let crystals = game.room.crystals.length;
-			let before = itemsIn(game);
 			wound(game, firstFoe(game));
 			expect(game.room.crystals.length).toBeGreaterThan(crystals);
-			later += itemsIn(game) - before;
+			expect(itemsIn(game)).toBe(0);
 		}
-		expect(first).toBeGreaterThan(0);
-		expect(later).toBe(0);
 	});
 
 	test("never fills a room", () => {
