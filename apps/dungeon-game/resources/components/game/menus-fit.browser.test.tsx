@@ -16,6 +16,7 @@ import { page } from "vitest/browser";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Progress } from "~/app/services/game/types";
+import type { FloorMap } from "~/app/services/play/floor-map";
 import type { Play } from "~/app/services/play/play";
 
 import { SPELL_LEVEL } from "~/app/services/game/cheats/balance";
@@ -26,6 +27,7 @@ import { noMagic } from "~/app/services/game/magic/progress";
 import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { CheatForge, FORGE_PARTS } from "~/app/services/play/cheat-forge";
 import { CHEAT_WINDOWS } from "~/app/services/play/cheat-ids";
+import { MARKS } from "~/app/services/play/floor-map";
 import { translatorFor } from "~/app/services/play/language";
 import { nextText, spellName } from "~/app/services/play/magic-texts";
 import { DEFAULT_OPTIONS } from "~/app/services/play/options";
@@ -39,6 +41,7 @@ import { CheatsMenu } from "./cheats-menu";
 import { ChestMenu } from "./chest-menu";
 import { InventoryMenu } from "./inventory-menu";
 import { LibraryMenu } from "./library-menu";
+import { MapMenu } from "./map-menu";
 import { OptionsMenu } from "./options-menu";
 import { px } from "./pixel-icon";
 import { CheatForgeView } from "./screens/cheat-forge";
@@ -312,3 +315,41 @@ test.each(CHEAT_PAGES)(
 		}
 	},
 );
+
+/** A small floor with everything the map can mark, which makes its legend the longest there is. */
+const MARKED: FloorMap = {
+	width: 94,
+	height: 60,
+	ways: [],
+	rooms: MARKS.map((mark, id) => ({
+		id,
+		state: id === 0 ? "here" : "seen",
+		marks: [mark],
+		x: (id % 3) * 31,
+		y: Math.floor(id / 3) * 20,
+		width: 26,
+		height: 16,
+	})),
+};
+
+test.each([
+	[1440, 789, false],
+	[1180, 820, true],
+	[844, 390, true],
+	[390, 844, true],
+])("the legend of the map lines up on a page of %i by %i", async (width, height, isTouch) => {
+	await page.viewport(width, height);
+	for (let locale of ["en", "es"] as const) {
+		let menu = <MapMenu id="map" t={translatorFor(locale)} floor={9} place="" map={MARKED} />;
+		expect((await mount(menu, isTouch)).aside).toBe(0);
+		let entries = [...document.querySelectorAll("dialog li")].map((entry) => {
+			let box = entry.getBoundingClientRect();
+			let text = entry.lastElementChild!.getBoundingClientRect();
+			return { left: Math.round(box.left), name: Math.round(text.left), tall: text.height };
+		});
+		expect(entries).toHaveLength(MARKS.length + 2);
+		expect(new Set(entries.map(({ left }) => left)).size).toBe(3);
+		expect(new Set(entries.map(({ name }) => name)).size).toBe(3);
+		expect(new Set(entries.map(({ tall }) => Math.round(tall))).size).toBe(1);
+	}
+});

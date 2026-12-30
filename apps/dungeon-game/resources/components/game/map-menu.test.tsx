@@ -38,7 +38,7 @@ test("names what is on it", async () => {
 	expect(html).toMatch(/Map of floor .*3/);
 	expect(html).toContain("Abandoned Mine");
 	expect(html).toMatch(/aria-label="[^"]*2[^"]* rooms explored"/);
-	expect(html).toMatch(/Your bag[\s\S]*Way up/);
+	expect(html).toMatch(/Way up[\s\S]*Your bag/);
 	expect(html).not.toMatch(/Campfire|Way down|Passage/);
 });
 

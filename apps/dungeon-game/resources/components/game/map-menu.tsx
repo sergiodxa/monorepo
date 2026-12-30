@@ -13,8 +13,6 @@ import { css } from "remix/component";
 
 import type { FloorMap, Mark } from "~/app/services/play/floor-map";
 
-import { MARKS } from "~/app/services/play/floor-map";
-
 import { GameDialog } from "./game-dialog";
 import { markOf, ROOM_PAINT, RoomIcon, WAY_PAINT } from "./map-icons";
 import { Choice, Menu } from "./menu";
@@ -22,10 +20,26 @@ import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 
 /** The least the window takes, so its texts have room on a floor with one room known. */
-const LEAST = 172;
+const LEAST = 192;
 
 /** The size of a mark on a room, with the space between two of them. */
 const MARK = { width: 9, height: 8, gap: 2 } as const;
+
+/** The marks of the legend in its order: those of short names fill the columns, and the long ones end it. */
+const LEGEND = [
+	"chest",
+	"stairs-down",
+	"campfire",
+	"stairs-up",
+	"passage",
+	"bag",
+	"sanctuary",
+	"request",
+	"guardian",
+] as const satisfies ReadonlyArray<Mark>;
+
+/** The marks whose names need the room of two columns. */
+const WIDE: ReadonlySet<Mark> = new Set<Mark>(["sanctuary", "request", "guardian"]);
 
 /** The name of each mark in the legend. */
 const NAMES = {
@@ -108,14 +122,21 @@ namespace Entry {
 		/** The drawing it explains. */
 		children: RemixNode;
 		name: string;
+		/** Whether its name takes two columns. */
+		isWide?: boolean;
 	}
 }
 
-/** One line of the legend. */
+/** One entry of the legend. Every drawing takes the same width, so the names line up below each other. */
 function Entry(handle: Handle<Entry.Props>) {
 	return () => (
-		<li mix={css({ display: "flex", alignItems: "center", gap: px(4) })}>
-			{handle.props.children}
+		<li
+			style={{ gridColumn: handle.props.isWide === true ? "span 2" : undefined }}
+			mix={css({ display: "flex", alignItems: "center", gap: px(4) })}
+		>
+			<span mix={css({ display: "grid", placeItems: "center", inlineSize: px(12), flexShrink: 0 })}>
+				{handle.props.children}
+			</span>
 			<span>{handle.props.name}</span>
 		</li>
 	);
@@ -138,7 +159,7 @@ namespace MapMenu {
 export function MapMenu(handle: Handle<MapMenu.Props>) {
 	return () => {
 		let { floor, id, isOverPause = false, map, place, t } = handle.props;
-		let marks = MARKS.filter((mark) => map.rooms.some((room) => room.marks.includes(mark)));
+		let marks = LEGEND.filter((mark) => map.rooms.some((room) => room.marks.includes(mark)));
 		let count = map.rooms.filter(({ state }) => state !== "seen").length;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
@@ -158,9 +179,10 @@ export function MapMenu(handle: Handle<MapMenu.Props>) {
 						</div>
 						<ul
 							mix={css({
-								display: "flex",
-								flexWrap: "wrap",
-								gap: `${px(1)} ${px(10)}`,
+								display: "grid",
+								gridTemplateColumns: "repeat(3, max-content)",
+								justifyContent: "space-between",
+								gap: `${px(1)} ${px(8)}`,
 								margin: `0 0 ${px(4)}`,
 								padding: "0",
 								listStyle: "none",
@@ -170,16 +192,16 @@ export function MapMenu(handle: Handle<MapMenu.Props>) {
 							<Entry name={t("map.here")}>
 								<RoomIcon state="here" />
 							</Entry>
-							{map.rooms.some(({ state }) => state === "seen") ? (
-								<Entry name={t("map.seen")}>
-									<RoomIcon state="seen" />
-								</Entry>
-							) : null}
 							{marks.map((mark) => (
-								<Entry key={mark} name={t(`map.${NAMES[mark]}`)}>
+								<Entry key={mark} name={t(`map.${NAMES[mark]}`)} isWide={WIDE.has(mark)}>
 									<PixelIcon {...markOf(mark)} />
 								</Entry>
 							))}
+							{map.rooms.some(({ state }) => state === "seen") ? (
+								<Entry name={t("map.seen")} isWide>
+									<RoomIcon state="seen" />
+								</Entry>
+							) : null}
 						</ul>
 						<div mix={css({ marginInline: px(-4) })}>
 							<Menu>
