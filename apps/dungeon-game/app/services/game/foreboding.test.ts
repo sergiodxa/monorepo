@@ -16,6 +16,7 @@ import type { Progress } from "./types";
 import { hear } from "./economy/adventurers";
 import { Game, NO_CONTROLS } from "./engine";
 import { lordOn } from "./lords/sanctuaries";
+import { noMounts } from "./mounts/state";
 import { isSanctuary } from "./world/geometry";
 import { chartRooms } from "./world/memory";
 
@@ -25,12 +26,13 @@ const SEED = 7;
 /** A floor of common rooms, with nothing of its own on the day of these tests. */
 const FLOOR = 6;
 
-/** A playthrough on its tenth day with something that stirs, or nothing. */
+/** A playthrough on its tenth day, with an animal already calmed and with something that stirs, or nothing. */
 function playing(stirring?: Partial<Stirring> & Pick<Stirring, "kind" | "species">): Progress {
 	let progress = { ...readyProgress(), deepest: 9, day: 10, growth: growthAt(12) };
 	let one = { id: "one", floor: FLOOR, since: 10, isKnown: false, isPosted: false, ...stirring };
 	let stirrings = stirring === undefined ? [] : [one as Stirring];
 	progress.economy = { ...progress.economy, stirrings };
+	progress.mounts = { found: ["capybara"], waiting: [] };
 	return progress;
 }
 
@@ -89,6 +91,13 @@ describe("a foreboding on arriving", () => {
 		let { id } = game.rooms.find(isSanctuary)!;
 		progress.world = chartRooms(progress.world, floor, [id]);
 		expect(feltOn(new Game(SEED, progress), floor)).toBeNull();
+	});
+
+	test("tells of a scared animal until the character has one", () => {
+		let alone = { ...playing(), mounts: noMounts() };
+		expect(feltOn(new Game(SEED, alone), FLOOR)).toBe("animal");
+		let warned = { ...playing({ kind: "outbreak", species: "bat" }), mounts: noMounts() };
+		expect(feltOn(new Game(SEED, warned), FLOOR)).toBe("outbreak");
 	});
 
 	test("tells of a horde on the first visit to its floor alone", () => {

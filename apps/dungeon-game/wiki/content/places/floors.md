@@ -47,8 +47,8 @@ When you reach a floor, a line after its name tells you if there is something ou
 | The walls have fresh marks           | One of the [[Wanderers]]                     |
 | The same smell comes from every side | An outbreak: see [[Outbreaks]]               |
 | The air trembles without wind        | A sanctuary: see [[Lords of the elements]]   |
-| An animal is breathing fast          | A scared capybara: see [[Riding]]            |
 | Something scratches under the floor  | A horde in its hall: see [[Rooms and traps]] |
+| An animal is breathing fast          | A scared capybara: see [[Riding]]            |
 
 - You feel it once on each floor of a trip. If there is more than one thing, you feel the first of the table.
 - It never tells you what you already know. If the board, a letter or an adventurer told you about it, there is no line.

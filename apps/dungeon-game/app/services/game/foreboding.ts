@@ -19,8 +19,8 @@ export const FOREBODINGS = [
 	"wanderer",
 	"outbreak",
 	"sanctuary",
-	"animal",
 	"horde",
+	"animal",
 ] as const;
 
 /** One of the things that can be felt on a floor. */
@@ -54,8 +54,8 @@ export function forebodingOn(
 		wanderer: () => holds(rooms, ({ species }) => isWanderer(species)),
 		outbreak: () => isOutbreakHere(rooms),
 		sanctuary: () => isCalling(rooms),
-		animal: () => mounts.waiting.some((one) => one.floor === floor),
 		horde: () => floor > deepest && rooms.some(({ horde }) => horde !== undefined),
+		animal: () => mounts.waiting.some((one) => one.floor === floor),
 	};
 	return FOREBODINGS.find((one) => isHere[one]() && !isTold(one)) ?? null;
 }
