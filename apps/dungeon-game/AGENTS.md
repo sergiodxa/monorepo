@@ -99,6 +99,9 @@ ones say how the game does it today, which playtesting may still change.
   are) and its entry in `HOME_ROOMS` of `app/services/game/homes.ts` (its place, its openings and the tiles the rules
   walk through). The first one is the entrance and every other is one opening from it. A test compares the tiles of
   both, and what is tall stands against the far wall.
+- Whoever speaks has a frame of their own, listed in `resources/art/voices.ts` (god, glow, person, guild, game). A window where somebody
+  speaks names it (`<Panel voice="god">`), and so does a notice (`notices.say(text, "god")`); without one a window is a menu.
+- Whoever is made of something hard cracks as its life goes down: a line in `CRACKED` of `resources/art/creatures/cracks.ts`, never flesh.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules
