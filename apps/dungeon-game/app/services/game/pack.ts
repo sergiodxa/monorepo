@@ -33,7 +33,8 @@ const SETTLES = 0.3;
 
 /** Leaves an item on the floor. What waits for the button always lands where the character can get to it, and nothing lands inside of a wall. */
 export function leaveItem(game: Game, item: Item, at: Vector): Loot {
-	let { x, y } = isStack(item) ? stepOutOfRock(game.room, at) : landingFor(game, at);
+	let clear = stepOutOfRock(game.room, at);
+	let { x, y } = isStack(item) ? clear : landingFor(game, clear);
 	let loot: Loot = { kind: "loot", x, y, item };
 	game.room.fixtures.push(loot);
 	if (isEquipment(item) && item.isLucky === true) game.emit("lucky", loot, { item });
