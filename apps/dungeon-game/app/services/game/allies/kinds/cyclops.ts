@@ -23,7 +23,6 @@ export const STAMP: SlamNumbers = {
 export const CYCLOPS: AllyData = {
 	spell: "cyclops",
 	damage: "blunt",
-	isElemental: false,
 	speed: 42,
 	life: { from: 9, to: 9.6 },
 	guards: { front: 1, rest: 1 },

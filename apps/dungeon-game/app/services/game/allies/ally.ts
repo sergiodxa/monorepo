@@ -269,8 +269,6 @@ export interface HoofNumbers {
 export interface AllyData {
 	spell: SpellId;
 	damage: DamageType;
-	/** Whether it is a being of its element: only one of all of them comes with the character. */
-	isElemental: boolean;
 	/** Pixels each second between attacks. */
 	speed: number;
 	/** The power of the hits that end it at level 1 of its spell, and at the level of its last effect. */

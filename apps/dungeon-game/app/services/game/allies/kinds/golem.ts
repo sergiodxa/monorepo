@@ -11,7 +11,6 @@ import type { AllyData } from "../ally";
 export const GOLEM: AllyData = {
 	spell: "golem",
 	damage: "blunt",
-	isElemental: true,
 	speed: 44,
 	life: { from: 10, to: 11 },
 	guards: { front: 0.8, rest: 0.8 },

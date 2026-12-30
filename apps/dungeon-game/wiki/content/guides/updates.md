@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, several elementals
+
+**Changed**
+
+- Several elementals can come with you at once, one for each spell, like the rest of your [[Allies]]. Calling another no longer sends the first one away.
+
 ## 29 December 2026, the secrets of Evaristo
 
 **Changed**

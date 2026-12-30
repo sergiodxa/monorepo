@@ -11,7 +11,6 @@ import type { AllyData } from "../ally";
 export const BEAR: AllyData = {
 	spell: "bear",
 	damage: "blunt",
-	isElemental: false,
 	speed: 56,
 	life: { from: 7.5, to: 7.8 },
 	guards: { front: 1, rest: 1 },

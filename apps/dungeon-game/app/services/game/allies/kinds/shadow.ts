@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const SHADOW: AllyData = {
 	spell: "shadow",
 	damage: "darkness",
-	isElemental: true,
 	speed: 88,
 	life: { from: 3.5, to: 4 },
 	guards: { front: 1, rest: 1 },

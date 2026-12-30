@@ -8,5 +8,4 @@ Un toro de placas y remaches que embiste a tus enemigos. Es uno de los [[Aliados
 - Sus placas frenan una parte de cada golpe, sobre todo de frente, y nadie la empuja. Los enemigos se vuelven hacia ella antes que hacia vos.
 - Descansa después de cada carrera. Cuidala en ese momento.
 - Cuando se multiplica, embiste dos veces seguidas. La segunda carrera es más débil.
-- No es un elemental, así que puede andar al lado de uno.
 - Necesita un conjuro y mucho maná, así que llamala antes de la pelea.

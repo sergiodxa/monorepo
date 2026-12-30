@@ -105,16 +105,12 @@ describe("who comes at once", () => {
 		},
 	);
 
-	test("three spells bring three allies, and an elemental leaves only another elemental", () => {
-		for (let elemental of ALLY_KINDS.filter((kind) => ALLIES[kind].isElemental)) {
-			let other: AllyKind = elemental === "golem" ? "shadow" : "golem";
-			let game = fight([elemental, "double", other], []);
-			for (let slot = 0; slot < 3; slot++) cast(game, slot);
-			expect(kindsOf(game)).toEqual(["double", other]);
-		}
-		let game = fight(["decoy", "double", "living-armor"], []);
+	test.each(ALLY_KINDS)("three spells bring the %s and the two after it", (kind) => {
+		let first = ALLY_KINDS.indexOf(kind);
+		let three = [0, 1, 2].map((next) => ALLY_KINDS[(first + next) % ALLY_KINDS.length]!);
+		let game = fight(three, []);
 		for (let slot = 0; slot < 3; slot++) cast(game, slot);
-		expect(kindsOf(game)).toEqual(["decoy", "double", "living-armor"]);
+		expect(kindsOf(game)).toEqual(three);
 	});
 });
 
@@ -142,6 +138,20 @@ describe("an order", () => {
 		keepStill(game);
 		let ally = joinAlly(game, kind, { x: 200, y: 165 });
 		expect(isObeyed(game, ally)).toBe(true);
+	});
+
+	test("each button sends its own elemental, with the others left where they were", () => {
+		let kinds = ["fire-elemental", "ice-elemental", "thunder-elemental"] as const;
+		for (let slot = 0; slot < 3; slot++) {
+			let game = fight(kinds, [FAR]);
+			keepStill(game);
+			for (let [index, kind] of kinds.entries())
+				joinAlly(game, kind, { x: 120 + index * 40, y: 165 });
+			run(game, 0.05, { controls: { spells: kinds.map((_, index) => index === slot) } });
+			run(game, 0.05);
+			let sent = game.allies.map(({ order }) => order?.foe === firstFoe(game));
+			expect(sent).toEqual(kinds.map((_, index) => index === slot));
+		}
 	});
 
 	test.each(RISING)("takes a raised %s to a foe across the room", (species) => {

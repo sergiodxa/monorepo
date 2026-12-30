@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const HAWK: AllyData = {
 	spell: "hawk",
 	damage: "pierce",
-	isElemental: false,
 	speed: 92,
 	life: { from: 1.9, to: 2 },
 	guards: { front: 1, rest: 1 },

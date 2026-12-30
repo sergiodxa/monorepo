@@ -120,7 +120,7 @@ export interface Ally extends Beside {
 }
 
 /** What a companion fights as: the numbers of an ally, with no spell behind them. */
-export interface CompanionForm extends Omit<AllyData, "isElemental" | "spell"> {
+export interface CompanionForm extends Omit<AllyData, "spell"> {
 	spell?: undefined;
 }
 

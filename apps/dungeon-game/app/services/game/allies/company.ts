@@ -25,7 +25,7 @@ import type { AllyKind } from "./kinds/index";
 import type { Ally, Teammate } from "./state";
 
 import { ALLY_EFFECTS, COMPANY } from "./balance";
-import { ALLIES, takesPlaceOf } from "./kinds/index";
+import { ALLIES } from "./kinds/index";
 import { createAlly, eventOf, hasEffect } from "./state";
 
 /** The allies as a save keeps them, each standing where it was. */
@@ -76,8 +76,8 @@ export function placeBeside(game: Game, at: Vector, first = 0): Vector {
 }
 
 /**
- * Calls an ally at a point, in place of the one its spell had called before, or of the elemental that was
- * here when it is one. Where nobody fights with their weapons, as in the yard, it rises and goes at once.
+ * Calls an ally at a point, in place of the one its spell had called before. Where nobody fights with their
+ * weapons, as in the yard, it rises and goes at once.
  */
 export function callAlly(
 	game: Game,
@@ -131,12 +131,12 @@ function timeOf({ magicStats }: Game, ally: Ally): number {
 	);
 }
 
-/** Lets whoever an ally takes the place of go. */
+/** Lets the ally a spell called before go, with the helpers of its kind left beside the character. */
 function dismiss(game: Game, kind: AllyKind): void {
 	letGo(
 		game,
 		game.allies.filter(
-			(ally) => ally.mate === null && ally.helps === undefined && takesPlaceOf(kind, ally.kind),
+			(ally) => ally.mate === null && ally.helps === undefined && ally.kind === kind,
 		),
 	);
 }
@@ -210,8 +210,8 @@ export function describeAllies({ allies }: Pick<Game, "allies">): SavedAlly[] {
 }
 
 /**
- * Brings back the allies of a save whose spell is still known, one of each kind and a single elemental,
- * beside the character when their place is not free.
+ * Brings back the allies of a save whose spell is still known, one of each kind, beside the character when
+ * their place is not free.
  */
 export function restoreAllies(game: Game, saved: ReadonlyArray<SavedAlly>): void {
 	for (let one of saved) {
@@ -219,7 +219,7 @@ export function restoreAllies(game: Game, saved: ReadonlyArray<SavedAlly>): void
 		if (
 			life <= 0 ||
 			knownSpell(game.progress.magic, ALLIES[kind].spell) === null ||
-			game.allies.some((ally) => ally.mate === null && takesPlaceOf(kind, ally.kind))
+			game.allies.some((ally) => ally.mate === null && ally.kind === kind)
 		)
 			continue;
 		let spot = isBlocked(game, { x, y }) ? placeBeside(game, game.hero) : { x, y };

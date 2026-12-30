@@ -80,8 +80,3 @@ export const ALLY_KINDS = Object.keys(ALLIES) as unknown as readonly [AllyKind, 
 export function calledBy(spell: SpellId): AllyKind | null {
 	return ALLY_KINDS.find((kind) => ALLIES[kind].spell === spell) ?? null;
 }
-
-/** Whether calling an ally sends another one away: the same one, or any elemental for an elemental. */
-export function takesPlaceOf(kind: AllyKind, other: AllyKind): boolean {
-	return kind === other || (ALLIES[kind].isElemental && ALLIES[other].isElemental);
-}

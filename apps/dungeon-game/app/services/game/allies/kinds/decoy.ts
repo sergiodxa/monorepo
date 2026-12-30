@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const DECOY: AllyData = {
 	spell: "decoy",
 	damage: "light",
-	isElemental: false,
 	isStill: true,
 	lasts: 8,
 	speed: 0,

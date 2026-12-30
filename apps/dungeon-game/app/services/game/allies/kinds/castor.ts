@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const CASTOR: AllyData = {
 	spell: "castor",
 	damage: "blunt",
-	isElemental: false,
 	speed: 76,
 	life: { from: 5.6, to: 6.4 },
 	guards: { front: 0.85, rest: 1 },

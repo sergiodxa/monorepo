@@ -14,7 +14,6 @@ import type { Controls, Foe, FoeSpecies, Vector } from "../types";
 import type { RoomWorld } from "../world/types";
 
 import { createFight, firstFoe, run } from "../../../test/foes";
-import { ALLIES } from "../allies/kinds/index";
 import { createAlly } from "../allies/state";
 import { FIXED_STEP } from "../balance";
 import { NO_CONTROLS } from "../engine";
@@ -333,9 +332,5 @@ describe("the iron beast", () => {
 			return count;
 		});
 		expect(runs).toEqual([1, 2]);
-	});
-
-	test("walks beside an elemental", () => {
-		expect(ALLIES["iron-beast"].isElemental).toBe(false);
 	});
 });

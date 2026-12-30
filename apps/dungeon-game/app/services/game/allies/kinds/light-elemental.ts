@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const LIGHT_ELEMENTAL: AllyData = {
 	spell: "light-elemental",
 	damage: "light",
-	isElemental: true,
 	speed: 72,
 	life: { from: 6, to: 6.5 },
 	guards: { front: 1, rest: 1 },

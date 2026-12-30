@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const VALKYRIE: AllyData = {
 	spell: "valkyrie",
 	damage: "pierce",
-	isElemental: false,
 	speed: 82,
 	life: { from: 4.2, to: 5 },
 	guards: { front: 0.6, rest: 1 },

@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const RAISED: AllyData = {
 	spell: "raise-fallen",
 	damage: "darkness",
-	isElemental: false,
 	speed: 58,
 	life: { from: 6, to: 6.6 },
 	guards: { front: 1, rest: 1 },

@@ -11,7 +11,6 @@ import type { AllyData } from "../ally";
 export const ARCHER: AllyData = {
 	spell: "skeleton-archer",
 	damage: "pierce",
-	isElemental: false,
 	speed: 60,
 	life: { from: 2, to: 2.2 },
 	guards: { front: 1, rest: 1 },

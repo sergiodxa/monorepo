@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, varios elementales
+
+**Cambió**
+
+- Pueden acompañarte varios elementales a la vez, uno por cada hechizo, como el resto de tus [[Aliados|aliados]]. Si llamás a otro, el primero ya no se va.
+
 ## 29 de diciembre de 2026, los secretos de Evaristo
 
 **Cambió**

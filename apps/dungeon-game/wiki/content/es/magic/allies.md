@@ -9,7 +9,7 @@ icon: /images/items/skeleton-warrior.png
 Algunos hechizos llaman a alguien que pelea a tu lado. Cada hechizo mantiene un aliado, así que con tres de ellos andás con una pequeña compañía.
 
 - **Esqueletos**: el [[Esqueleto guerrero]], el [[Esqueleto arquero]] y el [[Esqueleto mago]].
-- **Elementales**: el [[Gólem (hechizo)]], el [[magic/fire-elemental|Elemental de fuego]], el [[magic/ice-elemental|Elemental de hielo]], el [[magic/thunder-elemental|Elemental de trueno]], el [[magic/air-elemental|Elemental de aire]], el [[magic/light-elemental|Elemental de luz]], la [[Sombra]] y el [[Espíritu de energía]]. Solo uno te acompaña a la vez: si llamás a otro, el primero se va.
+- **Elementales**: el [[Gólem (hechizo)]], el [[magic/fire-elemental|Elemental de fuego]], el [[magic/ice-elemental|Elemental de hielo]], el [[magic/thunder-elemental|Elemental de trueno]], el [[magic/air-elemental|Elemental de aire]], el [[magic/light-elemental|Elemental de luz]], la [[Sombra]] y el [[Espíritu de energía]]. Pueden acompañarte varios a la vez, uno por cada hechizo.
 - **Los alzados**: [[Alzar caído]] trae de vuelta al último enemigo que venciste, con sus propios ataques.
 - **Animales**: el [[Lobo (hechizo)|Lobo]], el [[Halcón]], el [[Oso]] y el [[Ciervo blanco]].
 - **La valquiria**: la [[Valquiria]] salta sobre los enemigos con su lanza, y te trata una herida cuando estás por caer.

@@ -9,7 +9,7 @@ icon: /images/items/skeleton-warrior.png
 Some spells call somebody who fights beside you. Each spell keeps one ally, so with three of them you go around with a small company.
 
 - **Skeletons**: the [[Skeleton Warrior]], the [[Skeleton Archer]] and the [[Skeleton Mage]].
-- **Elementals**: the [[Golem (spell)]], the [[magic/fire-elemental|Fire Elemental]], the [[magic/ice-elemental|Ice Elemental]], the [[magic/thunder-elemental|Thunder Elemental]], the [[magic/air-elemental|Air Elemental]], the [[magic/light-elemental|Light Elemental]], the [[Shadow]] and the [[Energy Spirit]]. Only one of them comes with you at a time: calling another sends the first one away.
+- **Elementals**: the [[Golem (spell)]], the [[magic/fire-elemental|Fire Elemental]], the [[magic/ice-elemental|Ice Elemental]], the [[magic/thunder-elemental|Thunder Elemental]], the [[magic/air-elemental|Air Elemental]], the [[magic/light-elemental|Light Elemental]], the [[Shadow]] and the [[Energy Spirit]]. Several of them can come with you at once, one for each spell.
 - **The raised**: [[Raise the Fallen]] brings back the last enemy you beat, with its own attacks.
 - **Animals**: the [[Wolf (spell)|Wolf]], the [[Hawk]], the [[Bear]] and the [[White Stag]].
 - **The valkyrie**: the [[Valkyrie]] leaps at enemies with her spear, and treats a wound of yours when you are about to fall.

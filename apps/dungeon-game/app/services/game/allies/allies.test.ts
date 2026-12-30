@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import type { EffectId, FoeSpecies, GameEvent } from "../types";
 
@@ -29,7 +29,14 @@ import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
 import { ALLY_TIMES, ALONE, ANSWERS, CATCHES_UP, GROWS, LASTS, STARTS } from "./balance";
-import { bringAllies, callAlly, callHelper, describeAllies, restoreAllies } from "./company";
+import {
+	bringAllies,
+	callAlly,
+	callHelper,
+	describeAllies,
+	dismissForgotten,
+	restoreAllies,
+} from "./company";
 import { hitFoe, strikeAlly } from "./hits";
 import { ALLIES, ALLY_KINDS } from "./kinds/index";
 import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
@@ -52,12 +59,12 @@ function withSpell(kind: AllyKind, level = 1, foes: FoeSpecies[] = []): Game {
 	return game;
 }
 
-/** Holds the button of the first spell through its chant, and lets go. */
-function cast(game: Game): void {
+/** Holds the button of the first spell through its chant, lets go, and answers what happened. */
+function cast(game: Game): GameEvent["kind"][] {
 	let [slot] = game.progress.magic.slots;
 	let time = SPELLBOOK[slot!.spell].numbers.chant + 0.05;
-	run(game, time, { controls: { spells: [true, false, false] } });
-	run(game, 0.05);
+	let happened = run(game, time, { controls: { spells: [true, false, false] } });
+	return [...happened, ...run(game, 0.05)];
 }
 
 /** A hit from above with some power. */
@@ -156,33 +163,70 @@ describe("calling", () => {
 		expect(game.allies).toHaveLength(4);
 	});
 
-	describe("one elemental at a time", () => {
-		let { isElemental } = ALLIES.mage;
+	describe("several elementals", () => {
+		/** The elementals of three spells. */
+		const THREE = ["golem", "fire-elemental", "ice-elemental"] as const;
 
-		beforeAll(() => void Object.assign(ALLIES.mage, { isElemental: true }));
-
-		afterAll(() => void Object.assign(ALLIES.mage, { isElemental }));
-
-		test("an elemental takes the place of another one, and leaves everybody else", () => {
-			let game = withSpell("mage");
+		test("one comes beside another, and everybody stays", () => {
+			let game = withSpell("fire-elemental");
 			join(game, "golem");
 			join(game, "warrior");
-			let held = { controls: { spells: [true, false, false] } };
-			let { chant } = SPELLBOOK["skeleton-mage"].numbers;
-			let happened = [...run(game, chant + 0.05, held), ...run(game, 0.05)];
+			let told = cast(game);
 
-			expect(game.allies.map(({ kind }) => kind)).toEqual(["warrior", "mage"]);
-			expect(happened.filter((kind) => kind === "ally-left")).toHaveLength(1);
+			expect(game.allies.map(({ kind }) => kind)).toEqual(["golem", "warrior", "fire-elemental"]);
+			expect(told).not.toContain("ally-left");
 		});
 
-		test("a save with two of them keeps the first", () => {
+		test("the same spell replaces only its own", () => {
 			let game = createFight([]);
-			let saved = (["golem", "archer", "mage"] as const).map((kind) => {
-				learnSpell(game.progress.magic, ALLIES[kind].spell);
-				return { kind, level: 3, life: 1, x: 160, y: 120 };
-			});
+			let call = (kind: AllyKind) =>
+				callAlly(game, kind, { x: 160, y: 100 }, { isWoven: false, level: 1 });
+			for (let kind of THREE) call(kind);
+			for (let ally of game.allies) ally.life = 0.2;
+			game.takeEvents();
+			call("fire-elemental");
+
+			expect(game.allies.map(({ kind, life }) => [kind, life])).toEqual([
+				["golem", 0.2],
+				["ice-elemental", 0.2],
+				["fire-elemental", 1],
+			]);
+			let left = game.takeEvents().filter(({ kind }) => kind === "ally-left");
+			expect(left).toMatchObject([{ ally: "fire-elemental" }]);
+		});
+
+		test("a forgotten spell sends only its own away", () => {
+			let game = createFight([]);
+			for (let kind of THREE) join(game, kind);
+			dismissForgotten(game, ALLIES.golem.spell);
+			expect(game.allies.map(({ kind }) => kind)).toEqual(["fire-elemental", "ice-elemental"]);
+		});
+
+		test("a save brings all of them back, each as it was", () => {
+			let before = createFight([]);
+			for (let [index, kind] of THREE.entries()) {
+				join(before, kind, { x: 120 + index * 40, y: 120 }, index + 2).life = 0.5 + index / 10;
+			}
+			let saved = describeAllies(before);
+			let game = createFight([]);
+			game.progress.magic.slots = THREE.map((kind) => ({
+				spell: ALLIES[kind].spell,
+				level: 1,
+				uses: 0,
+			}));
 			restoreAllies(game, saved);
-			expect(game.allies.map(({ kind }) => kind)).toEqual(["golem", "archer"]);
+			expect(describeAllies(game)).toEqual(saved);
+			expect(saved).toHaveLength(3);
+		});
+
+		test("all of them go through a door, each in a place of its own", () => {
+			let game = createFight([]);
+			for (let kind of THREE) join(game, kind);
+			bringAllies(game);
+			expect(game.allies.map(({ kind }) => kind)).toEqual([...THREE]);
+			let places = game.allies.map(({ x, y }) => `${x},${y}`);
+			expect(new Set(places).size).toBe(3);
+			for (let ally of game.allies) expect(isBlocked(game, ally)).toBe(false);
 		});
 	});
 

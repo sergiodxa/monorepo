@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const LLAMA: AllyData = {
 	spell: "celestial-llama",
 	damage: "blunt",
-	isElemental: false,
 	speed: 82,
 	life: { from: 4, to: 4.6 },
 	guards: { front: 1, rest: 1 },

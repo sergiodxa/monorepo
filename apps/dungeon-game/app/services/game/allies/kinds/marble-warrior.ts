@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const MARBLE_WARRIOR: AllyData = {
 	spell: "marble-warrior",
 	damage: "blunt",
-	isElemental: false,
 	speed: 82,
 	life: { from: 6, to: 7 },
 	guards: { front: 0.7, rest: 1 },

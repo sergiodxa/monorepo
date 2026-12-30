@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const LIVING_ARMOR: AllyData = {
 	spell: "living-armor",
 	damage: "blunt",
-	isElemental: false,
 	speed: 54,
 	life: { from: 6, to: 7 },
 	guards: { front: 0.7, rest: 0.9 },

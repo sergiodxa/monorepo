@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const ENERGY_SPIRIT: AllyData = {
 	spell: "energy-spirit",
 	damage: "energy",
-	isElemental: true,
 	speed: 66,
 	life: { from: 4, to: 4.6 },
 	guards: { front: 1, rest: 1 },

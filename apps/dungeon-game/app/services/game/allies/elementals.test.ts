@@ -24,6 +24,18 @@ import { hitFoe } from "./hits";
 import { ALLIES } from "./kinds/index";
 import { chooseQuarry, createAlly, isOpenToHits } from "./state";
 
+/** The beings of an element or of plain magic. */
+const BEINGS = [
+	"golem",
+	"fire-elemental",
+	"ice-elemental",
+	"thunder-elemental",
+	"air-elemental",
+	"light-elemental",
+	"shadow",
+	"energy-spirit",
+] as const satisfies ReadonlyArray<AllyKind>;
+
 /** Puts a risen ally in a fight. */
 function join(game: Game, kind: AllyKind, at: Vector, level = 1): Ally {
 	let ally = createAlly(kind, at, { level });
@@ -38,8 +50,8 @@ function hold(ally: Ally): void {
 }
 
 test("every being is ancestral, takes a chant and is the only one of its kind", () => {
-	for (let { isElemental, spell } of Object.values(ALLIES)) {
-		if (!isElemental) continue;
+	for (let kind of BEINGS) {
+		let { spell } = ALLIES[kind];
 		expect(SPELLBOOK[spell]).toMatchObject({ rank: "ancestral" });
 		expect(SPELLBOOK[spell].numbers.chant).toBeGreaterThan(0);
 	}

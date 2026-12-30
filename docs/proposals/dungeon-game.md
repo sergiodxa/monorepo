@@ -645,8 +645,8 @@ The feats of each god:
   three slots can call.
 - The golem is ancestral, and whoever already knew it or held its grimoire keeps it, with its level and its
   practice, above floor 25 too.
-- One elemental comes with the character at a time, whichever its branch: calling another replaces it. It can
-  stand beside skeletons and animals, which keep one for each spell.
+- Elementals follow the rule of every other ally: each spell keeps one, so several can come with the character at
+  once, beside skeletons, animals or each other. Calling one again replaces only its own.
 - The magic grows to twenty-one branches and eighty-four spells, as [told below](#the-newest-branches).
 
 **Proposed**
@@ -841,7 +841,6 @@ level of its spell and the character's magic, or their weapon for the living arm
 | Darkness   | Shadow            | Foes never notice it: it appears behind one, strikes and hides                                    |
 | Necromancy | Raise the Fallen  | The last foe beaten rises and fights for the character, never a boss nor its traits as a champion |
 
-- The seven that count as elementals are fire, ice, thunder, air, light, the golem and the shadow.
 - Five of the newest branches, each with the god who teaches it. The other eight are in the table of
   [gods](#a-branch-for-each-god):
 

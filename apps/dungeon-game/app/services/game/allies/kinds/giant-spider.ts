@@ -14,7 +14,6 @@ import { WRAPS } from "../balance";
 export const GIANT_SPIDER: AllyData = {
 	spell: "giant-spider",
 	damage: "slash",
-	isElemental: false,
 	speed: 84,
 	life: { from: 5.5, to: 6.5 },
 	guards: { front: 1, rest: 1 },

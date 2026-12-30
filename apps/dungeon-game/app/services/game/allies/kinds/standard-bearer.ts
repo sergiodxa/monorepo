@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const STANDARD_BEARER: AllyData = {
 	spell: "standard-bearer",
 	damage: "slash",
-	isElemental: false,
 	speed: 64,
 	life: { from: 7, to: 8 },
 	guards: { front: 0.9, rest: 1 },

@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const DOUBLE: AllyData = {
 	spell: "double",
 	damage: "slash",
-	isElemental: false,
 	isTwin: true,
 	speed: 68,
 	life: { from: 6, to: 6.6 },

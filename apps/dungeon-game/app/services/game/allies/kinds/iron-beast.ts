@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const IRON_BEAST: AllyData = {
 	spell: "iron-beast",
 	damage: "pierce",
-	isElemental: false,
 	speed: 58,
 	life: { from: 7, to: 7.6 },
 	guards: { front: 0.7, rest: 0.9 },

@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const STAG: AllyData = {
 	spell: "white-stag",
 	damage: "pierce",
-	isElemental: false,
 	speed: 74,
 	life: { from: 6, to: 7 },
 	guards: { front: 1, rest: 1 },

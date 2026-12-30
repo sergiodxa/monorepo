@@ -12,7 +12,6 @@ import type { AllyData } from "../ally";
 export const WINGED_MESSENGER: AllyData = {
 	spell: "winged-messenger",
 	damage: "pierce",
-	isElemental: false,
 	speed: 96,
 	life: { from: 3.5, to: 4 },
 	guards: { front: 1, rest: 1 },

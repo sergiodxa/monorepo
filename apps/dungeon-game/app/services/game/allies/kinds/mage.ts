@@ -11,7 +11,6 @@ import type { AllyData } from "../ally";
 export const MAGE: AllyData = {
 	spell: "skeleton-mage",
 	damage: "darkness",
-	isElemental: false,
 	speed: 56,
 	life: { from: 2.3, to: 2.5 },
 	guards: { front: 1, rest: 1 },
