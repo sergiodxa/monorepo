@@ -123,6 +123,7 @@ Los precios son los mismos.
 - Los vecinos se fijan en cómo le ganás a un jefe o a un enemigo con nombre: sin una herida, por un pelo, con ayuda o muy rápido.
 
 ## 30 de diciembre de 2026, refugios propios
+
 ## 30 de diciembre de 2026, hordas en otros lugares
 
 **Cambió**

@@ -123,6 +123,7 @@ Prices are the same.
 - Neighbors notice how you win against a boss or an enemy with a name: without a wound, by a hair, with help or very fast.
 
 ## 30 December 2026, refuges of their own
+
 ## 30 December 2026, hordes in other places
 
 **Changed**
