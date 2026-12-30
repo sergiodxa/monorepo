@@ -19,6 +19,7 @@ import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
 import { HANDS, isStack } from "~/app/services/game/items";
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { needsChant } from "~/app/services/game/magic/spells";
+import { riddenBy } from "~/app/services/game/mounts/riding";
 import { waitingIn } from "~/app/services/game/pack";
 import { guardHand } from "~/app/services/game/weapons/hands";
 
@@ -112,7 +113,9 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 		case "aim":
 			return isTimely("hold", game, device) && device === "gamepad";
 		case "block":
-			return !weaponsAway && guardHand(progress.gear) !== null;
+			return !weaponsAway && riddenBy(hero) === null && guardHand(progress.gear) !== null;
+		case "dodge":
+			return !weaponsAway && riddenBy(hero) === null;
 		case "read":
 			return hasBookToRead(progress);
 		case "pick":

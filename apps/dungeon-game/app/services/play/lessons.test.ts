@@ -13,10 +13,10 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import { createAlly } from "~/app/services/game/allies/state";
 import { Game, NO_CONTROLS } from "~/app/services/game/engine";
 import { createFoe } from "~/app/services/game/foes/create";
-import { plainWeapon } from "~/app/services/game/gear";
+import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createGems } from "~/app/services/game/items";
 import { learnSpell } from "~/app/services/game/magic/progress";
-import { weapon } from "~/app/test/arena";
+import { arena, press, weapon } from "~/app/test/arena";
 import { startGame } from "~/app/test/game";
 
 import { allyTaught, LESSONS, spellTaught, Teacher } from "./lessons";
@@ -33,6 +33,18 @@ function below(belt: Partial<Game["progress"]["belt"]> = {}): Game {
 function rest(teacher: Teacher): void {
 	teacher.pass(null, 1);
 }
+
+describe("on an animal", () => {
+	test("covering and rolling wait until the character is on foot again", () => {
+		let game = arena({ left: plainShield("shield", "iron") });
+		game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
+		let others = LESSONS.filter((lesson) => lesson !== "block" && lesson !== "dodge");
+		expect(new Teacher(others).next(game)).toBe("block");
+		press(game, "dodge", 0.1);
+		expect(new Teacher(others).next(game)).toBeNull();
+		expect(new Teacher([...others, "block"]).next(game)).toBeNull();
+	});
+});
 
 describe("at home", () => {
 	test("teaches to walk until the player has walked a little", () => {
