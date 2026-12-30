@@ -12,7 +12,16 @@ import type { Attributes } from "../progress";
 import type { Gear, Hand, HeroAction, WeaponItem } from "../types";
 
 import { COMBO, PAIR, PAIR_PARRY, PARRY, WEAPONS } from "../balance";
-import { bladeOf, guardOf, otherHand, shieldHand, twoHanderOf, weaponIn, weaponsOf } from "../gear";
+import {
+	bladeOf,
+	guardOf,
+	otherHand,
+	shieldHand,
+	twoHanderOf,
+	usableIn,
+	weaponIn,
+	weaponsOf,
+} from "../gear";
 import { worthOf } from "../growth/layers";
 import { powerOf, skillWith } from "../items";
 
@@ -41,9 +50,9 @@ export function heldIn(gear: Gear, hand: Hand): Held | null {
 	let both = twoHanderOf(gear);
 	if (isLeft && both?.unique === "gleipnir") return null;
 	if (both !== null) return { weapon: both.weapon, item: both, kept: "right", isHeavy: isLeft };
-	let own = gear[hand];
+	let own = usableIn(gear, hand);
 	if (own?.type === "weapon") return { weapon: own.weapon, item: own, kept: hand, isHeavy: false };
-	let other = gear[otherHand(hand)];
+	let other = usableIn(gear, otherHand(hand));
 	if (own !== null || other?.type === "weapon") return null;
 	if (other !== null) return { weapon: "fists", item: null, kept: hand, isHeavy: false };
 	return { weapon: "fists", item: null, kept: "right", isHeavy: isLeft };

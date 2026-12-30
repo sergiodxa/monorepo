@@ -11,6 +11,7 @@ import type { SpellId } from "../magic/spells";
 import type { Hand, Hero, Vector } from "../types";
 
 import { UNIQUE } from "../balance";
+import { usableIn } from "../gear";
 import { SPELLBOOK } from "../magic/spells";
 
 import { powerOfPiece, powerWith } from "./using";
@@ -99,7 +100,7 @@ export function stepFeats({ hero, progress }: Game, seconds: number): void {
 export function isBlowFree({ hero, progress }: Game, hand: Hand): boolean {
 	let feats = featsOf(hero);
 	if (feats.eased <= 0) return false;
-	let piece = progress.gear[hand] ?? progress.gear.right;
+	let piece = usableIn(progress.gear, hand) ?? usableIn(progress.gear, "right");
 	if (powerOfPiece(piece).on?.kill?.eases === undefined) return false;
 	feats.eased = 0;
 	return true;

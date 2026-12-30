@@ -21,7 +21,7 @@ import type {
 } from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
 
-import { channelOf, isHeavy, ruleOf, twoHanderOf } from "~/app/services/game/gear";
+import { channelOf, isHeavy, ruleOf, gripOf } from "~/app/services/game/gear";
 import { gearWith } from "~/app/services/game/inventory";
 import {
 	compareItems,
@@ -30,6 +30,7 @@ import {
 	isStack,
 	focusOf,
 	isTwoHanded,
+	isBroken,
 	needsHand,
 	slotsOf,
 	worthOfOwn,
@@ -78,7 +79,7 @@ export interface ItemSheet extends Changes {
 
 /** What a hand holds, which for a weapon for both hands is the same in the two. */
 export function holdingOf(gear: Gear, hand: Hand): Equipment | null {
-	return twoHanderOf(gear) ?? gear[hand];
+	return gripOf(gear) ?? gear[hand];
 }
 
 /** What is in a slot, with the weapon for both hands in either of them. */
@@ -102,6 +103,7 @@ function factsOf(t: I18n["t"], item: Item): string {
 		return `${t(`magic.spells.${item.spell}.about`)} ${t("magic.toRead")}`;
 	}
 	let facts: string[] = [];
+	if (isBroken(item)) facts.push(t("belongings.broken"));
 	if (item.type === "armor") {
 		facts.push(t(isHeavy(item.material) ? "belongings.heavy" : "belongings.light"));
 	}
@@ -206,6 +208,7 @@ function ownShareOf(object: BranchObject): (focus: Focus) => number {
  */
 function changesIn(gear: Gear, item: Equipment, slot: Slot): { better: StatId[]; worse: StatId[] } {
 	let held = holdingIn(gear, slot);
+	if (held !== null && isBroken(held)) held = null;
 	let { better, worse } =
 		held !== null && held.type === item.type ? changesOf(held, item) : { better: [], worse: [] };
 	let [before, after] = [channelOf(gear), channelOf(gearWith(gear, item, slot))];
@@ -227,8 +230,9 @@ function changesText(
 ): Changes {
 	let { better, worse } = changesIn(gear, item, slot);
 	if (better.length + worse.length === 0) {
-		let isSame = holdingIn(gear, slot)?.type === item.type;
-		return { better: isSame ? t("belongings.same") : "", worse: "" };
+		let held = holdingIn(gear, slot);
+		if (held !== null && isBroken(held)) return { better: t("belongings.overBroken"), worse: "" };
+		return { better: held?.type === item.type ? t("belongings.same") : "", worse: "" };
 	}
 	let list = (stats: StatId[], way: "more" | "less") =>
 		stats

@@ -8,6 +8,7 @@
 
 import type { Equipment, Gear, UniqueId } from "../types";
 
+import { usableIn } from "../gear";
 import { SET_POWERS } from "../sets/powers";
 import { completeSet } from "../sets/sets";
 import { SLOTS } from "../types";
@@ -31,7 +32,7 @@ function powerNamed(unique: UniqueId): NamedPower {
 export function inUse(gear: Gear): InUse[] {
 	let used: InUse[] = [];
 	for (let slot of SLOTS) {
-		let piece = gear[slot];
+		let piece = usableIn(gear, slot);
 		if (piece !== null && piece.unique !== null)
 			used.push({ piece, power: powerNamed(piece.unique) });
 	}

@@ -43,7 +43,7 @@ import { addItem, countOf, isPotion, placesOf, POTION_KINDS, SLOT_OF, spendItem 
 import { receiveForCrystals } from "./economy/bank";
 import { tripEarnings } from "./economy/expedition";
 import { fundsOf, keep } from "./economy/state";
-import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, twoHanderOf } from "./gear";
+import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, gripOf } from "./gear";
 import { effectsOf } from "./growth/effects";
 import { displacedBy, findItem } from "./inventory";
 import { HANDS, isDurable, listPrice, mendPrice, mendTo, salePrice, wearsDown } from "./items";
@@ -280,7 +280,7 @@ export function takeUsed(progress: Progress, kind: GearKind, hand?: Hand): Trade
 	let { gear } = progress;
 	let hasOne = SLOTS.some((slot) => gear[slot] !== null && pieceOf(gear[slot]) === kind);
 	let isFull = kind !== "armor" && HANDS.every((one) => gear[one] !== null);
-	if (hasOne || isFull || (kind !== "armor" && twoHanderOf(gear) !== null)) {
+	if (hasOne || isFull || (kind !== "armor" && gripOf(gear) !== null)) {
 		return failure(new TradeError("owned"));
 	}
 	let slot = slotFor(kind, hand);

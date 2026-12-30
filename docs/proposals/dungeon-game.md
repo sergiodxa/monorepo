@@ -2056,7 +2056,8 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - Equipment is generated, with ranks from common to mythic.
 - The deeper the floor, the fewer weak pieces and the more strong ones it gives, until only steel and
   orichalcum are left.
-- Every use wears equipment down, slowly. Worn-out equipment breaks and is lost. Mythic items,
+- Every use wears equipment down, slowly. A common, uncommon or rare piece that wears out breaks and is
+  lost. An epic or legendary one stays, and is no use until somebody mends it. Mythic items,
   trophies and pieces of a set never wear at all and show no bar (Sergio's decision).
 - **Gems** raise the rarity of a piece the player already owns, up to epic and never to legendary or
   mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart
@@ -2065,7 +2066,7 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   ring and the amulet), and of the 3 objects made for a branch of magic, has one mythic piece and two or three legendary ones, each with a power of its own.
 - Each one comes out once in a playthrough: while the character has it, luck never makes another.
 - Mythic pieces cannot be sold. No shop, bank or trade-in takes one, and the counter says why.
-- A legendary piece can come out again once it was sold or broke for good.
+- A legendary piece can come out again once it was sold.
 - **Luck** makes a better rarity more likely in what the character finds, and never gives more pieces, coins
   or crystals. It is not a sixth attribute: the character's own rises with their level and no menu shows it.
   Any piece can have it as a property, in the place of another one, and no piece is special for having it.
@@ -2074,6 +2075,9 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 
 - Weapons wear when they hit, and shields and armor when they stop a hit. The game warns well before a break.
 - The town's smith repairs equipment, and safe zones and floor cities do it at a higher price.
+- A broken piece keeps its slot and its weight. Its hand fights with fists, it blocks and protects from nothing, and
+  its properties and its power stop. A smith or a repairer mends it as any other; the fire of a camp, the favor of a god
+  and the pieces that mend others leave it as it is. The status shows it faded, with an empty bar.
 - An armed monster drops what it visibly carries.
 - Parts are used in commissions and jobs, or sold.
 - Rarity sets how many properties an item has, and depth sets its base power:

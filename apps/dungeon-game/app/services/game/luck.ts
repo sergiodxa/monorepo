@@ -11,7 +11,7 @@ import type { Making } from "./loot";
 import type { Gear } from "./types";
 
 import { LUCK } from "./balance";
-import { amountOf } from "./gear";
+import { amountOf, usableIn } from "./gear";
 import { levelOf } from "./growth/layers";
 import { takenIn } from "./named/having";
 import { SLOTS } from "./types";
@@ -23,7 +23,7 @@ export function ownLuck(level: number): number {
 
 /** Each piece worn that has luck, by its id, with how much. */
 function luckyPieces(gear: Gear): Map<string, number> {
-	let pieces = SLOTS.flatMap((slot) => gear[slot] ?? []);
+	let pieces = SLOTS.flatMap((slot) => usableIn(gear, slot) ?? []);
 	return new Map(
 		pieces
 			.map(({ id, properties }) => [id, amountOf(properties, "luck")] as const)

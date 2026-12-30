@@ -316,6 +316,7 @@ export default {
 			whole: "Sin daños",
 			worn: "Con desgaste",
 			failing: "Por romperse",
+			broken: "Rota",
 		},
 	},
 	/** An amount with the marks the language writes in it. */

@@ -19,7 +19,7 @@ import type { ItemSheet } from "~/app/services/play/item-words";
 import type { Arms, HeroPictures } from "~/resources/art/artwork";
 
 import { BAGS } from "~/app/services/game/balance";
-import { isBurdened, twoHanderOf } from "~/app/services/game/gear";
+import { isBurdened, gripOf } from "~/app/services/game/gear";
 import { capacityOf } from "~/app/services/game/inventory";
 import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { setsBegun } from "~/app/services/play/set-book";
@@ -61,7 +61,7 @@ function WornSlot(handle: Handle<WornSlot.Props>) {
 		if (item !== null) {
 			return <ItemSlot t={t} item={item} gear={gear} paint={paint} autofocus={isFirst} />;
 		}
-		let isBusy = slot === "left" && twoHanderOf(gear) !== null;
+		let isBusy = slot === "left" && gripOf(gear) !== null;
 		let text = t(isBusy ? "belongings.busyHand" : "belongings.nothing", {
 			slot: t(`belongings.slots.${slot}`),
 		});

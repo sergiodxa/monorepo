@@ -8,8 +8,8 @@
 
 import type { Durable, Gear, Slot } from "~/app/services/game/types";
 
-import { isWorn, twoHanderOf } from "~/app/services/game/gear";
-import { isDurable, wearsDown } from "~/app/services/game/items";
+import { isWorn, gripOf } from "~/app/services/game/gear";
+import { isBroken, isDurable, wearsDown } from "~/app/services/game/items";
 
 /** What the status shows, in its order: each hand on the side of its button, and the armor from head to feet. */
 const PLACES = ["left", "right", "head", "body", "feet"] as const satisfies ReadonlyArray<Slot>;
@@ -28,6 +28,8 @@ export interface WornView {
 	hasBar: boolean;
 	/** Whether it is about to break. */
 	isAtRisk: boolean;
+	/** Whether it is broken, and of no use until it is mended. */
+	isBroken: boolean;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface WornView {
  * neither has a headpiece or boots the character goes without.
  */
 export function wornView(gear: Gear): WornView[] {
-	let hasBoth = twoHanderOf(gear) !== null;
+	let hasBoth = gripOf(gear) !== null;
 	return PLACES.filter((slot) => {
 		if (slot === "left") return !hasBoth;
 		return (slot !== "head" && slot !== "feet") || gear[slot] !== null;
@@ -43,7 +45,8 @@ export function wornView(gear: Gear): WornView[] {
 		let worn = gear[slot];
 		let item = worn !== null && isDurable(worn) ? worn : null;
 		let hasBar = item === null || wearsDown(item);
-		let isAtRisk = item !== null && hasBar && isWorn(item.condition);
-		return { slot, item, x: index * WORN.step, hasBar, isAtRisk };
+		let isOut = item !== null && isBroken(item);
+		let isAtRisk = item !== null && hasBar && !isOut && isWorn(item.condition);
+		return { slot, item, x: index * WORN.step, hasBar, isAtRisk, isBroken: isOut };
 	});
 }

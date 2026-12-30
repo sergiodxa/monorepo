@@ -280,6 +280,19 @@ export function wearsDown(item: Item): item is Durable {
 	return isDurable(item) && !isLasting(item);
 }
 
+/** The ranks whose pieces stay with the character once they break, useless until somebody mends them. */
+const KEPT_BROKEN: ReadonlySet<Rarity> = new Set<Rarity>(["epic", "legendary"]);
+
+/** Whether a piece stays with the character once it breaks, for a smith to mend; any other is lost for good. */
+export function staysBroken({ rarity }: Pick<Equipment, "rarity">): boolean {
+	return KEPT_BROKEN.has(rarity);
+}
+
+/** Whether a piece is broken: it still takes its slot and weighs, and does nothing until it is mended. */
+export function isBroken(item: Item): boolean {
+	return wearsDown(item) && item.condition <= 0;
+}
+
 /** Whether an item is a weapon that takes both hands. */
 export function isTwoHanded(item: Item | null): boolean {
 	return item?.type === "weapon" && WEAPONS[item.weapon].hands === 2;

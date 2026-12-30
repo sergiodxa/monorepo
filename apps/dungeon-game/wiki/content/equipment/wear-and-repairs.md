@@ -7,7 +7,10 @@ aliases:
 icon: /images/items/armor-iron.png
 ---
 
-Weapons, armor and shields wear out with use. A piece warns you once when it is about to break, and at zero it is gone.
+Weapons, armor and shields wear out with use. A piece warns you once when it is about to break, and at zero it breaks.
+
+- **Common, uncommon and rare** pieces are gone for good when they break.
+- **Epic and legendary** pieces stay with you, broken. A broken piece does nothing: a weapon leaves you with your [[Fists]], a shield does not block, armor does not protect, and their [[Properties]] stop. It still takes its place and its weight.
 
 The corner of the screen shows everything you wear that wears out, each piece with a bar that empties downwards: what you hold, your headpiece, your armor and your boots. The bar turns yellow at half and red when the piece is about to break, and then its picture blinks too.
 
@@ -23,6 +26,7 @@ Better materials last longer, and a [[Cestus]] or a [[Dagger]] lasts longer than
 
 - [[Bruno's smithy|Bruno]] leaves everything like new. You pay for what is missing, so mending often costs the same as waiting, and it is safer.
 - A camp mends {{percent fight.CAMP.mended}} of the condition of your armor and your shield, once a trip.
+- Only a smith or a repairer mends a broken piece. The fire of a camp does not.
 - The repairer of a safe zone does what Bruno does for {{gain fight.PRICES_BELOW}} more.
 
 {{table repairs}}

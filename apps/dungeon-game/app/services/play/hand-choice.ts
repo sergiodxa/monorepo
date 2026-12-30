@@ -11,7 +11,7 @@ import type { I18n } from "@sdxc/i18n";
 import type { Store } from "~/app/services/game/inventory";
 import type { Hand, Item, Progress } from "~/app/services/game/types";
 
-import { twoHanderOf } from "~/app/services/game/gear";
+import { gripOf } from "~/app/services/game/gear";
 import { canEquip, displacedBy } from "~/app/services/game/inventory";
 import { isEquipment, needsHand } from "~/app/services/game/items";
 
@@ -35,7 +35,7 @@ export interface HandChoice extends HandChanges {
 /** What comes off the other hand, in the place the new piece comes from. A weapon for both is told as held. */
 function alsoOff(t: I18n["t"], { gear }: Progress, item: Item, hand: Hand, from: Store): string {
 	if (!isEquipment(item)) return "";
-	if (twoHanderOf(gear) !== null) return "";
+	if (gripOf(gear) !== null) return "";
 	let names = displacedBy(gear, item, hand)
 		.filter((slot) => slot !== hand)
 		.map((slot) => itemName(t, gear[slot]!));
@@ -56,7 +56,7 @@ export function handChoices(
 		return {
 			...changes,
 			text: t(`belongings.slots.${hand}`),
-			isBoth: twoHanderOf(progress.gear) !== null,
+			isBoth: gripOf(progress.gear) !== null,
 			also: alsoOff(t, progress, item, hand, from),
 			reason: reason === null ? null : t(`belongings.reasons.${reason}`),
 		};

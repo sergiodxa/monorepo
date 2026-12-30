@@ -7,7 +7,10 @@ aliases:
 icon: /images/items/armor-iron.png
 ---
 
-Las armas, las armaduras y los escudos se gastan con el uso. Una pieza te avisa una vez cuando está por romperse, y al llegar a cero la perdés.
+Las armas, las armaduras y los escudos se gastan con el uso. Una pieza te avisa una vez cuando está por romperse, y al llegar a cero se rompe.
+
+- Las **comunes, poco comunes y raras** se pierden para siempre al romperse.
+- Las **épicas y legendarias** se quedan con vos, rotas. Una pieza rota no hace nada: un arma te deja con los [[Puños|puños]], un escudo no bloquea, una armadura no protege, y sus [[Propiedades|propiedades]] se apagan. Igual ocupa su lugar y pesa.
 
 La esquina de la pantalla muestra todo lo que llevás puesto y se gasta, cada pieza con una barra que se vacía hacia abajo: lo que tenés en las manos, el casco, la armadura y las botas. La barra se pone amarilla a la mitad y roja cuando la pieza está por romperse, y entonces también parpadea su dibujo.
 
@@ -23,6 +26,7 @@ Los mejores materiales duran más, y un [[Cesto]] o una [[Daga]] duran más que 
 
 - [[La herrería de Bruno|Bruno]] deja todo como nuevo. Pagás lo que falta, así que reparar seguido cuesta lo mismo que esperar, y es más seguro.
 - Un campamento repara el {{percent fight.CAMP.mended}} del estado de tu armadura y tu escudo, una vez por viaje.
+- Una pieza rota solo la arregla una herrería o un reparador. El fuego de un campamento no.
 - El reparador de una zona segura hace lo mismo que Bruno por {{gain fight.PRICES_BELOW}} más.
 
 {{table repairs}}

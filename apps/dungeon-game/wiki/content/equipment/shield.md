@@ -24,4 +24,4 @@ They follow the same rule: the front is covered and the back is not. Walk around
 
 ## Taking care of it
 
-A shield that reaches the end breaks and is lost. See [[Wear and repairs]]. If you have none left, [[Bruno's smithy|Bruno]] gives you a used one.
+A shield that reaches the end breaks, and is lost unless it is epic or legendary. See [[Wear and repairs]]. If you have none left, [[Bruno's smithy|Bruno]] gives you a used one.

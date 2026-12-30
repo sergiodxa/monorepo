@@ -26,6 +26,7 @@ import type {
 	Property,
 	Protection,
 	ShieldItem,
+	Slot,
 	WeaponItem,
 	WeaponKind,
 } from "./types";
@@ -36,6 +37,7 @@ import {
 	armorOf,
 	focusOf,
 	HANDS,
+	isBroken,
 	isForSpells,
 	isTwoHanded,
 	powerOf,
@@ -66,9 +68,15 @@ export function otherHand(hand: Hand): Hand {
 	return hand === "right" ? "left" : "right";
 }
 
+/** What a slot has that is of any use: nothing when the piece in it is broken, though it is still there. */
+export function usableIn<S extends Slot>(gear: Gear, slot: S): Gear[S] {
+	let item = gear[slot];
+	return item !== null && isBroken(item) ? (null as Gear[S]) : item;
+}
+
 /** The weapon a hand holds by itself, or null. */
 export function weaponIn(gear: Gear, hand: Hand): WeaponItem | null {
-	let item = gear[hand];
+	let item = usableIn(gear, hand);
 	return item?.type === "weapon" ? item : null;
 }
 
@@ -88,14 +96,19 @@ export function twoHanderOf(gear: Gear): WeaponItem | null {
 	return isTwoHanded(weapon) ? weapon : null;
 }
 
+/** The weapon for both hands the character has on, broken or not, which leaves no hand free either way. */
+export function gripOf(gear: Gear): WeaponItem | null {
+	return gear.right?.type === "weapon" && isTwoHanded(gear.right) ? gear.right : null;
+}
+
 /** The hand that holds the shield, or null without one. */
 export function shieldHand(gear: Gear): Hand | null {
-	return HANDS.find((hand) => gear[hand]?.type === "shield") ?? null;
+	return HANDS.find((hand) => usableIn(gear, hand)?.type === "shield") ?? null;
 }
 
 /** The object for spells held in either hand, or null. */
 export function heldFocus(gear: Gear): FocusItem | null {
-	let held = HANDS.map((hand) => gear[hand]).find((item) => item?.type === "focus");
+	let held = HANDS.map((hand) => usableIn(gear, hand)).find((item) => item?.type === "focus");
 	return held?.type === "focus" ? held : null;
 }
 
@@ -228,7 +241,7 @@ export function protectionOf(gear: Gear): Protection {
 
 /** Each piece of armor worn, with the hit it stops when whole and its share of all of them together. */
 export function armorShares(gear: Gear): { piece: ArmorItem; stops: number; share: number }[] {
-	let pieces = ARMOR_SLOTS.flatMap((slot) => gear[slot] ?? []);
+	let pieces = ARMOR_SLOTS.flatMap((slot) => usableIn(gear, slot) ?? []);
 	let total = pieces.reduce((sum, piece) => sum + protectionOfItem(piece), 0);
 	return pieces.map((piece) => {
 		let stops = protectionOfItem(piece);
@@ -238,7 +251,7 @@ export function armorShares(gear: Gear): { piece: ArmorItem; stops: number; shar
 
 /** The shield held in either hand, as a guard measures it; without one its condition is zero. */
 export function guardOf(gear: Gear): { condition: number; wear?: number; cost?: number } {
-	let shield = HANDS.map((hand) => gear[hand]).find((item) => item?.type === "shield");
+	let shield = HANDS.map((hand) => usableIn(gear, hand)).find((item) => item?.type === "shield");
 	if (shield === undefined || shield === null) return { condition: 0 };
 	let { cost, wear } = shieldOf(shield.material);
 	return {
@@ -273,7 +286,7 @@ export function propertiesOnAll({ accessory }: Gear): ReadonlyArray<Property> {
  */
 export function propertiesOnAnswer(gear: Gear, { hasShield = true } = {}): Property[] {
 	return SLOTS.flatMap((slot) => {
-		let piece = gear[slot];
+		let piece = usableIn(gear, slot);
 		if (piece === null || ruleOf(piece) !== "answers") return [];
 		if (!hasShield && piece.type === "shield") return [];
 		return piece.properties.filter(({ effect }) => effect !== "luck");

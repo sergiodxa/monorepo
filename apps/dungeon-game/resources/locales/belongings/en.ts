@@ -25,6 +25,8 @@ export default {
 	},
 	nothing: "{$slot}: nothing.",
 	busyHand: "{$slot}: your weapon takes both hands.",
+	broken: "It is broken: no use until you have it mended.",
+	overBroken: "What you have there is broken.",
 	inUse: "You're wearing it",
 	light: "Light.",
 	heavy: "Heavy.",

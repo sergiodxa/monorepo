@@ -19,6 +19,7 @@ import { hold, isHolding, stepHold } from "../../foes/grip";
 import { mindOf } from "../../foes/mind";
 import { bring } from "../../foes/perform";
 import { fullLifeOf, powerOf } from "../../foes/state";
+import { weaponIn } from "../../gear";
 import { blowOf } from "../../last-blow";
 import { ATTRIBUTES } from "../../progress";
 import { groundAt } from "../../world/conditions";
@@ -308,8 +309,8 @@ function isOfMetal(game: Game, foe: Foe, { damage, hand }: Hit): boolean {
 	let isOfWeapon = WEAPON_DAMAGE_TYPES.some((type) => type === damage);
 	if (hand === undefined || !isOfWeapon) return false;
 	if (Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y) > AT_HAND) return false;
-	let held = game.progress.gear[hand];
-	return held?.type === "weapon" && !DRY.has(held.weapon);
+	let held = weaponIn(game.progress.gear, hand);
+	return held !== null && !DRY.has(held.weapon);
 }
 
 /** What a slime of any variant does on its own. */

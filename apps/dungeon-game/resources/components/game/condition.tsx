@@ -21,10 +21,16 @@ const STEPS = 8;
 const FAILING = 0.25;
 
 /** The colors of the bar, by the state of the piece. */
-const COLORS = { whole: "#8fe070", worn: "#ffdf6a", failing: "#ff7060" } as const;
+const COLORS = {
+	whole: "#8fe070",
+	worn: "#ffdf6a",
+	failing: "#ff7060",
+	broken: "#ff7060",
+} as const;
 
 /** The state of a piece, from a condition between 0 and 1. */
 export function stateOf(condition: number): keyof typeof COLORS {
+	if (condition <= 0) return "broken";
 	if (condition >= 1) return "whole";
 	return condition > FAILING ? "worn" : "failing";
 }

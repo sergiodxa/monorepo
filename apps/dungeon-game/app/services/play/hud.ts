@@ -711,19 +711,24 @@ function isBlinkOn(time: number): boolean {
 	return time % 0.7 < 0.46;
 }
 
-/** Draws the gear worn. A piece about to break blinks, and the place of a lost one stays empty. */
+/** How much of a broken piece still shows on the status. */
+const FADED = 0.35;
+
+/** Draws the gear worn. A piece about to break blinks, a broken one fades, and the place of a lost one stays empty. */
 function drawGear(
 	context: CanvasRenderingContext2D,
 	{ progress }: Game,
 	at: Vector,
 	time: number,
 ): void {
-	for (let { hasBar, isAtRisk, item, slot, x } of wornView(progress.gear)) {
+	for (let { hasBar, isAtRisk, isBroken, item, slot, x } of wornView(progress.gear)) {
 		let left = at.x + x;
 		if (item === null) paint(context, lostIn(progress.gear, slot), EMPTY, left, at.y);
 		else if (!isAtRisk || isBlinkOn(time)) {
 			let { grid, palette } = iconFor(item);
+			context.globalAlpha = isBroken ? FADED : 1;
 			paint(context, grid, palette, left, at.y - 1);
+			context.globalAlpha = 1;
 		}
 		if (hasBar) drawWear(context, { x: left + WORN.icon, y: at.y - 1 }, item?.condition ?? 0);
 	}

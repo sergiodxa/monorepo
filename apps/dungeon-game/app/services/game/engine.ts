@@ -116,7 +116,7 @@ import { endWalk } from "./guildmates/others/meeting";
 import { stepHero } from "./hero";
 import { bedsideOf, createHomeOf } from "./homes";
 import { discardItem } from "./inventory";
-import { mendTo } from "./items";
+import { isBroken, mendTo } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
 import { learnFromGod, shelvedBook, spendBook } from "./library";
 import { stepLuck } from "./luck";
@@ -1040,7 +1040,7 @@ export class Game {
 		let treated = this.aids.fires ? hero.wounds : CAMP.wounds + this.effects.camp;
 		hero.wounds = Math.max(0, hero.wounds - treated);
 		for (let piece of [head, body, feet, ...held]) {
-			if (piece !== null) mendTo(piece, piece.condition + CAMP.mended);
+			if (piece !== null && !isBroken(piece)) mendTo(piece, piece.condition + CAMP.mended);
 		}
 		hero.stamina = this.effects.stamina;
 		this.magic.restore(Infinity);

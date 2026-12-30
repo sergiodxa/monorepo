@@ -16,6 +16,7 @@ import { AMATERASU, HADES, HEPHAESTUS, ODIN, PACHAMAMA, POSEIDON, SHU } from "./
 import { mindOf } from "./foes/mind";
 import { isAwake, isBeaten, isUnseen } from "./foes/state";
 import { isSteady, steadyAfter } from "./foes/traits";
+import { weaponsOf } from "./gear";
 import { dawnOf, forgeOf, harvestOf, markOf, rootOf, slamOf, tideOf } from "./gods";
 import { tell } from "./growing";
 import { isEnchanted } from "./magic/boons";
@@ -127,9 +128,8 @@ export function temper(game: Game): void {
 	let { hero, progress } = game;
 	let { mends } = forgeOf(progress, isEnchanted(hero));
 	if (mends === 0) return;
-	let { left, right } = progress.gear;
-	for (let item of [right, left]) {
-		if (item?.type === "weapon") item.condition = Math.min(1, item.condition + mends);
+	for (let item of weaponsOf(progress.gear)) {
+		item.condition = Math.min(1, item.condition + mends);
 	}
 	game.train("strength", HEPHAESTUS.earns);
 	game.emit("tempered", hero);

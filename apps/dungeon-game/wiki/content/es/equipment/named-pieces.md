@@ -11,7 +11,7 @@ Algunas piezas tienen nombre, y cada una tiene un poder que ninguna propiedad da
 
 ## Una sola vez cada una
 
-Mientras tengas una pieza con nombre, la misma no vuelve a salir. Cuenta esté donde esté: puesta, en la bolsa, en el cofre de tu casa, en el suelo de este viaje, o perdida y esperando que la encuentres o la compres de nuevo. Una legendaria puede volver a salir después de que la vendés o se te rompe. Cuando ya tenés todas las que la suerte te podría dar, en su lugar sale una épica.
+Mientras tengas una pieza con nombre, la misma no vuelve a salir. Cuenta esté donde esté: puesta, en la bolsa, en el cofre de tu casa, en el suelo de este viaje, o perdida y esperando que la encuentres o la compres de nuevo. Una legendaria puede volver a salir después de que la vendés. Cuando ya tenés todas las que la suerte te podría dar, en su lugar sale una épica.
 
 ## Legendarias
 

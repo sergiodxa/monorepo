@@ -26,6 +26,8 @@ export default {
 	nothing: "{$slot}: nada.",
 	busyHand: "{$slot}: tu arma ocupa las dos manos.",
 	inUse: "Lo llevás puesto",
+	broken: "Pieza rota: no sirve hasta que la repares.",
+	overBroken: "Lo que llevás ahí está roto.",
 	light: "Material ligero.",
 	heavy: "Material pesado.",
 	burden: "Con dos piezas pesadas te movés más lento y te cansás antes.",

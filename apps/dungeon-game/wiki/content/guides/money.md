@@ -30,7 +30,7 @@ Coins come from going down and coming back. How much a normal trip earns grows w
 ## Lose less
 
 - **Leave your coins in [[The bank]]** before you go down. The ones you carry fall with you. There are banks below too, and the one of a safe zone keeps {{percent economy.BANKS.zone.fee}}.
-- **Mend often.** You pay for what is missing, so waiting saves nothing, and a piece that breaks is gone.
+- **Mend often.** You pay for what is missing, so waiting saves nothing, and a common, uncommon or rare piece that breaks is gone.
 - **Do not mend to sell.** The mending costs more than what it adds to the price.
 - **Use a [[Return stone]] in time.** It costs {{fight.ITEM_PRICES.stone}} coins, and a rescue takes {{percent economy.RESCUE.fee}} of a trip.
 - **Take care of your [[Reputation]].** With the best name you pay {{loss fight.SURCHARGE.excellent}} less, and with the worst {{gain fight.SURCHARGE.bad}} more.

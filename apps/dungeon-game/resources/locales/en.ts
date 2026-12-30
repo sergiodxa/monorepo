@@ -317,6 +317,7 @@ export default {
 			whole: "No damage",
 			worn: "Worn",
 			failing: "About to break",
+			broken: "Broken",
 		},
 	},
 	/** An amount with the marks the language writes in it. */

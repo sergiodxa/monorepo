@@ -274,7 +274,7 @@ describe("armor", () => {
 	test("every piece adds what it stops, and counts for as much of what is left", () => {
 		let { gear } = readyProgress();
 		let alone = protectionOf(gear);
-		gear.head = { ...plainArmor("head", "leather", "head"), condition: 0 };
+		gear.head = { ...plainArmor("head", "leather", "head"), condition: 0.001 };
 		let both = protectionOf(gear);
 
 		expect(both.protection).toBeCloseTo(alone.protection * 1.2);

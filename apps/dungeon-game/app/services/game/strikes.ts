@@ -110,7 +110,7 @@ import { nearHero, skilledBlow, tell } from "./growing";
 import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
 import { hasCrystal, isComing } from "./hordes/horde";
-import { armorOf, focusOf, wearsDown } from "./items";
+import { armorOf, focusOf, isBroken, staysBroken, wearsDown } from "./items";
 import { isKing } from "./kings/kinds";
 import { noteHunted } from "./life/wild";
 import { spoilsOf } from "./loot";
@@ -622,18 +622,26 @@ export function wearArmor(game: Game, { wear = 1 }: Protection, lost: number): v
 }
 
 /**
- * Takes condition from the piece in a slot: it warns once when it is about to break, and is lost at
- * zero. A mythic one, a trophy and one of a set are always whole.
+ * Takes condition from the piece in a slot: it warns once when it is about to break, and at zero it is
+ * lost, or stays broken when it is epic or legendary. The ranks above those are always whole.
  */
 export function wearDown(game: Game, slot: Slot, lost: number): void {
 	let { gear } = game.progress;
 	let item = gear[slot];
-	if (item === null || !wearsDown(item) || lost <= 0 || powerOfPiece(item).isUnworn) return;
+	if (
+		item === null ||
+		!wearsDown(item) ||
+		isBroken(item) ||
+		lost <= 0 ||
+		powerOfPiece(item).isUnworn
+	)
+		return;
 	let piece = pieceOf(item);
 	let about = piece === null ? { item } : { item, piece };
 	let condition = Math.max(0, item.condition - lost);
 	if (condition === 0) {
-		gear[slot] = null;
+		if (staysBroken(item)) item.condition = 0;
+		else gear[slot] = null;
 		game.emit("lost", game.hero, about);
 		return;
 	}

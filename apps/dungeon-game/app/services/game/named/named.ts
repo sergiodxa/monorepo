@@ -27,7 +27,7 @@ import { isLone } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
 import { fullLifeOf, isAwake, isBeaten, isLost, isStronger } from "../foes/state";
 import { isSteady, steadyAfter } from "../foes/traits";
-import { joinEffects } from "../gear";
+import { joinEffects, usableIn } from "../gear";
 import { isDurable, isForSpells } from "../items";
 import { groundOf } from "../kings/placing";
 import { isEnchanted } from "../magic/boons";
@@ -645,10 +645,10 @@ export function chillAround({ hero, progress, room }: Game): void {
 	}
 }
 
-/** Gives back some condition to every piece in use that wears down. */
+/** Gives back some condition to every piece in use that wears down; a broken one needs a smith. */
 function mendGear(gear: Gear, condition: number): void {
 	for (let slot of SLOTS) {
-		let piece = gear[slot];
+		let piece = usableIn(gear, slot);
 		if (piece === null || !isDurable(piece)) continue;
 		piece.condition = Math.min(1, piece.condition + condition);
 	}

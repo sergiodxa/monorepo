@@ -24,4 +24,4 @@ Siguen la misma regla: el frente está cubierto y la espalda no. Rodealos, o peg
 
 ## Cómo cuidarlo
 
-Un escudo que llega al final se rompe y lo perdés. Mirá [[Desgaste y reparaciones]]. Si no te queda ninguno, [[La herrería de Bruno|Bruno]] te da uno usado.
+Un escudo que llega al final se rompe, y si no es épico o legendario lo perdés. Mirá [[Desgaste y reparaciones]]. Si no te queda ninguno, [[La herrería de Bruno|Bruno]] te da uno usado.
