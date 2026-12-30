@@ -149,10 +149,15 @@ export function placeEnormous(
 	};
 }
 
+/** Whether a room has something enormous, which leaves it without any other decoration. */
+export function hasEnormous({ world }: MaybeWorld): boolean {
+	return world?.enormous !== undefined;
+}
+
 /** Whether a room may have one: no other decoration, nothing built into its far wall, and neither stairs nor way in. */
 function isOpenTo({ fixtures, id, world }: MaybeWorld): boolean {
 	if (world === undefined || id === 0 || !KINDS.has(world.kind)) return false;
-	let isDecorated = "idols" in world || "oddity" in world;
+	let isDecorated = world.adorned === true || "idols" in world || "oddity" in world;
 	let hasStairs = fixtures.some(({ kind }) => kind === "stairs-down" || kind === "stairs-up");
 	return !isDecorated && !hasStairs && !WALLED.has(world.style);
 }

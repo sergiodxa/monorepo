@@ -246,6 +246,8 @@ export interface RoomWorld {
 	buildings: CityBuilding[];
 	/** The part of something enormous that shows in it, which is only there to be seen. */
 	enormous?: Enormous;
+	/** Whether the room has big scenery of its own, so nothing else decorates it. */
+	adorned?: true;
 }
 
 /** A room of the dungeon with what its world holds. */

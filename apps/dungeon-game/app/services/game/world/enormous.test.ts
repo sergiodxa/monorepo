@@ -21,6 +21,7 @@ import {
 	ENORMOUS_OF,
 	ENORMOUS_SIZES,
 	enormousFloors,
+	hasEnormous,
 	leaveEnormous,
 	placeEnormous,
 	stretchesOf,
@@ -123,6 +124,22 @@ describe("the enormous things of the dungeon", () => {
 				rooms.map(({ world }) => world?.enormous),
 			);
 		}
+	});
+
+	test("keep out of the rooms with scenery of their own", () => {
+		let { floor, rooms } = MADE.get(3)![0]!;
+		let bare = structuredClone(rooms);
+		for (let { world } of bare) delete world?.enormous;
+		let taken = rooms.findIndex(hasEnormous);
+		bare[taken]!.world!.adorned = true;
+		leaveEnormous(3, { floor, world: ready().world }, bare);
+		expect(hasEnormous(bare[taken]!)).toBe(false);
+		for (let { world } of bare) {
+			delete world?.enormous;
+			if (world !== undefined) world.adorned = true;
+		}
+		leaveEnormous(3, { floor, world: ready().world }, bare);
+		expect(bare.some(hasEnormous)).toBe(false);
 	});
 
 	test("take only the plain stretches of far wall in a room of any shape", () => {
