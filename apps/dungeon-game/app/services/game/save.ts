@@ -39,6 +39,7 @@ import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS
 import { isLoose } from "./loose";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { newMarket } from "./market";
+import { MOUNTS_SCHEMA } from "./mounts/state";
 import { NEIGHBORHOOD_SCHEMA } from "./neighborhood/state";
 import { noNotices } from "./notices";
 import { settle, SETTLED, tidyTrip } from "./older";
@@ -316,6 +317,7 @@ const PROGRESS = s.object({
 	magic: s.defaulted(MAGIC_SCHEMA, noMagic),
 	growth: GROWTH,
 	cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
+	mounts: MOUNTS_SCHEMA,
 	knowsGems: s.defaulted(s.boolean(), false),
 	strayPieces: s.defaulted(s.number(), 0),
 	settled: s.defaulted(s.nullable(SETTLED), null),

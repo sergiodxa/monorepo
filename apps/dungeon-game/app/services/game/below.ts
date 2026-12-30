@@ -39,6 +39,7 @@ import { findEquipment, findMythic } from "./loot";
 import { leaveSanctuaries, stepCircle, touchCircle } from "./lords/circle";
 import { noteLord } from "./lords/sanctuaries";
 import { chanceIn } from "./luck";
+import { animalsIn, calmAnimal } from "./mounts/finding";
 import { getOff } from "./mounts/riding";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
@@ -103,7 +104,12 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 	if (world !== undefined) {
 		let isWaiting = world.guardian !== null && room.foes.length === 0;
 		let lost = lostIn(game, room);
-		let awaited = [...awaitedIn(game, room), ...othersIn(game, room), ...keepsakesIn(game, room)];
+		let awaited = [
+			...awaitedIn(game, room),
+			...othersIn(game, room),
+			...keepsakesIn(game, room),
+			...animalsIn(game, room),
+		];
 		if (lost !== null) awaited.push(lost);
 		else if (isWaiting) awaited.push({ kind: "guardian", ...world.guardian! });
 		return awaited.length === 0 ? world.fixtures : [...world.fixtures, ...awaited];
@@ -313,6 +319,9 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			break;
 		case "keepsake":
 			takeKeepsake(game);
+			break;
+		case "animal":
+			calmAnimal(game);
 			break;
 		case "feast":
 			eat(game);

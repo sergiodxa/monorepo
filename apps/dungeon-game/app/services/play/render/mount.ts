@@ -13,14 +13,15 @@ import type { View } from "~/resources/art/hero";
 import type { Picture } from "~/resources/art/sprite";
 
 import { dodgeTime } from "~/app/services/game/hero";
+import { animalIn } from "~/app/services/game/mounts/finding";
 import { riddenBy } from "~/app/services/game/mounts/riding";
 import { isWall } from "~/app/services/game/world/geometry";
 import { MARGIN } from "~/resources/art/creatures/figure";
-import { MOUNT_LOOKS } from "~/resources/art/mounts/index";
+import { MOUNT_LOOKS, wildDrawing } from "~/resources/art/mounts/index";
 import { FRAME, GAITS, MOMENTS } from "~/resources/art/mounts/mount";
-import { place, snap } from "~/resources/art/sprite";
+import { place, sizeOf, snap } from "~/resources/art/sprite";
 
-import type { Brush } from "./scene";
+import type { Brush, Scene, Standing } from "./scene";
 
 /** How far the character sits into the back of an animal, and how much less when seen from the front. */
 const SADDLE = { side: 4, front: 3 } as const;
@@ -142,4 +143,27 @@ export function drawSaddle(brush: Brush, hero: Hero, ride: Ride): void {
 	context.translate(-seat.x, -seat.y);
 	drawLayer(brush, hero, pictures.front[moment]!, false);
 	context.restore();
+}
+
+/** How often a scared animal shivers, in seconds, and for how much of it. */
+const SHIVER = { every: 1.6, lasts: 0.4 } as const;
+
+/** The scared animal of a room, to be drawn at its turn. It never takes its eyes off the character. */
+export function animalStands(brush: Brush, { artwork, game, time }: Scene, room: Room): Standing[] {
+	let animal = animalIn(game, room);
+	if (animal === null) return [];
+	let { kind, x, y } = animal;
+	let picture = artwork.dropped(`wild-${kind}`, () => wildDrawing(kind));
+	if (picture === null) return [];
+	let isShivering = time % SHIVER.every < SHIVER.lasts && Math.floor(time * 24) % 2 === 0;
+	let draw = () => {
+		let { context } = brush;
+		let { height, width } = sizeOf(picture);
+		context.save();
+		context.translate(snap(x) + (isShivering ? 1 : 0), snap(y));
+		if (game.hero.x < x) context.scale(-1, 1);
+		place(context, picture, -width / 2, 1 - height);
+		context.restore();
+	};
+	return [{ y, draw }];
 }

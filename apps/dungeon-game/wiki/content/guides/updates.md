@@ -11,7 +11,9 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
-- You can go through the dungeon riding a capybara. It has a bar of its own for running and dodging, so yours is left for attacks. This is a first version to try: for now it only comes with a cheat, and like the others that change the game, it marks the playthrough. See [[Cheats]].
+- From floor {{mounts.MET_FROM}} on, a scared capybara waits in a quiet room. Calm it and it carries you: you run faster, and it takes the hits for you until it gets scared and runs away. It always comes back. In exchange you have no charged attacks, no last blow of a chain and no shield in front. See [[Riding]].
+
+Games you already started can find it too, on their next trip.
 
 ## 30 December 2026, a lighter bag
 

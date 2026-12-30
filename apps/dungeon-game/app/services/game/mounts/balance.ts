@@ -32,6 +32,9 @@ export const VIGOR = {
  */
 export const BACK_SHIELD = { wear: 2 } as const;
 
+/** The first floor an animal waits on: the one after the first camp. */
+export const MET_FROM = 4;
+
 /** The hits that reach the rider before a mount runs away. */
 export const HEARTS = 3;
 

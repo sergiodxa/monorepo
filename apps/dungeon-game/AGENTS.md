@@ -146,7 +146,8 @@ ones say how the game does it today, which playtesting may still change.
   languages. Advice has to be true: what it is about goes in `FALL_FOES`, and `falls.test.ts` checks it against the rules.
 - An animal to ride is its id in `MOUNTS` of `app/services/game/mounts/kinds.ts` and its drawing in `resources/art/mounts/`, in two layers so its rider goes
   between them. `mounts/riding.ts` has the rules and `riddenBy(hero)` says whether the character is on one: whatever asks about a roll, a shield or stamina
-  for moving asks it too. The animal is in the room only while it is ridden, and only on the floors of the dungeon.
+  for moving asks it too. The animal is in the room only while it is ridden, and only on the floors of the dungeon. `mounts/finding.ts` says where the next one waits to be
+  calmed, `mounts/state.ts` keeps the ones found, and `mountOf(progress)` is the one that comes along.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules

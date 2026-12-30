@@ -14,7 +14,14 @@ import { isOutbreakHere } from "./stirring";
 import { isSanctuary } from "./world/geometry";
 
 /** What can be felt on a floor, from what weighs most to what weighs least: only the first one is told. */
-export const FOREBODINGS = ["king", "wanderer", "outbreak", "sanctuary", "horde"] as const;
+export const FOREBODINGS = [
+	"king",
+	"wanderer",
+	"outbreak",
+	"sanctuary",
+	"animal",
+	"horde",
+] as const;
 
 /** One of the things that can be felt on a floor. */
 export type Foreboding = (typeof FOREBODINGS)[number];
@@ -37,7 +44,7 @@ function isCalling(rooms: ReadonlyArray<Room>): boolean {
  * floor alone, since every hall has one each day.
  */
 export function forebodingOn(
-	{ deepest, economy }: Pick<Progress, "deepest" | "economy">,
+	{ deepest, economy, mounts }: Pick<Progress, "deepest" | "economy" | "mounts">,
 	{ floor, rooms }: { floor: number; rooms: ReadonlyArray<Room> },
 ): Foreboding | null {
 	let told = economy.stirrings.filter((one) => one.floor === floor && one.isKnown);
@@ -47,6 +54,7 @@ export function forebodingOn(
 		wanderer: () => holds(rooms, ({ species }) => isWanderer(species)),
 		outbreak: () => isOutbreakHere(rooms),
 		sanctuary: () => isCalling(rooms),
+		animal: () => mounts.waiting.some((one) => one.floor === floor),
 		horde: () => floor > deepest && rooms.some(({ horde }) => horde !== undefined),
 	};
 	return FOREBODINGS.find((one) => isHere[one]() && !isTold(one)) ?? null;

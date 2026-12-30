@@ -26,7 +26,7 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 - **{{name cheats.lasting.life}}** heals you all the time. With **{{name cheats.lasting.stamina}}** nothing you do tires you, and **{{name cheats.lasting.mana}}** never runs out.
 - **{{name cheats.lasting.rare}}**, with all they leave: see [[Finding loot]].
 - **{{name cheats.lasting.passages}}** opens the passage of each floor, even where you have never been: see [[Floors]]. Turn it off and only the ones you have crossed stay open.
-- **{{name cheats.lasting.mount}}** lends you a capybara in the dungeon. You get on and off with the dodge button, standing still and with no enemies awake nearby. Running and dodging use up its bar, and yours is left for attacks. While you ride you cannot raise your shield: it stays on your back and stops some hits from behind. You have no charged blow either, nor the last one of a [[Combos|chain]]. Each hit that reaches you takes one of its hearts, and with the last one it runs away until the next place without fights.
+- **{{name cheats.lasting.mount}}** gives you the capybara from the start: see [[Riding]].
 - **{{name cheats.purse.title}}**: coins and crystals by the thousand, the ten thousand or the hundred thousand, and [[Gems|gems]] by one, ten or a hundred.
 - **{{name cheats.floor.title}}**, whichever you want.
 - **{{name cheats.bestiary}}** fills in the [[Bestiary|bestiary]]: every creature, with its weaknesses and where to hit it on any floor, and the [[Veterans]] that wait below, deep into the Abyss. Creatures the game gets later show up too.

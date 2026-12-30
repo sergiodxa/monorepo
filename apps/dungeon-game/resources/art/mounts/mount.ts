@@ -25,6 +25,8 @@ export interface Moment {
 	/** Which pair of legs is ahead: 0 and 1, or 2 and 3 for the other. */
 	turn: number;
 	isMoving: boolean;
+	/** Whether nobody rides it yet, so its back has no cloth. */
+	isWild?: boolean;
 }
 
 /** Where the moments of each gait are in the drawings of a mount. */

@@ -20,6 +20,7 @@ export default {
 		wanderer: "Las paredes tienen marcas frescas, de algo demasiado grande para estas salas.",
 		outbreak: "De todos lados llega el mismo olor.",
 		sanctuary: "El aire tiembla, y no hay viento.",
+		animal: "Se oye un animal chico que respira rápido, asustado.",
 		horde: "Algo rasca debajo del piso. Suena como muchas manos.",
 	},
 	/** The name over the bar of what is left of a horde. */

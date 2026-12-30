@@ -24,6 +24,7 @@ import { noJobs } from "./jobs";
 import { newLibrary } from "./library";
 import { noMagic } from "./magic/progress";
 import { newMarket } from "./market";
+import { noMounts } from "./mounts/state";
 import { newNeighborhood } from "./neighborhood/state";
 import { noNotices } from "./notices";
 import { noAttributes } from "./progress";
@@ -125,6 +126,7 @@ export function newProgress({
 		library: newLibrary(),
 		growth: newGrowth(),
 		cheats: noCheats(),
+		mounts: noMounts(),
 		knowsGems: false,
 		strayPieces: 0,
 		settled: null,

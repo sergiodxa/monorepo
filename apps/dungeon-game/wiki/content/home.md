@@ -39,7 +39,7 @@ Everybody else is in [[People of the town]].
 
 ## By subject
 
-- **Fighting:** [[Combos]], [[Surprise attacks]], [[How enemies live]], [[Wounds]], [[Rooms and traps]].
+- **Fighting:** [[Combos]], [[Riding]], [[Surprise attacks]], [[How enemies live]], [[Wounds]], [[Rooms and traps]].
 - **What a hit leaves:** [[Fire]], [[Poison]], [[Slowness]], [[Stun]].
 - **Equipment:** [[Armor]], [[Shield]], [[Rings and amulets]], [[Materials]], [[Rarity]], [[Properties]], [[Wear and repairs]], [[Named pieces]].
 - **Loot:** [[Finding loot]], [[Crystals]], [[Monster parts]], [[Bags]], [[Chests]].

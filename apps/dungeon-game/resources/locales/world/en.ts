@@ -20,6 +20,7 @@ export default {
 		wanderer: "The walls have fresh marks, from something far too big for these rooms.",
 		outbreak: "The same smell comes from every side.",
 		sanctuary: "The air trembles, and there is no wind.",
+		animal: "A small animal is breathing fast somewhere, scared.",
 		horde: "Something scratches under the floor. It sounds like a lot of hands.",
 	},
 	/** The name over the bar of what is left of a horde. */

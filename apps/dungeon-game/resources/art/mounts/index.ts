@@ -12,9 +12,10 @@ import type { View } from "../hero";
 import type { Drawing } from "../item";
 import type { Grid } from "../sprite";
 
-import { Figure } from "../creatures/figure";
+import { Figure, MARGIN } from "../creatures/figure";
+import { enlarge } from "../sprite";
 
-import type { MountLook } from "./mount";
+import type { Moment, MountLook } from "./mount";
 
 import { CAPYBARA } from "./capybara";
 import { FRAME, MOMENTS } from "./mount";
@@ -34,14 +35,28 @@ const LEGS = 3;
 /** The layers of an animal. */
 export type MountLayer = "behind" | "front";
 
+/** Both layers of an animal, from a side at a moment. */
+function layersOf(kind: MountId, view: View, moment: Moment): Readonly<Record<MountLayer, Figure>> {
+	let behind = new Figure(FRAME.width, FRAME.height);
+	let front = new Figure(FRAME.width, FRAME.height);
+	MOUNT_LOOKS[kind].draw(view, moment, behind, front);
+	return { behind, front };
+}
+
 /** The grid of a layer of an animal, from a side at one of {@link MOMENTS}. */
 export function mountGrid(kind: MountId, layer: MountLayer, view: View, moment: number): string[] {
-	let layers = {
-		behind: new Figure(FRAME.width, FRAME.height),
-		front: new Figure(FRAME.width, FRAME.height),
-	};
-	MOUNT_LOOKS[kind].draw(view, MOMENTS[moment]!, layers.behind, layers.front);
-	return layers[layer].grid();
+	return layersOf(kind, view, MOMENTS[moment]!)[layer].grid();
+}
+
+/** The columns of the frame an animal stands in at rest, which its shadow is as wide as. */
+const WILD = { from: 6, to: 46 } as const;
+
+/** An animal nobody rides yet, from its right side at rest, with nothing on its back. */
+export function wildDrawing(kind: MountId): Drawing {
+	let { behind } = layersOf(kind, "side", { ...MOMENTS[0]!, isWild: true });
+	let rows = behind.grid().slice(0, MARGIN + FRAME.y);
+	let grid = enlarge(rows.map((row) => row.slice(MARGIN + WILD.from, MARGIN + WILD.to)));
+	return { detail: 2, grid, palette: MOUNT_LOOKS[kind].palette };
 }
 
 /** The face of an animal, for a button. */

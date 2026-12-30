@@ -24,6 +24,7 @@ import * as life from "~/app/services/game/life/balance";
 import * as lords from "~/app/services/game/lords/balance";
 import * as magic from "~/app/services/game/magic/balance";
 import { SHAPES } from "~/app/services/game/magic/branches/index";
+import * as mounts from "~/app/services/game/mounts/balance";
 import * as neighborhood from "~/app/services/game/neighborhood/balance";
 import * as requests from "~/app/services/game/requests/balance";
 import { RIVALS } from "~/app/services/game/rivals/balance";
@@ -62,6 +63,7 @@ const NUMBERS = {
 	veterans: VETERANS,
 	neighborhood,
 	requests,
+	mounts,
 	world,
 	weapons: { AILMENTS, HEAVY, HITS, MOVES, NOISE, SHOTS },
 	styles: Object.fromEntries(NEW_STYLES.map((id) => [id, STYLES[id].numbers ?? {}])),

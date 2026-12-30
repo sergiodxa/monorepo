@@ -35,6 +35,7 @@ import type { SentBack } from "./magic/branches/protection/fight";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Mount } from "./mounts/riding";
+import type { MountProgress } from "./mounts/state";
 import type { Feats } from "./named/feats";
 import type { TownSaying } from "./neighborhood/sayings";
 import type { KeepsakeHunt, NeighborhoodProgress, PlaceId } from "./neighborhood/state";
@@ -1169,6 +1170,8 @@ export interface Progress {
 	growth: GrowthProgress;
 	/** The cheats in use, and whether any ever was. */
 	cheats: CheatProgress;
+	/** The animals that trust the character, and where the next one waits. */
+	mounts: MountProgress;
 	/** Whether the smith already told the character what the gems are for. */
 	knowsGems: boolean;
 	/** The pieces of the sets of other gods found since the last one of their own. */
@@ -1205,6 +1208,7 @@ export interface GameEvent extends Vector {
 		| "dodge"
 		/** The character got on the animal or off it, a hit scared it, it ran away or came back, or its bar ran out. */
 		| "mounted"
+		| "mount-found"
 		| "dismounted"
 		| "mount-hurt"
 		| "mount-fled"

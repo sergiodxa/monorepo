@@ -47,6 +47,7 @@ Cuando llegás a un piso, una frase después de su nombre te avisa si hay algo f
 | Las paredes tienen marcas frescas     | Alguno de los [[Errantes]]                      |
 | De todos lados llega el mismo olor    | Un brote: mirá [[Brotes]]                       |
 | El aire tiembla sin viento            | Un santuario: mirá [[Señores de los elementos]] |
+| Un animal chico respira rápido        | Un carpincho asustado: mirá [[Montar]]          |
 | Algo rasca debajo del piso            | Una horda en su salón: mirá [[Salas y trampas]] |
 
 - Lo sentís una vez en cada piso de un viaje. Si hay más de una cosa, sentís la primera de la tabla.

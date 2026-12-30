@@ -104,7 +104,7 @@ function drawSide(moment: Moment, figure: Figure, y: number): void {
 		mark(["xx", "wx"], x, top - 2.6),
 		mark(["dddd"], x + 3, top + 1.8),
 	);
-	cloth(figure, [23.6, y - 5.2], 6.6, 5.8);
+	if (moment.isWild !== true) cloth(figure, [23.6, y - 5.2], 6.6, 5.8);
 }
 
 /** The animal from the front, whose head hides the lap of its rider. */

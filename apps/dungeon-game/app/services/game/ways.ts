@@ -62,6 +62,7 @@ import { createHomeOf, createVisitRoom, hasVisitRoom, stageOf } from "./homes";
 import { placeLife } from "./life/placing";
 import { scarceFor } from "./life/wild";
 import { settleLuck } from "./luck";
+import { placeAnimal } from "./mounts/finding";
 import { restoreMount } from "./mounts/riding";
 import { isFeast } from "./neighborhood/feast";
 import { tellPlaces } from "./neighborhood/places";
@@ -252,6 +253,7 @@ export class Ways {
 		let scarce = scarceFor(game.progress);
 		placeLife(game.seed, game.progress, { floor, rooms, scarce });
 		placeOthers(game.seed, game.progress, { floor, rooms });
+		placeAnimal(game.seed, game.progress, { floor, rooms });
 		this.#floors.set(floor, { day: game.progress.day, rooms, isLively: true, scarce });
 		return rooms;
 	}

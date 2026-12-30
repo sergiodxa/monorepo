@@ -26,7 +26,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 - **{{name cheats.lasting.life}}** te cura todo el tiempo. Con **{{name cheats.lasting.stamina}}** nada de lo que hacés te cansa, y **{{name cheats.lasting.mana}}** no se acaba nunca.
 - **{{name cheats.lasting.rare}}**: todos son de otro color, con lo que eso deja. Mirá [[Cómo conseguir botín]].
 - **{{name cheats.lasting.passages}}** abre el pasaje de cada piso, aunque nunca hayas estado ahí: mirá [[Pisos]]. Si lo apagás, quedan abiertos solo los que cruzaste.
-- **{{name cheats.lasting.mount}}** te presta un carpincho en la mazmorra. Te subís y te bajás con el botón de esquivar, sin moverte y sin enemigos despiertos cerca. Correr y esquivar gastan su barra, y la tuya queda para atacar. Montado no podés levantar el escudo: queda en tu espalda y frena algunos golpes de atrás. Tampoco tenés el golpe cargado ni el último de una [[Combos|cadena]]. Cada golpe que te llega le saca un corazón, y con el último se escapa hasta el próximo lugar sin peleas.
+- **{{name cheats.lasting.mount}}** te da el carpincho desde el principio: mirá [[Montar]].
 - **{{name cheats.purse.title}}**: las monedas y los cristales, de a mil, de a diez mil o de a cien mil; las [[Gemas|gemas]], de a una, de a diez o de a cien.
 - **{{name cheats.floor.title}}**, el que quieras.
 - **{{name cheats.bestiary}}** llena el [[Bestiario|bestiario]]: todas las criaturas, con sus debilidades y dónde pegarles en cualquier piso, y los [[Veteranos]] que esperan más abajo, bien adentro del Abismo. Si después llegan criaturas nuevas al juego, también aparecen.

@@ -60,6 +60,7 @@ export default {
 		awaited: "Hablarle",
 		trace: "Mirar lo que dejaron",
 		hurt: "Acercarte",
+		animal: "Calmarlo",
 		circle: "Tocar el círculo",
 		feast: "Comer con todos",
 		"lair-door": "Tocar la puerta sellada",
@@ -72,6 +73,8 @@ export default {
 		safe: "Piso {$floor}. Acá hay calma, y hay gente.",
 		city: "Piso {$floor}. Una ciudad, con los faroles prendidos.",
 		boss: "En esta sala respira algo muy grande.",
+		mountFound:
+			"Siesta, el carpincho, confía en vos. Quieto y sin enemigos despiertos, el botón de esquivar te sube y te baja.",
 		mountFled: "Tu carpincho se asustó y se fue. Te espera en el próximo lugar sin peleas.",
 		mountBack: "Tu carpincho volvió.",
 		golden: "¡Un limo dorado! Cazalo antes de que se hunda.",

@@ -11,7 +11,9 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Podés andar por la mazmorra montando un carpincho. Tiene su propia barra para correr y esquivar, así la tuya queda para atacar. Es una primera versión para probar: por ahora solo aparece con un truco, y como los otros que cambian el juego, marca la partida. Mirá [[Trucos]].
+- Desde el piso {{mounts.MET_FROM}}, un carpincho asustado espera en una sala tranquila. Calmalo y te lleva: corrés más rápido y recibe los golpes por vos, hasta que se asusta y se va. Siempre vuelve. A cambio no tenés ataques cargados, ni el último golpe de una cadena, ni el escudo adelante. Mirá [[Montar]].
+
+Las partidas que ya empezaste también lo pueden encontrar, en su próximo viaje.
 
 ## 30 de diciembre de 2026, una bolsa más liviana
 

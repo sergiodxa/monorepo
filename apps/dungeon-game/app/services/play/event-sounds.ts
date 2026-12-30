@@ -63,6 +63,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	dismounted: ["step", 0.4],
 	"mount-fled": ["invisibility-impact", 0.5],
 	"mount-back": ["ready", 0.5],
+	"mount-found": ["ready", 0.6],
 	"mount-tired": ["tired", 0.4],
 	hit: ["hit", 0.6],
 	stopped: ["armor", 0.5],

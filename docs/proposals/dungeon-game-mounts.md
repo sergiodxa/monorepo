@@ -257,9 +257,10 @@ What still needs an eye on each piece: the longest coats, seen from the front, a
 
 ## The parts to build
 
-**Built, to try**: the capybara of parts 1 to 5. The button gets the character on and off, the animal has its bar and its
+**Built, to try**: the capybara of parts 1 to 5, and finding it, from part 7. The button gets the character on and off, the animal has its bar and its
 hearts, it runs away and comes back, and the line of the status, the button of a phone and the drawing are in. It is
-only given by a switch of the cheats, "Capybara to ride", until it can be found in the dungeon. A rider
+found scared in a quiet room of every common floor from the fourth on, until the character calms it, and it is always the
+one that comes along after. The floor says there is one when it is reached. A switch of the cheats, "Capybara to ride", gives it from the start. A rider
 strikes without charged hits or the last blow of a chain, has the shield on the back, and is heard from further.
 Each weapon, spell, potion and way between rooms has been tried from the saddle. The measures come next.
 

@@ -42,6 +42,7 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	trace: "use",
 	hurt: "talk",
 	keepsake: "use",
+	animal: "use",
 	feast: "use",
 	circle: "use",
 	"lair-door": "use",
@@ -131,6 +132,8 @@ export function worldNotice(
 			let left = sealsLeft(engine.seed, engine.progress.world);
 			return (t) => t("story.lair.lair-shut", { left });
 		}
+		case "mount-found":
+			return (t) => t("story.notices.mountFound");
 		case "mount-fled":
 			return (t) => t("story.notices.mountFled");
 		case "mount-back":

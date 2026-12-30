@@ -35,8 +35,8 @@ export interface Mount {
 export type SavedMount = Pick<Mount, "isRidden" | "vigor" | "hearts" | "hasFled">;
 
 /** The animal that comes along with a playthrough, or null without one. */
-export function mountOf({ cheats }: Pick<Progress, "cheats">): MountId | null {
-	return cheats.mount ? "capybara" : null;
+export function mountOf({ cheats, mounts }: Pick<Progress, "cheats" | "mounts">): MountId | null {
+	return mounts.found.at(-1) ?? (cheats.mount ? "capybara" : null);
 }
 
 /** A rested animal, waiting to be called. */
