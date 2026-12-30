@@ -592,6 +592,8 @@ The feats of each god:
 | Chakram     | 3    | A stronger throw               |
 
 - A short weapon beside another weapon adds its strikes to the chain, making it longer.
+- The finishers of the long sword, scepter, heavy sword, staff and hammer have a movement of their own: the weapon goes
+  back, passes through its cut and stays at the end of it. Thrusts, punches and shots are too quick for it to be seen.
 
 #### The link after a finisher
 
@@ -1888,6 +1890,10 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - Whoever is made of stone, metal, crystal or marble cracks as its life goes down: at three quarters, at half and at one
   quarter. From half on, what it has inside shines through: the fire of Talos or a golem, the crystal of a guardian.
   Flesh never cracks. It says how a fight goes on the body itself, for common golems and machines too.
+- Those who guard stairs show the whole of a blow: they gather it, give it their strength as the signal ends, swing it,
+  put their weight on it and come back from it. The ones that charge run on their legs. More frames never change when
+  a blow lands, how far it reaches or how it is signaled. The Hydra keeps the frames she had: more could not be told
+  apart, and hers cost the most to draw.
 - Bosses return after 5 days. From then on the seed and the day it last fell decide whether its second
   half is that one or a fiercer one, as the Minotaur's axe without rest. An adventurer in town tells which.
   Bosses of the Abyss follow the same rule on each floor.

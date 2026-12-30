@@ -20,7 +20,7 @@ Every hit you land makes the next one {{percent fight.COMBO.bonus}} stronger, up
 
 ## The chain of a weapon
 
-A weapon has its own chain of hits, and the last one is the strongest. To follow with the next hit, press again within {{fight.CHAIN_WINDOW}} seconds. After the last one there is a short pause, which is when enemies answer: roll, stop one hit earlier, or link something to it.
+A weapon has its own chain of hits, and the last one is the strongest. With long and heavy swords, scepters, staffs and hammers you can see it coming: the weapon goes back before a wider blow. To follow with the next hit, press again within {{fight.CHAIN_WINDOW}} seconds. After the last one there is a short pause, which is when enemies answer: roll, stop one hit earlier, or link something to it.
 
 With two weapons, one hand can start before the other ends, so a pair builds a combo faster than anything else.
 

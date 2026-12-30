@@ -44,6 +44,14 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Cuando alguien habla, al lado del texto está su cara, igual que en el juego: la gente del pueblo, quienes salen a la aventura, quienes comercian o te cuentan algo bajo tierra, y Noa. En una conversación también está la tuya, con lo que llevás en la cabeza.
+## 30 de diciembre de 2026, cómo se mueve un golpe
+
+**Cambió**
+
+- Los jefes que cuidan las escaleras muestran cada golpe entero: toman impulso, pegan y se recuperan. Antes el golpe caía cuando todavía tenían el brazo en alto. Los que te embisten ahora corren con las patas, en vez de deslizarse.
+- El último golpe de una [[Combos|cadena]] se mueve a su manera con la espada larga, el cetro, el mandoble, el báculo y el martillo: el arma va hacia atrás, corta bien abierto y se frena.
+
+Los ataques duran lo mismo que antes, llegan igual de lejos y lastiman lo mismo, y avisan igual.
 
 ## 30 de diciembre de 2026, el botín en tus manos
 

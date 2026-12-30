@@ -20,7 +20,7 @@ Cada golpe que acertás hace que el siguiente sea {{percent fight.COMBO.bonus}} 
 
 ## La cadena de un arma
 
-Cada arma tiene su propia cadena de golpes, y el último es el más fuerte. Para seguir con el próximo golpe, apretá de nuevo antes de {{fight.CHAIN_WINDOW}} segundos. Después del último hay una pausa corta, que es cuando te contestan: rodá, frená un golpe antes, o enlazá algo.
+Cada arma tiene su propia cadena de golpes, y el último es el más fuerte. Con la espada larga, el mandoble, el cetro, el báculo y el martillo se nota cuál es: el arma va hacia atrás antes de un golpe más abierto. Para seguir con el próximo golpe, apretá de nuevo antes de {{fight.CHAIN_WINDOW}} segundos. Después del último hay una pausa corta, que es cuando te contestan: rodá, frená un golpe antes, o enlazá algo.
 
 Con dos armas, una mano puede empezar antes de que termine la otra, así que un par arma el combo más rápido que cualquier otra cosa.
 

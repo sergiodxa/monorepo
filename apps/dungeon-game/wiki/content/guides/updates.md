@@ -44,6 +44,14 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - When somebody speaks, their face is beside the words, just as they look in the game: the people of the town, the adventurers, whoever trades or tells you something below ground, and Noa. In a conversation yours is there too, with what you wear on your head.
+## 30 December 2026, how a blow moves
+
+**Changed**
+
+- The bosses that guard the stairs show the whole of each blow: they draw back, strike and recover. A blow used to land with their arm still in the air. The ones that charge at you run on their legs now, instead of sliding.
+- The last hit of a [[Combos|chain]] moves in its own way with a long sword, a scepter, a heavy sword, a staff or a hammer: the weapon goes back, cuts wide and stops.
+
+Attacks take as long as before, reach as far and hurt as much, and their warnings are the same.
 
 ## 30 December 2026, loot in your hands
 
