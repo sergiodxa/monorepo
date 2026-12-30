@@ -68,6 +68,38 @@ function hearFingers(play: Play, signal: AbortSignal): void {
 	);
 }
 
+/**
+ * Changes to the finger as the device in use when one lands. The rows of a menu grow with it, so another
+ * button can be under the finger when it lifts: the click goes to the one it landed on.
+ */
+function hearDevice(play: Play, signal: AbortSignal): void {
+	let landed: HTMLButtonElement | null = null;
+	window.addEventListener(
+		"pointerdown",
+		({ pointerType, target }) => {
+			landed = null;
+			if (pointerType !== "touch") return;
+			let isNew = play.input.device !== "touch";
+			play.useDevice("touch");
+			if (isNew && target instanceof Element) landed = target.closest("button");
+		},
+		{ signal },
+	);
+	window.addEventListener(
+		"click",
+		(event) => {
+			let button = landed;
+			landed = null;
+			if (button === null || !button.isConnected) return;
+			if (event.target instanceof Node && button.contains(event.target)) return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			button.click();
+		},
+		{ signal, capture: true },
+	);
+}
+
 /** Listens for as long as the page has the game. */
 export function listen(play: Play, signal: AbortSignal): void {
 	let { input, screens, sounds } = play;
@@ -81,13 +113,7 @@ export function listen(play: Play, signal: AbortSignal): void {
 	] as const) {
 		window.addEventListener(press, unlock, { signal });
 	}
-	window.addEventListener(
-		"pointerdown",
-		({ pointerType }) => {
-			if (pointerType === "touch") play.useDevice("touch");
-		},
-		{ signal },
-	);
+	hearDevice(play, signal);
 	window.addEventListener(
 		"keydown",
 		(event) => {
