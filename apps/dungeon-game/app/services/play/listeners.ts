@@ -22,8 +22,8 @@ function isWriting({ target }: KeyboardEvent): boolean {
 }
 
 /**
- * Gives the game its keys, leaving the browser's shortcuts and the open menu alone. Enter presses once
- * each time it goes down, so holding it stops at the screen it opened.
+ * Gives the game its keys, leaving the browser's shortcuts and the open menu alone. Enter and the
+ * space bar press once each time they go down, so holding one stops at the screen it opened.
  */
 function onKeyDown(event: KeyboardEvent, play: Play): void {
 	let { input, screens } = play;
@@ -33,7 +33,7 @@ function onKeyDown(event: KeyboardEvent, play: Play): void {
 		if (!isWriting(event)) play.useDevice("keyboard");
 		if (dialog.id === TITLE_ID && !event.repeat) play.desk.hear(pressOfKey(event.key));
 		let isBack = screens.isWayBack(dialog, event.code);
-		let isHeld = event.repeat && event.key === "Enter";
+		let isHeld = event.repeat && !isWriting(event) && [" ", "Enter"].includes(event.key);
 		let isUsed = !isWriting(event) && screens.holdByKey(dialog, event.code, event.repeat);
 		if (isHeld || isBack || isUsed || steerMenuWithKey(dialog, event.code)) event.preventDefault();
 		if (isBack && !event.repeat) screens.retreat(dialog);

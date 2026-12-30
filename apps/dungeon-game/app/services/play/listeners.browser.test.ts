@@ -1,6 +1,6 @@
 /**
  * The first touch of whoever was on the keys: the menu grows under the finger, and the button it landed on
- * is still the one that is pressed.
+ * is still the one that is pressed. A key still held from before a menu opened chooses nothing in it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -35,7 +35,8 @@ beforeEach(() => {
 	pressed = [];
 	input = { device: "keyboard" };
 	let useDevice = (device: string) => (input.device = device);
-	let play = { input, screens: {}, sounds: { unlock: vi.fn() }, useDevice };
+	let screens = { isWayBack: () => false, holdByKey: () => false };
+	let play = { input, screens, sounds: { unlock: vi.fn() }, useDevice };
 	listen(play as unknown as Play, page.signal);
 });
 
@@ -57,3 +58,20 @@ test("a touch that lifts where it landed presses once, and later ones are left a
 	touch(cheats, options);
 	expect(pressed).toEqual(["cheats", "options"]);
 });
+
+test.each([" ", "Enter"])(
+	"a %j still held from before a menu opened presses nothing in it",
+	(key) => {
+		let dialog = document.createElement("dialog");
+		dialog.appendChild(addButton("leave"));
+		document.body.appendChild(dialog);
+		dialog.showModal();
+		let press = (repeat: boolean): boolean => {
+			let event = new KeyboardEvent("keydown", { key, repeat, bubbles: true, cancelable: true });
+			document.activeElement!.dispatchEvent(event);
+			return event.defaultPrevented;
+		};
+		expect(press(true)).toBe(true);
+		expect(press(false)).toBe(false);
+	},
+);
