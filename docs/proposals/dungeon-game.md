@@ -81,6 +81,12 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
   floor says where the character is. The drawing of the floor stays, a little darker, and warnings, foes and loot stand
   out as much as over the floor without color. Safe zones, cities, courts, sanctuaries and the halls of the hordes keep
   the plain floor.
+- Each style has three grounds that take turns from room to room: its usual floor and two more, with less than half of
+  the color of the style, such as planks in the mine or furrows in the garden. Paths worn by many steps join the doors
+  of a room, and patches of another ground show by its walls, away from where people fight. All of them have four close
+  tones, so the eye finds first whatever stands on them. They are only drawn, never look like water, ice, a trap or a
+  warning, and follow a room of any shape. They come from a random stream of their own, so a room always looks the same
+  and playthroughs already begun have them too. A room with scenery of its own (`adorned`) keeps the ground it brings.
 - The game fills the whole window, whatever its shape.
 - Menus are part of the game: drawn letters, drawn windows and a pointer beside the choice.
 

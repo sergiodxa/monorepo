@@ -7,6 +7,18 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, el suelo que pisás
+
+**Nuevo**
+
+- Las salas de cada parte de la mazmorra ya no tienen todas el mismo suelo. Hay tres por aspecto y se turnan de sala en sala: piedra redonda o losas rotas en las primeras cuevas, surcos en el jardín, madera en el castillo, placas de hierro en la forja. Mirá [[Pisos]].
+- Entre las puertas hay caminos gastados por los que pasaron antes, y cerca de las paredes asoma otro suelo.
+
+**Cambió**
+
+- Los suelos tienen menos ruido, así ves primero a los enemigos, el botín y los avisos de un golpe. Caminos y suelos son solo dibujo: no te frenan ni esconden nada. La partida que ya empezaste también los tiene.
+- El azul de las ruinas, del laberinto y del hielo es más gris, así no parece agua.
+
 ## 30 de diciembre de 2026, una vitrina para tus mejores piezas
 
 **Nuevo**

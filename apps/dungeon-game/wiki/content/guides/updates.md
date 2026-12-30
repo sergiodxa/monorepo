@@ -7,6 +7,18 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, the ground you walk on
+
+**New**
+
+- The rooms of each part of the dungeon no longer share one floor. Each look has three, which take turns from room to room: round stones or broken slabs in the first caves, furrows in the garden, wood in the castle, iron plates in the forge. See [[Floors]].
+- There are paths between the doors, worn by those who came before, and another ground shows near the walls.
+
+**Changed**
+
+- Floors have less noise in them, so you see enemies, loot and the warnings of a hit first. Paths and grounds are only a drawing: they never slow you down or hide anything. The game you have begun has them too.
+- The blue of the ruins, the labyrinth and the ice is grayer, so it does not look like water.
+
 ## 30 December 2026, a showcase for your best pieces
 
 **New**
