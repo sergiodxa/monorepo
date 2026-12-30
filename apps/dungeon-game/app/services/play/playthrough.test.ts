@@ -42,8 +42,15 @@ function pageBelow({ hardcore = false } = {}) {
 	});
 	playthrough.engine = engine;
 	let play = vi.fn();
-	let page = { engine, playthrough, sounds: { play }, update: async () => {} } as unknown as Play;
-	return { engine, page, playthrough, play };
+	let ask = vi.fn();
+	let page = {
+		engine,
+		playthrough,
+		keeping: { ask },
+		sounds: { play },
+		update: async () => {},
+	} as unknown as Play;
+	return { ask, engine, page, playthrough, play };
 }
 
 /** Has the character fall where they are. */
@@ -105,10 +112,11 @@ describe("a playthrough saved on a floor", () => {
 
 describe("asking for a save in the pause", () => {
 	test("says that it was saved, or what has to end first", async () => {
-		let { engine, page, play } = pageBelow();
+		let { ask, engine, page, play } = pageBelow();
 		let saving = new Saving(page);
 		await saving.ask();
 		expect(saving.said).toBe("done");
+		expect(ask).toHaveBeenCalledOnce();
 		expect(play).not.toHaveBeenCalled();
 
 		engine.room.foes = [createFoe(1, "skeleton", { x: 200, y: 120 })];
