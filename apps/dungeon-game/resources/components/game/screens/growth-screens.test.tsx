@@ -145,6 +145,7 @@ test.each(LANGUAGES)("a unique skill says what was done to earn it, in %s", asyn
 		let learned = await read(<GrowthSheet id="w" t={translate} progress={progress} />);
 
 		for (let { words } of [choice, learned]) {
+			expect(words).not.toMatch(/growth\.|\{\$/);
 			for (let other of UNIQUE_SKILLS) {
 				let line = translate(`growth.earned.${other}`);
 				if (other === skill) expect(words).toContain(line);
