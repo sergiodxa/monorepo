@@ -14,19 +14,18 @@ import { isEquipment, isStack } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
-import { iconFor } from "../items";
+import { iconFor, kindOf } from "../items";
 
 import type { Brush, Scene } from "./scene";
 
 import { castShadow } from "./brush";
 
-/** A name for everything that is drawn like an item, so each picture is made once. */
+/** A name for everything that is drawn like an item, so each picture is made once; a piece with a name has one of its own. */
 export function nameOf(item: Item): string {
 	if (isStack(item)) return item.id;
 	if (item.type === "grimoire") return `grimoire-${SPELLBOOK[item.spell].element}`;
-	if (item.type === "accessory") return item.shape;
-	let kind = item.type === "weapon" ? item.weapon : item.type;
-	return `${kind}-${item.type === "armor" ? item.slot : ""}-${item.material}`;
+	let material = item.type === "accessory" ? "" : item.material;
+	return `${kindOf(item)}-${material}-${item.unique ?? ""}`;
 }
 
 /** The rays behind a piece that luck made better: how many, their near and far ends in units, and the turns they make in a second. */

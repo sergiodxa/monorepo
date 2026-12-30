@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, cada pieza con su dibujo
+
+**Arreglado**
+
+- Las piezas que están en el piso muestran su propio dibujo. Por ejemplo, un anillo que encontrabas después de uno de un conjunto podía verse igual que ese, y un libro como un orbe. En la bolsa siempre se vieron bien.
+
 ## 30 de diciembre de 2026, tesoros más raros
 
 **Cambió**

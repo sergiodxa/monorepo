@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, every piece with its own drawing
+
+**Fixed**
+
+- Pieces on the floor show their own drawing. A ring found after one of a set, for example, could be drawn as that one, and a book as an orb. The bag always showed the right one.
+
 ## 30 December 2026, rarer treasures
 
 **Changed**
