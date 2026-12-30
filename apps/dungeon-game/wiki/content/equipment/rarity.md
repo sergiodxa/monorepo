@@ -24,9 +24,9 @@ The rarity of a piece says how many [[Properties]] it has and how much it is wor
 
 Legendary and mythic pieces have a name and a power of their own, and appear from floor {{fight.LOOT.named}}: see [[Named pieces]].
 
-A trophy never comes from luck: it is what a boss leaves once in a playthrough, for the last blow it asks for. The frame around a piece shows its rarity: a gem for each step up to mythic a pair of horns for a trophy and a chain for a piece of one of the [[Sets]], which only falls from the enemy it belongs to.
+A trophy never comes from luck: it is what a boss leaves once in a playthrough, for the last blow it asks for. The frame around a piece shows its rarity: a gem for each step up to mythic, a pair of horns for a trophy and a chain for a piece of one of the [[Sets]], which only falls from the enemy it belongs to.
 
-Mythic pieces, trophies and pieces of a set never break: a worn-out one stays, weaker, until you mend it.
+Mythic pieces never wear out. Trophies and pieces of a set do, but never break: a worn-out one stays, weaker, until you mend it.
 
 ## How often you find each one
 

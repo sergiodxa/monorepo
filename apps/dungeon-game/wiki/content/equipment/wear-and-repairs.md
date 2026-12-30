@@ -17,7 +17,7 @@ The corner of the screen shows everything you wear that wears out, each piece wi
 - **Shields**, with every hit they block. The stronger the hit, the more it costs them. A [[Well-timed block]] costs them nothing.
 - **Armor**, with every hit you take. The hits it stops wear it much more than those that go through it. [[Fire]] wears it too.
 
-Better materials last longer, and a [[Cestus]] or a [[Dagger]] lasts longer than a big weapon. Mythic pieces never break.
+Better materials last longer, and a [[Cestus]] or a [[Dagger]] lasts longer than a big weapon. Mythic pieces never wear out, so they have no bar.
 
 ## Mending
 

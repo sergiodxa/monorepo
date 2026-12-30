@@ -25,7 +25,7 @@ import { channelOf, isHeavy, ruleOf, twoHanderOf } from "~/app/services/game/gea
 import { gearWith } from "~/app/services/game/inventory";
 import {
 	compareItems,
-	isDurable,
+	wearsDown,
 	isEquipment,
 	isStack,
 	focusOf,
@@ -266,7 +266,7 @@ export function sheetOf(t: I18n["t"], gear: Gear, item: Item): ItemSheet {
 			: { id: item.rarity, name: t(`items.rarities.${item.rarity}`) },
 		facts: factsOf(t, item),
 		properties: propertiesOf(t, item),
-		condition: "condition" in item ? item.condition : null,
+		condition: wearsDown(item) ? item.condition : null,
 		...comparison(t, gear, item),
 	};
 }
@@ -316,7 +316,7 @@ function gemText(t: I18n["t"], progress: Progress, item: Item, pays: Dealer["pay
 
 /** Why an item sells for less than a new one: its wear now, or the one a mend still shows. */
 function wearText(t: I18n["t"], progress: Progress, item: Item, pays: Dealer["pays"]): string {
-	if (!isDurable(item)) return "";
+	if (!wearsDown(item)) return "";
 	let { condition, mendedFrom = 1 } = item;
 	let whole = pricesOf(progress, { ...item, condition: 1, mendedFrom: undefined })[pays];
 	if (condition < 1 && condition <= mendedFrom) {

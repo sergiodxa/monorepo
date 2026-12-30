@@ -1981,8 +1981,8 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - Equipment is generated, with ranks from common to mythic.
 - The deeper the floor, the fewer weak pieces and the more strong ones it gives, until only steel and
   orichalcum are left.
-- Every use wears equipment down, slowly. Worn-out equipment breaks and is lost, except trophies and mythic
-  items, which never break.
+- Every use wears equipment down, slowly. Worn-out equipment breaks and is lost, except trophies and
+  pieces of a set, which never break. Mythic items never wear at all and show no bar (Sergio's decision).
 - **Gems** raise the rarity of a piece the player already owns, up to epic and never to legendary or
   mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart
   from the crystals monsters leave, and improving a piece never fails.
@@ -1995,7 +1995,7 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 **Proposed**
 
 - Weapons wear when they hit, and shields and armor when they stop a hit. The game warns well before a break.
-- A fully worn mythic item loses part of its power until it is repaired.
+- A fully worn trophy or piece of a set loses part of its power until it is repaired.
 - The town's smith repairs equipment, and safe zones and floor cities do it at a higher price.
 - An armed monster drops what it visibly carries.
 - Parts are used in commissions and jobs, or sold.
@@ -2064,7 +2064,7 @@ What all sets share:
 
 - A set gives its power only when it is complete (Sergio's decision), and that power changes how the character plays.
 - "Set" is a rarity of its own, beside legendary and mythic, with its own color and mark (Sergio's decision). As a
-  mythic piece, one of a set never breaks and is never sold, so a set, once complete, is kept for good. A worn one
+  trophy, one of a set never breaks and is never sold, so a set, once complete, is kept for good. A worn one
   loses some strength until it is repaired.
 - "Trophy" is one too (Sergio's decision): what a boss leaves once in a playthrough for the last blow it asks for.
   It keeps its power and never breaks, as today, with a color and a mark of its own. The 11 of today stop being

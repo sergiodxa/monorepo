@@ -46,7 +46,7 @@ import { fundsOf, keep } from "./economy/state";
 import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, twoHanderOf } from "./gear";
 import { effectsOf } from "./growth/effects";
 import { displacedBy, findItem } from "./inventory";
-import { HANDS, isDurable, listPrice, mendPrice, mendTo, salePrice } from "./items";
+import { HANDS, isDurable, listPrice, mendPrice, mendTo, salePrice, wearsDown } from "./items";
 import { isPriceless, isWanted, stateOf } from "./prices";
 import { hasStanding, standingOf, surchargeOf } from "./reputation";
 import { SLOTS } from "./types";
@@ -132,7 +132,7 @@ function wornIn({ gear }: Progress, what: Slot | "all"): Durable[] {
 	let slots = what === "all" ? SLOTS : [what];
 	return slots.flatMap((slot) => {
 		let item = gear[slot];
-		return item !== null && isDurable(item) ? [item] : [];
+		return item !== null && wearsDown(item) ? [item] : [];
 	});
 }
 
@@ -166,7 +166,7 @@ export function repair(progress: Progress, what: Slot | "all", rate = 1): Trade 
 /** Mends one item, worn, in the bag or in the chest. Fails like {@link repair}. */
 export function repairItem(progress: Progress, id: string, rate = 1): Trade {
 	let item = findItem(progress, id)?.item;
-	if (item === undefined || !isDurable(item)) return failure(new TradeError("nothing"));
+	if (item === undefined || !wearsDown(item)) return failure(new TradeError("nothing"));
 	return mend(progress, [item], rate);
 }
 

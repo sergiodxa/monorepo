@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, las piezas míticas
+
+**Cambió**
+
+- Las piezas míticas no se gastan más, así que ya no tienen barra de desgaste ni hace falta repararlas. Las que tenías gastadas vuelven a toda su fuerza. Mirá [[Desgaste y reparaciones]].
+
 ## 29 de diciembre de 2026, los conjuntos por nombre
 
 **Cambió**

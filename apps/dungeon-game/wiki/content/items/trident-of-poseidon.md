@@ -34,6 +34,6 @@ Those who fight against many and want nobody close. End a chain in the middle of
 
 From floor {{fight.LOOT.named}} on, anywhere a piece can appear, though it is among the rarest things in the game. You can also get it for sure: the first time you beat the [[enemies/forerunner|forerunner]], on floor {{world.DEPTHS.last}}, you receive a mythic weapon you do not have yet, brand new, and it can be this one. See [[Named pieces]].
 
-It used to be a legendary spear. Whoever already had it has the mythic trident now, with the same properties and the same wear.
+It used to be a legendary spear. Whoever already had it has the mythic trident now, with the same properties.
 
 </spoiler>

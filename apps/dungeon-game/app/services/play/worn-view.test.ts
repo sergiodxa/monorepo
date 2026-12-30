@@ -47,6 +47,17 @@ test("the headpiece and the boots show how whole they are from the moment they a
 	expect(worn.filter(({ isAtRisk }) => isAtRisk).map(({ slot }) => slot)).toEqual(["feet"]);
 });
 
+test("a mythic piece shows no bar, and is never at risk", () => {
+	let body = { ...plainArmor("body", "iron", "body"), rarity: "mythic", condition: 0 } as const;
+	let shown = wornView({ ...startingGear(), body });
+	expect(shown.map(({ hasBar, slot }) => [slot, hasBar])).toEqual([
+		["left", true],
+		["right", true],
+		["body", false],
+	]);
+	expect(shown.some(({ isAtRisk }) => isAtRisk)).toBe(false);
+});
+
 test.each(["wide", "sideways", "upright"] as const)(
 	"five things fit on a screen held %s",
 	(shape) => {

@@ -688,19 +688,43 @@ describe("wear", () => {
 		);
 	});
 
-	test("a mythic piece never breaks, and is weaker until it is mended", () => {
+	/** What a piece in the hand is like after a hit with it, at the end of its condition. */
+	function hitWith(unique: UniqueId): Progress {
 		let progress = { ...readyProgress(), coins: 99_999 };
-		let hammer = pieceNamed("mjolnir");
-		progress.gear = { ...progress.gear, right: hammer as Progress["gear"]["right"], left: null };
-		let whole = powerOf(hammer);
+		progress.gear = {
+			...progress.gear,
+			right: pieceNamed(unique) as Progress["gear"]["right"],
+			left: null,
+		};
 		progress.gear.right!.condition = 0.0001;
 		let game = below(progress, [dummy(9)]);
 		game.strikeFoe(game.room.foes[0]!, { power: 1, direction: { x: 0, y: -1 } });
+		return progress;
+	}
 
+	test("a trophy never breaks, and is weaker until it is mended", () => {
+		let whole = powerOf(pieceNamed("nail"));
+		let progress = hitWith("nail");
 		expect(progress.gear.right).toMatchObject({ condition: 0 });
 		expect(powerOf(progress.gear.right!)).toBeCloseTo(whole * 0.6);
 		repair(progress, "right");
 		expect(powerOf(progress.gear.right!)).toBe(whole);
+	});
+
+	test("a mythic piece neither wears nor has anything to mend, and is always as strong", () => {
+		let hammer = pieceNamed("mjolnir");
+		let progress = hitWith("mjolnir");
+		expect(progress.gear.right).toMatchObject({ condition: 0.0001 });
+		expect(powerOf(progress.gear.right!)).toBe(powerOf(hammer));
+		expect(isFailure(repair(progress, "right"))).toBe(true);
+	});
+
+	test("a mythic piece is found whole", () => {
+		let found = Array.from({ length: 6000 }, (_, i) =>
+			makeEquipment(createRandom(9).derive(`whole-${i}`), `${i}`, { level: 90, luck: 9 }),
+		).filter((piece) => piece.rarity === "mythic" && piece.type !== "accessory");
+		expect(found.length).toBeGreaterThan(0);
+		for (let piece of found) expect(piece).toMatchObject({ condition: 1 });
 	});
 
 	test("the smith mends a piece in the bag too", () => {

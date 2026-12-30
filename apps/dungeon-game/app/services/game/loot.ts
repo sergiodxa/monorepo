@@ -306,7 +306,8 @@ function finish(
 	let properties = rollProperties(random, random.int(from, to), making, shape);
 	let made = { id, rarity, level: Math.max(1, making.level), properties, unique };
 	if (shape.type === "accessory") return { ...made, type: "accessory", shape: shape.shape };
-	let condition = making.isNew ? 1 : random.int(FOUND.from * 100, FOUND.to * 100) / 100;
+	let worn = making.isNew ? 1 : random.int(FOUND.from * 100, FOUND.to * 100) / 100;
+	let condition = rarity === "mythic" ? 1 : worn;
 	let found = weighted(random, materialWeights(materialsFor(shape), making.level));
 	let material = making.material ?? found;
 	if (shape.type === "weapon") {

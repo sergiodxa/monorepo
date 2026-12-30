@@ -64,6 +64,12 @@ test("weight, hands and properties are told, and never a number", () => {
 	expect(sheetOf(t, gear, createPart("wing", 4)).rarity).toBeNull();
 });
 
+test("the state of a mythic piece is not told, since it never changes", () => {
+	let sword = plainWeapon("sword", "steel", "long-sword");
+	expect(sheetOf(t, startingGear(), sword).condition).toBe(1);
+	expect(sheetOf(t, startingGear(), { ...sword, rarity: "mythic" }).condition).toBeNull();
+});
+
 describe("both prices of an item", () => {
 	let progress = readyProgress();
 	let whole = plainWeapon("sword", "steel", "long-sword");

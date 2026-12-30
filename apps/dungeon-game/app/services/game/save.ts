@@ -13,7 +13,7 @@ import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
 import type { SavedTrip } from "./trip/save";
-import type { Equipment, WeaponItem } from "./types";
+import type { Durable, Equipment, WeaponItem } from "./types";
 
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
@@ -104,24 +104,33 @@ function asTrophy<T extends Pick<Equipment, "before" | "rarity" | "unique">>(ite
 	return { ...item, ...before, rarity: "trophy" };
 }
 
+/** A piece as the game knows it now: a mythic one kept from when they wore down is whole again. */
+function asWhole<T extends Pick<Durable, "condition" | "rarity">>(item: T): T {
+	return item.rarity === "mythic" ? { ...item, condition: 1 } : item;
+}
+
 const WEAPON = s
 	.object({ ...WORN, type: s.literal("weapon"), weapon: s.enum_(WEAPON_KINDS) })
 	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material")
 	.transform(asToday)
-	.transform(asTrophy);
+	.transform(asTrophy)
+	.transform(asWhole);
 
 const SHIELD = s
 	.object({ ...WORN, type: s.literal("shield") })
-	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material")
+	.transform(asWhole);
 
 const FOCUS = s
 	.object({ ...WORN, type: s.literal("focus"), focus: s.enum_(FOCUS_KINDS) })
-	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material")
+	.transform(asWhole);
 
 const ARMOR = s
 	.object({ ...WORN, type: s.literal("armor"), slot: s.enum_(["head", "body", "feet"] as const) })
 	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material")
-	.transform(asTrophy);
+	.transform(asTrophy)
+	.transform(asWhole);
 
 const ACCESSORY = s
 	.object({

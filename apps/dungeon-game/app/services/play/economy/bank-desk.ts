@@ -28,7 +28,7 @@ import {
 import { buyHome, homePrice, nextHome } from "~/app/services/game/economy/home";
 import { fundsOf } from "~/app/services/game/economy/state";
 import { roomIn, takeItem } from "~/app/services/game/inventory";
-import { isDurable } from "~/app/services/game/items";
+import { wearsDown } from "~/app/services/game/items";
 import { buyOffer, stockToday } from "~/app/services/game/market";
 import { isPriceless, isTraded, pricesOf } from "~/app/services/game/prices";
 
@@ -94,7 +94,7 @@ function saleOffer(visitor: Visitor, item: Item): Dealing {
 			name,
 			price,
 			earns: true,
-			condition: isDurable(item) ? item.condition : undefined,
+			condition: wearsDown(item) ? item.condition : undefined,
 			prices,
 			note: `${qualityText(t, item)} ${note}`.trim(),
 		},

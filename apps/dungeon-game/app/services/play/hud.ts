@@ -641,14 +641,14 @@ function drawGear(
 	at: Vector,
 	time: number,
 ): void {
-	for (let { isAtRisk, item, slot, x } of wornView(progress.gear)) {
+	for (let { hasBar, isAtRisk, item, slot, x } of wornView(progress.gear)) {
 		let left = at.x + x;
 		if (item === null) paint(context, lostIn(progress.gear, slot), EMPTY, left, at.y);
 		else if (!isAtRisk || isBlinkOn(time)) {
 			let { grid, palette } = iconFor(item);
 			paint(context, grid, palette, left, at.y - 1);
 		}
-		drawWear(context, { x: left + WORN.icon, y: at.y - 1 }, item?.condition ?? 0);
+		if (hasBar) drawWear(context, { x: left + WORN.icon, y: at.y - 1 }, item?.condition ?? 0);
 	}
 }
 

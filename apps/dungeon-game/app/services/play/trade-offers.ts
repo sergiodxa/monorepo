@@ -40,7 +40,7 @@ import {
 } from "~/app/services/game/economy/outbreaks";
 import { fundsOf, keep } from "~/app/services/game/economy/state";
 import { GEAR_KINDS, MATERIALS } from "~/app/services/game/gear";
-import { isDurable } from "~/app/services/game/items";
+import { wearsDown } from "~/app/services/game/items";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "~/app/services/game/jobs";
 import {
 	buyBag,
@@ -489,8 +489,8 @@ function usedOffers(customer: Customer): Deal[] {
 /** Everything the character has that can be mended: what is worn, and what the bag has damaged. */
 function repairOffers(customer: Customer): Deal[] {
 	let { progress, priceRate, t } = customer;
-	let worn = SLOTS.flatMap((slot) => progress.gear[slot] ?? []).filter(isDurable);
-	let carried = progress.bag.items.filter(isDurable).filter(({ condition }) => condition < 1);
+	let worn = SLOTS.flatMap((slot) => progress.gear[slot] ?? []).filter(wearsDown);
+	let carried = progress.bag.items.filter(wearsDown).filter(({ condition }) => condition < 1);
 	let all = deal(
 		customer,
 		{
@@ -532,7 +532,7 @@ function stockOffers(customer: Customer, building: TradeId): Deal[] {
 				drawing: iconFor(item),
 				name,
 				price,
-				condition: isDurable(item) && item.condition < 1 ? item.condition : undefined,
+				condition: wearsDown(item) && item.condition < 1 ? item.condition : undefined,
 				prices,
 				note: isFound ? `${note} ${t("trade.offers.found")}` : note,
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.bought`),
@@ -620,7 +620,7 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 				name,
 				price,
 				earns: true,
-				condition: isDurable(item) ? item.condition : undefined,
+				condition: wearsDown(item) ? item.condition : undefined,
 				prices,
 				note: isPart ? "" : noteOf(t, sheetOf(t, progress.gear, item)),
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.sold`),

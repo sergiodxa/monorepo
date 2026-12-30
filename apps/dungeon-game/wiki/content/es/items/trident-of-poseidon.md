@@ -34,6 +34,6 @@ A quien pelea contra muchos y no quiere a nadie cerca. Terminá una cadena en me
 
 Desde el piso {{fight.LOOT.named}}, en cualquier lugar donde pueda aparecer una pieza, aunque está entre lo más raro del juego. También hay una manera segura: la primera vez que vencés a [[enemies/forerunner|quien espera]] en el piso {{world.DEPTHS.last}}, recibís un arma mítica que todavía no tenés, sin ningún desgaste, y puede ser esta. Mirá [[Piezas con nombre]].
 
-Antes era una lanza legendaria. Quien ya la tenía tiene ahora el tridente mítico, con las mismas propiedades y el mismo desgaste.
+Antes era una lanza legendaria. Quien ya la tenía tiene ahora el tridente mítico, con las mismas propiedades.
 
 </spoiler>

@@ -301,6 +301,7 @@ test("a Trident of Poseidon from when it was a legendary spear is the mythic one
 		...trident(id),
 		weapon: "trident",
 		rarity: "mythic",
+		condition: 1,
 		before: { rarity: "mythic", level: 12 },
 	});
 	let progress = {

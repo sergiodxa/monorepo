@@ -38,7 +38,7 @@ import {
 	FOCUS,
 	GRIMOIRES,
 	LEVEL_POWER,
-	MYTHIC_WORN,
+	LASTING_WORN,
 	PART_PRICES,
 	PRICE_SHARE,
 	RARITY,
@@ -235,7 +235,7 @@ export function isTrophy({ unique }: Pick<Equipment, "unique">): boolean {
 }
 
 /** The rarities of the pieces that stay, weaker, once they are fully worn, since nobody finds them twice. */
-const LASTING: ReadonlySet<Rarity> = new Set<Rarity>(["mythic", "trophy", "set"]);
+const LASTING: ReadonlySet<Rarity> = new Set<Rarity>(["trophy", "set"]);
 
 /** Whether a piece stays, weaker, once it is fully worn. */
 export function isLasting({ rarity }: Pick<Equipment, "rarity">): boolean {
@@ -268,9 +268,14 @@ export function isStack(item: Item): item is StackItem {
 	return item.type === "part" || item.type === "gem";
 }
 
-/** Whether something wears down with use. */
+/** Whether something is of a kind that wears down: a weapon, a shield, an object for spells or armor. */
 export function isDurable(item: Item): item is Durable {
 	return isEquipment(item) && item.type !== "accessory";
+}
+
+/** Whether something wears down with use, can be mended and shows how worn it is. A mythic piece is always whole. */
+export function wearsDown(item: Item): item is Durable {
+	return isDurable(item) && item.rarity !== "mythic";
 }
 
 /** Whether an item is a weapon that takes both hands. */
@@ -319,7 +324,7 @@ export function createGems(count = 1): GemItem {
 function strengthOf(item: Durable): number {
 	let made = 1 + (Math.max(1, item.level) - 1) * LEVEL_POWER;
 	if (!isLasting(item)) return made;
-	return made * (MYTHIC_WORN + (1 - MYTHIC_WORN) * item.condition);
+	return made * (LASTING_WORN + (1 - LASTING_WORN) * item.condition);
 }
 
 /** How hard a weapon hits, against the starting sword, before attributes; anything else hits for zero. */

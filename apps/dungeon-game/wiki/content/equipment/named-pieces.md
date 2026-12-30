@@ -21,7 +21,7 @@ Each one has a page with its name.
 
 <spoiler title="Mythic pieces">
 
-They never break: a mythic weapon worn to the end still hits with {{percent fight.MYTHIC_WORN}} of its power.
+They never wear out or break, so they have no bar and need no mending.
 
 {{table mythic}}
 
@@ -35,7 +35,7 @@ Each one has a page with its name.
 
 Each of the bosses that guard the stairs keeps a piece of its own, and leaves it once in each game: when the last blow of the fight is the one it asks for. It can be on any visit, and it comes besides what the boss always leaves. The adventurers in the streets of the [[The town|town]] hint at the blow of the bosses you have reached.
 
-They never break either: like a mythic piece, a worn one only gets weaker.
+They never break either, but they do wear: a weapon worn to the end still hits with {{percent fight.LASTING_WORN}} of its power.
 
 <spoiler title="The trophies">
 

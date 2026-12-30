@@ -9,7 +9,7 @@
 import type { Durable, Gear, Slot } from "~/app/services/game/types";
 
 import { isWorn, twoHanderOf } from "~/app/services/game/gear";
-import { isDurable } from "~/app/services/game/items";
+import { isDurable, wearsDown } from "~/app/services/game/items";
 
 /** What the status shows, in its order: each hand on the side of its button, and the armor from head to feet. */
 const PLACES = ["left", "right", "head", "body", "feet"] as const satisfies ReadonlyArray<Slot>;
@@ -24,6 +24,8 @@ export interface WornView {
 	item: Durable | null;
 	/** How far across it starts. */
 	x: number;
+	/** Whether its state shows, which a mythic piece has no need of. */
+	hasBar: boolean;
 	/** Whether it is about to break. */
 	isAtRisk: boolean;
 }
@@ -40,7 +42,8 @@ export function wornView(gear: Gear): WornView[] {
 	}).map((slot, index): WornView => {
 		let worn = gear[slot];
 		let item = worn !== null && isDurable(worn) ? worn : null;
-		let isAtRisk = item !== null && isWorn(item.condition);
-		return { slot, item, x: index * WORN.step, isAtRisk };
+		let hasBar = item === null || wearsDown(item);
+		let isAtRisk = item !== null && hasBar && isWorn(item.condition);
+		return { slot, item, x: index * WORN.step, hasBar, isAtRisk };
 	});
 }
