@@ -8,11 +8,13 @@ which whoever builds it may change if playing shows something better.
 
 ### Loot and selling
 
-- **A great find (7).** Decided: legendary, mythic and set pieces, among others, announce themselves when they fall, each
-  rank with its own color. Equipment stays on the floor until the character picks it up. Later this allows
-  ignoring whatever is below a chosen rarity.
-- **The glow brings only small things.** Decided: it gathers crystals, materials and gems, and leaves equipment
-  on the floor. This replaces what the design document agrees in "The glow that gathers", where it also takes items.
+- **What goes in by itself.** Decided: crystals, materials, gems and money go straight into the inventory, perhaps with
+  a sound. Suggested: whatever does not fit stays on the floor.
+- **A great find (7).** Decided: equipment stays on the floor until the character picks it up, and legendary pieces and
+  above stand in a column of light, as in Diablo 3, each rank with its own color. Later this allows ignoring
+  whatever is below a chosen rarity.
+- **The glow has no work left.** Open: the small golden light that joins the character at the camp of floor 3 gathers
+  what falls today, and the two points above replace it. Suggested: take it out of the game.
 - **Wear it from the floor (9).** Decided: after picking a piece up, a button equips it at once, until the
   character moves. Suggested: armor keeps its rule of no enemies nearby.
 - **Sell several (12).** Decided: mark several items and sell them together. The shop shows its options (buy, sell and
