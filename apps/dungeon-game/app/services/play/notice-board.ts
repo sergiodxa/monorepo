@@ -49,6 +49,7 @@ function wishText(t: I18n["t"], { goal }: Request): string {
 
 /** The kind of foe a notice is about. */
 function foeOf(notice: Notice): FoeSpecies | null {
+	if (notice.kind === "feast") return null;
 	if (notice.kind !== "request") return notice.stirring.species;
 	let { goal } = notice.request;
 	return goal.kind === "foe" ? goal.species : null;
@@ -61,6 +62,14 @@ export function noticeWords(
 	{ day, economy, jobs }: Pick<Progress, "day" | "economy" | "jobs">,
 ): NoticeWords {
 	let foe = foeOf(notice);
+	if (notice.kind === "feast") {
+		let when = notice.day <= day ? ("today" as const) : ("soon" as const);
+		return {
+			title: t("neighborhood.feast.board.title"),
+			text: t(`neighborhood.feast.board.${when}`, { day: notice.day }),
+			foe,
+		};
+	}
 	if (notice.kind === "request") {
 		let { isAtGuild, request } = notice;
 		let wish = wishText(t, request);

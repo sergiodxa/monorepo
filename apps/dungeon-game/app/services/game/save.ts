@@ -37,6 +37,7 @@ import { LIBRARY_SCHEMA, libraryFrom, SAVED_GRIMOIRE } from "./library";
 import { BEARDS, DYES, EYES, FACES, HAIR_COLORS, HAIRSTYLES, MARKS, PLAIN, SKINS } from "./look";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { newMarket } from "./market";
+import { NEIGHBORHOOD_SCHEMA } from "./neighborhood/state";
 import { noNotices } from "./notices";
 import { REQUESTS_SCHEMA } from "./requests/state";
 import { rivalsSchema } from "./rivals/state";
@@ -269,7 +270,7 @@ const GUILDMATES_SCHEMA = s.object({
 	others: s.defaulted(OTHERS_SCHEMA, noOthers),
 });
 
-/** What is saved of a playthrough, with no library or bestiary when it is from before there was one. */
+/** What is saved of a playthrough, with no library, bestiary or inn when it is from before there was one. */
 const PROGRESS = s.object({
 	god: s.defaulted(s.nullable(s.enum_(GODS)), null),
 	registered: s.defaulted(s.boolean(), true),
@@ -323,6 +324,8 @@ const PROGRESS = s.object({
 	guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
 	company: s.defaulted(COMPANY_SCHEMA, noCompany),
 	requests: REQUESTS_SCHEMA,
+	inn: s.defaulted(s.nullable(s.number()), null),
+	neighborhood: NEIGHBORHOOD_SCHEMA,
 	notices: s.defaulted(s.object({ read: s.array(s.string()) }), noNotices),
 	library: s.defaulted(s.nullable(LIBRARY_SCHEMA), null),
 	bestiary: s.defaulted(s.nullable(BESTIARY_SCHEMA), null),
@@ -334,8 +337,9 @@ const SAVE = s
 		version: s.literal(SAVE_VERSION),
 		seed: s.number(),
 		look: LOOK,
-		progress: PROGRESS.transform(({ library, ...progress }) => ({
+		progress: PROGRESS.transform(({ inn, library, ...progress }) => ({
 			...progress,
+			inn: inn ?? (progress.guildmates.lost?.end === "saved" ? 1 : 0),
 			library: library ?? libraryFrom(progress),
 		})),
 	})

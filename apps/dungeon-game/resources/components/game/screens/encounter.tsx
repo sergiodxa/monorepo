@@ -11,6 +11,7 @@ import type { Handle } from "remix/component";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { fundsOf } from "~/app/services/game/economy/state";
+import { keepsakePay } from "~/app/services/game/neighborhood/keepsakes";
 import { TRUTHS } from "~/app/services/game/world/types";
 import { ENCOUNTER_ID, isChoice, visitText } from "~/app/services/play/encounters";
 import { itemName } from "~/app/services/play/items";
@@ -19,6 +20,7 @@ import { metText } from "~/app/services/play/requests";
 
 import { Conversation } from "../conversation";
 import { HurtMenu } from "../hurt-menu";
+import { KeepsakeMenu } from "../keepsake-menu";
 import { LostMenu } from "../lost-menu";
 import { OfferingMenu } from "../offering-menu";
 import { Reader } from "../reader";
@@ -166,6 +168,8 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 					/>
 				);
 			}
+			case "keepsake":
+				return <KeepsakeMenu id={id} t={t} set={current.set} pay={keepsakePay(engine.progress)} />;
 			case "met": {
 				let { request } = current;
 				let { from, goal, pay } = request;

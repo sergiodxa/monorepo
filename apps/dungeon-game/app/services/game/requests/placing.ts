@@ -24,6 +24,7 @@ import { missionRooms } from "../growing";
 import { isOutOfTheWay } from "../guildmates/gathering";
 import { findQuietSpot } from "../guildmates/quiet";
 import { standingOn } from "../movement";
+import { keepsakesIn } from "../neighborhood/keepsakes";
 import { RIVALS } from "../rivals/balance";
 import { roomFor, spotFor } from "../rivals/rivals";
 import { withoutHall } from "../world/halls";
@@ -31,7 +32,7 @@ import { withoutHall } from "../world/halls";
 import type { Request, RequestGoal, Spot, TakenRequest } from "./state";
 
 /** The rooms nobody loses anything in. */
-const KEPT: ReadonlySet<string | undefined> = new Set([
+export const KEPT: ReadonlySet<string | undefined> = new Set([
 	"champion",
 	"boss",
 	"threshold",
@@ -135,6 +136,7 @@ export function isAskedAbout(
 ): boolean {
 	return (
 		awaitedIn(game, room).length > 0 ||
+		keepsakesIn(game, room).length > 0 ||
 		room.foes.some((foe) => requestOfFoe(game.progress, foe) !== null)
 	);
 }

@@ -61,6 +61,7 @@ export default {
 		trace: "Look at what they left",
 		hurt: "Go to them",
 		circle: "Touch the circle",
+		feast: "Eat with everybody",
 		"lair-door": "Touch the sealed door",
 		pick: "Pick it up",
 	},

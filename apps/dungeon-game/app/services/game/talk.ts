@@ -25,6 +25,7 @@ import { hearRemembered, rememberedBy } from "./guildmates/others/meeting";
 import { CHAPTERS, hearChapter, nextChapter } from "./guildmates/stories";
 import { awayToday, calendarOf } from "./guildmates/whereabouts";
 import { scarcityFrom } from "./life/wild";
+import { speakOfTown } from "./neighborhood/sayings";
 import { speakOfRequest } from "./requests/talking";
 import { rivalKnownBy } from "./rivals/rivals";
 import { trophyHintedBy } from "./trophies";
@@ -151,6 +152,8 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	} else if (later !== null) {
 		game.speech = { person: person.id, line, later };
 		hearRemembered(progress, person.id);
+	} else if (speakOfTown(game, person)) {
+		if (game.speech === null) return;
 	} else if (story !== null) {
 		game.speech = { person: person.id, line, story };
 		keepStory(progress, person.id, story);

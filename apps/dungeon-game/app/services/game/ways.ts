@@ -59,6 +59,8 @@ import { createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { placeLife } from "./life/placing";
 import { scarceFor } from "./life/wild";
 import { settleLuck } from "./luck";
+import { isFeast } from "./neighborhood/feast";
+import { settlePlaces } from "./neighborhood/town";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
 import { loseEscort, placeTraveler, setOutWithEscort } from "./requests/escorts";
@@ -220,7 +222,7 @@ export class Ways {
 		else if (building === "home") this.goHome();
 		else if (isInterior(building)) this.goInside(building);
 		else {
-			game.emit("closed", door);
+			game.emit("closed", door, { building: door.building });
 			return;
 		}
 		game.emit("door", game.hero);
@@ -490,8 +492,11 @@ export class Ways {
 	#streets(): { room: Room; people: Person[] } {
 		let game = this.#game;
 		let { home } = game.progress.economy;
-		if (this.#town !== null && stageOf(this.#town.room) === home) return this.#town;
-		let room = createTown(home);
+		let isToday = isFeast(game.progress.day);
+		if (this.#town !== null && stageOf(this.#town.room) === home) {
+			if (this.#town.room.isFeast === isToday) return this.#town;
+		}
+		let room = createTown(home, isToday);
 		raiseDummy(room);
 		this.#town = { room, people: createPeople(this.#strolls) };
 		return this.#town;
@@ -506,8 +511,11 @@ export class Ways {
 		game.building = null;
 		game.keeper = null;
 		this.#leaveDungeon(room);
+		let strollers = strollersOn(people, game);
+		settlePlaces(strollers, game.progress);
 		placeTraveler(people, game.progress, { isAtOnce: true });
-		game.people = [...strollersOn(people, game), ...waitingOutside(game)];
+		game.people = [...strollers, ...waitingOutside(game)];
+		if (room.isFeast === true && from === "home") game.emit("feast", game.hero);
 		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
 		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
 	}

@@ -15,6 +15,7 @@ import { askFor } from "../bestiary/state";
 import { bringGuest, guestRefusal, sendGuestBack } from "../companions/guests";
 import { isGuildmate } from "../guildmates/cast";
 import { takeItem } from "../inventory";
+import { noteHelped } from "../neighborhood/feast";
 import { moveReputation } from "../reputation";
 
 import type { Request, RequestGoal, TakenRequest } from "./state";
@@ -111,6 +112,7 @@ function pay(game: Game, person: Person, request: TakenRequest): void {
 	progress.requests.taken = progress.requests.taken.filter((one) => one !== request);
 	progress.coins += request.pay;
 	moveReputation(progress, REQUESTS.reputation);
+	noteHelped(progress, request.from);
 	say(game, person, { ...request, says: "thanks" });
 	game.emit("request-paid", person, { request });
 }

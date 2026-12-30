@@ -12,7 +12,7 @@ import type { Room, Vector } from "~/app/services/game/types";
 import { placesOf } from "~/app/services/game/belt";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { isHall, isLair, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
-import { stageOf } from "~/app/services/game/homes";
+import { lookOf } from "~/app/services/game/neighborhood/town";
 import { tiamatIn } from "~/app/services/game/tiamat/tiamat";
 import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, snap } from "~/resources/art/sprite";
@@ -416,7 +416,7 @@ export class Renderer {
 		standing.push(...glowOf(brush, scene), ...alliesOf(brush, scene));
 		standing.push({ y: game.hero.y, draw: () => drawHero(brush, scene) });
 		for (let { draw } of standing.sort((a, b) => a.y - b.y)) draw();
-		if (inTown) drawSmoke(brush, artwork.town(stageOf(game.room)), time);
+		if (inTown) drawSmoke(brush, artwork.town(lookOf(game)), time);
 		drawStatueFires(brush, scene);
 		drawArrows(brush, scene);
 		drawDarts(brush, scene);

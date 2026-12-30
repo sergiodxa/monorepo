@@ -18,6 +18,7 @@ import growth from "./growth/en";
 import guildmates from "./guildmates/en";
 import items from "./items/en";
 import magic from "./magic/en";
+import neighborhood from "./neighborhood/en";
 import requests from "./requests/en";
 import rivals from "./rivals/en";
 import sets from "./sets/en";
@@ -37,6 +38,7 @@ export default {
 	items,
 	magic,
 	gems,
+	neighborhood,
 	requests,
 	rivals,
 	guildmates: {

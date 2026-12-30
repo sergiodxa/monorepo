@@ -41,6 +41,8 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	awaited: "use",
 	trace: "use",
 	hurt: "talk",
+	keepsake: "use",
+	feast: "use",
 	circle: "use",
 	"lair-door": "use",
 };
@@ -52,7 +54,8 @@ export function isOfWorld(fixture: Fixture | WorldFixture): fixture is WorldFixt
 
 /** The prompt next to something of the dungeon. */
 export function worldPrompt(t: I18n["t"], { holds, kind }: WorldFixture): string {
-	if (kind === "awaited" && holds === "thing") return t("story.prompts.pick");
+	if (kind === "keepsake" || (kind === "awaited" && holds === "thing"))
+		return t("story.prompts.pick");
 	return t(`story.prompts.${kind}`);
 }
 

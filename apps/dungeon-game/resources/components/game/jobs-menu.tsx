@@ -15,8 +15,11 @@ import type { FoeSpecies, Progress } from "~/app/services/game/types";
 import type { Item } from "~/resources/art/icons";
 
 import { goalCount, isDone } from "~/app/services/game/jobs";
+import { KEEPSAKES } from "~/app/services/game/neighborhood/balance";
+import { keepsakePay } from "~/app/services/game/neighborhood/keepsakes";
 import { REQUESTS } from "~/app/services/game/requests/balance";
 import { jobLines } from "~/app/services/play/jobs-page";
+import { collectorName, huntText } from "~/app/services/play/neighborhood";
 import { atMost, SAFE } from "~/app/services/play/page";
 import { goalText, headwayText } from "~/app/services/play/requests";
 import { JOB_ICONS, jobName, jobProgress } from "~/app/services/play/trade-offers";
@@ -174,6 +177,7 @@ export function JobsMenu(handle: Handle<JobsMenu.Props>) {
 		let { id, progress, seed, t } = handle.props;
 		let job = progress.jobs.taken;
 		let { taken: requests } = progress.requests;
+		let { hunt } = progress.neighborhood;
 		let payOf = (pay: number) => t("requests.pay", { pay });
 		let open = t("bestiary.open");
 		return (
@@ -220,7 +224,21 @@ export function JobsMenu(handle: Handle<JobsMenu.Props>) {
 									title={t("requests.journal.title")}
 									count={t("world.journal.count", { count: requests.length, all: REQUESTS.most })}
 								>
-									{requests.length === 0 ? (
+									{hunt === null ? null : (
+										<Deal
+											picture={null}
+											title={t("neighborhood.keepsakes.journal", {
+												from: collectorName(t, hunt.set),
+											})}
+											lines={[
+												`${huntText(t, hunt)}.`,
+												t("requests.parts", { have: hunt.found, count: KEEPSAKES.count }),
+											]}
+											pay={payOf(keepsakePay(progress))}
+											open={open}
+										/>
+									)}
+									{requests.length === 0 && hunt === null ? (
 										<p mix={css({ margin: `0 ${px(4)}` })}>{t("requests.journal.none")}</p>
 									) : null}
 									{requests.map((request) => {

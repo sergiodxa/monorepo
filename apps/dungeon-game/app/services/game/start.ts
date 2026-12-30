@@ -24,6 +24,7 @@ import { noJobs } from "./jobs";
 import { newLibrary } from "./library";
 import { noMagic } from "./magic/progress";
 import { newMarket } from "./market";
+import { newNeighborhood } from "./neighborhood/state";
 import { noNotices } from "./notices";
 import { noAttributes } from "./progress";
 import { noRequests } from "./requests/state";
@@ -130,6 +131,8 @@ export function newProgress({
 		guildmates: newGuildmates(),
 		company: noCompany(),
 		requests: noRequests(),
+		inn: 0,
+		neighborhood: newNeighborhood(),
 		notices: noNotices(),
 		bestiary: newBestiary(),
 	};

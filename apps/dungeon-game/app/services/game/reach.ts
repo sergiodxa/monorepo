@@ -41,6 +41,8 @@ const SERVICES: ReadonlySet<Usable["kind"]> = new Set<WorldFixture["kind"]>([
 	"awaited",
 	"trace",
 	"hurt",
+	"keepsake",
+	"feast",
 	"circle",
 	"lair-door",
 ]);
@@ -73,6 +75,7 @@ function isIdle(game: Game, one: Usable): boolean {
 		case "loot":
 			return true;
 		case "circle":
+		case "feast":
 			return one.used === true;
 		case "chest":
 			return one.isOpen === true;

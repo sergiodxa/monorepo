@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { HomeStage } from "~/app/services/game/economy/state";
+import type { TownLook } from "~/app/services/game/neighborhood/town";
 import type { Vector } from "~/app/services/game/types";
 
 import { TILE } from "~/app/services/game/floor";
@@ -86,9 +86,9 @@ export async function createTownSheet(): Promise<Tilesheet> {
 	return await Tilesheet.create(TOWN_TILES, TOWN_PALETTE);
 }
 
-/** Puts the whole town together with one of the homes. Things made of the same tiles share one picture. */
-export function assembleTown(sheet: Tilesheet, seed: number, stage: HomeStage): TownPicture {
-	let { chimneys, flames, ground, stands, water } = layTown(seed, stage);
+/** Puts the whole town together as it looks today. Things made of the same tiles share one picture. */
+export function assembleTown(sheet: Tilesheet, seed: number, look: TownLook): TownPicture {
+	let { chimneys, flames, ground, stands, water } = layTown(seed, look.home, look);
 	let corner = { x: 0, y: 0 };
 	let end = { x: TOWN_GROUND[0]!.length * TILE, y: TOWN_GROUND.length * TILE };
 	let known = new Map<string, Picture>();

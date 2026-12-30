@@ -34,6 +34,8 @@ import type { SentBack } from "./magic/branches/protection/fight";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Feats } from "./named/feats";
+import type { TownSaying } from "./neighborhood/sayings";
+import type { KeepsakeHunt, NeighborhoodProgress } from "./neighborhood/state";
 import type { NoticeLog } from "./notices";
 import type { Attributes } from "./progress";
 import type { EscortEnd } from "./requests/escorts";
@@ -497,7 +499,7 @@ export type BuildingId =
 	| "bank"
 	| "workshop"
 	| "house-1"
-	| "house-2"
+	| "inn"
 	| "house-5";
 
 /** The buildings that trade, each with a keeper behind a counter. */
@@ -538,7 +540,10 @@ export type PropKind =
 	| "statue"
 	| "scarecrow"
 	| "apple-tree"
-	| "clothesline";
+	| "clothesline"
+	/** A pole of the lanterns of a feast, and one of its long tables. */
+	| "feast-pole"
+	| "feast-table";
 
 /** Something solid in the streets, by the tile of its left end. */
 export interface Prop {
@@ -614,6 +619,8 @@ export interface Speech {
 	later?: Remembered;
 	/** What they say about something they asked for, in place of the line. */
 	request?: Request & { says: "accepted" | "declined" | "waiting" | "thanks" };
+	/** What they say about the town or about a fight, in place of the line. */
+	town?: TownSaying;
 	/** What they tell of a kind of foe, in place of the line. */
 	telling?: Telling;
 }
@@ -625,6 +632,8 @@ export type Side = "up" | "down" | "left" | "right";
 export interface Room {
 	/** The home the character owns, in the rooms that show it: the home itself and the town. */
 	home?: HomeStage;
+	/** Whether the tables of the feast are out, in the town. */
+	isFeast?: boolean;
 	id: number;
 	/** Its place on the floor's grid. */
 	at: Vector;
@@ -1171,6 +1180,10 @@ export interface Progress {
 	company: CompanyProgress;
 	/** What the people of the town ask for. */
 	requests: RequestLog;
+	/** How many adventurers were brought home safe, which the inn grows with. */
+	inn: number;
+	/** How the town changes with time, and what it says about it. */
+	neighborhood: NeighborhoodProgress;
 	/** What was read on the board in the street. */
 	notices: NoticeLog;
 	/** What the character knows of each kind of foe, and the ones with a name that fell. */
@@ -1236,6 +1249,12 @@ export interface GameEvent extends Vector {
 		| "request-done"
 		| "request-paid"
 		| "request-failed"
+		/** The town is having a feast, and the character ate at it. */
+		| "feast"
+		| "feasted"
+		/** One more of the things a neighbor collects, and the whole set handed over. */
+		| "keepsake"
+		| "keepsakes-whole"
 		/** A foe somebody asked about fell. */
 		| "wanted-beaten"
 		/** A foe with a name for its many years fell. */
@@ -1426,11 +1445,15 @@ export interface GameEvent extends Vector {
 	rival?: RivalNews;
 	/** The request an event is about. */
 	request?: Request;
+	/** The building whose door stays shut, for `closed`. */
+	building?: BuildingId | undefined;
+	/** The things a neighbor collects, for `keepsake`, once one more was found. */
+	keepsakes?: KeepsakeHunt;
 	/** The veteran that fell, for `veteran-beaten`. */
 	veteran?: Veteran;
 	/** What neighbors had said, with how each one ended, for `rumor-ended`. */
 	tellings?: ReadonlyArray<Telling>;
-	/** The coins of a chest without a piece of equipment, for `unlocked`, or of a foe in gold, for `coins`. */
+	/** The coins of a chest without a piece of equipment, for `unlocked`, of a foe in gold, for `coins`, or the ones given in the town. */
 	coins?: number;
 	/** The floors an event is about, for `spots-known`. */
 	floors?: Readonly<{ from: number; to: number }>;
@@ -1446,7 +1469,7 @@ export interface GameEvent extends Vector {
 	species?: FoeSpecies;
 	/** What was drunk; missing for whoever drinks to heal without a belt. */
 	potion?: PotionKind;
-	/** How many healing potions the church gave. */
+	/** How many healing potions the church or the town gave. */
 	potions?: number;
 	/** The item an event is about: one that breaks, is picked up or returned, or finds no room in the bag. */
 	item?: Item;

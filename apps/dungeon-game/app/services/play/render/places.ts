@@ -25,6 +25,7 @@ import { SCREEN, spanOf, TILE, WALL_FOOT } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { homeRoomOf, keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { fullnessOf } from "~/app/services/game/library";
+import { lookOf } from "~/app/services/game/neighborhood/town";
 import { noticesToday } from "~/app/services/game/notices";
 import { darknessAt } from "~/app/services/game/time";
 import { DEPTHS } from "~/app/services/game/world/balance";
@@ -43,7 +44,7 @@ import { drawWaiting } from "./companions/forerunner";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
 import { othersStands } from "./others";
-import { awaitedStands } from "./requests";
+import { awaitedStands, keepsakeStands } from "./requests";
 import { drawCircleOf } from "./sanctuaries";
 import { isApart, MARGIN } from "./scene";
 import { drawQueenCircle } from "./tiamat";
@@ -185,7 +186,7 @@ export function drawFloor(brush: Brush, scene: Scene, origin: Vector): Sight[] {
 export function drawStreets(brush: Brush, { artwork, game, time }: Scene, origin: Vector): void {
 	let { height, width } = brush.size;
 	let { context } = brush;
-	let town = artwork.town(stageOf(game.room));
+	let town = artwork.town(lookOf(game));
 	surround(brush, artwork.surroundingsOf(game), origin, sizeOf(town.ground));
 	place(context, town.ground, origin.x, origin.y);
 	for (let { x, y } of town.water) {
@@ -292,7 +293,7 @@ interface Stands extends Pick<TownPicture, "sheet" | "stands"> {
 /** What stands in the town, or in a room of the dungeon, where every lamp is always lit. */
 function standsOf({ artwork, game, hour }: Scene): Stands {
 	if (game.place === "town") {
-		return { ...artwork.town(stageOf(game.room)), darkness: darknessAt(hour) };
+		return { ...artwork.town(lookOf(game)), darkness: darknessAt(hour) };
 	}
 	let { sheet, world } = artwork.roomOf(game.room, game);
 	return { sheet, stands: world?.stands ?? [], darkness: 1 };
@@ -446,6 +447,7 @@ function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPictur
 		...marksOf(brush, scene, room),
 		...awaitedStands(brush, scene, room),
 		...othersStands(brush, scene, room),
+		...keepsakeStands(brush, scene, room),
 	];
 }
 
@@ -487,7 +489,7 @@ function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: World
 
 /** The flames of the town's braziers, each over its bowl. */
 export function flamesOf({ context }: Brush, { artwork, game, time }: Scene): Standing[] {
-	let { flames, sheet } = artwork.town(stageOf(game.room));
+	let { flames, sheet } = artwork.town(lookOf(game));
 	return flames.map(({ x, y }, index) => {
 		let tile = `flame-${Math.floor(time * 9 + index * 1.7) % FLAMES}`;
 		return { y: y + TILE * 2.42, draw: () => sheet.draw(context, { tile, x, y }) };

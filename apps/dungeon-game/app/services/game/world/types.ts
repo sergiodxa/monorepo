@@ -168,6 +168,10 @@ export interface WorldFixture extends Vector {
 		/** What another adventurer left on their way, and one who is hurt and wants to go home. */
 		| "trace"
 		| "hurt"
+		/** One of the things a neighbor collects. */
+		| "keepsake"
+		/** A place at the tables of the feast; it is used once the character ate. */
+		| "feast"
 		/** The circle of a sanctuary, which calls its lord; it is used from the touch until the lord is back in it. */
 		| "circle"
 		/** The sealed door of the lair of Tiamat; it is used once it stands open. */

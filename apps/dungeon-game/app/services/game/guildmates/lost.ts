@@ -19,6 +19,8 @@ import { isResting } from "../companions/board";
 import { isHired } from "../companions/state";
 import { ADVENTURERS } from "../economy/state";
 import { furnishFloor } from "../floors";
+import { thankInn } from "../inn";
+import { noteHelped } from "../neighborhood/feast";
 import { moveReputation } from "../reputation";
 import { hasBoss, hasSafeZone, isCity } from "../world/strata";
 
@@ -159,6 +161,8 @@ export function giveLostPotion(game: Game): boolean {
 	}
 	progress.guildmates = { ...stories, lost: { ...lost, end: "saved", ended: day } };
 	moveReputation(progress, LOST.reputation);
+	thankInn(progress);
+	noteHelped(progress, lost.who);
 	game.emit("drank", lost);
 	return true;
 }

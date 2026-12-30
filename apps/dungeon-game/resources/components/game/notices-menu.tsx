@@ -28,7 +28,8 @@ const AROUND = 72;
 /** A notice ready to be shown. */
 export interface NoticePaper extends NoticeWords {
 	id: string;
-	floor: number;
+	/** Where it happens, or null for the town. */
+	floor: number | null;
 }
 
 namespace Paper {
@@ -70,7 +71,7 @@ function Paper(handle: Handle<Paper.Props>) {
 					<span mix={css({ display: "flex", justifyContent: "space-between", gap: px(8) })}>
 						<span mix={css({ color: INK.gold })}>{paper.title}</span>
 						<span mix={css({ whiteSpace: "nowrap" })}>
-							{t("board.floor", { floor: paper.floor })}
+							{paper.floor === null ? null : t("board.floor", { floor: paper.floor })}
 						</span>
 					</span>
 					<span mix={css({ display: "block" })}>{paper.text}</span>

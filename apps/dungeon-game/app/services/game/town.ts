@@ -12,6 +12,7 @@ import type { Building, Fixture, Prop, PropKind, Room, Townsperson, Vector } fro
 
 import { isSolid, TILE } from "./floor";
 import { stageOf } from "./homes";
+import { FEAST_POLES, FEAST_TABLES } from "./neighborhood/square";
 
 /**
  * The ground: `,` grass, `:` dirt path, `.` cobbles, `_` the forecourt's paving, `-` its steps, `f`
@@ -54,7 +55,7 @@ export const TOWN_GROUND: ReadonlyArray<string> = [
 	"##,,::::::::::::::::::::::::::...,,f,,,,,,,,::,,,,,,,,,::,,,##",
 	"##,,::::::::::::::::::::::::::...,,,,,,,,,,,::,,,,,,,,,::,f,##",
 	"##f,,,,,,f,,,,,,,,,,,,,,,,,,,,...,,,,f,,f,,,::,,,,,,,,,::,,,##",
-	"##,,,,,,=======,=======,,f,f,,...,,,,,,,,,,,::,,,:::,,,::,,f##",
+	"##,,,,,,=======,=======,,f,f,,...,,,,,,,,,,,::,,,::::,,::,,f##",
 	"##,f,T,,=%%%%%%%%%%%%%=,T,,,,,...::::::::::::::::::::::::,,,##",
 	"##,,,f,,=%%%%%%%%%%%%%=,,,f,,,...::::::::::::::::::::::::,,,##",
 	"##,,,,f,===============,,,,,,,...,,,f,,,,ff,,,,,,,,f,,,,,f,,##",
@@ -73,7 +74,7 @@ export const BUILDINGS: ReadonlyArray<Building> = [
 	{ id: "shop", column: 37, row: 25, columns: 7, rows: 3, door: 40 },
 	{ id: "church", column: 5, row: 16, columns: 7, rows: 4, door: 8 },
 	{ id: "house-1", column: 4, row: 7, columns: 5, rows: 3, door: 6 },
-	{ id: "house-2", column: 48, row: 33, columns: 5, rows: 3, door: 50 },
+	{ id: "inn", column: 48, row: 33, columns: 7, rows: 3, door: 51 },
 	{ id: "workshop", column: 50, row: 7, columns: 8, rows: 3, door: 52 },
 	{ id: "bank", column: 53, row: 15, columns: 7, rows: 4, door: 56 },
 	{ id: "house-5", column: 2, row: 29, columns: 6, rows: 3, door: 5 },
@@ -138,7 +139,7 @@ export const PROPS: ReadonlyArray<Prop> = [
 	{ kind: "barrel", column: 8, row: 31 },
 	{ kind: "lamp", column: 13, row: 31 },
 	{ kind: "lamp", column: 46, row: 34 },
-	{ kind: "barrel", column: 53, row: 35 },
+	{ kind: "barrel", column: 47, row: 35 },
 	{ kind: "lamp", column: 12, row: 13 },
 	{ kind: "lamp", column: 18, row: 27 },
 	{ kind: "crate", column: 23, row: 38 },
@@ -161,6 +162,8 @@ export const PROP_COLUMNS: Readonly<Record<PropKind, number>> = {
 	"apple-tree": 1,
 	clothesline: 3,
 	scarecrow: 1,
+	"feast-pole": 1,
+	"feast-table": 3,
 };
 
 /** Something in a yard, by its tile from the yard's upper left corner. */
@@ -261,6 +264,8 @@ export function dummySpot(stage: HomeStage): Vector | null {
 /** The town as it is with one of the homes. */
 export interface TownMap {
 	stage: HomeStage;
+	/** Whether the tables and the lanterns of the feast are out. */
+	isFeast: boolean;
 	lot: Lot;
 	ground: ReadonlyArray<string>;
 	buildings: ReadonlyArray<Building>;
@@ -292,7 +297,7 @@ function clearPlot({ building }: Lot): string[] {
 function drawMap(stage: HomeStage): TownMap {
 	let lot = HOME_LOTS[stage];
 	if (stage === "room") {
-		return { stage, lot, ground: TOWN_GROUND, buildings: BUILDINGS, props: PROPS };
+		return { stage, isFeast: false, lot, ground: TOWN_GROUND, buildings: BUILDINGS, props: PROPS };
 	}
 	let { building, yard } = lot;
 	let corner = yardCorner(lot);
@@ -310,6 +315,7 @@ function drawMap(stage: HomeStage): TownMap {
 		);
 	return {
 		stage,
+		isFeast: false,
 		lot,
 		ground: clearPlot(lot),
 		buildings: BUILDINGS.map((one) => (one.id === "home" ? building : one)),
@@ -318,12 +324,22 @@ function drawMap(stage: HomeStage): TownMap {
 }
 
 /** The maps already built. */
-const MAPS = new Map<HomeStage, TownMap>();
+const MAPS = new Map<string, TownMap>();
 
-/** The town with one of the homes, the same object every time. */
-export function townMap(stage: HomeStage): TownMap {
-	let map = MAPS.get(stage) ?? drawMap(stage);
-	MAPS.set(stage, map);
+/** What stands in the square on the day of the feast. */
+const FEAST_PROPS: ReadonlyArray<Prop> = [
+	...FEAST_POLES.map((at): Prop => ({ kind: "feast-pole", ...at })),
+	...FEAST_TABLES.map((at): Prop => ({ kind: "feast-table", ...at })),
+];
+
+/** The town with one of the homes, on a common day or on the one of the feast, the same object every time. */
+export function townMap(stage: HomeStage, isFeast = false): TownMap {
+	let key = `${stage}/${isFeast}`;
+	let map = MAPS.get(key);
+	if (map !== undefined) return map;
+	map = drawMap(stage);
+	if (isFeast) map = { ...map, isFeast, props: [...map.props, ...FEAST_PROPS] };
+	MAPS.set(key, map);
 	return map;
 }
 
@@ -433,10 +449,10 @@ export function isInTheOpen(room: Room, { x, y }: Vector): boolean {
 
 /**
  * The whole town as one room, larger than the screen, with its doors and the way to the dungeon, as it
- * is with one of the homes.
+ * is with one of the homes, on a common day or on the one of the feast.
  */
-export function createTown(stage: HomeStage = "room"): Room {
-	let map = townMap(stage);
+export function createTown(stage: HomeStage = "room", isFeast = false): Room {
+	let map = townMap(stage, isFeast);
 	let doors = map.buildings.map(({ id, door, row, rows }): Fixture => {
 		let foot = { x: (door + 0.5) * TILE, y: (row + rows) * TILE };
 		return id === "dungeon"
@@ -446,6 +462,7 @@ export function createTown(stage: HomeStage = "room"): Room {
 	return {
 		id: 0,
 		home: stage,
+		isFeast,
 		at: { x: 0, y: 0 },
 		tiles: solidTiles(map),
 		doors: {},

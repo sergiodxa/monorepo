@@ -1,0 +1,48 @@
+/**
+ * The numbers of how the town changes with time: what the inn needs to grow, when there is a feast, how the
+ * things somebody collects are spread, and what counts as a fight worth a comment.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+/** How many adventurers brought home safe it takes for the inn to be at each stage. */
+export const INN_GUESTS = { closed: 0, repairs: 1, open: 3, lit: 6 } as const;
+
+/** The feasts of the town, in days. */
+export const FEAST = {
+	/** The day of the first one, and how many days go from one to the next. */
+	first: 12,
+	every: 16,
+	/** How many days before it the board tells of it. */
+	told: 4,
+	/** The coins put in the pocket of whoever has no room on the belt for a potion. */
+	coins: 60,
+} as const;
+
+/** The things of one kind somebody collects. */
+export const KEEPSAKES = {
+	/** The deepest floor the character has reached before anybody asks for them. */
+	since: 3,
+	/** How many make a set. */
+	count: 4,
+	/** How many floors above the deepest one reached they may be on. */
+	above: 3,
+	/** The days from one set to the next, and from a no until it is asked again. */
+	rest: 5,
+	again: 1,
+	/** What a whole set pays, in trips to the last floor one was found on. */
+	pay: 0.5,
+	/** The points of reputation of a set made whole. */
+	reputation: 4,
+} as const;
+
+/** The fights the neighbors talk about. */
+export const REMARKS = {
+	/** The most seconds from the moment the foe wakes that make a fight a quick one. */
+	quick: 20,
+	/** The days they talk about it for, from the one it happened on. */
+	days: 2,
+	/** How many of them bring up the same fight. */
+	tellers: 2,
+} as const;

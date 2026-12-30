@@ -43,6 +43,14 @@ export const TOWN_LIGHTS = {
 			[24, 0.18],
 		],
 	},
+	garland: {
+		tint: "#ffbe64",
+		rings: [
+			[8, 0.7],
+			[15, 0.34],
+			[24, 0.14],
+		],
+	},
 	stained: {
 		tint: "#e0a0ff",
 		rings: [
@@ -137,6 +145,9 @@ const SOURCES: ReadonlyArray<readonly [name: RegExp, kind: TownLightKind, x: num
 	[/^window-/, "window", 8, 8],
 	[/^dormer-.*-0-0$/, "window", 16, 19],
 	[/^lamp-0-0$/, "lamp", 8, 14],
+	[/^lamp-wall-/, "lamp", 8, 9],
+	[/^lamp-(garland|tree-)/, "garland", 8, 5],
+	[/^door-open-0-1$/, "window", 8, 8],
 	[/^wall-torch$/, "torch", 8, 5],
 	[/^tower-1-0$/, "window", 16, 84],
 	[/^stained-0-0$/, "stained", 8, 16],
@@ -156,6 +167,7 @@ const WAITING: ReadonlySet<TownLightKind> = new Set<TownLightKind>([
 	"lamp",
 	"torch",
 	"window",
+	"garland",
 	"stained",
 ]);
 
@@ -180,7 +192,8 @@ export function lightsOf(tiles: ReadonlyArray<Placement>): TownLight[] {
 export function litOver(tiles: ReadonlyArray<Placement>): LitTile[] {
 	let corner: Vector = { x: 0, y: 0 };
 	return tiles.flatMap(({ tile, x, y }) => {
-		if (/^(window-|wall-torch|tower-1-0)|-0-0$/.test(tile)) corner = { x, y };
+		if (/^(window-|lamp-(wall|garland|tree)|wall-torch|tower-1-0)|-0-0$/.test(tile))
+			corner = { x, y };
 		if (!/^(window|dormer|lamp)-|^wall-torch$|^tower-[12]-[45]$/.test(tile)) return [];
 		if (/^(window|dormer)-/.test(tile) && !isInUse(corner)) return [];
 		return [{ tile: `lit-${tile}`, x, y, turn: turnOf(corner) }];

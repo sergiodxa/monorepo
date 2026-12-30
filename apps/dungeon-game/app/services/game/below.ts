@@ -18,7 +18,7 @@ import { answerFall, noteGuardian } from "./answering";
 import { DROPS, FIXED_STEP, GEMS, HURT } from "./balance";
 import { register } from "./beginning";
 import { isHired } from "./companions/state";
-import { clearDoors, isLair, isShut } from "./floor";
+import { clearDoors, isLair, isShut, TILE } from "./floor";
 import { furnishFloor } from "./floors";
 import { isBeaten } from "./foes";
 import { isGuard } from "./foes/bosses";
@@ -43,6 +43,9 @@ import { chanceIn } from "./luck";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
 import { eased } from "./named/named";
+import { eat, seatsOf } from "./neighborhood/feast";
+import { answerKeepsake, keepsakesIn, takeKeepsake } from "./neighborhood/keepsakes";
+import { noteDeed, watchBout } from "./neighborhood/remarks";
 import { giveItem, leaveGems, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
 import { awaitedIn } from "./requests/placing";
@@ -98,14 +101,17 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 	if (world !== undefined) {
 		let isWaiting = world.guardian !== null && room.foes.length === 0;
 		let lost = lostIn(game, room);
-		let awaited = awaitedIn(game, room);
-		awaited.push(...othersIn(game, room));
+		let awaited = [
+			...awaitedIn(game, room),
+			...othersIn(game, room),
+			...keepsakesIn(game, room),
+		];
 		if (lost !== null) awaited.push(lost);
 		else if (isWaiting) awaited.push({ kind: "guardian", ...world.guardian! });
 		return awaited.length === 0 ? world.fixtures : [...world.fixtures, ...awaited];
 	}
 	if (place !== "town") return [];
-	let services: WorldFixture[] = [];
+	let services: WorldFixture[] = room.isFeast === true ? seatsOf(progress, TILE) : [];
 	if (progress.world.cities.length > 0) services.push({ kind: "carrier", ...TOWN_SPOTS.carrier });
 	if (isGuardianHome(progress.world) && !isHired(progress, "noa")) {
 		services.push({ kind: "guardian", ...TOWN_SPOTS.guardian });
@@ -149,6 +155,7 @@ export function stepPlace(game: Game): void {
 	stepHorde(game);
 	stepCircle(game);
 	stepTiamat(game);
+	watchBout(game);
 }
 
 /**
@@ -181,6 +188,7 @@ export function trapFoe(game: Game, foe: Foe, hit: Hit): void {
 export function noteFall(game: Game, foe: Foe): void {
 	noteHunted(game, foe);
 	noteStirring(game, foe);
+	noteDeed(game, foe);
 	noteWanderer(game, foe);
 	noteGuardian(game, foe);
 	noteRival(game, foe);
@@ -303,6 +311,12 @@ export function useService(game: Game, fixture: WorldFixture): void {
 		case "awaited":
 			reachAwaited(game, fixture);
 			break;
+		case "keepsake":
+			takeKeepsake(game);
+			break;
+		case "feast":
+			eat(game);
+			break;
 		case "guardian": {
 			if (place === "floor") {
 				game.encounter = meetAtDoor(progress.world);
@@ -376,6 +390,10 @@ export function answer(game: Game, by: EncounterAnswer): void {
 	}
 	if (before.kind === "request") {
 		answerRequest(game, by);
+		return;
+	}
+	if (before.kind === "keepsake") {
+		answerKeepsake(game, by === "accept");
 		return;
 	}
 	let { hero, progress } = game;

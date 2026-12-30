@@ -16,10 +16,14 @@ import { hear } from "./economy/adventurers";
 import { wandererTold } from "./economy/weekly";
 import { isGuildmate } from "./guildmates/cast";
 import { calendarOf, whereabouts } from "./guildmates/whereabouts";
+import { FEAST } from "./neighborhood/balance";
+import { nextFeast } from "./neighborhood/feast";
 
 /** Something the board tells. */
 export type Notice =
 	| { kind: Stirring["kind"]; id: string; floor: number; stirring: Stirring }
+	/** The feast, from some days before it. */
+	| { kind: "feast"; id: string; floor: null; day: number }
 	/** Somebody asks for help; `isAtGuild` says that they spend the day inside, and not in the streets. */
 	| { kind: "request"; id: string; floor: number; request: Request; isAtGuild: boolean };
 
@@ -67,7 +71,7 @@ function askedToday(seed: number, progress: Progress): Notice[] {
 }
 
 /**
- * What the board says now, the wanderer first. The Guild knows of a king, an outbreak or a rare foe only on the floors
+ * What the board says now, a feast first and then the wanderer. The Guild knows of a king, an outbreak or a rare foe only on the floors
  * the character has reached, as it does for its jobs.
  */
 export function noticesToday(seed: number, progress: Progress): Notice[] {
@@ -77,7 +81,10 @@ export function noticesToday(seed: number, progress: Progress): Notice[] {
 		one.kind === "wanderer" ? one === wanderer : one.floor <= Math.max(1, deepest),
 	);
 	let stirring = ORDER.flatMap((kind) => known.filter((one) => one.kind === kind));
+	let feast = nextFeast(progress.day);
+	let isNear = feast - progress.day <= FEAST.told;
 	return [
+		...(isNear ? [{ kind: "feast", id: `feast-${feast}`, floor: null, day: feast } as const] : []),
 		...stirring.map((one): Notice => {
 			return { kind: one.kind, id: one.id, floor: one.floor, stirring: one };
 		}),
@@ -96,6 +103,6 @@ export function readNotices(seed: number, progress: Progress): void {
 	let notices = noticesToday(seed, progress);
 	progress.notices = { read: notices.map(({ id }) => id) };
 	for (let { id, kind } of notices) {
-		if (kind !== "request") progress.economy = hear(progress.economy, id);
+		if (kind !== "request" && kind !== "feast") progress.economy = hear(progress.economy, id);
 	}
 }

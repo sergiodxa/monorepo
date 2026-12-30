@@ -195,7 +195,7 @@ describe("what it says", () => {
 			let { progress, seed } = game;
 			let place = whereabouts(calendarOf(seed, progress)).get("adventurer-4")?.kind;
 			met.add(place ?? "away");
-			let notices = noticesToday(seed, progress);
+			let notices = noticesToday(seed, progress).filter(({ kind }) => kind !== "feast");
 			if (place === "below") expect(notices).toEqual([]);
 			else expect(notices).toMatchObject([{ isAtGuild: place === "guild" }]);
 		}

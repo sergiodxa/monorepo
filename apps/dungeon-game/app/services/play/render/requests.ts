@@ -7,12 +7,15 @@
  */
 
 import type { Foe, Room, Vector } from "~/app/services/game/types";
+import type { Picture } from "~/resources/art/sprite";
 
 import { isAwake } from "~/app/services/game/foes";
+import { keepsakesIn, keepsakeSign } from "~/app/services/game/neighborhood/keepsakes";
 import { hasNews } from "~/app/services/game/notices";
 import { awaitedIn, requestOfFoe } from "~/app/services/game/requests/placing";
 import { signOver } from "~/app/services/game/requests/talking";
 import { SIGN_DRAWINGS, thingDrawing } from "~/resources/art/asked";
+import { keepsakeDrawing } from "~/resources/art/keepsakes";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Area } from "../bubbles";
@@ -47,7 +50,7 @@ function signed({ game }: Pick<Scene, "game">): Signed[] {
 	if (game.building === "church") return [];
 	let { hero, place: where } = game;
 	return game.people.flatMap(({ id, x, y }) => {
-		let sign = signOver(game.progress, id);
+		let sign = signOver(game.progress, id) ?? keepsakeSign(game.progress, id);
 		if (sign === null || game.speech?.person === id) return [];
 		if (where === "floor" && Math.hypot(x - hero.x, y - hero.y) > NAMED.reads) return [];
 		return [{ sign, x, y }];
@@ -152,6 +155,27 @@ export function drawWantedName(brush: Brush, scene: Scene, foe: Foe, top: number
 	writeEdged(brush.context, at.name, at, NAME);
 }
 
+/** Something small on the floor, over its shadow. */
+function lying(brush: Brush, picture: Picture, { x, y }: Vector): Standing {
+	let { height, width } = sizeOf(picture);
+	let draw = () => {
+		castShadow(brush, x, y);
+		place(brush.context, picture, snap(x - width / 2), snap(y - height + 1));
+	};
+	return { y, draw };
+}
+
+/** The one a neighbor collects that waits in a room, to be drawn at its turn. */
+export function keepsakeStands(brush: Brush, { artwork, game }: Scene, room: Room): Standing[] {
+	let { hunt } = game.progress.neighborhood;
+	if (hunt === null) return [];
+	let { found, set } = hunt;
+	return keepsakesIn(game, room).flatMap((at) => {
+		let picture = artwork.dropped(`keepsake-${set}-${found}`, () => keepsakeDrawing(set, found));
+		return picture === null ? [] : [lying(brush, picture, at)];
+	});
+}
+
 /** Who and what the requests have waiting in a room, each to be drawn at its turn. */
 export function awaitedStands(brush: Brush, scene: Scene, room: Room): Standing[] {
 	let { artwork, game } = scene;
@@ -165,11 +189,6 @@ export function awaitedStands(brush: Brush, scene: Scene, room: Room): Standing[
 		let { thing } = goal;
 		let picture = artwork.dropped(`asked-${thing}`, () => thingDrawing(thing));
 		if (picture === null) return [];
-		let { height, width } = sizeOf(picture);
-		let draw = () => {
-			castShadow(brush, x, y);
-			place(brush.context, picture, snap(x - width / 2), snap(y - height + 1));
-		};
-		return [{ y, draw }];
+		return [lying(brush, picture, { x, y })];
 	});
 }

@@ -12,6 +12,7 @@ import type { Person, Progress } from "../types";
 import { isEscortReady, joinEscort, partWithEscort } from "../companions/escorts";
 import { isAwake } from "../foes";
 import { standingOn } from "../movement";
+import { noteHelped } from "../neighborhood/feast";
 import { moveReputation } from "../reputation";
 import { POSTS } from "../town";
 
@@ -51,8 +52,14 @@ export function escortBelow(progress: Pick<Progress, "requests">): Escort | null
 	return escort?.isBelow === true ? escort : null;
 }
 
+/** Whether somebody's place today is beside the entrance. */
+function isAtEntrance({ post }: Person): boolean {
+	let { x, y } = standingOn(WAITING_AT.column, WAITING_AT.row);
+	return post.x === x && post.y === y;
+}
+
 /**
- * Has whoever waits to be taken down stand beside the entrance, and everybody else go back to their own corner.
+ * Has whoever waits to be taken down stand beside the entrance, and whoever waited there before go back to their own corner.
  * They walk there while the character looks, and are already there when the character comes out to the streets.
  */
 export function placeTraveler(
@@ -68,6 +75,7 @@ export function placeTraveler(
 		let { column, row } = isWaiting ? WAITING_AT : POSTS[who];
 		let post = standingOn(column, row);
 		let isPosted = person.post.x === post.x && person.post.y === post.y;
+		if (!isWaiting && !isAtEntrance(person)) continue;
 		if (isPosted && !(isAtOnce && isWaiting)) continue;
 		person.post = post;
 		person.goal = isAtOnce ? null : post;
@@ -107,6 +115,7 @@ export function arriveWithEscort(game: Game): boolean {
 	partWithEscort(game);
 	progress.coins += escort.pay;
 	moveReputation(progress, REQUESTS.reputation);
+	noteHelped(progress, escort.from);
 	game.encounter = { kind: "met", request: escort };
 	game.emit("request-paid", game.hero, { request: escort });
 	return true;

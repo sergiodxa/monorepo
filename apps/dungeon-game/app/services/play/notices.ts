@@ -23,6 +23,7 @@ import { featLeft, missionHere, newsText } from "./growth-words";
 import { bestiaryNotice } from "./hearsay-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
+import { neighborhoodNotice } from "./neighborhood";
 import { heardText, othersNotice } from "./others-words";
 import { promptText } from "./prompts";
 import { requestNotice } from "./requests";
@@ -228,6 +229,7 @@ export class Notices {
 			let asked =
 				othersNotice(engine, event) ??
 				requestNotice(event) ??
+				neighborhoodNotice(engine, event) ??
 				bestiaryNotice(event) ??
 				chestNotice(event);
 			let text = asked === null ? this.#textOf(event) : () => asked(this.#play.t);

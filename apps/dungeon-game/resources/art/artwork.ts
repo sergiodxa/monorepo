@@ -14,6 +14,7 @@ import type { HomeStage } from "~/app/services/game/economy/state";
 import type { CandidateId } from "~/app/services/game/guildmates/stories";
 import type { Look } from "~/app/services/game/look";
 import type { SpellElement } from "~/app/services/game/magic/spells";
+import type { TownLook } from "~/app/services/game/neighborhood/town";
 import type { GodId, Room, Vector } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
@@ -299,8 +300,8 @@ export interface Artwork {
 	stratumOf: (world: LookedAt, floor: number) => StratumPictures | null;
 	/** The stone past the rooms of a place. */
 	surroundingsOf: (place: Omit<Place, "seed">, world?: RoomWorld) => Picture;
-	/** The streets with one of the homes, put together the first time the character goes out. */
-	town: (stage: HomeStage) => TownPicture;
+	/** The streets as they look today, put together the first time the character goes out and whenever they change. */
+	town: (look: TownLook) => TownPicture;
 	interiors: Interiors;
 	/** The flames of a foe on fire, moment by moment: behind it, and before its feet. */
 	flames: { behind: Picture[]; before: Picture[] };
@@ -639,7 +640,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		deep.set(room, { picture, pillars, state });
 		return picture;
 	};
-	let town: { picture: TownPicture; stage: HomeStage } | null = null;
+	let town: { picture: TownPicture; key: string } | null = null;
 	let surroundings = new Map<Tilesheet, Picture>();
 	return {
 		stratumOf,
@@ -675,8 +676,10 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 			surroundings.set(sheet, picture);
 			return picture;
 		},
-		town(stage) {
-			if (town?.stage !== stage) town = { picture: assembleTown(streets, seed, stage), stage };
+		town(look) {
+			let { feast, home, inn, whole } = look;
+			let key = [home, inn, feast?.join("+") ?? "no-feast", whole.join("+")].join("/");
+			if (town?.key !== key) town = { picture: assembleTown(streets, seed, look), key };
 			return town.picture;
 		},
 		interiors: {

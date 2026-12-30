@@ -202,7 +202,7 @@ describe("the three buildings", () => {
 		expect(game.hero.action.kind).toBe("free");
 	});
 
-	test.each(["house-1", "house-2"] as const)("the %s stays closed", (building) => {
+	test.each(["house-1", "inn"] as const)("the %s stays closed", (building) => {
 		let game = open();
 		enter(game, "guild");
 		Object.assign(game.hero, { x: 160, y: 150 });
@@ -223,7 +223,7 @@ describe("doors and beds", () => {
 		expect((["home", "church", ...TRADES] as const).map((id) => game.opens(id))).not.toContain(
 			false,
 		);
-		expect((["house-1", "house-2"] as const).map((id) => game.opens(id))).not.toContain(true);
+		expect((["house-1", "inn"] as const).map((id) => game.opens(id))).not.toContain(true);
 	});
 
 	test("sleeping heals, but leaves the gear and the potions for the smith and the shop", () => {

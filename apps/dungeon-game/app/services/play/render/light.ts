@@ -20,8 +20,8 @@ import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { lostIn } from "~/app/services/game/guildmates/lost";
 import { othersIn } from "~/app/services/game/guildmates/others/meeting";
-import { stageOf } from "~/app/services/game/homes";
 import { isKing } from "~/app/services/game/kings/kinds";
+import { lookOf } from "~/app/services/game/neighborhood/town";
 import { darknessAt } from "~/app/services/game/time";
 import { BODY_REACH } from "~/resources/art/artwork";
 import { HEADS } from "~/resources/art/creatures/heads";
@@ -122,7 +122,7 @@ export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
 	};
 	if (inTown) {
 		shine("hero", { x: game.hero.x, y: game.hero.y - 8 }, darkness);
-		for (let { kind, turn, x, y } of artwork.town(stageOf(game.room)).lights) {
+		for (let { kind, turn, x, y } of artwork.town(lookOf(game)).lights) {
 			let isFire = kind === "brazier" || kind === "forge";
 			let flicker = isFire ? 0.06 * Math.sin(time * 9 + x) + 0.04 * Math.sin(time * 23 + y) : 0;
 			let strength =

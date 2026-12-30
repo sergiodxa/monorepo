@@ -12,6 +12,8 @@ import type { SeededRandom } from "@sdxc/random";
 import { createRandom } from "@sdxc/random";
 
 import type { HomeStage } from "~/app/services/game/economy/state";
+import type { InnStage } from "~/app/services/game/inn";
+import type { TownLook } from "~/app/services/game/neighborhood/town";
 import type { TownMap } from "~/app/services/game/town";
 import type { Building, Prop, Vector } from "~/app/services/game/types";
 
@@ -26,9 +28,12 @@ import type { LotId } from "./homes";
 import type { RoofColor } from "./palette";
 
 import { layChimney, layDoor, layGable, laySlope, layWall, Stack } from "./build";
+import { layFeast } from "./feast";
 import { CROPS } from "./gardens";
 import { CORNERS, TOWN_VARIANTS } from "./ground";
 import { layLot, layYard } from "./homes";
+import { layInn } from "./inn";
+import { layKeepsakes } from "./keepsakes";
 import { ROCK_REPEAT } from "./rock";
 import { WALL_VARIANTS } from "./wall";
 
@@ -151,14 +156,13 @@ function groundTiles(map: Ground, column: number, row: number, random: SeededRan
 }
 
 /** The walls and the roof of the buildings that are the same at every stage of the home. */
-const STYLES: Readonly<Record<Exclude<Building["id"], "dungeon" | LotId>, Style>> = {
+const STYLES: Readonly<Record<Exclude<Building["id"], "dungeon" | "inn" | LotId>, Style>> = {
 	home: { wall: "timber", roof: "red", front: "gable", height: 2 },
 	guild: { wall: "stone", upper: "timber", roof: "blue", front: "slope", height: 3 },
 	smith: { wall: "stone", roof: "slate", front: "slope", height: 2 },
 	shop: { wall: "timber", roof: "green", front: "slope", height: 2 },
 	church: { wall: "white", roof: "blue", front: "gable", height: 3 },
 	"house-1": { wall: "timber", roof: "blue", front: "gable", height: 2 },
-	"house-2": { wall: "timber", roof: "red", front: "slope", height: 2 },
 	"house-5": { wall: "timber", roof: "blue", front: "slope", height: 2 },
 };
 
@@ -218,10 +222,12 @@ function lotOf({ id }: Building, stage: HomeStage): LotId | null {
 function layBuilding(
 	building: Building,
 	stage: HomeStage,
+	inn: InnStage,
 ): { stand: Stand; chimneys: Vector[] } | null {
 	let { column, columns, door, id, row, rows } = building;
 	let lot = lotOf(building, stage);
 	if (lot !== null) return layLot(lot, building);
+	if (id === "inn") return layInn(inn, building);
 	if (id === "dungeon" || id === "bank" || id === "workshop") return null;
 	let style = STYLES[id];
 	let foot = row + rows - 1;
@@ -477,6 +483,8 @@ const PROP_SIZES: Readonly<Record<Prop["kind"], readonly [columns: number, rows:
 	brazier: [1, 3],
 	column: [1, 3],
 	statue: [2, 3],
+	"feast-pole": [1, 3],
+	"feast-table": [3, 2],
 };
 
 /** Something in the streets. Of the columns in line in front of the dungeon, only the first one is whole. */
@@ -512,12 +520,19 @@ function isUntouched(map: Ground, column: number, row: number): boolean {
 	return around(map) === around(TOWN_GROUND);
 }
 
+/** The town before anything in it has changed. */
+const PLAIN_LOOK: Omit<TownLook, "home"> = { inn: "closed", feast: null, whole: [] };
+
 /**
  * Lays out the whole town with one of the homes, always the same one for a playthrough. What is away
  * from the home keeps its grass and its trees when the character moves to a better one.
  */
-export function layTown(seed: number, stage: HomeStage = "room"): TownLayout {
-	let { buildings, ground: map, lot, props } = townMap(stage);
+export function layTown(
+	seed: number,
+	stage: HomeStage = "room",
+	{ feast, inn, whole }: Omit<TownLook, "home"> = PLAIN_LOOK,
+): TownLayout {
+	let { buildings, ground: map, lot, props } = townMap(stage, feast !== null);
 	let random = createRandom(seed).derive("town");
 	let garden = random.derive(`plot-${stage}`);
 	let braziers = props.filter(({ kind }) => kind === "brazier");
@@ -543,7 +558,7 @@ export function layTown(seed: number, stage: HomeStage = "room"): TownLayout {
 	}
 	layout.ground.push(...layMountain(random), ...layWallAround(random.derive("wall")));
 	for (let building of buildings) {
-		let built = layBuilding(building, stage);
+		let built = layBuilding(building, stage, inn);
 		if (built === null) continue;
 		layout.stands.push(built.stand);
 		layout.chimneys.push(...built.chimneys);
@@ -552,6 +567,8 @@ export function layTown(seed: number, stage: HomeStage = "room"): TownLayout {
 			layout.ground.push({ tile: "shade-e", x, y: row * TILE });
 		}
 	}
+	if (feast !== null) layout.stands.push(...layFeast(feast));
+	layout.stands.push(...layKeepsakes(whole, props));
 	layout.stands.sort((a, b) => a.foot - b.foot);
 	return layout;
 }

@@ -24,6 +24,7 @@ import * as life from "~/app/services/game/life/balance";
 import * as lords from "~/app/services/game/lords/balance";
 import * as magic from "~/app/services/game/magic/balance";
 import { SHAPES } from "~/app/services/game/magic/branches/index";
+import * as neighborhood from "~/app/services/game/neighborhood/balance";
 import * as requests from "~/app/services/game/requests/balance";
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import * as sets from "~/app/services/game/sets/balance";
@@ -59,6 +60,7 @@ const NUMBERS = {
 	others,
 	rivals: RIVALS,
 	veterans: VETERANS,
+	neighborhood,
 	requests,
 	world,
 	weapons: { AILMENTS, HEAVY, HITS, MOVES, NOISE, SHOTS },

@@ -22,6 +22,7 @@ import { plainArmor, plainFocus, plainShield, plainWeapon, protectionOf } from "
 import { createGems, createPart } from "./items";
 import { DEFAULT_LOOK, PLAIN } from "./look";
 import { noMagic } from "./magic/progress";
+import { newNeighborhood } from "./neighborhood/state";
 import { standingOf } from "./reputation";
 import { readSave, SAVE_VERSION } from "./save";
 import { FOCUS_KINDS } from "./types";
@@ -500,4 +501,40 @@ test("whoever had the guardian of runes gets the valkyrie with the same practice
 		expect(items).toMatchObject([{ type: "grimoire", spell: "valkyrie" }]);
 	}
 	expect(JSON.stringify(read.data)).not.toContain("rune-guardian");
+});
+
+test("a save from before the town changed has nothing to tell, and one with it keeps it", async () => {
+	let { inn: _, neighborhood: __, ...old } = SAVE.progress;
+	let read = await readSave(JSON.stringify({ ...SAVE, progress: old }));
+	if (!isSuccess(read)) throw read.error;
+	expect(read.data.progress).toMatchObject({ inn: 0, neighborhood: newNeighborhood() });
+
+	let neighborhood = {
+		...newNeighborhood(),
+		helped: [{ who: "neighbor-2" as const, day: 9 }],
+		ate: 12,
+		whole: ["bells" as const],
+		hunt: { set: "plates" as const, found: 2, next: { floor: 4, room: 6, x: 90, y: 120 } },
+		since: 14,
+		deed: { day: 13, floor: 15, manners: ["barely" as const], told: 1 },
+		remarks: ["neighbor-1/unhurt"],
+		inn: ["repairs" as const],
+	};
+	let progress = { ...SAVE.progress, inn: 4, neighborhood };
+	let again = await readSave(JSON.stringify({ ...SAVE, progress }));
+	expect(isSuccess(again) && again.data.progress).toEqual(progress);
+});
+
+test("a save from before the inn counts whoever was already brought home", async () => {
+	let { inn: _, ...old } = SAVE.progress;
+	let where = { who: "adventurer-9", floor: 3, room: 2, x: 90, y: 120 };
+	let lost = { ...where, until: 8, ended: 6, told: null };
+	let at = async (end: string) => {
+		let guildmates = { ...old.guildmates, lost: { ...lost, end } };
+		let read = await readSave(JSON.stringify({ ...SAVE, progress: { ...old, guildmates } }));
+		if (!isSuccess(read)) throw read.error;
+		return read.data.progress.inn;
+	};
+	expect(await at("saved")).toBe(1);
+	expect(await at("gone")).toBe(0);
 });

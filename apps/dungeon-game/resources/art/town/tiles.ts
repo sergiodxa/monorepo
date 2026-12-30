@@ -12,8 +12,11 @@ import { BOARD_TILES } from "../interior/board";
 import { VEINS } from "../tiles";
 
 import { BUILDING_TILES } from "./buildings";
+import { FEAST_TILES } from "./feast";
 import { GARDEN_TILES } from "./gardens";
 import { GROUND_TILES } from "./ground";
+import { INN_TILES } from "./inn";
+import { KEEPSAKE_TILES } from "./keepsakes";
 import { litTiles } from "./lights";
 import { PROP_TILES } from "./props";
 import { ROCK_TILES } from "./rock";
@@ -42,6 +45,9 @@ const UNLIT: TileSet = {
 	...GARDEN_TILES,
 	...CRYSTALS,
 	...SERVICE_TILES,
+	...INN_TILES,
+	...FEAST_TILES,
+	...KEEPSAKE_TILES,
 };
 
 /** The tiles of the town, by name, with the ones that show its windows and lamps lit. */
