@@ -14,7 +14,9 @@ import { css } from "remix/component";
 import type { CandidateId } from "~/app/services/game/guildmates/stories";
 
 import { atMost } from "~/app/services/play/page";
+import { faceOf } from "~/resources/art/faces";
 
+import { FACE_ROOM, Speaking } from "./face";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
 import { Heading, INK, Panel } from "./panel";
@@ -39,17 +41,19 @@ export function LostMenu(handle: Handle<LostMenu.Props>) {
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
 				<Panel voice="person">
-					<div mix={css({ inlineSize: atMost(236) })}>
-						<Heading id={`${id}-title`}>{name}</Heading>
-						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
-							<p mix={css({ margin: "0" })}>{t(`guildmates.lost.found.${who}`, { floor })}</p>
-							<p
-								style={{ color: hasPotion ? INK.gold : "#ffa878" }}
-								mix={css({ margin: `${px(4)} 0 0` })}
-							>
-								{t(hasPotion ? "guildmates.lost.needs" : "guildmates.lost.lacks", { name })}
-							</p>
-						</div>
+					<div mix={css({ inlineSize: atMost(236 + FACE_ROOM) })}>
+						<Speaking face={faceOf(who)}>
+							<Heading id={`${id}-title`}>{name}</Heading>
+							<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
+								<p mix={css({ margin: "0" })}>{t(`guildmates.lost.found.${who}`, { floor })}</p>
+								<p
+									style={{ color: hasPotion ? INK.gold : "#ffa878" }}
+									mix={css({ margin: `${px(4)} 0 0` })}
+								>
+									{t(hasPotion ? "guildmates.lost.needs" : "guildmates.lost.lacks", { name })}
+								</p>
+							</div>
+						</Speaking>
 						<Menu>
 							<Choice intent="back" autofocus>
 								{t("guildmates.lost.leave")}

@@ -18,7 +18,9 @@ import type { Progress } from "~/app/services/game/types";
 import { REQUESTS } from "~/app/services/game/requests/balance";
 import { atMost } from "~/app/services/play/page";
 import { answerText, askText, goalText, headwayText } from "~/app/services/play/requests";
+import { faceOf } from "~/resources/art/faces";
 
+import { FACE_ROOM, Speaking } from "./face";
 import { FoeImage } from "./foe-image";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
@@ -49,47 +51,49 @@ export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
 				<Panel voice="person">
-					<div mix={css({ inlineSize: atMost(236) })}>
-						<Heading id={`${id}-title`}>{t(`people.${request.from}.name`)}</Heading>
-						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
-							<p mix={css({ margin: "0" })}>
-								{isTaken ? answerText(t, request, "waiting") : askText(t, request)}
-							</p>
-							<div
-								mix={css({
-									display: "flex",
-									alignItems: "center",
-									gap: px(6),
-									margin: `${px(5)} 0 0`,
-								})}
-							>
-								{request.goal.kind === "foe" ? (
-									<FoeImage species={request.goal.species} width={32} height={32} />
+					<div mix={css({ inlineSize: atMost(236 + FACE_ROOM) })}>
+						<Speaking face={faceOf(request.from)}>
+							<Heading id={`${id}-title`}>{t(`people.${request.from}.name`)}</Heading>
+							<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
+								<p mix={css({ margin: "0" })}>
+									{isTaken ? answerText(t, request, "waiting") : askText(t, request)}
+								</p>
+								<div
+									mix={css({
+										display: "flex",
+										alignItems: "center",
+										gap: px(6),
+										margin: `${px(5)} 0 0`,
+									})}
+								>
+									{request.goal.kind === "foe" ? (
+										<FoeImage species={request.goal.species} width={32} height={32} />
+									) : null}
+									<p mix={css({ flex: "1", minInlineSize: "0", margin: "0", color: INK.gold })}>
+										{goalText(t, request)}
+									</p>
+								</div>
+								{headway === null ? null : <p mix={css({ margin: "0" })}>{headway}</p>}
+								<p mix={css({ margin: "0", color: INK.quiet })}>
+									{t("requests.pay", { pay: request.pay })}
+								</p>
+								{request.goal.kind === "escort" ? (
+									<p mix={css({ margin: `${px(4)} 0 0`, color: INK.quiet })}>
+										{t("requests.escort.terms")}
+									</p>
 								) : null}
-								<p mix={css({ flex: "1", minInlineSize: "0", margin: "0", color: INK.gold })}>
-									{goalText(t, request)}
-								</p>
+								{guest === null || guest === "coming" || (isFull && !isTaken) ? null : (
+									<p mix={css({ margin: `${px(4)} 0 0`, color: INK.quiet })}>
+										{t(`requests.guest.${guest}`)}
+									</p>
+								)}
+								{isFull && !isTaken ? (
+									<p mix={css({ margin: `${px(4)} 0 0`, color: "#ffa878" })}>
+										{t("requests.menu.full", { count: REQUESTS.most })}
+									</p>
+								) : null}
 							</div>
-							{headway === null ? null : <p mix={css({ margin: "0" })}>{headway}</p>}
-							<p mix={css({ margin: "0", color: INK.quiet })}>
-								{t("requests.pay", { pay: request.pay })}
-							</p>
-							{request.goal.kind === "escort" ? (
-								<p mix={css({ margin: `${px(4)} 0 0`, color: INK.quiet })}>
-									{t("requests.escort.terms")}
-								</p>
-							) : null}
-							{guest === null || guest === "coming" || (isFull && !isTaken) ? null : (
-								<p mix={css({ margin: `${px(4)} 0 0`, color: INK.quiet })}>
-									{t(`requests.guest.${guest}`)}
-								</p>
-							)}
-							{isFull && !isTaken ? (
-								<p mix={css({ margin: `${px(4)} 0 0`, color: "#ffa878" })}>
-									{t("requests.menu.full", { count: REQUESTS.most })}
-								</p>
-							) : null}
-						</div>
+						</Speaking>
 						<Menu>
 							<Choice intent="back" autofocus>
 								{t(isTaken ? "requests.menu.go" : "requests.menu.decline")}

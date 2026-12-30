@@ -15,7 +15,9 @@ import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 
 import { wordsOfOther } from "~/app/services/play/others-words";
 import { atMost } from "~/app/services/play/page";
+import { faceOf } from "~/resources/art/faces";
 
+import { FACE_ROOM, Speaking } from "./face";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
 import { Heading, INK, Panel } from "./panel";
@@ -39,12 +41,16 @@ export function HurtMenu(handle: Handle<HurtMenu.Props>) {
 		let { canCome, id, pay, t, who } = handle.props;
 		let name = t(`people.${who}.name`);
 		return (
-			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
+			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-says ${id}-about`}>
 				<Panel voice="person">
-					<div mix={css({ inlineSize: atMost(236) })}>
-						<Heading id={`${id}-title`}>{name}</Heading>
-						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
-							<p mix={css({ margin: "0" })}>{wordsOfOther(t, who, "ask")}</p>
+					<div mix={css({ inlineSize: atMost(236 + FACE_ROOM) })}>
+						<Speaking face={faceOf(who)}>
+							<Heading id={`${id}-title`}>{name}</Heading>
+							<p id={`${id}-says`} mix={css({ margin: `${px(4)} 0 0` })}>
+								{wordsOfOther(t, who, "ask")}
+							</p>
+						</Speaking>
+						<div id={`${id}-about`} mix={css({ marginBlockEnd: px(6) })}>
 							<p
 								style={{ color: canCome ? INK.gold : "#ffa878" }}
 								mix={css({ margin: `${px(4)} 0 0` })}

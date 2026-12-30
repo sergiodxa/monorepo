@@ -19,10 +19,12 @@ import type { Drawing } from "~/resources/art/item";
 import { BAGS } from "~/app/services/game/balance";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
 import { JOB_ICONS, jobName } from "~/app/services/play/trade-offers";
+import { faceOf } from "~/resources/art/faces";
 import { drawingOf } from "~/resources/art/icons";
 import { LOOT_ICONS } from "~/resources/art/loot-icons";
 import { TOUCH_ICONS } from "~/resources/art/touch";
 
+import { FACE_ROOM, Speaking } from "../face";
 import { GameDialog } from "../game-dialog";
 import { Given, GIVEN_STEP } from "../given";
 import { Token } from "../item-icon";
@@ -76,14 +78,21 @@ export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 		let { id, t, welcome } = handle.props;
 		let { isBelow = false, job, potions } = welcome;
 		return (
-			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
+			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-says ${id}-about`}>
 				<Panel voice="guild">
-					<div mix={css({ inlineSize: atMost(236), [SIDEWAYS]: { inlineSize: atMost(330) } })}>
-						<Heading id={`${id}-title`}>{t("trade.keepers.guild.name")}</Heading>
-						<div id={`${id}-about`}>
-							<p mix={css({ margin: `${px(3)} 0 0` })}>
+					<div
+						mix={css({
+							inlineSize: atMost(236 + FACE_ROOM),
+							[SIDEWAYS]: { inlineSize: atMost(330 + FACE_ROOM) },
+						})}
+					>
+						<Speaking face={faceOf("keeper-guild")}>
+							<Heading id={`${id}-title`}>{t("trade.keepers.guild.name")}</Heading>
+							<p id={`${id}-says`} mix={css({ margin: `${px(3)} 0 0` })}>
 								{t(isBelow ? "beginning.below.writes" : "beginning.welcome.writes")}
 							</p>
+						</Speaking>
+						<div id={`${id}-about`}>
 							<ul
 								mix={css({
 									display: "grid",

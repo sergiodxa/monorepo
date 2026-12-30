@@ -121,6 +121,8 @@ ones say how the game does it today, which playtesting may still change.
   Its shape alone tells it from the others, without the color; a test compares the borders two by two.
 - A skill has the medal of what earns it, and a unique one its own, in `SKILL_SIGNS` of `resources/art/skill-signs.ts`: ten by ten, inside a circle.
   A unique skill also needs its line in `growth.earned`, in both languages.
+- A person who speaks shows their face: `faceOf(who)` of `resources/art/faces.ts` cuts it from the figure, never drawn apart, and `<Speaking face={…}>`
+  of `face.tsx` puts it beside the words, in a window `FACE_ROOM` wider. Who stands at each place below ground is in `strata/residents.ts`.
 - Whoever is made of something hard cracks as its life goes down: a line in `CRACKED` of `resources/art/creatures/cracks.ts`, never flesh.
 - What changes in the town with time is in `app/services/game/neighborhood/` (the feast, the sets neighbors collect, what they say of a fight) and
   `inn.ts`, where whatever brings an adventurer home safe calls `thankInn`. Whoever helps somebody of the town calls `noteHelped`, so they bring something

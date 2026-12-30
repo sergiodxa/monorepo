@@ -8,7 +8,7 @@
  */
 
 import type { Room, Vector } from "~/app/services/game/types";
-import type { FragmentId, RoomWorld, WorldFixture } from "~/app/services/game/world/types";
+import type { RoomWorld, WorldFixture } from "~/app/services/game/world/types";
 
 import { TILE } from "~/app/services/game/floor";
 import {
@@ -35,6 +35,7 @@ import type { CrystalPlace } from "./crystal";
 
 import { crystalsOf, isUnder } from "./crystal";
 import { layCity, layHall, laySafeZone, laySanctuary } from "./refuge";
+import { ATTENDANTS, NAMED, TELLERS } from "./residents";
 import { layTerrain } from "./terrain";
 
 /** A slit in a side wall. */
@@ -128,34 +129,10 @@ function gravesOf(fixtures: ReadonlyArray<WorldFixture>): Stand[] {
 		});
 }
 
-/** Who attends each service of a safe zone or a city. */
-const ATTENDANTS = {
-	merchant: "neighbor-5",
-	repairer: "neighbor-3",
-	banker: "banker",
-	clerk: "clerk",
-	carrier: "carrier",
-	shelter: "neighbor-6",
-	inn: "neighbor-6",
-} as const satisfies Partial<Record<WorldFixture["kind"], PersonId>>;
-
 /** Whether somebody attends a service. */
 function isAttended(kind: WorldFixture["kind"]): kind is keyof typeof ATTENDANTS {
 	return Object.hasOwn(ATTENDANTS, kind);
 }
-
-/** The looks of the ones who tell what they remember. */
-const TELLERS: ReadonlyArray<PersonId> = ["porter", "cook", "cobbler"];
-
-/** The ones with a look of their own, by what they remember. */
-const NAMED: Readonly<Partial<Record<FragmentId, PersonId>>> = {
-	"friend-1": "porter",
-	"friend-2": "cook",
-	"friend-3": "cobbler",
-	"friend-4": "ema",
-	"friend-5": "ilan",
-	"friend-6": "ema",
-};
 
 /** Everybody who waits in a room. In a city they stand in front of the doors, at the very spot of their service. */
 function residentsOf({ fixtures, kind: room, stratum }: RoomWorld): Resident[] {

@@ -16,7 +16,10 @@ import { TRUTHS } from "~/app/services/game/world/types";
 import { ENCOUNTER_ID, isChoice, visitText } from "~/app/services/play/encounters";
 import { itemName } from "~/app/services/play/items";
 import { traceText, wordsOfOther } from "~/app/services/play/others-words";
+import { outfitOf } from "~/app/services/play/outfit";
 import { metText } from "~/app/services/play/requests";
+import { faceOf, ownFace, stillFaceOf } from "~/resources/art/faces";
+import { NAMED } from "~/resources/art/strata/residents";
 
 import { Conversation } from "../conversation";
 import { HurtMenu } from "../hurt-menu";
@@ -38,8 +41,15 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 		switch (current.kind) {
 			case "fragment": {
 				let { fragment } = current;
+				let teller = NAMED[fragment];
 				return (
-					<Reader id={id} voice="game" from={t(`story.fragments.${fragment}.from`)} close={close}>
+					<Reader
+						id={id}
+						voice={teller === undefined ? "game" : "person"}
+						face={teller === undefined ? null : faceOf(teller)}
+						from={t(`story.fragments.${fragment}.from`)}
+						close={close}
+					>
 						{t(`story.fragments.${fragment}.text`)}
 					</Reader>
 				);
@@ -51,6 +61,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 					<Reader
 						id={id}
 						voice="guild"
+						face={faceOf("keeper-guild")}
 						from={t("story.telling.title", { number, all: TRUTHS.length })}
 						note={t("story.telling.note")}
 						close={close}
@@ -61,7 +72,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 			}
 			case "visit":
 				return (
-					<Reader id={id} voice="person" from={t("story.name")} close={close}>
+					<Reader id={id} voice="person" face={faceOf("noa")} from={t("story.name")} close={close}>
 						{visitText(t, current.line)}
 					</Reader>
 				);
@@ -91,6 +102,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						scene={current.scene}
 						line={line}
 						isChoice={isChoice(current)}
+						own={ownFace(play.playthrough.look, outfitOf(engine.progress.gear))}
 					/>
 				);
 			case "trips":
@@ -121,6 +133,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 					<Reader
 						id={id}
 						voice="person"
+						face={kind === "remains" ? stillFaceOf(who) : faceOf(who)}
 						from={name}
 						note={t(`guildmates.lost.notes.${kind}`, { name })}
 						close={close}
@@ -153,6 +166,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 					<Reader
 						id={id}
 						voice="person"
+						face={faceOf(who)}
 						from={t(`people.${who}.name`)}
 						note={t("guildmates.below.paid", { coins: pay })}
 						close={close}
@@ -186,6 +200,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						<Reader
 							id={id}
 							voice="person"
+							face={faceOf(from)}
 							from={name}
 							note={t("requests.notices.paid", { from: name, pay })}
 							close={t("requests.met.close")}
@@ -199,6 +214,7 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 					<Reader
 						id={id}
 						voice="person"
+						face={faceOf(goal.who)}
 						from={t(`requests.strangers.${goal.who}`)}
 						note={t("requests.met.note", { from: t(`people.${from}.name`) })}
 						close={t("requests.met.close")}

@@ -28,13 +28,22 @@ const FLAMES = {
 	remains: { "1": "#485058", "2": "#303840", "3": "#586068" },
 } as const satisfies Record<LostPose, Record<string, string>>;
 
-/** How far each one is on the way to the gray of the floor. */
-const FADED = { lost: 0, remains: 0.6 } as const satisfies Record<LostPose, number>;
+/** How far the ones who did not come back are on the way to the gray of the floor. */
+const FADED = 0.6;
+
+/** Somebody who did not come back: the same drawing in gray, with the eyes shut for good. */
+export function stillOf({ grid, palette }: Drawing): Drawing {
+	let colors = Object.entries(palette).map(([key, color]) => [key, fade(color, FADED)]);
+	return {
+		grid: grid.map((row) => row.replaceAll(/[we]/g, "S")),
+		palette: Object.fromEntries(colors),
+	};
+}
 
 /** Draws one of them lying on their back with their lamp at their feet, the eyes shut for good or open. */
 export function lyingFrame(who: GuildmateId, pose: LostPose): Drawing {
-	let standing = personFrames(who).down[0]!;
-	let body = pose === "lost" ? standing : standing.map((row) => row.replaceAll(/[we]/g, "S"));
+	let standing = { grid: personFrames(who).down[0]!, palette: personPalette(who) };
+	let { grid: body, palette } = pose === "lost" ? standing : stillOf(standing);
 	let width = body[0]!.length;
 	let turned = Array.from({ length: width }, (_, y) =>
 		body.map((row) => row[width - 1 - y]!).join(""),
@@ -42,11 +51,7 @@ export function lyingFrame(who: GuildmateId, pose: LostPose): Drawing {
 	let drawn = turned.filter((row) => /[^.]/.test(row));
 	let top = drawn.length - LAMP.length;
 	let grid = drawn.map((row, y) => `${row}.${LAMP[y - top] ?? "......"}`);
-	let colors = Object.entries(personPalette(who)).map(([key, color]) => [
-		key,
-		fade(color, FADED[pose]),
-	]);
-	return { grid, palette: { ...Object.fromEntries(colors), ...FLAMES[pose] } };
+	return { grid, palette: { ...palette, ...FLAMES[pose] } };
 }
 
 /** All of them, in both ways. */

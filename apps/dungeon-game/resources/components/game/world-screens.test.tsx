@@ -21,6 +21,7 @@ import { FRAGMENTS, TRUTHS } from "~/app/services/game/world/types";
 import { sceneText, visitText } from "~/app/services/play/encounters";
 import { journalOf, strataAhead } from "~/app/services/play/journal";
 import { LANGUAGES, translatorFor } from "~/app/services/play/language";
+import { faceOf } from "~/resources/art/faces";
 
 import { Conversation } from "./conversation";
 import { JournalMenu } from "./journal-menu";
@@ -100,14 +101,33 @@ describe("conversations", () => {
 	let t = translatorFor("en");
 
 	test("the choice comes with the last line, and walking away goes first", async () => {
-		let middle = await buttonsOf(<Conversation id="c" t={t} scene="meeting" line={5} isChoice />);
-		let last = await buttonsOf(<Conversation id="c" t={t} scene="meeting" line={6} isChoice />);
+		let middle = await buttonsOf(
+			<Conversation id="c" t={t} scene="meeting" line={5} isChoice own={faceOf("neighbor-1")} />,
+		);
+		let last = await buttonsOf(
+			<Conversation id="c" t={t} scene="meeting" line={6} isChoice own={faceOf("neighbor-1")} />,
+		);
 
 		expect(middle).toHaveLength(1);
 		expect(middle[0]).toMatch(/value="next-line"/);
 		expect(last[0]).toMatch(/value="walk-away"/);
 		expect(last[0]).toMatch(/autofocus/);
 		expect(last[1]).toMatch(/value="fight"/);
+	});
+
+	test("each line has the face of whoever says it, and the narrator none", async () => {
+		let own = faceOf("neighbor-1");
+		let faces = await Promise.all(
+			SCENES.meeting.map(async ({ speaker }, line) => {
+				let html = await renderToString(
+					<Conversation id="c" t={t} scene="meeting" line={line} isChoice own={own} />,
+				);
+				return [speaker, html.match(/data-face[\s\S]*?float:\s*([a-z-]+)/)?.[1] ?? null];
+			}),
+		);
+
+		let sides = { them: "inline-start", you: "inline-end", narrator: null };
+		expect(faces).toEqual(SCENES.meeting.map(({ speaker }) => [speaker, sides[speaker]]));
 	});
 });
 

@@ -15,7 +15,10 @@ import type { Trip } from "~/app/services/game/world/encounter";
 
 import { OFFER_INTENT } from "~/app/services/play/menu-events";
 import { atMost } from "~/app/services/play/page";
+import { faceOf } from "~/resources/art/faces";
+import { ATTENDANTS } from "~/resources/art/strata/residents";
 
+import { FACE_ROOM, Speaking } from "./face";
 import { GameDialog } from "./game-dialog";
 import { Token } from "./item-icon";
 import { Choice, Menu, Pointer } from "./menu";
@@ -106,23 +109,25 @@ export function TripsMenu(handle: Handle<TripsMenu.Props>) {
 		let hasCities = trips.some(({ to }) => to > 0);
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`}>
-				<Panel>
-					<div mix={css({ inlineSize: atMost(236) })}>
-						<div mix={css({ display: "flex", justifyContent: "space-between", gap: px(8) })}>
-							<Heading id={`${id}-title`}>{t("world.trips.title")}</Heading>
-							<Coins count={funds} label={t("trade.coins")} />
-						</div>
-						<p
-							id={`${id}-note`}
-							role="status"
-							mix={css({ margin: `${px(4)} 0 ${px(6)}`, minBlockSize: px(24) })}
-						>
-							{isRefused ? (
-								<span mix={css({ color: "#ffa878" })}>{t("world.trips.refused")}</span>
-							) : (
-								t(hasCities ? "world.trips.note" : "world.trips.none")
-							)}
-						</p>
+				<Panel voice="person">
+					<div mix={css({ inlineSize: atMost(236 + FACE_ROOM) })}>
+						<Speaking face={faceOf(ATTENDANTS.carrier)}>
+							<div mix={css({ display: "flex", justifyContent: "space-between", gap: px(8) })}>
+								<Heading id={`${id}-title`}>{t("world.trips.title")}</Heading>
+								<Coins count={funds} label={t("trade.coins")} />
+							</div>
+							<p
+								id={`${id}-note`}
+								role="status"
+								mix={css({ margin: `${px(4)} 0 ${px(6)}`, minBlockSize: px(24) })}
+							>
+								{isRefused ? (
+									<span mix={css({ color: "#ffa878" })}>{t("world.trips.refused")}</span>
+								) : (
+									t(hasCities ? "world.trips.note" : "world.trips.none")
+								)}
+							</p>
+						</Speaking>
 						<Menu>
 							{trips.map((trip, index) => (
 								<Fare

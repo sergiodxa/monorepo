@@ -15,7 +15,9 @@ import type { Speech } from "~/app/services/game/types";
 import type { Device } from "~/app/services/play/input";
 
 import { atMost, SAFE } from "~/app/services/play/page";
+import { faceOf } from "~/resources/art/faces";
 
+import { FACE_ROOM, Speaking } from "./face";
 import { Button } from "./hint";
 import { Heading, Panel } from "./panel";
 import { px } from "./pixel-icon";
@@ -70,11 +72,13 @@ export function SpeechWindow(handle: Handle<SpeechWindow.Props>) {
 			>
 				{speech === null ? null : (
 					<Panel voice="person">
-						<div mix={css({ position: "relative", inlineSize: atMost(290) })}>
-							<Heading>{t(`people.${speech.person}.name`)}</Heading>
-							<p mix={css({ margin: `${px(2)} 0 0`, minBlockSize: px(12 * ROWS) })}>
-								{news ?? lineOf(t, speech)}
-							</p>
+						<div mix={css({ position: "relative", inlineSize: atMost(290 + FACE_ROOM) })}>
+							<Speaking face={faceOf(speech.person)}>
+								<Heading>{t(`people.${speech.person}.name`)}</Heading>
+								<p mix={css({ margin: `${px(2)} 0 0`, minBlockSize: px(12 * ROWS) })}>
+									{news ?? lineOf(t, speech)}
+								</p>
+							</Speaking>
 							<div
 								aria-hidden="true"
 								mix={css({ position: "absolute", insetInlineEnd: "0", insetBlockEnd: px(-3) })}

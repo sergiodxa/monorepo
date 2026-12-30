@@ -10,7 +10,7 @@ Del Gremio a tu propia cama, paso a paso.
 
 La línea de arriba de la pantalla dice qué es lo próximo, y una **flecha dorada** te muestra dónde está. En el pueblo, cada lugar donde hay algo para hacer tiene su nombre en un cartel arriba de la puerta.
 
-El marco del texto te dice quién habla: un sol arriba es un dios, las chispas son el brillo que va con vos, un globo es una persona, un escudo es el Gremio, y una línea simple es un aviso.
+El marco del texto te dice quién habla: un sol arriba es un dios, las chispas son el brillo que va con vos, un globo es una persona, un escudo es el Gremio, y una línea simple es un aviso. Si es una persona, al lado del texto está su cara.
 
 ## Con apuro
 

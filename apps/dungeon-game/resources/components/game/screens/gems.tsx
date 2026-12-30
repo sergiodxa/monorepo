@@ -15,9 +15,11 @@ import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { GEMS } from "~/app/services/game/balance";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
+import { faceOf } from "~/resources/art/faces";
 import { LOOT_ICONS, weaponIcon } from "~/resources/art/loot-icons";
 import { TOUCH_ICONS } from "~/resources/art/touch";
 
+import { FACE_ROOM, Speaking } from "../face";
 import { GameDialog } from "../game-dialog";
 import { Given, GIVEN_STEP } from "../given";
 import { LateChoice } from "../late-choice";
@@ -40,12 +42,21 @@ export function GemsWindow(handle: Handle<GemsWindow.Props>) {
 		let { id, t } = handle.props;
 		let { cost, update } = GEMS;
 		return (
-			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
+			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-says ${id}-about`}>
 				<Panel voice="person">
-					<div mix={css({ inlineSize: atMost(300), [SIDEWAYS]: { inlineSize: atMost(350) } })}>
-						<Heading id={`${id}-title`}>{t("trade.keepers.smith.name")}</Heading>
+					<div
+						mix={css({
+							inlineSize: atMost(300 + FACE_ROOM),
+							[SIDEWAYS]: { inlineSize: atMost(350 + FACE_ROOM) },
+						})}
+					>
+						<Speaking face={faceOf("keeper-smith")}>
+							<Heading id={`${id}-title`}>{t("trade.keepers.smith.name")}</Heading>
+							<p id={`${id}-says`} mix={css({ margin: `${px(3)} 0 0` })}>
+								{t("gems.bruno.opens")}
+							</p>
+						</Speaking>
 						<div id={`${id}-about`}>
-							<p mix={css({ margin: `${px(3)} 0 0` })}>{t("gems.bruno.opens")}</p>
 							<ul
 								mix={css({
 									display: "grid",

@@ -33,6 +33,11 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The room of a boss lights up whole when the boss sees you, and stays lit. See [[Rooms and traps]].
 - The light you carry looks like a flame: warm around you, with an edge that moves a little. You see as far as before. If your system reduces motion, it stays still.
+## 30 December 2026, faces
+
+**New**
+
+- When somebody speaks, their face is beside the words, just as they look in the game: the people of the town, the adventurers, whoever trades or tells you something below ground, and Noa. In a conversation yours is there too, with what you wear on your head.
 
 ## 30 December 2026, loot in your hands
 

@@ -33,6 +33,11 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - La sala de un jefe se ilumina entera cuando el jefe te ve, y queda iluminada. Mirá [[Salas y trampas]].
 - La luz que llevás parece una llama: cálida cerca tuyo y con un borde que se mueve un poco. Ves igual de lejos que antes. Si tu sistema reduce el movimiento, se queda quieta.
+## 30 de diciembre de 2026, caras
+
+**Nuevo**
+
+- Cuando alguien habla, al lado del texto está su cara, igual que en el juego: la gente del pueblo, quienes salen a la aventura, quienes comercian o te cuentan algo bajo tierra, y Noa. En una conversación también está la tuya, con lo que llevás en la cabeza.
 
 ## 30 de diciembre de 2026, el botín en tus manos
 

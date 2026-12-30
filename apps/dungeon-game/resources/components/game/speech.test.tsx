@@ -50,6 +50,17 @@ describe("SpeechWindow", () => {
 		expect(html).not.toMatch(/autofocus|tabindex|<button/);
 	});
 
+	test("shows the face of whoever talks, and nobody else's", async () => {
+		let [pipa, noa] = await Promise.all([
+			windowOf({ person: "neighbor-3", line: 0 }),
+			windowOf({ person: "noa", line: 0 }),
+		]);
+
+		expect(pipa.match(/data-face/g)).toHaveLength(1);
+		expect(pipa).toMatch(/aria-hidden="true"[^>]*data-face/);
+		expect(noa).toContain("data-face");
+	});
+
 	test("stays on the page, empty, while nobody talks", async () => {
 		let html = await windowOf(null);
 

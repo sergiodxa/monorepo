@@ -10,7 +10,7 @@ From the Guild to your own bed, step by step.
 
 The line at the top of the screen says what comes next, and a **golden arrow** shows where it is. In town, every place with something to do has its name on a board over the door.
 
-The frame around the words tells you who is speaking: a sun on top is a god, sparks are the glow that goes with you, a word balloon is a person, a shield is the Guild, and a plain line is a notice.
+The frame around the words tells you who is speaking: a sun on top is a god, sparks are the glow that goes with you, a word balloon is a person, a shield is the Guild, and a plain line is a notice. When it is a person, their face is beside the words.
 
 ## In a hurry
 

@@ -86,6 +86,10 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
   color: a god, a gold band with a sun on top; the glow, a round band with loose sparks; a person, a word balloon with
   its tail; the Guild, a steel plate with cut corners and a shield; and the game itself, a thin plain line. A voice has
   the same frame everywhere it speaks, and a menu where nobody speaks keeps the usual one.
+- Whoever speaks and has a body shows their face beside the words. It is the head of the very figure they have in the
+  game, at twice its size, with what they wear now, and never a portrait drawn apart: whoever did not come back is gray
+  with the eyes shut, and the character has their own headpiece on. In a conversation each one is on their side. A
+  counter, with no room to spare, shows it as large as it is drawn. Gods, the glow, signs, letters and notices have none.
 - One near-black outline goes around each figure and also draws its folds. Each material uses two or
   three flat tones with strong contrast, and highlights are blocks of light, with no gradients.
 - A sprite is a small grid of palette keys painted pixel by pixel, so edges stay sharp. Raster's
