@@ -1954,7 +1954,7 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - Sometimes a floor fills with one species. More monsters means more drops and more experience.
 - Other adventurers warn the player: "I saw many X on floor A."
 - Any monster, stronger versions included, has a low chance of being a **rare variant**, with another
-  color, a guaranteed monster part and a crystal larger than its strength would give. Outbreaks make finding one likelier because there are more monsters.
+  color and a crystal larger than its strength would give. Outbreaks make finding one likelier because there are more monsters.
 - An adventurer may report having seen a rare variant. When they do, one is there for certain.
 - Nobody can tell how long an outbreak will last.
 
@@ -2168,8 +2168,12 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 
 - Monsters drop a **magic crystal** whose size depends on their strength. Crystals are only good
   for selling to the Guild.
-- Monster parts, such as a fang or a hide, are rarer drops.
-- Chests hold equipment, grimoires, gems and coins, and never a part of a monster, which only its own body leaves.
+- Everything the character picks up is for fighting or is money. Monsters leave no parts to collect and sell, and nobody
+  makes pieces to order (Sergio's decision, on 2026-12-30: finding better pieces on the way down is simpler, and parts were only sold or
+  handed over).
+- What a neighbor asks for from a kind of monster, such as a fang or a hide, only falls while they wait for it, and takes
+  no room.
+- Chests hold equipment, grimoires, gems and coins.
 - Equipment comes from chests, bosses and fallen adventurers. Monsters that use weapons can drop
   equipment too.
 - Equipment is generated, with ranks from common to mythic.
@@ -2198,17 +2202,16 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   its properties and its power stop. A smith or a repairer mends it as any other; the fire of a camp, the favor of a god
   and the pieces that mend others leave it as it is. The status shows it faded, with an empty bar.
 - An armed monster drops what it visibly carries.
-- Parts are used in commissions and jobs, or sold.
 - Rarity sets how many properties an item has, and depth sets its base power:
 
-| Rarity    | Properties                        | Sources                  |
-| --------- | --------------------------------- | ------------------------ |
-| Common    | None                              | Shops, dungeon           |
-| Uncommon  | 1                                 | Shops, artisans, dungeon |
-| Rare      | 2 or 3                            | Good artisans, dungeon   |
-| Epic      | 4 or 5                            | Master artisans, dungeon |
-| Legendary | 4 and a unique effect             | Dungeon, mostly bosses   |
-| Mythic    | 5 and an effect that changes play | Dungeon, extremely rare  |
+| Rarity    | Properties                        | Sources                 |
+| --------- | --------------------------------- | ----------------------- |
+| Common    | None                              | Shops, dungeon          |
+| Uncommon  | 1                                 | Shops, dungeon          |
+| Rare      | 2 or 3                            | Shops, dungeon          |
+| Epic      | 4 or 5                            | Shops, dungeon          |
+| Legendary | 4 and a unique effect             | Dungeon, mostly bosses  |
+| Mythic    | 5 and an effect that changes play | Dungeon, extremely rare |
 
 - Legendary and mythic items appear from floor 6 on, and only from who stands out: bosses, kings, champions,
   guardians, lords, wanderers and veterans (Sergio's decision, on 2026-12-30, after finding far too many). Chests,
@@ -2229,8 +2232,8 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - A lucky piece counts while it has been worn since the character arrived on the floor, so nobody changes
   clothes before each chest. A trip that is saved and resumed goes on with the same ones.
 - Luck changes chests, foes, champions, bosses, wanderers and fallen adventurers. Trophies, sets, the first
-  gift of the guardian, what Tiamat and Noa give, the shops and the artisans do without it.
-- Gems can offer luck. Artisans cannot work it in: six pieces ordered with luck would make it a purchase.
+  gift of the guardian, what Tiamat and Noa give and the shops do without it.
+- Gems can offer luck.
 - A piece that luck made better falls with golden rays and a burst of light, whether or not it is legendary.
 - In one descent to floor 89, simulated, the character finds 2.6 mythic pieces without luck, 3.1 with their own
   and 4.9 with six lucky pieces on, out of 25. Six lucky pieces cost about twice the wounds in a fight.
@@ -2238,11 +2241,11 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   pieces on floor 100. It is light, so light armor is about as common on every floor.
 - What common and uncommon pieces leave goes to rare and epic ones, never to legendary or mythic.
 - The rule holds for everything made for a floor: chests, bodies, foes, champions, bosses, wanderers and what
-  the shops show each day. A commission is the choice of whoever orders it.
+  the shops show each day.
 - A step up with gems takes 1 to uncommon, 2 to rare and 4 to epic. Each one shows two properties and
   the player picks one. A rarity that needs more to reach its minimum gets the missing one by itself,
   told before picking: only the step from rare with two properties to epic does. An epic made with
-  gems has four, so the best found and commissioned ones keep an edge.
+  gems has four, so the best found ones keep an edge.
 - What a step offers comes from the seed and the piece, so loading a save shows the same two.
 - On an epic, legendary or mythic piece one gem only changes its floor, and none is spent on a piece
   already there.
@@ -2465,7 +2468,7 @@ How the game does three of them, since what they asked for did not fit as writte
 **Proposed**
 
 - What is inside the bag weighs nothing and only takes up slots. Weight matters for what is worn.
-- Equal monster parts and gems stack in one slot, and each piece of equipment takes its own.
+- Gems stack in one slot, and each piece of equipment takes its own.
 - Crystals have their own pouch in the bag, counted by the hundred. Small and large ones take the
   same room, so a full pouch is worth more on deeper floors.
 - A dropped bag loses its crystals first and its items after, until nothing is left. Fewer
@@ -2501,7 +2504,7 @@ How the game does three of them, since what they asked for did not fit as writte
 
 **Agreed**
 
-- Small loot (crystals, gems and parts) falls to the floor. The glow brings it, and until the glow joins, walking over it
+- Small loot (crystals and gems) falls to the floor. The glow brings it, and until the glow joins, walking over it
   takes it. Money goes straight in the bag. What does not fit stays on the floor.
 - Equipment stays on the floor until the character picks it up.
 - Legendary pieces and anything above, mythic and set included, stand in a column of light with a color for each
@@ -2528,7 +2531,7 @@ How the game does three of them, since what they asked for did not fit as writte
 
 **Agreed**
 
-- A small golden glow circles the character below. When crystals, gems or parts fall it shoots out to them,
+- A small golden glow circles the character below. When crystals or gems fall it shoots out to them,
   also in the middle of a fight, takes them leaving a trail, and comes back, so the player keeps
   attacking. If the character leaves the room first, it takes what is left and catches up.
 - It brings small loot and never equipment, of any rank. Walking over small loot still picks it up.
@@ -2566,7 +2569,7 @@ How the game does three of them, since what they asked for did not fit as writte
 
 - A small town on a single map, larger than the screen, which follows the character. An old paved
   forecourt and the main square lie in front of the dungeon's entrance, with the Guild beside it. The
-  smith, the shop, the church, the bank, the artisans' workshop, the character's home and other houses
+  smith, the shop, the church, the bank, the character's home and other houses
   are around them.
 - It has no foes. The character keeps their weapon away, except in the yard of their home, and can
   walk, run and roll.
@@ -2668,31 +2671,26 @@ How the game does three of them, since what they asked for did not fit as writte
 
 - A new character starts at 30. The prices in this document are those of a neutral reputation.
 
-### Shops, artisans and the bank
+### Shops and the bank
 
 **Agreed**
 
-- Shops buy and sell. Artisans take commissions, which cost more than buying.
+- Shops buy and sell. Nobody takes commissions. The smith of the town forges the Fang of Tiamat into another kind of weapon.
 - Every counter, in town and below, is a set of cards: whoever attends and the coins there are, a vertical bar
   of options, what the option in sight has, and the detail of what the pointer is on. Things to look at go in
-  slots with icons, as in the bag. Payments, savings, loans, jobs, homes and the steps of a commission stay as
+  slots with icons, as in the bag. Payments, savings, loans, jobs and homes stay as
   lines, since they are names and numbers, and paint keeps its colors beside the character.
 - An option with a single thing in it by nature, such as selling the crystals or the next bag, is done from the
   bar without going inside.
 - Several things are sold together: each press marks one, a button adds up the total, and a question names them
   before they are gone. Each one pays what it pays alone. What is worn is never listed, and mythic and set
   pieces show a padlock, say why and take no mark.
-- An artisan improves only through the commissions they receive, and gives loyal customers better
-  prices. The player cannot become an artisan.
 - The bank keeps money safe, buys items without selling any, and gives loans for buying items.
 
 **Proposed**
 
-- A commission takes at least two days and lets the player choose the item type and up to two
-  properties, using parts from the dungeon.
-- Three artisans take commissions: the smith makes weapons, the armorer shields and armor, and the
-  jeweler accessories. Each makes better pieces after more commissions, up to five properties, and
-  charges 3% less each time, down to 20% less.
+- Celina, who made armor, and Anselmo, who made jewelry, are neighbors with requests and tales of their own. Their
+  workshop is a closed house, free for one of the places somebody brings to the town.
 - Each day the smith has four pieces for sale, and the shop two accessories and its grimoires.
 
 ### Other adventurers
@@ -2742,9 +2740,11 @@ How the game does three of them, since what they asked for did not fit as writte
 
 - One person asks each day, and sometimes two or three. Up to three requests can be under way, with no last
   day, apart from the job of the Guild. Refusing or giving up costs nothing.
-- They ask to beat a foe with a name, bring parts, find something lost, find somebody who is late, or take
+- They ask to beat a foe with a name, hunt a few of one kind, find something lost, find somebody who is late, or take
   something to somebody below. Each person has three of their own, in their own words. They pay from 0.2 to
   0.33 of a trip to their floor, and 3 points of reputation.
+- In a hunt every foe of the kind counts one, on any floor, once the request is taken. Called foes and hordes count
+  none. A small line tells the progress.
 - A foe people ask about has a title of its own kind, about its place or the harm it does, and never about
   beating the character.
 - An adventurer who comes along is a guest: free, without a share of the crystals, in one of the two places of
@@ -2826,7 +2826,7 @@ How the game does three of them, since what they asked for did not fit as writte
   A kind added to the game later, like Tiamat, joins by itself. The dungeon has no end, so the veterans go 75
   floors below the deepest one reached. Rivals come and go, so they stay out. It opens the bestiary to be read.
 - A window that teaches a spell or makes a piece starts on what it is for.
-- Equipment is made to measure, through what artisans use, or with a name, through what the dungeon uses, so
+- Equipment is made to measure, with the properties of any piece, or with a name, through what the dungeon uses, so
   the game itself could have made any of it. The lists come from the data: a new piece, kind or rarity shows
   up by itself. It goes to the bag, and a full bag takes nothing.
 - A piece with a name the playthrough already has is not made again; one sold or lost is. A boss keeps its trophy
@@ -2842,11 +2842,11 @@ Coins are worked out from that, so the balance holds however deep the player goe
 
 ### Income
 
-| Source           | Share of income                     | Character                              |
-| ---------------- | ----------------------------------- | -------------------------------------- |
-| Equipment, parts | From 35% to 50% deeper than floor 9 | Uneven: a rare find can pay for a week |
-| Crystals         | Most of the rest                    | Steady, at a fixed price               |
-| Guild jobs       | From 5% to 10%                      | Known in advance, with a deadline      |
+| Source     | Share of income                     | Character                              |
+| ---------- | ----------------------------------- | -------------------------------------- |
+| Equipment  | From 35% to 50% deeper than floor 9 | Uneven: a rare find can pay for a week |
+| Crystals   | Most of the rest                    | Steady, at a fixed price               |
+| Guild jobs | From 5% to 10%                      | Known in advance, with a deadline      |
 
 - The shares are those that the scripted players measure.
 - An expedition is 75 coins on floor 1. It grows with depth, faster down to floor 15.
@@ -2858,16 +2858,15 @@ Coins are worked out from that, so the balance holds however deep the player goe
 
 What follows the depth is priced in expeditions of the deepest floor reached:
 
-| Cost                     | In expeditions                       |
-| ------------------------ | ------------------------------------ |
-| Healing potion           | 0.07, and never less than 25 coins   |
-| Mana potion              | 0.05, and never less than 20 coins   |
-| Stamina potion           | 0.04, and never less than 15 coins   |
-| Offering in a floor city | 0.1                                  |
-| Paid trip down           | 0.25                                 |
-| Paid trip home           | 0.3                                  |
-| Rescue after falling     | 0.5                                  |
-| Commission               | 3 or more, and 0.2 for each property |
+| Cost                     | In expeditions                     |
+| ------------------------ | ---------------------------------- |
+| Healing potion           | 0.07, and never less than 25 coins |
+| Mana potion              | 0.05, and never less than 20 coins |
+| Stamina potion           | 0.04, and never less than 15 coins |
+| Offering in a floor city | 0.1                                |
+| Paid trip down           | 0.25                               |
+| Paid trip home           | 0.3                                |
+| Rescue after falling     | 0.5                                |
 
 What has a price of its own is in coins:
 
@@ -2938,7 +2937,7 @@ What has a price of its own is in coins:
 
 - In town it is day in the browser's light mode and night in its dark mode. At night its lamps light what
   is around them. The clock of the days does not change the sky.
-- Days pass while playing. They drive deadlines, loan payments, commissions and outbreaks.
+- Days pass while playing. They drive deadlines, loan payments and outbreaks.
 
 **Proposed**
 
@@ -3074,8 +3073,7 @@ The game teaches by doing, with short prompts and no separate tutorial.
 
 - The Guild lends the first room. The character starts with leather armor, gets the first weapon
   from their god, and the basic bag and two potions from the Guild.
-- Other systems appear when they become useful: the artisan with the first monster part, the bank
-  when something costs more than the player has, outbreaks after a few days, the level-up mission
+- Other systems appear when they become useful: the bank when something costs more than the player has, outbreaks after a few days, the level-up mission
   when its conditions are met.
 - Hardcore mode offers to skip the prompts.
 
