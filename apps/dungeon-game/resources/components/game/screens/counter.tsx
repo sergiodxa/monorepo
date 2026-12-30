@@ -11,6 +11,8 @@ import type { Handle } from "remix/component";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { visitOf } from "~/app/services/play/economy/place";
+import { attending } from "~/app/services/play/keepers";
+import { faceOf } from "~/resources/art/faces";
 
 import { Question } from "../game-dialog";
 import { TradeMenu } from "../trade-menu";
@@ -35,6 +37,7 @@ export function CounterView(handle: Handle<ScreenProps>) {
 						id={id}
 						t={t}
 						keeper={visit.name}
+						face={faceOf(attending(visit.keeper, engine.place))}
 						says={current.says()}
 						standing={t("economy.bank.saved", { coins: economy.savings })}
 						coins={coins}

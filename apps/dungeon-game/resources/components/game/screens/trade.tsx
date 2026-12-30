@@ -12,7 +12,9 @@ import type { Dye } from "~/app/services/game/look";
 import type { TradeId } from "~/app/services/game/types";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { attending } from "~/app/services/play/keepers";
 import { keeperName, standingText } from "~/app/services/play/trade-offers";
+import { faceOf } from "~/resources/art/faces";
 
 import { Question } from "../game-dialog";
 import { TradeMenu } from "../trade-menu";
@@ -42,6 +44,7 @@ export function TradeView(handle: Handle<ScreenProps>) {
 						t={t}
 						keeper={keeperName(t, trade.building, priceRate)}
 						voice={trade.building === "guild" ? "guild" : "person"}
+						face={faceOf(attending(trade.building, engine.place))}
 						says={trade.says()}
 						standing={standingText(t, trade.building, progress)}
 						coins={progress.coins}

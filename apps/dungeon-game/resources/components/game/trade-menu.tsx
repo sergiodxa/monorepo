@@ -15,6 +15,7 @@ import { css, on } from "remix/component";
 import type { Dye } from "~/app/services/game/look";
 import type { Offer, Section } from "~/app/services/play/trade-offers";
 import type { HeroPictures } from "~/resources/art/artwork";
+import type { Drawing } from "~/resources/art/item";
 
 import { askTogether, markedOf, totalOf } from "~/app/services/play/economy/selling";
 import { OFFER_INTENT } from "~/app/services/play/menu-events";
@@ -23,6 +24,7 @@ import { directOf } from "~/app/services/play/trade-offers";
 
 import { Condition } from "./condition";
 import { CounterBar } from "./counter-bar";
+import { Face } from "./face";
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
 import { Token } from "./item-icon";
@@ -297,6 +299,8 @@ namespace TradeMenu {
 		keeper: string;
 		/** Whether the keeper speaks for the Guild, which the frame tells. Without it, they speak for themselves. */
 		voice?: "guild" | "person";
+		/** The face of the keeper. */
+		face?: Drawing;
 		says: string;
 		/** What the town thinks of the character, when it matters here. */
 		standing: string | null;
@@ -323,7 +327,7 @@ namespace TradeMenu {
  */
 export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 	return () => {
-		let { coins, crystals, hasStep = false, id, isInside, keeper, marks } = handle.props;
+		let { coins, crystals, face, hasStep = false, id, isInside, keeper, marks } = handle.props;
 		let { paint, says, section, sections, standing, t, voice = "person" } = handle.props;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
 		let { isGrid = false, isSale = false, offers } = open;
@@ -371,6 +375,7 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 					})}
 				>
 					<Panel snug voice={voice}>
+						{face === undefined ? null : <Face of={face} scale={1} />}
 						<div
 							mix={css({
 								display: "flex",
