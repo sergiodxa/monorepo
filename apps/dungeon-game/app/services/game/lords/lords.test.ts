@@ -80,9 +80,14 @@ function facing(lord: LordSpecies): { foe: Foe; game: Game; room: Room } {
 	return { foe: room.foes[0]!, game, room };
 }
 
+/** What decorates a finished floor, chosen among its rooms with the sanctuary already there. */
+const DECORATIONS = new Set(["enormous", "oddity"]);
+
 /** What a floor is made of, for a comparison. */
 function still(room: object): unknown {
-	return JSON.parse(JSON.stringify(room));
+	return JSON.parse(JSON.stringify(room), (key, value) =>
+		DECORATIONS.has(key) ? undefined : value,
+	);
 }
 
 describe("the sanctuaries", () => {
