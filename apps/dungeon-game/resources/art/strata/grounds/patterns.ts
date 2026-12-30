@@ -155,19 +155,27 @@ export function stones(
 	{ joint = 1.5, salt = 751, under = "0" }: { joint?: number; salt?: number; under?: Tone } = {},
 ): Pattern {
 	let points = SWATCH / size;
+	let middles = Array.from({ length: points * points }, (_, index) => {
+		let [across, down] = [index % points, Math.floor(index / points)];
+		return {
+			x: (0.18 + grain(across, down, salt) * 0.64) * size,
+			y: (0.18 + grain(across, down, salt + 1) * 0.64) * size,
+			tone: grain(across, down, salt + 2),
+		};
+	});
 	return (x, y) => {
 		let [column, row] = [Math.floor(x / size), Math.floor(y / size)];
 		let [near, next, tone, lean] = [Infinity, Infinity, 0, 0];
 		for (let line = row - 1; line <= row + 1; line++) {
 			for (let at = column - 1; at <= column + 1; at++) {
-				let [across, down] = [wrap(at, points), wrap(line, points)];
-				let left = (at + 0.18 + grain(across, down, salt) * 0.64) * size;
-				let top = (line + 0.18 + grain(across, down, salt + 1) * 0.64) * size;
-				let far = Math.hypot(x - left, y - top);
+				let middle = middles[wrap(line, points) * points + wrap(at, points)]!;
+				let left = at * size + middle.x;
+				let top = line * size + middle.y;
+				let far = Math.sqrt((x - left) ** 2 + (y - top) ** 2);
 				if (far < near) {
 					next = near;
 					near = far;
-					tone = grain(across, down, salt + 2);
+					tone = middle.tone;
 					lean = left - x + top - y;
 				} else if (far < next) next = far;
 			}

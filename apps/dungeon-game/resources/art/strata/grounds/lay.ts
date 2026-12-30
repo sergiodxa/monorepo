@@ -190,7 +190,13 @@ interface Field {
 	salt: number;
 }
 
-/** Tells for each pixel of a square between four points whether something is there; most squares are decided whole. */
+/** How deep in something a whole square has to be to need no look at its pixels. */
+const DEEP = 0.001;
+
+/**
+ * Tells for each pixel of a square between four points how deep in something it is, over 0 when it is there. Most
+ * squares are decided whole: nothing of it is there, or all of it is.
+ */
 function readSquare({ columns, ragged, salt, values }: Field, column: number, row: number) {
 	let at = row * columns + column;
 	let [a, b, c, d] = [
@@ -200,6 +206,9 @@ function readSquare({ columns, ragged, salt, values }: Field, column: number, ro
 		values[at + columns + 1]!,
 	];
 	if (Math.max(a, b, c, d) <= -ragged) return null;
+	let least = Math.min(a, b, c, d);
+	let slope = (Math.max(a, b, c, d) - least) / STEP;
+	if (least - slope > ragged + DEEP) return "all";
 	return (x: number, y: number): number => {
 		let [across, down] = [x / STEP - column, y / STEP - row];
 		let top = a + (b - a) * across;
@@ -269,14 +278,42 @@ function paintPixel(
 ): void {
 	let at = (y * width + x) * 4;
 	let from = ((y % SWATCH) * SWATCH + (x % SWATCH)) * 4;
-	let isPatch = patch !== null && patch(x, y) > 0;
+	let depthOf = (reading: Reading, column: number, row: number) => {
+		if (reading === null) return 0;
+		return reading === "all" ? PATH.half : reading(column, row);
+	};
+	let isPatch = depthOf(patch, x, y) > 0;
 	let ground = isPatch ? second : whole;
 	if (ground !== null) {
 		for (let part = 0; part < 4; part++) data[at + part] = ground.data[from + part]!;
 	}
-	if (isPatch && (patch!(x + 1, y) <= 0 || patch!(x, y + 1) <= 0)) shade(data, at);
-	let depth = steps === null ? 0 : steps(x, y);
+	let isRim = isPatch && (depthOf(patch, x + 1, y) <= 0 || depthOf(patch, x, y + 1) <= 0);
+	if (isRim) shade(data, at);
+	let depth = depthOf(steps, x, y);
 	if (depth > 0) blend(data, at, path.data, from, depth > 2 ? PATH.cover : PATH.edge);
+}
+
+/** Covers a whole square of a room with one ground, a row at a time. */
+function copySquare({ data, width }: Pixels, from: Pixels, x: number, y: number): void {
+	let [left, top] = [x % SWATCH, y % SWATCH];
+	for (let row = 0; row < STEP; row++) {
+		let start = ((top + row) * SWATCH + left) * 4;
+		data.set(from.data.subarray(start, start + STEP * 4), ((y + row) * width + x) * 4);
+	}
+}
+
+/** Covers a square of a room, pixel by pixel only where a patch ends or somebody walks. */
+function paintSquare(laid: Pixels, layers: Layers, column: number, row: number): void {
+	let { patch, second, steps, whole } = layers;
+	let [x, y] = [column * STEP, row * STEP];
+	if (steps === null && (patch === null || patch === "all")) {
+		let ground = patch === null ? whole : second;
+		if (ground !== null) copySquare(laid, ground, x, y);
+		return;
+	}
+	for (let index = 0; index < STEP * STEP; index++) {
+		paintPixel(laid, layers, x + (index % STEP), y + Math.floor(index / STEP));
+	}
 }
 
 /** Lays the other grounds of a room as a picture that goes over its usual floor, clear where that one shows. */
@@ -312,14 +349,7 @@ export function layGrounds(
 			for (let column = from / STEP; column < (from + CELL) / STEP; column++) {
 				layers.patch = readSquare(patched, column, row);
 				layers.steps = readSquare(walked, column, row);
-				for (let index = 0; index < STEP * STEP; index++) {
-					paintPixel(
-						laid,
-						layers,
-						column * STEP + (index % STEP),
-						row * STEP + Math.floor(index / STEP),
-					);
-				}
+				paintSquare(laid, layers, column, row);
 			}
 		}
 	}
