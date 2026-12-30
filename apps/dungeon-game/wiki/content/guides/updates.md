@@ -33,6 +33,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - Now and then, a room of the dungeon has something that is not quite as it should be.
+
 ## 30 December 2026, every piece with its own drawing
 
 **Fixed**

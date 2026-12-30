@@ -33,6 +33,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - Cada tanto, una sala de la mazmorra tiene algo que no está del todo como debería.
+
 ## 30 de diciembre de 2026, cada pieza con su dibujo
 
 **Arreglado**
