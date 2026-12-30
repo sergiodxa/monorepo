@@ -178,4 +178,110 @@ export default {
 			quick: "Lo del piso {$floor} fue un relámpago. Yo estaba regando, y todavía me quedaba agua.",
 		},
 	},
+	/** What some people say after the character fell: advice that holds in the game, or something of their own. */
+	falls: {
+		"ulises-spikes":
+			"Los pinchos asoman la punta antes de salir. Yo veo una punta y freno. Freno mucho, en general.",
+		"ingrid-spikes":
+			"Los pinchos los marco en el mapa. No hay escudo que los pare, porque vienen de abajo. Pasales por encima rodando, y no frenes en el medio.",
+		"tome-arrows":
+			"Esas paredes solo tiran mientras queda algo vivo en la sala. Ocupate primero de eso y después cruzás silbando.",
+		"mirta-arrows":
+			"Las flechas de las paredes salen siempre del mismo agujero, y tardan siempre lo mismo. Contá entre dos. Después cruzá.",
+		"flora-trap":
+			"Ni siquiera fue un monstruo, ¿no? Esas cosas también lastiman a los monstruos, ¿sabés? A veces alcanza con dejarlos pasar primero.",
+		"casilda-trap":
+			"Capítulo siete: el piso. Tengo once páginas sobre lo que el piso le puede hacer a alguien. Vos serías la nota cuatro. Una nota con honores.",
+		"fermin-boss":
+			"Contra uno de esos, no intentes ganar la primera vez. Elegí uno de sus golpes y aprendételo. Mañana, otro.",
+		"berta-boss":
+			"Ese grandote llenó más camas que el invierno. Y acá estás, de pie. Tomate una sopa antes de decirme que vas a volver.",
+		"ragnar-boss":
+			"A mí también me ganó uno de esos grandes. Cuando lo cuento, eran seis. Era uno. Sos la única persona que lo sabe.",
+		"casilda-boss":
+			"Cada grandote tiene algo que le duele más que lo demás. En el bestiario hay lugar para anotarlo. El mío está lleno de signos de pregunta.",
+		"tome-boss":
+			"Vi gente volver de ahí en camilla, y a la semana volver caminando. La escalera era la misma.",
+		"lia-rival":
+			"¡El que te ganó ahora tiene nombre! Ya me lo contaron. Se queda cerca de tu bolsa y no tiene apuro, así que vos tampoco lo tengas.",
+		"ramona-rival":
+			"Así que se quedó con algo tuyo. Lo que se lleva lo guarda entero: si le ganás, te lo devuelve. Ojalá mi primo fuera así.",
+		"ulises-rival":
+			"Me dijeron que desde que te ganó pega más fuerte. Yo me tomaría mi tiempo. Me tomaría años. Vos te podrías tomar unos días.",
+		"nilo-bowmen":
+			"La flecha va derecho, y una columna no se mueve. Poné una entre vos y el arco. El aire hace el resto, que es nada.",
+		"marina-bowmen":
+			"Cuando el del arco se queda quieto, viene la flecha. Ahí te corrés al costado, como con una ola. Antes no.",
+		"olwen-wolves":
+			"Los lobos te buscan la espalda. Apoyala en una pared y no les queda nada que buscar. Y no corras. Les encanta que corras.",
+		"sunna-wolves": "Lobos. Odian el fuego. A mí tampoco me gusta mucho.",
+		"berta-wolves":
+			"Un invierno entero se me sentó un lobo en la puerta. Me dio miedo hasta que vi que tenía frío. Los tuyos no tenían frío, ¿no? No. Comé algo.",
+		"zoilo-skeletons":
+			"Para los huesos, un martillo, o los puños. La punta les pasa por el medio. Antes pediles perdón: eso no es técnica, es educación.",
+		"tome-skeletons":
+			"Te ganó alguien que ya estaba muerto. No te lo tomes a mal. Practica desde hace mucho más que vos.",
+		"einar-callers":
+			"Nunca dejes un goblin para el final. Cuando se queda sin nadie llama, y vienen más. Lo tallé en un mojón, pero escribí mal goblin.",
+		"lope-goblins":
+			"Una vez hice de goblin. Tercera fila, sin letra. Se aprende mucho de ellos: nadie mira nunca la tercera fila, y de ahí sale el que te pega.",
+		"dayo-heavy":
+			"Esos tardan una vida en darse vuelta. Así que no te quedes donde miran. Da la vuelta, pegales en la espalda, y que cuando te encuentren ya no estés.",
+		"ramona-slimes":
+			"Es como mi masa: la cortás en dos, la dejás un rato y tenés dos enteras. Así que no la dejes.",
+		"amaru-slimes":
+			"¡Le pegaste y después eran dos! ¡A mí también me pasó! ¡Los chiquitos caen de un golpe, pero hay que apurarse o crecen!",
+		"haru-undead":
+			"Los que se volvieron a levantar fueron personas. Les dejo una lámpara prendida en el primer escalón. No es mucho. Es una lámpara.",
+		"saturnina-ghosts":
+			"No son malos, mi vida. Nadie les avisó que ya terminó. A uno le avisé yo, una vez, y se quedó a tomar unos mates.",
+		"bosco-orcs":
+			"Una vez un orco se tomó tres platos de mi sopa y se fue sin pegarme. La olla se la llevó. Yo a eso lo sigo contando como una amistad.",
+		"casilda-dragons":
+			"Cada color de dragón odia una cosa distinta. Mirá el color antes de elegir qué llevar. Lo aprendí corriendo, así que está muy investigado.",
+		"tome-dragons":
+			"¡Un dragón! En mi época, si veíamos una lagartija grande, nos volvíamos a casa. Y contábamos que era un dragón.",
+		"melina-elementals":
+			"Estaba hecho de una sola cosa, ¿no? Una máquina de una sola pieza falla de una sola manera. Averiguá cuál, y llevá eso.",
+		"ragnar-first":
+			"¿El piso {$floor}? Yo también me caí ahí. Digo que estaba descansando. Podés usarlo. Te lo presto.",
+		"ingrid-map":
+			"Lo que caminaste sigue en tu mapa, te caigas o no. Así que del piso {$floor} no volviste sin nada.",
+		"fermin-any": "Yo me caí en el piso doce. No hablo de eso. Esto fue hablar de eso.",
+		"mirta-any":
+			"Yo cuento a los que vuelven, vuelvan como vuelvan. Anoche te conté a vos. Fue un buen número.",
+		"bosco-any":
+			"Te mandé sopa mientras dormías. Me dijeron que así no se podía comer. Les dije que te la dejaran cerca de la nariz.",
+		"lia-any":
+			"Todos tienen un cuento de una piedra de retorno que usaron tarde. Nadie tiene uno de haberla usado temprano. ¡Pensalo!",
+		"tadeo-any":
+			"Uno se cayó catorce veces el mismo día. Y cada vez le pidió disculpas al piso. Lo tuyo va muy bien.",
+		"saturnina-any":
+			"Tu bolsa sigue ahí abajo, mi vida. Pierde un poco por día, no todo junto. Andá con calma, o no vayas. Las papas tampoco se apuran.",
+		"maeve-any":
+			"La última poción no la guardes para después. Al después lo conozco. Llega cuando tenés las manos ocupadas.",
+		"zoilo-any":
+			"Vi que te traían en camilla y fui a buscar la pala. La costumbre. Qué placer fue volver a guardarla.",
+		"lope-any":
+			"Me caí en escena doscientas veces. El secreto es el mismo todas las noches: levantarse antes de que terminen los aplausos. Y te levantaste.",
+		"tome-any":
+			"Miro esa escalera desde hace cuarenta años. Los que llegan lejos son los que vi subir en camilla más de una vez. Anotalo.",
+		"tome-deep": "¿El piso {$floor}? En mi época nadie se caía en el piso {$floor}. Nadie llegaba.",
+		"ramona-any":
+			"Mis primeros cien panes fueron ladrillos. Uno me traba la puerta. Lo miro cuando tengo un mal día. ¿Lo querés?",
+		"ramona-potion":
+			"Tomar una poción lleva un rato, y ahí abajo nadie te espera. Primero ponete atrás de algo. Yo como torta igual.",
+		"ulises-any":
+			"No dormí hasta que me dijeron que te habías despertado. Después dormí hasta el mediodía. Gracias por despertarte.",
+		"ulises-deep":
+			"El piso {$floor}. Estuviste en el piso {$floor}. A mí me da mareo una silla. Que te traigan en brazos de ahí me parece de lo más razonable.",
+		"berta-any":
+			"Vi que te llevaban y puse la sopa. Yo me preocupo con una olla. Cada uno se preocupa con lo que tiene.",
+		"berta-sleep":
+			"Te levantaste sin un rasguño, se te nota. Pero la armadura está como anoche. Bruno ya abrió. Pasá antes de bajar.",
+		"flora-any":
+			"Te dejé una flor al lado, en la iglesia. Estaba un poco aplastada y se volvió a levantar. No la elegí por casualidad.",
+		"flora-roots":
+			"Lo que ya habías escrito rezando sigue siendo tuyo. Eso no se cae con vos. Es como las raíces: nadie las ve, y ahí están.",
+	},
 };

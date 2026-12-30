@@ -136,6 +136,7 @@ import { stepRavens } from "./named/ravens";
 import { stepThrown } from "./named/thrown";
 import { powerWith } from "./named/using";
 import { stepWorkings } from "./named/workings";
+import { newsOfFall, rememberFall } from "./neighborhood/falls";
 import { readNotices } from "./notices";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { stepPeople } from "./people";
@@ -865,8 +866,10 @@ export class Game {
 	rescue(): void {
 		if (this.progress.world.hardcore) return;
 		this.progress.pending = noAttributes();
+		let news = newsOfFall(this);
 		let bill = payForRescue(this);
 		this.#sleep();
+		rememberFall(this.seed, this.progress, news);
 		this.#ways.wake();
 		let { nemesis } = this;
 		this.nemesis = null;

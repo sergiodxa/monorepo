@@ -20,6 +20,12 @@ If you had [[Companions]], they go home too, and what you paid them is spent.
 
 If you have no potions left and nothing to pay for them, the altar of the church gives you {{fight.ALMS}} right there.
 
+## What people say
+
+News travels. When you wake up, up to {{neighborhood.FALLS.tellers}} people of the town want a word with you, each with a round blue sign with a heart over their head. A favor has a yellow or a white one, so you can tell them apart.
+
+Some give you advice about what beat you, and what they tell you is true. Others tell you something of their own. The sign goes away once you listen, or after {{neighborhood.FALLS.days}} days. It is only a talk: nobody gives you anything for falling.
+
 ## Going back for your bag
 
 The map marks it. Each day others take some of what is in it: the crystals first, then the coins, then the items, one by one. On the first floor {{percent fight.BAG_LOSS.kept}} is left after a day, and deeper bags last longer. Some of the pieces they take end up on sale in town, where you can buy them back. If an adventurer who thinks well of you finds one, they return it for free, once for each bag.

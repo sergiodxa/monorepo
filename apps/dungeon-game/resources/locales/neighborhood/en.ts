@@ -181,4 +181,110 @@ export default {
 			quick: "Floor {$floor} was a flash of lightning. I was watering, and I still had water left.",
 		},
 	},
+	/** What some people say after the character fell: advice that holds in the game, or something of their own. */
+	falls: {
+		"ulises-spikes":
+			"The spikes show their points before they come up. I see a point and I stop. I stop a lot, in general.",
+		"ingrid-spikes":
+			"I mark the spikes on my map. No shield stops them, because they come from below. Roll over them, and don't stop halfway.",
+		"tome-arrows":
+			"Those walls only shoot while there's something alive in the room. Deal with that first and you can cross it whistling.",
+		"mirta-arrows":
+			"The arrows in the walls always leave the same hole, and always take the same time. Count between two. Then cross.",
+		"flora-trap":
+			"It wasn't even a monster, was it? Those things hurt monsters too, you know. Sometimes it's enough to let them walk first.",
+		"casilda-trap":
+			"Chapter seven: the floor. I've got eleven pages on what the floor can do to a person. You'd be footnote four. An honorable one.",
+		"fermin-boss":
+			"Against one of those, don't try to win the first time. Pick one of its blows and learn it. Tomorrow, another one.",
+		"berta-boss":
+			"That big one has filled more beds than winter. And here you are, on your feet. Have some soup before you say you're going back.",
+		"ragnar-boss":
+			"One of those big ones beat me too. When I tell it, there were six of them. There was one. You're the only person I've told.",
+		"casilda-boss":
+			"Every big one has something that hurts it more than the rest. The bestiary has a place to write it down. Mine's full of question marks.",
+		"tome-boss":
+			"I've seen people come back from that one on a stretcher, and a week later come back walking. The stairs were the same ones.",
+		"lia-rival":
+			"The one that beat you has a name now! I heard it already. It stays near your bag and it's in no hurry, so you don't have to hurry either.",
+		"ramona-rival":
+			"So it kept something of yours. What it takes, it keeps whole: beat it and you get it back. I wish my cousin were like that.",
+		"ulises-rival":
+			"I heard it's stronger since it beat you. I'd take my time. I'd take years. You could take a few days.",
+		"nilo-bowmen":
+			"An arrow flies straight, and a pillar doesn't move. Put one between you and the bow. The air does the rest, which is nothing.",
+		"marina-bowmen":
+			"When the one with the bow goes still, the arrow is coming. That's when you step aside, like with a wave. Not before.",
+		"olwen-wolves":
+			"Wolves look for your back. Put it against a wall and they've nothing left to look for. And don't run. They love it when you run.",
+		"sunna-wolves": "Wolves. They hate fire. I don't like it much either.",
+		"berta-wolves":
+			"A wolf sat at my door one whole winter. I was scared until I saw it was cold. Yours weren't cold, were they? No. Eat something.",
+		"zoilo-skeletons":
+			"For bones, a hammer, or your fists. A point goes right between them. Say sorry first: that part isn't technique, it's manners.",
+		"tome-skeletons":
+			"Beaten by somebody who was already dead. Don't take it badly. They've been practicing for much longer than you.",
+		"einar-callers":
+			"Never leave a goblin for last. When it's alone it calls, and others come. I carved it on a milestone, but I spelled goblin wrong.",
+		"lope-goblins":
+			"I played a goblin once. Third row, no lines. You learn a lot about them: nobody ever looks at the third row, and that's the one that gets you.",
+		"dayo-heavy":
+			"That kind takes ages to turn. So don't stand where it looks. Go around, hit its back, and be gone when it finds you.",
+		"ramona-slimes":
+			"It's like my dough: cut it in two, leave it alone for a bit, and you have two whole ones. So don't leave it alone.",
+		"amaru-slimes":
+			"You hit it and then there were two! That happened to me too! The small ones fall with one blow, but you've got to be quick or they grow!",
+		"haru-undead":
+			"The ones who got up again were people. I leave a lamp lit for them on the first step. It isn't much. It's a lamp.",
+		"saturnina-ghosts":
+			"They aren't bad, my love. Nobody told them it was over. I told one, once, and it stayed for tea.",
+		"bosco-orcs":
+			"An orc once ate three bowls of my soup and left without hitting me. The fourth pot, it took with it. I still think of that as a friendship.",
+		"casilda-dragons":
+			"Each color of dragon hates a different thing. Look at the color before you choose what to carry. I learned it running, so it's well researched.",
+		"tome-dragons":
+			"A dragon! In my day, if we saw a big lizard, we went home. And we told everybody it was a dragon.",
+		"melina-elementals":
+			"It was made of one single thing, wasn't it? A machine with one single part fails in one single way. Find out which, and bring that.",
+		"ragnar-first":
+			"Floor {$floor}? I fell there too. I tell people I was resting. You can use that one. I'll lend it to you.",
+		"ingrid-map":
+			"What you walked is still on your map, fall or no fall. So you didn't come back from floor {$floor} with nothing.",
+		"fermin-any": "I fell on floor twelve. I don't talk about it. That was me talking about it.",
+		"mirta-any":
+			"I count the ones who come back, however they come back. Last night I counted you. It was a good number.",
+		"bosco-any":
+			"I sent you soup while you slept. They told me you couldn't eat asleep. I told them to leave it near your nose.",
+		"lia-any":
+			"Everybody's got a story about a return stone they used too late. Nobody's got one about using it too early. Think about it!",
+		"tadeo-any":
+			"One fell fourteen times on the same day. And said sorry to the floor each time. You're doing very well.",
+		"saturnina-any":
+			"Your bag's still down there, my love. It loses a little each day, not everything at once. Go calm, or don't go. Potatoes don't rush either.",
+		"maeve-any":
+			"Don't keep the last potion for later. I've met later. It comes with your hands full.",
+		"zoilo-any":
+			"I saw them bring you in lying down and I went for the shovel. Force of habit. What a pleasure it was to put it away.",
+		"lope-any":
+			"I've fallen on stage two hundred times. The secret is the same every night: get up before the applause ends. You did.",
+		"tome-any":
+			"I've watched those stairs for forty years. The ones who go far are the ones I've seen carried up more than once. Write that down.",
+		"tome-deep": "Floor {$floor}? In my day nobody fell on floor {$floor}. Nobody got there.",
+		"ramona-any":
+			"My first hundred loaves were bricks. There's one holding my door open. I look at it when I have a bad day. Do you want it?",
+		"ramona-potion":
+			"Drinking a potion takes a while, and nobody down there waits for you. Go behind something first. I eat cake the same way.",
+		"ulises-any":
+			"I didn't sleep until they told me you'd woken up. Then I slept until noon. Thank you for waking up.",
+		"ulises-deep":
+			"Floor {$floor}. You were on floor {$floor}. I get dizzy on a chair. Being carried back from there sounds very reasonable to me.",
+		"berta-any":
+			"I saw them carry you past and put the soup on. I worry with a pot. Everybody worries with what they have.",
+		"berta-sleep":
+			"You got up without a scratch, I can tell. But the armor's the same as last night. Bruno's open. Go before you go down.",
+		"flora-any":
+			"I left a flower beside you at the church. It was a bit crushed and it stood up again. I didn't choose it by chance.",
+		"flora-roots":
+			"What you'd written down by praying is still yours. That doesn't fall with you. It's like roots: nobody sees them, and there they are.",
+	},
 };

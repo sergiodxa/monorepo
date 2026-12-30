@@ -10,6 +10,7 @@ import type { Foe, Room, Vector } from "~/app/services/game/types";
 import type { Picture } from "~/resources/art/sprite";
 
 import { isAwake } from "~/app/services/game/foes";
+import { fallWordOf } from "~/app/services/game/neighborhood/falls";
 import { keepsakesIn, keepsakeSign } from "~/app/services/game/neighborhood/keepsakes";
 import { hasNews } from "~/app/services/game/notices";
 import { awaitedIn, requestOfFoe } from "~/app/services/game/requests/placing";
@@ -50,7 +51,11 @@ function signed({ game }: Pick<Scene, "game">): Signed[] {
 	if (game.building === "church") return [];
 	let { hero, place: where } = game;
 	return game.people.flatMap(({ id, x, y }) => {
-		let sign = signOver(game.progress, id) ?? keepsakeSign(game.progress, id);
+		let word = where === "floor" ? null : fallWordOf(game.progress, id);
+		let sign: Signed["sign"] | null =
+			signOver(game.progress, id) ??
+			keepsakeSign(game.progress, id) ??
+			(word === null ? null : "word");
 		if (sign === null || game.speech?.person === id) return [];
 		if (where === "floor" && Math.hypot(x - hero.x, y - hero.y) > NAMED.reads) return [];
 		return [{ sign, x, y }];

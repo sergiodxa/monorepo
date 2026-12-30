@@ -1,6 +1,6 @@
 /**
  * The numbers of how the town changes with time: what the inn needs to grow, when there is a feast, how the
- * things somebody collects are spread, and what counts as a fight worth a comment.
+ * things somebody collects are spread, what counts as a fight worth a comment, and who talks about a fall.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -45,4 +45,14 @@ export const REMARKS = {
 	days: 2,
 	/** How many of them bring up the same fight. */
 	tellers: 2,
+} as const;
+
+/** What the town says after a fall. */
+export const FALLS = {
+	/** How many people have something to say of each one. */
+	tellers: 3,
+	/** The days they wait to say it, from the one the character wakes up on. */
+	days: 3,
+	/** How many of the last things said wait before they are said again. */
+	lately: 30,
 } as const;

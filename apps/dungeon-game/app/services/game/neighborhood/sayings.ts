@@ -1,6 +1,6 @@
 /**
  * What the people of the town say about the town itself in place of their own line: the feast, the inn, the
- * things they collect, and how the character won a fight.
+ * things they collect, how the character won a fight, and how they fell.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,8 +11,10 @@ import type { Person, PersonId, Townsperson } from "../types";
 
 import { innStage } from "../inn";
 
+import type { FallWordId } from "./falls";
 import type { KeepsakeId, Manner } from "./state";
 
+import { fallWordOf, hearFallWord } from "./falls";
 import { hostsOf, isFeast } from "./feast";
 import { COLLECTORS, handSetOver, wishOf } from "./keepsakes";
 import { noteRemark, remarkOf } from "./remarks";
@@ -33,7 +35,8 @@ export type TownSaying =
 			says: "accepted" | "declined" | "waiting" | "thanks";
 			pay?: number;
 	  }
-	| { kind: "remark"; neighbor: NeighborId; manner: Manner; floor: number };
+	| { kind: "remark"; neighbor: NeighborId; manner: Manner; floor: number }
+	| { kind: "fall"; word: FallWordId; floor: number };
 
 /** Who runs the inn. */
 export const INNKEEPER = "neighbor-5" satisfies PersonId;
@@ -91,6 +94,14 @@ function innSaying({ progress }: Game, { id }: Person): TownSaying | null {
 	return { kind: "inn", stage };
 }
 
+/** What somebody has to say after the character fell. */
+function fallSaying({ place, progress }: Game, { id }: Person): TownSaying | null {
+	let said = place === "floor" ? null : fallWordOf(progress, id);
+	if (said === null) return null;
+	hearFallWord(progress, said.word);
+	return { kind: "fall", ...said };
+}
+
 /** What a neighbor says of the last fight. */
 function remarkSaying({ progress }: Game, { id }: Person): TownSaying | null {
 	let remark = isNeighbor(id) ? remarkOf(progress, id) : null;
@@ -109,13 +120,14 @@ function askForSet(game: Game, { id }: Person): boolean {
 
 /**
  * Has somebody speak of the town, answering whether they did. What the sign over them stands for comes
- * first: the set they collect, whole or still to ask for.
+ * first: the set they collect, whole or still to ask for, and then a fall.
  */
 export function speakOfTown(game: Game, person: Person): boolean {
 	if (game.building === "church") return false;
 	if (askForSet(game, person)) return true;
 	let saying =
 		keepsakeSaying(game, person) ??
+		fallSaying(game, person) ??
 		remarkSaying(game, person) ??
 		feastSaying(game, person) ??
 		innSaying(game, person);

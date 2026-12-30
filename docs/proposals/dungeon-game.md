@@ -2572,6 +2572,8 @@ How the game does three of them, since what they asked for did not fit as writte
   town. They take no place in the bag and never fall in place of equipment.
 - Neighbors comment how things were done: without a wound, at the last moment, with help or very fast. A few lines
   each, in their own voice, said once.
+- After a fall some people, not all, have something to say about it, with an icon over their head that is not the one of
+  whoever has a request.
 
 **Proposed**
 
@@ -2583,6 +2585,9 @@ How the game does three of them, since what they asked for did not fit as writte
   4 points of reputation. They are apart from the three requests that can be under way.
 - Neighbors comment only the fall of a boss or a foe with a name, for 2 days and two of them for each fight. Very
   fast is under 20 seconds.
+- After a fall three people at most speak: up to two about what beat the character, with advice that is true in the rules or a
+  piece of story, and another with something of their own. The icon is round, blue and with a heart. It goes away once heard or
+  after 3 days, and none of the last 30 things said comes back. Nobody gives anything, so falling is never worth it.
 
 ### The Guild
 

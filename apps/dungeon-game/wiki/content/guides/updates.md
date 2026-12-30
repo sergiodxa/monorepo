@@ -66,6 +66,11 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The last hit of a [[Combos|chain]] moves in its own way with a long sword, a scepter, a heavy sword, a staff or a hammer: the weapon goes back, cuts wide and stops.
 
 Attacks take as long as before, reach as far and hurt as much, and their warnings are the same.
+## 30 December 2026, a word after a fall
+
+**New**
+
+- When you fall, a few people of the town have something to say to you when you wake up. Look for a round blue sign with a heart over their head. Sometimes it is advice about what beat you, and sometimes a story of theirs. See [[Falling]].
 
 ## 30 December 2026, loot in your hands
 

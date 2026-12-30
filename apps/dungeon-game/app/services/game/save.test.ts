@@ -518,6 +518,8 @@ test("a save from before the town changed has nothing to tell, and one with it k
 		since: 14,
 		deed: { day: 13, floor: 15, manners: ["barely" as const], told: 1 },
 		remarks: ["neighbor-1/unhurt"],
+		fall: { day: 14, floor: 5, words: ["berta-any"] },
+		consoled: ["ulises-spikes", "berta-any"],
 		inn: ["repairs" as const],
 	};
 	let progress = { ...SAVE.progress, inn: 4, neighborhood };
@@ -537,4 +539,12 @@ test("a save from before the inn counts whoever was already brought home", async
 	};
 	expect(await at("saved")).toBe(1);
 	expect(await at("gone")).toBe(0);
+});
+
+test("a save from before anybody talked of a fall has nothing to say of one", async () => {
+	let { consoled: _, fall: __, ...neighborhood } = newNeighborhood();
+	let progress = { ...SAVE.progress, neighborhood: { ...neighborhood, ate: 12 } };
+	let read = await readSave(JSON.stringify({ ...SAVE, progress }));
+	if (!isSuccess(read)) throw read.error;
+	expect(read.data.progress.neighborhood).toEqual({ ...newNeighborhood(), ate: 12 });
 });

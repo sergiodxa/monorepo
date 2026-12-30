@@ -48,6 +48,14 @@ export interface Deed {
 	told: number;
 }
 
+/** The last time the character fell, with what people have yet to say about it. */
+export interface Fall {
+	/** The day they woke up on. */
+	day: number;
+	floor: number;
+	words: string[];
+}
+
 /** What a playthrough keeps of its town. */
 export interface NeighborhoodProgress {
 	/** Whoever the character helped, each with the last day they did, the latest one last. */
@@ -62,6 +70,9 @@ export interface NeighborhoodProgress {
 	deed: Deed | null;
 	/** What the neighbors already said of a fight, as `person/manner`. */
 	remarks: string[];
+	fall: Fall | null;
+	/** The last things people had to say after a fall, the newest last. */
+	consoled: string[];
 	/** The stages of the inn already told. */
 	inn: (typeof INN_NEWS)[number][];
 }
@@ -76,6 +87,8 @@ export function newNeighborhood(): NeighborhoodProgress {
 		since: 0,
 		deed: null,
 		remarks: [],
+		fall: null,
+		consoled: [],
 		inn: [],
 	};
 }
@@ -109,6 +122,11 @@ export const NEIGHBORHOOD_SCHEMA = s.defaulted(
 			}),
 		),
 		remarks: s.array(s.string()),
+		fall: s.defaulted(
+			s.nullable(s.object({ day: WHOLE, floor: WHOLE, words: s.array(s.string()) })),
+			null,
+		),
+		consoled: s.defaulted(s.array(s.string()), () => []),
 		inn: s.array(s.enum_(INN_NEWS)),
 	}),
 	newNeighborhood,

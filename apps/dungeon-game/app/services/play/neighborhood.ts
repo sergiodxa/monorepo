@@ -1,6 +1,6 @@
 /**
- * What the town says of itself in words: the inn, the feast, the things somebody collects and how a fight
- * was won, for what people say, the notices and the journal.
+ * What the town says of itself in words: the inn, the feast, the things somebody collects, how a fight
+ * was won and how the character fell, for what people say, the notices and the journal.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -34,6 +34,8 @@ export function sayingText(t: I18n["t"], { town }: Speech): string | null {
 			return t(`neighborhood.keepsakes.${town.set}.${town.says}`);
 		case "remark":
 			return t(`neighborhood.remarks.${town.neighbor}.${town.manner}`, { floor: town.floor });
+		case "fall":
+			return t(`neighborhood.falls.${town.word}`, { floor: town.floor });
 		default:
 			return null;
 	}

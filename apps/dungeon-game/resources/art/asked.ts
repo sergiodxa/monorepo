@@ -316,4 +316,21 @@ export const SIGN_DRAWINGS = {
 		],
 		palette: { o: "#1a1624", w: "#ffffff", W: "#c8ccdc", g: "#2c9048" },
 	},
+	/** Something to say, and nothing to ask: round, blue and with a heart, so it is told from the others by its shape too. */
+	word: {
+		grid: [
+			"...ooooo...",
+			".oobbbbboo.",
+			"obbhhbhhbbo",
+			"obhhhhhhhBo",
+			"obhhhhhhhBo",
+			"obbhhhhhbBo",
+			".oBbhhhbBo.",
+			"..oBbhbBo..",
+			"...ooooo...",
+			".oo........",
+			".oo........",
+		],
+		palette: { o: "#1a1624", b: "#8cc8ff", B: "#5890d8", h: "#fff4f0" },
+	},
 } as const satisfies Readonly<Record<string, Drawing>>;

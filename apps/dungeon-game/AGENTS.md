@@ -131,9 +131,11 @@ ones say how the game does it today, which playtesting may still change.
 - Who guards stairs is drawn through each blow by `play/render/heavy.ts`, with the poses of `HEAVY` in its `extras` and `rush` if it charges. A pose it lacks shows as the nearest one, and the frame that lands keeps its moment.
 - How the last hit of a chain moves is a list of places in `resources/art/finish.ts`, and `FINISHES` in `play/render/stance.ts` says which weapon uses it.
 - Whoever is made of something hard cracks as its life goes down: a line in `CRACKED` of `resources/art/creatures/cracks.ts`, never flesh.
-- What changes in the town with time is in `app/services/game/neighborhood/` (the feast, the sets neighbors collect, what they say of a fight) and
+- What changes in the town with time is in `app/services/game/neighborhood/` (the feast, the sets neighbors collect, what they say of a fight and of a fall) and
   `inn.ts`, where whatever brings an adventurer home safe calls `thankInn`. Whoever helps somebody of the town calls `noteHelped`, so they bring something
   to the next feast. `lookOf` in `neighborhood/town.ts` is everything the picture of the town depends on, and `settlePlaces` says who stands away from their corner.
+- What somebody says after a fall is a line in `FALL_WORDS` of `neighborhood/falls.ts` (who, and what beat the character) and its text under the same name in both
+  languages. Advice has to be true: what it is about goes in `FALL_FOES`, and `falls.test.ts` checks it against the rules.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules
