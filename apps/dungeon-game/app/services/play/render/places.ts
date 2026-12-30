@@ -42,6 +42,7 @@ import { castShadow, drawBody, stride } from "./brush";
 import { drawWaiting } from "./companions/forerunner";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
+import { othersStands } from "./others";
 import { awaitedStands } from "./requests";
 import { drawCircleOf } from "./sanctuaries";
 import { isApart, MARGIN } from "./scene";
@@ -444,6 +445,7 @@ function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPictur
 		...thicketsOf(brush, scene, room, picture),
 		...marksOf(brush, scene, room),
 		...awaitedStands(brush, scene, room),
+		...othersStands(brush, scene, room),
 	];
 }
 

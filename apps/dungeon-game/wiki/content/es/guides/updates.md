@@ -91,6 +91,13 @@ Los precios son los mismos.
 - Algunos enemigos son la comida de otros, y podés encontrar una cacería ya empezada. Si esperás, te queda un solo ganador, cansado. Si te metés, los dos te atacan. Lo que se come un cazador no te deja nada.
 - Si cazás mucho de una especie, los demás se alejan por unos días y lo que comían se multiplica, y eso puede traer uno de los [[Brotes]]. Alguien del pueblo te lo cuenta, y se termina solo.
 - El bestiario cuenta qué caza cada especie y si duerme, cuando ya derrotaste a uno.
+## 30 de diciembre de 2026, hay más gente abajo
+
+**Nuevo**
+
+- No sos la única persona que baja. En algunos pisos encontrás lo que dejó alguien del Gremio: un fuego apagado, un atado o una nota con su firma.
+- A veces alguien está en plena pelea cuando entrás. Podés ayudar o seguir de largo. Si ayudás, te lo agradece y se acuerda.
+- A veces alguien se lastimó y te pide volver a casa con vos. Suban piso por piso, usá una [[Piedra de retorno|piedra de retorno]] o pagá el viaje: el Gremio te paga lo mismo que cobra por un rescate. Mirá [[La gente del pueblo]].
 
 ## 30 de diciembre de 2026, tesoros más raros
 

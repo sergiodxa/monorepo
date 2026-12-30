@@ -27,6 +27,7 @@ import { WOUNDS } from "../balance";
 import { carefulWay } from "../caution/paths";
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { isAwake, isDodging } from "../foes/state";
+import { stepMet } from "../guildmates/others/fighting";
 import { isBlocked, move } from "../movement";
 import { isInSight } from "../world/geometry";
 
@@ -65,6 +66,11 @@ export function isFighting({ quiet, room, struckIn, unready }: Game): boolean {
 	return struckIn === room && unready < JOINS.grace && quiet < ALONE.grace;
 }
 
+/** Whether somebody attacks now: whoever was fighting before the character came needs nobody to begin. */
+function isAttacking(game: Game, { mate }: Companion): boolean {
+	return mate.met !== undefined || isFighting(game);
+}
+
 /** Whether the character is preparing a hit: a charged blow, a drawn bow or the chant of a spell. */
 function isPreparing({ hero, magic }: Game): boolean {
 	return hero.action.kind === "charge" || magic.chant !== null;
@@ -81,8 +87,9 @@ function chooseFoe(game: Game, ally: Companion): Foe | null {
 	let best: Foe | null = null;
 	let least = Infinity;
 	for (let foe of room.foes) {
-		if (!isForCompanions(game, foe) || distanceOf(hero, foe) > STANDS.fights) continue;
-		let far = distanceOf(isBeside(ally) ? hero : ally, foe);
+		let isFar = ally.mate.met === undefined && distanceOf(hero, foe) > STANDS.fights;
+		if (isFar || !isForCompanions(game, foe)) continue;
+		let far = distanceOf(isBeside(ally) && ally.mate.met === undefined ? hero : ally, foe);
 		if (!isInSight(room, ally, foe)) far += STANDS.around;
 		if (foe === ally.target) far *= STAYS_ON;
 		if (isKeptForHero(foe) && foe.life <= leftToHero(foe) + 1e-6) far += DONE;
@@ -179,10 +186,11 @@ function approach(game: Game, ally: Companion, foe: Foe, seconds: number): void 
 /** Between attacks: looks out, and fights or stands by the character. */
 function live(game: Game, ally: Companion, seconds: number): void {
 	if (lookOut(game, ally, seconds)) return;
-	ally.target = isFighting(game) ? chooseFoe(game, ally) : null;
+	ally.target = isAttacking(game, ally) ? chooseFoe(game, ally) : null;
 	if (ally.target === null && stepOff(game, ally, seconds)) return;
 	if (clearLine(game, ally, seconds)) return;
-	if (ally.target === null) standBy(game, ally, seconds);
+	if (ally.target === null && ally.mate.met !== undefined) stepAside(game, ally, seconds);
+	else if (ally.target === null) standBy(game, ally, seconds);
 	else approach(game, ally, ally.target, seconds);
 }
 
@@ -235,7 +243,7 @@ function windUp(game: Game, ally: Companion, seconds: number): void {
 	let length = mate.isSigning ? form.signature.windup : form.windup;
 	let reach = reachOf(ally, mate.isSigning);
 	let isThere = target !== null && isForCompanions(game, target) && game.room.foes.includes(target);
-	if (!isThere || (!isFighting(game) && !mate.isSigning)) {
+	if (!isThere || (!isAttacking(game, ally) && !mate.isSigning)) {
 		mate.isSigning = false;
 		turnTo(ally, { kind: "free", time: 0 });
 		return;
@@ -337,8 +345,9 @@ export function stepCompanion(game: Game, ally: Companion, seconds: number): voi
 	ally.sinceHit += seconds;
 	ally.action.time += seconds;
 	mate.winded = Math.max(0, mate.winded - seconds);
-	if (isFighting(game)) mate.waits = Math.max(0, mate.waits - seconds);
+	if (isAttacking(game, ally)) mate.waits = Math.max(0, mate.waits - seconds);
 	mate.isBraced = false;
+	if (stepMet(game, ally, seconds)) return;
 	stepAction(game, ally, seconds);
 	stepHelper(game, ally, seconds);
 	let isBusy =

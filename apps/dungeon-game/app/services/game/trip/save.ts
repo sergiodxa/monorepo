@@ -10,10 +10,10 @@ import * as s from "remix/data-schema";
 
 import type { SavedAlly } from "../allies/company";
 import type { AllyKind } from "../allies/kinds/index";
+import type { Walker } from "../allies/state";
 import type { SavedCompanion } from "../companions/company";
 import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
-import type { Traveler } from "../requests/tales";
 import type { Facing, FoeSpecies, Item, Vector } from "../types";
 import type { StratumId } from "../world/types";
 
@@ -21,6 +21,7 @@ import { ALLY_KINDS } from "../allies/kinds/index";
 import { CRYSTAL_VALUES } from "../balance";
 import { COMPANION_IDS } from "../companions/cast";
 import { TRAITS } from "../foes/traits";
+import { GUILDMATES } from "../guildmates/cast";
 import { SAVED_SPELL } from "../magic/progress";
 import { TRAVELERS } from "../requests/tales";
 import { SPECIES } from "../types";
@@ -121,8 +122,8 @@ export interface SavedTrip extends Vector {
 	allies?: SavedAlly[] | undefined;
 	/** The companions of the trip; missing with nobody hired, and in a save from before they fought. */
 	companions?: SavedCompanion[] | undefined;
-	/** The neighbor being taken to a floor; missing without one, and in a save from before anybody asked. */
-	escort?: SavedCompanion<Traveler> | undefined;
+	/** The neighbor being taken to a floor, or the adventurer being brought home; missing without one, and in a save from before anybody asked. */
+	escort?: SavedCompanion<Walker> | undefined;
 	/** The last foe beaten that a spell can raise; missing when there is none, and in an older save. */
 	lastBeaten?: FoeSpecies | undefined;
 	/** The lucky pieces worn since the character came to the floor; missing without any, and in an older save. */
@@ -198,7 +199,7 @@ const BODY = {
 
 const COMPANION = s.object({ who: s.enum_(COMPANION_IDS), ...BODY });
 
-const ESCORT = s.object({ who: s.enum_(TRAVELERS), ...BODY });
+const ESCORT = s.object({ who: s.enum_([...TRAVELERS, ...GUILDMATES] as const), ...BODY });
 
 const MEMORY = s.object({
 	floor: WHOLE,

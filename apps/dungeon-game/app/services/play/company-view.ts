@@ -12,6 +12,7 @@ import type { PersonId, Vector } from "~/app/services/game/types";
 import { KNEELING } from "~/app/services/game/companions/balance";
 import { isParting } from "~/app/services/game/companions/escorts";
 import { kneelingNear } from "~/app/services/game/companions/kneeling";
+import { isMet } from "~/app/services/game/guildmates/others/fighting";
 
 import type { Spoken } from "./spoken-lines";
 
@@ -43,6 +44,12 @@ export function fellowsOf({ allies, helping }: Pick<Game, "allies" | "helping">)
 			let kneel = action.kind === "kneel" ? { left, lasts: KNEELING.lasts, help } : null;
 			return { who, x, y, life, kneel };
 		});
+}
+
+/** The ones who go with the character, whose faces the status shows: somebody met in their own fight goes with nobody. */
+export function partyOf(game: Pick<Game, "allies" | "helping">): Fellow[] {
+	let met = game.allies.filter(isMet).map(({ mate }) => mate.who);
+	return fellowsOf(game).filter(({ who }) => !met.some((one) => one === who));
 }
 
 /** Whoever the button would help up now, the nearest of those within reach, or null. */

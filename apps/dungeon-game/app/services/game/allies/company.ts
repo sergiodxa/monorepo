@@ -14,6 +14,7 @@ import { faceBoss } from "../companions/company";
 import { isParting } from "../companions/escorts";
 import { leaveKneeling } from "../companions/kneeling";
 import { settle } from "../companions/mate";
+import { isMet } from "../guildmates/others/fighting";
 import { ownOf } from "../magic/objects";
 import { knownSpell } from "../magic/progress";
 import { isBlocked } from "../movement";
@@ -170,7 +171,9 @@ export function dismissAll(game: Game): void {
  */
 export function bringAllies(game: Game): void {
 	leaveKneeling(game);
-	let company = game.allies.filter((ally) => ally.form.isStill !== true && !isParting(ally));
+	let company = game.allies.filter(
+		(ally) => ally.form.isStill !== true && !isParting(ally) && !isMet(ally),
+	);
 	game.leftAlone = 0;
 	game.struckIn = null;
 	game.helping = null;

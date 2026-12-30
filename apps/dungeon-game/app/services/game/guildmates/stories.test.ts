@@ -23,6 +23,7 @@ import { readSave, SAVE_VERSION } from "../save";
 import type { GuildmateId } from "./cast";
 
 import { GUILDMATES } from "./cast";
+import { noOthers } from "./others/state";
 import { CHAPTERS, chaptersHeard, chosenBy, newGuildmates } from "./stories";
 
 /** The character in the streets beside somebody, after some days and with a deepest floor reached. */
@@ -166,6 +167,7 @@ describe("the save", () => {
 			stories: [{ who: "adventurer-9", chapters: 2, day: 11 }],
 			mornings: 9,
 			lost: null,
+			others: noOthers(),
 		};
 		let progress = { ...readyProgress(), guildmates };
 		let read = await readSave(JSON.stringify({ ...save, progress }));

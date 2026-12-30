@@ -8,9 +8,9 @@
 
 import { unwrap } from "@sdxc/result";
 
+import type { Walker } from "~/app/services/game/allies/state";
 import type { CompanionStyle, Helper } from "~/app/services/game/companions/cast";
 import type { GuildmateId } from "~/app/services/game/guildmates/cast";
-import type { Traveler } from "~/app/services/game/requests/tales";
 import type { Gear, HeldItem, Material, WeaponItem, WeaponKind } from "~/app/services/game/types";
 import type { View } from "~/resources/art/hero";
 import type { HoundDrawing, HoundPose } from "~/resources/art/hounds";
@@ -122,11 +122,11 @@ export type EscortedPictures = Readonly<
 	Record<keyof EscortedFrames, Readonly<Record<View, Picture[]>>>
 >;
 
-/** The pictures of each neighbor, or null while they are being painted. */
-const NEIGHBORS = new Map<Traveler, EscortedPictures | null>();
+/** The pictures of whoever is walked somewhere, or null while they are being painted. */
+const NEIGHBORS = new Map<Walker, EscortedPictures | null>();
 
-/** The pictures of a neighbor, or null until they are painted, which the first call begins. */
-export function escortedPicturesOf(who: Traveler): EscortedPictures | null {
+/** The pictures of somebody walked somewhere, or null until they are painted, which the first call begins. */
+export function escortedPicturesOf(who: Walker): EscortedPictures | null {
 	let known = NEIGHBORS.get(who);
 	if (known !== undefined) return known;
 	NEIGHBORS.set(who, null);

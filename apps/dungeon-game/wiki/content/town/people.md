@@ -73,6 +73,30 @@ One day one of them goes down and does not come back. Who it is depends on the d
 
 The news, the letters and the favors go on in the meantime with whoever is left.
 
+### Meeting them below
+
+On some floors you come across one of them on a trip of their own. It does not happen often, never twice on one floor, and never where there is a mission, an outbreak or a boss. Chests and rooms are always left for you.
+
+- **What they left**: a cold fire, a note or a bundle. Look at it. Notes are signed, and the rest tells you whose it is once you know them.
+- **A fight**: a notice says that somebody is fighting on the floor. Whoever it is manages alone, so you can go on without losing anything. If you hit an enemy of theirs or help them up from one knee, they thank you, trust you a little more as [[Companions]] do, and your [[Reputation]] goes up by {{others.EARNS.fight}}.
+- **Somebody hurt**: a notice says that somebody is calling. Look for a small lamp in a quiet room.
+
+Afterwards, talk to them in the town: they remember it.
+
+### Bringing somebody hurt home
+
+Whoever is hurt asks you to take them home, and tells you what the Guild pays. If you say no they wait there for the rest of the day, and then the Guild finds them.
+
+If you go together they follow you and do not fight. Any way back to the town works:
+
+- **Climb** floor by floor.
+- Use a [[Return stone]]: they come with you.
+- Pay for the trip in a [[Safe places|safe zone]] or a [[Cities|city]].
+
+In the town the Guild pays you what it charges for a rescue from the floor where you found them, or from the one where you paid for the trip when it is deeper, so the fare always leaves you something. Your reputation goes up by {{others.EARNS.home}}, and they rest at the Guild for {{companions.BOARD.rests}} days.
+
+If they get hurt on the way they go down on one knee, and you can help them up. When you cannot, or when you fall, the Guild brings them home. They are fine and your reputation stays the same, but nobody pays.
+
 ## Neighbors
 
 They live here and do not go down on their own, though some days one of them asks you to [[Jobs and favors|take them to a floor]]. Each one has good advice between one thing and another. What they say is always the same, except for three of them, who have a story to tell once you have been deep enough. Some days one of them also repeats a rumor about an enemy, which may be wrong: see [[Bestiary]].

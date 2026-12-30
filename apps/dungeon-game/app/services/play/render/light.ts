@@ -19,6 +19,7 @@ import { STATUE_SPOT } from "~/app/services/game/church";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { lostIn } from "~/app/services/game/guildmates/lost";
+import { othersIn } from "~/app/services/game/guildmates/others/meeting";
 import { stageOf } from "~/app/services/game/homes";
 import { isKing } from "~/app/services/game/kings/kinds";
 import { darknessAt } from "~/app/services/game/time";
@@ -491,9 +492,9 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		let strength = 0.7 + 0.15 * Math.sin(time * 9 + x);
 		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
 	}
-	let lost = lostIn(game, room);
-	if (lost?.kind === "lost") {
-		let at = { x: origin.x + lost.x, y: origin.y + lost.y - 6 };
+	let hurt = [lostIn(game, room) ?? [], othersIn(game, room)].flat();
+	for (let { x, y } of hurt.filter(({ kind }) => kind === "lost" || kind === "hurt")) {
+		let at = { x: origin.x + x, y: origin.y + y - 6 };
 		open(lights.fire, at, LANTERN);
 		let strength = 0.55 + 0.25 * Math.sin(time * 2.2);
 		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });

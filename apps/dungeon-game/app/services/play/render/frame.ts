@@ -22,7 +22,7 @@ import type { Area, HudLayout } from "../hud-layout";
 
 import { drawBossBar, hasBarNow, queenRoom } from "../boss-bar";
 import { companyArea, drawFellows } from "../company-hud";
-import { fellowsOf } from "../company-view";
+import { partyOf } from "../company-view";
 import { drawHud } from "../hud";
 import { layHud, mapArea, panelsOf } from "../hud-layout";
 import { drawCompany, drawMagic } from "../magic-hud";
@@ -250,7 +250,7 @@ export class Renderer {
 		}
 		let slots = isTouch ? 0 : game.magic.progress.slots.length;
 		drawCompany(context, game, { slots, y: layout.mana });
-		let fellows = fellowsOf(game);
+		let fellows = partyOf(game);
 		let area = this.#companyArea(game);
 		if (area !== null) drawFellows(context, fellows, { area, people: artwork.people, time });
 		this.#foot = drawBossBar(context, game, { horde, layout, names: bosses, time });
@@ -379,7 +379,7 @@ export class Renderer {
 	/** Where the faces of whoever goes with the character are, or null while they are alone. */
 	#companyArea(game: Game): Area | null {
 		let hasMagic = hasSpells(game.progress.magic) && !game.weaponsAway;
-		return companyArea(fellowsOf(game).length, this.hudOf(game), hasMagic);
+		return companyArea(partyOf(game).length, this.hudOf(game), hasMagic);
 	}
 
 	/** The parts of the window the status takes, in units of the game. */

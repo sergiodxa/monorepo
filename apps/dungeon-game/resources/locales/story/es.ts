@@ -58,6 +58,8 @@ export default {
 		lost: "Acercarte",
 		remains: "Mirar de cerca",
 		awaited: "Hablarle",
+		trace: "Mirar lo que dejaron",
+		hurt: "Acercarte",
 		circle: "Tocar el círculo",
 		"lair-door": "Tocar la puerta sellada",
 		pick: "Levantar",

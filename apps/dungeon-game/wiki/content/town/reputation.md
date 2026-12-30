@@ -13,6 +13,7 @@ What the town thinks of you, from 0 to 100. The game never shows the number, onl
 
 - Hand in [[Jobs and favors|jobs]]: +{{fight.REPUTATION.job}}, or +{{fight.REPUTATION.basic}} for an easy one.
 - Do what somebody in the town asked of you: +{{requests.REQUESTS.reputation}}.
+- Bring home somebody hurt below: +{{others.EARNS.home}}. Help one in a fight: +{{others.EARNS.fight}}. See [[People of the town]].
 - Go up a [[Levels|level]]: +{{growth.LEVEL_REPUTATION}}.
 
 ## How to lose it

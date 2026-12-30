@@ -15,6 +15,7 @@ import type { Progress } from "../types";
 import { ADVENTURERS } from "../economy/state";
 import { guildOf, isGuildmate } from "../guildmates/cast";
 import { absentToday } from "../guildmates/lost";
+import { othersBelow } from "../guildmates/others/state";
 import { hasStanding } from "../reputation";
 import { isGuardianHome } from "../world/story";
 
@@ -58,8 +59,10 @@ function namesPosted(seed: number, progress: BoardProgress): GuildmateId[] {
 	let { company, day, world } = progress;
 	if (placesOpen(progress) === 0) return [];
 	let absent = absentToday(progress);
+	let below = othersBelow(progress);
 	let isBusy = (id: GuildmateId) =>
 		id === absent ||
+		below.includes(id) ||
 		company.hired.some(({ day: since, who }) => who === id && since < day) ||
 		company.resting.some(({ from, until, who }) => who === id && from < day && day < until);
 	let random = createRandom(seed).derive(`company-${day}`);
@@ -97,8 +100,9 @@ export function namesBelow(seed: number, progress: BoardProgress, floor: number)
 	let absent = absentToday(progress);
 	let random = createRandom(seed).derive(`company-${day}-${floor}`);
 	let count = random.int(BOARD.least, BOARD.most);
+	let others = othersBelow(progress);
 	let free = guildOf(world.gods).filter(
-		(id) => id !== absent && !isNewsBearer(id) && !posted.includes(id),
+		(id) => id !== absent && !isNewsBearer(id) && !posted.includes(id) && !others.includes(id),
 	);
 	let names = [...random.shuffle(free), ...random.shuffle(posted)]
 		.filter((id) => !isResting(progress, id))
@@ -118,7 +122,7 @@ export function postedToday(
 	let { company, day } = progress;
 	let resting = company.resting.filter(({ until }) => day < until).map(({ who }) => who);
 	return {
-		away: company.hired.map(({ who }) => who).filter(isGuildmate),
+		away: [...company.hired.map(({ who }) => who).filter(isGuildmate), ...othersBelow(progress)],
 		guild: [...new Set([...resting.filter(isGuildmate), ...namesPosted(seed, progress)])],
 	};
 }

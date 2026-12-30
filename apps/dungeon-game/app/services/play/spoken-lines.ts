@@ -11,6 +11,7 @@ import type { I18n } from "@sdxc/i18n";
 import type { PersonId } from "~/app/services/game/types";
 
 import { isCompanion } from "~/app/services/game/companions/cast";
+import { isGuildmate } from "~/app/services/game/guildmates/cast";
 
 /** How many lines a companion has for each moment. */
 export const COMPANION_LINES = {
@@ -42,8 +43,19 @@ export const ESCORT_LINES = {
 	leaving: 2,
 } as const;
 
+/** The moments of an adventurer met below, each with one line of its own. */
+export const MET_MOMENTS = ["call", "thanks", "rescued", "foe-near", "hurt"] as const;
+
+/** One of those moments. */
+type MetMoment = (typeof MET_MOMENTS)[number];
+
+/** Whether a moment is only for an adventurer met below, when one of the Guild speaks. */
+function isMetMoment(moment: LineMoment): moment is MetMoment {
+	return (MET_MOMENTS as ReadonlyArray<LineMoment>).includes(moment);
+}
+
 /** A moment somebody may speak in. */
-export type LineMoment = keyof typeof FORERUNNER_LINES | keyof typeof ESCORT_LINES;
+export type LineMoment = keyof typeof FORERUNNER_LINES | keyof typeof ESCORT_LINES | MetMoment;
 
 /** The names of the lines of a moment, in the order they are said. */
 const LINE_KEYS = ["first", "second", "third"] as const;
@@ -57,6 +69,9 @@ export interface Spoken {
 
 /** What somebody says in a moment, or null when they have nothing to say in it. */
 export function lineOf(t: I18n["t"], { moment, turn, who }: Spoken): string | null {
+	if (isGuildmate(who) && isMetMoment(moment)) {
+		return t(`guildmates.below.people.${who}.${moment}`);
+	}
 	let isHired = isCompanion(who);
 	let own = who === "noa" ? FORERUNNER_LINES : COMPANION_LINES;
 	let counts: Partial<Record<LineMoment, number>> = isHired ? own : ESCORT_LINES;

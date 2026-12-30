@@ -34,9 +34,11 @@ export interface SavedCompanion<Who extends PersonId = CompanionId> extends Vect
 	knelt?: number | undefined;
 }
 
-/** The companions beside the character now. */
+/** The companions beside the character now, which leaves out whoever only fights in the same room. */
 export function companionsOf({ allies }: Pick<Game, "allies">): Companion[] {
-	return allies.filter((one): one is Companion => one.kind === "companion");
+	return allies.filter(
+		(one): one is Companion => one.kind === "companion" && one.mate.met === undefined,
+	);
 }
 
 /** Has everybody hired go in with the character as a trip begins, before any ally. */

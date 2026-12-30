@@ -16,6 +16,7 @@ import { stepCompanion, stepCompany } from "../companions/fight";
 import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
 import { isKeptQuiet, isLeftToAllies, isLeftToHero } from "../growth/missions";
+import { isMet } from "../guildmates/others/fighting";
 import { knownSpell } from "../magic/progress";
 import { canRun, isBlocked, move, wayTo } from "../movement";
 import { isInSight, isWall } from "../world/geometry";
@@ -580,7 +581,8 @@ function wear(game: Game, seconds: number): void {
 	let fighters = allies.filter(
 		(one): one is Ally => one.mate === null && one.target !== null && isAwake(one.target),
 	);
-	let hasCompany = allies.some(({ kind }) => kind === "companion") && room.foes.some(isAwake);
+	let hasCompany =
+		allies.some((one) => one.kind === "companion" && !isMet(one)) && room.foes.some(isAwake);
 	if (fighters.length === 0 && !hasCompany) return;
 	if (fighters.some(({ target }) => isLeftToAllies(progress.god, target!))) return;
 	game.leftAlone += seconds;

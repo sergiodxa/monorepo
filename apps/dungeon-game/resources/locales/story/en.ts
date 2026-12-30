@@ -58,6 +58,8 @@ export default {
 		lost: "Go to them",
 		remains: "Look closer",
 		awaited: "Talk to them",
+		trace: "Look at what they left",
+		hurt: "Go to them",
 		circle: "Touch the circle",
 		"lair-door": "Touch the sealed door",
 		pick: "Pick it up",

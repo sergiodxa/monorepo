@@ -30,6 +30,7 @@ import type { CandidateId, LostGuildmate } from "./stories";
 
 import { GUILDMATES } from "./cast";
 import { absentToday, fateOf, floorsAsked, FRIENDS, lostIn } from "./lost";
+import { noOthers } from "./others/state";
 import { CANDIDATES, chosenBy } from "./stories";
 import { awayToday, calendarOf, whereabouts, whoPrays } from "./whereabouts";
 
@@ -352,6 +353,7 @@ describe("the save", () => {
 			stories: [],
 			mornings: 0,
 			lost: null,
+			others: noOthers(),
 		});
 	});
 

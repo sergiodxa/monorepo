@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import below from "./below/es";
 import lost, { without } from "./lost/es";
 import stories from "./stories/es";
 
@@ -14,6 +15,7 @@ export default {
 	stories,
 	without,
 	lost,
+	below,
 	people: {
 		"adventurer-4": {
 			name: "Mirta",

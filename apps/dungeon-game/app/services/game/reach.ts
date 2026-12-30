@@ -39,6 +39,8 @@ const SERVICES: ReadonlySet<Usable["kind"]> = new Set<WorldFixture["kind"]>([
 	"lost",
 	"remains",
 	"awaited",
+	"trace",
+	"hurt",
 	"circle",
 	"lair-door",
 ]);

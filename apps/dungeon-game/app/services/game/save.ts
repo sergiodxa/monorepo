@@ -28,6 +28,7 @@ import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
 import { GROWTH } from "./growth/schema";
 import { GUILDMATES } from "./guildmates/cast";
+import { noOthers, OTHERS_SCHEMA } from "./guildmates/others/state";
 import { CANDIDATES, newGuildmates } from "./guildmates/stories";
 import { newBag, newChest } from "./inventory";
 import { createGems, createPart, isLasting, isTrophy, materialsOf } from "./items";
@@ -265,6 +266,7 @@ const GUILDMATES_SCHEMA = s.object({
 	stories: s.array(s.object({ who: s.enum_(GUILDMATES), chapters: s.number(), day: s.number() })),
 	mornings: s.defaulted(s.number(), 0),
 	lost: s.defaulted(s.nullable(LOST_GUILDMATE), null),
+	others: s.defaulted(OTHERS_SCHEMA, noOthers),
 });
 
 /** What is saved of a playthrough, with no library or bestiary when it is from before there was one. */

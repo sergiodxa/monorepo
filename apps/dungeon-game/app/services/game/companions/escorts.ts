@@ -1,5 +1,5 @@
 /**
- * A neighbor being taken to a floor: they follow a few steps behind, back off from foes and crouch when one gets
+ * Somebody walked somewhere, a neighbor to a floor or a hurt adventurer home: they follow a few steps behind, back off from foes and crouch when one gets
  * close, and never fight. Who asks for it, what it pays and when it is lost belongs to the requests of the town,
  * which begin and end the walk through the functions of this module.
  *
@@ -7,9 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CompanionForm, Escorted } from "../allies/state";
+import type { CompanionForm, Escorted, Walker } from "../allies/state";
 import type { Game } from "../engine";
-import type { Traveler } from "../requests/tales";
 import type { Vector } from "../types";
 
 import { ALLY_TIMES } from "../allies/balance";
@@ -26,6 +25,8 @@ import {
 } from "../allies/walking";
 import { carefulWay } from "../caution/paths";
 import { directionTo, facingOf } from "../combat";
+import { isGuildmate } from "../guildmates/cast";
+import { loseHurt } from "../guildmates/others/meeting";
 import { isBlocked, move } from "../movement";
 import { loseEscort } from "../requests/escorts";
 
@@ -70,7 +71,7 @@ export function escortedOf({ allies }: Pick<Game, "allies">): Escorted | null {
 }
 
 /** Somebody to take to a floor, at a point of a room. */
-function createEscorted(who: Traveler, at: Vector): Escorted {
+function createEscorted(who: Walker, at: Vector): Escorted {
 	return {
 		...standAt(at),
 		kind: "escorted",
@@ -82,11 +83,12 @@ function createEscorted(who: Traveler, at: Vector): Escorted {
 
 /**
  * Has a neighbor walk with the character from now on, whole: as a trip begins, before its first room, or beside
- * them on a floor. There is one at a time, so with somebody already there nothing changes.
+ * them on a floor unless they are already at a place of it. There is one at a time, so with somebody already there
+ * nothing changes.
  */
-export function joinEscort(game: Game, who: Traveler): void {
+export function joinEscort(game: Game, who: Walker, from: Vector | null = null): void {
 	if (escortedOf(game) !== null) return;
-	let at = game.place === "floor" ? placeBeside(game, game.hero) : game.hero;
+	let at = from ?? (game.place === "floor" ? placeBeside(game, game.hero) : game.hero);
 	let ally = createEscorted(who, at);
 	game.allies = [...game.allies, ally];
 	game.emit("companion-joined", ally, { who });
@@ -115,22 +117,23 @@ export function partWithEscort(game: Game): boolean {
 	return true;
 }
 
-/** Has the Guild carry a neighbor home, hurt, which is when what they asked for is lost. */
+/** Has the Guild carry somebody home, hurt, which is when what a neighbor asked for is lost. */
 export function carryEscortHome(game: Game, ally: Escorted): void {
-	loseEscort(game, "hurt");
+	if (isGuildmate(ally.mate.who)) loseHurt(game, ally);
+	else loseEscort(game, "hurt");
 	game.emit("companion-left", ally, { who: ally.mate.who, parting: "hurt" });
 }
 
 /** What a saved trip keeps of the neighbor, under its own name, or nothing without one. */
 export function describeEscort(game: Pick<Game, "allies">): {
-	escort?: SavedCompanion<Traveler>;
+	escort?: SavedCompanion<Walker>;
 } {
 	let ally = escortedOf(game);
 	return ally === null ? {} : { escort: { who: ally.mate.who, ...describeBody(ally) } };
 }
 
 /** Brings back the neighbor of a saved trip as they were. */
-export function restoreEscort(game: Game, saved: SavedCompanion<Traveler>): void {
+export function restoreEscort(game: Game, saved: SavedCompanion<Walker>): void {
 	let ally = createEscorted(
 		saved.who,
 		isBlocked(game, saved) ? placeBeside(game, game.hero) : saved,

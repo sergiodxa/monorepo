@@ -14,6 +14,9 @@ import type { Progress } from "../types";
 import { LOST, STORIES } from "../balance";
 
 import type { GuildmateId } from "./cast";
+import type { OthersProgress } from "./others/state";
+
+import { noOthers } from "./others/state";
 
 /** A chapter of a story, which the texts name by its place in it. */
 export interface Chapter {
@@ -69,6 +72,8 @@ export interface GuildmatesProgress {
 	/** Mornings since they are around, counted as far as the one somebody may go down on. */
 	mornings: number;
 	lost: LostGuildmate | null;
+	/** Whoever was met below on their own trips. */
+	others: OthersProgress;
 }
 
 /** The one of a playthrough who will not come back, by its seed alone. */
@@ -208,7 +213,7 @@ export const CHAPTERS: Readonly<Record<GuildmateId, ReadonlyArray<Chapter>>> = {
 
 /** What a new playthrough has lived with them: nothing yet. */
 export function newGuildmates(): GuildmatesProgress {
-	return { stories: [], mornings: 0, lost: null };
+	return { stories: [], mornings: 0, lost: null, others: noOthers() };
 }
 
 /** How many chapters of somebody's story the character has heard. */

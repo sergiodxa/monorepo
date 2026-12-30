@@ -88,6 +88,9 @@ ones say how the game does it today, which playtesting may still change.
 - The character's luck is `luck.ts`: whatever makes a piece they find spreads `chanceIn(game)` into its `Making`, and what must not depend on luck (shops,
   artisans, trophies, sets, gifts) leaves `fortune` out. It reads the same draw again, so a seed gives a better rarity or the very same piece. `powersFor` has the
   effects of a fight and `effectsFor` adds luck to them. `bun app/test/luck.ts` measures how many legendary and mythic pieces come out.
+- The adventurers met below are `guildmates/others/`: `placing.ts` decides who is on a new floor, `meeting.ts` has traces and whoever is hurt, `fighting.ts` a
+  fight already under way, and `balance.ts` the numbers. One met in a fight is a companion whose `mate.met` is set: `companionsOf` leaves them out, and so must
+  whatever asks who goes with the character. A hurt one is an escort. What each one says is in `resources/locales/guildmates/below/`, a line for every adventurer.
 - A set is its name and its jewel in `app/services/game/sets/kinds.ts`, what it does whole in `SET_POWERS` (a power like those of `named/`, its numbers in
   `sets/balance.ts`), who leaves it in `sets/drops.ts`, how it looks worn in `art/attire/`, its jewel in `art/pieces/jewels.ts` and its names and text in
   `resources/locales/sets/`. A set works only whole and nothing stands in for a piece; `isLone` tells the pieces with a name that belong to none.

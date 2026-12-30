@@ -8,6 +8,7 @@
 
 import type { Bond, Mate } from "../companions/mate";
 import type { Game } from "../engine";
+import type { GuildmateId } from "../guildmates/cast";
 import type { SpellEffect } from "../magic/spells";
 import type { Traveler } from "../requests/tales";
 import type { Facing, Foe, FoeSpecies, Hero, PersonId, Vector } from "../types";
@@ -139,16 +140,19 @@ export interface Companion extends Beside {
 	form: FighterForm;
 }
 
-/** What a neighbor on their way to a floor has. */
+/** Whoever can be walked somewhere: a neighbor on the way to a floor, or an adventurer hurt below on the way home. */
+export type Walker = Traveler | GuildmateId;
+
+/** What somebody who walks beside the character without fighting has. */
 export interface EscortedBond extends Bond {
-	who: Traveler;
+	who: Walker;
 	/** Seconds left before they go, once they are where they wanted; null on the way there. */
 	parting: number | null;
 	/** Whether they already said something of the dark on this trip. */
 	isDarkTold: boolean;
 }
 
-/** A neighbor being taken to a floor, who follows and never fights. */
+/** Somebody being taken somewhere, who follows and never fights. */
 export interface Escorted extends Beside {
 	kind: "escorted";
 	mate: EscortedBond;

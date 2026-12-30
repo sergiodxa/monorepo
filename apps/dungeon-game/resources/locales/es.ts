@@ -38,7 +38,12 @@ export default {
 	gems,
 	requests,
 	rivals,
-	guildmates: { lost: guildmates.lost, stories: guildmates.stories, without: guildmates.without },
+	guildmates: {
+		below: guildmates.below,
+		lost: guildmates.lost,
+		stories: guildmates.stories,
+		without: guildmates.without,
+	},
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
 	sets,
 	story,

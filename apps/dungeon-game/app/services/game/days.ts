@@ -16,6 +16,7 @@ import { blessingEffects, restBonus } from "./economy/home";
 import { keep } from "./economy/state";
 import { payRescue } from "./economy/travel";
 import { absentNews, passLostMorning } from "./guildmates/lost";
+import { passOthersMorning } from "./guildmates/others/meeting";
 import { findItem, takeItem } from "./inventory";
 import { kingsIn } from "./kings/kings";
 import { isPriceless } from "./prices";
@@ -62,6 +63,7 @@ export function passMorning(game: Game): void {
 	followWanderer(game);
 	followGuardian(game);
 	passLostMorning(game);
+	passOthersMorning(game);
 	askToday(seed, progress);
 }
 

@@ -21,6 +21,7 @@ import { prayingText } from "~/app/services/play/growth-words";
 import { THUMBS } from "~/app/services/play/hud-layout";
 import { allyTaught, spellTaught } from "~/app/services/play/lessons";
 import { spellName } from "~/app/services/play/magic-texts";
+import { laterText } from "~/app/services/play/others-words";
 import { SAFE } from "~/app/services/play/page";
 import { requestText } from "~/app/services/play/requests";
 import { storyText, wordText } from "~/app/services/play/story-words";
@@ -119,6 +120,7 @@ function newsOf({ engine, t, tidings }: Play, speech: Speech): string | null {
 	let news =
 		legendOf(t, speech) ??
 		wordText(t, engine, speech) ??
+		laterText(t, speech) ??
 		requestText(t, speech) ??
 		storyText(t, speech) ??
 		tidings.lineFor(speech);

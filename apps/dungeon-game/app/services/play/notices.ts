@@ -23,6 +23,7 @@ import { featLeft, missionHere, newsText } from "./growth-words";
 import { bestiaryNotice } from "./hearsay-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
+import { heardText, othersNotice } from "./others-words";
 import { promptText } from "./prompts";
 import { requestNotice } from "./requests";
 import { metText, nemesisText } from "./rivals";
@@ -223,7 +224,12 @@ export class Notices {
 		if (found.length > 0)
 			told.main = () => lootText(this.#play.t, found, this.#play.engine.progress);
 		for (let event of events) {
-			let asked = requestNotice(event) ?? bestiaryNotice(event) ?? chestNotice(event);
+			let { engine } = this.#play;
+			let asked =
+				othersNotice(engine, event) ??
+				requestNotice(event) ??
+				bestiaryNotice(event) ??
+				chestNotice(event);
 			let text = asked === null ? this.#textOf(event) : () => asked(this.#play.t);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}
@@ -260,7 +266,7 @@ export class Notices {
 				let mission = missionHere(t, progress, floor);
 				let place = ofWorld === null ? t(key, { floor }) : ofWorld(t);
 				let track = trackText(t, engine);
-				return [place, mission, track]
+				return [place, mission, track, heardText(t, engine)]
 					.flatMap((text) => text ?? [])
 					.map((text, at, all) => (at < all.length - 1 ? closed(text) : text))
 					.join(" ");

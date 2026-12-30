@@ -10,12 +10,14 @@ import type { Game } from "../engine";
 import type { PersonId, Vector } from "../types";
 import type { StyleId } from "../world/types";
 
+import { isGuildmate } from "../guildmates/cast";
+
 import type { TrustStep } from "./state";
 
 import { VOICE } from "./balance";
 import { trustOf } from "./state";
 
-/** The moments somebody may speak in; from `dark` to `arriving`, only of a neighbor being taken to a floor, and the last two of the one who went before. */
+/** The moments somebody may speak in; from `dark` to `arriving`, only of a neighbor being taken to a floor, the next two of the one who went before, and the last three of an adventurer met below. */
 export const MOMENTS = [
 	"joined",
 	"style",
@@ -31,6 +33,9 @@ export const MOMENTS = [
 	"arriving",
 	"camp",
 	"door",
+	"call",
+	"thanks",
+	"rescued",
 ] as const;
 
 /** One of those moments. */
@@ -43,6 +48,9 @@ const URGENT: ReadonlySet<SpokenMoment> = new Set<SpokenMoment>([
 	"leaving",
 	"arriving",
 	"door",
+	"call",
+	"thanks",
+	"rescued",
 ]);
 
 /** What a companion is saying, over their head until it ends. */
@@ -96,7 +104,9 @@ export function speak(
 ): boolean {
 	let { voices } = game;
 	if (!URGENT.has(moment) && voices.quiet < VOICE.every) return false;
-	let { x, y } = game.allies.find(({ mate }) => mate?.who === who) ?? game.hero;
+	let speaker = game.allies.find(({ mate }) => mate?.who === who);
+	if (speaker !== undefined && !hasWords(speaker, moment)) return false;
+	let { x, y } = speaker ?? game.hero;
 	voices.now = {
 		who,
 		moment,
@@ -112,6 +122,24 @@ export function speak(
 	return true;
 }
 
+/** The only moments with words for whoever was met below, who is on no trip with the character. */
+const MET: ReadonlySet<SpokenMoment> = new Set<SpokenMoment>([
+	"call",
+	"thanks",
+	"rescued",
+	"foe-near",
+	"hurt",
+	"kneeling",
+	"helped",
+]);
+
+/** Whether somebody beside the character has words for a moment: whoever was met below speaks only of themselves. */
+function hasWords({ kind, mate }: Game["allies"][number], moment: SpokenMoment): boolean {
+	let isMet = kind === "companion" && mate.met !== undefined;
+	let isRescued = kind === "escorted" && isGuildmate(mate.who);
+	return MET.has(moment) || !(isMet || isRescued);
+}
+
 /**
  * Has one of the ones who are up say something, each in turn; of a team blow, only whoever fights. Answers
  * whether one did.
@@ -121,11 +149,11 @@ export function speakUp(
 	moment: SpokenMoment,
 	about: { style?: StyleId } = {},
 ): boolean {
-	let up = game.allies.flatMap(({ action, kind, mate }) =>
-		mate === null || action.kind === "kneel" || (kind === "escorted" && moment === "team-blow")
-			? []
-			: [mate.who],
-	);
+	let up = game.allies.flatMap((ally) => {
+		let { action, kind, mate } = ally;
+		let isOut = action.kind === "kneel" || (kind === "escorted" && moment === "team-blow");
+		return mate === null || isOut || !hasWords(ally, moment) ? [] : [mate.who];
+	});
 	let who = up[game.voices.said % Math.max(1, up.length)];
 	return who !== undefined && speak(game, who, moment, about);
 }

@@ -52,6 +52,10 @@ export interface Mate extends Bond {
 	/** The dangers of this room they have come across, and whether they saw each one. */
 	seen: Map<object | string, boolean>;
 	helper: HelperAt | null;
+	/** Seconds with nobody left to fight, for somebody met in the middle of a fight of their own; missing for a companion. */
+	met?: { calm: number };
+	/** Seconds left before somebody met below goes on their way, once their fight is over. */
+	parting?: number | null;
 	/** Decides what they notice and how long they wait, always the same for a trip. */
 	random: SeededRandom;
 }

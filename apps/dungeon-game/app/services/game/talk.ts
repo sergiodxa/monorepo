@@ -21,6 +21,7 @@ import { ADVENTURERS } from "./economy/state";
 import { returnKnownBy } from "./foes/fury";
 import { isGuildmate } from "./guildmates/cast";
 import { absentNews, fateOf, hearWord, wordFrom } from "./guildmates/lost";
+import { hearRemembered, rememberedBy } from "./guildmates/others/meeting";
 import { CHAPTERS, hearChapter, nextChapter } from "./guildmates/stories";
 import { awayToday, calendarOf } from "./guildmates/whereabouts";
 import { scarcityFrom } from "./life/wild";
@@ -120,7 +121,7 @@ function keepStory(
 
 /**
  * Starts a talk: both look at each other, and the person says a legend, what they
- * bring back, a word about whoever is lost, their story, what they know of a foe or their next line.
+ * bring back, a word about whoever is lost or how they met below, their story, what they know of a foe or their next line.
  */
 export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let { hero, progress } = game;
@@ -134,6 +135,7 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let friend = ADVENTURERS.find((id) => id === person.id);
 	let returned = friend === undefined ? null : returnLost(progress, friend, absentNews(progress));
 	let word = wordOf(game, person);
+	let later = game.building === "church" ? null : rememberedBy(progress, person.id);
 	let story = storyOf(game, person);
 	if (legend !== null && TELLERS[legend] === person.id) {
 		progress.world = hear(progress.world, legend);
@@ -146,6 +148,9 @@ export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 		hearWord(progress, person.id, word);
 	} else if (speakOfRequest(game, person)) {
 		if (game.speech === null) return;
+	} else if (later !== null) {
+		game.speech = { person: person.id, line, later };
+		hearRemembered(progress, person.id);
 	} else if (story !== null) {
 		game.speech = { person: person.id, line, story };
 		keepStory(progress, person.id, story);

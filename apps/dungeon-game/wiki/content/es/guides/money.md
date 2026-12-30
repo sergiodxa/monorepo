@@ -13,6 +13,7 @@ Las monedas salen de bajar y volver. Lo que deja un viaje normal crece con cada 
 
 - **Los [[Cristales|cristales]]** son tu sueldo. Todos los enemigos dejan uno, y el Gremio paga {{fight.CRYSTAL_PRICE}} monedas por cada punto de valor, piense lo que piense de vos.
 - **Los [[Trabajos y favores|trabajos]]** suman el {{percent fight.JOB_PAY.share}} de un viaje por algo que ibas a hacer igual. Un favor paga entre el {{percent requests.REQUESTS.pay.deliver}} y el {{percent requests.REQUESTS.pay.foe}}, acompañar a alguien hasta un piso, el {{percent requests.ESCORTS.pay}}, y un trabajo contra un brote, el {{percent economy.CONTAINMENT.pay}}.
+- **Quien se lastimó abajo**, si llega a casa con vos. El Gremio paga lo mismo que cobra por un rescate: el {{percent economy.RESCUE.fee}} de un viaje. Mirá [[La gente del pueblo]].
 - **El equipo** que no vas a usar: armas, escudos y armaduras a [[La herrería de Bruno|Bruno]], anillos y amuletos a [[La tienda de Nina|Nina]].
 - **Los [[Cofres|cofres]]**, que siempre tienen algunas monedas.
 - **Las [[Partes de monstruo|partes de monstruo]]** que te sobran. Guardá algunas para [[El taller]].

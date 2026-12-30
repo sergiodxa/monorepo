@@ -11,6 +11,7 @@ import type { Game } from "../engine";
 import type { Controls, PersonId } from "../types";
 
 import { FIXED_STEP } from "../balance";
+import { endFight, isMet } from "../guildmates/others/fighting";
 
 import { KNEELING } from "./balance";
 import { carryHome } from "./contract";
@@ -32,6 +33,7 @@ type Kneeler = Companion | Escorted;
 function goHome(game: Game, ally: Kneeler): void {
 	speak(game, ally.mate.who, "leaving");
 	game.allies = game.allies.filter((one) => one !== ally);
+	if (isMet(ally)) endFight(game);
 	if (ally.kind === "companion") carryHome(game, ally.mate.who, ally);
 	else carryEscortHome(game, ally);
 }

@@ -24,6 +24,7 @@ import { hasBoss, hasSafeZone, isCity } from "../world/strata";
 
 import type { GuildmateId } from "./cast";
 
+import { othersBelow } from "./others/state";
 import { findQuietSpot } from "./quiet";
 import { chaptersHeard, chosenBy, hearChapter } from "./stories";
 
@@ -138,6 +139,7 @@ export function passLostMorning(game: Game): void {
 	if (spot === null) return;
 	let who = chosenBy(seed);
 	if (isHired(progress, who) || isResting(progress, who)) return;
+	if (othersBelow(progress).includes(who)) return;
 	let { day } = progress;
 	guildmates.lost = { who, ...spot, until: day + LOST.days, end: null, ended: 0, told: null };
 	game.people = game.people.filter(({ id }) => id !== who);

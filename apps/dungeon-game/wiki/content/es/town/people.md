@@ -73,6 +73,30 @@ Un día, alguien de este grupo baja y no vuelve. Quién es depende de la mazmorr
 
 Mientras tanto, las noticias, las cartas y los favores siguen con quienes quedan.
 
+### Cruzarse con alguien abajo
+
+En algunos pisos te cruzás con alguien del Gremio que bajó por su cuenta. No pasa seguido, nunca dos veces en el mismo piso, y nunca donde hay una misión, un brote o un jefe. Los cofres y las salas siempre quedan para vos.
+
+- **Lo que dejaron**: un fuego apagado, una nota o un atado. Miralo. Las notas llevan firma, y lo demás te dice de quién es cuando ya conocés a esa persona.
+- **Una pelea**: un aviso dice que hay una pelea en el piso. Quien pelea se las arregla, así que podés seguir de largo sin perder nada. Si le pegás a alguno de sus enemigos o le ayudás a levantarse, te lo agradece, te tiene un poco más de confianza, como los [[Compañeros|compañeros]], y tu [[Reputación|reputación]] sube {{others.EARNS.fight}}.
+- **Alguien con una herida**: un aviso dice que alguien llama. Buscá una lámpara chica en una sala tranquila.
+
+Después, hablale en la ciudad: se acuerda.
+
+### Llevar a casa a quien se lastimó
+
+Quien se lastimó te pide volver a casa con vos y te dice cuánto paga el Gremio. Si decís que no, espera ahí el resto del día, y después llega el Gremio.
+
+Si van juntos, te sigue y no pelea. Sirve cualquier camino a la ciudad:
+
+- **Subir** piso por piso.
+- Usar una [[Piedra de retorno|piedra de retorno]]: viene con vos.
+- Pagar el viaje en una [[Lugares seguros|zona segura]] o una [[Ciudades|ciudad]].
+
+En la ciudad, el Gremio te paga lo mismo que cobra por un rescate desde el piso donde se encontraron, o desde donde pagaste el viaje si es más profundo, así que el pasaje siempre te deja algo. Tu reputación sube {{others.EARNS.home}}, y esa persona descansa en el Gremio {{companions.BOARD.rests}} días.
+
+Si le pegan en el camino queda con una rodilla en el piso, y podés ayudarle. Si no llegás, o si caés vos, el Gremio se encarga de la vuelta. Se recupera y tu reputación queda igual, pero nadie paga.
+
 ## Vecinos
 
 Viven acá y no bajan por su cuenta, aunque algunos días alguien te pide [[Trabajos y favores|ir con vos hasta un piso]]. Entre una cosa y otra te dan buenos consejos. Dicen siempre lo mismo, salvo tres de ellos, que tienen una historia para contarte cuando ya bajaste lo suficiente. Algunos días alguien de acá también repite un rumor sobre un enemigo, que puede ser falso: mirá [[Bestiario]].

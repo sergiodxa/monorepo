@@ -91,6 +91,7 @@ import { nextItem, spendItem } from "./belt";
 import { stepBestiary } from "./bestiary/notes";
 import { createSpellWorld, magicOf, stepMagic } from "./casting";
 import { stepCheats, useCheat } from "./cheats/cheats";
+import { escortedOf } from "./companions/escorts";
 import { helpUp } from "./companions/kneeling";
 import { noVoices, stepVoices } from "./companions/voice";
 import { helped, passMorning, payForRescue } from "./days";
@@ -111,6 +112,7 @@ import { learned, worthOf } from "./growth/layers";
 import { answerPrayer, beginPrayer } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
 import { guildmatesHere } from "./guildmates/gathering";
+import { endWalk } from "./guildmates/others/meeting";
 import { stepHero } from "./hero";
 import { bedsideOf, createHomeOf } from "./homes";
 import { discardItem } from "./inventory";
@@ -328,6 +330,7 @@ export class Game {
 		else if (from === "church") this.#ways.goInside("church");
 		else if (trip !== null) this.#ways.resume(trip);
 		if (this.place !== "floor") waitAgain(progress);
+		if (escortedOf(this) === null) endWalk(progress);
 	}
 
 	/** Whether a new character has yet to choose a god, and with them how to fight; nothing moves until then. */

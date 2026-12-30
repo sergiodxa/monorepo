@@ -38,8 +38,8 @@ export function noteFeat({ floor, progress }: Game): void {
 	if (floor > 0 && company.hired.length > 0) progress.company = { ...company, hasDeed: true };
 }
 
-/** Counts one more trip finished with somebody, and tells it when their trust grows. */
-function growTrust(game: Game, who: CompanionId): void {
+/** Counts one more trip finished with somebody, or a time the character helped them below, and tells it when their trust grows. */
+export function growTrust(game: Game, who: CompanionId): void {
 	let { progress } = game;
 	let before = trustOf(progress, who);
 	let others = progress.company.trips.filter((one) => one.who !== who);
@@ -72,14 +72,19 @@ export function voidContracts(progress: Progress): void {
 	progress.company = { ...progress.company, hired: [], owed: 0, hasDeed: false };
 }
 
-/** Takes somebody who cannot go on back to the Guild, where they rest for some days. */
-export function carryHome(game: Game, who: CompanionId, at: Vector): void {
-	let { company, day } = game.progress;
+/** Has somebody rest at the Guild for some days, out of any contract they had. */
+export function sendToRest(progress: Progress, who: CompanionId): void {
+	let { company, day } = progress;
 	let resting = company.resting.filter((one) => one.who !== who && day < one.until);
-	game.progress.company = {
+	progress.company = {
 		...company,
 		hired: company.hired.filter((one) => one.who !== who),
 		resting: [...resting, { who, from: day, until: day + BOARD.rests }],
 	};
+}
+
+/** Takes somebody who cannot go on back to the Guild, where they rest for some days. */
+export function carryHome(game: Game, who: CompanionId, at: Vector): void {
+	sendToRest(game.progress, who);
 	game.emit("companion-left", at, { who, parting: "hurt" });
 }

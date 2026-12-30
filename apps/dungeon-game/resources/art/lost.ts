@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 import type { CandidateId } from "~/app/services/game/guildmates/stories";
 
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
@@ -31,7 +32,7 @@ const FLAMES = {
 const FADED = { lost: 0, remains: 0.6 } as const satisfies Record<LostPose, number>;
 
 /** Draws one of them lying on their back with their lamp at their feet, the eyes shut for good or open. */
-export function lyingFrame(who: CandidateId, pose: LostPose): Drawing {
+export function lyingFrame(who: GuildmateId, pose: LostPose): Drawing {
 	let standing = personFrames(who).down[0]!;
 	let body = pose === "lost" ? standing : standing.map((row) => row.replaceAll(/[we]/g, "S"));
 	let width = body[0]!.length;

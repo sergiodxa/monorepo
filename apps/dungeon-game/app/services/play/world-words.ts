@@ -39,6 +39,8 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	lost: "talk",
 	remains: "use",
 	awaited: "use",
+	trace: "use",
+	hurt: "talk",
 	circle: "use",
 	"lair-door": "use",
 };

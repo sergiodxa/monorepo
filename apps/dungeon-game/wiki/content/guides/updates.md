@@ -91,6 +91,13 @@ Prices are the same.
 - Some enemies are food for others, and you may find a hunt already under way. Wait, and you meet one tired winner. Step in, and both come after you. What a hunter eats leaves you nothing.
 - If you hunt one kind a lot, the rest keep away for a few days and what they ate multiplies, which can bring one of the [[Outbreaks]]. Somebody in town tells you, and it goes back to normal by itself.
 - The bestiary tells what each kind hunts and whether it sleeps, once you have beaten one.
+## 30 December 2026, others below
+
+**New**
+
+- You are not the only one who goes down. On some floors you find what somebody from the Guild left behind: a cold fire, a bundle or a signed note.
+- Sometimes one of them is in the middle of a fight when you come in. You can help or go on. Whoever you help thanks you and remembers it.
+- Sometimes one of them is hurt and asks you to take them home. Climb floor by floor, use a [[Return stone]] or pay for the trip: the Guild pays you what it charges for a rescue. See [[People of the town]].
 
 ## 30 December 2026, rarer treasures
 

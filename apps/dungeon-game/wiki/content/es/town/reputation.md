@@ -13,6 +13,7 @@ Lo que el pueblo piensa de vos, de 0 a 100. El juego nunca muestra el número, s
 
 - Entregá [[Trabajos y favores|trabajos]]: +{{fight.REPUTATION.job}}, o +{{fight.REPUTATION.basic}} por uno fácil.
 - Hacé lo que te pidió alguien del pueblo: +{{requests.REQUESTS.reputation}}.
+- Llevá a casa a quien se lastimó abajo: +{{others.EARNS.home}}. Ayudá a alguien en una pelea: +{{others.EARNS.fight}}. Mirá [[La gente del pueblo]].
 - Subí de [[Niveles|nivel]]: +{{growth.LEVEL_REPUTATION}}.
 
 ## Cómo se pierde

@@ -14,9 +14,11 @@ import { fundsOf } from "~/app/services/game/economy/state";
 import { TRUTHS } from "~/app/services/game/world/types";
 import { ENCOUNTER_ID, isChoice, visitText } from "~/app/services/play/encounters";
 import { itemName } from "~/app/services/play/items";
+import { traceText, wordsOfOther } from "~/app/services/play/others-words";
 import { metText } from "~/app/services/play/requests";
 
 import { Conversation } from "../conversation";
+import { HurtMenu } from "../hurt-menu";
 import { LostMenu } from "../lost-menu";
 import { OfferingMenu } from "../offering-menu";
 import { Reader } from "../reader";
@@ -122,6 +124,31 @@ export function EncounterView(handle: Handle<ScreenProps>) {
 						close={close}
 					>
 						{t(`guildmates.lost.${kind}.${who}`)}
+					</Reader>
+				);
+			}
+			case "trace": {
+				let { from, note, text } = traceText(t, current);
+				return (
+					<Reader id={id} from={from} close={close} {...(note === undefined ? {} : { note })}>
+						{text}
+					</Reader>
+				);
+			}
+			case "hurt": {
+				let { canCome, pay, who } = current;
+				return <HurtMenu id={id} t={t} who={who} pay={pay} canCome={canCome} />;
+			}
+			case "home": {
+				let { pay, who } = current;
+				return (
+					<Reader
+						id={id}
+						from={t(`people.${who}.name`)}
+						note={t("guildmates.below.paid", { coins: pay })}
+						close={close}
+					>
+						{wordsOfOther(t, who, "home")}
 					</Reader>
 				);
 			}

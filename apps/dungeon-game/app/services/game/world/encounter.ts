@@ -10,6 +10,8 @@
 import { isFailure } from "@sdxc/result";
 
 import type { Account } from "../economy/state";
+import type { GuildmateId } from "../guildmates/cast";
+import type { Trace } from "../guildmates/others/state";
 import type { CandidateId } from "../guildmates/stories";
 import type { Request } from "../requests/state";
 import type { GuestNews } from "../requests/talking";
@@ -53,6 +55,12 @@ export type Encounter =
 	| { kind: "lost"; who: CandidateId; hasPotion: boolean }
 	/** What they say on their feet again. */
 	| { kind: "thanks"; who: CandidateId }
+	/** What another adventurer left on a floor, and whether the character can tell whose it is. */
+	| { kind: "trace"; who: GuildmateId; trace: Trace; isKnown: boolean }
+	/** Another adventurer hurt below, who asks to be taken home, what the Guild would pay from there, and whether nobody else is being walked already. */
+	| { kind: "hurt"; who: GuildmateId; pay: number; canCome: boolean }
+	/** The same one safe in the town, and the coins the Guild has just paid. */
+	| { kind: "home"; who: GuildmateId; pay: number }
 	/** What is left of them, for whoever came late. */
 	| { kind: "remains"; who: CandidateId }
 	/**

@@ -10,6 +10,8 @@
 import type { SeededRandom } from "@sdxc/random";
 
 import type { GuardSpecies } from "../foes/bosses";
+import type { GuildmateId } from "../guildmates/cast";
+import type { Trace } from "../guildmates/others/state";
 import type { CandidateId } from "../guildmates/stories";
 import type { LordSpecies } from "../lords/kinds";
 import type { DragonColor } from "../styles/dragons/colors";
@@ -163,12 +165,18 @@ export interface WorldFixture extends Vector {
 		| "remains"
 		/** Something or somebody a person of the town asked the character to find. */
 		| "awaited"
+		/** What another adventurer left on their way, and one who is hurt and wants to go home. */
+		| "trace"
+		| "hurt"
 		/** The circle of a sanctuary, which calls its lord; it is used from the touch until the lord is back in it. */
 		| "circle"
 		/** The sealed door of the lair of Tiamat; it is used once it stands open. */
 		| "lair-door";
 	/** Which adventurer of the Guild it is, for one who did not come back. */
 	who?: CandidateId;
+	/** Which adventurer it is about, for a trace or somebody hurt, and what was left. */
+	other?: GuildmateId;
+	trace?: Trace;
 	/** The request that has it here, by its id. */
 	request?: string;
 	/** Whether that is a thing to take or a person to talk with. */

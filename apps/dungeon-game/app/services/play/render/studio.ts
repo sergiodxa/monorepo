@@ -29,6 +29,7 @@ import { isGuardian } from "~/app/services/game/foes/guardian";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
 import { hasTrait } from "~/app/services/game/foes/traits";
+import { sightingOn } from "~/app/services/game/guildmates/others/state";
 import { kingOf } from "~/app/services/game/kings/kings";
 import { CIRCLE } from "~/app/services/game/lords/balance";
 import { circleOf } from "~/app/services/game/lords/circle";
@@ -273,6 +274,9 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	for (let who of hired) if (who !== "noa") picturesOf(who);
 	let escorted = escortedOf(game);
 	if (escorted !== null) escortedPicturesOf(escorted.mate.who);
+	let other = place === "floor" ? sightingOn(progress, floor) : null;
+	if (other?.kind === "fight") picturesOf(other.who);
+	if (other?.kind === "hurt") escortedPicturesOf(other.who);
 	let spells = [...slots.map((slot) => slot?.spell ?? ""), ...hired].join();
 	let last = PREPARED.get(game);
 	let isSame = last?.room === room && last.floor === floor && last.spells === spells;

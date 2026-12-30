@@ -22,6 +22,7 @@ import type { Throw } from "./foes/throws";
 import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { Fate } from "./guildmates/lost";
+import type { Remembered } from "./guildmates/others/state";
 import type { GuildmatesProgress } from "./guildmates/stories";
 import type { VisitId } from "./homes";
 import type { Horde } from "./hordes/horde";
@@ -609,6 +610,8 @@ export interface Speech {
 	story?: { chapter: number; part: number; isWithout?: boolean };
 	/** What they say about whoever did not come back, in place of the line. */
 	word?: Fate;
+	/** What they say of how the character and they met below, in place of the line. */
+	later?: Remembered;
 	/** What they say about something they asked for, in place of the line. */
 	request?: Request & { says: "accepted" | "declined" | "waiting" | "thanks" };
 	/** What they tell of a kind of foe, in place of the line. */
@@ -1391,7 +1394,12 @@ export interface GameEvent extends Vector {
 		| "opened-foe"
 		| "team-blow"
 		| "knelt"
-		| "helped-up";
+		| "helped-up"
+		/** Another adventurer met in a fight, one who thanks the character for it, one brought home hurt, and one the Guild carried. */
+		| "other-met"
+		| "other-thanked"
+		| "other-home"
+		| "other-carried";
 	/** Whom it is about, for the events of the companions, of a neighbor being taken down, and for those of any ally. */
 	who?: PersonId;
 	/** What made a companion speak, for `companion-spoke`. */

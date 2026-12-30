@@ -30,6 +30,8 @@ import { gemsIn } from "./gems";
 import { meetAtCamp } from "./glow";
 import { guildmatesHere } from "./guildmates/gathering";
 import { bringHome, giveLostPotion, lostIn } from "./guildmates/lost";
+import { meetFighter } from "./guildmates/others/fighting";
+import { findHurt, othersIn, readTrace, takeAlong } from "./guildmates/others/meeting";
 import { noteHorde, regroup, stepHorde } from "./hordes/horde";
 import { leaveCourts, noteKing } from "./kings/placing";
 import { refill } from "./kings/taken";
@@ -97,6 +99,7 @@ export function servicesOf(game: Game): ReadonlyArray<WorldFixture> {
 		let isWaiting = world.guardian !== null && room.foes.length === 0;
 		let lost = lostIn(game, room);
 		let awaited = awaitedIn(game, room);
+		awaited.push(...othersIn(game, room));
 		if (lost !== null) awaited.push(lost);
 		else if (isWaiting) awaited.push({ kind: "guardian", ...world.guardian! });
 		return awaited.length === 0 ? world.fixtures : [...world.fixtures, ...awaited];
@@ -118,6 +121,7 @@ export function enterRoom(game: Game): void {
 	if (isShut(game.room)) game.emit("shut", game.hero);
 	if (hasGuard(game.room)) game.emit("boss", game.hero);
 	meetAtCamp(game);
+	meetFighter(game);
 	for (let room of game.rooms) if (room !== game.room) regroup(room);
 	leaveCourts(game);
 	leaveSanctuaries(game);
@@ -290,6 +294,12 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			bringHome(game);
 			game.encounter = { kind: "remains", who: fixture.who };
 			break;
+		case "trace":
+			readTrace(game);
+			break;
+		case "hurt":
+			findHurt(game);
+			break;
 		case "awaited":
 			reachAwaited(game, fixture);
 			break;
@@ -357,6 +367,11 @@ export function answer(game: Game, by: EncounterAnswer): void {
 	if (before === null) return;
 	if (before.kind === "lost" && by === "accept") {
 		if (giveLostPotion(game)) game.encounter = { kind: "thanks", who: before.who };
+		return;
+	}
+	if (before.kind === "hurt") {
+		game.encounter = null;
+		if (by === "accept" && before.canCome) takeAlong(game);
 		return;
 	}
 	if (before.kind === "request") {

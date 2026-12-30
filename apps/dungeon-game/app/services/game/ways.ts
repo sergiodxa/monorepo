@@ -51,6 +51,9 @@ import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
 import { gateAt } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
 import { guildmatesHere, strollersOn } from "./guildmates/gathering";
+import { meetFighter } from "./guildmates/others/fighting";
+import { comeBack } from "./guildmates/others/meeting";
+import { placeOthers } from "./guildmates/others/placing";
 import { calendarOf } from "./guildmates/whereabouts";
 import { createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { placeLife } from "./life/placing";
@@ -238,6 +241,7 @@ export class Ways {
 		placeGolden(game.seed, game.progress, { floor, rooms });
 		let scarce = scarceFor(game.progress);
 		placeLife(game.seed, game.progress, { floor, rooms, scarce });
+		placeOthers(game.seed, game.progress, { floor, rooms });
 		this.#floors.set(floor, { day: game.progress.day, rooms, isLively: true, scarce });
 		return rooms;
 	}
@@ -291,6 +295,7 @@ export class Ways {
 		game.refused =
 			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
 		this.settle();
+		meetFighter(game);
 		game.people = guildmatesHere(game);
 		game.emit("arrived", hero);
 		return true;
@@ -451,6 +456,7 @@ export class Ways {
 			let hasFallen = game.hero.action.kind === "fallen";
 			endContracts(game, { floors: this.#floors.size, hasFallen });
 			loseEscort(game, hasFallen ? "fell" : "returned");
+			comeBack(game, game.floor, hasFallen);
 		}
 		this.elapsed = Infinity;
 		game.floor = 0;
