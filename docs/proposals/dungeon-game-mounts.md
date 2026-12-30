@@ -15,6 +15,10 @@ follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section
 - The mount does the dodging.
 - Getting on and off is simple.
 - The design stays small: the character is only a little taller than on foot.
+- The first animal is the capybara. It gives nothing special, because it is the first.
+- There are several, and each of the others has something different: one is faster, another has more energy, and so on.
+- A rider cannot use the shield.
+- The mount goes into the room of a boss, where it helps to dodge.
 
 Everything below is proposed.
 
@@ -22,7 +26,7 @@ Everything below is proposed.
 
 Riding is for moving and foot is for holding ground. A rider crosses floors faster, dodges without spending the stamina
 of their attacks and hits while passing by. In exchange they have no shield, no charged blow and no last hit of a
-chain, they are heard from further away, and they get off for a boss.
+chain, and they are heard from further away.
 
 ## Where a mount comes from
 
@@ -32,25 +36,25 @@ chain, they are heard from further away, and they get off for a boss.
 - **It lives in the town.** The workshop closes when artisans go away, so that house can become the stable. The
   animals already found stand there, and the use button beside one chooses who comes along. Until the stable exists, it
   waits beside the way down to the dungeon.
-- **One comes down at a time.** Start with one animal, then add up to three in all, each found in a different stratum.
-  Three are few enough to know each one by name.
+- **One comes down at a time.** The capybara is first. The others come one by one, each found in a deeper stratum, so there
+  is always one more to look forward to.
 - **It costs no coins, food or upkeep.** The home has none either, and a daily expense would punish whoever plays little.
 
-Six animals are drawn. Each is good at one thing, small enough to choose by taste:
+Six animals are drawn. The capybara has the plain numbers of this plan, and each of the others changes them in one way. What
+they gain costs them a little of something else, so the capybara stays a fair choice:
 
-| Animal    | Name   | Good at                                   | Weak at        | Taller than on foot |
-| --------- | ------ | ----------------------------------------- | -------------- | ------------------- |
-| Capybara  | Siesta | Longest bar; shallow water never slows it | Slowest run    | 25%                 |
-| Fox       | Brasa  | Quiet, almost like walking on foot        | Ordinary bar   | 25%                 |
-| Hare      | Pampa  | Fastest run                               | Shortest bar   | 25%                 |
-| Armadillo | Nuez   | Its bar comes back soonest                | Slower run     | 29%                 |
-| Lizard    | Lima   | Never slides on ice                       | Shorter dodge  | 17%                 |
-| Boar      | Trufa  | Its dodge pushes small foes aside         | Heard furthest | 25%                 |
+| Animal    | Name   | What is different                      | What it costs  | Taller than on foot |
+| --------- | ------ | -------------------------------------- | -------------- | ------------------- |
+| Capybara  | Siesta | Nothing: it is the measure of the rest | Nothing        | 25%                 |
+| Hare      | Pampa  | Runs the fastest                       | Shorter bar    | 25%                 |
+| Armadillo | Nuez   | Has the longest bar                    | Runs slower    | 29%                 |
+| Fox       | Brasa  | Quiet, almost like walking on foot     | Shorter bar    | 25%                 |
+| Lizard    | Lima   | Its bar comes back soonest             | Shorter dodge  | 17%                 |
+| Boar      | Trufa  | Its dodge pushes small foes aside      | Heard furthest | 25%                 |
 
-The recommendation is to begin with the capybara. It is the shortest from nose to tail with the hare, so it fits best
-beside walls, nothing in the dungeon looks like it, and its calm suits a first mount. The fox and the hare would follow. The
-boar is the last choice, because wild boars are already foes. The cloth on every mount has the colors of the
-character, which tells it apart from anything wild.
+After the capybara, the hare and the armadillo come first: faster and with more energy are the two differences anybody
+notices at once. The boar is the last one, because wild boars are already foes. The cloth on every mount has the colors
+of the character, which tells it apart from anything wild.
 
 ## Getting on and off
 
@@ -136,14 +140,15 @@ body has to do on the ground.
 | Shallow water, mud, plants, ice    | As on foot, but for what an animal is good at                                  |
 | Deep water, chasms, traps          | As on foot. It never jumps over them                                           |
 | Safe zones, camps and floor cities | It comes in, and running is free. The character gets off to rest or sleep      |
-| Room of a boss and lair of Tiamat  | It waits outside, and comes in once the boss falls                             |
+| Room of a boss and lair of Tiamat  | It comes in, and its dodge helps there                                         |
 | Hordes, outbreaks, taken floors    | It comes in. A crowd is where passing by is the most fun                       |
-| Rivals, veterans, foes with a name | It comes in, except where they have the room of a boss                         |
+| Rivals, veterans, foes with a name | It comes in                                                                    |
 | The streets of the town            | It waits at the stable or the way down. Riding in the streets can come last    |
 | Houses, shops and the home         | It stays outside                                                               |
 
-A boss is the best measure of what the player learned about blocking, dodging and finishing. Keeping it on foot also
-means that no boss has to be balanced again.
+Against a boss, riding is for dodging and foot is for finishing. The rider dodges with a bar of its own and keeps the rest for
+attacks, but has neither shield, charged blow nor last hit of a chain. Whoever gets off in the middle of that fight stays on
+foot until it ends, as in any other. Every boss is measured riding, because their blows were made for a character on foot.
 
 The picture is wider than the feet: up to 47 pixels from nose to tail, against 16. From the side, the nose could go over
 a wall. While riding, side walls stop the character 8 pixels earlier, except in a doorway. If that gets the player stuck
@@ -174,6 +179,8 @@ seeds, on foot and riding, and with every kind of weapon:
 | Coins for each hour                        | At most 10% more riding                       |
 | A bow riding, against the same bow on foot | No faster at winning a room                   |
 | A horde                                    | No easier riding than with a shield           |
+| Each boss, and Tiamat, riding              | Fewer wounds, but more seconds than on foot   |
+| A boss, riding with each weapon            | No weapon wins without being in danger        |
 
 If riding wins everywhere, the first thing to change is how fast the bar comes back in a fight. The last thing is the
 strength of the blows, because a hidden penalty is hard to understand.
@@ -213,8 +220,8 @@ Each one can be played before the next.
 2. **The drawing.** The seat, the leg, the layers and the whole set of moments of that animal. Depends on 1.
 3. **The bar and the button** on a computer and on a phone held both ways, with both languages. Depends on 1.
 4. **Fighting.** What each weapon does, the shield on the back, spells and potions. Depends on 1 and 2.
-5. **Following and places.** On foot beside the character, doors, stairs, bosses, rest, noise, companions, the save. Depends on 1.
-6. **Measures.** Scripted players on foot and riding, and the numbers that come out. Depends on 4 and 5.
+5. **Following and places.** On foot beside the character, doors, stairs, rest, noise, companions, the save. Depends on 1.
+6. **Measures.** Scripted players on foot and riding, and the numbers that come out, with every boss. Depends on 4 and 5.
 7. **Finding it.** The meeting below, the place in the town, the wiki and the news. Depends on 5.
 8. **More animals**, the stable and what each is good at. Depends on 6 and 7.
 9. **Perhaps later**: riding in the streets, and a hurt adventurer on the saddle.
@@ -225,7 +232,7 @@ Parts 1 to 3 are enough for Sergio to try on a real device whether riding feels 
 
 - **Floors with loops and rooms made by hand**: loops add walking, which makes a mount more useful, so the measures wait for them.
   A room made by hand keeps ways of two tiles and says whether an animal may wait in it. Rooms marked `adorned` never have one.
-- **More color on the floors**: every animal is looked at again over the new grounds, the capybara and the armadillo first.
+- **More color on the floors**: every animal is looked at again over the new grounds, the capybara first.
 - **The town**: the stable is one more place that opens after somebody is found, beside the inn and the ones people bring.
 - **No materials and no artisans**: a mount asks for no materials. The stable takes the house of the workshop once it closes.
 - Shared files: `hero.ts`, `engine.ts`, `reach.ts`, `ways.ts`, `save.ts`, `hud-layout.ts`, `hud.ts`, `touch-view.ts` and
@@ -241,12 +248,9 @@ They are in the folder `mounts` of the notes shared by the sessions, outside of 
 - `04-la-barra.png`: the bar on a computer and on a phone held both ways.
 - `05-corriendo.gif`: the six running.
 
-They are drawings put together outside of the game, and several show the shield on the arm, as it would look if riders could
-use it. How riding feels, and how the dodge looks, is still to be tried.
+They are drawings put together outside of the game, and several still show the shield on the arm. In the
+game it hangs on the back. How riding feels, and how the dodge looks, is still to be tried.
 
 ## Open questions
 
-- Which animals.
-- Whether there is one mount or several to choose from.
-- Whether a rider can use the shield.
-- Whether it waits outside the room of a boss.
+- How riding feels, which parts 1 to 3 answer on a real device.
