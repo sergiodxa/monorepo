@@ -28,7 +28,7 @@ import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
 
 import { ALLY_TIMES, ALONE, ANSWERS, CATCHES_UP, GROWS, LASTS, STARTS } from "./balance";
-import { bringAllies, callAlly, restoreAllies } from "./company";
+import { bringAllies, callAlly, callHelper, describeAllies, restoreAllies } from "./company";
 import { hitFoe, strikeAlly } from "./hits";
 import { ALLIES, ALLY_KINDS } from "./kinds/index";
 import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
@@ -95,6 +95,24 @@ describe("forgetting the spell of an ally", () => {
 		game.cheat({ kind: "spell", spell, slot: 0, level: 9 });
 		game.cheat({ kind: "spell", spell, slot: 2, level: 9 });
 		expect(game.allies.map(({ kind }) => kind)).toEqual(["wolf"]);
+	});
+
+	test("whoever a set brought stays, though it is of the same kind", () => {
+		let game = withWolf();
+		callHelper(game, { kind: "wolf", level: 1, seconds: 40 });
+		expect(game.allies).toHaveLength(2);
+		game.cheat({ kind: "spell", spell: "fireball", slot: 0, level: 1 });
+		expect(game.allies.map(({ helps }) => helps)).toEqual(["wolf"]);
+	});
+
+	test("a save leaves out whoever a set brought, and keeps the one of the spell", () => {
+		let game = withWolf();
+		callHelper(game, { kind: "wolf", level: 7, seconds: 40 });
+		let saved = describeAllies(game);
+		expect(saved).toMatchObject([{ kind: "wolf", level: 1 }]);
+		game.allies = [];
+		restoreAllies(game, saved);
+		expect(game.allies.map(({ helps, kind }) => ({ helps, kind }))).toEqual([{ kind: "wolf" }]);
 	});
 
 	test("a playthrough saved with more of them than spells brings back only the known ones", () => {

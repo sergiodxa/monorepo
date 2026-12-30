@@ -147,9 +147,13 @@ function letGo(game: Game, gone: ReadonlyArray<Teammate>): void {
 	for (let ally of gone) game.emit("ally-left", ally, eventOf(ally));
 }
 
-/** Lets the ally of a spell go once it is forgotten, so there are never more than the slots can call. */
+/**
+ * Lets the ally of a spell go once it is forgotten, so there are never more than the slots can call. Whoever
+ * a set brought stays for its seconds, since it answers to what the character wears.
+ */
 export function dismissForgotten(game: Game, spell: SpellId): void {
-	let isGone = ({ kind, mate }: Teammate) => mate === null && ALLIES[kind].spell === spell;
+	let isGone = ({ helps, kind, mate }: Teammate) =>
+		mate === null && helps === undefined && ALLIES[kind].spell === spell;
 	letGo(game, game.allies.filter(isGone));
 }
 
@@ -190,7 +194,7 @@ export function bringAllies(game: Game): void {
 	faceBoss(game);
 }
 
-/** What a save keeps of the allies: the ones that stay until they fall. */
+/** What a save keeps of the allies: the ones that stay until they fall. Whoever came for a while is gone in it. */
 export function describeAllies({ allies }: Pick<Game, "allies">): SavedAlly[] {
 	let lasting = allies.filter((ally): ally is Ally => ally.mate === null && ally.left === Infinity);
 	return lasting.map(({ hasRescued, isWoven, kind, level, life, species, x, y }) => ({
