@@ -275,6 +275,21 @@ function sightOf({ game }: Scene): number {
 	return now;
 }
 
+/** How many moments of the flame the character carries go by in a second. */
+const FLAME_PACE = 7;
+
+/** What the character's flame opens in the dark now, which stays still with less motion. */
+function flameNow({ artwork, effects, time }: Scene): Picture {
+	let { hero } = artwork.lights;
+	return hero[effects.calm ? 0 : Math.floor(time * FLAME_PACE) % hero.length]!;
+}
+
+/** How strong the color of that flame is now: it breathes, always a little, and stays even with less motion. */
+function warmthNow({ effects, time }: Scene): number {
+	if (effects.calm) return 0.9;
+	return 0.9 + 0.06 * Math.sin(time * 5.3) + 0.04 * Math.sin(time * 12.1);
+}
+
 /** Opens the dark around a point with a light, at a share of its size. */
 type Opening = (light: Picture, at: Vector, size?: number) => void;
 
@@ -455,7 +470,11 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	night.globalAlpha = 1;
 	night.globalCompositeOperation = "destination-out";
 	let eyes = { x: origin.x + hero.x, y: origin.y + hero.y - 8 };
-	open(lights.hero, eyes, sightOf(scene));
+	let sight = sightOf(scene);
+	open(flameNow(scene), eyes, sight);
+	if (isDark && scene.tricks?.greens !== true) {
+		glows.push({ glow: lights.torch, at: eyes, size: sight, strength: warmthNow(scene) });
+	}
 	for (let body of isDark ? bodyLightsOf(scene) : []) {
 		openBody(night, lights.body, { ...body, x: origin.x + body.x, y: origin.y + body.y });
 	}

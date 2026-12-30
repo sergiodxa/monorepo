@@ -83,6 +83,7 @@ import { Gallery } from "./strata/gallery";
 import { lookOf } from "./strata/paint";
 import { assembleWorldRoom, pillarsOf, sketchOf, stateOf } from "./strata/pictures";
 import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./tiles";
+import { MOMENTS, paintFlame, paintWarmth } from "./torch";
 import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
 import { HELD_TROPHIES } from "./trophies";
@@ -218,8 +219,10 @@ export type FoePictures = Readonly<Record<FoeCoat | "flash", Picture[]>>;
 
 /** The lights of the dungeon: the ones that open the dark, and the colors they leave on the stone. */
 export interface Lights {
-	/** What the character sees around them. */
-	hero: Picture;
+	/** What the character sees around them, at each moment of the flame they carry. */
+	hero: ReadonlyArray<Picture>;
+	/** The color that flame leaves on what is near. */
+	torch: Picture;
 	crystal: Picture;
 	fire: Picture;
 	/** What the largest monsters light, stretched to the shape of each: whole until its last fifth. */
@@ -237,17 +240,6 @@ export interface Lights {
 	/** The lights of the town, each in its color, which add to the light of the sky. */
 	town: Readonly<Record<TownLightKind, Picture>>;
 }
-
-/**
- * How far the character sees: whole past the distance the closest foes attack from, then darker by
- * steps. The archer attacks from further away, so its warning is what shows.
- */
-const SIGHT = [
-	[76, 1],
-	[84, 0.78],
-	[92, 0.5],
-	[100, 0.24],
-] as const;
 
 /** The light of a body, and how much of it is whole: what stands inside of that share is seen as by day. */
 const BODY_LIGHT = [
@@ -426,9 +418,8 @@ async function renderFinds(): Promise<
 
 /** Renders the lights. */
 async function renderLights(): Promise<Lights> {
-	let [hero, crystal, fire, body, embers, crystalGlow, fireGlow, embersGlow, veinGlow] =
+	let [crystal, fire, body, embers, crystalGlow, fireGlow, embersGlow, veinGlow] =
 		await Promise.all([
-			createLight(SIGHT),
 			createLight([
 				[28, 1],
 				[34, 0.7],
@@ -499,8 +490,14 @@ async function renderLights(): Promise<Lights> {
 		return [element, await createLight(CIRCLE_RINGS, palette[line])];
 	});
 	let circles = Object.fromEntries(await Promise.all(sanctuaries)) as Lights["circles"];
+	let hero: Picture[] = [];
+	for (let moment of MOMENTS) {
+		await breathe();
+		hero.push(showPixels(paintFlame(moment)));
+	}
+	let torch = showPixels(paintWarmth());
 	let glowing = { crystalGlow, fireGlow, embersGlow, veinGlow };
-	return { hero, crystal, fire, body, embers, ...glowing, spells, circles, town };
+	return { hero, torch, crystal, fire, body, embers, ...glowing, spells, circles, town };
 }
 
 /** Renders the furniture of the home on a picture the size of its room. */

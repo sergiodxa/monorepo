@@ -258,3 +258,21 @@ test("lights the room of a boss up little by little once it sees the character",
 	mindOf(boss).hidden = true;
 	expect(at(4.5)).toBeLessThan(60);
 });
+
+test("has the light of the character move like a flame, and stay still with less motion", async () => {
+	let scene = await arriveAt(3);
+	let { game } = scene;
+	Object.assign(game, { current: game.rooms.findIndex(({ world }) => world?.kind === "combat") });
+	await vi.waitUntil(() => isPainted(scene), 20_000);
+	Object.assign(game.room, { foes: [], fixtures: [], crystals: [] });
+	Object.assign(game.hero, { x: 160, y: 160 });
+	let around = (time: number, calm: boolean) => {
+		let now = { ...scene, time, effects: { calm } } as unknown as Scene;
+		return darkened(now).getImageData(60 * DETAIL, 80 * DETAIL, 200 * DETAIL, 100 * DETAIL).data;
+	};
+	let differs = (one: Uint8ClampedArray, other: Uint8ClampedArray) =>
+		one.some((value, at) => value !== other[at]);
+
+	expect(differs(around(0, false), around(0.5, false))).toBe(true);
+	expect(differs(around(0, true), around(0.5, true))).toBe(false);
+});

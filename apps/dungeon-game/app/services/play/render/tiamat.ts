@@ -301,7 +301,7 @@ function circleIn(room: Room): { at: Vector; strength: number; isOut: boolean } 
 export function queenGlowOf(
 	{ artwork, time }: Scene,
 	room: Room,
-): (Vector & { glow: Scene["artwork"]["lights"]["hero"]; size: number; strength: number }) | null {
+): (Vector & { glow: Scene["artwork"]["lights"]["torch"]; size: number; strength: number }) | null {
 	if (!isLair(room)) return null;
 	let { at, isOut, strength } = circleIn(room);
 	let isDark = room.tiamat === undefined && circleOf(room)?.used === true;

@@ -53,4 +53,4 @@ The game on the home screen begins a game of its own. The one you had stays in S
 
 ## Less motion
 
-If your system is set to reduce motion, the game follows it: the title stands still, the screen does not shake or freeze with the hits, and the effects around your character turn less. There is no option for it in the game.
+If your system is set to reduce motion, the game follows it: the title stands still, the screen does not shake or freeze with the hits, the light you carry stays still, and the effects around your character turn less. There is no option for it in the game.

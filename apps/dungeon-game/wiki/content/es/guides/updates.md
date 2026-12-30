@@ -27,10 +27,12 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Cada tanto, una sala de la mazmorra tiene algo que no está del todo como debería.
 ## 30 de diciembre de 2026, luz para los jefes
+## 30 de diciembre de 2026, luz para los jefes y una llama propia
 
 **Nuevo**
 
 - La sala de un jefe se ilumina entera cuando el jefe te ve, y queda iluminada. Mirá [[Salas y trampas]].
+- La luz que llevás parece una llama: cálida cerca tuyo y con un borde que se mueve un poco. Ves igual de lejos que antes. Si tu sistema reduce el movimiento, se queda quieta.
 
 ## 30 de diciembre de 2026, el botín en tus manos
 

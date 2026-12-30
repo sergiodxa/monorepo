@@ -53,4 +53,4 @@ El juego de la pantalla de inicio empieza una partida propia. La que tenías que
 
 ## Menos movimiento
 
-Si tu sistema está configurado para reducir el movimiento, el juego lo respeta: el título se queda quieto, la pantalla no tiembla ni se congela con los golpes, y los efectos alrededor de tu personaje giran menos. En el juego no hay una opción para eso.
+Si tu sistema está configurado para reducir el movimiento, el juego lo respeta: el título se queda quieto, la pantalla no tiembla ni se congela con los golpes, la luz que llevás se queda quieta y los efectos alrededor de tu personaje giran menos. En el juego no hay una opción para eso.

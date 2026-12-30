@@ -71,6 +71,9 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
   whole from the moment the character comes in, as the town by day, and a floor city keeps only a soft
   shadow far from its lamps. Torches and lanterns give the reason, each keeps the colors of its
   stratum, and no skill, spell or rule makes them dark. Camps have only the light of their fire.
+- The light the character carries is a flame: warm close to them, fainter outward so each floor keeps its color, with
+  an edge that sways a little. It only changes how the light looks, never how far it reaches, and it stays still with
+  less motion.
 - The room of a boss is dark until the boss sees the character. Then it lights up whole, in every stratum, and stays
   lit after the boss falls. Two bosses fight with the dark and keep it: the light goes out while Fenrir hides, and dims
   for whoever stands in the night Nidhogg breathes. For the powers that work "in the dark" the room still counts as dark.

@@ -17,7 +17,8 @@ import { aimedShot } from "~/app/services/game/weapons/bow";
 import { bossLightAt } from "~/app/services/game/world/lit";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { BRANCH_LOOKS } from "~/resources/art/spells/looks/index";
-import { sizeOf, snap } from "~/resources/art/sprite";
+import { snap } from "~/resources/art/sprite";
+import { REACH } from "~/resources/art/torch";
 
 import { grownBy } from "../foe-size";
 
@@ -137,9 +138,9 @@ function markFoe({ context }: Brush, foe: Foe, light: string, time: number): voi
 }
 
 /** Whether a foe stands in the character's own light or in the one of a boss's room, so a mark on it gives nothing away. */
-function isInLight({ artwork, game }: Scene, { x, y }: Foe): boolean {
+function isInLight({ game }: Scene, { x, y }: Foe): boolean {
 	if (bossLightAt(game.room, game.hero) === "lit") return true;
-	let reach = (sizeOf(artwork.lights.hero).width / 2) * game.conditions.sight;
+	let reach = REACH.end * game.conditions.sight;
 	return Math.hypot(x - game.hero.x, y - game.hero.y) <= reach;
 }
 
