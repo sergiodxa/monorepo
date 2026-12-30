@@ -233,7 +233,7 @@ describe("the Guild", () => {
 		expect(game).toMatchObject({ place: "town", gate: { kind: "guild" } });
 		game.closeGate();
 
-		for (let building of ["smith", "shop", "bank", "workshop", "church"] as const) {
+		for (let building of ["smith", "shop", "bank", "church"] as const) {
 			enter(game, building);
 			expect(game.building).toBe(building);
 			walkOut(game);

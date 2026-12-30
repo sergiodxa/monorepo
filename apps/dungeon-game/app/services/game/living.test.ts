@@ -1,5 +1,5 @@
 /**
- * The economy played with the buttons of the game: the bank and the workshop, moving to another home, the
+ * The economy played with the buttons of the game: the bank, moving to another home, the
  * mornings, the bill of a rescue, rest and blessings, outbreaks, and the dummy of the yard.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -94,7 +94,7 @@ function stirring(change: Partial<Stirring>): Stirring {
 	};
 }
 
-describe.each(["bank", "workshop"] as const)("the %s", (building) => {
+describe.each(["bank"] as const)("the %s", (building) => {
 	test("opens on foot, holds the game at its counter, and lets the character out", () => {
 		let game = startGame(3);
 		goOut(game);

@@ -16,10 +16,10 @@ Lo que dejás en el banco no se pierde cuando te [[Caer|caés]], así que dejá 
 
 | Se puede pagar con los ahorros    | Solo con las monedas que llevás       |
 | --------------------------------- | ------------------------------------- |
-| Los encargos de [[El taller]]     | [[La herrería de Bruno]]              |
-| Una [[Casa]] y tus préstamos      | [[La tienda de Nina]]                 |
-| Los transportistas y las ofrendas | Las [[Bolsas]] del Gremio             |
-| Lo que le debés a [[El Gremio]]   | Los mercaderes y reparadores de abajo |
+| Una [[Casa]] y tus préstamos      | [[La herrería de Bruno]]              |
+| Los transportistas y las ofrendas | [[La tienda de Nina]]                 |
+| Lo que le debés a [[El Gremio]]   | Las [[Bolsas]] del Gremio             |
+|                                   | Los mercaderes y reparadores de abajo |
 
 Si te caés, el rescate se paga con tus ahorros.
 

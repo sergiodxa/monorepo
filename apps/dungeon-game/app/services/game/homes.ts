@@ -1,6 +1,6 @@
 /**
  * The rooms of each home the character can own, which open to one another as the ones of the dungeon do,
- * and the inside of the two buildings of the town that work with coins: the bank and the workshop.
+ * and the inside of the bank of the town.
  * Each room is one screen, with solid ground under what stands.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -15,7 +15,7 @@ import { standingOn } from "./movement";
 import { HOME_SPOT } from "./start";
 
 /** The buildings of the town with a counter and a screen of their own. */
-export type VisitId = "bank" | "workshop";
+export type VisitId = "bank";
 
 /** The buildings with a counter whose inside is made here. */
 export type CounterId = VisitId | HouseId;
@@ -221,7 +221,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 	],
 };
 
-/** The bank, the workshop, and the kitchen and the barber's in their houses. */
+/** The bank, and the kitchen and the barber's in their houses. */
 const VISIT_ROOMS: Readonly<Record<CounterId, VisitRoom>> = {
 	bank: {
 		rows: [
@@ -231,18 +231,6 @@ const VISIT_ROOMS: Readonly<Record<CounterId, VisitRoom>> = {
 			"###xx..........xx###",
 			"###..............###",
 			"###x............x###",
-		],
-		counter: { x: 160, y: 104 },
-		keeper: { x: 160, y: 90 },
-	},
-	workshop: {
-		rows: [
-			"###xx..xxxxxxxxx.###",
-			"###....xxxxxx....###",
-			"###....xxxxxx....###",
-			"###..........xx..###",
-			"###.............x###",
-			"###xxxx........xx###",
 		],
 		counter: { x: 160, y: 104 },
 		keeper: { x: 160, y: 90 },

@@ -12,6 +12,7 @@ import { isFailure, success, wrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
+import type { Loose } from "./older";
 import type { SavedTrip } from "./trip/save";
 import type { Durable, Equipment, WeaponItem } from "./types";
 
@@ -39,6 +40,7 @@ import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { NEIGHBORHOOD_SCHEMA } from "./neighborhood/state";
 import { noNotices } from "./notices";
+import { isLoose, settle, SETTLED } from "./older";
 import { countGathered, withQuarry } from "./requests/older";
 import { REQUESTS_SCHEMA } from "./requests/state";
 import { rivalsSchema } from "./rivals/state";
@@ -321,6 +323,7 @@ const PROGRESS = s.object({
 	cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
 	knowsGems: s.defaulted(s.boolean(), false),
 	strayPieces: s.defaulted(s.number(), 0),
+	settled: s.defaulted(s.nullable(SETTLED), null),
 	findings: s.defaulted(FINDINGS_SCHEMA, noFindings),
 	guildmates: s.defaulted(GUILDMATES_SCHEMA, newGuildmates),
 	company: s.defaulted(COMPANY_SCHEMA, noCompany),
@@ -361,22 +364,14 @@ export interface Save extends s.InferOutput<typeof SAVE> {
 	trip: SavedTrip | null;
 }
 
-/** Any object of a save that has not been checked yet. */
-type Loose = Record<string, unknown>;
-
-/** Whether something is an object, whose fields can be looked at. */
-function isLoose(value: unknown): value is Loose {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /**
  * Brings an older save up to date: a sword, armor and shield from before items become the items in the
- * right hand, on the body and in the left hand, as worn as they were, each hand gets its name of today,
- * and each dropped bag gets a count for its crystals. Anything else is left for the validation to read or refuse.
+ * right hand, on the body and in the left hand, as worn as they were, each hand gets its name of today, and each
+ * dropped bag gets a count for its crystals. The validation reads or refuses the rest.
  */
 function modernize(save: unknown): unknown {
 	if (!isLoose(save) || !isLoose(save.progress)) return save;
-	let { bags, gear, requests, ...progress } = save.progress;
+	let { bags, gear, requests, ...progress } = settle(save.seed, save.progress);
 	let kept = Array.isArray(bags)
 		? bags.map((bag: unknown) => (isLoose(bag) ? { count: countOf(bag.crystals), ...bag } : bag))
 		: bags;

@@ -13,7 +13,7 @@ Un día dura {{fight.DAY.minutes}} minutos de juego, y pasa tanto en la mazmorra
 
 - Vuelven los enemigos y los cofres.
 - Trabajos nuevos en el tablón, piezas y libros nuevos en venta, y bendiciones nuevas en tu estatua.
-- Un día menos para tu trabajo, tu encargo en [[El taller]] y tu pago en [[El banco]].
+- Un día menos para tu trabajo y tu pago en [[El banco]].
 - Otros se llevan algo de una bolsa que dejaste abajo: mirá [[Caer]].
 - Empiezan y terminan [[Brotes|brotes]].
 

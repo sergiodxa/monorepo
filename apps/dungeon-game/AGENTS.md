@@ -103,7 +103,7 @@ ones say how the game does it today, which playtesting may still change.
   `UNIQUE`), its name, its text and a wiki page in both languages, its icon in `PIECE_ICONS` and what it looks like held (`art/pieces/held.ts`) or worn
   (`art/attire/`). A power is data: a new kind of effect is a field that `named.ts` or `feats.ts` runs, a price goes in `purse.ts`, and what stays on the floor in `workings.ts`.
 - The character's luck is `luck.ts`: whatever makes a piece they find spreads `chanceIn(game)` into its `Making`, and what must not depend on luck (shops,
-  artisans, trophies, sets, gifts) leaves `fortune` out. It reads the same draw again, so a seed gives a better rarity or the very same piece. `powersFor` has the
+  trophies, sets, gifts) leaves `fortune` out. It reads the same draw again, so a seed gives a better rarity or the very same piece. `powersFor` has the
   effects of a fight and `effectsFor` adds luck to them. `bun app/test/luck.ts` measures how many legendary and mythic pieces come out.
 - The adventurers met below are `guildmates/others/`: `placing.ts` decides who is on a new floor, `meeting.ts` has traces and whoever is hurt, `fighting.ts` a
   fight already under way, and `balance.ts` the numbers. One met in a fight is a companion whose `mate.met` is set: `companionsOf` leaves them out, and so must

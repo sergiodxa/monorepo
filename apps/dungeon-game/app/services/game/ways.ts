@@ -97,7 +97,6 @@ const INTERIORS: ReadonlySet<BuildingId | undefined> = new Set<BuildingId>([
 	"shop",
 	"church",
 	"bank",
-	"workshop",
 	"house-1",
 	"house-5",
 ]);

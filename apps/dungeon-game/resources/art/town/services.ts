@@ -1,5 +1,5 @@
 /**
- * What the safe places of the dungeon, the yards of the homes, the bank and the workshop add to the
+ * What the safe places of the dungeon, the yards of the homes, and the bank add to the
  * tiles of the town: signs, a stall for trips, a tent with its beds and a dummy to practice on.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -54,16 +54,6 @@ const EMBLEMS = {
 		"..0300030.",
 		".030..0030",
 		"..0....00.",
-	],
-	workshop: [
-		"..000000..",
-		".06677770.",
-		".07777880.",
-		"..000F00..",
-		"....EF0...",
-		"....EF0...",
-		"....EF0...",
-		"....000...",
 	],
 	lift: [
 		"....00....",

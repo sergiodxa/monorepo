@@ -1,5 +1,5 @@
 /**
- * The texts of the town's economy in English: the bank, the artisans, the homes, the blessings, the letters
+ * The texts of the town's economy in English: the bank, the homes, the blessings, the letters
  * and news of the adventurers, and the name of every species.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -15,13 +15,8 @@ export default {
 		nothing: "There is nothing here for that.",
 		busy: "One thing at a time.",
 		owned: "There is no better home than yours.",
-		unfinished: "It isn't ready yet.",
 		limit: "The bank won't lend that much.",
 		behind: "Catch up on what you owe first.",
-		parts: "You are missing some of the parts.",
-		skill: "They haven't learned to make that yet.",
-		level: "You have never reached that floor.",
-		material: "That isn't made of this.",
 		unvisited: "You have to get there on foot first.",
 		mythic: "There is only one like it in the world, and no coins are worth it.",
 		full: "Your bag is full.",
@@ -37,28 +32,6 @@ export default {
 			paid: "One line less in my book. It's my favorite sound.",
 			moved: "The keys are yours. The dust was already there.",
 			refused: "The numbers say no. I only read them out.",
-		},
-		smith: {
-			name: "Bruno",
-			greeting: "Bring me parts and tell me what you want. I'll do the hitting.",
-			ordered: "I'll make it as if I had to carry it.",
-			ready: "It came out better than the drawing.",
-			reforged: "I've never had scales like these on the anvil.",
-			refused: "The forge doesn't run on good intentions.",
-		},
-		armorer: {
-			name: "Celina",
-			greeting: "Stand up straight. I'm measuring you, not greeting you.",
-			ordered: "Come back when I say. Before that, I bite.",
-			ready: "Try it on. If it pinches, that's you.",
-			refused: "I measured your purse too. It's small.",
-		},
-		jeweler: {
-			name: "Anselmo",
-			greeting: "Look with your eyes. Hands are for paying.",
-			ordered: "Small things take long. That's why they're small.",
-			ready: "Hold it up to the light. Now breathe.",
-			refused: "It shines. You can't afford the shine.",
 		},
 	},
 	/** The banks below ground, which lend dearer the more dangerous their place is. */
@@ -160,43 +133,6 @@ export default {
 		insight: "You learn more",
 		later: "Not today",
 		taken: "For your next trip: {$name}.",
-	},
-	commissions: {
-		tabs: {
-			smith: "Weapons",
-			armorer: "Armor",
-			jeweler: "Jewelry",
-		},
-		type: "What: {$value}",
-		material: "Made of: {$value}",
-		floor: "Made for floor {$floor}",
-		properties: "Properties: {$count}",
-		choose: "You choose: {$value}",
-		none: "nothing yet",
-		picked: "Chosen",
-		change: "Change",
-		back: "Go back",
-		typeNote: "What you want made.",
-		materialNote: "Better materials hit harder and last longer.",
-		floorNote: "A piece for a deeper floor is stronger and costs more.",
-		propertiesNote: "More properties take more parts, days and coins.",
-		chooseNote: "You choose up to {$count}. The rest is up to the artisan.",
-		learns: "Artisans learn from each commission, and look after those who come back.",
-		order: "Order it",
-		parts: "It takes: {$list}.",
-		part: "{$name} {$held}/{$count}",
-		days: "It will be ready on day {$day}.",
-		ask: "Order this piece?",
-		askNote: "{$name}, for {$price} coins paid now. {$parts} {$days}",
-		collect: "Pick it up",
-		collectNote: "It's finished and paid for.",
-		waiting: "Day {$day}",
-		reforge: "Forge again: {$name}",
-		reforgeNote: "It takes the shape of any other weapon, and keeps everything else.",
-		reforgeAsk: "Forge it again?",
-		reforgeAskNote:
-			"It turns into: {$name}, for {$price} coins. You can change it again whenever you want.",
-		reforgeDo: "Forge it",
 	},
 	letters: {
 		title: "Letters",
@@ -370,6 +306,8 @@ export default {
 		ask: "Leave now for {$price} coins?",
 	},
 	notices: {
+		finished:
+			".input {$count :number}\n.match $count\none {{The workshop closed. The piece you had ordered is finished, in the chest at home.}}\n* {{The workshop closed. The {$count} pieces you had ordered are finished, in the chest at home.}}",
 		returned: "{$name} gave you back: {$item}.",
 		kept: "{$name} is keeping this until your bag has room: {$item}.",
 		rescuePaid: "The Guild took {$coins} coins from your savings.",
@@ -383,7 +321,6 @@ export default {
 			"You couldn't pay the bank again. Take it the {$coins} coins that are late: if you miss one more payment, it takes your piece back.",
 		seized:
 			"You missed three payments, and the bank took back the piece you bought with its loan. That loan is over.",
-		ready: "{$name} finished your commission. Pick it up at the workshop.",
 		letters:
 			".input {$count :number}\n.match $count\none {{You have a new letter in the pause.}}\n* {{You have {$count} new letters in the pause.}}",
 		freed: "The floor is free. Nobody else comes, and the stairs down are open.",

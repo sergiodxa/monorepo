@@ -15,11 +15,18 @@ icon: /images/items/armor-iron.png
 - **Buys** the weapons, shields and armor in your bag, for {{percent fight.SHOP_PAYS.bad}} to {{percent fight.SHOP_PAYS.excellent}} of their price depending on your reputation, and less if they are worn. Your god's gift and the armor you begin with too. Nobody pays for the used pieces he gives away.
 - **Gives** a used sword, armor or shield to whoever has none, for free.
 - **Paints** your armor for {{fight.PAINT_PRICE}} coins: see [[Paint]].
-- **Makes** weapons to order at the [[Workshop]].
 
 ## Tips
 
 - Bring coins with you: the smithy does not charge your savings.
 - Do not mend a piece to sell it: what you get for it is less than what you pay.
-- Look at the counter every morning, because it changes with the day. If you need one kind of piece, order it at the workshop.
+- Look at the counter every morning, because it changes with the day.
 - Pieces from a bag you lost can turn up here for sale.
+
+## Forging a weapon again
+
+<spoiler>
+
+If you have the Fang of [[Tiamat]], Bruno can turn it into any other kind of weapon. It takes only coins, it is done at once and it keeps its level, its properties and its gems. You can change it as often as you want.
+
+</spoiler>

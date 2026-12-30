@@ -34,6 +34,7 @@ import { speakerOf } from "./company-view";
 import { spokenNow } from "./company-words";
 import { Defeats } from "./defeats";
 import { Dresser } from "./dresser";
+import { settledText } from "./economy/news";
 import { Tidings } from "./economy/tidings";
 import { Visit } from "./economy/visit";
 import { Effects } from "./effects";
@@ -297,6 +298,7 @@ export class Play {
 			this.screens.openPressed(pressed);
 			this.#advance(controls, seconds);
 			this.screens.openCalled();
+			this.#tellSettled();
 			this.#tellUpdate();
 			this.effects.step(this.engine, seconds);
 			this.signs.step(seconds);
@@ -316,6 +318,15 @@ export class Play {
 		if (!this.#hasUpdate || this.engine.place === "floor" || this.notices.current !== null) return;
 		this.#hasUpdate = false;
 		this.notices.say(() => this.t("notices.update"));
+	}
+
+	/** Tells once what an older save had that the game no longer does, and what was given for it. */
+	#tellSettled(): void {
+		let { progress } = this.engine;
+		let { settled } = progress;
+		if (settled === null || this.notices.current !== null) return;
+		progress.settled = null;
+		this.notices.say(() => settledText(this.t, settled));
 	}
 
 	/** Advances the rules by whole steps, and tells everyone what happened in them. */

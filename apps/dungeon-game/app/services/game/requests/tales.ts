@@ -84,6 +84,8 @@ export const TALES = {
 	"neighbor-4": [FOE, find("lamp"), MEET],
 	"neighbor-5": [deliver("boots", "rufo"), MEET, find("pot")],
 	"neighbor-6": [find("flower"), deliver("flower", "elvira"), bring("hide")],
+	"neighbor-7": [find("button"), bring("hide"), deliver("gloves", "rufo")],
+	"neighbor-8": [FOE, find("stone"), bring("wing")],
 	"adventurer-1": [TOGETHER, find("boots"), TOGETHER],
 	"adventurer-2": [find("map"), MEET, deliver("map", "rufo")],
 	"adventurer-3": [FOE, bring("hide"), deliver("lamp", "elvira")],

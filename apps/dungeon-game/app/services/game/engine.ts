@@ -203,7 +203,7 @@ export class Game {
 	keeper: Keeper | null = null;
 	/** The building the character is trading with; the game waits until {@link closeTrade}. */
 	trading: TradeId | null = null;
-	/** The bank or the workshop the character is at the counter of; the game waits until {@link closeVisit}. */
+	/** The bank while the character is at its counter; the game waits until {@link closeVisit}. */
 	visiting: VisitId | null = null;
 	/** Whether the character sits at the barber's, choosing how their hair is cut. */
 	isGrooming = false;
@@ -805,7 +805,7 @@ export class Game {
 		this.browsing = false;
 	}
 
-	/** Leaves the counter of the bank or the workshop, and lets the game go on. */
+	/** Leaves the counter of the bank, and lets the game go on. */
 	closeVisit(): void {
 		this.visiting = null;
 	}

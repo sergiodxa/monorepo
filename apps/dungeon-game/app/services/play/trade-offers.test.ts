@@ -15,6 +15,8 @@ import { CRYSTAL_PRICE, CRYSTALS_BELOW, STANDINGS } from "~/app/services/game/ba
 import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createPart } from "~/app/services/game/items";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
+import { makeSetPiece } from "~/app/services/game/loot";
+import { WEAPON_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 import { pieceNamed } from "~/app/test/named";
 
@@ -358,4 +360,25 @@ test("a hunt shows the foe it asks for, and the floors to look on once one was m
 	expect(isSuccess(hunt()!.run(progress))).toBe(true);
 	expect(progress.bestiary.asked).toEqual([foe]);
 	expect(board().find(({ id }) => id === "hand-in")!.foe).toBe(foe);
+});
+
+test("the smith forges the weapon of Tiamat again for whoever has it, and only in the town", () => {
+	let progress = progressWith({ coins: 90_000 });
+	let kindsAt = (priceRate?: number) =>
+		countersOf("smith", { t, seed: 7, progress, look: DEFAULT_LOOK, color: null, priceRate })
+			.filter(({ id }) => id === "reforge")
+			.flatMap(({ offers }) => offers);
+	expect(kindsAt()).toEqual([]);
+	progress.bag.items.push(makeSetPiece(7, "tiamat-hand", 8, "long-sword"));
+	expect(kindsAt()).toHaveLength(WEAPON_KINDS.length - 1);
+	expect(kindsAt(1.5)).toEqual([]);
+
+	let offer = find("smith", progress, "reforge:bow");
+	expect(offer).toMatchObject({ reason: null, thanks: t("trade.keepers.smith.reforged") });
+	expect(offer.ask).toBeDefined();
+	expect(isFailure(offer.run(progress))).toBe(false);
+	expect(progress.coins).toBe(90_000 - offer.price!);
+	expect(progress.bag.items).toMatchObject([{ unique: "tiamat-hand", weapon: "bow" }]);
+	progress.coins = 0;
+	expect(find("smith", progress, "reforge:spear").reason).toBe(t("trade.reasons.no-coins"));
 });

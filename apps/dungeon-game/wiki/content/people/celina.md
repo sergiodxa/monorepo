@@ -1,27 +1,24 @@
 ---
 title: Celina
-icon: /images/items/person-armorer.png
+icon: /images/items/person-neighbor-7.png
 infobox:
+  images:
+    - { src: /images/items/person-neighbor-7.png, alt: Celina, caption: Celina }
   groups:
     - rows:
-        - { label: "Where", value: "[[Workshop]]" }
-        - { label: "What for", value: "Shields and armor to order" }
+        - { label: "Where", value: "Beside [[The bank]]" }
+        - { label: "What for", value: "Advice about armor" }
 ---
 
-Celina makes the shields and the armor of the [[Workshop]], and measures you before saying hello.
+Celina made the shields and the armor of the town for thirty years. The workshop is closed now, and Celina still measures everybody before saying hello.
 
-> {{name economy.keepers.armorer.greeting}}
+> {{name people.neighbor-7.first}}
 >
-> {{name economy.keepers.armorer.ordered}}
+> {{name people.neighbor-7.second}}
 
-## What Celina makes
+Celina counts everything, and is always missing something: a button, some hides, the gloves for a friend. See [[Jobs and favors]].
 
-A [[Shield]], body armor, a headband or boots, in the [[Materials|material]] you want. You choose the piece, the floor it is for and up to {{economy.COMMISSION.chosen}} of its [[Properties]], and pay with coins and [[Monster parts]]. Every piece takes hides, whatever properties it has.
+## What to learn from Celina
 
-Celina takes one order at a time, and needs {{economy.COMMISSION.days.base}} days, and one more for each property. A notice tells you when it is ready.
-
-> {{name economy.keepers.armorer.ready}}
-
-## What changes
-
-Celina learns only from what you order: more orders, more properties in one piece. Each order also makes the next one cheaper. Orichalcum has to wait until Celina can put {{economy.RARE_METAL.mastery}} properties in a piece. The numbers are in [[Workshop]].
+- Mend your armor before it breaks: see [[Wear and repairs]].
+- [[Bruno's smithy|Bruno]] is who sells and mends armor today.

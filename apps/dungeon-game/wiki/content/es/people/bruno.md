@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-keeper-smith.png, alt: Bruno, caption: Bruno }
   groups:
     - rows:
-        - { label: "Dónde", value: "[[La herrería de Bruno|La herrería]] y [[El taller]]" }
+        - { label: "Dónde", value: "[[La herrería de Bruno|La herrería]]" }
         - { label: "Para qué", value: "Arreglos, armas y armaduras" }
 ---
 
@@ -26,12 +26,6 @@ Bruno trabaja el metal del pueblo, y con mirar tu armadura ya sabe cómo te fue.
 - **Explica** las [[Gemas]], la primera vez que llevás una.
 
 Si perdiste una bolsa, mirá el mostrador: algo de lo que había adentro puede estar en venta ahí.
-
-## En el taller
-
-Bruno hace armas por encargo, por monedas y [[Partes de monstruo|partes de monstruo]]. Cuanto más le encargás, más [[Propiedades|propiedades]] les puede poner, y más barato sale el encargo siguiente.
-
-> {{name economy.keepers.smith.greeting}}
 
 ## Qué cambia
 

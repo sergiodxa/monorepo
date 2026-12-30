@@ -13,7 +13,6 @@ La mazmorra se abre al lado de un pueblo chico que vive de ella. Acá nada te pu
 - [[El Gremio]]: vender cristales, tomar un trabajo, comprar una bolsa más grande. En el tablón de afuera están los avisos del día.
 - [[La herrería de Bruno]]: reparar, comprar armas y armaduras.
 - [[La tienda de Nina]]: pociones, grimorios, anillos, y monedas por lo que no quieras.
-- [[El taller]]: piezas hechas por encargo.
 - [[El banco]]: ahorros y préstamos.
 - [[La iglesia]]: donde te despertás si te [[Caer|caés]], y pociones si no podés pagarlas.
 - [[Casa]]: dormir, rezar y guardar tus cosas.

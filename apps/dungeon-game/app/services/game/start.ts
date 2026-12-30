@@ -127,6 +127,7 @@ export function newProgress({
 		cheats: noCheats(),
 		knowsGems: false,
 		strayPieces: 0,
+		settled: null,
 		findings: noFindings(),
 		guildmates: newGuildmates(),
 		company: noCompany(),

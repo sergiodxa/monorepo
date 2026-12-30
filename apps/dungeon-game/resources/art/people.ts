@@ -699,7 +699,7 @@ const BOTTLES: Pieces = {
 	],
 };
 
-/** An armorer's measuring tape, around the neck with both ends hanging. */
+/** A measuring tape, around the neck with both ends hanging. */
 const MEASURING_TAPE: Pieces = {
 	down: [
 		{
@@ -1362,8 +1362,6 @@ export type PersonId =
 	| Keeper["id"]
 	| "carrier"
 	| "keeper-bank"
-	| "armorer"
-	| "jeweler"
 	| "banker"
 	| "clerk"
 	| "porter"
@@ -1455,6 +1453,48 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		},
 		pieces: [LONG_SKIRT, FLOWER, BREAD_BASKET],
 		colors: { f: "#ffffff", i: "#c89048", I: "#8c5828", j: "#f0c070", J: "#c07830" },
+	},
+	"neighbor-7": {
+		look: {
+			hair: "tousled",
+			hairColor: "black",
+			skin: "tan",
+			eyes: "hazel",
+			cloth: "purple",
+			paint: null,
+		},
+		pieces: [LEATHER_APRON, BUN, MEASURING_TAPE],
+		colors: {
+			c: "#5c6c94",
+			C: "#384468",
+			r: "#e84838",
+			R: "#982838",
+			t: "#f8d050",
+			T: "#a87020",
+		},
+	},
+	"neighbor-8": {
+		look: {
+			hair: "cropped",
+			hairColor: "gray",
+			skin: "light",
+			eyes: "brown",
+			cloth: "cream",
+			paint: null,
+		},
+		pieces: [WAISTCOAT, MOUSTACHE, MONOCLE],
+		colors: {
+			f: "#ffffff",
+			F: "#c8c0b0",
+			d: "#287860",
+			D: "#184c44",
+			r: "#a83848",
+			G: "#f8d050",
+			g: "#403440",
+			y: "#403440",
+			L: "#fff4ea",
+		},
+		isBald: true,
 	},
 	"adventurer-1": {
 		look: {
@@ -1831,48 +1871,6 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 			r: "#e0b040",
 			G: "#f8d050",
 		},
-	},
-	armorer: {
-		look: {
-			hair: "tousled",
-			hairColor: "black",
-			skin: "tan",
-			eyes: "hazel",
-			cloth: "purple",
-			paint: null,
-		},
-		pieces: [LEATHER_APRON, BUN, MEASURING_TAPE],
-		colors: {
-			c: "#5c6c94",
-			C: "#384468",
-			r: "#e84838",
-			R: "#982838",
-			t: "#f8d050",
-			T: "#a87020",
-		},
-	},
-	jeweler: {
-		look: {
-			hair: "cropped",
-			hairColor: "gray",
-			skin: "light",
-			eyes: "brown",
-			cloth: "cream",
-			paint: null,
-		},
-		pieces: [WAISTCOAT, MOUSTACHE, MONOCLE],
-		colors: {
-			f: "#ffffff",
-			F: "#c8c0b0",
-			d: "#287860",
-			D: "#184c44",
-			r: "#a83848",
-			G: "#f8d050",
-			g: "#403440",
-			y: "#403440",
-			L: "#fff4ea",
-		},
-		isBald: true,
 	},
 	clerk: {
 		look: {

@@ -8,8 +8,6 @@
 
 import { describe, expect, test } from "vitest";
 
-import { createPart } from "../services/game/items";
-
 import type { Person, TripRecord } from "./traveler";
 
 import { FIRST, FREELY, Traveler } from "./traveler";
@@ -94,21 +92,5 @@ describe(Traveler, { timeout: 30_000 }, () => {
 			isBack: true,
 			stuck: null,
 		});
-	});
-
-	test("orders a better hammer from the artisan, and fights with it once it is made", () => {
-		let traveler = new Traveler({ skill: "average", god: "thor" }, 7919);
-		let { progress } = traveler.game;
-		progress.coins = 20_000;
-		progress.bag.items.push(createPart("bone", 8));
-		traveler.trip(FIRST);
-		expect(progress.economy.artisans.smith.order?.request).toMatchObject({
-			piece: { type: "weapon", weapon: "hammer" },
-			material: "steel",
-		});
-		for (let i = 0; i < 4 && progress.economy.artisans.smith.order !== null; i++) {
-			traveler.trip(FIRST);
-		}
-		expect(progress.gear.right).toMatchObject({ weapon: "hammer", material: "steel" });
 	});
 });

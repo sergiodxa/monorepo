@@ -24,7 +24,7 @@ import type { Claim, Telling } from "./state";
 import { BESTIARY } from "./balance";
 import { isNeighbor, isSo, tellersOf, tellingOf } from "./hearsay";
 import { homeOf, natureKnown, rarityOf } from "./lore";
-import { meetSpecies, pageOf } from "./state";
+import { meetSpecies, NEIGHBORS, pageOf } from "./state";
 
 /** A playthrough on a day, for a character who has been down to a floor. */
 function on(day: number, deepest: number): Progress {
@@ -182,9 +182,10 @@ describe("hearing one", () => {
 
 	test("waits for the line about a rival to be over", () => {
 		let { person, progress } = dayWith(5, isNeighbor);
-		while (person !== `neighbor-${1 + (progress.day % 6)}`) {
+		let isTeller = (id: PersonId) => id === `neighbor-${1 + (progress.day % NEIGHBORS.length)}`;
+		while (!isTeller(person)) {
 			progress.day++;
-			person = tellersOf(5, progress).find(isNeighbor) ?? person;
+			person = tellersOf(5, progress).find(isTeller) ?? "noa";
 		}
 		let place = { floor: 3, room: 0, x: 0, y: 0, rank: 1 as const, traits: [], holds: nothing() };
 		progress.rivals.waiting = [{ id: "rival-1", name: "Gromak", species: "wolf", ...place }];

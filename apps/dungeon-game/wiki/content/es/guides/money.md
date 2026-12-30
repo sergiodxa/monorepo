@@ -16,7 +16,7 @@ Las monedas salen de bajar y volver. Lo que deja un viaje normal crece con cada 
 - **Quien se lastimó abajo**, si llega a casa con vos. El Gremio paga lo mismo que cobra por un rescate: el {{percent economy.RESCUE.fee}} de un viaje. Mirá [[La gente del pueblo]].
 - **El equipo** que no vas a usar: armas, escudos y armaduras a [[La herrería de Bruno|Bruno]], anillos y amuletos a [[La tienda de Nina|Nina]].
 - **Los [[Cofres|cofres]]**, que siempre tienen algunas monedas.
-- **Las [[Partes de monstruo|partes de monstruo]]** que te sobran. Guardá algunas para [[El taller]].
+- **Las [[Partes de monstruo|partes de monstruo]]** que te sobran.
 
 ## Ganar más en cada viaje
 
@@ -41,8 +41,7 @@ Las monedas salen de bajar y volver. Lo que deja un viaje normal crece con cada 
 1. Pociones y reparaciones, siempre.
 2. Una buena armadura para el cuerpo. Es lo que más plata te ahorra después.
 3. La bolsa siguiente.
-4. Encargos baratos en el taller, para que los artesanos aprendan.
-5. Una [[Casa|casa]] propia, que hace más fácil el comienzo de cada viaje.
+4. Una [[Casa|casa]] propia, que hace más fácil el comienzo de cada viaje.
 
 ## Si no te queda nada
 

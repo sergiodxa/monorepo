@@ -20,12 +20,6 @@ export const HOME_STAGES = ["room", "cottage", "house", "large-house", "mansion"
 /** One of the homes. */
 export type HomeStage = (typeof HOME_STAGES)[number];
 
-/** The artisans: the smith makes weapons, the armorer armor and shields, and the jeweler accessories. */
-export const ARTISANS = ["smith", "armorer", "jeweler"] as const;
-
-/** One of the artisans. */
-export type ArtisanId = (typeof ARTISANS)[number];
-
 /** What a blessing of the statue at home helps with. */
 export const BLESSINGS = ["vigor", "focus", "edge", "ward", "insight"] as const;
 
@@ -50,7 +44,7 @@ const ADVENTURER = s.enum_(ADVENTURERS);
 
 const MATERIAL = s.enum_(["wood", "leather", "iron", "steel", "orichalcum"] as const);
 
-/** What an artisan is asked to make. */
+/** The kind of a piece made to measure. */
 const PIECE = s.variant("type", {
 	weapon: s.object({ type: s.literal("weapon"), weapon: s.enum_(WEAPON_KINDS) }),
 	shield: s.object({ type: s.literal("shield") }),
@@ -65,17 +59,13 @@ const PIECE = s.variant("type", {
 	}),
 });
 
-const REQUEST = s.object({
+/** What a piece made to measure is asked to be. */
+export const COMMISSION = s.object({
 	piece: PIECE,
 	material: s.nullable(MATERIAL),
 	level: s.number(),
 	properties: s.number(),
 	chosen: s.array(s.enum_(EFFECTS)),
-});
-
-const ARTISAN = s.object({
-	received: s.number(),
-	order: s.nullable(s.object({ id: s.string(), request: REQUEST, ready: s.number() })),
 });
 
 const PURPOSE = s.variant("kind", {
@@ -138,7 +128,6 @@ export const ECONOMY = s.object({
 	home: s.enum_(HOME_STAGES),
 	isRested: s.boolean(),
 	blessing: s.nullable(s.enum_(BLESSINGS)),
-	artisans: s.object({ smith: ARTISAN, armorer: ARTISAN, jeweler: ARTISAN }),
 	stirrings: s.array(STIRRING),
 	letters: s.array(LETTER),
 	/** The day the last king that took a floor fell; 0 before any has. */
@@ -153,8 +142,8 @@ export type EconomyProgress = s.InferOutput<typeof ECONOMY>;
 /** A kind of foe that keeps away for some days, after too many of it fell. */
 export type Scarcity = s.InferOutput<typeof SCARCITY>;
 
-/** What an artisan is asked for; `material` is null for an accessory, and `properties` includes the chosen. */
-export type CommissionRequest = s.InferOutput<typeof REQUEST>;
+/** What a piece made to measure is like; `material` is null for an accessory, and `properties` includes the chosen. */
+export type CommissionRequest = s.InferOutput<typeof COMMISSION>;
 
 /**
  * A loan. `owed` is all that is left to pay, `late` the part of it whose day passed, `missed` the payments
@@ -185,11 +174,6 @@ export function newEconomy(): EconomyProgress {
 		home: "room",
 		isRested: false,
 		blessing: null,
-		artisans: {
-			smith: { received: 0, order: null },
-			armorer: { received: 0, order: null },
-			jeweler: { received: 0, order: null },
-		},
 		stirrings: [],
 		letters: [],
 		freed: 0,
@@ -212,13 +196,8 @@ export type EconomyReason =
 	| "nothing"
 	| "busy"
 	| "owned"
-	| "unfinished"
 	| "limit"
 	| "behind"
-	| "parts"
-	| "skill"
-	| "level"
-	| "material"
 	| "unvisited"
 	| "mythic";
 

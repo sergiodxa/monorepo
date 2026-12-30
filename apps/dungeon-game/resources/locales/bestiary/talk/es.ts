@@ -97,6 +97,14 @@ export default {
 				first: "Mientras riego las flores me entero de todo.",
 				second: "Me lo contaron en la iglesia, así que debe ser cierto.",
 			},
+			"neighbor-7": {
+				first: "Esto lo medí. Dos veces.",
+				second: "Vino con un cliente. Me lo guardé.",
+			},
+			"neighbor-8": {
+				first: "Acercate. Es un secreto chiquito.",
+				second: "A esto lo miré muy bien.",
+			},
 		},
 		adventurers: {
 			"adventurer-1": "Esta vez no exagero.",

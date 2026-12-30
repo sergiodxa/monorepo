@@ -6,8 +6,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Material, PartKind, EffectId } from "../types";
-
 /**
  * What a trip earns, in coins: it grows from the first floor's as a power of the depth, and from `steady`
  * on in step with it, because a trip crosses more or less the same rooms however deep they are.
@@ -74,59 +72,6 @@ export const HOMES = {
 export const REST_MINUTES = 5;
 
 /**
- * Commissions: their price against the same piece new in a shop and the least they cost, in expeditions,
- * plain and for each property; what each one received takes off for a loyal customer and its limit; the
- * effects the player picks; and the days of work.
- */
-export const COMMISSION = {
-	price: 1.5,
-	least: { base: 3, property: 0.2 },
-	loyalty: 0.03,
-	mostLoyalty: 0.2,
-	chosen: 2,
-	days: { base: 2, property: 1 },
-} as const;
-
-/** The commissions an artisan must have received to make a piece with that many properties, from zero up. */
-export const SKILL = [0, 0, 2, 4, 7, 11] as const;
-
-/** The properties an artisan has to master before working the rarest metal. */
-export const RARE_METAL: { material: Material; mastery: number } = {
-	material: "orichalcum",
-	mastery: 3,
-};
-
-/** The parts a commission takes: some of the piece's own, more for each property left to the artisan and each one chosen. */
-export const PARTS_NEEDED = { base: 3, open: 1, chosen: 2 } as const;
-
-/** The part each type of piece is made with. */
-export const PIECE_PARTS = {
-	weapon: "bone",
-	shield: "hide",
-	armor: "hide",
-	accessory: "wing",
-	focus: "bone",
-} as const satisfies Record<string, PartKind>;
-
-/** The part that gives a piece each effect, or null for luck, which nobody can work into one. */
-export const EFFECT_PARTS: Readonly<Record<EffectId, PartKind | null>> = {
-	burn: "fang",
-	explode: "bone",
-	poison: "fang",
-	slow: "hide",
-	stun: "bone",
-	push: "bone",
-	pierce: "fang",
-	bounce: "wing",
-	multiply: "wing",
-	chase: "ear",
-	area: "hide",
-	stamina: "hide",
-	mana: "ear",
-	luck: null,
-};
-
-/**
  * What stirs in the dungeon. Each day either kind may begin, from a first day on, on a floor from `above`
  * the deepest reached to `below` it. After `least` days it may end any day, so nobody can tell when.
  */
@@ -169,5 +114,5 @@ export const LETTERS_KEPT = 4;
 /** Coins are rounded to this many significant steps: prices under 100 to one coin, the rest to five. */
 export const ROUNDING = { from: 100, step: 5 } as const;
 
-/** The quality of an artisan's properties against what a floor usually gives, in hundredths. */
+/** The quality of the properties of a piece made to measure against what a floor usually gives, in hundredths. */
 export const WORKMANSHIP = { from: 100, to: 120 } as const;

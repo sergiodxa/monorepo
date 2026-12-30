@@ -16,8 +16,6 @@ import type { Making } from "./loot";
 import type { AccessoryItem, ArmorItem, Equipment, GameEvent, Progress } from "./types";
 
 import { EFFECT_AMOUNTS, FIXED_STEP, LUCK } from "./balance";
-import { commission } from "./economy/artisans";
-import { accountWith, reasonOf } from "./economy/test-accounts";
 import { Game, NO_CONTROLS } from "./engine";
 import { plainArmor, plainWeapon, propertiesOnAnswer, startingGear } from "./gear";
 import { improvementOf } from "./gems";
@@ -287,7 +285,7 @@ describe("whoever makes or sells pieces", () => {
 		}
 	});
 
-	test("cannot work luck into a commission, while gems and what is found can have it", () => {
+	test("keep luck out of what works in a fight, while gems and what is found can have it", () => {
 		for (let shape of [
 			{ type: "weapon", weapon: "bow" },
 			{ type: "shield" },
@@ -296,15 +294,6 @@ describe("whoever makes or sells pieces", () => {
 			expect(powersFor(shape)).not.toContain("luck");
 			expect(effectsFor(shape)).toEqual([...powersFor(shape), "luck"]);
 		}
-		let asked = {
-			piece: { type: "weapon", weapon: "long-sword" },
-			material: "steel",
-			level: 1,
-			properties: 1,
-			chosen: ["luck"],
-		} as const;
-		let rich = accountWith({ coins: 1_000_000 });
-		expect(reasonOf(commission(rich, { ...asked, chosen: [...asked.chosen] }, {}))).toBe("nothing");
 	});
 
 	test("offers luck with gems now and then, once in a piece", () => {

@@ -118,6 +118,41 @@ export default {
 			thanks: "They look like little bears. Now the cold can come.",
 		},
 	},
+	"neighbor-7": {
+		accepted: "Good. I'll note the day you left. I note everything.",
+		declined: "No is an answer too. A short one. I like short ones.",
+		waiting: "I'm not in a hurry. I'm counting. It isn't the same.",
+		first: {
+			ask: "I'm missing a button. One. I've counted them forty times. It fell down there, and it's looking at me from there.",
+			thanks: "That's the one. Two holes, a bit proud. Now they all add up.",
+		},
+		second: {
+			ask: "I'm cutting myself a coat, the last one I'll make. I need hides that have seen worse winters than me.",
+			thanks: "Thick, stubborn, no good side. We're going to understand each other.",
+		},
+		third: {
+			ask: "Rufo sells with bare hands. I measured them from here, by eye. These gloves fit. Tell Rufo not to argue.",
+			met: "They fit! How did Celina... By eye? From up there? Now I'm scared, but warm.",
+			thanks: "Of course they fit. I'm glad all the same. Don't spread it around.",
+		},
+	},
+	"neighbor-8": {
+		accepted: "Thank you. Slowly, please. Things done slowly come out whole.",
+		declined: "That's fine. A good no is worth more than a hurried yes.",
+		waiting: "I'm waiting. I'm good at it. I once waited a year for a pearl.",
+		first: {
+			ask: "{$name} once took my magnifying glass. I don't want it back, it must be full of teeth. I want {$name} to stop looking so closely.",
+			thanks: "Gone? I'm going to look at the sky for a while. That one needs no glass.",
+		},
+		second: {
+			ask: "I dropped a little stone down there. It's worth nothing. I carried it in my pocket for fifty years, and now the pocket is cold.",
+			thanks: "Look at it. Ugly, isn't it? Now breathe. Fifty years, and it still surprises me.",
+		},
+		third: {
+			ask: "I'm making one last lamp, a tiny one. For the glass I need wings, the kind light goes through. Nobody makes a glass that thin.",
+			thanks: "Hold it up to the light. See? They flew all their lives for this.",
+		},
+	},
 	"adventurer-1": {
 		accepted: "Perfect! I'd go myself, but somebody has to stay and tell the story.",
 		declined: "Wise choice. I once said no too. Just once. Out of nine.",

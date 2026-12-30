@@ -33,7 +33,7 @@ import {
 	SURCHARGE,
 	WEAPONS,
 } from "~/app/services/game/balance";
-import { EFFECT_PARTS, HOMES } from "~/app/services/game/economy/balance";
+import { HOMES } from "~/app/services/game/economy/balance";
 import { expeditions, tripEarnings } from "~/app/services/game/economy/expedition";
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { rescueFee, transportPrice, tripHomePrice } from "~/app/services/game/economy/travel";
@@ -305,22 +305,17 @@ function wearersOf(effect: EffectId, { words }: Writing): string {
 	return effectsFor(WEARERS.weapon).includes(effect) ? wearers.weapons : wearers.bows;
 }
 
-/** The properties a piece can have, and the part an artisan gives each with. */
+/** The properties a piece can have. */
 export function propertiesTable(writing: Writing): string {
 	let { columns } = writing.words.wiki;
-	let { about, effects, parts } = writing.words.game.items;
-	let partFor = (effect: EffectId): string => {
-		let part = EFFECT_PARTS[effect];
-		return part === null ? "—" : parts[part];
-	};
+	let { about, effects } = writing.words.game.items;
 	return markdownTable(
-		[columns.property, columns.does, columns.amount, columns.found, columns.part],
+		[columns.property, columns.does, columns.amount, columns.found],
 		EFFECTS.map((effect) => [
 			effects[effect],
 			about[effect],
 			amountOf(effect, writing),
 			wearersOf(effect, writing),
-			partFor(effect),
 		]),
 	);
 }

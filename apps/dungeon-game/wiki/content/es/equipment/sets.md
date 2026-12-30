@@ -62,7 +62,7 @@ Cinco piezas, una de cada cabeza de [[Tiamat]], y el único conjunto con un arma
 
 Cada golpe toma un elemento por turno: fuego, agua, hielo, sombra y veneno. Un hechizo o un golpe que alcanza a varios enemigos cuenta una vez por cada uno. Los colores que giran a tu alrededor son los golpes que llevás. Mientras las cabezas están afuera ningún golpe cuenta, y los de ellas tampoco.
 
-El Colmillo cae como el tipo de arma que te dio tu dios al empezar, y en [[El taller]] Bruno puede reforjarlo en cualquier otro. Lo podés llevar en cualquiera de las dos manos.
+El Colmillo cae como el tipo de arma que te dio tu dios al empezar, y en [[La herrería de Bruno|la herrería]] Bruno puede reforjarlo en cualquier otro. Lo podés llevar en cualquiera de las dos manos.
 
 Todas las salas son oscuras menos las que tienen luz propia: zonas seguras, ciudades, salones, santuarios y las salas de un rey.
 

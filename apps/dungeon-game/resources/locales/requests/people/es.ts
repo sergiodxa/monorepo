@@ -118,6 +118,41 @@ export default {
 			thanks: "Quedaron como osos chiquitos. Ahora sí, que venga el frío.",
 		},
 	},
+	"neighbor-7": {
+		accepted: "Bien. Anoto el día en que saliste. Yo anoto todo.",
+		declined: "Que no también es una respuesta. Corta. Me gustan las cortas.",
+		waiting: "No tengo apuro. Estoy contando. No es lo mismo.",
+		first: {
+			ask: "Me falta un botón. Uno. Los conté cuarenta veces. Se cayó ahí abajo, y desde ahí me mira.",
+			thanks: "Es ese. Dos agujeros, un poco creído. Ahora sí, me da la cuenta.",
+		},
+		second: {
+			ask: "Me estoy cortando un abrigo, el último que hago. Necesito pieles que hayan visto peores inviernos que yo.",
+			thanks: "Gruesas, tercas, sin lado bueno. Nos vamos a entender.",
+		},
+		third: {
+			ask: "Rufo vende con las manos peladas. Se las medí desde acá, a ojo. Estos guantes le van. Decile que no discuta.",
+			met: "¡Me quedan! ¿Cómo hizo Celina...? ¿A ojo? ¿Desde allá arriba? Ahora tengo miedo, pero no frío.",
+			thanks: "Claro que le quedan. Igual me alegro. No lo andes contando.",
+		},
+	},
+	"neighbor-8": {
+		accepted: "Gracias. Despacio, por favor. Lo que se hace despacio sale entero.",
+		declined: "Está bien. Un buen no vale más que un sí apurado.",
+		waiting: "Espero. Me sale bien. Una vez esperé un año por una perla.",
+		first: {
+			ask: "{$name} me sacó la lupa una vez. No la quiero de vuelta, debe estar llena de dientes. Quiero que deje de mirar tan de cerca.",
+			thanks: "¿Ya no está? Voy a mirar un rato el cielo. Para eso no hace falta lupa.",
+		},
+		second: {
+			ask: "Se me cayó una piedrita ahí abajo. No vale nada. La llevé cincuenta años en el bolsillo, y ahora el bolsillo tiene frío.",
+			thanks: "Mirala. Es fea, ¿no? Ahora respirá. Cincuenta años, y todavía me sorprende.",
+		},
+		third: {
+			ask: "Estoy haciendo una última lámpara, muy chiquita. Para el vidrio necesito alas, de las que dejan pasar la luz. Nadie hace un vidrio tan fino.",
+			thanks: "Miralas a la luz. ¿Ves? Volaron toda la vida para esto.",
+		},
+	},
 	"adventurer-1": {
 		accepted: "¡Perfecto! Yo iría, pero alguien se tiene que quedar a contarlo.",
 		declined: "Sabia decisión. Yo una vez también dije que no. Una sola. De nueve.",

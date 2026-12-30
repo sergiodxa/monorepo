@@ -13,7 +13,7 @@ A day lasts {{fight.DAY.minutes}} minutes of play, and it passes in the dungeon 
 
 - Enemies and chests come back.
 - New jobs on the board, new pieces and books for sale, and new blessings at your statue.
-- One day less for your job, your order at the [[Workshop]] and your payment at [[The bank]].
+- One day less for your job and your payment at [[The bank]].
 - Others take something from a bag you left below: see [[Falling]].
 - [[Outbreaks]] begin and end.
 

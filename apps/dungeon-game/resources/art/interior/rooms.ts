@@ -1,5 +1,5 @@
 /**
- * The rooms still to come: the home of the character at each stage, the bank, the workshop, the kitchen
+ * The rooms still to come: the home of the character at each stage, the bank, the kitchen
  * and the barber's. Each one says its tiles, its colors, its furniture and where a person can use
  * something in it.
  *
@@ -153,21 +153,6 @@ export const WALLS: Readonly<Record<WallsId, Palette>> = {
 		T: "#f0cc68",
 		U: "#b88434",
 		V: "#7c5024",
-	},
-	workshop: {
-		...HOME_PALETTE,
-		a: "#a07850",
-		b: "#b68c60",
-		c: "#8a6442",
-		d: "#604230",
-		e: "#946c48",
-		f: "#c8a074",
-		A: "#e4c8a0",
-		B: "#d4b48a",
-		C: "#c09e76",
-		D: "#a07e5c",
-		E: "#745844",
-		G: "#b0906a",
 	},
 	"house-1": {
 		...HOME_PALETTE,
@@ -463,28 +448,6 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		],
 		spots: { counter: { x: 160, y: 104 }, keeper: { x: 160, y: 90 } },
 	},
-	workshop: {
-		columns: [3, 16],
-		top: 4,
-		flat: [
-			["window", 9.2, 2.1],
-			["tools", 5.3, 2.2],
-			["herbs", 11.2, 2.1],
-			["lantern-out", 8.3, 2.1],
-			["mat-red", 8.5, 7],
-		],
-		standing: [
-			["hearth", 13, 2, 5, 3, 1],
-			["loom", 3.1, 2.1, 5, 2, 1],
-			["workbench", 3.3, 7.6, 10, 3, 1],
-			["armor-stand", 6.4, 8, 10, 1, 1],
-			["anvil", 13, 6, 8, 2, 1],
-			["crate-full", 16, 7, 9, 1, 1],
-			["barrel", 16, 8, 10, 1, 1],
-			["sack", 15, 8, 10, 1, 1],
-		],
-		spots: { counter: { x: 160, y: 104 }, keeper: { x: 160, y: 90 } },
-	},
 	"house-1": {
 		columns: [3, 16],
 		top: 4,
@@ -545,15 +508,6 @@ const COUNTERS = {
 			["scale", 11.8],
 		],
 	},
-	workshop: {
-		cloth: "shop",
-		from: 7,
-		to: 12,
-		goods: [
-			["shield-lying", 7.4],
-			["ledger", 11],
-		],
-	},
 	"house-1": {
 		cloth: "shop",
 		from: 7,
@@ -590,7 +544,7 @@ function placeCounter(id: keyof typeof COUNTERS, sheet: TileSet): Furniture {
 	).flat();
 	for (let [name, column] of goods)
 		tiles.push(...placePiece(name, column, COUNTER_FOOT - 2.12, sheet));
-	for (let column: number = from; id === "bank" && column <= to; column++) {
+	for (let column: number = from; column <= to; column++) {
 		let isOpen = column === 9 || column === 10;
 		tiles.push(...placePiece(isOpen ? "grille-open" : "grille", column, COUNTER_FOOT - 2.5, sheet));
 	}

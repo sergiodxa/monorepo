@@ -28,5 +28,5 @@ The numbers go from wood to steel and to orichalcum, for pieces of the first flo
 ## What to know
 
 - It goes in either hand, beside any weapon for one hand. It never goes with a two-handed one, and you hold one at a time: it takes the place of a [[Shield]].
-- Each spell you cast wears it a little. [[Bruno's smithy|Bruno]] mends it, sells some and buys them, and the [[Workshop]] makes one to order.
+- Each spell you cast wears it a little. [[Bruno's smithy|Bruno]] mends it, sells some and buys them.
 - What it has among its [[Properties]] goes with every spell, at {{percent fight.FOCUS.effects}} of its strength.

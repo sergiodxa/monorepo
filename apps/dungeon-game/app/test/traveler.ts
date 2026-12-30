@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { CommissionRequest } from "../services/game/economy/state";
 import type { MissionStatus } from "../services/game/growth/missions";
 import type { FeatName } from "../services/game/growth/types";
 import type { GuildmateId } from "../services/game/guildmates/cast";
@@ -46,16 +45,6 @@ import { carefulWay } from "../services/game/caution/paths";
 import { placesOpen } from "../services/game/companions/board";
 import { hire, offersToday, priceOf } from "../services/game/companions/hiring";
 import { isHired } from "../services/game/companions/state";
-import {
-	collectOrder,
-	commission,
-	commissionPrice,
-	makeOrder,
-	masteryOf,
-	partsNeeded,
-} from "../services/game/economy/artisans";
-import { RARE_METAL } from "../services/game/economy/balance";
-import { keep } from "../services/game/economy/state";
 import { Game, newProgress } from "../services/game/engine";
 import { doorAt, isHall, isShut, isSolid, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
@@ -74,7 +63,7 @@ import { FIELD } from "../services/game/growth/balance";
 import { levelOf } from "../services/game/growth/layers";
 import { isCrossing, missionStatus } from "../services/game/growth/missions";
 import { gateAt } from "../services/game/growth/prayer";
-import { equip, putItem, roomIn, takeItem } from "../services/game/inventory";
+import { equip, roomIn } from "../services/game/inventory";
 import {
 	HANDS,
 	isDurable,
@@ -84,7 +73,6 @@ import {
 	powerOf,
 	focusOf,
 	protectionOfItem,
-	WEAPON_MATERIALS,
 } from "../services/game/items";
 import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
 import { isKing } from "../services/game/kings/kinds";
@@ -369,12 +357,6 @@ const LONGEST_FLOOR = 1200;
 
 /** The coins kept aside when buying something better, against a bad trip. */
 const SAVINGS = 1.25;
-
-/** How much better than the one in hand a weapon made to order has to be. */
-const UPGRADE = 1.25;
-
-/** The bones kept from sale, enough for a weapon with a few properties. */
-const BONES = 8;
 
 /** A trip with nothing earned or paid. */
 function noCoins(): Ledger {
@@ -1413,7 +1395,6 @@ export class Traveler extends Player {
 		this.#hasFallen = false;
 		let visits = [
 			() => this.#at("guild", () => this.#dealWithGuild()),
-			() => this.#dealWithArtisan(),
 			() => this.#at("smith", () => this.#dealWithSmith()),
 			() => this.#at("shop", () => this.#dealWithShop()),
 			() => this.#askAround(),
@@ -1524,70 +1505,6 @@ export class Traveler extends Player {
 			.filter(isFit)
 			.sort((a, b) => b.pay - a.pay);
 		if (best !== undefined && progress.jobs.taken === null) takeJob(progress, best);
-	}
-
-	/** Picks up the weapon it ordered and orders a better one, walking to the workshop only for that. */
-	#dealWithArtisan(): boolean {
-		let { game } = this;
-		let { progress, seed } = game;
-		let { order } = progress.economy.artisans.smith;
-		let isReady = order !== null && order.ready <= progress.day && roomIn(progress, "bag") > 0;
-		if (!isReady && this.#wish() === null) return true;
-		if (!this.#goTo("workshop") || !this.#use(this.#find("counter")!)) return false;
-		if (game.visiting !== "workshop") return this.#fail("nobody at the workshop");
-		let made = isReady ? collectOrder(progress, seed, "smith") : null;
-		if (made?.status === "success") {
-			keep(progress, made.data.account);
-			putItem(progress, "bag", made.data.item);
-			this.#dress();
-		}
-		let wish = this.#wish();
-		if (wish !== null) {
-			let ordered = commission(progress, wish, { bone: this.#bones });
-			if (ordered.status === "success") {
-				takeItem(progress, "bag", "part-bone", ordered.data.parts.bone);
-				keep(progress, ordered.data.account);
-				this.#ledger.gear += ordered.data.coins;
-			}
-		}
-		game.closeVisit();
-		return true;
-	}
-
-	/** The bones in the bag. */
-	get #bones(): number {
-		let bones = this.game.progress.bag.items.find((item) => item.id === "part-bone");
-		return bones?.type === "part" ? bones.count : 0;
-	}
-
-	/** The best weapon it could order today for the worse of its hands, or null when none is worth it. */
-	#wish(): CommissionRequest | null {
-		let { progress } = this.game;
-		if (progress.economy.artisans.smith.order !== null) return null;
-		let mastery = masteryOf(progress.economy, "smith");
-		let wishes = HANDS.flatMap((hand) => {
-			let weapon = this.#plan[hand];
-			if (weapon === null || weapon === "shield" || isFocus(weapon)) return [];
-			let worn = this.#worth(progress.gear[hand]);
-			return WEAPON_MATERIALS[weapon]
-				.filter((material) => material !== RARE_METAL.material || mastery >= RARE_METAL.mastery)
-				.flatMap((material) =>
-					Array.from({ length: mastery + 1 }, (_, properties): CommissionRequest => ({
-						piece: { type: "weapon", weapon },
-						material,
-						level: Math.max(1, progress.deepest),
-						properties,
-						chosen: [],
-					})),
-				)
-				.map((request) => ({ request, gain: this.#worth(makeOrder(0, "", request)) / worn }));
-		});
-		let [best] = wishes
-			.filter(({ gain }) => gain > UPGRADE)
-			.filter(({ request }) => (partsNeeded(request).bone ?? 0) <= this.#bones)
-			.filter(({ request }) => commissionPrice(progress, request) * SAVINGS <= progress.coins)
-			.sort((a, b) => b.gain - a.gain);
-		return best?.request ?? null;
 	}
 
 	/** Spends every gem it can on a piece, always with the first property offered. */
@@ -1755,7 +1672,7 @@ export class Traveler extends Player {
 		}
 	}
 
-	/** How many of something in the bag nobody is waiting for: the artisan wants bones, and somebody may have asked for parts. */
+	/** How many of something in the bag nobody is waiting for, as somebody may have asked for parts. */
 	#spare(id: string): number {
 		let { bag, requests } = this.game.progress;
 		let asked = requests.taken.reduce(
@@ -1763,10 +1680,9 @@ export class Traveler extends Player {
 				sum + (goal.kind === "bring" && id === `part-${goal.part}` ? goal.count : 0),
 			0,
 		);
-		let kept = (id === "part-bone" ? BONES : 0) + asked;
-		if (kept === 0) return Infinity;
+		if (asked === 0) return Infinity;
 		let held = bag.items.find((item) => item.id === id);
-		return (held?.type === "part" ? held.count : 0) - kept;
+		return (held?.type === "part" ? held.count : 0) - asked;
 	}
 
 	/** Sells everything in the bag a building buys, but for the parts somebody asks for. */

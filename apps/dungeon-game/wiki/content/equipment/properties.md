@@ -33,4 +33,4 @@ When luck makes a piece better, it shines on the floor with golden rays until yo
 
 ## Getting the ones you want
 
-The [[Workshop]] lets you choose some of them, but not luck. You find lucky pieces in the dungeon or in the shops, and [[Gems]] sometimes offer it. Each asks for its own part, which is the last column: see [[Monster parts]].
+You find lucky pieces in the dungeon, and [[Gems]] sometimes offer it.

@@ -72,9 +72,7 @@ test("the sheet of furniture has whole tiles and a color for each key", () => {
 });
 
 test("every room of every home is furnished, and nothing else is", () => {
-	expect([...CHAMBERS.keys(), "bank", "workshop", "house-1", "house-5"].sort()).toEqual(
-		[...ROOM_IDS].sort(),
-	);
+	expect([...CHAMBERS.keys(), "bank", "house-1", "house-5"].sort()).toEqual([...ROOM_IDS].sort());
 });
 
 describe.each(ROOM_IDS)("%s", (id: RoomId) => {

@@ -357,7 +357,7 @@ export function openCounter(game: Game): void {
 		visitPlace(game, building);
 		return;
 	}
-	if (building === "bank" || building === "workshop") {
+	if (building === "bank") {
 		game.visiting = building;
 		return;
 	}

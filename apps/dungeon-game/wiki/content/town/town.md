@@ -12,7 +12,6 @@ The dungeon opens beside a small town that lives from it. Nothing can hurt you h
 - [[The Guild]]: sell crystals, take a job, buy a larger bag. The board outside has the notices of the day.
 - [[Bruno's smithy]]: mend, buy arms and armor.
 - [[Nina's shop]]: potions, grimoires, rings, and coins for what you do not want.
-- [[Workshop]]: pieces made to order.
 - [[The bank]]: savings and loans.
 - [[The church]]: where you wake up if you [[Falling|fall]], and potions if you cannot pay for them.
 - [[Home]]: sleep, pray and keep your things.

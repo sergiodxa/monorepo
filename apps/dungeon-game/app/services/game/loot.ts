@@ -96,7 +96,7 @@ const STRIKES = [
 /** The effects armor and shields give back to whoever hits them, and the breath they return. */
 const GUARDS = ["burn", "poison", "slow", "stun", "push", "stamina", "mana"] as const;
 
-/** The effects a piece can have that do something in a fight, which are the ones an artisan can work into it. */
+/** The effects a piece can have that do something in a fight, apart from luck. */
 export function powersFor(shape: Shape): ReadonlyArray<EffectId> {
 	if (shape.type === "accessory") return GUARDS;
 	if (shape.type === "focus") return STRIKES;

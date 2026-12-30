@@ -49,4 +49,4 @@ Cada una tiene su página, con el golpe que pide: [[Cuernos de Asterión]], [[Ma
 
 Las legendarias y las míticas solo las dejan los enemigos que se destacan: jefes, reyes, [[Campeones|campeones]], guardianes, señores, errantes y [[Veteranos|veteranos]]. Tu mejor chance es un jefe que vencés por primera vez. Los cofres, los cuerpos y los enemigos comunes nunca tienen una. Mirá [[Cómo conseguir botín]].
 
-Ninguna tienda las vende y ningún artesano las hace. La única que podés ver en venta es la tuya, si estaba en una bolsa que perdiste, y eso vale también para las míticas.
+Ninguna tienda las vende. La única que podés ver en venta es la tuya, si estaba en una bolsa que perdiste, y eso vale también para las míticas.

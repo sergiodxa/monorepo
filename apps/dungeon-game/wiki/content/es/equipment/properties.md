@@ -33,4 +33,4 @@ Cuando la suerte mejora una pieza, brilla en el suelo con rayos dorados hasta qu
 
 ## Cómo conseguir las que querés
 
-[[El taller]] te deja elegir algunas, pero la suerte no. Las piezas con suerte se encuentran en la mazmorra o en las tiendas, y las [[Gemas]] a veces la ofrecen. Cada una pide su parte, que es la última columna: mirá [[Partes de monstruo]].
+Las piezas con suerte se encuentran en la mazmorra, y las [[Gemas]] a veces la ofrecen.

@@ -351,6 +351,8 @@ export const POSTS: Readonly<Record<Townsperson, { column: number; row: number }
 	"neighbor-4": { column: 47, row: 22 },
 	"neighbor-5": { column: 10, row: 21 },
 	"neighbor-6": { column: 50, row: 13 },
+	"neighbor-7": { column: 50, row: 17 },
+	"neighbor-8": { column: 20, row: 19 },
 	"adventurer-1": { column: 27, row: 12 },
 	"adventurer-2": { column: 35, row: 12 },
 	"adventurer-3": { column: 39, row: 15 },

@@ -1,5 +1,5 @@
 /**
- * What the screens of the bank and the workshop offer. Each offer is worked out from the rules of the
+ * What the screen of the bank offers. Each offer is worked out from the rules of the
  * economy, tried on a copy of the playthrough first, so the menu shows the price and the refusal the
  * player will really get.
  *
@@ -18,7 +18,6 @@ import type {
 	EconomyError,
 	EconomyReason,
 } from "~/app/services/game/economy/state";
-import type { CommissionRequest } from "~/app/services/game/economy/state";
 import type { Progress } from "~/app/services/game/types";
 
 import { keep } from "~/app/services/game/economy/state";
@@ -36,30 +35,20 @@ export interface Ask {
 	cancel: string;
 }
 
-/** What pressing an offer does. */
-export type Action =
-	/** Changes the playthrough, or answers why it did not. */
-	| {
-			kind: "do";
-			run: (patron: Progress) => Refusal | null;
-			thanks: string;
-			sound: "coins" | "buy";
-			ask?: Ask;
-	  }
-	/** Shows a list to choose from. */
-	| { kind: "open"; step: Step }
-	/** Chooses something for the commission being prepared, and goes back unless there is more to choose. */
-	| { kind: "pick"; draft: CommissionRequest; stays: boolean };
+/** What pressing an offer does: it changes the playthrough, or answers why it did not. */
+export interface Action {
+	run: (patron: Progress) => Refusal | null;
+	thanks: string;
+	sound: "coins" | "buy";
+	ask?: Ask;
+}
 
-/** The lists a commission is chosen from. */
-export type Step = "type" | "material" | "floor" | "properties" | "chosen" | "reforge";
-
-/** An offer of the bank or the workshop. */
+/** An offer of the bank. */
 export interface Dealing extends Offer {
 	action: Action;
 }
 
-/** A part of the bank or the workshop, with offers that can be carried out. */
+/** A part of the bank, with offers that can be carried out. */
 export interface Desk extends Section {
 	offers: ReadonlyArray<Dealing>;
 }
@@ -67,7 +56,7 @@ export interface Desk extends Section {
 /** What the offers are worked out from. */
 export interface Visitor {
 	t: I18n["t"];
-	/** The seed of the playthrough, which decides what is on sale and what the artisans make. */
+	/** The seed of the playthrough, which decides what is on sale. */
 	seed: number;
 	patron: Progress;
 	/** The bank that attends; the town's without it. */
@@ -95,12 +84,12 @@ export function carry(
 export function dealing(
 	{ patron, t }: Visitor,
 	offer: Omit<Dealing, "reason" | "action">,
-	action: Omit<Extract<Action, { kind: "do" }>, "kind">,
+	action: Action,
 ): Dealing {
 	let refusal = action.run(structuredClone(patron));
 	return {
 		...offer,
 		reason: refusal === null ? null : refusalText(t, refusal),
-		action: { kind: "do", ...action },
+		action,
 	};
 }

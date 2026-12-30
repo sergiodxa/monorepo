@@ -23,7 +23,7 @@ import type { Play } from "~/app/services/play/play";
 import { SPELL_LEVEL } from "~/app/services/game/cheats/balance";
 import { piecesByGroup } from "~/app/services/game/cheats/forge";
 import { noCheats } from "~/app/services/game/cheats/state";
-import { makeOrder } from "~/app/services/game/economy/artisans";
+import { makeOrder } from "~/app/services/game/economy/orders";
 import { Game, newProgress } from "~/app/services/game/engine";
 import { createGems } from "~/app/services/game/items";
 import { makeSetPiece, materialsFor, powersFor } from "~/app/services/game/loot";

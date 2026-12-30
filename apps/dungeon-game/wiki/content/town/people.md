@@ -10,9 +10,8 @@ Stop beside someone to talk. Everybody in the street has a few things to say and
 ## Behind a counter
 
 - [[people/evaristo|Evaristo]], in [[The Guild]]: crystals, jobs and bags.
-- [[people/bruno|Bruno]], in [[Bruno's smithy|the smithy]] and in the [[Workshop]]: arms, armor and mending.
+- [[people/bruno|Bruno]], in [[Bruno's smithy|the smithy]]: arms, armor and mending.
 - [[people/nina|Nina]], in [[Nina's shop|the shop]]: potions, grimoires and jewels.
-- [[people/celina|Celina]] and [[people/anselmo|Anselmo]], in the workshop: armor and jewels to order.
 - [[people/leonor|Leonor]], in [[The bank]]: savings, loans and homes.
 
 Their prices, and what they keep for you, follow your [[Reputation]].
@@ -106,7 +105,9 @@ They live here and do not go down on their own, though some days one of them ask
 - [[people/pipa|Pipa]], near the clotheslines.
 - [[people/ulises|Ulises]], beside the pond, or by the door of [[The kitchen and the barber|the barber's]] once it is open.
 - [[people/berta|Berta]], south of the church.
-- [[people/flora|Flora]], between the Guild and the workshop.
+- [[people/flora|Flora]], east of the Guild.
+- [[people/celina|Celina]], beside the bank.
+- [[people/anselmo|Anselmo]], north of your room.
 
 ## Everybody else
 

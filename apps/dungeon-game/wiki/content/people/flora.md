@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-neighbor-6.png, alt: Flora, caption: Flora }
   groups:
     - rows:
-        - { label: "Where", value: "Between [[The Guild]] and the [[Workshop]]" }
+        - { label: "Where", value: "East of [[The Guild]]" }
         - { label: "What for", value: "Advice" }
 ---
 

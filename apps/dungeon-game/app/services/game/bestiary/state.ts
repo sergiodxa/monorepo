@@ -73,6 +73,8 @@ export const NEIGHBORS = [
 	"neighbor-4",
 	"neighbor-5",
 	"neighbor-6",
+	"neighbor-7",
+	"neighbor-8",
 ] as const satisfies ReadonlyArray<PersonId>;
 
 /** One of those. */

@@ -28,5 +28,5 @@ Los números van de madera a acero y a oricalco, en piezas del primer piso.
 ## Qué hay que saber
 
 - Va en cualquiera de las dos manos, al lado de cualquier arma de una mano. Nunca va con una de dos manos, y llevás uno solo a la vez: ocupa el lugar de un [[Escudo]].
-- Cada hechizo que lanzás lo gasta un poco. [[La herrería de Bruno|Bruno]] los repara, los vende y los compra, y el [[Taller]] te hace uno por encargo.
+- Cada hechizo que lanzás lo gasta un poco. [[La herrería de Bruno|Bruno]] los repara, los vende y los compra.
 - Lo que tiene entre sus [[Propiedades]] va con cada hechizo, al {{percent fight.FOCUS.effects}} de su fuerza.

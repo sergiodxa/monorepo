@@ -178,7 +178,7 @@ export class Notices {
 	}
 
 	/**
-	 * Shows the last thing worth telling, with the news of the bank, the artisans and the Guild's job after
+	 * Shows the last thing worth telling, with the news of the bank and the Guild's job after
 	 * it: they often come in the same moment, as when a night ends the job's last day.
 	 */
 	#tell(events: ReadonlyArray<GameEvent>): void {

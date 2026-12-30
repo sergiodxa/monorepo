@@ -49,5 +49,5 @@ A todos los demás los encontrás en [[La gente del pueblo]].
 - **Los dioses:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]], [[Hécate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odín]], [[Loki]], [[Hefesto]], [[Poseidón]].
 - **Abajo:** [[Lugares seguros]], [[Ciudades de la mazmorra]], [[Quienes trabajan abajo]], [[Tumbas y caídos]], [[Brotes]], [[Viajar]].
 - **Historia:** [[La historia]], [[Fragmentos]], [[Qué es la mazmorra]], [[Lo que sabe el Gremio]], [[El final]]. Lo que conviene descubrir jugando está tapado.
-- **El pueblo:** [[El Gremio]], [[Compañeros]], [[Trabajos y favores]], [[La herrería de Bruno]], [[La tienda de Nina]], [[El taller]], [[El banco]], [[La iglesia]], [[Casa]], [[La gente del pueblo]], [[Reputación]], [[El tiempo]], [[Precios por piso]].
+- **El pueblo:** [[El Gremio]], [[Compañeros]], [[Trabajos y favores]], [[La herrería de Bruno]], [[La tienda de Nina]], [[El banco]], [[La iglesia]], [[Casa]], [[La gente del pueblo]], [[Reputación]], [[El tiempo]], [[Precios por piso]].
 - **Guías:** [[Tu primer día]], [[Cómo prepararte para cada estrato]], [[Cómo ganar plata]], [[Modos de juego]], [[Guardado y versiones]], [[Novedades]], [[Opciones]], [[Trucos]].

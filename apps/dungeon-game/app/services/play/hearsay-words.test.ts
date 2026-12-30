@@ -46,7 +46,7 @@ describe.each(LANGUAGES)("in %s", (language) => {
 				}
 			}
 		}
-		expect(texts.size).toBe(6 * 4 * 6 + GUILDMATES.length * 3 * 3);
+		expect(texts.size).toBe(NEIGHBORS.length * 4 * 6 + GUILDMATES.length * 3 * 3);
 	});
 });
 

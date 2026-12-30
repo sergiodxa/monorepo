@@ -78,9 +78,9 @@ enabled.
 - **Equipment**: six slots, six rarities, properties, and pieces with a name of their own
 - **The start**: a screen to choose a god, one at a time, gives the first weapon and spell, and the Guild gives the bag, the potions
   and the first job before opening the way down
-- **Town**: the Guild, the smith, the shop, the church, the bank, the artisans' workshop and people to
+- **Town**: the Guild, the smith, the shop, the church, the bank and people to
   talk to, by day in the browser's light mode and by night in its dark mode
-- **Economy**: jobs, a reputation that moves prices, loans, commissions, outbreaks, and homes from a
+- **Economy**: jobs, a reputation that moves prices, loans, outbreaks, and homes from a
   borrowed room to a mansion
 - **Falling**: the bag stays below to be recovered, or the playthrough ends in the mode with one life
 - **Story**: told in fragments on the way down, with an ending on floor 75

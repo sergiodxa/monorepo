@@ -516,11 +516,6 @@ function visitorsOf(brush: Brush, scene: Scene): Standing[] {
 /** Who attends each building with a counter of its own, by how far each one stands from the middle of the counter. */
 const VISITS: Readonly<Record<CounterId, ReadonlyArray<{ id: PersonId; step: number }>>> = {
 	bank: [{ id: "keeper-bank", step: 0 }],
-	workshop: [
-		{ id: "armorer", step: -26 },
-		{ id: "keeper-smith", step: 0 },
-		{ id: "jeweler", step: 26 },
-	],
 	"house-1": [{ id: OWNERS.kitchen, step: 0 }],
 	"house-5": [{ id: OWNERS.barber, step: 0 }],
 };

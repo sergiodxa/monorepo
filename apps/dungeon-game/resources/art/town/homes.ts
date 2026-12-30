@@ -1,6 +1,6 @@
 /**
- * The home of the character from the street at each of its stages, with its yard, and the two buildings
- * the town is still missing: the bank and the workshop of the artisans.
+ * The home of the character from the street at each of its stages, with its yard, the bank, and the workshop
+ * that is closed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -122,13 +122,12 @@ const PLANS: Readonly<
 		openWindows(stack, "plain", column, foot - 1.9, [1, 5]);
 		return [];
 	},
-	workshop(stack, front, style, door) {
+	workshop(stack, front, style) {
 		let { column, foot } = front;
 		layWall(stack, front, style, true);
 		laySlope(stack, front, style.roof, 3);
 		let chimney = layChimney(stack, column + 6, foot - 4.6);
 		stack.piece(`dormer-${style.roof}`, column + 2.6, foot - 3.7, 2, 2);
-		stack.put("sign-workshop", door + 1, foot - 1);
 		openWindows(stack, "plain", column, foot - 0.8, [0.6]);
 		openWindows(stack, "plain", column, foot - 0.42, [4.2, 5, 5.8]);
 		stack

@@ -36,4 +36,4 @@ The best materials take the place of the others as you go down. This is how ofte
 
 Bows, slings, the cestus, [[Staff|staffs]], [[Scepter|scepters]] and [[Mage's objects]] are never of iron, so steel and orichalcum are more common among them. The smithy shows new pieces every day, made for your deepest floor by the same rule.
 
-You can still buy the first materials in town. The [[Workshop]] can also make them.
+You can still buy the first materials in town.

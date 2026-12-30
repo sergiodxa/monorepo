@@ -10,9 +10,8 @@ Parate al lado de alguien para hablar. En la calle cada persona tiene unas pocas
 ## Detrás de un mostrador
 
 - [[people/evaristo|Evaristo]], en [[El Gremio]]: cristales, trabajos y bolsas.
-- [[people/bruno|Bruno]], en [[La herrería de Bruno|la herrería]] y en [[El taller]]: armas, armaduras y arreglos.
+- [[people/bruno|Bruno]], en [[La herrería de Bruno|la herrería]]: armas, armaduras y arreglos.
 - [[people/nina|Nina]], en [[La tienda de Nina|la tienda]]: pociones, grimorios y joyas.
-- [[people/celina|Celina]] y [[people/anselmo|Anselmo]], en el taller: armaduras y joyas por encargo.
 - [[people/leonor|Leonor]], en [[El banco]]: ahorros, préstamos y casas.
 
 Sus precios, y lo que tienen para vos, siguen a tu [[Reputación|reputación]].
@@ -106,7 +105,9 @@ Viven acá y no bajan por su cuenta, aunque algunos días alguien te pide [[Trab
 - [[people/pipa|Pipa]], cerca de los tendederos.
 - [[people/ulises|Ulises]], al lado de la laguna, o en la puerta de [[La cocina y la barbería|la barbería]] cuando ya abrió.
 - [[people/berta|Berta]], al sur de la iglesia.
-- [[people/flora|Flora]], entre el Gremio y el taller.
+- [[people/flora|Flora]], al este del Gremio.
+- [[people/celina|Celina]], al lado del banco.
+- [[people/anselmo|Anselmo]], al norte de tu cuarto.
 
 ## Y además
 

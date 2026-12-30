@@ -8,7 +8,6 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { TradeId } from "~/app/services/game/types";
-import type { EconomyKeeper } from "~/app/services/play/economy/visit";
 import type { PersonId } from "~/resources/art/people";
 
 import { ATTENDANTS } from "~/resources/art/strata/residents";
@@ -19,12 +18,10 @@ const IN_TOWN = {
 	shop: "keeper-shop",
 	smith: "keeper-smith",
 	bank: "keeper-bank",
-	armorer: "armorer",
-	jeweler: "jeweler",
-} as const satisfies Record<TradeId | EconomyKeeper, PersonId>;
+} as const satisfies Record<TradeId | "bank", PersonId>;
 
 /** Who attends each counter there is below ground. The rest are only in the town. */
-const BELOW: Readonly<Partial<Record<TradeId | EconomyKeeper, PersonId>>> = {
+const BELOW: Readonly<Partial<Record<TradeId | "bank", PersonId>>> = {
 	guild: ATTENDANTS.clerk,
 	shop: ATTENDANTS.merchant,
 	smith: ATTENDANTS.repairer,
@@ -32,6 +29,6 @@ const BELOW: Readonly<Partial<Record<TradeId | EconomyKeeper, PersonId>>> = {
 };
 
 /** Who attends a counter, by where the character is. */
-export function attending(counter: TradeId | EconomyKeeper, place: Game["place"]): PersonId {
+export function attending(counter: TradeId | "bank", place: Game["place"]): PersonId {
 	return (place === "floor" ? BELOW[counter] : undefined) ?? IN_TOWN[counter];
 }

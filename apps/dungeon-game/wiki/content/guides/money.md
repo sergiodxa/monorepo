@@ -15,7 +15,7 @@ Coins come from going down and coming back. How much a normal trip earns grows w
 - **Somebody hurt below**, brought home. The Guild pays what it charges for a rescue: {{percent economy.RESCUE.fee}} of a trip. See [[People of the town]].
 - **Equipment** you will not use: weapons, shields and armor to [[Bruno's smithy|Bruno]], rings and amulets to [[Nina's shop|Nina]].
 - **[[Chests]]**, which always have some coins.
-- **[[Monster parts]]** you have too many of. Keep a few for the [[Workshop]].
+- **[[Monster parts]]** you have too many of.
 
 ## Earn more on each trip
 
@@ -40,8 +40,7 @@ Coins come from going down and coming back. How much a normal trip earns grows w
 1. Potions and mending, always.
 2. Good armor for the body. It is what saves you most money later.
 3. The next bag.
-4. Cheap orders at the workshop, so the artisans learn.
-5. A [[Home]] of your own, which makes the start of each trip easier.
+4. A [[Home]] of your own, which makes the start of each trip easier.
 
 ## If you have nothing
 

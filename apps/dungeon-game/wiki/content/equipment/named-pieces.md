@@ -49,4 +49,4 @@ Each one has its page, with the blow it asks for: [[Horns of Asterion]], [[Arach
 
 Legendary and mythic ones only fall from enemies that stand out: bosses, kings, [[Champions]], guardians, lords, wanderers and [[Veterans]]. Your best chance is a boss you beat for the first time. Chests, bodies and common enemies never have one. See [[Finding loot]].
 
-No shop sells them and no artisan makes them. The only one you may see for sale is your own, if it was in a bag you lost, and that is true of the mythic ones too.
+No shop sells them. The only one you may see for sale is your own, if it was in a bag you lost, and that is true of the mythic ones too.

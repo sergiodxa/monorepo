@@ -1,5 +1,5 @@
 /**
- * The counter of the bank and the workshop, which opens when the character uses it. Whatever takes coins
+ * The counter of the bank, which opens when the character uses it. Whatever takes coins
  * or an item for good is asked about first.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -23,7 +23,7 @@ const COUNTER_ID = "economy-counter";
 /** The question before a deal. */
 const DEAL_ID = "economy-question";
 
-/** Shows the bank or the workshop while the character is there, with its question. */
+/** Shows the bank while the character is there, with its question. */
 export function CounterView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
@@ -37,7 +37,7 @@ export function CounterView(handle: Handle<ScreenProps>) {
 						id={id}
 						t={t}
 						keeper={visit.name}
-						face={faceOf(attending(visit.keeper, engine.place))}
+						face={faceOf(attending("bank", engine.place))}
 						says={current.says()}
 						standing={t("economy.bank.saved", { coins: economy.savings })}
 						coins={coins}
@@ -45,7 +45,6 @@ export function CounterView(handle: Handle<ScreenProps>) {
 						section={current.browsing.section}
 						isInside={current.browsing.isInside}
 						marks={current.browsing.marks}
-						hasStep={current.step !== null}
 					/>
 				)}
 				<Question
@@ -61,7 +60,7 @@ export function CounterView(handle: Handle<ScreenProps>) {
 	};
 }
 
-/** The bank and the workshop. */
+/** The bank. */
 export const COUNTER_SCREEN: Screen = {
 	id: COUNTER_ID,
 	View: CounterView,

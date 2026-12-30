@@ -53,6 +53,7 @@ import {
 } from "~/app/services/game/market";
 import { isPriceless, pricesOf } from "~/app/services/game/prices";
 import { standingOf } from "~/app/services/game/reputation";
+import { fangOf, reforge, reforgePrice } from "~/app/services/game/sets/reforge";
 import {
 	buyItem,
 	crystalsWorth,
@@ -73,7 +74,7 @@ import {
 	takeUsed,
 	TradeError,
 } from "~/app/services/game/trade";
-import { SLOTS } from "~/app/services/game/types";
+import { SLOTS, WEAPON_KINDS } from "~/app/services/game/types";
 import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import type { ItemSheet, PriceWords } from "./item-words";
@@ -760,6 +761,46 @@ function bagOffers(customer: Customer): Deal[] {
 	];
 }
 
+/** The kinds the weapon of Tiamat can be forged into again, for the price of each time. */
+function reforgeOffers(customer: Customer): Deal[] {
+	let { progress, t } = customer;
+	let fang = fangOf(progress);
+	if (fang === null) return [];
+	let price = reforgePrice(progress);
+	return WEAPON_KINDS.filter((kind) => kind !== fang.weapon).map((weapon) => {
+		let kind = t(`items.kinds.${weapon}`);
+		return deal(
+			customer,
+			{
+				id: `reforge:${weapon}`,
+				drawing: iconFor({ ...fang, weapon }),
+				name: `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`,
+				price,
+				note: t("trade.offers.reforgeNote"),
+				thanks: t("trade.keepers.smith.reforged"),
+				ask: {
+					title: t("trade.offers.askReforge"),
+					note: t("trade.offers.askReforgeNote", { name: kind, price }),
+					confirm: t("trade.offers.reforge"),
+				},
+				sound: "buy",
+			},
+			(from) => {
+				let forged = reforge(from, weapon);
+				return isFailure(forged) ? forged : success(price);
+			},
+		);
+	});
+}
+
+/** The part that forges the weapon of Tiamat again, there only in the town and for whoever has it. */
+function reforgeCounters(customer: Customer): Counter[] {
+	let offers = (customer.priceRate ?? 1) > 1 ? [] : reforgeOffers(customer);
+	return offers.length === 0
+		? []
+		: [{ id: "reforge", name: customer.t("trade.tabs.reforge"), offers }];
+}
+
 /** What the smith offers, one part for each kind of work. */
 function smithCounters(customer: Customer): Counter[] {
 	let { color, look, priceRate, progress, t } = customer;
@@ -786,6 +827,7 @@ function smithCounters(customer: Customer): Counter[] {
 		},
 		...marketCounters(customer, "smith"),
 		{ id: "paint", name: t("trade.tabs.paint"), offers: [painting] },
+		...reforgeCounters(customer),
 	];
 }
 

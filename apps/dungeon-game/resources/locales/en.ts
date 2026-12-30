@@ -170,7 +170,6 @@ export default {
 		smith: "Smithy",
 		shop: "Shop",
 		bank: "Bank",
-		workshop: "Workshop",
 		"house-1": "Kitchen",
 		"house-5": "Barber",
 		dungeon: "Dungeon",
@@ -206,7 +205,6 @@ export default {
 		counter: "Talk to {$name}",
 		kitchen: "Ask what there is to eat",
 		barber: "Sit down for a haircut",
-		artisans: "Talk to the artisans",
 	},
 	notices: {
 		update: "There is a new version of the game. You can update from the title screen.",
@@ -284,6 +282,19 @@ export default {
 				"Fall before you pray and what you learned is lost. So is patience, but that one comes back.",
 			third: "I leave flowers for Týr at home. He's made of stone, but I'd swear he smiled once.",
 		},
+		"neighbor-7": {
+			name: "Celina",
+			first: "Stand up straight. I'm measuring you, not greeting you.",
+			second:
+				"I made armor for thirty years. Yours is hanging from the wrong shoulder. No, the other one.",
+			third: "Bruno mends it before it breaks, and after. Before costs less. I measured both.",
+		},
+		"neighbor-8": {
+			name: "Anselmo",
+			first: "Hold it up to the light. Now breathe. That's how you look at a ring.",
+			second: "I closed the workshop. My hands still wake up early. I give them tea.",
+			third: "Small things take long. That's why they're small.",
+		},
 		"adventurer-1": {
 			name: "Ragnar",
 			first: "I made it to floor nine. Well, three. But I've told it three times.",
@@ -351,6 +362,7 @@ export default {
 				repaired: "Done. Try not to get hit right there.",
 				bought: "It suits you. Let's see it come back in one piece this time.",
 				painted: "That came out nice. The skeletons won't care, but I do.",
+				reforged: "I've never had scales like these on the anvil.",
 				used: "Take it. It's seen some years, but it still does the job.",
 				refused: "The forge doesn't pay for itself, you know.",
 				sold: "I can melt that down. Here you go.",
@@ -406,6 +418,7 @@ export default {
 			jobs: "Jobs",
 			repair: "Repair",
 			paint: "Paint",
+			reforge: "Forge again",
 			buy: "Buy",
 			sale: "Sell",
 			belt: "Belt",
@@ -427,6 +440,11 @@ export default {
 			usedNote: "Nobody goes down without gear. This one's on the house.",
 			paint: "Paint your armor",
 			paintNote: "Only the color changes.",
+			reforgeNote: "It takes the shape of any other weapon, and keeps everything else.",
+			askReforge: "Forge it again?",
+			askReforgeNote:
+				"It turns into: {$name}, for {$price} coins. You can change it again whenever you want.",
+			reforge: "Forge it",
 			potion: "Potion",
 			potionNote: "Treats one wound.",
 			mana: "Mana potion",

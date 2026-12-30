@@ -49,5 +49,5 @@ Everybody else is in [[People of the town]].
 - **The gods:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]], [[Hecate]], [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]], [[Ogún]], [[Cernunnos]], [[Odin]], [[Loki]], [[Hephaestus]], [[Poseidon]].
 - **Below:** [[Safe places]], [[Cities of the dungeon]], [[Who works below]], [[Graves and the fallen]], [[Outbreaks]], [[Travelling]].
 - **Story:** [[The story]], [[Fragments]], [[What the dungeon is]], [[What the Guild knows]], [[The ending]]. What is better found by playing stays covered.
-- **The town:** [[The Guild]], [[Companions]], [[Jobs and favors]], [[Bruno's smithy]], [[Nina's shop]], [[Workshop]], [[The bank]], [[The church]], [[Home]], [[People of the town]], [[Reputation]], [[Time]], [[Prices by floor]].
+- **The town:** [[The Guild]], [[Companions]], [[Jobs and favors]], [[Bruno's smithy]], [[Nina's shop]], [[The bank]], [[The church]], [[Home]], [[People of the town]], [[Reputation]], [[Time]], [[Prices by floor]].
 - **Guides:** [[Your first day]], [[Getting ready for each stratum]], [[Making money]], [[Ways to play]], [[Saving and versions]], [[What's new]], [[Options]], [[Cheats]].

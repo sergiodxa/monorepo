@@ -261,11 +261,6 @@ export function startOffers(): void {
 	firstOffer()?.focus();
 }
 
-/** Puts the pointer back on the first offer when the one it was on is gone. */
-export function keepOffer(): void {
-	if (document.activeElement?.closest("[data-offer]") === null) startOffers();
-}
-
 /** Puts the pointer on the offer with an id, or on the first one when it is gone. */
 export function pointAt(id: string | null): void {
 	let offers = [...(frontMenu()?.querySelectorAll<HTMLElement>("[data-offer]") ?? [])];

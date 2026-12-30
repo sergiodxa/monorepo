@@ -11,6 +11,7 @@ import type { DayNews } from "~/app/services/game/economy/day";
 import type { AdventurerId, Letter, Scarcity, Stirring } from "~/app/services/game/economy/state";
 import type { GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { Return } from "~/app/services/game/foes/fury";
+import type { Settled } from "~/app/services/game/older";
 import type { Speech } from "~/app/services/game/types";
 
 import { LOAN } from "~/app/services/game/economy/balance";
@@ -68,11 +69,14 @@ export function noticeText(t: I18n["t"], news: Exclude<DayNews, { kind: "letter"
 		}
 		case "seized":
 			return t("economy.notices.seized");
-		case "ready":
-			return t("economy.notices.ready", { name: t(`economy.keepers.${news.artisan}.name`) });
 		case "missing":
 			return t("guildmates.lost.notices.missing", { name: t(`people.${news.who}.name`) });
 	}
+}
+
+/** What was given back for what an older save had and the game no longer does, and where it waits. */
+export function settledText(t: I18n["t"], { pieces }: Settled): string {
+	return t("economy.notices.finished", { count: pieces });
 }
 
 /**

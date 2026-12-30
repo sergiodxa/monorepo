@@ -36,24 +36,6 @@ const BUSY: EconomyProgress = {
 			missed: 0,
 		},
 	],
-	artisans: {
-		smith: {
-			received: 3,
-			order: {
-				id: "smith-order-3",
-				ready: 14,
-				request: {
-					piece: { type: "weapon", weapon: "bow" },
-					material: "wood",
-					level: 4,
-					properties: 2,
-					chosen: ["chase"],
-				},
-			},
-		},
-		armorer: { received: 1, order: null },
-		jeweler: { received: 0, order: null },
-	},
 	stirrings: [
 		{
 			id: "rare-9",

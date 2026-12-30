@@ -47,7 +47,6 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 		}
 		if (isHouse(building))
 			return t(building === HOUSES.kitchen ? "prompts.kitchen" : "prompts.barber");
-		if (building === "workshop") return t("prompts.artisans");
 		return building === null || building === "church"
 			? null
 			: t("prompts.counter", { name: t(`trade.keepers.${building}.name`) });

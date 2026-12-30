@@ -86,6 +86,14 @@ export default {
 				first: "Water the flowers and you hear everything.",
 				second: "I heard it at church, so it must be true.",
 			},
+			"neighbor-7": {
+				first: "I've measured this. Twice.",
+				second: "It came with a customer. I kept it.",
+			},
+			"neighbor-8": {
+				first: "Lean in. This is a small secret.",
+				second: "I took a good look at this one.",
+			},
 		},
 		adventurers: {
 			"adventurer-1": "I'm not exaggerating this time.",

@@ -507,7 +507,7 @@ async function renderFurniture(): Promise<Picture> {
 	return unwrap(await toPicture(canvas));
 }
 
-/** Paints the homes, the bank and the workshop: the sheet of all furniture, and the walls of each. */
+/** Paints the homes and the bank: the sheet of all furniture, and the walls of each. */
 async function renderRooms(): Promise<{
 	sheet: Tilesheet;
 	rooms: Record<RoomId, Interior>;

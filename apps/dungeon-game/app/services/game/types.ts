@@ -38,6 +38,7 @@ import type { Feats } from "./named/feats";
 import type { TownSaying } from "./neighborhood/sayings";
 import type { KeepsakeHunt, NeighborhoodProgress, PlaceId } from "./neighborhood/state";
 import type { NoticeLog } from "./notices";
+import type { Settled } from "./older";
 import type { Attributes } from "./progress";
 import type { EscortEnd } from "./requests/escorts";
 import type { Request, RequestLog } from "./requests/state";
@@ -564,6 +565,8 @@ export type Townsperson =
 	| "neighbor-4"
 	| "neighbor-5"
 	| "neighbor-6"
+	| "neighbor-7"
+	| "neighbor-8"
 	| "adventurer-1"
 	| "adventurer-2"
 	| "adventurer-3"
@@ -1176,6 +1179,8 @@ export interface Progress {
 	knowsGems: boolean;
 	/** The pieces of the sets of other gods found since the last one of their own. */
 	strayPieces: number;
+	/** What an older save had that the game no longer does, given back, until the character is told; or null. */
+	settled: Settled | null;
 	/** What the player found out about the weaknesses of each species, by hitting them. */
 	findings: Finding[];
 	/** What the character has lived with the other adventurers of the Guild. */

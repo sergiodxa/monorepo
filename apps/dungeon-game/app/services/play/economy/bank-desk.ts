@@ -126,11 +126,11 @@ export function sellAllToBank(
 ): Dealing | undefined {
 	let { t } = visitor;
 	let [first] = sales;
-	if (first?.action.kind !== "do") return undefined;
+	if (first === undefined) return undefined;
 	let { ask, sound, thanks } = first.action;
 	let runAll = (from: Progress): Refusal | null => {
 		for (let { action } of sales) {
-			let refusal = action.kind === "do" ? action.run(from) : null;
+			let refusal = action.run(from);
 			if (refusal !== null) return refusal;
 		}
 		return null;

@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-neighbor-6.png, alt: Flora, caption: Flora }
   groups:
     - rows:
-        - { label: "Dónde", value: "Entre [[El Gremio]] y [[El taller]]" }
+        - { label: "Dónde", value: "Al este de [[El Gremio]]" }
         - { label: "Para qué", value: "Consejos" }
 ---
 

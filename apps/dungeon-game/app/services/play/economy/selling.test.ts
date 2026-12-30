@@ -170,7 +170,7 @@ describe("selling them together", () => {
 		let sale = sellAllToBank({ t, seed: SEED, patron }, marked)!;
 
 		expect(marked.map(({ id }) => id)).toEqual(["sell:shield-1", "sell:sword-1"]);
-		expect(sale.action.kind === "do" && sale.action.run(patron)).toBe(null);
+		expect(sale.action.run(patron)).toBe(null);
 		expect(patron.coins - before).toBe(totalOf(marked));
 		expect(patron.bag.items).toHaveLength(2);
 	});

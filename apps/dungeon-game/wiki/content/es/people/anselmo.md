@@ -1,27 +1,24 @@
 ---
 title: Anselmo
-icon: /images/items/person-jeweler.png
+icon: /images/items/person-neighbor-8.png
 infobox:
+  images:
+    - { src: /images/items/person-neighbor-8.png, alt: Anselmo, caption: Anselmo }
   groups:
     - rows:
-        - { label: "Dónde", value: "[[El taller]]" }
-        - { label: "Para qué", value: "Anillos y amuletos por encargo" }
+        - { label: "Dónde", value: "Al norte de tu primer cuarto" }
+        - { label: "Para qué", value: "Conversación" }
 ---
 
-Anselmo hace los anillos y los amuletos de [[El taller]], muy despacio y con mucho cuidado.
+Anselmo hacía anillos y amuletos, muy despacio y con mucho cuidado. El taller ya cerró, pero Anselmo sigue mirando todo a la luz.
 
-> {{name economy.keepers.jeweler.greeting}}
+> {{name people.neighbor-8.first}}
 >
-> {{name economy.keepers.jeweler.ordered}}
+> {{name people.neighbor-8.second}}
 
-## Qué hace
+A Anselmo le quedan algunas cosas para pedirte, todas chiquitas. Mirá [[Trabajos y favores]].
 
-Un anillo o un amuleto: mirá [[Anillos y amuletos]]. No lleva material, y siempre tiene al menos una propiedad. Elegís la pieza, el piso para el que es y hasta {{economy.COMMISSION.chosen}} de sus [[Propiedades|propiedades]], y pagás con monedas y [[Partes de monstruo|partes de monstruo]]. Todas las piezas llevan alas, tengan las propiedades que tengan.
+## Qué aprender de Anselmo
 
-Anselmo toma un encargo por vez, y tarda {{economy.COMMISSION.days.base}} días, y uno más por cada propiedad. Un aviso te dice cuándo está listo.
-
-> {{name economy.keepers.jeweler.ready}}
-
-## Qué cambia
-
-Anselmo aprende solo con lo que le encargás: más encargos, más propiedades en una pieza. Además, cada encargo abarata el siguiente. Como no se gastan nunca, uno bueno vale la espera. Los números están en [[El taller]].
+- Los anillos y los amuletos no se gastan nunca, así que uno bueno vale la espera: mirá [[Anillos y amuletos]].
+- Hoy los vende [[La tienda de Nina|Nina]].

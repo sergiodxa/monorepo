@@ -1,27 +1,24 @@
 ---
 title: Celina
-icon: /images/items/person-armorer.png
+icon: /images/items/person-neighbor-7.png
 infobox:
+  images:
+    - { src: /images/items/person-neighbor-7.png, alt: Celina, caption: Celina }
   groups:
     - rows:
-        - { label: "Dónde", value: "[[El taller]]" }
-        - { label: "Para qué", value: "Escudos y armaduras por encargo" }
+        - { label: "Dónde", value: "Al lado de [[El banco]]" }
+        - { label: "Para qué", value: "Consejos sobre armaduras" }
 ---
 
-Celina hace los escudos y las armaduras de [[El taller]], y te toma las medidas antes de saludarte.
+Celina hizo los escudos y las armaduras del pueblo durante treinta años. El taller ya cerró, pero Celina te sigue tomando las medidas antes de saludarte.
 
-> {{name economy.keepers.armorer.greeting}}
+> {{name people.neighbor-7.first}}
 >
-> {{name economy.keepers.armorer.ordered}}
+> {{name people.neighbor-7.second}}
 
-## Qué hace
+Celina cuenta todo, y siempre le falta algo: un botón, unas pieles, los guantes para un amigo. Mirá [[Trabajos y favores]].
 
-Un [[Escudo|escudo]], una armadura para el cuerpo, una vincha o unas botas, en el [[Materiales|material]] que quieras. Elegís la pieza, el piso para el que es y hasta {{economy.COMMISSION.chosen}} de sus [[Propiedades|propiedades]], y pagás con monedas y [[Partes de monstruo|partes de monstruo]]. Todas las piezas llevan pieles, tengan las propiedades que tengan.
+## Qué aprender de Celina
 
-Celina toma un encargo por vez, y tarda {{economy.COMMISSION.days.base}} días, y uno más por cada propiedad. Un aviso te dice cuándo está listo.
-
-> {{name economy.keepers.armorer.ready}}
-
-## Qué cambia
-
-Celina aprende solo con lo que le encargás: más encargos, más propiedades en una pieza. Además, cada encargo abarata el siguiente. El oricalco tiene que esperar a que Celina pueda poner {{economy.RARE_METAL.mastery}} propiedades en una pieza. Los números están en [[El taller]].
+- Arreglá la armadura antes de que se rompa: mirá [[Desgaste y reparaciones]].
+- Hoy las armaduras las vende y las arregla [[La herrería de Bruno|Bruno]].

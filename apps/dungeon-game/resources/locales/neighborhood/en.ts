@@ -43,6 +43,8 @@ export default {
 			"neighbor-5": "Sit down and eat something. You sleep better on a full stomach.",
 			"neighbor-6":
 				"I put flowers on the tables. They aren't food. I've had to explain that twice.",
+			"neighbor-7": "I don't dance. I count who does. You're one short.",
+			"neighbor-8": "The first toast is always too quick. I'll wait for the third.",
 		},
 		/** What each person says they brought, because the character helped them. */
 		brings: {
@@ -53,6 +55,8 @@ export default {
 			"neighbor-4": "I made stew. At night, with nobody around. That's your fault, a little.",
 			"neighbor-5": "This stew is for you, for what you did. Have seconds, there's more.",
 			"neighbor-6": "I brought a cake with flowers. These ones you can eat. I owed you them.",
+			"neighbor-7": "I baked it to measure. One slice for each, and yours is a finger wider.",
+			"neighbor-8": "I brought tiny cakes. They took me all night. Eat them slowly, for your help.",
 			"adventurer-1":
 				"I brought a roast I hunted on floor nine. Well, I bought it. But it's for you.",
 			"adventurer-2":
@@ -248,6 +252,21 @@ export default {
 			unhurt: "You went through floor {$floor} like a butterfly among thorns. Not a petal missing.",
 			together: "Some flowers only grow beside others. I thought of you all, on floor {$floor}.",
 			quick: "Floor {$floor} was a flash of lightning. I was watering, and I still had water left.",
+		},
+		"neighbor-7": {
+			barely: "You came back from floor {$floor} by a finger. I know fingers. That one was thin.",
+			unhurt: "Not a scratch, on floor {$floor}. I looked for one. I looked twice.",
+			together:
+				"On floor {$floor} there were several of you, and nobody was one too many. That's hard to cut.",
+			quick: "Floor {$floor}, in one snip. That's how cloth is cut, too.",
+		},
+		"neighbor-8": {
+			barely:
+				"On floor {$floor} you hung from a very thin thread. Thin threads can be good. But don't lean on them.",
+			unhurt: "Floor {$floor}, without a single mark. Let me see you in the light. Yes. Not one.",
+			together: "A stone shines more beside another. So did you all, on floor {$floor}.",
+			quick:
+				"Floor {$floor}, so quickly? I'd still be putting on my glasses. Good work, all the same.",
 		},
 	},
 	/** What some people say after the character fell: advice that holds in the game, or something of their own. */

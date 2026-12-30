@@ -92,11 +92,11 @@ Hay otras, todavía más difíciles de encontrar.
 
 ## Lo que traés a casa
 
-| Objeto                 | Para qué sirve              | Quién lo quiere                        |
-| ---------------------- | --------------------------- | -------------------------------------- |
-| [[Cristales]]          | Monedas, y algunos trabajos | [[El Gremio]]                          |
-| [[Partes de monstruo]] | Los encargos                | [[El taller]], o [[La tienda de Nina]] |
-| Monedas                | Todo lo demás               | Todos                                  |
+| Objeto                 | Para qué sirve              | Quién lo quiere       |
+| ---------------------- | --------------------------- | --------------------- |
+| [[Cristales]]          | Monedas, y algunos trabajos | [[El Gremio]]         |
+| [[Partes de monstruo]] | Los encargos                | [[La tienda de Nina]] |
+| Monedas                | Todo lo demás               | Todos                 |
 
 Las partes son de cinco tipos: huesos, pieles, colmillos, alas y orejas.
 

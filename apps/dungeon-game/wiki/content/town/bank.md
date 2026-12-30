@@ -16,10 +16,10 @@ What you leave in the bank is not lost when you [[Falling|fall]], so leave your 
 
 | Can be paid from your savings | Only with the coins you carry |
 | ----------------------------- | ----------------------------- |
-| Orders at the [[Workshop]]    | [[Bruno's smithy]]            |
-| A [[Home]] and your loans     | [[Nina's shop]]               |
-| Carriers and offerings        | The [[Bags]] of the Guild     |
-| What you owe [[The Guild]]    | Merchants and repairers below |
+| A [[Home]] and your loans     | [[Bruno's smithy]]            |
+| Carriers and offerings        | [[Nina's shop]]               |
+| What you owe [[The Guild]]    | The [[Bags]] of the Guild     |
+|                               | Merchants and repairers below |
 
 If you fall, the rescue is paid from your savings.
 

@@ -52,7 +52,7 @@ Short answers. Each one links to the page with the rest.
 
 **I have no coins and no potions. What do I do?** Go to the altar of [[The church]].
 
-**Where do I find better gear?** Deeper, and on the enemies worth chasing: see [[Finding loot]]. Or have it made: see [[Workshop]].
+**Where do I find better gear?** Deeper, and on the enemies worth chasing: see [[Finding loot]].
 
 ## The world
 

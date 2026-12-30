@@ -62,7 +62,7 @@ Five pieces, one from each head of [[Tiamat]], and the only set with a weapon. *
 
 Each hit takes an element in turn: fire, water, ice, shadow and poison. A spell or a blow that reaches several enemies counts once for each. The colors that turn around you are the hits you have. While the heads are out, no hit counts, and neither do theirs.
 
-The Fang falls as the kind of weapon your god gave you when you began, and in the [[Workshop]] Bruno can forge it again into any other. You can wear it in either hand.
+The Fang falls as the kind of weapon your god gave you when you began, and in [[Bruno's smithy|the smithy]] Bruno can forge it again into any other. You can wear it in either hand.
 
 Every room is dark but the ones with a light of their own: safe zones, cities, halls, sanctuaries and the rooms of a king.
 

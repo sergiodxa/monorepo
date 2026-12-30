@@ -1,6 +1,6 @@
 /**
- * The bank and the workshop charge what they show, refuse with a reason, ask before anything that takes
- * coins or items for good, and change nothing by being looked at.
+ * The bank charges what it shows, refuses with a reason, asks before anything that takes coins or items for
+ * good, and changes nothing by being looked at.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,9 +14,7 @@ import type { Progress } from "~/app/services/game/types";
 import { newEconomy } from "~/app/services/game/economy/state";
 import { fundsOf } from "~/app/services/game/economy/state";
 import { createPart } from "~/app/services/game/items";
-import { makeSetPiece } from "~/app/services/game/loot";
 import { SPECIES } from "~/app/services/game/types";
-import { WEAPON_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 import { pieceNamed } from "~/app/test/named";
 import { undrawn } from "~/resources/art/pixel-font";
@@ -27,11 +25,10 @@ import itemsEs from "~/resources/locales/items/es";
 
 import { translatorFor } from "../language";
 
-import type { Dealing, Desk, Step } from "./dealing";
+import type { Dealing, Desk } from "./dealing";
 
 import { bankDesks } from "./bank-desk";
 import { letterText, newsText, noticeText } from "./news";
-import { newDrafts, workshopDesks } from "./workshop-desk";
 
 const SEED = 7;
 
@@ -45,11 +42,6 @@ function bank(patron: Progress, language: "en" | "es" = "en"): Desk[] {
 	return bankDesks({ t: translatorFor(language), seed: SEED, patron });
 }
 
-/** Everything the workshop offers a playthrough. */
-function workshop(patron: Progress, step: Step | null = null, drafts = newDrafts(patron)): Desk[] {
-	return workshopDesks({ t: translatorFor("en"), seed: SEED, patron }, drafts, step);
-}
-
 /** One offer of some parts, by its id. */
 function find(desks: Desk[], id: string): Dealing | undefined {
 	return desks.flatMap(({ offers }) => offers).find((offer) => offer.id === id);
@@ -57,7 +49,7 @@ function find(desks: Desk[], id: string): Dealing | undefined {
 
 /** Does an offer, answering why it was refused. */
 function run(offer: Dealing | undefined, patron: Progress): string | null {
-	if (offer?.action.kind !== "do") throw new Error("There is no such deal");
+	if (offer === undefined) throw new Error("There is no such deal");
 	return offer.action.run(patron);
 }
 
@@ -78,7 +70,6 @@ describe("the bank", () => {
 		let progress = busyProgress();
 		let before = structuredClone(progress);
 		bank(progress);
-		workshop(progress);
 		expect(progress).toEqual(before);
 	});
 
@@ -94,7 +85,7 @@ describe("the bank", () => {
 	test("asks before selling, paying, borrowing and moving, and not before saving", () => {
 		for (let { id, offers } of bank(busyProgress())) {
 			for (let { action } of offers) {
-				expect(action.kind === "do" && action.ask !== undefined).toBe(id !== "savings");
+				expect(action.ask !== undefined).toBe(id !== "savings");
 			}
 		}
 	});
@@ -199,83 +190,6 @@ describe("the bank", () => {
 	});
 });
 
-describe("the workshop", () => {
-	test("orders the piece as it is prepared, for its price and the parts of the bag and the chest", () => {
-		let progress = progressWith({ coins: 90_000 });
-		progress.bag.items.push(createPart("bone", 1));
-		progress.chest.items.push(createPart("bone", 5));
-		let offer = find(workshop(progress), "order");
-		expect(offer?.reason).toBeNull();
-		expect(run(offer, progress)).toBeNull();
-		expect(progress.coins).toBe(90_000 - offer!.price!);
-		expect(progress.bag.items).toEqual([]);
-		expect(progress.chest.items).toEqual([createPart("bone", 3)]);
-		expect(progress.economy.artisans.smith.order).not.toBeNull();
-	});
-
-	test("forges the weapon of Tiamat again for whoever has it, also while it makes another piece", () => {
-		let progress = progressWith({ coins: 90_000 });
-		progress.bag.items.push(createPart("bone", 3));
-		expect(find(workshop(progress), "open:reforge")).toBeUndefined();
-		progress.bag.items.push(makeSetPiece(SEED, "tiamat-hand", 8, "long-sword"));
-		run(find(workshop(progress), "order"), progress);
-		expect(find(workshop(progress), "open:reforge")).toBeDefined();
-		let kinds = workshop(progress, "reforge").flatMap(({ offers }) => offers);
-		expect(kinds).toHaveLength(WEAPON_KINDS.length - 1);
-		let before = progress.coins;
-		let offer = find(workshop(progress, "reforge"), "reforge:bow");
-		expect(offer?.reason).toBeNull();
-		expect(run(offer, progress)).toBeNull();
-		expect(progress.coins).toBe(before - offer!.price!);
-		expect(progress.bag.items).toMatchObject([{ unique: "tiamat-hand", weapon: "bow" }]);
-	});
-
-	test("hands the piece over once it is ready, and keeps it while the bag is full", () => {
-		let progress = progressWith({ coins: 90_000 });
-		progress.bag.items.push(createPart("bone", 3));
-		run(find(workshop(progress), "order"), progress);
-		expect(run(find(workshop(progress), "collect"), progress)).toBe("unfinished");
-		progress.day = progress.economy.artisans.smith.order!.ready;
-		let full = structuredClone(progress);
-		full.bag.items = Array.from({ length: 200 }, () => createPart("hide"));
-		expect(run(find(workshop(full), "collect"), full)).toBe("full");
-		expect(full.economy.artisans.smith.order).not.toBeNull();
-		expect(run(find(workshop(progress), "collect"), progress)).toBeNull();
-		expect(progress.bag.items).toMatchObject([{ type: "weapon", weapon: "long-sword" }]);
-	});
-
-	test("shows in every list what the whole commission would cost, and never lets go over two properties", () => {
-		let progress = progressWith();
-		let drafts = newDrafts(progress);
-		for (let step of ["type", "material", "floor", "properties"] as const) {
-			for (let { action, price } of workshop(progress, step).flatMap(({ offers }) => offers)) {
-				expect(action.kind).toBe("pick");
-				expect(price).toBeGreaterThan(0);
-			}
-		}
-		drafts.smith = { ...drafts.smith, properties: 3, chosen: ["burn", "slow"] };
-		let effects = workshop(progress, "chosen", drafts)[0]!.offers;
-		expect(effects.filter(({ reason }) => reason === null).map(({ id }) => id)).toEqual([
-			"pick:burn",
-			"pick:slow",
-		]);
-	});
-
-	test("keeps only what another piece can have too", () => {
-		let progress = progressWith();
-		let drafts = newDrafts(progress);
-		drafts.smith = {
-			...drafts.smith,
-			piece: { type: "weapon", weapon: "bow" },
-			material: "wood",
-			properties: 1,
-			chosen: ["bounce"],
-		};
-		let offer = find(workshop(progress, "type", drafts), "pick:spear");
-		expect(offer?.action).toMatchObject({ draft: { material: "iron", chosen: [] } });
-	});
-});
-
 describe("the texts", () => {
 	test.each(SPECIES)("the news about a %s read well in both languages", (species) => {
 		for (let language of ["en", "es"] as const) {
@@ -347,7 +261,6 @@ describe("the texts", () => {
 		expect(noticeText(t, { kind: "paid", loan: "home", coins: 50, left: 0 })).toContain("último");
 		expect(noticeText(t, { kind: "paid", loan: "home", coins: 50, left: 70 })).toContain("70");
 		expect(noticeText(t, { kind: "missed", loan: "home", coins: 60, missed: 1 })).toContain("60");
-		expect(noticeText(t, { kind: "ready", artisan: "jeweler" })).toContain("Anselmo");
 	});
 
 	test("can all be written with the game's letters", () => {

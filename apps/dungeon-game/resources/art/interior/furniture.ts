@@ -1,5 +1,5 @@
 /**
- * The furniture of the better homes, the bank and the workshop, on one sheet with the pieces of the
+ * The furniture of the better homes and the bank, on one sheet with the pieces of the
  * buildings that already trade and with the ones of the character's first room.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -129,55 +129,6 @@ function drawCoins(): Sketch {
 	return sketch;
 }
 
-/** A bench with a vise, a plan and a piece half made. */
-function drawWorkbench(): Sketch {
-	let sketch = new Sketch(TILE * 2, TILE * 3);
-	for (let left of [8, 80]) beam(sketch, left, 34, 8, 26);
-	beam(sketch, 12, 48, 72, 5);
-	beam(sketch, 3, 16, 90, 14);
-	sketch.fill(3, 30, 90, 6, "G").fill(3, 30, 90, 1, "H");
-	sketch.fill(12, 18, 24, 10, "P").fill(12, 18, 24, 1, "N");
-	for (let [x, y, width, height] of [
-		[16, 21, 14, 1],
-		[16, 21, 1, 5],
-		[29, 21, 1, 5],
-		[20, 24, 7, 1],
-	] as const) {
-		sketch.fill(x, y, width, height, "N");
-	}
-	sketch
-		.fill(44, 14, 18, 11, "7")
-		.fill(44, 14, 18, 2, "6")
-		.fill(47, 11, 12, 4, "7")
-		.fill(47, 11, 12, 1, "g")
-		.fill(51, 17, 4, 5, "v");
-	sketch
-		.fill(74, 12, 14, 7, "8")
-		.fill(74, 12, 14, 2, "7")
-		.fill(78, 19, 6, 9, "8")
-		.fill(86, 21, 5, 2, "6");
-	sketch.fill(65, 24, 7, 2, "D").fill(68, 19, 2, 5, "D");
-	return ground(outline(sketch), 48, 60, 45, 4);
-}
-
-/** Tools that hang on the wall: a hammer, a saw, tongs and a square. */
-function drawTools(): Sketch {
-	let sketch = new Sketch(TILE, TILE * 3);
-	beam(sketch, 2, 3, 92, 4);
-	sketch.fill(9, 7, 13, 6, "7").fill(9, 7, 13, 1, "g").fill(14, 13, 3, 16, "E");
-	sketch.each((x, y) => {
-		if (x > 28 && x < 52 && y > 8 && y < 17 - (x - 28) * 0.14) return y === 9 ? "g" : "6";
-		return x > 28 && x < 50 && y === Math.floor(17 - (x - 28) * 0.14) && x % 2 === 0 ? "6" : null;
-	});
-	sketch.fill(52, 7, 6, 12, "F").fill(54, 10, 2, 5, ".");
-	for (let step = 0; step < 20; step++) {
-		let away = Math.round(Math.sin((step / 19) * Math.PI) * 3);
-		sketch.fill(66 - away, 8 + step, 2, 1, "7").fill(69 + away, 8 + step, 2, 1, "6");
-	}
-	sketch.fill(79, 8, 3, 19, "v").fill(79, 24, 13, 3, "v").fill(79, 8, 1, 19, "u");
-	return outline(sketch);
-}
-
 /** Armor half made on its stand. */
 function drawArmorStand(): Sketch {
 	let sketch = new Sketch(TILE * 2, TILE);
@@ -254,31 +205,6 @@ function drawPot(): string[] {
 	return outline(sketch).tile();
 }
 
-/** A loom with cloth on it. */
-function drawLoom(): Sketch {
-	let sketch = new Sketch(TILE * 3, TILE * 2);
-	sketch.fill(12, 16, 40, 62, "B");
-	sketch.each((x, y) => {
-		if (x < 12 || x > 51 || y < 16 || y > 77) return null;
-		if (y < 46) return x % 3 === 0 ? "C" : "A";
-		let step = (Math.abs(((x - 12) % 12) - 6) + (y % 12)) % 12;
-		return band(
-			step,
-			[
-				[3, "u"],
-				[7, "2"],
-			],
-			"3",
-		);
-	});
-	beam(sketch, 6, 8, 52, 7);
-	beam(sketch, 6, 76, 52, 7);
-	beam(sketch, 6, 8, 6, 82);
-	beam(sketch, 52, 8, 6, 82);
-	beam(sketch, 4, 43, 56, 4);
-	return ground(outline(sketch), 32, 90, 28, 4);
-}
-
 /** A drawing of another module as pieces of the sheet. */
 function asKit(name: string, { grid, palette }: Drawing): Kit {
 	let sketch = new Sketch(grid.length, grid[0]!.length).stamp(grid, 0, 0);
@@ -292,10 +218,7 @@ const PIECES: TileSet = {
 	...drawGrille(false).cut("grille"),
 	...drawGrille(true).cut("grille-open"),
 	...drawCoins().cut("coins"),
-	...drawWorkbench().cut("workbench"),
-	...drawTools().cut("tools"),
 	...drawArmorStand().cut("armor-stand"),
-	...drawLoom().cut("loom"),
 	...drawBarberChair().cut("barber-chair"),
 	...drawMirror().cut("mirror"),
 	stew: drawPot(),

@@ -1,6 +1,5 @@
 /**
- * The equipment a cheat makes: a piece to measure, as an artisan would work it, or one with a name, as the
- * dungeon gives it. What can be asked for comes from the same lists, so whatever joins them can be made.
+ * The equipment a cheat makes: a piece to measure, or one with a name, as the dungeon gives it. What can be asked for comes from the same lists, so whatever joins them can be made.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,7 +13,7 @@ import type { KindOfPiece, Shape } from "../loot";
 import type { Equipment, Material, Rarity, UniqueId } from "../types";
 
 import { LOOT, RARITY } from "../balance";
-import { MADE, makeOrder } from "../economy/artisans";
+import { MADE, makeOrder } from "../economy/orders";
 import { weaponOfGod } from "../gifts";
 import { UNIQUE_PIECES } from "../items";
 import { effectsFor, kindOf, makeNamed, materialsFor, materialWeights } from "../loot";

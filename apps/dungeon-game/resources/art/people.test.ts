@@ -19,8 +19,8 @@ import {
 	personPalette,
 } from "./people";
 
-test("the town has six neighbors, twenty-one adventurers, four keepers and a carrier", () => {
-	expect(PERSON_IDS.filter((id) => id.startsWith("neighbor-"))).toHaveLength(6);
+test("the town has eight neighbors, twenty-one adventurers, four keepers and a carrier", () => {
+	expect(PERSON_IDS.filter((id) => id.startsWith("neighbor-"))).toHaveLength(8);
 	expect(PERSON_IDS.filter((id) => id.startsWith("adventurer-"))).toHaveLength(21);
 	expect(PERSON_IDS.filter((id) => id.startsWith("keeper-"))).toHaveLength(4);
 	expect(PERSON_IDS).toContain("carrier");

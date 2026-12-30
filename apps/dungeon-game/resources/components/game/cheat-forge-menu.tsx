@@ -17,7 +17,7 @@ import type { EffectId, Equipment, Gear, Material, Rarity } from "~/app/services
 import type { ForgeGroup, ForgePart } from "~/app/services/play/cheat-forge";
 import type { Drawing } from "~/resources/art/item";
 
-import { rarityOf } from "~/app/services/game/economy/artisans";
+import { rarityOf } from "~/app/services/game/economy/orders";
 import { FORGE_PARTS } from "~/app/services/play/cheat-forge";
 import { iconFor } from "~/app/services/play/items";
 import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";

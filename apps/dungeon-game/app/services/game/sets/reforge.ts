@@ -13,9 +13,10 @@ import { failure, success } from "@sdxc/result";
 import type { Hand, Progress, WeaponItem, WeaponKind } from "../types";
 
 import { askedFrom, expeditions } from "../economy/expedition";
-import { EconomyError, keep, spend } from "../economy/state";
-import { displacedBy, gearWith, ItemError, roomIn } from "../inventory";
+import { keep, spend } from "../economy/state";
+import { displacedBy, gearWith, roomIn } from "../inventory";
 import { slotsOf } from "../items";
+import { TradeError } from "../trade";
 
 import { REFORGE } from "./balance";
 import { pieceIn, QUEEN_SET } from "./kinds";
@@ -46,18 +47,15 @@ export function reforgePrice({ deepest, reputation }: Progress): number {
  * Forges the weapon of Tiamat again into another kind, where it is. One that is held stays in use, and what no longer
  * fits beside it goes to the bag. Fails with `nothing` without it or for the kind it is, `full` and `no-coins`.
  */
-export function reforge(
-	progress: Progress,
-	weapon: WeaponKind,
-): Result<Fang, EconomyError | ItemError> {
+export function reforge(progress: Progress, weapon: WeaponKind): Result<Fang, TradeError> {
 	let fang = fangOf(progress);
-	if (fang === null || fang.weapon === weapon) return failure(new EconomyError("nothing"));
+	if (fang === null || fang.weapon === weapon) return failure(new TradeError("nothing"));
 	let forged: Fang = { ...fang, weapon };
 	let { gear } = progress;
 	let hand = HANDS.find((one) => gear[one]?.id === fang.id);
 	let paid = spend(progress, reforgePrice(progress));
 	if (hand === undefined) {
-		if (paid === null) return failure(new EconomyError("no-coins"));
+		if (paid === null) return failure(new TradeError("no-coins"));
 		for (let store of ["bag", "chest"] as const) {
 			let items = progress[store].items.map((item) => (item.id === fang.id ? forged : item));
 			progress[store] = { ...progress[store], items } as Progress["bag"] & Progress["chest"];
@@ -66,8 +64,8 @@ export function reforge(
 		let into = slotsOf(forged).includes(hand) ? hand : slotsOf(forged)[0]!;
 		let free = { ...gear, [hand]: null };
 		let off = displacedBy(free, forged, into).map((slot) => free[slot]!);
-		if (off.length > roomIn(progress, "bag")) return failure(new ItemError("full"));
-		if (paid === null) return failure(new EconomyError("no-coins"));
+		if (off.length > roomIn(progress, "bag")) return failure(new TradeError("full"));
+		if (paid === null) return failure(new TradeError("no-coins"));
 		progress.gear = gearWith(free, forged, into);
 		progress.bag.items.push(...off);
 	}

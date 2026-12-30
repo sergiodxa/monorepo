@@ -92,11 +92,11 @@ There are others, even harder to find.
 
 ## What you bring home
 
-| Item              | What it is for       | Who wants it                         |
-| ----------------- | -------------------- | ------------------------------------ |
-| [[Crystals]]      | Coins, and some jobs | [[The Guild]]                        |
-| [[Monster parts]] | Orders               | The [[Workshop]], or [[Nina's shop]] |
-| Coins             | Everything else      | Everybody                            |
+| Item              | What it is for       | Who wants it    |
+| ----------------- | -------------------- | --------------- |
+| [[Crystals]]      | Coins, and some jobs | [[The Guild]]   |
+| [[Monster parts]] | Orders               | [[Nina's shop]] |
+| Coins             | Everything else      | Everybody       |
 
 Parts come in five kinds: bones, hides, fangs, wings and ears.
 

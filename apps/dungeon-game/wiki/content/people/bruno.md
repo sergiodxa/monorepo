@@ -6,7 +6,7 @@ infobox:
     - { src: /images/items/person-keeper-smith.png, alt: Bruno, caption: Bruno }
   groups:
     - rows:
-        - { label: "Where", value: "[[Bruno's smithy|The smithy]] and the [[Workshop]]" }
+        - { label: "Where", value: "[[Bruno's smithy|The smithy]]" }
         - { label: "What for", value: "Mending, arms and armor" }
 ---
 
@@ -26,12 +26,6 @@ Bruno works the metal of the town, and can tell how your trip went by looking at
 - **Explains** the [[Gems]], the first time you bring one.
 
 If you lost a bag, look at the counter: something that was in it can be for sale there.
-
-## At the workshop
-
-Bruno makes weapons to order, for coins and [[Monster parts]]. The more you order, the more [[Properties]] Bruno can put in one, and the cheaper the next one is.
-
-> {{name economy.keepers.smith.greeting}}
 
 ## What changes
 

@@ -169,7 +169,6 @@ export default {
 		smith: "Herrería",
 		shop: "Tienda",
 		bank: "Banco",
-		workshop: "Taller",
 		"house-1": "Cocina",
 		"house-5": "Barbería",
 		dungeon: "Dungeon",
@@ -205,7 +204,6 @@ export default {
 		counter: "Hablar con {$name}",
 		kitchen: "Preguntar qué hay de comer",
 		barber: "Sentarse a que te corten el pelo",
-		artisans: "Hablar con los artesanos",
 	},
 	notices: {
 		update: "Hay una versión nueva del juego. Podés actualizar desde la pantalla de título.",
@@ -283,6 +281,19 @@ export default {
 				"Si te caés antes de rezar, lo aprendido se pierde. La paciencia también, pero esa vuelve.",
 			third: "En casa le dejo flores a Týr. Es de piedra, pero juraría que una vez sonrió.",
 		},
+		"neighbor-7": {
+			name: "Celina",
+			first: "Parate bien. Te estoy midiendo, no saludando.",
+			second: "Hice armaduras treinta años. La tuya cuelga del hombro equivocado. No, del otro.",
+			third:
+				"Bruno la arregla antes de que se rompa, y después también. Antes sale menos. Medí las dos cosas.",
+		},
+		"neighbor-8": {
+			name: "Anselmo",
+			first: "Miralo a la luz. Ahora respirá. Así se mira un anillo.",
+			second: "Cerré el taller. Las manos se me siguen despertando temprano. Les doy un té.",
+			third: "Lo chiquito lleva tiempo. Por eso es chiquito.",
+		},
 		"adventurer-1": {
 			name: "Ragnar",
 			first: "Yo llegué al piso nueve. Bueno, al tres. Pero lo conté tres veces.",
@@ -350,6 +361,7 @@ export default {
 				repaired: "Listo. Tratá de que no te peguen justo ahí.",
 				bought: "Te queda bien. A ver si esta vez vuelve en una sola pieza.",
 				painted: "Quedó linda. A los esqueletos les da igual, pero a mí no.",
+				reforged: "Nunca tuve escamas así en el yunque.",
 				used: "Llevala. Tiene sus años, pero todavía cumple.",
 				refused: "Mirá que la forja no se paga sola.",
 				sold: "Esto lo puedo fundir. Tomá.",
@@ -403,6 +415,7 @@ export default {
 			jobs: "Trabajos",
 			repair: "Arreglar",
 			paint: "Pintura",
+			reforge: "Reforjar",
 			buy: "Comprar",
 			sale: "Vender",
 			belt: "Cinturón",
@@ -430,6 +443,11 @@ export default {
 			usedNote: "Nadie baja sin equipo. Esto lo pone la casa.",
 			paint: "Pintar la armadura",
 			paintNote: "Solo cambia el color.",
+			reforgeNote: "Toma la forma de cualquier otra arma y conserva todo lo demás.",
+			askReforge: "¿Reforjarla?",
+			askReforgeNote:
+				"Se convierte en: {$name}, por {$price} monedas. La podés volver a cambiar cuando quieras.",
+			reforge: "Reforjar",
 			potion: "Poción",
 			potionNote: "Cura una herida.",
 			mana: "Poción de maná",

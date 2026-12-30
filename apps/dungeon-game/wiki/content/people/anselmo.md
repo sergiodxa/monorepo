@@ -1,27 +1,24 @@
 ---
 title: Anselmo
-icon: /images/items/person-jeweler.png
+icon: /images/items/person-neighbor-8.png
 infobox:
+  images:
+    - { src: /images/items/person-neighbor-8.png, alt: Anselmo, caption: Anselmo }
   groups:
     - rows:
-        - { label: "Where", value: "[[Workshop]]" }
-        - { label: "What for", value: "Rings and amulets to order" }
+        - { label: "Where", value: "North of your first room" }
+        - { label: "What for", value: "Conversation" }
 ---
 
-Anselmo makes the rings and the amulets of the [[Workshop]], very slowly and with great care.
+Anselmo made rings and amulets, very slowly and with great care. The workshop is closed now, but Anselmo still looks at everything against the light.
 
-> {{name economy.keepers.jeweler.greeting}}
+> {{name people.neighbor-8.first}}
 >
-> {{name economy.keepers.jeweler.ordered}}
+> {{name people.neighbor-8.second}}
 
-## What Anselmo makes
+Anselmo has a few things left to ask you for, all of them small. See [[Jobs and favors]].
 
-A ring or an amulet: see [[Rings and amulets]]. It has no material, and always has at least one property. You choose the piece, the floor it is for and up to {{economy.COMMISSION.chosen}} of its [[Properties]], and pay with coins and [[Monster parts]]. Every piece takes wings, whatever properties it has.
+## What to learn from Anselmo
 
-Anselmo takes one order at a time, and needs {{economy.COMMISSION.days.base}} days, and one more for each property. A notice tells you when it is ready.
-
-> {{name economy.keepers.jeweler.ready}}
-
-## What changes
-
-Anselmo learns only from what you order: more orders, more properties in one piece. Each order also makes the next one cheaper. Since they never wear out, a good one is worth waiting for. The numbers are in [[Workshop]].
+- Rings and amulets never wear out, so a good one is worth waiting for: see [[Rings and amulets]].
+- [[Nina's shop|Nina]] sells some today.

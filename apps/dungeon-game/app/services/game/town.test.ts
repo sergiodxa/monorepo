@@ -583,7 +583,7 @@ describe("doors", () => {
 		expect(game).toMatchObject({ place: "interior", building: id, weaponsAway: true });
 	});
 
-	test.each(["house-1", "inn", "house-5"] as const)("the one of %s is closed", (id) => {
+	test.each(["house-1", "inn", "workshop", "house-5"] as const)("the one of %s is closed", (id) => {
 		let game = goOut();
 		game.people = [];
 		Object.assign(game.hero, doorstep(game, id));

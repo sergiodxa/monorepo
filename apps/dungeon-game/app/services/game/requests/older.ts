@@ -9,18 +9,11 @@
 import type { FoeSpecies, Progress } from "../types";
 
 import { partOf } from "../loot";
+import { isLoose } from "../older";
 import { speciesIn } from "../stirring";
 import { SPECIES } from "../types";
 
 import type { Request, RequestLog, SavedGoal, SavedRequestLog } from "./state";
-
-/** Any object of a save that has not been checked yet. */
-type Loose = Record<string, unknown>;
-
-/** Whether something is an object, whose fields can be looked at. */
-function isLoose(value: unknown): value is Loose {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * Counts the parts already held for the requests under way that ask for them, before anything is checked. `held` has

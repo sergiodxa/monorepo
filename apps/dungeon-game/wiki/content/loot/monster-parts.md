@@ -11,7 +11,7 @@ aliases:
 icon: /images/items/bone.png
 ---
 
-Pieces of the enemies you beat. [[Nina's shop|Nina]] buys them, but they are worth more at the [[Workshop]], where the artisans need them for every order.
+Pieces of the enemies you beat. [[Nina's shop|Nina]] buys them.
 
 <sortable>
 

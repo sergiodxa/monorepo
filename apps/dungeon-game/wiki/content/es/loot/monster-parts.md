@@ -11,7 +11,7 @@ aliases:
 icon: /images/items/bone.png
 ---
 
-Pedazos de los enemigos que vencés. [[La tienda de Nina|Nina]] los compra, pero valen más en [[El taller]], donde los artesanos los necesitan para cada encargo.
+Pedazos de los enemigos que vencés. [[La tienda de Nina|Nina]] los compra.
 
 <sortable>
 

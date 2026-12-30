@@ -314,8 +314,6 @@ namespace TradeMenu {
 		isInside: boolean;
 		/** What is marked to be sold. */
 		marks: ReadonlySet<string>;
-		/** Whether the part is on one of its own lists, which has a way back of its own. */
-		hasStep?: boolean;
 		/** The color being tried on the armor and how it looks, in the part that paints. */
 		paint?: { value: Dye | null; pictures: HeroPictures | null };
 	}
@@ -327,7 +325,7 @@ namespace TradeMenu {
  */
 export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 	return () => {
-		let { coins, crystals, face, hasStep = false, id, isInside, keeper, marks } = handle.props;
+		let { coins, crystals, face, id, isInside, keeper, marks } = handle.props;
 		let { paint, says, section, sections, standing, t, voice = "person" } = handle.props;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
 		let { isGrid = false, isSale = false, offers } = open;
@@ -340,7 +338,6 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 						"--shown-bar": isInside ? "none" : "block",
 						"--shown-head": isInside ? "flex" : "none",
 						"--shown-part": isInside || direct !== undefined ? "block" : "none",
-						"--shown-top": hasStep ? "flex" : "none",
 						"--picture": px(offers.some(({ foe }) => foe !== undefined) ? PICTURE : 16),
 						"--room-wide": roomFor(sections, {
 							around: px(CARD.menu + DETAIL.wide),
@@ -486,7 +483,7 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 									<div
 										data-back
 										mix={css({
-											display: "var(--shown-top)",
+											display: "none",
 											flex: "none",
 											alignItems: "center",
 											justifyContent: "space-between",

@@ -302,7 +302,7 @@ The pieces you already have stay as they are.
 
 - A door in the last room of floor 89, for whoever brings down [[Fafnir]] there. It has five seals, and behind it waits [[Tiamat]], the strongest monster of the game, with a fight, a lair and music of her own.
 - She leaves a [[Set of Tiamat|set]] of five pieces, the only one with a weapon, and you choose which one she leaves by the order you fight in.
-- The [[Workshop]] forges that weapon again into any other kind, as often as you want.
+- The workshop forges that weapon again into any other kind, as often as you want.
 - The map and the small map mark with a circle the sanctuary of each element you have been in. The ones you knew from before show too. See [[Lords of the elements]].
 - A [[Cheats|cheat]] that opens the passages of every floor.
 
@@ -789,7 +789,7 @@ The pieces you already have stay as they are.
 - Eight kinds of weapon, six places for equipment and a magic [[Bags|bag]] for your loot.
 - [[Levels]], [[Skills|skills]] and a mission from your god to reach each level.
 - [[Casting spells|Spells]] learned from [[Grimoires|grimoires]].
-- [[The Guild]] and its jobs, [[The bank]], the [[Workshop|workshop]], homes to buy and [[Outbreaks|outbreaks]].
+- [[The Guild]] and its jobs, [[The bank]], the workshop, homes to buy and [[Outbreaks|outbreaks]].
 - You can play with a single life: see [[Ways to play]].
 - Doors and stairs work by walking into them.
 - Music for each place and for fights.

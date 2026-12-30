@@ -43,6 +43,9 @@ export default {
 			"neighbor-5": "Sentate y comé algo. Con la panza llena se duerme mejor.",
 			"neighbor-6":
 				"Puse flores en las mesas. No son para comer. Ya tuve que explicarlo dos veces.",
+			"neighbor-7":
+				"Yo no bailo. Cuento quién baila. Falta una persona, y tengo enfrente a quien falta.",
+			"neighbor-8": "El primer brindis siempre es muy apurado. Yo espero el tercero.",
 		},
 		/** What each person says they brought, because the character helped them. */
 		brings: {
@@ -53,6 +56,10 @@ export default {
 			"neighbor-4": "Hice guiso. De noche, sin que nadie me acompañara. Es tu culpa, un poco.",
 			"neighbor-5": "Este guiso es para vos, por lo que hiciste. Repetí, que hay más.",
 			"neighbor-6": "Traje una torta con flores. Estas sí se comen. Te las debía.",
+			"neighbor-7":
+				"La torta la hice a medida. Una porción para cada uno, y la tuya es un dedo más ancha.",
+			"neighbor-8":
+				"Traje masitas muy chiquitas. Me llevaron toda la noche. Comelas despacio, son por tu ayuda.",
 			"adventurer-1":
 				"Traje un asado que cacé en el piso nueve. Bueno, lo compré. Pero es por vos.",
 			"adventurer-2": "Marqué en el mapa tu lugar en la mesa. Está justo frente a la torta.",
@@ -245,6 +252,20 @@ export default {
 			together:
 				"Hay flores que solo crecen al lado de otras. Me acordé de ustedes, en el piso {$floor}.",
 			quick: "Lo del piso {$floor} fue un relámpago. Yo estaba regando, y todavía me quedaba agua.",
+		},
+		"neighbor-7": {
+			barely: "Volviste del piso {$floor} por un dedo. Yo sé de dedos. Ese era finito.",
+			unhurt: "Ni un rasguño, en el piso {$floor}. Te busqué uno. Busqué dos veces.",
+			together: "En el piso {$floor} eran varios, y no sobraba nadie. Eso es difícil de cortar.",
+			quick: "El piso {$floor}, de un solo tijeretazo. La tela también se corta así.",
+		},
+		"neighbor-8": {
+			barely:
+				"En el piso {$floor} colgabas de un hilo muy fino. Hay hilos finos muy buenos. Pero no te apoyes.",
+			unhurt: "El piso {$floor}, sin una sola marca. A ver, a la luz. Sí. Ni una.",
+			together: "Una piedra brilla más al lado de otra. Ustedes también, en el piso {$floor}.",
+			quick:
+				"¿El piso {$floor}, tan rápido? Yo todavía me estaría poniendo los anteojos. Buen trabajo, igual.",
 		},
 	},
 	/** What some people say after the character fell: advice that holds in the game, or something of their own. */

@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Game } from "../engine";
 
 import { inStreets, talkTo, useAt } from "../../../test/streets";
+import { NEIGHBORS } from "../bestiary/state";
 import { isSolid, TILE } from "../floor";
 import { hasNews, noticesToday, readNotices } from "../notices";
 import { newProgress } from "../start";
@@ -77,7 +78,7 @@ describe("the square", () => {
 		let game = inStreets({ day: 12 });
 		let near = game.people.filter(({ x, y }) => Math.hypot(x - 31 * TILE, y - 19 * TILE) < 160);
 		let neighbors = near.filter(({ id }) => id.startsWith("neighbor-"));
-		expect(neighbors).toHaveLength(6);
+		expect(neighbors).toHaveLength(NEIGHBORS.length);
 	});
 });
 

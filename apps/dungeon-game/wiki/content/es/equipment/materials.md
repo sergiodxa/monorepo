@@ -36,4 +36,4 @@ A medida que bajás, los mejores materiales ocupan el lugar de los demás. Así 
 
 Los arcos, las hondas, el cesto, los [[Báculo|báculos]], los [[Cetro|cetros]] y los [[Objetos de mago]] nunca son de hierro, así que entre ellos el acero y el oricalco son más comunes. La herrería muestra piezas nuevas cada día, hechas para tu piso más hondo con la misma regla.
 
-En el pueblo todavía podés comprar los primeros materiales. [[El taller]] también los trabaja.
+En el pueblo todavía podés comprar los primeros materiales.
