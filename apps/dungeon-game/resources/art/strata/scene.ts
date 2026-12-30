@@ -156,9 +156,9 @@ const NAMED: Readonly<Partial<Record<FragmentId, PersonId>>> = {
 };
 
 /** Everybody who waits in a room. In a city they stand in front of the doors, at the very spot of their service. */
-function residentsOf({ fixtures, kind: room }: RoomWorld): Resident[] {
+function residentsOf({ fixtures, kind: room, stratum }: RoomWorld): Resident[] {
 	let told = 0;
-	let { keepers } = safeZoneWith(fixtures);
+	let { keepers } = safeZoneWith({ fixtures, stratum });
 	return fixtures.flatMap(({ fragment, kind, x, y }): Resident[] => {
 		if (kind === "teller") {
 			let named = fragment === undefined ? undefined : NAMED[fragment];
@@ -221,7 +221,7 @@ export function layWorld(
 			place.seed + place.floor,
 		);
 	} else if (world.kind === "safe") {
-		let zone = safeZoneWith(world.fixtures);
+		let zone = safeZoneWith(world);
 		refuge = laySafeZone(zone, hasOwnFire(room.tiles, zone));
 	} else if (world.kind === "hall") {
 		refuge = layHall(room.tiles[0]!.length);

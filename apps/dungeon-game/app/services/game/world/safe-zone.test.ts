@@ -26,15 +26,23 @@ import { REACH } from "../reach";
 import { readSave, SAVE_VERSION } from "../save";
 
 import type { MaybeWorld } from "./geometry";
+import type { SafeZone } from "./places";
 
+import { CAMPS } from "./camps";
 import { newWorld, oldWorld, settleWorld } from "./memory";
-import { safeZoneOn, safeZoneWith } from "./places";
+import { layOutSafeZone, safeZoneOn, safeZoneWith } from "./places";
 import { beatGuardian } from "./story";
 
 const SEEDS = Array.from({ length: 40 }, (_, index) => index * 977 + 1);
 
 /** Two floors with a safe zone in each stratum, and some of the Abyss. */
 const FLOORS = [5, 10, 20, 25, 35, 40, 50, 55, 65, 70, 80, 85, 95, 100] as const;
+
+/** Every kind of place with a refuge of its own. */
+const STRATA_AND_ABYSS = Object.keys(CAMPS) as (keyof typeof CAMPS)[];
+
+/** The memory of a playthrough that just began. */
+const FRESH = newWorld({ seed: 1, run: "run-1" });
 
 /** The row the side doors open on, which stays clear behind what is in the near corners. */
 const AISLE = 7;
@@ -66,6 +74,11 @@ const ZONES: ReadonlyArray<{
 		first(75, beatGuardian(fresh, 9).world),
 	];
 });
+
+/** The refuge the seed made in a room. */
+function zoneOf(seed: number, floor: number, { world }: MaybeWorld): SafeZone {
+	return safeZoneOn(seed, floor, world!.stratum);
+}
 
 /** The places of a room somebody can walk to from where the stairs leave them. */
 function reachedIn(room: MaybeWorld): Vector[] {
@@ -101,7 +114,9 @@ function closest(points: ReadonlyArray<Vector>, { x, y }: Vector): number {
 describe("the refuge", () => {
 	test("is there in its two shapes, with every combination of doors and with its shrine", () => {
 		expect(ZONES.every(({ room }) => room.world?.kind === "safe")).toBe(true);
-		let sides = new Set(ZONES.map(({ floor, seed }) => safeZoneOn(seed, floor).fire.x < 160));
+		let sides = new Set(
+			ZONES.map(({ floor, room, seed }) => zoneOf(seed, floor, room).fire.x < 160),
+		);
 		let doors = new Set(ZONES.map(({ room }) => Object.keys(room.doors).sort().join()));
 		let withShrine = ZONES.filter(({ room }) =>
 			room.world!.fixtures.some(({ kind }) => kind === "shrine"),
@@ -120,6 +135,32 @@ describe("the refuge", () => {
 			expect(doors, some).toContain(some);
 		}
 		expect(withShrine.length).toBeGreaterThan(0);
+	});
+
+	test("has a plan of its own in each stratum, all of them with the same services", () => {
+		let plans = STRATA_AND_ABYSS.map((id) => layOutSafeZone(id, false));
+		let places = plans.map(({ spots }) => JSON.stringify(spots));
+
+		expect(new Set(places).size).toBe(STRATA_AND_ABYSS.length);
+		for (let { keepers } of plans) {
+			expect(Object.keys(keepers).sort()).toEqual([
+				"banker",
+				"carrier",
+				"merchant",
+				"repairer",
+				"shelter",
+			]);
+		}
+		let strata = [5, 40, 55].map((floor) => createFloor(1, { floor, world: FRESH })[0]!.world!);
+		expect(new Set(strata.map(({ stratum }) => stratum)).size).toBe(3);
+	});
+
+	test("keeps the stairs and the shortcut where they always were", () => {
+		for (let { room } of ZONES) {
+			let stairs = room.fixtures.find(({ kind }) => kind === "stairs-up");
+			expect(stairs).toMatchObject({ x: 56, y: 76 });
+		}
+		expect(PASSAGE_IN.spot).toEqual({ x: 264, y: 54 });
 	});
 
 	test("leaves no floor closed in, and every service, door and stair within reach", () => {
@@ -168,7 +209,7 @@ describe("the refuge", () => {
 				if (used.some(({ y }) => y < service.y - TILE))
 					wrong.push(`${name}: behind ${service.kind}`);
 			}
-			for (let { from, row, to } of safeZoneOn(seed, floor).bases) {
+			for (let { from, row, to } of zoneOf(seed, floor, room).bases) {
 				if (row === AISLE + 1) continue;
 				let above = room.tiles[row - 1]!.slice(from, to + 1);
 				if (above.includes(".")) wrong.push(`${name}: free floor behind row ${row}`);
@@ -182,7 +223,7 @@ describe("the refuge", () => {
 		let wrong: string[] = [];
 		for (let { floor, reached, room, seed } of ZONES) {
 			let { landing, spot } = PASSAGE_IN;
-			let others = [...room.world!.fixtures, ...safeZoneOn(seed, floor).tellers];
+			let others = [...room.world!.fixtures, ...zoneOf(seed, floor, room).tellers];
 			let isClear =
 				closest(others, spot) > REACH.fixture && closest(others, landing) > REACH.fixture;
 			let isReached = [spot, landing].every((at) => fits(room, at) && closest(reached, at) < TILE);
@@ -194,7 +235,7 @@ describe("the refuge", () => {
 
 	test("is told by its fixtures as the seed made it", () => {
 		for (let { floor, room, seed } of ZONES) {
-			expect(safeZoneWith(room.world!.fixtures)).toEqual(safeZoneOn(seed, floor));
+			expect(safeZoneWith(room.world!)).toEqual(zoneOf(seed, floor, room));
 		}
 	});
 });
@@ -288,7 +329,7 @@ describe("a trip saved before the refuge was moved", () => {
 	test("keeps what lay under the new furniture where it can be picked up", async () => {
 		let game = new Game(1, { ...readyProgress(), god: "tyr", growth: growthAt(30), deepest: 5 });
 		game.travelTo(5);
-		let { fire } = safeZoneOn(1, 5);
+		let { fire } = zoneOf(1, 5, game.room);
 		let next = await openAt(game, { x: 160, y: 110 }, [fire]);
 
 		expect(next.room.crystals).toHaveLength(1);

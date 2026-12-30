@@ -203,37 +203,52 @@ function layStall(name: "stall" | "stall-travel", spot: Vector): Stand {
 		.stand();
 }
 
-/**
- * Lays out a safe zone as people settled in it: the counter of the bank and the forge against the far
- * wall, with their signs and tools on it, a stall in each of two corners and the tent by a fire in another.
- */
-export function laySafeZone({ barrel, fire, spots }: SafeZone, hasFire = true): RefugeLayout {
-	let { banker, carrier, merchant, repairer, shelter } = spots;
-	let desk = new Stack(rowOf(banker) - 1);
-	let middle = banker.x / UNITS;
+/** The counter of the bank with what is on it, by the spot it is used from, and its sign when a wall is behind it. */
+function layCounter({ x, y }: Vector): { counter: Stand; sign: Placement[] } {
+	let desk = new Stack(rowOf({ x, y }) - 1);
+	let middle = x / UNITS;
 	desk
 		.piece("counter-guild", middle - 1, desk.row - 1, 1, 2)
 		.piece("counter-guild", middle, desk.row - 1, 1, 2)
 		.put("scale", middle - 0.95, desk.row - 1.15)
 		.put("ledger", middle + 0.05, desk.row - 1.05);
+	let isByWall = desk.row === FAR_ROW;
+	let sign = isByWall ? new Stack(0).put("sign-bank", middle - 0.5, 0.75).stand().tiles : [];
+	return { counter: desk.stand(), sign };
+}
+
+/** The row of whatever is right under the far wall of a refuge. */
+const FAR_ROW = 4;
+
+/** The columns of the torches of a refuge, away from the hearth when it is by the stairs. */
+const TORCHES = { byStairs: [1.4, 11.1, 18], byPassage: [1.4, 4.2, 18] } as const;
+
+/**
+ * Lays out a safe zone as people settled in it: the counter of the bank, the forge under the far wall with its tools,
+ * the two stalls, the tent and the fire, each where the plan of its stratum has it.
+ */
+export function laySafeZone({ fire, props, spots }: SafeZone, hasFire = true): RefugeLayout {
+	let { banker, carrier, merchant, repairer, shelter } = spots;
+	let { counter, sign } = layCounter(banker);
 	let hearth = Math.floor(repairer.x / UNITS) - 2;
 	let tent = new Stack(rowOf(shelter));
+	let torches = hearth < ROOM.columns / 2 ? TORCHES.byStairs : TORCHES.byPassage;
 	let flat = new Stack(0)
-		.put("sign-bank", middle - 0.5, 0.75)
 		.piece("blades", hearth + 2.6, 0.95, 2, 2)
 		.piece("mat-red", startOf(carrier), rowOf(carrier) + 0.7, 3, 1)
 		.piece("mat-green", startOf(merchant), rowOf(merchant) + 0.7, 3, 1)
 		.stand();
 	let layout = light(
-		flat.tiles,
+		[...flat.tiles, ...sign],
 		[],
 		[
-			...lightWalls([1.4, 4.2, 18], [4.3, 8.6], ROOM.columns - 1),
-			desk.stand(),
+			...lightWalls(torches, [4.3, 8.6], ROOM.columns - 1),
+			counter,
 			new Stack(3).piece("hearth", hearth, 0, 3, 4).stand(),
 			new Stack(4).piece("anvil", hearth + 2, 3, 2, 2).stand(),
-			new Stack(3).piece("crate-full", ROOM.columns - 2, 2, 1, 2).stand(),
-			new Stack(barrel.row).piece("barrel", barrel.column, barrel.row - 1, 1, 2).stand(),
+			...props.map(({ column, piece, row, rows }) =>
+				new Stack(row).piece(piece, column, row - rows + 1, 1, rows).stand(),
+			),
 			layStall("stall", merchant),
 			layStall("stall-travel", carrier),
 			tent.piece("tent", startOf(shelter), tent.row - 2, 3, 3).stand(),

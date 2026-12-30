@@ -62,6 +62,7 @@ import {
 	CITY_TELLERS,
 	createCity,
 	furnishSafeZone,
+	groundOfZone,
 	safeFixtures,
 	safeZoneOn,
 } from "./places";
@@ -495,7 +496,7 @@ function tellStory(rooms: WorldRoom[], end: number, setting: Setting): void {
 	let way = wayDown({ rooms, end });
 	for (let [index, fragment] of fragmentsOn(floor).entries()) {
 		if (rooms[0]!.world.kind === "safe") {
-			let spot = safeZoneOn(seed, floor).tellers[index]!;
+			let spot = safeZoneOn(seed, floor, setting.stratum.id).tellers[index]!;
 			rooms[0]!.world.fixtures.push({ kind: "teller", fragment, ...spot });
 			continue;
 		}
@@ -650,9 +651,10 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 		own.shut = kind === "nest" || (kind === "combat" && floor >= ROOMS.shut.from && isShutting);
 		if (kind === "boss") own.boss = bossOf(setting);
 		if (kind !== "safe") return { ...room, world: own };
-		own.fixtures = safeFixtures(seed, floor, { hasShrine: isCityHere });
+		own.fixtures = safeFixtures(seed, floor, { hasShrine: isCityHere, stratum: stratum.id });
 		let hasCampfire = room.fixtures.some((one) => one.kind === "campfire");
-		let tiles = furnishSafeZone(room.tiles, safeZoneOn(seed, floor), { hasCampfire });
+		let tiles = furnishSafeZone(room.tiles, safeZoneOn(seed, floor, stratum.id), { hasCampfire });
+		own.ground = groundOfZone(tiles, stratum.id);
 		return { ...room, tiles, world: own };
 	});
 	if (isThreshold(floor)) guardDoor(rooms[end]!, world);

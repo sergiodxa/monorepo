@@ -1,6 +1,7 @@
 /**
  * What a floor is besides who waits in it, written as a short sign: two floors with the same sign have the
- * same rooms, doors, tiles, ground, stairs, fixtures and kinds. Tests compare it with the published game's.
+ * same rooms, doors, tiles, ground, stairs, fixtures and kinds. What people put in a refuge is left out, since they
+ * may move it, but never its walls, doors or stairs. Tests compare it with the published game's.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -47,8 +48,12 @@ export function shapesOf(seed: number, world: WorldProgress): string {
 	return Array.from({ length: COMPARED }, (_, index) => {
 		let rooms = roomsOf(seed, world, index + 1).map((room) => {
 			let { at, crystals, depth, doors, fixtures, id, world: own } = room;
-			let tiles = room.tiles.map((line) => line.replaceAll(CHEST_TILE, "."));
-			let { boss, buildings, fixtures: things, ground, guardian } = own!;
+			let isRefuge = own!.kind === "safe";
+			let inside = isRefuge ? /[xo]/g : CHEST_TILE;
+			let tiles = room.tiles.map((line) => line.replaceAll(inside, "."));
+			let { boss, buildings, guardian } = own!;
+			let things = isRefuge ? [] : own!.fixtures;
+			let ground = isRefuge ? [] : own!.ground;
 			let { harshness, kind, rules, shut, slits, stratum, veins } = own!;
 			let held = { boss, buildings, things, ground, guardian, harshness, kind };
 			let rest = { rules, shut, slits, stratum, veins };

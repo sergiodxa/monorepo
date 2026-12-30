@@ -8,6 +8,7 @@
 
 import { expect, test } from "vitest";
 
+import { CAMPS } from "~/app/services/game/world/camps";
 import {
 	CITY_BOARDS,
 	CITY_LAMPS,
@@ -36,11 +37,16 @@ const PLAN = {
 	lamps: CITY_LAMPS,
 };
 
+/** The refuge of every stratum in its two shapes. */
+const ZONES = Object.keys(CAMPS).flatMap((id) =>
+	[false, true].map((isSwapped) => layOutSafeZone(id as keyof typeof CAMPS, isSwapped)),
+);
+
 /** What hangs on a wall, over no ground of its own. */
 const HUNG = /^(wall-torch|lantern-lit)$/;
 
 test("every light on a wall is on one, and clear of the doors", () => {
-	let safe = laySafeZone(layOutSafeZone(false)).stands;
+	let safe = laySafeZone(layOutSafeZone("caves", false)).stands;
 	for (let [stands, last] of [
 		[safe, 19],
 		[layCity(PLAN, 5).stands, 31],
@@ -66,8 +72,7 @@ test.each(STRATUM_IDS)("the safe places are drawn whole in the stone of %s", (id
 	};
 	for (let { ground, lit, stands } of [
 		layCity(PLAN, 5),
-		laySafeZone(layOutSafeZone(false)),
-		laySafeZone(layOutSafeZone(true)),
+		...ZONES.map((zone) => laySafeZone(zone)),
 	]) {
 		let tiles = [...ground, ...lit, ...stands.flatMap((stand) => stand.tiles)];
 		expect(tiles.filter(({ tile }) => !isDrawn(tile))).toEqual([]);
@@ -113,8 +118,7 @@ test("the marks of the story are on every sheet", () => {
 });
 
 test("everything that stands in a safe zone is on the solid ground the rules give it", () => {
-	for (let isSwapped of [false, true]) {
-		let zone = layOutSafeZone(isSwapped);
+	for (let zone of ZONES) {
 		let tiles = furnishSafeZone(
 			Array.from({ length: 12 }, () => ".".repeat(20)),
 			zone,
@@ -127,7 +131,7 @@ test("everything that stands in a safe zone is on the solid ground the rules giv
 		}
 		expect(fires).toEqual([zone.fire]);
 		let kinds = new Set(lights.map(({ kind }) => kind));
-		expect(kinds).toEqual(new Set(["brazier", "forge", "lamp", "torch"]));
+		expect([...kinds]).toEqual(expect.arrayContaining(["brazier", "forge", "lamp", "torch"]));
 		expect(laySafeZone(zone, false)).toMatchObject({ fires: [] });
 	}
 });
@@ -136,8 +140,8 @@ test("everything that stands in a safe zone is on the solid ground the rules giv
 const ARM = 12;
 
 test("whoever attends a safe zone stands clear of its walls, with what they carry", () => {
-	for (let isSwapped of [false, true]) {
-		for (let [who, { x }] of Object.entries(layOutSafeZone(isSwapped).keepers)) {
+	for (let zone of ZONES) {
+		for (let [who, { x }] of Object.entries(zone.keepers)) {
 			expect(x - ARM, who).toBeGreaterThanOrEqual(16);
 			expect(x + ARM, who).toBeLessThanOrEqual(19 * 16);
 		}

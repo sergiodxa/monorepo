@@ -27,11 +27,11 @@ Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que 
 
 - **Una carpa**, al lado de su fuego, que cura todas las heridas y llena tu aguante, gratis y las veces que quieras. No repara tu armadura ni llena tu maná, como sí hace el fuego de un campamento.
 - **Un puesto** con pociones, piedras de retorno y lo que ese día tiene a la vista [[La tienda de Nina|Nina]].
-- **Una forja** contra la pared del fondo que repara, y vende lo que ese día tiene a la vista [[La herrería de Bruno|Bruno]].
+- **Una forja**, siempre contra la pared del fondo, que repara, y vende lo que ese día tiene a la vista [[La herrería de Bruno|Bruno]].
 - **Un banquero** que cuida tus ahorros, los mismos que tenés [[El banco|en el pueblo]], por el {{percent economy.BANKS.zone.fee}} de lo que dejás o sacás.
 - **Un transporte** que te lleva a casa por unas monedas: mirá [[Viajar]].
 
-El banco y la forja están siempre contra la pared del fondo, uno a cada lado de la puerta. La carpa y el puesto ocupan las dos esquinas de adelante, con el transporte junto al puesto, y el lado de cada uno cambia de un piso a otro. Si ya abriste el pasadizo del piso, su boca está a la derecha de la pared del fondo, como en todos los demás pisos. Las antorchas, los faroles y los fuegos iluminan toda la sala, así que la ves entera desde la puerta, sin importar lo que el estrato o tus habilidades le hagan a tu luz.
+Cada estrato arma sus zonas seguras a su manera, con algunos servicios contra la pared del fondo y el resto adelante. Los de adelante pueden estar de un lado o del otro, y eso cambia de un piso a otro. La escalera, el pasadizo y las puertas están siempre en el mismo lugar, y el camino entre ellos siempre está libre. Si ya abriste el pasadizo del piso, su boca está a la derecha de la pared del fondo, como en todos los demás pisos. Las antorchas, los faroles y los fuegos iluminan toda la sala, así que la ves entera desde la puerta, sin importar lo que el estrato o tus habilidades le hagan a tu luz.
 
 La puerta de la pared de adelante lleva a un [[Salas y trampas|salón]], la sala más grande del piso.
 

@@ -51,6 +51,7 @@ ones say how the game does it today, which playtesting may still change.
   styles have each one and whom it comes with. The first style of each stratum never gets any, since who waits on its
   floors stays as published. A wild elemental that an ally shares its drawing with is that drawing with `isWild`, and the
   horns, eyes and hollow that tell them apart are in `resources/art/creatures/elementals/wild.ts`.
+- The plan of a safe zone is its entry in `CAMPS` of `world/camps.ts`, one for each stratum; the stairs, the passage and the doors are the same in all.
 - A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, as its last room. Whatever
   picks a room of a floor by chance asks `withoutHall` first, so what a seed gave before stays the same, and what
   measures a room asks `sizeOf`, never `ROOM` or `SCREEN`.

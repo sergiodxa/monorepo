@@ -45,6 +45,7 @@ import {
 } from "./places";
 import { beatGuardian } from "./story";
 import { hasBoss, hasCamp, hasSafeZone, isCity } from "./strata";
+import { STRATA } from "./types";
 
 const SEEDS = Array.from({ length: 25 }, (_, index) => index * 977 + 1);
 
@@ -326,7 +327,7 @@ describe("floors charted as caves", () => {
 				let now = build(seed, floor, charted(33));
 				if (hasSafeZone(floor) || isCity(floor)) {
 					let hasCampfire = isCity(floor);
-					let zone = safeZoneOn(seed, floor);
+					let zone = safeZoneOn(seed, floor, "caves");
 					old[0]!.tiles = furnishSafeZone(old[0]!.tiles, zone, { hasCampfire });
 				}
 
@@ -563,16 +564,18 @@ describe("solid things", () => {
 	}
 
 	test("nothing of a safe zone is in the way of a door in the middle of a wall", () => {
-		for (let isSwapped of [true, false]) {
-			let tiles = furnishSafeZone(
-				Array.from({ length: 12 }, () => ".".repeat(20)),
-				layOutSafeZone(isSwapped),
-			);
+		for (let stratum of [...STRATA, "abyss"] as const) {
+			for (let isSwapped of [true, false]) {
+				let tiles = furnishSafeZone(
+					Array.from({ length: 12 }, () => ".".repeat(20)),
+					layOutSafeZone(stratum, isSwapped),
+				);
 
-			for (let middle of [9, 10]) {
-				expect(tiles.map((row) => row[middle]).join("")).toBe(".".repeat(12));
+				for (let middle of [9, 10]) {
+					expect(tiles.map((row) => row[middle]).join("")).toBe(".".repeat(12));
+				}
+				for (let row of [6, 7]) expect(tiles[row]).toBe(".".repeat(20));
 			}
-			for (let row of [6, 7]) expect(tiles[row]).toBe(".".repeat(20));
 		}
 	});
 

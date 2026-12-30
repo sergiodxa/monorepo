@@ -27,11 +27,11 @@ Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what 
 
 - **A tent**, beside its fire, that heals every wound and fills your stamina, free and as often as you like. It does not mend your armor or fill your mana, as the fire of a camp does.
 - **A stall** with potions, return stones and what [[Nina's shop|Nina]] has on show that day.
-- **A forge** against the far wall that repairs, and sells what [[Bruno's smithy|Bruno]] has on show that day.
+- **A forge**, always against the far wall, that repairs, and sells what [[Bruno's smithy|Bruno]] has on show that day.
 - **A banker** who keeps your savings, the same ones as [[The bank|in town]], for {{percent economy.BANKS.zone.fee}} of what you leave or take out.
 - **A carrier** who takes you home for some coins: see [[Travelling]].
 
-The bank and the forge are always against the far wall, one on each side of the door. The tent and the stall take the two near corners, with the carrier next to the stall, and which one is on which side changes from floor to floor. If you have opened the passage of the floor, its mouth is on the right of the far wall, as on every other floor. Torches, lanterns and fires light the whole room, so you see all of it from the door, whatever the stratum or your skills do to your light.
+Each stratum lays out its safe zones in its own way, with some services against the far wall and the rest near the front. The ones near the front can be on either side, which changes from floor to floor. The stairs, the passage and the doors are always in the same place, and the way between them is always clear. If you have opened the passage of the floor, its mouth is on the right of the far wall, as on every other floor. Torches, lanterns and fires light the whole room, so you see all of it from the door, whatever the stratum or your skills do to your light.
 
 The door in the near wall leads to a [[Rooms and traps|hall]], the largest room of the floor.
 

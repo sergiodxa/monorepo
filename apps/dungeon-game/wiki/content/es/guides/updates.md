@@ -114,6 +114,11 @@ Los precios son los mismos.
 - Algunos días hay [[Fiesta|fiesta]] en la plaza, y el tablón la anuncia unos días antes. La gente que ayudaste lleva algo a la mesa.
 - Algunos vecinos extrañan cosas que terminaron abajo: campanitas, platos y faroles. Si traés un juego entero, queda a la vista en el pueblo. Mirá [[Cosas para el pueblo]].
 - Los vecinos se fijan en cómo le ganás a un jefe o a un enemigo con nombre: sin una herida, por un pelo, con ayuda o muy rápido.
+## 30 de diciembre de 2026, refugios propios
+
+**Cambió**
+
+- Las [[Lugares seguros|zonas seguras]] de cada estrato tienen una distribución propia. La escalera, el pasadizo y las puertas están donde estaban.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

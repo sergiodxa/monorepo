@@ -114,6 +114,11 @@ Prices are the same.
 - Some days there is a [[Feast]] in the square, and the board announces it days before. Whoever you helped brings something to the table.
 - A few neighbors miss things that ended up below: bells, plates and lamps. Bring back a whole set and it stays in sight in town. See [[Things for the town]].
 - Neighbors notice how you win against a boss or an enemy with a name: without a wound, by a hair, with help or very fast.
+## 30 December 2026, refuges of their own
+
+**Changed**
+
+- The [[Safe places|safe zones]] of each stratum have a plan of their own. The stairs, the passage and the doors are where they were.
 
 ## 30 December 2026, rarer treasures
 

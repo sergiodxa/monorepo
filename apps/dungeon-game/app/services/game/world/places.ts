@@ -11,19 +11,11 @@ import { createRandom } from "@sdxc/random";
 import type { Vector } from "../types";
 import type { Fixture } from "../types";
 
-import type { CityBuilding, WorldFixture } from "./types";
+import type { Base, Placed, Prop, SafeService } from "./camps";
+import type { CityBuilding, RoomWorld, Stratum, WorldFixture } from "./types";
 
+import { CAMPS } from "./camps";
 import { LANDINGS, ROOM, SCREEN, TILE } from "./geometry";
-
-/** The services somebody attends in every safe zone. */
-type SafeService = "banker" | "carrier" | "merchant" | "repairer" | "shelter";
-
-/** Some solid tiles of a row, by the first and the last column. */
-interface Base {
-	from: number;
-	to: number;
-	row: number;
-}
 
 /** A safe zone: a refuge with a corner for each service and an open floor in the middle. */
 export interface SafeZone {
@@ -31,108 +23,101 @@ export interface SafeZone {
 	spots: Readonly<Record<SafeService | "shrine", Vector>>;
 	/** Where whoever attends each service stands. */
 	keepers: Readonly<Record<SafeService, Vector>>;
-	/** The fire by the tent, by the foot of its logs. */
+	/** The fire, by the foot of its logs. */
 	fire: Vector;
 	/** Where the people with a memory to tell stand, around the fire. */
 	tellers: ReadonlyArray<Vector>;
-	/** The tile of the barrel beside the shop. */
-	barrel: { column: number; row: number };
+	/** What only stands there. */
+	props: ReadonlyArray<Prop>;
 	bases: ReadonlyArray<Base>;
 }
 
-/** What is against the far wall, which leaves clear its door, the stairs, the passage and the way between them. */
-const FAR_SIDE = {
-	spots: {
-		banker: { x: 96, y: 84 },
-		repairer: { x: 208, y: 82 },
-		shrine: { x: 126, y: 68 },
-	},
-	keepers: {
-		banker: { x: 96, y: 55 },
-		repairer: { x: 232, y: 55 },
-	},
-	/**
-	 * The counter with the banker's place, the forge with the smith's, and the ore past the passage. What is
-	 * behind a service is solid, so it is used from its front.
-	 */
-	bases: [
-		{ from: 5, to: 6, row: 3 },
-		{ from: 5, to: 6, row: 4 },
-		{ from: 11, to: 14, row: 3 },
-		{ from: 13, to: 14, row: 4 },
-		{ from: 18, to: 18, row: 3 },
-	],
-} as const;
+/** Where the shrine is in a city that was charted as caves, clear of everything of their refuge. */
+const SHRINE: Vector = { x: 126, y: 68 };
 
-/** The near side as it is before the seed swaps it: the shop, the trips up, and the tent with its fire. */
-const NEAR_SIDE = {
-	spots: {
-		merchant: { x: 56, y: 158 },
-		shelter: { x: 258, y: 158 },
-		carrier: { x: 120, y: 158 },
-	},
-	keepers: {
-		merchant: { x: 90, y: 160 },
-		shelter: { x: 291, y: 160 },
-		carrier: { x: 142, y: 161 },
-	},
-	fire: { x: 214, y: 157 },
-	tellers: [
-		{ x: 194, y: 172 },
-		{ x: 200, y: 136 },
-		{ x: 238, y: 138 },
-	],
-	barrel: { column: 1, row: 9 },
-	/** The barrel with the shop, the stall of the trips and the tent, each as deep as what it hides behind. */
-	bases: [
-		{ from: 1, to: 4, row: 8 },
-		{ from: 6, to: 8, row: 8 },
-		{ from: 6, to: 8, row: 9 },
-		{ from: 15, to: 17, row: 8 },
-		{ from: 1, to: 4, row: 9 },
-		{ from: 15, to: 17, row: 9 },
-	],
-} as const;
+/** Where whoever tells what they remember stands from the fire, on the side of the middle of the room first. */
+const AROUND: ReadonlyArray<Vector> = [
+	{ x: 20, y: 15 },
+	{ x: 14, y: -21 },
+	{ x: -24, y: -19 },
+];
 
-/** A safe zone in one of its two shapes: the shop on the left and the tent on the right, or swapped. */
-export function layOutSafeZone(isSwapped: boolean): SafeZone {
-	let across = ({ x, y }: Vector): Vector => ({ x: isSwapped ? SCREEN.width - x : x, y });
+/** The services of a refuge by one of their places, those of the far wall and those of the corners together. */
+function placesOf<T>(
+	services: Readonly<Partial<Record<SafeService, Placed>>>,
+	read: (placed: Placed) => T,
+): Partial<Record<SafeService, T>> {
+	return Object.fromEntries(Object.entries(services).map(([id, placed]) => [id, read(placed)]));
+}
+
+/** The safe zone of a stratum in one of its two shapes: as it was drawn, or with its near corners swapped. */
+export function layOutSafeZone(stratum: Stratum["id"], isSwapped: boolean): SafeZone {
+	let { far, fire, near, props } = CAMPS[stratum];
 	let last = ROOM.columns - 1;
-	let { barrel, bases, fire, keepers, spots, tellers } = NEAR_SIDE;
+	let across = ({ x, y }: Vector): Vector => ({ x: isSwapped ? SCREEN.width - x : x, y });
+	let swap = ({ from, row, to }: Base): Base =>
+		isSwapped ? { from: last - to, to: last - from, row } : { from, to, row };
+	let hearth = across(fire);
+	let towards = hearth.x < SCREEN.width / 2 ? 1 : -1;
+	let corners = props.near.map((prop) => ({
+		...prop,
+		column: isSwapped ? last - prop.column : prop.column,
+	}));
 	return {
 		spots: {
-			...FAR_SIDE.spots,
-			merchant: across(spots.merchant),
-			shelter: across(spots.shelter),
-			carrier: across(spots.carrier),
-		},
+			...placesOf(far, ({ spot }) => spot),
+			...placesOf(near, ({ spot }) => across(spot)),
+			shrine: SHRINE,
+		} as SafeZone["spots"],
 		keepers: {
-			...FAR_SIDE.keepers,
-			merchant: across(keepers.merchant),
-			shelter: across(keepers.shelter),
-			carrier: across(keepers.carrier),
-		},
-		fire: across(fire),
-		tellers: tellers.map(across),
-		barrel: { ...barrel, column: isSwapped ? last - barrel.column : barrel.column },
+			...placesOf(far, ({ keeper }) => keeper),
+			...placesOf(near, ({ keeper }) => across(keeper)),
+		} as SafeZone["keepers"],
+		fire: hearth,
+		tellers: AROUND.map(({ x, y }) => ({ x: hearth.x + x * towards, y: hearth.y + y })),
+		props: [...props.far, ...corners],
 		bases: [
-			...FAR_SIDE.bases,
-			...bases.map(({ from, row, to }) =>
-				isSwapped ? { from: last - to, to: last - from, row } : { from, to, row },
+			...Object.values(far).flatMap(({ bases }) => bases),
+			...props.far.map(({ column, row }) => ({ from: column, to: column, row })),
+			...Object.values(near).flatMap(({ bases }) => bases.map(swap)),
+			...corners.flatMap(({ column, row }) =>
+				[row - 1, row].map((one) => ({ from: column, to: column, row: one })),
 			),
 		],
 	};
 }
 
-/** The safe zone of a floor, whose shape comes from a stream of its own. */
-export function safeZoneOn(seed: number, floor: number): SafeZone {
-	return layOutSafeZone(createRandom(seed).derive(`safe-zone-${floor}`).bool());
+/** The safe zone of a floor in some stratum, whose shape comes from a stream of its own. */
+export function safeZoneOn(seed: number, floor: number, stratum: Stratum["id"]): SafeZone {
+	return layOutSafeZone(stratum, createRandom(seed).derive(`safe-zone-${floor}`).bool());
 }
 
-/** The safe zone some fixtures belong to, told by the side its tent is on. */
-export function safeZoneWith(fixtures: ReadonlyArray<WorldFixture>): SafeZone {
-	let shelter = fixtures.find(({ kind }) => kind === "shelter" || kind === "inn");
-	return layOutSafeZone(shelter !== undefined && shelter.x < SCREEN.width / 2);
+/** The safe zone a room is, told by the corner its services are in. */
+export function safeZoneWith({
+	fixtures,
+	stratum,
+}: Pick<RoomWorld, "fixtures" | "stratum">): SafeZone {
+	let plain = layOutSafeZone(stratum, false);
+	let isPlain = fixtures.every(({ kind, x }) => {
+		let service = kind === "inn" ? "shelter" : kind;
+		return !isService(service) || plain.spots[service].x === x;
+	});
+	return isPlain ? plain : layOutSafeZone(stratum, true);
+}
+
+/** Whether something in a room is one of the services somebody attends in a refuge. */
+function isService(kind: WorldFixture["kind"]): kind is SafeService {
+	return kind in CAMPS.caves.far || kind in CAMPS.caves.near;
+}
+
+/** What covers the ground of a safe zone, over the floor its furniture leaves. */
+export function groundOfZone(tiles: ReadonlyArray<string>, stratum: Stratum["id"]): string[] {
+	let { ground } = CAMPS[stratum];
+	return tiles.map((line, row) =>
+		Array.from(line, (sign, column) =>
+			sign === "." ? (ground?.[row - 3]?.[column - 1] ?? ".") : ".",
+		).join(""),
+	);
 }
 
 /** The tile under the fire of a safe zone. */
@@ -168,9 +153,10 @@ export function hasOwnFire(tiles: ReadonlyArray<string>, zone: SafeZone): boolea
 export function safeFixtures(
 	seed: number,
 	floor: number,
-	{ hasShrine }: { hasShrine: boolean },
+	{ hasShrine, stratum }: { hasShrine: boolean; stratum: Stratum["id"] },
 ): WorldFixture[] {
-	let { banker, carrier, merchant, repairer, shelter, shrine } = safeZoneOn(seed, floor).spots;
+	let { spots } = safeZoneOn(seed, floor, stratum);
+	let { banker, carrier, merchant, repairer, shelter, shrine } = spots;
 	let fixtures: WorldFixture[] = [
 		{ kind: "merchant", ...merchant },
 		{ kind: "repairer", ...repairer },
