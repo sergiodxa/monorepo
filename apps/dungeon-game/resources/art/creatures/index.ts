@@ -19,6 +19,7 @@ import { leviathan } from "./bosses/leviathan";
 import { lindorm } from "./bosses/lindorm";
 import { arachne, hydra } from "./bosses/monsters";
 import { nidhogg } from "./bosses/nidhogg";
+import { TIAMAT_DRAWINGS } from "./bosses/tiamat";
 import { typhon } from "./bosses/typhon";
 import { castor } from "./castor";
 import { groveBear, groveHawk, groveStag, groveWolf } from "./companions";
@@ -123,4 +124,5 @@ export const CREATURES = {
 	...STYLE_DRAWINGS,
 	...eachKingLook(({ drawing }) => drawing),
 	...eachLordLook(({ drawing }) => drawing),
+	...TIAMAT_DRAWINGS,
 } as const satisfies Record<string, CreatureDrawing>;

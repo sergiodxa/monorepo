@@ -33,6 +33,7 @@ import { placeRivals, raiseRival } from "../rivals/rivals";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
 import { placeGolden } from "../styles/slimes/golden";
 import { placeMimic } from "../styles/wild/false-chest";
+import { isHead } from "../tiamat/kinds";
 import { placeVeteran, raiseVeteran } from "../veterans/placing";
 import { veteranOn } from "../veterans/veterans";
 import { placeWanderer } from "../wandering";
@@ -171,6 +172,7 @@ function foesOf(room: Room, fresh: Room): Pick<RoomChanges, "gone" | "foes"> {
 			isHorde !== true &&
 			!(isCourt && serves === true) &&
 			!isLord(species) &&
+			!isHead(species) &&
 			species !== "forerunner",
 	);
 	let names = new Set(left.map(nameOf));

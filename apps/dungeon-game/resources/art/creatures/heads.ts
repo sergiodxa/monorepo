@@ -85,4 +85,9 @@ export const HEADS: Readonly<Record<CreatureId, number>> = {
 	...STYLE_HEADS,
 	...eachKingLook(({ head }) => head),
 	...eachLordLook(({ head }) => head),
+	"tiamat-red": 97,
+	"tiamat-blue": 82,
+	"tiamat-white": 91,
+	"tiamat-black": 83,
+	"tiamat-green": 95,
 };

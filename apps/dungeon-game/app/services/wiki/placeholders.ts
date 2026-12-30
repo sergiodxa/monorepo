@@ -27,6 +27,7 @@ import { RIVALS } from "~/app/services/game/rivals/balance";
 import * as sets from "~/app/services/game/sets/balance";
 import { STYLES } from "~/app/services/game/styles/index";
 import * as monsters from "~/app/services/game/styles/numbers";
+import * as tiamat from "~/app/services/game/tiamat/balance";
 import { VETERANS } from "~/app/services/game/veterans/balance";
 import { AILMENTS } from "~/app/services/game/weapons/effects";
 import { HEAVY, MOVES, SHOTS } from "~/app/services/game/weapons/moves";
@@ -47,6 +48,7 @@ const NUMBERS = {
 	kings,
 	sets,
 	lords,
+	tiamat,
 	magic: { ...magic, ...SHAPES },
 	allies: { ...company, ALLIES },
 	bestiary: BESTIARY,

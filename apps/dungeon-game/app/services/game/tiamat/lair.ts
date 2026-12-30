@@ -7,16 +7,20 @@
  */
 
 import type { Game } from "../engine";
-import type { Foe, Room } from "../types";
+import type { Foe, Progress, Room } from "../types";
 import type { MaybeWorld } from "../world/geometry";
 import type { RoomWorld, WorldFixture, WorldProgress, WorldRoom } from "../world/types";
 
 import { FIRST_GUARDED } from "../foes/guards";
+import { findEquipment } from "../loot";
+import { takenIn } from "../named/having";
+import { leaveGems, leaveItem } from "../pack";
 import { endOf } from "../world/dungeon";
 import { isLair, WALL_FOOT } from "../world/geometry";
 
-import { CIRCLE, DOOR, LAIR_SIZE, STAIRS } from "./balance";
-import { hasKey, lairFloor, sealsLeft, sealsOf } from "./seals";
+import { CIRCLE, DOOR, LAIR_SIZE, PRIZE, RETURNS, STAIRS } from "./balance";
+import { isHead } from "./kinds";
+import { depthOf, hasKey, lairFloor, sealsLeft, sealsOf } from "./seals";
 
 /** Where the lair is on the grid of its floor: far from every room, since nobody walks to it. */
 const APART = { x: -64, y: -64 } as const;
@@ -100,6 +104,28 @@ export function addLair(
 	if (host?.world?.kind !== "boss") return;
 	rooms.push(lairOf(host as WorldRoom, rooms.length));
 	if (hasKey(seed, world)) host.world.fixtures.push(doorIn(host));
+}
+
+/** Leaves her circle dark for the days she sleeps after she falls. */
+export function darkenLair({ day, world }: Progress, rooms: ReadonlyArray<Room>): void {
+	let { tiamat } = world;
+	if (tiamat === null || day - tiamat.day >= RETURNS) return;
+	let circle = rooms.find(isLair)?.world?.fixtures.find(({ kind }) => kind === "circle");
+	if (circle !== undefined) circle.used = true;
+}
+
+/** Leaves what Tiamat gives once her last head falls, and remembers the day. */
+export function noteTiamat(game: Game, foe: Foe): void {
+	let { progress, room, seed } = game;
+	if (!isHead(foe.species) || room.tiamat?.stage !== "falls") return;
+	let { day, world } = progress;
+	let times = world.tiamat?.times ?? 0;
+	let { gems, least, luck } = PRIZE;
+	let level = depthOf(seed, world);
+	let making = { level, luck, least, isNew: true, taken: takenIn(game) };
+	leaveItem(game, findEquipment(seed, progress, making), foe);
+	leaveGems(game, times === 0 ? gems.first : gems.again, foe);
+	progress.world = { ...world, tiamat: { day, times: times + 1 } };
 }
 
 /** The door of the lair on a floor, or undefined while it does not show. */

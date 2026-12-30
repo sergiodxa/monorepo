@@ -127,6 +127,12 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	"horde-gone": ["named-fell", 0.7],
 	"king-gone": ["named-fell", 0.7],
 	"lord-gone": ["named-fell", 0.7],
+	"tiamat-came": ["tiamat-roar", 0.9],
+	"tiamat-moved": ["tiamat-moves", 0.7],
+	"tiamat-rose": ["tiamat-phase", 0.9],
+	"tiamat-clawed": ["tiamat-claws", 0.7],
+	"tiamat-slept": ["tiamat-sleeps", 0.8],
+	"tiamat-gone": ["named-fell", 0.7],
 	"lair-key": ["loot-legendary", 0.7],
 	"seal-lit": ["prayer", 0.6],
 	"lair-shut": ["locked-door", 0.6],
@@ -489,6 +495,8 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "fell":
 		case "noticed":
 			return lifeSound(event);
+		case "tiamat-slept":
+			return game.room.tiamat?.stage === "falls" ? ["tiamat-fall", 0.9] : EVENT_SOUNDS[event.kind];
 		case "circle-lit":
 		case "lord-came":
 			return lordSound(event);

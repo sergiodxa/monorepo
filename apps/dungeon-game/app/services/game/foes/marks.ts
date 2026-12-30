@@ -24,7 +24,7 @@ import type { Burst } from "./traits";
 
 import { emerge } from "./emerge";
 import { mindOf } from "./mind";
-import { isLost, isStronger, isUnseen, powerOf } from "./state";
+import { isLost, isStronger, isUnseen, mouthOf, powerOf } from "./state";
 import { strayBlow } from "./stray";
 import { quench } from "./traits";
 
@@ -61,14 +61,44 @@ function createMark(foe: Foe, at: Vector, mark: Partial<Mark> & Pick<Mark, "kind
 	};
 }
 
+/** Which line of a swath a blow belongs to, from 0. */
+function lineOf({ count = 1 }: SlamMove, index: number): number {
+	return Math.floor(index / count);
+}
+
+/** How many blows of a slam land before one, each with its wait: a swath lands a whole line at once. */
+function stepsBefore(move: SlamMove, index: number): number {
+	return move.shape === "swath" ? lineOf(move, index) : index;
+}
+
+/** What a blow of a slam leaves on the floor; a swath only leaves it at the middle of each line. */
+function leftBy(move: SlamMove, index: number): SlamMove["leaves"] {
+	let { count = 1, leaves, shape } = move;
+	return shape === "swath" && index % count !== Math.floor(count / 2) ? undefined : leaves;
+}
+
 /** Where each blow of a slam goes, seen from where the foe and the character stand now. */
 function spotsOf(foe: Foe, move: SlamMove, hero: Vector, aim: Vector): Vector[] {
-	let first = move.at === "self" ? foe : hero;
+	let from = mouthOf(foe);
+	let first = move.at === "self" ? from : hero;
 	let apart = move.apart ?? move.radius * 2;
-	return Array.from({ length: move.count ?? 1 }, (_, index) => {
+	let count = move.count ?? 1;
+	if (move.shape === "swath") {
+		let lines = move.lines ?? 1;
+		return Array.from({ length: lines * count }, (_, index) => {
+			let turn = (lineOf(move, index) - (lines - 1) / 2) * (move.turns ?? 0);
+			let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+			let distance = apart * ((index % count) + 1);
+			return {
+				x: from.x + (aim.x * cos - aim.y * sin) * distance,
+				y: from.y + (aim.x * sin + aim.y * cos) * distance,
+			};
+		});
+	}
+	return Array.from({ length: count }, (_, index) => {
 		if (move.shape === "line") {
 			let distance = apart * (index + 1);
-			return { x: foe.x + aim.x * distance, y: foe.y + aim.y * distance };
+			return { x: from.x + aim.x * distance, y: from.y + aim.y * distance };
 		}
 		if (move.shape === "ring") {
 			let angle = (index / (move.count ?? 1)) * Math.PI * 2;
@@ -83,26 +113,28 @@ export function markSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): voi
 	let gap = move.gap ?? 0;
 	let isChase = move.shape === "chase";
 	mindOf(foe).marks.push(
-		...spotsOf(foe, move, quarryOf(game, foe), aim).map((spot, index) =>
-			createMark(foe, spot, {
+		...spotsOf(foe, move, quarryOf(game, foe), aim).map((spot, index) => {
+			let leaves = leftBy(move, index);
+			let steps = stepsBefore(move, index);
+			return createMark(foe, spot, {
 				kind: move.mark,
 				radius: move.radius + index * (move.widens ?? 0),
-				time: isChase ? -index * gap : 0,
-				lands: move.windup + (isChase ? 0 : index * gap),
+				time: isChase ? -steps * gap : 0,
+				lands: move.windup + (isChase ? 0 : steps * gap),
 				lasts: move.lasts ?? 0,
 				power: powerOf(foe, move),
 				effects: move.effects ?? null,
 				tied: true,
 				follows: move.at === "hero" && move.shape !== "ring",
-				...(move.leaves === undefined ? {} : { leaves: move.leaves }),
-			}),
-		),
+				...(leaves === undefined ? {} : { leaves }),
+			});
+		}),
 	);
 }
 
 /** Turns the marks of a slam with the foe that is still aiming it. */
 export function aimSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): void {
-	if (move.shape !== "line" && move.shape !== "ring") return;
+	if (move.shape === undefined || move.shape === "chase") return;
 	let tied = mindOf(foe).marks.filter((mark) => mark.tied);
 	for (let [index, spot] of spotsOf(foe, move, quarryOf(game, foe), aim).entries()) {
 		if (tied[index] !== undefined) Object.assign(tied[index], spot);
@@ -207,12 +239,13 @@ export function leaveTrail(foe: Foe, trail: NonNullable<RunMove["trail"]>, move:
 	);
 }
 
-/** Leaves something on the floor under a foe, with a share of its power and a warning before it hurts. */
+/** Leaves something on the floor under a foe or at a place, with a share of its power and a warning before it hurts. */
 export function markPath(
 	foe: Foe,
 	{ power, ...mark }: Pick<Mark, "kind" | "radius" | "lands" | "lasts" | "power" | "effects">,
+	at: Vector = foe,
 ): void {
-	mindOf(foe).marks.push(createMark(foe, foe, { ...mark, power: powerOf(foe) * power }));
+	mindOf(foe).marks.push(createMark(foe, at, { ...mark, power: powerOf(foe) * power }));
 }
 
 /**

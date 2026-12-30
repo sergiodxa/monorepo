@@ -39,6 +39,7 @@ import type { EscortEnd } from "./requests/escorts";
 import type { Request, RequestLog } from "./requests/state";
 import type { RivalLog, RivalNews } from "./rivals/state";
 import type { SlimeSpecies } from "./styles/slimes/species";
+import type { Tiamat } from "./tiamat/tiamat";
 import type { Veil } from "./veil";
 import type { Veteran, VeteranLog } from "./veterans/state";
 import type { Finding } from "./weaknesses";
@@ -51,6 +52,7 @@ import { KINGS } from "./kings/kinds";
 import { LORDS } from "./lords/kinds";
 import { SET_PIECES } from "./sets/kinds";
 import { STYLE_SPECIES } from "./styles/species";
+import { TIAMAT_HEADS } from "./tiamat/kinds";
 
 /** A point or a direction. */
 export interface Vector {
@@ -262,6 +264,7 @@ export const SPECIES = [
 	...STYLE_SPECIES,
 	...KINGS,
 	...LORDS,
+	...TIAMAT_HEADS,
 ] as const;
 
 /** A species of foe. */
@@ -635,6 +638,8 @@ export interface Room {
 	horde?: Horde;
 	/** The lord coming out of the circle of a sanctuary. */
 	rising?: Rising;
+	/** Tiamat, from the moment her circle is touched until it carries her away. */
+	tiamat?: Tiamat;
 	/** What a fallen foe left about to burst. */
 	bursts?: Burst[];
 	/** What foes have thrown: in the air, or lying with its fuse lit. */
@@ -1285,6 +1290,13 @@ export interface GameEvent extends Vector {
 		/** The door of the lair, touched while a seal is dark, or opened. */
 		| "lair-shut"
 		| "lair-open"
+		/** Tiamat as she comes out, moves her circle, loses a bar, strikes with a claw, loses a head and is carried away. */
+		| "tiamat-came"
+		| "tiamat-moved"
+		| "tiamat-rose"
+		| "tiamat-clawed"
+		| "tiamat-slept"
+		| "tiamat-gone"
 		/** The floor a king had taken, free again. */
 		| "freed"
 		| "call-cut"

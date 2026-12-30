@@ -64,6 +64,7 @@ export function worldSchema(item: s.Schema<unknown, Equipment>): s.Schema<unknow
 				s.array(s.object({ lord: s.enum_(LORDS), floor: s.number(), day: s.number() })),
 				[],
 			),
+			tiamat: s.defaulted(s.nullable(s.object({ day: s.number(), times: s.number() })), null),
 			grave: s.nullable(graveSchema(item)),
 			story: STORY,
 		}),

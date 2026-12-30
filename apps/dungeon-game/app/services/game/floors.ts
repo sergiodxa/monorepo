@@ -24,7 +24,7 @@ import { CAST } from "./foes/parties";
 import { placeHorde } from "./hordes/horde";
 import { addSanctuary, darkenCircle } from "./lords/sanctuaries";
 import { stir } from "./stirring";
-import { addLair } from "./tiamat/lair";
+import { addLair, darkenLair } from "./tiamat/lair";
 import { addHall } from "./world/halls";
 
 /** What names a room among the ones already searched or opened today. */
@@ -75,6 +75,7 @@ export function furnishFloor(seed: number, progress: Progress, floor: number): R
 	stir(seed, progress, { floor, rooms });
 	placeHorde(seed, progress, { floor, rooms });
 	darkenCircle(progress, { floor, rooms });
+	darkenLair(progress, rooms);
 	for (let { fixtures, id, world } of rooms) {
 		for (let fixture of fixtures) if (fixture.kind === "passage") fixture.y = WALL_FOOT;
 		let isSpent = opened.includes(keyOf(floor, id));

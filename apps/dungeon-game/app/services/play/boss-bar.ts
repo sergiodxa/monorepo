@@ -10,6 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
 import type { BarSpecies, GuardSpecies } from "~/app/services/game/foes/bosses";
+import type { Tiamat } from "~/app/services/game/tiamat/tiamat";
 import type { Foe } from "~/app/services/game/types";
 
 import { BOSS_BAR } from "~/app/services/game/balance";
@@ -19,7 +20,10 @@ import { hordeShare } from "~/app/services/game/hordes/horde";
 import { KINGS } from "~/app/services/game/kings/kinds";
 import { LORDS } from "~/app/services/game/lords/kinds";
 import { rivalOf } from "~/app/services/game/rivals/rivals";
+import { isHead, TIAMAT_HEADS } from "~/app/services/game/tiamat/kinds";
+import { barsOf } from "~/app/services/game/tiamat/tiamat";
 import { snap } from "~/resources/art/sprite";
+import { TONES } from "~/resources/art/tiamat/colors";
 
 import type { Area, HudLayout } from "./hud-layout";
 
@@ -65,6 +69,9 @@ const TITLE = { height: 11, baseline: 8, apart: 2, paint: "#ffd35a" } as const;
 /** The colors of the life left, light and dark, and the ones it blinks in while the boss roars. */
 const PAINT = { life: ["#ff8a6c", "#b8283c"], roar: ["#fff6cc", "#ffd35a"] } as const;
 
+/** What is between one of the three bars of Tiamat and the next, and between the parts of her last one, in units. */
+const QUEEN = { down: 6, apart: 1 } as const;
+
 /** The mark at half: its edge, itself, and how it stays once the boss has gone past it. */
 const MARK = { edge: "#1a1624", ahead: "#ffe48a", past: "#6c6488" } as const;
 
@@ -98,7 +105,8 @@ export function bossBarArea(game: Fight, layout: HudLayout): Area | null {
 	}
 	let width = Math.min(SIZE.most, to - from);
 	let left = Math.min(to - width, Math.max(from, Math.floor((layout.width - width) / 2)));
-	return { left, top, right: left + width, bottom: top + SIZE.height };
+	let more = game.room.tiamat === undefined ? 0 : QUEEN.down * 2;
+	return { left, top, right: left + width, bottom: top + SIZE.height + more };
 }
 
 /** Whether two areas share any of the screen. */
@@ -186,6 +194,43 @@ function drawHordeBar(
 	drawName(context, name, { middle, paint: "#ffffff", y: area.top + ROWS.name });
 }
 
+/** Draws the three bars of Tiamat one under another, the last one in five parts with the color of each head. */
+function drawQueenBars(
+	context: CanvasRenderingContext2D,
+	tiamat: Tiamat,
+	{ area, isRoaring }: { area: Area; isRoaring: boolean },
+): void {
+	let { bars, parts } = barsOf(tiamat);
+	let width = area.right - area.left;
+	let top = area.top + ROWS.bar;
+	for (let bar of [0, 1]) {
+		let paints = isRoaring && bar === tiamat.phase ? PAINT.roar : PAINT.life;
+		drawBar(context, { x: area.left, y: top + bar * QUEEN.down, width }, bars[bar]!, paints);
+	}
+	let part = snap((width - QUEEN.apart * (parts.length - 1)) / parts.length);
+	for (let [index, share] of parts.entries()) {
+		let [light, body] = TONES[index]!;
+		let paints = isRoaring && tiamat.phase === 2 ? PAINT.roar : ([light, body] as const);
+		let x = area.left + index * (part + QUEEN.apart);
+		drawBar(context, { x, y: top + QUEEN.down * 2, width: part }, share, paints);
+	}
+}
+
+/** Draws the life of a boss in one bar, with the mark at half of it. */
+function drawLife(
+	context: CanvasRenderingContext2D,
+	{ area, isRoaring, share }: { area: Area; share: number; isRoaring: boolean },
+): void {
+	let width = area.right - area.left;
+	let y = area.top + ROWS.bar;
+	drawBar(context, { x: area.left, y, width }, share, isRoaring ? PAINT.roar : PAINT.life);
+	let mark = area.left + snap(width * BOSS_BAR.turns);
+	context.fillStyle = MARK.edge;
+	context.fillRect(mark - 1, y - 1, 2, 7);
+	context.fillStyle = share > BOSS_BAR.turns ? MARK.ahead : MARK.past;
+	context.fillRect(mark - 0.5, y - 0.5, 1, 6);
+}
+
 /** Draws the life of the boss that is fighting, what is left of a horde, or nothing. */
 export function drawBossBar(
 	context: CanvasRenderingContext2D,
@@ -198,17 +243,11 @@ export function drawBossBar(
 	if (area === null) return;
 	if (boss === null) return drawHordeBar(context, game, { area, name: horde });
 	if (!hasBar(boss.species)) return;
-	let share = barOf(boss) ?? 0;
-	let width = area.right - area.left;
-	let y = area.top + ROWS.bar;
 	let isRoaring = boss.mind?.turning === true && time % 0.24 < 0.12;
-	drawBar(context, { x: area.left, y, width }, share, isRoaring ? PAINT.roar : PAINT.life);
-	let mark = area.left + snap(width * BOSS_BAR.turns);
-	context.fillStyle = MARK.edge;
-	context.fillRect(mark - 1, y - 1, 2, 7);
-	context.fillStyle = share > BOSS_BAR.turns ? MARK.ahead : MARK.past;
-	context.fillRect(mark - 0.5, y - 0.5, 1, 6);
-	let middle = area.left + Math.floor(width / 2);
+	let { tiamat } = game.room;
+	if (tiamat !== undefined) drawQueenBars(context, tiamat, { area, isRoaring });
+	else drawLife(context, { area, isRoaring, share: barOf(boss) ?? 0 });
+	let middle = area.left + Math.floor((area.right - area.left) / 2);
 	let { name } = names[boss.species];
 	drawName(context, name, { middle, paint: "#ffffff", y: area.top + ROWS.name });
 	let row = bossTitleArea(game, naming);
@@ -235,7 +274,12 @@ function titled(name: string): string {
 export function bossNames(t: I18n["t"]): BossNames {
 	let names = WRITTEN.get(t);
 	if (names === undefined) {
-		let species = [...(Object.keys(BOSS_BAR.life) as GuardSpecies[]), ...KINGS, ...LORDS];
+		let species = [
+			...(Object.keys(BOSS_BAR.life) as GuardSpecies[]),
+			...KINGS,
+			...LORDS,
+			...TIAMAT_HEADS,
+		];
 		let written = species.map((one) => {
 			let title = t(`economy.guards.${one}`);
 			let name = t(`economy.species.${one}.one`);
@@ -247,13 +291,19 @@ export function bossNames(t: I18n["t"]): BossNames {
 	return names;
 }
 
+/** What Tiamat is called, whichever of her heads the character fights. */
+export function queenName(t: I18n["t"]): { name: string; title: string } {
+	return { name: t("economy.queen.name"), title: titled(t("economy.queen.title")) };
+}
+
 /**
- * What the boss that fights is called: by the name it took when it is a slime that beat the character, with
- * what it has become as its title.
+ * What the boss that fights is called. A slime that beat the character goes by the name it took, with what it has
+ * become as its title, and every head of Tiamat by hers.
  */
 export function namesIn(t: I18n["t"], game: Pick<Game, "place" | "progress" | "room">): BossNames {
 	let names = bossNames(t);
 	let boss = bossShown(game);
+	if (boss !== null && isHead(boss.species)) return { ...names, [boss.species]: queenName(t) };
 	let rival = boss === null ? null : rivalOf(game.progress, boss);
 	if (rival === null) return names;
 	return { ...names, "slime-king": { name: rival.name, title: names["slime-king"].name } };

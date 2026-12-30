@@ -204,6 +204,8 @@ export default {
 		rare: "Floor {$floor}: {$one} of another color.",
 		wanderer: "Floor {$floor}, only on day {$day}: {$one}.",
 	},
+	/** All of Tiamat, over her bars and in the notice of her defeat. */
+	queen: { name: "Tiamat", title: "the Queen of Dragons" },
 	/** What each boss is called after its name. It tells the kind of creature, and stays true on any floor. */
 	guards: {
 		minotaur: "the Minotaur of the Labyrinth",
@@ -239,6 +241,11 @@ export default {
 		raiju: "the Beast of the Thunder",
 		erebus: "the Lord of Shadow",
 		lucero: "the Star of the Morning",
+		"tiamat-red": "the head that burns the floor",
+		"tiamat-blue": "the head that sweeps the hall with water",
+		"tiamat-white": "the head that freezes what it breathes on",
+		"tiamat-black": "the head that bites out of the dark",
+		"tiamat-green": "the head that sows poison",
 	},
 	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
 	trophies: {
@@ -442,5 +449,30 @@ export default {
 		raiju: { one: "Raiju", many: "Raijus", gender: "n" },
 		erebus: { one: "Erebus", many: "Erebuses", gender: "n" },
 		lucero: { one: "Lucero", many: "Luceros", gender: "n" },
+		"tiamat-red": {
+			one: "red head of Tiamat",
+			many: "red heads of Tiamat",
+			gender: "n",
+		},
+		"tiamat-blue": {
+			one: "blue head of Tiamat",
+			many: "blue heads of Tiamat",
+			gender: "n",
+		},
+		"tiamat-white": {
+			one: "white head of Tiamat",
+			many: "white heads of Tiamat",
+			gender: "n",
+		},
+		"tiamat-black": {
+			one: "black head of Tiamat",
+			many: "black heads of Tiamat",
+			gender: "n",
+		},
+		"tiamat-green": {
+			one: "green head of Tiamat",
+			many: "green heads of Tiamat",
+			gender: "n",
+		},
 	},
 };

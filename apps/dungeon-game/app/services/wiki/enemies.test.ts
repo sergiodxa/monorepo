@@ -25,6 +25,7 @@ import { ABYSS_GUARDS } from "~/app/services/game/foes/guards";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
 import { WANDERERS } from "~/app/services/game/foes/wanderers";
+import { TIAMAT_HEADS } from "~/app/services/game/tiamat/kinds";
 import { GODS, SPECIES } from "~/app/services/game/types";
 import { NATURES } from "~/app/services/game/weaknesses";
 import { STRATA } from "~/app/services/game/world/types";
@@ -221,7 +222,7 @@ describe("the lists of enemies", () => {
 	test("leave out the one who waits at the end of the story and the boss of the Abyss", () => {
 		let hidden = PAGES.filter(({ spoiler }) => spoiler).map(({ slug }) => slug);
 		expect(new Set(hidden)).toEqual(
-			new Set([...ABYSS_GUARDS.map((one) => `enemies/${one}`), "enemies/forerunner"]),
+			new Set([...ABYSS_GUARDS, ...TIAMAT_HEADS, "forerunner"].map((one) => `enemies/${one}`)),
 		);
 	});
 

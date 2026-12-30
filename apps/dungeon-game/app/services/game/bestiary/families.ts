@@ -14,6 +14,7 @@ import { LORDS } from "../lords/kinds";
 import { lordOf } from "../lords/lords";
 import { DRAGON_COLORS } from "../styles/dragons/colors";
 import { SLIME_OF } from "../styles/slimes/groups";
+import { TIAMAT_HEADS } from "../tiamat/kinds";
 import { LAIR_STYLE, STRATA, STYLES_OF } from "../world/types";
 
 /** The families, in the order they are listed. */
@@ -79,8 +80,8 @@ function slimesInOrder(): FoeSpecies[] {
 }
 
 /**
- * Who is in a family, in order. Dragons go from the young to the grown by color, then the ones with a name
- * and Fafnir last; the elementals go in the order of their lords, who come after them;
+ * Who is in a family, in order. Dragons go from the young to the grown by color, then the ones with a name,
+ * Fafnir and the heads of Tiamat last; the elementals go in the order of their lords, who come after them;
  * every other family goes from the common to the rare, with its king last.
  */
 export function kindredOf(id: KindredId): FoeSpecies[] {
@@ -92,6 +93,7 @@ export function kindredOf(id: KindredId): FoeSpecies[] {
 		...DRAGON_COLORS.map((color) => `${color}-dragon` as const),
 		...NAMED_DRAGONS,
 		BOSS_OF.abyss,
+		...TIAMAT_HEADS,
 	];
 }
 

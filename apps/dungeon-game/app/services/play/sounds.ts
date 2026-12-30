@@ -18,6 +18,7 @@ import { kings } from "./sounds/kings";
 import { lords } from "./sounds/lords";
 import { spells } from "./sounds/spells";
 import { styles } from "./sounds/styles/index";
+import { tiamat } from "./sounds/tiamat";
 import { weapons } from "./sounds/weapons";
 import { world } from "./sounds/world";
 
@@ -51,6 +52,7 @@ const recipes = {
 	...world,
 	...styles,
 	...company,
+	...tiamat,
 };
 
 /** The name of a sound. */
@@ -83,6 +85,7 @@ export const SOUND_SETS = {
 	world: namesOf(world),
 	styles: namesOf(styles),
 	company: namesOf(company),
+	tiamat: namesOf(tiamat),
 };
 
 /** How much of the way to its input a one-pole filter goes in each sample. */

@@ -9,6 +9,7 @@
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { Picture } from "../sprite";
+import type { QueenPart } from "../tiamat/queen/pieces";
 
 import { showPixels } from "../sprite";
 
@@ -16,7 +17,7 @@ import type { Order } from "./orders";
 import type { CreatureLook, PaintedSheet } from "./sheet";
 import type { Delivery } from "./worker";
 
-import { familyOf, orderOf, paintOrder } from "./orders";
+import { familyOf, orderOf, paintOrder, queenOrder } from "./orders";
 
 /** A sheet ready to draw from. */
 export interface Sheet extends Omit<PaintedSheet, "pixels"> {
@@ -82,6 +83,14 @@ export class Studio {
 	effect(name: string): Sheet | null {
 		let ready = this.#take(name);
 		if (ready === null && this.#waiting[0]?.name !== name) this.hurry([{ name, kind: "effect" }]);
+		return ready;
+	}
+
+	/** The sheet of a part of Tiamat, or null while it is being painted. */
+	queen(part: QueenPart): Sheet | null {
+		let order = queenOrder(part);
+		let ready = this.#take(order.name);
+		if (ready === null && this.#waiting[0]?.name !== order.name) this.hurry([order]);
 		return ready;
 	}
 

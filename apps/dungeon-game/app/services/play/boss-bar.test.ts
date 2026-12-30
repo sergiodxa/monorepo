@@ -13,11 +13,13 @@ import type { FoeSpecies } from "~/app/services/game/types";
 
 import { GUARDS } from "~/app/services/game/foes/bosses";
 import { hordeShare } from "~/app/services/game/hordes/horde";
+import { wakeTiamat } from "~/app/services/game/tiamat/fight";
+import { isHead } from "~/app/services/game/tiamat/kinds";
 import { GLYPHS } from "~/resources/art/pixel-font";
 
 import { createFight } from "../../test/foes";
 
-import { bossBarArea, bossNames, bossShown, bossTitleArea, namesIn } from "./boss-bar";
+import { bossBarArea, bossNames, bossShown, bossTitleArea, namesIn, queenName } from "./boss-bar";
 import { layHud, panelsOf } from "./hud-layout";
 import { translatorFor } from "./language";
 import { widthOf } from "./lettering";
@@ -79,7 +81,9 @@ describe.each([
 
 	test.each(["en", "es"] as const)("every name fits over it in %s", (language) => {
 		let bar = bossBarArea(game, layout)!;
-		for (let { name, title } of Object.values(bossNames(translatorFor(language)))) {
+		let t = translatorFor(language);
+		let shown = Object.entries(bossNames(t)).filter(([id]) => !isHead(id as FoeSpecies));
+		for (let { name, title } of [...shown.map(([, names]) => names), queenName(t)]) {
 			expect(widthOf(name) - 2).toBeLessThanOrEqual(bar.right - bar.left);
 			for (let text of [name, title]) expect(text).toMatch(/^\p{Lu}/u);
 			for (let letter of name + title) expect(GLYPHS).toHaveProperty([letter]);
@@ -146,5 +150,29 @@ describe("the title under the bar", () => {
 		let bar = bossBarArea(game, layout)!;
 		let taken = { ...bar, top: bar.bottom, bottom: bar.bottom + 14 };
 		expect(bossTitleArea(game, { layout, names, taken, time: 1 })).toBeNull();
+	});
+});
+
+describe("the bars of Tiamat", () => {
+	let layout = layHud("wide", 427);
+
+	/** Her lair, with her out of the circle. */
+	function meetTiamat() {
+		let game = createFight([], { floor: 89 });
+		wakeTiamat(game, { kind: "circle", x: 320, y: 220 });
+		return game;
+	}
+
+	test("take more room than one, and go by her name whichever head is fought", () => {
+		let game = meetTiamat();
+		let one = bossBarArea(meet("hydra"), layout)!;
+		let three = bossBarArea(game, layout)!;
+		expect(three.bottom - three.top).toBeGreaterThan(one.bottom - one.top);
+		let shown = bossShown(game)!;
+		let names = namesIn(translatorFor("es"), game);
+		expect(names[shown.species as "tiamat-red"]).toEqual({
+			name: "Tiamat",
+			title: "La reina de los dragones",
+		});
 	});
 });

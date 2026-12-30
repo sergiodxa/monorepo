@@ -45,6 +45,7 @@ import { drawLoot } from "./loot";
 import { awaitedStands } from "./requests";
 import { drawCircleOf } from "./sanctuaries";
 import { isApart, MARGIN } from "./scene";
+import { drawQueenCircle } from "./tiamat";
 import { drawChains, drawWorldGround, marksOf, thicketsOf } from "./world";
 
 /**
@@ -126,6 +127,7 @@ function drawGround(brush: Brush, scene: Scene, { picture, room, x, y }: Sight):
 	context.translate(x, y);
 	drawWorldGround(brush, scene, room, picture.world);
 	drawCircleOf(brush, scene, room);
+	drawQueenCircle(brush, scene, room);
 	context.restore();
 }
 

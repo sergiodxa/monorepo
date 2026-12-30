@@ -92,8 +92,11 @@ export interface SlamMove extends MoveBase {
 	/** How many land, and the seconds between them. */
 	count?: number;
 	gap?: number;
-	/** How the rest are placed: a line toward the character, a ring around, or on the character again. */
-	shape?: "line" | "ring" | "chase";
+	/** How the rest are placed: a line toward the character, a ring around, on the character again, or a line that turns over the floor. */
+	shape?: "line" | "ring" | "chase" | "swath";
+	/** For a swath, how many lines it lands one after another, and the angle between them in radians. */
+	lines?: number;
+	turns?: number;
 	/** The distance between them. */
 	apart?: number;
 	/** How much wider each one is than the one before, which opens a line into a cone. */

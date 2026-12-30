@@ -40,6 +40,7 @@ import {
 	isLost,
 	isStronger,
 	isSurrounding,
+	mouthOf,
 	moveOf,
 	movesOf,
 	powerOf,
@@ -101,7 +102,7 @@ function canAim(foe: Foe, aim: Vector): boolean {
 /** Begins the signal of an attack. */
 export function begin(game: Game, foe: Foe, move: Move): void {
 	let mind = mindOf(foe);
-	let toHero = directionTo(foe, quarryOf(game, foe));
+	let toHero = directionTo(mouthOf(foe), quarryOf(game, foe));
 	let aim = canAim(foe, toHero) ? toHero : { ...FACINGS[foe.facing] };
 	if (move.kind === "run" && move.straight === true) aim = straighten(aim);
 	mind.guarding = false;
@@ -133,13 +134,14 @@ function finish(game: Game, foe: Foe, move: Move, length = move.rest): void {
 function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 	let count = move.count ?? 1;
 	let stray = strayOf(game, foe);
+	let mouth = mouthOf(foe);
 	for (let index = 0; index < count; index++) {
 		let turn = (index - (count - 1) / 2) * (move.spread ?? 0);
 		let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 		let way = turn === 0 ? aim : { x: aim.x * cos - aim.y * sin, y: aim.x * sin + aim.y * cos };
 		game.arrows.push({
-			x: foe.x,
-			y: foe.y - 4,
+			x: mouth.x,
+			y: mouth.y - 4,
 			velocity: { x: way.x * move.speed, y: way.y * move.speed },
 			power: powerOf(foe, move),
 			returned: false,
@@ -160,7 +162,7 @@ function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 export function stepWindup(game: Game, foe: Foe, action: FoeAction & { kind: "windup" }): void {
 	let move = moveOf(game, foe, action.move);
 	if (action.time < move.windup * AIMS && !isLost(foe)) {
-		let aim = directionTo(foe, quarryOf(game, foe));
+		let aim = directionTo(mouthOf(foe), quarryOf(game, foe));
 		if (canAim(foe, aim)) {
 			action.aim = move.kind === "run" && move.straight === true ? straighten(aim) : aim;
 			foe.facing = facingOf(action.aim);

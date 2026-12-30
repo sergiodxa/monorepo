@@ -15,8 +15,9 @@ import type { FoeCoat } from "~/resources/art/foe";
 import type { View } from "~/resources/art/hero";
 import type { Picture } from "~/resources/art/sprite";
 import type { Order } from "~/resources/art/studio/orders";
-import type { CreatureId, CreatureLook } from "~/resources/art/studio/sheet";
+import type { CreatureId, CreatureLook, PieceBox } from "~/resources/art/studio/sheet";
 import type { Sheet } from "~/resources/art/studio/studio";
+import type { QueenPart } from "~/resources/art/tiamat/queen/pieces";
 
 import { calledBy } from "~/app/services/game/allies/kinds/index";
 import { escortedOf } from "~/app/services/game/companions/escorts";
@@ -34,6 +35,7 @@ import { circleOf } from "~/app/services/game/lords/circle";
 import { lordOn } from "~/app/services/game/lords/sanctuaries";
 import { weaponOf } from "~/app/services/game/risen";
 import { craftOf } from "~/app/services/game/styles/crafts";
+import { isHead } from "~/app/services/game/tiamat/kinds";
 import { isSanctuary } from "~/app/services/game/world/geometry";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { STRATA } from "~/app/services/game/world/types";
@@ -192,9 +194,9 @@ function meltingOf({ slime }: Foe, god: string | null): Order[] {
 /** The orders for the foes of a room: as they are now, then as each may become. */
 function foesIn({ foes, horde }: Room, god: string | null): Order[] {
 	let now = foes
-		.filter(({ species }) => isCreature(species))
+		.filter(({ species }) => isCreature(species) && !isHead(species))
 		.flatMap((foe) => [false, true].map((isOut) => orderOf(lookOf(foe, god, false, isOut))));
-	let changing = foes.filter(({ species }) => !isGuardian(species));
+	let changing = foes.filter(({ species }) => !isGuardian(species) && !isHead(species));
 	let later = changing.flatMap((foe) =>
 		foe.slime === undefined ? looksOf(foe.species, [coatOf(foe)], god) : meltingOf(foe, god),
 	);
@@ -232,7 +234,7 @@ function effects(names: ReadonlyArray<string>): Order[] {
 /** Gives giant heads to every creature that is asked for. */
 function grown(orders: ReadonlyArray<Order>): Order[] {
 	return orders.map((order) =>
-		order.kind === "effect" ? order : orderOf({ ...order.look, isGiant: true }),
+		order.kind !== "creature" ? order : orderOf({ ...order.look, isGiant: true }),
 	);
 }
 
@@ -389,6 +391,57 @@ function drawPiece(
 		width,
 		height,
 	);
+}
+
+/** Where a piece in another tone is put together, the same canvas for all of them. */
+let scratch: CanvasRenderingContext2D | null = null;
+
+/** A piece of a sheet in another tone, in the corner of a canvas the next piece takes. */
+function tonedPiece({ picture }: Sheet, { height, width, x, y }: PieceBox, tone: Tone): Picture {
+	if (scratch === null) {
+		let canvas = document.createElement("canvas");
+		KEEPER.view(canvas);
+		scratch = canvas.getContext("2d")!;
+	}
+	let { canvas } = scratch;
+	canvas.width = Math.max(canvas.width, width);
+	canvas.height = Math.max(canvas.height, height);
+	scratch.drawImage(picture, x, y, width, height, 0, 0, width, height);
+	let { color, strength } = TINTS[tone];
+	scratch.globalCompositeOperation = "source-atop";
+	scratch.globalAlpha = strength;
+	scratch.fillStyle = color;
+	scratch.fillRect(0, 0, width, height);
+	return canvas;
+}
+
+/**
+ * Draws a piece of Tiamat from the place her feet are at, in the color of what it suffers. While a part of her is
+ * being painted, the pieces with the same name of the one before it take its place.
+ */
+export function drawQueenPiece(
+	{ context }: Pick<Brush, "context">,
+	part: QueenPart,
+	name: string,
+	{ at, isMirrored = false, tone = null }: { at: Vector; isMirrored?: boolean; tone?: Tone | null },
+): void {
+	let sheet = STUDIO.queen(part);
+	if (sheet === null) {
+		if (part === 1 || part === 2) {
+			drawQueenPiece({ context }, (part - 1) as QueenPart, name, { at, isMirrored, tone });
+		}
+		return;
+	}
+	let box = sheet.pieces?.[name];
+	if (box === undefined) return;
+	let { height, left, top, width } = box;
+	let [source, x, y] =
+		tone === null ? [sheet.picture, box.x, box.y] : [tonedPiece(sheet, box, tone), 0, 0];
+	context.save();
+	context.translate(at.x, at.y);
+	if (isMirrored) context.scale(-1, 1);
+	context.drawImage(source, x, y, width, height, left, top, width, height);
+	context.restore();
 }
 
 /** How an effect is drawn: when it began, and how it is turned, scaled and faded. */

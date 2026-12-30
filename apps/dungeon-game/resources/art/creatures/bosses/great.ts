@@ -149,7 +149,11 @@ export function jawsOf({ isHurt, isTired, thrust }: Moment): { pitch: number; ga
 }
 
 /** An eye under a heavy brow, or a line when it is shut. */
-export function eyeOf(on: Place, { isHurt, isTired }: Moment, size = 1): Shape[] {
+export function eyeOf(
+	on: Place,
+	{ isHurt, isTired }: Pick<Moment, "isHurt" | "isTired">,
+	size = 1,
+): Shape[] {
 	let at = (along: number, down: number): Point => on(along * size, down * size);
 	if (isHurt || isTired) return [limb([at(-4, 0), at(4, 0.8)], 0.8, 0.8, "o")];
 	return [

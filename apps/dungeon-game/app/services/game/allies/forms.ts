@@ -65,7 +65,8 @@ function shotOf(species: Species, move: ShotMove): AllyData["shot"] {
 
 /** Where the blows of a slam land, and when. */
 function slamOf({ apart = 24, at, count = 1, gap = 0, radius, shape }: SlamMove) {
-	return { at, radius, count, gap, apart, shape: shape ?? "chase" };
+	let placed = shape === "swath" ? "line" : (shape ?? "chase");
+	return { at, radius, count, gap, apart, shape: placed };
 }
 
 /** How far from the one who makes it the last blow of a slam lands, for one that goes out from them. */

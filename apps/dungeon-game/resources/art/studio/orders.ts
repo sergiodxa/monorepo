@@ -7,9 +7,11 @@
  */
 
 import type { Condition } from "../creatures/creature";
+import type { QueenPart } from "../tiamat/queen/pieces";
 
 import { CREATURES } from "../creatures/index";
 import { STYLE_CHANGES } from "../styles/creatures";
+import { paintQueen } from "../tiamat/queen/pieces";
 
 import type { CreatureId, CreatureLook, PaintedSheet } from "./sheet";
 
@@ -20,6 +22,7 @@ import { paintAnimation, paintCreature } from "./sheet";
 export type Order = { name: string } & (
 	| { kind: "creature"; look: CreatureLook }
 	| { kind: "effect" }
+	| { kind: "queen"; part: QueenPart }
 );
 
 /** What changes the look of each creature that has more than one: its phases, its shield or its weapon. */
@@ -71,8 +74,14 @@ export function orderOf({ coat, condition, id, isGiant = false }: CreatureLook):
 	return { name, kind: "creature", look: { id, coat, condition: kept, isGiant } };
 }
 
+/** Asks for a part of Tiamat. */
+export function queenOrder(part: QueenPart): Order {
+	return { name: `tiamat-queen/${part}`, kind: "queen", part };
+}
+
 /** Paints what was asked for, on any thread. */
 export function paintOrder(order: Order): PaintedSheet {
 	if (order.kind === "effect") return paintAnimation(EFFECTS.get(order.name)!);
+	if (order.kind === "queen") return paintQueen(order.part);
 	return paintCreature(CREATURES[order.look.id], order.look);
 }

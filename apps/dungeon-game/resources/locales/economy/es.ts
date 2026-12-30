@@ -206,6 +206,8 @@ export default {
 		rare: "Piso {$floor}: {$one} de otro color.",
 		wanderer: "Piso {$floor}, solo el día {$day}: {$one}.",
 	},
+	/** Tiamat entera, sobre sus barras y en el aviso de su derrota. */
+	queen: { name: "Tiamat", title: "la reina de los dragones" },
 	/** Cómo se llama cada jefe después de su nombre. Dice qué criatura es, y es cierto en cualquier piso. */
 	guards: {
 		minotaur: "el minotauro del laberinto",
@@ -241,6 +243,11 @@ export default {
 		raiju: "la Bestia del Trueno",
 		erebus: "el Señor de la Sombra",
 		lucero: "la Estrella de la Mañana",
+		"tiamat-red": "la cabeza que quema el suelo",
+		"tiamat-blue": "la cabeza que barre la sala con agua",
+		"tiamat-white": "la cabeza que congela lo que sopla",
+		"tiamat-black": "la cabeza que muerde desde la sombra",
+		"tiamat-green": "la cabeza que siembra veneno",
 	},
 	/** Cómo insinúa un aventurero el último golpe por el que un jefe deja su trofeo. */
 	trophies: {
@@ -442,5 +449,30 @@ export default {
 		raiju: { one: "Raiju", many: "Raijus", gender: "m" },
 		erebus: { one: "Érebo", many: "Érebos", gender: "m" },
 		lucero: { one: "Lucero", many: "Luceros", gender: "m" },
+		"tiamat-red": {
+			one: "cabeza roja de Tiamat",
+			many: "cabezas rojas de Tiamat",
+			gender: "f",
+		},
+		"tiamat-blue": {
+			one: "cabeza azul de Tiamat",
+			many: "cabezas azules de Tiamat",
+			gender: "f",
+		},
+		"tiamat-white": {
+			one: "cabeza blanca de Tiamat",
+			many: "cabezas blancas de Tiamat",
+			gender: "f",
+		},
+		"tiamat-black": {
+			one: "cabeza negra de Tiamat",
+			many: "cabezas negras de Tiamat",
+			gender: "f",
+		},
+		"tiamat-green": {
+			one: "cabeza verde de Tiamat",
+			many: "cabezas verdes de Tiamat",
+			gender: "f",
+		},
 	},
 };

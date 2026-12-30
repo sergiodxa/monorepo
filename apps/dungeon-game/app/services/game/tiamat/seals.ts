@@ -46,6 +46,19 @@ export function hasKey(seed: number, world: WorldProgress): boolean {
 	return beaten(seed, world).has(BOSS_OF.abyss);
 }
 
+/**
+ * How deep Tiamat fights: where the last of the dragons of her seals waits for the first time, since nobody meets her
+ * before getting that far. It is always the same one in a playthrough.
+ */
+export function depthOf(seed: number, world: WorldProgress): number {
+	let left = new Set<FoeSpecies>(SEALS);
+	let floor = FIRST_GUARDED;
+	for (; ; floor += DEPTHS.stratum) {
+		left.delete(guardOf(seed, floor, world));
+		if (left.size === 0) return floor;
+	}
+}
+
 /** Whether each seal is lit, in the order of {@link SEALS}. */
 export function sealsOf(seed: number, world: WorldProgress): boolean[] {
 	let fallen = beaten(seed, world);

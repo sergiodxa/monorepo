@@ -16,6 +16,7 @@ import type { Scene } from "./scene";
 
 import { aftermathOf, BODY } from "./aftermath";
 import { scaleOf } from "./creatures";
+import { queenLightOf } from "./tiamat";
 
 /** The space a body takes with its wings and heads: from its middle to a side, and from its feet up, in units. */
 interface Extent {
@@ -86,5 +87,5 @@ export function bodyLightsOf(scene: Scene): BodyLight[] {
 	let fallen = aftermathOf(scene).bodies.map(({ foe, since }) =>
 		lightOf(foe, Math.min(1, Math.max(0, (BODY.stays - (time - since)) / BODY.fades))),
 	);
-	return [...standing, ...fallen].filter((light) => light !== null);
+	return [...standing, ...fallen, queenLightOf(game.room)].filter((light) => light !== null);
 }

@@ -37,12 +37,24 @@ export interface CreatureLook {
 	isGiant?: boolean;
 }
 
+/** Where a piece is in its sheet, and where its corner goes from the place it is drawn at, in pixels. */
+export interface PieceBox {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	left: number;
+	top: number;
+}
+
 /** Frames of one size side by side, in rows. */
 export interface PaintedSheet {
 	pixels: Pixels;
 	/** The size of each frame, in pixels of the sheet. */
 	frame: { width: number; height: number };
 	columns: number;
+	/** Where each piece is, by its name, in a sheet whose drawings are of many sizes. */
+	pieces?: Readonly<Record<string, PieceBox>>;
 }
 
 /** Puts drawings of one size in a sheet as close to a square as they allow. */

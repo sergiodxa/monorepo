@@ -8,8 +8,10 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
+import type { Foe, Room } from "~/app/services/game/types";
 
 import { FIXED_STEP } from "~/app/services/game/balance";
+import { isLair } from "~/app/services/game/floor";
 import { isAwake, isBeaten, phaseOf } from "~/app/services/game/foes";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { darknessAt } from "~/app/services/game/time";
@@ -89,12 +91,21 @@ const LAST_FLOOR = 75;
 /** The parts of a boss's fight: until half of its life, and from there on. */
 const PHASES = 2;
 
+/** The bars of Tiamat, each with one more layer of the music of the bosses. */
+const BARS = 3;
+
 /** The heart of the dungeon, by the first floor it is heard from so clearly, the deepest first. */
 const HEARTS = [
 	[61, "heart-close"],
 	[31, "heart-near"],
 	[16, "heart-far"],
 ] as const;
+
+/** The part of the fight with a boss: half of its life for most, and each of the three bars of Tiamat. */
+function partOf(boss: Foe, { tiamat }: Room): NonNullable<Scene["boss"]> {
+	if (tiamat !== undefined) return { phase: tiamat.phase + 1, phases: BARS };
+	return { phase: phaseOf(boss) === 0 ? 1 : PHASES, phases: PHASES };
+}
 
 /**
  * What else is going on in a moment. A room made before the world had strata counts as the caves. The
@@ -109,11 +120,8 @@ export function sceneOf({ encounter, floor, room }: Omit<Moment, "place">): Scen
 		floor,
 		stratum: world?.stratum ?? "caves",
 		isCity: world?.kind === "city",
-		isLair: (world?.boss ?? null) !== null,
-		boss:
-			boss !== undefined && isAwake(boss)
-				? { phase: phaseOf(boss) === 0 ? 1 : PHASES, phases: PHASES }
-				: null,
+		isLair: (world?.boss ?? null) !== null || isLair(room),
+		boss: boss !== undefined && isAwake(boss) ? partOf(boss, room) : null,
 		before: isMet
 			? { isFighting: before !== undefined && isAwake(before) && !isBeaten(before) }
 			: null,

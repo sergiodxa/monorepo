@@ -88,6 +88,9 @@ export default {
 		"seal-lit": "Far away, a seal of the five heads lights up.",
 		"lair-shut": "The key fits, but it does not turn. Dark seals: {$left}.",
 		"lair-open": "The five seals shine, and the door opens.",
+		"tiamat-came": "The circle opens. Five heads come out of it.",
+		"tiamat-rose": "Tiamat comes further out of the circle.",
+		"tiamat-gone": "The circle took Tiamat away asleep. She will be back in some days.",
 	},
 	/** Choosing the only life when a playthrough starts, and its end. */
 	hardcore: {

@@ -12,6 +12,7 @@ import type { Foe, FoeSpecies, HeroAction, Vector } from "../types";
 import { BOSS_BAR } from "../balance";
 import { MELTING } from "../kings/balance";
 import { SWAY } from "../magic/balance";
+import { isHead } from "../tiamat/kinds";
 
 import type { Move } from "./moves";
 import type { Manner, Phase, Species } from "./species";
@@ -53,8 +54,14 @@ export function graceOf(foe: Pick<Foe, "slime" | "species">): number {
 	return Math.max(statsOf(foe.species).grace ?? 0, bulkOf(foe) * 0.8);
 }
 
+/** Where the attacks of a foe start: where it stands, for most of them. */
+export function mouthOf(foe: Foe): Vector {
+	return foe.mind?.mouth ?? foe;
+}
+
 /** Whether a blow that covers some places reaches a foe, by where it stands or by any side of its grace. */
 export function isCovered(foe: Foe, covers: (at: Vector) => boolean): boolean {
+	if (foe.mind?.raised === true) return false;
 	let grace = graceOf(foe);
 	if (covers(foe)) return true;
 	if (grace === 0) return false;
@@ -188,7 +195,7 @@ export function turningPointOf(foe: Foe): number {
 
 /** Whether a boss with a bar still has to change at half of it, which no hit takes it past. */
 function isBeforeHalf(foe: Foe): boolean {
-	return mindOf(foe).phase === 0 && foe.life >= turningPointOf(foe);
+	return !isHead(foe.species) && mindOf(foe).phase === 0 && foe.life >= turningPointOf(foe);
 }
 
 /** What a hit takes from a life bar, by its power, or what an ailment does when it has none. */

@@ -15,6 +15,8 @@ import { isKing } from "../kings/kinds";
 import { reignAt } from "../kings/reign";
 import { powerAt } from "../lords/balance";
 import { isLord } from "../lords/kinds";
+import { WEIGHT as HEAD_WEIGHT } from "../tiamat/balance";
+import { isHead } from "../tiamat/kinds";
 
 import type { Trait } from "./traits";
 
@@ -47,6 +49,7 @@ const LASTING_WEAR = 0.3;
 function weightOf(species: FoeSpecies, floor: number): (BarLimits & { might: number }) | null {
 	if (isKing(species)) return reignAt(floor);
 	if (isLord(species)) return powerAt(floor);
+	if (isHead(species)) return HEAD_WEIGHT;
 	return isNamedDragon(species) ? WEIGHT : null;
 }
 

@@ -89,6 +89,9 @@ export default {
 		"seal-lit": "Lejos de acá se enciende un sello de las cinco cabezas.",
 		"lair-shut": "La llave entra, pero no gira. Sellos apagados: {$left}.",
 		"lair-open": "Los cinco sellos brillan y la puerta se abre.",
+		"tiamat-came": "El círculo se abre. Cinco cabezas salen de él.",
+		"tiamat-rose": "Tiamat sale un poco más del círculo.",
+		"tiamat-gone": "El círculo se llevó a Tiamat dormida. En unos días va a volver.",
 	},
 	/** Choosing the only life when a playthrough starts, and its end. */
 	hardcore: {

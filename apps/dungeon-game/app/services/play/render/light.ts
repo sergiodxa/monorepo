@@ -41,6 +41,7 @@ import { insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { circleGlowOf } from "./sanctuaries";
 import { MARGIN } from "./scene";
 import { lightsOf } from "./spells";
+import { queenGlowOf } from "./tiamat";
 import { beatNow } from "./world";
 
 /** The dark outside every light. */
@@ -467,7 +468,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	for (let { x, y } of sealLightsOf(scene, room)) {
 		open(lights.fire, { x: origin.x + x, y: origin.y + y }, SEAL);
 	}
-	let circle = circleGlowOf(scene, room);
+	let circle = circleGlowOf(scene, room) ?? queenGlowOf(scene, room);
 	if (circle !== null) {
 		let at = { x: origin.x + circle.x, y: origin.y + circle.y };
 		open(circle.glow, at, circle.size);

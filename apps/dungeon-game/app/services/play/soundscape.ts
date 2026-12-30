@@ -13,7 +13,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Foe, FoeSpecies, GameEvent, Room, Vector } from "~/app/services/game/types";
 import type { SpikeState } from "~/app/services/game/world/traps";
 
-import { TILE } from "~/app/services/game/floor";
+import { isLair, TILE } from "~/app/services/game/floor";
 import { isTired } from "~/app/services/game/foes";
 import { isGuard } from "~/app/services/game/foes/bosses";
 import { partyOf } from "~/app/services/game/foes/guards";
@@ -32,6 +32,7 @@ import { fellowsOf } from "./company-view";
 import { nearness, soundOf } from "./event-sounds";
 import { detailSounds, hearDetail } from "./render/styles/draw";
 import { bossSoundOf, callOf, soundsOfSpecies, soundsOfWeapon, warningOf } from "./sound-voices";
+import { SOUND_SETS } from "./sounds";
 
 /** The magic of a playthrough, as far as it can be heard. */
 export interface Spellcraft {
@@ -109,6 +110,7 @@ function roomSounds(room: Room): SoundName[] {
 	let names = [...new Set(species)].flatMap(soundsOfSpecies);
 	if (species.some((one) => BREAKERS.has(one))) names.push("pillar-break");
 	if (world?.kind === "threshold") names.push("great-door");
+	if (isLair(room)) names.push(...SOUND_SETS.tiamat);
 	names.push(...detailSounds(room));
 	return names;
 }

@@ -47,6 +47,7 @@ import { holdBack, landSent, meetShields } from "./magic/branches/protection/fig
 import { move } from "./movement";
 import { craftOf } from "./styles/crafts";
 import { touchAt, touchDetail } from "./styles/detail";
+import { isHead } from "./tiamat/kinds";
 import { isVeiled } from "./veil";
 import { flyShot } from "./weapons/bow";
 import { paceOf } from "./weapons/effects";
@@ -201,6 +202,7 @@ function rest(game: Game, foe: Foe, action: FoeAction & { kind: "rest" }, second
 /** The phase a boss is due by the life it has left: a bar changes once, and each wound of the last one does. */
 function phaseDue(foe: Foe): number {
 	let mind = mindOf(foe);
+	if (isHead(foe.species)) return mind.phase;
 	if (hasBar(foe.species)) return foe.life <= turningPointOf(foe) ? mind.second : mind.phase;
 	let { life, phases } = statsOf(foe.species);
 	let last = (phases?.length ?? 1) - 1;

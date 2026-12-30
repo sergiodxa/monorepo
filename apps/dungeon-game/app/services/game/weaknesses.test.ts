@@ -23,6 +23,7 @@ import { SPECIES as STATS } from "./foes/species";
 import { GIFTS } from "./gifts";
 import { isKing } from "./kings/kinds";
 import { hurt } from "./strikes";
+import { isHead } from "./tiamat/kinds";
 import { GODS, SPECIES } from "./types";
 import {
 	factorOf,
@@ -102,7 +103,8 @@ describe("what a species is", () => {
 	test("only bosses are immune, and those met alone resist nothing but magic", () => {
 		for (let species of SPECIES) {
 			let { immune, resists } = NATURES[species];
-			if (!isKing(species)) expect(immune !== undefined, species).toBe(isBoss(species));
+			if (!isKing(species) && !isHead(species))
+				expect(immune !== undefined, species).toBe(isBoss(species));
 			if (!isBoss(species) && !isLone(species)) continue;
 			if (immune !== undefined) expect(MAGIC_DAMAGE_TYPES).toContain(immune);
 			for (let type of resists) expect(MAGIC_DAMAGE_TYPES).toContain(type);

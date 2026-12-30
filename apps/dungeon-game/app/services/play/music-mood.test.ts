@@ -14,6 +14,7 @@ import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { createFloor, createFoe } from "~/app/services/game/floor";
 import { mindOf } from "~/app/services/game/foes/mind";
+import { wakeTiamat } from "~/app/services/game/tiamat/fight";
 import { startGame } from "~/app/test/game";
 
 import type { Scene } from "./music-mood";
@@ -208,6 +209,20 @@ describe("the game tells by itself", () => {
 		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1", "boss-2", "boss-3"]);
 		mindOf(boss).phase = 2;
 		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1", "boss-2", "boss-3"]);
+	});
+
+	test("which bar of Tiamat is left, with one more layer for each", () => {
+		let game = gameDeep(89, { kind: "lair" });
+		game.room.foes = [];
+		wakeTiamat(game, { kind: "circle", x: 320, y: 220 });
+		for (let [phase, playing] of [
+			[0, ["boss-1"]],
+			[1, ["boss-1", "boss-2"]],
+			[2, ["boss-1", "boss-2", "boss-3"]],
+		] as const) {
+			game.room.tiamat!.phase = phase;
+			expect(moodOf(game, 0, PLAYING).playing).toEqual(playing);
+		}
 	});
 
 	test("that the boss fell, which ends its fight at once", () => {

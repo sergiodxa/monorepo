@@ -75,6 +75,7 @@ describe.each(LANGUAGES)("the list in %s", (language) => {
 			"nidhogg",
 			"ladon",
 			"fafnir",
+			...colors.map((color) => `tiamat-${color}`),
 		]);
 		let wild = ["fire", "earth", "air", "water", "ice", "thunder", "shadow", "light"];
 		expect(inside("elementals").entries.map(({ species }) => species)).toEqual([

@@ -15,7 +15,7 @@ import { hasBar } from "~/app/services/game/foes/bosses";
 
 import type { Play } from "./play";
 
-import { bossNames } from "./boss-bar";
+import { bossNames, queenName } from "./boss-bar";
 import { statusOf } from "./hud-layout";
 import { goodsText, titleLine } from "./rivals";
 
@@ -69,6 +69,12 @@ export function defeatWords({
 			title: titleLine(t, veteran),
 			note: null,
 		});
+	}
+	if (kind === "tiamat-gone") {
+		return (t) => {
+			let { name, title } = queenName(t);
+			return { fell: t("rivals.banner.fell", { name }), title, note: null };
+		};
 	}
 	let isOfBar = kind === "boss-gone" || kind === "king-gone" || kind === "lord-gone";
 	if (isOfBar && species !== undefined && hasBar(species)) {

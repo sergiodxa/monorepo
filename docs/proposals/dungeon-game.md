@@ -1443,7 +1443,7 @@ the adventurers, as with the others (all of this is built and proposed):
 | Nidhogg   | Runs through the pillars until a wall stuns him, calls roots, breathes the night | Light; darkness  | A scepter whose spells hit harder on whoever has half of their life or less; a spell        |
 | Ladon     | Five heads that bite in turn, venom like a fan, golden apples and a garden       | Slash; earth     | An amulet that gives stamina and mana with each enemy down; while he is about to attack     |
 
-**Tiamat, the queen of dragons** (proposed, nothing built). Sergio's idea, on 2026-12-29: a queen with five heads, a
+**Tiamat, the queen of dragons** (built, except her set, which is settled below). Sergio's idea, on 2026-12-29: a queen with five heads, a
 mix of the five dragons, and the strongest monster of the game (Sergio's decision). Tiamat is the mother of the first
 dragons in the Babylonian tales, and the game takes its own way from there. Her body is plum, on four legs, with no
 wings. The five colors run from her necks down her chest and come back in the five plumes of her tail. She wears a
@@ -1509,11 +1509,12 @@ warrior without magic can win:
   only sign.
 - **When to strike.** After an attack the head stays low for a moment, within reach of any weapon. Bows and spells reach
   the raised ones too.
-- **A head that falls**, during the third bar, turns to salt and sleeps, and its attack goes with it. Nothing is cut and
-  nothing bleeds, and it never grows back, which is what the Hydra does. The player chooses the order.
+- **A head that falls**, during the third bar, vanishes with its neck, and its attack goes with it, so only the ones left to
+  beat are seen (Sergio's decision; it turned to white salt before). Nothing is cut and nothing bleeds, and it never grows
+  back, which is what the Hydra does. The player chooses the order.
 - **Anger.** Fewer heads never make it easier: those left attack closer together, and the last one strikes without pause
   between and rests longer after it.
-- **The end.** The circle opens once more and takes her away asleep, and the crown stays on the floor.
+- **The end.** The circle opens once more and takes her away asleep, with the last head still on her, and the crown stays on the floor.
 
 What she leaves follows the rules of the sets:
 

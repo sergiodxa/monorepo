@@ -68,6 +68,10 @@ ones say how the game does it today, which playtesting may still change.
 - The lord of an element is a file in `app/services/game/lords/` (how it fights in three phases, its `servant` and the spell it `teaches`), its name at
   the end of `kinds.ts` and its line in `lords.ts`, a drawing in `resources/art/creatures/lords/`, its voice in `play/sounds/lords.ts`, its place in
   `SANCTUARIES`, its name and title in the economy locales and a wiki page in both languages.
+- Tiamat (`app/services/game/tiamat/`) is five foes, one for each head, that `fight.ts` moves together: `room.tiamat` has her bars, whose turn it is and
+  where she stands, and is never saved. `poses.ts` says where every head is, for the rules and for the drawing alike. A head only does what its turn tells it,
+  so whatever goes through every species leaves out the ones `isHead` names. Her sheets are painted by part in `resources/art/tiamat/queen/`, never as creatures; the
+  drawings in `creatures/bosses/tiamat.ts` are for the bestiary and the wiki.
 - A dragon that guards the stairs of the Abyss has its fight in `foes/named-dragons.ts` and its drawing in `resources/art/creatures/bosses/`,
   put together from `great.ts`. `ABYSS_GUARDS` in `foes/guards.ts` lists them and says who waits on each boss floor: ask `guardOf` and `partyOf`, never `BOSS_OF.abyss`.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a

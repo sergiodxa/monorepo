@@ -11,6 +11,7 @@ import type { Foe, FoeSpecies } from "../types";
 import type { NewStyleId, StyleId } from "../world/types";
 
 import { KING_CRAFTS } from "../kings/court";
+import { HEAD_CRAFTS } from "../tiamat/fight";
 
 import type { MonsterCraft, StyleCraft } from "./craft";
 import type { StyleSpecies } from "./species";
@@ -98,6 +99,7 @@ export function craftOf(species: FoeSpecies): MonsterCraft | null {
 			return craft().monsters ?? {};
 		}),
 		KING_CRAFTS,
+		HEAD_CRAFTS,
 	) as Partial<Record<FoeSpecies, MonsterCraft>>;
 	return known[species] ?? null;
 }

@@ -20,6 +20,7 @@ import { moveOf } from "~/app/services/game/foes/state";
 import { isStone } from "~/app/services/game/foes/stone";
 import { furyOf } from "~/app/services/game/styles/lair/craft";
 import { secondsLeft } from "~/app/services/game/styles/slimes/craft";
+import { isHead } from "~/app/services/game/tiamat/kinds";
 import { isSoaked } from "~/app/services/game/weapons/effects";
 import { isHidden as isCovered } from "~/app/services/game/world/conditions";
 import { HEADS } from "~/resources/art/creatures/heads";
@@ -50,6 +51,7 @@ import { risingOf } from "./sanctuaries";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 import { detailsOf, drawDetailSigns, drawFoeTells, drawOverFoe } from "./styles/draw";
 import { drawThrowSigns, throwsOf } from "./throws";
+import { queenOf } from "./tiamat";
 import { drawTraitNames, drawTraits, traitNamesHeight } from "./traits";
 import { workingsOf } from "./workings";
 
@@ -61,6 +63,9 @@ const ALL_HEAD = 1.25;
 
 /** How much higher the signs go over a giant head, in units of the game. */
 const OVER_GIANT = 7;
+
+/** How high over a head of Tiamat its signs go, clear of the crown, in units. */
+const OVER_HEAD = 58;
 
 /** The angle a skeleton lets its blade hang at, by where it faces. */
 const REST: Readonly<Record<Foe["facing"], number>> = {
@@ -391,7 +396,10 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 	prepareCast(game, brush.isGiant);
 	let { bodies, bursts } = aftermathOf(scene);
 	return [
-		...foesInSight(game).map((foe) => ({ y: foe.y, draw: () => drawAmong(brush, scene, foe) })),
+		...foesInSight(game)
+			.filter(({ species }) => !isHead(species))
+			.map((foe) => ({ y: foe.y, draw: () => drawAmong(brush, scene, foe) })),
+		...queenOf(brush, scene),
 		...risingOf(brush, scene),
 		...holesOf(brush, scene),
 		...haloOf(brush, scene),
@@ -400,10 +408,12 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 		...workingsOf(brush, scene),
 		...detailsOf(brush, scene),
 		...throwsOf(brush, scene),
-		...bodies.map(({ foe, since }) => ({
-			y: FLOOR + 1,
-			draw: () => drawFallen(brush, scene, foe, time - since),
-		})),
+		...bodies
+			.filter(({ foe }) => !isHead(foe.species))
+			.map(({ foe, since }) => ({
+				y: FLOOR + 1,
+				draw: () => drawFallen(brush, scene, foe, time - since),
+			})),
 		...bursts
 			.filter(({ name }) => name.startsWith("blow/"))
 			.map(({ name, since, size, x, y }) => ({
@@ -416,6 +426,7 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 /** How high over the feet of a foe its signs go. */
 function signHeight(foe: Foe, isGiant: boolean): number {
 	let { species } = foe;
+	if (isHead(species)) return OVER_HEAD;
 	let over = isGiant ? OVER_GIANT : 0;
 	if (isCreature(species)) return HEADS[species] * scaleOf(foe) + SIGNS.over + over;
 	return (species === "bat" ? SIGNS.bat : SIGNS.others) + (grownBy(foe) - 1) * 24 + over;

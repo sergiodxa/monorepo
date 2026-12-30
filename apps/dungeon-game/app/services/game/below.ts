@@ -18,7 +18,7 @@ import { answerFall, noteGuardian } from "./answering";
 import { DROPS, FIXED_STEP, GEMS, HURT } from "./balance";
 import { register } from "./beginning";
 import { isHired } from "./companions/state";
-import { clearDoors, isShut } from "./floor";
+import { clearDoors, isLair, isShut } from "./floor";
 import { furnishFloor } from "./floors";
 import { isBeaten } from "./foes";
 import { isGuard } from "./foes/bosses";
@@ -50,7 +50,8 @@ import { hurt } from "./strikes";
 import { craftOf } from "./styles/crafts";
 import { stepDetail } from "./styles/detail";
 import { hush } from "./talk";
-import { noteSeal, touchDoor } from "./tiamat/lair";
+import { leaveLair, noteHead, stepTiamat, wakeTiamat } from "./tiamat/fight";
+import { noteSeal, noteTiamat, touchDoor } from "./tiamat/lair";
 import { noteVeteran } from "./veterans/placing";
 import { noteWanderer } from "./wandering";
 import { SPIKES } from "./world/balance";
@@ -118,6 +119,7 @@ export function enterRoom(game: Game): void {
 	for (let room of game.rooms) if (room !== game.room) regroup(room);
 	leaveCourts(game);
 	leaveSanctuaries(game);
+	leaveLair(game);
 	refill(game);
 }
 
@@ -140,6 +142,7 @@ export function stepPlace(game: Game): void {
 	stepDetail(game, { from, to });
 	stepHorde(game);
 	stepCircle(game);
+	stepTiamat(game);
 }
 
 /**
@@ -179,6 +182,8 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteHorde(game, foe);
 	noteKing(game, foe);
 	noteLord(game, foe);
+	noteHead(game, foe);
+	noteTiamat(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	let taken = takenIn(game);
@@ -224,7 +229,7 @@ function partyOf({ floor, progress }: Game): Party<Game["progress"]> {
 
 /** Uses something of the world: some answer at once, and the rest open an encounter. */
 export function useService(game: Game, fixture: WorldFixture): void {
-	let { hero, place, progress } = game;
+	let { hero, place, progress, room } = game;
 	switch (fixture.kind) {
 		case "merchant":
 		case "repairer":
@@ -252,7 +257,8 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			else game.encounter = encounterWith(fixture, partyOf(game));
 			break;
 		case "circle":
-			touchCircle(game, fixture);
+			if (isLair(room)) wakeTiamat(game, fixture);
+			else touchCircle(game, fixture);
 			break;
 		case "lair-door":
 			touchDoor(game, fixture);

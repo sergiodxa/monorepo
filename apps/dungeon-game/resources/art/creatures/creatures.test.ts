@@ -60,7 +60,7 @@ const ARMORED = [
 const HEADLESS: ReadonlyArray<string> = ["crab", "haunted-sword", "jelly", "wisp"];
 
 /** The ones that carry their heads forward or aside, or something over them, whose signs go over the tallest of their views. */
-const LONG_NECKED: ReadonlyArray<string> = ["leviathan", "nidhogg", "ladon", "raiju"];
+const LONG_NECKED: ReadonlyArray<string> = ["leviathan", "nidhogg", "ladon", "raiju", "tiamat-red"];
 
 /** The weapons the one who went before can have. */
 const WEAPONS = [

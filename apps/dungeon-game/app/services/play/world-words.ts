@@ -118,6 +118,9 @@ export function worldNotice(
 		case "lair-key":
 		case "seal-lit":
 		case "lair-open":
+		case "tiamat-came":
+		case "tiamat-rose":
+		case "tiamat-gone":
 			return (t) => t(`story.lair.${kind}`);
 		case "lair-shut": {
 			let left = sealsLeft(engine.seed, engine.progress.world);

@@ -25,7 +25,7 @@ import type { StyleId } from "../services/game/world/types";
 
 import { CRYSTAL_VALUES, TRAITS } from "../services/game/balance";
 import { Game } from "../services/game/engine";
-import { isHall } from "../services/game/floor";
+import { isHall, isLair } from "../services/game/floor";
 import { BOSS_OF } from "../services/game/foes/bosses";
 import { createFoe } from "../services/game/foes/create";
 import { ABYSS_GUARDS } from "../services/game/foes/guards";
@@ -44,6 +44,9 @@ import { raiseRival } from "../services/game/rivals/rivals";
 import { canBeRival } from "../services/game/rivals/state";
 import { piecesOf, SETS } from "../services/game/sets/kinds";
 import { speciesIn } from "../services/game/stirring";
+import { CIRCLE as QUEEN } from "../services/game/tiamat/balance";
+import { wakeTiamat } from "../services/game/tiamat/fight";
+import { barsOf } from "../services/game/tiamat/tiamat";
 import { raiseVeteran } from "../services/game/veterans/placing";
 import {
 	hasBoss,
@@ -61,10 +64,13 @@ import { Player } from "./player";
 import { Traveler } from "./traveler";
 
 /** The longest one fight goes on, in seconds, how long a king is let live and how long the rooms of a floor are walked over and over. */
-const LONGEST = { fight: 400, farm: 120, paces: 240 } as const;
+const LONGEST = { fight: 400, queen: 900, farm: 120, paces: 240 } as const;
 
 /** Where the character and the one they fight stand, in pixels. */
 const APART = { hero: { x: 160, y: 160 }, foe: { x: 160, y: 80 } } as const;
+
+/** The floor whose guard has the key to the lair of Tiamat. */
+const LAIR_FLOOR = 89;
 
 /** What one fight said. */
 interface Outcome {
@@ -312,6 +318,35 @@ function fightLord(lord: LordSpecies, bout: Bout): Outcome {
 	return duel(game, bout, foe);
 }
 
+/**
+ * Fights Tiamat with a character of the depth she is made as strong as, which few playthroughs of a script get to. A
+ * character has to be in her lair, so the floor under it is the one of its door.
+ */
+function fightTiamat(bout: Bout): Outcome {
+	let game = goTo(bout, bout.turn * 97 + 1, LAIR_FLOOR);
+	let room = game.rooms.find(isLair)!;
+	game.current = room.id;
+	Object.assign(game.hero, { x: QUEEN.x, y: QUEEN.y + 60 }, { facing: "up" });
+	wakeTiamat(
+		game,
+		room.world!.fixtures.find(({ kind }) => kind === "circle")!,
+	);
+	let tiamat = room.tiamat!;
+	let floor = plainFloor(bout.life.depth);
+	for (let head of tiamat.heads) {
+		let { armor, life, might, mind } = createFoe(head.id, head.species, head, { floor });
+		Object.assign(head, { armor, life, might });
+		Object.assign(mindOf(head), { life, toughness: mind!.toughness, whole: life });
+		tiamat.bar = life;
+	}
+	let isOver = () => tiamat.stage === "falls";
+	let left = () => {
+		let { bars, parts } = barsOf(tiamat);
+		return bars[0]! + bars[1]! + parts.reduce((sum, one) => sum + one, 0) / parts.length;
+	};
+	return fight(game, bout, { isOver, left, longest: LONGEST.queen });
+}
+
 /** The species of a floor that can have a name. */
 function namedOn(seed: number, progress: Progress, floor: number): FoeSpecies[] {
 	return speciesIn(seed, progress)(floor).filter(canBeRival);
@@ -460,6 +495,7 @@ const REPORTS: Readonly<Record<string, () => [string, (bout: Bout) => Outcome][]
 		]),
 	dragons: () => ABYSS_GUARDS.map((dragon) => [dragon, (bout) => fightDragon(dragon, bout)]),
 	lords: () => LORDS.map((lord) => [lord, (bout) => fightLord(lord, bout)]),
+	tiamat: () => [["tiamat", fightTiamat]],
 	hordes: () => [["horde", fightHorde]],
 	"set-floors": () =>
 		WORN_SETS.map((set) => [set ?? "none", (bout) => walkFloor(null, wearingSet(bout, set))]),

@@ -15,6 +15,7 @@ import { createFight, firstFoe, run, wound } from "../../../test/foes";
 import { BOSS_BAR } from "../balance";
 import { isKing, KINGS } from "../kings/kinds";
 import { isLord, LORDS } from "../lords/kinds";
+import { isHead, TIAMAT_HEADS } from "../tiamat/kinds";
 import { GODS } from "../types";
 
 import type { BossSpecies } from "./bosses";
@@ -26,8 +27,8 @@ import { mindOf } from "./mind";
 import { SPECIES } from "./species";
 import { barOf, isBeaten, isTired, movesOf, phaseOf, signalOf, turningPointOf } from "./state";
 
-/** Every boss. */
-const NAMES = Object.keys(BOSSES) as BossSpecies[];
+/** Every boss that fights on its own, as the heads of Tiamat never do. */
+const NAMES = (Object.keys(BOSSES) as BossSpecies[]).filter((species) => !isHead(species));
 
 /** Every species. */
 const SPECIES_NAMES = Object.keys(SPECIES) as FoeSpecies[];
@@ -140,7 +141,7 @@ test("no other foe has a life bar", () => {
 	let barred = SPECIES_NAMES.filter((species) => {
 		return barOf(createFoe(1, species, { x: 0, y: 0 })) !== null;
 	});
-	expect(new Set(barred)).toEqual(new Set([...GUARDS, ...KINGS, ...LORDS]));
+	expect(new Set(barred)).toEqual(new Set([...GUARDS, ...KINGS, ...LORDS, ...TIAMAT_HEADS]));
 });
 
 describe("the Minotaur", () => {

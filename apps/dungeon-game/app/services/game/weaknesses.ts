@@ -18,6 +18,7 @@ import { isLone } from "./foes/guardian";
 import { eachKing } from "./kings/kings";
 import { eachLord } from "./lords/lords";
 import { eachMonster } from "./styles/monsters";
+import { HEAD_NATURES } from "./tiamat/heads";
 import { SPECIES } from "./types";
 
 /** What a species is, before depth decides how much of it shows. */
@@ -110,6 +111,7 @@ export const NATURES: Readonly<Record<FoeSpecies, Nature>> = {
 	...eachMonster("nature"),
 	...eachKing("nature"),
 	...eachLord("nature"),
+	...HEAD_NATURES,
 };
 
 /** Every species is one of these, which decides how much of its nature each depth reveals. */

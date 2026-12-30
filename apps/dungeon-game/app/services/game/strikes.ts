@@ -152,6 +152,8 @@ import { meetRival } from "./rivals/rivals";
 import { UNNOTICED } from "./sets/balance";
 import { earnSetPiece } from "./sets/drops";
 import { craftOf, guardedHit, landedHit } from "./styles/crafts";
+import { holdHead } from "./tiamat/fight";
+import { isHead } from "./tiamat/kinds";
 import { earnTrophy } from "./trophies";
 import { strikeUnseen } from "./veil";
 import { againstArmor, factorOf, findOut, verdictOf } from "./weaknesses";
@@ -1046,14 +1048,15 @@ function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
 function leaveSpoils(game: Game, foe: Foe): void {
 	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
 	let worth =
-		isLone(foe.species) || isKing(foe.species)
+		isLone(foe.species) || isKing(foe.species) || isHead(foe.species)
 			? Infinity
 			: (foe.rare ? 2 : 0) +
 				(foe.strong ? 1 : 0) +
 				(isRenowned(foe) ? 1 : 0) +
 				(statsOf(foe.species).stands === true ? 1 : 0) +
 				deep;
-	if (foe.isSmall === true || foe.serves === true) {
+	let isPart = isHead(foe.species) && game.room.foes.some(({ species }) => isHead(species));
+	if (foe.isSmall === true || foe.serves === true || isPart) {
 		game.room.crystals.push({ x: foe.x, y: foe.y, size: 0, time: 0 });
 		return;
 	}
@@ -1066,6 +1069,7 @@ function leaveSpoils(game: Game, foe: Foe): void {
 
 /** Takes a foe out of the room, with its crystal, and whatever else it leaves, where it stood. */
 function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
+	if (holdHead(game, foe)) return;
 	let wasBeaten = isBeaten(foe);
 	if (endFoe(game, foe)) {
 		if (!wasBeaten) {

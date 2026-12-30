@@ -23,6 +23,7 @@ import { knownSpell, learnSpell } from "../magic/progress";
 import { SPELLBOOK } from "../magic/spells";
 import { isBlocked } from "../movement";
 import { hurt, strikeHero } from "../strikes";
+import { isHead } from "../tiamat/kinds";
 
 import type { AllyKind } from "./kinds/index";
 import type { Ally } from "./state";
@@ -853,7 +854,7 @@ describe("the foes", () => {
 	});
 
 	let fighters = (Object.keys(SPECIES) as FoeSpecies[]).filter(
-		(species) => SPECIES[species].power > 0,
+		(species) => SPECIES[species].power > 0 && !isHead(species),
 	);
 
 	test.each(fighters)("the attacks of the %s reach an ally", (species) => {

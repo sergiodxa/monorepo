@@ -317,6 +317,8 @@ export interface WorldProgress {
 	trophies: GuardSpecies[];
 	/** Every lord of an element that fell, with its floor and the day it last did there. */
 	lords: { lord: LordSpecies; floor: number; day: number }[];
+	/** The day Tiamat last fell and how many times she has, or null before the first. */
+	tiamat: { day: number; times: number } | null;
 	/** The grave of an earlier character on this seed. */
 	grave: Grave | null;
 	story: StoryProgress;

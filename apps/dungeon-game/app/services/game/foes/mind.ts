@@ -107,6 +107,10 @@ export interface FoeMind {
 	fleeing: number;
 	/** Seconds until something other than a wound can stun it again. */
 	steady: number;
+	/** Whether it is up where no blow of a weapon in the hand reaches, only what flies. */
+	raised: boolean;
+	/** Where its attacks start on the floor, for one that strikes away from where it waits. */
+	mouth: Vector | null;
 	/** The way it circles the character: 1 or -1. */
 	way: number;
 	/** Seconds its shield stays up after the last threat. */
@@ -192,6 +196,8 @@ export function createMind(
 		lost: 0,
 		fleeing: 0,
 		steady: 0,
+		raised: false,
+		mouth: null,
 		way: 1,
 		held: 0,
 		potions: 0,

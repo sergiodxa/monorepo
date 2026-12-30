@@ -35,6 +35,7 @@ import { isLord } from "~/app/services/game/lords/kinds";
 import { lordOf } from "~/app/services/game/lords/lords";
 import { isSetId, piecesOf } from "~/app/services/game/sets/kinds";
 import { newProgress } from "~/app/services/game/start";
+import { isHead } from "~/app/services/game/tiamat/kinds";
 import { GODS, SPECIES } from "~/app/services/game/types";
 import { NATURES, shownOn, tierOf } from "~/app/services/game/weaknesses";
 import { DEPTHS } from "~/app/services/game/world/balance";
@@ -73,7 +74,7 @@ export function slugOf(species: FoeSpecies): string {
 
 /** The floor the numbers of an enemy are told for: the first, or the first it waits on for those who are only deeper. */
 export function floorOf(species: FoeSpecies): number {
-	if (species === BOSS_OF.abyss) return DEPTHS.last + BOSS_FLOOR;
+	if (species === BOSS_OF.abyss || isHead(species)) return DEPTHS.last + BOSS_FLOOR;
 	if (isOfAbyss(species)) return DEPTHS.last + DEPTHS.stratum + BOSS_FLOOR;
 	return stratumOf(species) === null ? DEPTHS.last : 1;
 }
@@ -272,6 +273,10 @@ function rowsInGroup(foe: Foe, move: Move, words: Words, id: string): InfoboxRow
 	return rowsOfAttack(foe, move, words, { id, label: `${nameOf(move, words)}: ` });
 }
 
+/** What the title of each later phase says of a boss, and of the heads of Tiamat, which have a bar for each. */
+const TURNS = ["half", "fury"] as const;
+const TIAMAT_BARS = ["chest", "whole"] as const;
+
 /**
  * The way of fighting a boss changes to at half of its life, the first time or once it is back, in one group so that nothing outside of it says which attacks come. Its ids
  * carry the phase, since an attack can return with other numbers.
@@ -279,7 +284,7 @@ function rowsInGroup(foe: Foe, move: Move, words: Words, id: string): InfoboxRow
 function phaseOf(foe: Foe, phase: Phase, index: number, words: Words): InfoboxGroup {
 	let id = `phase-${index + 1}`;
 	return {
-		title: index === 1 ? words.wiki.groups.half : words.wiki.groups.fury,
+		title: words.wiki.groups[(isHead(foe.species) ? TIAMAT_BARS : TURNS)[index - 1]!],
 		collapsed: true,
 		spoiler: true,
 		rows: [

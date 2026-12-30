@@ -16,6 +16,7 @@ import { GUARDS } from "~/app/services/game/foes/bosses";
 import { isKing, KINGS } from "~/app/services/game/kings/kinds";
 import { isLord, LORDS } from "~/app/services/game/lords/kinds";
 import { STYLE_SPECIES } from "~/app/services/game/styles/species";
+import { isHead } from "~/app/services/game/tiamat/kinds";
 
 import type { SoundName } from "./sounds";
 
@@ -123,7 +124,7 @@ function isRuler(species: FoeSpecies): species is KingSpecies | LordSpecies {
 
 /** What warns of a species' attack, or null for one whose body alone gives the warning. */
 export function warningOf(species: FoeSpecies): SoundName | null {
-	if (hasOwnVoice(species) || isRuler(species)) return `${species}-signal`;
+	if (hasOwnVoice(species) || isRuler(species) || isHead(species)) return `${species}-signal`;
 	let voice = VOICES[species];
 	return voice === undefined ? null : `${voice}-signal`;
 }
@@ -136,7 +137,7 @@ export function callOf(species: FoeSpecies): SoundName | null {
 /** What the attack of a species sounds like. */
 export function attackOf(species: FoeSpecies): SoundName {
 	if (species === "bat") return "flap";
-	if (hasOwnVoice(species) || isRuler(species)) return `${species}-attack`;
+	if (hasOwnVoice(species) || isRuler(species) || isHead(species)) return `${species}-attack`;
 	let voice = VOICES[species];
 	return voice === undefined ? "swing" : `${voice}-attack`;
 }

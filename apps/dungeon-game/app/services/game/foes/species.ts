@@ -15,6 +15,7 @@ import { ARROW, FOES, SHIELD_BEARER } from "../balance";
 import { KING_SPECIES } from "../kings/kings";
 import { LORD_SPECIES } from "../lords/lords";
 import { eachMonster } from "../styles/monsters";
+import { HEAD_FIGHTS } from "../tiamat/heads";
 
 import type { Move } from "./moves";
 
@@ -863,4 +864,5 @@ export const SPECIES: Readonly<Record<FoeSpecies, Species>> = {
 	...eachMonster("species"),
 	...KING_SPECIES,
 	...LORD_SPECIES,
+	...HEAD_FIGHTS,
 };

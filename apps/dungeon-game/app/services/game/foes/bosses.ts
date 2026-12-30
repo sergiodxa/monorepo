@@ -8,6 +8,7 @@
 
 import type { KingSpecies } from "../kings/kinds";
 import type { LordSpecies } from "../lords/kinds";
+import type { HeadSpecies } from "../tiamat/kinds";
 import type { FoeSpecies } from "../types";
 
 import { BOSS_BAR } from "../balance";
@@ -16,6 +17,8 @@ import { KING_SPECIES } from "../kings/kings";
 import { isLord } from "../lords/kinds";
 import { LORD_SPECIES } from "../lords/lords";
 import { COATS } from "../styles/dragons/colors";
+import { HEAD_FIGHTS } from "../tiamat/heads";
+import { isHead } from "../tiamat/kinds";
 
 import type { NamedDragon } from "./named-dragons";
 import type { Phase, Species } from "./species";
@@ -38,10 +41,10 @@ export const GUARDS = [
 export type GuardSpecies = (typeof GUARDS)[number];
 
 /** The bosses: those that guard stairs, and the one at the end of the story. */
-export type BossSpecies = GuardSpecies | KingSpecies | LordSpecies | "forerunner";
+export type BossSpecies = GuardSpecies | KingSpecies | LordSpecies | HeadSpecies | "forerunner";
 
-/** The species whose life is a bar: the ones that guard stairs, the kings and the lords of the elements. */
-export type BarSpecies = GuardSpecies | KingSpecies | LordSpecies;
+/** The species whose life is a bar: the ones that guard stairs, the kings, the lords of the elements and the heads of Tiamat. */
+export type BarSpecies = GuardSpecies | KingSpecies | LordSpecies | HeadSpecies;
 
 /** What every boss with stairs behind it shares: it sees the whole room. */
 const BOSS = {
@@ -706,6 +709,7 @@ export const BOSSES: Readonly<Record<BossSpecies, Species>> = {
 	forerunner: FORERUNNER,
 	...KING_SPECIES,
 	...LORD_SPECIES,
+	...HEAD_FIGHTS,
 };
 
 /** Who guards the stairs at the end of each stratum, and the first stairs of the Abyss; `guardOf` says who does on a floor. */
@@ -728,7 +732,7 @@ export function isGuard(species: FoeSpecies): species is GuardSpecies {
 	return Object.hasOwn(BOSS_BAR.life, species);
 }
 
-/** Whether a species has a life bar: the ones that guard the stairs of a stratum, the kings and the lords of the elements. */
+/** Whether a species has a life bar: the ones that guard the stairs of a stratum, the kings, the lords of the elements and the heads of Tiamat. */
 export function hasBar(species: FoeSpecies): species is BarSpecies {
-	return isGuard(species) || isKing(species) || isLord(species);
+	return isGuard(species) || isKing(species) || isLord(species) || isHead(species);
 }
