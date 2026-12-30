@@ -65,10 +65,9 @@ function pedestalsIn({ fixtures, tiles, world }: MaybeWorld): Vector[] {
 /** The statues of one room, all of the same god, or none. */
 function idolsIn(room: MaybeWorld, gods: number, random: SeededRandom): Idol[] {
 	let god = random.pick(GODS.slice(0, Math.max(gods, IDOLS.gods)));
-	let isChosen = random.bool(IDOLS.chance);
+	if (!random.bool(IDOLS.chance)) return [];
 	let places = random.shuffle(pedestalsIn(room));
 	let count = random.bool(IDOLS.pair) ? 2 : 1;
-	if (!isChosen) return [];
 	return places.slice(0, count).map((at) => ({
 		...at,
 		god,
