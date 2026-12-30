@@ -24,6 +24,7 @@ import { CAST } from "./foes/parties";
 import { placeHorde } from "./hordes/horde";
 import { addSanctuary, darkenCircle } from "./lords/sanctuaries";
 import { stir } from "./stirring";
+import { addLair } from "./tiamat/lair";
 import { addHall } from "./world/halls";
 
 /** What names a room among the ones already searched or opened today. */
@@ -48,6 +49,7 @@ export function bareFloor(seed: number, { day, world }: Progress, floor: number)
 	}
 	addHall(seed, floor, rooms);
 	addSanctuary(seed, { floor, world }, rooms);
+	addLair(seed, { floor, world }, rooms);
 	return rooms;
 }
 

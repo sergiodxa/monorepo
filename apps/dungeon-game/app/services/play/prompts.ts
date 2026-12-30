@@ -9,6 +9,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
 
+import { isLair } from "~/app/services/game/floor";
 import { needsAlms } from "~/app/services/game/trade";
 
 import { helpableOf } from "./company-view";
@@ -26,6 +27,7 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 	let { floor } = engine;
 	if (kind === "stairs-down" && floor > 0) return t("prompts.deeper", { floor: floor + 1 });
 	if (kind === "stairs-up" && floor > 1) return t("prompts.shallower", { floor: floor - 1 });
+	if (kind === "lair-stairs") return t(isLair(engine.room) ? "prompts.lairUp" : "prompts.lairDown");
 	if (kind === "door") {
 		if (engine.place !== "town") return t("prompts.exit");
 		let building = near.building;

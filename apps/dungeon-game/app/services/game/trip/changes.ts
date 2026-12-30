@@ -36,7 +36,7 @@ import { placeMimic } from "../styles/wild/false-chest";
 import { placeVeteran, raiseVeteran } from "../veterans/placing";
 import { veteranOn } from "../veterans/veterans";
 import { placeWanderer } from "../wandering";
-import { isSanctuary } from "../world/geometry";
+import { isLair, isSanctuary } from "../world/geometry";
 
 import type { RoomChanges, SavedFloor, SavedFoe, SavedTrip } from "./save";
 
@@ -165,7 +165,7 @@ function raiseFoe(
  * one who guards the Abyss goes back to their post, which the room itself remembers, and a lord to its circle.
  */
 function foesOf(room: Room, fresh: Room): Pick<RoomChanges, "gone" | "foes"> {
-	let isCourt = room.world?.kind === "court" || isSanctuary(room);
+	let isCourt = room.world?.kind === "court" || isSanctuary(room) || isLair(room);
 	let left = room.foes.filter(
 		({ isHorde, serves, species }) =>
 			isHorde !== true &&

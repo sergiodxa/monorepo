@@ -81,6 +81,27 @@ export function fitGame(
 	};
 }
 
+/** How much smaller everything looks in a place seen from farther away, which shows a third more of it each way. */
+const FAR = 0.75;
+
+/**
+ * The same box seen from farther away, with the status as it was. Its pixels stay whole pixels of the device when
+ * those are small enough to tell no difference.
+ */
+export function farther(fit: Fit, density: number): Fit {
+	let near = fit.pixel * density;
+	let most = near * FAR;
+	let pixel = (near >= 3 ? Math.round(most) : most) / density;
+	let grown = fit.pixel / pixel;
+	return {
+		...fit,
+		width: Math.ceil(fit.width * grown),
+		height: Math.ceil(fit.height * grown),
+		visible: Math.floor(fit.visible * grown),
+		pixel,
+	};
+}
+
 /** The size of the status on a phone. */
 function statusUnit(
 	{ height }: { height: number },

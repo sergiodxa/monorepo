@@ -143,6 +143,8 @@ export default {
 		alms: "Take the potions",
 		"stairs-down": "Go down to the dungeon",
 		"stairs-up": "Leave the dungeon",
+		lairDown: "Go down to the lair",
+		lairUp: "Go back up to the door",
 		deeper: "Go down to floor {$floor}",
 		shallower: "Go up to floor {$floor}",
 		bag: "Take back your bag",

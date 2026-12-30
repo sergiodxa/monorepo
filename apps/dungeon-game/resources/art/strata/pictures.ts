@@ -80,7 +80,7 @@ export function assembleWorldRoom(
 	let end = { x: room.tiles[0]!.length * TILE, y: room.tiles.length * TILE };
 	return {
 		sheet,
-		ground: gather(sheet, [...layout.ground, ...rubble], { x: 0, y: 0 }, end),
+		ground: gather(sheet, [...layout.ground, ...rubble], { x: 0, y: 0 }, end, stratum.carpet),
 		pillars: layout.pillars,
 		veins: layout.veins.map(({ x, y }) => ({ x: x + TILE / 2, y: y + TILE / 2 })),
 		world: {

@@ -42,7 +42,13 @@ import { canBeRival, nothing } from "./state";
 import { titleFor } from "./titles";
 
 /** The rooms whose foes belong to them, which a rival leaves alone. */
-const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss", "court", "sanctuary"]);
+const KEPT: ReadonlySet<string | undefined> = new Set([
+	"champion",
+	"boss",
+	"court",
+	"sanctuary",
+	"lair",
+]);
 
 /** How far a rival waits from anything else in its room, in pixels. */
 const APART = 28;

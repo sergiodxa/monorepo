@@ -11,7 +11,7 @@ import type { Fixture, Person, Room, Vector } from "./types";
 import type { WorldFixture } from "./world/types";
 
 import { PEOPLE } from "./balance";
-import { BESIDE, TILE } from "./floor";
+import { BESIDE, isLair, TILE } from "./floor";
 import { isAwake, isBeaten } from "./foes";
 import { isBoss } from "./foes/bosses";
 
@@ -40,6 +40,7 @@ const SERVICES: ReadonlySet<Usable["kind"]> = new Set<WorldFixture["kind"]>([
 	"remains",
 	"awaited",
 	"circle",
+	"lair-door",
 ]);
 
 /** Whether something to use is of the world and not a fixture of the room. */
@@ -75,6 +76,8 @@ function isIdle(game: Game, one: Usable): boolean {
 			return one.isOpen === true;
 		case "fallen":
 			return one.used === true || game.room.foes.some(({ risen }) => risen !== undefined);
+		case "lair-door":
+			return one.used === true || hasGuard(game.room);
 		case "stairs-down":
 			return hasGuard(game.room);
 		default:
@@ -143,6 +146,10 @@ export function isOnWay(game: Game, { building, kind, x, y }: Fixture, move: Vec
 	if (kind === "stairs-down" || kind === "stairs-up" || kind === "passage") {
 		if (across > WAYS.floor.x) return false;
 		return along <= WAYS.floor.y || (kind === "passage" && isPassingBy(game, { x, y }, move));
+	}
+	if (kind === "lair-stairs") {
+		let into = isLair(game.room) ? move.y : -move.y;
+		return into > Math.abs(move.x) && across <= WAYS.floor.x && along <= WAYS.floor.y;
 	}
 	if (kind !== "door" && kind !== "dungeon") return false;
 	let isInside = game.place !== "town";

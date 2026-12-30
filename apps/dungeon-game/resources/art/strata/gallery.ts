@@ -9,6 +9,7 @@
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { Picture } from "../sprite";
+import type { Stone } from "../tiamat/door";
 
 import { Tilesheet } from "../room";
 import { showPixels } from "../sprite";
@@ -38,6 +39,10 @@ export interface StratumPictures {
 	floor: GlowPictures | null;
 	/** Its stairs and its passage. */
 	ways: Readonly<Record<keyof Ways, Picture>>;
+	/** The stone of its walls, for what is built into them. */
+	stone: Stone;
+	/** What lies over its floor and its far wall, or null in any place but the lair. */
+	carpet: Picture | null;
 }
 
 /** Makes the pictures of a light. */
@@ -46,10 +51,20 @@ function showGlow({ glow, pace, reach }: PaintedGlow): GlowPictures {
 }
 
 /** Makes the pictures of a stratum from its numbers, which takes a few milliseconds. */
-function showStratum({ floor, night, sheet, vein, ways }: PaintedStratum): StratumPictures {
+function showStratum({
+	carpet,
+	floor,
+	night,
+	sheet,
+	stone,
+	vein,
+	ways,
+}: PaintedStratum): StratumPictures {
 	return {
 		sheet: Tilesheet.from(sheet),
 		night,
+		stone,
+		carpet: carpet === null ? null : showPixels(carpet),
 		vein: showGlow(vein),
 		floor: floor === null ? null : showGlow(floor),
 		ways: {

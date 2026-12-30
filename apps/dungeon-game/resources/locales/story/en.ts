@@ -59,6 +59,7 @@ export default {
 		remains: "Look closer",
 		awaited: "Talk to them",
 		circle: "Touch the circle",
+		"lair-door": "Touch the sealed door",
 		pick: "Pick it up",
 	},
 	notices: {
@@ -80,6 +81,13 @@ export default {
 		found: "They were carrying {$item}. They would want you to have it.",
 		poisoned: "The poison burns in your chest. Your stamina is draining.",
 		doorShut: "It is warm, like something asleep. It does not move.",
+	},
+	/** The sealed door behind Fafnir, and what lights each of its seals. */
+	lair: {
+		"lair-key": "Fafnir left a key, and a door with five seals shows in the wall.",
+		"seal-lit": "Far away, a seal of the five heads lights up.",
+		"lair-shut": "The key fits, but it does not turn. Dark seals: {$left}.",
+		"lair-open": "The five seals shine, and the door opens.",
 	},
 	/** Choosing the only life when a playthrough starts, and its end. */
 	hardcore: {

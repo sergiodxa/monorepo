@@ -17,7 +17,7 @@ import type { Picture } from "../sprite";
 import { boardTile, isBoard, MOST_PAPERS } from "../interior/board";
 import { KEEPER } from "../keeper";
 import { Tilesheet } from "../room";
-import { DETAIL } from "../sprite";
+import { DETAIL, place } from "../sprite";
 
 import type { Stand } from "./layout";
 import type { LitTile, TownLight } from "./lights";
@@ -51,8 +51,14 @@ export interface TownPicture {
 	lights: ReadonlyArray<TownLight>;
 }
 
-/** Puts tiles together in a picture that covers a box of the map. */
-export function gather(sheet: Tilesheet, tiles: Stand["tiles"], from: Vector, to: Vector): Picture {
+/** Puts tiles together in a picture that covers a box of the map, under a carpet when there is one. */
+export function gather(
+	sheet: Tilesheet,
+	tiles: Stand["tiles"],
+	from: Vector,
+	to: Vector,
+	carpet: Picture | null = null,
+): Picture {
 	let width = Math.ceil((to.x - from.x) * DETAIL);
 	let height = Math.ceil((to.y - from.y) * DETAIL);
 	return KEEPER.picture(width, height, (context) => {
@@ -60,6 +66,7 @@ export function gather(sheet: Tilesheet, tiles: Stand["tiles"], from: Vector, to
 		context.scale(DETAIL, DETAIL);
 		context.translate(-from.x, -from.y);
 		for (let tile of tiles) sheet.draw(context, tile);
+		if (carpet !== null) place(context, carpet, from.x, from.y);
 	});
 }
 

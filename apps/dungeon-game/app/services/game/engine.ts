@@ -932,6 +932,9 @@ export class Game {
 			case "passage":
 				this.#ways.cross();
 				break;
+			case "lair-stairs":
+				this.#ways.takeLairStairs();
+				break;
 			case "campfire":
 				this.#rest(fixture);
 				break;

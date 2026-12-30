@@ -11,7 +11,7 @@ import type { Room, Vector } from "~/app/services/game/types";
 
 import { placesOf } from "~/app/services/game/belt";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
-import { isHall, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
+import { isHall, isLair, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
 import { stageOf } from "~/app/services/game/homes";
 import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, snap } from "~/resources/art/sprite";
@@ -94,6 +94,9 @@ export class Renderer {
 		hud: { shape: "wide", unit: DETAIL },
 	};
 
+	/** How much shows in most places, and in the ones seen from farther away. */
+	#fits = { near: this.#size, far: this.#size };
+
 	/** The words of whoever speaks on the map. */
 	readonly #speech = new SpeechBubble();
 
@@ -126,9 +129,12 @@ export class Renderer {
 		return this.#size.hud.unit;
 	}
 
-	/** Changes how much shows. It takes effect with the next frame, so the canvas is never seen empty. */
-	resize(fit: Fit): void {
-		this.#size = fit;
+	/**
+	 * Changes how much shows, and how much does in the lair of Tiamat. It takes effect with the next frame, so the
+	 * canvas is never seen empty.
+	 */
+	resize(fit: Fit, far = fit): void {
+		this.#fits = { near: fit, far };
 	}
 
 	/**
@@ -164,12 +170,15 @@ export class Renderer {
 		style.blockSize = `${(down * hud.unit) / DETAIL}px`;
 		this.#status.imageSmoothingEnabled = false;
 		style.imageRendering = (hud.unit / DETAIL) * window.devicePixelRatio < 1 ? "auto" : "pixelated";
-		canvas.style.imageRendering = pixel * window.devicePixelRatio < 1 ? "auto" : "pixelated";
+		let drawn = pixel * window.devicePixelRatio;
+		let isUneven = this.#size === this.#fits.far && drawn < 3 && drawn % 1 !== 0;
+		canvas.style.imageRendering = drawn < 1 || isUneven ? "auto" : "pixelated";
 		this.#context.imageSmoothingEnabled = false;
 	}
 
 	/** Draws a whole frame. */
 	draw(scene: Scene): void {
+		this.#size = isLair(scene.game.room) ? this.#fits.far : this.#fits.near;
 		this.#fit();
 		let { artwork, effects, game, time, tricks } = scene;
 		let context = this.#context;

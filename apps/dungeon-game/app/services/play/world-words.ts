@@ -13,6 +13,7 @@ import type { Fixture, GameEvent, Speech } from "~/app/services/game/types";
 import type { Stratum, WorldFixture } from "~/app/services/game/world/types";
 
 import { wornBy } from "~/app/services/game/styles/index";
+import { sealsLeft } from "~/app/services/game/tiamat/seals";
 import { stratumOf } from "~/app/services/game/world/strata";
 
 import type { Use } from "./touch-view";
@@ -39,6 +40,7 @@ export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	remains: "use",
 	awaited: "use",
 	circle: "use",
+	"lair-door": "use",
 };
 
 /** Whether something to use is of the dungeon's own, instead of what every place has. */
@@ -113,6 +115,14 @@ export function worldNotice(
 			return (t) => t(`world.notices.${kind}`);
 		case "boss-gone":
 			return (t) => t("story.notices.bossGone");
+		case "lair-key":
+		case "seal-lit":
+		case "lair-open":
+			return (t) => t(`story.lair.${kind}`);
+		case "lair-shut": {
+			let left = sealsLeft(engine.seed, engine.progress.world);
+			return (t) => t("story.lair.lair-shut", { left });
+		}
 		case "golden":
 			return (t) => t("story.notices.golden");
 		case "spores":

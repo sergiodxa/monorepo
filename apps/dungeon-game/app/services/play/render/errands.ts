@@ -10,8 +10,9 @@ import type { Game } from "~/app/services/game/engine";
 import type { Room } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
 
-import { arrivalOn } from "~/app/services/game/floor";
+import { arrivalOn, isLair } from "~/app/services/game/floor";
 import { bareFloor } from "~/app/services/game/floors";
+import { doorOf } from "~/app/services/game/tiamat/lair";
 
 import { isApart } from "./scene";
 
@@ -57,7 +58,9 @@ export class Errands {
 
 	/** One step for each room around the character. */
 	#listAround(artwork: Artwork, game: Game, rooms: ReadonlyArray<Room>): Array<() => void> {
-		return roomsAround(rooms, game.room).map((room) => () => void artwork.roomOf(room, game));
+		let ahead = roomsAround(rooms, game.room);
+		if (doorOf(game.room) !== undefined) ahead.push(...rooms.filter(isLair));
+		return ahead.map((room) => () => void artwork.roomOf(room, game));
 	}
 
 	/** Draws up the floor below, and leaves a step for each room around the one its stairs lead to. */

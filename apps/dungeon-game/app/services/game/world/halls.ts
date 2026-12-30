@@ -15,7 +15,7 @@ import type { Room } from "../types";
 import type { MaybeWorld } from "./geometry";
 import type { StratumId, WorldRoom } from "./types";
 
-import { HALL, isHall, isSanctuary, ROOM } from "./geometry";
+import { HALL, isHall, isLair, isSanctuary, ROOM } from "./geometry";
 import { DRIFTS, HALLS, POOLS, THICKETS } from "./interiors";
 import { hasSafeZone } from "./strata";
 
@@ -40,9 +40,9 @@ const COVERS: Readonly<Partial<Record<StratumId, ReadonlyArray<ReadonlyArray<str
 /** The signs of the grounds that would hurt a crowd or keep it apart, and what is there instead in a hall. */
 const TAMED: Readonly<Record<string, string>> = { w: "~", l: ".", "%": '"' };
 
-/** The rooms a floor had before its hall and its sanctuary, which is what everything the seed chose is chosen from. */
+/** The rooms a floor had before its hall, its sanctuary and the lair, which is what everything the seed chose is chosen from. */
 export function withoutHall<R extends MaybeWorld>(rooms: ReadonlyArray<R>): R[] {
-	return rooms.filter((room) => !isHall(room) && !isSanctuary(room));
+	return rooms.filter((room) => !isHall(room) && !isSanctuary(room) && !isLair(room));
 }
 
 /** A quarter of a hall, mirrored into the other three. */

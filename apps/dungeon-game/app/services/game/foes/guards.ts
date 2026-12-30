@@ -24,7 +24,7 @@ import { bossPartyOf } from "./parties";
 export const ABYSS_GUARDS = [BOSS_OF.abyss, ...NAMED_DRAGONS] as const;
 
 /** The first floor of the Abyss a boss guards. */
-const FIRST = DEPTHS.last + DEPTHS.stratum - 1;
+export const FIRST_GUARDED = DEPTHS.last + DEPTHS.stratum - 1;
 
 /** The dragons of a round of turns, none of which follows itself from the round before. */
 function roundOf(seed: number, round: number): GuardSpecies[] {
@@ -40,7 +40,7 @@ export function guardOf(seed: number, floor: number, world: WorldProgress): Guar
 	let rule = bossRuleOf(seed, floor, world);
 	if (rule !== "abyss") return BOSS_OF[rule];
 	let turn = 0;
-	for (let above = FIRST; above < floor; above += DEPTHS.stratum) {
+	for (let above = FIRST_GUARDED; above < floor; above += DEPTHS.stratum) {
 		if (bossRuleOf(seed, above, world) === "abyss") turn++;
 	}
 	let { length } = ABYSS_GUARDS;

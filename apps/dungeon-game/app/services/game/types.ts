@@ -470,7 +470,9 @@ export interface Fixture extends Vector {
 		| "bookcase"
 		| "notice-board"
 		| "street-board"
-		| "loot";
+		| "loot"
+		/** The stairs between the lair of Tiamat and its door. */
+		| "lair-stairs";
 	/** What lies on the floor, for `loot`; the character picks it up by walking over it. */
 	item?: Item;
 	/** Whether the character left an item there on purpose, so the glow does not bring it back. */
@@ -1277,6 +1279,12 @@ export interface GameEvent extends Vector {
 		| "lord-came"
 		/** The lord of an element that fell in its sanctuary. */
 		| "lord-gone"
+		/** The key Fafnir leaves the first time it falls, and a seal of the door it opens that lights up. */
+		| "lair-key"
+		| "seal-lit"
+		/** The door of the lair, touched while a seal is dark, or opened. */
+		| "lair-shut"
+		| "lair-open"
 		/** The floor a king had taken, free again. */
 		| "freed"
 		| "call-cut"

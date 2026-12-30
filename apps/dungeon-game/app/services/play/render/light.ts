@@ -36,6 +36,7 @@ import { bodyLightsOf } from "./body-light";
 import { drawLight } from "./brush";
 import { scaleOf } from "./creatures";
 import { gloomOf } from "./gloom";
+import { sealLightsOf } from "./lair";
 import { insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { circleGlowOf } from "./sanctuaries";
 import { MARGIN } from "./scene";
@@ -60,6 +61,9 @@ export function kindle(kind: keyof typeof KINDLING, distance: number): number {
 
 /** How large the light of the lantern somebody carries below is, as a share of a campfire's. */
 const LANTERN = 0.45;
+
+/** How large the light of a lit seal is, as a share of a campfire's. */
+const SEAL = 0.3;
 
 /** How large the light of a foe on fire is, as a share of a campfire's, and the seconds it fades in. */
 export const BURN = { light: 0.5, fades: 0.6 } as const;
@@ -459,6 +463,9 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		let at = { x: origin.x + x, y: origin.y + y };
 		open(lights.fire, at, CROWN.light);
 		glows.push({ glow: lights.fireGlow, at, size: CROWN.light, strength: CROWN.gold });
+	}
+	for (let { x, y } of sealLightsOf(scene, room)) {
+		open(lights.fire, { x: origin.x + x, y: origin.y + y }, SEAL);
 	}
 	let circle = circleGlowOf(scene, room);
 	if (circle !== null) {

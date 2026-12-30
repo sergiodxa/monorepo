@@ -11,7 +11,7 @@ import { DETAIL } from "~/resources/art/sprite";
 import type { Play } from "./play";
 import type { ShowTouch } from "./touch-view";
 
-import { fitGame } from "./fit";
+import { farther, fitGame } from "./fit";
 import { frontMenu } from "./focus";
 import { statusOf } from "./hud-layout";
 import { holdOf, isUpright } from "./touch";
@@ -92,15 +92,15 @@ export class Stage {
 	#fit(): void {
 		if (this.#box === null) return;
 		let { innerHeight, innerWidth } = window;
-		this.#play.renderer?.resize(
-			fitGame(
-				{ width: this.#box.clientWidth, height: this.#box.clientHeight },
-				{
-					density: window.devicePixelRatio,
-					hasFingers: matchMedia(HAS_FINGERS).matches,
-					phone: matchMedia(TOUCH_ONLY).matches ? holdOf(innerWidth, innerHeight) : null,
-				},
-			),
+		let density = window.devicePixelRatio;
+		let near = fitGame(
+			{ width: this.#box.clientWidth, height: this.#box.clientHeight },
+			{
+				density,
+				hasFingers: matchMedia(HAS_FINGERS).matches,
+				phone: matchMedia(TOUCH_ONLY).matches ? holdOf(innerWidth, innerHeight) : null,
+			},
 		);
+		this.#play.renderer?.resize(near, farther(near, density));
 	}
 }

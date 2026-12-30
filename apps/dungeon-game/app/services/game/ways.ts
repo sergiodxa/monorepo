@@ -11,7 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 import type { Game } from "./engine";
 import type { WalkedFloor } from "./trip/changes";
 import type { SavedTrip } from "./trip/save";
-import type { BuildingId, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
+import type { BuildingId, Facing, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
 
 import { cure } from "./ailing";
 import { bringAllies, dismissAll, restoreAllies } from "./allies/company";
@@ -62,6 +62,8 @@ import { createHero, HOME_SPOT } from "./start";
 import { placeGolden } from "./styles/slimes/golden";
 import { placeMimic } from "./styles/wild/false-chest";
 import { hush } from "./talk";
+import { DOORSTEP as LAIR_DOORSTEP, STAIRS } from "./tiamat/balance";
+import { beyondStairs } from "./tiamat/lair";
 import { createTown } from "./town";
 import { describeTrip, rebuildFloors } from "./trip/changes";
 import { isVeiled } from "./veil";
@@ -165,7 +167,7 @@ export class Ways {
 
 	/**
 	 * The way out the character has just walked into, or null without one to take. Foes awake close it, save the
-	 * stairs to one they do not see; reached during a fight, or with a crystal beside it and no glow to take
+	 * stairs to one they do not see and those of the lair, which nothing closes; reached during a fight, or with a crystal beside it and no glow to take
 	 * it, it waits to be stepped on again.
 	 */
 	steppedOn(move: Vector): Fixture | null {
@@ -187,7 +189,9 @@ export class Ways {
 			game.emit("guarded", way);
 			return null;
 		}
-		let isOpen = isVeiled(hero) && (way.kind === "stairs-down" || way.kind === "stairs-up");
+		let isFree = way.kind === "lair-stairs";
+		let isOpen =
+			isFree || (isVeiled(hero) && (way.kind === "stairs-down" || way.kind === "stairs-up"));
 		if (hero.action.kind !== "free" || (!isOpen && game.room.foes.some(isAwake))) return null;
 		let isBeside = ({ x, y }: Vector) => Math.hypot(x - way.x, y - way.y) < REACH.fixture;
 		return game.glow === null && game.room.crystals.some(isBeside) ? null : way;
@@ -349,8 +353,8 @@ export class Ways {
 		game.magic.fit(game.magicStats);
 	}
 
-	/** Puts the character at a point of a room, facing whoever plays. */
-	#stand(room: number, { x, y }: Vector): void {
+	/** Puts the character at a point of a room, facing whoever plays unless told otherwise. */
+	#stand(room: number, { x, y }: Vector, facing: Facing = "down"): void {
 		let game = this.#game;
 		game.current = room;
 		game.room.visited = true;
@@ -358,11 +362,22 @@ export class Ways {
 		followGuardian(game);
 		game.arrows = [];
 		game.magic.leave();
-		Object.assign(game.hero, { x, y, facing: "down" });
+		Object.assign(game.hero, { x, y, facing });
 		followHero(game);
 		bringAllies(game);
 		game.emit("travelled", game.hero);
 		enterRoom(game);
+	}
+
+	/** Takes the stairs of the lair of Tiamat, down through its door or back up to it. */
+	takeLairStairs(): void {
+		let game = this.#game;
+		let ways = beyondStairs(game);
+		if (ways === null) return;
+		let { door, host, lair } = ways;
+		sweepRoom(game);
+		if (game.room === lair) this.#stand(host.id, { x: door.x, y: LAIR_DOORSTEP });
+		else this.#stand(lair.id, { x: STAIRS.x, y: STAIRS.landing }, "up");
 	}
 
 	/** Takes the passage between a floor's two stairs, which stays open once used from the far side. */

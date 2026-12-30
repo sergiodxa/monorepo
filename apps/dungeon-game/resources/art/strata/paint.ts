@@ -14,15 +14,21 @@ import { NEW_STYLES } from "~/app/services/game/world/types";
 import type { PaintedSheet } from "../room";
 import type { Pixels } from "../sprite";
 import type { StyleLook } from "../styles/look";
+import type { Stone } from "../tiamat/door";
 
 import { paintGrid } from "../imprint";
 import { paintLight, paintSheet } from "../room";
 import { STYLE_LOOKS } from "../styles/looks";
+import { stoneOf } from "../tiamat/door";
+import { createLair } from "../tiamat/lair";
+import { paintCarpet } from "../tiamat/nests";
 
 import type { Glow, StratumId, StratumLight } from "./stratum";
 import type { Ways } from "./ways";
 
 import { stratumNamed } from "./stratum";
+
+import type { WholeStratum } from "./index";
 
 import { createAbyss, createRefuge, createStratum } from "./index";
 
@@ -39,6 +45,8 @@ export interface StratumLook {
 	/** The stratum its walls and its floor are of, and the style of it they have, once it has a look of its own. */
 	stratum: StratumId;
 	style: NewStyleId | null;
+	/** Whether it is the lair of Tiamat, which is built with stone of its own. */
+	isLair: boolean;
 }
 
 /** The style as one with a look of its own, or null while it looks as its stratum always did. */
@@ -47,15 +55,17 @@ function dressed(style: StyleId): NewStyleId | null {
 	return (known[style] ?? null) === null ? null : (style as NewStyleId);
 }
 
+/** What of a room says how it looks; without its kind it looks as its floor does. */
+export type LookedAt = Pick<RoomWorld, "rules" | "stratum" | "style"> &
+	Partial<Pick<RoomWorld, "kind">>;
+
 /** The look of a floor of the dungeon. The city where a stratum ends looks as the stratum does. */
-export function lookOf(
-	{ rules, stratum, style }: Pick<RoomWorld, "rules" | "stratum" | "style">,
-	floor: number,
-): StratumLook {
+export function lookOf({ kind, rules, stratum, style }: LookedAt, floor: number): StratumLook {
+	let isLair = kind === "lair";
 	if (stratum === "abyss") {
 		let [one = "caves", other = one] = rules;
 		let worn = { stratum: stratumOfStyle(style), style: dressed(style) };
-		return { rules: [one, other], isAbyss: true, colors: 0, ...worn };
+		return { rules: [one, other], isAbyss: true, colors: 0, ...worn, isLair };
 	}
 	let colors = stratum === "caves" ? Math.floor((floor - 1) / FLOORS_PER_COLORS) % 3 : 0;
 	let worn = isCity(floor) ? null : dressed(style);
@@ -65,6 +75,7 @@ export function lookOf(
 		colors: worn === null ? colors : 0,
 		stratum,
 		style: worn,
+		isLair,
 	};
 }
 
@@ -74,7 +85,14 @@ export function knownLook({ style, ...look }: StratumLook): StratumLook | null {
 	let stratum = stratumNamed(look.stratum);
 	let worn = NEW_STYLES.find((id) => id === style) ?? null;
 	if (!one || !other || stratum === null || worn !== style) return null;
-	return { rules: [one, other], isAbyss: look.isAbyss, colors: look.colors, stratum, style: worn };
+	return {
+		rules: [one, other],
+		isAbyss: look.isAbyss,
+		colors: look.colors,
+		stratum,
+		style: worn,
+		isLair: look.isLair,
+	};
 }
 
 /** A light as numbers: what it opens in the dark, and the color it leaves. */
@@ -92,6 +110,10 @@ export interface PaintedStratum {
 	/** The light of its lava, or null when nothing on its floor shines. */
 	floor: PaintedGlow | null;
 	ways: Readonly<Record<keyof Ways, Pixels>>;
+	/** The stone of its walls, for what is built into them. */
+	stone: Stone;
+	/** What lies over its floor and its far wall, from their corner, or null in any place but the lair. */
+	carpet: Pixels | null;
 }
 
 /** Paints a light of a stratum. */
@@ -99,12 +121,17 @@ async function paintGlow({ pace, reach, rings, tint }: Glow): Promise<PaintedGlo
 	return { reach: await paintLight(reach), glow: await paintLight(rings, tint), pace };
 }
 
+/** Draws what a look is built with. */
+function drawnAs(look: StratumLook): WholeStratum {
+	if (look.isLair) return createLair();
+	if (look.isAbyss) return createAbyss(look.rules, look);
+	return createStratum(look.stratum, look.colors, look.style);
+}
+
 /** Paints a stratum with what its safe zones and its city are built with. It takes a few frames. */
 export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
-	let stratum = look.isAbyss
-		? createAbyss(look.rules, look)
-		: createStratum(look.stratum, look.colors, look.style);
-	let { palette, tiles } = createRefuge(stratum);
+	let stratum = drawnAs(look);
+	let { palette, tiles } = look.isLair ? stratum : createRefuge(stratum);
 	let { floor, night, vein } = stratum.light;
 	return {
 		sheet: paintSheet(tiles, palette),
@@ -116,5 +143,7 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 			stairsDown: paintGrid(stratum.ways.stairsDown),
 			passage: paintGrid(stratum.ways.passage),
 		},
+		stone: stoneOf(palette),
+		carpet: look.isLair ? paintCarpet() : null,
 	};
 }

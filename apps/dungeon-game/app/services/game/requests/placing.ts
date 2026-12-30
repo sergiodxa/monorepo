@@ -37,6 +37,7 @@ const KEPT: ReadonlySet<string | undefined> = new Set([
 	"threshold",
 	"court",
 	"sanctuary",
+	"lair",
 ]);
 
 /** A request about a foe. */

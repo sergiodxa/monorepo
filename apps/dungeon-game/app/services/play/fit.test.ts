@@ -12,7 +12,7 @@ import { DETAIL } from "~/resources/art/sprite";
 
 import type { Device } from "./fit";
 
-import { fitGame } from "./fit";
+import { farther, fitGame } from "./fit";
 
 /** A phone held one way or the other. */
 function phoneOf(phone: Device["phone"], density = 3): Device {
@@ -86,4 +86,20 @@ test("a tablet fills its screen, and its status goes with the game", () => {
 	let { hud, pixel, visible } = fitGame({ width: 820, height: 1000 }, phoneOf(null, 2));
 	expect(visible).toBe(320);
 	expect(hud).toEqual({ shape: "wide", unit: pixel * DETAIL });
+});
+
+describe("a place seen from farther away", () => {
+	test.each([
+		[1280, 768, 1],
+		[960, 672, 1],
+		[1180, 820, 2],
+		[1440, 900, 2],
+	])("shows about a third more in %i by %i, with the same status", (width, height, density) => {
+		let near = fitGame({ width, height }, phoneOf(null, density));
+		let far = farther(near, density);
+		expect(far.hud).toEqual(near.hud);
+		expect(far.visible / near.visible).toBeGreaterThan(1.2);
+		expect(far.visible / near.visible).toBeLessThan(1.55);
+		expect(far.visible * far.pixel * DETAIL).toBeCloseTo(near.visible * near.pixel * DETAIL, -1);
+	});
 });

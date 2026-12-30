@@ -21,6 +21,7 @@ const GLOOMS: Readonly<Record<LitKind, number>> = {
 	hall: 0.4,
 	court: 0.4,
 	sanctuary: 0.4,
+	lair: 0.5,
 	city: 0.36,
 };
 

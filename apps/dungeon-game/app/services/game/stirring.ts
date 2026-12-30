@@ -30,7 +30,13 @@ import { withoutHall } from "./world/halls";
 import { stratumOf } from "./world/strata";
 
 /** The kinds of room whose foes belong to it, which nothing that stirs takes away. */
-const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss", "court", "sanctuary"]);
+const KEPT: ReadonlySet<string | undefined> = new Set([
+	"champion",
+	"boss",
+	"court",
+	"sanctuary",
+	"lair",
+]);
 
 /** The outbreak each floor was filled with, which clearing the floor ends. */
 const FILLED = new WeakMap<ReadonlyArray<Room>, string>();

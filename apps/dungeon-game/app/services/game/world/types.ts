@@ -104,6 +104,8 @@ export type RoomKind =
 	| "court"
 	/** Where the lord of an element waits, behind a door that leads nowhere else. */
 	| "sanctuary"
+	/** Where Tiamat sleeps, two screens by two under the stairs of Fafnir. */
+	| "lair"
 	/** The room of the stairs down. */
 	| "stairs"
 	/** The room of the stairs down, with a boss and its minions before them. */
@@ -162,7 +164,9 @@ export interface WorldFixture extends Vector {
 		/** Something or somebody a person of the town asked the character to find. */
 		| "awaited"
 		/** The circle of a sanctuary, which calls its lord; it is used from the touch until the lord is back in it. */
-		| "circle";
+		| "circle"
+		/** The sealed door of the lair of Tiamat; it is used once it stands open. */
+		| "lair-door";
 	/** Which adventurer of the Guild it is, for one who did not come back. */
 	who?: CandidateId;
 	/** The request that has it here, by its id. */

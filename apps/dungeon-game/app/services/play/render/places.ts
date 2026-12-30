@@ -456,6 +456,7 @@ function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: World
 	let stage = stageOf(game.room);
 	let { kind } = fixture;
 	if (kind === "door" || kind === "dungeon" || kind === "counter") return;
+	if (kind === "lair-stairs") return;
 	if (kind === "high-altar" || kind === "memorial" || kind === "bookcase") return;
 	if (kind === "notice-board" || kind === "street-board") return;
 	if (kind === "bed" && stageOf(game.room) !== "room") return;

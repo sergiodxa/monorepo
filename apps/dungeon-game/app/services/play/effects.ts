@@ -253,6 +253,8 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	"lord-gone": NAMED,
 	"circle-lit": { tremor: APPEARS.time },
 	"lord-came": { ring: "#ffffff", shake: 3 },
+	"lair-key": NAMED,
+	"lair-open": { tremor: 1.6 },
 	"call-cut": {
 		ring: "#ffe48a",
 		freeze: 0.06,

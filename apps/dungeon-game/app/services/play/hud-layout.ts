@@ -10,7 +10,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { Belt, BeltItem, Room, Vector } from "~/app/services/game/types";
 
 import { countOf, placesOf, slotsOf } from "~/app/services/game/belt";
-import { spanOf } from "~/app/services/game/floor";
+import { isLair, spanOf } from "~/app/services/game/floor";
 import { startingBelt } from "~/app/services/game/gear";
 
 /** The screens the status is laid out for: a computer or a tablet, and a phone each way it is held. */
@@ -168,8 +168,9 @@ export function isWalked({ known, visited }: Room): boolean {
 export function knownRooms(rooms: ReadonlyArray<Room>): Room[] {
 	return rooms.filter(
 		(room) =>
-			isWalked(room) ||
-			Object.values(room.doors).some((id) => rooms[id] !== undefined && isWalked(rooms[id])),
+			!isLair(room) &&
+			(isWalked(room) ||
+				Object.values(room.doors).some((id) => rooms[id] !== undefined && isWalked(rooms[id]))),
 	);
 }
 

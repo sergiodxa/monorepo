@@ -38,6 +38,7 @@ import type { PersonId, PersonPictures } from "./people";
 import type { Ring, RoomPicture } from "./room";
 import type { Grid, Palette, Picture } from "./sprite";
 import type { StratumPictures } from "./strata/gallery";
+import type { LookedAt } from "./strata/paint";
 import type { WorldPicture, WorldRoomPicture } from "./strata/pictures";
 import type { TileSet } from "./tiles";
 import type { TownLightKind } from "./town/lights";
@@ -289,10 +290,7 @@ export interface Artwork {
 	 */
 	foresee: (rooms: ReadonlyArray<Room>, floor: number) => Array<() => void>;
 	/** The stratum of a floor, or null while it is being painted; asking for it has it painted. */
-	stratumOf: (
-		world: Pick<RoomWorld, "rules" | "stratum" | "style">,
-		floor: number,
-	) => StratumPictures | null;
+	stratumOf: (world: LookedAt, floor: number) => StratumPictures | null;
 	/** The stone past the rooms of a place. */
 	surroundingsOf: (place: Omit<Place, "seed">, world?: RoomWorld) => Picture;
 	/** The streets with one of the homes, put together the first time the character goes out. */

@@ -107,6 +107,11 @@ export function isSanctuary({ world }: MaybeWorld): boolean {
 	return world?.kind === "sanctuary";
 }
 
+/** Whether a room is the lair of Tiamat, which only the stairs behind its door lead to. */
+export function isLair({ world }: MaybeWorld): boolean {
+	return world?.kind === "lair";
+}
+
 /**
  * How far the door in the far wall of a room is from where a room of one screen has it, in pixels. A hall has it
  * over one of its two screens, in line with the room it leads to.

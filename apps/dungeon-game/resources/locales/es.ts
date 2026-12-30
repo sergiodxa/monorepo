@@ -142,6 +142,8 @@ export default {
 		alms: "Agarrar las pociones",
 		"stairs-down": "Bajar al dungeon",
 		"stairs-up": "Salir del dungeon",
+		lairDown: "Bajar a la guarida",
+		lairUp: "Volver a la puerta",
 		deeper: "Bajar al piso {$floor}",
 		shallower: "Subir al piso {$floor}",
 		bag: "Recuperar tu bolsa",

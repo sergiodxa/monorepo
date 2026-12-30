@@ -29,12 +29,13 @@ addEventListener("message", async ({ data }: MessageEvent<Order>) => {
 	let look = knownLook(data.look);
 	if (look === null) return;
 	let painted = await paintStratum(look);
-	let { floor, sheet, vein, ways } = painted;
+	let { carpet, floor, sheet, vein, ways } = painted;
 	let glows = floor === null ? [vein] : [vein, floor];
 	let pictures = [
 		sheet.pixels,
 		...glows.flatMap(({ glow, reach }) => [glow, reach]),
 		...Object.values(ways),
+		...(carpet === null ? [] : [carpet]),
 	];
 	let transfer = handOver(pictures);
 	postMessage({ name, painted } satisfies Delivery, { transfer });

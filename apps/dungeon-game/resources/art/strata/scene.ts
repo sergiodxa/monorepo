@@ -27,6 +27,7 @@ import type { LitTile, TownLight } from "../town/lights";
 
 import { layRoom } from "../layout";
 import { grain } from "../sketch";
+import { growCrystals, LAIR_LIGHTS, openWay } from "../tiamat/lair";
 import { Stack } from "../town/build";
 
 import { layCity, layHall, laySafeZone, laySanctuary } from "./refuge";
@@ -171,6 +172,28 @@ function residentsOf({ fixtures, kind: room }: RoomWorld): Resident[] {
 	});
 }
 
+/** Half the width of the wall the door of the lair takes, in units. */
+const DOORWAY = 40;
+
+/** What grows in the far wall of a room, without what the door of the lair would cover. */
+function beside<T extends Vector>(veins: ReadonlyArray<T>, { fixtures }: RoomWorld): T[] {
+	let door = fixtures.find(({ kind }) => kind === "lair-door");
+	return veins.filter(({ x }) => door === undefined || Math.abs(x - door.x) > DOORWAY);
+}
+
+/** The walls and the floor of a room. */
+function layBase(
+	{ id, tiles, world }: Pick<Room, "id" | "tiles"> & { world: RoomWorld },
+	place: Place,
+): Layout {
+	if (world.kind !== "lair") {
+		let { ground, pillars, veins } = layRoom({ id, tiles }, place);
+		return { ground, pillars, veins: beside(veins, world) };
+	}
+	let { ground, pillars } = layRoom({ id, tiles: openWay(tiles) }, place);
+	return { ground: ground.filter(({ tile }) => !tile.startsWith("vein")), pillars, veins: [] };
+}
+
 /** Lays out a room of the dungeon with its world. */
 export function layWorld(
 	room: Pick<Room, "id" | "tiles"> & { world: RoomWorld },
@@ -178,7 +201,8 @@ export function layWorld(
 ): WorldLayout {
 	let { world } = room;
 	let isCity = world.kind === "city";
-	let base: Layout = isCity ? { ground: [], pillars: [], veins: [] } : layRoom(room, place);
+	let isLair = world.kind === "lair";
+	let base = isCity ? { ground: [], pillars: [], veins: [] } : layBase(room, place);
 	let refuge = null;
 	if (isCity) {
 		let stops = [...Object.values(CITY_LANDINGS), ...CITY_BOARDS, ...world.fixtures];
@@ -206,7 +230,7 @@ export function layWorld(
 	let residents = residentsOf(world);
 	return {
 		ground: [...base.ground, ...(refuge?.ground ?? []), ...still, ...notesOf(world.fixtures)],
-		pillars: base.pillars,
+		pillars: isLair ? growCrystals(base.pillars) : base.pillars,
 		veins: [...base.veins, ...(refuge?.veins ?? [])],
 		moving,
 		spikes: terrain.spikes,
@@ -217,7 +241,7 @@ export function layWorld(
 			y: Math.floor(y / TILE) * TILE,
 			offset,
 		})),
-		beating: world.veins.map(({ x, y }) => ({
+		beating: beside(world.veins, world).map(({ x, y }) => ({
 			tile: `vein-${Math.floor(grain(x, y, 311) * VEINS)}`,
 			x: x - TILE / 2,
 			y: y - TILE / 2,
@@ -225,6 +249,7 @@ export function layWorld(
 		stands: [...(refuge?.stands ?? []), ...barricadesOf(room, world), ...gravesOf(world.fixtures)],
 		lamps: [
 			...(refuge?.lights ?? []),
+			...(isLair ? LAIR_LIGHTS : []),
 			...residents.map(({ x, y }): TownLight => ({
 				kind: "window",
 				x,

@@ -59,6 +59,7 @@ export default {
 		remains: "Mirar de cerca",
 		awaited: "Hablarle",
 		circle: "Tocar el círculo",
+		"lair-door": "Tocar la puerta sellada",
 		pick: "Levantar",
 	},
 	notices: {
@@ -81,6 +82,13 @@ export default {
 		found: "Llevaba {$item}. Seguro preferiría que lo tengas vos.",
 		poisoned: "El veneno te quema el pecho. Perdés energía.",
 		doorShut: "Está tibia, como algo que duerme. No se mueve.",
+	},
+	/** The sealed door behind Fafnir, and what lights each of its seals. */
+	lair: {
+		"lair-key": "Fafnir dejó una llave, y en la pared aparece una puerta con cinco sellos.",
+		"seal-lit": "Lejos de acá se enciende un sello de las cinco cabezas.",
+		"lair-shut": "La llave entra, pero no gira. Sellos apagados: {$left}.",
+		"lair-open": "Los cinco sellos brillan y la puerta se abre.",
 	},
 	/** Choosing the only life when a playthrough starts, and its end. */
 	hardcore: {

@@ -50,6 +50,7 @@ import { hurt } from "./strikes";
 import { craftOf } from "./styles/crafts";
 import { stepDetail } from "./styles/detail";
 import { hush } from "./talk";
+import { noteSeal, touchDoor } from "./tiamat/lair";
 import { noteVeteran } from "./veterans/placing";
 import { noteWanderer } from "./wandering";
 import { SPIKES } from "./world/balance";
@@ -184,7 +185,9 @@ export function noteFall(game: Game, foe: Foe): void {
 	if (isGuard(foe.species) || foe.species === "forerunner") {
 		let isFirst = isFirstDefeat(progress.world, floor);
 		let luck = isFirst ? firstBoss : boss;
-		progress.world = noteBoss(progress.world, floor, progress.day);
+		let before = progress.world;
+		progress.world = noteBoss(before, floor, progress.day);
+		noteSeal(game, foe, before);
 		if (room.world !== undefined) room.world.boss = null;
 		leaveItem(game, findEquipment(seed, progress, { level: floor, luck, isNew: true, taken }), foe);
 		leaveGems(game, isFirst ? GEMS.from.firstBoss : GEMS.from.boss, foe);
@@ -250,6 +253,9 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			break;
 		case "circle":
 			touchCircle(game, fixture);
+			break;
+		case "lair-door":
+			touchDoor(game, fixture);
 			break;
 		case "fallen":
 			search(game, fixture);

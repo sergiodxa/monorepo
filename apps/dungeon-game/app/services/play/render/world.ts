@@ -15,7 +15,7 @@ import type { Artwork } from "~/resources/art/artwork";
 import type { Placement } from "~/resources/art/layout";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
 
-import { doorShift, isShut, TILE } from "~/app/services/game/floor";
+import { doorShift, isLair, isShut, TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isBeaten } from "~/app/services/game/foes/state";
 import { lostIn } from "~/app/services/game/guildmates/lost";
@@ -42,6 +42,7 @@ import type { Brush, Scene, Standing } from "./scene";
 import { aftermathOf } from "./aftermath";
 import { castShadow } from "./brush";
 import { isLying } from "./creatures";
+import { drawLairDoor } from "./lair";
 import { drawFallen, drawLying } from "./loot";
 import { drawDetailGround } from "./styles/draw";
 
@@ -91,6 +92,10 @@ export function paintAhead(artwork: Artwork, game: Game): void {
 		let { id, rules, style } = stratumOf(game.seed, floor, world);
 		artwork.stratumOf({ stratum: id, rules, style }, floor);
 	}
+	let lair = game.room.fixtures.some(({ kind }) => kind === "lair-stairs")
+		? game.rooms.find(isLair)
+		: undefined;
+	if (lair?.world !== undefined) artwork.stratumOf(lair.world, game.floor);
 }
 
 /** How far a door is from shut, as one of its moments, or null once it is out of sight. */
@@ -189,6 +194,7 @@ export function drawWorldGround(
 			put({ tile: `${name}-${half}-0`, x: x + (half - 1) * TILE, y: TILE * 2 });
 	}
 	for (let tile of abyssDoorOf(game, room, world, time)) put(tile);
+	drawLairDoor(brush, scene, room, picture);
 	drawDetailGround(brush, scene, room, put);
 	for (let side of Object.keys(room.doors) as Side[]) for (let tile of layFrame(side)) put(tile);
 	let frame = doorFrame(room, time);

@@ -51,6 +51,7 @@ const USES: Readonly<Record<Fixture["kind"], Use>> = {
 	"stairs-down": "down",
 	dungeon: "down",
 	"stairs-up": "up",
+	"lair-stairs": "down",
 	bag: "use",
 	passage: "open",
 	door: "open",
