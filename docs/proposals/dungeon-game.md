@@ -1832,6 +1832,8 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - The stairs down open when the king falls, as a boss's do. The stairs up are always open.
 - A horde ("horda") is a great many foes in one room, whatever their species. It comes in halls, rooms of two
   screens by two where the view follows the character, as it does in the cities. About 30 foes are in sight at once and more keep arriving, up to 100 or more in all.
+- Everyday hits stop the fight for an instant only while they are few: a storm of them leaves it at nearly its
+  whole pace. Great blows, such as a timed block, always stop it.
 - Most foes of a horde fall to one hit, and only a few of them attack at the same time. They hit softer and
   wait longer between attacks on the first floors.
 - A room of today holds 100 foes at 60 frames a second on a computer, but past 30 the character cannot be seen

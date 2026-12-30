@@ -6,7 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+
+import type { GameEvent } from "~/app/services/game/types";
 
 import { startGame } from "~/app/test/game";
 
@@ -46,4 +48,42 @@ test("a blow struck between two stops the fight for a moment, unless motion is n
 		for (let frame = 0; frame < 40; frame++) effects.step(startGame(1), 1 / 60);
 		expect(effects.rings).toHaveLength(0);
 	}
+});
+
+describe("how long blows stop the fight", () => {
+	/** The share of some seconds the fight stands still, with an event every so many frames. */
+	function stillFor(kind: GameEvent["kind"], every: number, seconds = 10): number {
+		let [effects, game, still] = [new Effects(), startGame(1), 0];
+		for (let frame = 0; frame < seconds * 60; frame++) {
+			if (frame % every === 0) effects.react([{ kind, x: 0, y: 0 }]);
+			let frozen = Math.min(1 / 60, effects.freeze);
+			effects.freeze -= frozen;
+			still += frozen;
+			effects.step(game, 1 / 60);
+		}
+		return still / seconds;
+	}
+
+	test("the first blows of a fight stop it whole, each of them", () => {
+		expect(stillFor("hit", 30, 1.5)).toBeCloseTo((0.06 * 3) / 1.5);
+	});
+
+	test.each(["hit", "fell", "stopped", "blocked"] as const)(
+		"a storm of %s leaves the fight nearly at its whole pace",
+		(kind) => {
+			expect(stillFor(kind, 4)).toBeLessThan(0.13);
+		},
+	);
+
+	test("a great blow stops it even in the middle of a storm", () => {
+		let effects = new Effects();
+		for (let blow = 0; blow < 20; blow++) {
+			effects.react([{ kind: "hit", x: 0, y: 0 }]);
+			effects.freeze = 0;
+		}
+		effects.react([{ kind: "hit", x: 0, y: 0 }]);
+		expect(effects.freeze).toBe(0);
+		effects.react([{ kind: "parried", x: 0, y: 0 }]);
+		expect(effects.freeze).toBeCloseTo(0.13);
+	});
 });

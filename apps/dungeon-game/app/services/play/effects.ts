@@ -77,6 +77,12 @@ interface Burst {
 /** Seconds the second ring of a burst comes after the first. */
 const ECHO = 0.09;
 
+/**
+ * How much the everyday blows of a fight may stop it, in seconds: up to `short` each, `most` saved for a few in
+ * a row, and `back` returned every second. A crowd under a storm of spells keeps moving, at nearly its whole pace.
+ */
+const STANDSTILL = { short: 0.06, most: 0.2, back: 0.1 } as const;
+
 /** How close two words have to be to be about the same foe: about one body. */
 const BODY = 12;
 
@@ -265,6 +271,8 @@ export class Effects {
 	words: Word[] = [];
 	/** Seconds the fight still has to stand still. */
 	freeze = 0;
+	/** Seconds the everyday blows can still stop the fight for. */
+	#standstill: number = STANDSTILL.most;
 	/** Pixels the screen shakes right now. */
 	shake = 0;
 	/** Seconds the place still trembles. */
@@ -282,7 +290,7 @@ export class Effects {
 			let burst = BURSTS[event.kind];
 			if (burst === undefined) continue;
 			if (!this.calm && event.ally === undefined && !isOfCompanion(event)) {
-				this.freeze = Math.max(this.freeze, burst.freeze ?? 0);
+				this.#stop(burst.freeze ?? 0);
 				this.shake = Math.max(this.shake, burst.shake ?? 0);
 				this.#tremor = Math.max(this.#tremor, burst.tremor ?? 0);
 			}
@@ -317,6 +325,17 @@ export class Effects {
 		}
 	}
 
+	/** Stops the fight for a blow. A great one always does, and an everyday one while there is time left for it. */
+	#stop(seconds: number): void {
+		let longer = seconds - this.freeze;
+		if (longer <= 0) return;
+		if (seconds <= STANDSTILL.short) {
+			if (longer > this.#standstill) return;
+			this.#standstill -= longer;
+		}
+		this.freeze = seconds;
+	}
+
 	/** Puts the word of a verdict over its foe, in the place of the one it had. */
 	#say(event: GameEvent): void {
 		let verdict = saidBy(event);
@@ -328,6 +347,7 @@ export class Effects {
 
 	/** Moves everything, and forgets what has ended. Effects never cross into another room. */
 	step(game: Game, seconds: number): void {
+		this.#standstill = Math.min(STANDSTILL.most, this.#standstill + STANDSTILL.back * seconds);
 		if (game.travel !== null) {
 			this.bits = [];
 			this.rings = [];
