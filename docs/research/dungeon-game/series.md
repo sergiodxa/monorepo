@@ -36,8 +36,8 @@ what gives away something big in a work.
 2. **Our best monsters lose their color when it matters.** Strong foes are repainted in the same gray blue and dark red.
    Fafnir, whom the design calls gold all over, appears only in the Abyss, where bosses are always strong, so **nobody
    ever sees him gold**. The same happens to the green of Ladon and the black of Nidhogg. It is most probably a mistake.
-3. **Our dark is black, and theirs has a color.** Between 40% and 61% of our dungeon pictures is almost pure black,
-   against 0% to 13% in seven anime. The rooms with a light of their own (lava, a campfire) are our prettiest by far.
+3. **Our dark is nearly black, and theirs has a color.** In an ordinary room more than half of the picture is almost pure
+   black, against 0% to 13% in seven anime. The rooms with a light of their own (lava, a campfire) are our prettiest by far.
 4. **Everything in the dungeon ends in a fight.** In more than 200 pages of bestiary, only the golden slime does not
    attack, and it runs. No creature talks, trades or is simply busy, and none gives up except Noa at the very end. Many
    of the works we liked best have one.
@@ -189,7 +189,7 @@ work, **medium** touches several systems, **large** changes how something basic 
   throughout](https://www.animenewsnetwork.com/interview/2022-10-17/made-in-abyss-director-and-screenwriter-discuss-the-horrors-and-wonders-of-season-2/.190459)),
   _Frieren_, _Solo Leveling_, _Magi_.
 - **The player gains**: knowing where they are with their eyes half closed.
-- **Fits**: each stratum already has a dark color of its own. They are so near black that nobody can tell.
+- **Fits**: each stratum already has a dark color of its own. They are so near black that it is hard to tell.
 - **Doubt**: real. We tried two: a strong tint flattened the light of the torch, and a soft one was hardly seen. The dungeon
   stays dark by decision, so this needs somebody choosing by eye, stratum by stratum.
 
@@ -309,21 +309,21 @@ We counted the pixels that are almost black (less than 20 of 255 in brightness) 
 the stills
 that AniList shows for each episode.
 
-| Ours         | Almost black | Theirs                                                 | Almost black |
-| ------------ | ------------ | ------------------------------------------------------ | ------------ |
-| Floors 1–15  | 55%          | [Frieren](https://anilist.co/anime/154587)             | 0%           |
-| Floors 16–30 | 47%          | [Made in Abyss](https://anilist.co/anime/97986)        | 2%           |
-| Floors 31–45 | 40%          | [DanMachi](https://anilist.co/anime/20920)             | 2%           |
-| Floors 46–60 | 45%          | [Shangri-La Frontier](https://anilist.co/anime/151970) | 3%           |
-| Floors 61–75 | 57%          | [Tower of God](https://anilist.co/anime/115230)        | 8%           |
-| Abyss        | 61%          | [Solo Leveling](https://anilist.co/anime/151807)       | 12%          |
-|              |              | [Goblin Slayer](https://anilist.co/anime/101165)       | 13%          |
+| Ours             | Almost black | Theirs                                                 | Almost black |
+| ---------------- | ------------ | ------------------------------------------------------ | ------------ |
+| Floors 1–15      | 59%          | [Frieren](https://anilist.co/anime/154587)             | 0%           |
+| Floors 16–30     | 59%          | [Made in Abyss](https://anilist.co/anime/97986)        | 2%           |
+| Floors 31–45     | 56%          | [DanMachi](https://anilist.co/anime/20920)             | 2%           |
+| Floors 46–60     | 59%          | [Shangri-La Frontier](https://anilist.co/anime/151970) | 3%           |
+| Floors 61–75     | 41%          | [Tower of God](https://anilist.co/anime/115230)        | 8%           |
+| Abyss            | 55%          | [Solo Leveling](https://anilist.co/anime/151807)       | 12%          |
+| Camps and hordes | 4%           | [Goblin Slayer](https://anilist.co/anime/101165)       | 13%          |
 
-It is not a fair race: many of their stills are faces in daylight, and a few of ours are taken between two rooms. Our dark is
-also a decision, since outside the light almost nothing should be seen. But even in their caves the dark is **navy, teal or
+Ours are averages of about 230 pictures, without those covered by a notice or taken between two rooms; floors 61–75 rest on
+only seven. It is not a fair race: many of their stills are faces in daylight. Our dark is also a decision, since outside the light almost nothing should be seen. But even in their caves the dark is **navy, teal or
 brown**. That is the lesson: not lighter, but with a color. Ours are written down (green for the forest, blue for the
 ice, violet
-for the Abyss) and cannot be told apart on a screen.
+for the Abyss) and can barely be told apart on a screen.
 
 Our light is three flat circles, one inside another. Theirs comes from a thing in the place: glowing crystals in the caves of
 [Magi](https://anilist.co/anime/14513), a white slit in [Tower of God](https://anilist.co/anime/115230), the campfire
