@@ -9,7 +9,7 @@
 import { createRandom } from "@sdxc/random";
 
 import type { FoeSpecies } from "../types";
-import type { WorldProgress } from "../world/types";
+import type { DenId, WorldProgress } from "../world/types";
 
 import { DEPTHS } from "../world/balance";
 import { bossRuleOf } from "../world/dungeon";
@@ -60,6 +60,6 @@ export function partyOf(species: GuardSpecies): FoeSpecies[] {
 }
 
 /** Whether a species guards stairs only in the Abyss. */
-export function isOfAbyss(species: FoeSpecies): boolean {
+export function isOfAbyss(species: FoeSpecies): species is DenId {
 	return isGuard(species) && (ABYSS_GUARDS as ReadonlyArray<FoeSpecies>).includes(species);
 }

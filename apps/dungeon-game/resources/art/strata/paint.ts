@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { NewStyleId, RoomWorld, StyleId } from "~/app/services/game/world/types";
+import type { DenId, NewStyleId, RoomWorld, StyleId } from "~/app/services/game/world/types";
 
 import { LIT } from "~/app/services/game/world/lit";
 import { isCity, stratumOfStyle } from "~/app/services/game/world/strata";
@@ -17,6 +17,7 @@ import type { Pixels } from "../sprite";
 import type { StyleLook } from "../styles/look";
 import type { Stone } from "../tiamat/door";
 
+import { DEN_LOOKS, dressDen, paintDen } from "../dens/index";
 import { withEnormous } from "../enormous/index";
 import { withHandmade } from "../handmade/index";
 import { paintGrid } from "../imprint";
@@ -48,6 +49,8 @@ export interface StratumLook {
 	/** The stratum its walls and its floor are of, and the style of it they have, once it has a look of its own. */
 	stratum: StratumId;
 	style: NewStyleId | null;
+	/** The dragon whose den it is, or null in any other place. */
+	den: DenId | null;
 	/** Whether it is the lair of Tiamat, which is built with stone of its own. */
 	isLair: boolean;
 	/** Whether its floor has the color of its style; the places with a light of their own keep the plain one. */
@@ -62,16 +65,19 @@ function dressed(style: StyleId): NewStyleId | null {
 
 /** What of a room says how it looks; without its kind it looks as its floor does. */
 export type LookedAt = Pick<RoomWorld, "rules" | "stratum" | "style"> &
-	Partial<Pick<RoomWorld, "kind">>;
+	Partial<Pick<RoomWorld, "kind">> & { den?: DenId | null };
 
-/** The look of a floor of the dungeon. The city where a stratum ends looks as the stratum does. */
-export function lookOf({ kind, rules, stratum, style }: LookedAt, floor: number): StratumLook {
+/** The look of a floor of the dungeon. The city where a stratum ends looks as the stratum does, and a den as its dragon. */
+export function lookOf(
+	{ den = null, kind, rules, stratum, style }: LookedAt,
+	floor: number,
+): StratumLook {
 	let isLair = kind === "lair";
 	let isDyed = !isCity(floor) && !LIT.some((lit) => lit === kind);
 	if (stratum === "abyss") {
-		let [one = "caves", other = one] = rules;
+		let [one = "caves", other = one] = den === null ? rules : [];
 		let worn = { stratum: stratumOfStyle(style), style: dressed(style) };
-		return { rules: [one, other], isAbyss: true, colors: 0, ...worn, isLair, isDyed };
+		return { rules: [one, other], isAbyss: true, colors: 0, ...worn, den, isLair, isDyed };
 	}
 	let colors = stratum === "caves" ? Math.floor((floor - 1) / FLOORS_PER_COLORS) % 3 : 0;
 	let worn = isCity(floor) ? null : dressed(style);
@@ -81,13 +87,14 @@ export function lookOf({ kind, rules, stratum, style }: LookedAt, floor: number)
 		colors: worn === null ? colors : 0,
 		stratum,
 		style: worn,
+		den,
 		isLair,
 		isDyed,
 	};
 }
 
 /** The look asked for from outside, or null when one of its strata or its style is unknown. */
-export function knownLook({ style, ...look }: StratumLook): StratumLook | null {
+export function knownLook({ den, style, ...look }: StratumLook): StratumLook | null {
 	let [one, other] = look.rules.map(stratumNamed);
 	let stratum = stratumNamed(look.stratum);
 	let worn = NEW_STYLES.find((id) => id === style) ?? null;
@@ -98,6 +105,7 @@ export function knownLook({ style, ...look }: StratumLook): StratumLook | null {
 		colors: look.colors,
 		stratum,
 		style: worn,
+		den: den !== null && Object.hasOwn(DEN_LOOKS, den) ? den : null,
 		isLair: look.isLair,
 		isDyed: look.isDyed,
 	};
@@ -120,7 +128,7 @@ export interface PaintedStratum {
 	ways: Readonly<Record<keyof Ways, Pixels>>;
 	/** The stone of its walls, for what is built into them. */
 	stone: Stone;
-	/** What lies over its floor and its far wall, from their corner, or null in any place but the lair. */
+	/** What lies over its floor and its far wall, from their corner, or null in any place but the lair and the dens. */
 	carpet: Pixels | null;
 }
 
@@ -132,7 +140,10 @@ async function paintGlow({ pace, reach, rings, tint }: Glow): Promise<PaintedGlo
 /** Draws what a look is built with. */
 function drawnAs(look: StratumLook): WholeStratum {
 	if (look.isLair) return createLair();
-	if (look.isAbyss) return createAbyss(look.rules, look);
+	if (look.isAbyss) {
+		let stratum = createAbyss(look.rules, look);
+		return look.den === null ? stratum : dressDen(stratum, look.den);
+	}
 	return createStratum(look.stratum, look.colors, look.style, look.isDyed);
 }
 
@@ -145,6 +156,8 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 				withEnormous(createRefuge(stratum), look.isAbyss ? "abyss" : look.stratum),
 				look.style ?? look.stratum,
 			);
+	let carpet = look.isLair ? paintCarpet() : null;
+	if (look.den !== null) carpet = paintDen(look.den);
 	let { floor, night, vein } = stratum.light;
 	return {
 		sheet: paintSheet(tiles, palette),
@@ -157,6 +170,6 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 			passage: paintGrid(stratum.ways.passage),
 		},
 		stone: stoneOf(palette),
-		carpet: look.isLair ? paintCarpet() : null,
+		carpet,
 	};
 }

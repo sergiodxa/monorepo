@@ -1600,8 +1600,18 @@ than the lair of Tiamat. Fafnir has one too. All six are the same size, halfway 
 | A dragon with a name | 30 by 18 | 480 by 288 |
 | The lair of Tiamat   | 40 by 24 | 640 by 384 |
 
-- The four pillars stand halfway to the walls, so the dragon has the middle for itself. The only door is in the middle of
+- The pillars, four to six, stand away from the middle, so the dragon has it for itself. The only door is in the middle of
   its side, and the way down and the passage keep their distance to the corners.
+- **Each has a design of its own** (Sergio's decision), the same on whatever floor its dragon is met (the designs are
+  proposed). What is painted on the floor is only to be seen: nothing there stops, slows or hurts anybody.
+  - Typhon: the prison under the volcano, with the chains that held him broken and the floor cracked by his fists.
+  - Leviathan: the bottom of a sea that is gone, with dry sand, the ribs of a whale, an anchor and a wreck.
+  - Lindorm: a hall of ice, with a ring of runes that bites its own tail, and the skins it has shed.
+  - Nidhogg: a hollow under the tree of the world, with its roots bitten off and old bones.
+  - Ladon: the garden of the golden apples, with a round path, beds of flowers and the great trees.
+  - Fafnir: the hall of a king, with his rug, his banners and the treasure in heaps against the walls.
+- Their floor has no water (Sergio's decision), and no ice, snow, mud or spores from the rules of the stratum either. What
+  the dragon itself leaves there, as the puddles of Leviathan, stays.
 - The view leans toward the dragon while it fights, so a warning is seen before the blow comes, on an upright phone too.
 - The fight is as long and as hard as it was (measured with the scripted player). Attacks that cover the room begin from any
   corner. Typhon's crack, Leviathan's tide, Lindorm's breath and Nidhogg's root reach as much of the room as before.

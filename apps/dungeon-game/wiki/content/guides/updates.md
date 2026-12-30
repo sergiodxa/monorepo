@@ -42,6 +42,13 @@ Games you already started can find it too, on their next trip.
 **Changed**
 
 - [[Fafnir]], [[enemies/typhon|Typhon]], [[enemies/leviathan|Leviathan]], [[enemies/lindorm|Lindorm]], [[enemies/nidhogg|Nidhogg]] and [[enemies/ladon|Ladon]] now wait in larger rooms, with the view on you and on the dragon at once. Their attacks reach farther to match, so the fights are as hard as before.
+- Each of those rooms has a design of its own, and none has water on its floor:
+  - Typhon: a prison under the volcano, with his chains broken and the floor cracked by his fists.
+  - Leviathan: the bottom of a sea that dried up, with the ribs of a whale, an anchor and a sunken ship.
+  - Lindorm: a hall of ice, with a ring of runes and the skins it has shed.
+  - Nidhogg: a hollow under an enormous tree, with its roots gnawed.
+  - Ladon: the garden of the golden apples.
+  - Fafnir: the hall of a king, full of treasure.
 
 ## 30 December 2026, floors with color
 

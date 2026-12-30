@@ -45,7 +45,7 @@ export function bareFloor(seed: number, { day, world }: Progress, floor: number)
 	let guard = guardOf(seed, floor, world);
 	let cast = { ...CAST, bossPartyOf: () => partyOf(guard) };
 	let rooms: Room[] = createFloor(seed, { day, floor, world, cast });
-	if (isOfAbyss(guard)) openDen(rooms, { floor, grave: world.grave });
+	if (isOfAbyss(guard)) openDen(rooms, { floor, grave: world.grave, guard });
 	for (let room of rooms) {
 		let boss = room.world?.boss ?? null;
 		if (boss === null) continue;

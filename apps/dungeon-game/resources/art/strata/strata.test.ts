@@ -211,6 +211,7 @@ test("only a look made of strata of the dungeon is painted", () => {
 	let look = {
 		rules: ["forest", "caves"],
 		isAbyss: true,
+		den: null,
 		isLair: false,
 		isDyed: true,
 		colors: 0,

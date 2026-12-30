@@ -42,6 +42,13 @@ Las partidas que ya empezaste también lo pueden encontrar, en su próximo viaje
 **Cambios**
 
 - [[Fafnir]], [[enemies/typhon|Tifón]], [[enemies/leviathan|Leviatán]], [[enemies/lindorm|Lindorm]], [[enemies/nidhogg|Nidhogg]] y [[enemies/ladon|Ladón]] ahora esperan en salas más grandes, y la vista te muestra a vos y al dragón a la vez. Sus ataques llegan más lejos para acompañar, así que las peleas son tan difíciles como antes.
+- Cada una de esas salas tiene un diseño propio, y ninguna tiene agua en el suelo:
+  - Tifón: una prisión bajo el volcán, con sus cadenas rotas y el suelo partido por sus puños.
+  - Leviatán: el fondo de un mar que se secó, con las costillas de una ballena, un ancla y un barco hundido.
+  - Lindorm: una sala de hielo, con un anillo de runas y las pieles que fue dejando.
+  - Nidhogg: un hueco bajo un árbol enorme, con las raíces roídas.
+  - Ladón: el jardín de las manzanas de oro.
+  - Fafnir: el salón de un rey, lleno de tesoros.
 
 ## 30 de diciembre de 2026, pisos con color
 

@@ -93,7 +93,7 @@ ones say how the game does it today, which playtesting may still change.
   drawings in `creatures/bosses/tiamat.ts` are for the bestiary and the wiki.
 - A dragon that guards the stairs of the Abyss has its fight in `foes/named-dragons.ts` and its drawing in `resources/art/creatures/bosses/`,
   put together from `great.ts`. `ABYSS_GUARDS` in `foes/guards.ts` lists them and says who waits on each boss floor: ask `guardOf` and `partyOf`, never `BOSS_OF.abyss`.
-  It waits in a den (`world/dens.ts`, its size in `DEN`), which `openDen` makes of the finished room of the boss, so the rest of the floor never changes. A den takes one place of the
+  It waits in a den (`world/dens.ts`, its size in `DEN`; its style and its pillars in `DEN_PLANS`, what lies on its floor and wall in `resources/art/dens/`), which `openDen` makes of the finished room of the boss, so the rest of the floor never changes. A den takes one place of the
   map and is larger than it: ask `isDen`, and `cornerOf` for where a room is on its floor. What its size asks of the fights is `DEN_FIGHT`, and `bun app/test/dens.ts` compares them with those in one screen.
 - A detail draws its randomness from the stream `lay` gives it and takes only the tiles of `free`, so the floor of a
   seed stays the one it was; `strikeWithDetail` hurts the character, allies and foes alike.
@@ -162,7 +162,8 @@ ones say how the game does it today, which playtesting may still change.
   the style of A Link to the Past; `drawings.test.ts` fails on a row of another length or a key without a
   color.
 - MUST draw places (tiles, stairs, furniture, the campfire) at 32 pixels for each tile, twice the
-  detail of figures, and compose rooms from the tiles in `tiles.ts`; never paint a room on its own.
+  detail of figures, and compose rooms from the tiles in `tiles.ts`; never paint a room on its own. The lair of Tiamat and the dens of the
+  dragons are the exception: something is painted over their tiles.
 - MUST change the town through its map in `app/services/game/town.ts` and lay it from the pieces in
   `resources/art/town/`; a building is put together from walls, roofs, doors and windows by its size,
   and never drawn as one picture. A light of the town goes in `town/lights.ts`.

@@ -10,6 +10,7 @@
 import type { SeededRandom } from "@sdxc/random";
 
 import type { GuardSpecies } from "../foes/bosses";
+import type { NamedDragon } from "../foes/named-dragons";
 import type { GuildmateId } from "../guildmates/cast";
 import type { Trace } from "../guildmates/others/state";
 import type { CandidateId } from "../guildmates/stories";
@@ -223,6 +224,9 @@ export interface LaidDetail {
 	spent: number[];
 }
 
+/** The dragons of the Abyss with a den. */
+export type DenId = NamedDragon | "fafnir";
+
 /** What a room of the dungeon holds besides its tiles, its foes and its stairs. */
 export interface RoomWorld {
 	kind: RoomKind;
@@ -251,6 +255,8 @@ export interface RoomWorld {
 	buildings: CityBuilding[];
 	/** The part of something enormous that shows in it, which is only there to be seen. */
 	enormous?: Enormous;
+	/** The dragon whose den it is, which has a look of its own on any floor. */
+	den?: DenId;
 	/** Whether the room has big scenery of its own, so nothing else decorates it. */
 	adorned?: true;
 	/** The one little thing in it that is not as it should be, which is only a drawing. */

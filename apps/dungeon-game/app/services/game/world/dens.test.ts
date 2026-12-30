@@ -41,6 +41,7 @@ import { doorOf } from "../tiamat/lair";
 import { hasKey, lairFloor } from "../tiamat/seals";
 
 import { DEN, DEPTHS } from "./balance";
+import { DEN_PLANS } from "./dens";
 
 /** The playthroughs these look at. */
 const SEEDS = [1, 5, 42] as const;
@@ -131,6 +132,40 @@ test("whoever and whatever is in a den stands on its floor, off its pillars", ()
 	}
 });
 
+test("a den has dry, bare floor, where its room of one screen had the rules of the floor on it", () => {
+	let bare = (room: Room) => /^\.+$/.test(room.world!.ground.join(""));
+	let made = DENS.map(({ den, floor, progress, seed }) => {
+		let setting = { day: progress.day, floor, world: progress.world };
+		return createFloor(seed, setting)[den.id]!;
+	});
+	expect(made.every(bare)).toBe(false);
+	expect(DENS.every(({ den }) => bare(den))).toBe(true);
+});
+
+test("each dragon has a den of its own, the same on any floor", () => {
+	let plans = new Map<GuardSpecies, Set<string>>();
+	for (let { den, guard } of DENS) {
+		expect(den.world!.den).toBe(guard);
+		let inside = den.tiles.slice(3, -1).map((row) => row.slice(1, -1));
+		let plan = [den.world!.style, ...inside].join("\n");
+		plans.set(guard, (plans.get(guard) ?? new Set()).add(plan));
+	}
+	for (let [guard, own] of plans) expect(own.size, guard).toBe(1);
+	let all = [...plans.values()].flatMap((own) => [...own]);
+	expect(new Set(all).size).toBe(ABYSS_GUARDS.length);
+	expect(new Set(all.map((plan) => plan.split("\n")[0])).size).toBe(ABYSS_GUARDS.length);
+});
+
+test("the pillars leave the middle free, and none stands beside another", () => {
+	for (let { style: _style, pillars } of Object.values(DEN_PLANS)) {
+		for (let [column, row] of pillars) {
+			expect(Math.hypot((column - 14.5) * TILE, (row - 10.25) * TILE)).toBeGreaterThan(80);
+			let near = pillars.filter(([x, y]) => Math.hypot(x - column, y - row) < 3);
+			expect(near).toHaveLength(1);
+		}
+	}
+});
+
 test("its ways keep their distance to the corners, and whoever takes them comes out beside them", () => {
 	for (let { den, rooms } of DENS) {
 		let way = (kind: string) => den.fixtures.find((one) => one.kind === kind)!;
@@ -211,14 +246,15 @@ test("a grave dug in a den is where its owner fell, past the size of one screen 
 
 test("a trip saved in a den of one screen goes on in the larger one, with everybody off its pillars", () => {
 	let [first] = DENS;
-	let { floor, seed } = first!;
+	let { den, floor, seed } = first!;
 	let progress = { ...readyProgress(), growth: growthAt(60), deepest: floor };
 	let start = new Game(seed, progress);
 	start.travelTo(floor);
 	expect(start.floor).toBe(floor);
 	start.current = endOf(start.rooms);
 	start.room.visited = true;
-	let pillar = { x: 8 * TILE + 8, y: 7 * TILE + 12 };
+	let [[column, row]] = DEN_PLANS[den.world!.den!].pillars as [[number, number]];
+	let pillar = { x: column * TILE + 8, y: row * TILE + 12 };
 	expect(isSolid(start.room, pillar.x, pillar.y)).toBe(true);
 	let trip = structuredClone(start.describeTrip()!);
 	Object.assign(trip, pillar);

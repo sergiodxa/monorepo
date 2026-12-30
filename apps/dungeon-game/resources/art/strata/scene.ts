@@ -167,6 +167,13 @@ function layBase(
 ): Layout {
 	if (world.kind !== "lair") {
 		let { ground, pillars, veins } = layRoom({ id, tiles }, place);
+		if (world.den !== undefined) {
+			return {
+				ground: ground.filter(({ tile }) => !/^(vein|moss|crack)-/.test(tile)),
+				pillars,
+				veins: [],
+			};
+		}
 		let covered = coveredBy(world.handmade, ground);
 		let grown = clearOf(veins, world).filter((vein) => !covered.has(vein));
 		let hidden = new Set(veins.filter((vein) => !grown.includes(vein)));

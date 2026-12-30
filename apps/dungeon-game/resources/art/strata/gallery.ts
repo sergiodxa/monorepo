@@ -41,7 +41,7 @@ export interface StratumPictures {
 	ways: Readonly<Record<keyof Ways, Picture>>;
 	/** The stone of its walls, for what is built into them. */
 	stone: Stone;
-	/** What lies over its floor and its far wall, or null in any place but the lair. */
+	/** What lies over its floor and its far wall, or null in any place but the lair and the dens. */
 	carpet: Picture | null;
 }
 

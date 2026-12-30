@@ -9,6 +9,7 @@
 import { parseArgs } from "node:util";
 
 import type { FoeSpecies, Vector } from "../services/game/types";
+import type { DenId } from "../services/game/world/types";
 
 import { FIXED_STEP } from "../services/game/balance";
 import { NO_CONTROLS } from "../services/game/engine";
@@ -22,8 +23,8 @@ import { ScriptedPlayer } from "./scripted-player";
 
 /** The two rooms compared, with the place of the door in the left wall, where the character comes in. */
 const ROOMS = {
-	before: { tiles: undefined, middle: { x: 160, y: 124 } },
-	den: { tiles: tilesOfDen({ left: 0 }), middle: { x: 240, y: 172 } },
+	before: { middle: { x: 160, y: 124 } },
+	den: { middle: { x: 240, y: 172 } },
 } as const;
 
 /** The longest a fight takes, and how long somebody keeps away, in seconds. */
@@ -44,7 +45,8 @@ function meet(
 		whelps: boolean;
 	},
 ) {
-	let { middle, tiles } = ROOMS[room];
+	let { middle } = ROOMS[room];
+	let tiles = room === "den" ? tilesOfDen(species as DenId, { left: 0 }) : undefined;
 	let party = whelps ? partyOf(species as (typeof ABYSS_GUARDS)[number]) : [species];
 	let places: Vector[] = [
 		middle,

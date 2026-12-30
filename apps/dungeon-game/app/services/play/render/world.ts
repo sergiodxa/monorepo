@@ -15,7 +15,7 @@ import type { Artwork } from "~/resources/art/artwork";
 import type { Placement } from "~/resources/art/layout";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
 
-import { doorOffset, isLair, isShut, TILE } from "~/app/services/game/floor";
+import { doorOffset, isDen, isLair, isShut, TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isBeaten } from "~/app/services/game/foes/state";
 import { lostIn } from "~/app/services/game/guildmates/lost";
@@ -98,7 +98,9 @@ export function paintAhead(artwork: Artwork, game: Game): void {
 		if (hasSafeZone(floor) || isThreshold(floor))
 			artwork.stratumOf({ kind: "safe", stratum: id, rules, style }, floor);
 	}
-	for (let room of game.place === "floor" ? game.rooms.filter(isLitRoom) : []) {
+	let own =
+		game.place === "floor" ? game.rooms.filter((room) => isLitRoom(room) || isDen(room)) : [];
+	for (let room of own) {
 		if (room.world !== undefined && !isLair(room)) artwork.stratumOf(room.world, game.floor);
 	}
 	let lair = game.room.fixtures.some(({ kind }) => kind === "lair-stairs")

@@ -26,7 +26,7 @@ function den(awake: boolean) {
 		at: { x: 28, y: 166 },
 		awake,
 		floor: 104,
-		tiles: tilesOfDen({ left: 0 }),
+		tiles: tilesOfDen("typhon", { left: 0 }),
 	});
 	Object.assign(game.room, { world: { ...game.room.world, kind: "boss" } });
 	return game;

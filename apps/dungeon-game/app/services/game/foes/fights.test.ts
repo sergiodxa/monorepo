@@ -127,7 +127,7 @@ describe.each(DEEP_FLOORS)("at the end of floor %i", (floor) => {
 	test.each(NAMED_DRAGONS)(
 		"%s is beaten most of the time, alone and with its whelps",
 		(species) => {
-			let tiles = tilesOfDen({ down: 0 });
+			let tiles = tilesOfDen(species, { down: 0 });
 			let { seconds, won } = play([species], floor, { count: FIGHTS.boss, tiles });
 
 			expect(won).toBeGreaterThanOrEqual(0.75);
