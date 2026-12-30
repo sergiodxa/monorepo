@@ -91,3 +91,16 @@ Cada nido tiene uno. El {{percent world.ROOMS.chest.chance}} de los pisos tiene 
 ## Vetas de cristal
 
 Algunas paredes tienen cristal que se prende y se apaga despacio, todo a la vez. En los primeros pisos casi no se nota, y brilla más que nunca desde el piso {{world.VEIN_GLOW.whole}}. Es parte de la pared: no se le puede sacar nada, y nunca te lastima. Con el movimiento reducido queda con una luz fija.
+
+## Algo enorme
+
+En un par de pisos de cada estrato, en la pared de una sala se ve una parte de algo demasiado grande para entrar ahí. No hace nada ni esconde nada, así que podés pelear adelante como en cualquier otra sala.
+
+| Dónde                       | Con qué te podés cruzar                                     |
+| --------------------------- | ----------------------------------------------------------- |
+| [[Las cuevas]]              | Costillas, o un caracol                                     |
+| [[El bosque enterrado]]     | Una raíz, o una trenza de raíces                            |
+| [[Las ruinas inundadas]]    | La mano o el pie de una estatua                             |
+| [[La forja de lo profundo]] | Un engranaje, o una cadena                                  |
+| [[El inframundo helado]]    | Un colmillo en la pared, o alguien que duerme bajo el hielo |
+| [[El Abismo]]               | Las líneas de la yema de un dedo, o un ojo cerrado          |

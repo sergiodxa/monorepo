@@ -91,6 +91,7 @@ Prices are the same.
 **New**
 
 - The walls have crystal in them that slowly lights up and fades, more brightly the deeper you go. See [[Rooms and traps]].
+
 ## 30 December 2026, a new level
 
 **New**
@@ -168,6 +169,12 @@ In a game you had already begun, the floors you had reached keep their rooms as 
 **Fixed**
 
 - What an enemy leaves never lands inside a wall, where nobody could pick it up.
+
+## 30 December 2026, something enormous
+
+**New**
+
+- In a few rooms of the dungeon you pass beside a part of something far too big to fit: a root from one wall to the other, half of a gear, a tusk in the ice. Each stratum has its own, and so does the Abyss. They are only there to be seen, and the game you have begun has them too. See [[Rooms and traps]].
 
 ## 30 December 2026, rarer treasures
 

@@ -17,6 +17,8 @@ import type { LordSpecies } from "../lords/kinds";
 import type { DragonColor } from "../styles/dragons/colors";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
+import type { Enormous } from "./enormous";
+
 /** The strata of floors 1 to 75, each with one rule of its own. */
 export const STRATA = ["caves", "forest", "ruins", "forge", "frozen"] as const;
 
@@ -242,6 +244,8 @@ export interface RoomWorld {
 	guardian: Vector | null;
 	/** The buildings of a city; empty in any other room. */
 	buildings: CityBuilding[];
+	/** The part of something enormous that shows in it, which is only there to be seen. */
+	enormous?: Enormous;
 }
 
 /** A room of the dungeon with what its world holds. */

@@ -58,6 +58,9 @@ ones say how the game does it today, which playtesting may still change.
 - A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, hanging from the rooms where `world/openings.ts` finds that a door can open. On floors down to `hung` in the save it is under the safe zone. Whatever
   picks a room of a floor by chance asks `withoutHall` first, so what a seed gave before stays the same, and what
   measures a room asks `sizeOf`, never `ROOM` or `SCREEN`.
+- An enormous thing is its id in `ENORMOUS_OF` and its size in `ENORMOUS_SIZES` of `world/enormous.ts`, and its drawing in `resources/art/enormous/`, which is cut in
+  tiles and joins the sheet of its stratum. It is kept apart in `world.enormous`, changes no tile, and is laid only over far wall or ice, so any shape of room cuts it. A room has
+  one kind of decoration at most: a statue of a god, something enormous or an odd detail.
 - A horde (`hordes/horde.ts`, its numbers in `hordes/balance.ts`) waits in each hall. Its foes carry `isHorde`, go back under
   the floor when the character leaves, and count for nothing about the floor: clearing it, its outbreak, its answer.
 - A king or queen is a file in `app/services/game/kings/` (how it fights, `court`, whom it calls, and the `realm` of strata

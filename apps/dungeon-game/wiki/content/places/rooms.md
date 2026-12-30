@@ -91,3 +91,16 @@ Each nest has one. {{percent world.ROOMS.chest.chance}} of the floors have one m
 ## Veins of crystal
 
 Some walls have crystal in them that slowly lights up and fades, all of it at once. On the first floors it barely shows, and it is brightest from floor {{world.VEIN_GLOW.whole}} on. It is part of the wall: you cannot take anything from it, and it never hurts you. With reduced motion it keeps a steady light.
+
+## Something enormous
+
+On a couple of floors of each stratum, the wall of one room shows a part of something far too big to fit in it. It does nothing and hides nothing, so you can fight in front of it as in any other room.
+
+| Where                     | What you can come across                             |
+| ------------------------- | ---------------------------------------------------- |
+| [[The caves]]             | Ribs, or a shell                                     |
+| [[The buried forest]]     | A root, or a braid of roots                          |
+| [[The flooded ruins]]     | The hand or the foot of a statue                     |
+| [[The forge of the deep]] | A gear, or a chain                                   |
+| [[The frozen underworld]] | A tusk in the wall, or somebody asleep under the ice |
+| [[The Abyss]]             | The lines of a fingertip, or a shut eye              |

@@ -104,6 +104,12 @@ export const HUM_FROM = 31;
 /** What the open door does: how much more often outbreaks come. */
 export const STIRRED = { outbreaks: 2 } as const;
 
+/**
+ * The enormous things: how far they stay from anything to use, in pixels, the shortest wall one that goes from end to
+ * end takes, and how many tiles of ice one has to be seen through.
+ */
+export const ENORMOUS = { clear: 28, span: 12, ice: 12 } as const;
+
 /** How well the Guild has to think of the character to tell each truth, and the floor they have to know. */
 export const TRUST = { first: 60, last: 85, floorEvery: 8 } as const;
 

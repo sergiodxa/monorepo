@@ -1176,6 +1176,29 @@ Each stratum changes how the player fights, through one rule of its own:
 Hazard rooms and quiet rooms appear from floor 2, shut doors from floor 3, nests from floor 4 and
 champions from floor 5. A shut door is solid: nobody stands on it.
 
+**Agreed: something enormous in each stratum**
+
+- In a few rooms the character passes beside a part of something far too big for the room. It is only there to be
+  seen: no use, no text, no sound, no movement, and no effect on the fight.
+- Each stratum has two, on two of its fifteen floors and never on the same one. Whoever goes through every room of a
+  stratum sees both. The Abyss has its own two, again in every fifteen floors.
+- They are on the far wall, or under the ice, and always behind whoever walks by. They stay away from doors, stairs,
+  chests and anything to use. What grows on a wall by chance gives way to them.
+- Playthroughs that have begun have them too, since they move nothing the seed placed.
+- The dungeon is a giant asleep. Some of these let whoever looks closely suspect it, and the game never says so there.
+
+| Stratum | One                             | The other                              |
+| ------- | ------------------------------- | -------------------------------------- |
+| Caves   | Ribs that hold up the ceiling   | A shell as tall as the wall            |
+| Forest  | A root from one wall to another | A braid of fine roots                  |
+| Ruins   | The fingers of a fallen statue  | Its foot, in a sandal                  |
+| Forge   | Half of a gear                  | A chain from one wall to another       |
+| Frozen  | Somebody long asleep under ice  | A tusk inside of the wall              |
+| Abyss   | The lines of a fingertip        | An eye that is shut, in the very stone |
+
+The Labyrinth, the mine, the temple of serpents and the sunken temple have none, because their own far walls hold
+something that has to be seen.
+
 ### Enemies
 
 **Proposed**

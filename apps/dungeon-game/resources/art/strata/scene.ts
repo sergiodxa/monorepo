@@ -25,6 +25,7 @@ import type { PersonId } from "../people";
 import type { Stand } from "../town/build";
 import type { LitTile, TownLight } from "../town/lights";
 
+import { clearOf, layEnormous } from "../enormous/index";
 import { layRoom } from "../layout";
 import { growCrystals, LAIR_LIGHTS, openWay } from "../tiamat/lair";
 import { Stack } from "../town/build";
@@ -187,7 +188,13 @@ function layBase(
 ): Layout {
 	if (world.kind !== "lair") {
 		let { ground, pillars, veins } = layRoom({ id, tiles }, place);
-		return { ground, pillars, veins: veins.filter(({ x }) => isBeside(world, x)) };
+		let grown = clearOf(veins, world);
+		let hidden = new Set(veins.filter((vein) => !grown.includes(vein)));
+		return {
+			ground: ground.filter((one) => !hidden.has(one)),
+			pillars,
+			veins: grown.filter(({ x }) => isBeside(world, x)),
+		};
 	}
 	let { ground, pillars } = layRoom({ id, tiles: openWay(tiles) }, place);
 	return { ground: ground.filter(({ tile }) => !tile.startsWith("vein")), pillars, veins: [] };
@@ -234,9 +241,10 @@ export function layWorld(
 	return {
 		ground: [
 			...base.ground.filter(isBare),
-			...crystals.flatMap(({ asleep }) => asleep),
 			...(refuge?.ground ?? []),
 			...still,
+			...layEnormous(room),
+			...crystals.flatMap(({ asleep }) => asleep),
 			...notesOf(world.fixtures),
 		],
 		pillars: isLair ? growCrystals(base.pillars) : base.pillars,

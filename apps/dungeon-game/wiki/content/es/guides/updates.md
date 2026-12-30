@@ -91,6 +91,7 @@ Los precios son los mismos.
 **Nuevo**
 
 - Las paredes tienen cristal que se prende y se apaga despacio, y brilla más cuanto más bajás. Mirá [[Salas y trampas]].
+
 ## 30 de diciembre de 2026, un nivel nuevo
 
 **Nuevo**
@@ -168,6 +169,12 @@ En una partida que ya habías empezado, los pisos a los que llegaste conservan l
 **Arreglado**
 
 - Lo que deja un enemigo ya nunca cae adentro de una pared, donde nadie podía agarrarlo.
+
+## 30 de diciembre de 2026, algo enorme
+
+**Nuevo**
+
+- En algunas salas de la mazmorra pasás al lado de una parte de algo demasiado grande para entrar ahí: una raíz que va de una pared a la otra, medio engranaje, un colmillo en el hielo. Cada estrato tiene los suyos, y el Abismo también. Están solo para verse, y la partida que ya empezaste también los tiene. Mirá [[Salas y trampas]].
 
 ## 30 de diciembre de 2026, tesoros más raros
 
