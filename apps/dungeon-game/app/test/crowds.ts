@@ -323,7 +323,10 @@ function fightLord(lord: LordSpecies, bout: Bout): Outcome {
  * character has to be in her lair, so the floor under it is the one of its door.
  */
 function fightTiamat(bout: Bout): Outcome {
-	let game = goTo(bout, bout.turn * 97 + 1, LAIR_FLOOR);
+	let progress = structuredClone(bout.life.progress);
+	progress.world.bosses = [{ floor: LAIR_FLOOR, day: progress.day }];
+	let life = { ...bout.life, progress };
+	let game = goTo({ ...bout, life }, bout.turn * 97 + 1, LAIR_FLOOR);
 	let room = game.rooms.find(isLair)!;
 	game.current = room.id;
 	Object.assign(game.hero, { x: QUEEN.x, y: QUEEN.y + 60 }, { facing: "up" });
