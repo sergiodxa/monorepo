@@ -89,6 +89,12 @@ En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante 
 
 Cada nido tiene uno. El {{percent world.ROOMS.chest.chance}} de los pisos tiene otro, en una sala común o con trampas. Están siempre en el centro de la misma sala, y se vuelven a llenar todos los días. Un cofre ocupa su lugar en el piso: nadie puede pararse encima, pero las flechas y los hechizos le pasan por arriba. Lo que tienen adentro está en [[items/chests|Cofres]].
 
+## Estatuas de los dioses
+
+En algunas salas uno de los pilares es una estatua de un dios, tapada de plantas, rota o hecha pedazos. Lo que le crece encima depende del aspecto del piso. No se puede usar ni sacarle nada. Como cualquier pilar, frena las flechas y te cubre, y un enemigo que rompe pilares también la rompe.
+
+El [[Laberinto]] no tiene ninguna de estas. Las estatuas de ahí son propias del lugar, y una puede ser una gárgola.
+
 ## Vetas de cristal
 
 Algunas paredes tienen cristal que se prende y se apaga despacio, todo a la vez. En los primeros pisos casi no se nota, y brilla más que nunca desde el piso {{world.VEIN_GLOW.whole}}. Es parte de la pared: no se le puede sacar nada, y nunca te lastima. Con el movimiento reducido queda con una luz fija.

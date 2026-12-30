@@ -18,6 +18,7 @@ import type { DragonColor } from "../styles/dragons/colors";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
 import type { Enormous } from "./enormous";
+import type { Idol } from "./idols";
 import type { Oddity } from "./oddities";
 
 /** The strata of floors 1 to 75, each with one rule of its own. */
@@ -251,6 +252,8 @@ export interface RoomWorld {
 	adorned?: true;
 	/** The one little thing in it that is not as it should be, which is only a drawing. */
 	oddity?: Oddity;
+	/** The statues of the gods that stand in the place of some of its pillars, which are only there to be seen. */
+	idols?: ReadonlyArray<Idol>;
 }
 
 /** A room of the dungeon with what its world holds. */

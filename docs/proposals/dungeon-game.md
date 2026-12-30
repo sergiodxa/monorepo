@@ -1176,6 +1176,10 @@ Each stratum changes how the player fights, through one rule of its own:
 **Proposed**
 
 - Floor 1 has 12 rooms, and deeper floors have up to 20. The stairs down are far from the stairs up.
+- Some rooms have a statue of a god nobody has cared for in a long time, in the place of one of their pillars. It is
+  overgrown, broken or shattered, and the style of the floor decides what grows on it. It gives nothing and nobody
+  explains it. It stops steps and arrows as the pillar did, never stands near anything that is used, and goes with the
+  pillar when a foe breaks it. The Labyrinth has none, since its own statues may be a gargoyle.
 
 | Room     | What it holds                                                   |
 | -------- | --------------------------------------------------------------- |

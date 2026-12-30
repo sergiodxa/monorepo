@@ -61,6 +61,8 @@ ones say how the game does it today, which playtesting may still change.
 - An enormous thing is its id in `ENORMOUS_OF` and its size in `ENORMOUS_SIZES` of `world/enormous.ts`, and its drawing in `resources/art/enormous/`, which is cut in
   tiles and joins the sheet of its stratum. It is kept apart in `world.enormous`, changes no tile, and is laid only over far wall or ice, so any shape of room cuts it. A room has
   one kind of decoration at most: a statue of a god, something enormous or an odd detail.
+- The statues of the gods below (`world/idols.ts`, drawn by `art/statues/ruined.ts`) are scenery: each stands on a pillar of its room and is kept
+  apart in `world.idols`, so the tiles of a floor never change and whatever breaks the pillar takes it. What grows on them in each style is in `art/statues/growth.ts`.
 - A horde (`hordes/horde.ts`, its numbers in `hordes/balance.ts`) waits in each hall. Its foes carry `isHorde`, go back under
   the floor when the character leaves, and count for nothing about the floor: clearing it, its outbreak, its answer.
 - A king or queen is a file in `app/services/game/kings/` (how it fights, `court`, whom it calls, and the `realm` of strata

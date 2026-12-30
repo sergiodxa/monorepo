@@ -17,6 +17,7 @@ import type { Picture } from "../sprite";
 import type { StandPicture } from "../town/pictures";
 
 import { isBoard } from "../interior/board";
+import { idolsLeft, standIdol, withoutIdols } from "../statues/standing";
 import { litOver } from "../town/lights";
 import { gather, pinnedOn } from "../town/pictures";
 
@@ -80,11 +81,12 @@ export function assembleWorldRoom(
 	let rubble: Placement[] = pillars
 		.filter(({ x, y }) => room.tiles[y / TILE]![x / TILE] !== "o")
 		.map((at) => ({ tile: "rubble", ...at }));
+	let idols = idolsLeft(room);
 	let end = { x: room.tiles[0]!.length * TILE, y: room.tiles.length * TILE };
 	return {
 		sheet,
 		ground: gather(sheet, [...layout.ground, ...rubble], { x: 0, y: 0 }, end, stratum.carpet),
-		pillars: layout.pillars,
+		pillars: withoutIdols(layout.pillars, idols),
 		veins: layout.veins.map(({ x, y }) => ({ x: x + TILE / 2, y: y + TILE / 2 })),
 		world: {
 			stratum,
@@ -94,14 +96,19 @@ export function assembleWorldRoom(
 				to,
 				awake: gather(sheet, awake, from, to),
 			})),
-			stands: layout.stands.map(({ foot, from, tiles, to }) => ({
-				foot,
-				from,
-				to,
-				picture: gather(sheet, tiles, from, to),
-				lit: litOver(tiles),
-				...(isBoard(tiles[0]?.tile ?? "") ? { pinned: pinnedOn(sheet, { from, tiles, to }) } : {}),
-			})),
+			stands: [
+				...layout.stands.map(({ foot, from, tiles, to }) => ({
+					foot,
+					from,
+					to,
+					picture: gather(sheet, tiles, from, to),
+					lit: litOver(tiles),
+					...(isBoard(tiles[0]?.tile ?? "")
+						? { pinned: pinnedOn(sheet, { from, tiles, to }) }
+						: {}),
+				})),
+				...idols.map((idol) => standIdol(idol, room.world.style)),
+			],
 		},
 	};
 }

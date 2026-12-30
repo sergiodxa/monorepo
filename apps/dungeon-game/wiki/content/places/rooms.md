@@ -89,6 +89,12 @@ On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in fro
 
 Each nest has one. {{percent world.ROOMS.chest.chance}} of the floors have one more, in a plain room or one with traps. They are always in the middle of the same room, and fill up again every day. A chest takes its place on the floor: nobody can stand on it, but arrows and spells go over it. What is inside is in [[items/chests|Chests]].
 
+## Statues of the gods
+
+In some rooms one of the pillars is a statue of a god, covered in plants, broken or in pieces. What grows on it depends on the look of the floor. You cannot use it or take anything from it. Like any pillar, it stops arrows and gives you cover, and an enemy that breaks pillars breaks it too.
+
+The [[Labyrinth]] has none of these. The statues there are its own, and one of them may be a gargoyle.
+
 ## Veins of crystal
 
 Some walls have crystal in them that slowly lights up and fades, all of it at once. On the first floors it barely shows, and it is brightest from floor {{world.VEIN_GLOW.whole}} on. It is part of the wall: you cannot take anything from it, and it never hurts you. With reduced motion it keeps a steady light.

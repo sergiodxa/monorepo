@@ -54,6 +54,11 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The last hit of a [[Combos|chain]] moves in its own way with a long sword, a scepter, a heavy sword, a staff or a hammer: the weapon goes back, cuts wide and stops.
 
 Attacks take as long as before, reach as far and hurt as much, and their warnings are the same.
+## 30 December 2026, the gods below
+
+**New**
+
+- Some rooms of the dungeon have statues of the gods, covered in plants, broken or in pieces, in the place of a pillar. They are only there to be seen. See [[Rooms and traps]].
 
 ## 30 December 2026, loot in your hands
 

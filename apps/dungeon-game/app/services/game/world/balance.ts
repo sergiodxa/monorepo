@@ -139,3 +139,10 @@ export const LARGE = { most: 4, chance: 0.75, four: 0.7, foes: 9 } as const;
  * in its room and from what the style of the floor laid there.
  */
 export const ODDITIES = { every: 4, from: 2, table: 35, used: 40, laid: 20 } as const;
+
+/**
+ * The statues of the gods below: the share of the rooms with pillars that have one, the share of those with two, how
+ * far they stay from anything to use, in pixels, and how many gods had one when the first were left, which are the
+ * ones every playthrough begun before then has.
+ */
+export const IDOLS = { chance: 0.4, pair: 0.3, clear: 40, gods: 21 } as const;
