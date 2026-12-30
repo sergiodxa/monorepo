@@ -29,7 +29,7 @@ addEventListener("message", async ({ data }: MessageEvent<Order>) => {
 	let look = knownLook(data.look);
 	if (look === null) return;
 	let painted = await paintStratum(look);
-	let { carpet, floor, sheet, vein, ways } = painted;
+	let { carpet, floor, grounds, sheet, vein, ways } = painted;
 	let glows = floor === null ? [vein] : [vein, floor];
 	let pictures = [
 		sheet.pixels,
@@ -37,6 +37,7 @@ addEventListener("message", async ({ data }: MessageEvent<Order>) => {
 		...Object.values(ways),
 		...(carpet === null ? [] : [carpet]),
 	];
-	let transfer = handOver(pictures);
+	let swatches = grounds === null ? [] : [...grounds.others, grounds.path];
+	let transfer = [...handOver(pictures), ...swatches.map(({ data: { buffer } }) => buffer)];
 	postMessage({ name, painted } satisfies Delivery, { transfer });
 });

@@ -46,6 +46,7 @@ export function createLair(): WholeStratum {
 		tiles: drawLairTiles(),
 		palette: LAIR_PALETTE,
 		light: LIGHT,
+		grounds: null,
 		terrains: [],
 		ways: drawWays(DUNGEON_PALETTES[0]!),
 	};

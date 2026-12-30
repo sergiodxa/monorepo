@@ -14,6 +14,7 @@ import type { Stone } from "../tiamat/door";
 import { Tilesheet } from "../room";
 import { showPixels } from "../sprite";
 
+import type { PaintedGrounds } from "./grounds/lay";
 import type { PaintedGlow, PaintedStratum, StratumLook } from "./paint";
 import type { StratumLight } from "./stratum";
 import type { Ways } from "./ways";
@@ -39,6 +40,8 @@ export interface StratumPictures {
 	floor: GlowPictures | null;
 	/** Its stairs and its passage. */
 	ways: Readonly<Record<keyof Ways, Picture>>;
+	/** The other grounds of its style as numbers, or null when its rooms only have the usual floor. */
+	grounds: PaintedGrounds | null;
 	/** The stone of its walls, for what is built into them. */
 	stone: Stone;
 	/** What lies over its floor and its far wall, or null in any place but the lair and the dens. */
@@ -54,6 +57,7 @@ function showGlow({ glow, pace, reach }: PaintedGlow): GlowPictures {
 function showStratum({
 	carpet,
 	floor,
+	grounds,
 	night,
 	sheet,
 	stone,
@@ -62,6 +66,7 @@ function showStratum({
 }: PaintedStratum): StratumPictures {
 	return {
 		sheet: Tilesheet.from(sheet),
+		grounds,
 		night,
 		stone,
 		carpet: carpet === null ? null : showPixels(carpet),

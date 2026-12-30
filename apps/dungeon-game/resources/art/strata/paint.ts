@@ -27,6 +27,8 @@ import { stoneOf } from "../tiamat/door";
 import { createLair } from "../tiamat/lair";
 import { paintCarpet } from "../tiamat/nests";
 
+import type { Swatches } from "./grounds/index";
+import type { PaintedGrounds } from "./grounds/lay";
 import type { Glow, StratumId, StratumLight } from "./stratum";
 import type { Ways } from "./ways";
 
@@ -128,6 +130,8 @@ export interface PaintedStratum {
 	ways: Readonly<Record<keyof Ways, Pixels>>;
 	/** The stone of its walls, for what is built into them. */
 	stone: Stone;
+	/** The other grounds of its style, or null in a place that only has its usual floor, as the lair and the dens. */
+	grounds: PaintedGrounds | null;
 	/** What lies over its floor and its far wall, from their corner, or null in any place but the lair and the dens. */
 	carpet: Pixels | null;
 }
@@ -135,6 +139,11 @@ export interface PaintedStratum {
 /** Paints a light of a stratum. */
 async function paintGlow({ pace, reach, rings, tint }: Glow): Promise<PaintedGlow> {
 	return { reach: await paintLight(reach), glow: await paintLight(rings, tint), pace };
+}
+
+/** Paints the other grounds of a style. */
+function paintGrounds({ others: [one, other], path }: Swatches): PaintedGrounds {
+	return { others: [paintGrid(one), paintGrid(other)], path: paintGrid(path) };
 }
 
 /** Draws what a look is built with. */
@@ -159,6 +168,7 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 	let carpet = look.isLair ? paintCarpet() : null;
 	if (look.den !== null) carpet = paintDen(look.den);
 	let { floor, night, vein } = stratum.light;
+	let grounds = look.den === null ? stratum.grounds : null;
 	return {
 		sheet: paintSheet(tiles, palette),
 		night,
@@ -169,6 +179,7 @@ export async function paintStratum(look: StratumLook): Promise<PaintedStratum> {
 			stairsDown: paintGrid(stratum.ways.stairsDown),
 			passage: paintGrid(stratum.ways.passage),
 		},
+		grounds: grounds === null ? null : paintGrounds(grounds),
 		stone: stoneOf(palette),
 		carpet,
 	};

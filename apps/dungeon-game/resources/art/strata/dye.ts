@@ -10,9 +10,11 @@
 import type { StyleId } from "~/app/services/game/world/types";
 
 import type { Palette } from "../sprite";
+import type { TileSet } from "../tiles";
 
 import type { Kit } from "./kit";
 
+import { calmFloor } from "./calm";
 import { joinKits, lightnessOf } from "./kit";
 
 /** The color of the floor of each style: far from the others of its stratum, and from the warnings of its foes. */
@@ -51,13 +53,19 @@ const TAKEN = { stone: 0.8, drawing: 0.2 } as const;
 /** How much of its light a floor keeps, which makes up for the warnings whose color its dye comes closer to. */
 const KEPT = 0.93;
 
-/** The floors that keep less light: the ones whose dye comes closest to the red or the green of a warning. */
+/** The floors that keep less light, because their dye or their few tones come closer to the color of a warning. */
 const DIMMED: Readonly<Partial<Record<StyleId, number>>> = {
+	bronze: 0.87,
+	burrow: 0.9,
+	caves: 0.91,
 	dragons: 0.91,
 	forest: 0.84,
+	frozen: 0.86,
 	garden: 0.84,
 	marsh: 0.86,
+	mine: 0.89,
 	mountain: 0.86,
+	ruins: 0.87,
 };
 
 /** The tiles that take the dye: the stones of the floor and the marks of age on them. */
@@ -84,10 +92,19 @@ function usualTint(palette: Palette, counts: ReadonlyMap<string, number>): numbe
 	return sum.map((part) => part / Math.max(size, 1));
 }
 
-/** Gives the paints of a floor its dye. Clear ones, which only shade what is under them, stay as they are. */
-function dyePaints(palette: Palette, counts: ReadonlyMap<string, number>, style: StyleId): Palette {
+/**
+ * Gives some paints the dye of a style. Clear ones, which only shade what is under them, stay as they are.
+ *
+ * @param counts How much of the ground each paint covers
+ * @param options How much of its light the ground keeps, and which part of the dye it takes, from 0 to 1
+ */
+export function dyePaints(
+	palette: Palette,
+	counts: ReadonlyMap<string, number>,
+	style: StyleId,
+	{ kept = DIMMED[style] ?? KEPT, part: taken = 1 }: { kept?: number; part?: number } = {},
+): Palette {
 	let goal = tintOf(FLOOR_DYES[style]).tint;
-	let kept = DIMMED[style] ?? KEPT;
 	let usual = usualTint(palette, counts);
 	return Object.fromEntries(
 		Object.entries(palette).map(([key, paint]) => {
@@ -95,7 +112,7 @@ function dyePaints(palette: Palette, counts: ReadonlyMap<string, number>, style:
 			let { light, tint } = tintOf(paint);
 			let apart = Math.hypot(...tint.map((part, index) => part - usual[index]!));
 			let isDrawing = light > DRAWING.light && apart > DRAWING.apart;
-			let share = isDrawing ? TAKEN.drawing : TAKEN.stone;
+			let share = (isDrawing ? TAKEN.drawing : TAKEN.stone) * taken;
 			let parts = tint.map((part, index) => {
 				let mixed = kept * light * (1 + part + (goal[index]! - part) * share);
 				return Math.round(Math.min(255, Math.max(0, mixed)));
@@ -105,24 +122,53 @@ function dyePaints(palette: Palette, counts: ReadonlyMap<string, number>, style:
 	);
 }
 
-/** Gives the floor of a kit the color of a style. Its walls, its doorsteps and everything else keep theirs. */
+/**
+ * Gives the floor of a kit the color of a style, in a few calm tones. Its walls, its doorsteps and everything else
+ * keep theirs.
+ */
 export function dyeFloor({ palette, tiles }: Kit, style: StyleId): Kit {
 	let names = Object.keys(tiles);
 	let pick = (isDyed: boolean) =>
 		Object.fromEntries(
 			names.filter((name) => DYED.test(name) === isDyed).map((name) => [name, tiles[name]!]),
 		);
-	let floor = pick(true);
-	let counts = new Map<string, number>();
-	for (let [name, grid] of Object.entries(floor)) {
-		let weight = name.startsWith("slab") ? 1 : 0;
-		for (let key of grid.join("")) {
-			if (key !== ".") counts.set(key, (counts.get(key) ?? 0) + weight);
-		}
-	}
-	let used = Object.fromEntries([...counts.keys()].map((key) => [key, palette[key]!]));
+	let drawn = pick(true);
+	let calm = calmFloor({
+		tiles: drawn,
+		palette: Object.fromEntries(keysOf(drawn).map((key) => [key, palette[key]!])),
+	});
+	let counts = countSlabs(calm.tiles);
+	let light = lightOf(palette, countSlabs(drawn)) / lightOf(calm.palette, counts);
+	let kept = (DIMMED[style] ?? KEPT) * light;
 	return joinKits(
 		{ tiles: pick(false), palette },
-		{ tiles: floor, palette: dyePaints(used, counts, style) },
+		{ tiles: calm.tiles, palette: dyePaints(calm.palette, counts, style, { kept }) },
 	);
+}
+
+/** Every key some tiles are written with. */
+function keysOf(tiles: TileSet): string[] {
+	let keys = new Set(Object.values(tiles).flat().join(""));
+	keys.delete(".");
+	return [...keys];
+}
+
+/** How much of a floor each paint covers, by its slabs. */
+export function countSlabs(tiles: TileSet): Map<string, number> {
+	let counts = new Map<string, number>();
+	for (let [name, grid] of Object.entries(tiles)) {
+		if (!name.startsWith("slab-")) continue;
+		for (let key of grid.join("")) if (key !== ".") counts.set(key, (counts.get(key) ?? 0) + 1);
+	}
+	return counts;
+}
+
+/** How light some paints are together, by how much each covers. */
+export function lightOf(palette: Palette, counts: ReadonlyMap<string, number>): number {
+	let [sum, size] = [0, 0];
+	for (let [key, count] of counts) {
+		sum += lightnessOf(palette[key]!) * count;
+		size += count;
+	}
+	return sum / size;
 }

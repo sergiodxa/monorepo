@@ -16,6 +16,7 @@ import { STYLE_LOOKS } from "../styles/looks";
 import { DUNGEON_PALETTES, DUNGEON_TILES } from "../tiles";
 
 import type { DoorLook } from "./doors";
+import type { Swatch, Swatches } from "./grounds/index";
 import type { Kit } from "./kit";
 import type { Glow, Stratum, StratumId } from "./stratum";
 import type { TerrainId } from "./terrain";
@@ -27,6 +28,7 @@ import { dyeFloor } from "./dye";
 import { createForest } from "./forest";
 import { createForge } from "./forge";
 import { createFrozen } from "./frozen";
+import { drawGrounds } from "./grounds/index";
 import { drawHazards } from "./hazards";
 import { joinKits, mixPaint } from "./kit";
 import { drawRemains } from "./remains";
@@ -91,23 +93,32 @@ interface Dress {
 	isDyed?: boolean;
 }
 
+/** A stratum with the other grounds of its style, or without any when it has none. */
+interface GroundedStratum extends Stratum {
+	grounds: Swatches | null;
+}
+
 /** Draws the walls and the floor of a stratum or of one of its styles. */
-function drawPlace(id: StratumId, { colors = 0, isDyed = true, style = null }: Dress): Stratum {
+function drawPlace(
+	id: StratumId,
+	{ colors = 0, isDyed = true, style = null }: Dress,
+): GroundedStratum {
 	let look = style === null ? null : STYLE_LOOKS[style];
 	let drawn = look?.draw() ?? DRAWN[id](colors);
-	if (!isDyed) return drawn;
-	return { ...dyeFloor(drawn, style ?? id), light: drawn.light };
+	if (!isDyed) return { ...drawn, grounds: null };
+	let kit = dyeFloor(drawn, style ?? id);
+	return { ...kit, light: drawn.light, grounds: drawGrounds(style ?? id, kit) };
 }
 
 /** A stratum with everything its rooms can hold. */
-export interface WholeStratum extends Stratum {
+export interface WholeStratum extends GroundedStratum {
 	terrains: ReadonlyArray<TerrainId>;
 	ways: Ways;
 }
 
 /** Adds terrain, traps, doors and broken pillars to some walls and a floor. */
 function complete(
-	{ light, palette, tiles }: Stratum,
+	{ light, palette, tiles, grounds }: GroundedStratum,
 	door: DoorLook,
 	terrains: ReadonlyArray<TerrainId>,
 ): WholeStratum {
@@ -125,7 +136,7 @@ function complete(
 		drawRemains(),
 		drawOddities(),
 	);
-	return { ...kit, light, terrains, ways: drawWays(palette) };
+	return { ...kit, grounds, light, terrains, ways: drawWays(palette) };
 }
 
 /**
@@ -162,6 +173,12 @@ function sink(palette: Palette, share: number): Palette {
 	);
 }
 
+/** Darkens the other grounds of a style as much as its floor. */
+function sinkGrounds({ others: [one, other], path }: Swatches): Swatches {
+	let dark = ({ grid, palette }: Swatch) => ({ grid, palette: sink(palette, ABYSS.floor) });
+	return { others: [dark(one), dark(other)], path: dark(path) };
+}
+
 /** What the Abyss is dressed in on some floors: a stratum as it always looked, or a style. */
 export interface AbyssDress {
 	stratum: StratumId;
@@ -179,7 +196,7 @@ export function createAbyss(
 	{ isDyed = true, stratum, style }: AbyssDress,
 ): WholeStratum {
 	let look = style === null ? null : STYLE_LOOKS[style];
-	let { light, palette, tiles } = drawPlace(stratum, { isDyed, style });
+	let { grounds, light, palette, tiles } = drawPlace(stratum, { isDyed, style });
 	let pick = (isFloor: boolean): TileSet =>
 		Object.fromEntries(
 			Object.entries(tiles).filter(([name]) => FLOOR_TILES.test(name) === isFloor),
@@ -194,6 +211,7 @@ export function createAbyss(
 	return complete(
 		{
 			...mixed,
+			grounds: grounds === null ? null : sinkGrounds(grounds),
 			light: {
 				night: { color: "#251038", strength: 0.96 },
 				vein,
