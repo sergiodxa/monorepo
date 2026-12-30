@@ -2509,6 +2509,21 @@ How the game does three of them, since what they asked for did not fit as writte
   each one, so they are found along the way and never announced as a list.
 - One of them does not come back. Whoever finds them in time can save them with a potion, and otherwise finds
   what is left of them. Either ending stays for the rest of the playthrough.
+- They go down on their own, and the character comes across them. A floor walked for the first time in a day
+  rolls once: 6 in 100 somebody hurt, 7 a fight, 14 something left behind, so never two on a floor. Four days pass
+  between two hurt, two between fights and one between traces. Floors with a mission, an outbreak, a wanderer, a king,
+  a boss, a safe zone or whoever did not come back have none. They never open a chest nor empty a room.
+- **Traces**: a cold fire, a bundle or a signed note. Only somebody known is named by what is not signed. Whoever
+  wrote the note mentions it in town.
+- **A fight**: they fight on their own in a room of common foes, with 1.8 times the life of a companion. The
+  character can help or go on, and nothing is lost by going on. Whoever was helped says thanks, trusts the character as
+  after a trip and speaks of it later; the reputation goes up by 1.
+- **Hurt**: they wait by a lamp and ask to be taken home. They follow like a neighbor who is taken to a floor, and do not
+  fight. The three ways out are to climb, a return stone and the trip a safe zone or a city sells. The Guild pays what it
+  charges for a rescue from the floor they were found on, or from the one the trip was bought on when that is up to five
+  floors deeper, so the fare always leaves something. The reputation goes up by 3.
+- Nobody dies for a mistake. Hurt again, they kneel and can be helped up; if nobody does, if the character falls or
+  if they are left for another day, the Guild carries them home, for no pay and no loss of reputation.
 
 ### Requests
 
