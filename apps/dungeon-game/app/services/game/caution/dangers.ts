@@ -15,6 +15,7 @@ import { FIXED_STEP } from "../balance";
 import { directionTo, FACINGS } from "../combat";
 import { sizeOf, TILE } from "../floor";
 import { mindOf } from "../foes/mind";
+import { holdLeft } from "../foes/patience";
 import { isAwake, moveOf } from "../foes/state";
 
 import { hazardsOf } from "./hazards";
@@ -51,13 +52,14 @@ function aside({ room }: Game, hero: Wary, direction: Vector): Vector {
 
 /** The marks a foe has put on the floor under somebody. */
 function marksOf(game: Game, hero: Wary, foe: Foe): Danger[] {
+	let held = holdLeft(game, foe);
 	return mindOf(foe).marks.flatMap((mark) => {
 		let distance = Math.hypot(mark.x - hero.x, mark.y - hero.y);
 		if (mark.isRing === true || mark.isWay === true) return [];
 		if (mark.time < 0 || distance > mark.radius + 6) return [];
 		if (mark.follows && mark.time < mark.lands * 0.55) return [];
 		let way = distance < 3 ? aside(game, hero, FACINGS[hero.facing]) : directionTo(mark, hero);
-		return [{ source: mark, left: Math.max(0, mark.lands - mark.time), way, from: null }];
+		return [{ source: mark, left: held + Math.max(0, mark.lands - mark.time), way, from: null }];
 	});
 }
 
@@ -121,7 +123,7 @@ function attackOf(game: Game, hero: Wary, foe: Foe): Danger[] {
 	if (action.kind !== "windup" && action.kind !== "charge" && action.kind !== "act") return [];
 	let move = moveOf(game, foe, action.move);
 	let [x, y] = [hero.x - foe.x, hero.y - foe.y];
-	let signal = action.kind === "windup" ? move.windup - action.time : 0;
+	let signal = action.kind === "windup" ? move.windup - action.time + holdLeft(game, foe) : 0;
 	let source = `${foe.id}/${mindOf(foe).attacks}`;
 	let from = directionTo(hero, foe);
 	if (move.kind === "run" && action.kind !== "act") {

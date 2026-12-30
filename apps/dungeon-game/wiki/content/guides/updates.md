@@ -31,6 +31,12 @@ Prices are the same.
 **New**
 
 - Every kind of floor has a background sound, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]], and so on for all of them. It fades during a fight, so you can still hear the warnings. It follows the volume of the sounds: see [[Options]].
+## 30 December 2026, two assists
+
+**New**
+
+- **{{name title.options}}** has a new window, **{{name aids.title}}**, with two switches: enemies warn half a second longer before they hit, and a campfire heals every wound. They are off until you turn them on, and nothing is lost by using them. See [[Options]].
+
 ## 30 December 2026, a quick start
 
 **New**

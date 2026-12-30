@@ -40,6 +40,7 @@ import { fitPage } from "~/app/services/play/page";
 import { readyProgress, startGame } from "~/app/test/game";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 
+import { AidsMenu } from "./aids-menu";
 import { SpellShelves, SpellWindow } from "./cheat-spells";
 import { PurseWindow } from "./cheat-windows";
 import { CheatsMenu } from "./cheats-menu";
@@ -185,6 +186,19 @@ function cutFeet(): string[] {
 		return out > 0 ? [`${foot.textContent}: ${out}`] : [];
 	});
 }
+
+describe.each([
+	["a laptop", 1280, 720, false],
+	["an iPhone held sideways", 844, 390, true],
+	["an iPhone", 390, 844, true],
+] as const)("the windows of the options on %s", (_, width, height, isTouch) => {
+	test.each(["en", "es"] as const)("the aids fit in %s", async (locale) => {
+		await page.viewport(width, height);
+		let aids = { warnings: true, fires: false };
+		let menu = <AidsMenu id="menu" t={translatorFor(locale)} aids={aids} />;
+		expect(await mount(menu, isTouch)).toEqual({ down: 0, aside: 0 });
+	});
+});
 
 describe.each([
 	["a laptop", 1440, 789, false],

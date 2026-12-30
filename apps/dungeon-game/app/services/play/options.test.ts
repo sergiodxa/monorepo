@@ -8,7 +8,14 @@
 
 import { expect, test } from "vitest";
 
-import { DEFAULT_OPTIONS, isSilenced, pickOption, readOptions, wantsVibration } from "./options";
+import {
+	aidsOf,
+	DEFAULT_OPTIONS,
+	isSilenced,
+	pickOption,
+	readOptions,
+	wantsVibration,
+} from "./options";
 
 test("reads back what was written", async () => {
 	let options = { volume: 3, music: 7 };
@@ -159,6 +166,21 @@ test("the panel of how well the game runs is off until it is kept on, and a dama
 	expect(await read({ volume: 3, music: 2 })).toBeUndefined();
 	expect(await read({ volume: 3, music: 2, gauge: true })).toBe(true);
 	expect(await readOptions('{"volume":3,"music":2,"gauge":"yes"}')).toStrictEqual({
+		volume: 3,
+		music: 2,
+	});
+});
+
+test("the aids are off until they are turned on, one by one, and a damaged list costs only itself", async () => {
+	expect(aidsOf(await readOptions('{"volume":3,"music":2}'))).toEqual({
+		warnings: false,
+		fires: false,
+	});
+	let helped = pickOption(DEFAULT_OPTIONS, { name: "warnings", value: "on" });
+	let read = await readOptions(JSON.stringify(helped));
+	expect(aidsOf(read)).toEqual({ warnings: true, fires: false });
+	expect(aidsOf(pickOption(read, { name: "warnings", value: "off" })).warnings).toBe(false);
+	expect(await readOptions('{"volume":3,"music":2,"aids":7}')).toStrictEqual({
 		volume: 3,
 		music: 2,
 	});

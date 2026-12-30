@@ -1116,6 +1116,9 @@ export const DEPTH = { power: 0.06, protection: 0.12, strong: 0.01 } as const;
 /** Floors between two camps. */
 export const CAMP_EVERY = 3;
 
+/** What the aids a player can turn on give: the seconds of warning they add to every attack. */
+export const AIDS = { warning: 0.5 } as const;
+
 /** What a rest at a camp gives: wounds treated, and condition mended on armor and shield. */
 export const CAMP = { wounds: 1, mended: 0.5 } as const;
 

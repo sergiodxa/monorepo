@@ -24,6 +24,7 @@ import { GaugePanel } from "./gauge-panel";
 import { MissionLine } from "./mission-line";
 import { Notice } from "./notice";
 import { px } from "./pixel-icon";
+import { AIDS_SCREEN } from "./screens/aids";
 import { ARRIVAL_SCREEN } from "./screens/arrival";
 import { BESTIARY_SCREEN } from "./screens/bestiary";
 import { BLESSING_SCREEN } from "./screens/blessing";
@@ -74,6 +75,7 @@ import { TouchControls } from "./touch-controls";
 const SCREENS: ReadonlyArray<Screen> = [
 	TITLE_SCREEN,
 	GAMES_SCREEN,
+	AIDS_SCREEN,
 	FILES_SCREEN,
 	STYLES_SCREEN,
 	PAUSE_SCREEN,

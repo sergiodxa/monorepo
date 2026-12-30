@@ -12,10 +12,11 @@ import type { MonsterCraft } from "../styles/craft";
 import type { Facing, Foe, Vector } from "../types";
 import type { WorldFixture } from "../world/types";
 
-import { FIXED_STEP } from "../balance";
+import { AIDS, FIXED_STEP } from "../balance";
 import { createFoe } from "../foes/create";
 import { markPath } from "../foes/marks";
 import { mindOf } from "../foes/mind";
+import { isHolding } from "../foes/patience";
 import { act, begin } from "../foes/perform";
 import { movesOf } from "../foes/state";
 import { move } from "../movement";
@@ -294,8 +295,9 @@ function clear(game: Game, tiamat: Tiamat): void {
 
 /** Strikes the floor with her claws, one and then the other, where whoever is too close stands. */
 function claw(game: Game, tiamat: Tiamat): void {
+	let [head] = awake(tiamat).map(({ foe }) => foe);
 	if (tiamat.clawing !== null) {
-		tiamat.clawing += FIXED_STEP;
+		if (head === undefined || !isHolding(game, head)) tiamat.clawing += FIXED_STEP;
 		if (tiamat.clawing > CLAWS.lands + CLAWS.apart + STRUCK) tiamat.clawing = null;
 		return;
 	}
@@ -306,18 +308,18 @@ function claw(game: Game, tiamat: Tiamat): void {
 	let isNear =
 		Math.hypot((hero.x - at.x) / (feet.x + CLAWS.near), (hero.y - at.y) / (feet.y + CLAWS.near)) <
 		1;
-	let head = awake(tiamat)[0];
 	if (tiamat.claws > 0 || !isNear || head === undefined) return;
-	tiamat.clawing = 0;
+	let warning = game.aids.warnings ? AIDS.warning : 0;
+	tiamat.clawing = -warning;
 	tiamat.claws = CLAWS.cooldown;
 	let side = hero.x < at.x ? 1 : -1;
 	for (let blow of [0, 1]) {
 		markPath(
-			head.foe,
+			head,
 			{
 				kind: "slam",
 				radius: CLAWS.radius,
-				lands: CLAWS.lands + blow * CLAWS.apart,
+				lands: warning + CLAWS.lands + blow * CLAWS.apart,
 				lasts: 0,
 				power: CLAWS.power,
 				effects: { push: 0.8 },

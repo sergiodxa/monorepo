@@ -17,8 +17,16 @@ You open them from the title or from the pause menu. They are kept apart from yo
 | {{name options.language}}   | English or Spanish. Until you choose, the game follows your browser                                                                |
 | {{name options.fullScreen}} | Hides the rest of the browser                                                                                                      |
 | {{name games.files}}        | From the title only: takes a game to a file, or brings one. See [[Saving and versions]]                                            |
+| {{name aids.title}}         | Makes the game easier. See below                                                                                                   |
 
 The list of buttons is in [[Controls]].
+
+## Assists
+
+Two switches for whoever wants an easier time. They are off until you turn them on, you can change them in the middle of a game, and you lose nothing by using them: the same finds, the same levels, the same feats.
+
+- **{{name aids.warnings}}**: every enemy, bosses included, holds its attack for half a second more once it has settled where it goes.
+- **{{name aids.fires}}**: a rest at a campfire heals all your wounds, not only one. Your armor and shield mend the same as always.
 
 ## If there is no sound
 

@@ -55,7 +55,7 @@ import { calmAfter, moodOf } from "./music-mood";
 import { MusicPlayer } from "./music-player";
 import { Notices } from "./notices";
 import { keepOffline } from "./offline";
-import { wantsVibration } from "./options";
+import { aidsOf, wantsVibration } from "./options";
 import { Overlay } from "./overlay";
 import { fitPage, holdStill } from "./page";
 import { placeNames } from "./place-names";
@@ -314,6 +314,7 @@ export class Play {
 		let settled = this.#settle(controls);
 		if (this.#late >= FIXED_STEP) input.consume();
 		this.settings.gauge?.lap("rest");
+		engine.aids = aidsOf(this.settings.options);
 		while (this.#late >= FIXED_STEP) {
 			engine.step(settled);
 			follow(engine);

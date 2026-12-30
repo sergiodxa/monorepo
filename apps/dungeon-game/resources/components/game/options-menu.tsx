@@ -19,14 +19,12 @@ import { LANGUAGE_NAMES, LANGUAGES } from "~/app/services/play/language";
 import { LOUDEST } from "~/app/services/play/options";
 import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 
+import { ChoiceRow, NAME_WIDTH } from "./choice-row";
 import { GameDialog } from "./game-dialog";
 import { ACTIONS, Button, isOnDevice } from "./hint";
 import { Choice, Menu, Pointer } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
-
-/** How wide the names of the options are, so their values start in one column. */
-const NAME_WIDTH = 56;
 
 /** The columns of the list of controls, by how wide the buttons of each device are. */
 const COLUMNS = {
@@ -154,88 +152,6 @@ function Volume(handle: Handle<Volume.Props>) {
 	};
 }
 
-/** One of the choices of a row. */
-interface RowChoice {
-	value: string;
-	text: string;
-	/** The language of its text, when it is another than the page's. */
-	lang?: Language;
-}
-
-namespace ChoiceRow {
-	export interface Props {
-		label: string;
-		/** The option it changes. */
-		name: "language" | "vibration";
-		/** The choice in use. */
-		value: string;
-		choices: ReadonlyArray<RowChoice>;
-	}
-}
-
-/** A few choices side by side, with the one in use lit. Left and right move between them. */
-function ChoiceRow(handle: Handle<ChoiceRow.Props>) {
-	return () => {
-		let { choices, label, name, value } = handle.props;
-		return (
-			<fieldset
-				aria-label={label}
-				mix={css({
-					display: "flex",
-					alignItems: "center",
-					minInlineSize: "0",
-					margin: `0 ${px(-4)}`,
-					padding: `${px(2)} ${px(4)}`,
-					border: "0",
-					color: INK.quiet,
-					"&:focus-within": { color: "#ffffff", background: INK.row },
-					"&:focus-within > [data-pointer]": { visibility: "visible" },
-				})}
-			>
-				<Pointer />
-				<span aria-hidden="true" mix={css({ inlineSize: px(NAME_WIDTH) })}>
-					{label}
-				</span>
-				<span mix={css({ display: "flex", gap: px(4) })}>
-					{choices.map((choice) => (
-						<label
-							key={choice.value}
-							lang={choice.lang}
-							mix={css({
-								position: "relative",
-								alignContent: "center",
-								minBlockSize: "var(--finger, 0px)",
-								paddingInline: px(4),
-								background: INK.well,
-								outline: `${px(1)} solid ${INK.seam}`,
-								cursor: "pointer",
-								"&:has(:checked)": { color: INK.gold, outlineColor: INK.gold },
-							})}
-						>
-							<input
-								type="radio"
-								name={name}
-								value={choice.value}
-								checked={choice.value === value}
-								mix={css({
-									position: "absolute",
-									inset: "0",
-									inlineSize: "100%",
-									blockSize: "100%",
-									margin: "0",
-									opacity: "0",
-									cursor: "pointer",
-								})}
-							/>
-							{choice.text}
-						</label>
-					))}
-				</span>
-			</fieldset>
-		);
-	};
-}
-
 namespace OptionsMenu {
 	export interface Props {
 		id: string;
@@ -327,6 +243,7 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 												{t(isFullScreen ? "options.leaveFullScreen" : "options.fullScreen")}
 											</Choice>
 										) : null}
+										<Choice intent="aids">{t("aids.title")}</Choice>
 										{hasFiles ? <Choice intent="game-files">{t("games.files")}</Choice> : null}
 									</Menu>
 								</div>

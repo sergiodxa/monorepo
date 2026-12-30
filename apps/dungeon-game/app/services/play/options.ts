@@ -11,6 +11,8 @@ import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 import { max, min } from "remix/data-schema/checks";
 
+import type { Aids } from "~/app/services/game/engine";
+
 import type { Language } from "./language";
 import type { Lesson } from "./lessons";
 
@@ -56,6 +58,14 @@ const TRICKS = s.object({
 /** Read apart too, since a browser where nobody entered its code keeps nothing for it. */
 const GAUGED = s.object({ gauge: s.boolean() });
 
+/** Read apart too, since a browser from before the aids keeps nothing for them. */
+const HELPED = s.object({
+	aids: s.object({
+		warnings: s.defaulted(s.boolean(), false),
+		fires: s.defaulted(s.boolean(), false),
+	}),
+});
+
 /** What only changes how the game looks, for whoever found the cheats on this device. */
 export interface Tricks {
 	/** Giant heads. */
@@ -78,6 +88,8 @@ export interface Options {
 	learned?: ReadonlyArray<Lesson>;
 	/** The cheats of the look; missing until the sequence of the title opens the cheats here. */
 	tricks?: Tricks;
+	/** The aids the player has on; missing until they turn one on, which is none. */
+	aids?: Aids;
 	/** Whether the panel of how well the game runs shows; missing until its code, which is a no. */
 	gauge?: boolean;
 }
@@ -93,7 +105,7 @@ export async function readOptions(stored: string | null): Promise<Options> {
 	if (stored === null) return DEFAULT_OPTIONS;
 	let parsed = wrap(() => JSON.parse(stored) as Record<string, unknown>);
 	if (isFailure(parsed)) return DEFAULT_OPTIONS;
-	let [read, heard, shaken, chosen, taught, tricked, gauged] = await Promise.all([
+	let [read, heard, shaken, chosen, taught, tricked, gauged, helped] = await Promise.all([
 		validate(parsed.data, OPTIONS),
 		validate(parsed.data, MUSIC),
 		validate(parsed.data, SHAKEN),
@@ -101,6 +113,7 @@ export async function readOptions(stored: string | null): Promise<Options> {
 		validate(parsed.data, TAUGHT),
 		validate(parsed.data, TRICKS),
 		validate(parsed.data, GAUGED),
+		validate(parsed.data, HELPED),
 	]);
 	let { volume } = isSuccess(read) ? read.data : DEFAULT_OPTIONS;
 	return {
@@ -111,6 +124,7 @@ export async function readOptions(stored: string | null): Promise<Options> {
 		...(isSuccess(taught) && { learned: taught.data.learned }),
 		...(isSuccess(tricked) && { tricks: tricked.data.tricks }),
 		...(isSuccess(gauged) && { gauge: gauged.data.gauge }),
+		...(isSuccess(helped) && { aids: helped.data.aids }),
 	};
 }
 
@@ -124,6 +138,14 @@ export function wantsVibration({ vibration = true }: Options): boolean {
 	return vibration;
 }
 
+/** The aids of whoever turned none on. */
+const NO_AIDS: Aids = { warnings: false, fires: false };
+
+/** The aids the player has on. */
+export function aidsOf({ aids = NO_AIDS }: Options): Aids {
+	return aids;
+}
+
 /** The options after a change of one of their controls; a control of something else changes nothing. */
 export function pickOption(
 	options: Options,
@@ -134,6 +156,8 @@ export function pickOption(
 		return language === undefined ? options : { ...options, language };
 	}
 	if (field.name === "vibration") return { ...options, vibration: field.value === "on" };
+	if (field.name === "warnings" || field.name === "fires")
+		return { ...options, aids: { ...aidsOf(options), [field.name]: field.value === "on" } };
 	if (field.name !== "volume" && field.name !== "music") return options;
 	return { ...options, [field.name]: Math.min(LOUDEST, Math.max(0, Number(field.value) || 0)) };
 }

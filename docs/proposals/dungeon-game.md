@@ -2714,6 +2714,10 @@ The mode is chosen when a playthrough starts.
 - The game saves by itself, at home and on reaching the town, and offers no earlier saves to load.
 - Three games fit side by side, each with its own character, dungeon, mode and cheats. A new one takes
   the first free place, and replacing or deleting one is always asked about first.
+- The options have two aids, off at first and kept with the options, never in a game. With **longer warnings**, every
+  foe holds its attack half a second more once its aim is settled, and its marks on the floor wait with it. With
+  **fires that heal everything**, a rest at a camp treats every wound and mends the same as ever. Nothing is lost by
+  using them and nothing in the game mentions it.
 - From the options of the title, a game goes to a JSON file and comes back from one, into the place the player
   chooses. A file is read with
   the same validation as a save and opened once before it replaces anything, and editing it is fine.

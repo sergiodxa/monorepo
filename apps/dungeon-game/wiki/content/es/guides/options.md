@@ -17,8 +17,16 @@ Se abren desde el título o desde el menú de pausa. Se guardan aparte de tu par
 | {{name options.language}}   | Español o inglés. Hasta que elegís, el juego sigue a tu navegador                                                                      |
 | {{name options.fullScreen}} | Esconde el resto del navegador                                                                                                         |
 | {{name games.files}}        | Solo desde el título: lleva una partida a un archivo, o trae una. Mirá [[Guardado y versiones]]                                        |
+| {{name aids.title}}         | Hacen el juego más fácil. Mirá más abajo                                                                                               |
 
 La lista de botones está en [[Controles]].
+
+## Ayudas
+
+Dos interruptores para quien quiera jugar más tranquilo. Están apagados hasta que los prendas, los podés cambiar en medio de una partida y no perdés nada por usarlos: los mismos hallazgos, los mismos niveles, las mismas hazañas.
+
+- **{{name aids.warnings}}**: cada enemigo, los jefes también, demora su ataque medio segundo más cuando ya decidió adónde va.
+- **{{name aids.fires}}**: descansar en una fogata cura todas tus heridas, no solo una. La armadura y el escudo se arreglan igual que siempre.
 
 ## Si no hay sonido
 

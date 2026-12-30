@@ -132,6 +132,16 @@ export default {
 		fullScreenRefused: "Your browser asks for Enter or a click to do this.",
 		back: "Back",
 	},
+	/** What makes the game easier for whoever turns it on. */
+	aids: {
+		title: "Assists",
+		warnings: "Longer warnings",
+		fires: "Healing fires",
+		about: {
+			warnings: "Half a second more to dodge.",
+			fires: "Resting heals all your wounds.",
+		},
+	},
 	/** How to add the game to the home screen of an iPhone. The names are the ones the phone shows. */
 	install: {
 		title: "Full screen",

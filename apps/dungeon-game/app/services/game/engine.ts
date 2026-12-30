@@ -167,6 +167,14 @@ export const TRAVEL_TIME = 0.32;
 /** What keeps a playthrough from being saved: a foe awake, or the character in the middle of something. */
 export type Unsavable = "fight" | "busy";
 
+/** What a player can turn on to have it easier. It changes nothing else, and nothing is lost by it. */
+export interface Aids {
+	/** Foes hold their attacks a moment longer before they strike. */
+	warnings: boolean;
+	/** A rest by the fire heals every wound. */
+	fires: boolean;
+}
+
 /** How a playthrough opens. */
 export interface GameOptions {
 	/** Where the character is: rested by their bed, or by the door of the church. */
@@ -223,6 +231,8 @@ export class Game {
 	carried = 0;
 	/** How many crystals those are, which is what fills the pouch of the bag. */
 	shards = 0;
+	/** The aids the player has on, which are theirs and never of the playthrough. */
+	aids: Aids = { warnings: false, fires: false };
 	/** Whether the player is reading the memorial of the church, which holds the game still. */
 	isRemembering = false;
 	/** Whether the player is reading the notice board of the Guild; the game waits until {@link closeBoard}. */
@@ -1019,7 +1029,8 @@ export class Game {
 		let { hero } = this;
 		let { body, feet, head, left, right } = this.progress.gear;
 		let held = [right, left].filter((piece) => piece?.type !== "weapon");
-		hero.wounds = Math.max(0, hero.wounds - CAMP.wounds - this.effects.camp);
+		let treated = this.aids.fires ? hero.wounds : CAMP.wounds + this.effects.camp;
+		hero.wounds = Math.max(0, hero.wounds - treated);
 		for (let piece of [head, body, feet, ...held]) {
 			if (piece !== null) mendTo(piece, piece.condition + CAMP.mended);
 		}

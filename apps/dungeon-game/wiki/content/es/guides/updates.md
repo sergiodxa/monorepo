@@ -31,6 +31,12 @@ Los precios son los mismos.
 **Nuevo**
 
 - Cada tipo de piso tiene un sonido de fondo, muy bajito, debajo de la música: gotas en [[Las cuevas]], brasas en [[La forja de lo profundo]], viento en [[El inframundo helado]], y así en todos. En una pelea se aparta, para que sigas escuchando los avisos. Sigue el volumen de los sonidos: mirá [[Opciones]].
+## 30 de diciembre de 2026, dos ayudas
+
+**Nuevo**
+
+- **{{name title.options}}** tiene una ventana nueva, **{{name aids.title}}**, con dos interruptores: los enemigos avisan medio segundo más antes de pegar, y una fogata cura todas las heridas. Están apagados hasta que los prendas, y no perdés nada por usarlos. Mirá [[Opciones]].
+
 ## 30 de diciembre de 2026, empezar rápido
 
 **Nuevo**

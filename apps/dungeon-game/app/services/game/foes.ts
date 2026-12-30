@@ -23,6 +23,7 @@ import { calm, runAway } from "./foes/fear";
 import { backAway, grope, hunt } from "./foes/manners";
 import { stepMarks } from "./foes/marks";
 import { mindOf } from "./foes/mind";
+import { holdAttack } from "./foes/patience";
 import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
 import { stepRites } from "./foes/rites";
 import {
@@ -385,7 +386,7 @@ function loseSight({ hero }: Game, foe: Foe): void {
 
 /** Advances one foe by a step, of which a slowed one lives through a part. */
 export function stepFoe(game: Game, foe: Foe, step: number): void {
-	let seconds = step * paceOf(foe) * hasteOf(foe);
+	let seconds = holdAttack(game, foe, step) ? 0 : step * paceOf(foe) * hasteOf(foe);
 	let isGreat = isBoss(foe.species);
 	if (foe.species === "forerunner") equip(game, foe);
 	if (isGreat) withstand(game, foe, seconds);

@@ -245,6 +245,17 @@ describe("camps", () => {
 		expect(game.room.fixtures.map((fixture) => fixture.kind)).toEqual(["stairs-up", "embers"]);
 	});
 
+	test("heal every wound, and mend no more than ever, for whoever has that aid on", () => {
+		let game = reach(3);
+		game.hero.wounds = 3;
+		game.progress.gear.body!.condition = 0.1;
+		game.aids = { warnings: false, fires: true };
+
+		use(game, "campfire");
+		expect(game.hero.wounds).toBe(0);
+		expect(game.hero.armor.condition).toBeCloseTo(0.1 + CAMP.mended);
+	});
+
 	test("burn again on the next trip, and never mend past whole", () => {
 		let progress = readyProgress();
 		let game = reach(3, 3, progress);
