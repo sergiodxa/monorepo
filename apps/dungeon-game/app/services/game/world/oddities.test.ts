@@ -155,6 +155,22 @@ test("a snowman takes a pillar that stands alone", () => {
 	expect(placesFor(room, "snowman")).toEqual([{ x: 12 * TILE, y: 4 * TILE }]);
 });
 
+test("a detail on the wall leaves room beside it for the crystal of a dark room", () => {
+	let [room] = roomsOf(3, 1).filter(({ id }) => id === 1) as [WorldRoom];
+	let wall = "#".repeat(20);
+	let place = (inside: string) => {
+		room.tiles = [wall, wall, wall, ...Array.from({ length: 5 }, () => inside), wall];
+		room.fixtures = [];
+		room.doors = {};
+		let ground = room.tiles.map((row) => ".".repeat(row.length));
+		room.world = { ...room.world, detail: null, fixtures: [], ground, veins: [] };
+		return placesFor(room, "window").length;
+	};
+
+	expect(place(`#${".".repeat(18)}#`)).toBeGreaterThan(0);
+	expect(place(`#${".".repeat(5)}${"#".repeat(14)}`)).toBe(0);
+});
+
 test("reads where the detail of any style is, whatever shape it keeps it in", () => {
 	expect(pointsOf({ things: [{ x: 40, y: 88, waits: 1 }] })).toEqual([{ x: 40, y: 88 }]);
 	expect(pointsOf({ tiles: [{ column: 2, row: 3 }] })).toEqual([{ x: 40, y: 56 }]);

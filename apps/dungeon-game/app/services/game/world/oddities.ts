@@ -209,6 +209,26 @@ function gapTo({ x, y }: Vector, from: Vector, { columns, rows }: OddityShape): 
 	return Math.hypot(Math.max(from.x - x, 0, x - right), Math.max(from.y - y, 0, y - bottom));
 }
 
+/** The tiles side by side that the crystal of a room needs in its far wall, with the frame of a door at each end. */
+const CRYSTAL_WIDTH = 5;
+
+/** Whether a room has far wall left for its crystal, which lights every dark room, beside some columns of a row of it. */
+function leavesWall(
+	tiles: ReadonlyArray<string>,
+	{ from, to }: { from: number; to: number },
+	foot: number,
+): boolean {
+	return tiles.some((line, row) => {
+		let below = tiles[row + 1] ?? "";
+		let face = Array.from(line, (sign, column) => {
+			let isTaken = row === foot && column >= from && column < to;
+			let isWall = sign === "#" && tiles[row - 1]?.[column] === "#" && below[column] === ".";
+			return isWall && !isTaken ? "#" : ".";
+		});
+		return face.join("").includes("#".repeat(CRYSTAL_WIDTH));
+	});
+}
+
 /** Whether what a detail is drawn on is there, from the column and the row of its upper left corner. */
 function hasPlace(
 	{ tiles, world }: WorldRoom,
@@ -224,7 +244,8 @@ function hasPlace(
 		);
 	if (form === "wall") {
 		let isFace = every(top - 1, "#", 1) && every(top, "#", 1) && every(foot, "#", 1);
-		return isFace && every(foot + 1, ".", 1) && every(foot + 2, ".");
+		let isReached = every(foot + 1, ".", 1) && every(foot + 2, ".");
+		return isFace && isReached && leavesWall(tiles, { from: left, to: left + columns }, foot);
 	}
 	if (form === "furniture") {
 		let isOpen = [foot - 1, foot, foot + 1].every((row) => every(row, ".", 1));
