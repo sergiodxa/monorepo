@@ -37,6 +37,22 @@ El orden de los estratos es distinto en cada partida. [[El Gremio]] te dice cuá
 
 Las paredes de un piso no cambian nunca, y el [[Controles|mapa]] recuerda todas las salas que caminaste, en este viaje o en otro. En el mapa chico, una flecha hacia arriba marca la escalera por la que llegaste, y una hacia abajo la que sigue bajando.
 
+## Cuando un piso se siente distinto
+
+Cuando llegás a un piso, una frase después de su nombre te avisa si hay algo fuera de lo común. Nunca dice dónde.
+
+| Qué dice                              | Qué hay                                         |
+| ------------------------------------- | ----------------------------------------------- |
+| Nadie hace ruido, como esperando algo | Un rey: mirá [[Reyes de la mazmorra]]           |
+| Las paredes tienen marcas frescas     | Alguno de los [[Errantes]]                      |
+| De todos lados llega el mismo olor    | Un brote: mirá [[Brotes]]                       |
+| El aire tiembla sin viento            | Un santuario: mirá [[Señores de los elementos]] |
+| Algo rasca debajo del piso            | Una horda en su salón: mirá [[Salas y trampas]] |
+
+- Lo sentís una vez en cada piso de un viaje. Si hay más de una cosa, sentís la primera de la tabla.
+- Nunca te dice lo que ya sabés. Si te lo contó el tablón, una carta o un aventurero, no aparece ninguna frase.
+- Un santuario deja de sentirse cuando ya estuviste adentro, y una horda solo se siente la primera vez que llegás a su piso.
+
 ## Limpiar un piso
 
 Si vencés a todos los enemigos de un piso, en todas sus salas, la mazmorra responde: todo tiembla, y un [[enemies/guardian|monstruo poderoso]] aparece en otra sala. El [[Controles|mapa]] marca en cuál.

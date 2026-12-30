@@ -60,6 +60,12 @@ Attacks take as long as before, reach as far and hurt as much, and their warning
 
 - Some rooms of the dungeon have statues of the gods, covered in plants, broken or in pieces, in the place of a pillar. They are only there to be seen. See [[Rooms and traps]].
 
+## 30 December 2026, a foreboding
+
+**New**
+
+- When you reach a floor with something out of the ordinary that nobody told you about, a short line hints at it. It never says where it is. See [[Floors]].
+
 ## 30 December 2026, loot in your hands
 
 **New**

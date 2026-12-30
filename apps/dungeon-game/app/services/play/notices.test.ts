@@ -11,6 +11,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { GameEvent } from "~/app/services/game/types";
 
 import { Game } from "~/app/services/game/engine";
+import { FOREBODINGS } from "~/app/services/game/foreboding";
 import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createGems } from "~/app/services/game/items";
 import { makeTrophy } from "~/app/services/game/loot";
@@ -45,6 +46,19 @@ test("reaching the floor of the mission reminds of it, and any other floor only 
 	engine.floor = 2;
 	notices.react([event("arrived")]);
 	expect(notices.current!.text()).not.toContain("campeón");
+});
+
+test("what is felt on a floor follows its name, in the same notice", () => {
+	engine.floor = 2;
+	notices.react([event("arrived")]);
+	let common = notices.current!.text();
+	for (let foreboding of FOREBODINGS) {
+		notices.react([event("arrived", { foreboding })]);
+		let text = notices.current!.text();
+		expect(text.startsWith(common.replace(/\.$/, ""))).toBe(true);
+		expect(text.length).toBeGreaterThan(common.length + 10);
+		expect(text).not.toMatch(/forebodings|\{/);
+	}
 });
 
 test("falling in the mission says, once at home, that it can be tried again", () => {

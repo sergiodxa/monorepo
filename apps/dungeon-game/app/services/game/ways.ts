@@ -48,6 +48,7 @@ import {
 } from "./floor";
 import { closePassage, furnishFloor, hasPassage, openPassage } from "./floors";
 import { isAwake } from "./foes";
+import { forebodingOn } from "./foreboding";
 import { createGlow, followHero, meetGlow, sweepRoom } from "./glow";
 import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
 import { gateAt } from "./growth/prayer";
@@ -339,14 +340,19 @@ export class Ways {
 			joinCompanions(game);
 			setOutWithEscort(game);
 		}
+		let isNew = !this.#floors.has(floor);
 		game.rooms = this.#floorAt(floor);
+		let foreboding = isNew ? forebodingOn(progress, game) : null;
 		followWanted(game);
 		progress.deepest = Math.max(progress.deepest, floor);
 		if (isCity(floor)) progress.world = visitCity(progress.world, floor);
 		let { room, ...spot } = arrivalOn(game.rooms, ARRIVALS[at]);
 		this.#stand(room, spot);
 		lookAround(game);
-		game.emit("arrived", game.hero, left > 0 ? { count: left } : {});
+		game.emit("arrived", game.hero, {
+			...(left > 0 ? { count: left } : {}),
+			...(foreboding === null ? {} : { foreboding }),
+		});
 		if (isLate) meetGlow(game, game.hero);
 		game.note({ kind: "depth", floor });
 	}

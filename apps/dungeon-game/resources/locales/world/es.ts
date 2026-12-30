@@ -14,6 +14,14 @@ export default {
 		answered: "Todo tiembla. Un monstruo poderoso apareció en el piso.",
 		risen: "El cuerpo se levanta, y no piensa soltar lo que llevaba.",
 	},
+	/** What the character feels on coming to a floor with something nobody told them of: that it is there, never where. */
+	forebodings: {
+		king: "Nadie hace ruido, como si todos esperaran una orden.",
+		wanderer: "Las paredes tienen marcas frescas, de algo demasiado grande para estas salas.",
+		outbreak: "De todos lados llega el mismo olor.",
+		sanctuary: "El aire tiembla, y no hay viento.",
+		horde: "Algo rasca debajo del piso. Suena como muchas manos.",
+	},
 	/** The name over the bar of what is left of a horde. */
 	horde: "Horda",
 	/** What a champion has on top of its species, over its head when it notices the character. */

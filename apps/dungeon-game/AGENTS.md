@@ -63,6 +63,7 @@ ones say how the game does it today, which playtesting may still change.
   one kind of decoration at most: a statue of a god, something enormous or an odd detail.
 - The statues of the gods below (`world/idols.ts`, drawn by `art/statues/ruined.ts`) are scenery: each stands on a pillar of its room and is kept
   apart in `world.idols`, so the tiles of a floor never change and whatever breaks the pillar takes it. What grows on them in each style is in `art/statues/growth.ts`.
+- What is felt on arriving is `foreboding.ts`: something new that makes a floor special goes in `FOREBODINGS`, by weight, with its line in the world locales.
 - A horde (`hordes/horde.ts`, its numbers in `hordes/balance.ts`) waits in each hall. Its foes carry `isHorde`, go back under
   the floor when the character leaves, and count for nothing about the floor: clearing it, its outbreak, its answer.
 - A king or queen is a file in `app/services/game/kings/` (how it fights, `court`, whom it calls, and the `realm` of strata

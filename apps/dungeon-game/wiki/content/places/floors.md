@@ -37,6 +37,22 @@ The order of the strata is different in every game. [[The Guild]] tells you whic
 
 The walls of a floor never move, and the [[Controls|map]] remembers every room you have walked, on this trip or on another. On the small map, an arrow up marks the stairs you came down by, and an arrow down the ones that go further.
 
+## When a floor feels different
+
+When you reach a floor, a line after its name tells you if there is something out of the ordinary on it. It never says where.
+
+| What it says                         | What there is                                |
+| ------------------------------------ | -------------------------------------------- |
+| Nobody makes a sound, as if waiting  | A king: see [[Kings of the dungeon]]         |
+| The walls have fresh marks           | One of the [[Wanderers]]                     |
+| The same smell comes from every side | An outbreak: see [[Outbreaks]]               |
+| The air trembles without wind        | A sanctuary: see [[Lords of the elements]]   |
+| Something scratches under the floor  | A horde in its hall: see [[Rooms and traps]] |
+
+- You feel it once on each floor of a trip. If there is more than one thing, you feel the first of the table.
+- It never tells you what you already know. If the board, a letter or an adventurer told you about it, there is no line.
+- A sanctuary stops being felt once you have been in it, and a horde is only felt the first time you reach its floor.
+
 ## Clearing a floor
 
 If you beat every enemy of a floor, in all of its rooms, the dungeon answers: everything shakes, and a [[enemies/guardian|powerful monster]] appears in another room. The [[Controls|map]] marks which one.

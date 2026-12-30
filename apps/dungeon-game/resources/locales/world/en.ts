@@ -14,6 +14,14 @@ export default {
 		answered: "Everything shakes. A powerful monster has appeared on this floor.",
 		risen: "The body gets up, and it still has its hands on what it was carrying.",
 	},
+	/** What the character feels on coming to a floor with something nobody told them of: that it is there, never where. */
+	forebodings: {
+		king: "Nobody makes a sound down here, as if they were all waiting for an order.",
+		wanderer: "The walls have fresh marks, from something far too big for these rooms.",
+		outbreak: "The same smell comes from every side.",
+		sanctuary: "The air trembles, and there is no wind.",
+		horde: "Something scratches under the floor. It sounds like a lot of hands.",
+	},
 	/** The name over the bar of what is left of a horde. */
 	horde: "Horde",
 	/** What a champion has on top of its species, over its head when it notices the character. */

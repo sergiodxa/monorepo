@@ -227,7 +227,15 @@ export class Notices {
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */
-	#textOf({ bill, count = 0, kind, news, potions, rival }: GameEvent): (() => string) | null {
+	#textOf({
+		bill,
+		count = 0,
+		foreboding,
+		kind,
+		news,
+		potions,
+		rival,
+	}: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
 		if (kind === "arrived") {
@@ -237,9 +245,10 @@ export class Notices {
 			return () => {
 				let mission = missionHere(t, progress, floor);
 				let place = ofWorld === null ? t(key, { floor }) : ofWorld(t);
+				let felt = foreboding === undefined ? null : t(`world.forebodings.${foreboding}`);
 				let track = trackText(t, engine);
 				let behind = count > 0 ? t("belongings.notices.behind", { count }) : null;
-				return [place, behind, mission, track, heardText(t, engine)]
+				return [place, behind, felt, mission, track, heardText(t, engine)]
 					.flatMap((text) => text ?? [])
 					.map((text, at, all) => (at < all.length - 1 ? closed(text) : text))
 					.join(" ");

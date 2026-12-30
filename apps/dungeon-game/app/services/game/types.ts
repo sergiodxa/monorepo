@@ -20,6 +20,7 @@ import type { Move } from "./foes/moves";
 import type { Falls } from "./foes/species";
 import type { Throw } from "./foes/throws";
 import type { Burst, Trait } from "./foes/traits";
+import type { Foreboding } from "./foreboding";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { Fate } from "./guildmates/lost";
 import type { Remembered } from "./guildmates/others/state";
@@ -1423,6 +1424,8 @@ export interface GameEvent extends Vector {
 		| "other-thanked"
 		| "other-home"
 		| "other-carried";
+	/** What is felt on a floor nobody told the character about, for `arrived`. */
+	foreboding?: Foreboding;
 	/** Whom it is about, for the events of the companions, of a neighbor being taken down, and for those of any ally. */
 	who?: PersonId;
 	/** What made a companion speak, for `companion-spoke`. */

@@ -1953,6 +1953,22 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   notice counts them, and they wait in the pause. Each adventurer knows certain floors.
 - The Guild can post jobs to contain an outbreak.
 
+### A foreboding on arriving
+
+**Agreed**
+
+- A short line when the character comes to a floor with something special, and only then. It hints at what there is and
+  never says where. It never stops the game.
+
+**Proposed**
+
+- It goes in the notice of the arrival, after the name of the floor. There is one line for each thing: a king, a
+  wanderer, an outbreak, a sanctuary and a horde. With more than one on a floor, only the first of that list is told.
+- Whatever an adventurer, a letter or the board of the Guild already told is left out: the line is for what nobody
+  mentioned.
+- It comes once for each floor of a trip. A sanctuary is left out once the character has been in it, and a horde is felt
+  only on the first visit to its floor, since every hall has one each day.
+
 ### Kings and taken floors
 
 **Agreed**

@@ -60,6 +60,12 @@ Los ataques duran lo mismo que antes, llegan igual de lejos y lastiman lo mismo,
 
 - Algunas salas de la mazmorra tienen estatuas de los dioses, tapadas de plantas, rotas o hechas pedazos, en el lugar de un pilar. Están solo para mirarlas. Mirá [[Salas y trampas]].
 
+## 30 de diciembre de 2026, un presentimiento
+
+**Nuevo**
+
+- Cuando llegás a un piso con algo fuera de lo común que nadie te contó, una frase corta te lo insinúa. Nunca dice dónde está. Mirá [[Pisos]].
+
 ## 30 de diciembre de 2026, el botín en tus manos
 
 **Nuevo**
