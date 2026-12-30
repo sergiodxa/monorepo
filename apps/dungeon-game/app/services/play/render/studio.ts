@@ -40,7 +40,7 @@ import { isSanctuary } from "~/app/services/game/world/geometry";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { STRATA } from "~/app/services/game/world/types";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
-import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
+import { feetOf, momentOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { SIZES, stepOf } from "~/resources/art/creatures/kings/slime-king";
 import { coatOf } from "~/resources/art/foe";
@@ -53,9 +53,11 @@ import { placeOf } from "~/resources/art/studio/sheet";
 import { Studio } from "~/resources/art/studio/studio";
 import { styleCreatureOf } from "~/resources/art/styles/creatures";
 
+import type { Cracks } from "./cracks";
 import type { Brush } from "./scene";
 
 import { escortedPicturesOf, picturesOf } from "./companions/pictures";
+import { crackedFrame } from "./cracks";
 
 /** The sheets of the page, shared by every playthrough. */
 export const STUDIO = new Studio();
@@ -316,6 +318,8 @@ export interface CreatureFrame {
 	god: string | null;
 	/** Whether the weapon it throws is out of its hands. */
 	isUnarmed?: boolean;
+	/** The cracks on a body made of something hard. */
+	cracks?: Cracks | null;
 }
 
 /** The view of a figure by where it faces. */
@@ -344,7 +348,14 @@ export function drawLookAt(
 	{ context, isGiant }: Brush,
 	look: CreatureLook,
 	{ x, y }: Vector,
-	{ facing, frame, pose, size, tone }: Omit<CreatureFrame, "god"> & { facing: Foe["facing"] },
+	{
+		cracks = null,
+		facing,
+		frame,
+		pose,
+		size,
+		tone,
+	}: Omit<CreatureFrame, "god"> & { facing: Foe["facing"] },
 ): void {
 	let sheet = STUDIO.creature(look);
 	if (sheet === null) return;
@@ -354,13 +365,24 @@ export function drawLookAt(
 	context.save();
 	context.translate(x, y);
 	context.scale(facing === "left" ? -size : size, size);
-	drawPiece(context, sheet, {
-		index: placeOf(creature, pose, VIEW_OF[facing], frame),
-		tone,
-		at: { x: -feetX, y: -feetY - (creature.lift ?? 0) },
-		width,
-		height,
-	});
+	let index = placeOf(creature, pose, VIEW_OF[facing], frame);
+	let at = { x: -feetX, y: -feetY - (creature.lift ?? 0) };
+	drawPiece(context, sheet, { index, tone, at, width, height });
+	if (cracks !== null && tone !== "flash") {
+		let scale = sheet.frame.width / width;
+		let { sink } = momentOf(pose, frame, VIEW_OF[facing]);
+		let over = crackedFrame(cracks, {
+			picture: sheet.picture,
+			x: (index % sheet.columns) * sheet.frame.width,
+			y: Math.floor(index / sheet.columns) * sheet.frame.height,
+			...sheet.frame,
+			feet: { x: feetX * scale, y: (feetY + sink) * scale },
+		});
+		if (over !== null) {
+			let { frame: box } = sheet;
+			context.drawImage(over, 0, 0, box.width, box.height, at.x, at.y, width, height);
+		}
+	}
 	context.restore();
 }
 

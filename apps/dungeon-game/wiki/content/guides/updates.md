@@ -66,6 +66,12 @@ Prices are the same.
 **New**
 
 - The walls have crystal in them that slowly lights up and fades, more brightly the deeper you go. See [[Rooms and traps]].
+## 30 December 2026, cracks
+
+**New**
+
+- What is made of stone, metal or crystal cracks as you beat it: Talos, the guardians, golems, statues, machines and armor with nobody inside. Each step has more cracks, and from half of its life on a light shines through some of them, so you see how much is left without looking away.
+
 ## 30 December 2026, the face of the bosses
 
 **Changed**

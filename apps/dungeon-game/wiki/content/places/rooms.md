@@ -70,6 +70,7 @@ On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in fro
 - The life of the boss is a bar at the bottom of the screen, with its name. Every hit that gets past its [[Armor|armor]] lowers it by its power, up to {{percent fight.BOSS_BAR.most}} of the bar for each hit.
 - Each of the [[Companions]] in the room gives it {{percent companions.BOSS_LIFE}} more life.
 - At the mark, at {{percent fight.BOSS_BAR.turns}} of the bar, the boss roars and fights another way. No hit goes past the mark at once, and nothing hurts it while it roars.
+- A boss made of something hard, as [[Talos]] is, shows cracks as its bar goes down. So do golems, statues and machines anywhere.
 - The stairs stay closed until it falls, but the door behind you does not. You can go out to drink a potion or rest.
 - It always leaves a new piece of equipment, and the first time a much better one.
 - It comes back after {{world.BOSS.away}} days. Until then a common group with a strong leader keeps its place. A boss that is back may have a new way to fight from half of its bar on: the adventurers in the [[The town|streets of the town]] know which.

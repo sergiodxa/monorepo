@@ -1785,6 +1785,9 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   past the armor lowers it by its power, up to a fifth of the bar, and none goes past the mark at once.
 - At the mark the boss roars and changes how it fights. The first time it is always the same way: the
   Minotaur charges, and from half on breaks the room's pillars and brings the ceiling down.
+- Whoever is made of stone, metal, crystal or marble cracks as its life goes down: at three quarters, at half and at one
+  quarter. From half on, what it has inside shines through: the fire of Talos or a golem, the crystal of a guardian.
+  Flesh never cracks. It says how a fight goes on the body itself, for common golems and machines too.
 - Bosses return after 5 days. From then on the seed and the day it last fell decide whether its second
   half is that one or a fiercer one, as the Minotaur's axe without rest. An adventurer in town tells which.
   Bosses of the Abyss follow the same rule on each floor.

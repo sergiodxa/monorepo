@@ -70,6 +70,7 @@ En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante 
 - La vida del jefe es una barra abajo en la pantalla, con su nombre. Cada golpe que pasa su [[Armadura|armadura]] la baja según su potencia, hasta el {{percent fight.BOSS_BAR.most}} de la barra por golpe.
 - Cada uno de tus [[Compañeros|compañeros]] en la sala le da {{percent companions.BOSS_LIFE}} más de vida.
 - En la marca, al {{percent fight.BOSS_BAR.turns}} de la barra, el jefe ruge y pelea de otra manera. Ningún golpe pasa de largo la marca, y nada lo lastima mientras ruge.
+- Un jefe hecho de algo duro, como [[Talos]], se agrieta a medida que baja su barra. También los gólems, las estatuas y las máquinas, en cualquier lado.
 - La escalera sigue cerrada hasta que cae, pero la puerta por la que entraste no. Podés salir a tomar una poción o a descansar.
 - Siempre deja una pieza de equipo nueva, y la primera vez una mucho mejor.
 - Vuelve después de {{world.BOSS.away}} días. Hasta entonces ocupa su lugar un grupo común con alguien fuerte al frente. Un jefe que volvió puede tener otra manera de pelear desde la mitad de la barra: los aventureros de las [[El pueblo|calles del pueblo]] saben cuál.

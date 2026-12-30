@@ -66,6 +66,12 @@ Los precios son los mismos.
 **Nuevo**
 
 - Las paredes tienen cristal que se prende y se apaga despacio, y brilla más cuanto más bajás. Mirá [[Salas y trampas]].
+## 30 de diciembre de 2026, grietas
+
+**Nuevo**
+
+- Lo que es de piedra, metal o cristal se agrieta a medida que lo vencés: Talos, los guardianes, los gólems, las estatuas, las máquinas y las armaduras vacías. Cada paso tiene más grietas, y desde la mitad de su vida a algunos les sale luz de adentro, así ves cuánto le queda sin mirar a otro lado.
+
 ## 30 de diciembre de 2026, la cara de los jefes
 
 **Cambió**

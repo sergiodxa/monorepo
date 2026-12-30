@@ -30,11 +30,13 @@ import { styleCreatureOf } from "~/resources/art/styles/creatures";
 
 import { grownBy } from "../foe-size";
 
+import type { Cracks } from "./cracks";
 import type { Brush, Scene } from "./scene";
 import type { Tone } from "./studio";
 
 import { BODY } from "./aftermath";
 import { castShadow } from "./brush";
+import { crackStepOf } from "./cracks";
 import { drawCreatureAt, drawEffectAt, isCreature } from "./studio";
 
 /** The distance a creature covers in each frame of its walk, in units. */
@@ -180,6 +182,12 @@ function drawLeap(brush: Brush, { game }: Scene, foe: Foe): void {
 	);
 }
 
+/** The cracks a foe shows now, or null for one whole or made of flesh. */
+function cracksOn(foe: Foe, time: number): Cracks | null {
+	let step = crackStepOf(foe);
+	return step === 0 ? null : { species: foe.species, step, time };
+}
+
 /**
  * Draws a creature with its shadow, trembling while it prepares an attack, in the color of what it suffers
  * unless another one is asked for.
@@ -217,13 +225,14 @@ export function drawCreature(
 			size: stretchOf(foe),
 			tone,
 			god: game.progress.god,
+			cracks: cracksOn(foe, time),
 			isUnarmed: isEmptyHanded(game.room, foe),
 		},
 	);
 }
 
 /** Draws a creature that has just fallen, which fades from the floor. */
-export function drawBody(brush: Brush, { game }: Scene, foe: Foe, seconds: number): void {
+export function drawBody(brush: Brush, { game, time }: Scene, foe: Foe, seconds: number): void {
 	if (!isCreature(foe.species)) return;
 	let { context } = brush;
 	context.save();
@@ -236,6 +245,7 @@ export function drawBody(brush: Brush, { game }: Scene, foe: Foe, seconds: numbe
 			...played("fall", seconds),
 			size: stretchOf(foe),
 			tone: seconds < FLASH ? "flash" : null,
+			cracks: cracksOn(foe, time),
 			god: game.progress.god,
 		},
 	);
