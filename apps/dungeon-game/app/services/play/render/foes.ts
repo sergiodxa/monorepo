@@ -45,6 +45,7 @@ import { drawBody as drawFallen, drawCreature, scaleOf } from "./creatures";
 import { drawFinder, drawHordeSigns, haloOf, holesOf, solidityOf } from "./hordes";
 import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
+import { belongingsOf, drawPastimeSign, practiceOf } from "./pastimes";
 import { drawWantedName, wantedArea } from "./requests";
 import { drawHoldings, drawName, nameArea } from "./rivals";
 import { risingOf } from "./sanctuaries";
@@ -252,11 +253,13 @@ export function drawFoe(
 		);
 		return;
 	}
+	let blow = practiceOf(foe);
 	let aim = iife(() => {
 		if (action.kind === "windup" || action.kind === "charge") return action.aim;
+		if (blow === "gathers") return { x: FACINGS[foe.facing].x * 0.8, y: -0.6 };
 		return FACINGS[foe.facing];
 	});
-	let attacks = action.kind === "windup" || action.kind === "charge";
+	let attacks = action.kind === "windup" || action.kind === "charge" || blow !== null;
 	let mirror = foe.facing === "left" ? -1 : 1;
 	let shielded = foe.shield !== null && foe.shield > 0;
 	let hand = iife(() => {
@@ -266,6 +269,7 @@ export function drawFoe(
 	let back = iife(() => {
 		if (foe.species === "archer") return 6;
 		if (action.kind === "windup") return -4;
+		if (blow === "strikes") return 10;
 		return shielded && aim.y ** 2 < aim.x ** 2 ? 10 : 6;
 	});
 	let grip = attacks
@@ -408,6 +412,7 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 		...patchesOf(brush, scene),
 		...workingsOf(brush, scene),
 		...detailsOf(brush, scene),
+		...belongingsOf(brush, scene),
 		...throwsOf(brush, scene),
 		...bodies
 			.filter(({ foe }) => !isHead(foe.species))
@@ -480,6 +485,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 		let tall = signHeight(foe, brush.isGiant);
 		let top = snap(foe.y - tall);
 		drawTraits(brush, scene, foe, tall - SIGNS.over);
+		drawPastimeSign(brush, scene, foe, top);
 		let x = snap(foe.x);
 		drawName(brush, scene, foe, nameTop(foe, top));
 		drawWantedName(brush, scene, foe, nameTop(foe, top));

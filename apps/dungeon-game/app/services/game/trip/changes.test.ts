@@ -98,6 +98,22 @@ function standIn(game: Game, room: number): void {
 }
 
 describe("a trip that goes on", () => {
+	test("finds the same foes asleep and busy, and none on a floor walked before they were", async () => {
+		let doing = ({ rooms }: Game) =>
+			rooms.map(({ foes }) => foes.map((foe) => [foe.species, mindOf(foe).busy?.doing ?? null]));
+		let isBusy = (game: Game) => doing(game).some((foes) => foes.some(([, busy]) => busy !== null));
+		let game = [2, 3, 4, 6, 7, 8].map((floor) => goTo(floor)).find(isBusy)!;
+		expect(doing(await open(write(game)))).toEqual(doing(game));
+
+		let old = await open(
+			write(game, (trip) => {
+				for (let floor of trip.floors) delete floor.isLively;
+				return trip;
+			}),
+		);
+		expect(isBusy(old)).toBe(false);
+	});
+
 	test("keeps the place, the wounds, the bag and the time", async () => {
 		let game = goTo(3);
 		Object.assign(game.hero, { x: 100, y: 100, facing: "left", wounds: 1, stamina: 40 });

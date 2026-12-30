@@ -1181,6 +1181,10 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   good, and that enemy can then be attacked from the front.
 - Enemies notice by sight and noise. Running and heavy armor make more noise, so going slowly in
   light armor allows attacks from behind.
+- In part of the ordinary rooms the foes are not standing on guard. Some sleep, and some eat, sit by a small fire,
+  practice or talk, by what fits their kind: the dead neither sleep nor eat, and machines rest in their own way.
+  One asleep sees nothing and hears as ever, so going slowly gives a surprise. A sign shows who sleeps.
+- Bosses, champions, kings, rivals, and whoever has a name or is wanted for a job are always on guard.
 - Each stratum has its own species, plus stronger versions with another color and size. Those of the
   caves:
 

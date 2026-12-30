@@ -15,6 +15,10 @@ Los enemigos ven adelante y a los costados, pero no atrás. También oyen todo l
 
 En cuanto uno te nota, avisa a todos los de la sala.
 
+## Dormidos u ocupados
+
+En algunas salas no hay nadie de guardia. La letra Z arriba de un enemigo quiere decir que duerme, y una lucecita, que es una máquina en reposo: ninguno de los dos te ve, pero los dos te oyen. Otros comen, se calientan junto a un fuego, practican o charlan, y esos ven tan bien como siempre. [[Cómo viven los enemigos]] cuenta qué hace cada uno.
+
 ## Cómo se hace
 
 - Caminá. Nunca corras en una sala que no limpiaste.

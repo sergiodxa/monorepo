@@ -45,6 +45,7 @@ import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
+import * as pastimes from "./pastimes";
 import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
 import { PIECE_ICONS } from "./pieces/icons";
 import { SET_ICONS } from "./pieces/sets";
@@ -403,4 +404,11 @@ describe.each(VOICES)("the frame of the voice %s", (voice) => {
 			expect(`${shapeOf(other.grid)} ${shapeOf(other.crest?.grid ?? [])}`).not.toBe(shape);
 		}
 	});
+});
+
+test("what foes have beside them is whole", () => {
+	let { FIRES, GREENS, LETTERS, PASTIME_COLORS, REST_LIGHT, ROAST, TALK } = pastimes;
+	for (let grid of [...FIRES, GREENS, ...LETTERS, REST_LIGHT, ROAST, ...TALK]) {
+		expectWhole(grid, PASTIME_COLORS);
+	}
 });

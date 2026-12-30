@@ -83,6 +83,11 @@ Los precios son los mismos.
 **Nuevo**
 
 - Se sabe quién habla por el marco del texto, antes de leerlo. Los dioses tienen un marco dorado con un sol, tu brillo uno redondo con chispas, las personas un globo de diálogo, [[El Gremio]] una placa de acero con un escudo, y los avisos del juego una línea fina y simple.
+## 30 de diciembre de 2026, la vida de los enemigos
+
+**Nuevo**
+
+- En algunas salas no te espera nadie. Unos enemigos duermen, y otros comen, se calientan junto a un fueguito, practican o charlan, cada especie a su manera. El que duerme no te ve, pero te oye: si vas despacio, tu primer golpe es una sorpresa. Mirá [[Cómo viven los enemigos]].
 
 ## 30 de diciembre de 2026, tesoros más raros
 

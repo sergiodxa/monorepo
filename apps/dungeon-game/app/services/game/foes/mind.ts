@@ -9,6 +9,7 @@
 import type { Teammate } from "../allies/state";
 import type { CompanionId } from "../companions/cast";
 import type { BarLimits } from "../kings/reign";
+import type { Busy } from "../life/state";
 import type { SpellId } from "../magic/spells";
 import type { Foe, FoeAction, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
@@ -168,6 +169,8 @@ export interface FoeMind {
 	frozen: number;
 	/** Seconds left without leaving the place it stands on. */
 	bound: number;
+	/** What it keeps itself busy with until it notices the character. */
+	busy: Busy | null;
 }
 
 /** A mind with nothing in it yet. */
@@ -228,6 +231,7 @@ export function createMind(
 		dancing: 0,
 		frozen: 0,
 		bound: 0,
+		busy: null,
 	};
 }
 

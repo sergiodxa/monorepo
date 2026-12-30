@@ -87,6 +87,8 @@ export interface SavedFloor {
 	day: number;
 	/** Whether the outbreak of today came after it was walked, so clearing it ends nothing. */
 	isQuiet?: boolean | undefined;
+	/** Whether its foes sleep and keep themselves busy; missing for a floor walked before they did. */
+	isLively?: boolean | undefined;
 	rooms: RoomChanges[];
 }
 
@@ -257,7 +259,9 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		shards: WHOLE,
 		elapsed: AMOUNT,
 		memory: MEMORY,
-		floors: s.array(s.object({ floor: WHOLE, day: WHOLE, isQuiet: FLAG, rooms: s.array(room) })),
+		floors: s.array(
+			s.object({ floor: WHOLE, day: WHOLE, isQuiet: FLAG, isLively: FLAG, rooms: s.array(room) }),
+		),
 		allies: s.optional(s.array(ALLY)),
 		companions: s.optional(s.array(COMPANION)),
 		escort: s.optional(ESCORT),

@@ -53,6 +53,7 @@ import { newTrip } from "./growth/witness";
 import { guildmatesHere, strollersOn } from "./guildmates/gathering";
 import { calendarOf } from "./guildmates/whereabouts";
 import { createHomeOf, createVisitRoom, stageOf } from "./homes";
+import { placeLife } from "./life/placing";
 import { settleLuck } from "./luck";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
@@ -234,7 +235,8 @@ export class Ways {
 		placeVeteran(game.seed, game.progress, { floor, rooms });
 		placeMimic(game.seed, game.progress, { floor, rooms });
 		placeGolden(game.seed, game.progress, { floor, rooms });
-		this.#floors.set(floor, { day: game.progress.day, rooms });
+		placeLife(game.seed, game.progress, { floor, rooms });
+		this.#floors.set(floor, { day: game.progress.day, rooms, isLively: true });
 		return rooms;
 	}
 

@@ -15,6 +15,10 @@ Enemies see in front of them and to the sides, but not behind. They also hear ev
 
 The moment one notices you, it warns everyone in the room.
 
+## Asleep or busy
+
+In some rooms nobody is on guard. The letter Z over an enemy means that it is asleep, and a small light that it is a machine at rest: neither can see you, but both can hear you. Others eat, sit by a fire, practice or talk, and those see as well as always. [[How enemies live]] tells who does what.
+
 ## How to do it
 
 - Walk. Never run in a room you have not cleared.

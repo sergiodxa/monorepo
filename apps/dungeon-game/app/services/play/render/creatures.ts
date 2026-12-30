@@ -37,6 +37,7 @@ import type { Tone } from "./studio";
 import { BODY } from "./aftermath";
 import { castShadow } from "./brush";
 import { crackStepOf } from "./cracks";
+import { restingPosture } from "./pastimes";
 import { drawCreatureAt, drawEffectAt, isCreature } from "./studio";
 
 /** The distance a creature covers in each frame of its walk, in units. */
@@ -130,6 +131,8 @@ export function postureOf(foe: Foe, time: number): Posture {
 	if (action.kind === "yield") return played("yield", action.time);
 	if (isTired(foe)) return played("tired", action.time);
 	if (mind?.guarding === true) return { pose: "guard", frame: 0 };
+	let resting = restingPosture(foe);
+	if (resting !== null) return resting;
 	if (walks) return { pose: "walk", frame: Math.floor(foe.walked / STRIDE) % POSES.walk.frames };
 	return played("idle", time + foe.id * 0.37);
 }

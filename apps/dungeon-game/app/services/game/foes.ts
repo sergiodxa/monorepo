@@ -42,6 +42,7 @@ import { canStray, comeRound, land, pickRival } from "./foes/stray";
 import { hasteOf, quench } from "./foes/traits";
 import { isSentry } from "./growing";
 import { THEFT } from "./growth/balance";
+import { heedOf, live } from "./life/living";
 import { VEIL } from "./magic/branches/illusion/balance";
 import { drawShot } from "./magic/branches/metal/shots";
 import { holdBack, landSent, meetShields } from "./magic/branches/protection/fight";
@@ -104,9 +105,10 @@ function notices(game: Game, foe: Foe): boolean {
 	return allies.some((ally) => ally.mate === null && isNoticed(ally) && sees(game, foe, ally));
 }
 
-/** Whether a foe sees somebody: near enough, anywhere but behind it, with nothing between. */
+/** Whether a foe sees somebody: near enough for the heed it pays, anywhere but behind it, with nothing between. */
 function sees({ room }: Game, foe: Foe, one: Vector): boolean {
-	if (Math.hypot(one.x - foe.x, one.y - foe.y) > statsOf(foe.species).sight) return false;
+	if (Math.hypot(one.x - foe.x, one.y - foe.y) > statsOf(foe.species).sight * heedOf(foe))
+		return false;
 	let way = directionTo(foe, one);
 	let front = FACINGS[foe.facing];
 	return way.x * front.x + way.y * front.y > -0.3 && isInSight(room, foe, one);
@@ -293,6 +295,7 @@ function stepAction(game: Game, foe: Foe, seconds: number): void {
 		case "idle":
 			if (mindOf(foe).hidden) lurk(game, foe);
 			else if (notices(game, foe)) game.alert();
+			else live(foe, seconds);
 			break;
 		case "hunt": {
 			if (mindOf(foe).hidden) {

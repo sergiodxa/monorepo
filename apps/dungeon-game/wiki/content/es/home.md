@@ -39,7 +39,7 @@ A todos los demás los encontrás en [[La gente del pueblo]].
 
 ## Por tema
 
-- **Pelear:** [[combat/combos|Combos]], [[Ataques por sorpresa]], [[Heridas]], [[Salas y trampas]].
+- **Pelear:** [[combat/combos|Combos]], [[Ataques por sorpresa]], [[Cómo viven los enemigos]], [[Heridas]], [[Salas y trampas]].
 - **Lo que deja un golpe:** [[Fuego]], [[Veneno]], [[Lentitud]], [[Aturdimiento]].
 - **Equipo:** [[Armadura]], [[Escudo]], [[Anillos y amuletos]], [[Materiales]], [[Rareza]], [[Propiedades]], [[Desgaste y reparaciones]], [[Piezas con nombre]].
 - **Botín:** [[Cómo conseguir botín]], [[Cristales]], [[Partes de monstruo]], [[Bolsas]], [[Cofres]].

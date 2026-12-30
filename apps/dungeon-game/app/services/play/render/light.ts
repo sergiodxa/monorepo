@@ -38,6 +38,7 @@ import { scaleOf } from "./creatures";
 import { gloomOf } from "./gloom";
 import { sealLightsOf } from "./lair";
 import { isLucky } from "./loot";
+import { smallFiresOf } from "./pastimes";
 import { insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { circleGlowOf } from "./sanctuaries";
 import { MARGIN } from "./scene";
@@ -482,6 +483,12 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		let at = { x: origin.x + x, y: origin.y + y - 10 };
 		open(lights.fire, at, LANTERN);
 		let strength = 0.7 + 0.1 * Math.sin(time * 7 + x);
+		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
+	}
+	for (let { x, y } of smallFiresOf(room)) {
+		let at = { x: origin.x + x, y: origin.y + y - 5 };
+		open(lights.fire, at, LANTERN);
+		let strength = 0.7 + 0.15 * Math.sin(time * 9 + x);
 		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
 	}
 	let lost = lostIn(game, room);
