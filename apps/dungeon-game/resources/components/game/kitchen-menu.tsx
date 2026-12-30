@@ -14,7 +14,9 @@ import { css } from "remix/component";
 import type { DishId, NoDish } from "~/app/services/game/neighborhood/places";
 
 import { atMost } from "~/app/services/play/page";
+import { faceOf } from "~/resources/art/faces";
 
+import { FACE_ROOM, Speaking } from "./face";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
 import { Heading, INK, Panel } from "./panel";
@@ -36,17 +38,21 @@ export function KitchenMenu(handle: Handle<KitchenMenu.Props>) {
 	return () => {
 		let { dish, id, price, refusal, t } = handle.props;
 		return (
-			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
+			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-says ${id}-about`}>
 				<Panel voice="person">
-					<div mix={css({ inlineSize: atMost(236) })}>
-						<Heading id={`${id}-title`}>{t("neighborhood.places.kitchen.owner")}</Heading>
-						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
-							<p mix={css({ margin: "0", color: INK.gold })}>
-								{t(`neighborhood.places.kitchen.dishes.${dish}.name`)}
-							</p>
-							<p mix={css({ margin: `${px(2)} 0 0` })}>
-								{t(`neighborhood.places.kitchen.dishes.${dish}.says`)}
-							</p>
+					<div mix={css({ inlineSize: atMost(236 + FACE_ROOM) })}>
+						<Speaking face={faceOf("teo")}>
+							<Heading id={`${id}-title`}>{t("neighborhood.places.kitchen.owner")}</Heading>
+							<div id={`${id}-says`} mix={css({ marginBlockStart: px(4) })}>
+								<p mix={css({ margin: "0", color: INK.gold })}>
+									{t(`neighborhood.places.kitchen.dishes.${dish}.name`)}
+								</p>
+								<p mix={css({ margin: `${px(2)} 0 0` })}>
+									{t(`neighborhood.places.kitchen.dishes.${dish}.says`)}
+								</p>
+							</div>
+						</Speaking>
+						<div id={`${id}-about`} mix={css({ marginBlockEnd: px(6) })}>
 							<p mix={css({ margin: `${px(5)} 0 0`, color: INK.quiet })}>
 								{refusal === null
 									? t("neighborhood.places.kitchen.note")
