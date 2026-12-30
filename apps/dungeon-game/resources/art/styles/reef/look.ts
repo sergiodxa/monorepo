@@ -465,7 +465,7 @@ export const REEF_LOOK: StyleLook = {
 	draw: () => ({
 		...joinKits({ tiles: drawTiles(), palette: PALETTE }, drawPools()),
 		light: {
-			night: { color: "#0c0614", strength: 0.95 },
+			night: { color: "#101d38", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

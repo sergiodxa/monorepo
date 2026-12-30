@@ -372,7 +372,7 @@ export const DRAGONS_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0a0608", strength: 0.94 },
+			night: { color: "#25132b", strength: 0.94 },
 			vein: {
 				reach: [
 					[20, 1],

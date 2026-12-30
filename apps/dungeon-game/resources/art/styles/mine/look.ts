@@ -500,7 +500,7 @@ export const MINE_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0e0808", strength: 0.95 },
+			night: { color: "#291425", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

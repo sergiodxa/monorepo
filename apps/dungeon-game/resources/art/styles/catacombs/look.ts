@@ -327,7 +327,7 @@ export const CATACOMBS_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#040a0a", strength: 0.95 },
+			night: { color: "#141b30", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

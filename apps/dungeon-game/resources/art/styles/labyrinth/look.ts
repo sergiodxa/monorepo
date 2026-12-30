@@ -338,7 +338,7 @@ export const LABYRINTH_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0a0812", strength: 0.95 },
+			night: { color: "#1b1632", strength: 0.95 },
 			vein: {
 				reach: [
 					[26, 1],

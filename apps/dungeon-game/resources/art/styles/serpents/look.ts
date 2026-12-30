@@ -413,7 +413,7 @@ export const SERPENTS_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#100810", strength: 0.95 },
+			night: { color: "#122031", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

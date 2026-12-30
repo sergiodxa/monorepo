@@ -48,6 +48,9 @@ import { beatNow } from "./world";
 /** The dark outside every light. */
 const NIGHT = { color: "#06050f", strength: 0.95 } as const;
 
+/** The dark for whoever plays in four greens: just light enough for the edges of the walls to take the second one. */
+const GREENS_NIGHT = "#110a08";
+
 /**
  * The distances to the character between which a light of the dungeon grows from nothing to its whole
  * size, so it is found by walking up to it and then widens what the character sees.
@@ -241,9 +244,10 @@ const EYES = 0.06;
 /** How far the character sees now, as a share of the usual, while it changes. */
 const SIGHTS = new WeakMap<Game, number>();
 
-/** The dark of a stratum, or the one of the caves. */
-function nightOf(world: WorldPicture | undefined): Night {
-	return world?.stratum.night ?? NIGHT;
+/** The dark of a stratum, or a neutral one for whoever plays in four greens. */
+function nightOf(world: WorldPicture | undefined, { tricks }: Pick<Scene, "tricks">): Night {
+	let night = world?.stratum.night ?? NIGHT;
+	return tricks?.greens === true ? { ...night, color: GREENS_NIGHT } : night;
 }
 
 /** Fills the window with the dark, for the moment a stratum takes to be ready. */
@@ -298,7 +302,7 @@ function shadowOf(world: WorldPicture, room: Room, { lights }: Artwork): Picture
 	if (known !== undefined) return known;
 	let { columns, rows } = extentOf(room);
 	let [width, height] = [columns * TILE, rows * TILE];
-	let { color, strength } = nightOf(world);
+	let { color, strength } = world.stratum.night;
 	let shadow = KEEPER.picture(width * DETAIL, height * DETAIL, (context) => {
 		context.scale(DETAIL, DETAIL);
 		context.imageSmoothingEnabled = false;
@@ -406,7 +410,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	};
 
 	let { veins, world } = artwork.roomOf(room, game);
-	let dark = nightOf(world);
+	let dark = nightOf(world, scene);
 	night.setTransform(DETAIL, 0, 0, DETAIL, 0, 0);
 	night.imageSmoothingEnabled = false;
 	fillDark(night, scene, sights, dark);

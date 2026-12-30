@@ -402,7 +402,7 @@ export function createForest(): Stratum {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#04100d", strength: 0.95 },
+			night: { color: "#0b231a", strength: 0.95 },
 			vein: {
 				reach: [
 					[24, 1],

@@ -56,6 +56,11 @@ Los precios son los mismos.
 - Podés guardar una copia de una partida en un archivo, y traer una partida de un archivo, también en otro dispositivo. Las dos cosas están en **{{name title.options}}**, en la pantalla de título. Un archivo que no se puede leer no cambia nada, y el juego te pregunta antes de reemplazar una partida. Mirá [[Guardado y versiones]].
 - Una partida con una sola vida la comparte con sus copias: después de una caída, ninguna se abre en ese navegador.
 - El juego le pide a tu navegador que cuide tus partidas cuando haga lugar.
+## 30 de diciembre de 2026, una oscuridad con color
+
+**Cambió**
+
+- La oscuridad de la mazmorra ahora tiene color: violeta en las cuevas, verde en el bosque, verde azulado en las ruinas, rojo en la forja, azul en el hielo y púrpura en [[El Abismo]]. Cada parte de un estrato tiene su propio tono. Esconde lo mismo que antes, así que tu luz importa igual.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

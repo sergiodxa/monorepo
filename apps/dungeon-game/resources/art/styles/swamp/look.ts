@@ -420,7 +420,7 @@ export const SWAMP_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0a100c", strength: 0.95 },
+			night: { color: "#0d2022", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

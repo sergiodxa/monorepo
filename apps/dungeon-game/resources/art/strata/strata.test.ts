@@ -161,6 +161,38 @@ describe.each(STRATA)("the stratum %s", (name, stratum) => {
 	});
 });
 
+describe("the dark", () => {
+	/** The dark as the player sees it over black, by its red, green and blue. */
+	let seen = STRATA.map(([name, { light }]) => {
+		let { color, strength } = light.night;
+		let parts = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16) * strength);
+		return { name, parts, strength, light: lightnessOf(color) * 255 * strength };
+	});
+
+	test("has a color in every place, as deep in all of them, and hides as much as ever", () => {
+		for (let { light, name, parts, strength } of seen) {
+			expect(light, name).toBeGreaterThan(20);
+			expect(light, name).toBeLessThan(30);
+			expect(Math.max(...parts) - Math.min(...parts), name).toBeGreaterThan(18);
+			expect(strength, name).toBeGreaterThanOrEqual(0.92);
+		}
+	});
+
+	test("tells the strata apart", () => {
+		let whole = seen.filter(
+			({ name }) => name === "abyss" || STRATUM_IDS.some((id) => id === name),
+		);
+		expect(whole).toHaveLength(6);
+		for (let one of whole) {
+			for (let other of whole) {
+				if (one === other) continue;
+				let apart = Math.hypot(...one.parts.map((part, index) => part - other.parts[index]!));
+				expect(apart, `${one.name} and ${other.name}`).toBeGreaterThan(12);
+			}
+		}
+	});
+});
+
 test("no two terrains share a key, and spikes share none of them", () => {
 	let keys = Object.values(TERRAINS).map(({ key }) => key);
 

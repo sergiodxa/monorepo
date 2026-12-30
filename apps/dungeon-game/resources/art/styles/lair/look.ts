@@ -423,7 +423,7 @@ export const LAIR_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0a060a", strength: 0.95 },
+			night: { color: "#181833", strength: 0.95 },
 			vein: {
 				reach: [
 					[20, 1],

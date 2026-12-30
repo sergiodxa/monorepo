@@ -63,6 +63,10 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 - Rooms are composed from one set of tiles, drawn once with care, and never painted one by one.
 - The dungeon is dark. Outside the character's light almost nothing shows, except what glows:
   crystals, a campfire and the warning of an attack.
+- The dark has color, and is never plain black. Each stratum has its own: violet in the caves, green in the
+  forest, teal in the ruins, red in the forge, blue in the ice and purple in the Abyss. Each style of floors
+  has a shade of the one of its stratum. Only the color says where the character is: the dark hides as much as
+  a black one would.
 - Safe zones and floor cities are the exception, because people live there. A safe zone can be seen
   whole from the moment the character comes in, as the town by day, and a floor city keeps only a soft
   shadow far from its lamps. Torches and lanterns give the reason, each keeps the colors of its

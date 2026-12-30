@@ -365,7 +365,7 @@ export const MOUNTAIN_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#04100f", strength: 0.93 },
+			night: { color: "#0b1f33", strength: 0.93 },
 			vein: {
 				reach: [
 					[24, 1],

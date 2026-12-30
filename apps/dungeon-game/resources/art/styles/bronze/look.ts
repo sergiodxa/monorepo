@@ -479,7 +479,7 @@ export const BRONZE_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#040c10", strength: 0.93 },
+			night: { color: "#2b190a", strength: 0.93 },
 			vein: {
 				reach: [
 					[24, 1],

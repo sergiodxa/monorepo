@@ -320,7 +320,7 @@ export const CASTLE_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0c0610", strength: 0.93 },
+			night: { color: "#19163b", strength: 0.93 },
 			vein: {
 				reach: [
 					[24, 1],

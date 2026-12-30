@@ -446,7 +446,7 @@ export const MARSH_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0a0612", strength: 0.95 },
+			night: { color: "#0e2322", strength: 0.95 },
 			vein: {
 				reach: [
 					[24, 1],

@@ -360,7 +360,7 @@ export function createFrozen(): Stratum {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#060a1c", strength: 0.94 },
+			night: { color: "#0d1a44", strength: 0.94 },
 			vein: {
 				reach: [
 					[24, 1],

@@ -391,7 +391,7 @@ export const RIVERS_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#140404", strength: 0.93 },
+			night: { color: "#380f0d", strength: 0.93 },
 			vein: {
 				reach: [
 					[24, 1],

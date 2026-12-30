@@ -421,7 +421,7 @@ export const CRYPT_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#060614", strength: 0.95 },
+			night: { color: "#111845", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

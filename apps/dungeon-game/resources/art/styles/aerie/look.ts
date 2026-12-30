@@ -396,7 +396,7 @@ export const AERIE_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#060a18", strength: 0.92 },
+			night: { color: "#0e1f2e", strength: 0.92 },
 			vein: {
 				reach: [
 					[26, 1],

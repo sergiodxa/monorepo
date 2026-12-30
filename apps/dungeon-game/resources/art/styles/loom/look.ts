@@ -396,7 +396,7 @@ export const LOOM_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#060814", strength: 0.95 },
+			night: { color: "#0f1e2c", strength: 0.95 },
 			vein: {
 				reach: [
 					[24, 1],

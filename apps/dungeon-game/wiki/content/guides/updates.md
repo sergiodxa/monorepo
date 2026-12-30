@@ -56,6 +56,11 @@ Prices are the same.
 - You can save a copy of a game to a file, and bring a game from a file, also on another device. Both are in **{{name title.options}}**, on the title screen. A file that cannot be read changes nothing, and you are asked before a game is replaced. See [[Saving and versions]].
 - A game with an only life shares it with its copies: after a fall, none of them opens on that browser.
 - The game asks your browser to keep your games when it makes room.
+## 30 December 2026, a dark with color
+
+**Changed**
+
+- The dark of the dungeon has color now: violet in the caves, green in the forest, teal in the ruins, red in the forge, blue in the ice and purple in [[The Abyss]]. Each part of a stratum has a shade of its own. It hides as much as before, so your light matters just as much.
 
 ## 30 December 2026, rarer treasures
 

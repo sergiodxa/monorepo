@@ -384,7 +384,7 @@ export const GARDEN_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#081008", strength: 0.93 },
+			night: { color: "#0e2316", strength: 0.93 },
 			vein: {
 				reach: [
 					[24, 1],

@@ -404,7 +404,7 @@ export const GATE_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#10030a", strength: 0.93 },
+			night: { color: "#360e19", strength: 0.93 },
 			vein: {
 				reach: [
 					[20, 1],

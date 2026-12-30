@@ -391,7 +391,7 @@ export const FORTRESS_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0e0705", strength: 0.93 },
+			night: { color: "#2f140f", strength: 0.93 },
 			vein: {
 				reach: [
 					[18, 1],

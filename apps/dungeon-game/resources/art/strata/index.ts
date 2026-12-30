@@ -48,7 +48,7 @@ function createCaves(colors = 0): Stratum {
 		tiles: DUNGEON_TILES,
 		palette: DUNGEON_PALETTES[colors % DUNGEON_PALETTES.length]!,
 		light: {
-			night: { color: "#06050f", strength: 0.95 },
+			night: { color: "#1a1733", strength: 0.95 },
 			vein: {
 				reach: [
 					[28, 1],
@@ -169,7 +169,7 @@ export function createAbyss(
 		{
 			...mixed,
 			light: {
-				night: { color: "#0c0416", strength: 0.96 },
+				night: { color: "#251038", strength: 0.96 },
 				vein,
 				floor: floor ?? light.floor,
 			},

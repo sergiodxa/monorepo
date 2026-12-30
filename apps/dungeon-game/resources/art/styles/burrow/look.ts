@@ -366,7 +366,7 @@ export const BURROW_LOOK: StyleLook = {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#0c0610", strength: 0.95 },
+			night: { color: "#1f1432", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

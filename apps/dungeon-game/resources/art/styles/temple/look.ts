@@ -505,7 +505,7 @@ export const TEMPLE_LOOK: StyleLook = {
 	draw: () => ({
 		...joinKits({ tiles: drawTiles(), palette: PALETTE }, drawFlood()),
 		light: {
-			night: { color: "#060818", strength: 0.95 },
+			night: { color: "#0c1c39", strength: 0.95 },
 			vein: {
 				reach: [
 					[22, 1],

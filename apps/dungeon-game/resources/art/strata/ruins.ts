@@ -456,7 +456,7 @@ export function createRuins(): Stratum {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#040d16", strength: 0.95 },
+			night: { color: "#07222d", strength: 0.95 },
 			vein: {
 				reach: [
 					[24, 1],

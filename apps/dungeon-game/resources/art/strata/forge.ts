@@ -436,7 +436,7 @@ export function createForge(): Stratum {
 		tiles: drawTiles(),
 		palette: PALETTE,
 		light: {
-			night: { color: "#120605", strength: 0.93 },
+			night: { color: "#33120e", strength: 0.93 },
 			vein: {
 				reach: [
 					[26, 1],

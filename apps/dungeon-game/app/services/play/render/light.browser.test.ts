@@ -42,7 +42,7 @@ async function arriveAt(floor: number): Promise<Scene> {
 	let game = new Game(SEED, { ...newProgress(), registered: true, god: "tyr", deepest: floor });
 	game.travelTo(floor);
 	game.people = [];
-	let scene = { artwork: await ARTWORK, game, time: 0 } as unknown as Scene;
+	let scene = { artwork: await ARTWORK, game, time: 0, tricks: null } as unknown as Scene;
 	paintAhead(scene.artwork, game);
 	await vi.waitUntil(() => isPainted(scene), 20_000);
 	return scene;
@@ -90,7 +90,7 @@ test.each([15, 30, 45, 60])("leaves a soft shadow in the city on floor %i", asyn
 });
 
 test("keeps the dark of a camp far from its fire", async () => {
-	expect(darkestOf(await arriveAt(3))).toBeLessThan(40);
+	expect(darkestOf(await arriveAt(3))).toBeLessThan(60);
 });
 
 test("lights a safe zone the same for a character who sees nothing", async () => {
@@ -111,7 +111,7 @@ test("lights a safe zone up while the character walks into it", async () => {
 		return darkestOf(scene);
 	};
 
-	expect(entering(0)).toBeLessThan(40);
+	expect(entering(0)).toBeLessThan(60);
 	expect(entering(0.6)).toBeGreaterThan(entering(0.3));
 	expect(entering(1)).toBe(255);
 });
