@@ -74,14 +74,16 @@ namespace WelcomeWindow {
 export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 	return () => {
 		let { id, t, welcome } = handle.props;
-		let { job, potions } = welcome;
+		let { isBelow = false, job, potions } = welcome;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
 				<Panel>
 					<div mix={css({ inlineSize: atMost(236), [SIDEWAYS]: { inlineSize: atMost(330) } })}>
 						<Heading id={`${id}-title`}>{t("trade.keepers.guild.name")}</Heading>
 						<div id={`${id}-about`}>
-							<p mix={css({ margin: `${px(3)} 0 0` })}>{t("beginning.welcome.writes")}</p>
+							<p mix={css({ margin: `${px(3)} 0 0` })}>
+								{t(isBelow ? "beginning.below.writes" : "beginning.welcome.writes")}
+							</p>
 							<ul
 								mix={css({
 									display: "grid",
@@ -117,11 +119,11 @@ export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 									</span>
 								</Given>
 								<Given icon={HOME_KEY} name={t("beginning.welcome.key")} order={3} isWide>
-									{t("beginning.welcome.home")}
+									{t(isBelow ? "beginning.below.home" : "beginning.welcome.home")}
 								</Given>
 							</ul>
 							<p mix={css({ margin: `0 0 ${px(5)}`, color: INK.gold })}>
-								{t("beginning.welcome.job")}
+								{t(isBelow ? "beginning.below.job" : "beginning.welcome.job")}
 							</p>
 						</div>
 						<LateChoice wait={5 * GIVEN_STEP}>{t("beginning.welcome.leave")}</LateChoice>

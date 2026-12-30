@@ -109,6 +109,14 @@ describe("in the dungeon", () => {
 		expect(teacher.learned).toEqual(["walk", "dodge"]);
 	});
 
+	test("teaches to walk first when the character begins below, on the first day only", () => {
+		let game = below();
+
+		expect(new Teacher().next(game)).toBe("walk");
+		game.progress.day = 2;
+		expect(new Teacher().next(game)).toBe("attack");
+	});
+
 	test("teaches the potion with the first wound, before anything else", () => {
 		let game = below({ potions: 1, selected: "potion" });
 		game.hero.wounds = 1;

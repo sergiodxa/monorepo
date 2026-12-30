@@ -13,6 +13,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Gift, Welcome } from "~/app/services/game/beginning";
 import type { GodId } from "~/app/services/game/types";
+import type { Play } from "~/app/services/play/play";
 
 import { giveGift } from "~/app/services/game/beginning";
 import { newProgress } from "~/app/services/game/engine";
@@ -26,6 +27,7 @@ import { ErrandLine } from "../errand";
 
 import { ArrivalWindow } from "./arrival";
 import { GiftWindow } from "./gift";
+import { StartView } from "./start";
 import { WelcomeWindow } from "./welcome";
 
 const t = translatorFor("en");
@@ -73,6 +75,24 @@ describe.each(LANGUAGES)("in %s", (language) => {
 		expect(words).toContain(translate("beginning.welcome.key"));
 		expect(words).toContain(translate("jobs.due", { day: 4 }));
 		expect(words).not.toMatch(/[a-z]\.[a-z]|\{\$/);
+	});
+
+	test("whoever begins below is told where the counter and the bed are", async () => {
+		let below = { ...WELCOME, isBelow: true };
+		let words = await read(<WelcomeWindow id="w" t={translate} welcome={below} />);
+
+		for (let line of ["writes", "job", "home"] as const) {
+			expect(words).toContain(translate(`beginning.below.${line}`));
+			expect(words).not.toContain(translate(`beginning.welcome.${line}`));
+		}
+	});
+
+	test("a new game says what each way to begin is like", async () => {
+		let play = { t: translate } as unknown as Play;
+		let words = await read(<StartView id="w" play={play} />);
+
+		for (let line of ["create", "createAbout", "quick", "quickAbout"] as const)
+			expect(words).toContain(translate(`create.ways.${line}`));
 	});
 
 	test("the first window tells the steps of the day", async () => {

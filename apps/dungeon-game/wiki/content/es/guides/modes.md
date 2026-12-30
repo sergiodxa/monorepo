@@ -10,6 +10,8 @@ icon: /images/items/passage.png
 
 Cuando empezás una partida nueva creás a [[Tu personaje|tu personaje]] y después elegís tres cosas: qué pasa si te caés, a qué mazmorra entrás y [[Elegir un dios|cómo peleás]]. Ninguna se puede cambiar más tarde.
 
+**{{name create.ways.quick}}** solo te pide el dios: el personaje sale al azar, la mazmorra es cualquiera, y una caída no es el final. Mirá [[Tu primer día]].
+
 ## Si te caés
 
 - **{{name story.hardcore.normal}}.** El Gremio te trae a [[La iglesia]]. Perdés la bolsa y lo que no habías rezado, y la partida sigue: mirá [[Caer]]. Es la indicada para la primera vez.

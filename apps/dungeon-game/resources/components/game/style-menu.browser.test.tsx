@@ -40,7 +40,7 @@ afterEach(() => {
 /** Opens a style on the page. */
 async function open(
 	god: GodId,
-	{ language, isTouch }: { language: Language; isTouch: boolean },
+	{ hasChance, language, isTouch }: { hasChance?: boolean; language: Language; isTouch: boolean },
 ): Promise<HTMLDialogElement> {
 	await loadFont();
 	mounted?.cleanup();
@@ -62,7 +62,14 @@ async function open(
 				}),
 			]}
 		>
-			<StyleMenu id="menu" t={translatorFor(language)} god={god} artwork={null} pictures={null} />
+			<StyleMenu
+				id="menu"
+				t={translatorFor(language)}
+				god={god}
+				artwork={null}
+				pictures={null}
+				hasChance={hasChance}
+			/>
 		</div>,
 	);
 	let dialog = document.querySelector("dialog")!;
@@ -78,11 +85,16 @@ describe.each([
 	{ width: 390, height: 844, isTouch: true },
 	{ width: 844, height: 390, isTouch: true },
 ])("on a page of $width by $height", ({ height, isTouch, width }) => {
-	test.each(["en", "es"] as const)("every style is whole in %s", async (language) => {
+	test.each([
+		["en", false],
+		["es", false],
+		["en", true],
+		["es", true],
+	] as const)("every style is whole in %s, with chance: %s", async (language, hasChance) => {
 		await page.viewport(width, height);
 		let arrows = new Set<number>();
 		for (let god of STYLE_ORDER) {
-			let dialog = await open(god, { language, isTouch });
+			let dialog = await open(god, { hasChance, language, isTouch });
 			expect(dialog.scrollHeight, god).toBeLessThanOrEqual(dialog.clientHeight);
 			let title = dialog.querySelector("h2")!;
 			expect(title.scrollWidth, god).toBeLessThanOrEqual(title.clientWidth);

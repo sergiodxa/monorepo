@@ -31,6 +31,12 @@ Los precios son los mismos.
 **Nuevo**
 
 - Cada tipo de piso tiene un sonido de fondo, muy bajito, debajo de la música: gotas en [[Las cuevas]], brasas en [[La forja de lo profundo]], viento en [[El inframundo helado]], y así en todos. En una pelea se aparta, para que sigas escuchando los avisos. Sigue el volumen de los sonidos: mirá [[Opciones]].
+## 30 de diciembre de 2026, empezar rápido
+
+**Nuevo**
+
+- **{{name title.new}}** ofrece otra manera de empezar, **{{name create.ways.quick}}**: un personaje al azar, un dios que elegís o dejás al azar, y directo a la entrada del dungeon, con la bolsa, las pociones y el primer trabajo ya tuyos. Crear un personaje sigue igual que antes. Mirá [[Tu primer día]].
+
 ## 30 de diciembre de 2026, una copia de tu partida
 
 **Nuevo**

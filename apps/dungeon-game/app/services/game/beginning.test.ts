@@ -136,6 +136,71 @@ describe("the first moment", () => {
 	});
 });
 
+describe("beginning below", () => {
+	test.each(GODS)("with %s has all that the first day gives, at the entrance of floor 1", (god) => {
+		let slow = sentBy(god);
+		counter(slow);
+		let game = new Game(3);
+		game.setOut(god);
+
+		expect(game).toMatchObject({ place: "floor", floor: 1, current: 0, errand: null, gate: null });
+		expect(game.gift).toMatchObject({ god, isSent: false });
+		expect(game.welcome).toEqual({ ...slow.welcome, isBelow: true });
+		let { belt, gear, jobs, magic } = slow.progress;
+		expect(game.progress).toMatchObject({ belt, gear, jobs, magic, registered: true, day: 1 });
+		expect(capacityOf(game.progress, "bag")).toBe(capacityOf(slow.progress, "bag"));
+
+		expect(game.isPaused).toBe(true);
+		game.closeGift();
+		game.closeWelcome();
+		expect(game.isPaused).toBe(false);
+	});
+
+	test("leaves the same dungeon as walking down to it", () => {
+		let slow = sentBy("tyr");
+		counter(slow);
+		slow.closeWelcome();
+		walkOut(slow);
+		enter(slow, "dungeon");
+		let game = new Game(3);
+		game.setOut("tyr");
+
+		expect(game.rooms).toEqual(slow.rooms);
+	});
+
+	test("goes up to the town as anybody does, and to the counter that knows them", () => {
+		let game = new Game(3);
+		game.setOut("tyr");
+		game.closeGift();
+		game.closeWelcome();
+		let stairs = game.room.fixtures.find(({ kind }) => kind === "stairs-up")!;
+		Object.assign(game.hero, { x: stairs.x, y: stairs.y });
+		game.step(NO_CONTROLS);
+		for (let i = 0; i < 40 && game.place === "floor"; i++)
+			game.step({ ...NO_CONTROLS, move: { x: 0, y: -1 } });
+		expect(game).toMatchObject({ place: "town", building: null, goal: null });
+
+		enter(game, "guild");
+		counter(game);
+		expect(game.welcome).toBeNull();
+	});
+
+	test("can be saved at once, and goes on from there", () => {
+		let game = new Game(3);
+		game.setOut("tyr");
+		expect(game.unsavable).toBeNull();
+		let again = new Game(3, structuredClone(game.progress), { trip: game.describeTrip() });
+
+		expect(again).toMatchObject({ place: "floor", floor: 1, gift: null, welcome: null });
+	});
+
+	test("is not for whoever already has a god", () => {
+		let game = sentBy("tyr");
+		game.setOut("neith");
+		expect(game).toMatchObject({ place: "interior", progress: { god: "tyr", registered: false } });
+	});
+});
+
 describe("the gift", () => {
 	test.each(GODS)("of %s goes straight to the hands, and the game waits", (god) => {
 		let game = new Game(3);

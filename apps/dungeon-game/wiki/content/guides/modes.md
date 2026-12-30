@@ -10,6 +10,8 @@ icon: /images/items/passage.png
 
 When you start a new game you create [[Your character|your character]] and then choose three things: what happens if you fall, which dungeon you go into, and [[Choosing a god|how you fight]]. None can be changed later.
 
+**{{name create.ways.quick}}** asks only for the god: the character is drawn at random, the dungeon is any, and a fall is not the end. See [[Your first day]].
+
 ## If you fall
 
 - **{{name story.hardcore.normal}}.** The Guild brings you to [[The church]]. You lose your bag and what you had not prayed for, and the game goes on: see [[Falling]]. It is the one for a first game.

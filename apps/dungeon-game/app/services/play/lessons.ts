@@ -1,5 +1,5 @@
 /**
- * Teaches each control the first time it is needed: walking at home, fighting in the dungeon, and the
+ * Teaches each control the first time it is needed: walking where the first day begins, fighting in the dungeon, and the
  * belt or a grimoire when there is something to do with it. Doing it is what ends a lesson, seen or
  * not, and a lesson learned stays learned in every later playthrough.
  *
@@ -91,7 +91,7 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 	let { belt, day } = progress;
 	switch (lesson) {
 		case "walk":
-			return (place === "home" || place === "interior") && day === 1;
+			return place !== "town" && day === 1 && hero.wounds === 0;
 		case "item":
 			return !weaponsAway && hero.wounds > 0 && belt.potions > 0 && belt.selected === "potion";
 		case "swap":

@@ -9,7 +9,7 @@
 import { isFailure, wrap } from "@sdxc/result";
 
 import type { Look } from "~/app/services/game/look";
-import type { Facing } from "~/app/services/game/types";
+import type { Facing, GodId } from "~/app/services/game/types";
 import type { StandPictures } from "~/resources/art/artwork";
 
 import { Game } from "~/app/services/game/engine";
@@ -19,6 +19,7 @@ import { createStand } from "~/resources/art/artwork";
 
 import type { LookPart } from "./look-parts";
 import type { Play } from "./play";
+import type { Playthrough } from "./playthrough";
 import type { Slot } from "./slots";
 
 import { GAMES_ID } from "./games";
@@ -27,6 +28,9 @@ import { isSameLook, pickLook } from "./look-parts";
 import { randomLook } from "./random-look";
 import { STYLES_ID, TITLE_ID } from "./screen";
 import { isOpenable, lastSlot, rememberSlot } from "./slots";
+
+/** The dialog that asks how to begin a new game. */
+export const START_ID = "new-game";
 
 /** The dialog that creates a character. */
 export const CREATION_ID = "character-creation";
@@ -53,6 +57,10 @@ interface Draft {
 export class Entrance {
 	/** The character being created, apart from the saved one until the player begins. */
 	draft: Draft | null = null;
+	/** Whether the player is at the title and not playing, which is when games can come and go. */
+	isOutside = true;
+	/** What was open before a quick game, until that one has a god and is worth keeping. */
+	#before: Pick<Playthrough, "engine" | "hasSave" | "hasTrip" | "look"> | null = null;
 	#play: Play;
 	/** The look drawn last, or on its way. */
 	#drawn: Look = DEFAULT_LOOK;
@@ -95,6 +103,8 @@ export class Entrance {
 	/** Takes the title and what it opened from the page. */
 	#closeTitle(): void {
 		this.#play.screens.close(GAMES_ID);
+		this.isOutside = false;
+		this.#play.screens.close(START_ID);
 		this.#play.screens.close(TITLE_ID);
 	}
 
@@ -220,8 +230,62 @@ export class Entrance {
 	}
 
 	/** Leaves the playthrough, which goes back to how it was saved, for the title. */
+	/** Whether the game on the page is a quick one that waits for its god. */
+	get isQuick(): boolean {
+		return this.#before !== null;
+	}
+
+	/**
+	 * Gets a quick game ready, with a character drawn at random in any dungeon, and asks for its god. Nothing is
+	 * written until it has one, so leaving keeps every game as it was.
+	 */
+	async hurry(): Promise<void> {
+		if (this.isQuick) return;
+		let { playthrough, run } = this.#play;
+		let { engine, hasSave, hasTrip, look } = playthrough;
+		this.#before = { engine, hasSave, hasTrip, look };
+		let { seed, world } = await run.create();
+		[playthrough.hasSave, playthrough.hasTrip] = [false, false];
+		this.#play.openPlaythrough(new Game(seed, newProgress({ world })), randomLook());
+		await this.#chooseStyle();
+	}
+
+	/**
+	 * Begins the quick game with a god, at the entrance of the dungeon, in the place chosen for it. When other
+	 * tabs filled every place meanwhile, it asks which game to replace.
+	 */
+	async setOut(god: GodId): Promise<void> {
+		let { games, playthrough, screens, settings } = this.#play;
+		let slot = await games.claim();
+		if (!this.isQuick) return;
+		if (slot === null) {
+			screens.show(TITLE_ID);
+			screens.close(STYLES_ID);
+			this.#undo();
+			await games.startNew();
+			return;
+		}
+		this.#before = null;
+		screens.close(STYLES_ID);
+		settings.remember(settings.teacher.learned);
+		playthrough.slot = slot;
+		playthrough.engine.setOut(god);
+		playthrough.save();
+		this.enter();
+	}
+
+	/** Puts back what was open before a quick game that never began. */
+	#undo(): void {
+		if (this.#before === null) return;
+		let { engine, hasSave, hasTrip, look } = this.#before;
+		this.#before = null;
+		Object.assign(this.#play.playthrough, { hasSave, hasTrip });
+		this.#play.openPlaythrough(engine, look);
+	}
+
 	leave(): void {
 		this.#play.notices.clear();
+		this.#undo();
 		void this.showTitle();
 	}
 

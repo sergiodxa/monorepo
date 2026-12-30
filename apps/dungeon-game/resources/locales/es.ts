@@ -93,7 +93,7 @@ export default {
 		replaceTitle: "¿Reemplazar la partida {$number}?",
 		replaceNote:
 			"Se borra cuando empieza tu nuevo personaje. Hasta ese momento podés volver a ella.",
-		replaceConfirm: "Crear un personaje",
+		replaceConfirm: "Seguir",
 		deleteTitle: "¿Borrar la partida {$number}?",
 		deleteNote: "Se borra para siempre, con su personaje.",
 		deleteConfirm: "Borrar",
@@ -592,6 +592,12 @@ export default {
 			leave: "Listo",
 		},
 		/** What a new character reads before anything else. */
+		/** The same welcome, for whoever begins at the entrance of the dungeon. */
+		below: {
+			writes: "Ya estás en el registro del Gremio.",
+			job: "Cristales y trabajo, al Gremio.",
+			home: "Al sur de la plaza. Ahí dormís y rezás.",
+		},
 		arrival: {
 			title: "Tu primer día",
 			guild: {
@@ -623,6 +629,7 @@ export default {
 		magic: "Rama de magia",
 		choose: "Elegir",
 		leave: "Salir",
+		chance: "Que elija el azar",
 		sure: "¿Elegir a {$god}?",
 		keep: "No",
 		confirm: "Sí",
@@ -867,6 +874,13 @@ export default {
 	},
 	create: {
 		title: "Creá tu personaje",
+		/** How a new game begins. */
+		ways: {
+			create: "Crear un personaje",
+			createAbout: "Elegís cómo es.",
+			quick: "Partida rápida",
+			quickAbout: "Al azar y directo al dungeon.",
+		},
 		note: "Es quien sos toda la partida.",
 		begin: "Empezar",
 		random: "Al azar",

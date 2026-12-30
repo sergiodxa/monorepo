@@ -17,7 +17,7 @@ import { BEFORE_ITEMS } from "~/app/test/old-save";
 
 import type { Play } from "./play";
 
-import { CREATION_ID, Entrance } from "./entrance";
+import { Entrance, START_ID } from "./entrance";
 import { handOver } from "./game-file";
 import { DELETE_ID, Games, GAMES_ID, PLACE_ID, REPLACE_ID } from "./games";
 import { Playthrough } from "./playthrough";
@@ -116,6 +116,7 @@ async function openPage() {
 
 /** Makes the character of a new game and begins, in a dungeon with a number when there is one. */
 async function begin({ entrance, run }: Awaited<ReturnType<typeof openPage>>, seed: number) {
+	await entrance.prepare();
 	run.choose();
 	run.change("number", String(seed));
 	await entrance.begin();
@@ -211,7 +212,7 @@ describe("a new game", () => {
 		let before = stored();
 		let page = await openPage();
 		await page.games.startNew();
-		expect(page.screens.open).toHaveBeenLastCalledWith(CREATION_ID);
+		expect(page.screens.open).toHaveBeenLastCalledWith(START_ID);
 		await begin(page, 22);
 
 		expect(seedAt(2)).toBe(22);
@@ -232,7 +233,7 @@ describe("a new game", () => {
 		expect(page.entrance.draft).toBeNull();
 
 		await page.games.replace();
-		expect(page.entrance.draft).not.toBeNull();
+		expect(page.screens.open).toHaveBeenLastCalledWith(START_ID);
 		expect(stored()).toEqual(before);
 
 		await begin(page, 33);
@@ -483,5 +484,57 @@ describe("a game out of a file", () => {
 		await games.pick(1);
 
 		expect(games.news).toBe("full");
+	});
+});
+
+describe("a quick game", () => {
+	test("is written only once it has a god, in the first free place and already below", async () => {
+		keep(savedGame(1));
+		let page = await openPage();
+		await page.games.startNew();
+		await page.entrance.hurry();
+		expect(page.entrance.isQuick).toBe(true);
+		expect(page.playthrough.engine).toMatchObject({ isChoosing: true, place: "interior" });
+		expect([2, 3].map(seedAt)).toEqual([null, null]);
+
+		await page.entrance.setOut("neith");
+		let { engine } = page.playthrough;
+		expect(seedAt(1)).toBe(1);
+		expect(seedAt(2)).toBe(engine.seed);
+		expect(page.entrance.isQuick).toBe(false);
+
+		let again = (await openPage()).playthrough;
+		expect(again.engine).toMatchObject({ place: "floor", floor: 1, progress: { god: "neith" } });
+		expect(again.engine.progress.world.hardcore).toBe(false);
+	});
+
+	test("left before it has a god, goes back to the game there was", async () => {
+		keep(savedGame(1), savedGame(2), savedGame(3));
+		let before = stored();
+		let page = await openPage();
+		await page.games.pick(2);
+		await page.games.startNew();
+		await page.games.pick(2);
+		await page.games.replace();
+		await page.entrance.hurry();
+		page.entrance.leave();
+		await vi.waitFor(() => expect(page.playthrough.hasSave).toBe(true));
+
+		expect(page.playthrough.engine.seed).toBe(2);
+		expect(page.entrance.isQuick).toBe(false);
+		expect(stored()).toEqual(before);
+	});
+
+	test("asks which game to replace when other tabs filled every place meanwhile", async () => {
+		keep(savedGame(1), savedGame(2));
+		let page = await openPage();
+		await page.games.startNew();
+		await page.entrance.hurry();
+		keep(null, null, savedGame(3));
+		await page.entrance.setOut("tyr");
+
+		expect([1, 2, 3].map(seedAt)).toEqual([1, 2, 3]);
+		expect(page.games.purpose).toBe("replace");
+		expect(page.entrance.isQuick).toBe(false);
 	});
 });

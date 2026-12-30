@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
-import { CREATION_ID } from "~/app/services/play/entrance";
+import { CREATION_ID, START_ID } from "~/app/services/play/entrance";
 import { stageOf } from "~/app/services/play/farewell";
 import { RUN_ID } from "~/app/services/play/run";
 
@@ -54,6 +54,7 @@ export function RunView(handle: Handle<ScreenProps>) {
 function begin({ entrance, screens }: Play): void {
 	screens.close(RUN_ID);
 	screens.close(CREATION_ID);
+	screens.close(START_ID);
 	void entrance.begin();
 }
 

@@ -31,6 +31,12 @@ Prices are the same.
 **New**
 
 - Every kind of floor has a background sound, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]], and so on for all of them. It fades during a fight, so you can still hear the warnings. It follows the volume of the sounds: see [[Options]].
+## 30 December 2026, a quick start
+
+**New**
+
+- **{{name title.new}}** offers a second way to begin, **{{name create.ways.quick}}**: a character drawn at random, a god you choose or leave to chance, and straight to the entrance of the dungeon, with the bag, the potions and the first job already yours. Creating a character is the same as before. See [[Your first day]].
+
 ## 30 December 2026, a copy of your game
 
 **New**

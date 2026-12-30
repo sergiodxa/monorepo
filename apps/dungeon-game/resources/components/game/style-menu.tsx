@@ -159,6 +159,8 @@ namespace StyleMenu {
 		god: GodId;
 		artwork: Artwork | null;
 		pictures: HeroPictures | null;
+		/** Whether chance can choose instead of the player. */
+		hasChance?: boolean;
 	}
 }
 
@@ -168,7 +170,7 @@ export function StyleMenu(handle: Handle<StyleMenu.Props>) {
 	let landed: { x: number; y: number } | null = null;
 
 	return () => {
-		let { artwork, god, id, pictures, t } = handle.props;
+		let { artwork, god, hasChance = false, id, pictures, t } = handle.props;
 		let { left, right } = GIFTS[god];
 		let branch = GOD_BRANCHES[god];
 		let level = START_LEVELS[god];
@@ -284,6 +286,7 @@ export function StyleMenu(handle: Handle<StyleMenu.Props>) {
 								<Choice intent="style-ask" autofocus>
 									{t("fighting.choose")}
 								</Choice>
+								{hasChance ? <Choice intent="style-chance">{t("fighting.chance")}</Choice> : null}
 							</Menu>
 						</Panel>
 					</div>

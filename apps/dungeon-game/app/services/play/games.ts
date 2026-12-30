@@ -17,7 +17,7 @@ import type { FiledGame, Unusable } from "./game-file";
 import type { Play } from "./play";
 import type { Kept, Slot } from "./slots";
 
-import { CREATION_ID } from "./entrance";
+import { START_ID } from "./entrance";
 import { pointTo, settleFocus } from "./focus";
 import { fromFile, handOver, toFile } from "./game-file";
 import { outfitOf } from "./outfit";
@@ -295,11 +295,10 @@ export class Games {
 		return this.places.find(({ kept }) => kept === null)?.slot ?? null;
 	}
 
-	/** Makes a character for a place. */
+	/** Asks how to begin the game of a place. */
 	async #create(slot: Slot): Promise<void> {
 		this.#target = { slot, name: nameOf(this.at(slot)) };
-		let { entrance, screens } = this.#play;
-		if (await entrance.prepare()) await screens.open(CREATION_ID);
+		await this.#play.screens.open(START_ID);
 	}
 
 	/** Opens a question about a place. */

@@ -10,6 +10,10 @@ From the Guild to your own bed, step by step.
 
 The line at the top of the screen says what comes next, and a **golden arrow** shows where it is. In town, every place with something to do has its name on a board over the door.
 
+## In a hurry
+
+**{{name create.ways.quick}}**, in **{{name title.new}}**, skips the first two steps of this page. The game draws a character at random, you choose the god or let chance do it, and you begin at the entrance of floor 1 with your name already in the book of [[The Guild]]. You get the same gear, bag, potions and first job as anybody. Everything from step 3 on is the same.
+
 ## 1. Choose your god
 
 The first thing you see is a screen with the {{facts.gods}} gods. Each shows the gear you get, a branch of magic and how hard the start is. Go from one to the next with left and right, and look at as many as you like. When you choose one the game asks again, since it lasts the whole game. Your god gives you your first weapon and your first spell.

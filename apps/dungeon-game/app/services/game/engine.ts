@@ -76,7 +76,7 @@ import { dismissForgotten } from "./allies/company";
 import { allyToSend } from "./allies/orders";
 import { robBags } from "./bags";
 import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
-import { errandOf, giveGift, goalOf } from "./beginning";
+import { errandOf, giveGift, goalOf, register } from "./beginning";
 import {
 	answer,
 	clockOf,
@@ -784,6 +784,20 @@ export class Game {
 		this.progress.god = god;
 		this.gift = giveGift(this.progress, god);
 		this.emit("chosen", this.hero);
+	}
+
+	/**
+	 * Begins at the entrance of the dungeon, for a character in a hurry: with a god and their gift, and with all
+	 * the Guild gives, whose counter knows them when they come up.
+	 */
+	setOut(god: GodId): void {
+		if (this.progress.god !== null) return;
+		this.chooseGod(god);
+		if (this.gift !== null) this.gift.isSent = false;
+		this.welcome = { ...register(this.progress, this.seed), isBelow: true };
+		this.emit("registered", this.hero);
+		[this.building, this.keeper] = [null, null];
+		this.#ways.descend(1);
 	}
 
 	/** Steps back from the memorial, and lets the game go on. */

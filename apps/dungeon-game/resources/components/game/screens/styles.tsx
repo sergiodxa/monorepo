@@ -22,6 +22,7 @@ export function StylesView(handle: Handle<ScreenProps>) {
 		let { id, play } = handle.props;
 		let {
 			engine,
+			entrance: { isQuick },
 			fighting: { god, pictures },
 			playthrough: { artwork },
 			t,
@@ -29,7 +30,14 @@ export function StylesView(handle: Handle<ScreenProps>) {
 		if (engine.progress.god !== null) return null;
 		return (
 			<>
-				<StyleMenu id={id} t={t} god={god} artwork={artwork} pictures={pictures} />
+				<StyleMenu
+					id={id}
+					t={t}
+					god={god}
+					artwork={artwork}
+					pictures={pictures}
+					hasChance={isQuick}
+				/>
 				<Question
 					id={SURE_ID}
 					title={t("fighting.sure", { god: t(`gods.${god}.name`) })}
@@ -53,6 +61,7 @@ export const STYLES_SCREEN: Screen = {
 		"style-last": ({ fighting }) => fighting.move(-1),
 		"style-next": ({ fighting }) => fighting.move(1),
 		"style-ask": ({ fighting }) => fighting.ask(),
+		"style-chance": ({ fighting }) => fighting.draw(),
 		"style-take": ({ fighting }) => fighting.take(),
 	},
 };

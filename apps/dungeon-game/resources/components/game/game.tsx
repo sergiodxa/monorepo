@@ -62,6 +62,7 @@ import { SETS_SCREEN } from "./screens/sets";
 import { SKILL_SCREEN } from "./screens/skill";
 import { SPELLS_SCREEN } from "./screens/spells";
 import { STATUE_SCREEN } from "./screens/statue";
+import { START_SCREEN } from "./screens/start";
 import { STYLES_SCREEN } from "./screens/styles";
 import { TITLE_SCREEN } from "./screens/title";
 import { TRADE_SCREEN } from "./screens/trade";
@@ -113,6 +114,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	BLESSING_SCREEN,
 	CREATION_SCREEN,
 	RUN_SCREEN,
+	START_SCREEN,
 ];
 
 namespace Game {

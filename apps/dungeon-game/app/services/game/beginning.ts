@@ -83,6 +83,8 @@ export interface Welcome {
 	potions: number;
 	/** The first job, already taken. */
 	job: Job;
+	/** Whether the character begins below, with their name already in the book of the Guild. */
+	isBelow?: boolean;
 }
 
 /**

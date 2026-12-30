@@ -77,13 +77,23 @@ export class FightingChoice {
 
 	/** Takes the style, for the whole playthrough. */
 	take(): void {
-		let { engine, notices, playthrough, screens } = this.#play;
+		let { engine, entrance, notices, playthrough, screens } = this.#play;
 		screens.close(SURE_ID);
+		if (entrance.isQuick) {
+			void entrance.setOut(this.god);
+			return;
+		}
 		screens.close(STYLES_ID);
 		engine.chooseGod(this.god);
 		playthrough.save();
 		notices.clear();
 		void this.#play.update();
+	}
+
+	/** Lets chance choose any of the gods, and begins with them. */
+	draw(): void {
+		this.god = STYLE_ORDER[Math.floor(Math.random() * STYLE_ORDER.length)]!;
+		this.take();
 	}
 
 	/** Leaves the choice for later, back at the title, which covers the page before anything calls for it again. */

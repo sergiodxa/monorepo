@@ -230,6 +230,11 @@ A hit resolves in order:
   gear, the branch of magic with its round emblem, and how hard the start is. The first spell, the blessing and the
   attribute that grows faster are told when the gift is received and in the wiki. The order goes from the easiest to
   understand to the strangest, and lives in `STYLE_ORDER`.
+- A new game asks how to begin. **Create a character** is the full creation. **Quick Play** draws the character at
+  random, in a normal game in any dungeon, and asks only for the god, which chance can choose too. The character
+  appears at the entrance of floor 1, already registered, with everything the first day gives: the gift, the bag, the
+  potions, the first job and the key. Two windows give it instead of a trip to the counter. Nothing is written
+  until the god is chosen, so leaving before that loses nothing.
 - How hard a start is has three levels, easy, normal and hard, each with its own drawing. `START_LEVELS` has the one of
   every god, taken from the falls and the floors of the first five trips that `balance.ts levels` measures.
 - Each branch of magic has a round emblem, shown wherever its name goes beside a spell.

@@ -23,7 +23,7 @@ import { SPELL_LEVEL } from "~/app/services/game/cheats/balance";
 import { piecesByGroup } from "~/app/services/game/cheats/forge";
 import { noCheats } from "~/app/services/game/cheats/state";
 import { makeOrder } from "~/app/services/game/economy/artisans";
-import { newProgress } from "~/app/services/game/engine";
+import { Game, newProgress } from "~/app/services/game/engine";
 import { createGems } from "~/app/services/game/items";
 import { makeSetPiece, materialsFor, powersFor } from "~/app/services/game/loot";
 import { noMagic } from "~/app/services/game/magic/progress";
@@ -51,6 +51,8 @@ import { OptionsMenu } from "./options-menu";
 import { px } from "./pixel-icon";
 import { CheatForgeView } from "./screens/cheat-forge";
 import { EncounterView } from "./screens/encounter";
+import { StartView } from "./screens/start";
+import { WelcomeWindow } from "./screens/welcome";
 import { SpellsMenu } from "./spells-menu";
 import { TradeMenu } from "./trade-menu";
 
@@ -280,6 +282,29 @@ describe.each([
 });
 
 /** The pages the cheats are laid out for, and whether a finger presses them. */
+describe.each([
+	["a laptop", 1280, 720, false],
+	["an iPhone held sideways", 844, 390, true],
+	["an iPhone", 390, 844, true],
+] as const)("the start of a new game on %s", (_, width, height, isTouch) => {
+	test.each(["en", "es"] as const)(
+		"the ways to begin and the welcome below fit in %s",
+		async (locale) => {
+			await page.viewport(width, height);
+			let t = translatorFor(locale);
+			let play = { t } as unknown as Play;
+			expect(await mount(<StartView id="start" play={play} />, isTouch)).toEqual({
+				down: 0,
+				aside: 0,
+			});
+			let game = new Game(3);
+			game.setOut("tyr");
+			let welcome = <WelcomeWindow id="welcome" t={t} welcome={game.welcome!} />;
+			expect(await mount(welcome, isTouch)).toEqual({ down: 0, aside: 0 });
+		},
+	);
+});
+
 const CHEAT_PAGES = [
 	["a laptop", 1440, 789, false],
 	["a small window", 1280, 720, false],

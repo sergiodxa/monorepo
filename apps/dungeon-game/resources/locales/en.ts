@@ -94,7 +94,7 @@ export default {
 		replaceTitle: "Replace game {$number}?",
 		replaceNote:
 			"It is deleted when your new character begins. Until then, you can come back to it.",
-		replaceConfirm: "Create a character",
+		replaceConfirm: "Go on",
 		deleteTitle: "Delete game {$number}?",
 		deleteNote: "It is deleted for good, with its character.",
 		deleteConfirm: "Delete",
@@ -588,6 +588,12 @@ export default {
 			leave: "Done",
 		},
 		/** What a new character reads before anything else. */
+		/** The same welcome, for whoever begins at the entrance of the dungeon. */
+		below: {
+			writes: "You are in the Guild's book.",
+			job: "Crystals and job: both to the Guild.",
+			home: "South of the square. Sleep and pray there.",
+		},
 		arrival: {
 			title: "Your first day",
 			guild: {
@@ -619,6 +625,7 @@ export default {
 		magic: "Branch of magic",
 		choose: "Choose",
 		leave: "Leave",
+		chance: "Let chance choose",
 		sure: "Choose {$god}?",
 		keep: "No",
 		confirm: "Yes",
@@ -861,6 +868,13 @@ export default {
 	},
 	create: {
 		title: "Create your character",
+		/** How a new game begins. */
+		ways: {
+			create: "Create a character",
+			createAbout: "You choose what they are like.",
+			quick: "Quick Play",
+			quickAbout: "Drawn at random, straight to the dungeon.",
+		},
 		note: "This is you for the whole game.",
 		begin: "Begin",
 		random: "Random",
