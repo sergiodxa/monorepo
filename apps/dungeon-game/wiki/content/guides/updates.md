@@ -14,6 +14,20 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - A dragon of the Abyss leaves a piece of its set for sure the first time you beat it on each of its stairs. When it comes back to the same ones, it leaves another {{percent sets.AGAIN.dragon}} of the time. Before, it was enough to sleep nearby and beat it three times.
 - Tiamat leaves a piece for sure the first time, and {{percent sets.AGAIN.queen}} of the time after that. The pieces you have stay yours. See [[Sets]].
 
+## Loot in your hands
+
+**New**
+
+- Legendary pieces, mythic ones, trophies and pieces of a set stand in a column of light, one color for each, that you can see across a dark room.
+- After you pick up a piece, one button puts it on at once, until you move.
+- The game tells you when you leave something with a column of light behind, and the way out of the dungeon waits for you to press again.
+
+**Changed**
+
+- Weapons, shields, armor, accessories and grimoires stay on the floor until you pick them up with the button. Walking over them does not take them any more. See [[Finding loot]].
+- Epic and legendary pieces that break stay with you, and do nothing until a smith mends them. See [[Wear and repairs]].
+- [[The glow]] still brings crystals, gems and monster parts, and leaves equipment for you to pick up.
+
 ## 30 December 2026, every piece with its own drawing
 
 **Fixed**

@@ -19,6 +19,7 @@ import type { Hit } from "./combat";
 import type { Helping } from "./companions/kneeling";
 import type { Voices } from "./companions/voice";
 import type { BankId } from "./economy/state";
+import type { Fresh } from "./finds";
 import type { GemError } from "./gems";
 import type { Glow } from "./glow";
 import type { Field } from "./growing";
@@ -35,6 +36,7 @@ import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Thrown } from "./named/thrown";
 import type { Working } from "./named/workings";
+import type { Loot } from "./pack";
 import type { Attribute } from "./progress";
 import type { Usable } from "./reach";
 import type { RivalNews } from "./rivals/state";
@@ -97,6 +99,7 @@ import { noVoices, stepVoices } from "./companions/voice";
 import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
 import { isTricked } from "./favors";
+import { greatIn, pickUp, stepFresh, wearFresh } from "./finds";
 import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { stepBursts } from "./foes/marks";
@@ -263,6 +266,8 @@ export class Game {
 	current = 0;
 	/** What the character stands on and leaves there, for lack of room or because they just dropped it. */
 	refused: Vector | null = null;
+	/** The piece just taken from the floor, which can be worn at once until the character moves. */
+	fresh: Fresh | null = null;
 	/** The character's magic: its mana, its cooldowns and what the spells in the room are doing. */
 	readonly magic: Magic;
 	/** Whether the chest at home is open; the game waits until {@link closeChest}. */
@@ -279,7 +284,7 @@ export class Game {
 	gift: Gift | null = null;
 	/** What the Guild has just given a new character; the game waits until {@link closeWelcome}. */
 	welcome: Welcome | null = null;
-	/** The glow that gathers loot, on a trip of a character it has joined; null anywhere else. */
+	/** The glow that gathers small loot, on a trip of a character it has joined; null anywhere else. */
 	glow: Glow | null = null;
 	/** Whether the glow has just joined the character, and the player has yet to read about it. */
 	isMeeting = false;
@@ -298,6 +303,8 @@ export class Game {
 	#strolls: SeededRandom;
 	/** How many times each person has spoken, which picks their next line. */
 	#spoken: Spoken = new Map();
+	/** The finds left below that the way out already waited for. */
+	readonly #reminded = new WeakSet<Fixture>();
 	/** Every move between places. */
 	readonly #ways: Ways;
 
@@ -583,7 +590,7 @@ export class Game {
 			if (presses.dodge) this.answerEncounter(isTalk ? "accept" : "close");
 			return;
 		}
-		if (swaps) this.#swap();
+		if (swaps && !wearFresh(this)) this.#swap();
 		stepLuck(this);
 		this.#passTime();
 		stepCheats(this);
@@ -638,6 +645,7 @@ export class Game {
 		if (this.hero.action.kind === "fallen") return;
 		collect(this);
 		stepGlow(this);
+		stepFresh(this, controls.move);
 		if (!this.#walkOut(controls.move)) this.#ways.leaveRoom();
 	}
 
@@ -881,7 +889,7 @@ export class Game {
 
 	/**
 	 * Drops an item of the bag, or some of a stack of parts, at the character's feet, where it stays
-	 * until they walk back over it or the trip ends. Outside the dungeon it is thrown away.
+	 * until they take it back or the trip ends. Outside the dungeon it is thrown away.
 	 */
 	dropItem(id: string, count = Infinity): Result<Item, ItemError> {
 		let dropped = discardItem(this.progress, id, count);
@@ -944,8 +952,12 @@ export class Game {
 					this.#ways.enter(this.floor - 1, "end");
 					break;
 				}
+				if (this.#remindsOfFinds(fixture)) break;
 				this.#ways.goToTown("dungeon");
 				this.emit("travelled", this.hero);
+				break;
+			case "loot":
+				pickUp(this, fixture);
 				break;
 			case "dungeon":
 				this.#ways.descend(1);
@@ -995,6 +1007,23 @@ export class Game {
 		this.#ways.settle();
 	}
 
+	/** The great finds still on the floors of this trip, which are lost when it ends. */
+	get greatFinds(): Loot[] {
+		return greatIn(this.#ways.rooms);
+	}
+
+	/**
+	 * Holds the way out of the dungeon once for the great finds still on its floors, which are lost with the
+	 * trip. Answers whether there was any the player had not been reminded of.
+	 */
+	#remindsOfFinds(way: Vector): boolean {
+		let left = this.greatFinds.filter((one) => !this.#reminded.has(one));
+		if (left.length === 0) return false;
+		for (let one of left) this.#reminded.add(one);
+		this.emit("left-behind", way, { item: left[0]!.item, count: left.length });
+		return true;
+	}
+
 	/** Goes on with the talk or ends it, or starts one with whoever is near. Answers whether there was anyone. */
 	#talk(): boolean {
 		if (this.speech !== null) {
@@ -1032,7 +1061,7 @@ export class Game {
 		else this.emit(this.prayer === null ? "unmoved" : "heard", statue);
 	}
 
-	/** Rests by a camp's fire, which burns out: one rest for each trip. */
+	/** Rests by a camp's fire, which burns out: one rest for each trip. A broken piece needs a smith all the same. */
 	#rest(fire: Fixture): void {
 		let { hero } = this;
 		let { body, feet, head, left, right } = this.progress.gear;

@@ -91,6 +91,7 @@ import { isKing } from "../services/game/kings/kinds";
 import { knownSpell, learnSpell } from "../services/game/magic/progress";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "../services/game/market";
+import { waitingIn } from "../services/game/pack";
 import { pricesOf } from "../services/game/prices";
 import { escortBelow } from "../services/game/requests/escorts";
 import { signOver, speakOfRequest } from "../services/game/requests/talking";
@@ -825,7 +826,7 @@ export class Traveler extends Player {
 			}
 			this.step(this.game.speech === null || tries % 2 === 0 ? {} : { dodge: true });
 		}
-		if (fixture.kind === "bag" || fixture.kind === "chest") return true;
+		if (["bag", "chest", "loot"].includes(fixture.kind)) return true;
 		return this.#fail(`nothing to use at the ${fixture.kind}`);
 	}
 
@@ -1219,7 +1220,8 @@ export class Traveler extends Player {
 			if (next === undefined) break;
 			seen.add(next);
 			let isBag = "kind" in next && next.kind === "bag";
-			let isTaken = isBag
+			let isUsed = isBag || waitingIn(game.room).some((one) => one === next);
+			let isTaken = isUsed
 				? this.#use(next as Fixture)
 				: this.#walk(next, 9, () => !this.#lies(next));
 			if (!isTaken) return false;
@@ -1321,6 +1323,10 @@ export class Traveler extends Player {
 			this.#found.set(item.id, { spell: item.spell, floor: this.game.floor });
 		}
 		for (let i = 0; i < 10; i++) this.step();
+		for (let loot of waitingIn(this.game.room)) {
+			if (!this.#tried.has(loot) && !this.#use(loot)) return false;
+			this.#tried.add(loot);
+		}
 		return !this.isFallen;
 	}
 

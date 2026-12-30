@@ -1,7 +1,7 @@
 /**
- * The small golden glow that circles the character below ground and gathers what falls: crystals and items,
- * one after another, also in the middle of a fight. It only gathers. It never fights or warns, and foes
- * neither see it nor stop it.
+ * The small golden glow that circles the character below ground and gathers the small loot that falls:
+ * crystals, gems and parts, also in the middle of a fight. Equipment is left for the character. It never
+ * fights or warns, and foes neither see it nor stop it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

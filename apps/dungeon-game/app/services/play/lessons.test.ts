@@ -13,6 +13,8 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import { createAlly } from "~/app/services/game/allies/state";
 import { Game, NO_CONTROLS } from "~/app/services/game/engine";
 import { createFoe } from "~/app/services/game/foes/create";
+import { plainWeapon } from "~/app/services/game/gear";
+import { createPart } from "~/app/services/game/items";
 import { learnSpell } from "~/app/services/game/magic/progress";
 import { weapon } from "~/app/test/arena";
 import { startGame } from "~/app/test/game";
@@ -244,4 +246,19 @@ test("leaves alone the grimoire of a spell the character knows", () => {
 	game.progress.bag.items.push({ type: "grimoire", id: "book", spell: "spark" });
 
 	expect(new Teacher(["walk"]).next(game)).toBeNull();
+});
+
+test("teaches to pick up once something waits in a calm room, until the player does", () => {
+	let game = below();
+	game.room.foes = [];
+	let teacher = new Teacher(LESSONS.filter((lesson) => lesson !== "pick"));
+	expect(teacher.next(game)).toBeNull();
+
+	let sword = plainWeapon("one", "iron", "long-sword");
+	game.room.fixtures.push({ kind: "loot", ...game.hero, item: sword });
+	expect(teacher.next(game)).toBe("pick");
+	teacher.watch(game, [{ kind: "looted", x: 0, y: 0, item: createPart("bone") }]);
+	expect(teacher.learned).not.toContain("pick");
+	teacher.watch(game, [{ kind: "looted", x: 0, y: 0, item: sword }]);
+	expect(teacher.learned).toContain("pick");
 });

@@ -63,6 +63,13 @@ export function itemName(t: I18n["t"], item: Item): string {
 	return pieceName(t, item, item.type === "accessory" ? null : item.material);
 }
 
+/** The name of an item with its rank beside it; only the name for what has none. */
+export function rankedName(t: I18n["t"], item: Item): string {
+	let name = itemName(t, item);
+	if (!isEquipment(item)) return name;
+	return t("belongings.notices.found", { item: name, rarity: t(`items.rarities.${item.rarity}`) });
+}
+
 /** How rare a piece is and what it does, in a few words; nothing for what is only carried. */
 export function qualityText(t: I18n["t"], item: Item): string {
 	if (!isEquipment(item)) return "";

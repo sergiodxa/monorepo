@@ -190,7 +190,8 @@ export default {
 		bag: "Recuperar tu bolsa",
 		chest: "Abrir el cofre",
 		bookcase: "Mirar tus libros",
-		loot: "Levantarlo",
+		loot: "Levantar: {$item}",
+		wear: "Usar ahora: {$item}",
 		passage: "Tomar el pasaje a la otra escalera",
 		campfire: "Descansar junto al fuego",
 		embers: "El fuego se apagó",
@@ -483,7 +484,7 @@ export default {
 		title: "Una lucecita dorada",
 		joins: "Se te acerca, da una vuelta alrededor tuyo y se queda.",
 		gathers:
-			"Junta los cristales y las cosas que caen, así podés seguir peleando. No hace nada más.",
+			"Junta los cristales, las gemas y las partes que caen, así podés seguir peleando. El equipo lo levantás vos.",
 		full: "Si algo no entra en tu bolsa, parpadea en rojo y lo deja ahí.",
 		go: "Seguir juntos",
 	},
@@ -830,6 +831,7 @@ export default {
 		dodge: "Rodar",
 		item: "Tomar una poción",
 		swap: "Cambiar lo del cinturón",
+		pick: "Levantá lo que te sirva. Lo que dejes te espera hasta que salgas del dungeon.",
 	},
 	controls: {
 		title: "Controles",

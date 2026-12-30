@@ -267,7 +267,8 @@ describe("what is found", () => {
 		expect(JSON.stringify(game.describeTrip())).toContain('"isLucky":true');
 
 		Object.assign(game.hero, { x: 160, y: 62 });
-		wait(game, 1);
+		wait(game, 0.1);
+		game.step({ ...NO_CONTROLS, dodge: true });
 		let found = game.progress.bag.items.find(({ id }) => id === "found");
 		expect(found).toBeDefined();
 		expect(found).not.toHaveProperty("isLucky");

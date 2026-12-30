@@ -17,6 +17,7 @@ import type { Foe } from "../types";
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
 import { mindOf } from "../foes/mind";
 import { graceOf } from "../foes/state";
+import { isEquipment } from "../items";
 import { raiseRival, rememberFoe } from "../rivals/rivals";
 import { craftOf } from "../styles/crafts";
 import { STYLE_IDS } from "../world/types";
@@ -213,8 +214,10 @@ test("a slime that became a king gives back what it took, and leaves the floor a
 	expect(king.life).toBeLessThanOrEqual(0);
 	expect(game.progress.rivals.waiting).toHaveLength(0);
 	expect(game.progress.opened.slice(before)).not.toContain("5/king");
-	let left = game.room.fixtures.flatMap((one) => (one.kind === "loot" ? [one.item?.type] : []));
-	expect(left.filter((type) => type !== "part")).toEqual([]);
+	let left = game.room.fixtures.flatMap(({ item }) =>
+		item !== undefined && isEquipment(item) ? item : [],
+	);
+	expect(left.filter(({ rarity }) => rarity !== "set")).toEqual([]);
 });
 
 test("a slime that comes to fill a room again falls whole, and leaves one crystal", () => {

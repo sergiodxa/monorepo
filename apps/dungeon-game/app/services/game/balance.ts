@@ -1366,7 +1366,13 @@ export const HEPHAESTUS = { mends: 0.05, earns: 12 } as const;
 export const POSEIDON = { mana: 2.6, again: 2, earns: 10 } as const;
 
 /**
- * The glow that gathers loot: the floor whose camp it joins the character at, how fast it flies, the turns
+ * How far the character can go before the offer to wear what they just took ends, in pixels: from where
+ * they stood still, and while they still hold the direction they came with.
+ */
+export const FINDS = { still: 2, walking: 40 } as const;
+
+/**
+ * The glow that gathers small loot: the floor whose camp it joins the character at, how fast it flies, the turns
  * it makes around them each second and how far, the seconds it waits to see something fall and blinks red
  * over what does not fit, how far behind it comes into a room, and the distance that puts what fits first.
  */

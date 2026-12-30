@@ -102,6 +102,10 @@ ones say how the game does it today, which playtesting may still change.
   How often its pieces fall is `GOD_DROPS`, measured so one's own set takes about thirty floors beaten whole. In the chest at home the pieces of sets take no slot.
   The set of Tiamat (`QUEEN_SET`) has a fifth place, `hand`: her weapon keeps its own `weapon` kind, which `sets/reforge.ts` changes, so whatever draws or measures it
   reads the item, never `UNIQUE_PIECES`. Its look in each kind is in `art/pieces/fangs.ts`, and its five heads of light are `named/heads.ts` and `play/render/light-heads.ts`.
+- What falls goes through `leaveItem` in `pack.ts`. The glow brings small loot, `isSmall`, or the character walks over it; everything else waits for the
+  button (`waitingIn`), which `finds.ts` answers, along with wearing it at once and the great finds left behind. How it shows is in `render/finds.ts`.
+- A piece in a slot may be broken (`isBroken`): what a slot does asks `usableIn` or the readers of `gear.ts` built on it, and only what weighs, shows or
+  changes the slot reads `gear` itself.
 - A room of a home is a plan in `PLANS` of `resources/art/interior/rooms.ts` (its walls, furniture and where its things
   are) and its entry in `HOME_ROOMS` of `app/services/game/homes.ts` (its place, its openings and the tiles the rules
   walk through). The first one is the entrance and every other is one opening from it. A test compares the tiles of

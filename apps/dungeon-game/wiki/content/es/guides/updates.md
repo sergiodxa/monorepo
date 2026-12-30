@@ -14,6 +14,20 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Un dragón del Abismo deja una pieza de su conjunto seguro la primera vez que lo vencés en cada una de sus escaleras. Cuando vuelve a la misma, deja otra el {{percent sets.AGAIN.dragon}} de las veces. Antes alcanzaba con dormir cerca y vencerlo tres veces.
 - Tiamat deja una pieza seguro la primera vez, y el {{percent sets.AGAIN.queen}} de las veces después. Las piezas que ya tenés siguen siendo tuyas. Mirá [[Conjuntos]].
 
+## El botín en tus manos
+
+**Nuevo**
+
+- Las piezas legendarias, las míticas, los trofeos y las de un conjunto están en una columna de luz, de un color cada una, que se ve desde la otra punta de una sala oscura.
+- Después de levantar una pieza, un botón te la pone en el momento, hasta que te muevas.
+- El juego te avisa cuando dejás atrás algo con una columna de luz, y la salida de la mazmorra espera a que aprietes otra vez.
+
+**Cambió**
+
+- Las armas, los escudos, las armaduras, los accesorios y los grimorios se quedan en el piso hasta que los levantás con el botón. Pasar por encima ya no los levanta. Mirá [[Cómo conseguir botín]].
+- Las piezas épicas y legendarias que se rompen se quedan con vos, y no sirven hasta que alguien las repara. Mirá [[Desgaste y reparaciones]].
+- [[La lucecita]] sigue trayendo los cristales, las gemas y las partes de monstruo, y te deja el equipo para que lo levantes vos.
+
 ## 30 de diciembre de 2026, cada pieza con su dibujo
 
 **Arreglado**

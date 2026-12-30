@@ -479,7 +479,7 @@ export interface Fixture extends Vector {
 		| "loot"
 		/** The stairs between the lair of Tiamat and its door. */
 		| "lair-stairs";
-	/** What lies on the floor, for `loot`; the character picks it up by walking over it. */
+	/** What lies on the floor, for `loot`; small loot goes in the bag by walking over it, and the rest waits for the button. */
 	item?: Item;
 	/** Whether the character left an item there on purpose, so the glow does not bring it back. */
 	isLeft?: boolean;
@@ -1261,6 +1261,10 @@ export interface GameEvent extends Vector {
 		| "veteran-beaten"
 		| "noticed"
 		| "looted"
+		/** A piece just taken from the floor that the character put on at once. */
+		| "dressed"
+		/** The way out of the dungeon, waiting for a second step because a great find would stay below. */
+		| "left-behind"
 		/** A piece that luck made better has just fallen. */
 		| "lucky"
 		| "full"
@@ -1471,6 +1475,10 @@ export interface GameEvent extends Vector {
 	potion?: PotionKind;
 	/** How many healing potions the church or the town gave. */
 	potions?: number;
+	/** What came off and found no room in the bag, for `dressed`. */
+	left?: Item;
+	/** How many great finds stay behind, for `arrived` and `left-behind`. */
+	count?: number;
 	/** The item an event is about: one that breaks, is picked up or returned, or finds no room in the bag. */
 	item?: Item;
 }

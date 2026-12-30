@@ -19,7 +19,7 @@ import { clearCorner } from "./clearing";
 import { frontMenu } from "./focus";
 import { missionNow } from "./growth-words";
 import { THUMBS } from "./hud-layout";
-import { promptText } from "./prompts";
+import { promptText, wearText } from "./prompts";
 import { canShake } from "./rumble";
 import { isUpright, panelHeight } from "./touch";
 import { useOf } from "./touch-view";
@@ -33,6 +33,8 @@ const LOWEST_FEET = 0.62;
 /** One moment of the page. */
 export interface Moment {
 	prompt: string | null;
+	/** The offer to put on at once what was just picked up. */
+	wear: string | null;
 	/** What is left of the mission, while the character is in the middle of it. */
 	mission: string | null;
 	speech: Speech | null;
@@ -82,6 +84,7 @@ function isSame({ speech, ...one }: Moment, other: Moment): boolean {
 export class Overlay {
 	shown: Moment = {
 		prompt: null,
+		wear: null,
 		mission: null,
 		speech: null,
 		raised: false,
@@ -133,6 +136,7 @@ export class Overlay {
 		let { speech } = engine;
 		return {
 			prompt: promptText(t, engine),
+			wear: wearText(t, engine),
 			mission: missionNow(t, engine),
 			speech,
 			raised: speech !== null && (this.shown.speech === null ? isLow : this.shown.raised),

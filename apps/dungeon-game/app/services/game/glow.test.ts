@@ -1,5 +1,5 @@
 /**
- * The glow that gathers loot, played through the engine: how it joins, its errands in a fight and out of
+ * The glow that gathers small loot, played through the engine: how it joins, its errands in a fight and out of
  * it, a full bag, the rooms the character leaves behind and a trip saved halfway.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -22,10 +22,12 @@ import { isAwake } from "./foes";
 import { plainShield } from "./gear";
 import { orbitOf } from "./glow";
 import { prizeOn } from "./growing";
+import { createGems, createPart } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { openChest } from "./loot";
 import { fall } from "./pack";
 import { readSave, SAVE_VERSION } from "./save";
+import { RARITIES } from "./types";
 
 /** Runs the game for some seconds with the same buttons held, and answers what happened. */
 function hold(game: Game, seconds: number, controls: Partial<Controls> = {}): GameEvent[] {
@@ -167,8 +169,7 @@ describe("gathering", () => {
 		let game = below();
 		for (let index = 0; index < 20; index++)
 			drop(game, { x: 50 + (index % 10) * 22, y: index < 10 ? 90 : 160 });
-		for (let index = 0; index < 5; index++)
-			lay(game, piece(`new-${index}`), { x: 80 + index * 30, y: 185 });
+		for (let index = 0; index < 5; index++) lay(game, createGems(), { x: 80 + index * 30, y: 185 });
 		let from = { ...game.glow! };
 		for (let step = 0; step < 4 / FIXED_STEP; step++) {
 			game.step(NO_CONTROLS);
@@ -179,7 +180,7 @@ describe("gathering", () => {
 			from = { ...game.glow! };
 		}
 		expect(game.shards).toBe(20);
-		expect(game.progress.bag.items).toHaveLength(5);
+		expect(game.progress.bag.items).toEqual([createGems(5)]);
 		expect(away(game)).toBeLessThan(1);
 	});
 
@@ -207,7 +208,7 @@ describe("gathering", () => {
 		expect(others.map(({ kind }) => kind)).toEqual(alone!.events.map(({ kind }) => kind));
 	});
 
-	test("it brings what comes out of a chest the character opens, and never opens one", () => {
+	test("it never opens a chest, and leaves the piece that comes out of it", () => {
 		let game = below({}, 2);
 		game.room.fixtures = [{ kind: "chest", x: 100, y: 100 }];
 		hold(game, 1);
@@ -218,11 +219,27 @@ describe("gathering", () => {
 		Object.assign(game.hero, { x: 100, y: 112 });
 		game.step(NO_CONTROLS);
 		game.step({ ...NO_CONTROLS, dodge: true });
-		let events = hold(game, 1);
+		hold(game, 1);
 		expect(game.room.fixtures[0]!.isOpen).toBe(true);
-		expect(count(events, "looted")).toBeGreaterThan(0);
-		expect(loot(game)).toEqual([]);
+		expect(loot(game).map(({ type }) => type)).not.toContain("gem");
+		expect(loot(game).length).toBeGreaterThan(0);
+		expect(away(game)).toBeLessThan(1);
 	});
+
+	test.each(RARITIES)(
+		"a %s piece waits for the character, also as they leave the room",
+		(rarity) => {
+			let game = below();
+			let { room } = game;
+			lay(game, { ...plainShield("new", "iron"), rarity }, { x: 260, y: 130 });
+			lay(game, { type: "grimoire", id: "book", spell: "fireball" }, { x: 60, y: 130 });
+			expect(count(hold(game, 1), "looted")).toBe(0);
+			expect(away(game)).toBeLessThan(1);
+			game.recall();
+			expect(room.fixtures.filter(({ kind }) => kind === "loot")).toHaveLength(2);
+			expect(game.progress.bag.items).toEqual([]);
+		},
+	);
 
 	test("a lost bag waits for the character", () => {
 		let bag = { floor: 1, room: 0, x: 60, y: 100, crystals: 9, count: 3, coins: 5, items: [] };
@@ -265,10 +282,10 @@ describe("gathering", () => {
 });
 
 describe("a bag with no room", () => {
-	test("it goes to the item, blinks red, leaves it and tells it once in the room", () => {
+	test("it goes to a gem, blinks red, leaves it and tells it once in the room", () => {
 		let game = below({ bag: fullBag() });
-		lay(game, piece("new"), { x: 220, y: 130 });
-		lay(game, piece("other"), { x: 100, y: 130 });
+		lay(game, createGems(), { x: 220, y: 130 });
+		lay(game, createPart("bone"), { x: 100, y: 130 });
 		let events: GameEvent[] = [];
 		let wasRed = false;
 		for (let step = 0; step < 4 / FIXED_STEP; step++) {
@@ -287,7 +304,7 @@ describe("a bag with no room", () => {
 	test("it still brings the crystals, and tells of a full pouch apart", () => {
 		let game = below({ bag: fullBag() });
 		game.shards = BAGS.basic.crystals - 1;
-		lay(game, piece("new"), { x: 220, y: 130 });
+		lay(game, createGems(), { x: 220, y: 130 });
 		drop(game, { x: 100, y: 130 }, { x: 80, y: 130 }, { x: 60, y: 130 });
 		let events = hold(game, 4);
 		expect(game.shards).toBe(BAGS.basic.crystals);
@@ -295,9 +312,9 @@ describe("a bag with no room", () => {
 		expect(count(events, "full")).toBe(2);
 	});
 
-	test("it goes back for the item once there is room", () => {
+	test("it goes back for the gem once there is room", () => {
 		let game = below({ bag: fullBag() });
-		lay(game, piece("new"), { x: 220, y: 130 });
+		lay(game, createGems(), { x: 220, y: 130 });
 		hold(game, 2);
 		game.progress.bag.items.pop();
 		expect(count(hold(game, 1), "looted")).toBe(1);
@@ -305,8 +322,8 @@ describe("a bag with no room", () => {
 	});
 
 	test("what the character drops stays there, and is picked up by walking over it", () => {
-		let game = below({ bag: { size: "basic", items: [piece("mine")] } });
-		game.dropItem("mine");
+		let game = below({ bag: { size: "basic", items: [createGems()] } });
+		game.dropItem("gem");
 		hold(game, 0.5);
 		Object.assign(game.hero, { x: 100 });
 		hold(game, 1);
@@ -324,7 +341,7 @@ describe("leaving", () => {
 		let side = (["left", "right"] as const).find((one) => left.doors[one] !== undefined);
 		expect(side).toBeDefined();
 		let isLeft = side === "left";
-		lay(game, piece("new"), { x: 160, y: 90 });
+		lay(game, createGems(), { x: 160, y: 90 });
 		drop(game, { x: 160, y: 170 }, { x: 150, y: 170 });
 		Object.assign(game.hero, { x: isLeft ? 4 : sizeOf(left).columns * TILE - 4, y: 124 });
 		let events: GameEvent[] = [];
@@ -418,8 +435,8 @@ describe("joining the character", () => {
 
 describe("a trip saved halfway", () => {
 	test("keeps the glow, what lies on the floor and what was dropped on purpose", async () => {
-		let game = below({ bag: { size: "basic", items: [piece("mine")] } });
-		game.dropItem("mine");
+		let game = below({ bag: { size: "basic", items: [createGems()] } });
+		game.dropItem("gem");
 		Object.assign(game.hero, { x: 100 });
 		drop(game, { x: 260, y: 130 });
 		game.step(NO_CONTROLS);
@@ -430,7 +447,7 @@ describe("a trip saved halfway", () => {
 		next.room.foes = [];
 		hold(next, 2);
 		expect(next.shards).toBe(1);
-		expect(loot(next).map(({ id }) => id)).toEqual(["mine"]);
+		expect(loot(next).map(({ id }) => id)).toEqual(["gem"]);
 	});
 
 	test("from before the glow goes on without it until the next trip", async () => {

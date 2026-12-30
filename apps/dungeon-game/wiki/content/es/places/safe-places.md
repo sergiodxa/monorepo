@@ -19,7 +19,7 @@ En la entrada de cada {{fight.CAMP_EVERY}} pisos, si ahí no hay una ciudad. No 
 
 Si no tenés heridas, dejalo para la vuelta.
 
-Del fuego del primer campamento sale [[La lucecita]], que junta tu botín.
+Del fuego del primer campamento sale [[La lucecita]], que junta el botín chico.
 
 ## Zonas seguras
 

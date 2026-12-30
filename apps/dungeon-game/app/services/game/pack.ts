@@ -1,6 +1,6 @@
 /**
- * The bag on a trip: what the character walks over goes in while there is room, chests and lost bags add
- * to it, and a fall leaves all of it below.
+ * The bag on a trip: crystals, gems and parts go in as the character walks over them, equipment and
+ * grimoires wait for the button, chests and lost bags add to it, and a fall leaves all of it below.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,12 +15,13 @@ import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
 import { noteWin } from "./bestiary/notes";
 import { keepShare } from "./companions/contract";
+import { landingFor } from "./finds";
 import { stepOutOfRock, TILE } from "./floor";
 import { keyOf } from "./floors";
 import { grimoireIn, noteChest } from "./grimoires";
 import { tell } from "./growing";
 import { hasRoomFor, putItem } from "./inventory";
-import { createGems, isEquipment } from "./items";
+import { createGems, isEquipment, isStack } from "./items";
 import { noteSpell } from "./library";
 import { hasGem, openChest } from "./loot";
 import { chanceIn } from "./luck";
@@ -30,9 +31,10 @@ import { rememberFoe } from "./rivals/rivals";
 /** Seconds a crystal lies on the floor before it can be picked up, so it is seen falling. */
 const SETTLES = 0.3;
 
-/** Leaves an item on the floor, for the character to pick up by walking over it, and never inside of a wall. */
+/** Leaves an item on the floor. What waits for the button always lands where the character can get to it, and nothing lands inside of a wall. */
 export function leaveItem(game: Game, item: Item, at: Vector): Loot {
-	let loot: Loot = { kind: "loot", ...stepOutOfRock(game.room, at), item };
+	let { x, y } = isStack(item) ? stepOutOfRock(game.room, at) : landingFor(game, at);
+	let loot: Loot = { kind: "loot", x, y, item };
 	game.room.fixtures.push(loot);
 	if (isEquipment(item) && item.isLucky === true) game.emit("lucky", loot, { item });
 	return loot;
@@ -103,7 +105,7 @@ export function isItem(lying: Lying): lying is Loot {
 }
 
 /** Whether a fixture of a room is an item to pick up. */
-function isLoot(fixture: Fixture): fixture is Loot {
+export function isLoot(fixture: Fixture): fixture is Loot {
 	return fixture.kind === "loot" && fixture.item !== undefined;
 }
 
@@ -112,9 +114,23 @@ export function pocketOf(lying: Lying): Pocket {
 	return isItem(lying) ? "bag" : "pouch";
 }
 
-/** Everything in a room to pick up, without what the character left there on purpose. */
+/**
+ * Whether something is small loot, which the glow brings and the character takes by walking over it:
+ * crystals, gems and parts of monsters. Everything else waits for the button.
+ */
+export function isSmall(lying: Lying): boolean {
+	return !isItem(lying) || isStack(lying.item);
+}
+
+/** The small loot of a room, without what the character left there on purpose. */
 export function lyingIn({ crystals, fixtures }: Room): Lying[] {
-	return [...crystals, ...fixtures.filter(isLoot).filter(({ isLeft }) => isLeft !== true)];
+	let isLeft = (lying: Lying) => isItem(lying) && lying.isLeft === true;
+	return [...crystals, ...fixtures.filter(isLoot)].filter((one) => isSmall(one) && !isLeft(one));
+}
+
+/** Everything in a room that waits for the character to pick it up with the button. */
+export function waitingIn({ fixtures }: Room): Loot[] {
+	return fixtures.filter(isLoot).filter((loot) => !isSmall(loot));
 }
 
 /** Whether something has finished falling, and can be picked up. */
@@ -151,13 +167,13 @@ export function refuse(game: Game, lying: Lying): void {
 	game.emit("full", lying, isItem(lying) ? { item: lying.item } : {});
 }
 
-/** Picks up the crystals and the items the character walks over, while there is room for them. */
+/** Picks up the small loot the character walks over, while there is room for it. */
 export function collect(game: Game): void {
 	let { hero, room } = game;
 	let isNear = (at: Vector) => Math.hypot(at.x - hero.x, at.y - hero.y) <= REACH.crystal;
 	if (game.refused !== null && !isNear(game.refused)) game.refused = null;
 	for (let crystal of room.crystals) crystal.time += FIXED_STEP;
-	for (let lying of [...room.crystals, ...room.fixtures.filter(isLoot)]) {
+	for (let lying of [...room.crystals, ...room.fixtures.filter(isLoot).filter(isSmall)]) {
 		if (!hasSettled(lying) || !isNear(lying) || game.refused === lying) continue;
 		if (gather(game, lying) || game.refused !== null) continue;
 		game.refused = lying;

@@ -25,9 +25,9 @@ export default {
 	},
 	nothing: "{$slot}: nada.",
 	busyHand: "{$slot}: tu arma ocupa las dos manos.",
-	inUse: "Lo llevás puesto",
 	broken: "Pieza rota: no sirve hasta que la repares.",
 	overBroken: "Lo que llevás ahí está roto.",
+	inUse: "Lo llevás puesto",
 	light: "Material ligero.",
 	heavy: "Material pesado.",
 	burden: "Con dos piezas pesadas te movés más lento y te cansás antes.",
@@ -319,5 +319,14 @@ export default {
 		pouchFull: "No entran más cristales. El resto queda acá.",
 		worn: "Está por romperse: {$item}.",
 		lost: "Se rompió: {$item}.",
+		broken: "Se rompió: {$item}. La pieza no se pierde, pero no sirve hasta que la repares.",
+		dressed: "Ahora usás: {$item}.",
+		dressedOver: "Ahora usás: {$item}. No entró en la bolsa y quedó en el piso: {$left}.",
+		below:
+			".input {$count :number}\n.match $count\none {{Dejaste algo valioso en el piso. Se pierde si te vas.}}\n* {{Dejaste {$count} cosas valiosas en el piso. Se pierden si te vas.}}",
+		behind:
+			".input {$count :number}\n.match $count\none {{Dejaste algo valioso en el otro piso. Se pierde si salís del dungeon.}}\n* {{Dejaste {$count} cosas valiosas en el otro piso. Se pierden si salís del dungeon.}}",
+		leaving:
+			".input {$count :number}\n.match $count\none {{Abajo queda algo valioso: {$item}. Si salís, se pierde. Volvé a pisar la escalera para salir igual.}}\n* {{Abajo quedan {$count} cosas valiosas, como esta: {$item}. Si salís, se pierden. Volvé a pisar la escalera para salir igual.}}",
 	},
 };

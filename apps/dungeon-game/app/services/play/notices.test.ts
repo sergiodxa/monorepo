@@ -11,6 +11,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { GameEvent } from "~/app/services/game/types";
 
 import { Game } from "~/app/services/game/engine";
+import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createGems } from "~/app/services/game/items";
 import { makeTrophy } from "~/app/services/game/loot";
 import { readyProgress } from "~/app/test/game";
@@ -161,4 +162,33 @@ test("the letters of a night are told in one sentence, whoever wrote them", () =
 	);
 	notices.react([morning, morning, event("slept")]);
 	expect(notices.current!.text()).toMatch(/Tenés 2 cartas nuevas en la pausa\.$/);
+});
+
+test("a piece that broke says whether it is lost or waits to be mended", () => {
+	let sword = { ...plainWeapon("one", "iron", "long-sword"), condition: 0 };
+	notices.react([event("lost", { piece: "sword", item: sword })]);
+	expect(notices.current!.text()).not.toContain("no se pierde");
+	notices.react([event("lost", { piece: "sword", item: { ...sword, rarity: "epic" } })]);
+	expect(notices.current!.text()).toContain("no se pierde");
+});
+
+test("putting on what was found says it, and names what stayed on the floor", () => {
+	let item = plainWeapon("one", "iron", "long-sword");
+	notices.react([event("dressed", { item })]);
+	expect(notices.current!.text()).not.toContain("bolsa");
+	notices.react([event("dressed", { item, left: plainShield("two", "iron") })]);
+	expect(notices.current!.text()).toMatch(/bolsa.*Escudo de hierro/);
+});
+
+test("great finds left below are told on the way out, on another floor and by the stone", () => {
+	let item = { ...plainShield("one", "iron"), rarity: "legendary" as const };
+	engine.floor = 2;
+	notices.react([event("left-behind", { count: 1, item })]);
+	expect(notices.current!.text()).toMatch(/Escudo de hierro.*se pierde/);
+	notices.react([event("arrived", { count: 2 })]);
+	expect(notices.current!.text()).toContain("2 cosas valiosas");
+	notices.react([event("recalling", { count: 2 })]);
+	expect(notices.current!.text()).toContain("2 cosas valiosas");
+	notices.react([event("recalling", { count: 0 })]);
+	expect(notices.current!.text()).not.toContain("valiosas");
 });

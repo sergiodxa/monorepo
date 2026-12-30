@@ -27,6 +27,7 @@ import { noVoices } from "./companions/voice";
 import { waitingOutside } from "./companions/waiting";
 import { restedFor } from "./days";
 import { endTrip } from "./economy/home";
+import { greatIn } from "./finds";
 import {
 	arrivalOn,
 	BESIDE_END,
@@ -61,6 +62,7 @@ import { scarceFor } from "./life/wild";
 import { settleLuck } from "./luck";
 import { isFeast } from "./neighborhood/feast";
 import { settlePlaces } from "./neighborhood/town";
+import { isLoot, isSmall } from "./pack";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
 import { loseEscort, placeTraveler, setOutWithEscort } from "./requests/escorts";
@@ -296,7 +298,7 @@ export class Ways {
 		game.lastBeaten = trip.lastBeaten ?? null;
 		game.lucky = trip.lucky ?? [];
 		game.refused =
-			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
+			game.room.fixtures.find((one) => isLoot(one) && isSmall(one) && isAtFeet(hero, one)) ?? null;
 		this.settle();
 		meetFighter(game);
 		game.people = guildmatesHere(game);
@@ -322,6 +324,7 @@ export class Ways {
 		let isLeaving = game.floor === 0;
 		let isLate = isLeaving && progress.deepest >= GLOW.joins;
 		sweepRoom(game);
+		let left = isLeaving ? 0 : greatIn(game.rooms).length;
 		let mana = game.magicStats.mana;
 		if (isLeaving) game.trip = newTrip();
 		else tellFlight(game);
@@ -342,7 +345,7 @@ export class Ways {
 		let { room, ...spot } = arrivalOn(game.rooms, ARRIVALS[at]);
 		this.#stand(room, spot);
 		lookAround(game);
-		game.emit("arrived", game.hero);
+		game.emit("arrived", game.hero, left > 0 ? { count: left } : {});
 		if (isLate) meetGlow(game, game.hero);
 		game.note({ kind: "depth", floor });
 	}
@@ -476,6 +479,7 @@ export class Ways {
 		game.carried = 0;
 		game.shards = 0;
 		game.refused = null;
+		game.fresh = null;
 		game.glow = null;
 		dismissAll(game);
 		if (carried > 0) game.note({ kind: "crystals", count: carried });

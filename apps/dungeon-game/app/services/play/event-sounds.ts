@@ -98,6 +98,8 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	recalled: ["stone-return", 0.6],
 	fallen: ["defeat", 0.6],
 	arrived: ["arrive", 0.5],
+	dressed: ["equip", 0.6],
+	"left-behind": ["refuse", 0.5],
 	opened: ["open", 0.6],
 	rested: ["rest-camp", 0.5],
 	saved: ["prayer", 0.7],

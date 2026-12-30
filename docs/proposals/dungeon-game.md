@@ -28,7 +28,7 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 
 - Real-time hack and slash. The character can always go alone, and may hire up to two adventurers of the
   Guild (see [Hired companions](#hired-companions)). The small glow that joins the character
-  below only gathers what falls: it never fights, blocks or warns, and foes ignore it.
+  below only gathers small loot: it never fights, blocks or warns, and foes ignore it.
 - Zelda-style controls: move, one button per hand, and other buttons for spells. The whole game
   is playable without a mouse, and with a PlayStation-style gamepad.
 - Top-down pixel art in an anime style, with A Link to the Past as the reference.
@@ -2378,15 +2378,42 @@ How the game does three of them, since what they asked for did not fit as writte
 
 - Opening the inventory pauses the game.
 
+### What falls on the floor
+
+**Agreed**
+
+- Small loot (crystals, gems and parts) falls to the floor. The glow brings it, and until the glow joins, walking over it
+  takes it. Money goes straight in the bag. What does not fit stays on the floor.
+- Equipment stays on the floor until the character picks it up.
+- Legendary pieces and anything above, mythic and set included, stand in a column of light with a color for each
+  rank, seen across the room and over the dark.
+- A button puts on what was just picked up, until the character moves. Armor still asks for no foe awake.
+- No option leaves out what is below a rarity.
+
+**Proposed**
+
+- Equipment and grimoires take the button that talks and opens. The closest
+  one goes first, the prompt names it with its rank, and walking never takes anything. That button rolls with a foe awake.
+- What falls where nobody can walk lands on the closest ground.
+- The button that puts a piece on is the one that changes the item of the belt. The piece goes to the hand that holds its
+  kind, or else a weapon to the right one and a shield or an object to the left. What comes off goes in the bag.
+- With a full bag the piece can still be put on from the floor, and what comes off stays there.
+- The offer ends with the first step. A direction still held from walking up to the piece gives it 40 pixels.
+- The columns are gold for legendary, red for mythic, copper for a trophy and green for a set, with one to three threads of
+  light so the color is not the only sign. They dim while a foe is awake, go under every warning, and keep still with less motion.
+- Whatever else waits gives a small glint over the dark.
+- What stays on a floor is lost with the trip. Coming to another floor tells how many great finds stayed on the last one,
+  the stone tells it as it starts, and the way out of floor 1 waits once for them. Ordinary pieces are never told.
+
 ### The glow that gathers
 
 **Agreed**
 
-- A small golden glow circles the character below. When crystals or items fall it shoots out to them,
+- A small golden glow circles the character below. When crystals, gems or parts fall it shoots out to them,
   also in the middle of a fight, takes them leaving a trail, and comes back, so the player keeps
   attacking. If the character leaves the room first, it takes what is left and catches up.
-- It only gathers. Walking over something still picks it up.
-- With no room in the bag it goes to the item, blinks red and comes back without it, and the player is
+- It brings small loot and never equipment, of any rank. Walking over small loot still picks it up.
+- With no room in the bag it goes there, blinks red and comes back without it, and the player is
   told once in each room. Full slots and a full pouch are told apart, because they are solved
   differently, and it goes back for whatever fits once there is room.
 
@@ -2396,7 +2423,7 @@ How the game does three of them, since what they asked for did not fit as writte
   already past that floor has it from the start of its next trip.
 - It works in the whole dungeon, cities and quiet rooms included, and stays out of the town.
 - What takes a decision stays with the character: opening a chest, taking back a lost bag, the item of a
-  grave and what a god wants stolen. The glow brings what comes out of a chest once it is open.
+  grave and what a god wants stolen. The glow brings the gems that come out of a chest once it is open.
 - What the character leaves on the floor on purpose stays there, also after saving and going on.
 - With the glow, a crystal beside the stairs no longer stops the character from taking them, because
   the glow brings it along.

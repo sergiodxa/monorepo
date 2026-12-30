@@ -191,7 +191,8 @@ export default {
 		bag: "Take back your bag",
 		chest: "Open the chest",
 		bookcase: "Look at your books",
-		loot: "Pick it up",
+		loot: "Pick up: {$item}",
+		wear: "Put it on now: {$item}",
 		passage: "Take the passage to the other stairs",
 		campfire: "Rest by the fire",
 		embers: "The fire is out",
@@ -479,7 +480,7 @@ export default {
 		title: "A small golden glow",
 		joins: "It comes up to you, circles you once and stays.",
 		gathers:
-			"It gathers the crystals and items that fall, so you can keep fighting. That is all it does.",
+			"It gathers the crystals, gems and parts that fall, so you can keep fighting. Equipment is yours to pick up.",
 		full: "If something does not fit in your bag, it blinks red and leaves it there.",
 		go: "Go on together",
 	},
@@ -825,6 +826,7 @@ export default {
 		dodge: "Roll",
 		item: "Drink a potion",
 		swap: "Change what's on your belt",
+		pick: "Pick up what you can use. What you leave waits until you leave the dungeon.",
 	},
 	controls: {
 		title: "Controls",

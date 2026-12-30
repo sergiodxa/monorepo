@@ -314,5 +314,14 @@ export default {
 		pouchFull: "No more crystals fit. The rest stays here.",
 		worn: "About to break: {$item}.",
 		lost: "It broke: {$item}.",
+		broken: "It broke: {$item}. You keep it, but it is no use until you have it mended.",
+		dressed: "You put on: {$item}.",
+		dressedOver: "You put on: {$item}. It did not fit in the bag and stays on the floor: {$left}.",
+		below:
+			".input {$count :number}\n.match $count\none {{You left something precious on the floor. It is lost if you go.}}\n* {{You left {$count} precious things on the floor. They are lost if you go.}}",
+		behind:
+			".input {$count :number}\n.match $count\none {{You left something precious on the other floor. It is lost if you leave the dungeon.}}\n* {{You left {$count} precious things on the other floor. They are lost if you leave the dungeon.}}",
+		leaving:
+			".input {$count :number}\n.match $count\none {{Something precious stays below: {$item}. If you leave, it is lost. Step on the stairs again to leave anyway.}}\n* {{{$count} precious things stay below, like this one: {$item}. If you leave, they are lost. Step on the stairs again to leave anyway.}}",
 	},
 };

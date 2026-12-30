@@ -41,6 +41,7 @@ const LESSON_ACTIONS = {
 	walk: "move",
 	item: "item",
 	swap: "swap",
+	pick: "dodge",
 	dodge: "dodge",
 	aim: "aim",
 	read: "pause",
@@ -133,7 +134,7 @@ function newsOf({ engine, t, tidings }: Play, speech: Speech): string | null {
 export function Captions(handle: Handle<Captions.Props>) {
 	return () => {
 		let { engine, notices, overlay, status, t } = handle.props.play;
-		let { corner, covered, device, foot, lesson, panel, prompt, raised, speech, use } =
+		let { corner, covered, device, foot, lesson, panel, prompt, raised, speech, use, wear } =
 			overlay.shown;
 		let { current: notice } = notices;
 		let stick = t("controls.stick");
@@ -163,6 +164,13 @@ export function Captions(handle: Handle<Captions.Props>) {
 					<Notice>
 						<Hint action="dodge" device={device} stick={stick} use={use}>
 							{prompt}
+						</Hint>
+					</Notice>
+				)}
+				{wear === null || speech !== null || !isPlaying ? null : (
+					<Notice>
+						<Hint action="swap" device={device} stick={stick}>
+							{wear}
 						</Hint>
 					</Notice>
 				)}

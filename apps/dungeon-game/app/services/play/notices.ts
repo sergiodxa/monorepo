@@ -10,7 +10,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
-import type { GameEvent, GearKind, Item, Progress } from "~/app/services/game/types";
+import type { GameEvent } from "~/app/services/game/types";
 import type { Voice } from "~/resources/art/voices";
 
 import { isEquipment, isTrophy } from "~/app/services/game/items";
@@ -22,6 +22,7 @@ import { noticeText, rescueText } from "./economy/news";
 import { featLeft, missionHere, newsText } from "./growth-words";
 import { bestiaryNotice } from "./hearsay-words";
 import { itemName } from "./items";
+import { lootNotice, lootText } from "./loot-words";
 import { improvedText } from "./magic-texts";
 import { neighborhoodNotice } from "./neighborhood";
 import { heardText, othersNotice } from "./others-words";
@@ -30,12 +31,6 @@ import { requestNotice } from "./requests";
 import { metText, nemesisText } from "./rivals";
 import { trackText } from "./story-words";
 import { worldNotice } from "./world-words";
-
-/** The texts about a piece of gear that is about to break, and about one that broke. */
-const GEAR_NOTICES = {
-	worn: { sword: "wornSword", armor: "wornArmor", shield: "wornShield" },
-	lost: { sword: "lostSword", armor: "lostArmor", shield: "lostShield" },
-} as const satisfies Record<string, Record<GearKind, string>>;
 
 /** The events about the job taken from the Guild. */
 const JOB_NEWS: ReadonlyArray<GameEvent["kind"]> = ["job-ready", "job-failed"];
@@ -48,23 +43,6 @@ const READS = 16;
 
 /** How long a notice keeps the place of the prompt from another one, in seconds. */
 const NOTICE_LEAST = 1.5;
-
-/** What was picked up, each thing with its rank, and what a gem is for until the smith explains it. */
-function lootText(
-	t: I18n["t"],
-	items: ReadonlyArray<Item>,
-	{ knowsGems }: Pick<Progress, "knowsGems">,
-): string {
-	let list = items.map((item) => {
-		let name = itemName(t, item);
-		if (!isEquipment(item)) return name;
-		let rarity = t(`items.rarities.${item.rarity}`);
-		return t("belongings.notices.found", { item: name, rarity });
-	});
-	let looted = t("belongings.notices.looted", { list: list.join(", ") });
-	let isNews = !knowsGems && items.some(({ type }) => type === "gem");
-	return isNews ? `${looted} ${t("gems.first")}` : looted;
-}
 
 /** A text that ends as a sentence, so another can follow it. */
 function closed(text: string): string {
@@ -231,7 +209,8 @@ export class Notices {
 				requestNotice(event) ??
 				neighborhoodNotice(engine, event) ??
 				bestiaryNotice(event) ??
-				chestNotice(event);
+				chestNotice(event) ??
+				lootNotice(event);
 			let text = asked === null ? this.#textOf(event) : () => asked(this.#play.t);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}
@@ -248,16 +227,7 @@ export class Notices {
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */
-	#textOf({
-		bill,
-
-		item,
-		kind,
-		news,
-		piece,
-		potions,
-		rival,
-	}: GameEvent): (() => string) | null {
+	#textOf({ bill, count = 0, kind, news, potions, rival }: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
 		if (kind === "arrived") {
@@ -268,7 +238,8 @@ export class Notices {
 				let mission = missionHere(t, progress, floor);
 				let place = ofWorld === null ? t(key, { floor }) : ofWorld(t);
 				let track = trackText(t, engine);
-				return [place, mission, track, heardText(t, engine)]
+				let behind = count > 0 ? t("belongings.notices.behind", { count }) : null;
+				return [place, behind, mission, track, heardText(t, engine)]
 					.flatMap((text) => text ?? [])
 					.map((text, at, all) => (at < all.length - 1 ? closed(text) : text))
 					.join(" ");
@@ -277,18 +248,6 @@ export class Notices {
 		if (ofWorld !== null) return () => ofWorld(t);
 		if (isOfFloor(kind)) return () => t(OF_FLOORS[kind]);
 		switch (kind) {
-			case "worn":
-			case "lost": {
-				if (piece === undefined) {
-					if (item === undefined) return null;
-					return () => t(`belongings.notices.${kind}`, { item: itemName(t, item) });
-				}
-				let key = GEAR_NOTICES[kind][piece];
-				return () => t(`notices.${key}`);
-			}
-			case "full":
-				if (item === undefined) return () => t("belongings.notices.pouchFull");
-				return () => t("belongings.notices.full", { item: itemName(t, item) });
 			case "returned": {
 				let returned = engine.speech?.returned;
 				let person = engine.speech?.person;
@@ -300,7 +259,10 @@ export class Notices {
 						name: t(`people.${person}.name`),
 					});
 			}
-			case "recalling":
+			case "recalling": {
+				let below = count > 0 ? t("belongings.notices.below", { count }) : "";
+				return () => `${t("notices.recalling")} ${below}`.trim();
+			}
 			case "interrupted":
 			case "recalled":
 				return () => t(`notices.${kind}`);

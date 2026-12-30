@@ -9,10 +9,12 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
 
+import { wearable } from "~/app/services/game/finds";
 import { isLair } from "~/app/services/game/floor";
 import { needsAlms } from "~/app/services/game/trade";
 
 import { helpableOf } from "./company-view";
+import { itemName, rankedName } from "./items";
 import { isOfWorld, worldPrompt } from "./world-words";
 
 /** The prompt where the character is, or null when there is nothing to use. */
@@ -24,6 +26,9 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 	if (near === null) return null;
 	if (isOfWorld(near)) return worldPrompt(t, near);
 	let { kind } = near;
+	if (kind === "loot") {
+		return near.item === undefined ? null : t("prompts.loot", { item: rankedName(t, near.item) });
+	}
 	let { floor } = engine;
 	if (kind === "stairs-down" && floor > 0) return t("prompts.deeper", { floor: floor + 1 });
 	if (kind === "stairs-up" && floor > 1) return t("prompts.shallower", { floor: floor - 1 });
@@ -51,4 +56,10 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 		return t("prompts.statue", { god: t(`gods.${god}.name`) });
 	}
 	return t(`prompts.${kind}`);
+}
+
+/** The offer to put on at once what the character has just picked up, or null without one. */
+export function wearText(t: I18n["t"], engine: Game): string | null {
+	let item = wearable(engine);
+	return item === null ? null : t("prompts.wear", { item: itemName(t, item) });
 }

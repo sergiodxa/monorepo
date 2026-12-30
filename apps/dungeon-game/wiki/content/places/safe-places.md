@@ -19,7 +19,7 @@ At the entrance of every {{fight.CAMP_EVERY}} floors, unless a city is there. No
 
 If you are whole, leave it for the way back.
 
-Out of the fire of the first camp comes [[The glow]], which gathers your loot.
+Out of the fire of the first camp comes [[The glow]], which gathers small loot for you.
 
 ## Safe zones
 

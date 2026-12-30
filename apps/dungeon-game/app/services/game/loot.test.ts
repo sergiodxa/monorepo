@@ -283,7 +283,7 @@ describe("on the floor", () => {
 		expect(found.get("guard")).toEqual(new Set(["bone", "shield", "short-sword"]));
 	});
 
-	test("a full bag leaves the item there and says so once", () => {
+	test("a full bag leaves the item there, says so, and takes it once there is room", () => {
 		let progress = readyProgress();
 		progress.bag.items = Array.from({ length: BAGS.basic.slots }, (_, i) =>
 			plainShield(`${i}`, "wood"),
@@ -291,14 +291,12 @@ describe("on the floor", () => {
 		let game = below(progress);
 		let item = plainShield("one more", "iron");
 		game.room.fixtures = [{ kind: "loot", x: 160, y: 130, item }];
-		let events = hold(game, {}, 0.5);
+		let events = [...hold(game, { dodge: true }, 0.02), ...hold(game, {}, 0.5)];
 
 		expect(events.filter(({ kind }) => kind === "full")).toHaveLength(1);
 		expect(game.room.fixtures).toHaveLength(1);
 		game.progress.bag.items.pop();
-		hold(game, {}, 0.05);
-		hold(game, { move: { x: 1, y: 0 } }, 0.6);
-		hold(game, { move: { x: -1, y: 0 } }, 0.6);
+		hold(game, { dodge: true }, 0.02);
 		expect(game.progress.bag.items.at(-1)).toEqual(item);
 	});
 
@@ -316,7 +314,7 @@ describe("on the floor", () => {
 		expect(game.room.crystals).toHaveLength(1);
 	});
 
-	test("an item let go stays at the character's feet until they come back over it", () => {
+	test("an item let go stays at the character's feet until they pick it up again", () => {
 		let progress = readyProgress();
 		progress.bag.items = [plainShield("shield", "iron")];
 		let game = below(progress);
@@ -325,12 +323,19 @@ describe("on the floor", () => {
 		expect(game.progress.bag.items).toEqual([]);
 		hold(game, { move: { x: 1, y: 0 } }, 0.6);
 		hold(game, { move: { x: -1, y: 0 } }, 0.6);
+		expect(game.progress.bag.items).toEqual([]);
+		hold(game, { dodge: true }, 0.02);
 
 		expect(game.progress.bag.items.map(({ id }) => id)).toEqual(["shield"]);
 	});
 });
 
 describe("chests", () => {
+	/** The items on the floor of the room. */
+	function lying(game: Game): Item[] {
+		return game.room.fixtures.flatMap(({ item }) => item ?? []);
+	}
+
 	/** A trip with its character in the first room that has a chest, with nobody else there. */
 	function besideChest() {
 		for (let seed = 1; ; seed++) {
@@ -385,7 +390,7 @@ describe("chests", () => {
 			game.progress.coins = 0;
 			game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
 			let events = [...hold(game, { dodge: true }, 0.02), ...hold(game, {}, 0.1)];
-			let found = game.progress.bag.items.splice(0);
+			let found = [...game.progress.bag.items.splice(0), ...lying(game)];
 			let hasPiece = found.some((item) => "rarity" in item);
 			let told = events.find(({ kind }) => kind === "unlocked")!.coins;
 
@@ -413,7 +418,7 @@ describe("chests", () => {
 			game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
 			hold(game, { dodge: true }, 0.02);
 			hold(game, {}, 0.1);
-			found.push(...game.progress.bag.items.splice(0));
+			found.push(...lying(game));
 		}
 		let pieces = found.filter((item) => "rarity" in item);
 		let materials = new Set(pieces.filter(isDurable).map(({ material }) => material));

@@ -16,9 +16,10 @@ import type { GameEvent, Progress } from "~/app/services/game/types";
 
 import { ALLIES } from "~/app/services/game/allies/kinds/index";
 import { BELT_ITEMS, countOf } from "~/app/services/game/belt";
-import { HANDS } from "~/app/services/game/items";
+import { HANDS, isStack } from "~/app/services/game/items";
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { needsChant } from "~/app/services/game/magic/spells";
+import { waitingIn } from "~/app/services/game/pack";
 import { guardHand } from "~/app/services/game/weapons/hands";
 
 import type { Device } from "./input";
@@ -40,6 +41,7 @@ export const LESSONS = [
 	"hold",
 	"aim",
 	"read",
+	"pick",
 ] as const;
 
 /** A control the game teaches. */
@@ -113,6 +115,8 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 			return !weaponsAway && guardHand(progress.gear) !== null;
 		case "read":
 			return hasBookToRead(progress);
+		case "pick":
+			return place === "floor" && game.isCalm && waitingIn(game.room).length > 0;
 		default:
 			return !weaponsAway;
 	}
@@ -161,6 +165,11 @@ export class Teacher {
 		}
 		if (magic.aimed?.isChosen === true || aim.bow.isChosen) this.#learn("hold");
 		if (aim.stick !== null) this.#learn("aim");
+		if (
+			events.some(({ item, kind }) => kind === "looted" && item !== undefined && !isStack(item))
+		) {
+			this.#learn("pick");
+		}
 		if (reading !== null) this.#learn("read");
 		return this.#learned.size > before;
 	}

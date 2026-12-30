@@ -538,7 +538,7 @@ function useBelt(game: Game): void {
 		return;
 	}
 	hero.action = { kind: "recall", time: 0 };
-	game.emit("recalling", hero);
+	game.emit("recalling", hero, { count: game.greatFinds.length });
 }
 
 /** Seconds a dodge lasts: a roll in light armor, or a short step in heavy armor. */
