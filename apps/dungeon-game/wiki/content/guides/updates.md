@@ -7,14 +7,7 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
-## 30 December 2026, the pieces of the dragons
-
-**Changed**
-
-- A dragon of the Abyss leaves a piece of its set for sure the first time you beat it on each of its stairs. When it comes back to the same ones, it leaves another {{percent sets.AGAIN.dragon}} of the time. Before, it was enough to sleep nearby and beat it three times.
-- Tiamat leaves a piece for sure the first time, and {{percent sets.AGAIN.queen}} of the time after that. The pieces you have stay yours. See [[Sets]].
-
-## Loot in your hands
+## 30 December 2026, loot in your hands
 
 **New**
 
@@ -27,6 +20,13 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - Weapons, shields, armor, accessories and grimoires stay on the floor until you pick them up with the button. Walking over them does not take them any more. See [[Finding loot]].
 - Epic and legendary pieces that break stay with you, and do nothing until a smith mends them. See [[Wear and repairs]].
 - [[The glow]] still brings crystals, gems and monster parts, and leaves equipment for you to pick up.
+
+## 30 December 2026, the pieces of the dragons
+
+**Changed**
+
+- A dragon of the Abyss leaves a piece of its set for sure the first time you beat it on each of its stairs. When it comes back to the same ones, it leaves another {{percent sets.AGAIN.dragon}} of the time. Before, it was enough to sleep nearby and beat it three times.
+- Tiamat leaves a piece for sure the first time, and {{percent sets.AGAIN.queen}} of the time after that. The pieces you have stay yours. See [[Sets]].
 
 ## 30 December 2026, every piece with its own drawing
 
