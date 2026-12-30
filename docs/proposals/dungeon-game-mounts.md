@@ -19,6 +19,7 @@ follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section
 - There are several, and each of the others has something different: one is faster, another has more energy, and so on.
 - A rider cannot use the shield.
 - The mount goes into the room of a boss, where it helps to dodge.
+- Some animals may help in a fight. Sergio suggested it, and how is still proposed.
 
 Everything below is proposed.
 
@@ -55,6 +56,45 @@ they gain costs them a little of something else, so the capybara stays a fair ch
 After the capybara, the hare and the armadillo come first: faster and with more energy are the two differences anybody
 notices at once. The boar is the last one, because wild boars are already foes. The cloth on every mount has the colors
 of the character, which tells it apart from anything wild.
+
+### Animals that help in a fight
+
+Some animals fight a little and the rest do not, so this is one more difference between them. The help is the same
+in kind for all of them:
+
+- It only happens while riding, and needs no button.
+- Its hits are weak: a push, a pinch or a small wound. The character still wins the fight.
+- Nothing can hurt the animal, also when it hits.
+- An animal that fights gives up more speed or energy than one that does not.
+- It never wakes a foe who is asleep.
+
+| Animal    | How it helps                                                  |
+| --------- | ------------------------------------------------------------- |
+| Boar      | Its dodge pushes small foes aside                             |
+| Goat      | Its dodge ends in a butt, which stops a foe for a moment      |
+| Badger    | Bites a foe beside it now and then                            |
+| Porcupine | Whoever hits the rider from up close is pricked               |
+| Kangaroo  | Its dodge jumps over foes, and landing pushes those around it |
+
+The measures of balance add one: with the character still, the animal alone never wins a room.
+
+### More animals, not drawn
+
+Ideas to choose from. About eight animals in all is enough for each to be known by name.
+
+| Animal          | What is different                                     | What it costs                                    |
+| --------------- | ----------------------------------------------------- | ------------------------------------------------ |
+| Goat            | Helps in a fight; water, mud and plants never slow it | Runs a little slower                             |
+| Badger          | Helps in a fight; smells hidden things in the room    | Runs slower                                      |
+| Kangaroo        | Helps in a fight; dodges over foes                    | Each dodge spends more                           |
+| Porcupine       | Helps in a fight; pricks                              | Runs slower                                      |
+| Glowing beetle  | Lights further in the dark                            | Foes see it from further away                    |
+| Otter           | Dodges further                                        | Each dodge spends more                           |
+| Rhea            | Starts and turns faster                               | Shorter bar, and long legs                       |
+| Anteater        | Warns of traps and hidden foes                        | Shorter bar                                      |
+| Penguin         | Slides fast on ice                                    | Slow anywhere else                               |
+| Sloth           | Never gets tired                                      | The slowest of all                               |
+| Giant armadillo | Dodges as a ball, safe for longer                     | Its bar comes back later; close to the armadillo |
 
 ## Getting on and off
 
