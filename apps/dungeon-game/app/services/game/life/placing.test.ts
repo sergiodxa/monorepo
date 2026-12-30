@@ -27,7 +27,7 @@ function floorsOf(seed: number, last = 30): { before: Room[]; after: Room[] }[] 
 		let floor = index + 1;
 		let make = () => furnishFloor(seed, progress, floor);
 		let [before, after] = [make(), make()];
-		placeLife(seed, progress, { floor, rooms: after });
+		placeLife(seed, progress, { floor, rooms: after, scarce: [] });
 		return { before, after };
 	});
 }

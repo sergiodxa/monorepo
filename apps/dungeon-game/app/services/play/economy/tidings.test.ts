@@ -89,3 +89,30 @@ describe("an adventurer who follows a boss", () => {
 		expect(linesOf(3, 7)).toEqual([null, null, null]);
 	});
 });
+
+describe("an adventurer who knows of a kind that keeps away", () => {
+	/** What the first adventurer says in their first and last lines of a kind that was hunted a lot. */
+	function heard(species: "wolf" | "bat") {
+		let engine = startGame(1);
+		engine.progress.day = 11;
+		engine.progress.economy.wild.scarce = [{ species, until: 12, isKnown: false }];
+		let tidings = new Tidings({ engine, t: translatorFor("en") } as unknown as Play);
+		return [0, 1, 2].map((line) => {
+			let speech: Speech = { person: "adventurer-1", line };
+			engine.speech = speech;
+			tidings.react([{ kind: "talked", x: 0, y: 0 }]);
+			return tidings.lineFor(speech);
+		});
+	}
+
+	test("tells of it first, with what it ate, and again in the last line", () => {
+		let [first, second, third] = heard("wolf");
+		expect(first).toMatch(/wolves.*goblins/);
+		expect(second).toBeNull();
+		expect(third).toBe(first);
+	});
+
+	test("names no food of one that hunts nobody", () => {
+		expect(heard("bat")[0]).toContain("so many bats");
+	});
+});

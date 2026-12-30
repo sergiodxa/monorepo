@@ -6,7 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRandom } from "@sdxc/random";
+
 import type { CandidateId } from "../guildmates/stories";
+
+import { multiplying, passWildDay } from "../life/wild";
 
 import type { Payday, PaymentNews } from "./bank";
 import type { Dungeon } from "./outbreaks";
@@ -41,8 +45,15 @@ export function passDay<A extends Account>(
 	let ready = ARTISANS.filter(
 		(artisan) => paid.account.economy.artisans[artisan].order?.ready === account.day,
 	);
-	let { begun, stirrings } = stirToday(paid.account, morning);
-	let sent = sendLetters(withEconomy(paid.account, { stirrings }), begun, morning.absent);
+	let { missing, wild } = passWildDay(paid.account);
+	let random = createRandom(morning.seed).derive(`wild-${account.day}`);
+	let multiplied = multiplying(paid.account, missing, random);
+	let { begun, stirrings } = stirToday(paid.account, { ...morning, multiplied });
+	let isForced = begun.some(
+		({ kind, species }) => kind === "outbreak" && multiplied.includes(species),
+	);
+	if (isForced) wild.forced = account.day;
+	let sent = sendLetters(withEconomy(paid.account, { stirrings, wild }), begun, morning.absent);
 	return {
 		account: sent.account,
 		news: [

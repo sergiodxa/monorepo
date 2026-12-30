@@ -29,15 +29,16 @@ import { findSpot, hasSpots, maskOf, SAFE_GROUND } from "../world/groups";
 
 import type { Pastime } from "./state";
 
-import { HUNT, LIFE } from "./balance";
+import { HUNT, LIFE, WILD } from "./balance";
 import { eats, foodOf } from "./chains";
 import { habitsOf } from "./habits";
+import { standInFor } from "./wild";
 
 /** The rooms where somebody may be asleep or busy. */
 const CALM: ReadonlySet<RoomKind | undefined> = new Set<RoomKind>(["combat", "hazard"]);
 
 /** The rooms where those who eat each other are found at it. */
-const WILD: ReadonlySet<RoomKind | undefined> = new Set<RoomKind>([
+const HUNTED: ReadonlySet<RoomKind | undefined> = new Set<RoomKind>([
 	"combat",
 	"hazard",
 	"nest",
@@ -89,6 +90,19 @@ export function beginHunts(foes: ReadonlyArray<Foe>): boolean {
 	return hunters.length > 0;
 }
 
+/** Puts a foe in a room, on the ground its kind likes and away from whoever is there. */
+function add(
+	room: Room,
+	id: number,
+	{ floor, random, species }: { floor: number; random: SeededRandom; species: FoeSpecies },
+): void {
+	let ground = room.world!.ground;
+	let home = maskOf(room.tiles, ground, habitatOf(species));
+	let free = hasSpots(home) ? home : maskOf(room.tiles, ground, SAFE_GROUND);
+	let spot = findSpot(free, [...room.foes, ...room.fixtures], random);
+	room.foes.push(createFoe(id, species, spot, { floor }));
+}
+
 /** Has the food of a hunter in its room, in the place of the others of its own kind or beside one that is alone. */
 function bringFood(
 	room: Room,
@@ -103,13 +117,29 @@ function bringFood(
 		others.length > 0
 			? others.map(({ id }) => id)
 			: [Math.max(...room.foes.map(({ id }) => id)) + 1];
-	let ground = room.world!.ground;
-	let home = maskOf(room.tiles, ground, habitatOf(species));
-	let free = hasSpots(home) ? home : maskOf(room.tiles, ground, SAFE_GROUND);
 	room.foes = [hunter];
-	for (let id of ids) {
-		let spot = findSpot(free, [...room.foes, ...room.fixtures], random);
-		room.foes.push(createFoe(id, species, spot, { floor }));
+	for (let id of ids) add(room, id, { floor, random, species });
+}
+
+/** Has the other half of a room take the place of the kinds that keep away, so nobody finds it emptier. */
+function thin(
+	room: Room,
+	{ floor, known, random, scarce }: Parameters<typeof standInFor>[1],
+): void {
+	let gone = room.foes.filter(
+		({ species }) => scarce.includes(species) && random.bool(WILD.missing),
+	);
+	if (gone.length === 0) return;
+	let [{ species }] = gone as [Foe];
+	let other = standInFor(species, { floor, known, random, scarce });
+	if (other === null) return;
+	let next = Math.max(...room.foes.map(({ id }) => id)) + 1;
+	room.foes = room.foes.filter((one) => !gone.includes(one));
+	for (let { id } of gone) add(room, id, { floor, random, species: other });
+	let { more, most } = WILD.group;
+	if (!eats(species, other)) return;
+	for (let extra = 0; extra < more && room.foes.length < most; extra++) {
+		add(room, next + extra, { floor, random, species: other });
 	}
 }
 
@@ -186,12 +216,16 @@ function settle(room: Room, random: SeededRandom): void {
 
 /**
  * Has some rooms of a new floor live on their own. Floors with an outbreak or a king, rooms with somebody who has a
- * name, a mission or a rank, and everybody in them, wait as they always did.
+ * name, a mission or a rank, and everybody in them, wait as they always did. The kinds in `scarce` keep away.
  */
 export function placeLife(
 	seed: number,
 	progress: Progress,
-	{ floor, rooms }: { floor: number; rooms: ReadonlyArray<Room> },
+	{
+		floor,
+		rooms,
+		scarce,
+	}: { floor: number; rooms: ReadonlyArray<Room>; scarce: ReadonlyArray<FoeSpecies> },
 ): void {
 	let { day, economy } = progress;
 	if (outbreakOn(economy, floor) !== null || takenOn(economy, floor) !== null) return;
@@ -199,8 +233,11 @@ export function placeLife(
 	let stream = createRandom(seed).derive(`life-${floor}-${day}`);
 	for (let room of rooms) {
 		let kind = room.world?.kind;
-		if (room.foes.length === 0 || !WILD.has(kind) || !room.foes.every(isCommon)) continue;
+		if (room.foes.length === 0 || !HUNTED.has(kind) || !room.foes.every(isCommon)) continue;
 		let random = stream.derive(`room-${room.id}`);
+		if (CALM.has(kind)) {
+			thin(room, { floor, known, random: stream.derive(`thin-${room.id}`), scarce });
+		}
 		if (kind === "combat") {
 			let [first] = room.foes;
 			let isOneKind = room.foes.every(({ species }) => species === first!.species);

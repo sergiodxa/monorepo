@@ -17,6 +17,7 @@ A whole floor fills with a single kind of enemy, in larger groups than usual, up
 - If you clear the whole floor, it is over. That includes its champion, if it has one. The [[enemies/guardian|guardian]] that comes after does not start it again.
 - One begins {{percent economy.STIRRINGS.outbreak.begins}} of the days, and there are never more than {{economy.STIRRINGS.atOnce}} at once.
 - Champions and quiet rooms stay as they are.
+- Hunting one kind a lot can bring one of what it ate: see [[How enemies live]].
 
 Since you know who is waiting, prepare for that enemy alone: read its page and take the weapon it hates. It is also the best way to gather one kind of part: see [[Monster parts]].
 

@@ -19,6 +19,7 @@ import * as economy from "~/app/services/game/economy/balance";
 import * as growth from "~/app/services/game/growth/balance";
 import * as hordes from "~/app/services/game/hordes/balance";
 import * as kings from "~/app/services/game/kings/balance";
+import * as life from "~/app/services/game/life/balance";
 import * as lords from "~/app/services/game/lords/balance";
 import * as magic from "~/app/services/game/magic/balance";
 import { SHAPES } from "~/app/services/game/magic/branches/index";
@@ -53,6 +54,7 @@ const NUMBERS = {
 	allies: { ...company, ALLIES },
 	bestiary: BESTIARY,
 	companions,
+	life,
 	rivals: RIVALS,
 	veterans: VETERANS,
 	requests,

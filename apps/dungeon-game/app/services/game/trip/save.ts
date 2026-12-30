@@ -89,6 +89,8 @@ export interface SavedFloor {
 	isQuiet?: boolean | undefined;
 	/** Whether its foes sleep, hunt and keep themselves busy; missing for a floor walked before they did. */
 	isLively?: boolean | undefined;
+	/** The kinds that kept away from it, if any did. */
+	scarce?: FoeSpecies[] | undefined;
 	rooms: RoomChanges[];
 }
 
@@ -260,7 +262,14 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		elapsed: AMOUNT,
 		memory: MEMORY,
 		floors: s.array(
-			s.object({ floor: WHOLE, day: WHOLE, isQuiet: FLAG, isLively: FLAG, rooms: s.array(room) }),
+			s.object({
+				floor: WHOLE,
+				day: WHOLE,
+				isQuiet: FLAG,
+				isLively: FLAG,
+				scarce: s.optional(s.array(s.enum_(SPECIES))),
+				rooms: s.array(room),
+			}),
 		),
 		allies: s.optional(s.array(ALLY)),
 		companions: s.optional(s.array(COMPANION)),

@@ -1190,6 +1190,11 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   It lasts about ten seconds and leaves one winner, out of breath and with its armor worn.
 - Whoever steps into a hunt is noticed by both sides, though each pays them less attention than usual. What falls to a
   hunter leaves no experience, crystals or loot and counts for no job, so waiting is safer and pays less.
+- When thirty of a kind of some chain fall within a day or two, the rest keep away for three days. Half of them are missing
+  from the ordinary rooms, and what they ate comes in their place, one more to a room; a kind that eats nobody gives way to
+  the one of the floor most like it. No room has fewer foes, and a kind the character has a job for never keeps away.
+- That can bring an outbreak of what they ate, once every ten days at most and within the usual limit of two. It is an
+  ordinary one, with its warning and its job. An adventurer in the town tells of it, and it ends by itself.
 - Each stratum has its own species, plus stronger versions with another color and size. Those of the
   caves:
 

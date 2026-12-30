@@ -38,6 +38,8 @@ export interface Dungeon {
 	isAnywhere?: boolean;
 	/** The job the character has accepted, or null; an outbreak it is against waits for its last day. */
 	job?: Pick<Job, "id" | "due"> | null;
+	/** What has multiplied enough to fill a floor today, if there is one where it lives. */
+	multiplied?: ReadonlyArray<FoeSpecies>;
 }
 
 /** The floors where something can stir: every one but a floor city and its boss's. */
@@ -72,7 +74,15 @@ function endsToday(
 /** Passes a day: what is over fades, and something new may begin, away from the floor of a wanderer or of a king. */
 export function stirToday(
 	account: Account,
-	{ isAnywhere = false, job = null, kingsAt = () => [], seed, speciesAt, unrest = 1 }: Dungeon,
+	{
+		isAnywhere = false,
+		job = null,
+		kingsAt = () => [],
+		multiplied = [],
+		seed,
+		speciesAt,
+		unrest = 1,
+	}: Dungeon,
 ): { stirrings: Stirring[]; begun: Stirring[] } {
 	let { day, deepest } = account;
 	let stream = createRandom(seed).derive(`stirrings-${day}`);
@@ -87,15 +97,18 @@ export function stirToday(
 	for (let kind of ["outbreak", "rare"] as const) {
 		let random = stream.derive(kind);
 		let chance = STIRRINGS[kind].begins * (kind === "outbreak" ? unrest : 1);
-		if (!random.bool(Math.min(1, chance))) continue;
+		let isByChance = random.bool(Math.min(1, chance));
 		let near = floorsNear(deepest, isAnywhere && kind === "outbreak");
 		let going = left.filter((one) => one.kind === kind && near.includes(one.floor));
 		let free = near.filter((floor) => {
 			return !calm.includes(floor) && going.every((one) => one.floor !== floor);
 		});
+		let fed = (floor: number) => speciesAt(floor).filter((one) => multiplied.includes(one));
+		let crowded = kind === "outbreak" ? free.filter((floor) => fed(floor).length > 0) : [];
+		if (!isByChance && crowded.length === 0) continue;
 		if (going.length >= STIRRINGS.atOnce || free.length === 0) continue;
-		let floor = random.pick(free);
-		let species = random.pick(speciesAt(floor));
+		let floor = random.pick(crowded.length > 0 ? crowded : free);
+		let species = random.pick(crowded.length > 0 ? fed(floor) : speciesAt(floor));
 		let id = `${kind}-${day}`;
 		begun.push({ id, kind, floor, species, since: day, isKnown: false, isPosted: false });
 	}

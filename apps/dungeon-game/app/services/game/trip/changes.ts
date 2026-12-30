@@ -10,7 +10,7 @@ import { isFailure, wrap } from "@sdxc/result";
 
 import type { Game } from "../engine";
 import type { Trip } from "../growth/types";
-import type { Foe, Progress, Room, Vector } from "../types";
+import type { FoeSpecies, Foe, Progress, Room, Vector } from "../types";
 
 import { describeAllies } from "../allies/company";
 import { companionsOf, describeCompanions } from "../companions/company";
@@ -48,6 +48,8 @@ export interface WalkedFloor {
 	rooms: Room[];
 	/** Whether its foes sleep, hunt and keep themselves busy; not on one walked before they did. */
 	isLively: boolean;
+	/** The kinds that kept away from it. */
+	scarce: ReadonlyArray<FoeSpecies>;
 }
 
 /** Seconds a crystal has already lain on the floor when its trip goes on, past its fall. */
@@ -56,7 +58,7 @@ const LAIN = 1;
 /** A floor as the trip would find it if nothing had happened there, with the mission as far as it has gone. */
 function newFloor(
 	{ memory, progress, seed }: { memory: Trip; progress: Progress; seed: number },
-	{ day, floor, isLively }: Pick<SavedFloor, "day" | "floor" | "isLively">,
+	{ day, floor, isLively, scarce = [] }: Pick<SavedFloor, "day" | "floor" | "isLively" | "scarce">,
 ): Room[] {
 	let rooms = furnishFloor(seed, { ...progress, day }, floor);
 	placeMission(seed, progress, { floor, rooms }, memory.attempt?.escapes);
@@ -66,7 +68,7 @@ function newFloor(
 	placeVeteran(seed, progress, { floor, rooms });
 	placeMimic(seed, { ...progress, day }, { floor, rooms });
 	placeGolden(seed, { ...progress, day }, { floor, rooms });
-	if (isLively === true) placeLife(seed, { ...progress, day }, { floor, rooms });
+	if (isLively === true) placeLife(seed, { ...progress, day }, { floor, rooms, scarce });
 	return rooms;
 }
 
@@ -317,8 +319,11 @@ export function describeTrip(
 	let { carried, current, floor, hero, progress, seed, shards, trip: memory } = game;
 	let { burning, facing, poisoned, slowed, stamina, tireless = 0, venom, wounds } = hero;
 	let at: Vector & { room: number } = { room: current, x: hero.x, y: hero.y };
-	let floors = [...walked].map(([number, { day, isLively, rooms }]): SavedFloor => {
-		let fresh = newFloor({ memory, progress, seed }, { day, floor: number, isLively });
+	let floors = [...walked].map(([number, { day, isLively, rooms, scarce }]): SavedFloor => {
+		let fresh = newFloor(
+			{ memory, progress, seed },
+			{ day, floor: number, isLively, scarce: [...scarce] },
+		);
 		if (number === floor && !fits(fresh[current]!, hero)) at = arrivalOn(fresh, "above");
 		let isQuiet = isOutbreakHere(fresh) && !isOutbreakHere(rooms);
 		let changed = rooms.flatMap((room, id) => describeRoom(room, fresh[id]!) ?? []);
@@ -327,6 +332,7 @@ export function describeTrip(
 			day,
 			...(isQuiet ? { isQuiet } : {}),
 			...(isLively ? { isLively } : {}),
+			...(scarce.length > 0 ? { scarce: [...scarce] } : {}),
 			rooms: changed,
 		};
 	});
@@ -372,7 +378,12 @@ function build(
 			change(rooms[changes.id]!, changes, { floor, progress, seed });
 		}
 		for (let one of rooms) settleLife(one);
-		walked.set(floor, { day, rooms, isLively: saved.isLively === true });
+		walked.set(floor, {
+			day,
+			rooms,
+			isLively: saved.isLively === true,
+			scarce: saved.scarce ?? [],
+		});
 	}
 	let around = walked.get(here)?.rooms[room];
 	if (

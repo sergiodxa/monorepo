@@ -17,6 +17,7 @@ Un piso entero se llena de un solo tipo de enemigo, en grupos más grandes que l
 - Si limpiás todo el piso, se termina. Eso incluye a su campeón, si tiene. El [[enemies/guardian|guardián]] que viene después no lo empieza de nuevo.
 - Empieza uno el {{percent economy.STIRRINGS.outbreak.begins}} de los días, y nunca hay más de {{economy.STIRRINGS.atOnce}} a la vez.
 - Los campeones y las salas tranquilas siguen como estaban.
+- Cazar mucho de una especie puede traer un brote de lo que comía: mirá [[Cómo viven los enemigos]].
 
 Como ya sabés quién te espera, preparate solo para ese enemigo: leé su página y llevá el arma que peor le cae. También es la mejor manera de juntar un tipo de parte: mirá [[Partes de monstruo]].
 

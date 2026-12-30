@@ -8,18 +8,27 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { DayNews } from "~/app/services/game/economy/day";
-import type { AdventurerId, Letter, Stirring } from "~/app/services/game/economy/state";
+import type { AdventurerId, Letter, Scarcity, Stirring } from "~/app/services/game/economy/state";
 import type { GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { Return } from "~/app/services/game/foes/fury";
 import type { Speech } from "~/app/services/game/types";
 
 import { LOAN } from "~/app/services/game/economy/balance";
+import { foodOf } from "~/app/services/game/life/chains";
 
 import { itemName } from "../items";
 
 /** What an adventurer says about something stirring on a floor: a wanderer's only day, or never how long the rest will last. */
 export function newsText(t: I18n["t"], { floor, kind, since, species }: Stirring): string {
 	return t(`economy.news.${kind}`, { day: since, floor, ...wordsOf(t, species) });
+}
+
+/** What an adventurer says of a kind the character hunted so much that the rest keeps away, and of what it ate. */
+export function scarcityText(t: I18n["t"], { species }: Scarcity): string {
+	let [food] = foodOf(species);
+	let { many } = wordsOf(t, species);
+	if (food === undefined) return t("economy.scarce.alone", { many });
+	return t("economy.scarce.fed", { many, food: wordsOf(t, food).many });
 }
 
 /** What an adventurer says of a boss that is back, which tells how it fights from half of its life on. */

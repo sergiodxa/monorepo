@@ -115,6 +115,21 @@ const LETTER = s.object({
 	isRead: s.boolean(),
 });
 
+const SCARCITY = s.object({
+	species: FOE,
+	/** The last day it keeps away. */
+	until: s.number(),
+	isKnown: s.boolean(),
+});
+
+const WILD = s.object({
+	/** How many of each kind fell lately. */
+	hunted: s.array(s.object({ species: FOE, count: s.number() })),
+	scarce: s.array(SCARCITY),
+	/** The day the food of a kind that keeps away last filled a floor; 0 before it ever has. */
+	forced: s.number(),
+});
+
 /** What the economy saves. A save from before it gets {@link newEconomy} whole. */
 export const ECONOMY = s.object({
 	savings: s.number(),
@@ -128,10 +143,15 @@ export const ECONOMY = s.object({
 	letters: s.array(LETTER),
 	/** The day the last king that took a floor fell; 0 before any has. */
 	freed: s.defaulted(s.number(), () => 0),
+	/** What the character hunted a lot, and who keeps away because of it. */
+	wild: s.defaulted(WILD, newWild),
 });
 
 /** The money, the home and the news of a playthrough. */
 export type EconomyProgress = s.InferOutput<typeof ECONOMY>;
+
+/** A kind of foe that keeps away for some days, after too many of it fell. */
+export type Scarcity = s.InferOutput<typeof SCARCITY>;
 
 /** What an artisan is asked for; `material` is null for an accessory, and `properties` includes the chosen. */
 export type CommissionRequest = s.InferOutput<typeof REQUEST>;
@@ -151,6 +171,11 @@ export type Stirring = s.InferOutput<typeof STIRRING>;
 /** A warning sent to the character's home. */
 export type Letter = s.InferOutput<typeof LETTER>;
 
+/** The wild life of a dungeon where nobody has hunted yet. */
+function newWild(): s.InferOutput<typeof WILD> {
+	return { hunted: [], scarce: [], forced: 0 };
+}
+
 /** The economy of a new playthrough, and of one saved before there was any. */
 export function newEconomy(): EconomyProgress {
 	return {
@@ -168,6 +193,7 @@ export function newEconomy(): EconomyProgress {
 		stirrings: [],
 		letters: [],
 		freed: 0,
+		wild: newWild(),
 	};
 }
 

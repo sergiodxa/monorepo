@@ -54,3 +54,18 @@ export const HUNT = {
 	winded: 22,
 	meal: 40,
 } as const;
+
+/** What hunting one kind a lot does to it. Times are in days. */
+export const WILD = {
+	/** How many of a kind have to fall for the rest to keep away, and the share of the count each night leaves. */
+	many: 30,
+	keeps: 0.5,
+	/** How long they keep away. */
+	lasts: 3,
+	/** The share of them that is missing, and how many more of their food come together, up to some. */
+	missing: 0.5,
+	group: { more: 1, most: 4 },
+	/** The chance that their food fills a floor, and the least from one time to the next. */
+	forces: 0.6,
+	rests: 10,
+} as const;

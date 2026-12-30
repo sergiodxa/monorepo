@@ -348,6 +348,11 @@ export default {
 		wanderer:
 			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si la vencés, te quedás con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si lo vencés, te quedás con una buena pieza de equipo y un cristal grande.}}",
 	},
+	/** What an adventurer says of a kind that keeps away, after the character hunted a lot of it. */
+	scarce: {
+		alone: "Con tanta caza, casi no se ven {$many}. Dales unos días y van a volver.",
+		fed: "Con tanta caza, casi no se ven {$many}. Ahora hay {$food} por todos lados, porque nadie se los come. No va a durar mucho.",
+	},
 	/** What an adventurer says as they bring back something of a lost bag. */
 	returned: {
 		"adventurer-1": "Esto estaba a la venta y te lo vi mil veces: {$item}. Tomá. No me debés nada.",

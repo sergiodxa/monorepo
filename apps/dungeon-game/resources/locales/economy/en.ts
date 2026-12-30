@@ -346,6 +346,12 @@ export default {
 		wanderer:
 			"The {$one} will be on floor {$floor} on day {$day}, and only that day. Beat it and you keep a good piece of equipment and a large crystal.",
 	},
+	/** What an adventurer says of a kind that keeps away, after the character hunted a lot of it. */
+	scarce: {
+		alone:
+			"You hunted so many {$many} that the rest keep out of sight. Give it a few days and they'll be back.",
+		fed: "I hardly see any {$many} since you hunted so many. Now there are {$food} everywhere, with nobody to eat them. It won't last long.",
+	},
 	/** What an adventurer says as they bring back something of a lost bag. */
 	returned: {
 		"adventurer-1":

@@ -44,6 +44,15 @@ Un cazador también come lo que come su comida: un lobo va detrás de los murci�
 
 Los que trabajan juntos nunca se comen entre ellos, y los muertos, las máquinas y los limos quedan afuera.
 
+## Cuando cazás mucho de una especie
+
+Si caen más o menos {{life.WILD.many}} de una especie de la tabla en uno o dos días, los demás se alejan por {{life.WILD.lasts}} días.
+
+- Hay menos en las salas. Ninguna queda más vacía: en su lugar aparece lo que comían, y en grupos más grandes, u otro enemigo del piso.
+- Sin nadie que la coma, su comida puede llenar un piso entero. Es un brote como cualquier otro, con su aviso y su encargo en el Gremio, y nunca más seguido que una vez cada {{life.WILD.rests}} días. Mirá [[Brotes]].
+- Uno de los aventureros del pueblo te lo cuenta.
+- Se termina solo. Si tenés un encargo para cazar a esa especie, te espera como siempre.
+
 ## Para qué sirve
 
 Una sala dormida es el mejor lugar para los [[Ataques por sorpresa]]: caminá, nunca corras, y empezá con tu golpe más fuerte.

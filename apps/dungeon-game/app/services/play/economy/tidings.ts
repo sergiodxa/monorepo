@@ -19,6 +19,7 @@ import { blessingsToday, takeBlessing } from "~/app/services/game/economy/home";
 import { ADVENTURERS } from "~/app/services/game/economy/state";
 import { returnKnownBy } from "~/app/services/game/foes/fury";
 import { awayToday, calendarOf } from "~/app/services/game/guildmates/whereabouts";
+import { hearScarcity, scarcityFrom } from "~/app/services/game/life/wild";
 import { rivalKnownBy } from "~/app/services/game/rivals/rivals";
 import { HINT_EVERY, NEWS_LINES } from "~/app/services/game/talk";
 import { trophyHintedBy } from "~/app/services/game/trophies";
@@ -29,7 +30,7 @@ import { tellingText } from "../hearsay-words";
 import { gossipText } from "../rivals";
 
 import { carry } from "./dealing";
-import { bossText, letterText, newsText, returnedText, trophyText } from "./news";
+import { bossText, letterText, newsText, returnedText, scarcityText, trophyText } from "./news";
 
 /** The news of one page. */
 export class Tidings {
@@ -145,6 +146,13 @@ export class Tidings {
 				: null;
 		if (hinted !== null) {
 			this.#told = { person, line, tell: (t) => trophyText(t, hinted) };
+			return;
+		}
+		let scarcity = scarcityFrom(patron.economy, adventurer, away);
+		let isFresh = scarcity?.isKnown === false && stirring?.isKnown !== false;
+		if (scarcity !== null && (isFresh || (stirring === undefined && line === NEWS_LINES.last))) {
+			this.#told = { person, line, tell: (t) => scarcityText(t, scarcity) };
+			patron.economy = hearScarcity(patron.economy, scarcity);
 			return;
 		}
 		if (stirring === undefined || (stirring.isKnown && line !== NEWS_LINES.last)) return;

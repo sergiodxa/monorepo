@@ -23,6 +23,7 @@ import { isGuildmate } from "./guildmates/cast";
 import { absentNews, fateOf, hearWord, wordFrom } from "./guildmates/lost";
 import { CHAPTERS, hearChapter, nextChapter } from "./guildmates/stories";
 import { awayToday, calendarOf } from "./guildmates/whereabouts";
+import { scarcityFrom } from "./life/wild";
 import { speakOfRequest } from "./requests/talking";
 import { rivalKnownBy } from "./rivals/rivals";
 import { trophyHintedBy } from "./trophies";
@@ -48,8 +49,9 @@ export type Spoken = Map<PersonId, number>;
 function hasNews({ progress, seed }: Game, id: PersonId): boolean {
 	let friend = ADVENTURERS.find((one) => one === id);
 	if (friend === undefined) return false;
-	let [first] = newsFrom(progress.economy, friend, awayToday(calendarOf(seed, progress)));
-	return first?.isKnown === false;
+	let away = awayToday(calendarOf(seed, progress));
+	let [first] = newsFrom(progress.economy, friend, away);
+	return (first ?? scarcityFrom(progress.economy, friend, away))?.isKnown === false;
 }
 
 /** Whether a line gives way to news today, which nothing told of the bestiary takes the place of. */
@@ -62,6 +64,7 @@ function isForNews({ progress, seed }: Game, id: PersonId, line: number): boolea
 	if (line !== NEWS_LINES.last) return false;
 	let isHint = progress.day % HINT_EVERY === 0;
 	if (isHint && trophyHintedBy(friend, seed, progress, away) !== null) return true;
+	if (scarcityFrom(progress.economy, friend, away) !== null) return true;
 	return newsFrom(progress.economy, friend, away).length > 0;
 }
 

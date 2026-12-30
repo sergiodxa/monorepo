@@ -44,6 +44,15 @@ A hunter also eats what its food eats: a wolf goes after bats too. Dragons are t
 
 Those who work together never eat each other, and the dead, the machines and the slimes are out of it.
 
+## When you hunt one kind a lot
+
+If about {{life.WILD.many}} of a kind in the table above fall within a day or two, the rest keep away for {{life.WILD.lasts}} days.
+
+- Fewer of them wait in the rooms. No room is emptier for it: what they ate takes their place, and in larger groups, or another enemy of the floor does.
+- With nobody to eat it, their food can fill a whole floor. That is an [[Outbreaks|outbreak]] like any other, with its warning and its job at the Guild, and never more often than once every {{life.WILD.rests}} days.
+- One of the adventurers in town tells you about it.
+- It ends by itself. If you have a job to hunt that kind, it waits for you as always.
+
 ## What it is good for
 
 A room asleep is the best place for [[Surprise attacks]]: walk, never run, and open with your strongest hit.
