@@ -116,6 +116,13 @@ Prices are the same.
 - Neighbors notice how you win against a boss or an enemy with a name: without a wound, by a hair, with help or very fast.
 
 ## 30 December 2026, refuges of their own
+## 30 December 2026, hordes in other places
+
+**Changed**
+
+- The hall where a horde waits is no longer always under the [[Safe places|safe zone]]. It can open from almost any room of the floor, above, below or on either side, and the map shows it as soon as you reach the room beside it. The way down still never goes through it. See [[Rooms and traps]].
+
+In a game you had already begun, the floors you had reached keep their hall where it was.
 
 ## 30 December 2026, rooms of every shape
 

@@ -20,7 +20,7 @@ No todas las salas son iguales. Hay redondas, largas y angostas, en cruz, doblad
 - En una sala angosta te alcanzan pocos enemigos a la vez, y en una grande pueden venir de todos lados.
 - En una sala grande hay más enemigos que en las otras.
 - Las salas de un piso conservan su forma toda la partida.
-- En una partida empezada antes de la actualización del 30 de diciembre de 2026, los pisos a los que ya habías llegado conservan las salas rectangulares que tenían. Los más profundos tienen las formas nuevas.
+- En una partida empezada antes de la actualización del 30 de diciembre de 2026, los pisos a los que ya habías llegado conservan las salas rectangulares que tenían, y su salón debajo de la zona segura. Los más profundos tienen las formas y los lugares nuevos.
 
 ## Salas con trampas
 
@@ -55,7 +55,7 @@ Desde el piso {{world.ROOMS.shut.from}}, el {{percent world.ROOMS.shut.chance}} 
 
 ## Salones
 
-Debajo de cada [[Lugares seguros|zona segura]], por la puerta de la pared de adelante, hay un salón: una sala tan grande como cuatro de las otras. La vista te sigue mientras lo recorrés, las antorchas de sus paredes te dejan ver lejos, y el mapa lo muestra cuatro veces más grande. El camino para bajar nunca pasa por ahí, así que entrás solo si querés.
+Cada piso con una [[Lugares seguros|zona segura]] tiene un salón: una sala tan grande como cuatro de las otras, detrás de una puerta que solo lleva ahí. Puede abrirse desde casi cualquier sala del piso, por cualquiera de sus cuatro lados, y de vez en cuando desde la zona segura misma. La vista te sigue mientras lo recorrés, las antorchas de sus paredes te dejan ver lejos, y el mapa lo muestra cuatro veces más grande apenas llegás a la sala de al lado. El camino para bajar nunca pasa por ahí, así que entrás solo si querés.
 
 Adentro espera una horda. Cuando entrás, el suelo se abre en muchos lugares a la vez y de los pozos salen enemigos: {{hordes.HORDE.most}} al mismo tiempo, y {{hordes.HORDE.total.least}} o más en total.
 

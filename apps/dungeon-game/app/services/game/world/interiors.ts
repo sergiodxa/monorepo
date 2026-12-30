@@ -340,8 +340,8 @@ export const DRIFTS: ReadonlyArray<ReadonlyArray<string>> = [
 ];
 
 /**
- * The upper left quarter of each hall, 19 by 10 tiles, which the other three mirror. The door of a hall is over
- * the ninth and tenth tiles of one of its upper quarters, so nothing stands there.
+ * The upper left quarter of each hall, 19 by 10 tiles, which the other three mirror. The door of a hall opens
+ * in the middle of any wall of one of its quarters, so nothing stands along them.
  */
 export const HALLS: ReadonlyArray<ReadonlyArray<string>> = [
 	[

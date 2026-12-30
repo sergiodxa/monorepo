@@ -19,6 +19,7 @@ import { furnishFloor } from "../floors";
 import { statsOf } from "../foes/state";
 import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
+import { doorAt, SIDES, STEPS } from "../world/geometry";
 import { hasSafeZone } from "../world/strata";
 
 import { CROWD, HORDE, PRESSING } from "./balance";
@@ -171,9 +172,11 @@ describe("a horde", () => {
 		wait(game, 1);
 		let left = leftOf(game.room);
 		let hall = game.room;
-		Object.assign(game.hero, { x: hall.tiles[0]!.indexOf(".") * 16 + 16, y: 30 });
-		for (let i = 0; i < 200 && isHall(game.room); i++)
-			game.step({ ...NO_CONTROLS, move: { x: 0, y: -1 } });
+		let [side] = SIDES.filter((one) => hall.doors[one] !== undefined);
+		let move = STEPS[side!];
+		let { x, y } = doorAt(hall, side!);
+		Object.assign(game.hero, { x: x - move.x * 8, y: y - move.y * 8 + (move.y === 0 ? 4 : 0) });
+		for (let i = 0; i < 200 && isHall(game.room); i++) game.step({ ...NO_CONTROLS, move });
 		expect(isHall(game.room)).toBe(false);
 		expect(hall.foes).toHaveLength(0);
 		expect(hall.horde).toMatchObject({ left, arrivals: [], hasBegun: true });

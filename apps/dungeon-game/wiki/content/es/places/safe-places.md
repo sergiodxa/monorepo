@@ -33,7 +33,7 @@ Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que 
 
 Cada estrato arma sus zonas seguras a su manera, con algunos servicios contra la pared del fondo y el resto adelante. Los de adelante pueden estar de un lado o del otro, y eso cambia de un piso a otro. La escalera, el pasadizo y las puertas están siempre en el mismo lugar, y el camino entre ellos siempre está libre. Si ya abriste el pasadizo del piso, su boca está a la derecha de la pared del fondo, como en todos los demás pisos. Las antorchas, los faroles y los fuegos iluminan toda la sala, así que la ves entera desde la puerta, sin importar lo que el estrato o tus habilidades le hagan a tu luz.
 
-La puerta de la pared de adelante lleva a un [[Salas y trampas|salón]], la sala más grande del piso.
+En algún lugar del mismo piso hay un [[Salas y trampas|salón]], su sala más grande. Si la zona segura tiene una puerta en la pared de adelante, lleva ahí.
 
 Comprar y reparar cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Por lo que vendés te pagan lo mismo, así que acá podés vaciar una bolsa llena. El puesto también compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga [[El Gremio]].
 

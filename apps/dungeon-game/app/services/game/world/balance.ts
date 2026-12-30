@@ -74,6 +74,7 @@ export const ROOMS = {
 	champion: { from: 5, chance: 0.5 },
 	shut: { from: 3, chance: 0.2 },
 	chest: { chance: 0.6 },
+	hall: { underSafe: 0.1 },
 } as const;
 
 /** The days a boss stays away after falling, and the most minions that wait with it. */

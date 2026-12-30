@@ -25,7 +25,7 @@ import { placeHorde } from "./hordes/horde";
 import { addSanctuary, darkenCircle } from "./lords/sanctuaries";
 import { stir } from "./stirring";
 import { addLair, darkenLair } from "./tiamat/lair";
-import { addHall } from "./world/halls";
+import { addHall, hangsBelow } from "./world/halls";
 
 /** What names a room among the ones already searched or opened today. */
 export function keyOf(floor: number, room: number): string {
@@ -34,7 +34,8 @@ export function keyOf(floor: number, room: number): string {
 
 /**
  * The rooms of a floor with their foes, before anything the character did there. It changes nothing of the
- * playthrough, so a floor may be looked at before anybody walks it.
+ * playthrough, so a floor may be looked at before anybody walks it. A sanctuary has few walls to open in, so it
+ * chooses before a hall that can hang from many.
  */
 export function bareFloor(seed: number, { day, world }: Progress, floor: number): Room[] {
 	let guard = guardOf(seed, floor, world);
@@ -47,8 +48,10 @@ export function bareFloor(seed: number, { day, world }: Progress, floor: number)
 		let strength = { floor, strong: boss.variant, isFurious };
 		room.foes.push(createFoe(room.foes.length + 1, guard, boss, strength));
 	}
-	addHall(seed, floor, rooms);
+	let isKnown = hangsBelow(world, floor);
+	if (isKnown) addHall(seed, { floor, world }, rooms);
 	addSanctuary(seed, { floor, world }, rooms);
+	if (!isKnown) addHall(seed, { floor, world }, rooms);
 	addLair(seed, { floor, world }, rooms);
 	return rooms;
 }

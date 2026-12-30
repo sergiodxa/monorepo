@@ -1909,8 +1909,12 @@ the outside comes to the town: travelers, caravans and letters with requests tha
   wait longer between attacks on the first floors.
 - A room of today holds 100 foes at 60 frames a second on a computer, but past 30 the character cannot be seen
   among them. An iPad has not been measured.
-- Each floor with a safe zone has one hall, so there is somewhere to rest and repair near it. It is a room added
+- Each floor with a safe zone has one hall, so there is somewhere to rest and repair on the same floor. It is a room added
   to the floor, and the others stay where its seed put them. A taken floor has no hall of its own.
+- The hall hangs from any ordinary room between the stairs, by any of its four sides, and from the safe zone on about one
+  floor in five. It has one door and never hangs from the room of a boss or of the stairs down, so nobody
+  has to cross it to go down. The map shows its size from the room beside it.
+- The floors a playthrough had reached while every hall was under the safe zone keep theirs there.
 
 - There are fourteen kings and queens: two for each stratum, one more in the forest and in the ruins, and two that turn up in any. In the Abyss any of them can come:
 

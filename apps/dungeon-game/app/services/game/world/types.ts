@@ -100,7 +100,7 @@ export type RoomKind =
 	| "nest"
 	| "champion"
 	| "quiet"
-	/** Two screens by two under a safe zone, where a horde gathers. */
+	/** Two screens by two behind a door that only leads there, where a horde gathers. */
 	| "hall"
 	/** Where a king stands with its own. */
 	| "court"
@@ -312,6 +312,11 @@ export interface WorldProgress {
 	 * under it have rooms of every shape and size. Null in a save from that time, until `settleWorld` reads it.
 	 */
 	squared: number | null;
+	/**
+	 * The deepest floor known while every hall was under a safe zone, which keeps its own there. Null in a save from
+	 * that time, until `settleWorld` reads it.
+	 */
+	hung: number | null;
 	/** Names this playthrough among the ones that ended. */
 	run: string;
 	/** Whether the character has only one life. */

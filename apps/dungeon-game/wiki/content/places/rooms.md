@@ -20,7 +20,7 @@ Rooms are not all alike. Some are round, long and narrow, in a cross, bent aroun
 - In a narrow room few enemies reach you at once, and in a large one they can come from every side.
 - A large room holds more enemies than the others.
 - The rooms of a floor keep their shape for the whole game.
-- In a game begun before the 30 December 2026 update, the floors you had already reached keep the rectangular rooms they had. The deeper ones have the new shapes.
+- In a game begun before the 30 December 2026 update, the floors you had already reached keep the rectangular rooms they had, and their hall under the safe zone. The deeper ones have the new shapes and places.
 
 ## Rooms with traps
 
@@ -55,7 +55,7 @@ From floor {{world.ROOMS.shut.from}}, {{percent world.ROOMS.shut.chance}} of the
 
 ## Halls
 
-Under each [[Safe places|safe zone]], through the door in its near wall, there is a hall: a room as large as four of the others. The view follows you through it, the torches on its walls let you see far, and the map shows it four times larger. The way down never goes through it, so you only enter if you want to.
+Each floor with a [[Safe places|safe zone]] has one hall: a room as large as four of the others, behind a door that only leads there. It can open from almost any room of the floor, on any of its four sides, and now and then from the safe zone itself. The view follows you through it, the torches on its walls let you see far, and the map shows it four times larger as soon as you reach the room beside it. The way down never goes through it, so you only enter if you want to.
 
 A horde waits in it. As you walk in, the floor opens in many places at once and enemies come out of the holes: {{hordes.HORDE.most}} at a time, and {{hordes.HORDE.total.least}} or more in all.
 

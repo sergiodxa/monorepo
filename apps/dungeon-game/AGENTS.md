@@ -55,7 +55,7 @@ ones say how the game does it today, which playtesting may still change.
   the rooms of a new floor their outlines and sizes once their kinds are known. Floors down to `squared` in the save keep their rectangles. Nothing assumes a rectangle or a door in
   the middle of a side: ask `sizeOf`, `spanOf`, `doorAt` and the tiles. `bun app/test/floors.ts --seeds 20` walks every floor and prints what cannot be reached; `--draw 7` shows one.
 - The plan of a safe zone is its entry in `CAMPS` of `world/camps.ts`, one for each stratum; the stairs, the passage and the doors are the same in all.
-- A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, as its last room. Whatever
+- A hall is a room of two screens by two that `world/halls.ts` adds to a finished floor, hanging from the rooms where `world/openings.ts` finds that a door can open. On floors down to `hung` in the save it is under the safe zone. Whatever
   picks a room of a floor by chance asks `withoutHall` first, so what a seed gave before stays the same, and what
   measures a room asks `sizeOf`, never `ROOM` or `SCREEN`.
 - A horde (`hordes/horde.ts`, its numbers in `hordes/balance.ts`) waits in each hall. Its foes carry `isHorde`, go back under
@@ -68,7 +68,7 @@ ones say how the game does it today, which playtesting may still change.
   Texts say "who rules", so they fit a queen as well.
 - A floor a king has taken is one more thing that stirs (`economy/taken.ts` says when, `kings/taken.ts` who holds its rooms and how they
   fill again), with no end but the fall of its king. Whatever else stirs asks for floors where nothing does.
-- A sanctuary is a room that `lords/sanctuaries.ts` adds to a finished floor, after its hall, behind a wall it opens. `lordOn` says which floors have
+- A sanctuary is a room that `lords/sanctuaries.ts` adds to a finished floor, before its hall so it always finds a wall (after it on floors down to `hung`), behind a wall it opens. `lordOn` says which floors have
   one, `withoutHall` leaves it out with the hall, and clearing a floor, its outbreak and its answer ignore it. Its places, days and gifts are in `lords/balance.ts`.
   It is empty until the character touches its circle (`lords/circle.ts`): the lord is in `room.rising` while it comes out and in `room.foes` after, and neither is ever saved.
 - The lord of an element is a file in `app/services/game/lords/` (how it fights in three phases, its `servant` and the spell it `teaches`), its name at

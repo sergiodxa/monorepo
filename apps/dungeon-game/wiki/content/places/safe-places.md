@@ -33,7 +33,7 @@ Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what 
 
 Each stratum lays out its safe zones in its own way, with some services against the far wall and the rest near the front. The ones near the front can be on either side, which changes from floor to floor. The stairs, the passage and the doors are always in the same place, and the way between them is always clear. If you have opened the passage of the floor, its mouth is on the right of the far wall, as on every other floor. Torches, lanterns and fires light the whole room, so you see all of it from the door, whatever the stratum or your skills do to your light.
 
-The door in the near wall leads to a [[Rooms and traps|hall]], the largest room of the floor.
+Somewhere on the same floor there is a [[Rooms and traps|hall]], its largest room. If the safe zone has a door in the near wall, that is where it leads.
 
 Buying and mending cost {{gain fight.PRICES_BELOW}} more than in town. Selling pays the same, so a full bag can be emptied here. The stall buys the [[Crystals]] you carry too, for {{percent fight.CRYSTALS_BELOW}} of what [[The Guild]] pays.
 

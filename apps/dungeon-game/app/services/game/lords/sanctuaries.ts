@@ -11,7 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../engine";
-import type { Foe, Progress, Room, Side, Vector } from "../types";
+import type { Foe, Progress, Room, Side } from "../types";
 import type { MaybeWorld } from "../world/geometry";
 import type { Charted } from "../world/strata";
 import type { RoomKind, RoomWorld, WorldRoom } from "../world/types";
@@ -20,19 +20,9 @@ import { teachesNew } from "../grimoires";
 import { findEquipment } from "../loot";
 import { chanceIn } from "../luck";
 import { leaveGems, leaveItem } from "../pack";
-import {
-	buildTiles,
-	carveDoor,
-	isSanctuary,
-	OPPOSITE,
-	ROOM,
-	SIDES,
-	spanOf,
-	STEPS,
-	TILE,
-} from "../world/geometry";
+import { buildTiles, carveDoor, isSanctuary, OPPOSITE, SIDES } from "../world/geometry";
 import { ARENA } from "../world/interiors";
-import { isSound } from "../world/shapes";
+import { canOpen, isTaken, placeBeside } from "../world/openings";
 import { hasBoss, isCity, isThreshold, stratumOf, styleSpan } from "../world/strata";
 
 import type { LordSpecies } from "./kinds";
@@ -43,29 +33,6 @@ import { lordOf } from "./lords";
 
 /** The kinds of room the door of a sanctuary can be in, the first ones when there are any. */
 const HOSTS: ReadonlyArray<RoomKind> = ["quiet", "combat", "hazard", "champion", "nest", "stairs"];
-
-/** The tiles in front of each door that have to be free for one to open there, by column and row. */
-const STEPS_IN: Readonly<Record<Side, ReadonlyArray<readonly [number, number]>>> = {
-	up: [
-		[9, 3],
-		[10, 3],
-	],
-	right: [
-		[18, 6],
-		[18, 7],
-	],
-	down: [
-		[9, 10],
-		[10, 10],
-	],
-	left: [
-		[1, 6],
-		[1, 7],
-	],
-};
-
-/** How far anything used in a room stays from a door that opens there, in pixels. */
-const CLEAR = 40;
 
 /** The lord whose sanctuary is on a floor, or null; the seed picks one of the three floors of its style. */
 export function lordOn(seed: number, floor: number, world?: Charted): LordSpecies | null {
@@ -80,62 +47,15 @@ export function lordOn(seed: number, floor: number, world?: Charted): LordSpecie
 	return createRandom(seed).derive(`sanctuary-${from}`).pick(open) === floor ? lord : null;
 }
 
-/** Whether a room of the floor already stands on a place of its grid. */
-function isTaken(rooms: ReadonlyArray<Room>, x: number, y: number): boolean {
-	return rooms.some((room) => {
-		let { across, down } = spanOf(room);
-		let { at } = room;
-		return x >= at.x && x < at.x + across && y >= at.y && y < at.y + down;
-	});
-}
-
-/**
- * Where the things of the detail of a room are, or null for one laid all along the floor, as rails are, which leaves no
- * wall that is surely free.
- */
-function thingsOf({ detail }: RoomWorld): Vector[] | null {
-	let things: unknown[] = Object.values(detail?.laid ?? {}).flat();
-	let isSpot = (one: unknown): one is Vector =>
-		typeof one === "object" && one !== null && "x" in one && "y" in one;
-	return things.every(isSpot) ? things : null;
-}
-
-/** Whether opening a door takes more rock than its own wall, as in a room whose outline stays away from it. */
-function isCut(carved: ReadonlyArray<string>, tiles: ReadonlyArray<string>): boolean {
-	return carved.some((line, row) =>
-		Array.from(line).some((sign, column) => {
-			let isInside = row > 2 && row < ROOM.rows - 1 && column > 0 && column < ROOM.columns - 1;
-			return isInside && sign !== tiles[row]![column];
-		}),
-	);
-}
-
-/** Whether a door can open in a wall of a room: into free space, with floor in front of it and nothing in its way. */
-function canOpen(rooms: ReadonlyArray<MaybeWorld>, room: MaybeWorld, side: Side): boolean {
-	let { at, doors, fixtures, tiles, world } = room;
-	if (world === undefined || doors[side] !== undefined) return false;
-	let { across, down } = spanOf(room);
-	if (across * down > 1 || isTaken(rooms, at.x + STEPS[side].x, at.y + STEPS[side].y)) return false;
-	let carved = carveDoor(tiles, side);
-	if (isCut(carved, tiles) && !isSound(carved)) return false;
-	let isFree = STEPS_IN[side].every(
-		([column, row]) => carved[row]![column] === "." && !"^wl".includes(world.ground[row]![column]!),
-	);
-	let things = thingsOf(world);
-	if (!isFree || things === null) return false;
-	let [first, last] = [STEPS_IN[side][0]!, STEPS_IN[side][1]!];
-	let step = { x: ((first[0] + last[0] + 1) * TILE) / 2, y: ((first[1] + last[1] + 1) * TILE) / 2 };
-	let used = [...fixtures, ...world.fixtures, ...world.slits, ...things];
-	return used.every(({ x, y }) => Math.hypot(x - step.x, y - step.y) > CLEAR);
-}
-
 /** The doors a sanctuary could be behind, those of the most peaceful kind of room first and in an order of chance after. */
 function doorsFor(
 	rooms: ReadonlyArray<MaybeWorld>,
 	random: SeededRandom,
 ): { room: MaybeWorld; side: Side }[] {
 	let all = rooms.flatMap((room) =>
-		SIDES.filter((side) => canOpen(rooms, room, side)).map((side) => ({ room, side })),
+		SIDES.filter((side) => canOpen(room, side) && !isTaken(rooms, placeBeside(room, side))).map(
+			(side) => ({ room, side }),
+		),
 	);
 	let shuffled = random.shuffle(all);
 	return HOSTS.flatMap((kind) => shuffled.filter(({ room }) => room.world!.kind === kind));
@@ -161,7 +81,7 @@ function behind(host: WorldRoom, side: Side, id: number): WorldRoom {
 	delete world.bed;
 	return {
 		id,
-		at: { x: host.at.x + STEPS[side].x, y: host.at.y + STEPS[side].y },
+		at: placeBeside(host, side),
 		tiles,
 		doors,
 		depth: host.depth + 1,

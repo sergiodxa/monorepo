@@ -107,11 +107,12 @@ describe("the sanctuaries", () => {
 			let rooms = bareFloor(seed, progress, floor);
 			let sanctuary = rooms.find(isSanctuary);
 			if (sanctuary === undefined) continue;
-			expect(rooms.at(-1)).toBe(sanctuary);
+			expect(rooms[sanctuary.id]).toBe(sanctuary);
+			let hall = rooms.find(isHall);
 			let [side] = SIDES.filter((one) => sanctuary.doors[one] !== undefined);
 			let host = rooms[sanctuary.doors[side!]!]!;
 			let after = withoutHall(rooms).filter(({ id }) => id !== 0);
-			for (let room of after) {
+			for (let room of after.filter(({ id }) => !Object.values(hall?.doors ?? {}).includes(id))) {
 				let same = before[room.id]!;
 				if (room !== host) {
 					expect(still(room)).toEqual(still(same));

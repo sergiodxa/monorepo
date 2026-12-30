@@ -116,6 +116,13 @@ Los precios son los mismos.
 - Los vecinos se fijan en cómo le ganás a un jefe o a un enemigo con nombre: sin una herida, por un pelo, con ayuda o muy rápido.
 
 ## 30 de diciembre de 2026, refugios propios
+## 30 de diciembre de 2026, hordas en otros lugares
+
+**Cambió**
+
+- El salón donde espera una horda ya no está siempre debajo de la [[Lugares seguros|zona segura]]. Puede abrirse desde casi cualquier sala del piso, por arriba, por abajo o por los costados, y el mapa lo muestra apenas llegás a la sala de al lado. El camino para bajar sigue sin pasar nunca por ahí. Mirá [[Salas y trampas]].
+
+En una partida que ya habías empezado, los pisos a los que llegaste conservan su salón donde estaba.
 
 ## 30 de diciembre de 2026, salas de todas las formas
 
