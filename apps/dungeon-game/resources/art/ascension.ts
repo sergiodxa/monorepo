@@ -1,14 +1,21 @@
 /**
  * The scene of a new level: the statue of the god in the dark, the light that wakes up behind it and
- * gathers in the character, and the character standing in it, larger than the night around them.
+ * gathers in the character, larger than the night around them, and the frame of the god that it draws.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Result } from "@sdxc/result";
+
+import { isFailure, success } from "@sdxc/result";
+
 import type { GodId } from "~/app/services/game/types";
 
-import type { Picture } from "./sprite";
+import type { Grid, Picture } from "./sprite";
+
+import { FRAME_TILE, GOD_FRAMES } from "./god-frames";
+import { drawGrid, flip } from "./sprite";
 
 /** The room the statue and the character take, in pixels of the drawing. */
 export const ALTAR = { width: 120, height: 116 } as const;
@@ -56,6 +63,26 @@ const NIGHT = "#0b0a26";
 /** How many rays the light has, and how many sparks gather in the character. */
 const COUNTS = { rays: 14, sparks: 36 } as const;
 
+/** The dark around the shapes of a frame. */
+const FRAME_DARK = "#0a0818";
+
+/** A part of the canvas. */
+interface Box {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** The frame of a god ready to draw: its seal, and its border as it goes along each side. */
+export interface FramePictures {
+	seal: Picture;
+	top: Picture;
+	right: Picture;
+	bottom: Picture;
+	left: Picture;
+}
+
 /** Everything a moment of the scene is drawn from. */
 export interface Ascension {
 	god: GodId;
@@ -64,6 +91,9 @@ export interface Ascension {
 	/** The size of the canvas, and the upper left corner of the {@link ALTAR} in it. */
 	size: { width: number; height: number };
 	corner: { x: number; y: number };
+	/** The frame of the god, and the part of the canvas it goes around, clear of a notch. */
+	frame: FramePictures | null;
+	frameBox: Box;
 	/** Seconds since it began. */
 	time: number;
 }
@@ -126,6 +156,75 @@ function drawSparks(
 	context.globalAlpha = 1;
 }
 
+/** Turns a border from along the top to along the left, with its first row still at the edge. */
+function onLeft(border: Grid): string[] {
+	return Array.from(border[0]!, (_, column) => border.map((row) => row[column]).join(""));
+}
+
+/** Draws the parts of the frame of a god in the colors of their light. */
+export async function pictureFrame(god: GodId): Promise<Result<FramePictures, Error>> {
+	let { border, seal } = GOD_FRAMES[god];
+	let [b, m, d] = LIGHTS[god];
+	let palette = { b, m, d, k: FRAME_DARK };
+	let left = onLeft(border);
+	let grids = [seal, border, flip(left), [...border].reverse(), left];
+	let pictures: Picture[] = [];
+	for (let picture of await Promise.all(grids.map((grid) => drawGrid(grid, palette)))) {
+		if (isFailure(picture)) return picture;
+		pictures.push(picture.data);
+	}
+	let [corner, top, right, bottom, start] = pictures;
+	return success({ seal: corner!, top: top!, right: right!, bottom: bottom!, left: start! });
+}
+
+/**
+ * The frame, whose seals light up first and whose borders run from them until they meet in the middle of
+ * each side. A border is centered on its side, so both of its ends are alike.
+ */
+function drawFrame(
+	context: CanvasRenderingContext2D,
+	{ bottom, left, right, seal, top }: FramePictures,
+	box: Box,
+	lit: number,
+): void {
+	if (lit === 0) return;
+	let far = { x: box.x + box.width, y: box.y + box.height };
+	let side = { x: box.width - FRAME_TILE * 2, y: box.height - FRAME_TILE * 2 };
+	let count = { x: Math.ceil(side.x / FRAME_TILE), y: Math.ceil(side.y / FRAME_TILE) };
+	let from = {
+		x: box.x + Math.round((box.width - count.x * FRAME_TILE) / 2),
+		y: box.y + Math.round((box.height - count.y * FRAME_TILE) / 2),
+	};
+	let reach = { x: Math.ceil((side.x / 2) * lit), y: Math.ceil((side.y / 2) * lit) };
+	let start = { x: box.x + FRAME_TILE, y: box.y + FRAME_TILE };
+	let end = { x: far.x - FRAME_TILE, y: far.y - FRAME_TILE };
+	context.save();
+	context.beginPath();
+	for (let x of [start.x, end.x - reach.x]) {
+		context.rect(x, box.y, reach.x, FRAME_TILE);
+		context.rect(x, end.y, reach.x, FRAME_TILE);
+	}
+	for (let y of [start.y, end.y - reach.y]) {
+		context.rect(box.x, y, FRAME_TILE, reach.y);
+		context.rect(end.x, y, FRAME_TILE, reach.y);
+	}
+	context.clip();
+	for (let index = 0; index < count.x; index++) {
+		context.drawImage(top, from.x + index * FRAME_TILE, box.y);
+		context.drawImage(bottom, from.x + index * FRAME_TILE, far.y - bottom.height);
+	}
+	for (let index = 0; index < count.y; index++) {
+		context.drawImage(left, box.x, from.y + index * FRAME_TILE);
+		context.drawImage(right, far.x - right.width, from.y + index * FRAME_TILE);
+	}
+	context.restore();
+	context.globalAlpha = Math.min(1, lit * 3);
+	for (let x of [box.x, end.x]) {
+		for (let y of [box.y, end.y]) context.drawImage(seal, x, y);
+	}
+	context.globalAlpha = 1;
+}
+
 /** The column of light the level comes down in, which narrows until it only wraps the character. */
 function drawColumn(
 	context: CanvasRenderingContext2D,
@@ -149,7 +248,7 @@ function drawColumn(
  * reaches it, comes down on the character, and stays with them.
  */
 export function drawAscension(context: CanvasRenderingContext2D, scene: Ascension): void {
-	let { corner, god, hero, size, statue, time } = scene;
+	let { corner, frame, frameBox, god, hero, size, statue, time } = scene;
 	let [bright, middle, deep] = LIGHTS[god];
 	let base = { x: corner.x + SPOTS.statue.x, y: corner.y + SPOTS.statue.y };
 	let feet = { x: corner.x + SPOTS.hero.x, y: corner.y + SPOTS.hero.y };
@@ -180,6 +279,7 @@ export function drawAscension(context: CanvasRenderingContext2D, scene: Ascensio
 	context.drawImage(hero, ...place);
 	context.globalAlpha = 1;
 	drawSparks(context, scene, feet);
+	if (frame !== null) drawFrame(context, frame, frameBox, lit);
 	let flash = isGiven ? 1 - progressOf(time, CUES.given, 0.45) : 0;
 	if (flash === 0) return;
 	context.fillStyle = bright;

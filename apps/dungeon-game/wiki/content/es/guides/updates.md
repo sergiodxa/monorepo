@@ -91,6 +91,12 @@ Los precios son los mismos.
 **Nuevo**
 
 - Las paredes tienen cristal que se prende y se apaga despacio, y brilla más cuanto más bajás. Mirá [[Salas y trampas]].
+## 30 de diciembre de 2026, un nivel nuevo
+
+**Nuevo**
+
+- La pantalla de un [[Niveles|nivel]] nuevo tiene el color de tu dios y un marco suyo. Hay 21, uno por dios: cadenas, olas, carámbanos, runas, cuervos y más.
+- Cuando te ofrecen una [[Habilidades únicas|habilidad única]], el juego dice qué hiciste para ganártela. Lo podés volver a leer en **Nivel y habilidades**, en el menú de pausa. Hasta que te ganás una, su condición sigue siendo un secreto.
 
 ## 30 de diciembre de 2026, grietas
 

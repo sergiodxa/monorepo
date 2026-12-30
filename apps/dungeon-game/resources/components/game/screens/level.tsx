@@ -1,6 +1,6 @@
 /**
- * The new level: a screen of its own where the statue of the god lights up and its light comes down on
- * the character. The words and the way on come after it, so the button that opened it skips nothing.
+ * The new level: a screen of its own in the frame of the god, whose statue lights up and gives its light
+ * to the character. The words and the way on come after it, so the button that opened it skips nothing.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,7 +19,15 @@ import type { Picture } from "~/resources/art/sprite";
 import { deepestAllowed } from "~/app/services/game/growth/layers";
 import { SAFE } from "~/app/services/play/page";
 import { answerGod, prayerAt } from "~/app/services/play/worship";
-import { ALTAR, drawAscension, REVEALED, STILL } from "~/resources/art/ascension";
+import {
+	ALTAR,
+	drawAscension,
+	LIGHTS,
+	pictureFrame,
+	REVEALED,
+	STILL,
+} from "~/resources/art/ascension";
+import { FRAME_TILE } from "~/resources/art/god-frames";
 import { GOD_STATUES } from "~/resources/art/gods";
 import { KEEPER } from "~/resources/art/keeper";
 import { EM, LINE } from "~/resources/art/pixel-font";
@@ -35,8 +43,8 @@ const LEVEL_ID = "level-screen";
 /** How many times larger than the rest the level is written. */
 const LARGE = 3;
 
-/** The page is as low as a phone held sideways, where the words go beside the scene. */
-const LOW = "@media (height < 500px) and (orientation: landscape)";
+/** The room of the words, what the note of the last skill adds to it, and the gap under the scene. */
+const WORDS = { height: 112, note: 34, gap: 4 } as const;
 
 /** How long the words wait on a still scene, in seconds, so the press that opened it is over. */
 const CALM_WAIT = 0.8;
@@ -60,6 +68,17 @@ namespace LevelScreen {
 export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 	let isRevealed = false;
 	let isBegun = false;
+	let isBeside = false;
+
+	/** Puts the words beside the scene in a window with no height for both inside the frame. */
+	function arrange({ height, width }: { height: number; width: number }): void {
+		let words = WORDS.height + (handle.props.isLast ? WORDS.note : 0);
+		let isLow = height < ALTAR.height + WORDS.gap + words + FRAME_TILE * 2;
+		let isNext = isLow && width > height;
+		if (isNext === isBeside) return;
+		isBeside = isNext;
+		void handle.update();
+	}
 
 	/** Shows the words. */
 	function reveal(): void {
@@ -74,7 +93,10 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 		isBegun = true;
 		KEEPER.view(canvas);
 		let { grid, palette } = GOD_STATUES[handle.props.god];
-		let statue = await wrap(() => drawGrid(grid, palette));
+		let [statue, frame] = await Promise.all([
+			wrap(() => drawGrid(grid, palette)),
+			pictureFrame(handle.props.god),
+		]);
 		let screen = canvas.closest("dialog");
 		let altar = screen?.querySelector<HTMLElement>("[data-altar]");
 		let context = canvas.getContext("2d");
@@ -94,11 +116,13 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 			let passed = (now - start) / 1000;
 			let time = isCalm ? STILL : passed;
 			if (passed >= (isCalm ? CALM_WAIT : REVEALED)) reveal();
-			let pixel = Number.parseFloat(getComputedStyle(screen).getPropertyValue("--pixel")) || 1;
+			let look = getComputedStyle(screen);
+			let pixel = Number.parseFloat(look.getPropertyValue("--pixel")) || 1;
 			let size = {
 				width: Math.ceil(screen.clientWidth / pixel),
 				height: Math.ceil(screen.clientHeight / pixel),
 			};
+			arrange(size);
 			if (canvas.width !== size.width || canvas.height !== size.height) {
 				Object.assign(canvas, size);
 				canvas.style.inlineSize = px(size.width);
@@ -109,13 +133,34 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 				x: Math.round((room.left - box.left) / pixel),
 				y: Math.round((room.top - box.top) / pixel),
 			};
-			drawAscension(context, { god, statue: picture, hero, size, corner, time });
+			let [top, right, bottom, left] = [
+				look.paddingTop,
+				look.paddingRight,
+				look.paddingBottom,
+				look.paddingLeft,
+			].map((length) => Math.ceil((Number.parseFloat(length) || 0) / pixel));
+			drawAscension(context, {
+				god,
+				statue: picture,
+				hero,
+				size,
+				corner,
+				frame: isFailure(frame) ? null : frame.data,
+				frameBox: {
+					x: left!,
+					y: top!,
+					width: size.width - left! - right!,
+					height: size.height - top! - bottom!,
+				},
+				time,
+			});
 		};
 		requestAnimationFrame(loop);
 	}
 
 	return () => {
-		let { floor, id, isLast, level, t } = handle.props;
+		let { floor, god, id, isLast, level, t } = handle.props;
+		let [bright, middle] = LIGHTS[god];
 		return (
 			<dialog
 				id={id}
@@ -152,15 +197,16 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 					]}
 				/>
 				<div
+					style={{
+						flexDirection: isBeside ? "row" : "column",
+						gap: px(isBeside ? 12 : WORDS.gap),
+					}}
 					mix={css({
 						position: "relative",
 						display: "flex",
-						flexDirection: "column",
 						alignItems: "center",
 						justifyContent: "center",
-						gap: px(4),
 						blockSize: "100%",
-						[LOW]: { flexDirection: "row", gap: px(12) },
 					})}
 				>
 					<div
@@ -169,24 +215,29 @@ export function LevelScreen(handle: Handle<LevelScreen.Props>) {
 						mix={css({ flex: "none" })}
 					/>
 					<div
+						style={{
+							alignContent: isBeside ? "center" : "start",
+							blockSize: px(WORDS.height + (isLast ? WORDS.note : 0)),
+						}}
 						mix={css({
 							display: "grid",
 							justifyItems: "center",
-							alignContent: "center",
 							gap: px(3),
 							inlineSize: `min(${px(190)}, 100vw - ${px(16)})`,
-							blockSize: px(104),
 							textAlign: "center",
 							textWrap: "balance",
 						})}
 					>
 						{isRevealed ? (
 							<>
+								<p style={{ color: bright }} mix={css({ margin: "0" })}>
+									{t(`gods.${god}.name`)}
+								</p>
 								<h2
 									id={`${id}-title`}
+									style={{ color: middle }}
 									mix={css({
 										margin: "0",
-										color: INK.gold,
 										fontSize: px(EM * LARGE),
 										lineHeight: px((LINE.above + LINE.below) * LARGE),
 										fontWeight: "inherit",

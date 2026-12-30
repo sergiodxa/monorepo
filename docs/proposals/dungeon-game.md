@@ -459,6 +459,12 @@ The feats of each god:
   where a level that never brought its skill also offers its choice.
 - The god explains which behavior earned the skill.
 - There are 31 normal skills, each earned by one way of playing. The table has some of them.
+- The scene of a new level is in the light of the god and inside a frame of theirs, with a border that repeats a thing
+  of that god (the chain of Týr, the waves of Poseidon) and a seal in each corner. The 21 frames differ in shape, so they
+  are told apart without color. The frame grows from its corners with the light and the scene lasts the same as without it;
+  with reduced motion everything is in place from the start. There is no nickname and no sound for it.
+- A unique skill says what was done to earn it ("You beat a boss while on the brink") when it is offered, and from then on
+  in the skills of the character. Until then it is a secret, and the hints of the god stay vague.
 - Unique skills have secret conditions. Meeting one puts that skill among the three of the next level,
   first and marked as unique, and meeting several shows them together. One left aside needs its
   condition met again. The god gives vague hints.

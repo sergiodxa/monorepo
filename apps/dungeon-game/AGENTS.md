@@ -112,6 +112,8 @@ ones say how the game does it today, which playtesting may still change.
   both, and what is tall stands against the far wall.
 - Whoever speaks has a frame of their own, listed in `resources/art/voices.ts` (god, glow, person, guild, game). A window where somebody
   speaks names it (`<Panel voice="god">`), and so does a notice (`notices.say(text, "god")`); without one a window is a menu.
+- A god has a frame for the screen of a new level in `resources/art/god-frames.ts`: a border of 16 pixels that repeats and a sign of ten by ten.
+  Its shape alone tells it from the others, without the color; a test compares the borders two by two.
 - Whoever is made of something hard cracks as its life goes down: a line in `CRACKED` of `resources/art/creatures/cracks.ts`, never flesh.
 - What changes in the town with time is in `app/services/game/neighborhood/` (the feast, the sets neighbors collect, what they say of a fight) and
   `inn.ts`, where whatever brings an adventurer home safe calls `thankInn`. Whoever helps somebody of the town calls `noteHelped`, so they bring something
