@@ -90,7 +90,7 @@ export function CheatsMenu(handle: Handle<CheatsMenu.Props>) {
 						</div>
 						<div
 							mix={css({
-								columnGap: px(8),
+								columnGap: "0",
 								display: "grid",
 								gridTemplateColumns: isOpen ? "repeat(3, auto)" : "auto",
 								justifyContent: "space-between",
@@ -100,46 +100,62 @@ export function CheatsMenu(handle: Handle<CheatsMenu.Props>) {
 						>
 							{isOpen ? (
 								<>
-									<Group title={t("cheats.groups.character")}>
-										{lasting("life")}
-										{lasting("stamina")}
-										<Choice opens={windows.growth}>{t("cheats.growth.title")}</Choice>
-										{refusal === null ? (
-											<Choice opens={windows.god}>{t("cheats.god.title")}</Choice>
-										) : null}
-									</Group>
-									<Group title={t("cheats.groups.magic")}>
-										{lasting("mana")}
-										<Choice intent={CHEAT_OPENERS.spells}>{t("cheats.spells.title")}</Choice>
-									</Group>
-									<Group title={t("cheats.groups.gear")}>
-										{refusal === null ? (
-											<Choice intent={CHEAT_OPENERS.forge}>{t("cheats.forge.title")}</Choice>
-										) : null}
-										<Choice opens={windows.purse}>{t("cheats.purse.title")}</Choice>
-									</Group>
-									<Group title={t("cheats.groups.dungeon")}>
-										{lasting("rare")}
-										{lasting("passages")}
-										{refusal === null ? (
-											<Choice opens={windows.floor}>{t("cheats.floor.title")}</Choice>
-										) : null}
-										<Choice intent="cheat-bestiary">{t("cheats.bestiary")}</Choice>
-									</Group>
+									<div>
+										<Group title={t("cheats.groups.character")}>
+											{lasting("life")}
+											{lasting("stamina")}
+											<Choice opens={windows.growth}>{t("cheats.growth.title")}</Choice>
+											{refusal === null ? (
+												<Choice opens={windows.god}>{t("cheats.god.title")}</Choice>
+											) : null}
+										</Group>
+									</div>
+									<div>
+										<Group title={t("cheats.groups.gear")}>
+											{refusal === null ? (
+												<Choice intent={CHEAT_OPENERS.forge}>{t("cheats.forge.title")}</Choice>
+											) : null}
+											<Choice opens={windows.purse}>{t("cheats.purse.title")}</Choice>
+										</Group>
+										<Group title={t("cheats.groups.dungeon")}>
+											{lasting("rare")}
+											{lasting("passages")}
+											{refusal === null ? (
+												<Choice opens={windows.floor}>{t("cheats.floor.title")}</Choice>
+											) : null}
+											<Choice intent="cheat-bestiary">{t("cheats.bestiary")}</Choice>
+										</Group>
+									</div>
 								</>
 							) : null}
-							<Group title={t("cheats.groups.looks")}>
-								<Switch intent="trick-heads" isOn={tricks.heads} autofocus={!isOpen}>
-									{t("cheats.heads")}
-								</Switch>
-								<Switch intent="trick-greens" isOn={tricks.greens}>
-									{t("cheats.greens")}
-								</Switch>
-							</Group>
-							<div mix={css({ alignSelf: "end", marginBlockStart: px(5) })}>
-								<Menu>
-									<Choice closes={id}>{t("cheats.back")}</Choice>
-								</Menu>
+							<div
+								mix={css({
+									display: "flex",
+									flexDirection: "column",
+									justifyContent: "space-between",
+								})}
+							>
+								<div>
+									{isOpen ? (
+										<Group title={t("cheats.groups.magic")}>
+											{lasting("mana")}
+											<Choice intent={CHEAT_OPENERS.spells}>{t("cheats.spells.title")}</Choice>
+										</Group>
+									) : null}
+									<Group title={t("cheats.groups.looks")}>
+										<Switch intent="trick-heads" isOn={tricks.heads} autofocus={!isOpen}>
+											{t("cheats.heads")}
+										</Switch>
+										<Switch intent="trick-greens" isOn={tricks.greens}>
+											{t("cheats.greens")}
+										</Switch>
+									</Group>
+								</div>
+								<div mix={css({ marginBlockStart: px(5) })}>
+									<Menu>
+										<Choice closes={id}>{t("cheats.back")}</Choice>
+									</Menu>
+								</div>
 							</div>
 						</div>
 					</div>

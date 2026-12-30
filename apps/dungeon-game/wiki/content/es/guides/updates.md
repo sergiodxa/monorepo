@@ -17,6 +17,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El mapa y el mapa chico marcan con un círculo el santuario de cada elemento al que ya entraste. Los que conocías de antes también aparecen. Mirá [[Señores de los elementos]].
 - Un [[Trucos|truco]] que abre los pasajes de todos los pisos.
 
+**Arreglado**
+
+- El inventario muestra entero el texto de cada pieza de un [[Conjuntos|conjunto]]. Los más largos quedaban cortados.
+
 ## 29 de diciembre de 2026, las piezas que no se gastan
 
 **Cambió**

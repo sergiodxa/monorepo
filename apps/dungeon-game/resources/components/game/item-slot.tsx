@@ -18,7 +18,7 @@ import type { ItemSheet } from "~/app/services/play/item-words";
 import { isWorn } from "~/app/services/game/gear";
 import { isEquipment, isStack } from "~/app/services/game/items";
 import { OFFER_INTENT } from "~/app/services/play/focus";
-import { handLine, noteOf, sheetOf } from "~/app/services/play/item-words";
+import { handLine, briefSheetOf, noteOf, sheetOf } from "~/app/services/play/item-words";
 import { iconFor } from "~/app/services/play/items";
 import { NARROW } from "~/app/services/play/page";
 import { FRAME, RARITY_COLORS, RARITY_FRAMES } from "~/resources/art/loot-icons";
@@ -168,13 +168,12 @@ export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 		let sheet = sheetOf(t, gear, item);
 		let frame = !isEquipment(item) ? null : RARITY_FRAMES[item.rarity];
 		let icon = iconFor(item, paint);
-		let isUnique = isEquipment(item) && item.unique !== null;
 		return (
 			<Slot
 				id={item.id}
 				label={`${sheet.name}. ${noteOf(t, sheet)}`}
 				autofocus={autofocus}
-				foot={<ItemDetails t={t} sheet={isUnique ? { ...sheet, properties: "" } : sheet} />}
+				foot={<ItemDetails t={t} sheet={briefSheetOf(t, sheet, item)} />}
 			>
 				{frame === null ? null : (
 					<span mix={css({ gridArea: "1 / 1" })}>

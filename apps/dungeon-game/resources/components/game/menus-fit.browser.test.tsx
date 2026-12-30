@@ -23,8 +23,10 @@ import { SPELL_LEVEL } from "~/app/services/game/cheats/balance";
 import { noCheats } from "~/app/services/game/cheats/state";
 import { newProgress } from "~/app/services/game/engine";
 import { createGems } from "~/app/services/game/items";
+import { makeSetPiece } from "~/app/services/game/loot";
 import { noMagic } from "~/app/services/game/magic/progress";
 import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
+import { piecesOf, SETS } from "~/app/services/game/sets/kinds";
 import { CheatForge, FORGE_PARTS } from "~/app/services/play/cheat-forge";
 import { CHEAT_WINDOWS } from "~/app/services/play/cheat-ids";
 import { MARKS } from "~/app/services/play/floor-map";
@@ -168,6 +170,43 @@ describe.each([
 	);
 });
 
+/** How many lines of what the foot tells of a piece are out of sight, by the piece. */
+function cutFeet(): string[] {
+	return [...document.querySelectorAll<HTMLElement>("[data-foot]")].flatMap((foot) => {
+		let line = Number.parseFloat(getComputedStyle(foot).lineHeight);
+		let out = Math.round((foot.scrollHeight - foot.clientHeight) / line);
+		return out > 0 ? [`${foot.textContent}: ${out}`] : [];
+	});
+}
+
+describe.each([
+	["a laptop", 1440, 789, false],
+	["an iPad", 1180, 820, true],
+	["an iPhone held sideways", 844, 390, true],
+	["an iPhone", 390, 844, true],
+] as const)("the pieces of the sets on %s", (_, width, height, isTouch) => {
+	test.each(["en", "es"] as const)("the foot tells all of each one in %s", async (locale) => {
+		await page.viewport(width, height);
+		let t = translatorFor(locale);
+		let cut: string[] = [];
+		for (let set of SETS) {
+			let progress = readyProgress();
+			let pieces = piecesOf(set).map((unique) => makeSetPiece(1, unique, 20));
+			progress.bag.items = pieces.slice(0, 2);
+			for (let piece of pieces) {
+				if (piece.type === "accessory") progress.gear.accessory = piece;
+				else if (piece.type === "armor") progress.gear[piece.slot] = piece;
+			}
+			let menu = (
+				<InventoryMenu id="bag" t={t} progress={progress} shards={0} pictures={null} paint={null} />
+			);
+			await mount(menu, isTouch);
+			cut.push(...cutFeet());
+		}
+		expect(cut).toEqual([]);
+	});
+});
+
 /** The pages the cheats are laid out for, and whether a finger presses them. */
 const CHEAT_PAGES = [
 	["a laptop", 1440, 789, false],
@@ -197,6 +236,8 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 			let { aside, down } = await mount(menu, isTouch);
 			expect(aside, String(refusal)).toBe(0);
 			if (refusal === null) expect(down).toBe(0);
+			let heights = [...document.querySelectorAll("#cheats button")].map((one) => one.clientHeight);
+			expect(new Set(heights).size, "every name takes one line").toBe(1);
 		}
 	});
 

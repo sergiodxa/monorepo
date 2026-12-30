@@ -111,15 +111,33 @@ function factsOf(t: I18n["t"], item: Item): string {
 	if (focus !== null) {
 		facts.push(...focusFacts(t, focus));
 	}
-	let set = setOf(item.unique);
-	if (set !== null) {
-		facts.push(t("sets.part", { set: t(`sets.names.${set}`) }));
-		facts.push(t("sets.whole", { gives: t(`sets.gives.${set}`) }));
-	}
-	if (isLone(item.unique)) facts.push(t(`belongings.uniques.${item.unique}`));
+	facts.push(...deedsOf(t, item));
 	if (isPriceless(item)) facts.push(t("belongings.priceless"));
 	else if (!isWanted(item)) facts.push(t("belongings.gift"));
 	return facts.join(" ");
+}
+
+/** What the set of a piece gives worn whole, and what the piece does by itself; empty for one without either. */
+function deedsOf(t: I18n["t"], { unique }: Equipment): string[] {
+	let set = setOf(unique);
+	let deeds: string[] = [];
+	if (set !== null) {
+		deeds.push(t("sets.part", { set: t(`sets.names.${set}`) }));
+		deeds.push(t("sets.whole", { gives: t(`sets.gives.${set}`) }));
+	}
+	if (isLone(unique)) deeds.push(t(`belongings.uniques.${unique}`));
+	return deeds;
+}
+
+/**
+ * What is told of an item where few lines fit. A unique piece leaves its properties for its own window, and
+ * one of a set, which has the most to tell, also its weight and that it is never sold.
+ */
+export function briefSheetOf(t: I18n["t"], sheet: ItemSheet, item: Item): ItemSheet {
+	if (!isEquipment(item) || item.unique === null) return sheet;
+	let isPart = setOf(item.unique) !== null;
+	let facts = isPart ? deedsOf(t, item).join(" ") : sheet.facts;
+	return { ...sheet, facts, properties: "" };
 }
 
 /** What something made for spells gives, a line for each thing it does. */

@@ -17,6 +17,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The map and the small map mark with a circle the sanctuary of each element you have been in. The ones you knew from before show too. See [[Lords of the elements]].
 - A [[Cheats|cheat]] that opens the passages of every floor.
 
+**Fixed**
+
+- The inventory shows the whole text of every piece of a [[Sets|set]]. The longest ones were cut off.
+
 ## 29 December 2026, the pieces that never wear
 
 **Changed**
