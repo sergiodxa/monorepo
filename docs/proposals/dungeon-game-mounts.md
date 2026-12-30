@@ -1,0 +1,252 @@
+# Mounts for Dungeon Game
+
+An animal that carries the character. Nothing here is built. This plan starts from `main` on 30 December 2026 and
+follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section of its own once mounts are built.
+
+- **Agreed**: decided with Sergio.
+- **Proposed**: an answer to try. Every number is of this kind.
+
+## What is decided
+
+**Agreed**
+
+- An animal, not very big, carries the character.
+- It has a stamina bar of its own, spent only by moving. The character's own bar is left for attacks.
+- The mount does the dodging.
+- Getting on and off is simple.
+- The design stays small: the character is only a little taller than on foot.
+
+Everything below is proposed.
+
+## The idea in short
+
+Riding is for moving and foot is for holding ground. A rider crosses floors faster, dodges without spending the stamina
+of their attacks and hits while passing by. In exchange they have no shield, no charged blow and no last hit of a
+chain, they are heard from further away, and they get off for a boss.
+
+## Where a mount comes from
+
+- **The first one is found below, for free.** From floor 4 on, after the first camp, an animal waits scared in a quiet
+  room. The use button calms it, and it can be ridden from that moment. It is a small story that no menu has to
+  explain, and the first half hour of the game stays as it is.
+- **It lives in the town.** The workshop closes when artisans go away, so that house can become the stable. The
+  animals already found stand there, and the use button beside one chooses who comes along. Until the stable exists, it
+  waits beside the way down to the dungeon.
+- **One comes down at a time.** Start with one animal, then add up to three in all, each found in a different stratum.
+  Three are few enough to know each one by name.
+- **It costs no coins, food or upkeep.** The home has none either, and a daily expense would punish whoever plays little.
+
+Six animals are drawn. Each is good at one thing, small enough to choose by taste:
+
+| Animal    | Name   | Good at                                   | Weak at        | Taller than on foot |
+| --------- | ------ | ----------------------------------------- | -------------- | ------------------- |
+| Capybara  | Siesta | Longest bar; shallow water never slows it | Slowest run    | 25%                 |
+| Fox       | Brasa  | Quiet, almost like walking on foot        | Ordinary bar   | 25%                 |
+| Hare      | Pampa  | Fastest run                               | Shortest bar   | 25%                 |
+| Armadillo | Nuez   | Its bar comes back soonest                | Slower run     | 29%                 |
+| Lizard    | Lima   | Never slides on ice                       | Shorter dodge  | 17%                 |
+| Boar      | Trufa  | Its dodge pushes small foes aside         | Heard furthest | 25%                 |
+
+The recommendation is to begin with the capybara. It is the shortest from nose to tail with the hare, so it fits best
+beside walls, nothing in the dungeon looks like it, and its calm suits a first mount. The fox and the hare would follow. The
+boar is the last choice, because wild boars are already foes. The cloth on every mount has the colors of the
+character, which tells it apart from anything wild.
+
+## Getting on and off
+
+No new button, and no wait before a button answers.
+
+| Where                                                   | What the dodge and use button does              |
+| ------------------------------------------------------- | ----------------------------------------------- |
+| On foot beside the animal, no foe awake                 | Gets on                                         |
+| Riding, no foe awake, standing still, nothing else near | Gets off                                        |
+| Riding, beside a chest, a person or anything to use     | Uses it from the saddle                         |
+| Riding, while moving                                    | The mount dodges                                |
+| Riding, a foe awake, with enough bar                    | The mount dodges, also standing still           |
+| Riding, a foe awake, without enough bar                 | The character rolls off, with their own stamina |
+
+- It is D on a keyboard, Cross on a PlayStation controller and the dodge button on a touch screen, whose picture changes
+  as it already does to talk or open.
+- The button already means "use" at rest and "dodge" in a fight, so this follows a rule the player knows. The step decides at
+  once from what is true in it, with no long or double press to tell apart.
+- Getting on needs every foe asleep or gone. The choice is made before a fight, and a roll never becomes a mount by mistake.
+- Other things to use go before the animal when both are near, so it never gets in the way of a chest or stairs.
+
+On foot, the animal follows. It goes through doors and stairs with the character as companions do, waits beside the
+nearest wall during a fight, and comes back when it ends.
+
+## Its bar
+
+- **Full bar 100.** Walking costs nothing, running costs 9 each second and a dodge costs 22. That is about 11 seconds of
+  running, or four dodges.
+- **It comes back at 20 each second**, half a second after it stops running, also while the character attacks. On foot it
+  comes back twice as fast.
+- **Empty, the mount walks.** It never throws the character off. It shows it is tired, and the dodge button lets the
+  character roll off.
+- **Being hit never spends it**, because only moving does.
+- In peaceful places running is free, as it is on foot.
+- Speeds in pixels each second: 76 at a walk, as on foot, and 138 running, against 116. The dodge lasts the same 0.27
+  seconds, with the same safety, and goes a little further.
+- Heavy armor shortens the dodge of a mount as it shortens a roll, so armor keeps its price.
+- A stamina potion works on the character only. The two bars stay easy to tell apart.
+
+The bar is orange, with the face of the animal beside it, and only shows while riding. It goes where nothing else has
+to move: [the picture](#the-pictures) shows it over real screens.
+
+- **Computer and sideways phone**: right of the stamina bar, on the same line, up to the belt.
+- **Upright phone**: right of the equipment, on the line below the stamina bar.
+- Text and signs over the head of the character go up with them.
+
+## Fighting while riding
+
+The reach and strength of a blow stay the same and are measured from the same feet. What changes is what the
+body has to do on the ground.
+
+| Weapon                      | Riding                                                          |
+| --------------------------- | --------------------------------------------------------------- |
+| Dagger, also two            | The first hits of the chain, over and over                      |
+| Short, long and heavy sword | The same, with no charged spin                                  |
+| Hammer                      | The same, with no blow to the ground                            |
+| Spear and trident           | Thrusts, with no lunge                                          |
+| Cestus and fists            | The first hits, without the last one                            |
+| Staff and scepter           | Everything they cast; hits as a sword                           |
+| Bow, sling and chakram      | Everything, charged too, at the speed of someone aiming on foot |
+
+- **A melee swing slows a mount to 45**, against 20 on foot. Hitting while passing by is the pleasure of riding.
+- **Aiming slows it to 42, as on foot.** Shooting while running away would win every fight.
+- **No charged melee blow and no last hit of a chain.** They are the strongest hits, and they stay as the reason to fight on foot.
+- **The shield hangs on the back.** Neither block nor parry works. Its button does nothing but show the shield crossed out. A
+  weapon in the left hand works.
+- **Spells all work.** One that moves the character moves both. One that changes their body gets them off first.
+- **Potions and the return stone all work**, at 40 while drinking.
+- **An attack in progress is never cut** by getting on or off, since both need the character free.
+
+## When the character is hit
+
+- The hit works as on foot: armor, wounds and the safe moment after it are the same.
+- A blow that staggers the character stops the mount for the same time.
+- **Nothing can hurt the animal.** Foes neither aim at it nor see it, with or without the character on top. It has no life to look after.
+- If the character falls, the animal runs home and is in the town the next morning. It can never be lost.
+
+## Where it goes
+
+| Place                              | What happens                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| Doors and stairs                   | It fits. Every way is at least two tiles wide, and its feet take the same room |
+| Shallow water, mud, plants, ice    | As on foot, but for what an animal is good at                                  |
+| Deep water, chasms, traps          | As on foot. It never jumps over them                                           |
+| Safe zones, camps and floor cities | It comes in, and running is free. The character gets off to rest or sleep      |
+| Room of a boss and lair of Tiamat  | It waits outside, and comes in once the boss falls                             |
+| Hordes, outbreaks, taken floors    | It comes in. A crowd is where passing by is the most fun                       |
+| Rivals, veterans, foes with a name | It comes in, except where they have the room of a boss                         |
+| The streets of the town            | It waits at the stable or the way down. Riding in the streets can come last    |
+| Houses, shops and the home         | It stays outside                                                               |
+
+A boss is the best measure of what the player learned about blocking, dodging and finishing. Keeping it on foot also
+means that no boss has to be balanced again.
+
+The picture is wider than the feet: up to 47 pixels from nose to tail, against 16. From the side, the nose could go over
+a wall. While riding, side walls stop the character 8 pixels earlier, except in a doorway. If that gets the player stuck
+somewhere, the nose over the wall is the lesser harm and the rule goes away.
+
+## With everybody else
+
+- **Companions and allies**: the animal takes none of their places. They already hurry and catch up when they are left behind, and a
+  rider at 138 would leave them behind more often. The first measure is how many seconds they spend out of the fight.
+- **The glow**: it turns around the rider at the new height, and gathers as always.
+- **Sleeping foes**: a mount is heard from 30 pixels at a walk and 95 running, against 19 and 80. A character who wants to
+  catch them asleep goes on foot, or rides the fox.
+- **Neighbors led to a floor**: they walk at 74, so the rider waits for them as someone on foot does.
+- **Rescues**: later, a hurt adventurer could ride home while the character walks beside. It is left out of the first version.
+
+## Keeping it a choice
+
+Riding gives two bars instead of one, which is the main risk. Scripted players run the same floors with the same
+seeds, on foot and riding, and with every kind of weapon:
+
+| Measure                                    | What is wanted                                |
+| ------------------------------------------ | --------------------------------------------- |
+| Seconds to cross a floor already cleared   | 10% to 20% fewer riding                       |
+| Seconds to win a room of ordinary foes     | From 5% fewer to 10% more riding              |
+| Wounds for each room                       | Within 10% of each other                      |
+| Wounds with a shield on foot               | Fewer than riding, against foes that hit hard |
+| Foes beaten while still asleep             | Clearly more on foot                          |
+| Coins for each hour                        | At most 10% more riding                       |
+| A bow riding, against the same bow on foot | No faster at winning a room                   |
+| A horde                                    | No easier riding than with a shield           |
+
+If riding wins everywhere, the first thing to change is how fast the bar comes back in a fight. The last thing is the
+strength of the blows, because a hidden penalty is hard to understand.
+
+## What is saved
+
+`SAVE_VERSION` stays at 1. Both fields are optional, with a test that reads an old save.
+
+- **The playthrough**: which animals were found, and which one comes along. An old save has none, and can find the first on
+  its next trip from floor 4 on.
+- **The trip**: whether the character was riding, what was left of the bar, and where the animal stood. A trip saved before
+  has nobody to ride and goes on as it was.
+- The room where an animal waits is chosen from a random stream of its own, so no floor already seen changes.
+
+## The drawing
+
+Every armor, helmet, cape and weapon already works on every mount, with none of them drawn again. The prototype
+uses the real drawings of the game:
+
+1. The character is the frame that exists, for standing or for any blow, without its last three rows. Those are the legs. What belongs to a
+   coat or a cape stays.
+2. One bent leg from the side and one from the front take their colors from the boots and trousers worn.
+3. The animal has two layers, one behind the character and one in front, so they sit in it and not over it.
+4. Hands and weapons stay where they are for each blow, and go up with the character.
+
+For each animal that leaves about 12 moments in three views: 2 standing, 4 walking, 4 running, 1 dodging and 1 tired. They come from one
+drawing in code with parts that move, about 25 lines for each view set, as other creatures do. The seat, the leg and the layers are
+made once, so a second animal only costs its own drawing.
+
+What still needs an eye on each piece: the longest coats, seen from the front, and weapons that go down in front of the head of the animal.
+
+## The parts to build
+
+Each one can be played before the next.
+
+1. **Riding, with one animal.** State, getting on and off, speeds, the bar in the engine, the dodge, the empty bar. Tests through `step()`. Depends on nothing.
+2. **The drawing.** The seat, the leg, the layers and the whole set of moments of that animal. Depends on 1.
+3. **The bar and the button** on a computer and on a phone held both ways, with both languages. Depends on 1.
+4. **Fighting.** What each weapon does, the shield on the back, spells and potions. Depends on 1 and 2.
+5. **Following and places.** On foot beside the character, doors, stairs, bosses, rest, noise, companions, the save. Depends on 1.
+6. **Measures.** Scripted players on foot and riding, and the numbers that come out. Depends on 4 and 5.
+7. **Finding it.** The meeting below, the place in the town, the wiki and the news. Depends on 5.
+8. **More animals**, the stable and what each is good at. Depends on 6 and 7.
+9. **Perhaps later**: riding in the streets, and a hurt adventurer on the saddle.
+
+Parts 1 to 3 are enough for Sergio to try on a real device whether riding feels good, before the rest is paid for.
+
+## Where it touches other work
+
+- **Floors with loops and rooms made by hand**: loops add walking, which makes a mount more useful, so the measures wait for them.
+  A room made by hand keeps ways of two tiles and says whether an animal may wait in it. Rooms marked `adorned` never have one.
+- **More color on the floors**: every animal is looked at again over the new grounds, the capybara and the armadillo first.
+- **The town**: the stable is one more place that opens after somebody is found, beside the inn and the ones people bring.
+- **No materials and no artisans**: a mount asks for no materials. The stable takes the house of the workshop once it closes.
+- Shared files: `hero.ts`, `engine.ts`, `reach.ts`, `ways.ts`, `save.ts`, `hud-layout.ts`, `hud.ts`, `touch-view.ts` and
+  `render/hero.ts`. New rules go in a folder `game/mounts/`, with its own `balance.ts`.
+
+## The pictures
+
+They are in the folder `mounts` of the notes shared by the sessions, outside of the repository:
+
+- `01-animales.png`: the six from every side, standing and running, beside the character on foot.
+- `02-armaduras-y-armas.png`: from plain cloth to the crown of Tiamat, with small and large weapons.
+- `03-en-la-mazmorra.png`: in the dark, beside foes, over five kinds of floor.
+- `04-la-barra.png`: the bar on a computer and on a phone held both ways.
+- `05-corriendo.gif`: the six running.
+
+They are drawings put together outside of the game, and several show the shield on the arm, as it would look if riders could
+use it. How riding feels, and how the dodge looks, is still to be tried.
+
+## Open questions
+
+- Which animals.
+- Whether there is one mount or several to choose from.
+- Whether a rider can use the shield.
+- Whether it waits outside the room of a boss.
