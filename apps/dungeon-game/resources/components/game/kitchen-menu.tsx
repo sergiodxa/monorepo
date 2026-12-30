@@ -37,7 +37,7 @@ export function KitchenMenu(handle: Handle<KitchenMenu.Props>) {
 		let { dish, id, price, refusal, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
-				<Panel>
+				<Panel voice="person">
 					<div mix={css({ inlineSize: atMost(236) })}>
 						<Heading id={`${id}-title`}>{t("neighborhood.places.kitchen.owner")}</Heading>
 						<div id={`${id}-about`} mix={css({ marginBlock: `${px(4)} ${px(6)}` })}>
