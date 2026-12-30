@@ -27,7 +27,7 @@ No quiere hacer daño. Duerme, y sos vos quien se le metió adentro.
 
 ## Las señales
 
-- **Las vetas de cristal** de las paredes, desde el piso {{world.VEINS.from}}, se prenden todas juntas, cada {{world.VEINS.beat}} segundos. Es un pulso.
+- **Las vetas de cristal** de las paredes se prenden y se apagan todas juntas, cada {{world.VEIN_GLOW.turn}} segundos, y brillan más cuanto más bajás.
 - **Las hojas rotas** lo dicen casi entero: mirá [[Fragmentos]].
 - **El Gremio** lo sospecha por un libro viejo, y te lo cuenta cuando confía en vos.
 

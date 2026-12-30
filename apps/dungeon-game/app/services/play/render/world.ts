@@ -22,7 +22,7 @@ import { lostIn } from "~/app/services/game/guildmates/lost";
 import { whoFell } from "~/app/services/game/risen";
 import { SLITS as SLIT_TIMES } from "~/app/services/game/world/balance";
 import { destinationsFrom, hasCarrier } from "~/app/services/game/world/memory";
-import { pulseOf } from "~/app/services/game/world/story";
+import { crystalGlow } from "~/app/services/game/world/story";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { spikesAt } from "~/app/services/game/world/traps";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
@@ -150,10 +150,10 @@ function abyssDoorOf(game: Game, room: Room, world: RoomWorld, time: number): Pl
 	return layAbyssDoor(`open-${step}`, stairs.x);
 }
 
-/** How brightly the crystal of the story beats now, from 0 to 1. */
-export function beatNow({ game, time }: Scene): number {
+/** How brightly the veins of crystal glow now, from 0 to 1, and always the same with less motion. */
+export function crystalNow({ effects, game, time }: Scene): number {
 	let { world } = game.progress;
-	return world === undefined ? 0 : pulseOf(world, time);
+	return world === undefined ? 0 : crystalGlow(world, game.floor, effects.calm ? null : time);
 }
 
 /** Draws what lies on the floor and on the walls of a room, at this moment. */
@@ -179,13 +179,9 @@ export function drawWorldGround(
 		let isAiming = room.foes.length > 0 && left < AIMING;
 		put({ tile: `${isAiming ? SLITS.aiming : SLITS.idle}-${side}`, x, y });
 	}
-	let beat = beatNow(scene);
-	for (let vein of layout.beating) {
-		put(vein);
-		context.globalAlpha = beat;
-		put({ ...vein, tile: `${vein.tile}-awake` });
-		context.globalAlpha = 1;
-	}
+	context.globalAlpha = crystalNow(scene);
+	for (let { awake, from } of picture.crystals) place(context, awake, from.x, from.y);
+	context.globalAlpha = 1;
 	for (let { kind, x, y } of world.fixtures) {
 		if (kind !== "carving") continue;
 		let isNear = Math.hypot(game.hero.x - x, game.hero.y - y) < READING;

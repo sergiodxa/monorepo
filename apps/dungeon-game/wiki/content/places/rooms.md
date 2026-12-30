@@ -80,4 +80,4 @@ Each nest has one. {{percent world.ROOMS.chest.chance}} of the floors have one m
 
 ## Veins of crystal
 
-From floor {{world.VEINS.from}}, some walls have veins that glow slowly, all at once. You cannot take anything from them. They have to do with [[The story]].
+Some walls have crystal in them that slowly lights up and fades, all of it at once. On the first floors it barely shows, and it is brightest from floor {{world.VEIN_GLOW.whole}} on. It is part of the wall: you cannot take anything from it, and it never hurts you. With reduced motion it keeps a steady light.

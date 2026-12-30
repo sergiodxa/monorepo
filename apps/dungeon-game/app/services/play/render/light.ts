@@ -43,7 +43,7 @@ import { circleGlowOf } from "./sanctuaries";
 import { MARGIN } from "./scene";
 import { lightsOf } from "./spells";
 import { queenGlowOf } from "./tiamat";
-import { beatNow } from "./world";
+import { crystalNow } from "./world";
 
 /** The dark outside every light. */
 const NIGHT = { color: "#06050f", strength: 0.95 } as const;
@@ -229,8 +229,14 @@ interface Shining {
 	strength: number;
 }
 
-/** How large the light of the crystal that beats is from afar, at the top of its beat. */
-const BEAT = 0.55;
+/**
+ * What a vein of crystal that glows whole does around it: how much of the dark it opens on the wall, how far to each
+ * side in units, and how strong its color is.
+ */
+const VEIN_LIGHT = { open: 0.42, across: 28, down: 13, color: 0.9 } as const;
+
+/** Half the width of the mouth of a passage, in units, which hides the crystal behind its stones. */
+const PASSAGE = 34;
 
 /** How strong the color of a lamp is below, over what it lights, and how strong the one of lava. */
 const GLOWS = { lamp: 0.24, lava: 0.9 } as const;
@@ -381,6 +387,33 @@ function glowsOf(
 }
 
 /**
+ * Opens the dark in the very shape of the crystal in the walls, and a little on the stone around it, as much as it
+ * glows now. Whoever stands in front of it covers it. Returns the color each vein leaves.
+ */
+function wakeCrystals(
+	{ night }: Brush,
+	scene: Scene,
+	origin: Vector,
+	{ crystals }: WorldPicture,
+): Shining[] {
+	let { artwork, game } = scene;
+	let { lights } = artwork;
+	let glow = crystalNow(scene);
+	let mouths = game.room.fixtures.filter(({ kind }) => kind === "passage");
+	return crystals.flatMap(({ awake, from, to }) => {
+		let middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+		if (mouths.some(({ x }) => Math.abs(x - middle.x) < PASSAGE)) return [];
+		let at = { x: origin.x + middle.x, y: origin.y + middle.y };
+		let { across, color, down, open } = VEIN_LIGHT;
+		openBody(night, lights.body, { ...at, across, down, strength: open * glow });
+		night.globalAlpha = glow;
+		place(night, awake, origin.x + from.x, origin.y + from.y);
+		night.globalAlpha = 1;
+		return [{ glow: lights.veinGlow, at, size: 1, strength: color * glow }];
+	});
+}
+
+/**
  * Covers everything with the dark the room keeps, open where there is light. Every light stays inside the walls
  * of the room, and the ones of crystals and fires grow as the character comes close.
  */
@@ -399,9 +432,9 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		kind: keyof typeof KINDLING,
 		[light, glow]: [Picture, Picture],
 		at: Vector,
-		{ least = 0, pace = kind === "fire" ? 9 : 1.1 }: { least?: number; pace?: number } = {},
+		pace = kind === "fire" ? 9 : 1.1,
 	) => {
-		let size = Math.max(least, kindle(kind, Math.hypot(at.x - hero.x, at.y - hero.y + 8)));
+		let size = kindle(kind, Math.hypot(at.x - hero.x, at.y - hero.y + 8));
 		if (size === 0) return;
 		let place = { x: origin.x + at.x, y: origin.y + at.y };
 		open(light, place, size);
@@ -423,13 +456,10 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 	}
 	let crystal: [Picture, Picture] = [lights.crystal, lights.crystalGlow];
 	if (world !== undefined) crystal = [world.stratum.vein.reach, world.stratum.vein.glow];
-	let breath = world === undefined ? {} : { pace: world.stratum.vein.pace * Math.PI * 2 };
+	let breath = world === undefined ? undefined : world.stratum.vein.pace * Math.PI * 2;
 	for (let vein of veins) kindled("crystal", crystal, vein, breath);
 	if (world !== undefined) {
-		let least = beatNow(scene) * BEAT;
-		for (let { x, y } of world.layout.beating) {
-			kindled("crystal", crystal, { x: x + TILE / 2, y: y + TILE / 2 }, { least });
-		}
+		if (isDark) glows.push(...wakeCrystals(brush, scene, origin, world));
 		glows.push(...glowsOf(brush, scene, origin, { open, world }));
 	}
 	for (let { x, y } of room.crystals) {

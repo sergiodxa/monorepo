@@ -51,7 +51,7 @@ They leave you a mythic weapon, new and made for that floor, among the [[Named p
 - **The door stays open** for the rest of the game.
 - **Floor {{world.DEPTHS.last}} becomes a safe zone** from your next trip, and the [[Travelling|carrier]] takes you straight to it.
 - **[[Outbreaks]] come {{world.STIRRED.outbreaks}} times as often**, and can reach any floor you know, even the first ones.
-- **The veins of crystal beat faster:** every {{world.VEINS.awake}} seconds instead of {{world.VEINS.beat}}.
+- **The veins of crystal light up more often:** every {{world.VEIN_GLOW.awake}} seconds instead of {{world.VEIN_GLOW.turn}}.
 - **Noa lives in the town.** You find them near the way down, and they have something new to say on each of your first visits. You can also hire them at the Guild: see [[people/noa|Noa]].
 
 ## Was it the right thing to do?

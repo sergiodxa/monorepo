@@ -2795,8 +2795,11 @@ The mode is chosen when a playthrough starts.
 | Some monsters carry weapons            | It dreams of the adventurers who came in            |
 | The Abyss has no bottom                | It never stopped growing                            |
 
-- The world shows it before anyone says it: veins of crystal that glow in a slow rhythm, a low hum
-  on deep floors, and stone that seems to have been shaped on purpose.
+- The world shows it before anyone says it: veins of crystal that light up and fade slowly, all together,
+  a low hum on deep floors, and stone that seems to have been shaped on purpose.
+- The crystal is only light. It barely shows on the first floors and is brightest from floor 50 on, every room in
+  the dark has some, and with reduced motion it stays steady. Its lilac belongs to no warning of an attack, and it is
+  drawn as part of the wall, so nobody takes it for something to pick up.
 - The Guild suspects the truth without being sure. Its ranks and floor limits exist to keep people
   safe and to disturb the dungeon as little as possible, and it tells the player what it knows once
   they have earned that trust.

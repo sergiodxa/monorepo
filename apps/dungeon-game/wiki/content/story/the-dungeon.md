@@ -27,7 +27,7 @@ It means no harm. It sleeps, and you are what walked in.
 
 ## The signs
 
-- **The veins of crystal** in the walls, from floor {{world.VEINS.from}}, all glow at once, every {{world.VEINS.beat}} seconds. It is a pulse.
+- **The veins of crystal** in the walls all light up and fade together, every {{world.VEIN_GLOW.turn}} seconds, and more brightly the deeper you go.
 - **The torn pages** say it almost in full: see [[Fragments]].
 - **The Guild** suspects it from an old book, and tells you when it trusts you.
 

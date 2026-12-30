@@ -20,7 +20,6 @@ import {
 
 import {
 	ABYSS_DOOR,
-	beatOf,
 	createRefuge,
 	createStratum,
 	layCity,
@@ -101,17 +100,16 @@ test("the marks of the story are on every sheet", () => {
 		...Array.from({ length: ABYSS_DOOR.shut }, (_, index) => `abyss-door-shut-${index}-1-1`),
 		...Array.from({ length: ABYSS_DOOR.opening }, (_, index) => `abyss-door-open-${index}-1-1`),
 	];
-	let names = ["carving-0-0", "carving-lit-1-0", "note", "vein-0-awake", ...doors];
+	let names = [
+		"carving-0-0",
+		"carving-lit-1-0",
+		"note",
+		"crystal-0-1-0",
+		"crystal-0-awake-1-0",
+		...doors,
+	];
 
 	expect(names.filter((name) => !(name in tiles))).toEqual([]);
-});
-
-test("the crystal beats once in each turn and rests in between", () => {
-	let beats = Array.from({ length: 60 }, (_, index) => beatOf(index / 10, 6));
-
-	expect(Math.max(...beats)).toBeCloseTo(1);
-	expect(beats.filter((beat) => beat === 0).length).toBeGreaterThan(25);
-	expect(beatOf(1.5, 6)).toBeCloseTo(beatOf(7.5, 6));
 });
 
 test("everything that stands in a safe zone is on the solid ground the rules give it", () => {

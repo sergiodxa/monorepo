@@ -13,7 +13,7 @@ import { GODS } from "../types";
 
 import type { FragmentId, StoryProgress, TruthId, WorldProgress } from "./types";
 
-import { DEPTHS, HUM_FROM, STIRRED, TRUST, VEINS } from "./balance";
+import { DEPTHS, HUM_FROM, STIRRED, TRUST, VEIN_GLOW } from "./balance";
 import { visitCity } from "./memory";
 import { TRUTHS } from "./types";
 
@@ -192,12 +192,15 @@ export function outbreaksUnder(world: WorldProgress): { often: number; anyFloor:
 }
 
 /**
- * How brightly the veins of crystal glow at a moment, from 0 to 1: one slow beat for the whole dungeon,
- * quicker since the door opened.
+ * How brightly the veins of crystal glow on a floor, from 0 to 1. The whole dungeon does at once, in one slow swell
+ * that never goes out and is quicker since the door opened. Without a time it is the middle of the swell.
  */
-export function pulseOf(world: WorldProgress, time: number): number {
-	let beat = isDoorOpen(world) ? VEINS.awake : VEINS.beat;
-	return Math.sin((Math.PI * time) / beat) ** 4;
+export function crystalGlow(world: WorldProgress, floor: number, time: number | null): number {
+	let { awake, least, rest, turn, whole } = VEIN_GLOW;
+	let depth = Math.min(1, Math.max(0, (floor - 1) / (whole - 1)));
+	let every = isDoorOpen(world) ? awake : turn;
+	let swell = time === null ? 0.5 : (1 - Math.cos((Math.PI * 2 * time) / every)) / 2;
+	return (least + (1 - least) * depth) * (rest + (1 - rest) * swell);
 }
 
 /** How loud the hum of the dungeon is on a floor, from 0 up to 1 on floor 75 and below. */

@@ -13,6 +13,7 @@ import { TILE } from "~/app/services/game/floor";
 
 import type { Place, Placement } from "../layout";
 import type { RoomPicture } from "../room";
+import type { Picture } from "../sprite";
 import type { StandPicture } from "../town/pictures";
 
 import { isBoard } from "../interior/board";
@@ -29,6 +30,8 @@ export interface WorldPicture {
 	stratum: StratumPictures;
 	layout: WorldLayout;
 	stands: ReadonlyArray<StandPicture>;
+	/** The veins of crystal awake, each by its upper left corner. */
+	crystals: ReadonlyArray<{ from: Vector; to: Vector; awake: Picture }>;
 }
 
 /** A room of the dungeon, ready to draw. */
@@ -86,6 +89,11 @@ export function assembleWorldRoom(
 		world: {
 			stratum,
 			layout,
+			crystals: layout.crystals.map(({ awake, from, to }) => ({
+				from,
+				to,
+				awake: gather(sheet, awake, from, to),
+			})),
 			stands: layout.stands.map(({ foot, from, tiles, to }) => ({
 				foot,
 				from,

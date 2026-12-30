@@ -12,6 +12,7 @@ import type { Room } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
 import { createFloor } from "~/app/services/game/floor";
+import { isLitRoom } from "~/app/services/game/world/lit";
 import { newWorld } from "~/app/services/game/world/memory";
 
 import type { Grid } from "../sprite";
@@ -53,12 +54,26 @@ describe("the rooms of the world", () => {
 				...layout.pillars,
 				...layout.moving.flat(),
 				...layout.thickets,
-				...layout.beating,
+				...layout.crystals.flatMap(({ asleep, awake }) => [...asleep, ...awake]),
 				...layout.stands.flatMap((stand) => stand.tiles),
 			];
 			for (let { tile } of used) if (!Object.hasOwn(tiles, tile)) missing.add(tile);
 		}
 		expect([...missing]).toEqual([]);
+	});
+
+	test.each(FLOORS)("of floor %i have crystal in the far wall wherever it is dark", (floor) => {
+		for (let room of roomsOf(floor)) {
+			let layout = layWorld(room, { floor, place: "floor", seed: SEED });
+			let walls = layout.ground.filter(({ tile }) => /^(face-\d+|niche|post)-/.test(tile));
+			let isWall = new Set(walls.map(({ x, y }) => `${x},${y}`));
+			if (!isLitRoom(room)) expect(layout.crystals.length).toBeGreaterThan(0);
+			for (let { asleep, awake, from, to } of layout.crystals) {
+				for (let { x, y } of [...asleep, ...awake]) expect(isWall).toContain(`${x},${y}`);
+				let grown = layout.veins.filter(({ x, y }) => x >= from.x && x < to.x && y >= from.y);
+				expect(grown.filter(({ y }) => y < to.y)).toEqual([]);
+			}
+		}
 	});
 
 	test("light up everybody who waits in a safe zone", () => {

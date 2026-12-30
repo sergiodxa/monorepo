@@ -26,10 +26,12 @@ import type { Stand } from "../town/build";
 import type { LitTile, TownLight } from "../town/lights";
 
 import { layRoom } from "../layout";
-import { grain } from "../sketch";
 import { growCrystals, LAIR_LIGHTS, openWay } from "../tiamat/lair";
 import { Stack } from "../town/build";
 
+import type { CrystalPlace } from "./crystal";
+
+import { crystalsOf, isUnder } from "./crystal";
 import { layCity, layHall, laySafeZone, laySanctuary } from "./refuge";
 import { layTerrain } from "./terrain";
 
@@ -52,8 +54,8 @@ export interface WorldLayout extends Layout {
 	spikes: ReadonlyArray<Vector>;
 	thickets: ReadonlyArray<Placement>;
 	slits: ReadonlyArray<SlitPlace>;
-	/** The crystal that beats, by the upper left corner of its tile. */
-	beating: ReadonlyArray<Placement>;
+	/** The veins of crystal in its far wall. */
+	crystals: ReadonlyArray<CrystalPlace>;
 	stands: ReadonlyArray<Stand>;
 	/** What gives light on its own: lamps, windows and forges, and the lava of the floor. */
 	lamps: ReadonlyArray<TownLight>;
@@ -66,9 +68,6 @@ export interface WorldLayout extends Layout {
 
 /** How high over their feet somebody who waits below holds their light, in units. */
 const LANTERN = 12;
-
-/** How many drawings of crystal there are. */
-const VEINS = 3;
 
 /** Splits terrain in what stays the same at every moment, to join the floor, and what moves. */
 function splitMoments(
@@ -175,10 +174,10 @@ function residentsOf({ fixtures, kind: room }: RoomWorld): Resident[] {
 /** Half the width of the wall the door of the lair takes, in units. */
 const DOORWAY = 40;
 
-/** What grows in the far wall of a room, without what the door of the lair would cover. */
-function beside<T extends Vector>(veins: ReadonlyArray<T>, { fixtures }: RoomWorld): T[] {
+/** Whether a point of the far wall is clear of the door of the lair, which would cover what grows there. */
+function isBeside({ fixtures }: RoomWorld, x: number): boolean {
 	let door = fixtures.find(({ kind }) => kind === "lair-door");
-	return veins.filter(({ x }) => door === undefined || Math.abs(x - door.x) > DOORWAY);
+	return door === undefined || Math.abs(x - door.x) > DOORWAY;
 }
 
 /** The walls and the floor of a room. */
@@ -188,7 +187,7 @@ function layBase(
 ): Layout {
 	if (world.kind !== "lair") {
 		let { ground, pillars, veins } = layRoom({ id, tiles }, place);
-		return { ground, pillars, veins: beside(veins, world) };
+		return { ground, pillars, veins: veins.filter(({ x }) => isBeside(world, x)) };
 	}
 	let { ground, pillars } = layRoom({ id, tiles: openWay(tiles) }, place);
 	return { ground: ground.filter(({ tile }) => !tile.startsWith("vein")), pillars, veins: [] };
@@ -203,6 +202,10 @@ export function layWorld(
 	let isCity = world.kind === "city";
 	let isLair = world.kind === "lair";
 	let base = isCity ? { ground: [], pillars: [], veins: [] } : layBase(room, place);
+	let crystals = crystalsOf(room, base, place.seed).filter(({ from }) =>
+		isBeside(world, from.x + TILE * 1.5),
+	);
+	let isBare = (at: Placement) => !at.tile.startsWith("vein") || !isUnder(at, crystals);
 	let refuge = null;
 	if (isCity) {
 		let stops = [...Object.values(CITY_LANDINGS), ...CITY_BOARDS, ...world.fixtures];
@@ -229,9 +232,15 @@ export function layWorld(
 	let { moving, still } = splitMoments(terrain.flat);
 	let residents = residentsOf(world);
 	return {
-		ground: [...base.ground, ...(refuge?.ground ?? []), ...still, ...notesOf(world.fixtures)],
+		ground: [
+			...base.ground.filter(isBare),
+			...crystals.flatMap(({ asleep }) => asleep),
+			...(refuge?.ground ?? []),
+			...still,
+			...notesOf(world.fixtures),
+		],
 		pillars: isLair ? growCrystals(base.pillars) : base.pillars,
-		veins: [...base.veins, ...(refuge?.veins ?? [])],
+		veins: [...base.veins.filter(isBare), ...(refuge?.veins ?? [])],
 		moving,
 		spikes: terrain.spikes,
 		thickets: terrain.standing.filter(({ tile }) => tile.endsWith("lower")),
@@ -241,11 +250,7 @@ export function layWorld(
 			y: Math.floor(y / TILE) * TILE,
 			offset,
 		})),
-		beating: beside(world.veins, world).map(({ x, y }) => ({
-			tile: `vein-${Math.floor(grain(x, y, 311) * VEINS)}`,
-			x: x - TILE / 2,
-			y: y - TILE / 2,
-		})),
+		crystals,
 		stands: [...(refuge?.stands ?? []), ...barricadesOf(room, world), ...gravesOf(world.fixtures)],
 		lamps: [
 			...(refuge?.lights ?? []),

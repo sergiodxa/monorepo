@@ -80,4 +80,4 @@ Cada nido tiene uno. El {{percent world.ROOMS.chest.chance}} de los pisos tiene 
 
 ## Vetas de cristal
 
-Desde el piso {{world.VEINS.from}}, algunas paredes tienen vetas que brillan despacio, todas juntas. No se les puede sacar nada. Tienen que ver con [[La historia]].
+Algunas paredes tienen cristal que se prende y se apaga despacio, todo a la vez. En los primeros pisos casi no se nota, y brilla más que nunca desde el piso {{world.VEIN_GLOW.whole}}. Es parte de la pared: no se le puede sacar nada, y nunca te lastima. Con el movimiento reducido queda con una luz fija.

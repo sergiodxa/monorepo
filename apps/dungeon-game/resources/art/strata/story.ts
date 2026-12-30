@@ -1,20 +1,17 @@
 /**
  * What tells the story below without a word being said: a name carved in a wall, a note on the floor,
- * barricades that face down, crystal that beats slowly, and the great door of floor 75.
+ * barricades that face down, and the great door of floor 75.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Grid, Palette } from "../sprite";
-import type { TileSet } from "../tiles";
 
 import { band, grain, Sketch, TILE } from "../sketch";
 import { outline } from "../town/props";
 
 import type { Kit } from "./kit";
-
-import { rekey } from "./texture";
 
 /** How many moments the great door has: three while it is shut, by its light, and three as it opens. */
 export const ABYSS_DOOR = { shut: 3, opening: 3, columns: 4, rows: 3 } as const;
@@ -223,28 +220,6 @@ function drawAbyssDoor(light: number, open: number): Sketch {
 		if (y % 24 === 23) return "e";
 		return grain(x >> 1, y >> 1, 227) < 0.12 ? "e" : band(far, [[27, "c"]], "d");
 	});
-}
-
-/** The crystal of a stratum while it is awake, to draw over the still one as strongly as it beats. */
-export function wakeVeins(tiles: TileSet): TileSet {
-	return Object.fromEntries(
-		Object.entries(tiles)
-			.filter(([name]) => /^vein-\d+$/.test(name))
-			.map(([name, grid]) => [
-				`${name}-awake`,
-				rekey(
-					grid.map((row) => row.replace(/[^123]/g, ".")),
-					{ 1: "1", 2: "1", 3: "2" },
-				),
-			]),
-	);
-}
-
-/** How awake the crystal is, from 0 to 1, at a moment of a beat that lasts some seconds. */
-export function beatOf(time: number, every: number): number {
-	let phase = (((time % every) + every) % every) / every;
-	let swell = Math.max(0, Math.sin(phase * Math.PI * 2));
-	return swell * swell * (3 - 2 * swell);
 }
 
 /** Draws the marks of the story. */

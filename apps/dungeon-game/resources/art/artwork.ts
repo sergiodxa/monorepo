@@ -225,6 +225,8 @@ export interface Lights {
 	body: Picture;
 	embers: Picture;
 	crystalGlow: Picture;
+	/** The color a vein of crystal leaves on the wall around it. */
+	veinGlow: Picture;
 	fireGlow: Picture;
 	embersGlow: Picture;
 	/** The color each branch of magic leaves. */
@@ -423,51 +425,60 @@ async function renderFinds(): Promise<
 
 /** Renders the lights. */
 async function renderLights(): Promise<Lights> {
-	let [hero, crystal, fire, body, embers, crystalGlow, fireGlow, embersGlow] = await Promise.all([
-		createLight(SIGHT),
-		createLight([
-			[28, 1],
-			[34, 0.7],
-			[40, 0.4],
-			[46, 0.18],
-		]),
-		createLight([
-			[52, 1],
-			[64, 0.75],
-			[76, 0.45],
-			[88, 0.2],
-		]),
-		createLight(BODY_LIGHT),
-		createLight([
-			[18, 1],
-			[24, 0.6],
-			[30, 0.25],
-		]),
-		createLight(
-			[
-				[9, 0.24],
-				[18, 0.14],
-				[30, 0.07],
-			],
-			"#58c8ff",
-		),
-		createLight(
-			[
-				[22, 0.3],
-				[40, 0.2],
-				[60, 0.13],
-				[80, 0.06],
-			],
-			"#ff9a3c",
-		),
-		createLight(
-			[
-				[12, 0.22],
-				[20, 0.1],
-			],
-			"#ff5a28",
-		),
-	]);
+	let [hero, crystal, fire, body, embers, crystalGlow, fireGlow, embersGlow, veinGlow] =
+		await Promise.all([
+			createLight(SIGHT),
+			createLight([
+				[28, 1],
+				[34, 0.7],
+				[40, 0.4],
+				[46, 0.18],
+			]),
+			createLight([
+				[52, 1],
+				[64, 0.75],
+				[76, 0.45],
+				[88, 0.2],
+			]),
+			createLight(BODY_LIGHT),
+			createLight([
+				[18, 1],
+				[24, 0.6],
+				[30, 0.25],
+			]),
+			createLight(
+				[
+					[9, 0.24],
+					[18, 0.14],
+					[30, 0.07],
+				],
+				"#58c8ff",
+			),
+			createLight(
+				[
+					[22, 0.3],
+					[40, 0.2],
+					[60, 0.13],
+					[80, 0.06],
+				],
+				"#ff9a3c",
+			),
+			createLight(
+				[
+					[12, 0.22],
+					[20, 0.1],
+				],
+				"#ff5a28",
+			),
+			createLight(
+				[
+					[10, 0.16],
+					[18, 0.1],
+					[26, 0.04],
+				],
+				"#b070ff",
+			),
+		]);
 	let streets = Object.entries(TOWN_LIGHTS).map(async ([kind, { rings, tint }]) => [
 		kind,
 		await createLight(rings, tint),
@@ -487,7 +498,7 @@ async function renderLights(): Promise<Lights> {
 		return [element, await createLight(CIRCLE_RINGS, palette[line])];
 	});
 	let circles = Object.fromEntries(await Promise.all(sanctuaries)) as Lights["circles"];
-	let glowing = { crystalGlow, fireGlow, embersGlow };
+	let glowing = { crystalGlow, fireGlow, embersGlow, veinGlow };
 	return { hero, crystal, fire, body, embers, ...glowing, spells, circles, town };
 }
 

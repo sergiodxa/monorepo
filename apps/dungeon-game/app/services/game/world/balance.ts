@@ -88,8 +88,14 @@ export const FAVOR = { own: 1, blessed: 1.5, other: 0.5 } as const;
 /** What an offering costs, in expeditions, as every other price is measured. */
 export const OFFERING = 0.1;
 
-/** The veins of crystal: the first floor with one, the most in a room, and the seconds of a beat. */
-export const VEINS = { from: 4, most: 4, beat: 6, awake: 3.5 } as const;
+/** The veins of crystal the rules add to a room: the first floor with them, and the most in a room. */
+export const VEINS = { from: 4, most: 4 } as const;
+
+/**
+ * How the veins of crystal glow, from 0 to 1: how much on floor 1, the floor from which they do whole, the share
+ * that never goes out, and the seconds of a turn before and after the door of the Abyss opens.
+ */
+export const VEIN_GLOW = { least: 0.16, whole: 50, rest: 0.45, turn: 14, awake: 9 } as const;
 
 /** The floor the dungeon starts to be heard on. */
 export const HUM_FROM = 31;

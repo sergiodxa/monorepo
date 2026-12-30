@@ -17,6 +17,7 @@ import { createFloor } from "./dungeon";
 import { destinationsFrom, newWorld, oldWorld, settleWorld } from "./memory";
 import {
 	beatGuardian,
+	crystalGlow,
 	fragmentsOn,
 	hear,
 	humOn,
@@ -27,7 +28,6 @@ import {
 	nextLegend,
 	nextTruth,
 	outbreaksUnder,
-	pulseOf,
 	sceneAtDoor,
 	SCENES,
 	visitGuardian,
@@ -143,14 +143,34 @@ describe("floor 75 and after", () => {
 	test("the open door brings more outbreaks, on any floor, and quickens the crystals", () => {
 		let { world } = beatGuardian(FRESH, 80);
 		let beats = (one: WorldProgress) => {
-			let glow = Array.from({ length: 4200 }, (_, index) => pulseOf(one, index / 100));
-			return glow.filter((now, index) => now > 0.5 && (glow[index - 1] ?? 0) <= 0.5).length;
+			let glow = Array.from({ length: 4200 }, (_, index) => crystalGlow(one, 60, index / 100));
+			return glow.filter((now, index) => now > 0.7 && (glow[index - 1] ?? 0) <= 0.7).length;
 		};
 
 		expect(outbreaksUnder(FRESH)).toEqual({ often: 1, anyFloor: false });
 		expect(outbreaksUnder(world)).toEqual({ often: 2, anyFloor: true });
-		expect(beats(FRESH)).toBe(7);
-		expect(beats(world)).toBe(12);
+		expect(beats(FRESH)).toBe(3);
+		expect(beats(world)).toBe(5);
+	});
+
+	test("the crystals glow softly at first and clearly by floor 46, and never go out", () => {
+		let glowOn = (floor: number) =>
+			Array.from({ length: 140 }, (_, index) => crystalGlow(FRESH, floor, index / 10));
+		let [first, middle, deep] = [3, 30, 55].map((floor) => Math.max(...glowOn(floor)));
+
+		expect(first).toBeLessThan(0.25);
+		expect(middle).toBeGreaterThan(first! * 2);
+		expect(Math.max(...glowOn(46))).toBeGreaterThan(0.9);
+		expect(deep).toBeCloseTo(1);
+		expect(Math.min(...glowOn(55))).toBeGreaterThan(0.4);
+	});
+
+	test("the crystals swell without a jolt, and stay in the middle of it without a time", () => {
+		let glow = Array.from({ length: 840 }, (_, index) => crystalGlow(FRESH, 60, index / 60));
+		let steps = glow.slice(1).map((now, index) => Math.abs(now - glow[index]!));
+
+		expect(Math.max(...steps)).toBeLessThan(0.003);
+		expect(crystalGlow(FRESH, 60, null)).toBeCloseTo((Math.max(...glow) + Math.min(...glow)) / 2);
 	});
 
 	test("the dungeon is heard from floor 31, louder down to 75", () => {

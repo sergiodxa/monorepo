@@ -15,6 +15,7 @@ import { sizeOf } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { mindOf } from "~/app/services/game/foes/mind";
 import { KINGS } from "~/app/services/game/kings/kinds";
+import { VEIN_GLOW } from "~/app/services/game/world/balance";
 import { leave } from "~/app/services/game/world/leavings";
 import { createArtwork } from "~/resources/art/artwork";
 import { HEADS } from "~/resources/art/creatures/heads";
@@ -42,7 +43,13 @@ async function arriveAt(floor: number): Promise<Scene> {
 	let game = new Game(SEED, { ...newProgress(), registered: true, god: "tyr", deepest: floor });
 	game.travelTo(floor);
 	game.people = [];
-	let scene = { artwork: await ARTWORK, game, time: 0, tricks: null } as unknown as Scene;
+	let scene = {
+		artwork: await ARTWORK,
+		game,
+		time: 0,
+		tricks: null,
+		effects: { calm: false },
+	} as unknown as Scene;
 	paintAhead(scene.artwork, game);
 	await vi.waitUntil(() => isPainted(scene), 20_000);
 	return scene;
@@ -91,6 +98,36 @@ test.each([15, 30, 45, 60])("leaves a soft shadow in the city on floor %i", asyn
 
 test("keeps the dark of a camp far from its fire", async () => {
 	expect(darkestOf(await arriveAt(3))).toBeLessThan(60);
+});
+
+/** How bright the brightest point of a vein of crystal far from the character is, at a moment. */
+async function crystalOn(floor: number) {
+	let scene = await arriveAt(floor);
+	let { room } = scene.game;
+	let id = scene.game.rooms.findIndex(({ world }) => world?.kind === "combat");
+	Object.assign(scene.game, { current: id });
+	room = scene.game.room;
+	Object.assign(room, { foes: [], fixtures: [] });
+	await vi.waitUntil(() => isPainted(scene), 20_000);
+	Object.assign(scene.game.hero, { x: 160, y: 170 });
+	let { from, to } = scene.artwork.roomOf(room, scene.game).world!.crystals[0]!;
+	let size = [(to.x - from.x) * DETAIL, (to.y - from.y) * DETAIL] as const;
+	return (time: number, calm = false): number => {
+		let now = { ...scene, time, effects: { calm } } as unknown as Scene;
+		let { data } = darkened(now).getImageData(from.x * DETAIL, from.y * DETAIL, ...size);
+		return data.reduce((most, value, at) => (at % 4 === 1 ? Math.max(most, value) : most), 0);
+	};
+}
+
+test("lights the crystal in the walls from afar, more the deeper, and never like a signal", async () => {
+	let [first, middle, deep] = [await crystalOn(3), await crystalOn(32), await crystalOn(56)];
+	let top = VEIN_GLOW.turn / 2;
+
+	expect(first(top)).toBeLessThan(middle(top) - 40);
+	expect(middle(top)).toBeLessThan(deep(top) - 20);
+	expect(deep(0)).toBeGreaterThan(100);
+	expect(deep(0)).toBeLessThan(deep(top));
+	expect(deep(0, true)).toBe(deep(top, true));
 });
 
 test("lights a safe zone the same for a character who sees nothing", async () => {
