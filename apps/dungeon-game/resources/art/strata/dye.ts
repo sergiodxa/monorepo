@@ -29,11 +29,11 @@ export const FLOOR_DYES: Readonly<Record<StyleId, string>> = {
 	marsh: "#603070",
 	aerie: "#7e5c24",
 	loom: "#36406a",
-	ruins: "#1c5878",
+	ruins: "#34585a",
 	swamp: "#504e1e",
 	temple: "#7a4c2c",
 	serpents: "#622c50",
-	reef: "#4c3a86",
+	reef: "#5a4476",
 	forge: "#30425f",
 	fortress: "#60461a",
 	rivers: "#2a1c4a",
@@ -66,7 +66,9 @@ const DIMMED: Readonly<Partial<Record<StyleId, number>>> = {
 	marsh: 0.86,
 	mine: 0.89,
 	mountain: 0.86,
+	reef: 0.9,
 	ruins: 0.87,
+	swamp: 0.91,
 };
 
 /** The tiles that take the dye: the stones of the floor and the marks of age on them. */
