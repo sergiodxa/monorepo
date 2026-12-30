@@ -198,19 +198,6 @@ export function furrows(): Pattern {
 	};
 }
 
-/** Sand or ash the air left in long soft waves. */
-export function ripples(high: 12 | 16 | 24 = 16): Pattern {
-	return (x, y) => {
-		let turn = (x / SWATCH) * Math.PI * 2;
-		let sway = Math.sin(turn * 2) * 4 + Math.sin(turn * 5 + 1) * 1.6;
-		let down = wrap(Math.round(y + sway), high);
-		if (cloud(x, y, 24, 761) < 0.3) return "2";
-		if (down === 0) return "1";
-		if (down === 1) return "1";
-		return down === 3 ? "3" : "2";
-	};
-}
-
 /** Reeds, straw or twigs woven over and under in squares. */
 export function weave(size: 12 | 16 | 24 = 16): Pattern {
 	return (x, y) => {
