@@ -19,6 +19,7 @@ follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section
 - There are several, and each of the others has something different: one is faster, another has more energy, and so on.
 - They are eleven: capybara, hare, armadillo, lizard, otter, llama, fox, glowing beetle, boar, porcupine and skunk. The
   hare and the armadillo are opposites, and so are the lizard and the otter.
+- The eleven look as they do in [the pictures](#the-pictures).
 - The skunk makes a sound when it lets its smell go.
 - A rider cannot use the shield.
 - The mount goes into the room of a boss, where it helps to dodge.
