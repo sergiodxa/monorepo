@@ -20,6 +20,10 @@ follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section
 - A rider cannot use the shield.
 - The mount goes into the room of a boss, where it helps to dodge.
 - Some animals may help in a fight. Sergio suggested it, and how is still proposed.
+- The animal has life. It never dies: after too much damage it runs away, and the character is left without a mount.
+- It comes back at the next camp or safe zone.
+- It is only seen while riding. On foot, it is not in the room.
+- Its face, its bar and its hearts go in one line.
 
 Everything below is proposed.
 
@@ -27,7 +31,7 @@ Everything below is proposed.
 
 Riding is for moving and foot is for holding ground. A rider crosses floors faster, dodges without spending the stamina
 of their attacks and hits while passing by. In exchange they have no shield, no charged blow and no last hit of a
-chain, and they are heard from further away.
+chain, they are heard from further away, and too many hits send the animal away for a while.
 
 ## Where a mount comes from
 
@@ -35,8 +39,8 @@ chain, and they are heard from further away.
   room. The use button calms it, and it can be ridden from that moment. It is a small story that no menu has to
   explain, and the first half hour of the game stays as it is.
 - **It lives in the town.** The workshop closes when artisans go away, so that house can become the stable. The
-  animals already found stand there, and the use button beside one chooses who comes along. Until the stable exists, it
-  waits beside the way down to the dungeon.
+  animals already found stand there, and the use button beside one chooses who comes along. Until the stable exists,
+  it is only seen when it is called.
 - **One comes down at a time.** The capybara is first. The others come one by one, each found in a deeper stratum, so there
   is always one more to look forward to.
 - **It costs no coins, food or upkeep.** The home has none either, and a daily expense would punish whoever plays little.
@@ -44,14 +48,14 @@ chain, and they are heard from further away.
 Six animals are drawn. The capybara has the plain numbers of this plan, and each of the others changes them in one way. What
 they gain costs them a little of something else, so the capybara stays a fair choice:
 
-| Animal    | Name   | What is different                      | What it costs  | Taller than on foot |
-| --------- | ------ | -------------------------------------- | -------------- | ------------------- |
-| Capybara  | Siesta | Nothing: it is the measure of the rest | Nothing        | 25%                 |
-| Hare      | Pampa  | Runs the fastest                       | Shorter bar    | 25%                 |
-| Armadillo | Nuez   | Has the longest bar                    | Runs slower    | 29%                 |
-| Fox       | Brasa  | Quiet, almost like walking on foot     | Shorter bar    | 25%                 |
-| Lizard    | Lima   | Its bar comes back soonest             | Shorter dodge  | 17%                 |
-| Boar      | Trufa  | Its dodge pushes small foes aside      | Heard furthest | 25%                 |
+| Animal    | Name   | What is different                       | What it costs               | Taller than on foot |
+| --------- | ------ | --------------------------------------- | --------------------------- | ------------------- |
+| Capybara  | Siesta | Nothing: it is the measure of the rest  | Nothing                     | 25%                 |
+| Hare      | Pampa  | Runs the fastest                        | Shorter bar, one heart less | 25%                 |
+| Armadillo | Nuez   | Has the longest bar, and one more heart | Runs slower                 | 29%                 |
+| Fox       | Brasa  | Quiet, almost like walking on foot      | Shorter bar                 | 25%                 |
+| Lizard    | Lima   | Its bar comes back soonest              | Shorter dodge               | 17%                 |
+| Boar      | Trufa  | Its dodge pushes small foes aside       | Heard furthest              | 25%                 |
 
 After the capybara, the hare and the armadillo come first: faster and with more energy are the two differences anybody
 notices at once. The boar is the last one, because wild boars are already foes. The cloth on every mount has the colors
@@ -64,7 +68,7 @@ in kind for all of them:
 
 - It only happens while riding, and needs no button.
 - Its hits are weak: a push, a pinch or a small wound. The character still wins the fight.
-- Nothing can hurt the animal, also when it hits.
+- Hitting never costs it a heart. Only a hit on the rider does.
 - An animal that fights gives up more speed or energy than one that does not.
 - It never wakes a foe who is asleep.
 
@@ -100,31 +104,34 @@ Ideas to choose from. About eight animals in all is enough for each to be known 
 
 No new button, and no wait before a button answers.
 
-| Where                                                   | What the dodge and use button does              |
-| ------------------------------------------------------- | ----------------------------------------------- |
-| On foot beside the animal, no foe awake                 | Gets on                                         |
-| Riding, no foe awake, standing still, nothing else near | Gets off                                        |
-| Riding, beside a chest, a person or anything to use     | Uses it from the saddle                         |
-| Riding, while moving                                    | The mount dodges                                |
-| Riding, a foe awake, with enough bar                    | The mount dodges, also standing still           |
-| Riding, a foe awake, without enough bar                 | The character rolls off, with their own stamina |
+| Where                                                    | What the dodge and use button does              |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| On foot, no foe awake, standing still, nothing else near | Calls the animal and gets on                    |
+| Riding, no foe awake, standing still, nothing else near  | Gets off                                        |
+| Riding, beside a chest, a person or anything to use      | Uses it from the saddle                         |
+| Riding, while moving                                     | The mount dodges                                |
+| Riding, a foe awake, with enough bar                     | The mount dodges, also standing still           |
+| Riding, a foe awake, without enough bar                  | The character rolls off, with their own stamina |
 
 - It is D on a keyboard, Cross on a PlayStation controller and the dodge button on a touch screen, whose picture changes
   as it already does to talk or open.
 - The button already means "use" at rest and "dodge" in a fight, so this follows a rule the player knows. The step decides at
   once from what is true in it, with no long or double press to tell apart.
 - Getting on needs every foe asleep or gone. The choice is made before a fight, and a roll never becomes a mount by mistake.
-- Other things to use go before the animal when both are near, so it never gets in the way of a chest or stairs.
+- The same press, standing still, gets on and off. On a touch screen the button shows the face of the animal then.
+- A chest, a person or anything else to use goes before the animal.
+- Without an animal to call, because none was found or it ran away, the button rolls as it does today.
 
-On foot, the animal follows. It goes through doors and stairs with the character as companions do, waits beside the
-nearest wall during a fight, and comes back when it ends.
+The animal is only seen while riding. Called, it is under the character at once, with some dust, so nobody waits for it to
+arrive. When they get off, it is gone in the same dust. Nothing follows, waits or gets in the way on foot. The only animals
+seen without a rider are the ones that wait to be found and the ones in the stable.
 
 ## Its bar
 
 - **Full bar 100.** Walking costs nothing, running costs 9 each second and a dodge costs 22. That is about 11 seconds of
   running, or four dodges.
 - **It comes back at 20 each second**, half a second after it stops running, also while the character attacks. On foot it
-  comes back twice as fast.
+  comes back twice as fast, out of sight.
 - **Empty, the mount walks.** It never throws the character off. It shows it is tired, and the dodge button lets the
   character roll off.
 - **Being hit never spends it**, because only moving does.
@@ -134,11 +141,11 @@ nearest wall during a fight, and comes back when it ends.
 - Heavy armor shortens the dodge of a mount as it shortens a roll, so armor keeps its price.
 - A stamina potion works on the character only. The two bars stay easy to tell apart.
 
-The bar is orange, with the face of the animal beside it, and only shows while riding. It goes where nothing else has
-to move: [the picture](#the-pictures) shows it over real screens.
+One line shows everything about the mount, and only while riding: its face, its bar in orange and its hearts. It goes where
+nothing else has to move. [The picture](#the-pictures) shows it over real screens.
 
-- **Computer and sideways phone**: right of the stamina bar, on the same line, up to the belt.
-- **Upright phone**: right of the equipment, on the line below the stamina bar.
+- **Computer and sideways phone**: right of the stamina bar, up to the belt.
+- **Upright phone**: right of the equipment, below the stamina bar.
 - Text and signs over the head of the character go up with them.
 
 ## Fighting while riding
@@ -169,8 +176,13 @@ body has to do on the ground.
 
 - The hit works as on foot: armor, wounds and the safe moment after it are the same.
 - A blow that staggers the character stops the mount for the same time.
-- **Nothing can hurt the animal.** Foes neither aim at it nor see it, with or without the character on top. It has no life to look after.
-- If the character falls, the animal runs home and is in the town the next morning. It can never be lost.
+- **The animal loses one of its three hearts** for each hit that reaches the rider, also when armor stops it. A dodged hit
+  costs nothing. Foes aim at the rider, never at the animal by itself.
+- **With its last heart gone it gets scared and runs away.** The character lands on their feet, with the usual safe moment
+  after a hit. It is never shown in pain.
+- **It comes back at the next camp, safe zone or floor city**, with every heart, and can be called again from there. Coming home does the same.
+- Resting there also gives back the hearts of one that did not run away. No potion or spell does it.
+- If the character falls, the animal is in the town the next morning. It can never be lost.
 
 ## Where it goes
 
@@ -183,12 +195,12 @@ body has to do on the ground.
 | Room of a boss and lair of Tiamat  | It comes in, and its dodge helps there                                         |
 | Hordes, outbreaks, taken floors    | It comes in. A crowd is where passing by is the most fun                       |
 | Rivals, veterans, foes with a name | It comes in                                                                    |
-| The streets of the town            | It waits at the stable or the way down. Riding in the streets can come last    |
-| Houses, shops and the home         | It stays outside                                                               |
+| The streets of the town            | It is in the stable. Riding in the streets can come last                       |
+| Houses, shops and the home         | It cannot be called                                                            |
 
 Against a boss, riding is for dodging and foot is for finishing. The rider dodges with a bar of its own and keeps the rest for
-attacks, but has neither shield, charged blow nor last hit of a chain. Whoever gets off in the middle of that fight stays on
-foot until it ends, as in any other. Every boss is measured riding, because their blows were made for a character on foot.
+attacks, but has neither shield, charged blow nor last hit of a chain. Whoever gets off or loses the
+animal in the middle of that fight stays on foot until it ends, as in any other. Every boss is measured riding, because their blows were made for a character on foot.
 
 The picture is wider than the feet: up to 47 pixels from nose to tail, against 16. From the side, the nose could go over
 a wall. While riding, side walls stop the character 8 pixels earlier, except in a doorway. If that gets the player stuck
@@ -202,7 +214,7 @@ somewhere, the nose over the wall is the lesser harm and the rule goes away.
 - **Sleeping foes**: a mount is heard from 30 pixels at a walk and 95 running, against 19 and 80. A character who wants to
   catch them asleep goes on foot, or rides the fox.
 - **Neighbors led to a floor**: they walk at 74, so the rider waits for them as someone on foot does.
-- **Rescues**: later, a hurt adventurer could ride home while the character walks beside. It is left out of the first version.
+- **Rescues**: later, a hurt adventurer could ride home while the character walks beside, the only time it would be seen without them on top. It is left out of the first version.
 
 ## Keeping it a choice
 
@@ -218,6 +230,7 @@ seeds, on foot and riding, and with every kind of weapon:
 | Foes beaten while still asleep             | Clearly more on foot                          |
 | Coins for each hour                        | At most 10% more riding                       |
 | A bow riding, against the same bow on foot | No faster at winning a room                   |
+| How often the animal runs away             | One loss every two or three trips             |
 | A horde                                    | No easier riding than with a shield           |
 | Each boss, and Tiamat, riding              | Fewer wounds, but more seconds than on foot   |
 | A boss, riding with each weapon            | No weapon wins without being in danger        |
@@ -231,7 +244,7 @@ strength of the blows, because a hidden penalty is hard to understand.
 
 - **The playthrough**: which animals were found, and which one comes along. An old save has none, and can find the first on
   its next trip from floor 4 on.
-- **The trip**: whether the character was riding, what was left of the bar, and where the animal stood. A trip saved before
+- **The trip**: whether the character was riding, what was left of the bar and the hearts, and whether it had run away. A trip saved before
   has nobody to ride and goes on as it was.
 - The room where an animal waits is chosen from a random stream of its own, so no floor already seen changes.
 
@@ -256,11 +269,11 @@ What still needs an eye on each piece: the longest coats, seen from the front, a
 
 Each one can be played before the next.
 
-1. **Riding, with one animal.** State, getting on and off, speeds, the bar in the engine, the dodge, the empty bar. Tests through `step()`. Depends on nothing.
+1. **Riding, with one animal.** State, getting on and off, speeds, the bar and the hearts in the engine, the dodge, the empty bar, running away. Tests through `step()`. Depends on nothing.
 2. **The drawing.** The seat, the leg, the layers and the whole set of moments of that animal. Depends on 1.
-3. **The bar and the button** on a computer and on a phone held both ways, with both languages. Depends on 1.
+3. **The line and the button** on a computer and on a phone held both ways, with both languages. Depends on 1.
 4. **Fighting.** What each weapon does, the shield on the back, spells and potions. Depends on 1 and 2.
-5. **Following and places.** On foot beside the character, doors, stairs, rest, noise, companions, the save. Depends on 1.
+5. **Places.** Doors, stairs, camps that bring it back, rest, noise, companions, the save. Depends on 1.
 6. **Measures.** Scripted players on foot and riding, and the numbers that come out, with every boss. Depends on 4 and 5.
 7. **Finding it.** The meeting below, the place in the town, the wiki and the news. Depends on 5.
 8. **More animals**, the stable and what each is good at. Depends on 6 and 7.
@@ -285,7 +298,7 @@ They are in the folder `mounts` of the notes shared by the sessions, outside of 
 - `01-animales.png`: the six from every side, standing and running, beside the character on foot.
 - `02-armaduras-y-armas.png`: from plain cloth to the crown of Tiamat, with small and large weapons.
 - `03-en-la-mazmorra.png`: in the dark, beside foes, over five kinds of floor.
-- `04-la-barra.png`: the bar on a computer and on a phone held both ways.
+- `04-la-barra.png`: its face, bar and hearts in one line, on a computer and on a phone held both ways.
 - `05-corriendo.gif`: the six running.
 
 They are drawings put together outside of the game, and several still show the shield on the arm. In the
