@@ -9,7 +9,7 @@
 import type { Track } from "~/app/services/game/growth/missions";
 import type { Room, Side, Vector } from "~/app/services/game/types";
 
-import { doorAt, isSolid, OPPOSITE, sizeOf, TILE } from "~/app/services/game/floor";
+import { doorAt, isSolid, OPPOSITE, sizeOf, stepOutOfRock, TILE } from "~/app/services/game/floor";
 import { wayTo } from "~/app/services/game/movement";
 
 /** One print, with the way the paw points. */
@@ -59,7 +59,10 @@ function printsBetween(room: Room, from: Vector, to: Vector): Print[] {
 	return prints;
 }
 
-/** The prints in a room of the floor, in the order the prey left them; none away from its way. */
+/**
+ * The prints in a room of the floor, in the order the prey left them; none away from its way. Where it hides they go
+ * towards the middle, or the floor closest to it when there is rock there.
+ */
 export function trailIn(
 	rooms: ReadonlyArray<Room>,
 	tracks: ReadonlyArray<Track>,
@@ -78,6 +81,6 @@ export function trailIn(
 	}
 	if (entrance === null) return [];
 	let { columns, rows } = sizeOf(room);
-	let middle = { x: (columns * TILE) / 2, y: (rows * TILE) / 2 + TILE };
+	let middle = stepOutOfRock(room, { x: (columns * TILE) / 2, y: (rows * TILE) / 2 + TILE });
 	return printsBetween(room, entrance, middle).slice(0, LAST_PRINTS / GAIT.stride);
 }
