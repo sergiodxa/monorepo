@@ -319,6 +319,15 @@ describe("the shield on the back", () => {
 });
 
 describe("its hearts", () => {
+	test("a hit wounds the rider as it does on foot", () => {
+		let wounds = [rider(), mounted()].map((game) => {
+			game.hero.armor.condition = 0;
+			strike(game);
+			return game.hero.wounds;
+		});
+		expect(wounds).toEqual([1, 1]);
+	});
+
 	test("each hit that reaches the rider takes one, and with the last it runs away", () => {
 		let game = mounted({}, [sturdy(dummy(1, 90))]);
 		strike(game);

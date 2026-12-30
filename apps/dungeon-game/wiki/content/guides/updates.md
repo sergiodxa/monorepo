@@ -11,7 +11,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
-- From floor {{mounts.MET_FROM}} on, a scared capybara waits in a quiet room. Calm it and it carries you: you run faster, and it takes the hits for you until it gets scared and runs away. It always comes back. In exchange you have no charged attacks, no last blow of a chain and no shield in front. See [[Riding]].
+- From floor {{mounts.MET_FROM}} on, a scared capybara waits in a quiet room. Calm it and it carries you: you run faster, and you dodge without spending your stamina. Hits hurt you as they do on foot, and after three it gets scared and runs away, but it always comes back. In exchange you have no charged attacks, no last blow of a chain and no shield in front. See [[Riding]].
 
 Games you already started can find it too, on their next trip.
 

@@ -11,7 +11,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Desde el piso {{mounts.MET_FROM}}, un carpincho asustado espera en una sala tranquila. Calmalo y te lleva: corrés más rápido y recibe los golpes por vos, hasta que se asusta y se va. Siempre vuelve. A cambio no tenés ataques cargados, ni el último golpe de una cadena, ni el escudo adelante. Mirá [[Montar]].
+- Desde el piso {{mounts.MET_FROM}}, un carpincho asustado espera en una sala tranquila. Calmalo y te lleva: corrés más rápido y esquivás sin gastar tu aguante. Los golpes te lastiman igual que a pie, y al tercero se asusta y se va, pero siempre vuelve. A cambio no tenés ataques cargados, ni el último golpe de una cadena, ni el escudo adelante. Mirá [[Montar]].
 
 Las partidas que ya empezaste también lo pueden encontrar, en su próximo viaje.
 

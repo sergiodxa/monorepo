@@ -7,7 +7,7 @@ aliases:
   - Siesta
 ---
 
-Un animal puede llevarte por la mazmorra. Corrés más rápido y recibe los golpes por vos, pero perdés parte de tu manera de pelear.
+Un animal puede llevarte por la mazmorra. Corrés más rápido y esquivás sin gastar tu aguante, pero perdés parte de tu manera de pelear.
 
 ## Cómo encontrarlo
 
@@ -25,7 +25,7 @@ Al lado de tu [[Aguante|aguante]] ves su cara, su barra y sus corazones.
 
 - Correr y esquivar gastan su barra y no tu aguante. Si se le acaba, camina hasta recuperar un poco.
 - Tus golpes siguen gastando tu aguante.
-- Tiene {{mounts.HEARTS}} corazones. Un golpe que te alcanza mientras vas montado le saca uno y no te hiere.
+- Tiene {{mounts.HEARTS}} corazones. Un golpe que te alcanza mientras vas montado le saca uno, y a vos te lastima igual que a pie.
 - Sin corazones se asusta y se va. Nunca muere: te espera en el próximo lugar sin peleas, como una zona segura.
 
 ## Pelear montado

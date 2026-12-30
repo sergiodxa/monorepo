@@ -7,7 +7,7 @@ aliases:
   - Siesta
 ---
 
-An animal can carry you through the dungeon. You run faster and it takes your place when somebody hits you, but you give up part of how you fight.
+An animal can carry you through the dungeon. You run faster and you dodge without spending your stamina, but you give up part of how you fight.
 
 ## Finding one
 
@@ -25,7 +25,7 @@ Beside your [[Stamina]] you see its face, its bar and its hearts.
 
 - Running and dodging spend its bar instead of your stamina. If it runs out, it walks until it recovers some.
 - Your blows still spend your own stamina.
-- It has {{mounts.HEARTS}} hearts. A hit that reaches you while you ride takes one of them and does not wound you.
+- It has {{mounts.HEARTS}} hearts. A hit that reaches you while you ride takes one of them, and hurts you as it would on foot.
 - Without hearts it gets scared and runs away. It never dies: it waits for you in the next place without fights, such as a safe zone.
 
 ## Fighting from its back
