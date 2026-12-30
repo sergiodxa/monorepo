@@ -298,6 +298,47 @@ work, **medium** touches several systems, **large** changes how something basic 
 - **An inn or a guild to manage** (_The Wandering Inn_, _Dungeon Life_): already turned down as a guild and as employees.
 - **Rules on a wall that must be worked out** (_Solo Leveling_, _Ten Day Ultimatum_): puzzles, already turned down.
 
+## What Sergio decided
+
+On 30 December 2026, about the proposals above and the smaller ideas on this page. "Yes" means he wants it, not that its
+design is agreed.
+
+| Idea                                                | Answer                                                                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Own colors for dragons                           | Yes, it was a bug. Fixed for dragons; other strong foes stay as they are                                                                       |
+| 2. The town shows what people achieve               | Yes, if it is not complex                                                                                                                      |
+| 3. The dungeon answers                              | Yes, once a food chain between monsters is defined                                                                                             |
+| 4. A creature that does not want to fight           | Not convinced                                                                                                                                  |
+| 5. The rematch with a last blow                     | No                                                                                                                                             |
+| 6. The rival who leaves clues                       | With the adventurers of the city instead                                                                                                       |
+| 7. A board of dishes                                | No                                                                                                                                             |
+| 8. A dark with color                                | Yes                                                                                                                                            |
+| 9. A feast with a date                              | Yes, as part of a town that changes with time                                                                                                  |
+| 10, 12, 15. Gods as audience, hold the line, growth | Asked for a better explanation                                                                                                                 |
+| 11. Ask for help at the Guild                       | Maybe; how it works is open                                                                                                                    |
+| 13. Hurt adventurers                                | Yes, like the bodies found today: they get up and ask to be taken out, by paid transport from a city or safe zone, by stone, or floor by floor |
+| 14. A day with a date                               | No                                                                                                                                             |
+| 16. Room shapes                                     | Yes, and more sizes too                                                                                                                        |
+| 17. The small wrong detail                          | Yes, if it does not cost performance                                                                                                           |
+| 18. Plain treasures                                 | As a request from the town                                                                                                                     |
+| Name and life bar off the face of tall bosses       | Yes, if it can look good                                                                                                                       |
+| Fewer tones on the floor                            | Maybe; more variety of floors is also wanted                                                                                                   |
+| Something enormous in each stratum                  | As a visual detail                                                                                                                             |
+| A frame for each voice                              | Yes                                                                                                                                            |
+| Two frames for the last blow, a swing that improves | Asked for a better explanation                                                                                                                 |
+| Bosses that crack                                   | For golems, robots and the like                                                                                                                |
+| Different plans for the camps                       | Yes, with the stairs and the shortcut where they are                                                                                           |
+| Armor told apart by the head                        | The sets already do it                                                                                                                         |
+| Monsters told apart in a horde                      | Good enough today                                                                                                                              |
+| How each monster lives, in the bestiary             | If it fits without hurting what matters                                                                                                        |
+| Monsters asleep or practicing                       | Yes                                                                                                                                            |
+| Two kinds already fighting                          | Yes                                                                                                                                            |
+| A companion who refuses once                        | No                                                                                                                                             |
+| Neighbors who comment on how you did it             | Yes                                                                                                                                            |
+| A floor with copies of you                          | No                                                                                                                                             |
+| The giant felt before floor 61                      | Asked for a better explanation                                                                                                                 |
+| The ideas we would leave out                        | Left out                                                                                                                                       |
+
 ## The looks
 
 We looked at stills, official pages and pages of the comics beside pictures of our own game. The art is linked and not
