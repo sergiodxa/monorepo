@@ -1318,6 +1318,10 @@ export interface GameEvent extends Vector {
 		/** A foe that froze, one the ravens have just pecked, and a blow a piece took for the character. */
 		| "frozen"
 		| "pecked"
+		/** A hit that took one of the elements of Tiamat, her heads of light as they rise, and one of them as it strikes. */
+		| "colored"
+		| "heads-rose"
+		| "head-struck"
 		| "guarding"
 		| "coins"
 		/** A foe a set holds in place, and the character taken away from whoever wounded them. */
@@ -1420,6 +1424,8 @@ export interface GameEvent extends Vector {
 	news?: GrowthNews;
 	/** Whether a hit that did better or worse than usual still has to say it with a word. */
 	isSaid?: boolean;
+	/** The element of the heads of Tiamat it is of, from the first to the fifth. */
+	color?: number;
 	/** The species of a foe that falls, notices the character or yields. */
 	species?: FoeSpecies;
 	/** What was drunk; missing for whoever drinks to heal without a belt. */

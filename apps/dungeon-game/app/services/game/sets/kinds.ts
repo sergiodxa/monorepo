@@ -8,13 +8,27 @@
 
 import type { NamedDragon } from "../foes/named-dragons";
 import type { KingSpecies } from "../kings/kinds";
+import type { HeadSpecies } from "../tiamat/kinds";
 import type { GodId } from "../types";
 
 import { NAMED_DRAGONS } from "../foes/named-dragons";
 import { KINGS } from "../kings/kinds";
+import { isHead } from "../tiamat/kinds";
 
-/** The place of a piece in its set. */
-export type SetPart = "head" | "body" | "feet" | "jewel";
+/** The place of a piece in its set. Only the set of Tiamat has one for the hand. */
+export type SetPart = "head" | "body" | "feet" | "jewel" | "hand";
+
+/** The place of the piece each head of Tiamat keeps. */
+const KEPT_BY: Readonly<Record<HeadSpecies, SetPart>> = {
+	"tiamat-white": "head",
+	"tiamat-red": "body",
+	"tiamat-green": "feet",
+	"tiamat-blue": "jewel",
+	"tiamat-black": "hand",
+};
+
+/** The set of the queen of dragons, the only one with a weapon. */
+export const QUEEN_SET = "tiamat";
 
 /** What the jewel of each king is. */
 const KING_JEWELS: Readonly<Record<KingSpecies, "ring" | "amulet">> = {
@@ -60,7 +74,7 @@ const GOD_JEWELS: Readonly<Record<GodId, "ring" | "amulet">> = {
 };
 
 /** One of the sets, which goes by the name of whoever it belongs to. */
-export type SetId = KingSpecies | DragonSet | GodId;
+export type SetId = KingSpecies | DragonSet | GodId | typeof QUEEN_SET;
 
 /** A dragon with a set: the ones that guard the stairs of the Abyss. */
 export type DragonSet = NamedDragon | "fafnir";
@@ -73,7 +87,8 @@ export type SetPieceId =
 	| `${KingSpecies}-${"head" | "jewel"}`
 	| `${NamedDragon}-head`
 	| `${DragonSet}-${"body" | "feet"}`
-	| `${GodId}-${SetPart}`;
+	| `${GodId}-${Exclude<SetPart, "hand">}`
+	| `${typeof QUEEN_SET}-${SetPart}`;
 
 /** The name of anything a set is made of. */
 export type SetMember = SetPieceId | typeof OLD_HELM;
@@ -85,7 +100,7 @@ export const DRAGON_SETS: ReadonlyArray<DragonSet> = [...NAMED_DRAGONS, "fafnir"
 export const GOD_SETS = Object.keys(GOD_JEWELS) as unknown as ReadonlyArray<GodId>;
 
 /** Every set, in the order the menus and the wiki show them, a new one always at the end of its group. */
-export const SETS: ReadonlyArray<SetId> = [...KINGS, ...DRAGON_SETS, ...GOD_SETS];
+export const SETS: ReadonlyArray<SetId> = [...KINGS, ...DRAGON_SETS, ...GOD_SETS, QUEEN_SET];
 
 /** Whether a set belongs to a dragon. */
 export function isDragonSet(set: string): set is DragonSet {
@@ -104,6 +119,7 @@ export function isSetId(name: string): name is SetId {
 
 /** The places a set fills, from the head down. */
 export function partsOf(set: SetId): ReadonlyArray<SetPart> {
+	if (set === QUEEN_SET) return ["head", "body", "feet", "jewel", "hand"];
 	if (isGodSet(set)) return ["head", "body", "feet", "jewel"];
 	return isDragonSet(set) ? ["head", "body", "feet"] : ["head", "jewel"];
 }
@@ -126,6 +142,7 @@ export const SET_PIECES: ReadonlyArray<SetPieceId> = SETS.flatMap(piecesOf).filt
 
 /** What the jewel of a set is worn as. */
 export function jewelOf(set: SetId): "ring" | "amulet" {
+	if (set === QUEEN_SET) return "amulet";
 	if (isGodSet(set)) return GOD_JEWELS[set];
 	return isDragonSet(set) ? "ring" : KING_JEWELS[set];
 }
@@ -138,4 +155,10 @@ const SET_OF: ReadonlyMap<string, SetId> = new Map(
 /** The set a piece belongs to, or null for one that stands alone. */
 export function setOf(unique: string | null | undefined): SetId | null {
 	return unique == null ? null : (SET_OF.get(unique) ?? null);
+}
+
+/** The pieces a kind of foe leaves: all of its set, the one a head of Tiamat keeps, or none. */
+export function piecesLeftBy(species: string): SetMember[] {
+	if (isHead(species)) return [pieceIn(QUEEN_SET, KEPT_BY[species])];
+	return isSetId(species) ? piecesOf(species) : [];
 }

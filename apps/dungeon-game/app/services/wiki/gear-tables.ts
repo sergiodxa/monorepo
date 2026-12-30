@@ -57,7 +57,7 @@ import { namesInUse, objectsInUse } from "~/app/services/game/magic/objects";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { isLone } from "~/app/services/game/named/powers";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
-import { DRAGON_SETS, GOD_SETS, piecesOf } from "~/app/services/game/sets/kinds";
+import { DRAGON_SETS, GOD_SETS, piecesOf, QUEEN_SET } from "~/app/services/game/sets/kinds";
 import { newProgress } from "~/app/services/game/start";
 import { itemPrice } from "~/app/services/game/trade";
 import {
@@ -401,6 +401,11 @@ export function kingSetsTable(writing: Writing): string {
 /** The sets of the dragons that guard the stairs of the Abyss. */
 export function dragonSetsTable(writing: Writing): string {
 	return setsTable(DRAGON_SETS, writing, (dragon) => linkTo(writing.words, dragon));
+}
+
+/** The set of Tiamat. */
+export function queenSetTable(writing: Writing): string {
+	return setsTable([QUEEN_SET], writing, () => `[[${writing.words.game.economy.queen.name}]]`);
 }
 
 /** The sets of the gods, by the name of each, which begins with whose it is. */

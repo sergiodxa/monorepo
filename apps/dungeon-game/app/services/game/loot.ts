@@ -372,11 +372,19 @@ export function makeTrophy(seed: number, unique: UniqueId, level: number): Equip
 	return makeNamed(random, `trophy-${unique}`, unique, { level });
 }
 
+/** The weapon the properties of the one of a set come from, whose effects every other kind can have too. */
+const ANY_KIND = { type: "weapon", weapon: "long-sword" } as const;
+
 /**
- * Makes a piece of a set, new. Armor is as good as a common piece of its metal and a jewel has two properties; it
- * takes nothing from the luck of what is found later.
+ * Makes a piece of a set, new. Armor is as good as a common piece of its metal, and a jewel and a weapon, which is of
+ * the kind asked for, have two properties; it takes nothing from the luck of what is found later.
  */
-export function makeSetPiece(seed: number, unique: UniqueId, level: number): Equipment {
+export function makeSetPiece(
+	seed: number,
+	unique: UniqueId,
+	level: number,
+	weapon: WeaponKind = "long-sword",
+): Equipment {
 	let id = `set-${unique}`;
 	let random = createRandom(seed).derive(id);
 	let shape = UNIQUE_PIECES[unique];
@@ -384,6 +392,10 @@ export function makeSetPiece(seed: number, unique: UniqueId, level: number): Equ
 	if (shape.type === "armor") {
 		let worn = { ...made, properties: [], material: "orichalcum" as const, condition: 1 };
 		return { ...worn, type: "armor", slot: shape.slot };
+	}
+	if (shape.type === "weapon") {
+		let properties = rollProperties(random, JEWEL_PROPERTIES, { level }, ANY_KIND);
+		return { ...made, type: "weapon", weapon, properties, material: "orichalcum", condition: 1 };
 	}
 	let properties = rollProperties(random, JEWEL_PROPERTIES, { level }, shape);
 	return {

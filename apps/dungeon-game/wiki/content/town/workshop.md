@@ -26,6 +26,14 @@ Each artisan takes one order at a time. The piece comes out new, never has a nam
 | More of the same, for each property the artisan chooses                        | {{economy.PARTS_NEEDED.open}}   |
 | The part of each property you choose, which is in [[Properties]]               | {{economy.PARTS_NEEDED.chosen}} |
 
+## Forging a weapon again
+
+<spoiler>
+
+If you have the Fang of [[Tiamat]], Bruno can turn it into any other kind of weapon. It takes only coins, it is done at once and it keeps its level, its properties and its gems. You can change it as often as you want, also while he works on an order.
+
+</spoiler>
+
 ## They learn with you
 
 An artisan needs practice to put more properties in a piece. The first order can have one, and after {{economy.SKILL.2}} orders there can be two. With {{economy.SKILL.5}} there can be five. Orichalcum also takes practice.

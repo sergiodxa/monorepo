@@ -16,6 +16,7 @@ import { APPEARS } from "~/app/services/game/lords/balance";
 import { ALLY_LOOKS } from "~/resources/art/allies/index";
 import { LIGHTS } from "~/resources/art/ascension";
 import { POTION_COLORS } from "~/resources/art/gear";
+import { TONES } from "~/resources/art/tiamat/colors";
 
 import { saidBy, VERDICT_COLORS } from "./verdicts";
 
@@ -203,6 +204,11 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		bits: { count: 12, paints: ["#ffffff", "#b8ecff", "#68b4e8"], speed: 70 },
 		ring: "#d8f6ff",
 	},
+	"heads-rose": {
+		bits: { count: 20, paints: TONES.map(([light]) => light), speed: 110, weight: -30 },
+		ring: "#ffffff",
+	},
+	"head-struck": { bits: { count: 7, paints: ["#ffffff"], speed: 100 } },
 	pecked: { bits: { count: 5, paints: ["#1c2038", "#5c6c98"], speed: 60, weight: 60 } },
 	guarding: { bits: { count: 12, paints: FAVORS.athena, speed: 90 }, ring: LIGHTS.athena[1] },
 	dancing: { bits: { count: 8, paints: ["#ffe070", "#ff9cd0"], speed: 60, weight: -50 } },
@@ -291,6 +297,11 @@ function sipOf({ kind, potion }: GameEvent): ReadonlyArray<string> | null {
 	return [POTION_COLORS[potion][0], "#ffffff"];
 }
 
+/** What flies off whoever one of the heads of light strikes: the color of that head. */
+function colorOf({ color }: GameEvent): ReadonlyArray<string> | null {
+	return color === undefined ? null : TONES[color]!.slice(0, 2);
+}
+
 /** Whether an event is the everyday doing of a companion, which moves nothing but its own sparks. */
 function isOfCompanion({ kind, who }: GameEvent): boolean {
 	return who !== undefined && kind !== "team-blow";
@@ -340,7 +351,10 @@ export class Effects {
 				});
 			}
 			let { count, paints, speed, weight = 260 } = burst.bits ?? { count: 0, paints: [], speed: 0 };
-			let own = event.kind === "ally-hit" && event.ally ? bitsOf(event.ally) : sipOf(event);
+			let own =
+				event.kind === "ally-hit" && event.ally
+					? bitsOf(event.ally)
+					: (sipOf(event) ?? colorOf(event));
 			for (let index = 0; index < count; index++) {
 				let angle = Math.random() * Math.PI * 2;
 				let pace = speed * (0.3 + Math.random() * 0.7);

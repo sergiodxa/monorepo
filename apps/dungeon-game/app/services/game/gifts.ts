@@ -7,7 +7,7 @@
  */
 
 import type { SpellElement, SpellId } from "./magic/spells";
-import type { GodId, HeldItem } from "./types";
+import type { GodId, HeldItem, WeaponKind } from "./types";
 
 import { plainFocus, plainShield, plainWeapon } from "./gear";
 
@@ -165,3 +165,9 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		spells: ["water-jet"],
 	},
 };
+
+/** The kind of the weapon a god gives, or a long sword without a god. */
+export function weaponOfGod(god: GodId | null): WeaponKind {
+	let given = god === null ? null : GIFTS[god].right;
+	return given?.type === "weapon" ? given.weapon : "long-sword";
+}

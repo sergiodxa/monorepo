@@ -266,6 +266,18 @@ export interface NamedPower {
 	keeps?: number;
 	/** Two ravens that peck a marked foe: the seconds between two pecks, and the share of the character's power each has. */
 	ravens?: { every: number; share: number; reach: number };
+	/**
+	 * The heads of light that rise around the character once every few hits: the share of the hit each one strikes with,
+	 * how far it reaches in pixels, and the seconds until the first one strikes, between each two and after the last.
+	 */
+	heads?: {
+		every: number;
+		share: number;
+		radius: number;
+		rises: number;
+		apart: number;
+		stays: number;
+	};
 	/** The share of its power with which the last leap of lightning comes back to the first foe. */
 	returns?: number;
 	/** What multiplies the spell after some different ones in a row, which costs no mana. */

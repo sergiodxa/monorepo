@@ -11,7 +11,6 @@ import type { Infobox, InfoboxGroup, InfoboxImage, InfoboxRow, Page } from "@sdx
 import type { DamageType } from "~/app/services/game/damage";
 import type { Move } from "~/app/services/game/foes/moves";
 import type { Phase } from "~/app/services/game/foes/species";
-import type { SetId } from "~/app/services/game/sets/kinds";
 import type { Foe, FoeSpecies } from "~/app/services/game/types";
 import type { Shown, Verdict } from "~/app/services/game/weaknesses";
 import type { StratumId } from "~/app/services/game/world/types";
@@ -33,7 +32,7 @@ import { spoilsOf } from "~/app/services/game/loot";
 import { SANCTUARIES } from "~/app/services/game/lords/balance";
 import { isLord } from "~/app/services/game/lords/kinds";
 import { lordOf } from "~/app/services/game/lords/lords";
-import { isSetId, piecesOf } from "~/app/services/game/sets/kinds";
+import { piecesLeftBy } from "~/app/services/game/sets/kinds";
 import { newProgress } from "~/app/services/game/start";
 import { isHead } from "~/app/services/game/tiamat/kinds";
 import { GODS, SPECIES } from "~/app/services/game/types";
@@ -136,8 +135,8 @@ function partOf(species: FoeSpecies, { game }: Words): string | null {
 }
 
 /** The pieces of its set an enemy leaves, one at a time. */
-function piecesLeft(set: SetId, { game }: Words): string {
-	return piecesOf(set)
+function piecesLeft(species: FoeSpecies, { game }: Words): string {
+	return piecesLeftBy(species)
 		.map((piece) => `[[${game.sets.title}|${game.items.uniques[piece]}]]`)
 		.join(", ");
 }
@@ -157,7 +156,7 @@ function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	}
 	let home = isLord(species) ? SANCTUARIES[species].style : homeOf(species);
 	if (home !== null) rows.push(row(words, "home", styleLink(words, home)));
-	if (isSetId(species)) rows.push(row(words, "set", piecesLeft(species, words)));
+	if (piecesLeftBy(species).length > 0) rows.push(row(words, "set", piecesLeft(species, words)));
 	let part = partOf(species, words);
 	return { rows: part === null ? rows : [...rows, row(words, "part", part)] };
 }

@@ -129,6 +129,7 @@ import { shareFate } from "./magic/branches/threads/fight";
 import { noteRally, noteRoused, rallyAt, rousedHit, steadied } from "./magic/branches/war/fight";
 import { isCounter } from "./named/feats";
 import { takenIn } from "./named/having";
+import { takeColor } from "./named/heads";
 import {
 	alternates,
 	eased,
@@ -839,6 +840,7 @@ export function hurt(
 		...(spell === undefined ? {} : { spell }),
 	});
 	noteHit(foe, harm);
+	if (JOINING.has(harm)) takeColor(game, foe, coming.power * bite);
 	hearBlow(game.magic.field, foe, bite);
 	leaveOn(foe, harm, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);

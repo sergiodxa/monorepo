@@ -1443,7 +1443,7 @@ the adventurers, as with the others (all of this is built and proposed):
 | Nidhogg   | Runs through the pillars until a wall stuns him, calls roots, breathes the night | Light; darkness  | A scepter whose spells hit harder on whoever has half of their life or less; a spell        |
 | Ladon     | Five heads that bite in turn, venom like a fan, golden apples and a garden       | Slash; earth     | An amulet that gives stamina and mana with each enemy down; while he is about to attack     |
 
-**Tiamat, the queen of dragons** (built, except her set, which is settled below). Sergio's idea, on 2026-12-29: a queen with five heads, a
+**Tiamat, the queen of dragons** (built, with her set). Sergio's idea, on 2026-12-29: a queen with five heads, a
 mix of the five dragons, and the strongest monster of the game (Sergio's decision). Tiamat is the mother of the first
 dragons in the Babylonian tales, and the game takes its own way from there. Her body is plum, on four legs, with no
 wings. The five colors run from her necks down her chest and come back in the five plumes of her tail. She wears a
@@ -1538,9 +1538,9 @@ What she leaves follows the rules of the sets:
 - **Complete**, every fifth hit makes her five heads rise in light around the character and strike whoever is near. Hits of
   the weapon, of spells and of allies all go to the same count, in any mix, and a spell or a blow that reaches several foes
   counts once for each (Sergio's decision).
-- **What each hit does** (proposed). The five hits take an element in turn, fire, water, ice, shadow and poison, so the
+- **What each hit does.** The five hits take an element in turn, fire, water, ice, shadow and poison, so the
   color says how many are left. The hits of the heads and what goes on burning or poisoning do not count, and while the
-  heads are out the count waits. As the count is quick, how hard the heads hit is measured with weapons, spells and allies.
+  heads are out the count waits. As the count is quick, how hard the heads hit is a share of the hit that took its color: the full share measures as the best sets of the gods do.
 - **The weapon** is the one exception to the rule that no set has any (Sergio's decision): there are four places to wear
   something besides the hands. Its shape is the weapon of the character's god (Sergio's idea), the one each playthrough
   begins with:
@@ -1563,7 +1563,7 @@ What she leaves follows the rules of the sets:
 
 - For Hermes it is a single dagger (Sergio's decision), and the other hand is free for any other.
 - Not everyone still fights with the weapon of their god by then (Sergio's concern). It falls in that shape, and the smith
-  of the city can forge it again into any other of the table, for gold and as often as wanted (Sergio likes it). It stays the
+  of the city can forge it again into any other of the table, for gold and as often as wanted (Sergio likes it). It costs two trips to the deepest floor reached. It stays the
   same piece of the set, with its improvements.
 - **No trophy** (Sergio's decision), where the other dragons leave one: her set is enough of a prize.
 

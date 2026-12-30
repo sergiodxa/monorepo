@@ -117,7 +117,7 @@ describe("a set", () => {
 			).toBe(true);
 			for (let piece of piecesOf(set)) {
 				let less = { ...whole };
-				for (let slot of ["head", "body", "feet", "accessory"] as const) {
+				for (let slot of ["head", "body", "feet", "accessory", "right"] as const) {
 					if (less[slot]?.unique === piece) less[slot] = null;
 				}
 				expect(completeSet(less), piece).toBeNull();
@@ -152,7 +152,8 @@ describe("a set", () => {
 			let made = makeSetPiece(1, piece, 20);
 			expect(isPriceless(made)).toBe(true);
 			expect(isLasting(made)).toBe(true);
-			expect(made.properties).toHaveLength(made.type === "accessory" ? 2 : 0);
+			let isPlain = made.type !== "accessory" && made.type !== "weapon";
+			expect(made.properties).toHaveLength(isPlain ? 0 : 2);
 		}
 	});
 

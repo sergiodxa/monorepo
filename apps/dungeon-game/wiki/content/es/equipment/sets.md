@@ -6,6 +6,7 @@ aliases:
   - Conjuntos de los dioses
   - Conjuntos de los reyes
   - Conjuntos de los dragones
+  - Conjunto de Tiamat
 icon: /images/items/goblin-king-head.png
 ---
 
@@ -48,6 +49,16 @@ Un casco, una coraza y un par de botas, así que el anillo o el amuleto queda li
 El casco del conjunto de Fafnir es el [[Yelmo de Fafnir]], que conserva el poder que tiene solo y sigue siendo una pieza mítica. Si ya lo tenés, Fafnir deja solo las otras dos.
 
 {{table dragon-sets}}
+
+## De Tiamat
+
+Cinco piezas, una de cada cabeza de [[Tiamat]], y el único conjunto con un arma. **La última cabeza en caer deja su pieza,** así que el orden en que las vencés decide cuál te llevás. Si ya la tenés, te da la de la cabeza que cayó antes. Cuando tenés las cinco, deja {{sets.SET_GEMS}} gemas más.
+
+{{table queen-set}}
+
+Un hechizo o un golpe que alcanza a varios enemigos cuenta una vez por cada uno. Los colores que giran a tu alrededor son los golpes que llevás. Mientras las cabezas están afuera ningún golpe cuenta, y los de ellas tampoco.
+
+El Colmillo cae como el tipo de arma que te dio tu dios al empezar, y en [[El taller]] Bruno puede reforjarlo en cualquier otro. Lo podés llevar en cualquiera de las dos manos.
 
 Todas las salas son oscuras menos las que tienen luz propia: zonas seguras, ciudades, salones, santuarios y las salas de un rey.
 

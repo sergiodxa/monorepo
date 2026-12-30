@@ -42,6 +42,20 @@ Ningún golpe pasa de una barra a la siguiente. Mientras sale nada la lastima, a
 - **Elegí el orden en la última barra.** Cuando quedan menos cabezas, atacan más seguido: dejá para el final la que mejor esquivás. La última, sola, descansa más.
 - Un golpe nunca saca más que una parte chica de una barra, por más fuerte que seas. Llevá comida y [[Pociones]].
 
+## Qué deja
+
+La última cabeza en caer deja su pieza del [[Conjunto de Tiamat]], o la deja la que cayó antes si esa ya la tenés:
+
+| Cabeza | Pieza                 |
+| ------ | --------------------- |
+| Blanca | Corona de Tiamat      |
+| Roja   | Coraza de Tiamat      |
+| Verde  | Botas de Tiamat       |
+| Azul   | Tabla de los destinos |
+| Negra  | Colmillo de Tiamat    |
+
+También deja gemas y una pieza de equipo, épica o mejor.
+
 Vuelve {{tiamat.RETURNS}} días después de caer.
 
 </spoiler>

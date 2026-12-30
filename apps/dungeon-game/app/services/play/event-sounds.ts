@@ -29,6 +29,7 @@ import { weaponIn } from "~/app/services/game/gear";
 import { HANDS, isEquipment } from "~/app/services/game/items";
 import { isLord } from "~/app/services/game/lords/kinds";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { TIAMAT_HEADS } from "~/app/services/game/tiamat/kinds";
 import { TOWN_GROUND } from "~/app/services/game/town";
 import { hasPair } from "~/app/services/game/weapons/hands";
 import { isShooting, MOVES, SHOTS } from "~/app/services/game/weapons/moves";
@@ -144,6 +145,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	gilded: ["ready", 0.5],
 	frozen: ["stone-cut", 0.35],
 	pecked: ["harpy-attack", 0.2],
+	"heads-rose": ["light-heads", 0.55],
 	guarding: ["block", 0.45],
 	dancing: ["parry-short", 0.35],
 	coins: ["crystal", 0.5],
@@ -230,6 +232,7 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"gilded",
 	"frozen",
 	"pecked",
+	"head-struck",
 	"dancing",
 	"coins",
 	"bound",
@@ -495,6 +498,8 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "fell":
 		case "noticed":
 			return lifeSound(event);
+		case "head-struck":
+			return [`${TIAMAT_HEADS[event.color ?? 0]!}-attack`, 0.22];
 		case "tiamat-slept":
 			return game.room.tiamat?.stage === "falls" ? ["tiamat-fall", 0.9] : EVENT_SOUNDS[event.kind];
 		case "circle-lit":

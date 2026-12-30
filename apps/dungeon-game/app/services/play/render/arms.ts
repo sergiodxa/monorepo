@@ -12,6 +12,7 @@ import type { Picture } from "~/resources/art/sprite";
 import type { Held, Stance } from "~/resources/art/wield";
 
 import { guardOf, heldFocus, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
+import { isFang } from "~/app/services/game/sets/reforge";
 import { GRIP_SHIFTS } from "~/resources/art/pieces/held";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 import { PULLS } from "~/resources/art/weapons";
@@ -60,6 +61,9 @@ function pictureOf(arms: Arms, gear: Gear, held: Held, stance: Stance) {
 	if (hangs(piece, stance) && stance.view === "side") return arms.rims.discobolus;
 	let own = ownPicture(arms, piece);
 	if (own !== null) return own;
+	if (isFang(piece)) {
+		return piece.weapon === "bow" ? arms.fangBow[stance.pull] : arms.fangs[piece.weapon];
+	}
 	if (piece.unique === "robin") return arms.longbow[stance.pull];
 	let metal = metalOf(piece);
 	return piece.weapon === "bow" ? arms.bows[metal][stance.pull] : arms.weapons[piece.weapon][metal];

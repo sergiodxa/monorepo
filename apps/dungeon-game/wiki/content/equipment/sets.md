@@ -6,6 +6,7 @@ aliases:
   - Sets of gods
   - Sets of kings
   - Sets of dragons
+  - Set of Tiamat
 icon: /images/items/goblin-king-head.png
 ---
 
@@ -48,6 +49,16 @@ A helm, a breastplate and a pair of boots, so the ring or the amulet stays free.
 The helm of the set of Fafnir is the [[Helm of Fafnir]], which keeps the power it has alone and is still a mythic piece. If you already have it, Fafnir leaves only the other two.
 
 {{table dragon-sets}}
+
+## Of Tiamat
+
+Five pieces, one from each head of [[Tiamat]], and the only set with a weapon. **The last head to fall leaves its piece,** so the order you bring them down in decides which one you get. If you have it already, you get the one of the head that fell before it. Once you have the five, she leaves {{sets.SET_GEMS}} more gems.
+
+{{table queen-set}}
+
+A spell or a blow that reaches several enemies counts once for each. The colors that turn around you are the hits you have. While the heads are out, no hit counts, and neither do theirs.
+
+The Fang falls as the kind of weapon your god gave you when you began, and in the [[Workshop]] Bruno can forge it again into any other. You can wear it in either hand.
 
 Every room is dark but the ones with a light of their own: safe zones, cities, halls, sanctuaries and the rooms of a king.
 

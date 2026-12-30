@@ -20,9 +20,11 @@ import { CROWNS, wholeOf } from "../attire/crowns";
 import { DRAGON_BOOTS, DRAGON_COATS, DRAGON_HELMS } from "../attire/dragons";
 import { GOD_COATS, GOD_SHOES } from "../attire/god-coats";
 import { GOD_HEADS } from "../attire/god-heads";
+import { QUEEN_BOOTS, QUEEN_COAT, QUEEN_CROWN } from "../attire/queen";
 import { EDGE, outline } from "../icon-lines";
 
-import { GOD_JEWELS, KING_JEWELS } from "./jewels";
+import { FANG_ICONS } from "./fangs";
+import { GOD_JEWELS, KING_JEWELS, QUEEN_JEWEL } from "./jewels";
 
 /** The pixels of an icon inside its outline. */
 const INSIDE = 14;
@@ -137,6 +139,11 @@ export const SET_ICONS = Object.fromEntries([
 	...iconsOf(DRAGON_HELMS, "head", crownIcon),
 	...iconsOf(DRAGON_COATS, "body", coatIcon),
 	...iconsOf(DRAGON_BOOTS, "feet", bootsIcon),
+	["tiamat-head", crownIcon(QUEEN_CROWN)],
+	["tiamat-body", coatIcon(QUEEN_COAT)],
+	["tiamat-feet", bootsIcon(QUEEN_BOOTS)],
+	["tiamat-jewel", QUEEN_JEWEL],
+	["tiamat-hand", FANG_ICONS["long-sword"]],
 	...iconsOf(GOD_HEADS, "head", crownIcon),
 	...iconsOf(GOD_COATS, "body", coatIcon),
 	...iconsOf(GOD_SHOES, "feet", shoesIcon),

@@ -8,7 +8,7 @@
 
 import type { OwnShares } from "./balance";
 import type { Attributes } from "./progress";
-import type { SetPieceId } from "./sets/kinds";
+import type { SetId, SetPart, SetPieceId } from "./sets/kinds";
 import type {
 	AccessoryItem,
 	ArmorSlot,
@@ -82,6 +82,7 @@ export const ARMOR_MATERIALS = ["leather", ...METALS] as const;
 type SetShape = { rarity: "set" } & (
 	| { type: "armor"; slot: ArmorSlot }
 	| { type: "accessory"; shape: AccessoryItem["shape"] }
+	| { type: "weapon"; weapon: WeaponKind }
 );
 
 /** What each piece with a name is, and its rarity. */
@@ -211,15 +212,17 @@ export const UNIQUE_PIECES: Readonly<
 	...setShapes(),
 };
 
+/** What the piece in a place of a set is. The weapon of Tiamat is a long sword until its god says otherwise. */
+function shapeIn(set: SetId, part: SetPart): SetShape {
+	if (part === "hand") return { rarity: "set", type: "weapon", weapon: "long-sword" };
+	if (part === "jewel") return { rarity: "set", type: "accessory", shape: jewelOf(set) };
+	return { rarity: "set", type: "armor", slot: part };
+}
+
 /** What each piece of a set is. */
 function setShapes(): Record<SetPieceId, SetShape> {
 	let shapes = SETS.flatMap((set) =>
-		partsOf(set).map((part): [string, SetShape] => [
-			pieceIn(set, part),
-			part === "jewel"
-				? { rarity: "set", type: "accessory", shape: jewelOf(set) }
-				: { rarity: "set", type: "armor", slot: part },
-		]),
+		partsOf(set).map((part): [string, SetShape] => [pieceIn(set, part), shapeIn(set, part)]),
 	);
 	let own = new Set<string>(SET_PIECES);
 	return Object.fromEntries(shapes.filter(([piece]) => own.has(piece))) as Record<

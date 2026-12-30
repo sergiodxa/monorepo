@@ -73,6 +73,22 @@ const DARK = ["#9088b0", "#544c78", "#2c2848"] as const;
 const WOOD = ["#b88450", "#80583c", "#4c3428"] as const;
 const LEATHER = ["#c89060", "#8c5834", "#54301c"] as const;
 
+/** The Tablet of Destinies: blue clay written all over, between two fins of the blue head. */
+export const QUEEN_JEWEL = amulet({
+	metal: ["#ffe48c", "#e0a83c", "#94602c"],
+	own: [
+		"..LLLLLLLl..",
+		"t.LwLLwLLl.t",
+		"tTLLwLLwLlTt",
+		".TLwLwLLLlT.",
+		"..LLLwLwLl..",
+		"..LwLLLLwl..",
+		"..llllllll..",
+		"....tTTt....",
+	],
+	colors: { L: "#4c84e0", l: "#223c98", w: "#dcf8f0", t: "#6ce8dc", T: "#2c9890" },
+});
+
 /** The jewel each king and queen leaves. */
 export const KING_JEWELS = {
 	"goblin-king": ring({

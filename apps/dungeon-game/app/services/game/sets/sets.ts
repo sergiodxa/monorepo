@@ -6,23 +6,21 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Gear, Slot, UniqueId } from "../types";
+import type { Equipment, Gear, UniqueId } from "../types";
 
 import type { SetId, SetPart } from "./kinds";
 
 import { partsOf, pieceIn, piecesOf, setOf } from "./kinds";
 
-/** The slot each place of a set is worn in. */
-const SLOT_OF: Readonly<Record<SetPart, Slot>> = {
-	head: "head",
-	body: "body",
-	feet: "feet",
-	jewel: "accessory",
-};
+/** What the character has where each place of a set goes: a weapon counts in either hand. */
+function wornIn(gear: Gear, part: SetPart): ReadonlyArray<Equipment | null> {
+	if (part === "hand") return [gear.right, gear.left];
+	return [part === "jewel" ? gear.accessory : gear[part]];
+}
 
 /** Whether a place of a set is filled by its own piece. */
 function isWorn(gear: Gear, set: SetId, part: SetPart): boolean {
-	return gear[SLOT_OF[part]]?.unique === pieceIn(set, part);
+	return wornIn(gear, part).some((piece) => piece?.unique === pieceIn(set, part));
 }
 
 /** The set the character wears whole, or null. Every set has something for the head, so there is one at most. */

@@ -89,8 +89,8 @@ namespace Piece {
 function Piece(handle: Handle<Piece.Props>) {
 	return () => {
 		let { piece, t } = handle.props;
-		let { id, name, state } = piece;
-		let { grid, palette } = iconOfPiece(id);
+		let { id, name, state, weapon } = piece;
+		let { grid, palette } = iconOfPiece(id, weapon);
 		let isMissing = state === "missing";
 		let colors = Object.fromEntries(
 			Object.entries(palette).map(([key, color]) => [key, isMissing ? SHADE : color]),

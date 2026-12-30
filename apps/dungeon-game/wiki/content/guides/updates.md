@@ -7,6 +7,14 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, Tiamat
+
+**New**
+
+- A door in the last room of floor 89, for whoever brings down [[Fafnir]] there. It has five seals, and behind it waits [[Tiamat]], the strongest monster of the game, with a fight, a lair and music of her own.
+- She leaves a [[Set of Tiamat|set]] of five pieces, the only one with a weapon, and you choose which one she leaves by the order you fight in.
+- The [[Workshop]] forges that weapon again into any other kind, as often as you want.
+
 ## 29 December 2026, the pieces that never wear
 
 **Changed**

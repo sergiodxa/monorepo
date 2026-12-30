@@ -8,7 +8,7 @@
 
 import type { Game } from "../engine";
 import type { SpellId } from "../magic/spells";
-import type { Hand, Hero } from "../types";
+import type { Hand, Hero, Vector } from "../types";
 
 import { UNIQUE } from "../balance";
 import { SPELLBOOK } from "../magic/spells";
@@ -49,6 +49,10 @@ export interface Feats {
 	woven: SpellId[];
 	/** Seconds until the next peck of the ravens, and how many there were. */
 	ravens: { next: number; pecks: number };
+	/** The hits that took an element since the heads of light last rose, each by its power. */
+	taken: number[];
+	/** The heads of light while they are out: the seconds since they rose, the hit each one answers and where it struck. */
+	heads: { time: number; powers: ReadonlyArray<number>; struck: (Vector | null)[] } | null;
 }
 
 /** What the powers remember of the character, which begins empty. */
@@ -70,6 +74,8 @@ export function featsOf(hero: Hero): Feats {
 		unraised: 0,
 		woven: [],
 		ravens: { next: 0, pecks: 0 },
+		taken: [],
+		heads: null,
 	};
 	return hero.feats;
 }

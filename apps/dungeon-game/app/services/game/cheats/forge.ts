@@ -15,10 +15,12 @@ import type { Equipment, Material, Rarity, UniqueId } from "../types";
 
 import { LOOT, RARITY } from "../balance";
 import { MADE, makeOrder } from "../economy/artisans";
+import { weaponOfGod } from "../gifts";
 import { UNIQUE_PIECES } from "../items";
 import { effectsFor, kindOf, makeNamed, materialsFor, materialWeights } from "../loot";
 import { namesInUse, objectsInUse } from "../magic/objects";
 import { takenIn } from "../named/having";
+import { isFang } from "../sets/reforge";
 import { RARITIES, WEAPON_KINDS } from "../types";
 
 import { DEEPEST } from "./balance";
@@ -132,10 +134,11 @@ export function craftedFor(game: Game, request: CommissionRequest): Equipment {
 export function namedFor(game: Game, request: NamedRequest): Equipment {
 	let id = nextId(game);
 	let { level, material, unique } = fitNamed(request);
-	return makeNamed(createRandom(game.seed).derive(`cheat-${unique}`), id, unique, {
+	let made = makeNamed(createRandom(game.seed).derive(`cheat-${unique}`), id, unique, {
 		level,
 		material,
 	});
+	return isFang(made) ? { ...made, weapon: weaponOfGod(game.progress.god) } : made;
 }
 
 /** Whether a name is already somewhere in the playthrough, so there is no second one of it. */

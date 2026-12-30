@@ -26,6 +26,14 @@ Cada artesano toma un encargo por vez. La pieza sale nueva, nunca tiene nombre p
 | Más de las mismas, por cada propiedad que elige el artesano                                 | {{economy.PARTS_NEEDED.open}}   |
 | La parte de cada propiedad que elegís vos, que está en [[Propiedades]]                      | {{economy.PARTS_NEEDED.chosen}} |
 
+## Reforjar un arma
+
+<spoiler>
+
+Si tenés el Colmillo de [[Tiamat]], Bruno puede convertirlo en cualquier otro tipo de arma. Solo lleva monedas, lo hace en el momento y conserva su nivel, sus propiedades y sus gemas. Podés cambiarlo todas las veces que quieras, también mientras prepara un encargo.
+
+</spoiler>
+
 ## Aprenden con vos
 
 Un artesano necesita práctica para poner más propiedades en una pieza. El primer encargo puede tener una, y después de {{economy.SKILL.2}} encargos pueden ser dos. Con {{economy.SKILL.5}} pueden ser cinco. El oricalco también lleva práctica.

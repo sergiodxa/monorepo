@@ -52,7 +52,7 @@ export type Action =
 	| { kind: "pick"; draft: CommissionRequest; stays: boolean };
 
 /** The lists a commission is chosen from. */
-export type Step = "type" | "material" | "floor" | "properties" | "chosen";
+export type Step = "type" | "material" | "floor" | "properties" | "chosen" | "reforge";
 
 /** An offer of the bank or the workshop. */
 export interface Dealing extends Offer {

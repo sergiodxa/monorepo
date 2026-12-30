@@ -125,6 +125,16 @@ export const tiamat = {
 	...headed("tiamat-white"),
 	...headed("tiamat-black"),
 	...headed("tiamat-green"),
+	/** Her voices far away, for the heads of light of her set. */
+	"light-heads": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.12, decay: 0.3, gain: 0.5, cutoff: 700, opens: 2000 }),
+			...chorus(v + 7, { at: 0.04, apart: 0.05, decay: 0.3, bend: -5, gain: 0.35 }),
+			{ instrument: bell(0.7, 0.4), pitch: 74 + v, at: 0.1 },
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
+		loudness: -14,
+	}),
 	"tiamat-roar": (v: number): Recipe => ({
 		blips: [
 			{ instrument: thump(0.7, 1, 12), pitch: 24 + v },

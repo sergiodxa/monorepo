@@ -9,10 +9,12 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { SetId, SetMember } from "~/app/services/game/sets/kinds";
-import type { Progress } from "~/app/services/game/types";
+import type { Progress, WeaponKind } from "~/app/services/game/types";
 
+import { weaponOfGod } from "~/app/services/game/gifts";
 import { namesKept } from "~/app/services/game/named/having";
 import { piecesOf, setOf, SETS } from "~/app/services/game/sets/kinds";
+import { fangOf } from "~/app/services/game/sets/reforge";
 import { completeSet, wornOf } from "~/app/services/game/sets/sets";
 
 import type { Play } from "./play";
@@ -22,6 +24,8 @@ export interface SetPieceLine {
 	id: SetMember;
 	name: string;
 	state: "worn" | "owned" | "missing";
+	/** The kind of the weapon a set has, as it is or as it will be found. */
+	weapon: WeaponKind;
 }
 
 /** A set as the window tells it. */
@@ -47,9 +51,10 @@ export function setsBegun(progress: Progress): SetId[] {
 export function setPage(t: I18n["t"], progress: Progress, set: SetId): SetPage {
 	let kept = namesKept(progress);
 	let worn = new Set<string>(wornOf(progress.gear, set));
+	let weapon = fangOf(progress)?.weapon ?? weaponOfGod(progress.god);
 	let pieces = piecesOf(set).map((id): SetPieceLine => {
 		let has: SetPieceLine["state"] = kept.has(id) ? "owned" : "missing";
-		return { id, name: t(`items.uniques.${id}`), state: worn.has(id) ? "worn" : has };
+		return { id, name: t(`items.uniques.${id}`), state: worn.has(id) ? "worn" : has, weapon };
 	});
 	return {
 		id: set,

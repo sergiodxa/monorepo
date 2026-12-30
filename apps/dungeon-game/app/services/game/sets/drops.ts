@@ -14,21 +14,28 @@ import type { Game } from "../engine";
 import type { Equipment, Foe, GodId, UniqueId } from "../types";
 
 import { isStronger } from "../foes/state";
+import { weaponOfGod } from "../gifts";
 import { makeSetPiece, makeTrophy } from "../loot";
 import { takenIn } from "../named/having";
 import { isLone } from "../named/powers";
 import { leaveGems, leaveItem } from "../pack";
+import { isHead } from "../tiamat/kinds";
+import { depthOf } from "../tiamat/seals";
 
 import type { SetId } from "./kinds";
 
 import { GOD_DROPS, SET_GEMS } from "./balance";
-import { GOD_SETS, isDragonSet, isSetId } from "./kinds";
+import { GOD_SETS, isDragonSet, isSetId, piecesLeftBy, QUEEN_SET, setOf } from "./kinds";
 import { missingOf } from "./sets";
 
-/** Makes a piece of a set as its name asks: the one that already had a power keeps the rarity it always had. */
-function makeMember(game: Game, unique: UniqueId): Equipment {
-	let make = isLone(unique) ? makeTrophy : makeSetPiece;
-	return make(game.seed, unique, game.floor);
+/**
+ * Makes a piece of a set as its name asks: the one that already had a power keeps the rarity it always had, and those
+ * of Tiamat are made for the floor she is as strong as, her weapon of the kind the character's god gives.
+ */
+function makeMember({ floor, progress, seed }: Game, unique: UniqueId): Equipment {
+	if (isLone(unique)) return makeTrophy(seed, unique, floor);
+	if (setOf(unique) !== QUEEN_SET) return makeSetPiece(seed, unique, floor);
+	return makeSetPiece(seed, unique, depthOf(seed, progress.world), weaponOfGod(progress.god));
 }
 
 /** How far below whoever fell a piece lies, in pixels, so it shows apart from everything else. */
@@ -98,9 +105,27 @@ function isOfTheFloor({ isDummy, isHorde, isSmall, isSpawned, serves }: Foe): bo
 	return [isDummy, isHorde, isSmall, isSpawned, serves].every((is) => is !== true);
 }
 
+/**
+ * Leaves the piece of the last head of Tiamat to fall, or of the one before it when the character has that one, and
+ * so on; the order the heads fell in is the choice. Gems take its place once the set is whole.
+ */
+function leaveOfQueen(game: Game, foe: Foe): void {
+	let { tiamat } = game.room;
+	if (tiamat?.stage !== "falls") return;
+	let missing = new Set(missingOf(QUEEN_SET, takenIn(game)()));
+	let kept = [...tiamat.asleep].reverse().flatMap((head) => piecesLeftBy(head));
+	let next = kept.find((piece) => missing.has(piece));
+	if (next === undefined) leaveGems(game, SET_GEMS, game.hero);
+	else leavePiece(game, foe, next);
+}
+
 /** Leaves what a foe that fell keeps of its set, for whoever has one. */
 export function earnSetPiece(game: Game, foe: Foe): void {
 	let { isSpawned, species } = foe;
+	if (isHead(species)) {
+		leaveOfQueen(game, foe);
+		return;
+	}
 	if (isSpawned !== true && isSetId(species)) leaveNext(game, foe, species);
 	else leaveOfGods(game, foe);
 }

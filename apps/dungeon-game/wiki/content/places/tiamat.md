@@ -42,6 +42,20 @@ No blow goes on from one bar to the next. While she comes out nothing hurts her,
 - **Choose the order in the last bar.** Fewer heads attack closer together, so leave for the end the one you dodge best. The last one alone rests for longer.
 - One blow never takes more than a small part of a bar, however strong you are. Bring food and [[Potions]].
 
+## What she leaves
+
+The last head to fall leaves its piece of the [[Set of Tiamat]], or the one that fell before it does if you have that piece:
+
+| Head  | Piece                 |
+| ----- | --------------------- |
+| White | Crown of Tiamat       |
+| Red   | Breastplate of Tiamat |
+| Green | Boots of Tiamat       |
+| Blue  | Tablet of Destinies   |
+| Black | Fang of Tiamat        |
+
+She also leaves gems and a piece of equipment, epic or better.
+
 She comes back {{tiamat.RETURNS}} days after she falls.
 
 </spoiler>

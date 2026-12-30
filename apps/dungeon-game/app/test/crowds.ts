@@ -32,6 +32,7 @@ import { ABYSS_GUARDS } from "../services/game/foes/guards";
 import { mindOf } from "../services/game/foes/mind";
 import { barOf, isBeaten } from "../services/game/foes/state";
 import { pickTraits, traitsOn } from "../services/game/foes/traits";
+import { weaponOfGod } from "../services/game/gifts";
 import { KINGS } from "../services/game/kings/kinds";
 import { kingsIn } from "../services/game/kings/kings";
 import { variantOf } from "../services/game/kings/melting";
@@ -102,8 +103,10 @@ interface Bout {
 function wearingSet({ life, ...bout }: Bout, set: SetId | null): Bout {
 	if (set === null) return { life, ...bout };
 	let progress = structuredClone(life.progress);
+	let { right } = progress.gear;
+	let kind = right?.type === "weapon" ? right.weapon : weaponOfGod(progress.god);
 	for (let piece of piecesOf(set)) {
-		Object.assign(progress.gear, wearing(makeSetPiece(bout.turn, piece, life.depth)));
+		Object.assign(progress.gear, wearing(makeSetPiece(bout.turn, piece, life.depth, kind)));
 	}
 	return { ...bout, life: { ...life, progress } };
 }

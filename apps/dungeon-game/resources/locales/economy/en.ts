@@ -43,6 +43,7 @@ export default {
 			greeting: "Bring me parts and tell me what you want. I'll do the hitting.",
 			ordered: "I'll make it as if I had to carry it.",
 			ready: "It came out better than the drawing.",
+			reforged: "I've never had scales like these on the anvil.",
 			refused: "The forge doesn't run on good intentions.",
 		},
 		armorer: {
@@ -190,6 +191,12 @@ export default {
 		collect: "Pick it up",
 		collectNote: "It's finished and paid for.",
 		waiting: "Day {$day}",
+		reforge: "Forge again: {$name}",
+		reforgeNote: "It takes the shape of any other weapon, and keeps everything else.",
+		reforgeAsk: "Forge it again?",
+		reforgeAskNote:
+			"It turns into: {$name}, for {$price} coins. You can change it again whenever you want.",
+		reforgeDo: "Forge it",
 	},
 	letters: {
 		title: "Letters",

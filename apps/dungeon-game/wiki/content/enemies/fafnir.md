@@ -18,6 +18,10 @@ Bring the whelps down first. Stay close to one side of it: the fire is narrow ne
 
 **Once it has come back,** at times it fights another way instead: three breaths in a row, of fire, water and shadow. Go around it while they last, since after the third one it rests for longer than ever.
 
+## What it guards
+
+The first time it falls on floor 89 it leaves a key, and a door shows in the wall of its room: see [[Tiamat]].
+
 ## Its trophy
 
 Once in each game, it leaves the [[Scale of Fafnir]] if the last blow reaches it while it is about to attack.

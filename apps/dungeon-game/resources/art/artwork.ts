@@ -72,6 +72,7 @@ import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
 import { renderPeople } from "./people";
+import { FANG_BOW, HELD_FANGS } from "./pieces/fangs";
 import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { BRANCH_LOOKS } from "./spells/looks/index";
@@ -278,6 +279,9 @@ export interface Arms {
 	rims: Readonly<Record<keyof typeof RIMS, Picture>>;
 	/** The bow with a drawing of its own, at each moment of drawing it. */
 	longbow: Readonly<Record<Pull, Picture>>;
+	/** The weapon of Tiamat, by its kind, and at each moment of drawing it as a bow. */
+	fangs: Readonly<Record<HeldWeapon, Picture>>;
+	fangBow: Readonly<Record<Pull, Picture>>;
 }
 
 /** Everything that stays the same during a playthrough, and the rooms as they are needed. */
@@ -384,6 +388,8 @@ async function renderArms(): Promise<Arms> {
 		pieces: await renderAll({ ...HELD_TROPHIES, ...HELD_PIECES }),
 		rims: await renderAll(RIMS),
 		longbow: await renderAll(BOW_PIECES.robin),
+		fangs: await renderAll(HELD_FANGS),
+		fangBow: await renderAll(FANG_BOW),
 	};
 }
 

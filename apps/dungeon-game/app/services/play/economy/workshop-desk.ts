@@ -23,12 +23,13 @@ import {
 } from "~/app/services/game/economy/artisans";
 import { COMMISSION, SKILL } from "~/app/services/game/economy/balance";
 import { ARTISANS, keep } from "~/app/services/game/economy/state";
-import { putItem, takeItem } from "~/app/services/game/inventory";
+import { ItemError, putItem, takeItem } from "~/app/services/game/inventory";
 import { effectsFor, materialsFor } from "~/app/services/game/loot";
 import { objectsInUse } from "~/app/services/game/magic/objects";
+import { fangOf, reforge, reforgePrice } from "~/app/services/game/sets/reforge";
 import { PARTS, WEAPON_KINDS } from "~/app/services/game/types";
 
-import { drawingFor, kindOf, pieceName } from "../items";
+import { drawingFor, iconFor, itemName, kindOf, pieceName } from "../items";
 
 import type { Dealing, Desk, Refusal, Step, Visitor } from "./dealing";
 
@@ -333,7 +334,61 @@ function listOffers(
 		}
 		case "chosen":
 			return chosenOffers(visitor, draft);
+		case "reforge":
+			return reforgeOffers(visitor);
 	}
+}
+
+/** The kinds of weapon the one of Tiamat can be forged into, for the price of each time. */
+function reforgeOffers(visitor: Visitor): Dealing[] {
+	let { patron, t } = visitor;
+	let fang = fangOf(patron);
+	if (fang === null) return [];
+	let price = reforgePrice(patron);
+	return WEAPON_KINDS.filter((kind) => kind !== fang.weapon).map((weapon) => {
+		let name = t(`items.kinds.${weapon}`);
+		return dealing(
+			visitor,
+			{
+				id: `reforge:${weapon}`,
+				drawing: iconFor({ ...fang, weapon }),
+				name: asTitle(name),
+				price,
+				note: t("economy.commissions.reforgeNote"),
+			},
+			{
+				run: (from) => {
+					let forged = reforge(from, weapon);
+					if (!isFailure(forged)) return null;
+					return forged.error instanceof ItemError ? "full" : forged.error.reason;
+				},
+				thanks: t("economy.keepers.smith.reforged"),
+				sound: "buy",
+				ask: {
+					title: t("economy.commissions.reforgeAsk"),
+					note: t("economy.commissions.reforgeAskNote", { name, price }),
+					confirm: t("economy.commissions.reforgeDo"),
+					cancel: t("trade.cancel"),
+				},
+			},
+		);
+	});
+}
+
+/** The line that opens the kinds the weapon of Tiamat can take, for the smith and whoever has it. */
+function reforgeLine(visitor: Visitor, artisan: ArtisanId): Dealing[] {
+	let { patron, t } = visitor;
+	let fang = artisan === "smith" ? fangOf(patron) : null;
+	if (fang === null) return [];
+	return [
+		{
+			...stepOffer(visitor, "reforge", {
+				name: t("economy.commissions.reforge", { name: itemName(t, fang) }),
+				note: t("economy.commissions.reforgeNote"),
+			}),
+			drawing: iconFor(fang),
+		},
+	];
 }
 
 /** The piece an artisan is making, or has ready to be picked up. */
@@ -377,8 +432,10 @@ export function workshopDesks(visitor: Visitor, drafts: Drafts, step: Step | nul
 		let draft = drafts[artisan];
 		let made = madeOffer(visitor, artisan);
 		let offers = () => {
-			if (made !== null) return [made];
-			if (step === null) return draftOffers(visitor, artisan, draft);
+			if (step === "reforge") return artisan === "smith" ? reforgeOffers(visitor) : [];
+			let more = reforgeLine(visitor, artisan);
+			if (made !== null) return [made, ...more];
+			if (step === null) return [...draftOffers(visitor, artisan, draft), ...more];
 			return listOffers(visitor, artisan, draft, step);
 		};
 		return {

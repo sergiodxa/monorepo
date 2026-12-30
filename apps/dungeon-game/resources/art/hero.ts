@@ -992,14 +992,16 @@ function under(grid: Grid, [from, layer]: Layer): string[] {
 	return cover(grid, layer, from, (key) => key === ".");
 }
 
-/** The boots of a drawing with their upper edge in a color of its own, and a small wing beside each heel. */
-function finishFeet(grid: Grid, first: number, { edge, wings }: FeetAttire): string[] {
+/** The boots of a drawing with their upper edge in a color of its own, a small wing beside each heel and claws at the tips. */
+function finishFeet(grid: Grid, first: number, { claws, edge, wings }: FeetAttire): string[] {
 	let isBoot = (x: number, y: number) => "kK".includes(grid[y]?.[x] ?? ".");
 	return grid.map((row, y) => {
 		if (y < first - 1) return row;
 		return Array.from(row, (key, x) => {
 			let isOver = !".o".includes(key) && isBoot(x, y + 1) && !isBoot(x, y);
 			if (edge !== undefined && isOver) return "\u{e200}";
+			let isTip = isBoot(x, y) && grid[y + 1]?.[x] === "o" && x % 2 === 0;
+			if (claws !== undefined && isTip) return "\u{e202}";
 			let isHeel = key === "." && grid[y]?.[x + 1] === "o" && isBoot(x + 2, y);
 			return wings !== undefined && isHeel ? "\u{e201}" : key;
 		}).join("");
@@ -1236,6 +1238,7 @@ function lookColors({ body, feet, hands, head }: Outfit): Palette {
 		...(hasLook(HEADS, head) ? named("head", HEADS[head].colors) : []),
 		...(hasLook(BODIES, body) ? named("body", BODIES[body].colors) : []),
 		...(boots?.edge === undefined ? [] : [["\u{e200}", boots.edge] as const]),
+		...(boots?.claws === undefined ? [] : [["\u{e202}", boots.claws] as const]),
 		...(boots?.wings === undefined ? [] : [["\u{e201}", boots.wings] as const]),
 		...(pair === null ? [] : [["\u{e210}", pair.cuff] as const, ["\u{e211}", pair.claws] as const]),
 	]);

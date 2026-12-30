@@ -51,6 +51,7 @@ import { curveOf, Greens, HUD_CURVE } from "./greens";
 import { drawBoards, drawGuide } from "./guide";
 import { drawHero, drawHeroSigns } from "./hero";
 import { drawDark, drawDaylight, drawNight, drawStatueFires } from "./light";
+import { drawLightHeads } from "./light-heads";
 import { drawCrystals } from "./loot";
 import {
 	drawFloor,
@@ -259,6 +260,7 @@ export class Renderer {
 		drawLost(brush, scene);
 		drawFury(brush, scene);
 		drawRavens(brush, scene);
+		drawLightHeads(brush, scene);
 		drawNotes(brush, scene);
 		drawRooted(brush, scene);
 		drawWoven(brush, scene);

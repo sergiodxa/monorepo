@@ -137,6 +137,11 @@ export const SET_PIECE_NAMES = {
 	"poseidon-body": "Armadura de escamas",
 	"poseidon-feet": "Botas de la marea",
 	"poseidon-jewel": "Amuleto del caballito de mar",
+	"tiamat-head": "Corona de Tiamat",
+	"tiamat-body": "Coraza de Tiamat",
+	"tiamat-feet": "Botas de Tiamat",
+	"tiamat-jewel": "Tabla de los destinos",
+	"tiamat-hand": "Colmillo de Tiamat",
 };
 
 export default {
@@ -151,6 +156,7 @@ export default {
 	lacks: "Te falta: {$pieces}.",
 	ready: "Lo tenés entero: ponételo para sentir su poder.",
 	drops: "Al caer deja, de a una por vez: {$pieces}.",
+	dropsLast: "Si es la última de las cinco en caer, deja: {$piece}.",
 	back: "Volver",
 	/** Whose each set is. */
 	names: {
@@ -195,6 +201,7 @@ export default {
 		loki: "Loki: El engaño",
 		hephaestus: "Hefesto: La fragua",
 		poseidon: "Poseidón: La marea",
+		tiamat: "Tiamat",
 	},
 	/** What each one does while it is worn whole. */
 	gives: {
@@ -249,5 +256,7 @@ export default {
 		hephaestus:
 			"Con el arma encantada, tus golpes sueltan chispas que lastiman a quien esté cerca.",
 		poseidon: "Cada pocos segundos, pegarle a un enemigo mojado levanta una ola.",
+		tiamat:
+			"Cada golpe de tu arma, un hechizo o un aliado toma un elemento, y el quinto alza cinco cabezas de luz que atacan a quien esté cerca.",
 	},
 };

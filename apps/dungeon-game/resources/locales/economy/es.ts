@@ -43,6 +43,7 @@ export default {
 			greeting: "Traeme partes y decime qué querés. De los golpes me encargo yo.",
 			ordered: "La voy a hacer como si la tuviera que usar yo.",
 			ready: "Salió mejor que el dibujo.",
+			reforged: "Nunca tuve escamas así en el yunque.",
 			refused: "La fragua no anda con buenas intenciones.",
 		},
 		armorer: {
@@ -191,6 +192,12 @@ export default {
 		collect: "Retirarla",
 		collectNote: "Está terminada y ya la pagaste.",
 		waiting: "Día {$day}",
+		reforge: "Reforjar: {$name}",
+		reforgeNote: "Toma la forma de cualquier otra arma y conserva todo lo demás.",
+		reforgeAsk: "¿Reforjarla?",
+		reforgeAskNote:
+			"Se convierte en: {$name}, por {$price} monedas. La podés volver a cambiar cuando quieras.",
+		reforgeDo: "Reforjar",
 	},
 	letters: {
 		title: "Cartas",

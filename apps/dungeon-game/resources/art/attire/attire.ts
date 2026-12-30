@@ -45,6 +45,8 @@ export interface FeetAttire {
 	edge?: string;
 	/** The color of a small wing at each heel. */
 	wings?: string;
+	/** The color of the claws at the tips. */
+	claws?: string;
 }
 
 /** What covers the hands, whose shape is that of the fists in each pose. */

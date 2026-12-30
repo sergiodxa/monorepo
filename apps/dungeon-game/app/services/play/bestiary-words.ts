@@ -24,7 +24,8 @@ import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { isHomeless } from "~/app/services/game/foes/guardian";
 import { statsOf } from "~/app/services/game/foes/state";
 import { isKing } from "~/app/services/game/kings/kinds";
-import { isSetId, piecesOf } from "~/app/services/game/sets/kinds";
+import { piecesLeftBy } from "~/app/services/game/sets/kinds";
+import { isHead } from "~/app/services/game/tiamat/kinds";
 import { SPECIES } from "~/app/services/game/types";
 import { veteranOn } from "~/app/services/game/veterans/veterans";
 import { nextStratum, strataOf, stratumOf } from "~/app/services/game/world/strata";
@@ -279,8 +280,10 @@ function spotsLines(t: I18n["t"], progress: Progress, species: FoeSpecies): Spot
 
 /** What a kind leaves of its set, told once one of them has fallen. */
 function keepsText(t: I18n["t"], beaten: number, species: FoeSpecies): string[] {
-	if (beaten === 0 || !isSetId(species)) return [];
-	let pieces = piecesOf(species).map((piece) => t(`items.uniques.${piece}`));
+	let left = piecesLeftBy(species);
+	if (beaten === 0 || left.length === 0) return [];
+	let pieces = left.map((piece) => t(`items.uniques.${piece}`));
+	if (isHead(species)) return [t("sets.dropsLast", { piece: pieces[0]! })];
 	return [t("sets.drops", { pieces: pieces.join(", ") })];
 }
 

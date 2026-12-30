@@ -14,7 +14,9 @@ import type { Progress } from "~/app/services/game/types";
 import { newEconomy } from "~/app/services/game/economy/state";
 import { fundsOf } from "~/app/services/game/economy/state";
 import { createPart } from "~/app/services/game/items";
+import { makeSetPiece } from "~/app/services/game/loot";
 import { SPECIES } from "~/app/services/game/types";
+import { WEAPON_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
 import { pieceNamed } from "~/app/test/named";
 import { undrawn } from "~/resources/art/pixel-font";
@@ -209,6 +211,23 @@ describe("the workshop", () => {
 		expect(progress.bag.items).toEqual([]);
 		expect(progress.chest.items).toEqual([createPart("bone", 3)]);
 		expect(progress.economy.artisans.smith.order).not.toBeNull();
+	});
+
+	test("forges the weapon of Tiamat again for whoever has it, also while it makes another piece", () => {
+		let progress = progressWith({ coins: 90_000 });
+		progress.bag.items.push(createPart("bone", 3));
+		expect(find(workshop(progress), "open:reforge")).toBeUndefined();
+		progress.bag.items.push(makeSetPiece(SEED, "tiamat-hand", 8, "long-sword"));
+		run(find(workshop(progress), "order"), progress);
+		expect(find(workshop(progress), "open:reforge")).toBeDefined();
+		let kinds = workshop(progress, "reforge").flatMap(({ offers }) => offers);
+		expect(kinds).toHaveLength(WEAPON_KINDS.length - 1);
+		let before = progress.coins;
+		let offer = find(workshop(progress, "reforge"), "reforge:bow");
+		expect(offer?.reason).toBeNull();
+		expect(run(offer, progress)).toBeNull();
+		expect(progress.coins).toBe(before - offer!.price!);
+		expect(progress.bag.items).toMatchObject([{ unique: "tiamat-hand", weapon: "bow" }]);
 	});
 
 	test("hands the piece over once it is ready, and keeps it while the bag is full", () => {

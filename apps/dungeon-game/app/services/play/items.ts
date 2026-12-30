@@ -11,13 +11,15 @@ import type { I18n } from "@sdxc/i18n";
 import type { Dye } from "~/app/services/game/look";
 import type { Shape } from "~/app/services/game/loot";
 import type { SetMember } from "~/app/services/game/sets/kinds";
-import type { Item, Material } from "~/app/services/game/types";
+import type { Item, Material, WeaponKind } from "~/app/services/game/types";
 import type { Drawing } from "~/resources/art/item";
 import type en from "~/resources/locales/en";
 
 import { isEquipment } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { isFang } from "~/app/services/game/sets/reforge";
 import { focusIcon, LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
+import { FANG_ICONS } from "~/resources/art/pieces/fangs";
 import { PIECE_ICONS } from "~/resources/art/pieces/icons";
 import { SET_ICONS } from "~/resources/art/pieces/sets";
 import { TROPHY_ICONS } from "~/resources/art/trophies";
@@ -91,13 +93,15 @@ export function drawingFor(piece: Shape, material: Material | null): Drawing {
 /** The icons of the pieces with a drawing of their own. */
 const OWN_ICONS = { ...TROPHY_ICONS, ...PIECE_ICONS, ...SET_ICONS };
 
-/** The drawing of a piece of a set by its name, for one the character is still missing. */
-export function iconOfPiece(piece: SetMember): Drawing {
+/** The drawing of a piece of a set by its name, for one still missing, and the kind the weapon of Tiamat has. */
+export function iconOfPiece(piece: SetMember, weapon: WeaponKind = "long-sword"): Drawing {
+	if (piece === "tiamat-hand") return FANG_ICONS[weapon];
 	return SET_ICONS[piece];
 }
 
 /** The drawing of an item, with the armor of the body in the dye it is painted. */
 export function iconFor(item: Item, paint: Dye | null = null): Drawing {
+	if (item.type === "weapon" && isFang(item)) return FANG_ICONS[item.weapon];
 	if (isEquipment(item) && item.unique !== null && Object.hasOwn(OWN_ICONS, item.unique)) {
 		return OWN_ICONS[item.unique as keyof typeof OWN_ICONS];
 	}

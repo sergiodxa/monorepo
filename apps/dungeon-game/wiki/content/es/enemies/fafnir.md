@@ -18,6 +18,10 @@ Primero derribá a las crías. Quedate cerca, a un costado: el fuego es angosto 
 
 **Cuando ya volvió,** a veces pelea de otra manera: tres alientos seguidos, de fuego, de agua y de sombra. Dale la vuelta mientras duran, porque después del tercero descansa más que nunca.
 
+## Qué cuida
+
+La primera vez que cae en el piso 89 deja una llave, y en la pared de su sala aparece una puerta: mirá [[Tiamat]].
+
 ## Su trofeo
 
 Una vez en cada partida, deja la [[Escama de Fafnir]] si el último golpe le llega cuando está por atacar.

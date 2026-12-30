@@ -254,6 +254,26 @@ export const GOD_POWERS = {
 	},
 } as const satisfies Readonly<Record<GodId, NamedPower>>;
 
+/**
+ * What the set of Tiamat does. Each head strikes with a share of the hit that took its element, so light and fast
+ * hits, slow and heavy ones, spells and allies all get about the same of it.
+ */
+export const QUEEN_POWER = {
+	heads: { every: 5, share: 1, radius: 120, rises: 0.35, apart: 0.12, stays: 0.45 },
+} as const satisfies NamedPower;
+
+/** What each of those hits leaves on a foe, in the order they come: fire, water, ice, shadow and poison. */
+export const QUEEN_TOUCH = [
+	{ burn: 2 },
+	{ soak: 3 },
+	{ slow: 1.5 },
+	{ blind: 1.2 },
+	{ poison: 2.5 },
+] as const;
+
+/** What the smith asks for forging the weapon of Tiamat again into another kind, in trips to the deepest floor reached. */
+export const REFORGE = { trips: 2 } as const;
+
 /** What each set of a dragon does. */
 export const DRAGON_POWERS = {
 	typhon: { edges: [{ scope: "weapons", effects: { burn: 2 } }] },
