@@ -15,6 +15,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Deja un [[Conjunto de Tiamat|conjunto]] de cinco piezas, el único con un arma, y vos elegís cuál deja según el orden en que peleás.
 - [[El taller]] reforja esa arma en cualquier otro tipo, todas las veces que quieras.
 - El mapa y el mapa chico marcan con un círculo el santuario de cada elemento al que ya entraste. Los que conocías de antes también aparecen. Mirá [[Señores de los elementos]].
+- Un [[Trucos|truco]] que abre los pasajes de todos los pisos.
 
 ## 29 de diciembre de 2026, las piezas que no se gastan
 

@@ -25,6 +25,7 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 
 - **{{name cheats.lasting.life}}** heals you all the time. With **{{name cheats.lasting.stamina}}** nothing you do tires you, and **{{name cheats.lasting.mana}}** never runs out.
 - **{{name cheats.lasting.rare}}**, with all they leave: see [[Finding loot]].
+- **{{name cheats.lasting.passages}}** opens the passage of each floor, even where you have never been: see [[Floors]]. Turn it off and only the ones you have crossed stay open.
 - **{{name cheats.purse.title}}**: coins and crystals by the thousand, the ten thousand or the hundred thousand, and [[Gems|gems]] by one, ten or a hundred.
 - **{{name cheats.floor.title}}**, whichever you want.
 - **{{name cheats.bestiary}}** fills in the [[Bestiary|bestiary]]: every creature, with its weaknesses and where to hit it on any floor, and the [[Veterans]] that wait below, deep into the Abyss. Creatures the game gets later show up too.

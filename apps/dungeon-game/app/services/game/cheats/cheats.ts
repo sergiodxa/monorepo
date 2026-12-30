@@ -150,6 +150,7 @@ function apply(game: Game, cheat: Cheat): void {
 			break;
 		case "lasting":
 			progress.cheats = { ...progress.cheats, [cheat.cheat]: cheat.isOn };
+			if (cheat.cheat === "passages") game.fitPassages();
 			stepCheats(game);
 			break;
 	}

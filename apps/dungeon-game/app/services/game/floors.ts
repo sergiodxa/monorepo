@@ -70,7 +70,7 @@ function settleBag(bag: DroppedBag, rooms: Room[]): void {
  * with its passage beside the stairs, as they were first charted, and it opens here in the wall behind.
  */
 export function furnishFloor(seed: number, progress: Progress, floor: number): Room[] {
-	let { bags, opened, passages } = progress;
+	let { bags, opened } = progress;
 	let rooms = bareFloor(seed, progress, floor);
 	stir(seed, progress, { floor, rooms });
 	placeHorde(seed, progress, { floor, rooms });
@@ -83,7 +83,7 @@ export function furnishFloor(seed: number, progress: Progress, floor: number): R
 		for (let fixture of world?.fixtures ?? [])
 			if (fixture.kind === "fallen") fixture.used = isSpent;
 	}
-	if (passages.includes(floor)) openPassage(rooms);
+	if (hasPassage(progress, floor)) openPassage(rooms);
 	let map = progress.world.maps.find((one) => one.floor === floor);
 	for (let id of map?.rooms ?? []) if (rooms[id] !== undefined) rooms[id].known = true;
 	for (let bag of bags) {
@@ -94,8 +94,20 @@ export function furnishFloor(seed: number, progress: Progress, floor: number): R
 	return rooms;
 }
 
-/** Shows the near end of a floor's passage at its entrance. A city, which is one room, has none. */
+/** Whether the passage of a floor is open: the character came through it, or the cheat opens them all. */
+export function hasPassage({ cheats, passages }: Progress, floor: number): boolean {
+	return cheats.passages || passages.includes(floor);
+}
+
+/** Shows the near end of a floor's passage at its entrance, once. A city, which is one room, has none. */
 export function openPassage(rooms: Room[]): void {
-	if (rooms[0]!.world?.kind === "city") return;
-	rooms[0]!.fixtures.push({ kind: "passage", ...PASSAGE_IN.spot });
+	let { fixtures, world } = rooms[0]!;
+	if (world?.kind === "city" || fixtures.some(({ kind }) => kind === "passage")) return;
+	fixtures.push({ kind: "passage", ...PASSAGE_IN.spot });
+}
+
+/** Hides the near end of a floor's passage, as on a floor nobody has crossed. */
+export function closePassage(rooms: Room[]): void {
+	let [first] = rooms;
+	first!.fixtures = first!.fixtures.filter(({ kind }) => kind !== "passage");
 }

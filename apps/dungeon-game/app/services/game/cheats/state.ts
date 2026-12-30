@@ -9,9 +9,9 @@
 import * as s from "remix/data-schema";
 
 /** The cheats that stay on, in the order the menu shows them. */
-export const LASTING = ["life", "stamina", "mana", "rare"] as const;
+export const LASTING = ["life", "stamina", "mana", "rare", "passages"] as const;
 
-/** A cheat that stays on: endless life, stamina or mana, or every foe a rare one. */
+/** A cheat that stays on: endless life, stamina or mana, every foe a rare one, or every passage open. */
 export type LastingCheat = (typeof LASTING)[number];
 
 /** What is saved of the cheats. */
@@ -30,9 +30,17 @@ export const CHEATS_SCHEMA = s.object({
 	stamina: s.defaulted(s.boolean(), () => false),
 	mana: s.boolean(),
 	rare: s.boolean(),
+	passages: s.defaulted(s.boolean(), () => false),
 });
 
 /** A playthrough nobody has cheated in. */
 export function noCheats(): CheatProgress {
-	return { used: false, life: false, stamina: false, mana: false, rare: false };
+	return {
+		used: false,
+		life: false,
+		stamina: false,
+		mana: false,
+		rare: false,
+		passages: false,
+	};
 }

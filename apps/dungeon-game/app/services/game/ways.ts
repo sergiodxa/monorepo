@@ -44,7 +44,7 @@ import {
 	TILE,
 	stepOffFurniture,
 } from "./floor";
-import { furnishFloor, openPassage } from "./floors";
+import { closePassage, furnishFloor, hasPassage, openPassage } from "./floors";
 import { isAwake } from "./foes";
 import { createGlow, followHero, meetGlow, sweepRoom } from "./glow";
 import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
@@ -390,14 +390,20 @@ export class Ways {
 			skipCrossing(game);
 			return;
 		}
-		let isNew = !progress.passages.includes(floor);
-		if (isNew) {
-			progress.passages.push(floor);
-			openPassage(rooms);
-		}
+		let isNew = !hasPassage(progress, floor);
+		if (!progress.passages.includes(floor)) progress.passages.push(floor);
+		openPassage(rooms);
 		this.#stand(0, PASSAGE_IN.landing);
 		skipCrossing(game);
 		if (isNew) game.emit("opened", game.hero);
+	}
+
+	/** Has the passage of every floor of the trip open or closed as the playthrough has it now. */
+	fitPassages(): void {
+		for (let [floor, { rooms }] of this.#floors) {
+			if (hasPassage(this.#game.progress, floor)) openPassage(rooms);
+			else closePassage(rooms);
+		}
 	}
 
 	/**

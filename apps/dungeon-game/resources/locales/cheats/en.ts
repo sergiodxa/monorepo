@@ -38,6 +38,7 @@ export default {
 		stamina: "Endless stamina",
 		mana: "Endless mana",
 		rare: "Every foe is rare",
+		passages: "Every passage",
 	},
 	heads: "Giant heads",
 	greens: "Game Boy colors",

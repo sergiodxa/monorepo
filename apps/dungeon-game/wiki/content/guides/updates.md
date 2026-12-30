@@ -15,6 +15,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - She leaves a [[Set of Tiamat|set]] of five pieces, the only one with a weapon, and you choose which one she leaves by the order you fight in.
 - The [[Workshop]] forges that weapon again into any other kind, as often as you want.
 - The map and the small map mark with a circle the sanctuary of each element you have been in. The ones you knew from before show too. See [[Lords of the elements]].
+- A [[Cheats|cheat]] that opens the passages of every floor.
 
 ## 29 December 2026, the pieces that never wear
 

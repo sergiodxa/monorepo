@@ -708,6 +708,11 @@ export class Game {
 		if (prayer?.step === "risen") this.hero.stamina = this.effects.stamina;
 	}
 
+	/** Opens or closes the passages of the floors of the trip, as the playthrough has them now. */
+	fitPassages(): void {
+		this.#ways.fitPassages();
+	}
+
 	/** Uses a cheat, which marks the playthrough for good, answering why not when it cannot be used. */
 	cheat(cheat: Cheat): Refusal | null {
 		return useCheat(this, cheat);

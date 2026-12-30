@@ -38,6 +38,7 @@ export default {
 		stamina: "Estamina infinita",
 		mana: "Maná infinito",
 		rare: "Enemigos raros",
+		passages: "Todos los pasajes",
 	},
 	heads: "Cabezas gigantes",
 	greens: "Colores de Game Boy",

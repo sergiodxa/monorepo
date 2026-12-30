@@ -496,6 +496,44 @@ describe("the whole bestiary", () => {
 	});
 });
 
+describe("every passage", () => {
+	/** Whether the first room of the floor the character is on has its passage. */
+	function isOpen(game: Game): boolean {
+		return game.rooms[0]!.fixtures.some(({ kind }) => kind === "passage");
+	}
+
+	/** Turns the cheat on or off. */
+	function turn(game: Game, isOn: boolean): void {
+		expect(game.cheat({ kind: "lasting", cheat: "passages", isOn })).toBeNull();
+	}
+
+	test("they open on the floor underfoot and on any other, however deep, and the save keeps it", async () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 2 });
+		expect(isOpen(game)).toBe(false);
+		turn(game, true);
+		turn(game, true);
+		expect(game.rooms[0]!.fixtures.filter(({ kind }) => kind === "passage")).toHaveLength(1);
+		for (let floor of [3, 27, 88]) {
+			game.cheat({ kind: "floor", floor });
+			expect(isOpen(game)).toBe(true);
+		}
+		expect((await keep(game)).cheats.passages).toBe(true);
+	});
+
+	test("turned off, only the ones the character opened stay", () => {
+		let game = play({ passages: [3] });
+		turn(game, true);
+		game.cheat({ kind: "floor", floor: 2 });
+		turn(game, false);
+		expect(isOpen(game)).toBe(false);
+		game.cheat({ kind: "floor", floor: 3 });
+		turn(game, true);
+		turn(game, false);
+		expect(isOpen(game)).toBe(true);
+	});
+});
+
 describe("gems", () => {
 	test("they go to the bag, with the ones already there", () => {
 		let game = play();
