@@ -20,7 +20,7 @@ import { GLYPHS } from "~/resources/art/pixel-font";
 import { createFight } from "../../test/foes";
 
 import { bossBarArea, bossNames, bossShown, bossTitleArea, namesIn, queenName } from "./boss-bar";
-import { layHud, panelsOf } from "./hud-layout";
+import { layHud, panelsOf, THUMBS } from "./hud-layout";
 import { translatorFor } from "./language";
 import { widthOf } from "./lettering";
 
@@ -59,7 +59,8 @@ describe.each([
 	["upright", 146],
 	["upright", 106],
 ] as const)("on a %s screen of %i units", (shape, width) => {
-	let layout = layHud(shape, width);
+	let ground = { depth: shape === "upright" ? 190 : 130, unit: 3, home: 21 };
+	let layout = layHud(shape, width, undefined, undefined, ground);
 	let game = meet("minotaur");
 	let room = game.room;
 	game.rooms = Array.from({ length: 56 }, (_, id) => ({
@@ -70,8 +71,8 @@ describe.each([
 
 	test("the bar is inside and apart from the rest of the status", () => {
 		let bar = bossBarArea(game, layout)!;
-		expect(bar.left).toBeGreaterThanOrEqual(0);
-		expect(bar.right).toBeLessThanOrEqual(width);
+		expect(bar.left).toBeGreaterThanOrEqual(layout.foot.left);
+		expect(bar.right).toBeLessThanOrEqual(layout.foot.right);
 		for (let { bottom, left, right, top } of panelsOf(game, layout)) {
 			let isApart =
 				bar.right <= left || bar.left >= right || bar.bottom <= top || bar.top >= bottom;
@@ -91,29 +92,60 @@ describe.each([
 	});
 });
 
-test("the bar goes under a wide map that leaves the longest name no room beside it", () => {
-	let layout = layHud("upright", 106);
-	let game = meet("wight-king");
-	let beside = bossBarArea(game, layout)!;
-	let { room } = game;
-	game.rooms = Array.from({ length: 8 }, (_, id) => ({ ...room, id, at: { x: id, y: 0 } }));
-	let under = bossBarArea(game, layout)!;
-	expect(under.top).toBeGreaterThanOrEqual(beside.top);
-	expect(under.right - under.left).toBeGreaterThan(90);
+describe("at the foot of the window", () => {
+	let game = meet("fafnir");
+
+	test("the bar lies low, over the near wall and off the face of a tall boss", () => {
+		for (let [shape, width] of [
+			["wide", 427],
+			["sideways", 281],
+			["upright", 130],
+		] as const) {
+			let layout = layHud(shape, width, undefined, undefined, { depth: 130, unit: 3, home: 0 });
+			let bar = bossBarArea(game, layout)!;
+			expect(bar.bottom).toBe(127);
+			expect(bar.bottom - bar.top).toBeLessThanOrEqual(17);
+		}
+	});
+
+	test("the bar stays between the thumbs and over the home bar of a phone", () => {
+		let layout = layHud("sideways", 281, undefined, undefined, { depth: 130, unit: 3, home: 21 });
+		let bar = bossBarArea(game, layout)!;
+		expect(bar.left * 3).toBeGreaterThanOrEqual(THUMBS.left);
+		expect((281 - bar.right) * 3).toBeGreaterThanOrEqual(THUMBS.right);
+		expect(bar.bottom * 3).toBeLessThanOrEqual(390 - 21);
+	});
 });
 
-describe("the title under the bar", () => {
+describe("the title of a boss", () => {
 	let layout = layHud("wide", 427);
 	let names = bossNames(translatorFor("es"));
 
-	test("stays for a moment as the boss wakes, in the middle under its bar", () => {
+	test("shows for a moment as the boss wakes, in the place of its bar", () => {
 		let game = meet("hydra");
 		let bar = bossBarArea(game, layout)!;
-		let row = bossTitleArea(game, { layout, names, taken: null, time: 10 })!;
-		expect(row.top).toBe(bar.bottom);
+		let row = bossTitleArea(game, { layout, names, time: 10 })!;
+		expect(row.bottom).toBe(bar.bottom);
 		expect(Math.abs(row.left + row.right - bar.left - bar.right)).toBeLessThanOrEqual(1);
-		expect(bossTitleArea(game, { layout, names, taken: null, time: 13 })).toEqual(row);
-		expect(bossTitleArea(game, { layout, names, taken: null, time: 15 })).toBeNull();
+		expect(row.lines.map(({ text }) => text)).toEqual([names.hydra.name, names.hydra.title]);
+		expect(bossTitleArea(game, { layout, names, time: 13 })).toEqual(row);
+		expect(bossTitleArea(game, { layout, names, time: 15 })).toBeNull();
+	});
+
+	test("goes alone on one line where a phone held sideways has no room for both", () => {
+		let ground = { depth: 130, unit: 3, home: 0 };
+		let sideways = layHud("sideways", 281, undefined, undefined, ground);
+		for (let species of GUARDS) {
+			let row = bossTitleArea(meet(species), { layout: sideways, names, time: 1 })!;
+			expect(row.bottom - row.top, species).toBeLessThanOrEqual(11);
+		}
+	});
+
+	test("gives its place to the bar at the first hit", () => {
+		let game = meet("hydra");
+		expect(bossTitleArea(game, { layout, names, time: 10 })).not.toBeNull();
+		game.room.foes[0]!.life -= 1;
+		expect(bossTitleArea(game, { layout, names, time: 10 })).toBeNull();
 	});
 
 	test("says what a slime that beat the character has become, under the name it took", () => {
@@ -136,20 +168,13 @@ describe("the title under the bar", () => {
 			let written = bossNames(translatorFor(language));
 			for (let species of GUARDS) {
 				let game = meet(species);
-				let row = bossTitleArea(game, { layout: screen, names: written, taken: null, time: 1 });
+				let row = bossTitleArea(game, { layout: screen, names: written, time: 1 });
 				expect(row, `${language} ${species}`).not.toBeNull();
-				expect(row!.lines.length).toBeLessThanOrEqual(shape === "upright" ? 2 : 1);
+				expect(row!.bottom - row!.top).toBeLessThanOrEqual(shape === "wide" ? 11 : 33);
 				expect(row!.left).toBeGreaterThanOrEqual(0);
 				expect(row!.right).toBeLessThanOrEqual(width);
 			}
 		}
-	});
-
-	test("gives way to the faces of the companions", () => {
-		let game = meet("minotaur");
-		let bar = bossBarArea(game, layout)!;
-		let taken = { ...bar, top: bar.bottom, bottom: bar.bottom + 14 };
-		expect(bossTitleArea(game, { layout, names, taken, time: 1 })).toBeNull();
 	});
 });
 

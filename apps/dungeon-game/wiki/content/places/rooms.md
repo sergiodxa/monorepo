@@ -54,7 +54,7 @@ A horde waits in it. As you walk in, the floor opens in many places at once and 
 - Almost all of them fall to a single hit, and carry no shield. One of every {{hordes.CROWD.strong}} is a strong one, as tough as anywhere else.
 - They surround you, but they take turns: only two attack at once. Look for the exclamation marks, and keep moving so your back is never to all of them.
 - Weapons that hit many at once, like the [[Heavy sword]], and spells that cover an area are worth the most here.
-- The bar at the top is how many are left. An arrow over your head and a light at your feet show where you are.
+- The bar at the bottom is how many are left. An arrow over your head and a light at your feet show where you are.
 - The door never closes. If you leave to rest, the ones that are left wait for you.
 - They leave few [[Crystals|crystals]] and no items, and the last one a large crystal. What you get from a horde is experience, more than from a whole floor.
 - When it is over, the hall stays empty until the next day.
@@ -67,7 +67,7 @@ On some floors a door leads to a room with torches and a circle on the floor, an
 
 On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in front of the stairs with a couple of helpers, and there are four pillars to put between you.
 
-- The life of the boss is a bar at the top of the screen. Every hit that gets past its [[Armor|armor]] lowers it by its power, up to {{percent fight.BOSS_BAR.most}} of the bar for each hit.
+- The life of the boss is a bar at the bottom of the screen, with its name. Every hit that gets past its [[Armor|armor]] lowers it by its power, up to {{percent fight.BOSS_BAR.most}} of the bar for each hit.
 - Each of the [[Companions]] in the room gives it {{percent companions.BOSS_LIFE}} more life.
 - At the mark, at {{percent fight.BOSS_BAR.turns}} of the bar, the boss roars and fights another way. No hit goes past the mark at once, and nothing hurts it while it roars.
 - The stairs stay closed until it falls, but the door behind you does not. You can go out to drink a potion or rest.

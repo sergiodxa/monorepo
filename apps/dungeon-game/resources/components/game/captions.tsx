@@ -18,9 +18,9 @@ import type { Play } from "~/app/services/play/play";
 import { weaponIn } from "~/app/services/game/gear";
 import { guardHand } from "~/app/services/game/weapons/hands";
 import { prayingText } from "~/app/services/play/growth-words";
+import { THUMBS } from "~/app/services/play/hud-layout";
 import { allyTaught, spellTaught } from "~/app/services/play/lessons";
 import { spellName } from "~/app/services/play/magic-texts";
-import { THUMBS } from "~/app/services/play/overlay";
 import { SAFE } from "~/app/services/play/page";
 import { requestText } from "~/app/services/play/requests";
 import { storyText, wordText } from "~/app/services/play/story-words";
@@ -129,7 +129,8 @@ function newsOf({ engine, t, tidings }: Play, speech: Speech): string | null {
 export function Captions(handle: Handle<Captions.Props>) {
 	return () => {
 		let { engine, notices, overlay, status, t } = handle.props.play;
-		let { corner, covered, device, lesson, panel, prompt, raised, speech, use } = overlay.shown;
+		let { corner, covered, device, foot, lesson, panel, prompt, raised, speech, use } =
+			overlay.shown;
 		let { current: notice } = notices;
 		let stick = t("controls.stick");
 		let isPlaying = status === "playing";
@@ -137,7 +138,7 @@ export function Captions(handle: Handle<Captions.Props>) {
 		let isAnswered = notice !== null && !isBelow;
 		return (
 			<footer
-				style={{ insetBlockEnd: `calc(${panel}px + ${SAFE.bottom} + ${px(2)})` }}
+				style={{ insetBlockEnd: `calc(${panel + foot}px + ${SAFE.bottom} + ${px(2)})` }}
 				mix={css({ position: "absolute", insetInline: "0", pointerEvents: "none" })}
 			>
 				<SpeechWindow

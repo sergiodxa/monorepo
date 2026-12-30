@@ -28,9 +28,6 @@ const UNDER = 13;
 /** Where the row starts across on a phone held sideways, past the button that pauses. */
 const BESIDE = 26;
 
-/** How far under the life of a boss the row goes when both start at the left. */
-const APART = 3;
-
 /** The colors of the marks: their edge, what is behind a face, and each state of their bar. */
 const PAINT = {
 	edge: "#1a1624",
@@ -46,17 +43,11 @@ const PAINT = {
 const LOW = 0.35;
 
 /** Where the row goes, or null while the character is alone. */
-export function companyArea(
-	count: number,
-	layout: HudLayout,
-	{ boss, hasMagic }: { boss: Area | null; hasMagic: boolean },
-): Area | null {
+export function companyArea(count: number, layout: HudLayout, hasMagic: boolean): Area | null {
 	if (count === 0) return null;
 	let left = layout.isBeside ? BESIDE : BAR.x;
 	let right = left + MARK.step * (count - 1) + MARK.width;
 	let top = layout.mana + (hasMagic ? UNDER : 0);
-	if (boss !== null && boss.left < right && boss.bottom > top)
-		top = Math.max(top, boss.bottom + APART);
 	return { left, top, right, bottom: top + MARK.height };
 }
 

@@ -59,8 +59,17 @@ export interface HudLayout {
 	map: { right: number; top: number; most: { columns: number; rows: number } | null };
 	/** Whether the numbers go to the left of the map, which leaves the side of the screen to the thumb. */
 	isBeside: boolean;
+	/** Where the life of a boss can go at the foot of the window: between the thumbs, and over the home bar. */
+	foot: { left: number; right: number; bottom: number };
 	/** Whether the coins go under the crystals, where there is no room for both in a line. */
 	isStacked: boolean;
+}
+
+/** The window the status is laid over: how tall it is in units, what a unit takes, and the home bar at its foot, in CSS pixels. */
+export interface Ground {
+	depth: number;
+	unit: number;
+	home: number;
 }
 
 /** What the status needs to know of the game to place its parts. */
@@ -88,6 +97,15 @@ export const BAR = { x: 4, width: 56 } as const;
  * and the gap before its place, which is apart from the ones the potions share.
  */
 export const BELT = { height: 13, steps: [10, 8, 7, 6.5, 6], stone: 9, gap: 1 } as const;
+
+/**
+ * What the thumbs cover at the bottom of a screen held sideways, in CSS pixels, which whatever is written
+ * there stays out of.
+ */
+export const THUMBS = { left: 150, right: 200 } as const;
+
+/** The least window there is, for whoever only asks for what goes at the top. */
+const GROUND: Ground = { depth: 130, unit: 3, home: 0 };
 
 /** Under this many units across, a phone held sideways has room for one room less on its map. */
 const TIGHT = 236;
@@ -133,8 +151,10 @@ export function layHud(
 	width: number,
 	carried = startingBelt(),
 	count = placesOf({ beltPotions: 0 }),
+	{ depth, home, unit }: Ground = GROUND,
 ): HudLayout {
 	let isUpright = shape === "upright";
+	let thumbs = shape === "sideways" ? THUMBS : { left: 0, right: 0 };
 	let belt = isUpright ? 36 : 114;
 	let corner = { right: width - 4, top: MAP_TOP[shape] };
 	let columns = shape === "sideways" && width < TIGHT ? 4 : 5;
@@ -155,6 +175,11 @@ export function layHud(
 		panel: isUpright ? Math.max(84, beltEnd) : beltEnd,
 		map: { ...corner, most: shape === "wide" ? null : { columns, rows: 4 } },
 		isBeside: shape === "sideways",
+		foot: {
+			left: Math.ceil(thumbs.left / unit),
+			right: width - Math.ceil(thumbs.right / unit),
+			bottom: Math.floor(depth - home / unit),
+		},
 		isStacked: isUpright,
 	};
 }

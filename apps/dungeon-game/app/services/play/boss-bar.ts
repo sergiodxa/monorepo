@@ -1,6 +1,6 @@
 /**
- * The life of a boss over the game: its name, a bar, its title as it wakes and the mark at half of it, where the boss roars and
- * fights another way. It goes at the top between the parts of the status, or under them on a narrow screen.
+ * The life of a boss over the game: its name, a bar with the mark where the boss roars, and its title as it wakes. It
+ * goes at the foot of the window, over the near wall, since the face of a tall boss reaches the top of it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -28,7 +28,6 @@ import { TONES } from "~/resources/art/tiamat/colors";
 import type { Area, HudLayout } from "./hud-layout";
 
 import { drawBar } from "./hud";
-import { mapArea, panelsOf } from "./hud-layout";
 import { widthOf, write } from "./lettering";
 import { isMeeting } from "./render/titles";
 
@@ -42,29 +41,26 @@ interface Naming {
 	time: number;
 }
 
-/** The widest and the narrowest the bar is at the top, and how tall it is with its name, in units. */
-const SIZE = { most: 120, least: 70, height: 17 } as const;
-
 /**
- * The least it is beside the map, in units, so the longest name of a king fits over it. With less room than this
- * it goes under the map, as wide as the screen lets it.
+ * The most the bar takes across, the room its name takes beside it, which fits the longest one of a king, what is
+ * between the two, and the least the bar can take there. A window with less room has the name over the bar.
  */
-const NAMED = 72;
+const SIZE = { bar: 120, name: 72, gap: 5, least: 70 } as const;
 
-/** What stays free beside it: around the panel of the character, the map, and the numbers beside each. */
-const APART = { panel: 8, crystals: 40, numbers: 32, map: 8, edge: 4 } as const;
+/** What stays free at each side of it, and under it, in units. */
+const APART = { side: 4, under: 3 } as const;
 
-/**
- * How far under the mana it goes when there is no room at the top: clear of the slots of the spells, which
- * a phone has on its buttons.
- */
-const UNDER = { phone: 7, computer: 13 } as const;
+/** Where the baseline of the name and the bar are from the top, and how tall both are, with the name beside or over it. */
+const ROWS = {
+	beside: { name: 8, bar: 3, height: 10 },
+	over: { name: 8, bar: 11, height: 17 },
+} as const;
 
-/** Where the bar is from the top of its area, and the letters of the name, by their baseline. */
-const ROWS = { name: 8, bar: 11 } as const;
+/** The title under the name: how tall its line is, its baseline in it, the gap after a name in its line, and its color. */
+const TITLE = { height: 11, baseline: 8, gap: 8, paint: "#ffd35a" } as const;
 
-/** The title under the bar: how tall its line is, its baseline in it, what it leaves at each side, and its color. */
-const TITLE = { height: 11, baseline: 8, apart: 2, paint: "#ffd35a" } as const;
+/** The color of a name. */
+const NAME_PAINT = "#ffffff";
 
 /** The colors of the life left, light and dark, and the ones it blinks in while the boss roars. */
 const PAINT = { life: ["#ff8a6c", "#b8283c"], roar: ["#fff6cc", "#ffd35a"] } as const;
@@ -82,37 +78,27 @@ export function bossShown({ place, room }: Pick<Game, "place" | "room">): Foe | 
 }
 
 /** Whether a bar shows now: that of a boss awake, or that of a horde that has begun. */
-function hasBarNow(game: Fight): boolean {
+export function hasBarNow(game: Fight): boolean {
 	return bossShown(game) !== null || (game.place === "floor" && hordeShare(game.room) !== null);
+}
+
+/** Whether the name goes beside the bar, which needs a wide window. */
+function isLong({ foot }: HudLayout): boolean {
+	return foot.right - foot.left - APART.side * 2 >= SIZE.name + SIZE.gap + SIZE.least;
 }
 
 /** Where the bar goes with its name, or null while neither a boss nor a horde fights. */
 export function bossBarArea(game: Fight, layout: HudLayout): Area | null {
 	if (!hasBarNow(game)) return null;
-	let map = mapArea(game, layout);
-	let edge = layout.isBeside && map !== null ? map.left : layout.width;
-	let from = layout.panel + APART.panel;
-	let to = edge - APART.crystals;
-	let top = 1;
-	if (layout.isStacked || to - from < SIZE.least) {
-		from = APART.edge;
-		to = (map?.left ?? layout.width) - (layout.isBeside ? APART.numbers : APART.map);
-		top = layout.mana + (layout.map.most === null ? UNDER.computer : UNDER.phone);
-		if (map !== null && to - from < NAMED) {
-			to = layout.width - APART.edge;
-			top = Math.max(top, map.bottom + 2);
-		}
-	}
-	let width = Math.min(SIZE.most, to - from);
-	let left = Math.min(to - width, Math.max(from, Math.floor((layout.width - width) / 2)));
+	let { foot } = layout;
+	let isBeside = isLong(layout);
+	let most = isBeside ? SIZE.name + SIZE.gap + SIZE.bar : SIZE.bar;
+	let width = Math.min(most, foot.right - foot.left - APART.side * 2);
+	let left = Math.floor((foot.left + foot.right - width) / 2);
 	let more = game.room.tiamat === undefined ? 0 : QUEEN.down * 2;
-	return { left, top, right: left + width, bottom: top + SIZE.height + more };
-}
-
-/** Whether two areas share any of the screen. */
-function areOver(one: Area, other: Area): boolean {
-	let isAcross = one.left < other.right && one.right > other.left;
-	return isAcross && one.top < other.bottom && one.bottom > other.top;
+	let bottom = foot.bottom - APART.under;
+	let { height } = isBeside ? ROWS.beside : ROWS.over;
+	return { left, top: bottom - height - more, right: left + width, bottom };
 }
 
 /** A title in one line, or in the two most even ones when it is wider than the room it has. */
@@ -132,37 +118,85 @@ function widestOf(lines: ReadonlyArray<string>): number {
 	return Math.max(...lines.map((line) => widthOf(line)));
 }
 
-/** The place of a title and the lines it is written in. */
-export interface TitlePlace extends Area {
-	lines: string[];
+/** Something written as a boss wakes, and what it is written with. */
+interface Heard {
+	text: string;
+	paint: string;
+	/** Where its middle is across, and its baseline. */
+	middle: number;
+	y: number;
 }
 
+/** What is written for a moment as a boss wakes, and the room it takes. */
+export interface TitlePlace extends Area {
+	lines: Heard[];
+}
+
+/** How much the thumb of the left hand gives up for a title, since nothing is drawn under it, in units. */
+const LEFT = 4;
+
 /**
- * Where the title of the boss goes, under its bar for a moment as it wakes, beside the map or else under it.
- * It is null after that, and where the title has no room between the parts of the status.
+ * Where the title of a boss goes for a moment as it wakes, in the place its bar takes after that. With room for one
+ * line it goes after the name, or alone where both do not fit; an upright phone has room for one under the other.
  */
-export function bossTitleArea(
-	game: Fight,
-	{ layout, names, taken, time }: Naming & { taken: Area | null },
-): TitlePlace | null {
+export function bossTitleArea(game: Fight, { layout, names, time }: Naming): TitlePlace | null {
 	let boss = bossShown(game);
-	let bar = bossBarArea(game, layout);
-	if (boss === null || bar === null || !hasBar(boss.species) || !isMeeting(boss, time)) return null;
-	let map = mapArea(game, layout);
-	let whole = layout.width - TITLE.apart;
-	let lines = linesOf(names[boss.species].title, whole - TITLE.apart);
-	let width = widestOf(lines) + 2;
-	let beside = map === null ? whole : map.left - TITLE.apart;
-	let isUnder = map !== null && width + TITLE.apart > beside;
-	let end = isUnder ? whole : beside;
-	let top = isUnder ? Math.max(bar.bottom, map!.bottom + TITLE.apart) : bar.bottom;
-	let middle = Math.floor((bar.left + bar.right - width) / 2);
-	let left = Math.max(TITLE.apart, Math.min(middle, end - width));
-	let area = { left, top, right: left + width, bottom: top + TITLE.height * lines.length };
-	let others = [...panelsOf(game, layout), ...(taken === null ? [] : [taken])];
-	return area.right > end || others.some((other) => areOver(area, other))
-		? null
-		: { ...area, lines };
+	if (boss === null || !hasBar(boss.species) || !isMeeting(boss, time)) return null;
+	let { tiamat } = game.room;
+	let left = tiamat === undefined ? (barOf(boss) ?? 1) : barsOf(tiamat).bars[0]!;
+	if (left < 1) return null;
+	let { foot } = layout;
+	let { name, title } = names[boss.species];
+	let bottom = foot.bottom - APART.under;
+	let whole = foot.right - LEFT * 2;
+	let row = { bottom, middle: Math.floor((foot.left + foot.right) / 2), whole };
+	if (!isLong(layout)) {
+		let titled = linesOf(title, whole).map((text) => ({ text, paint: TITLE.paint }));
+		let isLow = foot.left > 0;
+		return stacked([...(isLow ? [] : [{ text: name, paint: NAME_PAINT }]), ...titled], row);
+	}
+	let [first, second] = [widthOf(name), widthOf(title)];
+	let both = first + TITLE.gap + second;
+	if (both > whole) return stacked([{ text: title, paint: TITLE.paint }], row);
+	let start = Math.max(LEFT, Math.min(row.middle - Math.floor(both / 2), foot.right - LEFT - both));
+	let y = bottom - TITLE.height + TITLE.baseline;
+	return {
+		left: start,
+		top: bottom - TITLE.height,
+		right: start + both,
+		bottom,
+		lines: [
+			{ text: name, paint: NAME_PAINT, middle: start + Math.floor(first / 2), y },
+			{
+				text: title,
+				paint: TITLE.paint,
+				middle: start + first + TITLE.gap + Math.floor(second / 2),
+				y,
+			},
+		],
+	};
+}
+
+/** Puts some lines one under another, as near the middle as the screen lets them. */
+function stacked(
+	lines: ReadonlyArray<Pick<Heard, "paint" | "text">>,
+	{ bottom, middle, whole }: { bottom: number; middle: number; whole: number },
+): TitlePlace {
+	let width = widestOf(lines.map(({ text }) => text)) + 2;
+	let left = Math.max(LEFT, Math.min(middle - Math.floor(width / 2), LEFT + whole - width));
+	let top = bottom - TITLE.height * lines.length;
+	let center = left + Math.floor(width / 2);
+	let written = lines.map((line, at) => ({
+		...line,
+		middle: center,
+		y: top + TITLE.height * at + TITLE.baseline,
+	}));
+	return { left, top, right: left + width, bottom, lines: written };
+}
+
+/** The most the three bars of Tiamat take at the foot of the window, which her lair leaves free under the character. */
+export function queenRoom(layout: HudLayout): number {
+	return (isLong(layout) ? ROWS.beside : ROWS.over).height + QUEEN.down * 2 + APART.under;
 }
 
 /** Writes a name or a title with a dark edge, so it reads over any floor. */
@@ -180,38 +214,55 @@ function drawName(
 	write(context, name, left, y);
 }
 
-/** Draws how much is left of a horde: a plain bar with its name, which has no second half to mark. */
-function drawHordeBar(
-	context: CanvasRenderingContext2D,
-	game: Fight,
-	{ area, name }: { area: Area; name: string },
-): void {
-	let share = hordeShare(game.room);
-	if (share === null) return;
-	let width = area.right - area.left;
-	drawBar(context, { x: area.left, y: area.top + ROWS.bar, width }, share, PAINT.life);
-	let middle = area.left + Math.floor(width / 2);
-	drawName(context, name, { middle, paint: "#ffffff", y: area.top + ROWS.name });
+/** Where the name and the bar go in their area. */
+interface Row {
+	/** The middle of the name and its baseline. */
+	middle: number;
+	baseline: number;
+	/** Where the bar starts, and how wide it is. */
+	x: number;
+	y: number;
+	width: number;
+}
+
+/** Puts a name and its bar in the middle of their area, with the name in the middle of the bars beside it. */
+function rowOf(name: string, area: Area, isBeside: boolean): Row {
+	let rows = isBeside ? ROWS.beside : ROWS.over;
+	let room = area.right - area.left;
+	let y = area.top + rows.bar;
+	let long = widthOf(name);
+	if (!isBeside) {
+		let middle = area.left + Math.floor(room / 2);
+		return { middle, baseline: area.top + rows.name, x: area.left, y, width: room };
+	}
+	let width = Math.min(SIZE.bar, room - long - SIZE.gap);
+	let left = area.left + Math.floor((room - long - SIZE.gap - width) / 2);
+	let more = area.bottom - area.top - rows.height;
+	return {
+		middle: left + Math.floor(long / 2),
+		baseline: area.top + rows.name + Math.floor(more / 2),
+		x: left + long + SIZE.gap,
+		y,
+		width,
+	};
 }
 
 /** Draws the three bars of Tiamat one under another, the last one in five parts with the color of each head. */
 function drawQueenBars(
 	context: CanvasRenderingContext2D,
 	tiamat: Tiamat,
-	{ area, isRoaring }: { area: Area; isRoaring: boolean },
+	{ isRoaring, row: { width, x: left, y: top } }: { row: Row; isRoaring: boolean },
 ): void {
 	let { bars, parts } = barsOf(tiamat);
-	let width = area.right - area.left;
-	let top = area.top + ROWS.bar;
 	for (let bar of [0, 1]) {
 		let paints = isRoaring && bar === tiamat.phase ? PAINT.roar : PAINT.life;
-		drawBar(context, { x: area.left, y: top + bar * QUEEN.down, width }, bars[bar]!, paints);
+		drawBar(context, { x: left, y: top + bar * QUEEN.down, width }, bars[bar]!, paints);
 	}
 	let part = snap((width - QUEEN.apart * (parts.length - 1)) / parts.length);
 	for (let [index, share] of parts.entries()) {
 		let [light, body] = TONES[index]!;
 		let paints = isRoaring && tiamat.phase === 2 ? PAINT.roar : ([light, body] as const);
-		let x = area.left + index * (part + QUEEN.apart);
+		let x = left + index * (part + QUEEN.apart);
 		drawBar(context, { x, y: top + QUEEN.down * 2, width: part }, share, paints);
 	}
 }
@@ -219,44 +270,41 @@ function drawQueenBars(
 /** Draws the life of a boss in one bar, with the mark at half of it. */
 function drawLife(
 	context: CanvasRenderingContext2D,
-	{ area, isRoaring, share }: { area: Area; share: number; isRoaring: boolean },
+	{ isRoaring, row, share }: { row: Row; share: number; isRoaring: boolean },
 ): void {
-	let width = area.right - area.left;
-	let y = area.top + ROWS.bar;
-	drawBar(context, { x: area.left, y, width }, share, isRoaring ? PAINT.roar : PAINT.life);
-	let mark = area.left + snap(width * BOSS_BAR.turns);
+	let { width, y } = row;
+	drawBar(context, row, share, isRoaring ? PAINT.roar : PAINT.life);
+	let mark = row.x + snap(width * BOSS_BAR.turns);
 	context.fillStyle = MARK.edge;
 	context.fillRect(mark - 1, y - 1, 2, 7);
 	context.fillStyle = share > BOSS_BAR.turns ? MARK.ahead : MARK.past;
 	context.fillRect(mark - 0.5, y - 0.5, 1, 6);
 }
 
-/** Draws the life of the boss that is fighting, what is left of a horde, or nothing. */
+/** Draws the life of the boss that is fighting, what is left of a horde, or nothing, and says the room it took. */
 export function drawBossBar(
 	context: CanvasRenderingContext2D,
 	game: Fight,
-	naming: Naming & { horde: string; taken: Area | null },
-): void {
+	naming: Naming & { horde: string },
+): Area | null {
 	let { horde, layout, names, time } = naming;
 	let boss = bossShown(game);
 	let area = bossBarArea(game, layout);
-	if (area === null) return;
-	if (boss === null) return drawHordeBar(context, game, { area, name: horde });
-	if (!hasBar(boss.species)) return;
-	let isRoaring = boss.mind?.turning === true && time % 0.24 < 0.12;
-	let { tiamat } = game.room;
-	if (tiamat !== undefined) drawQueenBars(context, tiamat, { area, isRoaring });
-	else drawLife(context, { area, isRoaring, share: barOf(boss) ?? 0 });
-	let middle = area.left + Math.floor((area.right - area.left) / 2);
-	let { name } = names[boss.species];
-	drawName(context, name, { middle, paint: "#ffffff", y: area.top + ROWS.name });
-	let row = bossTitleArea(game, naming);
-	if (row === null) return;
-	let center = Math.floor((row.left + row.right) / 2);
-	for (let [index, line] of row.lines.entries()) {
-		let y = row.top + TITLE.height * index + TITLE.baseline;
-		drawName(context, line, { middle: center, paint: TITLE.paint, y });
+	if (area === null) return null;
+	let name = boss !== null && hasBar(boss.species) ? names[boss.species].name : horde;
+	let title = bossTitleArea(game, naming);
+	if (title !== null) {
+		for (let { text, ...line } of title.lines) drawName(context, text, line);
+		return title;
 	}
+	let row = rowOf(name, area, isLong(layout));
+	let isRoaring = boss?.mind?.turning === true && time % 0.24 < 0.12;
+	let { tiamat } = game.room;
+	if (boss === null) drawBar(context, row, hordeShare(game.room) ?? 0, PAINT.life);
+	else if (tiamat !== undefined) drawQueenBars(context, tiamat, { isRoaring, row });
+	else drawLife(context, { isRoaring, row, share: barOf(boss) ?? 0 });
+	drawName(context, name, { middle: row.middle, paint: NAME_PAINT, y: row.baseline });
+	return area;
 }
 
 /** The name of each boss with a bar, and its title for a line of its own. */

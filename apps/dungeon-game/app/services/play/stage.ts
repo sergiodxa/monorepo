@@ -101,6 +101,7 @@ export class Stage {
 				phone: matchMedia(TOUCH_ONLY).matches ? holdOf(innerWidth, innerHeight) : null,
 			},
 		);
-		this.#play.renderer?.resize(near, farther(near, density));
+		let home = Number.parseFloat(getComputedStyle(this.#box).getPropertyValue("--home")) || 0;
+		this.#play.renderer?.resize(near, { far: farther(near, density), home });
 	}
 }

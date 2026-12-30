@@ -18,6 +18,7 @@ import type { Use } from "./touch-view";
 import { clearCorner } from "./clearing";
 import { frontMenu } from "./focus";
 import { missionNow } from "./growth-words";
+import { THUMBS } from "./hud-layout";
 import { promptText } from "./prompts";
 import { canShake } from "./rumble";
 import { isUpright, panelHeight } from "./touch";
@@ -28,12 +29,6 @@ import { useOf } from "./touch-view";
  * speech takes up to 28% of the page there, and whoever talks may stand a little lower.
  */
 const LOWEST_FEET = 0.62;
-
-/**
- * What the thumbs cover at the bottom of a screen held sideways, in CSS pixels, which the line of text
- * there stays out of.
- */
-export const THUMBS = { left: 150, right: 200 } as const;
 
 /** One moment of the page. */
 export interface Moment {
@@ -57,6 +52,8 @@ export interface Moment {
 	use: Use;
 	/** How tall the area of the controls is below the game, in CSS pixels; 0 when there is none. */
 	panel: number;
+	/** How much the life of a boss takes at the foot of the game, in CSS pixels, which the lines there go over. */
+	foot: number;
 	/** Whether the controls lie over the lower corners of the game. */
 	covered: boolean;
 }
@@ -96,6 +93,7 @@ export class Overlay {
 		shakes: false,
 		use: "dodge",
 		panel: 0,
+		foot: 0,
 		covered: false,
 	};
 	/** The line at the bottom, measured to find it a free corner. */
@@ -146,6 +144,7 @@ export class Overlay {
 			shakes: canShake(pad),
 			use: useOf(engine),
 			panel: isTouch && upright ? panelHeight(innerWidth, innerHeight) : 0,
+			foot: Math.ceil(renderer?.footOf(engine) ?? 0),
 			covered,
 		};
 	}

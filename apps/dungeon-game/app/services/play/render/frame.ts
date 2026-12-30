@@ -20,7 +20,7 @@ import { DETAIL, snap } from "~/resources/art/sprite";
 import type { Fit } from "../fit";
 import type { Area, HudLayout } from "../hud-layout";
 
-import { bossBarArea, bossTitleArea, drawBossBar } from "../boss-bar";
+import { drawBossBar, hasBarNow, queenRoom } from "../boss-bar";
 import { companyArea, drawFellows } from "../company-hud";
 import { fellowsOf } from "../company-view";
 import { drawHud } from "../hud";
@@ -79,7 +79,10 @@ import { isPainted, paintAhead } from "./world";
 /** How high over the feet the middle of a body is, which a view closer than a room follows. */
 const BODY_MIDDLE = 12;
 
-/** The room for the status down the window, which the map of a tall floor needs. */
+/**
+ * The room for the status down the window, which the map of a tall floor needs. While the life of a boss shows at the
+ * foot, it takes the whole window.
+ */
 const HUD_HEIGHT = 120;
 
 /** Draws the game. */
@@ -103,6 +106,12 @@ export class Renderer {
 	/** The words of whoever speaks on the map. */
 	readonly #speech = new SpeechBubble();
 
+	/** Where the name and the life of a boss were on the last frame, or null while none fights. */
+	#foot: Area | null = null;
+
+	/** What the home bar of a phone takes from the foot of the window, in CSS pixels. */
+	#home = 0;
+
 	/** What is made ready for the rooms the character may go to next. */
 	readonly #errands = new Errands();
 
@@ -118,7 +127,11 @@ export class Renderer {
 
 	/** Where the status is for what the belt carries, in its own units. */
 	hudOf({ effects, progress: { belt } }: Pick<Game, "effects" | "progress">): HudLayout {
-		return layHud(this.#size.hud.shape, this.#across, belt, placesOf(effects));
+		return layHud(this.#size.hud.shape, this.#across, belt, placesOf(effects), {
+			depth: this.#depth,
+			unit: this.#size.hud.unit,
+			home: this.#home,
+		});
 	}
 
 	/** How many units the status has across. */
@@ -127,16 +140,29 @@ export class Renderer {
 		return Math.floor((visible * pixel * DETAIL) / hud.unit + 0.01);
 	}
 
+	/** How many units of the status the window has down. */
+	get #depth(): number {
+		let { height, hud, pixel } = this.#size;
+		return (height * pixel * DETAIL) / hud.unit;
+	}
+
+	/** How much the name and the life of a boss take at the foot of the window, in CSS pixels. */
+	footOf(game: Game): number {
+		let area = this.#foot;
+		return area === null ? 0 : (this.hudOf(game).foot.bottom - area.top) * this.hudUnit;
+	}
+
 	/** The CSS pixels a unit of the status takes. */
 	get hudUnit(): number {
 		return this.#size.hud.unit;
 	}
 
 	/**
-	 * Changes how much shows, and how much does in the lair of Tiamat. It takes effect with the next frame, so the
-	 * canvas is never seen empty.
+	 * Changes how much shows, how much does in the lair of Tiamat, and what the home bar takes, in CSS pixels. It takes
+	 * effect with the next frame, so the canvas is never seen empty.
 	 */
-	resize(fit: Fit, far = fit): void {
+	resize(fit: Fit, { far = fit, home = 0 }: { far?: Fit; home?: number } = {}): void {
+		this.#home = home;
 		this.#fits = { near: fit, far };
 	}
 
@@ -149,7 +175,7 @@ export class Renderer {
 	}
 
 	/** Gives the canvas its size, which also clears it, and keeps every pixel sharp. */
-	#fit(): void {
+	#fit(isWhole: boolean): void {
 		let { canvas } = this.#context;
 		let { pixel } = this.#size;
 		let [width, height] = [this.#size.width * DETAIL, this.#size.height * DETAIL];
@@ -164,7 +190,8 @@ export class Renderer {
 		let { style } = this.#status.canvas;
 		let { hud } = this.#size;
 		let across = this.#across * DETAIL;
-		let down = Math.min(HUD_HEIGHT * DETAIL, Math.ceil(((height * pixel) / hud.unit) * DETAIL));
+		let most = isWhole ? Infinity : HUD_HEIGHT * DETAIL;
+		let down = Math.min(most, Math.ceil(this.#depth * DETAIL));
 		if (this.#status.canvas.width !== across || this.#status.canvas.height !== down) {
 			this.#status.canvas.width = across;
 			this.#status.canvas.height = down;
@@ -182,7 +209,7 @@ export class Renderer {
 	/** Draws a whole frame. */
 	draw(scene: Scene): void {
 		this.#size = isLair(scene.game.room) ? this.#fits.far : this.#fits.near;
-		this.#fit();
+		this.#fit(hasBarNow(scene.game));
 		let { artwork, effects, game, time, tricks, warnings } = scene;
 		let context = this.#context;
 		let isGiant = tricks?.heads === true;
@@ -226,8 +253,15 @@ export class Renderer {
 		let fellows = fellowsOf(game);
 		let area = this.#companyArea(game);
 		if (area !== null) drawFellows(context, fellows, { area, people: artwork.people, time });
-		drawBossBar(context, game, { horde, layout, names: bosses, taken: area, time });
+		this.#foot = drawBossBar(context, game, { horde, layout, names: bosses, time });
 		context.restore();
+	}
+
+	/** What the bars of Tiamat take at the foot of her lair, in units of the game, so nobody stands behind them. */
+	get #queenRoom(): number {
+		let { hud, pixel } = this.#size;
+		let layout = layHud(hud.shape, this.#across);
+		return Math.ceil((queenRoom(layout) * hud.unit + this.#home) / (pixel * DETAIL));
 	}
 
 	/** Draws the place the character is in, and over its light what has to be read at a glance. */
@@ -292,10 +326,15 @@ export class Renderer {
 				building === "church" ? churchMiddleOf(hero.y) : middleOf(hero.y, whole.height, height);
 			let at = { x: hero.x, y: middle };
 			let queen = tiamatIn(room);
+			let free = height - (isLair(room) ? this.#queenRoom : 0);
 			if (queen !== null) {
-				at = middleWithQueen(queen, { hero, middle: at, view: { width: visible, height } });
+				at = middleWithQueen(queen, {
+					hero,
+					middle: at,
+					view: { width: visible, height: free },
+				});
 			}
-			return { x: follow(at.x, visible, whole.width), y: follow(at.y, height, whole.height) };
+			return { x: follow(at.x, visible, whole.width), y: follow(at.y, free, whole.height) };
 		}
 		let middle = this.#restIn(room, hero);
 		if (travel === null) return middle;
@@ -339,18 +378,14 @@ export class Renderer {
 
 	/** Where the faces of whoever goes with the character are, or null while they are alone. */
 	#companyArea(game: Game): Area | null {
-		let boss = bossBarArea(game, this.hudOf(game));
 		let hasMagic = hasSpells(game.progress.magic) && !game.weaponsAway;
-		return companyArea(fellowsOf(game).length, this.hudOf(game), { boss, hasMagic });
+		return companyArea(fellowsOf(game).length, this.hudOf(game), hasMagic);
 	}
 
 	/** The parts of the window the status takes, in units of the game. */
-	#panelsOf({ bosses: names, game, time }: Scene): Area[] {
+	#panelsOf({ game }: Scene): Area[] {
 		let layout = this.hudOf(game);
-		let boss = bossBarArea(game, layout);
-		let taken = this.#companyArea(game);
-		let title = bossTitleArea(game, { layout, names, taken, time });
-		let extra = [boss, title, taken].filter((area) => area !== null);
+		let extra = [this.#foot, this.#companyArea(game)].filter((area) => area !== null);
 		return [...panelsOf(game, layout), ...extra].map((area) => this.#inGame(area));
 	}
 

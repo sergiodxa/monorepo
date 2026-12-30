@@ -40,23 +40,17 @@ describe.each(SCREENS)("on a %s screen of %i units", (shape, width) => {
 	let game = startGame(7);
 
 	test.each([true, false])("three faces leave everything in sight, with magic %s", (hasMagic) => {
-		let area = companyArea(3, layout, { boss: null, hasMagic })!;
+		let area = companyArea(3, layout, hasMagic)!;
 		let map = mapArea(game, layout);
 		for (let other of [...panelsOf(game, layout), ...(map === null ? [] : [map])])
 			expect(overlap(area, other)).toBe(false);
 		expect(area.right).toBeLessThan(width);
 		if (hasMagic) expect(area.top).toBeGreaterThanOrEqual(layout.mana + 12);
 	});
-
-	test("the row goes under the life of a boss at the left", () => {
-		let boss = { left: 4, top: layout.mana + 7, right: 90, bottom: layout.mana + 25 };
-		let area = companyArea(2, layout, { boss, hasMagic: true })!;
-		expect(overlap(area, boss)).toBe(false);
-	});
 });
 
 test("alone there is no row", () => {
-	expect(companyArea(0, layHud("wide", 320), { boss: null, hasMagic: true })).toBeNull();
+	expect(companyArea(0, layHud("wide", 320), true)).toBeNull();
 });
 
 test("the bar tells life, then the time left on one knee, then the help", () => {

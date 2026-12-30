@@ -66,6 +66,12 @@ Prices are the same.
 **New**
 
 - The walls have crystal in them that slowly lights up and fades, more brightly the deeper you go. See [[Rooms and traps]].
+## 30 December 2026, the face of the bosses
+
+**Changed**
+
+- The life of a boss, a king or a lord is at the foot of the screen now, with its name. The tall ones used to have it over their face. What is left of a [[Rooms and traps|horde]] is there too.
+
 ## 30 December 2026, who is speaking
 
 **New**

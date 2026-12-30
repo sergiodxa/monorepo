@@ -66,6 +66,12 @@ Los precios son los mismos.
 **Nuevo**
 
 - Las paredes tienen cristal que se prende y se apaga despacio, y brilla más cuanto más bajás. Mirá [[Salas y trampas]].
+## 30 de diciembre de 2026, la cara de los jefes
+
+**Cambió**
+
+- La vida de un jefe, un rey o un señor ahora está abajo en la pantalla, con su nombre. A los altos les tapaba la cara. Lo que queda de una [[Salas y trampas|horda]] también está ahí.
+
 ## 30 de diciembre de 2026, quién habla
 
 **Nuevo**

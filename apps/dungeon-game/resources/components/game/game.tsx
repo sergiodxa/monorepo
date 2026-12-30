@@ -186,7 +186,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				</h1>
 				<div
 					data-stage
-					style={{ insetBlockEnd: panel === 0 ? "0" : `calc(${panel}px + ${SAFE.bottom})` }}
+					style={{
+						insetBlockEnd: panel === 0 ? "0" : `calc(${panel}px + ${SAFE.bottom})`,
+						"--home": panel === 0 ? SAFE.bottom : "0px",
+					}}
 					mix={css({
 						position: "absolute",
 						insetBlockStart: SAFE.top,

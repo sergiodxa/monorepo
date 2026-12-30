@@ -1768,7 +1768,9 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 
 **Proposed**
 
-- The name goes on the life bar, with the title under it for the first 4 seconds. The title says what creature
+- The name and the life bar go at the foot of the screen, where they cover no face: bosses are tall and fight against the
+  far wall, so the top is where they look from. The same goes for kings, lords, Tiamat and what is left of a horde.
+- As a boss wakes its name and its title take the place of the bar for 4 seconds, or until the first hit. The title says what creature
   it is and stays true on any floor, since they all come back in the Abyss.
 
 | Boss     | Title                         |
