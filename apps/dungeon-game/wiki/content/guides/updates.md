@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, one more
+
+**Fixed**
+
+- When you forget a spell that had called somebody, or put another in its place, they leave with it. They used to stay, and you could have more than three.
+
 ## 29 December 2026, the last one of the day
 
 **New**

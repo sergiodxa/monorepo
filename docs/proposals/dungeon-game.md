@@ -641,6 +641,8 @@ The feats of each god:
 - Spells have four ranks: basic, advanced, superior and ancestral. Each branch has one ancestral spell, which
   takes the place of another among the three. Ancestral spells need a chant, improve at levels 5, 10, 20 and 35,
   and their grimoires are sold and found from floor 25 on, rarer in chests than superior ones.
+- An ally leaves with its spell when it is forgotten or another takes its slot, so there are never more than the
+  three slots can call.
 - The golem is ancestral, and whoever already knew it or held its grimoire keeps it, with its level and its
   practice, above floor 25 too.
 - One elemental comes with the character at a time, whichever its branch: calling another replaces it. It can

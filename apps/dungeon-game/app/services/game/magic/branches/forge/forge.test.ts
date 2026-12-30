@@ -17,12 +17,14 @@ import type { SpellId } from "../../spells";
 import { createFight, firstFoe, run } from "../../../../../test/foes";
 import { ALLY_EFFECTS } from "../../../allies/balance";
 import { describeAllies, restoreAllies } from "../../../allies/company";
+import { ALLIES } from "../../../allies/kinds/index";
 import { createAlly, powerOfAlly, wholeOfAlly } from "../../../allies/state";
 import { HURT } from "../../../balance";
 import { NO_CONTROLS } from "../../../engine";
 import { plainWeapon } from "../../../gear";
 import { strikeFoe, strikeHero } from "../../../strikes";
 import { boonOf, isEnchanted } from "../../boons";
+import { learnSpell } from "../../progress";
 import { SPELLBOOK } from "../../spells";
 
 import { EDGE, FLOATING, PLANTED, RAIN } from "./balance";
@@ -292,6 +294,7 @@ describe("Living armor", () => {
 
 	test("stays with the character in a game that is opened again", () => {
 		let again = createFight([]);
+		learnSpell(again.progress.magic, ALLIES["living-armor"].spell);
 		restoreAllies(again, describeAllies(guarded(10)));
 		expect(again.allies).toMatchObject([{ kind: "living-armor", covers: 0, level: 10 }]);
 	});

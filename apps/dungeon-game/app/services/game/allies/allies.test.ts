@@ -64,6 +64,50 @@ function blow(power: number) {
 	return { power, direction: { x: 0, y: 1 } };
 }
 
+describe("forgetting the spell of an ally", () => {
+	/** A fight with the wolf called, whose spell is in the first slot. */
+	function withWolf(): Game {
+		let game = withSpell("wolf");
+		cast(game);
+		run(game, ALLY_TIMES.rise + 0.1);
+		expect(game.allies.map(({ kind }) => kind)).toEqual(["wolf"]);
+		return game;
+	}
+
+	test("a grimoire read in its place sends it away", () => {
+		let game = withWolf();
+		game.reading = { id: "grimoire", spell: "fireball" };
+		expect(game.forget(0)).toBe("learned");
+		expect(game.allies).toEqual([]);
+	});
+
+	test("a cheat that puts another spell in its place sends it away, and only it", () => {
+		let game = withWolf();
+		game.cheat({ kind: "spell", spell: "golem", slot: 1, level: 1 });
+		join(game, "golem");
+		game.cheat({ kind: "spell", spell: "fireball", slot: 0, level: 1 });
+		expect(game.allies.map(({ kind }) => kind)).toEqual(["golem"]);
+	});
+
+	test("changing its level or its button keeps it", () => {
+		let game = withWolf();
+		let { spell } = ALLIES.wolf;
+		game.cheat({ kind: "spell", spell, slot: 0, level: 9 });
+		game.cheat({ kind: "spell", spell, slot: 2, level: 9 });
+		expect(game.allies.map(({ kind }) => kind)).toEqual(["wolf"]);
+	});
+
+	test("a playthrough saved with more of them than spells brings back only the known ones", () => {
+		let game = withSpell("wolf");
+		let at = { level: 1, life: 1, x: 160, y: 140 };
+		restoreAllies(game, [
+			{ kind: "wolf", ...at },
+			{ kind: "golem", ...at },
+		]);
+		expect(game.allies.map(({ kind }) => kind)).toEqual(["wolf"]);
+	});
+});
+
 describe("calling", () => {
 	test.each(ALLY_KINDS)("the spell of the %s has it rise ahead of the character", (kind) => {
 		let game = withSpell(kind);
@@ -115,6 +159,7 @@ describe("calling", () => {
 		test("a save with two of them keeps the first", () => {
 			let game = createFight([]);
 			let saved = (["golem", "archer", "mage"] as const).map((kind) => {
+				learnSpell(game.progress.magic, ALLIES[kind].spell);
 				return { kind, level: 3, life: 1, x: 160, y: 120 };
 			});
 			restoreAllies(game, saved);

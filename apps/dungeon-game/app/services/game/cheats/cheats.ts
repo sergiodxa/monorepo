@@ -14,6 +14,7 @@ import type { SpellId } from "../magic/spells";
 import type { Attribute } from "../progress";
 import type { Equipment, Foe, GodId } from "../types";
 
+import { dismissForgotten } from "../allies/company";
 import { fillBestiary } from "../bestiary/whole";
 import { isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
@@ -229,13 +230,18 @@ function worship(game: Game, god: GodId): void {
 	game.chooseGod(god);
 }
 
-/** Puts a spell in a slot at a level. One already in another slot changes places with what this one had. */
+/**
+ * Puts a spell in a slot at a level. One already in another slot changes places with what this one had, and
+ * one that loses its slot takes along whoever it called.
+ */
 function teach(game: Game, { level, slot, spell }: Extract<Cheat, { kind: "spell" }>): void {
 	let { library, magic } = game.progress;
 	let { slots } = magic;
 	if (slots[slot] === undefined) return;
 	let known = slots.findIndex((one) => one?.spell === spell);
 	if (known !== -1 && known !== slot) swapSpells(magic, known, slot);
+	let forgotten = slots[slot]?.spell ?? spell;
+	if (forgotten !== spell) dismissForgotten(game, forgotten);
 	slots[slot] = { spell, level: between(level, 1, SPELL_LEVEL), uses: 0 };
 	noteSpell(library, spell, { kind: "code" });
 }

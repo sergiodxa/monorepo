@@ -9,8 +9,9 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import type { AllyKind } from "../allies/kinds/index";
 import type { Teammate } from "../allies/state";
-import type { Progress, Room } from "../types";
+import type { Progress, Room, Vector } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
 import { BEFORE_ANCESTRAL, BEFORE_STYLES } from "../../../test/old-save";
@@ -39,6 +40,16 @@ function goTo(floor: number, change: Partial<Progress> = {}, seed = 3): Game {
 	let game = new Game(seed, { ...readyProgress(), god: "tyr", growth: growthAt(9), ...change });
 	game.travelTo(floor);
 	return game;
+}
+
+/** Calls an ally with a spell the character has just learned. */
+function callKnown(
+	game: Game,
+	kind: AllyKind,
+	...how: [Vector, Pick<Teammate, "isWoven" | "level">]
+): void {
+	learnSpell(game.progress.magic, ALLIES[kind].spell);
+	callAlly(game, kind, ...how);
 }
 
 /** What is written for a game, with its trip changed when a test asks for it. */
@@ -202,7 +213,7 @@ describe("a trip that goes on", () => {
 
 	test("the allies come back as they were, and a save from before them has none", async () => {
 		let game = goTo(3);
-		callAlly(game, "archer", { x: game.hero.x, y: game.hero.y }, { isWoven: true, level: 7 });
+		callKnown(game, "archer", { x: game.hero.x, y: game.hero.y }, { isWoven: true, level: 7 });
 		game.allies[0]!.life = 0.4;
 		let next = await open(write(game));
 		expect(next.allies).toMatchObject([{ kind: "archer", level: 7, life: 0.4, isWoven: true }]);
@@ -214,7 +225,7 @@ describe("a trip that goes on", () => {
 	test("a raised foe comes back as the foe it was, with whoever could rise next", async () => {
 		let game = goTo(3);
 		game.lastBeaten = "wolf";
-		callAlly(game, "raised", { x: game.hero.x, y: game.hero.y }, { isWoven: false, level: 5 });
+		callKnown(game, "raised", { x: game.hero.x, y: game.hero.y }, { isWoven: false, level: 5 });
 		game.lastBeaten = "spider";
 		let next = await open(write(game));
 		expect(next.allies).toMatchObject([{ kind: "raised", species: "wolf" }]);
@@ -236,7 +247,7 @@ describe("a trip that goes on", () => {
 	test("a guard of an older save comes back as the archer its spell calls now, in its place", async () => {
 		let game = goTo(3);
 		let { x, y } = game.hero;
-		callAlly(game, "archer", { x, y }, { isWoven: true, level: 7 });
+		callKnown(game, "archer", { x, y }, { isWoven: true, level: 7 });
 		game.allies[0]!.life = 0.4;
 		game.trip = {
 			...game.trip,
@@ -248,7 +259,7 @@ describe("a trip that goes on", () => {
 			.replace('"kind":"archer"', '"kind":"guard"')
 			.replaceAll("skeleton-archer", "skeleton-guard");
 		expect(older).toContain('"kind":"guard"');
-		expect(older.split("skeleton-guard")).toHaveLength(3);
+		expect(older.split("skeleton-guard")).toHaveLength(4);
 		let next = await open(older);
 		let [{ x: left, y: top }] = [game.allies[0]!];
 		expect(next.allies).toMatchObject([
@@ -264,7 +275,7 @@ describe("a trip that goes on", () => {
 	test("a stone of runes of an older save comes back as the valkyrie, who still has her help to give", async () => {
 		let game = goTo(3);
 		let { x, y } = game.hero;
-		callAlly(game, "valkyrie", { x, y }, { isWoven: false, level: 12 });
+		callKnown(game, "valkyrie", { x, y }, { isWoven: false, level: 12 });
 		game.allies[0]!.life = 0.6;
 		game.trip = {
 			...game.trip,
@@ -284,7 +295,7 @@ describe("a trip that goes on", () => {
 	test("a valkyrie who already helped has nothing left to give after a save", async () => {
 		let game = goTo(3);
 		let { x, y } = game.hero;
-		callAlly(game, "valkyrie", { x, y }, { isWoven: false, level: 1 });
+		callKnown(game, "valkyrie", { x, y }, { isWoven: false, level: 1 });
 		Object.assign(game.allies[0]!, { hasRescued: true });
 		expect((await open(write(game))).allies).toMatchObject([{ hasRescued: true }]);
 	});

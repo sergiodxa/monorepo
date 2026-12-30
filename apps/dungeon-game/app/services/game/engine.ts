@@ -70,6 +70,7 @@ import type { Practice } from "./yard";
 
 import { cure } from "./ailing";
 import { stepAllies } from "./allies/allies";
+import { dismissForgotten } from "./allies/company";
 import { allyToSend } from "./allies/orders";
 import { robBags } from "./bags";
 import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
@@ -514,7 +515,8 @@ export class Game {
 	forget(slot: number): ReturnType<typeof learnSpell> | null {
 		if (this.reading === null) return null;
 		if (knownSpell(this.progress.magic, this.reading.spell) !== null) return "known";
-		forgetSpell(this.progress.magic, slot);
+		let forgotten = forgetSpell(this.progress.magic, slot);
+		if (forgotten !== null) dismissForgotten(this, forgotten);
 		return this.learn();
 	}
 

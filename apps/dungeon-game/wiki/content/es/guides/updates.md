@@ -7,6 +7,12 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, una más
+
+**Arreglado**
+
+- Si olvidás un hechizo que había invocado a alguien, o ponés otro en su lugar, la invocación se va con él. Antes se quedaba, y podías juntar más de tres.
+
 ## 29 de diciembre de 2026, la última del día
 
 **Nuevo**

@@ -7,6 +7,7 @@
  */
 
 import type { Game } from "../engine";
+import type { SpellId } from "../magic/spells";
 import type { FoeSpecies, Vector } from "../types";
 
 import { faceBoss } from "../companions/company";
@@ -14,15 +15,16 @@ import { isParting } from "../companions/escorts";
 import { leaveKneeling } from "../companions/kneeling";
 import { settle } from "../companions/mate";
 import { ownOf } from "../magic/objects";
+import { knownSpell } from "../magic/progress";
 import { isBlocked } from "../movement";
 import { happen } from "../named/named";
 import { isClear } from "../world/geometry";
 
 import type { AllyKind } from "./kinds/index";
-import type { Ally } from "./state";
+import type { Ally, Teammate } from "./state";
 
 import { ALLY_EFFECTS, COMPANY } from "./balance";
-import { takesPlaceOf } from "./kinds/index";
+import { ALLIES, takesPlaceOf } from "./kinds/index";
 import { createAlly, eventOf, hasEffect } from "./state";
 
 /** The allies as a save keeps them, each standing where it was. */
@@ -106,9 +108,22 @@ function timeOf({ magicStats }: Game, ally: Ally): number {
 
 /** Lets whoever an ally takes the place of go. */
 function dismiss(game: Game, kind: AllyKind): void {
-	let gone = game.allies.filter((ally) => ally.mate === null && takesPlaceOf(kind, ally.kind));
+	letGo(
+		game,
+		game.allies.filter((ally) => ally.mate === null && takesPlaceOf(kind, ally.kind)),
+	);
+}
+
+/** Lets some of the allies go. */
+function letGo(game: Game, gone: ReadonlyArray<Teammate>): void {
 	game.allies = game.allies.filter((ally) => !gone.includes(ally));
 	for (let ally of gone) game.emit("ally-left", ally, eventOf(ally));
+}
+
+/** Lets the ally of a spell go once it is forgotten, so there are never more than the slots can call. */
+export function dismissForgotten(game: Game, spell: SpellId): void {
+	let isGone = ({ kind, mate }: Teammate) => mate === null && ALLIES[kind].spell === spell;
+	letGo(game, game.allies.filter(isGone));
 }
 
 /** Lets every ally go and forgets who could rise, as when the trip ends or the character falls. */
@@ -163,12 +178,16 @@ export function describeAllies({ allies }: Pick<Game, "allies">): SavedAlly[] {
 	}));
 }
 
-/** Brings back the allies of a save, one of each kind and a single elemental, beside the character when their place is not free. */
+/**
+ * Brings back the allies of a save whose spell is still known, one of each kind and a single elemental,
+ * beside the character when their place is not free.
+ */
 export function restoreAllies(game: Game, saved: ReadonlyArray<SavedAlly>): void {
 	for (let one of saved) {
 		let { hasRescued = false, isWoven = false, kind, level, life, species = null, x, y } = one;
 		if (
 			life <= 0 ||
+			knownSpell(game.progress.magic, ALLIES[kind].spell) === null ||
 			game.allies.some((ally) => ally.mate === null && takesPlaceOf(kind, ally.kind))
 		)
 			continue;
