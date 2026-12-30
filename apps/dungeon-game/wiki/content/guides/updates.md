@@ -90,6 +90,7 @@ Prices are the same.
 - In some rooms nobody is waiting for you. Some enemies sleep, and others eat, sit by a small fire, practice or talk, each kind in its own way. One that sleeps cannot see you, but it can hear you: go slowly and your first hit is a surprise. See [[How enemies live]].
 - Some enemies are food for others, and you may find a hunt already under way. Wait, and you meet one tired winner. Step in, and both come after you. What a hunter eats leaves you nothing.
 - If you hunt one kind a lot, the rest keep away for a few days and what they ate multiplies, which can bring one of the [[Outbreaks]]. Somebody in town tells you, and it goes back to normal by itself.
+- The bestiary tells what each kind hunts and whether it sleeps, once you have beaten one.
 
 ## 30 December 2026, rarer treasures
 

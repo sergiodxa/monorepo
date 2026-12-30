@@ -47,6 +47,11 @@ export default {
 	page: {
 		met: "Apareció en {$floors}.",
 		metSome: "Ya te cruzaste con esta criatura.",
+		/** How it lives, once one has fallen. */
+		eats: "Caza {$food}.",
+		sleeps: "A veces duerme.",
+		idles: "A veces descansa, con la luz apagada.",
+		wakeful: "Nunca duerme.",
 		found: "Buscá en {$floors}.",
 		roams: "No tiene un piso propio.",
 		lost: "Todavía no llegaste a ningún piso donde buscar.",

@@ -215,7 +215,7 @@ describe("the page of a kind", () => {
 		progress.bestiary.told[2] = { ...mistake, standing: "wrong" };
 		study(progress, "skeleton", [4], 5);
 		page = kindPage(t, SEED, progress, "skeleton");
-		expect(page.about).toEqual(["Seen on floor 4."]);
+		expect(page.about).toEqual(["Seen on floor 4.", "Never sleeps."]);
 		expect(page.nature).toMatchObject([{ text: "Weak to blunt", note: null }]);
 		expect(page.rumors).toEqual([{ text: "Tomé was wrong:", wrong: "resists fire" }]);
 	});
@@ -229,7 +229,7 @@ describe("the page of a kind", () => {
 		let progress = reached(5);
 		study(progress, "skeleton", [1, 2, 3], 4);
 		let page = kindPage(t, SEED, progress, "skeleton");
-		expect(page.about).toEqual(["Seen on floors 1 to 3."]);
+		expect(page.about).toEqual(["Seen on floors 1 to 3.", "Never sleeps."]);
 		expect(page.beaten).toBe("Beaten: 4");
 		expect(page.nature).toEqual([]);
 		expect(page.left).toBe("Beat 1 more to learn something else.");
@@ -244,6 +244,18 @@ describe("the page of a kind", () => {
 		let page = kindPage(t, SEED, progress, "minotaur");
 		expect(page.name).toBe("Asterion");
 		expect(page.about[0]).toBe("The Minotaur of the Labyrinth.");
+	});
+
+	test("tells how it lives once one falls, naming only the food already met", () => {
+		let progress = reached(5);
+		study(progress, "wolf", [2], 0);
+		expect(kindPage(t, SEED, progress, "wolf").about.join(" ")).not.toContain("asleep");
+		study(progress, "wolf", [2], 1);
+		let alone = kindPage(t, SEED, progress, "wolf").about.join(" ");
+		expect(alone).toContain("Sometimes asleep.");
+		expect(alone).not.toContain("Hunts");
+		study(progress, "goblin", [2], 0);
+		expect(kindPage(t, SEED, progress, "wolf").about.join(" ")).toContain("Hunts goblins.");
 	});
 
 	test("tells what a hit already showed", () => {

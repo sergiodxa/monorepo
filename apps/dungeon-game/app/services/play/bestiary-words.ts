@@ -8,6 +8,8 @@
 
 import type { I18n } from "@sdxc/i18n";
 
+import { iife } from "@sdxc/iife";
+
 import type { KindredId } from "~/app/services/game/bestiary/families";
 import type { Trait } from "~/app/services/game/bestiary/lore";
 import type { Span } from "~/app/services/game/bestiary/state";
@@ -24,6 +26,8 @@ import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { isHomeless } from "~/app/services/game/foes/guardian";
 import { statsOf } from "~/app/services/game/foes/state";
 import { isKing } from "~/app/services/game/kings/kinds";
+import { foodOf } from "~/app/services/game/life/chains";
+import { habitsOf } from "~/app/services/game/life/habits";
 import { piecesLeftBy } from "~/app/services/game/sets/kinds";
 import { isHead } from "~/app/services/game/tiamat/kinds";
 import { SPECIES } from "~/app/services/game/types";
@@ -287,6 +291,23 @@ function keepsText(t: I18n["t"], beaten: number, species: FoeSpecies): string[] 
 	return [t("sets.drops", { pieces: pieces.join(", ") })];
 }
 
+/** How a kind lives, told once one of them has fallen: what it eats, of the kinds already met, and whether it sleeps. */
+function livesText(t: I18n["t"], { bestiary }: Progress, species: FoeSpecies): string[] {
+	if (pageOf(bestiary, species)!.beaten === 0) return [];
+	let food = foodOf(species).filter((one) => pageOf(bestiary, one) !== null);
+	let rest = iife(() => {
+		let habits = habitsOf(species);
+		if (habits.length === 0) return [];
+		if (habits.includes("asleep")) return [t("bestiary.page.sleeps")];
+		return [t(`bestiary.page.${habits.includes("idling") ? "idles" : "wakeful"}`)];
+	});
+	let names = food.map((one) => wordsOf(t, one).many);
+	let last = names.pop() ?? "";
+	let many =
+		names.length === 0 ? last : t("bestiary.floors.and", { first: names.join(", "), last });
+	return [...(food.length === 0 ? [] : [t("bestiary.page.eats", { food: many })]), ...rest];
+}
+
 /** The page of a kind, as far as the character knows it. */
 export function kindPage(
 	t: I18n["t"],
@@ -320,7 +341,13 @@ export function kindPage(
 		species,
 		known,
 		name,
-		about: [...bossTitle(t, species), ...seen, ...said, ...keepsText(t, page.beaten, species)],
+		about: [
+			...bossTitle(t, species),
+			...seen,
+			...said,
+			...livesText(t, progress, species),
+			...keepsText(t, page.beaten, species),
+		],
 		beaten: t("bestiary.page.beaten", { count: page.beaten }),
 		nature,
 		rumors,

@@ -90,6 +90,7 @@ Los precios son los mismos.
 - En algunas salas no te espera nadie. Unos enemigos duermen, y otros comen, se calientan junto a un fueguito, practican o charlan, cada especie a su manera. El que duerme no te ve, pero te oye: si vas despacio, tu primer golpe es una sorpresa. Mirá [[Cómo viven los enemigos]].
 - Algunos enemigos son la comida de otros, y podés encontrar una cacería ya empezada. Si esperás, te queda un solo ganador, cansado. Si te metés, los dos te atacan. Lo que se come un cazador no te deja nada.
 - Si cazás mucho de una especie, los demás se alejan por unos días y lo que comían se multiplica, y eso puede traer uno de los [[Brotes]]. Alguien del pueblo te lo cuenta, y se termina solo.
+- El bestiario cuenta qué caza cada especie y si duerme, cuando ya derrotaste a uno.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

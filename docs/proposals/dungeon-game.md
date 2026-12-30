@@ -1195,6 +1195,7 @@ champions from floor 5. A shut door is solid: nobody stands on it.
   the one of the floor most like it. No room has fewer foes, and a kind the character has a job for never keeps away.
 - That can bring an outbreak of what they ate, once every ten days at most and within the usual limit of two. It is an
   ordinary one, with its warning and its job. An adventurer in the town tells of it, and it ends by itself.
+- The bestiary says in a line what a kind hunts, of the ones already met, and whether it sleeps, once one has fallen.
 - Each stratum has its own species, plus stronger versions with another color and size. Those of the
   caves:
 

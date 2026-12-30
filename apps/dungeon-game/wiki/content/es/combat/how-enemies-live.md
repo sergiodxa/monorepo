@@ -53,6 +53,8 @@ Si caen más o menos {{life.WILD.many}} de una especie de la tabla en uno o dos 
 - Uno de los aventureros del pueblo te lo cuenta.
 - Se termina solo. Si tenés un encargo para cazar a esa especie, te espera como siempre.
 
+El [[Bestiario]] cuenta qué caza una especie y si duerme cuando ya derrotaste a uno. Solo nombra la comida que ya te cruzaste.
+
 ## Para qué sirve
 
 Una sala dormida es el mejor lugar para los [[Ataques por sorpresa]]: caminá, nunca corras, y empezá con tu golpe más fuerte.

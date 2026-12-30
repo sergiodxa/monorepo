@@ -53,6 +53,8 @@ If about {{life.WILD.many}} of a kind in the table above fall within a day or tw
 - One of the adventurers in town tells you about it.
 - It ends by itself. If you have a job to hunt that kind, it waits for you as always.
 
+The [[Bestiary]] tells what a kind hunts and whether it sleeps once one of them has fallen. It names only the food you have already met.
+
 ## What it is good for
 
 A room asleep is the best place for [[Surprise attacks]]: walk, never run, and open with your strongest hit.

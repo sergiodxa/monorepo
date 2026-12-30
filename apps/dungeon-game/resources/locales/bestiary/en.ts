@@ -47,6 +47,11 @@ export default {
 	page: {
 		met: "Seen on {$floors}.",
 		metSome: "You have already seen it.",
+		/** How it lives, once one has fallen. */
+		eats: "Hunts {$food}.",
+		sleeps: "Sometimes asleep.",
+		idles: "Sometimes at rest, with its light off.",
+		wakeful: "Never sleeps.",
 		found: "Found on {$floors}.",
 		roams: "It has no floor of its own.",
 		lost: "Not on any floor you have reached.",
