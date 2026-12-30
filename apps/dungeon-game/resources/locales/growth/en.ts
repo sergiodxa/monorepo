@@ -772,6 +772,13 @@ export default {
 		unique: "{$name} (unique)",
 		noSkill: "Your god has no skill left to give you. You have them all.",
 	},
+	/** What was done to earn each unique skill, told only to whoever did it. */
+	earned: {
+		"last-flame": "You beat a boss while on the brink",
+		oath: "You finished a level without leaving a fight",
+		"void-step": "You beat a boss without taking a single hit",
+		echo: "You beat a boss with nothing but basic spells",
+	},
 	/** What earned the skill, in the voice of each god. */
 	deeds: {
 		tyr: {

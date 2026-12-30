@@ -11,14 +11,17 @@ import type { RemixNode } from "remix/component";
 import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
+import { newProgress } from "~/app/services/game/engine";
 import { amountOf, featsOf } from "~/app/services/game/growth/feats";
 import { written } from "~/app/services/game/growth/layers";
+import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
 import { noAttributes } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
 import { LANGUAGES, translatorFor } from "~/app/services/play/language";
 
 import { FeatWindow } from "./feat";
 import { GateWindow } from "./gate";
+import { GrowthSheet } from "./growth";
 import { LevelScreen } from "./level";
 import { MissionWindow } from "./mission";
 import { RiseWindow } from "./rise";
@@ -125,6 +128,30 @@ test("the skills of a level say what they do, and one of a kind says so", async 
 	expect(words).toContain("Echo (unique)");
 	expect(words).toContain(t("growth.names.quick-hands.effect"));
 	expect(buttons).toEqual(["skill-0", "skill-1", "back"]);
+});
+
+test.each(LANGUAGES)("a unique skill says what was done to earn it, in %s", async (language) => {
+	let translate = translatorFor(language);
+	for (let skill of UNIQUE_SKILLS) {
+		let options = [
+			{ skill, level: 3, deed: "secret" },
+			{ skill: "quick-hands", level: 3, deed: "melee" },
+		] as const;
+		let choice = await read(
+			<SkillWindow id="w" t={translate} god="neith" choice={{ level: 3, options: [...options] }} />,
+		);
+		let progress = { ...newProgress(), god: "neith" as const };
+		progress.growth = { ...progress.growth, skills: [...options] };
+		let learned = await read(<GrowthSheet id="w" t={translate} progress={progress} />);
+
+		for (let { words } of [choice, learned]) {
+			for (let other of UNIQUE_SKILLS) {
+				let line = translate(`growth.earned.${other}`);
+				if (other === skill) expect(words).toContain(line);
+				else expect(words).not.toContain(line);
+			}
+		}
+	}
 });
 
 test("the new level holds its words and its button until the scene is over", async () => {

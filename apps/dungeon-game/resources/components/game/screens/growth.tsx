@@ -11,16 +11,18 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Progress } from "~/app/services/game/types";
+import type { GodId, Progress } from "~/app/services/game/types";
 import type { Need } from "~/app/services/play/growth-words";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { levelOf } from "~/app/services/game/growth/layers";
+import { isUnique } from "~/app/services/game/growth/uniques";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { needsOf } from "~/app/services/play/growth-words";
 import { atMost } from "~/app/services/play/page";
 
+import { EarnedLine } from "../earned-line";
 import { GameDialog } from "../game-dialog";
 import { Choice, Menu } from "../menu";
 import { Heading, INK, Panel } from "../panel";
@@ -143,6 +145,7 @@ function LetterTable(handle: Handle<LetterTable.Props>) {
 namespace SkillList {
 	export interface Props {
 		t: I18n["t"];
+		god: GodId | null;
 		skills: Progress["growth"]["skills"];
 	}
 }
@@ -153,8 +156,8 @@ namespace SkillList {
  */
 function SkillList(handle: Handle<SkillList.Props>) {
 	return () => {
-		let { skills, t } = handle.props;
-		return [...skills].reverse().map(({ deed, skill }) => (
+		let { god, skills, t } = handle.props;
+		return [...skills].reverse().map(({ skill }) => (
 			<details key={skill} open>
 				<summary
 					mix={css({
@@ -170,13 +173,14 @@ function SkillList(handle: Handle<SkillList.Props>) {
 						"&:focus": { outline: "none", background: INK.row },
 					})}
 				>
-					<span style={{ color: deed === "secret" ? "#cdb8ff" : "#ffffff" }}>
+					<span style={{ color: isUnique(skill) ? "#cdb8ff" : "#ffffff" }}>
 						{t(`growth.names.${skill}.name`)}
 					</span>
 				</summary>
-				<p mix={css({ margin: `0 0 ${px(3)}`, color: INK.quiet })}>
+				<div mix={css({ margin: `0 0 ${px(3)}`, color: INK.quiet })}>
+					{isUnique(skill) ? <EarnedLine t={t} god={god} skill={skill} /> : null}
 					{t(`growth.names.${skill}.effect`)}
-				</p>
+				</div>
 			</details>
 		));
 	};
@@ -221,7 +225,7 @@ export function GrowthSheet(handle: Handle<GrowthSheet.Props>) {
 							{skills.length === 0 ? (
 								<p mix={css({ margin: "0", color: INK.quiet })}>{t("growth.noSkills")}</p>
 							) : (
-								<SkillList t={t} skills={skills} />
+								<SkillList t={t} god={progress.god} skills={skills} />
 							)}
 						</Part>
 					</div>

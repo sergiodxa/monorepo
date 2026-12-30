@@ -1,6 +1,6 @@
 /**
  * The choice of the skill a new level brings: a few of them with what each one does, and a way to leave
- * it for a later prayer. One of a kind has a color of its own, since a character has a single one.
+ * it for a later prayer. A unique one has a border in the light of the god and says what earned it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -17,10 +17,13 @@ import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { SKILLS_OFFERED } from "~/app/services/game/growth/balance";
+import { isUnique } from "~/app/services/game/growth/uniques";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
 import { SKILL_ID } from "~/app/services/play/screen";
 import { answerGod, prayerAt } from "~/app/services/play/worship";
+import { LIGHTS } from "~/resources/art/ascension";
 
+import { EarnedLine } from "../earned-line";
 import { GameDialog } from "../game-dialog";
 import { GodPortrait } from "../god-portrait";
 import { Choice, Menu, Pointer } from "../menu";
@@ -33,6 +36,7 @@ const WAIT = 0.4;
 namespace SkillOption {
 	export interface Props {
 		t: I18n["t"];
+		god: GodId | null;
 		option: EarnedSkill;
 		intent: string;
 	}
@@ -42,17 +46,28 @@ namespace SkillOption {
 function SkillOption(handle: Handle<SkillOption.Props>) {
 	return () => {
 		let {
+			god,
 			intent,
-			option: { deed, skill },
+			option: { skill },
 			t,
 		} = handle.props;
-		let isUnique = deed === "secret";
+		let unique = isUnique(skill) ? skill : null;
+		let light = god === null ? "#cdb8ff" : LIGHTS[god][1];
 		let name = t(`growth.names.${skill}.name`);
 		return (
 			<button
 				type="button"
 				name="intent"
 				value={intent}
+				style={
+					unique === null
+						? {}
+						: {
+								boxShadow: `inset 0 0 0 ${px(1)} ${light}`,
+								paddingBlock: px(4),
+								marginBlockEnd: px(3),
+							}
+				}
 				mix={css({
 					display: "flex",
 					minBlockSize: "var(--finger, 0px)",
@@ -69,8 +84,9 @@ function SkillOption(handle: Handle<SkillOption.Props>) {
 			>
 				<Pointer />
 				<span>
-					<span style={{ color: isUnique ? "#cdb8ff" : INK.gold }}>
-						{isUnique ? t("growth.rise.unique", { name }) : name}
+					{unique === null ? null : <EarnedLine t={t} god={god} skill={unique} />}
+					<span style={{ color: unique !== null ? "#cdb8ff" : INK.gold }}>
+						{unique !== null ? t("growth.rise.unique", { name }) : name}
 					</span>
 					<span mix={css({ display: "block" })}>{t(`growth.names.${skill}.effect`)}</span>
 				</span>
@@ -82,6 +98,7 @@ function SkillOption(handle: Handle<SkillOption.Props>) {
 namespace SkillChoices {
 	export interface Props {
 		t: I18n["t"];
+		god: GodId | null;
 		options: ReadonlyArray<EarnedSkill>;
 		/** How long until they can be pressed, in seconds. */
 		wait: number;
@@ -103,7 +120,7 @@ function SkillChoices(handle: Handle<SkillChoices.Props>) {
 	}
 
 	return () => {
-		let { options, t } = handle.props;
+		let { god, options, t } = handle.props;
 		return (
 			<div
 				style={{ visibility: isReady ? "visible" : "hidden" }}
@@ -111,7 +128,13 @@ function SkillChoices(handle: Handle<SkillChoices.Props>) {
 			>
 				<Menu>
 					{options.map((option, index) => (
-						<SkillOption key={option.skill} t={t} option={option} intent={`skill-${index}`} />
+						<SkillOption
+							key={option.skill}
+							t={t}
+							god={god}
+							option={option}
+							intent={`skill-${index}`}
+						/>
 					))}
 					<Choice intent="back">{t("growth.rise.chooseLater")}</Choice>
 				</Menu>
@@ -157,7 +180,7 @@ export function SkillWindow(handle: Handle<SkillWindow.Props>) {
 								</p>
 							</div>
 						</div>
-						<SkillChoices key={level} t={t} options={options} wait={WAIT} />
+						<SkillChoices key={level} t={t} god={god} options={options} wait={WAIT} />
 					</div>
 				</Panel>
 			</GameDialog>

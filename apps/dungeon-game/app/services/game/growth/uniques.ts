@@ -8,12 +8,24 @@
 
 import { createRandom } from "@sdxc/random";
 
-import type { FightLog, GrowthProgress, Happening, LevelRecord, UniqueSkill } from "./types";
+import type {
+	EarnedSkill,
+	FightLog,
+	GrowthProgress,
+	Happening,
+	LevelRecord,
+	UniqueSkill,
+} from "./types";
 
 import { BADLY_WOUNDED, HINT_EVERY, OATH_FIGHTS } from "./balance";
 import { levelOf } from "./layers";
 import { hasSkill } from "./skills";
 import { UNIQUE_SKILLS } from "./types";
+
+/** Whether a skill is one of the unique ones, whose condition is told only once it was met. */
+export function isUnique(skill: EarnedSkill["skill"]): skill is UniqueSkill {
+	return UNIQUE_SKILLS.some((unique) => unique === skill);
+}
 
 /** The unique skill the character has, or null. */
 export function uniqueOf(growth: GrowthProgress): UniqueSkill | null {

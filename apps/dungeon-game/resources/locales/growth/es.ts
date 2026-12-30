@@ -756,6 +756,13 @@ export default {
 		unique: "{$name} (única)",
 		noSkill: "A tu dios no le queda ninguna habilidad para darte. Ya las tenés todas.",
 	},
+	/** What was done to earn each unique skill, told only to whoever did it. */
+	earned: {
+		"last-flame": "Venciste a un jefe estando al límite",
+		oath: "Pasaste un nivel sin abandonar una pelea",
+		"void-step": "Venciste a un jefe sin recibir un solo golpe",
+		echo: "Venciste a un jefe solo con hechizos básicos",
+	},
 	deeds: {
 		tyr: {
 			magic: "Confiaste en tus hechizos como otros confían en su escudo.",
