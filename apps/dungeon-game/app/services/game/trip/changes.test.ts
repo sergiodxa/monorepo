@@ -31,6 +31,7 @@ import { SPELLS } from "../magic/spells";
 import { isBlocked } from "../movement";
 import { readSave, SAVE_VERSION } from "../save";
 import { isOutbreakHere } from "../stirring";
+import { stepOutOfRock } from "../world/geometry";
 import { newWorld } from "../world/memory";
 import { stratumOf } from "../world/strata";
 
@@ -348,7 +349,8 @@ describe("a trip that goes on", () => {
 			let game = goTo(floor, {}, seed);
 			for (let [index, room] of game.rooms.entries()) {
 				if (index % 2 === 1) room.foes = room.foes.slice(1);
-				if (index % 3 === 0) room.crystals.push({ x: 90, y: 100, size: 1, time: 3 });
+				let free = stepOutOfRock(room, { x: 90, y: 100 });
+				if (index % 3 === 0) room.crystals.push({ ...free, size: 1, time: 3 });
 				room.visited = index < 3;
 				for (let one of room.fixtures) if (one.kind === "campfire") one.kind = "embers";
 				for (let one of room.fixtures) if (one.kind === "chest") one.isOpen = true;
