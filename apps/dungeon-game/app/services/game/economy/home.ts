@@ -1,6 +1,6 @@
 /**
  * The character's home and what it gives: room in the chest, a better rest, a statue that blesses the next
- * trip and a yard to practice in. Homes are bought one after another, are never taken away, and cost
+ * trip, a yard to practice in and, in the two largest, a showcase. Homes are bought one after another, are never taken away, and cost
  * nothing to keep.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -61,6 +61,11 @@ export function chestSlots({ home }: EconomyProgress): number {
 /** Whether the home has a yard, with its dummy. */
 export function hasYard({ home }: EconomyProgress): boolean {
 	return HOMES[home].yard;
+}
+
+/** Whether the home has the showcase of the Collection. */
+export function hasShowcase({ home }: EconomyProgress): boolean {
+	return HOMES[home].showcase;
 }
 
 /** Sleeps in the character's own bed, which the next trip begins with. */

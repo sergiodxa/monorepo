@@ -487,9 +487,17 @@ export function standingsTable({ language, words }: Writing): string {
 export function homesTable({ language, words }: Writing): string {
 	let { columns, yes } = words.wiki;
 	return markdownTable(
-		[columns.home, columns.coins, columns.chest, columns.rest, columns.blessings, columns.yard],
+		[
+			columns.home,
+			columns.coins,
+			columns.chest,
+			columns.rest,
+			columns.blessings,
+			columns.yard,
+			columns.showcase,
+		],
 		HOME_STAGES.map((stage) => {
-			let { blessings, chest, price, rest, strength, yard } = HOMES[stage];
+			let { blessings, chest, price, rest, showcase, strength, yard } = HOMES[stage];
 			return [
 				words.game.economy.homes[stage],
 				written(price, language),
@@ -497,6 +505,7 @@ export function homesTable({ language, words }: Writing): string {
 				`+${written(rest * 100, language)}%`,
 				`${blessings} (${written(strength * 100, language)}%)`,
 				yard ? yes : "—",
+				showcase ? yes : "—",
 			];
 		}),
 	);

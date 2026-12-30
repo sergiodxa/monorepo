@@ -22,7 +22,7 @@ In the inventory, **Sets** shows the ones you have begun: the pieces you own, wh
 
 They only fall from enemies, never from a chest, and no shop sells them. The ones of a king or a dragon fall from their owner. The ones of the gods fall from champions, bosses and enemies with a name.
 
-A piece you have does not fall again, wherever you keep it. If you lose one for good, it can fall another time. At home they are kept in the [[Home|Collection]], which has room for all of them.
+A piece you have does not fall again, wherever you keep it. If you lose one for good, it can fall another time. They take no room in the chest at home, so you can keep them all, and the two largest homes show them in the [[Home|Collection]].
 
 ## Of the gods
 

@@ -114,8 +114,8 @@ ones say how the game does it today, which playtesting may still change.
   `sets/balance.ts`), who leaves it in `sets/drops.ts`, how it looks worn in `art/attire/`, its jewel in `art/pieces/jewels.ts` and its names and text in
   `resources/locales/sets/`. A set works only whole and nothing stands in for a piece; `isLone` tells the pieces with a name that belong to none.
   Each god has one: its coat and shoes in `attire/god-coats.ts`, its headpiece in `attire/god-heads.ts`, each in colors of its own, and its power in `GOD_POWERS`.
-  How often its pieces fall is `GOD_DROPS`, measured so one's own set takes about thirty floors beaten whole. At home they go to the Collection (`collection.ts`), with whatever has a name, is a trophy, legendary or mythic: `isCollected` reads it from the
-  item, all of it stays in `progress.chest.items`, and it takes no slot of the chest. Its showcase is a fixture of every home, `showcase`.
+  How often its pieces fall is `GOD_DROPS`, measured so one's own set takes about thirty floors beaten whole. In the chest at home they take no slot. The two largest homes (`showcase` in `HOMES`) keep them in the Collection (`collection.ts`), with whatever has a name, is a trophy, legendary or mythic: `isCollected` reads it from the
+  item, all of it stays in `progress.chest.items`, and it takes no slot of the chest. A smaller home shows them in the chest.
   The set of Tiamat (`QUEEN_SET`) has a fifth place, `hand`: her weapon keeps its own `weapon` kind, which `sets/reforge.ts` changes, so whatever draws or measures it
   reads the item, never `UNIQUE_PIECES`. Its look in each kind is in `art/pieces/fangs.ts`, and its five heads of light are `named/heads.ts` and `play/render/light-heads.ts`.
 - What falls goes through `leaveItem` in `pack.ts`. The glow brings small loot, `isSmall`, or the character walks over it; everything else waits for the

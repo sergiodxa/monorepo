@@ -10,7 +10,7 @@ import { isFailure } from "@sdxc/result";
 
 import type { Collection } from "~/app/services/game/collection";
 import type { SetMember } from "~/app/services/game/sets/kinds";
-import type { Hand, Progress } from "~/app/services/game/types";
+import type { Hand, Item, Progress } from "~/app/services/game/types";
 
 import { collectionOf, isCollected } from "~/app/services/game/collection";
 import { moveItem } from "~/app/services/game/inventory";
@@ -30,22 +30,19 @@ export function placeId(piece: SetMember): string {
 	return PLACE + piece;
 }
 
-/** The Collection as its window shows it, with a place for every piece of the sets begun. */
+/**
+ * The Collection as its window shows it, with a place for every piece of the sets begun. The pieces of the bag that
+ * belong in it are in their place too, and each keeps it when it goes in or out.
+ */
 export function collectionIn(progress: Progress): Collection {
-	return collectionOf(progress.chest.items, setsBegun(progress));
+	let items = [...progress.chest.items, ...progress.bag.items];
+	items.sort((one, other) => one.id.localeCompare(other.id));
+	return collectionOf(items, setsBegun(progress));
 }
 
-/** The ids of everything the pointer stops at, in the order it is shown. */
-function stopsIn(progress: Progress): string[] {
-	let { groups, sets } = collectionIn(progress);
-	return [
-		...sets
-			.flatMap(({ places }) => places)
-			.flatMap(({ items, piece }) =>
-				items.length === 0 ? [placeId(piece)] : items.map(({ id }) => id),
-			),
-		...groups.flatMap(({ items }) => items.map(({ id }) => id)),
-	];
+/** Whether a piece the window shows is still in the bag, on its way into its place. */
+export function isComing({ bag }: Progress, { id }: Item): boolean {
+	return bag.items.some((item) => item.id === id);
 }
 
 /** The showcase of one page. */
@@ -61,7 +58,9 @@ export class Showcase {
 
 	/** Steps up to the glass. */
 	open(): void {
-		this.says = () => this.#play.t("belongings.collection.greeting");
+		let { engine, t } = this.#play;
+		let isCarrying = engine.progress.bag.items.some(isCollected);
+		this.says = () => t(`belongings.collection.${isCarrying ? "carrying" : "greeting"}`);
 	}
 
 	/** Steps away, and lets the game go on. */
@@ -70,18 +69,33 @@ export class Showcase {
 		void this.#play.update();
 	}
 
-	/** Takes a piece to the bag, or fills an empty place with the piece of the bag that goes in it. */
+	/** Takes a piece to the bag, or puts in one of the bag. The place of a piece that is somewhere else has nothing to give. */
 	use(id: string): void {
-		if (id.startsWith(PLACE)) this.#fill(id);
-		else this.#take(id);
+		let { engine, sounds, t } = this.#play;
+		let { progress } = engine;
+		if (id.startsWith(PLACE)) {
+			sounds.play("refuse", 0.4);
+			return;
+		}
+		let isIn = progress.chest.items.some((item) => item.id === id);
+		let moved = moveItem(progress, id, isIn ? "bag" : "chest");
+		if (isFailure(moved)) {
+			this.#refuse(() => t("belongings.chest.bagFull"));
+			return;
+		}
+		let item = moved.data;
+		this.#keep(() => {
+			let name = itemName(t, item);
+			if (isIn) return t("belongings.chest.taken", { item: name });
+			return t("belongings.collection.stored", { item: name });
+		}, id);
 	}
 
-	/** Holds a piece in a hand. What comes off goes home with the rest. */
+	/** Holds a piece in a hand. What comes off goes where the piece was. */
 	hold(id: string, hand: Hand): void {
-		let index = this.#indexOf(id);
 		let held = holdItem(this.#play, id, hand);
 		if (held === null) return;
-		if (held.did) this.#keep(held.says, index);
+		if (held.did) this.#keep(held.says);
 		else {
 			this.says = held.says;
 			void this.#play.update();
@@ -101,41 +115,6 @@ export class Showcase {
 		this.#keep(() => t("belongings.collection.allIn"));
 	}
 
-	/** Takes a piece to the bag; with no room there it stays, and says so. */
-	#take(id: string): void {
-		let { engine, t } = this.#play;
-		let index = this.#indexOf(id);
-		let moved = moveItem(engine.progress, id, "bag");
-		if (isFailure(moved)) {
-			this.#refuse(() => t("belongings.chest.bagFull"));
-			return;
-		}
-		let name = itemName(t, moved.data);
-		this.#keep(() => t("belongings.chest.taken", { item: name }), index);
-	}
-
-	/** Fills the empty place of a piece the character carries. Any other place says nothing new. */
-	#fill(place: string): void {
-		let { engine, sounds, t } = this.#play;
-		let { progress } = engine;
-		let item = progress.bag.items
-			.filter(isCollected)
-			.find(({ unique }) => unique !== null && place === PLACE + unique);
-		if (item === undefined) {
-			sounds.play("refuse", 0.4);
-			return;
-		}
-		let index = this.#indexOf(place);
-		moveItem(progress, item.id, "chest");
-		let name = itemName(t, item);
-		this.#keep(() => t("belongings.collection.stored", { item: name }), index);
-	}
-
-	/** Where something is along the shelves. */
-	#indexOf(id: string): number {
-		return stopsIn(this.#play.engine.progress).indexOf(id);
-	}
-
 	/** Says why nothing changed. */
 	#refuse(says: () => string): void {
 		this.says = says;
@@ -143,14 +122,13 @@ export class Showcase {
 		void this.#play.update();
 	}
 
-	/** Says, sounds and saves a change, with the pointer on what is now in the place of what moved, or the last thing before it. */
-	#keep(says: () => string, index?: number): void {
+	/** Says, sounds and saves a change, with the pointer on the piece when it is still in the window. */
+	#keep(says: () => string, id: string | null = null): void {
 		this.says = says;
 		this.#play.sounds.play("equip", 0.4);
 		this.#play.playthrough.save();
 		void this.#play.update().then(() => {
-			let stops = stopsIn(this.#play.engine.progress);
-			if (index !== undefined) pointAt(stops[Math.min(index, stops.length - 1)] ?? null);
+			if (id !== null) pointAt(id);
 			settleFocus('button[value="collect-all"]');
 		});
 	}

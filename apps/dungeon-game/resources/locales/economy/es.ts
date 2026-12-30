@@ -116,6 +116,7 @@ export default {
 		blessings:
 			".input {$count :number}\n.match $count\none {{{$count} bendición al día.}}\n* {{{$count} bendiciones al día.}}",
 		yard: "Patio.",
+		showcase: "Vitrina para tu Colección.",
 		buy: "Mudarte: {$name}",
 		buyWithLoan: "Con préstamo: {$name}",
 		lend: "El banco te presta {$lent} y vos ponés {$own}.",

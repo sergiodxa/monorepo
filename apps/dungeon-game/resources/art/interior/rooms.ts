@@ -18,7 +18,7 @@ import type { Palette } from "../sprite";
 import type { TileSet } from "../tiles";
 
 import { GOD_STATUES, UNCARVED } from "../gods";
-import { FULLNESS, SHELF_CORNER, SHOWCASE_CORNER } from "../home";
+import { FULLNESS, SHELF_CORNER } from "../home";
 import { HOME_PALETTE } from "../tiles";
 
 import type { Furniture, Interior } from "./layout";
@@ -193,13 +193,12 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 		top: 5,
 		posts: [10],
 		flat: [
-			["window", 5.1, 3.1],
+			["window", 6.6, 3.1],
 			["window", 11.4, 3.1],
 			["rug", 8.12, 7],
 		],
 		standing: [
 			["bed", 4.2, 5, 7, 2, 2],
-			["showcase-small", 7.1, 4.2, 6, 1, 1],
 			["shelf", 13.7, 4.2, 6, 1, 1],
 			["chest", 11.8, 5, 6, 2, 1],
 			["table", 12.6, 7, 9, 3, 2],
@@ -210,7 +209,6 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			statue: { x: 160, y: 99 },
 			chest: { x: 198, y: 104 },
 			bookcase: { x: 227, y: 104 },
-			showcase: { x: 122, y: 104 },
 		},
 	},
 	house: {
@@ -221,6 +219,7 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["window", 1.8, 3.1],
 			["lantern-out", 8.1, 3.1],
 			["lantern-out", 10.9, 3.1],
+			["shield-blue", 14.4, 3.1],
 			["dais", 9, 5.25],
 			...layRunner(7),
 		],
@@ -229,16 +228,11 @@ const PLANS: Readonly<Record<RoomId, Plan>> = {
 			["offering-e", 10, 5.2, 6, 1, 1],
 			["hearth", 4, 3, 6, 3, 1],
 			["bookcase", 12, 3, 6, 2, 1],
-			["showcase", 14, 3, 6, 2, 1],
 			["table", 12, 7.2, 9, 3, 2],
 			["plant", 1.1, 8.6, 10, 1, 1],
 			["plant", 15.05, 8.6, 10, 1, 1],
 		],
-		spots: {
-			statue: { x: 160, y: 95 },
-			bookcase: { x: 208, y: 104 },
-			showcase: { x: 240, y: 104 },
-		},
+		spots: { statue: { x: 160, y: 95 }, bookcase: { x: 208, y: 104 } },
 	},
 	"house-bedroom": {
 		columns: [6, 18],
@@ -626,9 +620,9 @@ function isBookcase([name]: Standing): boolean {
 	return name === "shelf" || name === "bookcase";
 }
 
-/** Whether a standing piece is the showcase of the Collection, small or wide. */
+/** Whether a standing piece is the showcase of the Collection. */
 function isShowcase([name]: Standing): boolean {
-	return name === "showcase-small" || name === "showcase";
+	return name === "showcase";
 }
 
 /** What fills up at home, by the cases it is made of and their upper left corner in tiles, at each fullness. */
@@ -647,14 +641,6 @@ function placeCases(
 /** The shelf of the first room at each fullness; the rest of that room is in its picture. */
 export function firstShelf(sheet: TileSet): Furniture[] {
 	return placeCases([["shelf", SHELF_CORNER.x / TILE, SHELF_CORNER.y / TILE, 6]], sheet);
-}
-
-/** The showcase of the first room at each fullness. */
-export function firstShowcase(sheet: TileSet): Furniture[] {
-	return placeCases(
-		[["showcase-small", SHOWCASE_CORNER.x / TILE, SHOWCASE_CORNER.y / TILE, 6]],
-		sheet,
-	);
 }
 
 /** Furnishes a room with the pieces of the sheet that `createFurniture` draws. */

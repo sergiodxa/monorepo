@@ -16,6 +16,7 @@ import type { Equipment, Item, Progress } from "./types";
 
 import { COLLECTION } from "./balance";
 import { collectionFullness, collectionOf, isCollected } from "./collection";
+import { HOMES } from "./economy/balance";
 import { chestSlots } from "./economy/home";
 import { HOME_STAGES } from "./economy/state";
 import { plainWeapon } from "./gear";
@@ -58,7 +59,7 @@ describe("what goes in the Collection", () => {
 	});
 });
 
-describe.each(HOME_STAGES)("a full chest in the %s", (home) => {
+describe.each(["large-house", "mansion"] as const)("a full chest in the %s", (home) => {
 	test("still takes every piece of the Collection, and nothing else", () => {
 		let kept = [pieceNamed("thor-head"), pieceNamed("gram"), pieceNamed("asterion")];
 		let progress = crowded(home, ...kept, sword("legendary"), sword("mythic"), sword("rare"));
@@ -68,6 +69,27 @@ describe.each(HOME_STAGES)("a full chest in the %s", (home) => {
 		expect(moved).toEqual([true, true, true, true, true, false]);
 		expect([slotsTaken(progress, "chest"), roomIn(progress, "chest")]).toEqual([taken, 0]);
 	});
+});
+
+describe.each(["room", "cottage", "house"] as const)("a full chest in the %s", (home) => {
+	test("still takes the pieces of the sets, and nothing else", () => {
+		let kept = [pieceNamed("thor-head"), pieceNamed("gram"), pieceNamed("asterion")];
+		let progress = crowded(home, ...kept, sword("legendary"), sword("mythic"), sword("rare"));
+		let moved = progress.bag.items.map(({ id }) => isSuccess(moveItem(progress, id, "chest")));
+		expect(moved).toEqual([true, false, false, false, false, false]);
+	});
+});
+
+test("only the two largest homes have a showcase, and moving to one frees the slots of the Collection", () => {
+	expect(HOME_STAGES.filter((home) => HOMES[home].showcase)).toEqual(["large-house", "mansion"]);
+	let progress = readyProgress();
+	progress.economy.home = "house";
+	progress.chest.items = [sword("rare"), pieceNamed("gram"), pieceNamed("asterion")];
+	let before = structuredClone(progress.chest.items);
+	expect(slotsTaken(progress, "chest")).toBe(3);
+	progress.economy.home = "large-house";
+	expect(slotsTaken(progress, "chest")).toBe(1);
+	expect(progress.chest.items).toEqual(before);
 });
 
 test("taking a piece out of the Collection needs room in the bag", () => {
@@ -124,6 +146,7 @@ test("its showcase looks fuller with each step of pieces, and with nothing else"
 
 test("a save with a mixed chest keeps everything, each thing in its part", async () => {
 	let progress = readyProgress();
+	progress.economy.home = "large-house";
 	progress.chest.items = [
 		sword("rare"),
 		pieceNamed("gram"),

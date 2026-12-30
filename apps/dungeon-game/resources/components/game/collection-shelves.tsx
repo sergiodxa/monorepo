@@ -19,7 +19,7 @@ import type { SetPieceLine } from "~/app/services/play/set-book";
 import { iconOfPiece } from "~/app/services/play/items";
 import { NARROW, SAFE } from "~/app/services/play/page";
 import { setPage } from "~/app/services/play/set-book";
-import { placeId } from "~/app/services/play/showcase";
+import { isComing, placeId } from "~/app/services/play/showcase";
 import { FRAME } from "~/resources/art/loot-icons";
 
 import { ItemSlot, Slot } from "./item-slot";
@@ -44,7 +44,7 @@ const SHADE = "#2c3468";
 /** Where a piece is while its place is empty. */
 const PLACE_TEXTS = {
 	worn: "worn",
-	owned: "bag",
+	owned: "missing",
 	missing: "missing",
 } as const satisfies Record<SetPieceLine["state"], string>;
 
@@ -66,13 +66,7 @@ function EmptyPlace(handle: Handle<EmptyPlace.Props>) {
 		let shape = Object.fromEntries(Object.keys(palette).map((key) => [key, SHADE]));
 		let text = t(`belongings.collection.places.${PLACE_TEXTS[state]}`, { item: name });
 		return (
-			<Slot
-				id={placeId(id)}
-				label={text}
-				foot={text}
-				isEmpty={state !== "owned"}
-				autofocus={autofocus}
-			>
+			<Slot id={placeId(id)} label={text} foot={text} isEmpty autofocus={autofocus}>
 				<span
 					mix={css({
 						gridArea: "1 / 1",
@@ -145,7 +139,9 @@ function SetShelf(handle: Handle<SetShelf.Props>) {
 	return () => {
 		let { isFirst, places, progress, set, t } = handle.props;
 		let { name, pieces } = setPage(t, progress, set);
-		let count = places.filter(({ items }) => items.length > 0).length;
+		let count = places.filter(({ items }) =>
+			items.some((item) => !isComing(progress, item)),
+		).length;
 		return (
 			<Shelf
 				name={name}
@@ -164,6 +160,7 @@ function SetShelf(handle: Handle<SetShelf.Props>) {
 									t={t}
 									item={item}
 									gear={progress.gear}
+									coming={isComing(progress, item) ? t("belongings.collection.inBag") : undefined}
 									autofocus={isFirst && index === 0 && turn === 0}
 								/>
 							</li>
@@ -235,6 +232,7 @@ export function CollectionShelves(handle: Handle<CollectionShelves.Props>) {
 									t={t}
 									item={item}
 									gear={progress.gear}
+									coming={isComing(progress, item) ? t("belongings.collection.inBag") : undefined}
 									autofocus={sets.length === 0 && index === 0 && turn === 0}
 								/>
 							</li>

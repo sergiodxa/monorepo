@@ -277,6 +277,9 @@ export default {
 		name: "Colección",
 		title: "Tu Colección",
 		greeting: "Son tuyas para siempre.",
+		/** The same with some of the bag among them. */
+		carrying: "Las apagadas están en tu bolsa. Las podés guardar.",
+		inBag: "Está en tu bolsa: elegila para guardarla.",
 		empty:
 			"Acá van las piezas de conjuntos, las que tienen nombre, los trofeos y las piezas legendarias y míticas. Vienen solas cuando las guardás en el cofre, por más lleno que esté.",
 		storeAll: "Guardar las de tu bolsa",
@@ -294,7 +297,6 @@ export default {
 		/** Where a piece of a set is while its place is empty. */
 		places: {
 			worn: "La llevás puesta: {$item}.",
-			bag: "En tu bolsa, para guardar acá: {$item}.",
 			missing: "Te falta encontrar: {$item}.",
 		},
 	},

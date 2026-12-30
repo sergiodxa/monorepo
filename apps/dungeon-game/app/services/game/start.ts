@@ -46,7 +46,7 @@ export const NO_CONTROLS: Controls = {
 
 /** Where the character wakes up, and where they stand once they come in through a door. */
 export const HOME_SPOT = {
-	bed: { x: 102, y: 124 },
+	bed: { x: 122, y: 112 },
 	door: { x: HOME_DOOR.x, y: HOME_DOOR.y - 10 },
 } as const;
 

@@ -11,15 +11,16 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Todas las casas tienen una vitrina con tu [[Casa|Colección]]: las piezas de conjuntos, las que tienen nombre, los trofeos y todo lo legendario o mítico. Entran todas, y no ocupan lugar en el cofre.
-- Guardá una de esas piezas en el cofre, o guardá todo, y va sola a la vitrina, aunque el cofre esté lleno.
+- La casa grande y la mansión tienen una vitrina con tu [[Casa|Colección]]: las piezas de conjuntos, las que tienen nombre, los trofeos y todo lo legendario o mítico. Entran todas, y no ocupan lugar en el cofre.
+- Guardalas en la vitrina, de a una o todas juntas. Si guardás una en el cofre, va sola a la vitrina, aunque el cofre esté lleno.
 - Los conjuntos que empezaste se ven enteros ahí, con la forma de cada pieza que te falta.
 
 **Cambios**
 
 - **Sacar todo**, en el cofre, deja tu Colección donde está.
+- Cuando la próxima casa que podés comprar tiene vitrina, [[El banco|el banco]] te lo dice.
 
-Lo que ya tenías en el cofre está en su lugar, sin que tengas que hacer nada.
+Si ya vivís en una de esas casas, lo que tenías en el cofre está en su lugar, sin que tengas que hacer nada. En las más chicas todo sigue en el cofre, como antes.
 
 ## 30 de diciembre de 2026, diez animales y un rancho
 

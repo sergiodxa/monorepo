@@ -28,7 +28,7 @@ const pointedAt = vi.fn<(id: string | null) => void>();
 vi.doMock("./focus", () => ({ pointAt: pointedAt, settleFocus: () => {} }));
 
 const { Belongings } = await import("./belongings");
-const { Showcase } = await import("./showcase");
+const { collectionIn, isComing, Showcase } = await import("./showcase");
 const { Improving } = await import("./improving");
 const { Stash } = await import("./stash");
 
@@ -179,10 +179,17 @@ describe("the chest", () => {
 	});
 });
 
+/** A page of a character whose home has a showcase. */
+function atShowcase(items: Item[]) {
+	let one = pageWith(items);
+	one.progress.economy.home = "large-house";
+	return one;
+}
+
 describe("the Collection", () => {
 	test("gets what belongs in it from the bag, and says so, with the pointer on the next thing", async () => {
 		let things = [pieceNamed("gram"), plainArmor("cap", "iron", "head")];
-		let { page, progress } = pageWith(things);
+		let { page, progress } = atShowcase(things);
 		let stash = new Stash(page);
 		stash.open();
 
@@ -197,7 +204,7 @@ describe("the Collection", () => {
 
 	test("takes everything of its own with the rest, and stays when the rest is taken out", () => {
 		let things = [pieceNamed("gram"), createGems(2), pieceNamed("thor-head")];
-		let { page, progress } = pageWith(things);
+		let { page, progress } = atShowcase(things);
 		let stash = new Stash(page);
 		stash.moveAll("chest");
 		expect(progress.bag.items).toEqual([]);
@@ -206,32 +213,38 @@ describe("the Collection", () => {
 		expect(progress.chest.items.map(({ id }) => id)).toEqual(["gram", "thor-head"]);
 	});
 
-	test("keeps the pointer in the place of what was taken out", async () => {
-		let { page, progress } = pageWith([]);
-		progress.chest.items = ["gram", "ajax", "thor-head"].map((id) =>
-			pieceNamed(id as "gram" | "ajax" | "thor-head"),
-		);
+	test("shares the chest with everything else in a home without a showcase", () => {
+		let { page, progress } = pageWith([pieceNamed("gram")]);
+		let stash = new Stash(page);
+		stash.move("gram");
+		expect(stash.says()).toContain("In the chest");
+		stash.moveAll("bag");
+		expect(progress.bag.items.map(({ id }) => id)).toEqual(["gram"]);
+	});
+
+	test("takes a piece out and in again, always in its place and with the pointer on it", async () => {
+		let { page, progress } = atShowcase([]);
+		progress.chest.items = [pieceNamed("gram"), pieceNamed("ajax"), pieceNamed("thor-head")];
 		let showcase = new Showcase(page);
 		showcase.open();
+		let shown = collectionIn(progress);
 
-		showcase.use("thor-head");
-		await Promise.resolve();
-		expect(pointedAt).toHaveBeenLastCalledWith("place:thor-head");
-		showcase.use("gram");
+		showcase.use("ajax");
 		await Promise.resolve();
 		expect(pointedAt).toHaveBeenLastCalledWith("ajax");
-		expect(progress.bag.items.map(({ id }) => id)).toEqual(["thor-head", "gram"]);
+		expect(progress.bag.items.map(({ id }) => id)).toEqual(["ajax"]);
+		expect(isComing(progress, pieceNamed("ajax"))).toBe(true);
+		expect(collectionIn(progress)).toEqual(shown);
 
-		showcase.use("place:thor-head");
-		await Promise.resolve();
-		expect(pointedAt).toHaveBeenLastCalledWith("thor-head");
-		expect(progress.bag.items.map(({ id }) => id)).toEqual(["gram"]);
+		showcase.use("ajax");
+		expect(progress.bag.items).toEqual([]);
+		expect(collectionIn(progress)).toEqual(shown);
 		showcase.use("place:thor-body");
-		expect(progress.chest.items.map(({ id }) => id)).toEqual(["ajax", "thor-head"]);
+		expect(progress.chest.items).toHaveLength(3);
 	});
 
 	test("takes in what belongs there from the bag, and only that", () => {
-		let { page, progress } = pageWith([pieceNamed("gram"), createGems(2)]);
+		let { page, progress } = atShowcase([pieceNamed("gram"), createGems(2)]);
 		let showcase = new Showcase(page);
 		showcase.storeAll();
 		expect(progress.bag.items).toEqual([createGems(2)]);
@@ -241,7 +254,7 @@ describe("the Collection", () => {
 	});
 
 	test("keeps a piece the bag has no room for", () => {
-		let { page, progress } = pageWith([]);
+		let { page, progress } = atShowcase([]);
 		progress.chest.items = [pieceNamed("gram")];
 		for (let id = 0; roomIn(progress, "bag") > 0; id++) {
 			progress.bag.items.push({ ...plainArmor("cap", "iron", "head"), id: `cap-${id}` });

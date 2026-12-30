@@ -235,7 +235,7 @@ export function createFurniture(): Kit {
 		asKit("bed", BED),
 		asKit("chest", CHEST),
 		...SHELVES.map((shelf, fullness) => asKit(`shelf-${fullness}`, shelf)),
-		...SHOWCASES.map(([name, drawing]) => asKit(name, drawing)),
+		...SHOWCASES.map((showcase, fullness) => asKit(`showcase-${fullness}`, showcase)),
 		asKit("plant", PLANT),
 		asKit("rug", RUG),
 	);

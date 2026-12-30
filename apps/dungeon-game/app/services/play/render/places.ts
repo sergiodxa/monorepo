@@ -249,8 +249,8 @@ function idolOf({ context }: Brush, { artwork, game }: Scene): Standing[] {
 function casesOf({ context }: Brush, scene: Scene, room: Room): Standing[] {
 	let { artwork, game } = scene;
 	if (game.place !== "home") return [];
-	let { sheet, shelf, showcase } = artwork.interiors;
-	let inside = insideOf(scene, room) ?? { bookcase: shelf, showcase };
+	let { sheet, shelf } = artwork.interiors;
+	let inside = insideOf(scene, room) ?? { bookcase: shelf, showcase: undefined };
 	let { chest, library } = game.progress;
 	let pieces = [
 		inside.bookcase?.[fullnessOf(library)],

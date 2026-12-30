@@ -11,15 +11,16 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
-- Every home has a showcase with your [[Home|Collection]]: the pieces of sets, the pieces with a name, the trophies, and everything legendary or mythic. It has room for all of them, and they take no room in the chest.
-- Store one of those pieces in the chest, or store everything, and it goes to the showcase by itself, even when the chest is full.
+- The large house and the mansion have a showcase with your [[Home|Collection]]: the pieces of sets, the pieces with a name, the trophies, and everything legendary or mythic. It has room for all of them, and they take no room in the chest.
+- Put them in at the showcase, one by one or all together. If you store one in the chest it goes to the showcase by itself, even when the chest is full.
 - The sets you have begun are seen whole there, with the shape of each piece you are missing.
 
 **Changed**
 
 - **Take all**, in the chest, leaves your Collection where it is.
+- When the next home you can buy has a showcase, the [[The bank|bank]] says so.
 
-What you already had in the chest is in its place, with nothing for you to do.
+If you already live in one of those homes, what you had in the chest is in its place, with nothing for you to do. In the smaller ones everything stays in the chest, as before.
 
 ## 30 December 2026, ten animals and a ranch
 

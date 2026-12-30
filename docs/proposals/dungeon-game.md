@@ -2370,7 +2370,7 @@ How the game does them:
   the fourth is as hard to find as the first (Sergio's decision; the numbers are proposed).
 - With every one of them beaten from floor 10 to 69, simulated 600 times, a character finds 20 pieces of the gods where they
   found 55, of 8 sets where they were of 20. Half have a first whole set by floor 59 and their own god's by floor 64, once 36 and 38.
-- Nobody buys a piece of a set, and at home they are kept in the Collection, which has no limit. In the bag they take a slot.
+- Nobody buys a piece of a set, so at home they take no slot of the chest, whose first one has 24. In the bag they do. The two largest homes keep them in the Collection.
 - Frozen by Skadi, held as gold by Midas and dancing by Oberon only work on foes that are not great, as anything that stops
   one does.
 - Measured on floor 50 by a clumsy and by an average hand, 84 floors and 84 kings each, none changes how often either is
@@ -2493,7 +2493,8 @@ How the game does three of them, since what they asked for did not fit as writte
 - The chest at home fills up, and improving the home enlarges it. The library beside it only takes grimoires, one of
   each, and has a place for every one. The bank has no limit.
 - The Collection at home keeps the pieces of sets, the ones with a name, the trophies and whatever is legendary or mythic, with
-  no limit and no slot of the chest. It is a part of the home of its own, apart from the chest (Sergio's decision, on 2026-12-30).
+  no limit and no slot of the chest. It is a piece of furniture of its own, like the library, and only the two largest homes have
+  it (Sergio's decision, on 2026-12-30). In the others those pieces stay in the chest, where only the ones of sets take no slot.
 
 **Proposed**
 
@@ -2944,10 +2945,11 @@ What has a price of its own is in coins:
 
 - **Rest**: a better home gives a temporary stamina and mana bonus at the start of an expedition.
 - **Chest**: more storage, from 24 slots to 120.
-- **Collection**: a showcase in every home, which fills up as pieces come. What belongs there goes by itself when it is stored in
+- **Collection**: a showcase in the large house and the mansion, which fills up as pieces come. What belongs there goes by itself when it is stored in
   the chest, however full it is. Its window has each set begun with a place for every piece, an empty one in the shape of what
-  is missing, and then the pieces with a name, the trophies, the mythic and the legendary ones, each in one place only. Taking a piece
-  out needs room in the bag, and nothing takes them all out at once.
+  is missing, and then the pieces with a name, the trophies, the mythic and the legendary ones, each in one place only. The ones
+  of the bag are among them, faded and with the mark of the books that can be stored. Taking a piece out needs room in the bag, and nothing takes them all out at once.
+  Moving to a large house puts what the chest had of it in its place, with nothing to do.
 - **Statue**: applies pending experience, and offers a blessing for the next expedition. A better
   statue offers more and stronger ones.
 - **Yard**: a dummy for testing weapons and spells, from the cottage on.
@@ -2959,7 +2961,7 @@ What has a price of its own is in coins:
   | Stage                     | Entrance                      | Left          | Right | Back     |
   | ------------------------- | ----------------------------- | ------------- | ----- | -------- |
   | Borrowed room and cottage | Everything                    |               |       |          |
-  | House                     | Statue, bookcase and showcase | Bed and chest |       |          |
+  | House                     | Statue and bookcase           | Bed and chest |       |          |
   | Large house               | Statue, bookcase and showcase | Bed           | Chest |          |
   | Mansion                   | Statue and showcase           | Bed           | Chest | Bookcase |
   - What is tall stands against the far wall, so nothing hides the character.

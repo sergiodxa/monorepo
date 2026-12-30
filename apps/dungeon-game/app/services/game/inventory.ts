@@ -15,7 +15,7 @@ import type { Bag, Chest, Equipment, Gear, Hand, Item, Progress, Slot, StackItem
 
 import { BAGS, WEAPONS } from "./balance";
 import { isCollected } from "./collection";
-import { chestSlots } from "./economy/home";
+import { chestSlots, hasShowcase } from "./economy/home";
 import { otherHand } from "./gear";
 import { isEquipment, isStack, isTwoHanded, needsHand, slotsOf } from "./items";
 import { SLOTS } from "./types";
@@ -55,14 +55,19 @@ export function newChest(): Chest {
 	return { items: [], coins: 0 };
 }
 
-/** Whether an item takes a slot of where it is kept. At home the pieces of the Collection take none. */
-function takesSlot(item: Item, store: Store): boolean {
-	return store !== "chest" || !isCollected(item);
+/**
+ * Whether an item takes a slot of where it is kept. At home nothing of the Collection does while there is a showcase
+ * for it, and without one only the pieces of the sets, which nobody buys, take none.
+ */
+function takesSlot({ economy }: Progress, item: Item, store: Store): boolean {
+	if (store !== "chest") return true;
+	if (hasShowcase(economy)) return !isCollected(item);
+	return !isEquipment(item) || item.rarity !== "set";
 }
 
 /** How many items take a slot of the bag or the chest. */
 export function slotsTaken(progress: Progress, store: Store): number {
-	return progress[store].items.filter((item) => takesSlot(item, store)).length;
+	return progress[store].items.filter((item) => takesSlot(progress, item, store)).length;
 }
 
 /** The slots of the bag or the chest. There is no bag until the Guild gives it. */
@@ -72,7 +77,7 @@ export function capacityOf(progress: Progress, store: Store): number {
 	return registered ? BAGS[bag.size].slots : 0;
 }
 
-/** The free slots of the bag or of the chest. */
+/** The free slots of the bag or the chest. */
 export function roomIn(progress: Progress, store: Store): number {
 	return Math.max(0, capacityOf(progress, store) - slotsTaken(progress, store));
 }
@@ -93,7 +98,7 @@ export function findItem(progress: Progress, id: string): { item: Item; place: P
 /** Whether an item fits in the bag or the chest: a free slot, or a stack of the same. */
 export function hasRoomFor(progress: Progress, store: Store, item: Item): boolean {
 	let isStacked = isStack(item) && progress[store].items.some(({ id }) => id === item.id);
-	return isStacked || !takesSlot(item, store) || roomIn(progress, store) > 0;
+	return isStacked || !takesSlot(progress, item, store) || roomIn(progress, store) > 0;
 }
 
 /** Puts an item in the bag or the chest, and answers whether it fit. Gems always fit together. */
@@ -203,8 +208,8 @@ export function equip(
 	if (isArmorSlot(into) && !isCalm) return failure(new ItemError("danger"));
 	let off = displacedBy(progress.gear, item, into);
 	let removed = off.map((one) => progress.gear[one]!);
-	let needed = removed.filter((one) => takesSlot(one, store)).length;
-	let freed = takesSlot(item, store) ? 1 : 0;
+	let needed = removed.filter((one) => takesSlot(progress, one, store)).length;
+	let freed = takesSlot(progress, item, store) ? 1 : 0;
 	if (needed > 0 && needed > roomIn(progress, store) + freed) {
 		return failure(new ItemError("full"));
 	}

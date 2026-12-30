@@ -14,7 +14,8 @@ import { BEFORE_LIBRARY } from "../../test/old-save";
 
 import type { Fixture, Progress, Side } from "./types";
 
-import { chestSlots } from "./economy/home";
+import { HOMES } from "./economy/balance";
+import { chestSlots, hasShowcase } from "./economy/home";
 import { HOME_STAGES } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { OPPOSITE, STEPS } from "./floor";
@@ -27,10 +28,10 @@ import { HOME_SPOT } from "./start";
 
 /** What is in each room of each home, from the entrance on. */
 const LAYOUT = {
-	room: [["bed", "statue", "chest", "bookcase", "showcase", "door"]],
-	cottage: [["bed", "statue", "chest", "bookcase", "showcase", "door"]],
+	room: [["bed", "statue", "chest", "bookcase", "door"]],
+	cottage: [["bed", "statue", "chest", "bookcase", "door"]],
 	house: [
-		["statue", "bookcase", "showcase", "door"],
+		["statue", "bookcase", "door"],
 		["bed", "chest"],
 	],
 	"large-house": [["statue", "bookcase", "showcase", "door"], ["bed"], ["chest"]],
@@ -92,7 +93,9 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 	});
 
 	test("lead on foot from the street to everything, and back out", () => {
-		for (let kind of ["statue", "bed", "chest", "bookcase", "showcase"] as const) {
+		let kinds = ["statue", "bed", "chest", "bookcase"] as const;
+		let has = hasShowcase(inside(stage).progress.economy);
+		for (let kind of has ? ([...kinds, "showcase"] as const) : kinds) {
 			let game = inside(stage);
 			walkHomeTo(game, kind);
 			walkHomeTo(game, "door");
@@ -150,14 +153,22 @@ describe.each(HOME_STAGES)("the rooms of the %s", (stage) => {
 		expect(game.isPaused).toBe(false);
 	});
 
-	test("open the showcase of the Collection, which holds the game until it is closed", () => {
-		let game = inside(stage);
-		walkHomeTo(game, "showcase");
-		use(game);
-		expect(game).toMatchObject({ admiring: true, browsing: false, storing: false, isPaused: true });
-		game.closeCollection();
-		expect(game.isPaused).toBe(false);
-	});
+	test.runIf(HOMES[stage].showcase)(
+		"open the showcase, which holds the game until it is closed",
+		() => {
+			let game = inside(stage);
+			walkHomeTo(game, "showcase");
+			use(game);
+			expect(game).toMatchObject({
+				admiring: true,
+				browsing: false,
+				storing: false,
+				isPaused: true,
+			});
+			game.closeCollection();
+			expect(game.isPaused).toBe(false);
+		},
+	);
 
 	test("use what the character stands in front of", () => {
 		for (let room of createHomeOf(stage)) {

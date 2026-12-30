@@ -57,15 +57,55 @@ export const TRAVEL = { home: 0.3, down: 0.25 } as const;
 
 /**
  * The homes. Prices are fixed, worked out from 10, 25, 50 and 100 expeditions to floors 5, 15, 30 and 60.
- * `rest` is the share added to stamina and mana, `blessings` how many the statue offers each day and
- * `strength` how much of its effect each one has.
+ * `rest` is the share added to stamina and mana, `blessings` how many the statue offers each day
+ * `strength` how much of its effect each one has, and `showcase` whether it has a place for the Collection.
  */
 export const HOMES = {
-	room: { price: 0, chest: 24, rest: 0, blessings: 1, strength: 0.05, yard: false },
-	cottage: { price: 7000, chest: 36, rest: 0.1, blessings: 2, strength: 0.07, yard: true },
-	house: { price: 83_000, chest: 54, rest: 0.15, blessings: 3, strength: 0.09, yard: true },
-	"large-house": { price: 330_000, chest: 80, rest: 0.2, blessings: 4, strength: 0.12, yard: true },
-	mansion: { price: 1_300_000, chest: 120, rest: 0.25, blessings: 5, strength: 0.15, yard: true },
+	room: {
+		price: 0,
+		chest: 24,
+		rest: 0,
+		blessings: 1,
+		strength: 0.05,
+		yard: false,
+		showcase: false,
+	},
+	cottage: {
+		price: 7000,
+		chest: 36,
+		rest: 0.1,
+		blessings: 2,
+		strength: 0.07,
+		yard: true,
+		showcase: false,
+	},
+	house: {
+		price: 83_000,
+		chest: 54,
+		rest: 0.15,
+		blessings: 3,
+		strength: 0.09,
+		yard: true,
+		showcase: false,
+	},
+	"large-house": {
+		price: 330_000,
+		chest: 80,
+		rest: 0.2,
+		blessings: 4,
+		strength: 0.12,
+		yard: true,
+		showcase: true,
+	},
+	mansion: {
+		price: 1_300_000,
+		chest: 120,
+		rest: 0.25,
+		blessings: 5,
+		strength: 0.15,
+		yard: true,
+		showcase: true,
+	},
 } as const;
 
 /** Minutes of a trip the bonus of a good rest lasts. */

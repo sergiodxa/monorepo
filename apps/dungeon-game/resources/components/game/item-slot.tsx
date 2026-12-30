@@ -85,6 +85,12 @@ export function ItemDetails(handle: Handle<ItemDetails.Props>) {
 	};
 }
 
+/** The mark of something the character has at hand, on its way into its place. */
+export const COMING = {
+	grid: ["oooooo", "owwwwo", "ooggoo", "oggggo", "ooggoo", ".oooo."],
+	palette: { o: "#0a0818", w: "#ffffff", g: "#b0f080" },
+} as const;
+
 namespace Slot {
 	export interface Props {
 		/** What the page gets back when it is pressed. */
@@ -203,22 +209,36 @@ namespace ItemSlot {
 		/** The dye of the armor worn. */
 		paint?: Dye | null;
 		autofocus?: boolean;
+		/** What a screen reader hears of an item that is not in its place yet, which shows faded and with a mark. */
+		coming?: string;
 	}
 }
 
 /** A slot with an item in it. What a unique piece does alone fills the foot, so its properties wait for its window. */
 export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 	return () => {
-		let { autofocus, gear, item, paint = null, t } = handle.props;
+		let { autofocus, coming, gear, item, paint = null, t } = handle.props;
 		let sheet = sheetOf(t, gear, item);
 		return (
 			<Slot
 				id={item.id}
-				label={`${sheet.name}. ${noteOf(t, sheet)}`}
+				label={[`${sheet.name}.`, coming, noteOf(t, sheet)].filter(Boolean).join(" ")}
 				autofocus={autofocus}
 				foot={<ItemDetails t={t} sheet={briefSheetOf(t, sheet, item)} />}
 			>
-				<ItemFace item={item} icon={iconFor(item, paint)} />
+				<span
+					style={{ opacity: coming === undefined ? "1" : "0.45" }}
+					mix={css({ gridArea: "1 / 1", display: "grid" })}
+				>
+					<ItemFace item={item} icon={iconFor(item, paint)} />
+				</span>
+				{coming === undefined ? null : (
+					<span
+						mix={css({ gridArea: "1 / 1", placeSelf: "end", position: "relative", padding: px(1) })}
+					>
+						<PixelIcon grid={COMING.grid} palette={COMING.palette} />
+					</span>
+				)}
 			</Slot>
 		);
 	};

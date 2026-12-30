@@ -12,6 +12,7 @@ import type { Store } from "~/app/services/game/inventory";
 import type { Hand, Item, Progress } from "~/app/services/game/types";
 
 import { isCollected } from "~/app/services/game/collection";
+import { hasShowcase } from "~/app/services/game/economy/home";
 import { equip, findItem, moveItem, storeCoins, takeCoins } from "~/app/services/game/inventory";
 import { isTwoHanded, needsHand } from "~/app/services/game/items";
 
@@ -20,9 +21,14 @@ import type { Play } from "./play";
 import { pointAt, settleFocus } from "./focus";
 import { itemName } from "./items";
 
-/** The items the chest shows, which are the ones of its slots. */
-export function ordinaryIn({ chest }: Progress): Item[] {
-	return chest.items.filter((item) => !isCollected(item));
+/** Whether an item goes in the showcase, which only the two largest homes have. */
+function isForShowcase({ economy }: Progress, item: Item): boolean {
+	return hasShowcase(economy) && isCollected(item);
+}
+
+/** The items the chest shows: everything at home but what is in the showcase. */
+export function ordinaryIn(progress: Progress): Item[] {
+	return progress.chest.items.filter((item) => !isForShowcase(progress, item));
 }
 
 /** Holds an item of the bag or of the chest in a hand, answering what to say and whether it did; null for something no hand holds. */
@@ -86,7 +92,7 @@ export class Stash {
 			return;
 		}
 		let name = itemName(t, moved.data);
-		let isKept = to === "chest" && isCollected(moved.data);
+		let isKept = to === "chest" && isForShowcase(progress, moved.data);
 		this.says = () => {
 			if (isKept) return t("belongings.collection.stored", { item: name });
 			return t(`belongings.chest.${to === "chest" ? "stored" : "taken"}`, { item: name });
@@ -110,7 +116,7 @@ export class Stash {
 		let from: Store = to === "bag" ? "chest" : "bag";
 		let items = from === "bag" ? [...progress.bag.items] : ordinaryIn(progress);
 		let moved = items.filter(({ id }) => !isFailure(moveItem(progress, id, to)));
-		let isKept = to === "chest" && moved.some(isCollected);
+		let isKept = to === "chest" && moved.some((item) => isForShowcase(progress, item));
 		if (items.length === 0) this.#answer(from === "bag" ? "noneCarried" : "noneStored", false);
 		else if (moved.length === 0) this.#answer(to === "chest" ? "full" : "bagFull", false);
 		else if (isKept) {

@@ -272,6 +272,9 @@ export default {
 		name: "Collection",
 		title: "Your Collection",
 		greeting: "Yours to keep for good.",
+		/** The same with some of the bag among them. */
+		carrying: "The faded ones are in your bag. You can put them in.",
+		inBag: "In your bag: press it to put it in.",
 		empty:
 			"Pieces of sets, pieces with a name, trophies, and legendary and mythic pieces are kept here. They come by themselves when you store them in the chest, however full it is.",
 		storeAll: "Put in what you carry",
@@ -289,7 +292,6 @@ export default {
 		/** Where a piece of a set is while its place is empty. */
 		places: {
 			worn: "You are wearing it: {$item}.",
-			bag: "In your bag, ready to put in here: {$item}.",
 			missing: "Still to be found: {$item}.",
 		},
 	},

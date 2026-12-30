@@ -534,12 +534,13 @@ describe.each([
 		await page.viewport(width, height);
 		let t = translatorFor(locale);
 		let progress = { ...readyProgress(), coins: 12_345_678 };
+		progress.economy.home = "mansion";
 		for (let kept of [[], SETS.flatMap(piecesOf).map((unique) => makeSetPiece(1, unique, 20))]) {
 			progress.chest = { coins: 12_345_678, items: kept };
 			let chest = t("belongings.chest.greeting");
 			let menu = <ChestMenu id="chest" t={t} progress={progress} says={chest} />;
 			expect(await mount(menu, isTouch), `chest ${kept.length}`).toEqual({ down: 0, aside: 0 });
-			let greeting = t("belongings.collection.greeting");
+			let greeting = t("belongings.collection.carrying");
 			let shelves = <CollectionMenu id="shelves" t={t} progress={progress} says={greeting} />;
 			expect(await mount(shelves, isTouch), `${kept.length}`).toEqual({ down: 0, aside: 0 });
 		}

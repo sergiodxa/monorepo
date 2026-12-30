@@ -22,7 +22,7 @@ En el inventario, **Conjuntos** muestra los que empezaste: las piezas que tenés
 
 Solo caen de los enemigos, nunca de un cofre, y ninguna tienda los vende. Las piezas de un rey o de un dragón las deja quien las lleva. Las de los dioses las dejan los campeones, los jefes y los enemigos con nombre.
 
-Una pieza que tenés no vuelve a caer, la guardes donde la guardes. Si perdés una para siempre, puede caer otra vez. En tu casa van a la [[Casa|Colección]], donde entran todas.
+Una pieza que tenés no vuelve a caer, la guardes donde la guardes. Si perdés una para siempre, puede caer otra vez. En el cofre de tu casa no ocupan lugar, así que podés guardarlas todas, y las dos casas más grandes las muestran en la [[Casa|Colección]].
 
 ## De los dioses
 

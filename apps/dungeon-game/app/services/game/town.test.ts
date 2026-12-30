@@ -561,7 +561,6 @@ describe("doors", () => {
 			"statue",
 			"chest",
 			"bookcase",
-			"showcase",
 			"door",
 		]);
 		walkTo(game, { x: 160, y: 150 });
@@ -934,7 +933,6 @@ test("a save from before the town opens at home", async () => {
 		"statue",
 		"chest",
 		"bookcase",
-		"showcase",
 		"door",
 	]);
 });

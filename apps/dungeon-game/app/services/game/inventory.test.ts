@@ -286,6 +286,7 @@ describe("armor", () => {
 describe("the bag and the chest", () => {
 	test("what comes off for a piece of the Collection still needs a slot of a full chest", () => {
 		let progress = carrying();
+		progress.economy.home = "mansion";
 		progress.gear.right = plainWeapon("worn", "iron", "long-sword");
 		progress.gear.left = null;
 		progress.chest.items = Array.from({ length: chestSlots(progress.economy) }, (_, index) =>

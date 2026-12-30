@@ -441,6 +441,7 @@ export default {
 		rest: "Después de dormir",
 		blessings: "Bendiciones por día",
 		yard: "Patio",
+		showcase: "Vitrina",
 		trip: "Ganancia normal de un viaje",
 		potion: "Poción",
 		manaPotion: "Poción de maná",

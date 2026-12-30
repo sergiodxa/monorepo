@@ -1,6 +1,5 @@
 /**
- * The showcase of the Collection: a case of glass and dark wood with golden edges, narrow for the small homes and
- * wide for the others, whose shelves fill up as pieces are kept in it.
+ * The showcase of the Collection: a wide case of glass and dark wood with golden edges, whose shelves fill up as pieces are kept in it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -112,36 +111,8 @@ function shine(sketch: Sketch, right: number, top: number, length: number): void
 	}
 }
 
-/** The narrow case, one tile wide. */
-function drawNarrow(fullness: Fullness): Sketch {
-	let sketch = new Sketch(42, 32)
-		.fill(0, 1, 32, 41, "o")
-		.fill(2, 0, 28, 1, "o")
-		.fill(1, 2, 30, 39, "k")
-		.fill(1, 2, 1, 39, "h")
-		.fill(30, 2, 1, 39, "D")
-		.fill(2, 1, 28, 1, "Y")
-		.fill(1, 2, 30, 2, "y")
-		.fill(1, 3, 30, 1, "z");
-	drawPane(sketch, 5, 7, 22, 26, [19]);
-	shine(sketch, 24, 9, 9);
-	shine(sketch, 12, 22, 9);
-	fill(sketch, fullness, [
-		["crown", 7, 19, 1],
-		["sword", 18, 19, 2],
-		["shield", 7, 33, 3],
-		["helm", 18, 33, 4],
-	]);
-	return sketch
-		.fill(1, 35, 30, 1, "h")
-		.fill(1, 36, 30, 5, "K")
-		.fill(1, 40, 30, 1, "D")
-		.fill(14, 37, 4, 2, "y")
-		.fill(14, 38, 4, 1, "z");
-}
-
-/** The wide case, two tiles wide and three high, with a door for each side. */
-function drawWide(fullness: Fullness): Sketch {
+/** The case, two tiles wide and three high, with a door for each side. */
+function drawShowcase(fullness: Fullness): Sketch {
 	let sketch = new Sketch(96, 64)
 		.fill(20, 2, 24, 5, "o")
 		.fill(21, 3, 22, 3, "y")
@@ -184,10 +155,8 @@ function drawWide(fullness: Fullness): Sketch {
 	return sketch;
 }
 
-/** The case of each width at each fullness, from empty to full, by the name of its piece on the sheet. */
-export const SHOWCASES: ReadonlyArray<readonly [name: string, drawing: Drawing]> = FULLNESS.flatMap(
-	(fullness) => [
-		[`showcase-small-${fullness}`, { grid: drawNarrow(fullness).grid(), palette: COLORS }] as const,
-		[`showcase-${fullness}`, { grid: drawWide(fullness).grid(), palette: COLORS }] as const,
-	],
-);
+/** The case at each fullness, from empty to full. */
+export const SHOWCASES: ReadonlyArray<Drawing> = FULLNESS.map((fullness) => ({
+	grid: drawShowcase(fullness).grid(),
+	palette: COLORS,
+}));

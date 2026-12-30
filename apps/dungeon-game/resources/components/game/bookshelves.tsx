@@ -24,6 +24,7 @@ import { spineOf } from "~/resources/art/spines";
 
 import { GameDialog } from "./game-dialog";
 import { MenuHint } from "./hint";
+import { COMING } from "./item-slot";
 import { Choice } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
@@ -57,12 +58,6 @@ const SMALL = "@media (width < 500px), (height >= 480px) and (max-aspect-ratio: 
 const STAR = {
 	grid: ["..w..", ".wgg.", "wgggd", ".ggd.", "..d.."],
 	palette: { w: "#fff4b8", g: "#ffdf6a", d: "#c08838" },
-} as const;
-
-/** The mark of a book the character has at hand, on its way into the place. */
-const ARROW = {
-	grid: ["oooooo", "owwwwo", "ooggoo", "oggggo", "ooggoo", ".oooo."],
-	palette: { o: "#0a0818", w: "#ffffff", g: "#b0f080" },
 } as const;
 
 /** The cover of a book never got: only its shape. */
@@ -153,7 +148,7 @@ export function Book(handle: Handle<Book.Props>) {
 					</span>
 					{!isComing ? null : (
 						<span mix={css({ gridArea: "1 / 1", placeSelf: "end" })}>
-							<PixelIcon grid={ARROW.grid} palette={ARROW.palette} />
+							<PixelIcon grid={COMING.grid} palette={COMING.palette} />
 						</span>
 					)}
 				</span>

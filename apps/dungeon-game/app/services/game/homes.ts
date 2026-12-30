@@ -73,7 +73,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			doors: {},
 			rows: [
 				"####################",
-				"####xx.x.xx.xxx.####",
+				"####xx...xx.xxx.####",
 				"####xx..........####",
 				"####.........xxx####",
 				"####.........xxx####",
@@ -83,7 +83,6 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			statue: { x: 160, y: 99 },
 			chest: { x: 198, y: 104 },
 			bookcase: { x: 227, y: 104 },
-			showcase: { x: 122, y: 104 },
 		},
 	],
 	house: [
@@ -93,7 +92,7 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			doors: { left: 1 },
 			rows: [
 				"####################",
-				"#...xxx..xx.xxxx####",
+				"#...xxx..xx.xx..####",
 				"................####",
 				"............xxx.####",
 				"#...........xxx.####",
@@ -101,7 +100,6 @@ const HOME_ROOMS: Readonly<Record<Exclude<HomeStage, "room">, ReadonlyArray<Home
 			],
 			statue: { x: 160, y: 95 },
 			bookcase: { x: 208, y: 104 },
-			showcase: { x: 240, y: 104 },
 		},
 		{
 			id: "house-bedroom",

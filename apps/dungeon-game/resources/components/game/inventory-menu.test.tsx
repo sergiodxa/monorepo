@@ -53,17 +53,13 @@ test.each(["en", "es"] as const)(
 		);
 		expect(html.match(/value="trade:[^"]+"/g)).toEqual([
 			'value="trade:typhon-head"',
-			'value="trade:place:typhon-body"',
+			'value="trade:typhon-body"',
 			'value="trade:place:typhon-feet"',
 			'value="trade:gram"',
 		]);
-		for (let [state, piece] of [
-			["bag", "typhon-body"],
-			["missing", "typhon-feet"],
-		] as const) {
-			let item = t(`items.uniques.${piece}`);
-			expect(html).toContain(t(`belongings.collection.places.${state}`, { item }));
-		}
+		expect(html).toContain(t("belongings.collection.inBag"));
+		let item = t("items.uniques.typhon-feet");
+		expect(html).toContain(t("belongings.collection.places.missing", { item }));
 		expect(html).not.toContain("take-all");
 		expect(html).not.toMatch(/belongings\.|items\./);
 	},

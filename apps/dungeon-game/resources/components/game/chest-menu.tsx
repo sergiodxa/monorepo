@@ -95,7 +95,7 @@ export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 								let items = store === "bag" ? progress.bag.items : stored;
 								let held = store === "bag" ? progress.coins : progress.chest.coins;
 								let amount = t("amounts.whole", { count: held });
-								let size = capacityOf(progress, store);
+								let size = capacityOf(progress, store) + items.length - slotsTaken(progress, store);
 								let name = t(`belongings.${TEXTS[store].name}`);
 								return (
 									<section key={store} aria-label={name}>
@@ -108,9 +108,7 @@ export function ChestMenu(handle: Handle<ChestMenu.Props>) {
 											})}
 										>
 											<span>{name}</span>
-											<span>
-												{t("belongings.room", { count: slotsTaken(progress, store), most: size })}
-											</span>
+											<span>{t("belongings.room", { count: items.length, most: size })}</span>
 										</div>
 										<div
 											mix={css({

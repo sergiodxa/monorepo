@@ -191,6 +191,20 @@ describe("the bank", () => {
 	});
 });
 
+describe("the homes", () => {
+	test.each([
+		["cottage", false],
+		["house", true],
+		["large-house", true],
+	] as const)("the one after the %s says whether it has a showcase", (home, has) => {
+		let progress = progressWith();
+		progress.economy.home = home;
+		let note = find(bank(progress), "home:buy")?.note ?? "";
+		expect(note).toContain("A yard.");
+		expect(note.includes("A showcase")).toBe(has);
+	});
+});
+
 describe("the texts", () => {
 	test.each(SPECIES)("the news about a %s read well in both languages", (species) => {
 		for (let language of ["en", "es"] as const) {

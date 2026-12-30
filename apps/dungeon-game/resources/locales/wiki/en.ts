@@ -441,6 +441,7 @@ export default {
 		rest: "After sleeping",
 		blessings: "Blessings a day",
 		yard: "Yard",
+		showcase: "Showcase",
 		trip: "Usual earnings of a trip",
 		potion: "Potion",
 		manaPotion: "Mana potion",

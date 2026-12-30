@@ -1,6 +1,6 @@
 /**
- * The Collection, the showcase at home for the pieces a character keeps for good. It shares its list with the
- * chest and what belongs in it is read from each item, so a chest filled long ago is already in order.
+ * The Collection, the showcase of the two largest homes for the pieces a character keeps for good. It shares its list
+ * with the chest and reads what belongs in it from each item, so moving to one of those homes puts everything in its place.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

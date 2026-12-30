@@ -71,15 +71,7 @@ import { CHURCH_PALETTE } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
 import { createFurniture } from "./interior/furniture";
 import { layChurch, layInterior } from "./interior/layout";
-import {
-	firstShelf,
-	firstShowcase,
-	furnishRoom,
-	postsOf,
-	ROOM_IDS,
-	statueAt,
-	WALLS,
-} from "./interior/rooms";
+import { firstShelf, furnishRoom, postsOf, ROOM_IDS, statueAt, WALLS } from "./interior/rooms";
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
@@ -330,8 +322,6 @@ export interface Interiors {
 	rooms: Readonly<Record<Trade | "church" | RoomId, Interior>>;
 	/** The shelf of the first room at each fullness, from empty to full. */
 	shelf: ReadonlyArray<Furniture>;
-	/** Its showcase in the same steps. */
-	showcase: ReadonlyArray<Furniture>;
 }
 
 /** What goes in the character's hands. */
@@ -588,7 +578,6 @@ async function renderRooms(): Promise<{
 	sheet: Tilesheet;
 	rooms: Record<RoomId, Interior>;
 	shelf: Furniture[];
-	showcase: Furniture[];
 	walls: Record<WallsId, Tilesheet>;
 }> {
 	let kit = createFurniture();
@@ -599,7 +588,6 @@ async function renderRooms(): Promise<{
 	return {
 		sheet: await createSheet(kit.tiles, kit.palette),
 		shelf: firstShelf(kit.tiles),
-		showcase: firstShowcase(kit.tiles),
 		rooms: Object.fromEntries(furnished.map(([id, { interior }]) => [id, interior])) as Record<
 			RoomId,
 			Interior
@@ -768,7 +756,6 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		interiors: {
 			sheet: indoors.sheet,
 			shelf: indoors.shelf,
-			showcase: indoors.showcase,
 			rooms: {
 				...indoors.rooms,
 				guild: layInterior("guild"),

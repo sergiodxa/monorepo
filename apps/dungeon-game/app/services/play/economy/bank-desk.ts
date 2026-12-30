@@ -285,12 +285,13 @@ function borrowOffers(visitor: Visitor): Dealing[] {
 
 /** What a home gives, in a few words each. */
 function givesOf({ t }: Visitor, stage: HomeStage): string {
-	let { blessings, chest, rest, yard } = HOMES[stage];
+	let { blessings, chest, rest, showcase, yard } = HOMES[stage];
 	return [
 		t("economy.homes.chest", { count: chest }),
 		t("economy.homes.rest", { percent: Math.round(rest * 100) }),
 		t("economy.homes.blessings", { count: blessings }),
 		yard ? t("economy.homes.yard") : "",
+		showcase ? t("economy.homes.showcase") : "",
 	]
 		.join(" ")
 		.trim();
