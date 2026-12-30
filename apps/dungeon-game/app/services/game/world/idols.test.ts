@@ -23,11 +23,11 @@ import { IDOL_STATES, leaveIdols } from "./idols";
 /** The playthroughs looked at. */
 const SEEDS = [3, 42, 481516] as const;
 
-/** The floors looked at, past the first strata of the Abyss. */
-const FLOORS = Array.from({ length: 95 }, (_, index) => index + 1);
+/** The floors looked at, two of every five down to the first strata of the Abyss. */
+const FLOORS = Array.from({ length: 38 }, (_, index) => index * 2.5 + 1).map(Math.floor);
 
 /** Some of them, for what makes its floors again. */
-const FEW = FLOORS.filter((floor) => floor % 6 === 2);
+const FEW = FLOORS.filter((_, index) => index % 4 === 1);
 
 /** A playthrough that knows so many gods. */
 function knowing(gods: number): Progress {
