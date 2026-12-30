@@ -10,7 +10,7 @@ import type { Foe } from "../../types";
 import type { StyleCraft } from "../craft";
 
 import { findEquipment } from "../../loot";
-import { takenIn } from "../../named/having";
+import { chanceIn } from "../../luck";
 import { leaveItem } from "../../pack";
 
 import { SWALLOWED } from "./gel-cube";
@@ -25,7 +25,7 @@ export function isLidShut({ action }: Pick<Foe, "action">): boolean {
 /** Leaves the piece a monster had inside, as good as its luck says. */
 function giveBack(game: Game, foe: Foe, { luck }: { luck: number }): void {
 	if (foe.isSpawned === true) return;
-	let making = { level: Math.max(1, game.floor), luck, taken: takenIn(game) };
+	let making = { level: Math.max(1, game.floor), luck, ...chanceIn(game) };
 	leaveItem(game, findEquipment(game.seed, game.progress, making), foe);
 }
 

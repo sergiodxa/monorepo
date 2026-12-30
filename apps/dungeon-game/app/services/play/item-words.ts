@@ -130,11 +130,13 @@ function deedsOf(t: I18n["t"], { unique }: Equipment): string[] {
 }
 
 /**
- * What is told of an item where few lines fit. A unique piece leaves its properties for its own window, and
+ * What is told of an item where few lines fit. Luck is only named there. A unique piece leaves its properties for its own window, and
  * one of a set, which has the most to tell, also its weight and that it is never sold.
  */
 export function briefSheetOf(t: I18n["t"], sheet: ItemSheet, item: Item): ItemSheet {
-	if (!isEquipment(item) || item.unique === null) return sheet;
+	if (!isEquipment(item)) return sheet;
+	if (item.unique === null)
+		return { ...sheet, properties: propertiesOf(t, item, { isBrief: true }) };
 	let isPart = setOf(item.unique) !== null;
 	let facts = isPart ? deedsOf(t, item).join(" ") : sheet.facts;
 	return { ...sheet, facts, properties: "" };
@@ -157,18 +159,29 @@ function focusFacts(
 
 /**
  * The effects of an item after what they go with, or nothing. Each is told by its name, unless `say` tells
- * more of it.
+ * more of it. Luck goes with no attack, so it has a sentence of its own.
  */
 export function propertiesOf(
 	t: I18n["t"],
 	item: Item,
-	say = ({ effect }: Property): string => t(`items.effects.${effect}`),
+	{
+		isBrief = false,
+		say = ({ effect }) => t(`items.effects.${effect}`),
+	}: { isBrief?: boolean; say?: (property: Property) => string } = {},
 ): string {
 	if (!isEquipment(item) || item.properties.length === 0) return "";
-	let effects = item.properties.map(say).join(", ");
+	let luck = item.properties.find(({ effect }) => effect === "luck");
+	let effects = item.properties.filter((one) => one !== luck).map(say);
 	let rule = ruleOf(item);
 	let isHalf = rule === "spells" && !isTwoHanded(item);
-	return t(`items.rules.${isHalf ? "half" : rule}`, { effects });
+	let lines: string[] = [];
+	if (effects.length > 0) {
+		lines.push(t(`items.rules.${isHalf ? "half" : rule}`, { effects: effects.join(", ") }));
+	}
+	if (luck !== undefined) {
+		lines.push(isBrief ? `${say(luck)}.` : t("items.rules.luck", { luck: say(luck) }));
+	}
+	return lines.join(" ");
 }
 
 /** What the hands do for spells together, by the stat that tells each part. */

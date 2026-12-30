@@ -108,8 +108,8 @@ export const PIECE_PARTS = {
 	focus: "bone",
 } as const satisfies Record<string, PartKind>;
 
-/** The part that gives a piece each effect. */
-export const EFFECT_PARTS: Readonly<Record<EffectId, PartKind>> = {
+/** The part that gives a piece each effect, or null for luck, which nobody can work into one. */
+export const EFFECT_PARTS: Readonly<Record<EffectId, PartKind | null>> = {
 	burn: "fang",
 	explode: "bone",
 	poison: "fang",
@@ -123,6 +123,7 @@ export const EFFECT_PARTS: Readonly<Record<EffectId, PartKind>> = {
 	area: "hide",
 	stamina: "hide",
 	mana: "ear",
+	luck: null,
 };
 
 /**

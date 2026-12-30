@@ -24,7 +24,7 @@ import {
 import { COMMISSION, SKILL } from "~/app/services/game/economy/balance";
 import { ARTISANS, keep } from "~/app/services/game/economy/state";
 import { ItemError, putItem, takeItem } from "~/app/services/game/inventory";
-import { effectsFor, materialsFor } from "~/app/services/game/loot";
+import { powersFor, materialsFor } from "~/app/services/game/loot";
 import { objectsInUse } from "~/app/services/game/magic/objects";
 import { fangOf, reforge, reforgePrice } from "~/app/services/game/sets/reforge";
 import { PARTS, WEAPON_KINDS } from "~/app/services/game/types";
@@ -66,7 +66,7 @@ export type Drafts = Record<ArtisanId, CommissionRequest>;
 /** A commission for another piece, which keeps every choice the new one can have too. */
 function changePiece(draft: CommissionRequest, piece: Shape): CommissionRequest {
 	let materials = materialsFor(piece);
-	let effects = effectsFor(piece);
+	let effects = powersFor(piece);
 	let isKept = draft.material !== null && materials.includes(draft.material);
 	return {
 		...draft,
@@ -245,7 +245,7 @@ function pickOffer(
 function chosenOffers(visitor: Visitor, draft: CommissionRequest): Dealing[] {
 	let { t } = visitor;
 	let most = Math.min(COMMISSION.chosen, draft.properties);
-	return effectsFor(draft.piece).map((effect) => {
+	return powersFor(draft.piece).map((effect) => {
 		let isPicked = draft.chosen.includes(effect);
 		let isFull = !isPicked && draft.chosen.length >= most;
 		let chosen = isPicked

@@ -14,6 +14,7 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
 - Your attributes begin from zero with {{growth.LAYER.bonus}} extra points of worth each, on top of what you had. You start stronger than you were.
 - A new skill, which you choose from three that come from what you did: see [[Skills]].
 - {{growth.LEVEL_REPUTATION}} points of [[Reputation]].
+- A little more luck of your own, up to a limit, which helps you find better pieces: see [[Properties]].
 - The next {{growth.FLOORS_PER_LEVEL}} floors. [[The Guild]] does not let you go below the floors of your level.
 
 ## How to go up

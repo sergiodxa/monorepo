@@ -117,6 +117,7 @@ import { discardItem } from "./inventory";
 import { mendTo } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
 import { learnFromGod, shelvedBook, spendBook } from "./library";
+import { stepLuck } from "./luck";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
@@ -216,6 +217,8 @@ export class Game {
 	/** The part of the quiet seconds the character has not spent preparing the next blow, arrow or spell. */
 	unready = 0;
 	progress: Progress;
+	/** The ids of the lucky pieces worn since the character came to this floor, the only ones that count. */
+	lucky: ReadonlyArray<string> = [];
 	/** The value of the crystals in the bag, at risk until the character is out. */
 	carried = 0;
 	/** How many crystals those are, which is what fills the pouch of the bag. */
@@ -563,6 +566,7 @@ export class Game {
 			return;
 		}
 		if (swaps) this.#swap();
+		stepLuck(this);
 		this.#passTime();
 		stepCheats(this);
 		if (this.travel !== null) {

@@ -18,7 +18,7 @@ import { isAwake } from "./foes";
 import { createFoe } from "./foes/create";
 import { isGuardian, makeOf } from "./foes/guardian";
 import { findEquipment } from "./loot";
-import { takenIn } from "./named/having";
+import { chanceIn } from "./luck";
 import { leaveGems, leaveItem } from "./pack";
 import { findSpot, hasSpots, isFight, maskOf, SAFE_GROUND } from "./world/groups";
 import { withoutHall } from "./world/halls";
@@ -117,7 +117,7 @@ export function noteGuardian(game: Game, foe: Foe): void {
 	if (!isGuardian(foe.species)) return;
 	let { floor, progress, seed } = game;
 	let { least, luck } = DROPS.guardian;
-	let making = { level: floor, luck, least, isNew: true, taken: takenIn(game) };
+	let making = { level: floor, luck, least, isNew: true, ...chanceIn(game) };
 	leaveItem(game, findEquipment(seed, progress, making), foe);
 	leaveGems(game, GEMS.from.guardian, foe);
 }

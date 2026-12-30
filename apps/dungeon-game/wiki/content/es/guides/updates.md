@@ -7,6 +7,17 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, la suerte
+
+**Nuevo**
+
+- Tenés suerte, que te ayuda a encontrar piezas de mejor [[Rareza|rareza]]. Crece con tu [[Niveles|nivel]].
+- Cualquier pieza que encuentres también puede tener suerte, en lugar de otra propiedad. Cuenta mientras la llevás puesta desde que llegás a un piso. Mirá [[Propiedades]].
+- Las [[Gemas]] pueden ofrecer suerte cuando mejorás una pieza.
+- Una pieza que la suerte mejoró brilla en el suelo con rayos dorados.
+
+Las piezas que ya tenés quedan como están.
+
 ## 29 de diciembre de 2026, varios elementales
 
 **Cambió**

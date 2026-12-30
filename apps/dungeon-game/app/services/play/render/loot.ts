@@ -29,6 +29,41 @@ export function nameOf(item: Item): string {
 	return `${kind}-${item.type === "armor" ? item.slot : ""}-${item.material}`;
 }
 
+/** The rays behind a piece that luck made better: how many, their near and far ends in units, and the turns they make in a second. */
+const RAYS = { count: 8, from: 7, long: 14, short: 11, turns: 0.06 } as const;
+
+/** What rises from it: how many sparks, how high in units, and how many times in a second. */
+const SPARKS = { count: 5, high: 20, pace: 0.7 } as const;
+
+/** The gold of luck, and the green of a clover. */
+const LUCKY_PAINTS = ["#fff6c0", "#ffd35a", "#8ef07c"] as const;
+
+/** Whether a fixture is a piece that luck made better, which nobody has picked up yet. */
+export function isLucky({ item }: Pick<Fixture, "item">): boolean {
+	return item !== undefined && isEquipment(item) && item.isLucky === true;
+}
+
+/** Draws the rays and the sparks of a lucky piece around its middle; for somebody who asked for less motion they stay still. */
+function drawLuck({ context }: Brush, { x, y }: Vector, time: number): void {
+	for (let ray = 0; ray < RAYS.count; ray++) {
+		let turn = (ray / RAYS.count + time * RAYS.turns) * Math.PI * 2;
+		let far = ray % 2 === 0 ? RAYS.long : RAYS.short;
+		context.fillStyle = LUCKY_PAINTS[ray % 2]!;
+		for (let along = RAYS.from; along < far; along++) {
+			context.globalAlpha = 1 - (along - RAYS.from) / (far - RAYS.from + 1);
+			context.fillRect(snap(x + Math.cos(turn) * along), snap(y + Math.sin(turn) * along), 1, 1);
+		}
+	}
+	for (let spark = 0; spark < SPARKS.count; spark++) {
+		let risen = (time * SPARKS.pace + spark / SPARKS.count) % 1;
+		context.globalAlpha = 1 - risen;
+		context.fillStyle = LUCKY_PAINTS[spark % LUCKY_PAINTS.length]!;
+		let across = ((spark * 7) % 17) - 8;
+		context.fillRect(snap(x + across), snap(y + 4 - risen * SPARKS.high), 1.5, 1.5);
+	}
+	context.globalAlpha = 1;
+}
+
 /** Draws an item where it lies, with a glint now and then over a gem and the pieces above the common. */
 function drawItem(brush: Brush, artwork: Artwork, item: Item, at: Vector, time: number): void {
 	let picture = artwork.dropped(nameOf(item), () => iconFor(item));
@@ -42,9 +77,11 @@ function drawItem(brush: Brush, artwork: Artwork, item: Item, at: Vector, time: 
 }
 
 /** Draws a dropped bag, a chest or an item by the middle of its foot. */
-export function drawLoot(brush: Brush, artwork: Artwork, fixture: Fixture, time: number): void {
+export function drawLoot(brush: Brush, scene: Scene, fixture: Fixture): void {
+	let { artwork, effects, time } = scene;
 	let { item, kind, x, y } = fixture;
 	if (kind === "loot" && item !== undefined) {
+		if (isLucky(fixture)) drawLuck(brush, { x, y: y - 6 }, effects.calm ? 0 : time);
 		drawItem(brush, artwork, item, { x, y }, time);
 		return;
 	}

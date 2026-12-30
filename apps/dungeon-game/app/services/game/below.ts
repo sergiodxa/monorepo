@@ -36,6 +36,7 @@ import { refill } from "./kings/taken";
 import { findEquipment, findMythic } from "./loot";
 import { leaveSanctuaries, stepCircle, touchCircle } from "./lords/circle";
 import { noteLord } from "./lords/sanctuaries";
+import { chanceIn } from "./luck";
 import { standingOn } from "./movement";
 import { takenIn } from "./named/having";
 import { eased } from "./named/named";
@@ -186,7 +187,7 @@ export function noteFall(game: Game, foe: Foe): void {
 	noteTiamat(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
-	let taken = takenIn(game);
+	let chance = chanceIn(game);
 	if (isGuard(foe.species) || foe.species === "forerunner") {
 		let isFirst = isFirstDefeat(progress.world, floor);
 		let luck = isFirst ? firstBoss : boss;
@@ -194,7 +195,11 @@ export function noteFall(game: Game, foe: Foe): void {
 		progress.world = noteBoss(before, floor, progress.day);
 		noteSeal(game, foe, before);
 		if (room.world !== undefined) room.world.boss = null;
-		leaveItem(game, findEquipment(seed, progress, { level: floor, luck, isNew: true, taken }), foe);
+		leaveItem(
+			game,
+			findEquipment(seed, progress, { level: floor, luck, isNew: true, ...chance }),
+			foe,
+		);
 		leaveGems(game, isFirst ? GEMS.from.firstBoss : GEMS.from.boss, foe);
 		game.emit("boss-gone", foe, { species: foe.species });
 	} else if (
@@ -202,7 +207,11 @@ export function noteFall(game: Game, foe: Foe): void {
 		room.foes.length === 0 &&
 		!isGuardian(foe.species)
 	) {
-		leaveItem(game, findEquipment(seed, progress, { level: floor, luck: champion, taken }), foe);
+		leaveItem(
+			game,
+			findEquipment(seed, progress, { level: floor, luck: champion, ...chance }),
+			foe,
+		);
 		leaveGems(game, GEMS.from.champion, foe);
 	}
 	if (room.world?.shut === true && !isShut(room)) game.emit("unshut", foe);
@@ -300,7 +309,7 @@ export function useService(game: Game, fixture: WorldFixture): void {
 /** Searches somebody who fell here, once a day. Some get up instead, and keep what they had until they fall again. */
 function search(game: Game, fixture: WorldFixture): void {
 	let { current, floor, hero, progress, seed } = game;
-	let item = findEquipment(seed, progress, { level: floor, taken: takenIn(game) });
+	let item = findEquipment(seed, progress, { level: floor, ...chanceIn(game) });
 	if (isRestless(seed, { day: progress.day, floor, room: current })) {
 		rise(game, fixture, item);
 		return;

@@ -53,6 +53,7 @@ import { newTrip } from "./growth/witness";
 import { guildmatesHere, strollersOn } from "./guildmates/gathering";
 import { calendarOf } from "./guildmates/whereabouts";
 import { createHomeOf, createVisitRoom, stageOf } from "./homes";
+import { settleLuck } from "./luck";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
 import { loseEscort, placeTraveler, setOutWithEscort } from "./requests/escorts";
@@ -282,6 +283,7 @@ export class Ways {
 		if (trip.escort !== undefined) restoreEscort(game, trip.escort);
 		restoreAllies(game, trip.allies ?? []);
 		game.lastBeaten = trip.lastBeaten ?? null;
+		game.lucky = trip.lucky ?? [];
 		game.refused =
 			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
 		this.settle();
@@ -315,6 +317,7 @@ export class Ways {
 		game.place = "floor";
 		this.#leaveTown();
 		game.floor = floor;
+		settleLuck(game);
 		if (isLeaving) {
 			this.#setOut(mana);
 			joinCompanions(game);

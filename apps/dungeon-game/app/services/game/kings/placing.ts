@@ -18,7 +18,7 @@ import { freeFloor, takenOn } from "../economy/taken";
 import { createFoe } from "../foes/create";
 import { habitatOf } from "../foes/parties";
 import { findEquipment } from "../loot";
-import { takenIn } from "../named/having";
+import { chanceIn } from "../luck";
 import { leaveGems, leaveItem } from "../pack";
 import { findSpot, hasSpots, maskOf, SAFE_GROUND } from "../world/groups";
 import { hasBoss, isCity, isThreshold, stratumOf } from "../world/strata";
@@ -106,7 +106,7 @@ export function noteKing(game: Game, foe: Foe): void {
 	if (!isKing(foe.species) || foe.rival !== undefined) return;
 	let { floor, progress, seed } = game;
 	let { gems, least, luck } = TRIBUTE;
-	let making = { level: floor, luck, least, isNew: true, taken: takenIn(game) };
+	let making = { level: floor, luck, least, isNew: true, ...chanceIn(game) };
 	leaveItem(game, findEquipment(seed, progress, making), foe);
 	leaveGems(game, gems, foe);
 	progress.opened.push(visitOf(floor));

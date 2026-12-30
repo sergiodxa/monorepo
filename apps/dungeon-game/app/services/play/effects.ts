@@ -253,6 +253,11 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		bits: { count: 18, paints: [...SPARK, "#ffc648"], speed: 60, weight: -60 },
 		ring: "#ffd35a",
 	},
+	lucky: {
+		bits: { count: 20, paints: ["#fff6c0", "#ffd35a", "#8ef07c"], speed: 55, weight: -70 },
+		ring: "#ffe48a",
+		great: { hasRays: true, reach: 26 },
+	},
 	horde: { tremor: 1.4 },
 	"horde-gone": NAMED,
 	"king-gone": NAMED,

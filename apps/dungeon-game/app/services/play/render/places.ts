@@ -452,7 +452,7 @@ function dwellersOf(brush: Brush, scene: Scene, room: Room, picture: WorldPictur
  * the way to the dungeon are part of their buildings, the memorial of its wall, and the last stairs are behind the great door.
  */
 function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: WorldPicture): void {
-	let { artwork, game, time } = scene;
+	let { artwork, game } = scene;
 	let { items } = artwork;
 	let ways = world?.stratum.ways;
 	let stage = stageOf(game.room);
@@ -464,7 +464,7 @@ function drawFixture(brush: Brush, scene: Scene, fixture: Fixture, world?: World
 	if (kind === "bed" && stageOf(game.room) !== "room") return;
 	if (kind === "chest" && game.place === "home") return;
 	if (kind === "bag" || kind === "chest" || kind === "loot") {
-		drawLoot(brush, artwork, fixture, time);
+		drawLoot(brush, scene, fixture);
 		return;
 	}
 	let picture = {

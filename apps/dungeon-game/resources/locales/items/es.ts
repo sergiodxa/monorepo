@@ -87,6 +87,7 @@ export default {
 		area: "Permanencia",
 		stamina: "Energía",
 		mana: "Maná",
+		luck: "Suerte",
 	},
 	/** What the effects of a piece go with, before their names. */
 	rules: {
@@ -95,6 +96,7 @@ export default {
 		own: "En sus propios golpes: {$effects}.",
 		answers: "A quien te pega de cerca: {$effects}.",
 		all: "En cada ataque: {$effects}.",
+		luck: "{$luck}: mejores hallazgos.",
 	},
 	about: {
 		burn: "Prende fuego a los enemigos.",
@@ -110,6 +112,7 @@ export default {
 		area: "Deja algo en el piso.",
 		stamina: "Te da energía.",
 		mana: "Te da maná.",
+		luck: "Podés encontrar piezas mejores.",
 	},
 	uniques: {
 		gram: "Gram",

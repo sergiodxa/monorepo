@@ -338,6 +338,7 @@ export function describeTrip(
 		memory,
 		floors,
 		...(game.lastBeaten === null ? {} : { lastBeaten: game.lastBeaten }),
+		...(game.lucky.length > 0 ? { lucky: [...game.lucky] } : {}),
 		...(game.allies.some(({ mate }) => mate === null) ? { allies: describeAllies(game) } : {}),
 		...(companionsOf(game).length > 0 ? { companions: describeCompanions(game) } : {}),
 		...describeEscort(game),

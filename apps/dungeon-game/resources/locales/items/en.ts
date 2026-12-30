@@ -86,6 +86,7 @@ export default {
 		area: "Lingering",
 		stamina: "Stamina",
 		mana: "Mana",
+		luck: "Luck",
 	},
 	/** What the effects of a piece go with, before their names. */
 	rules: {
@@ -94,6 +95,7 @@ export default {
 		own: "On its own hits: {$effects}.",
 		answers: "On whoever hits you up close: {$effects}.",
 		all: "On every attack: {$effects}.",
+		luck: "{$luck}: better finds.",
 	},
 	about: {
 		burn: "Sets foes on fire.",
@@ -109,6 +111,7 @@ export default {
 		area: "Leaves something behind on the floor.",
 		stamina: "Gives you stamina.",
 		mana: "Gives you mana.",
+		luck: "You can find better pieces.",
 	},
 	uniques: {
 		gram: "Gram",

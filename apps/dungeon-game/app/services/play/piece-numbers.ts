@@ -40,6 +40,7 @@ export function propertyText(t: I18n["t"], property: Property): string {
 		case "explode":
 		case "push":
 		case "pierce":
+		case "luck":
 			return t("cheats.forge.share", { name, count: Math.round(amount * 100) });
 		case "stamina":
 		case "mana":
@@ -66,7 +67,7 @@ export function sheetOfMade(t: I18n["t"], gear: Gear, piece: Equipment): ItemShe
 	return {
 		...sheet,
 		facts: `${strengthText(t, piece)} ${sheet.facts}`.trim(),
-		properties: propertiesOf(t, piece, (property) => propertyText(t, property)),
+		properties: propertiesOf(t, piece, { say: (property) => propertyText(t, property) }),
 		condition: null,
 		better: "",
 		worse: "",

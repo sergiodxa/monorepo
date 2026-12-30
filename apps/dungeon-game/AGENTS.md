@@ -83,6 +83,9 @@ ones say how the game does it today, which playtesting may still change.
 - A piece with a name is its id at the end of `UNIQUES` (`types.ts`), its line in `UNIQUE_PIECES`, its power in `NAMED` (`named/powers.ts`, numbers in
   `UNIQUE`), its name, its text and a wiki page in both languages, its icon in `PIECE_ICONS` and what it looks like held (`art/pieces/held.ts`) or worn
   (`art/attire/`). A power is data: a new kind of effect is a field that `named.ts` or `feats.ts` runs, a price goes in `purse.ts`, and what stays on the floor in `workings.ts`.
+- The character's luck is `luck.ts`: whatever makes a piece they find spreads `chanceIn(game)` into its `Making`, and what must not depend on luck (shops,
+  artisans, trophies, sets, gifts) leaves `fortune` out. It reads the same draw again, so a seed gives a better rarity or the very same piece. `powersFor` has the
+  effects of a fight and `effectsFor` adds luck to them. `bun app/test/luck.ts` measures how many legendary and mythic pieces come out.
 - A set is its name and its jewel in `app/services/game/sets/kinds.ts`, what it does whole in `SET_POWERS` (a power like those of `named/`, its numbers in
   `sets/balance.ts`), who leaves it in `sets/drops.ts`, how it looks worn in `art/attire/`, its jewel in `art/pieces/jewels.ts` and its names and text in
   `resources/locales/sets/`. A set works only whole and nothing stands in for a piece; `isLone` tells the pieces with a name that belong to none.

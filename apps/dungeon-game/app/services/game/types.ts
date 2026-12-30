@@ -668,6 +668,7 @@ export const EFFECTS = [
 	"area",
 	"stamina",
 	"mana",
+	"luck",
 ] as const;
 
 /** One of the shared effects. */
@@ -857,6 +858,8 @@ interface Made {
 	unique: UniqueId | null;
 	/** Whether it was given for free, so nobody buys it. */
 	isGift?: boolean;
+	/** Whether luck made it of a better rarity, which shows until the character picks it up. */
+	isLucky?: boolean;
 	/** What it was before its first gem, which is all anybody pays for; missing until then. */
 	before?: { rarity: Rarity; level: number };
 }
@@ -1236,6 +1239,8 @@ export interface GameEvent extends Vector {
 		| "veteran-beaten"
 		| "noticed"
 		| "looted"
+		/** A piece that luck made better has just fallen. */
+		| "lucky"
 		| "full"
 		| "unlocked"
 		| "drawn"

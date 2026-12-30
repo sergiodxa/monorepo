@@ -7,6 +7,17 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, luck
+
+**New**
+
+- You have luck, which helps you find pieces of a better [[Rarity]]. It grows with your [[Levels|level]].
+- Any piece you find can have luck too, in the place of another property. It counts while you wear it from the moment you arrive on a floor. See [[Properties]].
+- [[Gems]] can offer luck when you improve a piece.
+- A piece that luck made better shines on the floor with golden rays.
+
+The pieces you already have stay as they are.
+
 ## 29 December 2026, several elementals
 
 **Changed**

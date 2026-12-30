@@ -63,6 +63,8 @@ export interface Making {
 	level: number;
 	/** Multiplies the chance of each rarity above the one before it. */
 	luck?: number;
+	/** The luck of the character, a share added to the one of what leaves the piece. */
+	fortune?: number;
 	/** The kind of piece, or any. */
 	shape?: Shape;
 	/** The worst rarity it can have. */
@@ -94,8 +96,8 @@ const STRIKES = [
 /** The effects armor and shields give back to whoever hits them, and the breath they return. */
 const GUARDS = ["burn", "poison", "slow", "stun", "push", "stamina", "mana"] as const;
 
-/** The effects a piece can have. */
-export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
+/** The effects a piece can have that do something in a fight, which are the ones an artisan can work into it. */
+export function powersFor(shape: Shape): ReadonlyArray<EffectId> {
 	if (shape.type === "accessory") return GUARDS;
 	if (shape.type === "focus") return STRIKES;
 	if (shape.type !== "weapon") return GUARDS;
@@ -104,10 +106,15 @@ export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
 		: STRIKES;
 }
 
-/** Picks one of some options, each as likely as its weight. */
-function weighted<T>(random: SeededRandom, options: ReadonlyArray<readonly [T, number]>): T {
+/** The effects a piece can have: the ones of its kind, and luck, which any can. */
+export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
+	return [...powersFor(shape), "luck"];
+}
+
+/** The one of some options a draw from 0 to 1 falls on, each as likely as its weight. */
+function weighted<T>(draw: number, options: ReadonlyArray<readonly [T, number]>): T {
 	let total = options.reduce((sum, [, weight]) => sum + weight, 0);
-	let left = random.next() * total;
+	let left = draw * total;
 	for (let [option, weight] of options) {
 		left -= weight;
 		if (left < 0) return option;
@@ -139,7 +146,7 @@ export function rollShape(
 	random: SeededRandom,
 	types: Readonly<Record<Shape["type"], number>> = LOOT.types,
 ): Shape {
-	let type = weighted(random, Object.entries(types) as [Shape["type"], number][]);
+	let type = weighted(random.next(), Object.entries(types) as [Shape["type"], number][]);
 	switch (type) {
 		case "weapon":
 			return { type, weapon: pickWeapon(random) };
@@ -170,12 +177,13 @@ const HEIRS: ReadonlySet<Rarity> = new Set<Rarity>(["rare", "epic"]);
  * what fades goes to rare and epic. A piece that can be neither leaves it to the best rarity it can have.
  */
 export function rarityWeights({
+	fortune = 0,
 	least = "common",
 	level,
 	luck = 1,
 	most = "mythic",
 }: Making): [Rarity, number][] {
-	let step = luck * (1 + (level - 1) * LOOT.luckier);
+	let step = luck * (1 + fortune) * (1 + (level - 1) * LOOT.luckier);
 	let known = RARITIES.slice(RARITIES.indexOf(least), RARITIES.indexOf(most) + 1).filter(
 		(rarity) => level >= LOOT.named || (rarity !== "legendary" && rarity !== "mythic"),
 	);
@@ -216,6 +224,16 @@ export function materialWeights(
 	});
 }
 
+/**
+ * Takes an effect out of those a piece can still have. Luck takes an equal part of what each of the others
+ * had, so a seed leaves the same properties it did without it, but for the few that turn into it.
+ */
+function drawEffect(random: SeededRandom, left: EffectId[], canBeLuck: boolean): EffectId {
+	let place = random.next() * left.length;
+	if (canBeLuck && place % 1 >= left.length / (left.length + 1)) return "luck";
+	return left.splice(Math.floor(place), 1)[0]!;
+}
+
 /** Different properties of a piece, each with the amount its level gives. */
 function rollProperties(
 	random: SeededRandom,
@@ -223,16 +241,19 @@ function rollProperties(
 	making: Making,
 	shape: Shape,
 ): Property[] {
-	let left = [...effectsFor(shape)];
+	let left = [...powersFor(shape)];
+	let hasLuck = false;
 	return Array.from({ length: Math.min(count, left.length) }, () => {
-		let [effect] = left.splice(random.int(0, left.length - 1), 1) as [EffectId];
-		return propertyAt(effect, making.level, isCounted(effect) ? 1 : rollLuck(random));
+		let effect = drawEffect(random, left, !hasLuck);
+		hasLuck ||= effect === "luck";
+		let isWhole = effect === "bounce" || effect === "multiply";
+		return propertyAt(effect, making.level, isWhole ? 1 : rollLuck(random));
 	});
 }
 
-/** Whether an effect counts whole things, so it is the same for every floor. */
-function isCounted(effect: EffectId): boolean {
-	return effect === "bounce" || effect === "multiply";
+/** Whether there is as much of an effect in a piece of any floor: the ones that count whole things, and luck. */
+export function isCounted(effect: EffectId): boolean {
+	return effect === "bounce" || effect === "multiply" || effect === "luck";
 }
 
 /** How much of a property luck gives, around what its floor does. */
@@ -278,22 +299,43 @@ function namesLeft(rarity: Rarity, { shape, taken }: Pick<Making, "shape" | "tak
 	});
 }
 
+/** Whether every piece of a rarity has a name. */
+function isNamed(rarity: Rarity): boolean {
+	return rarity === "legendary" || rarity === "mythic";
+}
+
+/** The rarity a draw from 0 to 1 falls on, which is epic when every name of a better one is taken. */
+function rarityFor(draw: number, making: Making): Rarity {
+	let rarity = weighted(draw, rarityWeights(making));
+	return isNamed(rarity) && namesLeft(rarity, making).length === 0 ? "epic" : rarity;
+}
+
 /** A name for a piece of a rarity, or null when it has none or every one is taken. */
 function rollUnique(random: SeededRandom, rarity: Rarity, making: Making): UniqueId | null {
-	if (rarity !== "legendary" && rarity !== "mythic") return null;
+	if (!isNamed(rarity)) return null;
 	let names = namesLeft(rarity, making);
 	return names.length === 0 ? null : random.pick(names);
 }
 
-/** Makes a piece of equipment. The same stream of luck always makes the same one. */
+/**
+ * Makes a piece of equipment. The same stream always makes the same one, and the character's luck reads the
+ * same draw again: it can only make the rarity better, and leaves any other piece as it was.
+ */
 export function makeEquipment(random: SeededRandom, id: string, making: Making): Equipment {
-	let rarity = weighted(random, rarityWeights(making));
+	let draw = random.next();
+	let plain = rarityFor(draw, { ...making, fortune: 0 });
+	let rarity = plain;
+	if ((making.fortune ?? 0) > 0) {
+		let lucky = rarityFor(draw, making);
+		if (RARITIES.indexOf(lucky) > RARITIES.indexOf(plain)) rarity = lucky;
+	}
 	let unique = rollUnique(random, rarity, making);
-	let isNamed = rarity === "legendary" || rarity === "mythic";
-	if (isNamed && unique === null) rarity = "epic";
 	let shape: Shape = unique === null ? (making.shape ?? rollShape(random)) : UNIQUE_PIECES[unique];
-	if (shape.type === "accessory" && rarity === "common") rarity = "uncommon";
-	return finish(random, id, making, { rarity, shape, unique });
+	let least: Rarity = shape.type === "accessory" ? "uncommon" : "common";
+	if (rarity === "common") rarity = least;
+	let isLucky = rarity !== plain && rarity !== least;
+	let piece = finish(random, id, making, { rarity, shape, unique });
+	return isLucky ? { ...piece, isLucky } : piece;
 }
 
 /** Gives a piece already decided its properties, its material and how worn it is. */
@@ -309,7 +351,7 @@ function finish(
 	if (shape.type === "accessory") return { ...made, type: "accessory", shape: shape.shape };
 	let worn = making.isNew ? 1 : random.int(FOUND.from * 100, FOUND.to * 100) / 100;
 	let condition = isLasting({ rarity }) ? 1 : worn;
-	let found = weighted(random, materialWeights(materialsFor(shape), making.level));
+	let found = weighted(random.next(), materialWeights(materialsFor(shape), making.level));
 	let material = making.material ?? found;
 	if (shape.type === "weapon") {
 		return { ...made, type: "weapon", weapon: shape.weapon, material, condition };
@@ -511,7 +553,7 @@ export function spoilsOf(
 	seed: number,
 	progress: Progress,
 	foe: Foe,
-	{ level, taken }: Pick<Making, "level" | "taken">,
+	{ fortune, level, taken }: Pick<Making, "fortune" | "level" | "taken">,
 ): Item[] {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`spoils-${number}`);
@@ -522,7 +564,7 @@ export function spoilsOf(
 	let items: Item[] = part !== undefined && hasPart ? [createPart(part)] : [];
 	if (arms === undefined || !hasArms) return items;
 	let luck = (foe.strong ? DROPS.luck.strong : 1) * (foe.rare ? DROPS.luck.rare : 1);
-	let making = { level, luck, shape: random.pick(arms), taken };
+	let making = { level, luck, fortune, shape: random.pick(arms), taken };
 	return [...items, makeEquipment(random, `found-${number}`, making)];
 }
 
@@ -530,14 +572,14 @@ export function spoilsOf(
 export function openChest(
 	seed: number,
 	progress: Progress,
-	{ level, taken }: Pick<Making, "level" | "taken">,
+	{ fortune, level, taken }: Pick<Making, "fortune" | "level" | "taken">,
 ): { item: Item | null; coins: number } {
 	let number = ++progress.made;
 	let random = createRandom(seed).derive(`chest-${number}`);
 	let { coins, equipment } = DROPS.chest;
 	let found = random.int(coins.from, coins.to) * (1 + (level - 1) * coins.floor);
 	if (!random.bool(equipment)) return { item: null, coins: Math.round(found * coins.without) };
-	let making = { level, luck: DROPS.luck.chest, taken };
+	let making = { level, luck: DROPS.luck.chest, fortune, taken };
 	return { item: makeEquipment(random, `found-${number}`, making), coins: Math.round(found) };
 }
 

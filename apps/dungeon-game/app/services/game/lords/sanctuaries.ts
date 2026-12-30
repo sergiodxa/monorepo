@@ -18,7 +18,7 @@ import type { RoomKind, RoomWorld, WorldRoom } from "../world/types";
 
 import { teachesNew } from "../grimoires";
 import { findEquipment } from "../loot";
-import { takenIn } from "../named/having";
+import { chanceIn } from "../luck";
 import { leaveGems, leaveItem } from "../pack";
 import {
 	buildTiles,
@@ -203,7 +203,7 @@ export function noteLord(game: Game, foe: Foe): void {
 		else leaveGems(game, KNOWN.gems, foe);
 	}
 	let { gems, least, luck } = OFFERING;
-	let making = { level: floor, luck, least, isNew: true, taken: takenIn(game) };
+	let making = { level: floor, luck, least, isNew: true, ...chanceIn(game) };
 	leaveItem(game, findEquipment(seed, progress, making), foe);
 	leaveGems(game, gems, foe);
 	let others = lords.filter((one) => one.floor !== floor);

@@ -14,7 +14,7 @@ import { hasName } from "../foes/state";
 import { isWanderer } from "../foes/wanderers";
 import { missionRooms } from "../growing";
 import { findEquipment } from "../loot";
-import { takenIn } from "../named/having";
+import { chanceIn } from "../luck";
 import { leaveGems, leaveItem } from "../pack";
 import { empower } from "../rivals/power";
 import { roomFor, spotFor } from "../rivals/rivals";
@@ -85,7 +85,7 @@ export function noteVeteran(game: Game, foe: Foe): void {
 	let { floor, progress, seed } = game;
 	progress.veterans.gone.push(veteran.floor);
 	let { gems, least, luck } = VETERANS;
-	let making = { level: floor, luck, least, isNew: true, taken: takenIn(game) };
+	let making = { level: floor, luck, least, isNew: true, ...chanceIn(game) };
 	leaveItem(game, findEquipment(seed, progress, making), foe);
 	leaveGems(game, gems, foe);
 	game.emit("veteran-beaten", foe, { veteran });

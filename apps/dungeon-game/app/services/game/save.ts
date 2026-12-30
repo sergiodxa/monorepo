@@ -74,6 +74,7 @@ const MADE = {
 	properties: s.array(s.object({ effect: s.enum_(EFFECTS), amount: s.number() })),
 	unique: s.nullable(s.enum_(UNIQUES)),
 	isGift: s.optional(s.boolean()),
+	isLucky: s.optional(s.boolean()),
 	before: s.optional(s.object({ rarity: s.enum_(RARITIES), level: s.number() })),
 };
 

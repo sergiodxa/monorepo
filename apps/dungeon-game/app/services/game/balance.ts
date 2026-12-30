@@ -498,7 +498,7 @@ export const RARITY: Readonly<
  * How much of each effect a property made for floor 1 has: seconds for burn, poison, stun and area; the
  * share of a hit that reaches those around for explode; the share of speed lost for slow; the extra push,
  * as a share; the share of armor ignored for pierce; how many more for bounce and multiply; radians per
- * second for chase; and points for stamina and mana.
+ * second for chase; points for stamina and mana; and the share luck adds, the same for every floor.
  */
 export const EFFECT_AMOUNTS: Readonly<Record<EffectId, number>> = {
 	burn: 1.5,
@@ -514,7 +514,14 @@ export const EFFECT_AMOUNTS: Readonly<Record<EffectId, number>> = {
 	area: 2,
 	stamina: 3,
 	mana: 2,
+	luck: 0.04,
 };
+
+/**
+ * The luck a character has by themselves, as a share of the luck of whatever leaves a piece: what each level
+ * is worth, and the most it gets to.
+ */
+export const LUCK = { level: 0.02, most: 0.15 } as const;
 
 /**
  * How equipment is found: how often each type is, how much likelier each floor makes a better rarity, the

@@ -287,6 +287,7 @@ function amountOf(effect: EffectId, { language, words }: Writing): string {
 		case "explode":
 		case "push":
 		case "pierce":
+		case "luck":
 			return `${written(amount * 100, language)}%`;
 		case "stamina":
 		case "mana":
@@ -307,6 +308,10 @@ function wearersOf(effect: EffectId, { words }: Writing): string {
 export function propertiesTable(writing: Writing): string {
 	let { columns } = writing.words.wiki;
 	let { about, effects, parts } = writing.words.game.items;
+	let partFor = (effect: EffectId): string => {
+		let part = EFFECT_PARTS[effect];
+		return part === null ? "—" : parts[part];
+	};
 	return markdownTable(
 		[columns.property, columns.does, columns.amount, columns.found, columns.part],
 		EFFECTS.map((effect) => [
@@ -314,7 +319,7 @@ export function propertiesTable(writing: Writing): string {
 			about[effect],
 			amountOf(effect, writing),
 			wearersOf(effect, writing),
-			parts[EFFECT_PARTS[effect]],
+			partFor(effect),
 		]),
 	);
 }

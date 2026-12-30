@@ -275,7 +275,8 @@ export function propertiesOnAnswer(gear: Gear, { hasShield = true } = {}): Prope
 	return SLOTS.flatMap((slot) => {
 		let piece = gear[slot];
 		if (piece === null || ruleOf(piece) !== "answers") return [];
-		return hasShield || piece.type !== "shield" ? piece.properties : [];
+		if (!hasShield && piece.type === "shield") return [];
+		return piece.properties.filter(({ effect }) => effect !== "luck");
 	});
 }
 

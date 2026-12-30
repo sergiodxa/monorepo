@@ -16,7 +16,7 @@ import type { EffectId, Equipment, Item, Progress, Property, Rarity } from "./ty
 import { GEMS, RARITY } from "./balance";
 import { findItem, takeItem } from "./inventory";
 import { isEquipment } from "./items";
-import { effectsFor, movedTo, propertyAt, rollLuck } from "./loot";
+import { movedTo, powersFor, propertyAt, rollLuck } from "./loot";
 
 /** The rarity each one becomes with gems. The rest are as far as gems take a piece. */
 const NEXT: Readonly<Partial<Record<Rarity, keyof typeof GEMS.cost>>> = {
@@ -82,10 +82,12 @@ export function improvementOf(
 	let random = createRandom(seed).derive(`gem-${item.id}-${next}`);
 	let has = new Set<EffectId>(item.properties.map(({ effect }) => effect));
 	let offered = random
-		.shuffle(effectsFor(item))
+		.shuffle(powersFor(item))
 		.map((effect) => ({ effect, luck: rollLuck(random) }))
 		.filter(({ effect }) => !has.has(effect))
 		.map(({ effect, luck }) => propertyAt(effect, level, luck));
+	let place = random.int(0, offered.length);
+	if (!has.has("luck")) offered.splice(place, 0, propertyAt("luck", level, 1));
 	let missing = Math.max(0, RARITY[next].properties.from - item.properties.length - 1);
 	return {
 		rarity: next,

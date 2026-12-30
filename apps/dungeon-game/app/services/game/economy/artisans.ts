@@ -15,7 +15,7 @@ import type { EffectId, Equipment, PartKind, Property, Rarity } from "../types";
 
 import { EFFECT_AMOUNTS, LEVEL_POWER, RARITY } from "../balance";
 import { listPrice, materialsOf } from "../items";
-import { effectsFor } from "../loot";
+import { isCounted, powersFor } from "../loot";
 
 import type { Account, ArtisanId, CommissionRequest, EconomyProgress, Outcome } from "./state";
 
@@ -87,6 +87,7 @@ export function partsNeeded({ chosen, piece, properties }: CommissionRequest): P
 	let parts: Parts = { [own]: PARTS_NEEDED.base + open * PARTS_NEEDED.open };
 	for (let effect of chosen) {
 		let part = EFFECT_PARTS[effect];
+		if (part === null) continue;
 		parts[part] = (parts[part] ?? 0) + PARTS_NEEDED.chosen;
 	}
 	return parts;
@@ -105,7 +106,7 @@ function objection(
 	let { chosen, level, material, piece, properties } = request;
 	let least = piece.type === "accessory" ? 1 : 0;
 	let mastery = masteryOf(economy, artisanFor(piece));
-	let effects = effectsFor(piece);
+	let effects = powersFor(piece);
 	let isPlain = Number.isInteger(properties) && new Set(chosen).size === chosen.length;
 	if (!isPlain || properties < least || chosen.length > Math.min(COMMISSION.chosen, properties)) {
 		return "nothing";
@@ -151,8 +152,7 @@ export function commission<A extends Account>(
 
 /** A property an artisan gives a piece, a little better than what is found for the same floor. */
 function workInto(effect: EffectId, level: number, share: number): Property {
-	if (effect === "bounce" || effect === "multiply")
-		return { effect, amount: EFFECT_AMOUNTS[effect] };
+	if (isCounted(effect)) return { effect, amount: EFFECT_AMOUNTS[effect] };
 	let amount = EFFECT_AMOUNTS[effect] * (1 + (level - 1) * LEVEL_POWER) * share;
 	return { effect, amount: Math.round(amount * 100) / 100 };
 }
@@ -161,7 +161,7 @@ function workInto(effect: EffectId, level: number, share: number): Property {
 export function makeOrder(seed: number, id: string, request: CommissionRequest): Equipment {
 	let random = createRandom(seed).derive(`commission-${id}`);
 	let { chosen, level, piece, properties } = request;
-	let others = random.shuffle(effectsFor(piece).filter((effect) => !chosen.includes(effect)));
+	let others = random.shuffle(powersFor(piece).filter((effect) => !chosen.includes(effect)));
 	let effects = [...chosen, ...others].slice(0, properties);
 	let { from, to } = WORKMANSHIP;
 	return pieceOf(

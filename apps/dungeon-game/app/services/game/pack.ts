@@ -20,10 +20,10 @@ import { keyOf } from "./floors";
 import { grimoireIn, noteChest } from "./grimoires";
 import { tell } from "./growing";
 import { hasRoomFor, putItem } from "./inventory";
-import { createGems } from "./items";
+import { createGems, isEquipment } from "./items";
 import { noteSpell } from "./library";
 import { hasGem, openChest } from "./loot";
-import { takenIn } from "./named/having";
+import { chanceIn } from "./luck";
 import { REACH } from "./reach";
 import { rememberFoe } from "./rivals/rivals";
 
@@ -34,6 +34,7 @@ const SETTLES = 0.3;
 export function leaveItem(game: Game, item: Item, { x, y }: Vector): Loot {
 	let loot: Loot = { kind: "loot", x, y, item };
 	game.room.fixtures.push(loot);
+	if (isEquipment(item) && item.isLucky === true) game.emit("lucky", loot, { item });
 	return loot;
 }
 
@@ -131,6 +132,7 @@ export function gather(game: Game, lying: Lying, { isSilent = false } = {}): boo
 	let { room } = game;
 	if (!fitsInBag(game, lying)) return false;
 	if (isItem(lying)) {
+		if (isEquipment(lying.item)) delete lying.item.isLucky;
 		putItem(game.progress, "bag", lying.item);
 		room.fixtures = room.fixtures.filter((other) => other !== lying);
 		if (!isSilent) game.emit("looted", lying, { item: lying.item });
@@ -166,7 +168,7 @@ export function collect(game: Game): void {
 /** Opens a chest, once a day: its coins go in the bag, and the rest at the character's feet. */
 export function unlock(game: Game, chest: Fixture): void {
 	let { floor, progress } = game;
-	let { coins, item } = openChest(game.seed, progress, { level: floor, taken: takenIn(game) });
+	let { coins, item } = openChest(game.seed, progress, { level: floor, ...chanceIn(game) });
 	let gems = hasGem(game.seed, progress) ? 1 : 0;
 	let book = grimoireIn(game.seed, progress, floor);
 	noteChest(progress.magic, book);

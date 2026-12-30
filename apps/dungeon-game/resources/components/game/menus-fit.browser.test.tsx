@@ -15,15 +15,17 @@ import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
-import type { Progress } from "~/app/services/game/types";
+import type { EffectId, Equipment, Progress } from "~/app/services/game/types";
 import type { FloorMap } from "~/app/services/play/floor-map";
 import type { Play } from "~/app/services/play/play";
 
 import { SPELL_LEVEL } from "~/app/services/game/cheats/balance";
+import { piecesByGroup } from "~/app/services/game/cheats/forge";
 import { noCheats } from "~/app/services/game/cheats/state";
+import { makeOrder } from "~/app/services/game/economy/artisans";
 import { newProgress } from "~/app/services/game/engine";
 import { createGems } from "~/app/services/game/items";
-import { makeSetPiece } from "~/app/services/game/loot";
+import { makeSetPiece, materialsFor, powersFor } from "~/app/services/game/loot";
 import { noMagic } from "~/app/services/game/magic/progress";
 import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { piecesOf, SETS } from "~/app/services/game/sets/kinds";
@@ -207,6 +209,54 @@ describe.each([
 		}
 		expect(cut).toEqual([]);
 	});
+});
+
+describe.each([
+	["a laptop", 1440, 789, false],
+	["an iPad", 1180, 820, true],
+	["an iPhone held sideways", 844, 390, true],
+	["an iPhone", 390, 844, true],
+] as const)("a piece with luck on %s", (_, width, height, isTouch) => {
+	test.each(["en", "es"] as const)(
+		"takes no more lines of the foot in %s than one with the longest properties",
+		async (locale) => {
+			await page.viewport(width, height);
+			let t = translatorFor(locale);
+			let lengthOf = (effect: EffectId) => t(`items.effects.${effect}`).length;
+			let cutWith = async (piece: Equipment) => {
+				let progress = readyProgress();
+				progress.bag.items = [piece];
+				let menu = (
+					<InventoryMenu
+						id="bag"
+						t={t}
+						progress={progress}
+						shards={0}
+						pictures={null}
+						paint={null}
+					/>
+				);
+				await mount(menu, isTouch);
+				return Math.max(0, ...cutFeet().map((line) => Number(line.split(": ").at(-1))));
+			};
+			for (let shape of Object.values(piecesByGroup()).flat()) {
+				let [longest, ...others] = [...powersFor(shape)].sort(
+					(one, other) => lengthOf(other) - lengthOf(one),
+				);
+				let make = (chosen: EffectId[]) =>
+					makeOrder(1, "piece", {
+						piece: shape,
+						material: materialsFor(shape)[0] ?? null,
+						level: 45,
+						properties: chosen.length,
+						chosen,
+					});
+				let without = await cutWith(make([longest!, ...others.slice(0, 4)]));
+				let withLuck = await cutWith(make([...others.slice(0, 4), "luck"]));
+				expect(withLuck, JSON.stringify(shape)).toBeLessThanOrEqual(without);
+			}
+		},
+	);
 });
 
 describe.each([

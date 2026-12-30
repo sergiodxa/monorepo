@@ -121,6 +121,8 @@ export interface SavedTrip extends Vector {
 	escort?: SavedCompanion<Traveler> | undefined;
 	/** The last foe beaten that a spell can raise; missing when there is none, and in an older save. */
 	lastBeaten?: FoeSpecies | undefined;
+	/** The lucky pieces worn since the character came to the floor; missing without any, and in an older save. */
+	lucky?: ReadonlyArray<string> | undefined;
 }
 
 /** A number that counts something, from 0 up. */
@@ -260,5 +262,6 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		companions: s.optional(s.array(COMPANION)),
 		escort: s.optional(ESCORT),
 		lastBeaten: s.optional(s.enum_(SPECIES)),
+		lucky: s.optional(s.array(s.string())),
 	});
 }

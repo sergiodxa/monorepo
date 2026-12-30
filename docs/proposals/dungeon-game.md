@@ -2007,6 +2007,9 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 - Each one comes out once in a playthrough: while the character has it, luck never makes another.
 - Mythic pieces cannot be sold. No shop, bank or trade-in takes one, and the counter says why.
 - A legendary piece can come out again once it was sold or broke for good.
+- **Luck** makes a better rarity more likely in what the character finds, and never gives more pieces, coins
+  or crystals. It is not a sixth attribute: the character's own rises with their level and no menu shows it.
+  Any piece can have it as a property, in the place of another one, and no piece is special for having it.
 
 **Proposed**
 
@@ -2035,6 +2038,16 @@ the outside comes to the town: travelers, caravans and letters with requests tha
 | Common pieces    | 15         | 60            |
 | Uncommon pieces  | 45         | 110           |
 
+- The character's own luck is 2% for each level, up to 15%. Each lucky piece worn adds 4%, the same on every
+  floor, so six add 24%. The sum multiplies the luck of whatever leaves the piece.
+- A lucky piece counts while it has been worn since the character arrived on the floor, so nobody changes
+  clothes before each chest. A trip that is saved and resumed goes on with the same ones.
+- Luck changes chests, foes, champions, bosses, wanderers and fallen adventurers. Trophies, sets, the first
+  gift of the guardian, what Tiamat and Noa give, the shops and the artisans do without it.
+- Gems can offer luck. Artisans cannot work it in: six pieces ordered with luck would make it a purchase.
+- A piece that luck made better falls with golden rays and a burst of light, whether or not it is legendary.
+- In one descent to floor 89, simulated, the character finds 5 mythic pieces without luck, 6 with their own
+  and 10 with six lucky pieces on, out of 25. Six lucky pieces cost about twice the wounds in a fight.
 - Orichalcum grows faster with every floor. It passes steel before floor 60 and is about 7 of every 10
   pieces on floor 100. It is light, so light armor is about as common on every floor.
 - What common and uncommon pieces leave goes to rare and epic ones, never to legendary or mythic.

@@ -37,6 +37,7 @@ import { drawLight } from "./brush";
 import { scaleOf } from "./creatures";
 import { gloomOf } from "./gloom";
 import { sealLightsOf } from "./lair";
+import { isLucky } from "./loot";
 import { insideOf, LANTERN_TURN, roomsInside } from "./places";
 import { circleGlowOf } from "./sanctuaries";
 import { MARGIN } from "./scene";
@@ -65,6 +66,9 @@ const LANTERN = 0.45;
 
 /** How large the light of a lit seal is, as a share of a campfire's. */
 const SEAL = 0.3;
+
+/** How large the light of a piece that luck made better is, as a share of a campfire's, and how strong its gold. */
+const LUCKY = { light: 0.5, gold: 0.5 } as const;
 
 /** How large the light of a foe on fire is, as a share of a campfire's, and the seconds it fades in. */
 export const BURN = { light: 0.5, fades: 0.6 } as const;
@@ -434,6 +438,11 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		if (kind === "embers") {
 			kindled("crystal", [lights.embers, lights.embersGlow], { x, y: y - 4 });
 		}
+	}
+	for (let fixture of room.fixtures.filter(isLucky)) {
+		let at = { x: origin.x + fixture.x, y: origin.y + fixture.y - 6 };
+		open(lights.fire, at, LUCKY.light);
+		glows.push({ glow: lights.fireGlow, at, size: LUCKY.light, strength: LUCKY.gold });
 	}
 	for (let { x, y } of game.people) {
 		let at = { x: origin.x + x, y: origin.y + y - 10 };

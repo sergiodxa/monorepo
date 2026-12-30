@@ -113,6 +113,7 @@ import { hasCrystal, isComing } from "./hordes/horde";
 import { armorOf, focusOf, wearsDown } from "./items";
 import { isKing } from "./kings/kinds";
 import { spoilsOf } from "./loot";
+import { chanceIn } from "./luck";
 import { isEnchanted } from "./magic/boons";
 import {
 	frenziedHit,
@@ -128,7 +129,6 @@ import { hearBlow } from "./magic/branches/sound/ringing";
 import { shareFate } from "./magic/branches/threads/fight";
 import { noteRally, noteRoused, rallyAt, rousedHit, steadied } from "./magic/branches/war/fight";
 import { isCounter } from "./named/feats";
-import { takenIn } from "./named/having";
 import { takeColor } from "./named/heads";
 import {
 	alternates,
@@ -1065,7 +1065,7 @@ function leaveSpoils(game: Game, foe: Foe): void {
 	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
 	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
 	if (foe.isSpawned === true) return;
-	let making = { level: game.floor, taken: takenIn(game) };
+	let making = { level: game.floor, ...chanceIn(game) };
 	for (let item of spoilsOf(game.seed, game.progress, foe, making)) leaveItem(game, item, foe);
 }
 

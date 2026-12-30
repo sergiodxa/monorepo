@@ -15,7 +15,7 @@ import { createGems, createPart } from "~/app/services/game/items";
 import { readyProgress } from "~/app/test/game";
 import { pieceNamed } from "~/app/test/named";
 
-import { changesOf, noteOf, priceWords, sheetOf } from "./item-words";
+import { changesOf, noteOf, priceWords, propertiesOf, sheetOf } from "./item-words";
 import { translatorFor } from "./language";
 
 const t = translatorFor("en");
@@ -129,4 +129,16 @@ test("the helm of Fafnir tells its own power and that of its set", () => {
 	expect(noteOf(t, sheetOf(t, startingGear(), pieceNamed("typhon-body")))).toContain(
 		t("sets.gives.typhon"),
 	);
+});
+
+test("luck is told in a sentence of its own, since it goes with no attack", () => {
+	let cap = plainArmor("cap", "iron", "head");
+	let luck = { effect: "luck", amount: 0.04 } as const;
+	let burn = { effect: "burn", amount: 3 } as const;
+
+	expect(propertiesOf(t, { ...cap, properties: [luck, burn] })).toBe(
+		"On whoever hits you up close: Fire. Luck: better finds.",
+	);
+	expect(propertiesOf(t, { ...cap, properties: [luck] })).toBe("Luck: better finds.");
+	expect(propertiesOf(t, { ...cap, properties: [luck] }, { isBrief: true })).toBe("Luck.");
 });
