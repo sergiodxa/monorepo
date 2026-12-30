@@ -54,8 +54,8 @@ const CARD = { menu: 24, snug: 16 } as const;
 /** The most room the detail gets, under the slots or, on a phone held sideways, beside them. */
 const DETAIL = { wide: 100, upright: 148, width: 166 } as const;
 
-/** What the card of the keeper takes from the height of a page, with what they say. */
-const KEEPER = { wide: 46, upright: 76, sideways: 44 } as const;
+/** What the card of the keeper takes from the height of a page, with two lines of what they say beside their face. */
+const KEEPER = { wide: 59, upright: 76, sideways: 44 } as const;
 
 /** The height of a line of the list, which grows for a finger. */
 const ROW_HEIGHT = `max(${px(17)}, var(--finger, 0px))`;
