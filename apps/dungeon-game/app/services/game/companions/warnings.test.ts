@@ -157,6 +157,16 @@ describe("nobody warns", () => {
 		expect(hear(game, 1)).toEqual([]);
 	});
 
+	test("when it is somebody met below, in a fight of their own", () => {
+		let game = goWith(null);
+		let stranger = createCompanion("adventurer-1", { x: 180, y: 160 }, "test");
+		stranger.mate.met = { calm: 0 };
+		game.allies.push(stranger);
+		wear(game, "body");
+
+		expect(hear(game, 1)).toEqual([]);
+	});
+
 	test("when it is a neighbor being taken to a floor", () => {
 		let game = goWith(null);
 		joinEscort(game, "neighbor-1");
