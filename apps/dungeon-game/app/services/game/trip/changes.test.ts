@@ -17,6 +17,7 @@ import { growthAt, readyProgress } from "../../../test/game";
 import { BEFORE_ANCESTRAL, BEFORE_STYLES } from "../../../test/old-save";
 import { callAlly } from "../allies/company";
 import { ALLIES, ALLY_KINDS } from "../allies/kinds/index";
+import { newEconomy } from "../economy/state";
 import { Game, NO_CONTROLS } from "../engine";
 import { createFoe } from "../floor";
 import { barOf, isAwake } from "../foes";
@@ -112,6 +113,22 @@ describe("a trip that goes on", () => {
 			}),
 		);
 		expect(isBusy(old)).toBe(false);
+	});
+
+	test("finds who took the place of a kind that kept away, once it is already back", async () => {
+		let economy = newEconomy();
+		economy.wild.scarce = [{ species: "wasp", until: 1000, isKnown: true }];
+		let usual = [2, 3, 4, 6].map((floor) => goTo(floor));
+		let thinned = [2, 3, 4, 6].map((floor) => goTo(floor, { economy: structuredClone(economy) }));
+		expect(thinned.map(({ rooms }) => seen(rooms))).not.toEqual(
+			usual.map(({ rooms }) => seen(rooms)),
+		);
+		for (let game of thinned) {
+			let stored = write(game);
+			let later = JSON.parse(stored) as { progress: Progress };
+			later.progress.economy.wild.scarce = [];
+			expect(seen((await open(JSON.stringify(later))).rooms)).toEqual(seen(game.rooms));
+		}
 	});
 
 	test("keeps the place, the wounds, the bag and the time", async () => {
