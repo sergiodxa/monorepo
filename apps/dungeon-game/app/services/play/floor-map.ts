@@ -13,6 +13,7 @@ import { doorShift, SCREEN, spanOf, STEPS } from "~/app/services/game/floor";
 import { isBeaten } from "~/app/services/game/foes";
 import { isGuardian } from "~/app/services/game/foes/guardian";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
+import { isSanctuary } from "~/app/services/game/world/geometry";
 
 import { isWalked, knownRooms } from "./hud-layout";
 
@@ -24,12 +25,13 @@ export const MARKS = [
 	"guardian",
 	"request",
 	"bag",
+	"sanctuary",
 	"chest",
 	"stairs-down",
 	"campfire",
 	"stairs-up",
 	"passage",
-] as const satisfies ReadonlyArray<Fixture["kind"] | "guardian" | "request">;
+] as const satisfies ReadonlyArray<Fixture["kind"] | "guardian" | "request" | "sanctuary">;
 
 /** Something marked on the map. */
 export type Mark = (typeof MARKS)[number];
@@ -54,6 +56,7 @@ function marksOf(game: Asked, room: Room): Mark[] {
 	return MARKS.filter((mark) => {
 		if (mark === "guardian") return hasGuardian(room);
 		if (mark === "request") return isAskedAbout(game, room);
+		if (mark === "sanctuary") return isWalked(room) && isSanctuary(room);
 		return isWalked(room) && found.includes(mark);
 	});
 }

@@ -14,6 +14,7 @@ import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
 import { doorShift, SCREEN, spanOf } from "~/app/services/game/floor";
 import { otherHand } from "~/app/services/game/gear";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
+import { isSanctuary } from "~/app/services/game/world/geometry";
 import { POTION_COLORS } from "~/resources/art/gear";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
@@ -518,6 +519,8 @@ const MAP = {
 	chest: "#b4642c",
 	chestLid: "#e8a050",
 	chestLock: "#ffe48a",
+	circle: "#8cf0d0",
+	circleLit: "#ffffff",
 } as const;
 
 /** Whether a chest of a room is still to open today. */
@@ -535,6 +538,20 @@ function drawChestMark(context: CanvasRenderingContext2D, x: number, y: number):
 	context.fillRect(x + 1.5, y + 1, 4, 1);
 	context.fillStyle = MAP.chestLock;
 	context.fillRect(x + 3, y + 1.5, 1, 1.5);
+}
+
+/** Draws the circle that the map shows in the sanctuary of an element, from the corner of the room. */
+function drawCircleMark(context: CanvasRenderingContext2D, x: number, y: number): void {
+	context.fillStyle = MAP.edge;
+	context.fillRect(x + 1.5, y, 4, 5);
+	context.fillRect(x + 1, y + 0.5, 5, 4);
+	context.fillStyle = MAP.circle;
+	context.fillRect(x + 2, y + 0.5, 3, 4);
+	context.fillRect(x + 1.5, y + 1, 4, 3);
+	context.fillStyle = MAP.edge;
+	context.fillRect(x + 2.5, y + 1.5, 2, 2);
+	context.fillStyle = MAP.circleLit;
+	context.fillRect(x + 3, y + 2, 1, 1);
 }
 
 /** Draws the map of the floor in its place, as much of it as fits there. */
@@ -597,6 +614,7 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 			continue;
 		}
 		if (!walked) continue;
+		if (isSanctuary(room)) drawCircleMark(context, x, y);
 		if (hasClosedChest(room)) drawChestMark(context, x, y);
 		context.fillStyle = isHere ? MAP.stairsHere : MAP.stairs;
 		for (let { kind } of room.fixtures) {

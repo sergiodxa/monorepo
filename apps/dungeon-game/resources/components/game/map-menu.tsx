@@ -32,6 +32,7 @@ const NAMES = {
 	guardian: "guardian",
 	request: "request",
 	bag: "bag",
+	sanctuary: "sanctuary",
 	chest: "chest",
 	"stairs-down": "stairsDown",
 	campfire: "campfire",

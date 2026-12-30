@@ -38,6 +38,8 @@ const PAINT: Palette = {
 	v: "#e04858",
 	p: "#ffb0a0",
 	u: "#8c2440",
+	c: "#8cf0d0",
+	t: "#3c9c90",
 };
 
 /** The drawing of each thing marked, as wide as it is tall so any of them takes the same place. */
@@ -101,6 +103,16 @@ const GRIDS: Readonly<Record<Mark, Grid>> = {
 		"obbbbbkko",
 		"okbbbkkko",
 		".ooooooo.",
+	],
+	sanctuary: [
+		"..ooooo..",
+		".occccco.",
+		"occtttcco",
+		"octowotco",
+		"octowotco",
+		"occtttcco",
+		".occccco.",
+		"..ooooo..",
 	],
 	chest: [
 		".ooooooo.",

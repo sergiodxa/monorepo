@@ -788,6 +788,7 @@ export default {
 		here: "You",
 		seen: "Not explored",
 		bag: "Your bag",
+		sanctuary: "Sanctuary",
 		chest: "Chest",
 		guardian: "Powerful monster",
 		request: "Asked of you",

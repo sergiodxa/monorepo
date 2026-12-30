@@ -59,6 +59,16 @@ test("a chest is marked until it is opened", () => {
 	expect(mapFloor(floor, SPACE).rooms[0]!.marks).toEqual([]);
 });
 
+test("a sanctuary is marked once it was walked, on this trip or on another", () => {
+	let floor = corridor(3, 1);
+	let room = floor.rooms[1]!;
+	floor.rooms[1] = { ...room, world: { ...room.world!, kind: "sanctuary" } };
+	let marks = () => mapFloor(floor, SPACE).rooms[1]!.marks;
+	expect(marks()).toEqual([]);
+	floor.rooms[1].known = true;
+	expect(marks()).toEqual(["sanctuary"]);
+});
+
 test("the guardian of a cleared floor is marked before finding it, until it falls", () => {
 	let floor = corridor(3, 1, { 1: "chest" });
 	let guardian = createFoe(1, "guardian", { x: 160, y: 100 });

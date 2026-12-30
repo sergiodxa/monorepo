@@ -23,6 +23,8 @@ Each sanctuary is in one kind of place, on one of every {{world.DEPTHS.style}} f
 
 [[The Abyss]] has sanctuaries too, wherever it takes one of those looks.
 
+Once you have been in a sanctuary, the [[Controls|map]] and the small map mark it with a circle, on that trip and on every other.
+
 **Nobody has to go in.** The door of a sanctuary leads only there and never closes, so the way down is always somewhere else.
 
 ## How they fight

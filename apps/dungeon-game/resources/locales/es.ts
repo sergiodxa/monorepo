@@ -793,6 +793,7 @@ export default {
 		here: "Vos",
 		seen: "Sin explorar",
 		bag: "Tu bolsa",
+		sanctuary: "Santuario",
 		chest: "Cofre",
 		guardian: "Monstruo poderoso",
 		request: "Te lo pidieron",

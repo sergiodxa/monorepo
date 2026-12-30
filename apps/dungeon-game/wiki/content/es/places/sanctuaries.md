@@ -23,6 +23,8 @@ Cada santuario está en un tipo de lugar, en uno de cada {{world.DEPTHS.style}} 
 
 [[places/abyss|El Abismo]] también tiene santuarios, donde sea que tome uno de esos aspectos.
 
+Una vez que entraste a un santuario, el [[Controles|mapa]] y el mapa chico lo marcan con un círculo, en ese viaje y en los que siguen.
+
 **Nadie está obligado a entrar.** La puerta de un santuario solo lleva ahí y nunca se cierra, así que el camino hacia abajo siempre está en otro lado.
 
 ## Cómo pelean
