@@ -13,6 +13,8 @@ import { countOf, placesOf, slotsOf } from "~/app/services/game/belt";
 import { isLair, spanOf } from "~/app/services/game/floor";
 import { startingBelt } from "~/app/services/game/gear";
 
+import { WORN } from "./worn-view";
+
 /** The screens the status is laid out for: a computer or a tablet, and a phone each way it is held. */
 export type HudShape = "sideways" | "upright" | "wide";
 
@@ -182,6 +184,18 @@ export function layHud(
 		},
 		isStacked: isUpright,
 	};
+}
+
+/**
+ * Where the line of a mount starts and the furthest it can end: beside the bar of energy, before the belt, or
+ * beside the gear where the belt is over it, so it moves right with each piece worn.
+ */
+export function mountLineOf(
+	{ belt, energy, gear, isStacked, width }: HudLayout,
+	worn: number,
+): Vector & { end: number } {
+	if (isStacked) return { x: gear.x + worn * WORN.step, y: gear.y + 1.5, end: width - 3 };
+	return { x: BAR.x + BAR.width + 1.5, y: energy, end: belt - 1 };
 }
 
 /** Whether the character has been in a room, on this trip or on another. */

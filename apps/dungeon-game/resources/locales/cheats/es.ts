@@ -39,6 +39,7 @@ export default {
 		mana: "Maná infinito",
 		rare: "Enemigos raros",
 		passages: "Todos los pasajes",
+		mount: "Carpincho para montar",
 	},
 	heads: "Cabezas gigantes",
 	greens: "Colores de Game Boy",

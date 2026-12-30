@@ -34,6 +34,7 @@ import type { Boon } from "./magic/boons";
 import type { SentBack } from "./magic/branches/protection/fight";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
+import type { Mount } from "./mounts/riding";
 import type { Feats } from "./named/feats";
 import type { TownSaying } from "./neighborhood/sayings";
 import type { KeepsakeHunt, NeighborhoodProgress, PlaceId } from "./neighborhood/state";
@@ -212,6 +213,8 @@ export interface Hero extends Vector {
 	feats?: Feats;
 	/** Seconds left until the eye of Horus can stop another wound. */
 	unguarded?: number;
+	/** The animal of the trip, ridden or not; null or missing without one. */
+	mount?: Mount | null;
 	/** What drags them along: the way with its speed, in pixels each second, and the seconds left. */
 	dragged?: { way: Vector; left: number };
 }
@@ -1200,6 +1203,13 @@ export interface GameEvent extends Vector {
 		| "flash"
 		| "linked"
 		| "dodge"
+		/** The character got on the animal or off it, a hit scared it, it ran away or came back, or its bar ran out. */
+		| "mounted"
+		| "dismounted"
+		| "mount-hurt"
+		| "mount-fled"
+		| "mount-back"
+		| "mount-tired"
 		| "hit"
 		| "stopped"
 		| "weak"

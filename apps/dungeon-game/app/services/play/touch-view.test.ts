@@ -11,9 +11,10 @@ import { expect, test } from "vitest";
 import type { Game } from "~/app/services/game/engine";
 import type { Fixture } from "~/app/services/game/types";
 
-import { plainWeapon } from "~/app/services/game/gear";
+import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { learnSpell } from "~/app/services/game/magic/progress";
+import { arena, dummy, hold, press } from "~/app/test/arena";
 import { startGame } from "~/app/test/game";
 
 import { useOf, viewOf } from "./touch-view";
@@ -86,4 +87,27 @@ test("the button of the guard stays for Gleipnir, which strikes with the other o
 	Object.assign(game.progress.gear, { right, left: null });
 
 	expect(viewOf(game, DEFAULT_LOOK).left).toMatchObject({ weapon: "cestus" });
+});
+
+test("the button of a shield is off on an animal, where it hangs on the back", () => {
+	let game = arena({ left: plainShield("shield", "iron") });
+	game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
+	hold(game, {}, 0.05);
+	expect(viewOf(game, DEFAULT_LOOK).left).toMatchObject({ type: "shield" });
+	press(game, "dodge", 0.1);
+	expect(viewOf(game, DEFAULT_LOOK).left).toBeNull();
+});
+
+test("the roll shows the animal while it would get the character on or off", () => {
+	let game = arena({});
+	game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
+	hold(game, {}, 0.05);
+	expect(useOf(game)).toBe("mount");
+	press(game, "dodge", 0.1);
+	expect(useOf(game)).toBe("alight");
+	hold(game, { move: { x: 1, y: 0 } }, 0.1);
+	expect(useOf(game)).toBe("dodge");
+	hold(game, {}, 0.1);
+	game.room.foes = [dummy(1, 90)];
+	expect(useOf(game)).toBe("dodge");
 });

@@ -21,6 +21,7 @@ import type { TOUCH_ICONS } from "~/resources/art/touch";
 
 import { countOf } from "~/app/services/game/belt";
 import { twoHanderOf } from "~/app/services/game/gear";
+import { canSwitchMount, riddenBy } from "~/app/services/game/mounts/riding";
 import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
 import { isShooting } from "~/app/services/game/weapons/moves";
 import { CHARGE_STEPS } from "~/resources/art/touch";
@@ -36,7 +37,7 @@ import { isOfWorld, WORLD_USES } from "./world-words";
 /** What the roll button would do now. */
 export type Use = Extract<
 	keyof typeof TOUCH_ICONS,
-	"dodge" | "talk" | "open" | "use" | "sleep" | "pray" | "up" | "down"
+	"dodge" | "talk" | "open" | "use" | "sleep" | "pray" | "up" | "down" | "mount" | "alight"
 >;
 
 /** What using each thing looks like on the button. A fire gone out has nothing to give. */
@@ -104,7 +105,10 @@ export function useOf(game: Game): Use {
 	if (game.speech === null && helpableOf(game) !== null) return "use";
 	if (game.speech !== null || game.listener() !== null) return "talk";
 	let fixture = game.nearby();
-	if (fixture === null) return "dodge";
+	if (fixture === null) {
+		if (!canSwitchMount(game)) return "dodge";
+		return riddenBy(game.hero) === null ? "mount" : "alight";
+	}
 	return isOfWorld(fixture) ? WORLD_USES[fixture.kind] : USES[fixture.kind];
 }
 
@@ -127,12 +131,13 @@ export function viewOf(game: Game, { skin }: Look): TouchView {
 	let { hero, progress, weaponsAway } = game;
 	let { belt } = progress;
 	let { action } = hero;
+	let isIdle = riddenBy(hero) !== null && progress.gear.left?.type === "shield";
 	let charged = action.kind === "charge" ? chargeOf(hero, action) : null;
 	return {
 		peaceful: weaponsAway,
 		use: useOf(game),
 		right: handOf(progress.gear, "right"),
-		left: handOf(progress.gear, "left"),
+		left: isIdle ? null : handOf(progress.gear, "left"),
 		aims: aimsOf(progress.gear),
 		skin,
 		item: belt.selected,

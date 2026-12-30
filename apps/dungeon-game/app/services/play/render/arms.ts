@@ -28,7 +28,7 @@ import { restOf, shieldPlace } from "./stance";
 interface Arming {
 	arms: Arms;
 	gear: Gear;
-	hero: Pick<Hero, "x" | "y" | "action" | "facing" | "guard" | "shield">;
+	hero: Pick<Hero, "x" | "y" | "action" | "facing" | "guard" | "shield" | "mount">;
 	stance: Stance;
 	/** Another look for the weapons, such as the light of an enchanted one. */
 	tone?: (picture: Picture) => Picture;
@@ -140,7 +140,8 @@ function drawObject(
 ): void {
 	let item = heldFocus(gear);
 	if (item === null) return;
-	let at = shieldPlace(hero, stance, gear.left === item ? "left" : "right");
+	let onFoot = { ...hero, mount: null };
+	let at = shieldPlace(onFoot, stance, gear.left === item ? "left" : "right");
 	if (at === null || at.isFront !== isFront) return;
 	let picture = objectPicture(arms, gear)!;
 	let x = hero.x + at.x + (isFront ? 0 : Math.sign(at.x) * PEEK);

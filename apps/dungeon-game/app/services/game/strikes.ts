@@ -129,6 +129,7 @@ import { chiselOn, isShielded, shatter } from "./magic/branches/protection/fight
 import { hearBlow } from "./magic/branches/sound/ringing";
 import { shareFate } from "./magic/branches/threads/fight";
 import { noteRally, noteRoused, rallyAt, rousedHit, steadied } from "./magic/branches/war/fight";
+import { scareMount } from "./mounts/riding";
 import { isCounter } from "./named/feats";
 import { takeColor } from "./named/heads";
 import {
@@ -171,7 +172,7 @@ import {
 	stun,
 	throughWater,
 } from "./weapons/effects";
-import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
+import { backGuard, defenseOf, heldIn, strongestOf } from "./weapons/hands";
 import { isShooting } from "./weapons/moves";
 import { isFirstDefeat } from "./world/memory";
 import { hitDummy } from "./yard";
@@ -249,7 +250,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 	if (hero.safe > 0 || hero.action.kind === "fallen") return "missed";
 	let dodging = hero.action.kind === "dodge";
 	let { effects } = game;
-	let raised = defenseOf(game);
+	let raised = defenseOf(game) ?? backGuard(game, hit);
 	let window = (raised?.window ?? PARRY.window) * effects.parry;
 	let guard = raised === null ? null : { ...raised, window };
 	let { armor, stamina } = hero;
@@ -308,6 +309,7 @@ function takeHit(game: Game, landed: Hit): Landed {
 
 	sicken(hero, eased(game, hit.effects ?? {}));
 	drag(hero, hit);
+	scareMount(game);
 	hero.safe = HURT.safe;
 	let isKept = isUnmoved(game) && !outcome.broken;
 	noteHardened(game, hit);

@@ -62,6 +62,7 @@ import { createHomeOf, createVisitRoom, hasVisitRoom, stageOf } from "./homes";
 import { placeLife } from "./life/placing";
 import { scarceFor } from "./life/wild";
 import { settleLuck } from "./luck";
+import { restoreMount } from "./mounts/riding";
 import { isFeast } from "./neighborhood/feast";
 import { tellPlaces } from "./neighborhood/places";
 import { settlePlaces } from "./neighborhood/town";
@@ -293,6 +294,7 @@ export class Ways {
 		let at = stepOffFurniture(game.room, trip);
 		Object.assign(hero, { ...at, facing, wounds, burning, slowed, poisoned, venom, tireless });
 		hero.stamina = Math.min(stamina, game.effects.stamina);
+		if (trip.mount !== undefined) restoreMount(game, trip.mount);
 		game.magic.mana = trip.mana;
 		game.magic.fit(game.magicStats);
 		if (progress.hasGlow) game.glow = createGlow(hero);

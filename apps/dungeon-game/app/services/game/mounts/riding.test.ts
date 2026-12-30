@@ -1,0 +1,280 @@
+/**
+ * Riding, played through the engine: the button that gets the character on and off, what moving takes
+ * from the animal and spares its rider, the hearts it loses, and where it comes back.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import type { Foe, Gear } from "../types";
+import type { RoomWorld } from "../world/types";
+
+import { arena, dummy, hold, press, sturdy, weapon } from "../../../test/arena";
+import { SPEED } from "../balance";
+import { Game } from "../engine";
+import { createFoe } from "../floor";
+import { plainShield } from "../gear";
+import { DEFAULT_LOOK } from "../look";
+import { readSave, SAVE_VERSION } from "../save";
+import { noiseOf } from "../weapons/noise";
+
+import type { Mount } from "./riding";
+
+import { HEARTS, HOOVES, RIDING_SPEED, VIGOR } from "./balance";
+
+/** A character with an animal waiting to be called, among some foes. */
+function rider(gear: Partial<Gear> = {}, foes: Foe[] = []): Game {
+	let game = arena(gear, foes);
+	game.cheat({ kind: "lasting", cheat: "mount", isOn: true });
+	hold(game, {}, 0.05);
+	return game;
+}
+
+/** A character on the animal, with foes that arrive once they are on it. */
+function mounted(gear: Partial<Gear> = {}, foes: Foe[] = []): Game {
+	let game = rider(gear);
+	press(game, "dodge", 0.1);
+	game.room.foes = foes;
+	return game;
+}
+
+/** The animal of the character. */
+function mountOf(game: Game): Mount {
+	return game.hero.mount!;
+}
+
+/** Lands a blow on the character. */
+function strike(game: Game): void {
+	game.hero.safe = 0;
+	game.strikeHero({ power: 1, direction: { x: 1, y: 0 } });
+}
+
+/** Makes the room one where nobody fights. */
+function calm(game: Game): void {
+	game.room.world = { ...game.room.world, kind: "camp", rules: [] } as unknown as RoomWorld;
+}
+
+describe("getting on and off", () => {
+	test("the dodge button calls the animal for whoever stands still, and lets it go", () => {
+		let game = rider();
+		expect(press(game, "dodge", 0.1)).toEqual(["mounted"]);
+		expect(mountOf(game).isRidden).toBe(true);
+		expect(press(game, "dodge", 0.1)).toEqual(["dismounted"]);
+		expect(mountOf(game).isRidden).toBe(false);
+	});
+
+	test("the button still rolls for whoever has no animal, moves, or has a foe awake", () => {
+		let alone = arena({});
+		expect(press(alone, "dodge", 0.1)).toContain("dodge");
+
+		let moving = rider();
+		expect(hold(moving, { move: { x: 1, y: 0 }, dodge: true }, 0.05)).toContain("dodge");
+		expect(mountOf(moving).isRidden).toBe(false);
+
+		let fighting = rider({}, [sturdy(dummy(1, 90))]);
+		expect(press(fighting, "dodge", 0.1)).toContain("dodge");
+		expect(mountOf(fighting).isRidden).toBe(false);
+	});
+});
+
+describe("moving on it", () => {
+	test("goes at its own speed, and runs with its bar in place of the stamina", () => {
+		let game = mounted();
+		let { stamina } = game.hero;
+		let from = game.hero.x;
+		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.5);
+		expect((game.hero.x - from) / 0.5).toBeGreaterThan(SPEED.run);
+		expect(game.hero.stamina).toBe(stamina);
+		expect(mountOf(game).vigor).toBeCloseTo(VIGOR.full - VIGOR.run * 0.5, 0);
+	});
+
+	test("walks for free, and its bar returns after a pause, sooner off its back", () => {
+		let left = [true, false].map((isRidden) => {
+			let game = mounted();
+			Object.assign(mountOf(game), { vigor: 20, breath: VIGOR.delay, isRidden });
+			hold(game, { move: { x: 1, y: 0 } }, 1);
+			return mountOf(game).vigor;
+		});
+		expect(left[0]).toBeCloseTo(20 + VIGOR.ridden * 0.5, 0);
+		expect(left[1]).toBeCloseTo(20 + VIGOR.resting * 0.5, 0);
+	});
+
+	test("walks once its bar runs out, until it has rested a little", () => {
+		let game = mounted();
+		mountOf(game).vigor = 0.1;
+		expect(hold(game, { move: { x: 1, y: 0 }, run: true }, 0.1)).toContain("mount-tired");
+		expect(game.running).toBe(false);
+		let from = game.hero.x;
+		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.5);
+		expect((game.hero.x - from) / 0.5).toBeCloseTo(RIDING_SPEED.walk, -1);
+	});
+
+	test("runs for free where nobody fights", () => {
+		let game = mounted();
+		calm(game);
+		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.4);
+		expect(mountOf(game).vigor).toBe(VIGOR.full);
+	});
+
+	test("is heard from further than somebody on foot", () => {
+		let game = mounted();
+		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.1);
+		expect(noiseOf(game)).toBeCloseTo(HOOVES.run * game.effects.noise * game.conditions.noise);
+	});
+});
+
+describe("dodging on it", () => {
+	test("spends the bar of the animal and nothing of its rider, who is safe as in a roll", () => {
+		let game = mounted({}, [sturdy(dummy(1, 90))]);
+		let { stamina } = game.hero;
+		expect(hold(game, { dodge: true }, 0.05)).toContain("dodge");
+		expect(game.hero.stamina).toBe(stamina);
+		expect(mountOf(game).vigor).toBe(VIGOR.full - VIGOR.dodge);
+		strike(game);
+		expect(mountOf(game).hearts).toBe(HEARTS);
+	});
+
+	test("with the bar empty, rolls off its back with the stamina of the character", () => {
+		let game = mounted({}, [sturdy(dummy(1, 90))]);
+		let { stamina } = game.hero;
+		mountOf(game).vigor = VIGOR.dodge - 1;
+		mountOf(game).breath = 9;
+		expect(hold(game, { dodge: true }, 0.05)).toEqual(
+			expect.arrayContaining(["dismounted", "dodge"]),
+		);
+		expect(game.hero.stamina).toBeLessThan(stamina);
+		expect(mountOf(game).isRidden).toBe(false);
+	});
+});
+
+describe("fighting on it", () => {
+	test("raises no shield", () => {
+		let game = mounted({ left: plainShield("shield", "iron") }, [sturdy(dummy(1, 90))]);
+		hold(game, { left: true }, 0.2);
+		expect(game.hero.guard).toBeNull();
+	});
+
+	test("strikes from the saddle for stamina alone, with no charged hit", () => {
+		let game = mounted({ right: weapon("long-sword") }, [sturdy(dummy(1, 90))]);
+		let { stamina } = game.hero;
+		hold(game, { right: true }, 1.5);
+		expect(game.hero.action.kind).toBe("free");
+		expect(game.hero.stamina).toBeLessThanOrEqual(stamina);
+		expect(mountOf(game).vigor).toBe(VIGOR.full);
+	});
+});
+
+describe("the shield on the back", () => {
+	/** Lands a blow from a side on a rider who faces right with a shield. */
+	function blow(from: "behind" | "front" | "above", isStrong = false) {
+		let game = mounted({ left: plainShield("shield", "iron") }, [sturdy(dummy(1, 90))]);
+		Object.assign(game.hero, { facing: "right", safe: 0 });
+		let { stamina } = game.hero;
+		let direction = {
+			behind: { x: 1, y: 0 },
+			front: { x: -1, y: 0 },
+			above: { x: 0, y: 1 },
+		}[from];
+		let landed = game.strikeHero({ power: 1, direction, strong: isStrong });
+		let left = game.progress.gear.left;
+		let worn = left?.type === "shield" ? 1 - left.condition : 0;
+		return { landed, worn, spent: stamina - game.hero.stamina, hearts: mountOf(game).hearts };
+	}
+
+	test("stops a blow from behind, for no stamina and no heart", () => {
+		let { hearts, landed, spent, worn } = blow("behind");
+		expect(landed).toBe("blocked");
+		expect(hearts).toBe(HEARTS);
+		expect(spent).toBe(0);
+		expect(worn).toBeGreaterThan(0);
+	});
+
+	test("does nothing for what comes from the front or from a side", () => {
+		for (let from of ["front", "above"] as const) {
+			let { hearts, landed, worn } = blow(from);
+			expect(landed).not.toBe("blocked");
+			expect(hearts).toBe(HEARTS - 1);
+			expect(worn).toBe(0);
+		}
+	});
+
+	test("lets through the blow of a strong foe, which a raised shield stops", () => {
+		let { hearts, landed } = blow("behind", true);
+		expect(landed).not.toBe("blocked");
+		expect(hearts).toBe(HEARTS - 1);
+	});
+
+	test("wears twice as fast as in the hand", () => {
+		let game = arena({ left: plainShield("shield", "iron") }, [sturdy(dummy(1, 90))]);
+		hold(game, { left: true }, 0.5);
+		game.strikeHero({ power: 1, direction: { x: -1, y: 0 } });
+		let left = game.progress.gear.left;
+		let inHand = left?.type === "shield" ? 1 - left.condition : 0;
+		expect(blow("behind").worn).toBeCloseTo(inHand * 2);
+	});
+
+	test("on foot, what comes from behind goes through", () => {
+		let game = arena({ left: plainShield("shield", "iron") }, [sturdy(dummy(1, 90))]);
+		expect(game.strikeHero({ power: 1, direction: { x: 1, y: 0 } })).not.toBe("blocked");
+	});
+});
+
+describe("its hearts", () => {
+	test("each hit that reaches the rider takes one, and with the last it runs away", () => {
+		let game = mounted({}, [sturdy(dummy(1, 90))]);
+		strike(game);
+		expect(mountOf(game).hearts).toBe(HEARTS - 1);
+		mountOf(game).hearts = 1;
+		hold(game, {}, 1);
+		strike(game);
+		expect(mountOf(game)).toMatchObject({ isRidden: false, hasFled: true });
+		expect(game.takeEvents().map(({ kind }) => kind)).toContain("mount-fled");
+		game.room.foes = [];
+		hold(game, {}, 1);
+		press(game, "dodge", 0.1);
+		expect(mountOf(game).isRidden).toBe(false);
+	});
+
+	test("it comes back whole in the next place where nobody fights", () => {
+		let game = mounted();
+		Object.assign(mountOf(game), { hearts: 0, hasFled: true, isRidden: false });
+		calm(game);
+		expect(hold(game, {}, 0.05)).toContain("mount-back");
+		expect(mountOf(game)).toMatchObject({ hearts: HEARTS, hasFled: false });
+	});
+
+	test("on foot, no hit takes any", () => {
+		let game = rider({}, [sturdy(createFoe(1, "skeleton", { x: 40, y: 80 }))]);
+		strike(game);
+		expect(mountOf(game).hearts).toBe(HEARTS);
+	});
+});
+
+describe("a trip that is saved", () => {
+	/** Writes a game and opens it again, with its trip changed. */
+	async function reopen(game: Game, change: (trip: Record<string, unknown>) => void) {
+		let { progress, seed } = game;
+		let trip = structuredClone(game.describeTrip()!);
+		change(trip as unknown as Record<string, unknown>);
+		let read = await readSave(
+			JSON.stringify({ version: SAVE_VERSION, seed, look: DEFAULT_LOOK, progress, trip }),
+		);
+		if (!isSuccess(read)) throw read.error;
+		return new Game(read.data.seed, read.data.progress, { trip: read.data.trip });
+	}
+
+	test("goes on in the saddle, with the same bar and hearts", async () => {
+		let game = mounted();
+		Object.assign(mountOf(game), { vigor: 55, hearts: 2 });
+		let opened = await reopen(game, () => {});
+		expect(opened.hero.mount).toMatchObject({ isRidden: true, vigor: 55, hearts: 2 });
+	});
+
+	test("opens on foot from a save written before there were animals", async () => {
+		let opened = await reopen(mounted(), (trip) => delete trip["mount"]);
+		expect(opened.hero.mount?.isRidden ?? false).toBe(false);
+	});
+});

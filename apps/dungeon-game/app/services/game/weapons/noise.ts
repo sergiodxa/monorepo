@@ -10,6 +10,8 @@ import type { Game } from "../engine";
 import type { HeroAction } from "../types";
 
 import { isBurdened } from "../gear";
+import { HOOVES } from "../mounts/balance";
+import { riddenBy } from "../mounts/riding";
 
 import type { Fighting } from "./moves";
 
@@ -68,5 +70,6 @@ function loudnessOf(game: Game): number {
 	if (action.kind === "dodge") return NOISE.dodge + (isHeavy ? NOISE.heavy.dodge : 0);
 	if (!hero.moving) return NOISE.still;
 	let gait: "run" | "walk" = running ? "run" : "walk";
+	if (riddenBy(hero) !== null) return HOOVES[gait];
 	return NOISE[gait] + (isHeavy ? NOISE.heavy[gait] : 0);
 }

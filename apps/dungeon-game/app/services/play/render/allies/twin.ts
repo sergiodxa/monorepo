@@ -84,6 +84,7 @@ function standingAs({ game, time }: Scene, ally: Ally): Hero {
 		aim: action.kind === "windup" || action.kind === "strike" ? action.aim : null,
 		chain: { right: 0, left: 0, time: 0 },
 		guard: null,
+		mount: null,
 		moving: isMoving(ally, time),
 		safe: 0,
 	};

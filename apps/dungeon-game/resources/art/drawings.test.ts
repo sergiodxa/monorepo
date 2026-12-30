@@ -21,6 +21,7 @@ import {
 	MARKS,
 	SKINS,
 } from "~/app/services/game/look";
+import { MOUNTS } from "~/app/services/game/mounts/kinds";
 
 import type { AllyLook } from "./allies/look";
 import type { BodyLook, FeetLook, HandsLook, HeadLook } from "./attire/index";
@@ -45,6 +46,8 @@ import { GOD_STATUES, GUARDIAN, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
+import { MOUNT_LOOKS, mountFace, mountGrid, RIDER_LEGS, seated } from "./mounts/index";
+import { MOMENTS } from "./mounts/mount";
 import * as pastimes from "./pastimes";
 import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
 import { PIECE_ICONS } from "./pieces/icons";
@@ -411,4 +414,30 @@ test("what foes have beside them is whole", () => {
 	for (let grid of [...FIRES, GREENS, ...LETTERS, REST_LIGHT, ROAST, ...TALK]) {
 		expectWhole(grid, PASTIME_COLORS);
 	}
+});
+
+describe("the animals to ride", () => {
+	test.each(MOUNTS)("the %s is whole from every side at every moment", (kind) => {
+		let palette = { ...MOUNT_LOOKS[kind].palette, p: "#ffffff", P: "#ffffff" };
+		for (let layer of ["behind", "front"] as const) {
+			for (let view of ["down", "side", "up"] as const) {
+				for (let moment of MOMENTS.keys()) {
+					expectWhole(mountGrid(kind, layer, view, moment), palette);
+				}
+			}
+		}
+		let face = mountFace(kind);
+		expectWhole(face.grid, face.palette, { width: 16, height: 16 });
+	});
+
+	test("whoever rides them keeps everything but their legs", () => {
+		let outfit: Outfit = { head: null, body: "leather", feet: "leather" };
+		let frame = heroFrames(DEFAULT_LOOK, outfit).walk.side[0]!;
+		let cut = seated(frame);
+		expect(cut.slice(0, -3)).toEqual(frame.slice(0, -3));
+		expect(cut.at(-1)).toBe(".".repeat(16));
+		for (let leg of Object.values(RIDER_LEGS)) {
+			expectWhole(leg, heroPalette(DEFAULT_LOOK, outfit));
+		}
+	});
 });

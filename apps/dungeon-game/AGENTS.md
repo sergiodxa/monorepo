@@ -144,6 +144,9 @@ ones say how the game does it today, which playtesting may still change.
   and in `PLANS` of `interior/rooms.ts`, and its texts under `places` in both languages. It needs a house that stands empty, and `game.opens` says whether its door is.
 - What somebody says after a fall is a line in `FALL_WORDS` of `neighborhood/falls.ts` (who, and what beat the character) and its text under the same name in both
   languages. Advice has to be true: what it is about goes in `FALL_FOES`, and `falls.test.ts` checks it against the rules.
+- An animal to ride is its id in `MOUNTS` of `app/services/game/mounts/kinds.ts` and its drawing in `resources/art/mounts/`, in two layers so its rider goes
+  between them. `mounts/riding.ts` has the rules and `riddenBy(hero)` says whether the character is on one: whatever asks about a roll, a shield or stamina
+  for moving asks it too. The animal is in the room only while it is ridden, and only on the floors of the dungeon.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules

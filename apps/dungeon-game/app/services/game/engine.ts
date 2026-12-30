@@ -128,6 +128,7 @@ import { stepLuck } from "./luck";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell } from "./magic/progress";
+import { stepMount, switchMount } from "./mounts/riding";
 import { stepFeats } from "./named/feats";
 import { stepHeads } from "./named/heads";
 import { chillAround, withNamed } from "./named/named";
@@ -609,8 +610,10 @@ export class Game {
 			return;
 		}
 		watchYard(this);
+		stepMount(this, FIXED_STEP);
 		if (helpUp(this, controls)) presses.dodge = false;
 		if (presses.dodge && (this.#talk() || this.#use())) return;
+		if (presses.dodge && switchMount(this, controls)) presses.dodge = false;
 		if (this.weaponsAway) {
 			this.#walkUnarmed(controls, presses.dodge);
 			if (!this.#walkOut(controls.move)) this.#ways.leaveRoom();

@@ -21,9 +21,12 @@ import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
 import { doorShift, SCREEN, spanOf } from "~/app/services/game/floor";
 import { otherHand } from "~/app/services/game/gear";
+import { HEARTS, VIGOR } from "~/app/services/game/mounts/balance";
+import { riddenBy } from "~/app/services/game/mounts/riding";
 import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { isSanctuary } from "~/app/services/game/world/geometry";
 import { POTION_COLORS } from "~/resources/art/gear";
+import { mountFace } from "~/resources/art/mounts/index";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
@@ -31,7 +34,16 @@ import type { BeltPlace, HudLayout } from "./hud-layout";
 
 import { shortAmount } from "./amounts";
 import { hasGuardian } from "./floor-map";
-import { BAR, BELT, CELL, isWalked, knownRooms, mapArea, mapWindow } from "./hud-layout";
+import {
+	BAR,
+	BELT,
+	CELL,
+	isWalked,
+	knownRooms,
+	mapArea,
+	mapWindow,
+	mountLineOf,
+} from "./hud-layout";
 import { iconFor } from "./items";
 import { trace } from "./silhouette";
 import { WORN, wornView } from "./worn-view";
@@ -806,6 +818,49 @@ export function drawEnergy(
 	context.fillRect(BAR.x + 0.5, y + 4, snap((BAR.width - 1) * left), 0.5);
 }
 
+/** The colors of the bar of a mount, and once it has run out, while it only walks. */
+const VIGOR_PAINTS = {
+	usual: ["#ffb85a", "#c86a28"],
+	spent: ["#f07860", "#a83838"],
+} as const;
+
+/** A small heart: how many hits a mount still bears. */
+const SMALL_HEART: Grid = [
+	".ooo...ooo.",
+	"owwrooorrro",
+	"owrrrrrrrRo",
+	"orrrrrrrrRo",
+	".orrrrrrRo.",
+	"..orrrrRo..",
+	"...orrRo...",
+	"....oRo....",
+	".....o.....",
+];
+
+/** The parts of the line of a mount, in units: its face, a small heart, and the bar at its longest. */
+const MOUNT_LINE = { face: 9, heart: 5.5, bar: 26, gap: 1 } as const;
+
+/**
+ * Draws the animal the character is on in a single line: its face, its bar and its hearts. The bar takes
+ * the room the others leave, so the line ends before what follows it.
+ */
+function drawMountLine(context: CanvasRenderingContext2D, game: Game, layout: HudLayout): void {
+	let mount = riddenBy(game.hero);
+	if (mount === null) return;
+	let { end, x, y } = mountLineOf(layout, wornView(game.progress.gear).length);
+	let { bar: longest, face: wide, gap, heart } = MOUNT_LINE;
+	let hearts = HEARTS * heart;
+	let width = Math.min(longest, end - x - wide - hearts - gap);
+	let { grid, palette } = mountFace(mount.kind);
+	paint(context, grid, palette, x, y - 1.5);
+	let paints = mount.isSpent ? VIGOR_PAINTS.spent : VIGOR_PAINTS.usual;
+	drawBar(context, { x: x + wide, y, width }, mount.vigor / VIGOR.full, paints);
+	for (let at = 0; at < HEARTS; at++) {
+		let left = x + wide + width + gap + at * heart;
+		paint(context, SMALL_HEART, at < mount.hearts ? FULL : EMPTY, left, y + 0.5);
+	}
+}
+
 /** What the status is drawn with, besides the game. */
 interface HudView {
 	crystal: Picture;
@@ -849,6 +904,7 @@ export function drawHud(
 	drawEnergy(context, game, { isTired: effects.tired > 0, y: layout.energy });
 	drawGear(context, game, layout.gear, time);
 	drawBelt(context, layout.places);
+	drawMountLine(context, game, layout);
 
 	place(context, crystal, left - wide - 2, 8 - height / 2);
 	drawNumber(context, count, left, 5);

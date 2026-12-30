@@ -14,6 +14,7 @@ import type { Walker } from "../allies/state";
 import type { SavedCompanion } from "../companions/company";
 import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
+import type { SavedMount } from "../mounts/riding";
 import type { Facing, FoeSpecies, Item, Vector } from "../types";
 import type { StratumId } from "../world/types";
 
@@ -110,6 +111,8 @@ export interface SavedTrip extends Vector {
 	venom: number;
 	/** Seconds left of a stamina potion; missing without one, and in a save from before there were any. */
 	tireless?: number | undefined;
+	/** The animal the character rides, missing without one or from a save before them. */
+	mount?: SavedMount | undefined;
 	/** The value of the crystals in the bag, and how many they are. */
 	carried: number;
 	shards: number;
@@ -258,6 +261,14 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		poisoned: AMOUNT,
 		venom: AMOUNT,
 		tireless: s.optional(AMOUNT),
+		mount: s.optional(
+			s.object({
+				isRidden: s.boolean(),
+				vigor: AMOUNT,
+				hearts: WHOLE,
+				hasFled: s.boolean(),
+			}),
+		),
 		carried: AMOUNT,
 		shards: WHOLE,
 		elapsed: AMOUNT,

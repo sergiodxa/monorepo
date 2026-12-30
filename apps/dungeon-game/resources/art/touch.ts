@@ -13,6 +13,7 @@ import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
 
 import { ICONS } from "./gear";
+import { mountFace } from "./mounts/index";
 
 /** How wide each button is, in pixels of its drawing. */
 export const TOUCH_SIZES = { small: 24, medium: 30, large: 38 } as const;
@@ -334,6 +335,18 @@ const SWAP: Grid = [
 	"................",
 ];
 
+/** An arrow down to the floor, over the face of an animal. */
+const ALIGHT: Grid = [
+	"..oooo..",
+	"..owwo..",
+	"..owwo..",
+	"ooowwooo",
+	"owwwwwwo",
+	".owwwwo.",
+	"..owwo..",
+	"...oo...",
+];
+
 /** Two bars. */
 const PAUSE: Grid = [
 	"................",
@@ -412,6 +425,8 @@ export const TOUCH_ICONS = {
 	up: { grid: UP, palette: INK },
 	down: { grid: DOWN, palette: INK },
 	swap: { grid: SWAP, palette: INK },
+	mount: mountFace("capybara"),
+	alight: compose(mountFace("capybara"), [{ drawing: { grid: ALIGHT, palette: INK }, x: 8, y: 7 }]),
 	pause: { grid: PAUSE, palette: INK },
 } as const satisfies Record<string, Drawing>;
 

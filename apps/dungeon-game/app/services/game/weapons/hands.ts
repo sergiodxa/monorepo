@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Guard } from "../combat";
+import type { Guard, Hit } from "../combat";
 import type { Game } from "../engine";
 import type { Attributes } from "../progress";
 import type { Gear, Hand, HeroAction, WeaponItem } from "../types";
@@ -24,6 +24,8 @@ import {
 } from "../gear";
 import { worthOf } from "../growth/layers";
 import { powerOf, skillWith } from "../items";
+import { BACK_SHIELD } from "../mounts/balance";
+import { riddenBy } from "../mounts/riding";
 
 import type { Blow, Fighting } from "./moves";
 
@@ -116,6 +118,29 @@ export function guardHand(gear: Gear): Hand | null {
 /** A guard, and the hand that keeps what wears by it. */
 export interface Defense extends Guard {
 	kept: Hand;
+}
+
+/** The side behind each facing. */
+const BEHIND = { down: "up", up: "down", left: "right", right: "left" } as const;
+
+/**
+ * The shield on the back of a rider, against a hit. It stops one from behind without stamina and gives none
+ * back, wears faster than in the hand, and lets through the blows of strong foes and bosses.
+ */
+export function backGuard({ hero, progress }: Game, hit: Pick<Hit, "strong">): Defense | null {
+	let { gear } = progress;
+	let kept = shieldHand(gear);
+	if (kept === null || hit.strong === true || riddenBy(hero) === null) return null;
+	let { condition, wear = 1 } = guardOf(gear);
+	return {
+		facing: BEHIND[hero.facing],
+		time: 0,
+		condition,
+		wear: wear * BACK_SHIELD.wear,
+		cost: 0,
+		window: -1,
+		kept,
+	};
 }
 
 /** Whether anything in the hands can give an attack back: a shield, a short weapon of a pair, or Gleipnir. */

@@ -120,6 +120,9 @@ const PRAYER: Burst = {
 	ring: "#f8e8a0",
 };
 
+/** The dust an animal to ride appears in, and is gone in. */
+const PUFF: Burst = { bits: { count: 14, paints: DUST, speed: 55, weight: -10 } };
+
 /** A foe with a name falling, whoever wanted it beaten. */
 const NAMED: Burst = {
 	bits: { count: 24, paints: [...SPARK, "#ffc648"], speed: 80, weight: -40 },
@@ -299,6 +302,10 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	},
 	"ally-hit": { bits: { count: 7, paints: BONE, speed: 100 } },
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
+	mounted: PUFF,
+	dismounted: PUFF,
+	"mount-fled": { ...PUFF, shake: 1 },
+	"mount-hurt": { bits: { count: 6, paints: ["#e84838", "#ff9a88"], speed: 60, weight: 60 } },
 };
 
 /** What flies off an ally at a hit, when it is not bone. */

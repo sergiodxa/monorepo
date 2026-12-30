@@ -120,6 +120,7 @@ export function CheatsMenu(handle: Handle<CheatsMenu.Props>) {
 										<Group title={t("cheats.groups.dungeon")}>
 											{lasting("rare")}
 											{lasting("passages")}
+											{lasting("mount")}
 											{refusal === null ? (
 												<Choice opens={windows.floor}>{t("cheats.floor.title")}</Choice>
 											) : null}

@@ -1,7 +1,7 @@
 # Mounts for Dungeon Game
 
-An animal that carries the character. Nothing here is built. This plan starts from `main` on 30 December 2026 and
-follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section of its own once mounts are built.
+An animal that carries the character. A first try of the capybara is built, with [the parts to build](#the-parts-to-build)
+saying how far it goes. This plan starts from `main` on 30 December 2026 and follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section of its own once mounts are built.
 
 - **Agreed**: decided with Sergio.
 - **Proposed**: an answer to try. Every number is of this kind.
@@ -21,7 +21,8 @@ follows the design in [dungeon-game.md](./dungeon-game.md), which gets a section
   hare and the armadillo are opposites, and so are the lizard and the otter.
 - The eleven look as they do in [the pictures](#the-pictures).
 - The skunk makes a sound when it lets its smell go.
-- A rider cannot use the shield.
+- A rider cannot use the shield. It hangs on the back, where it stops hits from behind, less than when it is raised. A
+  hit it stops takes no heart from the animal.
 - The mount goes into the room of a boss, where it helps to dodge.
 - Some animals may help in a fight. Sergio suggested it, and how is still proposed.
 - The animal has life. It never dies: after too much damage it runs away, and the character is left without a mount.
@@ -155,7 +156,8 @@ body has to do on the ground.
 - **A melee swing slows a mount to 45**, against 20 on foot. Hitting while passing by is the pleasure of riding.
 - **Aiming slows it to 42, as on foot.** Shooting while running away would win every fight.
 - **No charged melee blow and no last hit of a chain.** They are the strongest hits, and they stay as the reason to fight on foot.
-- **The shield hangs on the back.** Neither block nor parry works. Its button does nothing but show the shield crossed out. A
+- **The shield hangs on the back.** Neither block nor parry works. It stops by itself what common foes land from behind, for
+  no stamina, wearing twice as fast as in the hand; the blows of strong foes and bosses go through. Its button does nothing but show the shield crossed out. A
   weapon in the left hand works.
 - **Spells all work.** One that moves the character moves both. One that changes their body gets them off first.
 - **Potions and the return stone all work**, at 40 while drinking.
@@ -255,6 +257,11 @@ made once, so a second animal only costs its own drawing.
 What still needs an eye on each piece: the longest coats, seen from the front, and weapons that go down in front of the head of the animal.
 
 ## The parts to build
+
+**Built, to try**: the capybara of parts 1 to 3. The button gets the character on and off, the animal has its bar and its
+hearts, it runs away and comes back, and the line of the status, the button of a phone and the drawing are in. It is
+only given by a switch of the cheats, "Capybara to ride", until it can be found in the dungeon. A rider already
+strikes without charged hits or the last blow of a chain, has the shield on the back, and is heard from further; the rest of parts 4 and 5 waits.
 
 Each one can be played before the next.
 

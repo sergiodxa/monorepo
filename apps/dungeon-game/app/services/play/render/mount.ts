@@ -1,0 +1,121 @@
+/**
+ * The character on an animal: the moment of its gait, how high its back carries them, and the strokes that
+ * go behind them and before them. It is only drawn while it is ridden.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { Hero, Vector } from "~/app/services/game/types";
+import type { MountPictures, Wardrobe } from "~/resources/art/artwork";
+import type { View } from "~/resources/art/hero";
+import type { Picture } from "~/resources/art/sprite";
+
+import { dodgeTime } from "~/app/services/game/hero";
+import { riddenBy } from "~/app/services/game/mounts/riding";
+import { MARGIN } from "~/resources/art/creatures/figure";
+import { MOUNT_LOOKS } from "~/resources/art/mounts/index";
+import { FRAME, GAITS, MOMENTS } from "~/resources/art/mounts/mount";
+import { place, snap } from "~/resources/art/sprite";
+
+import type { Brush } from "./scene";
+
+/** How far the character sits into the back of an animal, and how much less when seen from the front. */
+const SADDLE = { side: 4, front: 3 } as const;
+
+/** Pixels an animal covers in each moment of its gait. */
+const STEP = { walk: 9, run: 12 } as const;
+
+/** How high a dodge lifts the animal, in pixels. */
+const LEAP_HEIGHT = 5;
+
+/** The character on an animal at this moment. */
+export interface Ride {
+	pictures: MountPictures;
+	view: View;
+	isMirrored: boolean;
+	moment: number;
+	/** How high the whole of them is, for the leap of a dodge. */
+	leap: number;
+	/** Where the feet of the character would be, from the feet of the animal. */
+	seat: Vector;
+	/** The leg over each flank. */
+	leg: Picture;
+}
+
+/** The moment of its gait an animal is drawn at. */
+function momentOf({ hero, running }: Pick<Game, "hero" | "running">): number {
+	if (hero.action.kind === "dodge") return GAITS.run[2];
+	if (!hero.moving) return GAITS.stand[0];
+	let gait: "run" | "walk" = running ? "run" : "walk";
+	return GAITS[gait][Math.floor(hero.walked / STEP[gait]) % GAITS[gait].length]!;
+}
+
+/** The ride of the character, or null on foot. */
+export function rideOf(game: Game, wardrobe: Wardrobe): Ride | null {
+	let { hero } = game;
+	let mount = riddenBy(hero);
+	if (mount === null) return null;
+	let { action, facing } = hero;
+	let isSide = facing === "left" || facing === "right";
+	let view: View = facing === "down" || facing === "up" ? facing : "side";
+	let struck = action.kind === "stagger" && action.time < 0.09;
+	let pictures = struck ? wardrobe.flash : wardrobe.armored;
+	let moment = momentOf(game);
+	let share = action.kind === "dodge" ? Math.min(1, action.time / dodgeTime(game)) : 0;
+	let back = MOUNT_LOOKS[mount.kind].back + Math.round(MOMENTS[moment]!.rise);
+	let lean = 0;
+	if (isSide) lean = facing === "left" ? 2 : -2;
+	return {
+		pictures: pictures.mounts[mount.kind],
+		view,
+		isMirrored: facing === "left",
+		moment,
+		leap: snap(Math.sin(share * Math.PI) * LEAP_HEIGHT),
+		seat: { x: lean, y: -(back - (isSide ? SADDLE.side : SADDLE.front)) },
+		leg: pictures.legs[isSide ? "side" : "front"][0]!,
+	};
+}
+
+/** How much higher than on foot what is written over the character goes. */
+export function heightOf(hero: Hero): number {
+	let mount = riddenBy(hero);
+	return mount === null ? 0 : MOUNT_LOOKS[mount.kind].back - SADDLE.side;
+}
+
+/** Draws one layer of the animal by the feet of the character. */
+function drawLayer({ context }: Brush, { x, y }: Vector, picture: Picture, isMirrored: boolean) {
+	context.save();
+	context.translate(snap(x), snap(y));
+	if (isMirrored) context.scale(-1, 1);
+	place(context, picture, -FRAME.x - MARGIN, -FRAME.y - MARGIN);
+	context.restore();
+}
+
+/** Draws what goes behind the character: all of the animal but a head that faces the screen. */
+export function drawMount(brush: Brush, hero: Hero, { isMirrored, moment, pictures, view }: Ride) {
+	drawLayer(brush, hero, pictures.behind[view][moment]!, isMirrored);
+}
+
+/** Draws what goes over the character, who is already on the saddle: their legs, and the head of the animal. */
+export function drawSaddle(brush: Brush, hero: Hero, ride: Ride): void {
+	let { context } = brush;
+	let { isMirrored, leg, moment, pictures, seat, view } = ride;
+	let [x, y] = [snap(hero.x), snap(hero.y)];
+	context.save();
+	context.translate(x, y);
+	if (isMirrored) context.scale(-1, 1);
+	if (view === "side") place(context, leg, -4, -5);
+	else {
+		place(context, leg, -10, -4);
+		context.scale(-1, 1);
+		place(context, leg, -10, -4);
+	}
+	context.restore();
+	if (view !== "down") return;
+	context.save();
+	context.translate(-seat.x, -seat.y);
+	drawLayer(brush, hero, pictures.front[moment]!, false);
+	context.restore();
+}

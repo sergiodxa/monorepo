@@ -131,6 +131,10 @@ export function worldNotice(
 			let left = sealsLeft(engine.seed, engine.progress.world);
 			return (t) => t("story.lair.lair-shut", { left });
 		}
+		case "mount-fled":
+			return (t) => t("story.notices.mountFled");
+		case "mount-back":
+			return (t) => t("story.notices.mountBack");
 		case "golden":
 			return (t) => t("story.notices.golden");
 		case "spores":

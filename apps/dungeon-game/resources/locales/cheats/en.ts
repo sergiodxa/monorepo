@@ -39,6 +39,7 @@ export default {
 		mana: "Endless mana",
 		rare: "Every foe is rare",
 		passages: "Every passage",
+		mount: "Capybara to ride",
 	},
 	heads: "Giant heads",
 	greens: "Game Boy colors",

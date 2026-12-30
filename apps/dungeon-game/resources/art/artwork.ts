@@ -14,6 +14,7 @@ import type { HomeStage } from "~/app/services/game/economy/state";
 import type { CandidateId } from "~/app/services/game/guildmates/stories";
 import type { Look } from "~/app/services/game/look";
 import type { SpellElement } from "~/app/services/game/magic/spells";
+import type { MountId } from "~/app/services/game/mounts/kinds";
 import type { TownLook } from "~/app/services/game/neighborhood/town";
 import type { GodId, Room, Vector } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
@@ -23,6 +24,7 @@ import { SCREEN } from "~/app/services/game/floor";
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
 import { homeRoomOf, stageOf } from "~/app/services/game/homes";
 import { SANCTUARIES } from "~/app/services/game/lords/balance";
+import { MOUNTS } from "~/app/services/game/mounts/kinds";
 
 import type { HeldBy } from "./allies/index";
 import type { AllyLook } from "./allies/look";
@@ -35,6 +37,7 @@ import type { Trade } from "./interior/tiles";
 import type { Drawing } from "./item";
 import type { Place } from "./layout";
 import type { LostPose } from "./lost";
+import type { MountLayer } from "./mounts/index";
 import type { PersonId, PersonPictures } from "./people";
 import type { Ring, RoomPicture } from "./room";
 import type { Grid, Palette, Picture } from "./sprite";
@@ -72,6 +75,8 @@ import { firstShelf, furnishRoom, postsOf, ROOM_IDS, statueAt, WALLS } from "./i
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { LOST_DRAWINGS } from "./lost";
+import { MOUNT_LOOKS, mountGrid, RIDER_LEGS, seated } from "./mounts/index";
+import { MOMENTS as GAIT_MOMENTS } from "./mounts/mount";
 import { renderPeople } from "./people";
 import { FANG_BOW, HELD_FANGS } from "./pieces/fangs";
 import { BOW_PIECES, HELD_PIECES, RIMS } from "./pieces/held";
@@ -95,12 +100,24 @@ export interface AllyPictures<Held extends string> {
 	held: Readonly<Record<Held, Picture>>;
 }
 
+/** An animal to ride at every moment of its gaits, in the layer behind its rider and the one before them. */
+export interface MountPictures {
+	behind: Readonly<Record<View, Picture[]>>;
+	/** Only seen from the front, where its head hides the lap of whoever rides. */
+	front: Picture[];
+}
+
 /** Every frame of a character, ready to draw. */
 export interface HeroPictures extends Readonly<
 	Record<Pose | FightPose, Readonly<Record<View, Picture[]>>>
 > {
 	/** A closed hand, to draw over the handle it holds. */
 	fist: Picture;
+	/** The same poses without the legs, for a saddle, and the leg that hangs over each flank. */
+	seated: Readonly<Record<Pose | FightPose, Readonly<Record<View, Picture[]>>>>;
+	legs: Readonly<Record<keyof typeof RIDER_LEGS, Picture[]>>;
+	/** The animals to ride, with a cloth in the character's colors. */
+	mounts: Readonly<Record<MountId, MountPictures>>;
 }
 
 /** What a character needs to stand in a window, on each of its sides. */
@@ -149,14 +166,14 @@ async function createLight(rings: ReadonlyArray<Ring>, tint?: string): Promise<P
  * Frames that are painted one by one, each the first time something draws it. A character has dozens, and a
  * browser stops for a moment when all are asked for at once, which a piece of armor breaking in a fight did.
  */
-function paintedOnUse(grids: ReadonlyArray<Grid>, palette: Palette): Picture[] {
+function paintedOnUse(grids: ReadonlyArray<() => Grid>, palette: Palette): Picture[] {
 	let frames: Picture[] = [];
-	for (let [index, grid] of grids.entries()) {
+	for (let [index, gridOf] of grids.entries()) {
 		Object.defineProperty(frames, index, {
 			configurable: true,
 			enumerable: true,
 			get(): Picture {
-				let value = showPixels(paintGrid({ grid: enlarge(grid), palette }));
+				let value = showPixels(paintGrid({ grid: enlarge(gridOf()), palette }));
 				Object.defineProperty(frames, index, { enumerable: true, value });
 				return value;
 			},
@@ -165,22 +182,70 @@ function paintedOnUse(grids: ReadonlyArray<Grid>, palette: Palette): Picture[] {
 	return frames;
 }
 
-/** Every frame of a character, whose drawings are painted as they are needed. */
+/** The animals to ride, drawn as they are needed. Their cloth takes its colors from the character. */
+function mountPictures(palette: Palette, isWhite: boolean): HeroPictures["mounts"] {
+	let mounts = MOUNTS.map((kind) => {
+		let paints: Palette = {
+			...MOUNT_LOOKS[kind].palette,
+			p: palette["p"]!,
+			P: palette["P"]!,
+		};
+		if (isWhite) paints = whitened(paints);
+		let layer = (name: MountLayer, view: View) =>
+			paintedOnUse(
+				GAIT_MOMENTS.map((_, moment) => () => mountGrid(kind, name, view, moment)),
+				paints,
+			);
+		let behind = {
+			down: layer("behind", "down"),
+			side: layer("behind", "side"),
+			up: layer("behind", "up"),
+		};
+		return [kind, { behind, front: layer("front", "down") }] as const;
+	});
+	return Object.fromEntries(mounts) as HeroPictures["mounts"];
+}
+
+/** The same keys, all of them white. */
+function whitened(palette: Palette): Palette {
+	return Object.fromEntries(Object.keys(palette).map((key) => [key, "#ffffff"]));
+}
+
+/** Every frame of a character, whose drawings are painted as they are needed: in its colors, and then in white. */
 function heroPictures(
 	look: Look,
 	outfit: Outfit,
 	palettes: ReadonlyArray<Palette>,
 ): HeroPictures[] {
 	let frames = { ...heroFrames(look, outfit), ...fightFrames(look, outfit) };
-	return palettes.map((palette) => {
-		let poses = Object.entries(frames).map(([pose, views]) => [
-			pose,
+	return palettes.map((palette, index) => {
+		let posesOf = (cut: (grid: Grid) => Grid) =>
 			Object.fromEntries(
-				Object.entries(views).map(([view, grids]) => [view, paintedOnUse(grids, palette)]),
-			),
-		]);
+				Object.entries(frames).map(([pose, views]) => [
+					pose,
+					Object.fromEntries(
+						Object.entries(views).map(([view, grids]) => [
+							view,
+							paintedOnUse(
+								grids.map((grid) => () => cut(grid)),
+								palette,
+							),
+						]),
+					),
+				]),
+			);
+		let legs = {
+			side: paintedOnUse([() => RIDER_LEGS.side], palette),
+			front: paintedOnUse([() => RIDER_LEGS.front], palette),
+		};
 		let fist = showPixels(paintGrid({ grid: enlarge(FIST), palette }));
-		return { ...Object.fromEntries(poses), fist } as HeroPictures;
+		return {
+			...posesOf((grid) => grid),
+			fist,
+			seated: posesOf(seated),
+			legs,
+			mounts: mountPictures(palette, index > 0),
+		} as unknown as HeroPictures;
 	});
 }
 
@@ -192,8 +257,7 @@ export async function createWardrobe(look: Look, outfit: Outfit = FIRST_OUTFIT):
 	await breathe();
 	let broken: Outfit = { ...outfit, body: null };
 	let palette = heroPalette(look, outfit);
-	let white = Object.fromEntries(Object.keys(palette).map((key) => [key, "#ffffff"]));
-	let [armored, flash] = heroPictures(look, outfit, [palette, white]);
+	let [armored, flash] = heroPictures(look, outfit, [palette, whitened(palette)]);
 	let [bare] = heroPictures(look, broken, [heroPalette(look, broken)]);
 	return { armored: armored!, bare: bare!, flash: flash! };
 }

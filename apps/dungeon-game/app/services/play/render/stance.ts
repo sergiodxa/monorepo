@@ -16,6 +16,7 @@ import type { Act, Moment, Stance } from "~/resources/art/wield";
 import { FACINGS } from "~/app/services/game/combat";
 import { isBurdened, otherHand, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
 import { dodgeTime, TURN } from "~/app/services/game/hero";
+import { riddenBy } from "~/app/services/game/mounts/riding";
 import { isFinisher } from "~/app/services/game/weapons/chain";
 import { isAway } from "~/app/services/game/weapons/disc";
 import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
@@ -227,6 +228,14 @@ export function stanceFor(game: Posing, time: number, ago = 0): Stance {
 	return held.length === stance.held.length ? stance : { ...stance, held };
 }
 
+/** The character on an animal, which moves for them: they only let go of what they hold to put it away or to drink. */
+function riding(stance: Stance, isAway: boolean, action: HeroAction): Stance {
+	if (action.kind === "drink" || action.kind === "recall") {
+		return { ...stance, pose: "guard", frame: 0 };
+	}
+	return isAway ? { ...stance, held: [], fists: [] } : stance;
+}
+
 /** The character at a moment with everything they hold in their hands. */
 function posedAs(game: Posing, time: number, ago: number): Stance {
 	let { hero, progress, weaponsAway } = game;
@@ -234,6 +243,7 @@ function posedAs(game: Posing, time: number, ago: number): Stance {
 	let { gear } = progress;
 	if (isStrike(action)) return striking(game, action, time, ago);
 	let moment = resting(gear, facing);
+	if (riddenBy(hero) !== null) return riding(stanceOf(moment), weaponsAway, action);
 	if (hero.moving) moment.stride = stride(hero.walked);
 	if (hero.guard !== null && shieldHand(gear) === null) return bracing(moment);
 	let isRolling = action.kind === "dodge" && !isBurdened(gear);
@@ -252,7 +262,15 @@ function posedAs(game: Posing, time: number, ago: number): Stance {
 type ShieldPlace = Vector & { isFront: boolean };
 
 /** Where a shield in the left hand goes, by the side the character faces. */
-const SHIELD_PLACES: Readonly<Record<"rest" | "strike" | "guard", Record<Facing, ShieldPlace>>> = {
+const SHIELD_PLACES: Readonly<
+	Record<"rest" | "strike" | "guard" | "back", Record<Facing, ShieldPlace>>
+> = {
+	back: {
+		down: { x: 0, y: -5, isFront: false },
+		right: { x: -6, y: -5, isFront: false },
+		up: { x: 0, y: -4, isFront: true },
+		left: { x: 6, y: -5, isFront: false },
+	},
 	rest: {
 		down: { x: 6, y: -5, isFront: true },
 		right: { x: -4, y: -4, isFront: false },
@@ -278,11 +296,12 @@ const OPPOSITE = { down: "down", up: "up", left: "right", right: "left" } as con
 
 /** Where the shield in a hand goes, or null while it is out of sight. The right hand mirrors the left. */
 export function shieldPlace(
-	{ action, facing, guard }: Pick<Hero, "action" | "facing" | "guard">,
+	{ action, facing, guard, mount }: Pick<Hero, "action" | "facing" | "guard" | "mount">,
 	{ frame, pose }: Pick<Stance, "frame" | "pose">,
 	hand: Hand,
 ): ShieldPlace | null {
 	if (pose === "roll" || action.kind === "fallen") return null;
+	if (riddenBy({ action, mount }) !== null) return SHIELD_PLACES.back[facing];
 	if (hand === "right") {
 		let place = shieldPlace({ action, facing: OPPOSITE[facing], guard }, { frame, pose }, "left");
 		return place === null ? null : { ...place, x: -place.x };

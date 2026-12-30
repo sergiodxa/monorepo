@@ -15,7 +15,7 @@ import type { RoomWorld } from "~/app/services/game/world/types";
 import { startingBelt } from "~/app/services/game/gear";
 import { startGame } from "~/app/test/game";
 
-import { BELT, layHud, mapArea, mapWindow, panelsOf, statusOf } from "./hud-layout";
+import { BELT, layHud, mountLineOf, mapArea, mapWindow, panelsOf, statusOf } from "./hud-layout";
 
 /** A floor with a row of rooms and a column of them, and the character in one. */
 function floorWith(columns: number, rows: number, here = 0) {
@@ -144,3 +144,17 @@ test("there is a map only on a floor", () => {
 	expect(mapArea({ ...floorWith(3, 3), place: "town" }, layout)).toBeNull();
 	expect(statusOf({ ...floorWith(3, 3), place: "home" }, layout, 3).map).toBeNull();
 });
+
+test.each([
+	["wide", 320, 5],
+	["sideways", 230, 5],
+	["upright", 125, 2],
+	["upright", 125, 5],
+] as const)(
+	"the line of a mount has room on a %s screen of %i units with %i things worn",
+	(shape, width, worn) => {
+		let { end, x } = mountLineOf(layHud(shape, width), worn);
+		expect(end - x).toBeGreaterThanOrEqual(40);
+		expect(end).toBeLessThan(width);
+	},
+);

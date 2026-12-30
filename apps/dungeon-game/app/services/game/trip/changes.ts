@@ -27,6 +27,7 @@ import { leftOf, resumeHorde } from "../hordes/horde";
 import { shape } from "../kings/melting";
 import { placeLife, settleLife } from "../life/placing";
 import { isLord } from "../lords/kinds";
+import { describeMount } from "../mounts/riding";
 import { fits } from "../movement";
 import { placeWanted, raiseWanted, requestOfFoe } from "../requests/placing";
 import { wakeWith, whoFell } from "../risen";
@@ -318,6 +319,7 @@ export function describeTrip(
 ): SavedTrip {
 	let { carried, current, floor, hero, progress, seed, shards, trip: memory } = game;
 	let { burning, facing, poisoned, slowed, stamina, tireless = 0, venom, wounds } = hero;
+	let mount = describeMount(hero);
 	let at: Vector & { room: number } = { room: current, x: hero.x, y: hero.y };
 	let floors = [...walked].map(([number, { day, isLively, rooms, scarce }]): SavedFloor => {
 		let fresh = newFloor(
@@ -348,6 +350,7 @@ export function describeTrip(
 		poisoned,
 		venom,
 		...(tireless > 0 ? { tireless } : {}),
+		...(mount === null ? {} : { mount }),
 		carried,
 		shards,
 		elapsed,

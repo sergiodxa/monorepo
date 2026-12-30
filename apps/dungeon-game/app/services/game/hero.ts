@@ -10,7 +10,7 @@ import type { Game } from "./engine";
 import type { GrowthEffects } from "./growth/effects";
 import type { Controls, Hand, Hero, HeroAction, Vector } from "./types";
 import type { Following } from "./weapons/link";
-import type { Blow, Draw, Edge, Melee } from "./weapons/moves";
+import type { Blow, Draw, Edge, Fighting, Melee } from "./weapons/moves";
 
 import {
 	BUFFER,
@@ -39,6 +39,8 @@ import { isBurdened } from "./gear";
 import { HANDS } from "./items";
 import { rhythmOf } from "./magic/branches/body/fight";
 import { leaveTrace } from "./magic/branches/runes/craft";
+import { LEAP } from "./mounts/balance";
+import { canGallop, gallop, getOff, payLeap, riddenBy, ridingSpeed } from "./mounts/riding";
 import { move } from "./movement";
 import { featsOf, isBlowFree, isPotionKept, isRollFree, noteRun } from "./named/feats";
 import { happen, powerOfPiece } from "./named/named";
@@ -107,7 +109,7 @@ function hasRoom({ hero, room }: Game, arc: number): boolean {
 
 /** Carries the character forward with a hit, for the first part of it. */
 function lunge(game: Game, blow: Blow, share: number, seconds: number): void {
-	if (share >= LUNGE.share || !hasRoom(game, blow.arc)) return;
+	if (share >= LUNGE.share || !hasRoom(game, blow.arc) || riddenBy(game.hero) !== null) return;
 	let front = game.hero.aim ?? FACINGS[game.hero.facing];
 	let distance = (blow.lunge ?? LUNGE.speed) * seconds;
 	move(game.room, game.hero, { x: front.x * distance, y: front.y * distance });
@@ -132,13 +134,22 @@ function turn(hero: Hero, { move: { x, y } }: Controls): void {
 	if (x !== 0 || y !== 0) hero.facing = facingOf({ x, y });
 }
 
+/** The chain as a hit finds it. From a saddle it begins again in place of its last blow, which needs both feet. */
+function chainFor(hero: Hero, kept: Hand, weapon: Fighting): Hero["chain"] {
+	let { chain } = hero;
+	if (riddenBy(hero) === null || isShooting(weapon)) return chain;
+	let step = stepFor(chain, kept, weapon);
+	return step > 0 && isFinisher(weapon, step) ? { right: 0, left: 0, time: 0 } : chain;
+}
+
 /** Starts a hand's next hit toward where the player is pointing, or begins to draw what shoots. */
 function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let { hero } = game;
 	let held = heldIn(game.progress.gear, hand);
 	if (held === null || isAway(game, hand)) return;
 	let { isHeavy, kept, weapon } = held;
-	let step = stepFor(hero.chain, kept, weapon);
+	let chain = chainFor(hero, kept, weapon);
+	let step = stepFor(chain, kept, weapon);
 	let struck = new Set<number>();
 	let action = { kind: "swing", time: 0, step, struck, hand, weapon, isHeavy } as const;
 	let blow = blowOf(action);
@@ -162,7 +173,7 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	game.swings++;
 	hero.aim = null;
 	if (blow !== null) aimThrust(game, blow);
-	hero.chain = advance(hero.chain, kept, weapon);
+	hero.chain = advance(chain, kept, weapon);
 	game.emit("swing", hero);
 }
 
@@ -174,11 +185,29 @@ function isHounded({ hero, room }: Game): boolean {
 	);
 }
 
-/** Starts a roll in the direction held, or straight ahead. It gives the combo time to go on. */
+/**
+ * Pays for a dodge. A mount does it with its own bar; one without enough walks on in the calm, and with a
+ * foe awake the character rolls off it with their own stamina.
+ */
+function payDodge(game: Game): boolean {
+	let mount = riddenBy(game.hero);
+	if (mount !== null) {
+		if (payLeap(mount)) return true;
+		if (game.isCalm) {
+			game.emit("mount-tired", game.hero);
+			return false;
+		}
+	}
+	let cost = isRollFree(game) ? 0 : STAMINA_COST.dodge * game.effects.rollCost;
+	if (!spend(game, cost)) return false;
+	if (mount !== null) getOff(game);
+	return true;
+}
+
+/** Starts a dodge in the direction held, or straight ahead. It gives the combo time to go on. */
 function startDodge(game: Game, controls: Controls): void {
 	let { hero } = game;
-	let cost = isRollFree(game) ? 0 : STAMINA_COST.dodge * game.effects.rollCost;
-	if (!spend(game, cost)) return;
+	if (!payDodge(game)) return;
 	let { x, y } = controls.move;
 	let length = Math.hypot(x, y);
 	let direction = length > 0 ? { x: x / length, y: y / length } : FACINGS[hero.facing];
@@ -235,6 +264,10 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 
 /** The speed the character walks at while doing something, before agility. It is zero while the keys aim. */
 function speedDuring({ aim, hero }: Pick<Game, "aim" | "hero">, running: boolean): number {
+	if (riddenBy(hero) !== null) {
+		let isAiming = hero.action.kind === "charge" && aim.bow.isStill;
+		return isAiming ? 0 : ridingSpeed(hero, running);
+	}
 	switch (hero.action.kind) {
 		case "free":
 			if (hero.guard !== null) return SPEED.block;
@@ -255,12 +288,14 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	let { hero } = game;
 	let wants = controls.move.x !== 0 || controls.move.y !== 0;
 	let limit = game.magic.speed;
+	let mount = riddenBy(hero);
+	let hasBreath = mount === null ? hero.stamina > 0 : canGallop(mount);
 	let running =
 		wants &&
 		controls.run &&
 		isFree(hero) &&
 		hero.guard === null &&
-		(hero.stamina > 0 || game.runsFreely) &&
+		(hasBreath || game.runsFreely) &&
 		limit === null;
 	let base = speedDuring(game, running);
 	let { cost, runCost, speed: pace } = game.effects;
@@ -273,7 +308,8 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	if (game.magic.chant !== null && stick !== null) hero.facing = facingOf(stick);
 	else if (turns && hero.moving) hero.facing = facingOf(controls.move);
 	if (!hero.moving) return;
-	if (running && !game.runsFreely) {
+	if (running && !game.runsFreely && mount !== null) gallop(game, mount, seconds);
+	else if (running && !game.runsFreely) {
 		hero.stamina = Math.max(0, hero.stamina - STAMINA_COST.run * cost * runCost * seconds);
 		hero.breath = STAMINA.delay;
 	}
@@ -318,7 +354,8 @@ function swing(
 	let isGuard = guardHand(game.progress.gear) === hand;
 	if (!controls[hand] || chained || waits !== undefined || isGuard) return;
 	if (isShooting(weapon)) startSwing(game, controls, hand);
-	else hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
+	else if (riddenBy(hero) === null)
+		hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
 }
 
 /**
@@ -576,7 +613,8 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 			break;
 		case "dodge": {
 			let { roll, speed } = game.effects;
-			let distance = DODGE.speed * speed * roll * game.conditions.slide * seconds;
+			let leap = riddenBy(hero) === null ? 1 : LEAP;
+			let distance = DODGE.speed * leap * speed * roll * game.conditions.slide * seconds;
 			let by: Vector = { x: action.direction.x * distance, y: action.direction.y * distance };
 			move(game.room, hero, by);
 			hero.rolled = 0;
@@ -701,7 +739,7 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 	goOnThrowing(game, controls);
 	if (!LINKABLE.has(hero.action.kind)) hero.link = null;
 	let guard = guardHand(game.progress.gear);
-	if (guard !== null && controls[guard] && isFree(hero))
+	if (guard !== null && controls[guard] && isFree(hero) && riddenBy(hero) === null)
 		hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
 	else hero.guard = null;
 	walk(game, controls, seconds);
