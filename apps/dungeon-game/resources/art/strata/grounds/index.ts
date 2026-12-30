@@ -18,6 +18,7 @@ import { mixPaint } from "../kit";
 
 import type { Pattern } from "./patterns";
 
+import { ABYSS } from "./abyss";
 import { CAVES } from "./caves";
 import { FOREST } from "./forest";
 import { FORGE } from "./forge";
@@ -52,12 +53,13 @@ export interface Swatches {
 }
 
 /** The grounds of every style that has them. */
-export const GROUNDS: Readonly<Partial<Record<StyleId, Grounds>>> = {
+export const GROUNDS: Readonly<Record<StyleId, Grounds>> = {
 	...CAVES,
 	...FOREST,
 	...RUINS,
 	...FORGE,
 	...FROZEN,
+	...ABYSS,
 };
 
 /** How much of the color of a style its other grounds take, against its usual floor. */
@@ -89,10 +91,9 @@ function drawSwatch(
 	return { grid, palette: dyePaints(palette, counts, style, { kept, part: MIXED }) };
 }
 
-/** Draws the other grounds of a style for its floor, or nothing when it has none. */
-export function drawGrounds(style: StyleId, { palette, tiles }: Kit): Swatches | null {
+/** Draws the other grounds of a style for its floor. */
+export function drawGrounds(style: StyleId, { palette, tiles }: Kit): Swatches {
 	let grounds = GROUNDS[style];
-	if (grounds === undefined) return null;
 	let floor = lightOf(palette, countSlabs(tiles));
 	let [one, other] = grounds.others;
 	return {
