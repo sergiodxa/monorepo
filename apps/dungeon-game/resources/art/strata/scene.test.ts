@@ -28,6 +28,9 @@ const SEED = 5;
 /** Floors of every stratum, with their hazards, a safe zone, a city, a boss and the great door. */
 const FLOORS = [2, 5, 14, 15, 17, 32, 35, 46, 62, 75, 80, 95] as const;
 
+/** Every floor of the dungeon down to the last one of the Abyss, for what no shape of room may lose. */
+const EVERY_FLOOR = Array.from({ length: 100 }, (_, index) => index + 1);
+
 /** The rooms of a floor with their world, which every floor has once the world is known. */
 function roomsOf(floor: number): (Room & { world: RoomWorld })[] {
 	let rooms = createFloor(SEED, { floor, day: 1, world: newWorld({ seed: SEED, run: "a" }) });
@@ -62,19 +65,22 @@ describe("the rooms of the world", () => {
 		expect([...missing]).toEqual([]);
 	});
 
-	test.each(FLOORS)("of floor %i have crystal in the far wall wherever it is dark", (floor) => {
-		for (let room of roomsOf(floor)) {
-			let layout = layWorld(room, { floor, place: "floor", seed: SEED });
-			let walls = layout.ground.filter(({ tile }) => /^(face-\d+|niche|post)-/.test(tile));
-			let isWall = new Set(walls.map(({ x, y }) => `${x},${y}`));
-			if (!isLitRoom(room)) expect(layout.crystals.length).toBeGreaterThan(0);
-			for (let { asleep, awake, from, to } of layout.crystals) {
-				for (let { x, y } of [...asleep, ...awake]) expect(isWall).toContain(`${x},${y}`);
-				let grown = layout.veins.filter(({ x, y }) => x >= from.x && x < to.x && y >= from.y);
-				expect(grown.filter(({ y }) => y < to.y)).toEqual([]);
+	test.each(EVERY_FLOOR)(
+		"of floor %i have crystal in the far wall wherever it is dark",
+		(floor) => {
+			for (let room of roomsOf(floor)) {
+				let layout = layWorld(room, { floor, place: "floor", seed: SEED });
+				let walls = layout.ground.filter(({ tile }) => /^(face-\d+|niche|post)-/.test(tile));
+				let isWall = new Set(walls.map(({ x, y }) => `${x},${y}`));
+				if (!isLitRoom(room)) expect(layout.crystals, `room ${room.id}`).not.toHaveLength(0);
+				for (let { asleep, awake, from, to } of layout.crystals) {
+					for (let { x, y } of [...asleep, ...awake]) expect(isWall).toContain(`${x},${y}`);
+					let grown = layout.veins.filter(({ x, y }) => x >= from.x && x < to.x && y >= from.y);
+					expect(grown.filter(({ y }) => y < to.y)).toEqual([]);
+				}
 			}
-		}
-	});
+		},
+	);
 
 	test("light up everybody who waits in a safe zone", () => {
 		let room = roomsOf(5).find(({ world }) => world.kind === "safe")!;

@@ -109,8 +109,8 @@ test("the marks of the story are on every sheet", () => {
 		"carving-0-0",
 		"carving-lit-1-0",
 		"note",
-		"crystal-0-1-0",
-		"crystal-0-awake-1-0",
+		"crystal-3-0-1-0",
+		"crystal-3-0-awake-1-0",
 		...doors,
 	];
 

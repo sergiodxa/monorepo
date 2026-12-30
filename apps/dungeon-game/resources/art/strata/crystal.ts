@@ -19,8 +19,14 @@ import { grain, Sketch, TILE as CELL } from "../sketch";
 
 import type { Kit } from "./kit";
 
-/** The size of a vein, in tiles. It takes the whole height of the far wall. */
-const SIZE = { columns: 3, rows: 2 } as const;
+/** The rows of a vein, which takes the whole height of the far wall. */
+const ROWS = 2;
+
+/** How many tiles wide a vein can be, the first that fits a wall first: narrow ones are for a wall cut by doors or rock. */
+const WIDTHS = [3, 2, 1] as const;
+
+/** A width of the veins, in tiles. */
+type Width = (typeof WIDTHS)[number];
 
 /** The outline and three tones of the crystal, asleep in capitals and awake in digits. */
 const COLORS: Palette = {
@@ -53,7 +59,7 @@ function facet(
 }
 
 /** The veins, each a thin seam along the wall with facets that grow out of it in small groups. */
-const VEINS: ReadonlyArray<ReadonlyArray<Shard>> = [
+const WIDE: ReadonlyArray<ReadonlyArray<Shard>> = [
 	[
 		[6, 45, 0.3, 28, 41, 1],
 		[28, 41, 1, 52, 44, 1],
@@ -86,6 +92,39 @@ const VEINS: ReadonlyArray<ReadonlyArray<Shard>> = [
 	],
 ];
 
+/** The veins of every width, with the thinner ones as shorter seams with fewer facets. */
+const VEINS: Readonly<Record<Width, ReadonlyArray<ReadonlyArray<Shard>>>> = {
+	3: WIDE,
+	2: [
+		[
+			[5, 44, 0.3, 30, 40, 1],
+			[30, 40, 1, 59, 43, 0.3],
+			...facet([20, 39], 2.8, [-5, -10], [2, 5]),
+			...facet([30, 35], 4.4, [-2, -17], [1, 8]),
+			...facet([39, 37], 3.4, [6, -12], [-2, 7]),
+		],
+		[
+			[5, 38, 0.3, 34, 42, 1],
+			[34, 42, 1, 59, 37, 0.3],
+			...facet([25, 38], 3.4, [-6, -12], [2, 6]),
+			...facet([36, 35], 4.4, [2, -17], [-1, 8]),
+			...facet([45, 39], 2.6, [6, -8], [-3, 4]),
+		],
+	],
+	1: [
+		[
+			[3, 43, 0.3, 29, 40, 0.3],
+			...facet([12, 38], 2.8, [-4, -10], [2, 5]),
+			...facet([19, 35], 3.8, [2, -16], [-1, 8]),
+		],
+		[
+			[3, 39, 0.3, 29, 43, 0.3],
+			...facet([13, 35], 3.8, [-2, -16], [1, 8]),
+			...facet([20, 39], 2.8, [4, -10], [-2, 5]),
+		],
+	],
+};
+
 /** How far inside a shard a point is, past 0 outside it, and on which side of its ridge. */
 function within([x, y, thick, toX, toY, thin]: Shard, at: Vector): { past: number; side: number } {
 	let [along, across] = [toX - x, toY - y];
@@ -96,8 +135,8 @@ function within([x, y, thick, toX, toY, thin]: Shard, at: Vector): { past: numbe
 }
 
 /** Draws a vein asleep: a pale ridge, a lit side, a shaded one and a soft edge in the stone. */
-function drawVein(shards: ReadonlyArray<Shard>): Sketch {
-	return new Sketch(CELL * SIZE.rows, CELL * SIZE.columns).each((x, y) => {
+function drawVein(shards: ReadonlyArray<Shard>, width: Width): Sketch {
+	return new Sketch(CELL * ROWS, CELL * width).each((x, y) => {
 		let nearest = { past: Infinity, side: 0 };
 		for (let shard of shards) {
 			let one = within(shard, { x, y });
@@ -114,12 +153,15 @@ function drawVein(shards: ReadonlyArray<Shard>): Sketch {
 /** Draws every vein, asleep and awake. */
 export function drawCrystal(): Kit {
 	let tiles: Record<string, string[]> = {};
-	for (let [index, shards] of VEINS.entries()) {
-		let asleep = drawVein(shards);
-		let awake = new Sketch(asleep.height, asleep.width);
-		let keys = asleep.grid();
-		awake.each((x, y) => AWAKE[keys[y]![x]!] ?? null);
-		Object.assign(tiles, asleep.cut(`crystal-${index}`), awake.cut(`crystal-${index}-awake`));
+	for (let width of WIDTHS) {
+		for (let [index, shards] of VEINS[width].entries()) {
+			let asleep = drawVein(shards, width);
+			let awake = new Sketch(asleep.height, asleep.width);
+			let keys = asleep.grid();
+			awake.each((x, y) => AWAKE[keys[y]![x]!] ?? null);
+			let name = `crystal-${width}-${index}`;
+			Object.assign(tiles, asleep.cut(name), awake.cut(`${name}-awake`));
+		}
 	}
 	return { tiles, palette: COLORS };
 }
@@ -134,15 +176,15 @@ export interface CrystalPlace {
 }
 
 /** The tiles of one of the drawings, from its upper left corner. The empty ones of its drawing are left out. */
-function layTiles(name: string, from: Vector, names: ReadonlySet<string>): Placement[] {
-	return Array.from({ length: SIZE.columns * SIZE.rows }, (_, index) => {
-		let [column, row] = [index % SIZE.columns, Math.floor(index / SIZE.columns)];
+function layTiles(name: string, from: Vector, width: Width): Placement[] {
+	return Array.from({ length: width * ROWS }, (_, index) => {
+		let [column, row] = [index % width, Math.floor(index / width)];
 		return {
 			tile: `${name}-${column}-${row}`,
 			x: from.x + column * TILE,
 			y: from.y + row * TILE,
 		};
-	}).filter(({ tile }) => names.has(tile));
+	}).filter(({ tile }) => NAMES.has(tile));
 }
 
 /** The tiles the drawings have. */
@@ -159,8 +201,8 @@ const FACE = /^(face-\d+|niche|post)-lower$/;
 
 /**
  * Where the veins of a room are: at the places the rules give it, and at one more of its own in a room they
- * leave without any. Each needs three pieces of far wall side by side, so it fits a room of any shape, and
- * plain ones before a post or a niche.
+ * leave without any. Each needs three pieces of far wall side by side, plain ones before a post or a niche. Where
+ * doors or rock leave no stretch that long, the room gets one as wide as its wall allows.
  */
 export function crystalsOf(
 	{ id, world }: Pick<Room, "id"> & { world: RoomWorld },
@@ -173,13 +215,18 @@ export function crystalsOf(
 	let plain = new Set(
 		faces.filter(({ tile }) => tile.startsWith("face")).map(({ x, y }) => `${x},${y}`),
 	);
-	let fits = (wall: ReadonlySet<string>, { x, y }: Vector) =>
-		[-1, 0, 1].every((side) => wall.has(`${x + side * TILE},${y}`));
-	let spots = faces.filter((spot) => fits(walls, spot));
-	let clear = spots.filter((spot) => fits(plain, spot));
+	let spotsOf = (width: Width) => {
+		let sides = Array.from({ length: width }, (_, index) => index - (width >> 1));
+		let fits = (wall: ReadonlySet<string>, { x, y }: Vector) =>
+			sides.every((side) => wall.has(`${x + side * TILE},${y}`));
+		let spots = faces.filter((spot) => fits(walls, spot));
+		return { spots, clear: spots.filter((spot) => fits(plain, spot)) };
+	};
+	let width = WIDTHS.find((one) => spotsOf(one).spots.length > 0) ?? 1;
+	let { clear, spots } = spotsOf(width);
 	let chosen: Vector[] = [];
 	let isApart = ({ x, y }: Vector) =>
-		chosen.every((one) => Math.abs(one.x - x) >= SIZE.columns * TILE || one.y !== y);
+		chosen.every((one) => Math.abs(one.x - x) >= width * TILE || one.y !== y);
 	for (let vein of world.veins) {
 		let farOf = ({ x, y }: Vector) => Math.hypot(x + TILE / 2 - vein.x, y - vein.y);
 		let isNear = (spot: Vector) =>
@@ -194,13 +241,13 @@ export function crystalsOf(
 		chosen.push(free[Math.floor(grain(id, seed % 9973, 311) * free.length)]!);
 	}
 	return chosen.map(({ x, y }) => {
-		let from = { x: x - TILE, y: y - TILE };
-		let name = `crystal-${Math.floor(grain(x, y + id, 312) * VEINS.length)}`;
+		let from = { x: x - (width >> 1) * TILE, y: y - TILE };
+		let name = `crystal-${width}-${Math.floor(grain(x, y + id, 312) * VEINS[width].length)}`;
 		return {
 			from,
-			to: { x: from.x + SIZE.columns * TILE, y: from.y + SIZE.rows * TILE },
-			asleep: layTiles(name, from, NAMES),
-			awake: layTiles(`${name}-awake`, from, NAMES),
+			to: { x: from.x + width * TILE, y: from.y + ROWS * TILE },
+			asleep: layTiles(name, from, width),
+			awake: layTiles(`${name}-awake`, from, width),
 		};
 	});
 }
