@@ -2453,7 +2453,8 @@ mythic.
   life, endless stamina, endless mana and only rare foes mark the playthrough for good. Hardcore does not allow them.
 - The menu goes in groups, by what each cheat changes: character, magic, equipment, dungeon and looks. A new
   cheat goes in the group it belongs to, never at the end of a list.
-- Learning a spell is the library with every book in it, whatever the god or the level, with no price and no wait.
+- Learning a spell is the library with every book in it, whatever the god or the level, with no price and no wait,
+  and at any level from 1 to 99.
 - Coins and crystals come by the thousand, the ten thousand or the hundred thousand, in a window that says how
   many there are and stays open to give more.
 - Gems come by one, ten or a hundred in that same window, and go to the bag.

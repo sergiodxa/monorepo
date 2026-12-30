@@ -18,6 +18,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Progress } from "~/app/services/game/types";
 import type { Play } from "~/app/services/play/play";
 
+import { SPELL_LEVEL } from "~/app/services/game/cheats/balance";
 import { noCheats } from "~/app/services/game/cheats/state";
 import { newProgress } from "~/app/services/game/engine";
 import { createGems } from "~/app/services/game/items";
@@ -213,7 +214,7 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 		let magic = noMagic();
 		let lengthOf = (spell: SpellId) => spellName(t, spell).length;
 		let longest = [...SPELLS].sort((one, other) => lengthOf(other) - lengthOf(one)).slice(0, 3);
-		magic.slots = longest.map((spell) => ({ spell, level: 30, uses: 0 }));
+		magic.slots = longest.map((spell) => ({ spell, level: SPELL_LEVEL, uses: 0 }));
 		for (let spell of [null, ...SPELLS]) {
 			let shelves = (
 				<SpellShelves
@@ -227,7 +228,7 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 			);
 			expect(await mount(shelves, isTouch), String(spell)).toEqual({ down: 0, aside: 0 });
 			if (spell === null) continue;
-			let book = <SpellWindow id="book" t={t} spell={spell} level={30} magic={magic} />;
+			let book = <SpellWindow id="book" t={t} spell={spell} level={SPELL_LEVEL} magic={magic} />;
 			let { aside, down } = await mount(book, isTouch);
 			expect(aside, spell).toBe(0);
 			if (!isPhone) expect(down, spell).toBe(0);

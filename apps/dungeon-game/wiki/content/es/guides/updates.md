@@ -15,6 +15,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Arreglado**
 
+- El truco de aprender hechizos llega hasta el nivel 99. Se cortaba en el 30, antes del último efecto de los ancestrales, que llega en el 35.
 - Si venías con teclado o mando, el primer toque en un menú aprieta el botón que tocaste. Antes podía apretar otro, porque el menú crecía justo en ese momento.
 
 ## 29 de diciembre de 2026, cerca de la medianoche

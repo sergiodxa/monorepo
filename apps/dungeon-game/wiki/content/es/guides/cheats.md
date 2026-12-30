@@ -29,7 +29,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 - **{{name cheats.floor.title}}**, el que quieras.
 - **{{name cheats.bestiary}}** llena el [[Bestiario|bestiario]]: todas las criaturas, con sus debilidades y dónde pegarles en cualquier piso, y los [[Veteranos]] que esperan más abajo, bien adentro del Abismo. Si después llegan criaturas nuevas al juego, también aparecen.
 - **{{name cheats.growth.title}}**: subí tus [[Atributos|atributos]] de a uno o todos a la vez, una letra cada uno o directo a S. También podés subir de [[Niveles|nivel]], y elegís su [[Habilidades|habilidad]] en el momento.
-- **{{name cheats.spells.title}}** abre una biblioteca con todos los hechizos del juego. Agarrá cualquier libro para ver qué hace su hechizo, aprenderlo en el lugar que quieras y elegirle el nivel, para arriba o para abajo: mirá [[Lanzar hechizos]].
+- **{{name cheats.spells.title}}** abre una biblioteca con todos los hechizos del juego. Agarrá cualquier libro para ver qué hace su hechizo, aprenderlo en el lugar que quieras y elegirle el nivel, del 1 al 99: mirá [[Lanzar hechizos]].
 - **{{name cheats.forge.title}}** te pone una pieza nueva en la mochila, y te la muestra con sus números antes de hacerla:
   - A medida: el tipo, el material, la rareza, el piso para el que es y las propiedades que quieras. Las que dejás libres las da la suerte.
   - Con nombre: cualquiera de las [[Piezas con nombre|piezas con nombre]] y los trofeos. Hay uno solo de cada uno, así que el que ya tenés no se puede crear otra vez. Si lo vendés o lo perdés, sí. Mientras tenés un trofeo, su jefe se guarda el otro.

@@ -15,6 +15,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Fixed**
 
+- The cheat that teaches spells goes up to level 99. It stopped at 30, before the last effect of the ancestral ones, which comes at 35.
 - With a keyboard or a gamepad in use, the first touch on a menu presses the button under your finger. It could press another one, since the menu grew at that moment.
 
 ## 29 December 2026, close to midnight

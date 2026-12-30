@@ -27,6 +27,7 @@ import { gemsIn } from "../gems";
 import { levelOf } from "../growth/layers";
 import { roomIn } from "../inventory";
 import { DEFAULT_LOOK } from "../look";
+import { SPELLBOOK, SPELLS } from "../magic/spells";
 import { readSave, SAVE_VERSION } from "../save";
 import { strikeHero } from "../strikes";
 import { GODS, SPECIES } from "../types";
@@ -308,6 +309,13 @@ describe("changing god", () => {
 });
 
 describe("spells", () => {
+	test.each(SPELLS)("%s can be taught with its last effect", (spell) => {
+		let last = SPELLBOOK[spell].improvements.at(-1)!.level;
+		let game = play();
+		game.cheat({ kind: "spell", spell, slot: 0, level: last });
+		expect(game.progress.magic.slots[0]).toMatchObject({ spell, level: last });
+	});
+
 	test("learns any spell at any level, in the place asked", () => {
 		let game = play();
 		game.cheat({ kind: "spell", spell: "meteor", slot: 2, level: 17 });

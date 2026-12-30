@@ -29,7 +29,7 @@ import { Heading, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
 /** How far each step moves the floor, and the level of a spell. */
-export const STEPS = { floor: [-10, -1, 1, 10], level: [-5, -1, 1, 5] } as const;
+export const STEPS = { floor: [-10, -1, 1, 10], level: [-10, -1, 1, 10] } as const;
 
 /** The floors a step goes straight to: the start, each guardian's, and the first of the Abyss. */
 export const LANDMARKS = [1, 15, 30, 45, 60, DEPTHS.last, DEPTHS.last + 1] as const;

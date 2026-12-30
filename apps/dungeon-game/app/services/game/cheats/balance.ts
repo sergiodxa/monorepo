@@ -17,5 +17,5 @@ export const GEM_BAGS = [1, 10, 100] as const;
 /** What an attribute rises by, in points of its layer: one letter. */
 export const LETTER = 100;
 
-/** The highest level a cheat teaches a spell at, well past the last of its effects. */
-export const SPELL_LEVEL = 30;
+/** The highest level a cheat teaches a spell at, past the last effect of all of them: ancestral ones reach theirs at 35. */
+export const SPELL_LEVEL = 99;

@@ -29,7 +29,7 @@ There is a code for the title screen. When you enter it, the pause menu gets a n
 - **{{name cheats.floor.title}}**, whichever you want.
 - **{{name cheats.bestiary}}** fills in the [[Bestiary|bestiary]]: every creature, with its weaknesses and where to hit it on any floor, and the [[Veterans]] that wait below, deep into the Abyss. Creatures the game gets later show up too.
 - **{{name cheats.growth.title}}**: raise your [[Attributes]] one by one, or all of them at once, by a letter each or straight to S. You can also go up a [[Levels|level]], and choose its [[Skills|skill]] right there.
-- **{{name cheats.spells.title}}** opens a bookcase with every spell of the game. Take any book to see what its spell does, learn it in the place you want and choose its level, up or down: see [[Casting spells]].
+- **{{name cheats.spells.title}}** opens a bookcase with every spell of the game. Take any book to see what its spell does, learn it in the place you want and choose its level, from 1 to 99: see [[Casting spells]].
 - **{{name cheats.forge.title}}** puts a new piece in your bag, and shows it with its numbers before you make it:
   - Made to measure: the kind, the material, the rarity, the floor it is for and the properties you want. Luck gives the ones you leave free.
   - With a name: any of the [[Named pieces|named pieces]] and trophies. There is only one of each, so one you already have cannot be made again. If you sell it or lose it, it can. While you have a trophy, its boss keeps the other.
