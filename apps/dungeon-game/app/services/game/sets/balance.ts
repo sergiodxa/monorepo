@@ -11,6 +11,9 @@ import type { GodId } from "../types";
 /** The gems a king or a dragon leaves in place of a piece once the character has its whole set. */
 export const SET_GEMS = 2;
 
+/** The chance of a dragon that came back to its stairs, and of Tiamat after her first fall, to leave another piece. */
+export const AGAIN = { dragon: 0.25, queen: 0.75 } as const;
+
 /** The properties of the jewel of a set, which stops no blow. */
 export const JEWEL_PROPERTIES = 2;
 

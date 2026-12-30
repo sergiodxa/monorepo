@@ -44,7 +44,7 @@ Ningún golpe pasa de una barra a la siguiente. Mientras sale nada la lastima, a
 
 ## Qué deja
 
-La última cabeza en caer deja su pieza del [[Conjunto de Tiamat]], o la deja la que cayó antes si esa ya la tenés:
+La última cabeza en caer deja su pieza del [[Conjunto de Tiamat]], o la deja la que cayó antes si esa ya la tenés. La primera vez es seguro, y después pasa el {{percent sets.AGAIN.queen}} de las veces:
 
 | Cabeza | Pieza                 |
 | ------ | --------------------- |

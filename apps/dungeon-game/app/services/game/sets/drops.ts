@@ -1,7 +1,7 @@
 /**
- * What the falls of monsters leave of the sets: a king and a dragon always one of theirs, and whoever stands out
- * on the deep floors one of the gods now and then. Only what the character is missing falls, wherever they keep
- * the rest.
+ * What the falls of monsters leave of the sets: a king always one of theirs, a dragon and Tiamat the first time and
+ * now and then once they come back, and whoever stands out on the deep floors one of the gods now and then. Only what
+ * the character is missing falls, wherever they keep the rest.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -26,7 +26,7 @@ import { depthOf } from "../tiamat/seals";
 
 import type { SetId } from "./kinds";
 
-import { GOD_DROPS, SET_GEMS } from "./balance";
+import { AGAIN, GOD_DROPS, SET_GEMS } from "./balance";
 import { GOD_SETS, isDragonSet, isSetId, piecesLeftBy, piecesOf, QUEEN_SET, setOf } from "./kinds";
 import { missingOf } from "./sets";
 
@@ -57,11 +57,21 @@ function nextOf(game: Game, set: SetId): UniqueId | undefined {
 	return createRandom(game.seed).derive(`set-${set}-${missing.length}`).pick(missing);
 }
 
+/**
+ * Whether one that comes back some days after it falls leaves a piece this time. The day decides it, so playing the
+ * same fight again from a saved game changes nothing.
+ */
+function isLucky({ floor, progress, seed }: Game, set: SetId, chance: number): boolean {
+	return createRandom(seed).derive(`again-${set}-${floor}-${progress.day}`).bool(chance);
+}
+
 /** Leaves the next piece of a set that is missing, or gems once it is whole. */
-function leaveNext(game: Game, foe: Foe, set: SetId): void {
+function leaveNext(game: Game, foe: Foe, set: SetId, isFirst: boolean): void {
 	let next = nextOf(game, set);
 	if (next === undefined) leaveGems(game, SET_GEMS, foe);
-	else leavePiece(game, foe, next);
+	else if (isFirst || !isDragonSet(set) || isLucky(game, set, AGAIN.dragon)) {
+		leavePiece(game, foe, next);
+	}
 }
 
 /** How often a foe leaves a piece of the gods: never one like the rest, and a boss or one with a name the most. */
@@ -117,7 +127,8 @@ function isOfTheFloor({ isDummy, isHorde, isSmall, isSpawned, serves }: Foe): bo
 
 /**
  * Leaves the piece of the last head of Tiamat to fall, or of the one before it when the character has that one, and
- * so on; the order the heads fell in is the choice. Gems take its place once the set is whole.
+ * so on; the order the heads fell in is the choice. After her first fall it is only likely, and gems take its place
+ * once the set is whole.
  */
 function leaveOfQueen(game: Game, foe: Foe): void {
 	let { tiamat } = game.room;
@@ -125,17 +136,21 @@ function leaveOfQueen(game: Game, foe: Foe): void {
 	let missing = new Set(missingOf(QUEEN_SET, takenIn(game)()));
 	let kept = [...tiamat.asleep].reverse().flatMap((head) => piecesLeftBy(head));
 	let next = kept.find((piece) => missing.has(piece));
+	let isFirst = (game.progress.world.tiamat?.times ?? 0) <= 1;
 	if (next === undefined) leaveGems(game, SET_GEMS, game.hero);
-	else leavePiece(game, foe, next);
+	else if (isFirst || isLucky(game, QUEEN_SET, AGAIN.queen)) leavePiece(game, foe, next);
 }
 
-/** Leaves what a foe that fell keeps of its set, for whoever has one. */
-export function earnSetPiece(game: Game, foe: Foe): void {
+/**
+ * Leaves what a foe that fell keeps of its set, for whoever has one. With `isFirst` no boss had fallen on the floor
+ * before, so a dragon leaves a piece for sure.
+ */
+export function earnSetPiece(game: Game, foe: Foe, isFirst: boolean): void {
 	let { isSpawned, species } = foe;
 	if (isHead(species)) {
 		leaveOfQueen(game, foe);
 		return;
 	}
-	if (isSpawned !== true && isSetId(species)) leaveNext(game, foe, species);
+	if (isSpawned !== true && isSetId(species)) leaveNext(game, foe, species, isFirst);
 	else leaveOfGods(game, foe);
 }

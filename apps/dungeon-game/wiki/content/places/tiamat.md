@@ -44,7 +44,7 @@ No blow goes on from one bar to the next. While she comes out nothing hurts her,
 
 ## What she leaves
 
-The last head to fall leaves its piece of the [[Set of Tiamat]], or the one that fell before it does if you have that piece:
+The last head to fall leaves its piece of the [[Set of Tiamat]], or the one that fell before it does if you have that piece. The first time it is sure, and after that it happens {{percent sets.AGAIN.queen}} of the time:
 
 | Head  | Piece                 |
 | ----- | --------------------- |

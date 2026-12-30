@@ -34,7 +34,7 @@ import { GODS, UNIQUES } from "../types";
 
 import type { SetId } from "./kinds";
 
-import { GOD_DROPS, SET_GEMS } from "./balance";
+import { AGAIN, GOD_DROPS, SET_GEMS } from "./balance";
 import { DRAGON_SETS, GOD_SETS, piecesOf, SET_PIECES, setOf, SETS } from "./kinds";
 import { SET_POWERS } from "./powers";
 import { completeSet, missingOf } from "./sets";
@@ -185,29 +185,55 @@ describe("a king that falls", () => {
 });
 
 describe("a dragon with a name that falls", () => {
-	test.each(DRAGON_SETS)("%s leaves one that is missing each time, and then gems", (dragon) => {
-		let game = fight(plainWeapon("w", "steel", "long-sword")).game;
-		game.floor = 100;
-		let leaves = () => {
-			let { gems, pieces } = beatKing(game, dragon);
-			return { gems, pieces: pieces.filter((piece) => setOf(piece) === dragon) };
-		};
-		let falls = [1, 2, 3].map(leaves);
-		expect(falls.map(({ pieces }) => pieces.length)).toEqual([1, 1, 1]);
-		expect(new Set(falls.flatMap(({ pieces }) => pieces))).toEqual(new Set(piecesOf(dragon)));
-		let last = leaves();
-		expect(last.pieces).toEqual([]);
-		expect(last.gems).toBeGreaterThanOrEqual(SET_GEMS);
-	});
+	test.each(DRAGON_SETS)(
+		"%s leaves one that is missing on each of its stairs, and then gems",
+		(dragon) => {
+			let game = fight(plainWeapon("w", "steel", "long-sword")).game;
+			game.floor = 90;
+			let leaves = () => {
+				game.floor += 10;
+				let { gems, pieces } = beatKing(game, dragon);
+				return { gems, pieces: pieces.filter((piece) => setOf(piece) === dragon) };
+			};
+			let falls = [1, 2, 3].map(leaves);
+			expect(falls.map(({ pieces }) => pieces.length)).toEqual([1, 1, 1]);
+			expect(new Set(falls.flatMap(({ pieces }) => pieces))).toEqual(new Set(piecesOf(dragon)));
+			let last = leaves();
+			expect(last.pieces).toEqual([]);
+			expect(last.gems).toBeGreaterThanOrEqual(SET_GEMS);
+		},
+	);
 
 	test("counts the helm of Fafnir found before, which stays mythic", () => {
 		let game = fight(plainWeapon("w", "steel", "long-sword")).game;
 		game.floor = 100;
 		game.progress.chest.items.push(pieceNamed("fafnir"));
-		let pieces = [1, 2].flatMap(() => beatKing(game, "fafnir").pieces);
+		let pieces = [100, 110].flatMap((floor) => {
+			game.floor = floor;
+			return beatKing(game, "fafnir").pieces;
+		});
 		expect(pieces).toEqual(expect.arrayContaining(["fafnir-body", "fafnir-feet"]));
 		expect(pieces).not.toContain("fafnir");
 		expect(pieceNamed("fafnir").rarity).toBe("mythic");
+	});
+});
+
+describe("a dragon that comes back to its stairs", () => {
+	test("leaves another piece only now and then, and the same one for the same day", () => {
+		let game = fight(plainWeapon("w", "steel", "long-sword")).game;
+		game.floor = 100;
+		beatKing(game, "typhon");
+		let leaves = (day: number) => {
+			game.progress.day = day;
+			game.room.fixtures = [];
+			return beatKing(game, "typhon").pieces.filter((piece) => setOf(piece) === "typhon").length;
+		};
+		let days = Array.from({ length: 200 }, (_, day) => day + 2);
+		let left = days.map(leaves);
+		let share = left.filter((pieces) => pieces > 0).length / days.length;
+		expect(share).toBeGreaterThan(AGAIN.dragon - 0.1);
+		expect(share).toBeLessThan(AGAIN.dragon + 0.1);
+		expect(days.slice(0, 20).map(leaves)).toEqual(left.slice(0, 20));
 	});
 });
 

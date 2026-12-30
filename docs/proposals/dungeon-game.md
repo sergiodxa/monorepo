@@ -2163,6 +2163,9 @@ What all sets share:
   which stops no blow, has two simple properties instead (proposed).
 - Pieces of a set always fall from monsters (Sergio's decision). A god never gives one away, and neither do chests or
   shops.
+- A dragon that comes back to the stairs where it fell leaves another piece 1 time in 4, and Tiamat 3 in 4 after her
+  first fall (Sergio's decision, since sleeping nearby completed a set in three fights). The first fall on each stairs
+  is always sure.
 - Loose good pieces stay worth wearing: a set is one way to play and never the only one.
 - A set adds to the blessing of a god and never repeats it, so it is of use to who follows another.
 - A set is made of what is worn, never of weapons, but for the one of Tiamat (Sergio's decision), so the hands stay free for any piece.

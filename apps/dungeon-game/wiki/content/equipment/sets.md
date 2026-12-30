@@ -48,7 +48,7 @@ The crown and a jewel, so the body, the feet and both hands stay free. Every one
 
 <spoiler>
 
-A helm, a breastplate and a pair of boots, so the ring or the amulet stays free. The six dragons that guard the stairs of [[The Abyss]] each leave one of theirs that you are missing every time they fall, in no fixed order. Three victories complete a set, and from then on the dragon leaves {{sets.SET_GEMS}} more gems.
+A helm, a breastplate and a pair of boots, so the ring or the amulet stays free. The six dragons that guard the stairs of [[The Abyss]] each leave one of theirs that you are missing, in no fixed order, the first time you beat them on each of their stairs. When a dragon comes back to stairs where it already fell, it leaves another one {{percent sets.AGAIN.dragon}} of the time, so going deeper is the fastest way to complete a set. Once you have all three, the dragon leaves {{sets.SET_GEMS}} more gems.
 
 The helm of the set of Fafnir is the [[Helm of Fafnir]], which keeps the power it has alone and is still a mythic piece. If you already have it, Fafnir leaves only the other two.
 
@@ -56,7 +56,7 @@ The helm of the set of Fafnir is the [[Helm of Fafnir]], which keeps the power i
 
 ## Of Tiamat
 
-Five pieces, one from each head of [[Tiamat]], and the only set with a weapon. **The last head to fall leaves its piece,** so the order you bring them down in decides which one you get. If you have it already, you get the one of the head that fell before it. Once you have the five, she leaves {{sets.SET_GEMS}} more gems.
+Five pieces, one from each head of [[Tiamat]], and the only set with a weapon. **The last head to fall leaves its piece,** so the order you bring them down in decides which one you get. If you have it already, you get the one of the head that fell before it. The first time she leaves one for sure, and {{percent sets.AGAIN.queen}} of the time after that. Once you have the five, she leaves {{sets.SET_GEMS}} more gems.
 
 {{table queen-set}}
 

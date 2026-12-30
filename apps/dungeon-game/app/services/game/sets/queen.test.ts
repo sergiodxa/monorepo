@@ -29,7 +29,7 @@ import { EQUIPMENT } from "../save";
 import { TIAMAT_HEADS } from "../tiamat/kinds";
 import { GODS, WEAPON_KINDS } from "../types";
 
-import { QUEEN_POWER } from "./balance";
+import { AGAIN, QUEEN_POWER } from "./balance";
 import { earnSetPiece } from "./drops";
 import { piecesLeftBy, piecesOf } from "./kinds";
 import { fangOf, reforge, reforgePrice } from "./reforge";
@@ -148,17 +148,20 @@ describe("her last head", () => {
 		order: ReadonlyArray<HeadSpecies>,
 		owned: ReadonlyArray<string>,
 		god: GodId = "tyr",
+		fall: { day: number; times: number } | null = null,
 	) {
 		let { foe, game } = fight(fang(), {});
 		game.progress.gear.right = null;
 		game.progress.god = god;
+		game.progress.day = fall?.day ?? 1;
+		game.progress.world.tiamat = fall;
 		for (let piece of piecesOf("tiamat")) {
 			if (owned.includes(piece)) game.progress.chest.items.push(pieceNamed(piece));
 		}
 		game.room.tiamat = { stage: "falls", asleep: order } as unknown as NonNullable<
 			typeof game.room.tiamat
 		>;
-		earnSetPiece(game, { ...foe, species: order.at(-1)! });
+		earnSetPiece(game, { ...foe, species: order.at(-1)! }, false);
 		return game.room.fixtures.flatMap((one) =>
 			one.kind === "loot" && one.item !== undefined ? [one.item] : [],
 		);
@@ -179,6 +182,15 @@ describe("her last head", () => {
 		expect(named(["tiamat-hand"])).toEqual(["tiamat-feet"]);
 		expect(named(["tiamat-hand", "tiamat-feet", "tiamat-head"])).toEqual(["tiamat-jewel"]);
 		expect(named([...piecesOf("tiamat")])).toEqual(["gem"]);
+	});
+
+	test("leaves a piece for sure the first time, and most of the others", () => {
+		let days = Array.from({ length: 400 }, (_, day) => day + 1);
+		let share = (times: number) =>
+			days.filter((day) => left(ORDER, [], "tyr", { day, times }).length > 0).length / days.length;
+		expect(share(1)).toBe(1);
+		expect(share(2)).toBeGreaterThan(AGAIN.queen - 0.08);
+		expect(share(2)).toBeLessThan(AGAIN.queen + 0.08);
 	});
 
 	test.each(GODS)("leaves %s the kind of weapon that god gives", (god) => {

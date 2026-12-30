@@ -7,6 +7,13 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, las piezas de los dragones
+
+**Cambiado**
+
+- Un dragón del Abismo deja una pieza de su conjunto seguro la primera vez que lo vencés en cada una de sus escaleras. Cuando vuelve a la misma, deja otra el {{percent sets.AGAIN.dragon}} de las veces. Antes alcanzaba con dormir cerca y vencerlo tres veces.
+- Tiamat deja una pieza seguro la primera vez, y el {{percent sets.AGAIN.queen}} de las veces después. Las piezas que ya tenés siguen siendo tuyas. Mirá [[Conjuntos]].
+
 ## 30 de diciembre de 2026, cada pieza con su dibujo
 
 **Arreglado**

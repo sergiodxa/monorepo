@@ -172,6 +172,7 @@ import {
 } from "./weapons/effects";
 import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
 import { isShooting } from "./weapons/moves";
+import { isFirstDefeat } from "./world/memory";
 import { hitDummy } from "./yard";
 
 /** What became of an attack on the character: `missed` while they are still safe from the last one. */
@@ -1105,9 +1106,10 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	noteHunted(game, foe);
 	noteBeaten(game, foe);
 	tellFall(game, foe, harm, how);
+	let isFirst = isFirstDefeat(game.progress.world, game.floor);
 	noteFall(game, foe);
 	if (how.blow !== undefined) earnTrophy(game, foe, how.blow);
-	earnSetPiece(game, foe);
+	earnSetPiece(game, foe, isFirst);
 }
 
 /** Agility grows once per roll that something passed through. */

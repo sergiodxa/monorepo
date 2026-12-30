@@ -48,7 +48,7 @@ La corona y una joya, así que el cuerpo, los pies y las dos manos quedan libres
 
 <spoiler>
 
-Un casco, una coraza y un par de botas, así que el anillo o el amuleto queda libre. Cada uno de los seis dragones que cuidan las escaleras de [[El Abismo]] deja una de las suyas que te falte cada vez que cae, sin un orden fijo. Con tres victorias completás un conjunto, y desde ahí el dragón deja {{sets.SET_GEMS}} gemas más.
+Un casco, una coraza y un par de botas, así que el anillo o el amuleto queda libre. Cada uno de los seis dragones que cuidan las escaleras de [[El Abismo]] deja una de las suyas que te falte, sin un orden fijo, la primera vez que lo vencés en cada una de sus escaleras. Cuando un dragón vuelve a una escalera donde ya cayó, deja otra el {{percent sets.AGAIN.dragon}} de las veces, así que bajar más es la manera más rápida de completar un conjunto. Cuando tenés las tres, el dragón deja {{sets.SET_GEMS}} gemas más.
 
 El casco del conjunto de Fafnir es el [[Yelmo de Fafnir]], que conserva el poder que tiene solo y sigue siendo una pieza mítica. Si ya lo tenés, Fafnir deja solo las otras dos.
 
@@ -56,7 +56,7 @@ El casco del conjunto de Fafnir es el [[Yelmo de Fafnir]], que conserva el poder
 
 ## De Tiamat
 
-Cinco piezas, una de cada cabeza de [[Tiamat]], y el único conjunto con un arma. **La última cabeza en caer deja su pieza,** así que el orden en que las vencés decide cuál te llevás. Si ya la tenés, te da la de la cabeza que cayó antes. Cuando tenés las cinco, deja {{sets.SET_GEMS}} gemas más.
+Cinco piezas, una de cada cabeza de [[Tiamat]], y el único conjunto con un arma. **La última cabeza en caer deja su pieza,** así que el orden en que las vencés decide cuál te llevás. Si ya la tenés, te da la de la cabeza que cayó antes. La primera vez deja una seguro, y después el {{percent sets.AGAIN.queen}} de las veces. Cuando tenés las cinco, deja {{sets.SET_GEMS}} gemas más.
 
 {{table queen-set}}
 
