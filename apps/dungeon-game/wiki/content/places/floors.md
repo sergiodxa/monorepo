@@ -12,7 +12,7 @@ The dungeon goes down floor by floor. Every {{world.DEPTHS.stratum}} floors make
 
 <cards pages={["places/caves", "places/forest", "places/ruins", "places/forge", "places/frozen"]} />
 
-A stratum also changes on the way down. Every {{world.DEPTHS.style}} floors it has another look, and some of those floors have monsters of their own and something in their rooms you will not find anywhere else. The rule, the boss and the city are the same for the whole stratum, and the page of each one says what changes. Each look also has a background sound of its own, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]]. It fades during a fight, so you can hear the warnings.
+A stratum also changes on the way down. Every {{world.DEPTHS.style}} floors it has another look, and some of those floors have monsters of their own and something in their rooms you will not find anywhere else. The rule, the boss and the city are the same for the whole stratum, and the page of each one says what changes. The color of the floor tells you which look you are in, even with little light. Each look also has a background sound of its own, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]]. It fades during a fight, so you can hear the warnings.
 
 The order of the strata is different in every game. [[The Guild]] tells you which one comes next, so you can prepare.
 

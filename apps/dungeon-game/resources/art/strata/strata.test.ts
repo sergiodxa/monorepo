@@ -212,6 +212,7 @@ test("only a look made of strata of the dungeon is painted", () => {
 		rules: ["forest", "caves"],
 		isAbyss: true,
 		isLair: false,
+		isDyed: true,
 		colors: 0,
 		stratum: "caves",
 		style: "mine",

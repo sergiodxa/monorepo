@@ -23,6 +23,7 @@ import type { Ways } from "./ways";
 
 import { drawCrystal } from "./crystal";
 import { doorOf, drawDoors, drawFrames, drawSeals } from "./doors";
+import { dyeFloor } from "./dye";
 import { createForest } from "./forest";
 import { createForge } from "./forge";
 import { createFrozen } from "./frozen";
@@ -80,6 +81,24 @@ const DRAWN: Readonly<Record<StratumId, (colors?: number) => Stratum>> = {
 	frozen: createFrozen,
 };
 
+/** What a place is drawn as. */
+interface Dress {
+	/** The style of its stratum it has, when that one has a look of its own. */
+	style?: NewStyleId | null;
+	/** Which of their sets of colors the caves have. */
+	colors?: number;
+	/** Whether its floor has the color of its style, as everywhere but in the places with a light of their own. */
+	isDyed?: boolean;
+}
+
+/** Draws the walls and the floor of a stratum or of one of its styles. */
+function drawPlace(id: StratumId, { colors = 0, isDyed = true, style = null }: Dress): Stratum {
+	let look = style === null ? null : STYLE_LOOKS[style];
+	let drawn = look?.draw() ?? DRAWN[id](colors);
+	if (!isDyed) return drawn;
+	return { ...dyeFloor(drawn, style ?? id), light: drawn.light };
+}
+
 /** A stratum with everything its rooms can hold. */
 export interface WholeStratum extends Stratum {
 	terrains: ReadonlyArray<TerrainId>;
@@ -117,10 +136,11 @@ export function createStratum(
 	id: StratumId,
 	colors = 0,
 	style: NewStyleId | null = null,
+	isDyed = true,
 ): WholeStratum {
 	let look = style === null ? null : STYLE_LOOKS[style];
 	return complete(
-		look?.draw() ?? DRAWN[id](colors),
+		drawPlace(id, { colors, isDyed, style }),
 		look?.door ?? doorOf(id),
 		STRATUM_TERRAINS[id],
 	);
@@ -146,6 +166,8 @@ function sink(palette: Palette, share: number): Palette {
 export interface AbyssDress {
 	stratum: StratumId;
 	style: NewStyleId | null;
+	/** Whether its floor has the color of its style. */
+	isDyed?: boolean;
 }
 
 /**
@@ -154,10 +176,10 @@ export interface AbyssDress {
  */
 export function createAbyss(
 	rules: readonly [StratumId, StratumId],
-	{ stratum, style }: AbyssDress,
+	{ isDyed = true, stratum, style }: AbyssDress,
 ): WholeStratum {
 	let look = style === null ? null : STYLE_LOOKS[style];
-	let { light, palette, tiles } = look?.draw() ?? DRAWN[stratum]();
+	let { light, palette, tiles } = drawPlace(stratum, { isDyed, style });
 	let pick = (isFloor: boolean): TileSet =>
 		Object.fromEntries(
 			Object.entries(tiles).filter(([name]) => FLOOR_TILES.test(name) === isFloor),

@@ -12,7 +12,7 @@ La mazmorra baja piso por piso. Cada {{world.DEPTHS.stratum}} pisos forman un es
 
 <cards pages={["places/caves", "places/forest", "places/ruins", "places/forge", "places/frozen"]} />
 
-Un estrato también cambia a medida que bajás. Cada {{world.DEPTHS.style}} pisos tiene otro aspecto, y algunos de esos pisos tienen monstruos propios y algo en sus salas que no vas a encontrar en ningún otro lado. La regla, el jefe y la ciudad son los mismos en todo el estrato, y la página de cada uno cuenta qué cambia. Cada aspecto tiene además un sonido de fondo propio, muy bajito, debajo de la música: gotas en [[Las cuevas]], brasas en [[La forja de lo profundo]], viento en [[El inframundo helado]]. En una pelea se aparta, para que escuches los avisos.
+Un estrato también cambia a medida que bajás. Cada {{world.DEPTHS.style}} pisos tiene otro aspecto, y algunos de esos pisos tienen monstruos propios y algo en sus salas que no vas a encontrar en ningún otro lado. La regla, el jefe y la ciudad son los mismos en todo el estrato, y la página de cada uno cuenta qué cambia. El color del suelo te dice en cuál estás, incluso con poca luz. Cada aspecto tiene además un sonido de fondo propio, muy bajito, debajo de la música: gotas en [[Las cuevas]], brasas en [[La forja de lo profundo]], viento en [[El inframundo helado]]. En una pelea se aparta, para que escuches los avisos.
 
 El orden de los estratos es distinto en cada partida. [[El Gremio]] te dice cuál viene después, para que te prepares.
 

@@ -77,6 +77,10 @@ The numbers live in the `balance.ts` files of `app/services/game/`, and those wi
 - The room of a boss is dark until the boss sees the character. Then it lights up whole, in every stratum, and stays
   lit after the boss falls. Two bosses fight with the dark and keep it: the light goes out while Fenrir hides, and dims
   for whoever stands in the night Nidhogg breathes. For the powers that work "in the dark" the room still counts as dark.
+- The floor of each of the 26 styles has a color of its own, far from the others of its stratum, so a glance at the
+  floor says where the character is. The drawing of the floor stays, a little darker, and warnings, foes and loot stand
+  out as much as over the floor without color. Safe zones, cities, courts, sanctuaries and the halls of the hordes keep
+  the plain floor.
 - The game fills the whole window, whatever its shape.
 - Menus are part of the game: drawn letters, drawn windows and a pointer beside the choice.
 

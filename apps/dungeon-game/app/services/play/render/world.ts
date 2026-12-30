@@ -21,9 +21,10 @@ import { isBeaten } from "~/app/services/game/foes/state";
 import { lostIn } from "~/app/services/game/guildmates/lost";
 import { whoFell } from "~/app/services/game/risen";
 import { SLITS as SLIT_TIMES } from "~/app/services/game/world/balance";
+import { isLitRoom } from "~/app/services/game/world/lit";
 import { destinationsFrom, hasCarrier } from "~/app/services/game/world/memory";
 import { crystalGlow } from "~/app/services/game/world/story";
-import { stratumOf } from "~/app/services/game/world/strata";
+import { hasSafeZone, isThreshold, stratumOf } from "~/app/services/game/world/strata";
 import { spikesAt } from "~/app/services/game/world/traps";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 import {
@@ -84,13 +85,21 @@ function floorsAhead({ floor, place, progress, room }: Game): number[] {
 	return [floor + 1, Math.max(1, floor - 1), ...trips];
 }
 
-/** Has the strata the character may go to next painted while they are still on their way. */
+/**
+ * Has the strata the character may go to next painted while they are still on their way, with the plain floor of the
+ * lit places apart, so nobody waits in the dark for a safe zone.
+ */
 export function paintAhead(artwork: Artwork, game: Game): void {
 	let { world } = game.progress;
 	if (world === undefined) return;
 	for (let floor of floorsAhead(game)) {
 		let { id, rules, style } = stratumOf(game.seed, floor, world);
 		artwork.stratumOf({ stratum: id, rules, style }, floor);
+		if (hasSafeZone(floor) || isThreshold(floor))
+			artwork.stratumOf({ kind: "safe", stratum: id, rules, style }, floor);
+	}
+	for (let room of game.place === "floor" ? game.rooms.filter(isLitRoom) : []) {
+		if (room.world !== undefined && !isLair(room)) artwork.stratumOf(room.world, game.floor);
 	}
 	let lair = game.room.fixtures.some(({ kind }) => kind === "lair-stairs")
 		? game.rooms.find(isLair)

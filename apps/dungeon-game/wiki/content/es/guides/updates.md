@@ -7,6 +7,13 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, pisos con color
+
+**Cambió**
+
+- El suelo de cada parte de la mazmorra tiene un color propio: verde en el jardín, azul en las ruinas, violeta en el castillo, el verde del bronce viejo en la Ciudad de Bronce. Antes casi todos eran grises o marrones. Mirá [[Pisos]].
+- Los enemigos, el botín y los avisos de un golpe se distinguen igual que antes. Las zonas seguras, las ciudades, las cortes de los reyes y los salones de las hordas se ven como siempre.
+
 ## 30 de diciembre de 2026, dos lugares nuevos en el pueblo
 
 **Nuevo**

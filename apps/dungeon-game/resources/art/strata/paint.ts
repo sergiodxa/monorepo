@@ -8,6 +8,7 @@
 
 import type { NewStyleId, RoomWorld, StyleId } from "~/app/services/game/world/types";
 
+import { LIT } from "~/app/services/game/world/lit";
 import { isCity, stratumOfStyle } from "~/app/services/game/world/strata";
 import { NEW_STYLES } from "~/app/services/game/world/types";
 
@@ -48,6 +49,8 @@ export interface StratumLook {
 	style: NewStyleId | null;
 	/** Whether it is the lair of Tiamat, which is built with stone of its own. */
 	isLair: boolean;
+	/** Whether its floor has the color of its style; the places with a light of their own keep the plain one. */
+	isDyed: boolean;
 }
 
 /** The style as one with a look of its own, or null while it looks as its stratum always did. */
@@ -63,10 +66,11 @@ export type LookedAt = Pick<RoomWorld, "rules" | "stratum" | "style"> &
 /** The look of a floor of the dungeon. The city where a stratum ends looks as the stratum does. */
 export function lookOf({ kind, rules, stratum, style }: LookedAt, floor: number): StratumLook {
 	let isLair = kind === "lair";
+	let isDyed = !isCity(floor) && !LIT.some((lit) => lit === kind);
 	if (stratum === "abyss") {
 		let [one = "caves", other = one] = rules;
 		let worn = { stratum: stratumOfStyle(style), style: dressed(style) };
-		return { rules: [one, other], isAbyss: true, colors: 0, ...worn, isLair };
+		return { rules: [one, other], isAbyss: true, colors: 0, ...worn, isLair, isDyed };
 	}
 	let colors = stratum === "caves" ? Math.floor((floor - 1) / FLOORS_PER_COLORS) % 3 : 0;
 	let worn = isCity(floor) ? null : dressed(style);
@@ -77,6 +81,7 @@ export function lookOf({ kind, rules, stratum, style }: LookedAt, floor: number)
 		stratum,
 		style: worn,
 		isLair,
+		isDyed,
 	};
 }
 
@@ -93,6 +98,7 @@ export function knownLook({ style, ...look }: StratumLook): StratumLook | null {
 		stratum,
 		style: worn,
 		isLair: look.isLair,
+		isDyed: look.isDyed,
 	};
 }
 
@@ -126,7 +132,7 @@ async function paintGlow({ pace, reach, rings, tint }: Glow): Promise<PaintedGlo
 function drawnAs(look: StratumLook): WholeStratum {
 	if (look.isLair) return createLair();
 	if (look.isAbyss) return createAbyss(look.rules, look);
-	return createStratum(look.stratum, look.colors, look.style);
+	return createStratum(look.stratum, look.colors, look.style, look.isDyed);
 }
 
 /** Paints a stratum with what its safe zones and its city are built with. It takes a few frames. */
