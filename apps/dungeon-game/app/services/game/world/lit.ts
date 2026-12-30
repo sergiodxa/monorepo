@@ -9,7 +9,7 @@
 import type { Room } from "../types";
 
 /** The kinds of room with a light of their own. */
-export const LIT = ["safe", "hall", "court", "sanctuary", "city"] as const;
+export const LIT = ["safe", "hall", "court", "sanctuary", "lair", "city"] as const;
 
 /** Whether a room is lit, so whoever is in it can always be seen. */
 export function isLitRoom({ world }: Pick<Room, "world">): boolean {
