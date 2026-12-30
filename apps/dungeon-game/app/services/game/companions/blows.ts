@@ -88,13 +88,16 @@ export function hitWithCompanion(
 	};
 	let landed = hurt(game, foe, hit, 0, {
 		bite: COMPANION.bite * part,
-		harm: "companion",
+		harm: ally.mate.met === undefined ? "companion" : "other",
 		by: ally.mate.who,
 		ignoresShield: isOpener,
 	});
 	if (!landed) return false;
 	noteRally(game, ally, foe);
-	if (effects.burn !== undefined || effects.poison !== undefined) mindOf(foe).isAiledByMate = true;
+	if (effects.burn !== undefined || effects.poison !== undefined) {
+		let isAiledByOther = ally.mate.met !== undefined;
+		Object.assign(mindOf(foe), { isAiledByMate: true, isAiledByOther });
+	}
 	if (isOpener && !isBeaten(foe) && game.room.foes.includes(foe)) openUp(game, foe, ally);
 	return true;
 }

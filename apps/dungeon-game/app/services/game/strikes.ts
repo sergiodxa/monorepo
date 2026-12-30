@@ -703,6 +703,9 @@ function noteTogether(
 const OWN: ReadonlySet<Harm> = new Set(["melee", "bow", "spell"] as const);
 const JOINING: ReadonlySet<Harm> = new Set([...OWN, "ally"] as const);
 
+/** What lands the hits of whoever fights with a mind of their own: hired, or met below. */
+const MATES: ReadonlySet<Harm> = new Set(["companion", "other"] as const);
+
 /**
  * Notes a hit that keeps the companions in the fight, of the character or of an ally of their spells, and
  * answers what an opening multiplies it by. Only the character's own keep those allies whole and use openings.
@@ -728,7 +731,7 @@ function tellStruck(
 		"isLit" | "isUnseen" | "marks" | "near" | "spell"
 	>,
 ): void {
-	if (harm === "companion") return;
+	if (MATES.has(harm)) return;
 	tell(game, {
 		kind: "struck",
 		with: harm,
@@ -751,7 +754,7 @@ function wetBite({ species }: Foe, wet: number): number {
 function leaveOn(foe: Foe, harm: Harm, effects: HitEffects = {}): void {
 	leave(foe, effects);
 	let { burn = 0, poison = 0 } = effects;
-	if (harm !== "companion" && burn + poison > 0) mindOf(foe).isAiledByMate = false;
+	if (!MATES.has(harm) && burn + poison > 0) mindOf(foe).isAiledByMate = false;
 }
 
 /**
@@ -795,7 +798,7 @@ export function hurt(
 	let isBraced = isLone(foe.species) && !isOpen(foe);
 	let kept = (isBraced ? BRACED : 1) * (isWarded(game, foe) ? TRAITS.ward.share : 1);
 	let surprise = !isAwake(foe);
-	let isStealthy = surprise && harm !== "ally" && harm !== "companion";
+	let isStealthy = surprise && harm !== "ally" && !MATES.has(harm);
 	let isUp = !ignoresShield && isGuarding(foe);
 	let guard = raisedBy(foe, isUp);
 	let push = pushOf(hit, way);
@@ -848,7 +851,7 @@ export function hurt(
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS * insight);
 	else
 		foe.life = Math.max(
-			harm === "companion" ? leftToHero(foe) : 0,
+			MATES.has(harm) ? leftToHero(foe) : 0,
 			foe.life -
 				biteOf(foe, bite * kept * team * insight * help * wetBite(foe, wet), {
 					factor,
@@ -932,7 +935,7 @@ export function stepSign(game: Game, foe: Foe): void {
  * second; poison and slowness run out. An immune foe sheds its own, and one left without life falls.
  */
 export function suffer(game: Game, foe: Foe): void {
-	let { isAiledByMate } = mindOf(foe);
+	let { isAiledByMate, isAiledByOther = false } = mindOf(foe);
 	let insight = insightOn(game.progress, foe.species, game.floor);
 	let fire = factorOf(verdictOf(foe, "fire", game.floor), game.floor) * insight;
 	let venom = factorOf(verdictOf(foe, "darkness", game.floor), game.floor) * insight;
@@ -958,7 +961,8 @@ export function suffer(game: Game, foe: Foe): void {
 	foe.life = Math.max(0, life - biteOf(foe, life - foe.life, { factor: venom }));
 	if (foe.life > 0) return;
 	let harm: Harm = life <= 0 ? "fire" : "returned";
-	fell(game, foe, isAiledByMate ? "companion" : harm, { isBurning, isPoisoned });
+	let mate: Harm = isAiledByOther ? "other" : "companion";
+	fell(game, foe, isAiledByMate ? mate : harm, { isBurning, isPoisoned });
 }
 
 /** How a foe fell: before it noticed, by which cast or which swing, and to which hit, when one did it. */
@@ -1069,7 +1073,10 @@ function leaveSpoils(game: Game, foe: Foe): void {
 	for (let item of spoilsOf(game.seed, game.progress, foe, making)) leaveItem(game, item, foe);
 }
 
-/** Takes a foe out of the room, with its crystal, and whatever else it leaves, where it stood. */
+/**
+ * Takes a foe out of the room, with its crystal, and whatever else it leaves, where it stood. One that somebody met
+ * below brings down is theirs: the room and the floor notice, and the character gets nothing for it.
+ */
 function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	if (holdHead(game, foe)) return;
 	let wasBeaten = isBeaten(foe);
@@ -1085,8 +1092,13 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	game.room.foes = game.room.foes.filter((other) => other !== foe);
 	leaveBurst(game, foe);
 	craftOf(foe.species)?.fall?.(game, foe);
-	if (!layDown(game, foe) && hasCrystal(foe)) leaveSpoils(game, foe);
+	let isTheirs = harm === "other";
+	if (!layDown(game, foe) && !isTheirs && hasCrystal(foe)) leaveSpoils(game, foe);
 	game.emit("fell", foe, { species: foe.species });
+	if (isTheirs) {
+		noteFall(game, foe);
+		return;
+	}
 	if (foe.isDummy !== true && canRise(foe.species)) game.lastBeaten = foe.species;
 	game.note({ kind: "hunt", species: foe.species });
 	noteBeaten(game, foe);

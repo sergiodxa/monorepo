@@ -8,12 +8,14 @@
 
 import type { Companion } from "../../allies/state";
 import type { Game } from "../../engine";
+import type { Foe } from "../../types";
 
 import { placeBeside } from "../../allies/company";
 import { directionTo, facingOf } from "../../combat";
 import { growTrust } from "../../companions/contract";
 import { createCompanion } from "../../companions/mate";
 import { speak } from "../../companions/voice";
+import { isBoss } from "../../foes/bosses";
 import { mindOf } from "../../foes/mind";
 import { hasName, isAwake, isBeaten } from "../../foes/state";
 import { isWanderer } from "../../foes/wanderers";
@@ -39,6 +41,11 @@ export function isMet(one: Game["allies"][number]): one is Companion {
 	return one.kind === "companion" && one.mate.met !== undefined;
 }
 
+/** Whether a foe stands out from the common ones, and so is left for the character. */
+export function standsOut(foe: Foe): boolean {
+	return hasName(foe) || foe.traits !== undefined || isWanderer(foe.species) || isBoss(foe.species);
+}
+
 /**
  * Has whoever fights in the room the character has just come into be there, with every foe of it awake and after
  * them. With the foes gone, or somebody with a name in their place, they had already left.
@@ -48,7 +55,7 @@ export function meetFighter(game: Game): void {
 	if (sighting === null || game.allies.some(isMet)) return;
 	let { progress, room, seed } = game;
 	let foes = room.foes.filter((foe) => !isBeaten(foe) && !foe.rare);
-	if (foes.length === 0 || room.foes.some((foe) => hasName(foe) || isWanderer(foe.species))) {
+	if (foes.length === 0 || room.foes.some(standsOut)) {
 		sighting.stage = "over";
 		return;
 	}

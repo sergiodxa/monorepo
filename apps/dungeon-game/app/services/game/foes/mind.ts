@@ -161,6 +161,8 @@ export interface FoeMind {
 	opened: { left: number; lasts: number; by: CompanionId } | null;
 	/** Whether the fire or the poison on it is a companion's, so none of it counts as the character's. */
 	isAiledByMate: boolean;
+	/** Whether that companion is somebody met below, whose falls are their own. */
+	isAiledByOther?: boolean;
 	/** How many companions its life already counts. */
 	faced: number;
 	/** Seconds left turned to gold, those left dancing and those left frozen. */

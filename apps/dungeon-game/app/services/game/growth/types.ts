@@ -230,9 +230,10 @@ export interface Trip {
 
 /**
  * What a hit was made with. `fire` is what burns afterwards, `returned` a foe's own attack, `ally` what
- * somebody called by a spell did, and `companion` what somebody hired did, which no god looks at.
+ * somebody called by a spell did, `companion` what somebody hired did, which no god looks at, and
+ * `other` what somebody met below did in a fight of their own, whose falls are theirs.
  */
-export type Harm = "melee" | "bow" | "spell" | "fire" | "returned" | "ally" | "companion";
+export type Harm = "melee" | "bow" | "spell" | "fire" | "returned" | "ally" | "companion" | "other";
 
 /**
  * What a hit was besides, which the feats of the gods look for: `combo` is the one that completes a long

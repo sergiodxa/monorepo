@@ -32,6 +32,7 @@ import { findQuietSpot } from "../quiet";
 import type { Meeting, Sighting } from "./state";
 
 import { CHANCES, FIGHT, FROM, RESTS } from "./balance";
+import { standsOut } from "./fighting";
 import { TRACES, walkingHome } from "./state";
 
 /** The rooms where somebody can be in the middle of a fight. */
@@ -108,7 +109,8 @@ function roomsFor(
 	if (kind === "hurt") return quiet;
 	let fights = random.shuffle(
 		free.filter(({ fixtures, foes, world }) => {
-			let isCommon = foes.length >= FIGHT.least && foes.length <= FIGHT.most;
+			let isCommon =
+				foes.length >= FIGHT.least && foes.length <= FIGHT.most && !foes.some(standsOut);
 			let isAside = fixtures.every((one) => one.kind !== "stairs-down");
 			return FIGHTS.has(world?.kind) && isCommon && isAside && world?.shut !== true;
 		}),

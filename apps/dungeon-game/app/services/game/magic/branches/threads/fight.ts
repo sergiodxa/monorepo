@@ -20,7 +20,7 @@ import { openZone } from "../../craft";
 import { FATES, SILK } from "./balance";
 
 /** The hits somebody else lands, which leave alone whoever a mission keeps for the character. */
-const OF_OTHERS: ReadonlySet<Harm> = new Set(["ally", "companion"] as const);
+const OF_OTHERS: ReadonlySet<Harm> = new Set(["ally", "companion", "other"] as const);
 
 /**
  * Passes a share of a wound to every foe tied to the one that took it. What a thread takes counts as the

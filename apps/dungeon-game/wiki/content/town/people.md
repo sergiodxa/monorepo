@@ -78,7 +78,7 @@ The news, the letters and the favors go on in the meantime with whoever is left.
 On some floors you come across one of them on a trip of their own. It does not happen often, never twice on one floor, and never where there is a mission, an outbreak or a boss. Chests and rooms are always left for you.
 
 - **What they left**: a cold fire, a note or a bundle. Look at it. Notes are signed, and the rest tells you whose it is once you know them.
-- **A fight**: a notice says that somebody is fighting on the floor. Whoever it is manages alone, so you can go on without losing anything. If you hit an enemy of theirs or help them up from one knee, they thank you, trust you a little more as [[Companions]] do, and your [[Reputation]] goes up by {{others.EARNS.fight}}.
+- **A fight**: a notice says that somebody is fighting on the floor. Whoever it is manages alone, so you can go on without losing anything. What they bring down is theirs and leaves you nothing; what you bring down is yours. If you hit an enemy of theirs or help them up from one knee, they thank you, trust you a little more as [[Companions]] do, and your [[Reputation]] goes up by {{others.EARNS.fight}}.
 - **Somebody hurt**: a notice says that somebody is calling. Look for a small lamp in a quiet room.
 
 Afterwards, talk to them in the town: they remember it.

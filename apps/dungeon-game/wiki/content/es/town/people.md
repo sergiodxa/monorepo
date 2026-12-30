@@ -78,7 +78,7 @@ Mientras tanto, las noticias, las cartas y los favores siguen con quienes quedan
 En algunos pisos te cruzás con alguien del Gremio que bajó por su cuenta. No pasa seguido, nunca dos veces en el mismo piso, y nunca donde hay una misión, un brote o un jefe. Los cofres y las salas siempre quedan para vos.
 
 - **Lo que dejaron**: un fuego apagado, una nota o un atado. Miralo. Las notas llevan firma, y lo demás te dice de quién es cuando ya conocés a esa persona.
-- **Una pelea**: un aviso dice que hay una pelea en el piso. Quien pelea se las arregla, así que podés seguir de largo sin perder nada. Si le pegás a alguno de sus enemigos o le ayudás a levantarse, te lo agradece, te tiene un poco más de confianza, como los [[Compañeros|compañeros]], y tu [[Reputación|reputación]] sube {{others.EARNS.fight}}.
+- **Una pelea**: un aviso dice que hay una pelea en el piso. Quien pelea se las arregla, así que podés seguir de largo sin perder nada. Lo que derriba es suyo y no te deja nada; lo que derribás vos es tuyo. Si le pegás a alguno de sus enemigos o le ayudás a levantarse, te lo agradece, te tiene un poco más de confianza, como los [[Compañeros|compañeros]], y tu [[Reputación|reputación]] sube {{others.EARNS.fight}}.
 - **Alguien con una herida**: un aviso dice que alguien llama. Buscá una lámpara chica en una sala tranquila.
 
 Después, hablale en la ciudad: se acuerda.

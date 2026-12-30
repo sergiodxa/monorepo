@@ -9,10 +9,11 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { Progress } from "../../types";
+import type { Foe, Progress } from "../../types";
 
 import { goDown, growthAt, readyProgress } from "../../../../test/game";
 import { meetHere } from "../../../../test/others";
+import { hitWithCompanion } from "../../companions/blows";
 import { isResting } from "../../companions/board";
 import { companionsOf } from "../../companions/company";
 import { escortedOf } from "../../companions/escorts";
@@ -21,12 +22,15 @@ import { noCompany, tripsWith } from "../../companions/state";
 import { rescueFee, tripHomePrice } from "../../economy/travel";
 import { Game, NO_CONTROLS } from "../../engine";
 import { furnishFloor } from "../../floors";
+import { mindOf } from "../../foes/mind";
 import { isBeaten } from "../../foes/state";
 import { DEFAULT_LOOK } from "../../look";
 import { readSave, SAVE_VERSION } from "../../save";
+import { hurt, suffer } from "../../strikes";
 
+import { isMet, meetFighter } from "./fighting";
 import { heardOn, hearRemembered, payFor, rememberedBy } from "./meeting";
-import { placeOthers } from "./placing";
+import { placeOthers, plan } from "./placing";
 import { noOthers, othersBelow } from "./state";
 
 /** A playthrough some floors deep. */
@@ -178,6 +182,73 @@ describe("somebody in a fight", () => {
 		expect(game.takeEvents().map(({ kind }) => kind)).toContain("other-thanked");
 		wait(game, 6);
 		expect(game.allies).toEqual([]);
+	});
+
+	test("keeps what they bring down, and pays the character only for what the character does", () => {
+		let fall = (land: (game: Game, foe: Foe) => void): Game => {
+			let game = onFloor(3);
+			meetHere(game, "fight");
+			game.room.crystals = [];
+			game.room.foes = game.room.foes.slice(0, 1);
+			let [foe] = game.room.foes as [Foe];
+			expect(foe).toMatchObject({ life: expect.any(Number) });
+			for (let mark of [foe.traits, foe.request, foe.rival, foe.veteran]) {
+				expect(mark).toBeUndefined();
+			}
+			foe.life = 0.001;
+			land(game, foe);
+			expect(game.room.foes).not.toContain(foe);
+			return game;
+		};
+		let paid = (game: Game) => {
+			let { guildmates, ...rest } = game.progress;
+			return structuredClone({ ...rest, saved: guildmates.others.saved });
+		};
+		let still = onFloor(3);
+		meetHere(still, "fight");
+		let before = paid(still);
+
+		let theirs = fall((game, foe) => {
+			hitWithCompanion(game, game.allies.find(isMet)!, foe, {
+				direction: { x: 1, y: 0 },
+				isOpener: true,
+			});
+		});
+		expect(theirs.room.crystals).toEqual([]);
+		expect(paid(theirs)).toEqual(before);
+
+		let ailed = fall((game, foe) => {
+			foe.burning = 3;
+			foe.life = 1e-6;
+			Object.assign(mindOf(foe), { isAiledByMate: true, isAiledByOther: true });
+			suffer(game, foe);
+		});
+		expect(ailed.room.crystals).toEqual([]);
+		expect(paid(ailed)).toEqual(before);
+
+		let own = fall((game, foe) => {
+			hurt(game, foe, { power: 9, direction: { x: 1, y: 0 } }, 0, { harm: "melee" });
+		});
+		expect(own.room.crystals).toHaveLength(1);
+		expect(paid(own)).not.toEqual(before);
+	});
+
+	test("is never placed in a room where somebody stands out", () => {
+		let { floor, progress, rooms, seed } = onFloor(3);
+		let room = plan(seed, progress, "fight", { floor, rooms })!.room;
+		rooms.find(({ id }) => id === room)!.foes[0]!.traits = [];
+		expect(plan(seed, progress, "fight", { floor, rooms })?.room).not.toBe(room);
+	});
+
+	test("had already left when somebody who stands out holds the room", () => {
+		let game = onFloor(3);
+		meetHere(game, "fight", { stage: "over" });
+		let [foe] = game.room.foes as [Foe];
+		game.progress.guildmates.others.sightings[0]!.stage = "waiting";
+		foe.traits = [];
+		meetFighter(game);
+		expect(game.allies).toEqual([]);
+		expect(heardOn(game)).toBeNull();
 	});
 
 	test("stays behind when the character goes on", () => {
