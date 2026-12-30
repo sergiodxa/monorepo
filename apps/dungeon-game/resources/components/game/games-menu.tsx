@@ -1,6 +1,7 @@
 /**
  * The list of the games of this browser, each with enough to tell it from the others: the character, the
- * god, how far they got, and whether they have one life or used cheats. A free place offers a new game.
+ * god, how far they got, and whether they have one life or used cheats. A free place offers a new game, and
+ * under the places a game goes to a file or comes from one.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,7 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css, ref } from "remix/component";
 
-import type { Place } from "~/app/services/play/games";
+import type { GamesNews, Place, Purpose } from "~/app/services/play/games";
 import type { KeptGame, Slot } from "~/app/services/play/slots";
 import type { Picture } from "~/resources/art/sprite";
 
@@ -148,6 +149,8 @@ namespace PlaceRow {
 		picture: Picture | null;
 		/** Whether it can be deleted from here. */
 		isDeletable: boolean;
+		/** Whether a free one begins a game, instead of taking the one of a file. */
+		isStart: boolean;
 		autofocus: boolean;
 	}
 }
@@ -158,7 +161,7 @@ namespace PlaceRow {
  */
 function PlaceRow(handle: Handle<PlaceRow.Props>) {
 	return () => {
-		let { autofocus, isDeletable, picture, place, t } = handle.props;
+		let { autofocus, isDeletable, isStart, picture, place, t } = handle.props;
 		let { kept, slot } = place;
 		return (
 			<div mix={css({ display: "flex", marginBlockEnd: px(1) })}>
@@ -193,7 +196,9 @@ function PlaceRow(handle: Handle<PlaceRow.Props>) {
 						) : (
 							<>
 								<Line>{t(`games.${kept ?? "empty"}`)}</Line>
-								<Line>{t(`games.${kept ?? "empty"}Note`)}</Line>
+								{kept === null && !isStart ? null : (
+									<Line>{t(`games.${kept ?? "empty"}Note`)}</Line>
+								)}
 							</>
 						)}
 					</span>
@@ -234,44 +239,83 @@ namespace GamesMenu {
 		places: ReadonlyArray<Place>;
 		/** The character of a place from the front, or null until they are drawn. */
 		portraitOf: (slot: Slot) => Picture | null;
-		/** Whether the player is choosing which game a new one replaces. */
-		isReplacing: boolean;
+		/** What choosing a place does. */
+		purpose: Purpose;
+		/** What there is to tell about the files, or null for nothing. */
+		news?: GamesNews | null;
 	}
 }
+
+/** The heading of the list for each thing a place is chosen for. */
+const TITLES = {
+	play: "games.title",
+	replace: "title.new",
+	copy: "games.copy",
+	place: "games.place",
+} as const satisfies Record<Purpose, string>;
+
+/** What the list asks for when choosing a place does something else than playing. */
+const NOTES = {
+	replace: "games.full",
+	copy: "games.copyNote",
+	place: "games.placeNote",
+} as const;
 
 /** Shows the list. The page answers its bubbling `click` events with the place each button names. */
 export function GamesMenu(handle: Handle<GamesMenu.Props>) {
 	return () => {
-		let { id, isReplacing, places, portraitOf, t } = handle.props;
+		let { id, news = null, places, portraitOf, purpose, t } = handle.props;
+		let games = places.filter(({ kept }) => isOpenable(kept));
+		let shown = purpose === "copy" ? games : places;
 		return (
 			<GameDialog
 				id={id}
 				labelledby={`${id}-title`}
-				describedby={isReplacing ? `${id}-note` : undefined}
+				describedby={purpose === "play" ? undefined : `${id}-note`}
 			>
 				<Panel>
 					<div mix={css({ inlineSize: atMost(284), [NARROW]: { inlineSize: atMost(206) } })}>
-						<Heading id={`${id}-title`}>{t(isReplacing ? "title.new" : "games.title")}</Heading>
-						{isReplacing ? (
+						<Heading id={`${id}-title`}>{t(TITLES[purpose])}</Heading>
+						{purpose === "play" ? null : (
 							<p id={`${id}-note`} mix={css({ margin: `${px(3)} 0 0` })}>
-								{t("games.full")}
+								{t(NOTES[purpose])}
 							</p>
-						) : null}
+						)}
+						<p
+							role="status"
+							mix={css({
+								margin: "0",
+								"&:not(:empty)": { marginBlockStart: px(3) },
+								color: news === "copied" || news === "placed" ? INK.rise : "#ffa878",
+							})}
+						>
+							{news === null ? null : t(`games.news.${news}`)}
+						</p>
 						<div data-grid mix={css({ marginBlockStart: px(5) })}>
 							<Menu>
-								{places.map((place, index) => (
+								{shown.map((place, index) => (
 									<PlaceRow
 										key={place.slot}
 										t={t}
 										place={place}
 										picture={portraitOf(place.slot)}
-										isDeletable={!isReplacing}
+										isDeletable={purpose === "play"}
+										isStart={purpose !== "place"}
 										autofocus={index === 0}
 									/>
 								))}
-								<Choice intent="back">{t("title.cancel")}</Choice>
+								{purpose === "play" && games.length > 0 ? (
+									<Choice intent="copy-game">{t("games.copy")}</Choice>
+								) : null}
+								{purpose === "play" ? (
+									<Choice intent="place-game">{t("games.bring")}</Choice>
+								) : null}
+								<Choice intent={purpose === "copy" || purpose === "place" ? "games-back" : "back"}>
+									{t("title.cancel")}
+								</Choice>
 							</Menu>
 						</div>
+						<input type="file" name="game-file" accept=".json,application/json" hidden />
 					</div>
 				</Panel>
 			</GameDialog>

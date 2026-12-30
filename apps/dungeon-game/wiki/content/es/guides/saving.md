@@ -45,10 +45,26 @@ La pausa también detiene el reloj del día, así que no pasa nada mientras no e
 
 En el navegador con el que jugás, en ese dispositivo. No hay una cuenta, así que:
 
-- Otro navegador u otro dispositivo no tienen tus partidas.
+- Otro navegador u otro dispositivo no tienen tus partidas, salvo que las lleves: mirá **Tené una copia**, más abajo.
 - Una ventana privada las olvida cuando la cerrás.
 - **Borrar los datos del navegador**, o los de este sitio, las elimina para siempre, junto con tus opciones, las tumbas de tus personajes y el memorial de [[La iglesia]].
 - En un iPhone, el juego de la pantalla de inicio y el de Safari guardan cada uno sus partidas.
+
+## Tené una copia
+
+Un archivo con tu partida sobrevive a lo que le pase al navegador, y sirve para llevarla a otro dispositivo.
+
+1. En el título, abrí **{{name title.games}}** y elegí **{{name games.copy}}**. Una computadora deja el archivo con tus descargas. Un teléfono te pregunta dónde guardarlo.
+2. En el otro dispositivo, abrí **{{name title.games}}**, elegí **{{name games.bring}}** y buscá el archivo.
+3. Elegí un lugar. Si ahí hay una partida, el juego te pregunta antes de reemplazarla.
+
+El archivo tiene una sola partida, como estaba la última vez que se guardó. Tus opciones, las tumbas y el memorial quedan en el navegador. Si el archivo está dañado o es de otra cosa, el juego te lo dice y no cambia nada.
+
+Podés abrir el archivo y cambiarlo: es tu partida. Lo que no se puede jugar no entra.
+
+La copia de una partida con una sola vida comparte esa vida. Cuando el personaje cae, ninguna copia de esa partida se abre en el mismo navegador. Otro dispositivo no se entera de la caída, así que ahí depende de vos.
+
+Cuando seguís con una partida, la guardás a mano o movés una, el juego también le pide al navegador que cuide tus partidas cuando haga lugar. Algunos navegadores lo deciden solos y otros te preguntan.
 
 ## Sin conexión
 

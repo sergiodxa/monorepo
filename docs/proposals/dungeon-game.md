@@ -2709,6 +2709,11 @@ The mode is chosen when a playthrough starts.
 - The game saves by itself, at home and on reaching the town, and offers no earlier saves to load.
 - Three games fit side by side, each with its own character, dungeon, mode and cheats. A new one takes
   the first free place, and replacing or deleting one is always asked about first.
+- A game goes to a JSON file and comes back from one, into the place the player chooses. A file is read with
+  the same validation as a save and opened once before it replaces anything, and editing it is fine.
+- Every copy of a hardcore game shares its one life: once the character dies, no copy opens in that
+  browser, whether it was made before or brought in after. Another device cannot know, which is accepted.
+- The browser is asked to keep the games for good once there is one worth keeping.
 - A new playthrough on the same seed can hold the grave of a hardcore character, with one of
   their items.
 

@@ -18,7 +18,8 @@ import { BEFORE_ITEMS } from "~/app/test/old-save";
 import type { Play } from "./play";
 
 import { CREATION_ID, Entrance } from "./entrance";
-import { DELETE_ID, Games, GAMES_ID, REPLACE_ID } from "./games";
+import { handOver } from "./game-file";
+import { DELETE_ID, Games, GAMES_ID, PLACE_ID, REPLACE_ID } from "./games";
 import { Playthrough } from "./playthrough";
 import { Run } from "./run";
 
@@ -29,6 +30,11 @@ vi.mock("~/resources/art/artwork", () => ({
 		armored: { walk: { down: [] } },
 		bare: { walk: { down: [] } },
 	}),
+}));
+
+vi.mock("./game-file", async (original) => ({
+	...(await original<typeof import("./game-file")>()),
+	handOver: vi.fn(async () => true),
 }));
 
 /** Where the browser keeps each game, the first one under the name it always had. */
@@ -89,7 +95,9 @@ async function openPage() {
 		}),
 		notices: { say: vi.fn(), clear: vi.fn(), follow: vi.fn() },
 		settings: { options: { learned: [] }, teacher: { learned: [] }, remember: vi.fn(), t: String },
-		sounds: { blocked: false },
+		sounds: { blocked: false, play: vi.fn() },
+		keeping: { ask: vi.fn() },
+		input: { device: "keyboard" },
 		version: { play: vi.fn() },
 		update: async () => {},
 		get engine() {
@@ -216,7 +224,7 @@ describe("a new game", () => {
 		let before = stored();
 		let page = await openPage();
 		await page.games.startNew();
-		expect(page.games.isReplacing).toBe(true);
+		expect(page.games.purpose).toBe("replace");
 		expect(page.screens.open).toHaveBeenLastCalledWith(GAMES_ID);
 
 		await page.games.pick(3);
@@ -250,7 +258,7 @@ describe("a new game", () => {
 		await begin(page, 33);
 
 		expect([1, 2, 3].map(seedAt)).toEqual([1, 2, 3]);
-		expect(page.games.isReplacing).toBe(true);
+		expect(page.games.purpose).toBe("replace");
 		expect(page.screens.open).toHaveBeenLastCalledWith(GAMES_ID);
 	});
 
@@ -348,5 +356,132 @@ describe("deleting a game", () => {
 		await games.delete();
 
 		expect(seedAt(2)).toBe(9);
+	});
+});
+
+describe("a copy in a file", () => {
+	test("of the only game there is leaves at once, and of several asks which one", async () => {
+		keep(savedGame(1));
+		let page = await openPage();
+		await page.games.copy();
+		expect(page.games.news).toBe("copied");
+		expect(vi.mocked(handOver).mock.lastCall?.[0].name).toBe("dungeon-game-tyr-day-1.json");
+
+		keep(null, savedGame(2));
+		await page.games.see();
+		await page.games.copy();
+		expect(page.games.purpose).toBe("copy");
+		await page.games.pick(2);
+		expect(await vi.mocked(handOver).mock.lastCall![0].text()).toContain('"seed": 2');
+		expect(page.games.purpose).toBe("play");
+	});
+
+	test("says nothing when the player sends it nowhere", async () => {
+		keep(savedGame(1));
+		vi.mocked(handOver).mockResolvedValueOnce(false);
+		let { games } = await openPage();
+		await games.copy();
+
+		expect(games.news).toBeNull();
+	});
+});
+
+describe("a game out of a file", () => {
+	test("goes to a free place, where the title continues it", async () => {
+		keep(savedGame(1));
+		let { games, playthrough } = await openPage();
+		await games.take(new Blob([savedGame(7)]));
+		expect(games.purpose).toBe("place");
+		expect(seedAt(2)).toBeNull();
+
+		await games.pick(2);
+		expect([1, 2].map(seedAt)).toEqual([1, 7]);
+		expect(playthrough.engine.seed).toBe(7);
+		expect(games).toMatchObject({ purpose: "play", news: "placed" });
+	});
+
+	test("comes into a browser that never had one", async () => {
+		let { games, playthrough } = await openPage();
+		await games.take(new Blob([savedGame(7)]));
+		await games.pick(1);
+
+		expect(seedAt(1)).toBe(7);
+		expect(playthrough).toMatchObject({ hasSave: true, slot: 1 });
+	});
+
+	test("asks before it takes the place of another, and only then replaces it", async () => {
+		keep(savedGame(1), savedGame(2), savedGame(3));
+		let before = stored();
+		let { games, screens } = await openPage();
+		await games.take(new Blob([savedGame(7)]));
+		await games.pick(2);
+		expect(screens.show).toHaveBeenLastCalledWith(PLACE_ID);
+		expect(stored()).toEqual(before);
+
+		await games.place();
+		expect([1, 2, 3].map(seedAt)).toEqual([1, 7, 3]);
+	});
+
+	test("takes the place of the game being continued, which the page lets go of", async () => {
+		keep(savedGame(1));
+		let { games, playthrough } = await openPage();
+		let older = JSON.parse(savedGame(1)) as { progress: { coins: number } };
+		older.progress.coins = 12;
+		await games.take(new Blob([JSON.stringify(older)]));
+		await games.pick(1);
+		await games.place();
+
+		expect(playthrough.engine.progress.coins).toBe(12);
+	});
+
+	test("spares what another tab left there while the question was open", async () => {
+		keep(savedGame(1), savedGame(2), savedGame(3));
+		let { games } = await openPage();
+		await games.take(new Blob([savedGame(7)]));
+		await games.pick(2);
+		keep(null, savedGame(9));
+		await games.place();
+
+		expect(seedAt(2)).toBe(9);
+	});
+
+	test("that nobody can read changes nothing, and says so", async () => {
+		keep(savedGame(1));
+		let before = stored();
+		let { games } = await openPage();
+		await games.take(new Blob(["a shopping list"]));
+
+		expect(games).toMatchObject({ purpose: "play", news: "broken" });
+		expect(stored()).toEqual(before);
+	});
+
+	test("shares its only life with every copy: one that ended leaves none to open", async () => {
+		let copy = savedGame(4, { hardcore: true });
+		keep(copy);
+		let { games, playthrough, run } = await openPage();
+		await games.take(new Blob([copy]));
+		await games.pick(2);
+		expect([1, 2].map(seedAt)).toEqual([4, 4]);
+		fall(playthrough.engine);
+		await run.end();
+
+		await games.refresh();
+		expect([1, 2].map((slot) => games.at(slot as 1 | 2))).toEqual([null, null]);
+		await games.take(new Blob([copy]));
+		expect(games.news).toBe("ended");
+	});
+
+	test("stays out when the browser has no room for it", async () => {
+		let { games } = await openPage();
+		await games.take(new Blob([savedGame(7)]));
+		vi.stubGlobal("localStorage", {
+			getItem: () => null,
+			setItem: () => {
+				throw new Error("full");
+			},
+		});
+		await games.pick(1);
+
+		expect(games.news).toBe("full");
 	});
 });

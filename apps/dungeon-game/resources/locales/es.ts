@@ -97,6 +97,24 @@ export default {
 		deleteTitle: "¿Borrar la partida {$number}?",
 		deleteNote: "Se borra para siempre, con su personaje.",
 		deleteConfirm: "Borrar",
+		copy: "Guardar una copia en un archivo",
+		copyNote: "Elegí la partida que querés copiar.",
+		bring: "Traer una partida de un archivo",
+		place: "Traer una partida",
+		placeNote: "El archivo está bien. Elegí dónde va la partida.",
+		replacedNote: "La partida que hay ahí se borra para siempre, y la del archivo ocupa su lugar.",
+		placeConfirm: "Reemplazarla",
+		/** What the list tells about the files. */
+		news: {
+			copied: "La copia está lista. Guardá el archivo en un lugar seguro.",
+			placed: "La partida del archivo ya está en su lugar.",
+			broken: "Este archivo no tiene una partida que se pueda leer. No cambió nada.",
+			newer:
+				"Este archivo es de una versión más nueva del juego. Actualizá el juego y probá otra vez.",
+			ended: "Este personaje tenía una sola vida y ya la perdió acá. Su partida terminó.",
+			full: "Tu navegador no tiene lugar para esta partida. No cambió nada.",
+			press: "Tu navegador pide Enter, un clic o un toque para abrir tus archivos.",
+		},
 	},
 	options: {
 		title: "Opciones",

@@ -30,7 +30,7 @@ function newsOf({ desk, overlay, silentText, t }: Play): string | null {
 export function TitleView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { games, overlay, playthrough, settings, t, version } = play;
+		let { overlay, playthrough, settings, t, version } = play;
 		let { device } = overlay.shown;
 		return (
 			<TitleScreen
@@ -39,7 +39,6 @@ export function TitleView(handle: Handle<ScreenProps>) {
 				figure={playthrough.hasSave ? (playthrough.pictures?.walk.up[0] ?? null) : null}
 				hasSave={playthrough.hasSave}
 				optionsId={OPTIONS_ID}
-				hasGames={games.hasAny}
 				silent={newsOf(play)}
 				version={version.name}
 				isUpdated={version.isNews(playthrough.hasSave)}

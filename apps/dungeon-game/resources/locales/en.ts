@@ -98,6 +98,24 @@ export default {
 		deleteTitle: "Delete game {$number}?",
 		deleteNote: "It is deleted for good, with its character.",
 		deleteConfirm: "Delete",
+		copy: "Save a copy to a file",
+		copyNote: "Choose the game to copy.",
+		bring: "Bring a game from a file",
+		place: "Bring a game",
+		placeNote: "The file is fine. Choose where the game goes.",
+		replacedNote:
+			"The game there now is deleted for good, and the one in the file takes its place.",
+		placeConfirm: "Replace it",
+		/** What the list tells about the files. */
+		news: {
+			copied: "The copy is ready. Keep the file somewhere safe.",
+			placed: "The game of the file is in its place.",
+			broken: "This file has no game that can be read. Nothing changed.",
+			newer: "This file is from a newer version of the game. Update the game and try again.",
+			ended: "This character had one life and already lost it here. The game stays over.",
+			full: "Your browser has no room for this game. Nothing changed.",
+			press: "Your browser asks for Enter, a click or a tap to open your files.",
+		},
 	},
 	options: {
 		title: "Options",

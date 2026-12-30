@@ -47,6 +47,7 @@ import { Games } from "./games";
 import { HiringDesk } from "./hiring-desk";
 import { Improving } from "./improving";
 import { Input } from "./input";
+import { Keeping } from "./keeping";
 import { listen } from "./listeners";
 import { MagicSigns } from "./magic-hud";
 import { Memorial } from "./memorial";
@@ -142,6 +143,8 @@ export class Play {
 	/** The sets of equipment, as the player reads them. */
 	readonly setBook = new SetBook(this);
 	readonly saving = new Saving(this);
+	/** Asks the browser to keep the games for good. */
+	readonly keeping = new Keeping();
 	readonly encounters = new Encounters(this);
 	readonly visit = new Visit(this);
 	readonly tidings = new Tidings(this);

@@ -31,6 +31,13 @@ Prices are the same.
 **New**
 
 - Every kind of floor has a background sound, very quiet under the music: drops in [[The caves]], embers in [[The forge of the deep]], wind in [[The frozen underworld]], and so on for all of them. It fades during a fight, so you can still hear the warnings. It follows the volume of the sounds: see [[Options]].
+## 30 December 2026, a copy of your game
+
+**New**
+
+- You can save a copy of a game to a file, and bring a game from a file, also on another device. Both are in **{{name title.games}}** on the title screen. A file that cannot be read changes nothing, and you are asked before a game is replaced. See [[Saving and versions]].
+- A game with an only life shares it with its copies: after a fall, none of them opens on that browser.
+- The game asks your browser to keep your games when it makes room.
 
 ## 30 December 2026, rarer treasures
 

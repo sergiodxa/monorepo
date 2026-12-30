@@ -45,10 +45,26 @@ The pause also stops the clock of the day, so nothing happens while you are away
 
 In the browser you play with, on that device. There is no account, so:
 
-- Another browser or another device does not have your games.
+- Another browser or another device does not have your games, unless you take them there: see **Keep a copy**, below.
 - A private window forgets them when you close it.
 - **Clearing the data of the browser**, or of this site, deletes them for good, together with your options, the graves of your characters and the memorial of [[The church]].
 - On an iPhone, the game on the home screen and the one in Safari keep their own games.
+
+## Keep a copy
+
+A file with your game survives whatever happens to the browser, and takes the game to another device.
+
+1. On the title, open **{{name title.games}}** and choose **{{name games.copy}}**. A computer leaves the file with your downloads. A phone asks where to keep it.
+2. On the other device, open **{{name title.games}}**, choose **{{name games.bring}}** and pick the file.
+3. Choose a place for it. If there is a game there, you are asked before it is replaced.
+
+The file has one game, as it was the last time it was saved. Your options, the graves and the memorial stay in the browser. If the file is damaged or is about something else, the game says so and nothing changes.
+
+You can open the file and change it: it is your game. What cannot be played does not come in.
+
+A copy of a game with an only life shares that life. Once the character falls, no copy of that game opens on the same browser. Another device cannot know about the fall, so there it is up to you.
+
+When you go on with a game, save it by hand or move one, the game also asks the browser to keep your games when it makes room. Some browsers decide by themselves and others ask you.
 
 ## Without a connection
 

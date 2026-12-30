@@ -32,9 +32,10 @@ export class Saving {
 	 * the second time.
 	 */
 	async ask(): Promise<void> {
-		let { engine, playthrough, sounds } = this.#play;
+		let { engine, keeping, playthrough, sounds } = this.#play;
 		let answer: Saved = engine.unsavable ?? (playthrough.save() ? "done" : "failed");
-		if (answer !== "done") sounds.play("refuse", 0.4);
+		if (answer === "done") void keeping.ask();
+		else sounds.play("refuse", 0.4);
 		this.forget();
 		await this.#play.update();
 		this.said = answer;

@@ -55,7 +55,6 @@ async function measure(isBehind: boolean, isTouch: boolean) {
 				figure={null}
 				hasSave
 				optionsId="options"
-				hasGames
 				silent={t(isTouch ? "title.silentTouch" : "title.silent")}
 				version="1"
 				isUpdated={false}

@@ -82,8 +82,9 @@ export class Entrance {
 	 * goes on to their choice, which is over the title before that goes, so the game never shows between.
 	 */
 	enter(): void {
-		let { notices, playthrough, run, settings, sounds, version } = this.#play;
+		let { games, keeping, notices, playthrough, run, settings, sounds, version } = this.#play;
 		version.play();
+		if (games.nextFrom(playthrough.slot) === playthrough.slot) void keeping.ask();
 		rememberSlot(playthrough.slot);
 		run.last = playthrough.engine.seed;
 		if (playthrough.engine.progress.god === null) void this.#chooseStyle();
