@@ -16,6 +16,7 @@ The dungeon opens beside a small town that lives from it. Nothing can hurt you h
 - [[The bank]]: savings and loans.
 - [[The church]]: where you wake up if you [[Falling|fall]], and potions if you cannot pay for them.
 - [[Home]]: sleep, pray and keep your things.
+- [[The inn]]: closed at first. It opens as you bring lost adventurers home.
 
 ## What to do between trips
 
@@ -26,3 +27,10 @@ The dungeon opens beside a small town that lives from it. Nothing can hurt you h
 5. Sleep, if you are wounded. The night heals you.
 
 Then talk to someone on the way to the stairs. The [[People of the town]] often know what is happening below.
+
+## What changes with you
+
+- [[The inn]] grows with every adventurer you save.
+- Some days there is a [[Feast]] in the square.
+- The [[Things for the town|bells, plates and lamps]] you bring back stay in sight.
+- For {{neighborhood.REMARKS.days}} days after you beat a boss or an enemy with a name, neighbors may comment how you did it: without a wound, by a hair, with help, or in less than {{neighborhood.REMARKS.quick}} seconds. Each of them says each thing once.

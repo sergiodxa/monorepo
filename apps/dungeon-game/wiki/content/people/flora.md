@@ -16,6 +16,8 @@ Flora carries a basket of bread and leaves flowers at home for [[Týr]], who has
 >
 > {{name people.neighbor-6.third}}
 
+Some day Flora asks you for four bells that ended up below: see [[Things for the town]].
+
 ## What to learn from Flora
 
 - What you learn below is yours only once you pray at the statue you have at [[Home]], or at the one of a [[Cities|city]].

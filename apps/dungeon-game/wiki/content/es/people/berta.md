@@ -16,6 +16,8 @@ Berta te mira la cara antes que nada, y siempre le parece que tendrías que dorm
 >
 > {{name people.neighbor-5.third}}
 
+Berta atiende [[La posada]] cuando abre, y pasa el día en la puerta.
+
 ## Qué aprender de Berta
 
 - Una noche entera cura todas las [[Heridas|heridas]]. Bajá después de dormir, y no con las de ayer.

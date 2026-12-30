@@ -16,6 +16,8 @@ Flora lleva una canasta de pan, y en su casa le deja flores a [[Týr]], que nunc
 >
 > {{name people.neighbor-6.third}}
 
+Algún día Flora te pide cuatro campanitas que terminaron abajo: mirá [[Cosas para el pueblo]].
+
 ## Qué aprender de Flora
 
 - Lo que aprendés abajo es tuyo recién cuando rezás en la estatua de tu [[Casa|casa]] o en la de una [[Ciudades|ciudad]].

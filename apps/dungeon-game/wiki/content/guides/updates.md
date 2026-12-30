@@ -98,6 +98,14 @@ Prices are the same.
 - You are not the only one who goes down. On some floors you find what somebody from the Guild left behind: a cold fire, a bundle or a signed note.
 - Sometimes one of them is in the middle of a fight when you come in. You can help or go on. Whoever you help thanks you and remembers it.
 - Sometimes one of them is hurt and asks you to take them home. Climb floor by floor, use a [[Return stone]] or pay for the trip: the Guild pays you what it charges for a rescue. See [[People of the town]].
+## 30 December 2026, a town that changes
+
+**New**
+
+- The closed house in the lower right corner of town is an inn. Every adventurer you bring home safe helps it: first the repairs, then an open door, and at last a sign, lanterns and people outside. If you had already saved somebody, it counts. See [[The inn]].
+- Some days there is a [[Feast]] in the square, and the board announces it days before. Whoever you helped brings something to the table.
+- A few neighbors miss things that ended up below: bells, plates and lamps. Bring back a whole set and it stays in sight in town. See [[Things for the town]].
+- Neighbors notice how you win against a boss or an enemy with a name: without a wound, by a hair, with help or very fast.
 
 ## 30 December 2026, rarer treasures
 

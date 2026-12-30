@@ -16,6 +16,8 @@ Ramona kneads the bread of the town and knows about armor what anybody knows who
 >
 > {{name people.neighbor-2.third}}
 
+Some day Ramona asks you for four plates that ended up below: see [[Things for the town]].
+
 ## What to learn from Ramona
 
 - Every hit your armor stops wears it down: see [[Wear and repairs]].

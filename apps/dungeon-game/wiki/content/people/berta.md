@@ -16,6 +16,8 @@ Berta looks at your face before anything else, and always finds that you should 
 >
 > {{name people.neighbor-5.third}}
 
+Berta runs [[The inn]] once it opens, and spends the day at its door.
+
 ## What to learn from Berta
 
 - A whole night heals every [[Wounds|wound]]. Go down rested, not with yesterday's.

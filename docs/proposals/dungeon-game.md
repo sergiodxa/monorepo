@@ -2409,6 +2409,32 @@ How the game does three of them, since what they asked for did not fit as writte
 - Neighbors and adventurers walk its streets and say something when spoken to.
 - Coming back to the town makes a trip safe: its crystals are kept and the game is saved.
 
+### A town that changes
+
+**Agreed**
+
+- It is a town of adventurers: it has no children and no school.
+- A house nobody used becomes an inn for adventurers, in four stages: closed with boards, under repair, open, and
+  full of light with a sign and people at the door. It grows with each adventurer the character brings home safe,
+  and it is only seen: it has no menu of its own.
+- Some days there is a feast in the square, told some days ahead. What it has depends on the favors done, since
+  whoever was helped brings something. It gives a small thing, and missing it is nothing to regret.
+- Somebody asks for a few plain things of one kind, found below one at a time. The whole set stays in sight in the
+  town. They take no place in the bag and never fall in place of equipment.
+- Neighbors comment how things were done: without a wound, at the last moment, with help or very fast. A few lines
+  each, in their own voice, said once.
+
+**Proposed**
+
+- The inn is under repair with 1 adventurer brought home, open with 3 and full of light with 6. Berta runs it.
+- The first feast is on day 12, with another every 16 days, and the board of the street tells it 4 days ahead. The
+  character eats once, for a potion, or 60 coins when the belt has no room for it.
+- The sets are four bells for Flora, four plates for Ramona and four lamps for Ulises, asked for in that order from
+  floor 3 on and 5 days apart. Each thing waits on one of the last floors reached. A whole set pays half a trip and
+  4 points of reputation. They are apart from the three requests that can be under way.
+- Neighbors comment only the fall of a boss or a foe with a name, for 2 days and two of them for each fight. Very
+  fast is under 20 seconds.
+
 ### The Guild
 
 **Agreed**

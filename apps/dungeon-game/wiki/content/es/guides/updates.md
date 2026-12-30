@@ -98,6 +98,14 @@ Los precios son los mismos.
 - No sos la única persona que baja. En algunos pisos encontrás lo que dejó alguien del Gremio: un fuego apagado, un atado o una nota con su firma.
 - A veces alguien está en plena pelea cuando entrás. Podés ayudar o seguir de largo. Si ayudás, te lo agradece y se acuerda.
 - A veces alguien se lastimó y te pide volver a casa con vos. Suban piso por piso, usá una [[Piedra de retorno|piedra de retorno]] o pagá el viaje: el Gremio te paga lo mismo que cobra por un rescate. Mirá [[La gente del pueblo]].
+## 30 de diciembre de 2026, un pueblo que cambia
+
+**Nuevo**
+
+- La casa cerrada de la esquina de abajo a la derecha del pueblo es una posada. Cada aventurero que traés a salvo la ayuda: primero los arreglos, después la puerta abierta, y al final un cartel, farolitos y gente afuera. Si ya habías salvado a alguien, cuenta. Mirá [[La posada]].
+- Algunos días hay [[Fiesta|fiesta]] en la plaza, y el tablón la anuncia unos días antes. La gente que ayudaste lleva algo a la mesa.
+- Algunos vecinos extrañan cosas que terminaron abajo: campanitas, platos y faroles. Si traés un juego entero, queda a la vista en el pueblo. Mirá [[Cosas para el pueblo]].
+- Los vecinos se fijan en cómo le ganás a un jefe o a un enemigo con nombre: sin una herida, por un pelo, con ayuda o muy rápido.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

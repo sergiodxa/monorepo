@@ -16,6 +16,8 @@ Ulises baja al sótano con dos lámparas, y no entiende que vos bajes por gusto.
 >
 > {{name people.neighbor-4.third}}
 
+Algún día Ulises te pide cuatro faroles que terminaron abajo: mirá [[Cosas para el pueblo]].
+
 ## Qué aprender de Ulises
 
 - Los [[Murciélago|murciélagos]] aparecen pronto y en grupo, así que no mires a uno solo.

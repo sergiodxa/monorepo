@@ -16,6 +16,8 @@ Ramona amasa el pan del pueblo, y de armaduras sabe lo que sabe cualquiera que l
 >
 > {{name people.neighbor-2.third}}
 
+Algún día Ramona te pide cuatro platos que terminaron abajo: mirá [[Cosas para el pueblo]].
+
 ## Qué aprender de Ramona
 
 - Cada golpe que te frena la armadura la gasta: mirá [[Desgaste y reparaciones]].
