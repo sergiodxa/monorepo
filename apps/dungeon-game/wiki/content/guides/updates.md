@@ -7,6 +7,12 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, at night
+
+**Fixed**
+
+- A horde no longer feels slow when many spells hit at once. Every hit stopped the fight for an instant, and with dozens of them the instants piled up. The first hits still do it, and so do the great ones, like a [[Well-timed block|well-timed block]].
+
 ## 29 December 2026, one more
 
 **Fixed**
