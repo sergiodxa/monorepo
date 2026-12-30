@@ -28,7 +28,7 @@ export const FLOOR_DYES: Readonly<Record<StyleId, string>> = {
 	garden: "#3c7a34",
 	marsh: "#603070",
 	aerie: "#7e5c24",
-	loom: "#2a3c78",
+	loom: "#36406a",
 	ruins: "#1c5878",
 	swamp: "#504e1e",
 	temple: "#7a4c2c",
@@ -55,6 +55,7 @@ const KEPT = 0.93;
 
 /** The floors that keep less light, because their dye or their few tones come closer to the color of a warning. */
 const DIMMED: Readonly<Partial<Record<StyleId, number>>> = {
+	aerie: 0.91,
 	bronze: 0.87,
 	burrow: 0.9,
 	caves: 0.91,

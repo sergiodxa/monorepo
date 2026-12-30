@@ -19,6 +19,7 @@ import { mixPaint } from "../kit";
 import type { Pattern } from "./patterns";
 
 import { CAVES } from "./caves";
+import { FOREST } from "./forest";
 import { SWATCH } from "./patterns";
 
 /** What a ground is made of. */
@@ -48,7 +49,7 @@ export interface Swatches {
 }
 
 /** The grounds of every style that has them. */
-export const GROUNDS: Readonly<Partial<Record<StyleId, Grounds>>> = { ...CAVES };
+export const GROUNDS: Readonly<Partial<Record<StyleId, Grounds>>> = { ...CAVES, ...FOREST };
 
 /** How much of the color of a style its other grounds take, against its usual floor. */
 const MIXED = 0.45;
