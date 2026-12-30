@@ -90,11 +90,11 @@ export const FEET = {
 	pushes: 230,
 } as const;
 
-/** How she walks: her speed, how near she comes, and how near the walls her feet go, in pixels. */
+/** How she walks: her speed, how near she comes, and how near the walls her feet go, in pixels; any higher, her heads leave the room. */
 export const WALK = {
 	speed: 26,
 	near: 52,
-	within: { left: 118, right: 522, top: 140, bottom: 322 },
+	within: { left: 118, right: 522, top: 184, bottom: 322 },
 } as const;
 
 /** How she turns: how far to a side the character has to be, and for how long, in pixels and seconds. */

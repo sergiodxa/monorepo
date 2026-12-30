@@ -13,6 +13,7 @@ import { placesOf } from "~/app/services/game/belt";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { isHall, isLair, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
 import { stageOf } from "~/app/services/game/homes";
+import { tiamatIn } from "~/app/services/game/tiamat/tiamat";
 import { KEEPER } from "~/resources/art/keeper";
 import { DETAIL, snap } from "~/resources/art/sprite";
 
@@ -26,6 +27,7 @@ import { drawHud } from "../hud";
 import { layHud, mapArea, panelsOf } from "../hud-layout";
 import { drawCompany, drawMagic } from "../magic-hud";
 import { hasSpells, sendsOf } from "../magic-view";
+import { middleWithQueen } from "../queen-view";
 import { churchMiddleOf, follow, middleOf } from "../view";
 
 import type { Brush, Scene } from "./scene";
@@ -172,7 +174,7 @@ export class Renderer {
 		this.#status.imageSmoothingEnabled = false;
 		style.imageRendering = (hud.unit / DETAIL) * window.devicePixelRatio < 1 ? "auto" : "pixelated";
 		let drawn = pixel * window.devicePixelRatio;
-		let isUneven = this.#size === this.#fits.far && drawn < 3 && drawn % 1 !== 0;
+		let isUneven = this.#size === this.#fits.far && drawn % 1 !== 0;
 		canvas.style.imageRendering = drawn < 1 || isUneven ? "auto" : "pixelated";
 		this.#context.imageSmoothingEnabled = false;
 	}
@@ -288,10 +290,12 @@ export class Renderer {
 		if (where === "town" || isApart(room)) {
 			let middle =
 				building === "church" ? churchMiddleOf(hero.y) : middleOf(hero.y, whole.height, height);
-			return {
-				x: follow(hero.x, visible, whole.width),
-				y: follow(middle, height, whole.height),
-			};
+			let at = { x: hero.x, y: middle };
+			let queen = tiamatIn(room);
+			if (queen !== null) {
+				at = middleWithQueen(queen, { hero, middle: at, view: { width: visible, height } });
+			}
+			return { x: follow(at.x, visible, whole.width), y: follow(at.y, height, whole.height) };
 		}
 		let middle = this.#restIn(room, hero);
 		if (travel === null) return middle;

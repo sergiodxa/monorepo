@@ -253,6 +253,6 @@ export default {
 		hephaestus: "With your weapon enchanted, your blows throw sparks that hurt whoever is near.",
 		poseidon: "Every few seconds, hitting a soaked foe raises a wave.",
 		tiamat:
-			"Each hit of your weapon, a spell or an ally takes an element, and the fifth raises five heads of light that strike whoever is near.",
+			"Every five hits of yours, your spells or your allies, five heads of light strike whoever is near.",
 	},
 };

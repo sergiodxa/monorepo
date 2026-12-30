@@ -81,17 +81,25 @@ export function fitGame(
 	};
 }
 
-/** How much smaller everything looks in a place seen from farther away, which shows a third more of it each way. */
-const FAR = 0.75;
+/**
+ * How much smaller everything looks in a place seen from farther away: a third more of it each way shows, and up to a
+ * half more on a screen too low for the units Tiamat takes with somebody in front of her.
+ */
+const FAR = { usual: 0.75, least: 0.65, tall: 320 } as const;
+
+/** How far whole pixels may take what is seen from farther away from the size it asks for. */
+const ROUNDS = 0.06;
 
 /**
  * The same box seen from farther away, with the status as it was. Its pixels stay whole pixels of the device when
- * those are small enough to tell no difference.
+ * a size close to that one has them.
  */
 export function farther(fit: Fit, density: number): Fit {
 	let near = fit.pixel * density;
-	let most = near * FAR;
-	let pixel = (near >= 3 ? Math.round(most) : most) / density;
+	let share = Math.min(FAR.usual, Math.max(FAR.least, fit.height / FAR.tall));
+	let whole = Math.round(near * share);
+	let isNear = near >= 3 && Math.abs(whole / near - share) <= ROUNDS;
+	let pixel = (isNear ? whole : near * share) / density;
 	let grown = fit.pixel / pixel;
 	return {
 		...fit,

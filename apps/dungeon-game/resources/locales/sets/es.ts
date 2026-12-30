@@ -257,6 +257,6 @@ export default {
 			"Con el arma encantada, tus golpes sueltan chispas que lastiman a quien esté cerca.",
 		poseidon: "Cada pocos segundos, pegarle a un enemigo mojado levanta una ola.",
 		tiamat:
-			"Cada golpe de tu arma, un hechizo o un aliado toma un elemento, y el quinto alza cinco cabezas de luz que atacan a quien esté cerca.",
+			"Cada cinco golpes tuyos, de tus hechizos o de tus aliados, cinco cabezas de luz atacan a quien esté cerca.",
 	},
 };

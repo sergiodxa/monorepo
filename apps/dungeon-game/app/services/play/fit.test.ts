@@ -94,12 +94,15 @@ describe("a place seen from farther away", () => {
 		[960, 672, 1],
 		[1180, 820, 2],
 		[1440, 900, 2],
-	])("shows about a third more in %i by %i, with the same status", (width, height, density) => {
-		let near = fitGame({ width, height }, phoneOf(null, density));
-		let far = farther(near, density);
-		expect(far.hud).toEqual(near.hud);
-		expect(far.visible / near.visible).toBeGreaterThan(1.2);
-		expect(far.visible / near.visible).toBeLessThan(1.55);
-		expect(far.visible * far.pixel * DETAIL).toBeCloseTo(near.visible * near.pixel * DETAIL, -1);
-	});
+	])(
+		"shows from a third to a half more in %i by %i, with the same status",
+		(width, height, density) => {
+			let near = fitGame({ width, height }, phoneOf(null, density));
+			let far = farther(near, density);
+			expect(far.hud).toEqual(near.hud);
+			expect(far.visible / near.visible).toBeGreaterThan(1.2);
+			expect(far.visible / near.visible).toBeLessThan(1.6);
+			expect(far.visible * far.pixel * DETAIL).toBeCloseTo(near.visible * near.pixel * DETAIL, -1);
+		},
+	);
 });
