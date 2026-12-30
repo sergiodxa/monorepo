@@ -1,6 +1,6 @@
 # Who eats whom in the dungeon
 
-A proposal, written on 30 December 2026 for Sergio to correct. Nothing here is agreed or built. He asked for a chain in
+Written on 30 December 2026. Sergio agreed with the chains the same day; the numbers are open and nothing is built. He asked for a chain in
 each style of floor, and for it to make sense: a skeleton does not eat.
 
 ## Rules
@@ -49,13 +49,12 @@ Twenty of the 26 styles have a chain. The six without one say something too: not
 1. **What is seen.** In some rooms the hunter is already chasing its food when the character enters. Whoever waits meets
    one tired winner; whoever steps in meets both.
 2. **What changes.** After hunting one kind a lot, fewer of it wait for a few days. If it was a hunter, its food
-   multiplies. If it was food, its hunter comes out hungry and roams more.
+   multiplies, and that can force an outbreak of it (Sergio's idea): the outbreak that would come by chance comes from
+   what the character did. It is an ordinary outbreak, with its warning, its job at the Guild and the limit of two at once.
 3. **Where nothing eats**, nothing changes. The dead do not care who is missing.
 
 The change is always announced by somebody in the town, never closes the way and goes back to normal by itself.
 
-## Doubts for Sergio
+## A story it gives
 
-- The orc fortress has people eating people. It could be a matter of who commands instead.
-- A dragon eats wyverns but defends its whelps, which gives the lair a story: the wyvern hunts them, and the dragon hunts
-  the wyvern.
+The wyvern hunts the whelps, and the dragon hunts the wyvern: the dragon defends its own.
