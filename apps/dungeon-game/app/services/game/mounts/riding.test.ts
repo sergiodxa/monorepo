@@ -321,8 +321,8 @@ describe("the shield on the back", () => {
 describe("its hearts", () => {
 	test("a hit wounds the rider as it does on foot", () => {
 		let wounds = [rider(), mounted()].map((game) => {
-			game.hero.armor.condition = 0;
-			strike(game);
+			game.hero.safe = 0;
+			game.strikeHero({ power: 999, direction: { x: 1, y: 0 } });
 			return game.hero.wounds;
 		});
 		expect(wounds).toEqual([1, 1]);
