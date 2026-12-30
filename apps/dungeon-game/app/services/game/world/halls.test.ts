@@ -43,6 +43,9 @@ import { hasSafeZone } from "./strata";
 /** The playthroughs looked at. */
 const SEEDS = [1, 3, 42, 481516, 7919] as const;
 
+/** What decorates a finished floor, chosen among its rooms with the hall already there. */
+const DECORATIONS = new Set(["enormous", "oddity"]);
+
 /** The floors looked at, past the first strata of the Abyss. */
 const FLOORS = Array.from({ length: 95 }, (_, index) => index + 1);
 
@@ -112,7 +115,10 @@ describe("halls", () => {
 			let before = createFloor(seed, { day, floor, world, cast: CAST });
 			let rooms = bareFloor(seed, progress, floor);
 			let [, ...others] = withoutHall(rooms);
-			let still = (room: object) => JSON.parse(JSON.stringify(room));
+			let still = (room: object) =>
+				JSON.parse(JSON.stringify(room), (key, value) =>
+					DECORATIONS.has(key) ? undefined : value,
+				);
 			let opened = new Set([beside(rooms), hangingOf(rooms).host.id]);
 			let common = ({ id }: { id: number }) => !opened.has(id);
 			expect(others.filter(common).map(still)).toEqual(before.slice(1).filter(common).map(still));
