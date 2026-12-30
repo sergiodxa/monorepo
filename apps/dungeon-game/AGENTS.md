@@ -71,6 +71,8 @@ ones say how the game does it today, which playtesting may still change.
   Texts say "who rules", so they fit a queen as well.
 - A floor a king has taken is one more thing that stirs (`economy/taken.ts` says when, `kings/taken.ts` who holds its rooms and how they
   fill again), with no end but the fall of its king. Whatever else stirs asks for floors where nothing does.
+- A small wrong detail is a line in `ODDITY_SHAPES` of `world/oddities.ts` (what it is drawn on, its size and its strata) and a drawing in
+  `resources/art/oddities/`. It is baked in the ground or stands in the place of a pillar, so it costs a frame nothing; only `furniture`, for safe zones, is one more picture. And no text, sound or rule knows of it.
 - A sanctuary is a room that `lords/sanctuaries.ts` adds to a finished floor, before its hall so it always finds a wall (after it on floors down to `hung`), behind a wall it opens. `lordOn` says which floors have
   one, `withoutHall` leaves it out with the hall, and clearing a floor, its outbreak and its answer ignore it. Its places, days and gifts are in `lords/balance.ts`.
   It is empty until the character touches its circle (`lords/circle.ts`): the lord is in `room.rising` while it comes out and in `room.foes` after, and neither is ever saved.

@@ -1199,6 +1199,41 @@ champions from floor 5. A shut door is solid: nobody stands on it.
 The Labyrinth, the mine, the temple of serpents and the sunken temple have none, because their own far walls hold
 something that has to be seen.
 
+### The small wrong detail
+
+**Agreed**
+
+- In some rooms one little thing is not as it should be, and nobody mentions it. It is odd or funny, never frightening.
+- It is only a drawing. It has no text, no sound and no reward, and it is never a clue to something else.
+- It costs a frame nothing; the table, one more picture like any furniture.
+
+**Proposed**
+
+- One floor of every four has one, away from the safe zones, always the same for a playthrough. It takes the one seen least on the floors above
+  among those that fit its stratum, so over 75 floors none comes more than two or three times.
+
+| Detail                                             | Where                | Strata              |
+| -------------------------------------------------- | -------------------- | ------------------- |
+| A door drawn in chalk, with a flower pot beside it | Far wall             | Caves, ruins        |
+| A window with curtains and a sunny morning         | Far wall             | Forge, frozen       |
+| A line of small washing, and one giant sock        | Far wall             | Frozen              |
+| How tall somebody was each year, until the last    | Far wall             | Caves, forest       |
+| Footprints that end in the middle of the floor     | Floor                | Caves, frozen       |
+| The shadow of a pillar that is not there           | Floor                | Caves, ruins, forge |
+| A flower between the slabs, and its watering can   | Floor                | Forge               |
+| A puddle that reflects the moon and the stars      | Floor                | Forest, ruins       |
+| Fallen leaves sorted by color and by size          | Floor                | Forest              |
+| A row of mushrooms, one of which is a cup of tea   | Floor                | Caves, forest       |
+| A table set for two, with the soup still warm      | Safe zones           | All                 |
+| A snowman with sunglasses and a cold drink         | In place of a pillar | Forge               |
+
+- The Abyss has the ones of the stratum each of its floors is dressed as.
+- The table is only in the safe zones, since nobody would sit to eat among monsters: one of them every 35 floors has it, on
+  open floor with room to walk all around it, and it is solid as the rest of the furniture.
+- Every other goes in common rooms, away from doors, chests, bodies, notes, crystal and whatever the style of the floor lays there.
+  A room with another decoration has none. The snowman takes the place of a pillar, and stops steps and arrows as it did.
+- The wiki does not list them, and the news only says that there is something to notice.
+
 ### Enemies
 
 **Proposed**

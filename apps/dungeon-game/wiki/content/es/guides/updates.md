@@ -28,6 +28,11 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Un dragón del Abismo deja una pieza de su conjunto seguro la primera vez que lo vencés en cada una de sus escaleras. Cuando vuelve a la misma, deja otra el {{percent sets.AGAIN.dragon}} de las veces. Antes alcanzaba con dormir cerca y vencerlo tres veces.
 - Tiamat deja una pieza seguro la primera vez, y el {{percent sets.AGAIN.queen}} de las veces después. Las piezas que ya tenés siguen siendo tuyas. Mirá [[Conjuntos]].
 
+## 30 de diciembre de 2026, mirá bien
+
+**Nuevo**
+
+- Cada tanto, una sala de la mazmorra tiene algo que no está del todo como debería.
 ## 30 de diciembre de 2026, cada pieza con su dibujo
 
 **Arreglado**
