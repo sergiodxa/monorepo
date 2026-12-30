@@ -1,7 +1,8 @@
 /**
  * Fails when a commit has no release note or a lowercase summary: `messageFile` checks one
  * message for the commit-msg hook, and a revision range checks every commit a push or pull
- * request adds, so `--no-verify` never gets a commit into a release unseen.
+ * request adds, so `--no-verify` never gets a commit into a release unseen. The hook also turns
+ * away a message that credits Claude as a co-author.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -33,6 +34,9 @@ const CAPITALIZED_AFTER = "177a9604d9228d6576bdb05a7e0b60d020093968";
 
 /** Subjects `git rebase --autosquash` folds away before anything reaches `main`. */
 const AUTOSQUASH_SUBJECT = /^(?:fixup|squash|amend)! /;
+
+/** A `Co-Authored-By` line crediting Claude, in any casing; human co-authors stay welcome. */
+const CLAUDE_CO_AUTHOR = /^co-authored-by:.*(?:\bclaude\b|@anthropic\.com\b).*$/im;
 
 /** What every rejection ends with, so the author knows what to write. */
 const GUIDANCE = [
@@ -72,6 +76,14 @@ export async function runCheckCommits(
 async function checkMessageFile(path: string): Promise<Result<string, Error>> {
 	let message = await wrap(() => readFile(path, "utf8"));
 	if (isFailure(message)) return message;
+	let credit = CLAUDE_CO_AUTHOR.exec(message.data);
+	if (credit !== null) {
+		return failure(
+			new Error(
+				`Commit rejected: the message credits Claude as a co-author.\n  ${credit[0]}\n\nRemove that line and commit again.`,
+			),
+		);
+	}
 	if (AUTOSQUASH_SUBJECT.test(message.data)) return success("");
 	let subject = messageSubject(message.data);
 	if (hasLowercaseSummary(subject)) {

@@ -1,6 +1,6 @@
 /**
  * The commit-msg check: a message handed to `runCheckCommits`, which fails with guidance for a
- * missing body or a lowercase summary.
+ * missing body, a lowercase summary or a co-author line crediting Claude.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -50,6 +50,30 @@ describe("check-commits --message-file", () => {
 		let result = await checkMessage("feat(jwt): add ES512 signing keys\n\nAdds keys.\n");
 		expect(result.ok).toBe(false);
 		expect(result.stderr).toContain("lowercase");
+	});
+
+	test.each([
+		"Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+		"co-authored-by: Claude <claude@example.com>",
+		"Co-authored-by: Assistant <noreply@anthropic.com>",
+	])("rejects the co-author line %s", async (line) => {
+		let result = await checkMessage(`feat(jwt): Add ES512 signing keys\n\nAdds keys.\n\n${line}\n`);
+		expect(result.ok).toBe(false);
+		expect(result.stderr).toContain(line);
+	});
+
+	test("rejects a Claude co-author line on an autosquash commit", async () => {
+		let result = await checkMessage(
+			"fixup! feat(jwt): Add ES512 signing keys\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n",
+		);
+		expect(result.ok).toBe(false);
+	});
+
+	test("accepts a human co-author and prose that mentions Claude", async () => {
+		let result = await checkMessage(
+			"feat(jwt): Add ES512 signing keys\n\nClaude can read the keys.\n\nCo-Authored-By: Ada <ada@example.com>\n",
+		);
+		expect(result.ok).toBe(true);
 	});
 
 	test("accepts an autosquash subject without a body", async () => {
