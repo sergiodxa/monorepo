@@ -53,7 +53,7 @@ export const CAVES = {
 	},
 	labyrinth: {
 		others: [
-			{ pattern: herringbone(), color: "#6e5a54" },
+			{ pattern: herringbone(), color: "#6e5a54", light: 0.95 },
 			{ pattern: slabs({ high: 48, wide: 192 }), color: "#626470" },
 		],
 		path: { pattern: loose(758), color: "#706a66" },
