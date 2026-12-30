@@ -27,7 +27,7 @@ import {
 	turned,
 } from "./great";
 
-const CANVAS = { width: 164, height: 140, feet: [78, 128], scale: 1.1 } as const;
+const CANVAS = { width: 164, height: 146, feet: [78, 134], scale: 1.1 } as const;
 const { figure, size } = canvasOf(CANVAS);
 
 /** A place by how far it is from the feet: ahead of them, and over the floor. */
