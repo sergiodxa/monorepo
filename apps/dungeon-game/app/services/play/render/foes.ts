@@ -352,7 +352,7 @@ export function drawNotices(
 
 /** The line a shot is about to follow. */
 function drawAim(brush: Brush, foe: Foe, aim: Vector, late: boolean): void {
-	brush.context.fillStyle = `${warningPaint(brush.warnings, late ? "#ff5040" : "#ffd35a", late)}${late ? "a0" : "50"}`;
+	brush.context.fillStyle = `${warningPaint(brush.warnings, late ? "#ff5040" : "#ffd35a", late)}${late ? "c0" : "70"}`;
 	for (let distance = 16; distance < 130; distance += 6) {
 		let x = snap(foe.x + aim.x * distance);
 		brush.context.fillRect(x, snap(foe.y - 8 + aim.y * distance), 2, 1);

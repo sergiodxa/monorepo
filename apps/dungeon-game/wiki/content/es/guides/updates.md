@@ -61,6 +61,7 @@ Los precios son los mismos.
 **Cambió**
 
 - La oscuridad de la mazmorra ahora tiene color: violeta en las cuevas, verde en el bosque, verde azulado en las ruinas, rojo en la forja, azul en el hielo y púrpura en [[El Abismo]]. Cada parte de un estrato tiene su propio tono. Esconde lo mismo que antes, así que tu luz importa igual.
+- La línea que muestra adónde apunta un enemigo se ve mejor.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

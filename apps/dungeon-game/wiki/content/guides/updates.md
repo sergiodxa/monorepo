@@ -61,6 +61,7 @@ Prices are the same.
 **Changed**
 
 - The dark of the dungeon has color now: violet in the caves, green in the forest, teal in the ruins, red in the forge, blue in the ice and purple in [[The Abyss]]. Each part of a stratum has a shade of its own. It hides as much as before, so your light matters just as much.
+- The line that shows where an enemy aims is easier to see.
 
 ## 30 December 2026, rarer treasures
 
