@@ -34,7 +34,7 @@ function noticeOf(kind: Stirring["kind"], change: Partial<Stirring> = {}): Notic
 
 const GOALS: ReadonlyArray<RequestGoal> = [
 	{ kind: "foe", species: "skeleton", name: "Dramok" },
-	{ kind: "bring", part: "bone", count: 4 },
+	{ kind: "bring", part: "bone", species: "skeleton", count: 4 },
 	{ kind: "find", thing: "cane" },
 	{ kind: "meet", who: "teo" },
 	{ kind: "deliver", thing: "bread", who: "elvira" },

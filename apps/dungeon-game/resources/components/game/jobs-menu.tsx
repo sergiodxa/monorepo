@@ -247,7 +247,11 @@ export function JobsMenu(handle: Handle<JobsMenu.Props>) {
 										return (
 											<Deal
 												key={request.id}
-												picture={goal.kind === "foe" ? { foe: goal.species } : null}
+												picture={
+													goal.kind === "foe" || goal.kind === "bring"
+														? { foe: goal.species }
+														: null
+												}
 												title={t("requests.journal.from", {
 													from: t(`people.${request.from}.name`),
 												})}

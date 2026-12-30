@@ -24,8 +24,8 @@ import { ASKERS, STRANGERS, THINGS, TRAVELERS } from "./tales";
 export type RequestGoal =
 	/** A foe with a name of its own and what people know it for, beaten on its floor. */
 	| { kind: "foe"; species: FoeSpecies; name: string; title?: Title | undefined }
-	/** Parts of monsters, brought from anywhere; the floor is one where they are found. */
-	| { kind: "bring"; part: PartKind; count: number }
+	/** What foes of a kind leave for whoever asks, on any floor; the one of the request is one they live on. */
+	| { kind: "bring"; part: PartKind; species: FoeSpecies; count: number }
 	/** Something left on a floor, brought back. */
 	| { kind: "find"; thing: Thing }
 	/** Somebody who went down and is late. */
@@ -60,10 +60,12 @@ export interface Spot {
 
 /** A request the character said yes to. */
 export interface TakenRequest extends Request {
-	/** Where what is looked for waits, or null for a foe, which the floor finds a room for, and for parts. */
+	/** Where what is looked for waits, or null for a foe, which the floor finds a room for, and for a hunt. */
 	spot: Spot | null;
 	/** Whether all that is left is to tell whoever asked. */
 	isDone: boolean;
+	/** How many of what is asked for were gathered, which takes no room in the bag; missing before the first. */
+	have?: number | undefined;
 	/** Whether whoever is being taken to a floor is below with the character, and no longer at the entrance. */
 	isBelow?: boolean | undefined;
 }
@@ -101,7 +103,13 @@ const GOAL = s.variant("kind", {
 		name: s.string(),
 		title: s.optional(TITLE_SCHEMA),
 	}),
-	bring: s.object({ kind: s.literal("bring"), part: s.enum_(PARTS), count: WHOLE }),
+	bring: s.object({
+		kind: s.literal("bring"),
+		part: s.enum_(PARTS),
+		/** Missing in a request from when it asked for parts in the bag. */
+		species: s.optional(s.enum_(SPECIES)),
+		count: WHOLE,
+	}),
 	find: s.object({ kind: s.literal("find"), thing: THING }),
 	meet: s.object({ kind: s.literal("meet"), who: STRANGER }),
 	deliver: s.object({ kind: s.literal("deliver"), thing: THING, who: STRANGER }),
@@ -119,23 +127,33 @@ const REQUEST = {
 
 const SPOT = s.object({ room: WHOLE, x: s.number(), y: s.number() });
 
+/** What a request of a save wants done, which may be from before a hunt had its kind of foe. */
+export type SavedGoal = s.InferOutput<typeof GOAL>;
+
+const LOG = s.object({
+	day: WHOLE,
+	made: WHOLE,
+	asked: s.array(s.object(REQUEST)),
+	taken: s
+		.array(
+			s.object({
+				...REQUEST,
+				spot: s.nullable(SPOT),
+				isDone: s.boolean(),
+				have: s.optional(WHOLE),
+				isBelow: s.optional(s.boolean()),
+			}),
+		)
+		.refine((all) => all.length <= REQUESTS.most, "Too many"),
+	lately: s.array(s.string()),
+});
+
+/** The requests of a save. */
+export type SavedRequestLog = s.InferOutput<typeof LOG>;
+
 /** How the requests of a save are read; one from before them has none. */
-export const REQUESTS_SCHEMA = s.defaulted(
-	s.object({
-		day: WHOLE,
-		made: WHOLE,
-		asked: s.array(s.object(REQUEST)),
-		taken: s
-			.array(
-				s.object({
-					...REQUEST,
-					spot: s.nullable(SPOT),
-					isDone: s.boolean(),
-					isBelow: s.optional(s.boolean()),
-				}),
-			)
-			.refine((all) => all.length <= REQUESTS.most, "Too many"),
-		lately: s.array(s.string()),
-	}),
-	noRequests,
-);
+export const REQUESTS_SCHEMA = s.defaulted(LOG, (): SavedRequestLog => ({
+	...noRequests(),
+	asked: [],
+	taken: [],
+}));

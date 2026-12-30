@@ -63,7 +63,7 @@ function find(thing: Thing): Tale {
 	return { kind: "find", thing };
 }
 
-/** Parts to bring from below. */
+/** Something the foes of a kind leave, to bring from below. */
 function bring(part: PartKind): Tale {
 	return { kind: "bring", part };
 }

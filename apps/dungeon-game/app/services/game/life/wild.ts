@@ -64,12 +64,14 @@ export function multiplying(
 	return forced > 0 && day - forced < WILD.rests ? [] : foodOf(missing);
 }
 
-/** The kinds that keep away from the floors walked today, but for one the character has a job to hunt. */
-export function scarceFor({ day, economy, jobs }: Progress): FoeSpecies[] {
-	let goal = jobs.taken?.goal;
-	let sought = goal?.kind === "hunt" ? goal.species : null;
+/** The kinds that keep away from the floors walked today, but for those the character has a job or a request to hunt. */
+export function scarceFor({ day, economy, jobs, requests }: Progress): FoeSpecies[] {
+	let goals = [jobs.taken?.goal, ...requests.taken.map(({ goal }) => goal)];
+	let sought = goals.flatMap((goal) =>
+		goal?.kind === "hunt" || goal?.kind === "bring" ? goal.species : [],
+	);
 	return economy.wild.scarce
-		.filter(({ species, until }) => until >= day && species !== sought)
+		.filter(({ species, until }) => until >= day && !sought.includes(species))
 		.map(({ species }) => species);
 }
 

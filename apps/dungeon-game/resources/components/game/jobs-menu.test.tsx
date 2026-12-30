@@ -63,7 +63,7 @@ test("a favor is listed with who asked, what is left and its pay", async () => {
 			from: "neighbor-1",
 			tale: 0,
 			floor: 6,
-			goal: { kind: "bring", part: "fang", count: 4 },
+			goal: { kind: "bring", part: "fang", species: "spider", count: 4 },
 			pay: 90,
 			spot: null,
 			isDone: false,

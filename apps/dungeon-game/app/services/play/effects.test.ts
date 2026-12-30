@@ -12,7 +12,7 @@ import type { GameEvent } from "~/app/services/game/types";
 
 import { startGame } from "~/app/test/game";
 
-import { Effects } from "./effects";
+import { Effects, GATHER_TIME } from "./effects";
 
 /** The pixels the screen moves each half second after a guardian appears. */
 function tremble({ calm }: { calm: boolean }): number[] {
@@ -48,6 +48,16 @@ test("a blow struck between two stops the fight for a moment, unless motion is n
 		for (let frame = 0; frame < 40; frame++) effects.step(startGame(1), 1 / 60);
 		expect(effects.rings).toHaveLength(0);
 	}
+});
+
+test("what a foe leaves for somebody goes to the character and is gone", () => {
+	let [effects, game] = [new Effects(), startGame(1)];
+	let goal = { kind: "bring", part: "bone", species: "skeleton", count: 3 } as const;
+	let request = { id: "a", from: "neighbor-2", tale: 1, floor: 1, goal, pay: 1 } as const;
+	effects.react([{ kind: "gathered", x: 5, y: 6, request, count: 1 }]);
+	expect(effects.gathered).toEqual([{ x: 5, y: 6, part: "bone", time: 0 }]);
+	for (let frame = 0; frame < GATHER_TIME * 60 + 1; frame++) effects.step(game, 1 / 60);
+	expect(effects.gathered).toEqual([]);
 });
 
 describe("how long blows stop the fight", () => {

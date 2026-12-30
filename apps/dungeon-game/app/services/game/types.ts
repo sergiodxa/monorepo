@@ -1251,6 +1251,8 @@ export interface GameEvent extends Vector {
 		| "job-failed"
 		| "request-answered"
 		| "request-done"
+		/** A foe left what somebody asked for, which the character has at once. */
+		| "gathered"
 		| "request-paid"
 		| "request-failed"
 		/** The town is having a feast, and the character ate at it. */
@@ -1489,7 +1491,7 @@ export interface GameEvent extends Vector {
 	potions?: number;
 	/** What came off and found no room in the bag, for `dressed`. */
 	left?: Item;
-	/** How many great finds stay behind, for `arrived` and `left-behind`. */
+	/** How many great finds stay behind, for `arrived` and `left-behind`, or how many of what was asked for there are, for `gathered`. */
 	count?: number;
 	/** The item an event is about: one that breaks, is picked up or returned, or finds no room in the bag. */
 	item?: Item;

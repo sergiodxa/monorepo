@@ -84,7 +84,7 @@ describe.each(LANGUAGES)("what there is to do, in %s", (language) => {
 			name: "Dramok",
 			title: { id: "known.danger", place: "mine" },
 		},
-		...PARTS.map((part) => ({ kind: "bring", part, count: 3 }) as const),
+		...PARTS.map((part) => ({ kind: "bring", part, species: "skeleton", count: 3 }) as const),
 		...THINGS.map((thing) => ({ kind: "find", thing }) as const),
 		...STRANGERS.map((who) => ({ kind: "meet", who }) as const),
 		{ kind: "deliver", thing: "boots", who: "rufo" },
@@ -103,6 +103,9 @@ describe.each(LANGUAGES)("what there is to do, in %s", (language) => {
 				requestText(t, { person: "neighbor-5", line: 0, request: { ...request, says } }),
 			),
 			requestNotice({ kind: "request-paid", request })!(t),
+			...(goal.kind === "bring"
+				? [requestNotice({ kind: "gathered", request, count: 2 })!(t)]
+				: []),
 			...(goal.kind === "foe" ? [] : [requestNotice({ kind: "request-done", request })!(t)]),
 		];
 		for (let text of told) {

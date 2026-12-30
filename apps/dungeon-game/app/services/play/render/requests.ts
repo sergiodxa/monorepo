@@ -17,11 +17,13 @@ import { awaitedIn, requestOfFoe } from "~/app/services/game/requests/placing";
 import { signOver } from "~/app/services/game/requests/talking";
 import { SIGN_DRAWINGS, thingDrawing } from "~/resources/art/asked";
 import { keepsakeDrawing } from "~/resources/art/keepsakes";
+import { LOOT_ICONS } from "~/resources/art/loot-icons";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Area } from "../bubbles";
 import type { Titled } from "../rivals";
 
+import { GATHER_TIME } from "../effects";
 import { widthOf, writeEdged } from "../lettering";
 
 import type { Brush, Scene, Standing } from "./scene";
@@ -179,6 +181,25 @@ export function keepsakeStands(brush: Brush, { artwork, game }: Scene, room: Roo
 		let picture = artwork.dropped(`keepsake-${set}-${found}`, () => keepsakeDrawing(set, found));
 		return picture === null ? [] : [lying(brush, picture, at)];
 	});
+}
+
+/** How high what a foe left for somebody jumps, in units, and the share of its way it spends falling before it goes to the character. */
+const GATHERED = { jump: 16, falls: 0.45 } as const;
+
+/** Draws what foes left for whoever asked: it jumps out, and then goes to the character by itself. */
+export function drawGathered(brush: Brush, { artwork, effects, game }: Scene): void {
+	let { hero } = game;
+	for (let { part, time, x, y } of effects.gathered) {
+		let picture = artwork.dropped(`gathered-${part}`, () => LOOT_ICONS[part]);
+		if (picture === null) continue;
+		let share = time / GATHER_TIME;
+		let falling = Math.min(1, share / GATHERED.falls);
+		let going = Math.max(0, (share - GATHERED.falls) / (1 - GATHERED.falls)) ** 2;
+		let { height, width } = sizeOf(picture);
+		let lift = Math.sin(falling * Math.PI) * GATHERED.jump + going * 8;
+		let at = { x: x + (hero.x - x) * going, y: y + (hero.y - y) * going - lift };
+		place(brush.context, picture, snap(at.x - width / 2), snap(at.y - height + 1));
+	}
 }
 
 /** Who and what the requests have waiting in a room, each to be drawn at its turn. */

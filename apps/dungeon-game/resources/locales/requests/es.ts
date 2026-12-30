@@ -38,12 +38,15 @@ export default {
 	/** What there is to do, in one line. */
 	goals: {
 		foe: "Ganale a {$name} en el piso {$floor}. Su especie: {$species}",
-		bring: "Traé {$count} de estas cosas: {$part}. Hay en el piso {$floor}",
+		bring:
+			"Ganales a {$count} {$species} y guardá lo que dejan: {$part}. Viven en el piso {$floor}",
 		find: "Encontrá {$thing} en el piso {$floor}",
 		meet: "Encontrá a {$who} en el piso {$floor}",
 		deliver: "Llevá {$thing} a {$who}, en el piso {$floor}",
 		escort: "Llevá a {$who} al piso {$floor}",
 	},
+	/** What foes leave for somebody who asked for it. */
+	gathers: { wing: "Alas", bone: "Huesos", fang: "Colmillos", hide: "Pieles", ear: "Orejas" },
 	/** What is told about somebody being taken to a floor. */
 	escort: {
 		terms: "No pelea. Te paga al llegar, y nada si volvés antes o si te caés.",
@@ -81,6 +84,7 @@ export default {
 		found: "Tenés {$thing}. {$from} se va a alegrar.",
 		met: "{$who} está bien. {$from} va a querer saberlo.",
 		delivered: "{$who} ya tiene {$thing}. {$from} va a querer saberlo.",
+		gathered: "{$part}: {$have} de {$count}",
 		paid: "{$from} te paga {$pay} monedas",
 	},
 };

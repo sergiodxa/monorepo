@@ -38,12 +38,15 @@ export default {
 	/** What there is to do, in one line. */
 	goals: {
 		foe: "Beat {$name} on floor {$floor}. Its kind: {$species}",
-		bring: "Bring {$count} of these: {$part}. There are some on floor {$floor}",
+		bring:
+			"Beat {$count} {$species} and keep what they leave: {$part}. They live on floor {$floor}",
 		find: "Find {$thing} on floor {$floor}",
 		meet: "Find {$who} on floor {$floor}",
 		deliver: "Take {$thing} to {$who}, on floor {$floor}",
 		escort: "Take {$who} to floor {$floor}",
 	},
+	/** What foes leave for somebody who asked for it. */
+	gathers: { wing: "Wings", bone: "Bones", fang: "Fangs", hide: "Hides", ear: "Ears" },
 	/** What is told about somebody being taken to a floor. */
 	escort: {
 		terms: "They don't fight. They pay when you get there, and nothing if you go back or fall.",
@@ -81,6 +84,7 @@ export default {
 		found: "You have {$thing}. {$from} will be glad.",
 		met: "{$who} is all right. {$from} will want to know.",
 		delivered: "{$who} has {$thing}. {$from} will want to know.",
+		gathered: "{$part}: {$have} of {$count}",
 		paid: "{$from} pays you {$pay} coins",
 	},
 };

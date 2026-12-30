@@ -71,6 +71,14 @@ describe("a kind that is hunted a lot", () => {
 		expect(scarceFor(progress)).toEqual([]);
 	});
 
+	test("waits for whoever hunts it for somebody of the town", () => {
+		let progress = sleep(hunting("wolf", WILD.many));
+		let goal = { kind: "bring", part: "hide", species: "wolf", count: 5 } as const;
+		let request = { id: "a", from: "neighbor-6", tale: 3, floor: 2, goal, pay: 1 } as const;
+		progress.requests.taken = [{ ...request, spot: null, isDone: false }];
+		expect(scarceFor(progress)).toEqual([]);
+	});
+
 	test("counts only those that were there by themselves", () => {
 		let game = new Game(3, readyProgress());
 		goDown(game);

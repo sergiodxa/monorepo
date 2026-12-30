@@ -88,16 +88,15 @@ function goalFor(
 			return { floor, goal: { kind: "foe", species, name: nameFor(random, species, names) } };
 		}
 		case "bring": {
-			let found = floors.filter((floor) =>
-				speciesAt(floor).some((species) => partOf(species) === tale.part),
-			);
+			let leaving = (floor: number) =>
+				speciesAt(floor).filter((species) => partOf(species) === tale.part);
+			let found = floors.filter((floor) => leaving(floor).length > 0);
 			if (found.length === 0) return null;
 			let floor = random.pick(found);
-			let { count, moreEvery, most } = REQUESTS.parts;
-			return {
-				floor,
-				goal: { ...tale, count: Math.min(most, count + Math.floor(floor / moreEvery)) },
-			};
+			let species = random.pick(leaving(floor));
+			let { count, moreEvery, most } = REQUESTS.hunt;
+			let foes = Math.min(most, count + Math.floor(floor / moreEvery));
+			return { floor, goal: { ...tale, species, count: foes } };
 		}
 		case "deliver":
 			return havens.length === 0 ? null : { floor: random.pick(havens), goal: { ...tale } };

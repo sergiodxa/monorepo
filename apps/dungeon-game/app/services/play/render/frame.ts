@@ -66,7 +66,7 @@ import {
 	peopleOf,
 	standsInView,
 } from "./places";
-import { drawRequestSigns } from "./requests";
+import { drawGathered, drawRequestSigns } from "./requests";
 import { isApart, isWide, MARGIN } from "./scene";
 import { drawFury, drawGuard, drawLost, drawRavens } from "./set-signs";
 import { drawArrows, drawEffects } from "./spells";
@@ -287,6 +287,7 @@ export class Renderer {
 		drawPrizeGlint(brush, scene);
 		drawAllySigns(brush, scene);
 		drawRequestSigns(brush, scene);
+		drawGathered(brush, scene);
 		drawOrders(brush, scene);
 		drawField(brush, scene);
 		drawFoeSigns(brush, scene);

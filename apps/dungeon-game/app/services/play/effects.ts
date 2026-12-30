@@ -8,7 +8,7 @@
 
 import type { AllyKind } from "~/app/services/game/allies/kinds/index";
 import type { Game } from "~/app/services/game/engine";
-import type { FoeSpecies, GameEvent, GodId } from "~/app/services/game/types";
+import type { FoeSpecies, GameEvent, GodId, PartKind } from "~/app/services/game/types";
 import type { Verdict } from "~/app/services/game/weaknesses";
 import type { AllyLook } from "~/resources/art/allies/look";
 
@@ -58,6 +58,17 @@ interface Word {
 
 /** How long a word stays. */
 export const WORD_TIME = 0.9;
+
+/** What a foe left for somebody of the town, on its way to the character. */
+interface Gathered {
+	x: number;
+	y: number;
+	part: PartKind;
+	time: number;
+}
+
+/** How long what a foe left takes to reach the character, in seconds. */
+export const GATHER_TIME = 0.7;
 
 /** What each event does to the eye. */
 interface Burst {
@@ -317,6 +328,7 @@ export class Effects {
 	bits: Bit[] = [];
 	rings: Ring[] = [];
 	words: Word[] = [];
+	gathered: Gathered[] = [];
 	/** Seconds the fight still has to stand still. */
 	freeze = 0;
 	/** Seconds the everyday blows can still stop the fight for. */
@@ -335,6 +347,10 @@ export class Effects {
 		for (let event of events) {
 			if (event.kind === "tired") this.tired = 0.4;
 			this.#say(event);
+			let goal = event.kind === "gathered" ? event.request?.goal : undefined;
+			if (goal?.kind === "bring") {
+				this.gathered.push({ x: event.x, y: event.y, part: goal.part, time: 0 });
+			}
 			let burst = BURSTS[event.kind];
 			if (burst === undefined) continue;
 			if (!this.calm && event.ally === undefined && !isOfCompanion(event)) {
@@ -403,6 +419,7 @@ export class Effects {
 			this.bits = [];
 			this.rings = [];
 			this.words = [];
+			this.gathered = [];
 		}
 		this.#tremor = Math.max(0, this.#tremor - seconds);
 		this.shake = Math.max(TREMOR * Math.min(1, this.#tremor), this.shake - seconds * 18);
@@ -416,6 +433,8 @@ export class Effects {
 		this.bits = this.bits.filter((bit) => bit.time > 0);
 		for (let word of this.words) word.time += seconds;
 		this.words = this.words.filter((word) => word.time < WORD_TIME);
+		for (let one of this.gathered) one.time += seconds;
+		this.gathered = this.gathered.filter((one) => one.time < GATHER_TIME);
 		for (let ring of this.rings) ring.time += seconds;
 		this.rings = this.rings.filter((ring) => ring.time < RING_TIME);
 	}

@@ -66,7 +66,7 @@ export function RequestMenu(handle: Handle<RequestMenu.Props>) {
 										margin: `${px(5)} 0 0`,
 									})}
 								>
-									{request.goal.kind === "foe" ? (
+									{request.goal.kind === "foe" || request.goal.kind === "bring" ? (
 										<FoeImage species={request.goal.species} width={32} height={32} />
 									) : null}
 									<p mix={css({ flex: "1", minInlineSize: "0", margin: "0", color: INK.gold })}>

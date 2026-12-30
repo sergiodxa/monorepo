@@ -38,7 +38,7 @@ export default {
 		title: "{$from} pide ayuda",
 		inside: "Hoy está en el Gremio.",
 		foe: ".input {$gender :string}\n.match $gender\nf {{Quiere que alguien le gane a la {$one} {$name}.}}\n* {{Quiere que alguien le gane al {$one} {$name}.}}",
-		bring: "Necesita {$count} de estas cosas: {$part}. Hay en ese piso.",
+		bring: "Necesita lo que dejan {$count} {$many}: {$part}. Viven en ese piso.",
 		find: "Quiere recuperar {$thing}, que quedó ahí abajo.",
 		meet: "Busca a {$who}, que bajó y todavía no volvió.",
 		deliver: "Quiere mandarle {$thing} a {$who}.",

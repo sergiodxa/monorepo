@@ -11,8 +11,6 @@ import type { I18n } from "@sdxc/i18n";
 import type { Request, RequestGoal, TakenRequest } from "~/app/services/game/requests/state";
 import type { GameEvent, Progress, Speech } from "~/app/services/game/types";
 
-import { isDue, partsOf } from "~/app/services/game/requests/talking";
-
 import { wordsOf } from "./economy/news";
 import { titleText } from "./rivals";
 
@@ -76,7 +74,8 @@ export function goalText(t: I18n["t"], { floor, goal }: Pick<Request, "floor" | 
 			return t("requests.goals.bring", {
 				floor,
 				count: goal.count,
-				part: t(`items.parts.${goal.part}`).toLocaleLowerCase(),
+				part: t(`requests.gathers.${goal.part}`).toLocaleLowerCase(),
+				species: wordsOf(t, goal.species).many,
 			});
 		case "find":
 			return t("requests.goals.find", { floor, thing: t(`requests.things.${goal.thing}`) });
@@ -93,14 +92,14 @@ export function goalText(t: I18n["t"], { floor, goal }: Pick<Request, "floor" | 
 	}
 }
 
-/** How a request under way is going: what is left to tell, or the parts there already are; null before that. */
+/** How a request under way is going: what is left to tell, or how much was gathered; null before that. */
 export function headwayText(
 	t: I18n["t"],
 	progress: Progress,
 	request: TakenRequest,
 ): string | null {
 	let { from, goal } = request;
-	if (isDue(progress, request)) return t("requests.due", { from: t(`people.${from}.name`) });
+	if (request.isDone) return t("requests.due", { from: t(`people.${from}.name`) });
 	if (goal.kind === "escort") {
 		return t(request.isBelow === true ? "requests.escort.below" : "requests.escort.waiting");
 	}
@@ -108,7 +107,7 @@ export function headwayText(
 		return t("requests.escort.below");
 	}
 	if (goal.kind !== "bring") return null;
-	return t("requests.parts", { have: partsOf(progress, goal), count: goal.count });
+	return t("requests.parts", { have: request.have ?? 0, count: goal.count });
 }
 
 /** What a notice says of a request that was just done. */
@@ -132,14 +131,24 @@ function doneText(t: I18n["t"], goal: Exclude<RequestGoal, { kind: "foe" }>, fro
 
 /** The words for an event about a request, or null for any other, for an answer, which is heard, and for a foe that fell, which has a message of its own. */
 export function requestNotice({
+	count = 0,
 	end = "returned",
 	kind,
 	request,
-}: Pick<GameEvent, "end" | "kind" | "request">): ((t: I18n["t"]) => string) | null {
+}: Pick<GameEvent, "count" | "end" | "kind" | "request">): ((t: I18n["t"]) => string) | null {
 	if (request === undefined) return null;
 	if (kind === "request-failed") {
 		let { floor, from } = request;
 		return (t) => t(`requests.escort.${end}`, { floor, from: t(`people.${from}.name`) });
+	}
+	if (kind === "gathered" && request.goal.kind === "bring") {
+		let { goal } = request;
+		return (t) =>
+			t("requests.notices.gathered", {
+				part: t(`requests.gathers.${goal.part}`),
+				have: count,
+				count: goal.count,
+			});
 	}
 	if (kind !== "request-paid" && kind !== "request-done") return null;
 	let { from, goal, pay } = request;

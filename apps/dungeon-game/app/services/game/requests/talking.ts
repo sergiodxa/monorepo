@@ -14,12 +14,11 @@ import type { WorldFixture } from "../world/types";
 import { askFor } from "../bestiary/state";
 import { bringGuest, guestRefusal, sendGuestBack } from "../companions/guests";
 import { isGuildmate } from "../guildmates/cast";
-import { takeItem } from "../inventory";
 import { noteHelped } from "../neighborhood/feast";
 import { planPlace } from "../neighborhood/places";
 import { moveReputation } from "../reputation";
 
-import type { Request, RequestGoal, TakenRequest } from "./state";
+import type { Request, TakenRequest } from "./state";
 import type { Tale } from "./tales";
 
 import { REQUESTS } from "./balance";
@@ -33,28 +32,12 @@ const TOLD = new WeakMap<Game, Set<PersonId>>();
 /** What somebody's request is waiting for: the character's answer, or that they are told it is done. */
 export type Sign = "asks" | "due";
 
-/** How many of the parts asked for the character has, in the bag and at home. */
-export function partsOf(
-	{ bag, chest }: Pick<Progress, "bag" | "chest">,
-	{ part }: Extract<RequestGoal, { kind: "bring" }>,
-): number {
-	return [...bag.items, ...chest.items].reduce(
-		(sum, item) => sum + (item.type === "part" && item.part === part ? item.count : 0),
-		0,
-	);
-}
-
-/** Whether all that is left of a request is to tell whoever asked. */
-export function isDue(progress: Progress, { goal, isDone }: TakenRequest): boolean {
-	return goal.kind === "bring" ? partsOf(progress, goal) >= goal.count : isDone;
-}
-
 /** What shows over a person, or null. Nobody asks a character the Guild does not know yet. */
 export function signOver(progress: Progress, person: PersonId): Sign | null {
 	if (!progress.registered) return null;
 	let { asked, taken } = progress.requests;
 	let own = taken.find(({ from }) => from === person);
-	if (own !== undefined) return isDue(progress, own) ? "due" : null;
+	if (own !== undefined) return own.isDone ? "due" : null;
 	return asked.some(({ from }) => from === person) ? "asks" : null;
 }
 
@@ -93,23 +76,9 @@ function say(game: Game, person: Person, about: NonNullable<Speech["request"]>):
 	game.speech = { person: person.id, line: 0, request: about };
 }
 
-/** Hands over the parts asked for, from the bag first. */
-function handOver(
-	progress: Progress,
-	{ count, part }: Extract<RequestGoal, { kind: "bring" }>,
-): void {
-	let left = count;
-	for (let store of ["bag", "chest"] as const) {
-		if (left <= 0) return;
-		let given = takeItem(progress, store, `part-${part}`, left);
-		left -= given?.type === "part" ? given.count : 0;
-	}
-}
-
 /** Pays for a request that is done, and closes it. */
 function pay(game: Game, person: Person, request: TakenRequest): void {
 	let { progress } = game;
-	if (request.goal.kind === "bring") handOver(progress, request.goal);
 	progress.requests.taken = progress.requests.taken.filter((one) => one !== request);
 	progress.coins += request.pay;
 	moveReputation(progress, REQUESTS.reputation);
@@ -128,7 +97,7 @@ export function speakOfRequest(game: Game, person: Person): boolean {
 	if (building === "church" || !progress.registered) return false;
 	let { asked, taken } = progress.requests;
 	let own = taken.find(({ from }) => from === person.id);
-	if (own !== undefined && isDue(progress, own)) {
+	if (own?.isDone === true) {
 		pay(game, person, own);
 		return true;
 	}
@@ -202,6 +171,26 @@ export function noteWanted(game: Game, foe: Foe): void {
 	if (request === null) return;
 	finish(game, request);
 	game.emit("wanted-beaten", foe, { request });
+}
+
+/** Whether a foe came to the fight because of another one, or of a hall, so whoever fights could have more of it for nothing. */
+function isCalled({ isDummy, isHorde, isSmall, isSpawned, serves }: Foe): boolean {
+	return [isDummy, isHorde, isSmall, isSpawned, serves].some(Boolean);
+}
+
+/**
+ * Notes the fall of a foe for whoever asked for what its kind leaves: each counts one, on any floor, and what it
+ * leaves stays with the character however the trip ends.
+ */
+export function noteGathered(game: Game, foe: Foe): void {
+	if (isCalled(foe)) return;
+	for (let request of game.progress.requests.taken) {
+		let { goal, isDone } = request;
+		if (goal.kind !== "bring" || goal.species !== foe.species || isDone) continue;
+		request.have = (request.have ?? 0) + 1;
+		game.emit("gathered", foe, { request, count: request.have });
+		if (request.have >= goal.count) finish(game, request);
+	}
 }
 
 /** Takes what a request has waiting in a room, or talks with whoever waits there. */

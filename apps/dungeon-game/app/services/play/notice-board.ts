@@ -30,8 +30,9 @@ function wishText(t: I18n["t"], { goal }: Request): string {
 		case "foe":
 			return t("board.request.foe", { name: goal.name, ...wordsOf(t, goal.species) });
 		case "bring": {
-			let part = t(`items.parts.${goal.part}`).toLocaleLowerCase();
-			return t("board.request.bring", { count: goal.count, part });
+			let part = t(`requests.gathers.${goal.part}`).toLocaleLowerCase();
+			let { many } = wordsOf(t, goal.species);
+			return t("board.request.bring", { count: goal.count, many, part });
 		}
 		case "find":
 			return t("board.request.find", { thing: t(`requests.things.${goal.thing}`) });
@@ -52,7 +53,7 @@ function foeOf(notice: Notice): FoeSpecies | null {
 	if (notice.kind === "feast") return null;
 	if (notice.kind !== "request") return notice.stirring.species;
 	let { goal } = notice.request;
-	return goal.kind === "foe" ? goal.species : null;
+	return goal.kind === "foe" || goal.kind === "bring" ? goal.species : null;
 }
 
 /** The words of a notice today. The Guild's pay for an outbreak or a king is told while its job can still be taken. */

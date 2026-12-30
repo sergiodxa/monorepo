@@ -15,8 +15,8 @@ export const REQUESTS = {
 	/** The floors asked about, from `above` the deepest one reached to `ahead` of it. */
 	above: 2,
 	ahead: 1,
-	/** The parts asked for, one more every few floors, up to `most`. */
-	parts: { count: 2, moreEvery: 15, most: 5 },
+	/** The foes of a kind to beat for what they leave, one more every few floors, up to `most`. */
+	hunt: { count: 4, moreEvery: 15, most: 8 },
 	/** What each kind pays, in trips to its floor. */
 	pay: { foe: 0.33, bring: 0.23, find: 0.23, meet: 0.27, deliver: 0.2 },
 	/** The points of reputation of a promise kept. */

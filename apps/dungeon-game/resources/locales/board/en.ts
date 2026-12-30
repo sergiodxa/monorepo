@@ -38,7 +38,7 @@ export default {
 		title: "{$from} asks for help",
 		inside: "At the Guild today.",
 		foe: "Wants somebody to beat the {$one} {$name}.",
-		bring: "Needs {$count} of these: {$part}. There are some on that floor.",
+		bring: "Needs what {$count} {$many} leave: {$part}. They live on that floor.",
 		find: "Wants {$thing} back from down there.",
 		meet: "Is looking for {$who}, who went down and is late.",
 		deliver: "Wants to send {$thing} to {$who}.",

@@ -149,6 +149,7 @@ import {
 import { powerWith as powerInUse } from "./named/using";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
+import { noteGathered } from "./requests/talking";
 import { layDown } from "./risen";
 import { meetRival } from "./rivals/rivals";
 import { UNNOTICED } from "./sets/balance";
@@ -1112,6 +1113,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	if (foe.isDummy !== true && canRise(foe.species)) game.lastBeaten = foe.species;
 	game.note({ kind: "hunt", species: foe.species });
 	noteHunted(game, foe);
+	noteGathered(game, foe);
 	noteBeaten(game, foe);
 	tellFall(game, foe, harm, how);
 	let isFirst = isFirstDefeat(game.progress.world, game.floor);

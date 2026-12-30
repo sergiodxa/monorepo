@@ -39,6 +39,7 @@ import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { newMarket } from "./market";
 import { NEIGHBORHOOD_SCHEMA } from "./neighborhood/state";
 import { noNotices } from "./notices";
+import { countGathered, withQuarry } from "./requests/older";
 import { REQUESTS_SCHEMA } from "./requests/state";
 import { rivalsSchema } from "./rivals/state";
 import { tripSchema } from "./trip/save";
@@ -343,7 +344,8 @@ const SAVE = s
 			library: library ?? libraryFrom(progress),
 		})),
 	})
-	.transform(({ progress: { bestiary: kept, ...progress }, ...save }) => {
+	.transform(({ progress: { bestiary: kept, ...saved }, ...save }) => {
+		let progress = { ...saved, requests: withQuarry(save.seed, saved) };
 		let bestiary = kept ?? bestiaryFrom(save.seed, progress);
 		bestiary.told = stillTrue(bestiary.told);
 		if (bestiary.isWhole) fillBestiary(save.seed, { ...progress, bestiary });
@@ -374,11 +376,29 @@ function isLoose(value: unknown): value is Loose {
  */
 function modernize(save: unknown): unknown {
 	if (!isLoose(save) || !isLoose(save.progress)) return save;
-	let { bags, gear, ...progress } = save.progress;
+	let { bags, gear, requests, ...progress } = save.progress;
 	let kept = Array.isArray(bags)
 		? bags.map((bag: unknown) => (isLoose(bag) ? { count: countOf(bag.crystals), ...bag } : bag))
 		: bags;
-	return { ...save, progress: { ...progress, bags: kept, gear: modernizeGear(gear) } };
+	let gathered = countGathered(requests, partsHeld(progress));
+	return {
+		...save,
+		progress: { ...progress, bags: kept, gear: modernizeGear(gear), requests: gathered },
+	};
+}
+
+/** How many parts of monsters of each kind a save has in the bag and the chest. */
+function partsHeld({ bag, chest }: Loose): Map<unknown, number> {
+	let held = new Map<unknown, number>();
+	for (let store of [bag, chest]) {
+		let items: unknown = isLoose(store) ? store.items : [];
+		if (!Array.isArray(items)) continue;
+		for (let item of items as unknown[]) {
+			if (!isLoose(item) || item.type !== "part" || typeof item.count !== "number") continue;
+			held.set(item.part, (held.get(item.part) ?? 0) + item.count);
+		}
+	}
+	return held;
 }
 
 /** How many crystals a value of them counts as, for a save that only kept the value: a pouch at most. */

@@ -13,23 +13,26 @@ import { describe, expect, test } from "vitest";
 import type { Contract } from "../companions/state";
 import type { GuildmateId } from "../guildmates/cast";
 import type { Save } from "../save";
-import type { PersonId, Progress } from "../types";
+import type { Foe, PersonId, Progress } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
 import { LOST } from "../balance";
 import { companionsOf } from "../companions/company";
 import { Game, NO_CONTROLS } from "../engine";
 import { furnishFloor } from "../floors";
+import { createFoe } from "../foes/create";
 import { gateAt } from "../growth/prayer";
 import { isOutOfTheWay } from "../guildmates/gathering";
 import { calendarOf, whereabouts } from "../guildmates/whereabouts";
-import { createPart } from "../items";
 import { handIn } from "../jobs";
 import { DEFAULT_LOOK } from "../look";
+import { partOf } from "../loot";
 import { standingOn } from "../movement";
 import { placeRivals } from "../rivals/rivals";
 import { TITLES } from "../rivals/titles";
 import { readSave, SAVE_VERSION } from "../save";
+import { speciesIn } from "../stirring";
+import { suffer } from "../strikes";
 import { isCity } from "../world/strata";
 
 import type { Request, RequestGoal, RequestKind, TakenRequest } from "./state";
@@ -355,19 +358,63 @@ describe("a foe with a name", () => {
 });
 
 describe("the rest", () => {
-	test("parts are handed over from the bag and the chest", () => {
-		let game = meeting(requestOf({ kind: "bring", part: "bone", count: 3 }));
-		accept(game);
-		game.progress.bag.items = [createPart("bone", 2)];
-		expect(signOver(game.progress, "neighbor-2")).toBeNull();
-		game.progress.chest.items = [createPart("bone", 4)];
+	/** Has a foe of a species run out of life in the room, and answers what was told about the requests. */
+	function beat(game: Game, species: "skeleton" | "bat", change: Partial<Foe> = {}) {
+		let foe = Object.assign(createFoe(900, species, { x: 100, y: 90 }), { life: 0 }, change);
+		game.room.foes = [foe];
+		game.takeEvents();
+		suffer(game, foe);
+		return game.takeEvents().filter(({ kind }) => ["gathered", "request-done"].includes(kind));
+	}
+
+	test("every foe of the kind counts one on any floor, and each is told of", () => {
+		let goal = { kind: "bring", part: "bone", species: "skeleton", count: 3 } as const;
+		let game = meeting(requestOf(goal, { floor: 2 }));
+		beat(game, "skeleton");
+		let request = accept(game);
+		expect(request).toMatchObject({ isDone: false, spot: null });
+		for (let [index, floor] of [1, 3, 2].entries()) {
+			game.travelTo(floor);
+			expect(beat(game, "bat")).toEqual([]);
+			let told = beat(game, "skeleton").map(({ count, kind }) => [kind, count]);
+			let isLast = index === 2;
+			expect(told[0]).toEqual(["gathered", index + 1]);
+			expect(told).toHaveLength(isLast ? 2 : 1);
+			expect(request.isDone).toBe(isLast);
+		}
+		expect(beat(game, "skeleton")).toEqual([]);
+		stand(game, "neighbor-2");
 		expect(signOver(game.progress, "neighbor-2")).toBe("due");
-		game.speech = null;
-		press(game);
 		press(game);
 		expect(game.progress.requests.taken).toEqual([]);
-		expect(game.progress.bag.items).toEqual([]);
-		expect(game.progress.chest.items).toEqual([createPart("bone", 3)]);
+	});
+
+	test.each([{ isHorde: true }, { isSpawned: true }, { serves: true }, { isSmall: true }])(
+		"a foe that was called or came with a horde counts none: %o",
+		(change) => {
+			let goal = { kind: "bring", part: "bone", species: "skeleton", count: 3 } as const;
+			let game = meeting(requestOf(goal));
+			let request = accept(game);
+			game.travelTo(2);
+			expect(beat(game, "skeleton", change)).toEqual([]);
+			expect(request.have).toBeUndefined();
+		},
+	);
+
+	test("who has to be hunted lives on the floor of the request, and leaves what is asked", () => {
+		let seen = 0;
+		for (let seed = 1; seed <= 30; seed++) {
+			let progress = on(5, 12);
+			askToday(seed, progress);
+			for (let { floor, goal } of progress.requests.asked) {
+				if (goal.kind !== "bring") continue;
+				seen++;
+				expect(partOf(goal.species)).toBe(goal.part);
+				expect(speciesIn(seed, progress)(floor)).toContain(goal.species);
+				expect(goal.count).toBe(REQUESTS.hunt.count);
+			}
+		}
+		expect(seen).toBeGreaterThan(3);
 	});
 
 	test.each([
@@ -457,6 +504,33 @@ describe("a save", () => {
 		let { coins } = game.progress;
 		handIn(game.progress);
 		expect(game.progress.coins).toBe(coins + 60);
+	});
+
+	test("with parts being gathered for somebody goes on as a hunt, and the ones at hand count", async () => {
+		let part = partOf(speciesIn(7, on(5, 4))(3)[0]!)!;
+		let bring = { kind: "bring", part, count: 4 } as const;
+		let old = requestOf(bring as unknown as RequestGoal, { floor: 3 });
+		let progress = on(5, 4);
+		progress.requests.taken = [{ ...old, spot: null, isDone: false }];
+		progress.requests.asked = [{ ...old, id: "request-901", from: "neighbor-3" }];
+		let held = (count: number) => ({ type: "part", id: `part-${part}`, part, count });
+		let save = { version: SAVE_VERSION, seed: 7, look: DEFAULT_LOOK, progress };
+		let opened = async (bag: number, chest: number) => {
+			let written = {
+				...progress,
+				bag: { ...progress.bag, items: [held(bag)] },
+				chest: { ...progress.chest, items: [held(chest)] },
+			};
+			return (await reload({ ...save, progress: written })).progress.requests;
+		};
+		let { asked, taken } = await opened(1, 2);
+		expect(taken).toMatchObject([{ goal: { count: 4 }, have: 3, isDone: false }]);
+		for (let { floor, goal } of [...asked, ...taken]) {
+			if (goal.kind !== "bring") throw new Error("It is no hunt");
+			expect(partOf(goal.species)).toBe(part);
+			expect(speciesIn(7, progress)(floor)).toContain(goal.species);
+		}
+		expect((await opened(2, 9)).taken).toMatchObject([{ have: 4, isDone: true }]);
 	});
 
 	test("keeps what is asked and what is under way", async () => {
