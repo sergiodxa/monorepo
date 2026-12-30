@@ -44,7 +44,7 @@ import { hasSafeZone } from "./strata";
 const SEEDS = [1, 3, 42, 481516, 7919] as const;
 
 /** What decorates a finished floor, chosen among its rooms with the hall already there. */
-const DECORATIONS = new Set(["enormous", "oddity"]);
+const DECORATIONS = new Set(["enormous", "idols", "oddity"]);
 
 /** The floors looked at, past the first strata of the Abyss. */
 const FLOORS = Array.from({ length: 95 }, (_, index) => index + 1);
