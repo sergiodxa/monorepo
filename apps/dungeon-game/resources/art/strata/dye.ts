@@ -23,7 +23,7 @@ export const FLOOR_DYES: Readonly<Record<StyleId, string>> = {
 	burrow: "#74501f",
 	catacombs: "#3a6448",
 	mine: "#5e3858",
-	labyrinth: "#2f5a80",
+	labyrinth: "#36586f",
 	forest: "#1f5a3c",
 	garden: "#3c7a34",
 	marsh: "#603070",
