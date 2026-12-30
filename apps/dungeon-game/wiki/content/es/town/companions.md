@@ -58,6 +58,15 @@ Al tablón se suma un papel más, todas las mañanas, debajo de los otros: el de
 
 </spoiler>
 
+## De qué te avisan
+
+Cuando no hay enemigos despiertos en la sala, un acompañante te avisa que:
+
+- Una pieza de tu armadura, tu escudo o tu arma está por romperse: le queda {{percent fight.WORN_FROM}} de su estado o menos.
+- Te queda una sola poción, si saliste con más.
+
+Lo dice una vez por cada cosa, y deja pasar al menos {{companions.WARNINGS.every}} segundos entre un aviso y otro.
+
 ## Aperturas y golpes en equipo
 
 Cada acompañante tiene un golpe propio, y lo usa cada {{companions.SIGNATURE.waits.from}} a {{companions.SIGNATURE.waits.to}} segundos de pelea. Deja al enemigo abierto, con marcas alrededor, por {{companions.OPENING.lasts.0}} segundos, o hasta {{companions.OPENING.lasts.3}} con alguien que te tiene confianza.

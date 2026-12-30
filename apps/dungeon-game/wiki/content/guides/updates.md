@@ -33,6 +33,12 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - The room of a boss lights up whole when the boss sees you, and stays lit. See [[Rooms and traps]].
 - The light you carry looks like a flame: warm around you, with an edge that moves a little. You see as far as before. If your system reduces motion, it stays still.
+## 30 December 2026, warnings
+
+**New**
+
+- The companions you hire warn you, in their own words, when your armor, your shield or your weapon is about to break, and when you are down to one potion. They wait until no enemy is awake: [[Companions]].
+
 ## 30 December 2026, faces
 
 **New**

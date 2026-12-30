@@ -2740,6 +2740,10 @@ How the game does three of them, since what they asked for did not fit as writte
   button beside them. Otherwise the Guild takes them home, where they rest for two days, in both modes. When the
   character falls, the trip ends for everyone.
 - They speak now and then in a bubble, in words of their own, which leaves foes, signs and dangers in sight.
+- A hired companion also warns, in words of their own, that a piece of armor or a weapon is about to break and that one
+  potion is left. Only with no awake foe in the room, at least a minute after the last warning, and once for each piece.
+  The potion is told when the belt goes down to one, never to whoever set out with one. Who goes alone sees only the
+  marks on the screen, and a neighbor who is being taken to a floor says nothing.
 - Noa's name is on the board every day from their return, below the others and under the same rules: price, trust,
   share, level and places. Nothing announces it before; Noa tells the character on one of the visits in the square.
 - Noa fights with the weapon of the character's god, in chains of three hits, and their move is the turn of the

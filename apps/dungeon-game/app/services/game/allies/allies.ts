@@ -13,6 +13,7 @@ import { directionTo, facingOf } from "../combat";
 import { hitWithCompanion } from "../companions/blows";
 import { stepEscorted } from "../companions/escorts";
 import { stepCompanion, stepCompany } from "../companions/fight";
+import { stepWarnings } from "../companions/warnings";
 import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
 import { isKeptQuiet, isLeftToAllies, isLeftToHero } from "../growth/missions";
@@ -595,6 +596,7 @@ function wear(game: Game, seconds: number): void {
 export function stepAllies(game: Game, seconds: number): void {
 	wear(game, seconds);
 	stepCompany(game, seconds);
+	stepWarnings(game, seconds);
 	stepAnswers(game, seconds);
 	for (let ally of game.allies) {
 		if (ally.kind === "escorted") {

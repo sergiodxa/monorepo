@@ -39,6 +39,9 @@ export const JOINS = { grace: 3 } as const;
 /** The words of the companions: seconds from one to the next, unless they cannot wait, and how long each stays. */
 export const VOICE = { every: 20, lasts: 3.6 } as const;
 
+/** Seconds from one warning of a companion about the character's things to the next, at the least. */
+export const WARNINGS = { every: 60 } as const;
+
 /**
  * How strong a companion is: what each floor of the first level they are up to adds to their hits, the wounds
  * a whole hit takes from a foe, and the share of the life they get back each second with no fight around.

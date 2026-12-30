@@ -123,6 +123,8 @@ ones say how the game does it today, which playtesting may still change.
   A unique skill also needs its line in `growth.earned`, in both languages.
 - A person who speaks shows their face: `faceOf(who)` of `resources/art/faces.ts` cuts it from the figure, never drawn apart, and `<Speaking face={…}>`
   of `face.tsx` puts it beside the words, in a window `FACE_ROOM` wider. Who stands at each place below ground is in `strata/residents.ts`.
+- What a companion says is a moment of `MOMENTS` in `companions/voice.ts`, its count in `COMPANION_LINES` and its lines for each voice in both languages.
+  What they warn of is decided in `companions/warnings.ts`: a new warning waits for a quiet room and the same rest as the others.
 - Whoever is made of something hard cracks as its life goes down: a line in `CRACKED` of `resources/art/creatures/cracks.ts`, never flesh.
 - What changes in the town with time is in `app/services/game/neighborhood/` (the feast, the sets neighbors collect, what they say of a fight) and
   `inn.ts`, where whatever brings an adventurer home safe calls `thankInn`. Whoever helps somebody of the town calls `noteHelped`, so they bring something

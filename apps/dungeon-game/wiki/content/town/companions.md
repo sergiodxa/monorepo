@@ -58,6 +58,15 @@ One more paper joins the board, every morning, below the others: the one of [[pe
 
 </spoiler>
 
+## What they warn you of
+
+When no enemy is awake in the room, a companion tells you that:
+
+- A piece of your armor, your shield or your weapon is about to break: {{percent fight.WORN_FROM}} of its condition or less.
+- You have one potion left, if you set out with more.
+
+They say it once for each thing, and leave at least {{companions.WARNINGS.every}} seconds between one warning and the next.
+
 ## Openings and team blows
 
 Each companion has a move of their own, and uses it every {{companions.SIGNATURE.waits.from}} to {{companions.SIGNATURE.waits.to}} seconds of a fight. It leaves the enemy open, with marks around it, for {{companions.OPENING.lasts.0}} seconds, or up to {{companions.OPENING.lasts.3}} with somebody who trusts you.

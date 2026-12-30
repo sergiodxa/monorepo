@@ -33,6 +33,12 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - La sala de un jefe se ilumina entera cuando el jefe te ve, y queda iluminada. Mirá [[Salas y trampas]].
 - La luz que llevás parece una llama: cálida cerca tuyo y con un borde que se mueve un poco. Ves igual de lejos que antes. Si tu sistema reduce el movimiento, se queda quieta.
+## 30 de diciembre de 2026, avisos
+
+**Nuevo**
+
+- Los acompañantes que contratás te avisan, cada uno a su manera, cuando tu armadura, tu escudo o tu arma están por romperse, y cuando te queda una sola poción. Esperan a que no haya enemigos despiertos: [[Compañeros]].
+
 ## 30 de diciembre de 2026, caras
 
 **Nuevo**

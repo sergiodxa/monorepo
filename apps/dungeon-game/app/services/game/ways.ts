@@ -25,6 +25,7 @@ import { endContracts, voidContracts } from "./companions/contract";
 import { restoreEscort } from "./companions/escorts";
 import { noVoices } from "./companions/voice";
 import { waitingOutside } from "./companions/waiting";
+import { noWarnings } from "./companions/warnings";
 import { restedFor } from "./days";
 import { endTrip } from "./economy/home";
 import { greatIn } from "./finds";
@@ -355,6 +356,7 @@ export class Ways {
 		let game = this.#game;
 		this.elapsed = 0;
 		game.voices = noVoices();
+		game.warnings = noWarnings();
 		if (game.progress.hasGlow) game.glow = createGlow(game.hero);
 		game.hero.stamina = game.effects.stamina;
 		game.magic.mana *= game.magicStats.mana / mana;

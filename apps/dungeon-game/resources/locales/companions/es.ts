@@ -23,6 +23,18 @@ export default {
 			"¡Así, como en mis cuentos!",
 		),
 		"hero-hurt": lines("¡Atrás de mi escudo! ¡Ya!", "¡Eh! ¡No me dejes sin público!"),
+		"worn-armor": lines(
+			"Tu armadura está por romperse. ¡La mía no!",
+			"Con una armadura así aguanté mil golpes.",
+		),
+		"worn-weapon": lines(
+			"Esa arma tuya no aguanta otra batalla.",
+			"Se te rompe el arma. A mí me pasó con diez.",
+		),
+		"last-potion": lines(
+			"Queda una poción. Yo ni la necesito. Casi.",
+			"¡Una sola poción! Como en mi mejor cuento.",
+		),
 		kneeling: lines("No me caí. Estoy... descansando.", "Esta parte no se la cuentes a nadie."),
 		helped: lines("Iba a levantarme justo ahora.", "Gracias. En serio. No se lo digas a Ingrid."),
 		leaving: lines("¡Que preparen la mesa grande!", "Cuento yo, ¿sí? Vos asentí."),
@@ -41,6 +53,15 @@ export default {
 			"Buen ángulo. El tuyo también.",
 		),
 		"hero-hurt": lines("Tu mapa termina ahí. Correte.", "Hay un rincón a salvo. Es ese. Andá."),
+		"worn-armor": lines(
+			"Tu armadura tiene más grietas que mi mapa.",
+			"Medí la grieta de tu armadura. Es larga.",
+		),
+		"worn-weapon": lines(
+			"A tu arma le queda poco camino.",
+			"Tu arma está por romperse. Lo anoté en rojo.",
+		),
+		"last-potion": lines("Pociones: una. Lo conté tres veces.", "Una poción. Marquemos la salida."),
 		kneeling: lines("Marcá este lugar. Con una equis.", "Error de cálculo. Mío, por una vez."),
 		helped: lines("Borro la equis, entonces.", "Gracias. Retomo donde estaba."),
 		leaving: lines("Para salir, por donde entramos.", "Cuatro hojas y ningún muerto. Buen día."),
@@ -59,6 +80,18 @@ export default {
 			"Buen golpe. Volvé a tu lugar.",
 		),
 		"hero-hurt": lines("Retrocedé. Yo aguanto la puerta.", "Ya perdí a alguien acá. A vos no."),
+		"worn-armor": lines(
+			"Esa armadura no aguanta mucho más.",
+			"Mirá tu armadura. Yo la veo con un ojo.",
+		),
+		"worn-weapon": lines(
+			"Tu arma está cansada. Tratala con calma.",
+			"Esa arma se rompe pronto. Tené otra a mano.",
+		),
+		"last-potion": lines(
+			"Una poción. Guardala para volver.",
+			"Queda una sola poción. No hay vergüenza en subir.",
+		),
 		kneeling: lines("Seguí. Yo te miro la espalda.", "La rodilla. Siempre la misma."),
 		helped: lines("Tenés buena mano. Gracias.", "Hoy no era el día, entonces."),
 		leaving: lines("Nadie quedó abajo. Con eso alcanza.", "Hoy hago sopa. Perdón de antemano."),
@@ -77,6 +110,18 @@ export default {
 			"Trabajo en grupo. Excelente.",
 		),
 		"hero-hurt": lines("¡Recreo! ¡Atrás mío!", "Retirarse también suma puntos."),
+		"worn-armor": lines(
+			"Tu armadura desaprueba. Hay que arreglarla.",
+			"Atención: esa armadura se rompe. ¿Quién la cuida?",
+		),
+		"worn-weapon": lines(
+			"Tu arma no llega a fin de curso.",
+			"Pregunta: ¿qué hacés si se rompe esa arma?",
+		),
+		"last-potion": lines(
+			"Queda una poción. Resta fácil. No me gusta.",
+			"Una poción. Eso es un repaso, no un plan.",
+		),
 		kneeling: lines("Hoy... falta la maestra.", "Que esto les sirva de ejemplo."),
 		helped: lines("Diez. Con felicitaciones.", "Aprendiste mejor que yo."),
 		leaving: lines("Paso lista... No falta nadie.", "Tarea: dormir ocho horas."),
@@ -91,6 +136,18 @@ export default {
 		boss: lines("Para eso no tengo olla.", "Uf. Eso no se ablanda ni en tres días."),
 		"team-blow": lines("¡Marchando!", "¡En su punto!", "¡Uno revuelve y el otro sirve!"),
 		"hero-hurt": lines("¡Comé algo! ¡Una poción, lo que sea!", "¡A mi mesa no me falta nadie!"),
+		"worn-armor": lines(
+			"Tu armadura está más blanda que un guiso.",
+			"A esa armadura se le va a caer el fondo.",
+		),
+		"worn-weapon": lines(
+			"Tu arma ya no corta ni manteca. Se rompe.",
+			"Esa arma está pasada. Un golpe más y chau.",
+		),
+		"last-potion": lines(
+			"Queda una poción. ¡Y sopa! Pero no cura igual.",
+			"Una sola poción. Servila cuando haga falta.",
+		),
 		kneeling: lines("Bajame el fuego... un ratito.", "Que alguien mire la sopa."),
 		helped: lines("¡Te ganaste doble porción!", "Ya está. Ya hierve otra vez."),
 		leaving: lines("¡A poner la mesa!", "Cuatro bancos. Vos te sentás en uno."),
@@ -105,6 +162,18 @@ export default {
 		boss: lines("Pagan veinte a uno. ¡Vamos nosotros!", "Este no firma el recibo, seguro."),
 		"team-blow": lines("¡Entregado!", "¡Eso pagaba doble!", "¡Ja! ¿Viste? ¡Contame que viste!"),
 		"hero-hurt": lines("¡Corré! ¡Es mi mejor consejo!", "¡Ey! ¡Tengo plata puesta en vos!"),
+		"worn-armor": lines(
+			"Diez a uno a que se te rompe la armadura.",
+			"Tu armadura no llega a la próxima entrega.",
+		),
+		"worn-weapon": lines(
+			"No apuesto por tu arma. Está por romperse.",
+			"¡Ojo! Tu arma se rompe. Eso es dato seguro.",
+		),
+		"last-potion": lines(
+			"¡Última poción! No la apuestes.",
+			"Una poción. Las cuentas no me cierran.",
+		),
 		kneeling: lines("Entrega... demorada.", "A esto no le aposté nada."),
 		helped: lines("¡Te debo una! Anotá: una.", "Pagan los que apostaron por vos."),
 		leaving: lines(
@@ -125,6 +194,18 @@ export default {
 			"¡Disculpá! ¡Uno se mete en el medio!",
 			"Por favor, respirá. Uno se encarga.",
 		),
+		"worn-armor": lines(
+			"Disculpá: tu armadura está por romperse.",
+			"Uno no quiere molestar, pero esa armadura cruje.",
+		),
+		"worn-weapon": lines(
+			"Con respeto: tu arma no da para otro asalto.",
+			"Uno nota que tu arma se rompe. Perdón.",
+		),
+		"last-potion": lines(
+			"Queda una poción. Uno insiste: es para vos.",
+			"Uno contó las pociones. Hay una. Lo lamenta.",
+		),
 		kneeling: lines("Uno pide... la cuenta hasta diez.", "Disculpá la molestia. Uno se cayó."),
 		helped: lines("Nueve y medio. Uno te debe la pelea.", "Uno no sabe cómo agradecer. Gracias."),
 		leaving: lines("Fue un honor. Uno insiste.", "Uno te abre la puerta. Pasá, pasá."),
@@ -135,6 +216,9 @@ export default {
 		boss: lines("Grande. Bien.", "Ese es mío. Bueno. Nuestro."),
 		"team-blow": lines("Bien.", "Eso.", "Otra vez."),
 		"hero-hurt": lines("Atrás. Yo.", "No te caigas. Hace frío abajo."),
+		"worn-armor": lines("Tu armadura. Se rompe.", "Armadura rota, frío adentro. Cuidado."),
+		"worn-weapon": lines("Tu arma. Se rompe.", "Esa arma dura poco. Yo tengo dos."),
+		"last-potion": lines("Una poción. No más.", "Queda una poción. Alcanza si pegás primero."),
 		kneeling: lines("Un momento.", "Molesto. Nada más."),
 		helped: lines("Gracias. Me acuerdo de estas cosas.", "Bien. Seguimos."),
 		leaving: lines("Buena caza.", "Volvería con vos. Ya está dicho."),
@@ -149,6 +233,18 @@ export default {
 		boss: lines("¡Es enorme! ¡Es buenísimo!", "¡Fermín dijo que no! ¡Pero no está!"),
 		"team-blow": lines("¡Pum! ¿Viste? ¡Pum!", "¡Somos un trueno!", "¡Otra! ¡Otra! ¡Otra!"),
 		"hero-hurt": lines("¡No, no, no! ¡Cuidado!", "¡Yo los distraigo! ¡Eh! ¡Acá!"),
+		"worn-armor": lines(
+			"¡Tu armadura! ¡Se rompe! ¡La vi moverse!",
+			"¡Se te ve la ropa por la armadura! ¡Mirá!",
+		),
+		"worn-weapon": lines(
+			"¡Tu arma! ¡Hizo crac! ¡La oí!",
+			"¡Se te rompe el arma! ¿La puedo tener después?",
+		),
+		"last-potion": lines(
+			"¡Una poción! ¡Una! ¡Conté bien! ¡Una!",
+			"¡Queda una poción! ¡Fermín diría que volvamos!",
+		),
 		kneeling: lines("¡Estoy bien! ¡No estoy bien!", "No le digas a Fermín, ¿sí?"),
 		helped: lines("¡Sabía que venías! ¡Sabía!", "¡Ya puedo! ¡Ya puedo! ¡Vamos!"),
 		leaving: lines("¡Lámpara, volvimos! ¡Mirá!", "¿Mañana también? ¡Decime que sí!"),
@@ -163,6 +259,15 @@ export default {
 		boss: lines("Fuente primaria. Con dientes.", "Decime que viste eso. Necesito un testigo."),
 		"team-blow": lines("Véase figura uno.", "Comprobado.", "Eso merece una nota al pie."),
 		"hero-hurt": lines("¡No! ¡Todavía no te cité!", "Dejá de sangrar, que no puedo escribir."),
+		"worn-armor": lines(
+			"Tu armadura: ejemplar único, mal conservado.",
+			"Nota al margen: tu armadura está por romperse.",
+		),
+		"worn-weapon": lines("Cito: «crac». Fuente: tu arma.", "Tu arma llega a sus últimas páginas."),
+		"last-potion": lines(
+			"Pociones: una. Véase también: peligro.",
+			"Queda una poción. No conviene agotar la edición.",
+		),
 		kneeling: lines("Errata... Me caí.", "Alguien siga el párrafo."),
 		helped: lines("Fe de erratas: sigo acá.", "Te subo en los agradecimientos."),
 		leaving: lines("Diez páginas. Ocho legibles.", "Fin del capítulo. Qué buen final."),
@@ -177,6 +282,18 @@ export default {
 		boss: lines("Cuánto aire desplaza eso.", "Los grandes caen con viento de costado."),
 		"team-blow": lines("¡Voló!", "¡Viento a favor!", "¡Qué lindo cuando sopla parejo!"),
 		"hero-hurt": lines("¡Soltá todo y retrocedé!", "Respirá. El aire todavía está de tu lado."),
+		"worn-armor": lines(
+			"A tu armadura le entra el viento.",
+			"Tu armadura cuelga de un hilo. Conozco hilos.",
+		),
+		"worn-weapon": lines(
+			"Tu arma está por romperse. La oigo silbar.",
+			"Esa arma se te va a volar en pedazos.",
+		),
+		"last-potion": lines(
+			"Queda una poción. Que no se la lleve el viento.",
+			"Una poción sola, como nube en día claro.",
+		),
 		kneeling: lines("Se me cortó el hilo.", "Me quedé sin viento."),
 		helped: lines("¡Arriba otra vez! Gracias.", "Me diste cuerda. Literalmente."),
 		leaving: lines("¡Cielo! ¡Mirá! ¡Todo ese cielo!", "Mañana lo remontamos juntos."),
@@ -191,6 +308,18 @@ export default {
 		boss: lines("Ay, qué grandote. Y qué mal criado.", "Ese pisa fuerte. Y no pide permiso."),
 		"team-blow": lines("¡Cosechado, mi vida!", "¡Juntos rinde más!", "¡Así se arranca un yuyo!"),
 		"hero-hurt": lines("¡Ponete atrás mío, mi vida!", "Eso no, mi vida. Tomá algo, dale."),
+		"worn-armor": lines(
+			"Se te rompe la armadura, mi vida.",
+			"Esa armadura está más seca que enero, mi vida.",
+		),
+		"worn-weapon": lines(
+			"Tu arma no llega a la cosecha, mi vida.",
+			"Ay, mi vida, esa arma está por romperse.",
+		),
+		"last-potion": lines(
+			"Te queda una poción, mi vida. Cuidala.",
+			"Una sola poción. Con las papas no alcanza.",
+		),
 		kneeling: lines("La tierra me llama un ratito.", "Me planté, mi vida. Sin querer."),
 		helped: lines("Gracias, mi vida. Broté de nuevo.", "Qué manos buenas tenés."),
 		leaving: lines("Gracias, tierra, por devolvernos.", "Vení a casa, mi vida. Hay papas."),
@@ -205,6 +334,18 @@ export default {
 		boss: lines("¡Buen día! ...No, no fue buen día.", "Me parece que se despertó mal."),
 		"team-blow": lines("¡Brillante!", "¡Qué buen reflejo!", "¡Así da gusto!"),
 		"hero-hurt": lines("¡Vení a la luz! ¡Acá, conmigo!", "Tranquilidad. Todavía estás brillando."),
+		"worn-armor": lines(
+			"¡Buen día! Tu armadura se está rompiendo.",
+			"Con esta luz se ven las grietas de tu armadura.",
+		),
+		"worn-weapon": lines(
+			"Tu arma ya casi no brilla. Está por romperse.",
+			"Le queda poca mecha a esa arma.",
+		),
+		"last-potion": lines(
+			"Queda una poción. Una luz chiquita. Alcanza.",
+			"¡Buen día! Hay una sola poción. Perdón.",
+		),
 		kneeling: lines("Se me está... apagando un poco.", "Cuidame la lámpara, ¿sí?"),
 		helped: lines("¡Buen día otra vez!", "Prendió de nuevo. Gracias."),
 		leaving: lines("Dejé una prendida. Para otro.", "¡Buen día, sol! Te extrañé."),
@@ -219,6 +360,18 @@ export default {
 		boss: lines("El cuervo ya eligió qué ojo.", "Todo es veneno. Es cuestión de tamaño."),
 		"team-blow": lines("Prolijo.", "El cuervo aprueba.", "Eso no lo cura nadie."),
 		"hero-hurt": lines("Tomá algo. Lo verde no.", "No te mueras. Es mucho papeleo."),
+		"worn-armor": lines(
+			"El cuervo mira tu armadura. Le ve agujeros.",
+			"Esa armadura no tiene cura. Tiene herrero.",
+		),
+		"worn-weapon": lines(
+			"Tu arma se muere. Lo digo como especialista.",
+			"El cuervo quiere los pedazos de tu arma.",
+		),
+		"last-potion": lines(
+			"Queda una poción. Las mías no te las ofrezco.",
+			"Una poción. El cuervo también sabe contar.",
+		),
 		kneeling: lines("No me mires. El cuervo ya mira.", "Qué vergüenza. Delante del cuervo."),
 		helped: lines("Te debo un remedio. Uno bueno.", "El cuervo te dejó un botón. Es mucho."),
 		leaving: lines("No fue horrible. Es un elogio.", "El cuervo quiere volver con vos."),
@@ -233,6 +386,18 @@ export default {
 		boss: lines("Va a hacer falta un pozo grande.", "Ya le tomé las medidas. A ojo."),
 		"team-blow": lines("Que descanse.", "Trabajo prolijo.", "Yo pongo el pozo."),
 		"hero-hurt": lines("Para vos no tengo lugar. ¡Atrás!", "Todavía no. No tengo tu piedra lista."),
+		"worn-armor": lines(
+			"Tu armadura ya pide un lugarcito al lado mío.",
+			"A esa armadura le queda poco. Sé de eso.",
+		),
+		"worn-weapon": lines(
+			"Tu arma va a descansar pronto. En pedazos.",
+			"¿Unas palabras para tu arma? Andá pensando.",
+		),
+		"last-potion": lines(
+			"Una poción. Después de eso, vengo yo.",
+			"Queda una poción. Pascual dice que subamos.",
+		),
 		kneeling: lines("Qué cómodo está el piso. Mala señal.", "Decile a Pascual que riegue."),
 		helped: lines("Gracias. Tenía turno para más adelante.", "Volví. En mi rubro no se ve mucho."),
 		leaving: lines("Salimos caminando. Siempre sorprende.", "Pascual va a querer saberlo todo."),
@@ -247,6 +412,18 @@ export default {
 		boss: lines("Eso está en el medio del camino.", "Todo se abre. Eso también."),
 		"team-blow": lines("¡Camino abierto!", "¡Buen fierro!", "¡Al mismo clavo!"),
 		"hero-hurt": lines("¡Pasá atrás mío! ¡Está abierto!", "El hierro se dobla y vuelve. Volvé."),
+		"worn-armor": lines(
+			"Tu armadura perdió los remaches.",
+			"Oigo flojo ese hierro. El de tu armadura.",
+		),
+		"worn-weapon": lines(
+			"Tu arma está por partirse. Lo dice el sonido.",
+			"Mi abuela no le daría otro golpe a esa arma.",
+		),
+		"last-potion": lines(
+			"Queda una poción. La puerta de salida existe.",
+			"Una poción sola es un clavo solo.",
+		),
 		kneeling: lines("Se me trabó la bisagra.", "Un minuto. Un minuto de verdad."),
 		helped: lines("Con un poco de aceite, como nuevo.", "Me abriste la puerta. Me acuerdo."),
 		leaving: lines("Dejamos el camino limpio. Eso queda.", "Cerrá despacio, que está durmiendo."),
@@ -261,6 +438,18 @@ export default {
 		boss: lines("Hay lobos que no se dejan contar.", "Ese se comió a otro rebaño. Al mío no."),
 		"team-blow": lines("¡Al corral!", "¡Bien arreado!", "Uno, dos... y uno menos."),
 		"hero-hurt": lines("¡Al medio del rebaño! ¡Ya!", "No me falles la cuenta, por favor."),
+		"worn-armor": lines(
+			"Tu armadura tiene más huecos que mi cerco.",
+			"Se te está por ir la armadura. Atala bien.",
+		),
+		"worn-weapon": lines(
+			"Conté las grietas de tu arma. Son muchas.",
+			"Esa arma no pasa de hoy. Lunes ya la mordería.",
+		),
+		"last-potion": lines(
+			"Conté las pociones. Me dio una. Conté otra vez.",
+			"Una poción. Un rebaño de una es muy poco.",
+		),
 		kneeling: lines("Contame a mí también, ¿sí?", "Me quedé atrás del rebaño."),
 		helped: lines("Ahora sí me da la cuenta.", "Gracias. Lunes te va a morder menos."),
 		leaving: lines("La cuenta da igual que al bajar.", "Lunes nos va a retar. Vas a ver."),
@@ -275,6 +464,18 @@ export default {
 		boss: lines("No entra en una piedra. Ni en dos.", "¿«Monstruo» va con be larga?"),
 		"team-blow": lines("¡Tallado!", "¡Punto y aparte!", "¡Esa quedó bien escrita!"),
 		"hero-hurt": lines("¡No me hagas tallar tu nombre!", "¡Atrás! ¡Que no sé cómo se escribe!"),
+		"worn-armor": lines(
+			"A tu armadura le falta un pedazo. Y una hache.",
+			"Esa armadura se rompe. ¿Va con be o con ve?",
+		),
+		"worn-weapon": lines(
+			"Tu arma tiene una grieta. No la tallé yo.",
+			"Le escribo la despedida a tu arma. Es corta.",
+		),
+		"last-potion": lines(
+			"Queda una poción. Una, sin ese.",
+			"«Poción»: queda una. Eso lo escribí bien.",
+		),
 		kneeling: lines("Acá... yace no. Todavía no.", "Poné un mojón, así me encuentran."),
 		helped: lines("Tacho lo que iba escribiendo.", "Gracias. Va con ce, ¿no?"),
 		leaving: lines("Lo voy a tallar: «bolbimos».", "Buen camino. Lo firmo."),
@@ -293,6 +494,18 @@ export default {
 			"¡Reverencia! ¡Rápido!",
 		),
 		"hero-hurt": lines("¡Todavía es el primer acto!", "¡A mí, bestia! Vos salí por izquierda."),
+		"worn-armor": lines(
+			"¡Ese vestuario se cae! Hablo de tu armadura.",
+			"Tu armadura se rompe. ¡Y sin suplente!",
+		),
+		"worn-weapon": lines(
+			"¡Tu arma agoniza! Lo hace muy bien.",
+			"Tu arma está por romperse. Es en serio, ¿eh?",
+		),
+		"last-potion": lines(
+			"¡La última poción! Qué momento. Qué nervios.",
+			"Queda una poción. Guardala para el final.",
+		),
 		kneeling: lines("Esto no es actuado. ...Esta vez no.", "Muero. No, no muero. Pero casi."),
 		helped: lines("¡Bis! ¡Me pidieron un bis!", "Gracias. Sin máscara: gracias."),
 		leaving: lines("Baja el telón. Subimos nosotros.", "El público lloró. Era yo."),
@@ -307,6 +520,15 @@ export default {
 		boss: lines("¿Cuántas piezas tendrá? Ya veremos.", "Se mueve mal de la izquierda. Ahí."),
 		"team-blow": lines("¡Engranó!", "¡Tic, tac, pum!", "¡Eso! ¡Las dos piezas juntas!"),
 		"hero-hurt": lines("¡Estás perdiendo aceite! ¡Atrás!", "No tengo repuestos tuyos. ¡Cuidado!"),
+		"worn-armor": lines(
+			"A tu armadura se le va una pieza. ¿La oís?",
+			"Tu armadura vibra mal. Está por romperse.",
+		),
+		"worn-weapon": lines("Tic, tic, crac. Eso fue tu arma.", "Esa arma ya no engrana. Se parte."),
+		"last-potion": lines(
+			"Pociones: una. No hay repuesto. No hay.",
+			"¿Eh? Sí. Queda una poción. Una.",
+		),
 		kneeling: lines("Me saltó... un resorte.", "¿Tenés una llave? De las chicas."),
 		helped: lines("Tic. Tac. Ando. ¡Ando!", "Buen arreglo. Mejor que los míos."),
 		leaving: lines("El pájaro ya canta. Es de día.", "Me sobró un tornillo. ¿Es tuyo?"),
@@ -321,6 +543,15 @@ export default {
 		boss: lines("Vi peces más grandes. Uno.", "Con aletas me caería mejor."),
 		"team-blow": lines("¡Ola grande!", "¡Picó! ¡Qué pesca!", "¡Vos por babor, yo por estribor!"),
 		"hero-hurt": lines("¡Te está entrando agua! ¡Atrás!", "¡Aguantá, que voy con la soga!"),
+		"worn-armor": lines("¡Tu armadura hace agua!", "Esa armadura se hunde antes que yo."),
+		"worn-weapon": lines(
+			"Tu arma está por romperse. Como mi primer remo.",
+			"Ese filo no llega a puerto. Digo, tu arma.",
+		),
+		"last-potion": lines(
+			"Queda una poción. ¡Y ni un salvavidas!",
+			"Una sola poción. ¿Volvemos a la costa?",
+		),
 		kneeling: lines("Me hundo... un poquito.", "Gente al agua... Soy yo."),
 		helped: lines("¡Floto otra vez! Gracias.", "Pescás gente mejor que yo."),
 		leaving: lines("¡Tierra! Digo, ¡cielo!", "Un viaje tranquilo. Hasta me gustó."),
@@ -339,6 +570,18 @@ export default {
 			"En la puerta no estábamos tan de acuerdo.",
 		),
 		"hero-hurt": lines("¡Atrás! Mis notas iban en serio.", "Vos me sacaste de acá. Ahora me toca."),
+		"worn-armor": lines(
+			"Tu armadura está por romperse. Así perdí la mía.",
+			"Escribí «revisá la armadura». Fue por algo.",
+		),
+		"worn-weapon": lines(
+			"Esa arma se te rompe. Ya bajé así. No funcionó.",
+			"Tu arma no dura. Tachalo de la lista.",
+		),
+		"last-potion": lines(
+			"Una poción. Yo seguí con una. No lo hagas.",
+			"Te queda una poción. Esa nota la escribí tarde.",
+		),
 		kneeling: lines(
 			"Basta. Basta. ...No, a vos no te digo.",
 			"De rodillas otra vez. Qué costumbre.",

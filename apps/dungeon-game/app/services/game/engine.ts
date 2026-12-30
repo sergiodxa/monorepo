@@ -18,6 +18,7 @@ import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
 import type { Helping } from "./companions/kneeling";
 import type { Voices } from "./companions/voice";
+import type { Warnings } from "./companions/warnings";
 import type { BankId } from "./economy/state";
 import type { Fresh } from "./finds";
 import type { GemError } from "./gems";
@@ -96,6 +97,7 @@ import { stepCheats, useCheat } from "./cheats/cheats";
 import { escortedOf } from "./companions/escorts";
 import { helpUp } from "./companions/kneeling";
 import { noVoices, stepVoices } from "./companions/voice";
+import { noWarnings } from "./companions/warnings";
 import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
 import { isTricked } from "./favors";
@@ -246,6 +248,8 @@ export class Game {
 	isAtNotices = false;
 	/** What the companions say on this trip. */
 	voices: Voices = noVoices();
+	/** What the companions know of the character's armor, weapons and potions, to warn of them. */
+	warnings: Warnings = noWarnings();
 	/** Who or what wounded the character last on this page, or null before any wound. */
 	lastBlow: LastBlow | null = null;
 	/** The rival the last fall left below, or null when nobody stayed; the rescue tells it. */
