@@ -11,7 +11,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
-- Las salas de cada parte de la mazmorra ya no tienen todas el mismo suelo. Hay tres por aspecto y se turnan de sala en sala: piedra redonda o losas rotas en las primeras cuevas, surcos en el jardín, madera en el castillo, placas de hierro en la forja. Mirá [[Pisos]].
+- Las salas de cada parte de la mazmorra ya no tienen todas el mismo suelo. Hay tres por aspecto y se turnan de sala en sala: piedra redonda o losas rotas en las primeras cuevas, surcos en el jardín, madera en el castillo, hierro en rombos en la forja. Mirá [[Pisos]].
 - Entre las puertas hay caminos gastados por los que pasaron antes, y cerca de las paredes asoma otro suelo.
 
 **Cambió**

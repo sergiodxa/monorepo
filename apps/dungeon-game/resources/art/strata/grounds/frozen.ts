@@ -1,12 +1,12 @@
 /**
- * The other grounds of the Frozen: brick and broken slabs in the first floors, large slabs and wood in the Castle, dark tiles in the Crypt, planks and
- * gravel in the Mountain, and cracked rock and gravel in the Lair.
+ * The other grounds of the frozen floors: brick and flat stones in the first ones, large slabs and wood in the Castle,
+ * brick and tiles laid on a corner in the Crypt, planks and gravel in the Mountain, and cracked rock and gravel in the Lair.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { boards, bricks, checks, diamonds, herringbone, loose, slabs, stones } from "./patterns";
+import { boards, bricks, diamonds, herringbone, loose, slabs, stones } from "./patterns";
 
 import type { Grounds } from "./index";
 
@@ -16,7 +16,7 @@ export const FROZEN = {
 		others: [
 			{ pattern: bricks({ high: 24, wide: 48 }), color: "#36588e", light: 0.97 },
 			{
-				pattern: slabs({ high: 32, wide: 96 }, { gone: 0.2, under: loose(813) }),
+				pattern: stones(32, { joint: 1.8, salt: 8130 }),
 				color: "#4a5a76",
 				light: 0.94,
 			},
@@ -32,7 +32,7 @@ export const FROZEN = {
 	},
 	crypt: {
 		others: [
-			{ pattern: checks(32), color: "#4c4a5e" },
+			{ pattern: bricks({ high: 16, wide: 32 }), color: "#4c4a5e" },
 			{ pattern: diamonds(48), color: "#504e60" },
 		],
 		path: { pattern: loose(835), color: "#605c68" },

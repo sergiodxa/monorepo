@@ -1,12 +1,12 @@
 /**
- * The other grounds of the Forest: broken slabs and stepping stones under the trees, stones and furrows in the Garden, cobbles and packed
- * mud in the Marsh, reeds and planks in the Nest, and slate cut in two ways in the Loom.
+ * The other grounds of the Forest: planks and stepping stones under the trees, slabs and furrows in the Garden, cobbles
+ * and broken slabs in the Marsh, feathers and planks in the Nest, and slate and cloth in the Loom.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { boards, checks, furrows, loose, slabs, stones, weave } from "./patterns";
+import { boards, checks, furrows, loose, scales, slabs, stones, weave } from "./patterns";
 
 import type { Grounds } from "./index";
 
@@ -14,10 +14,7 @@ import type { Grounds } from "./index";
 export const FOREST = {
 	forest: {
 		others: [
-			{
-				pattern: slabs({ high: 32, wide: 96 }, { gone: 0.3, under: loose(801) }),
-				color: "#5c6450",
-			},
+			{ pattern: boards(16), color: "#5e5a42" },
 			{ pattern: stones(32, { joint: 3.2, salt: 8020 }), color: "#585a48" },
 		],
 		path: { pattern: loose(817), color: "#6e5e46" },
@@ -44,7 +41,7 @@ export const FOREST = {
 	},
 	aerie: {
 		others: [
-			{ pattern: weave(16), color: "#7a683e" },
+			{ pattern: scales(32), color: "#7a683e" },
 			{ pattern: boards(16), color: "#6c5238" },
 		],
 		path: { pattern: loose(820), color: "#80704c" },
@@ -52,7 +49,7 @@ export const FOREST = {
 	loom: {
 		others: [
 			{ pattern: checks(48), color: "#4e5468" },
-			{ pattern: slabs({ high: 48, wide: 96 }), color: "#565468" },
+			{ pattern: weave(24), color: "#565468" },
 		],
 		path: { pattern: loose(821), color: "#646270" },
 	},

@@ -1,12 +1,13 @@
 /**
- * The other grounds of the Ruins: slabs and small tiles in the first floors, cobbles and a broken street in the Swamp, bricks and tiles laid on a
- * corner in the Temple, scales and brick in that of the Serpents, and flat stones and shells in the Reef.
+ * The other grounds of the Ruins: slabs and zigzag tiles in the first floors, cobbles and a broken street in the Swamp,
+ * bricks and tiles laid on a corner in the Temple, scales and brick in that of the Serpents, and flat stones and shells
+ * in the Reef.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { bricks, checks, diamonds, loose, scales, slabs, stones } from "./patterns";
+import { bricks, diamonds, herringbone, loose, scales, slabs, stones } from "./patterns";
 
 import type { Grounds } from "./index";
 
@@ -18,7 +19,7 @@ export const RUINS = {
 				pattern: slabs({ high: 32, wide: 64 }, { gone: 0.12, under: loose(806) }),
 				color: "#686a62",
 			},
-			{ pattern: checks(16), color: "#5e6660" },
+			{ pattern: herringbone(), color: "#5e6660" },
 		],
 		path: { pattern: loose(822), color: "#767060" },
 	},

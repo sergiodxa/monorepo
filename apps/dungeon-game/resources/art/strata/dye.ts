@@ -59,6 +59,7 @@ const DIMMED: Readonly<Partial<Record<StyleId, number>>> = {
 	bronze: 0.88,
 	burrow: 0.9,
 	castle: 0.88,
+	catacombs: 0.87,
 	caves: 0.91,
 	dragons: 0.91,
 	forest: 0.84,

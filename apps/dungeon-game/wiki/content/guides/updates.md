@@ -11,7 +11,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
-- The rooms of each part of the dungeon no longer share one floor. Each look has three, which take turns from room to room: round stones or broken slabs in the first caves, furrows in the garden, wood in the castle, iron plates in the forge. See [[Floors]].
+- The rooms of each part of the dungeon no longer share one floor. Each look has three, which take turns from room to room: round stones or broken slabs in the first caves, furrows in the garden, wood in the castle, iron in diamonds in the forge. See [[Floors]].
 - There are paths between the doors, worn by those who came before, and another ground shows near the walls.
 
 **Changed**

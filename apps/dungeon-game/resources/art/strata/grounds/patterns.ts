@@ -117,18 +117,6 @@ export function herringbone(): Pattern {
 	};
 }
 
-/** Large plates with a thin seam and a rivet near each corner. */
-export function plates(): Pattern {
-	return (x, y) => {
-		let [across, down] = [x % 64, y % 64];
-		if (across === 0 || down === 0) return "0";
-		if (across === 1 || down === 1) return "3";
-		let isRivet = [across, down].every((at) => (at > 6 && at < 10) || (at > 54 && at < 58));
-		if (isRivet) return across % 48 === 7 || down % 48 === 7 ? "3" : "0";
-		return cloud(x, y, 24, 741) < 0.3 ? "1" : "2";
-	};
-}
-
 /** Square tiles that alternate their body and its shade. */
 export function checks(size: 16 | 24 | 32 | 48): Pattern {
 	return (x, y) => {
@@ -139,13 +127,14 @@ export function checks(size: 16 | 24 | 32 | 48): Pattern {
 	};
 }
 
-/** Square tiles laid on a corner. */
+/** Square tiles laid on a corner, which alternate their body and its shade. */
 export function diamonds(size: 24 | 32 | 48): Pattern {
 	return (x, y) => {
 		let [one, other] = [wrap(x + y, SWATCH), wrap(x - y, SWATCH)];
-		if (one % size === 0 || other % size === 0) return "0";
-		if (one % size === 1 || other % size === size - 1) return "3";
-		return grain(Math.floor(one / size), Math.floor(other / size), 745) < 0.3 ? "1" : "2";
+		let [across, down] = [one % size, other % size];
+		if (across < 2 || down < 2) return "0";
+		if (across < 4 || down > size - 3) return "3";
+		return (Math.floor(one / size) + Math.floor(other / size)) % 2 === 0 ? "1" : "2";
 	};
 }
 
@@ -184,6 +173,32 @@ export function stones(
 		if (edge < joint) return under;
 		if (edge < joint + 1.6) return lean > 0 ? "3" : "1";
 		return tone < 0.28 ? "1" : "2";
+	};
+}
+
+/** Six-sided stones that fit each other, as basalt breaks. */
+export function hexagons(wide: 24 | 32 | 48 = 32): Pattern {
+	let high = wide * 0.75;
+	return (x, y) => {
+		let middle = Math.floor(y / high);
+		let [near, next, lean, piece] = [Infinity, Infinity, 0, 0];
+		for (let row = middle - 1; row <= middle + 2; row++) {
+			let shift = wrap(row, 2) === 0 ? 0 : wide / 2;
+			let column = Math.floor((x - shift) / wide);
+			for (let at = column; at <= column + 1; at++) {
+				let [left, top] = [at * wide + shift - x, row * high - y];
+				let far = Math.sqrt(left ** 2 + top ** 2);
+				if (far < near) {
+					next = near;
+					near = far;
+					lean = left + top;
+					piece = grain(wrap(at, SWATCH / wide), wrap(row, SWATCH / high), 747);
+				} else if (far < next) next = far;
+			}
+		}
+		if (next - near < 2.6) return "0";
+		if (next - near < 5) return lean > 0 ? "3" : "1";
+		return piece < 0.3 ? "1" : "2";
 	};
 }
 

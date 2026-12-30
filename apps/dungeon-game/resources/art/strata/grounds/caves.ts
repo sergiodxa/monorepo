@@ -1,6 +1,7 @@
 /**
- * The other grounds of the Caves: round stones and gravel in their first floors, straw and boards in the Burrow, bricks
- * and slabs under dust in the Catacombs, broken slabs and planks in the Mine, and laid brick in the Labyrinth.
+ * The other grounds of the Caves: round stones and broken slabs in their first floors, straw and flat stones in the
+ * Burrow, bricks and cobbles in the Catacombs, cobbles and planks in the Mine, and laid brick and long slabs in the
+ * Labyrinth.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -32,21 +33,13 @@ export const CAVES = {
 	catacombs: {
 		others: [
 			{ pattern: bricks({ high: 16, wide: 32 }), color: "#6c685c", light: 0.92 },
-			{
-				pattern: slabs({ high: 32, wide: 96 }, { gone: 0.3, under: loose(759) }),
-				color: "#706a58",
-				light: 0.95,
-			},
+			{ pattern: stones(24, { joint: 2.8, salt: 7590 }), color: "#746a50", light: 0.93 },
 		],
 		path: { pattern: loose(755), color: "#7a7462" },
 	},
 	mine: {
 		others: [
-			{
-				pattern: slabs({ high: 24, wide: 96 }, { gone: 0.12, under: loose(756) }),
-				color: "#57505a",
-				light: 0.95,
-			},
+			{ pattern: stones(24, { joint: 2.2, salt: 7560 }), color: "#57505a", light: 0.95 },
 			{ pattern: boards(), color: "#644a3a" },
 		],
 		path: { pattern: loose(757), color: "#6e5a48" },
