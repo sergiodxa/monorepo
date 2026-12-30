@@ -51,6 +51,7 @@ export function worldSchema(item: s.Schema<unknown, Equipment>): s.Schema<unknow
 	return s.defaulted(
 		s.object({
 			charted: s.nullable(s.number()),
+			squared: s.defaulted(s.nullable(s.number()), null),
 			run: s.string(),
 			hardcore: s.boolean(),
 			over: s.boolean(),

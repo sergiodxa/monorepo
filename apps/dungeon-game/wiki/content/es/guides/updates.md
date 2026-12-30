@@ -115,10 +115,21 @@ Los precios son los mismos.
 - Algunos vecinos extrañan cosas que terminaron abajo: campanitas, platos y faroles. Si traés un juego entero, queda a la vista en el pueblo. Mirá [[Cosas para el pueblo]].
 - Los vecinos se fijan en cómo le ganás a un jefe o a un enemigo con nombre: sin una herida, por un pelo, con ayuda o muy rápido.
 ## 30 de diciembre de 2026, refugios propios
+## 30 de diciembre de 2026, salas de todas las formas
+
+**Nuevo**
+
+- Las salas ahora tienen muchas formas y tamaños: redondas, en cruz, largas y angostas, dobladas, con nichos, muy chicas o tan grandes como cuatro de las otras. Cada tipo de lugar tiene las que le quedan bien, y el mapa las muestra. Mirá [[Salas y trampas]].
 
 **Cambió**
 
 - Las [[Lugares seguros|zonas seguras]] de cada estrato tienen una distribución propia. La escalera, el pasadizo y las puertas están donde estaban.
+
+En una partida que ya habías empezado, los pisos a los que llegaste conservan las salas que conocés, y las formas nuevas empiezan en el piso siguiente. Las zonas seguras cambian en todas las partidas.
+
+**Arreglado**
+
+- Lo que deja un enemigo ya nunca cae adentro de una pared, donde nadie podía agarrarlo.
 
 ## 30 de diciembre de 2026, tesoros más raros
 

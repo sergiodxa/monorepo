@@ -10,7 +10,7 @@ import { createRandom } from "@sdxc/random";
 
 import type { RoomKind, Stratum, WorldRoom } from "../world/types";
 
-import { BESIDE, isDeep, isDoorway, TILE } from "../world/geometry";
+import { BESIDE, doorAt, isDeep, isDoorway, SIDES, TILE } from "../world/geometry";
 
 import { styleNamed } from "./index";
 
@@ -27,19 +27,13 @@ const KINDS: ReadonlySet<RoomKind> = new Set<RoomKind>([
 /** The space kept around whatever is used in a room, and in front of its doors, in pixels. */
 const KEPT = { used: 30, door: 40 } as const;
 
-/** The middle of each door, where the floor in front of it begins. */
-const DOORS = {
-	up: { x: 160, y: 40 },
-	down: { x: 160, y: 184 },
-	left: { x: 8, y: 112 },
-	right: { x: 312, y: 112 },
-} as const;
-
 /** The tiles of a room a detail may take, as `.`, and `x` for every other. */
 export function freeTilesOf({ doors, fixtures, tiles, world }: WorldRoom): string[] {
 	let hasStairs = fixtures.some(({ kind }) => kind === "stairs-down" || kind === "stairs-up");
 	let used = [...fixtures, ...world.fixtures, ...(hasStairs ? Object.values(BESIDE) : [])];
-	let ways = (["up", "down", "left", "right"] as const).filter((side) => doors[side] !== undefined);
+	let ways = SIDES.filter((side) => doors[side] !== undefined).map((side) =>
+		doorAt({ tiles }, side),
+	);
 	return tiles.map((row, y) =>
 		Array.from(row, (tile, x) => {
 			let at = { x: (x + 0.5) * TILE, y: (y + 0.5) * TILE };
@@ -51,7 +45,7 @@ export function freeTilesOf({ doors, fixtures, tiles, world }: WorldRoom): strin
 				!isDeep(ground) &&
 				!isDoorway({ tiles }, at.x, at.y) &&
 				used.every((one) => away(one) >= KEPT.used) &&
-				ways.every((side) => away(DOORS[side]) >= KEPT.door);
+				ways.every((way) => away(way) >= KEPT.door);
 			return isFree ? "." : "x";
 		}).join(""),
 	);

@@ -15,7 +15,7 @@ import {
 	PASSAGE_IN,
 	WALL_FOOT,
 	sizeOf,
-	stepOffFurniture,
+	stepOutOfRock,
 	TILE,
 } from "./floor";
 import { isFuriousOn } from "./foes/fury";
@@ -62,7 +62,7 @@ function settleBag(bag: DroppedBag, rooms: Room[]): void {
 	let { columns, rows } = sizeOf(rooms[bag.room]!);
 	bag.x = Math.min((columns - 1.5) * TILE, Math.max(TILE * 1.5, bag.x));
 	bag.y = Math.min((rows - 1.5) * TILE, Math.max(TILE * 3.75, bag.y));
-	Object.assign(bag, stepOffFurniture(rooms[bag.room]!, bag));
+	Object.assign(bag, stepOutOfRock(rooms[bag.room]!, bag));
 }
 
 /**

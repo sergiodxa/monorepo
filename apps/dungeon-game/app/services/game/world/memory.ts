@@ -39,6 +39,7 @@ export function newWorld({ cemetery, hardcore = false, run, seed }: NewWorld): W
 	return {
 		...oldWorld(),
 		charted: 0,
+		squared: 0,
 		gods: GODS.length,
 		run,
 		hardcore,
@@ -48,11 +49,12 @@ export function newWorld({ cemetery, hardcore = false, run, seed }: NewWorld): W
 
 /**
  * The memory of a playthrough saved before the strata. How deep it had gone is in the rest of the save,
- * so `charted` waits for {@link settleWorld}.
+ * so `charted` and `squared` wait for {@link settleWorld}.
  */
 export function oldWorld(): WorldProgress {
 	return {
 		charted: null,
+		squared: null,
 		run: "",
 		hardcore: false,
 		over: false,
@@ -70,11 +72,22 @@ export function oldWorld(): WorldProgress {
 }
 
 /**
- * Charts the floors an old playthrough had already seen, which stay caves with the same rooms. One that
- * started with strata, or was settled before, keeps what it has however deep it goes later.
+ * Settles what an old playthrough had already seen: the floors it charted as caves, and the ones whose rooms were
+ * all rectangles, which stay as they were for good. `promised` are floors where something already waits for the
+ * character at a place of a room, which stay too. One settled before keeps what it has however deep it goes later.
  */
-export function settleWorld(world: WorldProgress, deepest: number): WorldProgress {
-	return world.charted === null ? { ...world, charted: deepest } : world;
+export function settleWorld(
+	world: WorldProgress,
+	deepest: number,
+	promised: ReadonlyArray<number> = [],
+): WorldProgress {
+	let { charted, squared } = world;
+	if (charted !== null && squared !== null) return world;
+	return {
+		...world,
+		charted: charted ?? deepest,
+		squared: squared ?? Math.max(deepest, ...promised),
+	};
 }
 
 /** Remembers a city the character has set foot in, for the transport down to it. */

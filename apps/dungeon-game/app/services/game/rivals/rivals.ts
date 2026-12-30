@@ -29,7 +29,7 @@ import { leaveGems, takeBack } from "../pack";
 import { worthOf } from "../prices";
 import { isSlime } from "../styles/slimes/species";
 import { veteranPower, wasVeteran } from "../veterans/veterans";
-import { ROOM, TILE } from "../world/geometry";
+import { TILE } from "../world/geometry";
 import { hasSpots, isFight, maskOf, SAFE_GROUND } from "../world/groups";
 
 import type { RankPower } from "./balance";
@@ -216,7 +216,7 @@ export function spotFor(room: Room, { species, x, y }: Pick<Rival, "species" | "
 	let others = [...room.foes, ...room.fixtures.filter(({ kind }) => kind !== "bag")];
 	let spots = free.flatMap((row, line) =>
 		Array.from(row).flatMap((tile, column) => {
-			let isInside = column > 2 && column < ROOM.columns - 3 && line > 3 && line < ROOM.rows - 2;
+			let isInside = column > 2 && column < row.length - 3 && line > 3 && line < free.length - 2;
 			if (tile !== "." || !isInside) return [];
 			return [{ x: column * TILE + 8, y: line * TILE + 12 }];
 		}),

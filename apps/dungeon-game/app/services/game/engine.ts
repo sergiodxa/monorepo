@@ -308,7 +308,12 @@ export class Game {
 		{ from = "bed", trip = null }: GameOptions = {},
 	) {
 		progress.jobs.depth ??= progress.deepest;
-		progress.world = settleWorld(progress.world, progress.deepest);
+		let promised = progress.requests.taken.filter(({ spot }) => spot !== null);
+		progress.world = settleWorld(
+			progress.world,
+			progress.deepest,
+			promised.map(({ floor }) => floor),
+		);
 		if (isOfMagic(progress.god)) learnFromGod(progress, progress.god);
 		settleRequests(seed, progress);
 		this.seed = seed;

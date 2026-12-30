@@ -13,6 +13,15 @@ icon: /images/items/open-chest.png
 
 La mayoría de las salas son una pelea común, y en el primer piso lo son todas. Estas son las otras, y qué hacer en cada una. Una sala sirve para lo mismo toda la partida, así que podés aprender dónde está cada cosa.
 
+## Formas y tamaños
+
+No todas las salas son iguales. Hay redondas, largas y angostas, en cruz, dobladas en una esquina, llenas de nichos o construidas alrededor de una roca. Algunas son muy chicas, y unas pocas en cada piso son tan grandes como dos o cuatro de las otras, y ahí la vista te sigue. Cada tipo de lugar tiene su gusto: una mina es más que nada angosta y doblada, un templo es ordenado. El mapa dibuja cada sala con su forma y su tamaño.
+
+- En una sala angosta te alcanzan pocos enemigos a la vez, y en una grande pueden venir de todos lados.
+- En una sala grande hay más enemigos que en las otras.
+- Las salas de un piso conservan su forma toda la partida.
+- En una partida empezada antes de la actualización del 30 de diciembre de 2026, los pisos a los que ya habías llegado conservan las salas rectangulares que tenían. Los más profundos tienen las formas nuevas.
+
 ## Salas con trampas
 
 Desde el piso {{world.ROOMS.hazard.from}}, más o menos una de cada {{world.ROOMS.hazard.every}} salas.

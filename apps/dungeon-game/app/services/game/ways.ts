@@ -159,9 +159,10 @@ export class Ways {
 		game.arrows = [];
 		game.magic.leave();
 		let step = STEPS[side];
-		if (step.x !== 0)
+		if (step.x !== 0) {
 			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(game.room).columns * TILE - 14;
-		else hero.x += (from.x - game.room.at.x) * SCREEN.width;
+			hero.y += (from.y - game.room.at.y) * SCREEN.height;
+		} else hero.x += (from.x - game.room.at.x) * SCREEN.width;
 		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
 		game.room.visited = true;
 		clearDoors(game.room, hero);

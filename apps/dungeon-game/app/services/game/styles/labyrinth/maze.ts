@@ -11,7 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 import type { Room, Side, Vector } from "../../types";
 import type { Laying } from "../style";
 
-import { isDeep, OPPOSITE, SIDES, TILE } from "../../world/geometry";
+import { doorAt, isDeep, OPPOSITE, SIDES, STEPS, TILE } from "../../world/geometry";
 
 /**
  * The detail: the pixels between two prints and how far each one is to its side, the share of the rooms with
@@ -39,13 +39,13 @@ export interface Maze {
 	statues: ReadonlyArray<Vector>;
 }
 
-/** The tile in front of each door. */
-const THRESHOLDS: Readonly<Record<Side, readonly [column: number, row: number]>> = {
-	up: [9, 3],
-	down: [10, 10],
-	left: [1, 6],
-	right: [18, 7],
-};
+/** The tile just inside a door, by its column and row. */
+function thresholdOf(tiles: ReadonlyArray<string>, side: Side): readonly [number, number] {
+	let { x, y } = doorAt({ tiles }, side);
+	let isLying = side === "up" || side === "down";
+	let [column, row] = [Math.floor(x / TILE) - (isLying ? 1 : 0), Math.floor(y / TILE)];
+	return [column + STEPS[OPPOSITE[side]].x, row + (side === "left" ? -1 : STEPS[OPPOSITE[side]].y)];
+}
 
 /** The door of each room that is one step closer to the stairs down. */
 export function waysTo(
@@ -139,15 +139,16 @@ function layPrints({ end, free, ground, id, rooms, tiles }: Laying): Print[] {
 	let isOpen = (column: number, row: number): boolean =>
 		tiles[row]?.[column] === "." && !isDeep(ground[row]![column]!) && ground[row]![column] !== "^";
 	let entry = entryOf(rooms.find((room) => room.id === id)?.doors ?? {}, exit);
+	let [across, down] = [tiles[0]!.length / 2, tiles.length / 2];
 	let middle = [
-		[9, 6],
-		[10, 6],
-		[9, 7],
-		[10, 7],
+		[across - 1, down],
+		[across, down],
+		[across - 1, down + 1],
+		[across, down + 1],
 	].find(([column, row]) => isOpen(column!, row!)) as [number, number] | undefined;
-	let start = entry === null ? middle : THRESHOLDS[entry];
+	let start = entry === null ? middle : thresholdOf(tiles, entry);
 	if (start === undefined) return [];
-	return printsAlong(lineOf(isOpen, start, THRESHOLDS[exit])).filter(
+	return printsAlong(lineOf(isOpen, start, thresholdOf(tiles, exit))).filter(
 		({ x, y }) => free[Math.floor(y / TILE)]?.[Math.floor(x / TILE)] === ".",
 	);
 }

@@ -22,15 +22,17 @@ import { chanceIn } from "../luck";
 import { leaveGems, leaveItem } from "../pack";
 import {
 	buildTiles,
+	carveDoor,
 	isSanctuary,
-	openWall,
 	OPPOSITE,
+	ROOM,
 	SIDES,
 	spanOf,
 	STEPS,
 	TILE,
 } from "../world/geometry";
 import { ARENA } from "../world/interiors";
+import { isSound } from "../world/shapes";
 import { hasBoss, isCity, isThreshold, stratumOf, styleSpan } from "../world/strata";
 
 import type { LordSpecies } from "./kinds";
@@ -98,13 +100,26 @@ function thingsOf({ detail }: RoomWorld): Vector[] | null {
 	return things.every(isSpot) ? things : null;
 }
 
+/** Whether opening a door takes more rock than its own wall, as in a room whose outline stays away from it. */
+function isCut(carved: ReadonlyArray<string>, tiles: ReadonlyArray<string>): boolean {
+	return carved.some((line, row) =>
+		Array.from(line).some((sign, column) => {
+			let isInside = row > 2 && row < ROOM.rows - 1 && column > 0 && column < ROOM.columns - 1;
+			return isInside && sign !== tiles[row]![column];
+		}),
+	);
+}
+
 /** Whether a door can open in a wall of a room: into free space, with floor in front of it and nothing in its way. */
 function canOpen(rooms: ReadonlyArray<MaybeWorld>, room: MaybeWorld, side: Side): boolean {
 	let { at, doors, fixtures, tiles, world } = room;
 	if (world === undefined || doors[side] !== undefined) return false;
-	if (isTaken(rooms, at.x + STEPS[side].x, at.y + STEPS[side].y)) return false;
+	let { across, down } = spanOf(room);
+	if (across * down > 1 || isTaken(rooms, at.x + STEPS[side].x, at.y + STEPS[side].y)) return false;
+	let carved = carveDoor(tiles, side);
+	if (isCut(carved, tiles) && !isSound(carved)) return false;
 	let isFree = STEPS_IN[side].every(
-		([column, row]) => tiles[row]![column] === "." && !"^wl".includes(world.ground[row]![column]!),
+		([column, row]) => carved[row]![column] === "." && !"^wl".includes(world.ground[row]![column]!),
 	);
 	let things = thingsOf(world);
 	if (!isFree || things === null) return false;
@@ -173,7 +188,7 @@ export function addSanctuary(
 	let { room, side } = found;
 	let id = rooms.length;
 	room.doors = { ...room.doors, [side]: id };
-	room.tiles = openWall(room.tiles, side);
+	room.tiles = carveDoor(room.tiles, side);
 	rooms.push(behind(room as WorldRoom, side, id));
 }
 

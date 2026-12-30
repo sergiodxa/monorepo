@@ -16,6 +16,7 @@ import { isAskedAbout } from "~/app/services/game/requests/placing";
 import { isSanctuary } from "~/app/services/game/world/geometry";
 
 import { isWalked, knownRooms } from "./hud-layout";
+import { silhouetteOf } from "./silhouette";
 
 /**
  * What the map marks in a room, the first ones over the others where only one fits. An
@@ -78,6 +79,8 @@ export interface MapRoom extends Box {
 	/** Where the character is, a room already walked, or one only seen through a door. */
 	state: "here" | "seen" | "visited";
 	marks: ReadonlyArray<Mark>;
+	/** Its floor pixel by pixel, for a room already walked that is not a whole rectangle. */
+	outline?: ReadonlyArray<string>;
 }
 
 /** The whole map, in pixels of the game. */
@@ -123,23 +126,26 @@ export function mapFloor(
 		...sizeIn(cell),
 		rooms: known.map((room): MapRoom => {
 			let walked: MapRoom["state"] = room === here ? "here" : "visited";
+			let box = boxOf(room);
+			let outline = isWalked(room) ? silhouetteOf(room, box) : null;
 			return {
-				...boxOf(room),
+				...box,
 				id: room.id,
 				state: isWalked(room) ? walked : "seen",
 				marks: marksOf(game, room).slice(0, cell.marks),
+				...(outline !== null && { outline }),
 			};
 		}),
 		ways: known.filter(isWalked).flatMap((room) => {
 			let box = boxOf(room);
-			let door = {
-				...box,
-				x: box.x + (doorShift(room) / SCREEN.width) * (cell.width + cell.gap),
-				width: cell.width,
-			};
-			return (Object.keys(room.doors) as Side[]).map((side) =>
-				wayFrom(side === "up" ? door : box, side, cell.gap),
-			);
+			return (Object.keys(room.doors) as Side[]).map((side) => {
+				let shift = doorShift(room, side);
+				let isLying = side === "up" || side === "down";
+				let along = isLying
+					? { x: box.x + (shift / SCREEN.width) * (cell.width + cell.gap), width: cell.width }
+					: { y: box.y + (shift / SCREEN.height) * (cell.height + cell.gap), height: cell.height };
+				return wayFrom({ ...box, ...along }, side, cell.gap);
+			});
 		}),
 	};
 }

@@ -11,7 +11,6 @@ import type { Placement } from "~/resources/art/layout";
 
 import { TILE } from "~/app/services/game/floor";
 import { floodAt, mouthOf, wetTiles } from "~/app/services/game/styles/temple/basin";
-import { ROOM } from "~/app/services/game/world/geometry";
 import { snap } from "~/resources/art/sprite";
 import { layTerrain } from "~/resources/art/strata/terrain";
 
@@ -70,8 +69,8 @@ function watersOf(basin: Basin, wet: number): ReadonlyArray<ReadonlyArray<Placem
 	WATERS.set(basin, kept);
 	let known = kept.get(wet);
 	if (known !== undefined) return known;
-	let rows = Array.from({ length: ROOM.rows }, () =>
-		Array.from({ length: ROOM.columns }, () => "."),
+	let rows = Array.from({ length: Math.max(...basin.tiles.map(({ row }) => row)) + 2 }, () =>
+		Array.from({ length: Math.max(...basin.tiles.map(({ column }) => column)) + 2 }, () => "."),
 	);
 	for (let { column, row } of basin.tiles.slice(0, wet)) rows[row]![column] = "~";
 	let laid = layTerrain(rows.map((row) => row.join(""))).flat.map((moment) =>

@@ -25,6 +25,7 @@ import { amountOf, featsOf } from "./growth/feats";
 import { isCrossing } from "./growth/missions";
 import { gateAt } from "./growth/prayer";
 import { bestow } from "./magic/boons";
+import { isBlocked } from "./movement";
 import { hurt } from "./strikes";
 import { GODS } from "./types";
 import { soak } from "./weapons/effects";
@@ -276,16 +277,38 @@ describe("the group of Illapa", () => {
 		return game;
 	}
 
+	test.each([13, 28, 43, 58, 63, 73])("waits close together on floor %i", (floor) => {
+		for (let seed = 1; seed <= 25; seed++) {
+			let { foes } = besideGroup(floor, seed).room;
+			let group = foes.filter(({ isMission }) => isMission);
+			for (let one of group) {
+				for (let other of group) {
+					let away = Math.hypot(one.x - other.x, one.y - other.y);
+					expect(away, `seed ${seed}`).toBeLessThanOrEqual(64);
+				}
+			}
+		}
+	});
+
+	/** Whether one bolt from a side of one of the group ends all of it; false when that side is not clear. */
+	function fallsFrom(floor: number, seed: number, index: number, side: number): boolean {
+		let game = besideGroup(floor, seed);
+		let { x, y } = game.room.foes[index]!;
+		let beside = { x: x + 24 * side, y };
+		if (isBlocked(game, beside)) return false;
+		Object.assign(game.hero, beside);
+		game.takeEvents();
+		let aim = { x: -side, y: 0 };
+		game.step({ ...NO_CONTROLS, aim, spells: [true, false, false] });
+		for (let step = 0; step < 30; step++) game.step({ ...NO_CONTROLS, aim });
+		return newsOf(game).includes("mission-won");
+	}
+
 	test.each([13, 28, 43, 58, 63, 73])("falls to one bolt on floor %i", (floor) => {
+		let sides = [0, 1, 2].flatMap((index) => [-1, 1].map((side) => [index, side] as const));
 		for (let seed = 1; seed <= 8; seed++) {
-			let game = besideGroup(floor, seed);
-			let [first] = game.room.foes;
-			Object.assign(game.hero, { x: first!.x - 24, y: first!.y });
-			game.takeEvents();
-			let aim = { x: 1, y: 0 };
-			game.step({ ...NO_CONTROLS, aim, spells: [true, false, false] });
-			for (let step = 0; step < 30; step++) game.step({ ...NO_CONTROLS, aim });
-			expect(newsOf(game), `seed ${seed}`).toContain("mission-won");
+			let isWon = sides.some(([index, side]) => fallsFrom(floor, seed, index, side));
+			expect(isWon, `seed ${seed}`).toBe(true);
 		}
 	});
 });

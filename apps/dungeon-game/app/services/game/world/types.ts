@@ -307,6 +307,11 @@ export interface WorldProgress {
 	 * save from that time, until `settleWorld` reads it from the playthrough.
 	 */
 	charted: number | null;
+	/**
+	 * The deepest floor known while every room was a rectangle of one screen, whose rooms stay that way. The ones
+	 * under it have rooms of every shape and size. Null in a save from that time, until `settleWorld` reads it.
+	 */
+	squared: number | null;
 	/** Names this playthrough among the ones that ended. */
 	run: string;
 	/** Whether the character has only one life. */

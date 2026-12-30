@@ -22,6 +22,7 @@ import { createFoe } from "./foes/create";
 import { movesOf } from "./foes/state";
 import { plainArmor, plainShield, plainWeapon } from "./gear";
 import { DEFAULT_LOOK } from "./look";
+import { isBlocked } from "./movement";
 import { isRestless, wakeWith } from "./risen";
 import { readSave, SAVE_VERSION } from "./save";
 import { WEAPON_KINDS } from "./types";
@@ -66,10 +67,18 @@ function meet(floor: number, { rises }: { rises: boolean }): Game {
 	throw new Error("No playthrough has such a body.");
 }
 
-/** Puts the character beside the body. */
+/** Puts the character beside the body, on the side that is clear. */
 function approach(game: Game): void {
 	let { x, y } = bodyIn(game);
-	Object.assign(game.hero, { x, y: y + 16 });
+	let sides = [
+		{ x, y: y + 16 },
+		{ x: x - 16, y },
+		{ x: x + 16, y },
+	];
+	Object.assign(
+		game.hero,
+		sides.find((side) => !isBlocked(game, side))!,
+	);
 	run(game, 0.05);
 }
 

@@ -11,7 +11,6 @@ import type { Vector } from "~/app/services/game/types";
 import type { Placement } from "~/resources/art/layout";
 
 import { TILE } from "~/app/services/game/floor";
-import { ROOM } from "~/app/services/game/world/geometry";
 import { layTerrain } from "~/resources/art/strata/terrain";
 
 import { nearness } from "../../event-sounds";
@@ -40,8 +39,8 @@ const LAID = new WeakMap<Pools, Laid>();
 function laidOf(pools: Pools): Laid {
 	let known = LAID.get(pools);
 	if (known !== undefined) return known;
-	let rows = Array.from({ length: ROOM.rows }, () =>
-		Array.from({ length: ROOM.columns }, () => "."),
+	let rows = Array.from({ length: Math.max(...pools.tiles.map(({ row }) => row)) + 2 }, () =>
+		Array.from({ length: Math.max(...pools.tiles.map(({ column }) => column)) + 2 }, () => "."),
 	);
 	for (let { column, row } of pools.tiles) rows[row]![column] = "%";
 	let moments = layTerrain(rows.map((row) => row.join(""))).flat.map((moment) =>

@@ -13,6 +13,15 @@ icon: /images/items/open-chest.png
 
 Most rooms are a plain fight, and on the first floor all of them are. These are the others, and what to do in each. A room is for the same thing for the whole game, so you can learn where each one is.
 
+## Shapes and sizes
+
+Rooms are not all alike. Some are round, long and narrow, in a cross, bent around a corner, full of niches or built around a pillar of rock. Some are very small, and a few on each floor are as large as two or four of the others, where the view follows you. Each kind of place has its own taste: a mine is mostly narrow and bent, a temple is orderly. The map draws each room with its shape and its size.
+
+- In a narrow room few enemies reach you at once, and in a large one they can come from every side.
+- A large room holds more enemies than the others.
+- The rooms of a floor keep their shape for the whole game.
+- In a game begun before the 30 December 2026 update, the floors you had already reached keep the rectangular rooms they had. The deeper ones have the new shapes.
+
 ## Rooms with traps
 
 From floor {{world.ROOMS.hazard.from}}, about one in every {{world.ROOMS.hazard.every}} rooms.

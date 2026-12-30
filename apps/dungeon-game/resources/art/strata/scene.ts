@@ -244,9 +244,9 @@ export function layWorld(
 		moving,
 		spikes: terrain.spikes,
 		thickets: terrain.standing.filter(({ tile }) => tile.endsWith("lower")),
-		slits: world.slits.map(({ offset, towards, y }) => ({
+		slits: world.slits.map(({ offset, towards, x, y }) => ({
 			side: towards === 1 ? "left" : "right",
-			x: towards === 1 ? 0 : (room.tiles[0]!.length - 1) * TILE,
+			x: towards === 1 ? x - TILE - 4 : x + 4,
 			y: Math.floor(y / TILE) * TILE,
 			offset,
 		})),

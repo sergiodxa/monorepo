@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
 import type { Foe, Room, Side, Vector } from "../types";
 
 import { isGuardian } from "../foes/guardian";
@@ -73,6 +75,33 @@ const DOORWAYS: Readonly<Record<Side, ReadonlyArray<readonly [column: number, ro
 	],
 };
 
+/**
+ * The tiles of a room of any size with a door that leads out of one of its screens, and floor from it to
+ * whatever floor the room already has in front of it, so a room narrower than its screen has a way in.
+ */
+export function carveDoor(
+	tiles: ReadonlyArray<string>,
+	side: Side,
+	screen: Vector = { x: 0, y: 0 },
+): string[] {
+	let rows = tiles.map((row) => row.split(""));
+	let step = STEPS[OPPOSITE[side]];
+	let across = { x: Math.abs(step.y), y: Math.abs(step.x) };
+	let [first] = DOORWAYS[side];
+	let at = { x: first![0] + screen.x * ROOM.columns, y: first![1] + screen.y * ROOM.rows };
+	let isOnWall = side === "up" ? 3 : 1;
+	for (let far = 0; ; far++) {
+		let pair = [0, 1].map((one) => ({
+			x: at.x + step.x * far + across.x * one,
+			y: at.y + step.y * far + across.y * one,
+		}));
+		if (pair.some(({ x, y }) => rows[y]?.[x] === undefined)) break;
+		if (far >= isOnWall && pair.every(({ x, y }) => rows[y]![x] !== "#")) break;
+		for (let { x, y } of pair) if (rows[y]![x] === "#") rows[y]![x] = ".";
+	}
+	return rows.map((row) => row.join(""));
+}
+
 /** The tiles of a room of one screen with the opening of a door in one of its walls. */
 export function openWall(tiles: ReadonlyArray<string>, side: Side): string[] {
 	let rows = tiles.map((row) => row.split(""));
@@ -92,9 +121,17 @@ export function sizeOf(room: Room): { columns: number; rows: number } {
 	return { columns: room.tiles[0]!.length, rows: room.tiles.length };
 }
 
-/** How many screens a room takes on the grid of its floor: one, or the four of a hall. */
-export function spanOf({ world }: MaybeWorld): { across: number; down: number } {
-	return world?.kind === "hall" ? HALL : { across: 1, down: 1 };
+/** The kinds of room with the view to themselves, which stand on no grid whatever they measure. */
+const APART: ReadonlySet<RoomWorld["kind"] | undefined> = new Set<RoomWorld["kind"] | undefined>([
+	"city",
+	"lair",
+	undefined,
+]);
+
+/** How many screens a room takes on the grid of its floor: one, two in a row, or four as a hall does. */
+export function spanOf({ tiles, world }: MaybeWorld): { across: number; down: number } {
+	if (APART.has(world?.kind)) return { across: 1, down: 1 };
+	return { across: tiles[0]!.length / ROOM.columns, down: tiles.length / ROOM.rows };
 }
 
 /** Whether a room is a hall. */
@@ -112,12 +149,48 @@ export function isLair({ world }: MaybeWorld): boolean {
 	return world?.kind === "lair";
 }
 
+/** Whatever is measured by its tiles, as a room is. */
+interface Tiled {
+	tiles: ReadonlyArray<string>;
+}
+
 /**
- * How far the door in the far wall of a room is from where a room of one screen has it, in pixels. A hall has it
- * over one of its two screens, in line with the room it leads to.
+ * How far along its wall a door is from where a room of one screen has it, in pixels. A larger room has each
+ * one over the screen it leads out of, in line with the room behind it.
  */
-export function doorShift(room: MaybeWorld): number {
-	return isHall(room) ? (room.tiles[0]!.indexOf(".") - DOORWAYS.up[0]![0]) * TILE : 0;
+export function doorShift({ tiles }: Tiled, side: Side = "up"): number {
+	let isLying = side === "up" || side === "down";
+	let edge = iife(() => {
+		if (side === "up") return tiles[0]!;
+		if (side === "down") return tiles.at(-1)!;
+		return tiles.map((row) => (side === "left" ? row[0] : row.at(-1))).join("");
+	});
+	let first = edge.indexOf(".");
+	let [column, row] = DOORWAYS[side][0]!;
+	return first < 0 ? 0 : (first - (isLying ? column : row)) * TILE;
+}
+
+/** How far a door is from where a room of one screen has it, along its wall and out to the edge of a larger room. */
+export function doorOffset({ tiles }: Tiled, side: Side): Vector {
+	let shift = doorShift({ tiles }, side);
+	let more = {
+		x: (tiles[0]!.length - ROOM.columns) * TILE,
+		y: (tiles.length - ROOM.rows) * TILE,
+	};
+	if (side === "up" || side === "down") return { x: shift, y: side === "down" ? more.y : 0 };
+	return { x: side === "right" ? more.x : 0, y: shift };
+}
+
+/** The middle of the opening of a door, on the edge of the floor it leads to. */
+export function doorAt(room: Tiled, side: Side): Vector {
+	let shift = doorShift(room, side);
+	let [width, height] = [room.tiles[0]!.length * TILE, room.tiles.length * TILE];
+	return {
+		up: { x: SCREEN.width / 2 + shift, y: 2.5 * TILE },
+		down: { x: SCREEN.width / 2 + shift, y: height - TILE / 2 },
+		left: { x: TILE / 2, y: 7 * TILE + shift },
+		right: { x: width - TILE / 2, y: 7 * TILE + shift },
+	}[side];
 }
 
 /** A room that may be one of the dungeon, with a world, or any other. */
@@ -219,7 +292,18 @@ export function stepOffFurniture(room: MaybeWorld, { x, y }: Vector): Vector {
 		let sign = tiles[Math.floor((y + corner.y) / TILE)]?.[Math.floor((x + corner.x) / TILE)];
 		return sign === CHEST_TILE || (world?.kind === "safe" && sign === "x");
 	});
-	if (!isOnFurniture) return { x, y };
+	return isOnFurniture ? closestFloor(room, { x, y }) : { x, y };
+}
+
+/** The same for whatever is always somewhere to be reached, as a bag or a grave: out of the rock of a wall too. */
+export function stepOutOfRock(room: MaybeWorld, { x, y }: Vector): Vector {
+	let isInRock = room.tiles[Math.floor((y - 3) / TILE)]?.[Math.floor(x / TILE)] === "#";
+	return isInRock ? closestFloor(room, { x, y }) : stepOffFurniture(room, { x, y });
+}
+
+/** The closest place to a point of a room where feet have floor under them. */
+function closestFloor(room: MaybeWorld, { x, y }: Vector): Vector {
+	let { tiles, world } = room;
 	let free = tiles.flatMap((line, row) =>
 		Array.from(line).flatMap((sign, column) => {
 			let at = { x: (column + 0.5) * TILE, y: (row + 0.5) * TILE + 3 };

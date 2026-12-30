@@ -31,7 +31,7 @@ const PAIRS = [
 
 /**
  * A room with a fight in a style, with two companions beside the character and everybody awake. It holds
- * more than slimes, since two companions can clear a pair of weak ones on their own.
+ * more than slimes and burst caps, since two companions can clear a pair of weak ones on their own.
  */
 function roomOf(style: NewStyleId, pair: readonly GuildmateId[]): Game {
 	let floor = floorWearing(style, 7);
@@ -40,7 +40,8 @@ function roomOf(style: NewStyleId, pair: readonly GuildmateId[]): Game {
 	let game = new Game(7, progress);
 	game.travelTo(floor);
 	let index = game.rooms.findIndex(
-		({ foes }) => foes.length > 1 && foes.some(({ species }) => !species.endsWith("slime")),
+		({ foes }) =>
+			foes.length > 1 && foes.some(({ species }) => !/slime$|^burst-cap$/.test(species)),
 	);
 	if (index === -1) throw new Error(`Floor ${floor} has no fight`);
 	game.current = index;

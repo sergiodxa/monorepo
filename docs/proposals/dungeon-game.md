@@ -978,6 +978,14 @@ The three objects and the four gods are built.
 - A passage joins the two stairs of a floor. It opens the first time from the far side, and stays
   open for the rest of the playthrough.
 - The seed fixes the rooms of a floor for good, and the day changes who waits in them.
+- Rooms have twelve outlines besides the rectangle: bitten at the corners, round, in an L, narrow, in a cross, with
+  niches, in a T, in a zigzag, around a rock, narrow in the middle, with eight sides, and small. Each style of floors
+  prefers a few of them. Up to four rooms of a floor take the free space beside them and are as large as two or four,
+  with one more group of foes unless a nest or a champion fills them.
+- The outline of a room never changes where its doors lead. Every way is two tiles wide at least, and whatever would cut
+  one, as spikes or lava, leaves it free. Safe zones and the rooms of bosses stay rectangles.
+- A playthrough that began while all rooms were rectangles keeps them on every floor it had reached, and on
+  the ones where a request it had taken waits. Deeper floors have the new outlines.
 - A safe zone is a refuge people settled in, with an open floor in the middle and a plan for each stratum. The forge is
   against the far wall in all of them; the bank, the shop, the carrier and the tent, which has a fire, share the rest of that
   wall and the near side, which the seed can mirror. The stairs, the passage, the doors and the way between them are the same

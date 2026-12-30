@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Game as Engine } from "~/app/services/game/engine";
 
 import { Game } from "~/app/services/game/engine";
-import { isSolid } from "~/app/services/game/floor";
+import { doorAt, isSolid } from "~/app/services/game/floor";
 import { goDown, readyProgress } from "~/app/test/game";
 
 import { trailIn } from "./trail";
@@ -34,13 +34,14 @@ describe.each([1, 2, 3, 5, 8, 13, 21, 34])("on seed %i", (seed) => {
 		let room = 0;
 		for (let { leads } of tracks) {
 			let last = trailIn(rooms, tracks, room).at(-1)!;
+			let door = doorAt(rooms[room]!, leads);
 			let { x, y } = {
-				up: { x: 160, y: 56 },
-				down: { x: 160, y: 174 },
-				left: { x: 22, y: 116 },
-				right: { x: 298, y: 116 },
+				up: { x: 0, y: 16 },
+				down: { x: 0, y: -10 },
+				left: { x: 14, y: 4 },
+				right: { x: -14, y: 4 },
 			}[leads];
-			expect(Math.hypot(last.x - x, last.y - y)).toBeLessThan(20);
+			expect(Math.hypot(last.x - door.x - x, last.y - door.y - y)).toBeLessThan(20);
 			room = rooms[room]!.doors[leads]!;
 		}
 		expect(room).toBe(den);

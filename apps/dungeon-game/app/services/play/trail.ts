@@ -9,7 +9,7 @@
 import type { Track } from "~/app/services/game/growth/missions";
 import type { Room, Side, Vector } from "~/app/services/game/types";
 
-import { OPPOSITE, SCREEN, TILE } from "~/app/services/game/floor";
+import { doorAt, isSolid, OPPOSITE, sizeOf, TILE } from "~/app/services/game/floor";
 import { wayTo } from "~/app/services/game/movement";
 
 /** One print, with the way the paw points. */
@@ -17,13 +17,19 @@ export interface Print extends Vector {
 	toward: Vector;
 }
 
-/** Where the prints reach each door, just inside the room. */
-const DOORS: Readonly<Record<Side, Vector>> = {
-	up: { x: SCREEN.width / 2, y: 3 * TILE + 8 },
-	down: { x: SCREEN.width / 2, y: SCREEN.height - TILE - 2 },
-	left: { x: TILE + 6, y: 7 * TILE + 4 },
-	right: { x: SCREEN.width - TILE - 6, y: 7 * TILE + 4 },
+/** How far inside a room from the opening of each door its prints reach, in pixels. */
+const INSIDE: Readonly<Record<Side, Vector>> = {
+	up: { x: 0, y: 16 },
+	down: { x: 0, y: -10 },
+	left: { x: 14, y: 4 },
+	right: { x: -14, y: 4 },
 };
+
+/** Where the prints reach a door, just inside its room. */
+function doorOf(room: Room, side: Side): Vector {
+	let { x, y } = doorAt(room, side);
+	return { x: x + INSIDE[side].x, y: y + INSIDE[side].y };
+}
 
 /** The space between two prints and between both feet, and how far one step of the way goes, in pixels. */
 const GAIT = { stride: 12, width: 3, step: 2 } as const;
@@ -34,7 +40,7 @@ const LONGEST = 400;
 /** How far into the room where the prey hides its prints go, in pixels. */
 const LAST_PRINTS = 48;
 
-/** The prints from one place to another, walking around what is solid. */
+/** The prints from one place to another, walking around what is solid, with both feet together where a corner is close. */
 function printsBetween(room: Room, from: Vector, to: Vector): Print[] {
 	let prints: Print[] = [];
 	let { x, y } = from;
@@ -43,7 +49,8 @@ function printsBetween(room: Room, from: Vector, to: Vector): Print[] {
 		let toward = wayTo(room, { x, y }, to);
 		if (walked % GAIT.stride < GAIT.step) {
 			let foot = prints.length % 2 === 0 ? GAIT.width : -GAIT.width;
-			prints.push({ x: x - toward.y * foot, y: y + toward.x * foot, toward });
+			let print = { x: x - toward.y * foot, y: y + toward.x * foot };
+			prints.push({ ...(isSolid(room, print.x, print.y) ? { x, y } : print), toward });
 		}
 		x += toward.x * GAIT.step;
 		y += toward.y * GAIT.step;
@@ -64,12 +71,13 @@ export function trailIn(
 	let here = tracks[at];
 	let before = here === undefined ? tracks.at(-1) : tracks[at - 1];
 	let isNext = before !== undefined && rooms[before.room]?.doors[before.leads] === id;
-	let entrance = before !== undefined && isNext ? DOORS[OPPOSITE[before.leads]] : null;
+	let entrance = before !== undefined && isNext ? doorOf(room, OPPOSITE[before.leads]) : null;
 	if (here !== undefined) {
 		let arrival = entrance === null ? [] : printsBetween(room, entrance, here);
-		return [...arrival, ...printsBetween(room, here, DOORS[here.leads])];
+		return [...arrival, ...printsBetween(room, here, doorOf(room, here.leads))];
 	}
 	if (entrance === null) return [];
-	let middle = { x: SCREEN.width / 2, y: SCREEN.height / 2 + TILE };
+	let { columns, rows } = sizeOf(room);
+	let middle = { x: (columns * TILE) / 2, y: (rows * TILE) / 2 + TILE };
 	return printsBetween(room, entrance, middle).slice(0, LAST_PRINTS / GAIT.stride);
 }

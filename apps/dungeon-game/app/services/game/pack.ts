@@ -15,7 +15,7 @@ import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
 import { noteWin } from "./bestiary/notes";
 import { keepShare } from "./companions/contract";
-import { TILE } from "./floor";
+import { stepOutOfRock, TILE } from "./floor";
 import { keyOf } from "./floors";
 import { grimoireIn, noteChest } from "./grimoires";
 import { tell } from "./growing";
@@ -30,9 +30,9 @@ import { rememberFoe } from "./rivals/rivals";
 /** Seconds a crystal lies on the floor before it can be picked up, so it is seen falling. */
 const SETTLES = 0.3;
 
-/** Leaves an item on the floor, for the character to pick up by walking over it. */
-export function leaveItem(game: Game, item: Item, { x, y }: Vector): Loot {
-	let loot: Loot = { kind: "loot", x, y, item };
+/** Leaves an item on the floor, for the character to pick up by walking over it, and never inside of a wall. */
+export function leaveItem(game: Game, item: Item, at: Vector): Loot {
+	let loot: Loot = { kind: "loot", ...stepOutOfRock(game.room, at), item };
 	game.room.fixtures.push(loot);
 	if (isEquipment(item) && item.isLucky === true) game.emit("lucky", loot, { item });
 	return loot;

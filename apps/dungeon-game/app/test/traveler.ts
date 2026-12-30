@@ -57,16 +57,7 @@ import {
 import { RARE_METAL } from "../services/game/economy/balance";
 import { keep } from "../services/game/economy/state";
 import { Game, newProgress } from "../services/game/engine";
-import {
-	doorShift,
-	isHall,
-	isShut,
-	isSolid,
-	SCREEN,
-	sizeOf,
-	STEPS,
-	TILE,
-} from "../services/game/floor";
+import { doorAt, isHall, isShut, isSolid, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
 import {
 	isHeavy,
@@ -1167,14 +1158,15 @@ export class Traveler extends Player {
 	#leaveBy(side: Side): boolean {
 		let { game } = this;
 		let { room } = game;
-		let { columns, rows } = sizeOf(room);
 		let step = STEPS[side];
+		let { columns, rows } = sizeOf(room);
 		let [width, height] = [columns * TILE, rows * TILE];
+		let way = doorAt(room, side);
 		let door = {
-			up: { x: isHall(room) ? SCREEN.width / 2 + doorShift(room) : width / 2, y: 58 },
-			down: { x: width / 2, y: height - 20 },
-			left: { x: 24, y: 116 },
-			right: { x: width - 24, y: 116 },
+			up: { x: way.x, y: 58 },
+			down: { x: way.x, y: height - 20 },
+			left: { x: 24, y: way.y + 4 },
+			right: { x: width - 24, y: way.y + 4 },
 		}[side];
 		for (let tries = 0; tries < 6; tries++) {
 			if (isShut(room) && !this.#rouse()) return false;

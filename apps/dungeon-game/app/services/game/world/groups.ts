@@ -24,6 +24,9 @@ import { BESIDE, TILE, isDeep } from "./geometry";
 /** The space kept around each spot already taken, in pixels. */
 const SPACING = 40;
 
+/** The tries after which a spot in front of a door is good enough, and twice as many for any free one. */
+const PATIENCE = 3000;
+
 /**
  * A free spot to stand on, away from every door so nobody waits on top of one. The space around the
  * spots already taken shrinks with each try, so a crowded room always finds one.
@@ -40,7 +43,14 @@ export function findSpot(
 		let nearMiddle = Math.abs(column - 9.5) < 2 && (row < 6 || row > 8);
 		let space = SPACING - Math.floor(tries / 40);
 		let crowded = taken.some((other) => Math.hypot(other.x - spot.x, other.y - spot.y) < space);
-		if (tiles[row]![column] === "." && !nearMiddle && !crowded) return spot;
+		let isBlocked = nearMiddle && tries < PATIENCE;
+		if (tiles[row]![column] === "." && !isBlocked && !crowded) return spot;
+		if (tries < PATIENCE * 2) continue;
+		let free = tiles.flatMap((line, y) =>
+			Array.from(line).flatMap((sign, x) => (sign === "." && y > 2 ? [{ x, y }] : [])),
+		);
+		let { x, y } = random.pick(free);
+		return { x: x * TILE + 8, y: y * TILE + 12 };
 	}
 }
 
@@ -207,6 +217,19 @@ export function crown(foe: Foe, traits: ReadonlyArray<Trait>): void {
 	if (traits.length > 0) foe.traits = traits;
 }
 
+/** The tile in the middle of a room, or the closest one with floor where its outline has rock there. */
+function middleOf(tiles: ReadonlyArray<string>, ground: ReadonlyArray<string>): number {
+	let columns = tiles[0]!.length;
+	let middle = { x: columns / 2, y: tiles.length / 2 };
+	if (tiles[middle.y]![middle.x] !== "#") return middle.y * columns + middle.x;
+	let away = (at: number) =>
+		Math.hypot((at % columns) - middle.x, Math.floor(at / columns) - middle.y);
+	let signs = Array.from(ground.join(""));
+	return Array.from(tiles.join(""))
+		.flatMap((sign, at) => (sign === "." && isDry(signs[at]!) ? [at] : []))
+		.reduce((best, at) => (away(at) < away(best) ? at : best));
+}
+
 /**
  * The tiles of a room where only some kinds of ground are left to stand on, among those
  * reached from its middle without stepping on a spike.
@@ -217,7 +240,7 @@ export function maskOf(
 	allowed: string,
 ): string[] {
 	let columns = tiles[0]!.length;
-	let middle = (tiles.length / 2) * columns + columns / 2;
+	let middle = middleOf(tiles, ground);
 	let reached = new Set([middle]);
 	for (let tile of reached) {
 		for (let next of [tile - 1, tile + 1, tile - columns, tile + columns]) {

@@ -11,7 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
-import type { Room, Vector } from "../types";
+import type { Foe, Room, Vector } from "../types";
 
 import { layDetails } from "../styles/lay";
 
@@ -29,17 +29,20 @@ import type {
 	WorldRoom,
 } from "./types";
 
-import { BOSS, CHARTED, COVER, DEPTHS, FLOOR, ROOMS, SLITS, VEINS } from "./balance";
+import { BOSS, CHARTED, COVER, DEPTHS, FLOOR, LARGE, ROOMS, SLITS, VEINS } from "./balance";
 import {
 	BESIDE,
 	BESIDE_END,
 	buildTiles,
 	CHEST_TILE,
+	doorAt,
 	LANDINGS,
 	OPPOSITE,
-	SCREEN,
+	ROOM,
 	SIDES,
-	stepOffFurniture,
+	sizeOf,
+	spanOf,
+	stepOutOfRock,
 	STEPS,
 	TILE,
 } from "./geometry";
@@ -55,6 +58,7 @@ import {
 	SPIKE_FIELDS,
 	THICKETS,
 } from "./interiors";
+import { drawOutlines } from "./outlines";
 import {
 	CITY_ARRIVALS,
 	CITY_BOARDS,
@@ -74,6 +78,7 @@ import {
 	hasSafeZone,
 	isCharted,
 	isCity,
+	isShaped,
 	isThreshold,
 	stratumOf,
 } from "./strata";
@@ -221,7 +226,7 @@ function plainGround(tiles: ReadonlyArray<string>): string[] {
 	return tiles.map((row) => ".".repeat(row.length));
 }
 
-/** Lays an 18 by 8 pattern on the free tiles of a one-screen room, over what was there. */
+/** Lays an 18 by 8 pattern on the free tiles of each screen of a room, over what was there. */
 function lay(
 	ground: ReadonlyArray<string>,
 	tiles: ReadonlyArray<string>,
@@ -229,7 +234,7 @@ function lay(
 ): string[] {
 	return ground.map((row, y) =>
 		Array.from(row, (under, x) => {
-			let sign = pattern[y - 3]?.[x - 1] ?? ".";
+			let sign = pattern[(y % ROOM.rows) - 3]?.[(x % ROOM.columns) - 1] ?? ".";
 			return sign !== "." && tiles[y]![x] === "." ? sign : under;
 		}).join(""),
 	);
@@ -266,17 +271,90 @@ function coverOf(
 /** The rows an arrow slit can shoot along, clear of the doors in the side walls. */
 const SLIT_ROWS = [4, 5, 8, 9] as const;
 
+/** What each ground that hurts or stops turns into where it would close a way. */
+const TAMED: Readonly<Record<string, string>> = { w: "~", l: ".", "^": "." };
+
+/**
+ * The ground of a room with every way through it open: spikes, deep water or lava that would cut some of its floor off
+ * give way where they touch it, until all of it is reached from its doors without being hurt.
+ */
+function openWays({ tiles }: Room, ground: ReadonlyArray<string>): string[] {
+	if (!/[wl^]/.test(ground.join(""))) return [...ground];
+	let columns = tiles[0]!.length;
+	let signs = Array.from(ground.join(""));
+	let floor = tiles.join("");
+	let isDry = (at: number) => floor[at] === "." && TAMED[signs[at]!] === undefined;
+	/** The tiles beside one, never the first of the next row for the last of another. */
+	let beside = (at: number) =>
+		[at - columns, at + columns, at - 1, at + 1].filter(
+			(next) =>
+				next % columns === at % columns || Math.floor(next / columns) === Math.floor(at / columns),
+		);
+	for (;;) {
+		let first = signs.findIndex((_, at) => isDry(at));
+		let reached = new Set([first]);
+		for (let at of reached) {
+			for (let next of beside(at)) if (isDry(next)) reached.add(next);
+		}
+		let closing = new Set(
+			[...reached].flatMap((at) =>
+				beside(at).filter((next) => floor[next] === "." && TAMED[signs[next]!] !== undefined),
+			),
+		);
+		if (signs.every((_, at) => !isDry(at) || reached.has(at)) || closing.size === 0) break;
+		for (let at of closing) signs[at] = TAMED[signs[at]!]!;
+	}
+	return tiles.map((_, row) => signs.slice(row * columns, (row + 1) * columns).join(""));
+}
+
+/** The fewest spikes that make a hazard of a room, and how many are raised in one whose outline left out its own. */
+const SPIKES_KEPT = { least: 6, raised: 8 } as const;
+
+/**
+ * The ground of a hazard room with enough spikes in it. Where its outline left out the ones of its pattern, some rise
+ * apart from each other with free floor all around, which closes no way.
+ */
+function keepSpikes(
+	{ tiles }: Room,
+	ground: ReadonlyArray<string>,
+	random: SeededRandom,
+): string[] {
+	if (ground.join("").replaceAll(/[^^]/g, "").length >= SPIKES_KEPT.least) return [...ground];
+	let signs = ground.map((row) => row.split(""));
+	let isFree = (column: number, row: number) =>
+		[-1, 0, 1].every((down) =>
+			[-1, 0, 1].every((across) => {
+				let sign = signs[row + down]?.[column + across];
+				return tiles[row + down]?.[column + across] === "." && SAFE_GROUND.includes(sign!);
+			}),
+		);
+	let places = tiles.flatMap((line, row) => Array.from(line, (_, column) => ({ column, row })));
+	let left: number = SPIKES_KEPT.raised;
+	for (let { column, row } of random.shuffle(places)) {
+		if (left === 0) break;
+		if (!isFree(column, row)) continue;
+		signs[row]![column] = "^";
+		left--;
+	}
+	return signs.map((row) => row.join(""));
+}
+
 /** The arrow slits of a hazard room: two, on opposite walls, that take turns. */
 function slitsOf(tiles: ReadonlyArray<string>, random: SeededRandom): ArrowSlit[] {
-	let rows = random.shuffle(SLIT_ROWS).sort((one, other) => {
-		return blocks(tiles[one]!) - blocks(tiles[other]!);
+	let rows = random
+		.shuffle(SLIT_ROWS)
+		.filter((row) => tiles[row]!.includes("."))
+		.sort((one, other) => blocks(tiles[one]!) - blocks(tiles[other]!));
+	return ([1, -1] as const).slice(0, rows.length).map((towards, index) => {
+		let line = tiles[rows[index]!]!;
+		let edge = towards === 1 ? line.indexOf(".") : line.lastIndexOf(".") + 1;
+		return {
+			x: edge * TILE + 4 * towards,
+			y: rows[index]! * TILE + 10,
+			towards,
+			offset: (index * SLITS.every) / 2,
+		};
 	});
-	return ([1, -1] as const).map((towards, index) => ({
-		x: towards === 1 ? TILE + 4 : SCREEN.width - TILE - 4,
-		y: rows[index]! * TILE + 10,
-		towards,
-		offset: (index * SLITS.every) / 2,
-	}));
 }
 
 /** How many solid tiles there are in a row. */
@@ -287,15 +365,20 @@ function blocks(row: string): number {
 /** Where a vein can show in the far wall, clear of the door in its middle. */
 const VEIN_COLUMNS = [2, 5, 7, 12, 14, 17] as const;
 
-/** The veins of crystal in the far wall of a room, more of them the deeper it is. */
-function veinsOf(floor: number, random: SeededRandom): Vector[] {
+/**
+ * The veins of crystal in the far wall of a room, more of them the deeper it is. Each one is at the foot of the wall
+ * over its column, wherever the outline of the room has it, and one with no wall over it is left out.
+ */
+function veinsOf(tiles: ReadonlyArray<string>, floor: number, random: SeededRandom): Vector[] {
 	let columns = random.shuffle(VEIN_COLUMNS);
 	if (floor < VEINS.from) return [];
 	let most = Math.min(VEINS.most, 1 + Math.floor(floor / 20));
-	return columns.slice(0, random.int(0, most)).map((column) => ({
-		x: column * TILE + TILE / 2,
-		y: TILE * 2,
-	}));
+	let firstIn = (column: number) => tiles.findIndex((row) => row[column] !== "#");
+	return columns.slice(0, random.int(0, most)).flatMap((column) => {
+		let row = firstIn(column);
+		if (row < 0 || firstIn(column - 1) !== row || firstIn(column + 1) !== row) return [];
+		return [{ x: column * TILE + TILE / 2, y: (row - 1) * TILE }];
+	});
 }
 
 /** The numbers of the rooms from the entrance to the stairs, both ends left out. */
@@ -532,14 +615,15 @@ function digGrave(rooms: WorldRoom[], end: number, { floor, world }: Setting): v
 	let { grave } = world;
 	if (grave === null || grave.floor !== floor) return;
 	let room = rooms[grave.room] ?? rooms[end]!;
+	let { columns, rows } = sizeOf(room);
 	let at = {
-		x: Math.min(SCREEN.width - TILE * 1.5, Math.max(TILE * 1.5, grave.x)),
-		y: Math.min(SCREEN.height - TILE * 1.5, Math.max(TILE * 3.75, grave.y)),
+		x: Math.min((columns - 1.5) * TILE, Math.max(TILE * 1.5, grave.x)),
+		y: Math.min((rows - 1.5) * TILE, Math.max(TILE * 3.75, grave.y)),
 	};
 	room.world.fixtures.push({
 		kind: "grave",
 		used: grave.item === null,
-		...stepOffFurniture(room, at),
+		...stepOutOfRock(room, at),
 	});
 }
 
@@ -587,8 +671,10 @@ function chestSpot(room: WorldRoom, chest: Vector): Vector {
 	let spots = room.tiles.flatMap((line, row) =>
 		Array.from(line).flatMap((_, column) => {
 			let spot = { x: column * TILE + 8, y: row * TILE + 12 };
-			let isInside = column > 2 && column < line.length - 3 && row > 3 && row < 10;
-			let isAside = Math.abs(column - 9.5) >= 2 || (row >= 6 && row <= 8);
+			let isInside =
+				column > 2 && column < line.length - 3 && row > 3 && row < room.tiles.length - 2;
+			let [across, down] = [column % ROOM.columns, row % ROOM.rows];
+			let isAside = Math.abs(across - 9.5) >= 2 || (down >= 6 && down <= 8);
 			let isSafe = SAFE_GROUND.includes(room.world.ground[row]![column]!);
 			return isInside && isAside && isSafe ? [spot] : [];
 		}),
@@ -601,7 +687,8 @@ function chestSpot(room: WorldRoom, chest: Vector): Vector {
 		let found = apart.find((spot) => suitsChest(room, spot));
 		if (found !== undefined) return found;
 	}
-	return chest;
+	let isInRock = room.tiles[Math.floor(chest.y / TILE)]![Math.floor(chest.x / TILE)] === "#";
+	return isInRock ? spots.find((spot) => suitsChest(room, spot))! : chest;
 }
 
 /**
@@ -630,6 +717,31 @@ function leaveChests(rooms: WorldRoom[], { floor, seed }: Setting): void {
 	for (let room of chosen) room.fixtures.push({ kind: "chest", ...CHEST_PLACE });
 }
 
+/** The tiles of floor under which a room is small enough for a small group only. */
+const TIGHT = 84;
+
+/**
+ * The foes of a room of any size and outline: a small group in a small one, and one more group in one of several
+ * screens unless a nest or a champion fills it, all of them away from its doors.
+ */
+function fillShaped(room: WorldRoom, filling: Parameters<typeof fill>[0]): Foe[] {
+	let { across, down } = spanOf(room);
+	let space = room.tiles.join("").replaceAll(/[^.]/g, "").length;
+	if (across * down === 1) {
+		return fill(space < TIGHT ? { ...filling, depth: Math.min(1, filling.depth) } : filling);
+	}
+	let doors = SIDES.filter((side) => room.doors[side] !== undefined).map((side) =>
+		doorAt(room, side),
+	);
+	let taken = [...filling.taken, ...doors];
+	let first = fill({ ...filling, taken });
+	if (filling.world.kind === "champion" || filling.world.kind === "nest") return first;
+	let others = fill({ ...filling, taken: [...taken, ...first] });
+	return [...first, ...others]
+		.slice(0, LARGE.foes)
+		.map((foe, index) => ({ ...foe, id: index + 1 }));
+}
+
 /** Everything a floor holds over its bare rooms. */
 function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 	let { cast, day, floor, seed, stratum, world } = setting;
@@ -640,11 +752,21 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 	let isCityHere = isCity(floor);
 	let isOpen = isThreshold(floor) && world.story.opened !== null;
 	if (isOpen) kinds[0] = "safe";
-	let rooms = shell.rooms.map((room, id): WorldRoom => {
+	let { style } = stratum;
+	let areShaped = isShaped(world, floor) && !isCharted(world, floor);
+	let bareRooms = areShaped
+		? drawOutlines(shell.rooms, { floor, kinds, seed, style })
+		: shell.rooms;
+	let rooms = bareRooms.map((room, id): WorldRoom => {
 		let kind = kinds[id]!;
 		let own = blankWorld(kind, room, setting);
 		own.ground = coverOf(room, kind, { ...setting, random });
-		own.veins = veinsOf(floor, random);
+		if (areShaped) {
+			own.ground = openWays(room, own.ground);
+			let spikes = random.derive(`spikes-${id}`);
+			if (kind === "hazard") own.ground = keepSpikes(room, own.ground, spikes);
+		}
+		own.veins = veinsOf(room.tiles, floor, random);
 		let hasSlits = random.bool();
 		if (kind === "hazard" && hasSlits) own.slits = slitsOf(room.tiles, random);
 		let isShutting = random.bool(ROOMS.shut.chance);
@@ -673,7 +795,7 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 		if (room.world.boss !== null) taken.push(room.world.boss);
 		let { depth, tiles, world: own } = room;
 		if (!isFight(own.kind)) continue;
-		room.foes = fill({
+		let filling = {
 			cast,
 			depth,
 			floor,
@@ -683,7 +805,8 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 			taken,
 			tiles,
 			world: own,
-		});
+		};
+		room.foes = areShaped ? fillShaped(room, filling) : fill(filling);
 	}
 	layDetails(rooms, { end, floor, seed, stratum });
 	return rooms;

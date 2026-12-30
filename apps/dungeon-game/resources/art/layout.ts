@@ -91,6 +91,12 @@ class Plan {
 		);
 	}
 
+	/** Whether this place goes through the far wall: its face is on both sides, no further apart than a door is wide. */
+	isPassage(column: number, row: number): boolean {
+		let isFace = (step: number) => this.faceAt(column + step, row) !== null;
+		return (isFace(-1) && (isFace(1) || isFace(2))) || (isFace(1) && isFace(-2));
+	}
+
 	/** Whether a wall beside this place shows itself to it: over floor, or over the far wall. */
 	isOpen(column: number, row: number): boolean {
 		return !this.isWall(column, row) || this.faceAt(column, row) !== null;
@@ -195,11 +201,7 @@ function tonesOf(cut: readonly string[], random: SeededRandom): number[] {
 function stoneFloor(plan: Plan, random: SeededRandom): (column: number, row: number) => string {
 	let squares = new Map<string, { cut: readonly string[]; tones: number[] }>();
 	return (column, row) => {
-		if (
-			plan.isDoorway(column, row) ||
-			plan.faceAt(column - 1, row) ||
-			plan.faceAt(column + 1, row)
-		) {
+		if (plan.isDoorway(column, row) || plan.isPassage(column, row)) {
 			return column === 0 || column === plan.last.column ? "step-h" : "step-v";
 		}
 		let around = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [column + x, row + y] as const));

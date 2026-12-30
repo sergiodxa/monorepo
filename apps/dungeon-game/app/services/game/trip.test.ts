@@ -18,7 +18,7 @@ import type { Controls, Fixture, GameEvent, Room, ShieldItem, Side, Vector } fro
 
 import { CAMP, FIXED_STEP, WOUNDS } from "./balance";
 import { NO_CONTROLS } from "./engine";
-import { createFloor, createFoe, isSolid, PASSAGE_IN, SCREEN } from "./floor";
+import { createFloor, createFoe, doorAt, isSolid, PASSAGE_IN } from "./floor";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
@@ -51,15 +51,17 @@ function use(game: Game, kind: Fixture["kind"]): GameEvent["kind"][] {
 
 /** Walks through a door until the next room is on the screen. */
 function cross(game: Game, side: Side): void {
-	let doors = {
-		up: { x: 160, y: 4 },
-		down: { x: 160, y: 191 },
-		left: { x: 3, y: 116 },
-		right: { x: SCREEN.width - 3, y: 116 },
-	};
 	let from = game.room;
+	let door = doorAt(from, side);
+	let past = {
+		up: { x: 0, y: -36 },
+		down: { x: 0, y: 7 },
+		left: { x: -5, y: 4 },
+		right: { x: 5, y: 4 },
+	}[side];
+	let out = { x: door.x + past.x, y: door.y + past.y };
 	for (let i = 0; i < 1200 && game.room === from; i++) {
-		game.step({ ...NO_CONTROLS, move: wayTo(game.room, game.hero, doors[side]) });
+		game.step({ ...NO_CONTROLS, move: wayTo(game.room, game.hero, out) });
 	}
 	expect(game.room.id).toBe(from.doors[side]);
 	hold(game, {}, 0.4);

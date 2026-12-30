@@ -8,10 +8,11 @@
 
 import type { SeededRandom } from "@sdxc/random";
 
-import type { Room, Vector } from "../types";
+import type { Room, Side, Vector } from "../types";
 
 import { GUILDMATES_AT } from "../balance";
 import { standingOn } from "../movement";
+import { doorAt, TILE } from "../world/geometry";
 import { SAFE_GROUND } from "../world/groups";
 
 /** Whether feet stand well on a tile: open floor, dry and with nothing sharp. */
@@ -33,19 +34,24 @@ const NARROW: Clearing = [
 	[1, 0],
 ];
 
+/** The tile a character stands on after coming in through a door, by its column and its row. */
+function insideOf(room: Room, side: Side): readonly [number, number] {
+	let { x, y } = doorAt(room, side);
+	let [column, row] = [Math.floor(x / TILE), Math.floor(y / TILE) - 1];
+	let tiles = {
+		up: [column, 3],
+		down: [column, room.tiles.length - 2],
+		left: [1, row],
+		right: [room.tiles[0]!.length - 2, row],
+	} as const;
+	return tiles[side];
+}
+
 /** The tiles that can be walked to from the middle of the rooms' doors, by free ground alone. */
 function reachable(room: Room): Set<string> {
-	let columns = room.tiles[0]!.length;
-	let rows = room.tiles.length;
-	let edge = {
-		up: [columns / 2, 3],
-		down: [columns / 2, rows - 2],
-		left: [1, Math.floor(rows / 2)],
-		right: [columns - 2, Math.floor(rows / 2)],
-	} as const;
-	let [side] = Object.keys(room.doors) as (keyof typeof edge)[];
+	let [side] = Object.keys(room.doors) as Side[];
 	let seen = new Set<string>();
-	let open: [number, number][] = side === undefined ? [] : [[...edge[side]]];
+	let open: [number, number][] = side === undefined ? [] : [[...insideOf(room, side)]];
 	while (open.length > 0) {
 		let [column, row] = open.pop()!;
 		let key = `${column}/${row}`;

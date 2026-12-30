@@ -105,3 +105,23 @@ export const STIRRED = { outbreaks: 2 } as const;
 
 /** How well the Guild has to think of the character to tell each truth, and the floor they have to know. */
 export const TRUST = { first: 60, last: 85, floorEvery: 8 } as const;
+
+/**
+ * The outlines of the rooms: the share that stay rectangles, that are small, and that take one of the outlines their
+ * style prefers; the least thickness of a wall with floor on both sides and the least space for a group, in tiles; and
+ * how many times one is tried before the room stays a rectangle.
+ */
+export const SHAPES = {
+	plain: 0.24,
+	small: 0.16,
+	preferred: 0.75,
+	wall: { wide: 2, high: 3 },
+	leastRoom: 14,
+	tries: 14,
+} as const;
+
+/**
+ * The rooms of several screens: the most on a floor, the chance that each one is there, the chance that it takes four
+ * screens where they fit instead of two, and the most foes that wait in one.
+ */
+export const LARGE = { most: 4, chance: 0.75, four: 0.7, foes: 9 } as const;

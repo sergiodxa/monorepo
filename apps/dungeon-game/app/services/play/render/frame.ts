@@ -11,7 +11,7 @@ import type { Room, Vector } from "~/app/services/game/types";
 
 import { placesOf } from "~/app/services/game/belt";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
-import { isHall, isLair, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
+import { isLair, SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
 import { lookOf } from "~/app/services/game/neighborhood/town";
 import { tiamatIn } from "~/app/services/game/tiamat/tiamat";
 import { KEEPER } from "~/resources/art/keeper";
@@ -66,7 +66,7 @@ import {
 	standsInView,
 } from "./places";
 import { drawRequestSigns } from "./requests";
-import { isApart, MARGIN } from "./scene";
+import { isApart, isWide, MARGIN } from "./scene";
 import { drawFury, drawGuard, drawLost, drawRavens } from "./set-signs";
 import { drawArrows, drawEffects } from "./spells";
 import { spellsOf } from "./spells";
@@ -341,7 +341,7 @@ export class Renderer {
 		let share = travel.time / TRAVEL_TIME;
 		let left = 1 - share * share * (3 - 2 * share);
 		let before = rooms[travel.from];
-		if (before !== undefined && (isHall(room) || isHall(before))) {
+		if (before !== undefined && (isWide(room) || isWide(before))) {
 			let apart = {
 				x: (room.at.x - before.at.x) * SCREEN.width,
 				y: (room.at.y - before.at.y) * SCREEN.height,

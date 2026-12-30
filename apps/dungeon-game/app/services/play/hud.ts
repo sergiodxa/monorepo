@@ -7,7 +7,15 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { BeltItem, Gear, PotionKind, Room, Slot, Vector } from "~/app/services/game/types";
+import type {
+	BeltItem,
+	Gear,
+	PotionKind,
+	Room,
+	Side,
+	Slot,
+	Vector,
+} from "~/app/services/game/types";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { STAMINA_POTION, WOUNDS } from "~/app/services/game/balance";
@@ -25,6 +33,7 @@ import { shortAmount } from "./amounts";
 import { hasGuardian } from "./floor-map";
 import { BAR, BELT, CELL, isWalked, knownRooms, mapArea, mapWindow } from "./hud-layout";
 import { iconFor } from "./items";
+import { trace } from "./silhouette";
 import { WORN, wornView } from "./worn-view";
 
 /** Digits, what goes with them in a short amount and the sign before a combo, three units wide. */
@@ -554,6 +563,28 @@ function drawCircleMark(context: CanvasRenderingContext2D, x: number, y: number)
 	context.fillRect(x + 3, y + 2, 1, 1);
 }
 
+/** Fills a path that begins at a point, as much of it as is inside a rectangle. */
+function fillWithin(
+	context: CanvasRenderingContext2D,
+	path: Path2D,
+	{
+		height,
+		left,
+		top,
+		width,
+		x,
+		y,
+	}: Record<"x" | "y" | "width" | "height" | "left" | "top", number>,
+): void {
+	context.save();
+	context.beginPath();
+	context.rect(x, y, width, height);
+	context.clip();
+	context.translate(left, top);
+	context.fill(path);
+	context.restore();
+}
+
 /** Draws the map of the floor in its place, as much of it as fits there. */
 function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayout): void {
 	let area = mapArea(game, layout);
@@ -568,33 +599,61 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 			let bottom = Math.min(rows, room.at.y - at.y + down);
 			return {
 				room,
+				/** Where the whole room begins, whatever part of it is out of the map. */
+				whole: {
+					x: (room.at.x - at.x - left) * CELL.width,
+					y: (room.at.y - at.y - top) * CELL.height,
+				},
+				traced: isWalked(room)
+					? trace(room, {
+							width: across * CELL.width - CELL.gap,
+							height: down * CELL.height - CELL.gap,
+						})
+					: null,
 				x: area.left + left * CELL.width,
 				y: area.top + top * CELL.height,
 				width: (right - left) * CELL.width - CELL.gap,
 				height: (bottom - top) * CELL.height - CELL.gap,
-				door: (doorShift(room) / SCREEN.width + room.at.x - at.x - left) * CELL.width,
 			};
 		})
 		.filter(({ height, width }) => width > 0 && height > 0);
 	context.fillStyle = MAP.edge;
-	for (let { height, width, x, y } of boxes) {
-		context.fillRect(x - 1, y - 1, width + 2, height + 2);
+	for (let { height, traced, whole, width, x, y } of boxes) {
+		if (traced === null) context.fillRect(x - 1, y - 1, width + 2, height + 2);
+		else
+			fillWithin(context, traced.edge, {
+				x: x - 1,
+				y: y - 1,
+				width: width + 2,
+				height: height + 2,
+				left: x + whole.x,
+				top: y + whole.y,
+			});
 	}
-	for (let { door, height, room, width, x, y } of boxes) {
+	for (let { height, room, traced, whole, width, x, y } of boxes) {
 		let isHere = room === game.room;
 		let walked = isWalked(room);
 		context.fillStyle = walked ? MAP.visited : MAP.seen;
-		if (walked && room.doors.right !== undefined) context.fillRect(x + width, y + 2, 1, 1);
-		if (walked && room.doors.left !== undefined) context.fillRect(x - 1, y + 2, 1, 1);
-		if (walked && room.doors.down !== undefined) context.fillRect(x + 3, y + height, 1, 1);
-		if (walked && room.doors.up !== undefined && door >= 0 && door < width) {
-			context.fillRect(x + door + 3, y - 1, 1, 1);
+		for (let side of walked ? (Object.keys(room.doors) as Side[]) : []) {
+			let isLying = side === "up" || side === "down";
+			let shift = doorShift(room, side);
+			let along = isLying
+				? whole.x + (shift / SCREEN.width) * CELL.width
+				: whole.y + (shift / SCREEN.height) * CELL.height;
+			if (along < 0 || along >= (isLying ? width : height)) continue;
+			if (side === "up") context.fillRect(x + along + 3, y - 1, 1, 1);
+			if (side === "down") context.fillRect(x + along + 3, y + height, 1, 1);
+			if (side === "left") context.fillRect(x - 1, y + along + 2, 1, 1);
+			if (side === "right") context.fillRect(x + width, y + along + 2, 1, 1);
 		}
 		if (isHere) context.fillStyle = MAP.here;
-		context.fillRect(x, y, width, height);
+		let place = { x, y, width, height, left: x + whole.x, top: y + whole.y };
+		if (traced === null) context.fillRect(x, y, width, height);
+		else fillWithin(context, traced.floor, place);
 		context.fillStyle = walked ? "#c0bbe0" : "#5c567e";
 		if (isHere) context.fillStyle = "#fff6cc";
-		context.fillRect(x, y, width, 0.5);
+		if (traced === null) context.fillRect(x, y, width, 0.5);
+		else fillWithin(context, traced.lit, place);
 		if (hasGuardian(room)) {
 			context.fillStyle = MAP.edge;
 			context.fillRect(x + 1.5, y, 4, height);

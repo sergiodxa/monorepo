@@ -15,7 +15,7 @@ import type { Artwork } from "~/resources/art/artwork";
 import type { Placement } from "~/resources/art/layout";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
 
-import { doorShift, isLair, isShut, TILE } from "~/app/services/game/floor";
+import { doorOffset, isLair, isShut, TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { isBeaten } from "~/app/services/game/foes/state";
 import { lostIn } from "~/app/services/game/guildmates/lost";
@@ -192,11 +192,12 @@ export function drawWorldGround(
 	for (let tile of abyssDoorOf(game, room, world, time)) put(tile);
 	drawLairDoor(brush, scene, room, picture);
 	drawDetailGround(brush, scene, room, put);
-	for (let side of Object.keys(room.doors) as Side[]) for (let tile of layFrame(side)) put(tile);
+	for (let side of Object.keys(room.doors) as Side[])
+		for (let tile of layFrame(side, doorOffset(room, side))) put(tile);
 	let frame = doorFrame(room, time);
 	if (frame === null) return;
 	for (let side of Object.keys(room.doors) as Side[]) {
-		for (let tile of layDoor("door", side, frame, doorShift(room))) put(tile);
+		for (let tile of layDoor("door", side, frame, doorOffset(room, side))) put(tile);
 		if (world.kind !== "boss" || frame > 0) continue;
 		for (let tile of layDoor("seal", side, sealFrame(time))) put(tile);
 	}

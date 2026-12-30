@@ -12,6 +12,9 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { FloorMap, Mark } from "~/app/services/play/floor-map";
+import type { Stretch } from "~/app/services/play/silhouette";
+
+import { stretchesOf } from "~/app/services/play/silhouette";
 
 import { GameDialog } from "./game-dialog";
 import { markOf, ROOM_PAINT, RoomIcon, WAY_PAINT } from "./map-icons";
@@ -54,6 +57,11 @@ const NAMES = {
 	passage: "passage",
 } as const satisfies Record<Mark, string>;
 
+/** The path of some stretches one pixel tall. */
+function pathOf(stretches: ReadonlyArray<Stretch>): string {
+	return stretches.map(({ width, x, y }) => `M${x} ${y}h${width}v1h-${width}z`).join("");
+}
+
 namespace Drawn {
 	export interface Props {
 		map: FloorMap;
@@ -85,8 +93,18 @@ function Drawn(handle: Handle<Drawn.Props>) {
 					{map.ways.map(({ height, width, x, y }) => (
 						<rect key={`${x} ${y}`} x={x} y={y} width={width} height={height} fill={WAY_PAINT} />
 					))}
-					{map.rooms.map(({ height, id, state, width, x, y }) => {
+					{map.rooms.map(({ height, id, outline, state, width, x, y }) => {
 						let { fill, lit, shade } = ROOM_PAINT[state];
+						if (outline !== undefined) {
+							let { fill: floor, lit: upper, shade: lower } = stretchesOf(outline);
+							return (
+								<g key={id} transform={`translate(${x} ${y})`}>
+									<path d={pathOf(lower)} fill={shade} />
+									<path d={pathOf(upper)} fill={lit} />
+									<path d={pathOf(floor)} fill={fill} />
+								</g>
+							);
+						}
 						return (
 							<g key={id}>
 								<rect x={x} y={y} width={width} height={height} fill={shade} />

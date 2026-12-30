@@ -25,6 +25,7 @@ import { arrivalOn, bossRuleOf, connect, createFloor, endOf, roomsOn } from "./d
 import {
 	BESIDE,
 	CHEST_TILE,
+	doorAt,
 	isInSight,
 	isShut,
 	isSolid,
@@ -34,6 +35,7 @@ import {
 	TILE,
 } from "./geometry";
 import { newWorld, noteBoss, settleWorld, oldWorld } from "./memory";
+import { isPlain } from "./outlines";
 import {
 	CITY_ARRIVALS,
 	CITY_LAMPS,
@@ -106,18 +108,24 @@ function walkable(room: WorldRoom, from: Vector): Set<number> {
 	return reached;
 }
 
-/** The middle of the tile of each door that is just inside the room. */
-const DOORS: Readonly<Record<Side, Vector>> = {
-	up: { x: 9 * TILE + 8, y: 3 * TILE + 8 },
-	down: { x: 9 * TILE + 8, y: 10 * TILE + 8 },
-	left: { x: TILE + 8, y: 6 * TILE + 8 },
-	right: { x: 18 * TILE + 8, y: 6 * TILE + 8 },
+/** How far from the opening of each door the middle of a tile just inside its room is, in pixels. */
+const INSIDE: Readonly<Record<Side, Vector>> = {
+	up: { x: -8, y: TILE },
+	down: { x: -8, y: -TILE },
+	left: { x: TILE, y: -8 },
+	right: { x: -TILE, y: -8 },
 };
+
+/** The middle of the tile of a door that is just inside its room. */
+function insideDoor(room: WorldRoom, side: Side): Vector {
+	let { x, y } = doorAt(room, side);
+	return { x: x + INSIDE[side].x, y: y + INSIDE[side].y };
+}
 
 /** A point just inside one of the doors of a room, or beside its stairs when it has none. */
 function insideOf(room: WorldRoom): Vector {
 	let side = Object.keys(room.doors)[0] as Side | undefined;
-	if (side !== undefined) return DOORS[side];
+	if (side !== undefined) return insideDoor(room, side);
 	return room.world.kind === "city" ? CITY_ARRIVALS.trip : BESIDE.left;
 }
 
@@ -132,9 +140,9 @@ function cross(rooms: WorldRoom[]): boolean {
 		let reached = walkable(room, from);
 		if (id === goal.room) return reached.has(tileOf(goal));
 		for (let [side, next] of Object.entries(room.doors) as [Side, number][]) {
-			if (seen.has(next) || !reached.has(tileOf(DOORS[side]))) continue;
+			if (seen.has(next) || !reached.has(tileOf(insideDoor(room, side)))) continue;
 			seen.add(next);
-			queue.push({ id: next, from: DOORS[OPPOSITE[side]] });
+			queue.push({ id: next, from: insideDoor(rooms[next]!, OPPOSITE[side]) });
 		}
 	}
 	return false;
@@ -182,7 +190,7 @@ describe("crossing", () => {
 				let walked = walkable(room, insideOf(room));
 				for (let [side, next] of ways) {
 					let isBack = rooms[next]!.doors[OPPOSITE[side]] === id;
-					if (!isBack || !walked.has(tileOf(DOORS[side])))
+					if (!isBack || !walked.has(tileOf(insideDoor(room, side))))
 						broken.push(`${seed}/${floor}/${id} ${side}`);
 					reached.add(next);
 				}
@@ -376,10 +384,14 @@ describe("floors charted as caves", () => {
 		expect(kinds).toEqual(["merchant", "repairer", "banker", "carrier", "inn", "shrine"]);
 	});
 
-	test("the first floor below them has the rooms of a new playthrough", () => {
-		expect(build(4, 9, charted(8)).map(({ tiles }) => tiles)).toEqual(
-			build(4, 9).map(({ tiles }) => tiles),
+	test("the first floor below them has the rooms and the outlines of a new playthrough", () => {
+		let first = build(4, 9, charted(8));
+
+		expect(first.map(({ at, doors }) => ({ at, doors }))).toEqual(
+			build(4, 9).map(({ at, doors }) => ({ at, doors })),
 		);
+		expect(first.every((room) => isPlain(room))).toBe(false);
+		expect(build(4, 8, charted(8)).every((room) => isPlain(room))).toBe(true);
 	});
 });
 

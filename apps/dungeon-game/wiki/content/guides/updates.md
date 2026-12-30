@@ -115,10 +115,21 @@ Prices are the same.
 - A few neighbors miss things that ended up below: bells, plates and lamps. Bring back a whole set and it stays in sight in town. See [[Things for the town]].
 - Neighbors notice how you win against a boss or an enemy with a name: without a wound, by a hair, with help or very fast.
 ## 30 December 2026, refuges of their own
+## 30 December 2026, rooms of every shape
+
+**New**
+
+- Rooms have many shapes and sizes now: round, in a cross, long and narrow, bent, with niches, very small, or as large as four of the others. Each kind of place has the ones that suit it, and the map shows them. See [[Rooms and traps]].
 
 **Changed**
 
 - The [[Safe places|safe zones]] of each stratum have a plan of their own. The stairs, the passage and the doors are where they were.
+
+In a game you had already begun, the floors you had reached keep their rooms as you know them, and the new shapes start on the next floor down. The safe zones change in every game.
+
+**Fixed**
+
+- What an enemy leaves never lands inside a wall, where nobody could pick it up.
 
 ## 30 December 2026, rarer treasures
 

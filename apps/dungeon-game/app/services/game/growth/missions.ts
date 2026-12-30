@@ -358,13 +358,22 @@ const TILE_GAP = 1;
 /** The size of a tile, and the space between two foes that wait together, in pixels. */
 const GRID = { tile: 16, space: 40 } as const;
 
+/** The middle of a room, a little toward the viewer. */
+function middleOf({ tiles }: Room): Vector {
+	return { x: (tiles[0]!.length * GRID.tile) / 2, y: (tiles.length * GRID.tile) / 2 + 20 };
+}
+
 /**
- * Free spots around the middle of a room, the closest first, each with space around it. They are all on
- * ground to stand on, since whoever waits in deep water or lava could never leave it.
+ * Free spots around a point of a room, its middle at first, the closest first, each with space around it. They are
+ * all on ground to stand on, since whoever waits in deep water or lava could never leave it.
  */
-function spotsIn(room: Room, count: number, apart: number = GRID.space): Vector[] {
+function spotsIn(
+	room: Room,
+	count: number,
+	apart: number = GRID.space,
+	middle: Vector = middleOf(room),
+): Vector[] {
 	let { tiles } = room;
-	let middle = { x: (tiles[0]!.length * GRID.tile) / 2, y: (tiles.length * GRID.tile) / 2 + 20 };
 	let free = tiles.flatMap((row, y) =>
 		row.split("").flatMap((tile, x) => {
 			let isInside = x >= 3 && x < row.length - 3 && y >= 4 && y < tiles.length - 2;
@@ -382,6 +391,18 @@ function spotsIn(room: Room, count: number, apart: number = GRID.space): Vector[
 		}
 		if (taken.length === count || count === Infinity || space <= 0) return taken;
 	}
+}
+
+/**
+ * Spots for a group that waits close together. Where rock takes the middle of the room they gather beside the
+ * first of them, so one blow can still reach them all.
+ */
+function closeSpotsIn(room: Room, count: number, apart: number): Vector[] {
+	let spots = spotsIn(room, count, apart);
+	let widest = Math.max(
+		...spots.flatMap((a) => spots.map((b) => Math.hypot(a.x - b.x, a.y - b.y))),
+	);
+	return widest > apart * (count - 1) ? spotsIn(room, count, apart, spots[0]) : spots;
 }
 
 /** How far from the character a new wave comes in, in pixels. */
@@ -564,12 +585,13 @@ export function planMission(
 	if (kind === "field") return { kind, floor, stages: fieldIn(places[0]!, species) };
 	if (kind === "theft") return { kind, floor, stages: [guardedIn(places[0]!, species)] };
 	let folk = kind === "vigil" ? undeadOf(species) : species;
-	let apart = CROWDED[kind] ?? GRID.space;
+	let apart = CROWDED[kind];
 	let from = 0;
 	let stages = places.map((room): MissionStage => {
 		let tracks = kind === "prey" ? tracksBetween(rooms, from, room.id) : [];
 		from = room.id;
-		let spots = spotsIn(room, MISSION_FOES[kind], apart);
+		let count = MISSION_FOES[kind];
+		let spots = apart === undefined ? spotsIn(room, count) : closeSpotsIn(room, count, apart);
 		return { room: room.id, foes: foesAt(kind, spots, folk), tracks };
 	});
 	return { kind, floor, stages };

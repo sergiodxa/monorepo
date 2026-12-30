@@ -288,7 +288,8 @@ test.each([
 ])("a real fight on floor %d (%s) only makes heard what was ready", (floor, lair) => {
 	let game = gameBelow();
 	game.floor = floor;
-	game.rooms = createFloor(7, { cast: CAST, floor, world: newWorld({ run: "one", seed: 7 }) });
+	let world = { ...newWorld({ run: "one", seed: 7 }), squared: floor };
+	game.rooms = createFloor(7, { cast: CAST, floor, world });
 	let crowded = game.rooms.reduce((most, room) =>
 		room.foes.length > most.foes.length ? room : most,
 	);

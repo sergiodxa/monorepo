@@ -326,26 +326,29 @@ export const DOOR_PLACES = {
 	right: { column: 19, row: 6, columns: 1, rows: 2 },
 } as const;
 
+/** Where a door of a room of one screen is from its place. */
+const UNMOVED: Vector = { x: 0, y: 0 };
+
 /** Puts the posts of a doorway that is not in the far wall, whose own frame has them. */
-export function layFrame(side: keyof typeof DOOR_PLACES): Placement[] {
+export function layFrame(side: keyof typeof DOOR_PLACES, moved: Vector = UNMOVED): Placement[] {
 	if (side === "up") return [];
 	let { column, row } = DOOR_PLACES[side];
 	return [0, 3].map((end) => {
 		let [x, y] = side === "down" ? [end, 0] : [0, end];
 		return {
 			tile: `frame-${side}-${x}-${y}`,
-			x: (column + x - (side === "down" ? 1 : 0)) * UNITS,
-			y: (row + y - (side === "down" ? 0 : 1)) * UNITS,
+			x: (column + x - (side === "down" ? 1 : 0)) * UNITS + moved.x,
+			y: (row + y - (side === "down" ? 0 : 1)) * UNITS + moved.y,
 		};
 	});
 }
 
-/** Puts a door, or the seal over it, in a wall of a room of the dungeon, some pixels across from its usual place. */
+/** Puts a door, or the seal over it, in a wall of a room of the dungeon, some pixels away from where one of a single screen has it. */
 export function layDoor(
 	kind: "door" | "seal",
 	side: keyof typeof DOOR_PLACES,
 	frame: number,
-	shift = 0,
+	moved: Vector = UNMOVED,
 ): Placement[] {
 	let { column, columns, row, rows } = DOOR_PLACES[side];
 	let places: Vector[] = Array.from({ length: columns * rows }, (_, index) => ({
@@ -354,7 +357,7 @@ export function layDoor(
 	}));
 	return places.map(({ x, y }) => ({
 		tile: `${kind}-${side}-${frame}-${x}-${y}`,
-		x: (column + x) * UNITS + shift,
-		y: (row + y) * UNITS,
+		x: (column + x) * UNITS + moved.x,
+		y: (row + y) * UNITS + moved.y,
 	}));
 }
