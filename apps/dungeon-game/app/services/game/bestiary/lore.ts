@@ -100,7 +100,7 @@ export function natureKnown(
 		let isFound = findings.some((one) => one.species === species && one.damage === damage);
 		let championsFrom = shownFrom(species, champion, damage);
 		let isShown = championsFrom <= deepestOf(page);
-		let isSeen = isFound || (isShown && study >= at);
+		let isSeen = bestiary.isWhole || isFound || (isShown && study >= at);
 		let word = isSeen
 			? undefined
 			: bestiary.told.find(
@@ -145,17 +145,24 @@ export function insightOn(
 	species: FoeSpecies,
 	floor: number,
 ): number {
+	if (progress.bestiary.isWhole) return rarityOf(species) === "common" ? BESTIARY.spots.harm : 1;
 	let here = spotsOf(progress, species).find(({ floors }) => floors.from === depthOf(floor));
 	return here?.isKnown === true ? BESTIARY.spots.harm : 1;
 }
 
-/** Whether a kind of foe shows something else deeper than it was met. */
-export function hasMore({ bestiary }: Pick<Progress, "bestiary">, species: FoeSpecies): boolean {
-	let deepest = deepestOf(pageOf(bestiary, species));
+/** Whether a kind of foe shows something else deeper than it was met, which the character does not know yet. */
+export function hasMore(
+	progress: Pick<Progress, "bestiary" | "findings">,
+	species: FoeSpecies,
+): boolean {
+	if (progress.bestiary.isWhole) return false;
+	let deepest = deepestOf(pageOf(progress.bestiary, species));
 	let tier = { common: "champion", lone: "champion", boss: "boss" } as const;
 	let here = shownOn(species, tier[rarityOf(species)], deepest);
 	let { immune, resists } = NATURES[species];
-	return here.resists.length < resists.length || (here.immune ?? undefined) !== immune;
+	let isDeeper = here.resists.length < resists.length || (here.immune ?? undefined) !== immune;
+	let known = natureKnown(progress, species).filter(({ isKnown }) => isKnown);
+	return isDeeper && known.length < 1 + resists.length + (immune === undefined ? 0 : 1);
 }
 
 /** The floors of a playthrough each kind of foe can be found on, until it reaches a new one. */

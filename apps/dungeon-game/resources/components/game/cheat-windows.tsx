@@ -11,9 +11,11 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Refusal } from "~/app/services/game/cheats/cheats";
 import type { Progress } from "~/app/services/game/types";
 
-import { PURSES } from "~/app/services/game/cheats/balance";
+import { GEM_BAGS, PURSES } from "~/app/services/game/cheats/balance";
+import { gemsIn } from "~/app/services/game/gems";
 import { levelOf } from "~/app/services/game/growth/layers";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
@@ -154,14 +156,16 @@ namespace PurseWindow {
 	export interface Props {
 		id: string;
 		t: I18n["t"];
-		progress: Pick<Progress, "coins" | "crystals">;
+		progress: Pick<Progress, "bag" | "coins" | "crystals">;
+		/** Why gems cannot be given now, or null when they can. */
+		refusal: Refusal | null;
 	}
 }
 
-/** Gives coins and crystals, saying how many there are, and stays open to give more. */
+/** Gives coins, crystals and gems, saying how many there are, and stays open to give more. */
 export function PurseWindow(handle: Handle<PurseWindow.Props>) {
 	return () => {
-		let { id, progress, t } = handle.props;
+		let { id, progress, refusal, t } = handle.props;
 		return (
 			<Window id={id} title={t("cheats.purse.title")} back={t("cheats.back")} width={190}>
 				{(["coins", "crystals"] as const).map((of) => (
@@ -180,6 +184,22 @@ export function PurseWindow(handle: Handle<PurseWindow.Props>) {
 						</Steps>
 					</div>
 				))}
+				<Value>{t("cheats.purse.gems", { count: gemsIn(progress) })}</Value>
+				{refusal === null ? (
+					<Steps>
+						{GEM_BAGS.map((count) => (
+							<Step
+								key={count}
+								intent={`cheat-gems-${count}`}
+								label={t("cheats.purse.more.gems", { count })}
+							>
+								{signed(count)}
+							</Step>
+						))}
+					</Steps>
+				) : (
+					<p mix={css({ margin: `0 ${px(4)}` })}>{t(`cheats.${refusal}`)}</p>
+				)}
 			</Window>
 		);
 	};

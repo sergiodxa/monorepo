@@ -22,7 +22,8 @@ export default {
 	},
 	hardcore:
 		"Este personaje tiene una sola vida y se gana todo con ella. Acá solo podés cambiar cómo se ve el juego.",
-	errand: "Para ir a un piso, cambiar de dios o crear equipo, primero registrate en el Gremio.",
+	errand:
+		"Para ir a un piso, cambiar de dios, crear equipo o tener gemas, primero registrate en el Gremio.",
 	fallen: "Esperá a que tu personaje esté de nuevo en pie.",
 	full: "Tu mochila está llena. Primero hacé lugar.",
 	had: "Ya lo tenés, y hay uno solo.",
@@ -40,11 +41,17 @@ export default {
 	},
 	heads: "Cabezas gigantes",
 	greens: "Colores de Game Boy",
+	bestiary: "Bestiario completo",
 	purse: {
-		title: "Monedas y cristales",
+		title: "Monedas y gemas",
 		coins: "Monedas: {$count}",
 		crystals: "Cristales: {$count}",
-		more: { coins: "{$count} monedas más", crystals: "{$count} cristales más" },
+		gems: "Gemas: {$count}",
+		more: {
+			coins: "{$count} monedas más",
+			crystals: "{$count} cristales más",
+			gems: "Gemas de más: {$count}",
+		},
 		thousands: "+{$count}k",
 	},
 	floor: {

@@ -14,13 +14,15 @@ import type { SpellId } from "../magic/spells";
 import type { Attribute } from "../progress";
 import type { Equipment, Foe, GodId } from "../types";
 
+import { fillBestiary } from "../bestiary/whole";
 import { isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
 import { isLone } from "../foes/guardian";
 import { isRenowned } from "../foes/state";
 import { askingOf, choosingOf } from "../growth/prayer";
 import { rise } from "../growth/rise";
-import { putItem, roomIn } from "../inventory";
+import { hasRoomFor, putItem, roomIn } from "../inventory";
+import { createGems } from "../items";
 import { noteSpell } from "../library";
 import { findMythic } from "../loot";
 import { swapSpells } from "../magic/progress";
@@ -30,7 +32,7 @@ import { ATTRIBUTES, MAX_SCORE } from "../progress";
 import { DEPTHS } from "../world/balance";
 import { beatGuardian, isDoorOpen } from "../world/story";
 
-import type { PURSES } from "./balance";
+import type { GEM_BAGS, PURSES } from "./balance";
 import type { NamedRequest } from "./forge";
 import type { LastingCheat } from "./state";
 
@@ -43,6 +45,8 @@ export type Cheat =
 	| { kind: "floor"; floor: number }
 	/** Gives one of the purses, of coins or of crystals. */
 	| { kind: "purse"; of: "coins" | "crystals"; amount: (typeof PURSES)[number] }
+	/** Puts some gems in the bag, with the ones already there. */
+	| { kind: "gems"; count: (typeof GEM_BAGS)[number] }
 	/** Raises an attribute of the current level by a letter. */
 	| { kind: "attribute"; attribute: Attribute }
 	/** Every attribute at once, by a letter or up to the last one. */
@@ -56,6 +60,8 @@ export type Cheat =
 	| { kind: "craft"; request: CommissionRequest }
 	/** Puts in the bag a piece with a name. */
 	| { kind: "named"; request: NamedRequest }
+	/** Fills in the whole bestiary. */
+	| { kind: "bestiary" }
 	/** Turns one that lasts on or off. */
 	| { kind: "lasting"; cheat: LastingCheat; isOn: boolean };
 
@@ -67,7 +73,13 @@ export type Cheat =
 export type Refusal = "hardcore" | "errand" | "fallen" | "full" | "had";
 
 /** The kinds of cheat that wait until the Guild has registered the character, who gets their bag there. */
-const WAITING: ReadonlySet<Cheat["kind"]> = new Set(["floor", "god", "craft", "named"] as const);
+const WAITING: ReadonlySet<Cheat["kind"]> = new Set([
+	"floor",
+	"god",
+	"craft",
+	"named",
+	"gems",
+] as const);
 
 /** Why a kind of cheat cannot be used now, or null when it can. */
 export function refusalOf(game: Game, kind: Cheat["kind"]): Refusal | null {
@@ -79,7 +91,9 @@ export function refusalOf(game: Game, kind: Cheat["kind"]): Refusal | null {
 /** Why one cheat, with all it asks for, cannot be used now, or null when it can. */
 export function objectionTo(game: Game, cheat: Cheat): Refusal | null {
 	let refusal = refusalOf(game, cheat.kind);
-	if (refusal !== null || (cheat.kind !== "craft" && cheat.kind !== "named")) return refusal;
+	if (refusal !== null) return refusal;
+	if (cheat.kind === "gems") return hasRoomFor(game.progress, "bag", createGems()) ? null : "full";
+	if (cheat.kind !== "craft" && cheat.kind !== "named") return null;
 	if (cheat.kind === "named" && isHad(game, cheat.request.unique)) return "had";
 	return roomIn(game.progress, "bag") === 0 ? "full" : null;
 }
@@ -104,6 +118,9 @@ function apply(game: Game, cheat: Cheat): void {
 		case "purse":
 			progress[cheat.of] += cheat.amount;
 			break;
+		case "gems":
+			putItem(progress, "bag", createGems(cheat.count));
+			break;
 		case "attribute":
 			raise(game, cheat.attribute, LETTER);
 			break;
@@ -126,6 +143,9 @@ function apply(game: Game, cheat: Cheat): void {
 			break;
 		case "named":
 			pack(game, namedFor(game, cheat.request));
+			break;
+		case "bestiary":
+			fillBestiary(game.seed, progress);
 			break;
 		case "lasting":
 			progress.cheats = { ...progress.cheats, [cheat.cheat]: cheat.isOn };

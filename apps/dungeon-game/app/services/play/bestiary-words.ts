@@ -16,7 +16,7 @@ import type { StratumId } from "~/app/services/game/world/types";
 
 import { BESTIARY } from "~/app/services/game/bestiary/balance";
 import { KINDRED, kindredOf, kindredWith } from "~/app/services/game/bestiary/families";
-import { hasMore, homeOf, natureKnown, spotsOf } from "~/app/services/game/bestiary/lore";
+import { hasMore, homeOf, natureKnown, rarityOf, spotsOf } from "~/app/services/game/bestiary/lore";
 import { winsOf } from "~/app/services/game/bestiary/notes";
 import { pageOf } from "~/app/services/game/bestiary/state";
 import { wandererTold } from "~/app/services/game/economy/weekly";
@@ -68,6 +68,7 @@ export function knownOf({ bestiary, economy }: Progress, species: FoeSpecies): K
 
 /** How far it is known where to hit a kind, for its place in the list. */
 function spotsKnown(progress: Progress, species: FoeSpecies): BestiaryEntry["spots"] {
+	if (progress.bestiary.isWhole && rarityOf(species) === "common") return "all";
 	let spots = spotsOf(progress, species);
 	if (!spots.some(({ isKnown }) => isKnown)) return "none";
 	return spots.every(({ isKnown }) => isKnown) ? "all" : "some";
@@ -114,7 +115,8 @@ export function bestiaryGroups(t: I18n["t"], seed: number, progress: Progress): 
 	let isAlone = (species: FoeSpecies) => isHomeless(species) || species === "forerunner";
 	let places = strataOf(seed, progress.world).map((id): BestiaryGroup => {
 		let own = listed.filter((one) => !isAlone(one) && statsOf(one).stratum === id);
-		let name = seen.has(id) ? t(`story.strata.${id}.name`) : t("bestiary.groups.unknown");
+		let isKnown = seen.has(id) || own.every((one) => pageOf(progress.bestiary, one) !== null);
+		let name = isKnown ? t(`story.strata.${id}.name`) : t("bestiary.groups.unknown");
 		return {
 			id,
 			name,
@@ -262,6 +264,10 @@ function rumorLines(t: I18n["t"], { bestiary }: Progress, species: FoeSpecies): 
 
 /** Where it is known how to hit a kind, and how far it is from it elsewhere. */
 function spotsLines(t: I18n["t"], progress: Progress, species: FoeSpecies): SpotsLine[] {
+	if (progress.bestiary.isWhole) {
+		let isCommon = rarityOf(species) === "common";
+		return isCommon ? [{ text: t("bestiary.page.spotsAll"), isKnown: true }] : [];
+	}
 	return spotsOf(progress, species).map(({ falls, floors, isKnown }) => ({
 		text: isKnown
 			? t("bestiary.page.spots", { ...floors })

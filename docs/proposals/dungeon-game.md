@@ -2449,13 +2449,17 @@ mythic.
 - A sequence on the title screen unlocks a menu of cheats, from then on in the pause menu: up, up, down,
   down, left, right, left, right, B, A. A gamepad ends it with its right and lower buttons, and a touch
   screen takes swipes and two taps.
-- Going to any floor, coins and crystals, attributes and level, changing god, learning any spell, making equipment, endless
+- Going to any floor, coins, crystals and gems, filling in the bestiary, attributes and level, changing god, learning any spell, making equipment, endless
   life, endless stamina, endless mana and only rare foes mark the playthrough for good. Hardcore does not allow them.
 - The menu goes in groups, by what each cheat changes: character, magic, equipment, dungeon and looks. A new
   cheat goes in the group it belongs to, never at the end of a list.
 - Learning a spell is the library with every book in it, whatever the god or the level, with no price and no wait.
 - Coins and crystals come by the thousand, the ten thousand or the hundred thousand, in a window that says how
   many there are and stays open to give more.
+- Gems come by one, ten or a hundred in that same window, and go to the bag.
+- Filling in the bestiary writes every kind with all it is and where to hit it, on every floor, with no limit.
+  A kind added to the game later, like Tiamat, joins by itself. The dungeon has no end, so the veterans go 75
+  floors below the deepest one reached. Rivals come and go, so they stay out. It opens the bestiary to be read.
 - A window that teaches a spell or makes a piece starts on what it is for.
 - Equipment is made to measure, through what artisans use, or with a name, through what the dungeon uses, so
   the game itself could have made any of it. The lists come from the data: a new piece, kind or rarity shows

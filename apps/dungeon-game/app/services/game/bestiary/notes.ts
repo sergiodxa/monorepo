@@ -80,7 +80,7 @@ function namedFoe(
 function learnSpots(game: Game, foe: Foe, page: BestiaryPage): void {
 	let { species } = foe;
 	let { before, now } = addFalls(page, game.floor, foe.strong ? BESTIARY.champion : 1);
-	if (rarityOf(species) !== "common") return;
+	if (rarityOf(species) !== "common" || game.progress.bestiary.isWhole) return;
 	let { falls } = BESTIARY.spots;
 	if (before >= falls || now < falls) return;
 	let floors = spotsOf(game.progress, species).find(

@@ -7,6 +7,16 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 29 December 2026, the last one of the day
+
+**New**
+
+- Two [[Cheats|cheats]] more. One fills in the whole [[Bestiary|bestiary]], with the [[Veterans]] of each floor. The other gives [[Gems|gems]], in the same window as the coins.
+
+**Fixed**
+
+- With a keyboard or a gamepad in use, the first touch on a menu presses the button under your finger. It could press another one, since the menu grew at that moment.
+
 ## 29 December 2026, close to midnight
 
 **Changed**

@@ -10,8 +10,8 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
-import { PURSES } from "~/app/services/game/cheats/balance";
-import { refusalOf } from "~/app/services/game/cheats/cheats";
+import { GEM_BAGS, PURSES } from "~/app/services/game/cheats/balance";
+import { objectionTo, refusalOf } from "~/app/services/game/cheats/cheats";
 import { LASTING } from "~/app/services/game/cheats/state";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
@@ -61,7 +61,12 @@ export function CheatsView(handle: Handle<ScreenProps>) {
 					floor={desk.floor}
 					place={placeText(t, stratumOf(engine.seed, desk.floor, progress.world))}
 				/>
-				<PurseWindow id={CHEAT_WINDOWS.purse} t={t} progress={progress} />
+				<PurseWindow
+					id={CHEAT_WINDOWS.purse}
+					t={t}
+					progress={progress}
+					refusal={objectionTo(engine, { kind: "gems", count: 1 })}
+				/>
 				<GrowthWindow id={CHEAT_WINDOWS.growth} t={t} progress={progress} />
 				<GodWindow id={CHEAT_WINDOWS.god} t={t} god={progress.god} />
 			</>
@@ -87,6 +92,11 @@ const ANSWERS: ReadonlyArray<readonly [string, Answer]> = [
 		[`cheat-coins-${amount}`, uses(() => ({ kind: "purse", of: "coins", amount }))],
 		[`cheat-crystals-${amount}`, uses(() => ({ kind: "purse", of: "crystals", amount }))],
 	]),
+	...GEM_BAGS.map((count): [string, Answer] => [
+		`cheat-gems-${count}`,
+		uses(() => ({ kind: "gems", count })),
+	]),
+	["cheat-bestiary", uses(() => ({ kind: "bestiary" }))],
 	["cheat-floor", uses(({ desk }) => ({ kind: "floor", floor: desk.floor }))],
 	["cheat-attributes-next", uses(() => ({ kind: "attributes", to: "next" }))],
 	["cheat-attributes-top", uses(() => ({ kind: "attributes", to: "top" }))],

@@ -18,11 +18,9 @@ import {
 	namedEntries,
 } from "~/app/services/play/bestiary-words";
 import { speciesOf } from "~/app/services/play/field-guide";
+import { BESTIARY_ID } from "~/app/services/play/screen";
 
 import { BestiaryMenu, KindWindow } from "../bestiary-menu";
-
-/** The dialog of the bestiary. */
-const BESTIARY_ID = "bestiary";
 
 /** The window with the page of one kind. */
 const KIND_ID = "bestiary-kind";

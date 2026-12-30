@@ -15,10 +15,12 @@ import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
+import type { Progress } from "~/app/services/game/types";
 import type { Play } from "~/app/services/play/play";
 
 import { noCheats } from "~/app/services/game/cheats/state";
 import { newProgress } from "~/app/services/game/engine";
+import { createGems } from "~/app/services/game/items";
 import { noMagic } from "~/app/services/game/magic/progress";
 import { SPELL_ELEMENTS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { CheatForge, FORGE_PARTS } from "~/app/services/play/cheat-forge";
@@ -191,11 +193,15 @@ describe.each(CHEAT_PAGES)("the cheats on %s", (_, width, height, isTouch) => {
 		}
 	});
 
-	test.each(["en", "es"] as const)("the coins and crystals fit in %s", async (locale) => {
+	test.each(["en", "es"] as const)("the coins, crystals and gems fit in %s", async (locale) => {
 		await page.viewport(width, height);
-		let progress = { coins: 123_456_789, crystals: 123_456_789 };
-		let purse = <PurseWindow id="purse" t={translatorFor(locale)} progress={progress} />;
-		expect(await mount(purse, isTouch)).toEqual({ down: 0, aside: 0 });
+		let bag: Progress["bag"] = { size: "basic", items: [createGems(12_345)] };
+		let progress = { bag, coins: 123_456_789, crystals: 123_456_789 };
+		for (let refusal of ["full", "errand", null] as const) {
+			let t = translatorFor(locale);
+			let purse = <PurseWindow id="purse" t={t} progress={progress} refusal={refusal} />;
+			expect(await mount(purse, isTouch)).toEqual({ down: 0, aside: 0 });
+		}
 		for (let button of document.querySelectorAll('#purse button[name="intent"]')) {
 			expect(button.scrollWidth, button.textContent).toBeLessThanOrEqual(button.clientWidth);
 		}

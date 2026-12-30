@@ -7,6 +7,16 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 29 de diciembre de 2026, la última del día
+
+**Nuevo**
+
+- Dos [[Trucos|trucos]] más. Uno completa todo el [[Bestiario|bestiario]], con los [[Veteranos]] de cada piso. El otro te da [[Gemas|gemas]], en la misma ventana que las monedas.
+
+**Arreglado**
+
+- Si venías con teclado o mando, el primer toque en un menú aprieta el botón que tocaste. Antes podía apretar otro, porque el menú crecía justo en ese momento.
+
 ## 29 de diciembre de 2026, cerca de la medianoche
 
 **Cambios**

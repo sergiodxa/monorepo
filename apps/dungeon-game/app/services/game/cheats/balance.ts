@@ -11,6 +11,9 @@ export const DEEPEST = 999;
 /** What a purse can hold, in coins or in the value of the crystals. */
 export const PURSES = [1000, 10_000, 100_000] as const;
 
+/** How many gems come at once: enough for one step, for a piece, or for everything worn. */
+export const GEM_BAGS = [1, 10, 100] as const;
+
 /** What an attribute rises by, in points of its layer: one letter. */
 export const LETTER = 100;
 

@@ -314,7 +314,7 @@ describe("saves", () => {
 		let progress = await read(BEFORE_STYLES);
 		let { pages, ...rest } = progress.bestiary;
 		expect(progress.deepest).toBeGreaterThan(1);
-		expect(rest).toEqual({ asked: [], fallen: [], wins: [], told: [] });
+		expect(rest).toEqual({ asked: [], fallen: [], wins: [], told: [], isWhole: false });
 		expect(pages.map(({ species }) => species)).toContain("skeleton");
 		for (let { beaten, champions, met, species } of pages) {
 			expect({ beaten, champions, met }).toEqual({

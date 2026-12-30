@@ -11,17 +11,26 @@ import { describe, expect, test } from "vitest";
 
 import { goHome, growthAt, readyProgress, startGame } from "~/app/test/game";
 
+import type { CommissionRequest } from "../economy/state";
 import type { Game } from "../engine";
 import type { GodId } from "../types";
 
+import { BESTIARY } from "../bestiary/balance";
+import { hasMore, insightOn, natureKnown } from "../bestiary/lore";
+import { noteBeaten } from "../bestiary/notes";
+import { meetSpecies, pageOf } from "../bestiary/state";
 import { FACINGS } from "../combat";
 import { newProgress, NO_CONTROLS } from "../engine";
 import { isBoss } from "../foes/bosses";
+import { createFoe } from "../foes/create";
+import { gemsIn } from "../gems";
 import { levelOf } from "../growth/layers";
+import { roomIn } from "../inventory";
 import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
 import { strikeHero } from "../strikes";
-import { GODS } from "../types";
+import { GODS, SPECIES } from "../types";
+import { veteranOn } from "../veterans/veterans";
 import { newWorld } from "../world/memory";
 import { isDoorOpen } from "../world/story";
 
@@ -30,6 +39,15 @@ import type { Cheat } from "./cheats";
 import { DEEPEST, PURSES } from "./balance";
 import { refusalOf } from "./cheats";
 import { noCheats } from "./state";
+
+/** A shield made to measure. */
+const SHIELD: CommissionRequest = {
+	piece: { type: "shield" },
+	material: "steel",
+	level: 9,
+	properties: 2,
+	chosen: [],
+};
 
 /** One of each kind, for what holds for all of them. */
 const EVERY: ReadonlyArray<Cheat> = [
@@ -41,16 +59,9 @@ const EVERY: ReadonlyArray<Cheat> = [
 	{ kind: "god", god: "athena" },
 	{ kind: "spell", spell: "storm", slot: 0, level: 4 },
 	{ kind: "lasting", cheat: "life", isOn: true },
-	{
-		kind: "craft",
-		request: {
-			piece: { type: "shield" },
-			material: "steel",
-			level: 9,
-			properties: 2,
-			chosen: [],
-		},
-	},
+	{ kind: "gems", count: 10 },
+	{ kind: "bestiary" },
+	{ kind: "craft", request: SHIELD },
 	{ kind: "named", request: { unique: "gram", level: 9, material: null } },
 ];
 
@@ -126,7 +137,7 @@ describe("who cannot use them", () => {
 		expect(game.place).toBe("home");
 	});
 
-	test("floors, gods and equipment wait until a new character is registered", () => {
+	test("floors, gods, gems and equipment wait until a new character is registered", () => {
 		let game = startGame(5, newProgress());
 		expect(EVERY.map(({ kind }) => refusalOf(game, kind))).toEqual([
 			"errand",
@@ -136,6 +147,8 @@ describe("who cannot use them", () => {
 			null,
 			"errand",
 			null,
+			null,
+			"errand",
 			null,
 			"errand",
 			"errand",
@@ -413,5 +426,86 @@ describe("the ones that last", () => {
 		let game = play();
 		game.cheat({ kind: "lasting", cheat: "life", isOn: true });
 		expect((await keep(game)).cheats).toEqual({ ...noCheats(), used: true, life: true });
+	});
+});
+
+describe("the whole bestiary", () => {
+	test("every kind is met with all it is, and none counts as beaten", () => {
+		let game = play();
+		expect(game.cheat({ kind: "bestiary" })).toBeNull();
+		let { bestiary } = game.progress;
+		expect(bestiary.pages.map(({ species }) => species).sort()).toEqual([...SPECIES].sort());
+		for (let species of SPECIES) {
+			expect(natureKnown(game.progress, species).every(({ isKnown }) => isKnown)).toBe(true);
+			expect(hasMore(game.progress, species)).toBe(false);
+			expect(pageOf(bestiary, species)!.beaten).toBe(0);
+		}
+		for (let floor of [1, 76, DEEPEST]) {
+			expect(insightOn(game.progress, "slime", floor)).toBeGreaterThan(1);
+		}
+	});
+
+	test("the veterans are named far into the Abyss, but the ones that already fell", () => {
+		let game = play();
+		game.cheat({ kind: "bestiary" });
+		let { seen } = game.progress.veterans;
+		expect(seen.at(-1)).toBeGreaterThan(140);
+		for (let floor of seen) expect(veteranOn(5, game.progress, floor)).not.toBeNull();
+
+		let later = play({ veterans: { seen: [], gone: [seen[0]!] } });
+		later.cheat({ kind: "bestiary" });
+		expect(later.progress.veterans.seen).toEqual(seen.slice(1));
+	});
+
+	test("it keeps what was already written, can be used again, and the save reads it back", async () => {
+		let game = play();
+		meetSpecies(game.progress.bestiary, "slime", 3).beaten = 80;
+		game.cheat({ kind: "bestiary" });
+		let once = structuredClone(game.progress);
+		game.cheat({ kind: "bestiary" });
+		expect(game.progress).toEqual(once);
+		let page = pageOf(once.bestiary, "slime")!;
+		expect(page).toMatchObject({ beaten: 80, met: [{ from: 3, to: 3 }] });
+		expect((await keep(game)).bestiary).toEqual(once.bestiary);
+	});
+
+	test("a creature the game gains later joins when the playthrough is read again", async () => {
+		let game = play();
+		game.cheat({ kind: "bestiary" });
+		let { bestiary } = game.progress;
+		bestiary.pages = bestiary.pages.filter(({ species }) => species !== "slime");
+		expect(pageOf((await keep(game)).bestiary, "slime")).not.toBeNull();
+	});
+
+	test("a fight that would teach where to hit a creature goes on as any other", () => {
+		let game = play();
+		game.cheat({ kind: "bestiary" });
+		let page = pageOf(game.progress.bestiary, "slime")!;
+		page.depths = [{ from: 1, falls: BESTIARY.spots.falls - 1 }];
+		game.cheat({ kind: "floor", floor: 1 });
+		noteBeaten(game, createFoe(900, "slime", { x: 80, y: 80 }, { floor: 1 }));
+		expect(page.beaten).toBe(1);
+	});
+});
+
+describe("gems", () => {
+	test("they go to the bag, with the ones already there", () => {
+		let game = play();
+		game.cheat({ kind: "gems", count: 1 });
+		game.cheat({ kind: "gems", count: 100 });
+		expect(gemsIn(game.progress)).toBe(101);
+		expect(game.progress.bag.items.filter(({ type }) => type === "gem")).toHaveLength(1);
+	});
+
+	test("a full bag only takes them when it already has some", () => {
+		let game = play();
+		while (roomIn(game.progress, "bag") > 0) {
+			game.cheat({ kind: "craft", request: SHIELD });
+		}
+		expect(game.cheat({ kind: "gems", count: 10 })).toBe("full");
+		game.progress.bag.items.pop();
+		expect(game.cheat({ kind: "gems", count: 10 })).toBeNull();
+		expect(game.cheat({ kind: "gems", count: 10 })).toBeNull();
+		expect(gemsIn(game.progress)).toBe(20);
 	});
 });

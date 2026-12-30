@@ -9,6 +9,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { Game } from "~/app/services/game/engine";
 import { newProgress } from "~/app/services/game/start";
+import { SPECIES } from "~/app/services/game/types";
+import { readyProgress, startGame } from "~/app/test/game";
 
 import type { MusicPlayer } from "./music-player";
 import type { Play } from "./play";
@@ -18,6 +20,7 @@ import { CHEAT_CODE, GAUGE_CODE } from "./cheat-code";
 import { CheatDesk } from "./cheat-desk";
 import { PAD } from "./input";
 import { OPTIONS_KEY } from "./options";
+import { BESTIARY_ID } from "./screen";
 import { Settings } from "./settings";
 
 /** What the browser keeps. */
@@ -84,4 +87,23 @@ test("a gamepad and a finger show it too", () => {
 
 	for (let press of [...GAUGE_CODE.slice(0, 8), "touch", "touch"] as const) desk.hear(press);
 	expect(settings.gauge).toBeNull();
+});
+
+test("a full bestiary opens to be read, and the playthrough is kept", () => {
+	let progress = readyProgress();
+	progress.cheats.used = true;
+	let game = startGame(7, progress);
+	let open = vi.fn();
+	let save = vi.fn();
+	let play = {
+		engine: game,
+		playthrough: { save },
+		screens: { open },
+		sounds: { play: vi.fn() },
+		update: vi.fn(),
+	};
+	new CheatDesk(play as unknown as Play).use({ kind: "bestiary" });
+	expect(open).toHaveBeenCalledWith(BESTIARY_ID);
+	expect(save).toHaveBeenCalled();
+	expect(game.progress.bestiary.pages).toHaveLength(SPECIES.length);
 });

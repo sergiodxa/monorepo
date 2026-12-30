@@ -17,6 +17,9 @@ import type { TouchTarget } from "./touch";
 /** The first screen, which waits with the playthrough behind it. */
 export const TITLE_ID = "title-screen";
 
+/** The dialog of the bestiary. */
+export const BESTIARY_ID = "bestiary";
+
 /** The screen that stops the game, which also opens when the player goes to another window. */
 export const PAUSE_ID = "pause-menu";
 

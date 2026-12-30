@@ -23,7 +23,7 @@ export default {
 	hardcore:
 		"This character has only one life, and earns everything with it. Here you can only change how the game looks.",
 	errand:
-		"Going to a floor, changing god and making equipment wait until you register at the Guild.",
+		"Going to a floor, changing god, making equipment and having gems wait until you register at the Guild.",
 	fallen: "Wait until your character is back on their feet.",
 	full: "Your bag is full. Make room in it first.",
 	had: "You already have it, and there is only one.",
@@ -41,11 +41,17 @@ export default {
 	},
 	heads: "Giant heads",
 	greens: "Game Boy colors",
+	bestiary: "Whole bestiary",
 	purse: {
-		title: "Coins and crystals",
+		title: "Coins and gems",
 		coins: "Coins: {$count}",
 		crystals: "Crystals: {$count}",
-		more: { coins: "{$count} more coins", crystals: "{$count} more crystals" },
+		gems: "Gems: {$count}",
+		more: {
+			coins: "{$count} more coins",
+			crystals: "{$count} more crystals",
+			gems: "More gems: {$count}",
+		},
 		thousands: "+{$count}k",
 	},
 	floor: {

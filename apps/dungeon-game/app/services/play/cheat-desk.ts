@@ -19,7 +19,7 @@ import { CheatCode, GAUGE_CODE } from "./cheat-code";
 import { CheatForge } from "./cheat-forge";
 import { CHEAT_WINDOWS, CHEATS_ID, MARK_ID } from "./cheat-ids";
 import { CheatShelf } from "./cheat-shelf";
-import { FEAT_ID, PAUSE_ID, SKILL_ID } from "./screen";
+import { BESTIARY_ID, FEAT_ID, PAUSE_ID, SKILL_ID } from "./screen";
 
 /** The cheats of one page. */
 export class CheatDesk {
@@ -120,7 +120,7 @@ export class CheatDesk {
 
 	/**
 	 * Uses a cheat. Going to a floor and meeting another god go back to the game, a new level opens the
-	 * choice of its skill, and the playthrough is kept at once anywhere it can be kept.
+	 * choice of its skill, a full bestiary opens to be read, and the playthrough is kept at once anywhere it can be kept.
 	 */
 	#apply(cheat: Cheat): void {
 		let { engine, playthrough, screens, sounds } = this.#play;
@@ -133,6 +133,7 @@ export class CheatDesk {
 		}
 		if (cheat.kind === "level" && engine.prayer !== null) {
 			void screens.open(engine.prayer.step === "feat" ? FEAT_ID : SKILL_ID);
-		} else void this.#play.update();
+		} else if (cheat.kind === "bestiary") void screens.open(BESTIARY_ID);
+		else void this.#play.update();
 	}
 }

@@ -21,6 +21,7 @@ import { BELT_ITEMS } from "./belt";
 import { stillTrue } from "./bestiary/hearsay";
 import { bestiaryFrom } from "./bestiary/older";
 import { BESTIARY_SCHEMA } from "./bestiary/state";
+import { fillBestiary } from "./bestiary/whole";
 import { CHEATS_SCHEMA, noCheats } from "./cheats/state";
 import { COMPANY_SCHEMA, noCompany } from "./companions/state";
 import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
@@ -317,6 +318,7 @@ const SAVE = s
 	.transform(({ progress: { bestiary: kept, ...progress }, ...save }) => {
 		let bestiary = kept ?? bestiaryFrom(save.seed, progress);
 		bestiary.told = stillTrue(bestiary.told);
+		if (bestiary.isWhole) fillBestiary(save.seed, { ...progress, bestiary });
 		return { ...save, progress: { ...progress, bestiary } };
 	});
 

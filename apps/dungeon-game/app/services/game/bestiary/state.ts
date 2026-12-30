@@ -110,6 +110,8 @@ export interface Bestiary {
 	wins: { who: string; times: number }[];
 	/** What the people of the town told, in the order they did. */
 	told: Telling[];
+	/** Whether a cheat filled it in: all of it is known, on every floor. */
+	isWhole: boolean;
 }
 
 /** The first floor of the stratum a floor is in, which names its depth. */
@@ -196,11 +198,12 @@ export const BESTIARY_SCHEMA = s.object({
 	),
 	wins: s.array(s.object({ who: s.string(), times: WHOLE })),
 	told: s.defaulted(s.array(TELLING), []),
+	isWhole: s.defaulted(s.boolean(), false),
 });
 
 /** The bestiary of a new playthrough: empty. */
 export function newBestiary(): Bestiary {
-	return { pages: [], asked: [], fallen: [], wins: [], told: [] };
+	return { pages: [], asked: [], fallen: [], wins: [], told: [], isWhole: false };
 }
 
 /** The page of a kind of foe, or null while it has not been met. */

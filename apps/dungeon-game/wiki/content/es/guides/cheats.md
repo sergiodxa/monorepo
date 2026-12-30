@@ -25,8 +25,9 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 
 - **{{name cheats.lasting.life}}** te cura todo el tiempo. Con **{{name cheats.lasting.stamina}}** nada de lo que hacés te cansa, y **{{name cheats.lasting.mana}}** no se acaba nunca.
 - **{{name cheats.lasting.rare}}**: todos son de otro color, con lo que eso deja. Mirá [[Cómo conseguir botín]].
-- **{{name cheats.purse.title}}**, de a mil, de a diez mil o de a cien mil.
+- **{{name cheats.purse.title}}**: las monedas y los cristales, de a mil, de a diez mil o de a cien mil; las [[Gemas|gemas]], de a una, de a diez o de a cien.
 - **{{name cheats.floor.title}}**, el que quieras.
+- **{{name cheats.bestiary}}** llena el [[Bestiario|bestiario]]: todas las criaturas, con sus debilidades y dónde pegarles en cualquier piso, y los [[Veteranos]] que esperan más abajo, bien adentro del Abismo. Si después llegan criaturas nuevas al juego, también aparecen.
 - **{{name cheats.growth.title}}**: subí tus [[Atributos|atributos]] de a uno o todos a la vez, una letra cada uno o directo a S. También podés subir de [[Niveles|nivel]], y elegís su [[Habilidades|habilidad]] en el momento.
 - **{{name cheats.spells.title}}** abre una biblioteca con todos los hechizos del juego. Agarrá cualquier libro para ver qué hace su hechizo, aprenderlo en el lugar que quieras y elegirle el nivel, para arriba o para abajo: mirá [[Lanzar hechizos]].
 - **{{name cheats.forge.title}}** te pone una pieza nueva en la mochila, y te la muestra con sus números antes de hacerla:
@@ -34,7 +35,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
   - Con nombre: cualquiera de las [[Piezas con nombre|piezas con nombre]] y los trofeos. Hay uno solo de cada uno, así que el que ya tenés no se puede crear otra vez. Si lo vendés o lo perdés, sí. Mientras tenés un trofeo, su jefe se guarda el otro.
 - Cambiar de dios, la única manera de hacerlo en una partida empezada.
 
-Para ir a un piso, para cambiar de dios y para crear equipo primero tenés que anotarte en [[El Gremio]].
+Para ir a un piso, para cambiar de dios, para crear equipo y para tener gemas primero tenés que anotarte en [[El Gremio]].
 
 <notice kind="warning" title="Dejan una marca">
 

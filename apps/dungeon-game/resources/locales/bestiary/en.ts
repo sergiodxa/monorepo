@@ -82,6 +82,7 @@ export default {
 		beaten: "Beaten: {$count}",
 		/** Where everybody knows how to hit it harder, and how many fell on the way there. */
 		spots: "You know its weak points between floors {$from} and {$to}.",
+		spotsAll: "You know its weak points on every floor.",
 		spotsSoon: "Weak points, floors {$from} to {$to}: {$count} of {$all}.",
 		weak: "Weak to {$type}",
 		resists: "Resists {$type}",

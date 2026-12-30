@@ -123,6 +123,7 @@ export function CheatsMenu(handle: Handle<CheatsMenu.Props>) {
 										{refusal === null ? (
 											<Choice opens={windows.floor}>{t("cheats.floor.title")}</Choice>
 										) : null}
+										<Choice intent="cheat-bestiary">{t("cheats.bestiary")}</Choice>
 									</Group>
 								</>
 							) : null}
