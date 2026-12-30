@@ -7,6 +7,26 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 30 December 2026, a new level
+
+**New**
+
+- The screen of a new [[Levels|level]] is in the color of your god and has a frame of theirs. There are 21, one for each god: chains, waves, icicles, runes, crows and more.
+- You choose your [[Skills|skill]] on a new screen, with the statue of your god behind, large, and a card for each skill. Unique ones stand out in the color of your god.
+- When a [[Unique skills|unique skill]] is offered to you, the game says what you did to earn it. You can read it again in **Level and skills**, in the pause menu. Until you earn one, its condition is still a secret.
+
+## 30 December 2026, something enormous
+
+**New**
+
+- In a few rooms of the dungeon you pass beside a part of something far too big to fit: a root from one wall to the other, half of a gear, a tusk in the ice. Each stratum has its own, and so does the Abyss. They are only there to be seen, and the game you have begun has them too. See [[Rooms and traps]].
+
+## 30 December 2026, look closely
+
+**New**
+
+- Now and then, a room of the dungeon has something that is not quite as it should be.
+
 ## 30 December 2026, loot in your hands
 
 **New**
@@ -27,12 +47,6 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - A dragon of the Abyss leaves a piece of its set for sure the first time you beat it on each of its stairs. When it comes back to the same ones, it leaves another {{percent sets.AGAIN.dragon}} of the time. Before, it was enough to sleep nearby and beat it three times.
 - Tiamat leaves a piece for sure the first time, and {{percent sets.AGAIN.queen}} of the time after that. The pieces you have stay yours. See [[Sets]].
-
-## 30 December 2026, look closely
-
-**New**
-
-- Now and then, a room of the dungeon has something that is not quite as it should be.
 
 ## 30 December 2026, every piece with its own drawing
 
@@ -97,14 +111,6 @@ Prices are the same.
 **New**
 
 - The walls have crystal in them that slowly lights up and fades, more brightly the deeper you go. See [[Rooms and traps]].
-
-## 30 December 2026, a new level
-
-**New**
-
-- The screen of a new [[Levels|level]] is in the color of your god and has a frame of theirs. There are 21, one for each god: chains, waves, icicles, runes, crows and more.
-- You choose your [[Skills|skill]] on a new screen, with the statue of your god behind, large, and a card for each skill. Unique ones stand out in the color of your god.
-- When a [[Unique skills|unique skill]] is offered to you, the game says what you did to earn it. You can read it again in **Level and skills**, in the pause menu. Until you earn one, its condition is still a secret.
 
 ## 30 December 2026, cracks
 
@@ -175,12 +181,6 @@ In a game you had already begun, the floors you had reached keep their rooms as 
 **Fixed**
 
 - What an enemy leaves never lands inside a wall, where nobody could pick it up.
-
-## 30 December 2026, something enormous
-
-**New**
-
-- In a few rooms of the dungeon you pass beside a part of something far too big to fit: a root from one wall to the other, half of a gear, a tusk in the ice. Each stratum has its own, and so does the Abyss. They are only there to be seen, and the game you have begun has them too. See [[Rooms and traps]].
 
 ## 30 December 2026, rarer treasures
 

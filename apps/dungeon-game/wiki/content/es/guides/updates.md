@@ -7,6 +7,26 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 30 de diciembre de 2026, un nivel nuevo
+
+**Nuevo**
+
+- La pantalla de un [[Niveles|nivel]] nuevo tiene el color de tu dios y un marco suyo. Hay 21, uno por dios: cadenas, olas, carámbanos, runas, cuervos y más.
+- Elegís tu [[Habilidades|habilidad]] en una pantalla nueva, con la estatua de tu dios atrás, grande, y una carta para cada habilidad. Las únicas se destacan con el color de tu dios.
+- Cuando te ofrecen una [[Habilidades únicas|habilidad única]], el juego dice qué hiciste para ganártela. Lo podés volver a leer en **Nivel y habilidades**, en el menú de pausa. Hasta que te ganás una, su condición sigue siendo un secreto.
+
+## 30 de diciembre de 2026, algo enorme
+
+**Nuevo**
+
+- En algunas salas de la mazmorra pasás al lado de una parte de algo demasiado grande para entrar ahí: una raíz que va de una pared a la otra, medio engranaje, un colmillo en el hielo. Cada estrato tiene los suyos, y el Abismo también. Están solo para verse, y la partida que ya empezaste también los tiene. Mirá [[Salas y trampas]].
+
+## 30 de diciembre de 2026, mirá bien
+
+**Nuevo**
+
+- Cada tanto, una sala de la mazmorra tiene algo que no está del todo como debería.
+
 ## 30 de diciembre de 2026, el botín en tus manos
 
 **Nuevo**
@@ -27,12 +47,6 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - Un dragón del Abismo deja una pieza de su conjunto seguro la primera vez que lo vencés en cada una de sus escaleras. Cuando vuelve a la misma, deja otra el {{percent sets.AGAIN.dragon}} de las veces. Antes alcanzaba con dormir cerca y vencerlo tres veces.
 - Tiamat deja una pieza seguro la primera vez, y el {{percent sets.AGAIN.queen}} de las veces después. Las piezas que ya tenés siguen siendo tuyas. Mirá [[Conjuntos]].
-
-## 30 de diciembre de 2026, mirá bien
-
-**Nuevo**
-
-- Cada tanto, una sala de la mazmorra tiene algo que no está del todo como debería.
 
 ## 30 de diciembre de 2026, cada pieza con su dibujo
 
@@ -97,14 +111,6 @@ Los precios son los mismos.
 **Nuevo**
 
 - Las paredes tienen cristal que se prende y se apaga despacio, y brilla más cuanto más bajás. Mirá [[Salas y trampas]].
-
-## 30 de diciembre de 2026, un nivel nuevo
-
-**Nuevo**
-
-- La pantalla de un [[Niveles|nivel]] nuevo tiene el color de tu dios y un marco suyo. Hay 21, uno por dios: cadenas, olas, carámbanos, runas, cuervos y más.
-- Elegís tu [[Habilidades|habilidad]] en una pantalla nueva, con la estatua de tu dios atrás, grande, y una carta para cada habilidad. Las únicas se destacan con el color de tu dios.
-- Cuando te ofrecen una [[Habilidades únicas|habilidad única]], el juego dice qué hiciste para ganártela. Lo podés volver a leer en **Nivel y habilidades**, en el menú de pausa. Hasta que te ganás una, su condición sigue siendo un secreto.
 
 ## 30 de diciembre de 2026, grietas
 
@@ -175,12 +181,6 @@ En una partida que ya habías empezado, los pisos a los que llegaste conservan l
 **Arreglado**
 
 - Lo que deja un enemigo ya nunca cae adentro de una pared, donde nadie podía agarrarlo.
-
-## 30 de diciembre de 2026, algo enorme
-
-**Nuevo**
-
-- En algunas salas de la mazmorra pasás al lado de una parte de algo demasiado grande para entrar ahí: una raíz que va de una pared a la otra, medio engranaje, un colmillo en el hielo. Cada estrato tiene los suyos, y el Abismo también. Están solo para verse, y la partida que ya empezaste también los tiene. Mirá [[Salas y trampas]].
 
 ## 30 de diciembre de 2026, tesoros más raros
 
